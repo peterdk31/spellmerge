@@ -20,6 +20,7 @@ Room templates, one folder per biome. A room is an arena where the enemies the r
 - A template with `kinds` must name its `biome` (`RoomBase.template_problems`); a room with no kinds (the hub) is offered for no run.
 - Sockets: a fight room has two at least, a boss's hall one, the start room four. Open floor on each socket's landing, every socket walkable to every other, in all four mirrorings (`PieceShape.problems`). A walkway is never turned, only mirrored.
 - Every crypt room marks a 24 px `RoomZone` `rune` under `Zones`, clear of doorways, props and spawns. A zone `key` is where a dropped key lies.
+- A crypt fight room may mark a `RoomZone` `puzzle` (open-world OW6, `GateRule.PUZZLE_ZONE`) under `Zones`: exactly `Puzzles.SIZE` (96 by 64) on the 8 px cells, where a puzzle gate's puzzle lies when the room stands beside a room behind one; clear of its walls, holes and water by 16 px (room to walk round it), of its spawns, props (their drawn box over their feet), doorways, rune zone and cover (`tests/content/rooms/test_puzzle_zones.gd`).
 - Seams (`content/rooms/crypt/seams/`) are laid only between a secret room and the room whose wall it stands against.
 - Walkways (`content/rooms/crypt/walkways/`): a biome's generator lays only those walking no further than its `MapRules.longest_bridge` from socket to socket; the crypt's are the 64 px necks `crypt_bridge_64` (west to east) and `crypt_bridge_v64` (north to south), its rooms almost wall to wall (`room_gap` 0; the owner, 2026-12-08). The longer straight and corner walkways left are never laid in a run: the tests' hand-made maps and the ground drawing's tests use them (a corner is the one polygon outline).
 - Space for four: playable and readable with 4 players, room to dodge, no spot to get stuck; every way at least 24 px wide.
@@ -61,7 +62,7 @@ A room may draw its floor from `<room>.shape.json` beside its scene: `size`, `ou
 
 ## Tests
 
-Every template is checked by itself (`RoomScan.templates`, `tests/content/rooms/room_scan.gd`): `tests/content/rooms/test_template_layout.gd`, `test_template_art.gd`, `test_template_torches.gd`, `test_room_templates.gd`, `test_room_places.gd`, `test_room_sockets.gd`, `test_room_cover.gd`, `test_rune_zones.gd`, `test_crypt_fight_set.gd`, `test_hub_data.gd`, `test_<id>_data.gd`; `tests/content/runs/test_runs.gd`, `tests/gameplay/ai/test_ai_pit_rooms.gd`, `tests/gameplay/feel/test_shadows.gd`, `test_marks.gd`, `test_ground_drawing.gd`; screenshots `tests/screenshots/shot_rooms.gd`, `shot_cover.gd`.
+Every template is checked by itself (`RoomScan.templates`, `tests/content/rooms/room_scan.gd`): `tests/content/rooms/test_template_layout.gd`, `test_template_art.gd`, `test_template_torches.gd`, `test_room_templates.gd`, `test_room_places.gd`, `test_room_sockets.gd`, `test_room_cover.gd`, `test_rune_zones.gd`, `test_puzzle_zones.gd`, `test_crypt_fight_set.gd`, `test_hub_data.gd`, `test_<id>_data.gd`; `tests/content/runs/test_runs.gd`, `tests/gameplay/ai/test_ai_pit_rooms.gd`, `tests/gameplay/feel/test_shadows.gd`, `test_marks.gd`, `test_ground_drawing.gd`; screenshots `tests/screenshots/shot_rooms.gd`, `shot_cover.gd`.
 
 ## Validate
 

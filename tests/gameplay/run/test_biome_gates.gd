@@ -2,8 +2,9 @@ extends "res://tests/support/suite.gd"
 ## Gates placed by rule (open-world OW4, docs/milestones/open-world.md, "A. Come back with the right
 ## build: gates"; `GateRule`, `MapRules.gates`, `BiomeGenerator.place_gates`): over many seeds of the
 ## crypt, every treasure room behind a key door, a rock (about 2 to 1, the owner's answer of
-## 2026-12-10), still water (OW5) or a band gate (OW5b: vines, a block, the dark, a hole), some
-## Spellmergers behind a band gate, and every secret room and lair behind a rock, no gate on
+## 2026-12-10), still water (OW5), a band gate (OW5b: vines, a block, the dark, a hole) or a puzzle
+## gate (OW6: rune order, braziers, plates, each with a room beside it holding its puzzle), some
+## Spellmergers behind a band or puzzle gate, and every secret room and lair behind a rock, no gate on
 ## any way to the boss and none cutting off a fight, every gate's need met by the biome's loot
 ## (`MapRules.gate_needs`); on the made-up cellar, a gate whose need the loot cannot give is never
 ## placed, a gate by chance and weight; `gate_problems` naming a gate on the way, a fight cut off and a
@@ -37,11 +38,15 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 	# OW5b: each band gate's one need, which the crypt's loot gives.
 	for gate: StringName in GateRule.BAND_GATES:
 		check_equal(rules.gate_needs(content, shapes, gate), [GateRule.fixed_need(gate)] as Array[StringName], "%s needs %s, which the crypt's loot gives" % [gate, GateRule.fixed_need(gate)])
+	# OW6: a puzzle gate needs nothing.
+	for gate: StringName in GateRule.PUZZLE_GATES:
+		check_equal(rules.gate_needs(content, shapes, gate), [&""] as Array[StringName], "%s needs nothing" % gate)
 	var seen: Dictionary = {}
 	var needs_seen: Dictionary = {}
 	var mergers_gated: int = 0
+	var mergers_puzzled: int = 0
 	## Treasure rooms behind each gate, over the seeds.
-	var treasure: Dictionary = {GateRule.GATE_KEY: 0, GateRule.GATE_ROCK: 0, GateRule.GATE_WATER: 0, GateRule.GATE_VINES: 0, GateRule.GATE_BLOCK: 0, GateRule.GATE_DARK: 0, GateRule.GATE_HOLE: 0}
+	var treasure: Dictionary = {GateRule.GATE_KEY: 0, GateRule.GATE_ROCK: 0, GateRule.GATE_WATER: 0, GateRule.GATE_VINES: 0, GateRule.GATE_BLOCK: 0, GateRule.GATE_DARK: 0, GateRule.GATE_HOLE: 0, GateRule.GATE_RUNES: 0, GateRule.GATE_BRAZIERS: 0, GateRule.GATE_PLATES: 0}
 	for seed_value in SEEDS:
 		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, Sim.seeded(seed_value), 1 + seed_value % 4)
 		if not map.is_made():
@@ -56,6 +61,7 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 		var off: PackedInt32Array = map.way_distances(boss)
 		var gated := PackedByteArray()
 		gated.resize(map.rooms())
+		var hosts: PackedInt32Array = GateRule.puzzle_hosts(map, shapes)
 		for room in map.rooms():
 			var kind: StringName = map.room_kinds[room]
 			var gate: StringName = map.gate_of(room)
@@ -63,8 +69,9 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 			if kind == &"treasure" and treasure.has(gate):
 				treasure[gate] += 1
 				wanted = gate
-			if kind == &"spellmerger" and GateRule.BAND_GATES.has(gate):
+			if kind == &"spellmerger" and (GateRule.BAND_GATES.has(gate) or GateRule.is_puzzle(gate)):
 				mergers_gated += 1
+				mergers_puzzled += 1 if GateRule.is_puzzle(gate) else 0
 				wanted = gate
 			if gate != wanted:
 				check_equal(gate, wanted, "seed %d: room %d (%s)'s gate" % [seed_value, room, kind])
@@ -82,6 +89,10 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 				check_equal(map.need_of(room), GateRule.NEED_FROST, "seed %d: water needs frost" % seed_value)
 			elif GateRule.BAND_GATES.has(gate):
 				check_equal(map.need_of(room), GateRule.fixed_need(gate), "seed %d: %s's need" % [seed_value, gate])
+			elif GateRule.is_puzzle(gate):
+				check_equal(map.need_of(room), &"", "seed %d: %s needs nothing" % [seed_value, gate])
+				var host: int = hosts[room]
+				check(host >= 0 and map.gate_of(host) == &"" and map.room_shape(host, shapes).puzzle.has_area(), "seed %d: room %d's %s has a room beside it, ungated, holding its puzzle (%d)" % [seed_value, room, gate, host])
 			elif map.need_of(room) != GateRule.NEED_KEY:
 				check_equal(map.need_of(room), GateRule.NEED_KEY, "seed %d: a key door needs a key" % seed_value)
 		var reached: PackedByteArray = BiomeGenerator.reached_past(map, gated)
@@ -92,21 +103,22 @@ func test_the_crypt_puts_its_gates_before_its_rewarding_rooms_off_the_way() -> v
 	for gate: StringName in GateRule.GATES:
 		check(seen.has(gate), "%s placed over the seeds: %s" % [gate, seen.keys()])
 	check(mergers_gated > 0, "some Spellmergers stand behind a band gate (chance 0.35)")
+	check(mergers_puzzled > 0, "and some behind a puzzle gate (OW6)")
 	check(needs_seen.size() > 1, "rocks of more than one element: %s" % [needs_seen.keys()])
 	var keys: int = treasure[GateRule.GATE_KEY]
 	var rocks: int = treasure[GateRule.GATE_ROCK]
 	check(rocks > 0, "some treasure rooms stand behind a rock: %s" % [treasure])
-	for gate: StringName in [GateRule.GATE_WATER] + GateRule.BAND_GATES:
-		check(treasure[gate] > 0, "and some behind %s (weight 0.5 as the rock's): %s" % [gate, treasure])
+	for gate: StringName in [GateRule.GATE_WATER] + GateRule.BAND_GATES + GateRule.PUZZLE_GATES:
+		check(treasure[gate] > 0, "and some behind %s (weight 0.5 as the rock's; a puzzle's 0.4): %s" % [gate, treasure])
 	# About 2 key doors to 1 rock (crypt.tres's weights 1.2 and 0.5): under a third rocks, give or take.
 	var share: float = float(rocks) / float(maxi(keys + rocks, 1))
 	check(share > 0.15 and share < 0.45, "about a third of the treasure rooms behind a rock: %d keys, %d rocks" % [keys, rocks])
-	# The key door the likeliest (1.2 of 4.2): about 29 in a hundred, give or take.
+	# The key door the likeliest (1.2 of 4.2, of 5.4 where a puzzle may stand): about 22 to 29 in a hundred.
 	var all: int = 0
 	for gate: StringName in treasure:
 		all += treasure[gate]
 	var key_share: float = float(keys) / float(maxi(all, 1))
-	check(key_share > 0.15 and key_share < 0.45, "about 29 in a hundred treasure rooms behind a key door: %s" % [treasure])
+	check(key_share > 0.15 and key_share < 0.45, "about 22 to 29 in a hundred treasure rooms behind a key door: %s" % [treasure])
 
 
 func test_the_same_seed_places_the_same_gates() -> void:

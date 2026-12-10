@@ -230,7 +230,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"water_gates"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"water_gates", &"_weights", &"_weight_ids"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -350,6 +350,13 @@ var water_gates: WaterGates = WaterGates.new()
 ## rooms they gate (open-world OW5b, `BuildGates`): its state (burnt, slid, lit) is Flow's, its bands
 ## laid from the map.
 var build_gates: BuildGates = BuildGates.new()
+## A biome's puzzle gates: rune order, braziers and pressure plates in a room beside each room they gate
+## (open-world OW6, `Puzzles`): its state (runes stepped, braziers lit, stones' cells) is Flow's, its
+## puzzles laid from the map; a puzzle solved passes its gate (its seal, `build_gates`', lifts).
+var puzzles: Puzzles = Puzzles.new()
+## Scratch of a step: every body's feet in the world (a puzzle's plates' weights) and the open ids read.
+var _weights: PackedVector2Array = PackedVector2Array()
+var _weight_ids: PackedInt32Array = PackedInt32Array()
 ## The teleports from the held Y map and their hints (the owner, 2026-11-19; `MapTeleport`).
 var teleports: MapTeleport = MapTeleport.new()
 ## A biome's secret runes: the secret rooms reached by a rune, no bridge (the owner, 2026-11-20;
@@ -424,6 +431,7 @@ func _ready() -> void:
 	passed_gates.events = events
 	water_gates.events = events
 	build_gates.events = events
+	puzzles.events = events
 	teleports.events = events
 	runes.events = events
 	joins.events = events
@@ -455,6 +463,7 @@ func _ready() -> void:
 	events.floor_touched.connect(_on_floor_touched)
 	events.floor_passed.connect(_on_floor_passed)
 	events.floor_shoved.connect(_on_floor_shoved)
+	events.floor_struck.connect(_on_floor_struck)
 
 
 ## Advance the intro and the run's end (restart) timer by `delta` seconds; in the hub,
@@ -1953,6 +1962,7 @@ func _clear_run() -> void:
 	locks.clear()
 	water_gates.lay(null, null, null)
 	build_gates.lay(null, null, null)
+	puzzles.lay(null, null, null)
 	passed_gates.clear()
 	runes.clear()
 	teleports.forget()
@@ -2120,6 +2130,7 @@ func _begin_locks(map: BiomeMap) -> void:
 	locks.lay(biome, projectiles.grid() if projectiles != null else null, runes.rocks())
 	water_gates.lay(passed_gates, biome, projectiles.grid() if projectiles != null else null)
 	build_gates.begin(passed_gates, biome, projectiles.grid() if projectiles != null else null)
+	puzzles.begin(passed_gates, biome, projectiles.grid() if projectiles != null else null, game)
 	locks.tell_all()
 	runes.tell_all(map, locks)
 
@@ -2225,13 +2236,28 @@ func _on_floor_touched(_caster: int, element: StringName, at: Vector2, radius: f
 
 
 ## Shots passed over the floor (`floor_passed`): a fire or lightning one over a dark way's lamp lights
-## it at Flow's next step (open-world OW5b, `BuildGates`).
+## it at Flow's next step (open-world OW5b, `BuildGates`); any over a puzzle's brazier lights it
+## (open-world OW6, `Puzzles`).
 func _on_floor_passed(_casters: PackedInt32Array, _tags: PackedInt64Array, elements: Array[StringName], at: PackedVector2Array) -> void:
-	if mode != MODE_RUN or state != State.RUNNING or world == null or not build_gates.wants(BuildGates.TOUCH_LIGHT):
+	if mode != MODE_RUN or state != State.RUNNING or world == null:
+		return
+	var lights: bool = build_gates.wants(BuildGates.TOUCH_LIGHT)
+	var braziers: bool = puzzles.wants(GateRule.GATE_BRAZIERS)
+	if not lights and not braziers:
 		return
 	for entry in mini(elements.size(), at.size()):
-		if GateRule.LIGHT_ELEMENTS.has(elements[entry]):
+		if lights and GateRule.LIGHT_ELEMENTS.has(elements[entry]):
 			build_gates.queue_light(_world_local(at[entry]), 0.0)
+		if braziers:
+			puzzles.queue_strike(_world_local(at[entry]), 0.0)
+
+
+## A spell struck the floor (`floor_struck`), of any element or none: a puzzle's brazier near it lights
+## at Flow's next step (open-world OW6, `Puzzles`).
+func _on_floor_struck(_caster: int, at: Vector2, radius: float, _tag: int) -> void:
+	if mode != MODE_RUN or state != State.RUNNING or world == null or not puzzles.wants(GateRule.GATE_BRAZIERS):
+		return
+	puzzles.queue_strike(_world_local(at), radius)
 
 
 ## A spell shoved (`floor_shoved`): a heavy block near it slides a cell at Flow's next step
@@ -2295,6 +2321,7 @@ func _step_biome(delta: float) -> bool:
 	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies())
 	passed_gates.follow(locks)
 	water_gates.follow(passed_gates, projectiles.grid() if projectiles != null else null)
+	puzzles.step(delta, passed_gates, projectiles.grid() if projectiles != null else null, _driven_bodies(), _puzzle_weights())
 	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(), _enemies)
 	teleports.tell(get_wizard, _driven_bodies(), biome, life)
 	if gates.count_portal(_wizards):
@@ -2302,6 +2329,24 @@ func _step_biome(delta: float) -> bool:
 		return true
 	life.wake(actors, projectiles)
 	return false
+
+
+## Every open body's feet in the world (world pixels; open-world OW6: what weighs on a puzzle's plates:
+## a wizard, a foe, a decoy, a familiar), gathered only while a plates puzzle waits to be solved.
+func _puzzle_weights() -> PackedVector2Array:
+	var count: int = 0
+	if actors != null and puzzles.wants(GateRule.GATE_PLATES):
+		var open: int = actors.open_ids(_weight_ids)
+		if _weights.size() < open:
+			_weights.resize(open)
+		for at in open:
+			var id: int = _weight_ids[at]
+			var node := actors.node_of(id) as Node2D
+			if node != null and is_instance_valid(node) and node.is_inside_tree():
+				_weights[count] = _world_local(actors.places[id])
+				count += 1
+	_weights.resize(count)
+	return _weights
 
 
 ## True when `actor` stands on floor, not over the void (Void Step: a wearer over the dark inside a
@@ -2616,6 +2661,7 @@ func _rebuild_biome() -> void:
 		locks.lay(biome, projectiles.grid(), runes.rocks())
 		water_gates.lay(passed_gates, biome, projectiles.grid())
 		build_gates.lay(passed_gates, biome, projectiles.grid())
+		puzzles.lay(passed_gates, biome, projectiles.grid())
 	gates.tell_all(_wizards, life)
 	locks.tell_all(true)
 	passed_gates.tell_all(true)

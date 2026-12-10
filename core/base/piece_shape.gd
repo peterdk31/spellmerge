@@ -72,6 +72,8 @@ var own_walls: Array[Rect2] = []
 ## Its sockets: where each is and the way it faces (`RoomSocket.Facing`), in its own pixels.
 var socket_at: PackedVector2Array = PackedVector2Array()
 var socket_facing: PackedInt32Array = PackedInt32Array()
+## Its puzzle zone (`GateRule.PUZZLE_ZONE`, open-world OW6), in its own pixels; empty when it has none.
+var puzzle: Rect2 = Rect2()
 
 
 ## How the piece whose layout is `layout_root` is placed (MIRROR_X, MIRROR_Y, both or 0), from its
@@ -156,6 +158,7 @@ static func of(layout: Node, template: StringName = &"", is_walkway: bool = fals
 	shape.size = _extent(layout, shape.walls, shape.holes + shape.water)
 	shape.socket_at = places.socket_at.duplicate()
 	shape.socket_facing = places.socket_facing.duplicate()
+	shape.puzzle = places.zone(GateRule.PUZZLE_ZONE)
 	return shape
 
 
@@ -202,6 +205,7 @@ func mirrored(by: int) -> PieceShape:
 	for i in socket_at.size():
 		out.socket_at.append(flip_point(socket_at[i], by))
 		out.socket_facing.append(RoomSocket.mirrored(socket_facing[i], by))
+	out.puzzle = flip_rect(puzzle, by) if puzzle.size != Vector2.ZERO else Rect2()
 	return out
 
 

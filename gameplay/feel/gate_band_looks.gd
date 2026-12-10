@@ -12,6 +12,9 @@ extends Node2D
 ##   sides; a lamp lit glows in fire's shades as it lights over LIGHT_SECONDS, and the dark lifts by a
 ##   share a lamp lit, gone with every lamp lit.
 ## - **The hole:** a pit across the doorway, the void's black with a rim of stone's shadow.
+## - **A puzzle's seal** (open-world OW6, `GateRule.PUZZLE_GATES`): a slab of stone's shades carved
+##   with runes in mana's across the doorway; as its puzzle is solved (state 1) its runes flare and it
+##   fades away over SEAL_SECONDS, and is gone.
 ##
 ## A child of Feel, top level (world space), over the floor and under the bodies (Z); after a restore
 ## (a band told again) its looks stand as told. Allocates nothing a frame once warm.
@@ -24,6 +27,8 @@ const CELL: float = RoomGrid.WALL_CELL
 const BURN_SECONDS: float = 0.6
 const SLIDE_SECONDS: float = 0.2
 const LIGHT_SECONDS: float = 0.5
+## Seconds a puzzle's seal takes to sink away.
+const SEAL_SECONDS: float = 0.8
 ## The lamps a dark band has (Flow's `BuildGates.LAMPS`).
 const LAMPS: int = 2
 ## A lamp's glow's radius, in pixels.
@@ -33,6 +38,7 @@ var leaf: PackedColorArray = Palette.shades_of(&"leaf")
 var fire: PackedColorArray = Palette.shades_of(&"fire")
 var stone: PackedColorArray = Palette.shades_of(&"stone")
 var spark: PackedColorArray = Palette.shades_of(&"spark")
+var mana: PackedColorArray = Palette.shades_of(&"mana")
 var dark: Color = Palette.OUTLINE
 
 ## Bands by number in the order told (`_index_of` finds one by gate and number): its gate, number,
@@ -105,7 +111,7 @@ func is_moving() -> bool:
 func advance(seconds: float) -> void:
 	var moved: bool = false
 	for at in _gate.size():
-		var burn: float = move_toward(_burn[at], _burn_wanted(at), seconds / BURN_SECONDS)
+		var burn: float = move_toward(_burn[at], _burn_wanted(at), seconds / (SEAL_SECONDS if GateRule.is_puzzle(_gate[at]) else BURN_SECONDS))
 		var slid: float = move_toward(_slid[at], float(_state[at]), seconds / SLIDE_SECONDS)
 		if burn != _burn[at] or slid != _slid[at]:
 			moved = true
@@ -125,8 +131,9 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
+## How far the vines have burnt, or a puzzle's seal sunk, wanted (0 ... 1).
 func _burn_wanted(at: int) -> float:
-	return 1.0 if _gate[at] == GateRule.GATE_VINES and _state[at] != 0 else 0.0
+	return 1.0 if (_gate[at] == GateRule.GATE_VINES or GateRule.is_puzzle(_gate[at])) and _state[at] != 0 else 0.0
 
 
 func _light_wanted(at: int, lamp: int) -> float:
@@ -134,7 +141,7 @@ func _light_wanted(at: int, lamp: int) -> float:
 
 
 func _on_gate_band_shown(band: int, gate: StringName, area: Rect2, way: Vector2, state: int, _room: int) -> void:
-	if not GateRule.BAND_GATES.has(gate):
+	if not GateRule.BAND_GATES.has(gate) and not GateRule.is_puzzle(gate):
 		return
 	if band < 0:
 		for at in range(_gate.size() - 1, -1, -1):
@@ -197,6 +204,9 @@ func _draw() -> void:
 				_draw_dark(at)
 			GateRule.GATE_HOLE:
 				_draw_hole(at)
+			_:
+				if GateRule.is_puzzle(_gate[at]):
+					_draw_seal(at)
 
 
 ## Strands across the doorway, a thorn each cell, blazing and fading as they burn.
@@ -287,6 +297,36 @@ func _draw_hole(at: int) -> void:
 	var rim: Vector2 = across * rect.size + along
 	draw_rect(Rect2(rect.position, rim), stone[0])
 	draw_rect(Rect2(rect.end - rim, rim), stone[0])
+
+
+## A puzzle's seal: a slab across the doorway carved with a rune a cell, flaring and sinking away as
+## its puzzle is solved (its burn 0 ... 1: the runes flare as the slab fades).
+func _draw_seal(at: int) -> void:
+	var sunk: float = _ease(_burn[at])
+	if sunk >= 1.0:
+		return
+	var rect: Rect2 = floor_of(at)
+	var alpha: float = 1.0 - sunk
+	var flare: float = clampf(_burn[at] * 3.0, 0.0, 1.0) * alpha
+	draw_rect(rect, Color(stone[0], alpha))
+	draw_rect(rect.grow(-1.0), Color(stone[1], alpha))
+	draw_rect(Rect2(rect.position + Vector2(1.0, 1.0), Vector2(rect.size.x - 2.0, 1.0)), Color(stone[2], alpha))
+	var rune: Color = mana[1].lerp(mana[2], flare)
+	rune.a = alpha
+	var y: float = rect.position.y
+	var row: int = 0
+	while y + CELL <= rect.end.y + 0.5:
+		var x: float = rect.position.x
+		var column: int = 0
+		while x + CELL <= rect.end.x + 0.5:
+			# A rune a cell: a stroke and a dot, turned by its place so the row reads as writing.
+			var turn: bool = (row + column) % 2 == 0
+			draw_rect(Rect2(x + 3.0, y + 2.0, 1.0, 4.0) if turn else Rect2(x + 2.0, y + 3.0, 4.0, 1.0), rune)
+			draw_rect(Rect2(x + (5.0 if turn else 3.0), y + (3.0 if turn else 5.0), 1.0, 1.0), rune)
+			x += CELL
+			column += 1
+		y += CELL
+		row += 1
 
 
 ## Ease in and out (0 ... 1).

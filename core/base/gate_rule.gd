@@ -27,8 +27,16 @@ extends Resource
 ## - **`hole`**, a hole across the way at the mouth of the room it leads from (OW5b): crossed by a card
 ##   that crosses holes (NEED_HOLES: a carrier that moves its caster or opens a way, `card_meets`);
 ##   passed once anyone stands in its room.
-## Puzzle gates are a later step (OW6): each one more of GATES, with its need and the behaviour it
-## names, never a change to the generator.
+##
+## **Puzzle gates** (OW6; Flow's `Puzzles`): solved by any build and by one player alone, so they need
+## nothing (`MapRules.gate_needs` gives the one empty need). A seal of stones across every way into the
+## room (Flow's `BuildGates`) lifts once its puzzle is solved; the puzzle itself lies in the `puzzle`
+## zone (PUZZLE_ZONE) of a room beside it, its host (`puzzle_host`: the generator places a puzzle gate
+## only where it finds one):
+## - **`runes`**, rune order: runes on the floor stepped on in the order a clue beside them shows.
+## - **`braziers`**, braziers: every brazier lit (any spell striking it) within a time of the first.
+## - **`plates`**, pressure plates: every plate held down at once, by bodies or the stones that lie
+##   there for them (pushed by walking into them).
 
 ## A key door (`RoomKind` kinds no longer say it: it is a gate by rule).
 const GATE_KEY: StringName = &"key"
@@ -44,8 +52,19 @@ const GATE_BLOCK: StringName = &"block"
 const GATE_DARK: StringName = &"dark"
 ## A hole crossed by a card that crosses holes (OW5b).
 const GATE_HOLE: StringName = &"hole"
+## Rune order (OW6, a puzzle gate).
+const GATE_RUNES: StringName = &"runes"
+## Braziers (OW6, a puzzle gate).
+const GATE_BRAZIERS: StringName = &"braziers"
+## Pressure plates and their stones (OW6, a puzzle gate).
+const GATE_PLATES: StringName = &"plates"
 ## Every gate the game knows.
-const GATES: Array[StringName] = [GATE_KEY, GATE_ROCK, GATE_WATER, GATE_VINES, GATE_BLOCK, GATE_DARK, GATE_HOLE]
+const GATES: Array[StringName] = [GATE_KEY, GATE_ROCK, GATE_WATER, GATE_VINES, GATE_BLOCK, GATE_DARK, GATE_HOLE, GATE_RUNES, GATE_BRAZIERS, GATE_PLATES]
+## The puzzle gates (OW6): no need; a seal across the way (Flow's `BuildGates`), the puzzle in a room
+## beside it (Flow's `Puzzles`).
+const PUZZLE_GATES: Array[StringName] = [GATE_RUNES, GATE_BRAZIERS, GATE_PLATES]
+## The zone a room's template marks where a puzzle may lie (a `RoomZone`, `PieceShape.puzzle`).
+const PUZZLE_ZONE: StringName = &"puzzle"
 ## The gates laid as a band across the way (Flow's `BuildGates`; water's is `WaterGates`').
 const BAND_GATES: Array[StringName] = [GATE_VINES, GATE_BLOCK, GATE_DARK, GATE_HOLE]
 ## A key door's need (`BiomeMap.room_needs`): a key, any key.
@@ -102,6 +121,52 @@ func copied() -> GateRule:
 	var made: GateRule = duplicate(false)
 	made.kinds = kinds.duplicate()
 	return made
+
+
+## True when `of_gate` is a puzzle gate (PUZZLE_GATES): solved by any build, so it needs nothing.
+static func is_puzzle(of_gate: StringName) -> bool:
+	return PUZZLE_GATES.has(of_gate)
+
+
+## The room whose puzzle zone holds the puzzle of room `room`'s puzzle gate in `map` (open-world OW6),
+## or -1: the first room at the other end of one of its bridges, in the bridges' order, that stands
+## behind no gate, whose template marks a puzzle zone (`PieceShape.puzzle`, from `shapes`) and that
+## hosts no other puzzle yet (`taken`, 1 by room: a room hosts one puzzle at most). A pure function of
+## the map and the templates: the generator places a puzzle gate only where it finds one
+## (`BiomeGenerator.place_gates`), and Flow lays the puzzle there (`puzzle_hosts`).
+static func puzzle_host(map: BiomeMap, shapes: Dictionary, room: int, taken: PackedByteArray) -> int:
+	if map == null or room < 0 or room >= map.rooms():
+		return -1
+	for bridge in map.bridges():
+		for end in 2:
+			if map.end_room(bridge, end) != room:
+				continue
+			var other: int = map.end_room(bridge, 1 - end)
+			if other == room or other < 0 or map.gate_of(other) != &"" or (other < taken.size() and taken[other] != 0):
+				continue
+			var shape: PieceShape = map.room_shape(other, shapes)
+			if shape != null and shape.puzzle.size != Vector2.ZERO:
+				return other
+	return -1
+
+
+## Each room's puzzle host in `map` (`puzzle_host`, claimed in room order), -1 for a room with no
+## puzzle gate or none found.
+static func puzzle_hosts(map: BiomeMap, shapes: Dictionary) -> PackedInt32Array:
+	var hosts := PackedInt32Array()
+	var count: int = map.rooms() if map != null else 0
+	hosts.resize(count)
+	hosts.fill(-1)
+	var taken := PackedByteArray()
+	taken.resize(count)
+	for room in count:
+		if not is_puzzle(map.gate_of(room)):
+			continue
+		var host: int = puzzle_host(map, shapes, room, taken)
+		hosts[room] = host
+		if host >= 0:
+			taken[host] = 1
+	return hosts
 
 
 ## True when its gate's need is an element (a rock, water, vines), so the biome's loot must give that

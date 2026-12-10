@@ -689,6 +689,12 @@ signal floor_passed(casters: PackedInt32Array, tags: PackedInt64Array, elements:
 ## any element or none. `pull` when it draws toward `at` (Pull). Heard by flow (a heavy block slides a
 ## cell, `BuildGates`).
 signal floor_shoved(caster: int, at: Vector2, radius: float, pull: bool, tag: int)
+## Sender: core/spells (open-world OW6). A spell of any element or none struck the floor within
+## `radius` of `at`, by the actor `caster` with the spell of `tag`: once wherever it would touch the
+## floor (`floor_touched`: a blast, a pulse's ring, a pool, where a shot ends) and where a carrier lands
+## that touches nothing of its own (a slam's impact, a swing's tip, a dash's end, a beam's end). Heard by
+## flow (a puzzle's brazier lit, `Puzzles`).
+signal floor_struck(caster: int, at: Vector2, radius: float, tag: int)
 ## Sender: the cover area (the floor's first slice). A body standing in cover whose state strikes
 ## (`CoverState.strike_element`: live water) is struck by `element` for `damage`, as the hit of the
 ## actor `caster` with the spell of `tag` that lit the cell (NO_PLAYER and 0 for none). Heard by
@@ -772,6 +778,15 @@ signal gate_band_shown(band: int, gate: StringName, area: Rect2, way: Vector2, s
 ## key door opened, its rock broken), once; it stays passed for the biome. Heard by feel (its need mark
 ## steps off the Y map).
 signal gate_passed(room: int, gate: StringName)
+## Sender: flow (open-world OW6, `Puzzles`). Puzzle number `puzzle` (the puzzle gate `gate` of the
+## gated room `room`, `GateRule.PUZZLE_GATES`) as it stands: its zone `area` (world pixels), each piece's
+## middle in `pieces` (its runes, braziers or plates, then a plates puzzle's stones where they lie), the
+## runes' order (`order`, the rune numbers to step; empty for the others), its `progress` (runes stepped;
+## braziers lit or plates held, a bit each), its braziers' seconds `left` (0: none burning), its reset's
+## seconds left (`resetting`, 0: none) and whether it is `solved`. Sent as it is laid, after a restore
+## and as its state changes; puzzle -1 (the rest empty): every puzzle forgotten. For the view only.
+## Heard by feel (the puzzles' looks, `puzzle_looks.gd`).
+signal puzzle_shown(puzzle: int, gate: StringName, area: Rect2, pieces: PackedVector2Array, order: PackedInt32Array, progress: int, left: float, resetting: float, solved: bool, room: int)
 ## Sender: flow. In the hub (online-lobby L1): `standing` of the `wizards` there stand on the
 ## teleporter stone (a prop of the role `run_start`, where its area is; `HubRules`); `lit` while all of them do (and at least one is there),
 ## when any seat's A starts the run (`run_requested`). Sent as the hub starts and whenever it

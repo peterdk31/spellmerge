@@ -43,7 +43,10 @@ extends RefCounted
 ##    (`GateRule`) rolls one of those lines by weight, among those whose gate has a need the biome's
 ##    loot gives (`MapRules.gate_needs`), and stands behind it by its `chance`, its need rolled among
 ##    those needs; a room whose gate would leave a fight or the boss reached only through gates
-##    stands behind none. Under GATE_PURPOSE, so the rooms and their fill roll as before.
+##    stands behind none. A puzzle gate (OW6, `GateRule.PUZZLE_GATES`, needing nothing) is among the
+##    lines only where a room beside it can hold its puzzle (`GateRule.puzzle_host`), and a room
+##    hosting a puzzle stands behind no gate. Under GATE_PURPOSE, so the rooms and their fill roll as
+##    before.
 ##
 ## **A secret room's way** (the owner, 2026-11-20: three ways, all good, mixed in a biome): as each
 ## room of a kind entering by a secret (`RoomKind.DOOR_SECRET`) is placed in step 4, its way is rolled
@@ -279,7 +282,8 @@ static func _off_way_problems(map: BiomeMap, by_kind: Dictionary, goal: int) -> 
 ## the biome's table does not put before its room's kind, or one before the start room; a need its
 ## gate's line cannot name (`MapRules.gate_needs`: not in the biome's loot); a gated room on a shortest
 ## way from the start room to the boss's room `goal`; the boss or a fight reached only through a gate;
-## a kind entering by a secret with no rock before it.
+## a kind entering by a secret with no rock before it; a puzzle gate with no room beside it to hold
+## its puzzle (OW6, `GateRule.puzzle_hosts`).
 static func gate_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, goal: int) -> PackedStringArray:
 	var found := PackedStringArray()
 	if not map.has_gates():
@@ -307,6 +311,10 @@ static func gate_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 	if goal < 0 or goal >= map.rooms():
 		return found
 	var off: PackedInt32Array = map.way_distances(goal)
+	var hosts: PackedInt32Array = GateRule.puzzle_hosts(map, shapes)
+	for room in map.rooms():
+		if GateRule.is_puzzle(map.gate_of(room)) and hosts[room] < 0:
+			found.append("room %d (%s) stands behind a puzzle gate with no room beside it to hold the puzzle (GateRule.puzzle_host)." % [room, map.room_kinds[room]])
 	var reached: PackedByteArray = reached_past(map, gated)
 	for room in map.rooms():
 		if gated[room] != 0 and off[room] == 0:
@@ -346,12 +354,18 @@ static func place_gates(map: BiomeMap, rules: MapRules, content: RunContent, sha
 	var goal: int = map.room_kinds.find(_end_kind(rules))
 	var gated := PackedByteArray()
 	gated.resize(map.rooms())
+	# The rooms hosting a puzzle (OW6, `GateRule.puzzle_host`): never gated themselves.
+	var hosting := PackedByteArray()
+	hosting.resize(map.rooms())
 	for room in range(1, map.rooms()):
+		if hosting[room] != 0:
+			continue
+		var host: int = GateRule.puzzle_host(map, shapes, room, hosting)
 		var lines := PackedInt32Array()
 		var weights := PackedFloat32Array()
 		for at in rules.gates.size():
 			var rule: GateRule = rules.gates[at]
-			if rule != null and rule.kinds.has(map.room_kinds[room]) and not (needs[at] as Array).is_empty():
+			if rule != null and rule.kinds.has(map.room_kinds[room]) and not (needs[at] as Array).is_empty() and (host >= 0 or not GateRule.is_puzzle(rule.gate)):
 				lines.append(at)
 				weights.append(rule.weight)
 		if lines.is_empty():
@@ -371,6 +385,8 @@ static func place_gates(map: BiomeMap, rules: MapRules, content: RunContent, sha
 			continue
 		var of_needs: Array = needs[line]
 		map.set_gate(room, chosen.gate, of_needs[dice.below(0, of_needs.size())])
+		if GateRule.is_puzzle(chosen.gate):
+			hosting[host] = 1
 
 
 ## The kind of the line that stands deepest (the boss's; empty: none).

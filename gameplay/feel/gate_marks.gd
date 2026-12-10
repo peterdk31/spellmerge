@@ -13,7 +13,9 @@ extends RefCounted
 ## palette material nearest the card's tint, as the rock's cracks: `LockLooks.nearest_material`), a
 ## water gate's waves in the ice's shades (OW5); OW5b's band gates: the vines' thorns in fire's shades
 ## (fire burns them), the block's square and the push under it in stone's, the dark way's lamp in the
-## spark's (a light lights it) and the hole's pit with a leap over it in mana's.
+## spark's (a light lights it) and the hole's pit with a leap over it in mana's; OW6's puzzle gates:
+## the runes' row under their clue in mana's, a brazier's flame in fire's, a plate with a stone over it
+## in stone's. A puzzle needs nothing (any build solves it), so its mark is always lit.
 ##
 ## **Holding the answer:** an element's need is met by its own card; the dark's light, the block's push
 ## and the hole's crossing by any card `GateRule.card_meets` says meets it (read from the registry
@@ -42,14 +44,20 @@ const VINES_MARK: String = "#.+.#\n.#+#.\n..+..\n.#+#.\n#.+.#"
 const BLOCK_MARK: String = ".+++.\n.+#+.\n.+++.\n.....\n#####"
 const DARK_MARK: String = "..#..\n.###.\n.+#+.\n..+..\n.+++."
 const HOLE_MARK: String = ".###.\n#...#\n.....\n+++++\n.+++."
+## OW6's puzzles: runes under a clue, a brazier's flame, a stone over a plate.
+const RUNES_MARK: String = "#####\n.....\n#.+.#\n.....\n+#+#+"
+const BRAZIERS_MARK: String = "..#..\n.#+#.\n.+++.\n#####\n.+++."
+const PLATES_MARK: String = ".###.\n.#+#.\n.###.\n.....\n+++++"
 ## Each gate's mark's picture and its palette material (a rock's is its element's tint).
 const MARKS: Dictionary[StringName, String] = {
 	GateRule.GATE_KEY: KEY_MARK, GateRule.GATE_ROCK: ROCK_MARK, GateRule.GATE_WATER: WATER_MARK,
 	GateRule.GATE_VINES: VINES_MARK, GateRule.GATE_BLOCK: BLOCK_MARK, GateRule.GATE_DARK: DARK_MARK, GateRule.GATE_HOLE: HOLE_MARK,
+	GateRule.GATE_RUNES: RUNES_MARK, GateRule.GATE_BRAZIERS: BRAZIERS_MARK, GateRule.GATE_PLATES: PLATES_MARK,
 }
 const MATERIALS: Dictionary[StringName, StringName] = {
 	GateRule.GATE_KEY: &"spark", GateRule.GATE_WATER: &"ice", GateRule.GATE_VINES: &"fire",
 	GateRule.GATE_BLOCK: &"stone", GateRule.GATE_DARK: &"spark", GateRule.GATE_HOLE: &"mana",
+	GateRule.GATE_RUNES: &"mana", GateRule.GATE_BRAZIERS: &"fire", GateRule.GATE_PLATES: &"stone",
 }
 
 ## The registry the elements are read from (Feel's; null in a test: the spark's tint).
@@ -113,6 +121,9 @@ func _work_out_held() -> void:
 func _held_now(room: int) -> bool:
 	if gates[room] == &"":
 		return false
+	if GateRule.is_puzzle(gates[room]):
+		# Any build solves a puzzle (OW6): its answer is always held.
+		return true
 	for seat in SEATS:
 		if gates[room] == GateRule.GATE_KEY:
 			if _keys[seat] > 0:

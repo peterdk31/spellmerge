@@ -201,6 +201,17 @@ border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"rune"
 
+[node name="Puzzle" type="ReferenceRect" parent="Zones"]
+script = ExtResource("rz_zone")
+offset_left = 208.0
+offset_top = 48.0
+offset_right = 304.0
+offset_bottom = 112.0
+mouse_filter = 2
+border_color = Color(0.48, 0.38, 0.95, 1)
+border_width = 2.0
+zone_name = &"puzzle"
+
 [node name="SocketWest" type="Node2D" parent="."]
 position = Vector2(32, 256)
 script = ExtResource("cb_socket")

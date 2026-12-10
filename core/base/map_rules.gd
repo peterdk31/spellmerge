@@ -295,12 +295,16 @@ static func _enters_by_secret(content: RunContent, kind_id: StringName) -> bool:
 ## element whose card the biome's reward tables give, by `gate_need_least` cards or more that meet it;
 ## any other gate's one need (`GateRule.fixed_need`: water's frost, the vines' fire, the dark's light,
 ## the block's push, the hole's crossing) when they give `gate_need_least` cards that meet it
-## (`GateRule.card_meets`). The tables are those the biome's lines' kinds name (`RoomKind.rewards`, a
+## (`GateRule.card_meets`); a puzzle gate's one empty need (OW6: any build solves it). The tables are those the biome's lines' kinds name (`RoomKind.rewards`, a
 ## shop's `shelf`); a card line may give a card as `RewardCards.line_gives` says. An unknown gate: none.
 func gate_needs(content: RunContent, shapes: Dictionary, gate: StringName) -> Array[StringName]:
 	var found: Array[StringName] = []
 	if gate == GateRule.GATE_KEY:
 		found.append(GateRule.NEED_KEY)
+		return found
+	if GateRule.is_puzzle(gate):
+		# A puzzle gate (OW6) needs nothing: any build solves it.
+		found.append(&"")
 		return found
 	if not GateRule.GATES.has(gate) or content == null:
 		return found

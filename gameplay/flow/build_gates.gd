@@ -22,9 +22,11 @@ extends RefCounted
 ## - **The hole** (`GATE_HOLE`): holes across the band, HOLE_DEPTH deep (`RoomGrid.add_hole`): a walk
 ##   stops at their lip, a move or a push crosses them (a dash, a teleport, a leap: `GateRule.HOLE_TRAITS`).
 ##   Passed once a driven body stands in its room.
+## - **A puzzle's seal** (`GateRule.PUZZLE_GATES`, open-world OW6): stones across the band, as the
+##   vines', that lift once its room's gate is passed (its puzzle solved, `Puzzles`), and stay lifted.
 ##
 ## Each band's state is here (`states`: the vines burnt 1; the block's cells slid, signed along the
-## way; the dark's lamps lit, a bit a lamp; the hole's none), hashed and snapshotted with Flow's, and
+## way; the dark's lamps lit, a bit a lamp; a puzzle's seal lifted 1; the hole's none), hashed and snapshotted with Flow's, and
 ## so are the touches queued for the next step (`queue_touch`, `queue_shove`: heard while the shots
 ## step, applied at Flow's). The bands are laid from the map, in its bridges' order (not state): as the
 ## biome begins (`begin`) and after a restore (`lay`, the stones and holes laid again as the state
@@ -115,7 +117,7 @@ func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid, fresh: bool = false) -
 		for end in 2:
 			var room: int = map.end_room(bridge, end)
 			var gate: StringName = gates.gate_of(room)
-			if not GateRule.BAND_GATES.has(gate):
+			if not GateRule.BAND_GATES.has(gate) and not GateRule.is_puzzle(gate):
 				continue
 			# At the bridge's far end, past the mouth of the room it hangs off, as water's band.
 			var band: Rect2 = world.gate_band_rect(bridge, 1 - end, depth_of(gate))
@@ -202,6 +204,8 @@ static func lamps_at(rect: Rect2, way: Vector2) -> PackedVector2Array:
 ## True once band `band`'s gate is passed by its own state (the vines burnt, the gap clear, every lamp
 ## lit; a hole by who stands where: `step`).
 func is_open(band: int) -> bool:
+	if GateRule.is_puzzle(band_gate(band)):
+		return states[band] != 0
 	match band_gate(band):
 		GateRule.GATE_VINES:
 			return states[band] != 0
@@ -262,6 +266,11 @@ func step(gates: Gates, world: BiomeWorld, grid: RoomGrid, bodies: Array[Node2D]
 		return 0
 	for band in _rects.size():
 		var room: int = _rooms[band]
+		if GateRule.is_puzzle(_gates[band]) and states[band] == 0 and gates.is_passed(room):
+			# Its puzzle solved: the seal lifts.
+			states[band] = 1
+			_take_stones(band, grid)
+			_tell(band)
 		if gates.is_passed(room):
 			continue
 		var open: bool = is_open(band)
@@ -363,6 +372,8 @@ func _lay_band(band: int, grid: RoomGrid) -> void:
 		return
 	var rect: Rect2 = _rects[band]
 	var stones := PackedInt32Array()
+	if GateRule.is_puzzle(_gates[band]) and states[band] == 0:
+		stones = _floor_cells(grid, rect)
 	match _gates[band]:
 		GateRule.GATE_VINES:
 			if states[band] == 0:
@@ -444,5 +455,5 @@ func _tell(band: int) -> void:
 func _tell_forgotten() -> void:
 	if events == null:
 		return
-	for gate: StringName in GateRule.BAND_GATES:
+	for gate: StringName in GateRule.BAND_GATES + GateRule.PUZZLE_GATES:
 		events.gate_band_shown.emit(-1, gate, Rect2(), Vector2.ZERO, 0, -1)

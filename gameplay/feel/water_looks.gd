@@ -15,14 +15,17 @@ extends Node2D
 ## **An arc** (`water_arced`): sparks in the palette's spark, revealed cell by cell in the order it ran
 ## over ARC_FRAMES stepped frames, then dimming out over FADE_FRAMES.
 ##
-## A child of Feel, top level (world space), under the bodies; stepped by Feel's view
-## (`feel_view.gd`). Allocates nothing a frame once warm.
+## A child of Feel, top level (world space), under the bodies, its arcs over the spell light (ARC_Z);
+## stepped by Feel's view (`feel_view.gd`). Allocates nothing a frame once warm.
 
 const EventsScript := preload("res://core/events/events.gd")
 
 ## Over the floor (RoomBase.FLOOR_Z) and under the bodies (0).
 const Z: int = -1
 const CELL: float = RoomGrid.WALL_CELL
+## A freezing or melting cell's blend: of SHARES + 1 stages, water at 0 and ice at SHARES (a frame a
+## stage between; RoomWater's frames are 3 each way).
+const SHARES: int = 4
 ## The ripples: how fast they drift (pixels a second) and how far apart (pixels).
 const RIPPLE_SPEED: float = 3.0
 const RIPPLE_GAP: float = 13.0
@@ -32,6 +35,9 @@ const ARC_FRAMES: int = 4
 const FADE_FRAMES: int = 4
 ## The most arcs drawn at once (more: the oldest gives way).
 const ARCS_MOST: int = 8
+## The arcs' z: over the spell light (`Spectacle.LIGHT_Z`, 15), so a spark is as bright as it is
+## drawn, as the motes and flashes are.
+const ARC_Z: int = 16
 
 var water: PackedColorArray = Palette.shades_of(&"water")
 var ice: PackedColorArray = Palette.shades_of(&"ice")
@@ -49,11 +55,19 @@ var _time: float = 0.0
 ## The arcs: each one's points (the cells' middles, in the order it ran) and its age in seconds.
 var _arc_points: Array[PackedVector2Array] = []
 var _arc_age: PackedFloat32Array = PackedFloat32Array()
+## Where the arcs are drawn (a child at ARC_Z).
+var _arc_layer: Node2D = null
 
 
 func _ready() -> void:
 	top_level = true
 	z_index = Z
+	_arc_layer = Node2D.new()
+	_arc_layer.name = "Arcs"
+	_arc_layer.z_as_relative = false
+	_arc_layer.z_index = ARC_Z
+	add_child(_arc_layer)
+	_arc_layer.draw.connect(_draw_arcs)
 
 
 func bind(events: EventsScript) -> void:
@@ -76,6 +90,8 @@ func step(delta: float, grid: RoomGrid) -> void:
 	visible = not _cells.is_empty() or not _arc_age.is_empty()
 	if visible:
 		queue_redraw()
+		if _arc_layer != null:
+			_arc_layer.queue_redraw()
 
 
 ## How many water cells it draws, and arcs (tests).
@@ -122,6 +138,9 @@ func _on_water_arced(_caster: int, points: PackedVector2Array) -> void:
 func _draw() -> void:
 	if _view != null:
 		_draw_water()
+
+
+func _draw_arcs() -> void:
 	for at in _arc_age.size():
 		_draw_arc(_arc_points[at], arc_frame(_arc_age[at]))
 
@@ -145,41 +164,46 @@ func _shown_rect() -> Rect2:
 	return get_canvas_transform().affine_inverse() * get_viewport_rect()
 
 
-## One cell in its look; its rim on the sides where the next cell is no water.
+## One cell in its look; its rim on the sides where the next cell is no water. Freezing and melting
+## are blends of the two sheets in stepped frames: specks of the one look on the other, more each frame
+## (where in a cell by the cell's own number, so the sheet never shows a grid).
 func _draw_cell(cell: int, corner: Vector2, look: int) -> void:
 	var box := Rect2(corner, Vector2(CELL, CELL))
-	var frozen: bool = look >= RoomWater.LOOK_ICE and look < RoomWater.LOOK_MELTING
+	var ice_share: int = 0
 	if look == RoomWater.LOOK_WATER:
-		draw_rect(box, water[0])
-		_draw_ripple(corner)
+		ice_share = 0
 	elif look < RoomWater.LOOK_ICE:
-		# Freezing: crystals from the corners, a third more of the cell each frame.
-		var frame: int = look - RoomWater.LOOK_FREEZING + 1
-		draw_rect(box, water[0] if frame < RoomWater.FREEZE_FRAMES else ice[0])
-		var reach: float = CELL * 0.5 * float(frame) / float(RoomWater.FREEZE_FRAMES) + 1.0
-		for corner_at: Vector2 in [corner, corner + Vector2(CELL - reach, 0.0), corner + Vector2(0.0, CELL - reach), corner + Vector2(CELL - reach, CELL - reach)]:
-			draw_rect(Rect2(corner_at, Vector2(reach, reach)), ice[1])
-		draw_rect(Rect2(corner + Vector2(1.0, 1.0), Vector2(1.0, 1.0)), ice[2])
-	elif frozen:
+		ice_share = look - RoomWater.LOOK_FREEZING + 1
+	elif look == RoomWater.LOOK_ICE:
+		ice_share = SHARES
+	else:
+		ice_share = RoomWater.MELT_FRAMES - (look - RoomWater.LOOK_MELTING)
+	if ice_share >= SHARES:
 		draw_rect(box, ice[1])
 		# A light streak every few cells, on the diagonal, so the sheet reads as one.
 		if ((cell % _columns) + (cell / _columns)) % 3 == 0:
-			draw_rect(Rect2(corner + Vector2(1.0, 5.0), Vector2(2.0, 1.0)), ice[2])
-			draw_rect(Rect2(corner + Vector2(3.0, 4.0), Vector2(2.0, 1.0)), ice[2])
+			draw_rect(Rect2(corner + Vector2(1.0, 5.0), Vector2(3.0, 1.0)), ice[2])
+			draw_rect(Rect2(corner + Vector2(4.0, 4.0), Vector2(2.0, 1.0)), ice[2])
+		_draw_rim(cell, corner, ice[2])
+		return
+	draw_rect(box, water[1] if ice_share == 0 else water[1].lerp(ice[1], float(ice_share) / float(SHARES + 1)))
+	if ice_share == 0:
+		_draw_ripple(corner)
 	else:
-		# Melting: floes of ice shrinking into the water.
-		var frame: int = look - RoomWater.LOOK_MELTING + 1
-		draw_rect(box, water[0] if frame > 1 else ice[0])
-		var floe: float = CELL * float(RoomWater.MELT_FRAMES + 1 - frame) / float(RoomWater.MELT_FRAMES + 1)
-		draw_rect(Rect2(corner + Vector2(1.0, 1.0), Vector2(floe, floe) - Vector2(1.0, 1.0)), ice[1])
-	_draw_rim(cell, corner, water[2] if look == RoomWater.LOOK_WATER else ice[2])
+		# Crystals: `ice_share` of the cell's four quarters, picked by its number, then a light fleck.
+		var turn: int = (cell * 7) % 4
+		for q in ice_share:
+			var quarter: int = (turn + q) % 4
+			draw_rect(Rect2(corner + Vector2(float(quarter % 2), float(quarter / 2)) * CELL * 0.5, Vector2(CELL * 0.5, CELL * 0.5)), ice[1])
+		draw_rect(Rect2(corner + Vector2(float(turn % 2) * 4.0 + 1.0, float(turn / 2) * 4.0 + 1.0), Vector2(2.0, 1.0)), ice[2])
+	_draw_rim(cell, corner, water[2] if ice_share == 0 else ice[2])
 
 
 ## A ripple's line across `corner`'s cell where one drifts through it.
 func _draw_ripple(corner: Vector2) -> void:
 	var phase: float = fposmod(corner.x + corner.y * 0.5 + _time * RIPPLE_SPEED, RIPPLE_GAP)
 	if phase < CELL:
-		draw_rect(Rect2(corner + Vector2(phase, 3.0), Vector2(minf(3.0, CELL - phase), 1.0)), water[1])
+		draw_rect(Rect2(corner + Vector2(phase, 3.0), Vector2(minf(3.0, CELL - phase), 1.0)), water[2])
 
 
 ## A pixel's rim on each side of `cell` the next cell of which is no water.
@@ -207,5 +231,5 @@ func _draw_arc(points: PackedVector2Array, frame: int) -> void:
 		var at: Vector2 = points[n]
 		# The zigzag turns with the cell and the frame (a stepped flicker).
 		var flip: float = 1.0 if (n + frame) % 2 == 0 else -1.0
-		draw_line(at + Vector2(-3.0, -2.0 * flip), at + Vector2(0.0, 2.0 * flip), colour, 1.0)
-		draw_line(at + Vector2(0.0, 2.0 * flip), at + Vector2(3.0, -1.0 * flip), colour, 1.0)
+		_arc_layer.draw_line(at + Vector2(-4.0, -2.0 * flip), at + Vector2(0.0, 2.0 * flip), colour, 2.0)
+		_arc_layer.draw_line(at + Vector2(0.0, 2.0 * flip), at + Vector2(4.0, -1.0 * flip), colour, 2.0)

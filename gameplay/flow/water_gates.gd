@@ -2,8 +2,8 @@ class_name WaterGates
 extends RefCounted
 ## A biome's water gates (open-world OW5, docs/milestones/open-world.md, "Still water"; OW4's
 ## `GateRule.GATE_WATER`): still water laid across every bridge into a room the map gates by water, a
-## band just past the room's mouth on the bridge (`BiomeWorld.water_gate_rect`), so nobody walks in
-## until it is frozen. Passed once any cell of its water is ice (`Gates.pass_room`: its Y map mark
+## band on the bridge just past the mouth of the room at its other end, the one it hangs off
+## (`BiomeWorld.water_gate_rect`), so nobody walks out onto it until it is frozen. Passed once any cell of its water is ice (`Gates.pass_room`: its Y map mark
 ## goes, for everyone, and stays gone), but **the water comes back** as its ice melts: whoever is on
 ## the far side freezes it again or leaves by the map's teleport.
 ##
@@ -34,7 +34,9 @@ func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid) -> void:
 			var room: int = map.end_room(bridge, end)
 			if gates.gate_of(room) != GateRule.GATE_WATER:
 				continue
-			var band: Rect2 = world.water_gate_rect(bridge, end)
+			# At the bridge's far end, past the mouth of the room it hangs off: where its wizards come
+			# from, in their room's sight (the gated room is drawn dimmed until seen).
+			var band: Rect2 = world.water_gate_rect(bridge, 1 - end)
 			if band.size == Vector2.ZERO:
 				continue
 			_rooms.append(room)

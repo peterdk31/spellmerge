@@ -1434,6 +1434,8 @@ func test_the_validator_asks_only_what_repeats_need() -> void:
 	enemies.assign(all.enemies)
 	var content := RunContent.gather(kinds, rooms, enemies)
 	content.cards = all.cards
+	# The reward tables too: a rock's element is one the biome's loot gives (open-world OW4).
+	content.reward_tables = all.reward_tables
 	var rules: MapRules = crypt.biomes[0]
 	rules.rooms_min = 28
 	rules.rooms_max = 28

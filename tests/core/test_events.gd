@@ -215,6 +215,8 @@ const EVENTS: Dictionary = {
 	&"rooms_seen": [["seen", TYPE_PACKED_BYTE_ARRAY], ["again", TYPE_BOOL]],
 	&"rooms_cleared": [["cleared", TYPE_PACKED_BYTE_ARRAY], ["again", TYPE_BOOL]],
 	&"rooms_opened": [["opened", TYPE_PACKED_BYTE_ARRAY], ["again", TYPE_BOOL]],
+	&"gates_shown": [["gates", TYPE_ARRAY], ["needs", TYPE_ARRAY], ["passed", TYPE_PACKED_BYTE_ARRAY], ["again", TYPE_BOOL]],
+	&"gate_passed": [["room", TYPE_INT], ["gate", TYPE_STRING_NAME]],
 	&"loading_started": [],
 	&"loading_progressed": [["done", TYPE_INT], ["total", TYPE_INT]],
 	&"loading_finished": [],
@@ -288,7 +290,7 @@ const EVENTS: Dictionary = {
 ## Events about the run, a room or the account, with no seat and no actor.
 const NOT_PER_PLAYER: Array[StringName] = [
 	&"floor_passed", &"save_slot_chosen",
-	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
+	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"room_fight_begun", &"loot_drop_requested", &"altar_rerolled", &"merger_shown", &"armory_shown", &"run_outcome_reached", &"run_summary_told",
 	&"guide_near_changed", &"awakening_pulsed", &"awakening_level", &"hub_dark_shown",

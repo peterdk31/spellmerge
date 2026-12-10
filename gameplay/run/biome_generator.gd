@@ -38,6 +38,12 @@ extends RefCounted
 ##    its elites (connected biomes CB11, decision 24): a fight room from `MapRules.elite_depth` on is
 ##    an elite room by `elite_chance` (its first enemy an elite), a challenge room's
 ##    (`RoomKind.FILL_ELITES`) every enemy, each elite one card of `elite_cards` by chance.
+## 7. **The gates** (open-world OW4, docs/milestones/open-world.md, "A. Come back with the right
+##    build"): each room past the start room, in order, whose kind a line of `MapRules.gates` names
+##    (`GateRule`) rolls one of those lines by weight, among those whose gate has a need the biome's
+##    loot gives (`MapRules.gate_needs`), and stands behind it by its `chance`, its need rolled among
+##    those needs; a room whose gate would leave a fight or the boss reached only through gates
+##    stands behind none. Under GATE_PURPOSE, so the rooms and their fill roll as before.
 ##
 ## **A secret room's way** (the owner, 2026-11-20: three ways, all good, mixed in a biome): as each
 ## room of a kind entering by a secret (`RoomKind.DOOR_SECRET`) is placed in step 4, its way is rolled
@@ -94,6 +100,9 @@ const SECRET_PURPOSE: StringName = &"biome_secret_ways"
 ## its key the attempt's: a purpose of its own, so a biome whose content leaves such a line out rolls
 ## its maps as before.
 const REPLACE_PURPOSE: StringName = &"biome_replaced_rooms"
+## What each room's gate and its need are rolled by (`MapRules.gates`), its key the attempt's: a purpose
+## of its own, so a biome's rooms and fill roll as before gates.
+const GATE_PURPOSE: StringName = &"biome_gates"
 ## How many times a map is tried before it is given up.
 const ATTEMPTS: int = 24
 
@@ -127,7 +136,13 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 		if why == "":
 			var made: BiomeMap = growth.to_map()
 			_fill(made, definition, rules, content, players, dice)
-			return made
+			place_gates(made, rules, content, shapes, MapDice.new(sim, GATE_PURPOSE, attempt, 1))
+			var gated: PackedStringArray = gate_problems(made, rules, content, shapes, made.room_kinds.find(_end_kind(rules)))
+			if gated.is_empty():
+				return made
+			# Gates that break their rules (a secret room left with no rock, a fight cut off): the next
+			# attempt.
+			why = gated[0]
 	map.not_made = PackedStringArray(["%s: %s: no map after %d tries (the templates' shapes and sockets leave no room for it; the last try: %s)." % [definition.id, rules.biome, ATTEMPTS, why]])
 	return map
 
@@ -231,6 +246,9 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 	var fights: int = fights_on_way(map, content, deepest)
 	if fights < rules.fights_on_way:
 		found.append("a way to the boss passes %d fights; %d at least." % [fights, rules.fights_on_way])
+	if map.has_gates():
+		# A map still growing (or grown, before step 7) has no gates yet: they are checked once placed.
+		found.append_array(gate_problems(map, rules, content, shapes, deepest))
 	for a in map.rooms():
 		for b: int in map.neighbours(a):
 			if b < 0 or b >= map.rooms() or map.depths[a] > map.depths[b]:
@@ -255,6 +273,121 @@ static func _off_way_problems(map: BiomeMap, by_kind: Dictionary, goal: int) -> 
 		if off[room] < rule.off_way_least:
 			found.append("room %d's kind '%s' stands off the way, %d joins from it at least, but stands %d from it." % [room, rule.kind, rule.off_way_least, off[room]])
 	return found
+
+
+## What breaks the gate rules in `map` (open-world OW4), one line each: gate rows not laid; a gate
+## the biome's table does not put before its room's kind, or one before the start room; a need its
+## gate's line cannot name (`MapRules.gate_needs`: not in the biome's loot); a gated room on a shortest
+## way from the start room to the boss's room `goal`; the boss or a fight reached only through a gate;
+## a kind entering by a secret with no rock before it.
+static func gate_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, goal: int) -> PackedStringArray:
+	var found := PackedStringArray()
+	if not map.has_gates():
+		found.append("its gates were never placed (BiomeMap.room_gates has %d rows for %d rooms)." % [map.room_gates.size(), map.rooms()])
+		return found
+	var needs: Dictionary = {}
+	for gate: StringName in GateRule.GATES:
+		needs[gate] = rules.gate_needs(content, shapes, gate)
+	var gated := PackedByteArray()
+	gated.resize(map.rooms())
+	for room in map.rooms():
+		var gate: StringName = map.gate_of(room)
+		if _enters_by_secret(content, map.room_kinds[room]) and gate != GateRule.GATE_ROCK:
+			found.append("room %d's kind '%s' enters by a secret, but stands behind '%s', not a rock." % [room, map.room_kinds[room], gate])
+		if gate == &"":
+			continue
+		gated[room] = 1
+		var named: bool = false
+		for rule: GateRule in rules.gates_before(map.room_kinds[room]):
+			named = named or rule.gate == gate
+		if room == 0 or not named:
+			found.append("room %d (%s) stands behind a '%s', which the biome's gates put before no such room." % [room, map.room_kinds[room], gate])
+		if not (needs.get(gate, []) as Array).has(map.need_of(room)):
+			found.append("room %d's '%s' needs '%s', which the biome's loot does not give (MapRules.gate_needs)." % [room, gate, map.need_of(room)])
+	if goal < 0 or goal >= map.rooms():
+		return found
+	var off: PackedInt32Array = map.way_distances(goal)
+	var reached: PackedByteArray = reached_past(map, gated)
+	for room in map.rooms():
+		if gated[room] != 0 and off[room] == 0:
+			found.append("room %d (%s) stands behind a gate on the way to the boss." % [room, map.room_kinds[room]])
+		if (room == goal or _fights(content, map.room_kinds[room])) and gated[room] == 0 and reached[room] == 0:
+			found.append("room %d (%s) is reached only through a gate: a gate is never on a way to the boss, and a fight never stands behind one alone." % [room, map.room_kinds[room]])
+	return found
+
+
+## The rooms of `map` reached from the start room passing no room of `blocked` (1 by room), 1 each.
+static func reached_past(map: BiomeMap, blocked: PackedByteArray) -> PackedByteArray:
+	var reached := PackedByteArray()
+	reached.resize(map.rooms())
+	if map.rooms() == 0:
+		return reached
+	reached[0] = 1
+	var queue: Array[int] = [0]
+	while not queue.is_empty():
+		var room: int = queue.pop_front()
+		for other: int in map.neighbours(room):
+			if other < 0 or other >= reached.size() or reached[other] != 0 or (other < blocked.size() and blocked[other] != 0):
+				continue
+			reached[other] = 1
+			queue.append(other)
+	return reached
+
+
+## Step 7 (open-world OW4): `map`'s gates placed by `rules.gates`, rolled by `dice` (the class doc).
+## Every room's row is laid, so a map with no gate still `has_gates`.
+static func place_gates(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, dice: MapDice) -> void:
+	map.clear_gates()
+	if rules.gates.is_empty() or map.rooms() == 0:
+		return
+	var needs: Array = []
+	for rule: GateRule in rules.gates:
+		needs.append(rules.gate_needs(content, shapes, rule.gate) if rule != null else ([] as Array[StringName]))
+	var goal: int = map.room_kinds.find(_end_kind(rules))
+	var gated := PackedByteArray()
+	gated.resize(map.rooms())
+	for room in range(1, map.rooms()):
+		var lines := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		for at in rules.gates.size():
+			var rule: GateRule = rules.gates[at]
+			if rule != null and rule.kinds.has(map.room_kinds[room]) and not (needs[at] as Array).is_empty():
+				lines.append(at)
+				weights.append(rule.weight)
+		if lines.is_empty():
+			continue
+		var picked: int = dice.pick(0, weights) if lines.size() > 1 else 0
+		if picked < 0:
+			continue
+		var line: int = lines[picked]
+		var chosen: GateRule = rules.gates[line]
+		if chosen.chance < 1.0 and dice.roll(0) >= chosen.chance:
+			continue
+		gated[room] = 1
+		if map.joins_of(room) > 1 and _cuts_off(map, content, gated, goal):
+			# A room with more than one join (off the way, never a dead end) whose gate would leave a
+			# fight or the boss reached only through gates stands behind none.
+			gated[room] = 0
+			continue
+		var of_needs: Array = needs[line]
+		map.set_gate(room, chosen.gate, of_needs[dice.below(0, of_needs.size())])
+
+
+## The kind of the line that stands deepest (the boss's; empty: none).
+static func _end_kind(rules: MapRules) -> StringName:
+	for rule: KindRule in rules.kinds:
+		if rule != null and rule.stands_deepest():
+			return rule.kind
+	return &""
+
+
+## True when, past the rooms of `gated`, the boss's room `goal` or a fight of `map` is not reached.
+static func _cuts_off(map: BiomeMap, content: RunContent, gated: PackedByteArray, goal: int) -> bool:
+	var reached: PackedByteArray = reached_past(map, gated)
+	for room in map.rooms():
+		if gated[room] == 0 and reached[room] == 0 and (room == goal or _fights(content, map.room_kinds[room])):
+			return true
+	return false
 
 
 ## Each room's loot scale in `map` (open-world OW2, decision 10): `MapRules.off_way_loot` for a fight
@@ -399,6 +532,7 @@ static func _start_alone(definition: RunDefinition, rules: MapRules, content: Ru
 	var host: RoomBase = rules.biome_templates(content, shapes, rules.start_kind, 0)[0]
 	map.add_room(host.id, Vector2.ZERO, 0, rules.start_kind)
 	map.work_out_depths()
+	map.clear_gates()
 	_fill(map, definition, rules, content, players, MapDice.new(sim, PURPOSE, 0, Step.size()))
 	return map
 

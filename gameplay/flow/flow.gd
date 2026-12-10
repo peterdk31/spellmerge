@@ -175,7 +175,8 @@ const ROOM_FOLDER: StringName = &"rooms"
 ## The room kinds' registry folder (a biome's rooms' kinds: their doors, connected biomes CB7).
 const ROOM_KIND_FOLDER: StringName = &"room_kinds"
 ## The registry folder of the spell cards (the elements a secret rock may open to, connected biomes
-## CB11), and the chance's purpose its element is rolled by.
+## CB11), and the chance's purpose its element is rolled by on a map made by hand (`_gate_by_rules`; the
+## generator rolls every made map's, open-world OW4).
 const SPELLS_FOLDER: StringName = &"spells"
 const SECRET_PURPOSE: StringName = &"secret_element"
 ## The run's chance the biome's keys are counted under, and each key's room is picked under (keyed by
@@ -339,6 +340,9 @@ var life: RoomLife = RoomLife.new()
 var gates: GatherDoors = GatherDoors.new()
 ## A biome's key doors, secret rocks and keys (connected biomes CB11, `LockDoors`).
 var locks: LockDoors = LockDoors.new()
+## A biome's gates by rule and which are passed (open-world OW4, `Gates`): its key doors and rocks are
+## `locks`'.
+var passed_gates: Gates = Gates.new()
 ## The teleports from the held Y map and their hints (the owner, 2026-11-19; `MapTeleport`).
 var teleports: MapTeleport = MapTeleport.new()
 ## A biome's secret runes: the secret rooms reached by a rune, no bridge (the owner, 2026-11-20;
@@ -410,6 +414,7 @@ func _ready() -> void:
 	boss_intro.events = events
 	gates.events = events
 	locks.events = events
+	passed_gates.events = events
 	teleports.events = events
 	runes.events = events
 	joins.events = events
@@ -1929,6 +1934,7 @@ func _clear_run() -> void:
 	life.clear()
 	gates.clear()
 	locks.clear()
+	passed_gates.clear()
 	runes.clear()
 	teleports.forget()
 	joins.clear()
@@ -2066,28 +2072,28 @@ func _begin_gates(map: BiomeMap) -> void:
 	gates.lay(biome, projectiles.grid() if projectiles != null else null)
 
 
-## The biome's key doors and secret rocks begin from its rooms' kinds (`RoomKind.DOOR_KEY`,
-## `DOOR_SECRET`; connected biomes CB11), each secret room's element rolled by the run's chance from
-## the elements there are (purpose `SECRET_PURPOSE`, keyed by the room), the keys and their rooms by
-## it too (`_key_drops`), laid into the grid shut and told to the view.
+## The biome's key doors and secret rocks begin from its map's gates (open-world OW4: a key door
+## `GateRule.GATE_KEY`, a rock `GATE_ROCK` with its element, as the generator placed them; a map made
+## by hand is gated by the run's rules first, `_gate_by_rules`), the keys and their rooms by the run's
+## chance (`_key_drops`), laid into the grid shut and told to the view; the gates passed begin with
+## none (`Gates`).
 func _begin_locks(map: BiomeMap) -> void:
+	if not map.has_gates():
+		_gate_by_rules(map)
 	var rules := PackedByteArray()
 	var elements: Array[StringName] = []
 	rules.resize(map.rooms())
-	var choices: Array[StringName] = _element_ids()
 	var game: Sim = Sim.found(self)
 	for room in map.rooms():
-		var kind: RoomKind = _kind_of(room)
+		var gate: StringName = map.gate_of(room)
 		rules[room] = LockDoors.RULE_NONE
-		var element: StringName = &""
-		if kind != null and kind.door == RoomKind.DOOR_KEY:
+		if gate == GateRule.GATE_KEY:
 			rules[room] = LockDoors.RULE_KEY
-		elif kind != null and kind.door == RoomKind.DOOR_SECRET:
+		elif gate == GateRule.GATE_ROCK:
 			rules[room] = LockDoors.RULE_SECRET
-			if not choices.is_empty() and game != null:
-				element = choices[game.chance_int(SECRET_PURPOSE, room, 0, choices.size())]
-		elements.append(element)
+		elements.append(map.need_of(room) if gate == GateRule.GATE_ROCK else &"")
 	locks.begin(map, rules, elements, _key_drops(map, rules, game))
+	passed_gates.begin(map)
 	runes.lay(map, biome, _kind_of, _on_ground)
 	locks.lay(biome, projectiles.grid() if projectiles != null else null, runes.rocks())
 	locks.tell_all()
@@ -2121,6 +2127,28 @@ func _key_drops(map: BiomeMap, rules: PackedByteArray, game: Sim) -> PackedInt32
 		drops.append(left[at])
 		left.remove_at(at)
 	return drops
+
+
+## A map made by hand (a test's own, `start_biome`; the generator places every map's gates) gated by
+## the run's rules (the default run's first biome, `MapRules.gates`): each room behind the first sure
+## line (chance 1) before its kind, a rock's element rolled by the run's chance among the elements there
+## are (SECRET_PURPOSE, keyed by the room), as the rocks were rolled before gates were rules.
+func _gate_by_rules(map: BiomeMap) -> void:
+	map.clear_gates()
+	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, DEFAULT_RUN_ID) as RunDefinition if registry != null else null
+	if definition == null or definition.biomes.is_empty() or definition.biomes[0] == null:
+		return
+	var choices: Array[StringName] = _element_ids()
+	var game: Sim = Sim.found(self)
+	for room in map.rooms():
+		for rule: GateRule in definition.biomes[0].gates_before(map.room_kinds[room]):
+			if rule.chance < 1.0:
+				continue
+			var need: StringName = GateRule.NEED_KEY
+			if GateRule.needs_element(rule.gate):
+				need = choices[game.chance_int(SECRET_PURPOSE, room, 0, choices.size())] if not choices.is_empty() and game != null else &""
+			map.set_gate(room, rule.gate, need)
+			break
 
 
 ## The ids of every element card the registry has (`ElementBase`), in id order: what a secret rock
@@ -2217,6 +2245,7 @@ func _step_biome(delta: float) -> bool:
 		_open_gate(gated)
 	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
 	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies())
+	passed_gates.follow(locks)
 	teleports.tell(get_wizard, _driven_bodies(), biome, life)
 	if gates.count_portal(_wizards):
 		_take_portal_home()
@@ -2537,6 +2566,7 @@ func _rebuild_biome() -> void:
 		locks.lay(biome, projectiles.grid(), runes.rocks())
 	gates.tell_all(_wizards, life)
 	locks.tell_all(true)
+	passed_gates.tell_all(true)
 	runes.tell_all(biome.map, locks)
 	teleports.forget()
 	_tell_seen(true)

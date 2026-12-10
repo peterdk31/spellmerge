@@ -15,6 +15,14 @@ extends Resource
 ## **The start room alone** (`rooms_max` 0, `start_only`): the map is its start room and nothing
 ## else, filled as its kind fills: a test's one room pinned as a biome of its own
 ## (bench/pinned_run.gd). No way, no boss, no walkway is asked of it.
+##
+## **Gates** (open-world OW4, docs/milestones/open-world.md, "A. Come back with the right build"):
+## `gates`, a table of `GateRule`s, says which gate stands before which kinds of room and how often;
+## the generator places them, each with its need (`gate_needs`: an element only where the biome's
+## reward tables give `gate_need_least` cards of it, so a run can always find the answer). A gated
+## kind's line is a dead end or off the way (`KindRule.off_way`), never the way's end, so no gate is
+## ever on the way to the boss; a kind entering by a secret (`RoomKind.DOOR_SECRET`) stands behind a
+## sure rock (its hidden way opens with it).
 
 ## The most rooms a biome's map may hold (the editor's range; a rule change may not pass it either).
 const MOST_ROOMS: int = 32
@@ -89,6 +97,14 @@ const SECRET_WAYS: int = 3
 ## its first staff past its own cards (its rolled staffs are `EliteStaffs`', RL5b). Needed when a room may hold elites.
 @export var elite_cards: Array[StringName] = []
 
+@export_group("Gates")
+## Which gate stands before which kinds of room, and how often (open-world OW4; `GateRule`). Empty: no
+## gate (and no kind entering by a secret may then stand in the biome).
+@export var gates: Array[GateRule] = []
+## How many cards the biome's reward tables must give that meet a gate's need for the generator to
+## place it (an element is met by its own card alone; `gate_needs`).
+@export_range(1, 16) var gate_need_least: int = 1
+
 
 ## A copy of its own, its kind rules too (`KindRule.copied`), so changing it changes nothing else
 ## (run generation RG6: the rules a run plays, `RunDefinition.copied`).
@@ -105,6 +121,10 @@ func copied() -> MapRules:
 	made.styles = styles_made
 	made.elite_cards = elite_cards.duplicate()
 	made.secret_ways = secret_ways.duplicate()
+	var gates_made: Array[GateRule] = []
+	for rule: GateRule in gates:
+		gates_made.append(rule.copied() if rule != null else null)
+	made.gates = gates_made
 	return made
 
 
@@ -149,6 +169,12 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 			found.append("%s: an empty map style." % biome)
 		else:
 			found.append_array(style.problems(biome))
+	for rule: GateRule in gates:
+		if rule == null:
+			found.append("%s: an empty gate rule." % biome)
+			continue
+		for line: String in rule.problems(known):
+			found.append("%s: %s" % [biome, line])
 	if not found.is_empty():
 		return found
 	if start_only():
@@ -228,6 +254,89 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		found.append("%s: its rooms may hold elites (a challenge room, or elite_chance from elite_depth on), but elite_cards is empty: an elite gets one of them." % biome)
 	if used.size() * MOST_REPEATS < rooms_min or (rooms_min > 1 and used.size() < 2):
 		found.append("%s: %d %s rooms with a socket host its kinds, too few for rooms_min %d (a template stands once in each of its %d mirrorings a biome, and never two neighbours alike)." % [biome, used.size(), biome, rooms_min, MOST_REPEATS])
+	found.append_array(_gate_problems(content, shapes, lines))
+	return found
+
+
+## What keeps the gate table from holding on the biome's lines `lines` (open-world OW4), one line
+## each: a gate before a kind whose line may stand on the way to the boss (neither a dead end nor
+## off the way, or the way's end itself); a kind entering by a secret with no sure rock before it (a
+## rock line naming it at chance 1, whose need the biome's loot gives), or with any other gate.
+func _gate_problems(content: RunContent, shapes: Dictionary, lines: Array[KindRule]) -> PackedStringArray:
+	var found := PackedStringArray()
+	for line: KindRule in lines:
+		var gated: bool = false
+		var sure_rock: bool = false
+		for rule: GateRule in gates:
+			if rule == null or not rule.kinds.has(line.kind):
+				continue
+			gated = true
+			if rule.gate == GateRule.GATE_ROCK and rule.chance >= 1.0:
+				sure_rock = true
+			elif _enters_by_secret(content, line.kind):
+				found.append("%s: kind '%s' enters by a secret, so only a sure rock stands before it, not a '%s' gate at %s." % [biome, line.kind, rule.gate, rule.chance])
+		if gated and (line.stands_deepest() or not (line.dead_end or line.off_way)):
+			found.append("%s: a gate stands before kind '%s', whose line may stand on the way to the boss: a gated kind's line is a dead end or off the way (off_way), never the way's end." % [biome, line.kind])
+		if _enters_by_secret(content, line.kind):
+			if not sure_rock:
+				found.append("%s: kind '%s' enters by a secret, but no rock gate stands before it at chance 1 (gates): its hidden way opens only with its rock." % [biome, line.kind])
+			elif gate_needs(content, shapes, GateRule.GATE_ROCK).is_empty():
+				found.append("%s: kind '%s' stands behind a rock, but the biome's reward tables give no element %d times or more (gate_need_least): no rock's need is in its loot." % [biome, line.kind, gate_need_least])
+	return found
+
+
+static func _enters_by_secret(content: RunContent, kind_id: StringName) -> bool:
+	var of_kind: RoomKind = content.kind(kind_id)
+	return of_kind != null and of_kind.door == RoomKind.DOOR_SECRET
+
+
+## The needs a gate of `gate` (`GateRule.GATES`) may name in the biome (open-world OW4: a build gate's
+## need is in the run's loot), in id order: a key door's NEED_KEY (the run drops keys); a rock's each
+## element whose card the biome's reward tables give, by `gate_need_least` cards or more that meet it.
+## The tables are those the biome's lines' kinds name (`RoomKind.rewards`, a shop's `shelf`); a card
+## line may give a card as `RewardCards.line_gives` says. An unknown gate: none.
+func gate_needs(content: RunContent, shapes: Dictionary, gate: StringName) -> Array[StringName]:
+	var found: Array[StringName] = []
+	if gate == GateRule.GATE_KEY:
+		found.append(GateRule.NEED_KEY)
+		return found
+	if not GateRule.needs_element(gate) or content == null:
+		return found
+	var tables: Array[RewardTable] = []
+	for line: KindRule in biome_lines(content, shapes):
+		var of_kind: RoomKind = content.kind(line.kind)
+		if of_kind == null:
+			continue
+		for table_id: StringName in [of_kind.rewards, of_kind.shelf]:
+			var table: RewardTable = content.reward_table(table_id) if table_id != &"" else null
+			if table != null and not tables.has(table):
+				tables.append(table)
+	var cards: RewardCards = content.cards
+	for at in cards.size():
+		if cards.kinds[at] != &"element" or _cards_meeting(cards, tables, cards.ids[at]) < gate_need_least:
+			continue
+		found.append(cards.ids[at])
+	return found
+
+
+## How many cards `tables` may give that meet the element `element` (its own card alone).
+static func _cards_meeting(cards: RewardCards, tables: Array[RewardTable], element: StringName) -> int:
+	for at in cards.size():
+		if cards.ids[at] != element or cards.kinds[at] != &"element":
+			continue
+		for table: RewardTable in tables:
+			for entry: RewardEntry in table.entries:
+				if cards.line_gives(entry, at):
+					return 1
+	return 0
+
+
+## The lines of `gates` standing before kind `kind_id`, in the table's order.
+func gates_before(kind_id: StringName) -> Array[GateRule]:
+	var found: Array[GateRule] = []
+	for rule: GateRule in gates:
+		if rule != null and rule.kinds.has(kind_id):
+			found.append(rule)
 	return found
 
 

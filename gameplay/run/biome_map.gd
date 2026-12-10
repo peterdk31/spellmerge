@@ -68,6 +68,12 @@ var room_enemies: Array[StringName] = []
 ## Each enemy's elite card (connected biomes CB11, decision 24), by the same index as `room_enemies`:
 ## the card an elite gets in its staff, empty for an enemy that is no elite (`elites_of`).
 var room_elites: Array[StringName] = []
+## Each room's gate and its need (open-world OW4; `GateRule`, placed by the generator): the gate a
+## room stands behind (`GateRule.GATES`; empty: none) and what passes it (a key door's
+## `GateRule.NEED_KEY`, a rock's element card id). Empty rows: no gate placed (a map made by hand:
+## Flow gates it by the run's rules, `has_gates`).
+var room_gates: Array[StringName] = []
+var room_needs: Array[StringName] = []
 
 
 ## A room of template `template` at `place`, mirrored by `mirror`, of kind `kind`: its number.
@@ -76,7 +82,44 @@ func add_room(template: StringName, place: Vector2, mirror: int = 0, kind: Strin
 	room_places.append(place)
 	room_mirrors.append(mirror)
 	room_kinds.append(kind)
+	if not room_gates.is_empty():
+		room_gates.append(&"")
+		room_needs.append(&"")
 	return room_templates.size() - 1
+
+
+## True when its gates were placed (`set_gate`, or `clear_gates`: a map the generator made), even if
+## no room stands behind one.
+func has_gates() -> bool:
+	return room_gates.size() == rooms() and rooms() > 0
+
+
+## No room behind a gate, the rows laid (so `has_gates`).
+func clear_gates() -> void:
+	room_gates.resize(rooms())
+	room_gates.fill(&"")
+	room_needs.resize(rooms())
+	room_needs.fill(&"")
+
+
+## Room `room` stands behind gate `gate` (`GateRule.GATES`; empty: none), passed by `need`.
+func set_gate(room: int, gate: StringName, need: StringName) -> void:
+	if not has_gates():
+		clear_gates()
+	if room < 0 or room >= rooms():
+		return
+	room_gates[room] = gate
+	room_needs[room] = need if gate != &"" else &""
+
+
+## The gate room `room` stands behind (empty: none).
+func gate_of(room: int) -> StringName:
+	return room_gates[room] if room >= 0 and room < room_gates.size() else &""
+
+
+## What passes room `room`'s gate (empty: no gate).
+func need_of(room: int) -> StringName:
+	return room_needs[room] if room >= 0 and room < room_needs.size() else &""
 
 
 ## A bridge of template `template` at `place`, mirrored by `mirror`, its socket 0 meeting room
@@ -260,7 +303,7 @@ func _spread(joined: Array[PackedInt32Array], sources: PackedInt32Array) -> Pack
 
 ## True when `other` is the same map, row for row.
 func same_as(other: BiomeMap) -> bool:
-	return other != null and biome == other.biome and style == other.style and not_made == other.not_made and room_scales == other.room_scales and room_levels == other.room_levels and room_enemy_ends == other.room_enemy_ends and room_enemies == other.room_enemies and room_elites == other.room_elites and room_templates == other.room_templates and room_places == other.room_places and room_mirrors == other.room_mirrors and room_kinds == other.room_kinds and bridge_templates == other.bridge_templates and bridge_places == other.bridge_places and bridge_mirrors == other.bridge_mirrors and bridge_ends == other.bridge_ends and rune_ends == other.rune_ends and depths == other.depths
+	return other != null and biome == other.biome and style == other.style and not_made == other.not_made and room_scales == other.room_scales and room_levels == other.room_levels and room_enemy_ends == other.room_enemy_ends and room_enemies == other.room_enemies and room_elites == other.room_elites and room_templates == other.room_templates and room_places == other.room_places and room_mirrors == other.room_mirrors and room_kinds == other.room_kinds and bridge_templates == other.bridge_templates and bridge_places == other.bridge_places and bridge_mirrors == other.bridge_mirrors and bridge_ends == other.bridge_ends and rune_ends == other.rune_ends and depths == other.depths and room_gates == other.room_gates and room_needs == other.room_needs
 
 
 ## A copy, row for row.
@@ -284,6 +327,8 @@ func copy() -> BiomeMap:
 	out.bridge_ends = bridge_ends.duplicate()
 	out.rune_ends = rune_ends.duplicate()
 	out.depths = depths.duplicate()
+	out.room_gates = room_gates.duplicate()
+	out.room_needs = room_needs.duplicate()
 	return out
 
 

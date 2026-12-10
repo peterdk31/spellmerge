@@ -5,8 +5,9 @@ extends RefCounted
 ## Flow's state (it holds one, as it holds its `GatherDoors`); pure rules on it. Flow drops the keys
 ## and hears the floor touched.
 ##
-## - **A locked room** is one whose kind enters by `RoomKind.DOOR_KEY` (a treasure room) or
-##   `DOOR_SECRET` (a secret room). Each mouth where a bridge meets a key room is one of its doors; a
+## - **A locked room** is one behind a key door or a rock (open-world OW4: gates by rule, the map's
+##   `GateRule.GATE_KEY` and `GATE_ROCK`, Flow's `_begin_locks`; a treasure room's and a secret room's
+##   in the crypt). A room's gate passed is `Gates`' to keep and tell. Each mouth where a bridge meets a key room is one of its doors; a
 ##   secret room's door is its bridge's other mouth, where the bridge leaves the room it hangs off
 ##   (the owner, 2026-11-20: the bridge to a secret room is hidden until the secret is found, so the
 ##   rock stands in that room's doorway and nobody walks out onto a bridge not drawn). A door is shut

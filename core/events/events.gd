@@ -739,6 +739,16 @@ signal rooms_cleared(cleared: PackedByteArray, again: bool)
 ## feel (a secret room's symbol, shown on its doorway signs and the held Y map only once it is
 ## found, the owner's answer on #888; `room_hearing.gd`).
 signal rooms_opened(opened: PackedByteArray, again: bool)
+## Sender: flow (open-world OW4, `Gates`). The biome's gates by rule: by room number, `gates[room]` the
+## gate it stands behind (`GateRule.GATES`: `key`, `rock`; empty for none), `needs[room]` what passes
+## it (`GateRule.NEED_KEY`, a rock's element card id) and `passed[room]` 1 once it was passed (copies).
+## Sent as the biome begins; empty as it goes; `again` after a restore (drawn as it stands). For the
+## view only. Heard by feel (the Y map's need marks, `gate_marks.gd`).
+signal gates_shown(gates: Array[StringName], needs: Array[StringName], passed: PackedByteArray, again: bool)
+## Sender: flow (open-world OW4, `Gates`). Room `room`'s gate `gate` (`GateRule.GATES`) was passed (its
+## key door opened, its rock broken), once; it stays passed for the biome. Heard by feel (its need mark
+## steps off the Y map).
+signal gate_passed(room: int, gate: StringName)
 ## Sender: flow. In the hub (online-lobby L1): `standing` of the `wizards` there stand on the
 ## teleporter stone (a prop of the role `run_start`, where its area is; `HubRules`); `lit` while all of them do (and at least one is there),
 ## when any seat's A starts the run (`run_requested`). Sent as the hub starts and whenever it

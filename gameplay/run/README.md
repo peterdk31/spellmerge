@@ -18,7 +18,7 @@ Run lifecycle: start, seed, the biome map, the run's tally and its end (the summ
 ## The biome map
 
 - **`BiomeMap`** (`biome_map.gd`): one biome as a continuous world: rooms (template id, place on the 32 px grid, mirroring, kind), bridges (walkway template, place, mirroring, `bridge_ends`), runes (`add_rune`), each room's depth (`work_out_depths`). Plain packed rows, hashed and snapshotted as is; a joining machine never makes its own.
-- API: `problems(shapes)`, `room_scales`, `enemies_of`, `fill_room`, `style`, `not_made`, `is_made`, `elites_of`, `neighbours`, `joins_of`. Test maps: `tests/support/biome_maps.gd`.
+- API: `problems(shapes)`, `room_scales`, `enemies_of`, `fill_room`, `style`, `not_made`, `is_made`, `elites_of`, `neighbours`, `joins_of`, and each room's gate (`gate_of`, `need_of`, `set_gate`, `has_gates`, `clear_gates`: rows `room_gates`, `room_needs`). Test maps: `tests/support/biome_maps.gd`.
 
 ## The biome generator
 
@@ -32,6 +32,13 @@ Run lifecycle: start, seed, the biome map, the run's tally and its end (the summ
 - **The crypt's size** (open-world OW2, decision 10): 20 to 28 rooms, 5 fights on the way, its styles' `way_share` low (0.28 to 0.55), so a party may go straight for the boss or explore many side rooms.
 - **Rewards:** Flow tells a cleared room's chest table with `room_rewards_due`. Only the chest rooms (treasure, challenge, secret, boss, the mini boss's lair) name a table; an ordinary fight's clear is due nothing (docs/milestones/run-loop.md, RL3b).
 - **The crypt:** made from its own templates; its validator names nothing. `MapRules.start_only` makes the start room alone (a test's pinned room, `bench/pinned_run.gd`).
+
+### Gates (open-world OW4)
+
+docs/milestones/open-world.md, "A. Come back with the right build: gates". `MapRules.gates` is a table of `GateRule`s (core/base/gate_rule.gd): which gate (`key`, a key door; `rock`, a cracked rock one element breaks), before which kinds, how often (`chance`) and against the other lines naming a kind (`weight`). After the fill the generator places them (step 7, `BiomeGenerator.place_gates`, under its own purpose `GATE_PURPOSE`, so rooms and fill roll as before): each room past the start room whose kind a line names rolls one of those lines whose gate has a need the biome's loot gives (`MapRules.gate_needs`: a key door's a key, which the run always drops; a rock's an element whose card the biome's reward tables give at least `gate_need_least` times), stands behind it by its chance, and rolls its need. A room with more than one join whose gate would leave a fight or the boss reached only through gates stands behind none.
+- **Never on the way:** a gated kind's line is a dead end or off the way, never the way's end (`MapRules.biome_problems`); `rule_problems` (`gate_problems`) checks every gated room off every shortest way to the boss, the boss and every fight reached through no gate, every gate one the table puts before its kind and every need one its gate may name.
+- **The crypt:** a key door before every treasure room, a rock before every secret room and lair (chance 1, as before gates were rules); a kind entering by a secret always stands behind a sure rock (its hidden way opens with it). The rock's element is the generator's now, from the crypt's loot (Flow rolled it before).
+- A map made by hand (a test's) has no gate rows; Flow gates it by the default run's rules as the biome begins.
 
 ### Three ways into a secret room
 
@@ -60,7 +67,7 @@ A rune counts as a join wherever joins are read. `rule_problems` names a seam or
 
 ## Tests
 
-`tests/gameplay/run/test_run.gd`, `test_run_tally.gd` (the tally, the end's events, the summary panel's timing), `test_biome_map.gd`, `test_biome_generator.gd` (on `tests/support/made_up_biome.gd`: every style over many seeds, the crypt, bridges and doorways, secret ways; open-world OW2: the crypt's big maps, 20 to 28 rooms, 5 fights on the way, every off-way kind off the way, side fights' loot scale, the validator asking only what repeats need). `tests/benchmark/biome_start.gd` times a run's start on the real game, its map's making and laying, memory and state, the crypt as it is or as it was before OW2 (`--rooms=old`).
+`tests/gameplay/run/test_run.gd`, `test_run_tally.gd` (the tally, the end's events, the summary panel's timing), `test_biome_map.gd`, `test_biome_gates.gd` (open-world OW4: the crypt's gates over many seeds, none on a way to the boss, every need in the loot; the cellar's gates by weight and chance, a need the loot cannot give never placed; the table's problems), `test_biome_generator.gd` (on `tests/support/made_up_biome.gd`: every style over many seeds, the crypt, bridges and doorways, secret ways; open-world OW2: the crypt's big maps, 20 to 28 rooms, 5 fights on the way, every off-way kind off the way, side fights' loot scale, the validator asking only what repeats need). `tests/benchmark/biome_start.gd` times a run's start on the real game, its map's making and laying, memory and state, the crypt as it is or as it was before OW2 (`--rooms=old`).
 
 ```sh
 tools/check.sh

@@ -23,8 +23,9 @@ const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
 
 ## Over the doors' bars and rocks (drawn after LockLooks at its z).
 const Z: int = LockLooksScript.Z
-## World pixels between a door's top edge and its mark's bottom.
-const GAP: float = 3.0
+## How far over its door's middle a mark's middle stands (world pixels): just over a key door's
+## padlock and its shackle, over a rock's middle.
+const LIFT: float = 12.0
 ## How far a mark rises as it fades out (world pixels).
 const RISE: float = 4.0
 ## Seconds a mark takes to fade in or out, and to blend between dimmed and lit.
@@ -193,12 +194,14 @@ func _index_of(over: int, number: int) -> int:
 	return -1
 
 
-## Where mark `at`'s top-left corner is drawn: centred over its door, risen as it fades out.
+## Where mark `at`'s top-left corner is drawn: LIFT over its door's middle, risen as it fades out.
 func corner_of(at: int) -> Vector2:
 	var area: Rect2 = _area[at]
 	var side: float = float(GateMarksScript.MARK_SIDE)
 	var rise: float = 0.0 if _open[at] == 0 and (marks == null or marks.shows(_room[at])) else RISE * (1.0 - _shown[at])
-	return Vector2(area.get_center().x - side * 0.5, area.position.y - GAP - side - rise)
+	# At rest on whole pixels, as the art; rising, by sub-pixels (docs/STYLE.md, "Smooth").
+	var rest: Vector2 = (area.get_center() - Vector2(side * 0.5, side * 0.5 + LIFT)).round()
+	return rest - Vector2(0.0, rise)
 
 
 func _draw() -> void:

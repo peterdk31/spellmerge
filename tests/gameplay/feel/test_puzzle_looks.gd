@@ -1,0 +1,75 @@
+extends "res://tests/support/suite.gd"
+## The puzzle rooms' looks (gameplay/feel/puzzle_looks.gd, open-world OW6): a board told
+## (`puzzle_shown`) is drawn as it stands; then a mirror turns a quarter, a target and a rune light, the
+## beam re-routes and a solved room glows over their seconds, eased, never in one jump; a reset ripples;
+## -1 forgets every board. On a bus of its own.
+
+const LooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
+const BOARD: Rect2 = Rect2(0, 0, 96, 32)
+
+var bus: EventBus
+var looks: LooksScript
+
+
+func before_each() -> void:
+	super.before_each()
+	bus = own(EventBus.new()) as EventBus
+	looks = own(LooksScript.new()) as LooksScript
+	looks.bind(bus)
+
+
+func _beam(cells: PackedByteArray, path: PackedVector2Array, solved: bool, cause: int) -> void:
+	bus.puzzle_shown.emit(0, PuzzleLook.BEAM, 3, BOARD, 3, cells, path, 0, PackedByteArray(), PackedVector2Array([Vector2.INF, Vector2.INF, Vector2(140, 16)]), solved, cause)
+	ViewLater.run()
+
+
+func test_a_mirror_turns_a_quarter_a_target_lights_and_the_beam_reroutes_smoothly() -> void:
+	var straight := PackedVector2Array([Vector2(16, 16), Vector2(96, 16)])
+	_beam(PackedByteArray([PuzzleLook.CRYSTAL, PuzzleLook.MIRROR, PuzzleLook.TARGET]), straight, false, PuzzleLook.CAUSE_NONE)
+	check_equal(looks.count(), 1, "one board drawn")
+	check_equal(looks.angle_of(0, 1), 0.0, "the mirror as told, leaning like /")
+	check(not looks.is_moving(), "first told: drawn as it stands")
+	var turned := PackedVector2Array([Vector2(16, 16), Vector2(48, 16), Vector2(48, 0)])
+	_beam(PackedByteArray([PuzzleLook.CRYSTAL, PuzzleLook.MIRROR | PuzzleLook.LEANS_BACK, PuzzleLook.TARGET | PuzzleLook.LIT]), turned, false, 1)
+	looks.advance(LooksScript.TURN_SECONDS * 0.5)
+	check(looks.angle_of(0, 1) > 0.0 and looks.angle_of(0, 1) < PI * 0.5, "half turned, never in one jump: %s" % looks.angle_of(0, 1))
+	check(looks.light_of(0, 2) > 0.0 and looks.light_of(0, 2) < 1.0, "the target lighting: %s" % looks.light_of(0, 2))
+	check(looks.routed_of(0) > 0.0 and looks.routed_of(0) < 1.0, "the beam re-routing: %s" % looks.routed_of(0))
+	looks.advance(1.0)
+	check(is_equal_approx(looks.angle_of(0, 1), PI * 0.5), "a quarter turned")
+	check_equal(looks.light_of(0, 2), 1.0, "lit")
+	check_equal(looks.routed_of(0), 1.0, "re-routed")
+	_beam(PackedByteArray([PuzzleLook.CRYSTAL, PuzzleLook.MIRROR, PuzzleLook.TARGET]), straight, false, 1)
+	looks.advance(1.0)
+	check(is_equal_approx(looks.angle_of(0, 1), PI), "turned on the same way, another quarter (/ again)")
+	_beam(PackedByteArray([PuzzleLook.CRYSTAL, PuzzleLook.MIRROR, PuzzleLook.TARGET | PuzzleLook.LIT]), turned, true, 1)
+	looks.advance(LooksScript.GLOW_SECONDS * 0.5)
+	check(looks.glow_of(0) > 0.0 and looks.glow_of(0) < 1.0, "a solved room glowing up: %s" % looks.glow_of(0))
+	looks.advance(LooksScript.GLOW_SECONDS)
+	check_equal(looks.glow_of(0), 1.0, "glowing")
+	check(not looks.is_moving(), "at rest")
+	bus.puzzle_shown.emit(-1, &"", -1, Rect2(), 0, PackedByteArray(), PackedVector2Array(), 0, PackedByteArray(), PackedVector2Array(), false, PuzzleLook.CAUSE_NONE)
+	ViewLater.run()
+	check_equal(looks.count(), 0, "-1: every board forgotten")
+
+
+func test_a_rune_flips_with_light_and_a_reset_ripples() -> void:
+	var goal := PackedByteArray([1, 0, 1])
+	var spots := PackedVector2Array([Vector2(48, -40), Vector2(48, 60), Vector2(140, 16)])
+	bus.puzzle_shown.emit(0, PuzzleLook.RUNES, 3, BOARD, 3, PackedByteArray([0, 0, 0]), PackedVector2Array(), 0, goal, spots, false, PuzzleLook.CAUSE_NONE)
+	ViewLater.run()
+	check_equal(looks.type_of(0), PuzzleLook.RUNES, "a rune grid drawn")
+	bus.puzzle_shown.emit(0, PuzzleLook.RUNES, 3, BOARD, 3, PackedByteArray([PuzzleLook.LIT, PuzzleLook.LIT, 0]), PackedVector2Array(), 0, goal, spots, false, 0)
+	ViewLater.run()
+	check(looks.is_moving(), "a step: the runes flip, a ripple runs")
+	looks.advance(LooksScript.LIGHT_SECONDS * 0.5)
+	check(looks.light_of(0, 0) > 0.0 and looks.light_of(0, 0) < 1.0, "lighting, never in one jump: %s" % looks.light_of(0, 0))
+	looks.advance(LooksScript.RESET_RIPPLE_SECONDS)
+	check(not looks.is_moving(), "at rest")
+	bus.puzzle_shown.emit(0, PuzzleLook.RUNES, 3, BOARD, 3, PackedByteArray([0, 0, 0]), PackedVector2Array(), 0, goal, spots, false, PuzzleLook.CAUSE_RESET)
+	ViewLater.run()
+	looks.advance(LooksScript.LIGHT_SECONDS * 0.5)
+	check(looks.light_of(0, 0) > 0.0 and looks.light_of(0, 0) < 1.0, "the reset: the runes fade back")
+	check(looks.is_moving(), "and its ripple runs")
+	looks.advance(LooksScript.RESET_RIPPLE_SECONDS)
+	check(not looks.is_moving(), "at rest again")

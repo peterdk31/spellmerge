@@ -19,9 +19,9 @@ const WorldWalk := preload("res://tests/support/world_walk.gd")
 const DT: float = 1.0 / 60.0
 ## A world of two crypt biomes with a hidden join (its seed: hidden joins are rare, so pinned; the
 ## test says so if the generator changes them).
-const HIDDEN_SEED: int = 0
+const HIDDEN_SEED: int = 37
 ## A world whose hidden join is a corner walkway (its box's middle is the corner's void, not floor).
-const CORNER_SEED: int = 2
+const CORNER_SEED: int = 30
 ## Worlds of two biomes whose numbers and rolls are checked.
 const SEEDS: Array[int] = [1, 2, 3]
 
@@ -315,6 +315,9 @@ func test_a_biome_left_keeps_its_cleared_rooms_and_ground() -> void:
 	var far: int = map.first_room(1)
 	var room: int = _farthest(map, far)
 	flow.call(&"_enter_biome_room", room)
+	# Cleared, as a map teleport's target must be (a puzzle room is not cleared by entering it, open-world
+	# OW6).
+	flow.life.set_flag(room, RoomLife.CLEARED, true)
 	var at: Vector2 = flow.biome.room_rect(room).get_center()
 	items.call(&"lay", ItemStack.card(&"bolt"), at)
 	tick.run(DT)

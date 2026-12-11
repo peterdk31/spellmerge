@@ -582,7 +582,9 @@ func test_the_crypt_is_made() -> void:
 		check_equal(map.problems(shapes) + BiomeGenerator.rule_problems(map, rules, content, shapes), PackedStringArray(), "seed %d: sound" % seed_value)
 		check_equal(map.room_kinds[0], &"start", "seed %d: the start room first" % seed_value)
 		check(map.room_kinds.has(&"boss"), "seed %d: the boss stands" % seed_value)
-		check(map.rooms() >= rules.rooms_min + 1 and map.rooms() <= rules.rooms_max + 1, "seed %d: %d rooms and the start room" % [seed_value, map.rooms() - 1])
+		# Its puzzle rooms come on top of the count (`KindRule.on_top`, open-world OW6).
+		var counted: int = map.rooms() - map.room_kinds.count(&"puzzle")
+		check(counted >= rules.rooms_min + 1 and counted <= rules.rooms_max + 1, "seed %d: %d rooms and the start room, past its puzzle rooms" % [seed_value, counted - 1])
 		for kind: StringName in [&"spellmerger", &"shop"]:
 			check(map.room_kinds.has(kind), "seed %d: a %s room (a fixed kind)" % [seed_value, kind])
 		# A mini boss's lair may stand in a secret room's place (the owner, 2026-12-08; test_lair.gd).
@@ -625,6 +627,12 @@ func test_a_challenge_room_takes_its_slot_before_the_treasure_rooms() -> void:
 	# its fifth fight on the way.
 	rules.rooms_min = 9
 	rules.rooms_max = 13
+	# The puzzle rooms (open-world OW6) came after those short slots: left out here.
+	var kinds: Array[KindRule] = []
+	for rule: KindRule in rules.kinds:
+		if rule.kind != &"puzzle":
+			kinds.append(rule)
+	rules.kinds = kinds
 	var chance_rooms: int = 0
 	var fixed: int = 0
 	for rule: KindRule in rules.kinds:
@@ -826,8 +834,9 @@ func test_every_crypt_biome_has_exactly_one_shop() -> void:
 		if not map.is_made():
 			continue
 		check_equal(map.room_kinds.count(&"shop"), 1, "seed %d: exactly one shop" % seed_value)
-		var past_start: int = map.rooms() - 1
-		check(past_start >= rules.rooms_min and past_start <= rules.rooms_max, "seed %d: %d rooms past the start room, 20 to 28" % [seed_value, past_start])
+		# Its puzzle rooms come on top of the count (`KindRule.on_top`, open-world OW6).
+		var past_start: int = map.rooms() - 1 - map.room_kinds.count(&"puzzle")
+		check(past_start >= rules.rooms_min and past_start <= rules.rooms_max, "seed %d: %d rooms past the start room and its puzzle rooms, 20 to 28" % [seed_value, past_start])
 		counts[past_start] = true
 		var boss: int = map.room_kinds.find(&"boss")
 		check(BiomeGenerator.fights_on_way(map, content, boss) >= rules.fights_on_way, "seed %d: 5 fights on every way to the boss" % seed_value)
@@ -1316,7 +1325,7 @@ const BIG_SEEDS: int = 100
 
 
 ## Over many seeds of the crypt (decision 10): 20 to 28 rooms past the start room, 5 fights on every
-## way to the boss, every room of an off-way kind (treasure, Spellmerger, shop, challenge) off every
+## way to the boss, every room of an off-way kind (treasure, Spellmerger, shop, challenge, puzzle) off every
 ## shortest way to the boss, and each fight's loot scale 1.5 off the way, 1 on it; side fights and
 ## off-way rooms are common, and the room count varies.
 func test_the_crypt_s_big_maps_keep_their_kinds_off_the_way() -> void:
@@ -1329,9 +1338,9 @@ func test_the_crypt_s_big_maps_keep_their_kinds_off_the_way() -> void:
 	for rule: KindRule in rules.kinds:
 		if rule.off_way:
 			off_way[rule.kind] = rule.off_way_least
-	check_equal(off_way.keys().size(), 4, "the crypt's off-way kinds: %s" % [off_way.keys()])
-	for kind: StringName in [&"treasure", &"spellmerger", &"shop", &"challenge"]:
-		check(off_way.has(kind), "%s stands off the way (the owner's answer 10)" % kind)
+	check_equal(off_way.keys().size(), 5, "the crypt's off-way kinds: %s" % [off_way.keys()])
+	for kind: StringName in [&"treasure", &"spellmerger", &"shop", &"challenge", &"puzzle"]:
+		check(off_way.has(kind), "%s stands off the way (the owner's answer 10; a puzzle room, the owner, 2026-12-10)" % kind)
 	check_equal(rules.off_way_loot, 1.5, "a side fight's loot: 1.5x the cards (the owner's answer 10)")
 	var counts: Dictionary = {}
 	var side_fights: int = 0
@@ -1345,7 +1354,8 @@ func test_the_crypt_s_big_maps_keep_their_kinds_off_the_way() -> void:
 		if not problems.is_empty():
 			check(false, "seed %d: %s" % [seed_value, "\n".join(problems)])
 			continue
-		var past_start: int = map.rooms() - 1
+		# Its puzzle rooms come on top of the count (`KindRule.on_top`, open-world OW6).
+		var past_start: int = map.rooms() - 1 - map.room_kinds.count(&"puzzle")
 		counts[past_start] = true
 		check(past_start >= 20 and past_start <= 28, "seed %d: %d rooms past the start room, 20 to 28" % [seed_value, past_start])
 		var boss: int = map.room_kinds.find(&"boss")
@@ -1446,3 +1456,31 @@ func test_the_validator_asks_only_what_repeats_need() -> void:
 	if map.is_made():
 		check_equal(BiomeGenerator.rule_problems(map, rules, content, shapes), PackedStringArray(), "every rule kept, the repeats' too")
 		check(map.room_kinds.count(&"fight") > kept.size(), "more fights (%d) than fight templates: they repeat" % map.room_kinds.count(&"fight"))
+
+
+## Open-world OW6 (the owner, 2026-12-10): every crypt map holds one or two puzzle rooms, each a dead end
+## off every shortest way to the boss, on a template that hosts a puzzle.
+func test_the_crypt_holds_one_or_two_puzzle_rooms_off_the_way() -> void:
+	var registry: Node = root.get_node("Registry")
+	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var content: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var rules: MapRules = crypt.biomes[0]
+	var seen: Dictionary = {}
+	for seed_value in 12:
+		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, _sim(seed_value), 1 + seed_value % 4)
+		check(map.is_made(), "seed %d: made" % seed_value)
+		if not map.is_made():
+			continue
+		var count: int = map.room_kinds.count(&"puzzle")
+		check(count >= 1 and count <= 2, "seed %d: %d puzzle rooms" % [seed_value, count])
+		# On top of the room count: the fights keep their slots (open-world OW6).
+		var counted: int = map.rooms() - 1 - count
+		check(counted >= rules.rooms_min and counted <= rules.rooms_max, "seed %d: %d rooms past its puzzle rooms, within %d to %d" % [seed_value, counted, rules.rooms_min, rules.rooms_max])
+		var way: PackedInt32Array = map.way_distances(map.room_kinds.find(&"boss"))
+		for room in map.rooms():
+			if map.room_kinds[room] != &"puzzle":
+				continue
+			seen[map.room_templates[room]] = true
+			check(way[room] >= 1, "seed %d: puzzle room %d off the way" % [seed_value, room])
+	check(seen.has(&"crypt_puzzle_beam") and seen.has(&"crypt_puzzle_runes"), "both puzzle rooms are placed: %s" % [seen.keys()])

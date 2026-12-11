@@ -64,6 +64,11 @@ const MOST_PER_RUN: int = 64
 ## from the nearest room on a shortest way from the start room to the boss (`BiomeMap.way_distances`),
 ## so a party may rush the boss past every one of them. Never the way's end or the room before it.
 @export var off_way: bool = false
+## True when its rooms come on top of the biome's room count (`MapRules.rooms_min` to `rooms_max`):
+## they take no slot another kind would have (open-world OW6: a puzzle room never stands in a fight's
+## place, so a biome keeps its fights, and their drops, as before). Its `least` and its chance rooms
+## are all placed, past `rooms_max`.
+@export var on_top: bool = false
 ## How many joins (bridges and runes) a room of an `off_way` line stands from the way at least
 ## (1: any room off it).
 @export_range(1, 32) var off_way_least: int = 1

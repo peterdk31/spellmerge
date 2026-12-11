@@ -1,0 +1,139 @@
+{
+  "assets": [
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_tile@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "The beam board's floor slab: a square flag with a carved groove a unit in from its edges (so the board's cells read as a grid, two grooves meeting at each joint), lit on its top-left lips. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_crystal@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "The crystal that casts the beam: a stone plinth, a ring of stone claws, a tall faceted crystal of Ice standing in them, its lit facets on the left. (32x48 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_mirror_base@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "A turning mirror's socket: a round stone ring set in the floor, worn smooth where the mirror turns, a dark pivot hole in its middle. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_mirror@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "A turning mirror: its plate in a wooden frame leaning like `/`, a gold pivot at its middle (the view turns it a quarter, to `\\` and back). (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_mirror_fixed@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "A fixed mirror: its plate in an iron-bound stone frame leaning like `/`, set into a square block of stone and bolted at both ends, so it plainly never turns. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_pillar@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "A pillar that stops the beam: a squat block of dark stone on a plinth, a chipped top lit, a crack down its face. (32x48 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_target@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "A target, dark: a pedestal holding a round lens of Ice in its shadow shade, waiting for light. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_target_lit@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "A target, lit: the same lens full of the beam's light, its rim of the light shade. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_rune@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "A rune at rest: its slab with one of four glyphs carved in it, in shadow. (32x32 units). Four frames, one a glyph. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_rune_lit@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "A rune lit: the same slab, its glyph burning in Spark's light with its base round it, a ring of light along the slab's lip. (32x32 units). Four frames, one a glyph. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_tablet@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "The wall tablet: an upright stele of stone with a rounded top, a carved cross at its crown (a rune and its four neighbours: the rule, never the answer), a sunken face of five by five sockets for the goal's pattern (gameplay/feel lays a gem in each lit one), on a broad foot. (64x80 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_tablet_mark@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "A gem set in a lit socket of the tablet: a small cut stone of Spark. (8x8 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_reset@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "The reset stone: a round stone set in the floor with a spiral carved into it, its groove holding a thread of Ice. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_altar@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "The reward's altar: a broad slab of stone on two blocks, three glyphs carved along its face, a groove round its top. (64x48 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/crypt/puzzle/puzzle_altar_lit@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
+      "prompt": "The altar's glyphs and groove alight once its puzzle is solved: lights of Ice, no outline, drawn over the altar. (64x48 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    }
+  ]
+}

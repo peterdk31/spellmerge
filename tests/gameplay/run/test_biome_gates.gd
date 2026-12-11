@@ -12,7 +12,7 @@ extends "res://tests/support/suite.gd"
 
 const MadeUpBiome := preload("res://tests/support/made_up_biome.gd")
 
-const SEEDS: int = 60
+const SEEDS: int = 120
 const CELLAR_SEEDS: int = 80
 
 var _biome: MadeUpBiome = null

@@ -75,7 +75,9 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 	var remade := PackedInt32Array()
 	remade.resize(count)
 	for attempt in ATTEMPTS:
-		var layout := Layout.new(definition, content, shapes, maps, MapDice.new(sim, PURPOSE, attempt, Step.size()))
+		# Each attempt from the biomes as made (a biome grown toward its neighbour in a failed attempt
+		# is not carried into the next).
+		var layout := Layout.new(definition, content, shapes, maps.duplicate(), MapDice.new(sim, PURPOSE, attempt, Step.size()))
 		layout.sim = sim
 		layout.players = players
 		layout.remade = remade
@@ -203,14 +205,16 @@ static func open_rooms(map: BiomeMap) -> PackedByteArray:
 
 
 ## True when room `room` of `map` (made by `rules`) may take a join to another biome: not a dead end's
-## line, not the boss's, entered by no secret, behind no gate (reaching it past no gate is
+## line, not the boss's, with no door of its own (entered by no secret, no gather door), behind no gate (reaching it past no gate is
 ## `open_rooms`').
 static func border_room(map: BiomeMap, room: int, rules: MapRules, content: RunContent) -> bool:
 	if map.gate_of(room) != &"":
 		return false
 	var kind: StringName = map.room_kinds[room]
 	var of_kind: RoomKind = content.kind(kind)
-	if of_kind != null and of_kind.door == RoomKind.DOOR_SECRET:
+	# No room with a door of its own (a secret room, a gather door, the boss's gate): its door shuts
+	# the same mouths a sealed join does (open-world OW11b, `WorldJoins`), so the two never share one.
+	if of_kind != null and of_kind.door != RoomKind.DOOR_NONE and of_kind.door != RoomKind.DOOR_PORTAL_HOME:
 		return false
 	var line: KindRule = rules.line_of(kind) if room > 0 else null
 	return line == null or not (line.dead_end or line.stands_deepest())

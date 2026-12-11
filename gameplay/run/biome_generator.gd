@@ -1255,7 +1255,7 @@ class Growth:
 		if line == null or line.dead_end or line.stands_deepest():
 			return 0
 		var of_kind: RoomKind = content.kind(kind)
-		if of_kind != null and of_kind.door == RoomKind.DOOR_SECRET:
+		if of_kind != null and of_kind.door != RoomKind.DOOR_NONE and of_kind.door != RoomKind.DOOR_PORTAL_HOME:
 			return 0
 		var count: int = 0
 		for socket in shape.sockets():

@@ -2,9 +2,10 @@ extends Node
 ## Run (autoload `Run`): the run's map (run generation RG3, docs/milestones/run-generation.md; a
 ## biome's map since connected biomes CB8, docs/milestones/connected-biomes.md). A run begins when
 ## Flow says so (`run_begun`, on the run's fresh state, its seed dealt): this area makes the run's
-## biome map once from the run's definition (`RUN_FOLDER`, content/runs), the content there is
+## world once from the run's definition (`RUN_FOLDER`, content/runs), the content there is
 ## (`Registry.run_content`), its templates' shapes (`Registry.run_shapes`) and the run's chance
-## (`BiomeGenerator.generate`), and answers with each room's fight (`run_room_filled`: its enemies,
+## (`WorldGenerator.generate`, open-world OW11: every biome's map, set side by side and joined), takes
+## its start biome's map, and answers with each room's fight (`run_room_filled`: its enemies,
 ## its scale, run generation RG5, its elites, connected biomes CB11, each elite's rolled staffs, run
 ## loop RL5b (`EliteStaffs`), and the pace they come in at, enemy spawning EA4, worked out from
 ## its biome's `MapRules.spawning` at its scaled budget), then the map itself (`run_biome_chosen`),
@@ -143,7 +144,16 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	# definition the content cannot make a map of says so in the map (`RunDefinition.biome_problems`).
 	var played: RunDefinition = definition.changed_by(sim.unlocks)
 	var content: RunContent = registry.run_content()
-	var made: BiomeMap = BiomeGenerator.generate(played, content, registry.run_shapes(played), sim, players)
+	# The run's world (open-world OW11: every biome's map made now, joined side by side); the game plays
+	# its start biome, whose map is the one a run of one biome always made (OW11b lays the rest).
+	var shapes: Dictionary = registry.run_shapes(played)
+	var world: WorldMap = WorldGenerator.generate(played, content, shapes, sim, players)
+	var made: BiomeMap = world.start_biome() if world.is_made() else null
+	if made == null:
+		# A world whose later biomes found no place still has its start biome to play (its map the
+		# same either way): only the start biome is played yet.
+		push_warning("Run: no world for the run '%s', so its start biome alone: %s" % [run_id, "; ".join(world.not_made)])
+		made = BiomeGenerator.generate(played, content, shapes, sim, players)
 	if not made.is_made():
 		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(made.not_made)])
 		return

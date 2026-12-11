@@ -229,7 +229,7 @@ func test_a_cells_marks_have_one_writer() -> void:
 		else:
 			others.append("%s: %s" % [inside, code.strip_edges()])
 	check_equal(others, PackedStringArray(), "no line outside `_change_marks` and `_drop_marks` writes a cell's marks or the kept cells")
-	check(writers.get("_change_marks", 0) == 6 and writers.get("_drop_marks", 0) == 5, "and the scan finds the writes in the two (%s)" % writers)
+	check(writers.get("_change_marks", 0) == 6 and writers.get("_drop_marks", 0) == 6, "and the scan finds the writes in the two (%s)" % writers)
 	check(write.search("\t\t\t\t\t_void_cells[cell] = walled") != null and write.search("\t\t\t_void_cells.encode_s64(cell, VOID_EIGHT & ~(mouths >> 6))") != null, "the scan knows a write of the void's grid")
 	check(write.search("\t\t\t_wall_cells[cell] |= ROOM_CELL") != null and write.search("\t_wall_cells.fill(0)") != null and write.search("\t\t_shut_cells.erase(cell)") != null and write.search("\t\t\t_wall_cells.encode_s64(cell, eight | add_eight)") != null, "the scan knows a write")
 	check(write.search("\t\tif (_wall_cells[cell] & MOUTH_CELL) != 0:") == null and write.search("\treturn _wall_cells[y * _wall_w + x] == 0") == null and write.search("\t\t\tvar eight: int = _wall_cells.decode_s64(cell)") == null, "and passes a read")

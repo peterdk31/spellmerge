@@ -84,6 +84,17 @@ func clear() -> void:
 	_layings += 1
 
 
+## The cells `cells` (each water, `RoomGrid.open_relay`'s window) no water any more; the ice kept, as
+## `clear`.
+func take(cells: PackedInt32Array) -> void:
+	if cells.is_empty():
+		return
+	for cell in cells:
+		_cells[cell] = 0
+	_count -= cells.size()
+	_layings += 1
+
+
 ## How many times the layer changed since it was made (a view redraws its cells when it moves on).
 func layings() -> int:
 	return _layings

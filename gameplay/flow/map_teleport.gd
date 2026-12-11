@@ -124,6 +124,20 @@ static func rooms_for(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeM
 	return rooms
 
 
+## True when `told` is what `rooms_for` says now, read in place (no list made).
+static func _same_rooms(told: PackedInt32Array, wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap) -> bool:
+	if not may_go(wizard, driven, life, map):
+		return told.is_empty()
+	var count: int = 0
+	for room in life.rooms():
+		if room == wizard.room or not life.has(room, RoomLife.CLEARED):
+			continue
+		if count >= told.size() or told[count] != room:
+			return false
+		count += 1
+	return count == told.size()
+
+
 ## Tell each seat (its own wizard `wizard_of.call(seat)`, the body it drives `driven[seat]`) the
 ## rooms it may teleport to, where they changed.
 func tell(wizard_of: Callable, driven: Array[Node2D], biome: BiomeWorld, life: RoomLife) -> void:
@@ -135,9 +149,10 @@ func tell(wizard_of: Callable, driven: Array[Node2D], biome: BiomeWorld, life: R
 			_told_why[seat] = why
 			if events != null:
 				events.teleport_reason_shown.emit(seat, why)
-		var rooms: PackedInt32Array = rooms_for(wizard, body, life, biome.map)
-		if _none_told[seat] == 0 and rooms == _told[seat]:
+		# Compared where it stands, so a tick with nothing new makes no list (a world's every room).
+		if _none_told[seat] == 0 and _same_rooms(_told[seat], wizard, body, life, biome.map):
 			continue
+		var rooms: PackedInt32Array = rooms_for(wizard, body, life, biome.map)
 		_told[seat] = rooms
 		_none_told[seat] = 0
 		if events == null:

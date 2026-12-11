@@ -252,6 +252,8 @@ func _layings() -> Array[Array]:
 		[&"RoomGrid.wall_outside", func() -> void: grid.wall_outside(piece)],
 		[&"RoomGrid.build_unlaid", func() -> void: grid.build_unlaid(piece, [Rect2(320.0, 0.0, 64.0, 64.0)] as Array[Rect2])],
 		[&"RoomGrid.clear_layers", func() -> void: grid.clear_layers()],
+		[&"RoomGrid.open_relay", func() -> void: grid.open_relay(piece)],
+		[&"RoomGrid.close_relay", func() -> void: grid.close_relay()],
 		[&"RoomGrid.add_hole", func() -> void: grid.add_hole(Rect2(96.0, 96.0, 16.0, 16.0))],
 		[&"RoomGrid.add_water", func() -> void: grid.add_water(Rect2(128.0, 96.0, 16.0, 16.0))],
 		[&"RoomGrid.set_holes", func() -> void: grid.set_holes(piece)],

@@ -63,7 +63,7 @@ func _main_join() -> bool:
 	await shot("world_join_crossed")
 	for room in map.rooms():
 		(flow.get("party_map") as PartyMap).seen[room] = PartyMap.ENTERED
-	flow.call("_tell_seen", true)
+	flow.call("_tell_seen", false)
 	await settle(10)
 	_key(KEY_M, true)
 	await settle(3)
@@ -108,7 +108,7 @@ func _hidden_join() -> void:
 	save_crop(image, on_screen(rect.get_center()), "world_hidden_join_shown_crop", CROP)
 	for at in map.rooms():
 		(flow.get("party_map") as PartyMap).seen[at] = PartyMap.ENTERED
-	flow.call("_tell_seen", true)
+	flow.call("_tell_seen", false)
 	await settle(10)
 	_key(KEY_M, true)
 	await settle(3)

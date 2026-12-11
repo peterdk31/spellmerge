@@ -199,7 +199,7 @@ func test_a_hidden_join_is_closed_and_on_no_map_until_both_bosses_fall() -> void
 	check(bool(hearing.call(&"is_join_hidden", piece)), "Feel hears it hidden")
 	for room in map.rooms():
 		flow.party_map.seen[room] = PartyMap.ENTERED
-	flow.call(&"_tell_seen", true)
+	flow.call(&"_tell_seen", false)
 	tick.run(DT)
 	check(not bool(party_map.call(&"draws", piece)), "the Y map never draws it, every room seen")
 	var a: int = map.biome_of(map.end_room(hidden, 0))

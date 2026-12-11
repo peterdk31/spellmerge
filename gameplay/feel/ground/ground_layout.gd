@@ -23,9 +23,18 @@ extends Node
 ## editor nodes are stripped right after `room_built`).
 ##
 ## **Drawn once a template and mirroring:** the drawing is a function of the template and its
-## mirroring alone (`GroundShape`), so it is kept (`_drawn`, up to `KEEP_BYTES`) and a piece laid again
-## the same way puts the kept drawing on, drawing nothing (OW10: "laying a template again draws
-## nothing"; the walkways, laid many times a biome, and every piece of a run played again).
+## mirroring alone (`GroundShape`), so it is kept (`drawings`, `ground_drawings.gd`: up to its
+## `KEEP_BYTES`, the least used let go) and a piece laid again the same way puts the kept drawing on,
+## drawing nothing (OW10: "laying a template again draws nothing"; the walkways, laid many times a
+## biome, and every piece of a run played again).
+##
+## **Drawn ahead** (the crossing task of 2026-12-11): each mirrored piece a world announces is named
+## to `later`'s look-ahead (`LaidLooks.ahead`), which starts its drawing on a worker thread once a
+## wizard comes within a little more than the laying distance (`prepare`), and a waiting piece's job
+## is done in `later`'s second pass only once its drawing is ready (`_drawing_ready`: started there if
+## not yet). So the game's thread mostly only puts a kept drawing on (its textures, a few ms) and a
+## crossing no longer draws a whole piece in one frame. A piece the picture reaches is still drawn at
+## once, waiting for the rest of its drawing if it is under way (`GroundDrawings.take`).
 
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -33,12 +42,10 @@ const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
 const MirroredArtScript := preload("res://gameplay/feel/ground/mirrored_art.gd")
 const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
+const DrawingsScript := preload("res://gameplay/feel/ground/ground_drawings.gd")
 
 const ROOM_FOLDER: StringName = &"rooms"
 const FLOOR: StringName = &"Floor"
-## The most bytes of drawings kept (`_drawn`; a fight room's at 2x is about 17 MB, a walkway's a
-## few hundred KB); a drawing bigger than half of it is not kept.
-const KEEP_BYTES: int = 64 * 1024 * 1024
 
 ## The bus and the registry (Feel's; null in a test that lays a layout itself).
 var events: EventsScript = null
@@ -52,11 +59,10 @@ var last_usec: int = 0
 var bake: FloorBakeScript = FloorBakeScript.new()
 ## Where a piece's drawing waits for its frame (Feel's; null: drawn as it is laid).
 var later: LaidLooksScript = null
-## How many drawings were put on from the kept ones (`_drawn`), drawing nothing.
+## How many drawings were put on from the kept ones, drawing nothing.
 var reused: int = 0
-## The drawings kept, by template and mirroring (`_key`), the oldest first, and their bytes.
-var _drawn: Dictionary = {}
-var _drawn_bytes: int = 0
+## The drawings kept and drawn ahead, by template and mirroring (`_key`).
+var drawings: DrawingsScript = DrawingsScript.new()
 
 
 func _ready() -> void:
@@ -67,16 +73,18 @@ func _ready() -> void:
 		ViewLater.hear(events.piece_laid, _on_room_built)
 
 
-## The bakes drawn since they were laid are shown (view only; nothing is made a frame).
+## The bakes drawn since they were laid are shown, and the drawings drawn ahead that are done kept
+## (view only; nothing is made a frame).
 func _process(_delta: float) -> void:
 	bake.step()
+	drawings.step()
 
 
 ## Every piece of a biome too (connected biomes CB3), each drawn on its own layout; a mirrored
 ## piece's other art is put where its mirror image stands first (`mirrored_art.gd`), so it lies
 ## over its mirrored walls and floor. Then its floor is baked, drawn or not (`floor_bake.gd`).
 ## A piece that is drawn is drawn and baked as `later` reaches it (`_lay_later`).
-func _on_room_built(room_id: StringName, _room: int, layout_root: Node) -> void:
+func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void:
 	MirroredArtScript.place(layout_root)
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
 	if room == null or not drawn_again(room, layout_root):
@@ -84,7 +92,30 @@ func _on_room_built(room_id: StringName, _room: int, layout_root: Node) -> void:
 	elif later == null:
 		_lay_later(room, layout_root)
 	else:
-		later.want(box_of(layout_root), _lay_later.bind(room, layout_root))
+		var mirror: Vector2i = layout_root.get_meta(ShapeScript.MIRROR_META, Vector2i.ZERO)
+		var key: String = _key(room, mirror)
+		var box: Rect2 = box_of(layout_root)
+		later.ahead(number, box, prepare.bind(room, mirror, key))
+		later.want(box, _lay_later.bind(room, layout_root), _drawing_ready.bind(room, mirror, key))
+
+
+## Start drawing `room`'s ground mirrored by `mirror` (its `_key` `key`) on a worker thread, unless it
+## is kept or under way (the look-ahead's, `LaidLooks.ahead`). True when it was started.
+func prepare(room: RoomBase, mirror: Vector2i, key: String) -> bool:
+	if drawings.is_known(key):
+		drawings.touch(key)
+		return false
+	return drawings.prepare(key, _spec(room, mirror))
+
+
+## True when a waiting piece's drawing is kept or cannot be drawn ahead (it is then drawn as it is
+## laid); false while it is drawn ahead, which this starts when it is not under way.
+func _drawing_ready(room: RoomBase, mirror: Vector2i, key: String) -> bool:
+	if drawings.is_kept(key):
+		return true
+	if drawings.is_known(key):
+		return false
+	return not prepare(room, mirror, key)
 
 
 ## Draw and bake `layout_root` as `later` reaches it (gone by then: nothing).
@@ -127,17 +158,15 @@ func lay(room: RoomBase, layout_root: Node) -> bool:
 	var ground := layout_root.get_node(NodePath(FLOOR)) as Sprite2D
 	var began: int = Time.get_ticks_usec()
 	var mirror: Vector2i = layout_root.get_meta(ShapeScript.MIRROR_META, Vector2i.ZERO)
-	var spec: Dictionary = ShapeScript.spec(room.ground_shape.data, room.scene, registry, mirror)
+	var spec: Dictionary = _spec(room, mirror)
 	if spec.is_empty():
 		return false
 	var key: String = _key(room, mirror)
-	var art: Dictionary = _drawn.get(key, {})
-	if art.is_empty():
-		art = ShapeScript.draw(spec, native)
-		_keep(key, art)
-		drawn += 1
-	else:
+	if drawings.is_kept(key):
 		reused += 1
+	else:
+		drawn += 1
+	var art: Dictionary = drawings.take(key, spec, native)
 	ShapeScript.apply(ground, art, spec)
 	last_usec = Time.get_ticks_usec() - began
 	return true
@@ -145,8 +174,12 @@ func lay(room: RoomBase, layout_root: Node) -> bool:
 
 ## Every kept drawing let go.
 func forget_drawn() -> void:
-	_drawn.clear()
-	_drawn_bytes = 0
+	drawings.forget()
+
+
+## `room`'s drawing's spec mirrored by `mirror` (empty: none).
+func _spec(room: RoomBase, mirror: Vector2i) -> Dictionary:
+	return ShapeScript.spec(room.ground_shape.data, room.scene, registry, mirror)
 
 
 ## The drawings' key: the template (its scene, which the drawing reads), its shape and the mirroring.
@@ -156,26 +189,4 @@ static func _key(room: RoomBase, mirror: Vector2i) -> String:
 
 ## True when the drawing of `room` mirrored by `mirror` is kept (for tests).
 func is_kept(room: RoomBase, mirror: Vector2i) -> bool:
-	return _drawn.has(_key(room, mirror))
-
-
-## Keep `art` under `key`, the oldest let go past KEEP_BYTES (one bigger than half of it: not kept).
-func _keep(key: String, art: Dictionary) -> void:
-	var bytes: int = _bytes_of(art)
-	if bytes > KEEP_BYTES / 2:
-		return
-	while _drawn_bytes + bytes > KEEP_BYTES and not _drawn.is_empty():
-		var oldest: String = _drawn.keys()[0]
-		_drawn_bytes -= _bytes_of(_drawn[oldest])
-		_drawn.erase(oldest)
-	_drawn[key] = art
-	_drawn_bytes += bytes
-
-
-## The bytes of a drawing's pictures (what keeping it holds).
-static func _bytes_of(art: Dictionary) -> int:
-	var bytes: int = 0
-	for value: Variant in art.values():
-		if value is PackedByteArray:
-			bytes += (value as PackedByteArray).size()
-	return bytes
+	return drawings.is_kept(_key(room, mirror))

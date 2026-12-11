@@ -163,6 +163,10 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	if made == null:
 		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(world.not_made)])
 		return
+	if played.world != null:
+		# The world's scaling steps (open-world OW12, decision 16), for Flow to fix each biome's scale
+		# as it is first entered.
+		made.world_steps = PackedFloat32Array([played.world.depth_step, played.world.boss_step])
 	map = made
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms.

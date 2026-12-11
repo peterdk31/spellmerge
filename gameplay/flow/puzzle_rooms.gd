@@ -219,16 +219,23 @@ func _roll(puzzle: int, game: Sim, rules: PuzzleRules) -> void:
 func relay(grid: RoomGrid, laid: PackedByteArray = PackedByteArray()) -> void:
 	if grid == null:
 		return
-	var cells := PackedInt32Array()
 	for puzzle in _rooms.size():
-		if _types[puzzle] != PuzzleLook.BEAM:
-			continue
 		var room: int = _rooms[puzzle]
-		if not laid.is_empty() and (room >= laid.size() or laid[room] == 0):
-			continue
-		for cell in _cols[puzzle] * _rows[puzzle]:
-			if pieces[_firsts[puzzle] + cell] != PuzzleLook.EMPTY:
-				_add_cells(cells, grid, piece_rect(puzzle, cell))
+		if laid.is_empty() or (room < laid.size() and laid[room] != 0):
+			relay_room(grid, room)
+
+
+## Room `room`'s puzzle's stones laid on `grid` (a beam board's pieces; nothing for a rune grid or a
+## room with no puzzle): one room's part of `relay`, for a grid laid again a piece at a time (its
+## piece's layers laid anew before this). Rooms are numbered world-wide (open-world OW11b).
+func relay_room(grid: RoomGrid, room: int) -> void:
+	var puzzle: int = puzzle_of(room)
+	if grid == null or puzzle < 0 or _types[puzzle] != PuzzleLook.BEAM:
+		return
+	var cells := PackedInt32Array()
+	for cell in _cols[puzzle] * _rows[puzzle]:
+		if pieces[_firsts[puzzle] + cell] != PuzzleLook.EMPTY:
+			_add_cells(cells, grid, piece_rect(puzzle, cell))
 	grid.relay_solid(cells)
 
 

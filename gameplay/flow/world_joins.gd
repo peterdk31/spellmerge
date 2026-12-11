@@ -1,0 +1,221 @@
+class_name WorldJoins
+extends RefCounted
+## The joins between a world's biomes (open-world OW11b, docs/milestones/open-world.md, "A biome is a
+## room of the world" and "Many ways between two biomes"): Flow's state, as its doors are
+## (`GatherDoors`, `LockDoors`); pure rules on it. Every join is an ordinary bridge of the world's map
+## (`BiomeMap.bridge_joins`, made by `WorldMap.combined`).
+##
+## - **A main join** is seen from the start and **sealed** until it opens: both its mouths shut
+##   (`RoomGrid.shut_mouth`, a wall to everything) while its near biome (the one nearer the start
+##   biome, whose boss it leads on past) still has its boss alive. It opens as that boss falls (its
+##   room cleared), or once its far biome is reached (a room of it entered: a Void Step wearer came
+##   across the dark), so the way back is never shut. Once open it stays open.
+## - **A hidden join** is hidden while either biome it joins still has its boss alive: its bridge is
+##   never laid (`PieceLaying.hold`: its cells read as built walls, its rooms' sockets stay plain slab
+##   lip, nothing walks onto it) and it is on no map. Once both bosses are down it opens and shows.
+## - **A biome's boss is down** when its boss room (the first room of the biome whose kind's fill is
+##   the boss's) is cleared. A world whose every biome's boss is down ends at the last boss's portal
+##   home (`all_bosses_down`, Flow's; the last gate is OW12).
+## - **The view** is told which joins are sealed (with their mouths) and which are hidden as that
+##   changes, and again after a restore (`world_joins_shown`). Never read back by the simulation.
+##
+## A world of one biome has no joins: nothing here changes a run of one biome.
+
+const EventsScript := preload("res://core/events/events.gd")
+
+const NONE: int = -1
+
+## Not state: the bus (set by Flow) and what the view was last told (only drawn).
+const DERIVED: Array[StringName] = [&"events", &"_told_sealed", &"_told_hidden"]
+
+var events: EventsScript = null
+## Each join: its bridge in the world's map, hidden (1) or main (0), its two biomes (its near biome
+## first for a main join), and 1 in `open` once it opened.
+var bridges: PackedInt32Array = PackedInt32Array()
+var hidden: PackedByteArray = PackedByteArray()
+var biome_a: PackedInt32Array = PackedInt32Array()
+var biome_b: PackedInt32Array = PackedInt32Array()
+var open: PackedByteArray = PackedByteArray()
+## Each biome's boss room (NONE: none) and its rooms (`first_rooms[b]` up to `first_rooms[b + 1]`).
+var boss_rooms: PackedInt32Array = PackedInt32Array()
+var first_rooms: PackedInt32Array = PackedInt32Array()
+## How many rooms the world's map has: a join's piece is this plus its bridge.
+var rooms: int = 0
+var _told_sealed: PackedInt32Array = PackedInt32Array()
+var _told_hidden: PackedInt32Array = PackedInt32Array()
+
+
+## A world's joins begin from `map` (every join shut, every hidden one hidden), its rooms' bosses found
+## by `is_boss` (a callable of a room number: true for a boss's room).
+func begin(map: BiomeMap, is_boss: Callable) -> void:
+	clear()
+	if map == null:
+		return
+	rooms = map.rooms()
+	var count: int = map.biome_count()
+	for biome in count + 1:
+		first_rooms.append(map.first_room(biome))
+	for biome in count:
+		var boss: int = NONE
+		for room in range(first_rooms[biome], first_rooms[biome + 1]):
+			if is_boss.call(room):
+				boss = room
+				break
+		boss_rooms.append(boss)
+	var depths: PackedInt32Array = _biome_depths(map, count)
+	for bridge in map.bridges():
+		var mark: int = map.join_of(bridge)
+		if mark == BiomeMap.JOIN_NONE:
+			continue
+		var a: int = map.biome_of(map.end_room(bridge, 0))
+		var b: int = map.biome_of(map.end_room(bridge, 1))
+		if mark == BiomeMap.JOIN_MAIN and depths[b] < depths[a]:
+			var swap: int = a
+			a = b
+			b = swap
+		bridges.append(bridge)
+		hidden.append(1 if mark == BiomeMap.JOIN_HIDDEN else 0)
+		biome_a.append(a)
+		biome_b.append(b)
+		open.append(0)
+
+
+## No world: no joins.
+func clear() -> void:
+	bridges.resize(0)
+	hidden.resize(0)
+	biome_a.resize(0)
+	biome_b.resize(0)
+	open.resize(0)
+	boss_rooms.resize(0)
+	first_rooms.resize(0)
+	rooms = 0
+	_told_sealed.resize(0)
+	_told_hidden.resize(0)
+
+
+## How many joins there are.
+func joins() -> int:
+	return bridges.size()
+
+
+## True when join `join` is open.
+func is_open(join: int) -> bool:
+	return join >= 0 and join < open.size() and open[join] != 0
+
+
+## True when bridge `bridge` of the world's map may be walked: a biome's own bridge, or a join that
+## opened (a bot's route, bench/bots/bot.gd).
+func passable(bridge: int) -> bool:
+	var join: int = bridges.find(bridge)
+	return join < 0 or open[join] != 0
+
+
+## True when biome `biome`'s boss is down (its boss room cleared; a biome with no boss: true).
+func boss_down(biome: int, life: RoomLife) -> bool:
+	if biome < 0 or biome >= boss_rooms.size():
+		return true
+	return boss_rooms[biome] == NONE or life.has(boss_rooms[biome], RoomLife.CLEARED)
+
+
+## True when every biome's boss is down: the run's end opens (the last boss's portal home). A world of
+## one biome: its boss down.
+func all_bosses_down(life: RoomLife) -> bool:
+	for biome in boss_rooms.size():
+		if not boss_down(biome, life):
+			return false
+	return true
+
+
+## True when a room of biome `biome` was entered.
+func reached(biome: int, life: RoomLife) -> bool:
+	if biome < 0 or biome + 1 >= first_rooms.size():
+		return false
+	for room in range(first_rooms[biome], first_rooms[biome + 1]):
+		if life.has(room, RoomLife.ENTERED):
+			return true
+	return false
+
+
+## The joins opened as `life` now says (see the class doc), each opened mouth unshut in `grid` (null:
+## none). True when any opened (the laying's held pieces and the view are told again by Flow).
+func follow(life: RoomLife, world: BiomeWorld, grid: RoomGrid) -> bool:
+	var changed: bool = false
+	for join in joins():
+		if open[join] != 0:
+			continue
+		var opens: bool
+		if hidden[join] != 0:
+			opens = boss_down(biome_a[join], life) and boss_down(biome_b[join], life)
+		else:
+			opens = boss_down(biome_a[join], life) or reached(biome_b[join], life)
+		if opens:
+			open[join] = 1
+			changed = true
+			if hidden[join] == 0 and grid != null and world != null:
+				for end in 2:
+					grid.shut_mouth(world.mouth_rect(bridges[join], end), false)
+	return changed
+
+
+## Every main join's mouths laid into `grid` from the world laid in `world`: shut while sealed (as the
+## world begins, after a restore and after pieces were laid: the grid's layers are not state).
+func lay(world: BiomeWorld, grid: RoomGrid) -> void:
+	if grid == null or world == null:
+		return
+	for join in joins():
+		if hidden[join] == 0 and open[join] == 0:
+			for end in 2:
+				grid.shut_mouth(world.mouth_rect(bridges[join], end), true)
+
+
+## By piece (`pieces` of them), 1 for each hidden join not shown yet: the pieces the laying never lays
+## (`PieceLaying.hold`).
+func held_pieces(pieces: int) -> PackedByteArray:
+	var held := PackedByteArray()
+	held.resize(pieces)
+	for join in joins():
+		var piece: int = rooms + bridges[join]
+		if hidden[join] != 0 and open[join] == 0 and piece < pieces:
+			held[piece] = 1
+	return held
+
+
+## The view told which joins are sealed and which hidden, where that changed, or `again` (after a
+## restore, a world begun): `world_joins_shown`.
+func tell(world: BiomeWorld, again: bool = false) -> void:
+	var sealed := PackedInt32Array()
+	var still_hidden := PackedInt32Array()
+	for join in joins():
+		if open[join] != 0:
+			continue
+		if hidden[join] != 0:
+			still_hidden.append(rooms + bridges[join])
+		else:
+			sealed.append(rooms + bridges[join])
+	if not again and sealed == _told_sealed and still_hidden == _told_hidden:
+		return
+	_told_sealed = sealed
+	_told_hidden = still_hidden
+	if events == null:
+		return
+	var mouths: Array[Rect2] = []
+	for piece: int in sealed:
+		for end in 2:
+			mouths.append(world.mouth_rect(piece - rooms, end) if world != null else Rect2())
+	events.world_joins_shown.emit(sealed, mouths, still_hidden, again)
+
+
+## Each biome's depth in the world by its main joins (the start biome 0).
+static func _biome_depths(map: BiomeMap, count: int) -> PackedInt32Array:
+	var joined: Array[PackedInt32Array] = []
+	for biome in count:
+		joined.append(PackedInt32Array())
+	for bridge in map.bridges():
+		if map.join_of(bridge) != BiomeMap.JOIN_MAIN:
+			continue
+		var a: int = map.biome_of(map.end_room(bridge, 0))
+		var b: int = map.biome_of(map.end_room(bridge, 1))
+		joined[a].append(b)
+		joined[b].append(a)
+	return GraphBuilder.depths(joined, 0)

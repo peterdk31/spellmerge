@@ -77,10 +77,17 @@ var _done_again: int = 0
 var _opened: PackedByteArray = PackedByteArray()
 var _dry: PackedByteArray = PackedByteArray()
 var _left: PackedByteArray = PackedByteArray()
+## By piece number, as Flow told it last (`world_joins_shown`, open-world OW11b): a main join between
+## two biomes still sealed (1), a hidden join not shown yet (1); and how many times it was told `again`
+## (a world begun, a restore): the looks that read it lay theirs again then.
+var _join_sealed: PackedByteArray = PackedByteArray()
+var _join_hidden: PackedByteArray = PackedByteArray()
+var _joins_again: int = 0
 
 
 func bind(events: EventsScript) -> void:
 	if events != null:
+		ViewLater.hear(events.world_joins_shown, _on_world_joins_shown)
 		ViewLater.hear(events.room_built, _on_room_built)
 		ViewLater.hear(events.rooms_cleared, _on_rooms_cleared)
 		ViewLater.hear(events.rooms_opened, _on_rooms_opened)
@@ -151,6 +158,39 @@ static func _has(rooms: PackedByteArray, room: int) -> bool:
 ## look as it stands then.
 func done_again() -> int:
 	return _done_again
+
+
+## The joins between the world's biomes as Flow tells them (`world_joins_shown`): each sealed main
+## join's piece and each hidden join's piece not shown yet.
+func _on_world_joins_shown(sealed: PackedInt32Array, _mouths: Array[Rect2], hidden: PackedInt32Array, again: bool) -> void:
+	_join_sealed = _marked(sealed)
+	_join_hidden = _marked(hidden)
+	if again:
+		_joins_again += 1
+
+
+static func _marked(pieces: PackedInt32Array) -> PackedByteArray:
+	var out := PackedByteArray()
+	for piece: int in pieces:
+		if piece >= out.size():
+			out.resize(piece + 1)
+		out[piece] = 1
+	return out
+
+
+## True while piece `place` is a main join between two biomes still sealed (open-world OW11b).
+func is_join_sealed(place: int) -> bool:
+	return _has(_join_sealed, place)
+
+
+## True while piece `place` is a hidden join between two biomes not shown yet: on no map, never drawn.
+func is_join_hidden(place: int) -> bool:
+	return _has(_join_hidden, place)
+
+
+## How many times the joins were told again (a world begun, a restore).
+func joins_again() -> int:
+	return _joins_again
 
 
 ## A piece laid (`room_built`): its template and kind kept by its number.

@@ -77,13 +77,13 @@ func has(room: int, flag: int) -> bool:
 	return room >= 0 and room < flags.size() and (flags[room] & flag) != 0
 
 
-## The rooms below 63 that have `flag`, a bit a room (room `r` is `1 << r`).
-func rooms_with(flag: int) -> int:
-	var mask: int = 0
-	for room in mini(flags.size(), 63):
+## The rooms that have `flag`, in room order (a world's every room, open-world OW11b: no cap).
+func rooms_with(flag: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for room in flags.size():
 		if (flags[room] & flag) != 0:
-			mask |= 1 << room
-	return mask
+			out.append(room)
+	return out
 
 
 func set_flag(room: int, flag: int, on: bool) -> void:

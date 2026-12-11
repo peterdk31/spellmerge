@@ -9,7 +9,7 @@ extends SceneTree
 ## `--rooms=old` plays the crypt as it was before OW2 (14 to 18 rooms, 4 fights on the way, nothing
 ## off the way, the old styles' way shares), for comparison. `--biomes=N` makes the run's world of N
 ## biomes (open-world OW11: `WorldRules.biomes_held`; the map made is the world's, every biome's map
-## and their joins, `WorldGenerator.generate`; the run plays its start biome). Run it under the shared lock:
+## and their joins, `WorldGenerator.generate`; the run plays the whole world, OW11b). Run it under the shared lock:
 ##
 ##     flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --path . \
 ##         --script res://tests/benchmark/biome_start.gd -- --rooms=new --seeds=0-9

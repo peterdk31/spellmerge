@@ -135,6 +135,67 @@ func room_place(biome: int, room: int) -> Vector2:
 	return offsets[biome] + biome_maps[biome].room_places[room]
 
 
+## The whole world as one map (open-world OW11b, `BiomeMap`'s "A world's map"): every biome's rooms
+## at their place in the world, biome by biome (room `r` of biome `b` is the world's room
+## `first_rooms()[b] + r`), each biome's bridges, then the joins as bridges marked main or hidden; the
+## biomes' fills, gates and runes carried over, renumbered; its depths worked out over its bridges and
+## main joins. A world of one biome is that biome's map, row for row (its numbers, its rolls and its
+## hash unchanged). Null for a world not made.
+func combined() -> BiomeMap:
+	if biomes() == 0:
+		return null
+	if biomes() == 1:
+		return biome_maps[0].copy()
+	var out := BiomeMap.new()
+	out.biome = biome_maps[0].biome
+	out.style = biome_maps[0].style
+	var firsts: PackedInt32Array = first_rooms()
+	var filled: bool = true
+	var gated: bool = true
+	for map: BiomeMap in biome_maps:
+		filled = filled and map.room_scales.size() == map.rooms() and map.room_enemy_ends.size() == map.rooms()
+		gated = gated and map.has_gates()
+	for biome in biomes():
+		var map: BiomeMap = biome_maps[biome]
+		for room in map.rooms():
+			out.add_room(map.room_templates[room], offsets[biome] + map.room_places[room], map.room_mirrors[room], map.room_kinds[room])
+			out.room_biomes.append(biome)
+			if filled:
+				out.room_scales.append(map.room_scales[room])
+				out.room_levels.append(map.level_of(room))
+				var enemies: Array[StringName] = map.enemies_of(room)
+				var elites: Array[StringName] = map.elites_of(room)
+				out.room_enemies.append_array(enemies)
+				out.room_elites.append_array(elites)
+				out.room_enemy_ends.append(out.room_enemies.size())
+		for rune in map.runes():
+			out.add_rune(firsts[biome] + map.rune_room(rune, 0), firsts[biome] + map.rune_room(rune, 1))
+	if gated:
+		for biome in biomes():
+			out.room_gates.append_array(biome_maps[biome].room_gates)
+			out.room_needs.append_array(biome_maps[biome].room_needs)
+	for biome in biomes():
+		var map: BiomeMap = biome_maps[biome]
+		for bridge in map.bridges():
+			out.add_bridge(map.bridge_templates[bridge], offsets[biome] + map.bridge_places[bridge], map.bridge_mirrors[bridge], firsts[biome] + map.end_room(bridge, 0), map.end_socket(bridge, 0), firsts[biome] + map.end_room(bridge, 1), map.end_socket(bridge, 1))
+			out.bridge_joins.append(BiomeMap.JOIN_NONE)
+	for join in joins():
+		out.add_bridge(join_templates[join], join_places[join], join_mirrors[join], firsts[end_biome(join, 0)] + end_room(join, 0), end_socket(join, 0), firsts[end_biome(join, 1)] + end_room(join, 1), end_socket(join, 1))
+		out.bridge_joins.append(BiomeMap.JOIN_HIDDEN if is_hidden(join) else BiomeMap.JOIN_MAIN)
+	out.work_out_depths()
+	return out
+
+
+## Each biome's first room's world-wide number (`combined`): the rooms of the biomes before it.
+func first_rooms() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var count: int = 0
+	for map: BiomeMap in biome_maps:
+		out.append(count)
+		count += map.rooms()
+	return out
+
+
 ## A copy, its biomes' maps too.
 func copy() -> WorldMap:
 	var out := WorldMap.new()

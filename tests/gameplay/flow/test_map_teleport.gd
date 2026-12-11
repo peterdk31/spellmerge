@@ -179,4 +179,4 @@ func test_nowhere_while_down_or_on_a_bridge_into_a_fight() -> void:
 	flow.life.set_flag(end, RoomLife.STARTED, true)
 	flow.life.set_flag(end, RoomLife.CLEARED, false)
 	check(not MapTeleport.may_go(wizard, wizard, flow.life, map), "on a bridge into a fight under way: never")
-	check_equal(MapTeleport.rooms_for(wizard, wizard, flow.life, map), 0, "no rooms then")
+	check_equal(MapTeleport.rooms_for(wizard, wizard, flow.life, map), PackedInt32Array(), "no rooms then")

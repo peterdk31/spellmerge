@@ -22,6 +22,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const StandInGrass := preload("res://tests/support/stand_in_grass.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const LaidWalk := preload("res://tests/support/laid_walk.gd")
+const WorldWalk := preload("res://tests/support/world_walk.gd")
 
 ## Ticks recorded, and the tick the snapshot is taken after (past the scripted player's rebuild and
 ## pause in the hub, so the frames after it hold neither).
@@ -136,6 +137,43 @@ func test_a_twelve_room_biome_costs_the_games_hash_and_snapshot_its_map() -> voi
 	check(grown < 8192, "the game's state grows by the map's few kilobytes: %d bytes" % grown)
 	biome.clear()
 	into.free()
+
+
+## A world of two biomes through a snapshot (open-world OW11b): a walk across the main join into the
+## second biome is snapshotted before the start biome's boss falls (the join sealed), played on across
+## the join, then restored and played on again: the same joins open, the same pieces laid and the same
+## state at every tick.
+func test_a_walk_across_two_biomes_restored_plays_on_the_same() -> void:
+	var input: Node = root.get_node("PlayerInput")
+	input.add_virtual_device(0)
+	var walk := WorldWalk.new(root)
+	check(walk.start(2), "the world starts")
+	var snapshot_at: int = walk.places.size() / 4
+	for at in snapshot_at:
+		walk.play(at)
+	var areas: Dictionary = root.get_node("Tick").call(&"state_areas")
+	var joins: WorldJoins = root.get_node("Flow").get(&"world_joins") as WorldJoins
+	check(not joins.open.has(1), "every join shut at the snapshot")
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	var hashes := PackedInt64Array()
+	var laid: Array[PackedByteArray] = []
+	var end: int = walk.places.size() + 4
+	for at in range(snapshot_at, end):
+		walk.play(at)
+		hashes.append(walk.state_hash())
+		laid.append(walk.laid())
+	joins = root.get_node("Flow").get(&"world_joins") as WorldJoins
+	check(joins.open.has(1), "a join opened after the snapshot")
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored without problems")
+	for at in range(snapshot_at, end):
+		walk.play(at)
+		check_equal(walk.laid(), laid[at - snapshot_at], "tick %d: the same pieces laid" % at)
+		check_equal(walk.state_hash(), hashes[at - snapshot_at], "tick %d: the same state" % at)
+		if walk.state_hash() != hashes[at - snapshot_at]:
+			break
+	root.get_node("Flow").call(&"stop_run")
+	input.leave(0)
 
 
 ## Pieces laid and freed through a snapshot (open-world OW10a, "Snapshots and joiners"): a walk down a

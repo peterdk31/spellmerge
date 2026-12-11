@@ -23,6 +23,10 @@ extends "res://tests/support/screenshot.gd"
 ## with `--every=S` one every S game seconds.
 ##
 ## The bots page a boss's intro on as a player's A would (`boss_intro_next_requested`, seat 0), and
+## `--direct` plays the direct way (open-world OW11b's timed runs): the bots go for the bosses still
+## standing alone, fighting what stands on the way (bench/bots/bot.gd, `direct`); without it they clear
+## every fight they can reach, the full exploring run.
+##
 ## `--sturdy` heals the standing wizards every half second: a playtest looks for rough edges on the way
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
 ##
@@ -49,6 +53,7 @@ var _seed: int = 11
 var _limit: float = DEFAULT_LIMIT
 var _shots: bool = false
 var _sturdy: bool = false
+var _direct: bool = false
 var _build: bool = false
 var _plain: bool = false
 ## `--pick=a,b,...`: the starter build each bot picks at the Armory, by seat (none: the default).
@@ -120,6 +125,8 @@ func take() -> void:
 			_every = arg.trim_prefix("--every=").to_int() * 60
 		elif arg == "--sturdy":
 			_sturdy = true
+		elif arg == "--direct":
+			_direct = true
 		elif arg == "--fail-on-errors":
 			_fail_on_errors = true
 		elif arg == "--build":
@@ -141,6 +148,7 @@ func take() -> void:
 	_audio = root.get_node_or_null("Audio")
 	for index in _players:
 		var bot := BotScript.new()
+		bot.direct = _direct
 		if not bot.join(index, BotScript.Mode.FIGHTER, input, _flow):
 			fail("bot %d could not join" % (index + 1))
 			return
@@ -320,8 +328,12 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 	_cleared += 1
 	var map: BiomeMap = (_flow.get("biome") as BiomeWorld).map
 	if map != null and map.room_kinds[room] == &"boss":
-		_boss_cleared = true
-		_ended = 1
+		# A world of several biomes (open-world OW11b) is won once every biome's boss is down.
+		var joins: WorldJoins = _flow.get("world_joins") as WorldJoins
+		_say("boss of biome %d down at %.0f game s" % [map.biome_of(room), float(_ticks - _run_tick) / 60.0])
+		if joins == null or joins.all_bosses_down(life):
+			_boss_cleared = true
+			_ended = 1
 	_say("cleared room %d after %.1f s" % [room, float(_ticks - int(_started_at.get(room, _ticks))) / 60.0])
 
 

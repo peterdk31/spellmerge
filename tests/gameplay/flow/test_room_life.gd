@@ -440,16 +440,16 @@ func test_waking_looks_each_body_up_once() -> void:
 	check_equal(table.asleep[ids[4]], 0, "past the places: awake")
 
 
-## The rooms with a flag as one mask (`rooms_with`; the map's teleports ask it for every seat each
-## tick, the performance pass of 2026-11-21): a bit a room, none past 62.
-func test_the_rooms_with_a_flag_are_a_mask() -> void:
+## The rooms with a flag as a list (`rooms_with`; the map's teleports ask it for every seat each
+## tick): every room of a world, past 63 too (open-world OW11b: no 63-room mask).
+func test_the_rooms_with_a_flag_are_listed_past_63() -> void:
 	var life := RoomLife.new()
-	life.begin(70, 70, [] as Array[RoomFight])
-	for room: int in [0, 3, 62, 63, 69]:
+	life.begin(130, 130, [] as Array[RoomFight])
+	for room: int in [0, 3, 62, 63, 69, 129]:
 		life.set_flag(room, RoomLife.CLEARED, true)
 	life.set_flag(5, RoomLife.ENTERED, true)
-	check_equal(life.rooms_with(RoomLife.CLEARED), (1 << 0) | (1 << 3) | (1 << 62), "the cleared rooms below 63")
-	check_equal(life.rooms_with(RoomLife.ENTERED), 1 << 5, "another flag its own")
+	check_equal(life.rooms_with(RoomLife.CLEARED), PackedInt32Array([0, 3, 62, 63, 69, 129]), "every cleared room, in order")
+	check_equal(life.rooms_with(RoomLife.ENTERED), PackedInt32Array([5]), "another flag its own")
 
 
 ## Every open body's place made current in one native call (sim-native SN2, `RoomGrid.find_places`,

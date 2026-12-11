@@ -367,6 +367,9 @@ var teleports: MapTeleport = MapTeleport.new()
 var runes: SecretRunes = SecretRunes.new()
 ## Who may join part way through a run, and who waits for its end (the owner, 2026-11-19; `JoinGate`).
 var joins: JoinGate = JoinGate.new()
+## The joins between a world's biomes (open-world OW11b): sealed until their biome's boss falls,
+## hidden ones held unlaid until both their bosses are down (`WorldJoins`).
+var world_joins: WorldJoins = WorldJoins.new()
 ## The party's map: the rooms seen (connected biomes CB9, `PartyMap`), and how far past a room entered
 ## the run's map shows (the run stat `map_reveal`, as the run began; a test's own biome: 0).
 var party_map: PartyMap = PartyMap.new()
@@ -438,6 +441,7 @@ func _ready() -> void:
 	teleports.events = events
 	runes.events = events
 	joins.events = events
+	world_joins.events = events
 	if events == null:
 		push_warning("Flow: the Events autoload is missing, so the game cannot be started.")
 		return
@@ -1973,6 +1977,9 @@ func _clear_run() -> void:
 	teleports.forget()
 	teleports.waiting.fill(MapTeleport.NONE)
 	joins.clear()
+	if world_joins.joins() > 0:
+		world_joins.clear()
+		world_joins.tell(null, true)
 	if party_map.rooms() > 0:
 		party_map.clear()
 		_tell_seen(false)
@@ -2083,10 +2090,19 @@ func _lay_biome(into: Node2D) -> bool:
 	party_map.begin(biome.map.rooms(), _biome_reveal)
 	_begin_gates(biome.map)
 	_begin_locks(biome.map)
+	world_joins.begin(biome.map, _is_boss_room)
+	world_joins.lay(biome, projectiles.grid() if projectiles != null else null)
+	world_joins.tell(biome, true)
 	if projectiles != null:
 		life.tell_seals(projectiles.grid())
 		_add_camera_over(into, biome.area())
 	return true
+
+
+## True when room `room` of the biome laid is a boss's (its kind's fill: `RoomKind.FILL_BOSS`).
+func _is_boss_room(room: int) -> bool:
+	var kind: RoomKind = _kind_of(room)
+	return kind != null and kind.fill == RoomKind.FILL_BOSS
 
 
 ## The biome's gather doors begin from its rooms' kinds (`RoomKind.door`, `portal_home`; a kind the
@@ -2151,25 +2167,36 @@ func _begin_locks(map: BiomeMap) -> void:
 ## gives each key room a key beside it); NO_KEYS when there is nowhere to drop one (no key at all).
 func _key_drops(map: BiomeMap, rules: PackedByteArray, game: Sim) -> PackedInt32Array:
 	var drops := PackedInt32Array()
-	var key_rooms: int = rules.count(LockDoors.RULE_KEY)
-	if key_rooms == 0 or game == null:
+	if rules.count(LockDoors.RULE_KEY) == 0 or game == null:
 		return drops
-	var may := PackedInt32Array()
-	for room: int in LockDoors.open_rooms(map, rules):
-		var kind: RoomKind = _kind_of(room)
-		if not gates.opens_home(room) and (kind == null or kind.fill != RoomKind.FILL_BOSS):
-			may.append(room)
-	if may.is_empty():
-		return LockDoors.NO_KEYS
-	var keys: int = 1 + game.chance_int(KEY_COUNT_PURPOSE, 0, 0, key_rooms)
-	var left: PackedInt32Array = may.duplicate()
-	for key in keys:
-		if left.is_empty():
-			left = may.duplicate()
-		var at: int = game.chance_int(KEY_PURPOSE, key, 0, left.size())
-		drops.append(left[at])
-		left.remove_at(at)
-	return drops
+	var open: PackedInt32Array = LockDoors.open_rooms(map, rules)
+	# Biome by biome (open-world OW11b): a biome's keys drop in its own rooms, the start biome's rolled
+	# under the keys a run of one biome always rolled them by.
+	for of_biome in map.biome_count():
+		var first: int = map.first_room(of_biome)
+		var last: int = map.first_room(of_biome + 1)
+		var key_rooms: int = 0
+		for room in range(first, last):
+			if rules[room] == LockDoors.RULE_KEY:
+				key_rooms += 1
+		if key_rooms == 0:
+			continue
+		var may := PackedInt32Array()
+		for room: int in open:
+			var kind: RoomKind = _kind_of(room)
+			if room >= first and room < last and not gates.opens_home(room) and (kind == null or kind.fill != RoomKind.FILL_BOSS):
+				may.append(room)
+		if may.is_empty():
+			continue
+		var keys: int = 1 + game.chance_int(KEY_COUNT_PURPOSE, of_biome, 0, key_rooms)
+		var left: PackedInt32Array = may.duplicate()
+		for key in keys:
+			if left.is_empty():
+				left = may.duplicate()
+			var at: int = game.chance_int(KEY_PURPOSE, drops.size(), 0, left.size())
+			drops.append(left[at])
+			left.remove_at(at)
+	return drops if not drops.is_empty() else LockDoors.NO_KEYS
 
 
 ## A map made by hand (a test's own, `start_biome`; the generator places every map's gates) gated by
@@ -2355,8 +2382,20 @@ func _retell_grid() -> void:
 	locks.lay(biome, projectiles.grid(), runes.rocks())
 	water_gates.lay(passed_gates, biome, projectiles.grid())
 	build_gates.lay(passed_gates, biome, projectiles.grid())
+	world_joins.lay(biome, projectiles.grid())
 	# The puzzle rooms' stones, in the rooms laid (open-world OW6; a freed room's go with its grid).
 	puzzles.relay(projectiles.grid(), biome.laid_set())
+
+
+## The joins between the world's biomes opened as the rooms' life now says (a room entered or cleared:
+## open-world OW11b): an opened main join's mouths unshut, a shown hidden join no longer held unlaid
+## (laid by the next count once in reach), and the view told.
+func _follow_joins() -> void:
+	if world_joins.joins() == 0:
+		return
+	if world_joins.follow(life, biome, projectiles.grid() if projectiles != null else null):
+		laying.hold(world_joins.held_pieces(laying.pieces()))
+		world_joins.tell(biome)
 
 
 ## The world's biomes' areas told (open-world OW10a, `biome_areas_told`: the ground's cap a biome):
@@ -2366,7 +2405,13 @@ func _tell_biome_areas() -> void:
 		return
 	var areas: Array[Rect2] = []
 	if biome.map != null:
-		areas.append(biome.bounds())
+		# Each biome's rooms' and its own bridges' box (a world's, open-world OW11b), else the one biome's.
+		var count: int = biome.map.biome_count()
+		if count <= 1:
+			areas.append(biome.bounds())
+		else:
+			for of_biome in count:
+				areas.append(biome.biome_area(of_biome).grow(BiomeWorld.MARGIN))
 	events.biome_areas_told.emit(areas)
 
 
@@ -2410,6 +2455,7 @@ func _count_laying() -> void:
 ## readers read the whole map: open-world OW10a).
 func _begin_laying() -> void:
 	laying.begin(biome.piece_rects(), biome.bridge_ends(), biome.map.rooms())
+	laying.hold(world_joins.held_pieces(laying.pieces()))
 	laying.want_near(_party_places())
 	_lay_pieces()
 
@@ -2589,6 +2635,7 @@ func _enter_biome_room(room: int) -> void:
 			push_warning("Flow: the room's bodies: %s" % problem)
 	if events != null:
 		events.room_entered.emit(biome.map.room_templates[room], room)
+	_follow_joins()
 	_open_special_room(room)
 	if puzzles.puzzle_of(room) >= 0:
 		# A puzzle room (open-world OW6): no foes, never sealed; cleared when its puzzle is solved.
@@ -2719,7 +2766,10 @@ func _clear_biome_room(room: int) -> void:
 			# Each player's reward (connected biomes CB11): however its foes left it.
 			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))
 	_drop_keys(room)
-	if gates.opens_home(room):
+	_follow_joins()
+	# A world's run ends at the portal home of the last biome's boss to fall (open-world OW11b; the
+	# last gate is OW12); a run of one biome at its boss's, as always.
+	if gates.opens_home(room) and (world_joins.joins() == 0 or world_joins.all_bosses_down(life)):
 		_open_portal_home(room)
 
 
@@ -2817,6 +2867,7 @@ func _rebuild_biome() -> void:
 	if biome.map != null:
 		_places = biome.room_places(EventsScript.FIRST_ROOM)
 		laying.rebuild(biome.piece_rects(), biome.bridge_ends(), biome.map.rooms())
+		laying.hold(world_joins.held_pieces(laying.pieces()))
 		# The walls' readers read the whole map's grid (told below), then the pieces the restored
 		# state says are laid are laid (open-world OW10a).
 		biome.lay_whole_grid()
@@ -2832,6 +2883,7 @@ func _rebuild_biome() -> void:
 	locks.tell_all(true)
 	passed_gates.tell_all(true)
 	runes.tell_all(biome.map, locks)
+	world_joins.tell(biome, true)
 	teleports.forget()
 	_tell_seen(true)
 	_tell_cleared(true)

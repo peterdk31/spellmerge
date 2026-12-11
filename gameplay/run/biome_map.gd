@@ -30,11 +30,25 @@ extends MapGraph
 ## **A graph** (open-world OW11, `MapGraph`): its rooms are the nodes, its bridges and runes the joins,
 ## so the graph logic both levels of a run's map share (`GraphBuilder`: depths, the way to the boss)
 ## reads it as it reads the world's biomes (`WorldMap`).
+##
+## **A world's map** (open-world OW11b, `WorldMap.combined`): every biome of a run's world in one map,
+## the start biome's rooms and bridges first, numbered as its own map numbers them (so a world of one
+## biome is its biome's map, row for row), each later biome's after them (a room's world-wide number
+## is its biome's first number plus its own, `first_room`), and the joins between biomes last, each an
+## ordinary bridge marked in `bridge_joins` (a main join, a hidden join). Each room's biome is in
+## `room_biomes` (empty rows: one biome, every room the start biome's). A hidden join is no way at
+## all to who joins whom (`neighbours`: the depths, the party map's reveal) until Flow shows it; a
+## main join is the world's way, as a bridge is the biome's.
 
 ## How many numbers a bridge's `bridge_ends` row holds: room a, its socket, room b, its socket.
 const END_FIELDS: int = 4
 ## How many numbers a rune's `rune_ends` row holds: its host room, the room it leads to.
 const RUNE_FIELDS: int = 2
+## A bridge's mark in a world's map (`bridge_joins`): a biome's own bridge, a main join between two
+## biomes, a hidden join (open-world OW11b).
+const JOIN_NONE: int = 0
+const JOIN_MAIN: int = 1
+const JOIN_HIDDEN: int = 2
 
 ## The biome it is a map of (`MapRules.biome`).
 var biome: StringName = &""
@@ -78,6 +92,10 @@ var room_elites: Array[StringName] = []
 ## Flow gates it by the run's rules, `has_gates`).
 var room_gates: Array[StringName] = []
 var room_needs: Array[StringName] = []
+## A world's map's rows (open-world OW11b; empty in a biome's own map): each room's biome (by its
+## number in the world, 0 the start biome) and each bridge's mark (JOIN_*).
+var room_biomes: PackedByteArray = PackedByteArray()
+var bridge_joins: PackedByteArray = PackedByteArray()
 
 
 ## A room of template `template` at `place`, mirrored by `mirror`, of kind `kind`: its number.
@@ -164,6 +182,8 @@ func rune_to(room: int) -> int:
 func neighbours(room: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for bridge in bridges():
+		if join_of(bridge) == JOIN_HIDDEN:
+			continue
 		for end in 2:
 			if end_room(bridge, end) == room:
 				out.append(end_room(bridge, 1 - end))
@@ -172,6 +192,35 @@ func neighbours(room: int) -> PackedInt32Array:
 			if rune_room(rune, end) == room:
 				out.append(rune_room(rune, 1 - end))
 	return out
+
+
+## How many biomes it is a map of (1 for a biome's own map).
+func biome_count() -> int:
+	var most: int = 0
+	for biome_at: int in room_biomes:
+		most = maxi(most, biome_at)
+	return most + 1 if rooms() > 0 else 0
+
+
+## The biome room `room` is in (0 in a biome's own map, and for a room not there).
+func biome_of(room: int) -> int:
+	return room_biomes[room] if room >= 0 and room < room_biomes.size() else 0
+
+
+## The world-wide number of biome `of_biome`'s first room (its room `r` is this plus `r`); its room
+## count past the last (`rooms()`).
+func first_room(of_biome: int) -> int:
+	if room_biomes.is_empty():
+		return 0 if of_biome <= 0 else rooms()
+	for room in rooms():
+		if room_biomes[room] >= of_biome:
+			return room
+	return rooms()
+
+
+## Bridge `bridge`'s mark (JOIN_*: JOIN_NONE for a biome's own bridge).
+func join_of(bridge: int) -> int:
+	return bridge_joins[bridge] if bridge >= 0 and bridge < bridge_joins.size() else JOIN_NONE
 
 
 ## How many joins (bridges and runes) reach room `room`.
@@ -265,7 +314,7 @@ func way_distances(goal: int) -> PackedInt32Array:
 
 ## True when `other` is the same map, row for row.
 func same_as(other: BiomeMap) -> bool:
-	return other != null and biome == other.biome and style == other.style and not_made == other.not_made and room_scales == other.room_scales and room_levels == other.room_levels and room_enemy_ends == other.room_enemy_ends and room_enemies == other.room_enemies and room_elites == other.room_elites and room_templates == other.room_templates and room_places == other.room_places and room_mirrors == other.room_mirrors and room_kinds == other.room_kinds and bridge_templates == other.bridge_templates and bridge_places == other.bridge_places and bridge_mirrors == other.bridge_mirrors and bridge_ends == other.bridge_ends and rune_ends == other.rune_ends and depths == other.depths and room_gates == other.room_gates and room_needs == other.room_needs
+	return other != null and biome == other.biome and style == other.style and not_made == other.not_made and room_scales == other.room_scales and room_levels == other.room_levels and room_enemy_ends == other.room_enemy_ends and room_enemies == other.room_enemies and room_elites == other.room_elites and room_templates == other.room_templates and room_places == other.room_places and room_mirrors == other.room_mirrors and room_kinds == other.room_kinds and bridge_templates == other.bridge_templates and bridge_places == other.bridge_places and bridge_mirrors == other.bridge_mirrors and bridge_ends == other.bridge_ends and rune_ends == other.rune_ends and depths == other.depths and room_gates == other.room_gates and room_needs == other.room_needs and room_biomes == other.room_biomes and bridge_joins == other.bridge_joins
 
 
 ## A copy, row for row.
@@ -291,6 +340,8 @@ func copy() -> BiomeMap:
 	out.depths = depths.duplicate()
 	out.room_gates = room_gates.duplicate()
 	out.room_needs = room_needs.duplicate()
+	out.room_biomes = room_biomes.duplicate()
+	out.bridge_joins = bridge_joins.duplicate()
 	return out
 
 
@@ -316,6 +367,9 @@ func problems(shapes: Dictionary) -> PackedStringArray:
 		return found
 	if room_places.size() != rooms() or room_mirrors.size() != rooms() or room_kinds.size() != rooms() or bridge_places.size() != bridges() or bridge_mirrors.size() != bridges() or bridge_ends.size() != bridges() * END_FIELDS:
 		found.append("the map's rows are not of one length: make it with add_room and add_bridge.")
+		return found
+	if (not room_biomes.is_empty() and room_biomes.size() != rooms()) or (not bridge_joins.is_empty() and bridge_joins.size() != bridges()):
+		found.append("the world's rows (room_biomes, bridge_joins) are not one a room and one a bridge: make it with WorldMap.combined.")
 		return found
 	if (room_scales.size() != 0 or room_enemy_ends.size() != 0) and (room_scales.size() != rooms() or room_enemy_ends.size() != rooms() or room_enemy_ends[rooms() - 1] != room_enemies.size()):
 		found.append("the map's fill is not one a room: fill every room with fill_room, in order.")

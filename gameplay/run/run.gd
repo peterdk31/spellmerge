@@ -144,44 +144,63 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	# definition the content cannot make a map of says so in the map (`RunDefinition.biome_problems`).
 	var played: RunDefinition = definition.changed_by(sim.unlocks)
 	var content: RunContent = registry.run_content()
-	# The run's world (open-world OW11: every biome's map made now, joined side by side); the game plays
-	# its start biome, whose map is the one a run of one biome always made (OW11b lays the rest).
+	# The run's world (open-world OW11: every biome's map made now, joined side by side), played whole
+	# as one map (OW11b, `WorldMap.combined`): the start biome's rooms numbered as a run of one biome
+	# always numbered them, each later biome's after them.
 	var shapes: Dictionary = registry.run_shapes(played)
 	var world: WorldMap = WorldGenerator.generate(played, content, shapes, sim, players)
-	var made: BiomeMap = world.start_biome() if world.is_made() else null
-	if made == null:
+	if not world.is_made():
 		# A world whose later biomes found no place still has its start biome to play (its map the
-		# same either way): only the start biome is played yet.
+		# same either way).
 		push_warning("Run: no world for the run '%s', so its start biome alone: %s" % [run_id, "; ".join(world.not_made)])
-		made = BiomeGenerator.generate(played, content, shapes, sim, players)
-	if not made.is_made():
-		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(made.not_made)])
+		var alone: BiomeMap = BiomeGenerator.generate(played, content, shapes, sim, players)
+		world = WorldMap.new()
+		if alone.is_made():
+			world.add_biome(played.biomes[0].level_id(), alone, Vector2.ZERO)
+		else:
+			world.not_made = alone.not_made
+	var made: BiomeMap = world.combined() if world.is_made() else null
+	if made == null:
+		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(world.not_made)])
 		return
 	map = made
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms.
 	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks))
-	var rules: MapRules = played.biomes[0]
+	_fill_rooms(world, played, content, sim)
+	# A copy: what hears it never holds the run's own map.
+	events.run_biome_chosen.emit(made.copy())
+
+
+## Each room of `world` told to Flow (`run_room_filled`), biome by biome, by its world-wide number:
+## its enemies, scale, pace and elites as its own biome's rules (`played.biomes`, by the biome's
+## number) and map made them, each elite's staffs rolled keyed by its world-wide room and its depth in
+## its own biome, so a world's start biome rolls as a run of one biome always did and one biome's
+## rooms never share a key with another's (open-world OW11b, "Pieces are numbered across the world").
+func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
 	var staff_rules: Dictionary = elite_rules(registry)
 	var cards: RewardCards = content.cards
 	var filled: int = 0
-	var loot_scales: PackedFloat32Array = BiomeGenerator.loot_scales(made, rules, content)
-	for room in made.rooms():
-		var enemies: Array[StringName] = made.enemies_of(room)
-		var scale: float = made.room_scales[room]
-		var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, scale)) if not enemies.is_empty() else [0, 0, 0.0]
-		var elites: Array[StringName] = made.elites_of(room)
-		var staffs: Array = []
-		var depth: int = made.depths[room] if room < made.depths.size() else 0
-		for card: StringName in elites:
-			var rows: Array = []
-			if card != &"":
-				rows = EliteStaffs.rows_of(staff_rules, cards, sim, room, depth, filled)
-				filled += EliteStaffs.count_at(depth)
-			staffs.append(rows)
-		events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, staffs, loot_scales[room])
-	# A copy: what hears it never holds the run's own map.
-	events.run_biome_chosen.emit(made.copy())
+	var firsts: PackedInt32Array = world.first_rooms()
+	for biome in world.biomes():
+		var own: BiomeMap = world.biome_maps[biome]
+		var rules: MapRules = played.biomes[biome]
+		var loot_scales: PackedFloat32Array = BiomeGenerator.loot_scales(own, rules, content)
+		for local in own.rooms():
+			var room: int = firsts[biome] + local
+			var enemies: Array[StringName] = own.enemies_of(local)
+			var scale: float = own.room_scales[local]
+			var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, scale)) if not enemies.is_empty() else [0, 0, 0.0]
+			var elites: Array[StringName] = own.elites_of(local)
+			var staffs: Array = []
+			var depth: int = own.depths[local] if local < own.depths.size() else 0
+			for card: StringName in elites:
+				var rows: Array = []
+				if card != &"":
+					rows = EliteStaffs.rows_of(staff_rules, cards, sim, room, depth, filled)
+					filled += EliteStaffs.count_at(depth)
+				staffs.append(rows)
+			events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, staffs, loot_scales[local])
 
 
 # --- The run's end (RL9) ----------------------------------------------------------------------

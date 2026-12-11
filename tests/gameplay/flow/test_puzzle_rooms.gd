@@ -12,6 +12,7 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
+const WorldWalk := preload("res://tests/support/world_walk.gd")
 const DT: float = 1.0 / 60.0
 const NAVE: int = 0
 const EAST: int = 2
@@ -302,6 +303,67 @@ func test_a_beam_puzzles_state_goes_through_a_snapshot() -> void:
 	check_equal(flow.puzzles.board_row(0, flow.puzzles.pieces), pieces, "its pieces kept")
 	check(_grid().circle_blocked(flow.puzzles.cell_middle(0, cell), 1.0, true), "its pieces laid on the grid again")
 	check(not shown.is_empty() and int(shown.back()[4]) == PuzzleLook.CAUSE_NONE, "the view told it as it stands")
+
+
+## Open-world OW11 and OW12: in a world of two crypt biomes, a beam puzzle room of the second biome is
+## rolled under its own (world-wide) room number, solved by strikes alone (wherever the party stands), cleared
+## and rewarded once; a puzzle room is no boss's, so the last gate stays shut and the world's bosses
+## are not counted down by it.
+func test_a_puzzle_room_in_the_second_biome_is_solved_and_cleared_once() -> void:
+	input.add_virtual_device(0)
+	var walk := WorldWalk.new(root)
+	var puzzle: int = -1
+	for seed_value in range(1, 12):
+		if not walk.begin(seed_value):
+			continue
+		for at in flow.puzzles.puzzles():
+			if flow.puzzles.type_of(at) == PuzzleLook.BEAM and walk.map.biome_of(flow.puzzles.room_of(at)) == 1:
+				puzzle = at
+		if puzzle >= 0:
+			break
+		flow.stop_run()
+	check(puzzle >= 0, "a world with a beam puzzle room in its second biome")
+	if puzzle < 0:
+		return
+	var room: int = flow.puzzles.room_of(puzzle)
+	var cols: int = flow.puzzles.cols_of(puzzle)
+	var rows: int = flow.puzzles.rows_of(puzzle)
+	var kind := registry.call(&"get_resource", &"room_kinds", &"puzzle") as RoomKind
+	var pieces := PackedByteArray()
+	var ways := PackedByteArray()
+	BeamPuzzle.roll(PuzzleDice.of(tick.sim, room), cols, rows, kind.puzzle, pieces, ways)
+	check_equal(flow.puzzles.board_row(puzzle, flow.puzzles.pieces), pieces, "rolled under its own room's number")
+	check(flow.biome.room_rect(room).encloses(flow.puzzles.board_of(puzzle)), "its board in its room")
+	# The fewest turns that solve it, struck one by one.
+	var board: PackedByteArray = flow.puzzles.board_row(puzzle, flow.puzzles.pieces)
+	var start: PackedByteArray = flow.puzzles.board_row(puzzle, flow.puzzles.ways)
+	var mirrors := PackedInt32Array()
+	for cell in board.size():
+		if board[cell] == PuzzleLook.MIRROR:
+			mirrors.append(cell)
+	var turn := PackedInt32Array()
+	var best: int = mirrors.size() + 1
+	for choice in 1 << mirrors.size():
+		var trial: PackedByteArray = start.duplicate()
+		var picked := PackedInt32Array()
+		for at in mirrors.size():
+			if (choice >> at) & 1 != 0:
+				trial[mirrors[at]] = 1 - trial[mirrors[at]]
+				picked.append(mirrors[at])
+		if picked.size() < best and BeamPuzzle.solves(cols, rows, board, trial):
+			best = picked.size()
+			turn = picked
+	check(not turn.is_empty(), "solvable")
+	var bosses_down: bool = flow.world_joins.all_bosses_down(flow.life)
+	for cell: int in turn:
+		events.emit_signal("floor_struck", 0, flow.puzzles.cell_middle(puzzle, cell), 0.0, 0)
+		_ticks(roundi(PuzzleRooms.TURN_SECONDS / DT) + 2)
+	check(flow.puzzles.is_solved(puzzle), "solved by strikes alone")
+	check(flow.life.has(room, RoomLife.CLEARED), "its room cleared")
+	check_equal(rewards_due, [[room, &"puzzle"]], "its reward offered once")
+	_ticks(30)
+	check_equal(rewards_due.size(), 1, "and never again")
+	check_equal(flow.world_joins.all_bosses_down(flow.life), bosses_down, "no boss counted down by it: the last gate as it was")
 
 
 # --- Rune grid ----------------------------------------------------------------------------------

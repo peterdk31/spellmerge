@@ -17,8 +17,9 @@ const PLAYERS: int = 4
 ## The runs' recordings' seeds (each deals a crypt with a shop and a Spellmerger): whether a build
 ## grows by the boss depends on what its run's drops and shop offer it, so the party's growth is held
 ## over the runs. Pinned again on 2026-12-11 (still water's removal re-rolled the maps, and the first
-## two seeds' runs grew long): seeds 2 and 1 reach the boss in about 314 and 422 game seconds.
-const RUN_SEEDS: Array[int] = [2, 1, 0x2468_ace0]
+## two seeds' runs grew long), and split over two files so each stays well under the unit runner's
+## 900 s a file: these two here (about 314 and 317 game seconds), seed 3 in test_bot_growth_more.gd.
+const RUN_SEEDS: Array[int] = [2, 0x2468_ace0]
 ## How long the run may take to reach its boss's room (game seconds).
 const TIME_LIMIT: float = 1200.0
 ## Ticks between two heals of the standing wizards.
@@ -74,11 +75,16 @@ func _on_card_merged(_player: int, _card: StringName, _level: int, _coins: int, 
 	_merged += 1
 
 
+## The runs' seeds this file plays (test_bot_growth_more.gd plays others).
+func _run_seeds() -> Array[int]:
+	return RUN_SEEDS
+
+
 func test_a_four_bot_runs_builds_grow_by_the_boss() -> void:
 	var grown: int = 0
 	var shopped: int = 0
 	var merged: int = 0
-	for run_seed: int in RUN_SEEDS:
+	for run_seed: int in _run_seeds():
 		var got: Dictionary = await _run_to_boss(run_seed)
 		grown += int(got["grown"])
 		shopped += int(got["shopped"])

@@ -510,6 +510,8 @@ func _join_thread(leaving: bool) -> void:
 		_close_owed = false
 		ViewLater.holding = false
 		TreeLater.holding = false
+		TreeLater.ticking = false
+		TreeLater.drop_layings()
 	threaded = false
 	if TreeLater.frees_owed:
 		TreeLater.frees_owed = false
@@ -524,6 +526,10 @@ func _exit_tree() -> void:
 		_game = null
 	# Leaving the tree (its close cannot be made here): `end_thread` is the quitter's, before.
 	_join_thread(true)
+	if _game == null:
+		# No close will come for a tick it opened: its layings go with it (open-world OW10a).
+		TreeLater.ticking = false
+		TreeLater.drop_layings()
 
 
 func _notification(what: int) -> void:
@@ -547,6 +553,8 @@ func open(delta: float) -> bool:
 func _open(delta: float) -> bool:
 	opened += 1
 	_stepped = false
+	# A laying asked from here to the close waits for the close (`TreeLater.lay`, open-world OW10a).
+	TreeLater.ticking = true
 	# The views' handlers of what the tick tells are made after its steps (`ViewLater`, perf plan T4-9).
 	ViewLater.holding = true
 	# The frames run in every tick, stopped and held too (a command still arrives then).
@@ -636,6 +644,13 @@ func close() -> void:
 		_stepped = false
 		_show_steps()
 	elif views_detached:
+		_hand_views()
+	# The layings the tick asked (a biome's pieces laid and freed round the players, open-world OW10a,
+	# `TreeLater.lay`): at its boundary, the steps done and their views and tree changes made, then
+	# what the views read handed over again (the grid's places, the bodies' rows).
+	TreeLater.ticking = false
+	if TreeLater.layings_waiting():
+		TreeLater.run_layings()
 		_hand_views()
 	if (_stopped or _held) and _ticks_frames:
 		frames.stood()

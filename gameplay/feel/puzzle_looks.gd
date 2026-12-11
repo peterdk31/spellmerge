@@ -18,7 +18,8 @@ extends Node2D
 ## - **Solved:** the board and the altar glow up over GLOW_SECONDS, the altar's glyphs alight.
 ##
 ## A child of Feel, top level (world space), over the floor and under the bodies (Z); first told (a
-## biome laid, a restore) a board is drawn as it stands. View only, on real time. Allocates nothing a
+## biome laid, a restore) a board is drawn as it stands; a board whose room is freed (`piece_unlaid`,
+## open-world OW10a) is not drawn until it is laid again (`piece_laid`). View only, on real time. Allocates nothing a
 ## frame once warm.
 
 ## Over the floor (RoomBase.FLOOR_Z) and the water (-1's band), under the bodies (0).
@@ -79,6 +80,9 @@ var spark: PackedColorArray = Palette.shades_of(&"spark")
 ## By puzzle number (empty rows for none told): its type, board, columns, cells' looks, beam way, goal,
 ## spots and solved.
 var _types: Array[StringName] = []
+var _rooms: PackedInt32Array = PackedInt32Array()
+## The rooms freed (`piece_unlaid`), not drawn until laid again.
+var _unlaid: PackedInt32Array = PackedInt32Array()
 var _boards: Array[Rect2] = []
 var _cols: PackedInt32Array = PackedInt32Array()
 var _looks: Array[PackedByteArray] = []
@@ -123,6 +127,30 @@ func _ready() -> void:
 func bind(events: EventBus) -> void:
 	if events != null:
 		ViewLater.hear(events.puzzle_shown, _on_puzzle_shown)
+		ViewLater.hear(events.piece_laid, _on_piece_laid)
+		ViewLater.hear(events.piece_unlaid, _on_piece_unlaid)
+
+
+## A room freed (open-world OW10a): its board is not drawn until it is laid again (its state, Flow's,
+## comes back as it was).
+func _on_piece_unlaid(room: int) -> void:
+	if not _unlaid.has(room):
+		_unlaid.append(room)
+	queue_redraw()
+	_light.queue_redraw()
+
+
+func _on_piece_laid(_room_id: StringName, room: int, _layout_root: Node) -> void:
+	var at: int = _unlaid.find(room)
+	if at >= 0:
+		_unlaid.remove_at(at)
+	queue_redraw()
+	_light.queue_redraw()
+
+
+## True while puzzle `puzzle`'s room is laid (drawn).
+func is_shown(puzzle: int) -> bool:
+	return _has(puzzle) and not _unlaid.has(_rooms[puzzle])
 
 
 ## How many puzzles it draws (tests).
@@ -220,9 +248,11 @@ static func _angle_of_look(look: int) -> float:
 	return PI * 0.5 if (look & PuzzleLook.LEANS_BACK) != 0 else 0.0
 
 
-func _on_puzzle_shown(puzzle: int, type: StringName, _room: int, board: Rect2, cols: int, cells: PackedByteArray, path: PackedVector2Array, _lit: int, goal: PackedByteArray, spots: PackedVector2Array, solved: bool, cause: int) -> void:
+func _on_puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, cols: int, cells: PackedByteArray, path: PackedVector2Array, _lit: int, goal: PackedByteArray, spots: PackedVector2Array, solved: bool, cause: int) -> void:
 	if puzzle < 0:
 		_types.clear()
+		_rooms.resize(0)
+		_unlaid.resize(0)
 		_boards.clear()
 		_cols.resize(0)
 		_looks.clear()
@@ -248,6 +278,7 @@ func _on_puzzle_shown(puzzle: int, type: StringName, _room: int, board: Rect2, c
 	var fresh: bool = _types[puzzle] != type or _boards[puzzle] != board or _looks[puzzle].size() != cells.size() or cause == PuzzleLook.CAUSE_NONE
 	var was: PackedByteArray = _looks[puzzle]
 	_types[puzzle] = type
+	_rooms[puzzle] = room
 	_boards[puzzle] = board
 	_cols[puzzle] = cols
 	_looks[puzzle] = cells
@@ -299,6 +330,7 @@ func _on_puzzle_shown(puzzle: int, type: StringName, _room: int, board: Rect2, c
 
 func _grow() -> void:
 	_types.append(&"")
+	_rooms.append(-1)
 	_boards.append(Rect2())
 	_cols.append(0)
 	_looks.append(PackedByteArray())
@@ -329,7 +361,7 @@ func _spot(puzzle: int, at: int) -> Vector2:
 
 func _draw() -> void:
 	for puzzle in _types.size():
-		if not _has(puzzle):
+		if not is_shown(puzzle):
 			continue
 		var altar: Vector2 = _spot(puzzle, 2)
 		if altar != Vector2.INF:
@@ -410,7 +442,7 @@ static func _glyph_of(cell: int, cols: int) -> int:
 ## solved room.
 func _draw_light() -> void:
 	for puzzle in _types.size():
-		if not _has(puzzle):
+		if not is_shown(puzzle):
 			continue
 		if _types[puzzle] == PuzzleLook.BEAM:
 			_light_beam(puzzle)

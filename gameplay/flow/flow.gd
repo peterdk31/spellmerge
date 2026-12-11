@@ -230,7 +230,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"water_gates"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"water_gates", &"_party_points", &"_ids_scratch"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -335,6 +335,12 @@ var boss_intro: BossIntroHold = BossIntroHold.new()
 ## `_biome_given`).
 var biome: BiomeWorld = BiomeWorld.new()
 var life: RoomLife = RoomLife.new()
+## Which of the biome's pieces are laid round the party (open-world OW10a, `PieceLaying`): its
+## freeing counts and first layings are state; `biome` lays what it says at a tick's boundary.
+var laying: PieceLaying = PieceLaying.new()
+## The party's bodies' places each tick, for the laying (scratch, DERIVED).
+var _party_points: PackedVector2Array = PackedVector2Array()
+var _ids_scratch: PackedInt32Array = PackedInt32Array()
 ## A biome's gather doors: its gated rooms' doors (a challenge room's, the boss's gate) and the portal
 ## home (connected biomes CB7, `GatherDoors`).
 var gates: GatherDoors = GatherDoors.new()
@@ -1954,6 +1960,8 @@ func _clear_run() -> void:
 	_forget_enemies()
 	contents.clear()
 	biome.clear()
+	laying.clear()
+	_tell_biome_areas()
 	life.clear()
 	gates.clear()
 	locks.clear()
@@ -1963,6 +1971,7 @@ func _clear_run() -> void:
 	passed_gates.clear()
 	runes.clear()
 	teleports.forget()
+	teleports.waiting.fill(MapTeleport.NONE)
 	joins.clear()
 	if party_map.rooms() > 0:
 		party_map.clear()
@@ -2061,7 +2070,7 @@ func start_biome(requester: int, map: BiomeMap, fights: Array[RoomFight], party:
 ## `room_built`), the whole biome's grid, the rooms' life begun and the camera over the biome. False
 ## (a warning) when the map has problems.
 func _lay_biome(into: Node2D) -> bool:
-	biome.attach(into, registry, projectiles, _on_piece_built)
+	_attach_biome(into)
 	var problems: PackedStringArray = biome.lay(into, _biome_start.copy())
 	if not problems.is_empty():
 		push_warning("Flow: the biome cannot be laid, so no run starts: %s" % "; ".join(problems))
@@ -2069,6 +2078,7 @@ func _lay_biome(into: Node2D) -> bool:
 	_layout = null
 	_layout_of = &""
 	_places = biome.room_places(EventsScript.FIRST_ROOM)
+	_tell_biome_areas()
 	life.begin(biome.map.rooms(), biome.places(), _biome_fights)
 	party_map.begin(biome.map.rooms(), _biome_reveal)
 	_begin_gates(biome.map)
@@ -2207,9 +2217,31 @@ func _on_map_teleport_requested(player: int, room: int) -> void:
 		return
 	if room < 0 or room >= biome.map.rooms():
 		return
+	teleports.waiting[player] = MapTeleport.NONE
+	if not _teleport_now(player, room):
+		# Its room is laid round its spot at the tick's boundary first (open-world OW10a): the pick
+		# waits, and Flow's step makes it once laid (`_teleports_waiting`).
+		teleports.waiting[player] = room
+
+
+## Seat `player`'s wizard teleported to room `room` now if every piece round its spot is laid
+## (`MapTeleport.go` checks whether it still may). False when it must wait for the laying.
+func _teleport_now(player: int, room: int) -> bool:
+	var spot: Vector2 = MapTeleport.spot_in(biome.room_places(room), biome.room_rect(room))
+	if not _ready_to_move(spot):
+		return false
 	var wizard := get_wizard(player) as Actor
-	var at: Vector2 = _on_ground(MapTeleport.spot_in(biome.room_places(room), biome.room_rect(room)), PORTAL_GROUND * 0.5)
-	teleports.go(player, wizard, _driven_bodies()[player], life, biome.map, room, at)
+	teleports.go(player, wizard, _driven_bodies()[player], life, biome.map, room, _on_ground(spot, PORTAL_GROUND * 0.5))
+	return true
+
+
+## The map teleports waiting for their room to be laid (open-world OW10a), made once it is (each
+## checked again as it goes: `MapTeleport.go`).
+func _teleports_waiting() -> void:
+	for player in teleports.waiting.size():
+		var room: int = teleports.waiting[player]
+		if room != MapTeleport.NONE and (room >= life.rooms() or _teleport_now(player, room)):
+			teleports.waiting[player] = MapTeleport.NONE
 
 
 ## The kind of the biome's room `room` (`RoomKind`, from the registry), or null.
@@ -2273,10 +2305,126 @@ func _on_floor_shoved(_caster: int, at: Vector2, radius: float, pull: bool, _tag
 	build_gates.queue_shove(_world_local(at), radius, pull)
 
 
+## The biome lays into `into` with Flow's services, telling Flow each piece built, laid again and
+## freed.
+func _attach_biome(into: Node2D) -> void:
+	biome.attach(into, registry, projectiles, _on_piece_built)
+	biome.relaid = _on_piece_relaid
+	biome.unlaid = _on_piece_unlaid
+
+
 ## A piece of the biome was laid (`BiomeWorld.built`): `room_built` for it.
 func _on_piece_built(template: StringName, number: int, layout: Node) -> void:
 	if events != null:
 		events.room_built.emit(template, number, layout)
+
+
+## A piece of the biome was laid again (open-world OW10a, `BiomeWorld.relaid`): `piece_laid` for it,
+## its first laying announced with the whole biome's (`room_built`, once a piece, as the biome is laid).
+func _on_piece_relaid(template: StringName, number: int, layout: Node) -> void:
+	if events != null:
+		events.piece_laid.emit(template, number, layout)
+
+
+## A piece of the biome is about to be freed (open-world OW10a, `BiomeWorld.unlaid`): `piece_unlaid`.
+func _on_piece_unlaid(number: int) -> void:
+	if events != null:
+		events.piece_unlaid.emit(number)
+
+
+## The pieces the laying says are laid, laid (open-world OW10a; at a tick's boundary, `TreeLater.lay`,
+## or between ticks), then the grid's other layers told again the way a restore tells them.
+func _lay_pieces() -> void:
+	if mode != MODE_RUN or biome.map == null or world == null or not is_instance_valid(world):
+		return
+	if biome.laid_set() == laying.laid_set():
+		return
+	biome.lay_pieces(laying.laid_set())
+	_retell_grid()
+
+
+## The grid's layers that are areas' state told to it again (after a restore, and after pieces were
+## laid or freed): the seals and the places' sleep, the gather doors, the key doors and rocks, the
+## water gates, the band gates and the puzzle rooms' stones.
+func _retell_grid() -> void:
+	if projectiles == null:
+		return
+	life.tell_seals(projectiles.grid())
+	life.tell_awake(projectiles.grid())
+	gates.lay(biome, projectiles.grid())
+	locks.lay(biome, projectiles.grid(), runes.rocks())
+	water_gates.lay(passed_gates, biome, projectiles.grid())
+	build_gates.lay(passed_gates, biome, projectiles.grid())
+	# The puzzle rooms' stones, in the rooms laid (open-world OW6; a freed room's go with its grid).
+	puzzles.relay(projectiles.grid(), biome.laid_set())
+
+
+## The world's biomes' areas told (open-world OW10a, `biome_areas_told`: the ground's cap a biome):
+## the biome laid's, or none.
+func _tell_biome_areas() -> void:
+	if events == null:
+		return
+	var areas: Array[Rect2] = []
+	if biome.map != null:
+		areas.append(biome.bounds())
+	events.biome_areas_told.emit(areas)
+
+
+## The party's bodies' places in the world (open-world OW10a, the laying's points): each body a seat
+## drives or owns (a wizard, standing or downed; a possessed foe) and each of the wizards' side (a
+## decoy, a soul), in id order. Read from the actor table (state). A copy (a biome's start, a move).
+func _party_places() -> PackedVector2Array:
+	var count: int = _gather_party()
+	return _party_points.slice(0, count)
+
+
+## The party's bodies' places written into `_party_points` (kept as long as the most bodies seen,
+## so a tick makes no new array): how many there are.
+func _gather_party() -> int:
+	if actors == null:
+		return 0
+	var count: int = actors.open_ids(_ids_scratch)
+	if _party_points.size() < count:
+		_party_points.resize(count)
+	var found: int = 0
+	for n in count:
+		var id: int = _ids_scratch[n]
+		# No body in play (never there, or gone); a downed wizard still counts.
+		if actors.body_flags[id] & ActorsScript.FLAG_BODY == 0:
+			continue
+		if actors.seat_of(id) != ActorsScript.NONE or actors.home_seat_of(id) != ActorsScript.NONE or actors.team_of(id) == ActorsScript.TEAM_WIZARDS:
+			_party_points[found] = _world_local(actors.places[id])
+			found += 1
+	return found
+
+
+## The laying's count for this tick (Flow's step, after the rooms' waking): the pieces laid or freed at
+## the tick's boundary when the laid set changed.
+func _count_laying() -> void:
+	var count: int = _gather_party()
+	if laying.step(_party_points, life.awake, count):
+		TreeLater.lay(_lay_pieces)
+
+
+## The biome's pieces near the party laid now, the rest freed (a biome's start, after its walls'
+## readers read the whole map: open-world OW10a).
+func _begin_laying() -> void:
+	laying.begin(biome.piece_rects(), biome.bridge_ends(), biome.map.rooms())
+	laying.want_near(_party_places())
+	_lay_pieces()
+
+
+## True when a body may be put at `at` (world): every piece in reach of it is laid. Else those pieces
+## are wanted, laid at the next boundary, and the move waits a tick (open-world OW10a: a move to a
+## far place in two steps, the same on every machine).
+func _ready_to_move(at: Vector2) -> bool:
+	if mode != MODE_RUN or biome.map == null or laying.pieces() == 0:
+		return true
+	if laying.ready_at(at, biome.laid_set()):
+		return true
+	if laying.want_near(PackedVector2Array([at])):
+		TreeLater.lay(_lay_pieces)
+	return false
 
 
 ## The biome's world is up: its start room entered (a new world: `room_entered` of FIRST_ROOM), then
@@ -2292,6 +2440,9 @@ func _start_biome_rooms() -> void:
 			events.room_items_placed.emit(biome.map.room_templates[room], room, items[0], items[1])
 	_count_stone()
 	life.wake(actors, projectiles)
+	# The walls' readers read the whole map's grid as the start room was entered: only the pieces
+	# near the party stay laid now (open-world OW10a).
+	_begin_laying()
 
 
 ## A biome's tick (Flow's step): every room a wizard's own body stepped onto entered (its fight
@@ -2319,11 +2470,12 @@ func _step_biome(delta: float) -> bool:
 			if life.is_awake(room):
 				_call_room_spawning(room, delta)
 			_check_biome_room(room)
+	_teleports_waiting()
 	var gated: int = gates.count_doors(_wizards, life)
-	if gated != GatherDoors.NONE:
+	if gated != GatherDoors.NONE and _ready_to_move_all(_gate_spots(gated)):
 		_open_gate(gated)
 	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
-	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies())
+	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies(), _ready_to_move)
 	passed_gates.follow(locks)
 	water_gates.follow(passed_gates, projectiles.grid() if projectiles != null else null)
 	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(), _enemies)
@@ -2336,6 +2488,7 @@ func _step_biome(delta: float) -> bool:
 		_take_portal_home()
 		return true
 	life.wake(actors, projectiles)
+	_count_laying()
 	return false
 
 
@@ -2394,6 +2547,24 @@ func _open_gate(room: int) -> void:
 			hero.protect(DownedScript.JOIN_PROTECTION)
 	if not life.has(room, RoomLife.ENTERED):
 		_enter_biome_room(room)
+
+
+## Where a gather door's opening puts the wizards (`_open_gate`): its room's player spawns and its
+## middle, laid first (open-world OW10a).
+func _gate_spots(room: int) -> PackedVector2Array:
+	var spots := PackedVector2Array([biome.room_rect(room).get_center()])
+	var places: RoomPlaces = biome.room_places(room)
+	if places != null:
+		spots.append_array(places.player_spawns)
+	return spots
+
+
+## True when every piece round each of `spots` is laid; else those are wanted (`_ready_to_move`).
+func _ready_to_move_all(spots: PackedVector2Array) -> bool:
+	var ready: bool = true
+	for spot in spots:
+		ready = _ready_to_move(spot) and ready
+	return ready
 
 
 ## Every standing wizard stands in the portal home (connected biomes CB7, decision 7): the run is won
@@ -2641,20 +2812,22 @@ func _rebuild_biome() -> void:
 		_detach(_layout)
 		_layout = null
 		_layout_of = &""
-	biome.attach(world, registry, projectiles, _on_piece_built)
+	_attach_biome(world)
 	biome.rebuild_derived()
 	if biome.map != null:
 		_places = biome.room_places(EventsScript.FIRST_ROOM)
+		laying.rebuild(biome.piece_rects(), biome.bridge_ends(), biome.map.rooms())
+		# The walls' readers read the whole map's grid (told below), then the pieces the restored
+		# state says are laid are laid (open-world OW10a).
+		biome.lay_whole_grid()
 		if projectiles != null:
 			_add_camera_over(world, biome.area())
-	if projectiles != null:
-		life.tell_seals(projectiles.grid())
-		life.tell_awake(projectiles.grid())
-		gates.lay(biome, projectiles.grid())
-		locks.lay(biome, projectiles.grid(), runes.rocks())
-		water_gates.lay(passed_gates, biome, projectiles.grid())
-		build_gates.lay(passed_gates, biome, projectiles.grid())
-		puzzles.lay(biome, projectiles.grid(), _puzzle_rooms())
+	# The puzzle rooms' boards read from the map and told (open-world OW6); their stones are laid with
+	# the grid's other layers (`_retell_grid`).
+	puzzles.lay(biome, _puzzle_rooms())
+	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
+	_tell_biome_areas()
+	_retell_grid()
 	gates.tell_all(_wizards, life)
 	locks.tell_all(true)
 	passed_gates.tell_all(true)
@@ -2662,6 +2835,9 @@ func _rebuild_biome() -> void:
 	teleports.forget()
 	_tell_seen(true)
 	_tell_cleared(true)
+	if biome.map != null and laying.pieces() == biome.places():
+		biome.lay_pieces(laying.laid_set(), true)
+		_retell_grid()
 
 
 ## The party's map told to the view (`rooms_seen`; connected biomes CB9): as a room is seen, and

@@ -402,3 +402,25 @@ func test_at_most_the_cap_of_drops_lie() -> void:
 		_world.bus.loot_drop_requested.emit(ItemStack.card(&"bolt"), Vector2(40.0 * float(i % 16), 40.0 * floorf(float(i) / 16.0)), ROOM)
 	check_equal(_items.lying().size(), ItemsScript.LOOT_LYING_MOST, "the cap holds")
 	check_equal(gone, [0, 1, 2], "the oldest went first, each said gone")
+
+
+## The cap is a biome's (open-world OW10a, "The ground across a world"): drops filling one biome
+## never take another's, the biome a drop lies in by its position among the areas Flow told.
+func test_the_cap_of_drops_is_a_biomes() -> void:
+	var gone: Array[int] = []
+	_world.bus.ground_item_changed.connect(func(item: int, _at: Vector2, view: Dictionary) -> void:
+		if view.is_empty():
+			gone.append(item))
+	var areas: Array[Rect2] = [Rect2(-100.0, -100.0, 1000.0, 1000.0), Rect2(5000.0, -100.0, 1000.0, 1000.0)]
+	_world.bus.biome_areas_told.emit(areas)
+	for i in ItemsScript.LOOT_LYING_MOST:
+		_world.bus.loot_drop_requested.emit(ItemStack.card(&"bolt"), Vector2(40.0 * float(i % 16), 40.0 * floorf(float(i) / 16.0)), ROOM)
+	check_equal(_items.biome_of(Vector2(20.0, 20.0)), 0, "the first biome")
+	check_equal(_items.biome_of(Vector2(5020.0, 20.0)), 1, "the second")
+	for i in 3:
+		_world.bus.loot_drop_requested.emit(ItemStack.card(&"bolt"), Vector2(5040.0 + 40.0 * float(i), 40.0), ROOM)
+	check_equal(gone, [] as Array[int], "drops in another biome take none of the first's")
+	check_equal(_items.lying().size(), ItemsScript.LOOT_LYING_MOST + 3, "both biomes' drops lie")
+	_world.bus.loot_drop_requested.emit(ItemStack.card(&"bolt"), Vector2(400.0, 400.0), ROOM)
+	check_equal(gone, [0], "a drop past the first biome's cap takes its oldest")
+	_world.bus.biome_areas_told.emit([] as Array[Rect2])

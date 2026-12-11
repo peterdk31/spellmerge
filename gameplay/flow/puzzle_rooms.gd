@@ -25,7 +25,8 @@ extends RefCounted
 ## after the last's): each cell's piece, its mirror's way or its rune's light now, a rune's start and
 ## goal, a mirror's rest left, each puzzle solved or not, what each seat stands on, and the strikes
 ## queued for Flow's next step (applied in it). The puzzles' places are laid from the map (not state): as the biome begins
-## (`begin`) and after a restore (`lay`, their pieces laid on the grid again).
+## (`begin`) and after a restore (`lay`); their stones go on the grid with its other layers whenever
+## it is laid anew (`relay`: a restore, a piece laid or freed, open-world OW10a).
 ##
 ## **The view** is told each puzzle (`puzzle_shown`) as it is laid and as it changes; -1 as they are all
 ## forgotten.
@@ -93,27 +94,26 @@ func begin(world: BiomeWorld, grid: RoomGrid, game: Sim, rooms: PackedInt32Array
 	for puzzle in _rooms.size():
 		var at: int = rooms.find(_rooms[puzzle])
 		_roll(puzzle, game, rules[at] if at >= 0 and at < rules.size() else null)
-	_lay_pieces(grid)
+	relay(grid)
 	tell_all()
 
 
-## Lay `rooms`' puzzles from the biome laid in `world` into `grid` again (after a restore; laid after the
-## biome's own walls, on a grid laid anew): their places from the map, their pieces as the state says
-## (each hand-made where the state does not fit them). The view forgets the puzzles it had and is told
-## these. With no world, every puzzle is forgotten.
-func lay(world: BiomeWorld, grid: RoomGrid, rooms: PackedInt32Array) -> void:
+## Read `rooms`' puzzles from the biome laid in `world` again (after a restore): their places from the
+## map, their pieces as the state says (each hand-made where the state does not fit them). The view
+## forgets the puzzles it had and is told these. Their stones go on the grid with its other layers
+## (`relay`). With no world, every puzzle is forgotten.
+func lay(world: BiomeWorld, rooms: PackedInt32Array) -> void:
 	_read(world, rooms)
 	if solved.size() != _rooms.size() or pieces.size() != _cells():
 		_fresh_state()
 		for puzzle in _rooms.size():
 			_roll(puzzle, null, null)
-	_lay_pieces(grid)
 	tell_all()
 
 
 ## Every puzzle forgotten (a run's end, a new world).
 func forget() -> void:
-	lay(null, null, PackedInt32Array())
+	lay(null, PackedInt32Array())
 
 
 ## Each puzzle's place read from the map: the rooms of `rooms` whose template marks a puzzle zone.
@@ -212,13 +212,19 @@ func _roll(puzzle: int, game: Sim, rules: PuzzleRules) -> void:
 		goals[first + cell] = (grid[1] >> cell) & 1
 
 
-## Every beam piece laid on `grid` as stones (the grid is laid anew before this: nothing to take back).
-func _lay_pieces(grid: RoomGrid) -> void:
+## Every beam piece laid on `grid` as stones, in the rooms `laid` says are laid (by piece, a room's
+## number its piece's; empty: every room; open-world OW10a: a freed room's cells go with its grid and
+## come back when it is laid again). The grid's layers are laid anew before this (a biome's start, a
+## restore, pieces laid or freed: `Flow._retell_grid`), so there is nothing to take back.
+func relay(grid: RoomGrid, laid: PackedByteArray = PackedByteArray()) -> void:
 	if grid == null:
 		return
 	var cells := PackedInt32Array()
 	for puzzle in _rooms.size():
 		if _types[puzzle] != PuzzleLook.BEAM:
+			continue
+		var room: int = _rooms[puzzle]
+		if not laid.is_empty() and (room >= laid.size() or laid[room] == 0):
 			continue
 		for cell in _cols[puzzle] * _rows[puzzle]:
 			if pieces[_firsts[puzzle] + cell] != PuzzleLook.EMPTY:

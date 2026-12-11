@@ -24,8 +24,13 @@ extends RefCounted
 ##   `wizard_teleported` tells Feel where it left (its stepped vanish). Nobody else moves; nothing
 ##   waits (a free split).
 ##
-## **State:** none of its own: who may go is read from the room life and the bodies, and the teleport
-## is the body's position and its spawn (state). The hints are this machine's (DERIVED).
+## **A far room laid first** (open-world OW10a, "Laid around the players"): a pick whose room is not
+## laid round its spot waits (`waiting`, by seat), its room laid at the tick's boundary, and Flow
+## makes the teleport on a later tick once it is (`go` checks again then), the same on every machine.
+##
+## **State:** the picks waiting for their room to be laid (`waiting`); who may go is read from the
+## room life and the bodies, and the teleport is the body's position and its spawn (state). The hints
+## are this machine's (DERIVED).
 
 const NONE: int = -1
 const SEATS: int = 4
@@ -42,6 +47,8 @@ const WHY_DOWN: StringName = &"down"
 const WHY_DRIVING: StringName = &"driving"
 
 var events: EventBus = null
+## By seat: the room a pick waits to teleport to until it is laid (NONE: none).
+var waiting: PackedInt32Array = PackedInt32Array([NONE, NONE, NONE, NONE])
 ## By seat: the rooms it was last told it may go to, as a bit a room (-1: none told yet).
 var _told: PackedInt64Array = PackedInt64Array([NONE, NONE, NONE, NONE])
 ## By seat: why it may not go, as last told (`teleport_reason_shown`).

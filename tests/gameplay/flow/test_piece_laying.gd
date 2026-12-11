@@ -1,0 +1,468 @@
+extends "res://tests/support/suite.gd"
+## A biome's pieces laid round the party (open-world OW10a, docs/milestones/open-world.md, "Laid around
+## the players"; gameplay/flow/piece_laying.gd, `BiomeWorld.lay_pieces`), on the real autoloads:
+## - `LAY_DISTANCE` covers whatever a view can show round its wizards;
+## - a long biome (CB2's twelve rooms in a row) lays only the pieces near the party: a piece not laid
+##   has no layout and reads as built walls, and keeps its place;
+## - every kind of room of a crypt map laid, freed and laid again leaves the world's state hash as it
+##   was and stands nothing twice (no body, no `room_built` again: `piece_laid` and `piece_unlaid`);
+## - what is laid comes back through a snapshot, freed and laid since;
+## - a map teleport's, a rune's and a gather door's target is laid before the move;
+## - one distance rule for a walker and a Void Step's wearer over the void (in no place);
+## - nothing walks, flies or shoots into a piece not laid;
+## - a piece with a foe chasing or a shot in it (awake) is never freed; asleep, after UNLAY_TICKS;
+## - walking the row, pieces are laid ahead and freed behind only at a tick's boundary, and the wizard
+##   never stands in a piece not laid.
+const FlowScript := preload("res://gameplay/flow/flow.gd")
+const TickScript := preload("res://core/sim/tick.gd")
+const BiomeMaps := preload("res://tests/support/biome_maps.gd")
+const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
+const PictureGridScript := preload("res://core/display/picture_grid.gd")
+const DT: float = 1.0 / 60.0
+## The crypt's seeds whose maps are laid, freed and laid again room by room.
+const SEEDS: Array[int] = [3, 8]
+
+var flow: FlowScript
+var events: EventBus
+var tick: TickScript
+var input: Node
+var registry: Node
+var projectiles: Node
+var _built: Array[int] = []
+var _laid: Array[int] = []
+var _unlaid: Array[int] = []
+## Whether every `piece_laid` and `piece_unlaid` came outside a tick's steps, with no tick open.
+var _at_boundary: bool = true
+var _teleported: Array = []
+
+
+## A seat's frames: it walks `move`.
+class Walk:
+	extends FrameSource
+	var move: Vector2 = Vector2.ZERO
+
+	func fill_frame(frame: InputFrame, _delta: float) -> void:
+		frame.set_move(move)
+
+
+func before_each() -> void:
+	flow = root.get_node("Flow") as FlowScript
+	events = EventBus.of(root)
+	tick = root.get_node("Tick") as TickScript
+	input = root.get_node("PlayerInput")
+	registry = root.get_node("Registry")
+	projectiles = root.get_node("Projectiles")
+	flow.world_parent = own(Node.new()) as Node
+	root.add_child(flow.world_parent)
+	_built.clear()
+	_laid.clear()
+	_unlaid.clear()
+	_teleported.clear()
+	_at_boundary = true
+	events.room_built.connect(_on_built)
+	events.piece_laid.connect(_on_laid)
+	events.piece_unlaid.connect(_on_unlaid)
+	events.wizard_teleported.connect(_on_teleported)
+
+
+func after_each() -> void:
+	events.room_built.disconnect(_on_built)
+	events.piece_laid.disconnect(_on_laid)
+	events.piece_unlaid.disconnect(_on_unlaid)
+	events.wizard_teleported.disconnect(_on_teleported)
+	flow.stop_run()
+	flow.world_parent = null
+	flow.mode = FlowScript.MODE_RUN
+	for seat in 4:
+		input.leave(seat)
+	tick.begin_run()
+
+
+func _on_built(_room_id: StringName, number: int, _layout: Node) -> void:
+	_built.append(number)
+
+
+func _on_laid(_room_id: StringName, number: int, layout: Node) -> void:
+	_laid.append(number)
+	_at_boundary = _at_boundary and not TreeLater.holding and not TreeLater.ticking and layout != null
+
+
+func _on_unlaid(number: int) -> void:
+	_unlaid.append(number)
+	_at_boundary = _at_boundary and not TreeLater.holding and not TreeLater.ticking
+
+
+func _on_teleported(seat: int, _from: Vector2, to: Vector2) -> void:
+	# Laid before the move: every piece round where it lands.
+	_teleported.append([seat, flow.laying.ready_at(to, flow.biome.laid_set()), flow.biome.is_laid(flow.projectiles.grid().place_at(to))])
+
+
+## The twelve rooms in a row, seat 0 in the first, no fights.
+func _start_row() -> BiomeMap:
+	var map: BiomeMap = BiomeMaps.twelve_rooms(registry)
+	input.add_virtual_device(0)
+	var fights: Array[RoomFight] = []
+	for room in map.rooms():
+		fights.append(RoomFight.new())
+	check(flow.start_biome(0, map, fights), "the biome starts")
+	tick.run(DT)
+	return map
+
+
+## A crypt map of seed `seed_value` (every kind the crypt has), seat 0 in its start room, no fights.
+func _start_crypt(seed_value: int) -> BiomeMap:
+	var crypt := registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition
+	var map: BiomeMap = BiomeGenerator.generate(crypt, registry.call(&"run_content"), registry.call(&"run_shapes", crypt), Sim.seeded(seed_value), 1)
+	input.add_virtual_device(0)
+	var fights: Array[RoomFight] = []
+	for room in map.rooms():
+		fights.append(RoomFight.new())
+	check(flow.start_biome(0, map, fights), "the crypt's biome of seed %d starts" % seed_value)
+	tick.run(DT)
+	return map
+
+
+func _hash() -> int:
+	var walk := StateWalk.new()
+	walk.with_paths = false
+	return SimHash.whole(SimHash.areas(tick.state_areas(), walk))
+
+
+## Piece `piece` laid (its bridge's rooms with it) or freed now, between ticks, as the boundary lays.
+## The laying's counts are changed by hand (`_counts` puts them back).
+func _set_laid(piece: int, on: bool) -> void:
+	flow.laying.out_ticks[piece] = 0 if on else PieceLaying.UNLAY_TICKS
+	if on and piece >= flow.biome.map.rooms():
+		for end in 2:
+			flow.laying.out_ticks[flow.biome.map.end_room(piece - flow.biome.map.rooms(), end)] = 0
+	if not on:
+		# Its bridges go with it (a bridge is laid only with both its rooms).
+		for bridge in flow.biome.map.bridges():
+			if flow.biome.map.end_room(bridge, 0) == piece or flow.biome.map.end_room(bridge, 1) == piece:
+				flow.laying.out_ticks[flow.biome.map.rooms() + bridge] = PieceLaying.UNLAY_TICKS
+	flow._lay_pieces()
+
+
+## The laying's counts put back to `counts` and the world laid as they say.
+func _counts(counts: PackedInt32Array) -> void:
+	flow.laying.out_ticks = counts.duplicate()
+	flow._lay_pieces()
+
+
+func _grid() -> RoomGrid:
+	return projectiles.call(&"grid") as RoomGrid
+
+
+func test_lay_distance_covers_what_the_camera_shows() -> void:
+	var farthest: Vector2 = Vector2(PictureGridScript.SIZE) / PartyCameraScript.MIN_ZOOM
+	check(PieceLaying.LAY_DISTANCE >= farthest.length(), "a view's whole diagonal at its farthest zoom (%.0f) is laid round a wizard at its corner" % farthest.length())
+	check_equal(fmod(PieceLaying.LAY_DISTANCE, 32.0), 0.0, "on the 32 px grid")
+
+
+func test_a_long_biome_lays_only_the_pieces_near_the_party() -> void:
+	var map: BiomeMap = _start_row()
+	var last: int = map.rooms() - 1
+	check(flow.biome.is_laid(0), "the start room is laid")
+	check(not flow.biome.is_laid(last), "the far end of the row is not")
+	check(flow.biome.room_layout(0) != null, "a laid room has its layout")
+	check(flow.biome.room_layout(last) == null, "a room not laid has none")
+	var middle: Vector2 = flow.biome.room_rect(last).get_center()
+	check((_grid().cell_at(middle) & RoomGrid.BUILT_CELL) != 0, "its cells read as built walls")
+	check_equal(_grid().place_at(middle), last, "it keeps its place (a sleeping body there keeps its room)")
+	check(flow.biome.room_places(last) != null and not flow.biome.room_places(last).enemy_spawns.is_empty(), "what is where in it is kept")
+	check_equal(flow.biome.laid_set(), flow.laying.laid_set(), "the world lays what the laying says")
+	check_equal(_built.size(), flow.biome.places(), "every piece was announced once, as the biome was laid whole")
+	var near: int = flow.laying.reach_count(PackedVector2Array([flow.get_wizard(0).local_place()]), PieceLaying.LAY_DISTANCE)
+	check(flow.laying.laid_set().count(1) >= near, "at least the pieces within reach are laid")
+
+
+func test_every_kind_of_room_laid_freed_and_laid_again_leaves_the_state() -> void:
+	for seed_value in SEEDS:
+		var map: BiomeMap = _start_crypt(seed_value)
+		var kinds: Dictionary = {}
+		var bodies: int = int(root.get_node("Actors").call(&"open_count"))
+		var before: int = _hash()
+		_built.clear()
+		for room in map.rooms():
+			kinds[map.room_kinds[room]] = true
+			var was: bool = flow.biome.is_laid(room)
+			var counts: PackedInt32Array = flow.laying.out_ticks.duplicate()
+			_set_laid(room, not was)
+			check_equal(flow.biome.is_laid(room), not was, "seed %d: room %d (%s) laid or freed" % [seed_value, room, map.room_kinds[room]])
+			check_equal(flow.biome.room_layout(room) != null, not was, "seed %d: its layout with it" % seed_value)
+			_counts(counts)
+			check_equal(flow.biome.is_laid(room), was, "seed %d: room %d back as it was" % [seed_value, room])
+			check_equal(_hash(), before, "seed %d: room %d (%s) laid, freed and laid again: the world's state as it was" % [seed_value, room, map.room_kinds[room]])
+		check_equal(int(root.get_node("Actors").call(&"open_count")), bodies, "seed %d: nothing stood twice" % seed_value)
+		check_equal(_built, [] as Array[int], "seed %d: no piece announced again (room_built is sent once a piece)" % seed_value)
+		check(not _laid.is_empty() and not _unlaid.is_empty(), "seed %d: laid again and freed told" % seed_value)
+		check(kinds.size() >= 4, "seed %d: many kinds of room: %s" % [seed_value, kinds.keys()])
+		check(kinds.has(&"puzzle"), "seed %d: a puzzle room among them (open-world OW6)" % seed_value)
+		flow.stop_run()
+		tick.begin_run()
+
+
+func test_what_is_laid_comes_back_through_a_snapshot() -> void:
+	var map: BiomeMap = _start_row()
+	var last: int = map.rooms() - 1
+	_set_laid(last, true)
+	var counts: PackedInt32Array = flow.laying.out_ticks.duplicate()
+	var areas: Dictionary = tick.state_areas()
+	var hashes: Dictionary = SimHash.areas(areas, StateWalk.new())
+	var laid: PackedByteArray = flow.biome.laid_set()
+	var walls: PackedByteArray = _grid().wall_image(true).get_data()
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken")
+	# Freed, and another laid, since.
+	_set_laid(last, false)
+	_set_laid(last - 3, true)
+	check(flow.biome.laid_set() != laid, "the laid set changed")
+	check(flow.laying.out_ticks != counts, "the counts changed")
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored")
+	check_equal(flow.biome.laid_set(), laid, "the snapshot's laid set is laid again")
+	check_equal(_grid().wall_image(true).get_data(), walls, "the grid as it was")
+	check_equal(SimHash.areas(areas, StateWalk.new()), hashes, "every area hashes as it did")
+	check(flow.biome.room_layout(last) != null, "the far room's layout is back")
+
+
+func test_a_map_teleport_lays_its_target_before_the_move() -> void:
+	var map: BiomeMap = _start_row()
+	var last: int = map.rooms() - 1
+	check(not flow.biome.is_laid(last), "the far room is not laid")
+	flow.life.set_flag(last, RoomLife.ENTERED, true)
+	flow.life.set_flag(last, RoomLife.CLEARED, true)
+	events.map_teleport_requested.emit(0, last)
+	tick.run(DT)
+	check_equal(_teleported.size(), 0, "the pick's tick lays the room at its boundary and moves nobody")
+	check_equal(flow.teleports.waiting[0], last, "the pick waits")
+	check(flow.biome.is_laid(last), "laid at the boundary")
+	tick.run(DT)
+	check_equal(_teleported.size(), 1, "the tick after, the wizard goes")
+	check(_teleported.size() == 1 and _teleported[0][1] and _teleported[0][2], "everything round where it lands was laid before the move")
+	check_equal(flow.get_wizard(0).room, last, "it stands in the far room")
+	check_equal(flow.teleports.waiting[0], MapTeleport.NONE, "nothing waits")
+
+
+func test_a_rune_waits_on_its_far_end_being_laid() -> void:
+	var map: BiomeMap = BiomeMaps.rune_secret(registry)
+	input.add_virtual_device(0)
+	var fights: Array[RoomFight] = []
+	for room in map.rooms():
+		fights.append(RoomFight.new())
+	check(flow.start_biome(0, map, fights), "the biome starts")
+	tick.run(DT)
+	if flow.runes.runes() == 0:
+		check(false, "the rune map has a rune")
+		return
+	var secret: int = map.rune_room(0, 1)
+	var at: Vector2 = flow.runes.spot_of(0, 0)
+	var wizard := flow.get_wizard(0) as Actor
+	wizard.set_local_place(at + Vector2(0.0, 60.0))
+	events.emit_signal("floor_touched", 0, flow.locks.element_of(secret), at + Vector2(10.0, 0.0), 8.0, 0)
+	tick.run(DT)
+	check(flow.locks.is_open(secret), "the rune is found")
+	wizard.set_local_place(at)
+	wizard.find_room()
+	var refused: int = flow.runes.step(DT, map, flow.locks, flow.life, flow.get_wizard, flow._driven_bodies(), func(_where: Vector2) -> bool: return false)
+	check_equal(refused, 0, "a far end not laid: the wizard waits on its rune")
+	check_equal(wizard.local_place(), at, "it has not moved")
+	var went: int = flow.runes.step(DT, map, flow.locks, flow.life, flow.get_wizard, flow._driven_bodies(), flow._ready_to_move)
+	check_equal(went, 1, "laid, it goes")
+	check_equal(wizard.room, secret, "to the secret room")
+
+
+func test_a_move_to_a_far_place_lays_it_first() -> void:
+	var map: BiomeMap = _start_row()
+	var last: int = map.rooms() - 1
+	var spot: Vector2 = flow.biome.room_rect(last).get_center()
+	check(not flow._ready_to_move(spot), "a far place not laid: the move waits")
+	check(flow.biome.is_laid(last), "between ticks, laid at once (the boundary is now)")
+	check(flow._ready_to_move(spot), "then the move may go")
+	# A gather door's room: its spawns and middle are what is laid first.
+	var spots: PackedVector2Array = flow._gate_spots(last)
+	check(spots.size() >= 1 and spots[0] == spot, "a gather door lays its room's middle and spawns first")
+	check(flow._ready_to_move_all(spots), "all laid")
+
+
+func test_one_rule_for_a_walker_and_a_void_step_wearer() -> void:
+	var map: BiomeMap = _start_row()
+	var wizard := flow.get_wizard(0) as Actor
+	# Over the void between two rooms, north of the row: in no place, as a wearer of Void Step stands.
+	var room_rect: Rect2 = flow.biome.room_rect(4)
+	var over_void := Vector2(room_rect.get_center().x, room_rect.position.y - 96.0)
+	wizard.set_local_place(over_void)
+	wizard.find_room()
+	check_equal(wizard.room, RoomGrid.NO_PLACE, "the wearer stands in no place")
+	check(flow._party_places().has(over_void), "its place still counts")
+	var rule := PieceLaying.new()
+	rule.begin(flow.biome.piece_rects(), flow.biome.bridge_ends(), map.rooms())
+	rule.want_near(PackedVector2Array([over_void]))
+	tick.run(DT)
+	tick.run(DT)
+	var laid: PackedByteArray = flow.laying.laid_set()
+	for piece in laid.size():
+		if rule.is_laid(piece):
+			check_equal(laid[piece], 1, "piece %d within reach of the wearer is laid, as for a walker there" % piece)
+	# A walker in the room below lays by the same arithmetic.
+	wizard.set_local_place(room_rect.get_center())
+	wizard.find_room()
+	check_equal(wizard.room, 4, "the walker stands in room 4")
+	tick.run(DT)
+	var walker := PieceLaying.new()
+	walker.begin(flow.biome.piece_rects(), flow.biome.bridge_ends(), map.rooms())
+	walker.want_near(PackedVector2Array([room_rect.get_center()]))
+	for piece in laid.size():
+		if walker.is_laid(piece):
+			check(flow.laying.is_laid(piece), "piece %d within reach of the walker is laid" % piece)
+
+
+func test_nothing_walks_flies_or_shoots_into_a_piece_not_laid() -> void:
+	var map: BiomeMap = _start_row()
+	var first_unlaid: int = flow.biome.laid_set().find(0)
+	check(first_unlaid > 0 and first_unlaid < map.rooms(), "the row's first room not laid: %d" % first_unlaid)
+	var inside: Vector2 = flow.biome.room_rect(first_unlaid).get_center()
+	var laid_room: Vector2 = flow.biome.room_rect(first_unlaid - 1).get_center()
+	var grid: RoomGrid = _grid()
+	check(grid.circle_blocked(inside, 6.0), "nothing stands in it")
+	check(grid.circle_blocked(inside, 6.0, false, true), "a body that walks the void neither")
+	check(grid.wall_hit(laid_room, inside) < 1.0, "a shot from the laid room beside it stops short of it")
+	check(not flow.biome.room_rect(first_unlaid).has_point(grid.clip_to_walls(laid_room, inside)), "a move clipped to the walls stops short of it")
+	check(not grid.line_clear(laid_room, inside), "an AI's line of fire neither")
+	var slid: Vector2 = grid.slide_body(laid_room, inside - laid_room, 6.0, false, true, true)
+	check(not flow.biome.room_rect(first_unlaid).has_point(slid), "a wizard's walk, through mouths and over the void, stops at it")
+
+
+func test_a_piece_awake_is_never_freed_and_one_asleep_after_its_wait() -> void:
+	var rule := PieceLaying.new()
+	rule.begin([Rect2(0, 0, 100, 100), Rect2(10000, 0, 100, 100)] as Array[Rect2])
+	var near := PackedVector2Array([Vector2(10050, 50)])
+	rule.want_near(near)
+	check(rule.is_laid(1), "the far piece laid round the party")
+	var away := PackedVector2Array([Vector2(50, 50)])
+	var awake := PackedByteArray([1, 1])
+	for i in PieceLaying.UNLAY_TICKS * 2:
+		rule.step(away, awake)
+	check(rule.is_laid(1), "awake (a foe chasing, a shot in it): never freed")
+	awake[1] = 0
+	var freed_at: int = -1
+	for i in PieceLaying.UNLAY_TICKS + 2:
+		if rule.step(away, awake) and freed_at < 0:
+			freed_at = i
+	check(not rule.is_laid(1), "asleep and out of reach: freed")
+	check_equal(freed_at, PieceLaying.UNLAY_TICKS - 1, "after UNLAY_TICKS asleep")
+	check(rule.is_laid(0), "the party's own piece stays laid")
+
+
+func test_walking_the_row_lays_ahead_and_frees_behind_at_the_boundary() -> void:
+	var map: BiomeMap = _start_row()
+	var wizard := flow.get_wizard(0) as Actor
+	# Along the row's middles, rooms and bridges in turn, a few pixels a tick (put there, as a walk
+	# through the doorways would take it).
+	var route := PackedVector2Array([wizard.local_place()])
+	for room in range(1, map.rooms()):
+		route.append(flow.biome.bridge_rect(room - 1).get_center())
+		route.append(flow.biome.room_rect(room).get_center())
+	var never_unlaid: bool = true
+	var ticks: int = 0
+	for leg in range(1, route.size()):
+		var from: Vector2 = route[leg - 1]
+		var steps: int = maxi(ceili(from.distance_to(route[leg]) / 8.0), 1)
+		for step in steps:
+			wizard.set_local_place(from.lerp(route[leg], float(step + 1) / steps))
+			tick.run(DT)
+			ticks += 1
+			var place: int = wizard.room
+			if place >= 0 and not flow.biome.is_laid(place):
+				never_unlaid = false
+	check_equal(wizard.room, map.rooms() - 1, "the wizard went down the row (%d ticks)" % ticks)
+	check(not _laid.is_empty(), "pieces were laid ahead")
+	for _i in PieceLaying.UNLAY_TICKS + 4:
+		tick.run(DT)
+	check(not _unlaid.is_empty() and not flow.biome.is_laid(0), "pieces behind were freed")
+	check(_at_boundary, "every laying at a tick's boundary, never in a step")
+	check(never_unlaid, "the wizard never stood in a piece not laid")
+	check_equal(flow.biome.laid_set(), flow.laying.laid_set(), "the world lays what the laying says")
+
+
+## The views that show what is not laid draw it from the whole map, read once a world as it was laid
+## whole (open-world OW10a, "Views that show what is not laid"): the held Y map has a floor for every
+## piece, the mouth looks every bridge's two mouths, laid or not; after a restore too.
+func test_the_y_map_and_the_mouths_hold_the_pieces_not_laid() -> void:
+	var map: BiomeMap = _start_row()
+	var feel: Node = root.get_node("Feel")
+	var party_map: Object = feel.call(&"party_map")
+	var mouths: Object = feel.call(&"mouth_looks")
+	var last: int = map.rooms() - 1
+	check(not flow.biome.is_laid(last), "the far room is not laid")
+	var floors: Array = party_map.get(&"_floors")
+	check_equal(floors.size(), flow.biome.places(), "the Y map knows every piece")
+	check(floors.size() > last and floors[last] != null, "and draws the far room's floor, not laid")
+	check_equal(int(mouths.call(&"mouths")), map.bridges() * 2, "every bridge's two mouths have their looks")
+	var areas: Dictionary = tick.state_areas()
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored")
+	floors = party_map.get(&"_floors")
+	check(floors.size() > last and floors[last] != null, "after a restore the far room's floor is still drawn")
+	check_equal(int(mouths.call(&"mouths")), map.bridges() * 2, "and every mouth")
+
+
+## A bridge laid keeps both its rooms laid: a room is never freed before a bridge to it.
+func test_a_bridge_laid_keeps_its_rooms() -> void:
+	var rule := PieceLaying.new()
+	# Two rooms far apart, a bridge between them (piece 2), the party by the bridge's far end only.
+	rule.begin([Rect2(0, 0, 100, 100), Rect2(6000, 0, 100, 100), Rect2(100, 40, 5900, 20)] as Array[Rect2], PackedInt32Array([0, 1]), 2)
+	rule.want_near(PackedVector2Array([Vector2(5000, 50)]))
+	check(rule.is_laid(2), "the bridge in reach is laid")
+	check(rule.is_laid(0) and rule.is_laid(1), "both its rooms with it, the far one out of reach too")
+	var away := PackedVector2Array([Vector2(-9000, 50)])
+	var awake := PackedByteArray([0, 0, 1])
+	for i in PieceLaying.UNLAY_TICKS + 2:
+		rule.step(away, awake)
+	check(rule.is_laid(2) and rule.is_laid(0) and rule.is_laid(1), "the bridge awake: it and its rooms stay laid, the rooms asleep")
+
+
+## Open-world OW6 with OW10a: a beam puzzle room with a mirror turned, freed and laid again, keeps its
+## puzzle as it was (its state is Flow's, never the piece's): the mirror's way, the world's state hash,
+## its stones back on the grid where its pieces stand and nothing where none does; freed, the view
+## draws it not.
+func test_a_puzzle_room_freed_and_laid_again_keeps_its_puzzle() -> void:
+	var found: bool = false
+	for seed_value in range(1, 40):
+		var map: BiomeMap = _start_crypt(seed_value)
+		var puzzle: int = -1
+		for at in flow.puzzles.puzzles():
+			if flow.puzzles.type_of(at) == PuzzleLook.BEAM:
+				puzzle = at
+		if puzzle < 0:
+			flow.stop_run()
+			tick.begin_run()
+			continue
+		found = true
+		var room: int = flow.puzzles.room_of(puzzle)
+		var pieces: PackedByteArray = flow.puzzles.board_row(puzzle, flow.puzzles.pieces)
+		var mirror: int = pieces.find(PuzzleLook.MIRROR)
+		var empty: int = pieces.find(PuzzleLook.EMPTY)
+		_set_laid(room, true)
+		var way: int = flow.puzzles.board_row(puzzle, flow.puzzles.ways)[mirror]
+		events.emit_signal("floor_struck", 0, flow.puzzles.cell_middle(puzzle, mirror), 0.0, 0)
+		tick.run(DT)
+		check_equal(flow.puzzles.board_row(puzzle, flow.puzzles.ways)[mirror], 1 - way, "seed %d: a mirror turned" % seed_value)
+		var counts: PackedInt32Array = flow.laying.out_ticks.duplicate()
+		var before: int = _hash()
+		_set_laid(room, false)
+		check(not flow.biome.is_laid(room), "seed %d: the puzzle room freed" % seed_value)
+		var looks: Node = root.get_node("Feel").call(&"puzzle_looks")
+		ViewLater.run()
+		check(not looks.call(&"is_shown", puzzle), "seed %d: freed, its board is not drawn" % seed_value)
+		_set_laid(room, true)
+		ViewLater.run()
+		check(looks.call(&"is_shown", puzzle), "seed %d: laid again, drawn" % seed_value)
+		check_equal(flow.puzzles.board_row(puzzle, flow.puzzles.ways)[mirror], 1 - way, "seed %d: laid again, the mirror as it was turned" % seed_value)
+		check(_grid().circle_blocked(flow.puzzles.cell_middle(puzzle, mirror), 1.0, true), "seed %d: its stones back on the grid" % seed_value)
+		check(not _grid().circle_blocked(flow.puzzles.cell_middle(puzzle, empty), 1.0, true), "seed %d: nothing where no piece stands" % seed_value)
+		_counts(counts)
+		check_equal(_hash(), before, "seed %d: freed and laid again, the world's state as it was" % seed_value)
+		flow.stop_run()
+		tick.begin_run()
+		break
+	check(found, "a crypt map with a beam puzzle room")

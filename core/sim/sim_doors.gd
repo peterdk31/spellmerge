@@ -90,10 +90,12 @@ const HAND_OVERS: Dictionary[StringName, String] = {
 const LAYINGS: Dictionary[StringName, String] = {
 	&"RoomGrid.size_to": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.clear_walls": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.clear_layers": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.add_wall": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.add_mouth": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.cut": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.wall_outside": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.build_unlaid": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.add_hole": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.add_water": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.set_holes": "res://core/projectiles/room_grid.gd",

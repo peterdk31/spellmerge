@@ -155,8 +155,8 @@ The owner asked on 2026-12-09 whether walking between biomes can work "without s
 
 #### D. Pocket worlds
 
-- **A rare portal** to a pocket world (the owner's second answer J): in about one secret room in four (`MapRules.pocket_chance` 0.25, rolled with the map) or from a **rift shard**, a top-tier usable item (fabled) that opens a portal where it is used.
-- **A pocket world** is a small biome (2 to 4 rooms) from its own `MapRules` (`pocket_*`), made as its portal first opens (purpose `pocket`, keyed by the portal's source and counted), laid in its own place in the world space like any biome (C's machinery), harder than its depth (two scaling steps up, more elites), ending in a chest room of rarer things (one tier richer).
+- **A rare portal** to a pocket world (the owner's second answer J): in about one secret room in four (`MapRules.pocket_chance` 0.25, rolled with the map) or from a **rift shard**, a top-tier usable item (fabled) that opens a portal where it is used. **A world keeps a fixed number of shard pockets** (OW13, 2026-12-11: `MapRules.pocket_shards`, 2 in the crypt's start biome); a shard used past them, inside a pocket or off every piece is refused and laid back down (inside a pocket, beside its entrance, so a close never takes it).
+- **A pocket world** is a small biome (2 to 4 rooms) from its own `MapRules` (`pocket_*`), **made with the world and held unlaid until its portal opens** (OW13, 2026-12-11: a piece's number is its room's, the bridges after every room, so a pocket made mid-run would renumber every bridge; made with the world, its rooms and bridges stand past every biome's and the world's own numbers do not change; keyed by its source under purposes of its own, `pocket`, `pocket_secret_ways`, `pocket_replaced_rooms`, `pocket_gates`, so its rolls are the same either way and opening it rolls nothing; measured: about 0.2 s of a run's start and 20 MB), placed below the world's area like any biome's pieces (C's machinery), its first room a fight (the portal lands the party in it), holding no puzzle room (its rules name fights and its chest room alone), harder than its depth (two scaling steps up, more elites), ending in a chest room of rarer things (one tier richer).
 - **A quick way out:** a portal back to where it was entered stands in every pocket room. Once its last room is cleared, the pocket closes when no wizard is in it, standing or down (a downed one is not left behind: it closes only after the last body is out); its state and any loot left in it are dropped, nothing to come back to (unlike a biome, 13C). The portal's opening and closing play in at least 3 stepped frames. Nobody waits: each player goes in and out on their own.
 
 ### Events (first version)
@@ -167,8 +167,8 @@ The owner asked on 2026-12-09 whether walking between biomes can work "without s
 | `piece_laid(piece)`, `piece_unlaid(piece)` (a world-wide piece number) | flow | feel (draws and frees its look), cover (its room's derived parts) |
 | `biome_reached(index)`, `biome_boss_down(index)` (its joins onward open), `hidden_join_shown(join)`, `last_gate_opened()` | flow | run, feel, hud |
 | `boss_join_offered(room)` (a biome's boss gate opened; the prompt), the command `boss_join_requested(player)` | flow; hud | hud; flow |
-| `pocket_opened(source, place)`, `pocket_closed(source)` | flow | feel, hud |
-| `pocket_open_requested(actor, place)` (a rift shard's use) | player (the inventory's use) | flow |
+| `pocket_opened(source, place)`, `pocket_closed(source, area)` (the area, for Items and Rewards to drop what lies in it; OW13), the view's `pocket_portals_shown(sources, places, ends, ready, again)` | flow | feel, hud, items, rewards |
+| `pocket_open_requested(actor, place, kind, id)` (a rift shard's use, carrying the item so a refusal lays it back down; OW13) | player (the inventory's use) | flow |
 | the existing `run_room_filled` gains the room's loot scale (OW2) | run | flow, rewards |
 
 ### Determinism, snapshots, 1–4 players

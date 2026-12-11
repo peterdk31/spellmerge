@@ -683,6 +683,8 @@ func _panel_source() -> String:
 	source = source.replace("events.card_sell_requested.emit(player, StringName(action.get(\"id\", &\"\")), int(action.get(\"level\", CardLevels.FIRST)))", "")
 	source = source.replace("events.quick_use_requested.emit(player, slot)", "")
 	source = source.replace("events.starter_pick_requested.emit(player, _item_hints.armory_of(player))", "")
+	# A boss gate's invitation taken (open-world OW12: a command, `InputFrame.COMMAND_NAMES`).
+	source = source.replace("events.boss_join_requested.emit(player)", "")
 	source += FileAccess.get_file_as_string("res://hud/panels/quick_slots.gd")
 	source += FileAccess.get_file_as_string("res://hud/panels/map_legend.gd")
 	source += FileAccess.get_file_as_string("res://hud/widgets/quick_cross.gd")
@@ -696,14 +698,15 @@ func _panel_source() -> String:
 
 
 ## The panels send no event but the player intents `spell_swap_requested` (a `swap` press) and
-## `run_requested` (A on the hub's lit stone), `item_take_requested` (A by an item),
+## `run_requested` (A on the hub's lit stone), `boss_join_requested` (A at a boss gate's invitation),
+## `item_take_requested` (A by an item),
 ## `shelf_buy_requested` (A at a shop's item) and
 ## `online_open_requested` (A on the altar; all tested in test_pause_menu.gd); the corner panel
 ## itself sends nothing. (Tested in test_quick.gd.)
 func test_the_panel_scripts_send_only_the_player_intents() -> void:
 	# A staff row's own `live_changed` (its live parts over the cached picture) is no bus event.
 	# Nor a tile's `cast_seen` (its strip's tab follows it) or the strip's `looks_changed`.
-	check(not _panel_source().replace("live_changed.emit(", "").replace("cast_seen.emit(", "").replace("looks_changed.emit(", "").contains(".emit("), "the panel scripts send no events but the swap request and A on the hub's lit stone, an item, its altar or an Armory stand")
+	check(not _panel_source().replace("live_changed.emit(", "").replace("cast_seen.emit(", "").replace("looks_changed.emit(", "").contains(".emit("), "the panel scripts send no events but the swap request and A on the hub's lit stone, a boss's invitation, an item, its altar or an Armory stand")
 
 
 func test_the_panel_scripts_read_no_input() -> void:

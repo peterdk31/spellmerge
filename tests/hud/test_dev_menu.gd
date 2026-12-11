@@ -105,6 +105,10 @@ func test_give_lists_every_kind_of_item_the_registry_holds() -> void:
 					check(listed.has("%s/%s" % [kind, id]), "the %s %s is listed" % [kind, id])
 	for folder: StringName in ItemKinds.premade_of(ItemKinds.STAFF):
 		for id: StringName in _world.registry.get_ids(folder):
+			# The folder holds other items too (open-world OW13: the rift shard, a curio, listed as one
+			# above): only a staff is a premade staff.
+			if not _world.registry.get_resource(folder, id) is StaffItem:
+				continue
 			check(listed.has("%s/%s" % [ItemKinds.STAFF, id]), "the premade staff %s is listed" % id)
 			var row: Dictionary = listed.get("%s/%s" % [ItemKinds.STAFF, id], {})
 			check(row.get("head") != null, "with its head for an icon")

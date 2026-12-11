@@ -34,6 +34,8 @@ const DETAIL: StringName = &"Detail"
 const UNDERSIDE: StringName = &"Underside"
 const WALL_ART: StringName = &"WallArt"
 const WALLS: StringName = &"Walls"
+## The pictures of a drawing `apply` puts on (`imaged` makes them Images ahead).
+const PICTURES: Array[String] = ["floor", "fine_floor", "glow", "fine_under", "fine_wall"]
 
 
 ## What `GroundDrawing.draw` is handed for `shape` (a shape file's data), laid from the template
@@ -145,11 +147,10 @@ static func _properties(state: SceneState, node: int) -> Dictionary:
 ## hears `room_built` first), so the motes read the new lines as the room is shown. The floor keeps its
 ## 1x texture (what a room's readers measure and sample) under its `Detail` child, the 2x art drawn
 ## over it at its size (ArtDetail); the rock face and the wall art are the 2x art.
+## A picture of `art` may be bytes (as drawn) or an Image made of them ahead (`imaged`).
 static func apply(ground: Sprite2D, art: Dictionary, ground_spec: Dictionary) -> void:
-	var w: int = art["width"]
-	var h: int = art["height"]
 	var d: int = art["detail"]
-	ground.texture = _texture(art["floor"], w, h)
+	ground.texture = _texture_of(art, "floor")
 	var detail := ground.get_node_or_null(NodePath(DETAIL)) as Sprite2D
 	if detail == null:
 		detail = Sprite2D.new()
@@ -158,25 +159,24 @@ static func apply(ground: Sprite2D, art: Dictionary, ground_spec: Dictionary) ->
 		detail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ground.add_child(detail)
 		ground.move_child(detail, 0)
-	detail.texture = _texture(art["fine_floor"], w * d, h * d, d)
+	detail.texture = _texture_of(art, "fine_floor", d)
 	ArtDetail.fit(detail)
 	var glow := ground.get_node_or_null(NodePath(GLOW)) as Sprite2D
 	if glow != null:
 		# Filtered (linear), so its clear pixels take their neighbours' colour, as the import does the
 		# baked glow's (`fix_alpha_border`): its fringe is not darkened.
-		var glow_image: Image = Image.create_from_data(art["glow_width"], art["glow_height"], false, Image.FORMAT_RGBA8, art["glow"])
-		glow_image.fix_alpha_edges()
-		glow.texture = ImageTexture.create_from_image(glow_image)
+		glow.texture = _texture_of(art, "glow")
 	var under := ground.find_child(UNDERSIDE, true, false) as Sprite2D
 	if under != null:
-		under.texture = _texture(art["fine_under"], w * d, h * d, d)
+		under.texture = _texture_of(art, "fine_under", d)
 		ArtDetail.fit(under)
 	var wall_art := ground.find_child(WALL_ART, true, false) as Sprite2D
 	if wall_art != null:
-		var wall: PackedByteArray = art["fine_wall"]
-		wall_art.visible = not wall.is_empty()
-		if not wall.is_empty():
-			wall_art.texture = _texture(wall, w * d, h * d, d)
+		var wall: Variant = art["fine_wall"]
+		var shown: bool = wall is Image or not (wall as PackedByteArray).is_empty()
+		wall_art.visible = shown
+		if shown:
+			wall_art.texture = _texture_of(art, "fine_wall", d)
 			ArtDetail.fit(wall_art)
 	for child: Node in ground.get_children():
 		if child is Line2D and child.is_in_group(MoteSource.GROUP):
@@ -225,9 +225,44 @@ static func _add_line(ground: Node, line_name: String, points: PackedVector2Arra
 	ground.add_child(line)
 
 
-## A texture of `rgba` (w by h), marked `detail` art pixels a world pixel (ArtDetail).
-static func _texture(rgba: PackedByteArray, w: int, h: int, detail: int = 1) -> ImageTexture:
-	var texture := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, rgba))
+## `art` (`draw`'s) with its pictures made Images (`PICTURES`; an empty one stays empty), so `apply`
+## only makes textures of them: for a drawing drawn ahead on a worker thread (`ground_drawings.gd`),
+## where an Image may be made but no texture. The same pixels as made in `apply`.
+static func imaged(art: Dictionary) -> Dictionary:
+	if art.is_empty():
+		return art
+	var out: Dictionary = art.duplicate()
+	for key: String in PICTURES:
+		var value: Variant = art[key]
+		if value is PackedByteArray and not (value as PackedByteArray).is_empty():
+			out[key] = _image_of(art, key)
+	return out
+
+
+## `art`'s picture `key` as an Image (made of its bytes, at its size; the glow's clear pixels given
+## their neighbours' colour, as the import does the baked glow's `fix_alpha_border`: its fringe is
+## not darkened when it is filtered).
+static func _image_of(art: Dictionary, key: String) -> Image:
+	var value: Variant = art[key]
+	if value is Image:
+		return value
+	var w: int = art["width"]
+	var h: int = art["height"]
+	if key == "glow":
+		w = art["glow_width"]
+		h = art["glow_height"]
+	elif key.begins_with("fine_"):
+		w *= int(art["detail"])
+		h *= int(art["detail"])
+	var image: Image = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, value)
+	if key == "glow":
+		image.fix_alpha_edges()
+	return image
+
+
+## A texture of `art`'s picture `key`, marked `detail` art pixels a world pixel (ArtDetail).
+static func _texture_of(art: Dictionary, key: String, detail: int = 1) -> ImageTexture:
+	var texture := ImageTexture.create_from_image(_image_of(art, key))
 	if detail > 1:
 		ArtDetail.mark(texture, detail)
 	return texture

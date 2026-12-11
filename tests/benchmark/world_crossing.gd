@@ -8,7 +8,8 @@ extends SceneTree
 ## the rest room), and how many frames each piece's laying took. For the crossing's longest frame it says
 ## where the time went (open-world OW10c): the ticks' closes, where the laying runs (`TreeLater.lay`,
 ## the Tick's `close.rest`), and Feel's parts (`Feel.PROFILE_PARTS`), and the longest close of the
-## crossing. Run it under the shared lock:
+## crossing; and the memory at each walk's end and at its most (the engine's static count: the kept
+## ground drawings among it, gameplay/feel/ground/ground_drawings.gd). Run it under the shared lock:
 ##
 ##     flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --path . \
 ##         --script res://tests/benchmark/world_crossing.gd -- --seeds=0-4
@@ -103,8 +104,10 @@ func _go() -> void:
 		sorted.sort()
 		print("seed %d: %d frames, median %.2f ms, %d over budget (longest %.1f ms); the crossing %d frames, %d over budget (longest %.1f ms)" % [seed_value, frames.size(), sorted[sorted.size() / 2], over, sorted[sorted.size() - 1], crossing.size(), cross_over, cross_most])
 		print("seed %d: the crossing's longest frame %.1f ms: %s; its longest close %.1f ms" % [seed_value, worst_ms, worst, close_most])
+		print("seed %d: memory at the walk's end %.0f MB (static, the engine's own count)" % [seed_value, float(OS.get_static_memory_usage()) / 1048576.0])
 		flow.call(&"stop_run")
 	print("ALL: %d frames over budget, longest %.1f ms; the crossings: %d over budget, longest %.1f ms" % [all_over, longest, crossing_over, crossing_longest])
+	print("ALL: memory at its most %.0f MB (static)" % (float(OS.get_static_memory_peak_usage()) / 1048576.0))
 	quit()
 
 

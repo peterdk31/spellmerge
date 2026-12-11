@@ -449,8 +449,12 @@ func problems(shapes: Dictionary) -> PackedStringArray:
 			return found
 	var room_rects: Array[Rect2] = []
 	var room_shapes: Array[PieceShape] = []
+	# Each template's shape in each mirroring, and its own problems, worked out once (a world's map
+	# lays a template many times: its shape's problems, a flood of its cells, are the same each time).
+	var mirrored: Dictionary = {}
+	var shape_problems: Dictionary = {}
 	for room in rooms():
-		var shape: PieceShape = room_shape(room, shapes)
+		var shape: PieceShape = _placed_shape(room_templates[room], room_mirrors[room], shapes, mirrored)
 		room_shapes.append(shape)
 		room_rects.append(shape.rect_at(room_places[room]) if shape != null else Rect2())
 		var what: String = "room %d (%s)" % [room, room_templates[room]]
@@ -460,7 +464,7 @@ func problems(shapes: Dictionary) -> PackedStringArray:
 		if shape.walkway:
 			found.append("%s is a walkway: a room's template is a room." % what)
 		found.append_array(_place_problems(what, room_places[room]))
-		found.append_array(shape.problems())
+		found.append_array(_shape_problems(shape, shape_problems))
 	for a in rooms():
 		for b in range(a + 1, rooms()):
 			if room_rects[a].intersects(room_rects[b]):
@@ -468,7 +472,7 @@ func problems(shapes: Dictionary) -> PackedStringArray:
 	var used: Dictionary = {}
 	var bridge_rects: Array[Rect2] = []
 	for bridge in bridges():
-		var shape: PieceShape = bridge_shape(bridge, shapes)
+		var shape: PieceShape = _placed_shape(bridge_templates[bridge], bridge_mirrors[bridge], shapes, mirrored)
 		var what: String = "bridge %d (%s)" % [bridge, bridge_templates[bridge]]
 		if shape == null:
 			found.append("%s: no such template." % what)
@@ -476,7 +480,7 @@ func problems(shapes: Dictionary) -> PackedStringArray:
 		if not shape.walkway:
 			found.append("%s is no walkway: a bridge's template is one (RoomBase.walkway)." % what)
 		found.append_array(_place_problems(what, bridge_places[bridge]))
-		found.append_array(shape.problems())
+		found.append_array(_shape_problems(shape, shape_problems))
 		if shape.sockets() != 2:
 			found.append("%s has %d sockets: a bridge has two, one at each end." % [what, shape.sockets()])
 			continue
@@ -527,6 +531,24 @@ func problems(shapes: Dictionary) -> PackedStringArray:
 	if reach.depths != depths:
 		found.append("its depths are not its bridges' (%s, worked out %s): call work_out_depths once it is made." % [depths, reach.depths])
 	return found
+
+
+## Template `template`'s shape (in `shapes`) mirrored by `mirror`, as `room_shape` gives it, made once
+## into `mirrored` (a `problems` call's); null when the template has none.
+static func _placed_shape(template: StringName, mirror: int, shapes: Dictionary, mirrored: Dictionary) -> PieceShape:
+	var key: String = "%s:%d" % [template, mirror]
+	if not mirrored.has(key):
+		var shape: PieceShape = shapes.get(template) as PieceShape
+		mirrored[key] = shape.mirrored(mirror) if shape != null else null
+	return mirrored[key]
+
+
+## `shape.problems()`, asked once a shape (`problems`' `known`, by the shape: `_placed_shape` gives one
+## a template and mirroring).
+static func _shape_problems(shape: PieceShape, known: Dictionary) -> PackedStringArray:
+	if not known.has(shape):
+		known[shape] = shape.problems()
+	return known[shape]
 
 
 func _place_problems(what: String, place: Vector2) -> PackedStringArray:

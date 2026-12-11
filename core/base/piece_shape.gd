@@ -118,13 +118,23 @@ static func laid_holes(layout_root: Node) -> Array[Rect2]:
 
 static func _laid(layout_root: Node, rects: Array[Rect2]) -> Array[Rect2]:
 	var mirror: int = mirror_of(layout_root)
-	var shape: PieceShape = of(layout_root) if mirror != 0 else null
+	# A mirrored piece's rectangles flip within its shape's size (`flip_rect`), read alone (`extent_of`:
+	# the whole shape, `of`, reads every placement of the layout too).
+	var shape: PieceShape = null
+	if mirror != 0:
+		shape = PieceShape.new()
+		shape.size = extent_of(layout_root)
 	var piece := layout_root as Node2D
 	var at: Vector2 = piece.position if piece != null else Vector2.ZERO
 	for i in rects.size():
 		var rect: Rect2 = shape.flip_rect(rects[i], mirror) if shape != null else rects[i]
 		rects[i] = Rect2(rect.position + at, rect.size)
 	return rects
+
+
+## The size `of(layout)` gives its shape (`_extent` of its walls, holes and water), worked out alone.
+static func extent_of(layout: Node) -> Vector2:
+	return _extent(layout, RoomPlaces.wall_rects(layout), RoomPlaces.hole_rects(layout) + RoomPlaces.water_rects(layout))
 
 
 ## The shape of `room`'s default layout, mirrored by `mirror`; null for a room with no scene.
@@ -345,22 +355,38 @@ func _reach_problems(cells: PackedByteArray, w: int, h: int, named: String) -> P
 	var found := PackedStringArray()
 	if sockets() < 2:
 		return found
+	# A cell is shut where its square of WAY cells (it at the top left) holds a blocked cell or runs
+	# past the shape: the rows' spans of WAY cells first, then the columns' of those.
+	var across := PackedByteArray()
+	across.resize(w * h)
+	for cy in h:
+		for cx in w:
+			var shut: int = 0
+			for dx in WAY:
+				if cx + dx >= w or cells[cy * w + cx + dx] != 0:
+					shut = 1
+					break
+			across[cy * w + cx] = shut
 	var blocked := PackedByteArray()
 	blocked.resize(w * h)
 	for cy in h:
 		for cx in w:
 			var shut: int = 0
 			for dy in WAY:
-				for dx in WAY:
-					if cx + dx >= w or cy + dy >= h or cells[(cy + dy) * w + cx + dx] != 0:
-						shut = 1
+				if cy + dy >= h or across[(cy + dy) * w + cx] != 0:
+					shut = 1
+					break
 			blocked[cy * w + cx] = shut
+	# Every blocked or seen cell marked once in `seen` (2 blocked, 1 seen), so a step asks one byte.
 	var seen := PackedByteArray()
 	seen.resize(w * h)
+	for cell in w * h:
+		if blocked[cell] != 0:
+			seen[cell] = 2
 	var queue := PackedInt32Array()
 	var first: Rect2 = strip(0, -LANDING, 0.0)
 	for cell in _cells_in(first, w, h):
-		if blocked[cell] == 0 and seen[cell] == 0:
+		if seen[cell] == 0:
 			seen[cell] = 1
 			queue.append(cell)
 	var head: int = 0
@@ -368,20 +394,22 @@ func _reach_problems(cells: PackedByteArray, w: int, h: int, named: String) -> P
 		var cell: int = queue[head]
 		head += 1
 		var cx: int = cell % w
-		var cy: int = cell / w
-		for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var nx: int = cx + step.x
-			var ny: int = cy + step.y
-			if nx < 0 or ny < 0 or nx >= w or ny >= h:
-				continue
-			var next: int = ny * w + nx
-			if blocked[next] == 0 and seen[next] == 0:
-				seen[next] = 1
-				queue.append(next)
+		if cx + 1 < w and seen[cell + 1] == 0:
+			seen[cell + 1] = 1
+			queue.append(cell + 1)
+		if cx > 0 and seen[cell - 1] == 0:
+			seen[cell - 1] = 1
+			queue.append(cell - 1)
+		if cell + w < w * h and seen[cell + w] == 0:
+			seen[cell + w] = 1
+			queue.append(cell + w)
+		if cell - w >= 0 and seen[cell - w] == 0:
+			seen[cell - w] = 1
+			queue.append(cell - w)
 	for i in range(1, sockets()):
 		var reached: bool = false
 		for cell in _cells_in(strip(i, -LANDING, 0.0), w, h):
-			if seen[cell] != 0:
+			if seen[cell] == 1:
 				reached = true
 				break
 		if not reached:

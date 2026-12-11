@@ -452,7 +452,29 @@ func test_a_free_is_not_kept_waiting_by_early_lays() -> void:
 		if freed_at < 0 and not rule.is_laid(0):
 			freed_at = tick
 	check(not rule.is_laid(rects.size() - 1), "pieces ahead still wait to be laid early")
-	check(freed_at >= 0 and freed_at < PieceLaying.UNLAY_TICKS + PieceLaying.SPREAD_TICKS, "the piece behind freed within a slot of its count (tick %d)" % freed_at)
+	check(freed_at >= PieceLaying.UNLAY_TICKS - 1 and freed_at < PieceLaying.UNLAY_TICKS - 1 + PieceLaying.SPREAD_TICKS, "the piece behind freed at the first slot after its count is up (tick %d)" % freed_at)
+
+
+## A room kept by a laid bridge that stays awake is never the one chosen to free, so the other pieces
+## whose counts are up are freed (the review's: it was chosen every slot and laid again at once).
+func test_a_room_a_bridge_keeps_never_holds_the_frees_back() -> void:
+	var rule := PieceLaying.new()
+	# Rooms 0 and 1 far off, room 2 and the bridge (3) from room 1 to room 2.
+	var rects: Array[Rect2] = [Rect2(0.0, 0.0, 300.0, 300.0), Rect2(20000.0, 0.0, 300.0, 300.0), Rect2(20400.0, 0.0, 300.0, 300.0), Rect2(20300.0, 100.0, 100.0, 100.0)]
+	rule.begin(rects, PackedInt32Array([1, 2]), 3)
+	rule.want_near(PackedVector2Array([Vector2(150.0, 150.0), Vector2(20350.0, 150.0)]))
+	check(rule.is_laid(0) and rule.is_laid(1) and rule.is_laid(2) and rule.is_laid(3), "all laid")
+	var away := PackedVector2Array([Vector2(-60000.0, 0.0)])
+	# The bridge counts out first, then stays awake (a shot in it) at its last tick.
+	var asleep := PackedByteArray([0, 0, 0, 1])
+	rule.out_ticks[3] = PieceLaying.UNLAY_TICKS - 1
+	var changes: int = 0
+	for _tick in PieceLaying.UNLAY_TICKS + PieceLaying.SPREAD_TICKS * 4:
+		if rule.step(away, asleep):
+			changes += 1
+	check(not rule.is_laid(0), "the far room is freed")
+	check(rule.is_laid(1) and rule.is_laid(2) and rule.is_laid(3), "the awake bridge and the rooms it keeps stay")
+	check_equal(changes, 1, "one laying, no other")
 
 func test_walking_the_row_lays_ahead_and_frees_behind_at_the_boundary() -> void:
 	var map: BiomeMap = _start_row()

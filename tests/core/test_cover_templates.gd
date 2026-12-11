@@ -63,6 +63,10 @@ func test_a_template_kept_places_every_piece_as_of_piece_does() -> void:
 		for mirror: int in MIRRORS:
 			var piece: Node = _piece(room, PLACE, mirror)
 			var fresh: CoverLayout = CoverLayout.of_piece(piece, room, kinds)
+			# The way `of_piece` worked it out before templates: `of`, then placed within its shape.
+			var extent: Vector2 = PieceShape.of(piece).size
+			var before: CoverLayout = CoverLayout.of(piece, room, kinds)
+			_same(fresh, before.placed(PLACE, mirror, extent if extent.x > 0.0 and extent.y > 0.0 else before.size), "%s mirrored %d (as before)" % [room.id, mirror])
 			var what: String = "%s mirrored %d" % [room.id, mirror]
 			# `cover_at` first: its template is worked out from a layout of its own.
 			_same(kept.cover_at(room.id, room, PLACE, mirror, kinds), fresh, what + " (no node)")

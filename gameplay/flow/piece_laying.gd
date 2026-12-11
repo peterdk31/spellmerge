@@ -62,7 +62,7 @@ const NONE: int = -1
 ## Not state: the boxes and the bridges' rooms (the map's), the buckets worked out from them, and
 ## scratch.
 ## The pieces held unlaid (`hold`) are worked out from Flow's state too.
-const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", &"_columns", &"_rows", &"_buckets", &"_near", &"_held"]
+const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", &"_columns", &"_rows", &"_buckets", &"_near", &"_held", &"_kept"]
 
 ## By piece: ticks out of reach while asleep (UNLAY_TICKS or more: unlaid).
 var out_ticks: PackedInt32Array = PackedInt32Array()
@@ -81,6 +81,8 @@ var _buckets: Array[PackedInt32Array] = []
 ## By piece: 1 where a body reaches it this tick (scratch), 2 where one is within LAY_DISTANCE of it
 ## (`step`'s: the rest are within the early band).
 var _near: PackedByteArray = PackedByteArray()
+## By room: 1 where a laid bridge keeps it laid this tick (`step`'s scratch: never a room to free).
+var _kept: PackedByteArray = PackedByteArray()
 ## By piece: 1 where it is held unlaid (`hold`; empty: none).
 var _held: PackedByteArray = PackedByteArray()
 
@@ -189,6 +191,16 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 	var early: int = NONE
 	var early_far: float = INF
 	var freed: int = NONE
+	# A room a laid bridge keeps is never the one freed (`_close_bridges` would lay it again, and a
+	# bridge kept awake would keep it chosen, every other free waiting behind it).
+	_kept.resize(_rooms)
+	_kept.fill(0)
+	for bridge in mini(_ends.size() / 2, out_ticks.size() - _rooms):
+		if out_ticks[_rooms + bridge] < UNLAY_TICKS:
+			for end in 2:
+				var room: int = _ends[bridge * 2 + end]
+				if room >= 0 and room < _rooms:
+					_kept[room] = 1
 	for piece in out_ticks.size():
 		var ticks: int = out_ticks[piece]
 		if _near[piece] == 2 or (_near[piece] != 0 and ticks < UNLAY_TICKS):
@@ -202,7 +214,7 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 		elif ticks < UNLAY_TICKS and not (piece < awake.size() and awake[piece] != 0):
 			if ticks + 1 < UNLAY_TICKS:
 				out_ticks[piece] = ticks + 1
-			else:
+			elif piece >= _rooms or _kept[piece] == 0:
 				# Its count is up: the last such piece by number may be freed (below).
 				freed = piece
 	wait = maxi(wait - 1, 0)

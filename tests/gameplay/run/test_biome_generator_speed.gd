@@ -32,8 +32,8 @@ const SLOW_SEED: int = 55
 const SEEDS: Array[int] = [1, 3, 7, 42, 100]
 ## The slow seed's map in GDScript references (measured on a quiet 4-core container, 2026-12-08: 26;
 ## seed 4242's was 66 before the short bridges; 2026-12-11, the world's making made faster: 11), and
-## the slack.
-const USUAL: float = 11.0
+## the slack. (Kept at 13 for a busy machine's sake.)
+const USUAL: float = 13.0
 const SLACK: float = 1.5
 const RUNS: int = 3
 

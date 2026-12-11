@@ -10,7 +10,7 @@ extends RefCounted
 ## read them, never change them. A generator's scratch, never state: kept for one making (in
 ## `GrowthTables`), or one check, as the rules and the content never change while it runs.
 
-const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"_lines", &"_templates", &"_by_id", &"_pools", &"_needs"]
+const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"_lines", &"_lines_made", &"_templates", &"_by_id", &"_by_id_made", &"_pools", &"_needs"]
 
 var rules: MapRules = null
 var content: RunContent = null

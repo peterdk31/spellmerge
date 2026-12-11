@@ -18,7 +18,8 @@ const DERIVED: Array[StringName] = [&"look", &"crossings", &"seam_crossings", &"
 var crossings: Array = [[], [], [], []]
 ## As `crossings`, the seams' (`MapRules.biome_seams`): a wall-to-wall join's crossings.
 var seam_crossings: Array = [[], [], [], []]
-## Every crossing spans whole pixels (`Growth._closable` looks a socket up exactly).
+## Every crossing spans whole pixels (`Growth._closable_at` and the pockets' spots look a socket up
+## exactly).
 var whole_spans: bool = true
 ## The longest a bridge reaches across the void, in pixels.
 var reach: float = 0.0

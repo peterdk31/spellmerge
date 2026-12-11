@@ -1383,10 +1383,7 @@ class Growth:
 	## can take no join, as `_opens`): the pull that draws the biome's rooms toward its
 	## neighbour's doorways, wherever they are, so they can line up.
 	func _target_closeness(rect: Rect2, kind: StringName) -> float:
-		if targets.is_empty() or reach <= 0.0:
-			return 0.0
-		var line: KindRule = lines_by_kind.get(kind) as KindRule
-		if line == null or line.dead_end or line.stands_deepest():
+		if targets.is_empty() or reach <= 0.0 or not _opens(kind):
 			return 0.0
 		if target_points.is_empty():
 			for key: Vector3i in targets:

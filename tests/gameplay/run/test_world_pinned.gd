@@ -5,7 +5,9 @@ extends "res://tests/support/suite.gd"
 ## biome's and pocket's map, its rooms, bridges, runes, depths, fill and gates) pinned by its hash.
 ## Made from the crypt's templates of `WorldHashes.PINNED_ROOMS` alone, so a crypt room added later
 ## changes none of them; a change to the generators' rolls or rules pins them again
-## (`tests/benchmark/world_make.gd --hashes`).
+## (`tests/benchmark/world_make.gd --hashes`), as does a member added to `WorldMap` or `BiomeMap` (the
+## hash reads every script member). Also: the start room `BiomeGenerator.start_rolled` foretells (what
+## `grown_toward` passes tries over by) is the one a growth places.
 # unit-test-shards: 4
 
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -100,6 +102,18 @@ func _hashes(held: int, from: int, to: int) -> PackedStringArray:
 	for seed_value in range(from, to + 1):
 		out.append(WorldHashes.world_hash(WorldGenerator.generate(definition, _content, _shapes, Sim.seeded(seed_value), 1)))
 	return out
+
+
+func test_the_start_room_foretold_is_the_one_placed() -> void:
+	var look := MapLookups.new(_crypt.biomes[1], _content, _shapes)
+	for entrance: bool in [false, true]:
+		for attempt in 40:
+			var sim: Sim = Sim.seeded(attempt)
+			var foretold: Array = BiomeGenerator.start_rolled(BiomeGenerator.start_hosts(look, entrance), _shapes, MapDice.new(sim, BiomeGenerator.PURPOSE, attempt, BiomeGenerator.Step.size()), entrance)
+			var growth := BiomeGenerator.Growth.new(_crypt.biomes[1], _content, _shapes, MapDice.new(sim, BiomeGenerator.PURPOSE, attempt, BiomeGenerator.Step.size()))
+			growth.entrance = entrance
+			check_equal(growth._place_start(), "", "attempt %d: a start room placed" % attempt)
+			check_equal(foretold, [growth.room_templates[0], growth.room_mirrors[0], growth.entrance_socket], "attempt %d (entrance %s): the start room foretold is the one placed" % [attempt, entrance])
 
 
 func test_worlds_of_one_biome_are_made_as_they_were() -> void:

@@ -23,6 +23,10 @@ extends RefCounted
 ## **Laid first all at once:** a biome's whole lay (its start, a restore of another map) lays and
 ## announces every piece (`room_built`, once a piece), the walls' readers read the whole map, and
 ## only then are the pieces out of reach freed; every later laying sends `piece_laid`.
+##
+## **Held unlaid** (open-world OW11b, `hold`): a hidden join between two biomes is never laid while it
+## is hidden (`WorldJoins.held_pieces`, from Flow's state): no body wants it, it waits for no move
+## (`ready_at`), and it keeps none of its rooms laid.
 
 ## How far from a body of the party a piece is laid, in world pixels: at least what a view can show
 ## round its wizards, so nothing laid late is ever on screen. The picture at the farthest zoom
@@ -38,7 +42,8 @@ const NONE: int = -1
 
 ## Not state: the boxes and the bridges' rooms (the map's), the buckets worked out from them, and
 ## scratch.
-const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", &"_columns", &"_rows", &"_buckets", &"_near"]
+## The pieces held unlaid (`hold`) are worked out from Flow's state too.
+const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", &"_columns", &"_rows", &"_buckets", &"_near", &"_held"]
 
 ## By piece: ticks out of reach while asleep (UNLAY_TICKS or more: unlaid).
 var out_ticks: PackedInt32Array = PackedInt32Array()
@@ -54,6 +59,8 @@ var _rows: int = 0
 var _buckets: Array[PackedInt32Array] = []
 ## By piece: 1 where a body reaches it this tick (scratch).
 var _near: PackedByteArray = PackedByteArray()
+## By piece: 1 where it is held unlaid (`hold`; empty: none).
+var _held: PackedByteArray = PackedByteArray()
 
 
 ## A biome begins: every piece unlaid (`want_near` lays the party's). `rects` every piece's box (rooms, then
@@ -61,12 +68,14 @@ var _near: PackedByteArray = PackedByteArray()
 func begin(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), rooms: int = -1) -> void:
 	out_ticks.resize(rects.size())
 	out_ticks.fill(UNLAY_TICKS)
+	_held = PackedByteArray()
 	rebuild(rects, ends, rooms)
 
 
 ## No biome: nothing is laid or counted.
 func clear() -> void:
 	out_ticks.resize(0)
+	_held = PackedByteArray()
 	rebuild([] as Array[Rect2])
 
 
@@ -100,6 +109,23 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 		for y in range(y0, y1 + 1):
 			for x in range(x0, x1 + 1):
 				_buckets[y * _columns + x].append(piece)
+
+
+## The pieces `held` says (by piece, 1 held) kept unlaid from now on (see the class doc): a held
+## piece's count set to unlaid. True when that unlaid a piece laid.
+func hold(held: PackedByteArray) -> bool:
+	_held = held.duplicate()
+	var changed: bool = false
+	for piece in mini(_held.size(), out_ticks.size()):
+		if _held[piece] != 0 and out_ticks[piece] < UNLAY_TICKS:
+			out_ticks[piece] = UNLAY_TICKS
+			changed = true
+	return changed
+
+
+## True while piece `piece` is held unlaid.
+func is_held(piece: int) -> bool:
+	return piece >= 0 and piece < _held.size() and _held[piece] != 0
 
 
 ## How many pieces there are.
@@ -196,7 +222,7 @@ func _find_near(points: PackedVector2Array, reach: float, count: int = -1) -> vo
 		if x < 0 or y < 0 or x >= _columns or y >= _rows:
 			continue
 		for piece: int in _buckets[y * _columns + x]:
-			if _near[piece] == 0 and reaches(point, _rects[piece], reach):
+			if _near[piece] == 0 and not is_held(piece) and reaches(point, _rects[piece], reach):
 				_near[piece] = 1
 
 

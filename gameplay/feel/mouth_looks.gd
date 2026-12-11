@@ -26,6 +26,11 @@ extends Node2D
 ## flare is a lens stepping by the finer pixel; a bar is lit on its top-left side and shaded on the
 ## other, and the seal's rune is RUNE_2X, a lit diamond round a stone.
 ##
+## **A join between two biomes** (open-world OW11b, Feel's room hearing: `world_joins_shown`): a main
+## join's mouths are sealed the same way (bars, then the rune) while its biome's boss lives, and rise
+## open as it falls; a hidden join's mouths are drawn not at all while it is hidden (its rooms' lip
+## whole), and shimmer in once it shows.
+##
 ## A child of Feel, top level (world space), over the floor and under the bodies. Feel steps it once
 ## a frame (`step`); it redraws only while something moves or a mouth shimmers.
 
@@ -90,6 +95,8 @@ var bar_colours: PackedColorArray = Palette.shades_of(&"stone")
 ## seal step 0 ... SEAL_FRAMES + RUNE_STAGES).
 var _areas: Array[Rect2i] = []
 var _rooms: PackedInt32Array = PackedInt32Array()
+## By mouth: the walkway place it is on.
+var _ways: PackedInt32Array = PackedInt32Array()
 var _wide: PackedByteArray = PackedByteArray()
 var _lights: Array[PackedColorArray] = []
 var _glow: PackedInt32Array = PackedInt32Array()
@@ -195,12 +202,19 @@ func step(delta: float, grid: RoomGrid) -> void:
 
 
 ## What each mouth wants from `grid`: open (shimmering) unless sealed or shut, sealed while the room
-## behind it is.
+## behind it is or while it is a main join between biomes still sealed; nothing while it is a hidden
+## join not shown yet.
 func read(grid: RoomGrid) -> void:
 	for mouth in _areas.size():
+		var way: int = _ways[mouth]
+		if pieces != null and pieces.is_join_hidden(way):
+			_sealed[mouth] = 0
+			_open[mouth] = 0
+			continue
 		var middle: Vector2 = Rect2(_areas[mouth]).get_center()
+		var join_sealed: bool = pieces != null and pieces.is_join_sealed(way)
 		var shut: bool = grid != null and grid.view.is_shut_mouth(middle)
-		var sealed: bool = grid != null and not shut and grid.view.is_sealed(_rooms[mouth])
+		var sealed: bool = join_sealed or (grid != null and not shut and grid.view.is_sealed(_rooms[mouth]))
 		_sealed[mouth] = 1 if sealed else 0
 		_open[mouth] = 0 if shut or sealed else 1
 
@@ -275,6 +289,7 @@ func _find(grid: RoomGrid, places: int) -> void:
 	_found_world = _world_now()
 	_areas.clear()
 	_rooms.resize(0)
+	_ways.resize(0)
 	_wide.resize(0)
 	_lights.clear()
 	if grid == null or not grid.has_mouths():
@@ -319,6 +334,7 @@ func _find_in(grid: RoomGrid, place: int, places: int) -> void:
 			_areas.append(area)
 			var room: int = _room_touching(grid, Rect2(area).get_center(), places)
 			_rooms.append(room)
+			_ways.append(place)
 			_wide.append(1 if area.size.x > area.size.y else 0)
 			_lights.append(_light_of(room))
 

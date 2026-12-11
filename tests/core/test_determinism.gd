@@ -11,6 +11,7 @@ extends "res://tests/support/suite.gd"
 const SimScenes := preload("res://tests/core/sim_scenes.gd")
 const SimSource := preload("res://tests/support/sim_source.gd")
 const LaidWalk := preload("res://tests/support/laid_walk.gd")
+const WorldWalk := preload("res://tests/support/world_walk.gd")
 
 const TICKS: int = 150
 
@@ -92,6 +93,33 @@ func test_the_hash_tells_two_different_runs_apart() -> void:
 		b.capture(scene.areas())
 	scene.free_all()
 	check_equal(Desync.first_parting(a, b), 40, "the runs part at the tick the extra damage was dealt")
+
+
+## A world of two biomes played whole (open-world OW11b): a walk from the start room to the start
+## biome's boss, across the main join it opens and into the second biome's rest room, played twice from
+## the same start, lays the same pieces, opens the same joins and hashes the same at every tick.
+func test_a_walk_across_two_biomes_plays_the_same_twice() -> void:
+	var input: Node = root.get_node("PlayerInput")
+	input.add_virtual_device(0)
+	var runs: Array = []
+	for run in 2:
+		var walk := WorldWalk.new(root)
+		check(walk.start(1), "the world starts")
+		var hashes := PackedInt64Array()
+		var laid: Array[PackedByteArray] = []
+		for at in walk.places.size() + 4:
+			walk.play(at)
+			if at % 8 == 0:
+				hashes.append(walk.state_hash())
+			laid.append(walk.laid())
+		var flow: Node = root.get_node("Flow")
+		check_equal((flow.call(&"get_wizard", 0) as Actor).room, walk.map.first_room(1), "the walk ends in the second biome")
+		runs.append([hashes, laid, (flow.get(&"world_joins") as WorldJoins).open.duplicate()])
+		flow.call(&"stop_run")
+	check_equal(runs[1][1], runs[0][1], "the same pieces laid at every tick")
+	check_equal(runs[1][2], runs[0][2], "the same joins open")
+	check_equal(runs[1][0], runs[0][0], "the same state every 8 ticks")
+	input.leave(0)
 
 
 ## What is laid is decided from the state alone (open-world OW10a, "Laid around the players"): a walk

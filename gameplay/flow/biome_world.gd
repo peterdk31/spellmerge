@@ -381,6 +381,22 @@ func area() -> Rect2:
 	return whole
 
 
+## What biome `of_biome`'s rooms and its own bridges cover together in a world's map (open-world
+## OW11b; the whole map's `area` for a biome's own map), empty for no such biome.
+func biome_area(of_biome: int) -> Rect2:
+	var whole := Rect2()
+	var first: bool = true
+	if map == null:
+		return whole
+	for room in range(map.first_room(of_biome), map.first_room(of_biome + 1)):
+		whole = room_rect(room) if first else whole.merge(room_rect(room))
+		first = false
+	for bridge in map.bridges():
+		if map.join_of(bridge) == BiomeMap.JOIN_NONE and map.biome_of(map.end_room(bridge, 0)) == of_biome and not first:
+			whole = whole.merge(bridge_rect(bridge))
+	return whole
+
+
 ## Lay the map's pieces and the grid (the class doc); `restored`: after a snapshot, over the bounds
 ## and the state it restored (see `_lay_grid`).
 func _lay_now(restored: bool) -> void:

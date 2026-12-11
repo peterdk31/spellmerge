@@ -64,6 +64,10 @@ extends Node2D
 ## breaks; then the room opens as any room, once entered. A restore or a new world draws it as it
 ## stands.
 ##
+## **A hidden join between two biomes** (open-world OW11b, Feel's room hearing `is_join_hidden`, Flow's
+## `world_joins_shown`) is hidden whole the same way while hidden, and builds out the same way from its
+## end 0's room once shown (both its biomes' bosses down): "the bridge growing out across the dark".
+##
 ## A child of Feel, top level (world space), its reveal's blocks over the bodies (what stands in a
 ## room opening is dark too as its blocks shrink) and under the screen's layers. Feel steps it once a
 ## frame (`step`).
@@ -146,6 +150,10 @@ var _dim: Node2D = null
 ## covers (`_covers`: the bridge's rectangle short of the room it leaves), its build (HIDDEN, or
 ## frames since it was found, up to `_built_at`) and its cells' bands.
 var _secret_of: PackedInt32Array = PackedInt32Array()
+## By place: 1 for a hidden join between two biomes laid as such (open-world OW11b), and the joins'
+## telling again laid last (`RoomHearing.joins_again`).
+var _join_way: PackedByteArray = PackedByteArray()
+var _laid_joins: int = -1
 var _covers: Array[Rect2] = []
 var _build: PackedInt32Array = PackedInt32Array()
 var _built_at: PackedInt32Array = PackedInt32Array()
@@ -360,7 +368,7 @@ func _on_rooms_seen(seen: PackedByteArray, again: bool) -> void:
 func step(delta: float, grid: RoomGrid, table: ActorsView = null) -> void:
 	_table = table
 	var places: int = grid.places() if grid != null else 0
-	if places != _laid_places or _laid_world != _world_now():
+	if places != _laid_places or _laid_world != _world_now() or (pieces != null and _laid_joins != pieces.joins_again()):
 		_lay(grid, places)
 	var again: int = pieces.done_again() if pieces != null else 0
 	if again != _read_again:
@@ -479,6 +487,8 @@ func _lay_lift(place: int) -> void:
 func _build_wanted(place: int) -> int:
 	if _secret_of[place] < 0:
 		return 0
+	if _join_way[place] != 0:
+		return HIDDEN if pieces != null and pieces.is_join_hidden(place) else _built_at[place]
 	return _built_at[place] if pieces != null and pieces.is_opened(_secret_of[place]) else HIDDEN
 
 
@@ -509,6 +519,9 @@ func _lay(grid: RoomGrid, places: int) -> void:
 	_stage.resize(places)
 	_secret_of.resize(places)
 	_secret_of.fill(-1)
+	_join_way.resize(places)
+	_join_way.fill(0)
+	_laid_joins = pieces.joins_again() if pieces != null else 0
 	_covers.clear()
 	_build.resize(places)
 	_built_at.resize(places)
@@ -602,6 +615,10 @@ func _draw_landings() -> void:
 ## walkway builds round its turn).
 func _lay_secret_bridge(place: int) -> void:
 	var secret_end: int = pieces.secret_end(place) if pieces != null else -1
+	if secret_end < 0 and pieces != null and pieces.is_join_hidden(place):
+		# A hidden join between biomes: built out from its end 0's room once shown.
+		secret_end = 1
+		_join_way[place] = 1
 	if secret_end < 0:
 		return
 	_secret_of[place] = pieces.end_room(place, secret_end)

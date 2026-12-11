@@ -51,7 +51,8 @@ func _go() -> void:
 				counting = 0
 			if counting >= 0 and counting < 100000:
 				crossing.append(ms)
-				if (flow.call(&"get_wizard", 0) as Actor).room == rest:
+				var wizard := flow.call(&"get_wizard", 0) as Actor
+				if wizard != null and wizard.room == rest:
 					counting += 1
 				if counting > AFTER:
 					counting = 100000

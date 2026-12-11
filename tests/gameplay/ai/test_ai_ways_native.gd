@@ -9,6 +9,11 @@ extends "res://tests/support/suite.gd"
 ##
 ## Without the native module the GDScript is still asked (SPELLMERGE_NATIVE=required fails the
 ## comparison instead).
+##
+## The fallback's test tells the kernel numbers not its own on purpose, and the kernel refuses its next
+## search with an engine error (`way_search`, logged): the file says so to the runner, so that line
+## fails nothing (tests/README.md); a comparison that went wrong still fails its checks.
+# unit-test-logs-engine-errors
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")

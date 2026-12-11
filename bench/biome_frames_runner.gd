@@ -198,6 +198,16 @@ func _scenario_started(scenario: Dictionary) -> void:
 	for room in _rooms:
 		_room_rects.append(biome.call(&"room_rect", room) as Rect2)
 	var grid: RoomGrid = _projectiles.call(&"grid") as RoomGrid
+	if room_rule != "start":
+		# The rooms laid first, as a map teleport lays its target before the move (open-world OW10a):
+		# a piece far from the party is not laid, its cells read as walls, so the ground nearest a far
+		# room's middle was a laid neighbour's, behind a wall from the room's foes.
+		var middles := PackedVector2Array()
+		for rect: Rect2 in _room_rects:
+			middles.append(rect.get_center())
+		var laying: Object = _flow.get(&"laying")
+		if laying != null and laying.call(&"want_near", middles):
+			_flow.call(&"_lay_pieces")
 	for index in (0 if room_rule == "start" else _wizards.size()):
 		var rect: Rect2 = _room_rects[index % _room_rects.size()]
 		var at: Vector2 = rect.get_center() + Vector2(24.0 * float(index / _room_rects.size()), 0.0)
@@ -245,7 +255,9 @@ func _fight_rooms(map: BiomeMap, count: int, smallest: bool = false) -> PackedIn
 	var biome: Object = _flow.get(&"biome")
 	var fights: Array[int] = []
 	for room in map.rooms():
-		if map.room_kinds[room] == FIGHT_KIND:
+		# The start biome's alone (open-world OW11b and OW13: the map is the whole world, its later
+		# biomes behind sealed joins and its pockets out past it, reached only by their portals).
+		if map.room_kinds[room] == FIGHT_KIND and map.biome_of(room) == 0:
 			fights.append(room)
 	fights.sort_custom(func(a: int, b: int) -> bool:
 		var area_a: float = (biome.call(&"room_rect", a) as Rect2).get_area()

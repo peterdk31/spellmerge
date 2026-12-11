@@ -341,11 +341,11 @@ func _free(rect: Rect2, grid: RoomGrid, bodies: Array[Node2D], others: Array[Nod
 			return false
 	var room: Rect2 = rect.grow(BODY_ROOM)
 	for body: Node2D in bodies:
-		if body != null and is_instance_valid(body) and room.has_point(body.position):
+		if body != null and is_instance_valid(body) and room.has_point(Actor.local_place_of(body)):
 			return false
 	for node: Node in others:
 		var other := node as Node2D
-		if other != null and is_instance_valid(other) and room.has_point(other.position):
+		if other != null and is_instance_valid(other) and room.has_point(Actor.local_place_of(other)):
 			return false
 	return true
 
@@ -425,7 +425,7 @@ static func _stood_in(rect: Rect2, bodies: Array[Node2D]) -> bool:
 	if rect.size == Vector2.ZERO:
 		return false
 	for body: Node2D in bodies:
-		if body != null and is_instance_valid(body) and rect.has_point(body.position):
+		if body != null and is_instance_valid(body) and rect.has_point(Actor.local_place_of(body)):
 			return true
 	return false
 

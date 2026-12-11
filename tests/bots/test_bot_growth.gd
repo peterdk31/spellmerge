@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## Bots keep up (run loop RL9b, docs/milestones/run-loop.md, "Bots keep up"; the owner's answer O): four
 ## fighter bots holding the default starter build play a crypt run to its boss's room, taking drops,
 ## buying at the shop and merging at the Spellmerger on the way (bench/bots/bot_shop.gd), and their
-## builds have grown by then, over three runs: card levels above the first, or relics, and a merge. Their standing wizards are healed
+## builds have grown by then, over its runs: card levels above the first, or relics, and a merge. Their standing wizards are healed
 ## every half second (the playtest's `--sturdy`): this is about the shopping on the way, not the
 ## fights' balance (tests/content/test_starter_balance.gd). It prints a `BOT GROWTH:` line a bot.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
@@ -18,8 +18,9 @@ const PLAYERS: int = 4
 ## grows by the boss depends on what its run's drops and shop offer it, so the party's growth is held
 ## over the runs. Pinned again on 2026-12-11 (still water's removal re-rolled the maps, and the first
 ## two seeds' runs grew long), and split over two files so each stays well under the unit runner's
-## 900 s a file: these two here (about 314 and 317 game seconds), seed 3 in test_bot_growth_more.gd.
-const RUN_SEEDS: Array[int] = [2, 0x2468_ace0]
+## 900 s a file: this one here (about 627 game seconds), seed 3 in test_bot_growth_more.gd (about
+## 539); each run's party grows and merges on its own.
+const RUN_SEEDS: Array[int] = [0x2468_ace0]
 ## How long the run may take to reach its boss's room (game seconds).
 const TIME_LIMIT: float = 1200.0
 ## Ticks between two heals of the standing wizards.

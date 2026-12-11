@@ -6,7 +6,7 @@ extends Resource
 ## says which kinds it can host (`RoomBase.kinds`) and a run's map rules where each kind may stand
 ## (`KindRule`). Today: `fight`, `boss`, `start` (a biome's start room) and connected biomes CB11's
 ## special rooms (`shop`, `fountain`, `treasure`, `secret`, `challenge`), run loop RL6b's
-## `spellmerger` and the mini boss's `lair` (2026-12-08). A new kind is a
+## `spellmerger`, the mini boss's `lair` (2026-12-08) and open-world OW6's `puzzle`. A new kind is a
 ## new file, and a new way of filling or of entering is engine work (one more of `FILLS` or `DOORS`,
 ## and the behaviour it names), never a change to the generator.
 
@@ -38,12 +38,19 @@ const FILL_MERGER: StringName = &"merger"
 ## owner, 2026-12-08: the mini boss lair). Its fight seals the room as any fight does, and ends when
 ## the mini boss and all it brought are down.
 const FILL_MINI_BOSS: StringName = &"mini_boss"
+## How a room of the kind is filled: one puzzle in its template's puzzle zone, rolled by the kind's
+## `puzzle` rules (open-world OW6, the owner, 2026-12-10: a beam and mirrors, a rune grid; Flow's
+## `PuzzleRooms`). No foes, never sealed; it is cleared when its puzzle is solved (`END_SOLVED`), and
+## its clear rolls each player's reward from the kind's `rewards`.
+const FILL_PUZZLE: StringName = &"puzzle"
 ## Every way of filling the game knows.
-const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITES, FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER, FILL_MINI_BOSS]
+const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITES, FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER, FILL_MINI_BOSS, FILL_PUZZLE]
 ## What ends a room of the kind: every enemy in it down.
 const END_ENEMIES_DOWN: StringName = &"enemies_down"
+## What ends a room of the kind: its puzzle solved (`FILL_PUZZLE`).
+const END_SOLVED: StringName = &"solved"
 ## Every way of ending the game knows.
-const ENDS: Array[StringName] = [END_ENEMIES_DOWN]
+const ENDS: Array[StringName] = [END_ENEMIES_DOWN, END_SOLVED]
 ## How a room of the kind is entered in a biome (connected biomes CB7, decisions 23 and 25): freely
 ## (none: its mouths open as any room's).
 const DOOR_NONE: StringName = &""
@@ -89,6 +96,9 @@ const LAYOUT_META: StringName = &"room_kind"
 ## A shop's shelf (`FILL_SHOP`): the reward table its items are rolled from, each line's `price` what
 ## it costs. Read for no other fill.
 @export var shelf: StringName = &""
+## A puzzle room's difficulty (`FILL_PUZZLE`; open-world OW6): how its puzzles are rolled. Read for no
+## other fill.
+@export var puzzle: PuzzleRules = null
 
 @export_group("Look and sound")
 ## What a room of the kind brings to how it looks and sounds (connected biomes CB12, decision 30;
@@ -189,6 +199,14 @@ func problems() -> PackedStringArray:
 		found.append("%s: door '%s' is none of %s." % [id, door, DOORS])
 	if fill == FILL_SHOP and shelf == &"":
 		found.append("%s: a shop names no shelf table (shelf)." % id)
+	if (fill == FILL_PUZZLE) != (ends == END_SOLVED):
+		found.append("%s: a puzzle room, and only one, ends when solved (fill '%s', ends '%s')." % [id, fill, ends])
+	if fill == FILL_PUZZLE:
+		if puzzle == null:
+			found.append("%s: a puzzle room names no puzzle rules (puzzle)." % id)
+		else:
+			for problem in puzzle.problems():
+				found.append("%s's puzzle: %s" % [id, problem])
 	if light != &"" and (not Palette.has(light) or Palette.OWNED.has(light)):
 		found.append("%s: light '%s' is not a palette material the world may use." % [id, light])
 	if light_tint < 0.0 or light_tint > LIGHT_TINT_MOST:

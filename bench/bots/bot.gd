@@ -178,6 +178,10 @@ var shop: ShopScript = ShopScript.new()
 var _others: PackedVector2Array = PackedVector2Array()
 ## The shut rooms teammates wait at the doors of (`_fill_hops`'s, reused).
 var _door_rooms: PackedInt32Array = PackedInt32Array()
+## The direct way (open-world OW11b's timed runs, tests/bots/playtest.gd `--direct`): its goals are
+## the bosses still standing alone (the fights on the way to them fought as they are walked into),
+## never the fights off the way.
+var direct: bool = false
 var _items: Node = null
 var _rewards: Node = null
 var _registry: Node = null
@@ -750,7 +754,10 @@ func travel(wizard: Actor) -> Vector2:
 		var middle: Vector2 = biome.room_rect(here).get_center()
 		return _walk_to(wizard, biome.room_rect(here), here, middle, GOAL_REACH, _route_key(ROUTE_IN_ROOM, here, here), middle)
 	# The bridge out of this room toward the goal: along its walkway into the room at its far end.
+	var joins: WorldJoins = _flow.get(&"world_joins") as WorldJoins
 	for bridge in map.bridges():
+		if joins != null and not joins.passable(bridge):
+			continue
 		for end in 2:
 			if map.end_room(bridge, end) != here:
 				continue
@@ -807,6 +814,8 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 			# A fight under way is a goal: a teammate who walked in first is fighting there (2026-11-19:
 			# the others stood still once it was entered).
 			goal = not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies()
+			if direct and goal and not life.has(room, RoomLife.STARTED):
+				goal = shop.fill_of(map, room, _registry_node()) == RoomKind.FILL_BOSS
 		elif gates == null or gates.is_open(room):
 			var fill: StringName = shop.fill_of(map, room, _registry_node())
 			if fill == RoomKind.FILL_MERGER and merge_now == "":
@@ -818,10 +827,14 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 			tail += 1
 	if tail == 0:
 		return false
+	var joins: WorldJoins = _flow.get(&"world_joins") as WorldJoins
 	while head < tail:
 		var room: int = _hops_queue[head]
 		head += 1
 		for bridge in map.bridges():
+			# A join between biomes still sealed or hidden is no way (open-world OW11b).
+			if joins != null and not joins.passable(bridge):
+				continue
 			for end in 2:
 				if map.end_room(bridge, end) == room:
 					var other: int = map.end_room(bridge, 1 - end)

@@ -62,9 +62,10 @@ func _registry() -> Node:
 
 
 ## The map the generator makes for `definition` on `seed` for `players`, as the area should have it.
-func _map_of(definition: RunDefinition, seed_value: int, players: int = 1) -> BiomeMap:
+## The run's world for `definition` and a seed (open-world OW11b: the run plays it whole).
+func _world_of(definition: RunDefinition, seed_value: int, players: int = 1) -> WorldMap:
 	var registry: Node = _registry()
-	return BiomeGenerator.generate(definition, registry.call("run_content") as RunContent, registry.call("run_shapes", definition) as Dictionary, Sim.seeded(seed_value), players)
+	return WorldGenerator.generate(definition, registry.call("run_content") as RunContent, registry.call("run_shapes", definition) as Dictionary, Sim.seeded(seed_value), players)
 
 
 func _crypt() -> RunDefinition:
@@ -79,11 +80,17 @@ func test_a_run_begun_makes_its_map_and_tells_each_room_s_fight() -> void:
 	check(map != null and map.is_made(), "the crypt run's map is made")
 	if map == null:
 		return
-	check_equal(SimHash.of(map), SimHash.of(_map_of(_crypt(), 41)), "the map is the generator's for the run's seed")
+	var world: WorldMap = _world_of(_crypt(), 41)
+	check_equal(SimHash.of(map), SimHash.of(world.combined()), "the map is the run's world for its seed, played whole (open-world OW11b)")
+	check(map.biome_count() > 1, "a world of more than one biome")
 	check_equal(answers.size(), map.rooms() + 1, "a fight a room, then the map")
-	var rules: MapRules = _crypt().biomes[0]
 	var side_fights: int = 0
 	for room in mini(map.rooms(), answers.size()):
+		# Each room by its own biome's rules and map (its number in it: the world's less its first).
+		var of_biome: int = map.biome_of(room)
+		var rules: MapRules = _crypt().biomes[of_biome]
+		var own: BiomeMap = world.biome_maps[of_biome]
+		var local: int = room - map.first_room(of_biome)
 		var told: Array = answers[room]
 		check_equal(told[0], &"filled", "room %d: its fight first" % room)
 		check_equal(told[1], room, "room %d: by its number" % room)
@@ -93,7 +100,7 @@ func test_a_run_begun_makes_its_map_and_tells_each_room_s_fight() -> void:
 		var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, map.room_scales[room])) if not enemies.is_empty() else [0, 0, 0.0]
 		check_equal([told[4], told[5]], [pace[0], pace[1]], "room %d: its pace, by its scaled budget" % room)
 		# Open-world OW2: a fight off the way to the boss is told with the biome's off_way_loot.
-		check_equal(told[7], BiomeGenerator.loot_scales(map, rules, (_registry().call("run_content") as RunContent))[room], "room %d: its loot scale" % room)
+		check_equal(told[7], BiomeGenerator.loot_scales(own, rules, (_registry().call("run_content") as RunContent))[local], "room %d: its loot scale" % room)
 		side_fights += 1 if told[7] > 1.0 else 0
 	check(side_fights > 0, "some fight off the way is richer (%d)" % side_fights)
 	check(map.enemies_of(0).is_empty(), "the start room holds no fight")
@@ -130,7 +137,9 @@ func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly(
 					check((staffs[at] as Array).is_empty(), "room %d: no staff for one that is no elite" % room)
 					continue
 				elites_seen += 1
-				var depth: int = map.depths[room]
+				# Its depth in its own biome (open-world OW11b), keyed by its world-wide number.
+				var own: BiomeMap = _world_of(_crypt(), seed_value).biome_maps[map.biome_of(room)]
+				var depth: int = own.depths[room - map.first_room(map.biome_of(room))]
 				var want: Array = EliteStaffs.rows_of(rules, cards, tick.sim, room, depth, filled)
 				filled += EliteStaffs.count_at(depth)
 				check_equal(staffs[at], want, "room %d: the elite's staffs by its depth %d, counted on" % [room, depth])
@@ -263,8 +272,8 @@ func test_the_map_is_made_by_the_rules_the_run_s_unlocks_leave() -> void:
 		check(map != null and map.is_made(), "seed %d: made" % seed_value)
 		if map == null:
 			continue
-		check_equal(SimHash.of(map), SimHash.of(_map_of(definition.changed_by(unlocked), seed_value, 2)), "seed %d: the changed rules' map" % seed_value)
-		var plain: BiomeMap = _map_of(definition, seed_value, 2)
+		check_equal(SimHash.of(map), SimHash.of(_world_of(definition.changed_by(unlocked), seed_value, 2).combined()), "seed %d: the changed rules' map" % seed_value)
+		var plain: BiomeMap = _world_of(definition, seed_value, 2).combined()
 		var deepest: int = map.room_kinds.find(&"boss")
 		check(map.room_scales[deepest] > plain.room_scales[deepest], "seed %d: the player curve's change in the rooms' scale" % seed_value)
 		# The same seed with none unlocked: a guest's run, whatever its own save holds.

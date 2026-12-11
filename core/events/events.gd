@@ -680,6 +680,13 @@ signal piece_unlaid(room: int)
 ## the foes' drops lying a biome (`LOOT_LYING_MOST`), the biome a row lies in by its position. The
 ## map's, not state. Heard by items.
 signal biome_areas_told(areas: Array[Rect2])
+## Sender: flow (open-world OW11b, `WorldJoins`). The joins between a world's biomes as they stand:
+## `sealed` the pieces (the world map's numbers, rooms then bridges) of the main joins still sealed
+## (their near biome's boss alive), `mouths` their mouths in the world (two a sealed piece, in its
+## order), `hidden` the pieces of the hidden joins not shown yet (on no map, never drawn); told as it
+## changes and `again` after a restore or a world begun (empty lists: no joins, the hub, a row run, a
+## world of one biome). The map's and Flow's state, never read back. Heard by feel.
+signal world_joins_shown(sealed: PackedInt32Array, mouths: Array[Rect2], hidden: PackedInt32Array, again: bool)
 ## Sender: core/spells (ground cover GC5, rule 5). An element of a spell touched the floor: `element`
 ## (a card id, &"fire") within `radius` of `at`, by the actor `caster` (NO_PLAYER for none). Sent
 ## where a blast or a pulse's ring goes off, as a pool lies and on each of its ticks

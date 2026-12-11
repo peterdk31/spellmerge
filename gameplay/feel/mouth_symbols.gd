@@ -171,8 +171,11 @@ func _wanted(mouth: int) -> int:
 	return RoomKind.SYMBOL_SIDE
 
 
-## False while mouth `mouth`'s sign waits for a secret room not yet opened (`_waits_on`).
+## False while mouth `mouth`'s sign waits for a secret room not yet opened (`_waits_on`), and while
+## it is on a hidden join between biomes not shown yet (open-world OW11b).
 func _shown(mouth: int) -> bool:
+	if pieces != null and pieces.is_join_hidden(_walkway[mouth]):
+		return false
 	return _waits_on[mouth] < 0 or (pieces != null and pieces.is_opened(_waits_on[mouth]))
 
 

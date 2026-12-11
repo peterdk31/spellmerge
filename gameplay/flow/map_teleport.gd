@@ -38,7 +38,7 @@ const SEATS: int = 4
 const ARRIVE_SECONDS: float = 0.6
 const ARRIVE_STYLE: StringName = &"materialize"
 
-const DERIVED: Array[StringName] = [&"events", &"_told", &"_told_why"]
+const DERIVED: Array[StringName] = [&"events", &"_told", &"_told_why", &"_none_told"]
 ## Why a seat may not go (`why_not`, `teleport_reason_shown`): nothing stops it (or no room is cleared
 ## to go to), in a fight or sealed in, down or leaving, driving another body.
 const WHY_NONE: StringName = &""
@@ -49,8 +49,10 @@ const WHY_DRIVING: StringName = &"driving"
 var events: EventBus = null
 ## By seat: the room a pick waits to teleport to until it is laid (NONE: none).
 var waiting: PackedInt32Array = PackedInt32Array([NONE, NONE, NONE, NONE])
-## By seat: the rooms it was last told it may go to, as a bit a room (-1: none told yet).
-var _told: PackedInt64Array = PackedInt64Array([NONE, NONE, NONE, NONE])
+## By seat: the rooms it was last told it may go to, in room order (a world's every room, open-world
+## OW11b), and whether nothing was told yet (`_none_told`).
+var _told: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+var _none_told: PackedByteArray = PackedByteArray([1, 1, 1, 1])
 ## By seat: why it may not go, as last told (`teleport_reason_shown`).
 var _told_why: Array[StringName] = [WHY_NONE, WHY_NONE, WHY_NONE, WHY_NONE]
 
@@ -58,7 +60,9 @@ var _told_why: Array[StringName] = [WHY_NONE, WHY_NONE, WHY_NONE, WHY_NONE]
 ## Every hint forgotten and told empty (the biome left, a snapshot restored): the next `tell` says
 ## each seat's again.
 func forget() -> void:
-	_told.fill(NONE)
+	for seat in SEATS:
+		_told[seat] = PackedInt32Array()
+	_none_told.fill(1)
 	_told_why.fill(WHY_NONE)
 	if events != null:
 		for seat in SEATS:
@@ -103,13 +107,15 @@ static func why_not(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap
 	return WHY_NONE
 
 
-## The rooms `wizard` may teleport to now, as a bit a room (0 when it may not go at all).
-static func rooms_for(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap) -> int:
+## The rooms `wizard` may teleport to now, in room order (none when it may not go at all): any
+## cleared room of any biome of the world (open-world OW11b).
+static func rooms_for(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap) -> PackedInt32Array:
 	if not may_go(wizard, driven, life, map):
-		return 0
-	var rooms: int = life.rooms_with(RoomLife.CLEARED)
-	if wizard.room >= 0 and wizard.room < 63:
-		rooms &= ~(1 << wizard.room)
+		return PackedInt32Array()
+	var rooms: PackedInt32Array = life.rooms_with(RoomLife.CLEARED)
+	var own: int = rooms.find(wizard.room) if wizard.room >= 0 else -1
+	if own >= 0:
+		rooms.remove_at(own)
 	return rooms
 
 
@@ -124,25 +130,23 @@ func tell(wizard_of: Callable, driven: Array[Node2D], biome: BiomeWorld, life: R
 			_told_why[seat] = why
 			if events != null:
 				events.teleport_reason_shown.emit(seat, why)
-		var rooms: int = rooms_for(wizard, body, life, biome.map)
-		if rooms == _told[seat]:
+		var rooms: PackedInt32Array = rooms_for(wizard, body, life, biome.map)
+		if _none_told[seat] == 0 and rooms == _told[seat]:
 			continue
 		_told[seat] = rooms
+		_none_told[seat] = 0
 		if events == null:
 			continue
-		var numbers := PackedInt32Array()
 		var middles := PackedVector2Array()
-		for room in mini(life.rooms(), 63):
-			if rooms & (1 << room) != 0:
-				numbers.append(room)
-				middles.append(biome.room_rect(room).get_center())
-		events.teleport_rooms_shown.emit(seat, numbers, middles)
+		for room: int in rooms:
+			middles.append(biome.room_rect(room).get_center())
+		events.teleport_rooms_shown.emit(seat, rooms, middles)
 
 
 ## Teleport seat `seat`'s `wizard` to `room` if it may (see the class doc): put at `at` (clear
 ## ground in the room, found by the caller) and materializing there. True when it went.
 func go(seat: int, wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap, room: int, at: Vector2) -> bool:
-	if room < 0 or room >= 63 or rooms_for(wizard, driven, life, map) & (1 << room) == 0:
+	if room < 0 or not rooms_for(wizard, driven, life, map).has(room):
 		return false
 	arrive(seat, wizard, at, events)
 	return true

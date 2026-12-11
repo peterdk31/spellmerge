@@ -58,6 +58,12 @@ extends CanvasLayer
 ## rises in by rows as a symbol does, and sinks out by rows once its gate is passed. With every map shut
 ## (or told again after a restore) it is drawn as it stands.
 ##
+## **Joins between biomes** (open-world OW11b, Feel's room hearing: Flow's `world_joins_shown`): a
+## hidden join is never drawn while hidden (as if there were none), and draws as any bridge once shown;
+## a main join still sealed carries a small seal over its middle (SEAL_SIDE map pixels, the stone's
+## shadow round its light), which rises in by rows and sinks out by rows as it opens, a row a frame at
+## FPS (drawn as it stands with every map shut or told again).
+##
 ## **The pick** (the large map's only): the room the HUD picked is outlined in the seat's colour
 ## (PICK_STAGES), and beside it, on each side whose d-pad arm leads somewhere (`map_pick_changed`'s
 ## `ways`), a small arrow pointing that arm's way, slid along that side toward the room it leads to,
@@ -210,6 +216,9 @@ var _read_again: int = 0
 ## By place: its need mark's rows shown (0 ... GateMarks.MARK_SIDE) and its light stage (0 dimmed ...
 ## GateMarks.LIT); the marks' `told_again` read last.
 var _mark_rows: PackedInt32Array = PackedInt32Array()
+## By place: a sealed join's seal rows shown (0 ... SEAL_SIDE), and the joins' telling again read last.
+var _seal_rows: PackedInt32Array = PackedInt32Array()
+var _joins_again: int = 0
 var _mark_lit: PackedInt32Array = PackedInt32Array()
 var _marks_again: int = 0
 ## The wizards' places and colours this frame (world pixels; INF: none), by seat.
@@ -230,6 +239,8 @@ var _stone: PackedColorArray = Palette.shades_of(&"stone")
 const SENSED_STAGES: int = 3
 ## The stages a piece's shape comes in by on an open map: a quarter of its pixels, half, all.
 const IN_STAGES: int = 3
+## A sealed join's seal on the map, map pixels a side (open-world OW11b).
+const SEAL_SIDE: int = 3
 var _sensed_shades: PackedColorArray = PackedColorArray([Palette.shades_of(&"stone")[0], Palette.shades_of(&"void")[0], Palette.shades_of(&"void")[1]])
 
 
@@ -494,6 +505,8 @@ func _secrets_found() -> int:
 ## True when bridge `bridge` is drawn: a seen room at one end, and both its rooms ones the map may
 ## draw (a secret room only once found, however it was seen).
 func _bridge_drawn(bridge: int) -> bool:
+	if pieces != null and pieces.is_join_hidden(bridge):
+		return false
 	var a: int = _ends[bridge * 2]
 	var b: int = _ends[bridge * 2 + 1]
 	return (_level(a) >= SHOWN or _level(b) >= SHOWN) and _may_draw(a) and _may_draw(b)
@@ -566,6 +579,12 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, vi
 		for place in _mark_rows.size():
 			_mark_rows[place] = _mark_rows_wanted(place)
 			_mark_lit[place] = _mark_lit_wanted(place)
+	var joins_again: int = pieces.joins_again() if pieces != null else 0
+	if joins_again != _joins_again:
+		# The joins told again (a world begun, a restore): their seals drawn as they stand.
+		_joins_again = joins_again
+		for place in _seal_rows.size():
+			_seal_rows[place] = _seal_rows_wanted(place)
 	for seat in ActorsScript.SEATS:
 		# The peek opens only once the button is held past a tap's time: a tap is the large map's, so
 		# it never flashes the peek first (the review's, 2026-12-08).
@@ -630,7 +649,7 @@ func is_moving() -> bool:
 		for place in _shade.size():
 			if _shade[place] != _shade_wanted(place) or _in[place] != _in_wanted(place) or _symbol_rows[place] != _rows_wanted(place) or _done[place] != _done_wanted(place):
 				return true
-			if _mark_rows[place] != _mark_rows_wanted(place) or _mark_lit[place] != _mark_lit_wanted(place):
+			if _mark_rows[place] != _mark_rows_wanted(place) or _mark_lit[place] != _mark_lit_wanted(place) or _seal_rows[place] != _seal_rows_wanted(place):
 				return true
 		for at in _sense_shade.size():
 			if _sense_shade[at] != _sense_wanted(at):
@@ -657,6 +676,7 @@ func advance() -> void:
 		_done[place] += signi(_done_wanted(place) - _done[place])
 		_mark_rows[place] += signi(_mark_rows_wanted(place) - _mark_rows[place])
 		_mark_lit[place] += signi(_mark_lit_wanted(place) - _mark_lit[place])
+		_seal_rows[place] += signi(_seal_rows_wanted(place) - _seal_rows[place])
 	for at in _sense_shade.size():
 		_sense_shade[at] += signi(_sense_wanted(at) - _sense_shade[at])
 
@@ -716,6 +736,16 @@ func _mark_rows_wanted(place: int) -> int:
 	return GateMarksScript.MARK_SIDE if marks != null and marks.shows(place) and draws_symbol(place) else 0
 
 
+## A sealed join's seal rows: whole over a main join between biomes still sealed whose bridge is drawn.
+func _seal_rows_wanted(place: int) -> int:
+	return SEAL_SIDE if pieces != null and pieces.is_join_sealed(place) and draws(place) else 0
+
+
+## Join `place`'s seal rows shown (for tests).
+func seal_rows_of(place: int) -> int:
+	return _seal_rows[place] if place >= 0 and place < _seal_rows.size() else 0
+
+
 ## A need mark lit while any seat holds what passes its gate, else dimmed.
 func _mark_lit_wanted(place: int) -> int:
 	return GateMarksScript.LIT if marks != null and marks.held(place) else 0
@@ -764,6 +794,7 @@ func _settle() -> void:
 		_done[place] = _done_wanted(place)
 		_mark_rows[place] = _mark_rows_wanted(place)
 		_mark_lit[place] = _mark_lit_wanted(place)
+		_seal_rows[place] = _seal_rows_wanted(place)
 	for at in _sense_shade.size():
 		_sense_shade[at] = _sense_wanted(at)
 
@@ -972,6 +1003,8 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 			KindSymbolScript.draw(canvas, _symbols[place], _symbol_shades[place], middle - Vector2(half, half), _symbol_rows[place], scale, RoomKind.SYMBOL_SIDE, _done[place])
 		if _mark_rows[place] > 0 and marks != null:
 			KindSymbolScript.draw(canvas, marks.pixels_of(place), marks.shades_of(place, _mark_lit[place]), mark_corner(origin, scale, place), _mark_rows[place], scale, GateMarksScript.MARK_SIDE)
+		if _seal_rows[place] > 0:
+			_draw_seal(canvas, origin, scale, place)
 	_draw_loot(canvas, seat, origin, scale)
 	_draw_pick(canvas, seat, origin, scale)
 	for wizard in ActorsScript.SEATS:
@@ -980,6 +1013,17 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 		var side: int = DOT * scale
 		var dot: Vector2 = origin + ((_wizard_at[wizard] - _area.position) / MAP_CELL).floor() * scale - Vector2(side / 2, side / 2)
 		_draw_pip(canvas, Rect2(dot, Vector2(side, side)), _wizard_colour[wizard])
+
+
+## A sealed join's seal over bridge `place`'s middle on a map at `origin` and `scale`: its rows shown
+## so far, the stone's shadow round its light.
+func _draw_seal(canvas: Control, origin: Vector2, scale: int, place: int) -> void:
+	var middle: Vector2 = origin + ((_rects[place].get_center() - _area.position) / MAP_CELL).floor() * scale
+	var corner: Vector2 = middle - Vector2(SEAL_SIDE / 2, SEAL_SIDE / 2) * scale
+	for row in _seal_rows[place]:
+		for column in SEAL_SIDE:
+			var middle_pixel: bool = row == SEAL_SIDE / 2 and column == SEAL_SIDE / 2
+			canvas.draw_rect(Rect2(corner + Vector2(column, row) * scale, Vector2(scale, scale)), _stone[2] if middle_pixel else Palette.OUTLINE)
 
 
 ## Where room `place`'s need mark's corner is drawn on a map at `origin` and `scale`: centred over its
@@ -1166,6 +1210,9 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 	_mark_rows.fill(0)
 	_mark_lit.resize(places)
 	_mark_lit.fill(0)
+	_seal_rows.resize(places)
+	_seal_rows.fill(0)
+	_joins_again = pieces.joins_again() if pieces != null else 0
 	_marks_again = marks.told_again if marks != null else 0
 	_ends.resize(places * 2)
 	_ends.fill(-1)

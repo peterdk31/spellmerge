@@ -1,0 +1,61 @@
+extends RefCounted
+## A made world as one hash, every row of it (tests/gameplay/run/test_world_pinned.gd,
+## tests/benchmark/world_make.gd): the world's own rows (levels, offsets, joins, pockets) and every
+## biome's and pocket's map, each by every script member it keeps, so a change to any roll, room,
+## bridge, fill or gate changes the hash. Made from the crypt's templates of `PINNED_ROOMS` alone
+## (`pinned_content`, `pinned_shapes`), so a room added to the crypt later changes no pinned world.
+
+## The crypt's templates when the worlds were pinned (2026-12-11, main 2d7c6ac).
+const PINNED_ROOMS: Array[StringName] = [
+	&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_05", &"arena_06", &"arena_07",
+	&"arena_08", &"arena_09", &"arena_10", &"arena_11", &"arena_12", &"arena_13", &"arena_14",
+	&"arena_15", &"arena_16", &"arena_17", &"arena_18", &"arena_19", &"arena_20", &"boss_broom",
+	&"crypt_bridge", &"crypt_bridge_192", &"crypt_bridge_64", &"crypt_bridge_96",
+	&"crypt_bridge_v128", &"crypt_bridge_v192", &"crypt_bridge_v64", &"crypt_bridge_v96",
+	&"crypt_challenge", &"crypt_corner_256x384", &"crypt_corner_320", &"crypt_corner_384x256",
+	&"crypt_fountain", &"crypt_lair", &"crypt_seam", &"crypt_seam_v", &"crypt_secret_a",
+	&"crypt_secret_b", &"crypt_shop", &"crypt_spellmerger", &"crypt_start", &"crypt_treasure",
+	&"crypt_treasure_b", &"crypt_treasure_c",
+]
+
+
+## The hash of everything `world` holds.
+static func world_hash(world: WorldMap) -> String:
+	return var_to_str(_rows(world)).md5_text()
+
+
+## Every script member of `object`, by name, its BiomeMaps read the same way.
+static func _rows(object: Object) -> Array:
+	var rows: Array = []
+	for property: Dictionary in object.get_property_list():
+		if (int(property.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0:
+			continue
+		var value: Variant = object.get(property.name)
+		if value is Array:
+			var listed: Array = []
+			for item: Variant in value:
+				listed.append(_rows(item) if item is Object else item)
+			value = listed
+		elif value is Object:
+			value = _rows(value)
+		rows.append([property.name, value])
+	return rows
+
+
+## `content` with only the crypt's templates of PINNED_ROOMS (every other biome's rooms kept).
+static func pinned_content(content: RunContent) -> RunContent:
+	var kept: Array[RoomBase] = []
+	for room: RoomBase in content.rooms:
+		if room.biome != &"crypt" or PINNED_ROOMS.has(room.id):
+			kept.append(room)
+	content.rooms = kept
+	return content
+
+
+## `shapes` with only PINNED_ROOMS'.
+static func pinned_shapes(shapes: Dictionary) -> Dictionary:
+	var kept: Dictionary = {}
+	for id: StringName in shapes:
+		if PINNED_ROOMS.has(id):
+			kept[id] = shapes[id]
+	return kept

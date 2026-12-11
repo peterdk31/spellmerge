@@ -54,14 +54,18 @@ enum Step { STYLE, PARENTS, PLACE, HIDDEN }
 ## The world of `definition`, made from `content` and `shapes` by `sim`'s chance for a run of
 ## `players` players. A world not made (`WorldMap.is_made` false) says why in `WorldMap.not_made`.
 static func generate(definition: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int = 1) -> WorldMap:
-	var world: WorldMap = _biomes_joined(definition, content, shapes, sim, players)
+	# What every try at a biome's or a pocket's map reads of its rules, worked out once for this
+	# making (`GrowthTables`).
+	var tables: Dictionary = {}
+	var world: WorldMap = _biomes_joined(definition, content, shapes, sim, players, tables)
 	# Its pocket worlds (open-world OW13), each under purposes of its own: out past every biome.
-	PocketMaker.add_pockets(world, definition, content, shapes, sim, players)
+	PocketMaker.add_pockets(world, definition, content, shapes, sim, players, tables)
 	return world
 
 
-## Steps 1 to 5 (the class doc): the biomes' maps, set side by side and joined.
-static func _biomes_joined(definition: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int) -> WorldMap:
+## Steps 1 to 5 (the class doc): the biomes' maps, set side by side and joined, their growths' tables
+## from the book `tables` (`GrowthTables.of`).
+static func _biomes_joined(definition: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int, tables: Dictionary) -> WorldMap:
 	var world := WorldMap.new()
 	if definition == null:
 		world.not_made = PackedStringArray(["No run definition."])
@@ -73,7 +77,7 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 	var count: int = definition.world_biomes()
 	var maps: Array[BiomeMap] = []
 	for index in count:
-		var map: BiomeMap = BiomeGenerator.made_biome(definition, index, content, shapes, sim, players, index > 0)
+		var map: BiomeMap = BiomeGenerator.made_biome(definition, index, content, shapes, sim, players, index > 0, 0, tables)
 		if not map.is_made():
 			world.not_made = map.not_made
 			return world
@@ -91,6 +95,7 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 		layout.sim = sim
 		layout.players = players
 		layout.remade = remade
+		layout.tables = tables
 		why = layout.lay()
 		if why == "":
 			return layout.world
@@ -98,7 +103,7 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 		# every biome before it kept as made.
 		var failed: int = layout.failed
 		remade[failed] += 1
-		var map: BiomeMap = BiomeGenerator.made_biome(definition, failed, content, shapes, sim, players, true, remade[failed])
+		var map: BiomeMap = BiomeGenerator.made_biome(definition, failed, content, shapes, sim, players, true, remade[failed], tables)
 		if not map.is_made():
 			why = "; ".join(map.not_made)
 			break
@@ -233,7 +238,7 @@ static func border_room(map: BiomeMap, room: int, rules: MapRules, content: RunC
 ## One attempt's world as its biomes are set side by side: a generator's scratch, never state.
 class Layout:
 	extends RefCounted
-	const DERIVED: Array[StringName] = [&"definition", &"content", &"shapes", &"maps", &"dice", &"world", &"crossings", &"room_rects", &"bridge_rects", &"free_sockets", &"gap", &"placed_rooms", &"placed_owners", &"placed_bridges", &"taken", &"failed", &"sim", &"players", &"remade"]
+	const DERIVED: Array[StringName] = [&"definition", &"content", &"shapes", &"maps", &"dice", &"world", &"crossings", &"room_rects", &"bridge_rects", &"free_sockets", &"gap", &"placed_rooms", &"placed_owners", &"placed_bridges", &"taken", &"failed", &"sim", &"players", &"remade", &"tables"]
 
 	var definition: RunDefinition = null
 	var content: RunContent = null
@@ -263,6 +268,8 @@ class Layout:
 	var sim: Sim = null
 	var players: int = 1
 	var remade: PackedInt32Array = PackedInt32Array()
+	## The book of `GrowthTables` the world's making shares.
+	var tables: Dictionary = {}
 
 	func _init(of_definition: RunDefinition, of_content: RunContent, of_shapes: Dictionary, of_maps: Array[BiomeMap], of_dice: MapDice) -> void:
 		definition = of_definition
@@ -417,7 +424,7 @@ class Layout:
 		avoid_pieces.append(Rect2(join_rect.position - origin, join_rect.size))
 		var made_try := PackedInt32Array([0])
 		for candidate in GROWN_CANDIDATES:
-			var grown: BiomeMap = BiomeGenerator.grown_toward(definition, biome, content, shapes, sim, players, remade[biome] if biome < remade.size() else 0, start, entrance[1], targets, avoid_rooms, avoid_pieces, made_try[0] + (1 if candidate > 0 else 0), made_try)
+			var grown: BiomeMap = BiomeGenerator.grown_toward(definition, biome, content, shapes, sim, players, remade[biome] if biome < remade.size() else 0, start, entrance[1], targets, avoid_rooms, avoid_pieces, made_try[0] + (1 if candidate > 0 else 0), made_try, tables)
 			if grown == null:
 				break
 			var grown_offset: Vector2 = origin - grown.room_places[0]

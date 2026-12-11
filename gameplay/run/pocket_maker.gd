@@ -44,8 +44,9 @@ static func is_shard(source: int) -> bool:
 
 ## Every pocket of `world` added to it (`WorldMap.add_pocket`): its secret rooms' portals rolled, then
 ## the start biome's shard pockets, each map made and placed (the class doc). `definition`'s biomes'
-## rules, `content`, `shapes` and `sim` as the world was made with, for `players` players.
-static func add_pockets(world: WorldMap, definition: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int = 1) -> void:
+## rules, `content`, `shapes` and `sim` as the world was made with, for `players` players. `tables`:
+## the book of `GrowthTables` the world's making shares (empty: this call's).
+static func add_pockets(world: WorldMap, definition: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int = 1, tables: Dictionary = {}) -> void:
 	if world == null or not world.is_made() or definition == null:
 		return
 	var sources := PackedInt32Array()
@@ -77,7 +78,7 @@ static func add_pockets(world: WorldMap, definition: RunDefinition, content: Run
 	var y: float = area.end.y + GAP
 	for at in sources.size():
 		var rules: MapRules = definition.biomes[hosts[at]].pocket_rules
-		var made: BiomeMap = BiomeGenerator.made_pocket(definition, rules, sources[at], content, shapes, sim, players)
+		var made: BiomeMap = BiomeGenerator.made_pocket(definition, rules, sources[at], content, shapes, sim, players, tables)
 		if not made.is_made():
 			push_warning("PocketMaker: no pocket for source %d: %s" % [sources[at], "; ".join(made.not_made)])
 			continue

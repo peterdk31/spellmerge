@@ -23,6 +23,12 @@ extends RefCounted
 ##   workers, `threads/godot_pool_size`), so its pieces run on them too (perf plan F5, measured in
 ##   headless Chromium: Feel's step 0.24 to 0.29 ms lower a frame in each of three paired runs of the
 ##   web stress scene, the tick and the frame the same within their noise).
+## - **A job beside the frames** (`start_beside`, `is_done`, `wait`; the crossing task of 2026-12-11):
+##   one long job that is no frame's piece (a piece's ground drawn ahead, `ground/ground_drawings.gd`)
+##   runs on a worker thread while the frames go on, under the same rules (it writes only its own
+##   result, touches no node, tree, texture or RenderingServer). Only where pieces run on threads by
+##   default (`default_threaded`): elsewhere none is started and its caller does the work when it is
+##   needed, as before.
 ## View only: nothing here touches the simulation.
 
 ## The fewest cores on which Feel's pieces run on the worker threads by default (`threads_by_default`).
@@ -54,6 +60,26 @@ static func default_threaded() -> bool:
 ## answer on #917, 2026-11-22: on fewer, the workers take the cores the rest of the frame needs).
 static func threads_by_default(has_threads: bool, cores: int) -> bool:
 	return has_threads and cores >= CORES_FOR_THREADS
+
+
+## `job` started on a worker thread beside the frames (the class doc); its task, or -1 where none
+## may be started (`default_threaded` false): the caller does the work itself.
+static func start_beside(job: Callable) -> int:
+	if not default_threaded():
+		return -1
+	return WorkerThreadPool.add_task(job, false, "Feel beside the frames")
+
+
+## True when the job beside the frames `task` is done (a task of -1 never started: done).
+static func is_done(task: int) -> bool:
+	return task < 0 or WorkerThreadPool.is_task_completed(task)
+
+
+## The calling thread waits until the job beside the frames `task` is done, and the task is let go
+## (every started task is waited for once).
+static func wait(task: int) -> void:
+	if task >= 0:
+		WorkerThreadPool.wait_for_task_completion(task)
 
 
 ## Run `job` (taking a piece's number, 0 to `count` - 1) on every piece, on the threads while

@@ -13,9 +13,21 @@ extends Node
 ##   frame has spent less than `BUDGET_USEC` on them, so the pieces far off are drawn over the frames
 ##   after the start, long before a wizard can walk to them.
 ##
+## A job may say when it is ready (`want`'s `ready`): one that is not (its piece's ground still being
+## drawn on a worker thread, `ground/ground_drawings.gd`) waits in the second pass, which then does
+## none of it rather than draw it on the game's thread; in the first it is done at once all the same.
+##
+## **Looked at ahead** (the crossing task of 2026-12-11): a part names each piece of the world once
+## with what prepares its looks (`ahead`: the ground's drawing started on a worker thread), and every
+## frame (`look_ahead`) a piece that comes within `AHEAD_REACH` of a wizard (Flow's laying distance,
+## `LAY_REACH`, and `AHEAD` more) is prepared, once until it goes out past `AHEAD_REACH` +
+## `AHEAD_LEAVE` again. So its looks are mostly ready before the simulation lays it. Only a speed-up:
+## a piece laid before (a teleport, a join) is drawn as above, at once where it can be seen. The
+## wizards' places are read from the actor table's view, never written; nothing goes back to Flow.
+##
 ## With no picture (no camera yet, or a test with none) nothing can be told apart, so every job is
-## done at once. A new world (`room_built` of the first room) drops the last world's jobs: their
-## pieces are gone. Heard before the parts that hand it jobs (Feel adds it first).
+## done at once. A new world (`room_built` of the first room) drops the last world's jobs and the
+## pieces looked at ahead: they are gone. Heard before the parts that hand it jobs (Feel adds it first).
 ##
 ## View only: a job draws, it never changes what the simulation reads, and it runs on Feel's own
 ## frames, never in the tick (AGENTS.md, "One clock": drawing may use its own frames).
@@ -26,6 +38,14 @@ const EventsScript := preload("res://core/events/events.gd")
 const READY_MARGIN: float = 0.5
 ## The time a frame spends on far pieces past the first job (µs).
 const BUDGET_USEC: int = 6000
+## Flow's laying distance (`PieceLaying.LAY_DISTANCE`, world px; Feel names no other area, so it is
+## written here and tests/gameplay/feel/test_laid_looks.gd holds the two the same), how much farther a
+## piece's looks are prepared (about a second of a wizard's dash), and how much farther still it goes
+## before it may be prepared again.
+const LAY_REACH: float = 1472.0
+const AHEAD: float = 1024.0
+const AHEAD_REACH: float = LAY_REACH + AHEAD
+const AHEAD_LEAVE: float = 512.0
 
 ## The bus (Feel's; null in a test that hands jobs itself).
 var events: EventsScript = null
@@ -34,10 +54,20 @@ var deferred: bool = true
 ## How many jobs were done, and how many of those after the frame they were handed over in.
 var done: int = 0
 var done_later: int = 0
+## How many pieces' looks were prepared ahead (`look_ahead`).
+var prepared: int = 0
 
 ## The jobs waiting, in the order handed over, and each one's piece's box in the world.
 var _jobs: Array[Callable] = []
 var _boxes: Array[Rect2] = []
+## Each job's readiness (an empty Callable: always ready), by the same index.
+var _ready_of: Array[Callable] = []
+## The pieces looked at ahead, by their number (`ahead`): an index into the arrays below.
+var _ahead_at: Dictionary = {}
+var _ahead_boxes: Array[Rect2] = []
+var _ahead_prepare: Array[Callable] = []
+## By the same index: 1 once prepared, until it goes out of reach again.
+var _ahead_done: PackedByteArray = PackedByteArray()
 
 
 func _ready() -> void:
@@ -52,13 +82,56 @@ func _on_room_built(_room_id: StringName, number: int, _layout_root: Node) -> vo
 
 
 ## Do `job` for a piece whose box in the world is `box`: at once when nothing waits for a frame
-## (`deferred` off), else at the next `step` that reaches it.
-func want(box: Rect2, job: Callable) -> void:
+## (`deferred` off), else at the next `step` that reaches it. `ready` (if given) says whether it may be
+## done in the second pass (the class doc).
+func want(box: Rect2, job: Callable, ready: Callable = Callable()) -> void:
 	if not deferred:
 		_run(job)
 		return
 	_jobs.append(job)
 	_boxes.append(box)
+	_ready_of.append(ready)
+
+
+## Piece `number` of this world, whose box in the world is `box`, has its looks prepared by `prepare`
+## when it comes near a wizard (`look_ahead`). A piece named again keeps its first naming (a piece
+## laid again is the same piece).
+func ahead(number: int, box: Rect2, prepare: Callable) -> void:
+	if _ahead_at.has(number):
+		return
+	_ahead_at[number] = _ahead_boxes.size()
+	_ahead_boxes.append(box)
+	_ahead_prepare.append(prepare)
+	_ahead_done.append(0)
+
+
+## How many pieces are looked at ahead.
+func ahead_count() -> int:
+	return _ahead_boxes.size()
+
+
+## Once a drawn frame, before `step`: every piece within AHEAD_REACH of the first `count` of `points`
+## (the wizards' places) not yet prepared is prepared, and one gone past AHEAD_REACH + AHEAD_LEAVE of
+## them all may be again. How many were prepared.
+func look_ahead(points: PackedVector2Array, count: int) -> int:
+	var started: int = 0
+	for at in _ahead_boxes.size():
+		var box: Rect2 = _ahead_boxes[at]
+		var nearest: float = INF
+		for k in mini(count, points.size()):
+			var point: Vector2 = points[k]
+			nearest = minf(nearest, (point.clamp(box.position, box.end) - point).length_squared())
+		if _ahead_done[at] == 0:
+			if nearest <= AHEAD_REACH * AHEAD_REACH:
+				_ahead_done[at] = 1
+				var prepare: Callable = _ahead_prepare[at]
+				if prepare.is_valid():
+					prepare.call()
+				started += 1
+		elif nearest > (AHEAD_REACH + AHEAD_LEAVE) * (AHEAD_REACH + AHEAD_LEAVE):
+			_ahead_done[at] = 0
+	prepared += started
+	return started
 
 
 ## How many jobs wait.
@@ -94,7 +167,10 @@ func step(picture: Rect2) -> int:
 			at += 1
 	var middle: Vector2 = picture.get_center()
 	while not _jobs.is_empty() and (count == 0 or Time.get_ticks_usec() - began < BUDGET_USEC):
-		_take(_nearest(middle))
+		var next: int = _nearest(middle)
+		if next < 0:
+			break
+		_take(next)
 		count += 1
 	done_later += count
 	return count
@@ -110,29 +186,42 @@ func finish() -> int:
 	return count
 
 
-## Every waiting job dropped (a new world).
+## Every waiting job and every piece looked at ahead dropped (a new world).
 func drop_all() -> void:
 	_jobs.clear()
 	_boxes.clear()
+	_ready_of.clear()
+	_ahead_at.clear()
+	_ahead_boxes.clear()
+	_ahead_prepare.clear()
+	_ahead_done.resize(0)
 
 
-## The waiting job whose piece's box is nearest `point` (the first handed over among equals).
+## The ready waiting job whose piece's box is nearest `point` (the first handed over among equals);
+## -1 when none is ready.
 func _nearest(point: Vector2) -> int:
-	var best: int = 0
+	var best: int = -1
 	var best_distance: float = INF
 	for at in _boxes.size():
 		var box: Rect2 = _boxes[at]
 		var distance: float = (point.clamp(box.position, box.end) - point).length_squared()
-		if distance < best_distance:
+		if distance < best_distance and _is_ready(at):
 			best_distance = distance
 			best = at
 	return best
+
+
+## True when job `at` may be done in the second pass.
+func _is_ready(at: int) -> bool:
+	var ready: Callable = _ready_of[at]
+	return not ready.is_valid() or bool(ready.call())
 
 
 func _take(at: int) -> void:
 	var job: Callable = _jobs[at]
 	_jobs.remove_at(at)
 	_boxes.remove_at(at)
+	_ready_of.remove_at(at)
 	_run(job)
 
 

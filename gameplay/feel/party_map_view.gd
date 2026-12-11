@@ -1285,18 +1285,18 @@ static func floor_of(grid: RoomGrid, place: int) -> ImageTexture:
 	var h: int = ceili(rect.size.y / MAP_CELL)
 	if w <= 0 or h <= 0:
 		return null
-	# White where the place's floor is, clear elsewhere: its bytes written, then made one image.
+	# White where the place's floor is (`RoomGrid.floor_mask`), clear elsewhere: its bytes written,
+	# then made one image.
+	var mask: PackedByteArray = grid.floor_mask(place, rect, w, h, MAP_CELL)
 	var data := PackedByteArray()
 	data.resize(w * h * 4)
 	var any: bool = false
-	for y in h:
-		for x in w:
-			var at: Vector2 = rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * MAP_CELL
-			if grid.place_at(at) == place and (grid.cell_at(at) & RoomGrid.ROOM_CELL) == 0 and not grid.is_hole(at):
-				var byte: int = (y * w + x) * 4
-				data[byte] = 255
-				data[byte + 1] = 255
-				data[byte + 2] = 255
-				data[byte + 3] = 255
-				any = true
+	for cell in mask.size():
+		if mask[cell] != 0:
+			var byte: int = cell * 4
+			data[byte] = 255
+			data[byte + 1] = 255
+			data[byte + 2] = 255
+			data[byte + 3] = 255
+			any = true
 	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)) if any else null

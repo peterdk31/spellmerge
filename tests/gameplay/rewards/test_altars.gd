@@ -460,3 +460,35 @@ func test_a_cards_level_prices_it_at_an_altar_and_in_a_sale() -> void:
 	_world.bus.card_sell_requested.emit(0, &"bolt", 3)
 	_tick()
 	check_equal(_sell_refused.back(), [0, Altars.REFUSED_NO_CARD], "a level it holds none of: refused")
+
+
+## Each shop counts its own rolls (2026-12-11, #1259): keyed by its room as before and counted by its
+## own counters, so a shop's stock is the same whether another shop was stocked before it or not, and
+## a reroll at one shop counts on that shop alone.
+func test_each_shop_counts_its_own_rolls_and_shifts_no_other() -> void:
+	var registry: Node = root.get_node("Registry")
+	var content: RunContent = registry.call(&"run_content")
+	var table := registry.call(&"get_resource", RewardsScript.TABLES, &"shelf") as RewardTable
+	var shop_room: int = 7
+	var other_room: int = 23
+	var alone := Altars.new()
+	alone.stock(shop_room, &"shelf", table, SHOP_SPOTS, Vector2.ZERO, Sim.seeded(5), content.cards, PackedFloat64Array(), registry)
+	var after_other := Altars.new()
+	var sim: Sim = Sim.seeded(5)
+	after_other.stock(other_room, &"shelf", table, SHOP_SPOTS, Vector2.ZERO, sim, content.cards, PackedFloat64Array(), registry)
+	after_other.stock(shop_room, &"shelf", table, SHOP_SPOTS, Vector2.ZERO, sim, content.cards, PackedFloat64Array(), registry)
+	check_equal(_stock_of(after_other, shop_room), _stock_of(alone, shop_room), "a shop's stock is the same with another stocked before it")
+	check_equal(after_other.shop_rolls[after_other.shop_of(shop_room)], alone.shop_rolls[alone.shop_of(shop_room)], "counted by its own counters")
+	var before: PackedInt32Array = after_other.shop_rolls.duplicate()
+	after_other.reroll_altar(after_other.altar_rooms.find(other_room), table, sim, content.cards, PackedFloat64Array(), registry)
+	check_equal(after_other.shop_rolls[after_other.shop_of(shop_room)], before[after_other.shop_of(shop_room)], "a reroll at the other shop never counts on this one")
+	check_equal(after_other.shop_rolls[after_other.shop_of(other_room)], before[after_other.shop_of(other_room)] + 1, "it counts on its own")
+
+
+## The items of room `room`'s shop in `altars`: each one's kind, id, count and price, in order.
+func _stock_of(altars: Altars, room: int) -> Array:
+	var out: Array = []
+	for at in altars.item_numbers.size():
+		if altars.item_rooms[at] == room:
+			out.append([altars.item_kinds[at], altars.item_ids[at], altars.item_counts[at], altars.item_prices[at]])
+	return out

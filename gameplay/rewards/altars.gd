@@ -32,7 +32,7 @@ extends RefCounted
 ## - **The reroll sign** (`reroll_shelf`, the owner's ask of 2026-11-19): for coins, every altar of its
 ##   shop stocked anew the same way, under the sign's purposes (keyed by the room, counted by its uses).
 ##
-## - **Each shop counts its own rolls** (the owner, 2026-12-11: the rest room's shop is keyed apart):
+## - **Each shop counts its own rolls** (2026-12-11):
 ##   keyed by its room and counted by its own counters (by its sign's index), so stocking or rerolling
 ##   one shop never shifts another's stock, whatever order a party visits them in.
 ##

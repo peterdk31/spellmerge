@@ -2,11 +2,12 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
-## 2026-12-11: the rest room's campfire and shop; no level tint; the Lower Vaults' unlock (owner decisions)
+## 2026-12-11: the rest room's campfire; no level tint; the Lower Vaults' unlock (owner decisions)
 
-- **The rest room** (each later biome's entrance, reached from the main join) holds **a campfire and a shop**; the Spellmerger stays something found inside the biome. Built as the kind's `holds` (`RoomKind.holds`: a fountain's pool, the campfire's heal, and a shop's shelf), laid at crypt_start's zones and kept as a fountain room's and a shop room's are, with the same table and prices. Each shop now counts its rolls by itself (keyed by its room as before), so the rest room's shop never shifts another shop's stock.
+- **The rest room** (each later biome's entrance, reached from the main join) holds **a campfire**, its heal: the kind's `holds` (`RoomKind.holds`), a fountain's pool laid at crypt_start's `fountain` zone and kept as a fountain room's is. **The campfire stays the fountain's pool** (the owner, after #1259's screenshots).
+- **No shop in the rest room** (the owner, after #1259, which built one): taken out again; the Spellmerger and the shops stay things found inside the biome. Kept from #1259: each shop counts its rolls by itself (keyed by its room as before), so stocking one shop never shifts another's stock.
 - **No level tint:** every crypt level looks the same.
-- **The Lower Vaults unlock once a run has downed both bosses, win or not:** `WorldRules.bosses_unlock` (the crypt's `world_lower_vaults`), told by the Run area (`unlock_gained`) and written by the HUD's save keeper to the slot in play, never by a machine playing a replay. The next world then holds three biomes. No unlock is shown anywhere yet (none was before).
+- **The Lower Vaults unlock once a run has downed both bosses, win or not:** `WorldRules.bosses_unlock` (the crypt's `world_lower_vaults`), told by the Run area (`unlock_gained`) and written by the HUD's save keeper to the slot in play, never by a machine playing a replay. The next world then holds three biomes. **The unlock is not shown** (the owner, after #1259): players discover it.
 - docs/milestones/open-world.md, "Biomes lie side by side" and "The world grows with progress".
 
 ## 2026-12-10: puzzle rooms, not puzzle gates; open rooms dropped (owner decisions)

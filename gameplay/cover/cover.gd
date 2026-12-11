@@ -135,6 +135,7 @@ func _ready() -> void:
 		push_warning("Cover: the Events autoload is missing, so the ground cover plays nothing.")
 		return
 	events.room_built.connect(_on_room_built)
+	events.piece_laid.connect(_on_piece_laid)
 	events.room_entered.connect(_on_room_entered)
 	events.floor_touched.connect(_on_floor_touched)
 	events.floor_passed.connect(_on_floor_passed)
@@ -273,6 +274,19 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_layouts.clear()
 		for other in range(1, _rooms.size()):
 			_rooms[other].unbind()
+	_lay_piece(room_id, number, layout_root)
+
+
+## A piece laid again round the players (open-world OW10a, `piece_laid`): its cover bound again from
+## its layout (the same cells: its state is kept), nothing of the world begun again.
+func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void:
+	if number >= 0:
+		_lay_piece(room_id, number, layout_root)
+
+
+## Piece `number`'s cover worked out from `layout_root` and bound (its state sized only when empty),
+## then every cell not at rest told to the view.
+func _lay_piece(room_id: StringName, number: int, layout_root: Node) -> void:
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
 	var laid: CoverLayout = CoverLayout.of_piece(layout_root, room, kinds())
 	while _layouts.size() <= number:

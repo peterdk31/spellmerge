@@ -661,6 +661,25 @@ signal room_entered(room_id: StringName, room: int)
 ## In a biome the layout is placed where the piece stands (its `position`, and its mirroring's meta,
 ## `PieceShape.GROUND_MIRROR_META`), and one room's cover is played (Cover's, FIRST_ROOM's; CB3).
 signal room_built(room_id: StringName, room: int, layout_root: Node)
+## Sender: flow (open-world OW10a, docs/milestones/open-world.md, "Laid around the players"). A biome's
+## piece `room` (a room, or a bridge after the rooms) freed before was laid again round the players
+## (`BiomeWorld.lay_pieces`, at a tick's boundary or after a restore): `layout_root` is its layout
+## built again from its template and mirroring, at its place, its placements and zones still in it,
+## as `room_built` hands it. Its first laying was announced with the biome's (`room_built`, once a
+## piece): this tells only the parts that lay something onto the node or keep it (Feel's ground and
+## decals, the unseen rooms' layouts, the cover area's binding) to do so again. It changes no state.
+## Heard by feel and cover.
+signal piece_laid(room_id: StringName, room: int, layout_root: Node)
+## Sender: flow (open-world OW10a). A biome's piece `room` is freed (out of every party body's reach
+## and asleep for `PieceLaying.UNLAY_TICKS`): its layout node goes right after this is heard, so a
+## listener drops what it keeps of it (the unseen rooms' layouts, Feel's waiting looks for it). Its
+## state stays in every area. Heard by feel.
+signal piece_unlaid(room: int)
+## Sender: flow (open-world OW10a). The world's biomes' areas (world pixels, by biome; empty: none,
+## the hub and a row run), as a biome is laid and after a restore: the Items area keeps the cap of
+## the foes' drops lying a biome (`LOOT_LYING_MOST`), the biome a row lies in by its position. The
+## map's, not state. Heard by items.
+signal biome_areas_told(areas: Array[Rect2])
 ## Sender: core/spells (ground cover GC5, rule 5). An element of a spell touched the floor: `element`
 ## (a card id, &"fire") within `radius` of `at`, by the actor `caster` (NO_PLAYER for none). Sent
 ## where a blast or a pulse's ring goes off, as a pool lies and on each of its ticks

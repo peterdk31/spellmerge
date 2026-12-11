@@ -35,6 +35,18 @@ extends RefCounted
 ## fights. The grid gets every piece as a place (`RoomGrid.add_place`, the same numbers), where a
 ## seal holds (`RoomGrid.set_sealed`, Flow's), and the projectile manager the biggest room's side
 ## as what a growing shot grows to (`set_room_size`). Room state is Flow's (`RoomLife`).
+##
+## **Laid around the players** (open-world OW10a, docs/milestones/open-world.md, "Laid around the
+## players"): a whole lay (`lay`, and a restore's `rebuild_derived`) lays and announces every piece;
+## then only the pieces Flow's `PieceLaying` says are laid stay (`lay_pieces`): a piece freed loses
+## its layout node and its grid cells (they read as built walls, `RoomGrid.build_unlaid`: nothing
+## walks, falls or flies into it), never its places (every piece keeps its place in the grid, so a
+## sleeping body there keeps its room) nor any area's state. Laying a piece again builds its layout
+## from its template and mirroring and lays the grid again the one way a restore does (`_lay_grid`
+## over the restored bounds: the solid shots and footprints put back, no state touched), told to
+## Flow (`relaid`: `piece_laid`); a piece freed is told first (`unlaid`: `piece_unlaid`). A bridge is
+## laid only with both its rooms. What is where in every room (`room_places`) is read at the whole
+## lay and kept, laid or not.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -53,13 +65,21 @@ const BRIDGE_NODE: String = "Bridge%d"
 
 ## Not state: services, the world laid into, the nodes laid and the map they were laid from (a copy),
 ## and the templates' shapes (a cache), all laid again from the map (see the class doc).
-const DERIVED: Array[StringName] = [&"registry", &"projectiles", &"built", &"_into", &"_layouts", &"_laid", &"_shapes", &"_room_places"]
+## The pieces laid now (`lay_pieces`) and who is told of a piece laid again or freed are this
+## machine's too: the laid set is Flow's state (`PieceLaying`), laid again after a restore.
+const DERIVED: Array[StringName] = [&"registry", &"projectiles", &"built", &"relaid", &"unlaid", &"_into", &"_layouts", &"_laid", &"_shapes", &"_room_places", &"_laid_pieces"]
 
 var registry: RegistryScript = null
 var projectiles: ProjectileManagerScript = null
 ## Told each piece as it is laid (connected biomes CB3): `built.call(template, number, layout)`,
 ## before its placements and zones are taken out (Flow sends `room_built`). Unset: nobody is told.
 var built: Callable = Callable()
+## Told each piece laid again after it was freed (`lay_pieces`): `relaid.call(template, number,
+## layout)`, before its placements go (Flow sends `piece_laid`). Unset: nobody is told.
+var relaid: Callable = Callable()
+## Told each piece about to be freed (`lay_pieces`): `unlaid.call(number)`, its layout still there
+## (Flow sends `piece_unlaid`). Unset: nobody is told.
+var unlaid: Callable = Callable()
 ## The biome's map (null: none laid). The state.
 var map: BiomeMap = null
 var _into: Node2D = null
@@ -68,6 +88,8 @@ var _laid: BiomeMap = null
 var _shapes: Dictionary = {}
 ## What is where in each room laid, in the world (`room_places`).
 var _room_places: Array[RoomPlaces] = []
+## By piece, 1 where its layout and cells are laid now (`lay_pieces`; every piece after a whole lay).
+var _laid_pieces: PackedByteArray = PackedByteArray()
 
 
 ## Lay `new_map` into `into` (the world), replacing any biome laid before: the map is kept as the
@@ -95,6 +117,7 @@ func clear() -> void:
 			layout.free()
 	_layouts.clear()
 	_room_places.clear()
+	_laid_pieces.clear()
 	_laid = null
 	map = null
 
@@ -135,6 +158,113 @@ func room_places(room: int) -> RoomPlaces:
 ## How many places the biome has: its rooms, then its bridges (the grid's, `RoomGrid.add_place`).
 func places() -> int:
 	return map.rooms() + map.bridges() if map != null else 0
+
+
+## True while piece `piece` (a room, or a bridge after the rooms) is laid: its layout and its cells.
+func is_laid(piece: int) -> bool:
+	return piece >= 0 and piece < _laid_pieces.size() and _laid_pieces[piece] != 0
+
+
+## By piece, 1 where it is laid now.
+func laid_set() -> PackedByteArray:
+	return _laid_pieces.duplicate()
+
+
+## Every piece's world rectangle, rooms then bridges (the laying's boxes, `PieceLaying`).
+func piece_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if map == null:
+		return rects
+	for room in map.rooms():
+		rects.append(room_rect(room))
+	for bridge in map.bridges():
+		rects.append(bridge_rect(bridge))
+	return rects
+
+
+## Each bridge's two rooms (bridge * 2 + end).
+func bridge_ends() -> PackedInt32Array:
+	var ends := PackedInt32Array()
+	if map == null:
+		return ends
+	for bridge in map.bridges():
+		ends.append(map.end_room(bridge, 0))
+		ends.append(map.end_room(bridge, 1))
+	return ends
+
+
+## Lay exactly the pieces `want` says (by piece, 1 laid; a bridge only with both its rooms): each
+## laid one no longer wanted freed (told first, `unlaid`), each wanted one not laid built again from
+## its template and mirroring (told, `relaid`), then the grid laid again over the restored bounds
+## (`_lay_grid`, the restore's way: no state touched). The grid's other layers (seals, doors, gates)
+## are their areas' to tell again, as after a restore. Nothing when the set is the same, unless
+## `force` (the grid laid whole for the walls' readers: `lay_whole_grid`).
+func lay_pieces(want: PackedByteArray, force: bool = false) -> void:
+	if map == null:
+		return
+	if TreeLater.held():
+		push_error("BiomeWorld: pieces laid in the tick's steps, not at its boundary (TreeLater.lay, open-world OW10a).")
+	var next: PackedByteArray = _closed(want)
+	if next == _laid_pieces and not force:
+		return
+	for piece in next.size():
+		if _laid_pieces[piece] != 0 and next[piece] == 0:
+			if unlaid.is_valid():
+				unlaid.call(piece)
+			var layout: Node = _layouts[piece]
+			if layout != null and is_instance_valid(layout):
+				if layout.get_parent() != null:
+					layout.get_parent().remove_child(layout)
+				layout.free()
+			_layouts[piece] = null
+	for piece in next.size():
+		if _laid_pieces[piece] == 0 and next[piece] != 0:
+			_layouts[piece] = _place_piece(piece, _laid_before(next, piece), false)
+	_laid_pieces = next
+	_lay_grid(true, true)
+
+
+## The grid laid again as it lies (the pieces laid now) over the restored bounds: the laying's one
+## way (`lay_pieces`; a benchmark times it).
+func relay_grid() -> void:
+	if map != null:
+		_lay_grid(true, true)
+
+
+## The grid laid over the restored bounds as if every piece were laid, the layouts as they are: what
+## the walls' readers read of the whole map after a restore into the same map (Flow's; a restore of
+## another map has laid every piece already, `rebuild_derived`), before `lay_pieces` lays the pieces
+## laid (forced). Nothing when every piece is laid.
+func lay_whole_grid() -> void:
+	if map == null or not _laid_pieces.has(0):
+		return
+	var laid: PackedByteArray = _laid_pieces
+	_laid_pieces = PackedByteArray()
+	_laid_pieces.resize(places())
+	_laid_pieces.fill(1)
+	_lay_grid(true, true)
+	_laid_pieces = laid
+
+
+## `want` sized to the pieces, a bridge kept only with both its rooms.
+func _closed(want: PackedByteArray) -> PackedByteArray:
+	var next := PackedByteArray()
+	next.resize(places())
+	for piece in next.size():
+		next[piece] = 1 if piece < want.size() and want[piece] != 0 else 0
+	for bridge in map.bridges():
+		if next[map.rooms() + bridge] != 0 and (next[map.end_room(bridge, 0)] == 0 or next[map.end_room(bridge, 1)] == 0):
+			next[map.rooms() + bridge] = 0
+	return next
+
+
+## How many pieces before `piece` are laid in `laid`: where its layout goes among the world's children.
+static func _laid_before(laid: PackedByteArray, piece: int) -> int:
+	var count: int = 0
+	for before in piece:
+		if laid[before] != 0:
+			count += 1
+	return count
 
 
 ## The unmirrored shape of every template `of_map` names (template id to `PieceShape`), from the
@@ -264,24 +394,33 @@ func _lay_now(restored: bool) -> void:
 	_layouts.clear()
 	_room_places.clear()
 	shapes_of(map)
-	var at: int = 0
-	for room in map.rooms():
-		_layouts.append(_place(ROOM_NODE % room, map.room_templates[room], map.room_places[room], map.room_mirrors[room], at, room))
-		at += 1
-	for bridge in map.bridges():
-		_layouts.append(_place(BRIDGE_NODE % bridge, map.bridge_templates[bridge], map.bridge_places[bridge], map.bridge_mirrors[bridge], at, map.rooms() + bridge))
-		at += 1
+	_laid_pieces.resize(places())
+	_laid_pieces.fill(1)
+	for piece in places():
+		_layouts.append(_place_piece(piece, piece, true))
 	_lay_grid(restored)
 	_laid = map.copy()
 
 
+## Piece `piece`'s layout (a room's, else a bridge's after the rooms) at its place in the world, as
+## the `index`-th child; null when its template is missing (the map's problems name it). `whole`: a
+## whole lay (`_lay_now`): a room's places are read first (`room_places`) and the piece is told as
+## built (`built`); else it is laid again (`lay_pieces`) and told so (`relaid`).
+func _place_piece(piece: int, index: int, whole: bool) -> Node:
+	if piece < map.rooms():
+		return _place(ROOM_NODE % piece, map.room_templates[piece], map.room_places[piece], map.room_mirrors[piece], index, piece, whole)
+	var bridge: int = piece - map.rooms()
+	return _place(BRIDGE_NODE % bridge, map.bridge_templates[bridge], map.bridge_places[bridge], map.bridge_mirrors[bridge], index, piece, whole)
+
+
 ## One piece's layout, at `place` in the world, as the `index`-th child, piece `number` of the biome
 ## (a room's, else a bridge's after the rooms); null when its template is missing (the map's problems
-## name it). A room's places are read first (`room_places`), and the piece is told (`built`).
-func _place(named: String, template: StringName, place: Vector2, mirror: int, index: int, number: int) -> Node:
+## name it). On a whole lay a room's places are read first (`room_places`) and the piece is told
+## (`built`); laid again, it is told `relaid`.
+func _place(named: String, template: StringName, place: Vector2, mirror: int, index: int, number: int, whole: bool = true) -> Node:
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, template) as RoomBase if registry != null else null
 	var layout: Node = room.build() if room != null else null
-	if number < map.rooms():
+	if whole and number < map.rooms():
 		var shape: PieceShape = _shapes.get(template) as PieceShape
 		var read: RoomPlaces = RoomPlaces.read(layout) if layout != null else RoomPlaces.new()
 		_room_places.append(read.placed_in(place, mirror, shape.size if shape != null else read.size))
@@ -300,8 +439,9 @@ func _place(named: String, template: StringName, place: Vector2, mirror: int, in
 	var piece := layout as Node2D
 	if piece != null:
 		piece.position = place
-	if built.is_valid():
-		built.call(template, number, layout)
+	var told: Callable = built if whole else relaid
+	if told.is_valid():
+		told.call(template, number, layout)
 	RoomPlaces.strip(layout)
 	if _into != null:
 		_into.add_child(layout)
@@ -314,37 +454,59 @@ func _place(named: String, template: StringName, place: Vector2, mirror: int, in
 ## snapshot (`restored`) the manager's bounds and its solid shots' cells are the snapshot's state,
 ## the biome's already: only the grid's layers are laid again over them, the footprints and the solid
 ## shots' stones put back (`RoomGrid.size_to`, `relay_solids`), and no state is touched.
-func _lay_grid(restored: bool) -> void:
+func _lay_grid(restored: bool, keep_places: bool = false) -> void:
 	if projectiles == null:
 		return
 	var grid: RoomGrid = projectiles.grid()
-	if restored:
+	# Pieces laid or freed over the same places (`lay_pieces`): the places kept, the layers alone laid.
+	keep_places = keep_places and restored and grid.bounds() == projectiles.bounds() and grid.places() == places()
+	if keep_places:
+		grid.clear_layers()
+	elif restored:
 		grid.size_to(projectiles.bounds())
 	else:
 		projectiles.set_bounds(bounds())
 		# A new world: the last one's ice is not its own (open-world OW5; a restore keeps it).
 		grid.clear_ice()
-	var pieces: Array[Rect2] = []
-	for room in map.rooms():
-		var shape: PieceShape = map.room_shape(room, _shapes)
-		_lay_piece(grid, shape, map.room_places[room])
-		pieces.append(room_rect(room))
+	var rooms: int = map.rooms()
+	var laid: Array[Rect2] = []
+	var unlaid: Array[Rect2] = []
+	for room in rooms:
+		if is_laid(room):
+			_lay_piece(grid, map.room_shape(room, _shapes), map.room_places[room])
+			laid.append(room_rect(room))
+		else:
+			unlaid.append(room_rect(room))
 	for bridge in map.bridges():
-		pieces.append(bridge_rect(bridge))
-	grid.wall_outside(pieces)
+		if is_laid(rooms + bridge):
+			laid.append(bridge_rect(bridge))
+		else:
+			unlaid.append(bridge_rect(bridge))
+	grid.wall_outside(laid)
+	# A piece not laid is built wall where no laid piece is (open-world OW10a, the class doc).
+	if not unlaid.is_empty():
+		grid.build_unlaid(laid, unlaid)
 	for bridge in map.bridges():
+		if not is_laid(rooms + bridge):
+			continue
 		for end in 2:
 			var room: int = map.end_room(bridge, end)
 			var shape: PieceShape = map.room_shape(room, _shapes)
 			grid.cut(_moved(shape.cut_rect(map.end_socket(bridge, end)), map.room_places[room]))
 	for bridge in map.bridges():
-		_lay_piece(grid, map.bridge_shape(bridge, _shapes), map.bridge_places[bridge])
+		if is_laid(rooms + bridge):
+			_lay_piece(grid, map.bridge_shape(bridge, _shapes), map.bridge_places[bridge])
 	for bridge in map.bridges():
-		for end in 2:
-			grid.add_mouth(mouth_rect(bridge, end))
-	# Every piece a place, rooms first (connected biomes CB3); the seals are Flow's to set again.
+		if is_laid(rooms + bridge):
+			for end in 2:
+				grid.add_mouth(mouth_rect(bridge, end))
+	# Every piece a place, rooms first (connected biomes CB3), laid or not (a sleeping body keeps its
+	# room); the seals are Flow's to set again.
+	if keep_places:
+		projectiles.relay_solids()
+		return
 	var biggest: float = 0.0
-	for room in map.rooms():
+	for room in rooms:
 		grid.add_place(room_rect(room))
 		biggest = maxf(biggest, maxf(room_rect(room).size.x, room_rect(room).size.y))
 	for bridge in map.bridges():

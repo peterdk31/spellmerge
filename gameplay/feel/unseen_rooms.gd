@@ -74,6 +74,8 @@ var _handed: int = 0
 func bind(events: EventsScript) -> void:
 	if events != null and not ViewLater.hears(events.room_built, _on_room_built):
 		ViewLater.hear(events.room_built, _on_room_built)
+		ViewLater.hear(events.piece_laid, _on_piece_laid)
+		ViewLater.hear(events.piece_unlaid, _on_piece_unlaid)
 
 
 func _on_room_built(_room_id: StringName, number: int, layout_root: Node) -> void:
@@ -85,6 +87,22 @@ func _on_room_built(_room_id: StringName, number: int, layout_root: Node) -> voi
 		_layouts.append(null)
 	_layouts[number] = layout_root as CanvasItem
 	_handed += 1
+
+
+## A piece laid again round the players (open-world OW10a, `piece_laid`): its new layout, as handed.
+func _on_piece_laid(_room_id: StringName, number: int, layout_root: Node) -> void:
+	if number < 0:
+		return
+	while _layouts.size() <= number:
+		_layouts.append(null)
+	_layouts[number] = layout_root as CanvasItem
+	_handed += 1
+
+
+## A piece freed (open-world OW10a, `piece_unlaid`): its layout goes, so it is kept no more.
+func _on_piece_unlaid(number: int) -> void:
+	if number >= 0 and number < _layouts.size():
+		_layouts[number] = null
 
 
 ## Switch off what lies in each room `dark` covers whole and in each place of `grid` out of every

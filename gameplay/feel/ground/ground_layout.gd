@@ -62,6 +62,9 @@ var _drawn_bytes: int = 0
 func _ready() -> void:
 	if events != null and not ViewLater.hears(events.room_built, _on_room_built):
 		ViewLater.hear(events.room_built, _on_room_built)
+		# A piece laid again round the players is a new layout, drawn again from the drawings kept
+		# by template and mirroring (open-world OW10a).
+		ViewLater.hear(events.piece_laid, _on_room_built)
 
 
 ## The bakes drawn since they were laid are shown (view only; nothing is made a frame).

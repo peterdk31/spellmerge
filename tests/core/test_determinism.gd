@@ -10,6 +10,7 @@ extends "res://tests/support/suite.gd"
 
 const SimScenes := preload("res://tests/core/sim_scenes.gd")
 const SimSource := preload("res://tests/support/sim_source.gd")
+const LaidWalk := preload("res://tests/support/laid_walk.gd")
 
 const TICKS: int = 150
 
@@ -91,6 +92,34 @@ func test_the_hash_tells_two_different_runs_apart() -> void:
 		b.capture(scene.areas())
 	scene.free_all()
 	check_equal(Desync.first_parting(a, b), 40, "the runs part at the tick the extra damage was dealt")
+
+
+## What is laid is decided from the state alone (open-world OW10a, "Laid around the players"): a walk
+## down a twelve-room row, pieces laid ahead and freed behind at the ticks' boundaries, played twice
+## from the same start lays the same pieces and hashes the same at every tick.
+func test_pieces_laid_and_freed_play_the_same_twice() -> void:
+	var input: Node = root.get_node("PlayerInput")
+	input.add_virtual_device(0)
+	var runs: Array = []
+	for run in 2:
+		var walk := LaidWalk.new(root)
+		check(walk.start(7), "the row starts")
+		var hashes := PackedInt64Array()
+		var laid: Array[PackedByteArray] = []
+		var changes: int = 0
+		for at in walk.places.size() + PieceLaying.UNLAY_TICKS + 4:
+			walk.play(at)
+			if at % 8 == 0:
+				hashes.append(walk.state_hash())
+			if laid.is_empty() or laid.back() != walk.laid():
+				changes += 1
+			laid.append(walk.laid())
+		check(changes > 4, "pieces were laid and freed along the walk: %d changes" % changes)
+		runs.append([hashes, laid])
+		root.get_node("Flow").call(&"stop_run")
+	check_equal(runs[1][1], runs[0][1], "the same pieces laid at every tick")
+	check_equal(runs[1][0], runs[0][0], "the same state hash along the walk")
+	input.leave(0)
 
 
 func _check_twice(scene: StringName) -> void:

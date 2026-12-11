@@ -172,6 +172,11 @@ func test_every_premade_folder_holds_items_of_its_kind() -> void:
 			check(DirAccess.dir_exists_absolute("res://content/%s" % folder), "%s: content/%s is there" % [kind, folder])
 			var found: int = 0
 			for id: StringName in registry.call("get_ids", folder):
+				var other: StringName = ItemKinds.kind_of(registry.call("get_resource", folder, id) as Resource)
+				if other != kind and ItemKinds.content_of(other).has(folder):
+					# Another kind's content kept in the same folder (open-world OW13: a curio, the rift
+					# shard, beside the premade staffs in content/items).
+					continue
 				var stack: ItemStack = ItemKinds.stack_of(registry.call("get_resource", folder, id) as Resource)
 				check(stack != null and stack.kind == kind, "%s: %s under %s is one" % [kind, id, folder])
 				var item: Resource = registry.call("get_resource", folder, id) as Resource

@@ -98,8 +98,10 @@ func test_a_run_begun_makes_its_map_and_tells_each_room_s_fight() -> void:
 	for room in mini(map.rooms(), answers.size()):
 		# Each room by its own biome's rules and map (its number in it: the world's less its first).
 		var of_biome: int = map.biome_of(room)
-		var rules: MapRules = _crypt().biomes[of_biome]
-		var own: BiomeMap = world.biome_maps[of_biome]
+		# A pocket world's room (open-world OW13): by its host's pocket rules and its own map.
+		var pocket: int = map.pocket_of(room)
+		var rules: MapRules = _crypt().biomes[of_biome] if pocket < 0 else _crypt().biomes[world.pocket_hosts[pocket]].pocket_rules
+		var own: BiomeMap = world.biome_maps[of_biome] if pocket < 0 else world.pocket_maps[pocket]
 		var local: int = room - map.first_room(of_biome)
 		var told: Array = answers[room]
 		check_equal(told[0], &"filled", "room %d: its fight first" % room)
@@ -110,6 +112,9 @@ func test_a_run_begun_makes_its_map_and_tells_each_room_s_fight() -> void:
 		var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, map.room_scales[room])) if not enemies.is_empty() else [0, 0, 0.0]
 		check_equal([told[4], told[5]], [pace[0], pace[1]], "room %d: its pace, by its scaled budget" % room)
 		# Open-world OW2: a fight off the way to the boss is told with the biome's off_way_loot.
+		if pocket >= 0:
+			check_equal(told[7], _crypt().biomes[world.pocket_hosts[pocket]].pocket_loot, "room %d: a pocket's loot scale" % room)
+			continue
 		check_equal(told[7], BiomeGenerator.loot_scales(own, rules, (_registry().call("run_content") as RunContent))[local], "room %d: its loot scale" % room)
 		side_fights += 1 if told[7] > 1.0 else 0
 	check(side_fights > 0, "some fight off the way is richer (%d)" % side_fights)
@@ -148,7 +153,9 @@ func test_each_elite_s_staffs_are_rolled_as_its_room_is_filled_and_told_plainly(
 					continue
 				elites_seen += 1
 				# Its depth in its own biome (open-world OW11b), keyed by its world-wide number.
-				var own: BiomeMap = _world_of(_crypt(), seed_value).biome_maps[map.biome_of(room)]
+				var made: WorldMap = _world_of(_crypt(), seed_value)
+				var pocket: int = map.pocket_of(room)
+				var own: BiomeMap = made.biome_maps[map.biome_of(room)] if pocket < 0 else made.pocket_maps[pocket]
 				var depth: int = own.depths[room - map.first_room(map.biome_of(room))]
 				var want: Array = EliteStaffs.rows_of(rules, cards, tick.sim, room, depth, filled)
 				filled += EliteStaffs.count_at(depth)

@@ -232,6 +232,73 @@ func test_a_boss_gate_s_invitation_taken_restored_plays_on_the_same() -> void:
 	input.leave(1)
 
 
+## A pocket world through a snapshot (open-world OW13): a rift shard's pocket opened and walked into,
+## snapshotted with the wizard inside, then its rooms cleared, its way out taken and its close played;
+## restored and played again, the wizard is where it was, the pocket closes on the same tick and the
+## state hashes the same at every tick.
+func test_a_pocket_world_restored_plays_on_the_same_through_its_close() -> void:
+	var input: Node = root.get_node("PlayerInput")
+	input.add_virtual_device(0)
+	var walk := WorldWalk.new(root)
+	check(walk.begin(2, 1), "the world starts")
+	var flow: Node = root.get_node("Flow")
+	var tick: Node = root.get_node("Tick")
+	var map: BiomeMap = walk.map
+	var pocket: int = map.pocket_sources.find(PocketMaker.shard_source(0))
+	var wizard := flow.call(&"get_wizard", 0) as Actor
+	EventBus.of(root).pocket_open_requested.emit(wizard.id, wizard.place(), &"curio", &"rift_shard")
+	tick.call(&"run", 1.0 / 60.0)
+	var pockets: PocketWorlds = flow.get(&"pockets") as PocketWorlds
+	check(pockets.is_open(pocket), "the shard opened its pocket")
+	var entry: Vector2 = pockets.entries[pocket]
+	walk.places = PackedVector2Array([entry + Vector2(40.0, 0.0), entry + Vector2(40.0, 0.0), entry])
+	for at in 30:
+		walk.play(at)
+	check_equal(map.pocket_of(wizard.room), pocket, "walked in")
+	var areas: Dictionary = tick.call(&"state_areas")
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	# Its rooms walked onto in turn (no fights: each cleared as entered), then its last room's way out.
+	var biome: BiomeWorld = flow.get(&"biome") as BiomeWorld
+	var span: Vector2i = PocketWorlds.rooms_of(map, pocket)
+	var order := PackedInt32Array([span.x])
+	var head: int = 0
+	while head < order.size():
+		for next: int in map.neighbours(order[head]):
+			if next >= span.x and next < span.y and not order.has(next):
+				order.append(next)
+		head += 1
+	var places := PackedVector2Array()
+	for room: int in order:
+		for _tick in 20:
+			places.append(biome.room_rect(room).get_center())
+	var way_out: Vector2 = pockets.exits[order[order.size() - 1] - pockets.first_room]
+	for _tick in 3:
+		places.append(way_out + Vector2(40.0, 0.0))
+	places.append(way_out)
+	walk.places = places
+	var end: int = places.size() + 40
+	var hashes := PackedInt64Array()
+	var states := PackedByteArray()
+	for at in end:
+		walk.play(at)
+		hashes.append(walk.state_hash())
+		states.append(pockets.states[pocket])
+	check_equal(pockets.states[pocket], PocketWorlds.GONE, "the pocket closed once cleared and empty")
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored without problems")
+	pockets = flow.get(&"pockets") as PocketWorlds
+	check(pockets.is_open(pocket), "restored open, the wizard inside")
+	check_equal(map.pocket_of((flow.call(&"get_wizard", 0) as Actor).room), pocket, "the wizard restored inside")
+	for at in end:
+		walk.play(at)
+		check_equal(pockets.states[pocket], states[at], "tick %d: the pocket as it was" % at)
+		check_equal(walk.state_hash(), hashes[at], "tick %d: the same state" % at)
+		if walk.state_hash() != hashes[at]:
+			break
+	flow.call(&"stop_run")
+	input.leave(0)
+
+
 ## Pieces laid and freed through a snapshot (open-world OW10a, "Snapshots and joiners"): a walk down a
 ## twelve-room row is snapshotted after pieces behind were freed and some ahead laid, played on, then
 ## restored and played on again: the same pieces are laid and the state hashes the same at every tick.

@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The pickups drawn at 2x detail from their own shapes (ART2; the owner, 2026-11-26: real new
-detail, hand-drawn per sprite): the coin, the key, the potions and the reward reroll's card.
+detail, hand-drawn per sprite): the coin, the key, the potions, the reward reroll's card and the
+rift shard (open-world OW13).
 
 Each icon below is its parts in world units on its 1x art's 16 x 16 grid (so it keeps its
 silhouette and its size), drawn by tools/sprite_rules.py at 32 x 32 art pixels: lit from the
@@ -105,6 +106,19 @@ def reward_reroll() -> list[Part]:
     ]
 
 
+def rift_shard() -> list[Part]:
+    """A jagged shard of void glass standing tilted, a seam of rift-light (Arc) split down its face,
+    and a chip of it broken off beside it (open-world OW13: the rift shard, fabled)."""
+    shard = [(8.6, 0.8), (11.6, 4.4), (12.4, 9.0), (10.2, 14.6), (6.6, 15.2), (4.2, 11.4), (4.6, 5.8)]
+    seam = [(8.9, 2.6), (9.9, 6.0), (8.6, 8.4), (9.4, 11.6), (8.2, 13.4), (7.6, 11.8), (8.0, 8.6), (7.4, 5.4)]
+    chip = [(1.4, 12.2), (3.6, 11.0), (4.2, 14.0), (2.0, 14.8)]
+    return [
+        poly(shard, bevel=0.9, material="Void", glint=True),
+        poly(seam, bevel=0.4, material="Arc", seam=False, glint=True),
+        poly(chip, bevel=0.5, material="Void"),
+    ]
+
+
 def files() -> dict[Path, Callable[[], Canvas]]:
     every: dict[str, tuple[str, Callable[[], list[Part]]]] = {
         "coin": ("content/coins/coin", coin),
@@ -115,6 +129,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         "small_healing": ("content/potions/small_healing", small_healing),
         "vigor": ("content/potions/vigor", vigor),
         "reward_reroll": ("content/rerolls/reward_reroll", reward_reroll),
+        "rift_shard": ("content/items/rift_shard", rift_shard),
     }
     out: dict[Path, Callable[[], Canvas]] = {}
     for folder, parts in every.values():

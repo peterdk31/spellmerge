@@ -99,6 +99,15 @@ var bridge_joins: PackedByteArray = PackedByteArray()
 ## A world's scaling steps (open-world OW12, decision 16; `WorldRules.depth_step` and `boss_step`, set
 ## by the run area as it plays the world; empty: none, every biome at 1).
 var world_steps: PackedFloat32Array = PackedFloat32Array()
+## A world's pocket worlds (open-world OW13; `WorldMap.combined`): the biome number of the first
+## pocket (every biome from it on is a pocket; -1: none), and by pocket its source (a secret room's
+## world-wide number, else a rift shard's: -1, -2, ...; `PocketMaker`) and the biome it opens from.
+var pocket_first: int = -1
+var pocket_sources: PackedInt32Array = PackedInt32Array()
+var pocket_hosts: PackedInt32Array = PackedInt32Array()
+## By pocket: how much its scale is lifted above the biome it opens from (its host rules'
+## `MapRules.pocket_steps` times the world's depth step; `WorldMap.pocket_lifts`).
+var pocket_lifts: PackedFloat32Array = PackedFloat32Array()
 
 
 ## The world's scaling step a main join from the start biome (`world_steps`; 0: none).
@@ -109,6 +118,44 @@ func depth_step() -> float:
 ## The world's scaling step a boss down as a biome is first entered (`world_steps`; 0: none).
 func boss_step() -> float:
 	return world_steps[1] if world_steps.size() > 1 else 0.0
+
+
+## How many pocket worlds it holds (open-world OW13).
+func pockets() -> int:
+	return pocket_sources.size()
+
+
+## The pocket room `room` is in (by pocket number; -1 for a room of no pocket).
+func pocket_of(room: int) -> int:
+	if pocket_first < 0:
+		return -1
+	var at: int = biome_of(room) - pocket_first
+	return at if at >= 0 and at < pockets() and room >= 0 and room < rooms() else -1
+
+
+## The biome number of pocket `pocket` (its rooms' `biome_of`).
+func pocket_biome(pocket: int) -> int:
+	return pocket_first + pocket
+
+
+## How much pocket `pocket`'s scale is lifted above its host's (`pocket_lifts`; 0: none).
+func pocket_lift(pocket: int) -> float:
+	return pocket_lifts[pocket] if pocket >= 0 and pocket < pocket_lifts.size() else 0.0
+
+
+## True when room `room` is a pocket world's reached from its pocket's first room by its own bridges.
+func _reached_in_pocket(room: int) -> bool:
+	var pocket: int = pocket_of(room)
+	if pocket < 0:
+		return false
+	var first: int = first_room(pocket_biome(pocket))
+	var distances: PackedInt32Array = GraphBuilder.depths(joined(), first)
+	return distances[room] >= 0
+
+
+## How many biomes of the world are biomes (its pockets left out): `biome_count` without them.
+func world_biomes() -> int:
+	return pocket_first if pocket_first >= 0 else biome_count()
 
 
 ## A room of template `template` at `place`, mirrored by `mirror`, of kind `kind`: its number.
@@ -327,7 +374,7 @@ func way_distances(goal: int) -> PackedInt32Array:
 
 ## True when `other` is the same map, row for row.
 func same_as(other: BiomeMap) -> bool:
-	return other != null and biome == other.biome and style == other.style and not_made == other.not_made and room_scales == other.room_scales and room_levels == other.room_levels and room_enemy_ends == other.room_enemy_ends and room_enemies == other.room_enemies and room_elites == other.room_elites and room_templates == other.room_templates and room_places == other.room_places and room_mirrors == other.room_mirrors and room_kinds == other.room_kinds and bridge_templates == other.bridge_templates and bridge_places == other.bridge_places and bridge_mirrors == other.bridge_mirrors and bridge_ends == other.bridge_ends and rune_ends == other.rune_ends and depths == other.depths and room_gates == other.room_gates and room_needs == other.room_needs and room_biomes == other.room_biomes and bridge_joins == other.bridge_joins
+	return other != null and biome == other.biome and style == other.style and not_made == other.not_made and room_scales == other.room_scales and room_levels == other.room_levels and room_enemy_ends == other.room_enemy_ends and room_enemies == other.room_enemies and room_elites == other.room_elites and room_templates == other.room_templates and room_places == other.room_places and room_mirrors == other.room_mirrors and room_kinds == other.room_kinds and bridge_templates == other.bridge_templates and bridge_places == other.bridge_places and bridge_mirrors == other.bridge_mirrors and bridge_ends == other.bridge_ends and rune_ends == other.rune_ends and depths == other.depths and room_gates == other.room_gates and room_needs == other.room_needs and room_biomes == other.room_biomes and bridge_joins == other.bridge_joins and pocket_first == other.pocket_first and pocket_sources == other.pocket_sources and pocket_hosts == other.pocket_hosts and pocket_lifts == other.pocket_lifts
 
 
 ## A copy, row for row.
@@ -356,6 +403,10 @@ func copy() -> BiomeMap:
 	out.room_biomes = room_biomes.duplicate()
 	out.bridge_joins = bridge_joins.duplicate()
 	out.world_steps = world_steps.duplicate()
+	out.pocket_first = pocket_first
+	out.pocket_sources = pocket_sources.duplicate()
+	out.pocket_hosts = pocket_hosts.duplicate()
+	out.pocket_lifts = pocket_lifts.duplicate()
 	return out
 
 
@@ -470,7 +521,8 @@ func problems(shapes: Dictionary) -> PackedStringArray:
 	var reach: BiomeMap = copy()
 	reach.work_out_depths()
 	for room in rooms():
-		if reach.depths[room] < 0:
+		# A pocket world's room (open-world OW13) is reached by its portal: from its pocket's first room.
+		if reach.depths[room] < 0 and not _reached_in_pocket(room):
 			found.append("room %d cannot be reached from the start room: join it with a bridge." % room)
 	if reach.depths != depths:
 		found.append("its depths are not its bridges' (%s, worked out %s): call work_out_depths once it is made." % [depths, reach.depths])

@@ -26,6 +26,7 @@ A kind of room is what a room of a run's map is for the game (docs/milestones/ru
 | `treasure` | `none` | behind a key door: each player's chest from `treasure` |
 | `secret` | `none` | behind cracked rock: each player's chest from `secret` |
 | `challenge` | `elites` | behind a gather door: an elite fight, each player's chest from `challenge` |
+| `pocket_chest` | `none` | a pocket world's last room (open-world OW13): each player's chest from `pocket` (a tier richer: the pocket's loot scale). The crypt's treasure templates host it |
 | `lair` | `mini_boss` | the mini boss's lair (the owner, 2026-12-08): behind cracked rock, hidden and found as a secret room is; its sign (a skull, in Bone's light) shows at the found doorway; entered, it seals like a fight room until the mini boss and all it brought are down; each player's chest from `lair` (a rare relic or staff). Placed in a secret room's place by the run's kind table (`KindRule.replaces`); with no mini boss for the biome, never |
 
 ## Allowed files

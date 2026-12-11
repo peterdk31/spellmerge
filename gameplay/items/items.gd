@@ -120,6 +120,7 @@ func _ready() -> void:
 		return
 	events.room_items_placed.connect(_on_room_items_placed)
 	events.biome_areas_told.connect(_on_biome_areas_told)
+	events.pocket_closed.connect(_on_pocket_closed)
 	events.item_drop_requested.connect(_on_item_drop_requested)
 	events.loot_drop_requested.connect(_on_loot_drop_requested)
 	events.ground_looked.connect(_on_ground_looked)
@@ -411,6 +412,18 @@ func biome_of(at: Vector2) -> int:
 ## The world's biomes' areas (`biome_areas_told`, Flow's: as a biome is laid and after a restore).
 func _on_biome_areas_told(areas: Array[Rect2]) -> void:
 	_biome_areas = areas.duplicate()
+
+
+## A pocket world closed for good (`pocket_closed`, Flow's; open-world OW13): whatever lies on the
+## ground in its `area` is dropped with it (said gone), nothing to come back to.
+func _on_pocket_closed(_source: int, area: Rect2) -> void:
+	var at: int = _rows.size() - 1
+	while at >= 0:
+		var row: GroundItem = _rows[at]
+		if area.has_point(row.at):
+			_rows.remove_at(at)
+			_say_gone(row)
+		at -= 1
 
 
 ## Seat `player` asked for `item` (a command): taken as `take` says for the body it drives; no

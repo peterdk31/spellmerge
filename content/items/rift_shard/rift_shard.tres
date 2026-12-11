@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CurioBase" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/curio_base.gd" id="1_script"]
+[ext_resource type="Script" path="res://core/base/item_use.gd" id="2_use"]
+[ext_resource type="Texture2D" path="res://content/items/rift_shard/icon@2x.svg" id="3_icon"]
+[ext_resource type="Texture2D" path="res://content/items/rift_shard/icon.svg" id="4_small"]
+
+[sub_resource type="Resource" id="Resource_use"]
+script = ExtResource("2_use")
+consumed = true
+opens_pocket = true
+
+[resource]
+script = ExtResource("1_script")
+id = &"rift_shard"
+display_name = "Rift Shard"
+description = "Use it to tear open a rift where you stand: a portal to a pocket world, small, hard and rich, that closes once its last room is cleared and everyone is out."
+icon = ExtResource("3_icon")
+icon_small = ExtResource("4_small")
+tier = 4
+use = SubResource("Resource_use")

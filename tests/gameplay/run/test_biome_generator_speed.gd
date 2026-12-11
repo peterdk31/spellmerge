@@ -31,8 +31,9 @@ const SLOW_SEED: int = 55
 ## Other crypt seeds whose growth is checked placement by placement (a few loop-pull styles among them).
 const SEEDS: Array[int] = [1, 3, 7, 42, 100]
 ## The slow seed's map in GDScript references (measured on a quiet 4-core container, 2026-12-08: 26;
-## seed 4242's was 66 before the short bridges), and the slack.
-const USUAL: float = 26.0
+## seed 4242's was 66 before the short bridges; 2026-12-11, the world's making made faster: 11), and
+## the slack.
+const USUAL: float = 11.0
 const SLACK: float = 1.5
 const RUNS: int = 3
 

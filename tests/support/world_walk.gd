@@ -135,13 +135,13 @@ const HOLE_REACH: float = 16.0
 
 
 ## Tick `at` of the walk: the wizard put at its place, then one tick (a standing pause past the walk).
-## A place over a hole or open water is stepped over (the wizard stays where it was): put there, it
+## A place over a hole is stepped over (the wizard stays where it was): put there, it
 ## would fall in, be downed and in the end die, which ends the run.
 func play(at: int) -> void:
 	var wizard := flow.call(&"get_wizard", 0) as Actor
 	if at < places.size() and wizard != null:
 		var grid: RoomGrid = (flow.get(&"projectiles") as Object).call(&"grid")
-		if not grid.touches_hole(places[at], HOLE_REACH) and not grid.is_open_water(places[at]):
+		if not grid.touches_hole(places[at], HOLE_REACH):
 			wizard.set_local_place(places[at])
 	tick.call(&"run", DT)
 

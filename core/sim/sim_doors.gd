@@ -100,7 +100,6 @@ const LAYINGS: Dictionary[StringName, String] = {
 	&"RoomGrid.build_unlaid": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.add_hole": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.lay_rects": "res://core/projectiles/room_grid.gd",
-	&"RoomGrid.add_water": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.set_holes": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.set_holes_outside": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.add_place": "res://core/projectiles/room_grid.gd",

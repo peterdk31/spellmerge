@@ -15,20 +15,9 @@
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="cb_socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
 
-[sub_resource type="RectangleShape2D" id="ow5_water_0"]
-size = Vector2(144, 96)
-
 [node name="Arena12" type="Node2D"]
 
 [node name="Floor" parent="." instance=ExtResource("2_ground")]
-
-[node name="Water" type="StaticBody2D" parent="."]
-collision_layer = 4
-collision_mask = 0
-
-[node name="Pool1" type="CollisionShape2D" parent="Water"]
-position = Vector2(280, 208)
-shape = SubResource("ow5_water_0")
 
 [node name="Props" type="Node2D" parent="."]
 

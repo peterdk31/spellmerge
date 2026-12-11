@@ -14,10 +14,6 @@ extends Resource
 ## - **`rock`**, a cracked rock one element breaks (CB11, decision 22): its need is that element (an
 ##   element card's id), one the biome's reward tables give at least `MapRules.gate_need_least` cards
 ##   of. A secret room (`RoomKind.DOOR_SECRET`) is always behind one: its hidden way opens with it.
-## - **`water`**, still water across the bridges into its room (OW5, docs/milestones/open-world.md,
-##   "Still water"; Flow's `WaterGates`): its need is frost (NEED_FROST, `element_needed`), which the
-##   biome's reward tables must give at least `MapRules.gate_need_least` cards of. Passed once any of
-##   its water freezes (its Y map mark goes); the water comes back as the ice melts.
 ## - **`vines`**, thorn vines across the way into its room (OW5b; Flow's `BuildGates`): fire burns them
 ##   away (NEED_FIRE), and they stay burnt.
 ## - **`block`**, a heavy block in a gap of rubble across the way (OW5b): a push (NEED_PUSH: a card
@@ -34,8 +30,6 @@ extends Resource
 const GATE_KEY: StringName = &"key"
 ## A cracked rock one element breaks (a secret room's, and any room's the table puts it before).
 const GATE_ROCK: StringName = &"rock"
-## Still water across its bridges, frozen to pass (OW5).
-const GATE_WATER: StringName = &"water"
 ## Thorn vines fire burns away (OW5b).
 const GATE_VINES: StringName = &"vines"
 ## A heavy block a push slides out of its gap (OW5b).
@@ -45,13 +39,11 @@ const GATE_DARK: StringName = &"dark"
 ## A hole crossed by a card that crosses holes (OW5b).
 const GATE_HOLE: StringName = &"hole"
 ## Every gate the game knows.
-const GATES: Array[StringName] = [GATE_KEY, GATE_ROCK, GATE_WATER, GATE_VINES, GATE_BLOCK, GATE_DARK, GATE_HOLE]
-## The gates laid as a band across the way (Flow's `BuildGates`; water's is `WaterGates`').
+const GATES: Array[StringName] = [GATE_KEY, GATE_ROCK, GATE_VINES, GATE_BLOCK, GATE_DARK, GATE_HOLE]
+## The gates laid as a band across the way (Flow's `BuildGates`).
 const BAND_GATES: Array[StringName] = [GATE_VINES, GATE_BLOCK, GATE_DARK, GATE_HOLE]
 ## A key door's need (`BiomeMap.room_needs`): a key, any key.
 const NEED_KEY: StringName = &"key"
-## A water gate's need: the frost element's card (its ice is what crosses it).
-const NEED_FROST: StringName = &"frost"
 ## The vines' need: the fire element's card.
 const NEED_FIRE: StringName = &"fire"
 ## The dark way's need: a light, met by any of LIGHT_ELEMENTS' cards.
@@ -104,21 +96,19 @@ func copied() -> GateRule:
 	return made
 
 
-## True when its gate's need is an element (a rock, water, vines), so the biome's loot must give that
+## True when its gate's need is an element (a rock, vines), so the biome's loot must give that
 ## element.
 static func needs_element(of_gate: StringName) -> bool:
-	return of_gate == GATE_ROCK or of_gate == GATE_WATER or of_gate == GATE_VINES
+	return of_gate == GATE_ROCK or of_gate == GATE_VINES
 
 
-## The one element a gate of `of_gate` needs (water: frost; vines: fire), or empty when any element
+## The one element a gate of `of_gate` needs (vines: fire), or empty when any element
 ## the loot gives may be its need (a rock) or its need is no element.
 static func element_needed(of_gate: StringName) -> StringName:
-	if of_gate == GATE_WATER:
-		return NEED_FROST
 	return NEED_FIRE if of_gate == GATE_VINES else &""
 
 
-## The one need a gate of `of_gate` always has (a key door's key, water's frost, the vines' fire, the
+## The one need a gate of `of_gate` always has (a key door's key, the vines' fire, the
 ## dark's light, the block's push, the hole's crossing), or empty for a rock (its element is rolled
 ## among those the loot gives) and an unknown gate.
 static func fixed_need(of_gate: StringName) -> StringName:

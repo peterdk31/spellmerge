@@ -56,9 +56,9 @@ func test_a_block_slides_and_lamps_light_smoothly_and_a_restore_draws_them_as_th
 	check_equal(looks.count(), 1, "the dark's band forgotten, the block's kept")
 	_tell(GateRule.GATE_HOLE, 0)
 	check_equal(looks.count(), 2, "a hole drawn")
-	bus.gate_band_shown.emit(0, GateRule.GATE_WATER, Rect2(), Vector2.ZERO, 0, 1)
+	bus.gate_band_shown.emit(0, GateRule.GATE_KEY, Rect2(), Vector2.ZERO, 0, 1)
 	ViewLater.run()
-	check_equal(looks.count(), 2, "water is drawn by its own looks")
+	check_equal(looks.count(), 2, "a gate that is no band gate draws nothing")
 
 
 func test_a_block_settles_once_it_stops_and_a_dark_band_has_its_dark_told_each_lamp_s_light() -> void:

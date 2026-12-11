@@ -175,8 +175,7 @@ func test_the_native_kernel_gives_the_same_bits() -> void:
 				if rng.randf() < 0.18:
 					# Some of them ground (props W4): the two grids are one to a body.
 					if i % 3 == 0:
-						# A prop's, open water's (open-world OW5: the ground grid's water bit), or both.
-						_ground[i] = [1, RoomGrid.WATER_GROUND, RoomGrid.WATER_GROUND | 2][(i % 9) / 3]
+						_ground[i] = 1
 					elif i % 5 == 1:
 						_cells[i] = RoomGrid.MOUTH_CELL | (i % 2)
 					else:

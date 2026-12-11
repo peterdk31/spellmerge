@@ -3,11 +3,11 @@ extends "res://tests/support/suite.gd"
 ## `relay_marks`, `relay_rect`, `relay_rects`, `relay_middles`, `relay_drop`, native/src/grid_relay.cpp)
 ## lay the bytes of their GDScript twins (`RoomGrid._marks_box`, `gd_lay_one`, `gd_middle_runs`,
 ## `_drop_marks`' window), byte for byte: two grids are told the same long seeded run of layings (walls
-## built and the void's, mouths, cuts, holes, water, the dark outside, the unlaid built, doors shut and
+## built and the void's, mouths, cuts, holes, the dark outside, the unlaid built, doors shut and
 ## opened, solid shots' stones, relay windows opened and closed over random cells, whole and edge on), one
 ## by the native writers, one by the GDScript, and every layer is compared after each laying: the marks
-## and counts, the void, the shut mouths' cells in their order, the holes, the walking and ground grids,
-## the water, and the flags (`has_walls`, `has_mouths`, `has_holes`).
+## and counts, the void, the shut mouths' cells in their order, the holes, the walking and ground grids
+## and the flags (`has_walls`, `has_mouths`, `has_holes`).
 ## The real game's layings are compared too (tests/gameplay/flow/test_relay_window.gd: each windowed
 ## laying, native, against the whole grid laid by the GDScript).
 ##
@@ -70,10 +70,9 @@ static func _lay(grid: RoomGrid, rng: RandomNumberGenerator, area: Rect2) -> Str
 			grid.add_mouth(_rect(rng, area))
 		2:
 			grid.cut(_rect(rng, area))
-		3:
+		3, 4:
+			# Holes twice as often (4 was still water's, removed by the owner, 2026-12-11).
 			grid.add_hole(_rect(rng, area))
-		4:
-			grid.add_water(_rect(rng, area))
 		5:
 			grid.lay_rects(rng.randi_range(RoomGrid.LAY_WALL, RoomGrid.LAY_HOLE), _rects(rng, area, 8), Vector2(rng.randf_range(-40.0, 40.0), rng.randf_range(-40.0, 40.0)))
 		6:

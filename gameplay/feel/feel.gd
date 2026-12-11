@@ -151,7 +151,6 @@ const PocketPortalLooksScript := preload("res://gameplay/feel/pocket_portal_look
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
-const WaterLooksScript := preload("res://gameplay/feel/water_looks.gd")
 const GateBandLooksScript := preload("res://gameplay/feel/gate_band_looks.gd")
 const PuzzleLooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
@@ -664,8 +663,6 @@ var _hearing: RoomHearingScript = RoomHearingScript.new()
 ## (`lock_looks.gd`) and the dark over its unvisited rooms (`unseen_dark.gd`; CB12).
 var _mouths: MouthLooksScript = null
 var _locks: LockLooksScript = null
-## Still water, its ice and the lightning along it (`water_looks.gd`, open-world OW5).
-var _water: WaterLooksScript = null
 ## The band gates: thorn vines, heavy blocks, dark ways and holes (`gate_band_looks.gd`, open-world OW5b).
 var _gate_bands: GateBandLooksScript = null
 ## The puzzle rooms' boards (`puzzle_looks.gd`, open-world OW6).
@@ -1205,10 +1202,6 @@ func _ready() -> void:
 	_locks.way_hidden = _way_hidden
 	add_child(_locks)
 	_locks.bind(events)
-	_water = WaterLooksScript.new()
-	_water.name = "WaterLooks"
-	add_child(_water)
-	_water.bind(events)
 	_gate_bands = GateBandLooksScript.new()
 	_gate_bands.name = "GateBandLooks"
 	add_child(_gate_bands)
@@ -1862,10 +1855,6 @@ func room_hearing() -> RoomHearingScript:
 
 func mouth_looks() -> MouthLooksScript:
 	return _mouths
-
-
-func water_looks() -> WaterLooksScript:
-	return _water
 
 
 ## The band gates' looks (open-world OW5b).

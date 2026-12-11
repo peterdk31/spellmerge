@@ -125,12 +125,6 @@ script = ExtResource("8_gate")
 gate = &"rock"
 kinds = Array[StringName]([&"secret", &"lair"])
 
-[sub_resource type="Resource" id="gate_water"]
-script = ExtResource("8_gate")
-gate = &"water"
-kinds = Array[StringName]([&"treasure"])
-weight = 0.5
-
 [sub_resource type="Resource" id="gate_vines"]
 script = ExtResource("8_gate")
 gate = &"vines"
@@ -279,7 +273,7 @@ secret_ways = PackedFloat32Array(1, 1, 1)
 room_gap = 0.0
 off_way_loot = 1.5
 longest_bridge = 64.0
-gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_water"), SubResource("gate_vines"), SubResource("gate_block"), SubResource("gate_dark"), SubResource("gate_hole"), SubResource("gate_vines_merger"), SubResource("gate_block_merger"), SubResource("gate_dark_merger"), SubResource("gate_hole_merger")])
+gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_vines"), SubResource("gate_block"), SubResource("gate_dark"), SubResource("gate_hole"), SubResource("gate_vines_merger"), SubResource("gate_block_merger"), SubResource("gate_dark_merger"), SubResource("gate_hole_merger")])
 pocket_chance = 0.25
 pocket_rules = SubResource("pocket")
 pocket_shards = 2
@@ -315,7 +309,7 @@ secret_ways = PackedFloat32Array(1, 1, 1)
 room_gap = 0.0
 off_way_loot = 1.5
 longest_bridge = 64.0
-gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_water"), SubResource("gate_vines"), SubResource("gate_block"), SubResource("gate_dark"), SubResource("gate_hole"), SubResource("gate_vines_merger"), SubResource("gate_block_merger"), SubResource("gate_dark_merger"), SubResource("gate_hole_merger")])
+gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_vines"), SubResource("gate_block"), SubResource("gate_dark"), SubResource("gate_hole"), SubResource("gate_vines_merger"), SubResource("gate_block_merger"), SubResource("gate_dark_merger"), SubResource("gate_hole_merger")])
 pocket_chance = 0.25
 pocket_rules = SubResource("pocket")
 
@@ -340,7 +334,7 @@ secret_ways = PackedFloat32Array(1, 1, 1)
 room_gap = 0.0
 off_way_loot = 1.5
 longest_bridge = 64.0
-gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_water"), SubResource("gate_vines"), SubResource("gate_block"), SubResource("gate_dark"), SubResource("gate_hole"), SubResource("gate_vines_merger"), SubResource("gate_block_merger"), SubResource("gate_dark_merger"), SubResource("gate_hole_merger")])
+gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_vines"), SubResource("gate_block"), SubResource("gate_dark"), SubResource("gate_hole"), SubResource("gate_vines_merger"), SubResource("gate_block_merger"), SubResource("gate_dark_merger"), SubResource("gate_hole_merger")])
 pocket_chance = 0.25
 pocket_rules = SubResource("pocket")
 

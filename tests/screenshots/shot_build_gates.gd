@@ -8,8 +8,7 @@ extends "res://tests/support/screenshot.gd"
 ## Shots, for each gate (vines, block, dark, hole): closed with its mark (gate_<gate>_closed, crop
 ## gate_<gate>_closed_crop) and passed, its mark gone (gate_<gate>_passed, crop): the vines burnt by a
 ## fire touch, the block shoved twice out of its gap (and mid-slide, gate_block_sliding_crop), the
-## dark's two lamps lit, the hole crossed (the wizard in the court). Then still water's mark over its
-## band (gate_water_closed, crop).
+## dark's two lamps lit, the hole crossed (the wizard in the court).
 ##
 ## Key frames of each change (crops, the redraw of 2026-12-11): the vines burning
 ## (gate_vines_burning_1..4_crop: the embers running, the strands charring and curling back, the ash),
@@ -23,7 +22,7 @@ const CROP := Vector2i(112, 72)
 ## By gate: the card the wizard holds that meets its need.
 const ANSWERS: Dictionary[StringName, StringName] = {
 	GateRule.GATE_VINES: &"fire", GateRule.GATE_BLOCK: &"slam", GateRule.GATE_DARK: &"lightning",
-	GateRule.GATE_HOLE: &"dash", GateRule.GATE_WATER: &"frost",
+	GateRule.GATE_HOLE: &"dash",
 }
 
 
@@ -33,7 +32,7 @@ func take() -> void:
 	settle_frames = 30
 	var input: Node = root.get_node("PlayerInput")
 	input.call("join", int(input.get("KEYBOARD")))
-	for gate: StringName in [GateRule.GATE_VINES, GateRule.GATE_BLOCK, GateRule.GATE_DARK, GateRule.GATE_HOLE, GateRule.GATE_WATER]:
+	for gate: StringName in [GateRule.GATE_VINES, GateRule.GATE_BLOCK, GateRule.GATE_DARK, GateRule.GATE_HOLE]:
 		if not await _show(gate):
 			return
 
@@ -58,18 +57,11 @@ func _show(gate: StringName) -> bool:
 	var band: Rect2
 	var way: Vector2
 	var gates: BuildGates = flow.get("build_gates") as BuildGates
-	if gate == GateRule.GATE_WATER:
-		var water: WaterGates = flow.get("water_gates") as WaterGates
-		if water.bands() == 0:
-			fail("no water band was laid")
-			return false
-		band = water.band_rect(0)
-	else:
-		if gates.bands() == 0:
-			fail("no %s band was laid" % gate)
-			return false
-		band = gates.band_rect(0)
-		way = gates.band_way(0)
+	if gates.bands() == 0:
+		fail("no %s band was laid" % gate)
+		return false
+	band = gates.band_rect(0)
+	way = gates.band_way(0)
 	var middle: Vector2 = band.get_center()
 	var east_door: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST)
 	Actor.set_place_of(wizard, east_door + Vector2(-56.0, 28.0))
@@ -77,8 +69,6 @@ func _show(gate: StringName) -> bool:
 	var image: Image = await grab()
 	save(image, "gate_%s_closed" % gate)
 	save_crop(image, on_screen(middle), "gate_%s_closed_crop" % gate, CROP)
-	if gate == GateRule.GATE_WATER:
-		return true
 	match gate:
 		GateRule.GATE_VINES:
 			events.floor_touched.emit(wizard.id, &"fire", middle - way * 14.0, 6.0, 0)

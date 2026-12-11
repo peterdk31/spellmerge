@@ -43,10 +43,6 @@ var _shut: Dictionary[int, bool] = {}
 var _origin: Vector2 = Vector2.ZERO
 var _wall_w: int = 1
 var _wall_h: int = 1
-## The still water's ice as the last copy held it (open-world OW5, `RoomWater.ice_cells` and
-## `ice_age`): read only detached.
-var _ice_cells: PackedInt32Array = PackedInt32Array()
-var _ice_age: PackedFloat64Array = PackedFloat64Array()
 
 
 func _init(grid: RoomGrid) -> void:
@@ -93,10 +89,6 @@ func copy_from(grid: RoomGrid) -> void:
 	_origin = grid._bounds.position
 	_wall_w = grid._wall_w
 	_wall_h = grid._wall_h
-	_ice_cells.clear()
-	_ice_cells.append_array(grid.water.ice_cells)
-	_ice_age.clear()
-	_ice_age.append_array(grid.water.ice_age)
 
 
 ## True while place `place` is sealed (`RoomGrid.is_sealed`).
@@ -129,43 +121,6 @@ func is_shut_mouth(point: Vector2) -> bool:
 	var x: int = floori((point.x - _origin.x) / RoomGrid.WALL_CELL)
 	var y: int = floori((point.y - _origin.y) / RoomGrid.WALL_CELL)
 	return x >= 0 and x < _wall_w and y >= 0 and y < _wall_h and _shut.has(y * _wall_w + x)
-
-
-## The still water's layer (open-world OW5, `RoomWater.cells`: a byte a wall cell, 1 for water),
-## asked of the grid's own: only a laying writes it, as the void's grid. Empty with no grid.
-func water_layer() -> PackedByteArray:
-	var grid: RoomGrid = _grid.get_ref() as RoomGrid
-	return grid.water.cells() if grid != null else PackedByteArray()
-
-
-## How many times the grid's water layer changed (`RoomWater.layings`): a view's cells are laid
-## again when it moves on.
-func water_layings() -> int:
-	var grid: RoomGrid = _grid.get_ref() as RoomGrid
-	return grid.water.layings() if grid != null else -1
-
-
-## How many water cells the grid has laid (0 for none: nothing to draw).
-func water_count() -> int:
-	var grid: RoomGrid = _grid.get_ref() as RoomGrid
-	return grid.water.count() if grid != null else 0
-
-
-## The look of water cell `cell` (`RoomWater.look_of`: LOOK_WATER, a freezing frame, LOOK_ICE, a
-## melting frame; NOT_WATER for none), its ice as the grid has it attached or as the last copy held
-## it detached.
-func water_look(cell: int) -> int:
-	var grid: RoomGrid = _grid.get_ref() as RoomGrid
-	if grid == null:
-		return RoomWater.NOT_WATER
-	if not detached:
-		return grid.water.look_of(cell)
-	if not grid.water.is_water(cell):
-		return RoomWater.NOT_WATER
-	var at: int = _ice_cells.bsearch(cell)
-	if at < _ice_cells.size() and _ice_cells[at] == cell:
-		return RoomWater.look_at_age(_ice_age[at])
-	return RoomWater.LOOK_WATER
 
 
 ## The wall grid's corner and its columns and rows, for a view that draws by cell.

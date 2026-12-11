@@ -331,7 +331,7 @@ static func _enters_by_secret(content: RunContent, kind_id: StringName) -> bool:
 ## The needs a gate of `gate` (`GateRule.GATES`) may name in the biome (open-world OW4: a build gate's
 ## need is in the run's loot), in id order: a key door's NEED_KEY (the run drops keys); a rock's each
 ## element whose card the biome's reward tables give, by `gate_need_least` cards or more that meet it;
-## any other gate's one need (`GateRule.fixed_need`: water's frost, the vines' fire, the dark's light,
+## any other gate's one need (`GateRule.fixed_need`: the vines' fire, the dark's light,
 ## the block's push, the hole's crossing) when they give `gate_need_least` cards that meet it
 ## (`GateRule.card_meets`). The tables are those the biome's lines' kinds name (`RoomKind.rewards`, a
 ## shop's `shelf`); a card line may give a card as `RewardCards.line_gives` says. An unknown gate: none.

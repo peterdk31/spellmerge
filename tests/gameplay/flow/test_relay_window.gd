@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## boundary lay the grid again through its relay window (`RoomGrid.open_relay`, `BiomeWorld.lay_pieces`),
 ## and the grid that comes out is the grid a whole relay lays, byte for byte:
 ## - on a grid alone: one lay changed into another through a window over what differs equals the
-##   other laid fresh (walls, the void, mouths shut and open, cuts, holes, water, a solid shot's stones);
+##   other laid fresh (walls, the void, mouths shut and open, cuts, holes, a solid shot's stones);
 ## - writes outside an open window land nowhere, and the window closes;
 ## - on the real game: a long walk across both biomes of a world (several seeds), at every laying the
 ##   grid laid by the window (in the native relay where the module is loaded) equals the whole grid laid
@@ -44,7 +44,7 @@ func after_each() -> void:
 
 
 ## Every layer of `grid` a laying writes, as values (the marks and counts, the void, the shut mouths,
-## the holes, the walking and ground grids, the water and its ice) and its answers that read the flags.
+## the holes, the walking and ground grids) and its answers that read the flags.
 static func layers(grid: RoomGrid) -> Dictionary:
 	var shut: Array = (grid.get(&"_shut_cells") as Dictionary).keys()
 	shut.sort()
@@ -55,11 +55,7 @@ static func layers(grid: RoomGrid) -> Dictionary:
 		"walk": (grid.get(&"_walk_cells") as PackedByteArray).duplicate(),
 		"ground": (grid.get(&"_ground_cells") as PackedByteArray).duplicate(),
 		"shut": shut,
-		"water": grid.water.cells().duplicate(),
-		"water count": grid.water.count(),
-		"has water": grid.has_water(),
 		"has holes": grid.has_holes(),
-		"ice": grid.water.ice_cells.duplicate(),
 	}
 
 
@@ -82,7 +78,7 @@ static func differences(got: Dictionary, want: Dictionary) -> PackedStringArray:
 
 
 ## Two rooms and a bridge between them on a grid alone, the second room and the bridge laid or not
-## (`far`), laid as `BiomeWorld` lays a biome (walls, the void's edge, holes, water, the dark outside,
+## (`far`), laid as `BiomeWorld` lays a biome (walls, the void's edge, holes, the dark outside,
 ## the unlaid built, the cuts, the bridge, its mouths), then a door shut on the near mouth and a solid
 ## shot's stones put back.
 static func _lay_alone(grid: RoomGrid, far: bool) -> void:
@@ -93,13 +89,11 @@ static func _lay_alone(grid: RoomGrid, far: bool) -> void:
 	grid.add_wall(Rect2(0.0, 240.0, 320.0, 16.0))
 	grid.add_wall(Rect2(96.0, 96.0, 24.0, 40.0))
 	grid.add_hole(Rect2(160.0, 32.0, 40.0, 24.0))
-	grid.add_water(Rect2(40.0, 160.0, 48.0, 40.0))
 	var laid: Array[Rect2] = [near_room]
 	var unlaid: Array[Rect2] = []
 	if far:
 		grid.add_wall(Rect2(448.0, 64.0, 16.0, 256.0))
 		grid.add_hole(Rect2(560.0, 200.0, 32.0, 32.0))
-		grid.add_water(Rect2(640.0, 96.0, 64.0, 48.0))
 		laid.append_array([far_room, bridge])
 	else:
 		unlaid.append_array([far_room, bridge])
@@ -146,7 +140,6 @@ func test_writes_outside_an_open_window_land_nowhere() -> void:
 	grid.wall_outside([Rect2(0.0, 0.0, 320.0, 256.0), Rect2(448.0, 64.0, 320.0, 256.0), Rect2(312.0, 128.0, 144.0, 64.0)] as Array[Rect2])
 	grid.add_wall(Rect2(16.0, 16.0, 64.0, 64.0))
 	grid.add_hole(Rect2(16.0, 16.0, 64.0, 64.0))
-	grid.add_water(Rect2(200.0, 100.0, 32.0, 32.0))
 	grid.shut_mouth(Rect2(456.0, 136.0, 8.0, 48.0), true)
 	grid.cut(Rect2(96.0, 96.0, 24.0, 40.0))
 	grid.relay_solid(PackedInt32Array([grid.cell_of(Vector2(204.0, 100.0))]))
@@ -247,7 +240,7 @@ func test_a_long_walk_s_layings_lay_the_grid_a_whole_relay_lays() -> void:
 		for room in map.rooms():
 			var kept: PieceShape = biome.call(&"_room_shape", room)
 			var fresh: PieceShape = map.room_shape(room, shapes)
-			if kept.walls != fresh.walls or kept.edge_walls != fresh.edge_walls or kept.own_walls != fresh.own_walls or kept.holes != fresh.holes or kept.water != fresh.water or kept.socket_at != fresh.socket_at or kept.socket_facing != fresh.socket_facing or kept.size != fresh.size:
+			if kept.walls != fresh.walls or kept.edge_walls != fresh.edge_walls or kept.own_walls != fresh.own_walls or kept.holes != fresh.holes or kept.socket_at != fresh.socket_at or kept.socket_facing != fresh.socket_facing or kept.size != fresh.size:
 				unlike.append(room)
 		check_equal(unlike, [] as Array[int], "seed %d: every room's kept shape is its fresh mirroring" % seed_value)
 		check(layings >= 10, "seed %d: the walk lays and frees pieces again and again (%d layings)" % [seed_value, layings])

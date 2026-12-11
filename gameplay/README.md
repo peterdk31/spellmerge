@@ -61,7 +61,6 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `possess_started`, `possess_ended` | `actor` (the Possession) | `feel` |
 | `reaction_triggered` | `combat` | `feel` |
 | `discharge_arc` | `combat` | `feel` |
-| `water_arced` | `combat` | `feel` |
 | `damage_dealt` | `combat` | `feel`, `ai` (`DummyLook` only) |
 | `status_applied` | `combat` | `feel` |
 | `cast_left` | `core/spells` | `actor` (`PropStateTriggers`), `feel` |

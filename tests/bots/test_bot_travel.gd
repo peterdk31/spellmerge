@@ -253,8 +253,8 @@ func test_a_bot_leaves_a_fight_behind_a_secret_rock_alone() -> void:
 
 
 func test_a_bot_does_not_go_behind_a_gate_not_passed() -> void:
-	# Regression (OW5b band gates, 2026-12-10): the bot took a room behind a thorn vine or a water
-	# band for a way, and waited at its seal for good (test_bot_growth.gd timed out). A bot solves no
+	# Regression (OW5b band gates, 2026-12-10): the bot took a room behind a thorn vine band for a
+	# way, and waited at its seal for good (test_bot_growth.gd timed out). A bot solves no
 	# gate, so a room behind one not passed is no goal and no way.
 	var map: BiomeMap = _map(WALKWAYS[0], 0)
 	if map != null:

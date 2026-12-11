@@ -7,7 +7,6 @@ extends "res://tests/support/suite.gd"
 ## paths and long, a third of them on whole cells (the cells' edges met exactly), with the module on
 ## and off. Without the module the GDScript is checked alone (SPELLMERGE_NATIVE=required fails then).
 
-const WaterRooms := preload("res://tests/support/water_rooms.gd")
 const CELL: float = RoomGrid.WALL_CELL
 const W: int = 48
 const H: int = 36
@@ -38,8 +37,6 @@ func _room(rng: RandomNumberGenerator, kind: int, origin: Vector2) -> RoomGrid:
 		grid.set_holes(holes)
 		for prop in rng.randi_range(1, 4):
 			grid.set_footprint(prop, origin + Vector2(rng.randf_range(0.0, W * CELL), rng.randf_range(0.0, H * CELL)), Vector2(rng.randf_range(8.0, 30.0), rng.randf_range(8.0, 30.0)), 0.0)
-		# Still water and its ice (open-world OW5): ground to a walk's rays, nothing to a shot's.
-		WaterRooms.wet(grid, Rect2(origin, Vector2(W * CELL, H * CELL)), int(origin.x * 7.0 + origin.y) + kind)
 	return grid
 
 

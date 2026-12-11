@@ -137,23 +137,24 @@ static func key_spots(places: RoomPlaces, middle: Vector2, keep_off: Array[Rect2
 	return out
 
 
-## What a key keeps off in a room of `kind` (its fill's things: a fountain's pool, a shop's items, a
-## Spellmerger's stone,
-## each grown by KEY_OFF_ITEM), `places` and `middle` as `shelf` and `pool` take them.
+## What a key keeps off in a room of `kind` (its special fills' things, its own and those it holds
+## (`RoomKind.special_fills`): a fountain's pool, a shop's items, a Spellmerger's stone, each grown by
+## KEY_OFF_ITEM; a puzzle room's board), `places` and `middle` as `shelf` and `pool` take them.
 static func taken_by(kind: RoomKind, places: RoomPlaces, middle: Vector2) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if kind == null:
 		return out
-	if kind.fill == RoomKind.FILL_FOUNTAIN:
-		out.append(pool(places, middle).grow(KEY_OFF_ITEM))
-	elif kind.fill == RoomKind.FILL_SHOP:
-		for spot: Vector2 in shelf(places, middle):
-			out.append(Rect2(spot, Vector2.ZERO).grow(KEY_OFF_ITEM))
-		out.append(Rect2(sign_spot(places, middle), Vector2.ZERO).grow(KEY_OFF_ITEM))
-	elif kind.fill == RoomKind.FILL_MERGER:
-		# The Spellmerger's stone, at the middle (run loop RL6b).
-		out.append(Rect2(middle, Vector2.ZERO).grow(KEY_OFF_ITEM))
-	elif kind.fill == RoomKind.FILL_PUZZLE and places != null:
+	for fill: StringName in kind.special_fills():
+		if fill == RoomKind.FILL_FOUNTAIN:
+			out.append(pool(places, middle).grow(KEY_OFF_ITEM))
+		elif fill == RoomKind.FILL_SHOP:
+			for spot: Vector2 in shelf(places, middle):
+				out.append(Rect2(spot, Vector2.ZERO).grow(KEY_OFF_ITEM))
+			out.append(Rect2(sign_spot(places, middle), Vector2.ZERO).grow(KEY_OFF_ITEM))
+		elif fill == RoomKind.FILL_MERGER:
+			# The Spellmerger's stone, at the middle (run loop RL6b).
+			out.append(Rect2(middle, Vector2.ZERO).grow(KEY_OFF_ITEM))
+	if kind.fill == RoomKind.FILL_PUZZLE and places != null:
 		# A puzzle room's board, tablet and reset stone (open-world OW6).
 		for zone: StringName in PUZZLE_ZONES:
 			var rect: Rect2 = places.zone(zone)

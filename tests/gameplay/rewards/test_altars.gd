@@ -373,11 +373,11 @@ func test_a_refused_sale_or_reroll_changes_nothing() -> void:
 	check_equal(one.inventory.count_of(CARDS, &"bolt"), 1, "the card kept")
 	check(one.inventory.cards_of(number).has(&"leap"), "the staff's card kept in its slot")
 	check(_sold.is_empty(), "nothing sold")
-	var rolls: int = _rewards.altars._rolls
+	var rolls: PackedInt32Array = _rewards.altars.shop_rolls.duplicate()
 	_world.bus.altar_reroll_requested.emit(0, int(_altar("Carrier altar")["number"]))
 	_tick()
 	check_equal(_reroll_refused, [[0, Altars.REFUSED_NO_REROLL]], "no reward reroll: refused")
-	check_equal(_rewards.altars._rolls, rolls, "and no roll counted")
+	check_equal(_rewards.altars.shop_rolls, rolls, "and no roll counted")
 
 
 ## The owner, 2026-12-03: an element altar keeps its identity: after a reward reroll (and the sign's)

@@ -30,6 +30,8 @@ extends Resource
 ##   and aim, `run_room_scaled`, `run_room_leveled`) over the scaling within the biome
 ##   (`RunScaling`, as before). The start biome, entered with no boss down, is 1: a run of one biome
 ##   is unchanged.
+## - **Its unlock** (`bosses_unlock`, decision 18): the save flag a run earns once every biome's boss of
+##   a world of more than one biome is down.
 
 ## The world styles (`style_weights`, by index).
 const STYLE_LONG: StringName = &"long"
@@ -58,6 +60,11 @@ const MOST_HIDDEN: int = 8
 ## biome, and for each biome's boss down as it is first entered.
 @export_range(0.0, 4.0, 0.05) var depth_step: float = 0.0
 @export_range(0.0, 4.0, 0.05) var boss_step: float = 0.0
+## The save flag a run earns once every biome's boss of its world is down, win or not, in a world of
+## more than one biome (decision 18; the owner, 2026-12-11: the crypt's `world_lower_vaults`, which
+## adds the Lower Vaults to the next world). The Run area says it (`unlock_gained`) and the view writes
+## it to the save (hud/panels/save_keeper.gd). Empty: none.
+@export var bosses_unlock: StringName = &""
 
 
 ## How many biomes a world of `count` listed biomes holds.
@@ -99,6 +106,8 @@ func world_problems(biomes: Array[MapRules], content: RunContent, shapes: Dictio
 		found.append("%s: world longest_join %s; 0 or more." % [name, longest_join])
 	if not (depth_step >= 0.0) or not (boss_step >= 0.0) or not is_finite(depth_step) or not is_finite(boss_step):
 		found.append("%s: world depth_step %s and boss_step %s; 0 or more." % [name, depth_step, boss_step])
+	if bosses_unlock != &"" and not RunUnlocks.is_flag(bosses_unlock):
+		found.append("%s: world bosses_unlock '%s' is not a save flag (letters, digits and _)." % [name, bosses_unlock])
 	if biomes_held < 0 or held(biomes.size()) > MOST_BIOMES:
 		found.append("%s: biomes_held %d; 0 (all) or more, %d at most held." % [name, biomes_held, MOST_BIOMES])
 	if not found.is_empty() or biomes.size() < 2:

@@ -15,7 +15,10 @@ extends Node
 ##
 ## A job may say when it is ready (`want`'s `ready`): one that is not (its piece's ground still being
 ## drawn on a worker thread, `ground/ground_drawings.gd`) waits in the second pass, which then does
-## none of it rather than draw it on the game's thread; in the first it is done at once all the same.
+## none of it rather than draw it on the game's thread; in the first it waits too while its piece is
+## only in the margin round the picture (its drawing comes a few frames later, long before the picture
+## can get there: drawing it on the game's thread there cost a crossing's frame 50 ms, the crossing
+## task of 2026-12-11), and is done at once all the same when its piece touches the picture itself.
 ##
 ## **Looked at ahead** (the crossing task of 2026-12-11): a part names each piece of the world once
 ## with what prepares its looks (`ahead`: the ground's drawing started on a worker thread), and every
@@ -68,6 +71,10 @@ var _ahead_boxes: Array[Rect2] = []
 var _ahead_prepare: Array[Callable] = []
 ## By the same index: 1 once prepared, until it goes out of reach again.
 var _ahead_done: PackedByteArray = PackedByteArray()
+## `look_ahead`'s pieces to prepare this frame (distance squared, index), and their order (`_closer`),
+## kept so a frame allocates nothing.
+var _starting: Array[Vector2] = []
+var _nearer: Callable = _closer
 
 
 func _ready() -> void:
@@ -112,9 +119,11 @@ func ahead_count() -> int:
 
 ## Once a drawn frame, before `step`: every piece within AHEAD_REACH of the first `count` of `points`
 ## (the wizards' places) not yet prepared is prepared, and one gone past AHEAD_REACH + AHEAD_LEAVE of
-## them all may be again. How many were prepared.
+## them all may be again. How many were prepared. Those of one frame are prepared nearest first (a
+## preparing is queued for a few workers: at a world's start, the piece a picture reaches next is not
+## left behind the far ones, the crossing task of 2026-12-11).
 func look_ahead(points: PackedVector2Array, count: int) -> int:
-	var started: int = 0
+	_starting.clear()
 	for at in _ahead_boxes.size():
 		var box: Rect2 = _ahead_boxes[at]
 		var nearest: float = INF
@@ -124,14 +133,22 @@ func look_ahead(points: PackedVector2Array, count: int) -> int:
 		if _ahead_done[at] == 0:
 			if nearest <= AHEAD_REACH * AHEAD_REACH:
 				_ahead_done[at] = 1
-				var prepare: Callable = _ahead_prepare[at]
-				if prepare.is_valid():
-					prepare.call()
-				started += 1
+				_starting.append(Vector2(nearest, float(at)))
 		elif nearest > (AHEAD_REACH + AHEAD_LEAVE) * (AHEAD_REACH + AHEAD_LEAVE):
 			_ahead_done[at] = 0
-	prepared += started
-	return started
+	if _starting.size() > 1:
+		_starting.sort_custom(_nearer)
+	for each: Vector2 in _starting:
+		var prepare: Callable = _ahead_prepare[int(each.y)]
+		if prepare.is_valid():
+			prepare.call()
+	prepared += _starting.size()
+	return _starting.size()
+
+
+## True when `a` (distance squared, index: `_starting`) is nearer than `b`, or as near and named first.
+static func _closer(a: Vector2, b: Vector2) -> bool:
+	return a.x < b.x or (a.x == b.x and a.y < b.y)
 
 
 ## How many jobs wait.
@@ -160,7 +177,7 @@ func step(picture: Rect2) -> int:
 	var count: int = 0
 	var at: int = 0
 	while at < _jobs.size():
-		if _boxes[at].intersects(ready, true):
+		if _boxes[at].intersects(ready, true) and (_boxes[at].intersects(picture, true) or _is_ready(at)):
 			_take(at)
 			count += 1
 		else:
@@ -195,6 +212,7 @@ func drop_all() -> void:
 	_ahead_boxes.clear()
 	_ahead_prepare.clear()
 	_ahead_done.resize(0)
+	_starting.clear()
 
 
 ## The ready waiting job whose piece's box is nearest `point` (the first handed over among equals);

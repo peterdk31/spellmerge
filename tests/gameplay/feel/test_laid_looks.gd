@@ -104,6 +104,17 @@ func test_its_laying_reach_is_flows() -> void:
 	check(LaidLooksScript.AHEAD > 0.0 and LaidLooksScript.AHEAD_LEAVE > 0.0, "and looks farther, with room to leave")
 
 
+## The pieces that come near on one frame are prepared nearest first (a world's start names them all).
+func test_pieces_coming_near_together_are_prepared_nearest_first() -> void:
+	var looks: LaidLooksScript = _looks()
+	var order: Array[int] = []
+	for number: int in [3, 1, 2, 4]:
+		looks.ahead(number, Rect2(float(number) * 500.0, 0.0, 100.0, 100.0), func() -> void: order.append(number))
+	looks.ahead(9, Rect2(-300.0, 0.0, 100.0, 100.0), func() -> void: order.append(9))
+	check_equal(looks.look_ahead(PackedVector2Array([Vector2(1000.0, 50.0)]), 1), 5, "every piece in reach")
+	check_equal(order, [2, 1, 3, 4, 9] as Array[int], "nearest first")
+
+
 func test_a_piece_coming_near_a_wizard_is_prepared_once_until_it_goes_away() -> void:
 	var looks: LaidLooksScript = _looks()
 	var prepared: Array[int] = [0, 0]
@@ -152,6 +163,21 @@ func test_a_job_not_ready_waits_unless_the_picture_reaches_it() -> void:
 	ready[0] = true
 	check_equal(looks.step(PICTURE), 1, "done once ready")
 	check_equal(order, ["in view, not ready", "far, not ready"] as Array[String], "both done")
+
+
+## In the margin round the picture a job not ready waits for its drawing (done once ready, at once);
+## one that touches the picture is done at once, ready or not.
+func test_a_job_not_ready_in_the_margin_waits_for_its_drawing() -> void:
+	var looks: LaidLooksScript = _looks()
+	var order: Array[String] = []
+	var ready: Array[bool] = [false]
+	var margin := Rect2(PICTURE.end.x + 20.0, PICTURE.position.y, 100.0, 100.0)
+	check(not margin.intersects(PICTURE, true) and margin.intersects(PICTURE.grow(PICTURE.size.x * LaidLooksScript.READY_MARGIN), true), "the box lies in the margin alone")
+	looks.want(margin, func() -> void: order.append("margin"), func() -> bool: return ready[0])
+	check_equal(looks.step(PICTURE), 0, "not ready in the margin: it waits")
+	ready[0] = true
+	check_equal(looks.step(PICTURE), 1, "ready: done")
+	check_equal(order, ["margin"] as Array[String], "once")
 
 
 func test_a_piece_drawn_later_or_again_is_drawn_exactly_as_before() -> void:

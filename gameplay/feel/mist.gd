@@ -60,6 +60,8 @@ var _walls: Array[Rect2] = []
 var _holes: Array[Rect2] = []
 ## The mask is to be built again before the next draw (a room laid, or a mist given to one).
 var _stale: bool = false
+## A mask worked out ahead for the next build (`lay`'s `built`), let go once used.
+var _built: Image = null
 ## The stirs' version last handed over (-1: hand them at the next step), and Feel's clock then.
 var _stirs_version: int = -1
 var _now: float = -1.0
@@ -85,12 +87,16 @@ func _init(z: int) -> void:
 
 ## The room laid (`room_built`): its size (px), its walls and its holes (world px, as mirrored where it
 ## stands: `PieceShape.laid_walls`), and its place `at` (world px; the origin for a room of its own).
-func lay(size: Vector2, walls: Array[Rect2], holes: Array[Rect2], at: Vector2 = Vector2.ZERO) -> void:
+## `built`: its mask worked out already (`MistMask.build` of `size` and the walls and holes moved by
+## `-at`, as `_refresh` builds it: on a worker thread, Spectacle's later rooms), used in place of
+## building it again.
+func lay(size: Vector2, walls: Array[Rect2], holes: Array[Rect2], at: Vector2 = Vector2.ZERO, built: Image = null) -> void:
 	room_size = size
 	room_origin = at
 	_walls = _moved(walls, -at)
 	_holes = _moved(holes, -at)
 	_stale = true
+	_built = built
 	parting.lay(size, at)
 	_refresh()
 
@@ -161,7 +167,8 @@ func _refresh() -> void:
 	_param(&"origin", room_origin)
 	if _stale or mask == null:
 		_stale = false
-		var image: Image = MistMaskScript.build(room_size, _walls, _holes, true)
+		var image: Image = _built if _built != null else MistMaskScript.build(room_size, _walls, _holes, true)
+		_built = null
 		mask = ImageTexture.create_from_image(image)
 		var cell: float = MistMaskScript.cell_of(room_size)
 		_param(&"mask", mask)

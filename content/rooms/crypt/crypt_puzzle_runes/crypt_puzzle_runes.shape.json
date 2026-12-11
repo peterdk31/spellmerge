@@ -1,0 +1,72 @@
+{
+	"about": "The crypt's Rune court (docs/milestones/open-world.md, OW6): a puzzle room off the way, no foes: a grid of 5 by 5 floor runes (zone puzzle_runes), each step flipping a rune and its neighbours, to match the pattern on the tablet north of it (zone puzzle_tablet); the reset stone south of it (zone puzzle_reset) puts the grid back; its reward on the altar to the east (zone reward). Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), sockets on all four sides for the bridges. tools/ground_shape.py draws crypt_puzzle_runes_ground.tscn and its art from this.",
+	"size": [
+		512,
+		384
+	],
+	"seed": 91,
+	"edge": "crypt_edge",
+	"ground": "flagstone",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 40,
+		"wander": [
+			8,
+			12
+		],
+		"rough": [
+			46,
+			17,
+			6
+		],
+		"seed": 98,
+		"pins": [
+			[
+				0,
+				160,
+				40,
+				224
+			],
+			[
+				472,
+				160,
+				512,
+				224
+			],
+			[
+				224,
+				0,
+				288,
+				40
+			],
+			[
+				224,
+				344,
+				288,
+				384
+			]
+		],
+		"bays": [
+			[
+				448,
+				344,
+				18
+			],
+			[
+				64,
+				40,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Decor",
+				"Zones"
+			]
+		}
+	}
+}

@@ -154,12 +154,14 @@ func _blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2, shot: int =
 ## Each element of `spell` touched the floor within `radius` of `at` (`floor_touched`, ground cover
 ## GC5, rule 5: one event an element, in its infusions' order), for whatever lies on the floor (the
 ## cover area); a spell with Spill touches its strength wider (docs/milestones/oil-spill.md). Nothing
-## for a spell of no element. A spell that shoves (`shoves`) is sent once more as a shove there, of any
+## for a spell of no element, but that it struck there (`floor_struck`, open-world OW6: once, of any
+## element or none: a puzzle room's mirror turns). A spell that shoves (`shoves`) is sent once more as a shove there, of any
 ## element or none (`floor_shoved`, open-world OW5b: a heavy block slides).
 func _touch_floor(spell: CompiledSpell, actor: int, at: Vector2, radius: float, tag: int) -> void:
 	if rt.events == null or spell == null or not at.is_finite():
 		return
 	var wide: float = maxf(radius, 0.0) + spell.behaviour(ModifierBase.Behaviour.SPILL)
+	rt.events.floor_struck.emit(actor, at, wide, tag)
 	for element: StringName in spell.element_ids:
 		rt.events.floor_touched.emit(actor, element, at, wide, tag)
 	if shoves(spell):
@@ -183,14 +185,18 @@ static func shoves(spell: CompiledSpell) -> bool:
 ## A carrier of `spell` that only passes over the floor (a dash, a swing, a beam) or strikes where it
 ## lands (a slam, a leap) landed at `at`: with Spill its elements touch the floor Spill's strength round
 ## it (`_touch_floor`, which shoves too); without, nothing touches (its passing touches are its own,
-## `_pass_floor`), but a spell that shoves (`shoves`: a slam's, a leap's knock) is sent as a shove
-## within its radius (`floor_shoved`, open-world OW5b).
+## `_pass_floor`), but it struck there (`floor_struck`, open-world OW6) and a spell that shoves
+## (`shoves`: a slam's, a leap's knock) is sent as a shove within its radius (`floor_shoved`, OW5b).
 func _spill(spell: CompiledSpell, actor: int, at: Vector2, tag: int) -> void:
 	if spell == null:
 		return
 	if spell.behaviour(ModifierBase.Behaviour.SPILL) > 0.0:
 		_touch_floor(spell, actor, at, 0.0, tag)
-	elif rt.events != null and at.is_finite() and shoves(spell):
+		return
+	if rt.events == null or not at.is_finite():
+		return
+	rt.events.floor_struck.emit(actor, at, maxf(spell.radius, 0.0), tag)
+	if shoves(spell):
 		rt.events.floor_shoved.emit(actor, at, maxf(spell.radius, 0.0), spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0, tag)
 
 

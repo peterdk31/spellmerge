@@ -47,6 +47,7 @@ ROOT = sr.ROOT
 CRYPT = ROOT / "art/tilesets/crypt"
 DECOR = ROOT / "art/tilesets/decor"
 PROPS = ROOT / "content/props"
+PUZZLE = ROOT / "art/tilesets/crypt/puzzle"
 Point = tuple[float, float]
 
 STONE = dict(material="Stone", raised=True)
@@ -580,6 +581,234 @@ def hub_altar_motes() -> list[Part]:
     return parts
 
 
+# --- the puzzle rooms (open-world OW6) ------------------------------------------------------------
+# A puzzle room's pieces (docs/milestones/open-world.md, "Puzzle rooms"; gameplay/feel/puzzle_looks.gd
+# draws them): the beam board's floor, crystal, mirrors, pillar and targets, the rune grid's runes,
+# its tablet and the reset stone, and the reward's altar. Each piece stands on its cell's middle (a
+# 32 unit cell); a tall piece's foot is the bottom 32 units of its picture.
+
+I0, I1, I2 = PALETTE["Ice"]
+K0, K1, K2 = PALETTE["Spark"]
+PUZZLE_RUNES = (0, 3, 6, 9)
+
+
+def _glyph(index: int, cx: float, cy: float, scale: float, colour: str, r: float) -> list[Part]:
+    """One of the island's runes (`RUNES`) drawn as strokes of one colour, `scale` units a unit."""
+    parts: list[Part] = []
+    for stroke in RUNES[index]:
+        parts += line([(cx + x * scale, cy + y * scale) for x, y in stroke], colour, r)
+    return parts
+
+
+def puzzle_tile() -> list[Part]:
+    """The beam board's floor slab: a square flag with a carved groove a unit in from its edges (so
+    the board's cells read as a grid, two grooves meeting at each joint), lit on its top-left lips."""
+    parts: list[Part] = [flat(0.0, 0.0, 32.0, 32.0, S1)]
+    parts += line([(1.6, 1.6), (30.4, 1.6), (30.4, 30.4), (1.6, 30.4), (1.6, 1.6)], S0, 0.4)
+    parts += [flat(2.4, 2.4, 29.6, 2.8, S2), flat(2.4, 2.4, 2.8, 29.6, S2)]
+    for x, y in ((8.4, 9.6), (22.6, 7.0), (12.8, 24.2), (25.2, 21.4)):
+        parts.append(dot(x, y, S0, 0.25))
+    parts.append(dot(17.4, 14.6, S2, 0.25))
+    return parts
+
+
+def puzzle_crystal() -> list[Part]:
+    """The crystal that casts the beam: a stone plinth, a ring of stone claws, a tall faceted crystal
+    of Ice standing in them, its lit facets on the left."""
+    parts: list[Part] = [
+        box(6.0, 34.0, 26.0, 46.0, bevel=1.2, corner=0.6, surface="worn", seed=401, **STONE),  # type: ignore[arg-type]
+        pa.tilted(box(5.0, 30.0, 27.0, 35.4, bevel=0.9, corner=0.5, surface="worn", seed=402, **STONE), 0.0, -1.2),  # type: ignore[arg-type]
+        flat(6.6, 35.6, 25.4, 36.0, S0),
+    ]
+    parts += [
+        poly([(16.0, 4.0), (22.6, 14.0), (21.0, 31.4), (11.0, 31.4), (9.4, 14.0)], bevel=1.4, material="Ice", surface="streak", glint=True),
+        poly([(16.0, 4.0), (16.8, 14.6), (16.0, 31.4), (11.0, 31.4), (9.4, 14.0)], bevel=0.0, material="Ice", colour=I2, seam=False),
+        poly([(16.8, 14.6), (22.6, 14.0), (21.0, 31.4), (16.0, 31.4)], bevel=0.0, material="Ice", colour=I0, seam=False),
+        rod((16.0, 5.6), (16.6, 14.0), 0.3, material="Ice", colour=I2, seam=False),
+    ]
+    for x0, x1 in ((7.0, 10.4), (21.6, 25.0)):
+        parts.append(poly([(x0, 32.0), (x1, 32.0), ((x0 + x1) / 2.0 + (1.2 if x0 < 16 else -1.2), 24.4)], bevel=0.6, surface="worn", seed=403, **STONE))  # type: ignore[arg-type]
+    return parts
+
+
+def puzzle_mirror_base() -> list[Part]:
+    """A turning mirror's socket: a round stone ring set in the floor, worn smooth where the mirror
+    turns, a dark pivot hole in its middle."""
+    return [
+        ring((16.0, 16.0), 12.0, 8.6, surface="worn", seed=411, **STONE),  # type: ignore[arg-type]
+        ball((16.0, 16.0), 8.6, 8.6, lean=0.1, material="Stone", colour=S0, seam=False),
+        ball((16.0, 16.0), 1.4, 1.4, lean=0.2, material="Stone", colour=OUTLINE, seam=False),
+        flat(9.4, 6.4, 13.0, 6.8, S2),
+    ]
+
+
+def _plate(frame_material: dict[str, object], seed: int) -> list[Part]:
+    """A mirror's plate standing on edge, leaning like `/`: a long frame round a face of polished
+    silver, seen from above."""
+    a, b = (5.0, 27.0), (27.0, 5.0)
+    return [
+        rod(a, b, 3.4, **frame_material),  # type: ignore[arg-type]
+        rod((6.8, 25.2), (25.2, 6.8), 1.7, material="Bone", glint=True),
+        rod((8.0, 23.0), (23.0, 8.0), 0.45, material="Bone", colour=B2, seam=False),
+    ]
+
+
+def puzzle_mirror() -> list[Part]:
+    """A turning mirror: its plate in a wooden frame leaning like `/`, a gold pivot at its middle
+    (the view turns it a quarter, to `\\` and back)."""
+    parts = _plate(dict(material="Wood", surface="grain", seed=421), 421)
+    parts += [
+        ball((16.0, 16.0), 2.6, 2.6, lean=0.8, material="Spark", glint=True),
+        ball((16.0, 16.0), 0.8, 0.8, lean=0.2, material="Spark", colour=K0, seam=False),
+    ]
+    return parts
+
+
+def puzzle_mirror_fixed() -> list[Part]:
+    """A fixed mirror: its plate in an iron-bound stone frame leaning like `/`, set into a square
+    block of stone and bolted at both ends, so it plainly never turns."""
+    parts: list[Part] = [box(3.0, 3.0, 29.0, 29.0, bevel=1.6, corner=1.0, surface="worn", seed=431, **STONE)]  # type: ignore[arg-type]
+    parts += _plate(dict(material="Stone", surface="rivets", seed=432), 432)
+    for x, y in ((6.0, 6.0), (26.0, 26.0)):
+        parts.append(ball((x, y), 1.5, 1.5, lean=0.6, material="Stone", colour=S2))
+        parts.append(dot(x + 0.3, y + 0.3, OUTLINE, 0.3))
+    return parts
+
+
+def puzzle_pillar() -> list[Part]:
+    """A pillar that stops the beam: a squat block of dark stone on a plinth, a chipped top lit, a
+    crack down its face."""
+    return [
+        box(5.0, 36.0, 27.0, 46.0, bevel=1.1, corner=0.6, surface="worn", seed=441, **STONE),  # type: ignore[arg-type]
+        box(7.0, 12.0, 25.0, 38.0, bevel=2.2, surface="worn", seed=442, cracks=[[(19.0, 20.0), (20.4, 25.6), (19.6, 30.0)]], **STONE),  # type: ignore[arg-type]
+        pa.tilted(poly([(7.0, 12.6), (12.0, 8.0), (21.6, 7.6), (25.0, 12.6), (24.4, 15.0), (7.6, 15.0)], bevel=1.0, surface="worn", seed=443, **STONE), 0.0, -1.4),  # type: ignore[arg-type]
+        flat(8.0, 36.4, 24.0, 36.8, S0),
+    ]
+
+
+def _pedestal(seed: int) -> list[Part]:
+    """A target's pedestal: a round drum of stone with a socket ring on top."""
+    return [
+        ball((16.0, 20.0), 11.0, 9.0, lean=0.5, surface="worn", seed=seed, **STONE),  # type: ignore[arg-type]
+        ring((16.0, 16.0), 9.0, 6.4, surface="worn", seed=seed + 1, **STONE),  # type: ignore[arg-type]
+    ]
+
+
+def puzzle_target() -> list[Part]:
+    """A target, dark: a pedestal holding a round lens of Ice in its shadow shade, waiting for light."""
+    return _pedestal(451) + [
+        ball((16.0, 16.0), 6.4, 6.4, lean=0.7, material="Ice", colour=I0, seam=False),
+        ball((14.4, 14.2), 1.6, 1.4, lean=0.3, material="Stone", colour=S2, seam=False),
+    ]
+
+
+def puzzle_target_lit() -> list[Part]:
+    """A target, lit: the same lens full of the beam's light, its rim of the light shade."""
+    return _pedestal(451) + [
+        ball((16.0, 16.0), 6.4, 6.4, lean=0.9, material="Ice", glint=True),
+        ring((16.0, 16.0), 6.4, 5.0, material="Ice", colour=I2, seam=False),
+        ball((16.0, 16.0), 2.2, 2.2, lean=0.2, material="Ice", colour=I2, seam=False),
+    ]
+
+
+def _rune_slab(seed: int) -> list[Part]:
+    """A rune's slab: a square flag raised a little out of the floor (22 units of its 32 unit cell)."""
+    return [
+        box(5.0, 5.4, 27.0, 27.4, bevel=1.4, corner=0.8, surface="worn", seed=seed, **STONE),  # type: ignore[arg-type]
+        flat(6.4, 6.6, 25.6, 7.0, S2),
+    ]
+
+
+def puzzle_rune(frame: int) -> list[Part]:
+    """A rune at rest: its slab with one of four glyphs carved in it, in shadow."""
+    return _rune_slab(461 + frame) + _glyph(PUZZLE_RUNES[frame], 16.0, 16.4, 3.2, S0, 0.55)
+
+
+def puzzle_rune_lit(frame: int) -> list[Part]:
+    """A rune lit: the same slab, its glyph burning in Spark's light with its base round it, a ring of
+    light along the slab's lip."""
+    parts = _rune_slab(461 + frame)
+    parts += line([(6.0, 6.0), (26.0, 6.0), (26.0, 26.8), (6.0, 26.8), (6.0, 6.0)], K1, 0.35)
+    parts += _glyph(PUZZLE_RUNES[frame], 16.0, 16.4, 3.2, K1, 0.9)
+    parts += _glyph(PUZZLE_RUNES[frame], 16.0, 16.4, 3.2, K2, 0.45)
+    return parts
+
+
+TABLET_FACE = (12.0, 22.0, 52.0, 62.0)
+
+
+def tablet_socket(col: int, row: int) -> tuple[float, float]:
+    """The middle of the tablet's socket for cell (`col`, `row`) of a 5 by 5 grid (units)."""
+    x0, y0, x1, y1 = TABLET_FACE
+    return (x0 + 4.0 + col * 8.0, y0 + 4.0 + row * 8.0)
+
+
+def puzzle_tablet() -> list[Part]:
+    """The wall tablet: an upright stele of stone with a rounded top, a carved cross at its crown (a
+    rune and its four neighbours: the rule, never the answer), a sunken face of five by five sockets
+    for the goal's pattern (gameplay/feel lays a gem in each lit one), on a broad foot."""
+    x0, y0, x1, y1 = TABLET_FACE
+    parts: list[Part] = [
+        box(2.0, 64.0, 62.0, 78.0, bevel=1.2, corner=0.8, surface="worn", seed=471, **STONE),  # type: ignore[arg-type]
+        poly([(6.0, 66.0), (6.0, 16.0), (12.0, 7.0), (32.0, 3.0), (52.0, 7.0), (58.0, 16.0), (58.0, 66.0)], bevel=1.8, surface="worn", seed=472, cracks=[[(54.0, 40.0), (55.4, 46.0), (54.4, 50.0)]], **STONE),  # type: ignore[arg-type]
+        box(x0 - 1.0, y0 - 1.0, x1 + 1.0, y1 + 1.0, bevel=0.0, material="Stone", colour=S0, seam=False),
+        box(x0, y0, x1, y1, bevel=0.0, material="Stone", colour=S1, seam=False),
+        flat(x0, y1 - 0.4, x1, y1, S2),
+    ]
+    for row in range(5):
+        for col in range(5):
+            cx, cy = tablet_socket(col, row)
+            parts.append(ball((cx, cy), 2.2, 2.2, lean=0.1, material="Stone", colour=S0, seam=False))
+    # The crown's cross: the rule (a step flips a rune and its four neighbours).
+    for cx, cy in ((32.0, 13.6), (28.6, 13.6), (35.4, 13.6), (32.0, 10.2), (32.0, 17.0)):
+        parts.append(ball((cx, cy), 1.3, 1.3, lean=0.1, material="Stone", colour=S0, seam=False))
+    return parts
+
+
+def puzzle_tablet_mark() -> list[Part]:
+    """A gem set in a lit socket of the tablet: a small cut stone of Spark."""
+    return [ball((4.0, 4.0), 2.4, 2.4, lean=0.9, material="Spark", glint=True)]
+
+
+def puzzle_reset() -> list[Part]:
+    """The reset stone: a round stone set in the floor with a spiral carved into it, its groove
+    holding a thread of Ice."""
+    parts: list[Part] = [ball((16.0, 16.0), 11.0, 10.0, lean=0.45, surface="worn", seed=481, **STONE)]  # type: ignore[arg-type]
+    spiral: list[Point] = []
+    for i in range(34):
+        a = i * 0.42
+        r = 1.0 + i * 0.22
+        spiral.append((16.0 + math.cos(a) * r, 16.0 + math.sin(a) * r * 0.9))
+    parts += line(spiral, S0, 0.7)
+    parts += line(spiral, I0, 0.32)
+    return parts
+
+
+def puzzle_altar() -> list[Part]:
+    """The reward's altar: a broad slab of stone on two blocks, three glyphs carved along its face, a
+    groove round its top."""
+    parts: list[Part] = [
+        box(8.0, 30.0, 20.0, 46.0, bevel=1.0, corner=0.4, surface="worn", seed=491, **STONE),  # type: ignore[arg-type]
+        box(44.0, 30.0, 56.0, 46.0, bevel=1.0, corner=0.4, surface="worn", seed=492, **STONE),  # type: ignore[arg-type]
+        box(3.0, 18.0, 61.0, 32.0, bevel=1.2, corner=0.6, surface="worn", seed=493, cracks=[[(48.0, 22.0), (50.0, 26.0)]], **STONE),  # type: ignore[arg-type]
+        pa.tilted(box(2.0, 8.0, 62.0, 19.0, bevel=1.2, corner=0.8, surface="worn", seed=494, **STONE), 0.0, -1.2),  # type: ignore[arg-type]
+    ]
+    parts += line([(5.0, 10.2), (59.0, 10.2), (59.0, 16.8), (5.0, 16.8), (5.0, 10.2)], S0, 0.35)
+    for at, x in enumerate((18.0, 32.0, 46.0)):
+        parts += _glyph(PUZZLE_RUNES[at + 1], x, 25.0, 2.2, S0, 0.5)
+    return parts
+
+
+def puzzle_altar_lit() -> list[Part]:
+    """The altar's glyphs and groove alight once its puzzle is solved: lights of Ice, no outline,
+    drawn over the altar."""
+    parts: list[Part] = line([(5.0, 10.2), (59.0, 10.2), (59.0, 16.8), (5.0, 16.8), (5.0, 10.2)], I1, 0.4)
+    for at, x in enumerate((18.0, 32.0, 46.0)):
+        parts += _glyph(PUZZLE_RUNES[at + 1], x, 25.0, 2.2, I1, 0.65)
+        parts += _glyph(PUZZLE_RUNES[at + 1], x, 25.0, 2.2, I2, 0.3)
+    return parts
+
+
 # --- the shaft of light -------------------------------------------------------------------------
 
 BEAM_COLOUR = (222, 230, 255)
@@ -722,11 +951,11 @@ def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int, outli
 
 
 # Drawn with no outline: tiles (they fill their cell) and lights.
-UNOUTLINED = {"stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+UNOUTLINED = {"puzzle_tile", "puzzle_altar_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
 # Tiles: they repeat, so their edges must meet.
 TILES = {"floor", "wall", "wall_top", "door"}
 # Lights: flat colours added over the room, no outline to close.
-LIGHTS = {"torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+LIGHTS = {"puzzle_altar_lit", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
 
 
 def files() -> dict[Path, Callable[[], Canvas | Light]]:
@@ -751,6 +980,21 @@ def files() -> dict[Path, Callable[[], Canvas | Light]]:
         c / "fallen_column@2x.svg": _one(fallen_column, 64, 32),
         c / "ossuary_wall@2x.png": _dimmed(_one(ossuary_wall, 128, 32), DIM_BONE),
         PROPS / "hub_altar/altar@2x.png": _over(hub_altar, hub_altar_motes, 96, 96),
+        PUZZLE / "puzzle_tile@2x.svg": _one(puzzle_tile, 32, 32, False),
+        PUZZLE / "puzzle_crystal@2x.svg": _one(puzzle_crystal, 32, 48),
+        PUZZLE / "puzzle_mirror_base@2x.svg": _one(puzzle_mirror_base, 32, 32),
+        PUZZLE / "puzzle_mirror@2x.svg": _one(puzzle_mirror, 32, 32),
+        PUZZLE / "puzzle_mirror_fixed@2x.svg": _one(puzzle_mirror_fixed, 32, 32),
+        PUZZLE / "puzzle_pillar@2x.svg": _one(puzzle_pillar, 32, 48),
+        PUZZLE / "puzzle_target@2x.svg": _one(puzzle_target, 32, 32),
+        PUZZLE / "puzzle_target_lit@2x.svg": _one(puzzle_target_lit, 32, 32),
+        PUZZLE / "puzzle_rune@2x.svg": _strip(puzzle_rune, 4, 32, 32),
+        PUZZLE / "puzzle_rune_lit@2x.svg": _strip(puzzle_rune_lit, 4, 32, 32),
+        PUZZLE / "puzzle_tablet@2x.svg": _one(puzzle_tablet, 64, 80),
+        PUZZLE / "puzzle_tablet_mark@2x.svg": _one(puzzle_tablet_mark, 8, 8),
+        PUZZLE / "puzzle_reset@2x.svg": _one(puzzle_reset, 32, 32),
+        PUZZLE / "puzzle_altar@2x.svg": _one(puzzle_altar, 64, 48),
+        PUZZLE / "puzzle_altar_lit@2x.svg": _one(puzzle_altar_lit, 64, 48, False),
         DECOR / "beam@2x.png": beam,
         DECOR / "beam_pool@2x.png": beam_pool,
     }

@@ -702,17 +702,17 @@ signal world_joins_shown(sealed: PackedInt32Array, mouths: Array[Rect2], hidden:
 signal pocket_open_requested(actor: int, place: Vector2, kind: StringName, id: StringName)
 ## Sender: flow (open-world OW13, `PocketWorlds`). The pocket world of `source` (a secret room's
 ## world-wide number, else a rift shard's: -1 for the first opened, -2 the next) opened its portal at
-## `place` (world pixels): once a pocket. Heard by the bots' playtest (its timing); the view draws the
-## portals from `pocket_portals_shown`.
+## `place` (in the world node's own pixels, as `biome_areas_told`'s areas): once a pocket. Heard by
+## the bots' playtest (its timing); the view draws the portals from `pocket_portals_shown`.
 signal pocket_opened(source: int, place: Vector2)
 ## Sender: flow (open-world OW13). The pocket world of `source` closed for good (its last room
 ## cleared and no wizard's body in it): its portals are gone, and whatever lies on the ground in its
-## `area` (world pixels) with it. Once a pocket. Heard by items (the ground there dropped) and
-## rewards (a chest left unopened there gone).
+## `area` (the world node's own pixels, as `biome_areas_told`'s) with it. Once a pocket. Heard by
+## items (the ground there dropped) and rewards (a chest left unopened there gone).
 signal pocket_closed(source: int, area: Rect2)
 ## Sender: flow (open-world OW13). The pocket worlds' portals as they stand: by open pocket its
-## `sources`, and its portals' places (world pixels; its entrance first, then one a pocket room: its
-## way out) from `ends[p - 1]` (0 for the first) to `ends[p]`; `ready` 1 where the portals may be
+## `sources`, and its portals' places (the world node's own pixels; its entrance first, then one a
+## pocket room: its way out) from `ends[p - 1]` (0 for the first) to `ends[p]`; `ready` 1 where the portals may be
 ## walked into (0 while its pocket's room is sealed: a way out waits for the fight). Told as it
 ## changes and `again` after a restore or a world begun (empty lists: none open). Flow's state, never
 ## read back. Heard by feel (each portal opens and closes in stepped frames).

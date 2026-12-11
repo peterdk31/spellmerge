@@ -39,7 +39,8 @@ const PORTAL_REACH: float = 12.0
 const STEP_OUT: Vector2 = Vector2(0.0, 30.0)
 
 ## Not state: the bus (set by Flow) and what the view was last told (only drawn).
-const DERIVED: Array[StringName] = [&"events", &"_told", &"_told_ready"]
+## Scratch for `tell` (kept, so a tick makes no new array).
+const DERIVED: Array[StringName] = [&"events", &"_told", &"_told_ready", &"_sources", &"_places", &"_ends", &"_readies"]
 
 var events: EventBus = null
 ## By pocket: SHUT, OPEN or GONE; its entrance's middle (world-local; zero while shut); the room its
@@ -62,8 +63,14 @@ var ask_actors: PackedInt32Array = PackedInt32Array()
 var ask_places: PackedVector2Array = PackedVector2Array()
 var ask_kinds: Array[StringName] = []
 var ask_ids: Array[StringName] = []
+## By pocket: its last room (`last_room`, set as it opens; NONE while shut).
+var last_rooms: PackedInt32Array = PackedInt32Array()
 var _told: PackedVector2Array = PackedVector2Array()
 var _told_ready: PackedByteArray = PackedByteArray()
+var _sources: PackedInt32Array = PackedInt32Array()
+var _places: PackedVector2Array = PackedVector2Array()
+var _ends: PackedInt32Array = PackedInt32Array()
+var _readies: PackedByteArray = PackedByteArray()
 
 
 ## A world's pockets begin from `map`: every one shut, nothing asked.
@@ -75,6 +82,8 @@ func begin(map: BiomeMap) -> void:
 	entries.resize(map.pockets())
 	host_rooms.resize(map.pockets())
 	host_rooms.fill(NONE)
+	last_rooms.resize(map.pockets())
+	last_rooms.fill(NONE)
 	first_room = map.first_room(map.pocket_first)
 	exits.resize(map.rooms() - first_room)
 
@@ -84,6 +93,7 @@ func clear() -> void:
 	states.resize(0)
 	entries.resize(0)
 	host_rooms.resize(0)
+	last_rooms.resize(0)
 	first_room = 0
 	exits.resize(0)
 	standing_in.fill(NONE)
@@ -192,6 +202,7 @@ func open(map: BiomeMap, pocket: int, entry: Vector2, host: int, ways_out: Packe
 	states[pocket] = OPEN
 	entries[pocket] = entry
 	host_rooms[pocket] = host
+	last_rooms[pocket] = last_room(map, pocket)
 	var span: Vector2i = rooms_of(map, pocket)
 	for room in range(span.x, span.y):
 		exits[room - first_room] = ways_out[room - span.x] if room - span.x < ways_out.size() else Vector2.ZERO
@@ -213,7 +224,7 @@ func close(map: BiomeMap, pocket: int) -> void:
 ## True when open pocket `pocket` may close: its last room cleared (in `life`) and none of `rooms`
 ## (every wizard's body's room, standing or down) in it.
 func may_close(map: BiomeMap, pocket: int, life: RoomLife, rooms: PackedInt32Array) -> bool:
-	if not is_open(pocket) or not life.has(last_room(map, pocket), RoomLife.CLEARED):
+	if not is_open(pocket) or not life.has(last_rooms[pocket], RoomLife.CLEARED):
 		return false
 	for room: int in rooms:
 		if map.pocket_of(room) == pocket:
@@ -281,26 +292,27 @@ func is_ready(portal: int, life: RoomLife) -> bool:
 func tell(map: BiomeMap, life: RoomLife, again: bool = false) -> void:
 	if events == null:
 		return
-	var sources := PackedInt32Array()
-	var places := PackedVector2Array()
-	var ends := PackedInt32Array()
-	var readies := PackedByteArray()
+	_sources.resize(0)
+	_places.resize(0)
+	_ends.resize(0)
+	_readies.resize(0)
 	for pocket in states.size():
 		if states[pocket] != OPEN:
 			continue
-		sources.append(map.pocket_sources[pocket])
-		places.append(entries[pocket])
-		readies.append(1 if is_ready(pocket, life) else 0)
+		_sources.append(map.pocket_sources[pocket])
+		_places.append(entries[pocket])
+		_readies.append(1 if is_ready(pocket, life) else 0)
 		var span: Vector2i = rooms_of(map, pocket)
 		for room in range(span.x, span.y):
-			places.append(exits[room - first_room])
-			readies.append(1 if is_ready(states.size() + room - first_room, life) else 0)
-		ends.append(places.size())
-	if not again and places == _told and readies == _told_ready:
+			_places.append(exits[room - first_room])
+			_readies.append(1 if is_ready(states.size() + room - first_room, life) else 0)
+		_ends.append(_places.size())
+	if not again and _places == _told and _readies == _told_ready:
 		return
-	_told = places
-	_told_ready = readies
-	events.pocket_portals_shown.emit(sources, places, ends, readies, again)
+	# Told as copies: what hears it never holds the scratch.
+	_told = _places.duplicate()
+	_told_ready = _readies.duplicate()
+	events.pocket_portals_shown.emit(_sources.duplicate(), _places.duplicate(), _ends.duplicate(), _readies.duplicate(), again)
 
 
 ## The view told again from nothing (after a restore).

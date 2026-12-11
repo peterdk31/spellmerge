@@ -238,7 +238,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"water_gates", &"_party_points", &"_ids_scratch"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"water_gates", &"_party_points", &"_ids_scratch", &"_pocket_rooms"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -349,6 +349,8 @@ var laying: PieceLaying = PieceLaying.new()
 ## The party's bodies' places each tick, for the laying (scratch, DERIVED).
 var _party_points: PackedVector2Array = PackedVector2Array()
 var _ids_scratch: PackedInt32Array = PackedInt32Array()
+## Scratch: every wizard's body's room this tick (the pockets' close, `_step_pockets`).
+var _pocket_rooms: PackedInt32Array = PackedInt32Array()
 ## A biome's gather doors: its gated rooms' doors (a challenge room's, the boss's gate) and the portal
 ## home (connected biomes CB7, `GatherDoors`).
 var gates: GatherDoors = GatherDoors.new()
@@ -2924,6 +2926,12 @@ func _open_pocket(pocket: int, entry: Vector2, host: int, from_biome: int) -> bo
 	if not pockets.open(biome.map, pocket, entry, host, ways_out):
 		return false
 	world_scaling.lift(biome.map.pocket_biome(pocket), world_scaling.scale_of(from_biome) + biome.map.pocket_lift(pocket))
+	# Whoever stands in it as it opens (a shard's user, one beside a secret room's spot) steps out and
+	# in again to go: nobody is pulled in.
+	for seat in PocketWorlds.SEATS:
+		var wizard := get_wizard(seat) as Actor
+		if wizard != null and is_instance_valid(wizard) and pockets.portal_at(biome.map, wizard.local_place()) == pocket:
+			pockets.standing_in[seat] = pocket
 	laying.hold(_held_pieces())
 	if events != null:
 		events.pocket_opened.emit(biome.map.pocket_sources[pocket], entry)
@@ -2955,13 +2963,13 @@ func _step_pockets() -> void:
 	var driven: Array[Node2D] = _driven_bodies()
 	for seat in PocketWorlds.SEATS:
 		_walk_portals(seat, get_wizard(seat) as Actor, driven[seat] if seat < driven.size() else null)
-	var rooms := PackedInt32Array()
+	_pocket_rooms.resize(0)
 	for wizard: Node2D in _wizards:
 		var actor := wizard as Actor if is_instance_valid(wizard) else null
 		if actor != null:
-			rooms.append(actor.room)
+			_pocket_rooms.append(actor.room)
 	for pocket in pockets.pockets():
-		if pockets.may_close(biome.map, pocket, life, rooms):
+		if pockets.may_close(biome.map, pocket, life, _pocket_rooms):
 			_close_pocket(pocket)
 	pockets.tell(biome.map, life)
 
@@ -2977,13 +2985,12 @@ func _answer_shard(actor: int, place: Vector2, kind: StringName, id: StringName)
 	var bridge_room: int = biome.map.end_room(room - biome.map.rooms(), 0) if room >= biome.map.rooms() and room - biome.map.rooms() < biome.map.bridges() else PocketWorlds.NONE
 	var of_room: int = in_room if in_room != PocketWorlds.NONE else bridge_room
 	if pocket == PocketWorlds.NONE or of_room == PocketWorlds.NONE or biome.map.pocket_of(of_room) >= 0:
-		_refuse_pocket(actor, place, kind, id)
+		# Refused inside a pocket, the shard is laid beside that pocket's entrance, out of it, so its
+		# close never takes it (its ground goes with it).
+		var inside: int = biome.map.pocket_of(of_room) if of_room != PocketWorlds.NONE else -1
+		_refuse_pocket(actor, _world_global(pockets.entries[inside] + PocketWorlds.STEP_OUT) if inside >= 0 else place, kind, id)
 		return
-	if _open_pocket(pocket, _world_local(place), in_room, biome.map.biome_of(of_room)):
-		# Its user stands in it as it opens: it steps out and in again to go (nobody is pulled in).
-		var seat: int = actors.seat_of(actor)
-		if seat >= 0 and seat < PocketWorlds.SEATS:
-			pockets.standing_in[seat] = pocket
+	_open_pocket(pocket, _world_local(place), in_room, biome.map.biome_of(of_room))
 
 
 ## Seat `seat`'s wizard `wizard` (its own body; `driven`, the body it drives) and the pockets' portals:

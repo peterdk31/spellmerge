@@ -186,6 +186,11 @@ func test_walking_in_and_out_and_no_shard_inside_a_pocket() -> void:
 	check(flow.laying.ready_at(_wizard().local_place(), flow.biome.laid_set()), "its far end laid first")
 	_use_shard()
 	check_equal(_refused.size(), 1, "no rift opens inside a pocket")
+	check_equal(_dropped.size(), 1, "the shard laid back down")
+	if _dropped.size() == 1:
+		# Beside the pocket's entrance, out of the pocket, so its close never takes it.
+		var laid: Vector2 = flow._world_local(_dropped[0][2])
+		check(laid.distance_to(entry + PocketWorlds.STEP_OUT) < 1.0, "beside its entrance, out of the pocket: %s" % laid)
 	check(not flow.pockets.is_open(_shard_pocket(walk, 1)), "so the next pocket stays shut")
 	var first: int = PocketWorlds.rooms_of(walk.map, pocket).x
 	var way_out: Vector2 = flow.pockets.exits[first - flow.pockets.first_room]
@@ -300,3 +305,20 @@ func test_its_scale_is_lifted_and_no_other_roll_shifts() -> void:
 	var rooms_for: PackedInt32Array = MapTeleport.rooms_for(_wizard(), flow._driven_bodies()[0], flow.life, flow.biome.map)
 	for at: int in rooms_for:
 		check(walk.map.pocket_of(at) < 0, "the map's teleport never targets a pocket's room")
+
+
+func test_nobody_beside_a_portal_as_it_opens_is_pulled_in() -> void:
+	input.add_virtual_device(1)
+	var walk: WorldWalk = _begin()
+	check(walk != null, "the world starts")
+	if walk == null:
+		return
+	_put(_wizard(0).local_place() + Vector2(4.0, 0.0), 1)
+	_ticks(1)
+	var pocket: int = _shard_pocket(walk)
+	_use_shard()
+	check(flow.pockets.is_open(pocket), "the shard opened its pocket")
+	check_equal(flow.pockets.standing_in[1], pocket, "the wizard beside it stands in it too as it opens")
+	_ticks(30)
+	check(walk.map.pocket_of(_wizard(1).room) < 0, "and is not pulled in")
+	check(walk.map.pocket_of(_wizard(0).room) < 0, "nor is its user")

@@ -65,6 +65,9 @@ const GEM_GLOW: float = 9.0
 ## How long the clock the pulses and twinkles run on goes before it wraps (seconds, a whole number of
 ## pulses' gaps).
 const CLOCK_WRAP: float = PULSE_GAP / PULSE_SPEED * 600.0
+## How fast the flares twinkle (radians a second): a whole number of twinkles in CLOCK_WRAP, so the
+## clock's wrap never jumps them.
+const TWINKLE_RATE: float = TAU * 401.0 / CLOCK_WRAP
 ## The tablet's goal is drawn for a grid this wide at most (its sockets).
 const TABLET_SIDE: int = 5
 
@@ -511,14 +514,16 @@ func _light_beam(puzzle: int) -> void:
 			# A glint off the glass as it turns, brightest halfway.
 			var turned: float = 1.0 - absf(_aims[puzzle][cell] - _angles[puzzle][cell]) / (PI * 0.5)
 			_glow_at(_cell_middle(puzzle, cell), MIRROR_GLINT, ice[2], 0.7 * sin(PI * clampf(turned, 0.0, 1.0)))
-	if t >= 1.0:
-		_beam_pulses(path, shimmer)
+	# The running light crossfades with the beam as it re-routes, never popping out and back in.
+	if t < 1.0:
+		_beam_pulses(old, shimmer * (1.0 - t))
+	_beam_pulses(path, shimmer * t)
 
 
 ## Light running along the beam from the crystal: pulses every PULSE_GAP pixels, a flare at each
 ## mirror it strikes (its way's inner points) and at its end, each twinkling on its own beat.
 func _beam_pulses(path: PackedVector2Array, strength: float) -> void:
-	if path.size() < 2:
+	if path.size() < 2 or strength <= 0.0:
 		return
 	var offset: float = fposmod(_clock * PULSE_SPEED, PULSE_GAP)
 	var walked: float = 0.0
@@ -532,13 +537,13 @@ func _beam_pulses(path: PackedVector2Array, strength: float) -> void:
 			along += PULSE_GAP
 		walked += far
 	for at in range(1, path.size()):
-		var twinkle: float = 0.75 + 0.25 * sin(_clock * 7.0 + float(at) * 1.7)
+		var twinkle: float = 0.75 + 0.25 * sin(_clock * TWINKLE_RATE + float(at) * 1.7)
 		var end: bool = at == path.size() - 1
 		_glow_at(path[at], END_GLOW if end else BOUNCE_GLOW, ice[2], (0.55 if end else 0.45) * twinkle * strength)
 		_star(path[at], (3.0 if end else 2.5) * twinkle, ice[2], 0.8 * twinkle * strength)
 
 
-## A small four-pointed star of light at `at`, its arms `reach` pixels, whole pixels.
+## A small four-pointed star of light at `at`, its arms `reach` pixels, its centre on a whole pixel.
 func _star(at: Vector2, reach: float, colour: Color, strength: float) -> void:
 	var tint: Color = colour
 	tint.a = strength

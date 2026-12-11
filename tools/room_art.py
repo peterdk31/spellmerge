@@ -588,7 +588,7 @@ def hub_altar_motes() -> list[Part]:
 # 32 unit cell); a tall piece's foot is the bottom 32 units of its picture.
 
 I0, I1, I2 = PALETTE["Ice"]
-K0, K1, K2 = PALETTE["Spark"]
+K0 = PALETTE["Spark"][0]
 PUZZLE_RUNES = (0, 3, 6, 9)
 
 
@@ -609,7 +609,7 @@ def puzzle_tile() -> list[Part]:
     parts += line([(0.6, 0.6), (31.4, 0.6)], S0, 0.32)
     parts += line([(0.6, 0.6), (0.6, 31.4)], S0, 0.32)
     parts += [flat(1.4, 1.3, 30.6, 1.7, S2), flat(1.3, 1.4, 1.7, 30.6, S2)]
-    # The compass point: four short carved ticks round the middle, each lit on its far side.
+    # The compass point: four short carved ticks round the middle.
     for (x0, y0), (x1, y1) in (((16.0, 12.2), (16.0, 13.8)), ((16.0, 18.2), (16.0, 19.8)), ((12.2, 16.0), (13.8, 16.0)), ((18.2, 16.0), (19.8, 16.0))):
         parts += line([(x0, y0), (x1, y1)], S0, 0.28)
     for x, y in ((8.4, 9.6), (22.6, 7.0), (12.8, 24.2), (25.2, 21.4)):
@@ -688,7 +688,7 @@ def puzzle_pillar() -> list[Part]:
     parts: list[Part] = [
         box(3.0, 39.0, 29.0, 46.0, bevel=1.1, corner=0.6, surface="worn", seed=441, **STONE),  # type: ignore[arg-type]
         box(5.0, 34.6, 27.0, 40.0, bevel=1.0, corner=0.5, surface="worn", seed=444, **STONE),  # type: ignore[arg-type]
-        box(7.4, 15.0, 24.6, 35.4, bevel=1.8, surface="worn", seed=442, cracks=[[(20.4, 20.0), (21.4, 25.6), (20.6, 30.0)]], **STONE),  # type: ignore[arg-type]
+        box(7.4, 15.0, 24.6, 35.4, bevel=1.8, surface="worn", seed=442, cracks=[[(22.6, 20.0), (23.4, 25.6), (22.8, 30.0)]], **STONE),  # type: ignore[arg-type]
         pa.tilted(box(4.4, 8.0, 27.6, 16.0, bevel=1.2, corner=0.6, surface="worn", seed=443, **STONE), 0.0, -1.2),  # type: ignore[arg-type]
         flat(5.6, 40.2, 26.4, 40.6, S0),
         flat(8.0, 35.6, 24.0, 36.0, S0),

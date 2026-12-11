@@ -814,6 +814,29 @@ func is_hole(point: Vector2) -> bool:
 	return _hole_cells[cell] != 0 and _wall_cells[cell] == 0
 
 
+## Where place `place` shows floor in `w` by `h` squares of `step` pixels from `rect`'s corner (world),
+## each read at its middle, row by row: 1 where that point is in the place (`place_at`), on no room
+## wall (`cell_at`'s ROOM_CELL) and over no hole (`is_hole`), else 0. The three asks made here, the
+## cheap ones first (the party map reads every piece's floor as a world is laid:
+## gameplay/feel/party_map_view.gd, `floor_of`).
+func floor_mask(place: int, rect: Rect2, w: int, h: int, step: float) -> PackedByteArray:
+	var mask := PackedByteArray()
+	mask.resize(maxi(w, 0) * maxi(h, 0))
+	for y in h:
+		for x in w:
+			var at: Vector2 = rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * step
+			var cx: int = floori((at.x - _bounds.position.x) / WALL_CELL)
+			var cy: int = floori((at.y - _bounds.position.y) / WALL_CELL)
+			var inside: bool = cx >= 0 and cx < _wall_w and cy >= 0 and cy < _wall_h
+			if inside and (_wall_cells[cy * _wall_w + cx] & ROOM_CELL) != 0:
+				continue
+			if _has_holes and (not inside or (_hole_cells[cy * _wall_w + cx] != 0 and _wall_cells[cy * _wall_w + cx] == 0)):
+				continue
+			if place_at(at) == place:
+				mask[y * w + x] = 1
+	return mask
+
+
 ## True when a circle of `radius` at `center` reaches over a hole cell no wall covers (`is_hole`): it
 ## overlaps the cell, not only touches it, as the walk's slide finds an overlap (`WallSlide`).
 func touches_hole(center: Vector2, radius: float) -> bool:

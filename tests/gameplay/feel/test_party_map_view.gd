@@ -658,6 +658,34 @@ func test_the_map_shows_the_rooms_seen_the_bridges_from_them_and_the_kinds_they_
 	check_equal(view.shade_of(WEST), 3, "with every map shut, as it stands: the stone's light")
 
 
+## The run's start made faster (2026-12-11): a place's floor is read by `RoomGrid.floor_mask`, the
+## same three asks at each map pixel's middle the map made before (`place_at`, `cell_at`'s room wall,
+## `is_hole`), for every place of a laid biome; and its floor thinned only once drawn so is the floor
+## thinned as it was.
+func test_a_floor_is_read_as_it_was_and_thinned_when_drawn() -> void:
+	_start(1)
+	var grid: RoomGrid = _grid()
+	var cell: float = PartyMapViewScript.MAP_CELL
+	for place in grid.places():
+		var rect: Rect2 = grid.place_rect(place)
+		var w: int = ceili(rect.size.x / cell)
+		var h: int = ceili(rect.size.y / cell)
+		var mask: PackedByteArray = grid.floor_mask(place, rect, w, h, cell)
+		var differs: int = 0
+		for y in h:
+			for x in w:
+				var at: Vector2 = rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * cell
+				var was: bool = grid.place_at(at) == place and (grid.cell_at(at) & RoomGrid.ROOM_CELL) == 0 and not grid.is_hole(at)
+				if was != (mask[y * w + x] != 0):
+					differs += 1
+		check_equal(differs, 0, "place %d: every map pixel's floor as the grid answers it" % place)
+	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
+	view.step(0.0, actors, 1, grid, _two_views())
+	var floor: ImageTexture = PartyMapViewScript.floor_of(grid, 0)
+	var lazy: ImageTexture = view._thinned_floor(0, 0)
+	check(lazy != null and lazy.get_image().get_data() == PartyMapViewScript.thinned(floor, 1).get_image().get_data(), "the start room's floor thinned when drawn is thinned as before")
+
+
 ## The performance pass (2026-11-21): with every map shut, a frame settles nothing (the looks are
 ## drawn only once a map opens); read, or a map opening, they are settled as the frame left them.
 func test_a_shut_map_settles_its_looks_only_when_read_or_opened() -> void:

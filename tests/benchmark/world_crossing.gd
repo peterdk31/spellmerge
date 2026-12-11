@@ -5,7 +5,10 @@ extends SceneTree
 ## join into the second biome's rest room), each frame timed by the wall clock (the tick, the laying
 ## at its boundary and the views' frame). Says the frames over the budget (1/60 s) and the longest,
 ## over the whole walk and over the crossing (from the start biome's last room to a few frames past
-## the rest room), and how many frames each piece's laying took. Run it under the shared lock:
+## the rest room), and how many frames each piece's laying took. For the crossing's longest frame it says
+## where the time went (open-world OW10c): the ticks' closes, where the laying runs (`TreeLater.lay`,
+## the Tick's `close.rest`), and Feel's parts (`Feel.PROFILE_PARTS`), and the longest close of the
+## crossing. Run it under the shared lock:
 ##
 ##     flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --path . \
 ##         --script res://tests/benchmark/world_crossing.gd -- --seeds=0-4
@@ -29,6 +32,9 @@ func _go() -> void:
 	var crossing_over: int = 0
 	var longest: float = 0.0
 	var crossing_longest: float = 0.0
+	var tick: Node = root.get_node("Tick")
+	var feel: Node = root.get_node("Feel")
+	var feel_parts: PackedStringArray = feel.get(&"PROFILE_PARTS")
 	for seed_value in range(int(span[0]), int(span[span.size() - 1]) + 1):
 		var walk := WorldWalk.new(root)
 		if not walk.start(seed_value):
@@ -40,17 +46,40 @@ func _go() -> void:
 		var frames := PackedFloat32Array()
 		var crossing := PackedFloat32Array()
 		var counting: int = -1
+		# Each frame's ticks' closes (the laying among them) and Feel's parts, by the profiles' clocks.
+		tick.call(&"profile_steps", Time.get_ticks_usec)
+		feel.call(&"profile_parts", Time.get_ticks_usec)
+		var close_at: int = (tick.call(&"step_names") as PackedStringArray).find("close.rest")
+		var tick_was: PackedInt64Array = (tick.get(&"step_profile") as PackedInt64Array).duplicate()
+		var feel_was: PackedInt64Array = (feel.get(&"step_profile") as PackedInt64Array).duplicate()
+		var worst: String = ""
+		var worst_ms: float = 0.0
+		var close_most: float = 0.0
 		for at in walk.places.size() + AFTER:
 			var started: int = Time.get_ticks_usec()
 			walk.play(at)
 			await process_frame
 			var ms: float = float(Time.get_ticks_usec() - started) / 1000.0
 			frames.append(ms)
+			var tick_now: PackedInt64Array = tick.get(&"step_profile")
+			var feel_now: PackedInt64Array = feel.get(&"step_profile")
+			var close_ms: float = float(tick_now[close_at] - tick_was[close_at]) / 1000.0 if close_at >= 0 and tick_was.size() == tick_now.size() else 0.0
+			var parts := PackedStringArray(["closes %.1f" % close_ms])
+			for part in mini(feel_now.size(), feel_was.size()):
+				var part_ms: float = float(feel_now[part] - feel_was[part]) / 1000.0
+				if part_ms >= 1.0:
+					parts.append("%s %.1f" % [feel_parts[part], part_ms])
+			tick_was = tick_now.duplicate()
+			feel_was = feel_now.duplicate()
 			var place: Vector2 = walk.places[mini(at, walk.places.size() - 1)]
 			if counting < 0 and join_rect.has_point(place):
 				counting = 0
 			if counting >= 0 and counting < 100000:
 				crossing.append(ms)
+				close_most = maxf(close_most, close_ms)
+				if ms > worst_ms:
+					worst_ms = ms
+					worst = ", ".join(parts)
 				var wizard := flow.call(&"get_wizard", 0) as Actor
 				if wizard != null and wizard.room == rest:
 					counting += 1
@@ -73,6 +102,7 @@ func _go() -> void:
 		var sorted: PackedFloat32Array = frames.duplicate()
 		sorted.sort()
 		print("seed %d: %d frames, median %.2f ms, %d over budget (longest %.1f ms); the crossing %d frames, %d over budget (longest %.1f ms)" % [seed_value, frames.size(), sorted[sorted.size() / 2], over, sorted[sorted.size() - 1], crossing.size(), cross_over, cross_most])
+		print("seed %d: the crossing's longest frame %.1f ms: %s; its longest close %.1f ms" % [seed_value, worst_ms, worst, close_most])
 		flow.call(&"stop_run")
 	print("ALL: %d frames over budget, longest %.1f ms; the crossings: %d over budget, longest %.1f ms" % [all_over, longest, crossing_over, crossing_longest])
 	quit()

@@ -72,6 +72,19 @@ extends RefCounted
 ## (`SimDoors.LAYINGS`, `SimDoors.laid`). A door shut or opened (`shut_mouth`) is no laying: it is
 ## state, written in the steps, and the frame asks it of the view.
 ##
+## **A relay's window** (open-world OW10c): a biome's pieces laid or freed lay again only the cells
+## they reach (`BiomeWorld.lay_pieces`). `open_relay` takes those cells' layers out (the marks and the
+## solid shots' counts, the void's, the shut mouths', the holes and the water; the ice, the places and
+## the footprints stay) and opens a window over them: until `close_relay` every layer's writer
+## (`add_wall`, `add_mouth`, `shut_mouth`, `cut`, `wall_outside`, `build_unlaid`, `add_hole`,
+## `add_water`, `relay_solid`) writes only inside it, so the whole lay told again, every piece and
+## every area's layer, changes the window's cells alone. Each writer's write to a cell reads that cell
+## alone, so the window's cells come out as a whole relay lays them, byte for byte
+## (tests/gameplay/flow/test_relay_window.gd). The flags `has_walls` and `has_mouths` only grow in a
+## window: a stale one answers as the whole relay's would (no cell has the bit it looks for).
+## `has_holes` changes how a body walks, so every laying ends by telling it from the cells
+## (`settle_holes`).
+##
 ## **The views' copy** (perf plan T4-10f): `view` (core/projectiles/room_grid_view.gd) is what the
 ## drawn frame asks for the live answers (`is_sealed`, `is_awake`, `is_shut_mouth`). Attached
 ## (today) it is the grid's own; detached (`detach_view`, for the tick's thread) a copy the tick's
@@ -132,7 +145,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_has_water", &"_ice_changed", &"_ice_melted", &"_flood_seen"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_has_water", &"_ice_changed", &"_ice_melted", &"_flood_seen", &"_window", &"_inside", &"_water_taken"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -222,6 +235,13 @@ var _place_touched: PackedByteArray = PackedByteArray()
 ## WHOLE_ASK when its points may differ; worked out when first asked after the places changed.
 var _place_whole: PackedByteArray = PackedByteArray()
 var _whole_due: bool = true
+## The relay's window (open-world OW10c, `open_relay`): disjoint boxes of wall cells; while any is open,
+## every layer's writer writes only inside them. Empty: no relay open, the writers write anywhere.
+var _window: Array[Rect2i] = []
+## Scratch for `wall_outside` and `build_unlaid` (a byte a cell, kept as long as the grid), and the
+## water cells a relay's window took (`open_relay`).
+var _inside: PackedByteArray = PackedByteArray()
+var _water_taken: PackedInt32Array = PackedInt32Array()
 
 func _init() -> void:
 	view = RoomGridView.new(self)
@@ -286,6 +306,161 @@ func clear_layers() -> void:
 	_drop_water()
 
 
+## Open a relay's window over the cells any part of `rects` (world rectangles) covers (the class doc):
+## their layers taken out as `clear_layers` takes them, the places, the footprints and the ice kept,
+## and every layer's writer bound to them until `close_relay`. Rectangles that meet are laid as their
+## box together, so no cell is in two (a solid shot's stone is counted once); a window over most of
+## the grid is the whole grid. Rectangles outside the grid open an empty window: nothing is written
+## until it closes.
+func open_relay(rects: Array[Rect2]) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.open_relay"))
+	_window.clear()
+	for rect: Rect2 in rects:
+		var box: Rect2i = _cell_box(rect)
+		if box.size.x > 0 and box.size.y > 0:
+			_window.append(box)
+	var merged: bool = true
+	while merged:
+		merged = false
+		for i in _window.size():
+			for j in range(i + 1, _window.size()):
+				if _window[i].intersects(_window[j]):
+					_window[i] = _window[i].merge(_window[j])
+					_window.remove_at(j)
+					merged = true
+					break
+			if merged:
+				break
+	if _window.is_empty():
+		# Open, and over no cell.
+		_window.append(Rect2i())
+		return
+	var area: int = 0
+	for box: Rect2i in _window:
+		area += box.get_area()
+	if area * 2 > _wall_w * _wall_h:
+		# Most of the grid (a biome's first trim frees half of it): the whole grid, as one box of
+		# whole rows, which the writers lay as a whole relay does (no row by row).
+		_window.clear()
+		_window.append(Rect2i(0, 0, _wall_w, _wall_h))
+	_drop_marks(-1, true)
+	if _has_holes:
+		_water_taken.clear()
+		for box: Rect2i in _window:
+			_ones_in(_hole_cells, _wall_w, box, _water_taken)
+		for cell: int in _water_taken:
+			_hole_cells[cell] = 0
+			_walk_cells[cell] = 1 if _ground_cells[cell] != 0 else 0
+	if _has_water:
+		_water_taken.clear()
+		for box: Rect2i in _window:
+			_ones_in(water.cells(), _wall_w, box, _water_taken)
+		water.take(_water_taken)
+		for cell: int in _water_taken:
+			_set_water_ground(cell, false)
+		_has_water = water.has_water()
+
+
+## The relay's window closed (`open_relay`): the writers write anywhere again.
+func close_relay() -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.close_relay"))
+	_window.clear()
+
+
+## True while a relay's window is open (`open_relay`).
+func relay_open() -> bool:
+	return not _window.is_empty()
+
+
+## `has_holes` told from the hole cells as they lie (a laying's end, `BiomeWorld._lay_grid`): a window
+## takes holes out without lowering it, and a body's walk takes another way while it holds
+## (`walk_body`, `Actor.move`'s ground), so every laying, whole or windowed, ends with it the same.
+func settle_holes() -> void:
+	_has_holes = _hole_cells.find(1) >= 0
+
+
+## True when a writer's write over world rectangle `rect` could land in the relay's window (any part
+## of it in a box of the window; with none open, always): a laying lays only what reaches the window.
+func relay_touches(rect: Rect2) -> bool:
+	if _window.is_empty():
+		return true
+	var box: Rect2i = _cell_box(rect)
+	for each: Rect2i in _window:
+		if box.intersects(each):
+			return true
+	return false
+
+
+## The wall cells any part of world rectangle `rect` covers, clipped to the grid (empty: none).
+func _cell_box(rect: Rect2) -> Rect2i:
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return Rect2i()
+	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
+	var y0: int = maxi(floori((rect.position.y - _bounds.position.y) / WALL_CELL), 0)
+	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
+	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
+	return Rect2i(x0, y0, x1 - x0, y1 - y0) if x1 > x0 and y1 > y0 else Rect2i()
+
+
+## How many boxes a writer writes (`_clipped`): the window's, or one, the grid's, with none open.
+func _window_boxes() -> int:
+	return maxi(_window.size(), 1)
+
+
+## The cells from (`x0`, `y0`) up to (`x1`, `y1`) a writer may write in the window's box `at`: all of
+## them with no window open (`_window_boxes`). Empty (no area) where none.
+func _clipped(at: int, x0: int, y0: int, x1: int, y1: int) -> Rect2i:
+	if x1 <= x0 or y1 <= y0:
+		return Rect2i()
+	var box := Rect2i(x0, y0, x1 - x0, y1 - y0)
+	return box if _window.is_empty() else box.intersection(_window[at])
+
+
+## True when wall cell `cell` may be written (no window open, or it lies in one of its boxes).
+func _in_window(cell: int) -> bool:
+	if _window.is_empty():
+		return true
+	var at := Vector2i(cell % _wall_w, cell / _wall_w)
+	for box: Rect2i in _window:
+		if box.has_point(at):
+			return true
+	return false
+
+
+## The cells of `cells` (a byte a cell, `width` a row) in `box` that hold 1, appended to `found` in cell
+## order: a run search that jumps to the box's next row when it lands outside it, so a box costs about
+## its rows and the ones in it, not a pass of every cell.
+static func _ones_in(cells: PackedByteArray, width: int, box: Rect2i, found: PackedInt32Array) -> void:
+	if box.size.x <= 0 or box.size.y <= 0:
+		return
+	var last: int = (box.end.y - 1) * width + box.end.x
+	var cell: int = cells.find(1, box.position.y * width + box.position.x)
+	while cell >= 0 and cell < last:
+		var x: int = cell % width
+		var y: int = cell / width
+		if x < box.position.x:
+			cell = cells.find(1, y * width + box.position.x)
+		elif x >= box.end.x:
+			cell = cells.find(1, (y + 1) * width + box.position.x)
+		else:
+			found.append(cell)
+			cell = cells.find(1, cell + 1)
+
+
+## The marks of the cells from (`x0`, `y0`) up to (`x1`, `y1`) changed as `_change_marks` changes them,
+## a row at a time, inside the relay's window when one is open. True when any cell was in reach.
+func _marks_box(x0: int, y0: int, x1: int, y1: int, add: int, take: int, need: int = 0, bar: int = 0) -> bool:
+	var wrote: bool = false
+	for at in _window_boxes():
+		var box: Rect2i = _clipped(at, x0, y0, x1, y1)
+		if box.size.x <= 0 or box.size.y <= 0:
+			continue
+		wrote = true
+		for y in range(box.position.y, box.end.y):
+			_change_marks(y * _wall_w + box.position.x, box.size.x, add, take, need, bar)
+	return wrote
+
+
 ## The views' copy holds the live answers as they are now (perf plan T4-10f): the manager calls it
 ## at each tick's end (`SimArea.hands_views`), and the grid where its places or walls are laid anew.
 ## The places' squares are worked out here too when they are due (`whole_places`), so the frame that
@@ -338,8 +513,9 @@ func relay_solid(cells: PackedInt32Array) -> void:
 	if cells.is_empty():
 		return
 	var size: int = _wall_cells.size()
+	var all: bool = _window.is_empty()
 	for cell in cells:
-		if cell >= 0 and cell < size:
+		if cell >= 0 and cell < size and (all or _in_window(cell)):
 			_wall_cells[cell] += 1
 	_has_walls = true
 
@@ -409,8 +585,18 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 
 ## Every cell's marks and counts gone (`clear_walls`), and the shut mouths' cells with them: see
 ## `_change_marks`. With `cells`, the wall grid is `cells` long from now on (`size_to`): a grid
-## sized anew keeps no cell either.
-func _drop_marks(cells: int = -1) -> void:
+## sized anew keeps no cell either. `in_window`: the relay's window's cells alone (`open_relay`).
+func _drop_marks(cells: int = -1, in_window: bool = false) -> void:
+	if in_window:
+		for box: Rect2i in _window:
+			for y in range(box.position.y, box.end.y):
+				_fill_run(_wall_cells, y * _wall_w + box.position.x, box.size.x, 0)
+				_fill_run(_void_cells, y * _wall_w + box.position.x, box.size.x, 0)
+		if not _shut_cells.is_empty():
+			for cell: int in _shut_cells.keys():
+				if _in_window(cell):
+					_shut_cells.erase(cell)
+		return
 	if cells >= 0:
 		_wall_cells.resize(cells)
 		_void_cells.resize(cells)
@@ -478,11 +664,13 @@ func add_hole(rect: Rect2) -> void:
 	var y0: int = maxi(floori((rect.position.y - _bounds.position.y) / WALL_CELL), 0)
 	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
-	for y in range(y0, y1):
-		for x in range(x0, x1):
-			_hole_cells[y * _wall_w + x] = 1
-			_walk_cells[y * _wall_w + x] = 1
-			_has_holes = true
+	for at in _window_boxes():
+		var box: Rect2i = _clipped(at, x0, y0, x1, y1)
+		for y in range(box.position.y, box.end.y):
+			for x in range(box.position.x, box.end.x):
+				_hole_cells[y * _wall_w + x] = 1
+				_walk_cells[y * _wall_w + x] = 1
+				_has_holes = true
 
 
 ## Make every cell of the grid whose middle lies outside `room` a hole, in a room with holes (hub
@@ -555,7 +743,14 @@ func add_water(rect: Rect2) -> void:
 	var y0: int = floori((rect.position.y - _bounds.position.y) / WALL_CELL)
 	var x1: int = ceili((rect.end.x - _bounds.position.x) / WALL_CELL)
 	var y1: int = ceili((rect.end.y - _bounds.position.y) / WALL_CELL)
-	var made: PackedInt32Array = water.lay(x0, y0, x1, y1, PackedInt32Array(), _wall_cells, MARKS)
+	var made := PackedInt32Array()
+	if _window.is_empty():
+		made = water.lay(x0, y0, x1, y1, made, _wall_cells, MARKS)
+	else:
+		for box: Rect2i in _window:
+			var part: Rect2i = Rect2i(x0, y0, x1 - x0, y1 - y0).intersection(box) if x1 > x0 and y1 > y0 else Rect2i()
+			if part.size.x > 0 and part.size.y > 0:
+				made = water.lay(part.position.x, part.position.y, part.end.x, part.end.y, made, _wall_cells, MARKS)
 	for cell in made:
 		_set_water_ground(cell, not water.is_ice(cell))
 	_has_water = water.has_water()
@@ -716,8 +911,7 @@ func add_wall(rect: Rect2, built: bool = true) -> void:
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
 	if x1 <= x0:
 		return
-	for y in range(y0, y1):
-		_change_marks(y * _wall_w + x0, x1 - x0, ROOM_CELL | (BUILT_CELL if built else 0), 0)
+	if _marks_box(x0, y0, x1, y1, ROOM_CELL | (BUILT_CELL if built else 0), 0):
 		_has_walls = true
 
 
@@ -733,14 +927,16 @@ func add_mouth(rect: Rect2) -> void:
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
 	if x1 <= x0:
 		return
-	for y in range(y0, y1):
-		# A cell that is a wall already stays one (no mouth): a gather door opened
-		# (`shut_mouth`) never opens a wall.
-		_change_marks(y * _wall_w + x0, x1 - x0, MOUTH_CELL, 0, 0, ROOM_CELL)
-		for x in range(x0, x1):
-			if (_wall_cells[y * _wall_w + x] & MOUTH_CELL) != 0:
-				_has_walls = true
-				_has_mouths = true
+	# A cell that is a wall already stays one (no mouth): a gather door opened (`shut_mouth`) never
+	# opens a wall.
+	_marks_box(x0, y0, x1, y1, MOUTH_CELL, 0, 0, ROOM_CELL)
+	for at in _window_boxes():
+		var box: Rect2i = _clipped(at, x0, y0, x1, y1)
+		for y in range(box.position.y, box.end.y):
+			for x in range(box.position.x, box.end.x):
+				if (_wall_cells[y * _wall_w + x] & MOUTH_CELL) != 0:
+					_has_walls = true
+					_has_mouths = true
 
 
 ## Shut the mouth cells in the world rectangle `rect`, or open them again (connected biomes CB7: a
@@ -758,8 +954,7 @@ func shut_mouth(rect: Rect2, shut: bool) -> void:
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
 	if x1 <= x0:
 		return
-	for y in range(y0, y1):
-		_change_marks(y * _wall_w + x0, x1 - x0, ROOM_CELL | BUILT_CELL if shut else 0, 0 if shut else ROOM_CELL | BUILT_CELL, MOUTH_CELL)
+	_marks_box(x0, y0, x1, y1, ROOM_CELL | BUILT_CELL if shut else 0, 0 if shut else ROOM_CELL | BUILT_CELL, MOUTH_CELL)
 
 
 ## True when the cell at `point` is a shut mouth (`shut_mouth`).
@@ -812,50 +1007,36 @@ func cut(rect: Rect2) -> void:
 	var y0: int = maxi(floori((rect.position.y - _bounds.position.y) / WALL_CELL), 0)
 	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
-	for y in range(y0, y1):
-		_change_marks(y * _wall_w + x0, maxi(x1 - x0, 0), 0, MARKS)
-		for x in range(x0, x1):
-			var cell: int = y * _wall_w + x
-			_hole_cells[cell] = 0
-			_walk_cells[cell] = 1 if _ground_cells[cell] != 0 else 0
+	_marks_box(x0, y0, x1, y1, 0, MARKS)
+	for at in _window_boxes():
+		var box: Rect2i = _clipped(at, x0, y0, x1, y1)
+		for y in range(box.position.y, box.end.y):
+			for x in range(box.position.x, box.end.x):
+				var cell: int = y * _wall_w + x
+				_hole_cells[cell] = 0
+				_walk_cells[cell] = 1 if _ground_cells[cell] != 0 else 0
 
 
 ## Make every cell of the grid whose middle lies in none of `pieces` (world rectangles) a room wall
 ## (connected biomes CB2: the dark between a biome's rooms and bridges, where nothing stands or flies).
 func wall_outside(pieces: Array[Rect2]) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.wall_outside"))
-	var inside := PackedByteArray()
-	inside.resize(_wall_w * _wall_h)
-	for piece: Rect2 in pieces:
-		# The cells whose middle lies in it: from ceil(low - 0.5) to ceil(high - 0.5), not with it.
-		var low: Vector2 = (piece.position - _bounds.position) / WALL_CELL
-		var high: Vector2 = (piece.end - _bounds.position) / WALL_CELL
-		var x0: int = maxi(ceili(low.x - 0.5), 0)
-		var x1: int = mini(ceili(high.x - 0.5), _wall_w)
-		for cy in range(maxi(ceili(low.y - 0.5), 0), mini(ceili(high.y - 0.5), _wall_h)):
-			_fill_run(inside, cy * _wall_w + x0, x1 - x0, 1)
-	# Each run of cells outside the pieces, one after another (a run may pass a row's end).
-	var cell: int = 0
-	var cells: int = inside.size()
-	while cell < cells:
-		var start: int = inside.find(0, cell)
-		if start < 0:
-			break
-		var end: int = inside.find(1, start)
-		if end < 0:
-			end = cells
-		_change_marks(start, end - start, ROOM_CELL, 0)
-		_has_walls = true
-		cell = end
+	for at in _window_boxes():
+		var box: Rect2i = _clipped(at, 0, 0, _wall_w, _wall_h)
+		if box.size.x <= 0 or box.size.y <= 0:
+			continue
+		_mark_middles(box, pieces, 1, true)
+		# Each run of cells outside the pieces, one after another.
+		if _mark_runs(box, 0, ROOM_CELL):
+			_has_walls = true
 	# The outer ring built (Void Step, the class doc): the void ends inside the bounds, so a body that
 	# walks it never leaves the grid, where the slide finds nothing.
 	# Only where it is a wall already (a piece laid to the edge stays open).
 	if _has_walls:
-		_change_marks(0, _wall_w, BUILT_CELL, 0, ROOM_CELL)
-		_change_marks((_wall_h - 1) * _wall_w, _wall_w, BUILT_CELL, 0, ROOM_CELL)
-		for y in range(1, _wall_h - 1):
-			_change_marks(y * _wall_w, 1, BUILT_CELL, 0, ROOM_CELL)
-			_change_marks(y * _wall_w + _wall_w - 1, 1, BUILT_CELL, 0, ROOM_CELL)
+		_marks_box(0, 0, _wall_w, 1, BUILT_CELL, 0, ROOM_CELL)
+		_marks_box(0, _wall_h - 1, _wall_w, _wall_h, BUILT_CELL, 0, ROOM_CELL)
+		_marks_box(0, 1, 1, _wall_h - 1, BUILT_CELL, 0, ROOM_CELL)
+		_marks_box(_wall_w - 1, 1, _wall_w, _wall_h - 1, BUILT_CELL, 0, ROOM_CELL)
 
 
 ## Make every cell whose middle lies in one of `unlaid` (world rectangles: a biome's pieces not laid,
@@ -863,35 +1044,61 @@ func wall_outside(pieces: Array[Rect2]) -> void:
 ## room wall): nothing walks, falls or flies there, a body that walks the void neither.
 func build_unlaid(laid: Array[Rect2], unlaid: Array[Rect2]) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.build_unlaid"))
-	var inside := PackedByteArray()
-	inside.resize(_wall_w * _wall_h)
-	_mark_middles(inside, unlaid, 1)
-	_mark_middles(inside, laid, 0)
-	var cell: int = 0
-	var cells: int = inside.size()
-	while cell < cells:
-		var start: int = inside.find(1, cell)
-		if start < 0:
-			break
-		var end: int = inside.find(0, start)
-		if end < 0:
-			end = cells
+	for at in _window_boxes():
+		var box: Rect2i = _clipped(at, 0, 0, _wall_w, _wall_h)
+		if box.size.x <= 0 or box.size.y <= 0:
+			continue
+		_mark_middles(box, unlaid, 1, true)
+		_mark_middles(box, laid, 0, false)
 		# A room wall already (`wall_outside` walls every cell whose middle no laid piece holds): a
 		# wall laid, eight cells a step.
-		_change_marks(start, end - start, ROOM_CELL | BUILT_CELL, 0)
-		_has_walls = true
-		cell = end
+		if _mark_runs(box, 1, ROOM_CELL | BUILT_CELL):
+			_has_walls = true
 
 
-## `marks` set to `value` at every cell whose middle lies in one of `rects`.
-func _mark_middles(marks: PackedByteArray, rects: Array[Rect2], value: int) -> void:
+## `_inside`, a byte a cell of `box` row by row (its scratch, made `box`'s size and cleared first
+## when `fresh`), set to `value` at every cell whose middle lies in one of `rects`: from ceil(low -
+## 0.5) up to ceil(high - 0.5) of each, not with it.
+func _mark_middles(box: Rect2i, rects: Array[Rect2], value: int, fresh: bool) -> void:
+	var width: int = box.size.x
+	if fresh:
+		_inside.resize(width * box.size.y)
+		_inside.fill(0)
 	for rect: Rect2 in rects:
 		var low: Vector2 = (rect.position - _bounds.position) / WALL_CELL
 		var high: Vector2 = (rect.end - _bounds.position) / WALL_CELL
-		var x0: int = maxi(ceili(low.x - 0.5), 0)
-		var x1: int = mini(ceili(high.x - 0.5), _wall_w)
-		for cy in range(maxi(ceili(low.y - 0.5), 0), mini(ceili(high.y - 0.5), _wall_h)):
-			_fill_run(marks, cy * _wall_w + x0, x1 - x0, value)
+		var x0: int = maxi(ceili(low.x - 0.5), box.position.x)
+		var x1: int = mini(ceili(high.x - 0.5), box.end.x)
+		if x1 <= x0:
+			continue
+		for cy in range(maxi(ceili(low.y - 0.5), box.position.y), mini(ceili(high.y - 0.5), box.end.y)):
+			_fill_run(_inside, (cy - box.position.y) * width + x0 - box.position.x, x1 - x0, value)
+
+
+## Each run of `box`'s cells whose `_inside` byte is `value` (0 or 1; `_mark_middles`) given the marks
+## `add`, one `_change_marks` a run: a run passes a row's end only where the box is whole rows (the
+## cells one after another). True when any run was found.
+func _mark_runs(box: Rect2i, value: int, add: int) -> bool:
+	var width: int = box.size.x
+	var cells: int = width * box.size.y
+	var whole_rows: bool = width == _wall_w
+	var found: bool = false
+	var at: int = 0
+	while at < cells:
+		var start: int = _inside.find(value, at)
+		if start < 0 or start >= cells:
+			break
+		var end: int = _inside.find(1 - value, start)
+		if end < 0 or end > cells:
+			end = cells
+		if not whole_rows:
+			end = mini(end, (start / width + 1) * width)
+		_change_marks((box.position.y + start / width) * _wall_w + box.position.x + start % width, end - start, add, 0)
+		found = true
+		at = end
+	# The scratch let go (a whole grid's is megabytes).
+	_inside.resize(0)
+	return found
 
 
 ## `count` bytes of `cells` from `from` set to `value` (0 to 127), eight a write.

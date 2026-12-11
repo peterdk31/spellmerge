@@ -2323,6 +2323,7 @@ func _attach_biome(into: Node2D) -> void:
 	biome.attach(into, registry, projectiles, _on_piece_built)
 	biome.relaid = _on_piece_relaid
 	biome.unlaid = _on_piece_unlaid
+	biome.retell = _retell_grid
 
 
 ## A piece of the biome was laid (`BiomeWorld.built`): `room_built` for it.
@@ -2345,19 +2346,21 @@ func _on_piece_unlaid(number: int) -> void:
 
 
 ## The pieces the laying says are laid, laid (open-world OW10a; at a tick's boundary, `TreeLater.lay`,
-## or between ticks), then the grid's other layers told again the way a restore tells them.
+## or between ticks), then the grid's other layers told again the way a restore tells them (the
+## biome's `retell`, `_retell_grid`: where the pieces laid or freed reach, open-world OW10c).
 func _lay_pieces() -> void:
 	if mode != MODE_RUN or biome.map == null or world == null or not is_instance_valid(world):
 		return
 	if biome.laid_set() == laying.laid_set():
 		return
 	biome.lay_pieces(laying.laid_set())
-	_retell_grid()
 
 
 ## The grid's layers that are areas' state told to it again (after a restore, and after pieces were
 ## laid or freed): the seals and the places' sleep, the gather doors, the key doors and rocks, the
-## water gates and the band gates.
+## water gates and the band gates. After pieces were laid or freed it is told with the grid's relay
+## window open (`BiomeWorld.retell`, open-world OW10c): each layer tells all it has, and the grid
+## writes only the cells those pieces reach; a new layer is told here, and needs nothing more.
 func _retell_grid() -> void:
 	if projectiles == null:
 		return
@@ -3033,8 +3036,8 @@ func _rebuild_biome() -> void:
 	_tell_seen(true)
 	_tell_cleared(true)
 	if biome.map != null and laying.pieces() == biome.places():
+		# The whole grid laid, the layers told again (`BiomeWorld.retell`).
 		biome.lay_pieces(laying.laid_set(), true)
-		_retell_grid()
 
 
 ## The party's map told to the view (`rooms_seen`; connected biomes CB9): as a room is seen, and

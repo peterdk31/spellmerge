@@ -91,6 +91,8 @@ const LAYINGS: Dictionary[StringName, String] = {
 	&"RoomGrid.size_to": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.clear_walls": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.clear_layers": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.open_relay": "res://core/projectiles/room_grid.gd",
+	&"RoomGrid.close_relay": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.add_wall": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.add_mouth": "res://core/projectiles/room_grid.gd",
 	&"RoomGrid.cut": "res://core/projectiles/room_grid.gd",

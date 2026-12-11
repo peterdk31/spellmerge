@@ -14,8 +14,8 @@ extends RefCounted
 ##   never laid (`PieceLaying.hold`: its cells read as built walls, its rooms' sockets stay plain slab
 ##   lip, nothing walks onto it) and it is on no map. Once both bosses are down it opens and shows.
 ## - **A biome's boss is down** when its boss room (the first room of the biome whose kind's fill is
-##   the boss's) is cleared. A world whose every biome's boss is down ends at the last boss's portal
-##   home (`all_bosses_down`, Flow's; the last gate is OW12).
+##   the boss's) is cleared. A world whose every biome's boss is down opens the last gate, the start
+##   biome's boss room's portal home (`all_bosses_down`, `last_gate_room`; Flow's, OW12).
 ## - **The view** is told which joins are sealed (with their mouths) and which are hidden as that
 ##   changes, and again after a restore (`world_joins_shown`). Never read back by the simulation.
 ##
@@ -62,7 +62,7 @@ func begin(map: BiomeMap, is_boss: Callable) -> void:
 				boss = room
 				break
 		boss_rooms.append(boss)
-	var depths: PackedInt32Array = _biome_depths(map, count)
+	var depths: PackedInt32Array = biome_depths(map, count)
 	for bridge in map.bridges():
 		var mark: int = map.join_of(bridge)
 		if mark == BiomeMap.JOIN_NONE:
@@ -125,6 +125,21 @@ func all_bosses_down(life: RoomLife) -> bool:
 		if not boss_down(biome, life):
 			return false
 	return true
+
+
+## How many biomes' bosses are down (open-world OW12: a biome's scaling as it is first entered).
+func bosses_down(life: RoomLife) -> int:
+	var count: int = 0
+	for biome in boss_rooms.size():
+		if boss_rooms[biome] != NONE and life.has(boss_rooms[biome], RoomLife.CLEARED):
+			count += 1
+	return count
+
+
+## The room of the last gate (open-world OW12): the start biome's boss room, whose portal home ends
+## the run once every biome's boss is down (NONE: none).
+func last_gate_room() -> int:
+	return boss_rooms[0] if not boss_rooms.is_empty() else NONE
 
 
 ## True when a room of biome `biome` was entered.
@@ -206,8 +221,9 @@ func tell(world: BiomeWorld, again: bool = false) -> void:
 	events.world_joins_shown.emit(sealed, mouths, still_hidden, again)
 
 
-## Each biome's depth in the world by its main joins (the start biome 0).
-static func _biome_depths(map: BiomeMap, count: int) -> PackedInt32Array:
+## Each biome's depth in the world by its main joins (the start biome 0; also a biome's scaling,
+## `WorldScaling`).
+static func biome_depths(map: BiomeMap, count: int) -> PackedInt32Array:
 	var joined: Array[PackedInt32Array] = []
 	for biome in count:
 		joined.append(PackedInt32Array())

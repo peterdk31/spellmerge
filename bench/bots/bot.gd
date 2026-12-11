@@ -94,6 +94,8 @@ const LANDING: float = 20.0
 ## A route (`bot_route.gd`): how near a fight room's middle a traveller walks to, how far into the
 ## room at a bridge's end its area reaches, and what each route is for.
 const GOAL_REACH: float = 24.0
+## How near the portal's middle a bot walks to stand in it (`GatherDoors.PORTAL_SIZE`, 48 wide).
+const PORTAL_REACH: float = 8.0
 const ROUTE_INTO: float = 64.0
 const ROUTE_ON_BRIDGE: int = 0
 const ROUTE_OFF_BRIDGE: int = 1
@@ -752,7 +754,12 @@ func travel(wizard: Actor) -> Vector2:
 		return Vector2.ZERO
 	if _hops[here] == 0:
 		var middle: Vector2 = biome.room_rect(here).get_center()
-		return _walk_to(wizard, biome.room_rect(here), here, middle, GOAL_REACH, _route_key(ROUTE_IN_ROOM, here, here), middle)
+		var reach: float = GOAL_REACH
+		if gates != null and gates.portal_open and gates.portal_room == here and not _fights_left(map, life):
+			# The last gate (open-world OW12), nothing left to fight: into its portal.
+			middle = gates.portal_area.get_center()
+			reach = PORTAL_REACH
+		return _walk_to(wizard, biome.room_rect(here), here, middle, reach, _route_key(ROUTE_IN_ROOM, here, here), middle)
 	# The bridge out of this room toward the goal: along its walkway into the room at its far end.
 	var joins: WorldJoins = _flow.get(&"world_joins") as WorldJoins
 	for bridge in map.bridges():
@@ -825,6 +832,12 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 			_hops[room] = 0
 			_hops_queue[tail] = room
 			tail += 1
+	if tail == 0 and not shopping and gates != null and gates.portal_open and gates.portal_room >= 0 and gates.portal_room < map.rooms():
+		# No fight left to go to and the portal home (a world's last gate, open-world OW12) open: it is
+		# the goal, the run's end.
+		_hops[gates.portal_room] = 0
+		_hops_queue[tail] = gates.portal_room
+		tail += 1
 	if tail == 0:
 		return false
 	var joins: WorldJoins = _flow.get(&"world_joins") as WorldJoins
@@ -847,6 +860,17 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 		return _hops[here] >= 0
 	var bridge: int = here - map.rooms()
 	return bridge >= 0 and bridge < map.bridges() and (_hops[map.end_room(bridge, 0)] >= 0 or _hops[map.end_room(bridge, 1)] >= 0)
+
+
+## True while a fight the bot would go to is left (`_fill_hops`' goals without shopping; the direct
+## way's: a boss standing): the open last gate waits until none is.
+func _fights_left(map: BiomeMap, life: RoomLife) -> bool:
+	for room in map.rooms():
+		if life.has(room, RoomLife.CLEARED) or not life.fights[room].has_enemies():
+			continue
+		if not direct or life.has(room, RoomLife.STARTED) or shop.fill_of(map, room, _registry_node()) == RoomKind.FILL_BOSS:
+			return true
+	return false
 
 
 ## True when room `room` stands behind a gate not passed yet (open-world OW4 to OW6: a band across its

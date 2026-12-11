@@ -92,6 +92,12 @@ signal reward_reroll_requested(player: int, offer: int)
 ## wizard there alone (`wizard_teleported`) when it still may (the room cleared, the wizard standing
 ## and in no fight); else nothing happens.
 signal map_teleport_requested(player: int, room: int)
+## Sender: hud (the take button on the boss's invitation prompt; open-world OW12, decision 17).
+## `player` takes the invitation of a biome's boss gate that opened without its wizard
+## (`boss_join_offered`). A command: heard by flow at the next tick's start, which keeps it while the
+## seat is offered (before the seal) and teleports its wizard into the boss's room once that room is
+## laid round its spot (`wizard_teleported`); after the seal, or for a seat not offered, nothing happens.
+signal boss_join_requested(player: int)
 ## Sender: hud (the large map's pick, the owner's of 2026-11-19 and 2026-12-08). The room seat
 ## `player` has picked on its large map to teleport to (`room`; -1: none, the map shut) and the room
 ## each d-pad arm would step the pick to (`ways`, in `InputManager.QUICK_ACTIONS`' order: up, right,
@@ -880,6 +886,13 @@ signal teleport_reason_shown(player: int, why: StringName)
 ## `from` and stands at `to` (world pixels), materializing there (`Actor.spawn`). Heard by feel (the
 ## stepped vanish where it left).
 signal wizard_teleported(player: int, from: Vector2, to: Vector2)
+## Sender: flow (open-world OW12, decision 17). Whether seat `player` is offered to join the boss
+## fight of `room` (a biome's boss room whose gate opened without its wizard; -1: not offered) and the
+## seconds left then before the seal (`BossJoins.SEAL_SECONDS` at most; the prompt drains by itself on
+## real time). Sent as it changes; -1 for every seat as the biome is left and after a restore, then told
+## again. For the view only. Heard by hud (the boss's invitation prompt; its take sends
+## `boss_join_requested`).
+signal boss_join_offered(player: int, room: int, seconds: float)
 ## Sender: flow (the owner, 2026-11-19). Seat `player` joined while the run cannot be joined (`held`:
 ## a player has left the biome's start room), so it has no wizard until the run ends; or no more
 ## (it got one, or it left). Sent as it changes; false for every seat as a run ends, and as it

@@ -96,6 +96,19 @@ var room_needs: Array[StringName] = []
 ## number in the world, 0 the start biome) and each bridge's mark (JOIN_*).
 var room_biomes: PackedByteArray = PackedByteArray()
 var bridge_joins: PackedByteArray = PackedByteArray()
+## A world's scaling steps (open-world OW12, decision 16; `WorldRules.depth_step` and `boss_step`, set
+## by the run area as it plays the world; empty: none, every biome at 1).
+var world_steps: PackedFloat32Array = PackedFloat32Array()
+
+
+## The world's scaling step a main join from the start biome (`world_steps`; 0: none).
+func depth_step() -> float:
+	return world_steps[0] if world_steps.size() > 0 else 0.0
+
+
+## The world's scaling step a boss down as a biome is first entered (`world_steps`; 0: none).
+func boss_step() -> float:
+	return world_steps[1] if world_steps.size() > 1 else 0.0
 
 
 ## A room of template `template` at `place`, mirrored by `mirror`, of kind `kind`: its number.
@@ -342,6 +355,7 @@ func copy() -> BiomeMap:
 	out.room_needs = room_needs.duplicate()
 	out.room_biomes = room_biomes.duplicate()
 	out.bridge_joins = bridge_joins.duplicate()
+	out.world_steps = world_steps.duplicate()
 	return out
 
 

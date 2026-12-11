@@ -6,7 +6,7 @@ extends "res://tests/support/suite.gd"
 ##   always did (`Run._fill_rooms`: world-wide numbers keep a one-biome world's rolls; one biome's map
 ##   never shifts another's);
 ## - a main join is sealed (both mouths shut, told to the views) until its biome's boss falls, then
-##   opens; the run's end waits for every biome's boss;
+##   opens; the run's end (the last gate, OW12) waits for every biome's boss;
 ## - a hidden join is never laid and on no map until both its biomes' bosses are down, then shows and
 ##   is laid as any piece;
 ## - walking across the main join enters the second biome's rest room;
@@ -155,11 +155,11 @@ func test_a_main_join_is_sealed_until_its_biome_s_boss_falls() -> void:
 	for end in 2:
 		check(not _grid().is_shut_mouth(flow.biome.mouth_rect(join, end).get_center()), "its mouth %d is open" % end)
 	check(not _shown.back()[0].has(piece), "the view is told it is open")
-	check_equal(flow.gates.portal_room, GatherDoors.NONE, "the start biome's boss opens no portal home: the second biome's boss lives")
+	check(flow.gates.portal_room == boss and not flow.gates.portal_open, "the start biome's boss opens no portal home: the last gate stays shut while the second biome's boss lives (OW12)")
 	tick.run(DT)
 	check(not bool(hearing.call(&"is_join_sealed", piece)), "Feel hears it open")
 	flow.call(&"_enter_biome_room", later_boss)
-	check_equal(flow.gates.portal_room, later_boss, "the last boss to fall opens the portal home: the run's end")
+	check(flow.gates.portal_room == boss and flow.gates.portal_open, "the last boss to fall opens the last gate, the start biome's portal home: the run's end (OW12)")
 
 
 func test_a_join_to_a_biome_reached_stays_open() -> void:

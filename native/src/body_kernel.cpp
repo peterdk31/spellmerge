@@ -444,4 +444,10 @@ void BodyKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("way_search", "grid", "grid_x", "grid_y", "columns", "rows", "stamp", "start", "end", "seen", "shut", "open_seen", "open",
 								 "cost", "came", "heap", "path"),
 			&BodyKernel::way_search);
+	ClassDB::bind_method(D_METHOD("relay_configure", "config"), &BodyKernel::relay_configure);
+	ClassDB::bind_method(D_METHOD("relay_marks", "grid", "x0", "y0", "x1", "y1", "add", "take", "need", "bar"), &BodyKernel::relay_marks);
+	ClassDB::bind_method(D_METHOD("relay_rect", "grid", "op", "rect"), &BodyKernel::relay_rect);
+	ClassDB::bind_method(D_METHOD("relay_rects", "grid", "op", "rects", "place"), &BodyKernel::relay_rects);
+	ClassDB::bind_method(D_METHOD("relay_middles", "grid", "among", "but", "value", "add"), &BodyKernel::relay_middles);
+	ClassDB::bind_method(D_METHOD("relay_drop", "grid"), &BodyKernel::relay_drop);
 }

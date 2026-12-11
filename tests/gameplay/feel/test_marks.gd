@@ -692,6 +692,8 @@ func test_a_biome_has_a_layer_a_room() -> void:
 	marks.step()
 	check_equal(marks.layers_made(), 3, "the mouth's scorch makes the layers it reaches")
 	check(marks.layer_viewport(3) == null, "the far room's waits for a mark of its own")
+	check(marks.layer_material(3).get_shader_parameter(&"floor_mask") == null, "and so does its mask (open-world OW10c: made with its layer)")
+	check(marks.layer_material(0).get_shader_parameter(&"floor_mask") is Texture2D, "a layer made has its mask")
 	check_equal(marks.texture_bytes(), (640 * 384 * 2 + 96 * 64) * 4 * 4, "the marked places' texels only")
 	marks.step()
 	marks.stamp(0, Vector2(672.0, 192.0), 40.0, 0.0, 0, Color.WHITE)

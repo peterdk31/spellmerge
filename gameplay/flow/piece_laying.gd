@@ -24,6 +24,18 @@ extends RefCounted
 ## announces every piece (`room_built`, once a piece), the walls' readers read the whole map, and
 ## only then are the pieces out of reach freed; every later laying sends `piece_laid`.
 ##
+## **Laid early, freed late, one at a time** (open-world OW10c, the crossing): each piece laid or
+## freed is a laying at the tick's close (its node built, its cells laid again), and a slow frame plays
+## two or three ticks, so layings close together land in one frame. So a piece is also laid a little
+## before it must be: one within EARLY past LAY_DISTANCE of a body is laid, the nearest (ties by
+## number), and kept laid while it stays within that reach; and a piece whose count is up is freed,
+## the last by number (a bridge before its rooms, which it keeps laid: `_close_bridges`). Both only
+## once SPREAD_TICKS have passed since the last laying (`wait`), at most one of each, in one laying; the
+## rest wait (a count that is up waits at its last tick). A piece within LAY_DISTANCE is still laid
+## at once, whatever else is laid, so what a view can show is laid as before; only a dash or a move past
+## the early band lays several in one tick. All of it is worked out from the counts, `wait` and the
+## bodies' places, so every machine, a restore and a joiner lay the same.
+##
 ## **Held unlaid** (open-world OW11b, `hold`): a hidden join between two biomes is never laid while it
 ## is hidden (`WorldJoins.held_pieces`, from Flow's state): no body wants it, it waits for no move
 ## (`ready_at`), and it keeps none of its rooms laid.
@@ -34,6 +46,13 @@ extends RefCounted
 ## a view kept to the biome's area (its limits) may hold a wizard at its corner, so the whole
 ## diagonal, rounded up to the 32 px grid (tests/gameplay/flow/test_piece_laying.gd checks it).
 const LAY_DISTANCE: float = 1472.0
+## How much farther than LAY_DISTANCE a piece is laid early, one at a time, and kept laid (world px:
+## 24 ticks of tests/benchmark/world_crossing.gd's walk, 16 px a tick, several times a wizard's walk,
+## so a walk's pieces are mostly laid before they must be; see the class doc).
+const EARLY: float = 384.0
+## Ticks between two layings of a piece laid early or freed (`wait`; the class doc): more than a slow
+## frame plays, so no frame lays twice for them.
+const SPREAD_TICKS: int = 4
 ## Ticks a piece out of reach and asleep waits before it is freed (3 s at 60 ticks a second).
 const UNLAY_TICKS: int = 180
 ## The side of a bucket of the boxes, in world pixels.
@@ -43,10 +62,12 @@ const NONE: int = -1
 ## Not state: the boxes and the bridges' rooms (the map's), the buckets worked out from them, and
 ## scratch.
 ## The pieces held unlaid (`hold`) are worked out from Flow's state too.
-const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", &"_columns", &"_rows", &"_buckets", &"_near", &"_held"]
+const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", &"_columns", &"_rows", &"_buckets", &"_near", &"_held", &"_kept"]
 
 ## By piece: ticks out of reach while asleep (UNLAY_TICKS or more: unlaid).
 var out_ticks: PackedInt32Array = PackedInt32Array()
+## Ticks until a piece may be laid early or freed again (0: now; SPREAD_TICKS after any laying).
+var wait: int = 0
 
 var _rects: Array[Rect2] = []
 ## By bridge (piece minus `_rooms`): its two rooms.
@@ -55,10 +76,13 @@ var _rooms: int = 0
 var _origin: Vector2 = Vector2.ZERO
 var _columns: int = 0
 var _rows: int = 0
-## By bucket: the pieces whose box grown by LAY_DISTANCE touches it.
+## By bucket: the pieces whose box grown by LAY_DISTANCE and EARLY touches it.
 var _buckets: Array[PackedInt32Array] = []
-## By piece: 1 where a body reaches it this tick (scratch).
+## By piece: 1 where a body reaches it this tick (scratch), 2 where one is within LAY_DISTANCE of it
+## (`step`'s: the rest are within the early band).
 var _near: PackedByteArray = PackedByteArray()
+## By room: 1 where a laid bridge keeps it laid this tick (`step`'s scratch: never a room to free).
+var _kept: PackedByteArray = PackedByteArray()
 ## By piece: 1 where it is held unlaid (`hold`; empty: none).
 var _held: PackedByteArray = PackedByteArray()
 
@@ -68,6 +92,7 @@ var _held: PackedByteArray = PackedByteArray()
 func begin(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), rooms: int = -1) -> void:
 	out_ticks.resize(rects.size())
 	out_ticks.fill(UNLAY_TICKS)
+	wait = 0
 	_held = PackedByteArray()
 	rebuild(rects, ends, rooms)
 
@@ -75,6 +100,7 @@ func begin(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), roo
 ## No biome: nothing is laid or counted.
 func clear() -> void:
 	out_ticks.resize(0)
+	wait = 0
 	_held = PackedByteArray()
 	rebuild([] as Array[Rect2])
 
@@ -93,7 +119,7 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 	var whole: Rect2 = rects[0]
 	for rect: Rect2 in rects:
 		whole = whole.merge(rect)
-	whole = whole.grow(LAY_DISTANCE)
+	whole = whole.grow(LAY_DISTANCE + EARLY)
 	_origin = whole.position
 	_columns = maxi(ceili(whole.size.x / BUCKET), 1)
 	_rows = maxi(ceili(whole.size.y / BUCKET), 1)
@@ -101,7 +127,7 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 	for at in _buckets.size():
 		_buckets[at] = PackedInt32Array()
 	for piece in rects.size():
-		var grown: Rect2 = rects[piece].grow(LAY_DISTANCE)
+		var grown: Rect2 = rects[piece].grow(LAY_DISTANCE + EARLY)
 		var x0: int = clampi(floori((grown.position.x - _origin.x) / BUCKET), 0, _columns - 1)
 		var y0: int = clampi(floori((grown.position.y - _origin.y) / BUCKET), 0, _rows - 1)
 		var x1: int = clampi(floori((grown.end.x - _origin.x) / BUCKET), 0, _columns - 1)
@@ -155,21 +181,81 @@ static func reaches(point: Vector2, rect: Rect2, reach: float) -> bool:
 
 
 ## One tick's count (Flow's step, after room life's `wake`): every piece within reach of `points`
-## (the first `count` of them; -1: all) wanted (its count 0, its bridges' rooms with it), every
-## other laid piece asleep in `awake` (by place, room life's) counting one more. True when the laid
-## set changed (to lay at the boundary).
+## (the first `count` of them; -1: all) wanted (its count 0, its bridges' rooms with it); every other
+## laid piece asleep in `awake` (by place, room life's) counting one more; and once `wait` is out,
+## the nearest piece in the early band laid and one whose count is up freed (the class doc). True
+## when the laid set changed (to lay at the boundary).
 func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -> bool:
-	_find_near(points, LAY_DISTANCE, count)
+	_find_near(points, LAY_DISTANCE + EARLY, count, LAY_DISTANCE)
 	var changed: bool = false
+	var early: int = NONE
+	var early_far: float = INF
+	var freed: int = NONE
+	# A room a laid bridge keeps is never the one freed (`_close_bridges` would lay it again, and a
+	# bridge kept awake would keep it chosen, every other free waiting behind it).
+	_kept.resize(_rooms)
+	_kept.fill(0)
+	for bridge in mini(_ends.size() / 2, out_ticks.size() - _rooms):
+		if out_ticks[_rooms + bridge] < UNLAY_TICKS:
+			for end in 2:
+				var room: int = _ends[bridge * 2 + end]
+				if room >= 0 and room < _rooms:
+					_kept[room] = 1
 	for piece in out_ticks.size():
 		var ticks: int = out_ticks[piece]
-		if _near[piece] != 0:
+		if _near[piece] == 2 or (_near[piece] != 0 and ticks < UNLAY_TICKS):
 			changed = changed or ticks >= UNLAY_TICKS
 			out_ticks[piece] = 0
+		elif _near[piece] != 0:
+			var far: float = _farness(points, count, piece)
+			if far < early_far:
+				early_far = far
+				early = piece
 		elif ticks < UNLAY_TICKS and not (piece < awake.size() and awake[piece] != 0):
-			out_ticks[piece] = ticks + 1
-			changed = changed or ticks + 1 >= UNLAY_TICKS
-	return _close_bridges() or changed
+			if ticks + 1 < UNLAY_TICKS:
+				out_ticks[piece] = ticks + 1
+			elif piece >= _rooms or _kept[piece] == 0:
+				# Its count is up: the last such piece by number may be freed (below).
+				freed = piece
+	wait = maxi(wait - 1, 0)
+	if not changed and wait == 0:
+		# One of each, in one laying (an early lay never keeps a free waiting).
+		if early != NONE:
+			out_ticks[_early_piece(early)] = 0
+			changed = true
+		if freed != NONE:
+			out_ticks[freed] = UNLAY_TICKS
+			changed = true
+	changed = _close_bridges() or changed
+	if changed:
+		wait = SPREAD_TICKS
+	return changed
+
+
+## The piece laid for `piece`, the nearest in the early band: itself, or for a bridge one of its rooms
+## not laid yet (the first by end; a bridge is laid only with both its rooms, `_close_bridges`, and
+## laying both with it would be three in one tick).
+func _early_piece(piece: int) -> int:
+	if piece < _rooms or (piece - _rooms) * 2 + 1 >= _ends.size():
+		return piece
+	for end in 2:
+		var room: int = _ends[(piece - _rooms) * 2 + end]
+		if room >= 0 and room < _rooms and out_ticks[room] >= UNLAY_TICKS:
+			return room
+	return piece
+
+
+## How far piece `piece`'s box lies from the nearest of the first `count` of `points` (-1: all), squared
+## (plain arithmetic, as `reaches`).
+func _farness(points: PackedVector2Array, count: int, piece: int) -> float:
+	var rect: Rect2 = _rects[piece]
+	var nearest: float = INF
+	for at in (points.size() if count < 0 else mini(count, points.size())):
+		var point: Vector2 = points[at]
+		var dx: float = maxf(maxf(rect.position.x - point.x, point.x - rect.end.x), 0.0)
+		var dy: float = maxf(maxf(rect.position.y - point.y, point.y - rect.end.y), 0.0)
+		nearest = minf(nearest, dx * dx + dy * dy)
+	return nearest
 
 
 ## Every piece within reach of `points` wanted now (laid at the next boundary): a biome's start, and
@@ -209,9 +295,9 @@ func reach_count(points: PackedVector2Array, reach: float) -> int:
 	return _near.count(1)
 
 
-## `_near` set to the pieces within `reach` (LAY_DISTANCE: the buckets hold them) of any of the first
-## `count` of `points` (-1: all).
-func _find_near(points: PackedVector2Array, reach: float, count: int = -1) -> void:
+## `_near` set to the pieces within `reach` (at most LAY_DISTANCE and EARLY: the buckets hold them) of
+## any of the first `count` of `points` (-1: all): 1, or 2 where one is within `inner` too (0: none).
+func _find_near(points: PackedVector2Array, reach: float, count: int = -1, inner: float = 0.0) -> void:
 	_near.fill(0)
 	if _columns == 0:
 		return
@@ -222,8 +308,9 @@ func _find_near(points: PackedVector2Array, reach: float, count: int = -1) -> vo
 		if x < 0 or y < 0 or x >= _columns or y >= _rows:
 			continue
 		for piece: int in _buckets[y * _columns + x]:
-			if _near[piece] == 0 and not is_held(piece) and reaches(point, _rects[piece], reach):
-				_near[piece] = 1
+			if _near[piece] == 2 or (_near[piece] != 0 and inner <= 0.0) or is_held(piece) or not reaches(point, _rects[piece], reach):
+				continue
+			_near[piece] = 2 if inner > 0.0 and reaches(point, _rects[piece], inner) else 1
 
 
 ## A bridge laid keeps both its rooms laid (a room's count never above its bridges'). True when a

@@ -11,6 +11,12 @@ extends Node2D
 ## world never shows in this one. `cover_changed` shows its room's cells. Feel hears both before the
 ## cover area does (an earlier autoload), so a room is laid at rest before it is told what burns.
 ##
+## **Laid as its frame comes** (open-world OW10c, the run's start): a biome's later pieces' views are
+## laid by Feel's laid looks (`later`, `laid_looks.gd`): at once where the picture reaches, the rest
+## over the frames after, nearest first. Until then a view waits (`_waiting`: its template, place and
+## mirroring, no node, so a piece freed meanwhile is laid all the same); a view read (`view_of`) or
+## told its cells (`cover_changed`) is laid at once first, so nothing it is told is lost.
+##
 ## **A frame** (`step`): the first view finds the bodies (the nearest the camera's middle, as ever);
 ## every other view with cover takes the same ones (`step_with`), so they are gathered once, and each
 ## walks only those that reach its cells (`cover_reach.gd`, sorted once a frame). Every
@@ -28,10 +34,14 @@ const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 const CoverReachScript := preload("res://gameplay/feel/cover_reach.gd")
+const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
+const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 
 ## The bus and the registry (Feel's).
 var events: EventsScript = null
 var registry: RegistryScript = null
+## Where a later piece's view waits for its frame (Feel's `laid_looks.gd`; null: laid as heard).
+var later: LaidLooksScript = null
 
 ## Each piece's view, by its number; the first (FIRST_ROOM's) is always there.
 var _views: Array[CoverScript] = []
@@ -49,6 +59,9 @@ var _floor_shimmer: bool = true
 ## (`flats_version`).
 var _reach: CoverReachScript = CoverReachScript.new()
 var _reach_version: int = -1
+## By piece number, a view waiting for its frame (`later`): [its template's id, its place, its
+## mirroring (`PieceShape.MIRROR_X`, `MIRROR_Y`)].
+var _waiting: Dictionary = {}
 
 
 ## Views drawn at `z` (Feel's MARK_Z).
@@ -71,9 +84,23 @@ func first() -> CoverScript:
 	return _views[EventsScript.FIRST_ROOM]
 
 
-## The view of piece `number` (null for none made).
+## The view of piece `number` (null for none made), laid first if it waits for its frame.
 func view_of(number: int) -> CoverScript:
+	if number < 0 or number >= _views.size():
+		return null
+	_lay_waiting(number)
+	return _views[number]
+
+
+## The view of piece `number` as it stands (null for none made), laid or still waiting for its frame:
+## for what only shows or hides it (`unseen_rooms.gd`).
+func node_of(number: int) -> CoverScript:
 	return _views[number] if number >= 0 and number < _views.size() else null
+
+
+## How many views wait for their frame (`later`).
+func waiting() -> int:
+	return _waiting.size()
 
 
 ## How many views there are (laid or empty).
@@ -94,12 +121,31 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		return
 	if number == EventsScript.FIRST_ROOM:
 		# A new world: no room of the last one shows in it.
+		_waiting.clear()
 		for other in range(1, _views.size()):
 			if _views[other].layout != null and not _views[other].layout.cells.is_empty():
 				_views[other].lay(CoverLayout.new())
 	while _views.size() <= number:
 		_views.append(_view(_views.size()))
-	_views[number].lay(first().laid_from(room_id, layout_root))
+	var piece := layout_root as Node2D
+	if later == null or number == EventsScript.FIRST_ROOM or piece == null or not piece.has_meta(PieceShape.GROUND_MIRROR_META):
+		_waiting.erase(number)
+		_views[number].lay(first().laid_from(room_id, layout_root))
+		return
+	# Laid empty now (no tufts of a world gone), its cover as its frame comes.
+	if _views[number].layout != null and not _views[number].layout.cells.is_empty():
+		_views[number].lay(CoverLayout.new())
+	_waiting[number] = [room_id, piece.position, PieceShape.mirror_of(piece)]
+	later.want(GroundLayoutScript.box_of(layout_root), _lay_waiting.bind(number))
+
+
+## Piece `number`'s view laid, if it waits for its frame (`_waiting`).
+func _lay_waiting(number: int) -> void:
+	var waits: Array = _waiting.get(number, [])
+	if waits.is_empty():
+		return
+	_waiting.erase(number)
+	_views[number].lay(first().laid_at(waits[0], waits[1], waits[2]))
 
 
 ## The cover area's changes (`cover_changed`): its room's cells show their new states.

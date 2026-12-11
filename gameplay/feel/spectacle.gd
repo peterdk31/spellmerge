@@ -1285,23 +1285,35 @@ func _quality_on_light() -> void:
 
 
 ## The floor's looks (`cover_flat.gd`'s materials) read the light from now on, in place of the last
-## ones (ice catches it; docs/milestones/floor-look.md).
+## ones (ice catches it; docs/milestones/floor-look.md). Only the ones that came or went are handed
+## over or taken back, each under a key of its own (a light watching a material scans the tree: a
+## biome's later rooms laid one a frame, open-world OW10c, would hand every one again each frame).
 func read_floor(materials: Array[ShaderMaterial]) -> void:
 	if light != null:
-		for at in _floor_readers.size():
-			light.read_by(_floor_key(at), null)
+		var now: Dictionary = {}
+		for material in materials:
+			now[material] = true
+		for material in _floor_readers:
+			if not now.has(material):
+				light.read_by(_floor_key(material), null)
+		var was: Dictionary = {}
+		for material in _floor_readers:
+			was[material] = true
+		for material in materials:
+			if not was.has(material):
+				light.read_by(_floor_key(material), material)
 	_floor_readers = materials.duplicate()
-	_bind_floor()
 
 
 func _bind_floor() -> void:
 	if light != null:
-		for at in _floor_readers.size():
-			light.read_by(_floor_key(at), _floor_readers[at])
+		for material in _floor_readers:
+			light.read_by(_floor_key(material), material)
 
 
-static func _floor_key(at: int) -> StringName:
-	return StringName("floor_%d" % at)
+## The key a floor's material reads the light under (`SpellLight.read_by`): its own.
+static func _floor_key(material: ShaderMaterial) -> StringName:
+	return StringName("floor_%d" % material.get_instance_id())
 
 
 ## The floor's lights this frame (`cover_lights.gd`'s rows), for the light's next draw.

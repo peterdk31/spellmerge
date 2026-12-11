@@ -136,6 +136,8 @@ var _shown: PackedInt32Array = PackedInt32Array()
 ## The kinds a test or a screenshot gave (`use_kinds`); the registry's while null.
 var _given: Array[CoverKind] = []
 var _use_given: bool = false
+## Each template's cover, worked out once (`CoverTemplates`).
+var _templates: CoverTemplates = CoverTemplates.new()
 ## The actor table's open ids (sized once to every actor), and the nearest bodies found this frame:
 ## where each is and how far from the camera's middle (squared), `_near_count` of them.
 var _ids: PackedInt32Array = PackedInt32Array()
@@ -236,10 +238,18 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 
 
 ## The cover of the piece `room_id` laid as `layout_root` (at its place, mirrored with it), with this
-## view's kinds.
+## view's kinds (`CoverLayout.of_piece`, its template's kept: `CoverTemplates`).
 func laid_from(room_id: StringName, layout_root: Node) -> CoverLayout:
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
-	return CoverLayout.of_piece(layout_root, room, kinds())
+	return _templates.cover_of(room_id, room, layout_root, kinds())
+
+
+## The cover of a piece of template `room_id` a biome laid at `place`, mirrored by `mirror`
+## (`PieceShape.MIRROR_X`, `MIRROR_Y`), with this view's kinds: `laid_from`'s, with no node of it
+## (`CoverTemplates.cover_at`).
+func laid_at(room_id: StringName, place: Vector2, mirror: int) -> CoverLayout:
+	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
+	return _templates.cover_at(room_id, room, place, mirror, kinds())
 
 
 ## The cover area's changes (`cover_changed`, GC5): the first room's cells show their new states.

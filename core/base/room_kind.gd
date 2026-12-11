@@ -97,7 +97,7 @@ const LAYOUT_META: StringName = &"room_kind"
 ## start room, a shop, an ordinary fight, whose foes' drops are its reward).
 @export var rewards: StringName = &""
 ## What a room of the kind holds besides its fill (open-world OW11, the owner, 2026-12-11: the rest
-## room's campfire and shop), each one of `SPECIAL_FILLS`, laid as in a room of that fill (its
+## room's campfire, a fountain's pool), each one of `SPECIAL_FILLS`, laid as in a room of that fill (its
 ## template's zones: `SpecialPlaces`) and kept by the Rewards area as any such room's. Its own
 ## `fill` stays what fills it (the rest room's `none`: no foes). Empty: nothing more.
 @export var holds: Array[StringName] = []

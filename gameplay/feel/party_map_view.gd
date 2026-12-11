@@ -1248,11 +1248,6 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 		map.queue_redraw()
 
 
-## Place `place`'s floor on `grid` as a white mask, a pixel a MAP_CELL square (open ground of the
-## place: no wall, no hole), or null when it has none.
-## `texture` (a floor, `floor_of`) at coming-in stage `stage` (1 to IN_STAGES - 1): stage 1 only its
-## pixels at even columns of even rows (a quarter), stage 2 those whose column and row add up even
-## (half, the quarter among them). Null for none.
 ## Place `place`'s floor thinned to stage `stage` + 1 (`thinned`), made the first time it is drawn so.
 func _thinned_floor(stage: int, place: int) -> ImageTexture:
 	var thin: Array = _floors_in[stage]
@@ -1261,6 +1256,9 @@ func _thinned_floor(stage: int, place: int) -> ImageTexture:
 	return thin[place] as ImageTexture
 
 
+## `texture` (a floor, `floor_of`) at coming-in stage `stage` (1 to IN_STAGES - 1): stage 1 only its
+## pixels at even columns of even rows (a quarter), stage 2 those whose column and row add up even
+## (half, the quarter among them). Null for none.
 static func thinned(texture: ImageTexture, stage: int) -> ImageTexture:
 	if texture == null:
 		return null
@@ -1279,6 +1277,8 @@ func in_stage_of(place: int) -> int:
 	return _in[place] if place >= 0 and place < _in.size() else 0
 
 
+## Place `place`'s floor on `grid` as a white mask, a pixel a MAP_CELL square (open ground of the
+## place: no wall, no hole), or null when it has none.
 static func floor_of(grid: RoomGrid, place: int) -> ImageTexture:
 	var rect: Rect2 = grid.place_rect(place)
 	var w: int = ceili(rect.size.x / MAP_CELL)

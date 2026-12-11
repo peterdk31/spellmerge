@@ -160,7 +160,8 @@ func placed(at: Vector2, mirror: int, extent: Vector2 = Vector2.ZERO) -> CoverLa
 	out._problems = _problems
 	var flip_x: bool = (mirror & PieceShape.MIRROR_X) != 0
 	var flip_y: bool = (mirror & PieceShape.MIRROR_Y) != 0
-	# Row by row (a piece's cells are thousands; each row copied whole): a cell is within when its
+	# Row by row (a piece's cells are thousands; each row copied whole; `cells` and `blocked` hold
+	# `rows` * `columns` each, as `of` makes them): a cell is within when its
 	# far edge is, `(x + 1) * CELL <= within.x` (CELL a power of two: the division is exact), so the
 	# first `inside_x` cells of each of the first `inside_y` rows; a mirrored row is the row reversed,
 	# and mirrored rows come in reverse order.

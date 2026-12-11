@@ -47,6 +47,13 @@ extends RefCounted
 ## Flow (`relaid`: `piece_laid`); a piece freed is told first (`unlaid`: `piece_unlaid`). A bridge is
 ## laid only with both its rooms. What is where in every room (`room_places`) is read at the whole
 ## lay and kept, laid or not.
+##
+## **Only what changed is laid again** (open-world OW10c): a laying lays again only the cells the
+## pieces laid or freed reach (`_reach`: a piece's box and every rectangle it lays, a bridge's rooms
+## with it), through the grid's relay window (`RoomGrid.open_relay`): those cells' layers taken out,
+## then the whole lay told again (every piece that reaches them, and Flow's areas' layers, `retell`),
+## each write bound to the window. A restore and a forced laying lay the whole grid the same way with
+## no window, and both give the same grid byte for byte (tests/gameplay/flow/test_relay_window.gd).
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -67,7 +74,7 @@ const BRIDGE_NODE: String = "Bridge%d"
 ## and the templates' shapes (a cache), all laid again from the map (see the class doc).
 ## The pieces laid now (`lay_pieces`) and who is told of a piece laid again or freed are this
 ## machine's too: the laid set is Flow's state (`PieceLaying`), laid again after a restore.
-const DERIVED: Array[StringName] = [&"registry", &"projectiles", &"built", &"relaid", &"unlaid", &"_into", &"_layouts", &"_laid", &"_shapes", &"_room_places", &"_laid_pieces"]
+const DERIVED: Array[StringName] = [&"registry", &"projectiles", &"built", &"relaid", &"unlaid", &"retell", &"_into", &"_layouts", &"_laid", &"_shapes", &"_room_places", &"_laid_pieces", &"_reaches"]
 
 var registry: RegistryScript = null
 var projectiles: ProjectileManagerScript = null
@@ -80,6 +87,10 @@ var relaid: Callable = Callable()
 ## Told each piece about to be freed (`lay_pieces`): `unlaid.call(number)`, its layout still there
 ## (Flow sends `piece_unlaid`). Unset: nobody is told.
 var unlaid: Callable = Callable()
+## Told once the grid is laid again by `lay_pieces`, the relay's window still open over what changed
+## (the class doc): `retell.call()`, the grid's other layers told again (Flow's `_retell_grid`), each
+## write bound to the window. Unset: nobody is told.
+var retell: Callable = Callable()
 ## The biome's map (null: none laid). The state.
 var map: BiomeMap = null
 var _into: Node2D = null
@@ -90,6 +101,8 @@ var _shapes: Dictionary = {}
 var _room_places: Array[RoomPlaces] = []
 ## By piece, 1 where its layout and cells are laid now (`lay_pieces`; every piece after a whole lay).
 var _laid_pieces: PackedByteArray = PackedByteArray()
+## By piece, what its laying reaches in the world (`_reach`; worked out once a map is laid).
+var _reaches: Array[Rect2] = []
 
 
 ## Lay `new_map` into `into` (the world), replacing any biome laid before: the map is kept as the
@@ -118,6 +131,7 @@ func clear() -> void:
 	_layouts.clear()
 	_room_places.clear()
 	_laid_pieces.clear()
+	_reaches.clear()
 	_laid = null
 	map = null
 
@@ -196,9 +210,10 @@ func bridge_ends() -> PackedInt32Array:
 ## Lay exactly the pieces `want` says (by piece, 1 laid; a bridge only with both its rooms): each
 ## laid one no longer wanted freed (told first, `unlaid`), each wanted one not laid built again from
 ## its template and mirroring (told, `relaid`), then the grid laid again over the restored bounds
-## (`_lay_grid`, the restore's way: no state touched). The grid's other layers (seals, doors, gates)
-## are their areas' to tell again, as after a restore. Nothing when the set is the same, unless
-## `force` (the grid laid whole for the walls' readers: `lay_whole_grid`).
+## (`_lay_grid`, the restore's way: no state touched) where those pieces reach (the class doc), and the
+## grid's other layers (seals, doors, gates) told again by their areas (`retell`), as after a restore.
+## Nothing when the set is the same, unless `force`: then the whole grid is laid (after a restore:
+## `lay_whole_grid`).
 func lay_pieces(want: PackedByteArray, force: bool = false) -> void:
 	if map == null:
 		return
@@ -207,6 +222,12 @@ func lay_pieces(want: PackedByteArray, force: bool = false) -> void:
 	var next: PackedByteArray = _closed(want)
 	if next == _laid_pieces and not force:
 		return
+	# What the pieces laid or freed reach: the cells laid again (none listed: the whole grid).
+	var changed: Array[Rect2] = []
+	if not force:
+		for piece in next.size():
+			if (_laid_pieces[piece] != 0) != (next[piece] != 0):
+				changed.append(_reach(piece))
 	for piece in next.size():
 		if _laid_pieces[piece] != 0 and next[piece] == 0:
 			if unlaid.is_valid():
@@ -221,7 +242,49 @@ func lay_pieces(want: PackedByteArray, force: bool = false) -> void:
 		if _laid_pieces[piece] == 0 and next[piece] != 0:
 			_layouts[piece] = _place_piece(piece, _laid_before(next, piece), false)
 	_laid_pieces = next
-	_lay_grid(true, true)
+	_lay_grid(true, true, changed)
+	if retell.is_valid():
+		retell.call()
+	if projectiles != null:
+		projectiles.grid().close_relay()
+
+
+## What laying or freeing piece `piece` (a room, or a bridge after the rooms) reaches in the world: its
+## box and every rectangle it lays (walls, holes, water); a bridge's also its rooms' (its cuts and
+## mouths, and the gates' bands on it, lie there), grown by two cells (worked out once a map).
+func _reach(piece: int) -> Rect2:
+	if _reaches.size() != places():
+		_reaches.clear()
+		for each in places():
+			_reaches.append(_reach_of(each))
+	return _reaches[piece]
+
+
+func _reach_of(piece: int) -> Rect2:
+	var rooms: int = map.rooms()
+	if piece < rooms:
+		return _laid_box(map.room_shape(piece, _shapes), map.room_places[piece], room_rect(piece)).grow(2.0 * RoomGrid.WALL_CELL)
+	var bridge: int = piece - rooms
+	var whole: Rect2 = _laid_box(map.bridge_shape(bridge, _shapes), map.bridge_places[bridge], bridge_rect(bridge))
+	for end in 2:
+		var room: int = map.end_room(bridge, end)
+		var shape: PieceShape = map.room_shape(room, _shapes)
+		whole = whole.merge(_laid_box(shape, map.room_places[room], room_rect(room)))
+		if shape != null:
+			whole = whole.merge(_moved(shape.cut_rect(map.end_socket(bridge, end)), map.room_places[room]))
+			whole = whole.merge(mouth_rect(bridge, end))
+	return whole.grow(2.0 * RoomGrid.WALL_CELL)
+
+
+## `box` and every rectangle `shape` lays at `place`, together.
+static func _laid_box(shape: PieceShape, place: Vector2, box: Rect2) -> Rect2:
+	if shape == null:
+		return box
+	for list: Array[Rect2] in [shape.walls, shape.edge_walls, shape.own_walls, shape.holes, shape.water]:
+		for rect: Rect2 in list:
+			if rect.has_area():
+				box = box.merge(_moved(rect, place))
+	return box
 
 
 ## The grid laid again as it lies (the pieces laid now) over the restored bounds: the laying's one
@@ -409,6 +472,7 @@ func _lay_now(restored: bool) -> void:
 			layout.free()
 	_layouts.clear()
 	_room_places.clear()
+	_reaches.clear()
 	shapes_of(map)
 	_laid_pieces.resize(places())
 	_laid_pieces.fill(1)
@@ -469,15 +533,21 @@ func _place(named: String, template: StringName, place: Vector2, mirror: int, in
 ## manager's bounds (its shots' area and target grid; its solid shots lay themselves again). After a
 ## snapshot (`restored`) the manager's bounds and its solid shots' cells are the snapshot's state,
 ## the biome's already: only the grid's layers are laid again over them, the footprints and the solid
-## shots' stones put back (`RoomGrid.size_to`, `relay_solids`), and no state is touched.
-func _lay_grid(restored: bool, keep_places: bool = false) -> void:
+## shots' stones put back (`RoomGrid.size_to`, `relay_solids`), and no state is touched. Over the same
+## places (`keep_places`), `window` (world rectangles; none: the whole grid) is where the layers are
+## laid again: the grid's relay window opened over it, which the caller closes (`lay_pieces`), and
+## only the pieces that reach it laid.
+func _lay_grid(restored: bool, keep_places: bool = false, window: Array[Rect2] = []) -> void:
 	if projectiles == null:
 		return
 	var grid: RoomGrid = projectiles.grid()
 	# Pieces laid or freed over the same places (`lay_pieces`): the places kept, the layers alone laid.
 	keep_places = keep_places and restored and grid.bounds() == projectiles.bounds() and grid.places() == places()
-	if keep_places:
+	var all: bool = not keep_places or window.is_empty()
+	if keep_places and window.is_empty():
 		grid.clear_layers()
+	elif keep_places:
+		grid.open_relay(window)
 	elif restored:
 		grid.size_to(projectiles.bounds())
 	else:
@@ -489,7 +559,8 @@ func _lay_grid(restored: bool, keep_places: bool = false) -> void:
 	var unlaid: Array[Rect2] = []
 	for room in rooms:
 		if is_laid(room):
-			_lay_piece(grid, map.room_shape(room, _shapes), map.room_places[room])
+			if all or grid.relay_touches(_reach(room)):
+				_lay_piece(grid, map.room_shape(room, _shapes), map.room_places[room])
 			laid.append(room_rect(room))
 		else:
 			unlaid.append(room_rect(room))
@@ -503,23 +574,24 @@ func _lay_grid(restored: bool, keep_places: bool = false) -> void:
 	if not unlaid.is_empty():
 		grid.build_unlaid(laid, unlaid)
 	for bridge in map.bridges():
-		if not is_laid(rooms + bridge):
+		if not is_laid(rooms + bridge) or not (all or grid.relay_touches(_reach(rooms + bridge))):
 			continue
 		for end in 2:
 			var room: int = map.end_room(bridge, end)
 			var shape: PieceShape = map.room_shape(room, _shapes)
 			grid.cut(_moved(shape.cut_rect(map.end_socket(bridge, end)), map.room_places[room]))
 	for bridge in map.bridges():
-		if is_laid(rooms + bridge):
+		if is_laid(rooms + bridge) and (all or grid.relay_touches(_reach(rooms + bridge))):
 			_lay_piece(grid, map.bridge_shape(bridge, _shapes), map.bridge_places[bridge])
 	for bridge in map.bridges():
-		if is_laid(rooms + bridge):
+		if is_laid(rooms + bridge) and (all or grid.relay_touches(_reach(rooms + bridge))):
 			for end in 2:
 				grid.add_mouth(mouth_rect(bridge, end))
 	# Every piece a place, rooms first (connected biomes CB3), laid or not (a sleeping body keeps its
 	# room); the seals are Flow's to set again.
 	if keep_places:
 		projectiles.relay_solids()
+		grid.settle_holes()
 		return
 	var biggest: float = 0.0
 	for room in rooms:
@@ -532,6 +604,8 @@ func _lay_grid(restored: bool, keep_places: bool = false) -> void:
 		projectiles.set_room_size(biggest)
 	if restored:
 		projectiles.relay_solids()
+	# Every laying ends with the holes' flag told from the cells (a window never lowers it).
+	grid.settle_holes()
 
 
 ## A piece's walls and holes at `place`: its ground's edge walls as the void (no built wall, Void Step:

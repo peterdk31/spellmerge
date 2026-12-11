@@ -20,6 +20,8 @@ const DT: float = 1.0 / 60.0
 ## A world of two crypt biomes with a hidden join (its seed: hidden joins are rare, so pinned; the
 ## test says so if the generator changes them).
 const HIDDEN_SEED: int = 37
+## A world whose hidden join is a corner walkway (its box's middle is the corner's void, not floor).
+const CORNER_SEED: int = 30
 ## Worlds of two biomes whose numbers and rolls are checked.
 const SEEDS: Array[int] = [1, 2, 3]
 
@@ -171,23 +173,63 @@ func test_a_join_to_a_biome_reached_stays_open() -> void:
 	check(flow.world_joins.is_open(at), "a join to a biome reached opens: the way back is never shut")
 
 
+## A point of bridge `bridge`'s floor as its shape lays it (no wall of its own, its void's edge
+## neither, a body's radius clear): a corner walkway's box middle is the corner's void.
+func _floor_of(bridge: int, radius: float) -> Vector2:
+	var map: BiomeMap = flow.biome.map
+	var shape: PieceShape = map.bridge_shape(bridge, flow.biome.shapes_of(map))
+	var rect: Rect2 = flow.biome.bridge_rect(bridge)
+	var walls: Array[Rect2] = []
+	walls.append_array(shape.walls)
+	walls.append_array(shape.edge_walls)
+	walls.append_array(shape.own_walls)
+	var best: Vector2 = rect.get_center()
+	var best_distance: float = INF
+	var y: float = rect.position.y + RoomGrid.WALL_CELL * 0.5
+	while y < rect.end.y:
+		var x: float = rect.position.x + RoomGrid.WALL_CELL * 0.5
+		while x < rect.end.x:
+			var at := Vector2(x, y)
+			var clear: bool = rect.grow(-radius - RoomGrid.WALL_CELL).has_point(at)
+			for wall: Rect2 in walls:
+				if Rect2(wall.position + map.bridge_places[bridge], wall.size).grow(radius + RoomGrid.WALL_CELL).has_point(at):
+					clear = false
+					break
+			if clear and at.distance_squared_to(rect.get_center()) < best_distance:
+				best = at
+				best_distance = at.distance_squared_to(rect.get_center())
+			x += RoomGrid.WALL_CELL
+		y += RoomGrid.WALL_CELL
+	return best
+
+
 func test_a_hidden_join_is_closed_and_on_no_map_until_both_bosses_fall() -> void:
+	_hidden_join_shown_by_both_bosses(HIDDEN_SEED)
+
+
+func test_a_hidden_corner_join_is_walked_onto_once_shown() -> void:
+	_hidden_join_shown_by_both_bosses(CORNER_SEED)
+
+
+func _hidden_join_shown_by_both_bosses(seed_value: int) -> void:
 	var walk := WorldWalk.new(root)
-	check(walk.begin(HIDDEN_SEED), "the world starts")
+	check(walk.begin(seed_value), "the world starts")
 	var map: BiomeMap = walk.map
 	var hidden: int = map.bridge_joins.find(BiomeMap.JOIN_HIDDEN)
-	check(hidden >= 0, "seed %d's world has a hidden join (pinned: if the generator changed, pick another seed)" % HIDDEN_SEED)
+	check(hidden >= 0, "seed %d's world has a hidden join (pinned: if the generator changed, pick another seed)" % seed_value)
 	if hidden < 0:
 		return
 	var piece: int = map.rooms() + hidden
 	check(_shown.back()[2].has(piece), "the view is told it is hidden")
 	check(flow.laying.is_held(piece), "it is held unlaid")
 	var rect: Rect2 = flow.biome.bridge_rect(hidden)
+	# Where a body would walk on it: a floor point of its shape (a corner's box middle is void).
+	var on: Vector2 = _floor_of(hidden, 6.0)
 	# Every room's place round it laid, a wizard standing right at it.
 	_put(flow.biome.room_rect(map.end_room(hidden, 0)).get_center(), 2)
 	check(flow.biome.is_laid(map.end_room(hidden, 0)), "the room beside it is laid")
 	check(not flow.biome.is_laid(piece), "the hidden join is not, a wizard beside it")
-	check(_grid().circle_blocked(rect.get_center(), 6.0), "nothing walks onto it (a Void Step wearer walks the dark there as anywhere)")
+	check(_grid().circle_blocked(on, 6.0), "nothing walks onto it (a Void Step wearer walks the dark there as anywhere)")
 	flow.laying.want_near(PackedVector2Array([rect.get_center()]))
 	flow.call(&"_lay_pieces")
 	check(flow.laying.ready_at(rect.get_center(), flow.biome.laid_set()), "a move beside it waits for nothing it may never lay")
@@ -211,7 +253,7 @@ func test_a_hidden_join_is_closed_and_on_no_map_until_both_bosses_fall() -> void
 	check(not _shown.back()[2].has(piece), "the view is told it shows")
 	_put(flow.biome.room_rect(map.end_room(hidden, 0)).get_center(), 2)
 	check(flow.biome.is_laid(piece), "laid as any piece, in reach")
-	check(not _grid().circle_blocked(rect.get_center(), 6.0), "walked onto")
+	check(not _grid().circle_blocked(on, 6.0), "walked onto (seed %d, %s)" % [seed_value, map.bridge_templates[hidden]])
 	tick.run(DT)
 	check(not bool(hearing.call(&"is_join_hidden", piece)), "Feel hears it shown")
 	check(bool(party_map.call(&"draws", piece)), "the Y map draws it")

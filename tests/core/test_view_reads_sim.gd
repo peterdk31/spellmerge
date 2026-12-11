@@ -98,8 +98,9 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		ViewReads.SETUP: {
 			# The mouths of a biome, found once after its places are laid (`has_mouths`, `is_mouth`).
 			"res://gameplay/feel/mouth_looks.gd": {"_find": 1, "_find_in": 2, "_row_is_mouth": 1},
-			# A place's floor on the map, drawn once a place after a laying (`cell_at`, `is_hole`).
-			"res://gameplay/feel/party_map_view.gd": {"floor_of": 2},
+			# A place's floor on the map, read once a place after a laying (`floor_mask`: its places,
+			# walls and holes in one ask, 2026-12-11).
+			"res://gameplay/feel/party_map_view.gd": {"floor_of": 1},
 			# The floor marks' walls, once a room (`wall_image`).
 			"res://gameplay/feel/spectacle.gd": {"_fit_marks": 1},
 		},
@@ -123,7 +124,7 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			"res://gameplay/feel/mote_regions.gd": {ViewReads.ANY: 10},
 			"res://gameplay/feel/mouth_looks.gd": {ViewReads.ANY: 4},
 			"res://gameplay/feel/mouth_symbols.gd": {ViewReads.ANY: 5},
-			"res://gameplay/feel/party_map_view.gd": {ViewReads.ANY: 5},
+			"res://gameplay/feel/party_map_view.gd": {ViewReads.ANY: 4},
 			"res://gameplay/feel/room_hearing.gd": {ViewReads.ANY: 5},
 			"res://gameplay/feel/room_tints.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/spectacle.gd": {ViewReads.ANY: 1},

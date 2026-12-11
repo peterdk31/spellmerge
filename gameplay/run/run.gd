@@ -66,6 +66,12 @@ var actors: ActorsScript = null
 var map: BiomeMap = null
 ## The run's tally (RL9): what each seat did, told as the run's summary at its end.
 var tally: RunTally = RunTally.new()
+## The world's unlock (open-world OW12, decision 18; the owner, 2026-12-11): the save flag the run
+## earns once every biome's boss is down, win or not (`WorldRules.bosses_unlock`; empty: none, or
+## earned already), and the boss rooms (world-wide numbers) still standing. Told once
+## (`unlock_gained`); the view writes it to the save.
+var unlock_flag: StringName = &""
+var unlock_bosses: PackedInt32Array = PackedInt32Array()
 
 
 func _ready() -> void:
@@ -168,6 +174,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		# as it is first entered.
 		made.world_steps = PackedFloat32Array([played.world.depth_step, played.world.boss_step])
 	map = made
+	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms.
 	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks))
@@ -211,6 +218,40 @@ func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, si
 					filled += EliteStaffs.count_at(depth)
 				staffs.append(rows)
 			events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, staffs, loot_scales[local])
+
+
+# --- The world's unlock (OW12, decision 18) --------------------------------------------------
+
+## The world's unlock watched from the run's start: `played`'s world's flag and every biome's boss
+## room of the map (`content`'s kinds), in a world of more than one biome only, and only while the
+## run's `unlocks` lack the flag (earned already: nothing to watch).
+func _watch_unlock(played: RunDefinition, content: RunContent, unlocks: RunUnlocks) -> void:
+	unlock_flag = &""
+	unlock_bosses.clear()
+	if played.world == null or played.world.bosses_unlock == &"" or map.world_biomes() < 2 or unlocks.has(played.world.bosses_unlock):
+		return
+	for room in map.rooms():
+		if map.biome_of(room) >= map.world_biomes():
+			# A pocket world's room (open-world OW13): no biome's boss.
+			continue
+		var kind: RoomKind = content.kind(map.room_kinds[room])
+		if kind != null and kind.fill == RoomKind.FILL_BOSS:
+			unlock_bosses.append(room)
+	if not unlock_bosses.is_empty():
+		unlock_flag = played.world.bosses_unlock
+
+
+## Room `room` cleared: a boss room's fall counted, and once every one is down the world's unlock is
+## told (`unlock_gained`), once a run.
+func _boss_down(room: int) -> void:
+	var at: int = unlock_bosses.find(room)
+	if unlock_flag == &"" or at < 0:
+		return
+	unlock_bosses.remove_at(at)
+	if unlock_bosses.is_empty():
+		var flag: StringName = unlock_flag
+		unlock_flag = &""
+		events.unlock_gained.emit(flag)
 
 
 # --- The run's end (RL9) ----------------------------------------------------------------------
@@ -304,7 +345,8 @@ func _on_card_merged(player: int, _card: StringName, _level: int, _coins: int, _
 
 
 ## A room cleared is every standing seat's: the party clears it.
-func _on_room_cleared(_room_id: StringName, _room: int) -> void:
+func _on_room_cleared(_room_id: StringName, room: int) -> void:
+	_boss_down(room)
 	if actors == null:
 		return
 	for seat in RunTally.SEATS:

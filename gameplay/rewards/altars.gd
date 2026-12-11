@@ -10,9 +10,9 @@ extends RefCounted
 ## - **A shop's altars** (`stock`): as a shop opens, its spots are dealt in order to its table's altars
 ##   (`RewardTable.altars`, `ShelfAltar`: a carrier altar, a modifier and trigger altar, an element
 ##   altar, a sigil altar, a general altar of potions and the reward reroll), each altar's items rolled
-##   from its own lines (purpose SHOP_PURPOSE, keyed by the room, counted by `_rolls`), a card by the
+##   from its own lines (purpose SHOP_PURPOSE, keyed by the room, counted by the shop's `shop_rolls`), a card by the
 ##   build lean (`LootLean`'s weights, handed in). An element altar's element is rolled first
-##   (ELEMENT_PURPOSE, keyed by the room, counted by `_element_rolls`), leaning toward the party's
+##   (ELEMENT_PURPOSE, keyed by the room, counted by the shop's `shop_element_rolls`), leaning toward the party's
 ##   elements; its first spot is that element's card, the rest other elements, as it opens and after
 ##   every reroll (the owner, 2026-12-03: it keeps its identity). A table with no altars
 ##   is one altar of any line on every spot, as the shelf was before.
@@ -21,7 +21,7 @@ extends RefCounted
 ##   rolled staff's by its worth (`StaffLines.price_of`, RL5b), anything else its line's `price`; times
 ##   the buyer's `price_scale`, 1 at least. A later step adds relics'.
 ## - **Rolled staffs** (RL5b): a line naming a roll tier (`StaffLines`) gives a staff rolled as the altar
-##   is stocked or restocked (`StaffLines.SHOP_PURPOSE`, keyed by the room, counted by `_staff_rolls`),
+##   is stocked or restocked (`StaffLines.SHOP_PURPOSE`, keyed by the room, counted by the shop's `shop_staff_rolls`),
 ##   kept beside the item (`item_stacks`). An altar's `first_kind` (the staff and sigil altar's sigil)
 ##   rolls its first spot among that kind's lines first, so every shop has a sigil.
 ## - **Selling** (`sell_price`): a fifth of what the card, at its level, would cost the seller at an
@@ -31,6 +31,10 @@ extends RefCounted
 ##   FILL_PURPOSE; an element altar's element card first again), the first seat in a tick (`mark_rerolled`, `rerolled_now`, cleared each step).
 ## - **The reroll sign** (`reroll_shelf`, the owner's ask of 2026-11-19): for coins, every altar of its
 ##   shop stocked anew the same way, under the sign's purposes (keyed by the room, counted by its uses).
+##
+## - **Each shop counts its own rolls** (2026-12-11):
+##   keyed by its room and counted by its own counters (by its sign's index), so stocking or rerolling
+##   one shop never shifts another's stock, whatever order a party visits them in.
 ##
 ## It reads no node and says nothing: the run's chance, the tables, the cards and the lean are handed
 ## in, and the area tells the views. Its lists are read by the area; only this script changes them.
@@ -114,11 +118,12 @@ var sign_tables: Array[StringName] = []
 var sign_uses: PackedInt32Array = PackedInt32Array()
 ## The number the next item, altar or sign gets (one count for all three).
 var next_number: int = 0
-## The altar rolls made this run (SHOP_PURPOSE's roll number) and the elements rolled (ELEMENT_PURPOSE's).
-var _rolls: int = 0
-var _element_rolls: int = 0
-## The staffs rolled this run (`StaffLines.SHOP_PURPOSE`'s roll number, keyed by the room).
-var _staff_rolls: int = 0
+## Each shop's rolls, by its sign's index: the altar rolls made (SHOP_PURPOSE's roll number), the
+## elements rolled (ELEMENT_PURPOSE's) and the staffs rolled (`StaffLines.SHOP_PURPOSE`'s), each keyed
+## by the shop's room.
+var shop_rolls: PackedInt32Array = PackedInt32Array()
+var shop_element_rolls: PackedInt32Array = PackedInt32Array()
+var shop_staff_rolls: PackedInt32Array = PackedInt32Array()
 ## The altars (numbers) rerolled this tick: a second seat's reroll of one in the same tick is refused.
 var _rerolled: PackedInt32Array = PackedInt32Array()
 
@@ -146,6 +151,9 @@ func clear() -> void:
 	sign_at.clear()
 	sign_tables.clear()
 	sign_uses.clear()
+	shop_rolls.clear()
+	shop_element_rolls.clear()
+	shop_staff_rolls.clear()
 	_rerolled.clear()
 
 
@@ -154,11 +162,27 @@ func has_shop(room: int) -> bool:
 	return sign_rooms.has(room) or altar_rooms.has(room)
 
 
+## The index of room `room`'s shop (its sign's, and its counters'), -1 for none.
+func shop_of(room: int) -> int:
+	return sign_rooms.find(room)
+
+
 ## Room `room`'s shop stocked from `table` (its id `table_id`): its spots `spots` dealt to its altars
 ## in order, each altar's items rolled with `sim` among `cards`, a card by `lean` (`LootLean.weigh`'s
 ## weights by the cards' index; empty: even), and its reroll sign at `board`. A line naming a roll tier
 ## gives a staff rolled by `registry`'s rules of it (`StaffLines`, RL5b).
 func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVector2Array, board: Vector2, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}) -> void:
+	# Its sign's row first (its number given last, after its altars', as always), so its counters are
+	# there to count on.
+	var shop: int = sign_rooms.size()
+	sign_numbers.append(NO_ROW)
+	sign_rooms.append(room)
+	sign_at.append(board)
+	sign_tables.append(table_id)
+	sign_uses.append(0)
+	shop_rolls.append(0)
+	shop_element_rolls.append(0)
+	shop_staff_rolls.append(0)
 	var given: int = 0
 	var rows: int = table.altars.size()
 	for row in maxi(rows, 1):
@@ -172,7 +196,7 @@ func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVec
 		altar_rooms.append(room)
 		altar_tables.append(table_id)
 		altar_rows.append(row if rows > 0 else NO_ROW)
-		altar_elements.append(_roll_element(room, shelf, sim, cards, lean))
+		altar_elements.append(_roll_element(shop, shelf, sim, cards, lean))
 		for at in count:
 			spot_at.append(spots[given + at])
 			spot_altars.append(number)
@@ -180,26 +204,25 @@ func stock(room: int, table_id: StringName, table: RewardTable, spots: PackedVec
 		var at: int = altar_numbers.size() - 1
 		var held := RewardOffer.new()
 		var lines: Array[RewardEntry] = []
-		_fill(at, table, held, count, sim, cards, lean, _rolls, SHOP_PURPOSE, SHOP_CARD_PURPOSE, lines, true, relic_lean)
-		_rolls += 1
-		_staff_rolls = StaffLines.roll_into(held, 0, registry, sim, StaffLines.SHOP_PURPOSE, room, _staff_rolls)
+		_fill(at, table, held, count, sim, cards, lean, shop_rolls[shop], SHOP_PURPOSE, SHOP_CARD_PURPOSE, lines, true, relic_lean)
+		shop_rolls[shop] += 1
+		shop_staff_rolls[shop] = StaffLines.roll_into(held, 0, registry, sim, StaffLines.SHOP_PURPOSE, room, shop_staff_rolls[shop])
 		_put(at, held, lines, cards)
-	sign_numbers.append(next_number)
+	sign_numbers[shop] = next_number
 	next_number += 1
-	sign_rooms.append(room)
-	sign_at.append(board)
-	sign_tables.append(table_id)
-	sign_uses.append(0)
 
 
 ## Altar `at` (its index) stocked anew from `table` (a reward reroll, the owner's answer N): every spot,
 ## with items it did not hold while its lines have them (SHOP_PURPOSE, counted on), the rest from all
 ## its lines (FILL_PURPOSE). False, and nothing changes, when the roll finds nothing.
 func reroll_altar(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}) -> bool:
-	var done: bool = _restock(at, table, sim, cards, lean, _rolls, SHOP_PURPOSE, SHOP_CARD_PURPOSE, FILL_PURPOSE, FILL_CARD_PURPOSE, registry, relic_lean)
+	var shop: int = shop_of(altar_rooms[at])
+	if shop < 0:
+		return false
+	var done: bool = _restock(at, table, sim, cards, lean, shop_rolls[shop], SHOP_PURPOSE, SHOP_CARD_PURPOSE, FILL_PURPOSE, FILL_CARD_PURPOSE, registry, relic_lean)
 	if done:
 		# A refused reroll changes nothing, the count of rolls neither.
-		_rolls += 1
+		shop_rolls[shop] += 1
 	return done
 
 
@@ -376,7 +399,8 @@ static func sign_price(uses: int) -> int:
 ## apart from the new ones. False, and nothing changes, when nothing is rolled. A staff line's staff is
 ## rolled anew (`StaffLines.SHOP_PURPOSE`, counted on).
 func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: PackedFloat64Array, roll: int, purpose: StringName, card_purpose: StringName, fill_purpose: StringName, fill_card_purpose: StringName, registry: RegistryScript = null, relic_lean: Dictionary[StringName, float] = {}) -> bool:
-	if table == null or sim == null:
+	var shop: int = shop_of(altar_rooms[at])
+	if table == null or sim == null or shop < 0:
 		return false
 	var number: int = altar_numbers[at]
 	var count: int = 0
@@ -401,7 +425,7 @@ func _restock(at: int, table: RewardTable, sim: Sim, cards: RewardCards, lean: P
 		_fill(at, table, fresh, count - fresh.size(), sim, cards, lean, roll, fill_purpose, fill_card_purpose, lines, false, relic_lean)
 	if fresh.size() == 0:
 		return false
-	_staff_rolls = StaffLines.roll_into(fresh, 0, registry, sim, StaffLines.SHOP_PURPOSE, altar_rooms[at], _staff_rolls)
+	shop_staff_rolls[shop] = StaffLines.roll_into(fresh, 0, registry, sim, StaffLines.SHOP_PURPOSE, altar_rooms[at], shop_staff_rolls[shop])
 	var item: int = 0
 	while item < item_numbers.size():
 		if item_altars[item] == number:
@@ -479,8 +503,9 @@ func _holds(spot: int) -> bool:
 
 
 ## An element altar's element (an element card's id; empty for any other altar, or with no element
-## card): one of `cards`' element cards by `lean` (the party's elements weigh more), with one roll.
-func _roll_element(room: int, shelf: ShelfAltar, sim: Sim, cards: RewardCards, lean: PackedFloat64Array) -> StringName:
+## card): one of `cards`' element cards by `lean` (the party's elements weigh more), with one roll of
+## shop `shop` (its index), keyed by its room.
+func _roll_element(shop: int, shelf: ShelfAltar, sim: Sim, cards: RewardCards, lean: PackedFloat64Array) -> StringName:
 	if not shelf.random_element or sim == null:
 		return &""
 	var among := PackedInt32Array()
@@ -489,8 +514,8 @@ func _roll_element(room: int, shelf: ShelfAltar, sim: Sim, cards: RewardCards, l
 			among.append(at)
 	if among.is_empty():
 		return &""
-	var roll: float = sim.chance(ELEMENT_PURPOSE, room, _element_rolls)
-	_element_rolls += 1
+	var roll: float = sim.chance(ELEMENT_PURPOSE, sign_rooms[shop], shop_element_rolls[shop])
+	shop_element_rolls[shop] += 1
 	var weights: PackedFloat64Array = lean if lean.size() == cards.size() else PackedFloat64Array()
 	if weights.is_empty():
 		weights.resize(cards.size())

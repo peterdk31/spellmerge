@@ -557,8 +557,11 @@ func tell_all() -> void:
 	if layout == null or _said.size() != layout.cells.size():
 		return
 	if _state.size() == _said.size():
+		# `_tell` of every cell, its test made here (a room's cells are thousands, and most are told
+		# nothing: their state is the one the view shows).
 		for cell in _state.size():
-			_tell(cell, _state[cell])
+			if _said[cell] != _state[cell]:
+				_tell(cell, _state[cell])
 	elif _state.is_empty():
 		for cell in _said.size():
 			_tell(cell, 0)

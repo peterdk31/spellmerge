@@ -782,13 +782,14 @@ signal room_cleared(room_id: StringName, room: int)
 ## an item in the room, opened with A at it). Heard by rewards.
 signal room_rewards_due(room: int, table: StringName, spots: PackedVector2Array)
 ## Sender: flow (connected biomes CB11, decisions 19 and 20). The biome's room `room` of a special
-## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`) was entered for the first time: `table` the shop's
+## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`), or whose kind holds one (`RoomKind.holds`:
+## the rest room's campfire, open-world OW11), was entered for the first time: `fill` which, `table` the shop's
 ## shelf table (`RoomKind.shelf`; empty for a fountain), `area` the fountain's pool in world pixels
 ## (its template's zone `fountain`, else round the room's middle), `spots` where a shop's items lie
 ## (its zones `shelf`, in order, else spots round its middle), `board` where a shop's reroll sign
 ## stands (its zone `shelf_sign`, else under its shelf; the owner's ask of 2026-11-19), or where a
-## Spellmerger's stone stands (its room's middle, on clear ground; run loop RL6b). Sent once a room,
-## never by a restore. Heard by rewards, which stocks the shelf, fills the pool or sets the stone.
+## Spellmerger's stone stands (its room's middle, on clear ground; run loop RL6b). Sent once a room
+## and fill (each special fill of a kind once), never by a restore. Heard by rewards, which stocks the shelf, fills the pool or sets the stone.
 signal special_room_opened(room: int, fill: StringName, table: StringName, area: Rect2, spots: PackedVector2Array, board: Vector2)
 ## Sender: flow (connected biomes CB9). The party's map of the biome: `seen[room]` for each room by
 ## its number (0 unseen, 1 shown on the map but never entered, 2 entered; `PartyMap`), a copy. Sent as
@@ -1063,7 +1064,10 @@ signal rooms_rewards_left(left: PackedByteArray, again: bool)
 ## run's start, as the run's changes come (`run_stats_ruled`), as the seat's wizard comes, and after a
 ## snapshot is restored. For the view only (a player's own map: `secret_sense`). Heard by feel.
 signal run_stats_told(player: int, stats: Dictionary)
-## Sender: progression. `unlock_id` was unlocked.
+## Sender: run (open-world OW12, decision 18; the owner, 2026-12-11). The save flag `unlock_id` was
+## earned in this run: every biome's boss of a world of more than one biome is down, win or not
+## (`WorldRules.bosses_unlock`, the crypt's `world_lower_vaults`). Once a run, in the tick's steps.
+## Heard by the HUD's save keeper, which writes it to the slot in play (never while a replay plays).
 signal unlock_gained(unlock_id: StringName)
 ## Sender: progression. The balance of `currency_id` is now `amount`.
 signal currency_changed(currency_id: StringName, amount: int)

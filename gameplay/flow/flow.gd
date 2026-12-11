@@ -207,9 +207,6 @@ const LAST_GATE_SPREAD: float = 10.0
 const POCKET_PORTAL_RISE: Vector2 = Vector2(0.0, -56.0)
 ## Why a rift shard's use is refused (open-world OW13, `_refuse_pocket`): the shard is laid back down.
 const POCKET_REFUSED: String = "No rift will open here."
-## The fills a room is opened for on its first entering (`special_room_opened`): a shop, a fountain
-## and a Spellmerger (RL6b).
-const SPECIAL_FILLS: Array[StringName] = [RoomKind.FILL_SHOP, RoomKind.FILL_FOUNTAIN, RoomKind.FILL_MERGER]
 ## The run modes (`mode`): a run in a biome, the hub.
 const MODE_RUN: StringName = &"run"
 const MODE_HUB: StringName = &"hub"
@@ -2826,27 +2823,29 @@ func _clear_biome_room(room: int) -> void:
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop
-## RL6b) is entered for the first time: the Rewards area is told where its shelf, its pool or its
-## stone is (`special_room_opened`).
+## RL6b), or whose kind holds some (the rest room's campfire, open-world OW11: `RoomKind.holds`),
+## is entered for the first time: the Rewards area is told where each one's shelf, pool or stone is
+## (`special_room_opened`, once for each, in `RoomKind.special_fills`' order).
 func _open_special_room(room: int) -> void:
 	var kind: RoomKind = _kind_of(room)
-	if kind == null or events == null or not SPECIAL_FILLS.has(kind.fill):
+	if kind == null or events == null:
 		return
 	var places: RoomPlaces = biome.room_places(room)
 	var middle: Vector2 = biome.room_rect(room).get_center()
-	var spots := PackedVector2Array()
-	var pool := Rect2()
-	var board: Vector2 = Vector2.ZERO
-	if kind.fill == RoomKind.FILL_SHOP:
-		spots = SpecialPlaces.shelf(places, middle)
-		# Its reroll sign (the owner's ask of 2026-11-19), on clear ground.
-		board = _on_ground(SpecialPlaces.sign_spot(places, middle), PORTAL_GROUND * 0.5)
-	elif kind.fill == RoomKind.FILL_MERGER:
-		# The Spellmerger's stone, at the room's middle on clear ground (RL6b).
-		board = _on_ground(middle, PORTAL_GROUND * 0.5)
-	else:
-		pool = SpecialPlaces.pool(places, middle)
-	events.special_room_opened.emit(room, kind.fill, kind.shelf, pool, spots, board)
+	for fill: StringName in kind.special_fills():
+		var spots := PackedVector2Array()
+		var pool := Rect2()
+		var board: Vector2 = Vector2.ZERO
+		if fill == RoomKind.FILL_SHOP:
+			spots = SpecialPlaces.shelf(places, middle)
+			# Its reroll sign (the owner's ask of 2026-11-19), on clear ground.
+			board = _on_ground(SpecialPlaces.sign_spot(places, middle), PORTAL_GROUND * 0.5)
+		elif fill == RoomKind.FILL_MERGER:
+			# The Spellmerger's stone, at the room's middle on clear ground (RL6b).
+			board = _on_ground(middle, PORTAL_GROUND * 0.5)
+		else:
+			pool = SpecialPlaces.pool(places, middle)
+		events.special_room_opened.emit(room, fill, kind.shelf, pool, spots, board)
 
 
 ## Where each seat's reward item lies in room `room` as it is cleared (the owner's ask of

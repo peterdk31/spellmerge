@@ -176,6 +176,58 @@ func test_a_walk_across_two_biomes_restored_plays_on_the_same() -> void:
 	input.leave(0)
 
 
+## The rest room's campfire through a snapshot (open-world OW11; the owner, 2026-12-11: a campfire, its
+## heal, in each later biome's rest room): a walk into the second biome's rest room, snapshotted with its
+## pool full and the wizard hurt, then healed in the pool; restored and played again, the same pool, the
+## same health and the same state at every tick.
+func test_a_rest_room_s_campfire_restored_plays_on_the_same() -> void:
+	var input: Node = root.get_node("PlayerInput")
+	input.add_virtual_device(0)
+	var walk := WorldWalk.new(root)
+	check(walk.start(3), "the world starts")
+	var flow: Node = root.get_node("Flow")
+	var rewards: Node = root.get_node("Rewards")
+	var rest: int = walk.map.first_room(1)
+	for at in walk.places.size() + 2:
+		walk.play(at)
+	var wizard := flow.call(&"get_wizard", 0) as Actor
+	check_equal(wizard.room, rest, "the wizard stands in the rest room")
+	check(float(rewards.call(&"pool_left", rest)) > 0.0, "its pool full")
+	wizard.health.health = wizard.health.health * 0.5
+	var hurt: float = wizard.health.health
+	var areas: Dictionary = root.get_node("Tick").call(&"state_areas")
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	var play := func() -> Array:
+		var hashes := PackedInt64Array()
+		var pools := PackedFloat32Array()
+		for step in 90:
+			if step == 2:
+				(flow.call(&"get_wizard", 0) as Actor).set_local_place(_pool_middle(flow, rest))
+			walk.play(walk.places.size() + 2 + step)
+			hashes.append(walk.state_hash())
+			pools.append(float(rewards.call(&"pool_left", rest)))
+		return [hashes, pools, (flow.call(&"get_wizard", 0) as Actor).health.health]
+	var first: Array = play.call()
+	check(float(first[2]) > hurt, "the wizard healed in the pool")
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored without problems")
+	var again: Array = play.call()
+	check_equal(again[1], first[1], "the same pool at every tick")
+	check_equal(again[2], first[2], "the same health")
+	for at in (first[0] as PackedInt64Array).size():
+		check_equal((again[0] as PackedInt64Array)[at], (first[0] as PackedInt64Array)[at], "tick %d: the same state" % at)
+		if (again[0] as PackedInt64Array)[at] != (first[0] as PackedInt64Array)[at]:
+			break
+	flow.call(&"stop_run")
+	input.leave(0)
+
+
+## The middle of room `room`'s campfire pool (its template's `fountain` zone), as Flow lays it.
+func _pool_middle(flow: Node, room: int) -> Vector2:
+	var biome: BiomeWorld = flow.get(&"biome") as BiomeWorld
+	return SpecialPlaces.pool(biome.room_places(room), biome.room_rect(room).get_center()).get_center()
+
+
 ## A boss gate's invitation through a snapshot (open-world OW12, decision 17): in a world of two biomes
 ## the start biome's boss gate opens with one wizard at it while the other stands in the second biome;
 ## the far one is offered the prompt, takes it, and the snapshot is taken with the prompt open and its

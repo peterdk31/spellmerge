@@ -157,16 +157,42 @@ func placed(at: Vector2, mirror: int, extent: Vector2 = Vector2.ZERO) -> CoverLa
 	out.rows = rows
 	out.kinds = kinds
 	out._problems = _problems
-	out.cells.resize(cells.size())
-	out.blocked.resize(blocked.size())
 	var flip_x: bool = (mirror & PieceShape.MIRROR_X) != 0
 	var flip_y: bool = (mirror & PieceShape.MIRROR_Y) != 0
-	for y in rows:
-		for x in columns:
-			var to: int = (rows - 1 - y if flip_y else y) * columns + (columns - 1 - x if flip_x else x)
-			var inside: bool = float((x + 1) * CELL) <= within.x and float((y + 1) * CELL) <= within.y
-			out.cells[to] = cells[y * columns + x] if inside else 0
-			out.blocked[to] = blocked[y * columns + x] if inside else BLOCKED_WALL
+	# Row by row (a piece's cells are thousands; each row copied whole; `cells` and `blocked` hold
+	# `rows` * `columns` each, as `of` makes them): a cell is within when its
+	# far edge is, `(x + 1) * CELL <= within.x` (CELL a power of two: the division is exact), so the
+	# first `inside_x` cells of each of the first `inside_y` rows; a mirrored row is the row reversed,
+	# and mirrored rows come in reverse order.
+	var inside_x: int = clampi(floori(within.x / float(CELL)), 0, columns)
+	var inside_y: int = clampi(floori(within.y / float(CELL)), 0, rows)
+	var bare := PackedByteArray()
+	bare.resize(columns - inside_x)
+	bare.fill(0)
+	var walled := PackedByteArray()
+	walled.resize(columns - inside_x)
+	walled.fill(BLOCKED_WALL)
+	var bare_row := PackedByteArray()
+	bare_row.resize(columns)
+	bare_row.fill(0)
+	var walled_row := PackedByteArray()
+	walled_row.resize(columns)
+	walled_row.fill(BLOCKED_WALL)
+	for k in rows:
+		var y: int = rows - 1 - k if flip_y else k
+		if y >= inside_y:
+			out.cells.append_array(bare_row)
+			out.blocked.append_array(walled_row)
+			continue
+		var row_cells: PackedByteArray = cells.slice(y * columns, y * columns + inside_x)
+		row_cells.append_array(bare)
+		var row_blocked: PackedByteArray = blocked.slice(y * columns, y * columns + inside_x)
+		row_blocked.append_array(walled)
+		if flip_x:
+			row_cells.reverse()
+			row_blocked.reverse()
+		out.cells.append_array(row_cells)
+		out.blocked.append_array(row_blocked)
 	var reach: Vector2 = Vector2(float(columns * CELL), float(rows * CELL))
 	out.origin = at + Vector2(within.x - reach.x if flip_x else 0.0, within.y - reach.y if flip_y else 0.0)
 	return out

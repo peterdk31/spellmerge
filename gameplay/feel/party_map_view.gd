@@ -142,8 +142,9 @@ var input: InputManagerScript = null
 ## MAP_CELL), whether it is a room, a walkway's two rooms (-1: none), a room's symbol and its shades.
 var _rects: Array[Rect2] = []
 var _floors: Array[ImageTexture] = []
-## By place, its floor thinned to each stage before whole (`thinned`: IN_STAGES - 1 of them), and the
-## stage its shape is drawn at (0 none ... IN_STAGES whole).
+## By place, its floor thinned to each stage before whole (`thinned`: IN_STAGES - 1 of them; null until
+## first drawn, `_thinned_floor`: a world's places are many and few are drawn thinned), and the stage its
+## shape is drawn at (0 none ... IN_STAGES whole).
 var _floors_in: Array = []
 var _in: PackedInt32Array = PackedInt32Array()
 var _room: PackedByteArray = PackedByteArray()
@@ -993,7 +994,7 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 		var texture: ImageTexture = _floors[place]
 		var stage: int = _in[place]
 		if _shade[place] > 0 and stage > 0 and stage < IN_STAGES and texture != null:
-			texture = (_floors_in[stage - 1] as Array)[place] as ImageTexture
+			texture = _thinned_floor(stage - 1, place)
 		if texture != null:
 			canvas.draw_texture_rect(texture, Rect2(at, texture.get_size() * scale), false, colour)
 	for place in _rects.size():
@@ -1224,7 +1225,7 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 		_room[place] = 0 if pieces != null and pieces.is_walkway(place) else 1
 		_floors.append(floor_of(grid, place))
 		for stage in IN_STAGES - 1:
-			(_floors_in[stage] as Array).append(thinned(_floors[place], stage + 1))
+			(_floors_in[stage] as Array).append(null)
 		var kind: RoomKind = pieces.kind_of(place) if pieces != null and _room[place] != 0 else null
 		_secret[place] = 1 if KindSymbolScript.hidden_until_opened(kind) else 0
 		_tells_done[place] = 1 if KindSymbolScript.shows_done(kind) else 0
@@ -1247,8 +1248,14 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 		map.queue_redraw()
 
 
-## Place `place`'s floor on `grid` as a white mask, a pixel a MAP_CELL square (open ground of the
-## place: no wall, no hole), or null when it has none.
+## Place `place`'s floor thinned to stage `stage` + 1 (`thinned`), made the first time it is drawn so.
+func _thinned_floor(stage: int, place: int) -> ImageTexture:
+	var thin: Array = _floors_in[stage]
+	if thin[place] == null and _floors[place] != null:
+		thin[place] = thinned(_floors[place], stage + 1)
+	return thin[place] as ImageTexture
+
+
 ## `texture` (a floor, `floor_of`) at coming-in stage `stage` (1 to IN_STAGES - 1): stage 1 only its
 ## pixels at even columns of even rows (a quarter), stage 2 those whose column and row add up even
 ## (half, the quarter among them). Null for none.
@@ -1270,18 +1277,26 @@ func in_stage_of(place: int) -> int:
 	return _in[place] if place >= 0 and place < _in.size() else 0
 
 
+## Place `place`'s floor on `grid` as a white mask, a pixel a MAP_CELL square (open ground of the
+## place: no wall, no hole), or null when it has none.
 static func floor_of(grid: RoomGrid, place: int) -> ImageTexture:
 	var rect: Rect2 = grid.place_rect(place)
 	var w: int = ceili(rect.size.x / MAP_CELL)
 	var h: int = ceili(rect.size.y / MAP_CELL)
 	if w <= 0 or h <= 0:
 		return null
-	var image := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	# White where the place's floor is (`RoomGrid.floor_mask`), clear elsewhere: its bytes written,
+	# then made one image.
+	var mask: PackedByteArray = grid.floor_mask(place, rect, w, h, MAP_CELL)
+	var data := PackedByteArray()
+	data.resize(w * h * 4)
 	var any: bool = false
-	for y in h:
-		for x in w:
-			var at: Vector2 = rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * MAP_CELL
-			if grid.place_at(at) == place and (grid.cell_at(at) & RoomGrid.ROOM_CELL) == 0 and not grid.is_hole(at):
-				image.set_pixel(x, y, Color.WHITE)
-				any = true
-	return ImageTexture.create_from_image(image) if any else null
+	for cell in mask.size():
+		if mask[cell] != 0:
+			var byte: int = cell * 4
+			data[byte] = 255
+			data[byte + 1] = 255
+			data[byte + 2] = 255
+			data[byte + 3] = 255
+			any = true
+	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)) if any else null

@@ -49,6 +49,9 @@ const FILLS: Array[StringName] = [FILL_ENEMIES, FILL_BOSS, FILL_NONE, FILL_ELITE
 const END_ENEMIES_DOWN: StringName = &"enemies_down"
 ## What ends a room of the kind: its puzzle solved (`FILL_PUZZLE`).
 const END_SOLVED: StringName = &"solved"
+## The fills a kind may hold besides its own (`holds`): a shop's shelf, a fountain's pool (the rest
+## room's campfire) and a Spellmerger's stone, the fills a room is opened for as it is first entered.
+const SPECIAL_FILLS: Array[StringName] = [FILL_SHOP, FILL_FOUNTAIN, FILL_MERGER]
 ## Every way of ending the game knows.
 const ENDS: Array[StringName] = [END_ENEMIES_DOWN, END_SOLVED]
 ## How a room of the kind is entered in a biome (connected biomes CB7, decisions 23 and 25): freely
@@ -93,8 +96,13 @@ const LAYOUT_META: StringName = &"room_kind"
 ## RL3b): a treasure room's `treasure`, the boss's `boss`, ... Empty: its clear rewards nobody (the
 ## start room, a shop, an ordinary fight, whose foes' drops are its reward).
 @export var rewards: StringName = &""
-## A shop's shelf (`FILL_SHOP`): the reward table its items are rolled from, each line's `price` what
-## it costs. Read for no other fill.
+## What a room of the kind holds besides its fill (open-world OW11, the owner, 2026-12-11: the rest
+## room's campfire, a fountain's pool), each one of `SPECIAL_FILLS`, laid as in a room of that fill (its
+## template's zones: `SpecialPlaces`) and kept by the Rewards area as any such room's. Its own
+## `fill` stays what fills it (the rest room's `none`: no foes). Empty: nothing more.
+@export var holds: Array[StringName] = []
+## A shop's shelf (`FILL_SHOP`, or a kind that `holds` one): the reward table its items are rolled
+## from, each line's `price` what it costs. Read for no other fill.
 @export var shelf: StringName = &""
 ## A puzzle room's difficulty (`FILL_PUZZLE`; open-world OW6): how its puzzles are rolled. Read for no
 ## other fill.
@@ -148,6 +156,23 @@ func holds_fight() -> bool:
 	return fills_with_enemies() or fill == FILL_BOSS or fill == FILL_MINI_BOSS
 
 
+## The special fills a room of the kind is opened with as it is first entered, in order: its own
+## fill when it is one of `SPECIAL_FILLS`, then what it `holds` (each once).
+func special_fills() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if SPECIAL_FILLS.has(fill):
+		out.append(fill)
+	for held: StringName in holds:
+		if SPECIAL_FILLS.has(held) and not out.has(held):
+			out.append(held)
+	return out
+
+
+## True when a room of the kind is opened with `special` (one of `SPECIAL_FILLS`): its fill, or held.
+func has_special(special: StringName) -> bool:
+	return fill == special or holds.has(special)
+
+
 ## Its name for people: `display_name`, else its id in words.
 func shown_name() -> String:
 	return display_name if display_name != "" else String(id).capitalize()
@@ -197,7 +222,12 @@ func problems() -> PackedStringArray:
 		found.append("%s: ends '%s' is none of %s." % [id, ends, ENDS])
 	if not DOORS.has(door):
 		found.append("%s: door '%s' is none of %s." % [id, door, DOORS])
-	if fill == FILL_SHOP and shelf == &"":
+	for held: StringName in holds:
+		if not SPECIAL_FILLS.has(held):
+			found.append("%s: holds '%s', none of %s." % [id, held, SPECIAL_FILLS])
+		elif held == fill or holds.count(held) > 1:
+			found.append("%s: holds '%s' twice (its fill, or listed again)." % [id, held])
+	if has_special(FILL_SHOP) and shelf == &"":
 		found.append("%s: a shop names no shelf table (shelf)." % id)
 	if (fill == FILL_PUZZLE) != (ends == END_SOLVED):
 		found.append("%s: a puzzle room, and only one, ends when solved (fill '%s', ends '%s')." % [id, fill, ends])

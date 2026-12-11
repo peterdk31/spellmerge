@@ -347,6 +347,7 @@ rest_kind = &"rest"
 biomes_held = 2
 depth_step = 0.25
 boss_step = 0.25
+bosses_unlock = &"world_lower_vaults"
 
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")

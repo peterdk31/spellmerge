@@ -341,7 +341,10 @@ func shapes_of(of_map: BiomeMap) -> Dictionary:
 		if _shapes.has(id):
 			continue
 		var room: RoomBase = registry.get_resource(ROOM_FOLDER, id) as RoomBase if registry != null else null
-		var shape: PieceShape = PieceShape.of_room(room)
+		# The registry's, where it keeps its biome's (`Registry.piece_shapes`: the generator's, made
+		# once a game, `PieceShape.of_room` as here), else made here.
+		var kept: Dictionary = registry.piece_shapes(room.biome) if room != null else {}
+		var shape: PieceShape = kept.get(id) as PieceShape if kept.has(id) else PieceShape.of_room(room)
 		if shape != null:
 			_shapes[id] = shape
 	return _shapes

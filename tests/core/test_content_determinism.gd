@@ -233,7 +233,9 @@ func _premade() -> Array[Resource]:
 	for kind: StringName in ItemKinds.kinds():
 		for folder: StringName in ItemKinds.premade_of(kind):
 			for item: Resource in _registry.get_all(folder):
-				if ItemKinds.stack_of(item) != null:
+				# Of its kind only: a curio (open-world OW13, the rift shard) kept beside the premade
+				# staffs in content/items is cast by nobody (its use is the pocket tests').
+				if ItemKinds.stack_of(item) != null and ItemKinds.kind_of(item) == kind:
 					out.append(item)
 	return out
 

@@ -60,8 +60,6 @@ var size: Vector2 = Vector2.ZERO
 ## Its walls' and holes' rectangles, in its own pixels (`RoomPlaces.wall_rects`, `hole_rects`).
 var walls: Array[Rect2] = []
 var holes: Array[Rect2] = []
-## Its still water's rectangles, in its own pixels (`RoomPlaces.water_rects`, open-world OW5).
-var water: Array[Rect2] = []
 ## Those of its walls that are its ground's edge, in its own pixels (`ground_wall_rects`: the invisible
 ## wall over the dark off its slab): the void, which a biome lays as no built wall
 ## (`RoomGrid.add_wall`'s `built` false), so a body that walks the void crosses it (Void Step,
@@ -148,12 +146,11 @@ static func of(layout: Node, template: StringName = &"", is_walkway: bool = fals
 	var places: RoomPlaces = RoomPlaces.read(layout)
 	shape.walls = RoomPlaces.wall_rects(layout)
 	shape.holes = RoomPlaces.hole_rects(layout)
-	shape.water = RoomPlaces.water_rects(layout)
 	shape.edge_walls = ground_wall_rects(layout)
 	for rect: Rect2 in shape.walls:
 		if not _among(rect, shape.edge_walls):
 			shape.own_walls.append(rect)
-	shape.size = _extent(layout, shape.walls, shape.holes + shape.water)
+	shape.size = _extent(layout, shape.walls, shape.holes)
 	shape.socket_at = places.socket_at.duplicate()
 	shape.socket_facing = places.socket_facing.duplicate()
 	return shape
@@ -193,8 +190,6 @@ func mirrored(by: int) -> PieceShape:
 		out.walls.append(flip_rect(rect, by))
 	for rect: Rect2 in holes:
 		out.holes.append(flip_rect(rect, by))
-	for rect: Rect2 in water:
-		out.water.append(flip_rect(rect, by))
 	for rect: Rect2 in edge_walls:
 		out.edge_walls.append(flip_rect(rect, by))
 	for rect: Rect2 in own_walls:
@@ -285,7 +280,7 @@ func blocked_cells() -> PackedByteArray:
 	var h: int = ceili(size.y / CELL)
 	var cells := PackedByteArray()
 	cells.resize(w * h)
-	for rect: Rect2 in walls + holes + water:
+	for rect: Rect2 in walls + holes:
 		var x0: int = maxi(floori(rect.position.x / CELL), 0)
 		var y0: int = maxi(floori(rect.position.y / CELL), 0)
 		var x1: int = mini(ceili(rect.end.x / CELL), w)

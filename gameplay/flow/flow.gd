@@ -238,7 +238,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"water_gates", &"_party_points", &"_ids_scratch", &"_pocket_rooms"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_pocket_rooms"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -359,9 +359,6 @@ var locks: LockDoors = LockDoors.new()
 ## A biome's gates by rule and which are passed (open-world OW4, `Gates`): its key doors and rocks are
 ## `locks`'.
 var passed_gates: Gates = Gates.new()
-## A biome's water gates: still water across the bridges into a room gated by water, passed once frozen
-## (open-world OW5, `WaterGates`; laid from the map, not state).
-var water_gates: WaterGates = WaterGates.new()
 ## A biome's band gates: thorn vines, heavy blocks, dark ways and holes across the bridges into the
 ## rooms they gate (open-world OW5b, `BuildGates`): its state (burnt, slid, lit) is Flow's, its bands
 ## laid from the map.
@@ -450,7 +447,6 @@ func _ready() -> void:
 	gates.events = events
 	locks.events = events
 	passed_gates.events = events
-	water_gates.events = events
 	build_gates.events = events
 	teleports.events = events
 	boss_joins.events = events
@@ -742,9 +738,6 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 		# Laid by the biome (its grid is the whole biome's, `BiomeWorld`): its start room is entered.
 		_start_biome_rooms()
 		return true
-	if projectiles != null:
-		# A new room: the last one's ice is not its own (open-world OW5; a restore keeps it).
-		projectiles.grid().clear_ice()
 	_set_walls(new_world)
 	_announce_room(room)
 	_count_stone()
@@ -1513,9 +1506,6 @@ func _set_walls(new_world: Node2D) -> void:
 		elif body.collision_layer == RoomBase.HOLE_LAYER:
 			# The room's holes (hub rework HR-H1, RoomBase.HOLE_LAYER), in their own grid.
 			projectiles.add_hole_body(body)
-		elif body.collision_layer == RoomBase.WATER_LAYER:
-			# Its still water (open-world OW5, RoomBase.WATER_LAYER).
-			projectiles.add_water_body(body)
 	# Outside the room is the void in a room with holes (hub rework HR-H2, question 9).
 	projectiles.set_holes_outside(Rect2(Vector2.ZERO, _places.size) if _places != null else projectiles.bounds())
 
@@ -1986,7 +1976,6 @@ func _clear_run() -> void:
 	life.clear()
 	gates.clear()
 	locks.clear()
-	water_gates.lay(null, null, null)
 	build_gates.lay(null, null, null)
 	passed_gates.clear()
 	runes.clear()
@@ -2178,7 +2167,6 @@ func _begin_locks(map: BiomeMap) -> void:
 	passed_gates.begin(map)
 	runes.lay(map, biome, _kind_of, _on_ground)
 	locks.lay(biome, projectiles.grid() if projectiles != null else null, runes.rocks())
-	water_gates.lay(passed_gates, biome, projectiles.grid() if projectiles != null else null)
 	build_gates.begin(passed_gates, biome, projectiles.grid() if projectiles != null else null)
 	locks.tell_all()
 	runes.tell_all(map, locks)
@@ -2375,8 +2363,8 @@ func _lay_pieces() -> void:
 
 
 ## The grid's layers that are areas' state told to it again (after a restore, and after pieces were
-## laid or freed): the seals and the places' sleep, the gather doors, the key doors and rocks, the
-## water gates and the band gates. After pieces were laid or freed it is told with the grid's relay
+## laid or freed): the seals and the places' sleep, the gather doors, the key doors and rocks and the
+## band gates. After pieces were laid or freed it is told with the grid's relay
 ## window open (`BiomeWorld.retell`, open-world OW10c): each layer tells all it has, and the grid
 ## writes only the cells those pieces reach; a new layer is told here, and needs nothing more.
 func _retell_grid() -> void:
@@ -2386,7 +2374,6 @@ func _retell_grid() -> void:
 	life.tell_awake(projectiles.grid())
 	gates.lay(biome, projectiles.grid())
 	locks.lay(biome, projectiles.grid(), runes.rocks())
-	water_gates.lay(passed_gates, biome, projectiles.grid())
 	build_gates.lay(passed_gates, biome, projectiles.grid())
 	world_joins.lay(biome, projectiles.grid())
 
@@ -2529,7 +2516,6 @@ func _step_biome(delta: float) -> bool:
 	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
 	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies(), _ready_to_move)
 	passed_gates.follow(locks)
-	water_gates.follow(passed_gates, projectiles.grid() if projectiles != null else null)
 	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(), _enemies)
 	teleports.tell(get_wizard, _driven_bodies(), biome, life)
 	if _count_portal():

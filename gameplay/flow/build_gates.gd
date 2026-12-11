@@ -2,8 +2,7 @@ class_name BuildGates
 extends RefCounted
 ## A biome's band gates (open-world OW5b, docs/milestones/open-world.md, "A. Come back with the right
 ## build: gates"; `GateRule.BAND_GATES`): a band laid across every bridge into a room the map gates by
-## one, just past the mouth of the room the bridge hangs off (`BiomeWorld.gate_band_rect`, where water's
-## band lies), so nobody walks out onto the bridge past it until it is passed:
+## one, just past the mouth of the room the bridge hangs off (`BiomeWorld.gate_band_rect`), so nobody walks out onto the bridge past it until it is passed:
 ##
 ## - **Thorn vines** (`GateRule.GATE_VINES`): stones on the band's floor cells (`RoomGrid.mark_cells`,
 ##   as a solid shot's: nothing walks, flies or finds a way through). Fire touching the floor within
@@ -12,7 +11,7 @@ extends RefCounted
 ##   its middle, the block's BLOCK_SIDE square standing in it (stones, both). A shove within SHOVE_REACH
 ##   of the block (`floor_shoved`: a spell that pushes, `GateRule.PUSH_BEHAVIOURS`, `PUSH_LEAST`) slides
 ##   it a cell along the bridge, away from the shove (toward it for a pull), when the cells it slides
-##   into are open floor (no wall, stone, hole, water or body; a mouth's cells are floor to it), a
+##   into are open floor (no wall, stone, hole or body; a mouth's cells are floor to it), a
 ##   cell a step at most, and only by a shove more along the bridge than across it; passed once the
 ##   gap is clear (it slid BLOCK_SIDE cells or more either way), and then it stays where it is.
 ## - **The dark way** (`GATE_DARK`): never a wall. Its LAMPS lamps stand at the band's two sides; a
@@ -117,7 +116,7 @@ func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid, fresh: bool = false) -
 			var gate: StringName = gates.gate_of(room)
 			if not GateRule.BAND_GATES.has(gate):
 				continue
-			# At the bridge's far end, past the mouth of the room it hangs off, as water's band.
+			# At the bridge's far end, past the mouth of the room it hangs off.
 			var band: Rect2 = world.gate_band_rect(bridge, 1 - end, depth_of(gate))
 			if band.size == Vector2.ZERO:
 				continue
@@ -330,14 +329,14 @@ static func _row_ahead(rect: Rect2, way: Vector2) -> Rect2:
 	return Rect2(rect.position.x, rect.position.y, rect.size.x, cell)
 
 
-## True when every cell of `rect` is open floor to the block (no wall but a mouth, no stone, hole or
-## water) and no body's feet stand within BODY_ROOM of it.
+## True when every cell of `rect` is open floor to the block (no wall but a mouth, no stone or hole)
+## and no body's feet stand within BODY_ROOM of it.
 func _free(rect: Rect2, grid: RoomGrid, bodies: Array[Node2D], others: Array[Node]) -> bool:
 	if grid == null:
 		return false
 	for cell in _cells_in(grid, rect):
 		var point: Vector2 = grid.cell_middle(cell)
-		if (grid.cell_at(point) & BLOCK_STOPS) != 0 or grid.is_hole(point) or grid.is_water(point):
+		if (grid.cell_at(point) & BLOCK_STOPS) != 0 or grid.is_hole(point):
 			return false
 	var room: Rect2 = rect.grow(BODY_ROOM)
 	for body: Node2D in bodies:

@@ -2,6 +2,13 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-11: still water and the water gate removed (owner decision)
+
+- **The owner:** water pools in rooms aren't walkable, which feels wrong. "We already have the water infusion, that soaks the floor. So it is weird that there is two behaviours. So remove the water pools and gates!"
+- **Removed:** open-world OW5a's still water (#1240) and the ice slid on (#1241): the pools in the crypt's arena_06, arena_07 and arena_12, the room grid's water layer and its ice (`RoomWater`, the ground grid's water bit), frost freezing a path, lightning arcing along water (`CombatWater`, `water_arced`), a body put on a dry cell, the ice slide (`Mover.ICE_GRIP`), the water's look (`WaterLooks`), the water gate (`GateRule.GATE_WATER`, `WaterGates`), its need marks and its weight among the crypt's treasure gates (the other gates keep theirs, so a treasure room's key door is now about 32 in a hundred).
+- **Kept:** the water infusion and its soaked floor (ground cover), the one water on the floor. The native kernels never had water of their own (they read it as ground), so nothing native changed.
+- docs/milestones/open-world.md, "Still water (OW5a)".
+
 ## 2026-12-09: the world is the biome map one level up, laid around the players; a run's length is no longer a rule (owner decisions)
 
 - **The owner:** "I sort of have an idea where each biome is 'a room' and are also connected like rooms in a biome. Sorta like a recursive map." Answered with the question selector the same day: the biomes are walked between, as rooms are; a run visits all of the world; the world is rolled fresh each run; this replaces the open world's part C (biomes in a fixed order with a rest room between).

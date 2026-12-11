@@ -10,8 +10,8 @@ extends RefCounted
 ##
 ## **A mark** (MARK_SIDE × MARK_SIDE pixels, as a kind's symbol is drawn: `KindSymbol`): a key door's a
 ## small key in brass (the spark's shades, as the padlock's), a rock's a gem in its element's tint (the
-## palette material nearest the card's tint, as the rock's cracks: `LockLooks.nearest_material`), a
-## water gate's waves in the ice's shades (OW5); OW5b's band gates: the vines' thorns in fire's shades
+## palette material nearest the card's tint, as the rock's cracks: `LockLooks.nearest_material`);
+## OW5b's band gates: the vines' thorns in fire's shades
 ## (fire burns them), the block's square and the push under it in stone's, the dark way's lamp in the
 ## spark's (a light lights it) and the hole's pit with a leap over it in mana's.
 ##
@@ -35,8 +35,6 @@ const KEY_BAG: StringName = &"currency"
 ## The marks' pictures, rows of MARK_SIDE (`#` the lit shade, `+` the base, `.` none).
 const KEY_MARK: String = ".###.\n.+.+.\n.+++.\n..+..\n..##."
 const ROCK_MARK: String = "..#..\n.#++.\n#+++#\n.+++.\n..+.."
-## A water gate's (open-world OW5): waves in the ice's shades (frost passes it).
-const WATER_MARK: String = ".#...\n#+#.#\n...#.\n.#...\n#+#.#"
 ## OW5b's: thorn vines, a heavy block pushed, a lamp, a pit leapt over.
 const VINES_MARK: String = "#.+.#\n.#+#.\n..+..\n.#+#.\n#.+.#"
 const BLOCK_MARK: String = ".+++.\n.+#+.\n.+++.\n.....\n#####"
@@ -44,11 +42,11 @@ const DARK_MARK: String = "..#..\n.###.\n.+#+.\n..+..\n.+++."
 const HOLE_MARK: String = ".###.\n#...#\n.....\n+++++\n.+++."
 ## Each gate's mark's picture and its palette material (a rock's is its element's tint).
 const MARKS: Dictionary[StringName, String] = {
-	GateRule.GATE_KEY: KEY_MARK, GateRule.GATE_ROCK: ROCK_MARK, GateRule.GATE_WATER: WATER_MARK,
+	GateRule.GATE_KEY: KEY_MARK, GateRule.GATE_ROCK: ROCK_MARK,
 	GateRule.GATE_VINES: VINES_MARK, GateRule.GATE_BLOCK: BLOCK_MARK, GateRule.GATE_DARK: DARK_MARK, GateRule.GATE_HOLE: HOLE_MARK,
 }
 const MATERIALS: Dictionary[StringName, StringName] = {
-	GateRule.GATE_KEY: &"spark", GateRule.GATE_WATER: &"ice", GateRule.GATE_VINES: &"fire",
+	GateRule.GATE_KEY: &"spark", GateRule.GATE_VINES: &"fire",
 	GateRule.GATE_BLOCK: &"stone", GateRule.GATE_DARK: &"spark", GateRule.GATE_HOLE: &"mana",
 }
 

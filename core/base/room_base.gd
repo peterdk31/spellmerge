@@ -104,12 +104,6 @@ const WALL_LAYER: int = 1
 ## A body that is also on the wall layer is a wall; where a wall and a hole cover one cell, the wall
 ## wins (`RoomPlaces.hole_rects`, `RoomGrid.set_holes`).
 const HOLE_LAYER: int = 2
-## The layer of still water's bodies (open-world OW5, docs/milestones/open-world.md, "Still water"):
-## a `StaticBody2D` whose `collision_layer` is exactly this, its `RectangleShape2D`s over the cells
-## that are water, read as the holes are (`RoomPlaces.water_rects`, `RoomGrid.add_water`): no body
-## walks onto it (it stops at its edge), frost freezes it to ice for a while, lightning runs along
-## it, and shots and sight pass over it. Where a wall covers a cell too, the wall wins.
-const WATER_LAYER: int = 4
 ## The z of a layout's `Floor` sprite: under Feel's floor marks (one above it) and under the
 ## bodies (0), so a mark lies on the floor and never over anyone.
 const FLOOR_Z: int = -2

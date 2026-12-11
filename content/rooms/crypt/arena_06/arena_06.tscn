@@ -19,27 +19,9 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_64x32"]
 size = Vector2(64, 32)
 
-[sub_resource type="RectangleShape2D" id="ow5_water_0"]
-size = Vector2(80, 64)
-
-[sub_resource type="RectangleShape2D" id="ow5_water_1"]
-size = Vector2(80, 64)
-
 [node name="Arena06" type="Node2D"]
 
 [node name="Floor" parent="." instance=ExtResource("2_ground")]
-
-[node name="Water" type="StaticBody2D" parent="."]
-collision_layer = 4
-collision_mask = 0
-
-[node name="Pool1" type="CollisionShape2D" parent="Water"]
-position = Vector2(88, 208)
-shape = SubResource("ow5_water_0")
-
-[node name="Pool2" type="CollisionShape2D" parent="Water"]
-position = Vector2(552, 208)
-shape = SubResource("ow5_water_1")
 
 [node name="Walls" type="StaticBody2D" parent="."]
 collision_layer = 1

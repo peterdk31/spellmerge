@@ -58,9 +58,6 @@ extends RefCounted
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 
-## How far a water gate's band reaches out onto its bridge past the mouth, in pixels (`water_gate_rect`):
-## three cells, more than a wizard's step across.
-const WATER_GATE_DEPTH: float = 24.0
 ## The rooms' registry folder.
 const ROOM_FOLDER: StringName = &"rooms"
 ## Extra room round the biome where shots may still fly, in pixels (Flow's PROJECTILE_MARGIN).
@@ -250,7 +247,7 @@ func lay_pieces(want: PackedByteArray, force: bool = false) -> void:
 
 
 ## What laying or freeing piece `piece` (a room, or a bridge after the rooms) reaches in the world: its
-## box and every rectangle it lays (walls, holes, water); a bridge's also its rooms' (its cuts and
+## box and every rectangle it lays (walls, holes); a bridge's also its rooms' (its cuts and
 ## mouths, and the gates' bands on it, lie there), grown by two cells (worked out once a map).
 func _reach(piece: int) -> Rect2:
 	if _reaches.size() != places():
@@ -280,7 +277,7 @@ func _reach_of(piece: int) -> Rect2:
 static func _laid_box(shape: PieceShape, place: Vector2, box: Rect2) -> Rect2:
 	if shape == null:
 		return box
-	for list: Array[Rect2] in [shape.walls, shape.edge_walls, shape.own_walls, shape.holes, shape.water]:
+	for list: Array[Rect2] in [shape.walls, shape.edge_walls, shape.own_walls, shape.holes]:
 		for rect: Rect2 in list:
 			if rect.has_area():
 				box = box.merge(_moved(rect, place))
@@ -368,14 +365,8 @@ func mouth_rect(bridge: int, end: int) -> Rect2:
 	return _moved(shape.mouth_rect(map.end_socket(bridge, end)), map.room_places[room]) if shape != null else Rect2()
 
 
-## The world rectangle of a water gate's band where bridge `bridge`'s end `end` meets its room
-## (open-world OW5, `WaterGates`): `gate_band_rect` WATER_GATE_DEPTH deep.
-func water_gate_rect(bridge: int, end: int) -> Rect2:
-	return gate_band_rect(bridge, end, WATER_GATE_DEPTH)
-
-
 ## The world rectangle of a gate's band where bridge `bridge`'s end `end` meets its room (open-world
-## OW5: water's, `WaterGates`; OW5b: vines, a block, the dark, a hole, `BuildGates`): across the
+## OW5b: vines, a block, the dark, a hole, `BuildGates`): across the
 ## doorway, from just past its mouth `depth` pixels out onto the bridge, a cell wider each side (its
 ## walls, laid first, keep their cells); empty when none is laid.
 func gate_band_rect(bridge: int, end: int, depth: float) -> Rect2:
@@ -552,8 +543,6 @@ func _lay_grid(restored: bool, keep_places: bool = false, window: Array[Rect2] =
 		grid.size_to(projectiles.bounds())
 	else:
 		projectiles.set_bounds(bounds())
-		# A new world: the last one's ice is not its own (open-world OW5; a restore keeps it).
-		grid.clear_ice()
 	var rooms: int = map.rooms()
 	var laid: Array[Rect2] = []
 	var unlaid: Array[Rect2] = []
@@ -618,8 +607,6 @@ func _lay_piece(grid: RoomGrid, shape: PieceShape, place: Vector2) -> void:
 		grid.add_wall(_moved(rect, place))
 	for rect: Rect2 in shape.holes:
 		grid.add_hole(_moved(rect, place))
-	for rect: Rect2 in shape.water:
-		grid.add_water(_moved(rect, place))
 
 
 static func _moved(rect: Rect2, by: Vector2) -> Rect2:

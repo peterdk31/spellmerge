@@ -1,8 +1,8 @@
 extends Node2D
 ## The gates' need marks in the world (open-world OW4 follow-up, the owner's answer of 2026-12-10): a
-## small mark over each key door and rock, and over each gate's band across a bridge (open-world OW5
-## and OW5b: still water, thorn vines, a heavy block, a dark way, a hole), the same mark the Y map draws
-## (`gate_marks.gd`: a key in brass, a gem in its element's tint, waves, thorns, a block, a lamp, a pit),
+## small mark over each key door and rock, and over each gate's band across a bridge (open-world
+## OW5b: thorn vines, a heavy block, a dark way, a hole), the same mark the Y map draws
+## (`gate_marks.gd`: a key in brass, a gem in its element's tint, thorns, a block, a lamp, a pit),
 ## dimmed while no seat holds what passes it, lit once any seat does, and gone once its gate is passed.
 ## What it shows is told by the bus (`key_door_shown`, `secret_rock_shown`, `gate_band_shown`: where
 ## each door or band is and the room it shuts) and read from the shared marks

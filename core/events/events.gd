@@ -431,12 +431,6 @@ signal shot_deflected(caster: int, position: Vector2, tag: int, shot: int)
 signal reaction_triggered(caster: int, reaction_id: StringName, position: Vector2, shot: int)
 ## Sender: combat. A discharge of the actor `caster` jumped from `from` (the body struck) to `to` (a body zapped), both in world pixels; one is sent for each body zapped, next to its `reaction_triggered` `discharge`. Heard by feel, which draws the arc.
 signal discharge_arc(caster: int, from: Vector2, to: Vector2)
-## Sender: combat (open-world OW5, docs/milestones/open-world.md, "Still water"). A lightning touch of
-## the actor `caster` on the room grid's still water ran along it: `points` are the middles of the
-## water and ice cells it ran through, in the order it ran (from the touch outward, at most
-## `RoomWater.ARC_CELLS_MOST`). Read the array while it is sent; it is reused. Heard by feel, which
-## draws the arc along the cells in stepped frames.
-signal water_arced(caster: int, points: PackedVector2Array)
 ## Sender: combat. The actor `caster` (or NO_PLAYER) dealt `amount` damage to `target`.
 signal damage_dealt(caster: int, target: Node, amount: float, position: Vector2)
 ## Sender: combat. A status effect from the actor `caster` (or NO_PLAYER) was put on `target`.
@@ -815,12 +809,12 @@ signal rooms_opened(opened: PackedByteArray, again: bool)
 ## Sent as the biome begins; empty as it goes; `again` after a restore (drawn as it stands). For the
 ## view only. Heard by feel (the need marks, `gate_marks.gd`: on the Y map and over the doors in the world).
 signal gates_shown(gates: Array[StringName], needs: Array[StringName], passed: PackedByteArray, again: bool)
-## Sender: flow (open-world OW5, `WaterGates`; OW5b, `BuildGates`). A gate's band across a bridge into
-## the room `room` it gates: band number `band` of the gate `gate` (`GateRule.GATE_WATER` or one of
-## `GateRule.BAND_GATES`), over the world rectangle `area` (the room's pixels), `way` the unit vector
-## along the bridge toward its room, `state` as it stands (`BuildGates.states`: the vines burnt 1, the
-## block's cells slid, the dark's lamps lit a bit each; water's and a hole's 0). Sent as it is laid,
-## after a restore and as its state changes; band -1 (the rest empty): every band of `gate` forgotten.
+## Sender: flow (open-world OW5b, `BuildGates`). A gate's band across a bridge into the room `room`
+## it gates: band number `band` of the gate `gate` (one of `GateRule.BAND_GATES`), over the world
+## rectangle `area` (the room's pixels), `way` the unit vector along the bridge toward its room,
+## `state` as it stands (`BuildGates.states`: the vines burnt 1, the block's cells slid, the dark's
+## lamps lit a bit each; a hole's 0). Sent as it is laid, after a restore and as its state changes;
+## band -1 (the rest empty): every band of `gate` forgotten.
 ## For the view only. Heard by feel (the bands' looks, `gate_band_looks.gd`; the need marks in the
 ## world, `gate_world_marks.gd`).
 signal gate_band_shown(band: int, gate: StringName, area: Rect2, way: Vector2, state: int, room: int)

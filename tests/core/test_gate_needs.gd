@@ -21,7 +21,6 @@ func _card(id: StringName) -> SpellComponent:
 
 func test_each_gate_has_its_one_need_but_the_rock() -> void:
 	check_equal(GateRule.fixed_need(GateRule.GATE_KEY), GateRule.NEED_KEY, "a key door: a key")
-	check_equal(GateRule.fixed_need(GateRule.GATE_WATER), GateRule.NEED_FROST, "water: frost")
 	check_equal(GateRule.fixed_need(GateRule.GATE_VINES), GateRule.NEED_FIRE, "vines: fire")
 	check_equal(GateRule.fixed_need(GateRule.GATE_DARK), GateRule.NEED_LIGHT, "the dark: a light")
 	check_equal(GateRule.fixed_need(GateRule.GATE_BLOCK), GateRule.NEED_PUSH, "the block: a push")

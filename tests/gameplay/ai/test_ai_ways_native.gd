@@ -9,7 +9,6 @@ extends "res://tests/support/suite.gd"
 ##
 ## Without the native module the GDScript is still asked (SPELLMERGE_NATIVE=required fails the
 ## comparison instead).
-const WaterRooms := preload("res://tests/support/water_rooms.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
@@ -123,11 +122,7 @@ func test_a_seeded_spread_of_rooms() -> void:
 			var box: Rect2 = Rect2(size * 0.5 - Vector2(64.0, 64.0), Vector2(128.0, 128.0))
 			walls.append_array([Rect2(box.position, Vector2(box.size.x, 16.0)), Rect2(box.position + Vector2(0.0, box.size.y - 16.0), Vector2(box.size.x, 16.0)), Rect2(box.position, Vector2(16.0, box.size.y)), Rect2(box.position + Vector2(box.size.x - 16.0, 0.0), Vector2(16.0, box.size.y))])
 			points.append(box.get_center())
-		var mgr: ProjectileManagerScript = _manager(size, walls, holes, feet)
-		if n % 2 == 1:
-			# Still water and its ice (open-world OW5): water not walked, ice walked.
-			WaterRooms.wet(mgr.grid(), Rect2(Vector2.ZERO, size), n, 4)
-		_compare(mgr, rng, points, size, "seeded room %d" % n)
+		_compare(_manager(size, walls, holes, feet), rng, points, size, "seeded room %d" % n)
 	if _native():
 		check(_found > 0 and _none > 0 and _cut > 0, "ways found (%d), none (%d) and searches cut at MOST_CELLS (%d) are all compared" % [_found, _none, _cut])
 

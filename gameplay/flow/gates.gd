@@ -82,7 +82,7 @@ func follow(locks: LockDoors) -> int:
 	return count
 
 
-## Room `room`'s gate passed now (a water gate frozen: `WaterGates.follow`), told (`gate_passed`).
+## Room `room`'s gate passed now (a band gate opened: `BuildGates`), told (`gate_passed`).
 ## False when it has no gate or was passed already.
 func pass_room(room: int) -> bool:
 	if room < 0 or room >= gates.size() or gates[room] == &"" or passed[room] != 0:

@@ -51,9 +51,6 @@ var size: Vector2 = Vector2.ZERO
 ## Its holes' rectangles (`hole_rects`, hub rework HR-H2): a spawn, a door or a placement over one is
 ## a problem, and so is a prop's footprint (checked where the room is laid, `RoomContents`).
 var holes: Array[Rect2] = []
-## Its still water's rectangles (`water_rects`, open-world OW5): a spawn, a door or a placement over
-## it is a problem, as over a hole.
-var water: Array[Rect2] = []
 var _problems: PackedStringArray = PackedStringArray()
 
 
@@ -67,7 +64,6 @@ static func read(layout: Node) -> RoomPlaces:
 	places.size = places._size_of(layout)
 	places._check_corner(layout)
 	places.holes = hole_rects(layout)
-	places.water = water_rects(layout)
 	places._check_holes()
 	return places
 
@@ -97,8 +93,6 @@ func placed_in(at: Vector2, mirror: int, extent: Vector2) -> RoomPlaces:
 		out.zone_rects.append(_flip_box(rect, mirror, extent, at))
 	for rect: Rect2 in holes:
 		out.holes.append(_flip_box(rect, mirror, extent, at))
-	for rect: Rect2 in water:
-		out.water.append(_flip_box(rect, mirror, extent, at))
 	for i in socket_at.size():
 		out.socket_at.append(_flip(socket_at[i], mirror, extent) + at)
 		out.socket_facing.append(RoomSocket.mirrored(socket_facing[i], mirror))
@@ -128,18 +122,13 @@ func hole_under(rect: Rect2) -> Rect2:
 
 ## A spawn, a door or a placement over a hole (its point in one) is a problem (hub rework HR-H2,
 ## "Holes" 6): a body would fall the moment it moved.
-## So is one over still water (OW5): nothing stands on water.
 func _check_holes() -> void:
-	if holes.is_empty() and water.is_empty():
+	if holes.is_empty():
 		return
 	for list: PackedVector2Array in [player_spawns, enemy_spawns, doors, joiner_spawns, placed_at]:
 		for at: Vector2 in list:
 			if _in_hole(at):
 				_problems.append("a spawn, door or placement at %s lies over a hole: move it onto the ground." % at)
-			for pool: Rect2 in water:
-				if pool.has_point(at):
-					_problems.append("a spawn, door or placement at %s lies over water: move it onto the ground." % at)
-					break
 
 
 func _in_hole(at: Vector2) -> bool:
@@ -274,14 +263,8 @@ static func hole_rects(layout: Node) -> Array[Rect2]:
 	return _layer_rects(layout, RoomBase.HOLE_LAYER)
 
 
-## The rectangles of `layout`'s still water (open-world OW5), as `hole_rects` reads holes: each
-## rectangle shape of a static body whose layer is exactly the water layer (`RoomBase.WATER_LAYER`).
-static func water_rects(layout: Node) -> Array[Rect2]:
-	return _layer_rects(layout, RoomBase.WATER_LAYER)
-
-
 ## The rectangles of `layout`'s walls (`exact` 0: any body on the wall layer) or of the bodies on
-## exactly the layer `exact` (the holes', the water's); see `wall_rects`.
+## exactly the layer `exact` (the holes'); see `wall_rects`.
 static func _layer_rects(layout: Node, exact: int) -> Array[Rect2]:
 	var found: Array[Rect2] = []
 	if layout == null:
@@ -340,7 +323,7 @@ func _size_of(layout: Node) -> Vector2:
 		most = most.max(floor_sprite.position + extent)
 	for wall: Rect2 in wall_rects(layout):
 		most = most.max(wall.end)
-	for hole: Rect2 in hole_rects(layout) + water_rects(layout):
+	for hole: Rect2 in hole_rects(layout):
 		most = most.max(hole.end)
 	for points: PackedVector2Array in [player_spawns, enemy_spawns, doors]:
 		for point: Vector2 in points:

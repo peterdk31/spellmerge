@@ -61,6 +61,8 @@ var cells: PackedByteArray = PackedByteArray()
 ## Each cell's place in the room: 0 open floor, `BLOCKED_WALL` under a wall, `BLOCKED_POINT` a door's,
 ## spawn's or placement's.
 var blocked: PackedByteArray = PackedByteArray()
+## The extent a piece's cover is kept within (`of_template`: its shape's size; zero: none worked out).
+var extent: Vector2 = Vector2.ZERO
 var _problems: PackedStringArray = PackedStringArray()
 
 const BLOCKED_WALL: int = 1
@@ -108,13 +110,35 @@ static func of(layout_root: Node, room: RoomBase, all_kinds: Array[CoverKind]) -
 ## within, which `RoomPlaces.size` pads to a screen and past its spawns), so a bridge's or a room's
 ## cover never lies past its own floor over the dark or a neighbour.
 static func of_piece(layout_root: Node, room: RoomBase, all_kinds: Array[CoverKind]) -> CoverLayout:
-	var made: CoverLayout = of(layout_root, room, all_kinds)
 	var piece := layout_root as Node2D
 	if piece == null or not piece.has_meta(PieceShape.GROUND_MIRROR_META):
-		return made
-	var mirror: int = PieceShape.mirror_of(piece)
-	var extent: Vector2 = PieceShape.of(layout_root).size
-	return made.placed(piece.position, mirror, extent if extent.x > 0.0 and extent.y > 0.0 else made.size)
+		return of(layout_root, room, all_kinds)
+	return of_template(layout_root, room, all_kinds).at_piece(layout_root)
+
+
+## The cover of `layout_root`, a piece a biome laid, before it is placed (`of`), with the extent
+## `at_piece` keeps it within (`extent`: its shape's size, `PieceShape.of`). A biome builds every piece
+## of a template alike (`RoomBase.build` with no sim), so this is the template's: worked out once, it
+## places every piece of it (`CoverTemplates`, open-world OW10c).
+static func of_template(layout_root: Node, room: RoomBase, all_kinds: Array[CoverKind]) -> CoverLayout:
+	var made: CoverLayout = of(layout_root, room, all_kinds)
+	made.extent = PieceShape.of(layout_root).size
+	return made
+
+
+## This cover (`of_template`'s) laid where the piece `layout_root` stands, mirrored as it says
+## (`of_piece`); itself when the layout is no piece a biome laid.
+func at_piece(layout_root: Node) -> CoverLayout:
+	var piece := layout_root as Node2D
+	if piece == null or not piece.has_meta(PieceShape.GROUND_MIRROR_META):
+		return self
+	return at(piece.position, PieceShape.mirror_of(piece))
+
+
+## This cover (`of_template`'s) laid as a piece at `place` mirrored by `mirror` (`PieceShape.MIRROR_X`,
+## `MIRROR_Y`, both or 0), kept within its `extent` (its `size` when none was worked out).
+func at(place: Vector2, mirror: int) -> CoverLayout:
+	return placed(place, mirror, extent if extent.x > 0.0 and extent.y > 0.0 else size)
 
 
 ## This cover laid at `at` (world pixels, the room's corner) and mirrored by `mirror`

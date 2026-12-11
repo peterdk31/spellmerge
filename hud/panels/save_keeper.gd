@@ -13,6 +13,10 @@ extends Node
 ##   more, won or not, the most rooms a seat cleared and the run's name (its definition's
 ##   `shown_name`). Not by a machine playing a replay (a joiner, whose save is none anyway; a replay
 ##   watched).
+## - **A run's unlock** is written from `unlock_gained` (the Run area's, open-world OW12, decision 18:
+##   the crypt's `world_lower_vaults` once both bosses of its world are down), heard after the steps:
+##   the flag set on the slot in play, which the next run's start reads (`Run.unlocks_now`). Not by a
+##   machine playing a replay, as the stats.
 ##
 ## Only a used slot is written (a slot deleted meanwhile stays deleted). Added by the HUD (`panels.gd`).
 
@@ -53,6 +57,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	# Sent by the HUD itself, outside the steps: heard at once.
 	ViewLater.hear(events.save_slot_chosen, _on_save_slot_chosen)
 	ViewLater.hear(events.run_summary_told, _on_run_summary_told)
+	ViewLater.hear(events.unlock_gained, _on_unlock_gained)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 
 
@@ -103,3 +108,13 @@ func _on_run_summary_told(rows: Array[Dictionary]) -> void:
 	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, run_id) as RunDefinition if registry != null else null
 	var place: String = definition.shown_name() if definition != null else String(run_id).capitalize()
 	slots.open(slot).record_run(place, rooms, bool(rows[0].get("victory", false)))
+
+
+## A run earned save flag `flag` (`unlock_gained`): set on the slot in play, once (a flag set already
+## stays as it is).
+func _on_unlock_gained(flag: StringName) -> void:
+	if slots == null or not slots.is_used(slot) or (frames != null and frames.is_playing()):
+		return
+	var save: SaveFile = slots.open(slot)
+	if not save.has_flag(flag):
+		save.set_flag(flag)

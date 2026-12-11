@@ -5,8 +5,8 @@
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
-      "prompt": "The beam board's floor slab: a square flag with a carved groove a unit in from its edges (so the board's cells read as a grid, two grooves meeting at each joint), lit on its top-left lips. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10; redrawn 2026-12-11)",
+      "prompt": "The beam board's floor slab: a square flag of dressed stone, one carved joint along its top and left edges (so a joint between two slabs is one line and the board reads as a quiet grid, not a lattice), its lit lip just past the joint, a carved compass point at its middle where a piece stands, a little grit. (32x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
       "tier": "good"
     },
     {
@@ -50,8 +50,8 @@
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
-      "prompt": "A pillar that stops the beam: a squat block of dark stone on a plinth, a chipped top lit, a crack down its face. (32x48 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10; redrawn 2026-12-11)",
+      "prompt": "A pillar that stops the beam: a squat crypt column, square and heavy, on a two-step plinth, its shaft fluted (carved grooves, each lit on its left lip), a broad square capital lit on top, a crack down its face. (32x48 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
       "tier": "good"
     },
     {
@@ -86,8 +86,8 @@
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
-      "prompt": "A rune lit: the same slab, its glyph burning in Spark's light with its base round it, a ring of light along the slab's lip. (32x32 units). Four frames, one a glyph. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10; redrawn 2026-12-11)",
+      "prompt": "A rune's light, drawn over its carved slab as it lights: its glyph burning in Ice's light (the puzzle rooms' one light, as the beam's and the altar's), wider than the carving so it covers it, a thread of light along the slab's lip; no slab and no outline (a light). (32x32 units). Four frames, one a glyph. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
       "tier": "good"
     },
     {
@@ -104,8 +104,8 @@
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
-      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10)",
-      "prompt": "A gem set in a lit socket of the tablet: a small cut stone of Spark. (8x8 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tool": "Claude (drawn by tools/room_art.py from shape and light rules of its own, on tools/sprite_rules.py; open-world OW6's puzzle rooms, 2026-12-10; redrawn 2026-12-11)",
+      "prompt": "A gem set in a lit socket of the tablet: a small cut stone of Ice, the lit runes' light. (8x8 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon or a ring: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside (none round a floor slab or a light). Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
       "tier": "good"
     },
     {

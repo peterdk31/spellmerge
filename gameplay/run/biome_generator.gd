@@ -189,7 +189,8 @@ static func made_pocket(definition: RunDefinition, rules: MapRules, key: int, co
 ## Its growth's tables from the book `tables` (`GrowthTables.of`).
 static func _attempt(definition: RunDefinition, rules: MapRules, content: RunContent, shapes: Dictionary, sim: Sim, players: int, entrance: bool, purposes: Array[StringName], attempt: int, tables: Dictionary) -> Array:
 	var dice := MapDice.new(sim, purposes[0], attempt, Step.size())
-	var growth := Growth.new(rules, content, shapes, dice, GrowthTables.of(tables, rules, content, shapes))
+	var of_tables: GrowthTables = GrowthTables.of(tables, rules, content, shapes)
+	var growth := Growth.new(rules, content, shapes, dice, of_tables)
 	growth.entrance = entrance
 	growth.secret_dice = MapDice.new(sim, purposes[1], attempt, 1)
 	growth.replace_dice = MapDice.new(sim, purposes[2], attempt, 1)
@@ -198,8 +199,8 @@ static func _attempt(definition: RunDefinition, rules: MapRules, content: RunCon
 		return [null, why]
 	var made: BiomeMap = growth.to_map()
 	_fill(made, definition, rules, content, players, dice)
-	place_gates(made, rules, content, shapes, MapDice.new(sim, purposes[3], attempt, 1))
-	var gated: PackedStringArray = gate_problems(made, rules, content, shapes, made.room_kinds.find(_end_kind(rules)))
+	place_gates(made, rules, content, shapes, MapDice.new(sim, purposes[3], attempt, 1), of_tables.look)
+	var gated: PackedStringArray = gate_problems(made, rules, content, shapes, made.room_kinds.find(_end_kind(rules)), of_tables.look)
 	if gated.is_empty():
 		return [made, ""]
 	# Gates that break their rules (a secret room left with no rock, a fight cut off): the next attempt.
@@ -222,13 +223,14 @@ static func grown_toward(definition: RunDefinition, index: int, content: RunCont
 	if rules.start_only() or start == null or not start.is_made():
 		return null
 	var want_start: Array = [start.room_templates[0], start.room_mirrors[0], entrance_socket]
-	var hosts: Array[RoomBase] = start_hosts(rules, content, shapes, true)
+	var of_tables: GrowthTables = GrowthTables.of(tables, rules, content, shapes)
+	var hosts: Array[RoomBase] = start_hosts(of_tables.look, true)
 	for tried in range(from_try, ATTEMPTS):
 		var attempt: int = dice_attempt(index, tried, remade)
 		if start_rolled(hosts, shapes, MapDice.new(sim, PURPOSE, attempt, Step.size()), true) != want_start:
 			continue
 		var dice := MapDice.new(sim, PURPOSE, attempt, Step.size())
-		var growth := Growth.new(rules, content, shapes, dice, GrowthTables.of(tables, rules, content, shapes))
+		var growth := Growth.new(rules, content, shapes, dice, of_tables)
 		growth.entrance = true
 		growth.secret_dice = MapDice.new(sim, SECRET_PURPOSE, attempt, 1)
 		growth.replace_dice = MapDice.new(sim, REPLACE_PURPOSE, attempt, 1)
@@ -241,8 +243,8 @@ static func grown_toward(definition: RunDefinition, index: int, content: RunCont
 			continue
 		var made: BiomeMap = growth.to_map()
 		_fill(made, definition, rules, content, players, dice)
-		place_gates(made, rules, content, shapes, MapDice.new(sim, GATE_PURPOSE, attempt, 1))
-		if gate_problems(made, rules, content, shapes, made.room_kinds.find(_end_kind(rules))).is_empty():
+		place_gates(made, rules, content, shapes, MapDice.new(sim, GATE_PURPOSE, attempt, 1), of_tables.look)
+		if gate_problems(made, rules, content, shapes, made.room_kinds.find(_end_kind(rules)), of_tables.look).is_empty():
 			if not made_try.is_empty():
 				made_try[0] = tried
 			return made
@@ -257,10 +259,10 @@ static func dice_attempt(index: int, tried: int, remade: int = 0) -> int:
 	return (index + remade * WorldRules.MOST_BIOMES) * ATTEMPTS + tried
 
 
-## The templates a start room by `rules` may be (`Growth._place_start`): those hosting the start kind,
-## with two sockets for a biome entered from another (`entrance`: one kept for the way in).
-static func start_hosts(rules: MapRules, content: RunContent, shapes: Dictionary, entrance: bool) -> Array[RoomBase]:
-	return rules.biome_templates(content, shapes, rules.start_kind, 2 if entrance else 1)
+## The templates a start room by `look`'s rules may be (`Growth._place_start`): those hosting the start
+## kind, with two sockets for a biome entered from another (`entrance`: one kept for the way in).
+static func start_hosts(look: MapLookups, entrance: bool) -> Array[RoomBase]:
+	return look.templates(look.rules.start_kind, 2 if entrance else 1)
 
 
 ## The start room an attempt rolls by `dice` (its PLACE step's first rolls, made before any other of
@@ -284,12 +286,14 @@ static func start_rolled(hosts: Array[RoomBase], shapes: Dictionary, dice: MapDi
 ## only as decision 11 lets it (`_repeat_problems`); every room's slab `MapRules.room_gap` clear of
 ## every other's. With `whole` false (a map still growing), the counts (of rooms and of each line)
 ## are not checked.
-static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, whole: bool = true) -> PackedStringArray:
+static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, whole: bool = true, look: MapLookups = null) -> PackedStringArray:
 	var found := PackedStringArray()
 	if not map.is_made():
 		found.append("no map: %s" % "; ".join(map.not_made))
 		return found
-	var lines: Array[KindRule] = rules.biome_lines(content, shapes)
+	if look == null:
+		look = MapLookups.new(rules, content, shapes)
+	var lines: Array[KindRule] = look.lines()
 	var by_kind: Dictionary = {}
 	for rule: KindRule in lines:
 		by_kind[rule.kind] = rule
@@ -311,7 +315,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		counts[kind] = int(counts.get(kind, 0)) + 1
 		if kind == end_kind:
 			deepest = room
-	found.append_array(_repeat_problems(map, rules, content, shapes, whole))
+	found.append_array(_repeat_problems(map, look, whole))
 	var rects: Array[Rect2] = []
 	for room in map.rooms():
 		var shape: PieceShape = map.room_shape(room, shapes)
@@ -337,7 +341,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 			if rects[a].intersects(rects[b]) and not touching.has(Vector2i(a, b)):
 				found.append("rooms %d and %d are less than %d px apart." % [a, b, int(rules.room_gap)])
 	for room in map.rooms():
-		var host: RoomBase = _template(content, map.room_templates[room])
+		var host: RoomBase = look.template(map.room_templates[room])
 		if host == null or not host.hosts(map.room_kinds[room]):
 			found.append("room %d's template %s does not host its kind '%s'." % [room, map.room_templates[room], map.room_kinds[room]])
 	if deepest < 0 or int(counts.get(end_kind, 0)) != 1:
@@ -352,7 +356,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		var rule: KindRule = by_kind.get(map.room_kinds[room]) as KindRule
 		if rule == null:
 			found.append("room %d's kind '%s' is no line of the biome's table the content fills." % [room, map.room_kinds[room]])
-		elif not _fills_at(rules, content, rule, map.depths[room], end_depth):
+		elif not look.fills_at(rule, map.depths[room], end_depth):
 			found.append("room %d's kind '%s' stands %d bridges deep, a depth its line does not take or nothing fills there." % [room, rule.kind, map.depths[room]])
 		elif rule.dead_end:
 			dead_ends[room] = 1
@@ -380,7 +384,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		found.append("a way to the boss passes %d fights; %d at least." % [fights, rules.fights_on_way])
 	if map.has_gates():
 		# A map still growing (or grown, before step 7) has no gates yet: they are checked once placed.
-		found.append_array(gate_problems(map, rules, content, shapes, deepest))
+		found.append_array(gate_problems(map, rules, content, shapes, deepest, look))
 	for a in map.rooms():
 		for b: int in joined[a]:
 			if b < 0 or b >= map.rooms() or map.depths[a] > map.depths[b]:
@@ -412,14 +416,16 @@ static func _off_way_problems(map: BiomeMap, joined: Array[PackedInt32Array], by
 ## gate's line cannot name (`MapRules.gate_needs`: not in the biome's loot); a gated room on a shortest
 ## way from the start room to the boss's room `goal`; the boss or a fight reached only through a gate;
 ## a kind entering by a secret with no rock before it.
-static func gate_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, goal: int) -> PackedStringArray:
+static func gate_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, goal: int, look: MapLookups = null) -> PackedStringArray:
 	var found := PackedStringArray()
 	if not map.has_gates():
 		found.append("its gates were never placed (BiomeMap.room_gates has %d rows for %d rooms)." % [map.room_gates.size(), map.rooms()])
 		return found
+	if look == null:
+		look = MapLookups.new(rules, content, shapes)
 	var needs: Dictionary = {}
 	for gate: StringName in GateRule.GATES:
-		needs[gate] = rules.gate_needs(content, shapes, gate)
+		needs[gate] = look.gate_needs(gate)
 	var gated := PackedByteArray()
 	gated.resize(map.rooms())
 	for room in map.rooms():
@@ -456,13 +462,15 @@ static func reached_past(map: BiomeMap, blocked: PackedByteArray) -> PackedByteA
 
 ## Step 7 (open-world OW4): `map`'s gates placed by `rules.gates`, rolled by `dice` (the class doc).
 ## Every room's row is laid, so a map with no gate still `has_gates`.
-static func place_gates(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, dice: MapDice) -> void:
+static func place_gates(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, dice: MapDice, look: MapLookups = null) -> void:
 	map.clear_gates()
 	if rules.gates.is_empty() or map.rooms() == 0:
 		return
+	if look == null:
+		look = MapLookups.new(rules, content, shapes)
 	var needs: Array = []
 	for rule: GateRule in rules.gates:
-		needs.append(rules.gate_needs(content, shapes, rule.gate) if rule != null else ([] as Array[StringName]))
+		needs.append(look.gate_needs(rule.gate) if rule != null else ([] as Array[StringName]))
 	var goal: int = map.room_kinds.find(_end_kind(rules))
 	var gated := PackedByteArray()
 	gated.resize(map.rooms())
@@ -539,7 +547,7 @@ static func loot_scales(map: BiomeMap, rules: MapRules, content: RunContent) -> 
 ## has had already, and two rooms joined (a bridge, a seam or a rune) of one template. With `whole`
 ## false (a map still growing) the free template is not looked for: a room on the way has its one
 ## join until the next is placed, so the sockets it needs are not known yet.
-static func _repeat_problems(map: BiomeMap, rules: MapRules, content: RunContent, shapes: Dictionary, whole: bool) -> PackedStringArray:
+static func _repeat_problems(map: BiomeMap, look: MapLookups, whole: bool) -> PackedStringArray:
 	var found := PackedStringArray()
 	var had: Dictionary = {}  # template -> [its first room, its mirrorings so far (a bit each)]
 	for room in range(1, map.rooms()):
@@ -552,7 +560,7 @@ static func _repeat_problems(map: BiomeMap, rules: MapRules, content: RunContent
 		if (int(had[template][1]) & bit) != 0:
 			found.append("rooms %d and %d are both %s in mirroring %d: a template repeats only in a mirroring it has not had." % [first, room, template, map.room_mirrors[room]])
 		if whole:
-			for free: RoomBase in rules.biome_templates(content, shapes, map.room_kinds[room], mini(2, map.joins_of(room))):
+			for free: RoomBase in look.templates(map.room_kinds[room], mini(2, map.joins_of(room))):
 				if not had.has(free.id):
 					found.append("room %d repeats %s while %s, hosting its kind, stood in no room yet: every template once before a repeat." % [room, template, free.id])
 					break
@@ -609,32 +617,10 @@ static func _fights(content: RunContent, kind: StringName) -> bool:
 	return of_kind != null and of_kind.fill == RoomKind.FILL_ENEMIES
 
 
-## True when a room of `rule` may stand `depth` bridges deep in a map whose boss stands `end_depth`
-## deep: its line takes the depth, the boss alone at the deepest, and what fills it is there.
-static func _fills_at(rules: MapRules, content: RunContent, rule: KindRule, depth: int, end_depth: int) -> bool:
-	if rule.stands_deepest() != (depth == end_depth) or not rule.takes_row(depth, end_depth + 1):
-		return false
-	match content.kind(rule.kind).fill:
-		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES:
-			return not content.enemy_pool(rules.biome, depth).is_empty()
-		RoomKind.FILL_BOSS:
-			return not content.boss_pool(rules.biome, depth).is_empty()
-		RoomKind.FILL_MINI_BOSS:
-			return not content.mini_boss_pool(rules.biome, depth).is_empty()
-	return true
-
-
 ## True when a room of kind `kind` enters by a secret (`RoomKind.DOOR_SECRET`).
 static func _enters_by_secret(content: RunContent, kind: StringName) -> bool:
 	var of_kind: RoomKind = content.kind(kind) if kind != &"" else null
 	return of_kind != null and of_kind.door == RoomKind.DOOR_SECRET
-
-
-static func _template(content: RunContent, id: StringName) -> RoomBase:
-	for room: RoomBase in content.rooms:
-		if room.id == id:
-			return room
-	return null
 
 
 ## The map of the start room alone (`MapRules.start_only`: a test's pinned room): the first template
@@ -731,7 +717,7 @@ static func mirrored_shape(id: StringName, mirror: int, shapes: Dictionary, cach
 ## One attempt's map as it grows (steps 1 to 5): a generator's scratch, never state.
 class Growth:
 	extends RefCounted
-	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_off", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"reach", &"pockets", &"pocket_reach", &"lines_by_kind", &"entrance", &"entrance_side", &"entrance_socket", &"targets", &"avoid_rooms", &"avoid_pieces", &"target_pull", &"want_start"]
+	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"look", &"tables", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_off", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"pocket_rects", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"pocket_spots", &"spots_indexed", &"lines_by_kind", &"entrance", &"entrance_side", &"entrance_socket", &"targets", &"target_points", &"avoid_rooms", &"avoid_pieces", &"avoid_box", &"avoid_box_made", &"target_pull", &"want_start"]
 	## Every mirroring's bit (`used`; the four of `PieceShape.MIRRORINGS`, 0 to 3): a template that
 	## has had them all repeats no more.
 	const ALL_MIRRORINGS: int = 0b1111
@@ -743,6 +729,10 @@ class Growth:
 	var style: MapStyle = null
 	## Mirrored shapes by "id:mirroring".
 	var mirrored: Dictionary = {}
+	## What the rules read of the content, each asked once (`MapLookups`, the tables').
+	var look: MapLookups = null
+	## What the growth reads of its rules, worked out once a making (`GrowthTables`).
+	var tables: GrowthTables = null
 	## For each facing of a room's socket (`RoomSocket.Facing`), the bridges that cross from it
 	## (`Crossing`), one for each walkway and placement of its ends, its mirrorings that place it so
 	## together.
@@ -804,11 +794,22 @@ class Growth:
 	var loop_ends: Dictionary = {}
 	var loop_ends_made: bool = false
 	var loops_known: Dictionary = {}
+	## `_pocket_rects`' answers while the map stands as it is (`_changed` drops them), by the spot
+	## asked (`Vector3i(x, y, facing)`).
+	var pocket_rects: Dictionary = {}
 	## The longest a bridge reaches across the void, in pixels.
 	var reach: float = 0.0
 	## The compact pull's table (`GrowthTables`): templates by how two of their sockets stand apart.
 	var pockets: Dictionary = {}
 	var pocket_reach: float = 0.0
+	var pocket_keys_by_far: Array = []
+	## Where the pockets may stand (`_pocket_rects`), kept as sockets are freed (whole spans only):
+	## by where a template not yet placed would have its first socket and the way it faces
+	## (`Vector3i(x, y, facing)`), each free socket a bridge from its second socket meets, and the
+	## pockets' key, as [that socket's key in `free_at`, the key]; a socket taken since is passed over.
+	## `spots_indexed`: the sockets so kept.
+	var pocket_spots: Dictionary = {}
+	var spots_indexed: Dictionary = {}
 	## The biome's lines by kind.
 	var lines_by_kind: Dictionary = {}
 	## A biome entered from another (open-world OW11, `made_biome`): its start room is the room the
@@ -828,8 +829,13 @@ class Growth:
 	## its rooms) and their rooms, bridges and joins as they lie (`avoid_pieces`, for its bridges, and
 	## their bridges and joins for its rooms).
 	var targets: Dictionary = {}
+	## `targets`' places, read once (`_target_closeness`).
+	var target_points: Array[Vector2] = []
 	var avoid_rooms: Array[Rect2] = []
 	var avoid_pieces: Array[Rect2] = []
+	## The box round both (`_avoid_near`; set before the growth grows, never changed after).
+	var avoid_box: Rect2 = Rect2()
+	var avoid_box_made: bool = false
 	var target_pull: float = 0.0
 	## The start room a biome grown toward its neighbours must have (`grown_toward`): its template, its
 	## mirroring and its kept socket (empty: any).
@@ -842,7 +848,8 @@ class Growth:
 		content = of_content
 		shapes = of_shapes
 		dice = of_dice
-		var tables: GrowthTables = of_tables if of_tables != null else GrowthTables.new(rules, content, shapes)
+		tables = of_tables if of_tables != null else GrowthTables.new(rules, content, shapes)
+		look = tables.look
 		mirrored = tables.mirrored
 		crossings = tables.crossings
 		seam_crossings = tables.seam_crossings
@@ -850,6 +857,7 @@ class Growth:
 		reach = tables.reach
 		pockets = tables.pockets
 		pocket_reach = tables.pocket_reach
+		pocket_keys_by_far = tables.pocket_keys_by_far
 		lines_by_kind = tables.lines_by_kind
 
 	## Grows the map: "" when it is made, else why not.
@@ -860,7 +868,7 @@ class Growth:
 			weights.append(of_style.weight)
 		style = rules.styles[dice.pick(Step.STYLE, weights)]
 		loops_left = style.loops
-		var lines: Array[KindRule] = rules.biome_lines(content, shapes)
+		var lines: Array[KindRule] = look.lines()
 		var end_line: KindRule = null
 		for rule: KindRule in lines:
 			if rule.stands_deepest():
@@ -901,7 +909,7 @@ class Growth:
 			# A loop is closed as soon as it can be, before a later room stands in its way.
 			_close_loops()
 		_add_entrances()
-		var problems: PackedStringArray = BiomeGenerator.rule_problems(to_map(), rules, content, shapes)
+		var problems: PackedStringArray = BiomeGenerator.rule_problems(to_map(), rules, content, shapes, true, look)
 		return problems[0] if not problems.is_empty() else ""
 
 	## The map grown so far, moved so its corner is at (0, 0), its depths worked out.
@@ -974,7 +982,7 @@ class Growth:
 		var weights := PackedFloat32Array()
 		var room_left := PackedInt32Array()
 		for rule: KindRule in lines:
-			var left: int = rules.biome_templates(content, shapes, rule.kind, 1).size() * per_template - pool.count(rule)
+			var left: int = look.templates(rule.kind, 1).size() * per_template - pool.count(rule)
 			if rule != end_line and rule.max_per_run == 0 and left > 0:
 				fillers.append(rule)
 				weights.append(rule.weight)
@@ -997,7 +1005,7 @@ class Growth:
 		for rule: KindRule in lines:
 			if rule.replaces == &"":
 				continue
-			var most: int = mini(rule.max_per_run, rules.biome_templates(content, shapes, rule.kind, 1).size())
+			var most: int = mini(rule.max_per_run, look.templates(rule.kind, 1).size())
 			var made: int = 0
 			for at in pool.size():
 				if made >= most:
@@ -1036,7 +1044,7 @@ class Growth:
 				var rule: KindRule = pool[i]
 				if last != null and (rule == last) != (depth == way - 1):
 					continue
-				if rule.dead_end or rule.off_way or not rule.may_follow(before) or not BiomeGenerator._fills_at(rules, content, rule, depth, way):
+				if rule.dead_end or rule.off_way or not rule.may_follow(before) or not look.fills_at(rule, depth, way):
 					continue
 				if rule != last and fights_left >= places_left and not BiomeGenerator._fights(content, rule.kind):
 					continue
@@ -1048,7 +1056,7 @@ class Growth:
 			if BiomeGenerator._fights(content, rule.kind):
 				fights_left -= 1
 			before = rule.kind
-		if not end_line.may_follow(before) or not BiomeGenerator._fills_at(rules, content, end_line, way, way):
+		if not end_line.may_follow(before) or not look.fills_at(end_line, way, way):
 			return "the boss may not stand %d bridges deep, after a '%s'." % [way, before]
 		return ""
 
@@ -1161,13 +1169,13 @@ class Growth:
 		if rule.off_way and room_off[room] + 1 < rule.off_way_least:
 			return false
 		var depth: int = room_depths[room] + 1
-		return depth < end_depth and rule.may_follow(room_kinds[room]) and BiomeGenerator._fills_at(rules, content, rule, depth, end_depth)
+		return depth < end_depth and rule.may_follow(room_kinds[room]) and look.fills_at(rule, depth, end_depth)
 
 	# --- Placing -------------------------------------------------------------------------------
 
 	## The start room: a template hosting the start kind, any mirroring, at (0, 0).
 	func _place_start() -> String:
-		var start: Array = BiomeGenerator.start_rolled(BiomeGenerator.start_hosts(rules, content, shapes, entrance), shapes, dice, entrance)
+		var start: Array = BiomeGenerator.start_rolled(BiomeGenerator.start_hosts(look, entrance), shapes, dice, entrance)
 		if start.is_empty():
 			return "no start room%s." % (" with two sockets (one kept for the way in)" if entrance else "")
 		_add_room(start[0], start[1], Vector2.ZERO, null, rules.start_kind, 0)
@@ -1206,7 +1214,7 @@ class Growth:
 	## "" when it is placed, else why not.
 	func _place_among(rule: KindRule, parents: Array[int], weights: PackedFloat32Array, sockets: int) -> String:
 		var hosts: Array[RoomBase] = []
-		var templates: Array[RoomBase] = rules.biome_templates(content, shapes, rule.kind, sockets)
+		var templates: Array[RoomBase] = look.templates(rule.kind, sockets)
 		for room: RoomBase in templates:
 			if not used.has(room.id):
 				hosts.append(room)
@@ -1267,6 +1275,7 @@ class Growth:
 		var had: int = int(used.get(host, 0)) if repeat else 0
 		var by: Array = seam_crossings if placing == MapRules.SECRET_WALL else crossings
 		var against: int = parent if placing == MapRules.SECRET_WALL else -1
+		var host_shapes: Array[PieceShape] = tables.shapes_of(host)
 		for socket in parent_shape.sockets():
 			if room_free[parent][socket] == 0:
 				continue
@@ -1281,7 +1290,7 @@ class Growth:
 				for mirror: int in PieceShape.MIRRORINGS:
 					if (had & (1 << mirror)) != 0:
 						continue
-					var shape: PieceShape = _shape(host, mirror)
+					var shape: PieceShape = host_shapes[mirror]
 					for its in shape.sockets():
 						if shape.socket_facing[its] != facing:
 							continue
@@ -1335,13 +1344,20 @@ class Growth:
 		var line: KindRule = lines_by_kind.get(kind) as KindRule
 		if line == null or line.dead_end or line.stands_deepest():
 			return 0.0
+		if target_points.is_empty():
+			for key: Vector3i in targets:
+				target_points.append(Vector2(key.x, key.y))
 		var nearest: float = INF
-		for key: Vector3i in targets:
-			var point := Vector2(key.x, key.y)
-			var dx: float = maxf(maxf(rect.position.x - point.x, point.x - rect.end.x), 0.0)
-			var dy: float = maxf(maxf(rect.position.y - point.y, point.y - rect.end.y), 0.0)
+		var from: Vector2 = rect.position
+		var to: Vector2 = rect.end
+		for point: Vector2 in target_points:
+			var dx: float = maxf(maxf(from.x - point.x, point.x - to.x), 0.0)
+			var dy: float = maxf(maxf(from.y - point.y, point.y - to.y), 0.0)
 			nearest = minf(nearest, maxf(dx, dy))
-		return 1.0 if nearest <= reach else reach / nearest
+			if nearest <= reach:
+				# Within a bridge's reach: 1, however near the rest.
+				return 1.0
+		return reach / nearest
 
 	## How many rooms placed but `parent` stand within a bridge's reach of a room at `rect` (the near
 	## pull's count, `MapStyle.near_pull`).
@@ -1376,24 +1392,76 @@ class Growth:
 	## room placed, the template's rectangle clear.
 	func _pocket_from(at: Vector2, facing: int, own: Rect2) -> bool:
 		for crossing: Crossing in crossings[facing]:
-			var near: Vector2 = at + crossing.span
-			var near_facing: int = RoomSocket.opposite(crossing.far_facing)
-			for key: Vector3i in free_at:
-				var far_at := Vector2(key.x, key.y)
-				if absf(far_at.x - near.x) > pocket_reach or absf(far_at.y - near.y) > pocket_reach:
-					continue
-				for back: Crossing in crossings[key.z]:
-					var far: Vector2 = far_at + back.span
-					var key4 := Vector4i(roundi(far.x - near.x), roundi(far.y - near.y), near_facing, RoomSocket.opposite(back.far_facing))
-					if not pockets.has(key4):
-						continue
-					for fit: Array in pockets[key4]:
-						if used.has(fit[0]):
-							continue
-						var rect := Rect2(near - (fit[1] as Vector2), fit[2])
-						if not rect.intersects(own) and _room_clear(rect) and not _crosses_bridges(rect):
-							return true
+			for rect: Rect2 in _pocket_rects(at + crossing.span, RoomSocket.opposite(crossing.far_facing)):
+				if not rect.intersects(own):
+					return true
 		return false
+
+	## Where a template not yet placed may stand with a socket at `near` facing `near_facing`, its
+	## other socket a bridge from a free socket of a room placed, its rectangle clear (`_room_clear`,
+	## `_crosses_bridges`): each such rectangle. Asked once for each spot at whole pixels while the
+	## map stands as it is (`pocket_rects`): the placements weighed in one go meet the same spots
+	## again and again.
+	func _pocket_rects(near: Vector2, near_facing: int) -> Array[Rect2]:
+		if near != near.round():
+			return _pocket_rects_made(near, near_facing)
+		var key := Vector3i(roundi(near.x), roundi(near.y), near_facing)
+		if not pocket_rects.has(key):
+			pocket_rects[key] = _pocket_rects_at(key) if whole_spans else _pocket_rects_made(near, near_facing)
+		return pocket_rects[key]
+
+	## `_pocket_rects` at the spot `spot` (whole pixels, whole spans), read from `pocket_spots`: the
+	## same rectangles `_pocket_rects_made` finds by looking through every free socket (one within
+	## `pocket_reach` is the only kind a pocket's two sockets and two bridges can meet).
+	func _pocket_rects_at(spot: Vector3i) -> Array[Rect2]:
+		var out: Array[Rect2] = []
+		if not pocket_spots.has(spot):
+			return out
+		var near := Vector2(spot.x, spot.y)
+		for entry: Array in pocket_spots[spot]:
+			if not free_at.has(entry[0]):
+				continue
+			for fit: Array in pockets[entry[1]]:
+				if used.has(fit[0]):
+					continue
+				var rect := Rect2(near - (fit[1] as Vector2), fit[2])
+				if _room_clear(rect) and not _crosses_bridges(rect):
+					out.append(rect)
+		return out
+
+	## The free socket `key` of `free_at` kept in `pocket_spots` (once; whole spans only): for each
+	## crossing from it and each pocket whose second socket that crossing's far end meets, the spot of
+	## the pocket's first socket.
+	func _index_pocket_spots(key: Vector3i) -> void:
+		if not whole_spans or spots_indexed.has(key):
+			return
+		spots_indexed[key] = true
+		for back: Crossing in crossings[key.z]:
+			var far_x: int = key.x + roundi(back.span.x)
+			var far_y: int = key.y + roundi(back.span.y)
+			for pocket: Vector4i in pocket_keys_by_far[RoomSocket.opposite(back.far_facing)]:
+				(pocket_spots.get_or_add(Vector3i(far_x - pocket.x, far_y - pocket.y, pocket.z), []) as Array).append([key, pocket])
+
+	## `_pocket_rects` worked out: for each free socket within `pocket_reach`, each crossing from it,
+	## each template of the pockets' table whose two sockets stand so (`pockets`) and is not placed.
+	func _pocket_rects_made(near: Vector2, near_facing: int) -> Array[Rect2]:
+		var out: Array[Rect2] = []
+		for key: Vector3i in free_at:
+			var far_at := Vector2(key.x, key.y)
+			if absf(far_at.x - near.x) > pocket_reach or absf(far_at.y - near.y) > pocket_reach:
+				continue
+			for back: Crossing in crossings[key.z]:
+				var far: Vector2 = far_at + back.span
+				var key4 := Vector4i(roundi(far.x - near.x), roundi(far.y - near.y), near_facing, RoomSocket.opposite(back.far_facing))
+				if not pockets.has(key4):
+					continue
+				for fit: Array in pockets[key4]:
+					if used.has(fit[0]):
+						continue
+					var rect := Rect2(near - (fit[1] as Vector2), fit[2])
+					if _room_clear(rect) and not _crosses_bridges(rect):
+						out.append(rect)
+		return out
 
 	## True when a room at `rect` keeps `MapRules.room_gap` clear of every room placed but `touching`,
 	## which it may touch but not overlap (wall to wall; -1: none).
@@ -1407,9 +1475,10 @@ class Growth:
 					return false
 			elif grown.intersects(room_rects[room]):
 				return false
-		for other: Rect2 in avoid_rooms:
-			if rect.intersects(other):
-				return false
+		if _avoid_near(rect):
+			for other: Rect2 in avoid_rooms:
+				if rect.intersects(other):
+					return false
 		return true
 
 	## True when a room at `rect` lies over no bridge placed.
@@ -1417,10 +1486,24 @@ class Growth:
 		for other: Rect2 in bridge_rects:
 			if rect.intersects(other):
 				return true
-		for other: Rect2 in avoid_pieces:
-			if rect.intersects(other):
-				return true
+		if _avoid_near(rect):
+			for other: Rect2 in avoid_pieces:
+				if rect.intersects(other):
+					return true
 		return false
+
+	## False when `rect` lies clear of the box round everything avoided (`avoid_box`), so of each of
+	## `avoid_rooms` and `avoid_pieces` (each within it): their rectangles need not be looked through.
+	func _avoid_near(rect: Rect2) -> bool:
+		if avoid_rooms.is_empty() and avoid_pieces.is_empty():
+			return false
+		if not avoid_box_made:
+			avoid_box_made = true
+			var all: Array[Rect2] = avoid_rooms + avoid_pieces
+			avoid_box = all[0]
+			for other: Rect2 in all:
+				avoid_box = avoid_box.merge(other)
+		return rect.intersects(avoid_box)
 
 	## True when a bridge at `rect` lies over no other bridge, and over no room but `a` and `b`.
 	func _bridge_clear(rect: Rect2, a: int, b: int) -> bool:
@@ -1432,9 +1515,10 @@ class Growth:
 		for room in room_rects.size():
 			if room != a and room != b and rect.intersects(room_rects[room]):
 				return false
-		for other: Rect2 in avoid_pieces:
-			if rect.intersects(other):
-				return false
+		if _avoid_near(rect):
+			for other: Rect2 in avoid_pieces:
+				if rect.intersects(other):
+					return false
 		return true
 
 	## How many of a room's free sockets (`shape` at `place`, its socket `joined` taken; of kind
@@ -1509,9 +1593,10 @@ class Growth:
 		loop_ends.clear()
 		loop_ends_made = false
 		loops_known.clear()
+		pocket_rects.clear()
 
 	func _shape(id: StringName, mirror: int) -> PieceShape:
-		return BiomeGenerator.mirrored_shape(id, mirror, shapes, mirrored)
+		return tables.shapes_of(id)[mirror]
 
 	func _add_room(template: StringName, mirror: int, place: Vector2, rule: KindRule, kind: StringName, depth: int) -> int:
 		var shape: PieceShape = _shape(template, mirror)
@@ -1538,7 +1623,9 @@ class Growth:
 			used[template] = int(used.get(template, 0)) | (1 << mirror)
 		if loops:
 			for socket in shape.sockets():
-				free_at[_key(room, socket)] = Vector2i(room, socket)
+				var key: Vector3i = _key(room, socket)
+				free_at[key] = Vector2i(room, socket)
+				_index_pocket_spots(key)
 		return room
 
 	## A rune in room `host` leading to room `to` (no piece: both rooms count it as a join).
@@ -1577,7 +1664,7 @@ class Growth:
 	## what a step would still do to it can be asked (`BiomeGenerator.joins_left`).
 	func take_map(map: BiomeMap) -> void:
 		var by_kind: Dictionary = {}
-		for rule: KindRule in rules.biome_lines(content, shapes):
+		for rule: KindRule in look.lines():
 			by_kind[rule.kind] = rule
 		for room in map.rooms():
 			var rule: KindRule = by_kind.get(map.room_kinds[room]) as KindRule if room > 0 else null
@@ -1672,7 +1759,7 @@ class Growth:
 		map.add_bridge(&"", Vector2.ZERO, 0, parent, 0, room, 0)
 		map.add_bridge(&"", Vector2.ZERO, 0, other, 0, room, 1)
 		map.work_out_depths()
-		for line: String in BiomeGenerator.rule_problems(map, rules, content, shapes, false):
+		for line: String in BiomeGenerator.rule_problems(map, rules, content, shapes, false, look):
 			# The made-up room's template is no template: only the rules of who joins whom count.
 			if not line.begins_with("room %d's template" % room):
 				return false
@@ -1686,7 +1773,7 @@ class Growth:
 		# Only the joins and kinds are checked: its place is the generator's (checked clear already).
 		map.add_bridge(crossing.template, Vector2.ZERO, crossing.mirrors[0], loop_bridge[2], loop_bridge[3], loop_bridge[4], loop_bridge[5])
 		map.work_out_depths()
-		return BiomeGenerator.rule_problems(map, rules, content, shapes, false).is_empty()
+		return BiomeGenerator.rule_problems(map, rules, content, shapes, false, look).is_empty()
 
 
 ## A way a walkway crosses from a room's socket: placed with its end at the socket (`from_at`, in its

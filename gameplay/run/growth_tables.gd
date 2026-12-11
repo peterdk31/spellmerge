@@ -11,7 +11,7 @@ extends RefCounted
 ## rules, content and shapes never change while it runs, and nothing outlives it, so rules a test
 ## changes between two makings are read afresh.
 
-const DERIVED: Array[StringName] = [&"crossings", &"seam_crossings", &"whole_spans", &"reach", &"pockets", &"pocket_reach", &"lines_by_kind", &"mirrored"]
+const DERIVED: Array[StringName] = [&"look", &"crossings", &"seam_crossings", &"whole_spans", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"lines_by_kind", &"mirrored", &"_rows", &"_shapes"]
 
 ## For each facing of a room's socket (`RoomSocket.Facing`), the bridges that cross from it
 ## (`BiomeGenerator.Crossing`), one for each walkway and placement of its ends.
@@ -25,13 +25,22 @@ var reach: float = 0.0
 ## The compact pull's table: templates by how two of their sockets stand apart (`_add_pockets`).
 var pockets: Dictionary = {}
 var pocket_reach: float = 0.0
+## The pockets' keys by the facing of their second socket (`Growth._index_pocket_spots`).
+var pocket_keys_by_far: Array = [[], [], [], []]
 ## The biome's lines by kind.
 var lines_by_kind: Dictionary = {}
 ## Mirrored shapes by "id:mirroring" (`BiomeGenerator.mirrored_shape`).
 var mirrored: Dictionary = {}
+## What the rules read of the content, each asked once (`MapLookups`).
+var look: MapLookups = null
+## Each template's mirrored shapes, by id, indexed by mirroring (`shapes_of`).
+var _rows: Dictionary = {}
+var _shapes: Dictionary = {}
 
 
 func _init(rules: MapRules, content: RunContent, shapes: Dictionary) -> void:
+	look = MapLookups.new(rules, content, shapes)
+	_shapes = shapes
 	for walkway: RoomBase in rules.biome_walkways(content, shapes):
 		BiomeGenerator.add_crossings(walkway.id, shapes, mirrored, crossings)
 	for seam: RoomBase in rules.biome_seams(content, shapes):
@@ -51,12 +60,24 @@ static func of(book: Dictionary, rules: MapRules, content: RunContent, shapes: D
 	return book[rules]
 
 
+## Template `id`'s shape in each mirroring (`PieceShape.MIRRORINGS`), indexed by the mirroring: the
+## shapes of `mirrored`, looked up once.
+func shapes_of(id: StringName) -> Array[PieceShape]:
+	if not _rows.has(id):
+		var row: Array[PieceShape] = []
+		row.resize((PieceShape.MIRROR_X | PieceShape.MIRROR_Y) + 1)
+		for mirror: int in PieceShape.MIRRORINGS:
+			row[mirror] = BiomeGenerator.mirrored_shape(id, mirror, _shapes, mirrored)
+		_rows[id] = row
+	return _rows[id]
+
+
 ## Every room template of the biome a pocket may take (two sockets or more, hosting a kind that is
 ## no dead end), by how two of its sockets stand apart in each mirroring: `pockets`, keyed by (the
 ## second's place less the first's, the first's facing, the second's), each [its id, the first
 ## socket's place in it, its size]; `pocket_reach`, the farthest two sockets stand apart.
 func _add_pockets(rules: MapRules, content: RunContent, shapes: Dictionary) -> void:
-	for rule: KindRule in rules.biome_lines(content, shapes):
+	for rule: KindRule in look.lines():
 		lines_by_kind[rule.kind] = rule
 	for room: RoomBase in content.rooms:
 		if room.biome != rules.biome or room.walkway or not shapes.has(room.id):
@@ -77,5 +98,7 @@ func _add_pockets(rules: MapRules, content: RunContent, shapes: Dictionary) -> v
 					var apart: Vector2 = shape.socket_at[b] - shape.socket_at[a]
 					pocket_reach = maxf(pocket_reach, maxf(absf(apart.x), absf(apart.y)) + 2.0 * reach)
 					var key := Vector4i(roundi(apart.x), roundi(apart.y), shape.socket_facing[a], shape.socket_facing[b])
+					if not pockets.has(key):
+						(pocket_keys_by_far[key.w] as Array).append(key)
 					var fits: Array = pockets.get_or_add(key, [])
 					fits.append([room.id, shape.socket_at[a], shape.size])

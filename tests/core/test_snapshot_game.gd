@@ -333,6 +333,61 @@ func test_pieces_laid_and_freed_restored_play_on_the_same() -> void:
 	input.leave(0)
 
 
+## A puzzle room in play through a snapshot (open-world OW6): the split map with a beam puzzle room
+## east of the nave, the wizard in it, its mirrors struck by turns; snapshotted mid-solve, played on,
+## then restored and played on again with the same strikes: the puzzle's state and the whole game's
+## hash the same at every tick.
+func test_a_puzzle_room_in_play_restored_plays_on_the_same() -> void:
+	var input: Node = root.get_node("PlayerInput")
+	var flow: Node = root.get_node("Flow")
+	var tick: Node = root.get_node("Tick")
+	var events: EventBus = EventBus.of(root)
+	flow.set(&"world_parent", root)
+	input.add_virtual_device(0)
+	var map: BiomeMap = BiomeMaps.split(root.get_node("Registry"), [0, 0, 0] as Array[int], [BiomeMaps.FIRST, BiomeMaps.MIDDLE, &"crypt_puzzle_beam"] as Array[StringName], [&"fight", &"start", &"puzzle"] as Array[StringName])
+	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.new(), RoomFight.new()]
+	check(flow.call(&"start_biome", 0, map, fights), "the biome with a puzzle room starts")
+	tick.call(&"run", 1.0 / 60.0)
+	var puzzles: PuzzleRooms = flow.get(&"puzzles") as PuzzleRooms
+	check_equal(puzzles.puzzles(), 1, "its puzzle laid")
+	Actor.set_local_place_of(flow.call(&"get_wizard", 0) as Actor, (flow.get(&"biome") as BiomeWorld).room_places(2).player_spawns[0])
+	var mirrors := PackedInt32Array()
+	var pieces: PackedByteArray = puzzles.board_row(0, puzzles.pieces)
+	for cell in pieces.size():
+		if pieces[cell] == PuzzleLook.MIRROR:
+			mirrors.append(cell)
+	var areas: Dictionary = tick.call(&"state_areas")
+	var play := func(at: int) -> void:
+		# A strike on a mirror every 20 ticks, in turn.
+		if at % 20 == 0:
+			events.floor_struck.emit(0, puzzles.cell_middle(0, mirrors[(at / 20) % mirrors.size()]), 2.0, 0)
+		tick.call(&"run", 1.0 / 60.0)
+	for at in 50:
+		play.call(at)
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	var walk := StateWalk.new()
+	walk.with_paths = false
+	var hashes := PackedInt64Array()
+	var ways: Array[PackedByteArray] = []
+	for at in range(50, 170):
+		play.call(at)
+		hashes.append(SimHash.whole(SimHash.areas(areas, walk)))
+		ways.append(puzzles.board_row(0, puzzles.ways))
+	check(ways.back() != ways.front(), "its mirrors turned after the snapshot")
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored without problems")
+	for at in range(50, 170):
+		play.call(at)
+		check_equal(puzzles.board_row(0, puzzles.ways), ways[at - 50], "tick %d: the same mirrors" % at)
+		var now: int = SimHash.whole(SimHash.areas(areas, walk))
+		check_equal(now, hashes[at - 50], "tick %d: the same state" % at)
+		if now != hashes[at - 50]:
+			break
+	flow.call(&"stop_run")
+	flow.set(&"world_parent", null)
+	input.leave(0)
+
+
 ## A run started by `start` with `bots` fighter bots and `scripted` scripted players, recorded with a
 ## snapshot after SNAPSHOT_AT, then resumed from it in a fresh game: the two agree from there on.
 func _check_resumed(start: StringName, bots: int, scripted: int) -> void:

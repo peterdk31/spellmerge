@@ -1,0 +1,72 @@
+{
+	"about": "The crypt's Hall of mirrors (docs/milestones/open-world.md, OW6): a puzzle room off the way, no foes: a crystal's beam to bend by mirrors across a board of 8 by 6 cells (zone puzzle_beam) onto every target, its reward on the altar to the east (zone reward). Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), sockets on all four sides for the bridges. tools/ground_shape.py draws crypt_puzzle_beam_ground.tscn and its art from this.",
+	"size": [
+		640,
+		384
+	],
+	"seed": 83,
+	"edge": "crypt_edge",
+	"ground": "flagstone",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 40,
+		"wander": [
+			8,
+			12
+		],
+		"rough": [
+			46,
+			17,
+			6
+		],
+		"seed": 90,
+		"pins": [
+			[
+				0,
+				160,
+				40,
+				224
+			],
+			[
+				600,
+				160,
+				640,
+				224
+			],
+			[
+				288,
+				0,
+				352,
+				40
+			],
+			[
+				288,
+				344,
+				352,
+				384
+			]
+		],
+		"bays": [
+			[
+				64,
+				344,
+				18
+			],
+			[
+				576,
+				40,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Decor",
+				"Zones"
+			]
+		}
+	}
+}

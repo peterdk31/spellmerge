@@ -197,6 +197,7 @@ func test_every_kind_of_room_laid_freed_and_laid_again_leaves_the_state() -> voi
 		check_equal(_built, [] as Array[int], "seed %d: no piece announced again (room_built is sent once a piece)" % seed_value)
 		check(not _laid.is_empty() and not _unlaid.is_empty(), "seed %d: laid again and freed told" % seed_value)
 		check(kinds.size() >= 4, "seed %d: many kinds of room: %s" % [seed_value, kinds.keys()])
+		check(kinds.has(&"puzzle"), "seed %d: a puzzle room among them (open-world OW6)" % seed_value)
 		flow.stop_run()
 		tick.begin_run()
 
@@ -559,3 +560,95 @@ func test_a_bridge_laid_keeps_its_rooms() -> void:
 	for i in PieceLaying.UNLAY_TICKS + 2:
 		rule.step(away, awake)
 	check(rule.is_laid(2) and rule.is_laid(0) and rule.is_laid(1), "the bridge awake: it and its rooms stay laid, the rooms asleep")
+
+
+## Open-world OW6 with OW10a: a beam puzzle room with a mirror turned, freed and laid again, keeps its
+## puzzle as it was (its state is Flow's, never the piece's): the mirror's way, the world's state hash,
+## its stones back on the grid where its pieces stand and nothing where none does; freed, the view
+## draws it not.
+func test_a_puzzle_room_freed_and_laid_again_keeps_its_puzzle() -> void:
+	var found: bool = false
+	for seed_value in range(1, 40):
+		var map: BiomeMap = _start_crypt(seed_value)
+		var puzzle: int = -1
+		for at in flow.puzzles.puzzles():
+			if flow.puzzles.type_of(at) == PuzzleLook.BEAM:
+				puzzle = at
+		if puzzle < 0:
+			flow.stop_run()
+			tick.begin_run()
+			continue
+		found = true
+		var room: int = flow.puzzles.room_of(puzzle)
+		var pieces: PackedByteArray = flow.puzzles.board_row(puzzle, flow.puzzles.pieces)
+		var mirror: int = pieces.find(PuzzleLook.MIRROR)
+		var empty: int = pieces.find(PuzzleLook.EMPTY)
+		_set_laid(room, true)
+		var way: int = flow.puzzles.board_row(puzzle, flow.puzzles.ways)[mirror]
+		events.emit_signal("floor_struck", 0, flow.puzzles.cell_middle(puzzle, mirror), 0.0, 0)
+		tick.run(DT)
+		check_equal(flow.puzzles.board_row(puzzle, flow.puzzles.ways)[mirror], 1 - way, "seed %d: a mirror turned" % seed_value)
+		var counts: PackedInt32Array = flow.laying.out_ticks.duplicate()
+		var before: int = _hash()
+		_set_laid(room, false)
+		check(not flow.biome.is_laid(room), "seed %d: the puzzle room freed" % seed_value)
+		var looks: Node = root.get_node("Feel").call(&"puzzle_looks")
+		ViewLater.run()
+		check(not looks.call(&"is_shown", puzzle), "seed %d: freed, its board is not drawn" % seed_value)
+		_set_laid(room, true)
+		ViewLater.run()
+		check(looks.call(&"is_shown", puzzle), "seed %d: laid again, drawn" % seed_value)
+		check_equal(flow.puzzles.board_row(puzzle, flow.puzzles.ways)[mirror], 1 - way, "seed %d: laid again, the mirror as it was turned" % seed_value)
+		check(_grid().circle_blocked(flow.puzzles.cell_middle(puzzle, mirror), 1.0, true), "seed %d: its stones back on the grid" % seed_value)
+		check(not _grid().circle_blocked(flow.puzzles.cell_middle(puzzle, empty), 1.0, true), "seed %d: nothing where no piece stands" % seed_value)
+		_counts(counts)
+		check_equal(_hash(), before, "seed %d: freed and laid again, the world's state as it was" % seed_value)
+		flow.stop_run()
+		tick.begin_run()
+		break
+	check(found, "a crypt map with a beam puzzle room")
+
+
+## Open-world OW6 with OW10c's early laying: a beam puzzle room freed, then a body of the party past
+## LAY_DISTANCE from it but within EARLY more: it is laid early (one laying at a time), its stones on
+## the grid with it and its board drawn, its turned mirror as it was.
+func test_a_puzzle_room_laid_early_relays_and_draws() -> void:
+	var puzzle: int = -1
+	for seed_value in range(1, 40):
+		_start_crypt(seed_value)
+		for at in flow.puzzles.puzzles():
+			if flow.puzzles.type_of(at) == PuzzleLook.BEAM:
+				puzzle = at
+		if puzzle >= 0:
+			break
+		flow.stop_run()
+		tick.begin_run()
+	check(puzzle >= 0, "a crypt map with a beam puzzle room")
+	if puzzle < 0:
+		return
+	var room: int = flow.puzzles.room_of(puzzle)
+	var mirror: int = flow.puzzles.board_row(puzzle, flow.puzzles.pieces).find(PuzzleLook.MIRROR)
+	var at_mirror: Vector2 = flow.puzzles.cell_middle(puzzle, mirror)
+	_set_laid(room, true)
+	var way: int = flow.puzzles.board_row(puzzle, flow.puzzles.ways)[mirror]
+	events.emit_signal("floor_struck", 0, at_mirror, 0.0, 0)
+	tick.run(DT)
+	_set_laid(room, false)
+	check(not flow.biome.is_laid(room), "the puzzle room freed")
+	# A body of the party half the early band past the lay distance, east of the room.
+	var rect: Rect2 = flow.biome.room_rect(room)
+	var point := Vector2(rect.end.x + PieceLaying.LAY_DISTANCE + PieceLaying.EARLY * 0.5, rect.get_center().y)
+	var points := PackedVector2Array([point])
+	check(not PieceLaying.reaches(point, rect, PieceLaying.LAY_DISTANCE), "out of the lay distance")
+	check(PieceLaying.reaches(point, rect, PieceLaying.LAY_DISTANCE + PieceLaying.EARLY), "within the early band")
+	for _step in 400:
+		if flow.laying.is_laid(room):
+			break
+		if flow.laying.step(points, flow.life.awake):
+			flow.call(&"_lay_pieces")
+	flow.call(&"_lay_pieces")
+	check(flow.biome.is_laid(room), "laid early")
+	check(_grid().circle_blocked(at_mirror, 1.0, true), "its stones on the grid with it")
+	check_equal(flow.puzzles.board_row(puzzle, flow.puzzles.ways)[mirror], 1 - way, "its mirror as it was turned")
+	ViewLater.run()
+	check(root.get_node("Feel").call(&"puzzle_looks").call(&"is_shown", puzzle), "its board drawn")

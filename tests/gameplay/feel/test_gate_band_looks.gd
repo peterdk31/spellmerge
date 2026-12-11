@@ -96,3 +96,21 @@ func test_a_block_settles_once_it_stops_and_a_dark_band_has_its_dark_told_each_l
 	bus.gate_band_shown.emit(-1, GateRule.GATE_DARK, Rect2(), Vector2.ZERO, 0, -1)
 	ViewLater.run()
 	check(not is_instance_valid(layer) or layer.is_queued_for_deletion(), "a forgotten dark band's layer goes with it")
+
+
+func test_the_vines_last_ash_fades_out_with_the_burn_and_removing_a_band_keeps_the_others_rows() -> void:
+	var vines := load("res://gameplay/feel/gate_vines_look.gd")
+	check(float(vines.call(&"flakes_shown", 0.88)) > 0.0, "flakes still falling near the end")
+	check(float(vines.call(&"flakes_shown", 0.95)) > 0.0 and float(vines.call(&"flakes_shown", 0.95)) < 1.0, "fading over the burn's last tenth")
+	check_equal(float(vines.call(&"flakes_shown", 1.0)), 0.0, "gone by its end, never cut off while showing")
+	bus.gate_band_shown.emit(0, GateRule.GATE_DARK, Rect2(0, 0, 80, 24), Vector2.RIGHT, 1, 1)
+	bus.gate_band_shown.emit(0, GateRule.GATE_HOLE, Rect2(100, 0, 80, 24), Vector2.RIGHT, 0, 2)
+	bus.gate_band_shown.emit(1, GateRule.GATE_DARK, Rect2(200, 0, 80, 24), Vector2.RIGHT, 2, 3)
+	ViewLater.run()
+	check_equal(LooksScript.LAMPS, BuildGates.LAMPS, "the lamps a band has are Flow's")
+	bus.gate_band_shown.emit(-1, GateRule.GATE_DARK, Rect2(), Vector2.ZERO, 0, -1)
+	ViewLater.run()
+	check_equal(looks.count(), 1, "both dark bands forgotten")
+	var hole: int = looks.index_of(GateRule.GATE_HOLE, 0)
+	check(hole == 0 and looks.dark_of(hole) == null, "the hole's row moved up with no dark of its own")
+	check_equal(looks.light_of(hole, 0), 0.0, "and no lamp light")

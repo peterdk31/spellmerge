@@ -7,7 +7,7 @@ extends Node2D
 const SHADER: Shader = preload("res://gameplay/feel/gate_dark.gdshader")
 
 ## How far a lit lamp's light reaches (world pixels): the rectangle drawn reaches past the band's ends
-## by as much, so a pool is never cut off.
+## by as much, so a pool is never cut off along the bridge (across it, the doorway's walls bound it).
 const REACH: float = 30.0
 ## How far the dark frays past the band's ends (world pixels).
 const SPILL: float = 10.0
@@ -27,11 +27,11 @@ func _init() -> void:
 
 
 ## Lays the dark over `floor` (the doorway's floor) along `way`, its lamps at `lamps`.
-func lay(floor: Rect2, way: Vector2, lamps: PackedVector2Array) -> void:
+func lay(doorway: Rect2, way: Vector2, lamps: PackedVector2Array) -> void:
 	var along := Vector2(absf(way.x), absf(way.y))
-	_rect = Rect2(floor.position - along * REACH, floor.size + along * REACH * 2.0)
+	_rect = Rect2(doorway.position - along * REACH, doorway.size + along * REACH * 2.0)
 	var shading := material as ShaderMaterial
-	shading.set_shader_parameter(&"band", Vector4(floor.position.x, floor.position.y, floor.size.x, floor.size.y))
+	shading.set_shader_parameter(&"band", Vector4(doorway.position.x, doorway.position.y, doorway.size.x, doorway.size.y))
 	shading.set_shader_parameter(&"along", along)
 	if lamps.size() >= 2:
 		shading.set_shader_parameter(&"lamp_a", lamps[0])

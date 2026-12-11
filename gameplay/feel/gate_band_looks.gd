@@ -40,8 +40,8 @@ const SETTLE_SECONDS: float = 0.3
 const LIGHT_SECONDS: float = 0.8
 ## How often the looks at rest are drawn again (their sway, motes and flicker), a second.
 const IDLE_FPS: float = 12.0
-## The lamps a dark band has (Flow's `BuildGates.LAMPS`).
-const LAMPS: int = 2
+## The lamps a dark band has.
+const LAMPS: int = BuildGates.LAMPS
 
 ## Bands by number in the order told (`index_of` finds one by gate and number): its gate, number,
 ## area, way along the bridge, state told, how far each look has come toward it (the vines' burn
@@ -229,21 +229,21 @@ func _on_gate_band_shown(band: int, gate: StringName, area: Rect2, way: Vector2,
 
 ## Band `at`'s look laid from where it is (and its dark's layer made, for a dark band).
 func _lay(at: int) -> void:
-	var floor: Rect2 = floor_of(at)
-	var seed: int = _number[at] * 7919 + int(_area[at].position.x) * 31 + int(_area[at].position.y) * 17
+	var doorway: Rect2 = floor_of(at)
+	var noise_seed: int = _number[at] * 7919 + int(_area[at].position.x) * 31 + int(_area[at].position.y) * 17
 	_looks[at] = null
 	match _gate[at]:
 		GateRule.GATE_VINES:
 			var vines := VinesLook.new()
-			vines.lay(floor, _way[at], seed)
+			vines.lay(doorway, _way[at], noise_seed)
 			_looks[at] = vines
 		GateRule.GATE_BLOCK:
 			var block := BlockLook.new()
-			block.lay(floor, BuildGates.block_rect_at(_area[at], _way[at], 0), _way[at], seed)
+			block.lay(doorway, BuildGates.block_rect_at(_area[at], _way[at], 0), _way[at], noise_seed)
 			_looks[at] = block
 		GateRule.GATE_HOLE:
 			var hole := HoleLook.new()
-			hole.lay(floor, _way[at], seed)
+			hole.lay(doorway, _way[at], noise_seed)
 			_looks[at] = hole
 		GateRule.GATE_DARK:
 			var lamps: PackedVector2Array = BuildGates.lamps_at(_area[at], _way[at])
@@ -253,7 +253,7 @@ func _lay(at: int) -> void:
 				_darks[at] = DarkLayer.new()
 				add_child(_darks[at])
 				move_child(_lamp_layer, -1)
-			(_darks[at] as DarkLayer).lay(floor, _way[at], lamps)
+			(_darks[at] as DarkLayer).lay(doorway, _way[at], lamps)
 			_tell_dark(at)
 
 

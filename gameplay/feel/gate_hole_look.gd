@@ -18,8 +18,6 @@ const LookNoise := preload("res://gameplay/feel/gate_look_noise.gd")
 const ART: float = 1.0 / float(ArtDetail.DETAIL)
 ## How tall the far wall's face shows under the far lip (world pixels; less on a shallow hole).
 const FACE: float = 6.0
-## The lip's stones: one every LIP_EVERY world pixels along each edge.
-const LIP_EVERY: float = 3.0
 ## Loose stones by the rim, and motes rising.
 const RUBBLE: int = 8
 const MOTES: int = 12
@@ -31,7 +29,7 @@ var stone: PackedColorArray = Palette.shades_of(&"stone")
 var bone: PackedColorArray = Palette.shades_of(&"bone")
 var outline: Color = Palette.OUTLINE
 
-## The pit (the doorway's floor) and the way along the bridge.
+## The pit (the doorway's floor) and the seed its motes are laid from.
 var _pit: Rect2 = Rect2()
 var _seed: int = 0
 ## The lip's stones (rectangles) round the edge, the rubble by it, and the cracks' starts and runs.
@@ -43,9 +41,9 @@ var _crack_ways: PackedVector2Array = PackedVector2Array()
 
 
 ## Lays the pit on `pit` (the doorway's floor), along `way`, from `seed`.
-func lay(pit: Rect2, way: Vector2, seed: int) -> void:
+func lay(pit: Rect2, way: Vector2, noise_seed: int) -> void:
 	_pit = pit
-	_seed = seed
+	_seed = noise_seed
 	_lip.clear()
 	_lip_shade.clear()
 	_rubble.clear()
@@ -63,9 +61,9 @@ func lay(pit: Rect2, way: Vector2, seed: int) -> void:
 		var at: float = 0.0
 		var k: int = 0
 		while at < length:
-			var long: float = minf(snappedf(lerpf(1.5, 4.5, LookNoise.unit(seed, edge, k * 2)), ART), length - at)
-			var over: float = snappedf(lerpf(ART, ART * 6.0, pow(LookNoise.unit(seed, edge, k * 2 + 1), 1.5)), ART)
-			if LookNoise.unit(seed, edge, k * 2 + 7) < 0.15:
+			var long: float = minf(snappedf(lerpf(1.5, 4.5, LookNoise.unit(noise_seed, edge, k * 2)), ART), length - at)
+			var over: float = snappedf(lerpf(ART, ART * 6.0, pow(LookNoise.unit(noise_seed, edge, k * 2 + 1), 1.5)), ART)
+			if LookNoise.unit(noise_seed, edge, k * 2 + 7) < 0.15:
 				# Crumbled away here: a gap in the lip.
 				at += long
 				k += 1
@@ -83,10 +81,10 @@ func lay(pit: Rect2, way: Vector2, seed: int) -> void:
 			k += 1
 	for r in RUBBLE:
 		var side: float = -1.0 if r % 2 == 0 else 1.0
-		var on: float = LookNoise.unit(seed, r, 30)
+		var on: float = LookNoise.unit(noise_seed, r, 30)
 		var middle: Vector2 = pit.get_center() + across * (on - 0.5) * pit.size.dot(across) * 0.9
-		var out: Vector2 = middle + along * side * (pit.size.dot(along) * 0.5 + lerpf(1.0, 3.0, LookNoise.unit(seed, r, 31)))
-		var size: float = snappedf(lerpf(1.0, 2.0, LookNoise.unit(seed, r, 32)), ART)
+		var out: Vector2 = middle + along * side * (pit.size.dot(along) * 0.5 + lerpf(1.0, 3.0, LookNoise.unit(noise_seed, r, 31)))
+		var size: float = snappedf(lerpf(1.0, 2.0, LookNoise.unit(noise_seed, r, 32)), ART)
 		_rubble.append(Rect2(out.snapped(Vector2(ART, ART)), Vector2(size, size * 0.75).snapped(Vector2(ART, ART))))
 
 
@@ -108,6 +106,7 @@ func _draw_depth(canvas: CanvasItem) -> void:
 	var rows: int = int(face / ART)
 	for row in rows:
 		var t: float = float(row) / float(rows)
+		# A wall's top falling into the dark: the one gradient a room's void may have (docs/STYLE.md, "Rooms").
 		var colour: Color = stone[1].lerp(stone[0], minf(t * 2.0, 1.0)).lerp(outline, t * t)
 		canvas.draw_rect(Rect2(_pit.position + Vector2(0.0, float(row) * ART), Vector2(_pit.size.x, ART)), colour)
 	# The face's courses: a joint every few art pixels, staggered by row.

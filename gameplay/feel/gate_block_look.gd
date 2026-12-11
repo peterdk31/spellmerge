@@ -10,8 +10,8 @@ extends RefCounted
 ##   docs/STYLE.md "The view").
 ## - **Moving** (a cell over `GateBandLooks.SLIDE_SECONDS`, eased): grooves scraped into the floor
 ##   behind it (kept once it stops), and dust thrown from its trailing foot and its sides.
-## - **Settling** (`settle` 1 ... 0 as it stops): it drops the last art pixel onto the floor with a
-##   puff of dust round its foot.
+## - **Settling** (`settle` 1 ... 0 as it stops): a last heave up an art pixel and back down onto
+##   the floor, with a puff of dust round its foot.
 ##
 ## Drawn in world space; every piece is an axis-aligned rectangle of whole art pixels at rest (2x
 ## detail), moving by sub-pixels as it slides (docs/STYLE.md, "Smooth"). Laid once from the band's
@@ -23,12 +23,14 @@ const LookNoise := preload("res://gameplay/feel/gate_look_noise.gd")
 const ART: float = 1.0 / float(ArtDetail.DETAIL)
 ## The block's front face's height (world pixels): the top face is the rest.
 const FRONT: float = 3.0
-## How deep a rubble stone may be laid in from its cell, and its size (world pixels).
+## The rubble's cell pitch (a stone laid somewhere in each), and the pebbles between (world pixels).
 const RUBBLE_CELL: float = 5.0
 const PEBBLES: int = 10
 ## The glyph's arrows: each half of the shaft and the barbs of each head (art pixels).
 const SHAFT: int = 9
 const BARBS: int = 3
+## The glyph's two arrows' ways.
+const SIDES: PackedFloat32Array = [-1.0, 1.0]
 ## Dust motes a slide throws, and how far (world pixels).
 const DUST: int = 12
 const DUST_REACH: float = 6.0
@@ -49,27 +51,27 @@ var _pebbles: PackedVector2Array = PackedVector2Array()
 
 
 ## Lays the rubble on `floor` (the doorway's floor) round the block's `gap`, along `way`, from `seed`.
-func lay(floor: Rect2, gap: Rect2, way: Vector2, seed: int) -> void:
-	_floor = floor
+func lay(doorway: Rect2, gap: Rect2, way: Vector2, noise_seed: int) -> void:
+	_floor = doorway
 	_gap = gap
 	_way = way
 	_stones.clear()
 	_stone_shade.clear()
 	# A stone a cell, rows staggered, each its own size and shade and laid anywhere in its cell (and a
 	# little past it, so they pile); a few cells left for pebbles.
-	var y: float = floor.position.y - 1.0
+	var y: float = doorway.position.y - 1.0
 	var row: int = 0
-	while y < floor.end.y:
-		var x: float = floor.position.x - (RUBBLE_CELL * 0.5 if row % 2 == 1 else 1.0)
+	while y < doorway.end.y:
+		var x: float = doorway.position.x - (RUBBLE_CELL * 0.5 if row % 2 == 1 else 1.0)
 		var column: int = 0
-		while x < floor.end.x:
-			var roll: float = LookNoise.unit(seed, row, column * 5 + 4)
+		while x < doorway.end.x:
+			var roll: float = LookNoise.unit(noise_seed, row, column * 5 + 4)
 			if roll > 0.12:
-				var w: float = snappedf(lerpf(3.0, 6.5, LookNoise.unit(seed, row, column * 5)), ART)
-				var h: float = snappedf(lerpf(2.5, 5.0, LookNoise.unit(seed, row, column * 5 + 1)), ART)
-				var jitter := Vector2(LookNoise.unit(seed, row, column * 5 + 2), LookNoise.unit(seed, row, column * 5 + 3))
+				var w: float = snappedf(lerpf(3.0, 6.5, LookNoise.unit(noise_seed, row, column * 5)), ART)
+				var h: float = snappedf(lerpf(2.5, 5.0, LookNoise.unit(noise_seed, row, column * 5 + 1)), ART)
+				var jitter := Vector2(LookNoise.unit(noise_seed, row, column * 5 + 2), LookNoise.unit(noise_seed, row, column * 5 + 3))
 				var at := Vector2(x, y) + (Vector2(RUBBLE_CELL, RUBBLE_CELL) - Vector2(w, h)) * jitter
-				var piece: Rect2 = Rect2(at.snapped(Vector2(ART, ART)), Vector2(w, h)).intersection(floor)
+				var piece: Rect2 = Rect2(at.snapped(Vector2(ART, ART)), Vector2(w, h)).intersection(doorway)
 				if not piece.intersects(gap) and piece.size.x >= 1.0 and piece.size.y >= 1.0:
 					_stones.append(piece)
 					_stone_shade.append(0 if roll < 0.35 else 1)
@@ -79,7 +81,7 @@ func lay(floor: Rect2, gap: Rect2, way: Vector2, seed: int) -> void:
 		row += 1
 	_pebbles.resize(PEBBLES)
 	for p in PEBBLES:
-		_pebbles[p] = (floor.position + floor.size * Vector2(LookNoise.unit(seed, p, 40), LookNoise.unit(seed, p, 41))).snapped(Vector2(ART, ART))
+		_pebbles[p] = (doorway.position + doorway.size * Vector2(LookNoise.unit(noise_seed, p, 40), LookNoise.unit(noise_seed, p, 41))).snapped(Vector2(ART, ART))
 
 
 ## Draws the rubble and the block on `canvas`: the block `slid` cells along the way as drawn (eased,
@@ -116,8 +118,7 @@ func _draw_rubble(canvas: CanvasItem) -> void:
 
 ## The grooves the block has scraped from its gap to where it stands, and the floor it bared.
 func _draw_scrapes(canvas: CanvasItem, block: Rect2) -> void:
-	var from: Rect2 = _gap
-	var span: Rect2 = from.merge(block)
+	var span: Rect2 = _gap.merge(block)
 	if span.size.is_equal_approx(block.size):
 		return
 	var across := Vector2(absf(_way.y), absf(_way.x))
@@ -132,10 +133,10 @@ func _draw_scrapes(canvas: CanvasItem, block: Rect2) -> void:
 
 
 func _draw_block(canvas: CanvasItem, block: Rect2, settle: float) -> void:
-	# Settling: it lifts an art pixel and drops onto the floor.
+	# Settling: a last heave, up an art pixel and down onto the floor again.
 	var lift: float = ART * sin(PI * clampf(settle, 0.0, 1.0)) * 1.5
 	var at: Rect2 = Rect2(block.position - Vector2(0.0, lift), block.size)
-	# The shadow it casts down and right, tighter as it drops.
+	# The shadow it casts down and right, reaching further while it heaves up.
 	canvas.draw_rect(Rect2(block.position + Vector2(ART * 3.0, ART * 3.0) + Vector2(lift, lift), block.size), Color(outline, 0.55))
 	var top := Rect2(at.position, Vector2(at.size.x, at.size.y - FRONT))
 	var face := Rect2(Vector2(at.position.x, top.end.y), Vector2(at.size.x, FRONT))
@@ -160,12 +161,12 @@ func _draw_block(canvas: CanvasItem, block: Rect2, settle: float) -> void:
 	# A crack from the bottom-left of the top face.
 	var crack: Vector2 = top.position + Vector2(ART * 2.0, top.size.y - ART * 2.0)
 	for step in 4:
-		canvas.draw_rect(Rect2(crack + Vector2(ART * float(step), -ART * float(step / 2)), Vector2(ART, ART)), stone[0])
+		canvas.draw_rect(Rect2(crack + Vector2(ART * float(step), -ART * float(floori(float(step) * 0.5))), Vector2(ART, ART)), stone[0])
 	# The front face: darker, lit along its top edge, darkest at its foot, moss at its foot.
 	canvas.draw_rect(face, stone[0])
 	canvas.draw_rect(Rect2(face.position + Vector2(ART, 0.0), Vector2(face.size.x - ART * 2.0, ART)), stone[1])
 	for line in 3:
-		canvas.draw_rect(Rect2(face.position + Vector2(face.size.x * (0.25 + 0.25 * float(line)), ART * 2.0), Vector2(ART, face.size.y - ART * 3.0)), outline.lerp(stone[0], 0.5))
+		canvas.draw_rect(Rect2(face.position + Vector2(face.size.x * (0.25 + 0.25 * float(line)), ART * 2.0), Vector2(ART, face.size.y - ART * 3.0)), outline)
 	canvas.draw_rect(Rect2(face.position + Vector2(ART, face.size.y - ART), Vector2(ART * 4.0, ART)), leaf[0])
 	canvas.draw_rect(Rect2(face.position + Vector2(face.size.x - ART * 6.0, face.size.y - ART), Vector2(ART * 3.0, ART)), leaf[0])
 
@@ -175,7 +176,8 @@ func _draw_block(canvas: CanvasItem, block: Rect2, settle: float) -> void:
 func _draw_glyph(canvas: CanvasItem, middle: Vector2) -> void:
 	var along := Vector2(absf(_way.x), absf(_way.y))
 	var across := Vector2(along.y, along.x)
-	for side: float in [-1.0, 1.0]:
+	for s in 2:
+		var side: float = SIDES[s]
 		# The shaft's half, its tip, then the head's barbs widening back from the tip.
 		for step in SHAFT:
 			_groove(canvas, middle + along * side * ART * float(step))

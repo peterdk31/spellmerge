@@ -79,7 +79,7 @@ func _draw_bowl(canvas: CanvasItem, o: Vector2, lit: float) -> void:
 	canvas.draw_rect(bowl.grow(ART), outline)
 	canvas.draw_rect(rim.grow(ART), outline)
 	canvas.draw_rect(bowl, stone[0])
-	canvas.draw_rect(Rect2(bowl.position + Vector2(0.0, bowl.size.y - ART), Vector2(bowl.size.x, ART)), outline.lerp(stone[0], 0.4))
+	canvas.draw_rect(Rect2(bowl.position + Vector2(0.0, bowl.size.y - ART), Vector2(bowl.size.x, ART)), outline)
 	# The bowl's iron bands, lit from the top-left.
 	canvas.draw_rect(Rect2(bowl.position + Vector2(ART, ART), Vector2(ART, bowl.size.y - ART * 2.0)), stone[1])
 	canvas.draw_rect(Rect2(bowl.position + Vector2(bowl.size.x * 0.5, ART), Vector2(ART, bowl.size.y - ART * 2.0)), stone[1].lerp(stone[0], 0.5))
@@ -91,7 +91,7 @@ func _draw_bowl(canvas: CanvasItem, o: Vector2, lit: float) -> void:
 	canvas.draw_rect(coals.grow(ART), outline)
 	for c in int(coals.size.x / ART):
 		var ash: bool = COAL_ASH[c % COAL_ASH.size()] != 0
-		var cold: Color = stone[2].lerp(stone[1], 0.5) if ash else oil[0]
+		var cold: Color = stone[1] if ash else oil[0]
 		var hot: Color = spark[1] if ash else fire[1]
 		var top: Color = stone[1] if COAL_TOP[c % COAL_TOP.size()] != 0 else oil[0]
 		var x: float = coals.position.x + float(c) * ART

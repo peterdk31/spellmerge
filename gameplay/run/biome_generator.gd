@@ -148,8 +148,9 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 ## first biome's keys are the ones `generate` always rolled. A biome entered from another (`entrance`:
 ## every biome past the first) keeps a socket of its start room free, its way out clear of every room
 ## and bridge (`Growth.entrance`), for the world's main join to meet. `remade`: how many times the world
-## made it afresh for want of a place beside another biome (each time under keys of its own).
-static func made_biome(definition: RunDefinition, index: int, content: RunContent, shapes: Dictionary, sim: Sim, players: int = 1, entrance: bool = false, remade: int = 0) -> BiomeMap:
+## made it afresh for want of a place beside another biome (each time under keys of its own). `tables`:
+## the book of `GrowthTables` a world's making shares (`WorldGenerator.generate`; empty: this call's).
+static func made_biome(definition: RunDefinition, index: int, content: RunContent, shapes: Dictionary, sim: Sim, players: int = 1, entrance: bool = false, remade: int = 0, tables: Dictionary = {}) -> BiomeMap:
 	var map := BiomeMap.new()
 	var rules: MapRules = definition.biomes[index]
 	map.biome = rules.biome
@@ -157,7 +158,7 @@ static func made_biome(definition: RunDefinition, index: int, content: RunConten
 		return _start_alone(definition, rules, content, shapes, sim, players)
 	var why: String = ""
 	for tried in ATTEMPTS:
-		var tried_map: Array = _attempt(definition, rules, content, shapes, sim, players, entrance, BIOME_PURPOSES, dice_attempt(index, tried, remade))
+		var tried_map: Array = _attempt(definition, rules, content, shapes, sim, players, entrance, BIOME_PURPOSES, dice_attempt(index, tried, remade), tables)
 		if tried_map[0] != null:
 			return tried_map[0]
 		why = tried_map[1]
@@ -169,13 +170,13 @@ static func made_biome(definition: RunDefinition, index: int, content: RunConten
 ## its own `rules` (a biome's `MapRules.pocket_rules`) as a biome's is, but under purposes of its own
 ## (POCKET_PURPOSES: `pocket` and its kin), each try keyed by `key` (its source's, `PocketMaker.key_of`)
 ## so a pocket's rolls never shift a biome's or another pocket's. Its first room is where its portal
-## lands; no entrance is kept (nothing joins it).
-static func made_pocket(definition: RunDefinition, rules: MapRules, key: int, content: RunContent, shapes: Dictionary, sim: Sim, players: int = 1) -> BiomeMap:
+## lands; no entrance is kept (nothing joins it). `tables` as `made_biome`'s.
+static func made_pocket(definition: RunDefinition, rules: MapRules, key: int, content: RunContent, shapes: Dictionary, sim: Sim, players: int = 1, tables: Dictionary = {}) -> BiomeMap:
 	var map := BiomeMap.new()
 	map.biome = rules.biome
 	var why: String = ""
 	for tried in ATTEMPTS:
-		var tried_map: Array = _attempt(definition, rules, content, shapes, sim, players, false, POCKET_PURPOSES, key * ATTEMPTS + tried)
+		var tried_map: Array = _attempt(definition, rules, content, shapes, sim, players, false, POCKET_PURPOSES, key * ATTEMPTS + tried, tables)
 		if tried_map[0] != null:
 			return tried_map[0]
 		why = tried_map[1]
@@ -185,9 +186,10 @@ static func made_pocket(definition: RunDefinition, rules: MapRules, key: int, co
 
 ## One try at a map by `rules` under `purposes` (the map's, its secret ways', its replaced rooms' and
 ## its gates', in that order) keyed by `attempt`: [the map made, filled and gated, ""], or [null, why].
-static func _attempt(definition: RunDefinition, rules: MapRules, content: RunContent, shapes: Dictionary, sim: Sim, players: int, entrance: bool, purposes: Array[StringName], attempt: int) -> Array:
+## Its growth's tables from the book `tables` (`GrowthTables.of`).
+static func _attempt(definition: RunDefinition, rules: MapRules, content: RunContent, shapes: Dictionary, sim: Sim, players: int, entrance: bool, purposes: Array[StringName], attempt: int, tables: Dictionary) -> Array:
 	var dice := MapDice.new(sim, purposes[0], attempt, Step.size())
-	var growth := Growth.new(rules, content, shapes, dice)
+	var growth := Growth.new(rules, content, shapes, dice, GrowthTables.of(tables, rules, content, shapes))
 	growth.entrance = entrance
 	growth.secret_dice = MapDice.new(sim, purposes[1], attempt, 1)
 	growth.replace_dice = MapDice.new(sim, purposes[2], attempt, 1)
@@ -212,14 +214,21 @@ static func _attempt(definition: RunDefinition, rules: MapRules, content: RunCon
 ## `start`'s (its template, mirroring and kept socket `entrance_socket`) is taken, so the world's main
 ## join still meets it; null when none is. The start biome is never made so: its maps stay as they are.
 ## Its tries are taken from `from_try` on; the try that made it is in `made_try` (one past for the next).
-static func grown_toward(definition: RunDefinition, index: int, content: RunContent, shapes: Dictionary, sim: Sim, players: int, remade: int, start: BiomeMap, entrance_socket: int, targets: Dictionary, avoid_rooms: Array[Rect2], avoid_pieces: Array[Rect2], from_try: int = 0, made_try: PackedInt32Array = PackedInt32Array()) -> BiomeMap:
+## A try whose start room is not `start`'s is passed over before it grows: its start room is rolled by
+## the first rolls of its PLACE step alone (`start_rolled`), so the maps made are the ones a whole growth
+## of every try made. `tables` as `made_biome`'s.
+static func grown_toward(definition: RunDefinition, index: int, content: RunContent, shapes: Dictionary, sim: Sim, players: int, remade: int, start: BiomeMap, entrance_socket: int, targets: Dictionary, avoid_rooms: Array[Rect2], avoid_pieces: Array[Rect2], from_try: int = 0, made_try: PackedInt32Array = PackedInt32Array(), tables: Dictionary = {}) -> BiomeMap:
 	var rules: MapRules = definition.biomes[index]
 	if rules.start_only() or start == null or not start.is_made():
 		return null
+	var want_start: Array = [start.room_templates[0], start.room_mirrors[0], entrance_socket]
+	var hosts: Array[RoomBase] = start_hosts(rules, content, shapes, true)
 	for tried in range(from_try, ATTEMPTS):
 		var attempt: int = dice_attempt(index, tried, remade)
+		if start_rolled(hosts, shapes, MapDice.new(sim, PURPOSE, attempt, Step.size()), true) != want_start:
+			continue
 		var dice := MapDice.new(sim, PURPOSE, attempt, Step.size())
-		var growth := Growth.new(rules, content, shapes, dice)
+		var growth := Growth.new(rules, content, shapes, dice, GrowthTables.of(tables, rules, content, shapes))
 		growth.entrance = true
 		growth.secret_dice = MapDice.new(sim, SECRET_PURPOSE, attempt, 1)
 		growth.replace_dice = MapDice.new(sim, REPLACE_PURPOSE, attempt, 1)
@@ -227,7 +236,7 @@ static func grown_toward(definition: RunDefinition, index: int, content: RunCont
 		growth.avoid_rooms = avoid_rooms
 		growth.avoid_pieces = avoid_pieces
 		growth.target_pull = TARGET_PULL
-		growth.want_start = [start.room_templates[0], start.room_mirrors[0], entrance_socket]
+		growth.want_start = want_start
 		if growth.grow() != "":
 			continue
 		var made: BiomeMap = growth.to_map()
@@ -246,6 +255,24 @@ static func grown_toward(definition: RunDefinition, index: int, content: RunCont
 ## map never shifts another's rolls).
 static func dice_attempt(index: int, tried: int, remade: int = 0) -> int:
 	return (index + remade * WorldRules.MOST_BIOMES) * ATTEMPTS + tried
+
+
+## The templates a start room by `rules` may be (`Growth._place_start`): those hosting the start kind,
+## with two sockets for a biome entered from another (`entrance`: one kept for the way in).
+static func start_hosts(rules: MapRules, content: RunContent, shapes: Dictionary, entrance: bool) -> Array[RoomBase]:
+	return rules.biome_templates(content, shapes, rules.start_kind, 2 if entrance else 1)
+
+
+## The start room an attempt rolls by `dice` (its PLACE step's first rolls, made before any other of
+## that step) among `hosts` (`start_hosts`): [its template, its mirroring, the socket kept for the way
+## in (-1 without `entrance`)]; empty when there is no host.
+static func start_rolled(hosts: Array[RoomBase], shapes: Dictionary, dice: MapDice, entrance: bool) -> Array:
+	if hosts.is_empty():
+		return []
+	var host: RoomBase = hosts[dice.below(Step.PLACE, hosts.size())]
+	var mirror: int = PieceShape.MIRRORINGS[dice.below(Step.PLACE, PieceShape.MIRRORINGS.size())]
+	var socket: int = dice.below(Step.PLACE, (shapes[host.id] as PieceShape).sockets()) if entrance else -1
+	return [host.id, mirror, socket]
 
 
 ## What breaks `rules` in `map` (made of `content`, with `shapes`), one line each; empty for a map
@@ -779,7 +806,7 @@ class Growth:
 	var loops_known: Dictionary = {}
 	## The longest a bridge reaches across the void, in pixels.
 	var reach: float = 0.0
-	## The compact pull's table (`_add_pockets`): templates by how two of their sockets stand apart.
+	## The compact pull's table (`GrowthTables`): templates by how two of their sockets stand apart.
 	var pockets: Dictionary = {}
 	var pocket_reach: float = 0.0
 	## The biome's lines by kind.
@@ -808,21 +835,22 @@ class Growth:
 	## mirroring and its kept socket (empty: any).
 	var want_start: Array = []
 
-	func _init(of_rules: MapRules, of_content: RunContent, of_shapes: Dictionary, of_dice: MapDice) -> void:
+	## A growth by `of_rules`, its tables (`GrowthTables`: the crossings, the pockets' table, ...)
+	## `of_tables`, worked out afresh when null.
+	func _init(of_rules: MapRules, of_content: RunContent, of_shapes: Dictionary, of_dice: MapDice, of_tables: GrowthTables = null) -> void:
 		rules = of_rules
 		content = of_content
 		shapes = of_shapes
 		dice = of_dice
-		for walkway: RoomBase in rules.biome_walkways(content, shapes):
-			_add_crossings(walkway.id, crossings)
-		for seam: RoomBase in rules.biome_seams(content, shapes):
-			_add_crossings(seam.id, seam_crossings)
-		for facing: Array in crossings:
-			for crossing: Crossing in facing:
-				if crossing.span != crossing.span.round():
-					whole_spans = false
-				reach = maxf(reach, maxf(absf(crossing.span.x), absf(crossing.span.y)))
-		_add_pockets()
+		var tables: GrowthTables = of_tables if of_tables != null else GrowthTables.new(rules, content, shapes)
+		mirrored = tables.mirrored
+		crossings = tables.crossings
+		seam_crossings = tables.seam_crossings
+		whole_spans = tables.whole_spans
+		reach = tables.reach
+		pockets = tables.pockets
+		pocket_reach = tables.pocket_reach
+		lines_by_kind = tables.lines_by_kind
 
 	## Grows the map: "" when it is made, else why not.
 	func grow() -> String:
@@ -1139,14 +1167,12 @@ class Growth:
 
 	## The start room: a template hosting the start kind, any mirroring, at (0, 0).
 	func _place_start() -> String:
-		var hosts: Array[RoomBase] = rules.biome_templates(content, shapes, rules.start_kind, 2 if entrance else 1)
-		if hosts.is_empty():
+		var start: Array = BiomeGenerator.start_rolled(BiomeGenerator.start_hosts(rules, content, shapes, entrance), shapes, dice, entrance)
+		if start.is_empty():
 			return "no start room%s." % (" with two sockets (one kept for the way in)" if entrance else "")
-		var host: RoomBase = hosts[dice.below(Step.PLACE, hosts.size())]
-		var mirror: int = PieceShape.MIRRORINGS[dice.below(Step.PLACE, PieceShape.MIRRORINGS.size())]
-		_add_room(host.id, mirror, Vector2.ZERO, null, rules.start_kind, 0)
+		_add_room(start[0], start[1], Vector2.ZERO, null, rules.start_kind, 0)
 		if entrance:
-			_keep_entrance(dice.below(Step.PLACE, room_shapes[0].sockets()))
+			_keep_entrance(start[2])
 		return ""
 
 	## The start room's socket `socket` kept free for the world's main join, and everything past it
@@ -1369,35 +1395,6 @@ class Growth:
 							return true
 		return false
 
-	## Every room template of the biome a pocket may take (two sockets or more, hosting a kind that is
-	## no dead end), by how two of its sockets stand apart in each mirroring: `pockets`, keyed by
-	## (the second's place less the first's, the first's facing, the second's), each [its id, the
-	## first socket's place in it, its size]; `pocket_reach`, the farthest two sockets stand apart.
-	func _add_pockets() -> void:
-		for rule: KindRule in rules.biome_lines(content, shapes):
-			lines_by_kind[rule.kind] = rule
-		for room: RoomBase in content.rooms:
-			if room.biome != rules.biome or room.walkway or not shapes.has(room.id):
-				continue
-			var opens: bool = false
-			for kind: StringName in room.kinds:
-				var line: KindRule = lines_by_kind.get(kind) as KindRule
-				if line != null and not (line.dead_end or line.stands_deepest()) and kind != rules.start_kind:
-					opens = true
-			if not opens or (shapes[room.id] as PieceShape).sockets() < 2:
-				continue
-			for mirror: int in PieceShape.MIRRORINGS:
-				var shape: PieceShape = _shape(room.id, mirror)
-				for a in shape.sockets():
-					for b in shape.sockets():
-						if a == b:
-							continue
-						var apart: Vector2 = shape.socket_at[b] - shape.socket_at[a]
-						pocket_reach = maxf(pocket_reach, maxf(absf(apart.x), absf(apart.y)) + 2.0 * reach)
-						var key := Vector4i(roundi(apart.x), roundi(apart.y), shape.socket_facing[a], shape.socket_facing[b])
-						var fits: Array = pockets.get_or_add(key, [])
-						fits.append([room.id, shape.socket_at[a], shape.size])
-
 	## True when a room at `rect` keeps `MapRules.room_gap` clear of every room placed but `touching`,
 	## which it may touch but not overlap (wall to wall; -1: none).
 	func _room_clear(rect: Rect2, touching: int = -1) -> bool:
@@ -1595,12 +1592,6 @@ class Growth:
 	## How many bridges step 5b would still add (none for a map it finished).
 	func joins_left() -> int:
 		return _joins_kept().size()
-
-	## The crossings of walkway `id` into `into` (`crossings` or `seam_crossings`): for each of its
-	## mirrorings and each end, the facing of the room socket that end meets, grouped where they place
-	## the bridge alike.
-	func _add_crossings(id: StringName, into: Array) -> void:
-		BiomeGenerator.add_crossings(id, shapes, mirrored, into)
 
 	# --- Step 5: the loops ---------------------------------------------------------------------
 

@@ -255,7 +255,6 @@ func test_the_same_seed_gives_the_same_staffs_and_a_snapshot_keeps_them() -> voi
 	_rewards.altars.clear()
 	_rewards._offers.clear()
 	_rewards._staff_rolls.fill(0)
-	_rewards.altars._staff_rolls = 0
 	check_equal(snapshot.restore({"rewards": _rewards}), PackedStringArray(), "restored")
 	check_equal([_chest_staffs(), _shop_staffs()], first, "through a snapshot")
 	_chest(9)

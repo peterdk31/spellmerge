@@ -58,10 +58,10 @@ const COVER_FOLDER: StringName = &"cover"
 ## The purpose of a spread's roll (`Sim.chance`).
 const SPREAD: StringName = CoverRoom.SPREAD
 
-## Not state: services, the world's pieces' layouts (from `room_built`), and scratch emptied within a
-## step (core/sim/README.md).
+## Not state: services, the world's pieces' layouts (from `room_built`), each template's cover (a
+## cache), and scratch emptied within a step (core/sim/README.md).
 const DERIVED: Array[StringName] = [
-	&"events", &"actors", &"registry", &"projectiles", &"sim", &"layout", &"_layouts", &"_given", &"_use_given",
+	&"events", &"actors", &"registry", &"projectiles", &"sim", &"layout", &"_layouts", &"_templates", &"_given", &"_use_given",
 	&"_ids", &"_next_ids", &"_next_keys", &"_next_left", &"_pass_room", &"_pass_any",
 ]
 
@@ -81,6 +81,8 @@ var layout: CoverLayout:
 ## Each piece's cover as laid (`room_built`), by its number: the world's laid last (a new world's
 ## first piece, FIRST_ROOM, begins the list again).
 var _layouts: Array[CoverLayout] = []
+## Each template's cover, worked out once (`CoverTemplates`).
+var _templates: CoverTemplates = CoverTemplates.new()
 ## Kinds given instead of the registry's (`use_kinds`: tests, before the game has cover of its own).
 var _given: Array[CoverKind] = []
 var _use_given: bool = false
@@ -288,7 +290,7 @@ func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void
 ## then every cell not at rest told to the view.
 func _lay_piece(room_id: StringName, number: int, layout_root: Node) -> void:
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
-	var laid: CoverLayout = CoverLayout.of_piece(layout_root, room, kinds())
+	var laid: CoverLayout = _templates.cover_of(room_id, room, layout_root, kinds())
 	while _layouts.size() <= number:
 		_layouts.append(null)
 	_layouts[number] = laid

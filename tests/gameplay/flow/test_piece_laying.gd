@@ -353,6 +353,130 @@ func test_a_piece_awake_is_never_freed_and_one_asleep_after_its_wait() -> void:
 	check(rule.is_laid(0), "the party's own piece stays laid")
 
 
+## Laid early, one at a time (open-world OW10c): pieces in the band past LAY_DISTANCE are laid one at a
+## time, SPREAD_TICKS apart, the nearest first, never on a tick that lays what it must, and kept while
+## within the band; a piece within LAY_DISTANCE is laid at once whatever else waits.
+func test_pieces_in_the_early_band_are_laid_one_at_a_time_nearest_first() -> void:
+	var rule := PieceLaying.new()
+	var side: float = 100.0
+	var edge: float = PieceLaying.LAY_DISTANCE
+	# The body at x = 0; three pieces in the early band (nearest: 2, then 0, then 1), one past it.
+	var rects: Array[Rect2] = [
+		Rect2(edge + 120.0, 0.0, side, side),
+		Rect2(edge + 200.0, 0.0, side, side),
+		Rect2(edge + 40.0, 0.0, side, side),
+		Rect2(edge + PieceLaying.EARLY + 64.0, 0.0, side, side),
+	]
+	rule.begin(rects)
+	var at := PackedVector2Array([Vector2(0.0, 50.0)])
+	var none := PackedByteArray([0, 0, 0, 0])
+	var order: Array[int] = []
+	var laid_at: Array[int] = []
+	for tick in PieceLaying.SPREAD_TICKS * 4:
+		var was: PackedByteArray = rule.laid_set()
+		rule.step(at, none)
+		var now: PackedByteArray = rule.laid_set()
+		for piece in now.size():
+			if now[piece] != 0 and was[piece] == 0:
+				order.append(piece)
+				laid_at.append(tick)
+	check_equal(order, [2, 0, 1] as Array[int], "the nearest first, one at a time")
+	check_equal(laid_at, [0, PieceLaying.SPREAD_TICKS, PieceLaying.SPREAD_TICKS * 2] as Array[int], "SPREAD_TICKS apart")
+	check(not rule.is_laid(3), "one past the band is not laid")
+	for _tick in PieceLaying.UNLAY_TICKS + 4:
+		rule.step(at, none)
+	check(rule.is_laid(0) and rule.is_laid(1) and rule.is_laid(2), "kept laid while within the band")
+	# A piece within LAY_DISTANCE is laid at once, and the early one after it, SPREAD_TICKS on.
+	var must := PieceLaying.new()
+	must.begin([Rect2(edge - 200.0, 0.0, side, side), Rect2(edge + 40.0, 0.0, side, side)] as Array[Rect2])
+	check(must.step(at, PackedByteArray([0, 0])), "the laid set changed")
+	check(must.is_laid(0), "a piece within LAY_DISTANCE laid at once")
+	check(not must.is_laid(1), "the early one waits")
+	for _tick in PieceLaying.SPREAD_TICKS - 1:
+		must.step(at, PackedByteArray([0, 0]))
+	check(not must.is_laid(1), "for SPREAD_TICKS")
+	must.step(at, PackedByteArray([0, 0]))
+	check(must.is_laid(1), "and is laid then")
+	# Within LAY_DISTANCE while it waits: at once.
+	var dash := PieceLaying.new()
+	dash.begin([Rect2(edge + 40.0, 0.0, side, side), Rect2(edge + 80.0, 0.0, side, side)] as Array[Rect2])
+	dash.step(at, PackedByteArray([0, 0]))
+	check(dash.is_laid(0) and not dash.is_laid(1), "one laid early, the other waits")
+	dash.step(PackedVector2Array([Vector2(400.0, 50.0)]), PackedByteArray([0, 0]))
+	check(dash.is_laid(1), "a dash that brings it within LAY_DISTANCE lays it at once")
+
+
+## Freed one at a time (open-world OW10c): SPREAD_TICKS apart, the last by number whose count is up,
+## so a bridge goes before the rooms it keeps laid; every piece out of reach is freed in the end.
+func test_pieces_are_freed_one_at_a_time_a_bridge_before_its_rooms() -> void:
+	var rule := PieceLaying.new()
+	# Two rooms and the bridge between them, all far from where the body goes.
+	var rects: Array[Rect2] = [Rect2(0.0, 0.0, 300.0, 300.0), Rect2(400.0, 0.0, 300.0, 300.0), Rect2(300.0, 100.0, 100.0, 100.0)]
+	rule.begin(rects, PackedInt32Array([0, 1]), 2)
+	rule.want_near(PackedVector2Array([Vector2(350.0, 150.0)]))
+	check(rule.is_laid(0) and rule.is_laid(1) and rule.is_laid(2), "all laid round the party")
+	var away := PackedVector2Array([Vector2(50000.0, 0.0)])
+	var none := PackedByteArray([0, 0, 0])
+	var freed: Array[int] = []
+	var freed_at: Array[int] = []
+	for tick in PieceLaying.UNLAY_TICKS + PieceLaying.SPREAD_TICKS * 3:
+		var was: PackedByteArray = rule.laid_set()
+		rule.step(away, none)
+		var now: PackedByteArray = rule.laid_set()
+		for piece in now.size():
+			if was[piece] != 0 and now[piece] == 0:
+				freed.append(piece)
+				freed_at.append(tick)
+	check_equal(freed, [2, 1, 0] as Array[int], "the bridge first, then its rooms, the last by number first")
+	var first: int = PieceLaying.UNLAY_TICKS - 1
+	check_equal(freed_at, [first, first + PieceLaying.SPREAD_TICKS, first + PieceLaying.SPREAD_TICKS * 2] as Array[int], "SPREAD_TICKS apart")
+
+
+## A free never waits on the early lays (open-world OW10c): a walk lays one early every SPREAD_TICKS,
+## and a piece whose count is up is freed in the same laying, not after them.
+func test_a_free_is_not_kept_waiting_by_early_lays() -> void:
+	var rule := PieceLaying.new()
+	var edge: float = PieceLaying.LAY_DISTANCE
+	# Piece 0 is left behind; a row of pieces lies ahead in the band, one every 40 px.
+	var rects: Array[Rect2] = [Rect2(-50000.0, 0.0, 100.0, 100.0)]
+	for k in 60:
+		rects.append(Rect2(edge + 8.0 + 4.0 * k, 0.0, 4.0, 100.0))
+	rule.begin(rects)
+	rule.want_near(PackedVector2Array([Vector2(-50000.0, 50.0)]))
+	check(rule.is_laid(0), "the piece behind is laid")
+	var at := PackedVector2Array([Vector2(0.0, 50.0)])
+	var none := PackedByteArray()
+	none.resize(rects.size())
+	var freed_at: int = -1
+	for tick in PieceLaying.UNLAY_TICKS + PieceLaying.SPREAD_TICKS:
+		rule.step(at, none)
+		if freed_at < 0 and not rule.is_laid(0):
+			freed_at = tick
+	check(not rule.is_laid(rects.size() - 1), "pieces ahead still wait to be laid early")
+	check(freed_at >= PieceLaying.UNLAY_TICKS - 1 and freed_at < PieceLaying.UNLAY_TICKS - 1 + PieceLaying.SPREAD_TICKS, "the piece behind freed at the first slot after its count is up (tick %d)" % freed_at)
+
+
+## A room kept by a laid bridge that stays awake is never the one chosen to free, so the other pieces
+## whose counts are up are freed (the review's: it was chosen every slot and laid again at once).
+func test_a_room_a_bridge_keeps_never_holds_the_frees_back() -> void:
+	var rule := PieceLaying.new()
+	# Rooms 0 and 1 far off, room 2 and the bridge (3) from room 1 to room 2.
+	var rects: Array[Rect2] = [Rect2(0.0, 0.0, 300.0, 300.0), Rect2(20000.0, 0.0, 300.0, 300.0), Rect2(20400.0, 0.0, 300.0, 300.0), Rect2(20300.0, 100.0, 100.0, 100.0)]
+	rule.begin(rects, PackedInt32Array([1, 2]), 3)
+	rule.want_near(PackedVector2Array([Vector2(150.0, 150.0), Vector2(20350.0, 150.0)]))
+	check(rule.is_laid(0) and rule.is_laid(1) and rule.is_laid(2) and rule.is_laid(3), "all laid")
+	var away := PackedVector2Array([Vector2(-60000.0, 0.0)])
+	# The bridge counts out first, then stays awake (a shot in it) at its last tick.
+	var asleep := PackedByteArray([0, 0, 0, 1])
+	rule.out_ticks[3] = PieceLaying.UNLAY_TICKS - 1
+	var changes: int = 0
+	for _tick in PieceLaying.UNLAY_TICKS + PieceLaying.SPREAD_TICKS * 4:
+		if rule.step(away, asleep):
+			changes += 1
+	check(not rule.is_laid(0), "the far room is freed")
+	check(rule.is_laid(1) and rule.is_laid(2) and rule.is_laid(3), "the awake bridge and the rooms it keeps stay")
+	check_equal(changes, 1, "one laying, no other")
+
 func test_walking_the_row_lays_ahead_and_frees_behind_at_the_boundary() -> void:
 	var map: BiomeMap = _start_row()
 	var wizard := flow.get_wizard(0) as Actor
@@ -376,9 +500,26 @@ func test_walking_the_row_lays_ahead_and_frees_behind_at_the_boundary() -> void:
 				never_unlaid = false
 	check_equal(wizard.room, map.rooms() - 1, "the wizard went down the row (%d ticks)" % ticks)
 	check(not _laid.is_empty(), "pieces were laid ahead")
-	for _i in PieceLaying.UNLAY_TICKS + 4:
+	# Freed one at a time (open-world OW10c): SPREAD_TICKS more ticks for each piece.
+	for _i in PieceLaying.UNLAY_TICKS + 4 + flow.laying.pieces() * PieceLaying.SPREAD_TICKS:
 		tick.run(DT)
-	check(not _unlaid.is_empty() and not flow.biome.is_laid(0), "pieces behind were freed")
+	# Every piece out of the keeping reach (LAY_DISTANCE and the early band, open-world OW10c) freed,
+	# one a tick.
+	var out_of_reach: int = 0
+	var freed_all: bool = true
+	var ends: PackedInt32Array = flow.biome.bridge_ends()
+	var kept_ends: Array[int] = []
+	for bridge in map.bridges():
+		if flow.biome.is_laid(map.rooms() + bridge):
+			kept_ends.append_array([ends[bridge * 2], ends[bridge * 2 + 1]])
+	for piece in flow.laying.pieces():
+		var rect: Rect2 = flow.biome.piece_rects()[piece]
+		# A laid bridge keeps both its rooms laid.
+		if not kept_ends.has(piece) and not PieceLaying.reaches(wizard.local_place(), rect, PieceLaying.LAY_DISTANCE + PieceLaying.EARLY):
+			out_of_reach += 1
+			freed_all = freed_all and not flow.biome.is_laid(piece)
+	check(out_of_reach > 0 and not _unlaid.is_empty(), "pieces behind went out of reach and were freed (%d)" % out_of_reach)
+	check(freed_all, "every one out of reach")
 	check(_at_boundary, "every laying at a tick's boundary, never in a step")
 	check(never_unlaid, "the wizard never stood in a piece not laid")
 	check_equal(flow.biome.laid_set(), flow.laying.laid_set(), "the world lays what the laying says")

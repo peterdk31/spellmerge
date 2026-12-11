@@ -115,6 +115,11 @@ var _pending_head: int = 0
 var _pending_count: int = 0
 ## The corner the waiting stamps are kept from (the bounds'), and the first layer's size in world pixels.
 var _origin: Vector2 = Vector2.ZERO
+## What a biome's layers are masked by as each is made (`enter_places`): the walls' image, its
+## squares' side, and the grid whose places they are (fixed for the world).
+var _mask_walls: Image = null
+var _mask_step: float = 1.0
+var _mask_grid: RoomGrid = null
 var _size: Vector2i = Vector2i.ZERO
 var _z: int = 0
 ## The settle wheel: per slot its motes and how many; the last slot stamped (a slot number since
@@ -145,6 +150,10 @@ class Piece:
 	var live: bool = false
 	## Drawn on the screen (`set_layer_shown`), kept while the layer is not made yet.
 	var shown: bool = true
+	## A biome's place whose mask is made with its layer (`enter_places`; -1: none waits), and its
+	## corner's square on the walls' image.
+	var mask_place: int = -1
+	var mask_from: Vector2i = Vector2i.ZERO
 
 	## Its rect in the world.
 	func rect() -> Rect2:
@@ -224,6 +233,9 @@ func enter(bounds: Rect2, walls: Image, cell: float) -> void:
 	piece.origin = _origin
 	if piece.sprite != null:
 		piece.sprite.position = _origin
+	piece.mask_place = -1
+	_mask_walls = null
+	_mask_grid = null
 	_mask(piece, walls, cell, walls != null and not walls.is_empty())
 	_first_is(piece)
 	clear()
@@ -232,7 +244,9 @@ func enter(bounds: Rect2, walls: Image, cell: float) -> void:
 ## A biome (`enter_places`): a layer a place of `grid` (its rect, at most MAX_SIDE each way, its
 ## corner on the `cell` squares of `walls` from the corner of `bounds`), each masked by the walls and
 ## by the floor its place does not hold (`grid.place_at` of each square's middle), and wipe them all.
-## With no place it is `enter`. The last biome's layers are freed; each is made at its first mark.
+## With no place it is `enter`. The last biome's layers are freed; each is made at its first mark, and
+## its mask with it (`_mask_waiting`: a world's hundred places masked at once took most of a run's
+## start's room entry, open-world OW10c), from `walls` and the grid's places, both fixed for the world.
 func enter_places(bounds: Rect2, walls: Image, cell: float, grid: RoomGrid) -> void:
 	if grid == null or grid.places() == 0:
 		enter(bounds, walls, cell)
@@ -242,6 +256,9 @@ func enter_places(bounds: Rect2, walls: Image, cell: float, grid: RoomGrid) -> v
 	var count: int = grid.places()
 	_fit_pieces(count)
 	var step: float = maxf(cell, 1.0)
+	_mask_walls = walls
+	_mask_step = step
+	_mask_grid = grid
 	for place in count:
 		var rect: Rect2 = grid.place_rect(place)
 		# On the walls' squares from the bounds' corner, so a layer's mask texel is a wall cell.
@@ -254,7 +271,8 @@ func enter_places(bounds: Rect2, walls: Image, cell: float, grid: RoomGrid) -> v
 		piece.size = size
 		piece.origin = corner
 		piece.shown = true
-		_mask(piece, _place_mask(walls, Vector2i(low), size, step, grid, place, corner), step, true)
+		piece.mask_place = place
+		piece.mask_from = Vector2i(low)
 	_first_is(_pieces[0])
 	clear()
 
@@ -346,6 +364,14 @@ func _mask(piece: Piece, mask: Image, cell: float, known: bool) -> void:
 	piece.material.set_shader_parameter(&"floor_mask", ImageTexture.create_from_image(shown))
 	piece.material.set_shader_parameter(&"mask_size", Vector2(shown.get_width(), shown.get_height()) if known else Vector2(1.0e6, 1.0e6))
 	piece.material.set_shader_parameter(&"mask_cell", cell)
+
+
+## `piece`'s mask made, if it waits for its layer (`enter_places`).
+func _mask_waiting(piece: Piece) -> void:
+	if piece.mask_place < 0 or _mask_grid == null:
+		return
+	_mask(piece, _place_mask(_mask_walls, piece.mask_from, piece.size, _mask_step, _mask_grid, piece.mask_place, piece.origin), _mask_step, true)
+	piece.mask_place = -1
 
 
 ## The mask of place `place`'s layer: `size` world pixels at `corner` (the `walls` square `from`, each
@@ -677,6 +703,7 @@ func _take_kinds(kinds: Array[MarkKind]) -> void:
 ## sprite showing it (the old ones freed).
 func _make_layer(piece: Piece, size: Vector2i) -> void:
 	_free_layer(piece)
+	_mask_waiting(piece)
 	var named: String = "" if _pieces.find(piece) <= 0 else str(_pieces.find(piece))
 	var viewport := SubViewport.new()
 	viewport.name = "Layer" + named

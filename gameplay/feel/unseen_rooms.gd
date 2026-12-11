@@ -155,7 +155,7 @@ func _switch(place: int, state: int, marks: MarksScript, regions: MoteRegionsScr
 		marks.set_layer_shown(place, ground)
 	if regions != null:
 		regions.set_region_shown(place + 1, shown)
-	var room: Node = cover.view_of(place) if cover != null else null
+	var room: Node = cover.node_of(place) if cover != null else null
 	if room is CanvasItem:
 		(room as CanvasItem).visible = ground
 

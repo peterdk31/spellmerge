@@ -1077,6 +1077,7 @@ func _ready() -> void:
 	_cover_rooms.name = "CoverRooms"
 	_cover_rooms.events = events
 	_cover_rooms.registry = registry
+	_cover_rooms.later = _laid_looks
 	add_child(_cover_rooms)
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"

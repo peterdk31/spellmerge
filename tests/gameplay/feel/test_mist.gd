@@ -257,6 +257,8 @@ func test_every_room_of_a_biome_draws_its_own_mist_where_it_stands() -> void:
 	bus.room_built.emit(later.id, 3, layout)
 	# A far room's mist waits for its frame (laid_looks.gd: open world OW10, "No hitch").
 	check(spectacle.room_mists.is_empty(), "the later room's mist is not made as it is laid")
+	var masks: Array = spectacle.get(&"_later_masks")
+	check(not preload("res://gameplay/feel/feel_jobs.gd").default_threaded() or (masks.size() == 1 and masks[0] != null), "its mask is worked out on a worker thread meanwhile")
 	check(feel.laid_looks().finish() >= 1, "it waits for its frame (with the piece's ground)")
 	check_equal(spectacle.room_mists.size(), 1, "the later room's own mist")
 	if spectacle.room_mists.is_empty():
@@ -266,6 +268,13 @@ func test_every_room_of_a_biome_draws_its_own_mist_where_it_stands() -> void:
 	check_equal(own_mist.position, place, "where the room stands")
 	var shape: PieceShape = PieceShape.of_room(later, PieceShape.MIRROR_X)
 	check(own_mist.mask.get_image().get_data() == MistMaskScript.build(later.places().size, shape.walls, shape.holes, true).get_data(), "its mask the room's as mirrored")
+	check((spectacle.get(&"_later_masks") as Array)[0] == null, "the worker's mask taken")
+	# A mask taken answers ready with no task of the pool's asked (a job waiting for it, made meanwhile).
+	var taken := SpectacleScript.MaskAhead.new()
+	taken.size = Vector2(64.0, 64.0)
+	taken.task = preload("res://gameplay/feel/feel_jobs.gd").start_beside(taken.run)
+	taken.take()
+	check(taken.is_ready() and taken.task == -1, "a mask taken is ready, its task let go")
 	var children: Array[Node] = spectacle.get_children()
 	check(children.find(own_mist) > children.find(spectacle.shadows), "over the shadows, as the first room's")
 	var walkway: RoomBase = null

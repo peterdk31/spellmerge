@@ -1549,7 +1549,7 @@ func step(real_delta: float) -> void:
 		_floor_readers_version = _cover_rooms.flats_version()
 		var readers: Array[ShaderMaterial] = []
 		_cover_rooms.flat_materials(readers)
-		_spectacle.read_floor(readers)
+		_spectacle.read_floor(readers, _cover_rooms)
 	_spectacle.light_floor(_cover_rooms.lights.rows, _cover_rooms.lights.count)
 	# The bodies the cover found part the mist (atmosphere F): one gathering, read by both.
 	_spectacle.hand_bodies(cover().bodies(), cover().body_count())

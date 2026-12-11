@@ -585,7 +585,8 @@ func view_count() -> int:
 ## `material` reads the light by the screen as the apply rect does (`light_views.gdshaderinc`,
 ## `light_grid.gdshaderinc`): it is given the grid and each view's transform from now on, under `key`
 ## (one a reader: the motes', the mist's; a new one under a key takes the old one's place; null: none).
-func read_by(key: StringName, material: ShaderMaterial) -> void:
+## `under`: the only branch whose items are drawn with a material just made for it (`ViewReaders.watch`).
+func read_by(key: StringName, material: ShaderMaterial, under: Node = null) -> void:
 	var before: ShaderMaterial = _readers.get(key) as ShaderMaterial
 	if before != null and before != material:
 		readers.forget(before)
@@ -594,8 +595,32 @@ func read_by(key: StringName, material: ShaderMaterial) -> void:
 		return
 	_readers[key] = material
 	# Watched first, so the grid's texture is handed to its views' materials from the first (`_bind`).
-	readers.watch(material, get_tree() if is_inside_tree() else null)
+	readers.watch(material, get_tree() if is_inside_tree() else null, under)
 	_bind(material)
+	_use_readers()
+
+
+## `read_by` of each of `keys` with the material at its place in `materials`, the tree walked once
+## for them all (`ViewReaders.watch_all`, `under` as there): a view's flat looks laid together
+## (`Spectacle.read_floor`).
+func read_by_all(keys: Array[StringName], materials: Array[ShaderMaterial], under: Node = null) -> void:
+	var watched: Array[ShaderMaterial] = []
+	for i in keys.size():
+		var material: ShaderMaterial = materials[i]
+		var before: ShaderMaterial = _readers.get(keys[i]) as ShaderMaterial
+		if before != null and before != material:
+			readers.forget(before)
+		if material == null:
+			_readers.erase(keys[i])
+			continue
+		_readers[keys[i]] = material
+		watched.append(material)
+	if watched.is_empty():
+		return
+	# Watched first, so the grid's texture is handed to their views' materials from the first.
+	readers.watch_all(watched, get_tree() if is_inside_tree() else null, under)
+	for material in watched:
+		_bind(material)
 	_use_readers()
 
 

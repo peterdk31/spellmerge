@@ -325,13 +325,19 @@ func test_a_biome_left_keeps_its_cleared_rooms_and_ground() -> void:
 	var ground: String = _ground(items)
 	check(ground.contains("bolt"), "the card lies there")
 	var before: Dictionary = SimHash.areas({"Items": items}, StateWalk.new())
-	# Off to the second biome, long enough for the start biome's pieces to be freed.
+	# Off to the second biome, long enough for the start biome's pieces to be freed: their counts run
+	# out about together, then they are freed one at a time, SPREAD_TICKS apart, the last by number first
+	# (`PieceLaying`, open-world OW10c), so the room may wait behind every other piece freed with it.
 	flow.life.set_flag(far, RoomLife.CLEARED, true)
 	events.map_teleport_requested.emit(0, far)
-	for _tick in PieceLaying.UNLAY_TICKS + 8:
+	var most: int = PieceLaying.UNLAY_TICKS + 8 + PieceLaying.SPREAD_TICKS * (flow.laying.pieces() + 1)
+	var ticks: int = 0
+	while ticks < most and (ticks < PieceLaying.UNLAY_TICKS + 8 or flow.biome.is_laid(room)):
 		tick.run(DT)
+		ticks += 1
 	check_equal((flow.get_wizard(0) as Actor).room, far, "the wizard is in the second biome")
-	check(not flow.biome.is_laid(room), "the room left is freed")
+	check(not flow.biome.is_laid(room), "the room left is freed (%d ticks)" % ticks)
+	check(not flow.laying.is_laid(room), "the laying says so too")
 	check_equal(_ground(items), ground, "its ground kept while freed")
 	# And back.
 	events.map_teleport_requested.emit(0, room)

@@ -9,7 +9,12 @@ extends SceneTree
 ## where the time went (open-world OW10c): the ticks' closes, where the laying runs (`TreeLater.lay`,
 ## the Tick's `close.rest`), and Feel's parts (`Feel.PROFILE_PARTS`), and the longest close of the
 ## crossing; and the memory at each walk's end and at its most (the engine's static count: the kept
-## ground drawings among it, gameplay/feel/ground/ground_drawings.gd). Run it under the shared lock:
+## ground drawings among it, gameplay/feel/ground/ground_drawings.gd). The longest frame's parts also
+## name every other step of the ticks over 1 ms (`ticks <step>`), the ticks' opens, and what is left of
+## the frame (`rest`: the views' other work, the engine's frame, the walk itself).
+## A world whose start room lies within the crossing's reach (seeds 3 and 4) counts its first SETTLE
+## frames, the run's start being laid, apart (`the run's first frames`), never as the crossing's.
+## Run it under the shared lock:
 ##
 ##     flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --path . \
 ##         --script res://tests/benchmark/world_crossing.gd -- --seeds=0-4
@@ -18,6 +23,9 @@ const WorldWalk := preload("res://tests/support/world_walk.gd")
 const BUDGET_MS: float = 1000.0 / 60.0
 ## Frames past the rest room the crossing is counted to.
 const AFTER: int = 30
+## The run's first frames, never counted as the crossing (the start's laying, spread over its first
+## second: open-world OW10c).
+const SETTLE: int = 60
 
 
 func _initialize() -> void:
@@ -50,7 +58,10 @@ func _go() -> void:
 		# Each frame's ticks' closes (the laying among them) and Feel's parts, by the profiles' clocks.
 		tick.call(&"profile_steps", Time.get_ticks_usec)
 		feel.call(&"profile_parts", Time.get_ticks_usec)
-		var close_at: int = (tick.call(&"step_names") as PackedStringArray).find("close.rest")
+		var step_names: PackedStringArray = tick.call(&"step_names")
+		var close_at: int = step_names.find("close.rest")
+		var open_was: int = int(tick.get(&"open_usec"))
+		var first_most: float = 0.0
 		var tick_was: PackedInt64Array = (tick.get(&"step_profile") as PackedInt64Array).duplicate()
 		var feel_was: PackedInt64Array = (feel.get(&"step_profile") as PackedInt64Array).duplicate()
 		var worst: String = ""
@@ -66,21 +77,38 @@ func _go() -> void:
 			var feel_now: PackedInt64Array = feel.get(&"step_profile")
 			var close_ms: float = float(tick_now[close_at] - tick_was[close_at]) / 1000.0 if close_at >= 0 and tick_was.size() == tick_now.size() else 0.0
 			var parts := PackedStringArray(["closes %.1f" % close_ms])
+			var accounted: float = close_ms
+			for step in mini(tick_now.size(), tick_was.size()):
+				var step_ms: float = float(tick_now[step] - tick_was[step]) / 1000.0
+				if step != close_at:
+					accounted += step_ms
+					if step_ms >= 1.0:
+						parts.append("ticks %s %.1f" % [step_names[step] if step < step_names.size() else str(step), step_ms])
+			var open_now: int = int(tick.get(&"open_usec"))
+			var open_ms: float = float(open_now - open_was) / 1000.0
+			open_was = open_now
+			accounted += open_ms
+			if open_ms >= 1.0:
+				parts.append("opens %.1f" % open_ms)
 			for part in mini(feel_now.size(), feel_was.size()):
 				var part_ms: float = float(feel_now[part] - feel_was[part]) / 1000.0
+				accounted += part_ms
 				if part_ms >= 1.0:
 					parts.append("%s %.1f" % [feel_parts[part], part_ms])
+			parts.append("rest %.1f" % maxf(ms - accounted, 0.0))
 			tick_was = tick_now.duplicate()
 			feel_was = feel_now.duplicate()
 			var place: Vector2 = walk.places[mini(at, walk.places.size() - 1)]
 			if counting < 0 and join_rect.has_point(place):
 				counting = 0
-			if counting >= 0 and counting < 100000:
+			if at < SETTLE:
+				first_most = maxf(first_most, ms)
+			elif counting >= 0 and counting < 100000:
 				crossing.append(ms)
 				close_most = maxf(close_most, close_ms)
 				if ms > worst_ms:
 					worst_ms = ms
-					worst = ", ".join(parts)
+					worst = "frame %d: %s" % [at, ", ".join(parts)]
 				var wizard := flow.call(&"get_wizard", 0) as Actor
 				if wizard != null and wizard.room == rest:
 					counting += 1
@@ -104,6 +132,7 @@ func _go() -> void:
 		sorted.sort()
 		print("seed %d: %d frames, median %.2f ms, %d over budget (longest %.1f ms); the crossing %d frames, %d over budget (longest %.1f ms)" % [seed_value, frames.size(), sorted[sorted.size() / 2], over, sorted[sorted.size() - 1], crossing.size(), cross_over, cross_most])
 		print("seed %d: the crossing's longest frame %.1f ms: %s; its longest close %.1f ms" % [seed_value, worst_ms, worst, close_most])
+		print("seed %d: the run's first %d frames, longest %.1f ms (not the crossing's)" % [seed_value, SETTLE, first_most])
 		print("seed %d: memory at the walk's end %.0f MB (static, the engine's own count)" % [seed_value, float(OS.get_static_memory_usage()) / 1048576.0])
 		flow.call(&"stop_run")
 	print("ALL: %d frames over budget, longest %.1f ms; the crossings: %d over budget, longest %.1f ms" % [all_over, longest, crossing_over, crossing_longest])

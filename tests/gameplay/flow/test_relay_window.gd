@@ -6,7 +6,8 @@ extends "res://tests/support/suite.gd"
 ##   other laid fresh (walls, the void, mouths shut and open, cuts, holes, water, a solid shot's stones);
 ## - writes outside an open window land nowhere, and the window closes;
 ## - on the real game: a long walk across both biomes of a world (several seeds), at every laying the
-##   grid laid by the window equals the whole grid laid again from the same state.
+##   grid laid by the window (in the native relay where the module is loaded) equals the whole grid laid
+##   again from the same state by the GDScript writers.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
@@ -33,6 +34,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	RoomGrid.use_native_relay(true)
 	flow.stop_run()
 	flow.world_parent = null
 	flow.mode = FlowScript.MODE_RUN
@@ -228,12 +230,26 @@ func test_a_long_walk_s_layings_lay_the_grid_a_whole_relay_lays() -> void:
 			laid = now
 			layings += 1
 			var got: Dictionary = layers(flow.projectiles.grid())
+			# The whole grid laid by the GDScript writers (with the module loaded, the window's laying
+			# ran in the native relay: tests/core/test_native_relay.gd).
+			RoomGrid.use_native_relay(false)
 			biome.lay_pieces(now, true)
+			RoomGrid.use_native_relay(true)
 			var found: PackedStringArray = differences(got, layers(flow.projectiles.grid()))
 			if not found.is_empty() and wrong.is_empty():
 				wrong = found
 				wrong.insert(0, "tick %d, %d pieces changed" % [at, changed])
 		check(flow.get_wizard(0) != null and not (flow.get_wizard(0) as Actor).is_down(), "seed %d: the walk ends standing in the world, the run on" % seed_value)
+		# The placed shapes kept once a template and mirroring (`BiomeWorld._shape_of`) are, after the
+		# walk's layings, what a fresh mirroring makes.
+		var shapes: Dictionary = biome.get(&"_shapes")
+		var unlike: Array[int] = []
+		for room in map.rooms():
+			var kept: PieceShape = biome.call(&"_room_shape", room)
+			var fresh: PieceShape = map.room_shape(room, shapes)
+			if kept.walls != fresh.walls or kept.edge_walls != fresh.edge_walls or kept.own_walls != fresh.own_walls or kept.holes != fresh.holes or kept.water != fresh.water or kept.socket_at != fresh.socket_at or kept.socket_facing != fresh.socket_facing or kept.size != fresh.size:
+				unlike.append(room)
+		check_equal(unlike, [] as Array[int], "seed %d: every room's kept shape is its fresh mirroring" % seed_value)
 		check(layings >= 10, "seed %d: the walk lays and frees pieces again and again (%d layings)" % [seed_value, layings])
 		check(crossed[0] != 0 and crossed[1] != 0, "seed %d: the walk is in both biomes" % seed_value)
 		check_equal(wrong, PackedStringArray(), "seed %d: at every laying the grid is the grid a whole relay lays" % seed_value)

@@ -23,12 +23,17 @@ extends "res://tests/support/thread_guard_games.gd"
 ##   `Tick.end_thread`), and then the game taken down in the engine's order (the last node first):
 ##   no hang (a watchdog), no error, the work done on the main thread.
 ##
+## The seat and quitting tests act in a drawn frame at a tick they count, so their frames are held to
+## one tick each (tests/support/one_tick_frames.gd): the same under the unit runner's `--fixed-fps 60`
+## and run by hand without it, where a slow frame catches up with several ticks.
+##
 ## Where a build has no threads (the web) the thread is never made: the tests say so and pass.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 
 const ThreadErrors := preload("res://tests/support/thread_errors.gd")
 const FreshGame := preload("res://tests/support/fresh_game.gd")
+const OneTickFrames := preload("res://tests/support/one_tick_frames.gd")
 
 ## Plays of the recorded run threaded, each against the one-thread recording.
 const PLAYS: int = 3
@@ -197,10 +202,13 @@ func test_a_seat_joins_and_leaves_mid_run_threaded_as_on_one_thread() -> void:
 
 ## A run of seat 0 recorded from a fresh game (one thread, or `threaded`), a second pad dropping in
 ## JOIN_AT ticks in and leaving at LEAVE_AT, as a person's would: in a drawn frame, by the ticks the
-## Tick opened (the same tick on both). Each tick hashed at its close.
+## Tick opened (the same tick on both: each frame opens at most one, `OneTickFrames`). Each tick hashed
+## at its close.
 func _seat_game(threaded: bool, into: Desync) -> void:
 	await replays.fresh()
 	var tick := game_tick()
+	var one := OneTickFrames.new(tick)
+	root.add_child(one)
 	if threaded:
 		check(tick.go_threaded(), "the game goes threaded")
 	var input: Node = root.get_node("PlayerInput")
@@ -226,7 +234,9 @@ func _seat_game(threaded: bool, into: Desync) -> void:
 			break
 	tick.settle()
 	tick.ticked.disconnect(at_close)
+	one.free()
 	check(joined and left, "the seat joined and left in the run")
+	check_equal(tick.opened - from, SEAT_TICKS, "one tick a drawn frame: the run ended at the tick counted")
 	frames.call("stop_recording")
 	check(root.get_node("Flow").call("get_wizard", 1) == null, "the second seat's wizard is gone after it left")
 
@@ -253,6 +263,10 @@ func _quit_while(how: int) -> void:
 	stall.name = "QuitStall"
 	root.add_child(stall)
 	tick.add_area(&"QuitStall", stall).steps(&"Coop", stall.step).fresh_because("a test's stand-in, no state")
+	# One tick a drawn frame: the stalled tick's steps run beside the frame that opened it, never
+	# waited out by a later physics step of that frame catching up.
+	var one := OneTickFrames.new(tick)
+	root.add_child(one)
 	var errors := ThreadErrors.new()
 	OS.add_logger(errors)
 	watch_waits()
@@ -271,7 +285,8 @@ func _quit_while(how: int) -> void:
 		if stall.stalling and not stall.stalled_out:
 			break
 		if stall.stalled_out:
-			# A frame of two physics steps waited for the stall before this frame saw it: again.
+			# The stall was waited out before this frame saw it (a frame's later physics step: not with
+			# its frames held to one tick each, `OneTickFrames`, but kept as a guard): again.
 			stall.stalling = false
 			stall.stalled_out = false
 			tick.ticked.connect(func() -> void: stall.armed = how, CONNECT_ONE_SHOT)
@@ -286,6 +301,7 @@ func _quit_while(how: int) -> void:
 		check_equal(stall.work_thread, main_thread, "the work the steps asked for was done on the main thread, inside the close's wait")
 	# The rest as the engine does it at a quit: every autoload freed, the last first, while the game
 	# stands; then made again for the next test.
+	one.free()
 	root.remove_child(stall)
 	stall.free()
 	await replays.fresh()

@@ -48,9 +48,7 @@
     "pause_merging": true,
     "quiet_hours": null
   },
-  "panel_problems": [
-    "The Control panel could not be read (gh api graphql -f query=\nquery($owner: String!, $name: String!, $number: Int!) {\n  repository(owner: $owner, name: $name) {\n    issue(number: $number) {\n      body\n      author { ... on User { databaseId } }\n      userContentEdits(first: 100) {\n        nodes { editedAt deletedAt diff editor { login ... on User { databaseId } } }\n      }\n    }\n  }\n} -f owner=peterdk31 -f name=spellmerge -F number=4 failed: gh: HTTP 504); automation is paused."
-  ],
+  "panel_problems": [],
   "paused_by_command": false,
   "pending_instructions": [],
   "processed_comments": [

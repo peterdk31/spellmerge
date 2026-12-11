@@ -121,10 +121,12 @@ func _lay(count: int) -> void:
 	_laid_origin = _view.origin()
 	_origin = _laid_origin
 	_columns = _view.columns()
+	# A run search, not a pass of every cell: a world's layer is millions of cells, its water few.
 	var layer: PackedByteArray = _view.water_layer()
-	for cell in layer.size():
-		if layer[cell] != 0:
-			_cells.append(cell)
+	var cell: int = layer.find(1)
+	while cell >= 0:
+		_cells.append(cell)
+		cell = layer.find(1, cell + 1)
 
 
 func _on_water_arced(_caster: int, points: PackedVector2Array) -> void:

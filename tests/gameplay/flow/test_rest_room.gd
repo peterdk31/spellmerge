@@ -158,6 +158,7 @@ func test_the_rest_room_s_shop_is_keyed_apart_and_shifts_no_other_shop() -> void
 	var rest_altar: int = after_rest.altar_rooms.find(rest_room)
 	after_rest.reroll_altar(rest_altar, table, sim, content.cards, PackedFloat64Array(), registry)
 	check_equal(after_rest.shop_rolls[after_rest.shop_of(shop_room)], before[after_rest.shop_of(shop_room)], "a reroll at the rest room never counts on another shop")
+	check_equal(after_rest.shop_rolls[after_rest.shop_of(rest_room)], before[after_rest.shop_of(rest_room)] + 1, "it counts on the rest room's own")
 	check_equal(_stock_of(after_rest, rest_room).size(), SHELF_SPOTS, "the rest room's own shelf full")
 
 

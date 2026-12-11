@@ -108,7 +108,7 @@ func test_a_world_of_one_biome_earns_nothing() -> void:
 	var crypt: RunDefinition = WorldWalk.crypt_holding(root.get_node("Registry"), 1)
 	var world: WorldMap = WorldWalk.world_of(root.get_node("Registry"), 41, 1)
 	run.set(&"map", world.combined())
-	run.call(&"_watch_unlock", crypt, root.get_node("Registry").call(&"run_content"))
+	run.call(&"_watch_unlock", crypt, root.get_node("Registry").call(&"run_content"), RunUnlocks.new())
 	check_equal(run.get(&"unlock_flag"), &"", "no unlock watched in a world of one biome")
 	var map: BiomeMap = run.get(&"map") as BiomeMap
 	for boss: int in _boss_rooms(map):
@@ -134,7 +134,10 @@ func test_the_unlock_is_saved_and_the_next_world_holds_three_biomes() -> void:
 	var next: BiomeMap = _begin(41)
 	check(tick.sim.unlocks.has(FLAG), "the next run plays by it")
 	check(next != null and next.world_biomes() == 3, "and its world holds three biomes (the Lower Vaults)")
-	check_equal(run.get(&"unlock_flag"), FLAG, "a world of three still names it (set already: nothing new)")
+	check_equal(run.get(&"unlock_flag"), &"", "earned already: nothing watched")
+	for boss: int in _boss_rooms(next):
+		events.room_cleared.emit(next.room_templates[boss], boss)
+	check_equal(_gained.size(), 1, "its three bosses down: nothing told again")
 	events.save_slot_chosen.emit(SaveSlots.NONE)
 
 

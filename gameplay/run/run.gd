@@ -174,7 +174,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		# as it is first entered.
 		made.world_steps = PackedFloat32Array([played.world.depth_step, played.world.boss_step])
 	map = made
-	_watch_unlock(played, content)
+	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
 	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms.
 	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks))
@@ -223,11 +223,12 @@ func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, si
 # --- The world's unlock (OW12, decision 18) --------------------------------------------------
 
 ## The world's unlock watched from the run's start: `played`'s world's flag and every biome's boss
-## room of the map (`content`'s kinds), in a world of more than one biome only.
-func _watch_unlock(played: RunDefinition, content: RunContent) -> void:
+## room of the map (`content`'s kinds), in a world of more than one biome only, and only while the
+## run's `unlocks` lack the flag (earned already: nothing to watch).
+func _watch_unlock(played: RunDefinition, content: RunContent, unlocks: RunUnlocks) -> void:
 	unlock_flag = &""
 	unlock_bosses.clear()
-	if played.world == null or played.world.bosses_unlock == &"" or map.world_biomes() < 2:
+	if played.world == null or played.world.bosses_unlock == &"" or map.world_biomes() < 2 or unlocks.has(played.world.bosses_unlock):
 		return
 	for room in map.rooms():
 		if map.biome_of(room) >= map.world_biomes():

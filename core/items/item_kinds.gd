@@ -28,6 +28,7 @@ const COIN: StringName = &"coin"
 const KEY: StringName = &"key"
 const REROLL: StringName = &"reroll"
 const SIGIL: StringName = &"sigil"
+const CURIO: StringName = &"curio"
 
 ## The bags, in the order the inventory shows them (owner, 2026-11-13: Staffs, Cards, Relics, Potions;
 ## the currency after them, connected biomes CB10's follow-up, the owner's of 2026-11-19: the coins
@@ -55,7 +56,9 @@ const WEAR: StringName = &"wear"
 ## until put on a staff in the inventory menu (staff-language L4). Everything is dropped
 ## (the owner, 2026-11-19: "Everything is droppable"): a coin or a key one copy at a time, as a potion,
 ## lying as any item, taken by A into the taker's own bag (a dropped coin is not shared: only the
-## coins a foe dies with are, gameplay/rewards).
+## coins a foe dies with are, gameplay/rewards). A curio is a `CurioBase` (content/items, open-world
+## OW13: the rift shard), a usable item kept beside the potions, named by its row's `ids` (as the
+## currency's kinds are) so a stack named by its bag and id alone is known to be one.
 const RULES: Dictionary = {
 	&"staff": {"bag": &"staffs", "stacks": false, "content": [&"wizard"], "type": &"StaffBase", "actions": [&"drop", &"hand"], "premade": [&"items"]},
 	&"card": {"bag": &"cards", "stacks": true, "content": [&"spells"], "type": &"SpellComponent", "actions": [&"drop_one"], "premade": []},
@@ -65,6 +68,7 @@ const RULES: Dictionary = {
 	&"key": {"bag": &"currency", "stacks": true, "content": [&"keys"], "type": &"KeyBase", "actions": [&"drop"], "premade": [], "ids": [&"key"]},
 	&"sigil": {"bag": &"sigils", "stacks": true, "content": [&"sigils"], "type": &"SigilBase", "actions": [&"drop"], "premade": []},
 	&"reroll": {"bag": &"currency", "stacks": true, "content": [&"rerolls"], "type": &"RerollBase", "actions": [&"drop"], "premade": [], "ids": [&"reward_reroll"]},
+	&"curio": {"bag": &"potions", "stacks": true, "content": [&"items"], "type": &"CurioBase", "actions": [&"drop"], "premade": [], "ids": [&"rift_shard"]},
 }
 ## The class of a kind with none of its own yet.
 const NO_CLASS: StringName = &"Resource"

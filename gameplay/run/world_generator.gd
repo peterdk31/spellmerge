@@ -29,6 +29,8 @@ extends RefCounted
 ## 5. **Hidden joins** (the owner, 2026-12-09: many ways between two biomes, hidden): `hidden_least`
 ##    to `hidden_most` (rolled) more walkways between free sockets of border rooms of the two biomes
 ##    that a walkway spans clear of every other piece, by chance among those that fit.
+## 6. **Pocket worlds** (open-world OW13, `PocketMaker`): the secret rooms' portals and the rift
+##    shards' pockets, each made under its own purposes keyed by its source, placed past every biome.
 ##
 ## A **border room** is a room that may take a join: no dead end, not the boss's, no secret room,
 ## reached from its biome's start room past no gate. A world where a biome finds no placement is tried again with the next attempt's
@@ -52,6 +54,14 @@ enum Step { STYLE, PARENTS, PLACE, HIDDEN }
 ## The world of `definition`, made from `content` and `shapes` by `sim`'s chance for a run of
 ## `players` players. A world not made (`WorldMap.is_made` false) says why in `WorldMap.not_made`.
 static func generate(definition: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int = 1) -> WorldMap:
+	var world: WorldMap = _biomes_joined(definition, content, shapes, sim, players)
+	# Its pocket worlds (open-world OW13), each under purposes of its own: out past every biome.
+	PocketMaker.add_pockets(world, definition, content, shapes, sim, players)
+	return world
+
+
+## Steps 1 to 5 (the class doc): the biomes' maps, set side by side and joined.
+static func _biomes_joined(definition: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int) -> WorldMap:
 	var world := WorldMap.new()
 	if definition == null:
 		world.not_made = PackedStringArray(["No run definition."])

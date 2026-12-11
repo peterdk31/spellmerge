@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RunDefinition" load_steps=38 format=3]
+[gd_resource type="Resource" script_class="RunDefinition" load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://core/base/run_definition.gd" id="1_run"]
 [ext_resource type="Script" path="res://core/base/map_rules.gd" id="2_rules"]
@@ -222,6 +222,42 @@ entrance_pull = 40.0
 compact_pull = 300.0
 near_pull = 30.0
 
+[sub_resource type="Resource" id="pocket_fights"]
+script = ExtResource("3_kind")
+kind = &"fight"
+first_row = 0
+last_row = -2
+
+[sub_resource type="Resource" id="pocket_chest"]
+script = ExtResource("3_kind")
+kind = &"pocket_chest"
+first_row = -1
+last_row = -1
+max_per_run = 1
+least = 1
+dead_end = true
+
+[sub_resource type="Resource" id="pocket"]
+script = ExtResource("2_rules")
+biome = &"crypt"
+level = &"pocket"
+display_name = "A Pocket World"
+room_budget = 20
+spawning = SubResource("spawning")
+kinds = Array[ExtResource("3_kind")]([SubResource("pocket_fights"), SubResource("pocket_chest")])
+rooms_min = 1
+rooms_max = 3
+start_kind = &"fight"
+fights_on_way = 0
+scale_depth = 8
+elite_depth = 0
+elite_chance = 0.6
+elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
+styles = Array[ExtResource("7_style")]([SubResource("style_long")])
+secret_ways = PackedFloat32Array(1, 0, 0)
+room_gap = 0.0
+longest_bridge = 64.0
+
 [sub_resource type="Resource" id="crypt"]
 script = ExtResource("2_rules")
 biome = &"crypt"
@@ -244,6 +280,9 @@ room_gap = 0.0
 off_way_loot = 1.5
 longest_bridge = 64.0
 gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_water"), SubResource("gate_vines"), SubResource("gate_block"), SubResource("gate_dark"), SubResource("gate_hole"), SubResource("gate_vines_merger"), SubResource("gate_block_merger"), SubResource("gate_dark_merger"), SubResource("gate_hole_merger")])
+pocket_chance = 0.25
+pocket_rules = SubResource("pocket")
+pocket_shards = 2
 
 [sub_resource type="Resource" id="style_loop_deep"]
 script = ExtResource("7_style")
@@ -277,6 +316,8 @@ room_gap = 0.0
 off_way_loot = 1.5
 longest_bridge = 64.0
 gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_water"), SubResource("gate_vines"), SubResource("gate_block"), SubResource("gate_dark"), SubResource("gate_hole"), SubResource("gate_vines_merger"), SubResource("gate_block_merger"), SubResource("gate_dark_merger"), SubResource("gate_hole_merger")])
+pocket_chance = 0.25
+pocket_rules = SubResource("pocket")
 
 [sub_resource type="Resource" id="lower_vaults"]
 script = ExtResource("2_rules")
@@ -300,6 +341,8 @@ room_gap = 0.0
 off_way_loot = 1.5
 longest_bridge = 64.0
 gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_water"), SubResource("gate_vines"), SubResource("gate_block"), SubResource("gate_dark"), SubResource("gate_hole"), SubResource("gate_vines_merger"), SubResource("gate_block_merger"), SubResource("gate_dark_merger"), SubResource("gate_hole_merger")])
+pocket_chance = 0.25
+pocket_rules = SubResource("pocket")
 
 [sub_resource type="Resource" id="world"]
 script = ExtResource("9_world")

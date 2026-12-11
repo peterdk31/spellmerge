@@ -147,6 +147,7 @@ const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 const AltarCodeScript := preload("res://gameplay/feel/altar_code.gd")
 const AltarSeatsScript := preload("res://gameplay/feel/altar_seats.gd")
 const GatherDoorLooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
+const PocketPortalLooksScript := preload("res://gameplay/feel/pocket_portal_looks.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
@@ -654,6 +655,8 @@ var _altar_code: AltarCodeScript = null
 var _altar_seats: AltarSeatsScript = null
 ## A biome's gather doors, its gate and the portal home (connected biomes CB7, `gather_door_looks.gd`).
 var _gather_doors: GatherDoorLooksScript = null
+## The pocket worlds' portals (open-world OW13, `pocket_portal_looks.gd`).
+var _pocket_portals: PocketPortalLooksScript = null
 ## A biome's pieces as this machine hears them (connected biomes CB12, `room_hearing.gd`): which
 ## places Audio plays from, and the room the music and the bed follow.
 var _hearing: RoomHearingScript = RoomHearingScript.new()
@@ -1182,6 +1185,10 @@ func _ready() -> void:
 	_gather_doors.name = "GatherDoors"
 	add_child(_gather_doors)
 	_gather_doors.bind(events)
+	_pocket_portals = PocketPortalLooksScript.new()
+	_pocket_portals.name = "PocketPortals"
+	add_child(_pocket_portals)
+	_pocket_portals.bind(events)
 	_hearing.registry = registry
 	_hearing.bind(events)
 	if audio != null:
@@ -1839,6 +1846,11 @@ func special_rooms() -> SpecialRoomLooksScript:
 ## The gather doors' look (connected biomes CB7).
 func gather_doors() -> GatherDoorLooksScript:
 	return _gather_doors
+
+
+## The pocket worlds' portals' look (open-world OW13).
+func pocket_portals() -> PocketPortalLooksScript:
+	return _pocket_portals
 
 
 ## A biome's pieces as heard, its mouths, key doors and secret rocks, the unvisited rooms' dark (for

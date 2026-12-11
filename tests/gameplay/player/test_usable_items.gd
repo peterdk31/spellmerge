@@ -39,7 +39,7 @@ func test_usable_is_exactly_having_a_use_for_every_item() -> void:
 		var content := ItemKinds.content(item[0], item[1], _world.registry) as ItemContent
 		var has_use: bool = content != null and content.use_of() != null
 		check_equal(ItemKinds.usable(ItemKinds.bag_of(item[0]), item[1], _world.registry), has_use, "%s %s: usable exactly when it has a use" % item)
-		check_equal(has_use, item[0] == ItemKinds.POTION, "%s %s: today the potions have one, nothing else" % item)
+		check_equal(has_use, item[0] == ItemKinds.POTION or item[0] == ItemKinds.CURIO, "%s %s: today the potions and the curios (the rift shard) have one, nothing else" % item)
 		if item[0] == ItemKinds.POTION:
 			potions += 1
 			check(content.use_of().consumed and content.use_of().cooldown == 0.0, "%s: a potion's use is consumed, with no cooldown" % item[1])
@@ -63,10 +63,19 @@ func test_every_usable_item_binds_and_is_used_by_its_arm() -> void:
 		_world.hurt(wizard, 50)
 		var before: float = wizard.health.health
 		_refused.clear()
+		var rifts: Array = []
+		var heard := func(actor: int, _place: Vector2, kind: StringName, rift_id: StringName) -> void: rifts.append([actor, kind, rift_id])
+		_world.bus.pocket_open_requested.connect(heard)
 		_world.bus.quick_use_requested.emit(0, 2)
 		_world.run(1)
+		_world.bus.pocket_open_requested.disconnect(heard)
 		check_equal(wizard.inventory.count_of(bag, id), 0, "%s: its arm used one" % id)
-		check(wizard.health.health > before, "%s: and it did something" % id)
+		var use: ItemUse = ItemKinds.use_of(bag, id, _world.registry)
+		if use.gives_health():
+			check(wizard.health.health > before, "%s: and it did something" % id)
+		if use.opens_pocket:
+			# A rift shard (open-world OW13): Flow is asked for a pocket's portal where its user stands.
+			check_equal(rifts, [[wizard.id, item[0], id]], "%s: and it asked for a pocket's portal" % id)
 		check_equal(_refused, [] as Array[String], "%s: nothing refused" % id)
 		wizard.health.health = wizard.health.max_health
 

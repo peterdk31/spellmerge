@@ -39,7 +39,7 @@ func test_every_reward_table_is_sound() -> void:
 
 
 ## The chest tables (RL3b).
-const CHESTS: Array[StringName] = [&"treasure", &"challenge", &"secret", &"boss"]
+const CHESTS: Array[StringName] = [&"treasure", &"challenge", &"secret", &"boss", &"pocket"]
 ## The lair's chest (the owner, 2026-12-08: "A rare relic or staff"): relics and staffs alone, so
 ## neither the sigils' third nor a card a level up.
 const LAIR: StringName = &"lair"
@@ -59,7 +59,7 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, kind.rewards) is RewardTable, "%s's table %s is there" % [kind.id, kind.rewards])
 		check(CHESTS.has(kind.rewards) or kind.rewards == LAIR or kind.rewards == PUZZLE, "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
 	holding.sort()
-	check_equal(holding, PackedStringArray(["boss", "challenge", "lair", "puzzle", "secret", "treasure"]), "the chest rooms; an ordinary fight none, the reward room gone (RL6b)")
+	check_equal(holding, PackedStringArray(["boss", "challenge", "lair", "pocket_chest", "puzzle", "secret", "treasure"]), "the chest rooms (a pocket world's chest room too, open-world OW13); an ordinary fight none, the reward room gone (RL6b)")
 	for gone: StringName in [&"clear", &"reward"]:
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, gone) == null, "the %s table is gone (RL3b)" % gone)
 

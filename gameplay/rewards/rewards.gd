@@ -278,6 +278,7 @@ func _ready() -> void:
 		push_warning("Rewards: the Events autoload is missing, so nobody is rewarded.")
 		return
 	events.room_rewards_due.connect(_on_room_rewards_due)
+	events.pocket_closed.connect(_on_pocket_closed)
 	events.special_room_opened.connect(_on_special_room_opened)
 	events.room_entered.connect(_on_room_entered)
 	events.enemy_died.connect(_on_enemy_died)
@@ -544,7 +545,7 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> 
 		push_warning("Rewards: no reward table '%s' (content/rewards), so a clear rewards nobody." % table_id)
 		return
 	var cards: RewardCards = _cards()
-	var odds: ChestOdds = _chest_odds(cards, ChestOdds.TIER_PURPOSE)
+	var odds: ChestOdds = _chest_odds(cards, ChestOdds.TIER_PURPOSE, room)
 	for seat in SEATS:
 		var body: Actor = _wizard_of(seat)
 		if body == null:
@@ -632,7 +633,7 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 		return
 	var fresh := RewardOffer.new()
 	var cards: RewardCards = _cards()
-	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE)
+	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room)
 	odds.relic_lean = _ward_lean(1 << player)
 	RewardRoll.fill(fresh, table, row.size(), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], odds, row.first_kind)
 	_rerolls[player] += 1
@@ -981,12 +982,14 @@ func _drop_loot(body: Actor, position: Vector2) -> void:
 
 
 ## The odds a chest's cards are picked by (`ChestOdds`), its tier under `purpose`: a tier richer
-## than a drop at the depth of the fights begun so far, with the party's highest `loot_luck`, and the
-## build lean at that depth with the party's highest `loot_lean`.
-func _chest_odds(cards: RewardCards, purpose: StringName) -> ChestOdds:
+## than a drop at the depth of the fights begun so far (and a tier more in a room whose loot is scaled
+## up: a pocket world's chest, open-world OW13, `LootRules.richer_of` of room `room`'s loot scale), with
+## the party's highest `loot_luck`, and the build lean at that depth with the party's highest
+## `loot_lean`.
+func _chest_odds(cards: RewardCards, purpose: StringName, room: int = -1) -> ChestOdds:
 	var odds := ChestOdds.new()
 	odds.tier_purpose = purpose
-	odds.tier_weights = LootRules.tier_weights(_party_stat(&"loot_luck"), loot.fights(), LootRules.CHEST_RICHER)
+	odds.tier_weights = LootRules.tier_weights(_party_stat(&"loot_luck"), loot.fights(), LootRules.CHEST_RICHER + LootRules.richer_of(loot.scale_of(room)))
 	odds.tiers = _tiers_of(cards)
 	odds.lean = LootLean.weigh(cards, _party_cards(), loot.fights(), _party_stat(&"loot_lean"))
 	return odds
@@ -1426,15 +1429,22 @@ func _look_at_rewards() -> void:
 			_say_reward_near(seat)
 
 
-## Every reward item lying is lost with its world (a new world, a run's start; the owner, 2026-11-19:
-## an unopened chest is gone with the biome): its offer goes, said gone. An offer waiting lying nowhere
-## (its player was away, rule 4) still waits.
-func _unlay_rewards() -> void:
+## A pocket world closed for good (`pocket_closed`, Flow's; open-world OW13): a chest left unopened in
+## its `area` is gone with it (nothing to come back to), as a world's are (`_unlay_rewards`).
+func _on_pocket_closed(_source: int, area: Rect2) -> void:
+	_unlay_rewards(area)
+
+
+## Every reward item lying (in `area`, when it has one) is lost with its world (a new world, a run's
+## start; the owner, 2026-11-19: an unopened chest is gone with the biome; a pocket world closed, open-
+## world OW13): its offer goes, said gone. An offer waiting lying nowhere (its player was away, rule 4)
+## still waits.
+func _unlay_rewards(area: Rect2 = Rect2()) -> void:
 	var changed: int = 0
 	var at: int = 0
 	while at < _offers.size():
 		var offer: RewardOffer = _offers[at]
-		if offer.lying:
+		if offer.lying and (not area.has_area() or area.has_point(offer.at)):
 			_say_reward_item(offer, false, true)
 			changed |= 1 << offer.seat
 			_offers.remove_at(at)

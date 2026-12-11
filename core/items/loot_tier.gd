@@ -13,7 +13,8 @@ extends RefCounted
 ## - **a staff** (a stack's: `of`): rolled or premade, from how good its numbers are
 ##   (`StaffRoll.tier_of`: its value against `StaffRoll.TIER_AT`; the dev staff's builds fabled), one
 ##   tier up with a sigil on it.
-## - **a sigil:** its own `SigilBase.tier`; **a relic:** its own `RelicBase.tier`.
+## - **a sigil:** its own `SigilBase.tier`; **a relic:** its own `RelicBase.tier`; **a curio** (a
+##   usable item such as the rift shard, open-world OW13): its own `CurioBase.tier`.
 ##
 ## Static only; it keeps nothing.
 ##
@@ -72,6 +73,8 @@ static func of_item(kind: StringName, id: StringName, registry: RegistryScript, 
 		return clamp_tier((content as SigilBase).tier)
 	if content is RelicBase:
 		return clamp_tier((content as RelicBase).tier)
+	if content is CurioBase:
+		return clamp_tier((content as CurioBase).tier)
 	return COMMON
 
 

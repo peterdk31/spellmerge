@@ -181,15 +181,21 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 ## number) and map made them, each elite's staffs rolled keyed by its world-wide room and its depth in
 ## its own biome, so a world's start biome rolls as a run of one biome always did and one biome's
 ## rooms never share a key with another's (open-world OW11b, "Pieces are numbered across the world").
+## Then each pocket world's rooms (open-world OW13), after every biome's, as its host biome's pocket
+## rules made them, every one at the host's `MapRules.pocket_loot`.
 func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
 	var staff_rules: Dictionary = elite_rules(registry)
 	var cards: RewardCards = content.cards
 	var filled: int = 0
 	var firsts: PackedInt32Array = world.first_rooms()
-	for biome in world.biomes():
-		var own: BiomeMap = world.biome_maps[biome]
-		var rules: MapRules = played.biomes[biome]
+	for biome in world.biomes() + world.pockets():
+		var pocket: int = biome - world.biomes()
+		var own: BiomeMap = world.biome_maps[biome] if pocket < 0 else world.pocket_maps[pocket]
+		var rules: MapRules = played.biomes[biome] if pocket < 0 else played.biomes[world.pocket_hosts[pocket]].pocket_rules
 		var loot_scales: PackedFloat32Array = BiomeGenerator.loot_scales(own, rules, content)
+		if pocket >= 0:
+			# A pocket's loot is richer (open-world OW13: its fights' cards and its chest a tier up).
+			loot_scales.fill(played.biomes[world.pocket_hosts[pocket]].pocket_loot)
 		for local in own.rooms():
 			var room: int = firsts[biome] + local
 			var enemies: Array[StringName] = own.enemies_of(local)

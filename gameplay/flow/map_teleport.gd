@@ -116,6 +116,11 @@ static func rooms_for(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeM
 	var own: int = rooms.find(wizard.room) if wizard.room >= 0 else -1
 	if own >= 0:
 		rooms.remove_at(own)
+	# A pocket world's rooms are reached by its portals alone (open-world OW13): never a target.
+	if map.pocket_first >= 0:
+		for at in range(rooms.size() - 1, -1, -1):
+			if map.pocket_of(rooms[at]) >= 0:
+				rooms.remove_at(at)
 	return rooms
 
 

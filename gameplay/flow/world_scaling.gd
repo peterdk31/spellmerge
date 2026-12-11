@@ -8,7 +8,8 @@ extends RefCounted
 ## `boss_step`, on the map as `BiomeMap.world_steps`); the scale is `WorldRules.biome_scale`.
 ##
 ## Flow's state, as its joins are (`WorldJoins`): the scales fixed, by biome. A world of one biome,
-## or one whose rules have no steps, plays every biome at 1.
+## or one whose rules have no steps, plays every biome at 1. A pocket world (open-world OW13) is a
+## biome too, its scale fixed as its portal opens (`lift`): its host's and its steps up.
 
 ## By biome: its main joins from the start biome (set as the world begins) and its scale once first
 ## entered (0: not entered yet).
@@ -39,6 +40,14 @@ func fix(biome: int, bosses: int, map: BiomeMap) -> bool:
 		return false
 	scales[biome] = WorldRules.biome_scale(depths[biome], bosses, map.depth_step(), map.boss_step())
 	return true
+
+
+## Pocket world biome `biome` (open-world OW13) opened at `scale` (its host's scale and its steps up):
+## fixed now, once, before any of it is entered (so `fix` keeps it).
+func lift(biome: int, scale: float) -> void:
+	if biome < 0 or biome >= scales.size() or scales[biome] > 0.0:
+		return
+	scales[biome] = maxf(scale, 1.0)
 
 
 ## The scale biome `biome`'s fights are multiplied by: fixed at its first entry, else 1.

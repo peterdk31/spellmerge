@@ -215,6 +215,43 @@ func test_the_last_gate_brings_every_standing_wizard_and_its_portal_ends_the_run
 	check_equal(outcome, [true], "the run's end is told won, as every run's end")
 
 
+## Open-world OW13: the last gate brings a wizard out of a pocket world too ("from anywhere"), and the
+## pocket, cleared and empty then, closes behind it.
+func test_the_last_gate_brings_a_wizard_out_of_a_pocket() -> void:
+	var walk: WorldWalk = _begin()
+	check(walk != null, "the world starts")
+	if walk == null:
+		return
+	var pocket: int = walk.map.pocket_sources.find(PocketMaker.shard_source(0))
+	check(pocket >= 0, "the world keeps a shard's pocket")
+	events.pocket_open_requested.emit(_wizard(1).id, _wizard(1).place(), &"curio", &"rift_shard")
+	tick.run(DT)
+	check(flow.pockets.is_open(pocket), "a shard opened it")
+	var span: Vector2i = PocketWorlds.rooms_of(walk.map, pocket)
+	_put(1, flow.pockets.entries[pocket] + Vector2(40.0, 0.0))
+	_ticks(2)
+	_put(1, flow.pockets.entries[pocket])
+	for _tick in 60:
+		tick.run(DT)
+		if walk.map.pocket_of(_wizard(1).room) == pocket:
+			break
+	check_equal(walk.map.pocket_of(_wizard(1).room), pocket, "seat 1 stands in the pocket")
+	# Its rooms cleared with the wizard in it: it stays open while anyone is in it.
+	for room in range(span.x, span.y):
+		flow.life.set_flag(room, RoomLife.CLEARED, true)
+	flow.call(&"_enter_biome_room", walk.boss_room(0))
+	flow.call(&"_enter_biome_room", walk.boss_room(1))
+	check(flow.gates.portal_open, "every boss down: the last gate opens")
+	_put(0, flow.gates.portal_area.get_center())
+	for _tick in 90:
+		tick.run(DT)
+		if flow.departure.is_under_way():
+			break
+	check(flow.gates.portal_area.has_point(_wizard(1).local_place()), "the wizard in the pocket is brought into the last gate")
+	check(flow.departure.is_under_way() and flow.departure.won, "and the run ends, won")
+	check_equal(flow.pockets.states[pocket], PocketWorlds.GONE, "the pocket, cleared and empty, closed behind it")
+
+
 func test_the_last_gate_never_pulls_a_wizard_out_of_a_sealed_fight() -> void:
 	var walk: WorldWalk = _begin()
 	check(walk != null, "the world starts")

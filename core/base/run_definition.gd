@@ -123,6 +123,10 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		seen.append(rules.level_id())
 		for line: String in rules.biome_problems(content, shapes):
 			found.append("%s: %s" % [name, line])
+		# A pocket world's own rules (open-world OW13) make a map as a biome's do.
+		if rules.pocket_rules != null and found.is_empty():
+			for line: String in rules.pocket_rules.biome_problems(content, shapes):
+				found.append("%s: %s's pocket: %s" % [name, rules.level_id(), line])
 	if world != null and found.is_empty():
 		found.append_array(world.world_problems(biomes, content, shapes, name))
 	if scaling != null:

@@ -366,6 +366,25 @@ func test_a_puzzle_room_in_the_second_biome_is_solved_and_cleared_once() -> void
 	check_equal(flow.world_joins.all_bosses_down(flow.life), bosses_down, "no boss counted down by it: the last gate as it was")
 
 
+## Open-world OW13: a pocket world holds no puzzle room (its rules name fights and its chest room
+## alone); every puzzle room of a world with pockets stands in one of its biomes.
+func test_no_pocket_world_holds_a_puzzle_room() -> void:
+	var crypt := registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition
+	for rules: MapRules in crypt.biomes:
+		if rules.pocket_rules == null:
+			continue
+		for line: KindRule in rules.pocket_rules.kinds:
+			check(line.kind != &"puzzle", "%s's pockets roll no puzzle room" % rules.level)
+	var pockets_seen: int = 0
+	for seed_value in range(1, 9):
+		var map: BiomeMap = WorldWalk.world_of(registry, seed_value).combined()
+		pockets_seen += map.pockets()
+		for room in map.rooms():
+			if map.pocket_of(room) >= 0:
+				check(map.room_kinds[room] != &"puzzle", "seed %d: pocket room %d no puzzle room" % [seed_value, room])
+	check(pockets_seen > 0, "worlds with pockets were looked at")
+
+
 # --- Rune grid ----------------------------------------------------------------------------------
 
 

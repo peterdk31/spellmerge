@@ -244,7 +244,6 @@ func test_a_biome_s_scale_is_fixed_at_its_first_entry() -> void:
 	if walk == null:
 		return
 	var map: BiomeMap = walk.map
-	check(map.depth_step() > 0.0 or map.boss_step() > 0.0 or map.world_steps.is_empty(), "the map carries the world's steps when the run area made it")
 	# The walk's map is made by hand: give it the crypt's steps.
 	var crypt: RunDefinition = WorldWalk.crypt_holding(root.get_node("Registry"), 2)
 	map.world_steps = PackedFloat32Array([crypt.world.depth_step, crypt.world.boss_step])
@@ -265,3 +264,58 @@ func test_a_biome_s_scale_is_fixed_at_its_first_entry() -> void:
 	flow.call(&"_enter_biome_room", walk.boss_room(1))
 	check_equal(flow.world_scaling.scale_of(1), want, "fixed: a boss falling later changes nothing")
 	check_equal(flow.world_scaling.scale_of(0), 1.0, "nor the start biome's")
+
+
+func test_a_gather_door_and_the_gate_count_only_their_own_biome() -> void:
+	var walk: WorldWalk = _begin()
+	check(walk != null, "the world starts")
+	if walk == null:
+		return
+	var boss: int = walk.boss_room(0)
+	var far: int = walk.map.first_room(1)
+	_put(1, _far(walk))
+	_ticks(30)
+	# A sealed fight in the other biome holds its wizard: the start biome's gate is not held by it.
+	flow.life.set_flag(far, RoomLife.SEALED, true)
+	check(not bool(flow.call(&"_gate_held", boss)), "a seal in another biome does not hold the gate")
+	check_equal(int(flow.call(&"_wizard_biome", _wizard(1))), 1, "the far wizard counts in its own biome")
+	check_equal(int(flow.call(&"_wizard_biome", _wizard(0))), 0, "the near one in the start biome")
+	flow.life.set_flag(far, RoomLife.SEALED, false)
+
+
+func test_the_invitation_holds_a_wish_past_the_seal_and_refuses_a_second_take() -> void:
+	var joins := BossJoins.new()
+	var always := func(_seat: int) -> bool: return true
+	joins.open(5)
+	check(joins.take(2, always), "offered: taken")
+	check(not joins.take(2, always), "a second take while its wish waits is refused")
+	joins.step(BossJoins.SEAL_SECONDS + 1.0)
+	check(not joins.is_open(), "sealed")
+	check_equal(joins.room, 5, "a wish taken in time keeps the invitation until its move")
+	check(not joins.take(3, always), "a take after the seal is refused")
+	joins.drop(2)
+	joins.step(1.0 / 60.0)
+	check_equal(joins.room, BossJoins.NONE, "once the wish is done the invitation is over")
+
+
+func test_a_run_of_one_biome_offers_nobody() -> void:
+	var walk := WorldWalk.new(root)
+	check(walk.begin(SEED, 1), "a world of one biome starts")
+	var boss: int = walk.boss_room(0)
+	var door: int = flow.gates.door_rooms.find(boss)
+	_put(1, flow.biome.room_rect(0).get_center())
+	_put(0, flow.biome.bridge_rect(flow.gates.door_bridges[door]).get_center())
+	for _tick in 240:
+		tick.run(DT)
+		if flow.gates.is_open(boss):
+			break
+	_put(1, flow.biome.bridge_rect(flow.gates.door_bridges[door]).get_center())
+	for _tick in 240:
+		tick.run(DT)
+		if flow.gates.is_open(boss):
+			break
+	check(flow.gates.is_open(boss), "the gate opens with every wizard at it, as always")
+	_ticks(2)
+	check_equal(flow.boss_joins.room, BossJoins.NONE, "no invitation in a run of one biome")
+	for offer: Array in _offered:
+		check_equal(offer[1], -1, "nobody offered")

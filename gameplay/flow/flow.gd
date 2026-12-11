@@ -2547,8 +2547,9 @@ func _gate_held(room: int) -> bool:
 func _enter_from_void(room: int) -> void:
 	gates.open(room, projectiles.grid() if projectiles != null else null)
 	_enter_biome_room(room)
-	if gates.rule_of(room) == GatherDoors.RULE_GATE:
-		# The boss's gate opened from the void invites the rest as an opening at its doors does.
+	if gates.rule_of(room) == GatherDoors.RULE_GATE and world_joins.joins() > 0:
+		# The boss's gate opened from the void invites the rest as an opening at its doors does (a
+		# world's: a run of one biome's gate brings everyone, as always).
 		boss_joins.open(room)
 
 
@@ -2581,7 +2582,8 @@ func _open_gate(room: int) -> void:
 			hero.protect(DownedScript.JOIN_PROTECTION)
 	if not life.has(room, RoomLife.ENTERED):
 		_enter_biome_room(room)
-	if everyone:
+	if everyone and world_joins.joins() > 0:
+		# A world's boss gate invites the wizards of other biomes (a run of one biome has none).
 		boss_joins.open(room)
 
 
@@ -2766,7 +2768,12 @@ func _clear_biome_room(room: int) -> void:
 	elif world_joins.all_bosses_down(life) and world_joins.last_gate_room() != WorldJoins.NONE:
 		# A world's run ends through the last gate (open-world OW12): the start biome's boss room's
 		# portal home, open once every biome's boss is down, wherever the last one fell.
-		_open_portal_home(world_joins.last_gate_room())
+		var last: int = world_joins.last_gate_room()
+		if gates.portal_room == last:
+			# Placed shut as the world began: it opens where it stands.
+			gates.open_portal(last, gates.portal_area.get_center())
+		else:
+			_open_portal_home(last)
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop
@@ -2911,7 +2918,7 @@ func _bring_to_last_gate() -> void:
 	var spots := PackedVector2Array()
 	for wizard: Node2D in _wizards:
 		var actor := wizard as Actor if is_instance_valid(wizard) else null
-		if actor == null or actor.is_downed():
+		if actor == null or actor.is_downed() or actor.is_leaving() or actor.is_dying():
 			continue
 		if actor.room >= 0 and life.has(actor.room, RoomLife.SEALED):
 			return
@@ -2922,7 +2929,7 @@ func _bring_to_last_gate() -> void:
 		return
 	for wizard: Node2D in _wizards:
 		var actor := wizard as Actor if is_instance_valid(wizard) else null
-		if actor == null or actor.is_downed() or gates.portal_area.has_point(actor.local_place()):
+		if actor == null or actor.is_downed() or actor.is_leaving() or actor.is_dying() or gates.portal_area.has_point(actor.local_place()):
 			continue
 		var seat: int = _seat_of(actor)
 		var at: Vector2 = _last_gate_spot(seat)

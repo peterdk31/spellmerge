@@ -6,7 +6,8 @@ extends "res://tests/support/suite.gd"
 ##   other laid fresh (walls, the void, mouths shut and open, cuts, holes, a solid shot's stones);
 ## - writes outside an open window land nowhere, and the window closes;
 ## - on the real game: a long walk across both biomes of a world (several seeds), at every laying the
-##   grid laid by the window equals the whole grid laid again from the same state.
+##   grid laid by the window (in the native relay where the module is loaded) equals the whole grid laid
+##   again from the same state by the GDScript writers.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
@@ -33,6 +34,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	RoomGrid.use_native_relay(true)
 	flow.stop_run()
 	flow.world_parent = null
 	flow.mode = FlowScript.MODE_RUN
@@ -221,14 +223,69 @@ func test_a_long_walk_s_layings_lay_the_grid_a_whole_relay_lays() -> void:
 			laid = now
 			layings += 1
 			var got: Dictionary = layers(flow.projectiles.grid())
+			# The whole grid laid by the GDScript writers (with the module loaded, the window's laying
+			# ran in the native relay: tests/core/test_native_relay.gd).
+			RoomGrid.use_native_relay(false)
 			biome.lay_pieces(now, true)
+			RoomGrid.use_native_relay(true)
 			var found: PackedStringArray = differences(got, layers(flow.projectiles.grid()))
 			if not found.is_empty() and wrong.is_empty():
 				wrong = found
 				wrong.insert(0, "tick %d, %d pieces changed" % [at, changed])
 		check(flow.get_wizard(0) != null and not (flow.get_wizard(0) as Actor).is_down(), "seed %d: the walk ends standing in the world, the run on" % seed_value)
+		# The placed shapes kept once a template and mirroring (`BiomeWorld._shape_of`) are, after the
+		# walk's layings, what a fresh mirroring makes.
+		var shapes: Dictionary = biome.get(&"_shapes")
+		var unlike: Array[int] = []
+		for room in map.rooms():
+			var kept: PieceShape = biome.call(&"_room_shape", room)
+			var fresh: PieceShape = map.room_shape(room, shapes)
+			if kept.walls != fresh.walls or kept.edge_walls != fresh.edge_walls or kept.own_walls != fresh.own_walls or kept.holes != fresh.holes or kept.socket_at != fresh.socket_at or kept.socket_facing != fresh.socket_facing or kept.size != fresh.size:
+				unlike.append(room)
+		check_equal(unlike, [] as Array[int], "seed %d: every room's kept shape is its fresh mirroring" % seed_value)
 		check(layings >= 10, "seed %d: the walk lays and frees pieces again and again (%d layings)" % [seed_value, layings])
 		check(crossed[0] != 0 and crossed[1] != 0, "seed %d: the walk is in both biomes" % seed_value)
 		check_equal(wrong, PackedStringArray(), "seed %d: at every laying the grid is the grid a whole relay lays" % seed_value)
 		flow.stop_run()
 		tick.begin_run()
+
+
+## Open-world OW6 with OW10c: a beam puzzle room laid, freed and laid again through the relay window
+## (its stones relaid by `PuzzleRooms.relay` in Flow's retell, each write bound to the window): at each
+## laying the grid is the grid a whole relay lays, the stones there while it is laid.
+func test_a_puzzle_rooms_stones_relay_through_the_window() -> void:
+	var walk := WorldWalk.new(root)
+	var puzzle: int = -1
+	for seed_value in range(1, 12):
+		if not walk.begin(seed_value):
+			continue
+		for at in flow.puzzles.puzzles():
+			if flow.puzzles.type_of(at) == PuzzleLook.BEAM:
+				puzzle = at
+		if puzzle >= 0:
+			break
+		flow.stop_run()
+		tick.begin_run()
+	check(puzzle >= 0, "a world with a beam puzzle room")
+	if puzzle < 0:
+		return
+	var biome: BiomeWorld = flow.biome
+	var room: int = flow.puzzles.room_of(puzzle)
+	var mirror: int = flow.puzzles.board_row(puzzle, flow.puzzles.pieces).find(PuzzleLook.MIRROR)
+	var at_mirror: Vector2 = flow.puzzles.cell_middle(puzzle, mirror)
+	for on: bool in [true, false, true]:
+		flow.laying.out_ticks[room] = 0 if on else PieceLaying.UNLAY_TICKS
+		if not on:
+			# Its bridges go with it.
+			for bridge in walk.map.bridges():
+				if walk.map.end_room(bridge, 0) == room or walk.map.end_room(bridge, 1) == room:
+					flow.laying.out_ticks[walk.map.rooms() + bridge] = PieceLaying.UNLAY_TICKS
+		flow.call(&"_lay_pieces")
+		check_equal(biome.is_laid(room), on, "the puzzle room laid or freed (%s)" % on)
+		var got: Dictionary = layers(flow.projectiles.grid())
+		var walls: PackedByteArray = got["walls"]
+		var cell: int = flow.projectiles.grid().cell_of(at_mirror)
+		if on:
+			check(flow.projectiles.grid().circle_blocked(at_mirror, 1.0, true), "laid: its mirror's stones on the grid")
+		biome.lay_pieces(biome.laid_set(), true)
+		check_equal(differences(got, layers(flow.projectiles.grid())), PackedStringArray(), "laid %s through the window: the grid a whole relay lays (the mirror's cell %d is %d)" % [on, cell, walls[cell]])

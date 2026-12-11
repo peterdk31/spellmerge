@@ -1,0 +1,133 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/crypt_puzzle_beam/crypt_puzzle_beam_ground.tscn" id="2_ground"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles.tscn" id="3_candles"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="cb_socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="cb_socket_preview"]
+[ext_resource type="Script" path="res://tools/cover_preview.gd" id="gc_preview"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
+
+[node name="CryptPuzzleBeam" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("2_ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Candles1" parent="Decor" instance=ExtResource("3_candles")]
+position = Vector2(400, 72)
+
+[node name="Core" parent="Decor/Candles1" index="1"]
+speed_scale = 1.1
+frame = 5
+
+[node name="Flame" parent="Decor/Candles1" index="3"]
+speed_scale = 1.1
+frame = 2
+
+[node name="Candles2" parent="Decor" instance=ExtResource("3_candles")]
+position = Vector2(568, 104)
+
+[node name="Core" parent="Decor/Candles2" index="1"]
+speed_scale = 0.9
+frame = 2
+
+[node name="Flame" parent="Decor/Candles2" index="3"]
+speed_scale = 0.9
+frame = 6
+
+[node name="Candles3" parent="Decor" instance=ExtResource("3_candles")]
+position = Vector2(104, 304)
+
+[node name="Core" parent="Decor/Candles3" index="1"]
+speed_scale = 1.25
+frame = 7
+
+[node name="Flame" parent="Decor/Candles3" index="3"]
+speed_scale = 1.25
+frame = 4
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(432, 288)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(496, 288)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(432, 320)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(496, 320)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Board" type="ReferenceRect" parent="Zones"]
+script = ExtResource("rz_zone")
+offset_left = 96.0
+offset_top = 96.0
+offset_right = 352.0
+offset_bottom = 288.0
+mouse_filter = 2
+border_color = Color(0.31, 0.84, 0.86, 1)
+border_width = 2.0
+zone_name = &"puzzle_beam"
+
+[node name="Reward" type="ReferenceRect" parent="Zones"]
+script = ExtResource("rz_zone")
+offset_left = 480.0
+offset_top = 128.0
+offset_right = 544.0
+offset_bottom = 192.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"reward"
+
+[node name="Rune" type="ReferenceRect" parent="Zones"]
+script = ExtResource("rz_zone")
+offset_left = 556.0
+offset_top = 292.0
+offset_right = 580.0
+offset_bottom = 316.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="Key" type="ReferenceRect" parent="Zones"]
+script = ExtResource("rz_zone")
+offset_left = 560.0
+offset_top = 256.0
+offset_right = 576.0
+offset_bottom = 272.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"key"
+
+[node name="SocketWest1" type="Node2D" parent="."]
+position = Vector2(32, 192)
+script = ExtResource("cb_socket")
+facing = 3
+
+[node name="SocketEast2" type="Node2D" parent="."]
+position = Vector2(608, 192)
+script = ExtResource("cb_socket")
+facing = 1
+
+[node name="SocketNorth3" type="Node2D" parent="."]
+position = Vector2(320, 32)
+script = ExtResource("cb_socket")
+facing = 0
+
+[node name="SocketSouth4" type="Node2D" parent="."]
+position = Vector2(320, 352)
+script = ExtResource("cb_socket")
+facing = 2
+
+[node name="CoverPreview" type="Node2D" parent="."]
+script = ExtResource("gc_preview")
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("cb_socket_preview")

@@ -71,7 +71,7 @@ const BRIDGE_NODE: String = "Bridge%d"
 ## and the templates' shapes (a cache), all laid again from the map (see the class doc).
 ## The pieces laid now (`lay_pieces`) and who is told of a piece laid again or freed are this
 ## machine's too: the laid set is Flow's state (`PieceLaying`), laid again after a restore.
-const DERIVED: Array[StringName] = [&"registry", &"projectiles", &"built", &"relaid", &"unlaid", &"retell", &"_into", &"_layouts", &"_laid", &"_shapes", &"_room_places", &"_laid_pieces", &"_reaches"]
+const DERIVED: Array[StringName] = [&"registry", &"projectiles", &"built", &"relaid", &"unlaid", &"retell", &"_into", &"_layouts", &"_laid", &"_shapes", &"_room_places", &"_laid_pieces", &"_reaches", &"_mirrored"]
 
 var registry: RegistryScript = null
 var projectiles: ProjectileManagerScript = null
@@ -100,6 +100,9 @@ var _room_places: Array[RoomPlaces] = []
 var _laid_pieces: PackedByteArray = PackedByteArray()
 ## By piece, what its laying reaches in the world (`_reach`; worked out once a map is laid).
 var _reaches: Array[Rect2] = []
+## By template id, its shape in each mirroring (`_shape_of`; made as first asked, kept: a template's
+## shape never changes once in `_shapes`).
+var _mirrored: Dictionary = {}
 
 
 ## Lay `new_map` into `into` (the world), replacing any biome laid before: the map is kept as the
@@ -260,12 +263,12 @@ func _reach(piece: int) -> Rect2:
 func _reach_of(piece: int) -> Rect2:
 	var rooms: int = map.rooms()
 	if piece < rooms:
-		return _laid_box(map.room_shape(piece, _shapes), map.room_places[piece], room_rect(piece)).grow(2.0 * RoomGrid.WALL_CELL)
+		return _laid_box(_room_shape(piece), map.room_places[piece], room_rect(piece)).grow(2.0 * RoomGrid.WALL_CELL)
 	var bridge: int = piece - rooms
-	var whole: Rect2 = _laid_box(map.bridge_shape(bridge, _shapes), map.bridge_places[bridge], bridge_rect(bridge))
+	var whole: Rect2 = _laid_box(_bridge_shape(bridge), map.bridge_places[bridge], bridge_rect(bridge))
 	for end in 2:
 		var room: int = map.end_room(bridge, end)
-		var shape: PieceShape = map.room_shape(room, _shapes)
+		var shape: PieceShape = _room_shape(room)
 		whole = whole.merge(_laid_box(shape, map.room_places[room], room_rect(room)))
 		if shape != null:
 			whole = whole.merge(_moved(shape.cut_rect(map.end_socket(bridge, end)), map.room_places[room]))
@@ -344,14 +347,41 @@ func shapes_of(of_map: BiomeMap) -> Dictionary:
 	return _shapes
 
 
-## The world rectangle of room `room` and of bridge `bridge` in the map laid (empty when none).
+## Room `room`'s and bridge `bridge`'s shapes as placed (`BiomeMap.room_shape`), each made once a
+## template and mirroring (`_shape_of`): every laying asks them of what it lays. Read only.
+func _room_shape(room: int) -> PieceShape:
+	return _shape_of(map.room_templates[room], map.room_mirrors[room])
+
+
+func _bridge_shape(bridge: int) -> PieceShape:
+	return _shape_of(map.bridge_templates[bridge], map.bridge_mirrors[bridge])
+
+
+## Template `template`'s shape mirrored by `mirror` (`PieceShape.mirrored`), kept; null when the
+## template has none.
+func _shape_of(template: StringName, mirror: int) -> PieceShape:
+	var shape: PieceShape = _shapes.get(template) as PieceShape
+	if shape == null:
+		return null
+	var kept: Array = _mirrored.get(template, [])
+	if kept.is_empty():
+		kept.resize(PieceShape.MIRRORINGS.size())
+		_mirrored[template] = kept
+	if kept[mirror] == null:
+		kept[mirror] = shape.mirrored(mirror)
+	return kept[mirror]
+
+
+## The world rectangle of room `room` and of bridge `bridge` in the map laid (empty when none): the
+## template's size at its place (a mirroring keeps the size, so no mirrored shape is made: every
+## laying asks it of every piece, `_lay_grid`).
 func room_rect(room: int) -> Rect2:
-	var shape: PieceShape = map.room_shape(room, _shapes) if map != null else null
+	var shape: PieceShape = _shapes.get(map.room_templates[room]) as PieceShape if map != null else null
 	return shape.rect_at(map.room_places[room]) if shape != null else Rect2()
 
 
 func bridge_rect(bridge: int) -> Rect2:
-	var shape: PieceShape = map.bridge_shape(bridge, _shapes) if map != null else null
+	var shape: PieceShape = _shapes.get(map.bridge_templates[bridge]) as PieceShape if map != null else null
 	return shape.rect_at(map.bridge_places[bridge]) if shape != null else Rect2()
 
 
@@ -361,7 +391,7 @@ func mouth_rect(bridge: int, end: int) -> Rect2:
 	if map == null or bridge < 0 or bridge >= map.bridges():
 		return Rect2()
 	var room: int = map.end_room(bridge, end)
-	var shape: PieceShape = map.room_shape(room, _shapes)
+	var shape: PieceShape = _room_shape(room)
 	return _moved(shape.mouth_rect(map.end_socket(bridge, end)), map.room_places[room]) if shape != null else Rect2()
 
 
@@ -373,7 +403,7 @@ func gate_band_rect(bridge: int, end: int, depth: float) -> Rect2:
 	if map == null or bridge < 0 or bridge >= map.bridges():
 		return Rect2()
 	var room: int = map.end_room(bridge, end)
-	var shape: PieceShape = map.room_shape(room, _shapes)
+	var shape: PieceShape = _room_shape(room)
 	if shape == null:
 		return Rect2()
 	var socket: int = map.end_socket(bridge, end)
@@ -388,7 +418,7 @@ func gate_band_rect(bridge: int, end: int, depth: float) -> Rect2:
 func gate_band_way(bridge: int, end: int) -> Vector2:
 	if map == null or bridge < 0 or bridge >= map.bridges():
 		return Vector2.ZERO
-	var shape: PieceShape = map.room_shape(map.end_room(bridge, end), _shapes)
+	var shape: PieceShape = _room_shape(map.end_room(bridge, end))
 	return shape.way_of(map.end_socket(bridge, end)) if shape != null else Vector2.ZERO
 
 
@@ -399,7 +429,7 @@ func _set_bridge_ends(layout: Node, bridge: int) -> void:
 	for end in 2:
 		var room: int = map.end_room(bridge, end)
 		var socket: int = map.end_socket(bridge, end)
-		var shape: PieceShape = map.room_shape(room, _shapes)
+		var shape: PieceShape = _room_shape(room)
 		ends.append(room)
 		ends.append(shape.socket_facing[socket] if shape != null else 0)
 		joints.append(map.room_places[room] + shape.socket_at[socket] if shape != null else Vector2.ZERO)
@@ -414,7 +444,7 @@ func doorway_rect(bridge: int, end: int) -> Rect2:
 	if map == null or bridge < 0 or bridge >= map.bridges():
 		return Rect2()
 	var room: int = map.end_room(bridge, end)
-	var shape: PieceShape = map.room_shape(room, _shapes)
+	var shape: PieceShape = _room_shape(room)
 	return _moved(shape.strip(map.end_socket(bridge, end), -PieceShape.LANDING, PieceShape.MOUTH_DEPTH), map.room_places[room]) if shape != null else Rect2()
 
 
@@ -549,7 +579,7 @@ func _lay_grid(restored: bool, keep_places: bool = false, window: Array[Rect2] =
 	for room in rooms:
 		if is_laid(room):
 			if all or grid.relay_touches(_reach(room)):
-				_lay_piece(grid, map.room_shape(room, _shapes), map.room_places[room])
+				_lay_piece(grid, _room_shape(room), map.room_places[room])
 			laid.append(room_rect(room))
 		else:
 			unlaid.append(room_rect(room))
@@ -567,11 +597,11 @@ func _lay_grid(restored: bool, keep_places: bool = false, window: Array[Rect2] =
 			continue
 		for end in 2:
 			var room: int = map.end_room(bridge, end)
-			var shape: PieceShape = map.room_shape(room, _shapes)
+			var shape: PieceShape = _room_shape(room)
 			grid.cut(_moved(shape.cut_rect(map.end_socket(bridge, end)), map.room_places[room]))
 	for bridge in map.bridges():
 		if is_laid(rooms + bridge) and (all or grid.relay_touches(_reach(rooms + bridge))):
-			_lay_piece(grid, map.bridge_shape(bridge, _shapes), map.bridge_places[bridge])
+			_lay_piece(grid, _bridge_shape(bridge), map.bridge_places[bridge])
 	for bridge in map.bridges():
 		if is_laid(rooms + bridge) and (all or grid.relay_touches(_reach(rooms + bridge))):
 			for end in 2:
@@ -600,13 +630,10 @@ func _lay_grid(restored: bool, keep_places: bool = false, window: Array[Rect2] =
 ## A piece's walls and holes at `place`: its ground's edge walls as the void (no built wall, Void Step:
 ## `RoomGrid.add_wall`'s `built`), laid first, then its own walls built (`PieceShape.own_walls`).
 func _lay_piece(grid: RoomGrid, shape: PieceShape, place: Vector2) -> void:
-	for rect: Rect2 in shape.edge_walls:
-		grid.add_wall(_moved(rect, place), false)
+	grid.lay_rects(RoomGrid.LAY_VOID, shape.edge_walls, place)
 	# A shape with no edge (made by hand: its walls all its own) lays every wall built.
-	for rect: Rect2 in (shape.own_walls if not shape.edge_walls.is_empty() else shape.walls):
-		grid.add_wall(_moved(rect, place))
-	for rect: Rect2 in shape.holes:
-		grid.add_hole(_moved(rect, place))
+	grid.lay_rects(RoomGrid.LAY_WALL, shape.own_walls if not shape.edge_walls.is_empty() else shape.walls, place)
+	grid.lay_rects(RoomGrid.LAY_HOLE, shape.holes, place)
 
 
 static func _moved(rect: Rect2, by: Vector2) -> Rect2:

@@ -152,6 +152,7 @@ const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
 const GateBandLooksScript := preload("res://gameplay/feel/gate_band_looks.gd")
+const PuzzleLooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
@@ -664,6 +665,8 @@ var _mouths: MouthLooksScript = null
 var _locks: LockLooksScript = null
 ## The band gates: thorn vines, heavy blocks, dark ways and holes (`gate_band_looks.gd`, open-world OW5b).
 var _gate_bands: GateBandLooksScript = null
+## The puzzle rooms' boards (`puzzle_looks.gd`, open-world OW6).
+var _puzzles: PuzzleLooksScript = null
 ## A biome's secret runes (`rune_looks.gd`; the owner, 2026-11-20).
 var _runes: RuneLooksScript = null
 var _unseen: UnseenDarkScript = null
@@ -1203,6 +1206,10 @@ func _ready() -> void:
 	_gate_bands.name = "GateBandLooks"
 	add_child(_gate_bands)
 	_gate_bands.bind(events)
+	_puzzles = PuzzleLooksScript.new()
+	_puzzles.name = "PuzzleLooks"
+	add_child(_puzzles)
+	_puzzles.bind(events)
 	_runes = RuneLooksScript.new()
 	_runes.name = "RuneLooks"
 	_runes.registry = registry
@@ -1535,7 +1542,7 @@ func step(real_delta: float) -> void:
 		_floor_readers_version = _cover_rooms.flats_version()
 		var readers: Array[ShaderMaterial] = []
 		_cover_rooms.flat_materials(readers)
-		_spectacle.read_floor(readers)
+		_spectacle.read_floor(readers, _cover_rooms)
 	_spectacle.light_floor(_cover_rooms.lights.rows, _cover_rooms.lights.count)
 	# The bodies the cover found part the mist (atmosphere F): one gathering, read by both.
 	_spectacle.hand_bodies(cover().bodies(), cover().body_count())
@@ -1853,6 +1860,11 @@ func mouth_looks() -> MouthLooksScript:
 ## The band gates' looks (open-world OW5b).
 func gate_band_looks() -> GateBandLooksScript:
 	return _gate_bands
+
+
+## The puzzle rooms' looks (tests).
+func puzzle_looks() -> PuzzleLooksScript:
+	return _puzzles
 
 
 func lock_looks() -> LockLooksScript:

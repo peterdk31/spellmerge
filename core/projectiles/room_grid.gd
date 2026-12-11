@@ -73,6 +73,10 @@ extends RefCounted
 ## window: a stale one answers as the whole relay's would (no cell has the bit it looks for).
 ## `has_holes` changes how a body walks, so every laying ends by telling it from the cells
 ## (`settle_holes`).
+## The writers' cell loops run in the native module where it is loaded (`BodyKernel`'s relay,
+## native/src/grid_relay.cpp: `_marks_box`, `gd_lay_one`, `gd_middle_runs`, `_drop_marks`' window),
+## the GDScript kept as the reference and the fallback; a piece's lists are laid in one call each
+## (`lay_rects`). tests/core/test_native_relay.gd compares the two byte for byte.
 ##
 ## **The views' copy** (perf plan T4-10f): `view` (core/projectiles/room_grid_view.gd) is what the
 ## drawn frame asks for the live answers (`is_sealed`, `is_awake`, `is_shut_mouth`). Attached
@@ -81,6 +85,7 @@ extends RefCounted
 ## (`_shut_cells`, kept beside the wall grid as its cells change), never the wall grid.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
+const NativeScript := preload("res://core/native/native.gd")
 
 const ACTORS: int = ActorsScript.ACTORS
 ## The cell size in pixels. Walls are rounded out to whole cells, so they are exact when their
@@ -130,7 +135,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_window", &"_inside", &"_taken"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_window", &"_inside", &"_taken", &"_relay_kernel"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -220,6 +225,42 @@ var _window: Array[Rect2i] = []
 ## hole cells a relay's window took (`open_relay`).
 var _inside: PackedByteArray = PackedByteArray()
 var _taken: PackedInt32Array = PackedInt32Array()
+
+## A rectangle's layer (`lay_rects`, the native relay's `op`): a built wall (`add_wall`), the void's wall
+## (`add_wall` not built), a mouth (`add_mouth`), a cut (`cut`) or a hole (`add_hole`).
+const LAY_WALL: int = 0
+const LAY_VOID: int = 1
+const LAY_MOUTH: int = 2
+const LAY_CUT: int = 3
+const LAY_HOLE: int = 4
+## What a writer's call laid (`_lay_one`, the native relay's answer): a wall cell, a mouth, a hole.
+const LAID_WALLS: int = 1
+const LAID_MOUTHS: int = 2
+const LAID_HOLES: int = 4
+## The native module's `BodyKernel` for the layers' writers (the relay, open-world OW10c: `_marks_box`,
+## `_lay_one`, `lay_rects`, `_drop_marks`' window, `wall_outside`'s and `build_unlaid`'s runs), checked
+## to hold the grid's numbers (`relay_configure`), or null (no module, or switched off by a test): this
+## machine's choice, never a result's. The GDScript is the reference it mirrors to the bit
+## (tests/core/test_native_relay.gd).
+static var _relay_kernel: Object = _native_relay()
+
+## Whether the layers' writers run in the native module's kernel.
+static func native_relay_on() -> bool:
+	return _relay_kernel != null
+
+
+## Run the layers' writers in the native module's kernel (when it is loaded) or in GDScript.
+static func use_native_relay(on: bool) -> void:
+	_relay_kernel = _native_relay() if on else null
+
+
+static func _native_relay() -> Object:
+	var kernel: Object = NativeScript.body_kernel()
+	# A library built before the relay was added runs the GDScript, as does one whose numbers differ.
+	if kernel == null or not kernel.has_method(&"relay_marks") or not kernel.call(&"relay_configure", {"WALL_CELL": WALL_CELL, "ROOM_CELL": ROOM_CELL, "MOUTH_CELL": MOUTH_CELL, "BUILT_CELL": BUILT_CELL, "LAY_WALL": LAY_WALL, "LAY_VOID": LAY_VOID, "LAY_MOUTH": LAY_MOUTH, "LAY_CUT": LAY_CUT, "LAY_HOLE": LAY_HOLE, "LAID_WALLS": LAID_WALLS, "LAID_MOUTHS": LAID_MOUTHS, "LAID_HOLES": LAID_HOLES}):
+		return null
+	return kernel
+
 
 func _init() -> void:
 	view = RoomGridView.new(self)
@@ -413,6 +454,10 @@ static func _ones_in(cells: PackedByteArray, width: int, box: Rect2i, found: Pac
 ## The marks of the cells from (`x0`, `y0`) up to (`x1`, `y1`) changed as `_change_marks` changes them,
 ## a row at a time, inside the relay's window when one is open. True when any cell was in reach.
 func _marks_box(x0: int, y0: int, x1: int, y1: int, add: int, take: int, need: int = 0, bar: int = 0) -> bool:
+	if _relay_kernel != null:
+		var native: int = _relay_kernel.call(&"relay_marks", self, x0, y0, x1, y1, add, take, need, bar)
+		if native >= 0:
+			return native == 1
 	var wrote: bool = false
 	for at in _window_boxes():
 		var box: Rect2i = _clipped(at, x0, y0, x1, y1)
@@ -544,6 +589,8 @@ func _change_marks(first: int, count: int, add: int, take: int, need: int = 0, b
 ## `_change_marks`. With `cells`, the wall grid is `cells` long from now on (`size_to`): a grid
 ## sized anew keeps no cell either. `in_window`: the relay's window's cells alone (`open_relay`).
 func _drop_marks(cells: int = -1, in_window: bool = false) -> void:
+	if in_window and _relay_kernel != null and int(_relay_kernel.call(&"relay_drop", self)) >= 0:
+		return
 	if in_window:
 		for box: Rect2i in _window:
 			for y in range(box.position.y, box.end.y):
@@ -615,19 +662,83 @@ func _drop_holes() -> void:
 ## The world rectangle `rect` a hole (parts outside the grid ignored).
 func add_hole(rect: Rect2) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_hole"))
-	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+	_lay_one(LAY_HOLE, rect)
+
+
+## Each of `rects` moved by `place` laid as layer `op` (`LAY_WALL` ... `LAY_HOLE`: `add_wall`,
+## `add_mouth`, `cut`, `add_hole`), in order: a piece's list in one call (`BiomeWorld._lay_piece`), in
+## the native module's kernel when it is loaded (`relay_rects`), else rectangle by rectangle.
+func lay_rects(op: int, rects: Array[Rect2], place: Vector2) -> void:
+	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.lay_rects"))
+	if rects.is_empty():
 		return
+	var laid: int = _relay_kernel.call(&"relay_rects", self, op, rects, place) if _relay_kernel != null else -1
+	if laid < 0:
+		laid = 0
+		for rect: Rect2 in rects:
+			laid |= gd_lay_one(op, Rect2(rect.position + place, rect.size))
+	_laid(laid)
+
+
+## World rectangle `rect` laid as layer `op` (`lay_rects`), in the native module's kernel when it is
+## loaded (`relay_rect`), else `gd_lay_one`.
+func _lay_one(op: int, rect: Rect2) -> void:
+	var laid: int = _relay_kernel.call(&"relay_rect", self, op, rect) if _relay_kernel != null else -1
+	_laid(laid if laid >= 0 else gd_lay_one(op, rect))
+
+
+## The flags told what a writer laid (`LAID_*`): they only grow (the class doc, "A relay's window").
+func _laid(laid: int) -> void:
+	if (laid & LAID_WALLS) != 0:
+		_has_walls = true
+	if (laid & LAID_MOUTHS) != 0:
+		_has_mouths = true
+	if (laid & LAID_HOLES) != 0:
+		_has_holes = true
+
+
+## World rectangle `rect` laid as layer `op` (parts outside the grid ignored; inside the relay's window
+## while one is open), the flags it raises answered (`LAID_*`, set by `_laid`): the reference the native
+## relay (`BodyKernel.relay_rect`, native/src/grid_relay.cpp) mirrors line by line, and the fallback.
+## - `LAY_WALL`, `LAY_VOID`: a room wall, built or the void (`add_wall`).
+## - `LAY_MOUTH`: a mouth on every cell that is no wall yet (`add_mouth`): a gather door opened
+##   (`shut_mouth`) never opens a wall.
+## - `LAY_CUT`: the room walls, mouths and holes taken out (`cut`).
+## - `LAY_HOLE`: a hole (`add_hole`).
+func gd_lay_one(op: int, rect: Rect2) -> int:
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return 0
 	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
 	var y0: int = maxi(floori((rect.position.y - _bounds.position.y) / WALL_CELL), 0)
 	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
 	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
+	var laid: int = 0
+	if op == LAY_WALL or op == LAY_VOID:
+		if x1 > x0 and _marks_box(x0, y0, x1, y1, ROOM_CELL | (BUILT_CELL if op == LAY_WALL else 0), 0):
+			laid = LAID_WALLS
+		return laid
+	if op == LAY_MOUTH:
+		if x1 <= x0:
+			return 0
+		_marks_box(x0, y0, x1, y1, MOUTH_CELL, 0, 0, ROOM_CELL)
+	elif op == LAY_CUT:
+		_marks_box(x0, y0, x1, y1, 0, MARKS)
 	for at in _window_boxes():
 		var box: Rect2i = _clipped(at, x0, y0, x1, y1)
 		for y in range(box.position.y, box.end.y):
 			for x in range(box.position.x, box.end.x):
-				_hole_cells[y * _wall_w + x] = 1
-				_walk_cells[y * _wall_w + x] = 1
-				_has_holes = true
+				var cell: int = y * _wall_w + x
+				if op == LAY_MOUTH:
+					if (_wall_cells[cell] & MOUTH_CELL) != 0:
+						laid = LAID_WALLS | LAID_MOUTHS
+				elif op == LAY_CUT:
+					_hole_cells[cell] = 0
+					_walk_cells[cell] = 1 if _ground_cells[cell] != 0 else 0
+				else:
+					_hole_cells[cell] = 1
+					_walk_cells[cell] = 1
+					laid = LAID_HOLES
+	return laid
 
 
 ## Make every cell of the grid whose middle lies outside `room` a hole, in a room with holes (hub
@@ -703,40 +814,14 @@ func cell_middle(cell: int) -> Vector2:
 ## the void (`built` false: a piece's ground's edge, `BiomeWorld`; Void Step, the class doc).
 func add_wall(rect: Rect2, built: bool = true) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_wall"))
-	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
-		return
-	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
-	var y0: int = maxi(floori((rect.position.y - _bounds.position.y) / WALL_CELL), 0)
-	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
-	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
-	if x1 <= x0:
-		return
-	if _marks_box(x0, y0, x1, y1, ROOM_CELL | (BUILT_CELL if built else 0), 0):
-		_has_walls = true
+	_lay_one(LAY_WALL if built else LAY_VOID, rect)
 
 
 ## The world rectangle `rect` a mouth (connected biomes CB2; parts outside the grid ignored): a wall
 ## to shots and to bodies no wizard drives, open to a wizard's walk and to sight (see the class doc).
 func add_mouth(rect: Rect2) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_mouth"))
-	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
-		return
-	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
-	var y0: int = maxi(floori((rect.position.y - _bounds.position.y) / WALL_CELL), 0)
-	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
-	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
-	if x1 <= x0:
-		return
-	# A cell that is a wall already stays one (no mouth): a gather door opened (`shut_mouth`) never
-	# opens a wall.
-	_marks_box(x0, y0, x1, y1, MOUTH_CELL, 0, 0, ROOM_CELL)
-	for at in _window_boxes():
-		var box: Rect2i = _clipped(at, x0, y0, x1, y1)
-		for y in range(box.position.y, box.end.y):
-			for x in range(box.position.x, box.end.x):
-				if (_wall_cells[y * _wall_w + x] & MOUTH_CELL) != 0:
-					_has_walls = true
-					_has_mouths = true
+	_lay_one(LAY_MOUTH, rect)
 
 
 ## Shut the mouth cells in the world rectangle `rect`, or open them again (connected biomes CB7: a
@@ -801,34 +886,16 @@ func is_mouth(point: Vector2) -> bool:
 ## (parts outside the grid ignored). Solid shots' stones and footprints stay.
 func cut(rect: Rect2) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.cut"))
-	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
-		return
-	var x0: int = maxi(floori((rect.position.x - _bounds.position.x) / WALL_CELL), 0)
-	var y0: int = maxi(floori((rect.position.y - _bounds.position.y) / WALL_CELL), 0)
-	var x1: int = mini(ceili((rect.end.x - _bounds.position.x) / WALL_CELL), _wall_w)
-	var y1: int = mini(ceili((rect.end.y - _bounds.position.y) / WALL_CELL), _wall_h)
-	_marks_box(x0, y0, x1, y1, 0, MARKS)
-	for at in _window_boxes():
-		var box: Rect2i = _clipped(at, x0, y0, x1, y1)
-		for y in range(box.position.y, box.end.y):
-			for x in range(box.position.x, box.end.x):
-				var cell: int = y * _wall_w + x
-				_hole_cells[cell] = 0
-				_walk_cells[cell] = 1 if _ground_cells[cell] != 0 else 0
+	_lay_one(LAY_CUT, rect)
 
 
 ## Make every cell of the grid whose middle lies in none of `pieces` (world rectangles) a room wall
 ## (connected biomes CB2: the dark between a biome's rooms and bridges, where nothing stands or flies).
 func wall_outside(pieces: Array[Rect2]) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.wall_outside"))
-	for at in _window_boxes():
-		var box: Rect2i = _clipped(at, 0, 0, _wall_w, _wall_h)
-		if box.size.x <= 0 or box.size.y <= 0:
-			continue
-		_mark_middles(box, pieces, 1, true)
-		# Each run of cells outside the pieces, one after another.
-		if _mark_runs(box, 0, ROOM_CELL):
-			_has_walls = true
+	# Each run of cells outside the pieces, one after another.
+	if _middle_runs(pieces, [], 0, ROOM_CELL):
+		_has_walls = true
 	# The outer ring built (Void Step, the class doc): the void ends inside the bounds, so a body that
 	# walks it never leaves the grid, where the slide finds nothing.
 	# Only where it is a wall already (a piece laid to the edge stays open).
@@ -844,16 +911,33 @@ func wall_outside(pieces: Array[Rect2]) -> void:
 ## room wall): nothing walks, falls or flies there, a body that walks the void neither.
 func build_unlaid(laid: Array[Rect2], unlaid: Array[Rect2]) -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.build_unlaid"))
+	# A room wall already (`wall_outside` walls every cell whose middle no laid piece holds): a wall
+	# laid, eight cells a step.
+	if _middle_runs(unlaid, laid, 1, ROOM_CELL | BUILT_CELL):
+		_has_walls = true
+
+
+## In each box the writers write (`_window_boxes`): the cells whose middle lies in one of `among` and
+## in none of `but` marked (`_mark_middles`), and each run of cells whose mark is `value` (1: marked,
+## 0: not) given the marks `add` (`_mark_runs`). True when any run was found. In the native module's
+## kernel when it is loaded (`relay_middles`), else `gd_middle_runs`.
+func _middle_runs(among: Array[Rect2], but: Array[Rect2], value: int, add: int) -> bool:
+	var native: int = _relay_kernel.call(&"relay_middles", self, among, but, value, add) if _relay_kernel != null else -1
+	return native == 1 if native >= 0 else gd_middle_runs(among, but, value, add)
+
+
+## `_middle_runs` in GDScript: the reference the native relay mirrors, and the fallback.
+func gd_middle_runs(among: Array[Rect2], but: Array[Rect2], value: int, add: int) -> bool:
+	var found: bool = false
 	for at in _window_boxes():
 		var box: Rect2i = _clipped(at, 0, 0, _wall_w, _wall_h)
 		if box.size.x <= 0 or box.size.y <= 0:
 			continue
-		_mark_middles(box, unlaid, 1, true)
-		_mark_middles(box, laid, 0, false)
-		# A room wall already (`wall_outside` walls every cell whose middle no laid piece holds): a
-		# wall laid, eight cells a step.
-		if _mark_runs(box, 1, ROOM_CELL | BUILT_CELL):
-			_has_walls = true
+		_mark_middles(box, among, 1, true)
+		_mark_middles(box, but, 0, false)
+		if _mark_runs(box, value, add):
+			found = true
+	return found
 
 
 ## `_inside`, a byte a cell of `box` row by row (its scratch, made `box`'s size and cleared first

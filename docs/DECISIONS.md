@@ -9,6 +9,14 @@ Why things were decided, so they aren't reversed by accident. Newest first.
 - **Kept:** the water infusion and its soaked floor (ground cover), the one water on the floor. The native kernels never had water of their own (they read it as ground), so nothing native changed.
 - docs/milestones/open-world.md, "Still water (OW5a)".
 
+## 2026-12-10: puzzle rooms, not puzzle gates; open rooms dropped (owner decisions)
+
+- **The owner,** after seeing the puzzle gates (PR #1242, dropped): "Puzzle gates should be removed again! Puzzle rooms (with no enemies) should be the only ones. Also the visuals for the puzzles should be reworked! And 'showing a clue' should not equal showing the actual solution! Also the puzzles are kinda basic. They should at least require some logical thinking to solve and be visually pleasing."
+- **Answered with the question selector:** the first puzzle types are **beam and mirrors** and **rune grid**; solving a puzzle room gives **a choice of a sigil or a relic**.
+- **So:** a room kind `puzzle` (no foes, never sealed, off the way to the boss, one or two a biome), each room one puzzle rolled per room (purpose `puzzle`) and kept only when a solver says it is solvable, needs a least number of moves and is not solved at its start; a clue hints at a rule (the tablet's cross), never the answer; drawn art, a soft beam, every change animated. Its reward is the Rewards area's chest from the table `puzzle`. No gate is a puzzle (docs/milestones/open-world.md, OW6, "Puzzle rooms").
+- **Puzzle rooms come on top of the room count** (`KindRule.on_top`): measured over 40 crypt seeds, they took about 1.5 fights' slots (17.5 fights a map to 16.0), so fewer drops and no merges in `test_bot_growth.gd`; on top of the 20 to 28 rooms, the fights stay at 17.5.
+- **Open rooms dropped** (the owner, the same day: "Let's skip implementing open rooms", then with the question selector "Drop all three, record it"): OW7 (open ground's engine), OW8 (landmarks) and OW9 (open templates) are dropped, not postponed; OW10 comes after OW6.
+
 ## 2026-12-09: the world is the biome map one level up, laid around the players; a run's length is no longer a rule (owner decisions)
 
 - **The owner:** "I sort of have an idea where each biome is 'a room' and are also connected like rooms in a biome. Sorta like a recursive map." Answered with the question selector the same day: the biomes are walked between, as rooms are; a run visits all of the world; the world is rolled fresh each run; this replaces the open world's part C (biomes in a fixed order with a rest room between).

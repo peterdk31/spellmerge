@@ -363,6 +363,10 @@ var passed_gates: Gates = Gates.new()
 ## rooms they gate (open-world OW5b, `BuildGates`): its state (burnt, slid, lit) is Flow's, its bands
 ## laid from the map.
 var build_gates: BuildGates = BuildGates.new()
+## A biome's puzzle rooms (open-world OW6, `PuzzleRooms`): a beam and mirrors board or a rune grid in
+## each room of a puzzle kind, rolled as the biome begins; its state is Flow's, its boards laid from the
+## map. A puzzle solved clears its room (its reward: a sigil or a relic, `room_rewards_due`).
+var puzzles: PuzzleRooms = PuzzleRooms.new()
 ## The teleports from the held Y map and their hints (the owner, 2026-11-19; `MapTeleport`).
 var teleports: MapTeleport = MapTeleport.new()
 ## A biome's boss gate's invitation to the wizards it did not bring in (open-world OW12, decision 17,
@@ -448,6 +452,7 @@ func _ready() -> void:
 	locks.events = events
 	passed_gates.events = events
 	build_gates.events = events
+	puzzles.events = events
 	teleports.events = events
 	boss_joins.events = events
 	runes.events = events
@@ -483,6 +488,7 @@ func _ready() -> void:
 	events.floor_touched.connect(_on_floor_touched)
 	events.floor_passed.connect(_on_floor_passed)
 	events.floor_shoved.connect(_on_floor_shoved)
+	events.floor_struck.connect(_on_floor_struck)
 	events.pocket_open_requested.connect(_on_pocket_open_requested)
 
 
@@ -1977,6 +1983,7 @@ func _clear_run() -> void:
 	gates.clear()
 	locks.clear()
 	build_gates.lay(null, null, null)
+	puzzles.forget()
 	passed_gates.clear()
 	runes.clear()
 	teleports.forget()
@@ -2168,6 +2175,8 @@ func _begin_locks(map: BiomeMap) -> void:
 	runes.lay(map, biome, _kind_of, _on_ground)
 	locks.lay(biome, projectiles.grid() if projectiles != null else null, runes.rocks())
 	build_gates.begin(passed_gates, biome, projectiles.grid() if projectiles != null else null)
+	var puzzle_rules: Array[PuzzleRules] = []
+	puzzles.begin(biome, projectiles.grid() if projectiles != null else null, game, _puzzle_rooms(puzzle_rules), puzzle_rules)
 	locks.tell_all()
 	runes.tell_all(map, locks)
 
@@ -2315,6 +2324,28 @@ func _on_floor_passed(_casters: PackedInt32Array, _tags: PackedInt64Array, eleme
 			build_gates.queue_light(_world_local(at[entry]), 0.0)
 
 
+## A spell struck the floor (`floor_struck`), of any element or none: a puzzle room's turning mirror
+## near it turns at Flow's next step (open-world OW6, `PuzzleRooms`).
+func _on_floor_struck(_caster: int, at: Vector2, radius: float, _tag: int) -> void:
+	if mode != MODE_RUN or state != State.RUNNING or world == null or not puzzles.wants():
+		return
+	puzzles.queue_strike(_world_local(at), radius)
+
+
+## The rooms of the biome's map of a puzzle kind (`RoomKind.FILL_PUZZLE`, open-world OW6), in order,
+## each kind's rules added to `rules` when given.
+func _puzzle_rooms(rules: Array[PuzzleRules] = []) -> PackedInt32Array:
+	var rooms := PackedInt32Array()
+	if biome.map == null:
+		return rooms
+	for room in biome.map.rooms():
+		var kind: RoomKind = _kind_of(room)
+		if kind != null and kind.fill == RoomKind.FILL_PUZZLE:
+			rooms.append(room)
+			rules.append(kind.puzzle)
+	return rooms
+
+
 ## A spell shoved (`floor_shoved`): a heavy block near it slides a cell at Flow's next step
 ## (open-world OW5b, `BuildGates`).
 func _on_floor_shoved(_caster: int, at: Vector2, radius: float, pull: bool, _tag: int) -> void:
@@ -2363,8 +2394,8 @@ func _lay_pieces() -> void:
 
 
 ## The grid's layers that are areas' state told to it again (after a restore, and after pieces were
-## laid or freed): the seals and the places' sleep, the gather doors, the key doors and rocks and the
-## band gates. After pieces were laid or freed it is told with the grid's relay
+## laid or freed): the seals and the places' sleep, the gather doors, the key doors and rocks, the
+## band gates and the puzzle rooms' stones. After pieces were laid or freed it is told with the grid's relay
 ## window open (`BiomeWorld.retell`, open-world OW10c): each layer tells all it has, and the grid
 ## writes only the cells those pieces reach; a new layer is told here, and needs nothing more.
 func _retell_grid() -> void:
@@ -2376,6 +2407,8 @@ func _retell_grid() -> void:
 	locks.lay(biome, projectiles.grid(), runes.rocks())
 	build_gates.lay(passed_gates, biome, projectiles.grid())
 	world_joins.lay(biome, projectiles.grid())
+	# The puzzle rooms' stones, in the rooms laid (open-world OW6; a freed room's go with its grid).
+	puzzles.relay(projectiles.grid(), biome.laid_set())
 
 
 ## The joins between the world's biomes opened as the rooms' life now says (a room entered or cleared:
@@ -2517,6 +2550,10 @@ func _step_biome(delta: float) -> bool:
 	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies(), _ready_to_move)
 	passed_gates.follow(locks)
 	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(), _enemies)
+	for room: int in puzzles.step(delta, _driven_bodies()):
+		# Solved: its room is cleared (once), its reward offered (open-world OW6).
+		if not life.has(room, RoomLife.CLEARED):
+			_clear_biome_room(room)
 	teleports.tell(get_wizard, _driven_bodies(), biome, life)
 	if _count_portal():
 		_take_portal_home()
@@ -2641,6 +2678,9 @@ func _enter_biome_room(room: int) -> void:
 	_follow_joins()
 	_open_secret_pocket(room)
 	_open_special_room(room)
+	if puzzles.puzzle_of(room) >= 0:
+		# A puzzle room (open-world OW6): no foes, never sealed; cleared when its puzzle is solved.
+		return
 	var fight: RoomFight = life.fights[room]
 	if not fight.has_enemies():
 		_clear_biome_room(room)
@@ -3212,6 +3252,9 @@ func _rebuild_biome() -> void:
 		biome.lay_whole_grid()
 		if projectiles != null:
 			_add_camera_over(world, biome.area())
+	# The puzzle rooms' boards read from the map and told (open-world OW6); their stones are laid with
+	# the grid's other layers (`_retell_grid`).
+	puzzles.lay(biome, _puzzle_rooms())
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()
 	_retell_grid()

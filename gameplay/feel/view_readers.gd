@@ -207,19 +207,36 @@ static func set_uniform(material: ShaderMaterial, uniform: StringName, value: Va
 
 ## The items drawn with `material` read the light by the screen from now on: those in `tree` now
 ## (null: none) and those that come (`take`).
-func watch(material: Material, tree: SceneTree) -> void:
-	var shading := material as ShaderMaterial
-	if shading == null or _materials.has(shading):
+func watch(material: Material, tree: SceneTree, under: Node = null) -> void:
+	watch_all([material], tree, under)
+
+
+## `watch` of each of `materials`, the tree walked once for them all (a view's flat looks laid
+## together bring several: a walk of the tree each cost milliseconds, the crossing task of 2026-12-11).
+## `under`: the only branch of the tree whose items can be drawn with them (materials just made for the
+## nodes in it: a mist, a cover's flat looks), walked alone; one not in the tree is walked as its nodes
+## come (`take`).
+func watch_all(materials: Array, tree: SceneTree, under: Node = null) -> void:
+	var fresh: Dictionary = {}
+	for material: Variant in materials:
+		var shading := material as ShaderMaterial
+		if shading == null or _materials.has(shading):
+			continue
+		var by_view: Array = []
+		by_view.resize(VIEWS_MOST - SHARED)
+		_materials[shading] = by_view
+		_handed_to[shading] = by_view
+		if not _watching.has(self):
+			_watching.append(self)
+		_hand_keys(shading)
+		fresh[shading] = true
+	if fresh.is_empty():
 		return
-	var by_view: Array = []
-	by_view.resize(VIEWS_MOST - SHARED)
-	_materials[shading] = by_view
-	_handed_to[shading] = by_view
-	if not _watching.has(self):
-		_watching.append(self)
-	_hand_keys(shading)
-	if tree != null and tree.root != null:
-		_scan(tree.root, shading)
+	if under != null:
+		if under.is_inside_tree():
+			_scan(under, fresh)
+	elif tree != null and tree.root != null:
+		_scan(tree.root, fresh)
 
 
 ## The items drawn with `material` read the light no more: they are drawn as any of the world's
@@ -526,12 +543,12 @@ func _material_of(material: ShaderMaterial, view: int) -> ShaderMaterial:
 	return by_view[view - SHARED]
 
 
-func _scan(node: Node, material: Material) -> void:
+func _scan(node: Node, materials: Dictionary) -> void:
 	var item := node as CanvasItem
-	if item != null and item.material == material:
+	if item != null and item.material != null and materials.has(item.material):
 		take(item)
 	for child in node.get_children():
-		_scan(child, material)
+		_scan(child, materials)
 
 
 ## Reader `at` let go: its copies freed, and the item on the world's layer again, so with the light

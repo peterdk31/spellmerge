@@ -43,6 +43,7 @@
 #include <godot_cpp/variant/vector4.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 
+#include <cstdint>
 #include <vector>
 
 namespace godot {
@@ -123,6 +124,24 @@ public:
 			const PackedInt32Array &seen, const PackedInt32Array &shut, const PackedInt32Array &open_seen, const PackedByteArray &open,
 			const PackedInt32Array &cost, const PackedInt32Array &came, const PackedInt64Array &heap, const PackedInt32Array &path) const;
 
+	// The room grid's layers' writers (src/grid_relay.cpp; open-world OW10c, the relay): RoomGrid's numbers
+	// ({"WALL_CELL": ..., "LAY_WALL": ..., "LAID_WALLS": ...}) compared with the kernel's; false (and the
+	// writers refuse) when one differs.
+	bool relay_configure(const Dictionary &config);
+	// `RoomGrid._marks_box(x0, y0, x1, y1, add, take, need, bar)` on `grid`'s arrays and window: 1 when
+	// any cell was in reach, else 0.
+	int64_t relay_marks(Object *grid, int64_t x0, int64_t y0, int64_t x1, int64_t y1, int64_t add, int64_t take, int64_t need, int64_t bar) const;
+	// `RoomGrid.gd_lay_one(op, rect)`: the flags it raises (`LAID_*`).
+	int64_t relay_rect(Object *grid, int64_t op, const Rect2 &rect) const;
+	// `gd_lay_one` of each of `rects` moved by `place`, in order (`RoomGrid.lay_rects`): the flags together.
+	int64_t relay_rects(Object *grid, int64_t op, const Array &rects, const Vector2 &place) const;
+	// `RoomGrid.gd_middle_runs(among, but, value, add)`: 1 when any run was found, else 0.
+	int64_t relay_middles(Object *grid, const Array &among, const Array &but, int64_t value, int64_t add) const;
+	// `RoomGrid._drop_marks`' window (`open_relay`): 0.
+	int64_t relay_drop(Object *grid) const;
+	// Each refuses with -1 (numbers not the grid's, or arrays that do not fit its size), writing nothing:
+	// the caller runs the GDScript.
+
 protected:
 	static void _bind_methods();
 
@@ -133,6 +152,10 @@ private:
 	double _min_stride = 0.0;
 	// `places`' copy of the places' rectangles, kept so a tick allocates nothing (numbers only).
 	mutable std::vector<Rect2> _boxes;
+	bool _relay_ready = false;
+	// `relay_middles`' scratch (`RoomGrid._inside`), let go after each call. Like `_boxes`, it is kept on
+	// the kernel: its calls come from the one thread that lays the grid (core/sim/README.md, "Laying").
+	mutable std::vector<uint8_t> _inside;
 };
 
 } // namespace godot

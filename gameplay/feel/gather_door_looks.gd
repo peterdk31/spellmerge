@@ -3,7 +3,9 @@ extends Node2D
 ## 30): a shut door is stone bars across its mouth with a lamp for each standing wizard beside it,
 ## each lit in its wizard's hat colour as that wizard arrives; a held gate's lamps glow the fire's
 ## red; an opening door's bars sink into the floor; the portal home is a ring of void that opens out
-## on its floor, with its lamps. It shows what the bus says (`gather_door_shown`) and, for whose lamp
+## on its floor, with its lamps. The last gate (open-world OW12), a portal told shut, is a ring of
+## stone on the floor with the held lamps until it opens: the void ring opens out over the stone and
+## covers it. It shows what the bus says (`gather_door_shown`) and, for whose lamp
 ## is whose, the wizards Feel hands it each frame (`see`): lamp k is the k-th standing wizard in seat
 ## order, lit when that wizard is among the `gathered` standing nearest the door (the bus counts who
 ## is at it; the view only says which). With no wizards handed (a test of the bus alone) the first
@@ -66,6 +68,8 @@ var _frame: PackedInt32Array = PackedInt32Array()
 var _lamps: Array[PackedInt32Array] = []
 ## Each door's lamps' palette as drawn now (1 the held one's): it follows `_held` once they are out.
 var _drawn_held: PackedByteArray = PackedByteArray()
+## Each portal told shut since it was first drawn (1: its stone ring is drawn under the void's).
+var _stone: PackedByteArray = PackedByteArray()
 ## Each door's lamps' wizard as drawn now (their hat ramp, 0-3; -1 none known: the spark's shades).
 var _lamp_ramps: Array[PackedInt32Array] = []
 ## The standing wizards Feel handed this frame, in seat order: how many, their hat ramps and where
@@ -216,6 +220,9 @@ func _on_door_shown(door: int, rule: StringName, area: Rect2, gathered: int, sta
 		_lamps.append(PackedInt32Array())
 		_lamp_ramps.append(PackedInt32Array())
 		_drawn_held.append(1 if held else 0)
+		_stone.append(0)
+	if rule == RoomKind.DOOR_PORTAL_HOME and not open:
+		_stone[door] = 1
 	_rules[door] = rule
 	_areas[door] = area
 	_gathered[door] = gathered
@@ -252,6 +259,7 @@ func _forget() -> void:
 	_lamps.clear()
 	_lamp_ramps.clear()
 	_drawn_held.resize(0)
+	_stone.resize(0)
 	_clock = 0.0
 	queue_redraw()
 
@@ -343,6 +351,8 @@ func _draw_bars(door: int) -> void:
 ## The portal home's ring, opening out by the frame it is at.
 func _draw_portal(door: int) -> void:
 	var middle := Vector2i(_areas[door].get_center().round())
+	if _stone[door] != 0:
+		_draw_ring(middle, PORTAL_RADIUS, PORTAL_RING, bar_colours[2], bar_colours[1], Color.TRANSPARENT)
 	var outer: int = (PORTAL_RADIUS * _frame[door]) / OPEN_FRAMES
 	if outer <= 0:
 		return
@@ -358,6 +368,23 @@ func _draw_portal(door: int) -> void:
 			draw_rect(Rect2(middle.x - half_out, middle.y + y, half_out - half_in, 1), colour)
 			draw_rect(Rect2(middle.x + half_in + 1, middle.y + y, half_out - half_in, 1), colour)
 			draw_rect(Rect2(middle.x - half_in, middle.y + y, half_in * 2 + 1, 1), ring_colours[0])
+
+
+## A ring of whole-pixel rows round `middle`, `outer` wide and `ring` thick: its upper half `upper`,
+## its lower `lower`, its inside `inside` (transparent: left out).
+func _draw_ring(middle: Vector2i, outer: int, ring: int, upper: Color, lower: Color, inside: Color) -> void:
+	var inner: int = maxi(outer - ring, 0)
+	for y in range(-outer, outer + 1):
+		var half_out: int = int(sqrt(float(outer * outer - y * y)))
+		var half_in: int = int(sqrt(float(inner * inner - y * y))) if absi(y) < inner else -1
+		var colour: Color = upper if y < 0 else lower
+		if half_in < 0:
+			draw_rect(Rect2(middle.x - half_out, middle.y + y, half_out * 2 + 1, 1), colour)
+		else:
+			draw_rect(Rect2(middle.x - half_out, middle.y + y, half_out - half_in, 1), colour)
+			draw_rect(Rect2(middle.x + half_in + 1, middle.y + y, half_out - half_in, 1), colour)
+			if inside.a > 0.0:
+				draw_rect(Rect2(middle.x - half_in, middle.y + y, half_in * 2 + 1, 1), inside)
 
 
 ## A door's lamps in a row beside it (under a door, over the portal), each its shade, a shrinking one

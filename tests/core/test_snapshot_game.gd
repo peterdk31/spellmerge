@@ -176,6 +176,62 @@ func test_a_walk_across_two_biomes_restored_plays_on_the_same() -> void:
 	input.leave(0)
 
 
+## A boss gate's invitation through a snapshot (open-world OW12, decision 17): in a world of two biomes
+## the start biome's boss gate opens with one wizard at it while the other stands in the second biome;
+## the far one is offered the prompt, takes it, and the snapshot is taken with the prompt open and its
+## teleport waiting for its room to be laid; played on, restored and played on again: the same wizard
+## arrives on the same tick, the seal closes alike and the state hashes the same at every tick.
+func test_a_boss_gate_s_invitation_taken_restored_plays_on_the_same() -> void:
+	var input: Node = root.get_node("PlayerInput")
+	input.add_virtual_device(0)
+	input.add_virtual_device(1)
+	var walk := WorldWalk.new(root)
+	check(walk.begin(1), "the world starts")
+	var flow: Node = root.get_node("Flow")
+	var tick: Node = root.get_node("Tick")
+	var gates: GatherDoors = flow.get(&"gates") as GatherDoors
+	var boss: int = walk.boss_room(0)
+	var door: int = gates.door_rooms.find(boss)
+	var far: Actor = flow.call(&"get_wizard", 1) as Actor
+	far.set_local_place((flow.get(&"biome") as BiomeWorld).room_rect(walk.map.first_room(1)).get_center())
+	for _tick in 30:
+		tick.call(&"run", 1.0 / 60.0)
+	(flow.call(&"get_wizard", 0) as Actor).set_local_place((flow.get(&"biome") as BiomeWorld).bridge_rect(gates.door_bridges[door]).get_center())
+	for _tick in 240:
+		tick.call(&"run", 1.0 / 60.0)
+		if gates.is_open(boss):
+			break
+	check(gates.is_open(boss), "the gate opened with the near wizard")
+	tick.call(&"run", 1.0 / 60.0)
+	var joins: BossJoins = flow.get(&"boss_joins") as BossJoins
+	check(joins.is_open(), "the invitation stands: the prompt is open")
+	EventBus.of(root).call(&"apply_command", &"boss_join_requested", [1])
+	check_equal(joins.wanted[1], 1, "the far wizard took it: its teleport waits")
+	var areas: Dictionary = tick.call(&"state_areas")
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	var hashes := PackedInt64Array()
+	var rooms := PackedInt32Array()
+	var end: int = ceili(BossJoins.SEAL_SECONDS * 60.0) + 8
+	for at in end:
+		walk.play(walk.places.size() + at)
+		hashes.append(walk.state_hash())
+		rooms.append((flow.call(&"get_wizard", 1) as Actor).room)
+	check(rooms.has(boss), "the far wizard arrived in the boss's room")
+	check(not (flow.get(&"boss_joins") as BossJoins).is_open(), "the seal closed")
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored without problems")
+	check_equal((flow.get(&"boss_joins") as BossJoins).wanted[1], 1, "the waiting teleport is restored")
+	for at in end:
+		walk.play(walk.places.size() + at)
+		check_equal((flow.call(&"get_wizard", 1) as Actor).room, rooms[at], "tick %d: the far wizard where it was" % at)
+		check_equal(walk.state_hash(), hashes[at], "tick %d: the same state" % at)
+		if walk.state_hash() != hashes[at]:
+			break
+	flow.call(&"stop_run")
+	input.leave(0)
+	input.leave(1)
+
+
 ## Pieces laid and freed through a snapshot (open-world OW10a, "Snapshots and joiners"): a walk down a
 ## twelve-room row is snapshotted after pieces behind were freed and some ahead laid, played on, then
 ## restored and played on again: the same pieces are laid and the state hashes the same at every tick.

@@ -67,7 +67,7 @@ func changed_by(unlocks: RunUnlocks) -> RunDefinition:
 			continue
 		if made == null:
 			made = copied()
-		made.scaling = change.apply_to(made.biomes, made.scaling)
+		made.scaling = change.apply_to(made.biomes, made.scaling, made.world)
 	if made == null:
 		return self
 	# The rules played are final: a copy has no changes left to apply (its `problems` checks it as

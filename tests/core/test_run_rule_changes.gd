@@ -98,8 +98,9 @@ func test_every_target_changes_its_number() -> void:
 		[RunRuleChange.Target.KIND_CHANCE, &"fight", func(d: RunDefinition) -> float: return d.biomes[0].kinds[0].chance],
 		[RunRuleChange.Target.STYLE_WEIGHT, &"", func(d: RunDefinition) -> float: return d.biomes[0].styles[0].weight, &"long"],
 	]
-	# The run stats' target is the one more (connected biomes CB10): it changes a stat, not the map.
-	check_equal(cases.size() + 1, RunRuleChange.Target.size(), "every target has a case")
+	# The run stats' target is one more (connected biomes CB10): it changes a stat, not the map; and the
+	# world's (open-world OW12), below and in `test_an_unlock_adds_a_biome_to_the_next_world`.
+	check_equal(cases.size() + 2, RunRuleChange.Target.size(), "every target has a case")
 	var stat_run: RunDefinition = _run()
 	var stat_change := RunRuleChange.make(&"unlocked", RunRuleChange.Target.RUN_STAT, 4.0)
 	stat_change.stat = &"start_coins"
@@ -231,3 +232,31 @@ func test_a_change_past_the_rules_most_is_named() -> void:
 	for i in RunUnlocks.MAX_FLAGS + 1:
 		run.changes.append(RunRuleChange.make(StringName("f%d" % i), RunRuleChange.Target.ROOMS_MAX, 11.0))
 	check(_names(_problems(run), "more than the %d a run's start carries" % RunUnlocks.MAX_FLAGS), "more flags than a run's start carries")
+
+
+## The world grows with progress (open-world OW12, decision 18): the crypt's unlock adds its third
+## biome, the Lower Vaults, to the next world (`WorldRules.biomes_held`); without the flag the world
+## holds two; the registry's definition is never changed; a world target names no biome.
+func test_an_unlock_adds_a_biome_to_the_next_world() -> void:
+	var crypt := Engine.get_main_loop().root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition
+	check(crypt != null and crypt.world != null, "the crypt has a world")
+	if crypt == null or crypt.world == null:
+		return
+	var flag: StringName = &"world_lower_vaults"
+	check(crypt.flags().has(flag), "the crypt names the unlock's flag")
+	check_equal(crypt.world_biomes(), 2, "a first world holds two biomes")
+	var played: RunDefinition = crypt.changed_by(_unlocks([flag] as Array[StringName]))
+	check(played != crypt, "the unlock plays a copy")
+	check_equal(played.world_biomes(), 3, "the unlock adds a biome to the next world")
+	check_equal(played.biomes[2].level_id(), &"lower_vaults", "the Lower Vaults")
+	check_equal(crypt.world_biomes(), 2, "the registry's definition is unchanged")
+	check_equal(crypt.changed_by(_unlocks([] as Array[StringName])).world_biomes(), 2, "without the flag, two")
+	# A world target on a run that lists two biomes never holds more than it lists, nor fewer than one.
+	var run: RunDefinition = crypt.copied()
+	run.changes = [RunRuleChange.make(&"more", RunRuleChange.Target.BIOMES_HELD, 5.0, RunRuleChange.How.ADD)] as Array[RunRuleChange]
+	check_equal(run.changed_by(_unlocks([&"more"] as Array[StringName])).world_biomes(), 3, "held up to the biomes it lists")
+	run.changes = [RunRuleChange.make(&"fewer", RunRuleChange.Target.BIOMES_HELD, 0.0, RunRuleChange.How.SET)] as Array[RunRuleChange]
+	check_equal(run.changed_by(_unlocks([&"fewer"] as Array[StringName])).world_biomes(), 1, "and one at least")
+	var named := RunRuleChange.make(&"named", RunRuleChange.Target.BIOMES_HELD, 1.0, RunRuleChange.How.ADD, &"vaults")
+	check(_names(named.problems(crypt.biomes, "crypt"), "names no biome"), "a world target naming a biome is named")
+	check_equal(RunRuleChange.make(&"plain", RunRuleChange.Target.BIOMES_HELD, 1.0, RunRuleChange.How.ADD).problems(crypt.biomes, "crypt"), PackedStringArray(), "a plain one is sound")

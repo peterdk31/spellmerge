@@ -46,8 +46,9 @@ extends RefCounted
 ## added, a merge at the Spellmerger, run loop RL6b; 17: `starter_pick_requested` added, the Armory's
 ## pick, run loop RL8; 18: `relic_wear_requested` and `relic_off_requested` added, a relic worn in a
 ## relic slot and taken off, the owner's of 2026-12-07; 19: `dev_give_requested` and
-## `dev_spawn_requested` added, the developer menu, the owner's of 2026-12-09).
-const VERSION: int = 19
+## `dev_spawn_requested` added, the developer menu, the owner's of 2026-12-09; 20:
+## `boss_join_requested` added, a boss gate's invitation taken, open-world OW12).
+const VERSION: int = 20
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -100,6 +101,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"starter_pick_requested",
 	&"relic_wear_requested", &"relic_off_requested",
 	&"dev_give_requested", &"dev_spawn_requested",
+	&"boss_join_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -124,6 +126,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"s",
 	"isi", "ii",
 	"ssi", "s",
+	"",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames

@@ -1,0 +1,48 @@
+class_name WorldScaling
+extends RefCounted
+## Each biome's scale in a world (open-world OW12, docs/milestones/open-world.md, decision 16: "scaling
+## from both"): a base from its depth in the world (main joins from the start biome) plus a step for
+## each biome's boss already down when a wizard first enters it, fixed then (`fix`) so it never shifts
+## under the party. It multiplies every fight of the biome over its own scaling (Flow's `_scale_for`:
+## `run_room_scaled`, `run_room_leveled`). The steps are the world's (`WorldRules.depth_step`,
+## `boss_step`, on the map as `BiomeMap.world_steps`); the scale is `WorldRules.biome_scale`.
+##
+## Flow's state, as its joins are (`WorldJoins`): the scales fixed, by biome. A world of one biome,
+## or one whose rules have no steps, plays every biome at 1.
+
+## By biome: its main joins from the start biome (set as the world begins) and its scale once first
+## entered (0: not entered yet).
+var depths: PackedInt32Array = PackedInt32Array()
+var scales: PackedFloat32Array = PackedFloat32Array()
+
+
+## A world's biomes begin from `map`: none entered.
+func begin(map: BiomeMap) -> void:
+	clear()
+	if map == null:
+		return
+	depths = WorldJoins.biome_depths(map, map.biome_count())
+	scales.resize(depths.size())
+	scales.fill(0.0)
+
+
+## No world.
+func clear() -> void:
+	depths.resize(0)
+	scales.resize(0)
+
+
+## Biome `biome` first entered with `bosses` biomes' bosses down: its scale fixed by `map`'s steps (once:
+## a biome entered before keeps its own). True when it was fixed now.
+func fix(biome: int, bosses: int, map: BiomeMap) -> bool:
+	if biome < 0 or biome >= scales.size() or scales[biome] > 0.0 or map == null:
+		return false
+	scales[biome] = WorldRules.biome_scale(depths[biome], bosses, map.depth_step(), map.boss_step())
+	return true
+
+
+## The scale biome `biome`'s fights are multiplied by: fixed at its first entry, else 1.
+func scale_of(biome: int) -> float:
+	if biome < 0 or biome >= scales.size() or scales[biome] <= 0.0:
+		return 1.0
+	return scales[biome]

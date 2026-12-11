@@ -159,7 +159,7 @@ func test_a_shard_opens_the_next_shard_pocket_where_it_was_used() -> void:
 	check(flow.pockets.is_open(pocket), "the first shard opens the first shard pocket")
 	check_equal(_opened.size(), 1, "told once")
 	check_equal(_opened[0][0], PocketMaker.shard_source(0), "its source: the first shard's")
-	check(flow.pockets.entries[pocket].distance_to(at) < 1.0, "its portal stands where the shard was used")
+	check(flow.pockets.entries[pocket].distance_to(at) <= FlowScript.PORTAL_GROUND, "its portal stands where the shard was used, on clear ground")
 	check(not flow.laying.is_held(first), "its pieces are no longer held")
 	check_equal(flow.pockets.standing_in[0], pocket, "its user stands in it as it opens")
 	_ticks(30)

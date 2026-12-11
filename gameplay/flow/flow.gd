@@ -2993,7 +2993,8 @@ func _answer_shard(actor: int, place: Vector2, kind: StringName, id: StringName)
 		var inside: int = biome.map.pocket_of(of_room) if of_room != PocketWorlds.NONE else -1
 		_refuse_pocket(actor, _world_global(pockets.entries[inside] + PocketWorlds.STEP_OUT) if inside >= 0 else place, kind, id)
 		return
-	_open_pocket(pocket, _world_local(place), in_room, biome.map.biome_of(of_room))
+	# On clear ground near where it was used (as the portal home stands), so every wizard can step on it.
+	_open_pocket(pocket, _on_ground(_world_local(place), PORTAL_GROUND), in_room, biome.map.biome_of(of_room))
 
 
 ## Seat `seat`'s wizard `wizard` (its own body; `driven`, the body it drives) and the pockets' portals:

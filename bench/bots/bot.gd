@@ -100,6 +100,8 @@ const PORTAL_REACH: float = 8.0
 ## `PocketWorlds.PORTAL_REACH`), and where it steps first when it was set down in one.
 const POCKET_REACH: float = 4.0
 const POCKET_ASIDE: Vector2 = Vector2(40.0, 0.0)
+## Within this of a portal's middle a bot steps straight onto it.
+const POCKET_NEAR: float = 20.0
 const ROUTE_INTO: float = 64.0
 const ROUTE_ON_BRIDGE: int = 0
 const ROUTE_OFF_BRIDGE: int = 1
@@ -767,6 +769,9 @@ func travel(wizard: Actor) -> Vector2:
 	# A pocket world's portal toward the goal (open-world OW13): into its entrance, or out by a way out.
 	var portal: Vector2 = _portal_on(map, here, _flow.get(&"pockets") as PocketWorlds)
 	if portal.is_finite():
+		# Near it, straight onto its middle (the route's cells may end short of it), round a wall.
+		if wizard.global_position.distance_to(portal) <= POCKET_NEAR:
+			return _toward(wizard.projectiles, wizard.global_position, portal)
 		return _walk_to(wizard, biome.room_rect(here), here, portal, POCKET_REACH, _route_key(ROUTE_IN_ROOM, here, here), portal)
 	# The bridge out of this room toward the goal: along its walkway into the room at its far end.
 	var joins: WorldJoins = _flow.get(&"world_joins") as WorldJoins

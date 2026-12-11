@@ -607,3 +607,48 @@ func test_a_puzzle_room_freed_and_laid_again_keeps_its_puzzle() -> void:
 		tick.begin_run()
 		break
 	check(found, "a crypt map with a beam puzzle room")
+
+
+## Open-world OW6 with OW10c's early laying: a beam puzzle room freed, then a body of the party past
+## LAY_DISTANCE from it but within EARLY more: it is laid early (one laying at a time), its stones on
+## the grid with it and its board drawn, its turned mirror as it was.
+func test_a_puzzle_room_laid_early_relays_and_draws() -> void:
+	var puzzle: int = -1
+	for seed_value in range(1, 40):
+		_start_crypt(seed_value)
+		for at in flow.puzzles.puzzles():
+			if flow.puzzles.type_of(at) == PuzzleLook.BEAM:
+				puzzle = at
+		if puzzle >= 0:
+			break
+		flow.stop_run()
+		tick.begin_run()
+	check(puzzle >= 0, "a crypt map with a beam puzzle room")
+	if puzzle < 0:
+		return
+	var room: int = flow.puzzles.room_of(puzzle)
+	var mirror: int = flow.puzzles.board_row(puzzle, flow.puzzles.pieces).find(PuzzleLook.MIRROR)
+	var at_mirror: Vector2 = flow.puzzles.cell_middle(puzzle, mirror)
+	_set_laid(room, true)
+	var way: int = flow.puzzles.board_row(puzzle, flow.puzzles.ways)[mirror]
+	events.emit_signal("floor_struck", 0, at_mirror, 0.0, 0)
+	tick.run(DT)
+	_set_laid(room, false)
+	check(not flow.biome.is_laid(room), "the puzzle room freed")
+	# A body of the party half the early band past the lay distance, east of the room.
+	var rect: Rect2 = flow.biome.room_rect(room)
+	var point := Vector2(rect.end.x + PieceLaying.LAY_DISTANCE + PieceLaying.EARLY * 0.5, rect.get_center().y)
+	var points := PackedVector2Array([point])
+	check(not PieceLaying.reaches(point, rect, PieceLaying.LAY_DISTANCE), "out of the lay distance")
+	check(PieceLaying.reaches(point, rect, PieceLaying.LAY_DISTANCE + PieceLaying.EARLY), "within the early band")
+	for _step in 400:
+		if flow.laying.is_laid(room):
+			break
+		if flow.laying.step(points, flow.life.awake):
+			flow.call(&"_lay_pieces")
+	flow.call(&"_lay_pieces")
+	check(flow.biome.is_laid(room), "laid early")
+	check(_grid().circle_blocked(at_mirror, 1.0, true), "its stones on the grid with it")
+	check_equal(flow.puzzles.board_row(puzzle, flow.puzzles.ways)[mirror], 1 - way, "its mirror as it was turned")
+	ViewLater.run()
+	check(root.get_node("Feel").call(&"puzzle_looks").call(&"is_shown", puzzle), "its board drawn")

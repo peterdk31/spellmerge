@@ -825,11 +825,18 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 		party_door = not _door_rooms.is_empty()
 	var passed: Gates = _flow.get(&"passed_gates") as Gates
 	var pockets: PocketWorlds = _flow.get(&"pockets") as PocketWorlds
+	# Inside an open pocket world with a room still to clear (open-world OW13): that pocket first, its
+	# rooms the only goals, no shopping (the bots finish it and it closes behind them).
+	var inside: int = _pocket_to_finish(map, pockets, life, wizard.room)
+	if inside >= 0 and shopping:
+		return false
 	for room in map.rooms():
 		if (locks != null and not locks.is_open(room)) or _gate_shut(passed, room) or _pocket_shut(map, pockets, room):
 			continue
 		var goal: bool = false
-		if party_door:
+		if inside >= 0:
+			goal = map.pocket_of(room) == inside and not life.has(room, RoomLife.CLEARED)
+		elif party_door:
 			goal = _door_rooms.has(room) or (life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies())
 		elif not shopping:
 			# A fight under way is a goal: a teammate who walked in first is fighting there (2026-11-19:
@@ -900,6 +907,18 @@ func _fights_left(map: BiomeMap, life: RoomLife) -> bool:
 static func _pocket_shut(map: BiomeMap, pockets: PocketWorlds, room: int) -> bool:
 	var pocket: int = map.pocket_of(room)
 	return pocket >= 0 and (pockets == null or not pockets.is_open(pocket))
+
+
+## The open pocket room `room` is in while it has a room still to clear (NONE otherwise).
+static func _pocket_to_finish(map: BiomeMap, pockets: PocketWorlds, life: RoomLife, room: int) -> int:
+	var pocket: int = map.pocket_of(room) if room >= 0 and room < map.rooms() else -1
+	if pocket < 0 or pockets == null or not pockets.is_open(pocket):
+		return -1
+	var span: Vector2i = PocketWorlds.rooms_of(map, pocket)
+	for at in range(span.x, span.y):
+		if not life.has(at, RoomLife.CLEARED):
+			return pocket
+	return -1
 
 
 ## `_hops` past room `room` through the open pockets' portals (open-world OW13), from queue length

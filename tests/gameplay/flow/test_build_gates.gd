@@ -177,7 +177,8 @@ func test_the_block_never_slides_onto_a_body() -> void:
 	_start(GateRule.GATE_BLOCK)
 	var way: Vector2 = flow.build_gates.band_way(0)
 	var wizard: Node2D = flow.get_wizard(0)
-	wizard.position = flow.build_gates.block_rect(0).get_center() + way * 12.0
+	# Where the simulation reads it: its row (`Actor.set_place_of`), the world's place carried out of it.
+	Actor.set_place_of(wizard, flow.world.to_global(flow.build_gates.block_rect(0).get_center() + way * 12.0))
 	events.emit_signal("floor_shoved", 0, flow.build_gates.block_rect(0).get_center() - way * 9.0, 0.0, false, 0)
 	_ticks(1)
 	check_equal(flow.build_gates.state_of(0), 0, "a body where it would go: it stays")
@@ -213,7 +214,7 @@ func test_a_hole_lies_across_the_way_and_its_gate_passes_once_a_body_stands_in_i
 	check(_walk_stops(_across(0)) and _walk_stops(_across(-3)), "a walk stops at it, and a way-finder")
 	check(not flow.passed_gates.is_passed(EAST), "not passed")
 	var wizard: Node2D = flow.get_wizard(0)
-	wizard.position = flow.biome.room_rect(EAST).get_center()
+	Actor.set_place_of(wizard, flow.world.to_global(flow.biome.room_rect(EAST).get_center()))
 	_ticks(1)
 	check(flow.passed_gates.is_passed(EAST), "a body in its room: passed")
 	check_equal(passed_told, [[EAST, GateRule.GATE_HOLE]], "told once")

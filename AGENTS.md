@@ -69,7 +69,7 @@ python3 -m unittest discover -s ci/tests -t ci   # the automation's own tests, w
 python3 -m unittest discover -s tools            # the tools' tests (the Spell atlas data), when you change tools/ or the spell content
 ```
 
-One test file (or several): `godot --headless --path . --script res://tests/support/run.gd -- res://tests/<area>/test_<name>.gd` (tests/README.md). If you touch simulation state, also run the determinism and snapshot tests (`test_determinism.gd`, `test_content_determinism.gd`, `test_snapshot.gd`, `test_snapshot_game.gd`).
+One test file (or several): `godot --headless --fixed-fps 60 --path . --script res://tests/support/run.gd -- res://tests/<area>/test_<name>.gd` (tests/README.md; `--fixed-fps 60` as the runner has it: a test counts game time in frames). If you touch simulation state, also run the determinism and snapshot tests (`test_determinism.gd`, `test_content_determinism.gd`, `test_snapshot.gd`, `test_snapshot_game.gd`).
 
 `tools/check.sh` reports every problem as rule, file, line and fix. It needs git and Python 3.10+.
 

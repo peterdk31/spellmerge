@@ -1,5 +1,5 @@
 class_name BiomeMap
-extends RefCounted
+extends MapGraph
 ## A biome's map (connected biomes CB2, docs/milestones/connected-biomes.md, "The model"): one
 ## continuous world of floating rooms joined by bridges. Rooms, each a template (`RoomBase` id), its
 ## place in the biome's world, its mirroring (`PieceShape.MIRROR_X`, `MIRROR_Y`) and its kind
@@ -26,6 +26,10 @@ extends RefCounted
 ## found, teleports a wizard to the other room) and the room it leads to (end 1: a rune there leads
 ## back). A rune counts as a join wherever who joins whom is read (`neighbours`, `joins_of`: the
 ## depths, the reach, a dead end's one join); only Flow's runes stand on it (`SecretRunes`).
+##
+## **A graph** (open-world OW11, `MapGraph`): its rooms are the nodes, its bridges and runes the joins,
+## so the graph logic both levels of a run's map share (`GraphBuilder`: depths, the way to the boss)
+## reads it as it reads the world's biomes (`WorldMap`).
 
 ## How many numbers a bridge's `bridge_ends` row holds: room a, its socket, room b, its socket.
 const END_FIELDS: int = 4
@@ -240,65 +244,23 @@ func end_socket(bridge: int, end: int) -> int:
 	return bridge_ends[bridge * END_FIELDS + end * 2 + 1]
 
 
-## Each room's depth, the fewest bridges from room 0 (`depths`), worked out again from the bridges.
+## Each room's depth, the fewest bridges from room 0 (`depths`), worked out again from the bridges
+## (`GraphBuilder.depths`).
 func work_out_depths() -> void:
-	depths.resize(rooms())
-	depths.fill(-1)
-	if rooms() == 0:
-		return
-	depths[0] = 0
-	var queue := PackedInt32Array([0])
-	var head: int = 0
-	while head < queue.size():
-		var room: int = queue[head]
-		head += 1
-		for other: int in neighbours(room):
-			if other >= 0 and other < rooms() and depths[other] < 0:
-				depths[other] = depths[room] + 1
-				queue.append(other)
+	depths = GraphBuilder.depths(joined(), 0)
+
+
+## Its rooms, as a graph's nodes (`MapGraph`).
+func nodes() -> int:
+	return rooms()
 
 
 ## How many joins (bridges and runes) each room stands from the way to room `goal` (open-world OW2,
 ## `KindRule.off_way`): 0 for a room on a shortest way from the start room to `goal` (the start room
 ## and `goal` too), else the fewest joins to such a room; -1 for a room no join reaches. Worked out
-## from the joins alone, so it is derived, never state.
+## from the joins alone (`GraphBuilder.way_distances`), so it is derived, never state.
 func way_distances(goal: int) -> PackedInt32Array:
-	var out := PackedInt32Array()
-	out.resize(rooms())
-	out.fill(-1)
-	if goal < 0 or goal >= rooms():
-		return out
-	var joined: Array[PackedInt32Array] = []
-	for room in rooms():
-		joined.append(neighbours(room))
-	var from_start: PackedInt32Array = _spread(joined, PackedInt32Array([0]))
-	var from_goal: PackedInt32Array = _spread(joined, PackedInt32Array([goal]))
-	var way := PackedInt32Array()
-	for room in rooms():
-		if from_start[room] >= 0 and from_goal[room] >= 0 and from_start[room] + from_goal[room] == from_start[goal]:
-			way.append(room)
-	return _spread(joined, way)
-
-
-## The fewest joins from any room of `sources` to each room over `joined` (each room's neighbours),
-## -1 where none reaches.
-func _spread(joined: Array[PackedInt32Array], sources: PackedInt32Array) -> PackedInt32Array:
-	var out := PackedInt32Array()
-	out.resize(joined.size())
-	out.fill(-1)
-	var queue := PackedInt32Array()
-	for room: int in sources:
-		out[room] = 0
-		queue.append(room)
-	var head: int = 0
-	while head < queue.size():
-		var room: int = queue[head]
-		head += 1
-		for other: int in joined[room]:
-			if other >= 0 and other < joined.size() and out[other] < 0:
-				out[other] = out[room] + 1
-				queue.append(other)
-	return out
+	return GraphBuilder.way_distances(joined(), goal)
 
 
 ## True when `other` is the same map, row for row.

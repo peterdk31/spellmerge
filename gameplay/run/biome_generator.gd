@@ -1,7 +1,8 @@
 class_name BiomeGenerator
 extends RefCounted
 ## Makes a biome's map (connected biomes CB5, docs/milestones/connected-biomes.md, decisions 1, 2, 4,
-## 5 and 6): one pure function from a run definition (its first biome's `MapRules`), the content
+## 5 and 6): one pure function from a run definition (its first biome's `MapRules`, `generate`; any
+## biome of a world's, `made_biome`, open-world OW11), the content
 ## there is (`RunContent`), the templates' shapes (`PieceShape`s by id, `Registry.piece_shapes`), the
 ## run's chance (`Sim`) and its players to a `BiomeMap`. It reads no node and plays nothing, so the
 ## same inputs give the same map on every machine, in every replay and after every snapshot (the map
@@ -88,7 +89,10 @@ extends RefCounted
 ## map is moved last so its corner is at (0, 0).
 ##
 ## Rolls are `sim.chance(PURPOSE, key, counter)` through `MapDice`, the key a step's and the
-## attempt's. A seed whose shapes leave a room no placement is tried again with the next attempt's
+## attempt's, the attempt's numbered by the biome's index in its world too (`dice_attempt`: the first
+## biome's as they always were). The graph logic a world's level shares (depths, the way to the boss,
+## what is reached, the cheapest way, a dead end's one join) is `GraphBuilder`'s, read through
+## `MapGraph`. A seed whose shapes leave a room no placement is tried again with the next attempt's
 ## rolls, up to ATTEMPTS; then the map is not made and says why (`BiomeMap.not_made`), as a
 ## definition with problems does (`RunDefinition.biome_problems`). `rule_problems` checks a made map
 ## against the rules (the tests read every seed by it).
@@ -106,6 +110,9 @@ const REPLACE_PURPOSE: StringName = &"biome_replaced_rooms"
 const GATE_PURPOSE: StringName = &"biome_gates"
 ## How many times a map is tried before it is given up.
 const ATTEMPTS: int = 24
+## How far past a biome's kept entrance stays clear, in pixels (`Growth.entrance`): past any room a
+## biome holds.
+const ENTRANCE_REACH: float = 100000.0
 
 ## The steps, each rolling under a key of its own.
 enum Step { ROOMS, STYLE, KINDS, WAY, PLACE, PARENT, ORDER, LOOPS, FILL }
@@ -123,14 +130,28 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 	if not problems.is_empty():
 		map.not_made = problems
 		return map
-	var rules: MapRules = definition.biomes[0]
+	return made_biome(definition, 0, content, shapes, sim, players)
+
+
+## The biome map of `definition`'s biome `index` (open-world OW11: a world's biome, `WorldGenerator`),
+## its definition's problems already asked (`RunDefinition.biome_problems`). Its rolls are keyed by its
+## index as well as each attempt (`dice_attempt`), so one biome's map never shifts another's, and the
+## first biome's keys are the ones `generate` always rolled. A biome entered from another (`entrance`:
+## every biome past the first) keeps a socket of its start room free, its way out clear of every room
+## and bridge (`Growth.entrance`), for the world's main join to meet. `remade`: how many times the world
+## made it afresh for want of a place beside another biome (each time under keys of its own).
+static func made_biome(definition: RunDefinition, index: int, content: RunContent, shapes: Dictionary, sim: Sim, players: int = 1, entrance: bool = false, remade: int = 0) -> BiomeMap:
+	var map := BiomeMap.new()
+	var rules: MapRules = definition.biomes[index]
 	map.biome = rules.biome
 	if rules.start_only():
 		return _start_alone(definition, rules, content, shapes, sim, players)
 	var why: String = ""
-	for attempt in ATTEMPTS:
+	for tried in ATTEMPTS:
+		var attempt: int = dice_attempt(index, tried, remade)
 		var dice := MapDice.new(sim, PURPOSE, attempt, Step.size())
 		var growth := Growth.new(rules, content, shapes, dice)
+		growth.entrance = entrance
 		growth.secret_dice = MapDice.new(sim, SECRET_PURPOSE, attempt, 1)
 		growth.replace_dice = MapDice.new(sim, REPLACE_PURPOSE, attempt, 1)
 		why = growth.grow()
@@ -146,6 +167,14 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 			why = gated[0]
 	map.not_made = PackedStringArray(["%s: %s: no map after %d tries (the templates' shapes and sockets leave no room for it; the last try: %s)." % [definition.id, rules.biome, ATTEMPTS, why]])
 	return map
+
+
+## The attempt number biome `index`'s try `tried` rolls under (`MapDice`), made afresh `remade` times:
+## the first biome's tries 0 to ATTEMPTS - 1 as they always were, each later biome's (and each remake's)
+## a span of ATTEMPTS of its own, so no two biomes of a world share a key (open-world OW11: one biome's
+## map never shifts another's rolls).
+static func dice_attempt(index: int, tried: int, remade: int = 0) -> int:
+	return (index + remade * WorldRules.MOST_BIOMES) * ATTEMPTS + tried
 
 
 ## What breaks `rules` in `map` (made of `content`, with `shapes`), one line each; empty for a map
@@ -166,6 +195,8 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 	var by_kind: Dictionary = {}
 	for rule: KindRule in lines:
 		by_kind[rule.kind] = rule
+	# Who joins whom, read once (`GraphBuilder`: the graph logic the world's level shares).
+	var joined: Array[PackedInt32Array] = map.joined()
 	if map.room_kinds[0] != rules.start_kind:
 		found.append("room 0 is a '%s', not the start room ('%s')." % [map.room_kinds[0], rules.start_kind])
 	# The rooms past the start room, less those of a line on top of the count (`KindRule.on_top`).
@@ -219,18 +250,20 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		found.append("%d rooms of '%s', the kind that stands deepest; one." % [int(counts.get(end_kind, 0)), end_kind])
 		return found
 	var end_depth: int = map.depths[deepest]
-	for room in map.rooms():
-		if room != deepest and map.depths[room] >= end_depth:
-			found.append("room %d (%s) is %d bridges deep, the boss's room %d only %d: the boss stands deepest." % [room, map.room_kinds[room], map.depths[room], deepest, end_depth])
-		if room == 0:
-			continue
+	for room: int in GraphBuilder.not_shallower(map.depths, deepest):
+		found.append("room %d (%s) is %d bridges deep, the boss's room %d only %d: the boss stands deepest." % [room, map.room_kinds[room], map.depths[room], deepest, end_depth])
+	var dead_ends := PackedByteArray()
+	dead_ends.resize(map.rooms())
+	for room in range(1, map.rooms()):
 		var rule: KindRule = by_kind.get(map.room_kinds[room]) as KindRule
 		if rule == null:
 			found.append("room %d's kind '%s' is no line of the biome's table the content fills." % [room, map.room_kinds[room]])
 		elif not _fills_at(rules, content, rule, map.depths[room], end_depth):
 			found.append("room %d's kind '%s' stands %d bridges deep, a depth its line does not take or nothing fills there." % [room, rule.kind, map.depths[room]])
-		elif rule.dead_end and map.joins_of(room) != 1:
-			found.append("room %d's kind '%s' is a dead end, but %d joins reach it (bridges and runes)." % [room, rule.kind, map.joins_of(room)])
+		elif rule.dead_end:
+			dead_ends[room] = 1
+	for room: int in GraphBuilder.not_dead_ends(joined, dead_ends):
+		found.append("room %d's kind '%s' is a dead end, but %d joins reach it (bridges and runes)." % [room, map.room_kinds[room], joined[room].size()])
 	# A line's rooms stand in place of the line it replaces (`KindRule.replaces`), so they count as its.
 	for rule: KindRule in lines:
 		if rule.replaces != &"":
@@ -245,17 +278,17 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 	# to (the boss is a dead end; the owner, 2026-12-08: the fountain right before the boss).
 	for room in range(1, map.rooms()):
 		var line: KindRule = by_kind.get(map.room_kinds[room]) as KindRule
-		if line != null and line.before_end and not map.neighbours(deepest).has(room):
+		if line != null and line.before_end and not joined[deepest].has(room):
 			found.append("room %d's kind '%s' stands just before the boss, but no bridge joins it to the boss's room %d." % [room, line.kind, deepest])
-	found.append_array(_off_way_problems(map, by_kind, deepest))
-	var fights: int = fights_on_way(map, content, deepest)
+	found.append_array(_off_way_problems(map, joined, by_kind, deepest))
+	var fights: int = _fights_on_way(joined, map, content, deepest)
 	if fights < rules.fights_on_way:
 		found.append("a way to the boss passes %d fights; %d at least." % [fights, rules.fights_on_way])
 	if map.has_gates():
 		# A map still growing (or grown, before step 7) has no gates yet: they are checked once placed.
 		found.append_array(gate_problems(map, rules, content, shapes, deepest))
 	for a in map.rooms():
-		for b: int in map.neighbours(a):
+		for b: int in joined[a]:
 			if b < 0 or b >= map.rooms() or map.depths[a] > map.depths[b]:
 				continue
 			var rule: KindRule = by_kind.get(map.room_kinds[b]) as KindRule
@@ -266,7 +299,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 
 ## What breaks the off-way rule in `map` (open-world OW2, `KindRule.off_way`), one line each: a room of
 ## an off-way line nearer the way to the boss's room `goal` than its `off_way_least` joins (on it: 0).
-static func _off_way_problems(map: BiomeMap, by_kind: Dictionary, goal: int) -> PackedStringArray:
+static func _off_way_problems(map: BiomeMap, joined: Array[PackedInt32Array], by_kind: Dictionary, goal: int) -> PackedStringArray:
 	var found := PackedStringArray()
 	var off: PackedInt32Array = PackedInt32Array()
 	for room in range(1, map.rooms()):
@@ -274,7 +307,7 @@ static func _off_way_problems(map: BiomeMap, by_kind: Dictionary, goal: int) -> 
 		if rule == null or not rule.off_way:
 			continue
 		if off.is_empty():
-			off = map.way_distances(goal)
+			off = GraphBuilder.way_distances(joined, goal)
 		if off[room] < rule.off_way_least:
 			found.append("room %d's kind '%s' stands off the way, %d joins from it at least, but stands %d from it." % [room, rule.kind, rule.off_way_least, off[room]])
 	return found
@@ -321,22 +354,10 @@ static func gate_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 	return found
 
 
-## The rooms of `map` reached from the start room passing no room of `blocked` (1 by room), 1 each.
+## The rooms of `map` reached from the start room passing no room of `blocked` (1 by room), 1 each
+## (`GraphBuilder.reached_past`).
 static func reached_past(map: BiomeMap, blocked: PackedByteArray) -> PackedByteArray:
-	var reached := PackedByteArray()
-	reached.resize(map.rooms())
-	if map.rooms() == 0:
-		return reached
-	reached[0] = 1
-	var queue: Array[int] = [0]
-	while not queue.is_empty():
-		var room: int = queue.pop_front()
-		for other: int in map.neighbours(room):
-			if other < 0 or other >= reached.size() or reached[other] != 0 or (other < blocked.size() and blocked[other] != 0):
-				continue
-			reached[other] = 1
-			queue.append(other)
-	return reached
+	return GraphBuilder.reached_past(map.joined(), blocked)
 
 
 ## Step 7 (open-world OW4): `map`'s gates placed by `rules.gates`, rolled by `dice` (the class doc).
@@ -474,26 +495,19 @@ static func joins_left(map: BiomeMap, rules: MapRules, content: RunContent, shap
 ## The fewest fights (rooms of a kind filled with enemies) on any way from the start room to room
 ## `goal` over `map`'s joins (bridges and runes; the goal not counted).
 static func fights_on_way(map: BiomeMap, content: RunContent, goal: int) -> int:
+	return _fights_on_way(map.joined(), map, content, goal)
+
+
+## `fights_on_way` over `joined` (`map`'s joins, read once): the cheapest way where each room costs its
+## own fight to enter (`GraphBuilder.cheapest_way`).
+static func _fights_on_way(joined: Array[PackedInt32Array], map: BiomeMap, content: RunContent, goal: int) -> int:
 	if goal < 0 or goal >= map.rooms():
 		return 0
-	var most: int = map.rooms() + 1
-	var best := PackedInt32Array()
-	best.resize(map.rooms())
-	best.fill(most)
-	best[0] = 0
-	# Few rooms: relax every bridge until nothing changes (each room costs its own fight to enter).
-	var changed: bool = true
-	while changed:
-		changed = false
-		for from in map.rooms():
-			if best[from] >= most:
-				continue
-			for to: int in map.neighbours(from):
-				var cost: int = best[from] + (1 if to != goal and _fights(content, map.room_kinds[to]) else 0)
-				if cost < best[to]:
-					best[to] = cost
-					changed = true
-	return best[goal]
+	var costs := PackedInt32Array()
+	costs.resize(map.rooms())
+	for room in map.rooms():
+		costs[room] = 1 if _fights(content, map.room_kinds[room]) else 0
+	return GraphBuilder.cheapest_way(joined, goal, costs)
 
 
 static func _fights(content: RunContent, kind: StringName) -> bool:
@@ -575,10 +589,55 @@ static func _fill_one(map: BiomeMap, room: int, definition: RunDefinition, rules
 	return [scale, enemies, cards, definition.biome_room_scale(rules, depth, 1)]
 
 
+## The crossings of `walkways` (their shapes in `shapes`), by the facing of the room socket each
+## leaves (`Crossing`): every way a bridge of them may join two rooms' sockets. The world's level joins
+## two biomes' border rooms by them (`WorldGenerator`), as a biome joins its rooms.
+static func walkway_crossings(walkways: Array[RoomBase], shapes: Dictionary) -> Array:
+	var into: Array = [[], [], [], []]
+	var cache: Dictionary = {}
+	for walkway: RoomBase in walkways:
+		add_crossings(walkway.id, shapes, cache, into)
+	return into
+
+
+## The crossings of walkway `id` (its shape in `shapes`, mirrored ones kept in `cache`) into `into`
+## (by facing): for each of its mirrorings and each end, the facing of the room socket that end meets,
+## grouped where they place the bridge alike.
+static func add_crossings(id: StringName, shapes: Dictionary, cache: Dictionary, into: Array) -> void:
+	for mirror: int in PieceShape.MIRRORINGS:
+		var shape: PieceShape = mirrored_shape(id, mirror, shapes, cache)
+		for end in 2:
+			var facing: int = RoomSocket.opposite(shape.socket_facing[end])
+			var span: Vector2 = shape.socket_at[1 - end] - shape.socket_at[end]
+			var far_facing: int = shape.socket_facing[1 - end]
+			var same: Crossing = null
+			for crossing: Crossing in into[facing]:
+				if crossing.template == id and crossing.from_at == shape.socket_at[end] and crossing.span == span and crossing.far_facing == far_facing:
+					same = crossing
+			if same == null:
+				same = Crossing.new()
+				same.template = id
+				same.from_at = shape.socket_at[end]
+				same.span = span
+				same.far_facing = far_facing
+				same.size = shape.size
+				into[facing].append(same)
+			same.mirrors.append(mirror)
+			same.ends.append(end)
+
+
+## Template `id`'s shape (in `shapes`) in mirroring `mirror`, made once into `cache` ("id:mirroring").
+static func mirrored_shape(id: StringName, mirror: int, shapes: Dictionary, cache: Dictionary) -> PieceShape:
+	var key: String = "%s:%d" % [id, mirror]
+	if not cache.has(key):
+		cache[key] = (shapes[id] as PieceShape).mirrored(mirror)
+	return cache[key]
+
+
 ## One attempt's map as it grows (steps 1 to 5): a generator's scratch, never state.
 class Growth:
 	extends RefCounted
-	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_off", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"reach", &"pockets", &"pocket_reach", &"lines_by_kind"]
+	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_off", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"reach", &"pockets", &"pocket_reach", &"lines_by_kind", &"entrance", &"entrance_side"]
 	## Every mirroring's bit (`used`; the four of `PieceShape.MIRRORINGS`, 0 to 3): a template that
 	## has had them all repeats no more.
 	const ALL_MIRRORINGS: int = 0b1111
@@ -658,6 +717,13 @@ class Growth:
 	var pocket_reach: float = 0.0
 	## The biome's lines by kind.
 	var lines_by_kind: Dictionary = {}
+	## A biome entered from another (open-world OW11, `made_biome`): its start room is the room the
+	## world's main join meets, so one of its sockets (rolled, of a start template with two at least)
+	## stays free, and `entrance_side`, everything past the line through that socket across the way it
+	## faces, stays clear of every room and bridge: the whole biome lies behind its entrance, which
+	## faces out of it, so the world sets it beside another biome's outer edge.
+	var entrance: bool = false
+	var entrance_side: Rect2 = Rect2()
 
 	func _init(of_rules: MapRules, of_content: RunContent, of_shapes: Dictionary, of_dice: MapDice) -> void:
 		rules = of_rules
@@ -999,13 +1065,28 @@ class Growth:
 
 	## The start room: a template hosting the start kind, any mirroring, at (0, 0).
 	func _place_start() -> String:
-		var hosts: Array[RoomBase] = rules.biome_templates(content, shapes, rules.start_kind, 1)
+		var hosts: Array[RoomBase] = rules.biome_templates(content, shapes, rules.start_kind, 2 if entrance else 1)
 		if hosts.is_empty():
-			return "no start room."
+			return "no start room%s." % (" with two sockets (one kept for the way in)" if entrance else "")
 		var host: RoomBase = hosts[dice.below(Step.PLACE, hosts.size())]
 		var mirror: int = PieceShape.MIRRORINGS[dice.below(Step.PLACE, PieceShape.MIRRORINGS.size())]
 		_add_room(host.id, mirror, Vector2.ZERO, null, rules.start_kind, 0)
+		if entrance:
+			_keep_entrance(dice.below(Step.PLACE, room_shapes[0].sockets()))
 		return ""
+
+	## The start room's socket `socket` kept free for the world's main join, and everything past it
+	## clear (`entrance`).
+	func _keep_entrance(socket: int) -> void:
+		var shape: PieceShape = room_shapes[0]
+		room_free[0][socket] = 0
+		free_at.erase(_key(0, socket))
+		var at: Vector2 = room_places[0] + shape.socket_at[socket]
+		var way: Vector2 = shape.way_of(socket)
+		var side: Vector2 = Vector2(absf(way.y), absf(way.x)) * ENTRANCE_REACH
+		var a: Vector2 = at - side
+		var b: Vector2 = at + way * ENTRANCE_REACH + side
+		entrance_side = Rect2(a.min(b), (b - a).abs())
 
 	## A room of `rule` off room `parent`, of a template with `sockets` sockets at least (`_place_among`).
 	func _place(rule: KindRule, parent: int, sockets: int) -> String:
@@ -1195,6 +1276,8 @@ class Growth:
 	## True when a room at `rect` keeps `MapRules.room_gap` clear of every room placed but `touching`,
 	## which it may touch but not overlap (wall to wall; -1: none).
 	func _room_clear(rect: Rect2, touching: int = -1) -> bool:
+		if entrance and rect.intersects(entrance_side):
+			return false
 		var grown: Rect2 = rect.grow(rules.room_gap)
 		for room in room_rects.size():
 			if room == touching:
@@ -1213,6 +1296,8 @@ class Growth:
 
 	## True when a bridge at `rect` lies over no other bridge, and over no room but `a` and `b`.
 	func _bridge_clear(rect: Rect2, a: int, b: int) -> bool:
+		if entrance and rect.intersects(entrance_side):
+			return false
 		for other: Rect2 in bridge_rects:
 			if rect.intersects(other):
 				return false
@@ -1295,10 +1380,7 @@ class Growth:
 		loops_known.clear()
 
 	func _shape(id: StringName, mirror: int) -> PieceShape:
-		var key: String = "%s:%d" % [id, mirror]
-		if not mirrored.has(key):
-			mirrored[key] = (shapes[id] as PieceShape).mirrored(mirror)
-		return mirrored[key]
+		return BiomeGenerator.mirrored_shape(id, mirror, shapes, mirrored)
 
 	func _add_room(template: StringName, mirror: int, place: Vector2, rule: KindRule, kind: StringName, depth: int) -> int:
 		var shape: PieceShape = _shape(template, mirror)
@@ -1384,26 +1466,7 @@ class Growth:
 	## mirrorings and each end, the facing of the room socket that end meets, grouped where they place
 	## the bridge alike.
 	func _add_crossings(id: StringName, into: Array) -> void:
-		for mirror: int in PieceShape.MIRRORINGS:
-			var shape: PieceShape = _shape(id, mirror)
-			for end in 2:
-				var facing: int = RoomSocket.opposite(shape.socket_facing[end])
-				var span: Vector2 = shape.socket_at[1 - end] - shape.socket_at[end]
-				var far_facing: int = shape.socket_facing[1 - end]
-				var same: Crossing = null
-				for crossing: Crossing in into[facing]:
-					if crossing.template == id and crossing.from_at == shape.socket_at[end] and crossing.span == span and crossing.far_facing == far_facing:
-						same = crossing
-				if same == null:
-					same = Crossing.new()
-					same.template = id
-					same.from_at = shape.socket_at[end]
-					same.span = span
-					same.far_facing = far_facing
-					same.size = shape.size
-					into[facing].append(same)
-				same.mirrors.append(mirror)
-				same.ends.append(end)
+		BiomeGenerator.add_crossings(id, shapes, mirrored, into)
 
 	# --- Step 5: the loops ---------------------------------------------------------------------
 

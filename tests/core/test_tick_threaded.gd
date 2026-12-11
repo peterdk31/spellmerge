@@ -285,8 +285,8 @@ func _quit_while(how: int) -> void:
 		if stall.stalling and not stall.stalled_out:
 			break
 		if stall.stalled_out:
-			# The stall was waited out before this frame saw it (a frame's later physics step: not with
-			# its frames held to one tick each, `OneTickFrames`, but kept as a guard): again.
+			# The stall was waited out before this frame saw it (unreachable with `OneTickFrames`;
+			# kept as a guard): again.
 			stall.stalling = false
 			stall.stalled_out = false
 			tick.ticked.connect(func() -> void: stall.armed = how, CONNECT_ONE_SHOT)

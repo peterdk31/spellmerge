@@ -909,8 +909,11 @@ static func _pocket_shut(map: BiomeMap, pockets: PocketWorlds, room: int) -> boo
 	return pocket >= 0 and (pockets == null or not pockets.is_open(pocket))
 
 
-## The open pocket room `room` is in while it has a room still to clear (NONE otherwise).
+## The open pocket place `room` is in (a room, or one of its own bridges) while it has a room still
+## to clear (NONE otherwise).
 static func _pocket_to_finish(map: BiomeMap, pockets: PocketWorlds, life: RoomLife, room: int) -> int:
+	if room >= map.rooms() and room < map.rooms() + map.bridges():
+		room = map.end_room(room - map.rooms(), 0)
 	var pocket: int = map.pocket_of(room) if room >= 0 and room < map.rooms() else -1
 	if pocket < 0 or pockets == null or not pockets.is_open(pocket):
 		return -1

@@ -130,9 +130,9 @@ static func _laid(layout_root: Node, rects: Array[Rect2]) -> Array[Rect2]:
 	return rects
 
 
-## The size `of(layout)` gives its shape (`_extent` of its walls, holes and water), worked out alone.
+## The size `of(layout)` gives its shape (`_extent` of its walls and holes), worked out alone.
 static func extent_of(layout: Node) -> Vector2:
-	return _extent(layout, RoomPlaces.wall_rects(layout), RoomPlaces.hole_rects(layout) + RoomPlaces.water_rects(layout))
+	return _extent(layout, RoomPlaces.wall_rects(layout), RoomPlaces.hole_rects(layout))
 
 
 ## The shape of `room`'s default layout, mirrored by `mirror`; null for a room with no scene.

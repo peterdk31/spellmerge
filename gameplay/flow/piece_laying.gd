@@ -129,19 +129,20 @@ static func reaches(point: Vector2, rect: Rect2, reach: float) -> bool:
 
 
 ## One tick's count (Flow's step, after room life's `wake`): every piece within reach of `points`
-## wanted (its count 0, its bridges' rooms with it), every other laid piece asleep in `awake` (by
-## place, room life's) counting one more. True when the laid set changed (to lay at the boundary).
-func step(points: PackedVector2Array, awake: PackedByteArray) -> bool:
-	_find_near(points, LAY_DISTANCE)
+## (the first `count` of them; -1: all) wanted (its count 0, its bridges' rooms with it), every
+## other laid piece asleep in `awake` (by place, room life's) counting one more. True when the laid
+## set changed (to lay at the boundary).
+func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -> bool:
+	_find_near(points, LAY_DISTANCE, count)
 	var changed: bool = false
 	for piece in out_ticks.size():
-		var count: int = out_ticks[piece]
+		var ticks: int = out_ticks[piece]
 		if _near[piece] != 0:
-			changed = changed or count >= UNLAY_TICKS
+			changed = changed or ticks >= UNLAY_TICKS
 			out_ticks[piece] = 0
-		elif count < UNLAY_TICKS and not (piece < awake.size() and awake[piece] != 0):
-			out_ticks[piece] = count + 1
-			changed = changed or count + 1 >= UNLAY_TICKS
+		elif ticks < UNLAY_TICKS and not (piece < awake.size() and awake[piece] != 0):
+			out_ticks[piece] = ticks + 1
+			changed = changed or ticks + 1 >= UNLAY_TICKS
 	return _close_bridges() or changed
 
 
@@ -182,12 +183,14 @@ func reach_count(points: PackedVector2Array, reach: float) -> int:
 	return _near.count(1)
 
 
-## `_near` set to the pieces within `reach` (LAY_DISTANCE: the buckets hold them) of any of `points`.
-func _find_near(points: PackedVector2Array, reach: float) -> void:
+## `_near` set to the pieces within `reach` (LAY_DISTANCE: the buckets hold them) of any of the first
+## `count` of `points` (-1: all).
+func _find_near(points: PackedVector2Array, reach: float, count: int = -1) -> void:
 	_near.fill(0)
 	if _columns == 0:
 		return
-	for point: Vector2 in points:
+	for at in (points.size() if count < 0 else mini(count, points.size())):
+		var point: Vector2 = points[at]
 		var x: int = floori((point.x - _origin.x) / BUCKET)
 		var y: int = floori((point.y - _origin.y) / BUCKET)
 		if x < 0 or y < 0 or x >= _columns or y >= _rows:

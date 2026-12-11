@@ -2339,26 +2339,37 @@ func _tell_biome_areas() -> void:
 
 ## The party's bodies' places in the world (open-world OW10a, the laying's points): each body a seat
 ## drives or owns (a wizard, standing or downed; a possessed foe) and each of the wizards' side (a
-## decoy, a soul), in id order. Read from the actor table (state).
+## decoy, a soul), in id order. Read from the actor table (state). A copy (a biome's start, a move).
 func _party_places() -> PackedVector2Array:
-	_party_points.clear()
+	var count: int = _gather_party()
+	return _party_points.slice(0, count)
+
+
+## The party's bodies' places written into `_party_points` (kept as long as the most bodies seen,
+## so a tick makes no new array): how many there are.
+func _gather_party() -> int:
 	if actors == null:
-		return _party_points
+		return 0
 	var count: int = actors.open_ids(_ids_scratch)
+	if _party_points.size() < count:
+		_party_points.resize(count)
+	var found: int = 0
 	for n in count:
 		var id: int = _ids_scratch[n]
 		# No body in play (never there, or gone); a downed wizard still counts.
 		if actors.body_flags[id] & ActorsScript.FLAG_BODY == 0:
 			continue
 		if actors.seat_of(id) != ActorsScript.NONE or actors.home_seat_of(id) != ActorsScript.NONE or actors.team_of(id) == ActorsScript.TEAM_WIZARDS:
-			_party_points.append(_world_local(actors.places[id]))
-	return _party_points
+			_party_points[found] = _world_local(actors.places[id])
+			found += 1
+	return found
 
 
 ## The laying's count for this tick (Flow's step, after the rooms' waking): the pieces laid or freed at
 ## the tick's boundary when the laid set changed.
 func _count_laying() -> void:
-	if laying.step(_party_places(), life.awake):
+	var count: int = _gather_party()
+	if laying.step(_party_points, life.awake, count):
 		TreeLater.lay(_lay_pieces)
 
 

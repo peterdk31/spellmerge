@@ -149,14 +149,28 @@ func _game(from: int, to: int) -> void:
 			flow.call(&"_lay_pieces")
 			var all_ms: float = float(Time.get_ticks_usec() - began) / 1000.0
 			row.append_array([_nodes(root), OS.get_static_memory_usage(), all_ms])
-			laying.out_ticks = counts
+			laying.out_ticks = counts.duplicate()
 			began = Time.get_ticks_usec()
 			flow.call(&"_lay_pieces")
 			row.append(float(Time.get_ticks_usec() - began) / 1000.0)
+			# One room not laid, laid alone (a crossing's laying) and freed again.
+			var one: int = biome.laid_set().find(0)
+			if one >= 0 and one < biome.map.rooms():
+				laying.out_ticks[one] = 0
+				began = Time.get_ticks_usec()
+				flow.call(&"_lay_pieces")
+				row.append(float(Time.get_ticks_usec() - began) / 1000.0)
+				laying.out_ticks = counts.duplicate()
+				began = Time.get_ticks_usec()
+				flow.call(&"_lay_pieces")
+				row.append(float(Time.get_ticks_usec() - began) / 1000.0)
+			else:
+				row.append_array([0.0, 0.0])
+		await run.fresh()
 		await run.record(&"play_requested", 0, 1, Desync.new())
-		if row.size() == 11:
+		if row.size() == 12:
 			rows.append(row)
-			print("game seed %d: %d pieces, %d laid; nodes %d (every piece laid: %d); memory %.1f MB (every piece laid: %.1f MB); bodies %d, asleep %d; the rest laid in %.1f ms, freed again in %.1f ms" % [seed_value, row[0], row[1], row[2], row[6], float(row[3]) / 1048576.0, float(row[7]) / 1048576.0, row[4], row[5], row[8], row[9]])
+			print("game seed %d: %d pieces, %d laid; nodes %d (every piece laid: %d); memory %.1f MB (every piece laid: %.1f MB); bodies %d, asleep %d; the rest laid in %.1f ms, freed again in %.1f ms; one room laid in %.1f ms, freed in %.1f ms" % [seed_value, row[0], row[1], row[2], row[6], float(row[3]) / 1048576.0, float(row[7]) / 1048576.0, row[4], row[5], row[8], row[9], row[10], row[11]])
 	var laid: Array[float] = []
 	var nodes: Array[float] = []
 	var nodes_all: Array[float] = []
@@ -166,6 +180,8 @@ func _game(from: int, to: int) -> void:
 	var asleep: Array[float] = []
 	var lay_ms: Array[float] = []
 	var free_ms: Array[float] = []
+	var one_ms: Array[float] = []
+	var one_free_ms: Array[float] = []
 	for row: Array in rows:
 		laid.append(float(row[1]) / float(row[0]))
 		nodes.append(row[2])
@@ -176,7 +192,9 @@ func _game(from: int, to: int) -> void:
 		asleep.append(row[5])
 		lay_ms.append(row[8])
 		free_ms.append(row[9])
-	print("PIECE LAYING GAME: share laid %s; nodes %s, every piece laid %s; memory %s MB, every piece laid %s MB; bodies %s, asleep %s (of %d ids); the rest laid %s ms, freed %s ms" % [_stats(laid), _stats(nodes), _stats(nodes_all), _stats(memory), _stats(memory_all), _stats(bodies), _stats(asleep), ActorsScript.ACTORS, _stats(lay_ms), _stats(free_ms)])
+		one_ms.append(row[10])
+		one_free_ms.append(row[11])
+	print("PIECE LAYING GAME: share laid %s; nodes %s, every piece laid %s; memory %s MB, every piece laid %s MB; bodies %s, asleep %s (of %d ids); the rest laid %s ms, freed %s ms; one room laid %s ms, freed %s ms" % [_stats(laid), _stats(nodes), _stats(nodes_all), _stats(memory), _stats(memory_all), _stats(bodies), _stats(asleep), ActorsScript.ACTORS, _stats(lay_ms), _stats(free_ms), _stats(one_ms), _stats(one_free_ms)])
 
 
 ## How many open bodies are asleep (`Actors.asleep`).

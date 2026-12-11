@@ -56,6 +56,7 @@ static func layers(grid: RoomGrid) -> Dictionary:
 		"water": grid.water.cells().duplicate(),
 		"water count": grid.water.count(),
 		"has water": grid.has_water(),
+		"has holes": grid.has_holes(),
 		"ice": grid.water.ice_cells.duplicate(),
 	}
 

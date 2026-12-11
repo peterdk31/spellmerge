@@ -80,8 +80,10 @@ extends RefCounted
 ## `add_water`, `relay_solid`) writes only inside it, so the whole lay told again, every piece and
 ## every area's layer, changes the window's cells alone. Each writer's write to a cell reads that cell
 ## alone, so the window's cells come out as a whole relay lays them, byte for byte
-## (tests/gameplay/flow/test_relay_window.gd). The flags (`has_walls`, `has_mouths`, `has_holes`) only
-## grow in a window: a stale one answers as the whole relay's would (no cell has the bit it looks for).
+## (tests/gameplay/flow/test_relay_window.gd). The flags `has_walls` and `has_mouths` only grow in a
+## window: a stale one answers as the whole relay's would (no cell has the bit it looks for).
+## `has_holes` changes how a body walks, so every laying ends by telling it from the cells
+## (`settle_holes`).
 ##
 ## **The views' copy** (perf plan T4-10f): `view` (core/projectiles/room_grid_view.gd) is what the
 ## drawn frame asks for the live answers (`is_sealed`, `is_awake`, `is_shut_mouth`). Attached
@@ -368,6 +370,13 @@ func close_relay() -> void:
 ## True while a relay's window is open (`open_relay`).
 func relay_open() -> bool:
 	return not _window.is_empty()
+
+
+## `has_holes` told from the hole cells as they lie (a laying's end, `BiomeWorld._lay_grid`): a window
+## takes holes out without lowering it, and a body's walk takes another way while it holds
+## (`walk_body`, `Actor.move`'s ground), so every laying, whole or windowed, ends with it the same.
+func settle_holes() -> void:
+	_has_holes = _hole_cells.find(1) >= 0
 
 
 ## True when a writer's write over world rectangle `rect` could land in the relay's window (any part
@@ -1087,6 +1096,8 @@ func _mark_runs(box: Rect2i, value: int, add: int) -> bool:
 		_change_marks((box.position.y + start / width) * _wall_w + box.position.x + start % width, end - start, add, 0)
 		found = true
 		at = end
+	# The scratch let go (a whole grid's is megabytes).
+	_inside.resize(0)
 	return found
 
 

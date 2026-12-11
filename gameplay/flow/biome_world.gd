@@ -591,6 +591,7 @@ func _lay_grid(restored: bool, keep_places: bool = false, window: Array[Rect2] =
 	# room); the seals are Flow's to set again.
 	if keep_places:
 		projectiles.relay_solids()
+		grid.settle_holes()
 		return
 	var biggest: float = 0.0
 	for room in rooms:
@@ -603,6 +604,8 @@ func _lay_grid(restored: bool, keep_places: bool = false, window: Array[Rect2] =
 		projectiles.set_room_size(biggest)
 	if restored:
 		projectiles.relay_solids()
+	# Every laying ends with the holes' flag told from the cells (a window never lowers it).
+	grid.settle_holes()
 
 
 ## A piece's walls and holes at `place`: its ground's edge walls as the void (no built wall, Void Step:

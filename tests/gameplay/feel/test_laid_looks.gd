@@ -99,6 +99,61 @@ func test_a_new_world_drops_the_last_ones_jobs() -> void:
 	ViewLater.unhear(events.room_built, looks._on_room_built)
 
 
+func test_its_laying_reach_is_flows() -> void:
+	check_equal(LaidLooksScript.LAY_REACH, PieceLaying.LAY_DISTANCE, "the look-ahead starts from Flow's laying distance")
+	check(LaidLooksScript.AHEAD > 0.0 and LaidLooksScript.AHEAD_LEAVE > 0.0, "and looks farther, with room to leave")
+
+
+func test_a_piece_coming_near_a_wizard_is_prepared_once_until_it_goes_away() -> void:
+	var looks: LaidLooksScript = _looks()
+	var prepared: Array[int] = [0, 0]
+	var box := Rect2(0.0, 0.0, 400.0, 300.0)
+	looks.ahead(7, box, func() -> void: prepared[0] += 1)
+	looks.ahead(7, Rect2(9000.0, 0.0, 1.0, 1.0), func() -> void: prepared[1] += 1)
+	check_equal(looks.ahead_count(), 1, "a piece named again keeps its first naming")
+	var points := PackedVector2Array([Vector2(box.end.x + LaidLooksScript.AHEAD_REACH + 64.0, 0.0), Vector2.ZERO])
+	check_equal(looks.look_ahead(points, 1), 0, "out of reach: nothing")
+	points[0] = Vector2(box.end.x + LaidLooksScript.AHEAD_REACH - 1.0, 0.0)
+	check(points[0].x > box.end.x + LaidLooksScript.LAY_REACH, "a place the laying does not reach yet")
+	check_equal(looks.look_ahead(points, 1), 1, "within the look-ahead's reach: prepared")
+	check_equal(looks.look_ahead(points, 1), 0, "once")
+	points[0] = Vector2(box.end.x + LaidLooksScript.AHEAD_REACH + LaidLooksScript.AHEAD_LEAVE * 0.5, 0.0)
+	looks.look_ahead(points, 1)
+	points[0] = Vector2(box.end.x + 10.0, 0.0)
+	check_equal(looks.look_ahead(points, 1), 0, "not again before it has gone away")
+	points[0] = Vector2(box.end.x + LaidLooksScript.AHEAD_REACH + LaidLooksScript.AHEAD_LEAVE + 64.0, 0.0)
+	looks.look_ahead(points, 1)
+	points[0] = Vector2(box.end.x + 10.0, 0.0)
+	check_equal(looks.look_ahead(points, 1), 1, "gone away and back: prepared again")
+	points[0] = Vector2(99999.0, 0.0)
+	points[1] = Vector2(box.position.x, box.position.y)
+	looks.look_ahead(points, 1)
+	looks.look_ahead(points, 1)
+	check_equal(prepared, [2, 0] as Array[int], "only the first `count` places are read; the second naming never runs")
+	check_equal(looks.prepared, 2, "counted")
+	looks.want(Rect2(5000.0, 0.0, 1.0, 1.0), func() -> void: prepared[1] += 10, func() -> bool: return true)
+	looks.drop_all()
+	check_equal(looks.ahead_count(), 0, "a new world drops the pieces looked at ahead")
+	check_equal(looks.waiting(), 0, "and the jobs with their readiness")
+	looks.want(Rect2(5000.0, 0.0, 1.0, 1.0), func() -> void: prepared[1] += 1)
+	check_equal(looks.step(PICTURE), 1, "a job handed over after is done as before")
+	check_equal(prepared[1], 1, "the dropped one never ran")
+
+
+func test_a_job_not_ready_waits_unless_the_picture_reaches_it() -> void:
+	var looks: LaidLooksScript = _looks()
+	var order: Array[String] = []
+	var ready: Array[bool] = [false]
+	looks.want(Rect2(4000.0, 0.0, 100.0, 100.0), func() -> void: order.append("far, not ready"), func() -> bool: return ready[0])
+	looks.want(Rect2(100.0, 100.0, 100.0, 100.0), func() -> void: order.append("in view, not ready"), func() -> bool: return false)
+	check_equal(looks.step(PICTURE), 1, "the one in view is done at once, ready or not")
+	check_equal(looks.step(PICTURE), 0, "the far one waits while it is not ready, past the one a frame")
+	check_equal(looks.waiting(), 1, "and stays")
+	ready[0] = true
+	check_equal(looks.step(PICTURE), 1, "done once ready")
+	check_equal(order, ["in view, not ready", "far, not ready"] as Array[String], "both done")
+
+
 func test_a_piece_drawn_later_or_again_is_drawn_exactly_as_before() -> void:
 	var registry: RegistryScript = _registry()
 	for room_id: StringName in COMPARED:

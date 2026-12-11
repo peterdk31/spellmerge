@@ -586,6 +586,8 @@ var _ground_layout: GroundLayoutScript = null
 ## The laid pieces' slow looks (their ground drawn again, their mists), drawn nearest the picture
 ## first (`laid_looks.gd`, open world OW10 "No hitch"): the ground's and the spectacle's.
 var _laid_looks: LaidLooksScript = null
+## The wizards' places a frame for the laid looks' look-ahead (`_wizard_places`; scratch, one a seat).
+var _ahead_points: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 ## The look of a fall into a hole (hub rework HR-H2), drawn from the bodies' state, and its motes'
 ## thrower (made once).
 var _fall_look: FallLook = FallLook.new()
@@ -1486,6 +1488,7 @@ func step(real_delta: float) -> void:
 	# The laid pieces' slow looks the picture reaches, before anything of them draws (the camera is
 	# placed by now), then the nearest others within the frame's budget.
 	if _laid_looks != null:
+		_laid_looks.look_ahead(_ahead_points, _wizard_places(_ahead_points))
 		_laid_looks.step(_job_view._picture())
 	_profile_mark(0)
 	if _markers != null:
@@ -2250,6 +2253,21 @@ func _moment_table() -> ActorsScript:
 func _actor_view() -> ActorsView:
 	var table: ActorsScript = _actor_table()
 	return table.view if table != null else null
+
+
+## Each seat's driven body's place, read from the actor table's view, written into `out` from its
+## start (at most its size); how many (the laid looks' look-ahead, `LaidLooks.look_ahead`).
+func _wizard_places(out: PackedVector2Array) -> int:
+	var table: ActorsView = _actor_view()
+	if table == null:
+		return 0
+	var count: int = 0
+	for seat in mini(ActorsScript.SEATS, out.size()):
+		var id: int = table.actor_of_seat(seat)
+		if id >= 0 and table.is_open(id):
+			out[count] = table.places[id]
+			count += 1
+	return count
 
 
 ## The budget of `caster` (its seat, or SHARED: no actor too), for what Feel keeps per budget.

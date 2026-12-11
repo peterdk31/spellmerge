@@ -9,6 +9,11 @@ extends "res://tests/support/screenshot.gd"
 ## gate_<gate>_closed_crop) and passed, its mark gone (gate_<gate>_passed, crop): the vines burnt by a
 ## fire touch, the block shoved twice out of its gap (and mid-slide, gate_block_sliding_crop), the
 ## dark's two lamps lit, the hole crossed (the wizard in the court).
+##
+## Key frames of each change (crops, the redraw of 2026-12-11): the vines burning
+## (gate_vines_burning_1..4_crop: the embers running, the strands charring and curling back, the ash),
+## the block sliding (gate_block_sliding_1..3_crop: under way, a cell on, settling), and the lamps
+## lighting (gate_dark_lighting_1..3_crop: the spark catching, the flame growing, lit).
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const EAST: int = 2
@@ -67,6 +72,7 @@ func _show(gate: StringName) -> bool:
 	match gate:
 		GateRule.GATE_VINES:
 			events.floor_touched.emit(wizard.id, &"fire", middle - way * 14.0, 6.0, 0)
+			await _frames("gate_vines_burning", middle, [16, 24, 30, 30])
 		GateRule.GATE_BLOCK:
 			events.floor_shoved.emit(wizard.id, gates.block_rect(0).get_center() - way * 9.0, 0.0, false, 0)
 			await settle(2)
@@ -74,10 +80,12 @@ func _show(gate: StringName) -> bool:
 			await settle(4)
 			image = await grab()
 			save_crop(image, on_screen(middle), "gate_block_sliding_crop", CROP)
+			await _frames("gate_block_sliding", middle, [6, 14, 16])
 		GateRule.GATE_DARK:
 			var lamps: PackedVector2Array = gates.lamps_of(0)
 			events.floor_touched.emit(wizard.id, &"lightning", lamps[0], 2.0, 0)
 			events.floor_touched.emit(wizard.id, &"fire", lamps[1], 2.0, 0)
+			await _frames("gate_dark_lighting", middle, [8, 18, 40])
 		GateRule.GATE_HOLE:
 			Actor.set_place_of(wizard, (flow.get("biome") as BiomeWorld).room_rect(EAST).get_center())
 	await settle(50)
@@ -91,3 +99,10 @@ func _show(gate: StringName) -> bool:
 	save(image, "gate_%s_passed" % gate)
 	save_crop(image, on_screen(middle), "gate_%s_passed_crop" % gate, CROP)
 	return true
+
+
+## Crops round `middle` after each of `waits` frames in turn, named `<shot_name>_<n>_crop` from 1.
+func _frames(shot_name: String, middle: Vector2, waits: Array[int]) -> void:
+	for n in waits.size():
+		await settle(waits[n])
+		save_crop(await grab(), on_screen(middle), "%s_%d_crop" % [shot_name, n + 1], CROP)

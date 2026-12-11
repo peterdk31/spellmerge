@@ -173,6 +173,12 @@ func test_a_mark_stands_over_each_band_and_lights_to_a_card_that_meets_its_need(
 	check(dark >= 0 and hole >= 0 and band_world.band_mark(GateRule.GATE_VINES, 0) >= 0, "the dark's, the hole's and the vines'")
 	check_equal(band_world.shown_of(dark), 1.0, "shown")
 	check_equal(band_world.light_of(dark), 0.0, "nobody holds a light: dimmed")
+	# In front of its band, on the side it is come to from (the way runs toward the gated room), clear
+	# of the band's own look.
+	var corner: Vector2 = band_world.corner_of(dark)
+	var side: float = float(GateMarksScript.MARK_SIDE)
+	check(corner.x + side <= 0.0, "the dark's mark stands before its band, not over it: %s" % corner)
+	check(corner.y + side * 0.5 > 0.0 and corner.y + side * 0.5 < 24.0, "level with the band's middle: %s" % corner)
 	bands.bag_changed.emit(1, &"cards", [&"lightning", &"dash"] as Array[StringName], PackedInt32Array([1, 1]), -1, PackedInt32Array([1, 1]))
 	ViewLater.run()
 	for i in 20:

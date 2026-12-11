@@ -17,6 +17,11 @@ extends Node2D
 ##   rule, never the answer); the reset stone, whose ripple runs over the whole grid as it resets.
 ## - **Solved:** the board and the altar glow up over GLOW_SECONDS, the altar's glyphs alight.
 ##
+## Redrawn 2026-12-11: light runs along the beam from the crystal in pulses and flares where it
+## strikes a mirror and where it stops; a mirror's glass glints as it turns; a target rings as it
+## lights. The puzzle rooms have one light, Ice's: the beam, lit targets, lit runes (their glyph's
+## light, added again so it burns through the room's dim), the tablet's gems and the altar.
+##
 ## A child of Feel, top level (world space), over the floor and under the bodies (Z); first told (a
 ## biome laid, a restore) a board is drawn as it stands; a board whose room is freed (`piece_unlaid`,
 ## open-world OW10a) is not drawn until it is laid again (`piece_laid`). View only, on real time. Allocates nothing a
@@ -43,6 +48,26 @@ const SHIMMER_RATE: float = 3.1
 const CRYSTAL_GLOW: float = 34.0
 const TARGET_GLOW: float = 26.0
 const RUNE_GLOW: float = 30.0
+## Light running along the beam (the redraw of 2026-12-11): a pulse every PULSE_GAP pixels from the
+## crystal, moving PULSE_SPEED pixels a second, PULSE_SIZE across; a flare where it strikes a mirror
+## and where it stops (BOUNCE_GLOW, END_GLOW), twinkling.
+const PULSE_GAP: float = 42.0
+const PULSE_SPEED: float = 70.0
+const PULSE_SIZE: float = 10.0
+const BOUNCE_GLOW: float = 16.0
+const END_GLOW: float = 20.0
+## A turning mirror's glint (its glow's size), a target's ring as it lights (how far it reaches), and
+## how strongly a lit rune's glyph and a tablet's gem shine through the room's dim (added over them).
+const MIRROR_GLINT: float = 22.0
+const TARGET_RING: float = 18.0
+const RUNE_SHINE: float = 0.55
+const GEM_GLOW: float = 9.0
+## How long the clock the pulses and twinkles run on goes before it wraps (seconds, a whole number of
+## pulses' gaps).
+const CLOCK_WRAP: float = PULSE_GAP / PULSE_SPEED * 600.0
+## How fast the flares twinkle (radians a second): a whole number of twinkles in CLOCK_WRAP, so the
+## clock's wrap never jumps them.
+const TWINKLE_RATE: float = TAU * 401.0 / CLOCK_WRAP
 ## The tablet's goal is drawn for a grid this wide at most (its sockets).
 const TABLET_SIDE: int = 5
 
@@ -75,7 +100,6 @@ const TABLET_FIRST: Vector2 = Vector2(16.0, 26.0)
 const TABLET_PITCH: float = 8.0
 
 var ice: PackedColorArray = Palette.shades_of(&"ice")
-var spark: PackedColorArray = Palette.shades_of(&"spark")
 
 ## By puzzle number (empty rows for none told): its type, board, columns, cells' looks, beam way, goal,
 ## spots and solved.
@@ -105,6 +129,8 @@ var _ripple_long: PackedFloat32Array = PackedFloat32Array()
 var _glows: PackedFloat32Array = PackedFloat32Array()
 ## Seconds since it began (the beam's shimmer).
 var _time: float = 0.0
+## The clock the beam's pulses and twinkles run on (real time, wrapping at CLOCK_WRAP).
+var _clock: float = 0.0
 ## The light drawn added over the art (the beam, the glows).
 var _light: Node2D = null
 
@@ -208,6 +234,7 @@ func is_moving() -> bool:
 ## Every look `seconds` on toward its state (the frame; tests step it by hand).
 func advance(seconds: float) -> void:
 	_time = fmod(_time + seconds, TAU / SHIMMER_RATE)
+	_clock = fmod(_clock + seconds, CLOCK_WRAP)
 	for puzzle in _types.size():
 		if not _has(puzzle):
 			continue
@@ -227,10 +254,10 @@ func advance(seconds: float) -> void:
 		_light.queue_redraw()
 
 
-## True while a beam board waits to be solved (its beam shimmers).
+## True while a beam board is shown (its beam shimmers and its light runs, solved or not).
 func _shimmers() -> bool:
 	for puzzle in _types.size():
-		if _types[puzzle] == PuzzleLook.BEAM and _solved[puzzle] == 0:
+		if _types[puzzle] == PuzzleLook.BEAM and is_shown(puzzle):
 			return true
 	return false
 
@@ -310,8 +337,10 @@ func _on_puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, co
 			if was[cell] != cells[cell] and PuzzleLook.piece_of(cells[cell]) == PuzzleLook.MIRROR:
 				# A quarter turn on from where it stands, the same way always.
 				_aims[puzzle][cell] += PI * 0.5
-			if type == PuzzleLook.RUNES and (was[cell] & PuzzleLook.LIT) != (cells[cell] & PuzzleLook.LIT):
-				_flashes[puzzle][cell] = 1.0
+			if (was[cell] & PuzzleLook.LIT) != (cells[cell] & PuzzleLook.LIT):
+				# A rune flipped either way, or a target lit (its ring; one going dark just fades).
+				if type == PuzzleLook.RUNES or (cells[cell] & PuzzleLook.LIT) != 0:
+					_flashes[puzzle][cell] = 1.0
 		if path != _paths[puzzle]:
 			_old_paths[puzzle] = _paths[puzzle]
 			_paths[puzzle] = path
@@ -477,8 +506,59 @@ func _light_beam(puzzle: int) -> void:
 		var piece: int = PuzzleLook.piece_of(looks[cell])
 		if piece == PuzzleLook.CRYSTAL:
 			_glow_at(_cell_middle(puzzle, cell) + Vector2(0.0, -6.0), CRYSTAL_GLOW, ice[1], 0.55 * shimmer)
-		elif piece == PuzzleLook.TARGET and _lights[puzzle][cell] > 0.0:
-			_glow_at(_cell_middle(puzzle, cell), TARGET_GLOW, ice[2], 0.6 * _lights[puzzle][cell])
+		elif piece == PuzzleLook.TARGET and (_lights[puzzle][cell] > 0.0 or _flashes[puzzle][cell] > 0.0):
+			var middle: Vector2 = _cell_middle(puzzle, cell)
+			_glow_at(middle, TARGET_GLOW, ice[2], 0.6 * _lights[puzzle][cell])
+			_ring(middle, TARGET_RING, ice[2], _flashes[puzzle][cell])
+		elif piece == PuzzleLook.MIRROR and _angles[puzzle][cell] != _aims[puzzle][cell]:
+			# A glint off the glass as it turns, brightest halfway.
+			var turned: float = 1.0 - absf(_aims[puzzle][cell] - _angles[puzzle][cell]) / (PI * 0.5)
+			_glow_at(_cell_middle(puzzle, cell), MIRROR_GLINT, ice[2], 0.7 * sin(PI * clampf(turned, 0.0, 1.0)))
+	# The running light crossfades with the beam as it re-routes, never popping out and back in.
+	if t < 1.0:
+		_beam_pulses(old, shimmer * (1.0 - t))
+	_beam_pulses(path, shimmer * t)
+
+
+## Light running along the beam from the crystal: pulses every PULSE_GAP pixels, a flare at each
+## mirror it strikes (its way's inner points) and at its end, each twinkling on its own beat.
+func _beam_pulses(path: PackedVector2Array, strength: float) -> void:
+	if path.size() < 2 or strength <= 0.0:
+		return
+	var offset: float = fposmod(_clock * PULSE_SPEED, PULSE_GAP)
+	var walked: float = 0.0
+	for at in path.size() - 1:
+		var a: Vector2 = path[at]
+		var b: Vector2 = path[at + 1]
+		var far: float = a.distance_to(b)
+		var along: float = fposmod(offset - walked, PULSE_GAP)
+		while along < far:
+			_glow_at(a + (b - a) * (along / far), PULSE_SIZE, ice[2], 0.5 * strength)
+			along += PULSE_GAP
+		walked += far
+	for at in range(1, path.size()):
+		var twinkle: float = 0.75 + 0.25 * sin(_clock * TWINKLE_RATE + float(at) * 1.7)
+		var end: bool = at == path.size() - 1
+		_glow_at(path[at], END_GLOW if end else BOUNCE_GLOW, ice[2], (0.55 if end else 0.45) * twinkle * strength)
+		_star(path[at], (3.0 if end else 2.5) * twinkle, ice[2], 0.8 * twinkle * strength)
+
+
+## A small four-pointed star of light at `at`, its arms `reach` pixels, its centre on a whole pixel.
+func _star(at: Vector2, reach: float, colour: Color, strength: float) -> void:
+	var tint: Color = colour
+	tint.a = strength
+	var centre: Vector2 = at.round()
+	_light.draw_rect(Rect2(centre - Vector2(reach, 0.5), Vector2(reach * 2.0, 1.0)), tint)
+	_light.draw_rect(Rect2(centre - Vector2(0.5, reach), Vector2(1.0, reach * 2.0)), tint)
+
+
+## A ring of light spreading from `at` out to `reach` pixels as `flash` falls from 1 to 0, fading.
+func _ring(at: Vector2, reach: float, colour: Color, flash: float) -> void:
+	if flash <= 0.0:
+		return
+	var tint: Color = colour
+	tint.a = 0.7 * flash
+	_light.draw_arc(at, maxf(reach * (1.0 - flash * flash), 1.0), 0.0, TAU, 32, tint, 1.5, true)
 
 
 ## The beam along `points` from point `first` to point `last` (whole segments), drawn `share` of its
@@ -520,12 +600,27 @@ func _light_runes(puzzle: int) -> void:
 		var lit: float = _lights[puzzle][cell]
 		var flash: float = _flashes[puzzle][cell]
 		if lit > 0.0 or flash > 0.0:
-			_glow_at(_cell_middle(puzzle, cell), RUNE_GLOW * (1.0 + flash * 0.5), spark[1], 0.18 * lit + 0.45 * flash)
+			var middle: Vector2 = _cell_middle(puzzle, cell)
+			_glow_at(middle, RUNE_GLOW * (1.0 + flash * 0.5), ice[1], 0.2 * lit + 0.45 * flash)
+			# The lit glyph's light added again over it, so it burns through the room's dim.
+			var frame := Vector2(CELL, CELL) * ArtDetail.DETAIL
+			var source := Rect2(Vector2(_glyph_of(cell, maxi(_cols[puzzle], 1)), 0.0) * frame, frame)
+			_light.draw_texture_rect_region(RUNE_LIT, Rect2(middle - Vector2(CELL, CELL) * 0.5, Vector2(CELL, CELL)), source, Color(1.0, 1.0, 1.0, RUNE_SHINE * lit))
+	# The tablet's gems glow as the lit runes do, so the goal reads as the grid's own light.
+	var tablet: Vector2 = _spot(puzzle, 0)
+	if tablet != Vector2.INF:
+		var goal: PackedByteArray = _goals[puzzle]
+		var cols: int = maxi(_cols[puzzle], 1)
+		for cell in goal.size():
+			var col: int = cell % cols
+			var row: int = cell / cols
+			if goal[cell] != 0 and col < TABLET_SIDE and row < TABLET_SIDE:
+				_glow_at(tablet + TABLET_AT + TABLET_FIRST + Vector2(col, row) * TABLET_PITCH, GEM_GLOW, ice[1], 0.5)
 	var age: float = _ripple_age[puzzle]
 	if age >= 0.0:
 		var share: float = age / _ripple_long[puzzle]
 		var reach: float = CELL * (5.0 if _ripple_long[puzzle] == RESET_RIPPLE_SECONDS else 1.6) * ease(share, 0.5)
-		var colour: Color = ice[2] if _ripple_long[puzzle] == RESET_RIPPLE_SECONDS else spark[2]
+		var colour: Color = ice[2]
 		colour.a = 0.5 * (1.0 - share)
 		_light.draw_arc(_ripple_at[puzzle], maxf(reach, 1.0), 0.0, TAU, 40, colour, 2.5, true)
 		colour.a *= 0.4

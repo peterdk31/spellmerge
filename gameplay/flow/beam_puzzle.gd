@@ -15,7 +15,7 @@ extends RefCounted
 ## and `beam_pillars` pillars off the way. **Its solver** (`least_turns`) follows the beam, trying both
 ## ways at each turning mirror it meets for the first time, for the fewest turns that light every
 ## target; a roll is kept only when that is at least `beam_turns_least` (so it is solvable and not
-## solved at its start). After `PuzzleRules.tries` rolls, the hand-made board (`HAND_MADE`).
+## solved at its start) and every turning mirror has a free side to be struck from (`mirrors_reached`). After `PuzzleRules.tries` rolls, the hand-made board (`HAND_MADE`).
 
 ## The four ways a beam runs (east, south, west, north), as cells.
 const WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
@@ -51,7 +51,7 @@ static func roll(dice: PuzzleDice, cols: int, rows: int, rules: PuzzleRules, pie
 	ways.resize(cols * rows)
 	if rules != null and cols >= 3 and rows >= 3:
 		for _try in rules.tries:
-			if _roll_once(dice, cols, rows, rules, pieces, ways) and least_turns(cols, rows, pieces, ways) >= rules.beam_turns_least:
+			if _roll_once(dice, cols, rows, rules, pieces, ways) and mirrors_reached(cols, rows, pieces) and least_turns(cols, rows, pieces, ways) >= rules.beam_turns_least:
 				return true
 	hand_made(cols, rows, pieces, ways)
 	return false
@@ -199,6 +199,25 @@ static func _inside(cols: int, rows: int, cell: Vector2i) -> bool:
 
 static func _cell(cols: int, at: Vector2i) -> int:
 	return at.y * cols + at.x
+
+
+## True when every turning mirror has a free side to be struck from: a cell beside it, across a
+## side not a corner, that is empty or off the board (the room's floor round it). A mirror shut in on
+## all four sides is reached only across a corner, which a dash or a swing does not reach.
+static func mirrors_reached(cols: int, rows: int, pieces: PackedByteArray) -> bool:
+	for cell in cols * rows:
+		if pieces[cell] != PuzzleLook.MIRROR:
+			continue
+		var at := Vector2i(cell % cols, cell / cols)
+		var free: bool = false
+		for way: Vector2i in WAYS:
+			var next: Vector2i = at + way
+			if not _inside(cols, rows, next) or pieces[_cell(cols, next)] == PuzzleLook.EMPTY:
+				free = true
+				break
+		if not free:
+			return false
+	return true
 
 
 ## The way a beam running `way` runs on from a mirror leaning `side` (0 like `/`, 1 like `\`).

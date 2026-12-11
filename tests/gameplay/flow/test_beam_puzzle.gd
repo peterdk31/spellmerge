@@ -114,6 +114,7 @@ func test_every_rolled_board_is_solvable_needs_the_least_turns_and_is_not_solved
 		var least: int = BeamPuzzle.least_turns(COLS, ROWS, pieces, ways)
 		check(least >= rules.beam_turns_least, "seed %d: solvable in %d turns, at least %d" % [seed, least, rules.beam_turns_least])
 		check(not BeamPuzzle.solves(COLS, ROWS, pieces, ways), "seed %d: not solved at its start" % seed)
+		check(BeamPuzzle.mirrors_reached(COLS, ROWS, pieces), "seed %d: every turning mirror has a free side to be struck from" % seed)
 		check_equal(pieces.count(PuzzleLook.TARGET), rules.beam_targets if rolled else 3, "seed %d: its targets" % seed)
 		check_equal(pieces.count(PuzzleLook.CRYSTAL), 1, "seed %d: one crystal" % seed)
 		check(pieces.count(PuzzleLook.MIRROR) <= rules.beam_bends_most - rules.beam_fixed + rules.beam_decoys, "seed %d: its turning mirrors" % seed)
@@ -149,9 +150,28 @@ func test_the_hand_made_board_needs_five_turns() -> void:
 	BeamPuzzle.hand_made(COLS, ROWS, pieces, ways)
 	check_equal(BeamPuzzle.least_turns(COLS, ROWS, pieces, ways), 5, "five turns")
 	check(not BeamPuzzle.solves(COLS, ROWS, pieces, ways), "not solved at its start")
+	check(BeamPuzzle.mirrors_reached(COLS, ROWS, pieces), "every turning mirror has a free side")
 	check_equal(BeamPuzzle.LEAST_COLS * BeamPuzzle.LEAST_ROWS, COLS * ROWS, "the smallest board's size")
 	var none := PuzzleRules.new()
 	none.tries = 1
 	none.beam_turns_least = 32
 	check(not BeamPuzzle.roll(PuzzleDice.of(Sim.seeded(2), 1), COLS, ROWS, none, pieces, ways), "no roll kept: the hand-made board")
 	check_equal(BeamPuzzle.least_turns(COLS, ROWS, pieces, ways), 5, "laid instead")
+
+
+## A turning mirror shut in on all four sides (pieces, no edge) is no roll kept: a dash or a swing could
+## not reach it (found 2026-12-11: a stormcaller could not turn one).
+func test_a_mirror_shut_in_on_every_side_is_not_reached() -> void:
+	var pieces := PackedByteArray()
+	pieces.resize(9)
+	pieces.fill(PuzzleLook.EMPTY)
+	pieces[4] = PuzzleLook.MIRROR
+	check(BeamPuzzle.mirrors_reached(3, 3, pieces), "a mirror with free sides")
+	for side: int in [1, 3, 5, 7]:
+		pieces[side] = PuzzleLook.PILLAR
+	check(not BeamPuzzle.mirrors_reached(3, 3, pieces), "shut in on all four sides: not reached")
+	pieces[1] = PuzzleLook.EMPTY
+	check(BeamPuzzle.mirrors_reached(3, 3, pieces), "one side free: reached")
+	pieces[1] = PuzzleLook.PILLAR
+	pieces.resize(6)
+	check(BeamPuzzle.mirrors_reached(3, 2, PackedByteArray([0, 2, 0, 2, 4, 2])), "beside the board's edge: reached from the floor off it")

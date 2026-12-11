@@ -588,7 +588,7 @@ def hub_altar_motes() -> list[Part]:
 # 32 unit cell); a tall piece's foot is the bottom 32 units of its picture.
 
 I0, I1, I2 = PALETTE["Ice"]
-K0, K1, K2 = PALETTE["Spark"]
+K0 = PALETTE["Spark"][0]
 PUZZLE_RUNES = (0, 3, 6, 9)
 
 
@@ -601,14 +601,20 @@ def _glyph(index: int, cx: float, cy: float, scale: float, colour: str, r: float
 
 
 def puzzle_tile() -> list[Part]:
-    """The beam board's floor slab: a square flag with a carved groove a unit in from its edges (so
-    the board's cells read as a grid, two grooves meeting at each joint), lit on its top-left lips."""
+    """The beam board's floor slab: a square flag of dressed stone, one carved joint along its top and
+    left edges (so a joint between two slabs is one line and the board reads as a quiet grid, not a
+    lattice), its lit lip just past the joint, a carved compass point at its middle where a piece
+    stands, a little grit."""
     parts: list[Part] = [flat(0.0, 0.0, 32.0, 32.0, S1)]
-    parts += line([(1.6, 1.6), (30.4, 1.6), (30.4, 30.4), (1.6, 30.4), (1.6, 1.6)], S0, 0.4)
-    parts += [flat(2.4, 2.4, 29.6, 2.8, S2), flat(2.4, 2.4, 2.8, 29.6, S2)]
+    parts += line([(0.6, 0.6), (31.4, 0.6)], S0, 0.32)
+    parts += line([(0.6, 0.6), (0.6, 31.4)], S0, 0.32)
+    parts += [flat(1.4, 1.3, 30.6, 1.7, S2), flat(1.3, 1.4, 1.7, 30.6, S2)]
+    # The compass point: four short carved ticks round the middle.
+    for (x0, y0), (x1, y1) in (((16.0, 12.2), (16.0, 13.8)), ((16.0, 18.2), (16.0, 19.8)), ((12.2, 16.0), (13.8, 16.0)), ((18.2, 16.0), (19.8, 16.0))):
+        parts += line([(x0, y0), (x1, y1)], S0, 0.28)
     for x, y in ((8.4, 9.6), (22.6, 7.0), (12.8, 24.2), (25.2, 21.4)):
         parts.append(dot(x, y, S0, 0.25))
-    parts.append(dot(17.4, 14.6, S2, 0.25))
+    parts.append(dot(26.4, 26.0, S2, 0.25))
     return parts
 
 
@@ -676,14 +682,22 @@ def puzzle_mirror_fixed() -> list[Part]:
 
 
 def puzzle_pillar() -> list[Part]:
-    """A pillar that stops the beam: a squat block of dark stone on a plinth, a chipped top lit, a
-    crack down its face."""
-    return [
-        box(5.0, 36.0, 27.0, 46.0, bevel=1.1, corner=0.6, surface="worn", seed=441, **STONE),  # type: ignore[arg-type]
-        box(7.0, 12.0, 25.0, 38.0, bevel=2.2, surface="worn", seed=442, cracks=[[(19.0, 20.0), (20.4, 25.6), (19.6, 30.0)]], **STONE),  # type: ignore[arg-type]
-        pa.tilted(poly([(7.0, 12.6), (12.0, 8.0), (21.6, 7.6), (25.0, 12.6), (24.4, 15.0), (7.6, 15.0)], bevel=1.0, surface="worn", seed=443, **STONE), 0.0, -1.4),  # type: ignore[arg-type]
-        flat(8.0, 36.4, 24.0, 36.8, S0),
+    """A pillar that stops the beam: a squat crypt column, square and heavy, on a two-step plinth, its
+    shaft fluted (carved grooves, each lit on its left lip), a broad square capital lit on top, a crack
+    down its face."""
+    parts: list[Part] = [
+        box(3.0, 39.0, 29.0, 46.0, bevel=1.1, corner=0.6, surface="worn", seed=441, **STONE),  # type: ignore[arg-type]
+        box(5.0, 34.6, 27.0, 40.0, bevel=1.0, corner=0.5, surface="worn", seed=444, **STONE),  # type: ignore[arg-type]
+        box(7.4, 15.0, 24.6, 35.4, bevel=1.8, surface="worn", seed=442, cracks=[[(22.6, 20.0), (23.4, 25.6), (22.8, 30.0)]], **STONE),  # type: ignore[arg-type]
+        pa.tilted(box(4.4, 8.0, 27.6, 16.0, bevel=1.2, corner=0.6, surface="worn", seed=443, **STONE), 0.0, -1.2),  # type: ignore[arg-type]
+        flat(5.6, 40.2, 26.4, 40.6, S0),
+        flat(8.0, 35.6, 24.0, 36.0, S0),
+        flat(8.4, 16.2, 23.6, 16.6, S0),
     ]
+    for x in (11.4, 16.0, 20.6):
+        parts += line([(x, 18.4), (x, 33.0)], S0, 0.34)
+        parts.append(flat(x - 1.0, 18.6, x - 0.6, 32.6, S2))
+    return parts
 
 
 def _pedestal(seed: int) -> list[Part]:
@@ -725,12 +739,12 @@ def puzzle_rune(frame: int) -> list[Part]:
 
 
 def puzzle_rune_lit(frame: int) -> list[Part]:
-    """A rune lit: the same slab, its glyph burning in Spark's light with its base round it, a ring of
-    light along the slab's lip."""
-    parts = _rune_slab(461 + frame)
-    parts += line([(6.0, 6.0), (26.0, 6.0), (26.0, 26.8), (6.0, 26.8), (6.0, 6.0)], K1, 0.35)
-    parts += _glyph(PUZZLE_RUNES[frame], 16.0, 16.4, 3.2, K1, 0.9)
-    parts += _glyph(PUZZLE_RUNES[frame], 16.0, 16.4, 3.2, K2, 0.45)
+    """A rune's light, drawn over its carved slab as it lights: its glyph burning in Ice's light (the
+    puzzle rooms' one light, as the beam's and the altar's), wider than the carving so it covers it, a
+    thread of light along the slab's lip; no slab and no outline (a light)."""
+    parts = line([(6.0, 6.0), (26.0, 6.0), (26.0, 26.8), (6.0, 26.8), (6.0, 6.0)], I1, 0.35)
+    parts += _glyph(PUZZLE_RUNES[frame], 16.0, 16.4, 3.2, I1, 0.9)
+    parts += _glyph(PUZZLE_RUNES[frame], 16.0, 16.4, 3.2, I2, 0.45)
     return parts
 
 
@@ -766,8 +780,8 @@ def puzzle_tablet() -> list[Part]:
 
 
 def puzzle_tablet_mark() -> list[Part]:
-    """A gem set in a lit socket of the tablet: a small cut stone of Spark."""
-    return [ball((4.0, 4.0), 2.4, 2.4, lean=0.9, material="Spark", glint=True)]
+    """A gem set in a lit socket of the tablet: a small cut stone of Ice, the lit runes' light."""
+    return [ball((4.0, 4.0), 2.4, 2.4, lean=0.9, material="Ice", glint=True)]
 
 
 def puzzle_reset() -> list[Part]:
@@ -951,11 +965,11 @@ def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int, outli
 
 
 # Drawn with no outline: tiles (they fill their cell) and lights.
-UNOUTLINED = {"puzzle_tile", "puzzle_altar_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+UNOUTLINED = {"puzzle_tile", "puzzle_altar_lit", "puzzle_rune_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
 # Tiles: they repeat, so their edges must meet.
 TILES = {"floor", "wall", "wall_top", "door"}
 # Lights: flat colours added over the room, no outline to close.
-LIGHTS = {"puzzle_altar_lit", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+LIGHTS = {"puzzle_altar_lit", "puzzle_rune_lit", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
 
 
 def files() -> dict[Path, Callable[[], Canvas | Light]]:
@@ -989,7 +1003,7 @@ def files() -> dict[Path, Callable[[], Canvas | Light]]:
         PUZZLE / "puzzle_target@2x.svg": _one(puzzle_target, 32, 32),
         PUZZLE / "puzzle_target_lit@2x.svg": _one(puzzle_target_lit, 32, 32),
         PUZZLE / "puzzle_rune@2x.svg": _strip(puzzle_rune, 4, 32, 32),
-        PUZZLE / "puzzle_rune_lit@2x.svg": _strip(puzzle_rune_lit, 4, 32, 32),
+        PUZZLE / "puzzle_rune_lit@2x.svg": _strip(puzzle_rune_lit, 4, 32, 32, False),
         PUZZLE / "puzzle_tablet@2x.svg": _one(puzzle_tablet, 64, 80),
         PUZZLE / "puzzle_tablet_mark@2x.svg": _one(puzzle_tablet_mark, 8, 8),
         PUZZLE / "puzzle_reset@2x.svg": _one(puzzle_reset, 32, 32),

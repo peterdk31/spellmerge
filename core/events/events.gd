@@ -789,13 +789,13 @@ signal room_cleared(room_id: StringName, room: int)
 signal room_rewards_due(room: int, table: StringName, spots: PackedVector2Array)
 ## Sender: flow (connected biomes CB11, decisions 19 and 20). The biome's room `room` of a special
 ## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`), or whose kind holds one (`RoomKind.holds`:
-## the rest room's campfire and shop, open-world OW11), was entered for the first time: `fill` which, `table` the shop's
+## the rest room's campfire, open-world OW11), was entered for the first time: `fill` which, `table` the shop's
 ## shelf table (`RoomKind.shelf`; empty for a fountain), `area` the fountain's pool in world pixels
 ## (its template's zone `fountain`, else round the room's middle), `spots` where a shop's items lie
 ## (its zones `shelf`, in order, else spots round its middle), `board` where a shop's reroll sign
 ## stands (its zone `shelf_sign`, else under its shelf; the owner's ask of 2026-11-19), or where a
 ## Spellmerger's stone stands (its room's middle, on clear ground; run loop RL6b). Sent once a room
-## and fill (a rest room's twice: its pool, then its shop), never by a restore. Heard by rewards, which stocks the shelf, fills the pool or sets the stone.
+## and fill (each special fill of a kind once), never by a restore. Heard by rewards, which stocks the shelf, fills the pool or sets the stone.
 signal special_room_opened(room: int, fill: StringName, table: StringName, area: Rect2, spots: PackedVector2Array, board: Vector2)
 ## Sender: flow (connected biomes CB9). The party's map of the biome: `seen[room]` for each room by
 ## its number (0 unseen, 1 shown on the map but never entered, 2 entered; `PartyMap`), a copy. Sent as

@@ -2837,7 +2837,7 @@ func _clear_biome_room(room: int) -> void:
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop
-## RL6b), or whose kind holds some (the rest room's campfire and shop, open-world OW11: `RoomKind.holds`),
+## RL6b), or whose kind holds some (the rest room's campfire, open-world OW11: `RoomKind.holds`),
 ## is entered for the first time: the Rewards area is told where each one's shelf, pool or stone is
 ## (`special_room_opened`, once for each, in `RoomKind.special_fills`' order).
 func _open_special_room(room: int) -> void:

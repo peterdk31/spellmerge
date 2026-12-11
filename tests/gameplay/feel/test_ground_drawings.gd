@@ -94,6 +94,51 @@ func test_the_least_used_drawing_is_let_go_first() -> void:
 	check_equal(drawings.kept_bytes(), 0, "forgotten")
 
 
+func test_a_drawing_drawn_ahead_too_big_to_keep_is_not_drawn_ahead_again() -> void:
+	var drawings: DrawingsScript = DrawingsScript.new()
+	var half := PackedByteArray()
+	half.resize(DrawingsScript.KEEP_BYTES / 2)
+	drawings._keep("ahead", {"floor": half}, true)
+	drawings._keep("nearer", {"floor": half}, true)
+	drawings._keep("newest", {"floor": half}, true)
+	check(not drawings.is_kept("ahead"), "let go for newer ones")
+	check(not drawings.was_dropped("ahead"), "one let go may be drawn ahead again (its piece asks)")
+	var big := PackedByteArray()
+	big.resize(DrawingsScript.KEEP_BYTES / 2 + 1)
+	drawings._keep("big", {"floor": big}, true)
+	check(not drawings.is_kept("big"), "too big to keep")
+	check(drawings.was_dropped("big"), "drawn ahead too big to keep: not drawn ahead again")
+	check(not drawings.prepare("big", _spec()), "prepare says no")
+	drawings.take("big", _spec(), NativeScript.loaded())
+	check(not drawings.was_dropped("big"), "taken: it may be drawn ahead again")
+
+
+func test_apply_puts_on_the_same_pixels_from_bytes_or_images() -> void:
+	var registry := root.get_node("/root/Registry") as RegistryScript
+	for room_id: StringName in [ROOM, &"arena_04"]:
+		var room := registry.get_resource(ROOMS, room_id) as RoomBase
+		var spec: Dictionary = ShapeScript.spec(room.ground_shape.data, room.scene, registry, Vector2i(1, 1))
+		var art: Dictionary = ShapeScript.draw(spec, NativeScript.loaded())
+		var a: Node = room.build()
+		var b: Node = room.build()
+		ShapeScript.apply(a.get_node("Floor") as Sprite2D, art, spec)
+		ShapeScript.apply(b.get_node("Floor") as Sprite2D, ShapeScript.imaged(art), spec)
+		for part: String in ["Floor", "Detail", "Glow", "Underside", "WallArt"]:
+			var sa := (a.find_child(part, true, false) if part != "Floor" else a.get_node("Floor")) as Sprite2D
+			var sb := (b.find_child(part, true, false) if part != "Floor" else b.get_node("Floor")) as Sprite2D
+			if sa == null or sb == null:
+				check(sa == null and sb == null, "%s %s: in both or neither" % [room_id, part])
+				continue
+			check_equal(sa.visible, sb.visible, "%s %s: shown alike" % [room_id, part])
+			if sa.texture == null or sb.texture == null:
+				check(sa.texture == null and sb.texture == null, "%s %s: a picture in both or neither" % [room_id, part])
+				continue
+			check(sa.texture.get_image().get_data() == sb.texture.get_image().get_data(), "%s %s: the same pixels" % [room_id, part])
+		a.free()
+		b.free()
+	check(ShapeScript.imaged({}).is_empty(), "an empty drawing stays empty")
+
+
 func test_images_made_ahead_put_on_the_same_pixels() -> void:
 	var spec: Dictionary = _spec()
 	var art: Dictionary = ShapeScript.draw(spec, NativeScript.loaded())

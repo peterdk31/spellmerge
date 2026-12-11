@@ -229,6 +229,8 @@ static func _add_line(ground: Node, line_name: String, points: PackedVector2Arra
 ## only makes textures of them: for a drawing drawn ahead on a worker thread (`ground_drawings.gd`),
 ## where an Image may be made but no texture. The same pixels as made in `apply`.
 static func imaged(art: Dictionary) -> Dictionary:
+	if art.is_empty():
+		return art
 	var out: Dictionary = art.duplicate()
 	for key: String in PICTURES:
 		var value: Variant = art[key]

@@ -15,8 +15,15 @@ extends RefCounted
 ##   runs nothing on threads (`FeelJobs.default_threaded`), nothing is drawn ahead: the drawing is
 ##   drawn on the game's thread when the piece is laid, as before.
 ## - **Taken when laid** (`take`): kept, it is put on at once; still drawing, the game's thread waits
-##   for the rest of it (never longer than drawing it now); not started, it is drawn now, on all the
-##   module's threads, as before the look-ahead. So a piece laid before its drawing is ready (a
+##   for the rest of it (on one thread: a drawing just started can take a few times what all the
+##   module's threads would; the look-ahead starts it a second or more before it is needed); not
+##   started, it is drawn now, on all the module's threads, as before the look-ahead.
+## - **Too big to keep:** a drawing drawn ahead that is too big to keep is not drawn ahead again
+##   (`prepare` says no, `was_dropped`) until it is taken: it is drawn as its piece is laid, as before,
+##   so the workers never draw it over and over. One let go for newer ones may be drawn ahead again
+##   (its waiting piece asks, `GroundLayout._drawing_ready`); done, it is the newest, and the piece's
+##   job takes it the next frame. Measured: marking those too sent the crossing's worst frame back to
+##   120 to 180 ms (the look-ahead's ring holds more than KEEP_BYTES of drawings). So a piece laid before its drawing is ready (a
 ##   teleport, a join) is still drawn correctly at once.
 ##
 ## View only: it draws pictures, never anything the simulation reads.
@@ -47,6 +54,8 @@ var _kept_bytes: int = 0
 ## The drawings being drawn ahead by key (`Ahead`), and those waiting for a worker, in order.
 var _running: Dictionary = {}
 var _queued: Array[Ahead] = []
+## The drawings drawn ahead too big to keep, not taken yet (key: true; see the class doc).
+var _dropped: Dictionary = {}
 var _kernel: Object = null
 
 
@@ -78,6 +87,18 @@ func is_kept(key: String) -> bool:
 	return _kept.has(key)
 
 
+## True when drawings may be drawn ahead here (on, a native module, worker threads): what `prepare`
+## needs besides its key, so a caller builds no spec for nothing.
+func can_prepare() -> bool:
+	return ahead and FeelJobsScript.default_threaded() and _has_kernel()
+
+
+## True when the drawing under `key` was drawn ahead too big to keep and not taken since (not drawn
+## ahead again until it is).
+func was_dropped(key: String) -> bool:
+	return _dropped.has(key)
+
+
 ## True when the drawing under `key` is kept or being drawn ahead (or waits for a worker).
 func is_known(key: String) -> bool:
 	return _kept.has(key) or _running.has(key)
@@ -99,7 +120,7 @@ func prepare(key: String, spec: Dictionary) -> bool:
 	if _kept.has(key):
 		_touch(key)
 		return false
-	if _running.has(key) or not ahead or spec.is_empty() or not FeelJobsScript.default_threaded() or not _has_kernel():
+	if _running.has(key) or _dropped.has(key) or spec.is_empty() or not can_prepare():
 		return false
 	var job := Ahead.new()
 	job.key = key
@@ -126,6 +147,7 @@ func step() -> void:
 ## The drawing of `spec` under `key`, for a piece laid now: kept, at once; drawing ahead, when done
 ## (the game's thread waits for the rest); else drawn now with `native` (see the class doc).
 func take(key: String, spec: Dictionary, native: bool) -> Dictionary:
+	_dropped.erase(key)
 	if _kept.has(key):
 		_touch(key)
 		return _kept[key]
@@ -153,6 +175,7 @@ func forget() -> void:
 		FeelJobsScript.wait(job.task)
 	_running.clear()
 	_queued.clear()
+	_dropped.clear()
 	_kept.clear()
 	_kept_bytes = 0
 
@@ -183,7 +206,7 @@ func _finish(job: Ahead) -> void:
 		return
 	drawn += 1
 	drawn_ahead += 1
-	_keep(job.key, job.art)
+	_keep(job.key, job.art, true)
 
 
 ## `key` made the newest, when it is kept.
@@ -200,9 +223,12 @@ func _touch(key: String) -> void:
 
 ## Keep `art` under `key` as the newest, the least used let go past KEEP_BYTES (one bigger than half
 ## of it: not kept).
-func _keep(key: String, art: Dictionary) -> void:
+## `drawn_before`: drawn ahead (too big to keep, it is not drawn ahead again: `was_dropped`).
+func _keep(key: String, art: Dictionary, drawn_before: bool = false) -> void:
 	var bytes: int = bytes_of(art)
 	if bytes > KEEP_BYTES / 2:
+		if drawn_before:
+			_dropped[key] = true
 		return
 	if _kept.has(key):
 		_kept_bytes -= bytes_of(_kept[key])

@@ -131,8 +131,13 @@ func test_a_piece_coming_near_a_wizard_is_prepared_once_until_it_goes_away() -> 
 	looks.look_ahead(points, 1)
 	check_equal(prepared, [2, 0] as Array[int], "only the first `count` places are read; the second naming never runs")
 	check_equal(looks.prepared, 2, "counted")
+	looks.want(Rect2(5000.0, 0.0, 1.0, 1.0), func() -> void: prepared[1] += 10, func() -> bool: return true)
 	looks.drop_all()
 	check_equal(looks.ahead_count(), 0, "a new world drops the pieces looked at ahead")
+	check_equal(looks.waiting(), 0, "and the jobs with their readiness")
+	looks.want(Rect2(5000.0, 0.0, 1.0, 1.0), func() -> void: prepared[1] += 1)
+	check_equal(looks.step(PICTURE), 1, "a job handed over after is done as before")
+	check_equal(prepared[1], 1, "the dropped one never ran")
 
 
 func test_a_job_not_ready_waits_unless_the_picture_reaches_it() -> void:

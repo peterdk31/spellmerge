@@ -105,11 +105,14 @@ func prepare(room: RoomBase, mirror: Vector2i, key: String) -> bool:
 	if drawings.is_known(key):
 		drawings.touch(key)
 		return false
+	if drawings.was_dropped(key) or not drawings.can_prepare():
+		return false
 	return drawings.prepare(key, _spec(room, mirror))
 
 
-## True when a waiting piece's drawing is kept or cannot be drawn ahead (it is then drawn as it is
-## laid); false while it is drawn ahead, which this starts when it is not under way.
+## True when a waiting piece's drawing is kept or cannot be drawn ahead (no module or threads, or drawn
+## ahead once and let go: it is then drawn as it is laid); false while it is drawn ahead, which this
+## starts when it is not under way.
 func _drawing_ready(room: RoomBase, mirror: Vector2i, key: String) -> bool:
 	if drawings.is_kept(key):
 		return true

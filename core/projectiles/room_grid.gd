@@ -699,8 +699,6 @@ func cell_middle(cell: int) -> Vector2:
 	return _bounds.position + (Vector2(cell % _wall_w, cell / _wall_w) + Vector2(0.5, 0.5)) * WALL_CELL
 
 
-
-
 ## The world rectangle `rect` a wall (parts outside the grid ignored): built (BUILT_CELL), unless it is
 ## the void (`built` false: a piece's ground's edge, `BiomeWorld`; Void Step, the class doc).
 func add_wall(rect: Rect2, built: bool = true) -> void:

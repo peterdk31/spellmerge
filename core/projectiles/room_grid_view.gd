@@ -123,7 +123,6 @@ func is_shut_mouth(point: Vector2) -> bool:
 	return x >= 0 and x < _wall_w and y >= 0 and y < _wall_h and _shut.has(y * _wall_w + x)
 
 
-
 ## The wall grid's corner and its columns and rows, for a view that draws by cell.
 func origin() -> Vector2:
 	var grid: RoomGrid = _grid.get_ref() as RoomGrid

@@ -76,7 +76,7 @@ static func differences(got: Dictionary, want: Dictionary) -> PackedStringArray:
 
 
 ## Two rooms and a bridge between them on a grid alone, the second room and the bridge laid or not
-## (`far`), laid as `BiomeWorld` lays a biome (walls, the void's edge, holes, water, the dark outside,
+## (`far`), laid as `BiomeWorld` lays a biome (walls, the void's edge, holes, the dark outside,
 ## the unlaid built, the cuts, the bridge, its mouths), then a door shut on the near mouth and a solid
 ## shot's stones put back.
 static func _lay_alone(grid: RoomGrid, far: bool) -> void:

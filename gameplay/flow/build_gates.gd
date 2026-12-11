@@ -2,7 +2,8 @@ class_name BuildGates
 extends RefCounted
 ## A biome's band gates (open-world OW5b, docs/milestones/open-world.md, "A. Come back with the right
 ## build: gates"; `GateRule.BAND_GATES`): a band laid across every bridge into a room the map gates by
-## one, just past the mouth of the room the bridge hangs off (`BiomeWorld.gate_band_rect`), so nobody walks out onto the bridge past it until it is passed:
+## one, just past the mouth of the room the bridge hangs off (`BiomeWorld.gate_band_rect`), so nobody
+## walks out onto the bridge past it until it is passed:
 ##
 ## - **Thorn vines** (`GateRule.GATE_VINES`): stones on the band's floor cells (`RoomGrid.mark_cells`,
 ##   as a solid shot's: nothing walks, flies or finds a way through). Fire touching the floor within

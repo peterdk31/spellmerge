@@ -2,7 +2,8 @@ extends SceneTree
 ## The world's making alone (`WorldGenerator.generate`, pockets and all), timed by the wall clock for
 ## each seed, on the crypt's run of `--biomes=N` biomes (WorldRules.biomes_held), and each world's
 ## hash (tests/support/world_hashes.gd, every row of it): what tests/gameplay/run/test_world_pinned.gd
-## pins. `--hashes` prints the hashes as a GDScript list to pin. Run it under the shared lock:
+## pins. `--hashes` prints the hashes as a GDScript list to pin; `--repeat=N` makes each world N times
+## and keeps its fastest (steadier on a busy machine). Run it under the shared lock:
 ##
 ##     flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --path . \
 ##         --script res://tests/benchmark/world_make.gd -- --biomes=2 --seeds=0-9
@@ -25,10 +26,15 @@ func _go() -> void:
 	WorldGenerator.generate(crypt, content, shapes, Sim.seeded(1000), 1)
 	var times: Array[float] = []
 	var hashes := PackedStringArray()
+	var repeat: int = maxi(int(_arg("repeat", "1")), 1)
 	for seed_value in range(int(span[0]), int(span[span.size() - 1]) + 1):
-		var at: int = Time.get_ticks_usec()
-		var world: WorldMap = WorldGenerator.generate(crypt, content, shapes, Sim.seeded(seed_value), 1)
-		times.append(float(Time.get_ticks_usec() - at) / 1000.0)
+		var world: WorldMap = null
+		var fastest: float = INF
+		for k in repeat:
+			var at: int = Time.get_ticks_usec()
+			world = WorldGenerator.generate(crypt, content, shapes, Sim.seeded(seed_value), 1)
+			fastest = minf(fastest, float(Time.get_ticks_usec() - at) / 1000.0)
+		times.append(fastest)
 		hashes.append(WorldHashes.world_hash(world))
 		print("seed %d: %.0f ms, %d biomes, %d pockets, %s" % [seed_value, times[-1], world.biomes(), world.pockets(), hashes[-1]])
 	var sorted: Array[float] = times.duplicate()

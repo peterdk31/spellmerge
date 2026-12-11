@@ -693,6 +693,30 @@ signal biome_areas_told(areas: Array[Rect2])
 ## changes and `again` after a restore or a world begun (empty lists: no joins, the hub, a row run, a
 ## world of one biome). The map's and Flow's state, never read back. Heard by feel.
 signal world_joins_shown(sealed: PackedInt32Array, mouths: Array[Rect2], hidden: PackedInt32Array, again: bool)
+## Sender: player (open-world OW13, a rift shard's use: the inventory's use or a d-pad arm, an item
+## whose use `ItemUse.opens_pocket`). The actor `actor` used one `kind` `id` (taken from its bag) to
+## open a pocket world's portal where it stands, `place` (world pixels). Heard by flow, which opens one
+## at its step (`pocket_opened`), or, where none may open (out of a run, off a room, inside a pocket,
+## every shard's pocket opened already), lays the item back down at `place` (`loot_drop_requested`)
+## and says why (`inventory_refused`).
+signal pocket_open_requested(actor: int, place: Vector2, kind: StringName, id: StringName)
+## Sender: flow (open-world OW13, `PocketWorlds`). The pocket world of `source` (a secret room's
+## world-wide number, else a rift shard's: -1 for the first opened, -2 the next) opened its portal at
+## `place` (world pixels): once a pocket. Heard by the bots' playtest (its timing); the view draws the
+## portals from `pocket_portals_shown`.
+signal pocket_opened(source: int, place: Vector2)
+## Sender: flow (open-world OW13). The pocket world of `source` closed for good (its last room
+## cleared and no wizard's body in it): its portals are gone, and whatever lies on the ground in its
+## `area` (world pixels) with it. Once a pocket. Heard by items (the ground there dropped) and
+## rewards (a chest left unopened there gone).
+signal pocket_closed(source: int, area: Rect2)
+## Sender: flow (open-world OW13). The pocket worlds' portals as they stand: by open pocket its
+## `sources`, and its portals' places (world pixels; its entrance first, then one a pocket room: its
+## way out) from `ends[p - 1]` (0 for the first) to `ends[p]`; `ready` 1 where the portals may be
+## walked into (0 while its pocket's room is sealed: a way out waits for the fight). Told as it
+## changes and `again` after a restore or a world begun (empty lists: none open). Flow's state, never
+## read back. Heard by feel (each portal opens and closes in stepped frames).
+signal pocket_portals_shown(sources: PackedInt32Array, places: PackedVector2Array, ends: PackedInt32Array, ready: PackedByteArray, again: bool)
 ## Sender: core/spells (ground cover GC5, rule 5). An element of a spell touched the floor: `element`
 ## (a card id, &"fire") within `radius` of `at`, by the actor `caster` (NO_PLAYER for none). Sent
 ## where a blast or a pulse's ring goes off, as a pool lies and on each of its ticks

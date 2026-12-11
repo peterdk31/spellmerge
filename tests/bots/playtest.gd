@@ -23,6 +23,8 @@ extends "res://tests/support/screenshot.gd"
 ## with `--every=S` one every S game seconds.
 ##
 ## The bots page a boss's intro on as a player's A would (`boss_intro_next_requested`, seat 0), and
+## `--pocket` has P1 use a rift shard once the run is under way (open-world OW13): the bots walk into
+## the pocket world, clear it and come out by its ways out, and its opening and close are timed.
 ## `--direct` plays the direct way (open-world OW11b's timed runs): the bots go for the bosses still
 ## standing alone, fighting what stands on the way (bench/bots/bot.gd, `direct`); without it they clear
 ## every fight they can reach, the full exploring run. A world of several biomes ends through the last
@@ -56,6 +58,11 @@ var _limit: float = DEFAULT_LIMIT
 var _shots: bool = false
 var _sturdy: bool = false
 var _direct: bool = false
+## `--pocket` (open-world OW13): P1 uses a rift shard in the first calm room of the run past the start,
+## opening a pocket world; its opening, its rooms and its close are logged with their game times.
+var _pocket: bool = false
+var _pocket_used: bool = false
+var _pocket_opened_at: int = -1
 var _build: bool = false
 var _plain: bool = false
 ## `--pick=a,b,...`: the starter build each bot picks at the Armory, by seat (none: the default).
@@ -129,6 +136,8 @@ func take() -> void:
 			_sturdy = true
 		elif arg == "--direct":
 			_direct = true
+		elif arg == "--pocket":
+			_pocket = true
 		elif arg == "--fail-on-errors":
 			_fail_on_errors = true
 		elif arg == "--build":
@@ -165,6 +174,8 @@ func take() -> void:
 	_events.connect("player_revived", func(p: int, r: int) -> void: _say("revived P%d by P%d" % [p + 1, r + 1]))
 	_events.connect("run_ended", func(victory: bool) -> void: _say("run ended, victory %s, at %.0f game s" % [victory, float(_ticks - _run_tick) / 60.0]); _ended = 1 if victory else 0)
 	_events.connect("rewards_waiting_changed", _on_rewards)
+	_events.connect("pocket_opened", func(source: int, _at: Vector2) -> void: _pocket_opened_at = _ticks; _say("pocket opened (source %d)" % source); _queue_shot("pocket_opened"))
+	_events.connect("pocket_closed", func(source: int, _area: Rect2) -> void: _say("pocket closed (source %d), open %.1f game s" % [source, float(_ticks - _pocket_opened_at) / 60.0]))
 	_events.connect("hit_landed", _on_hit_landed)
 	_events.connect("boss_intro_opened", func(_a: int, _n: String, _l: String, _i: Resource, page: int, _f: bool) -> void: _intro_page = page; _intro_wait = 150; _queue_shot("boss_intro"))
 	_events.connect("boss_intro_paged", func(page: int) -> void: _intro_page = page; _intro_wait = 90)
@@ -210,6 +221,8 @@ func take() -> void:
 			break
 		_watch()
 		_listen()
+		if _pocket and not _pocket_used:
+			_use_shard()
 		if _sturdy and _ticks % 30 == 0:
 			for index in _bots.size():
 				var wizard := _flow.call("get_wizard", index) as Actor
@@ -273,6 +286,22 @@ func _say_builds(when: String) -> void:
 		var grown: Dictionary = BotScript.ShopScript.growth_of(wizard)
 		var coins: int = int(rewards.call("coins_of", bot.player)) if rewards != null else 0
 		_say("builds %s: P%d took %d, bought %d, rerolled %d, merged %d, sold %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, int(grown["levels"]), int(grown["relics"]), coins])
+
+
+## `--pocket`: P1 uses a rift shard (as the player controller says it, `pocket_open_requested`) once it
+## stands in a calm room of the world past the start room (open-world OW13).
+func _use_shard() -> void:
+	var wizard := _flow.call("get_wizard", 0) as Actor
+	var biome: BiomeWorld = _flow.get("biome") as BiomeWorld
+	var life: RoomLife = _flow.get("life") as RoomLife
+	if wizard == null or wizard.is_down() or biome == null or biome.map == null or life == null:
+		return
+	var room: int = wizard.room
+	if room <= 0 or room >= biome.map.rooms() or biome.map.pocket_of(room) >= 0 or not MapTeleport.calm(room, life) or not life.has(room, RoomLife.CLEARED):
+		return
+	_pocket_used = true
+	_say("P1 uses a rift shard in room %d" % room)
+	_events.emit_signal("pocket_open_requested", wizard.id, wizard.place(), &"curio", &"rift_shard")
 
 
 ## A report line, with the game time.

@@ -26,6 +26,8 @@ extends Resource
 
 ## The most rooms a biome's map may hold (the editor's range; a rule change may not pass it either).
 const MOST_ROOMS: int = 32
+## The most rooms past its first a pocket world's map may hold (open-world OW13: 2 to 4 in all).
+const POCKET_MOST_ROOMS: int = 3
 ## The most a side fight's loot may be scaled (`off_way_loot`).
 const MOST_OFF_WAY_LOOT: float = 4.0
 ## How many times a biome may hold one template: once in each mirroring (open-world OW1, decision 11:
@@ -111,6 +113,25 @@ const SECRET_WAYS: int = 3
 ## place it (an element is met by its own card alone; `gate_needs`).
 @export_range(1, 16) var gate_need_least: int = 1
 
+@export_group("Pocket worlds")
+## How likely a secret room of the biome holds a pocket world's portal (open-world OW13, the owner's
+## answer J: about one secret room in four), rolled with the world (`PocketMaker`, purpose
+## `pocket_portal` keyed by the room). 0: none.
+@export_range(0.0, 1.0, 0.01) var pocket_chance: float = 0.0
+## The pocket worlds' own rules (a small biome: 2 to 4 rooms ending in a chest room; `pocket_*` of
+## the plan): a pocket opened from this biome (its secret room's portal; a rift shard's from the start
+## biome's) is made by them. Null: no pocket.
+@export var pocket_rules: MapRules = null
+## How many pockets a world keeps made for rift shards (the start biome's rules; each a pocket a
+## shard's use opens, in turn). 0: a shard opens none.
+@export_range(0, 8) var pocket_shards: int = 0
+## How many of the world's scaling steps (`WorldRules.depth_step`) a pocket is harder than the biome
+## it opens from (the owner's answer J: two).
+@export_range(0, 8) var pocket_steps: int = 2
+## How much richer a pocket's loot is (`run_room_filled`'s loot scale: its fights' cards and its
+## chest a tier richer, `LootRules.richer_of`); 1: as the biome's.
+@export_range(1.0, 4.0, 0.05) var pocket_loot: float = 2.0
+
 
 ## A copy of its own, its kind rules too (`KindRule.copied`), so changing it changes nothing else
 ## (run generation RG6: the rules a run plays, `RunDefinition.copied`).
@@ -131,6 +152,7 @@ func copied() -> MapRules:
 	for rule: GateRule in gates:
 		gates_made.append(rule.copied() if rule != null else null)
 	made.gates = gates_made
+	made.pocket_rules = pocket_rules.copied() if pocket_rules != null else null
 	return made
 
 
@@ -418,6 +440,15 @@ func _biome_range_problems() -> PackedStringArray:
 	if spawning != null:
 		for line: String in spawning.problems():
 			found.append("%s: spawning: %s" % [biome, line])
+	if (pocket_chance > 0.0 or pocket_shards > 0) and pocket_rules == null:
+		found.append("%s: pocket_chance %s and pocket_shards %d but no pocket_rules: a pocket needs its own map rules." % [biome, pocket_chance, pocket_shards])
+	if pocket_rules != null:
+		if pocket_rules.pocket_rules != null:
+			found.append("%s: its pocket_rules have pocket_rules of their own: a pocket holds no pocket." % biome)
+		if pocket_rules.start_only() or pocket_rules.rooms_max > POCKET_MOST_ROOMS:
+			found.append("%s: its pocket_rules hold %d to %d rooms; a pocket is 1 to %d past its first." % [biome, pocket_rules.rooms_min, pocket_rules.rooms_max, POCKET_MOST_ROOMS])
+		for line: String in pocket_rules._biome_range_problems():
+			found.append("%s: pocket_rules: %s" % [biome, line])
 	return found
 
 

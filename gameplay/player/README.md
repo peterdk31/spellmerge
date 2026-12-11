@@ -15,7 +15,7 @@ The player's rules on the actor kit ([docs/milestones/M2-actors.md](../../docs/m
 - **Commands** (heard at the next tick's start via `Events.listen`), all on the shown body's `Inventory`:
   - `staff_change_requested`, `staff_cards_requested` (`set_card`, `set_cards`); refused with `build_refused` (NO_STAFF, NO_SLOT, NO_CARD). Never refused for what the cards do. A card given back to a full bag drops at the body's feet.
   - `staff_hand_requested`, `bag_drop_requested` (`set_hand`, `drop_staff`, `drop`); refused with `inventory_refused` (NO_STAFF, NO_HAND, NO_ROOM, NO_ITEM, NO_DROP).
-  - `bag_use_requested` (`ItemKinds.use_of`, `ItemUse`; heals via `health_gift_requested`; kept uses recharge via `Inventory.start_recharge`, told as `item_recharging`); refused NO_ITEM, NO_USE, NO_CHARGE, NO_NEED.
+  - `bag_use_requested` (`ItemKinds.use_of`, `ItemUse`; heals via `health_gift_requested`; a use that opens a pocket, a rift shard's (open-world OW13), asks Flow for its portal where the body stands, `pocket_open_requested` naming the item, which Flow lays back down if no rift may open; kept uses recharge via `Inventory.start_recharge`, told as `item_recharging`); refused NO_ITEM, NO_USE, NO_CHARGE, NO_NEED.
   - `quick_bind_requested`, `quick_use_requested` (`Inventory.bind_quick`; `quick_bound` tells the HUD).
   - **While the shown body is down every request is refused (NO_DOWN)**; each request names the body its menu showed (`body`, `Actor.key`), and one for a body no longer shown is refused (NO_BODY).
 - **Card bag:** the run mode's (card id to copies), handed by flow via `seat_wizard` (`Inventory.give_cards`); a wizard seated with none gets `Inventory.DEV_COPIES` of every card. Currency is a bag like any other; everything is droppable.
@@ -26,7 +26,7 @@ The player's rules on the actor kit ([docs/milestones/M2-actors.md](../../docs/m
 - **`staff_look.gd` (`StaffLook`, an `ActorLook`):** all the player's drawing, read from the actor: the shown staff's head sheet (`StaffBase.head`, 16 `DIRECTIONS`, a row per ramp), hover bob, the poof on a staff change (`is_poofing()`), lying down, the `Face`'s offset and mood, move stretch and ghosts (never see-through), shadow, reticle, protection and revive rings, carrier poses (`Spells.poses()`, `tip_position()`; docs/CARRIERS.md, "Lining a staff animation up with its look"). Colours: `ProjectileManager.ramp_light(ramp)`. It redraws only on a change and allocates nothing per step.
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Use `core/`, the registry and `gameplay/actor` only.
 - **Events** (defined in `core/events/events.gd`; matches [gameplay/README.md](../README.md)):
-  - Sends: `player_stats_changed`, `spell_cast`, `staff_cast`, `staff_changed`, `inventory_announced`, `bag_changed`, `owned_staff_changed`, `hands_changed`, `build_refused`, `inventory_refused`, `health_gift_requested`, `player_downed`, `player_revived`, `cue_shown`.
+  - Sends: `player_stats_changed`, `spell_cast`, `staff_cast`, `staff_changed`, `inventory_announced`, `bag_changed`, `owned_staff_changed`, `hands_changed`, `build_refused`, `inventory_refused`, `health_gift_requested`, `pocket_open_requested`, `player_downed`, `player_revived`, `cue_shown`.
   - Listens to: `staff_change_requested`, `staff_cards_requested`, `staff_hand_requested`, `bag_drop_requested`, `bag_use_requested`, `quick_bind_requested`, `quick_use_requested` (HUD), `revive_progress` (coop).
 - Areas never call each other directly; they talk through events. Shared rules: [gameplay/README.md](../README.md).
 

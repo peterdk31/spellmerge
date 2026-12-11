@@ -19,7 +19,7 @@ What lies on the ground, and picking it up ([docs/milestones/items.md](../../doc
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Uses `core/` (the bus, the actor table, the projectile manager's walls, Spells for cards' names and icons) and the actor kit's Inventory; knows nothing of the HUD, the AI or `net/`.
 - **Events** (`core/events/events.gd` owns the definitions; this list matches it and the table in [gameplay/README.md](../README.md)):
   - Sends: `ground_item_changed`, `item_near_changed`, `item_refused`.
-  - Listens to: `room_items_placed` (flow), `item_drop_requested` (an Inventory), `loot_drop_requested` (rewards), `ground_looked` and `actor_take_requested` (ai), and the command `item_take_requested` (HUD, through `Events.listen`).
+  - Listens to: `room_items_placed` (flow), `item_drop_requested` (an Inventory), `loot_drop_requested` (rewards; flow too, a rift shard laid back down when no rift may open), `pocket_closed` (flow, open-world OW13: whatever lies in a pocket world closed for good, in its area, is dropped and said gone), `ground_looked` and `actor_take_requested` (ai), and the command `item_take_requested` (HUD, through `Events.listen`).
 
 ## Allowed files
 

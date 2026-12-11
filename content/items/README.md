@@ -15,10 +15,12 @@ Premade items (items I6, [docs/milestones/items.md](../../docs/milestones/items.
   - `frostfire_cascade`, the Frostfire Cascade: the most shots. A fire nova of bolts with three +3 (80 shots) whose every shot, as it ends, fires a frost nova of bolts with three +3 (80 each, 6,400 in all): past the desktop's projectile cap, which it holds for a few seconds (until 2026-11-27 Split multiplied: 216 each at an eighth of the damage, #972). The hub storm benchmark casts it (tests/benchmark/hub_storm.gd), and the replay tests' scripted player holds it (tests/support/replay_run.gd), both from the cheat code.
   - `patient_sentry`, the Patient Sentry: a decoy turret. Every 0.5 s it fires a homing fire, frost and lightning bolt (the lightning one sets off a chaining lightning atom on hit), and when it is hurt a void nova of bolts.
 - A premade staff lying in a room is an ordinary item (owner, 2026-11-13): not endless and with no rules of its own.
+- **Curios** (open-world OW13, docs/milestones/open-world.md, "D. Pocket worlds"): a usable item that is no potion, kept in the potions bag (`ItemKinds.CURIO`, whose row's `ids` name each one, as the currency's kinds name theirs), its tier its own (`LootTier`). One folder each, `<id>/` with `<id>.tres` (a `CurioBase`, core/base/curio_base.gd: `id`, `display_name`, `description`, `icon` and `icon_small`, `tier`, and its `use`, an `ItemUse`), its icons drawn by `tools/pickup_art.py` (`icon@2x.svg`, 32 by 32 art pixels, and `icon.svg`), its `assets.json` and its own test `test_<id>.gd`. The registry finds it under `items` beside the premade staffs (each read by its class, `ItemKinds.kind_of`). A reward table names it by `kind = &"curio"`.
+  - **`rift_shard`**, the Rift Shard: fabled; its use (consumed) opens a pocket world's portal where it is used (`ItemUse.opens_pocket`: the player controller's `pocket_open_requested`, which Flow answers, gameplay/flow/README.md, "Pocket worlds"). One may lie in a pocket world's chest (content/rewards `pocket`).
 
 ## Allowed files
 
-`.tres`, `.gd` (the tests), plus `.uid` and `.license` files. Images only if an item brings art of its own (with an `assets.json`). Limit: 1 MB per file. Typed GDScript only; no banned APIs.
+`.tres`, `.gd` (the tests), plus `.uid` and `.license` files. Images only if an item brings art of its own (with an `assets.json`): a curio's icons. Limit: 1 MB per file. Typed GDScript only; no banned APIs.
 
 ## Steps
 
@@ -29,11 +31,11 @@ Premade items (items I6, [docs/milestones/items.md](../../docs/milestones/items.
 
 ## Example to copy
 
-`staffs/wild_star/`: the Wild star, the star staff holding lightning, chain, +2 and bolt (no card wasted: its test).
+`staffs/wild_star/`: the Wild star, the star staff holding lightning, chain, +2 and bolt (no card wasted: its test). A curio: `rift_shard/`.
 
 ## Validate
 
 ```sh
 tools/check.sh
-tools/ptest.sh 8 'test_wild_star|test_firebolt|test_frost_seeker|test_twin_bolt|test_hub_data|test_item_kinds|test_content_determinism'
+tools/ptest.sh 8 'test_rift_shard|test_usable_items|test_wild_star|test_firebolt|test_frost_seeker|test_twin_bolt|test_hub_data|test_item_kinds|test_content_determinism'
 ```

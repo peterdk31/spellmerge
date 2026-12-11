@@ -97,14 +97,30 @@ func _filled(world: WorldMap, held: int, seed_value: int) -> Dictionary:
 	return rows
 
 
+## `world` with its pocket worlds left out (a copy).
+static func _without_pockets(world: WorldMap) -> WorldMap:
+	var out: WorldMap = world.copy()
+	out.pocket_maps.clear()
+	out.pocket_offsets.resize(0)
+	out.pocket_sources.resize(0)
+	out.pocket_hosts.resize(0)
+	out.pocket_lifts.resize(0)
+	return out
+
+
 func test_a_world_of_one_biome_is_its_biome_s_map_and_rolls_alike() -> void:
 	for seed_value: int in SEEDS:
 		var alone: WorldMap = WorldWalk.world_of(registry, seed_value, 1)
 		var two: WorldMap = WorldWalk.world_of(registry, seed_value, 2)
 		check(alone.is_made() and two.is_made(), "seed %d: both worlds made" % seed_value)
-		check(alone.combined().same_as(alone.biome_maps[0]), "seed %d: a world of one biome is its biome's map, row for row" % seed_value)
-		check(alone.combined().room_biomes.is_empty() and alone.combined().bridge_joins.is_empty(), "seed %d: and carries no world rows" % seed_value)
-		var map: BiomeMap = two.combined()
+		# Its pocket worlds (open-world OW13) come after every biome's rooms and bridges: without them a
+		# world of one biome is its biome's map, row for row.
+		check(_without_pockets(alone).combined().same_as(alone.biome_maps[0]), "seed %d: a world of one biome is its biome's map, row for row" % seed_value)
+		check(_without_pockets(alone).combined().room_biomes.is_empty() and _without_pockets(alone).combined().bridge_joins.is_empty(), "seed %d: and carries no world rows" % seed_value)
+		var whole: BiomeMap = alone.combined()
+		check_equal(whole.room_templates.slice(0, alone.biome_maps[0].rooms()), alone.biome_maps[0].room_templates, "seed %d: with its pockets, its own rooms first" % seed_value)
+		check_equal(whole.bridge_places.slice(0, alone.biome_maps[0].bridges()), alone.biome_maps[0].bridge_places, "seed %d: and its own bridges" % seed_value)
+		var map: BiomeMap = _without_pockets(two).combined()
 		var crypt: RunDefinition = WorldWalk.crypt_holding(registry, 2)
 		check_equal(map.problems(registry.call(&"run_shapes", crypt)), PackedStringArray(), "seed %d: the world played as one map is sound" % seed_value)
 		var first: int = two.biome_maps[0].rooms()
@@ -120,8 +136,8 @@ func test_a_world_of_one_biome_is_its_biome_s_map_and_rolls_alike() -> void:
 		# biome's under world-wide numbers of its own.
 		var one_rows: Dictionary = _filled(alone, 1, seed_value)
 		var two_rows: Dictionary = _filled(two, 2, seed_value)
-		check_equal(one_rows.size(), first, "seed %d: a run of one biome fills its rooms" % seed_value)
-		check_equal(two_rows.size(), map.rooms(), "seed %d: a world's run fills every room of the world" % seed_value)
+		check_equal(one_rows.size(), alone.combined().rooms(), "seed %d: a run of one biome fills its rooms, its pockets' too" % seed_value)
+		check_equal(two_rows.size(), two.combined().rooms(), "seed %d: a world's run fills every room of the world, its pockets' too" % seed_value)
 		for room in first:
 			check_equal(str(two_rows[room]), str(one_rows[room]), "seed %d: room %d's fight and its elites' staffs rolled as in a run of one biome" % [seed_value, room])
 

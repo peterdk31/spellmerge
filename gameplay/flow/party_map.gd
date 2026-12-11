@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## **Each room** (by its number in the biome's map) is UNSEEN, SHOWN (on the map but never entered:
 ## within `reveal` bridges of a room entered) or ENTERED (a wizard's own body stepped onto it, as
-## `RoomLife.ENTERED` says; Flow enters both together). A room never goes back.
+## `RoomLife.ENTERED` says; Flow enters both together). A room never goes back, but a pocket world's
+## once the pocket closes for good (`forget`, open-world OW13).
 ##
 ## **Reveal** is the run stat `map_reveal` (`RunStats`, CB10): how many rooms past the entered ones the
 ## map shows, worked out from the run's own changes as the run begins (`run_stats_ruled`). The map is
@@ -84,4 +85,15 @@ func enter(room: int, map: BiomeMap) -> bool:
 			if seen[other] == UNSEEN:
 				seen[other] = SHOWN
 				changed = true
+	return changed
+
+
+## Rooms `from` up to `to` (not counted) forgotten: UNSEEN again (a pocket world closed for good,
+## open-world OW13: nothing to come back to, so off the map). True when anything changed.
+func forget(from: int, to: int) -> bool:
+	var changed: bool = false
+	for room in range(maxi(from, 0), mini(to, seen.size())):
+		if seen[room] != UNSEEN:
+			seen[room] = UNSEEN
+			changed = true
 	return changed

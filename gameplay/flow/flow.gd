@@ -202,6 +202,11 @@ const PORTAL_GROUND: float = 16.0
 ## How far from the last gate's middle each brought wizard is put (open-world OW12; inside its floor,
 ## `GatherDoors.PORTAL_SIZE`).
 const LAST_GATE_SPREAD: float = 10.0
+## Where a pocket's portal stands in a room with no portal zone: this far from the spot nearest its
+## middle (open-world OW13, `_pocket_spot`), clear of a chest's rewards laid round the middle.
+const POCKET_PORTAL_RISE: Vector2 = Vector2(0.0, -56.0)
+## Why a rift shard's use is refused (open-world OW13, `_refuse_pocket`): the shard is laid back down.
+const POCKET_REFUSED: String = "No rift will open here."
 ## The fills a room is opened for on its first entering (`special_room_opened`): a shop, a fountain
 ## and a Spellmerger (RL6b).
 const SPECIAL_FILLS: Array[StringName] = [RoomKind.FILL_SHOP, RoomKind.FILL_FOUNTAIN, RoomKind.FILL_MERGER]
@@ -374,6 +379,10 @@ var joins: JoinGate = JoinGate.new()
 ## The joins between a world's biomes (open-world OW11b): sealed until their biome's boss falls,
 ## hidden ones held unlaid until both their bosses are down (`WorldJoins`).
 var world_joins: WorldJoins = WorldJoins.new()
+## The world's pocket worlds (open-world OW13): shut until their portal opens (a secret room's, a rift
+## shard's), walked into and out of by their portals, closed for good once cleared and empty
+## (`PocketWorlds`).
+var pockets: PocketWorlds = PocketWorlds.new()
 ## The party's map: the rooms seen (connected biomes CB9, `PartyMap`), and how far past a room entered
 ## the run's map shows (the run stat `map_reveal`, as the run began; a test's own biome: 0).
 var party_map: PartyMap = PartyMap.new()
@@ -446,6 +455,7 @@ func _ready() -> void:
 	runes.events = events
 	joins.events = events
 	world_joins.events = events
+	pockets.events = events
 	if events == null:
 		push_warning("Flow: the Events autoload is missing, so the game cannot be started.")
 		return
@@ -475,6 +485,7 @@ func _ready() -> void:
 	events.floor_touched.connect(_on_floor_touched)
 	events.floor_passed.connect(_on_floor_passed)
 	events.floor_shoved.connect(_on_floor_shoved)
+	events.pocket_open_requested.connect(_on_pocket_open_requested)
 
 
 ## Advance the intro and the run's end (restart) timer by `delta` seconds; in the hub,
@@ -1986,6 +1997,9 @@ func _clear_run() -> void:
 	if world_joins.joins() > 0:
 		world_joins.clear()
 		world_joins.tell(null, true)
+	if pockets.pockets() > 0:
+		pockets.clear()
+		pockets.tell(null, null, true)
 	if party_map.rooms() > 0:
 		party_map.clear()
 		_tell_seen(false)
@@ -2099,6 +2113,8 @@ func _lay_biome(into: Node2D) -> bool:
 	world_joins.begin(biome.map, _is_boss_room)
 	world_joins.lay(biome, projectiles.grid() if projectiles != null else null)
 	world_joins.tell(biome, true)
+	pockets.begin(biome.map)
+	pockets.tell(biome.map, life, true)
 	world_scaling.begin(biome.map)
 	boss_joins.clear()
 	_place_last_gate()
@@ -2377,7 +2393,7 @@ func _follow_joins() -> void:
 	if world_joins.joins() == 0:
 		return
 	if world_joins.follow(life, biome, projectiles.grid() if projectiles != null else null):
-		laying.hold(world_joins.held_pieces(laying.pieces()))
+		laying.hold(_held_pieces())
 		world_joins.tell(biome)
 
 
@@ -2438,7 +2454,7 @@ func _count_laying() -> void:
 ## readers read the whole map: open-world OW10a).
 func _begin_laying() -> void:
 	laying.begin(biome.piece_rects(), biome.bridge_ends(), biome.map.rooms())
-	laying.hold(world_joins.held_pieces(laying.pieces()))
+	laying.hold(_held_pieces())
 	laying.want_near(_party_places())
 	_lay_pieces()
 
@@ -2500,6 +2516,7 @@ func _step_biome(delta: float) -> bool:
 				_call_room_spawning(room, delta)
 			_check_biome_room(room)
 	_teleports_waiting()
+	_step_pockets()
 	var gated: int = gates.count_doors(_wizards, life, _wizard_biome)
 	if gated != GatherDoors.NONE and _ready_to_move_all(_gate_spots(gated)):
 		_open_gate(gated)
@@ -2631,6 +2648,7 @@ func _enter_biome_room(room: int) -> void:
 	if events != null:
 		events.room_entered.emit(biome.map.room_templates[room], room)
 	_follow_joins()
+	_open_secret_pocket(room)
 	_open_special_room(room)
 	var fight: RoomFight = life.fights[room]
 	if not fight.has_enemies():
@@ -2852,6 +2870,183 @@ func _portal_middle(room: int) -> Vector2:
 	return middle
 
 
+# --- Pocket worlds (open-world OW13) -------------------------------------------------------------
+
+## The pieces held unlaid now: a world's hidden joins not shown (`WorldJoins`) and its pockets not
+## open (`PocketWorlds`).
+func _held_pieces() -> PackedByteArray:
+	var held: PackedByteArray = world_joins.held_pieces(laying.pieces())
+	var shut: PackedByteArray = pockets.held_pieces(biome.map, laying.pieces())
+	for piece in held.size():
+		held[piece] |= shut[piece]
+	return held
+
+
+## A rift shard was used (`pocket_open_requested`, the player controller's, mid-tick): answered at
+## Flow's step in a run's biome (`_step_pockets`), else at once: the item laid back down where it was
+## used, and why told.
+func _on_pocket_open_requested(actor: int, place: Vector2, kind: StringName, id: StringName) -> void:
+	if mode == MODE_RUN and state == State.RUNNING and biome.map != null and pockets.pockets() > 0:
+		pockets.ask(actor, place, kind, id)
+		return
+	_refuse_pocket(actor, place, kind, id)
+
+
+## A rift shard's use refused: the item laid back down at `place` (the Items area, as a drop) and the
+## seat driving `actor` told why (`inventory_refused`).
+func _refuse_pocket(actor: int, place: Vector2, kind: StringName, id: StringName) -> void:
+	if events == null:
+		return
+	events.loot_drop_requested.emit(ItemStack.of(kind, id, 1), place, RoomGrid.NO_PLACE)
+	var seat: int = actors.seat_of(actor) if actors != null else ActorsScript.NONE
+	if seat != ActorsScript.NONE:
+		events.inventory_refused.emit(seat, POCKET_REFUSED)
+
+
+## Secret room `room` first entered (its rock broken): its pocket's portal opens, if it holds one
+## (`PocketMaker`: about one secret room in four), where its portal home would stand.
+func _open_secret_pocket(room: int) -> void:
+	var pocket: int = PocketWorlds.pocket_of_secret(biome.map, room)
+	if pocket != PocketWorlds.NONE:
+		_open_pocket(pocket, _pocket_spot(room), room, biome.map.biome_of(room))
+
+
+## Pocket `pocket` opens from biome `from_biome`: its entrance at `entry` (world-local) in room `host`
+## (NONE: none), a way out
+## in each of its rooms (`_pocket_spot`), its scale fixed (`MapRules.pocket_steps` of the world's
+## steps above the biome it opens from: `BiomeMap.pocket_lifts`), its pieces no longer held, and
+## `pocket_opened` told.
+func _open_pocket(pocket: int, entry: Vector2, host: int, from_biome: int) -> bool:
+	var span: Vector2i = PocketWorlds.rooms_of(biome.map, pocket)
+	var ways_out := PackedVector2Array()
+	for room in range(span.x, span.y):
+		ways_out.append(_pocket_spot(room))
+	if not pockets.open(biome.map, pocket, entry, host, ways_out):
+		return false
+	world_scaling.lift(biome.map.pocket_biome(pocket), world_scaling.scale_of(from_biome) + biome.map.pocket_lift(pocket))
+	laying.hold(_held_pieces())
+	if events != null:
+		events.pocket_opened.emit(biome.map.pocket_sources[pocket], entry)
+	pockets.tell(biome.map, life)
+	return true
+
+
+## Where a pocket's portal stands in room `room` (world-local): its zone `ZONE_PORTAL` when its template
+## has one, else POCKET_PORTAL_RISE above its middle (clear of a chest's rewards round the middle), on
+## floor by the room's own shape (a room of a shut pocket is not laid, so never the grid's ground).
+func _pocket_spot(room: int) -> Vector2:
+	var places: RoomPlaces = biome.room_places(room)
+	var zone: Rect2 = places.zone(ZONE_PORTAL) if places != null else Rect2()
+	if zone.has_area():
+		return zone.get_center()
+	return MapTeleport.spot_in(places, biome.room_rect(room)) + POCKET_PORTAL_RISE
+
+
+## The pockets' tick (Flow's step, open-world OW13): the rift shards used answered (each opens the next
+## shard pocket where it was used, else is refused), each wizard that may move walked through the
+## portal it stands in (its far end laid first), each open pocket closed once cleared and empty, and
+## the view told.
+func _step_pockets() -> void:
+	if pockets.pockets() == 0:
+		return
+	for at in pockets.ask_actors.size():
+		_answer_shard(pockets.ask_actors[at], pockets.ask_places[at], pockets.ask_kinds[at], pockets.ask_ids[at])
+	pockets.asked()
+	var driven: Array[Node2D] = _driven_bodies()
+	for seat in PocketWorlds.SEATS:
+		_walk_portals(seat, get_wizard(seat) as Actor, driven[seat] if seat < driven.size() else null)
+	var rooms := PackedInt32Array()
+	for wizard: Node2D in _wizards:
+		var actor := wizard as Actor if is_instance_valid(wizard) else null
+		if actor != null:
+			rooms.append(actor.room)
+	for pocket in pockets.pockets():
+		if pockets.may_close(biome.map, pocket, life, rooms):
+			_close_pocket(pocket)
+	pockets.tell(biome.map, life)
+
+
+## A rift shard used by `actor` at `place` (world): the next shard pocket opens there when the body
+## stands in a room or on a bridge of the world (no pocket's), else the shard is refused.
+func _answer_shard(actor: int, place: Vector2, kind: StringName, id: StringName) -> void:
+	var body := actors.node_of(actor) as Actor if actors != null else null
+	var room: int = body.room if body != null and is_instance_valid(body) else RoomGrid.NO_PLACE
+	var pocket: int = pockets.free_shard_pocket(biome.map)
+	var in_room: int = room if room >= 0 and room < biome.map.rooms() else PocketWorlds.NONE
+	# A bridge's own room (its first end) says which biome it is of (a join's: its near one).
+	var bridge_room: int = biome.map.end_room(room - biome.map.rooms(), 0) if room >= biome.map.rooms() and room - biome.map.rooms() < biome.map.bridges() else PocketWorlds.NONE
+	var of_room: int = in_room if in_room != PocketWorlds.NONE else bridge_room
+	if pocket == PocketWorlds.NONE or of_room == PocketWorlds.NONE or biome.map.pocket_of(of_room) >= 0:
+		_refuse_pocket(actor, place, kind, id)
+		return
+	if _open_pocket(pocket, _world_local(place), in_room, biome.map.biome_of(of_room)):
+		# Its user stands in it as it opens: it steps out and in again to go (nobody is pulled in).
+		var seat: int = actors.seat_of(actor)
+		if seat >= 0 and seat < PocketWorlds.SEATS:
+			pockets.standing_in[seat] = pocket
+
+
+## Seat `seat`'s wizard `wizard` (its own body; `driven`, the body it drives) and the pockets' portals:
+## one it was set down in kept until it steps out; one it stands in now, when it may move
+## (`MapTeleport.may_go`) and the portal's room is not sealed, wanted; a wish made once the far end is
+## laid (`_ready_to_move`), else kept for a later tick.
+func _walk_portals(seat: int, wizard: Actor, driven: Node2D) -> void:
+	if wizard == null or not is_instance_valid(wizard):
+		pockets.standing_in[seat] = PocketWorlds.NONE
+		pockets.wanted[seat] = PocketWorlds.NONE
+		return
+	var portal: int = pockets.portal_at(biome.map, wizard.local_place())
+	if pockets.standing_in[seat] != PocketWorlds.NONE:
+		if portal == pockets.standing_in[seat]:
+			return
+		pockets.standing_in[seat] = PocketWorlds.NONE
+	if portal == PocketWorlds.NONE or not pockets.is_ready(portal, life) or not MapTeleport.may_go(wizard, driven, life, biome.map):
+		pockets.wanted[seat] = PocketWorlds.NONE
+		return
+	pockets.wanted[seat] = portal
+	var at: Vector2 = _portal_far_end(seat, portal)
+	if not _ready_to_move(at):
+		return
+	if projectiles != null and world != null:
+		at = _world_local(projectiles.grid().nearest_ground(_world_global(at), wizard.wall_radius()))
+	MapTeleport.arrive(seat, wizard, at, events)
+	pockets.wanted[seat] = PocketWorlds.NONE
+	pockets.standing_in[seat] = pockets.portal_at(biome.map, at)
+
+
+## Where seat `seat`'s wizard comes out of portal `portal` (world-local): an entrance's at the seat's
+## player spawn in its pocket's first room (else that room's spot, `MapTeleport.spot_in`); a way out's
+## just beside its pocket's entrance (`PocketWorlds.STEP_OUT`).
+func _portal_far_end(seat: int, portal: int) -> Vector2:
+	var pocket: int = pockets.pocket_of_portal(biome.map, portal)
+	if not pockets.is_entrance(portal):
+		return pockets.entries[pocket] + PocketWorlds.STEP_OUT
+	var first: int = PocketWorlds.rooms_of(biome.map, pocket).x
+	var places: RoomPlaces = biome.room_places(first)
+	if places != null and seat < places.player_spawns.size():
+		return places.player_spawns[seat]
+	return MapTeleport.spot_in(places, biome.room_rect(first))
+
+
+## Pocket `pocket` closes for good (open-world OW13): its foes crumble, its rooms are forgotten by the
+## party's map, its pieces are held unlaid again, and `pocket_closed` tells the Items area to drop its
+## ground.
+func _close_pocket(pocket: int) -> void:
+	pockets.close(biome.map, pocket)
+	var span: Vector2i = PocketWorlds.rooms_of(biome.map, pocket)
+	for enemy: Node in _enemies:
+		var body := enemy as Actor if is_instance_valid(enemy) else null
+		if body != null and not body.is_dying() and biome.map.pocket_of(body.room) == pocket and events != null:
+			events.crumble_requested.emit(body.id)
+	if party_map.forget(span.x, span.y):
+		_tell_seen(false)
+	laying.hold(_held_pieces())
+	TreeLater.lay(_lay_pieces)
+	if events != null:
+		var area: Rect2 = biome.biome_area(biome.map.pocket_biome(pocket)).grow(BiomeWorld.MARGIN)
+		events.pocket_closed.emit(biome.map.pocket_sources[pocket], area)
+
+
 # --- The run's end and the boss's invitation in a world (open-world OW12) ---------------------
 
 ## The last gate placed shut as a world of more than one biome begins (open-world OW12,
@@ -3014,7 +3209,7 @@ func _rebuild_biome() -> void:
 	if biome.map != null:
 		_places = biome.room_places(EventsScript.FIRST_ROOM)
 		laying.rebuild(biome.piece_rects(), biome.bridge_ends(), biome.map.rooms())
-		laying.hold(world_joins.held_pieces(laying.pieces()))
+		laying.hold(_held_pieces())
 		# The walls' readers read the whole map's grid (told below), then the pieces the restored
 		# state says are laid are laid (open-world OW10a).
 		biome.lay_whole_grid()
@@ -3029,6 +3224,8 @@ func _rebuild_biome() -> void:
 	passed_gates.tell_all(true)
 	runes.tell_all(biome.map, locks)
 	world_joins.tell(biome, true)
+	pockets.forget()
+	pockets.tell(biome.map, life, true)
 	teleports.forget()
 	_tell_seen(true)
 	_tell_cleared(true)

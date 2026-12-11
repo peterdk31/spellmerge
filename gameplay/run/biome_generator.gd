@@ -107,6 +107,10 @@ const REPLACE_PURPOSE: StringName = &"biome_replaced_rooms"
 ## What each room's gate and its need are rolled by (`MapRules.gates`), its key the attempt's: a purpose
 ## of its own, so a biome's rooms and fill roll as before gates.
 const GATE_PURPOSE: StringName = &"biome_gates"
+## A biome's purposes in `_attempt`'s order (its map, secret ways, replaced rooms, gates).
+const BIOME_PURPOSES: Array[StringName] = [PURPOSE, SECRET_PURPOSE, REPLACE_PURPOSE, GATE_PURPOSE]
+## A pocket world's (open-world OW13), apart from every biome's.
+const POCKET_PURPOSES: Array[StringName] = [&"pocket", &"pocket_secret_ways", &"pocket_replaced_rooms", &"pocket_gates"]
 ## How many times a map is tried before it is given up.
 const ATTEMPTS: int = 24
 ## How far past a biome's kept entrance stays clear, in pixels (`Growth.entrance`): past any room a
@@ -153,25 +157,51 @@ static func made_biome(definition: RunDefinition, index: int, content: RunConten
 		return _start_alone(definition, rules, content, shapes, sim, players)
 	var why: String = ""
 	for tried in ATTEMPTS:
-		var attempt: int = dice_attempt(index, tried, remade)
-		var dice := MapDice.new(sim, PURPOSE, attempt, Step.size())
-		var growth := Growth.new(rules, content, shapes, dice)
-		growth.entrance = entrance
-		growth.secret_dice = MapDice.new(sim, SECRET_PURPOSE, attempt, 1)
-		growth.replace_dice = MapDice.new(sim, REPLACE_PURPOSE, attempt, 1)
-		why = growth.grow()
-		if why == "":
-			var made: BiomeMap = growth.to_map()
-			_fill(made, definition, rules, content, players, dice)
-			place_gates(made, rules, content, shapes, MapDice.new(sim, GATE_PURPOSE, attempt, 1))
-			var gated: PackedStringArray = gate_problems(made, rules, content, shapes, made.room_kinds.find(_end_kind(rules)))
-			if gated.is_empty():
-				return made
-			# Gates that break their rules (a secret room left with no rock, a fight cut off): the next
-			# attempt.
-			why = gated[0]
+		var tried_map: Array = _attempt(definition, rules, content, shapes, sim, players, entrance, BIOME_PURPOSES, dice_attempt(index, tried, remade))
+		if tried_map[0] != null:
+			return tried_map[0]
+		why = tried_map[1]
 	map.not_made = PackedStringArray(["%s: %s: no map after %d tries (the templates' shapes and sockets leave no room for it; the last try: %s)." % [definition.id, rules.biome, ATTEMPTS, why]])
 	return map
+
+
+## A pocket world's map (open-world OW13, docs/milestones/open-world.md, "D. Pocket worlds"), made by
+## its own `rules` (a biome's `MapRules.pocket_rules`) as a biome's is, but under purposes of its own
+## (POCKET_PURPOSES: `pocket` and its kin), each try keyed by `key` (its source's, `PocketMaker.key_of`)
+## so a pocket's rolls never shift a biome's or another pocket's. Its first room is where its portal
+## lands; no entrance is kept (nothing joins it).
+static func made_pocket(definition: RunDefinition, rules: MapRules, key: int, content: RunContent, shapes: Dictionary, sim: Sim, players: int = 1) -> BiomeMap:
+	var map := BiomeMap.new()
+	map.biome = rules.biome
+	var why: String = ""
+	for tried in ATTEMPTS:
+		var tried_map: Array = _attempt(definition, rules, content, shapes, sim, players, false, POCKET_PURPOSES, key * ATTEMPTS + tried)
+		if tried_map[0] != null:
+			return tried_map[0]
+		why = tried_map[1]
+	map.not_made = PackedStringArray(["%s: a pocket of %s: no map after %d tries (the last try: %s)." % [definition.id, rules.biome, ATTEMPTS, why]])
+	return map
+
+
+## One try at a map by `rules` under `purposes` (the map's, its secret ways', its replaced rooms' and
+## its gates', in that order) keyed by `attempt`: [the map made, filled and gated, ""], or [null, why].
+static func _attempt(definition: RunDefinition, rules: MapRules, content: RunContent, shapes: Dictionary, sim: Sim, players: int, entrance: bool, purposes: Array[StringName], attempt: int) -> Array:
+	var dice := MapDice.new(sim, purposes[0], attempt, Step.size())
+	var growth := Growth.new(rules, content, shapes, dice)
+	growth.entrance = entrance
+	growth.secret_dice = MapDice.new(sim, purposes[1], attempt, 1)
+	growth.replace_dice = MapDice.new(sim, purposes[2], attempt, 1)
+	var why: String = growth.grow()
+	if why != "":
+		return [null, why]
+	var made: BiomeMap = growth.to_map()
+	_fill(made, definition, rules, content, players, dice)
+	place_gates(made, rules, content, shapes, MapDice.new(sim, purposes[3], attempt, 1))
+	var gated: PackedStringArray = gate_problems(made, rules, content, shapes, made.room_kinds.find(_end_kind(rules)))
+	if gated.is_empty():
+		return [made, ""]
+	# Gates that break their rules (a secret room left with no rock, a fight cut off): the next attempt.
+	return [null, gated[0]]
 
 
 ## Biome `index` of `definition` made again toward its neighbours (open-world OW11b, the owner's

@@ -34,6 +34,16 @@ var join_places: PackedVector2Array = PackedVector2Array()
 var join_mirrors: PackedByteArray = PackedByteArray()
 var join_ends: PackedInt32Array = PackedInt32Array()
 var join_hidden: PackedByteArray = PackedByteArray()
+## Its pocket worlds (open-world OW13, `PocketMaker`), by number: each one's map (made by its host
+## biome's `MapRules.pocket_rules`), its offset in the world (out past every biome), its source (a
+## secret room's world-wide number, else a rift shard's: -1, -2, ...) and its host biome.
+var pocket_maps: Array[BiomeMap] = []
+var pocket_offsets: PackedVector2Array = PackedVector2Array()
+var pocket_sources: PackedInt32Array = PackedInt32Array()
+var pocket_hosts: PackedInt32Array = PackedInt32Array()
+## By pocket: how much its scale is lifted above the biome it opens from (`MapRules.pocket_steps` of
+## the world's depth step).
+var pocket_lifts: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Biome `map` of level `level` at `offset` in the world: its number.
@@ -42,6 +52,22 @@ func add_biome(level: StringName, map: BiomeMap, offset: Vector2) -> int:
 	biome_maps.append(map)
 	offsets.append(offset)
 	return biome_maps.size() - 1
+
+
+## Pocket world `map` of `source`, opened from biome `host`, at `offset` in the world, its scale
+## lifted `lift` above its host's: its number.
+func add_pocket(map: BiomeMap, offset: Vector2, source: int, host: int, lift: float = 0.0) -> int:
+	pocket_lifts.append(lift)
+	pocket_maps.append(map)
+	pocket_offsets.append(offset)
+	pocket_sources.append(source)
+	pocket_hosts.append(host)
+	return pocket_maps.size() - 1
+
+
+## How many pocket worlds it has.
+func pockets() -> int:
+	return pocket_maps.size()
 
 
 ## A join of walkway `template` at `place` (world pixels), mirrored by `mirror`, its socket 0 meeting
@@ -144,21 +170,27 @@ func room_place(biome: int, room: int) -> Vector2:
 func combined() -> BiomeMap:
 	if biomes() == 0:
 		return null
-	if biomes() == 1:
+	if biomes() == 1 and pockets() == 0:
 		return biome_maps[0].copy()
 	var out := BiomeMap.new()
 	out.biome = biome_maps[0].biome
 	out.style = biome_maps[0].style
+	# The pockets (open-world OW13) are biomes past the world's, their rooms after every biome's and
+	# their bridges after the joins, so a world's own numbers are the same with them or without.
+	var maps: Array[BiomeMap] = biome_maps.duplicate()
+	maps.append_array(pocket_maps)
+	var places: PackedVector2Array = offsets.duplicate()
+	places.append_array(pocket_offsets)
 	var firsts: PackedInt32Array = first_rooms()
 	var filled: bool = true
 	var gated: bool = true
-	for map: BiomeMap in biome_maps:
+	for map: BiomeMap in maps:
 		filled = filled and map.room_scales.size() == map.rooms() and map.room_enemy_ends.size() == map.rooms()
 		gated = gated and map.has_gates()
-	for biome in biomes():
-		var map: BiomeMap = biome_maps[biome]
+	for biome in maps.size():
+		var map: BiomeMap = maps[biome]
 		for room in map.rooms():
-			out.add_room(map.room_templates[room], offsets[biome] + map.room_places[room], map.room_mirrors[room], map.room_kinds[room])
+			out.add_room(map.room_templates[room], places[biome] + map.room_places[room], map.room_mirrors[room], map.room_kinds[room])
 			out.room_biomes.append(biome)
 			if filled:
 				out.room_scales.append(map.room_scales[room])
@@ -171,26 +203,41 @@ func combined() -> BiomeMap:
 		for rune in map.runes():
 			out.add_rune(firsts[biome] + map.rune_room(rune, 0), firsts[biome] + map.rune_room(rune, 1))
 	if gated:
-		for biome in biomes():
-			out.room_gates.append_array(biome_maps[biome].room_gates)
-			out.room_needs.append_array(biome_maps[biome].room_needs)
+		for map: BiomeMap in maps:
+			out.room_gates.append_array(map.room_gates)
+			out.room_needs.append_array(map.room_needs)
 	for biome in biomes():
-		var map: BiomeMap = biome_maps[biome]
-		for bridge in map.bridges():
-			out.add_bridge(map.bridge_templates[bridge], offsets[biome] + map.bridge_places[bridge], map.bridge_mirrors[bridge], firsts[biome] + map.end_room(bridge, 0), map.end_socket(bridge, 0), firsts[biome] + map.end_room(bridge, 1), map.end_socket(bridge, 1))
-			out.bridge_joins.append(BiomeMap.JOIN_NONE)
+		_add_bridges(out, biome_maps[biome], offsets[biome], firsts[biome])
 	for join in joins():
 		out.add_bridge(join_templates[join], join_places[join], join_mirrors[join], firsts[end_biome(join, 0)] + end_room(join, 0), end_socket(join, 0), firsts[end_biome(join, 1)] + end_room(join, 1), end_socket(join, 1))
 		out.bridge_joins.append(BiomeMap.JOIN_HIDDEN if is_hidden(join) else BiomeMap.JOIN_MAIN)
+	for pocket in pockets():
+		_add_bridges(out, pocket_maps[pocket], pocket_offsets[pocket], firsts[biomes() + pocket])
+	if pockets() > 0:
+		out.pocket_first = biomes()
+		out.pocket_sources = pocket_sources.duplicate()
+		out.pocket_hosts = pocket_hosts.duplicate()
+		out.pocket_lifts = pocket_lifts.duplicate()
 	out.work_out_depths()
 	return out
 
 
-## Each biome's first room's world-wide number (`combined`): the rooms of the biomes before it.
+## `map`'s own bridges added to `out`, at `offset`, its rooms numbered from `first`.
+static func _add_bridges(out: BiomeMap, map: BiomeMap, offset: Vector2, first: int) -> void:
+	for bridge in map.bridges():
+		out.add_bridge(map.bridge_templates[bridge], offset + map.bridge_places[bridge], map.bridge_mirrors[bridge], first + map.end_room(bridge, 0), map.end_socket(bridge, 0), first + map.end_room(bridge, 1), map.end_socket(bridge, 1))
+		out.bridge_joins.append(BiomeMap.JOIN_NONE)
+
+
+## Each biome's first room's world-wide number (`combined`): the rooms of the biomes before it; then
+## each pocket's (open-world OW13), after every biome's.
 func first_rooms() -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var count: int = 0
 	for map: BiomeMap in biome_maps:
+		out.append(count)
+		count += map.rooms()
+	for map: BiomeMap in pocket_maps:
 		out.append(count)
 		count += map.rooms()
 	return out
@@ -210,6 +257,12 @@ func copy() -> WorldMap:
 	out.join_mirrors = join_mirrors.duplicate()
 	out.join_ends = join_ends.duplicate()
 	out.join_hidden = join_hidden.duplicate()
+	for map: BiomeMap in pocket_maps:
+		out.pocket_maps.append(map.copy())
+	out.pocket_offsets = pocket_offsets.duplicate()
+	out.pocket_sources = pocket_sources.duplicate()
+	out.pocket_hosts = pocket_hosts.duplicate()
+	out.pocket_lifts = pocket_lifts.duplicate()
 	return out
 
 
@@ -219,6 +272,11 @@ func same_as(other: WorldMap) -> bool:
 		return false
 	for biome in biomes():
 		if not biome_maps[biome].same_as(other.biome_maps[biome]):
+			return false
+	if pocket_offsets != other.pocket_offsets or pocket_sources != other.pocket_sources or pocket_hosts != other.pocket_hosts or pocket_lifts != other.pocket_lifts or pockets() != other.pockets():
+		return false
+	for pocket in pockets():
+		if not pocket_maps[pocket].same_as(other.pocket_maps[pocket]):
 			return false
 	return true
 

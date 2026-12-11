@@ -134,6 +134,10 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `wizard_teleported` | `flow` | `feel` |
 | `boss_join_requested` | HUD (a command; open-world OW12) | `flow` |
 | `boss_join_offered` | `flow` (view only) | `hud` |
+| `pocket_open_requested` | `player` (a rift shard's use; open-world OW13) | `flow` |
+| `pocket_opened` | `flow` | (the bots' playtest) |
+| `pocket_closed` | `flow` | `items`, `rewards` |
+| `pocket_portals_shown` | `flow` (view only) | `feel` |
 | `join_held` | `flow` (view only) | `hud` |
 | `door_vote_requested` | HUD | `flow` |
 | `pause_requested` | HUD | `run` |

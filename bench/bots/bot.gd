@@ -96,6 +96,10 @@ const LANDING: float = 20.0
 const GOAL_REACH: float = 24.0
 ## How near the portal's middle a bot walks to stand in it (`GatherDoors.PORTAL_SIZE`, 48 wide).
 const PORTAL_REACH: float = 8.0
+## How near a pocket world's portal's middle a bot walks to go through it (open-world OW13; within
+## `PocketWorlds.PORTAL_REACH`), and where it steps first when it was set down in one.
+const POCKET_REACH: float = 4.0
+const POCKET_ASIDE: Vector2 = Vector2(40.0, 0.0)
 const ROUTE_INTO: float = 64.0
 const ROUTE_ON_BRIDGE: int = 0
 const ROUTE_OFF_BRIDGE: int = 1
@@ -760,6 +764,10 @@ func travel(wizard: Actor) -> Vector2:
 			middle = gates.portal_area.get_center()
 			reach = PORTAL_REACH
 		return _walk_to(wizard, biome.room_rect(here), here, middle, reach, _route_key(ROUTE_IN_ROOM, here, here), middle)
+	# A pocket world's portal toward the goal (open-world OW13): into its entrance, or out by a way out.
+	var portal: Vector2 = _portal_on(map, here, _flow.get(&"pockets") as PocketWorlds)
+	if portal.is_finite():
+		return _walk_to(wizard, biome.room_rect(here), here, portal, POCKET_REACH, _route_key(ROUTE_IN_ROOM, here, here), portal)
 	# The bridge out of this room toward the goal: along its walkway into the room at its far end.
 	var joins: WorldJoins = _flow.get(&"world_joins") as WorldJoins
 	for bridge in map.bridges():
@@ -811,8 +819,9 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 					_door_rooms.append(shut)
 		party_door = not _door_rooms.is_empty()
 	var passed: Gates = _flow.get(&"passed_gates") as Gates
+	var pockets: PocketWorlds = _flow.get(&"pockets") as PocketWorlds
 	for room in map.rooms():
-		if (locks != null and not locks.is_open(room)) or _gate_shut(passed, room):
+		if (locks != null and not locks.is_open(room)) or _gate_shut(passed, room) or _pocket_shut(map, pockets, room):
 			continue
 		var goal: bool = false
 		if party_door:
@@ -823,6 +832,10 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 			goal = not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies()
 			if direct and goal and not life.has(room, RoomLife.STARTED):
 				goal = shop.fill_of(map, room, _registry_node()) == RoomKind.FILL_BOSS
+			# An open pocket world's every room not cleared yet (open-world OW13): its chest room too, so
+			# the bots clear it all and it closes behind them.
+			if not goal and not direct and map.pocket_of(room) >= 0:
+				goal = not life.has(room, RoomLife.CLEARED)
 		elif gates == null or gates.is_open(room):
 			var fill: StringName = shop.fill_of(map, room, _registry_node())
 			if fill == RoomKind.FILL_MERGER and merge_now == "":
@@ -844,6 +857,9 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 	while head < tail:
 		var room: int = _hops_queue[head]
 		head += 1
+		# A pocket world's portals are ways too (open-world OW13): its entrance from its host room into its
+		# first room, and each room's way out back to the host room.
+		tail = _link_pockets(map, pockets, room, tail)
 		for bridge in map.bridges():
 			# A join between biomes still sealed or hidden is no way (open-world OW11b).
 			if joins != null and not joins.passable(bridge):
@@ -865,12 +881,67 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 ## True while a fight the bot would go to is left (`_fill_hops`' goals without shopping; the direct
 ## way's: a boss standing): the open last gate waits until none is.
 func _fights_left(map: BiomeMap, life: RoomLife) -> bool:
+	var pockets: PocketWorlds = _flow.get(&"pockets") as PocketWorlds
 	for room in map.rooms():
-		if life.has(room, RoomLife.CLEARED) or not life.fights[room].has_enemies():
+		if life.has(room, RoomLife.CLEARED) or not life.fights[room].has_enemies() or _pocket_shut(map, pockets, room):
 			continue
 		if not direct or life.has(room, RoomLife.STARTED) or shop.fill_of(map, room, _registry_node()) == RoomKind.FILL_BOSS:
 			return true
 	return false
+
+
+## True when room `room` is a pocket world's that is not open (open-world OW13): shut or closed for
+## good, never a goal or a way.
+static func _pocket_shut(map: BiomeMap, pockets: PocketWorlds, room: int) -> bool:
+	var pocket: int = map.pocket_of(room)
+	return pocket >= 0 and (pockets == null or not pockets.is_open(pocket))
+
+
+## `_hops` past room `room` through the open pockets' portals (open-world OW13), from queue length
+## `tail`: its host room one hop past a pocket's first room (walked into by the entrance), and every
+## room of a pocket hosted in `room` one hop past it (each its way out). The queue's new length.
+func _link_pockets(map: BiomeMap, pockets: PocketWorlds, room: int, tail: int) -> int:
+	if pockets == null:
+		return tail
+	for pocket in pockets.pockets():
+		var host: int = pockets.host_rooms[pocket]
+		if not pockets.is_open(pocket) or host < 0:
+			continue
+		var span: Vector2i = PocketWorlds.rooms_of(map, pocket)
+		if room == span.x and _hops[host] < 0:
+			_hops[host] = _hops[room] + 1
+			_hops_queue[tail] = host
+			tail += 1
+		elif room == host:
+			for inside in range(span.x, span.y):
+				if _hops[inside] < 0:
+					_hops[inside] = _hops[room] + 1
+					_hops_queue[tail] = inside
+					tail += 1
+	return tail
+
+
+## Where the bot walks to take a pocket's portal from room `here` toward its goal (`_hops`), else INF:
+## the entrance of an open pocket hosted here whose first room is nearer the goal; in a pocket's room
+## whose host room is nearer, its way out (or, set down in it, a step aside first, to walk in anew).
+func _portal_on(map: BiomeMap, here: int, pockets: PocketWorlds) -> Vector2:
+	if pockets == null or here < 0 or here >= map.rooms():
+		return Vector2.INF
+	var inside: int = map.pocket_of(here)
+	if inside >= 0 and pockets.is_open(inside):
+		var host: int = pockets.host_rooms[inside]
+		if host >= 0 and _hops[host] >= 0 and _hops[host] < _hops[here]:
+			var way_out: int = pockets.pockets() + here - pockets.first_room
+			var exit: Vector2 = pockets.portal_place(way_out)
+			return exit + POCKET_ASIDE if pockets.standing_in[player] == way_out else exit
+		return Vector2.INF
+	for pocket in pockets.pockets():
+		if not pockets.is_open(pocket) or pockets.host_rooms[pocket] != here:
+			continue
+		var first: int = PocketWorlds.rooms_of(map, pocket).x
+		if _hops[first] >= 0 and _hops[first] < _hops[here]:
+			return pockets.entries[pocket] + POCKET_ASIDE if pockets.standing_in[player] == pocket else pockets.entries[pocket]
+	return Vector2.INF
 
 
 ## True when room `room` stands behind a gate not passed yet (open-world OW4 to OW6: a band across its

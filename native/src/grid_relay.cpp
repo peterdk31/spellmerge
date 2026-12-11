@@ -10,7 +10,8 @@
 // window (`_window`) as the GDScript's is, and the shut mouths' cells (`_shut_cells`) are kept with the
 // marks as `_change_marks` keeps them, in the same order. The flags the GDScript sets (`_has_walls`,
 // `_has_mouths`, `_has_holes`) are answered (`LAID_*`), and set by the GDScript (`RoomGrid._laid`).
-// A grid whose arrays do not fit is refused (-1): the caller runs the GDScript.
+// A grid whose arrays do not fit, a window or a box reaching past it, is refused (-1): the caller runs
+// the GDScript (which errs where it would write outside), and nothing is written past an array.
 // tests/core/test_native_relay.gd compares the two, byte for byte.
 
 #include "body_kernel.h"
@@ -67,7 +68,8 @@ struct Relay {
 	Vector2 origin;
 	std::vector<uint8_t> *inside = nullptr;
 
-	// False when the arrays do not fit the grid's size.
+	// False (not logged: the GDScript lays it) when the arrays do not fit the grid's size, or a box of the
+	// window reaches past it.
 	bool load(Object *grid) {
 		if (grid == nullptr) {
 			return false;
@@ -84,9 +86,23 @@ struct Relay {
 		shut = grid->get("_shut_cells");
 		window = grid->get("_window");
 		const int64_t cells = w * h;
-		// Not logged: the GDScript lays it, the same.
-		return w >= 1 && h >= 1 && walls.n == cells && voids.n == cells && holes.n == cells && walks.n == cells && ground.n == cells;
+		if (w < 1 || h < 1 || walls.n != cells || voids.n != cells || holes.n != cells || walks.n != cells || ground.n != cells) {
+			return false;
+		}
+		// Every box of the window inside the grid (an empty one, `Rect2i()`, is): the writes are raw.
+		for (int64_t i = 0; i < window.size(); i++) {
+			const Rect2i box = window[i];
+			if (box.size.x < 0 || box.size.y < 0 || (box.size.x > 0 && box.size.y > 0 &&
+						(box.position.x < 0 || box.position.y < 0 || box.get_end().x > w || box.get_end().y > h))) {
+				return false;
+			}
+		}
 		return true;
+	}
+
+	// True when the cells from (x0, y0) up to (x1, y1) lie in the grid (or there are none).
+	bool fits(int64_t x0, int64_t y0, int64_t x1, int64_t y1) const {
+		return x1 <= x0 || y1 <= y0 || (x0 >= 0 && y0 >= 0 && x1 <= w && y1 <= h);
 	}
 
 	// `_window_boxes`.
@@ -311,7 +327,7 @@ bool BodyKernel::relay_configure(const Dictionary &config) {
 
 int64_t BodyKernel::relay_marks(Object *grid, int64_t x0, int64_t y0, int64_t x1, int64_t y1, int64_t add, int64_t take, int64_t need, int64_t bar) const {
 	Relay relay;
-	if (!_relay_ready || !relay.load(grid)) {
+	if (!_relay_ready || !relay.load(grid) || !relay.fits(x0, y0, x1, y1)) {
 		return -1;
 	}
 	return relay.marks_box(x0, y0, x1, y1, add, take, need, bar) ? 1 : 0;

@@ -159,6 +159,15 @@ func test_a_grid_that_does_not_fit_is_refused_and_laid_by_the_gdscript() -> void
 	check_equal(kernel.call(&"relay_drop", grid), -1, "the window's drop is refused")
 	check_equal(kernel.call(&"relay_rect", grid, 9, Rect2(0.0, 0.0, 32.0, 32.0)), -1, "a layer that is none is refused")
 	check_equal((grid.get(&"_wall_cells") as PackedByteArray).count(0), 400, "nothing was written")
+	# A window or a box reaching past the grid (its writes are raw in the kernel): refused.
+	grid.set(&"_wall_w", 20)
+	check_equal(kernel.call(&"relay_marks", grid, 0, 0, 21, 4, RoomGrid.ROOM_CELL, 0, 0, 0), -1, "marks past the grid are refused")
+	check_equal(kernel.call(&"relay_marks", grid, 0, 0, 20, 4, RoomGrid.ROOM_CELL, 0, 0, 0), 1, "marks inside it are laid")
+	grid.set(&"_window", [Rect2i(18, 0, 4, 4)] as Array[Rect2i])
+	check_equal(kernel.call(&"relay_drop", grid), -1, "a window past the grid is refused")
+	check_equal(kernel.call(&"relay_rect", grid, RoomGrid.LAY_HOLE, Rect2(0.0, 0.0, 32.0, 32.0)), -1, "and every writer with it")
+	grid.set(&"_window", [Rect2i()] as Array[Rect2i])
+	check_equal(kernel.call(&"relay_drop", grid), 0, "an empty window is no box past it")
 
 
 ## The kernel holds the grid's numbers (`relay_configure`): one that differs is refused, and the writers

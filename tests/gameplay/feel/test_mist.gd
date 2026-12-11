@@ -269,6 +269,12 @@ func test_every_room_of_a_biome_draws_its_own_mist_where_it_stands() -> void:
 	var shape: PieceShape = PieceShape.of_room(later, PieceShape.MIRROR_X)
 	check(own_mist.mask.get_image().get_data() == MistMaskScript.build(later.places().size, shape.walls, shape.holes, true).get_data(), "its mask the room's as mirrored")
 	check((spectacle.get(&"_later_masks") as Array)[0] == null, "the worker's mask taken")
+	# A mask taken answers ready with no task of the pool's asked (a job waiting for it, made meanwhile).
+	var taken := SpectacleScript.MaskAhead.new()
+	taken.size = Vector2(64.0, 64.0)
+	taken.task = preload("res://gameplay/feel/feel_jobs.gd").start_beside(taken.run)
+	taken.take()
+	check(taken.is_ready() and taken.task == -1, "a mask taken is ready, its task let go")
 	var children: Array[Node] = spectacle.get_children()
 	check(children.find(own_mist) > children.find(spectacle.shadows), "over the shadows, as the first room's")
 	var walkway: RoomBase = null

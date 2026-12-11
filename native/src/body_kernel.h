@@ -153,7 +153,8 @@ private:
 	// `places`' copy of the places' rectangles, kept so a tick allocates nothing (numbers only).
 	mutable std::vector<Rect2> _boxes;
 	bool _relay_ready = false;
-	// `relay_middles`' scratch (`RoomGrid._inside`), let go after each call.
+	// `relay_middles`' scratch (`RoomGrid._inside`), let go after each call. Like `_boxes`, it is kept on
+	// the kernel: its calls come from the one thread that lays the grid (core/sim/README.md, "Laying").
 	mutable std::vector<uint8_t> _inside;
 };
 

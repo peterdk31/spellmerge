@@ -71,8 +71,10 @@ var _ahead_boxes: Array[Rect2] = []
 var _ahead_prepare: Array[Callable] = []
 ## By the same index: 1 once prepared, until it goes out of reach again.
 var _ahead_done: PackedByteArray = PackedByteArray()
-## `look_ahead`'s pieces to prepare this frame (distance squared, index), kept so a frame allocates nothing.
+## `look_ahead`'s pieces to prepare this frame (distance squared, index), and their order (`_closer`),
+## kept so a frame allocates nothing.
 var _starting: Array[Vector2] = []
+var _nearer: Callable = _closer
 
 
 func _ready() -> void:
@@ -135,13 +137,18 @@ func look_ahead(points: PackedVector2Array, count: int) -> int:
 		elif nearest > (AHEAD_REACH + AHEAD_LEAVE) * (AHEAD_REACH + AHEAD_LEAVE):
 			_ahead_done[at] = 0
 	if _starting.size() > 1:
-		_starting.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
+		_starting.sort_custom(_nearer)
 	for each: Vector2 in _starting:
 		var prepare: Callable = _ahead_prepare[int(each.y)]
 		if prepare.is_valid():
 			prepare.call()
 	prepared += _starting.size()
 	return _starting.size()
+
+
+## True when `a` (distance squared, index: `_starting`) is nearer than `b`, or as near and named first.
+static func _closer(a: Vector2, b: Vector2) -> bool:
+	return a.x < b.x or (a.x == b.x and a.y < b.y)
 
 
 ## How many jobs wait.

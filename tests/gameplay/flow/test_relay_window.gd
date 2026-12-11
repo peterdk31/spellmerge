@@ -240,6 +240,16 @@ func test_a_long_walk_s_layings_lay_the_grid_a_whole_relay_lays() -> void:
 				wrong = found
 				wrong.insert(0, "tick %d, %d pieces changed" % [at, changed])
 		check(flow.get_wizard(0) != null and not (flow.get_wizard(0) as Actor).is_down(), "seed %d: the walk ends standing in the world, the run on" % seed_value)
+		# The placed shapes kept once a template and mirroring (`BiomeWorld._shape_of`) are, after the
+		# walk's layings, what a fresh mirroring makes.
+		var shapes: Dictionary = biome.get(&"_shapes")
+		var unlike: Array[int] = []
+		for room in map.rooms():
+			var kept: PieceShape = biome.call(&"_room_shape", room)
+			var fresh: PieceShape = map.room_shape(room, shapes)
+			if kept.walls != fresh.walls or kept.edge_walls != fresh.edge_walls or kept.own_walls != fresh.own_walls or kept.holes != fresh.holes or kept.water != fresh.water or kept.socket_at != fresh.socket_at or kept.socket_facing != fresh.socket_facing or kept.size != fresh.size:
+				unlike.append(room)
+		check_equal(unlike, [] as Array[int], "seed %d: every room's kept shape is its fresh mirroring" % seed_value)
 		check(layings >= 10, "seed %d: the walk lays and frees pieces again and again (%d layings)" % [seed_value, layings])
 		check(crossed[0] != 0 and crossed[1] != 0, "seed %d: the walk is in both biomes" % seed_value)
 		check_equal(wrong, PackedStringArray(), "seed %d: at every laying the grid is the grid a whole relay lays" % seed_value)

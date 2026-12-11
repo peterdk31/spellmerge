@@ -284,6 +284,10 @@ class MaskAhead:
 	func run() -> void:
 		image = MistMaskScript.build(size, walls, holes, true)
 
+	## True once its image is worked out, or taken (the task waited for: its id is the pool's no more).
+	func is_ready() -> bool:
+		return task < 0 or FeelJobsScript.is_done(task)
+
 	## Its image, the task waited for (once).
 	func take() -> Image:
 		FeelJobsScript.wait(task)
@@ -1495,8 +1499,6 @@ func _make_later_mist(at: int) -> void:
 		light.read_by(_later_key(at), made.material as ShaderMaterial, made)
 
 
-## Later room `at`'s mist made now, when its world (`world`) is still laid, the first room's mist is
-## shown and it is not made already (a mist switched on meanwhile made every room's).
 ## Let go: the masks worked out ahead are waited for first (each worker task is waited for once).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
@@ -1525,6 +1527,8 @@ func _mask_ahead(at: int) -> MaskAhead:
 	return ahead
 
 
+## Later room `at`'s mist made now, when its world (`world`) is still laid, the first room's mist is
+## shown and it is not made already (a mist switched on meanwhile made every room's).
 func _make_later_mist_now(at: int, world: int) -> void:
 	if world != _later_world or mist == null or at >= _later_made.size() or _later_made[at] != null:
 		return
@@ -1707,7 +1711,7 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 					_make_later_mist_now(at, _later_world)
 				else:
 					var ahead: MaskAhead = _mask_ahead(at)
-					laid_looks.want(Rect2(_later_at[at], _later_size[at]), _make_later_mist_now.bind(at, _later_world), Callable() if ahead == null else FeelJobsScript.is_done.bind(ahead.task))
+					laid_looks.want(Rect2(_later_at[at], _later_size[at]), _make_later_mist_now.bind(at, _later_world), Callable() if ahead == null else ahead.is_ready)
 		return
 	_free_later_mists(true)
 	_world_walls = walls.duplicate()

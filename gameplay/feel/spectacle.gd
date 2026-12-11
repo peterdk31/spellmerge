@@ -62,6 +62,7 @@ const BodyShadowsScript := preload("res://gameplay/feel/body_shadows.gd")
 const StirsScript := preload("res://gameplay/feel/stirs.gd")
 const SpotStirsScript := preload("res://gameplay/feel/spot_stirs.gd")
 const MistScript := preload("res://gameplay/feel/mist.gd")
+const MistMaskScript := preload("res://gameplay/feel/mist_mask.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 
 ## Motes draw under the floor marks, the beams and every flash and telegraph (Feel's SHOWN_BEAM_Z 18
@@ -264,6 +265,30 @@ var _later_at: PackedVector2Array = PackedVector2Array()
 ## laid rooms' count of worlds, so a mist waiting for its frame (`laid_looks`) of a world gone is not made.
 var _later_made: Array[MistScript] = []
 var _later_world: int = 0
+## Each later room's mask worked out on a worker thread while its mist waits for its frame (null: none
+## started, or taken): the mask is most of a mist's making (about 10 ms a room on the game's thread,
+## a frame each over a start's first seconds: the crossing task of 2026-12-11).
+var _later_masks: Array[MaskAhead] = []
+
+
+## A later room's mist mask worked out beside the frames (`FeelJobs.start_beside`): it reads only its
+## own copies and writes only `image` (`MistMask.build` makes an Image, no texture).
+class MaskAhead:
+	extends RefCounted
+	var size: Vector2 = Vector2.ZERO
+	var walls: Array[Rect2] = []
+	var holes: Array[Rect2] = []
+	var image: Image = null
+	var task: int = -1
+
+	func run() -> void:
+		image = MistMaskScript.build(size, walls, holes, true)
+
+	## Its image, the task waited for (once).
+	func take() -> Image:
+		FeelJobsScript.wait(task)
+		task = -1
+		return image
 ## Where a later room's mist waits for its frame (Feel's `laid_looks.gd`; null: made as it is laid):
 ## a mist is a room's slow look (its mask), so a far room's is made over the frames after a start.
 var laid_looks: LaidLooksScript = null
@@ -1288,7 +1313,8 @@ func _quality_on_light() -> void:
 ## ones (ice catches it; docs/milestones/floor-look.md). Only the ones that came or went are handed
 ## over or taken back, each under a key of its own (a light watching a material scans the tree: a
 ## biome's later rooms laid one a frame, open-world OW10c, would hand every one again each frame).
-func read_floor(materials: Array[ShaderMaterial]) -> void:
+## `under`: the branch the flat looks are in (their materials are made for them: only it is walked).
+func read_floor(materials: Array[ShaderMaterial], under: Node = null) -> void:
 	if light != null:
 		var now: Dictionary = {}
 		for material in materials:
@@ -1299,9 +1325,14 @@ func read_floor(materials: Array[ShaderMaterial]) -> void:
 		var was: Dictionary = {}
 		for material in _floor_readers:
 			was[material] = true
+		var keys: Array[StringName] = []
+		var fresh: Array[ShaderMaterial] = []
 		for material in materials:
 			if not was.has(material):
-				light.read_by(_floor_key(material), material)
+				keys.append(_floor_key(material))
+				fresh.append(material)
+		# Together: the light walks the tree once for them all (`SpellLight.read_by_all`).
+		light.read_by_all(keys, fresh, under)
 	_floor_readers = materials.duplicate()
 
 
@@ -1450,17 +1481,50 @@ func _make_later_mist(at: int) -> void:
 	walls.assign(_later_walls[at])
 	var holes: Array[Rect2] = []
 	holes.assign(_later_holes[at])
-	made.lay(_later_size[at], walls, holes, _later_at[at])
+	var ahead: MaskAhead = null
+	if at < _later_masks.size():
+		ahead = _later_masks[at]
+		_later_masks[at] = null
+	made.lay(_later_size[at], walls, holes, _later_at[at], ahead.take() if ahead != null else null)
 	made.use(_later_data[at])
 	room_mists.append(made)
 	_later_made[at] = made
 	if light != null:
 		made.use_light(light.buffer())
-		light.read_by(_later_key(at), made.material as ShaderMaterial)
+		# Its material is its own, made with it: only it is walked for its items.
+		light.read_by(_later_key(at), made.material as ShaderMaterial, made)
 
 
 ## Later room `at`'s mist made now, when its world (`world`) is still laid, the first room's mist is
 ## shown and it is not made already (a mist switched on meanwhile made every room's).
+## Let go: the masks worked out ahead are waited for first (each worker task is waited for once).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for ahead: MaskAhead in _later_masks:
+			if ahead != null:
+				ahead.take()
+
+
+## Later room `at`'s mask started on a worker thread (`MaskAhead`), its walls and holes as the mist
+## builds them (moved to its corner); null where nothing runs beside the frames (`FeelJobs`).
+func _mask_ahead(at: int) -> MaskAhead:
+	if not FeelJobsScript.default_threaded():
+		return null
+	var ahead := MaskAhead.new()
+	ahead.size = _later_size[at]
+	var walls: Array[Rect2] = []
+	walls.assign(_later_walls[at])
+	var holes: Array[Rect2] = []
+	holes.assign(_later_holes[at])
+	ahead.walls = MistScript._moved(walls, -_later_at[at])
+	ahead.holes = MistScript._moved(holes, -_later_at[at])
+	ahead.task = FeelJobsScript.start_beside(ahead.run)
+	if ahead.task < 0:
+		return null
+	_later_masks[at] = ahead
+	return ahead
+
+
 func _make_later_mist_now(at: int, world: int) -> void:
 	if world != _later_world or mist == null or at >= _later_made.size() or _later_made[at] != null:
 		return
@@ -1485,6 +1549,10 @@ func _free_later_mists(forget: bool) -> void:
 		_later_made[at] = null
 	room_mists.clear()
 	if forget:
+		for ahead: MaskAhead in _later_masks:
+			if ahead != null:
+				ahead.take()
+		_later_masks.clear()
 		_later_world += 1
 		_later_made.clear()
 		_later_data.clear()
@@ -1632,12 +1700,14 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 			_later_holes.append(PieceShape.laid_holes(layout_root))
 			_later_at.append(piece.position if piece != null else Vector2.ZERO)
 			_later_made.append(null)
+			_later_masks.append(null)
 			if mist != null:
 				var at: int = _later_data.size() - 1
 				if laid_looks == null:
 					_make_later_mist_now(at, _later_world)
 				else:
-					laid_looks.want(Rect2(_later_at[at], _later_size[at]), _make_later_mist_now.bind(at, _later_world))
+					var ahead: MaskAhead = _mask_ahead(at)
+					laid_looks.want(Rect2(_later_at[at], _later_size[at]), _make_later_mist_now.bind(at, _later_world), Callable() if ahead == null else FeelJobsScript.is_done.bind(ahead.task))
 		return
 	_free_later_mists(true)
 	_world_walls = walls.duplicate()

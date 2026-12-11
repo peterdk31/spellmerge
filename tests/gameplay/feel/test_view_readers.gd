@@ -525,3 +525,49 @@ func test_readers_freed_unreleased_are_passed_over_by_every_frame() -> void:
 	_readers.forget(_material)
 	check(_readers.items().is_empty(), "forgetting the material lets every reader go")
 
+
+
+## Materials watched together (`watch_all`: a cover's flat looks laid together) take the items in the
+## tree drawn with any of them in one walk; with `under` (materials just made for one branch: a mist,
+## the cover's flat looks) only that branch is walked, and a branch not in the tree is walked as its
+## nodes come (`take`).
+func test_materials_watched_together_take_their_items_in_one_walk() -> void:
+	var made: Array[ShaderMaterial] = []
+	for n in 3:
+		var material := ShaderMaterial.new()
+		material.shader = _material.shader
+		made.append(material)
+	var drawn: Array[CanvasItem] = []
+	for material in made:
+		var item := own(Sprite2D.new()) as Sprite2D
+		item.material = material
+		_holder.add_child(item)
+		drawn.append(item)
+	_readers.watch_all(made, root.get_tree())
+	for item in drawn:
+		check(_readers._items.has(item), "an item drawn with one of the materials is taken")
+	# A branch named: only its items, though another drawn with the same fresh material stands outside.
+	var fresh := ShaderMaterial.new()
+	fresh.shader = _material.shader
+	var branch := own(Node2D.new()) as Node2D
+	_holder.add_child(branch)
+	var inside := own(Sprite2D.new()) as Sprite2D
+	inside.material = fresh
+	branch.add_child(inside)
+	var outside := own(Sprite2D.new()) as Sprite2D
+	outside.material = fresh
+	_holder.add_child(outside)
+	_readers.watch(fresh, root.get_tree(), branch)
+	check(_readers._items.has(inside), "the branch's item is taken")
+	check(not _readers._items.has(outside), "and only the branch is walked")
+	# A branch not in the tree: nothing walked now, its item taken as it comes.
+	var later := ShaderMaterial.new()
+	later.shader = _material.shader
+	var away := own(Node2D.new()) as Node2D
+	var coming := own(Sprite2D.new()) as Sprite2D
+	coming.material = later
+	away.add_child(coming)
+	_readers.watch(later, root.get_tree(), away)
+	check(not _readers._items.has(coming), "a branch out of the tree is not walked")
+	_readers.take(coming)
+	check(_readers._items.has(coming), "its item is taken as it comes")

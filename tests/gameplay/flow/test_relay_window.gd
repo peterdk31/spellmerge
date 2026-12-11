@@ -6,7 +6,8 @@ extends "res://tests/support/suite.gd"
 ##   other laid fresh (walls, the void, mouths shut and open, cuts, holes, water, a solid shot's stones);
 ## - writes outside an open window land nowhere, and the window closes;
 ## - on the real game: a long walk across both biomes of a world (several seeds), at every laying the
-##   grid laid by the window equals the whole grid laid again from the same state.
+##   grid laid by the window (in the native relay where the module is loaded) equals the whole grid laid
+##   again from the same state by the GDScript writers.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
@@ -33,6 +34,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	RoomGrid.use_native_relay(true)
 	flow.stop_run()
 	flow.world_parent = null
 	flow.mode = FlowScript.MODE_RUN
@@ -228,7 +230,11 @@ func test_a_long_walk_s_layings_lay_the_grid_a_whole_relay_lays() -> void:
 			laid = now
 			layings += 1
 			var got: Dictionary = layers(flow.projectiles.grid())
+			# The whole grid laid by the GDScript writers (with the module loaded, the window's laying
+			# ran in the native relay: tests/core/test_native_relay.gd).
+			RoomGrid.use_native_relay(false)
 			biome.lay_pieces(now, true)
+			RoomGrid.use_native_relay(true)
 			var found: PackedStringArray = differences(got, layers(flow.projectiles.grid()))
 			if not found.is_empty() and wrong.is_empty():
 				wrong = found

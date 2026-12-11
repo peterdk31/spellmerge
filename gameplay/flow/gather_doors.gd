@@ -13,13 +13,19 @@ extends RefCounted
 ##   counted where the wizard's own body stands, as the row run's exits are (a seat driving another
 ##   body holds the party until it comes back). **Standing** is not downed (one falling into a hole
 ##   stands: the party waits for its return).
-## - **A gather door opens** when there is a standing wizard and every one is at it (`count_doors`).
-##   **The gate** also stays shut (`held`) while any sealed fight holds a wizard, downed or standing
-##   (decision 25). As a room opens (`open`), all its doors open: who comes in is Flow's (a gather
-##   door's standing wizards, the gate's everyone, downed or far away, onto its player spawns).
+## - **A gather door opens** when there is a standing wizard of its biome and every one is at it
+##   (`count_doors`; open-world OW12, decision 17: a wizard counts in the biome Flow's `biome_of` says,
+##   and one in another biome, or in none, is not waited for). **The gate** also stays shut (`held`)
+##   while a sealed fight of its biome holds a wizard, downed or standing (decision 25). As a room
+##   opens (`open`), all its doors open: who comes in is Flow's (a gather door's standing wizards, the
+##   gate's its biome's, downed too, onto its player spawns; the boss's gate invites the rest,
+##   `BossJoins`).
 ## - **The portal home** (decision 7): a room whose kind has `RoomKind.portal_home` (the boss's),
 ##   cleared, opens a portal on its floor (`open_portal`); once every standing wizard stands in it,
-##   the run is won and ends back in the hub (`count_portal`, Flow's).
+##   the run is won and ends back in the hub (`count_portal`, Flow's). **The last gate** (open-world
+##   OW12) is a portal placed shut (`place_portal`: the start biome's boss room in a world of more
+##   biomes) and opened once every biome's boss is down; it counts its own biome's standing wizards
+##   (`count_portal`'s `counts`), and Flow brings the rest.
 ## - **The view** is told each door as it changes (`gather_door_shown`: its rule, its area, who is
 ##   gathered of who stands, held, open), the portal after the doors; and door -1 when every door is
 ##   forgotten (the biome left, a restore: the doors are told again at the next count). Never read
@@ -54,9 +60,13 @@ var homes: PackedByteArray = PackedByteArray()
 var door_rooms: PackedInt32Array = PackedInt32Array()
 var door_bridges: PackedInt32Array = PackedInt32Array()
 var door_ends: PackedInt32Array = PackedInt32Array()
-## The portal home: the room it stands in (NONE: none yet) and its floor in the world.
+## The portal home: the room it stands in (NONE: none yet), its floor in the world, and whether it is
+## open (a last gate placed shut is not, open-world OW12).
 var portal_room: int = NONE
 var portal_area: Rect2 = Rect2()
+var portal_open: bool = false
+## Each room's biome in the world (open-world OW12; empty: every room the start biome's).
+var biomes: PackedByteArray = PackedByteArray()
 var _mouths: Array[Rect2] = []
 var _shown: PackedInt32Array = PackedInt32Array()
 
@@ -75,6 +85,7 @@ func begin(map: BiomeMap, room_rules: PackedByteArray, room_homes: PackedByteArr
 	opened.fill(0)
 	if map == null:
 		return
+	biomes = map.room_biomes.duplicate()
 	for bridge in map.bridges():
 		for end in 2:
 			var room: int = map.end_room(bridge, end)
@@ -93,8 +104,10 @@ func clear() -> void:
 	door_rooms.resize(0)
 	door_bridges.resize(0)
 	door_ends.resize(0)
+	biomes.resize(0)
 	portal_room = NONE
 	portal_area = Rect2()
+	portal_open = false
 	_mouths.clear()
 	_shown.resize(0)
 	if had:
@@ -121,6 +134,11 @@ func opens_home(room: int) -> bool:
 	return room >= 0 and room < homes.size() and homes[room] != 0
 
 
+## The biome of room `room` (0 out of a world's map: the start biome's).
+func biome_of_room(room: int) -> int:
+	return biomes[room] if room >= 0 and room < biomes.size() else 0
+
+
 ## The world rectangle of door `door`'s mouth (laid by `lay`; empty before).
 func mouth_of(door: int) -> Rect2:
 	return _mouths[door] if door >= 0 and door < _mouths.size() else Rect2()
@@ -141,28 +159,30 @@ func lay(world: BiomeWorld, grid: RoomGrid) -> void:
 
 ## Count `party` (the wizards) at the doors of the rooms not yet open, `life` the rooms' state
 ## (`rooms()` of them, whose bridges' places follow), tell the view what changed, and return the room
-## whose door every standing wizard is at, free to open (a gate not held), or NONE.
-func count_doors(party: Array[Node2D], life: RoomLife) -> int:
-	var standing: int = 0
-	var held: bool = false
-	for wizard: Node2D in party:
-		var actor := wizard as Actor if is_instance_valid(wizard) else null
-		if actor == null:
-			continue
-		if not actor.is_downed():
-			standing += 1
-		if life != null and life.has(actor.room, RoomLife.SEALED):
-			held = true
+## whose door every standing wizard of its biome is at, free to open (a gate not held), or NONE.
+## `biome_of` (a callable of an `Actor`: its biome, or NONE for none) says where each wizard counts
+## (open-world OW12); none given, every wizard counts at every door.
+func count_doors(party: Array[Node2D], life: RoomLife, biome_of: Callable = Callable()) -> int:
 	var found: int = NONE
 	for door in doors():
 		var room: int = door_rooms[door]
+		var biome: int = biome_of_room(room)
 		var at_door: int = life.rooms() + door_bridges[door] if life != null else NONE
+		var standing: int = 0
+		var held: bool = false
 		var gathered: int = 0
 		for wizard: Node2D in party:
 			var actor := wizard as Actor if is_instance_valid(wizard) else null
+			if actor == null or (biome_of.is_valid() and int(biome_of.call(actor)) != biome):
+				continue
+			if life != null and life.has(actor.room, RoomLife.SEALED):
+				held = true
+			if actor.is_downed():
+				continue
+			standing += 1
 			# On its bridge, or on the lip of its room outside the shut mouth (the room's place
 			# reaches past its socket; nobody is further in before it opens).
-			if actor != null and not actor.is_downed() and (actor.room == at_door or (actor.room == room and not is_open(room) and mouth_of(door).grow(LIP_REACH).has_point(actor.local_place()))):
+			if actor.room == at_door or (actor.room == room and not is_open(room) and mouth_of(door).grow(LIP_REACH).has_point(actor.local_place())):
 				gathered += 1
 		var gate_held: bool = rules[room] == RULE_GATE and held
 		if not is_open(room):
@@ -197,30 +217,62 @@ func open(room: int, grid: RoomGrid) -> void:
 		_tell(door, _rule_name(rules[room]), mouth_of(door), maxi(last, 0) & 15, (maxi(last, 0) >> 4) & 15, false, true)
 
 
-## The portal home opens in room `room`, its floor centred on `middle` (once: a second is ignored).
+## The portal home opens in room `room`, its floor centred on `middle` (once: a second is ignored; a
+## last gate placed shut there opens where it was placed).
 func open_portal(room: int, middle: Vector2) -> void:
+	if portal_room != NONE:
+		if portal_room == room:
+			portal_open = true
+		return
+	portal_room = room
+	portal_area = Rect2(middle - PORTAL_SIZE * 0.5, PORTAL_SIZE)
+	portal_open = true
+
+
+## The last gate placed shut in room `room`, its floor centred on `middle` (open-world OW12): shown,
+## counted by nobody, until `open_portal` opens it. Nothing when a portal stands already.
+func place_portal(room: int, middle: Vector2) -> void:
 	if portal_room != NONE:
 		return
 	portal_room = room
 	portal_area = Rect2(middle - PORTAL_SIZE * 0.5, PORTAL_SIZE)
+	portal_open = false
 
 
-## True while the portal home stands, a standing wizard is there and every one stands in it (where
-## its own body is): the run is won. The view is told who is gathered.
-func count_portal(party: Array[Node2D]) -> bool:
+## True while the portal home stands open, a standing wizard is there and every one stands in it
+## (where its own body is): the run is won (a last gate: every standing wizard of its biome, `counts`
+## a callable of an `Actor`, true for one counted; none given, every one). The view is told who is
+## gathered (a shut last gate: held, lamps for whom it counts).
+func count_portal(party: Array[Node2D], counts: Callable = Callable()) -> bool:
 	if portal_room == NONE:
 		return false
 	var standing: int = 0
 	var gathered: int = 0
 	for wizard: Node2D in party:
 		var actor := wizard as Actor if is_instance_valid(wizard) else null
+		if actor == null or actor.is_downed() or (counts.is_valid() and not bool(counts.call(actor))):
+			continue
+		standing += 1
+		if portal_open and portal_area.has_point(actor.local_place()):
+			gathered += 1
+	_tell(doors(), RoomKind.DOOR_PORTAL_HOME, portal_area, gathered, standing, not portal_open, portal_open)
+	return portal_open and standing > 0 and gathered == standing
+
+
+## True when every standing wizard of `party` stands in the open portal home (one at least), none
+## still materializing there (one brought in by the last gate is seen arriving before the run ends).
+func all_in_portal(party: Array[Node2D]) -> bool:
+	if portal_room == NONE or not portal_open:
+		return false
+	var standing: int = 0
+	for wizard: Node2D in party:
+		var actor := wizard as Actor if is_instance_valid(wizard) else null
 		if actor == null or actor.is_downed():
 			continue
 		standing += 1
-		if portal_area.has_point(actor.local_place()):
-			gathered += 1
-	_tell(doors(), RoomKind.DOOR_PORTAL_HOME, portal_area, gathered, standing, false, true)
-	return standing > 0 and gathered == standing
+		if not portal_area.has_point(actor.local_place()) or actor.is_spawning():
+			return false
+	return standing > 0
 
 
 ## After a snapshot was restored: the view forgets every door, to draw each as it stands when told it
@@ -231,10 +283,11 @@ func rebuild_derived() -> void:
 
 
 ## Tell the view every door and the portal as they stand now, opening nothing (after a restore, which
-## may stand still for a while: a boss's intro, a pause).
-func tell_all(party: Array[Node2D], life: RoomLife) -> void:
-	count_doors(party, life)
-	count_portal(party)
+## may stand still for a while: a boss's intro, a pause; `biome_of` and `counts` as `count_doors`'s
+## and `count_portal`'s).
+func tell_all(party: Array[Node2D], life: RoomLife, biome_of: Callable = Callable(), counts: Callable = Callable()) -> void:
+	count_doors(party, life, biome_of)
+	count_portal(party, counts)
 
 
 static func _rule_name(rule: int) -> StringName:

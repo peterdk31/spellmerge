@@ -25,7 +25,9 @@ extends "res://tests/support/screenshot.gd"
 ## The bots page a boss's intro on as a player's A would (`boss_intro_next_requested`, seat 0), and
 ## `--direct` plays the direct way (open-world OW11b's timed runs): the bots go for the bosses still
 ## standing alone, fighting what stands on the way (bench/bots/bot.gd, `direct`); without it they clear
-## every fight they can reach, the full exploring run.
+## every fight they can reach, the full exploring run. A world of several biomes ends through the last
+## gate (open-world OW12): once every boss is down the bots walk into the start biome's portal home,
+## the rest brought in, and the run's end (`run_ended`) ends the playtest.
 ##
 ## `--sturdy` heals the standing wizards every half second: a playtest looks for rough edges on the way
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
@@ -161,7 +163,7 @@ func take() -> void:
 	_events.connect("room_cleared", _on_room_cleared)
 	_events.connect("player_downed", func(p: int) -> void: _downs += 1; _downs_by[clampi(p, 0, 3)] += 1; _say("downed P%d" % (p + 1)))
 	_events.connect("player_revived", func(p: int, r: int) -> void: _say("revived P%d by P%d" % [p + 1, r + 1]))
-	_events.connect("run_ended", func(victory: bool) -> void: _say("run ended, victory %s" % victory); _ended = 1 if victory else 0)
+	_events.connect("run_ended", func(victory: bool) -> void: _say("run ended, victory %s, at %.0f game s" % [victory, float(_ticks - _run_tick) / 60.0]); _ended = 1 if victory else 0)
 	_events.connect("rewards_waiting_changed", _on_rewards)
 	_events.connect("hit_landed", _on_hit_landed)
 	_events.connect("boss_intro_opened", func(_a: int, _n: String, _l: String, _i: Resource, page: int, _f: bool) -> void: _intro_page = page; _intro_wait = 150; _queue_shot("boss_intro"))
@@ -331,9 +333,14 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		# A world of several biomes (open-world OW11b) is won once every biome's boss is down.
 		var joins: WorldJoins = _flow.get("world_joins") as WorldJoins
 		_say("boss of biome %d down at %.0f game s" % [map.biome_of(room), float(_ticks - _run_tick) / 60.0])
-		if joins == null or joins.all_bosses_down(life):
+		if joins == null or joins.joins() == 0:
 			_boss_cleared = true
 			_ended = 1
+		elif joins.all_bosses_down(life):
+			# A world's run ends through the last gate (open-world OW12): the bots walk into it and
+			# the run's end (`run_ended`) ends the playtest.
+			_boss_cleared = true
+			_say("every boss down at %.0f game s: to the last gate" % (float(_ticks - _run_tick) / 60.0))
 	_say("cleared room %d after %.1f s" % [room, float(_ticks - int(_started_at.get(room, _ticks))) / 60.0])
 
 

@@ -59,9 +59,10 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## the rule `relic_slots` and the frames' commands with `relic_wear_requested` and
 ## `relic_off_requested`, `InputFrame.VERSION` 18, the relic slots of the owner's of 2026-12-07; 24:
 ## the frames' commands with `dev_give_requested` and `dev_spawn_requested`, `InputFrame.VERSION` 19,
-## the developer menu of the owner's of 2026-12-09).
+## the developer menu of the owner's of 2026-12-09; 25: the frames' commands with
+## `boss_join_requested`, `InputFrame.VERSION` 20, a boss gate's invitation of open-world OW12).
 ## A replay of another format is refused.
-const FORMAT: int = 24
+const FORMAT: int = 25
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

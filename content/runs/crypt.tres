@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RunDefinition" load_steps=35 format=3]
+[gd_resource type="Resource" script_class="RunDefinition" load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://core/base/run_definition.gd" id="1_run"]
 [ext_resource type="Script" path="res://core/base/map_rules.gd" id="2_rules"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://core/base/map_style.gd" id="7_style"]
 [ext_resource type="Script" path="res://core/base/gate_rule.gd" id="8_gate"]
 [ext_resource type="Script" path="res://core/base/world_rules.gd" id="9_world"]
+[ext_resource type="Script" path="res://core/base/run_rule_change.gd" id="10_change"]
 
 [sub_resource type="Resource" id="fights"]
 script = ExtResource("3_kind")
@@ -294,6 +295,8 @@ hidden_least = 1
 hidden_most = 2
 rest_kind = &"rest"
 biomes_held = 2
+depth_step = 0.25
+boss_step = 0.25
 
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")
@@ -312,6 +315,13 @@ script = ExtResource("4_scaling")
 per_depth = SubResource("per_depth")
 per_player = SubResource("per_player")
 
+[sub_resource type="Resource" id="unlock_lower_vaults"]
+script = ExtResource("10_change")
+flag = &"world_lower_vaults"
+target = 14
+how = 1
+amount = 1.0
+
 [resource]
 script = ExtResource("1_run")
 id = &"crypt"
@@ -319,3 +329,4 @@ display_name = "The Crypt"
 biomes = Array[ExtResource("2_rules")]([SubResource("crypt"), SubResource("deep_vaults"), SubResource("lower_vaults")])
 world = SubResource("world")
 scaling = SubResource("scaling")
+changes = Array[ExtResource("10_change")]([SubResource("unlock_lower_vaults")])

@@ -199,6 +199,9 @@ const HUB_ROOM_ID: StringName = &"hub"
 ## room's middle), and how much clear ground round its middle it wants.
 const ZONE_PORTAL: StringName = &"portal"
 const PORTAL_GROUND: float = 16.0
+## How far from the last gate's middle each brought wizard is put (open-world OW12; inside its floor,
+## `GatherDoors.PORTAL_SIZE`).
+const LAST_GATE_SPREAD: float = 10.0
 ## The fills a room is opened for on its first entering (`special_room_opened`): a shop, a fountain
 ## and a Spellmerger (RL6b).
 const SPECIAL_FILLS: Array[StringName] = [RoomKind.FILL_SHOP, RoomKind.FILL_FOUNTAIN, RoomKind.FILL_MERGER]
@@ -358,6 +361,11 @@ var water_gates: WaterGates = WaterGates.new()
 var build_gates: BuildGates = BuildGates.new()
 ## The teleports from the held Y map and their hints (the owner, 2026-11-19; `MapTeleport`).
 var teleports: MapTeleport = MapTeleport.new()
+## A biome's boss gate's invitation to the wizards it did not bring in (open-world OW12, decision 17,
+## `BossJoins`): the prompt and the teleport in, until the seal.
+var boss_joins: BossJoins = BossJoins.new()
+## Each biome's scale, fixed as it is first entered (open-world OW12, decision 16, `WorldScaling`).
+var world_scaling: WorldScaling = WorldScaling.new()
 ## A biome's secret runes: the secret rooms reached by a rune, no bridge (the owner, 2026-11-20;
 ## `SecretRunes`).
 var runes: SecretRunes = SecretRunes.new()
@@ -434,6 +442,7 @@ func _ready() -> void:
 	water_gates.events = events
 	build_gates.events = events
 	teleports.events = events
+	boss_joins.events = events
 	runes.events = events
 	joins.events = events
 	world_joins.events = events
@@ -450,6 +459,7 @@ func _ready() -> void:
 	events.listen(&"boss_intro_next_requested", _on_boss_intro_next_requested)
 	events.listen(&"all_cards_requested", _on_all_cards_requested)
 	events.listen(&"map_teleport_requested", _on_map_teleport_requested)
+	events.listen(&"boss_join_requested", _on_boss_join_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
 	events.enemy_died.connect(_on_enemy_died)
@@ -1969,6 +1979,9 @@ func _clear_run() -> void:
 	runes.clear()
 	teleports.forget()
 	teleports.waiting.fill(MapTeleport.NONE)
+	boss_joins.clear()
+	boss_joins.forget()
+	world_scaling.clear()
 	joins.clear()
 	if world_joins.joins() > 0:
 		world_joins.clear()
@@ -2086,6 +2099,9 @@ func _lay_biome(into: Node2D) -> bool:
 	world_joins.begin(biome.map, _is_boss_room)
 	world_joins.lay(biome, projectiles.grid() if projectiles != null else null)
 	world_joins.tell(biome, true)
+	world_scaling.begin(biome.map)
+	boss_joins.clear()
+	_place_last_gate()
 	if projectiles != null:
 		life.tell_seals(projectiles.grid())
 		_add_camera_over(into, biome.area())
@@ -2484,16 +2500,17 @@ func _step_biome(delta: float) -> bool:
 				_call_room_spawning(room, delta)
 			_check_biome_room(room)
 	_teleports_waiting()
-	var gated: int = gates.count_doors(_wizards, life)
+	var gated: int = gates.count_doors(_wizards, life, _wizard_biome)
 	if gated != GatherDoors.NONE and _ready_to_move_all(_gate_spots(gated)):
 		_open_gate(gated)
+	_step_boss_joins(delta)
 	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
 	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies(), _ready_to_move)
 	passed_gates.follow(locks)
 	water_gates.follow(passed_gates, projectiles.grid() if projectiles != null else null)
 	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(), _enemies)
 	teleports.tell(get_wizard, _driven_bodies(), biome, life)
-	if gates.count_portal(_wizards):
+	if _count_portal():
 		_take_portal_home()
 		return true
 	life.wake(actors, projectiles)
@@ -2512,9 +2529,11 @@ func _on_floor(actor: Actor) -> bool:
 func _gate_held(room: int) -> bool:
 	if gates.rule_of(room) != GatherDoors.RULE_GATE:
 		return false
+	var of_biome: int = gates.biome_of_room(room)
 	for wizard: Node2D in _wizards:
 		var other := wizard as Actor if is_instance_valid(wizard) else null
-		if other != null and other.room >= 0 and life.has(other.room, RoomLife.SEALED):
+		# Only a sealed fight of its own biome holds it (open-world OW12, as `GatherDoors.count_doors`).
+		if other != null and other.room >= 0 and life.has(other.room, RoomLife.SEALED) and _wizard_biome(other) == of_biome:
 			return true
 	return false
 
@@ -2528,21 +2547,28 @@ func _gate_held(room: int) -> bool:
 func _enter_from_void(room: int) -> void:
 	gates.open(room, projectiles.grid() if projectiles != null else null)
 	_enter_biome_room(room)
+	if gates.rule_of(room) == GatherDoors.RULE_GATE and world_joins.joins() > 0:
+		# The boss's gate opened from the void invites the rest as an opening at its doors does (a
+		# world's: a run of one biome's gate brings everyone, as always).
+		boss_joins.open(room)
 
 
-## Every standing wizard is at a door of gated room `room` (and a gate is not held): it opens and the
-## party comes in onto its player spawns, each at its seat's (connected biomes CB7): a gather door's
-## standing wizards, the gate's everyone, downed or far away (decision 25). A standing one is
-## protected for a moment, as a wizard coming into a row run's room is; a downed one stays down for a
-## teammate's revive. The room is entered at once (its fight starts and seals, its boss's intro opens).
+## Every standing wizard of its biome is at a door of gated room `room` (and a gate is not held): it
+## opens and they come in onto its player spawns, each at its seat's (connected biomes CB7): a gather
+## door's standing wizards, the gate's its biome's, downed too (decision 25). Nobody of another biome
+## is moved (open-world OW12, decision 17): the boss's gate invites them (`BossJoins`, the prompt). A
+## standing one is protected for a moment, as a wizard coming into a row run's room is; a downed one
+## stays down for a teammate's revive. The room is entered at once (its fight starts and seals, its
+## boss's intro opens).
 func _open_gate(room: int) -> void:
 	var everyone: bool = gates.rule_of(room) == GatherDoors.RULE_GATE
+	var of_biome: int = gates.biome_of_room(room)
 	gates.open(room, projectiles.grid() if projectiles != null else null)
 	var places: RoomPlaces = biome.room_places(room)
 	var middle: Vector2 = biome.room_rect(room).get_center()
 	for wizard: Node2D in _wizards:
 		var actor := wizard as Actor if is_instance_valid(wizard) else null
-		if actor == null or (actor.is_downed() and not everyone):
+		if actor == null or (actor.is_downed() and not everyone) or _wizard_biome(actor) != of_biome:
 			continue
 		var seat: int = _seat_of(actor)
 		var at: Vector2 = places.player_spawns[seat] if places != null and seat >= 0 and seat < places.player_spawns.size() else middle
@@ -2556,6 +2582,9 @@ func _open_gate(room: int) -> void:
 			hero.protect(DownedScript.JOIN_PROTECTION)
 	if not life.has(room, RoomLife.ENTERED):
 		_enter_biome_room(room)
+	if everyone and world_joins.joins() > 0:
+		# A world's boss gate invites the wizards of other biomes (a run of one biome has none).
+		boss_joins.open(room)
 
 
 ## Where a gather door's opening puts the wizards (`_open_gate`): its room's player spawns and its
@@ -2586,6 +2615,9 @@ func _take_portal_home() -> void:
 ## the first group spawns in, its mouths seal, `room_start` on the wizards in it); a room with no fight
 ## is cleared at once.
 func _enter_biome_room(room: int) -> void:
+	# A biome first entered fixes its scale (open-world OW12, decision 16): before its fight stands.
+	if biome.map != null:
+		world_scaling.fix(biome.map.biome_of(room), world_joins.bosses_down(life), biome.map)
 	life.set_flag(room, RoomLife.ENTERED, true)
 	if party_map.enter(room, biome.map):
 		_tell_seen(false)
@@ -2692,10 +2724,12 @@ func _call_room_spawning(room: int, delta: float) -> void:
 func _scale_for(room: int) -> void:
 	if events == null or room < 0 or room >= life.rooms():
 		return
+	# Its biome's scale (open-world OW12, decision 16: fixed at its first entry; 1 in a run of one biome).
+	var world_scale: float = world_scaling.scale_of(biome.map.biome_of(room)) if biome.map != null else 1.0
 	if life.fights[room].scale > 0.0:
-		events.run_room_scaled.emit(life.fights[room].scale)
+		events.run_room_scaled.emit(life.fights[room].scale * world_scale)
 	if life.fights[room].level > 0.0:
-		events.run_room_leveled.emit(life.fights[room].level)
+		events.run_room_leveled.emit(life.fights[room].level * world_scale)
 
 
 ## Room `room`'s fight is over when its queue is empty and nothing it must beat stands in it (an
@@ -2727,10 +2761,19 @@ func _clear_biome_room(room: int) -> void:
 			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))
 	_drop_keys(room)
 	_follow_joins()
-	# A world's run ends at the portal home of the last biome's boss to fall (open-world OW11b; the
-	# last gate is OW12); a run of one biome at its boss's, as always.
-	if gates.opens_home(room) and (world_joins.joins() == 0 or world_joins.all_bosses_down(life)):
-		_open_portal_home(room)
+	if world_joins.joins() == 0:
+		# A run of one biome ends at its boss's portal home, as always.
+		if gates.opens_home(room):
+			_open_portal_home(room)
+	elif world_joins.all_bosses_down(life) and world_joins.last_gate_room() != WorldJoins.NONE:
+		# A world's run ends through the last gate (open-world OW12): the start biome's boss room's
+		# portal home, open once every biome's boss is down, wherever the last one fell.
+		var last: int = world_joins.last_gate_room()
+		if gates.portal_room == last:
+			# Placed shut as the world began: it opens where it stands.
+			gates.open_portal(last, gates.portal_area.get_center())
+		else:
+			_open_portal_home(last)
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop
@@ -2795,12 +2838,156 @@ func _drop_keys(room: int) -> void:
 ## Room `room`, cleared, opens the portal home on its floor (connected biomes CB7): at its zone
 ## `ZONE_PORTAL` when its template has one, else at its middle, on the nearest clear ground.
 func _open_portal_home(room: int) -> void:
+	gates.open_portal(room, _portal_middle(room))
+
+
+## Where room `room`'s portal home stands: its zone `ZONE_PORTAL` when its template has one, else its
+## middle, on the nearest clear ground.
+func _portal_middle(room: int) -> Vector2:
 	var places: RoomPlaces = biome.room_places(room)
 	var zone: Rect2 = places.zone(ZONE_PORTAL) if places != null else Rect2()
 	var middle: Vector2 = zone.get_center() if zone.has_area() else biome.room_rect(room).get_center()
 	if projectiles != null and world != null:
 		middle = _world_local(projectiles.grid().nearest_ground(_world_global(middle), PORTAL_GROUND))
-	gates.open_portal(room, middle)
+	return middle
+
+
+# --- The run's end and the boss's invitation in a world (open-world OW12) ---------------------
+
+## The last gate placed shut as a world of more than one biome begins (open-world OW12,
+## docs/milestones/open-world.md, "C. The world"): the start biome's boss room's portal home, shown
+## shut (`GatherDoors.place_portal`) until every biome's boss is down. Until a real last boss exists
+## (M6) the last gate is that portal. A run of one biome has none: its boss's portal opens as always.
+func _place_last_gate() -> void:
+	var room: int = world_joins.last_gate_room()
+	if world_joins.joins() == 0 or room == WorldJoins.NONE or not gates.opens_home(room):
+		return
+	gates.place_portal(room, _portal_middle(room))
+
+
+## The biome wizard `actor` counts in (open-world OW12: a gather door, the gate and the last gate
+## count their own biome's wizards): its room's, its bridge's (a join between two biomes: none), else,
+## off every piece (a Void Step's wearer), the biome whose area holds it, else WorldJoins.NONE. A run of
+## one biome: always the start biome's.
+func _wizard_biome(actor: Actor) -> int:
+	var map: BiomeMap = biome.map
+	if map == null or actor == null or map.biome_count() <= 1:
+		return 0
+	var place: int = actor.room
+	if place >= 0 and place < map.rooms():
+		return map.biome_of(place)
+	if place >= map.rooms() and place - map.rooms() < map.bridges():
+		var bridge: int = place - map.rooms()
+		var near: int = map.biome_of(map.end_room(bridge, 0))
+		return near if near == map.biome_of(map.end_room(bridge, 1)) else WorldJoins.NONE
+	var at: Vector2 = actor.local_place()
+	for of_biome in map.biome_count():
+		if biome.biome_area(of_biome).grow(BiomeWorld.MARGIN).has_point(at):
+			return of_biome
+	return WorldJoins.NONE
+
+
+## True for a wizard the portal home counts (`GatherDoors.count_portal`): one of its room's biome
+## (open-world OW12: the last gate waits for its own biome's wizards and brings the rest).
+func _last_gate_counts(actor: Actor) -> bool:
+	return _wizard_biome(actor) == gates.biome_of_room(gates.portal_room)
+
+
+## The portal home counted (Flow's step): true when the run is won. In a run of one biome every
+## standing wizard walks in, as always. In a world the last gate (open-world OW12) counts its own
+## biome's standing wizards; once every one of them stands in it, every other standing wizard is
+## brought into it from anywhere (another biome, a rest room), its target laid first, unless a sealed
+## fight holds one (decision 25: never pulled out of a fight); the run is won once all stand in it,
+## the brought ones done materializing (`GatherDoors.all_in_portal`).
+func _count_portal() -> bool:
+	if world_joins.joins() == 0:
+		return gates.count_portal(_wizards)
+	if not gates.count_portal(_wizards, _last_gate_counts):
+		return false
+	if gates.all_in_portal(_wizards):
+		return true
+	_bring_to_last_gate()
+	return false
+
+
+## Every standing wizard not in the open last gate brought into it (`MapTeleport.arrive`: it
+## materializes there, `wizard_teleported` told), each at its seat's spot round the portal's middle,
+## once every piece round each spot is laid (OW10a's two steps) and no standing wizard is in a sealed
+## fight. Downed wizards stay where they lie.
+func _bring_to_last_gate() -> void:
+	var spots := PackedVector2Array()
+	for wizard: Node2D in _wizards:
+		var actor := wizard as Actor if is_instance_valid(wizard) else null
+		if actor == null or actor.is_downed() or actor.is_leaving() or actor.is_dying():
+			continue
+		if actor.room >= 0 and life.has(actor.room, RoomLife.SEALED):
+			return
+		if not gates.portal_area.has_point(actor.local_place()):
+			spots.append(_last_gate_spot(_seat_of(actor)))
+	# None to bring (only some still materializing in it): the run ends once they stand.
+	if spots.is_empty() or not _ready_to_move_all(spots):
+		return
+	for wizard: Node2D in _wizards:
+		var actor := wizard as Actor if is_instance_valid(wizard) else null
+		if actor == null or actor.is_downed() or actor.is_leaving() or actor.is_dying() or gates.portal_area.has_point(actor.local_place()):
+			continue
+		var seat: int = _seat_of(actor)
+		var at: Vector2 = _last_gate_spot(seat)
+		if projectiles != null and world != null:
+			at = _world_local(projectiles.grid().nearest_ground(_world_global(at), actor.wall_radius()))
+		MapTeleport.arrive(seat, actor, at, events)
+
+
+## Where seat `seat`'s wizard is brought into the last gate: a corner of a small square round the
+## portal's middle (inside its floor, PORTAL_SIZE).
+func _last_gate_spot(seat: int) -> Vector2:
+	var corner: int = clampi(seat, 0, 3)
+	return gates.portal_area.get_center() + Vector2(float(corner % 2) * 2.0 - 1.0, float(corner / 2) * 2.0 - 1.0) * LAST_GATE_SPREAD
+
+
+## Seat `player` takes its boss gate's invitation (`boss_join_requested`, a command; open-world OW12,
+## decision 17): kept when it is offered (`BossJoins.take`), refused after the seal; its wizard is
+## moved in by Flow's step once its spot is laid (`_step_boss_joins`).
+func _on_boss_join_requested(player: int) -> void:
+	if mode != MODE_RUN or state != State.RUNNING or biome.map == null or player < 0 or player >= PLAYER_SLOTS:
+		return
+	boss_joins.take(player, _may_join_boss)
+
+
+## True when seat `seat` may take its boss gate's invitation now: its own wizard standing, driven and
+## in no fight (`MapTeleport.may_go`), not in the boss's room already.
+func _may_join_boss(seat: int) -> bool:
+	var wizard := get_wizard(seat) as Actor
+	if wizard == null or not is_instance_valid(wizard) or wizard.room == boss_joins.room:
+		return false
+	return MapTeleport.may_go(wizard, _driven_bodies()[seat], life, biome.map)
+
+
+## The boss gate's invitation's tick (open-world OW12): the seal comes nearer; each wish taken is made
+## once its spot in the boss's room is laid (the seat's player spawn there, else the room's middle,
+## on clear ground; a wizard that may no longer go is let go); each seat told its offer.
+func _step_boss_joins(delta: float) -> void:
+	if boss_joins.room == BossJoins.NONE:
+		boss_joins.tell(_may_join_boss)
+		return
+	for seat in BossJoins.SEATS:
+		if boss_joins.wanted[seat] == 0:
+			continue
+		var wizard := get_wizard(seat) as Actor
+		if wizard == null or not _may_join_boss(seat):
+			boss_joins.drop(seat)
+			continue
+		var places: RoomPlaces = biome.room_places(boss_joins.room)
+		var spot: Vector2 = places.player_spawns[seat] if places != null and seat < places.player_spawns.size() else biome.room_rect(boss_joins.room).get_center()
+		if not _ready_to_move(spot):
+			continue
+		var at: Vector2 = spot
+		if projectiles != null and world != null:
+			at = _world_local(projectiles.grid().nearest_ground(_world_global(spot), wizard.wall_radius()))
+		MapTeleport.arrive(seat, wizard, at, events)
+		boss_joins.drop(seat)
+	boss_joins.step(delta)
+	boss_joins.tell(_may_join_boss)
 
 
 ## What is where in the room a body of `room` stands in: a biome's room's (its places in the world),
@@ -2836,7 +3023,8 @@ func _rebuild_biome() -> void:
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()
 	_retell_grid()
-	gates.tell_all(_wizards, life)
+	gates.tell_all(_wizards, life, _wizard_biome, _last_gate_counts if world_joins.joins() > 0 else Callable())
+	boss_joins.forget()
 	locks.tell_all(true)
 	passed_gates.tell_all(true)
 	runes.tell_all(biome.map, locks)

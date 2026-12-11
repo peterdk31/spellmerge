@@ -6,7 +6,9 @@ extends Resource
 ## (`target`): a kind rule's weight, limit, least or chance, a biome map's room counts, fights on
 ## the way or scaling depth, a map style's weight (connected biomes CB5; the row map's depth and
 ## width went with it, CB8), a scaling factor (a curve's start or end), or a run stat (`RunStats`,
-## connected biomes CB10), set to, raised by or multiplied by `amount` (`how`). A sub-resource of
+## connected biomes CB10), or how many biomes the run's world holds (`WorldRules.biomes_held`;
+## open-world OW12, decision 18: "the world grows with progress"), set to, raised by or multiplied
+## by `amount` (`how`). A sub-resource of
 ## `RunDefinition.changes`, applied in their order (`RunDefinition.changed_by`).
 ##
 ## The flags in effect are the host's (core/sim/run_unlocks.gd: worked out from the save of the
@@ -45,6 +47,10 @@ enum Target {
 	## A run stat (`stat`, a row of `RunStats.ROWS`; connected biomes CB10): every player's, before
 	## their relics.
 	RUN_STAT,
+	## How many of its biomes the run's world holds (`WorldRules.biomes_held`; open-world OW12,
+	## decision 18: an unlock adds a biome to the next world). The run's, naming no biome; 0 there
+	## (all) is read as how many it lists.
+	BIOMES_HELD,
 }
 
 ## How `amount` changes the number.
@@ -131,6 +137,11 @@ func is_scale_target() -> bool:
 	return SCALE_MEMBERS.has(target)
 
 
+## True for a target of the run's world (`WorldRules`).
+func is_world_target() -> bool:
+	return target == Target.BIOMES_HELD
+
+
 ## True for a target of a run stat (`stat`).
 func is_stat_target() -> bool:
 	return target == Target.RUN_STAT
@@ -154,14 +165,20 @@ func changed(value: float) -> float:
 	return amount
 
 
-## Change a run's `biomes` and `scaling` (a copy's, `RunDefinition.copied`: never the registry's)
-## as it says, and return the scaling (a scaling target on a run with none, or no such curve, makes
-## one at 1 first). A kind target changes every line of its kind in the biomes it names; a target
+## Change a run's `biomes`, `scaling` and `world` (a copy's, `RunDefinition.copied`: never the
+## registry's) as it says, and return the scaling (a scaling target on a run with none, or no such
+## curve, makes one at 1 first). A world target changes `world` in place (none: nothing; its
+## `biomes_held` kept between 1 and the biomes listed). A kind target changes every line of its kind in the biomes it names; a target
 ## that names nothing there changes nothing (`problems` says so). A run stat's target changes
 ## neither (`as_stat_change`). It takes the definition's parts, never the definition, so the two
 ## scripts never name each other.
-func apply_to(biomes: Array[MapRules], scaling: RunScaling) -> RunScaling:
+func apply_to(biomes: Array[MapRules], scaling: RunScaling, world: WorldRules = null) -> RunScaling:
 	if is_stat_target():
+		return scaling
+	if is_world_target():
+		if world != null:
+			var held: int = world.held(biomes.size())
+			world.biomes_held = clampi(roundi(changed(float(held))), 1, maxi(biomes.size(), 1))
 		return scaling
 	if is_scale_target():
 		var names: Array = SCALE_MEMBERS[target]
@@ -219,6 +236,10 @@ func problems(biomes: Array[MapRules], what: String) -> PackedStringArray:
 		return found
 	if stat != &"":
 		found.append("%s: it changes no run stat, so it names none." % named)
+	if is_world_target():
+		if biome != &"" or kind != &"" or style != &"":
+			found.append("%s: it changes the run's world, so it names no biome, kind or style." % named)
+		return found
 	if is_scale_target():
 		if biome != &"" or kind != &"" or style != &"":
 			found.append("%s: it changes the run's scaling, so it names no biome, kind or style." % named)

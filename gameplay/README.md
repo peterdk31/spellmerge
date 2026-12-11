@@ -132,6 +132,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `map_frame_shown`, `map_pick_shown` | `feel` (view only) | `hud` |
 | `teleport_rooms_shown`, `teleport_reason_shown` | `flow` (view only) | `hud` |
 | `wizard_teleported` | `flow` | `feel` |
+| `boss_join_requested` | HUD (a command; open-world OW12) | `flow` |
+| `boss_join_offered` | `flow` (view only) | `hud` |
 | `join_held` | `flow` (view only) | `hud` |
 | `door_vote_requested` | HUD | `flow` |
 | `pause_requested` | HUD | `run` |

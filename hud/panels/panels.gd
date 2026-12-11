@@ -101,6 +101,11 @@ extends CanvasLayer
 ##   (`stone_prompts.gd`, node Root/StonePrompts, made here, in the item hints' look). No line at the
 ##   top of the screen says so (the owner, 2026-12-03, hub awakening HA-N: the old "Everyone into the
 ##   circle" line was a developer's text).
+## - The boss's invitation (open-world OW12, decision 17): a seat offered to join a boss fight its
+##   gate opened without it (`boss_join_offered`) is shown "<glyph> to join the boss" in its own view,
+##   a bar draining to the seal under it (`boss_join_prompts.gd`, node Root/BossJoinPrompts, made
+##   here); its `take` with no menu open sends the command `boss_join_requested`, before anything else
+##   A would do there. While the boss's intro is open A is the intro's.
 ## - The reward menus (`hud/menus/reward/`, nodes Root/Reward1 to Root/Reward4, made here;
 ##   connected biomes CB10): a seat's offer not yet picked, "pick 1 of 3". It never opens by itself
 ##   (the owner, 2026-11-19): a present seat's reward lies as an item in the cleared room, and A at
@@ -181,6 +186,9 @@ const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const PadLineScript := preload("res://hud/widgets/pad_line.gd")
 const ItemHintsScript := preload("res://hud/panels/item_hints.gd")
 const StonePromptsScript := preload("res://hud/panels/stone_prompts.gd")
+const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
+## How far under a seat's corner panel its boss's invitation prompt stands (Root's pixels).
+const UNDER_PANEL: float = 48.0
 const SpeechBoxScript := preload("res://hud/panels/speech_box.gd")
 const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
@@ -310,6 +318,10 @@ var _online_line: OnlineLineScript = null
 var _item_hints: ItemHintsScript = null
 ## The "<glyph> to begin" prompts over the hub's lit stone.
 var _stone_prompts: StonePromptsScript = null
+## The boss's invitation prompts (open-world OW12, `boss_join_prompts.gd`, node Root/BossJoinPrompts).
+var _boss_join_prompts: BossJoinPromptsScript = null
+## By seat, under its corner panel (`_under_panels`).
+var _under_panel: PackedVector2Array = PackedVector2Array()
 var _speech: SpeechBoxScript = null
 ## The pick on each seat's large map: a room to teleport to (the owner, 2026-11-19; `map_picker.gd`).
 var _map_picker: MapPickerScript = MapPickerScript.new()
@@ -538,6 +550,11 @@ func _ready() -> void:
 	root_control.add_child(_stone_prompts)
 	root_control.move_child(_stone_prompts, _item_hints.get_index() + 1)
 	_stone_prompts.bind(events, input)
+	_boss_join_prompts = BossJoinPromptsScript.new()
+	_boss_join_prompts.name = "BossJoinPrompts"
+	root_control.add_child(_boss_join_prompts)
+	root_control.move_child(_boss_join_prompts, _stone_prompts.get_index() + 1)
+	_boss_join_prompts.bind(events, input)
 	# The speech box: in the world's picture with the hints, over them.
 	_speech = SpeechBoxScript.new()
 	_speech.name = "SpeechBox"
@@ -675,6 +692,7 @@ func step_hints(delta: float) -> void:
 	# While the screen is split (connected biomes CB6) each hint follows its player's own view.
 	_item_hints.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels())
 	_speech.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	var picking: int = 0
 	var full: int = 0
@@ -724,6 +742,20 @@ func get_item_hints() -> ItemHintsScript:
 ## The run starter's prompts over the lit stone (for tests and screenshots).
 func get_stone_prompts() -> StonePromptsScript:
 	return _stone_prompts
+
+
+## By seat, the point under its corner panel where its prompts stand (Root's pixels; the boss's
+## invitation, `boss_join_prompts.gd`, in a picture not split). Written into one array kept.
+func _under_panels() -> PackedVector2Array:
+	_under_panel.resize(PLAYER_COUNT)
+	for player in PLAYER_COUNT:
+		var rect: Rect2 = _panels[player].get_rect()
+		_under_panel[player] = Vector2(rect.get_center().x, rect.end.y + UNDER_PANEL)
+	return _under_panel
+
+
+func get_boss_join_prompts() -> BossJoinPromptsScript:
+	return _boss_join_prompts
 
 
 ## The menus' focus sounds (for tests).
@@ -799,6 +831,10 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 					# of 2026-12-04); the stone still wants the seat's A, so an `accept` does nothing here.
 					if take_now:
 						events.run_requested.emit(player)
+				elif take_now and _boss_join_prompts.wants(player):
+					# The boss's invitation (open-world OW12): the seat's take teleports its wizard in,
+					# before anything else A would do where it stands, while the prompt shows.
+					events.boss_join_requested.emit(player)
 				elif take_now and _item_hints.item_of(player) >= 0:
 					events.item_take_requested.emit(player, _item_hints.item_of(player))
 				elif take_now and _item_hints.shelf_of(player) >= 0:

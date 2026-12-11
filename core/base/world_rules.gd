@@ -21,7 +21,15 @@ extends Resource
 ## - **The joins' bridges** (`longest_join`): the biome's walkways, as between any two of its rooms,
 ##   up to a walk of their own.
 ## - **How many biomes** (`biomes_held`): the world holds the first this many of the definition's
-##   biomes (0: all). Meta progression raises it (OW12, decision 18): a first world holds few.
+##   biomes (0: all). Meta progression raises it (OW12, decision 18: `RunRuleChange.Target.BIOMES_HELD`):
+##   a first world holds few.
+## - **A biome's scaling** (OW12, decision 16): a base from its depth in the world (main joins from the
+##   start biome: `depth_step` a join) plus `boss_step` for each biome's boss already down when a
+##   wizard first enters it, fixed then (Flow's `WorldScaling`, state), so it never shifts under the
+##   party (`biome_scale`). It multiplies the scale of each of the biome's fights (its foes' health
+##   and aim, `run_room_scaled`, `run_room_leveled`) over the scaling within the biome
+##   (`RunScaling`, as before). The start biome, entered with no boss down, is 1: a run of one biome
+##   is unchanged.
 
 ## The world styles (`style_weights`, by index).
 const STYLE_LONG: StringName = &"long"
@@ -46,11 +54,22 @@ const MOST_HIDDEN: int = 8
 @export_range(0, 2048, 32) var longest_join: float = 0.0
 ## How many of the definition's biomes the world holds, from the first (0, or more than it lists: all).
 @export_range(0, 8) var biomes_held: int = 0
+## A biome's scaling (decision 16, `biome_scale`): added for each main join between it and the start
+## biome, and for each biome's boss down as it is first entered.
+@export_range(0.0, 4.0, 0.05) var depth_step: float = 0.0
+@export_range(0.0, 4.0, 0.05) var boss_step: float = 0.0
 
 
 ## How many biomes a world of `count` listed biomes holds.
 func held(count: int) -> int:
 	return count if biomes_held <= 0 else mini(biomes_held, count)
+
+
+## The scale a biome `depth` main joins from the start biome, first entered with `bosses` biomes'
+## bosses down, multiplies its fights by (decision 16): 1, plus `depth_step` a join and `boss_step` a
+## boss.
+static func biome_scale(depth: int, bosses: int, of_depth_step: float, of_boss_step: float) -> float:
+	return 1.0 + of_depth_step * float(maxi(depth, 0)) + of_boss_step * float(maxi(bosses, 0))
 
 
 ## The style rolled by index into STYLES (`style_weights`).
@@ -62,7 +81,7 @@ static func style_at(index: int) -> StringName:
 ## from `content` and `shapes`, one line each (`name`: the run's): its numbers out of range; no style
 ## with a weight; more biomes held than MOST_BIOMES (fewer listed than `biomes_held`: all of them); no room kind `rest_kind`; a biome past the first whose
 ## start room is not of it, or with no template of it with two sockets (one kept for the main join,
-## one for the way on); a biome past the first that is the start room alone.
+## one for the way on); a biome past the first that is the start room alone; a scaling step below 0.
 func world_problems(biomes: Array[MapRules], content: RunContent, shapes: Dictionary, name: String) -> PackedStringArray:
 	var found := PackedStringArray()
 	if style_weights.size() != STYLES.size():
@@ -78,6 +97,8 @@ func world_problems(biomes: Array[MapRules], content: RunContent, shapes: Dictio
 		found.append("%s: hidden joins %d to %d; 0 or more, the least first, %d at most." % [name, hidden_least, hidden_most, MOST_HIDDEN])
 	if not (longest_join >= 0.0):
 		found.append("%s: world longest_join %s; 0 or more." % [name, longest_join])
+	if not (depth_step >= 0.0) or not (boss_step >= 0.0) or not is_finite(depth_step) or not is_finite(boss_step):
+		found.append("%s: world depth_step %s and boss_step %s; 0 or more." % [name, depth_step, boss_step])
 	if biomes_held < 0 or held(biomes.size()) > MOST_BIOMES:
 		found.append("%s: biomes_held %d; 0 (all) or more, %d at most held." % [name, biomes_held, MOST_BIOMES])
 	if not found.is_empty() or biomes.size() < 2:

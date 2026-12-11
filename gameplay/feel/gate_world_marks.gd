@@ -1,7 +1,8 @@
 extends Node2D
 ## The gates' need marks in the world (open-world OW4 follow-up, the owner's answer of 2026-12-10): a
-## small mark over each key door and rock, and over each gate's band across a bridge (open-world OW5
-## and OW5b: still water, thorn vines, a heavy block, a dark way, a hole), the same mark the Y map draws
+## small mark over each key door and rock, and in front of each gate's band across a bridge, on the
+## side it is come to from, clear of the band's own look (open-world OW5 and OW5b: still water, thorn
+## vines, a heavy block, a dark way, a hole; BAND_GAP), the same mark the Y map draws
 ## (`gate_marks.gd`: a key in brass, a gem in its element's tint, waves, thorns, a block, a lamp, a pit),
 ## dimmed while no seat holds what passes it, lit once any seat does, and gone once its gate is passed.
 ## What it shows is told by the bus (`key_door_shown`, `secret_rock_shown`, `gate_band_shown`: where
@@ -35,6 +36,10 @@ const Z: int = UnseenDarkScript.Z - 1
 ## How far over its door's middle a mark's middle stands (world pixels): just over a key door's
 ## padlock and its shackle, over a rock's middle.
 const LIFT: float = 12.0
+## How far in front of its band a band's mark stands, on the side it is come to from (world pixels
+## from the band's edge to the mark's), so it never hides the gate's own look (the redraw of
+## 2026-12-11).
+const BAND_GAP: float = 3.0
 ## How far a mark rises as it fades out (world pixels).
 const RISE: float = 4.0
 ## Seconds a mark takes to fade in or out, and to blend between dimmed and lit.
@@ -62,6 +67,8 @@ var _number: PackedInt32Array = PackedInt32Array()
 var _band_gate: Array[StringName] = []
 var _room: PackedInt32Array = PackedInt32Array()
 var _area: Array[Rect2] = []
+## By mark: where its middle stands from its area's middle (over a door or rock; in front of a band).
+var _offset: PackedVector2Array = PackedVector2Array()
 var _open: PackedByteArray = PackedByteArray()
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _light: PackedFloat32Array = PackedFloat32Array()
@@ -181,11 +188,14 @@ func _on_secret_rock_shown(rock: int, area: Rect2, _element: StringName, broken:
 
 ## A band is never open of itself: its mark goes as its gate is passed (`GateMarks.shows`). Its -1
 ## forgets its gate's bands; the next told are drawn as they stand (a restore tells them at once).
-func _on_gate_band_shown(band: int, gate: StringName, area: Rect2, _way: Vector2, _state: int, room: int) -> void:
-	_told(OVER_BAND, band, area, band < 0, room, gate)
+func _on_gate_band_shown(band: int, gate: StringName, area: Rect2, way: Vector2, _state: int, room: int) -> void:
+	var depth: float = absf(area.size.dot(way))
+	var half: float = float(GateMarksScript.MARK_SIDE) * 0.5
+	# The way runs toward the gated room: the mark stands on the other side, where it is come to from.
+	_told(OVER_BAND, band, area, band < 0, room, gate, -way * (depth * 0.5 + BAND_GAP + half))
 
 
-func _told(over: int, number: int, area: Rect2, open: bool, room: int, gate: StringName = &"") -> void:
+func _told(over: int, number: int, area: Rect2, open: bool, room: int, gate: StringName = &"", offset: Vector2 = Vector2(0.0, -LIFT)) -> void:
 	if number < 0:
 		_forget(over, gate)
 		_as_they_stand[over] = 1 if open else 0
@@ -199,11 +209,13 @@ func _told(over: int, number: int, area: Rect2, open: bool, room: int, gate: Str
 		_band_gate.append(gate)
 		_room.append(room)
 		_area.append(area)
+		_offset.append(offset)
 		_open.append(0)
 		_shown.append(0.0)
 		_light.append(0.0)
 	_room[at] = room
 	_area[at] = area
+	_offset[at] = offset
 	_open[at] = 1 if open else 0
 	if _as_they_stand[over] != 0:
 		_shown[at] = 1.0 if wants_shown(at) else 0.0
@@ -221,6 +233,7 @@ func _forget(over: int, gate: StringName = &"") -> void:
 		_band_gate.remove_at(at)
 		_room.remove_at(at)
 		_area.remove_at(at)
+		_offset.remove_at(at)
 		_open.remove_at(at)
 		_shown.remove_at(at)
 		_light.remove_at(at)
@@ -233,13 +246,14 @@ func _index_of(over: int, number: int, gate: StringName = &"") -> int:
 	return -1
 
 
-## Where mark `at`'s top-left corner is drawn: LIFT over its door's middle, risen as it fades out.
+## Where mark `at`'s top-left corner is drawn: LIFT over its door's or rock's middle, or in front of
+## its band, risen as it fades out.
 func corner_of(at: int) -> Vector2:
 	var area: Rect2 = _area[at]
 	var side: float = float(GateMarksScript.MARK_SIDE)
 	var rise: float = 0.0 if _open[at] == 0 and (marks == null or marks.shows(_room[at])) else RISE * (1.0 - _shown[at])
 	# At rest on whole pixels, as the art; rising, by sub-pixels (docs/STYLE.md, "Smooth").
-	var rest: Vector2 = (area.get_center() - Vector2(side * 0.5, side * 0.5 + LIFT)).round()
+	var rest: Vector2 = (area.get_center() + _offset[at] - Vector2(side * 0.5, side * 0.5)).round()
 	return rest - Vector2(0.0, rise)
 
 

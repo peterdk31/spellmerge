@@ -6,10 +6,12 @@ extends "res://tests/support/suite.gd"
 ## crossings up in `free_at`, and now looks the socket up once among the crossings that reach a free
 ## socket (`Growth._loop_ends`), asking `_loop_keeps` once a room pair while the map stands as it is.
 ##
-## - The count is the same: every placement weighed while the slow seed's and other crypt maps grow is
-##   also counted the way it was before (`Checked._closable_before`: each crossing looked up, and
-##   `_loop_keeps` asked afresh) and matches; the growth checked is `BiomeGenerator.generate`'s (its
-##   tries and dice), so its map is the generator's.
+## - The count is the same: every free socket of every placement weighed while the slow seed's and
+##   other crypt maps grow is also counted the way it was before (`Checked._closable_before`: each
+##   crossing looked up, each bridge checked, and `_loop_keeps` asked afresh) and matches; the growth
+##   checked is `BiomeGenerator.generate`'s (its tries and dice), so its map is the generator's. (The
+##   count is asked socket by socket since the world's making was made faster, 2026-12-11:
+##   `Growth._closable_at`, each spot's clear bridges kept while the map stands as it is.)
 ## - Quick: the slowest seed's map within `USUAL` times `SLACK` interpreted-GDScript references
 ##   (tests/support/wall_clock.gd).
 ##
@@ -50,35 +52,32 @@ class Checked:
 	var differed: int = 0
 	var as_before: bool = false
 
-	func _closable(shape: PieceShape, place: Vector2, joined: int, parent: int, kind: StringName) -> int:
-		var before: int = _closable_before(shape, place, joined, parent, kind)
+	func _closable_at(at: Vector2, facing: int, parent: int, kind: StringName) -> int:
+		var before: int = _closable_before(at, facing, parent, kind)
 		if as_before:
 			return before
-		var now: int = super._closable(shape, place, joined, parent, kind)
+		var now: int = super._closable_at(at, facing, parent, kind)
 		counted += 1
 		if now != before:
 			differed += 1
 		return now
 
 
-	## The count as it was before #972, line for line: each crossing of each socket looked up in
-	## `free_at`, and `_loop_keeps` asked afresh each time (no cache of this growth's read).
-	func _closable_before(shape: PieceShape, place: Vector2, joined: int, parent: int, kind: StringName) -> int:
+	## The count as it was before #972, line for line, for one free socket at `at` facing `facing`:
+	## each crossing looked up in `free_at`, and `_loop_keeps` asked afresh each time (no cache of
+	## this growth's read).
+	func _closable_before(at: Vector2, facing: int, parent: int, kind: StringName) -> int:
 		var count: int = 0
-		for socket in shape.sockets():
-			if socket == joined:
+		for crossing: BiomeGenerator.Crossing in crossings[facing]:
+			var far: Vector2 = at + crossing.span
+			var key := Vector3i(roundi(far.x), roundi(far.y), RoomSocket.opposite(crossing.far_facing))
+			if not free_at.has(key):
 				continue
-			var at: Vector2 = place + shape.socket_at[socket]
-			for crossing: BiomeGenerator.Crossing in crossings[shape.socket_facing[socket]]:
-				var far: Vector2 = at + crossing.span
-				var key := Vector3i(roundi(far.x), roundi(far.y), RoomSocket.opposite(crossing.far_facing))
-				if not free_at.has(key):
-					continue
-				var other: int = (free_at[key] as Vector2i).x
-				if other == parent or not _bridge_clear(Rect2(at - crossing.from_at, crossing.size), other, -1):
-					continue
-				if _loop_keeps(parent, kind, other):
-					count += 1
+			var other: int = (free_at[key] as Vector2i).x
+			if other == parent or not _bridge_clear(Rect2(at - crossing.from_at, crossing.size), other, -1):
+				continue
+			if _loop_keeps(parent, kind, other):
+				count += 1
 		return count
 
 
@@ -118,7 +117,7 @@ func test_every_placement_counts_its_loops_as_before() -> void:
 		for growth: Checked in growths:
 			counted += growth.counted
 			differed += growth.differed
-		check_equal(differed, 0, "seed %d: of %d placements weighed, none counts its loops otherwise" % [seed_value, counted])
+		check_equal(differed, 0, "seed %d: of %d sockets of placements weighed, none counts its loops otherwise" % [seed_value, counted])
 		if grown != null:
 			# The checked growth takes `generate`'s tries and dice (the rooms' fights and rewards are
 			# rolled after the growth: its rooms and bridges are compared).
@@ -128,7 +127,7 @@ func test_every_placement_counts_its_loops_as_before() -> void:
 			check_equal(grown.room_mirrors, made.room_mirrors, "seed %d: their mirrorings" % seed_value)
 			check_equal(grown.bridge_ends, made.bridge_ends, "seed %d: its bridges' ends" % seed_value)
 	# The slow seed weighs the most (a loop-pull style): the check covers the case that is slowest.
-	check(slow_weighed > 1000, "seed %d weighs over a thousand placements (%d)" % [SLOW_SEED, slow_weighed])
+	check(slow_weighed > 1000, "seed %d weighs over a thousand placements' sockets (%d)" % [SLOW_SEED, slow_weighed])
 
 
 func test_the_slow_seeds_map_is_made_quickly() -> void:

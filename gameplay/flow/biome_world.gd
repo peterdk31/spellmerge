@@ -232,8 +232,9 @@ func relay_grid() -> void:
 
 
 ## The grid laid over the restored bounds as if every piece were laid, the layouts as they are: what
-## the walls' readers read of the whole map after a restore (Flow's), before `lay_pieces` lays the
-## pieces laid (forced). Nothing when every piece is laid.
+## the walls' readers read of the whole map after a restore into the same map (Flow's; a restore of
+## another map has laid every piece already, `rebuild_derived`), before `lay_pieces` lays the pieces
+## laid (forced). Nothing when every piece is laid.
 func lay_whole_grid() -> void:
 	if map == null or not _laid_pieces.has(0):
 		return

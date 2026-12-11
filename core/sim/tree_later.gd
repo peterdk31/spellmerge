@@ -74,8 +74,6 @@ static var _running: bool = false
 static var ticking: bool = false
 ## The layings asked while a tick is under way, in order (`lay`), made at its close (`run_layings`).
 static var _layings: Array[Callable] = []
-## True while `run_layings` makes them.
-static var laying: bool = false
 
 
 ## Runs `work` on the main thread, the tick's steps waiting for it, and returns what it returns: the
@@ -168,12 +166,8 @@ static func drop_layings() -> void:
 
 
 static func _lay_now(work: Callable) -> void:
-	if not work.is_valid():
-		return
-	var was: bool = laying
-	laying = true
-	work.call()
-	laying = was
+	if work.is_valid():
+		work.call()
 
 
 ## True when a change the caller asks for now is kept until the steps' end: the Tick's steps run

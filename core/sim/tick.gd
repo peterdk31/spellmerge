@@ -526,6 +526,10 @@ func _exit_tree() -> void:
 		_game = null
 	# Leaving the tree (its close cannot be made here): `end_thread` is the quitter's, before.
 	_join_thread(true)
+	if _game == null:
+		# No close will come for a tick it opened: its layings go with it (open-world OW10a).
+		TreeLater.ticking = false
+		TreeLater.drop_layings()
 
 
 func _notification(what: int) -> void:

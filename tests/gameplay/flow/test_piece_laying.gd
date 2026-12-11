@@ -169,7 +169,7 @@ func test_a_long_biome_lays_only_the_pieces_near_the_party() -> void:
 	var middle: Vector2 = flow.biome.room_rect(last).get_center()
 	check((_grid().cell_at(middle) & RoomGrid.BUILT_CELL) != 0, "its cells read as built walls")
 	check_equal(_grid().place_at(middle), last, "it keeps its place (a sleeping body there keeps its room)")
-	check(flow.biome.room_places(last) != null and not flow.biome.room_places(last).player_spawns.is_empty() or flow.biome.room_places(last) != null, "what is where in it is kept")
+	check(flow.biome.room_places(last) != null and not flow.biome.room_places(last).enemy_spawns.is_empty(), "what is where in it is kept")
 	check_equal(flow.biome.laid_set(), flow.laying.laid_set(), "the world lays what the laying says")
 	check_equal(_built.size(), flow.biome.places(), "every piece was announced once, as the biome was laid whole")
 	var near: int = flow.laying.reach_count(PackedVector2Array([flow.get_wizard(0).local_place()]), PieceLaying.LAY_DISTANCE)
@@ -403,3 +403,18 @@ func test_the_y_map_and_the_mouths_hold_the_pieces_not_laid() -> void:
 	floors = party_map.get(&"_floors")
 	check(floors.size() > last and floors[last] != null, "after a restore the far room's floor is still drawn")
 	check_equal(int(mouths.call(&"mouths")), map.bridges() * 2, "and every mouth")
+
+
+## A bridge laid keeps both its rooms laid: a room is never freed before a bridge to it.
+func test_a_bridge_laid_keeps_its_rooms() -> void:
+	var rule := PieceLaying.new()
+	# Two rooms far apart, a bridge between them (piece 2), the party by the bridge's far end only.
+	rule.begin([Rect2(0, 0, 100, 100), Rect2(6000, 0, 100, 100), Rect2(100, 40, 5900, 20)] as Array[Rect2], PackedInt32Array([0, 1]), 2)
+	rule.want_near(PackedVector2Array([Vector2(5000, 50)]))
+	check(rule.is_laid(2), "the bridge in reach is laid")
+	check(rule.is_laid(0) and rule.is_laid(1), "both its rooms with it, the far one out of reach too")
+	var away := PackedVector2Array([Vector2(-9000, 50)])
+	var awake := PackedByteArray([0, 0, 1])
+	for i in PieceLaying.UNLAY_TICKS + 2:
+		rule.step(away, awake)
+	check(rule.is_laid(2) and rule.is_laid(0) and rule.is_laid(1), "the bridge awake: it and its rooms stay laid, the rooms asleep")

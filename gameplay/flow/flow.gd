@@ -2777,12 +2777,13 @@ func _rebuild_biome() -> void:
 	if biome.map != null:
 		_places = biome.room_places(EventsScript.FIRST_ROOM)
 		laying.rebuild(biome.piece_rects(), biome.bridge_ends(), biome.map.rooms())
-		_tell_biome_areas()
 		# The walls' readers read the whole map's grid (told below), then the pieces the restored
 		# state says are laid are laid (open-world OW10a).
 		biome.lay_whole_grid()
 		if projectiles != null:
 			_add_camera_over(world, biome.area())
+	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
+	_tell_biome_areas()
 	_retell_grid()
 	gates.tell_all(_wizards, life)
 	locks.tell_all(true)

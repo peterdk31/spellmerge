@@ -56,7 +56,11 @@ extends RefCounted
 ## it) it walks straight out of it, or the nearest of the eight ways out whose line is clear; walking,
 ## a move that would come into one (`AISight.well_along`, `HARM_PROBE` ahead) turns to the nearest of
 ## the eight ways that does not, keeping to the side it turned last, as off harmful floor. Its line of
-## fire is not clear through one (`AISight.fire_clear`). A fight values a cast that pulls
+## fire is not clear through one (`AISight.fire_clear`).
+## **Hazards** (the owner, 2026-12-12): the lasting spells on the floor that would hurt its body (a
+## rune, a pool, a wall, its own as anyone's: `ProjectileManager.hazards_hurting`) are kept out of
+## as the wells are, in the same step (`_steer_off_keep_outs`, `AISight.in_hazard`, `hazard_along`).
+## A fight values a cast that pulls
 ## (`CastSense.pulls`) by the foes standing within its pull of its target (`foes_round`).
 ## **The aim lock** (boss plan OB14, decision 26): with the profile's `aim_lock` above 0 its aim
 ## stops following the target once the cast it winds up has no more than that left in Spells
@@ -173,7 +177,7 @@ const GROUND_MARGIN: float = 12.0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the team board is
 ## Entities' (hashed there), handed over by the controller.
-const DERIVED: Array[StringName] = [&"entities", &"board", &"_face", &"_ground", &"_open_ids", &"_cover", &"aim_tuning", &"_attack_lead"]
+const DERIVED: Array[StringName] = [&"entities", &"board", &"_face", &"_ground", &"_open_ids", &"_cover", &"_hazards", &"_hazard_count", &"aim_tuning", &"_attack_lead"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"actor", &"target", &"grudge", &"plan_target", &"_target_actor", &"_turn_to", &"ward"]
 
@@ -339,8 +343,13 @@ var _cover: CoverSight = CoverSight.new()
 ## floor, 0 before the first and once its way is clear again: kept while it walks round a fire, so it
 ## goes round one way and does not swing between two.
 var _steer_side: float = 0.0
-## The same for the wells it last turned round (`_steer_off_wells`), 0 once its way is clear of them.
-var _well_side: float = 0.0
+## The same for the wells and hazards it last turned round (`_steer_off_keep_outs`), 0 once its way
+## is clear of them.
+var _keep_side: float = 0.0
+## The hazards that would hurt it (`ProjectileManager.hazards_hurting`: their slots, the first
+## `_hazard_count`), looked at once a step it steers (`_steer_off_keep_outs`): scratch, grown once.
+var _hazards: PackedInt32Array = PackedInt32Array()
+var _hazard_count: int = 0
 ## The last call of its team it has heard (`TeamBoard.called_at`).
 var _heard_call: float = -INF
 ## Its slot on the board at its last report and at its last noted attack (-1 for none).
@@ -400,7 +409,7 @@ func reset() -> void:
 	harm_exit = Vector2.INF
 	harm_clear_at = clock
 	_steer_side = 0.0
-	_well_side = 0.0
+	_keep_side = 0.0
 	_way_via = Vector2.INF
 	_way_goal = Vector2.INF
 	_way_missed_at = -INF
@@ -486,7 +495,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 			_call(delta, intent)
 	_keep_leash(intent)
 	_steer_off_harm(intent)
-	_steer_off_wells(intent)
+	_steer_off_keep_outs(intent)
 
 
 ## True from the start of a windup until its cast leaves: the attack is coming.
@@ -1473,42 +1482,44 @@ func _steer_off_harm(intent: ActorIntent) -> void:
 	intent.move = best * move.length()
 
 
-## Every step: standing in an open well's keep-out circle (`AISight.in_well`), it walks out of it at
-## full speed, straight away from its middle or the nearest of the eight ways to that whose line is
-## clear of walls (none clear: it walks straight out as it can); walking, a move whose next HARM_PROBE
-## pixels come into one (`AISight.well_along`) turns to the nearest of the eight ways that does not and
-## whose line is clear, on the side it turned last first, at the same speed (none: it walks on). Not in
-## a phase's turn (TRANSITION). Costs one count while no well is open.
-func _steer_off_wells(intent: ActorIntent) -> void:
+## Every step: standing in an open well's keep-out circle (`AISight.in_well`) or a hazard's that
+## would hurt it (`AISight.in_hazard`: a rune, a pool, a wall, whoever cast it), it walks out of it at
+## full speed, straight away from its middle (a wall's row) or the nearest of the eight ways to that
+## whose line is clear of walls (none clear: it walks straight out as it can); walking, a move whose
+## next HARM_PROBE pixels come into one (`_kept_out_along`) turns to the nearest of the eight ways that
+## does not and whose line is clear, on the side it turned last first, at the same speed (none: it
+## walks on). Not in a phase's turn (TRANSITION). Costs two counts while no well or hazard is open.
+func _steer_off_keep_outs(intent: ActorIntent) -> void:
 	var projectiles: ProjectileManagerScript = actor.projectiles
-	if projectiles == null or projectiles.well_count() == 0 or state == State.TRANSITION:
+	_hazard_count = 0
+	if projectiles == null or (projectiles.well_count() == 0 and projectiles.hazard_count() == 0) or state == State.TRANSITION:
 		# A phase's turn (a boss's) stands where it is put.
-		_well_side = 0.0
+		_keep_side = 0.0
 		return
+	if projectiles.hazard_count() > 0:
+		_hazard_count = projectiles.hazards_hurting(actor, _hazards)
 	var feet: Vector2 = actor.place()
 	var middle: Vector2 = feet + actor.body_offset
 	var radius: float = actor.wall_radius()
-	var well: int = AISight.in_well(projectiles, middle, radius)
-	if well >= 0:
-		var out: Vector2 = middle - projectiles.well_position(well)
-		out = out.normalized() if out != Vector2.ZERO else Vector2.RIGHT
-		intent.move = _well_way(out, feet)
+	var out: Vector2 = _keep_out_way(middle, radius)
+	if out != Vector2.ZERO:
+		intent.move = _keep_way(out, feet)
 		return
 	var move: Vector2 = intent.move
 	if move == Vector2.ZERO:
-		_well_side = 0.0
+		_keep_side = 0.0
 		return
 	var way: Vector2 = move.normalized()
-	if not AISight.well_along(projectiles, middle, middle + way * HARM_PROBE, radius):
-		_well_side = 0.0
+	if not _kept_out_along(middle, middle + way * HARM_PROBE, radius):
+		_keep_side = 0.0
 		return
 	var best: Vector2 = Vector2.ZERO
 	var best_score: float = -INF
 	for other: Vector2 in AISight.DIRECTIONS:
 		var score: float = other.dot(way)
-		if _well_side != 0.0 and signf(way.cross(other)) == _well_side:
+		if _keep_side != 0.0 and signf(way.cross(other)) == _keep_side:
 			score += HARM_SIDE_KEEP
-		if score <= best_score or AISight.well_along(projectiles, middle, middle + other * HARM_PROBE, radius):
+		if score <= best_score or _kept_out_along(middle, middle + other * HARM_PROBE, radius):
 			continue
 		if AISight.walk_clear(projectiles, feet, feet + other * HARM_PROBE):
 			best_score = score
@@ -1517,14 +1528,40 @@ func _steer_off_wells(intent: ActorIntent) -> void:
 		return
 	var side: float = way.cross(best)
 	if absf(side) > 0.001:
-		_well_side = signf(side)
+		_keep_side = signf(side)
 	intent.move = best * move.length()
 
 
-## The way out of a well along `out` (a unit way from its middle): `out` when a walk of HARM_PROBE
-## that way from `feet` is clear, else the clear one of the eight ways nearest it (the first in
-## `AISight.DIRECTIONS` on a tie), else `out`.
-func _well_way(out: Vector2, feet: Vector2) -> Vector2:
+## The unit way out of the well or hazard (`_hazards`) a body of `radius` with its middle at `middle`
+## stands in (away from a well's middle, or a hazard's nearest core point); ZERO in none. A well
+## first: its pull is the worse.
+func _keep_out_way(middle: Vector2, radius: float) -> Vector2:
+	var projectiles: ProjectileManagerScript = actor.projectiles
+	var from: Vector2 = Vector2.INF
+	var well: int = AISight.in_well(projectiles, middle, radius)
+	if well >= 0:
+		from = projectiles.well_position(well)
+	elif _hazard_count > 0:
+		var hazard: int = AISight.in_hazard(projectiles, _hazards, _hazard_count, middle, radius)
+		if hazard >= 0:
+			from = AISight.hazard_core(projectiles, hazard, middle)
+	if from == Vector2.INF:
+		return Vector2.ZERO
+	var out: Vector2 = middle - from
+	return out.normalized() if out != Vector2.ZERO else Vector2.RIGHT
+
+
+## True when a body of `radius` walking its middle from `from` to `to` comes into a well's keep-out
+## circle (`AISight.well_along`) or a hazard's that would hurt it (`AISight.hazard_along`).
+func _kept_out_along(from: Vector2, to: Vector2, radius: float) -> bool:
+	var projectiles: ProjectileManagerScript = actor.projectiles
+	return AISight.well_along(projectiles, from, to, radius) or (_hazard_count > 0 and AISight.hazard_along(projectiles, _hazards, _hazard_count, from, to, radius))
+
+
+## The way out of a well or a hazard along `out` (a unit way from its middle): `out` when a walk of
+## HARM_PROBE that way from `feet` is clear, else the clear one of the eight ways nearest it (the
+## first in `AISight.DIRECTIONS` on a tie), else `out`.
+func _keep_way(out: Vector2, feet: Vector2) -> Vector2:
 	if AISight.walk_clear(actor.projectiles, feet, feet + out * HARM_PROBE):
 		return out
 	var best: Vector2 = out

@@ -17,7 +17,10 @@ extends RefCounted
 ## are seen by the line of fire and the walk: a shot is not clear through a well's core and the inner
 ## part of its pull (`wells_clear`: it would be bent in and eaten, whoever's shot it is), and a body
 ## keeps out of the same circle (`in_well`, `well_along`: its pull there drags a foe in faster than it
-## walks out, and its core crushes anyone). Static, nothing allocated per call.
+## walks out, and its core crushes anyone). **Hazards** (the lasting spells on the floor that would
+## hurt a body: a rune, a pool, a wall; `ProjectileManager.hazards_hurting`) are seen by the walk
+## alone: a body keeps out of each one's radius round its middle or a wall's row (`in_hazard`,
+## `hazard_along`). Static, nothing allocated per call.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 
@@ -123,6 +126,69 @@ static func well_along(projectiles: ProjectilesScript, from: Vector2, to: Vector
 		if _segment_distance_squared(middle, from, to) < keep * keep:
 			return true
 	return false
+
+
+## How far past its own reach a hazard is kept out of (`hazard_keep`): a body steers round its edge,
+## not along it.
+const HAZARD_MARGIN: float = 4.0
+
+
+## How far round hazard `slot`'s core (its middle, or a wall's row: `hazard_core`) a body's middle is
+## kept out: its radius and HAZARD_MARGIN (the body's own radius is added by the asker).
+static func hazard_keep(projectiles: ProjectilesScript, slot: int) -> float:
+	return projectiles.hazard_radius(slot) + HAZARD_MARGIN
+
+
+## The point of hazard `slot`'s core nearest `at`: its middle, or for a wall the nearest point of its
+## row (`ProjectileManager.hazard_half`).
+static func hazard_core(projectiles: ProjectilesScript, slot: int, at: Vector2) -> Vector2:
+	var middle: Vector2 = projectiles.hazard_position(slot)
+	var half: Vector2 = projectiles.hazard_half(slot)
+	if half == Vector2.ZERO:
+		return middle
+	var way: Vector2 = half * 2.0
+	var along: float = clampf((at - (middle - half)).dot(way) / way.length_squared(), 0.0, 1.0)
+	return middle - half + way * along
+
+
+## The first of the `count` hazards in `slots` (a brain's `hazards_hurting`, in the order marked) whose
+## keep-out (`hazard_keep`) a body of `radius` at `at` overlaps; -1 for none.
+static func in_hazard(projectiles: ProjectilesScript, slots: PackedInt32Array, count: int, at: Vector2, radius: float) -> int:
+	for n in count:
+		var slot: int = slots[n]
+		var keep: float = hazard_keep(projectiles, slot) + radius
+		if hazard_core(projectiles, slot, at).distance_squared_to(at) < keep * keep:
+			return slot
+	return -1
+
+
+## True when a body of `radius` walking from `from` to `to` would come into the keep-out of one of the
+## `count` hazards in `slots` it is not already in (one it stands in is walked out of, `in_hazard`).
+static func hazard_along(projectiles: ProjectilesScript, slots: PackedInt32Array, count: int, from: Vector2, to: Vector2, radius: float) -> bool:
+	for n in count:
+		var slot: int = slots[n]
+		var keep: float = hazard_keep(projectiles, slot) + radius
+		var keep_squared: float = keep * keep
+		if hazard_core(projectiles, slot, from).distance_squared_to(from) < keep_squared:
+			continue
+		var middle: Vector2 = projectiles.hazard_position(slot)
+		var half: Vector2 = projectiles.hazard_half(slot)
+		if _segments_distance_squared(middle - half, middle + half, from, to) < keep_squared:
+			return true
+	return false
+
+
+## The squared distance between the segment `a0`-`a1` and the segment `b0`-`b1` (0 where they cross).
+static func _segments_distance_squared(a0: Vector2, a1: Vector2, b0: Vector2, b1: Vector2) -> float:
+	var a: Vector2 = a1 - a0
+	var b: Vector2 = b1 - b0
+	var d0: float = a.cross(b0 - a0)
+	var d1: float = a.cross(b1 - a0)
+	var d2: float = b.cross(a0 - b0)
+	var d3: float = b.cross(a1 - b0)
+	if ((d0 > 0.0 and d1 < 0.0) or (d0 < 0.0 and d1 > 0.0)) and ((d2 > 0.0 and d3 < 0.0) or (d2 < 0.0 and d3 > 0.0)):
+		return 0.0
+	return minf(minf(_segment_distance_squared(a0, b0, b1), _segment_distance_squared(a1, b0, b1)), minf(_segment_distance_squared(b0, a0, a1), _segment_distance_squared(b1, a0, a1)))
 
 
 ## The squared distance from `point` to the segment from `from` to `to`.

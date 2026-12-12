@@ -176,6 +176,9 @@ func test_the_rime_staff_walks_clear_of_its_own_rune_and_wall() -> void:
 	var hazards: int = 0
 	var lowest: float = start
 	var casts: Array[int] = [0, 0, 0, 0]
+	var found: PackedInt32Array = PackedInt32Array()
+	var inside: int = 0
+	var longest: int = 0
 	rime.caster.cast_done.connect(func(staff: int, _o: Vector2, _d: Vector2) -> void: casts[staff] += 1)
 	for i in 60 * 14:
 		# The AI casts a rune or a wall only at a foe on top of it (they place at the caster's hand,
@@ -184,8 +187,16 @@ func test_the_rime_staff_walks_clear_of_its_own_rune_and_wall() -> void:
 		fx.run(rime, 1)
 		hazards = maxi(hazards, fx.projectiles.hazard_count())
 		lowest = minf(lowest, rime.health.health)
+		# Standing in a hazard's keep-out (the brain's own test) only until it has walked out.
+		var count: int = fx.projectiles.hazards_hurting(rime, found)
+		if AISight.in_hazard(fx.projectiles, found, count, rime.place() + rime.body_offset, rime.wall_radius()) >= 0:
+			inside += 1
+			longest = maxi(longest, inside)
+		else:
+			inside = 0
 	check(casts[2] > 0 and casts[3] > 0, "it cast its rune and its wall (%d, %d times)" % [casts[2], casts[3]])
 	check(hazards > 0, "they lasted on the floor as hazards (%d at most at once)" % hazards)
+	check(longest < 60, "it never stands in one for a second (longest %d steps): it walks out" % longest)
 	check_equal(lowest, start, "and it took no damage from its own hazards")
 	fx.free_all()
 

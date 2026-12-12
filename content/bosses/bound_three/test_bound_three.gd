@@ -4,8 +4,9 @@ extends "res://tests/support/suite.gd"
 ## own element and spell, taking turns; at half health the binding snaps and the three fly apart, each
 ## fighting alone, and the room ends when all three fall. Its data and the free staffs' are sound and
 ## found by the registry; it is a mini boss of the crypt from a depth on; every staff casts, wastes no
-## card and winds up with a cue of its own (never a hit without warning); each head's element shows in
-## its cards and its free staff; its body is layered; its music goes on through the snap; and on the
+## card and winds up with a cue of its own (never a hit without warning); no spell of it hurts its
+## caster; each head has its own element and attack, and each free staff a role of its own; its body
+## is layered; its music goes on through the snap; and on the
 ## real autoloads, in a lair of its own, it snaps into its three as its transition ends, each rising
 ## protected, its payoff told once as the last falls and the room cleared only then.
 ##
@@ -14,6 +15,7 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
+const CardWorld := preload("res://tests/support/card_rules_world.gd")
 const BOUND: EnemyBase = preload("res://content/bosses/bound_three/bound_three.tres")
 const FLARE: EnemyBase = preload("res://content/bosses/bound_three/flare_staff/flare_staff.tres")
 const RIME: EnemyBase = preload("res://content/bosses/bound_three/rime_staff/rime_staff.tres")
@@ -92,20 +94,67 @@ func test_every_move_is_telegraphed() -> void:
 	check(registry.call("get_sound", BOUND.phases[0].burst_sound) != null, "its snap's sound is made")
 
 
-## A head each, its own element and spell, and its free staff casting that same spell alone.
-func test_each_head_is_its_own_element_and_spell() -> void:
+## The owner, 2026-12-12: "the triple staff boss has an attack that hits itself". Every spell of the
+## Bound Three and its free staffs, cast at a foe near and far, never hurts the body casting it. A
+## falling cast opens its hole over the body that casts it and spares no one under it (core/spells/
+## skyfall.gd, the owner: "just following the general rule"), so a head's Skyfall falls on the
+## caster itself: a fall is only ever a payload here, cast where its shot ends.
+func test_no_spell_hurts_its_caster() -> void:
+	var shelf := own(CardWorld.Shelf.new()) as CardWorld.Shelf
+	shelf.base = root.get_node("Registry")
+	for entry: StaffCards in _all_staffs():
+		var reached: bool = false
+		for distance: float in [24.0, 40.0, 90.0, 180.0]:
+			# Its press is the first step's: a staff that waits first would not cast at all.
+			var staff: StaffBase = entry.staff.duplicate() as StaffBase
+			staff.first_wait = 0.0
+			var world := CardWorld.new(root, shelf, staff)
+			world.add_wizard([&"bolt"] as Array[StringName])
+			world.add_enemy(&"caster", Vector2(distance, 0.0), CardWorld.HEALTH, entry.cards, Vector2.LEFT)
+			world.run(6.0, 4.0)
+			var hurts: PackedStringArray = PackedStringArray()
+			for line: String in world.trace:
+				if line.contains(" hurt caster ") or line.contains("-> caster "):
+					hurts.append(line)
+				reached = reached or line.contains(" hurt wizard ")
+			check_equal(hurts, PackedStringArray(), "%s, a foe %d px away: it never hurts its caster" % [entry.staff.display_name, int(distance)])
+			world.free_all()
+		check(reached, "%s reaches its foe at one of the distances: the check above saw a real cast" % entry.staff.display_name)
+
+
+## The owner, 2026-12-12: the heads set each other up, each shows a card combination a player could
+## build, some leave a hazard that lasts, and each free staff has a role of its own, not a smaller
+## copy of its head. The Rime head marks a foe and drops a frost pool on it (a trigger, a fall, a
+## pool: a chill that lasts); the Flare head's fan of embers hangs, then flies (fire on a chill
+## thaws); the Cairn head's slam throws stones all round (a trigger and a nova); the Rime head
+## opens, the Flare head follows, the Cairn head last. Free: the Flare Staff chases and rushes, the
+## Rime Staff keeps away, needling a foe and lobbing a bolt that calls hail down on whom it hits, the
+## Cairn Staff is the slow heavy one that leaps in and swats.
+func test_each_head_and_free_staff_has_its_role() -> void:
 	check_equal(BOUND.staffs.size(), 3, "three heads, three staffs: they take turns")
-	check(BOUND.staffs[0].cards.has(&"fire") and BOUND.staffs[0].cards.has(&"triple"), "the Flare head: a volley of fire")
-	check(BOUND.staffs[1].cards.has(&"frost") and BOUND.staffs[1].cards.has(&"skyfall"), "the Rime head: a lobbed frost, falling where its mark shows")
-	check(BOUND.staffs[2].cards.has(&"slam"), "the Cairn head: a slam of stone")
-	check(FLARE.staffs[0].cards.has(&"fire"), "the Flare Staff alone: fire")
-	check(RIME.staffs[0].cards.has(&"frost") and RIME.staffs[0].cards.has(&"skyfall"), "the Rime Staff alone: a frost lob")
-	check(CAIRN.staffs[0].cards.has(&"slam"), "the Cairn Staff alone: a slam")
+	var flare: StaffCards = BOUND.staffs[0]
+	var rime: StaffCards = BOUND.staffs[1]
+	var cairn: StaffCards = BOUND.staffs[2]
+	check(flare.cards.has(&"fire") and flare.cards.has(&"linger") and flare.cards.has(&"plus_two"), "the Flare head: a fan of embers that hang, then fly")
+	check(rime.cards.has(&"frost") and rime.cards.has(&"pool") and rime.cards.has(&"on_expire"), "the Rime head: a lasting frost pool where its bolt ends")
+	check(rime.cards.find(&"skyfall") > rime.cards.find(&"bolt"), "the Rime head's fall is its bolt's payload, falling where the bolt ends, never over the boss")
+	check(cairn.cards.has(&"slam") and cairn.cards.has(&"on_cast") and cairn.cards.has(&"nova"), "the Cairn head: a slam throwing stones all round")
+	check(rime.staff.first_wait < flare.staff.first_wait and flare.staff.first_wait < cairn.staff.first_wait, "the Rime head sets up first, the Flare head follows, the Cairn head last")
+	check(FLARE.staffs[0].cards.has(&"dash") and FLARE.staffs[0].cards.has(&"fire"), "the Flare Staff alone: a chaser's burning rush")
+	check(RIME.staffs.size() == 2 and RIME.staffs[0].cards.has(&"on_hit") and RIME.staffs[1].cards.has(&"frost"), "the Rime Staff alone: a lobber's hail on whom it hits, and frost needles, from afar")
+	check(RIME.staffs[0].cards.find(&"skyfall") > RIME.staffs[0].cards.find(&"bolt"), "its hail is its bolt's payload, falling where the bolt hits, never over its own head")
+	check(CAIRN.staffs.size() == 2 and CAIRN.staffs[0].cards.has(&"leap") and CAIRN.staffs[1].cards.has(&"slam"), "the Cairn Staff alone: a bruiser's leap and swat")
+	check(FLARE.move_speed > RIME.move_speed and RIME.move_speed > CAIRN.move_speed, "the chaser fastest, the bruiser slowest")
+	check(RIME.profile.caution > FLARE.profile.caution and RIME.profile.aggression < FLARE.profile.aggression, "the lobber keeps away, the chaser presses in")
+	check(CAIRN.max_health > RIME.max_health and RIME.max_health > FLARE.max_health, "the bruiser toughest, the chaser frailest")
 	for data: EnemyBase in _free():
 		check(data.move_speed > BOUND.move_speed, "%s is faster free" % data.id)
-	check(FLARE.staffs[0].cards.count(&"bolt") < BOUND.staffs[0].cards.count(&"bolt"), "the free Flare throws two embers, not three")
-	for data: EnemyBase in _free():
 		check(data.max_health < BOUND.max_health * 0.25, "%s is weaker free (%s health)" % [data.id, data.max_health])
+		for entry: StaffCards in data.staffs:
+			check(not entry.cards.has(&"skyfall") or entry.cards.find(&"skyfall") > entry.cards.find(&"bolt"), "%s: a fall only as a payload, never over its own head" % data.id)
+	for at in BOUND.staffs.size():
+		for data: EnemyBase in _free():
+			check(data.staffs[0].cards != BOUND.staffs[at].cards, "%s is no copy of a head" % data.id)
 
 
 func test_the_binding_snaps_at_half_health() -> void:

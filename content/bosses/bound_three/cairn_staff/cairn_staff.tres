@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/bound_three/cairn_staff/cairn_staff.tscn" id="2_scene"]
@@ -8,16 +8,37 @@
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="8_stats"]
 [ext_resource type="Resource" path="res://content/bosses/bound_three/music.tres" id="20_music"]
 
+[sub_resource type="Resource" id="Resource_drop_staff"]
+script = ExtResource("3_staff")
+id = &"cairn_staff"
+display_name = "Cairn drop"
+slots = 2
+draw = 1
+wind_up = 0.9
+wind_cue = &"bound_heave"
+cast_cue = &"bound_slam"
+cooldown = 4.0
+first_wait = 1.0
+spread = 0.0
+max_mana = 100.0
+mana_regen = 30.0
+
+[sub_resource type="Resource" id="Resource_drop"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_drop_staff")
+cards = Array[StringName]([&"bigger", &"leap"])
+uses = Array[StringName]([&"fight"])
+
 [sub_resource type="Resource" id="Resource_spell_staff"]
 script = ExtResource("3_staff")
 id = &"cairn_staff"
-display_name = "Small slam"
-slots = 2
+display_name = "Cairn swat"
+slots = 3
 draw = 1
 wind_up = 0.8
 wind_cue = &"bound_heave"
 cast_cue = &"bound_slam"
-cooldown = 2.8
+cooldown = 2.4
 spread = 0.0
 max_mana = 100.0
 mana_regen = 40.0
@@ -25,24 +46,24 @@ mana_regen = 40.0
 [sub_resource type="Resource" id="Resource_spell"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_spell_staff")
-cards = Array[StringName]([&"bigger", &"slam"])
+cards = Array[StringName]([&"heavy", &"bigger", &"slam"])
 
 [sub_resource type="Resource" id="Resource_profile"]
 script = ExtResource("5_profile")
-name = "cairn staff: free at last"
-aggression = 0.85
-caution = 0.15
+name = "cairn staff: the bruiser"
+aggression = 0.9
+caution = 0.1
 lead = 0.2
-dodge = 0.2
+dodge = 0.0
 aim_lock = 10.0
-turns = 0.5
-randomness = 0.25
+turns = 0.4
+randomness = 0.2
 teamwork = 0.3
 
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("8_stats")
 power = 1.0
-mass = 2.5
+mass = 4.0
 spell_scale = 0.8
 resist_possess = 0.4
 
@@ -52,9 +73,9 @@ id = &"cairn_staff"
 display_name = "Cairn Staff"
 lore = "A stone-headed staff, heavier than it looks."
 death_sound = &"bound_clatter"
-max_health = 105.0
+max_health = 130.0
 health_per_player = 0.5
-move_speed = 72.0
+move_speed = 45.0
 contact_damage = 5
 scene = ExtResource("2_scene")
 shows_bar = true
@@ -65,6 +86,6 @@ coins = 0
 stats = SubResource("Resource_stats")
 stagger = &"elite"
 hit_color = Color(0.478, 0.463, 0.58, 1)
-staffs = Array[ExtResource("4_entry")]([SubResource("Resource_spell")])
+staffs = Array[ExtResource("4_entry")]([SubResource("Resource_drop"), SubResource("Resource_spell")])
 profile = SubResource("Resource_profile")
 cost = 2

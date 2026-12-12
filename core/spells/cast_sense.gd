@@ -75,6 +75,8 @@ var blocks: bool = false
 ## (gameplay/ai/README.md, "Placing").
 var places: bool = false
 var place_walls: bool = false
+## True when what it places falls (Skyfall): carried to a shot's end, it lands there (`drops`).
+var place_falls: bool = false
 ## True when its first aimed carrier carries such a placing to range as a payload where it ends
 ## (an `on expire` trigger whose payload `places`; not a sticky shot, whose end is on what it hit):
 ## how far from its caster along the aim what it places lands (`drop_reach`: its flight, short of
@@ -166,7 +168,8 @@ func _read_drop(spell: CompiledSpell, flight: float) -> void:
 		payload._read_group(trigger.payload)
 		if payload.places:
 			drops = true
-			drop_reach = maxf(flight - SpellLimits.EXPIRE_BACKOFF, 0.0) + payload.place_reach
+			# One that falls is set down where it is cast, on the floor line at the shot's end.
+			drop_reach = maxf(flight - SpellLimits.EXPIRE_BACKOFF, 0.0) + (0.0 if payload.place_falls else payload.place_reach)
 			drop_creep = payload.creep_reach
 			drop_walls = payload.place_walls
 			return
@@ -239,8 +242,8 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 	if placed > 0.0 and not places:
 		# The first that places is the cast's placing.
 		places = true
-		# One that falls (Skyfall) is set down where it is cast, on the floor line there.
-		place_reach = 0.0 if falls else placed
+		place_reach = placed
+		place_falls = falls
 		creep_reach = maxf(spell.homing_range, 0.0)
 		place_walls = carrier.blocks_shots()
 	if carrier.blocks_shots() or (shield and carrier.shield_on_touch()):

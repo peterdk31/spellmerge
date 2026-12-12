@@ -875,7 +875,8 @@ static func lay_window(sense: CastSense) -> Vector2:
 		return Vector2.ZERO
 	if sense.drops:
 		if sense.drop_walls:
-			return Vector2(sense.drop_reach + PLACE_GAP, sense.drop_reach + DROP_WALL_FAR * PLACE_STEP_IN)
+			# DROP_NEAR more for the target's body, so its near edge is where the wall serves.
+			return Vector2(sense.drop_reach + PLACE_GAP + DROP_NEAR, sense.drop_reach + DROP_WALL_FAR * PLACE_STEP_IN)
 		return Vector2(maxf(sense.drop_reach - DROP_NEAR, 0.0), sense.drop_reach + maxf(sense.drop_creep * PLACE_STEP_IN, DROP_NEAR))
 	if sense.places and sense.reach <= 0.0 and not sense.place_walls and sense.creep_reach > 0.0:
 		return Vector2(0.0, place_far(sense) * PLACE_STEP_IN)
@@ -1249,10 +1250,8 @@ func _read_staffs() -> void:
 		if sense.places and sense.reach <= 0.0 and not sense.place_walls and sense.creep_reach > 0.0:
 			# A rune that creeps serves from farther off (`places_on`).
 			reach = maxf(reach, place_far(sense))
-		if sense.drops:
-			# What its shot carries serves past its end (`drop_far`).
-			reach = maxf(reach, drop_far(sense))
 		if ready[at] != 0 and holding[at] == 0 and lay_window(sense).y > lay.y:
+			# What its shot carries serves past its end (`drop_far`): its band, while it is ready.
 			lay = lay_window(sense)
 		best = maxf(best, reach)
 		blast = maxf(blast, sense.blast)

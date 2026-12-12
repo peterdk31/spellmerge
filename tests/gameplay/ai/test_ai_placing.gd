@@ -156,7 +156,7 @@ func test_a_bolt_that_also_places_is_judged_by_its_flight() -> void:
 
 ## A shot of `cards` carries what it places to its end (`CastSense.drops`): with the foe a little
 ## past where that lands, it is cast, and lands short of the foe, on the line between the two.
-## Returns the hazard's slot (-1 none); `from` gets where the caster cast from, `foe` the foe's middle.
+## Returns the hazard's slot (-1 none); `from` gets where the caster's middle was as it cast.
 func _drop_at_range(cards: Array, past: float, from: Array[Vector2]) -> int:
 	var imp: Actor = fx.staffed_enemy([cards], Vector2.ZERO)
 	var sense: CastSense = imp.caster.next_cast_sense(0)
@@ -164,13 +164,16 @@ func _drop_at_range(cards: Array, past: float, from: Array[Vector2]) -> int:
 	if sense == null or not sense.drops:
 		return -1
 	fx.players[0].set_local_place(Vector2(sense.drop_reach + past, 0.0))
+	var cast_from: Array[Vector2] = []
+	imp.caster.cast_done.connect(func(_staff: int, _o: Vector2, _d: Vector2) -> void:
+		if cast_from.is_empty():
+			cast_from.append(imp.place() + imp.body_offset))
 	for i in 60 * 6:
-		var before: Vector2 = imp.place() + imp.body_offset
 		fx.run(imp, 1)
-		# The foe holds still (protected: a shot that strays onto it does not end this).
+		# The foe holds still, past where the shot ends.
 		fx.players[0].set_local_place(Vector2(sense.drop_reach + past, 0.0))
-		if from.is_empty() and imp.caster.is_holding(0) == false and fx.projectiles.hazards_hurting(imp, found) > 0:
-			from.append(before)
+		if not cast_from.is_empty() and fx.projectiles.hazards_hurting(imp, found) > 0:
+			from.append(cast_from[0])
 			return found[0]
 	return -1
 

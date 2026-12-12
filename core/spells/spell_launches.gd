@@ -110,11 +110,24 @@ func _land_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag:
 	# Skyfall: while something falls, its shots fall onto its floor line.
 	rt._skyfall.land_shots(slots, count)
 	var made: int = _register_shots(slots, count, tag, spell, chain, prev)
+	_mark_hazards(slots, count, spell)
 	if source != null:
 		for n in count:
 			if slots[n] >= 0:
 				rt.projectiles.exclude(slots[n], source)
 	return made
+
+
+## The still shots of a launch that does not heal (a rune, a pool, a wall: it lasts on the floor and
+## hurts what stands in it) are hazards the AI keeps out of (`ProjectileManager.mark_hazard`;
+## gameplay/ai/README.md, "Hazards"). One that heals is none: a mend spring is no harm.
+func _mark_hazards(slots: PackedInt32Array, count: int, spell: CompiledSpell) -> void:
+	if spell.hit != null and spell.hit.heal > 0:
+		return
+	var projectiles: Runtime.ProjectilesScript = rt.projectiles
+	for n in count:
+		if slots[n] >= 0 and projectiles.motion_of(slots[n]) == Runtime.ProjectilesScript.MOTION_STILL:
+			projectiles.mark_hazard(slots[n])
 
 
 ## The live shot casting the launch being fired, or -1 when the caster is the wizard, a point,

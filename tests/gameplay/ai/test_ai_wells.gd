@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The AI and black holes (docs/milestones/black-hole-carrier.md, BH6): it reads the projectile
 ## manager's open wells, never a carrier. Its line of fire is not clear through a well's keep-out
 ## circle (`AISight.wells_clear`), it walks out of one it stands in and round one in its way
-## (`AIBrain._steer_off_wells`), and a fight casts a pulling cast (`CastSense.pulls`) into a crowd
+## (`AIBrain._steer_off_keep_outs`), and a fight casts a pulling cast (`CastSense.pulls`) into a crowd
 ## (`AIBrain.foes_round`, `fight.gd`'s `crowd_worth`). Real cards, the imp's body, stepped by hand.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const FightScript := preload("res://gameplay/ai/behaviours/fight.gd")

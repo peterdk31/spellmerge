@@ -1328,6 +1328,14 @@ var _well_edge: PackedFloat32Array = PackedFloat32Array()
 ## `feed_well`, `take_feed`), in damage already its feed's share.
 var _well_feed: PackedFloat64Array = PackedFloat64Array()
 var _well_live: int = 0
+## The hazards (gameplay/ai/README.md, "Hazards"): the lasting still shots that hurt what stands in
+## them (a rune, a pool, a wall), as the spells mark them as they land (`mark_hazard`): each one's
+## slot and birth, in the order marked, the first `_hazard_live`. A row whose shot has ended, or
+## no longer stands still, is dropped at the end of a step (`_drop_ended_hazards`); with none nothing
+## is walked. An AI reads them (`hazards_hurting`) to keep its walk out of them.
+var _hazard_slot: PackedInt32Array = PackedInt32Array()
+var _hazard_seq: PackedInt64Array = PackedInt64Array()
+var _hazard_live: int = 0
 ## Scratch: what the last step's well pass found (`wells_eaten`): each shot that came into a core,
 ## in slot order, and the well it came into. Sized to the cap once; written in place.
 var _well_out: PackedInt32Array = PackedInt32Array()
@@ -2204,6 +2212,9 @@ func clear() -> void:
 	_well_on.fill(0)
 	_well_live = 0
 	_well_count = 0
+	_hazard_slot.fill(0)
+	_hazard_seq.fill(0)
+	_hazard_live = 0
 	_end_count = 0
 	_end_wanted = 0.0
 	draw_log.clear()
@@ -3163,6 +3174,9 @@ func step(delta: float) -> void:
 		_well_count = _kernel.call(&"well_pass", self, delta) if _kernel != null else -1
 		if _well_count < 0:
 			_well_count = _job_places._pass_wells(delta)
+	# The hazards whose shots ended in the step leave the list (outside the kernels' loops).
+	if _hazard_live > 0:
+		_drop_ended_hazards()
 	_step_index += 1
 	_stepping = false
 	_profiled(PROF_AFTER, at)
@@ -3554,6 +3568,94 @@ func well_core(well: int) -> float:
 
 func well_reach(well: int) -> float:
 	return _well_reach[well] if well_open(well) else 0.0
+
+
+## The still shot in `slot` is a hazard (`_hazard_slot`): a spell that lasts on the floor and hurts
+## what stands in it (a rune, a pool, a wall; never one that only heals), as `SpellLaunches` lands
+## it. Nothing for a dead slot, one that does not stand still, or one marked already.
+func mark_hazard(slot: int) -> void:
+	if not is_alive(slot) or _motion[slot] != MOTION_STILL:
+		return
+	for i in _hazard_live:
+		if _hazard_slot[i] == slot and _hazard_seq[i] == _seq[slot]:
+			return
+	if _hazard_live == _hazard_slot.size():
+		var grown: int = maxi(_hazard_live * 2, 8)
+		_hazard_slot.resize(grown)
+		_hazard_seq.resize(grown)
+	_hazard_slot[_hazard_live] = slot
+	_hazard_seq[_hazard_live] = _seq[slot]
+	_hazard_live += 1
+
+
+## How many hazards are listed (some may have ended in this step, until its end): 0 means none, so an
+## AI asks nothing more.
+func hazard_count() -> int:
+	return _hazard_live
+
+
+## The hazards that would hurt the registered target `node` (a body standing in them now), their
+## slots written to `out` (grown when needed) in the order marked: how many. A hazard hurts it when it
+## is live, still, not spent, hits its layer and does not spare it (`spares`): the hit pass's own test
+## (`ProjectileHits`). A field or a black hole's shot is no hazard (a field hits nothing; a hole is a
+## well, `AISight.in_well`). 0 for a body that is no target (down, or in the air).
+func hazards_hurting(node: Object, out: PackedInt32Array) -> int:
+	if _hazard_live == 0:
+		return 0
+	var row: int = _target_row(node)
+	if row < 0:
+		return 0
+	var layer: int = _target_layer[row]
+	var found: int = 0
+	for i in _hazard_live:
+		var slot: int = _hazard_slot[i]
+		if not _hazard_on(i):
+			continue
+		var layers: int = _layers[slot]
+		if (layers & layer) == 0 or ((layers >> SPARE_SHIFT) > 0 and spares(layers, _target_key[row], _target_owner[row])):
+			continue
+		if found == out.size():
+			out.resize(maxi(found * 2, 8))
+		out[found] = slot
+		found += 1
+	return found
+
+
+## Hazard `slot`'s middle (INF for a dead slot). It hurts within its radius (`hazard_radius`) of the
+## segment from its middle less its half row (`hazard_half`) to its middle plus it.
+func hazard_position(slot: int) -> Vector2:
+	return _pos[slot] if is_alive(slot) else Vector2.INF
+
+
+## How far round its core hazard `slot` hurts: its radius (0 for a dead slot).
+func hazard_radius(slot: int) -> float:
+	return _radius[slot] if is_alive(slot) else 0.0
+
+
+## Half a wall's row (`set_solid`, `get_solid_half_of`): ZERO for a hazard that is one circle.
+func hazard_half(slot: int) -> Vector2:
+	return get_solid_half_of(slot)
+
+
+## Whether row `i` of the hazards still is one: its shot lives (the same birth), stands still and is
+## not spent, a field or a hole.
+func _hazard_on(i: int) -> bool:
+	var slot: int = _hazard_slot[i]
+	return _alive[slot] != 0 and _seq[slot] == _hazard_seq[i] and _motion[slot] == MOTION_STILL and (_flags[slot] & (F_SPENT | F_FIELD | F_HOLE)) == 0
+
+
+## Drops the hazards that are no longer (`_hazard_on`), keeping the others in their order.
+func _drop_ended_hazards() -> void:
+	var kept: int = 0
+	for i in _hazard_live:
+		if _hazard_on(i):
+			_hazard_slot[kept] = _hazard_slot[i]
+			_hazard_seq[kept] = _hazard_seq[i]
+			kept += 1
+	for i in range(kept, _hazard_live):
+		_hazard_slot[i] = 0
+		_hazard_seq[i] = 0
+	_hazard_live = kept
 
 
 ## See `ProjectilePlaces._pass_wells`.

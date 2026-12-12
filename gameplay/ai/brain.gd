@@ -186,6 +186,10 @@ const GROUND_MARGIN: float = 12.0
 const PLACE_GAP: float = 24.0
 const PLACE_COVER_REACH: float = 240.0
 const PLACE_STEP_IN: float = 0.85
+## A shot that carries a rune or a wall to its end (`CastSense.drops`, `drop_far`): a wall serves a
+## target up to DROP_WALL_FAR past where it rises, a rune one within DROP_NEAR of where it lands.
+const DROP_WALL_FAR: float = 120.0
+const DROP_NEAR: float = 24.0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the team board is
 ## Entities' (hashed there), handed over by the controller.
@@ -242,6 +246,11 @@ var health_fraction: float = 1.0
 ## aggression)): closer than `band_min` it steps back, farther than `band_max` it walks in (both 0 when nothing it casts hurts: it walks into its target).
 var band_min: float = 0.0
 var band_max: float = 0.0
+## True while a ready placing has set its band (`lay_window`): it walks to it keenly (`keep range`).
+## `fight_far` is its band's far edge as its staffs' reach alone gives it, which a wall's cover keeps
+## to (`places_cover`).
+var laying: bool = false
+var fight_far: float = 0.0
 ## Its staffs now: how many, what each casts next, whether it is ready (within its windup) and
 ## whether its sustained cast is on (a press would switch it off, so it is left alone).
 var staff_count: int = 0
@@ -621,6 +630,13 @@ func reaches(sense: CastSense, other: Node2D = null) -> bool:
 		# What it leaves on the floor serves where it appears, or where it creeps to (a cast that
 		# also flies along its aim is judged by its flight).
 		return places_on(sense)
+	if sense.drops and other == null:
+		# A shot that carries a rune or a wall to its end: it hits on the way, or what it carries
+		# lands short of the target (`drop_far`); a wall PLACE_GAP short of it at least, across its
+		# way, never on it.
+		if far <= sense.reach * 0.95 + radius:
+			return true
+		return far <= drop_far(sense) + radius and (not sense.drop_walls or far >= sense.drop_reach + radius + PLACE_GAP)
 	if sense.reach > 0.0:
 		return far <= sense.reach * 0.95 + radius
 	return far <= maxf(sense.close_reach, 24.0) + radius
@@ -829,7 +845,7 @@ func places_on(sense: CastSense) -> bool:
 func places_cover(sense: CastSense) -> bool:
 	if sense == null or not sense.place_walls:
 		return false
-	return distance >= sense.place_reach + _target_radius() + PLACE_GAP and distance <= maxf(PLACE_COVER_REACH, band_max)
+	return distance >= sense.place_reach + _target_radius() + PLACE_GAP and distance <= maxf(PLACE_COVER_REACH, fight_far)
 
 
 ## How far from its caster a cast of `sense` that places (`CastSense.places`) still serves against
@@ -837,6 +853,33 @@ func places_cover(sense: CastSense) -> bool:
 ## cast that is not aimed.
 static func place_far(sense: CastSense) -> float:
 	return maxf(sense.place_reach + sense.creep_reach, 24.0)
+
+
+## How far off a target may stand for what a shot of `sense` carries to its end (`CastSense.drops`)
+## to serve, the shot flying straight at it (README, "Placing"): a wall within DROP_WALL_FAR past
+## where it rises (across the shot's way, between the two); a rune within DROP_NEAR of where it lands,
+## or farther by its creep. Nearer than the shot's end the shot hits the target instead.
+static func drop_far(sense: CastSense) -> float:
+	if sense.drop_walls:
+		return sense.drop_reach + DROP_WALL_FAR
+	return sense.drop_reach + maxf(sense.drop_creep * 0.95, DROP_NEAR)
+
+
+## Where a body holding a ready cast of `sense` that places would stand from its target, near and
+## far (pixels; ZERO for a cast that sets no such place): a rune that creeps within PLACE_STEP_IN of
+## where it serves; a shot that carries a wall where the wall rises PLACE_GAP short of the target and
+## no more than PLACE_STEP_IN of DROP_WALL_FAR; one that carries a rune about where it lands, out to
+## PLACE_STEP_IN of its creep.
+static func lay_window(sense: CastSense) -> Vector2:
+	if sense == null:
+		return Vector2.ZERO
+	if sense.drops:
+		if sense.drop_walls:
+			return Vector2(sense.drop_reach + PLACE_GAP, sense.drop_reach + DROP_WALL_FAR * PLACE_STEP_IN)
+		return Vector2(maxf(sense.drop_reach - DROP_NEAR, 0.0), sense.drop_reach + maxf(sense.drop_creep * PLACE_STEP_IN, DROP_NEAR))
+	if sense.places and sense.reach <= 0.0 and not sense.place_walls and sense.creep_reach > 0.0:
+		return Vector2(0.0, place_far(sense) * PLACE_STEP_IN)
+	return Vector2.ZERO
 
 
 ## Where the target's feet will be when a jump of `sense` pressed now comes down: where they are,
@@ -1179,10 +1222,12 @@ func _read_staffs() -> void:
 	staff_count = caster.staff_count if caster != null else 0
 	band_min = 0.0
 	band_max = 0.0
+	laying = false
+	fight_far = 0.0
 	var best: float = 0.0
 	var blast: float = 0.0
-	# The farthest a ready rune that creeps serves from (`place_far`; 0 for none).
-	var lay: float = 0.0
+	# Where a ready placing would have it stand (`lay_window`; ZERO for none): the farthest one.
+	var lay: Vector2 = Vector2.ZERO
 	strike_staff = -1
 	var fight: int = StaffUses.FIGHT_BIT
 	for at in senses.size():
@@ -1201,22 +1246,28 @@ func _read_staffs() -> void:
 				strike_staff = at
 			continue
 		var reach: float = sense.reach if sense.reach > 0.0 else sense.close_reach
-		if sense.places and not sense.place_walls and sense.creep_reach > 0.0:
+		if sense.places and sense.reach <= 0.0 and not sense.place_walls and sense.creep_reach > 0.0:
 			# A rune that creeps serves from farther off (`places_on`).
 			reach = maxf(reach, place_far(sense))
-			if ready[at] != 0 and holding[at] == 0:
-				lay = maxf(lay, place_far(sense))
+		if sense.drops:
+			# What its shot carries serves past its end (`drop_far`).
+			reach = maxf(reach, drop_far(sense))
+		if ready[at] != 0 and holding[at] == 0 and lay_window(sense).y > lay.y:
+			lay = lay_window(sense)
 		best = maxf(best, reach)
 		blast = maxf(blast, sense.blast)
 	if best > 0.0:
 		# The bolder, the nearer it fights: a slow shot from afar is easy to dodge.
 		band_max = best * (0.95 - 0.35 * profile.aggression)
 		band_min = clampf(best * (0.75 - 0.6 * profile.aggression), 0.0, band_max * 0.9)
-		if lay > 0.0 and band_max > lay * PLACE_STEP_IN:
-			# A ready rune it would lay from nearer than it keeps: it steps in to lay it, and back
-			# out once it is down (README, "Placing").
-			band_max = lay * PLACE_STEP_IN
-			band_min = minf(band_min, band_max * 0.75)
+		fight_far = band_max
+		if lay.y > 0.0 and (band_max > lay.y or lay.x > 0.0):
+			# A ready placing it would lay from nearer than it keeps: it steps in to lay it, and back
+			# out once it is down; one its shot carries, from where it lands short of the target
+			# (README, "Placing").
+			band_max = lay.y
+			band_min = clampf(maxf(minf(band_min, band_max * 0.75), lay.x), 0.0, band_max * 0.9)
+			laying = true
 		if blast > 0.0:
 			band_min = minf(maxf(band_min, blast + 12.0), band_max)
 
@@ -1745,7 +1796,7 @@ func _aim_for(sense: CastSense, now: Vector2, lead: float) -> Vector2:
 			point += aimed_actor.velocity * sense.land_time * lead
 	elif aimed_actor != null:
 		point += aimed_actor.body_offset - actor.body_offset
-		if sense != null and sense.places and not sense.place_walls and lead > 0.0:
+		if sense != null and sense.places and sense.reach <= 0.0 and not sense.place_walls and lead > 0.0:
 			# A rune is laid where the target is heading: ahead of it by the time it takes to arm.
 			point += aimed_actor.velocity * SpellLimits.RUNE_ARM * lead
 	if sense != null and sense.speed > 0.0 and lead > 0.0:

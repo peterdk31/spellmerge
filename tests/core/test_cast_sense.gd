@@ -178,3 +178,17 @@ func test_a_rune_and_a_wall_are_placed_ahead() -> void:
 	var longer: CastSense = _sense(["reach", "wall"])
 	check(longer.place_reach > wall.place_reach, "farther with Reach: %s" % longer.place_reach)
 	check(not _sense(["bolt"]).places, "a bolt is not placed")
+
+
+func test_a_shot_that_carries_a_placing_to_its_end() -> void:
+	var bolt: CastSense = _sense(["bolt"])
+	var wall: CastSense = _sense(["on_expire", "bolt", "frost", "wall"])
+	check(wall.drops and wall.drop_walls, "a bolt that casts a wall where it ends carries it")
+	check(is_equal_approx(wall.drop_reach, bolt.reach - SpellLimits.EXPIRE_BACKOFF + _sense(["wall"]).place_reach), "to its end and the wall's length on: %s" % wall.drop_reach)
+	check(not wall.places, "the bolt itself places nothing")
+	var rune: CastSense = _sense(["on_expire", "bolt", "frost", "homing", "rune"])
+	check(rune.drops and not rune.drop_walls and rune.drop_creep > 100.0, "a carried homing rune creeps: %s" % rune.drop_creep)
+	var falling: CastSense = _sense(["on_expire", "bolt", "skyfall", "frost", "homing", "rune"])
+	check(is_equal_approx(falling.drop_reach, bolt.reach - SpellLimits.EXPIRE_BACKOFF), "one that falls lands where the bolt ends: %s" % falling.drop_reach)
+	check(not _sense(["on_hit", "bolt", "frost", "wall"]).drops, "a wall cast on a hit is not carried to the shot's end")
+	check(not _sense(["on_expire", "sticky", "bolt", "frost", "pool"]).drops, "nor one a sticky shot sets off on what it hit")

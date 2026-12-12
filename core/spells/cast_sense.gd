@@ -75,6 +75,16 @@ var blocks: bool = false
 ## (gameplay/ai/README.md, "Placing").
 var places: bool = false
 var place_walls: bool = false
+## True when its first aimed carrier carries such a placing to range as a payload where it ends
+## (an `on expire` trigger whose payload `places`; not a sticky shot, whose end is on what it hit):
+## how far from its caster along the aim what it places lands (`drop_reach`: its flight, short of
+## its end by `SpellLimits.EXPIRE_BACKOFF`, and the payload's `place_reach`), how far that creeps on
+## (`drop_creep`) and whether it is a wall (`drop_walls`). A shot that hits a body on the way casts
+## no such payload.
+var drops: bool = false
+var drop_reach: float = 0.0
+var drop_creep: float = 0.0
+var drop_walls: bool = false
 var place_reach: float = 0.0
 var creep_reach: float = 0.0
 ## True when it makes a body of its own that stays (a decoy).
@@ -145,6 +155,23 @@ func _read_group(group: CompiledGroup) -> void:
 		close_reach = reach
 
 
+## What `spell`, flying `flight` along its aim, places where it ends (`drops`).
+func _read_drop(spell: CompiledSpell, flight: float) -> void:
+	if spell.behaviour(ModifierBase.Behaviour.STICKY) > 0.0:
+		return
+	for trigger: CompiledSpell.Trigger in spell.triggers:
+		if trigger.event != TriggerBase.Event.EXPIRE or trigger.payload == null:
+			continue
+		var payload := CastSense.new()
+		payload._read_group(trigger.payload)
+		if payload.places:
+			drops = true
+			drop_reach = maxf(flight - SpellLimits.EXPIRE_BACKOFF, 0.0) + payload.place_reach
+			drop_creep = payload.creep_reach
+			drop_walls = payload.place_walls
+			return
+
+
 ## `spell`'s hits can strike its caster: their ward elements join `caster_wards` (a heal's none).
 func _ward_caster(spell: CompiledSpell) -> void:
 	var hit: HitProfile = spell.hit
@@ -206,11 +233,14 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 			land_radius = strike
 			land_time = CasterMoves.move_seconds(spell.ray_length, spell.speed, spell.lifetime) if spell.has_trait(CarrierTraits.DURATION) else 0.0
 			home_reach = maxf(spell.homing_range, 0.0)
+	if first and spell_reach > 0.0 and not drops:
+		_read_drop(spell, spell_reach)
 	var placed: float = carrier.place_reach(spell)
 	if placed > 0.0 and not places:
 		# The first that places is the cast's placing.
 		places = true
-		place_reach = placed
+		# One that falls (Skyfall) is set down where it is cast, on the floor line there.
+		place_reach = 0.0 if falls else placed
 		creep_reach = maxf(spell.homing_range, 0.0)
 		place_walls = carrier.blocks_shots()
 	if carrier.blocks_shots() or (shield and carrier.shield_on_touch()):

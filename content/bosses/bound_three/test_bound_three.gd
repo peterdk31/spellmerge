@@ -149,6 +149,17 @@ func test_each_head_and_free_staff_has_its_role() -> void:
 	check(RIME.staffs.size() == 4 and RIME.staffs[0].cards.has(&"on_hit") and RIME.staffs[1].cards.has(&"frost"), "the Rime Staff alone: a lobber's hail on whom it hits, and frost needles, from afar")
 	check(RIME.staffs[2].cards.has(&"rune") and RIME.staffs[2].cards.has(&"homing"), "and a homing rune creeping at its foe")
 	check(RIME.staffs[3].cards.has(&"wall"), "and a wall of ice between them")
+	# The owner, 2026-12-12: both ways. An enemy holds at most four staffs, so the rune's and the
+	# wall's staffs each cast the direct one, then one carried to range as a bolt's payload where it
+	# ends, in turn (gameplay/ai/README.md, "Placing"). A staff's cooldown comes after its cycle, so
+	# with two casts in it, twice the cooldown keeps them as often as before (6 s and 7 s for one).
+	for at: int in [2, 3]:
+		var cards: Array[StringName] = RIME.staffs[at].cards
+		var second: int = cards.find(&"on_expire")
+		check(second > 0 and cards.find(&"bolt") > second and cards.rfind(&"frost") > cards.find(&"bolt"), "%s: then a bolt that carries its frost payload to where it ends" % RIME.staffs[at].staff.display_name)
+	check(RIME.staffs[2].cards.rfind(&"rune") > RIME.staffs[2].cards.find(&"skyfall") and RIME.staffs[2].cards.find(&"skyfall") > RIME.staffs[2].cards.find(&"bolt"), "the carried rune falls where the bolt ends (its hole a telegraph)")
+	check(not RIME.staffs[3].cards.has(&"skyfall"), "the carried wall rises across the bolt's way (a falling one would lie flat across the screen)")
+	check(is_equal_approx(RIME.staffs[2].staff.cooldown, 12.0) and is_equal_approx(RIME.staffs[3].staff.cooldown, 14.0), "a rune every 6 s and a wall every 7 s, as before")
 	check(RIME.staffs[0].cards.find(&"skyfall") > RIME.staffs[0].cards.find(&"bolt"), "its hail is its bolt's payload, falling where the bolt hits, never over its own head")
 	check(CAIRN.staffs.size() == 2 and CAIRN.staffs[0].cards.has(&"leap") and CAIRN.staffs[1].cards.has(&"slam"), "the Cairn Staff alone: a bruiser's leap and swat")
 	check(FLARE.move_speed > RIME.move_speed and RIME.move_speed > CAIRN.move_speed, "the chaser fastest, the bruiser slowest")
@@ -181,8 +192,8 @@ func test_the_rime_staff_walks_clear_of_its_own_rune_and_wall() -> void:
 	var longest: int = 0
 	rime.caster.cast_done.connect(func(staff: int, _o: Vector2, _d: Vector2) -> void: casts[staff] += 1)
 	for i in 60 * 14:
-		# The AI casts a rune or a wall only at a foe on top of it (they place at the caster's hand,
-		# `CastSense.close_reach`): the wizard keeps close, as one who rushes in would.
+		# The wizard keeps close, as one who rushes in would: the AI casts its rune and wall at its
+		# hand then (`AIBrain.places_on`), and its carried ones' bolts hit the wizard.
 		fx.players[0].set_local_place(rime.place() + Vector2(28.0, 0.0))
 		fx.run(rime, 1)
 		hazards = maxi(hazards, fx.projectiles.hazard_count())

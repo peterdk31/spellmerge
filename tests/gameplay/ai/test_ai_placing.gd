@@ -152,3 +152,79 @@ func test_a_bolt_that_also_places_is_judged_by_its_flight() -> void:
 	fx.players[0].set_local_place(Vector2(sense.reach * 0.5, 0.0))
 	fx.run(imp, 1)
 	check(Fixture.ai(imp).brain.reaches(sense), "in its bolt's reach, though past where its wall serves")
+
+
+## A shot of `cards` carries what it places to its end (`CastSense.drops`): with the foe a little
+## past where that lands, it is cast, and lands short of the foe, on the line between the two.
+## Returns the hazard's slot (-1 none); `from` gets where the caster cast from, `foe` the foe's middle.
+func _drop_at_range(cards: Array, past: float, from: Array[Vector2]) -> int:
+	var imp: Actor = fx.staffed_enemy([cards], Vector2.ZERO)
+	var sense: CastSense = imp.caster.next_cast_sense(0)
+	check(sense != null and sense.drops, "%s carries a placing to its end" % [cards])
+	if sense == null or not sense.drops:
+		return -1
+	fx.players[0].set_local_place(Vector2(sense.drop_reach + past, 0.0))
+	for i in 60 * 6:
+		var before: Vector2 = imp.place() + imp.body_offset
+		fx.run(imp, 1)
+		# The foe holds still (protected: a shot that strays onto it does not end this).
+		fx.players[0].set_local_place(Vector2(sense.drop_reach + past, 0.0))
+		if from.is_empty() and imp.caster.is_holding(0) == false and fx.projectiles.hazards_hurting(imp, found) > 0:
+			from.append(before)
+			return found[0]
+	return -1
+
+
+func test_a_shot_carries_a_wall_to_range_and_it_rises_across_its_way() -> void:
+	var from: Array[Vector2] = []
+	var slot: int = _drop_at_range(["on_expire", "bolt", "frost", "wall"], 60.0, from)
+	check(slot >= 0, "a bolt that carries a wall is cast at a foe past where the wall rises")
+	if slot < 0:
+		return
+	var at: Vector2 = fx.projectiles.hazard_position(slot)
+	var foe: Vector2 = _middle(fx.players[0])
+	var line: Vector2 = foe - from[0]
+	var along: float = (at - from[0]).dot(line.normalized())
+	check(along > 200.0 and along < line.length() - _body_radius(fx.players[0]), "far off, short of the foe: %s along %s" % [along, line.length()])
+	check(absf((at - from[0]).cross(line.normalized())) < 8.0, "on the line between them: %s" % at)
+	check(absf(fx.projectiles.hazard_half(slot).normalized().dot(line.normalized())) < 0.2, "across the shot's way: its row %s" % fx.projectiles.hazard_half(slot))
+
+
+func test_a_shot_carries_a_rune_to_range_short_of_the_foe() -> void:
+	for cards: Array in [["on_expire", "bolt", "frost", "homing", "rune"], ["on_expire", "bolt", "skyfall", "frost", "homing", "rune"]]:
+		fx.free_all()
+		fx = Fixture.new(root, 1)
+		fx.projectiles.set_bounds(Rect2(-640.0, -360.0, 1280.0, 720.0))
+		var from: Array[Vector2] = []
+		var slot: int = _drop_at_range(cards, 60.0, from)
+		check(slot >= 0, "%s is cast at a foe past where its rune lands" % [cards])
+		if slot < 0:
+			continue
+		var at: Vector2 = fx.projectiles.hazard_position(slot)
+		var sense: CastSense = fx.enemies[0].caster.next_cast_sense(0)
+		var foe: Vector2 = _middle(fx.players[0])
+		check(absf(at.distance_to(from[0]) - sense.drop_reach) < 12.0, "%s lands where the AI sensed it would: %s from %s, sensed %s" % [cards, at, from[0], sense.drop_reach])
+		check(at.distance_to(foe) < sense.drop_creep, "within its creep of the foe: %s" % at.distance_to(foe))
+
+
+func test_a_ready_carried_placing_holds_the_band_where_it_lands() -> void:
+	var imp: Actor = fx.staffed_enemy([["frost", "faster", "reach", "bolt"], ["on_expire", "bolt", "frost", "wall"]], Vector2.ZERO)
+	fx.players[0].set_local_place(Vector2(600.0, 0.0))
+	fx.run(imp, 1)
+	var window: Vector2 = AIBrain.lay_window(imp.caster.next_cast_sense(1))
+	var brain: AIBrain = Fixture.ai(imp).brain
+	check(window.x > 200.0 and window.y > window.x, "a window past the wall: %s" % window)
+	check(is_equal_approx(brain.band_max, window.y) and brain.band_min >= window.x - 0.01, "the band is that window while it is ready: %s..%s" % [brain.band_min, brain.band_max])
+
+
+func test_a_lobber_steps_in_to_lay_its_rune() -> void:
+	# Its far bolt keeps it well off; while its homing rune is ready it walks in keenly
+	# (`AIBrain.laying`, `keep range`) and lays it, rather than standing off casting.
+	fx.players[0].set_local_place(Vector2(300.0, 0.0))
+	var imp: Actor = fx.staffed_enemy([["frost", "faster", "reach", "bolt"], ["frost", "homing", "rune"]], Vector2.ZERO)
+	var from: Array[Vector2] = []
+	var slot: int = _until_placed(imp, 60 * 8, from)
+	check(Fixture.ai(imp).brain.fight_far > 300.0, "its bolt's band reaches past the foe: %s" % Fixture.ai(imp).brain.fight_far)
+	check(slot >= 0, "it lays its rune within eight seconds")
+	if slot >= 0:
+		check(from[0].distance_to(_middle(fx.players[0])) < 200.0, "having stepped in: %s" % from[0].distance_to(_middle(fx.players[0])))

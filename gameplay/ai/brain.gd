@@ -60,6 +60,10 @@ extends RefCounted
 ## **Hazards** (the owner, 2026-12-12): the lasting spells on the floor that would hurt its body (a
 ## rune, a pool, a wall, its own as anyone's: `ProjectileManager.hazards_hurting`) are kept out of
 ## as the wells are, in the same step (`_steer_off_keep_outs`, `AISight.in_hazard`, `hazard_along`).
+## Read once a step at its start (`_look_hazards`), they hold its own moves too (the owner,
+## 2026-12-12): a dash is not pressed whose way runs into one or that ends in one, nor a jump that
+## lands in one (it is out of reach in the air; `move_clear`, asked in `move_ends_well`, `lands_on`
+## and by the behaviours that pick a move), and its way search closes their cells (`AIWays.toward`).
 ## A fight values a cast that pulls
 ## (`CastSense.pulls`) by the foes standing within its pull of its target (`foes_round`).
 ## **The aim lock** (boss plan OB14, decision 26): with the profile's `aim_lock` above 0 its aim
@@ -86,7 +90,7 @@ extends RefCounted
 ## driver names a body to keep by (`ward`, a soul's holder) and whose profile has a `leash` stays within
 ## that many pixels of it, downed or not. Its walk never goes farther out (`_keep_leash`, every step;
 ## harmful floor and wells are steered off after it, so they win), a move of its own is pressed only when it ends within the leash or
-## nearer its ward than it stands (`_lands_on_ground`), it walks back to its spot by its ward
+## nearer its ward than it stands (`move_ends_well`), it walks back to its spot by its ward
 ## (`ward_spot`) when nothing calls it away (`behaviours/keep_by.gd`), and its ward hurt is a teammate
 ## to heal (`hurt_mate`), though no brain reports it on the board (a wizard).
 ##
@@ -347,7 +351,7 @@ var _steer_side: float = 0.0
 ## is clear of them.
 var _keep_side: float = 0.0
 ## The hazards that would hurt it (`ProjectileManager.hazards_hurting`: their slots, the first
-## `_hazard_count`), looked at once a step it steers (`_steer_off_keep_outs`), and how far round its
+## `_hazard_count`), looked at once a step at its start (`_look_hazards`), and how far round its
 ## middle a hit takes it (`_hazard_round`: its hurt shape's, at least its footprint's): scratch, grown once.
 var _hazards: PackedInt32Array = PackedInt32Array()
 var _hazard_count: int = 0
@@ -436,6 +440,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 		if _grudge_left <= 0.0 or not _is_valid_target(grudge):
 			_drop_grudge()
 	_track_target()
+	_look_hazards()
 	intent.move = Vector2.ZERO
 	match state:
 		State.CHASE:
@@ -776,14 +781,18 @@ func landing(sense: CastSense, turn: float = 0.0) -> Vector2:
 ## Behaviours ask: whether the strike of a jump of `sense` (`CastSense.lands`) pressed now would
 ## reach the target: its landing within its strike of where the target will be then (`_then`; the
 ## slack is `reaches`' own, 0.95 of the strike plus the target's body). One that homes lands on a
-## target within its homing reach, so that reach is the question. Read from where the two stand
-## now, not from the last decision: it is asked again at the press.
+## target within its homing reach, so that reach is the question. Never one that lands in a hazard
+## that would hurt it (`move_clear`). Read from where the two stand now, not from the last decision:
+## it is asked again at the press.
 func lands_on(sense: CastSense) -> bool:
 	if target == null or sense == null or not sense.lands:
 		return false
+	var from: Vector2 = actor.place()
 	if sense.home_reach > 0.0:
-		return actor.place().distance_to(Actor.place_of(target)) <= sense.home_reach * 0.95
-	return landing(sense).distance_to(_then(sense)) <= sense.land_radius * 0.95 + _target_radius()
+		# One that homes sets it down by the target: not where that is in a hazard that hurts it.
+		return from.distance_to(Actor.place_of(target)) <= sense.home_reach * 0.95 and move_clear(sense, from, Actor.place_of(target))
+	var end: Vector2 = landing(sense)
+	return end.distance_to(_then(sense)) <= sense.land_radius * 0.95 + _target_radius() and move_clear(sense, from, end)
 
 
 ## Where the target's feet will be when a jump of `sense` pressed now comes down: where they are,
@@ -1207,14 +1216,14 @@ func _steer() -> void:
 
 
 ## Behaviours ask: walk to `goal` over the ground (a WAY plan): at the point of its way found round
-## walls, props' ground, holes and the void (`AIWays.toward`), else, with no way found, the way of the
+## walls, props' ground, holes, the void and the hazards that would hurt it (`AIWays.toward`), else, with no way found, the way of the
 ## eight probed that heads nearest it (`AISight.detour`). The way found last is kept while it still
 ## serves (`_way_serves`), so a way is looked for again only now and then.
 func walk_round(goal: Vector2) -> void:
 	plan_move = Move.WAY
 	var from: Vector2 = actor.place()
 	if not _way_serves(from, goal):
-		_way_via = AIWays.toward(actor.projectiles, from, goal, actor.wall_radius())
+		_way_via = AIWays.toward(actor.projectiles, from, goal, actor.wall_radius(), _hazards, _hazard_count, _hazard_round)
 		_way_goal = goal
 		if _way_via == Vector2.INF:
 			_way_missed_at = clock
@@ -1238,6 +1247,9 @@ func _way_serves(from: Vector2, goal: Vector2) -> bool:
 	if _way_via == Vector2.INF:
 		return clock - _way_missed_at < WAY_RETRY
 	if from.distance_squared_to(_way_via) <= WAY_REACHED * WAY_REACHED:
+		return false
+	if _hazard_count > 0 and AISight.hazard_along(actor.projectiles, _hazards, _hazard_count, from, _way_via, maxf(actor.wall_radius(), _hazard_round)):
+		# A hazard has come to lie across it since: looked for again, round it.
 		return false
 	return AIWays.walk_line(actor.projectiles, from, _way_via, actor.wall_radius())
 
@@ -1294,7 +1306,7 @@ func _chase(intent: ActorIntent) -> void:
 	if plan_urgent:
 		if not _tapped and intent.move != Vector2.ZERO:
 			var mover: int = _ready_mover()
-			if mover >= 0 and _lands_on_ground(mover, intent.move):
+			if mover >= 0 and move_ends_well(mover, intent.move):
 				intent.press(mover)
 				_tapped = true
 	else:
@@ -1310,8 +1322,9 @@ func _chase(intent: ActorIntent) -> void:
 	var move_way: Vector2 = intent.move if intent.move != Vector2.ZERO else aim_way
 	if plan_hop and aim_way != Vector2.ZERO:
 		move_way = DMath.rotated(aim_way.normalized(), plan_turn)
-	if sense != null and sense.moves_caster and not _lands_on_ground(plan_staff, move_way):
-		# Its own move would leave it over a hole (HR-H2): not cast; it walks as planned.
+	if sense != null and sense.moves_caster and not move_ends_well(plan_staff, move_way):
+		# Its own move would leave it over a hole (HR-H2), past its leash or in a hazard: not cast;
+		# it walks as planned.
 		return
 	if plan_strike and sense != null and sense.lands and not lands_on(sense):
 		# Its landing would no longer reach the target (it walked on since the decision): not pressed.
@@ -1493,19 +1506,13 @@ func _steer_off_harm(intent: ActorIntent) -> void:
 ## walks on). Not in a phase's turn (TRANSITION). Costs two counts while no well or hazard is open.
 func _steer_off_keep_outs(intent: ActorIntent) -> void:
 	var projectiles: ProjectileManagerScript = actor.projectiles
-	_hazard_count = 0
-	if projectiles == null or (projectiles.well_count() == 0 and projectiles.hazard_count() == 0) or state == State.TRANSITION:
+	if projectiles == null or (projectiles.well_count() == 0 and _hazard_count == 0) or state == State.TRANSITION:
 		# A phase's turn (a boss's) stands where it is put.
 		_keep_side = 0.0
 		return
 	var feet: Vector2 = actor.place()
 	var middle: Vector2 = feet + actor.body_offset
 	var radius: float = actor.wall_radius()
-	if projectiles.hazard_count() > 0:
-		_hazard_count = projectiles.hazards_hurting(actor, _hazards)
-		if _hazard_count > 0:
-			# A hazard hits its hurt shape, which may be wider than its footprint (a boss's).
-			_hazard_round = maxf(radius, projectiles.target_round(actor) + projectiles.target_half(actor).length())
 	var out: Vector2 = _keep_out_way(middle, radius)
 	if out != Vector2.ZERO:
 		intent.move = _keep_way(out, feet)
@@ -1724,17 +1731,18 @@ func _ready_mover() -> int:
 	return -1
 
 
-## True unless staff `at`'s next cast moves the body (a dash, a teleport; `CastSense.moves_caster`)
-## along `way` to end over a hole (hub rework HR-H2, "Holes" 5: the AI never ends a move of its own
-## over one) or past its leash (`within_leash`, with a ward): its end is its reach along the way (a
-## dash walks the way it is cast, staffs A6a), or, homing, the target's feet when they are nearer,
-## short of the first wall either way.
-func _lands_on_ground(at: int, way: Vector2) -> bool:
+## Behaviours ask: true unless staff `at`'s next cast moves the body (a dash, a teleport;
+## `CastSense.moves_caster`) along `way` to end over a hole (hub rework HR-H2, "Holes" 5: the AI never
+## ends a move of its own over one), past its leash (`within_leash`, with a ward) or in or through a
+## hazard that would hurt it (`move_clear`): its end is its reach along the way (a dash walks the way
+## it is cast, staffs A6a), or, homing, the target's feet when they are nearer, short of the first
+## wall either way.
+func move_ends_well(at: int, way: Vector2) -> bool:
 	if way == Vector2.ZERO:
 		return true
 	var projectiles: ProjectileManagerScript = actor.projectiles
 	var holes: bool = projectiles != null and projectiles.grid().has_holes()
-	if not holes and ward_body() == null:
+	if not holes and ward_body() == null and _hazard_count == 0:
 		return true
 	var sense: CastSense = _sense_of(at)
 	if sense == null or not sense.moves_caster:
@@ -1748,7 +1756,38 @@ func _lands_on_ground(at: int, way: Vector2) -> bool:
 		end = projectiles.grid().clip_to_walls(from, end)
 	if holes and projectiles.grid().is_hole(end):
 		return false
-	return within_leash(end)
+	return within_leash(end) and move_clear(sense, from, end)
+
+
+## Behaviours ask: true unless a move of its own of `sense` (`CastSense.moves_caster`) from feet at
+## `from` to feet at `end` would hurt it on a hazard it reads this step (`_look_hazards`: a rune, a
+## pool, a wall that would hurt it, whoever cast it; the owner, 2026-12-12): its body ends in one's
+## keep-out (`AISight.in_hazard`), or, a dash (`CastSense.moves_along`: it runs the way on the floor),
+## its way comes into one it does not stand in (`AISight.hazard_along`; a dash out of one it stands in
+## is how it gets out). A jump or a teleport is out of reach on its way: only where it ends counts.
+func move_clear(sense: CastSense, from: Vector2, end: Vector2) -> bool:
+	if _hazard_count == 0 or sense == null:
+		return true
+	var projectiles: ProjectileManagerScript = actor.projectiles
+	var round_it: float = maxf(actor.wall_radius(), _hazard_round)
+	var end_middle: Vector2 = end + actor.body_offset
+	if AISight.in_hazard(projectiles, _hazards, _hazard_count, end_middle, round_it) >= 0:
+		return false
+	return not sense.moves_along or not AISight.hazard_along(projectiles, _hazards, _hazard_count, from + actor.body_offset, end_middle, round_it)
+
+
+## The hazards that would hurt it now (`_hazards`, `_hazard_count`) and how far round its middle a
+## hit takes it (`_hazard_round`), read once a step before it thinks: its steering, its moves and its
+## way search ask them. Costs one count while no hazard is marked.
+func _look_hazards() -> void:
+	_hazard_count = 0
+	var projectiles: ProjectileManagerScript = actor.projectiles
+	if projectiles == null or projectiles.hazard_count() == 0:
+		return
+	_hazard_count = projectiles.hazards_hurting(actor, _hazards)
+	if _hazard_count > 0:
+		# A hazard hits its hurt shape, which may be wider than its footprint (a boss's).
+		_hazard_round = maxf(actor.wall_radius(), projectiles.target_round(actor) + projectiles.target_half(actor).length())
 
 
 ## `senses[at]` from the last decision, else asked now.

@@ -16,14 +16,19 @@ extends AIBehaviour
 ## With no lists, the strike is the move that costs most mana (`AIBrain.strike_staff`), the only
 ## one of its moves a fight presses; the hop is another staff's move, so the strike's mana is
 ## kept, and only a body whose one move is that staff hops with it. A move's length is fixed, so the hop is turned off the line to the
-## target as far as lands it at that distance (to the brain's side first, the other where a wall or
-## a hole is in the way), and it hops only when that brings it GAIN nearer the distance it wants.
+## target as far as lands it at that distance (to the brain's side first, the other where a wall,
+## a hole or a hazard that would hurt it is in the way: `AIBrain.move_clear`; where only hazards
+## stop it, turned farther, `AROUND`), and it hops only when that brings it GAIN nearer the distance it wants.
 ## Its memo is the turn it found, for `act`.
 
 ## Its want: above a walk's, below a fight with a cast ready.
 const HOP: float = 0.6
 ## Pixels nearer the distance it wants a hop must bring it.
 const GAIN: float = 16.0
+## How much farther off the line it turns a hop, in turn, when a hazard that would hurt it is all
+## that stops it (the owner, 2026-12-12: its moves keep out of hazards); a hop that brings it no
+## GAIN nearer is still not taken.
+const AROUND: Array[float] = [0.0, PI * 0.25, PI * 0.5]
 ## A fight's margin clear of its own blast (`fight.gd`).
 const BLAST_MARGIN: float = 8.0
 
@@ -55,6 +60,7 @@ func want(brain: AIBrain) -> float:
 			movers += 1
 	var grid: RoomGrid = brain.actor.projectiles.grid() if brain.actor.projectiles != null else null
 	var goal: Vector2 = Actor.place_of(brain.target)
+	var from: Vector2 = brain.actor.place()
 	for at in brain.staff_count:
 		var sense: CastSense = brain.offered(at, use_bit)
 		if not _moves(sense) or brain.ready[at] == 0 or brain.holding[at] != 0:
@@ -63,17 +69,30 @@ func want(brain: AIBrain) -> float:
 			# With no word from its data, the strike's staff is kept for its strike.
 			continue
 		var turn: float = _turn(brain.distance, sense.land_reach if sense.lands else sense.move_reach, wanted)
-		for way in 2:
-			var side: float = 1.0 - 2.0 * way
-			var end: Vector2 = brain.landing(sense, turn * side * brain.hop_side())
-			if grid != null and grid.is_hole(end):
-				continue
-			var off: float = absf(end.distance_to(goal) - wanted)
-			if off < best_off:
-				best_off = off
-				brain.picks[index] = at
-				brain.memo[index] = turn * side * brain.hop_side()
-			if turn == 0.0:
+		# Off the line by more (`AROUND`) only where a hazard is all that stopped its hops.
+		for extra: float in AROUND:
+			var stopped: bool = false
+			var clear: bool = false
+			var turned: float = turn + extra
+			for way in 2:
+				var side: float = 1.0 - 2.0 * way
+				var end: Vector2 = brain.landing(sense, turned * side * brain.hop_side())
+				if grid != null and grid.is_hole(end):
+					# Never over a hole.
+					continue
+				if not brain.move_clear(sense, from, end):
+					# Nor into or through a hazard that would hurt it.
+					stopped = true
+					continue
+				clear = true
+				var off: float = absf(end.distance_to(goal) - wanted)
+				if off < best_off:
+					best_off = off
+					brain.picks[index] = at
+					brain.memo[index] = turned * side * brain.hop_side()
+				if turned == 0.0:
+					break
+			if clear or not stopped:
 				break
 	return HOP if brain.picks[index] >= 0 else 0.0
 

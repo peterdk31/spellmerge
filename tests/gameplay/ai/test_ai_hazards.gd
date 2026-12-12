@@ -182,3 +182,106 @@ func test_an_enemy_walks_out_of_its_own_rune() -> void:
 			out = i
 	check(out >= 0, "it walks out of the rune: %.1f from its middle (keep %.1f)" % [(imp.place() + imp.body_offset).distance_to(middle), keep])
 	check((imp.place() + imp.body_offset).distance_to(middle) > keep - 1.0, "and stays out")
+
+
+## A sense of a move of its own `reach` long: a dash runs its way on the floor, a jump does not.
+func _move(reach: float, along: bool) -> CastSense:
+	var sense: CastSense = CastSense.new()
+	sense.moves_caster = true
+	sense.moves_along = along
+	sense.lands = not along
+	sense.move_reach = reach
+	sense.land_reach = reach
+	return sense
+
+
+func test_a_dash_minds_its_way_and_a_jump_its_landing() -> void:
+	# The owner, 2026-12-12: an enemy's dashes and leaps avoid the hazards that would hurt it.
+	var imp: Actor = fx.staffed_enemy([["fire", "bolt"]], Vector2(0.0, 0.0))
+	fx.players[0].set_local_place(Vector2(0.0, 300.0))
+	var brain: AIBrain = Fixture.ai(imp).brain
+	var dash: CastSense = _move(200.0, true)
+	var leap: CastSense = _move(200.0, false)
+	_run(imp, 1)
+	var from: Vector2 = imp.place()
+	check(brain.move_clear(dash, from, from + Vector2(200.0, 0.0)), "with no hazard any move is clear")
+	_hazard(imp.id, from + Vector2(100.0, 0.0))
+	_run(imp, 1)
+	from = imp.place()
+	check(not brain.move_clear(dash, from, from + Vector2(200.0, 0.0)), "a dash through a hazard is not")
+	check(brain.move_clear(leap, from, from + Vector2(200.0, 0.0)), "a jump over it is: it is out of reach in the air")
+	check(not brain.move_clear(leap, from, from + Vector2(100.0, 0.0)), "a jump that lands in it is not")
+	check(not brain.move_clear(dash, from, from + Vector2(100.0, 0.0)), "nor a dash that ends in it")
+	check(brain.move_clear(dash, from, from + Vector2(0.0, -150.0)), "a dash away from it is clear")
+	# Standing in it, a dash out of it is how it gets out.
+	var inside: Vector2 = from + Vector2(100.0, 0.0)
+	check(brain.move_clear(dash, inside, inside + Vector2(0.0, -150.0)), "a dash out of one it stands in is clear")
+
+
+## Plays `body` `steps` steps; how many of them it spent moving its own move with its middle in the
+## keep-out of the hazard at `middle` (radius `keep`), and how many it moved its own move at all.
+func _moves_into(body: Actor, steps: int, middle: Vector2, keep: float) -> Vector2i:
+	var inside: int = 0
+	var moving: int = 0
+	for i in steps:
+		_run(body, 1)
+		var moves: bool = body.mover.is_moving() or body.is_airborne()
+		if moves:
+			moving += 1
+		# A body in the air is out of reach: where it comes down counts.
+		if not body.is_airborne() and (body.place() + body.body_offset).distance_to(middle) < keep:
+			inside += 1
+	return Vector2i(inside, moving)
+
+
+func test_an_enemy_does_not_dash_through_a_hazard_at_its_target() -> void:
+	# A dash-closing imp far from the wizard, a pool on the line between: first with no pool, so the
+	# test sees it dash at all; then with the pool, through which it never dashes nor walks.
+	for pooled: bool in [false, true]:
+		fx.free_all()
+		before_each()
+		fx.players[0].set_local_place(Vector2(320.0, 0.0))
+		var imp: Actor = fx.staffed_enemy([["fire", "bolt"], ["dash"]], Vector2(-120.0, 0.0), load("res://content/enemies/profiles/rusher.tres") as AIProfile)
+		_run(imp, 1)
+		var middle := Vector2(100.0, 0.0)
+		var keep: float = 0.0
+		if pooled:
+			var slot: int = _hazard(imp.id, middle)
+			keep = AISight.hazard_keep(fx.projectiles, slot)
+		var played: Vector2i = _moves_into(imp, 160, middle, keep)
+		if not pooled:
+			check(played.y > 0, "with no pool it dashes at the wizard: %d steps" % played.y)
+		else:
+			check_equal(played.x, 0, "with the pool between, it never dashes or walks into it (%d steps dashing)" % played.y)
+
+
+func test_a_leaper_does_not_land_in_a_hazard() -> void:
+	# A body that gets about only by its leaps, a pool on the wizard's side of it where a straight hop
+	# would land: it never comes down in the pool.
+	var data: EnemyBase = Fixture.staffed([["leap"]])
+	data.move_speed = 0.0
+	var body: Actor = Fixture.ImpData.scene.instantiate() as Actor
+	Fixture.ai(body).profile = Fixture.exact()
+	body.data = data
+	fx.wire(body)
+	root.add_child(body)
+	body.ticking = false
+	fx.enemies.append(body)
+	fx.players[0].set_local_place(Vector2(300.0, 0.0))
+	# The pool lies there before it first thinks: a leap pressed is judged as it winds up.
+	var middle := Vector2(96.0, 0.0)
+	var slot: int = _hazard(body.id, middle)
+	var landings: int = 0
+	var bad: int = 0
+	var was_up: bool = false
+	var keep: float = AISight.hazard_keep(fx.projectiles, slot) + body.wall_radius()
+	for i in 480:
+		_run(body, 1)
+		var up: bool = body.is_airborne()
+		if was_up and not up:
+			landings += 1
+			if (body.place() + body.body_offset).distance_to(middle) < keep:
+				bad += 1
+		was_up = up
+	check(landings > 0, "it hops about: %d landings" % landings)
+	check_equal(bad, 0, "and never lands in the pool")

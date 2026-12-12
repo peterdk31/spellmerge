@@ -20,7 +20,8 @@ func want(brain: AIBrain) -> float:
 		var sense: CastSense = brain.offered(at, use_bit)
 		if sense == null or not sense.moves_caster or brain.ready[at] == 0 or brain.holding[at] != 0:
 			continue
-		if sense.move_reach > 0.0 and brain.distance > sense.move_reach * 0.6:
+		if sense.move_reach > 0.0 and brain.distance > sense.move_reach * 0.6 and brain.move_ends_well(at, brain.to_target):
+			# Not one that would end over a hole, past its leash or in or through a hazard.
 			brain.picks[index] = at
 			return 0.35 + 0.4 * brain.profile.aggression
 	return 0.0

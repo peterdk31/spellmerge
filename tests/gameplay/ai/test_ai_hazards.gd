@@ -247,12 +247,14 @@ func test_an_enemy_does_not_dash_through_a_hazard_at_its_target() -> void:
 		var keep: float = 0.0
 		if pooled:
 			var slot: int = _hazard(imp.id, middle)
-			keep = AISight.hazard_keep(fx.projectiles, slot)
+			# Its middle never as near as the brain keeps it (its keep-out and its body), less a pixel.
+			keep = AISight.hazard_keep(fx.projectiles, slot) + imp.wall_radius() - 1.0
 		var played: Vector2i = _moves_into(imp, 160, middle, keep)
 		if not pooled:
 			check(played.y > 0, "with no pool it dashes at the wizard: %d steps" % played.y)
 		else:
 			check_equal(played.x, 0, "with the pool between, it never dashes or walks into it (%d steps dashing)" % played.y)
+			check(imp.place().distance_to(fx.players[0].place()) < 300.0, "and still gets on toward the wizard: %.1f" % imp.place().distance_to(fx.players[0].place()))
 
 
 func test_a_leaper_does_not_land_in_a_hazard() -> void:
@@ -274,7 +276,8 @@ func test_a_leaper_does_not_land_in_a_hazard() -> void:
 	var landings: int = 0
 	var bad: int = 0
 	var was_up: bool = false
-	var keep: float = AISight.hazard_keep(fx.projectiles, slot) + body.wall_radius()
+	var keep: float = AISight.hazard_keep(fx.projectiles, slot) + body.wall_radius() - 1.0
+	var start: float = body.place().distance_to(fx.players[0].place())
 	for i in 480:
 		_run(body, 1)
 		var up: bool = body.is_airborne()
@@ -285,3 +288,4 @@ func test_a_leaper_does_not_land_in_a_hazard() -> void:
 		was_up = up
 	check(landings > 0, "it hops about: %d landings" % landings)
 	check_equal(bad, 0, "and never lands in the pool")
+	check(body.place().distance_to(fx.players[0].place()) < start - 40.0, "and gets on toward the wizard round it")

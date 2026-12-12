@@ -89,9 +89,10 @@ func act(brain: AIBrain) -> void:
 
 
 ## Cast staff `at` from here: wanted as much as running up was; not while its run at the target
-## would end in or run through a hazard that would hurt it (`AIBrain.move_ends_well`).
+## would end in or run through a hazard that would hurt it (`AIBrain.move_clear`).
 func _cast_now(brain: AIBrain, at: int) -> float:
-	if not brain.move_ends_well(at, brain.to_target):
+	var sense: CastSense = brain.senses[at]
+	if not brain.move_clear(sense, brain.actor.place(), brain.move_end(sense, brain.to_target)):
 		return 0.0
 	brain.picks[index] = at
 	brain.run_up_point = Vector2.INF

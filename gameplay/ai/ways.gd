@@ -131,29 +131,30 @@ static func _native_kernel() -> Object:
 ## window), no grid, or `goal` is in the body's own cell. The callers ask only when the straight walk
 ## is not clear (`AIBrain.walk_round`).
 ##
-## `hazards` (its first `hazard_count`) are the slots of the hazards that would hurt the body, and
-## `hazard_round` how far round its middle a hit takes it: their cells are closed for this ask.
-static func toward(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float, hazards: PackedInt32Array = PackedInt32Array(), hazard_count: int = 0, hazard_round: float = 0.0) -> Vector2:
+## `hazards` (its first `hazard_count`) are the slots of the hazards that would hurt the body,
+## `hazard_round` how far round its middle a hit takes it and `middle` its middle from its feet (a
+## way is of feet; a hazard hurts the middle): their cells are closed for this ask.
+static func toward(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float, hazards: PackedInt32Array = PackedInt32Array(), hazard_count: int = 0, hazard_round: float = 0.0, middle: Vector2 = Vector2.ZERO) -> Vector2:
 	looked = 0
 	if not ways_on or projectiles == null or not from.is_finite() or not goal.is_finite():
 		return Vector2.INF
 	if _shared == null:
 		_shared = AIWays.new()
 	asks += 1
-	var point: Vector2 = _shared._find(projectiles, from, goal, radius, hazards, hazard_count, maxf(radius, hazard_round))
+	var point: Vector2 = _shared._find(projectiles, from, goal, radius, hazards, hazard_count, maxf(radius, hazard_round), middle)
 	looked = _shared._looked
 	return point
 
 
 ## `toward` in the shared scratch.
-func _find(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float, hazards: PackedInt32Array, hazard_count: int, hazard_round: float) -> Vector2:
+func _find(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float, hazards: PackedInt32Array, hazard_count: int, hazard_round: float, middle: Vector2) -> Vector2:
 	_looked = 0
 	var grid: RoomGrid = projectiles.grid()
 	if not _window(grid, projectiles.bounds(), from, goal):
 		return Vector2.INF
 	_stamp += 1
 	var start: int = _cell_of(from)
-	_close_hazards(projectiles, hazards, hazard_count, hazard_round, start)
+	_close_hazards(projectiles, hazards, hazard_count, hazard_round, middle, start)
 	var end: int = _goal_cell(grid, _cell_of(goal))
 	if start < 0 or end < 0 or start == end:
 		return Vector2.INF
@@ -167,7 +168,7 @@ func _find(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius:
 			# hazards shut again, and the search here.
 			_looked = 0
 			_stamp += 1
-			_close_hazards(projectiles, hazards, hazard_count, hazard_round, start)
+			_close_hazards(projectiles, hazards, hazard_count, hazard_round, middle, start)
 			found = _search(grid, start, end)
 	else:
 		found = _search(grid, start, end)
@@ -180,7 +181,7 @@ func _find(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius:
 		var point: Vector2 = goal if k == 0 else _middle(_path[k])
 		if not walk_line(projectiles, from, point, radius):
 			break
-		if hazard_count > 0 and AISight.hazard_along(projectiles, hazards, hazard_count, from, point, hazard_round):
+		if hazard_count > 0 and AISight.hazard_along(projectiles, hazards, hazard_count, from + middle, point + middle, hazard_round):
 			break
 		best = point
 	return best
@@ -311,16 +312,19 @@ func _search_native(grid: RoomGrid, start: int, end: int) -> bool:
 	return found.y > 0
 
 
-## Shut, in this ask's memo of open cells (`_open_seen`, `_open`), every cell of the window whose
-## middle is within the keep-out of one of the first `count` hazards in `slots`
-## (`AISight.hazard_keep` plus `round_it`, round its core: `AISight.hazard_core`), but `start` (the
-## body may stand in one: it walks out by its steering). Only the cells round each hazard are looked at.
-func _close_hazards(projectiles: ProjectilesScript, slots: PackedInt32Array, count: int, round_it: float, start: int) -> void:
+## Shut, in this ask's memo of open cells (`_open_seen`, `_open`), every cell of the window where a
+## body with its feet at the cell's middle has its middle (`body`, from its feet) within the keep-out
+## of one of the first `count` hazards in `slots` (`AISight.hazard_keep` plus `round_it`, round its
+## core: `AISight.hazard_core`), but `start` (the body may stand in one: it walks out by its
+## steering). Only the cells round each hazard are looked at.
+func _close_hazards(projectiles: ProjectilesScript, slots: PackedInt32Array, count: int, round_it: float, body: Vector2, start: int) -> void:
 	for n in count:
 		var slot: int = slots[n]
-		var middle: Vector2 = projectiles.hazard_position(slot)
-		if not middle.is_finite():
+		var at_hazard: Vector2 = projectiles.hazard_position(slot)
+		if not at_hazard.is_finite():
 			continue
+		# In feet: the hazard as far the other way as the body's middle is from its feet.
+		var middle: Vector2 = at_hazard - body
 		var half: Vector2 = projectiles.hazard_half(slot)
 		var keep: float = AISight.hazard_keep(projectiles, slot) + round_it
 		var reach: Vector2 = Vector2(absf(half.x) + keep, absf(half.y) + keep)
@@ -333,7 +337,7 @@ func _close_hazards(projectiles: ProjectilesScript, slots: PackedInt32Array, cou
 				var cell: int = y * _columns + x
 				if cell == start:
 					continue
-				var at: Vector2 = _middle(cell)
+				var at: Vector2 = _middle(cell) + body
 				if AISight.hazard_core(projectiles, slot, at).distance_squared_to(at) < keep * keep:
 					_open_seen[cell] = _stamp
 					_open[cell] = 0

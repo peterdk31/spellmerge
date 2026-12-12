@@ -1223,7 +1223,7 @@ func walk_round(goal: Vector2) -> void:
 	plan_move = Move.WAY
 	var from: Vector2 = actor.place()
 	if not _way_serves(from, goal):
-		_way_via = AIWays.toward(actor.projectiles, from, goal, actor.wall_radius(), _hazards, _hazard_count, _hazard_round)
+		_way_via = AIWays.toward(actor.projectiles, from, goal, actor.wall_radius(), _hazards, _hazard_count, _hazard_round, actor.body_offset)
 		_way_goal = goal
 		if _way_via == Vector2.INF:
 			_way_missed_at = clock
@@ -1248,7 +1248,7 @@ func _way_serves(from: Vector2, goal: Vector2) -> bool:
 		return clock - _way_missed_at < WAY_RETRY
 	if from.distance_squared_to(_way_via) <= WAY_REACHED * WAY_REACHED:
 		return false
-	if _hazard_count > 0 and AISight.hazard_along(actor.projectiles, _hazards, _hazard_count, from, _way_via, maxf(actor.wall_radius(), _hazard_round)):
+	if _hazard_count > 0 and AISight.hazard_along(actor.projectiles, _hazards, _hazard_count, from + actor.body_offset, _way_via + actor.body_offset, maxf(actor.wall_radius(), _hazard_round)):
 		# A hazard has come to lie across it since: looked for again, round it.
 		return false
 	return AIWays.walk_line(actor.projectiles, from, _way_via, actor.wall_radius())
@@ -1748,15 +1748,24 @@ func move_ends_well(at: int, way: Vector2) -> bool:
 	if sense == null or not sense.moves_caster:
 		return true
 	var from: Vector2 = actor.place()
+	var end: Vector2 = move_end(sense, way)
+	if holes and projectiles.grid().is_hole(end):
+		return false
+	return within_leash(end) and move_clear(sense, from, end)
+
+
+## Behaviours ask: where a move of its own of `sense` (`CastSense.moves_caster`) pressed now along
+## `way` ends (`move_ends_well`): its reach along the way, or, homing, the target's feet when they are
+## nearer, short of the first wall either way.
+func move_end(sense: CastSense, way: Vector2) -> Vector2:
+	var from: Vector2 = actor.place()
 	var reach: float = sense.move_reach
 	if sense.homing and target != null:
 		reach = minf(reach, from.distance_to(Actor.place_of(target)))
 	var end: Vector2 = from + way.normalized() * reach
-	if projectiles != null:
-		end = projectiles.grid().clip_to_walls(from, end)
-	if holes and projectiles.grid().is_hole(end):
-		return false
-	return within_leash(end) and move_clear(sense, from, end)
+	if actor.projectiles != null:
+		end = actor.projectiles.grid().clip_to_walls(from, end)
+	return end
 
 
 ## Behaviours ask: true unless a move of its own of `sense` (`CastSense.moves_caster`) from feet at

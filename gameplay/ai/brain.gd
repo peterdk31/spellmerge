@@ -190,6 +190,11 @@ const PLACE_STEP_IN: float = 0.85
 ## target up to DROP_WALL_FAR past where it rises, a rune one within DROP_NEAR of where it lands.
 const DROP_WALL_FAR: float = 120.0
 const DROP_NEAR: float = 24.0
+## Pixels clear of its own blast a target must stand for a cast to be fired at it (`can_fire`).
+const BLAST_MARGIN: float = 8.0
+## Seconds a ready staff's next cast may stay unusable from where it stands, while the cast after it
+## would serve, before it passes that cast over (`_skip_stuck`; README, "Skipping").
+const SKIP_AFTER: float = 2.0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the team board is
 ## Entities' (hashed there), handed over by the controller.
@@ -261,6 +266,8 @@ var holding: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 ## no list, any behaviour may press it (a bot's, a staff taken off the ground, every enemy that
 ## lists none). Behaviours are offered a staff through `offered`.
 var uses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## Per staff: since when (`clock`) its next cast has been stuck (`_skip_stuck`), INF while it is not.
+var _stuck_since: PackedFloat64Array = PackedFloat64Array([INF, INF, INF, INF])
 ## Of its staffs whose next cast moves it and hurts and that a fight may press, the one a body that
 ## hops gets into position for, or -1: one its data lists for fighting before one with no list,
 ## then the one that costs most mana (then deals most, then reaches farthest: `_strikes_more`).
@@ -437,6 +444,7 @@ func reset() -> void:
 	_way_goal = Vector2.INF
 	_way_missed_at = -INF
 	behaviour = null
+	_stuck_since.fill(INF)
 	_clear_plan()
 	if _last_intent != null and chosen >= 0:
 		_last_intent.hold(chosen, false)
@@ -1127,6 +1135,9 @@ func _perceive() -> void:
 		# A hole is no wall to a shot (HR-H2): the line of fire minds only a blocking body's ground.
 		line_clear = (ground_clear or _ground_clear_now(false)) and _line_clear()
 		_note_attack()
+		if _skip_stuck():
+			# A staff moved on: what it casts now, and the band that gives.
+			_read_staffs()
 	else:
 		to_target = Vector2.ZERO
 		distance = 0.0
@@ -1215,6 +1226,39 @@ func _can_block() -> bool:
 		if senses[at] != null and senses[at].blocks:
 			return true
 	return false
+
+
+## A ready staff a fight may press whose next cast hurts but does not serve from where it stands
+## (`serves_here`: out of its reach, or a payload its shot carries would land past the target) while
+## the cast after it would (`Caster.sense_after_next`) is stuck; stuck SKIP_AFTER seconds (time to
+## walk where it serves, `lay_window`), it passes that cast over (`Caster.skip_cast`, as if cast: its
+## delay runs, the staff's cooldown too when it ends the cycle, nothing leaves or is paid) and casts
+## the next once that is ready (README, "Skipping"). True when a staff moved on. Asked at each decision.
+func _skip_stuck() -> bool:
+	var caster: Caster = actor.caster
+	var moved: bool = false
+	for at in _stuck_since.size():
+		var sense: CastSense = offered(at, StaffUses.FIGHT_BIT) if at < staff_count else null
+		var stuck: bool = sense != null and ready[at] != 0 and sense.harms() and not serves_here(sense, at)
+		if stuck:
+			stuck = serves_here(caster.sense_after_next(at), at)
+		if not stuck:
+			_stuck_since[at] = INF
+		elif _stuck_since[at] == INF:
+			_stuck_since[at] = clock
+		elif clock - _stuck_since[at] >= SKIP_AFTER and caster.skip_cast(at):
+			_stuck_since[at] = INF
+			moved = true
+	return moved
+
+
+## Behaviours ask: whether a cast of `sense` by staff `at` serves against the target from where it
+## stands: it can be fired at it (`can_fire`), and what its shot carries to its end
+## (`CastSense.drops`) would land short of the target, not past it (`lay_window`'s near edge).
+func serves_here(sense: CastSense, at: int) -> bool:
+	if not can_fire(sense, at, BLAST_MARGIN):
+		return false
+	return not sense.drops or distance >= lay_window(sense).x
 
 
 ## What each staff casts next, which are ready and the range band they give.

@@ -1175,6 +1175,28 @@ func next_cast_sense(at: int = 0) -> CastSense:
 	return actor.spells.next_cast_sense(number, at, free_mana(at)) if has_staff(at) and may_cast(at) else null
 
 
+## What staff `at` casts after its next cast (`Spells.sense_after_next`), or null: none, a cycle of
+## one, or a staff that may not cast. An enemy's AI asks it before it passes a cast over (`skip_cast`).
+func sense_after_next(at: int = 0) -> CastSense:
+	return actor.spells.sense_after_next(number, at, free_mana(at)) if has_staff(at) and may_cast(at) else null
+
+
+## Passes over staff `at`'s next cast as if cast, nothing leaving or paid (`Spells.skip_cast`): its
+## delay runs, and the staff's cooldown when it ends the cycle. Only an enemy's AI calls it
+## (gameplay/ai/README.md, "Skipping"); no player input does. False when it may not (down, no staff,
+## busy, its pool's turn not come).
+func skip_cast(at: int) -> bool:
+	if actor.is_down() or not has_staff(at) or not may_cast(at) or _pool_wait() > 0.0:
+		return false
+	if not actor.spells.skip_cast(number, at, free_mana(at)):
+		return false
+	if pool_holder != null:
+		var pool: Caster = _pool()
+		if pool != null:
+			pool.pool_took(pool_hand, number, at, actor.spells.cooldown_left(number, at))
+	return true
+
+
 ## What the staff `base` holding `cards` (ids by slot) would cast first, as a `CastSense` (a staff
 ## starts its cycle anew when it is built, so its next cast once built): an AI weighing a staff it
 ## might take or a card it might put in (items I9). Null for a build that casts nothing, no Spells,

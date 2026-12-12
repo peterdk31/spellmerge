@@ -178,3 +178,49 @@ func test_no_way_is_not_looked_for_again_at_every_decision() -> void:
 	var asked: int = AIWays.asks - before
 	# A decision comes every 0.4 s or so (the swarmer's reaction): looking at each would be 10 or more.
 	check(asked >= 1 and asked <= 5, "it looked for a way about once a second at most (%d in %.0f s)" % [asked, seconds])
+
+
+func test_a_way_goes_round_a_hazard_on_its_crossing() -> void:
+	# The owner, 2026-12-12: a way avoids the lasting spells that would hurt the body, as it does a
+	# hole. A pit across the room with two crossings, a pool on the upper one: walked along the way
+	# from the left to the right, the walker crosses by the lower one and never comes into the pool;
+	# with a pool on both, there is no way.
+	_world([Rect2(400.0, 0.0, 96.0, 96.0), Rect2(400.0, 144.0, 96.0, 352.0), Rect2(400.0, 544.0, 96.0, 96.0)] as Array[Rect2])
+	var mgr: Fixture.ProjectileManagerScript = fx.projectiles
+	var upper := Vector2(448.0, 120.0)
+	var lower := Vector2(448.0, 520.0)
+	var slots := PackedInt32Array()
+	slots.append(_pool(upper))
+	var round_it: float = 7.0
+	var keep: float = AISight.hazard_keep(mgr, slots[0]) + round_it
+	var from := Vector2(200.0, 160.0)
+	var goal := Vector2(760.0, 160.0)
+	var plain: Vector2 = AIWays.toward(mgr, from, goal, 7.0)
+	check(plain != Vector2.INF and plain.y < 200.0, "with no pool the way crosses by the upper crossing: %s" % plain)
+	var at: Vector2 = from
+	var nearest: float = INF
+	var lowest: float = -INF
+	for i in 400:
+		if at.distance_to(goal) < 24.0:
+			break
+		var point: Vector2 = AIWays.toward(mgr, at, goal, 7.0, slots, 1, round_it)
+		if point == Vector2.INF:
+			point = goal
+		at += (point - at).limit_length(8.0)
+		nearest = minf(nearest, at.distance_to(upper))
+		lowest = maxf(lowest, at.y)
+	check(at.distance_to(goal) < 24.0, "the walker gets there: %s" % at)
+	check(nearest > keep, "never into the pool: %.1f (keep %.1f)" % [nearest, keep])
+	check(lowest > lower.y - 40.0, "it crossed by the lower crossing: lowest %.1f" % lowest)
+	slots.append(_pool(lower))
+	check_equal(AIWays.toward(mgr, from, goal, 7.0, slots, 2, round_it), Vector2.INF, "a pool on both crossings: no way")
+	check(AIWays.looked > 0, "it searched")
+
+
+## A still shot that lasts at `at` with a pool's radius, marked a hazard.
+func _pool(at: Vector2) -> int:
+	var mgr: Fixture.ProjectileManagerScript = fx.projectiles
+	var slot: int = mgr.spawn(-1, at, Vector2.ZERO, 60.0, 18.0, Fixture.ProjectileManagerScript.ACTOR_LAYERS, 1 << 30, 0, Fixture.ProjectileManagerScript.MOTION_STILL)
+	check(slot >= 0, "the pool's shot is made")
+	mgr.mark_hazard(slot)
+	return slot

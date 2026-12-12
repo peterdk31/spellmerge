@@ -161,3 +161,19 @@ func test_its_caster_alone_sets_nothing_off() -> void:
 		check_equal(most, 1, "%s's rune alone, never a bolt from it (%s shots at most)" % [who, most])
 		check_equal(arena.combat.health_of(body), health, "%s is not shot by its own rune" % who)
 		arena.free_all()
+
+
+## The enemy case above can see a fire: a wizard beside an enemy's rune sets it off.
+func test_a_wizard_near_an_enemys_rune_sets_it_off() -> void:
+	var arena := ArenaScript.new(root)
+	arena.projectiles.actors.set_driver(0, ActorsScript.TEAM_ENEMIES, ActorsScript.NONE)
+	arena.add_guard(0, RUNE_AT + Vector2(0.0, 40.0))
+	arena.add_guard(1, RUNE_AT + Vector2(0.0, -40.0))
+	arena.install_cards(0, 0, ["on_near", "rune", "bolt"])
+	check(arena.cast(0, 0), "cast")
+	var most: int = 0
+	for i in 90:
+		arena.run(1.0 / 60.0)
+		most = maxi(most, arena.projectiles.get_count())
+	check(most > 1, "a bolt left the rune at the wizard (%s shots at most)" % most)
+	arena.free_all()

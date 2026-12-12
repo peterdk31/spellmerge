@@ -16,6 +16,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
 const CardWorld := preload("res://tests/support/card_rules_world.gd")
+const AIFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const BOUND: EnemyBase = preload("res://content/bosses/bound_three/bound_three.tres")
 const FLARE: EnemyBase = preload("res://content/bosses/bound_three/flare_staff/flare_staff.tres")
 const RIME: EnemyBase = preload("res://content/bosses/bound_three/rime_staff/rime_staff.tres")
@@ -104,7 +105,11 @@ func test_no_spell_hurts_its_caster() -> void:
 	shelf.base = root.get_node("Registry")
 	for entry: StaffCards in _all_staffs():
 		var reached: bool = false
-		for distance: float in [24.0, 40.0, 90.0, 180.0]:
+		# A wall rises 28 px ahead of its caster and touches a foe only about there.
+		var distances: Array[float] = [24.0, 40.0, 90.0, 180.0]
+		if entry.cards.has(&"wall"):
+			distances.append(32.0)
+		for distance: float in distances:
 			# Its press is the first step's: a staff that waits first would not cast at all.
 			var staff: StaffBase = entry.staff.duplicate() as StaffBase
 			staff.first_wait = 0.0
@@ -141,7 +146,9 @@ func test_each_head_and_free_staff_has_its_role() -> void:
 	check(cairn.cards.has(&"slam") and cairn.cards.has(&"on_cast") and cairn.cards.has(&"nova"), "the Cairn head: a slam throwing stones all round")
 	check(rime.staff.first_wait < flare.staff.first_wait and flare.staff.first_wait < cairn.staff.first_wait, "the Rime head sets up first, the Flare head follows, the Cairn head last")
 	check(FLARE.staffs[0].cards.has(&"dash") and FLARE.staffs[0].cards.has(&"fire"), "the Flare Staff alone: a chaser's burning rush")
-	check(RIME.staffs.size() == 2 and RIME.staffs[0].cards.has(&"on_hit") and RIME.staffs[1].cards.has(&"frost"), "the Rime Staff alone: a lobber's hail on whom it hits, and frost needles, from afar")
+	check(RIME.staffs.size() == 4 and RIME.staffs[0].cards.has(&"on_hit") and RIME.staffs[1].cards.has(&"frost"), "the Rime Staff alone: a lobber's hail on whom it hits, and frost needles, from afar")
+	check(RIME.staffs[2].cards.has(&"rune") and RIME.staffs[2].cards.has(&"homing"), "and a homing rune creeping at its foe")
+	check(RIME.staffs[3].cards.has(&"wall"), "and a wall of ice between them")
 	check(RIME.staffs[0].cards.find(&"skyfall") > RIME.staffs[0].cards.find(&"bolt"), "its hail is its bolt's payload, falling where the bolt hits, never over its own head")
 	check(CAIRN.staffs.size() == 2 and CAIRN.staffs[0].cards.has(&"leap") and CAIRN.staffs[1].cards.has(&"slam"), "the Cairn Staff alone: a bruiser's leap and swat")
 	check(FLARE.move_speed > RIME.move_speed and RIME.move_speed > CAIRN.move_speed, "the chaser fastest, the bruiser slowest")
@@ -155,6 +162,43 @@ func test_each_head_and_free_staff_has_its_role() -> void:
 	for at in BOUND.staffs.size():
 		for data: EnemyBase in _free():
 			check(data.staffs[0].cards != BOUND.staffs[at].cards, "%s is no copy of a head" % data.id)
+
+
+## The owner, 2026-12-12: the free Rime Staff casts a homing rune and an ice wall again, now that
+## every AI walks round and out of lasting hazards (gameplay/ai/README.md, "Hazards"). Played by its
+## own data and brain against a wizard standing still in its range, it casts its rune and its wall
+## and takes no damage from either: it walks clear.
+func test_the_rime_staff_walks_clear_of_its_own_rune_and_wall() -> void:
+	var fx := AIFixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(-640.0, -360.0, 1280.0, 720.0))
+	var rime: Actor = fx.enemy(RIME.scene, RIME, Vector2.ZERO)
+	var start: float = rime.health.health
+	var hazards: int = 0
+	var lowest: float = start
+	var casts: Array[int] = [0, 0, 0, 0]
+	var found: PackedInt32Array = PackedInt32Array()
+	var inside: int = 0
+	var longest: int = 0
+	rime.caster.cast_done.connect(func(staff: int, _o: Vector2, _d: Vector2) -> void: casts[staff] += 1)
+	for i in 60 * 14:
+		# The AI casts a rune or a wall only at a foe on top of it (they place at the caster's hand,
+		# `CastSense.close_reach`): the wizard keeps close, as one who rushes in would.
+		fx.players[0].set_local_place(rime.place() + Vector2(28.0, 0.0))
+		fx.run(rime, 1)
+		hazards = maxi(hazards, fx.projectiles.hazard_count())
+		lowest = minf(lowest, rime.health.health)
+		# Standing in a hazard's keep-out (the brain's own test) only until it has walked out.
+		var count: int = fx.projectiles.hazards_hurting(rime, found)
+		if AISight.in_hazard(fx.projectiles, found, count, rime.place() + rime.body_offset, rime.wall_radius()) >= 0:
+			inside += 1
+			longest = maxi(longest, inside)
+		else:
+			inside = 0
+	check(casts[2] > 0 and casts[3] > 0, "it cast its rune and its wall (%d, %d times)" % [casts[2], casts[3]])
+	check(hazards > 0, "they lasted on the floor as hazards (%d at most at once)" % hazards)
+	check(longest < 60, "it never stands in one for a second (longest %d steps): it walks out" % longest)
+	check_equal(lowest, start, "and it took no damage from its own hazards")
+	fx.free_all()
 
 
 func test_the_binding_snaps_at_half_health() -> void:

@@ -336,6 +336,45 @@ func _after_cast(index: int, compiled: CompiledStaff, cast: CompiledCast) -> voi
 	_cursor[index] = 0 if cast.ends_cycle else (_cursor[index] + 1) % compiled.casts.size()
 
 
+## Passes over the cast a press of this actor's staff with `mana` would fire next, as if it were
+## cast: its place in the cycle and its delay (its wind-down, and the staff's cooldown when it ends
+## the cycle) go by, but nothing leaves, nothing is paid and no `on recast` goes off. Only an enemy's
+## AI asks it (`AIBrain`, gameplay/ai/README.md "Skipping"), for a cast it cannot use from where it
+## stands; no player's input reaches it. Refused (false) as a cast would be: no build, the staff
+## busy (its delay, a wind-up, sustained carriers on), the body in the air, or no cast the mana pays.
+func skip_cast(actor: int, staff: int, mana: float) -> bool:
+	if not _in_range(actor, staff) or rt.body_in_air(actor):
+		return false
+	var index: int = actor * SpellLimits.STAFFS + staff
+	var compiled: CompiledStaff = _installed[index]
+	if compiled == null or compiled.is_empty() or _cooldown[index] > 0.0 or _wind_due[index] != INF or not _hold_tags[index].is_empty():
+		return false
+	var firing: int = _firing_cast(index, mana)
+	if firing < 0:
+		return false
+	_cursor[index] = firing
+	_after_cast(index, compiled, compiled.casts[firing])
+	return true
+
+
+## What the cast after the next one of this actor's staff does (`CastSense`): the one a press with
+## `mana` would fire once the next is passed over (`skip_cast`), from the cycle's start when the
+## next ends it. Null with no build, a cycle of one cast, or none the mana pays.
+func sense_after_next(actor: int, staff: int, mana: float = INF) -> CastSense:
+	if not _in_range(actor, staff):
+		return null
+	var index: int = actor * SpellLimits.STAFFS + staff
+	var compiled: CompiledStaff = _installed[index]
+	var firing: int = _firing_cast(index, mana)
+	if firing < 0:
+		return null
+	# Where `_after_cast` puts the cursor once the next has gone by.
+	var after: int = firing_of(compiled, 0 if compiled.casts[firing].ends_cycle else (firing + 1) % compiled.casts.size(), mana)
+	if after < 0 or after == firing:
+		return null
+	return compiled.casts[after].sense
+
+
 ## A new press of this actor's staff (not a held button's repeat: the caller tells them apart, as
 ## for a `hold`'s switch-off): its live `on recast` carriers go off (`recast_staff`), then it casts
 ## (`cast_staff`, whose return this is), so the carrier this press casts is not one of them. In the

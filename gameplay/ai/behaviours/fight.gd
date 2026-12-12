@@ -17,8 +17,8 @@ extends AIBehaviour
 ## Its want with a cast ready, plus a little for the damage it deals.
 const READY: float = 0.8
 const WAITING: float = 0.4
-## Pixels clear of its own blast a target must stand.
-const BLAST_MARGIN: float = 8.0
+## Pixels clear of its own blast a target must stand (the brain's, which skips by it too).
+const BLAST_MARGIN: float = AIBrain.BLAST_MARGIN
 ## A pulling cast's worth at a lone target, and what each other foe in its pull adds (at most so many).
 const PULL_ALONE: float = 0.5
 const PULL_CROWD: float = 0.5

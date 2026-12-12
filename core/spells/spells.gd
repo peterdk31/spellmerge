@@ -1892,6 +1892,17 @@ func next_cast_sense(actor: int, staff: int, mana: float = INF) -> CastSense:
 	return _job_casts.next_cast_sense(actor, staff, mana)
 
 
+## Passes over the next cast of this actor's staff as if cast, nothing leaving or paid: an enemy's
+## AI only (`SpellCasts.skip_cast`).
+func skip_cast(actor: int, staff: int, mana: float) -> bool:
+	return _job_casts.skip_cast(actor, staff, mana)
+
+
+## What the cast after the next one of this actor's staff does (`SpellCasts.sense_after_next`).
+func sense_after_next(actor: int, staff: int, mana: float = INF) -> CastSense:
+	return _job_casts.sense_after_next(actor, staff, mana)
+
+
 ## The ward elements of caster `actor`'s casts that can strike it (run loop RL7b: `ward_lean`).
 func caster_wards(actor: int) -> int:
 	return _job_casts.caster_wards(actor)

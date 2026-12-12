@@ -15,31 +15,32 @@
 [sub_resource type="Resource" id="Resource_flare_staff"]
 script = ExtResource("3_staff")
 id = &"bound_three"
-display_name = "Flare volley"
-slots = 8
+display_name = "Flare fan"
+slots = 5
 draw = 1
 wind_up = 0.9
 wind_cue = &"bound_flare_wind"
-cooldown = 2.8
-spread = 22.0
+cooldown = 3.0
+first_wait = 2.4
+spread = 26.0
 max_mana = 100.0
 mana_regen = 30.0
 
 [sub_resource type="Resource" id="Resource_flare"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_flare_staff")
-cards = Array[StringName]([&"reach", &"triple", &"fire", &"bolt", &"fire", &"bolt", &"fire", &"bolt"])
+cards = Array[StringName]([&"fire", &"linger", &"reach", &"plus_two", &"bolt"])
 
 [sub_resource type="Resource" id="Resource_rime_staff"]
 script = ExtResource("3_staff")
 id = &"bound_three"
-display_name = "Rime lob"
-slots = 5
+display_name = "Rime mark"
+slots = 8
 draw = 1
 wind_up = 1.0
 wind_cue = &"bound_rime_wind"
-cooldown = 4.5
-first_wait = 2.0
+cooldown = 5.0
+first_wait = 1.0
 spread = 0.0
 max_mana = 100.0
 mana_regen = 25.0
@@ -47,18 +48,19 @@ mana_regen = 25.0
 [sub_resource type="Resource" id="Resource_rime"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_rime_staff")
-cards = Array[StringName]([&"skyfall", &"frost", &"bigger", &"reach", &"bolt"])
+cards = Array[StringName]([&"on_expire", &"frost", &"sticky", &"reach", &"bolt", &"skyfall", &"frost", &"pool"])
 
 [sub_resource type="Resource" id="Resource_cairn_staff"]
 script = ExtResource("3_staff")
 id = &"bound_three"
-display_name = "Cairn slam"
-slots = 3
+display_name = "Cairn quake"
+slots = 6
 draw = 1
 wind_up = 1.1
 wind_cue = &"bound_heave"
 cast_cue = &"bound_slam"
-cooldown = 3.4
+cooldown = 3.6
+first_wait = 3.4
 spread = 0.0
 max_mana = 100.0
 mana_regen = 40.0
@@ -66,7 +68,7 @@ mana_regen = 40.0
 [sub_resource type="Resource" id="Resource_cairn"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_cairn_staff")
-cards = Array[StringName]([&"bigger", &"bigger", &"slam"])
+cards = Array[StringName]([&"on_cast", &"bigger", &"slam", &"nova", &"heavy", &"bolt"])
 
 [sub_resource type="Resource" id="Resource_profile"]
 script = ExtResource("5_profile")

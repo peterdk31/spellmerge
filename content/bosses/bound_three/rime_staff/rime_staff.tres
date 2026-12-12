@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/bound_three/rime_staff/rime_staff.tscn" id="2_scene"]
@@ -8,15 +8,34 @@
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="8_stats"]
 [ext_resource type="Resource" path="res://content/bosses/bound_three/music.tres" id="20_music"]
 
+[sub_resource type="Resource" id="Resource_lob_staff"]
+script = ExtResource("3_staff")
+id = &"rime_staff"
+display_name = "Hail lob"
+slots = 8
+draw = 1
+wind_up = 0.9
+wind_cue = &"bound_rime_wind"
+cooldown = 4.0
+first_wait = 1.5
+spread = 0.0
+max_mana = 100.0
+mana_regen = 25.0
+
+[sub_resource type="Resource" id="Resource_lob"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_lob_staff")
+cards = Array[StringName]([&"on_hit", &"frost", &"reach", &"bolt", &"skyfall", &"frost", &"bigger", &"bolt"])
+
 [sub_resource type="Resource" id="Resource_spell_staff"]
 script = ExtResource("3_staff")
 id = &"rime_staff"
-display_name = "Frost lob"
+display_name = "Frost needle"
 slots = 4
 draw = 1
 wind_up = 0.8
 wind_cue = &"bound_rime_wind"
-cooldown = 3.2
+cooldown = 2.4
 spread = 0.0
 max_mana = 100.0
 mana_regen = 25.0
@@ -24,17 +43,17 @@ mana_regen = 25.0
 [sub_resource type="Resource" id="Resource_spell"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_spell_staff")
-cards = Array[StringName]([&"skyfall", &"frost", &"reach", &"bolt"])
+cards = Array[StringName]([&"frost", &"faster", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Resource_profile"]
 script = ExtResource("5_profile")
-name = "rime staff: free at last"
-aggression = 0.85
-caution = 0.15
+name = "rime staff: the lobber"
+aggression = 0.45
+caution = 0.75
 lead = 0.2
-dodge = 0.2
+dodge = 0.5
 aim_lock = 10.0
-turns = 0.5
+turns = 0.6
 randomness = 0.25
 teamwork = 0.3
 
@@ -51,7 +70,7 @@ id = &"rime_staff"
 display_name = "Rime Staff"
 lore = "A crook of frost that never let go of the cold."
 death_sound = &"bound_clatter"
-max_health = 105.0
+max_health = 95.0
 health_per_player = 0.5
 move_speed = 55.0
 contact_damage = 5
@@ -64,6 +83,6 @@ coins = 0
 stats = SubResource("Resource_stats")
 stagger = &"elite"
 hit_color = Color(0.31, 0.839, 0.863, 1)
-staffs = Array[ExtResource("4_entry")]([SubResource("Resource_spell")])
+staffs = Array[ExtResource("4_entry")]([SubResource("Resource_lob"), SubResource("Resource_spell")])
 profile = SubResource("Resource_profile")
 cost = 2

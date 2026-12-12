@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## near. A proximity fuse on a bolt, a mine on a rune. Its combos are in its folder's combos/
 ## (test_combos.gd plays them).
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 
 
 func _card() -> TriggerBase:
@@ -137,3 +138,26 @@ func test_a_rune_sentry_shoots_the_foe_and_spares_its_caster() -> void:
 	check(arena.lost(imp) > 0, "the bolt hit the imp below the rune")
 	check_equal(arena.combat.health_of(wizard), health, "and not its caster")
 	arena.free_all()
+
+
+## Its caster is never its foe (task 2026-12-12, from the Bound Three's prototype): a rune laid
+## beside its caster, with no foe anywhere, never fires, whether a wizard or an enemy cast it.
+func test_its_caster_alone_sets_nothing_off() -> void:
+	for enemy: bool in [false, true]:
+		var arena := ArenaScript.new(root)
+		var caster: int = 0
+		if enemy:
+			arena.projectiles.actors.set_driver(caster, ActorsScript.TEAM_ENEMIES, ActorsScript.NONE)
+		# Beside the rune, inside its bolt's reach and outside the rune's own strike.
+		var body: Node2D = arena.add_guard(caster, RUNE_AT + Vector2(0.0, 40.0))
+		var health: float = arena.combat.health_of(body)
+		arena.install_cards(caster, 0, ["on_near", "rune", "bolt"])
+		check(arena.cast(caster, 0), "cast")
+		var most: int = 0
+		for i in 90:
+			arena.run(1.0 / 60.0)
+			most = maxi(most, arena.projectiles.get_count())
+		var who: String = "an enemy" if enemy else "a wizard"
+		check_equal(most, 1, "%s's rune alone, never a bolt from it (%s shots at most)" % [who, most])
+		check_equal(arena.combat.health_of(body), health, "%s is not shot by its own rune" % who)
+		arena.free_all()

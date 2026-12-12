@@ -96,10 +96,11 @@ func test_a_skip_passes_the_cast_as_if_cast_but_nothing_leaves_or_is_paid() -> v
 	check(not imp.caster.skip_cast(0), "a busy staff skips nothing")
 	check(imp.caster.sense_after_next(0).drops, "after the last cast, the cycle's first")
 	fx.spells.call("step", first.delay + 0.01)
+	var last: CastSense = imp.caster.next_cast_sense(0)
 	check(imp.caster.skip_cast(0), "the last cast is passed over")
 	check(imp.caster.next_cast_sense(0).drops, "the cycle starts over")
 	var left: float = fx.spells.cooldown_left(number, 0)
-	check(left < 3.0, "without the staff's cooldown, only the wind-down: %s" % left)
+	check(is_equal_approx(left, last.delay - 3.0), "without the staff's 3 s cooldown, only the wind-down: %s of %s" % [left, last.delay])
 	fx.spells.call("step", left + 0.01)
 	check(imp.caster.cast_ready(0.0, 0), "the staff is ready again, the cycle started over")
 

@@ -98,7 +98,10 @@ func test_a_skip_passes_the_cast_as_if_cast_but_nothing_leaves_or_is_paid() -> v
 	fx.spells.call("step", first.delay + 0.01)
 	check(imp.caster.skip_cast(0), "the last cast is passed over")
 	check(imp.caster.next_cast_sense(0).drops, "the cycle starts over")
-	check(fx.spells.cooldown_left(number, 0) >= 3.0, "with the staff's cooldown: %s" % fx.spells.cooldown_left(number, 0))
+	var left: float = fx.spells.cooldown_left(number, 0)
+	check(left < 3.0, "without the staff's cooldown, only the wind-down: %s" % left)
+	fx.spells.call("step", left + 0.01)
+	check(imp.caster.cast_ready(0.0, 0), "the staff is ready again, the cycle started over")
 
 
 func test_a_cycle_of_one_cast_has_none_after() -> void:

@@ -336,9 +336,17 @@ func _after_cast(index: int, compiled: CompiledStaff, cast: CompiledCast) -> voi
 	_cursor[index] = 0 if cast.ends_cycle else (_cursor[index] + 1) % compiled.casts.size()
 
 
+## `_after_cast` for a skipped cast: the same, but a cast that ends the cycle leaves the staff's
+## cooldown out (the owner, 2026-12-12), so the cycle starts over at once; only the cast's wind-down
+## runs, so a skip is never instant.
+func _after_skip(index: int, compiled: CompiledStaff, cast: CompiledCast) -> void:
+	_after_cast(index, compiled, cast)
+	_cooldown[index] = cast.wind_down
+
+
 ## Passes over the cast a press of this actor's staff with `mana` would fire next, as if it were
-## cast: its place in the cycle and its delay (its wind-down, and the staff's cooldown when it ends
-## the cycle) go by, but nothing leaves, nothing is paid and no `on recast` goes off. Only an enemy's
+## cast: its place in the cycle and its wind-down go by (not the staff's cooldown, when it ends the
+## cycle: that cycle starts over at once), but nothing leaves, nothing is paid and no `on recast` goes off. Only an enemy's
 ## AI asks it (`AIBrain`, gameplay/ai/README.md "Skipping"), for a cast it cannot use from where it
 ## stands; no player's input reaches it. Refused (false) as a cast would be: no build, the staff
 ## busy (its delay, a wind-up, sustained carriers on), the body in the air, or no cast the mana pays.
@@ -353,7 +361,7 @@ func skip_cast(actor: int, staff: int, mana: float) -> bool:
 	if firing < 0:
 		return false
 	_cursor[index] = firing
-	_after_cast(index, compiled, compiled.casts[firing])
+	_after_skip(index, compiled, compiled.casts[firing])
 	return true
 
 

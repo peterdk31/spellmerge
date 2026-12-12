@@ -114,10 +114,41 @@ func test_nothing_is_placed_at_its_own_feet_behind_a_wall() -> void:
 	fx.players[0].set_local_place(Vector2(FAR, 0.0))
 	var imp: Actor = fx.staffed_enemy([["frost", "homing", "rune"]], Vector2.ZERO)
 	var brain: AIBrain = Fixture.ai(imp).brain
-	fx.run(imp, 1)
+	# Its first looks: it sees the wall across its line (perceived at its reaction's pace).
+	for i in 8:
+		fx.run(imp, 1)
+		if not brain.line_clear:
+			break
+	check(not brain.line_clear, "the wall stands across its line to the foe")
 	check(not brain.places_on(imp.caster.next_cast_sense(0)), "no clear line, no rune")
 	var from: Array[Vector2] = []
 	var slot: int = _until_placed(imp, 120, from)
 	if slot >= 0:
 		var at: Vector2 = fx.projectiles.hazard_position(slot)
 		check(at.distance_to(from[0]) >= fx.projectiles.hazard_radius(slot) + _body_radius(imp) - 0.5, "laid away from itself: %s from %s" % [at, from[0]])
+
+
+func test_a_ready_creeping_rune_draws_the_band_in_and_a_plain_one_does_not() -> void:
+	# A lobber's band comes from its far bolt; a ready homing rune brings its far edge in to where the
+	# rune serves, so it steps in to lay it. A plain rune serves only near and leaves the band be.
+	fx.players[0].set_local_place(Vector2(FAR, 0.0))
+	var bolt_only: Actor = fx.staffed_enemy([["frost", "reach", "bolt"]], Vector2(0.0, 200.0))
+	var with_plain: Actor = fx.staffed_enemy([["frost", "reach", "bolt"], ["frost", "rune"]], Vector2(0.0, -200.0))
+	var with_homing: Actor = fx.staffed_enemy([["frost", "reach", "bolt"], ["frost", "homing", "rune"]], Vector2(0.0, 400.0))
+	fx.run_all(1)
+	var far_edge: float = Fixture.ai(bolt_only).brain.band_max
+	var homing: CastSense = with_homing.caster.next_cast_sense(1)
+	check(far_edge > AIBrain.place_far(homing), "the bolt's band reaches past the rune: %s" % far_edge)
+	check_equal(Fixture.ai(with_plain).brain.band_max, far_edge, "a plain rune leaves it be")
+	check(is_equal_approx(Fixture.ai(with_homing).brain.band_max, AIBrain.place_far(homing) * AIBrain.PLACE_STEP_IN), "a ready homing rune draws it in: %s" % Fixture.ai(with_homing).brain.band_max)
+
+
+func test_a_bolt_that_also_places_is_judged_by_its_flight() -> void:
+	var imp: Actor = fx.staffed_enemy([["double", "wall", "bolt"]], Vector2.ZERO)
+	var sense: CastSense = imp.caster.next_cast_sense(0)
+	check(sense != null and sense.reach > 100.0 and sense.places, "Double casts a wall and a bolt together")
+	if sense == null or sense.reach <= 0.0:
+		return
+	fx.players[0].set_local_place(Vector2(sense.reach * 0.5, 0.0))
+	fx.run(imp, 1)
+	check(Fixture.ai(imp).brain.reaches(sense), "in its bolt's reach, though past where its wall serves")

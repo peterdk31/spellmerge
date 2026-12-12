@@ -10,7 +10,7 @@ extends AIBehaviour
 ## PULL_ALONE as much at a lone target, and PULL_CROWD more for each other foe within its pull of the
 ## target (`AIBrain.foes_round`), up to PULL_CROWD_MOST of them
 ## (docs/milestones/black-hole-carrier.md, BH6).
-## A cast that places a wall (`CastSense.places` and `blocks`) raised from range across the line to
+## A cast that places a wall (`CastSense.place_walls`) raised from range across the line to
 ## the target (`AIBrain.places_on`) is cover more than a hit: worth COVER_WORTH as much, so it goes up
 ## while its harder hitting staffs rest (gameplay/ai/README.md, "Placing").
 
@@ -60,7 +60,7 @@ func want(brain: AIBrain) -> float:
 			value *= 0.4 + 0.6 * brain.distance / near
 		if sense.pulls:
 			value *= crowd_worth(brain, sense)
-		if sense.places and sense.blocks and brain.distance > sense.place_reach + AIBrain.PLACE_GAP:
+		if brain.places_cover(sense):
 			value *= COVER_WORTH
 		if value > best:
 			best = value

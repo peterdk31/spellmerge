@@ -617,8 +617,9 @@ func reaches(sense: CastSense, other: Node2D = null) -> bool:
 	if sense.lands and other == null:
 		# A jump strikes where it lands, not along its way.
 		return lands_on(sense)
-	if sense.places and other == null:
-		# What it leaves on the floor serves where it appears, or where it creeps to.
+	if sense.places and sense.reach <= 0.0 and other == null:
+		# What it leaves on the floor serves where it appears, or where it creeps to (a cast that
+		# also flies along its aim is judged by its flight).
 		return places_on(sense)
 	if sense.reach > 0.0:
 		return far <= sense.reach * 0.95 + radius
@@ -809,20 +810,26 @@ func lands_on(sense: CastSense) -> bool:
 ## Behaviours ask: whether a cast of `sense` that leaves a still thing on the floor a step ahead of it
 ## (`CastSense.places`: a rune, a wall) serves against the target from here (README, "Placing").
 ## Never without a clear line to the target (`line_clear`): with a wall near, the thing would be
-## put down at its own feet (`SpellLaunches._placed_at`). One that stops shots (a wall) serves on the
-## target (it rises within its `place_reach` of it, as before), or across the line between the two,
-## the target PLACE_GAP past it and within PLACE_COVER_REACH (or its band's far edge): it stops the
-## target's shots. Any other
+## put down at its own feet (`SpellLaunches._placed_at`). A wall (`CastSense.place_walls`) serves on
+## the target (it rises within its `place_reach` of it, as before), or across the line between the
+## two (`places_cover`): it stops the target's shots. Any other
 ## (a rune) serves on a target within its `place_reach`, or homing within that and its
 ## `creep_reach`: it creeps on toward the target.
 func places_on(sense: CastSense) -> bool:
 	if target == null or sense == null or not sense.places or not line_clear:
 		return false
-	var radius: float = _target_radius()
-	if sense.blocks:
-		var on: float = maxf(sense.place_reach, 24.0) + radius
-		return distance <= on or (distance >= sense.place_reach + radius + PLACE_GAP and distance <= maxf(PLACE_COVER_REACH, band_max))
-	return distance <= place_far(sense) * 0.95 + radius
+	if sense.place_walls:
+		return distance <= maxf(sense.place_reach, 24.0) + _target_radius() or places_cover(sense)
+	return distance <= place_far(sense) * 0.95 + _target_radius()
+
+
+## Behaviours ask: whether a cast of `sense` that places a wall (`CastSense.place_walls`) would rise
+## across the line between it and the target, the target PLACE_GAP past it and within
+## PLACE_COVER_REACH or its band's far edge: cover, not a hit (`places_on`).
+func places_cover(sense: CastSense) -> bool:
+	if sense == null or not sense.place_walls:
+		return false
+	return distance >= sense.place_reach + _target_radius() + PLACE_GAP and distance <= maxf(PLACE_COVER_REACH, band_max)
 
 
 ## How far from its caster a cast of `sense` that places (`CastSense.places`) still serves against
@@ -1194,7 +1201,7 @@ func _read_staffs() -> void:
 				strike_staff = at
 			continue
 		var reach: float = sense.reach if sense.reach > 0.0 else sense.close_reach
-		if sense.places and not sense.blocks:
+		if sense.places and not sense.place_walls and sense.creep_reach > 0.0:
 			# A rune that creeps serves from farther off (`places_on`).
 			reach = maxf(reach, place_far(sense))
 			if ready[at] != 0 and holding[at] == 0:
@@ -1738,7 +1745,7 @@ func _aim_for(sense: CastSense, now: Vector2, lead: float) -> Vector2:
 			point += aimed_actor.velocity * sense.land_time * lead
 	elif aimed_actor != null:
 		point += aimed_actor.body_offset - actor.body_offset
-		if sense != null and sense.places and not sense.blocks and lead > 0.0:
+		if sense != null and sense.places and not sense.place_walls and lead > 0.0:
 			# A rune is laid where the target is heading: ahead of it by the time it takes to arm.
 			point += aimed_actor.velocity * SpellLimits.RUNE_ARM * lead
 	if sense != null and sense.speed > 0.0 and lead > 0.0:

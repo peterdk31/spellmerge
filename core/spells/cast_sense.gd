@@ -70,9 +70,11 @@ var blocks: bool = false
 ## True when it leaves a still thing on the floor a step ahead of its caster along the aim (a rune,
 ## a wall: `Carrier.place_reach`), and how far ahead its middle appears (`place_reach`). With homing
 ## it then creeps toward a target (`SpellLimits.HOMING_DRIFT`) found within `creep_reach` of it
-## (its homing reach; 0 for one that stays put). An AI places it from range by these
+## (its homing reach; 0 for one that stays put). `place_walls` when what it places stops shots (a
+## wall; not a rune that only shields, `blocks`). An AI places it from range by these
 ## (gameplay/ai/README.md, "Placing").
 var places: bool = false
+var place_walls: bool = false
 var place_reach: float = 0.0
 var creep_reach: float = 0.0
 ## True when it makes a body of its own that stays (a decoy).
@@ -210,6 +212,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		places = true
 		place_reach = placed
 		creep_reach = maxf(spell.homing_range, 0.0)
+		place_walls = carrier.blocks_shots()
 	if carrier.blocks_shots() or (shield and carrier.shield_on_touch()):
 		blocks = true
 	if spell.has_trait(CarrierTraits.MINION):

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/bound_three/flare_staff/flare_staff.tscn" id="2_scene"]

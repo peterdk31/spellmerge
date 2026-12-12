@@ -103,8 +103,12 @@ func test_no_spell_hurts_its_caster() -> void:
 	var shelf := own(CardWorld.Shelf.new()) as CardWorld.Shelf
 	shelf.base = root.get_node("Registry")
 	for entry: StaffCards in _all_staffs():
+		var reached: bool = false
 		for distance: float in [24.0, 40.0, 90.0, 180.0]:
-			var world := CardWorld.new(root, shelf, entry.staff)
+			# Its press is the first step's: a staff that waits first would not cast at all.
+			var staff: StaffBase = entry.staff.duplicate() as StaffBase
+			staff.first_wait = 0.0
+			var world := CardWorld.new(root, shelf, staff)
 			world.add_wizard([&"bolt"] as Array[StringName])
 			world.add_enemy(&"caster", Vector2(distance, 0.0), CardWorld.HEALTH, entry.cards, Vector2.LEFT)
 			world.run(6.0, 4.0)
@@ -112,8 +116,10 @@ func test_no_spell_hurts_its_caster() -> void:
 			for line: String in world.trace:
 				if line.contains(" hurt caster ") or line.contains("-> caster "):
 					hurts.append(line)
+				reached = reached or line.contains(" hurt wizard ")
 			check_equal(hurts, PackedStringArray(), "%s, a foe %d px away: it never hurts its caster" % [entry.staff.display_name, int(distance)])
 			world.free_all()
+		check(reached, "%s reaches its foe at one of the distances: the check above saw a real cast" % entry.staff.display_name)
 
 
 ## The owner, 2026-12-12: the heads set each other up, each shows a card combination a player could

@@ -49,11 +49,11 @@ cards = Array[StringName]([&"frost", &"faster", &"reach", &"bolt"])
 script = ExtResource("3_staff")
 id = &"rime_staff"
 display_name = "Frost rune"
-slots = 3
+slots = 9
 draw = 1
 wind_up = 0.9
 wind_cue = &"bound_rime_wind"
-cooldown = 6.0
+cooldown = 12.0
 first_wait = 3.0
 spread = 0.0
 max_mana = 100.0
@@ -62,17 +62,17 @@ mana_regen = 25.0
 [sub_resource type="Resource" id="Resource_rune"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_rune_staff")
-cards = Array[StringName]([&"frost", &"homing", &"rune"])
+cards = Array[StringName]([&"frost", &"homing", &"rune", &"on_expire", &"bolt", &"skyfall", &"frost", &"homing", &"rune"])
 
 [sub_resource type="Resource" id="Resource_wall_staff"]
 script = ExtResource("3_staff")
 id = &"rime_staff"
 display_name = "Ice wall"
-slots = 2
+slots = 6
 draw = 1
 wind_up = 0.9
 wind_cue = &"bound_rime_wind"
-cooldown = 7.0
+cooldown = 14.0
 first_wait = 5.0
 spread = 0.0
 max_mana = 100.0
@@ -81,7 +81,7 @@ mana_regen = 25.0
 [sub_resource type="Resource" id="Resource_wall"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_wall_staff")
-cards = Array[StringName]([&"frost", &"wall"])
+cards = Array[StringName]([&"frost", &"wall", &"on_expire", &"bolt", &"frost", &"wall"])
 
 [sub_resource type="Resource" id="Resource_profile"]
 script = ExtResource("5_profile")

@@ -80,7 +80,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 
 
 func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, lifetime: float) -> int:
-	var reach: float = spell.ray_length if spell.ray_length > 0.0 else SpellLimits.POOL_REACH
+	var reach: float = place_reach(spell)
 	var at: Vector2 = kit.on_floor(spell, kit.projectiles.grid().clip_to_walls(origin, origin + heading * reach))
 	var slot: int = kit.projectiles.spawn(actor, at, Vector2.ZERO, lifetime, spell.radius, SpellRuntime.HITS, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
 	# Spat out ahead: its look spills and splashes the way it was thrown; in the air until it lands.
@@ -152,4 +152,9 @@ func pool_count() -> int:
 
 
 func reach_of(spell: CompiledSpell) -> float:
-	return (spell.ray_length if spell.ray_length > 0.0 else SpellLimits.POOL_REACH) + spell.radius
+	return place_reach(spell) + spell.radius
+
+
+## It lands its `ray_length` (or `SpellLimits.POOL_REACH`) ahead of its caster (`spawn_row`).
+func place_reach(spell: CompiledSpell) -> float:
+	return spell.ray_length if spell.ray_length > 0.0 else SpellLimits.POOL_REACH

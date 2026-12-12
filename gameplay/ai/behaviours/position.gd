@@ -6,6 +6,9 @@ extends AIBehaviour
 ## at the middle of its band instead, and off its slot it walks round to it. A body that does not
 ## walk but hops keeps its band by its moves (`hop.gd`), so this is not for it.
 
+## Its want past its band while a ready placing has set it (`AIBrain.laying`): more than a fight
+## from beyond its band, so a lobber steps in to lay its rune and does not stand off casting.
+const LAYING: float = 0.6
 ## Its slot this far round (radians) or less is near enough.
 const SLOT_SLACK: float = deg_to_rad(12.0)
 
@@ -18,7 +21,7 @@ func want(brain: AIBrain) -> float:
 	if brain.target == null or brain.band_max <= 0.0 or brain.hops():
 		return 0.0
 	if brain.distance > brain.band_max:
-		return maxf(0.25, _spread(brain))
+		return maxf(LAYING if brain.laying else 0.25, _spread(brain))
 	var near: float = brain.band_min * (1.0 - brain.profile.press_on)
 	if brain.distance < near:
 		return maxf(0.3 + 0.9 * brain.profile.caution * (1.0 - brain.distance / near), _spread(brain))

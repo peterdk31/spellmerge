@@ -83,12 +83,21 @@ func test_a_cast_pool_is_a_hazard_and_a_mend_spring_is_not() -> void:
 	var casts: Array[int] = [0]
 	healer.caster.cast_done.connect(func(_s: int, _o: Vector2, _d: Vector2) -> void: casts[0] += 1)
 	# A healer casts its spring at a hurt teammate, or not at all: cast it by hand.
+	var most: int = 0
+	var listed: int = 0
 	for i in 40:
 		_run(healer, 1)
+		most = maxi(most, fx.projectiles.get_count_for(healer.id))
+		listed = maxi(listed, fx.projectiles.hazard_count())
 	if casts[0] == 0:
 		healer.caster.cast(0)
-		_run(healer, 4)
-	check_equal(fx.projectiles.hazard_count(), 0, "a mend spring only heals: no hazard (%d casts)" % casts[0])
+		# Past its wind-up, and the pool's landing.
+		for i in 24:
+			_run(healer, 1)
+			most = maxi(most, fx.projectiles.get_count_for(healer.id))
+			listed = maxi(listed, fx.projectiles.hazard_count())
+	check(most > 0, "its spring lay on the floor (%d casts)" % casts[0])
+	check_equal(listed, 0, "a mend spring only heals: no hazard")
 
 
 func test_aisight_keeps_out_of_a_hazard_and_a_wall_row() -> void:
@@ -103,16 +112,41 @@ func test_aisight_keeps_out_of_a_hazard_and_a_wall_row() -> void:
 	check(AISight.hazard_along(mgr, found, count, Vector2(0.0, 0.0), Vector2(200.0, 0.0), 6.0), "a walk through it comes into it")
 	check(not AISight.hazard_along(mgr, found, count, Vector2(0.0, 60.0), Vector2(200.0, 60.0), 6.0), "a walk past it does not")
 	check(not AISight.hazard_along(mgr, found, count, Vector2(100.0, 10.0), Vector2(100.0, 80.0), 6.0), "nor a walk out of it")
-	# A wall: its row of stones across the way, 3 stones 20 px apart, up and down.
+	# A wall: its row of stones across the way, 3 stones 1.5 radii apart, up and down.
 	mgr.end_life(slot)
 	mgr.step(Fixture.STEP)
 	var wall: int = _hazard(imp.id, Vector2(100.0, 0.0))
-	check(mgr.set_solid(wall, Vector2(0.0, 1.0), 3, 20.0), "the wall stands")
+	check(mgr.set_solid(wall, Vector2(0.0, 1.0), 3, 1.5), "the wall stands")
 	count = mgr.hazards_hurting(imp, found)
 	check(mgr.hazard_half(wall) != Vector2.ZERO, "a wall's row has a length")
 	var end: Vector2 = mgr.hazard_position(wall) + mgr.hazard_half(wall)
 	check(AISight.hazard_along(mgr, found, count, end + Vector2(-60.0, 4.0), end + Vector2(60.0, 4.0), 6.0), "a walk across its end stone comes into it")
 	check(AISight.in_hazard(mgr, found, count, end + Vector2(0.0, 2.0), 6.0) == wall, "a body at its end stone is in it")
+	check(AISight.hazard_along(mgr, found, count, Vector2(40.0, 0.0), Vector2(160.0, 0.0), 6.0), "a walk across its middle comes into it")
+	var past: float = mgr.hazard_half(wall).length() + AISight.hazard_keep(mgr, wall) + 10.0
+	check(not AISight.hazard_along(mgr, found, count, Vector2(40.0, past), Vector2(160.0, past), 6.0), "one past its end does not")
+	check(is_equal_approx(AISight.hazard_core(mgr, wall, Vector2(100.0, 900.0)).y, end.y), "its nearest point past its end is its end stone")
+
+
+func test_a_hole_ended_or_reused_slot_is_no_hazard() -> void:
+	var imp: Actor = fx.staffed_enemy([["fire", "bolt"]], Vector2(-300.0, 0.0))
+	_run(imp, 1)
+	var mgr: Manager = fx.projectiles
+	var hole: int = _hazard(imp.id, Vector2(100.0, 0.0))
+	mgr.set_hole(hole)
+	check_equal(mgr.hazards_hurting(imp, found), 0, "a black hole's shot is a well, no hazard")
+	mgr.step(Fixture.STEP)
+	check_equal(mgr.hazard_count(), 0, "and leaves the list")
+	var slot: int = _hazard(imp.id, Vector2(100.0, 0.0))
+	mgr.end_life(slot)
+	mgr.step(Fixture.STEP)
+	# A new still shot that is no hazard may take the slot: the old birth does not match it.
+	var other: int = mgr.spawn(imp.id, Vector2(100.0, 0.0), Vector2.ZERO, 60.0, RADIUS, Manager.ACTOR_LAYERS, 1 << 30, 0, Manager.MOTION_STILL)
+	check(other >= 0, "another still shot is made")
+	check_equal(mgr.hazards_hurting(imp, found), 0, "an unmarked shot in a reused slot is no hazard")
+	_hazard(imp.id, Vector2(0.0, 0.0))
+	mgr.clear()
+	check_equal(mgr.hazard_count(), 0, "cleared, none are left")
 
 
 func test_an_enemy_walks_round_its_own_pool_rather_than_through_it() -> void:
@@ -122,7 +156,7 @@ func test_an_enemy_walks_round_its_own_pool_rather_than_through_it() -> void:
 	var imp: Actor = fx.staffed_enemy([["fire", "swing"]], Vector2(0.0, 0.0))
 	_run(imp, 1)
 	var slot: int = _hazard(imp.id, middle)
-	var keep: float = AISight.hazard_keep(fx.projectiles, slot)
+	var keep: float = AISight.hazard_keep(fx.projectiles, slot) + imp.wall_radius()
 	var nearest: float = INF
 	var start: float = imp.place().distance_to(fx.players[0].place())
 	for i in 200:

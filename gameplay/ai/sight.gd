@@ -142,8 +142,16 @@ static func hazard_keep(projectiles: ProjectilesScript, slot: int) -> float:
 ## The point of hazard `slot`'s core nearest `at`: its middle, or for a wall the nearest point of its
 ## row (`ProjectileManager.hazard_half`).
 static func hazard_core(projectiles: ProjectilesScript, slot: int, at: Vector2) -> Vector2:
-	var middle: Vector2 = projectiles.hazard_position(slot)
-	var half: Vector2 = projectiles.hazard_half(slot)
+	return _core_point(projectiles.hazard_position(slot), projectiles.hazard_half(slot), at)
+
+
+## The squared distance from `at` to the core of a hazard at `middle` with half row `half`.
+static func _core_distance_squared(middle: Vector2, half: Vector2, at: Vector2) -> float:
+	return _core_point(middle, half, at).distance_squared_to(at)
+
+
+## The point of the segment from `middle - half` to `middle + half` nearest `at`.
+static func _core_point(middle: Vector2, half: Vector2, at: Vector2) -> Vector2:
 	if half == Vector2.ZERO:
 		return middle
 	var way: Vector2 = half * 2.0
@@ -151,15 +159,19 @@ static func hazard_core(projectiles: ProjectilesScript, slot: int, at: Vector2) 
 	return middle - half + way * along
 
 
-## The first of the `count` hazards in `slots` (a brain's `hazards_hurting`, in the order marked) whose
-## keep-out (`hazard_keep`) a body of `radius` at `at` overlaps; -1 for none.
+## The hazard of the `count` in `slots` (a brain's `hazards_hurting`) whose keep-out (`hazard_keep`) a
+## body of `radius` at `at` overlaps with its core nearest (the first of them on a tie); -1 for none.
 static func in_hazard(projectiles: ProjectilesScript, slots: PackedInt32Array, count: int, at: Vector2, radius: float) -> int:
+	var best: int = -1
+	var best_far: float = INF
 	for n in count:
 		var slot: int = slots[n]
 		var keep: float = hazard_keep(projectiles, slot) + radius
-		if hazard_core(projectiles, slot, at).distance_squared_to(at) < keep * keep:
-			return slot
-	return -1
+		var far: float = hazard_core(projectiles, slot, at).distance_squared_to(at)
+		if far < keep * keep and far < best_far:
+			best_far = far
+			best = slot
+	return best
 
 
 ## True when a body of `radius` walking from `from` to `to` would come into the keep-out of one of the
@@ -169,10 +181,14 @@ static func hazard_along(projectiles: ProjectilesScript, slots: PackedInt32Array
 		var slot: int = slots[n]
 		var keep: float = hazard_keep(projectiles, slot) + radius
 		var keep_squared: float = keep * keep
-		if hazard_core(projectiles, slot, from).distance_squared_to(from) < keep_squared:
-			continue
 		var middle: Vector2 = projectiles.hazard_position(slot)
 		var half: Vector2 = projectiles.hazard_half(slot)
+		# Far from both ends past the whole hazard and the walk's length: not near it (the cheap test first).
+		var far: float = keep + absf(half.x) + absf(half.y) + from.distance_to(to)
+		if middle.distance_squared_to(from) > far * far:
+			continue
+		if _core_distance_squared(middle, half, from) < keep_squared:
+			continue
 		if _segments_distance_squared(middle - half, middle + half, from, to) < keep_squared:
 			return true
 	return false

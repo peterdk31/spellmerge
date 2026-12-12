@@ -2212,6 +2212,8 @@ func clear() -> void:
 	_well_on.fill(0)
 	_well_live = 0
 	_well_count = 0
+	_hazard_slot.fill(0)
+	_hazard_seq.fill(0)
 	_hazard_live = 0
 	_end_count = 0
 	_end_wanted = 0.0
@@ -3619,17 +3621,18 @@ func hazards_hurting(node: Object, out: PackedInt32Array) -> int:
 	return found
 
 
-## Hazard `slot`'s middle and how far round it hurts (its radius); for a wall (`set_solid`) the half
-## of its row (`get_solid_half_of`), else ZERO: it hurts within its radius of the segment from its
-## middle less that half to its middle plus it.
+## Hazard `slot`'s middle (INF for a dead slot). It hurts within its radius (`hazard_radius`) of the
+## segment from its middle less its half row (`hazard_half`) to its middle plus it.
 func hazard_position(slot: int) -> Vector2:
 	return _pos[slot] if is_alive(slot) else Vector2.INF
 
 
+## How far round its core hazard `slot` hurts: its radius (0 for a dead slot).
 func hazard_radius(slot: int) -> float:
 	return _radius[slot] if is_alive(slot) else 0.0
 
 
+## Half a wall's row (`set_solid`, `get_solid_half_of`): ZERO for a hazard that is one circle.
 func hazard_half(slot: int) -> Vector2:
 	return get_solid_half_of(slot)
 
@@ -3649,6 +3652,9 @@ func _drop_ended_hazards() -> void:
 			_hazard_slot[kept] = _hazard_slot[i]
 			_hazard_seq[kept] = _hazard_seq[i]
 			kept += 1
+	for i in range(kept, _hazard_live):
+		_hazard_slot[i] = 0
+		_hazard_seq[i] = 0
 	_hazard_live = kept
 
 

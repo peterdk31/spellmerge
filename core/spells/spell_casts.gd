@@ -368,7 +368,8 @@ func sense_after_next(actor: int, staff: int, mana: float = INF) -> CastSense:
 	var firing: int = _firing_cast(index, mana)
 	if firing < 0:
 		return null
-	var after: int = firing_of(compiled, 0 if compiled.casts[firing].ends_cycle else firing + 1, mana)
+	# Where `_after_cast` puts the cursor once the next has gone by.
+	var after: int = firing_of(compiled, 0 if compiled.casts[firing].ends_cycle else (firing + 1) % compiled.casts.size(), mana)
 	if after < 0 or after == firing:
 		return null
 	return compiled.casts[after].sense

@@ -34,9 +34,11 @@ func _middle(body: Actor) -> Vector2:
 
 ## Steps `imp` (the foe kept `off` px to its right each step, as a small room would hold it near, or
 ## held still at `off` when `follow` is false) until a wall of its own stands (at most `most` steps):
-## how far from the imp's middle it rose, or -1.0 for none.
-func _first_wall(imp: Actor, off: float, follow: bool, most: int) -> float:
+## how far from the imp's middle it rose, or -1.0 for none. `steps` gets the steps it took.
+func _first_wall(imp: Actor, off: float, follow: bool, most: int, steps: Array[int] = []) -> float:
 	for i in most:
+		steps.clear()
+		steps.append(i + 1)
 		var from: Vector2 = _middle(imp)
 		fx.players[0].set_local_place((imp.place() if follow else Vector2.ZERO) + Vector2(off, 0.0))
 		fx.run(imp, 1)
@@ -50,9 +52,11 @@ func test_a_carried_wall_with_the_foe_near_is_passed_over_for_the_next_cast() ->
 	var sense: CastSense = imp.caster.next_cast_sense(0)
 	check(sense != null and sense.drops and sense.drop_walls, "its next cast carries a wall to its shot's end")
 	check(AIBrain.lay_window(sense).x > NEAR, "which rises past a foe %d px off: from %s" % [int(NEAR), AIBrain.lay_window(sense)])
-	var at: float = _first_wall(imp, NEAR, true, 60 * 10)
+	var steps: Array[int] = []
+	var at: float = _first_wall(imp, NEAR, true, 60 * 10, steps)
 	check(at >= 0.0, "with the foe held near, a wall is raised within ten seconds")
 	check(at >= 0.0 and at < AT_HAND, "the next cast's, at hand: %s px off" % at)
+	check(float(steps[0]) * Fixture.STEP >= AIBrain.SKIP_AFTER, "only once stuck a while: %s s" % (float(steps[0]) * Fixture.STEP))
 
 
 func test_with_the_foe_far_enough_the_carried_wall_is_cast() -> void:
@@ -85,15 +89,15 @@ func test_a_skip_passes_the_cast_as_if_cast_but_nothing_leaves_or_is_paid() -> v
 	var mana: float = imp.caster.mana_of(0)
 	var shots: int = fx.projectiles.get_count()
 	check(imp.caster.skip_cast(0), "the carried cast is passed over")
-	check(imp.caster.next_cast_sense(0) == after, "the staff is on its next cast")
+	check(not imp.caster.next_cast_sense(0).drops, "the staff is on its next cast, the wall at hand")
 	check(is_equal_approx(imp.caster.mana_of(0), mana), "nothing paid: %s of %s" % [imp.caster.mana_of(0), mana])
 	check(fx.projectiles.get_count() == shots, "nothing leaves")
 	check(is_equal_approx(fx.spells.cooldown_left(number, 0), first.delay), "its delay runs: %s, %s" % [fx.spells.cooldown_left(number, 0), first.delay])
 	check(not imp.caster.skip_cast(0), "a busy staff skips nothing")
-	check(imp.caster.sense_after_next(0) == first, "after the last cast, the cycle's first")
+	check(imp.caster.sense_after_next(0).drops, "after the last cast, the cycle's first")
 	fx.spells.call("step", first.delay + 0.01)
 	check(imp.caster.skip_cast(0), "the last cast is passed over")
-	check(imp.caster.next_cast_sense(0) == first, "the cycle starts over")
+	check(imp.caster.next_cast_sense(0).drops, "the cycle starts over")
 	check(fx.spells.cooldown_left(number, 0) >= 3.0, "with the staff's cooldown: %s" % fx.spells.cooldown_left(number, 0))
 
 

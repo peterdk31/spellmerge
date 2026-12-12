@@ -1141,6 +1141,8 @@ func _perceive() -> void:
 	else:
 		to_target = Vector2.ZERO
 		distance = 0.0
+		# No foe: nothing is stuck, and a stuck time starts again with the next one.
+		_stuck_since.fill(INF)
 		line_clear = true
 		ground_clear = true
 		attackers = 0

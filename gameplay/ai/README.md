@@ -60,6 +60,16 @@ The owner, 2026-12-01 (docs/DECISIONS.md). A cast that moves its caster is read 
 
 Test: `tests/gameplay/ai/test_ai_hop.gd`; `tests/core/test_cast_sense.gd`.
 
+## Placing
+
+The owner, 2026-12-12: "teach enemies to place runes and walls from range". A cast that leaves a still thing on the floor a step ahead of its caster along the aim (`CastSense.places`: a rune, a wall; how far ahead, `place_reach`, is its carrier's `place_reach`) is judged by where that thing serves (`AIBrain.places_on`, asked by `reaches` for the target), never as a cast within a body's length. The cards place nothing farther than that step today, so the AI places from range with what they do:
+
+- **A rune** serves on a target within its `place_reach`, or, homing, within that and its `creep_reach` (its homing reach: it creeps on toward a target, `SpellLimits.HOMING_DRIFT`), so a lobber lays a homing rune at a foe well off and it follows them. It is aimed where the target is heading: its led place by the rune's arming time (`SpellLimits.RUNE_ARM`) times `aim_lead()` (`_aim_for`). A creeping rune gives the range band its reach (`place_far`), and while one is ready the band's far edge comes in to `PLACE_STEP_IN` of it: a body that keeps its distance (a lobber) steps in to lay it, and back out once it is down.
+- **A wall** serves on the target (it rises within its `place_reach` of it, as before) or across the line between the two, the target `PLACE_GAP` past where it rises and within `PLACE_COVER_REACH` or its range band's far edge (`band_max`): it stops the target's shots. A fight values a wall raised from range at `COVER_WORTH` of a hit (`behaviours/fight.gd`), so it goes up while the harder hitting staffs rest.
+- **Never on itself:** a placing needs a clear line to the target (`line_clear`): with a wall just ahead the carrier would put it at its caster's feet (`SpellLaunches._placed_at`). Once down it is a hazard as any ("Hazards" above): its caster keeps out of it too. Friendly fire stays: a placing asks nothing of its teammates, and its rune or wall hurts them as anyone.
+
+Test: `tests/gameplay/ai/test_ai_placing.gd`; `tests/core/test_cast_sense.gd`.
+
 ## Uses
 
 The owner, 2026-12-01: "A list of uses per staff". An enemy's data may list what each staff is for (`StaffCards.uses`). The names are declared once, in `StaffUses` (core/base/staff_uses.gd): `fight`, `hop`, `close_in`, `run_up`, `dodge`, `evade`, `guard`, `heal_ally`, `open`. Each behaviour that presses a staff says its own (`AIBehaviour.use()`), so no name is typed twice.
@@ -84,7 +94,7 @@ Follow the steps and test layout in [gameplay/README.md](../README.md). **A new 
 
 ## Tests
 
-`tests/gameplay/ai/`: `test_ai_brain.gd`, `test_ai_combos.gd` (every combo played by an enemy), `test_ai_team.gd`, `test_ai_staff.gd`, `test_ai_sight.gd`, `test_ai_run_up.gd`, `test_ai_holes.gd`, `test_ai_wells.gd`, `test_ai_hazards.gd`, `test_ai_pit_rooms.gd`, `test_ai_ways.gd`, `test_ai_ways_native.gd`, `test_ai_prop_cover.gd`, `test_ai_cover.gd`, `test_ai_pick_up.gd`, `test_ai_revive.gd`, `test_ai_poses.gd`, `test_enemy_page.gd`, `test_ai_aim.gd`, `test_ai_hop.gd`, `test_souls.gd`; `tests/core/test_ai_names_no_card.gd`.
+`tests/gameplay/ai/`: `test_ai_brain.gd`, `test_ai_combos.gd` (every combo played by an enemy), `test_ai_team.gd`, `test_ai_staff.gd`, `test_ai_sight.gd`, `test_ai_run_up.gd`, `test_ai_holes.gd`, `test_ai_wells.gd`, `test_ai_hazards.gd`, `test_ai_placing.gd`, `test_ai_pit_rooms.gd`, `test_ai_ways.gd`, `test_ai_ways_native.gd`, `test_ai_prop_cover.gd`, `test_ai_cover.gd`, `test_ai_pick_up.gd`, `test_ai_revive.gd`, `test_ai_poses.gd`, `test_enemy_page.gd`, `test_ai_aim.gd`, `test_ai_hop.gd`, `test_souls.gd`; `tests/core/test_ai_names_no_card.gd`.
 
 ## Validate
 

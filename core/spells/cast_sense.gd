@@ -67,6 +67,14 @@ var home_reach: float = 0.0
 ## True when it stops other actors' shots: a carrier that blocks (a wall), or a shield or deflect
 ## on the caster or on its carriers.
 var blocks: bool = false
+## True when it leaves a still thing on the floor a step ahead of its caster along the aim (a rune,
+## a wall: `Carrier.place_reach`), and how far ahead its middle appears (`place_reach`). With homing
+## it then creeps toward a target (`SpellLimits.HOMING_DRIFT`) found within `creep_reach` of it
+## (its homing reach; 0 for one that stays put). An AI places it from range by these
+## (gameplay/ai/README.md, "Placing").
+var places: bool = false
+var place_reach: float = 0.0
+var creep_reach: float = 0.0
 ## True when it makes a body of its own that stays (a decoy).
 var spawns: bool = false
 ## True when it opens a way through the world that shots and bodies take (a portal).
@@ -196,6 +204,12 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 			land_radius = strike
 			land_time = CasterMoves.move_seconds(spell.ray_length, spell.speed, spell.lifetime) if spell.has_trait(CarrierTraits.DURATION) else 0.0
 			home_reach = maxf(spell.homing_range, 0.0)
+	var placed: float = carrier.place_reach(spell)
+	if placed > 0.0 and not places:
+		# The first that places is the cast's placing.
+		places = true
+		place_reach = placed
+		creep_reach = maxf(spell.homing_range, 0.0)
 	if carrier.blocks_shots() or (shield and carrier.shield_on_touch()):
 		blocks = true
 	if spell.has_trait(CarrierTraits.MINION):

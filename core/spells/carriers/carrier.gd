@@ -489,6 +489,13 @@ func landing_strike(_spell: CompiledSpell) -> float:
 	return 0.0
 
 
+## How far ahead of its caster along the aim a cast of `spell` places what it leaves on the floor
+## (a rune, a wall: where its middle appears, before walls), for an AI that places it
+## (`CastSense.places`); 0 for a carrier that places nothing there. It reads, never moves, a cast.
+func place_reach(_spell: CompiledSpell) -> float:
+	return 0.0
+
+
 ## How far a cast of `spell` reaches along its aim, for an enemy's telegraph (`Spells.next_cast_reach`);
 ## 0 for one that is not aimed.
 func reach_of(_spell: CompiledSpell) -> float:

@@ -29,6 +29,11 @@ func payload_outward() -> bool:
 	return true
 
 
+## It appears twice its size ahead of its caster (`SpellLaunches._placed_at`).
+func place_reach(spell: CompiledSpell) -> float:
+	return spell.radius * 2.0
+
+
 ## A rune arms (owner, 2026-11-06): it hits nothing for `SpellLimits.RUNE_ARM` seconds, then
 ## whatever is on it. So it is the exception to a payload sparing the body whose hit fired it
 ## (`ProjectileManager.exclude`): a rune cast on a body goes off on that body once armed.

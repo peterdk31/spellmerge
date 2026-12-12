@@ -161,3 +161,20 @@ func test_a_jump_is_known_by_its_landing() -> void:
 		check(homing.lands and homing.homing and homing.home_reach > 100.0, "a homing %s knows its homing reach: %s" % [card, homing.home_reach])
 		check(is_equal_approx(homing.close_reach, homing.home_reach), "and reaches that far: %s" % homing.close_reach)
 	check(_sense(["homing", "dash"]).home_reach == 0.0, "a homing dash is no jump")
+
+
+func test_a_rune_and_a_wall_are_placed_ahead() -> void:
+	# Placing (gameplay/ai/README.md): what a cast leaves on the floor a step ahead of its caster,
+	# how far ahead, and how far it creeps on with homing.
+	var rune: CastSense = _sense(["rune"])
+	check(rune.places, "a rune is placed")
+	check(is_equal_approx(rune.place_reach, _spell(["rune"]).radius * 2.0), "twice its size ahead: %s" % rune.place_reach)
+	check_equal(rune.creep_reach, 0.0, "and stays there")
+	var homing: CastSense = _sense(["homing", "rune"])
+	check(homing.creep_reach > 100.0, "a homing rune creeps toward a target within its reach: %s" % homing.creep_reach)
+	var wall: CastSense = _sense(["wall"])
+	check(wall.places and wall.blocks, "a wall is placed, and stops shots")
+	check(is_equal_approx(wall.place_reach, _spell(["wall"]).ray_length), "its length ahead: %s" % wall.place_reach)
+	var longer: CastSense = _sense(["reach", "wall"])
+	check(longer.place_reach > wall.place_reach, "farther with Reach: %s" % longer.place_reach)
+	check(not _sense(["bolt"]).places, "a bolt is not placed")

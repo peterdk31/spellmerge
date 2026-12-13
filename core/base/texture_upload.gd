@@ -39,6 +39,10 @@ var texture: ImageTexture = null
 ## How many images this upload made, and how many pictures it handed the GPU, all told (for tests).
 var made: int = 0
 var uploads: int = 0
+## Every upload's pictures and their bytes, all told (the GPU census, bench/gpu_census.gd: what a
+## frame hands the GPU; a count only, never read by the game).
+static var all_uploads: int = 0
+static var all_bytes: int = 0
 ## The images handed, and the process frame each was handed on.
 var _images: Array[Image] = []
 var _handed: PackedInt64Array = PackedInt64Array()
@@ -83,6 +87,8 @@ func _upload(image: Image, now: int) -> void:
 	_handed[at] = now
 	_last = own
 	uploads += 1
+	all_uploads += 1
+	all_bytes += own.get_data_size()
 	if texture != null and texture.get_width() == own.get_width() and texture.get_height() == own.get_height() and texture.get_format() == own.get_format():
 		texture.update(own)
 		_uploaded_frame = now

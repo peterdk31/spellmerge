@@ -227,13 +227,24 @@ func test_a_split_screen_with_two_views_in_different_rooms_tints_each_by_its_roo
 		var view := own(SubViewport.new()) as SubViewport
 		view.size = Vector2i(320, 180)
 		view.world_2d = root.get_viewport().world_2d
+		# Each looking at its seat's wizard, as the split screen's views do.
+		var at: Vector2 = (flow.get_wizard(k) as Node2D).global_position
+		view.canvas_transform = Transform2D(0.0, Vector2(view.size) * 0.5 - at)
 		root.add_child(view)
 		views.append(view)
 	light.use_views(views)
 	_step_tints(FRAME)
+	# The frame's pre-draw (a headless run draws none): the tints culled to the views.
+	light.follow()
 	var apply := light.apply.material as ShaderMaterial
 	check(light.readers.copy_of(light.apply, 1) == null, "two views share the apply rect, and so its tints")
-	check_equal(int(apply.get_shader_parameter(&"tint_count")), 2, "which tints by the world, whichever view draws it")
+	check_equal(int(apply.get_shader_parameter(&"tint_count")), 2, "which tints by the world, whichever view draws it (each room in a view)")
+	# Both views far out in the void: neither room's tint reaches them, and the pass is not handed one.
+	for view: Viewport in views:
+		view.canvas_transform = Transform2D(0.0, Vector2(100000.0, 100000.0))
+	light.follow()
+	check_equal(int(apply.get_shader_parameter(&"tint_count")), 0, "a room in no view: its tint is not read")
+	check_equal(light.tint_count, 2, "though the light holds it")
 	var tints: RoomTintsScript = _tints()
 	var at_0: Vector2 = (flow.get_wizard(0) as Node2D).global_position
 	var at_1: Vector2 = (flow.get_wizard(1) as Node2D).global_position

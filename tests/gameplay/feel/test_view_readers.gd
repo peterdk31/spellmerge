@@ -377,7 +377,7 @@ func test_a_frame_with_nothing_told_looks_at_no_item() -> void:
 
 ## Every kind of change reaches the copies: those with a signal of their own by themselves (visible,
 ## a sprite's texture, a control's place and size, the order among siblings), the rest (place, z,
-## top level, colours, material, MultiMesh) once told by `mark_changed`, as their writers do; a
+## top level, colours, material, MultiMesh, a sprite's region and offset) once told by `mark_changed`, as their writers do; a
 ## change of those untold is not followed (the contract `cover_flat.gd` and `placed_motes.gd` keep).
 func test_every_kind_of_change_is_caught() -> void:
 	var batch: MultiMeshInstance2D = _item()
@@ -415,6 +415,9 @@ func test_every_kind_of_change_is_caught() -> void:
 		func() -> void: batch.self_modulate = Color(1.0, 0.5, 1.0, 1.0),
 		func() -> void: batch.multimesh = BatchesScript.multimesh(),
 		func() -> void: sprite.material = other,
+		func() -> void: sprite.region_enabled = true,
+		func() -> void: sprite.region_rect = Rect2(1.0, 2.0, 3.0, 4.0),
+		func() -> void: sprite.offset = Vector2(1.0, 2.0),
 	]
 	for k in told.size():
 		told[k].call()
@@ -452,6 +455,8 @@ func _check_followed_all() -> int:
 			if item is MultiMeshInstance2D and ((copy as MultiMeshInstance2D).multimesh != (item as MultiMeshInstance2D).multimesh or (copy as MultiMeshInstance2D).texture != (item as MultiMeshInstance2D).texture):
 				wrong += 1
 			if item is Sprite2D and (copy as Sprite2D).texture != (item as Sprite2D).texture:
+				wrong += 1
+			if item is Sprite2D and ((copy as Sprite2D).region_enabled != (item as Sprite2D).region_enabled or (copy as Sprite2D).region_rect != (item as Sprite2D).region_rect or (copy as Sprite2D).offset != (item as Sprite2D).offset):
 				wrong += 1
 			if item is Control and ((copy as Control).position != (item as Control).position or (copy as Control).size != (item as Control).size):
 				wrong += 1

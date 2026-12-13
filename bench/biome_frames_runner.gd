@@ -37,6 +37,7 @@ extends "res://bench/stress_runner.gd"
 ## `--one-thread` runs Feel's per-frame pieces on the main thread alone (gameplay/feel/feel_jobs.gd;
 ## on the worker threads by default on the desktop), to compare the two.
 ## `--census` prints the frame's draw census once a scenario, halfway through (draw_census.gd), and
+## its GPU census (gpu_census.gd: render targets, screen reads, fill, texture uploads), and
 ## `--census-calls` then hides each part of the tree in turn to tell its draw calls (times off).
 ## `--held-shot` (not with `--thread-compare`) holds the game still halfway through and saves the held
 ## frame, `user://biome_frames/<label>_held_<render thread>.png` (`_save_held`), with the tick and the
@@ -53,6 +54,7 @@ extends "res://bench/stress_runner.gd"
 ## Started by `biome_frames.gd` (it needs a window: a GPU, or `xvfb-run`, where llvmpipe draws).
 
 const DrawCensusScript := preload("res://bench/draw_census.gd")
+const GpuCensusScript := preload("res://bench/gpu_census.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const MachineInfoScript := preload("res://bench/machine_info.gd")
 const SEEDS: PackedInt64Array = [11, 23, 37]
@@ -113,6 +115,8 @@ var _held_taken: bool = false
 ## `--census`: whether to print a draw census a scenario, and whether this scenario's is printed.
 var _census: bool = false
 var _census_taken: bool = false
+## The frames drawn since the measured window began (`--census`: the GPU census's uploads a frame).
+var _census_frames: int = 0
 const SHOTS_DIR: String = "user://biome_frames"
 ## A summary of each scenario measured, in the order run (`_report_more`): `label`, the frame's
 ## `frame_ms`, `p95_ms` and `worst_ms`, and a frame's mean `sim_ms` (the Tick's steps), `feel_ms`
@@ -335,6 +339,8 @@ func _measuring_started() -> void:
 		light.set(&"follow_usec", 0)
 	_panel_draws_seen = _panel_draws()
 	_counting = true
+	_census_frames = 0
+	GpuCensusScript.begin()
 	# The measured window's start, for a profiler outside the game (tools/web_profile.py --from).
 	print("BENCH: biome frames %s measuring" % String(rows[scenarios[_current]]["label"]))
 
@@ -349,6 +355,7 @@ func _process(delta: float) -> void:
 		_scan_viewports()
 	if not _counting:
 		return
+	_census_frames += 1
 	if _shots and not _shot_taken and _elapsed >= warm_up + measure * 0.5:
 		_shot_taken = true
 		_save_shot(String(rows[scenarios[_current]]["label"]))
@@ -364,6 +371,7 @@ func _process(delta: float) -> void:
 	if _census and not _census_taken and _elapsed >= warm_up + measure * 0.5:
 		_census_taken = true
 		DrawCensusScript.report(get_tree(), String(rows[scenarios[_current]]["label"]))
+		GpuCensusScript.report(get_tree(), String(rows[scenarios[_current]]["label"]), _census_frames)
 		_report_motes(String(rows[scenarios[_current]]["label"]))
 		if (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--census-calls"):
 			var probe := DrawCensusScript.CallProbe.new()

@@ -124,12 +124,16 @@ var _parents: Dictionary = {}
 static var _watching: Array[RefCounted] = []
 ## What each item showed when its copies last followed it (by item, as `_items`): visible, top
 ## level and its index among its siblings (bits), z, modulate and self modulate (2 a reader), transform (3 vectors a reader: its x, y
-## and origin; a control's position, size and zero), material, MultiMesh and texture (3 a reader).
+## and origin; a control's position, size and zero; a sprite's region and offset: SEEN_VECTORS a
+## reader), material, MultiMesh and texture (3 a reader).
 ## `_seen_views`: the views drawn then (-1: not yet; a copy made since, or another count, follows all).
 var _seen_bits: PackedInt32Array = PackedInt32Array()
 var _seen_z: PackedInt32Array = PackedInt32Array()
 var _seen_colors: PackedColorArray = PackedColorArray()
 var _seen_vectors: PackedVector2Array = PackedVector2Array()
+## The vectors kept a reader: its transform's three (or a control's place and size), then a sprite's
+## region (place, size; -1 when it has none) and offset.
+const SEEN_VECTORS: int = 6
 var _seen_refs: Array[Object] = []
 var _seen_views: PackedInt32Array = PackedInt32Array()
 
@@ -269,8 +273,9 @@ func take(node: Node) -> void:
 	_seen_z.append(0)
 	for k in 2:
 		_seen_colors.append(Color())
-	for k in 3:
+	for k in SEEN_VECTORS:
 		_seen_vectors.append(Vector2.ZERO)
+	for k in 3:
 		_seen_refs.append(null)
 	_seen_views.append(-1)
 	_changed[item] = true
@@ -495,10 +500,26 @@ func _seen_changed(i: int, item: CanvasItem) -> bool:
 	if control != null:
 		a = control.position
 		b = control.size
-	if _seen_vectors[i * 3] != a or _seen_vectors[i * 3 + 1] != b or _seen_vectors[i * 3 + 2] != c:
-		_seen_vectors[i * 3] = a
-		_seen_vectors[i * 3 + 1] = b
-		_seen_vectors[i * 3 + 2] = c
+	var at: int = i * SEEN_VECTORS
+	if _seen_vectors[at] != a or _seen_vectors[at + 1] != b or _seen_vectors[at + 2] != c:
+		_seen_vectors[at] = a
+		_seen_vectors[at + 1] = b
+		_seen_vectors[at + 2] = c
+		changed = true
+	# A sprite's region and offset (a flat cover's sprite cut to the cells it draws, cover_flat.gd).
+	var region_at := Vector2.ZERO
+	var region_size := Vector2(-1.0, -1.0)
+	var offset := Vector2.ZERO
+	var cut := item as Sprite2D
+	if cut != null:
+		offset = cut.offset
+		if cut.region_enabled:
+			region_at = cut.region_rect.position
+			region_size = cut.region_rect.size
+	if _seen_vectors[at + 3] != region_at or _seen_vectors[at + 4] != region_size or _seen_vectors[at + 5] != offset:
+		_seen_vectors[at + 3] = region_at
+		_seen_vectors[at + 4] = region_size
+		_seen_vectors[at + 5] = offset
 		changed = true
 	var material: Object = item.material
 	if _seen_refs[i * 3] != material or _seen_refs[i * 3 + 1] != mesh or _seen_refs[i * 3 + 2] != texture:
@@ -585,8 +606,9 @@ func _drop_at(at: int) -> void:
 	_seen_views.remove_at(at)
 	for k in 2:
 		_seen_colors.remove_at(at * 2)
+	for k in SEEN_VECTORS:
+		_seen_vectors.remove_at(at * SEEN_VECTORS)
 	for k in 3:
-		_seen_vectors.remove_at(at * 3)
 		_seen_refs.remove_at(at * 3)
 
 
@@ -660,6 +682,12 @@ func _follow(copy: CanvasItem, item: CanvasItem, view: int) -> void:
 			var onto := copy as Sprite2D
 			if onto.texture != sprite.texture:
 				onto.texture = sprite.texture
+			if onto.region_enabled != sprite.region_enabled:
+				onto.region_enabled = sprite.region_enabled
+			if onto.region_rect != sprite.region_rect:
+				onto.region_rect = sprite.region_rect
+			if onto.offset != sprite.offset:
+				onto.offset = sprite.offset
 	var control := item as Control
 	if control != null:
 		var to := copy as Control

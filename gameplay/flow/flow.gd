@@ -235,7 +235,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_pocket_rooms"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -346,6 +346,14 @@ var laying: PieceLaying = PieceLaying.new()
 ## The party's bodies' places each tick, for the laying (scratch, DERIVED).
 var _party_points: PackedVector2Array = PackedVector2Array()
 var _ids_scratch: PackedInt32Array = PackedInt32Array()
+## The dormant bodies by piece, as the layings rested them (`_rest_bodies`, derived): a laying wakes the
+## bodies of the pieces it laid from these, never walking the world's dormant bodies. Good while the
+## table's dormancy changed by the layings alone (`Actors.dormancy_changes` is `_rested_for`): any other
+## change (a restore, a resting body that died) lists them again from every body.
+var _rested_in: Array[PackedInt32Array] = []
+var _rested_for: int = -1
+## Scratch: the ids a laying wakes.
+var _woken: PackedInt32Array = PackedInt32Array()
 ## Scratch: every wizard's body's room this tick (the pockets' close, `_step_pockets`).
 var _pocket_rooms: PackedInt32Array = PackedInt32Array()
 ## A biome's gather doors: its gated rooms' doors (a challenge room's, the boss's gate) and the portal
@@ -1975,6 +1983,7 @@ func _clear_run() -> void:
 	contents.clear()
 	biome.clear()
 	laying.clear()
+	_rested_for = -1
 	_tell_biome_areas()
 	life.clear()
 	gates.clear()
@@ -2386,18 +2395,38 @@ func _on_piece_unlaid(number: int) -> void:
 func _lay_pieces() -> void:
 	if mode != MODE_RUN or biome.map == null or world == null or not is_instance_valid(world):
 		return
-	if biome.laid_set() != laying.laid_set():
-		biome.lay_pieces(laying.laid_set())
+	# What is laid, and the piece in stages placed or built ahead (`PieceLaying`, open-world OW10c).
+	biome.lay_pieces(laying.laid_set(), false, laying.placed_set(), laying.building())
 	_rest_bodies()
 
 
 ## Dormant pieces (gameplay/flow/README.md): every open body standing in a piece not laid that may rest
 ## (`RoomLife.may_rest`) made dormant (`Actors.set_dormant`) and rested out of the tree (`Actor.rest`);
 ## every dormant one whose piece is laid again back in play, as it was. At a laying (main thread, the
-## tick parked): its walk over every body is a laying's, never a step's.
+## tick parked). It walks the bodies in play and the pieces' lists of the dormant ones (`_rested_in`),
+## never the world's dormant bodies; the whole walk (`_rest_all`) only once the table's dormancy was
+## changed by another (a restore, a resting body that died) or the pieces are new.
 func _rest_bodies() -> void:
 	if actors == null:
 		return
+	if _rested_for != actors.dormancy_changes or _rested_in.size() != laying.pieces():
+		_rest_all()
+	else:
+		_wake_laid()
+		var count: int = actors.open_ids(_ids_scratch)
+		for n in count:
+			_rest_if_unlaid(_ids_scratch[n])
+	_rested_for = actors.dormancy_changes
+	# A laying may rest some bodies and wake as many: the views read the table as it is now.
+	actors.hand_view()
+
+
+## `_rest_bodies` over every open body, the dormant ones too, lowest first, with the pieces' lists of
+## the dormant ones made again.
+func _rest_all() -> void:
+	_rested_in.resize(laying.pieces())
+	for piece in _rested_in.size():
+		_rested_in[piece] = PackedInt32Array()
 	var count: int = actors.all_ids(_ids_scratch)
 	for n in count:
 		var id: int = _ids_scratch[n]
@@ -2410,8 +2439,38 @@ func _rest_bodies() -> void:
 			continue
 		actors.set_dormant(id, rests)
 		body.follow_rest()
-	# A laying may rest some bodies and wake as many: the views read the table as it is now.
-	actors.hand_view()
+		if rests:
+			_rested_in[piece].append(id)
+
+
+## Every body resting in a piece laid again back in play (`_rest_bodies`), lowest id first, as it was.
+## A listed id no longer dormant (an id closes only once its body came back) is passed over.
+func _wake_laid() -> void:
+	_woken.resize(0)
+	for piece in _rested_in.size():
+		if not _rested_in[piece].is_empty() and laying.is_laid(piece):
+			_woken.append_array(_rested_in[piece])
+			_rested_in[piece] = PackedInt32Array()
+	_woken.sort()
+	for id: int in _woken:
+		var body := actors.node_of(id) as Actor
+		if body != null and actors.is_dormant(id):
+			actors.set_dormant(id, false)
+			body.follow_rest()
+
+
+## Body `id` in play made dormant and rested when its piece is not laid and it may rest (`_rest_bodies`),
+## listed with its piece's.
+func _rest_if_unlaid(id: int) -> void:
+	var body := actors.node_of(id) as Actor
+	if body == null:
+		return
+	var piece: int = body.room
+	if piece < 0 or piece >= laying.pieces() or laying.is_laid(piece) or not RoomLife.may_rest(body, actors):
+		return
+	actors.set_dormant(id, true)
+	body.follow_rest()
+	_rested_in[piece].append(id)
 
 
 ## Every dormant body back in play (the world goes, so each leaves the tree with it and closes its id).
@@ -2440,7 +2499,11 @@ func _retell_grid() -> void:
 	life.tell_awake(projectiles.grid())
 	gates.lay(biome, projectiles.grid())
 	locks.lay(biome, projectiles.grid(), runes.rocks())
-	build_gates.lay(passed_gates, biome, projectiles.grid())
+	if projectiles.grid().relay_open():
+		# A laying's window (the bands are the map's, laid already): each band's cells laid again there.
+		build_gates.relay(projectiles.grid())
+	else:
+		build_gates.lay(passed_gates, biome, projectiles.grid())
 	world_joins.lay(biome, projectiles.grid())
 	# The puzzle rooms' stones, in the rooms laid (open-world OW6; a freed room's go with its grid).
 	puzzles.relay(projectiles.grid(), biome.laid_set())
@@ -2516,6 +2579,8 @@ func _begin_laying() -> void:
 	laying.begin(biome.piece_rects(), biome.bridge_ends(), biome.map.rooms())
 	laying.hold(_held_pieces())
 	laying.want_near(_party_places())
+	# A new world's pieces: the bodies resting are listed again from every body.
+	_rested_for = -1
 	_lay_pieces()
 
 
@@ -3288,6 +3353,7 @@ func _rebuild_biome() -> void:
 		_places = biome.room_places(EventsScript.FIRST_ROOM)
 		laying.rebuild(biome.piece_rects(), biome.bridge_ends(), biome.map.rooms())
 		laying.hold(_held_pieces())
+		_rested_for = -1
 		# The walls' readers read the whole map's grid (told below), then the pieces the restored
 		# state says are laid are laid (open-world OW10a).
 		biome.lay_whole_grid()
@@ -3311,8 +3377,9 @@ func _rebuild_biome() -> void:
 	_tell_seen(true)
 	_tell_cleared(true)
 	if biome.map != null and laying.pieces() == biome.places():
-		# The whole grid laid, the layers told again (`BiomeWorld.retell`).
-		biome.lay_pieces(laying.laid_set(), true)
+		# The whole grid laid, the layers told again (`BiomeWorld.retell`), the piece in stages placed
+		# as the host had it (open-world OW10c).
+		biome.lay_pieces(laying.laid_set(), true, laying.placed_set(), laying.building())
 
 
 ## The party's map told to the view (`rooms_seen`; connected biomes CB9): as a room is seen, and

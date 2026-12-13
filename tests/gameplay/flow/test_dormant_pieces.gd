@@ -163,6 +163,41 @@ func test_laid_again_its_bodies_come_back_as_they_were() -> void:
 	check_equal(_hash(), before, "laid, freed and laid again: the world's state as it was")
 
 
+## A laying wakes the bodies of the pieces it laid from its lists of the dormant ones, and rests the
+## bodies in play of the pieces it freed (open-world OW10c, the laying's dips: it never walks the
+## world's dormant bodies), exactly as the whole walk would; the lists follow every laying.
+func test_a_laying_rests_and_wakes_from_its_lists_as_the_whole_walk() -> void:
+	var map: BiomeMap = _start_crypt()
+	var counts: PackedInt32Array = flow.laying.out_ticks.duplicate()
+	var rooms: Array[int] = []
+	for room in map.rooms():
+		if not flow.laying.is_laid(room):
+			rooms.append(room)
+	check(rooms.size() >= 2, "rooms not laid")
+	for room: int in rooms.slice(0, 4):
+		_set_laid(room, true)
+		check(flow._rested_for == actors.dormancy_changes, "room %d laid from the lists" % room)
+		check_equal(_misplaced(), PackedStringArray(), "room %d laid: every body where the rule says" % room)
+		_set_laid(room, false)
+		check_equal(_misplaced(), PackedStringArray(), "room %d freed: every body where the rule says" % room)
+	# Every dormant body listed under its piece, as the whole walk lists them.
+	var listed: Dictionary = {}
+	for piece in flow._rested_in.size():
+		for id: int in flow._rested_in[piece]:
+			if actors.is_dormant(id):
+				listed[id] = piece
+	for entry: Array in _bodies():
+		if actors.is_dormant(entry[0]):
+			check_equal(listed.get(entry[0], -1), entry[2], "actor %d listed under its piece" % entry[0])
+	var changes: int = actors.dormancy_changes
+	flow._rested_for = -1
+	flow._rest_bodies()
+	check_equal(actors.dormancy_changes, changes, "the whole walk changes nothing more")
+	flow.laying.out_ticks = counts.duplicate()
+	flow._lay_pieces()
+	check_equal(_misplaced(), PackedStringArray(), "and laid back as it began")
+
+
 func test_a_body_put_into_a_piece_not_laid_rests_at_the_boundary() -> void:
 	var map: BiomeMap = _start_crypt()
 	var room: int = -1

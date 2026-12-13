@@ -31,6 +31,12 @@ const PLACED_META: StringName = &"art_mirrored"
 ## How much of a thing's box a wall covers for it to lie on that wall (`_wall_under`).
 const ON_WALL: float = 0.5
 
+## By a template's scene and mirroring (`_key`): what `place` moved in the first layout of it put, as
+## [the moved things' paths from the layout, how far each moved], replayed on every later one (a world
+## lays a template's pieces alike, and lays a piece again round the players: open-world OW10c, the
+## laying's dips). A layout a path no longer finds is put the whole way.
+static var _moves: Dictionary = {}
+
 
 ## Put the art of `layout_root` (a laid piece, `room_built`'s, before it is shown) where its
 ## mirroring says (`PieceShape.mirror_of`); its template's shape (`PieceShape.of`) is the extent it is
@@ -44,7 +50,38 @@ static func place(layout_root: Node) -> bool:
 	if mirror == 0:
 		return false
 	piece.set_meta(PLACED_META, true)
-	_put(piece, piece, Transform2D.IDENTITY, PieceShape.of(piece), _own_walls(piece), mirror)
+	var key: String = _key(piece, mirror)
+	if key != "" and _replay(piece, _moves.get(key, [])):
+		return true
+	var paths: Array[NodePath] = []
+	var steps := PackedVector2Array()
+	_put(piece, piece, Transform2D.IDENTITY, PieceShape.of(piece), _own_walls(piece), mirror, paths, steps)
+	if key != "":
+		_moves[key] = [paths, steps]
+	return true
+
+
+## What a layout's moves are kept by: its template's scene and its mirroring ("": not kept, a layout
+## built from no scene).
+static func _key(piece: Node2D, mirror: int) -> String:
+	return "%s#%d" % [piece.scene_file_path, mirror] if piece.scene_file_path != "" else ""
+
+
+## The kept moves (`_moves`' entry, empty: none) made on `piece`. False when there are none or a path
+## finds no thing (then nothing is moved).
+static func _replay(piece: Node2D, kept: Array) -> bool:
+	if kept.is_empty():
+		return false
+	var paths: Array[NodePath] = kept[0]
+	var steps: PackedVector2Array = kept[1]
+	var items: Array[Node2D] = []
+	for path: NodePath in paths:
+		var item := piece.get_node_or_null(path) as Node2D
+		if item == null:
+			return false
+		items.append(item)
+	for at in items.size():
+		items[at].position += steps[at]
 	return true
 
 
@@ -63,8 +100,8 @@ static func _own_walls(root: Node2D) -> Array[Rect2]:
 
 
 ## Each thing under `node` (in the layout `root`; its transform from the layout is `above`) moved to
-## its mirror image.
-static func _put(root: Node, node: Node, above: Transform2D, shape: PieceShape, walls: Array[Rect2], mirror: int) -> void:
+## its mirror image, each move written to `paths` (the thing's path from `root`) and `steps` (how far).
+static func _put(root: Node, node: Node, above: Transform2D, shape: PieceShape, walls: Array[Rect2], mirror: int, paths: Array[NodePath], steps: PackedVector2Array) -> void:
 	for child: Node in node.get_children():
 		var item := child as Node2D
 		if item == null or _left(item, node, node == root):
@@ -78,13 +115,16 @@ static func _put(root: Node, node: Node, above: Transform2D, shape: PieceShape, 
 		elif item is Polygon2D:
 			box = _points_box(item as Polygon2D, xf)
 		elif item.get_child_count() > 0:
-			_put(root, item, xf, shape, walls, mirror)
+			_put(root, item, xf, shape, walls, mirror, paths, steps)
 			continue
 		else:
 			box = Rect2(xf.origin, Vector2.ZERO)
 		box = _wall_under(box, walls)
 		var moved: Rect2 = shape.flip_rect(box, mirror)
-		item.position += above.affine_inverse().basis_xform(moved.position - box.position)
+		var step: Vector2 = above.affine_inverse().basis_xform(moved.position - box.position)
+		item.position += step
+		paths.append(root.get_path_to(item))
+		steps.append(step)
 
 
 ## True for a node `place` leaves where it is (the class doc): the root's `Floor` (`at_root`), the

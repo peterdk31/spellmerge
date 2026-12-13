@@ -116,7 +116,7 @@ const ACTORS: StringName = &"Actors"
 ## The close's parts in `step_profile` and `step_names()`, after the steps': the hand-overs (perf plan
 ## T4-11h: the views' copies once detached), and the rest of the close but `ticked`'s listeners (the
 ## views hearing what the steps told, the tree's changes, the bodies' places).
-const CLOSE_PARTS: PackedStringArray = ["close.hand_overs", "close.rest"]
+const CLOSE_PARTS: PackedStringArray = ["close.hand_overs", "close.layings", "close.rest"]
 
 ## A tick has stepped (the last thing `run` does: its frames, its steps, the clock moved on). For
 ## whoever follows the game tick by tick from outside the simulation (the netcode's sessions, net/:
@@ -164,7 +164,8 @@ var _ids: PackedInt32Array = PackedInt32Array()
 ## the areas every tick).
 var _body_names: PackedStringArray = PackedStringArray()
 ## Each step's time, summed over the ticks run since it was sized (microseconds; by `step_names()`
-## index, the bodies' step among them, then the close's two parts, CLOSE_PARTS). Empty in the game,
+## index, the bodies' step among them, then the close's parts, CLOSE_PARTS: its hand-overs, its
+## layings (`TreeLater.run_layings`: a biome's pieces laid and freed, open-world OW10c) and the rest). Empty in the game,
 ## where a tick reads no clock and pays one check. A benchmark hands the clock (`profile_clock`,
 ## microseconds) and calls `profile_steps`: the Tick never reads real time itself
 ## (core/sim/README.md), as the projectile manager's `step_profile`.
@@ -649,8 +650,11 @@ func close() -> void:
 	# `TreeLater.lay`): at its boundary, the steps done and their views and tree changes made, then
 	# what the views read handed over again (the grid's places, the bodies' rows).
 	TreeLater.ticking = false
+	var layings: int = 0
 	if TreeLater.layings_waiting():
+		var laid_from: int = _profile_now()
 		TreeLater.run_layings()
+		layings = _profile_now() - laid_from
 		_hand_views()
 	if (_stopped or _held) and _ticks_frames:
 		frames.stood()
@@ -658,7 +662,8 @@ func close() -> void:
 	ViewLater.run()
 	if timed:
 		step_profile[_order.size()] += _close_handing
-		step_profile[_order.size() + 1] += int(profile_clock.call()) - since - _close_handing
+		step_profile[_order.size() + 1] += layings
+		step_profile[_order.size() + 2] += int(profile_clock.call()) - since - _close_handing - layings
 	sim.tick += 1
 	ticked.emit()
 

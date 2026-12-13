@@ -153,6 +153,15 @@ func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid, fresh: bool = false) -
 	tell_all()
 
 
+## The bands laid as they stand again, the bands themselves kept (they are the map's, `lay`'s), nothing
+## told: a laying's, its relay window open over what changed (Flow's `_retell_grid`, open-world OW10c),
+## each write bound to it. Every band's stones are laid as `lay` lays them: outside the window the
+## grid keeps them as they were.
+func relay(grid: RoomGrid) -> void:
+	if states.size() == _rects.size():
+		_lay_state(grid)
+
+
 ## How deep a band of `gate` is along its bridge, in pixels.
 static func depth_of(gate: StringName) -> float:
 	match gate:

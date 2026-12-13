@@ -32,11 +32,21 @@ const RectBuckets := preload("res://core/base/rect_buckets.gd")
 ## before it must be: one within EARLY past LAY_DISTANCE of a body is laid, the nearest (ties by
 ## number), and kept laid while it stays within that reach; and a piece whose count is up is freed,
 ## the last by number (a bridge before its rooms, which it keeps laid: `_close_bridges`). Both only
-## once SPREAD_TICKS have passed since the last laying (`wait`), at most one of each, in one laying; the
-## rest wait (a count that is up waits at its last tick). A piece within LAY_DISTANCE is still laid
+## once SPREAD_TICKS have passed since the last laying (`wait`), one piece at a time, in stages (below);
+## the rest wait (a count that is up waits at its last tick). A piece within LAY_DISTANCE is still laid
 ## at once, whatever else is laid, so what a view can show is laid as before; only a dash or a move past
-## the early band lays several in one tick. All of it is worked out from the counts, `wait` and the
-## bodies' places, so every machine, a restore and a joiner lay the same.
+## the early band lays several in one tick. All of it is worked out from the counts, `wait`, the stages
+## and the bodies' places, so every machine, a restore and a joiner lay the same.
+##
+## **In stages** (open-world OW10c, the laying's dips: one laying of a piece took 3 to 7 ms on the
+## desktop, 10 to 25 on the web): a piece laid early or freed is laid in stages, one a laying, each
+## SPREAD_TICKS after the last (`staged`, `stage`, state). Coming: its layout built off the tree
+## (STAGE_BUILT: nothing of the game sees it), then placed in the world and told (STAGE_PLACED:
+## `piece_laid`; its cells still read as built walls), then its cells laid (laid: `out_ticks` 0). Going:
+## its cells freed first (STAGE_GOING: built walls again, its bodies resting), then its layout. One piece
+## at a time; when an early lay and a free both wait, the kind not begun last. A staged piece wanted at once (within LAY_DISTANCE, a move's
+## `want_near`) is laid whole at once, as any piece; one held (`hold`) leaves its stages. What is placed
+## is `placed_set`, what is laid `laid_set`; a restore places and lays them as the host had them.
 ##
 ## **Held unlaid** (open-world OW11b, `hold`): a hidden join between two biomes is never laid while it
 ## is hidden (`WorldJoins.held_pieces`, from Flow's state): no body wants it, it waits for no move
@@ -57,6 +67,12 @@ const EARLY: float = 384.0
 const SPREAD_TICKS: int = 4
 ## Ticks a piece out of reach and asleep waits before it is freed (3 s at 60 ticks a second).
 const UNLAY_TICKS: int = 180
+## A piece's stages (`stage`; the class doc): none, its layout built (coming), placed (coming), and its
+## cells freed with its layout still placed (going).
+const STAGE_NONE: int = 0
+const STAGE_BUILT: int = 1
+const STAGE_PLACED: int = 2
+const STAGE_GOING: int = 3
 ## The side of a bucket of the boxes, in world pixels.
 const BUCKET: float = 1024.0
 const NONE: int = -1
@@ -73,6 +89,12 @@ const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", 
 var out_ticks: PackedInt32Array = PackedInt32Array()
 ## Ticks until a piece may be laid early or freed again (0: now; SPREAD_TICKS after any laying).
 var wait: int = 0
+## The piece laid or freed in stages (NONE: none), and its stage (STAGE_*; the class doc).
+var staged: int = NONE
+var stage: int = STAGE_NONE
+## True when the last piece begun in stages was freed: when an early lay and a free both wait, the
+## other kind goes next, so neither keeps the other waiting.
+var freed_last: bool = false
 
 var _rects: Array[Rect2] = []
 ## By bridge (piece minus `_rooms`): its two rooms.
@@ -109,6 +131,8 @@ func begin(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), roo
 	out_ticks.resize(rects.size())
 	out_ticks.fill(UNLAY_TICKS)
 	wait = 0
+	freed_last = false
+	_unstage()
 	_held = PackedByteArray()
 	rebuild(rects, ends, rooms)
 
@@ -117,6 +141,8 @@ func begin(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), roo
 func clear() -> void:
 	out_ticks.resize(0)
 	wait = 0
+	freed_last = false
+	_unstage()
 	_held = PackedByteArray()
 	rebuild([] as Array[Rect2])
 
@@ -159,7 +185,8 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 
 
 ## The pieces `held` says (by piece, 1 held) kept unlaid from now on (see the class doc): a held
-## piece's count set to unlaid. True when that unlaid a piece laid.
+## piece's count set to unlaid, and a staged one leaves its stages. True when that unlaid a piece laid
+## or placed.
 func hold(held: PackedByteArray) -> bool:
 	_held = held.duplicate()
 	var changed: bool = false
@@ -167,6 +194,9 @@ func hold(held: PackedByteArray) -> bool:
 		if _held[piece] != 0 and out_ticks[piece] < UNLAY_TICKS:
 			out_ticks[piece] = UNLAY_TICKS
 			changed = true
+	if is_held(staged):
+		changed = changed or stage != STAGE_BUILT
+		_unstage()
 	return changed
 
 
@@ -194,6 +224,32 @@ func laid_set() -> PackedByteArray:
 	return laid
 
 
+## By piece, 1 where its layout is placed: the laid ones, and the staged one placed but not laid
+## (STAGE_PLACED, STAGE_GOING; the class doc).
+func placed_set() -> PackedByteArray:
+	var placed: PackedByteArray = laid_set()
+	if staged >= 0 and staged < placed.size() and (stage == STAGE_PLACED or stage == STAGE_GOING):
+		placed[staged] = 1
+	return placed
+
+
+## The piece whose layout is built ahead, off the tree (STAGE_BUILT), or NONE.
+func building() -> int:
+	return staged if stage == STAGE_BUILT else NONE
+
+
+## No piece in stages.
+func _unstage() -> void:
+	staged = NONE
+	stage = STAGE_NONE
+
+
+## The staged piece laid whole another way (wanted at once): it leaves its stages.
+func _follow_staged() -> void:
+	if staged >= 0 and staged < out_ticks.size() and out_ticks[staged] < UNLAY_TICKS:
+		_unstage()
+
+
 ## True when `point` is within `reach` of `rect` (squared, no root: the same on every machine).
 static func reaches(point: Vector2, rect: Rect2, reach: float) -> bool:
 	var dx: float = maxf(maxf(rect.position.x - point.x, point.x - rect.end.x), 0.0)
@@ -204,8 +260,9 @@ static func reaches(point: Vector2, rect: Rect2, reach: float) -> bool:
 ## One tick's count (Flow's step, after room life's `wake`): every piece within reach of `points`
 ## (the first `count` of them; -1: all) wanted (its count 0, its bridges' rooms with it); every other
 ## laid piece asleep in `awake` (by place, room life's) counting one more; and once `wait` is out,
-## the nearest piece in the early band laid and one whose count is up freed (the class doc). True
-## when the laid set changed (to lay at the boundary).
+## the staged piece's next stage, or else the nearest piece in the early band begun or one whose
+## count is up begun to be freed (the class doc). True when what is laid, placed or built changed (to
+## lay at the boundary).
 func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -> bool:
 	_follow_counts()
 	_find_near(points, LAY_DISTANCE + EARLY, count, LAY_DISTANCE)
@@ -234,6 +291,8 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 			changed = changed or ticks >= UNLAY_TICKS
 			out_ticks[piece] = 0
 		elif _near[piece] != 0:
+			if piece == staged:
+				continue
 			var far: float = _farness(points, count, piece)
 			if far < early_far:
 				early_far = far
@@ -241,21 +300,43 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 		elif ticks < UNLAY_TICKS and not (piece < awake.size() and awake[piece] != 0):
 			if ticks + 1 < UNLAY_TICKS:
 				out_ticks[piece] = ticks + 1
-			elif piece >= _rooms or _kept[piece] == 0:
+			elif (piece >= _rooms or _kept[piece] == 0) and piece != staged:
 				# Its count is up: the last such piece by number may be freed (below).
 				freed = piece
 	wait = maxi(wait - 1, 0)
+	_follow_staged()
 	if not changed and wait == 0:
-		# One of each, in one laying (an early lay never keeps a free waiting).
-		if early != NONE:
-			out_ticks[_early_piece(early)] = 0
+		# One stage of one piece a laying: the staged piece's next, else an early lay or a free begun
+		# (when both wait, the kind not begun last).
+		if early != NONE and freed != NONE:
+			if freed_last:
+				freed = NONE
+			else:
+				early = NONE
+		if staged != NONE:
+			if stage == STAGE_BUILT:
+				stage = STAGE_PLACED
+			elif stage == STAGE_PLACED:
+				out_ticks[staged] = 0
+				_unstage()
+			else:
+				_unstage()
 			changed = true
-		if freed != NONE:
+		elif early != NONE:
+			staged = _early_piece(early)
+			stage = STAGE_BUILT
+			freed_last = false
+			changed = true
+		elif freed != NONE:
 			out_ticks[freed] = UNLAY_TICKS
+			staged = freed
+			stage = STAGE_GOING
+			freed_last = true
 			changed = true
 	if changed:
 		_relist()
 	changed = _close_bridges() or changed
+	_follow_staged()
 	if changed:
 		wait = SPREAD_TICKS
 	_counted()
@@ -345,6 +426,7 @@ func want_near(points: PackedVector2Array) -> bool:
 	if changed:
 		_relist()
 	changed = _close_bridges() or changed
+	_follow_staged()
 	_counted()
 	return changed
 

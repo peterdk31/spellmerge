@@ -32,7 +32,7 @@ const OFF: int = -2
 ## Not state: the layout and its tables (bound from `room_built`), what is worked out from the state
 ## with them, what this machine's view was told, and scratch emptied within a step.
 const DERIVED: Array[StringName] = [
-	&"layout", &"_moves", &"_rest_harms", &"_harming", &"_gives", &"_danger", &"_danger_bits", &"_words", &"_danger_rows", &"_danger_columns",
+	&"layout", &"_moves", &"_moves_of", &"_rest_harms", &"_harming", &"_gives", &"_danger", &"_danger_bits", &"_words", &"_danger_rows", &"_danger_columns",
 	&"_row_bits", &"_column_bits", &"_said",
 	&"_changed_cells", &"_changed_states", &"_spread_cells", &"_spread_by", &"_spread_actor", &"_spread_tag",
 ]
@@ -40,6 +40,9 @@ const DERIVED: Array[StringName] = [
 ## The room's cover at its place (null before it is bound).
 var layout: CoverLayout = null
 var _moves: CoverMoves = null
+## The kinds `_moves` was made from: a room bound again with the same kinds keeps its tables (a piece
+## laid again round the players, open-world OW10c).
+var _moves_of: Array[CoverKind] = []
 ## True when a kind with cells in the room gives a status at rest (cobwebs).
 var _rest_harms: bool = false
 ## How many cells are in a state that gives a status or strikes now (whether bodies are looked at),
@@ -87,7 +90,9 @@ var _rolls: int = 0
 ## sized, at rest, when it is empty; then the view is told every cell not at rest (at the next `flush`).
 func bind(laid: CoverLayout) -> void:
 	layout = laid
-	_moves = CoverMoves.of(laid.kinds)
+	if _moves == null or laid.kinds != _moves_of:
+		_moves = CoverMoves.of(laid.kinds)
+		_moves_of = laid.kinds.duplicate()
 	# Only a kind with a cell in this room counts (the layout holds every kind given, whatever its biome).
 	_rest_harms = false
 	for kind in laid.kinds:

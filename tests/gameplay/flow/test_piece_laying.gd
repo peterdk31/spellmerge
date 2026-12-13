@@ -539,6 +539,27 @@ func test_pieces_are_freed_one_at_a_time_a_bridge_before_its_rooms() -> void:
 	check_equal(freed_at, [first, first + PieceLaying.SPREAD_TICKS * 2, first + PieceLaying.SPREAD_TICKS * 4] as Array[int], "two stages SPREAD_TICKS apart each")
 
 
+## The frame-dips task of 2026-12-13: tests/benchmark/world_crossing.gd's walk (16 px a tick, ten
+## times a wizard's) through pieces one every 160 px lays each in its stages before it is reached
+## within LAY_DISTANCE, never one whole at once (with SPREAD_TICKS 4 a piece's stages took 192 px of
+## the walk and the walk caught up).
+func test_a_fast_walk_lays_every_piece_ahead_in_its_stages() -> void:
+	var rule := PieceLaying.new()
+	var rects: Array[Rect2] = []
+	for k in 20:
+		rects.append(Rect2(PieceLaying.LAY_DISTANCE + PieceLaying.EARLY + 160.0 * k, 0.0, 100.0, 100.0))
+	rule.begin(rects)
+	var at := PackedVector2Array([Vector2(0.0, 50.0)])
+	rule.want_near(at)
+	var none := PackedByteArray()
+	none.resize(rects.size())
+	for _tick in 220:
+		at[0] += Vector2(16.0, 0.0)
+		rule.step(at, none)
+	check(rule.is_laid(rects.size() - 1), "the walk reached the row's end")
+	check_equal(rule.laid_whole, 0, "no piece laid whole at once")
+
+
 ## A free never waits on the early lays (open-world OW10c): a walk lays one early after another, and a
 ## piece whose count is up is begun to be freed as the piece in its stages is done, before the next
 ## early lay (`freed_last`).

@@ -83,6 +83,9 @@ var _done_list: PackedInt32Array = PackedInt32Array()
 var _ahead_buckets: RectBuckets = RectBuckets.new()
 var _buckets_for: int = -1
 var _found: PackedInt32Array = PackedInt32Array()
+## The wizards' places as `look_ahead` last read them (`distance_squared`), and how many.
+var _points: PackedVector2Array = PackedVector2Array()
+var _point_count: int = 0
 var _nearer: Callable = _closer
 
 
@@ -134,6 +137,12 @@ func ahead_count() -> int:
 func look_ahead(points: PackedVector2Array, count: int) -> int:
 	_starting.clear()
 	var wizards: int = mini(count, points.size())
+	# Copied, never shared: the caller writes its points again every frame.
+	if _points.size() < wizards:
+		_points.resize(wizards)
+	for k in wizards:
+		_points[k] = points[k]
+	_point_count = wizards
 	# The pieces prepared that went out past AHEAD_REACH + AHEAD_LEAVE of every wizard may be again.
 	var leave: float = (AHEAD_REACH + AHEAD_LEAVE) * (AHEAD_REACH + AHEAD_LEAVE)
 	var kept: int = 0
@@ -180,6 +189,12 @@ func look_ahead(points: PackedVector2Array, count: int) -> int:
 			prepare.call()
 	prepared += _starting.size()
 	return _starting.size()
+
+
+## The distance squared from `box` to the nearest wizard as `look_ahead` last read them (INF: none
+## yet). A part ranks its own work by it (`GroundLayout._rank_of`).
+func distance_squared(box: Rect2) -> float:
+	return _nearest_of(box, _points, _point_count)
 
 
 ## The distance squared from `box` to the nearest of the first `count` of `points` (INF: none).
@@ -260,6 +275,7 @@ func drop_all() -> void:
 	_done_list.resize(0)
 	_buckets_for = -1
 	_starting.clear()
+	_point_count = 0
 
 
 ## The ready waiting job whose piece's box is nearest `point` (the first handed over among equals);

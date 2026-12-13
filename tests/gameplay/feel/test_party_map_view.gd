@@ -703,6 +703,26 @@ func test_a_shut_map_settles_its_looks_only_when_read_or_opened() -> void:
 	check(not view.waits_to_settle(), "read, it is settled")
 
 
+## The frame-dips task of 2026-12-13: the party's map told (a room entered) or a seat's stats told,
+## every map shut, settles nothing then (it walked every place of the world, 5 to 10 ms in a biome
+## laid whole); the looks are settled when next read, to the map as told.
+func test_a_shut_map_told_the_party_map_settles_when_read() -> void:
+	var map: BiomeMap = _start(1)
+	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
+	view.step(0.0, actors, 1, _grid(), _two_views())
+	check_equal(view.shade_of(WEST), 1, "a room not entered: the stone's shadow")
+	check(not view.waits_to_settle(), "read, it is settled")
+	var seen: PackedByteArray = view._seen.duplicate()
+	seen[WEST] = PartyMapViewScript.ENTERED
+	view._on_rooms_seen(seen, false)
+	check(view.waits_to_settle(), "told the party's map, it waits to settle")
+	view._on_run_stats_told(0, {&"secret_sense": 0.0})
+	check(view.waits_to_settle(), "told a seat's stats too")
+	check_equal(view.shade_of(WEST), 3, "read, it is settled to the map as told: the stone's light")
+	check(not view.waits_to_settle(), "and settled")
+	check(map != null, "the world")
+
+
 ## The owner, 2026-11-20: "There should be no dead ends!" On the map no bridge ends in the dark: each
 ## drawn bridge's far room is drawn too; a secret room not yet found is not, and so neither is its
 ## bridge, until its rock is broken.

@@ -514,7 +514,11 @@ func step(delta: float) -> void:
 		_crumble_orphans()
 		# A burst's piece freed with no death told leaves its line (no payoff for it).
 		bursts.forget_gone()
-	if mode == MODE_RUN and state == State.RUNNING and _step_biome(delta):
+	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
+	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
+	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
+	fades.step()
+	if ended:
 		# The run ended in its step (the portal home): nothing more of it steps.
 		return
 	_count_stand_ups(delta)
@@ -2668,10 +2672,7 @@ func _step_biome(delta: float) -> bool:
 		if not life.has(room, RoomLife.CLEARED):
 			_clear_biome_room(room)
 	teleports.tell(get_wizard, _driven_bodies(), biome, life)
-	var won: bool = _count_portal()
-	# Every far move asked its seats' views dark above: they darken, or lighten (`MoveFade`).
-	fades.step()
-	if won:
+	if _count_portal():
 		_take_portal_home()
 		return true
 	if life.wake(actors, projectiles, laying.out_ticks):

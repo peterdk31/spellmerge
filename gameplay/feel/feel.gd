@@ -1508,7 +1508,9 @@ func step(real_delta: float) -> void:
 		var world_camera: Camera2D = party_camera.camera if is_instance_valid(party_camera.camera) else null
 		split_screen.void_bounds = projectiles.shot_view.bounds() if grid_now != null and grid_now.places() > 0 else Rect2()
 		if _view_fades != null:
-			split_screen.seat_darkness = _view_fades.darkness
+			# Copied a seat at a time into the split screen's own (no array made a frame).
+			for seat in split_screen.seat_darkness.size():
+				split_screen.seat_darkness[seat] = _view_fades.darkness[seat]
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
 		_spectacle.set_void_blank(split_screen.void_rect())
 		_job_view._tell_hud_corners()

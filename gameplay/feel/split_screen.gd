@@ -89,7 +89,7 @@ const BOX_PAD: int = 8
 ## keeps its size while the dividers slide a few pixels, and is made with this much room.
 const BOX_SLACK: int = 32
 
-## By seat: how dark its views are drawn (0 clear to 1; Feel's `ViewFades.darkness`, handed each frame).
+## By seat: how dark its views are drawn (0 clear to 1; Feel's `ViewFades.darkness`, copied in each frame).
 var seat_darkness: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 ## The frame-time budget: which of CB1's fallbacks the split's frames need now.
 var budget: SplitBudgetScript = SplitBudgetScript.new()

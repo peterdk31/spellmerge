@@ -28,7 +28,11 @@ extends RefCounted
 ## again after a restore (`forget`); Feel draws each view darkened by its own seats' (`ViewFades`), so
 ## in a split screen only the views of the wizards who move go dark.
 ##
-## **State:** `darkness`, `held` and `asked` (by seat); what was told is this machine's (DERIVED).
+## **A move that never goes** (its place never laid, a door its wizards keep standing at) holds its
+## seats dark DARK_MOST ticks at most: then it is given up for them (`dark` says no until a tick they
+## are not asked), and their views lighten.
+##
+## **State:** `darkness`, `held`, `dark_for` and `asked` (by seat); what was told is this machine's (DERIVED).
 
 const SEATS: int = 4
 ## Ticks to darken from clear to dark (and to lighten back).
@@ -36,6 +40,10 @@ const STEPS: int = 5
 ## Ticks a seat stays dark once no move asks for it any more (the move made): its new place is drawn
 ## behind the dark (its ground drawn ahead, Feel's), then it lightens.
 const HOLD: int = 3
+## Ticks a seat may be held dark by a move still asking (a place that is never laid, a door its
+## wizards keep standing at): past this the move is given up for that seat, its view lightens, and
+## `dark` says no until a tick it is not asked (a second at 60 ticks).
+const DARK_MOST: int = 60
 
 const DERIVED: Array[StringName] = [&"events", &"_told"]
 
@@ -46,6 +54,8 @@ var darkness: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var held: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## The seats a move asked to be dark this tick (a bit a seat; `dark`), cleared by `step`.
 var asked: int = 0
+## By seat: ticks it has been asked while dark (DARK_MOST past it: given up, `dark` says no).
+var dark_for: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## By seat: the darkness last told (-1: none told yet).
 var _told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 
@@ -55,7 +65,7 @@ var _told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 func dark(seats: int) -> bool:
 	asked |= seats
 	for seat in SEATS:
-		if seats & (1 << seat) != 0 and darkness[seat] < STEPS:
+		if seats & (1 << seat) != 0 and (darkness[seat] < STEPS or dark_for[seat] > DARK_MOST):
 			return false
 	return true
 
@@ -65,16 +75,21 @@ func fading(seat: int) -> bool:
 	return seat >= 0 and seat < SEATS and darkness[seat] > 0
 
 
-## One tick (Flow's step, after every move asked `dark`): each seat asked darkens a step, each one not
+## One tick (Flow's step, after every move asked `dark`; in any state, so a view never stays dark
+## while the run does not step): each seat asked darkens a step, each one not
 ## asked holds dark HOLD ticks once it was dark and then lightens a step (the class doc); the view told
 ## what changed.
 func step() -> void:
 	for seat in SEATS:
-		if asked & (1 << seat) != 0:
+		if asked & (1 << seat) != 0 and dark_for[seat] <= DARK_MOST:
 			darkness[seat] = mini(darkness[seat] + 1, STEPS)
 			if darkness[seat] == STEPS:
 				held[seat] = HOLD
-		elif held[seat] > 0:
+				dark_for[seat] += 1
+			continue
+		if asked & (1 << seat) == 0:
+			dark_for[seat] = 0
+		if held[seat] > 0:
 			held[seat] -= 1
 		elif darkness[seat] > 0:
 			darkness[seat] -= 1
@@ -86,6 +101,7 @@ func step() -> void:
 func clear() -> void:
 	darkness.fill(0)
 	held.fill(0)
+	dark_for.fill(0)
 	asked = 0
 	tell()
 

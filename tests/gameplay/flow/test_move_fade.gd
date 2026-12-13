@@ -81,3 +81,21 @@ func test_the_view_is_told_as_it_changes_and_again_after_a_restore() -> void:
 	_told.clear()
 	fade.clear()
 	check_equal(_told, [[3, 0.0]], "cleared: told clear")
+
+
+func test_a_move_that_never_goes_lets_its_view_lighten() -> void:
+	var fade := MoveFade.new()
+	var dark_ticks: int = 0
+	for _i in MoveFade.STEPS + MoveFade.DARK_MOST + MoveFade.HOLD + MoveFade.STEPS + 4:
+		if fade.dark(1):
+			dark_ticks += 1
+		fade.step()
+	check(dark_ticks > 0 and dark_ticks <= MoveFade.DARK_MOST + 1, "dark for DARK_MOST ticks at most while asked")
+	check(not fade.dark(1), "given up: still asked, it says no")
+	check_equal(fade.darkness[0], 0, "and its view lightened")
+	fade.step()
+	fade.step()
+	check(not fade.fading(0), "clear")
+	fade.dark(1)
+	fade.step()
+	check_equal(fade.darkness[0], 1, "not asked for a tick, a new move darkens it again")

@@ -434,3 +434,24 @@ func test_combat_walks_the_rows_in_play_and_dormant_bodies_are_no_targets() -> v
 	flow._lay_pieces()
 	tick.run(DT)
 	check_equal(_combat_misfollowed(), PackedStringArray(), "freed again: dormant rows last, no targets")
+
+
+## The room contents' bodies (the performance pass of 2026-12-13): a tick looks only at the bodies in
+## play for the ones gone, and a dormant one that goes anyway (dies, its id closed) is forgotten as a
+## body in play is, so the state never points at a freed body.
+func test_the_contents_forget_a_dormant_body_that_goes() -> void:
+	_start_crypt()
+	var body: Actor = _a_dormant_body()
+	check(body != null, "a body dormant")
+	if body == null:
+		return
+	var slot: int = flow.contents.bodies.find(body)
+	check(slot >= 0, "(the contents stand it)")
+	var changes: int = actors.dormancy_changes
+	body.die(-1)
+	tick.run(DT)
+	await process_frame
+	check(not is_instance_valid(body), "its node freed")
+	check(actors.dormancy_changes > changes, "a dormant id closing is a change of the dormancy")
+	tick.run(DT)
+	check(flow.contents.bodies[slot] == null, "the contents forgot it")

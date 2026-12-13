@@ -494,7 +494,7 @@ func _ready() -> void:
 func step(delta: float) -> void:
 	if intro != null:
 		intro.step(delta)
-	contents.forget_gone()
+	contents.forget_gone(actors)
 	if departure.due():
 		_swap_world(_depart)
 		return

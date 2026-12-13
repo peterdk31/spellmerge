@@ -1088,6 +1088,7 @@ func _ready() -> void:
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"
 	_spectacle.near = _near_bodies
+	_spectacle.near_places = _near_places
 	_spectacle.events = events
 	_spectacle.registry = registry
 	_spectacle.laid_looks = _laid_looks

@@ -48,7 +48,8 @@ const PORTAL_SIZE: Vector2 = Vector2(48.0, 48.0)
 ## Not state: the bus (set by Flow), each door's mouth in the world (laid from the map, `lay`), and
 ## what the view was last told of each door (only drawn, so a game whose state a snapshot replaced
 ## tells it again).
-const DERIVED: Array[StringName] = [&"events", &"_mouths", &"_shown"]
+## And scratch of a count (`_wizard_*`: the party read once a count, not once a door).
+const DERIVED: Array[StringName] = [&"events", &"_mouths", &"_shown", &"_wizard_biome", &"_wizard_room", &"_wizard_at", &"_wizard_flags"]
 
 var events: EventsScript = null
 ## Each room's rule (RULE_*), by its number; 1 in `opened` once it opened; 1 in `homes` for a room
@@ -69,6 +70,17 @@ var portal_open: bool = false
 var biomes: PackedByteArray = PackedByteArray()
 var _mouths: Array[Rect2] = []
 var _shown: PackedInt32Array = PackedInt32Array()
+## A count's party, read once (`count_doors`): each wizard's biome (`biome_of`; ANY_BIOME with none),
+## its room (`Actor.room`), its place in the world and its flags (WIZARD_*).
+var _wizard_biome: PackedInt32Array = PackedInt32Array()
+var _wizard_room: PackedInt32Array = PackedInt32Array()
+var _wizard_at: PackedVector2Array = PackedVector2Array()
+var _wizard_flags: PackedByteArray = PackedByteArray()
+## A wizard's flags (`_wizard_flags`): in a sealed fight's room; standing (not downed).
+const WIZARD_SEALED: int = 1
+const WIZARD_STANDING: int = 2
+## A wizard counted at every door (no `biome_of`).
+const ANY_BIOME: int = -2
 
 
 ## A biome's doors begin (every door shut, no portal): `map`'s rooms, each with its rule of
@@ -164,6 +176,9 @@ func lay(world: BiomeWorld, grid: RoomGrid) -> void:
 ## (open-world OW12); none given, every wizard counts at every door.
 func count_doors(party: Array[Node2D], life: RoomLife, biome_of: Callable = Callable()) -> int:
 	var found: int = NONE
+	# The party read once (its biome asked once a wizard, not once a door: the performance pass of
+	# 2026-12-13), each door then counted from these, in the party's order as before.
+	var wizards: int = _read_party(party, life, biome_of)
 	for door in doors():
 		var room: int = door_rooms[door]
 		var biome: int = biome_of_room(room)
@@ -171,18 +186,19 @@ func count_doors(party: Array[Node2D], life: RoomLife, biome_of: Callable = Call
 		var standing: int = 0
 		var held: bool = false
 		var gathered: int = 0
-		for wizard: Node2D in party:
-			var actor := wizard as Actor if is_instance_valid(wizard) else null
-			if actor == null or (biome_of.is_valid() and int(biome_of.call(actor)) != biome):
+		for w in wizards:
+			if _wizard_biome[w] != ANY_BIOME and _wizard_biome[w] != biome:
 				continue
-			if life != null and life.has(actor.room, RoomLife.SEALED):
+			var flags: int = _wizard_flags[w]
+			if flags & WIZARD_SEALED != 0:
 				held = true
-			if actor.is_downed():
+			if flags & WIZARD_STANDING == 0:
 				continue
 			standing += 1
 			# On its bridge, or on the lip of its room outside the shut mouth (the room's place
 			# reaches past its socket; nobody is further in before it opens).
-			if actor.room == at_door or (actor.room == room and not is_open(room) and mouth_of(door).grow(LIP_REACH).has_point(actor.local_place())):
+			var on: int = _wizard_room[w]
+			if on == at_door or (on == room and not is_open(room) and mouth_of(door).grow(LIP_REACH).has_point(_wizard_at[w])):
 				gathered += 1
 		var gate_held: bool = rules[room] == RULE_GATE and held
 		if not is_open(room):
@@ -190,6 +206,36 @@ func count_doors(party: Array[Node2D], life: RoomLife, biome_of: Callable = Call
 				found = room
 		_tell(door, _rule_name(rules[room]), mouth_of(door), gathered, standing, gate_held and not is_open(room), is_open(room))
 	return found
+
+
+## `party` read for a count (`_wizard_*`, in its order; `life` and `biome_of` as `count_doors`'s): how
+## many wizards.
+func _read_party(party: Array[Node2D], life: RoomLife, biome_of: Callable) -> int:
+	if _wizard_biome.size() < party.size():
+		_wizard_biome.resize(party.size())
+		_wizard_room.resize(party.size())
+		_wizard_at.resize(party.size())
+		_wizard_flags.resize(party.size())
+	var count: int = 0
+	for wizard: Node2D in party:
+		var actor := wizard as Actor if is_instance_valid(wizard) else null
+		if actor == null:
+			continue
+		var biome: int = ANY_BIOME
+		if biome_of.is_valid():
+			# A biome's number, or NONE (in none: counted at no door).
+			biome = int(biome_of.call(actor))
+		var flags: int = 0
+		if life != null and life.has(actor.room, RoomLife.SEALED):
+			flags |= WIZARD_SEALED
+		if not actor.is_downed():
+			flags |= WIZARD_STANDING
+		_wizard_biome[count] = biome
+		_wizard_room[count] = actor.room
+		_wizard_at[count] = actor.local_place()
+		_wizard_flags[count] = flags
+		count += 1
+	return count
 
 
 ## True when world point `at` (local to the world, as `Actor.local_place`) is on room `room`'s lip at one

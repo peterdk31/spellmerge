@@ -29,7 +29,8 @@ extends Node2D
 ##
 ## **Far mouths** (the owner, 2026-12-13: "Yes, throttle them"): with Feel's near places
 ## (`near_places.gd`), the signs on a place near a view are read every frame (what they want: shown,
-## done), those on a far place only on its turn (once in `NearPlaces.EVERY` frames); between reads a
+## done), those on a far place only in the far places' round (`NearPlaces.far_list`: FAR_A_FRAME far
+## places a frame, so a world's every far place in turn, whatever its size); between reads a
 ## sign steps toward what it wanted when last read. A sign that comes near is read that frame and
 ## steps on from where it is, never jumping (a sign only rises with a wizard near, so far ones are down).
 ##
@@ -92,6 +93,12 @@ var _near: PackedByteArray = PackedByteArray()
 ## By mouth: the rows and the done look's stage it wanted when last read (`_see`).
 var _want_rows: PackedInt32Array = PackedInt32Array()
 var _want_done: PackedInt32Array = PackedInt32Array()
+## The signs that may still rise or sink (rows or done short of what they want): the first
+## `_moving_count`, each once (`_listed`). Listed as a sign is read, so a frame steps these, never
+## every sign (the performance pass of 2026-12-13).
+var _moving: PackedInt32Array = PackedInt32Array()
+var _moving_count: int = 0
+var _listed: PackedByteArray = PackedByteArray()
 ## Where this machine's wizards stand this frame (the first `_wizards`) and the place each is on.
 var _wizard_at: PackedVector2Array = PackedVector2Array()
 var _wizard_on: PackedInt32Array = PackedInt32Array()
@@ -165,17 +172,38 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid) ->
 		advance()
 
 
-## True while a symbol still rises or sinks (toward what it wanted when last read).
+## True while a symbol still rises or sinks (toward what it wanted when last read): of the signs
+## listed as moving; those come to rest are taken off the list.
 func is_moving() -> bool:
-	for mouth in _rows.size():
-		if _rows[mouth] != _want_rows[mouth] or _done[mouth] != _want_done[mouth]:
-			return true
-	return false
+	var kept: int = 0
+	for at in _moving_count:
+		var mouth: int = _moving[at]
+		if _at_rest(mouth):
+			_listed[mouth] = 0
+		else:
+			_moving[kept] = mouth
+			kept += 1
+	_moving_count = kept
+	return _moving_count > 0
 
 
-## One row of every change (a frame at FPS).
+func _at_rest(mouth: int) -> bool:
+	return _rows[mouth] == _want_rows[mouth] and _done[mouth] == _want_done[mouth]
+
+
+## Sign `mouth` listed as moving when it is not at rest (once).
+func _note(mouth: int) -> void:
+	if _listed[mouth] == 0 and not _at_rest(mouth):
+		_listed[mouth] = 1
+		_moving[_moving_count] = mouth
+		_moving_count += 1
+
+
+## One row of every change (a frame at FPS): of the signs listed as moving (every other one is at
+## rest, and a step leaves it so).
 func advance() -> void:
-	for mouth in _rows.size():
+	for at in _moving_count:
+		var mouth: int = _moving[at]
 		var was: int = _rows[mouth]
 		var was_done: int = _done[mouth]
 		_rows[mouth] += signi(_want_rows[mouth] - _rows[mouth])
@@ -218,6 +246,7 @@ func _settle_done() -> void:
 			_done[mouth] = wanted
 			_rows[mouth] = rows
 			_light(mouth)
+		_note(mouth)
 	queue_redraw()
 
 
@@ -231,12 +260,15 @@ func _see(actor_table: ActorsScript, seats_here: int, grid: RoomGrid, every: boo
 		for mouth in _rows.size():
 			_see_mouth(mouth)
 		return
-	var near: PackedByteArray = near_places.near
-	var turn: int = near_places.turn
-	for place in near.size():
-		if near[place] != 0 or place % NearPlacesScript.EVERY == turn:
-			for mouth in range(mouths.first_on(place), mouths.first_on(place + 1)):
-				_see_mouth(mouth)
+	for at in near_places.near_count:
+		var place: int = near_places.near_list[at]
+		for mouth in range(mouths.first_on(place), mouths.first_on(place + 1)):
+			_see_mouth(mouth)
+	# This frame's round of far places (`NearPlaces.far_list`): a few a frame, never every place.
+	for at in near_places.far_count:
+		var place: int = near_places.far_list[at]
+		for mouth in range(mouths.first_on(place), mouths.first_on(place + 1)):
+			_see_mouth(mouth)
 
 
 ## Where this machine's wizards stand (`_wizard_at`, `_wizard_on`; none without `actor_table`).
@@ -277,6 +309,7 @@ func _see_mouth(mouth: int) -> void:
 			break
 	_want_rows[mouth] = _wanted(mouth)
 	_want_done[mouth] = _done_wanted(mouth)
+	_note(mouth)
 
 
 ## Every mouth's symbol from the mouths found (`mouths`), each on its bridge's side of its mouth; drawn
@@ -296,6 +329,10 @@ func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seat
 	_tells_done.resize(found)
 	_waits_on.resize(found)
 	_done.resize(found)
+	_moving.resize(found)
+	_moving_count = 0
+	_listed.resize(found)
+	_listed.fill(0)
 	_read_again = pieces.done_again() if pieces != null else 0
 	for mouth in found:
 		var room: int = mouths.room_of(mouth)
@@ -317,6 +354,9 @@ func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seat
 	for mouth in found:
 		_rows[mouth] = _want_rows[mouth]
 		_done[mouth] = _want_done[mouth]
+	# Each as it wants: none moves.
+	_listed.fill(0)
+	_moving_count = 0
 	for light in _lights:
 		if light != null:
 			light.queue_free()

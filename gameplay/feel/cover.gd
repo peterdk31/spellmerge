@@ -117,6 +117,11 @@ var _flats: Array[CoverFlatScript] = []
 ## How many times flat looks were laid (a new room's or none), so whoever hands their materials to the
 ## light knows when to again (`flat_materials`). Read only.
 var flats_laid: int = 0
+## Told (no arguments) whenever this view is laid (`lay`), and whenever it is shown or hidden, before
+## it takes what it held back (Feel's rooms, `cover_rooms.gd`: it keeps its lists by them, and hands a
+## view at rest what it would have kept). Empty: none.
+var on_laid: Callable = Callable()
+var on_visibility: Callable = Callable()
 ## Whether the flat looks play their animated detail (the effects' row, `set_floor_quality`).
 var _shimmer: bool = true
 ## Each laid kind's rows (STRIDE floats a tuft), the copy every change is written to, and whether
@@ -308,6 +313,8 @@ func lay(laid: CoverLayout) -> void:
 		_batches.append(_lay_kind(index) if _flats[index] == null else null)
 	flats_laid += 1
 	motes.lay(laid)
+	if on_laid.is_valid():
+		on_laid.call()
 
 
 ## The batch of the kind `kind_id` in the room laid (null for none, or a kind with no sheet).
@@ -611,6 +618,8 @@ func _hand_batches() -> void:
 ## Shown again after a frame or more off: handed what the frame's `step` held back, before it is
 ## drawn, so it draws as if it had been handed every frame.
 func _on_visibility_changed() -> void:
+	if on_visibility.is_valid():
+		on_visibility.call()
 	if _held and is_visible_in_tree():
 		if _bodies_due:
 			_bodies_due = false

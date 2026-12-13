@@ -261,3 +261,42 @@ func _lines(ground: Node) -> Array:
 		if child is Line2D and child.is_in_group(MoteSource.GROUP):
 			found.append([String(child.name), (child as Line2D).points])
 	return found
+
+
+## A world's many pieces (the performance pass of 2026-12-13): a frame asks only the pieces by a
+## wizard's square of the world and the ones prepared, never every piece, and prepares each exactly as
+## a walk over every piece would: once within AHEAD_REACH, again only after going past AHEAD_REACH +
+## AHEAD_LEAVE.
+func test_a_walk_past_many_pieces_prepares_each_as_every_piece_were_asked() -> void:
+	var looks: LaidLooksScript = _looks()
+	var prepared: Array[int] = []
+	prepared.resize(300)
+	var boxes: Array[Rect2] = []
+	for number in 300:
+		var box := Rect2(float(number % 30) * 900.0, float(number / 30) * 700.0, 600.0, 400.0)
+		boxes.append(box)
+		looks.ahead(number, box, func() -> void: prepared[number] += 1)
+	var expected: Array[int] = []
+	expected.resize(300)
+	var done: Array[bool] = []
+	done.resize(300)
+	var points := PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
+	for frame in 400:
+		# Two wizards walking across the world and back, apart.
+		points[0] = Vector2(float(frame) * 120.0 if frame < 200 else float(400 - frame) * 120.0, 1500.0)
+		points[1] = Vector2(13000.0, float(frame) * 15.0)
+		for number in 300:
+			var nearest: float = INF
+			for k in 2:
+				var p: Vector2 = points[k]
+				nearest = minf(nearest, (p.clamp(boxes[number].position, boxes[number].end) - p).length_squared())
+			if not done[number] and nearest <= LaidLooksScript.AHEAD_REACH * LaidLooksScript.AHEAD_REACH:
+				done[number] = true
+				expected[number] += 1
+			elif done[number] and nearest > pow(LaidLooksScript.AHEAD_REACH + LaidLooksScript.AHEAD_LEAVE, 2.0):
+				done[number] = false
+		looks.look_ahead(points, 2)
+		if prepared != expected:
+			break
+	check_equal(prepared, expected, "every piece prepared as a walk over every piece prepares it")
+	check(expected.max() >= 2, "(some piece prepared again after going away)")

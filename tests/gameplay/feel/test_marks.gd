@@ -760,3 +760,37 @@ func test_layers_are_made_at_their_first_mark_and_freed_with_their_biome() -> vo
 	marks.enter_places(world, grid.wall_image(true), 8.0, grid)
 	check_equal(marks.layers_made(), 0, "a new biome frees the last one's layers")
 	check(marks.layer_shown(1), "and shows every room again")
+
+
+## A world's many layers (the performance pass of 2026-12-13): a frame walks only the layers it has
+## work on (a stamp, a render asked, one to switch off), never every place's; a stamp asks only the
+## layers by its square of the world and is drawn into each it reaches, as before.
+func test_a_frame_walks_the_busy_layers_alone() -> void:
+	var marks: MarksScript = own(MarksScript.new(-1, [_kind(&"scorch")] as Array[MarkKind])) as MarksScript
+	root.add_child(marks)
+	var world := Rect2(-64.0, -64.0, 40 * 1100.0, 600.0)
+	var grid := RoomGrid.new()
+	grid.size_to(world)
+	for k in 40:
+		grid.add_place(Rect2(k * 1100.0, 0.0, 1024.0, 384.0))
+	marks.enter_places(world, grid.wall_image(true), 8.0, grid)
+	check_equal(marks.busy_layers(), 0, "nothing marked: no layer to walk")
+	# On the edge between two places' squares: both layers it reaches take it.
+	marks.stamp(0, Vector2(30 * 1100.0 + 1062.0, 100.0), 40.0, 0.0, 0, Color.WHITE)
+	check_equal(marks.busy_layers(), 0, "a stamp waits for the frame")
+	marks.step()
+	check_equal(marks.layers_made(), 2, "the two layers it reaches are made")
+	check_equal([marks.layer_drawn(30), marks.layer_drawn(31)], [1, 1], "and drawn into")
+	check_equal(marks.busy_layers(), 2, "they stay listed while they render")
+	check_equal(marks.layer_viewport(30).render_target_update_mode, SubViewport.UPDATE_ONCE, "rendered once")
+	marks.step()
+	check_equal(marks.layer_viewport(30).render_target_update_mode, SubViewport.UPDATE_DISABLED, "switched off the frame after")
+	check_equal(marks.busy_layers(), 0, "and walked no more")
+	marks.stamp(0, Vector2(5 * 1100.0 + 500.0, 100.0), 10.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	check_equal([marks.layers_made(), marks.layer_drawn(5), marks.busy_layers()], [3, 1, 1], "a stamp far off: its own layer alone")
+	marks.clear()
+	check_equal(marks.busy_layers(), 3, "a wipe asks every made layer to render")
+	marks.step()
+	marks.step()
+	check_equal(marks.busy_layers(), 0, "then none")

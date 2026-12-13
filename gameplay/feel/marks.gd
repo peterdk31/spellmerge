@@ -57,6 +57,7 @@ extends Node2D
 
 const SHADER: Shader = preload("res://gameplay/feel/mark.gdshader")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
+const RectBuckets := preload("res://core/base/rect_buckets.gd")
 
 ## Floats in a row: the transform (8), the colour (4) and the custom data (4).
 const DRAW_STRIDE: int = 16
@@ -99,6 +100,15 @@ var _layer_kinds: Array[PackedInt32Array] = []
 var _card_kinds: Dictionary[StringName, PackedInt32Array] = {}
 ## The layers: one over the room's bounds (`enter`), or one a place of a biome (`enter_places`).
 var _pieces: Array[Piece] = []
+## The layers `step` has work on: a stamp drawn into it this frame, asked to render, or live (the
+## performance pass of 2026-12-13: a world of many biomes has a layer a place, and a frame walks only
+## these, never every layer). Each listed once (`Piece.busy`).
+var _busy: Array[Piece] = []
+## The layers' rects by square of the world (`RectBuckets`), so a stamp asks only the layers it may
+## reach; worked out again when the layers move (`_buckets_due`).
+var _buckets: RectBuckets = RectBuckets.new()
+var _buckets_due: bool = true
+var _found: PackedInt32Array = PackedInt32Array()
 ## Whether a room or biome has been entered (`enter`, `enter_places`): stamps are taken from then on.
 var _entered: bool = false
 ## The first layer's (`viewport()` and the others, for tests and the single room; null until made).
@@ -148,6 +158,8 @@ class Piece:
 	var count: int = 0
 	var asked: bool = false
 	var live: bool = false
+	## Listed in `_busy`.
+	var busy: bool = false
 	## Drawn on the screen (`set_layer_shown`), kept while the layer is not made yet.
 	var shown: bool = true
 	## A biome's place whose mask is made with its layer (`enter_places`; -1: none waits), and its
@@ -231,6 +243,7 @@ func enter(bounds: Rect2, walls: Image, cell: float) -> void:
 		_free_layer(piece)
 	piece.size = size
 	piece.origin = _origin
+	_buckets_due = true
 	if piece.sprite != null:
 		piece.sprite.position = _origin
 	piece.mask_place = -1
@@ -273,6 +286,7 @@ func enter_places(bounds: Rect2, walls: Image, cell: float, grid: RoomGrid) -> v
 		piece.shown = true
 		piece.mask_place = place
 		piece.mask_from = Vector2i(low)
+	_buckets_due = true
 	_first_is(_pieces[0])
 	clear()
 
@@ -334,6 +348,7 @@ func layer_material(k: int) -> ShaderMaterial:
 
 ## Exactly `count` layers: more made empty (their viewports at `_make_layer`), the rest freed.
 func _fit_pieces(count: int) -> void:
+	_buckets_due = true
 	while _pieces.size() > count:
 		_free_layer(_pieces.pop_back())
 	while _pieces.size() < count:
@@ -449,6 +464,7 @@ func clear() -> void:
 		piece.viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 		piece.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 		piece.asked = true
+		_list_busy(piece)
 		renders += 1
 
 
@@ -534,30 +550,61 @@ func step(now: float = -1.0) -> void:
 		settle_due(now)
 	if not _entered:
 		return
-	for piece in _pieces:
+	# Only a busy layer can have a count from the last frame (a stamp lists its layer).
+	for piece in _busy:
 		piece.count = 0
 	var n: int = mini(_pending_count, STAMPS_PER_FRAME)
 	for s in n:
 		_draw_stamp(((_pending_head + s) % PENDING_MAX) * DRAW_STRIDE)
 	_pending_head = (_pending_head + n) % PENDING_MAX
 	_pending_count -= n
-	for piece in _pieces:
-		if piece.viewport == null:
-			if piece.count == 0:
-				continue
-			# Its first mark: the layer is made now, cleared at its first render.
-			_make_layer(piece, piece.size)
-		var want: bool = piece.asked or piece.count > 0
-		if piece.live and not want:
-			piece.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		piece.live = want
-		piece.asked = false
+	# The busy layers alone: every other one has no stamp, is not asked and is not live, so it would
+	# do nothing. One that stays live stays listed, to be switched off the frame it is not wanted.
+	var kept: int = 0
+	for at in _busy.size():
+		var piece: Piece = _busy[at]
+		_step_layer(piece)
+		if piece.live and piece.viewport != null:
+			_busy[kept] = piece
+			kept += 1
+		else:
+			piece.busy = false
+	_busy.resize(kept)
+
+
+## Layer `piece`'s frame: made at its first stamp, rendered once when it has stamps or was asked,
+## switched off the frame after.
+func _step_layer(piece: Piece) -> void:
+	if piece.viewport == null:
 		if piece.count == 0:
-			continue
-		piece.batch.multimesh.buffer = piece.rows
-		piece.batch.multimesh.visible_instance_count = piece.count
-		piece.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-		renders += 1
+			piece.live = false
+			piece.asked = false
+			return
+		# Its first mark: the layer is made now, cleared at its first render.
+		_make_layer(piece, piece.size)
+	var want: bool = piece.asked or piece.count > 0
+	if piece.live and not want:
+		piece.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	piece.live = want
+	piece.asked = false
+	if piece.count == 0:
+		return
+	piece.batch.multimesh.buffer = piece.rows
+	piece.batch.multimesh.visible_instance_count = piece.count
+	piece.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	renders += 1
+
+
+## How many layers the next `step` walks (the busy ones; for tests).
+func busy_layers() -> int:
+	return _busy.size()
+
+
+## `piece` listed for the next `step` (once).
+func _list_busy(piece: Piece) -> void:
+	if not piece.busy:
+		piece.busy = true
+		_busy.append(piece)
 
 
 ## The waiting stamp at `from` (its row's first float in `_pending`) written into the rows of every
@@ -565,19 +612,38 @@ func step(now: float = -1.0) -> void:
 func _draw_stamp(from: int) -> void:
 	var middle := Vector2(_pending[from + 3], _pending[from + 7])
 	var reach: float = _pending[from] + STAMP_PAD
-	for piece in _pieces:
-		if piece.count >= STAMPS_PER_FRAME:
-			continue
-		var shift: Vector2 = _origin - piece.origin
-		var at: Vector2 = middle + shift
-		if _pieces.size() > 1 and (at.x + reach < 0.0 or at.y + reach < 0.0 or at.x - reach > float(piece.size.x) or at.y - reach > float(piece.size.y)):
-			continue
-		var to: int = piece.count * DRAW_STRIDE
-		for f in DRAW_STRIDE:
-			piece.rows[to + f] = _pending[from + f]
-		piece.rows[to + 3] = at.x
-		piece.rows[to + 7] = at.y
-		piece.count += 1
+	if _pieces.size() == 1:
+		_stamp_into(_pieces[0], from, middle, reach)
+		return
+	if _buckets_due:
+		_buckets_due = false
+		var rects: Array[Rect2] = []
+		rects.resize(_pieces.size())
+		for k in _pieces.size():
+			rects[k] = _pieces[k].rect()
+		_buckets.build(rects)
+	# Only the layers whose squares the circle's box meets, lowest first (as every layer was walked).
+	var found: int = _buckets.find(Rect2(middle + _origin - Vector2(reach, reach), Vector2(reach, reach) * 2.0), _found)
+	for k in found:
+		_stamp_into(_pieces[_found[k]], from, middle, reach)
+
+
+## The waiting stamp at `from` (its middle `middle` from the layers' corner, `reach` round) into
+## `piece`'s rows when its circle reaches the layer.
+func _stamp_into(piece: Piece, from: int, middle: Vector2, reach: float) -> void:
+	if piece.count >= STAMPS_PER_FRAME:
+		return
+	var shift: Vector2 = _origin - piece.origin
+	var at: Vector2 = middle + shift
+	if _pieces.size() > 1 and (at.x + reach < 0.0 or at.y + reach < 0.0 or at.x - reach > float(piece.size.x) or at.y - reach > float(piece.size.y)):
+		return
+	var to: int = piece.count * DRAW_STRIDE
+	for f in DRAW_STRIDE:
+		piece.rows[to + f] = _pending[from + f]
+	piece.rows[to + 3] = at.x
+	piece.rows[to + 7] = at.y
+	piece.count += 1
+	_list_busy(piece)
 
 
 ## Queue the stamps of the settled motes whose slot is past at the clock time `now` and not

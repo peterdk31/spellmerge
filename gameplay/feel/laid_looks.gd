@@ -36,6 +36,7 @@ extends Node
 ## frames, never in the tick (AGENTS.md, "One clock": drawing may use its own frames).
 
 const EventsScript := preload("res://core/events/events.gd")
+const RectBuckets := preload("res://core/base/rect_buckets.gd")
 
 ## How far past the picture, as a share of its size each way, a piece is drawn at once.
 const READY_MARGIN: float = 0.5
@@ -74,6 +75,14 @@ var _ahead_done: PackedByteArray = PackedByteArray()
 ## `look_ahead`'s pieces to prepare this frame (distance squared, index), and their order (`_closer`),
 ## kept so a frame allocates nothing.
 var _starting: Array[Vector2] = []
+## The pieces prepared (`_ahead_done` 1), by index: a frame checks only these for going out of reach,
+## and for coming in only the pieces whose box grown by AHEAD_REACH meets a wizard's square of the
+## world (`_ahead_buckets`, worked out again when a piece is named), never every piece of the world
+## (the performance pass of 2026-12-13).
+var _done_list: PackedInt32Array = PackedInt32Array()
+var _ahead_buckets: RectBuckets = RectBuckets.new()
+var _buckets_for: int = -1
+var _found: PackedInt32Array = PackedInt32Array()
 var _nearer: Callable = _closer
 
 
@@ -124,18 +133,45 @@ func ahead_count() -> int:
 ## left behind the far ones, the crossing task of 2026-12-11).
 func look_ahead(points: PackedVector2Array, count: int) -> int:
 	_starting.clear()
-	for at in _ahead_boxes.size():
-		var box: Rect2 = _ahead_boxes[at]
-		var nearest: float = INF
-		for k in mini(count, points.size()):
+	var wizards: int = mini(count, points.size())
+	# The pieces prepared that went out past AHEAD_REACH + AHEAD_LEAVE of every wizard may be again.
+	var leave: float = (AHEAD_REACH + AHEAD_LEAVE) * (AHEAD_REACH + AHEAD_LEAVE)
+	var kept: int = 0
+	for at in _done_list.size():
+		var piece: int = _done_list[at]
+		var box: Rect2 = _ahead_boxes[piece]
+		var gone: bool = true
+		for k in wizards:
 			var point: Vector2 = points[k]
-			nearest = minf(nearest, (point.clamp(box.position, box.end) - point).length_squared())
-		if _ahead_done[at] == 0:
+			if (point.clamp(box.position, box.end) - point).length_squared() <= leave:
+				gone = false
+				break
+		if gone:
+			_ahead_done[piece] = 0
+		else:
+			_done_list[kept] = piece
+			kept += 1
+	_done_list.resize(kept)
+	# The pieces not prepared within AHEAD_REACH of a wizard: those whose box grown by it holds the
+	# wizard's square of the world.
+	if _buckets_for != _ahead_boxes.size():
+		_buckets_for = _ahead_boxes.size()
+		var grown: Array[Rect2] = []
+		grown.resize(_ahead_boxes.size())
+		for at in _ahead_boxes.size():
+			grown[at] = _ahead_boxes[at].grow(AHEAD_REACH)
+		_ahead_buckets.build(grown)
+	for k in wizards:
+		var found: int = _ahead_buckets.find(Rect2(points[k], Vector2.ZERO), _found)
+		for n in found:
+			var at: int = _found[n]
+			if _ahead_done[at] != 0:
+				continue
+			var nearest: float = _nearest_of(_ahead_boxes[at], points, wizards)
 			if nearest <= AHEAD_REACH * AHEAD_REACH:
 				_ahead_done[at] = 1
+				_done_list.append(at)
 				_starting.append(Vector2(nearest, float(at)))
-		elif nearest > (AHEAD_REACH + AHEAD_LEAVE) * (AHEAD_REACH + AHEAD_LEAVE):
-			_ahead_done[at] = 0
 	if _starting.size() > 1:
 		_starting.sort_custom(_nearer)
 	for each: Vector2 in _starting:
@@ -144,6 +180,15 @@ func look_ahead(points: PackedVector2Array, count: int) -> int:
 			prepare.call()
 	prepared += _starting.size()
 	return _starting.size()
+
+
+## The distance squared from `box` to the nearest of the first `count` of `points` (INF: none).
+static func _nearest_of(box: Rect2, points: PackedVector2Array, count: int) -> float:
+	var nearest: float = INF
+	for k in count:
+		var point: Vector2 = points[k]
+		nearest = minf(nearest, (point.clamp(box.position, box.end) - point).length_squared())
+	return nearest
 
 
 ## True when `a` (distance squared, index: `_starting`) is nearer than `b`, or as near and named first.
@@ -212,6 +257,8 @@ func drop_all() -> void:
 	_ahead_boxes.clear()
 	_ahead_prepare.clear()
 	_ahead_done.resize(0)
+	_done_list.resize(0)
+	_buckets_for = -1
 	_starting.clear()
 
 

@@ -22,6 +22,10 @@ const NONE: PackedInt32Array = []
 ## The bodies each view walks: view `v`'s from `v * CoverScript.BODIES`, `counts[v]` of them.
 var bodies: PackedVector2Array = PackedVector2Array()
 var counts: PackedInt32Array = PackedInt32Array()
+## The views that walk a body this frame (`counts` above 0): the first `reached_count`, in the order
+## first reached.
+var reached: PackedInt32Array = PackedInt32Array()
+var reached_count: int = 0
 
 ## Each view's walk box (`lows[v]` to `highs[v]`; none for a view with no cell).
 var _lows: PackedVector2Array = PackedVector2Array()
@@ -39,7 +43,9 @@ func lay(views: Array[CoverScript]) -> void:
 		bodies.resize(size * CoverScript.BODIES)
 		_lows.resize(size)
 		_highs.resize(size)
+		reached.resize(size)
 	counts.fill(0)
+	reached_count = 0
 	for v in size:
 		var view: CoverScript = views[v]
 		if view.layout == null or view.layout.cells.is_empty():
@@ -58,7 +64,10 @@ func lay(views: Array[CoverScript]) -> void:
 
 ## The first `count` of `found` sorted to the views whose walk box holds them (into `bodies`, `counts`).
 func sort(found: PackedVector2Array, count: int) -> void:
-	counts.fill(0)
+	# Only the views reached last frame have a count (never every view's cleared).
+	for at in reached_count:
+		counts[reached[at]] = 0
+	reached_count = 0
 	for at in mini(count, found.size()):
 		var body: Vector2 = found[at]
 		var list: PackedInt32Array = _buckets.get(_key(body), NONE)
@@ -68,6 +77,9 @@ func sort(found: PackedVector2Array, count: int) -> void:
 			if body.x < low.x or body.y < low.y or body.x > high.x or body.y > high.y:
 				continue
 			var n: int = counts[v]
+			if n == 0:
+				reached[reached_count] = v
+				reached_count += 1
 			if n < CoverScript.BODIES:
 				bodies[v * CoverScript.BODIES + n] = body
 				counts[v] = n + 1

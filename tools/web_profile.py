@@ -62,6 +62,32 @@ def self_times(profile: dict) -> tuple[dict[str, float], float]:
     return by_name, span
 
 
+## WebGL calls that wait for Chrome's GPU process to run every command sent before them: the frame's
+## commit (Emscripten's offscreen framebuffer blit reads the context's state with getParameter
+## first) is where the main thread waits for the frame's drawing. On this machine that is software
+## drawing (SwiftShader), so this share is the GPU's work, not the CPU's.
+SYNC_CALLS: frozenset[str] = frozenset({"getParameter", "readPixels", "getError", "finish", "clientWaitSync",
+                                        "getBufferSubData"})
+
+
+def kinds(profile: dict) -> dict[str, float]:
+    """Self time in ms by kind: the GPU wait (SYNC_CALLS), the engine's WebAssembly, the page's
+    JavaScript (WebGL's bindings and the shell), the browser's own work ((program)), GC and idle."""
+    by_name, _ = self_times(profile)
+    out: dict[str, float] = defaultdict(float)
+    for name, ms in by_name.items():
+        bare = name.split(" (", 1)[0]
+        if bare in SYNC_CALLS:
+            out["gpu wait"] += ms
+        elif bare.startswith("wasm-function") or ".wasm" in name:
+            out["wasm"] += ms
+        elif name in ("(idle)", "(program)", "(garbage collector)"):
+            out[name.strip("()")] += ms
+        else:
+            out["javascript"] += ms
+    return out
+
+
 def report(profile: dict, top: int = TOP) -> list[str]:
     """The lines to print: span, busy, idle, GC, then the top functions by self time."""
     by_name, span = self_times(profile)
@@ -70,6 +96,8 @@ def report(profile: dict, top: int = TOP) -> list[str]:
     busy = sum(by_name.values()) - idle
     lines = [f"WEB PROFILE: {span:.0f} ms sampled, main thread busy {busy:.0f} ms ({busy * 100 / max(span, 1):.1f}%), "
              f"idle {idle:.0f} ms, gc {gc:.0f} ms"]
+    lines.append("WEB PROFILE: by kind (ms): " + ", ".join(f"{kind} {ms:.0f}" for kind, ms in
+                                                         sorted(kinds(profile).items(), key=lambda kv: -kv[1])))
     ranked = sorted(((ms, name) for name, ms in by_name.items() if name != "(idle)"), reverse=True)
     for ms, name in ranked[:top]:
         lines.append(f"WEB PROFILE: {ms:9.1f} ms {ms * 100 / max(busy, 1):5.1f}%  {name}")

@@ -109,9 +109,10 @@ var _open: PackedByteArray = PackedByteArray()
 ## close and rest, so a loop over the bodies in play never walks the dormant ones (dormant pieces,
 ## gameplay/flow/README.md). Changed in place only: an attached view shares it.
 var _live: PackedInt32Array = PackedInt32Array()
-## Counts up whenever an id goes dormant or comes back (`set_dormant`), and after a restore or a clear:
-## an area that keeps its own rows of the bodies in play (Combat's) follows the dormancy again when it
-## changed, at a laying's next step, never walking the dormant rows meanwhile. Not state.
+## Counts up whenever an id goes dormant or comes back (`set_dormant`), a dormant id closes, and after
+## a restore or a clear: an area that keeps its own rows of the bodies in play (Combat's; Flow's
+## `RoomContents`) follows the dormancy again when it changed, never walking the dormant rows
+## meanwhile. Not state.
 var dormancy_changes: int = 0
 var _team: PackedInt32Array = PackedInt32Array()
 var _ramp: PackedInt32Array = PackedInt32Array()
@@ -257,6 +258,9 @@ func close(id: int) -> void:
 	set_home(id, NONE)
 	if _open[id] == OPEN:
 		_live_drop(id)
+	elif _open[id] == DORMANT:
+		# A dormant id gone changes which ids are dormant (its followers drop it: `RoomContents`).
+		dormancy_changes += 1
 	_open[id] = 0
 	# Hashed with the closed ids too: a closed body leaves nothing of its own behind, so a run plays
 	# the same after any other (a still prop's flag was left, and a hub after a hub parted at tick 0).

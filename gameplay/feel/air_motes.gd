@@ -109,6 +109,13 @@ func give_off(now: float, pool: MotesScript, view: Rect2, bounds: Rect2, share: 
 	give_off_in(now, pool, _one, bounds, share, outside, shown_void, edges)
 
 
+## A frame with nothing given off, at Feel's clock `now` (a far room's frames: `kind_air.gd`): its
+## clock learnt and nothing owed, as `give_off_in` with no part of it in view.
+func rest(now: float) -> void:
+	_last = now
+	_owed = 0.0
+
+
 ## As `give_off`, over each of the views' boxes `seen` (each within VIEW_MARGIN, in `bounds`; none:
 ## all of `bounds`) at the rate for the floor they cover together, a part two views both show
 ## counted once (`ViewBoxes.pick`): split, each view's air is as thick as one picture's (the owner,

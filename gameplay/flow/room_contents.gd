@@ -13,18 +13,30 @@ extends RefCounted
 ## Flow's state (it holds one), stepped by Flow.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 const PROP_FOLDER: StringName = &"props"
 
 ## State as who they point at (core/sim/README.md).
 const REFS: Array[StringName] = [&"bodies"]
-## Not state: what was wrong with the room's laying, for Flow to tell (`problems`).
-const DERIVED: Array[StringName] = [&"problems"]
+## Not state: what was wrong with the room's laying, for Flow to tell (`problems`), and the slots
+## whose bodies are in play (`_in_play`, worked out again as `_in_play_for` changes, `_slots` counting the
+## slots cleared).
+const DERIVED: Array[StringName] = [&"problems", &"_in_play", &"_in_play_for", &"_slots"]
 
 ## The bodies standing, a slot a placement in `RoomPlaces.placed`'s order (null: none or it went).
 var bodies: Array[Node] = []
 ## What was wrong as the room was laid (`stand`): a body whose footprint reaches over a hole (hub
 ## rework HR-H2), one line each.
 var problems: PackedStringArray = PackedStringArray()
+## The slots whose bodies are in play (not dormant), lowest first: a tick walks these, never every body
+## of the world (the performance pass of 2026-12-13). A dormant body rests out of play: nothing steps
+## or strikes it, and one that goes anyway (its id closed as it is freed or leaves play) is a change of
+## the table's dormancy, so it is forgotten at the next step. Worked out again whenever the actor
+## table's dormancy changes, the slots change (`_slots`), or after a restore (the table counts a restore
+## as a change): `_in_play_for` holds the counts it was worked out for.
+var _in_play: PackedInt32Array = PackedInt32Array()
+var _in_play_for: PackedInt64Array = PackedInt64Array([-1, -1, -1])
+var _slots: int = 0
 
 
 ## A new body for the placed data `data` (not yet in the tree; its position is the caller's): a
@@ -158,18 +170,40 @@ func forget(body: Node) -> void:
 
 
 ## Bodies that went (freed, or dying: freed at the frame's end) are forgotten, their slots kept, so
-## the state never points at a freed body.
-func forget_gone() -> void:
-	for i in bodies.size():
-		var body: Node = bodies[i]
-		if body != null and (not is_instance_valid(body) or (body is Actor and (body as Actor).is_dying())):
-			bodies[i] = null
+## the state never points at a freed body. With `actors` (the actor table), only the bodies in play
+## are looked at (`_in_play`); without, every one.
+func forget_gone(actors: ActorsScript = null) -> void:
+	if actors == null:
+		for i in bodies.size():
+			_forget_if_gone(i)
+		return
+	if _in_play_for[0] != actors.dormancy_changes or _in_play_for[1] != bodies.size() or _in_play_for[2] != _slots:
+		_in_play_for[0] = actors.dormancy_changes
+		_in_play_for[1] = bodies.size()
+		_in_play_for[2] = _slots
+		_in_play.resize(0)
+		for i in bodies.size():
+			_forget_if_gone(i)
+			var actor := bodies[i] as Actor
+			if bodies[i] != null and not (actor != null and actor.id != ActorsScript.NONE and actors.is_dormant(actor.id)):
+				_in_play.append(i)
+		return
+	for i: int in _in_play:
+		_forget_if_gone(i)
+
+
+## Slot `i`'s body forgotten when it went.
+func _forget_if_gone(i: int) -> void:
+	var body: Node = bodies[i]
+	if body != null and (not is_instance_valid(body) or (body is Actor and (body as Actor).is_dying())):
+		bodies[i] = null
 
 
 ## Nothing stands (the world they stood in goes with them).
 func clear() -> void:
 	bodies.clear()
 	problems.clear()
+	_slots += 1
 
 
 func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices = null) -> Node:

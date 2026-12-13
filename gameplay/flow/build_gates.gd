@@ -34,10 +34,13 @@ extends RefCounted
 ## state and room) as it is laid and as its state changes, band -1 of a gate as they are all forgotten.
 
 const EventsScript := preload("res://core/events/events.gd")
+const RectBuckets := preload("res://core/base/rect_buckets.gd")
 
 ## Not state: the bus, and each band as laid from the map (its room, gate, rectangle, the way along the
-## bridge toward its room, its cells across and along, and the stones laid for it now).
-const DERIVED: Array[StringName] = [&"events", &"_rooms", &"_gates", &"_rects", &"_ways", &"_stones", &"_slid_now"]
+## bridge toward its room, its cells across and along, and the stones laid for it now), and the bands a
+## step checks (`_checked`, worked out again from the state when it changes: `_checked_for`), and the
+## bands by square of the world (`_buckets`, worked out again as the bands are laid) with its scratch.
+const DERIVED: Array[StringName] = [&"events", &"_rooms", &"_gates", &"_rects", &"_ways", &"_stones", &"_slid_now", &"_checked", &"_checked_for", &"_buckets", &"_buckets_for", &"_found"]
 
 ## How deep the vines' and the block's bands are along the bridge, in pixels (two cells).
 const BLOCK_DEPTH: float = 16.0
@@ -51,6 +54,9 @@ const DARK_DEPTH: float = 24.0
 const TOUCH_REACH: float = 8.0
 ## How near a shove's circle must come to the block, in pixels.
 const SHOVE_REACH: float = 8.0
+## How far round a band's rect a touch may still reach it (its lamps lie within a mouth of its middle,
+## and its block slides at most its side out of its gap; `_apply`'s squares).
+const BAND_PAD: float = RoomSocket.MOUTH + BLOCK_SIDE * 2.0
 ## The lamps a dark band has (one each side of the way).
 const LAMPS: int = 2
 ## How far in from the doorway's sides a lamp stands, in pixels.
@@ -82,6 +88,18 @@ var _ways: PackedVector2Array = PackedVector2Array()
 var _stones: Array[PackedInt32Array] = []
 ## Scratch of `step`: the blocks slid this step (a cell a step at most).
 var _slid_now: PackedByteArray = PackedByteArray()
+## The bands a step checks for passing, lowest first: those not passed that are open, or that open by
+## a wizard standing in its room (a hole's). Every other band not passed opens only as `states`
+## changes, so the list is worked out again whenever `states` or the gates passed change (their hashes
+## and the bands' count, `_checked_for`; the performance pass of 2026-12-13: a step walks these, never
+## every band of the world).
+var _checked: PackedInt32Array = PackedInt32Array()
+var _checked_for: PackedInt64Array = PackedInt64Array([-1, -1, -1])
+## The bands' rects grown by BAND_PAD by square of the world (`RectBuckets`), so a touch asks only the
+## bands it may reach, never every band; for the bands laid as `_buckets_for` counted them (-1: none).
+var _buckets: RectBuckets = RectBuckets.new()
+var _buckets_for: int = -1
+var _found: PackedInt32Array = PackedInt32Array()
 
 
 ## A new biome's bands laid from `world` into `grid` (`lay`), each at rest (nothing burnt, slid or
@@ -100,6 +118,8 @@ func begin(gates: Gates, world: BiomeWorld, grid: RoomGrid) -> void:
 ## bands it had and is told these. With no world, every band is forgotten.
 func lay(gates: Gates, world: BiomeWorld, grid: RoomGrid, fresh: bool = false) -> void:
 	var had: bool = not _rects.is_empty()
+	_checked_for[0] = -1
+	_buckets_for = -1
 	_rooms.resize(0)
 	_gates.clear()
 	_rects.clear()
@@ -260,7 +280,8 @@ func step(gates: Gates, world: BiomeWorld, grid: RoomGrid, bodies: Array[Node2D]
 	var count: int = 0
 	if gates == null:
 		return 0
-	for band in _rects.size():
+	_check_again(gates)
+	for band: int in _checked:
 		var room: int = _rooms[band]
 		if gates.is_passed(room):
 			continue
@@ -272,8 +293,39 @@ func step(gates: Gates, world: BiomeWorld, grid: RoomGrid, bodies: Array[Node2D]
 	return count
 
 
-func _apply(kind: int, at: Vector2, radius: float, grid: RoomGrid, bodies: Array[Node2D], others: Array[Node]) -> void:
+## How many bands the last step checked for passing (for tests).
+func checked() -> int:
+	return _checked.size()
+
+
+## `_checked` worked out again when `states`, the gates passed or the bands changed since.
+func _check_again(gates: Gates) -> void:
+	var passed_hash: int = hash(gates.passed)
+	var states_hash: int = hash(states)
+	if _checked_for[0] == _rects.size() and _checked_for[1] == states_hash and _checked_for[2] == passed_hash:
+		return
+	_checked_for[0] = _rects.size()
+	_checked_for[1] = states_hash
+	_checked_for[2] = passed_hash
+	_checked.resize(0)
 	for band in _rects.size():
+		if not gates.is_passed(_rooms[band]) and (_gates[band] == GateRule.GATE_HOLE or is_open(band)):
+			_checked.append(band)
+
+
+func _apply(kind: int, at: Vector2, radius: float, grid: RoomGrid, bodies: Array[Node2D], others: Array[Node]) -> void:
+	if _buckets_for != _rects.size():
+		_buckets_for = _rects.size()
+		var grown: Array[Rect2] = []
+		grown.resize(_rects.size())
+		for band in _rects.size():
+			grown[band] = _rects[band].grow(BAND_PAD)
+		_buckets.build(grown)
+	# Only the bands by the touch's square of the world, lowest first (as every band was walked).
+	var reach: float = radius + maxf(TOUCH_REACH, SHOVE_REACH)
+	var found: int = _buckets.find(Rect2(at - Vector2(reach, reach), Vector2(reach, reach) * 2.0), _found)
+	for n in found:
+		var band: int = _found[n]
 		match _gates[band]:
 			GateRule.GATE_VINES:
 				if kind == TOUCH_FIRE and states[band] == 0 and _near(_rects[band], at, radius + TOUCH_REACH):

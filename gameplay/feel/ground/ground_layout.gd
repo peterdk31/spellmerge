@@ -63,6 +63,9 @@ var later: LaidLooksScript = null
 var reused: int = 0
 ## The drawings kept and drawn ahead, by template and mirroring (`_key`).
 var drawings: DrawingsScript = DrawingsScript.new()
+## This world's mirrored pieces by drawing (`_key`): each piece's box in the world by its number, so a
+## drawing is ranked by its nearest piece (`_rank_of`).
+var _pieces_of: Dictionary = {}
 
 
 func _ready() -> void:
@@ -70,7 +73,8 @@ func _ready() -> void:
 		ViewLater.hear(events.room_built, _on_room_built)
 		# A piece laid again round the players is a new layout, drawn again from the drawings kept
 		# by template and mirroring (open-world OW10a).
-		ViewLater.hear(events.piece_laid, _on_room_built)
+		ViewLater.hear(events.piece_laid, _on_piece_laid)
+	drawings.rank_of = _rank_of
 
 
 ## The bakes drawn since they were laid are shown, and the drawings drawn ahead that are done kept
@@ -80,11 +84,18 @@ func _process(_delta: float) -> void:
 	drawings.step()
 
 
+## A room built (a new world's first: the last world's pieces forgotten), laid as a piece is.
+func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void:
+	if number == EventsScript.FIRST_ROOM:
+		_pieces_of.clear()
+	_on_piece_laid(room_id, number, layout_root)
+
+
 ## Every piece of a biome too (connected biomes CB3), each drawn on its own layout; a mirrored
 ## piece's other art is put where its mirror image stands first (`mirrored_art.gd`), so it lies
 ## over its mirrored walls and floor. Then its floor is baked, drawn or not (`floor_bake.gd`).
 ## A piece that is drawn is drawn and baked as `later` reaches it (`_lay_later`).
-func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void:
+func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void:
 	MirroredArtScript.place(layout_root)
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
 	if room == null or not drawn_again(room, layout_root):
@@ -95,6 +106,9 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		var mirror: Vector2i = layout_root.get_meta(ShapeScript.MIRROR_META, Vector2i.ZERO)
 		var key: String = _key(room, mirror)
 		var box: Rect2 = box_of(layout_root)
+		if not _pieces_of.has(key):
+			_pieces_of[key] = {}
+		(_pieces_of[key] as Dictionary)[number] = box
 		later.ahead(number, box, prepare.bind(room, mirror, key))
 		later.want(box, _lay_later.bind(room, layout_root), _drawing_ready.bind(room, mirror, key))
 
@@ -108,6 +122,18 @@ func prepare(room: RoomBase, mirror: Vector2i, key: String) -> bool:
 	if drawings.was_dropped(key) or not drawings.can_prepare():
 		return false
 	return drawings.prepare(key, _spec(room, mirror))
+
+
+## Drawing `key`'s rank (`GroundDrawings.rank_of`): its nearest piece's distance squared from the
+## nearest wizard as the look-ahead last saw them (`LaidLooks.distance_squared`; INF: no piece).
+func _rank_of(key: String) -> float:
+	if later == null:
+		return 0.0
+	var nearest: float = INF
+	var pieces: Dictionary = _pieces_of.get(key, {})
+	for box: Rect2 in pieces.values():
+		nearest = minf(nearest, later.distance_squared(box))
+	return nearest
 
 
 ## True when a waiting piece's drawing is kept or cannot be drawn ahead (no module or threads, or drawn

@@ -55,6 +55,7 @@ func _go() -> void:
 	var feel_parts: PackedStringArray = feel.get(&"PROFILE_PARTS")
 	var all_layings_most: float = 0.0
 	var all_layings_over: int = 0
+	var all_whole: int = 0
 	var each_over: bool = (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--each-over")
 	for seed_value in range(int(span[0]), int(span[span.size() - 1]) + 1):
 		var walk := WorldWalk.new(root)
@@ -85,6 +86,10 @@ func _go() -> void:
 		# frames' layings took more than LAYING_MS.
 		var layings_most: float = 0.0
 		var layings_over: int = 0
+		# The pieces laid whole at once past the first frames (`PieceLaying.laid_whole`: a fast move
+		# reached them before their stages were done).
+		var laying: PieceLaying = flow.get(&"laying")
+		var whole_was: int = laying.laid_whole
 		for at in walk.places.size() + AFTER:
 			var started: int = Time.get_ticks_usec()
 			walk.play(at)
@@ -120,6 +125,8 @@ func _go() -> void:
 			var place: Vector2 = walk.places[mini(at, walk.places.size() - 1)]
 			if counting < 0 and join_rect.has_point(place):
 				counting = 0
+			if at == SETTLE - 1:
+				whole_was = laying.laid_whole
 			if at >= SETTLE:
 				layings_most = maxf(layings_most, lay_ms)
 				if lay_ms > LAYING_MS:
@@ -160,13 +167,14 @@ func _go() -> void:
 		print("seed %d: %d frames, median %.2f ms, %d over budget (longest %.1f ms); the crossing %d frames, %d over budget (longest %.1f ms)" % [seed_value, frames.size(), sorted[sorted.size() / 2], over, sorted[sorted.size() - 1], crossing.size(), cross_over, cross_most])
 		print("seed %d: the crossing's longest frame %.1f ms: %s; its longest close %.1f ms" % [seed_value, worst_ms, worst, close_most])
 		print("seed %d: the run's first %d frames, longest %.1f ms (not the crossing's); past the first frames %d over budget" % [seed_value, SETTLE, first_most, past_first])
-		print("seed %d: past the first frames the layings: a frame's longest %.2f ms, %d frames over %.0f ms" % [seed_value, layings_most, layings_over, LAYING_MS])
+		print("seed %d: past the first frames the layings: a frame's longest %.2f ms, %d frames over %.0f ms; %d pieces laid whole at once" % [seed_value, layings_most, layings_over, LAYING_MS, laying.laid_whole - whole_was])
+		all_whole += laying.laid_whole - whole_was
 		all_layings_most = maxf(all_layings_most, layings_most)
 		all_layings_over += layings_over
 		print("seed %d: memory at the walk's end %.0f MB (static, the engine's own count)" % [seed_value, float(OS.get_static_memory_usage()) / 1048576.0])
 		flow.call(&"stop_run")
 	print("ALL: %d frames over budget, longest %.1f ms; the crossings: %d over budget, longest %.1f ms" % [all_over, longest, crossing_over, crossing_longest])
-	print("ALL: the layings past the first frames: a frame's longest %.2f ms, %d frames over %.0f ms" % [all_layings_most, all_layings_over, LAYING_MS])
+	print("ALL: the layings past the first frames: a frame's longest %.2f ms, %d frames over %.0f ms; %d pieces laid whole at once" % [all_layings_most, all_layings_over, LAYING_MS, all_whole])
 	print("ALL: memory at its most %.0f MB (static)" % (float(OS.get_static_memory_peak_usage()) / 1048576.0))
 	quit()
 

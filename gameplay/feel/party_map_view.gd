@@ -325,8 +325,7 @@ func pick_stage_of(seat: int) -> int:
 func _on_rooms_seen(seen: PackedByteArray, _again: bool) -> void:
 	_seen = seen
 	_sensed_stale = true
-	if not _any_open():
-		_settle()
+	_settle_later()
 
 
 func _on_run_stats_told(player: int, stats: Dictionary) -> void:
@@ -334,8 +333,15 @@ func _on_run_stats_told(player: int, stats: Dictionary) -> void:
 		return
 	_sense[player] = float(stats.get(&"secret_sense", 0.0))
 	_sensed_stale = true
+	_settle_later()
+
+
+## With every map shut, the pieces' looks are settled when next read (`_settled`: a map opening, a
+## test), not here: settling walks every place of the world, 5 to 10 ms in a biome laid whole, and the
+## party's map is told at every room entered (the frame-dips task of 2026-12-13).
+func _settle_later() -> void:
 	if not _any_open():
-		_settle()
+		_unsettled = true
 
 
 ## Seat `seat`'s opening (0 shut ... OPEN_STAGES), its frame (screen pixels) and its map's scale (for

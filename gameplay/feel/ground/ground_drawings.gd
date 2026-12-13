@@ -3,15 +3,21 @@ extends RefCounted
 ## the crossing task of 2026-12-11): `GroundLayout`'s store of `GroundShape.draw` results by template
 ## and mirroring (a drawing is a function of those alone, so a kept one is the same, pixel for pixel).
 ##
-## - **Kept, the least used let go** (`KEEP_BYTES`): a drawing put on or asked for again becomes the
-##   newest; past the limit the one used longest ago goes. A drawing bigger than half of it is not
-##   kept.
+## - **Kept, the one wanted last let go** (`KEEP_BYTES`): past the limit the kept drawing ranked
+##   farthest by `rank_of` goes (without it, the one used longest ago: a drawing put on or asked for
+##   again becomes the newest). The look-ahead's ring holds more than the limit, so letting the
+##   oldest go dropped the near drawings done first for the far ones done after. A drawing bigger
+##   than half of it is not kept.
 ## - **Drawn ahead on a worker thread** (`prepare`): a piece about to be laid (Feel's look-ahead,
 ##   `laid_looks.gd`) has its drawing started on a worker thread (`FeelJobs.start_beside`), so no frame of the game's
 ##   thread draws a whole piece. The native kernel draws it there on one thread of its own (its spec's
 ##   `threads` 1: the module's loop pool is the game thread's, native/src/jobs.h), with the same bits
 ##   on any count of threads (jobs.h, rule T2). At most `AHEAD_MOST` at once (`AHEAD_MOST_WEB` on the
-##   web, whose workers are few); the rest wait in order. Without the native module, or where Feel
+##   web, whose workers are few); the rest wait, and the one wanted soonest starts next (`rank_of`,
+##   asked as a worker frees: its pieces' distance from the wizards now; without it, in the order
+##   asked). In the order asked, the piece a wizard reached next waited behind a ring of far pieces
+##   queued before it (every piece comes into the look-ahead at its edge) and was drawn on the game's
+##   thread (70 to 150 ms a frame; the frame-dips task of 2026-12-13). Without the native module, or where Feel
 ##   runs nothing on threads (`FeelJobs.default_threaded`), nothing is drawn ahead: the drawing is
 ##   drawn on the game's thread when the piece is laid, as before.
 ## - **Taken when laid** (`take`): kept, it is put on at once; still drawing, the game's thread waits
@@ -44,6 +50,10 @@ const AHEAD_MOST_WEB: int = 1
 
 ## Whether drawings may be drawn ahead on worker threads (off: never; tests of the plain path).
 var ahead: bool = true
+## A key's rank (`func(key: String) -> float`, lower: wanted sooner; its pieces' distance squared
+## from the wizards): the waiting drawing ranked lowest starts first, and the kept one ranked highest
+## is let go first. Unset: in the order asked, and the least used let go.
+var rank_of: Callable = Callable()
 ## How many drawings were drawn (on any thread), drawn ahead, and waited for when laid.
 var drawn: int = 0
 var drawn_ahead: int = 0
@@ -190,12 +200,50 @@ func _start_queued() -> void:
 	var most: int = AHEAD_MOST_WEB if OS.has_feature("web") else AHEAD_MOST
 	var busy: int = _running.size() - _queued.size()
 	while not _queued.is_empty() and busy < most:
-		var job: Ahead = _queued.pop_front()
+		var job: Ahead = _queued[_soonest()]
+		_queued.erase(job)
 		job.task = FeelJobsScript.start_beside(job.run)
 		if job.task < 0:
 			_running.erase(job.key)
 			continue
 		busy += 1
+
+
+## The waiting drawing to start next: the one ranked lowest by `rank_of` (the first asked among
+## equals), or the first asked.
+func _soonest() -> int:
+	if not rank_of.is_valid():
+		return 0
+	var best: int = 0
+	var best_rank: float = INF
+	for at in _queued.size():
+		var rank: float = float(rank_of.call(_queued[at].key))
+		if rank < best_rank:
+			best_rank = rank
+			best = at
+	return best
+
+
+## The key that starts next of those waiting for a worker ("" when none; for tests).
+func next_queued() -> String:
+	return _queued[_soonest()].key if not _queued.is_empty() else ""
+
+
+## The kept drawing to let go first, but `keeping`: the one ranked highest by `rank_of` (the least
+## used among equals), or the least used.
+func _farthest_kept(keeping: String) -> String:
+	var worst: String = ""
+	var worst_rank: float = -INF
+	for key: String in _kept.keys():
+		if key == keeping:
+			continue
+		if not rank_of.is_valid():
+			return key
+		var rank: float = float(rank_of.call(key))
+		if rank > worst_rank:
+			worst_rank = rank
+			worst = key
+	return worst
 
 
 ## `job` waited for (done or not) and its drawing kept.
@@ -221,8 +269,8 @@ func _touch(key: String) -> void:
 	_kept[key] = art
 
 
-## Keep `art` under `key` as the newest, the least used let go past KEEP_BYTES (one bigger than half
-## of it: not kept).
+## Keep `art` under `key` as the newest, others let go past KEEP_BYTES (`_farthest_kept`; one bigger
+## than half of it: not kept).
 ## `drawn_before`: drawn ahead (too big to keep, it is not drawn ahead again: `was_dropped`).
 func _keep(key: String, art: Dictionary, drawn_before: bool = false) -> void:
 	var bytes: int = bytes_of(art)
@@ -234,9 +282,9 @@ func _keep(key: String, art: Dictionary, drawn_before: bool = false) -> void:
 		_kept_bytes -= bytes_of(_kept[key])
 		_kept.erase(key)
 	while _kept_bytes + bytes > KEEP_BYTES and not _kept.is_empty():
-		var oldest: String = _kept.keys()[0]
-		_kept_bytes -= bytes_of(_kept[oldest])
-		_kept.erase(oldest)
+		var gone: String = _farthest_kept(key)
+		_kept_bytes -= bytes_of(_kept[gone])
+		_kept.erase(gone)
 	_kept[key] = art
 	_kept_bytes += bytes
 

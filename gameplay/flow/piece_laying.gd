@@ -99,8 +99,8 @@ var stage: int = STAGE_NONE
 ## True when the last piece begun in stages was freed: when an early lay and a free both wait, the
 ## other kind goes next, so neither keeps the other waiting.
 var freed_last: bool = false
-## How many pieces a step laid whole at once (wanted within LAY_DISTANCE before their stages were
-## done; tests/benchmark/world_crossing.gd's count). A measure: not state.
+## How many unlaid pieces a step laid whole at once (wanted within LAY_DISTANCE, not laid in their
+## stages first; tests/benchmark/world_crossing.gd's count). A measure: not state.
 var laid_whole: int = 0
 
 var _rects: Array[Rect2] = []

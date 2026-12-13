@@ -750,6 +750,7 @@ func _seal_rows_wanted(place: int) -> int:
 
 ## Join `place`'s seal rows shown (for tests).
 func seal_rows_of(place: int) -> int:
+	_settled()
 	return _seal_rows[place] if place >= 0 and place < _seal_rows.size() else 0
 
 
@@ -760,10 +761,12 @@ func _mark_lit_wanted(place: int) -> int:
 
 ## Room `place`'s need mark: its rows shown and its light stage (for tests).
 func mark_rows_of(place: int) -> int:
+	_settled()
 	return _mark_rows[place] if place >= 0 and place < _mark_rows.size() else 0
 
 
 func mark_lit_of(place: int) -> int:
+	_settled()
 	return _mark_lit[place] if place >= 0 and place < _mark_lit.size() else 0
 
 

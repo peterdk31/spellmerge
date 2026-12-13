@@ -240,7 +240,7 @@ func _farthest_kept(keeping: String) -> String:
 		if not rank_of.is_valid():
 			return key
 		var rank: float = float(rank_of.call(key))
-		if rank > worst_rank:
+		if rank > worst_rank or worst == "":
 			worst_rank = rank
 			worst = key
 	return worst

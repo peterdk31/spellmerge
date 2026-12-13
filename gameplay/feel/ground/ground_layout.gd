@@ -130,9 +130,11 @@ func _rank_of(key: String) -> float:
 	if later == null:
 		return 0.0
 	var nearest: float = INF
-	var pieces: Dictionary = _pieces_of.get(key, {})
-	for box: Rect2 in pieces.values():
-		nearest = minf(nearest, later.distance_squared(box))
+	if not _pieces_of.has(key):
+		return nearest
+	var pieces: Dictionary = _pieces_of[key]
+	for number: int in pieces:
+		nearest = minf(nearest, later.distance_squared(pieces[number] as Rect2))
 	return nearest
 
 

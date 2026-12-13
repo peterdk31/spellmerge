@@ -1216,6 +1216,8 @@ func _ready() -> void:
 	_locks.bind(events)
 	_gate_bands = GateBandLooksScript.new()
 	_gate_bands.name = "GateBandLooks"
+	# The views' boxes, which `step` refreshes each frame before the bands step: only the near bands drawn.
+	_gate_bands.view_boxes = _spectacle.view_boxes()
 	add_child(_gate_bands)
 	_gate_bands.bind(events)
 	_puzzles = PuzzleLooksScript.new()

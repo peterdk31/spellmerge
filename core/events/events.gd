@@ -922,6 +922,12 @@ signal teleport_reason_shown(player: int, why: StringName)
 ## `from` and stands at `to` (world pixels), materializing there (`Actor.spawn`). Heard by feel (the
 ## stepped vanish where it left).
 signal wizard_teleported(player: int, from: Vector2, to: Vector2)
+## Sender: flow (the owner, 2026-12-13: "Short fade"). How dark seat `player`'s view is drawn now,
+## `darkness` from 0 (clear) to 1 (dark): a far move's short fade (`MoveFade`: a map teleport, a secret
+## rune, a gather door, a pocket's portal, the boss's invitation, the last gate), dark while its place is
+## laid and it is moved. Sent as it changes, a step a tick; every seat's again after a restore. For the
+## view only. Heard by feel (each view darkened by its own seats', `ViewFades`).
+signal view_fade_told(player: int, darkness: float)
 ## Sender: flow (open-world OW12, decision 17). Whether seat `player` is offered to join the boss
 ## fight of `room` (a biome's boss room whose gate opened without its wizard; -1: not offered) and the
 ## seconds left then before the seal (`BossJoins.SEAL_SECONDS` at most; the prompt drains by itself on

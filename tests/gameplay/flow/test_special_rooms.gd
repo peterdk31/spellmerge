@@ -487,7 +487,8 @@ func test_a_challenge_rooms_elites_stand_with_more_health_a_card_more_and_an_out
 	_ticks(1)
 	check(not flow.gates.is_open(EAST), "a challenge room is behind a gather door")
 	_put(0, _on_bridge(map, RoomSocket.Facing.EAST, 48.0))
-	_ticks(1)
+	# The moving seat's view darkens first: MoveFade.
+	_ticks(1 + MoveFade.STEPS)
 	check(flow.gates.is_open(EAST) and flow.life.has(EAST, RoomLife.SEALED), "every standing wizard at it: it opens and seals")
 	flow.stand_all_now()
 	var stood: Array[Actor] = []

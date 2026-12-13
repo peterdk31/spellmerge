@@ -374,6 +374,9 @@ var build_gates: BuildGates = BuildGates.new()
 var puzzles: PuzzleRooms = PuzzleRooms.new()
 ## The teleports from the held Y map and their hints (the owner, 2026-11-19; `MapTeleport`).
 var teleports: MapTeleport = MapTeleport.new()
+## The short fade round every far move of a wizard (the owner, 2026-12-13, `MoveFade`): its view dark
+## while its place is laid and it is moved.
+var fades: MoveFade = MoveFade.new()
 ## A biome's boss gate's invitation to the wizards it did not bring in (open-world OW12, decision 17,
 ## `BossJoins`): the prompt and the teleport in, until the seal.
 var boss_joins: BossJoins = BossJoins.new()
@@ -459,6 +462,7 @@ func _ready() -> void:
 	build_gates.events = events
 	puzzles.events = events
 	teleports.events = events
+	fades.events = events
 	boss_joins.events = events
 	runes.events = events
 	joins.events = events
@@ -510,7 +514,11 @@ func step(delta: float) -> void:
 		_crumble_orphans()
 		# A burst's piece freed with no death told leaves its line (no payoff for it).
 		bursts.forget_gone()
-	if mode == MODE_RUN and state == State.RUNNING and _step_biome(delta):
+	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
+	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
+	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
+	fades.step()
+	if ended:
 		# The run ended in its step (the portal home): nothing more of it steps.
 		return
 	_count_stand_ups(delta)
@@ -795,6 +803,8 @@ func rebuild_derived() -> void:
 	armory.tell_all()
 	# Who waits to join is told as the snapshot has it, in a biome or not.
 	joins.tell_all()
+	# How dark each seat's view is, as the snapshot has it.
+	fades.forget()
 	if mode == MODE_RUN:
 		_rebuild_biome()
 		return
@@ -1994,6 +2004,7 @@ func _clear_run() -> void:
 	runes.clear()
 	teleports.forget()
 	teleports.waiting.fill(MapTeleport.NONE)
+	fades.clear()
 	boss_joins.clear()
 	boss_joins.forget()
 	world_scaling.clear()
@@ -2273,11 +2284,10 @@ func _on_map_teleport_requested(player: int, room: int) -> void:
 		return
 	if room < 0 or room >= biome.map.rooms():
 		return
-	teleports.waiting[player] = MapTeleport.NONE
-	if not _teleport_now(player, room):
-		# Its room is laid round its spot at the tick's boundary first (open-world OW10a): the pick
-		# waits, and Flow's step makes it once laid (`_teleports_waiting`).
-		teleports.waiting[player] = room
+	# The pick waits (`_teleports_waiting`, this tick's step on): the seat's view darkens first
+	# (`MoveFade`), then its room is laid round its spot at a tick's boundary (open-world OW10a), and
+	# it goes once laid.
+	teleports.waiting[player] = room
 
 
 ## Seat `player`'s wizard teleported to room `room` now if every piece round its spot is laid
@@ -2291,12 +2301,17 @@ func _teleport_now(player: int, room: int) -> bool:
 	return true
 
 
-## The map teleports waiting for their room to be laid (open-world OW10a), made once it is (each
-## checked again as it goes: `MapTeleport.go`).
+## The map teleports waiting for their seat's view to be dark (`MoveFade`) and their room to be laid
+## (open-world OW10a), made once both are (each checked again as it goes: `MapTeleport.go`); a pick
+## its wizard may no longer make is dropped, its view lightening.
 func _teleports_waiting() -> void:
 	for player in teleports.waiting.size():
 		var room: int = teleports.waiting[player]
-		if room != MapTeleport.NONE and (room >= life.rooms() or _teleport_now(player, room)):
+		if room == MapTeleport.NONE:
+			continue
+		if room >= life.rooms() or not MapTeleport.may_go_to(get_wizard(player) as Actor, _driven_bodies()[player], life, biome.map, room):
+			teleports.waiting[player] = MapTeleport.NONE
+		elif fades.dark(1 << player) and _teleport_now(player, room):
 			teleports.waiting[player] = MapTeleport.NONE
 
 
@@ -2645,11 +2660,11 @@ func _step_biome(delta: float) -> bool:
 	_teleports_waiting()
 	_step_pockets()
 	var gated: int = gates.count_doors(_wizards, life, _wizard_biome)
-	if gated != GatherDoors.NONE and _ready_to_move_all(_gate_spots(gated)):
+	if gated != GatherDoors.NONE and fades.dark(_gate_seats(gated)) and _ready_to_move_all(_gate_spots(gated)):
 		_open_gate(gated)
 	_step_boss_joins(delta)
 	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
-	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies(), _ready_to_move)
+	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies(), _dark_and_ready)
 	passed_gates.follow(locks)
 	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(), _enemies)
 	for room: int in puzzles.step(delta, _driven_bodies()):
@@ -2744,6 +2759,28 @@ func _gate_spots(room: int) -> PackedVector2Array:
 	if places != null:
 		spots.append_array(places.player_spawns)
 	return spots
+
+
+## The seats a gather door's opening moves (`_open_gate`'s wizards), a bit a seat.
+func _gate_seats(room: int) -> int:
+	var everyone: bool = gates.rule_of(room) == GatherDoors.RULE_GATE
+	var of_biome: int = gates.biome_of_room(room)
+	var seats: int = 0
+	for wizard: Node2D in _wizards:
+		var actor := wizard as Actor if is_instance_valid(wizard) else null
+		if actor == null or (actor.is_downed() and not everyone) or _wizard_biome(actor) != of_biome:
+			continue
+		var seat: int = _seat_of(actor)
+		if seat >= 0:
+			seats |= 1 << seat
+	return seats
+
+
+## True when seat `seat`'s view is dark (`MoveFade.dark`, asked: it darkens) and every piece round `at`
+## is laid (`_ready_to_move`, asked only once dark: laid behind the dark): a far move of its wizard to
+## `at` may be made now.
+func _dark_and_ready(seat: int, at: Vector2) -> bool:
+	return fades.dark(1 << seat) and _ready_to_move(at)
 
 
 ## True when every piece round each of `spots` is laid; else those are wanted (`_ready_to_move`).
@@ -3148,7 +3185,7 @@ func _walk_portals(seat: int, wizard: Actor, driven: Node2D) -> void:
 		return
 	pockets.wanted[seat] = portal
 	var at: Vector2 = _portal_far_end(seat, portal)
-	if not _ready_to_move(at):
+	if not _dark_and_ready(seat, at):
 		return
 	if projectiles != null and world != null:
 		at = _world_local(projectiles.grid().nearest_ground(_world_global(at), wizard.wall_radius()))
@@ -3254,6 +3291,7 @@ func _count_portal() -> bool:
 ## fight. Downed wizards stay where they lie.
 func _bring_to_last_gate() -> void:
 	var spots := PackedVector2Array()
+	var seats: int = 0
 	for wizard: Node2D in _wizards:
 		var actor := wizard as Actor if is_instance_valid(wizard) else null
 		if actor == null or actor.is_downed() or actor.is_leaving() or actor.is_dying():
@@ -3261,9 +3299,13 @@ func _bring_to_last_gate() -> void:
 		if actor.room >= 0 and life.has(actor.room, RoomLife.SEALED):
 			return
 		if not gates.portal_area.has_point(actor.local_place()):
-			spots.append(_last_gate_spot(_seat_of(actor)))
-	# None to bring (only some still materializing in it): the run ends once they stand.
-	if spots.is_empty() or not _ready_to_move_all(spots):
+			var seat: int = _seat_of(actor)
+			spots.append(_last_gate_spot(seat))
+			if seat >= 0:
+				seats |= 1 << seat
+	# None to bring (only some still materializing in it): the run ends once they stand. Their views
+	# dark first (`MoveFade`), then their spots laid.
+	if spots.is_empty() or not fades.dark(seats) or not _ready_to_move_all(spots):
 		return
 	for wizard: Node2D in _wizards:
 		var actor := wizard as Actor if is_instance_valid(wizard) else null
@@ -3317,7 +3359,7 @@ func _step_boss_joins(delta: float) -> void:
 			continue
 		var places: RoomPlaces = biome.room_places(boss_joins.room)
 		var spot: Vector2 = places.player_spawns[seat] if places != null and seat < places.player_spawns.size() else biome.room_rect(boss_joins.room).get_center()
-		if not _ready_to_move(spot):
+		if not _dark_and_ready(seat, spot):
 			continue
 		var at: Vector2 = spot
 		if projectiles != null and world != null:

@@ -135,8 +135,8 @@ func rocks() -> Array[Rect2]:
 ## seat's rest runs down, then each seat's own wizard (`wizard_of.call(seat)`, the body it drives
 ## `driven[seat]`) standing on a found rune in a calm room goes to its other end (see the class doc);
 ## the view told each rune found since it was told. Returns how many wizards went. `ready` (Flow's),
-## asked with the arrival, says whether the far end is laid (open-world OW10a): a wizard waits on its
-## rune until it is (laid at the tick's boundary), then goes.
+## asked with the seat and the arrival, says whether its view is dark (`MoveFade`) and the far end laid
+## (open-world OW10a): a wizard waits on its rune until both are (laid at the tick's boundary), then goes.
 func step(delta: float, map: BiomeMap, locks: LockDoors, life: RoomLife, wizard_of: Callable, driven: Array[Node2D], ready: Callable = Callable()) -> int:
 	var went: int = 0
 	if map == null or locks == null or runes() == 0:
@@ -154,7 +154,7 @@ func step(delta: float, map: BiomeMap, locks: LockDoors, life: RoomLife, wizard_
 			var end: int = _end_at(map, rune, wizard, locks, life)
 			if end == NONE:
 				continue
-			if ready.is_valid() and not bool(ready.call(arrival_of(rune, 1 - end))):
+			if ready.is_valid() and not bool(ready.call(seat, arrival_of(rune, 1 - end))):
 				break
 			MapTeleport.arrive(seat, wizard, arrival_of(rune, 1 - end), events)
 			rest[seat] = REST

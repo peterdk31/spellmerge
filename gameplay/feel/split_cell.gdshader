@@ -30,6 +30,10 @@ uniform float divider_1 = 0.0;
 uniform float divider_2 = 0.0;
 uniform float divider_3 = 0.0;
 uniform vec4 divider_colour : source_color = vec4(0.05, 0.04, 0.09, 1.0);
+// How dark the view is drawn (0 clear to 1: a far move's short fade, its own seats', `ViewFades`),
+// toward `dark_colour`; the divider stays as it is.
+uniform float darkness = 0.0;
+uniform vec4 dark_colour : source_color = vec4(0.02, 0.016, 0.04, 1.0);
 
 void fragment() {
 	// The pixel's middle, in screen pixels.
@@ -63,5 +67,6 @@ void fragment() {
 			line = true;
 		}
 	}
-	COLOR = line ? divider_colour : texture(TEXTURE, UV);
+	vec4 seen = texture(TEXTURE, UV);
+	COLOR = line ? divider_colour : vec4(mix(seen.rgb, dark_colour.rgb, darkness), seen.a);
 }

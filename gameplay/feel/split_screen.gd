@@ -43,6 +43,10 @@ extends Node
 ##   divider between (nothing more is drawn: the view draws the whole screen anyway) (`void_rect`: Feel has the spectacle give them off there too,
 ##   `Spectacle.set_void_blank`). Outside a biome (no bounds) the blank is the plain black.
 ##
+## - **A far move's fade** (the owner, 2026-12-13, Flow's `MoveFade`): each view's cell is drawn as
+##   dark as the darkest of its own seats (`seat_darkness`, Feel's `ViewFades`), so only the views of
+##   the wizards who move go dark.
+##
 ## Every view and cell is made the first time it is needed and kept; nothing is allocated a frame.
 
 const SplitCameraScript := preload("res://gameplay/feel/split_camera.gd")
@@ -85,6 +89,8 @@ const BOX_PAD: int = 8
 ## keeps its size while the dividers slide a few pixels, and is made with this much room.
 const BOX_SLACK: int = 32
 
+## By seat: how dark its views are drawn (0 clear to 1; Feel's `ViewFades.darkness`, copied in each frame).
+var seat_darkness: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 ## The frame-time budget: which of CB1's fallbacks the split's frames need now.
 var budget: SplitBudgetScript = SplitBudgetScript.new()
 
@@ -292,6 +298,7 @@ func _show(slot: int, view: int, laid: ScreenViewsScript, screen: Vector2, box: 
 	material.set_shader_parameter(&"screen_size", Vector2(box.size))
 	material.set_shader_parameter(&"cell_origin", Vector2(box.position))
 	material.set_shader_parameter(&"own", laid.anchor[view])
+	material.set_shader_parameter(&"darkness", darkness_of(laid.seats[view]))
 	var others: int = 0
 	var before: int = 0
 	for other in laid.count:
@@ -354,6 +361,7 @@ func _show_twin(view: int, screen: Vector2) -> void:
 	var laid: ScreenViewsScript = camera.views
 	var material := _twin_cell.material as ShaderMaterial
 	material.set_shader_parameter(&"screen_size", screen)
+	material.set_shader_parameter(&"darkness", darkness_of(laid.seats[view]))
 	material.set_shader_parameter(&"own", camera.blank_anchor(0))
 	var others: int = 0
 	var before: int = 0
@@ -367,6 +375,15 @@ func _show_twin(view: int, screen: Vector2) -> void:
 		others += 1
 	material.set_shader_parameter(&"others", others)
 	material.set_shader_parameter(&"before_mask", before)
+
+
+## How dark a view of `seats` (a bit a seat) is drawn: the darkest of them (`seat_darkness`).
+func darkness_of(seats: int) -> float:
+	var most: float = 0.0
+	for seat in seat_darkness.size():
+		if seats & (1 << seat) != 0:
+			most = maxf(most, seat_darkness[seat])
+	return most
 
 
 ## The twin rect (null before it was first needed; for tests).

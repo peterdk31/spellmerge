@@ -91,9 +91,14 @@ func _rooms_told(seat: int) -> PackedInt32Array:
 	return (_told[seat] as Array)[0] as PackedInt32Array if _told.has(seat) else PackedInt32Array()
 
 
+## Seat `seat` picks `room`: its view darkens first (`MoveFade`), then the room is laid round its
+## spot and the wizard goes (or the pick is dropped at once when it may not go).
 func _teleport(seat: int, room: int) -> void:
 	events.map_teleport_requested.emit(seat, room)
-	tick.run(DT)
+	for _i in MoveFade.STEPS + 3:
+		tick.run(DT)
+		if flow.teleports.waiting[seat] == MapTeleport.NONE:
+			break
 
 
 func test_a_wizard_is_told_the_cleared_rooms_and_teleports_there_alone() -> void:

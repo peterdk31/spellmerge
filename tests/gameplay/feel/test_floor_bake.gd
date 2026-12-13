@@ -257,7 +257,12 @@ func test_feel_s_ground_part_lets_far_bakes_go_and_bakes_them_again_as_the_pictu
 	plain.get_parent().remove_child(plain)
 	mirrored.get_parent().remove_child(mirrored)
 	part.keep_near(away)
-	check_equal(part.let_go(), 0, "pieces gone from the tree are forgotten")
+	check_equal(part.let_go(), 0, "pieces out of the tree are left as they are")
+	check(plain.has_node(NodePath(BakeScript.BAKE)), "their bakes kept until they are back")
+	plain.free()
+	mirrored.free()
+	part.keep_near(away)
+	check_equal(part.let_go(), 0, "pieces freed are forgotten")
 
 
 func test_feel_s_ground_part_bakes_every_layout_it_hears() -> void:

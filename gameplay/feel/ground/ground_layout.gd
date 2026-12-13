@@ -169,8 +169,11 @@ func keep_near(picture: Rect2) -> void:
 	var far: Rect2 = picture.grow(RELEASE_MARGIN)
 	for at in range(_pieces.size() - 1, -1, -1):
 		var root: Node = _pieces[at]
-		if not is_instance_valid(root) or not root.is_inside_tree():
+		if not is_instance_valid(root):
 			_forget_piece(at)
+			continue
+		if not root.is_inside_tree():
+			# Out of the tree for now (it draws nothing): kept as it is until it is back.
 			continue
 		var box: Rect2 = _piece_boxes[at]
 		match _piece_state[at]:
@@ -239,7 +242,10 @@ func _lay_again(root: Variant) -> void:
 	if at < 0 or _piece_state[at] != PIECE_COMING:
 		return
 	lay(_piece_rooms[at], root as Node, true)
-	bake.bake(root as Node)
+	if bake.bake(root as Node) == null:
+		# Not bakeable now: its layers draw it, as an unbaked floor does; no longer kept near.
+		_forget_piece(at)
+		return
 	_piece_state[at] = PIECE_KEPT
 
 

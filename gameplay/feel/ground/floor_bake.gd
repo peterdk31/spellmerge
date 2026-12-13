@@ -23,9 +23,12 @@ extends RefCounted
 ## (the texture marked at that detail, `ArtDetail`), and the floor draws nothing more: its own
 ## transform is never touched, since its children are the room's (holes, mote lines, wall art). The
 ## art itself is sampled nearest, so its pixels are the same.
-## Memory: one RGBA8 texture of the floor's size times `picture_scale` squared a piece (a 704×448
-## crypt room 1.2 MB at 1, 4.8 MB at 2, the shipped picture), in place of the floor's, the rock
-## face's and the glow's. View only: it
+## Memory: one RGBA8 render target of the floor's size times `picture_scale` squared a piece, with its
+## depth buffer as big again (a 704×448 crypt room 2.4 MB at 1, 9.6 MB at 2, the shipped picture), in
+## place of the floor's, the rock face's and the glow's drawn art (a layer's art loaded from a file is
+## kept: the registry holds it anyway). So a bake is kept only while its piece is near a view: far
+## off, `release` lets it go and the floor is as it was laid, drawn again and baked again as a view
+## comes near (`GroundLayout.keep_near`). View only: it
 ## changes no node the simulation reads (the walls, holes and places stay the layout's).
 
 const SHADER: Shader = preload("res://gameplay/feel/ground/floor_bake.gdshader")
@@ -42,6 +45,8 @@ const SHADE: StringName = &"Shade"
 const BAKE: StringName = &"FloorBake"
 ## The floor's own texture, kept on it while `keep_layers` is on.
 const KEPT_META: StringName = &"floor_bake_kept"
+## On each layer the bake hid (shown again as the bake is let go).
+const HIDDEN_META: StringName = &"floor_bake_hidden"
 ## The sprite that shows the bake, the floor's first child.
 const SHOWN: StringName = &"FloorBakeShown"
 ## The bake pixels a world pixel of a bake's viewport (`picture_scale` as it was baked).
@@ -55,8 +60,9 @@ var picture_scale: int = 0
 ## The bakes laid and not yet shown, and the frame each was first seen in the tree (-1: not yet).
 var _pending: Array[SubViewport] = []
 var _seen_at: PackedInt64Array = PackedInt64Array()
-## How many floors were baked and shown (for tests and the benchmarks).
+## How many floors were baked and shown, and how many bakes were let go (for tests and the benchmarks).
 var shown: int = 0
+var released: int = 0
 ## Whether the hidden layers keep their textures, so `unshow` can show them again (for the
 ## screenshots that hold the bake against the layers in one frame; off: they are let go).
 var keep_layers: bool = false
@@ -140,9 +146,10 @@ func show_bake(viewport: SubViewport) -> void:
 		return
 	for layer: Sprite2D in layers(root):
 		layer.visible = false
-		if not keep_layers:
+		layer.set_meta(HIDDEN_META, true)
+		if not keep_layers and not _from_file(layer.texture):
 			layer.texture = null
-	if keep_layers:
+	if keep_layers or _from_file(ground.texture):
 		ground.set_meta(KEPT_META, ground.texture)
 	var holder := root.get_node_or_null(NodePath(SHADE)) as CanvasItem
 	if holder != null:
@@ -177,22 +184,65 @@ static func unshow(root: Node) -> bool:
 	var ground := root.get_node_or_null(NodePath(FLOOR)) as Sprite2D if root != null else null
 	if ground == null or not ground.has_meta(KEPT_META):
 		return false
+	_restore(root, ground)
+	return true
+
+
+## `root`'s bake let go (its piece far from every view; `GroundLayout.keep_near`): its viewport and the
+## sprite showing it are freed, and its floor is as it was laid, the layers and the shades shown again.
+## A layer whose art came from a file (an unmirrored room's, which the registry holds anyway) has it
+## back; one drawn at run time (a mirrored piece's) was let go when the bake showed, so it draws
+## nothing until it is drawn again. True when the floor has its art back, so a `bake` alone shows it
+## again; false when it must be drawn again first; and false with nothing to let go.
+func release(root: Node) -> bool:
+	var viewport := root.get_node_or_null(NodePath(BAKE)) as SubViewport if root != null else null
+	if viewport == null:
+		return false
+	var at: int = _pending.find(viewport)
+	if at >= 0:
+		_drop(at)
+	root.remove_child(viewport)
+	viewport.queue_free()
+	var ground := root.get_node_or_null(NodePath(FLOOR)) as Sprite2D
+	if ground == null:
+		return false
+	_restore(root, ground)
+	released += 1
+	return ground.texture != null
+
+
+## True when `root`'s floor keeps its own art while its bake shows (loaded from a file, or
+## `keep_layers`), so a `release` puts it back.
+static func keeps_art(root: Node) -> bool:
+	var ground := root.get_node_or_null(NodePath(FLOOR)) as Sprite2D if root != null else null
+	return ground != null and (ground.has_meta(KEPT_META) or (ground.texture != null and ground.get_node_or_null(NodePath(SHOWN)) == null))
+
+
+## `root`'s floor shows its layers again in place of the bake: the shown sprite freed, the floor's own
+## texture back when it was kept, each layer that has its art and the shades shown.
+static func _restore(root: Node, ground: Sprite2D) -> void:
 	var shown_sprite := ground.get_node_or_null(NodePath(SHOWN))
 	if shown_sprite != null:
 		ground.remove_child(shown_sprite)
 		shown_sprite.queue_free()
-	ground.texture = ground.get_meta(KEPT_META)
-	ground.remove_meta(KEPT_META)
+	if ground.has_meta(KEPT_META):
+		ground.texture = ground.get_meta(KEPT_META)
+		ground.remove_meta(KEPT_META)
 	var detail := ground.get_node_or_null(NodePath(DETAIL)) as Sprite2D
 	var under := ground.find_child(String(UNDERSIDE), true, false) as Sprite2D
 	var glow := ground.get_node_or_null(NodePath(GLOW)) as Sprite2D
 	for layer: Sprite2D in [detail, under, glow]:
-		if layer != null and layer.texture != null:
+		if layer != null and layer.has_meta(HIDDEN_META):
+			layer.remove_meta(HIDDEN_META)
 			layer.visible = true
 	var holder := root.get_node_or_null(NodePath(SHADE)) as CanvasItem
 	if holder != null:
 		holder.visible = true
-	return true
+
+
+## True for a texture loaded from a file (kept by whoever loaded it, so keeping it costs nothing).
+static func _from_file(texture: Texture2D) -> bool:
+	return texture != null and texture.resource_path != ""
 
 
 ## True when `root`'s floor shows its bake.

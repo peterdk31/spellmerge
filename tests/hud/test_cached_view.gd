@@ -14,7 +14,8 @@ extends "res://tests/support/suite.gd"
 ##   visibility, modulate, place, size, z or material) must have drawn the picture again too.
 ## - A hidden panel draws nothing; a change meanwhile is drawn as it shows.
 ## - The content is drawn in a picture the screen's size at the panel's own place, follows the
-##   panel, and can be drawn live again (the screenshots' comparison).
+##   panel, lets its picture go while hidden, and can be drawn live again (the screenshots'
+##   comparison).
 ##
 ## The HUD runs on its own bus with the real `Spells`, as `test_staff_strip.gd`'s.
 const EventsScript := preload("res://core/events/events.gd")
@@ -254,7 +255,10 @@ func test_a_hidden_picture_draws_its_change_as_it_shows() -> void:
 	await process_frame
 	check_equal(cache.refreshes, drawn, "hidden, it draws nothing")
 	check(cache.is_dirty(), "the change waits")
+	check_equal(cache.view().size, CachedViewScript.HIDDEN_PICTURE, "and its picture is let go")
 	cache.visible = true
+	check_equal(cache.view().size, Vector2i(cache.get_viewport().get_visible_rect().size), "shown, its picture is the screen's size again at once")
+	check_equal(cache.view().render_target_update_mode, SubViewport.UPDATE_ONCE, "and asked to draw before the panel draws")
 	await process_frame
 	check(cache.refreshes > drawn and not cache.is_dirty(), "shown, the change is drawn")
 

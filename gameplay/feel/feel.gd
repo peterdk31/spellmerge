@@ -1506,8 +1506,12 @@ func step(real_delta: float) -> void:
 	# The laid pieces' slow looks the picture reaches, before anything of them draws (the camera is
 	# placed by now), then the nearest others within the frame's budget.
 	if _laid_looks != null:
+		var picture: Rect2 = _job_view._picture()
 		_laid_looks.look_ahead(_ahead_points, _wizard_places(_ahead_points))
-		_laid_looks.step(_job_view._picture())
+		# The floors' bakes kept near the picture, the far ones let go (their jobs handed over first).
+		if _ground_layout != null:
+			_ground_layout.keep_near(picture)
+		_laid_looks.step(picture)
 	var table_now: ActorsScript = _actor_table()
 	_near_bodies.gather(table_now.view if table_now != null else null, _spectacle.view_boxes())
 	_near_places.gather(grid_now, _spectacle.view_boxes())

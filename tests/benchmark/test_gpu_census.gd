@@ -3,12 +3,16 @@ extends "res://tests/support/suite.gd"
 ## web): it counts what a frame asks of the GPU (render targets drawn, screen reads, the fill of shaded
 ## rects, the pictures uploaded), and a run's start stays within what it asked when it was measured, so
 ## a new full-screen pass, a second screen read, a room-sized layer shaded where it draws nothing or a
-## texture uploaded every frame shows here. Headless runs draw nothing: these are the nodes' counts.
+## texture uploaded every frame shows here; and its render targets hold little video memory (the
+## floors' bakes near the picture alone, one panel's picture a seat shown). Headless runs draw
+## nothing: these are the nodes' counts.
 
 const GpuCensusScript := preload("res://bench/gpu_census.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
+const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
+const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const DT: float = 1.0 / 60.0
 ## A run's start with one wizard, as measured on 2026-12-13 (cover_flat cut to the cells it draws): one
 ## screen read (the light's apply pass), the window's target alone drawn every frame, the shaded rects
@@ -19,6 +23,17 @@ const RUN_TARGETS: int = 1
 const RUN_FILL_MOST: float = 3.5
 const RUN_FLAT_FILL_MOST: float = 0.01
 const RUN_UPLOAD_BYTES_MOST: float = 256.0 * 1024.0
+## The video memory a run's render targets hold (the owner's "cut it" of 2026-12-13): the floors'
+## bakes of the pieces near the picture alone (`GroundLayout.keep_near`), and one cached panel's
+## picture a seat shown (`CachedView` lets a hidden one's go). Measured on MEMORY_SEED's crypt map:
+## 118.7 MB (111.5 of bakes, 7.0 of a panel); 142.1 with every laid piece's bake kept, and 21 MB
+## more with the three hidden panels' pictures kept, as before the cut.
+const RUN_TARGETS_HELD_MOST_MB: float = 128.0
+const RUN_PANEL_PICTURES_MOST_MB: float = 7.1
+## The crypt map the memory is measured on (shot_laid_pieces.gd's).
+const MEMORY_SEED: int = 1
+## The frames drawn counted from, in place of the engine's (none headless).
+const DRAWN_FROM: int = 1000
 
 var flow: FlowScript
 var tick: TickScript
@@ -108,3 +123,60 @@ func test_a_runs_start_asks_no_more_of_the_gpu() -> void:
 	flow.mode = FlowScript.MODE_RUN
 	input.leave(0)
 	tick.begin_run()
+
+
+func test_a_runs_start_holds_little_video_memory() -> void:
+	flow.world_parent = own(Node.new()) as Node
+	root.add_child(flow.world_parent)
+	# Headless draws no viewport, but the bakes are laid and held all the same (their sizes are the
+	# memory they would hold): baked here as on a machine with a renderer.
+	var ground := feel.get_node("Ground") as GroundLayoutScript
+	var bake: FloorBakeScript = ground.bake
+	var baking_was: bool = bake.enabled
+	bake.enabled = true
+	# A crypt biome of the game's own (its pieces laid round the wizard, some past the picture's margin).
+	var crypt := registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition
+	var map: BiomeMap = BiomeGenerator.generate(crypt, registry.call(&"run_content"), registry.call(&"piece_shapes", &"crypt"), Sim.seeded(MEMORY_SEED))
+	input.add_virtual_device(0)
+	var fights: Array[RoomFight] = []
+	for room in map.rooms():
+		fights.append(RoomFight.new())
+	check(flow.start_biome(0, map, fights), "the biome starts")
+	for frame in 40:
+		tick.run(DT)
+		await process_frame
+		# Headless counts no frame drawn: the bakes are shown as a drawn frame would show them.
+		bake.step(DRAWN_FROM + frame)
+	var census: Dictionary = GpuCensusScript.report(root.get_tree(), "run start memory", 1)
+	var held: Dictionary = census[&"targets_held"]
+	check(float(census[&"targets_held_mb"]) <= RUN_TARGETS_HELD_MOST_MB, "the render targets hold at most %.0f MB (%.1f: %s)" % [RUN_TARGETS_HELD_MOST_MB, float(census[&"targets_held_mb"]), str(held)])
+	check(float(held.get("View on cached_view", 0.0)) <= RUN_PANEL_PICTURES_MOST_MB, "one seat shown: one panel's picture held (%.2f MB)" % float(held.get("View on cached_view", 0.0)))
+	check(float(held.get("FloorBake", 0.0)) > 0.0, "the floors near the picture baked")
+	var picture: Rect2 = _picture()
+	var far: Rect2 = picture.grow(GroundLayoutScript.RELEASE_MARGIN)
+	var held_far: PackedStringArray = PackedStringArray()
+	for viewport: Node in root.find_children(String(FloorBakeScript.BAKE), "SubViewport", true, false):
+		var piece: Node = viewport.get_parent()
+		if FloorBakeScript.is_baked(piece) and not _box_of(piece).intersects(far):
+			held_far.append(String(piece.name))
+	check(held_far.is_empty(), "no bake is held for a piece past the release margin of the picture %s (%s)" % [str(picture), ", ".join(held_far)])
+	check(ground.let_go() > 0, "the far pieces' bakes let go (%d)" % ground.let_go())
+	bake.enabled = baking_was
+	flow.stop_run()
+	flow.world_parent = null
+	flow.mode = FlowScript.MODE_RUN
+	input.leave(0)
+	tick.begin_run()
+
+
+## The world the party camera shows (Feel's picture: one view in this run).
+func _picture() -> Rect2:
+	var view: Viewport = root.get_viewport()
+	return view.get_canvas_transform().affine_inverse() * view.get_visible_rect()
+
+
+## A piece's floor's box in the world: its bake's size at its scale, where the floor stands (a shown
+## bake's floor has no texture of its own to measure).
+func _box_of(piece: Node) -> Rect2:
+	var shown := piece.get_node(NodePath(FloorBakeScript.FLOOR)).get_node(NodePath(FloorBakeScript.SHOWN)) as Sprite2D
+	return shown.get_global_transform() * shown.get_rect()

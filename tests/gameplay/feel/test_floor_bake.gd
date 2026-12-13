@@ -3,7 +3,8 @@ extends "res://tests/support/suite.gd"
 ## of 2026-11-21, after #900: "a room in view is ~1 call for its floor instead of ~7"): the bake's
 ## viewport holds copies of the floor, its rock face, its glow (added, by the bake's material) and
 ## its shades, in that order, each where it lies on the floor; once a frame was drawn after it was in
-## the tree the floor shows the bake and the layers are hidden and let go, so the floor stack is one
+## the tree the floor shows the bake and the layers are hidden (a drawn layer's art let go), so the
+## floor stack is one
 ## item drawn; Feel's ground part bakes every layout `room_built` hands over; with no renderer
 ## nothing is baked; a layout it cannot draw whole is left as it is; no room's shade lies over art
 ## drawn before it (which the bake would put under it). Pixels: the suite runs headless, which
@@ -153,12 +154,110 @@ func test_drawn_the_floor_shows_the_bake_and_its_stack_is_one_item() -> void:
 	var shown := ground.get_node_or_null(NodePath(BakeScript.SHOWN)) as Sprite2D
 	check(shown != null and shown.texture == viewport.get_texture() and shown.material == BakeScript.shown_material() and ground.texture == null, "a sprite under the floor draws the bake, premultiplied; the floor nothing more")
 	check_equal(_stack_shown(layout), 1, "the floor's whole stack is one item drawn (one draw call)")
-	check((ground.get_node("Glow") as Sprite2D).texture == null and (ground.find_child("Underside", true, false) as Sprite2D).texture == null \
-		and (ground.get_node(NodePath(BakeScript.DETAIL)) as Sprite2D).texture == null, "the layers' textures let go")
+	# Loaded from files (an unmirrored room's art, which the registry holds anyway): kept, hidden, so
+	# a bake let go puts them back; a drawn one is let go (`test_a_drawn_layer_s_art_is_let_go_...`).
+	for layer: Sprite2D in [ground.get_node("Glow"), ground.find_child("Underside", true, false), ground.get_node(NodePath(BakeScript.DETAIL))] as Array[Sprite2D]:
+		check(not layer.visible and layer.texture != null and layer.texture.resource_path != "", "%s hidden, its art from a file kept" % layer.name)
 	check_equal(viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED, "never drawn again")
 	await process_frame
 	check_equal(viewport.get_child_count(), 0, "its copies freed")
 	layout.get_parent().remove_child(layout)
+
+
+func test_a_drawn_layer_s_art_is_let_go_and_a_released_bake_puts_the_floor_back() -> void:
+	var layout: Node = own(_room().build())
+	var ground := layout.get_node("Floor") as Sprite2D
+	var glow := ground.get_node("Glow") as Sprite2D
+	# A layer drawn at run time (a mirrored piece's), not loaded from a file.
+	glow.texture = ImageTexture.create_from_image(glow.texture.get_image())
+	var floor_art: Texture2D = ground.texture
+	var under_art: Texture2D = (ground.find_child("Underside", true, false) as Sprite2D).texture
+	var before: int = _stack_shown(layout)
+	var bake: BakeScript = _bake()
+	var viewport: SubViewport = bake.bake(layout)
+	root.add_child(layout)
+	bake.step(10)
+	bake.step(11)
+	check(BakeScript.is_baked(layout), "shown")
+	check(glow.texture == null, "the drawn glow let go")
+	check(BakeScript.keeps_art(layout), "the floor's own art from a file kept")
+	check(bake.release(layout), "released: the floor has its art back")
+	check_equal(bake.released, 1, "counted")
+	check(not layout.has_node(NodePath(BakeScript.BAKE)) and viewport.is_queued_for_deletion(), "its viewport freed")
+	check(not BakeScript.is_baked(layout), "no longer shown")
+	check(ground.texture == floor_art and (ground.find_child("Underside", true, false) as Sprite2D).texture == under_art, "the floor's art from files back")
+	check(glow.visible and (ground.find_child("Underside", true, false) as Sprite2D).visible and (layout.get_node("Shade") as CanvasItem).visible, "the layers and the shades shown again")
+	check_equal(_stack_shown(layout), before - 1, "the stack as it was laid, but the drawn glow (drawn again before a bake)")
+	check(not bake.release(layout), "nothing more to let go")
+	glow.texture = ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBA8))
+	check(bake.bake(layout) != null, "baked again")
+	layout.get_parent().remove_child(layout)
+
+
+func test_a_hidden_layer_stays_hidden_when_a_bake_is_let_go() -> void:
+	var layout: Node = own(_room().build())
+	var glow := layout.get_node("Floor/Glow") as Sprite2D
+	glow.visible = false
+	var bake: BakeScript = _bake()
+	bake.bake(layout)
+	root.add_child(layout)
+	bake.step(10)
+	bake.step(11)
+	bake.release(layout)
+	check(not glow.visible, "hidden as it was laid")
+	layout.get_parent().remove_child(layout)
+
+
+func test_feel_s_ground_part_lets_far_bakes_go_and_bakes_them_again_as_the_picture_nears() -> void:
+	var events: EventsScript = own(EventsScript.new()) as EventsScript
+	var part: LayoutScript = own(LayoutScript.new()) as LayoutScript
+	part.events = events
+	part.registry = root.get_node("/root/Registry") as RegistryScript
+	part.bake.enabled = true
+	part.bake.picture_scale = 1
+	part._ready()
+	var room: RoomBase = _room()
+	var plain: Node2D = own(room.build()) as Node2D
+	var mirrored: Node2D = own(room.build()) as Node2D
+	mirrored.set_meta(&"ground_mirror", Vector2i(1, 0))
+	mirrored.position = Vector2(4000.0, 0.0)
+	events.room_built.emit(room.id, 0, plain)
+	events.room_built.emit(room.id, 1, mirrored)
+	root.add_child(plain)
+	root.add_child(mirrored)
+	# Their boxes as laid (a shown bake's floor has no texture of its own to measure).
+	var box: Rect2 = LayoutScript.box_of(plain)
+	var mirrored_box: Rect2 = LayoutScript.box_of(mirrored)
+	check(box.has_area() and mirrored_box.has_area(), "the floors measured")
+	part.bake.step(10)
+	part.bake.step(11)
+	check(BakeScript.is_baked(plain) and BakeScript.is_baked(mirrored), "both shown")
+	part.keep_near(Rect2())
+	check_equal(part.let_go(), 0, "no picture: every bake kept")
+	part.keep_near(Rect2(box.get_center() - Vector2(320.0, 180.0), Vector2(640.0, 360.0)))
+	check(BakeScript.is_baked(plain), "the piece in the picture keeps its bake")
+	check(not mirrored.has_node(NodePath(BakeScript.BAKE)), "the far one lets it go")
+	check_equal(part.let_go(), 1, "one let go")
+	var floor_art := (mirrored.get_node("Floor") as Sprite2D)
+	check(floor_art.texture == null, "its drawn floor with it")
+	var away := Rect2(Vector2(-20000.0, 0.0), Vector2(640.0, 360.0))
+	part.keep_near(away)
+	check(not plain.has_node(NodePath(BakeScript.BAKE)) and (plain.get_node("Floor") as Sprite2D).texture != null, "the plain piece far too: its art from files back")
+	check_equal(part.let_go(), 2, "both let go")
+	part.keep_near(Rect2(mirrored_box.end + Vector2(LayoutScript.RETURN_MARGIN - 10.0, 0.0), Vector2(640.0, 360.0)))
+	check(mirrored.has_node(NodePath(BakeScript.BAKE)), "within the margin: drawn again and baked (no later: at once)")
+	check(floor_art.texture != null and (floor_art.get_node(NodePath(BakeScript.DETAIL)) as Sprite2D).texture != null, "its floor drawn again")
+	check(not plain.has_node(NodePath(BakeScript.BAKE)), "the far one still let go")
+	part.keep_near(box.merge(mirrored_box))
+	check(plain.has_node(NodePath(BakeScript.BAKE)), "the plain one baked again from its kept art")
+	check_equal(part.let_go(), 0, "every bake back")
+	part.bake.step(20)
+	part.bake.step(21)
+	check(BakeScript.is_baked(plain) and BakeScript.is_baked(mirrored), "and shown again")
+	plain.get_parent().remove_child(plain)
+	mirrored.get_parent().remove_child(mirrored)
+	part.keep_near(away)
+	check_equal(part.let_go(), 0, "pieces gone from the tree are forgotten")
 
 
 func test_feel_s_ground_part_bakes_every_layout_it_hears() -> void:

@@ -98,6 +98,7 @@ const FLASH_SHADER: Shader = preload("res://core/projectiles/shot_flash.gdshader
 const ARC_SHADER: Shader = preload("res://core/projectiles/shot_arc.gdshader")
 const STATUS_SHADER: Shader = preload("res://core/projectiles/shot_status.gdshader")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const BLAST_SHADER: Shader = preload("res://core/projectiles/shot_blast.gdshader")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
@@ -600,6 +601,9 @@ var _rise_motes: Callable = Callable()
 var _hub_dark: HubDarkScript = null
 ## The look of a jump (`LeapLook`): a body in the air drawn up its arc, stepped once a frame.
 var _leap_look: LeapLook = LeapLook.new()
+## The bodies near the views, gathered once a frame (`near_bodies.gd`): what the per-body looks walk
+## (the jump, the shadows, the light's blockers, the dark's hiding) instead of every body of the world.
+var _near_bodies: NearBodiesScript = NearBodiesScript.new()
 var _fall_motes: Callable = Callable()
 ## The look of an enemy spawning (enemy spawning EA2: a mark on the floor, then the body rising out of
 ## it), drawn from the bodies' state; a node at the floor marks' z, under the bodies (made in `_ready`).
@@ -1074,10 +1078,12 @@ func _ready() -> void:
 	_cover_rooms.name = "CoverRooms"
 	_cover_rooms.events = events
 	_cover_rooms.registry = registry
+	_cover_rooms.near = _near_bodies
 	_cover_rooms.later = _laid_looks
 	add_child(_cover_rooms)
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"
+	_spectacle.near = _near_bodies
 	_spectacle.events = events
 	_spectacle.registry = registry
 	_spectacle.laid_looks = _laid_looks
@@ -1491,6 +1497,8 @@ func step(real_delta: float) -> void:
 	if _laid_looks != null:
 		_laid_looks.look_ahead(_ahead_points, _wizard_places(_ahead_points))
 		_laid_looks.step(_job_view._picture())
+	var table_now: ActorsScript = _actor_table()
+	_near_bodies.gather(table_now.view if table_now != null else null, _spectacle.view_boxes())
 	_profile_mark(0)
 	if _markers != null:
 		var views_now: ScreenViewsScript = _job_view._views_shown().scaled_into(_layout_views, 1.0 / _marker_layer.transform.get_scale().x)
@@ -1524,7 +1532,7 @@ func step(real_delta: float) -> void:
 	if not _fall_motes.is_valid():
 		_fall_motes = _job_statuses._throw_fall_motes
 	_fall_look.step(_actor_table(), real_delta, _fall_motes if _spectacle.motes_on() else Callable())
-	_leap_look.step(_actor_table())
+	_leap_look.step(_actor_table(), _near_bodies)
 	if not _rise_motes.is_valid():
 		_rise_motes = _throw_rise_motes
 	if _departure_rise != null:
@@ -1551,7 +1559,7 @@ func step(real_delta: float) -> void:
 	# the bodies drawn (the owner, 2026-11-21, on #899): the bodies and the rooms' mists, by the mask
 	# as the dark laid it last frame.
 	if _unseen != null:
-		_unseen_standing.step(_unseen.mask, _actor_table(), _spectacle.mist, _spectacle.room_mists)
+		_unseen_standing.step(_unseen.mask, _actor_table(), _spectacle.mist, _spectacle.room_mists, _near_bodies)
 	# A wind-up's next look starts before the spectacle steps, so its spiral takes over the last's.
 	if _wind_looks != null:
 		_wind_looks.spells = spells

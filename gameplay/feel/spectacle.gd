@@ -58,6 +58,7 @@ const VOID_POOL_SHARE: float = 0.5
 ## small pool).
 const VOID_POOL_LEAST: int = 64
 const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const BodyShadowsScript := preload("res://gameplay/feel/body_shadows.gd")
 const StirsScript := preload("res://gameplay/feel/stirs.gd")
 const SpotStirsScript := preload("res://gameplay/feel/spot_stirs.gd")
@@ -218,6 +219,9 @@ var blockers: LightBlockersScript = LightBlockersScript.new()
 ## The bodies' shadows (atmosphere C; null with spell light off, or "Shadows" off once faded out),
 ## under every body. Read only.
 var shadows: BodyShadowsScript = null
+## The bodies near the views this frame (Feel's, gathered before `step`; null: every open body), which
+## the blockers and the shadows walk instead of the whole table.
+var near: NearBodiesScript = null
 
 ## The world's stirs (atmosphere E): the shots' wake and the blasts' push, worked out once a frame
 ## (`step_stirs`) for what takes notice of them: the room's lights (`spot_stirs`), the ground cover
@@ -534,14 +538,14 @@ func step(now: float, table: ActorsScript = null) -> void:
 		carried_lights.step(table, now)
 		light.light_carried(carried_lights.rows, carried_lights.count)
 		# With "Shadows" off the light is handed no blockers (`set_shadows`) and none are read.
-		if shadows != null and blockers.step(table, now):
+		if shadows != null and blockers.step(table, now, near):
 			light.set_blockers(blockers.boxes, blockers.bodies, blockers.count)
 		spot_stirs.step(light, stirs, now)
 	if shadows != null:
 		shadows.begin_lights()
 		shadows.add_lights(light.spot_rows(), light.spot_count(), SpellLightScript.SPOT_ROW_STRENGTH, _no_owners)
 		shadows.add_lights(carried_lights.rows, carried_lights.count, SpellLightScript.SPOT_ROW_STRENGTH, carried_lights.owners)
-		shadows.step_in(table, now, seen, blockers)
+		shadows.step_in(table, now, seen, blockers, near)
 	_step_mists(now, seen)
 	_free_faded()
 

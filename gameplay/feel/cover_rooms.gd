@@ -29,6 +29,7 @@ extends Node2D
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
@@ -36,6 +37,10 @@ const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 const CoverReachScript := preload("res://gameplay/feel/cover_reach.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
+## How far round the picture a switched-off view is still stepped (world px): far past where the rooms
+## are shown again (`unseen_rooms.gd`'s MARGIN) and where cover gives off motes (`CoverMotes.VIEW_MARGIN`),
+## so a view is stepped for many frames before it can be shown, and rests only out of sight (`step`).
+const REST_MARGIN: float = 640.0
 
 ## The bus and the registry (Feel's).
 var events: EventsScript = null
@@ -62,6 +67,9 @@ var _reach_version: int = -1
 ## By piece number, a view waiting for its frame (`later`): [its template's id, its place, its
 ## mirroring (`PieceShape.MIRROR_X`, `MIRROR_Y`)].
 var _waiting: Dictionary = {}
+## The bodies near the views this frame (Feel's, gathered before `step`; null: every open body), the
+## only ones the first view finds.
+var near: NearBodiesScript = null
 
 
 ## Views drawn at `z` (Feel's MARK_Z).
@@ -159,7 +167,7 @@ func _on_cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Ar
 ## every other view with cover draws with them.
 func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, pool: MotesScript = null, view: Rect2 = Rect2(), stirs_version: int = -1, hand_stirs: Callable = Callable()) -> void:
 	var lead: CoverScript = first()
-	lead.find(table, focus)
+	lead.find(table, focus, near)
 	# The bodies found sorted to the views whose cells they can walk, once for all (perf plan F3).
 	if flats_version() != _reach_version:
 		_reach_version = flats_version()
@@ -167,9 +175,15 @@ func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, 
 	_reach.sort(lead.found_bodies(), lead.found_count())
 	lead.walk_only(_reach.bodies, 0, _reach.counts[EventsScript.FIRST_ROOM])
 	lead.draw(now, pool, view, stirs_version, hand_stirs)
+	# A view switched off whose cells lie far from the picture and that no body found walks rests (the
+	# performance pass of 2026-12-13: a run's world has a view for every piece ever laid).
+	var far: Rect2 = view.grow(REST_MARGIN) if view.has_area() else Rect2()
 	for number in range(1, _views.size()):
 		var other: CoverScript = _views[number]
 		if other.layout != null and not other.batches().is_empty():
+			if far.has_area() and _reach.counts[number] == 0 and other.rests_outside(far):
+				other.rest_with(lead.bodies(), lead.body_count(), now, stirs_version, hand_stirs)
+				continue
 			other.walk_only(_reach.bodies, number * CoverScript.BODIES, _reach.counts[number])
 			other.step_with(lead.bodies(), lead.body_count(), now, pool, view, stirs_version, hand_stirs, lead.found_box())
 	lights.begin()

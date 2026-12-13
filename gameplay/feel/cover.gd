@@ -57,6 +57,7 @@ const BatchesScript := preload("res://core/projectiles/batches.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const CoverMotesScript := preload("res://gameplay/feel/cover_motes.gd")
 const CoverFlatScript := preload("res://gameplay/feel/cover_flat.gd")
@@ -415,10 +416,11 @@ func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, 
 
 ## `step` in two: the bodies found first (`find`, its `table` and `focus`; read by `found_bodies`),
 ## then the frame drawn (`draw`, the rest of its arguments), so Feel's rooms can sort the bodies
-## found to the views between (`cover_reach.gd`, `walk_only`).
-func find(table: ActorsScript = null, focus: Vector2 = Vector2.INF) -> void:
+## found to the views between (`cover_reach.gd`, `walk_only`). With `near` (Feel's bodies near the
+## views, `near_bodies.gd`) only its bodies are looked at: one far out of sight bends and walks nothing.
+func find(table: ActorsScript = null, focus: Vector2 = Vector2.INF, near: NearBodiesScript = null) -> void:
 	_bodies_due = false
-	_find_bodies(table, focus)
+	_find_bodies(table, focus, near)
 
 
 func draw(now: float, pool: MotesScript = null, view: Rect2 = Rect2(), stirs_version: int = -1, hand_stirs: Callable = Callable()) -> void:
@@ -469,6 +471,27 @@ func step_with(found: PackedVector2Array, count: int, now: float, pool: MotesScr
 	_due_found = PackedVector2Array()
 	_take_found(found, count)
 	_draw_frame(now, pool, view, stirs_version, hand_stirs)
+	_let_walk_go()
+
+
+## True while this view is switched off, has been stepped so at least once (`_held`), and its cells
+## lie wholly outside `far` (Feel's rooms' box well round the picture, `cover_rooms.gd`): it may rest
+## (`rest_with`) instead of being stepped, as nothing of it can be seen or given off near a view.
+func rests_outside(far: Rect2) -> bool:
+	return layout != null and _held and not is_visible_in_tree() and not far.intersects(layout.rect())
+
+
+## A frame at rest (`rests_outside`, and no body found walks its cells): only the bodies found are
+## kept for when it is shown again (`_on_visibility_changed`), as a switched-off `step_with` keeps
+## them, with the clock `now` and the stirs it would hand then; its motes owed and the walk wait for
+## its next step.
+func rest_with(found: PackedVector2Array, count: int, now: float, stirs_version: int = -1, hand_stirs: Callable = Callable()) -> void:
+	_due_found = found
+	_due_count = count
+	_bodies_due = true
+	_now = now
+	_held_stirs_version = stirs_version
+	_held_hand_stirs = hand_stirs
 	_let_walk_go()
 
 
@@ -602,17 +625,18 @@ func _on_visibility_changed() -> void:
 
 ## The bodies of `table` nearest `focus`, at most `BODIES`, into `_near_at` (in the order found: by
 ## actor id, a nearer one taking the place of the farthest kept once they are full).
-func _find_bodies(actor_table: ActorsScript, focus: Vector2) -> void:
+func _find_bodies(actor_table: ActorsScript, focus: Vector2, near: NearBodiesScript = null) -> void:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	_near_count = 0
 	_found_box = NOWHERE
 	if table == null:
 		return
-	var open: int = table.open_ids(_ids)
+	var ids: PackedInt32Array = near.ids if near != null else _ids
+	var open: int = near.count if near != null else table.open_ids(_ids)
 	var farthest: int = 0
 	for n in open:
-		var body := table.node_of(_ids[n]) as Node2D
+		var body := table.node_of(ids[n]) as Node2D
 		if body == null or not body.is_inside_tree():
 			continue
 		var at: Vector2 = body.global_position

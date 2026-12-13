@@ -21,6 +21,7 @@ extends RefCounted
 const ActorsScript := preload("res://core/actors/actors.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const MistScript := preload("res://gameplay/feel/mist.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 
 ## By actor id: the instance id of the body it hid (0: none).
 var _hid: PackedInt64Array = PackedInt64Array()
@@ -39,10 +40,10 @@ func _init() -> void:
 
 ## Once a frame: the bodies of `table` (null: none) and the mists `first` and `later` (each may be
 ## null or empty) hidden where `mask` hides, and shown again where it no longer does.
-func step(mask: UnseenMaskScript, table: ActorsScript, first: MistScript, later: Array[MistScript]) -> void:
+func step(mask: UnseenMaskScript, table: ActorsScript, first: MistScript, later: Array[MistScript], near: NearBodiesScript = null) -> void:
 	if mask == null:
 		return
-	_step_bodies(mask, table)
+	_step_bodies(mask, table, near)
 	var mists: int = later.size() + (1 if first != null else 0)
 	if mask.changes == _mists_laid and mists == _mists_count:
 		return
@@ -54,14 +55,18 @@ func step(mask: UnseenMaskScript, table: ActorsScript, first: MistScript, later:
 		_switch_mist(mask, mist)
 
 
-func _step_bodies(mask: UnseenMaskScript, actor_table: ActorsScript) -> void:
+func _step_bodies(mask: UnseenMaskScript, actor_table: ActorsScript, near: NearBodiesScript) -> void:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	if table == null or (mask.is_empty() and _hidden_count == 0):
 		return
-	var open: int = table.open_ids(_ids)
+	# Only the bodies near the views while the mask hides anything (one far away is found again as it
+	# comes near); every body once it hides nothing, so each one it hid is shown again.
+	var by_near: bool = near != null and not mask.is_empty()
+	var ids: PackedInt32Array = near.ids if by_near else _ids
+	var open: int = near.count if by_near else table.open_ids(_ids)
 	for at in open:
-		var id: int = _ids[at]
+		var id: int = ids[at]
 		var body := table.node_of(id) as Node2D
 		if body == null or not body.is_inside_tree():
 			continue

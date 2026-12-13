@@ -31,6 +31,7 @@ extends MultiMeshInstance2D
 const ActorsScript := preload("res://core/actors/actors.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const SHADER: Shader = preload("res://gameplay/feel/body_shadow.gdshader")
@@ -258,8 +259,9 @@ func step(table: ActorsScript, now: float, view: Rect2, blockers: LightBlockersS
 
 
 ## As `step`, for the bodies within VIEW_MARGIN of any of the views' boxes `seen` (each view's own,
-## not one box round them all; none: anywhere).
-func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, blockers: LightBlockersScript) -> void:
+## not one box round them all; none: anywhere). With `near` (Feel's bodies near the views,
+## `near_bodies.gd`, gathered by boxes at least as wide) only its bodies are looked at.
+func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, blockers: LightBlockersScript, near: NearBodiesScript = null) -> void:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	var delta: float = clampf(now - _last, 0.0, 0.25) if _last >= 0.0 else 0.0
@@ -271,7 +273,8 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 	for k in _light_count:
 		var span: float = _light_reach[k] + _light_at[k].distance_to(_light_from[k])
 		_light_near[k] = blockers.near(_light_at[k], span) if blockers != null and blockers.count > 0 else 0
-	var open: int = table.open_ids(_ids) if table != null else 0
+	var ids: PackedInt32Array = near.ids if near != null else _ids
+	var open: int = (near.count if near != null else table.open_ids(_ids)) if table != null else 0
 	var out: int = 0
 	_steps += 1
 	_index_lights()
@@ -284,7 +287,7 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 	# once here rather than asked of the batch at every row.
 	_make_room(open + before)
 	for at in open:
-		var id: int = _ids[at]
+		var id: int = ids[at]
 		var body := table.node_of(id) as Actor
 		if body == null:
 			continue

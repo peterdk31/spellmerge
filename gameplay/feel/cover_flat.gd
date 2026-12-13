@@ -58,14 +58,14 @@ var _depths: Image = null
 var _depths_upload: TextureUpload = TextureUpload.new()
 var _depths_texture: ImageTexture = null
 var _shape_dirty: bool = false
-## The cells it can draw in (the GPU's fill, the owner's report of 2026-12-13: a room's whole rect
-## shaded for a few puddles): the box of every cell written since the lay (its state, the mark it left
-## or its neighbours changed; never shrunk, so a mark fading draws to its end). A cell
-## never written shows the rest state, with no mark and no drawn neighbour, and the shader discards
-## all of it (the floor's `cover_flat.gdshader`: a cell not drawn draws only a bend toward drawn
-## neighbours or the mark its last state left), so the sprite's region is cut to the box: the same pixels drawn, the rest never shaded.
-## The whole grid when the rest state draws or leaves a mark. Its corners (cells; `_box_to` past the
-## last), and whether the region wants fitting to it at the next `hand`.
+## The cells it can draw in (the GPU's fill, the owner's report of 2026-12-13: a room's whole rect was
+## shaded for a few puddles). A cell never written since the lay shows the rest state, with no mark
+## and no drawn neighbour, and `cover_flat.gdshader` discards all of it (a cell not drawn draws only a
+## bend toward drawn neighbours or the mark its last state left; its neighbours are written as it
+## changes). So the sprite's region is cut to the box of the cells written (never shrunk, so a mark
+## fading draws to its end): the same pixels drawn, the rest never shaded; the whole grid when the
+## rest state draws or leaves a mark. The box's corners (cells; `_box_to` past the last), and whether
+## the region wants fitting to it at the next `hand`.
 var _box_from: Vector2i = Vector2i.ZERO
 var _box_to: Vector2i = Vector2i.ZERO
 var _box_moved: bool = false

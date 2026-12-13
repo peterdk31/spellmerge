@@ -711,8 +711,8 @@ func set_ambient(to: float, dark: Color = Color.WHITE) -> void:
 ## `count` rooms of `rects` (each a world rectangle: x0, y0, x1, y1) and `tints` (each the hue its
 ## light leans toward, and how far), MAX_TINTS long each; a world pixel in a room's rectangle has its
 ## dark and the light on it lean toward its hue (`light_apply.gdshader`). This node knows nothing of
-## rooms. Set only when a tint changes.
-## The apply pass is handed only those whose tint reaches a view drawn (`_hand_tints`, again each
+## rooms. Set only when a tint changes. The apply pass is handed only those whose tint reaches a view
+## drawn (`_hand_tints`, again each
 ## frame as the views move): a tint whose rectangle and edge bands stand off every view changes no
 ## pixel drawn, so each pixel's loop over the tints is as short as the rooms in view (the GPU's work,
 ## the owner's report of 2026-12-13: the open world's rooms entered are many).
@@ -733,10 +733,11 @@ func _hand_tints() -> void:
 		var rect: Vector4 = _tint_rects_all[k]
 		if _tint_views > 0 and not _reaches_a_view(rect):
 			continue
+		# Written only when changed: the material shares the array handed, so a write copies it.
 		if _tint_rects[shown] != rect or _tint_hues[shown] != _tint_hues_all[k]:
 			_tints_handed = -1
-		_tint_rects[shown] = rect
-		_tint_hues[shown] = _tint_hues_all[k]
+			_tint_rects[shown] = rect
+			_tint_hues[shown] = _tint_hues_all[k]
 		shown += 1
 	if shown == _tints_handed:
 		return

@@ -32,9 +32,9 @@ const PLACED_META: StringName = &"art_mirrored"
 const ON_WALL: float = 0.5
 
 ## By a template's scene and mirroring (`_key`): what `place` moved in the first layout of it put, as
-## [the moved things' paths from the layout, how far each moved], replayed on every later one (a world
+## [the moved things' paths from the layout, how far each moved, their classes], replayed on every later one (a world
 ## lays a template's pieces alike, and lays a piece again round the players: open-world OW10c, the
-## laying's dips). A layout a path no longer finds is put the whole way.
+## laying's dips). A layout where a path finds no thing, or one of another class, is put the whole way.
 static var _moves: Dictionary = {}
 
 
@@ -57,7 +57,10 @@ static func place(layout_root: Node) -> bool:
 	var steps := PackedVector2Array()
 	_put(piece, piece, Transform2D.IDENTITY, PieceShape.of(piece), _own_walls(piece), mirror, paths, steps)
 	if key != "":
-		_moves[key] = [paths, steps]
+		var classes := PackedStringArray()
+		for path: NodePath in paths:
+			classes.append(piece.get_node(path).get_class())
+		_moves[key] = [paths, steps, classes]
 	return true
 
 
@@ -68,16 +71,17 @@ static func _key(piece: Node2D, mirror: int) -> String:
 
 
 ## The kept moves (`_moves`' entry, empty: none) made on `piece`. False when there are none or a path
-## finds no thing (then nothing is moved).
+## finds no thing or one of another class (then nothing is moved).
 static func _replay(piece: Node2D, kept: Array) -> bool:
 	if kept.is_empty():
 		return false
 	var paths: Array[NodePath] = kept[0]
 	var steps: PackedVector2Array = kept[1]
+	var classes: PackedStringArray = kept[2]
 	var items: Array[Node2D] = []
-	for path: NodePath in paths:
-		var item := piece.get_node_or_null(path) as Node2D
-		if item == null:
+	for at in paths.size():
+		var item := piece.get_node_or_null(paths[at]) as Node2D
+		if item == null or item.get_class() != classes[at]:
 			return false
 		items.append(item)
 	for at in items.size():

@@ -185,8 +185,8 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 
 
 ## The pieces `held` says (by piece, 1 held) kept unlaid from now on (see the class doc): a held
-## piece's count set to unlaid, and a staged one leaves its stages. True when that unlaid a piece laid
-## or placed.
+## piece's count set to unlaid, and a staged one leaves its stages. True when that unlaid a piece laid,
+## placed or built ahead (a laying lets its layout go).
 func hold(held: PackedByteArray) -> bool:
 	_held = held.duplicate()
 	var changed: bool = false
@@ -195,7 +195,8 @@ func hold(held: PackedByteArray) -> bool:
 			out_ticks[piece] = UNLAY_TICKS
 			changed = true
 	if is_held(staged):
-		changed = changed or stage != STAGE_BUILT
+		# Placed or built ahead: its layout goes at the next laying.
+		changed = true
 		_unstage()
 	return changed
 
@@ -308,7 +309,7 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 	if not changed and wait == 0:
 		# One stage of one piece a laying: the staged piece's next, else an early lay or a free begun
 		# (when both wait, the kind not begun last).
-		if early != NONE and freed != NONE:
+		if staged == NONE and early != NONE and freed != NONE:
 			if freed_last:
 				freed = NONE
 			else:

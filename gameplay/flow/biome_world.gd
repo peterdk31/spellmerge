@@ -283,7 +283,8 @@ func lay_pieces(want: PackedByteArray, force: bool = false, placed: PackedByteAr
 ## Piece `piece`'s layout built ahead, off the tree, for its placing (`lay_pieces`' `ahead`; NONE: none
 ## kept). Nothing is told and nothing of the game sees it until it is placed.
 func _build_ahead(piece: int) -> void:
-	if piece == _ahead and (piece == NONE or is_instance_valid(_ahead_node)):
+	if piece == _ahead:
+		# Kept (or none can be built: the registry lacks its template).
 		return
 	_drop_ahead()
 	if piece == NONE:

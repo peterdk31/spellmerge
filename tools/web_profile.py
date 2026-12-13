@@ -117,7 +117,7 @@ def press(chrome: websmoke.Chrome, session: str, keys: list[str]) -> None:
 
 def run(build: Path, page_args: list[str], start: str | None, until: str, timeout: float,
         out: Path | None, interval_us: int, binary: str, press_at: str | None = None,
-        keys: list[str] | None = None) -> int:
+        keys: list[str] | None = None, done: str | None = None) -> int:
     server, url = websmoke.serve(build, page_args)
     data_dir = tempfile.mkdtemp(prefix="webprofile-")
     chrome = websmoke.Chrome(binary, data_dir)
@@ -150,14 +150,19 @@ def run(build: Path, page_args: list[str], start: str | None, until: str, timeou
             if not profiling and start is not None and start in text:
                 chrome.send("Profiler.start", session=session)
                 profiling = True
+                start = None
                 print("WEB PROFILE: started", flush=True)
             elif profiling and until in text:
                 profile = chrome.send("Profiler.stop", session=session)["profile"]
+                profiling = False
                 if out:
                     out.write_text(json.dumps(profile))
                 for line in report(profile):
                     print(line)
                 status = 0
+                if done is None:
+                    break
+            if status == 0 and done is not None and done in text:
                 break
         else:
             print(f"WEB PROFILE: no line holding {until!r} within {timeout:.0f} s")
@@ -178,6 +183,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("build", type=Path, help="the exported web build's folder (index.html)")
     ap.add_argument("--from", dest="start", help="start sampling at the first console line holding this")
     ap.add_argument("--until", default="DONE", help="stop at the first console line holding this")
+    ap.add_argument("--done", help="after sampling, keep echoing the console until a line holds this "
+                    "(the run's later lines: `--profile`'s table)")
     ap.add_argument("--timeout", type=float, default=900.0)
     ap.add_argument("--out", type=Path, help="save the profile (.cpuprofile, opens in Chrome's DevTools)")
     ap.add_argument("--interval", type=int, default=500, help="sampling interval in microseconds")
@@ -196,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
         if unknown or not press_at:
             ap.error(f"--press takes TEXT=KEYS, keys from {', '.join(KEYS)}")
     return run(args.build, page_args, args.start, args.until, args.timeout, args.out, args.interval, binary,
-               press_at, keys)
+               press_at, keys, args.done)
 
 
 if __name__ == "__main__":

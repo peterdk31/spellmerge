@@ -226,6 +226,23 @@ func test_a_layout_is_put_once() -> void:
 	layout.free()
 
 
+## A template's moves are worked out once and replayed (open-world OW10c, the laying's dips): a second
+## layout of a template in each mirroring is put exactly as the first, node for node.
+func test_a_templates_moves_are_replayed_alike() -> void:
+	for room: RoomBase in _templates():
+		for mirror: int in PieceShape.MIRRORINGS:
+			var first := room.build() as Node2D
+			var second := room.build() as Node2D
+			for layout: Node2D in [first, second]:
+				layout.set_meta(PieceShape.GROUND_MIRROR_META, Vector2i(mirror & 1, (mirror >> 1) & 1))
+				MirroredArtScript.place(layout)
+			for node: Node in first.find_children("*", "Node2D", true, false):
+				var twin := second.get_node_or_null(first.get_path_to(node)) as Node2D
+				check(twin != null and twin.position == (node as Node2D).position, "%s mirrored %d: %s put alike" % [room.id, mirror, first.get_path_to(node)])
+			first.free()
+			second.free()
+
+
 ## Only the art moves: the collision, places and zones its readers mirror stay the template's, and so
 ## does every node of an unmirrored room.
 func test_only_a_mirrored_rooms_art_moves() -> void:

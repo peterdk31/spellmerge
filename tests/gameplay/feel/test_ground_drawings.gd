@@ -94,6 +94,51 @@ func test_the_least_used_drawing_is_let_go_first() -> void:
 	check_equal(drawings.kept_bytes(), 0, "forgotten")
 
 
+## Ranked (`rank_of`: its pieces' distance from the wizards), the kept drawing ranked farthest is let
+## go first, however recently used (the frame-dips task of 2026-12-13: the look-ahead's ring holds
+## more than KEEP_BYTES, and letting the oldest go dropped the near drawings done first).
+func test_ranked_the_farthest_drawing_is_let_go_first() -> void:
+	var drawings: DrawingsScript = DrawingsScript.new()
+	drawings.ahead = false
+	var ranks: Dictionary = {"a": 100.0, "b": 900.0, "c": 400.0, "d": 50.0}
+	drawings.rank_of = func(key: String) -> float: return float(ranks.get(key, INF))
+	var third := PackedByteArray()
+	third.resize(DrawingsScript.KEEP_BYTES / 3)
+	for key: String in ["a", "b", "c"]:
+		drawings._keep(key, {"floor": third})
+	drawings.touch("b")
+	drawings._keep("d", {"floor": third})
+	check(not drawings.is_kept("b"), "the farthest goes, used last or not")
+	check(drawings.is_kept("a") and drawings.is_kept("c") and drawings.is_kept("d"), "the nearer stay")
+
+
+## Ranked, the waiting drawing that starts next is the one ranked nearest now, whenever it was asked
+## (the frame-dips task of 2026-12-13: in the order asked, a run's start queued a ring of far pieces
+## ahead of the one a wizard reached a second later, drawn then on the game's thread).
+func test_ranked_the_nearest_waiting_drawing_starts_first() -> void:
+	if not _can_draw_ahead():
+		print("SKIP: no native module or no worker threads here; nothing is drawn ahead")
+		return
+	var spec: Dictionary = _spec()
+	var drawings: DrawingsScript = DrawingsScript.new()
+	var ranks: Dictionary = {}
+	drawings.rank_of = func(key: String) -> float: return float(ranks.get(key, 0.0))
+	# The first ones take every worker; the rest wait.
+	var most: int = DrawingsScript.AHEAD_MOST_WEB if OS.has_feature("web") else DrawingsScript.AHEAD_MOST
+	for at in most:
+		drawings.prepare("busy%d" % at, spec)
+	ranks["far"] = 900.0
+	ranks["near"] = 400.0
+	drawings.prepare("far", spec)
+	drawings.prepare("near", spec)
+	check_equal(drawings.next_queued(), "near", "the nearest first, though asked last")
+	ranks["far"] = 100.0
+	check_equal(drawings.next_queued(), "far", "ranked as it stands when a worker frees")
+	ranks["near"] = 100.0
+	check_equal(drawings.next_queued(), "far", "equals: in the order asked")
+	drawings.forget()
+
+
 func test_a_drawing_drawn_ahead_too_big_to_keep_is_not_drawn_ahead_again() -> void:
 	var drawings: DrawingsScript = DrawingsScript.new()
 	var half := PackedByteArray()

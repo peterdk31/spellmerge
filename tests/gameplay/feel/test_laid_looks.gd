@@ -115,6 +115,18 @@ func test_pieces_coming_near_together_are_prepared_nearest_first() -> void:
 	check_equal(order, [2, 1, 3, 4, 9] as Array[int], "nearest first")
 
 
+## A piece's distance squared from the nearest wizard as the look-ahead last read them (what a part
+## ranks its work by: `GroundLayout._rank_of`), INF before any and after a new world.
+func test_a_box_is_told_its_distance_from_the_wizards_last_read() -> void:
+	var looks: LaidLooksScript = _looks()
+	var box := Rect2(500.0, 0.0, 100.0, 100.0)
+	check_equal(looks.distance_squared(box), INF, "no wizards read yet")
+	looks.look_ahead(PackedVector2Array([Vector2(300.0, 50.0), Vector2(450.0, 50.0), Vector2(510.0, 50.0)]), 2)
+	check_equal(looks.distance_squared(box), 2500.0, "the nearest of the first `count` places")
+	looks.drop_all()
+	check_equal(looks.distance_squared(box), INF, "a new world: none")
+
+
 func test_a_piece_coming_near_a_wizard_is_prepared_once_until_it_goes_away() -> void:
 	var looks: LaidLooksScript = _looks()
 	var prepared: Array[int] = [0, 0]

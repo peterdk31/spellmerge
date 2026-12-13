@@ -144,3 +144,16 @@ func test_a_far_mouth_coming_near_is_read_at_once_and_steps_from_where_it_stood(
 	check_equal(looks.seal_of(mouth), 0, "nothing jumped")
 	looks.advance()
 	check_equal(looks.seal_of(mouth), 1, "it steps from where it stood")
+
+
+func test_places_not_gathered_for_this_world_read_every_mouth() -> void:
+	var grid: RoomGrid = _grid()
+	var near := NearPlacesScript.new()
+	# Gathered for no grid yet (a world laid since the last gather): every mouth read, each frame.
+	near.gather(null, _boxes(VIEW))
+	var looks: MouthLooksScript = _looks(grid, near)
+	check_equal(looks.first_on(0), 0, "the near place's mouth first")
+	check_equal(looks.first_on(1), 1, "then the far place's: the mouths kept in place order")
+	grid.set_sealed(1, true)
+	looks.step(0.0, grid)
+	check(looks.is_moving(), "the far place's mouth read at once")

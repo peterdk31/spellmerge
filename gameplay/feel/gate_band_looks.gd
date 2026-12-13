@@ -81,9 +81,10 @@ var _lamps: LampsLook = LampsLook.new()
 var _time: float = 0.0
 var _idle_step: int = -1
 var _sway_step: int = -1
-## How many near bands are vines (drawn again on the sway's steps) and how many are other gates (on
-## IDLE_FPS's).
+## How many near bands are standing vines (drawn again on the sway's steps; burnt away, nothing of
+## them moves at rest), and how many are other gates (drawn again on IDLE_FPS's).
 var _near_vines: int = 0
+var _near_idle: int = 0
 ## Feel's view boxes, updated by Feel each frame before this node steps (null: every band near).
 var view_boxes: ViewBoxesScript = null
 ## By band: 1 while near a view (drawn), 0 far; and how many are near (counted each step, `_gather_near`).
@@ -196,7 +197,7 @@ func advance(seconds: float) -> void:
 			_tell_dark(at)
 	var step: int = int(floorf(_time * IDLE_FPS))
 	var sway: int = int(floorf(_time * VinesLook.SWAY_FPS))
-	var idle: bool = step != _idle_step and _near_count > _near_vines
+	var idle: bool = step != _idle_step and _near_idle > 0
 	var swayed: bool = sway != _sway_step and _near_vines > 0
 	_idle_step = step
 	_sway_step = sway
@@ -216,6 +217,7 @@ func _gather_near() -> bool:
 	var changed: bool = false
 	var count_now: int = 0
 	var vines_now: int = 0
+	var idle_now: int = 0
 	var all_near: bool = view_boxes == null or view_boxes.is_empty()
 	for at in _gate.size():
 		var now: int = 1 if all_near or view_boxes.intersects(_area[at], NEAR_MARGIN) else 0
@@ -223,10 +225,14 @@ func _gather_near() -> bool:
 			_near[at] = now
 			changed = true
 		count_now += now
-		if _gate[at] == GateRule.GATE_VINES:
+		if _gate[at] != GateRule.GATE_VINES:
+			idle_now += now
+		elif _burn[at] < 1.0:
+			# Burnt away the vines no longer sway: nothing of them changes at rest.
 			vines_now += now
 	_near_count = count_now
 	_near_vines = vines_now
+	_near_idle = idle_now
 	return changed
 
 

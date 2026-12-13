@@ -93,8 +93,8 @@ var _ash: PackedVector2Array = PackedVector2Array()
 var _pieces: int = 0
 var _rest: PackedFloat64Array = PackedFloat64Array()
 var _belly: PackedFloat64Array = PackedFloat64Array()
-## A draw's rows for one strand (scratch, sized at lay): each piece's place along (`along_at`) and
-## whether it is still there (`_kept`).
+## A draw's rows (scratch, sized at lay), by strand and piece as `_rest`: each piece's place along
+## (`along_at`) and whether it is still there (`_kept`), filled once a draw.
 var _row_v: PackedFloat64Array = PackedFloat64Array()
 var _row_kept: PackedByteArray = PackedByteArray()
 
@@ -143,8 +143,8 @@ func _lay_rows() -> void:
 	var strands: int = BACK + FRONT
 	_rest.resize(strands * _pieces)
 	_belly.resize(strands * _pieces)
-	_row_v.resize(_pieces)
-	_row_kept.resize(_pieces)
+	_row_v.resize(strands * _pieces)
+	_row_kept.resize(strands * _pieces)
 	for s in strands:
 		u = -ROOT * 0.5
 		for i in _pieces:
@@ -167,17 +167,17 @@ func _fill_rows(s: int, burn: float, time: float) -> void:
 		var v: float = _rest[base + i] + sway * _belly[base + i]
 		if curling:
 			v += _curl_at(s, u, burn) * 3.0
-			_row_kept[i] = 1 if _kept(s, u, burn) else 0
+			_row_kept[base + i] = 1 if _kept(s, u, burn) else 0
 		else:
-			_row_kept[i] = 1
-		_row_v[i] = snappedf(clampf(v, 0.0, _depth), ART)
+			_row_kept[base + i] = 1
+		_row_v[base + i] = snappedf(clampf(v, 0.0, _depth), ART)
 		u += STEP
 
 
 ## Strand `s`'s rows as they are filled (tests: each equals `along_at` and `_kept`).
 func rows_of(s: int, burn: float, time: float) -> Array:
 	_fill_rows(s, burn, time)
-	return [PackedFloat64Array(_row_v), PackedByteArray(_row_kept)]
+	return [_row_v.slice(s * _pieces, (s + 1) * _pieces), _row_kept.slice(s * _pieces, (s + 1) * _pieces)]
 
 
 ## Draws the vines on `canvas` burnt `burn` (0 standing ... 1 gone), at `time` seconds (their sway).
@@ -191,12 +191,12 @@ func draw(canvas: CanvasItem, burn: float, time: float) -> void:
 	if standing > 0.0:
 		canvas.draw_rect(_floor, Color(outline, 0.28 * standing))
 	_draw_ash(canvas, burn)
-	if standing > 0.0:
-		for s in range(BACK, BACK + FRONT):
-			_fill_rows(s, burn, stepped)
-			_draw_strand(canvas, s, burn, PASS_SHADOW)
 	for s in BACK + FRONT:
 		_fill_rows(s, burn, stepped)
+	if standing > 0.0:
+		for s in range(BACK, BACK + FRONT):
+			_draw_strand(canvas, s, burn, PASS_SHADOW)
+	for s in BACK + FRONT:
 		_draw_strand(canvas, s, burn, PASS_OUTLINE)
 		_draw_strand(canvas, s, burn, PASS_BODY)
 		_draw_strand(canvas, s, burn, PASS_DRESS)
@@ -282,9 +282,10 @@ func _draw_strand(canvas: CanvasItem, s: int, burn: float, pass_kind: int) -> vo
 	var shadow := Color(outline, 0.35)
 	var line := Color(outline, fade)
 	var u: float = -ROOT * 0.5
+	var base: int = s * _pieces
 	for index in _pieces:
-		if _row_kept[index] != 0:
-			var v: float = _row_v[index]
+		if _row_kept[base + index] != 0:
+			var v: float = _row_v[base + index]
 			var body := Rect2(_floor.position + _across * u + _along * (v - thick * 0.5), size)
 			match pass_kind:
 				PASS_SHADOW:

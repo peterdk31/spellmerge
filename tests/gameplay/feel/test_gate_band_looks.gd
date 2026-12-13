@@ -195,6 +195,15 @@ func test_near_vines_at_rest_are_drawn_again_only_on_their_sway_s_steps() -> voi
 	var sway_fps: float = load("res://gameplay/feel/gate_vines_look.gd").SWAY_FPS
 	var redraws: int = looks.redraws_asked - asked
 	check(redraws >= int(sway_fps * 2.0) - 1 and redraws <= int(sway_fps * 2.0), "two seconds at rest: a redraw a sway step, not IDLE_FPS's (%d)" % redraws)
+	_tell(GateRule.GATE_VINES, 1)
+	looks.advance(LooksScript.BURN_SECONDS * 2.0)
+	for frame in 60:
+		looks.advance(1.0 / 60.0)
+	check(not looks.is_moving(), "burnt and settled")
+	asked = looks.redraws_asked
+	for frame in 120:
+		looks.advance(1.0 / 60.0)
+	check_equal(looks.redraws_asked, asked, "burnt away, the vines no longer sway: no redraw at rest")
 	_tell(GateRule.GATE_HOLE, 0)
 	looks.advance(0.0)
 	asked = looks.redraws_asked

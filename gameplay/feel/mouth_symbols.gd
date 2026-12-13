@@ -27,6 +27,12 @@ extends Node2D
 ## **Smooth** (docs/STYLE.md): a biome laid (a new one, a restore's) and the rooms done told again
 ## after a restore are drawn as they stand. Whole pixels; nothing fades.
 ##
+## **Far mouths** (the owner, 2026-12-13: "Yes, throttle them"): with Feel's near places
+## (`near_places.gd`), the signs on a place near a view are read every frame (what they want: shown,
+## done), those on a far place only on its turn (once in `NearPlaces.EVERY` frames); between reads a
+## sign steps toward what it wanted when last read. A sign that comes near is read that frame and
+## steps on from where it is, never jumping (a sign only rises with a wizard near, so far ones are down).
+##
 ## A child of Feel, top level (world space), over the mouths' looks and under the bodies. Feel steps it
 ## once a frame (`step`).
 
@@ -34,6 +40,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const MouthLooksScript := preload("res://gameplay/feel/mouth_looks.gd")
 const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
 ## Over the mouths' looks (1), under the bodies.
 const Z: int = 2
@@ -56,6 +63,8 @@ const DONE_LIGHT: float = 0.5
 ## The pieces (Feel's room hearing: each room's kind) and the mouths (Feel's mouth looks).
 var pieces: RoomHearingScript = null
 var mouths: MouthLooksScript = null
+## The places near the views (Feel's, gathered a frame; null: every sign read every frame).
+var near_places: NearPlacesScript = null
 
 ## By mouth: its symbol's pixels (empty: tells nothing), shades, box corner (world pixels), the
 ## mouth's middle, and the rows shown now.
@@ -80,11 +89,23 @@ var _read_again: int = 0
 var _lights: Array[Marker2D] = []
 ## What each mouth wants this frame (1: shown).
 var _near: PackedByteArray = PackedByteArray()
+## By mouth: the rows and the done look's stage it wanted when last read (`_see`).
+var _want_rows: PackedInt32Array = PackedInt32Array()
+var _want_done: PackedInt32Array = PackedInt32Array()
+## Where this machine's wizards stand this frame (the first `_wizards`) and the place each is on.
+var _wizard_at: PackedVector2Array = PackedVector2Array()
+var _wizard_on: PackedInt32Array = PackedInt32Array()
+var _wizards: int = 0
 ## The mouths read last: how many and the world they were found in (`RoomHearing.world`).
 var _read_mouths: int = -1
 var _read_world: int = -1
 var _read_places: int = -1
 var _clock: float = 0.0
+
+
+func _init() -> void:
+	_wizard_at.resize(ActorsScript.SEATS)
+	_wizard_on.resize(ActorsScript.SEATS)
 
 
 func _ready() -> void:
@@ -144,10 +165,10 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid) ->
 		advance()
 
 
-## True while a symbol still rises or sinks.
+## True while a symbol still rises or sinks (toward what it wanted when last read).
 func is_moving() -> bool:
 	for mouth in _rows.size():
-		if _rows[mouth] != _wanted(mouth) or _done[mouth] != _done_wanted(mouth):
+		if _rows[mouth] != _want_rows[mouth] or _done[mouth] != _want_done[mouth]:
 			return true
 	return false
 
@@ -157,8 +178,8 @@ func advance() -> void:
 	for mouth in _rows.size():
 		var was: int = _rows[mouth]
 		var was_done: int = _done[mouth]
-		_rows[mouth] += signi(_wanted(mouth) - _rows[mouth])
-		_done[mouth] += signi(_done_wanted(mouth) - _done[mouth])
+		_rows[mouth] += signi(_want_rows[mouth] - _rows[mouth])
+		_done[mouth] += signi(_want_done[mouth] - _done[mouth])
 		if _rows[mouth] != was or _done[mouth] != was_done:
 			# Its light dims and brightens with its rows (made again only while a sign moves).
 			_light(mouth)
@@ -190,6 +211,8 @@ func _settle_done() -> void:
 	for mouth in _done.size():
 		var wanted: int = _done_wanted(mouth)
 		var rows: int = _rows[mouth] if _waits_on[mouth] < 0 else _wanted(mouth)
+		_want_done[mouth] = wanted
+		_want_rows[mouth] = _wanted(mouth)
 		if _done[mouth] != wanted or _rows[mouth] != rows:
 			# A secret room's sign found or lost by the restore is drawn as it stands too.
 			_done[mouth] = wanted
@@ -199,11 +222,28 @@ func _settle_done() -> void:
 
 
 ## Whether one of this machine's wizards stands within SHOW_REACH of each mouth or on its bridge, and
-## not inside the room it leads into (that tells nothing new); with none here, anyone's.
-func _see(actor_table: ActorsScript, seats_here: int, grid: RoomGrid) -> void:
+## not inside the room it leads into (that tells nothing new); with none here, anyone's. With
+## `near_places`, only the mouths of the places due this frame (all of them when `every`), each
+## one's wanted rows and done look read with it.
+func _see(actor_table: ActorsScript, seats_here: int, grid: RoomGrid, every: bool = false) -> void:
+	_find_wizards(actor_table, seats_here, grid)
+	if every or near_places == null or mouths == null or mouths.found_places() != near_places.near.size():
+		for mouth in _rows.size():
+			_see_mouth(mouth)
+		return
+	var near: PackedByteArray = near_places.near
+	var turn: int = near_places.turn
+	for place in near.size():
+		if near[place] != 0 or place % NearPlacesScript.EVERY == turn:
+			for mouth in range(mouths.first_on(place), mouths.first_on(place + 1)):
+				_see_mouth(mouth)
+
+
+## Where this machine's wizards stand (`_wizard_at`, `_wizard_on`; none without `actor_table`).
+func _find_wizards(actor_table: ActorsScript, seats_here: int, grid: RoomGrid) -> void:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
-	_near.fill(0)
+	_wizards = 0
 	if table == null:
 		return
 	# With no seat here that has a wizard (a recording, a machine waiting for its seat), everyone's
@@ -220,13 +260,23 @@ func _see(actor_table: ActorsScript, seats_here: int, grid: RoomGrid) -> void:
 		var body := table.node_of(table.home_of_seat(seat)) as Node2D
 		if body == null or not is_instance_valid(body) or not body.is_inside_tree():
 			continue
-		var at: Vector2 = body.global_position
-		var on: int = grid.place_at(at) if grid != null else RoomGrid.NO_PLACE
-		for mouth in _middle.size():
-			if on != RoomGrid.NO_PLACE and on == mouths.room_of(mouth):
-				continue
-			if at.distance_to(_middle[mouth]) <= SHOW_REACH or (on != RoomGrid.NO_PLACE and on == _walkway[mouth]):
-				_near[mouth] = 1
+		_wizard_at[_wizards] = body.global_position
+		_wizard_on[_wizards] = grid.place_at(body.global_position) if grid != null else RoomGrid.NO_PLACE
+		_wizards += 1
+
+
+## Mouth `mouth` read: whether a wizard is near it, and what it wants.
+func _see_mouth(mouth: int) -> void:
+	_near[mouth] = 0
+	for w in _wizards:
+		var on: int = _wizard_on[w]
+		if on != RoomGrid.NO_PLACE and on == mouths.room_of(mouth):
+			continue
+		if _wizard_at[w].distance_to(_middle[mouth]) <= SHOW_REACH or (on != RoomGrid.NO_PLACE and on == _walkway[mouth]):
+			_near[mouth] = 1
+			break
+	_want_rows[mouth] = _wanted(mouth)
+	_want_done[mouth] = _done_wanted(mouth)
 
 
 ## Every mouth's symbol from the mouths found (`mouths`), each on its bridge's side of its mouth; drawn
@@ -241,6 +291,8 @@ func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seat
 	_walkway.resize(found)
 	_rows.resize(found)
 	_near.resize(found)
+	_want_rows.resize(found)
+	_want_done.resize(found)
 	_tells_done.resize(found)
 	_waits_on.resize(found)
 	_done.resize(found)
@@ -261,10 +313,10 @@ func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seat
 			_waits_on[mouth] = pieces.end_room(_walkway[mouth], secret_end)
 		var walkway: Rect2 = grid.place_rect(_walkway[mouth]) if grid != null and _walkway[mouth] != RoomGrid.NO_PLACE else Rect2()
 		_at[mouth] = corner_beside(area, grid.place_rect(room) if grid != null else Rect2(), walkway)
-	_see(table, seats_here, grid)
+	_see(table, seats_here, grid, true)
 	for mouth in found:
-		_rows[mouth] = _wanted(mouth)
-		_done[mouth] = _done_wanted(mouth)
+		_rows[mouth] = _want_rows[mouth]
+		_done[mouth] = _want_done[mouth]
 	for light in _lights:
 		if light != null:
 			light.queue_free()

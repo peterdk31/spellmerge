@@ -32,6 +32,10 @@ extends RefCounted
 ## again when something was made anew: the dark's stages laid, the places the motes are drawn by,
 ## the marks' layers, the cover's rooms, or a layout handed over.
 ##
+## **Far places** (the performance pass of 2026-12-13): with Feel's near places (`near_places.gd`,
+## a margin far past MARGIN), a place far from every view is out of view, so it is off without asking
+## the dark, and its secret way's fade is written only once it comes near (it is off until then).
+##
 ## **Dimmed** (run loop RL10, the owner, 2026-12-02): a room not entered that is not the void (not a
 ## secret room still hidden) is drawn under the dark's dim (`UnseenDark.is_dim`): its layout, its
 ## floor marks and its cover on, its motes' chunks off (the void's do not drift over it either: it
@@ -43,6 +47,7 @@ const MarksScript := preload("res://gameplay/feel/marks.gd")
 const MoteRegionsScript := preload("res://gameplay/feel/mote_regions.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
 ## A place's drawing: on, or off (a hidden secret way's too, its layout with the rest: its floor in
 ## the doorway it leaves from would show past that room's lip as a doorway a free socket has not;
@@ -68,6 +73,8 @@ var _regions: MoteRegionsScript = null
 ## The places' wanted states this frame (1: off), worked out in place.
 var _wanted: PackedByteArray = PackedByteArray()
 var _handed: int = 0
+## The places near the views (Feel's, gathered a frame; null: every place asked every frame).
+var near_places: NearPlacesScript = null
 
 
 ## Hear `room_built` on `events` for the rooms' layouts.
@@ -127,9 +134,13 @@ func step(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, marks: 
 	_wanted.resize(places)
 	var viewed: bool = seen != null and not seen.is_empty() and grid != null
 	var grid_places: int = grid.places() if grid != null else 0
+	# Far from every view (its margin is far past MARGIN): off, the dark not asked.
+	var near_now: PackedByteArray = near_places.near if viewed and near_places != null and near_places.near.size() == grid_places else PackedByteArray()
 	for place in places:
 		var want: int = SHOWN
-		if dark.covers_whole(place) or dark.build_of(place) == UnseenDarkScript.HIDDEN or (viewed and place < grid_places and not seen.intersects(grid.place_rect(place), MARGIN)):
+		if place < near_now.size() and near_now[place] == 0:
+			want = OFF
+		elif dark.covers_whole(place) or dark.build_of(place) == UnseenDarkScript.HIDDEN or (viewed and place < grid_places and not seen.intersects(grid.place_rect(place), MARGIN)):
 			want = OFF
 		elif dark.is_dim(place):
 			want = DIMMED
@@ -142,7 +153,8 @@ func step(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, marks: 
 		_hidden[place] = _wanted[place]
 		_switch(place, _wanted[place], marks, regions, cover)
 	for place in mini(places, _layouts.size()):
-		_fade(place, dark.way_shown(place))
+		if place >= near_now.size() or near_now[place] != 0:
+			_fade(place, dark.way_shown(place))
 
 
 ## Place `place`'s drawing switched to `state` (SHOWN, OFF, or DIMMED: all but its motes).

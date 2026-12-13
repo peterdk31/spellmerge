@@ -62,9 +62,12 @@ const LAY_DISTANCE: float = 1472.0
 ## 24 ticks of tests/benchmark/world_crossing.gd's walk, 16 px a tick, several times a wizard's walk,
 ## so a walk's pieces are mostly laid before they must be; see the class doc).
 const EARLY: float = 384.0
-## Ticks between two layings of a piece laid early or freed (`wait`; the class doc): more than a slow
-## frame plays, so no frame lays twice for them.
-const SPREAD_TICKS: int = 4
+## Ticks between two layings of a piece laid early or freed (`wait`; the class doc): a frame at 60 plays
+## one tick, so no such frame lays twice (a slow one playing two or three may). At 4 a piece took 12
+## ticks in its stages, and tests/benchmark/world_crossing.gd's walk (16 px a tick) reached 29 pieces
+## of seeds 0 to 2 before their stages were done, laid whole at once; at 2, 3 (the frame-dips task of
+## 2026-12-13). A wizard walks 1.5 px a tick, so it takes 256 ticks to cross the early band.
+const SPREAD_TICKS: int = 2
 ## Ticks a piece out of reach and asleep waits before it is freed (3 s at 60 ticks a second).
 const UNLAY_TICKS: int = 180
 ## A piece's stages (`stage`; the class doc): none, its layout built (coming), placed (coming), and its
@@ -83,7 +86,8 @@ const NONE: int = -1
 ## The pieces laid (`_laid`) are worked out from `out_ticks`, again whenever it was written since
 ## (`_follow_counts`: its hash, `_counts_hash`, not the one this left), and the pieces near (`_near_list`,
 ## `_near_count`) with `_near`.
-const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", &"_columns", &"_rows", &"_buckets", &"_near", &"_held", &"_kept", &"_laid", &"_counts_hash", &"_near_list", &"_near_count", &"_walk"]
+## `laid_whole` is a measure, never read by the game.
+const DERIVED: Array[StringName] = [&"_rects", &"_ends", &"_rooms", &"_origin", &"_columns", &"_rows", &"_buckets", &"_near", &"_held", &"_kept", &"_laid", &"_counts_hash", &"_near_list", &"_near_count", &"_walk", &"laid_whole"]
 
 ## By piece: ticks out of reach while asleep (UNLAY_TICKS or more: unlaid).
 var out_ticks: PackedInt32Array = PackedInt32Array()
@@ -95,6 +99,9 @@ var stage: int = STAGE_NONE
 ## True when the last piece begun in stages was freed: when an early lay and a free both wait, the
 ## other kind goes next, so neither keeps the other waiting.
 var freed_last: bool = false
+## How many unlaid pieces a step laid whole at once (wanted within LAY_DISTANCE, not laid in their
+## stages first; tests/benchmark/world_crossing.gd's count). A measure: not state.
+var laid_whole: int = 0
 
 var _rects: Array[Rect2] = []
 ## By bridge (piece minus `_rooms`): its two rooms.
@@ -289,7 +296,9 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 		var piece: int = _walk[at]
 		var ticks: int = out_ticks[piece]
 		if _near[piece] == 2 or (_near[piece] != 0 and ticks < UNLAY_TICKS):
-			changed = changed or ticks >= UNLAY_TICKS
+			if ticks >= UNLAY_TICKS:
+				changed = true
+				laid_whole += 1
 			out_ticks[piece] = 0
 		elif _near[piece] != 0:
 			if piece == staged:

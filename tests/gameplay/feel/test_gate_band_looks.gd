@@ -176,6 +176,12 @@ func test_the_vines_rows_lie_where_along_at_puts_each_piece_at_every_stage_of_th
 						var keep: bool = vines.call(&"_kept", s, u, burn)
 						if (kept[i] != 0) != keep or (keep and v[i] != float(vines.call(&"along_at", s, u, time, burn))):
 							wrong += 1
+						# Each piece's corner as the passes drew it before (`_row_at`, worked out once a draw).
+						var floor_rect: Rect2 = vines.get(&"_floor")
+						var thick: float = (vines.get(&"_thick") as PackedFloat32Array)[s]
+						var corner: Vector2 = floor_rect.position + (vines.get(&"_across") as Vector2) * u + (vines.get(&"_along") as Vector2) * (v[i] - thick * 0.5)
+						if keep and (vines.get(&"_row_at") as PackedVector2Array)[s * v.size() + i] != corner:
+							wrong += 1
 						pieces += 1
 						u += VinesScript.STEP
 						i += 1
@@ -224,6 +230,10 @@ func test_the_vines_are_drawn_on_a_layer_of_their_own_and_never_for_another_gate
 	check(layer != null and layer.get_parent() == looks, "the vines band has its layer, a child of the looks")
 	check(looks.vines_of(looks.index_of(GateRule.GATE_HOLE, 0)) == null, "a hole has none")
 	check(layer.get_index() < looks.get_child_count() - 1, "under the lamps' layer")
+	bus.gate_band_shown.emit(0, GateRule.GATE_DARK, Rect2(200, 0, 80, 16), Vector2.RIGHT, 0, 3)
+	ViewLater.run()
+	var dark: Node2D = looks.dark_of(looks.index_of(GateRule.GATE_DARK, 0))
+	check(dark != null and layer.get_index() < dark.get_index(), "under a dark band's dark, as the vines drawn on the looks' node were")
 	looks.advance(0.0)
 	var shown: int = int(layer.get(&"shown"))
 	var asked: int = looks.redraws_asked

@@ -142,7 +142,23 @@ func _start_play(scenario: Dictionary) -> void:
 	if _feel != null and _feel.has_method(&"set_mote_cap"):
 		var taken: int = int(_feel.call(&"set_mote_cap", int(scenario.get("motes", MoteCap.DEFAULT_DESKTOP))))
 		print("BENCH: play frames %s: mote ring %d rows" % [scenario["label"], taken])
+	_hold_biomes(scenario)
 	super(scenario)
+
+
+## `--biomes=N`: the crypt run's world holds N of its listed biomes (`WorldRules.biomes_held`, on the
+## run's definition as the registry keeps it, for this process alone), so the same rows are measured in
+## a world of more or fewer rooms (dormant pieces, gameplay/flow/README.md: a far room costs nothing a
+## frame, so the frame's times stay flat as the world grows).
+func _hold_biomes(scenario: Dictionary) -> void:
+	for arg in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if not arg.begins_with("--biomes=") or not arg.trim_prefix("--biomes=").is_valid_int():
+			continue
+		var registry: Node = get_tree().root.get_node_or_null("Registry")
+		var crypt := registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition if registry != null else null
+		if crypt != null and crypt.world != null:
+			crypt.world.biomes_held = maxi(arg.trim_prefix("--biomes=").to_int(), 1)
+			print("BENCH: play frames %s: the world holds %d of %d biomes" % [scenario["label"], crypt.world.held(crypt.biomes.size()), crypt.biomes.size()])
 
 
 ## `--lake`: each wizard's lake watered and struck on its clock (`delta` seconds on): a frame's work

@@ -2000,6 +2000,7 @@ func _clear_run() -> void:
 		_tell_seen(false)
 		_tell_cleared(false)
 	if world != null and is_instance_valid(world):
+		_wake_bodies()
 		_detach(world)
 	world = null
 	_layout = null
@@ -2385,9 +2386,46 @@ func _on_piece_unlaid(number: int) -> void:
 func _lay_pieces() -> void:
 	if mode != MODE_RUN or biome.map == null or world == null or not is_instance_valid(world):
 		return
-	if biome.laid_set() == laying.laid_set():
+	if biome.laid_set() != laying.laid_set():
+		biome.lay_pieces(laying.laid_set())
+	_rest_bodies()
+
+
+## Dormant pieces (gameplay/flow/README.md): every open body standing in a piece not laid that may rest
+## (`RoomLife.may_rest`) made dormant (`Actors.set_dormant`) and rested out of the tree (`Actor.rest`);
+## every dormant one whose piece is laid again back in play, as it was. At a laying (main thread, the
+## tick parked): its walk over every body is a laying's, never a step's.
+func _rest_bodies() -> void:
+	if actors == null:
 		return
-	biome.lay_pieces(laying.laid_set())
+	var count: int = actors.all_ids(_ids_scratch)
+	for n in count:
+		var id: int = _ids_scratch[n]
+		var body := actors.node_of(id) as Actor
+		if body == null:
+			continue
+		var piece: int = body.room
+		var rests: bool = piece >= 0 and piece < laying.pieces() and not laying.is_laid(piece)
+		if rests and not actors.is_dormant(id) and not RoomLife.may_rest(body, actors):
+			continue
+		actors.set_dormant(id, rests)
+		body.follow_rest()
+	# A laying may rest some bodies and wake as many: the views read the table as it is now.
+	actors.hand_view()
+
+
+## Every dormant body back in play (the world goes, so each leaves the tree with it and closes its id).
+func _wake_bodies() -> void:
+	if actors == null or actors.dormant_count() == 0:
+		return
+	var count: int = actors.all_ids(_ids_scratch)
+	for n in count:
+		var id: int = _ids_scratch[n]
+		if actors.is_dormant(id):
+			actors.set_dormant(id, false)
+			var body := actors.node_of(id) as Actor
+			if body != null:
+				body.unrest()
 
 
 ## The grid's layers that are areas' state told to it again (after a restore, and after pieces were
@@ -2555,7 +2593,9 @@ func _step_biome(delta: float) -> bool:
 	if _count_portal():
 		_take_portal_home()
 		return true
-	life.wake(actors, projectiles)
+	if life.wake(actors, projectiles, laying.out_ticks):
+		# A body in play stands in a piece not laid: it rests at the boundary (dormant pieces).
+		TreeLater.lay(_lay_pieces)
 	_count_laying()
 	return false
 

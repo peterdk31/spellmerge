@@ -124,10 +124,15 @@ func tell_seals(grid: RoomGrid) -> void:
 ## One tick's waking (see the class doc): every open body's place made current (`Actor.find_room`),
 ## each place awake while a body that acts or a shot is in it, and every body of a sleeping place
 ## asleep in the actor table (`Actors.sleep_with_places`), the rest awake; the places' sleep told to the
-## projectile manager's grid (`tell_awake`).
-func wake(table: ActorsScript, projectiles: ProjectileManagerScript) -> void:
+## projectile manager's grid (`tell_awake`). Walks the bodies in play alone (`Actors.open_ids`): a
+## dormant body's place is unlaid and sleeps (gameplay/flow/README.md, "Dormant pieces").
+## `counts`, the laying's (`PieceLaying.out_ticks`), finds a body in play standing in a piece not laid
+## that may rest (`may_rest`: made in or put there since the last laying): true then, and Flow's laying
+## makes it dormant at the tick's boundary.
+func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: PackedInt32Array = PackedInt32Array()) -> bool:
 	if table == null or awake.is_empty():
-		return
+		return false
+	var strays: bool = false
 	awake.fill(0)
 	var count: int = table.open_ids(_ids)
 	if _places.size() < count:
@@ -155,6 +160,8 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript) -> void:
 				asked.find_room()
 			place = asked.room if asked != null else RoomGrid.NO_PLACE
 			_places[n] = place
+		if place >= 0 and place < counts.size() and counts[place] >= PieceLaying.UNLAY_TICKS and not strays:
+			strays = may_rest(table.node_of(_ids[n]) as Actor, table)
 		if place >= 0 and place < awake.size() and awake[place] == 0:
 			var body := table.node_of(_ids[n]) as Actor
 			if body != null and TreeLater.in_play(body) and keeps_awake(body, table):
@@ -167,6 +174,16 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript) -> void:
 	table.sleep_with_places(_ids, count, _places, awake)
 	if projectiles != null:
 		tell_awake(projectiles.grid())
+	return strays
+
+
+## True when `body` may rest while its piece is not laid (dormant pieces): a body in the tree that no
+## seat drives or owns and that is not dying (its death plays out where it is). Its place is its
+## state (`Actor.room`), so the same on every machine.
+static func may_rest(body: Actor, table: ActorsScript) -> bool:
+	if body == null or not body.is_inside_tree() or body.is_dying() or body.is_leaving():
+		return false
+	return table.seat_of(body.id) == ActorsScript.NONE and table.home_seat_of(body.id) == ActorsScript.NONE
 
 
 ## `wake`'s first pass in GDScript: the reference `BodyKernel.places` mirrors, and the fallback.

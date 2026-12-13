@@ -193,7 +193,7 @@ var looks_asked: Signal:
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due"]
+const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
@@ -420,6 +420,12 @@ var _set_up_early: bool = false
 var _closing_place: Vector2 = Vector2.ZERO
 var _closing_due: bool = false
 var _play_parent: Node = null
+## While it rests out of the tree (`rest`: its actor dormant, its piece unlaid): the parent it left,
+## which takes it back (`unrest`). Follows the table's `Actors.is_dormant` (`follow_rest`).
+var _rest_parent: Node = null
+## True while it leaves or joins the tree to rest (`rest`, `unrest`): it keeps its id, its components
+## and its hearing, so its own and its controllers' enter and exit do nothing of play.
+var _resting: bool = false
 ## Its fall (hub rework HR-H2, see the class doc): seconds of it left (0: not falling), and whom it is
 ## put down to (Combat's `fall_blame` as it fell).
 var fall_left: float = 0.0
@@ -455,6 +461,9 @@ func _enter_tree() -> void:
 	_leaving = false
 	_find_services()
 	_listen()
+	if _resting:
+		# Back from resting (`unrest`): its id, components and controller never left.
+		return
 	if _entered_early:
 		# It entered play in the steps (`enter_play`): its node only joins the tree now.
 		_entered_early = false
@@ -587,6 +596,7 @@ func tree_refused() -> void:
 ## possessions end, its components detach, its id closes), and its node leaves the tree after them
 ## (`TreeLater.remove`).
 func leave_play() -> void:
+	_end_rest()
 	if not TreeLater.held() or not TreeLater.in_play(self):
 		TreeLater.remove(self)
 		return
@@ -610,6 +620,9 @@ func is_set_up() -> bool:
 
 
 func _exit_tree() -> void:
+	if _resting:
+		# Going to rest (`rest`): its id stays open, dormant.
+		return
 	if _left_early:
 		# It left play in the steps (`leave_play`): its node only leaves the tree now, where its row
 		# had it as it left.
@@ -1676,6 +1689,7 @@ func is_downed() -> bool:
 func die(killer: int) -> void:
 	if _dying:
 		return
+	_end_rest()
 	_dying = true
 	write_row()
 	if possessed_by != null:
@@ -1703,6 +1717,77 @@ func is_dying() -> bool:
 ## True while it leaves the tree (its `_exit_tree` runs).
 func is_leaving() -> bool:
 	return _leaving
+
+
+## Rests out of the tree (dormant pieces, gameplay/flow/README.md): its node leaves its parent, its id
+## stays open (made dormant by the laying: `Actors.set_dormant`), and nothing of its state changes;
+## `unrest` puts it back as it was. Only a laying calls it (main thread, the tick parked).
+func rest() -> void:
+	if _rest_parent != null or not is_inside_tree() or _leaving or _dying:
+		return
+	var parent: Node = get_parent()
+	if parent == null:
+		return
+	_rest_parent = parent
+	_resting = true
+	parent.remove_child(self)
+	_resting = false
+
+
+## Back in the tree from resting (`rest`), under the parent it left, last among its children.
+func unrest() -> void:
+	if _rest_parent == null:
+		return
+	var parent: Node = _rest_parent
+	_rest_parent = null
+	if not is_instance_valid(parent):
+		push_error("Actor %s: the parent it rested from is gone; it is freed." % name)
+		_close_id()
+		queue_free()
+		return
+	_resting = true
+	# Outside the steps (a laying, a restore) at once; in them (`_end_rest`) at their close.
+	TreeLater.add(parent, self)
+	if is_inside_tree():
+		_resting = false
+
+
+## Its own and its children's entering done (`unrest` in the steps joins the tree at their close).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_POST_ENTER_TREE:
+		_resting = false
+
+
+## Back in play from resting before something ends its play (`die`, `leave_play`: a pocket's foes
+## crumbling, an add's caster gone): its id in play at once, its node back under its parent (at the
+## steps' close in them), so it leaves as any body does and closes its id.
+func _end_rest() -> void:
+	if _rest_parent == null:
+		return
+	if actors != null and id != ActorsScript.NONE:
+		actors.set_dormant(id, false)
+	unrest()
+
+
+## True while it rests out of the tree (`rest`).
+func is_resting() -> bool:
+	return _rest_parent != null or _resting
+
+
+## The parent it is under, or rests from (`rest`): where a snapshot makes it again.
+func rest_parent() -> Node:
+	return _rest_parent if _rest_parent != null else get_parent()
+
+
+## Rests or comes back as its id's dormancy says (`Actors.is_dormant`): after a snapshot restored the
+## table (core/sim/snapshot.gd) and at a laying (Flow's `_rest_bodies`).
+func follow_rest() -> void:
+	if id == ActorsScript.NONE or actors == null:
+		return
+	if actors.is_dormant(id):
+		rest()
+	else:
+		unrest()
 
 
 ## After a snapshot gave the body its state back (core/sim/README.md, "Snapshots"): each of its

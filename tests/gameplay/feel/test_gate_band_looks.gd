@@ -114,3 +114,99 @@ func test_the_vines_last_ash_fades_out_with_the_burn_and_removing_a_band_keeps_t
 	var hole: int = looks.index_of(GateRule.GATE_HOLE, 0)
 	check(hole == 0 and looks.dark_of(hole) == null, "the hole's row moved up with no dark of its own")
 	check_equal(looks.light_of(hole, 0), 0.0, "and no lamp light")
+
+
+func test_only_the_bands_near_a_view_are_drawn_and_a_far_one_steps_on_unseen() -> void:
+	# The web's frame of 2026-12-13: every band of the world was drawn at IDLE_FPS wherever the party
+	# stood (~14 ms a redraw in the browser). A band far from every view is not drawn and asks no redraw;
+	# its state still steps, so it comes near where it has come to.
+	var boxes := LooksScript.ViewBoxesScript.new()
+	boxes.set_one(Rect2(5000, 5000, 640, 360))
+	looks.view_boxes = boxes
+	_tell(GateRule.GATE_VINES, 0)
+	var at: int = looks.index_of(GateRule.GATE_VINES, 0)
+	looks.advance(0.0)
+	check(not looks.is_near(at), "the band at the world's corner is far from the view")
+	var asked: int = looks.redraws_asked
+	for frame in 60:
+		looks.advance(1.0 / 60.0)
+	check_equal(looks.redraws_asked, asked, "a second of idle frames with every band far asks no redraw")
+	_tell(GateRule.GATE_VINES, 1)
+	looks.advance(LooksScript.BURN_SECONDS * 0.5)
+	var burnt: float = looks.burn_of(at)
+	check(burnt > 0.0 and burnt < 1.0, "a far band's burn steps on unseen: %s" % burnt)
+	check_equal(looks.redraws_asked, asked, "and asks no redraw while far")
+	boxes.set_one(Rect2(-100, -100, 640, 360))
+	looks.advance(1.0 / 60.0)
+	check(looks.is_near(at), "the view came to it: near")
+	check(looks.burn_of(at) > burnt and looks.burn_of(at) < 1.0, "drawn from where it had come to, never a jump")
+	check(looks.redraws_asked > asked, "coming near asks a redraw")
+	asked = looks.redraws_asked
+	for frame in 60:
+		looks.advance(1.0 / 60.0)
+	check(looks.redraws_asked > asked, "a near band at rest is drawn again at IDLE_FPS")
+
+
+func test_with_no_view_boxes_every_band_is_near() -> void:
+	_tell(GateRule.GATE_HOLE, 0)
+	looks.advance(0.1)
+	check(looks.is_near(looks.index_of(GateRule.GATE_HOLE, 0)), "no views told: drawn")
+
+
+func test_the_vines_rows_lie_where_along_at_puts_each_piece_at_every_stage_of_the_burn() -> void:
+	# The vines work each strand's curve out once a draw from what they laid (`_fill_rows`), not four
+	# times a piece (the web's frame of 2026-12-13); each piece must lie to the bit where `along_at` puts
+	# it, and be kept where `_kept` keeps it, or the look would change.
+	var VinesScript: GDScript = load("res://gameplay/feel/gate_vines_look.gd") as GDScript
+	for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+		var vines: RefCounted = VinesScript.new()
+		vines.call(&"lay", Rect2(3.3, 7.7, 80, 24) if way == Vector2.RIGHT else Rect2(3.3, 7.7, 24, 80), way, 4321)
+		var width: float = float(vines.get(&"_width"))
+		var wrong: int = 0
+		var pieces: int = 0
+		for burn: float in [0.0, 0.1, 0.39, 0.4, 0.55, 0.84, 0.9, 1.0]:
+			for time: float in [0.0, 0.375, 2.125, 9.0]:
+				for s in VinesScript.BACK + VinesScript.FRONT:
+					var rows: Array = vines.call(&"rows_of", s, burn, time)
+					var v: PackedFloat64Array = rows[0]
+					var kept: PackedByteArray = rows[1]
+					var u: float = -VinesScript.ROOT * 0.5
+					var i: int = 0
+					while u < width + VinesScript.ROOT * 0.5:
+						var keep: bool = vines.call(&"_kept", s, u, burn)
+						if (kept[i] != 0) != keep or (keep and v[i] != float(vines.call(&"along_at", s, u, time, burn))):
+							wrong += 1
+						pieces += 1
+						u += VinesScript.STEP
+						i += 1
+					check_equal(i, v.size(), "a row a piece")
+		check(pieces > 1000, "pieces checked: %d" % pieces)
+		check_equal(wrong, 0, "every piece where along_at and _kept put it (way %s)" % way)
+
+
+func test_near_vines_at_rest_are_drawn_again_only_on_their_sway_s_steps() -> void:
+	# At rest the vines change only when their sway steps (SWAY_FPS), so a redraw between steps would
+	# draw the same picture again.
+	_tell(GateRule.GATE_VINES, 0)
+	looks.advance(0.0)
+	var asked: int = looks.redraws_asked
+	for frame in 120:
+		looks.advance(1.0 / 60.0)
+	var sway_fps: float = load("res://gameplay/feel/gate_vines_look.gd").SWAY_FPS
+	var redraws: int = looks.redraws_asked - asked
+	check(redraws >= int(sway_fps * 2.0) - 1 and redraws <= int(sway_fps * 2.0), "two seconds at rest: a redraw a sway step, not IDLE_FPS's (%d)" % redraws)
+	_tell(GateRule.GATE_VINES, 1)
+	looks.advance(LooksScript.BURN_SECONDS * 2.0)
+	for frame in 60:
+		looks.advance(1.0 / 60.0)
+	check(not looks.is_moving(), "burnt and settled")
+	asked = looks.redraws_asked
+	for frame in 120:
+		looks.advance(1.0 / 60.0)
+	check_equal(looks.redraws_asked, asked, "burnt away, the vines no longer sway: no redraw at rest")
+	_tell(GateRule.GATE_HOLE, 0)
+	looks.advance(0.0)
+	asked = looks.redraws_asked
+	for frame in 120:
+		looks.advance(1.0 / 60.0)
+	check(looks.redraws_asked - asked >= int(LooksScript.IDLE_FPS * 2.0), "a hole near too: its motes at IDLE_FPS")

@@ -19,10 +19,22 @@ extends Node2D
 ## A child of Feel, top level (world space), over the floor and under the bodies (Z): the vines, the
 ## block and the hole on this node, the dark on a layer a dark band over them, the lamps on a layer over
 ## the dark. After a restore (a band told again) its looks stand as told. A change animates every
-## frame; at rest the looks still move (the vines sway, the motes rise, the flames flicker) at IDLE_FPS.
+## frame; at rest the looks still move (the motes rise, the flames flicker) at IDLE_FPS, and the vines
+## sway at their own SWAY_FPS (`gate_vines_look.gd`: at rest they change only on its steps, so they are
+## drawn again only then).
 ## Allocates nothing a frame once warm.
+##
+## **Only the near bands are drawn** (the web's frame, 2026-12-13: a run's world has a band in many of
+## its ~60 rooms, and drawing them all at IDLE_FPS cost ~6 ms a redraw on the desktop, ~14 in the
+## browser, wherever the party stood). With Feel's view boxes (`view_boxes`), a band whose area meets a
+## view's box grown by NEAR_MARGIN (the near places', past what any camera moves in a frame) is near:
+## only the near bands are drawn, and the idle redraw runs only while one is. Every band's state still
+## steps every frame, so a band that comes near is drawn where it has come to, never jumping (docs/STYLE.md,
+## "Smooth"). With no view boxes (tests) or none set yet, every band is near.
 
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 const VinesLook := preload("res://gameplay/feel/gate_vines_look.gd")
 const BlockLook := preload("res://gameplay/feel/gate_block_look.gd")
 const HoleLook := preload("res://gameplay/feel/gate_hole_look.gd")
@@ -42,6 +54,8 @@ const LIGHT_SECONDS: float = 0.8
 const IDLE_FPS: float = 12.0
 ## The lamps a dark band has.
 const LAMPS: int = BuildGates.LAMPS
+## How far past a view's box a band is still near, in world pixels (the near places').
+const NEAR_MARGIN: float = NearPlacesScript.MARGIN
 
 ## Bands by number in the order told (`index_of` finds one by gate and number): its gate, number,
 ## area, way along the bridge, state told, how far each look has come toward it (the vines' burn
@@ -66,6 +80,18 @@ var _lamps: LampsLook = LampsLook.new()
 ## Seconds drawn, and the last idle step drawn.
 var _time: float = 0.0
 var _idle_step: int = -1
+var _sway_step: int = -1
+## How many near bands are standing vines (drawn again on the sway's steps; burnt away, nothing of
+## them moves at rest), and how many are other gates (drawn again on IDLE_FPS's).
+var _near_vines: int = 0
+var _near_idle: int = 0
+## Feel's view boxes, updated by Feel each frame before this node steps (null: every band near).
+var view_boxes: ViewBoxesScript = null
+## By band: 1 while near a view (drawn), 0 far; and how many are near (counted each step, `_gather_near`).
+var _near: PackedByteArray = PackedByteArray()
+var _near_count: int = 0
+## How many redraws the steps have asked (tests: far bands ask none).
+var redraws_asked: int = 0
 
 
 func _init() -> void:
@@ -114,6 +140,11 @@ func light_of(at: int, lamp: int) -> float:
 	return _lit[row] if at >= 0 and lamp >= 0 and lamp < LAMPS and row < _lit.size() else -1.0
 
 
+## Whether band `at` is near a view, so drawn (tests).
+func is_near(at: int) -> bool:
+	return _near[at] != 0
+
+
 ## Band `at`'s dark layer (null but for a dark band; tests).
 func dark_of(at: int) -> Node2D:
 	return _darks[at] if at >= 0 and at < _darks.size() else null
@@ -141,7 +172,7 @@ func is_moving() -> bool:
 ## Every look `seconds` on toward its state (the frame; tests step it by hand).
 func advance(seconds: float) -> void:
 	_time += seconds
-	var moved: bool = false
+	var moved: bool = _gather_near()
 	for at in _gate.size():
 		var burn: float = move_toward(_burn[at], _burn_wanted(at), seconds / BURN_SECONDS)
 		var slid: float = move_toward(_slid[at], float(_state[at]), seconds / SLIDE_SECONDS)
@@ -150,7 +181,7 @@ func advance(seconds: float) -> void:
 			# Arrived: it settles.
 			settle = 1.0
 		if burn != _burn[at] or slid != _slid[at] or settle != _settle[at]:
-			moved = true
+			moved = moved or _near[at] != 0
 			_burn[at] = burn
 			_slid[at] = slid
 			_settle[at] = settle
@@ -162,11 +193,16 @@ func advance(seconds: float) -> void:
 				lights_moved = true
 				_lit[row] = lit
 		if lights_moved:
-			moved = true
+			moved = moved or _near[at] != 0
 			_tell_dark(at)
 	var step: int = int(floorf(_time * IDLE_FPS))
-	if moved or step != _idle_step:
-		_idle_step = step
+	var sway: int = int(floorf(_time * VinesLook.SWAY_FPS))
+	var idle: bool = step != _idle_step and _near_idle > 0
+	var swayed: bool = sway != _sway_step and _near_vines > 0
+	_idle_step = step
+	_sway_step = sway
+	if moved or idle or swayed:
+		redraws_asked += 1
 		queue_redraw()
 		_lamp_layer.queue_redraw()
 
@@ -174,6 +210,30 @@ func advance(seconds: float) -> void:
 func _process(delta: float) -> void:
 	if not _gate.is_empty():
 		advance(delta)
+
+
+## Which bands are near a view now (`_near`); true when that changed.
+func _gather_near() -> bool:
+	var changed: bool = false
+	var count_now: int = 0
+	var vines_now: int = 0
+	var idle_now: int = 0
+	var all_near: bool = view_boxes == null or view_boxes.is_empty()
+	for at in _gate.size():
+		var now: int = 1 if all_near or view_boxes.intersects(_area[at], NEAR_MARGIN) else 0
+		if now != _near[at]:
+			_near[at] = now
+			changed = true
+		count_now += now
+		if _gate[at] != GateRule.GATE_VINES:
+			idle_now += now
+		elif _burn[at] < 1.0:
+			# Burnt away the vines no longer sway: nothing of them changes at rest.
+			vines_now += now
+	_near_count = count_now
+	_near_vines = vines_now
+	_near_idle = idle_now
+	return changed
 
 
 func _burn_wanted(at: int) -> float:
@@ -211,6 +271,7 @@ func _on_gate_band_shown(band: int, gate: StringName, area: Rect2, way: Vector2,
 			_lamp_at.append(area.get_center())
 		_looks.append(null)
 		_darks.append(null)
+		_near.append(1)
 	var laid_anew: bool = fresh or _area[at] != area or _way[at] != way
 	_area[at] = area
 	_way[at] = way
@@ -279,6 +340,7 @@ func _remove(at: int) -> void:
 		_lamp_at.remove_at(at * LAMPS)
 	_looks.remove_at(at)
 	_darks.remove_at(at)
+	_near.remove_at(at)
 
 
 ## The doorway's floor in band `at`: its area less the cell each side its walls keep.
@@ -299,6 +361,8 @@ func block_drawn_at(at: int) -> Rect2:
 
 func _draw() -> void:
 	for at in _gate.size():
+		if _near[at] == 0:
+			continue
 		var look: RefCounted = _looks[at]
 		match _gate[at]:
 			GateRule.GATE_VINES:
@@ -313,7 +377,7 @@ func _draw() -> void:
 ## The dark bands' lamps, over their dark.
 func _draw_lamps() -> void:
 	for at in _gate.size():
-		if _gate[at] != GateRule.GATE_DARK:
+		if _gate[at] != GateRule.GATE_DARK or _near[at] == 0:
 			continue
 		for lamp in LAMPS:
 			_lamps.draw(_lamp_layer, _lamp_at[at * LAMPS + lamp], _lit[at * LAMPS + lamp], _time, lamp)

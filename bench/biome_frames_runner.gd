@@ -15,6 +15,8 @@ extends "res://bench/stress_runner.gd"
 ##
 ## On top of the stress run's lines, each prints (`_report_more`):
 ##  - `BENCH: biome frames <label> map`: the seed, the map's rooms and the rooms the wizards stand in;
+##  - `... measuring`: the measured window starts (after the warm-up; a profiler outside the game,
+##    tools/web_profile.py, samples from it);
 ##  - `... frame`: the frame's average, p95 and worst, and the views drawn a frame;
 ##  - `... gpu`: each kind of viewport's render time a frame (the split's views, the floor marks, the root, the rest), GPU and the renderer's CPU, from `RenderingServer`'s
 ##    viewport timing (no GPU timer queries on the web: there only the frame is a measure);
@@ -333,6 +335,8 @@ func _measuring_started() -> void:
 		light.set(&"follow_usec", 0)
 	_panel_draws_seen = _panel_draws()
 	_counting = true
+	# The measured window's start, for a profiler outside the game (tools/web_profile.py --from).
+	print("BENCH: biome frames %s measuring" % String(rows[scenarios[_current]]["label"]))
 
 
 func _process(delta: float) -> void:

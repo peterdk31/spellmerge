@@ -86,6 +86,17 @@ var _break: PackedFloat32Array = PackedFloat32Array()
 var _thick: PackedFloat32Array = PackedFloat32Array()
 ## The ash left on the floor (across, along).
 var _ash: PackedVector2Array = PackedVector2Array()
+## The pieces across a strand (STEP apart, from -ROOT / 2 to past the far wall) and, by strand and piece
+## (`s * _pieces + i`), its resting curve and its belly, laid once (`along_at` less the sway and the
+## curl: the web's frame of 2026-12-13, when the four passes worked each piece's curve out four times a
+## draw). Kept in 64 bits, as GDScript reckons, so a piece lies to the bit where `along_at` puts it.
+var _pieces: int = 0
+var _rest: PackedFloat64Array = PackedFloat64Array()
+var _belly: PackedFloat64Array = PackedFloat64Array()
+## A draw's rows (scratch, sized at lay), by strand and piece as `_rest`: each piece's place along
+## (`along_at`) and whether it is still there (`_kept`), filled once a draw.
+var _row_v: PackedFloat64Array = PackedFloat64Array()
+var _row_kept: PackedByteArray = PackedByteArray()
 
 
 ## Lays the strands across `floor` (the doorway's floor) along `way` (the bridge's), from `seed`.
@@ -116,9 +127,57 @@ func lay(doorway: Rect2, way: Vector2, noise_seed: int) -> void:
 		_sway_phase[s] = LookNoise.unit(noise_seed, s, 5) * TAU
 		_break[s] = _width * lerpf(0.35, 0.65, LookNoise.unit(noise_seed, s, 6))
 		_thick[s] = FRONT_THICK if front else BACK_THICK
+	_lay_rows()
 	_ash.resize(ASH_SPECKS)
 	for a in ASH_SPECKS:
 		_ash[a] = Vector2(lerpf(STUB, _width - STUB, LookNoise.unit(noise_seed, 100 + a, 0)), lerpf(0.5, _depth - 0.5, LookNoise.unit(noise_seed, 100 + a, 1)))
+
+
+## Each strand's resting curve and belly at each piece (`_rest`, `_belly`), as `along_at` works them out.
+func _lay_rows() -> void:
+	_pieces = 0
+	var u: float = -ROOT * 0.5
+	while u < _width + ROOT * 0.5:
+		_pieces += 1
+		u += STEP
+	var strands: int = BACK + FRONT
+	_rest.resize(strands * _pieces)
+	_belly.resize(strands * _pieces)
+	_row_v.resize(strands * _pieces)
+	_row_kept.resize(strands * _pieces)
+	for s in strands:
+		u = -ROOT * 0.5
+		for i in _pieces:
+			var t: float = clampf(u / _width, 0.0, 1.0)
+			var belly: float = sin(PI * t)
+			_belly[s * _pieces + i] = belly
+			_rest[s * _pieces + i] = lerpf(_from[s], _to[s], t) + _wave[s] * sin(TAU * _waves[s] * t + _phase[s]) * belly
+			u += STEP
+
+
+## Strand `s`'s rows at `burn` and `time` (`_row_v`, `_row_kept`): `along_at` and `_kept` of each
+## piece, reckoned once a draw for the four passes.
+func _fill_rows(s: int, burn: float, time: float) -> void:
+	var still: float = 1.0 - _share(burn, 0.0, RUN)
+	var sway: float = SWAY * still * sin(time * SWAY_SPEED + _sway_phase[s])
+	var curling: bool = _share(burn, RUN, FALL) > 0.0
+	var base: int = s * _pieces
+	var u: float = -ROOT * 0.5
+	for i in _pieces:
+		var v: float = _rest[base + i] + sway * _belly[base + i]
+		if curling:
+			v += _curl_at(s, u, burn) * 3.0
+			_row_kept[base + i] = 1 if _kept(s, u, burn) else 0
+		else:
+			_row_kept[base + i] = 1
+		_row_v[base + i] = snappedf(clampf(v, 0.0, _depth), ART)
+		u += STEP
+
+
+## Strand `s`'s rows as they are filled (tests: each equals `along_at` and `_kept`).
+func rows_of(s: int, burn: float, time: float) -> Array:
+	_fill_rows(s, burn, time)
+	return [_row_v.slice(s * _pieces, (s + 1) * _pieces), _row_kept.slice(s * _pieces, (s + 1) * _pieces)]
 
 
 ## Draws the vines on `canvas` burnt `burn` (0 standing ... 1 gone), at `time` seconds (their sway).
@@ -132,13 +191,15 @@ func draw(canvas: CanvasItem, burn: float, time: float) -> void:
 	if standing > 0.0:
 		canvas.draw_rect(_floor, Color(outline, 0.28 * standing))
 	_draw_ash(canvas, burn)
+	for s in BACK + FRONT:
+		_fill_rows(s, burn, stepped)
 	if standing > 0.0:
 		for s in range(BACK, BACK + FRONT):
-			_draw_strand(canvas, s, burn, stepped, PASS_SHADOW)
+			_draw_strand(canvas, s, burn, PASS_SHADOW)
 	for s in BACK + FRONT:
-		_draw_strand(canvas, s, burn, stepped, PASS_OUTLINE)
-		_draw_strand(canvas, s, burn, stepped, PASS_BODY)
-		_draw_strand(canvas, s, burn, stepped, PASS_DRESS)
+		_draw_strand(canvas, s, burn, PASS_OUTLINE)
+		_draw_strand(canvas, s, burn, PASS_BODY)
+		_draw_strand(canvas, s, burn, PASS_DRESS)
 	_draw_roots(canvas, burn)
 	_draw_flakes(canvas, burn)
 
@@ -201,40 +262,56 @@ func _colour_at(s: int, u: float, burn: float, light: bool) -> Color:
 	return charred
 
 
-## Strand `s`, pass `pass_kind`.
-func _draw_strand(canvas: CanvasItem, s: int, burn: float, time: float, pass_kind: int) -> void:
+## Strand `s`, pass `pass_kind`, from its rows (`_fill_rows`). Each piece's rectangle is `_piece`'s,
+## worked out in the same order; what is the same for every piece (its size, its colours unburnt) is
+## worked out once a pass.
+func _draw_strand(canvas: CanvasItem, s: int, burn: float, pass_kind: int) -> void:
 	var front: bool = s >= BACK
 	var thick: float = _thick[s]
 	var fade: float = 1.0 - _share(burn, FALL - 0.1, 1.0) * 0.4
 	var thorn_every: int = int(THORN_EVERY / STEP)
 	var leaf_every: int = int(LEAF_EVERY / STEP)
+	var size: Vector2 = _size(STEP, thick)
+	var edge_size: Vector2 = _size(STEP, ART)
+	var burning: bool = burn > 0.0
+	var embers: bool = burning and burn < RUN + GLOW
+	var body_colour: Color = _colour_at(s, 0.0, 0.0, false)
+	body_colour.a = fade
+	var edge_colour: Color = _colour_at(s, 0.0, 0.0, true)
+	edge_colour.a = fade
+	var shadow := Color(outline, 0.35)
+	var line := Color(outline, fade)
 	var u: float = -ROOT * 0.5
-	var index: int = 0
-	while u < _width + ROOT * 0.5:
-		if _kept(s, u, burn):
-			var v: float = along_at(s, u, time, burn)
-			var body: Rect2 = _piece(u, v - thick * 0.5, STEP, thick)
+	var base: int = s * _pieces
+	for index in _pieces:
+		if _row_kept[base + index] != 0:
+			var v: float = _row_v[base + index]
+			var body := Rect2(_floor.position + _across * u + _along * (v - thick * 0.5), size)
 			match pass_kind:
 				PASS_SHADOW:
-					canvas.draw_rect(Rect2(body.position + Vector2(1.0, 1.0), body.size), Color(outline, 0.35))
+					canvas.draw_rect(Rect2(body.position + Vector2(1.0, 1.0), body.size), shadow)
 				PASS_OUTLINE:
-					canvas.draw_rect(body.grow(ART), Color(outline, fade))
+					canvas.draw_rect(body.grow(ART), line)
 				PASS_BODY:
-					var colour: Color = _colour_at(s, u, burn, false)
-					colour.a = fade
+					var colour: Color = body_colour
+					if burning:
+						colour = _colour_at(s, u, burn, false)
+						colour.a = fade
 					canvas.draw_rect(body, colour)
 					if front:
-						var edge: Color = _colour_at(s, u, burn, true)
-						edge.a = fade
-						canvas.draw_rect(Rect2(body.position, _size(STEP, ART)), edge)
+						var edge: Color = edge_colour
+						if burning:
+							edge = _colour_at(s, u, burn, true)
+							edge.a = fade
+						canvas.draw_rect(Rect2(body.position, edge_size), edge)
 				PASS_DRESS:
 					if front and index % thorn_every == 2:
 						_draw_thorn(canvas, u, v, thick, (floori(float(index) / float(thorn_every))) % 2 == 0, burn > _reached(s, u) + GLOW, fade)
 					if index % leaf_every == 4 and u > 2.0 and u < _width - 2.0:
 						_draw_leaf(canvas, s, u, v, thick, (floori(float(index) / float(leaf_every)) + s) % 2 == 0, burn, fade)
-					_draw_ember(canvas, s, u, v, burn)
+					if embers:
+						_draw_ember(canvas, s, u, v, burn)
 		u += STEP
-		index += 1
 
 
 ## A glowing front where the embers are on strand `s` at `u` (an effect: it may glow).

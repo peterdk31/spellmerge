@@ -356,7 +356,7 @@ Performance is designed in from M1, with hard budgets checked every day, because
 | Stress scenario | 4 players, 100 enemies, 1,000 projectiles (500 from the first web run, DECISIONS 2026-10-23, until the native kernel; 1,000 is an estimate until the next web run confirms it, DECISIONS 2026-11-02), full effects | 4 players, 200 enemies, 6,000 projectiles (3,000 until the native kernel), full effects |
 | Load time | Under 10 s on normal broadband | Under 5 s from SSD |
 | Download | Under 40 MB compressed | Under 300 MB |
-| Memory | Under 512 MB | Under 1.5 GB |
+| Memory | Under 1 GB (raised from 512 MB by the owner, 2026-12-13) | Under 1.5 GB |
 
 ### Architecture for speed
 

@@ -20,6 +20,7 @@ extends RefCounted
 
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const RectBuckets := preload("res://core/base/rect_buckets.gd")
 
 ## How far past a view's box a place is still near, in world pixels (the near bodies').
 const MARGIN: float = NearBodiesScript.MARGIN
@@ -28,12 +29,31 @@ const EVERY: int = 4
 
 ## By place: 1 near (read every frame), 0 far. Read only (`is_near`, `due`).
 var near: PackedByteArray = PackedByteArray()
+## The near places, lowest first: the first `near_count` of it (a look that walks the near places
+## alone walks these, never every place). Read only.
+var near_list: PackedInt32Array = PackedInt32Array()
+var near_count: int = 0
+## The places that went far in the last gather: the first `left_count` of it (a look that switches a
+## far place off walks these and the near ones, never every place). Read only.
+var left_list: PackedInt32Array = PackedInt32Array()
+var left_count: int = 0
 ## Counts up whenever a place comes near or goes far (a look that draws only near places draws
 ## again on a change).
 var changes: int = 0
 ## Which far places' turn it is this frame (place % EVERY).
 var turn: int = 0
+## Counts the gathers (a look that follows `left_list` knows it missed none: one more than it saw).
+var gathers: int = 0
 var _grown: Array[Rect2] = []
+## The places' rectangles by square of the world (`RectBuckets`), for the grid and its places as they
+## were laid (`RoomGrid.places_laid`): a gather asks the places a view's box may meet, never every one.
+var _buckets: RectBuckets = RectBuckets.new()
+var _bucket_grid: RoomGrid = null
+var _bucket_laid: int = -1
+## Scratch of a gather: the places a box may meet, the places near now, and which are listed.
+var _found: PackedInt32Array = PackedInt32Array()
+var _now: PackedInt32Array = PackedInt32Array()
+var _listed: PackedByteArray = PackedByteArray()
 
 
 func _init() -> void:
@@ -41,13 +61,22 @@ func _init() -> void:
 
 
 ## Once a frame: the places of `grid` (null: none) near `seen` (null or empty: every place), and the
-## next far places' turn.
+## next far places' turn. With a view box it walks the places near it and those near before, never
+## every place of the world.
 func gather(grid: RoomGrid, seen: ViewBoxesScript) -> void:
 	turn = (turn + 1) % EVERY
+	gathers += 1
+	left_count = 0
 	var places: int = grid.places() if grid != null else 0
 	if near.size() != places:
 		near.resize(places)
 		near.fill(0)
+		near_list.resize(places)
+		left_list.resize(places)
+		_now.resize(places)
+		_listed.resize(places)
+		_listed.fill(0)
+		near_count = 0
 		changes += 1
 	var boxes: int = 0
 	if seen != null:
@@ -55,18 +84,62 @@ func gather(grid: RoomGrid, seen: ViewBoxesScript) -> void:
 			if seen.boxes[k].has_area():
 				_grown[boxes] = seen.boxes[k].grow(MARGIN)
 				boxes += 1
-	for place in places:
-		var now: int = 1
-		if boxes > 0:
-			now = 0
-			var rect: Rect2 = grid.place_rect(place)
-			for k in boxes:
-				if _grown[k].intersects(rect):
-					now = 1
-					break
-		if near[place] != now:
-			near[place] = now
+	if boxes == 0:
+		_all_near(places)
+		return
+	if places == 0:
+		return
+	var laid: int = grid.places_laid
+	if grid != _bucket_grid or laid != _bucket_laid:
+		_lay_buckets(grid, places, laid)
+	var count: int = 0
+	for k in boxes:
+		var found: int = _buckets.find(_grown[k], _found)
+		for n in found:
+			var place: int = _found[n]
+			if _listed[place] == 0 and _grown[k].intersects(grid.place_rect(place)):
+				_listed[place] = 1
+				_now[count] = place
+				count += 1
+	# The places near before and far now go far; the rest of the world was far and stays so.
+	for at in near_count:
+		var place: int = near_list[at]
+		if place < places and _listed[place] == 0 and near[place] != 0:
+			near[place] = 0
 			changes += 1
+			left_list[left_count] = place
+			left_count += 1
+	RectBuckets.sort_first(_now, count)
+	for at in count:
+		var place: int = _now[at]
+		_listed[place] = 0
+		near_list[at] = place
+		if near[place] == 0:
+			near[place] = 1
+			changes += 1
+	near_count = count
+
+
+## Every place near (no view box: a headless test, a frame before the first camera).
+func _all_near(places: int) -> void:
+	for place in places:
+		if near[place] == 0:
+			near[place] = 1
+			changes += 1
+		near_list[place] = place
+	near_count = places
+
+
+## The places' squares worked out again from `grid`'s rectangles (its `places` places, as laid when
+## its count of layings was `laid`).
+func _lay_buckets(grid: RoomGrid, places: int, laid: int) -> void:
+	_bucket_grid = grid
+	_bucket_laid = laid
+	var rects: Array[Rect2] = []
+	rects.resize(places)
+	for place in places:
+		rects[place] = grid.place_rect(place)
+	_buckets.build(rects)
 
 
 ## Whether place `place` is near (one it does not know, before the first gather: near).

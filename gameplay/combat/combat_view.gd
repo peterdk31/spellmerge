@@ -82,6 +82,8 @@ func copy_from(combat: CombatScript) -> void:
 	_row_by_node.merge(combat._row_by_node)
 	_live.clear()
 	_live.append_array(combat._live)
+	# The rows in play alone (Combat's first `_in_play`): a dormant body is drawn nowhere.
+	_live.resize(combat._in_play)
 	var meters: CombatStagger = combat.stagger
 	_stagger_fill.clear()
 	_stagger_fill.append_array(meters._fill)
@@ -131,11 +133,13 @@ func health_of(actor: Variant) -> float:
 ## caller, at least `Actors.ACTORS`), how many returned. For Feel's bars (`StaggerBars`).
 func staggered(out: PackedInt32Array, told_too: bool = false) -> int:
 	var live: PackedInt32Array = _live if detached else _combat._live
+	var rows: int = live.size() if detached else _combat._in_play
 	var fill: PackedFloat32Array = _stagger_fill if detached else _combat.stagger._fill
 	var dazed: PackedFloat32Array = _stagger_dazed if detached else _combat.stagger._dazed_left
 	var flags: PackedByteArray = _stagger_flags if detached else _combat.stagger._flags
 	var count: int = 0
-	for row: int in live:
+	for at in rows:
+		var row: int = live[at]
 		if (fill[row] > 0.0 or dazed[row] > 0.0) and (told_too or flags[row] & CombatStagger.TOLD == 0) and count < out.size():
 			out[count] = row
 			count += 1

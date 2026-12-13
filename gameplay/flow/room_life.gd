@@ -33,7 +33,7 @@ const SEALED: int = 4
 const CLEARED: int = 8
 
 ## Not state: scratch reused each tick (the open ids, the places shots are in).
-const DERIVED: Array[StringName] = [&"_ids", &"_shot_places", &"_places"]
+const DERIVED: Array[StringName] = [&"_ids", &"_shot_places", &"_places", &"_woken", &"_woke", &"_shot_list", &"_told", &"_fighting", &"_flags_hash"]
 
 ## Each room's flags, by its number.
 var flags: PackedByteArray = PackedByteArray()
@@ -45,6 +45,18 @@ var _ids: PackedInt32Array = PackedInt32Array()
 var _shot_places: PackedByteArray = PackedByteArray()
 ## Scratch: each open body's place this tick, in `_ids`' order (`wake`).
 var _places: PackedInt32Array = PackedInt32Array()
+## Scratch: the places `wake` woke this tick, in the order it woke them (`_woke` of them), the places
+## a shot is in (`ProjectileManager.shot_places`' list) and the grid's awake places as `wake` found
+## them: what is told the grid is only what changed (`_tell_changes`), never every place.
+var _woken: PackedInt32Array = PackedInt32Array()
+var _woke: int = 0
+var _shot_list: PackedInt32Array = PackedInt32Array()
+var _told: PackedInt32Array = PackedInt32Array()
+## The rooms whose fight is under way (STARTED, not CLEARED), lowest first (`fights_under_way`), worked
+## out again from `flags` when they changed since (their hash, `_flags_hash`: a fight begun or cleared,
+## a restore).
+var _fighting: PackedInt32Array = PackedInt32Array()
+var _flags_hash: int = -1
 
 
 ## A biome's life begins: `rooms` rooms, each its fight of `room_fights` (a room past their end has
@@ -70,6 +82,20 @@ func clear() -> void:
 ## How many rooms there are (0: no biome).
 func rooms() -> int:
 	return flags.size()
+
+
+## The rooms whose fight is under way (STARTED and not CLEARED), lowest first: what a tick walks for
+## the fights' spawning and clearing, never every room of the world (dormant pieces, the owner,
+## 2026-12-13). Read only, and only until the next call: a flag set meanwhile is in the next one.
+func fights_under_way() -> PackedInt32Array:
+	var now: int = hash(flags)
+	if now != _flags_hash:
+		_flags_hash = now
+		_fighting = PackedInt32Array()
+		for room in flags.size():
+			if (flags[room] & STARTED) != 0 and (flags[room] & CLEARED) == 0:
+				_fighting.append(room)
+	return _fighting
 
 
 ## True when room `room` has `flag` (ENTERED, STARTED, SEALED, CLEARED).
@@ -134,6 +160,9 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: Pac
 		return false
 	var strays: bool = false
 	awake.fill(0)
+	if _woken.size() < awake.size():
+		_woken.resize(awake.size())
+	_woke = 0
 	var count: int = table.open_ids(_ids)
 	if _places.size() < count:
 		_places.resize(count)
@@ -165,16 +194,43 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: Pac
 		if place >= 0 and place < awake.size() and awake[place] == 0:
 			var body := table.node_of(_ids[n]) as Actor
 			if body != null and TreeLater.in_play(body) and keeps_awake(body, table):
-				awake[place] = 1
+				_wake_place(place)
 	if projectiles != null:
-		projectiles.shot_places(projectiles.grid(), _shot_places)
-		for place in mini(awake.size(), _shot_places.size()):
-			if _shot_places[place] != 0:
-				awake[place] = 1
+		var shots: int = projectiles.shot_places(projectiles.grid(), _shot_places, _shot_list)
+		for n in shots:
+			var place: int = _shot_list[n]
+			if place < awake.size() and awake[place] == 0:
+				_wake_place(place)
 	table.sleep_with_places(_ids, count, _places, awake)
 	if projectiles != null:
-		tell_awake(projectiles.grid())
+		_tell_changes(projectiles.grid())
 	return strays
+
+
+## Place `place` awake this tick (`wake`), and listed as woken.
+func _wake_place(place: int) -> void:
+	awake[place] = 1
+	_woken[_woke] = place
+	_woke += 1
+
+
+## `wake`'s sleep told to the grid as `tell_awake` tells it, by the changes alone: each place the grid
+## holds awake that sleeps now put to sleep, each woken this tick woken (a few places, never every one
+## of the world: dormant pieces, gameplay/flow/README.md).
+func _tell_changes(grid: RoomGrid) -> void:
+	var held: PackedInt32Array = grid.awake_places()
+	var count: int = held.size()
+	if _told.size() < count:
+		_told.resize(maxi(count, awake.size()))
+	# Copied first: putting a place to sleep changes the grid's list.
+	for n in count:
+		_told[n] = held[n]
+	for n in count:
+		var place: int = _told[n]
+		if place < awake.size() and awake[place] == 0:
+			grid.set_awake(place, false)
+	for n in _woke:
+		grid.set_awake(_woken[n], true)
 
 
 ## True when `body` may rest while its piece is not laid (dormant pieces): a body in the tree that no

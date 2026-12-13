@@ -2570,7 +2570,9 @@ func _step_biome(delta: float) -> bool:
 				_enter_biome_room(actor.room)
 			elif not gates.at_lip(actor.room, actor.local_place()) and not locks.at_lip(actor.room, actor.local_place()) and not _gate_held(actor.room):
 				_enter_from_void(actor.room)
-	for room in life.rooms():
+	# The fights under way alone (not every room of the world), each asked again as it comes: one
+	# cleared before it in this loop is passed.
+	for room: int in life.fights_under_way():
 		if life.has(room, RoomLife.STARTED) and not life.has(room, RoomLife.CLEARED):
 			if life.is_awake(room):
 				_call_room_spawning(room, delta)

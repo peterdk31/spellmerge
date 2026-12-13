@@ -1232,6 +1232,7 @@ func _ready() -> void:
 	_unseen = UnseenDarkScript.new()
 	_unseen.name = "UnseenDark"
 	_unseen.pieces = _hearing
+	_unseen.near_places = _near_places
 	add_child(_unseen)
 	_unseen.bind(events)
 	_unseen_rooms.bind(events)

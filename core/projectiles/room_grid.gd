@@ -135,7 +135,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_window", &"_inside", &"_taken", &"_relay_kernel"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_awake", &"places_laid", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_window", &"_inside", &"_taken", &"_relay_kernel"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -199,6 +199,13 @@ var _place_rects: Array[Rect2] = []
 var _sealed: PackedByteArray = PackedByteArray()
 ## 1 where a place sleeps (Flow's room life, `set_awake`).
 var _asleep: PackedByteArray = PackedByteArray()
+## The places awake, lowest first (`awake_places`): kept by `set_awake`, so an area that steps only an
+## awake place's things walks these, never every place of the world (dormant pieces, the owner,
+## 2026-12-13: "Far away rooms should not impact performance").
+var _awake: PackedInt32Array = PackedInt32Array()
+## Counts up whenever a place is added or every place goes (`add_place`, `clear_places`): a reader
+## that keeps something worked out from the places' rectangles works it out again when it changed.
+var places_laid: int = 0
 ## The places by PLACE_CELL square over the bounds (its middle's place, plus one; 0 for none), so
 ## `place_at` asks one cell (a body's move, every shot of a tick) and only checks that place.
 var _place_w: int = 0
@@ -1041,8 +1048,10 @@ func wall_image(holes: bool = false) -> Image:
 func add_place(rect: Rect2, over: bool = false) -> int:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.add_place"))
 	_place_rects.append(rect)
+	places_laid += 1
 	_sealed.append(0)
 	_asleep.append(0)
+	_awake.append(_asleep.size() - 1)
 	_place_over.append(1 if over else 0)
 	var number: int = _place_rects.size() - 1
 	_whole_due = true
@@ -1087,8 +1096,10 @@ func add_place(rect: Rect2, over: bool = false) -> int:
 func clear_places() -> void:
 	assert(not SimDoors.watched or SimDoors.laid(&"RoomGrid.clear_places"))
 	_place_rects.clear()
+	places_laid += 1
 	_sealed.resize(0)
 	_asleep.resize(0)
+	_awake.resize(0)
 	_place_over.resize(0)
 	_place_cells.resize(0)
 	_place_mixed.resize(0)
@@ -1210,8 +1221,18 @@ func is_sealed(place: int) -> bool:
 
 ## Wake place `place` or put it to sleep (Flow's room life; see the class doc).
 func set_awake(place: int, on: bool) -> void:
-	if place >= 0 and place < _asleep.size():
-		_asleep[place] = 0 if on else 1
+	if place < 0 or place >= _asleep.size() or (_asleep[place] == 0) == on:
+		return
+	_asleep[place] = 0 if on else 1
+	if on:
+		_awake.insert(_awake.bsearch(place), place)
+	else:
+		_awake.remove_at(_awake.bsearch(place))
+
+
+## The places awake now, lowest first (`set_awake`; every place of a world none was told of). Read only.
+func awake_places() -> PackedInt32Array:
+	return _awake
 
 
 ## True while place `place` is awake (always for a place out of them all, and in a world with none).

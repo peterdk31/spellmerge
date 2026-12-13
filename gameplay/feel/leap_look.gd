@@ -21,6 +21,7 @@ extends RefCounted
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const SpawnMotionScript := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 
 const VIEW_ONLY: bool = true
 
@@ -36,15 +37,17 @@ func _init() -> void:
 	_ids.resize(ActorsScript.ACTORS)
 
 
-## Draw every body of `table` in the air as high as it is, and put back the bodies that landed.
-func step(actor_table: ActorsScript) -> void:
+## Draw every body of `table` in the air as high as it is, and put back the bodies that landed; with
+## `near`, only its bodies (Feel's: the bodies near the views, `near_bodies.gd`), the rest put back.
+func step(actor_table: ActorsScript, near: NearBodiesScript = null) -> void:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	var up: int = 0
 	if table != null:
-		var count: int = table.open_ids(_ids)
+		var ids: PackedInt32Array = near.ids if near != null else _ids
+		var count: int = near.count if near != null else table.open_ids(_ids)
 		for n in count:
-			var body := table.node_of(_ids[n]) as Actor
+			var body := table.node_of(ids[n]) as Actor
 			# The jump as the body's view row has it (`Actor.seen`, perf plan T4-10d).
 			if body == null or not body.seen.is_airborne() or not body.is_inside_tree():
 				continue

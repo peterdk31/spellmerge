@@ -25,6 +25,7 @@ extends RefCounted
 ## the bodies' shadows and the tests).
 
 const ActorsScript := preload("res://core/actors/actors.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 
 ## The most boxes (the grid's kernel's too: `LG_BLOCKERS_MOST`, native/src/light_grid.cpp).
 const MAX: int = 32
@@ -155,8 +156,10 @@ static func standing(rects: Array[Rect2]) -> Array[Rect2]:
 
 ## Once a frame at Feel's clock `now` (real seconds): the props that block light read from `table`
 ## (the actor table; null: none), their strengths eased, and the boxes written. Returns whether they
-## changed since they were last handed over (then hand `boxes`, `bodies` and `count` on).
-func step(actor_table: ActorsScript, now: float) -> bool:
+## changed since they were last handed over (then hand `boxes`, `bodies` and `count` on). With `near`
+## only its bodies are read (Feel's: the bodies near the views, `near_bodies.gd`), so the props of
+## rooms far out of view never take the MAX boxes; a prop gone from it comes back as it stands.
+func step(actor_table: ActorsScript, now: float, near: NearBodiesScript = null) -> bool:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	var delta: float = clampf(now - _last, 0.0, 0.25) if _last >= 0.0 else 0.0
@@ -169,9 +172,10 @@ func step(actor_table: ActorsScript, now: float) -> bool:
 	_props = swap
 	var before: int = _prop_count
 	var seen: int = 0
-	var open: int = table.open_ids(_ids) if table != null else 0
+	var ids: PackedInt32Array = near.ids if near != null else _ids
+	var open: int = (near.count if near != null else table.open_ids(_ids)) if table != null else 0
 	for at in open:
-		var id: int = _ids[at]
+		var id: int = ids[at]
 		var body := table.node_of(id) as Actor
 		if body == null or body.prop == null or not body.prop.blocks_light or body.seen.has_mover or not body.seen.has_footprint or not body.is_inside_tree():
 			continue

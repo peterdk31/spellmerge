@@ -124,6 +124,7 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			"res://gameplay/feel/mote_regions.gd": {ViewReads.ANY: 10},
 			"res://gameplay/feel/mouth_looks.gd": {ViewReads.ANY: 4},
 			"res://gameplay/feel/mouth_symbols.gd": {ViewReads.ANY: 5},
+			"res://gameplay/feel/near_places.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/party_map_view.gd": {ViewReads.ANY: 4},
 			"res://gameplay/feel/room_hearing.gd": {ViewReads.ANY: 5},
 			"res://gameplay/feel/room_tints.gd": {ViewReads.ANY: 2},

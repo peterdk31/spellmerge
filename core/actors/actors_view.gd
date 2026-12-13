@@ -33,13 +33,16 @@ const VIEW_ONLY: bool = true
 const Table := preload("res://core/actors/actors.gd")
 
 ## The table's arrays the views read (see the class doc), by the table's names.
-const SIM: Array[StringName] = [&"_open", &"_team", &"_ramp", &"_seat", &"_node", &"_birth", &"_seat_actor", &"_seat_home", &"places", &"radii", &"body_flags"]
+const SIM: Array[StringName] = [&"_open", &"_live", &"_team", &"_ramp", &"_seat", &"_node", &"_birth", &"_seat_actor", &"_seat_home", &"places", &"radii", &"body_flags"]
 
 ## True while this view holds copies of its own (see the class doc).
 var detached: bool = false
 
 var _table: Table = null
 var _open: PackedByteArray
+## The ids in play, lowest first (`Actors._live`): a dormant id is none of the views' (its body rests
+## out of the tree), as if closed: `is_open` false, `node_of` null.
+var _live: PackedInt32Array
 var _team: PackedInt32Array
 var _ramp: PackedInt32Array
 var _seat: PackedInt32Array
@@ -98,6 +101,8 @@ func copy_from(table: Table) -> void:
 		return
 	_open.clear()
 	_open.append_array(table._open)
+	_live.clear()
+	_live.append_array(table._live)
 	_team.clear()
 	_team.append_array(table._team)
 	_ramp.clear()
@@ -127,31 +132,24 @@ func alive() -> bool:
 	return is_instance_valid(_table)
 
 
-## `Actors.is_open`.
+## `Actors.is_open`, but false for a dormant id (none of the views').
 func is_open(id: int) -> bool:
-	return id >= 0 and id < Table.ACTORS and _open[id] != 0
+	return id >= 0 and id < Table.ACTORS and _open[id] == Table.OPEN
 
 
-## `Actors.open_count`.
+## `Actors.open_count`, less the dormant ids.
 func open_count() -> int:
-	return _count if detached else _table._count
+	return _live.size()
 
 
 ## `Actors.open_ids`: the open ids, lowest first, written into `out` (grown when short, never
 ## shrunk); returns how many.
 func open_ids(out: PackedInt32Array) -> int:
-	var high: int = _high
-	var count: int = _count
-	if not detached:
-		high = _table._high
-		count = _table._count
-	if out.size() < count:
+	var n: int = _live.size()
+	if out.size() < n:
 		out.resize(Table.ACTORS)
-	var n: int = 0
-	for id in high:
-		if _open[id] != 0:
-			out[n] = id
-			n += 1
+	for at in n:
+		out[at] = _live[at]
 	return n
 
 
@@ -219,6 +217,6 @@ func node_of(id: int) -> Node:
 ## views; it counts nothing (`Actors.node_places_read` is the simulation's).
 func place_of(node: Node2D) -> Vector2:
 	var id: Variant = node.get(&"id")
-	if typeof(id) == TYPE_INT and int(id) >= 0 and int(id) < Table.ACTORS and _open[id] != 0 and _node[id] == node.get_instance_id() and body_flags[id] & Table.FLAG_BODY != 0:
+	if typeof(id) == TYPE_INT and int(id) >= 0 and int(id) < Table.ACTORS and _open[id] == Table.OPEN and _node[id] == node.get_instance_id() and body_flags[id] & Table.FLAG_BODY != 0:
 		return places[id]
 	return node.global_position

@@ -62,6 +62,9 @@ const SEATS: int = 4
 const SHARED: int = SEATS
 ## No actor, no seat, no team: the world.
 const NONE: int = -1
+## An id's state in the table (`_open`): open and in play, or open and dormant (`set_dormant`).
+const OPEN: int = 1
+const DORMANT: int = 2
 ## The teams. The world's (props W4, docs/milestones/props.md) is the props': nobody's foe, so
 ## nothing aims at it (`is_foe`), and every team is its foe, so its spells (a barrel's blast) go for
 ## everyone. Hits land on every team alike, the world's too.
@@ -91,14 +94,20 @@ const FLAG_AIR: int = 32
 ## written by them, set again by each body after a restore (`Actor.rebuild_derived`), the rows of the
 ## ids not open emptied here (`rebuild_derived`).
 ## `view`: what the views read of the table (`ActorsView`), the table's arrays or a copy of them.
-const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"parent_xforms", &"node_places_read", &"doors_watched", &"view"]
+## `_live`: the ids in play (`open_ids`), worked out from `_open`.
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"parent_xforms", &"node_places_read", &"doors_watched", &"view", &"_live"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
 ## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
 ## saved as that member (C6e); a row of an id not open is empty (`rebuild_derived`).
 const DERIVED_BY_BODY: Array[StringName] = [&"places", &"velocities"]
 
+## Per id: 0 free, OPEN, or DORMANT (open, its body resting out of play: `set_dormant`).
 var _open: PackedByteArray = PackedByteArray()
+## The ids in play (OPEN, not DORMANT), lowest first: what `open_ids` hands out, kept as ids open,
+## close and rest, so a loop over the bodies in play never walks the dormant ones (dormant pieces,
+## gameplay/flow/README.md). Changed in place only: an attached view shares it.
+var _live: PackedInt32Array = PackedInt32Array()
 var _team: PackedInt32Array = PackedInt32Array()
 var _ramp: PackedInt32Array = PackedInt32Array()
 var _seat: PackedInt32Array = PackedInt32Array()
@@ -214,7 +223,8 @@ func open(team: int, ramp: int, seat: int = NONE) -> int:
 	if id >= ACTORS:
 		_lowest_free = ACTORS
 		return NONE
-	_open[id] = 1
+	_open[id] = OPEN
+	_live_add(id)
 	_team[id] = team
 	_ramp[id] = ramp
 	_seat[id] = NONE
@@ -240,6 +250,8 @@ func close(id: int) -> void:
 		return
 	_take_seat(id, NONE)
 	set_home(id, NONE)
+	if _open[id] == OPEN:
+		_live_drop(id)
 	_open[id] = 0
 	# Hashed with the closed ids too: a closed body leaves nothing of its own behind, so a run plays
 	# the same after any other (a still prop's flag was left, and a hub after a hub parted at tick 0).
@@ -269,9 +281,22 @@ func open_count() -> int:
 	return _count
 
 
-## The open ids, lowest first, written into `out` (grown when short, never shrunk, so a caller
-## reuses it); returns how many. The tick steps the bodies in this order (core/sim/tick.gd).
+## The ids in play (open and not dormant), lowest first, written into `out` (grown when short, never
+## shrunk, so a caller reuses it); returns how many. The tick steps the bodies in this order
+## (core/sim/tick.gd). Every loop of a step or a frame over the bodies walks these: a dormant body is
+## in none (`set_dormant`).
 func open_ids(out: PackedInt32Array) -> int:
+	var n: int = _live.size()
+	if out.size() < n:
+		out.resize(ACTORS)
+	for at in n:
+		out[at] = _live[at]
+	return n
+
+
+## Every open id, the dormant ones too, lowest first, written into `out` as `open_ids`: the state's
+## walks (the hash's areas, a snapshot) and a laying's look at who rests.
+func all_ids(out: PackedInt32Array) -> int:
 	if out.size() < _count:
 		out.resize(ACTORS)
 	var n: int = 0
@@ -280,6 +305,48 @@ func open_ids(out: PackedInt32Array) -> int:
 			out[n] = id
 			n += 1
 	return n
+
+
+## True while the open actor `id` is dormant (`set_dormant`).
+func is_dormant(id: int) -> bool:
+	return id >= 0 and id < ACTORS and _open[id] == DORMANT
+
+
+## The open actor `id` made dormant (`on`) or back in play (dormant pieces, gameplay/flow/README.md):
+## a dormant actor keeps its id, its row, its team and everything every area keeps by its id, but it
+## is in no `open_ids`, so no step or frame walks it; its body rests out of the tree
+## (`Actor.rest`). State. Only a laying changes it (Flow's, at a tick's boundary or a restore).
+func set_dormant(id: int, on: bool) -> void:
+	if not is_open(id) or (_open[id] == DORMANT) == on:
+		return
+	_open[id] = DORMANT if on else OPEN
+	if on:
+		_live_drop(id)
+	else:
+		_live_add(id)
+
+
+## How many open ids are dormant.
+func dormant_count() -> int:
+	return _count - _live.size()
+
+
+func _live_add(id: int) -> void:
+	_live.insert(_live.bsearch(id), id)
+
+
+func _live_drop(id: int) -> void:
+	var at: int = _live.bsearch(id)
+	if at < _live.size() and _live[at] == id:
+		_live.remove_at(at)
+
+
+## `_live` worked out from `_open` again, in place (a restore, a clear).
+func _relive() -> void:
+	_live.resize(0)
+	for id in _high:
+		if _open[id] == OPEN:
+			_live.append(id)
 
 
 ## Whom it aims at: TEAM_WIZARDS, TEAM_ENEMIES, ...; NONE for no actor.
@@ -611,6 +678,7 @@ func _release_hold(id: int) -> void:
 ## Every actor closed and every seat free (a new run, and tests).
 func clear() -> void:
 	_open.fill(0)
+	_live.resize(0)
 	still.fill(0)
 	_team.fill(NONE)
 	_ramp.fill(NONE)
@@ -674,6 +742,7 @@ func rebuild_derived() -> void:
 	for id in ACTORS:
 		if _open[id] == 0 and body_flags[id] != 0:
 			_empty_row(id)
+	_relive()
 	# A restore set arrays of its own in place of the table's: the view reads those now.
 	view.link()
 	hand_view()

@@ -950,7 +950,8 @@ func state_areas() -> Dictionary:
 			out[String(name)] = node
 	if actors != null:
 		out[String(ACTORS)] = actors
-		var n: int = actors.open_ids(_ids)
+		# Every open id's body, a dormant one's too (resting out of the tree: its state is the game's).
+		var n: int = actors.all_ids(_ids)
 		for i in n:
 			# Actor bodies only: a plain Combat body (a stand-in) holds an id too, and is its maker's.
 			var body: Actor = actors.node_of(_ids[i]) as Actor

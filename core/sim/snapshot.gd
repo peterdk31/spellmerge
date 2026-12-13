@@ -224,7 +224,8 @@ class Taker:
 		if _table != null:
 			var open := PackedInt32Array()
 			open.resize(ActorsScript.ACTORS)
-			var n: int = _table.open_ids(open)
+			# Every open id, a dormant one's too (its body rests out of the tree).
+			var n: int = _table.all_ids(open)
 			for i in n:
 				var node: Node = _table.node_of(open[i])
 				if node != null:
@@ -253,6 +254,10 @@ class Taker:
 		body.of = node.get_script() as Script
 		body.name = node.name
 		var parent: Node = node.get_parent()
+		if parent == null and node.has_method(&"rest_parent"):
+			# A body resting out of the tree (its id dormant: gameplay/flow/README.md, "Dormant
+			# pieces"): the parent it rests from.
+			parent = node.call(&"rest_parent") as Node
 		if parent == null or _world == null or not (parent == _world or _world.is_ancestor_of(parent)):
 			Snapshot._problem(_snapshot.problems, area, "is a body outside the world", "hand Snapshot the world node its parent is under")
 		else:
@@ -455,6 +460,7 @@ class Restorer:
 		_table = Snapshot.table_in(into)
 
 	func restore_all() -> void:
+		_unrest_bodies()
 		_restore_bodies()
 		# Each area is written as itself, never as a member another area held before.
 		for name: String in _snapshot.areas:
@@ -479,11 +485,25 @@ class Restorer:
 		for object in _restored:
 			if is_instance_valid(object) and object.has_method(&"rebuild_derived"):
 				object.call(&"rebuild_derived")
+		# A body whose id the restored table keeps dormant rests out of the tree again (`follow_rest`).
+		for name: String in _bodies:
+			var rested: Node = _bodies[name]
+			if is_instance_valid(rested) and rested.has_method(&"follow_rest"):
+				rested.call(&"follow_rest")
 		if _table != null:
 			# The table's view once more, after every body wrote its row in its own `rebuild_derived`
 			# (its flags): the table's own came in whichever order the restore called them (perf plan
 			# T4-11h; nothing while attached).
 			_table.hand_view()
+
+	## Before step 1: every body of the world resting out of the tree (its id dormant: gameplay/flow/
+	## README.md, "Dormant pieces") back in it, so the restore meets every body in the tree, as it was
+	## made; the restored table's dormancy is followed again at the end.
+	func _unrest_bodies() -> void:
+		for name: Variant in _into:
+			var node: Variant = _into[name]
+			if node is Node and is_instance_valid(node) and (node as Node).has_method(&"unrest"):
+				(node as Node).call(&"unrest")
 
 	## Step 1: the world's bodies matched, freed or made.
 	func _restore_bodies() -> void:

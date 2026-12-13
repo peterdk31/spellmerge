@@ -111,12 +111,18 @@ func _enter_tree() -> void:
 		return
 	if entities == null:
 		entities = get_node_or_null(^"/root/Entities") as EntitiesScript
+	if _parent_actor != null and _parent_actor.is_resting():
+		# Its body comes back from resting (`Actor.unrest`): it never forgot its entities.
+		return
 	# Back in the tree (the actor opened a new id first, as a parent enters before its children).
 	if _actor != null and _actor == _parent_actor:
 		_name_to_entities()
 
 
 func _exit_tree() -> void:
+	if _parent_actor != null and _parent_actor.is_resting():
+		# Its body goes to rest (`Actor.rest`): its id stays open, its entities kept.
+		return
 	# Before the actor closes its caster and its id (children leave the tree first).
 	_forget_entities()
 

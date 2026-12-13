@@ -14,12 +14,19 @@ extends RefCounted
 ## budget's rungs) thins them as every mote. View only: nothing in the game reads it; it knows the
 ## rooms only by the grid's places and Feel's room hearing (`kind_of`, `is_walkway`), and the motes
 ## only by their pool.
+##
+## **Near rooms only** (the performance pass of 2026-12-13: "Far away rooms should not impact
+## performance"): with Feel's near places (`near_places.gd`, gathered for the same views' boxes), a
+## frame walks only the rooms on near places. A far room gives off nothing anyway (no part of it is in
+## a view's box grown by `AirMotes.VIEW_MARGIN`, far inside the near places' margin); one that comes
+## near is handed the clock of the frame before (`AirMotes.rest`), as if it had been walked every frame.
 
 const AirMotesScript := preload("res://gameplay/feel/air_motes.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
 ## The most of the motes' ring every kind's air together may hold at once: half the room's air's.
 const SHARE: float = AirMotesScript.RING_SHARE * 0.5
@@ -33,6 +40,15 @@ var _places: PackedInt32Array = PackedInt32Array()
 var _rects: Array[Rect2] = []
 var _laid_places: int = -1
 var _laid_world: int = -1
+## By place of the grid laid: its room's index in `_airs` (-1: none).
+var _air_of_place: PackedInt32Array = PackedInt32Array()
+## By room: the frame (`_frames`) it was last walked in.
+var _walked: PackedInt32Array = PackedInt32Array()
+## The frames `give_off_in` was called in, and the clock of the last one.
+var _frames: int = 0
+var _last_now: float = -1.0
+## The rooms near this frame, by index (scratch).
+var _near_rooms: PackedInt32Array = PackedInt32Array()
 ## `give_off`'s one box, as views (kept: nothing is made a frame).
 var _one: ViewBoxesScript = ViewBoxesScript.new()
 
@@ -54,7 +70,10 @@ func lay(grid: RoomGrid) -> void:
 	_airs.clear()
 	_places.resize(0)
 	_rects.clear()
+	_air_of_place.resize(places)
+	_air_of_place.fill(-1)
 	if pieces == null:
+		_walked.resize(0)
 		return
 	for place in places:
 		if pieces.is_walkway(place):
@@ -66,9 +85,13 @@ func lay(grid: RoomGrid) -> void:
 		air.use(kind.air_motes)
 		if air.look == null:
 			continue
+		_air_of_place[place] = _airs.size()
 		_airs.append(air)
 		_places.append(place)
 		_rects.append(grid.place_rect(place))
+	_walked.resize(_airs.size())
+	_walked.fill(-1)
+	_near_rooms.resize(_airs.size())
 
 
 ## Give off every room's motes owed since the last call, at Feel's clock `now`, into `pool` (null:
@@ -81,13 +104,36 @@ func give_off(now: float, pool: MotesScript, view: Rect2) -> void:
 
 ## As `give_off`, each room within the views' boxes `seen` (each view's own; none: all of each room),
 ## `scale` times as many (EffectsQuality.air_share).
-func give_off_in(now: float, pool: MotesScript, seen: ViewBoxesScript, scale: float = 1.0) -> void:
+## With `near_places` (Feel's, gathered for `seen`'s boxes), only the rooms on near places (the class
+## doc).
+func give_off_in(now: float, pool: MotesScript, seen: ViewBoxesScript, scale: float = 1.0, near_places: NearPlacesScript = null) -> void:
+	_frames += 1
+	var before: float = _last_now
+	_last_now = now
+	var rooms: int = 0
+	if near_places != null and not seen.is_empty() and near_places.near.size() == _air_of_place.size():
+		for at in near_places.near_count:
+			var place: int = near_places.near_list[at]
+			var i: int = _air_of_place[place]
+			if i >= 0:
+				_near_rooms[rooms] = i
+				rooms += 1
+	else:
+		for i in _airs.size():
+			_near_rooms[rooms] = i
+			rooms += 1
 	var near: int = 0
-	for i in _airs.size():
+	for at in rooms:
+		var i: int = _near_rooms[at]
 		if seen.is_empty() or seen.total_area(AirMotesScript.VIEW_MARGIN, _rects[i]) > 0.0:
 			near += 1
 	var share: float = SHARE * scale / float(maxi(near, 1))
-	for i in _airs.size():
+	for at in rooms:
+		var i: int = _near_rooms[at]
+		if _walked[i] >= 0 and _walked[i] != _frames - 1:
+			# Not walked last frame (far): as if it had been, it gave off nothing then.
+			_airs[i].rest(before)
+		_walked[i] = _frames
 		_airs[i].give_off_in(now, pool, seen, _rects[i], share)
 
 

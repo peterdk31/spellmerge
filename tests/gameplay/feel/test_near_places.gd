@@ -24,14 +24,17 @@ const FAR_MOUTH := Rect2(3160.0, 0.0, 8.0, 200.0)
 const SEALED: int = MouthLooksScript.SEAL_FRAMES + MouthLooksScript.RUNE_STAGES
 
 
-func _grid() -> RoomGrid:
+## The grid of the two places, and `extra` far places with no mouth past them.
+func _grid(extra: int = 0) -> RoomGrid:
 	var mgr: ManagerScript = own(ManagerScript.new()) as ManagerScript
 	mgr.events = own(EventsScript.new()) as EventsScript
 	mgr.actors = own(ActorSeats.table()) as ActorSeats.ActorsScript
-	mgr.set_bounds(Rect2(0.0, 0.0, 3400.0, 200.0))
+	mgr.set_bounds(Rect2(0.0, 0.0, 3400.0 + 400.0 * extra, 200.0))
 	var grid: RoomGrid = mgr.grid()
 	grid.add_place(NEAR_PLACE)
 	grid.add_place(FAR_PLACE)
+	for k in extra:
+		grid.add_place(Rect2(3400.0 + 400.0 * k, 0.0, 320.0, 200.0))
 	grid.add_mouth(NEAR_MOUTH)
 	grid.add_mouth(FAR_MOUTH)
 	return grid
@@ -125,17 +128,19 @@ func test_a_far_mouth_still_reaches_its_state() -> void:
 
 
 func test_a_far_mouth_coming_near_is_read_at_once_and_steps_from_where_it_stood() -> void:
-	var grid: RoomGrid = _grid()
+	# Many far places, so the far one's place is not in every frame's round.
+	var grid: RoomGrid = _grid(NearPlacesScript.FAR_A_FRAME * 2)
 	var near := NearPlacesScript.new()
 	near.gather(grid, _boxes(VIEW))
 	var looks: MouthLooksScript = _looks(grid, near)
 	var mouth: int = _mouth_on(looks, 1)
-	# Sealed while far, on a frame that is not its turn: not read yet.
+	# Sealed while far, on a frame its place is not in the round: not read yet.
 	grid.set_sealed(1, true)
-	while near.due(1):
+	near.gather(grid, _boxes(VIEW))
+	while near.far_listed(1):
 		near.gather(grid, _boxes(VIEW))
 	looks.step(0.0, grid)
-	check(not looks.is_moving(), "(far and not its turn: not read)")
+	check(not looks.is_moving(), "(far and not in this round: not read)")
 	# The view comes to it: read that frame, its seal stepping from open.
 	near.gather(grid, _boxes(FAR_PLACE))
 	check(near.is_near(1), "(near now)")
@@ -210,3 +215,48 @@ func test_a_grid_of_another_size_counts_as_a_missed_gather() -> void:
 	grid.add_place(Rect2(6000.0, 0.0, 320.0, 200.0))
 	near.gather(grid, _boxes(VIEW))
 	check_equal(near.gathers, before + 2, "a follower of the places gone far walks every place once")
+
+
+## Only the mouths short of what they want, or flaring, are stepped (the performance pass of
+## 2026-12-13): a world's mouths at rest cost no step.
+func test_only_the_mouths_that_move_are_stepped() -> void:
+	var grid: RoomGrid = _grid()
+	var near := NearPlacesScript.new()
+	near.gather(grid, _boxes(VIEW))
+	var looks: MouthLooksScript = _looks(grid, near)
+	check_equal(looks.moving(), 0, "a world laid stands as it wants: nothing moves")
+	check(not looks.is_moving(), "(at rest)")
+	var mouth: int = _mouth_on(looks, 0)
+	grid.set_sealed(0, true)
+	looks.step(0.0, grid)
+	check_equal(looks.moving(), 1, "the near mouth sealed is listed")
+	var steps: int = 0
+	while looks.is_moving() and steps < 100:
+		looks.advance()
+		steps += 1
+	check_equal(looks.seal_of(mouth), SEALED, "it steps to its state")
+	check_equal(looks.moving(), 0, "and is taken off the list at rest")
+	grid.set_sealed(0, false)
+	looks.step(0.0, grid)
+	check_equal(looks.moving(), 1, "opened again: listed again")
+
+
+## The far places' round (the performance pass of 2026-12-13): FAR_A_FRAME far places a frame whatever
+## the world's size, round-robin, so every far place is listed within (far places / FAR_A_FRAME)
+## frames; a near place is never listed.
+func test_the_far_round_lists_a_few_far_places_a_frame_and_each_in_turn() -> void:
+	var extra: int = NearPlacesScript.FAR_A_FRAME * 3 + 5
+	var grid: RoomGrid = _grid(extra)
+	var near := NearPlacesScript.new()
+	var far_places: int = grid.places() - 1
+	var frames: int = ceili(float(far_places) / float(NearPlacesScript.FAR_A_FRAME))
+	var seen: Dictionary = {}
+	for frame in frames:
+		near.gather(grid, _boxes(VIEW))
+		check_equal(near.far_count, NearPlacesScript.FAR_A_FRAME, "frame %d: a round's worth (the last wraps round)" % frame)
+		for at in near.far_count:
+			seen[near.far_list[at]] = true
+	check(not seen.has(0), "the near place is never in the round")
+	check_equal(seen.size(), far_places, "every far place within %d frames" % frames)
+	near.gather(grid, _boxes(Rect2()))
+	check_equal(near.far_count, 0, "no view box: every place near, no round")

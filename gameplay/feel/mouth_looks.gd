@@ -32,8 +32,9 @@ extends Node2D
 ## whole), and shimmer in once it shows.
 ##
 ## **Far mouths** (the owner, 2026-12-13: "Yes, throttle them"): with Feel's near places
-## (`near_places.gd`), a mouth on a place near a view is read every frame, one on a far place only on
-## its turn (once in `NearPlaces.EVERY` frames), and only the near ones are drawn: a far change may
+## (`near_places.gd`), a mouth on a place near a view is read every frame, one on a far place only in
+## the far places' round (`NearPlaces.far_list`: FAR_A_FRAME far places a frame, the performance pass
+## of 2026-12-13), and only the near ones are drawn: a far change may
 ## still be stepping when its mouth comes near, and steps on from where it is, never jumping.
 ##
 ## A child of Feel, top level (world space), over the floor and under the bodies. Feel steps it once
@@ -118,6 +119,14 @@ var _seal: PackedInt32Array = PackedInt32Array()
 ## What each mouth wants this frame: shimmering (1), sealed (1).
 var _open: PackedByteArray = PackedByteArray()
 var _sealed: PackedByteArray = PackedByteArray()
+## The mouths that may not be at rest (a glow or seal short of what it wants, or a flare playing):
+## the first `_moving_count`, each once (`_listed`). Listed as a read or a flare changes a mouth, so a
+## frame steps these, never every mouth (the performance pass of 2026-12-13).
+var _moving: PackedInt32Array = PackedInt32Array()
+var _moving_count: int = 0
+var _listed: PackedByteArray = PackedByteArray()
+## How many mouths glow (`_glow` above 0).
+var _glowing: int = 0
 ## The grid the mouths were found on: its places and the world it was (`RoomHearing.world`).
 var _found_places: int = -1
 var _found_world: int = -1
@@ -219,17 +228,19 @@ func step(delta: float, grid: RoomGrid) -> void:
 
 ## What each mouth wants from `grid`: open (shimmering) unless sealed or shut, sealed while the room
 ## behind it is or while it is a main join between biomes still sealed; nothing while it is a hidden
-## join not shown yet. With `near_places`, the mouths of the places due this frame (`NearPlaces.due`):
-## the near ones' and the far ones' whose turn it is.
+## join not shown yet. With `near_places`, the mouths of the near places and of this frame's round of
+## far places (`NearPlaces.far_list`).
 func read(grid: RoomGrid) -> void:
 	if not _by_place():
 		_read_mouths(grid, 0, _areas.size())
 		return
-	var near: PackedByteArray = near_places.near
-	var turn: int = near_places.turn
-	for place in near.size():
-		if near[place] != 0 or place % NearPlacesScript.EVERY == turn:
-			_read_mouths(grid, _first[place], _first[place + 1])
+	for at in near_places.near_count:
+		var place: int = near_places.near_list[at]
+		_read_mouths(grid, _first[place], _first[place + 1])
+	# This frame's round of far places (`NearPlaces.far_list`): a few a frame, never every place.
+	for at in near_places.far_count:
+		var place: int = near_places.far_list[at]
+		_read_mouths(grid, _first[place], _first[place + 1])
 
 
 ## Whether the mouths are read and drawn by the near places: the places gathered are those the
@@ -261,6 +272,7 @@ func _read_mouths(grid: RoomGrid, from: int, to: int) -> void:
 		if pieces != null and pieces.is_join_hidden(way):
 			_sealed[mouth] = 0
 			_open[mouth] = 0
+			_note(mouth)
 			continue
 		var middle: Vector2 = Rect2(_areas[mouth]).get_center()
 		var join_sealed: bool = pieces != null and pieces.is_join_sealed(way)
@@ -268,22 +280,51 @@ func _read_mouths(grid: RoomGrid, from: int, to: int) -> void:
 		var sealed: bool = join_sealed or (grid != null and not shut and grid.view.is_sealed(_rooms[mouth]))
 		_sealed[mouth] = 1 if sealed else 0
 		_open[mouth] = 0 if shut or sealed else 1
+		_note(mouth)
 
 
-## True while something still moves toward what it wants.
+## True while something still moves toward what it wants (the mouths listed as moving; those come to
+## rest are taken off the list).
 func is_moving() -> bool:
-	# The wanted steps written out (a call a mouth cost more than the test, every frame).
-	var sealed_step: int = SEAL_FRAMES + RUNE_STAGES
-	for mouth in _areas.size():
-		if _flare[mouth] >= 0 or _glow[mouth] != (GLOW_STAGES if _open[mouth] != 0 else 0) or _seal[mouth] != (sealed_step if _sealed[mouth] != 0 else 0):
-			return true
-	return false
+	var kept: int = 0
+	for at in _moving_count:
+		var mouth: int = _moving[at]
+		if _at_rest(mouth):
+			_listed[mouth] = 0
+		else:
+			_moving[kept] = mouth
+			kept += 1
+	_moving_count = kept
+	return _moving_count > 0
 
 
-## One step of every change (a frame at FPS).
+## How many mouths are listed as moving (a step walks these; for tests).
+func moving() -> int:
+	return _moving_count
+
+
+## Whether mouth `mouth` has what it wants and plays no flare.
+func _at_rest(mouth: int) -> bool:
+	return _flare[mouth] < 0 and _glow[mouth] == _glow_wanted(mouth) and _seal[mouth] == _seal_wanted(mouth)
+
+
+## Mouth `mouth` listed as moving when it is not at rest (once).
+func _note(mouth: int) -> void:
+	if _listed[mouth] == 0 and not _at_rest(mouth):
+		_listed[mouth] = 1
+		_moving[_moving_count] = mouth
+		_moving_count += 1
+
+
+## One step of every change (a frame at FPS): of the mouths listed as moving (every other one is at
+## rest, and a step leaves it so).
 func advance() -> void:
-	for mouth in _areas.size():
+	for at in _moving_count:
+		var mouth: int = _moving[at]
+		var was: int = _glow[mouth]
 		_glow[mouth] += signi(_glow_wanted(mouth) - _glow[mouth])
+		if (was > 0) != (_glow[mouth] > 0):
+			_glowing += 1 if _glow[mouth] > 0 else -1
 		_seal[mouth] += signi(_seal_wanted(mouth) - _seal[mouth])
 		if _flare[mouth] >= 0:
 			_flare[mouth] += 1
@@ -317,6 +358,7 @@ func flare(at: Vector2) -> bool:
 		# Past its peak: climb back from the stage it is at, one stage at a time.
 		var stage: int = FLARE_STAGES[_flare[mouth]]
 		_flare[mouth] = clampi(stage, 0, FLARE_PEAK)
+	_note(mouth)
 	queue_redraw()
 	return true
 
@@ -330,10 +372,7 @@ func _seal_wanted(mouth: int) -> int:
 
 
 func _any_glow() -> bool:
-	for glow in _glow:
-		if glow > 0:
-			return true
-	return false
+	return _glowing > 0
 
 
 ## Every mouth on `grid`'s walkways, found once a biome (none in a world with no places).
@@ -362,6 +401,11 @@ func _find(grid: RoomGrid, places: int) -> void:
 	for mouth in _areas.size():
 		_glow[mouth] = _glow_wanted(mouth)
 		_seal[mouth] = _seal_wanted(mouth)
+		if _glow[mouth] > 0:
+			_glowing += 1
+	# Each at what it wants: none moves.
+	_listed.fill(0)
+	_moving_count = 0
 	queue_redraw()
 
 
@@ -438,25 +482,38 @@ func _size_lists() -> void:
 	_open.fill(0)
 	_sealed.resize(n)
 	_sealed.fill(0)
+	_moving.resize(n)
+	_moving_count = 0
+	_listed.resize(n)
+	_listed.fill(0)
+	_glowing = 0
 
 
 func _draw() -> void:
 	# Everything below is in art pixels (DETAIL a world pixel each way).
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / float(DETAIL))
-	var by_place: bool = _by_place()
-	for mouth in _areas.size():
-		if by_place and near_places.near[_ways[mouth]] == 0:
-			# Far past every view (`near_places`): drawn again the frame it comes near.
-			continue
-		if unseen != null and unseen.hides(Rect2(_areas[mouth]).get_center()):
-			continue
-		if _glow[mouth] > 0:
-			_draw_shimmer(mouth)
-		if _flare[mouth] >= 0:
-			_draw_flare(mouth)
-		if _seal[mouth] > 0:
-			_draw_seal(mouth)
+	if _by_place():
+		# The near places' mouths alone, in their order (far past every view, `near_places`: drawn
+		# again the frame it comes near).
+		for at in near_places.near_count:
+			var place: int = near_places.near_list[at]
+			for mouth in range(_first[place], _first[place + 1]):
+				_draw_mouth(mouth)
+	else:
+		for mouth in _areas.size():
+			_draw_mouth(mouth)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_mouth(mouth: int) -> void:
+	if unseen != null and unseen.hides(Rect2(_areas[mouth]).get_center()):
+		return
+	if _glow[mouth] > 0:
+		_draw_shimmer(mouth)
+	if _flare[mouth] >= 0:
+		_draw_flare(mouth)
+	if _seal[mouth] > 0:
+		_draw_seal(mouth)
 
 
 ## The dotted line along the mouth's middle and its glints, in the shades its glow has come to: a dot

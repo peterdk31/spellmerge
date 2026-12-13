@@ -119,3 +119,37 @@ func test_without_laid_looks_every_view_is_laid_as_heard() -> void:
 	_events.room_built.emit(FIGHT, 1, _piece(FIGHT, Vector2(2048.0, 0.0)))
 	check_equal(_rooms.waiting(), 0, "nothing waits")
 	check(_rooms.node_of(1).layout.count() > 0, "the later piece is laid at once")
+
+
+## A view switched off far from the picture rests (the performance pass of 2026-12-13: "Far away rooms
+## should not impact performance"): a frame walks only the views that may not rest (near the picture,
+## stepped last frame, laid or shown since), never every view; one shown while at rest is walked again.
+func test_views_far_from_the_picture_rest_and_are_not_walked() -> void:
+	_rooms.later = null
+	_events.room_built.emit(START, EventsScript.FIRST_ROOM, _piece(START, Vector2.ZERO))
+	for k in range(1, 7):
+		_events.room_built.emit(FIGHT, k, _piece(FIGHT, Vector2(4096.0 * k, 0.0)))
+		_rooms.node_of(k).visible = false
+	var picture := Rect2(0.0, 0.0, 640.0, 360.0)
+	_rooms.step(0.0, null, Vector2.INF, null, picture)
+	check_equal(_rooms.walked_last, 6, "each view laid is walked once")
+	_rooms.step(0.02, null, Vector2.INF, null, picture)
+	check_equal(_rooms.walked_last, 6, "and the frame after, when each comes to rest")
+	_rooms.step(0.04, null, Vector2.INF, null, picture)
+	check_equal(_rooms.walked_last, 0, "at rest far away: none walked")
+	# The picture by piece 3: its view is walked again (it may be shown), no other.
+	var by_three := Rect2(4096.0 * 3.0, 0.0, 640.0, 360.0)
+	_rooms.step(0.06, null, Vector2.INF, null, by_three)
+	check_equal(_rooms.walked_last, 1, "the view by the picture alone")
+	_rooms.step(0.08, null, Vector2.INF, null, picture)
+	_rooms.step(0.1, null, Vector2.INF, null, picture)
+	check_equal(_rooms.walked_last, 0, "back at rest once the picture left")
+	# Shown while at rest (`unseen_rooms.gd` shows a place near a view): walked from the next frame.
+	_rooms.node_of(5).visible = true
+	_rooms.step(0.12, null, Vector2.INF, null, picture)
+	check_equal(_rooms.walked_last, 1, "a view shown is walked")
+	_rooms.step(0.14, null, Vector2.INF, null, picture)
+	check_equal(_rooms.walked_last, 1, "every frame while shown (a view shown never rests)")
+	# With no picture nothing can be told apart: every view is walked.
+	_rooms.step(0.16, null, Vector2.INF, null, Rect2())
+	check_equal(_rooms.walked_last, 6, "no picture: every view")

@@ -65,6 +65,8 @@ const SpotStirsScript := preload("res://gameplay/feel/spot_stirs.gd")
 const MistScript := preload("res://gameplay/feel/mist.gd")
 const MistMaskScript := preload("res://gameplay/feel/mist_mask.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
+const RectBuckets := preload("res://core/base/rect_buckets.gd")
+const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
 ## Motes draw under the floor marks, the beams and every flash and telegraph (Feel's SHOWN_BEAM_Z 18
 ## less 2; docs/milestones/spell-spectacle.md, "Budget and degradation": never over a telegraph).
@@ -222,6 +224,9 @@ var shadows: BodyShadowsScript = null
 ## The bodies near the views this frame (Feel's, gathered before `step`; null: every open body), which
 ## the blockers and the shadows walk instead of the whole table.
 var near: NearBodiesScript = null
+## The places near the views this frame (Feel's, `near_places.gd`; null: every place is near): the
+## rooms' air walks only the near ones (`kind_air.gd`).
+var near_places: NearPlacesScript = null
 
 ## The world's stirs (atmosphere E): the shots' wake and the blasts' push, worked out once a frame
 ## (`step_stirs`) for what takes notice of them: the room's lights (`spot_stirs`), the ground cover
@@ -249,6 +254,15 @@ var _room_at: Vector2 = Vector2.ZERO
 ## mirroring): each one's node (made and freed with the first room's `mist`, by the same settings),
 ## and what it was laid with, by the same index. View only.
 var room_mists: Array[MistScript] = []
+## The later mists' rooms by square of the world (`RectBuckets`), so a frame asks only the mists a
+## view's box may reach (the performance pass of 2026-12-13: a world of many biomes has a mist a room);
+## worked out again when mists are made or freed (`_mists_made` counts them).
+var _mist_buckets: RectBuckets = RectBuckets.new()
+var _mist_buckets_for: int = -1
+var _mists_made: int = 0
+var _mist_found: PackedInt32Array = PackedInt32Array()
+var _mist_near: PackedInt32Array = PackedInt32Array()
+var _mist_listed: PackedByteArray = PackedByteArray()
 ## Where the per-frame effects' independent pieces run (the rooms' mists, the light's views): on the
 ## worker threads where the build has them, the web's among them (`feel_jobs.gd`; `Feel.set_effect_threads`).
 var jobs: FeelJobsScript = FeelJobsScript.new()
@@ -506,7 +520,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 	var air_share: float = AirMotesScript.RING_SHARE * quality.air_share
 	air.give_off_in(now, air_pool, seen, projectiles.shot_view.bounds() if projectiles != null else Rect2(), air_share)
 	kind_air.lay(projectiles.grid() if projectiles != null else null)
-	kind_air.give_off_in(now, air_pool, seen, quality.air_share)
+	kind_air.give_off_in(now, air_pool, seen, quality.air_share, near_places)
 	_give_off_void(now, seen)
 	if barriers != null:
 		barriers.step(now, pool if motes_on() else null, table, projectiles)
@@ -558,9 +572,15 @@ func _step_mists(now: float, seen: ViewBoxesScript) -> void:
 	_mists_stepped = 0
 	if mist != null and _mist_seen(mist, seen):
 		_add_stepped(mist)
-	for later: MistScript in room_mists:
-		if _mist_seen(later, seen):
+	if seen == null or seen.is_empty():
+		for later: MistScript in room_mists:
 			_add_stepped(later)
+	else:
+		var near: int = _mists_near(seen)
+		for at in near:
+			var later: MistScript = room_mists[_mist_near[at]]
+			if _mist_seen(later, seen):
+				_add_stepped(later)
 	for k in _mists_stepped:
 		_stepping[k].begin_step(now, stirs.version, stirs.hand_to)
 	if _mists_stepped >= MISTS_THREADED_FROM:
@@ -571,6 +591,37 @@ func _step_mists(now: float, seen: ViewBoxesScript) -> void:
 	for k in _mists_stepped:
 		_stepping[k].end_step()
 		_stepping[k] = null
+
+
+## The later mists whose rooms the boxes of `seen` (grown by MIST_STEP_REACH) may meet, by their
+## index in `room_mists`, into `_mist_near` lowest first (the order they were made); how many. Asks
+## the squares the boxes touch, never every mist.
+func _mists_near(seen: ViewBoxesScript) -> int:
+	if _mist_buckets_for != _mists_made:
+		_mist_buckets_for = _mists_made
+		var rects: Array[Rect2] = []
+		rects.resize(room_mists.size())
+		for at in room_mists.size():
+			rects[at] = Rect2(room_mists[at].room_origin, room_mists[at].room_size)
+		_mist_buckets.build(rects)
+		_mist_listed.resize(room_mists.size())
+		_mist_listed.fill(0)
+		_mist_near.resize(room_mists.size())
+	var count: int = 0
+	for k in seen.count:
+		if not seen.boxes[k].has_area():
+			continue
+		var found: int = _mist_buckets.find(seen.boxes[k].grow(MIST_STEP_REACH), _mist_found)
+		for n in found:
+			var at: int = _mist_found[n]
+			if _mist_listed[at] == 0:
+				_mist_listed[at] = 1
+				_mist_near[count] = at
+				count += 1
+	for n in count:
+		_mist_listed[_mist_near[n]] = 0
+	RectBuckets.sort_first(_mist_near, count)
+	return count
 
 
 func _add_stepped(drawn: MistScript) -> void:
@@ -1496,6 +1547,7 @@ func _make_later_mist(at: int) -> void:
 	made.lay(_later_size[at], walls, holes, _later_at[at], ahead.take() if ahead != null else null)
 	made.use(_later_data[at])
 	room_mists.append(made)
+	_mists_made += 1
 	_later_made[at] = made
 	if light != null:
 		made.use_light(light.buffer())
@@ -1556,6 +1608,7 @@ func _free_later_mists(forget: bool) -> void:
 		made.queue_free()
 		_later_made[at] = null
 	room_mists.clear()
+	_mists_made += 1
 	if forget:
 		for ahead: MaskAhead in _later_masks:
 			if ahead != null:
@@ -1590,10 +1643,14 @@ func _fade_layers(delta: float) -> void:
 		shadows.share = _shadows_share
 		blockers.set_share(_shadows_share)
 	if mist != null:
+		var was: float = _mist_share
 		_mist_share = move_toward(_mist_share, 1.0 if fog else 0.0, most)
 		mist.set_share(_mist_share)
-		for later: MistScript in room_mists:
-			later.set_share(_mist_share)
+		# Every later mist was handed the share as it changed (and as it was made): only a change is
+		# handed on, never every mist a frame.
+		if _mist_share != was:
+			for later: MistScript in room_mists:
+				later.set_share(_mist_share)
 
 
 ## The layers faded out all the way are freed (after the frame's step: the light was handed no

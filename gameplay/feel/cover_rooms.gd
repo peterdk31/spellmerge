@@ -19,10 +19,18 @@ extends Node2D
 ##
 ## **A frame** (`step`): the first view finds the bodies (the nearest the camera's middle, as ever);
 ## every other view with cover takes the same ones (`step_with`), so they are gathered once, and each
-## walks only those that reach its cells (`cover_reach.gd`, sorted once a frame). Every
-## view steps, wherever its room lies: the wind and a trample are look only, and cheap at rest. A
-## view switched off that no body found reaches (`found_box`) walks none of them and takes them only
-## when shown again, and a room far out of the picture rolls no motes (`CoverMotes.give_off`).
+## walks only those that reach its cells (`cover_reach.gd`, sorted once a frame). A view switched off
+## that no body found reaches (`found_box`) walks none of them and takes them only when shown again,
+## and a room far out of the picture rolls no motes (`CoverMotes.give_off`).
+##
+## **At rest far away** (the performance pass of 2026-12-13: "Far away rooms should not impact
+## performance"): a view switched off whose cells lie wholly outside the picture grown by REST_MARGIN
+## and that no body walks rests (`Cover.rests_outside`): nothing of it can be seen or give off motes.
+## A frame walks only the views that may not rest: those whose rooms meet that box (by square of the
+## world, `RectBuckets`), those a body walks, those stepped last frame (one stays stepped while it is
+## shown), and those laid or shown since. A view that rests is told so once (`rest_with`); shown again
+## while at rest, it is handed what it would have kept this frame first (`on_visibility`), so it draws
+## as if it had rested every frame. The floor's lights are written by the views shown alone.
 ##
 ## Pure view: nothing here is the game's, and nothing here is read by the simulation.
 
@@ -37,6 +45,7 @@ const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 const CoverReachScript := preload("res://gameplay/feel/cover_reach.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
+const RectBuckets := preload("res://core/base/rect_buckets.gd")
 ## How far round the picture a switched-off view is still stepped (world px): far past where the rooms
 ## are shown again (`unseen_rooms.gd`'s MARGIN) and where cover gives off motes (`CoverMotes.VIEW_MARGIN`),
 ## so a view is stepped for many frames before it can be shown, and rests only out of sight (`step`).
@@ -70,6 +79,33 @@ var _waiting: Dictionary = {}
 ## The bodies near the views this frame (Feel's, gathered before `step`; null: every open body), the
 ## only ones the first view finds.
 var near: NearBodiesScript = null
+## How many views (but the first) the last `step` walked (for tests).
+var walked_last: int = 0
+## The views' layings counted (`flats_version`: each laying of a view adds one).
+var _flats_sum: int = 0
+## The views' rooms by square of the world, for the views laid as `flats_version` was `_buckets_for`.
+var _buckets: RectBuckets = RectBuckets.new()
+var _buckets_for: int = -1
+## The views stepped last frame (not at rest), and those laid or shown since (each listed once:
+## `_fresh_listed`), by number.
+var _awake: PackedInt32Array = PackedInt32Array()
+var _awake_count: int = 0
+var _fresh: PackedInt32Array = PackedInt32Array()
+var _fresh_listed: PackedByteArray = PackedByteArray()
+## By number: 1 while the view rests (told `rest_with`, not stepped since).
+var _resting: PackedByteArray = PackedByteArray()
+## The views a frame walks (scratch, `_walked_count` of them; `_walk_listed` by number) and the
+## squares' finds.
+var _walked: PackedInt32Array = PackedInt32Array()
+var _walk_listed: PackedByteArray = PackedByteArray()
+var _found: PackedInt32Array = PackedInt32Array()
+## The views shown (laid and visible), worked out again when one is shown, hidden or laid.
+var _shown: PackedInt32Array = PackedInt32Array()
+var _shown_due: bool = true
+## This frame's clock and stirs, for a view at rest that is shown (`_on_view_visibility`).
+var _frame_now: float = 0.0
+var _frame_stirs_version: int = -1
+var _frame_hand_stirs: Callable = Callable()
 
 
 ## Views drawn at `z` (Feel's MARK_Z).
@@ -175,21 +211,127 @@ func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, 
 	_reach.sort(lead.found_bodies(), lead.found_count())
 	lead.walk_only(_reach.bodies, 0, _reach.counts[EventsScript.FIRST_ROOM])
 	lead.draw(now, pool, view, stirs_version, hand_stirs)
+	_frame_now = now
+	_frame_stirs_version = stirs_version
+	_frame_hand_stirs = hand_stirs
 	# A view switched off whose cells lie far from the picture and that no body found walks rests (the
 	# performance pass of 2026-12-13: a run's world has a view for every piece ever laid).
 	var far: Rect2 = view.grow(REST_MARGIN) if view.has_area() else Rect2()
-	for number in range(1, _views.size()):
+	var walked: int = _views_to_walk(far)
+	walked_last = walked
+	_awake_count = 0
+	for at in walked:
+		var number: int = _walked[at]
 		var other: CoverScript = _views[number]
 		if other.layout != null and not other.batches().is_empty():
 			if far.has_area() and _reach.counts[number] == 0 and other.rests_outside(far):
 				other.rest_with(lead.bodies(), lead.body_count(), now, stirs_version, hand_stirs)
+				_resting[number] = 1
 				continue
+			_resting[number] = 0
+			_awake[_awake_count] = number
+			_awake_count += 1
 			other.walk_only(_reach.bodies, number * CoverScript.BODIES, _reach.counts[number])
 			other.step_with(lead.bodies(), lead.body_count(), now, pool, view, stirs_version, hand_stirs, lead.found_box())
 	lights.begin()
-	for each in _views:
+	if _shown_due:
+		_list_shown()
+	for number: int in _shown:
+		_views[number].write_lights(lights, now)
+
+
+## The views (but the first) a frame walks, by number, lowest first, into `_walked`; how many. With no
+## picture (`far` empty), every one; else those that may not rest (the class doc), never every view.
+func _views_to_walk(far: Rect2) -> int:
+	var size: int = _views.size()
+	if _walked.size() < size:
+		_walked.resize(size)
+		_awake.resize(size)
+	var count: int = 0
+	if not far.has_area():
+		for number in range(1, size):
+			_walked[count] = number
+			count += 1
+	else:
+		if _buckets_for != flats_version():
+			_buckets_for = flats_version()
+			var rects: Array[Rect2] = []
+			rects.resize(size)
+			for number in size:
+				rects[number] = _views[number].layout.rect() if _views[number].layout != null else Rect2()
+			_buckets.build(rects)
+		var found: int = _buckets.find(far, _found)
+		for n in found:
+			count = _walk_add(_found[n], count)
+		for at in _reach.reached_count:
+			count = _walk_add(_reach.reached[at], count)
+		for at in _awake_count:
+			count = _walk_add(_awake[at], count)
+		for at in _fresh.size():
+			count = _walk_add(_fresh[at], count)
+		for at in count:
+			_walk_listed[_walked[at]] = 0
+		_sort(_walked, count)
+	for number: int in _fresh:
+		_fresh_listed[number] = 0
+	_fresh.resize(0)
+	return count
+
+
+## View `number` (but the first) added to `_walked`'s first `count` once; the new count.
+func _walk_add(number: int, count: int) -> int:
+	if number <= 0 or number >= _views.size() or _walk_listed[number] != 0:
+		return count
+	_walk_listed[number] = 1
+	_walked[count] = number
+	return count + 1
+
+
+## The first `count` of `list` sorted lowest first, in place.
+static func _sort(list: PackedInt32Array, count: int) -> void:
+	if count <= 1:
+		return
+	var head: PackedInt32Array = list.slice(0, count)
+	head.sort()
+	for at in count:
+		list[at] = head[at]
+
+
+## The views shown worked out again (laid and visible), lowest first.
+func _list_shown() -> void:
+	_shown_due = false
+	_shown.resize(0)
+	for number in _views.size():
+		var each: CoverScript = _views[number]
 		if each.layout != null and each.is_visible_in_tree():
-			each.write_lights(lights, now)
+			_shown.append(number)
+
+
+## View `number` was laid: walked at the next frame, and the views' lists worked out again.
+func _on_view_laid(number: int) -> void:
+	_flats_sum += 1
+	_shown_due = true
+	_mark_fresh(number)
+
+
+## View `number` was shown or hidden: the views shown worked out again; one shown while at rest is
+## handed what `rest_with` would have kept this frame first, and walked at the next frame.
+func _on_view_visibility(number: int) -> void:
+	_shown_due = true
+	if number >= _views.size():
+		return
+	var view: CoverScript = _views[number]
+	if view.is_visible_in_tree():
+		if number < _resting.size() and _resting[number] != 0:
+			_resting[number] = 0
+			view.rest_with(first().bodies(), first().body_count(), _frame_now, _frame_stirs_version, _frame_hand_stirs)
+		_mark_fresh(number)
+
+
+func _mark_fresh(number: int) -> void:
+	if number < _fresh_listed.size() and _fresh_listed[number] == 0:
+		_fresh_listed[number] = 1
+		_fresh.append(number)
 
 
 ## The effects' row for the flat kinds (EffectsQuality `floor_motes`, `floor_shimmer`), every view's.
@@ -203,10 +345,7 @@ func set_floor_quality(motes_share: float, shimmer: bool) -> void:
 ## A number that changes whenever a view lays its flat looks anew (so their materials are handed to
 ## the light again: `flat_materials`).
 func flats_version() -> int:
-	var sum: int = _views.size()
-	for view in _views:
-		sum += view.flats_laid
-	return sum
+	return _views.size() + _flats_sum
 
 
 ## Every view's flat looks' materials, into `into`.
@@ -223,5 +362,12 @@ func _view(number: int) -> CoverScript:
 	if _ramps != null:
 		made.motes.ramp_table = _ramps
 	made.set_floor_quality(_floor_motes, _floor_shimmer)
+	made.on_laid = _on_view_laid.bind(number)
+	made.on_visibility = _on_view_visibility.bind(number)
+	_resting.resize(number + 1)
+	_fresh_listed.resize(number + 1)
+	_walk_listed.resize(number + 1)
+	_mark_fresh(number)
+	_shown_due = true
 	add_child(made)
 	return made

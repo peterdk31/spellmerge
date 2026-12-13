@@ -14,6 +14,12 @@ extends RefCounted
 ## as any change does (docs/STYLE.md, "Smooth"), never jumping. MARGIN is past a frame's move of any
 ## camera, so a place far last frame is still out of every view when it is read again.
 ##
+## **The far places' round** (the performance pass of 2026-12-13: "Far away rooms should not impact
+## performance"): `far_list` lists FAR_A_FRAME far places a frame, round-robin from where the last
+## frame's stopped, so a look reading far places by it (the mouths and their signs) reads as many a
+## frame whatever the world's size: a far place is read once in about (far places / FAR_A_FRAME)
+## frames instead of EVERY. The dark keeps its turn (`due`: its far pace is a stage a turn).
+##
 ## With no view box (a headless test, a frame before the first camera) or no grid, every place is
 ## near. View only: it reads the grid's rectangles and the views' boxes and changes nothing. Nothing
 ## is made a frame.
@@ -26,6 +32,9 @@ const RectBuckets := preload("res://core/base/rect_buckets.gd")
 const MARGIN: float = NearBodiesScript.MARGIN
 ## A far place is read once in this many frames.
 const EVERY: int = 4
+## How many far places a frame's round lists (`far_list`): a look that reads far places by the round
+## reads this many a frame whatever the world's size (the performance pass of 2026-12-13).
+const FAR_A_FRAME: int = 12
 
 ## By place: 1 near (read every frame), 0 far. Read only (`is_near`, `due`).
 var near: PackedByteArray = PackedByteArray()
@@ -37,6 +46,12 @@ var near_count: int = 0
 ## far place off walks these and the near ones, never every place). Read only.
 var left_list: PackedInt32Array = PackedInt32Array()
 var left_count: int = 0
+## This frame's round of far places (`FAR_A_FRAME` at most, round-robin by place number from where
+## the last round stopped): the first `far_count` of it. A look that reads the far places by the round
+## reads every far place once in about (far places / FAR_A_FRAME) frames, never every place. Read only.
+var far_list: PackedInt32Array = PackedInt32Array()
+var far_count: int = 0
+var _far_cursor: int = 0
 ## Counts up whenever a place comes near or goes far (a look that draws only near places draws
 ## again on a change).
 var changes: int = 0
@@ -67,6 +82,7 @@ func gather(grid: RoomGrid, seen: ViewBoxesScript) -> void:
 	turn = (turn + 1) % EVERY
 	gathers += 1
 	left_count = 0
+	far_count = 0
 	var places: int = grid.places() if grid != null else 0
 	if near.size() != places:
 		near.resize(places)
@@ -121,6 +137,30 @@ func gather(grid: RoomGrid, seen: ViewBoxesScript) -> void:
 			near[place] = 1
 			changes += 1
 	near_count = count
+	_far_round(places)
+
+
+## The next FAR_A_FRAME far places from the cursor into `far_list` (it looks at no more than those and
+## the near ones it passes, never every place).
+func _far_round(places: int) -> void:
+	if far_list.size() < FAR_A_FRAME:
+		far_list.resize(FAR_A_FRAME)
+	var looked: int = 0
+	while far_count < FAR_A_FRAME and looked < places:
+		var place: int = (_far_cursor + looked) % places
+		looked += 1
+		if near[place] == 0:
+			far_list[far_count] = place
+			far_count += 1
+	_far_cursor = (_far_cursor + looked) % maxi(places, 1)
+
+
+## Whether place `place` is in this frame's round of far places (`far_list`; for tests).
+func far_listed(place: int) -> bool:
+	for at in far_count:
+		if far_list[at] == place:
+			return true
+	return false
 
 
 ## Every place near (no view box: a headless test, a frame before the first camera).

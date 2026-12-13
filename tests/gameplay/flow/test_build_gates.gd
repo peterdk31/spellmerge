@@ -223,3 +223,26 @@ func test_a_hole_lies_across_the_way_and_its_gate_passes_once_a_body_stands_in_i
 	check(grid.is_hole(flow.build_gates.band_rect(0).get_center()), "the hole laid again")
 	flow.stop_run()
 	check(not bands_told.is_empty() and bands_told.back()[0] == -1, "the biome gone: every band forgotten")
+
+
+## A step checks only the bands that may pass now (open, or a hole's), worked out again whenever the
+## bands' states or the gates passed change, also when written from outside (a restore): the
+## performance pass of 2026-12-13, a world's many bands never each checked a tick.
+func test_a_step_checks_the_bands_that_may_pass_and_follows_their_states() -> void:
+	_start(GateRule.GATE_VINES)
+	_ticks(1)
+	check_equal(flow.build_gates.checked(), 0, "vines not burnt: nothing to check")
+	# Burnt as a restore would write it, with no touch heard.
+	flow.build_gates.states[0] = 1
+	_ticks(1)
+	check(flow.passed_gates.is_passed(EAST), "the state written is followed: the gate passed")
+	check_equal(passed_told, [[EAST, GateRule.GATE_VINES]], "told once")
+	_ticks(1)
+	check_equal(flow.build_gates.checked(), 0, "a band passed is checked no more")
+
+
+func test_a_holes_band_is_checked_every_step_until_passed() -> void:
+	_start(GateRule.GATE_HOLE)
+	_ticks(1)
+	check_equal(flow.build_gates.checked(), 1, "a hole's band waits for a body in its room")
+	check(not flow.passed_gates.is_passed(EAST), "nobody there: not passed")

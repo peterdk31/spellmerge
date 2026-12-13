@@ -176,6 +176,8 @@ func _step_near(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, p
 		var place: int = near_places.near_list[at]
 		if place < _layouts.size():
 			_fade(place, dark.way_shown(place))
+	for place in range(grid_places, mini(places, _layouts.size())):
+		_fade(place, dark.way_shown(place))
 
 
 ## Place `place`'s drawing switched to `want` when it is not that already.

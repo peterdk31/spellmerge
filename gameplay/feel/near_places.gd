@@ -78,6 +78,9 @@ func gather(grid: RoomGrid, seen: ViewBoxesScript) -> void:
 		_listed.fill(0)
 		near_count = 0
 		changes += 1
+		# The places near before are not listed as gone far: a follower of `left_list` misses a gather,
+		# so it walks every place once (`gathers`).
+		gathers += 1
 	var boxes: int = 0
 	if seen != null:
 		for k in seen.count:

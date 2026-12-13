@@ -200,3 +200,13 @@ func test_the_places_gone_far_are_listed_for_one_gather() -> void:
 	check_equal(near.left_list[0], 0, "(the one that was in view)")
 	near.gather(grid, _boxes(FAR_PLACE))
 	check_equal(near.left_count, 0, "listed for the gather it went far in alone")
+
+
+func test_a_grid_of_another_size_counts_as_a_missed_gather() -> void:
+	var grid: RoomGrid = _grid()
+	var near := NearPlacesScript.new()
+	near.gather(grid, _boxes(VIEW))
+	var before: int = near.gathers
+	grid.add_place(Rect2(6000.0, 0.0, 320.0, 200.0))
+	near.gather(grid, _boxes(VIEW))
+	check_equal(near.gathers, before + 2, "a follower of the places gone far walks every place once")

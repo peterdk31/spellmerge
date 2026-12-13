@@ -19,7 +19,9 @@ extends Node2D
 ## A child of Feel, top level (world space), over the floor and under the bodies (Z): the vines, the
 ## block and the hole on this node, the dark on a layer a dark band over them, the lamps on a layer over
 ## the dark. After a restore (a band told again) its looks stand as told. A change animates every
-## frame; at rest the looks still move (the vines sway, the motes rise, the flames flicker) at IDLE_FPS.
+## frame; at rest the looks still move (the motes rise, the flames flicker) at IDLE_FPS, and the vines
+## sway at their own SWAY_FPS (`gate_vines_look.gd`: at rest they change only on its steps, so they are
+## drawn again only then).
 ## Allocates nothing a frame once warm.
 ##
 ## **Only the near bands are drawn** (the web's frame, 2026-12-13: a run's world has a band in many of
@@ -78,9 +80,13 @@ var _lamps: LampsLook = LampsLook.new()
 ## Seconds drawn, and the last idle step drawn.
 var _time: float = 0.0
 var _idle_step: int = -1
+var _sway_step: int = -1
+## How many near bands are vines (drawn again on the sway's steps) and how many are other gates (on
+## IDLE_FPS's).
+var _near_vines: int = 0
 ## Feel's view boxes, updated by Feel each frame before this node steps (null: every band near).
 var view_boxes: ViewBoxesScript = null
-## By band: 1 while near a view (drawn), 0 far; and how many are near.
+## By band: 1 while near a view (drawn), 0 far; and how many are near (counted each step, `_gather_near`).
 var _near: PackedByteArray = PackedByteArray()
 var _near_count: int = 0
 ## How many redraws the steps have asked (tests: far bands ask none).
@@ -189,8 +195,12 @@ func advance(seconds: float) -> void:
 			moved = moved or _near[at] != 0
 			_tell_dark(at)
 	var step: int = int(floorf(_time * IDLE_FPS))
-	if moved or (step != _idle_step and _near_count > 0):
-		_idle_step = step
+	var sway: int = int(floorf(_time * VinesLook.SWAY_FPS))
+	var idle: bool = step != _idle_step and _near_count > _near_vines
+	var swayed: bool = sway != _sway_step and _near_vines > 0
+	_idle_step = step
+	_sway_step = sway
+	if moved or idle or swayed:
 		redraws_asked += 1
 		queue_redraw()
 		_lamp_layer.queue_redraw()
@@ -205,6 +215,7 @@ func _process(delta: float) -> void:
 func _gather_near() -> bool:
 	var changed: bool = false
 	var count_now: int = 0
+	var vines_now: int = 0
 	var all_near: bool = view_boxes == null or view_boxes.is_empty()
 	for at in _gate.size():
 		var now: int = 1 if all_near or view_boxes.intersects(_area[at], NEAR_MARGIN) else 0
@@ -212,7 +223,10 @@ func _gather_near() -> bool:
 			_near[at] = now
 			changed = true
 		count_now += now
+		if _gate[at] == GateRule.GATE_VINES:
+			vines_now += now
 	_near_count = count_now
+	_near_vines = vines_now
 	return changed
 
 
@@ -252,7 +266,6 @@ func _on_gate_band_shown(band: int, gate: StringName, area: Rect2, way: Vector2,
 		_looks.append(null)
 		_darks.append(null)
 		_near.append(1)
-		_near_count += 1
 	var laid_anew: bool = fresh or _area[at] != area or _way[at] != way
 	_area[at] = area
 	_way[at] = way
@@ -321,7 +334,6 @@ func _remove(at: int) -> void:
 		_lamp_at.remove_at(at * LAMPS)
 	_looks.remove_at(at)
 	_darks.remove_at(at)
-	_near_count -= _near[at]
 	_near.remove_at(at)
 
 

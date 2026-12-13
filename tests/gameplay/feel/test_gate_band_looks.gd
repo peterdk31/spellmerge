@@ -182,3 +182,22 @@ func test_the_vines_rows_lie_where_along_at_puts_each_piece_at_every_stage_of_th
 					check_equal(i, v.size(), "a row a piece")
 		check(pieces > 1000, "pieces checked: %d" % pieces)
 		check_equal(wrong, 0, "every piece where along_at and _kept put it (way %s)" % way)
+
+
+func test_near_vines_at_rest_are_drawn_again_only_on_their_sway_s_steps() -> void:
+	# At rest the vines change only when their sway steps (SWAY_FPS), so a redraw between steps would
+	# draw the same picture again.
+	_tell(GateRule.GATE_VINES, 0)
+	looks.advance(0.0)
+	var asked: int = looks.redraws_asked
+	for frame in 120:
+		looks.advance(1.0 / 60.0)
+	var sway_fps: float = load("res://gameplay/feel/gate_vines_look.gd").SWAY_FPS
+	var redraws: int = looks.redraws_asked - asked
+	check(redraws >= int(sway_fps * 2.0) - 1 and redraws <= int(sway_fps * 2.0), "two seconds at rest: a redraw a sway step, not IDLE_FPS's (%d)" % redraws)
+	_tell(GateRule.GATE_HOLE, 0)
+	looks.advance(0.0)
+	asked = looks.redraws_asked
+	for frame in 120:
+		looks.advance(1.0 / 60.0)
+	check(looks.redraws_asked - asked >= int(LooksScript.IDLE_FPS * 2.0), "a hole near too: its motes at IDLE_FPS")

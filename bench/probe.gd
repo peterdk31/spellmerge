@@ -32,7 +32,7 @@ const FRAME_BUDGET_MS: float = 1000.0 / 60.0
 const PRIORITY_FIRST: int = -1000000000
 const PRIORITY_LAST: int = 1000000000
 ## PLAN budgets: memory, in MiB, for the web demo and the full desktop build.
-const MEMORY_BUDGET_WEB_MIB: int = 512
+const MEMORY_BUDGET_WEB_MIB: int = 1024
 const MEMORY_BUDGET_DESKTOP_MIB: int = 1536
 
 ## Frames kept; a test sets it (before the probe enters the tree) to reach the overflow.

@@ -255,3 +255,28 @@ func test_the_freezing_ice_creeps_in_from_the_edge() -> void:
 	check_equal(FLOOR.states[_state(&"freezing")].flat_motion, CoverState.FlatMotion.GROW_IN, "freezing: ice from the shore in")
 	check_equal(FLOOR.states[_state(&"drying")].flat_motion, CoverState.FlatMotion.SHRINK, "drying: shrinks from its edge")
 	check_equal(FLOOR.states[_state(&"steam")].flat_motion, CoverState.FlatMotion.SHRINK, "steam: shrinks from its edge")
+
+
+## The GPU's fill (the owner's report of 2026-12-13): a flat look's sprite is cut to the cells written
+## since its lay (`drawn_region`: a cell changed and its neighbours, whose bends it changes), so a room's pixels with nothing on them are never
+## shaded; a cell written widens it, a mark fading keeps it; a kind whose rest state draws covers the
+## whole grid. The pixels drawn are the same: the shader discards every pixel of a cell never written.
+func test_the_sprite_is_cut_to_the_cells_it_draws() -> void:
+	var laid := _layout()
+	var flat := _flat(laid)
+	check_equal(flat.drawn_region(), Rect2i(), "nothing written: nothing drawn")
+	flat.show_cell(2 * laid.columns + 3, laid.columns, _state(&"wet"), 1.0)
+	flat.hand(1.0)
+	check_equal(flat.drawn_region(), Rect2i(2, 1, 3, 3), "a puddle's cell and its neighbours")
+	check_equal(flat.offset, Vector2(2.0, 1.0), "drawn where the cells stand")
+	flat.show_cell(4 * laid.columns + 6, laid.columns, _state(&"wet"), 1.5)
+	flat.hand(1.5)
+	check_equal(flat.drawn_region(), Rect2i(2, 1, 6, 5), "widened to the next")
+	flat.show_cell(2 * laid.columns + 3, laid.columns, _state(&"dry"), 2.0)
+	flat.hand(2.0)
+	check_equal(flat.drawn_region(), Rect2i(2, 1, 6, 5), "dried: its mark fades where it was")
+	var kind: CoverKind = FLOOR.duplicate(true) as CoverKind
+	kind.states[0].flat_material = kind.states[_state(&"wet")].flat_material
+	laid.kinds = [kind] as Array[CoverKind]
+	var everywhere := _flat(laid)
+	check_equal(everywhere.drawn_region(), Rect2i(0, 0, laid.columns, laid.rows), "a rest state drawn: the whole grid")

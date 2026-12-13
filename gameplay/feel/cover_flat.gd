@@ -58,6 +58,19 @@ var _depths: Image = null
 var _depths_upload: TextureUpload = TextureUpload.new()
 var _depths_texture: ImageTexture = null
 var _shape_dirty: bool = false
+## The cells it can draw in (the GPU's fill, the owner's report of 2026-12-13: a room's whole rect
+## shaded for a few puddles): the box of every cell written since the lay (its state, the mark it left
+## or its neighbours changed; never shrunk, so a mark fading draws to its end). A cell
+## never written shows the rest state, with no mark and no drawn neighbour, and the shader discards
+## all of it (the floor's `cover_flat.gdshader`: a cell not drawn draws only a bend toward drawn
+## neighbours or the mark its last state left), so the sprite's region is cut to the box: the same pixels drawn, the rest never shaded.
+## The whole grid when the rest state draws or leaves a mark. Its corners (cells; `_box_to` past the
+## last), and whether the region wants fitting to it at the next `hand`.
+var _box_from: Vector2i = Vector2i.ZERO
+var _box_to: Vector2i = Vector2i.ZERO
+var _box_moved: bool = false
+## Whether the rest state leaves a mark (its trace drawn: a cell never written shows it from the lay).
+var _rest_trace: bool = false
 var _depth: PackedFloat32Array = PackedFloat32Array()
 var _stack: PackedInt32Array = PackedInt32Array()
 var _seen: PackedByteArray = PackedByteArray()
@@ -90,6 +103,8 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	var rows: int = maxi(laid.rows, 1)
 	_rows = rows
 	_cells = Image.create_empty(_columns, rows, false, Image.FORMAT_RGBAF)
+	_box_from = Vector2i.ZERO
+	_box_to = Vector2i.ZERO
 	_cells.fill(Color(0.0, now, 0.0, 0.0))
 	texture = _upload.hand(_cells)
 	_dirty = false
@@ -126,6 +141,10 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 		for cell in cells:
 			_glowing_at[cell] = _glowing.size()
 			_glowing.append(cell)
+	if _is_drawn(0) or _rest_trace:
+		# The rest state draws, or leaves a mark from the lay: every cell may draw.
+		_box_from = Vector2i.ZERO
+		_box_to = Vector2i(_columns, rows)
 	if _is_drawn(0):
 		# Every cell at rest is drawn: each one's neighbours inside the grid are.
 		for cell in cells:
@@ -139,6 +158,7 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	ViewReadersScript.set_uniform(made, &"art_detail", DETAIL)
 	ViewReadersScript.set_uniform(made, &"room_origin", laid.origin)
 	material = made
+	_fit_region()
 	# Its place and material laid anew: the light's copies of it a view follow (`ViewReaders`; a flat
 	# is laid before it is in the tree today, and taken then, but one laid again after would be missed).
 	ViewReadersScript.mark_changed(self)
@@ -204,6 +224,7 @@ func _set_looks(made: ShaderMaterial) -> void:
 	ViewReadersScript.set_uniform(made, &"motions", motions)
 	ViewReadersScript.set_uniform(made, &"surfaces", surfaces)
 	ViewReadersScript.set_uniform(made, &"traces", traces)
+	_rest_trace = traces[0].a > 0.0
 
 
 ## The animated detail (ripples, twinkles, wisps) played (on) or held still (the effects' Low row).
@@ -379,7 +400,41 @@ func depth_of(cell: int) -> Vector2:
 
 ## Cell `cell`'s texel from its arrays.
 func _write(cell: int) -> void:
-	_cells.set_pixel(cell % _columns, cell / _columns, Color(float(_state[cell]), _since[cell], float(_was[cell]), float(_mask[cell])))
+	var x: int = cell % _columns
+	var y: int = cell / _columns
+	_cells.set_pixel(x, y, Color(float(_state[cell]), _since[cell], float(_was[cell]), float(_mask[cell])))
+	if _box_to.x <= _box_from.x:
+		_box_from = Vector2i(x, y)
+		_box_to = Vector2i(x + 1, y + 1)
+		_box_moved = true
+	elif x < _box_from.x or y < _box_from.y or x >= _box_to.x or y >= _box_to.y:
+		_box_from = Vector2i(mini(_box_from.x, x), mini(_box_from.y, y))
+		_box_to = Vector2i(maxi(_box_to.x, x + 1), maxi(_box_to.y, y + 1))
+		_box_moved = true
+
+
+## The sprite's region: the cells written (`_box_from` ... `_box_to`; a cell's drawn neighbours are
+## written as it changes, so its bends are in the box); none while none was. The texture's UVs stay the grid's own (a region's UVs are its texels'),
+## so the shader works each pixel out as before.
+func _fit_region() -> void:
+	_box_moved = false
+	region_enabled = true
+	if _box_to.x <= _box_from.x:
+		region_rect = Rect2()
+		offset = Vector2.ZERO
+		ViewReadersScript.mark_changed(self)
+		return
+	var from: Vector2i = _box_from
+	var to: Vector2i = _box_to
+	region_rect = Rect2(Vector2(from), Vector2(to - from))
+	offset = Vector2(from)
+	# The light's copies of it a view follow its region too (`ViewReaders`).
+	ViewReadersScript.mark_changed(self)
+
+
+## The part of the grid drawn (cells; for tests and the GPU census).
+func drawn_region() -> Rect2i:
+	return Rect2i(region_rect)
 
 
 ## Cell `cell`'s drawn neighbours (NEIGHBOURS' bits; for tests).
@@ -456,6 +511,8 @@ func hand(now: float) -> void:
 		if shaped != _depths_texture:
 			_depths_texture = shaped
 			ViewReadersScript.set_uniform(material as ShaderMaterial, &"depths", shaped)
+	if _box_moved:
+		_fit_region()
 	if _dirty:
 		_dirty = false
 		var handed: ImageTexture = _upload.hand(_cells)

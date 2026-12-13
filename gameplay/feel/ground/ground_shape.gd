@@ -141,14 +141,10 @@ static func _properties(state: SceneState, node: int) -> Dictionary:
 	return found
 
 
-## Put the drawn `art` (`draw`'s) on `ground`, a laid-out room's `Floor` (an instanced ground scene):
-## its floor, glow, rock face and wall art become the drawn ones, and its rims' and drips' mote lines
-## are made again from the drawing, in the styles of `ground_spec`. Before it is in the tree (Feel
-## hears `room_built` first), so the motes read the new lines as the room is shown. The floor keeps its
-## 1x texture (what a room's readers measure and sample) under its `Detail` child, the 2x art drawn
-## over it at its size (ArtDetail); the rock face and the wall art are the 2x art.
-## A picture of `art` may be bytes (as drawn) or an Image made of them ahead (`imaged`).
-static func apply(ground: Sprite2D, art: Dictionary, ground_spec: Dictionary) -> void:
+## Put the floor's part of the drawn `art` on `ground` (`apply` puts all of it): its 1x floor, its 2x
+## art (`Detail`), its glow and its rock face. What a floor bake let go and bakes again from
+## (`floor_bake.gd`, `GroundLayout.keep_near`); its rims, drips and wall art are left as they are.
+static func apply_floor(ground: Sprite2D, art: Dictionary) -> void:
 	var d: int = art["detail"]
 	ground.texture = _texture_of(art, "floor")
 	var detail := ground.get_node_or_null(NodePath(DETAIL)) as Sprite2D
@@ -170,6 +166,18 @@ static func apply(ground: Sprite2D, art: Dictionary, ground_spec: Dictionary) ->
 	if under != null:
 		under.texture = _texture_of(art, "fine_under", d)
 		ArtDetail.fit(under)
+
+
+## Put the drawn `art` (`draw`'s) on `ground`, a laid-out room's `Floor` (an instanced ground scene):
+## its floor, glow, rock face and wall art become the drawn ones, and its rims' and drips' mote lines
+## are made again from the drawing, in the styles of `ground_spec`. Before it is in the tree (Feel
+## hears `room_built` first), so the motes read the new lines as the room is shown. The floor keeps its
+## 1x texture (what a room's readers measure and sample) under its `Detail` child, the 2x art drawn
+## over it at its size (ArtDetail); the rock face and the wall art are the 2x art.
+## A picture of `art` may be bytes (as drawn) or an Image made of them ahead (`imaged`).
+static func apply(ground: Sprite2D, art: Dictionary, ground_spec: Dictionary) -> void:
+	var d: int = art["detail"]
+	apply_floor(ground, art)
 	var wall_art := ground.find_child(WALL_ART, true, false) as Sprite2D
 	if wall_art != null:
 		var wall: Variant = art["fine_wall"]

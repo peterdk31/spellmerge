@@ -6,8 +6,8 @@ extends SceneTree
 ## at its boundary and the views' frame). Says the frames over the budget (1/60 s) and the longest,
 ## over the whole walk and over the crossing (from the start biome's last room to a few frames past
 ## the rest room), and how many frames each piece's laying took. For the crossing's longest frame it says
-## where the time went (open-world OW10c): the ticks' closes, where the laying runs (`TreeLater.lay`,
-## the Tick's `close.rest`), and Feel's parts (`Feel.PROFILE_PARTS`), and the longest close of the
+## where the time went (open-world OW10c): the ticks' closes (the Tick's `close.rest`) and their
+## layings (`TreeLater.lay`, the Tick's `close.layings`), and Feel's parts (`Feel.PROFILE_PARTS`), and the longest close of the
 ## crossing; and the memory at each walk's end and at its most (the engine's static count: the kept
 ## ground drawings among it, gameplay/feel/ground/ground_drawings.gd). The longest frame's parts also
 ## name every other step of the ticks over 1 ms (`ticks <step>`), the ticks' opens, and what is left of
@@ -21,7 +21,9 @@ extends SceneTree
 ##
 ## `--each-over` also names every frame over the budget past the run's first SETTLE frames, crossing or
 ## not, with its parts as the crossing's longest is named (`over:` lines), so the walk's dips are told
-## apart; and the over-budget count past those first frames (`past the first frames`).
+## apart; and the over-budget count past those first frames (`past the first frames`). Past those
+## frames it also says a frame's longest layings (the ticks' `close.layings`: a biome's pieces laid and
+## freed) and how many frames' layings took more than LAYING_MS.
 
 const WorldWalk := preload("res://tests/support/world_walk.gd")
 const BUDGET_MS: float = 1000.0 / 60.0
@@ -30,6 +32,9 @@ const AFTER: int = 30
 ## The run's first frames, never counted as the crossing (the start's laying, spread over its first
 ## second: open-world OW10c).
 const SETTLE: int = 60
+## A frame's layings over this many ms are counted (the laying's budget on the desktop: open-world
+## OW10c, a piece laid over several ticks).
+const LAYING_MS: float = 2.0
 
 
 func _initialize() -> void:
@@ -48,6 +53,8 @@ func _go() -> void:
 	var tick: Node = root.get_node("Tick")
 	var feel: Node = root.get_node("Feel")
 	var feel_parts: PackedStringArray = feel.get(&"PROFILE_PARTS")
+	var all_layings_most: float = 0.0
+	var all_layings_over: int = 0
 	var each_over: bool = (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--each-over")
 	for seed_value in range(int(span[0]), int(span[span.size() - 1]) + 1):
 		var walk := WorldWalk.new(root)
@@ -65,6 +72,7 @@ func _go() -> void:
 		feel.call(&"profile_parts", Time.get_ticks_usec)
 		var step_names: PackedStringArray = tick.call(&"step_names")
 		var close_at: int = step_names.find("close.rest")
+		var lay_at: int = step_names.find("close.layings")
 		var open_was: int = int(tick.get(&"open_usec"))
 		var first_most: float = 0.0
 		var tick_was: PackedInt64Array = (tick.get(&"step_profile") as PackedInt64Array).duplicate()
@@ -73,6 +81,10 @@ func _go() -> void:
 		var worst_ms: float = 0.0
 		var close_most: float = 0.0
 		var past_first: int = 0
+		# The ticks' layings past the first frames (`close.layings`): a frame's longest, and how many
+		# frames' layings took more than LAYING_MS.
+		var layings_most: float = 0.0
+		var layings_over: int = 0
 		for at in walk.places.size() + AFTER:
 			var started: int = Time.get_ticks_usec()
 			walk.play(at)
@@ -82,11 +94,12 @@ func _go() -> void:
 			var tick_now: PackedInt64Array = tick.get(&"step_profile")
 			var feel_now: PackedInt64Array = feel.get(&"step_profile")
 			var close_ms: float = float(tick_now[close_at] - tick_was[close_at]) / 1000.0 if close_at >= 0 and tick_was.size() == tick_now.size() else 0.0
-			var parts := PackedStringArray(["closes %.1f" % close_ms])
-			var accounted: float = close_ms
+			var lay_ms: float = float(tick_now[lay_at] - tick_was[lay_at]) / 1000.0 if lay_at >= 0 and tick_was.size() == tick_now.size() else 0.0
+			var parts := PackedStringArray(["closes %.1f" % close_ms, "layings %.1f" % lay_ms])
+			var accounted: float = close_ms + lay_ms
 			for step in mini(tick_now.size(), tick_was.size()):
 				var step_ms: float = float(tick_now[step] - tick_was[step]) / 1000.0
-				if step != close_at:
+				if step != close_at and step != lay_at:
 					accounted += step_ms
 					if step_ms >= 1.0:
 						parts.append("ticks %s %.1f" % [step_names[step] if step < step_names.size() else str(step), step_ms])
@@ -107,6 +120,10 @@ func _go() -> void:
 			var place: Vector2 = walk.places[mini(at, walk.places.size() - 1)]
 			if counting < 0 and join_rect.has_point(place):
 				counting = 0
+			if at >= SETTLE:
+				layings_most = maxf(layings_most, lay_ms)
+				if lay_ms > LAYING_MS:
+					layings_over += 1
 			if at >= SETTLE and ms > BUDGET_MS:
 				past_first += 1
 				if each_over:
@@ -143,9 +160,13 @@ func _go() -> void:
 		print("seed %d: %d frames, median %.2f ms, %d over budget (longest %.1f ms); the crossing %d frames, %d over budget (longest %.1f ms)" % [seed_value, frames.size(), sorted[sorted.size() / 2], over, sorted[sorted.size() - 1], crossing.size(), cross_over, cross_most])
 		print("seed %d: the crossing's longest frame %.1f ms: %s; its longest close %.1f ms" % [seed_value, worst_ms, worst, close_most])
 		print("seed %d: the run's first %d frames, longest %.1f ms (not the crossing's); past the first frames %d over budget" % [seed_value, SETTLE, first_most, past_first])
+		print("seed %d: past the first frames the layings: a frame's longest %.2f ms, %d frames over %.0f ms" % [seed_value, layings_most, layings_over, LAYING_MS])
+		all_layings_most = maxf(all_layings_most, layings_most)
+		all_layings_over += layings_over
 		print("seed %d: memory at the walk's end %.0f MB (static, the engine's own count)" % [seed_value, float(OS.get_static_memory_usage()) / 1048576.0])
 		flow.call(&"stop_run")
 	print("ALL: %d frames over budget, longest %.1f ms; the crossings: %d over budget, longest %.1f ms" % [all_over, longest, crossing_over, crossing_longest])
+	print("ALL: the layings past the first frames: a frame's longest %.2f ms, %d frames over %.0f ms" % [all_layings_most, all_layings_over, LAYING_MS])
 	print("ALL: memory at its most %.0f MB (static)" % (float(OS.get_static_memory_peak_usage()) / 1048576.0))
 	quit()
 

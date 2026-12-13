@@ -63,6 +63,7 @@ const SPREAD: StringName = CoverRoom.SPREAD
 ## cache), and scratch emptied within a step (core/sim/README.md).
 const DERIVED: Array[StringName] = [
 	&"events", &"actors", &"registry", &"projectiles", &"sim", &"layout", &"_layouts", &"_templates", &"_given", &"_use_given",
+	&"_kinds_of", &"_kinds_found",
 	&"_ids", &"_next_ids", &"_next_keys", &"_next_left", &"_pass_room", &"_pass_any", &"_pass_list",
 	&"_buckets", &"_buckets_due", &"_found", &"_due", &"_due_list", &"_due_count",
 ]
@@ -88,6 +89,9 @@ var _templates: CoverTemplates = CoverTemplates.new()
 ## Kinds given instead of the registry's (`use_kinds`: tests, before the game has cover of its own).
 var _given: Array[CoverKind] = []
 var _use_given: bool = false
+## The registry's cover folder as `kinds` last read it, and the kinds it found there (a cache).
+var _kinds_of: Array[Resource] = []
+var _kinds_found: Array[CoverKind] = []
 ## Scratch: the open actor ids, the harmed bodies being worked out (sized for every actor once, so a
 ## step with bodies in harmful cover makes no array).
 var _ids: PackedInt32Array = PackedInt32Array()
@@ -177,14 +181,20 @@ func use_kinds(kinds: Variant) -> void:
 
 ## The cover kinds a room's cover is worked out with: the registry's that can be laid
 ## (`CoverSketch.usable`, as Feel and the editor take them; Feel warns of the rest).
+## Read only: the list is kept while the registry's own is the same (a piece laid round the players
+## asks it each time: open-world OW10c, the laying's dips).
 func kinds() -> Array[CoverKind]:
 	if _use_given:
 		return _given
+	var all: Array[Resource] = registry.get_all(COVER_FOLDER) if registry != null else ([] as Array[Resource])
+	if all == _kinds_of and not _kinds_of.is_empty():
+		return _kinds_found
 	var found: Array[CoverKind] = []
-	if registry != null:
-		for item: Resource in registry.get_all(COVER_FOLDER):
-			if item is CoverKind and CoverSketch.usable(item as CoverKind):
-				found.append(item as CoverKind)
+	for item: Resource in all:
+		if item is CoverKind and CoverSketch.usable(item as CoverKind):
+			found.append(item as CoverKind)
+	_kinds_of = all
+	_kinds_found = found
 	return found
 
 

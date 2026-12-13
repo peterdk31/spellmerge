@@ -286,7 +286,13 @@ func test_walking_across_the_main_join_enters_the_second_biome() -> void:
 	check_equal((flow.get_wizard(0) as Actor).room, rest, "the wizard stands in it")
 	check(flow.biome.is_laid(rest), "laid round the wizard")
 	var behind: int = _farthest(walk.map, rest)
-	check(not flow.biome.is_laid(behind), "the start biome's room farthest behind (%d) freed" % behind)
+	# Freed in two stages, one piece at a time between the early lays (open-world OW10c): the frees
+	# behind may still be under way as the walk ends.
+	var waited: int = 0
+	while flow.biome.is_laid(behind) and waited < flow.laying.pieces() * PieceLaying.SPREAD_TICKS * 2:
+		tick.run(DT)
+		waited += 1
+	check(not flow.biome.is_laid(behind), "the start biome's room farthest behind (%d) freed (%d ticks after the walk)" % [behind, waited])
 
 
 func test_a_teleport_across_biomes_lays_its_target_first() -> void:

@@ -176,6 +176,12 @@ func test_the_vines_rows_lie_where_along_at_puts_each_piece_at_every_stage_of_th
 						var keep: bool = vines.call(&"_kept", s, u, burn)
 						if (kept[i] != 0) != keep or (keep and v[i] != float(vines.call(&"along_at", s, u, time, burn))):
 							wrong += 1
+						# Each piece's corner as the passes drew it before (`_row_at`, worked out once a draw).
+						var floor_rect: Rect2 = vines.get(&"_floor")
+						var thick: float = (vines.get(&"_thick") as PackedFloat32Array)[s]
+						var corner: Vector2 = floor_rect.position + (vines.get(&"_across") as Vector2) * u + (vines.get(&"_along") as Vector2) * (v[i] - thick * 0.5)
+						if keep and (vines.get(&"_row_at") as PackedVector2Array)[s * v.size() + i] != corner:
+							wrong += 1
 						pieces += 1
 						u += VinesScript.STEP
 						i += 1
@@ -210,3 +216,45 @@ func test_near_vines_at_rest_are_drawn_again_only_on_their_sway_s_steps() -> voi
 	for frame in 120:
 		looks.advance(1.0 / 60.0)
 	check(looks.redraws_asked - asked >= int(LooksScript.IDLE_FPS * 2.0), "a hole near too: its motes at IDLE_FPS")
+
+
+func test_the_vines_are_drawn_on_a_layer_of_their_own_and_never_for_another_gate_s_redraw() -> void:
+	# The web's frame of 2026-12-13: drawn on this node, the vines were drawn again for every redraw of
+	# a hole's motes or a lamp's flicker (IDLE_FPS) besides their own sway's. On a layer of their own
+	# they are drawn again only on the sway's steps, and the other gates' redraws draw them not.
+	_tell(GateRule.GATE_VINES, 0)
+	bus.gate_band_shown.emit(0, GateRule.GATE_HOLE, Rect2(100, 0, 80, 16), Vector2.RIGHT, 0, 2)
+	ViewLater.run()
+	var at: int = looks.index_of(GateRule.GATE_VINES, 0)
+	var layer: Node2D = looks.vines_of(at)
+	check(layer != null and layer.get_parent() == looks, "the vines band has its layer, a child of the looks")
+	check(looks.vines_of(looks.index_of(GateRule.GATE_HOLE, 0)) == null, "a hole has none")
+	check(layer.get_index() < looks.get_child_count() - 1, "under the lamps' layer")
+	bus.gate_band_shown.emit(0, GateRule.GATE_DARK, Rect2(200, 0, 80, 16), Vector2.RIGHT, 0, 3)
+	ViewLater.run()
+	var dark: Node2D = looks.dark_of(looks.index_of(GateRule.GATE_DARK, 0))
+	check(dark != null and layer.get_index() < dark.get_index(), "under a dark band's dark, as the vines drawn on the looks' node were")
+	looks.advance(0.0)
+	var shown: int = int(layer.get(&"shown"))
+	var asked: int = looks.redraws_asked
+	for frame in 120:
+		looks.advance(1.0 / 60.0)
+	var sway_fps: float = load("res://gameplay/feel/gate_vines_look.gd").SWAY_FPS
+	var vines_shown: int = int(layer.get(&"shown")) - shown
+	check(vines_shown >= int(sway_fps * 2.0) - 1 and vines_shown <= int(sway_fps * 2.0), "two seconds: the vines drawn on the sway's steps alone, not the hole's too (%d)" % vines_shown)
+	check(looks.redraws_asked - asked - vines_shown >= int(LooksScript.IDLE_FPS * 2.0) - 1, "the hole drawn at IDLE_FPS on the looks' own node")
+	var boxes := LooksScript.ViewBoxesScript.new()
+	boxes.set_one(Rect2(5000, 5000, 640, 360))
+	looks.view_boxes = boxes
+	looks.advance(1.0 / 60.0)
+	check(not layer.visible, "far from every view: the vines' layer hidden")
+	shown = int(layer.get(&"shown"))
+	for frame in 60:
+		looks.advance(1.0 / 60.0)
+	check_equal(int(layer.get(&"shown")), shown, "and never drawn while far")
+	boxes.set_one(Rect2(-100, -100, 640, 360))
+	looks.advance(1.0 / 60.0)
+	check(layer.visible and int(layer.get(&"shown")) > shown, "near again: shown and drawn where it has come to")
+	bus.gate_band_shown.emit(-1, GateRule.GATE_VINES, Rect2(), Vector2.ZERO, 0, -1)
+	ViewLater.run()
+	check(not is_instance_valid(layer) or layer.is_queued_for_deletion(), "a forgotten vines band's layer goes with it")

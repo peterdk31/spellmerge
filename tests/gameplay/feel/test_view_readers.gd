@@ -576,3 +576,27 @@ func test_materials_watched_together_take_their_items_in_one_walk() -> void:
 	check(not _readers._items.has(coming), "a branch out of the tree is not walked")
 	_readers.take(coming)
 	check(_readers._items.has(coming), "its item is taken as it comes")
+
+
+## With no view past the shared ones the readers are not walked a frame (the web's frame of
+## 2026-12-13: ~200 open-world readers walked every frame for nothing); a reader gone stale meanwhile
+## (drawn with a material no longer watched) is drawn as the world's is there, and is let go at the
+## first third view, before any copy is made.
+func test_one_picture_or_two_views_walk_no_reader_and_a_third_view_lets_the_stale_go_first() -> void:
+	var stale: MultiMeshInstance2D = _item(1)
+	var kept: MultiMeshInstance2D = _item(2)
+	for count in [0, 1, 2, 1]:
+		_follow(count)
+	check_equal(_readers.walks, 0, "no walk over the readers with no third view")
+	var other := ShaderMaterial.new()
+	other.shader = _material.shader
+	stale.material = other
+	_follow(2)
+	check(_readers.items().has(stale), "two views: the stale reader not walked, so not let go yet")
+	check(stale.visibility_layer & ViewReadersScript.view_mask(1) != 0 and stale.visibility_layer & ViewReadersScript.view_mask(0) != 0, "and drawn in both shared views as the world is")
+	_follow(3)
+	check_equal(_readers.walks, 1, "a third view walks them")
+	check(not _readers.items().has(stale), "the stale reader let go")
+	check_equal(stale.visibility_layer, ViewReadersScript.WORLD_LAYER, "drawn as any of the world's")
+	check(_readers.copy_of(kept, 2) != null, "the kept reader has its third view's copy")
+	check_equal(_readers.made, 1, "and no copy was made for the stale one")

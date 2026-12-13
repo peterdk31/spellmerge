@@ -97,6 +97,12 @@ var _belly: PackedFloat64Array = PackedFloat64Array()
 ## (`along_at`) and whether it is still there (`_kept`), filled once a draw.
 var _row_v: PackedFloat64Array = PackedFloat64Array()
 var _row_kept: PackedByteArray = PackedByteArray()
+## And each piece's body's corner in the world (the passes' `_piece`, worked out once a draw).
+var _row_at: PackedVector2Array = PackedVector2Array()
+## Each piece's place across (`u`, as the passes step it), and the pieces that may wear a thorn or a
+## leaf (`_dress_piece`), in order: laid once.
+var _piece_u: PackedFloat64Array = PackedFloat64Array()
+var _dressed: PackedInt32Array = PackedInt32Array()
 
 
 ## Lays the strands across `floor` (the doorway's floor) along `way` (the bridge's), from `seed`.
@@ -145,6 +151,15 @@ func _lay_rows() -> void:
 	_belly.resize(strands * _pieces)
 	_row_v.resize(strands * _pieces)
 	_row_kept.resize(strands * _pieces)
+	_row_at.resize(strands * _pieces)
+	_piece_u.resize(_pieces)
+	_dressed.resize(0)
+	u = -ROOT * 0.5
+	for i in _pieces:
+		_piece_u[i] = u
+		if i % int(THORN_EVERY / STEP) == 2 or i % int(LEAF_EVERY / STEP) == 4:
+			_dressed.append(i)
+		u += STEP
 	for s in strands:
 		u = -ROOT * 0.5
 		for i in _pieces:
@@ -161,6 +176,7 @@ func _fill_rows(s: int, burn: float, time: float) -> void:
 	var still: float = 1.0 - _share(burn, 0.0, RUN)
 	var sway: float = SWAY * still * sin(time * SWAY_SPEED + _sway_phase[s])
 	var curling: bool = _share(burn, RUN, FALL) > 0.0
+	var thick: float = _thick[s]
 	var base: int = s * _pieces
 	var u: float = -ROOT * 0.5
 	for i in _pieces:
@@ -170,7 +186,9 @@ func _fill_rows(s: int, burn: float, time: float) -> void:
 			_row_kept[base + i] = 1 if _kept(s, u, burn) else 0
 		else:
 			_row_kept[base + i] = 1
-		_row_v[base + i] = snappedf(clampf(v, 0.0, _depth), ART)
+		var snapped: float = snappedf(clampf(v, 0.0, _depth), ART)
+		_row_v[base + i] = snapped
+		_row_at[base + i] = _floor.position + _across * u + _along * (snapped - thick * 0.5)
 		u += STEP
 
 
@@ -263,55 +281,82 @@ func _colour_at(s: int, u: float, burn: float, light: bool) -> Color:
 
 
 ## Strand `s`, pass `pass_kind`, from its rows (`_fill_rows`). Each piece's rectangle is `_piece`'s,
-## worked out in the same order; what is the same for every piece (its size, its colours unburnt) is
-## worked out once a pass.
+## worked out in the same order once a draw (`_row_at`); what is the same for every piece (its size,
+## its colours unburnt) is worked out once a pass. Each pass has its own loop, and at rest (unburnt)
+## the dress pass visits only the pieces that wear a thorn or a leaf (`_dressed`), in the same order.
 func _draw_strand(canvas: CanvasItem, s: int, burn: float, pass_kind: int) -> void:
 	var front: bool = s >= BACK
 	var thick: float = _thick[s]
 	var fade: float = 1.0 - _share(burn, FALL - 0.1, 1.0) * 0.4
+	var size: Vector2 = _size(STEP, thick)
+	var burning: bool = burn > 0.0
+	var base: int = s * _pieces
+	match pass_kind:
+		PASS_SHADOW:
+			var shadow := Color(outline, 0.35)
+			var shift := Vector2(1.0, 1.0)
+			for index in _pieces:
+				if _row_kept[base + index] != 0:
+					canvas.draw_rect(Rect2(_row_at[base + index] + shift, size), shadow)
+		PASS_OUTLINE:
+			# `Rect2.grow(ART)`, as it works it out.
+			var line := Color(outline, fade)
+			var grow_by := Vector2(ART, ART)
+			var grown: Vector2 = size + Vector2(ART * 2.0, ART * 2.0)
+			for index in _pieces:
+				if _row_kept[base + index] != 0:
+					canvas.draw_rect(Rect2(_row_at[base + index] - grow_by, grown), line)
+		PASS_BODY:
+			var edge_size: Vector2 = _size(STEP, ART)
+			var body_colour: Color = _colour_at(s, 0.0, 0.0, false)
+			body_colour.a = fade
+			var edge_colour: Color = _colour_at(s, 0.0, 0.0, true)
+			edge_colour.a = fade
+			if not burning:
+				for index in _pieces:
+					if _row_kept[base + index] != 0:
+						var at: Vector2 = _row_at[base + index]
+						canvas.draw_rect(Rect2(at, size), body_colour)
+						if front:
+							canvas.draw_rect(Rect2(at, edge_size), edge_colour)
+				return
+			var u: float = -ROOT * 0.5
+			for index in _pieces:
+				if _row_kept[base + index] != 0:
+					var at: Vector2 = _row_at[base + index]
+					var colour: Color = _colour_at(s, u, burn, false)
+					colour.a = fade
+					canvas.draw_rect(Rect2(at, size), colour)
+					if front:
+						var edge: Color = _colour_at(s, u, burn, true)
+						edge.a = fade
+						canvas.draw_rect(Rect2(at, edge_size), edge)
+				u += STEP
+		PASS_DRESS:
+			var embers: bool = burning and burn < RUN + GLOW
+			if not embers:
+				for index in _dressed:
+					if _row_kept[base + index] != 0:
+						_dress_piece(canvas, s, index, front, thick, burn, fade)
+				return
+			var u: float = -ROOT * 0.5
+			for index in _pieces:
+				if _row_kept[base + index] != 0:
+					_dress_piece(canvas, s, index, front, thick, burn, fade)
+					_draw_ember(canvas, s, u, _row_v[base + index], burn)
+				u += STEP
+
+
+## Strand `s`'s piece `index`: its thorn (front strands) and its leaf, where it wears them.
+func _dress_piece(canvas: CanvasItem, s: int, index: int, front: bool, thick: float, burn: float, fade: float) -> void:
 	var thorn_every: int = int(THORN_EVERY / STEP)
 	var leaf_every: int = int(LEAF_EVERY / STEP)
-	var size: Vector2 = _size(STEP, thick)
-	var edge_size: Vector2 = _size(STEP, ART)
-	var burning: bool = burn > 0.0
-	var embers: bool = burning and burn < RUN + GLOW
-	var body_colour: Color = _colour_at(s, 0.0, 0.0, false)
-	body_colour.a = fade
-	var edge_colour: Color = _colour_at(s, 0.0, 0.0, true)
-	edge_colour.a = fade
-	var shadow := Color(outline, 0.35)
-	var line := Color(outline, fade)
-	var u: float = -ROOT * 0.5
-	var base: int = s * _pieces
-	for index in _pieces:
-		if _row_kept[base + index] != 0:
-			var v: float = _row_v[base + index]
-			var body := Rect2(_floor.position + _across * u + _along * (v - thick * 0.5), size)
-			match pass_kind:
-				PASS_SHADOW:
-					canvas.draw_rect(Rect2(body.position + Vector2(1.0, 1.0), body.size), shadow)
-				PASS_OUTLINE:
-					canvas.draw_rect(body.grow(ART), line)
-				PASS_BODY:
-					var colour: Color = body_colour
-					if burning:
-						colour = _colour_at(s, u, burn, false)
-						colour.a = fade
-					canvas.draw_rect(body, colour)
-					if front:
-						var edge: Color = edge_colour
-						if burning:
-							edge = _colour_at(s, u, burn, true)
-							edge.a = fade
-						canvas.draw_rect(Rect2(body.position, edge_size), edge)
-				PASS_DRESS:
-					if front and index % thorn_every == 2:
-						_draw_thorn(canvas, u, v, thick, (floori(float(index) / float(thorn_every))) % 2 == 0, burn > _reached(s, u) + GLOW, fade)
-					if index % leaf_every == 4 and u > 2.0 and u < _width - 2.0:
-						_draw_leaf(canvas, s, u, v, thick, (floori(float(index) / float(leaf_every)) + s) % 2 == 0, burn, fade)
-					if embers:
-						_draw_ember(canvas, s, u, v, burn)
-		u += STEP
+	var u: float = _piece_u[index]
+	var v: float = _row_v[s * _pieces + index]
+	if front and index % thorn_every == 2:
+		_draw_thorn(canvas, u, v, thick, (floori(float(index) / float(thorn_every))) % 2 == 0, burn > _reached(s, u) + GLOW, fade)
+	if index % leaf_every == 4 and u > 2.0 and u < _width - 2.0:
+		_draw_leaf(canvas, s, u, v, thick, (floori(float(index) / float(leaf_every)) + s) % 2 == 0, burn, fade)
 
 
 ## A glowing front where the embers are on strand `s` at `u` (an effect: it may glow).

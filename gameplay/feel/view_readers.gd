@@ -101,6 +101,8 @@ var _sizes: PackedVector2Array = PackedVector2Array()
 var _shared_on: bool = false
 ## Whether the shared views' keys changed since they were last handed to every watched material.
 var _keys_changed: bool = true
+## The walks `use` made over the readers, all told (for tests: none while no view past SHARED is drawn).
+var walks: int = 0
 ## Copies followed, all told (for tests: nothing is followed while nothing changes).
 var followed: int = 0
 ## Items looked at by `follow`, all told (for tests: only those told changed, `_changed`).
@@ -303,8 +305,18 @@ func release(node: Node) -> void:
 ## `count` views are drawn from now on (0 or 1: the one picture): each reader gets its copies for
 ## the views past SHARED (made now, while the game steps, so they draw this frame). The copies are
 ## shown, hidden and placed by `follow`, which runs before every draw.
+##
+## Only while a view past SHARED is drawn are the readers walked (the web's frame of 2026-12-13: the
+## open world's floor looks made ~200 readers, walked every frame for nothing, ~0.35 ms on the
+## desktop). With none there is no copy to make, and a reader gone stale (drawn with a material no
+## longer watched) is drawn as the world's is: the root keeps every layer, and the shared views keep
+## the first views' layer with the world's. It is let go at the first `use` with a third view, before
+## any copy is made. (A reader freed is let go as it leaves the tree, `release`.)
 func use(count: int) -> void:
 	views = clampi(count, 0, VIEWS_MOST)
+	if views <= SHARED:
+		return
+	walks += 1
 	for i in range(_items.size() - 1, -1, -1):
 		if not is_instance_valid(_items[i]):
 			_drop_at(i)

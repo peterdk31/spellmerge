@@ -455,20 +455,26 @@ func field_of(n: int) -> int:
 
 
 ## Mark in `out` (one byte a place of `grid`, sized to them) each place a live shot is in now
-## (connected biomes CB3: a shot keeps a room awake, and wakes one it comes into). Allocates nothing
-## once `out` is sized.
-func shot_places(grid: RoomGrid, out: PackedByteArray) -> void:
+## (connected biomes CB3: a shot keeps a room awake, and wakes one it comes into), and list those
+## places in `listed` (grown to the places when short, never shrunk), in no set order; returns how
+## many. Walks the shots and the places marked, never every place of the world (dormant pieces, the
+## owner, 2026-12-13). Allocates nothing once `out` and `listed` are sized.
+func shot_places(grid: RoomGrid, out: PackedByteArray, listed: PackedInt32Array = PackedInt32Array()) -> int:
 	var _kernel: Object = pm._kernel
 	var count: int = grid.places()
 	if out.size() != count:
 		out.resize(count)
 	out.fill(0)
 	if count == 0:
-		return
+		return 0
+	if listed.size() < count:
+		listed.resize(count)
+	var marked: int = 0
 	# A shot in a square wholly in one place, or in none, is answered by the grid's table, as
 	# `place_at` would answer it; `place_at` is asked only where the square's points may differ
 	# (the performance pass, 2026-11-20: asked for every shot, this was most of Flow's tick). The
-	# native kernel walks the shots (`ShotKernel.shot_places`) and hands back each ask.
+	# native kernel walks the shots (`ShotKernel.shot_places`), marks the places it answers in
+	# `_places_found` and hands back each ask.
 	var whole: PackedByteArray = grid.whole_places()
 	var from: int = 0
 	if _kernel != null and grid == _room_grid:
@@ -486,21 +492,25 @@ func shot_places(grid: RoomGrid, out: PackedByteArray) -> void:
 			if found >= 0:
 				_places_found[found] = 1
 			from = asked + 1
-		for place in count:
-			out[place] = _places_found[place]
-	_shot_places_from(grid, whole, from, out)
+		# The marks taken over by the bytes' own search: a few places among the world's.
+		var place: int = _places_found.find(1)
+		while place >= 0:
+			out[place] = 1
+			listed[marked] = place
+			marked += 1
+			place = _places_found.find(1, place + 1)
+	return _shot_places_from(grid, whole, from, out, listed, marked)
 
 
 ## `shot_places`' GDScript, from slot `from` on (the reference the kernel is held to, and its
-## fallback): marks in `out` the place of every live shot, from `whole` (`RoomGrid.whole_places`).
-func _shot_places_from(grid: RoomGrid, whole: PackedByteArray, from: int, out: PackedByteArray) -> void:
+## fallback): marks in `out` the place of every live shot, from `whole` (`RoomGrid.whole_places`),
+## and lists each place it marks in `listed` after the `marked` there already; returns how many are
+## listed then.
+func _shot_places_from(grid: RoomGrid, whole: PackedByteArray, from: int, out: PackedByteArray, listed: PackedInt32Array, marked: int) -> int:
 	var count: int = out.size()
-	var left: int = 0
-	for place in count:
-		if out[place] == 0:
-			left += 1
+	var left: int = count - marked
 	if left == 0:
-		return
+		return marked
 	var origin: Vector2 = grid.place_origin()
 	var columns: int = grid.place_columns()
 	var rows: int = grid.place_rows()
@@ -520,9 +530,12 @@ func _shot_places_from(grid: RoomGrid, whole: PackedByteArray, from: int, out: P
 			place = grid.place_at(at)
 		if place >= 0 and out[place] == 0:
 			out[place] = 1
+			listed[marked] = place
+			marked += 1
 			left -= 1
 			if left == 0:
-				return
+				return marked
+	return marked
 
 
 ## Puts the shot in `slot` at `at` at once, flying `velocity` (a shot that came out of a gate): no

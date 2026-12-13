@@ -3745,8 +3745,8 @@ func field_of(n: int) -> int:
 
 
 ## See `ProjectilePlaces.shot_places`.
-func shot_places(grid: RoomGrid, out: PackedByteArray) -> void:
-	_job_places.shot_places(grid, out)
+func shot_places(grid: RoomGrid, out: PackedByteArray, listed: PackedInt32Array = PackedInt32Array()) -> int:
+	return _job_places.shot_places(grid, out, listed)
 
 
 ## See `ProjectilePlaces.pass_shot`.

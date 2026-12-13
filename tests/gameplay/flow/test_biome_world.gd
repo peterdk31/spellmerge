@@ -164,9 +164,11 @@ func test_a_world_restored_lays_the_restored_map_again() -> void:
 	other_into.free()
 
 
+## The grid's members as bytes, but its count of layings (`places_laid`: how often places were laid,
+## for its readers, never what they are).
 func _grid_bytes(grid: RoomGrid) -> Dictionary:
 	var out: Dictionary = {}
 	for prop: Dictionary in grid.get_property_list():
-		if (prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
+		if (prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 and prop["name"] != "places_laid":
 			out[prop["name"]] = var_to_bytes(grid.get(prop["name"]))
 	return out

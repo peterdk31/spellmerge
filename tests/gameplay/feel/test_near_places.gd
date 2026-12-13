@@ -157,3 +157,56 @@ func test_places_not_gathered_for_this_world_read_every_mouth() -> void:
 	grid.set_sealed(1, true)
 	looks.step(0.0, grid)
 	check(looks.is_moving(), "the far place's mouth read at once")
+
+
+## The near places as `near_list` lists them.
+func _listed(near: NearPlacesScript) -> Array[int]:
+	var out: Array[int] = []
+	for at in near.near_count:
+		out.append(near.near_list[at])
+	return out
+
+
+func test_the_near_list_follows_the_views_and_a_grid_laid_again() -> void:
+	var grid: RoomGrid = _grid()
+	var near := NearPlacesScript.new()
+	near.gather(grid, _boxes(VIEW))
+	check_equal(_listed(near), [0] as Array[int], "the place in view listed")
+	near.gather(grid, _boxes(FAR_PLACE))
+	check_equal(_listed(near), [1] as Array[int], "the view moved: the far place listed, the other gone")
+	check(not near.is_near(0) and near.is_near(1), "the bytes with it")
+	var both := ViewBoxesScript.new()
+	both.set_one(VIEW)
+	both.boxes[1] = FAR_PLACE
+	both.count = 2
+	near.gather(grid, both)
+	check_equal(_listed(near), [0, 1] as Array[int], "two views: both listed, lowest first")
+	# The same number of places laid again elsewhere (a new world): worked out from the new ones.
+	grid.clear_places()
+	grid.add_place(FAR_PLACE)
+	grid.add_place(NEAR_PLACE)
+	near.gather(grid, _boxes(VIEW))
+	check_equal(_listed(near), [1] as Array[int], "the grid's places as laid now")
+	check(not near.is_near(0), "the place now far, far")
+
+
+func test_the_places_gone_far_are_listed_for_one_gather() -> void:
+	var grid: RoomGrid = _grid()
+	var near := NearPlacesScript.new()
+	near.gather(grid, _boxes(VIEW))
+	check_equal(near.left_count, 0, "none gone far yet")
+	near.gather(grid, _boxes(FAR_PLACE))
+	check_equal(near.left_count, 1, "the place left behind")
+	check_equal(near.left_list[0], 0, "(the one that was in view)")
+	near.gather(grid, _boxes(FAR_PLACE))
+	check_equal(near.left_count, 0, "listed for the gather it went far in alone")
+
+
+func test_a_grid_of_another_size_counts_as_a_missed_gather() -> void:
+	var grid: RoomGrid = _grid()
+	var near := NearPlacesScript.new()
+	near.gather(grid, _boxes(VIEW))
+	var before: int = near.gathers
+	grid.add_place(Rect2(6000.0, 0.0, 320.0, 200.0))
+	near.gather(grid, _boxes(VIEW))
+	check_equal(near.gathers, before + 2, "a follower of the places gone far walks every place once")

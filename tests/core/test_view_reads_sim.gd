@@ -62,7 +62,7 @@ const VIEW_SCRIPTS: Array[String] = [
 ## The grid's answers a tick's steps change.
 const LIVE: Array[String] = ["is_sealed", "is_awake", "sealed_at", "is_shut_mouth"]
 ## The grid's places: laid as a biome is built, fixed in a fight.
-const PLACES: Array[String] = ["places", "place_rect", "place_at", "whole_places", "place_origin", "place_columns", "place_rows"]
+const PLACES: Array[String] = ["places", "place_rect", "place_at", "whole_places", "place_origin", "place_columns", "place_rows", "places_laid"]
 ## The manager's members that are no read of its shots: its views, its grid (counted by member), its
 ## services.
 const MANAGER_OPEN: Array[String] = ["shot_view", "hit_view", "grid", "events", "has_method"]
@@ -124,7 +124,7 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			"res://gameplay/feel/mote_regions.gd": {ViewReads.ANY: 10},
 			"res://gameplay/feel/mouth_looks.gd": {ViewReads.ANY: 4},
 			"res://gameplay/feel/mouth_symbols.gd": {ViewReads.ANY: 5},
-			"res://gameplay/feel/near_places.gd": {ViewReads.ANY: 2},
+			"res://gameplay/feel/near_places.gd": {ViewReads.ANY: 4},
 			"res://gameplay/feel/party_map_view.gd": {ViewReads.ANY: 4},
 			"res://gameplay/feel/room_hearing.gd": {ViewReads.ANY: 5},
 			"res://gameplay/feel/room_tints.gd": {ViewReads.ANY: 2},

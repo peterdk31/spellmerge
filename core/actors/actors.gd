@@ -95,7 +95,8 @@ const FLAG_AIR: int = 32
 ## ids not open emptied here (`rebuild_derived`).
 ## `view`: what the views read of the table (`ActorsView`), the table's arrays or a copy of them.
 ## `_live`: the ids in play (`open_ids`), worked out from `_open`.
-const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"parent_xforms", &"node_places_read", &"doors_watched", &"view", &"_live"]
+## `dormancy_changes`: a count of the changes to which ids are dormant, for the areas that follow them.
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"parent_xforms", &"node_places_read", &"doors_watched", &"view", &"_live", &"dormancy_changes"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
 ## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
@@ -108,6 +109,10 @@ var _open: PackedByteArray = PackedByteArray()
 ## close and rest, so a loop over the bodies in play never walks the dormant ones (dormant pieces,
 ## gameplay/flow/README.md). Changed in place only: an attached view shares it.
 var _live: PackedInt32Array = PackedInt32Array()
+## Counts up whenever an id goes dormant or comes back (`set_dormant`), and after a restore or a clear:
+## an area that keeps its own rows of the bodies in play (Combat's) follows the dormancy again when it
+## changed, at a laying's next step, never walking the dormant rows meanwhile. Not state.
+var dormancy_changes: int = 0
 var _team: PackedInt32Array = PackedInt32Array()
 var _ramp: PackedInt32Array = PackedInt32Array()
 var _seat: PackedInt32Array = PackedInt32Array()
@@ -320,6 +325,7 @@ func set_dormant(id: int, on: bool) -> void:
 	if not is_open(id) or (_open[id] == DORMANT) == on:
 		return
 	_open[id] = DORMANT if on else OPEN
+	dormancy_changes += 1
 	if on:
 		# Asleep while it rests (as its piece slept before it was freed): nothing of it counts down.
 		asleep[id] = 1
@@ -351,6 +357,7 @@ func restore_nodes() -> void:
 
 ## `_live` worked out from `_open` again, in place (a restore, a clear).
 func _relive() -> void:
+	dormancy_changes += 1
 	_live.resize(0)
 	for id in _high:
 		if _open[id] == OPEN:
@@ -687,6 +694,7 @@ func _release_hold(id: int) -> void:
 func clear() -> void:
 	_open.fill(0)
 	_live.resize(0)
+	dormancy_changes += 1
 	still.fill(0)
 	_team.fill(NONE)
 	_ramp.fill(NONE)

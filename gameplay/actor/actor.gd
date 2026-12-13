@@ -193,7 +193,7 @@ var looks_asked: Signal:
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting"]
+const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting", &"_join_order", &"_joins"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
@@ -426,6 +426,14 @@ var _rest_parent: Node = null
 ## True while it leaves or joins the tree to rest (`rest`, `unrest`): it keeps its id, its components
 ## and its hearing, so its own and its controllers' enter and exit do nothing of play.
 var _resting: bool = false
+## When it last joined a parent's children (`_joins` then; resting and coming back keep it): every
+## body joins its parent last, so its parent's bodies stand in this order, and one that comes back
+## from resting is put back among them by it (`_take_join_place`): the world draws its bodies by
+## their feet, ties in child order, so no two that stand level swap after a piece is laid again
+## (docs/STYLE.md, "Smooth"). Worked out from the tree, as the order it keeps.
+var _join_order: int = 0
+## Every body's joins so far (`_join_order`'s count, this process's).
+static var _joins: int = 0
 ## Its fall (hub rework HR-H2, see the class doc): seconds of it left (0: not falling), and whom it is
 ## put down to (Combat's `fall_blame` as it fell).
 var fall_left: float = 0.0
@@ -461,6 +469,9 @@ func _enter_tree() -> void:
 	_leaving = false
 	_find_services()
 	_listen()
+	if not _resting:
+		_joins += 1
+		_join_order = _joins
 	if _resting:
 		# Back from resting (`unrest`): its id, components and controller never left.
 		return
@@ -1734,7 +1745,8 @@ func rest() -> void:
 	_resting = false
 
 
-## Back in the tree from resting (`rest`), under the parent it left, last among its children.
+## Back in the tree from resting (`rest`), under the parent it left, where it stood among its children
+## (`_take_join_place`).
 func unrest() -> void:
 	if _rest_parent == null:
 		return
@@ -1746,10 +1758,41 @@ func unrest() -> void:
 		queue_free()
 		return
 	_resting = true
-	# Outside the steps (a laying, a restore) at once; in them (`_end_rest`) at their close.
+	# Outside the steps (a laying, a restore) at once; in them (`_end_rest`) at their close, put in
+	# its place by the close's layings (after its tree changes: a parent busy adding moves no child).
 	TreeLater.add(parent, self)
 	if is_inside_tree():
 		_resting = false
+	if get_parent() == parent:
+		_take_join_place()
+	else:
+		TreeLater.lay(_take_join_place)
+
+
+## Back among its parent's children where it stood before it rested: before the first body that
+## joined after it (`_join_order`), found by halves (a laying wakes a piece's bodies among the
+## world's thousands). What is no body (a piece's layout) is passed over: the bodies keep their order.
+func _take_join_place() -> void:
+	var parent: Node = get_parent()
+	if parent == null:
+		return
+	var last: int = get_index()
+	var low: int = 0
+	var high: int = last
+	while low < high:
+		var mid: int = (low + high) >> 1
+		var probe: int = mid
+		var other: Actor = null
+		while probe < high and other == null:
+			other = parent.get_child(probe) as Actor
+			if other == null:
+				probe += 1
+		if other == null or other._join_order > _join_order:
+			high = mid if other == null else probe
+		else:
+			low = probe + 1
+	if low != last:
+		parent.move_child(self, low)
 
 
 ## Its own and its children's entering done (`unrest` in the steps joins the tree at their close).

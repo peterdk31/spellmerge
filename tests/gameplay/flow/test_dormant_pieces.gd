@@ -9,7 +9,9 @@ extends "res://tests/support/suite.gd"
 ##   is as it was after it is laid, freed and laid again;
 ## - a body put into a piece not laid (made there, or put there) rests at the tick's boundary;
 ## - a snapshot taken with bodies dormant comes back with the same ones dormant, freed and laid since;
-## - the run's end frees every dormant body with its world, its id closed.
+## - the run's end frees every dormant body with its world, its id closed;
+## - a body back from resting stands where it stood among its parent's children (the world draws by
+##   feet, ties in child order), whichever pieces rest and come back in whatever order.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -289,3 +291,146 @@ func test_resting_and_waking_tell_no_boss_events() -> void:
 		check(body.is_inside_tree() and not body.is_resting(), "back in the tree, resting no more")
 	events.boss_shown.disconnect(on_shown)
 	events.boss_hidden.disconnect(on_hidden)
+
+
+## The world's bodies in their order among its children (ties in its y-sorted draw are in this order).
+func _world_order() -> Array[Actor]:
+	var out: Array[Actor] = []
+	if flow.world == null:
+		return out
+	for child: Node in flow.world.get_children():
+		if child is Actor:
+			out.append(child as Actor)
+	return out
+
+
+## The laid rooms with bodies, the wizards' room left out.
+func _laid_rooms_with_bodies(map: BiomeMap) -> Array[int]:
+	var wizard_room: int = (flow.get_wizard(0) as Actor).room
+	var out: Array[int] = []
+	for room in map.rooms():
+		if room == wizard_room or not flow.biome.is_laid(room):
+			continue
+		var held: int = 0
+		for entry: Array in _bodies():
+			if entry[2] == room and RoomLife.may_rest(entry[1] as Actor, actors):
+				held += 1
+		if held >= 2:
+			out.append(room)
+	return out
+
+
+func test_bodies_back_from_resting_keep_their_draw_order() -> void:
+	var map: BiomeMap = _start_crypt()
+	var rooms: Array[int] = _laid_rooms_with_bodies(map)
+	check(rooms.size() >= 2, "two laid rooms with bodies besides the wizards' (%d)" % rooms.size())
+	if rooms.size() < 2:
+		return
+	var before: Array[Actor] = _world_order()
+	var counts: PackedInt32Array = flow.laying.out_ticks.duplicate()
+	# Freed one after the other, laid again first in, first out: neither comes back in the order it left.
+	_set_laid(rooms[0], false)
+	_set_laid(rooms[1], false)
+	check(actors.dormant_count() > 0 and _world_order().size() < before.size(), "their bodies rest")
+	_set_laid(rooms[0], true)
+	_set_laid(rooms[1], true)
+	flow.laying.out_ticks = counts.duplicate()
+	flow._lay_pieces()
+	check_equal(_misplaced(), PackedStringArray(), "every body where its piece says")
+	check_equal(_world_order(), before, "every body back where it stood among the world's children")
+	# And once more, last in, first out, a tick played between.
+	_set_laid(rooms[1], false)
+	tick.run(DT)
+	_set_laid(rooms[0], false)
+	_set_laid(rooms[0], true)
+	_set_laid(rooms[1], true)
+	flow.laying.out_ticks = counts.duplicate()
+	flow._lay_pieces()
+	check_equal(_world_order(), before, "the same order after another laying")
+
+
+func test_a_body_back_from_resting_in_the_steps_keeps_its_draw_order() -> void:
+	_start_crypt()
+	# The dormant body that joined first: bodies in play joined after it, so last is not its place.
+	var body: Actor = null
+	for entry: Array in _bodies():
+		var other: Actor = entry[1]
+		if actors.is_dormant(entry[0]) and (body == null or other._join_order < body._join_order):
+			body = other
+	check(body != null, "a body dormant")
+	if body == null:
+		return
+	var parent: Node = body.rest_parent()
+	var later: int = 0
+	for child: Node in parent.get_children():
+		if child is Actor and (child as Actor)._join_order > body._join_order:
+			later += 1
+	check(later > 0, "bodies in play that joined after it (%d)" % later)
+	check_equal(_out_of_join_order(), PackedStringArray(), "the world's bodies in the order they joined")
+	# As in a tick's steps (a dying body woken, `Actor._end_rest`): the tree's changes and the
+	# layings wait for the close.
+	var held: bool = TreeLater.holding
+	var ticking: bool = TreeLater.ticking
+	TreeLater.holding = true
+	TreeLater.ticking = true
+	body.unrest()
+	check(body.get_parent() == null, "in the steps it joins at their close")
+	TreeLater.holding = held
+	TreeLater.run()
+	TreeLater.run_layings()
+	TreeLater.ticking = ticking
+	check(body.get_parent() == parent, "back under its parent")
+	check_equal(_out_of_join_order(), PackedStringArray(), "back among them in the order they joined, not last")
+	actors.set_dormant(body.id, false)
+	flow._lay_pieces()
+
+
+## The world's bodies standing before one that joined before them, as text (empty: none).
+func _out_of_join_order() -> PackedStringArray:
+	var wrong := PackedStringArray()
+	var order: Array[Actor] = _world_order()
+	for at in range(1, order.size()):
+		if order[at - 1]._join_order > order[at]._join_order:
+			wrong.append("%s before %s" % [order[at - 1].name, order[at].name])
+	return wrong
+
+
+## Combat's rows in play and the projectile targets checked against the table's dormancy, as text
+## (empty: all right): a dormant body's row is after the rows in play, and it is no target.
+func _combat_misfollowed() -> PackedStringArray:
+	var wrong := PackedStringArray()
+	var combat := root.get_node("Combat")
+	var projectiles := root.get_node("Projectiles")
+	var live: PackedInt32Array = combat.get(&"_live")
+	var in_play: int = combat.get(&"_in_play")
+	for at in live.size():
+		var row: int = live[at]
+		var node: Node = actors.node_of(row)
+		if (at < in_play) == actors.is_dormant(row):
+			wrong.append("row %d: among the rows in play %s, dormant %s" % [row, at < in_play, actors.is_dormant(row)])
+		if actors.is_dormant(row) and node != null and projectiles.call(&"_target_row", node) >= 0:
+			wrong.append("row %d: dormant and a target" % row)
+	return wrong
+
+
+func test_combat_walks_the_rows_in_play_and_dormant_bodies_are_no_targets() -> void:
+	var map: BiomeMap = _start_crypt()
+	tick.run(DT)
+	check_equal(_combat_misfollowed(), PackedStringArray(), "after the start's laying")
+	var room: int = _unlaid_room_with_bodies(map)
+	check(room >= 0, "a room not laid holds bodies")
+	if room < 0:
+		return
+	var counts: PackedInt32Array = flow.laying.out_ticks.duplicate()
+	_set_laid(room, true)
+	tick.run(DT)
+	check_equal(_combat_misfollowed(), PackedStringArray(), "laid again: its rows in play, targets again")
+	var targets: int = 0
+	for entry: Array in _bodies():
+		if entry[2] == room and root.get_node("Projectiles").call(&"_target_row", entry[1]) >= 0:
+			targets += 1
+	check(targets > 0, "its bodies are targets again (%d)" % targets)
+	flow.laying.out_ticks = counts.duplicate()
+	flow._lay_pieces()
+	tick.run(DT)
+	check_equal(_combat_misfollowed(), PackedStringArray(), "freed again: dormant rows last, no targets")

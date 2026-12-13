@@ -75,6 +75,8 @@ var _wanted: PackedByteArray = PackedByteArray()
 var _handed: int = 0
 ## The places near the views (Feel's, gathered a frame; null: every place asked every frame).
 var near_places: NearPlacesScript = null
+## The near places' gathers as the last `step` saw them.
+var _gathers_seen: int = -1
 
 
 ## Hear `room_built` on `events` for the rooms' layouts.
@@ -136,15 +138,14 @@ func step(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, marks: 
 	var grid_places: int = grid.places() if grid != null else 0
 	# Far from every view (its margin is far past MARGIN): off, the dark not asked.
 	var near_now: PackedByteArray = near_places.near if viewed and near_places != null and near_places.near.size() == grid_places else PackedByteArray()
+	# By the near places only when no gather went by unseen (its places gone far are listed for it alone).
+	var follows: bool = near_places != null and near_places.gathers == _gathers_seen + 1
+	_gathers_seen = near_places.gathers if near_places != null else 0
+	if follows and not all and grid_places > 0 and near_now.size() == grid_places and _hidden.size() == places:
+		_step_near(dark, grid, seen, places, grid_places, marks, regions, cover)
+		return
 	for place in places:
-		var want: int = SHOWN
-		if place < near_now.size() and near_now[place] == 0:
-			want = OFF
-		elif dark.covers_whole(place) or dark.build_of(place) == UnseenDarkScript.HIDDEN or (viewed and place < grid_places and not seen.intersects(grid.place_rect(place), MARGIN)):
-			want = OFF
-		elif dark.is_dim(place):
-			want = DIMMED
-		_wanted[place] = want
+		_wanted[place] = _want(place, dark, grid, seen, viewed, grid_places, near_now)
 	if _hidden.size() != places:
 		_hidden.resize(places)
 	for place in places:
@@ -155,6 +156,49 @@ func step(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, marks: 
 	for place in mini(places, _layouts.size()):
 		if place >= near_now.size() or near_now[place] != 0:
 			_fade(place, dark.way_shown(place))
+
+
+## `step` by the near places (`near_places`, gathered for `grid`'s places): the near ones and those
+## past the grid's places as `step` works them out, the ones gone far since the last gather off;
+## every other place is far and was switched off as it went (nothing of it changes while far). Walks
+## those, never every place of the world (the owner, 2026-12-13: "Far away rooms should not impact
+## performance").
+func _step_near(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, places: int, grid_places: int, marks: MarksScript, regions: MoteRegionsScript, cover: CoverRoomsScript) -> void:
+	var near_now: PackedByteArray = near_places.near
+	for at in near_places.left_count:
+		_settle(near_places.left_list[at], OFF, marks, regions, cover)
+	for at in near_places.near_count:
+		var place: int = near_places.near_list[at]
+		_settle(place, _want(place, dark, grid, seen, true, grid_places, near_now), marks, regions, cover)
+	for place in range(grid_places, places):
+		_settle(place, _want(place, dark, grid, seen, true, grid_places, near_now), marks, regions, cover)
+	for at in near_places.near_count:
+		var place: int = near_places.near_list[at]
+		if place < _layouts.size():
+			_fade(place, dark.way_shown(place))
+	for place in range(grid_places, mini(places, _layouts.size())):
+		_fade(place, dark.way_shown(place))
+
+
+## Place `place`'s drawing switched to `want` when it is not that already.
+func _settle(place: int, want: int, marks: MarksScript, regions: MoteRegionsScript, cover: CoverRoomsScript) -> void:
+	if place >= _hidden.size() or _hidden[place] == want:
+		return
+	_wanted[place] = want
+	_hidden[place] = want
+	_switch(place, want, marks, regions, cover)
+
+
+## What place `place`'s drawing wants now: off far from every view (`near_now`, by place) or under the
+## dark's cover or out of every box of `seen` (when `viewed`), dimmed while dim, else shown.
+func _want(place: int, dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, viewed: bool, grid_places: int, near_now: PackedByteArray) -> int:
+	if place < near_now.size() and near_now[place] == 0:
+		return OFF
+	if dark.covers_whole(place) or dark.build_of(place) == UnseenDarkScript.HIDDEN or (viewed and place < grid_places and not seen.intersects(grid.place_rect(place), MARGIN)):
+		return OFF
+	if dark.is_dim(place):
+		return DIMMED
+	return SHOWN
 
 
 ## Place `place`'s drawing switched to `state` (SHOWN, OFF, or DIMMED: all but its motes).

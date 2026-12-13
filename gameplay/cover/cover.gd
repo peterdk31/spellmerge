@@ -48,6 +48,7 @@ extends Node
 ## It knows nothing of the HUD, the AI, Spells or Combat, and calls no other area: it hears events and
 ## reads the actor table, the registry and the projectile manager's grid (core/projectiles).
 
+const RectBuckets := preload("res://core/base/rect_buckets.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -62,7 +63,8 @@ const SPREAD: StringName = CoverRoom.SPREAD
 ## cache), and scratch emptied within a step (core/sim/README.md).
 const DERIVED: Array[StringName] = [
 	&"events", &"actors", &"registry", &"projectiles", &"sim", &"layout", &"_layouts", &"_templates", &"_given", &"_use_given",
-	&"_ids", &"_next_ids", &"_next_keys", &"_next_left", &"_pass_room", &"_pass_any",
+	&"_ids", &"_next_ids", &"_next_keys", &"_next_left", &"_pass_room", &"_pass_any", &"_pass_list",
+	&"_buckets", &"_buckets_due", &"_found", &"_due", &"_due_list", &"_due_count",
 ]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads (and the
@@ -92,9 +94,22 @@ var _ids: PackedInt32Array = PackedInt32Array()
 var _next_ids: PackedInt32Array = PackedInt32Array()
 var _next_keys: PackedInt64Array = PackedInt64Array()
 var _next_left: PackedFloat32Array = PackedFloat32Array()
-## Scratch of a step's passing touches: each one's room (-1: none), and which rooms any lies in.
+## Scratch of a step's passing touches: each one's room (-1: none), which rooms any lies in, and
+## those rooms in the order found.
 var _pass_room: PackedInt32Array = PackedInt32Array()
 var _pass_any: PackedByteArray = PackedByteArray()
+var _pass_list: PackedInt32Array = PackedInt32Array()
+## The rooms' cover by square of the world (`RectBuckets`), worked out again when a room is bound or
+## let go (`_buckets_due`), so a touch asks only the rooms it may reach; `_found`, its answer.
+var _buckets: RectBuckets = RectBuckets.new()
+var _buckets_due: bool = true
+var _found: PackedInt32Array = PackedInt32Array()
+## Scratch of a step: by room, 1 where a touch or its cells' step may have changed a cell (told at the
+## step's end, `_flush_due`), and those rooms (`_due_count` of them). The rest are told nothing: a
+## step walks the rooms touched and the places awake, never every room of the world.
+var _due: PackedByteArray = PackedByteArray()
+var _due_list: PackedInt32Array = PackedInt32Array()
+var _due_count: int = 0
 
 ## Each piece's cover in play, by its number (README, "State").
 var _rooms: Array[CoverRoom] = []
@@ -276,6 +291,7 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_layouts.clear()
 		for other in range(1, _rooms.size()):
 			_rooms[other].unbind()
+		_buckets_due = true
 	_lay_piece(room_id, number, layout_root)
 
 
@@ -298,6 +314,7 @@ func _lay_piece(room_id: StringName, number: int, layout_root: Node) -> void:
 		_rooms.append(CoverRoom.new())
 	_rooms[number].bind(laid)
 	_rooms[number].flush(events, number)
+	_buckets_due = true
 
 
 ## A new world starts in play (`room_entered` of FIRST_ROOM: a run's start, each row room the party
@@ -315,6 +332,7 @@ func _on_room_entered(_room_id: StringName, number: int) -> void:
 			if _rooms[at].layout != _layouts[at]:
 				_rooms[at].bind(_layouts[at])
 			_rooms[at].rest()
+	_buckets_due = true
 	_clear_touches()
 	_harm_ids.resize(0)
 	_harm_keys.resize(0)
@@ -367,6 +385,7 @@ func rebuild_derived() -> void:
 			room.bind(laid)
 		else:
 			room.retell()
+	_buckets_due = true
 	_flush()
 
 
@@ -374,26 +393,42 @@ func rebuild_derived() -> void:
 
 ## The tick's step: the touches heard fire their cells' triggers in every room they reach, the cells
 ## of each awake room not at rest step and spread, and the bodies standing in harmful cover are given
-## its status.
+## its status. Walks the rooms touched and the places awake (`RoomGrid.awake_places`), never every room
+## of the world: a sleeping room's cells wait, and no body in play stands in one (its bodies sleep with
+## it), so what it holds harms nobody this step.
 func step(delta: float) -> void:
 	_apply_touches()
 	var game: Sim = sim if sim != null else Sim.found(self)
 	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
 	var may_harm: bool = not _harm_ids.is_empty()
-	for number in _rooms.size():
-		var room: CoverRoom = _rooms[number]
-		if not room.plays():
-			continue
-		if grid == null or grid.is_awake(number):
-			room.step_cells(delta, game, number)
-		if not may_harm:
-			may_harm = not room.harms_nobody()
+	if grid != null and grid.places() > 0:
+		for number: int in grid.awake_places():
+			if number >= _rooms.size():
+				break
+			may_harm = _step_room(number, delta, game) or may_harm
+		# A room past the grid's places is never asleep (`RoomGrid.is_awake`).
+		for number in range(grid.places(), _rooms.size()):
+			may_harm = _step_room(number, delta, game) or may_harm
+	else:
+		for number in _rooms.size():
+			may_harm = _step_room(number, delta, game) or may_harm
 	# With no cell in a state that gives a status and nobody harmed, no body can be harmed: the
 	# bodies are not looked at (what a room at rest costs, GC6; a room's cobwebs no longer count
 	# while none of its cells is in a harming state, the performance pass, 2026-11-21).
 	if may_harm:
 		_affect_bodies(delta)
-	_flush()
+	_flush_due()
+
+
+## Awake room `number`'s cells stepped (when it plays); true when a cell of it may harm a body now.
+func _step_room(number: int, delta: float, game: Sim) -> bool:
+	var room: CoverRoom = _rooms[number]
+	if not room.plays():
+		return false
+	if room.has_active():
+		room.step_cells(delta, game, number)
+		_mark_due(number)
+	return not room.harms_nobody()
 
 
 ## Every queued touch, in the order heard, in every room whose cover its circle reaches (rooms in
@@ -404,15 +439,26 @@ func _apply_touches() -> void:
 		var at: Vector2 = _touch_at[t]
 		var radius: float = _touch_radius[t]
 		var reach := Rect2(at - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
-		for room in _rooms:
-			if room.plays() and room.layout.rect().intersects(reach, true):
+		if _buckets_due:
+			_lay_buckets()
+		# The rooms whose squares its box meets, lowest first (`RectBuckets`): never every room.
+		var found: int = _buckets.find(reach, _found)
+		for n in found:
+			var number: int = _found[n]
+			var room: CoverRoom = _rooms[number] if number < _rooms.size() else null
+			if room != null and room.plays() and room.layout.rect().intersects(reach, true):
 				room.touch(_touch_elements[t], at, radius, _touch_actor[t], _touch_tag[t])
+				_mark_due(number)
 	var passes: int = _pass_elements.size()
 	if passes > 0:
 		# Each passing touch's room first (one look-up each), then each room's in one loop.
 		_pass_room.resize(passes)
-		_pass_any.resize(_rooms.size())
-		_pass_any.fill(0)
+		if _pass_any.size() != _rooms.size():
+			_pass_any.resize(_rooms.size())
+			_pass_any.fill(0)
+		if _pass_list.size() < _rooms.size():
+			_pass_list.resize(_rooms.size())
+		var listed: int = 0
 		# `room_at`'s rule, its look-ups hoisted (a tick may bring a touch for every shot): the grid's
 		# place where the world has places, else the room that holds it, the last one first.
 		var grid: RoomGrid = projectiles.grid() if projectiles != null else null
@@ -436,11 +482,17 @@ func _apply_touches() -> void:
 						last_rect = _rooms[n].layout.rect()
 						break
 			_pass_room[t] = number
-			if number >= 0:
+			if number >= 0 and _pass_any[number] == 0:
 				_pass_any[number] = 1
-		for number in _rooms.size():
-			if _pass_any[number] != 0:
-				_rooms[number].touch_cells(_pass_elements, _pass_at, _pass_actor, _pass_tag, _pass_room, number, 0, passes)
+				_pass_list[listed] = number
+				listed += 1
+		# The rooms touched, lowest first (as every room was walked in number order).
+		RectBuckets.sort_first(_pass_list, listed)
+		for n in listed:
+			var number: int = _pass_list[n]
+			_pass_any[number] = 0
+			_rooms[number].touch_cells(_pass_elements, _pass_at, _pass_actor, _pass_tag, _pass_room, number, 0, passes)
+			_mark_due(number)
 	_clear_touches()
 
 
@@ -544,6 +596,39 @@ func _clear_touches() -> void:
 		_pass_at.resize(0)
 		_pass_actor.resize(0)
 		_pass_tag.resize(0)
+
+
+## Room `number` touched or stepped this step: its changes told at the step's end (`_flush_due`).
+func _mark_due(number: int) -> void:
+	if _due.size() < _rooms.size():
+		_due.resize(_rooms.size())
+		_due_list.resize(_rooms.size())
+	if _due[number] != 0:
+		return
+	_due[number] = 1
+	_due_list[_due_count] = number
+	_due_count += 1
+
+
+## The step's changes told (`_flush`'s, for the rooms touched or stepped alone), lowest first.
+func _flush_due() -> void:
+	RectBuckets.sort_first(_due_list, _due_count)
+	for n in _due_count:
+		var number: int = _due_list[n]
+		_due[number] = 0
+		_rooms[number].flush(events, number)
+	_due_count = 0
+
+
+## The rooms' squares worked out again from their cover (`RectBuckets.build`).
+func _lay_buckets() -> void:
+	_buckets_due = false
+	var rects: Array[Rect2] = []
+	rects.resize(_rooms.size())
+	for number in _rooms.size():
+		var room: CoverRoom = _rooms[number]
+		rects[number] = room.layout.rect() if room != null and room.layout != null else Rect2()
+	_buckets.build(rects)
 
 
 ## Each room's changes told since the last, sent as one `cover_changed` a room.

@@ -211,7 +211,7 @@ const OWN_ID_PROPERTIES: Array[StringName] = [&"actor_id", &"caster"]
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); `_node_id` and
 ## `_row_by_node`, a lookup from a body's node to its row (by instance id, equality only: a row is
 ## its actor id, and the row's identity is its actor's key, N5).
-const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at", &"view", &"_wards"]
+const DERIVED: Array[StringName] = [&"_floor_hits", &"_floor_striking", &"events", &"projectiles", &"registry", &"spells", &"actors", &"_due_node", &"_slam_due_node", &"_touch_node", &"_auto_table", &"_found_registry", &"_services_found", &"_node_id", &"_row_by_node", &"_reacting_at", &"view", &"_wards", &"_dormancy_seen"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_nodes"]
 ## The session's settings a new run keeps (`begin_run`): the reaction table.
@@ -242,8 +242,9 @@ var stagger: CombatStagger = CombatStagger.new()
 ## of Combat's own (a scene with neither).
 var actors: ActorsScript = null
 
-# The rows, by actor id. `_live` lists the ids in use (order not kept), `_live_at` where each
-# is in it, `_row_by_node` the id of each registered node (by instance id).
+# The rows, by actor id. `_live` lists the ids in use (order not kept), the first `_in_play` of them
+# the rows in play and the rest dormant (`_follow_dormancy`), `_live_at` where each is in it,
+# `_row_by_node` the id of each registered node (by instance id).
 var _body: PackedByteArray = PackedByteArray()
 var _owned: PackedByteArray = PackedByteArray()
 var _nodes: Array[Node2D] = []
@@ -251,6 +252,13 @@ var _node_id: PackedInt64Array = PackedInt64Array()
 var _row_by_node: Dictionary[int, int] = {}
 var _live: PackedInt32Array = PackedInt32Array()
 var _live_at: PackedInt32Array = PackedInt32Array()
+## How many of `_live`, from its start, are rows in play: every loop of a step or a frame over the
+## rows walks these alone; a dormant body's row (its piece not laid: `Actors.is_dormant`) is kept as it
+## is, after them, and is no projectile target (dormant pieces, gameplay/flow/README.md).
+var _in_play: int = 0
+## The actor table's dormancy count (`Actors.dormancy_changes`) the rows last followed (-1: follow
+## at the next step).
+var _dormancy_seen: int = -1
 # The row of the actor whose home controller has each seat (a wizard body), or NONE.
 var _seat_row: PackedInt32Array = PackedInt32Array()
 
@@ -2109,19 +2117,20 @@ func step(delta: float) -> void:
 	_steps += 1
 	_bind_hit_stop()
 	hit_stop.step()
-	# Drop bodies freed from outside (backwards: a freed row takes the last one's place).
-	var n: int = _live.size() - 1
+	var table: ActorsScript = _table()
+	_follow_dormancy(table)
+	# Drop bodies freed from outside (backwards: a freed row takes the last one in play's place).
+	var n: int = _in_play - 1
 	while n >= 0:
-		if n < _live.size() and not is_instance_valid(_nodes[_live[n]]):
+		if n < _in_play and not is_instance_valid(_nodes[_live[n]]):
 			_free_row(_live[n])
 		n -= 1
 	_toucher_teams = 0
 	# Every actor's team at once (`_team` for each row, written out: this runs for every body, every
 	# step): the table's own array, so it is always current; read only.
-	var table: ActorsScript = _table()
 	_teams = table.teams() if table != null else PackedInt32Array()
 	var asleep: PackedByteArray = table.asleep if table != null else PackedByteArray()
-	for i in _live.size():
+	for i in _in_play:
 		var row: int = _live[i]
 		if row < asleep.size() and asleep[row] != 0:
 			# Its place sleeps (connected biomes CB3): nothing of it counts down until it wakes.
@@ -2290,7 +2299,7 @@ func _touch() -> void:
 	_victims.clear()
 	_victim_team.clear()
 	var team_rows: int = _teams.size()
-	for i in _live.size():
+	for i in _in_play:
 		var row: int = _live[i]
 		if _contact_left[row] > 0.0:
 			continue
@@ -2325,7 +2334,7 @@ func _touch() -> void:
 			var box: Vector2 = _hurt_half[victim] + Vector2(spread, spread)
 			low = low.min(centre - box)
 			high = high.max(centre + box)
-		for i in _live.size():
+		for i in _in_play:
 			var row: int = _live[i]
 			if _contact_damage[row] <= 0 or _air[row] != 0:
 				continue
@@ -2424,6 +2433,9 @@ func _register(node: Node2D, body: int, health: float, radius: float, half: Vect
 		_owned[row] = 1 if owned else 0
 		_live_at[row] = _live.size()
 		_live.append(row)
+		# In play: among the first `_in_play` (a body that rests is moved out at the next step).
+		_swap_live(_in_play, _live.size() - 1)
+		_in_play += 1
 	_body[row] = body
 	_health[row] = health
 	_max_health[row] = health
@@ -2457,6 +2469,8 @@ func _register(node: Node2D, body: int, health: float, radius: float, half: Vect
 ## its row (`_node_id`, `_row_by_node`) are set again from the rows' bodies, which may be other
 ## nodes now (a body made again).
 func rebuild_derived() -> void:
+	# The rows follow the restored table's dormancy at the next step, whatever its count.
+	_dormancy_seen = -1
 	_row_by_node.clear()
 	_node_id.fill(0)
 	for row: int in _live:
@@ -2475,7 +2489,8 @@ func rebuild_derived() -> void:
 ## by the actor it casts as (or the actor it belongs to: `Actor.belongs_to`, a decoy's caster), so
 ## those shots skip it.
 func _add_target(row: int) -> void:
-	if projectiles == null or _is_down(row) or _air[row] != 0:
+	if projectiles == null or _is_down(row) or _air[row] != 0 or _live_at[row] >= _in_play:
+		# Down, in the air, or dormant (`_follow_dormancy`): no target.
 		return
 	var layer: int = _target_layer_of(row)
 	var owner: int = _cast_id(row)
@@ -2516,6 +2531,48 @@ func _passes(by: int, row: int) -> bool:
 	return passed != 0 and (_target_layer_of(row) & passed) != 0
 
 
+## `_live`'s entries `a` and `b` swapped, `_live_at` with them.
+func _swap_live(a: int, b: int) -> void:
+	if a == b:
+		return
+	var row_a: int = _live[a]
+	var row_b: int = _live[b]
+	_live[a] = row_b
+	_live[b] = row_a
+	_live_at[row_b] = a
+	_live_at[row_a] = b
+
+
+## The rows follow the actor table's dormancy (dormant pieces, gameplay/flow/README.md) when it changed
+## since they last did (`Actors.dormancy_changes`: a laying, a restore): a dormant body's row moves
+## after the rows in play, its projectile target dropped; one back in play moves among them, a target
+## again (unless down or in the air, as any row). Walks every row, at a laying's next step alone; a
+## row whose node was freed meanwhile is forgotten.
+func _follow_dormancy(table: ActorsScript) -> void:
+	if table == null or table.dormancy_changes == _dormancy_seen:
+		return
+	_dormancy_seen = table.dormancy_changes
+	var at: int = 0
+	while at < _live.size():
+		var row: int = _live[at]
+		if not is_instance_valid(_nodes[row]):
+			_free_row(row)
+			continue
+		var dormant: bool = table.is_dormant(row)
+		if at < _in_play and dormant:
+			_in_play -= 1
+			_swap_live(at, _in_play)
+			if projectiles != null:
+				projectiles.remove_target(_nodes[row])
+			# The row now at `at` is looked at next.
+			continue
+		if at >= _in_play and not dormant:
+			_swap_live(at, _in_play)
+			_in_play += 1
+			_add_target(row)
+		at += 1
+
+
 ## Forget the row: its target, its node and, if Combat opened it, its actor id. O(1).
 func _free_row(row: int) -> void:
 	var node: Variant = _nodes[row]
@@ -2523,9 +2580,12 @@ func _free_row(row: int) -> void:
 		projectiles.remove_target(node as Node2D)
 	_row_by_node.erase(_node_id[row])
 	var at: int = _live_at[row]
-	var last: int = _live[_live.size() - 1]
-	_live[at] = last
-	_live_at[last] = at
+	if at < _in_play:
+		# The last row in play takes its place, so the rows in play stay first.
+		_in_play -= 1
+		_swap_live(at, _in_play)
+		at = _in_play
+	_swap_live(at, _live.size() - 1)
 	_live.resize(_live.size() - 1)
 	_live_at[row] = -1
 	if _owned[row] != 0:

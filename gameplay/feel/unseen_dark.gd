@@ -77,6 +77,7 @@ const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const VoidBackdropScript := preload("res://gameplay/feel/void_backdrop.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
+const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
 ## Over the bodies and the world's looks, under the labels (22) and the screen's layers.
 const Z: int = 20
@@ -117,6 +118,12 @@ const DARK: Color = VoidBackdropScript.COLOUR
 
 ## The pieces (Feel's room hearing: which places are walkways).
 var pieces: RoomHearingScript = null
+## The places near what this machine shows (Feel's, `near_places.gd`; null: every place is near). A
+## near place's dark and dim step at FPS as below; a far one's only on its turn (once in
+## `NearPlaces.EVERY` frames), a stage a turn, so a world's far rooms cost a frame almost nothing (the
+## owner, 2026-12-13: "Far away rooms should not impact performance"). A place that comes near steps
+## on from the stage it stands at, a stage a frame at most: nothing jumps (docs/STYLE.md, "Smooth").
+var near_places: NearPlacesScript = null
 ## Where nothing is drawn now (what it covers whole: `void_covers`), which every look asks of what
 ## it draws (`unseen_mask.gd`). Read only.
 var mask: UnseenMaskScript = UnseenMaskScript.new()
@@ -384,6 +391,9 @@ func step(delta: float, grid: RoomGrid, table: ActorsView = null) -> void:
 		_changed()
 	if _rects.is_empty():
 		return
+	if near_places != null and near_places.near.size() == _rects.size():
+		_step_near_first(delta)
+		return
 	if not is_moving():
 		_clock = 0.0
 		return
@@ -395,12 +405,49 @@ func step(delta: float, grid: RoomGrid, table: ActorsView = null) -> void:
 		advance()
 
 
+## `step`'s stages with `near_places`: each far place on its turn a stage on, when it still changes;
+## the near places at FPS, as every place without it. Walks the near places and a share of the far
+## ones a frame, never every place.
+func _step_near_first(delta: float) -> void:
+	var moved: bool = false
+	var near: PackedByteArray = near_places.near
+	for place in range(near_places.turn, _rects.size(), NearPlacesScript.EVERY):
+		if near[place] == 0 and _moving(place):
+			_advance_place(place)
+			moved = true
+	var listed: PackedInt32Array = near_places.near_list
+	var count: int = near_places.near_count
+	var near_moving: bool = false
+	for at in count:
+		if _moving(listed[at]):
+			near_moving = true
+			break
+	if not near_moving:
+		_clock = 0.0
+	else:
+		_clock += delta
+		var change: float = 1.0 / FPS
+		if _clock >= change:
+			# At most a stage a drawn frame: a slow frame never skips one (Smooth's 3 frames between).
+			_clock = minf(_clock - change, change)
+			for at in count:
+				_advance_place(listed[at])
+			moved = true
+	if moved:
+		_changed()
+
+
 ## True while a room's dark or dim still changes, or a secret room's bridge still builds.
 func is_moving() -> bool:
 	for place in _rects.size():
-		if _stage[place] != _wanted(place) or _build[place] != _build_wanted(place) or _lifting(place):
+		if _moving(place):
 			return true
 	return false
+
+
+## True while place `place`'s dark or dim still changes, or its secret room's bridge still builds.
+func _moving(place: int) -> bool:
+	return _stage[place] != _wanted(place) or _build[place] != _build_wanted(place) or _lifting(place)
 
 
 ## Whether room `place`'s dim is not yet what the party's map wants.
@@ -416,12 +463,17 @@ func _lifting(place: int) -> bool:
 ## new world's) is covered at once.
 func advance() -> void:
 	for place in _rects.size():
-		_stage[place] += signi(_wanted(place) - _stage[place])
-		var wanted: int = _build_wanted(place)
-		# Frames since found: the first frame after it is frame 1 (its nearest band a stage in).
-		_build[place] = HIDDEN if wanted == HIDDEN else mini(maxi(_build[place], 0) + 1, wanted)
-		_advance_lift(place)
+		_advance_place(place)
 	_changed()
+
+
+## One stage of place `place`'s change (`advance`'s, for one place).
+func _advance_place(place: int) -> void:
+	_stage[place] += signi(_wanted(place) - _stage[place])
+	var wanted: int = _build_wanted(place)
+	# Frames since found: the first frame after it is frame 1 (its nearest band a stage in).
+	_build[place] = HIDDEN if wanted == HIDDEN else mini(maxi(_build[place], 0) + 1, wanted)
+	_advance_lift(place)
 
 
 ## One frame of room `place`'s dim: entered, it lifts a band on (its bands laid from where the party

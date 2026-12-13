@@ -221,3 +221,71 @@ func test_the_run_ending_frees_every_dormant_body() -> void:
 		if is_instance_valid(body):
 			left += 1
 	check_equal(left, 0, "every dormant body freed with its world")
+
+
+## The first dormant body, or null.
+func _a_dormant_body() -> Actor:
+	for entry: Array in _bodies():
+		if actors.is_dormant(entry[0]):
+			return entry[1]
+	return null
+
+
+func test_a_dormant_body_that_dies_closes_its_id() -> void:
+	_start_crypt()
+	var body: Actor = _a_dormant_body()
+	check(body != null, "a body dormant")
+	if body == null:
+		return
+	var id: int = body.id
+	var open: int = actors.open_count()
+	body.die(-1)
+	tick.run(DT)
+	await process_frame
+	check(not actors.is_open(id) or actors.node_of(id) != body, "its id closed")
+	check_equal(actors.open_count(), open - 1, "one id fewer open")
+	check(not is_instance_valid(body), "its node freed")
+
+
+func test_a_dormant_body_leaving_play_closes_its_id() -> void:
+	_start_crypt()
+	var body: Actor = _a_dormant_body()
+	check(body != null, "a body dormant")
+	if body == null:
+		return
+	var id: int = body.id
+	body.leave_play()
+	check(not actors.is_open(id), "its id closed as it leaves play")
+	check(body.get_parent() == null and not body.is_resting(), "out of the tree, resting no more")
+	body.free()
+
+
+func test_resting_and_waking_tell_no_boss_events() -> void:
+	_start_crypt()
+	var told: Array[int] = []
+	var events: EventBus = EventBus.of(root)
+	var on_shown: Callable = func(_a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null, _e: Variant = null) -> void: told.append(1)
+	var on_hidden: Callable = func(_a: Variant = null) -> void: told.append(2)
+	events.boss_shown.connect(on_shown)
+	events.boss_hidden.connect(on_hidden)
+	var body: Actor = null
+	for entry: Array in _bodies():
+		if not actors.is_dormant(entry[0]) and RoomLife.may_rest(entry[1], actors):
+			body = entry[1]
+			break
+	check(body != null, "a body in play that may rest")
+	if body != null:
+		var presence := BossPresence.new()
+		body.add_child(presence)
+		presence.setup(body)
+		presence.show_boss()
+		var shown_at: int = told.size()
+		actors.set_dormant(body.id, true)
+		body.rest()
+		actors.set_dormant(body.id, false)
+		body.unrest()
+		check_equal(told.size(), shown_at, "nothing told as it rests and comes back")
+		check(presence.is_shown(), "still shown")
+		check(body.is_inside_tree() and not body.is_resting(), "back in the tree, resting no more")
+	events.boss_shown.disconnect(on_shown)
+	events.boss_hidden.disconnect(on_hidden)

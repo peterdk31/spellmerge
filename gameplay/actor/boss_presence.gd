@@ -42,6 +42,9 @@ func setup(owner_actor: Actor) -> void:
 
 ## Tell the boss shown (nothing while it is already, without an id, or out of the tree).
 func show_boss() -> void:
+	if actor != null and actor.is_resting():
+		# Back from resting (`Actor.unrest`, dormant pieces): shown as it was, nothing told again.
+		return
 	if _shown or actor == null or actor.events == null or actor.id == ActorsScript.NONE or not TreeLater.in_play(actor):
 		return
 	_shown = true
@@ -57,7 +60,8 @@ func show_boss() -> void:
 
 ## Tell the boss gone (once for each show).
 func hide_boss() -> void:
-	if not _shown:
+	if not _shown or (actor != null and actor.is_resting()):
+		# Going to rest (`Actor.rest`): still shown, as its id stays open.
 		return
 	_shown = false
 	if actor.events != null and is_instance_valid(actor.events):

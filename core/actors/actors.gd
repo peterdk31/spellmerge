@@ -321,6 +321,8 @@ func set_dormant(id: int, on: bool) -> void:
 		return
 	_open[id] = DORMANT if on else OPEN
 	if on:
+		# Asleep while it rests (as its piece slept before it was freed): nothing of it counts down.
+		asleep[id] = 1
 		_live_drop(id)
 	else:
 		_live_add(id)
@@ -339,6 +341,12 @@ func _live_drop(id: int) -> void:
 	var at: int = _live.bsearch(id)
 	if at < _live.size() and _live[at] == id:
 		_live.remove_at(at)
+
+
+## After a snapshot wrote the table's state, before any area's `rebuild_derived` (core/sim/snapshot.gd:
+## the outermost first): the ids in play follow the restored `_open` at once.
+func restore_nodes() -> void:
+	_relive()
 
 
 ## `_live` worked out from `_open` again, in place (a restore, a clear).

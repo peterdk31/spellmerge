@@ -421,7 +421,7 @@ var _closing_place: Vector2 = Vector2.ZERO
 var _closing_due: bool = false
 var _play_parent: Node = null
 ## While it rests out of the tree (`rest`: its actor dormant, its piece unlaid): the parent it left,
-## which takes it back (`unrest`). Follows the table's `Actors.is_dormant` (`follow_dormant`).
+## which takes it back (`unrest`). Follows the table's `Actors.is_dormant` (`follow_rest`).
 var _rest_parent: Node = null
 ## True while it leaves or joins the tree to rest (`rest`, `unrest`): it keeps its id, its components
 ## and its hearing, so its own and its controllers' enter and exit do nothing of play.
@@ -596,6 +596,7 @@ func tree_refused() -> void:
 ## possessions end, its components detach, its id closes), and its node leaves the tree after them
 ## (`TreeLater.remove`).
 func leave_play() -> void:
+	_end_rest()
 	if not TreeLater.held() or not TreeLater.in_play(self):
 		TreeLater.remove(self)
 		return
@@ -1688,6 +1689,7 @@ func is_downed() -> bool:
 func die(killer: int) -> void:
 	if _dying:
 		return
+	_end_rest()
 	_dying = true
 	write_row()
 	if possessed_by != null:
@@ -1744,8 +1746,27 @@ func unrest() -> void:
 		queue_free()
 		return
 	_resting = true
-	parent.add_child(self)
-	_resting = false
+	# Outside the steps (a laying, a restore) at once; in them (`_end_rest`) at their close.
+	TreeLater.add(parent, self)
+	if is_inside_tree():
+		_resting = false
+
+
+## Its own and its children's entering done (`unrest` in the steps joins the tree at their close).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_POST_ENTER_TREE:
+		_resting = false
+
+
+## Back in play from resting before something ends its play (`die`, `leave_play`: a pocket's foes
+## crumbling, an add's caster gone): its id in play at once, its node back under its parent (at the
+## steps' close in them), so it leaves as any body does and closes its id.
+func _end_rest() -> void:
+	if _rest_parent == null:
+		return
+	if actors != null and id != ActorsScript.NONE:
+		actors.set_dormant(id, false)
+	unrest()
 
 
 ## True while it rests out of the tree (`rest`).
@@ -1759,7 +1780,7 @@ func rest_parent() -> Node:
 
 
 ## Rests or comes back as its id's dormancy says (`Actors.is_dormant`): after a snapshot restored the
-## table (core/sim/snapshot.gd) and at a laying (`follow_dormant`).
+## table (core/sim/snapshot.gd) and at a laying (Flow's `_rest_bodies`).
 func follow_rest() -> void:
 	if id == ActorsScript.NONE or actors == null:
 		return
@@ -1767,16 +1788,6 @@ func follow_rest() -> void:
 		rest()
 	else:
 		unrest()
-
-
-## Every open body of `table` rests or comes back as its id's dormancy says (`follow_rest`): `ids`
-## scratch (grown when short). Only a laying calls it.
-static func follow_dormant(table: ActorsScript, ids: PackedInt32Array) -> void:
-	var count: int = table.all_ids(ids)
-	for n in count:
-		var body := table.node_of(ids[n]) as Actor
-		if body != null:
-			body.follow_rest()
 
 
 ## After a snapshot gave the body its state back (core/sim/README.md, "Snapshots"): each of its

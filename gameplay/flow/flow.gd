@@ -2410,6 +2410,8 @@ func _rest_bodies() -> void:
 			continue
 		actors.set_dormant(id, rests)
 		body.follow_rest()
+	# A laying may rest some bodies and wake as many: the views read the table as it is now.
+	actors.hand_view()
 
 
 ## Every dormant body back in play (the world goes, so each leaves the tree with it and closes its id).

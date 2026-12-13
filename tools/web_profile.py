@@ -3,7 +3,7 @@
 """Where an exported web build's frames go, in a real browser (the owner's report of 2026-12-13:
 30 fps in a run on the web).
 
-  tools/web_profile.py build/web -- --benchmark --only="1p start web"
+  tools/web_profile.py build/web --press "main menu ready=Down,Down,Enter" -- --only="1p start web"
   tools/web_profile.py build/web --from "BENCH: play frames" --until "DONE" --out prof.cpuprofile -- --benchmark
 
 Serves an exported web build (`ci/build/build.sh --web`: build/web) as the web smoke test does
@@ -38,6 +38,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ci"))
 from smbot import websmoke  # noqa: E402
 
 TOP: int = 40
+## Keys `--press` can send: the DevTools key event of each.
+KEYS: dict[str, dict] = {
+    "Down": {"key": "ArrowDown", "code": "ArrowDown", "windowsVirtualKeyCode": 40},
+    "Up": {"key": "ArrowUp", "code": "ArrowUp", "windowsVirtualKeyCode": 38},
+    "Enter": {"key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13, "text": "\r"},
+}
 
 
 def self_times(profile: dict) -> tuple[dict[str, float], float]:
@@ -70,8 +76,20 @@ def report(profile: dict, top: int = TOP) -> list[str]:
     return lines
 
 
+def press(chrome: websmoke.Chrome, session: str, keys: list[str]) -> None:
+    """Sends each key down and up, a moment apart (the engine reads one a frame)."""
+    for name in keys:
+        event = KEYS[name]
+        time.sleep(0.5)
+        chrome.send("Input.dispatchKeyEvent", {"type": "keyDown", **event}, session=session)
+        time.sleep(0.1)
+        chrome.send("Input.dispatchKeyEvent", {"type": "keyUp", **{k: v for k, v in event.items() if k != "text"}},
+                    session=session)
+
+
 def run(build: Path, page_args: list[str], start: str | None, until: str, timeout: float,
-        out: Path | None, interval_us: int, binary: str) -> int:
+        out: Path | None, interval_us: int, binary: str, press_at: str | None = None,
+        keys: list[str] | None = None) -> int:
     server, url = websmoke.serve(build, page_args)
     data_dir = tempfile.mkdtemp(prefix="webprofile-")
     chrome = websmoke.Chrome(binary, data_dir)
@@ -98,6 +116,9 @@ def run(build: Path, page_args: list[str], start: str | None, until: str, timeou
                 continue
             text = websmoke._console_text(event["params"])
             print(text, flush=True)
+            if press_at is not None and press_at in text and keys:
+                press(chrome, session, keys)
+                press_at = None
             if not profiling and start is not None and start in text:
                 chrome.send("Profiler.start", session=session)
                 profiling = True
@@ -132,12 +153,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--timeout", type=float, default=900.0)
     ap.add_argument("--out", type=Path, help="save the profile (.cpuprofile, opens in Chrome's DevTools)")
     ap.add_argument("--interval", type=int, default=500, help="sampling interval in microseconds")
+    ap.add_argument("--press", help="at the first console line holding TEXT, send KEYS: TEXT=Down,Enter "
+                    "(the web's shell takes --benchmark for the engine's own: the menu's button starts it)")
     args = ap.parse_args(argv)
     binary = os.environ.get("CHROME") or websmoke.find_chrome()
     if binary is None:
         print("web_profile: Chrome or Chromium is not installed", file=sys.stderr)
         return 2
-    return run(args.build, page_args, args.start, args.until, args.timeout, args.out, args.interval, binary)
+    press_at, keys = None, None
+    if args.press:
+        press_at, _, names = args.press.rpartition("=")
+        keys = [name.strip() for name in names.split(",") if name.strip()]
+        unknown = [name for name in keys if name not in KEYS]
+        if unknown or not press_at:
+            ap.error(f"--press takes TEXT=KEYS, keys from {', '.join(KEYS)}")
+    return run(args.build, page_args, args.start, args.until, args.timeout, args.out, args.interval, binary,
+               press_at, keys)
 
 
 if __name__ == "__main__":

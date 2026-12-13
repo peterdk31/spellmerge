@@ -99,6 +99,7 @@ const ARC_SHADER: Shader = preload("res://core/projectiles/shot_arc.gdshader")
 const STATUS_SHADER: Shader = preload("res://core/projectiles/shot_status.gdshader")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 const BLAST_SHADER: Shader = preload("res://core/projectiles/shot_blast.gdshader")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
@@ -604,6 +605,9 @@ var _leap_look: LeapLook = LeapLook.new()
 ## The bodies near the views, gathered once a frame (`near_bodies.gd`): what the per-body looks walk
 ## (the jump, the shadows, the light's blockers, the dark's hiding) instead of every body of the world.
 var _near_bodies: NearBodiesScript = NearBodiesScript.new()
+## The places near the views, gathered once a frame (`near_places.gd`): the mouths, their signs and
+## the rooms out of view read a far place only on its turn.
+var _near_places: NearPlacesScript = NearPlacesScript.new()
 var _fall_motes: Callable = Callable()
 ## The look of an enemy spawning (enemy spawning EA2: a mark on the floor, then the body rising out of
 ## it), drawn from the bodies' state; a node at the floor marks' z, under the bodies (made in `_ready`).
@@ -1200,6 +1204,7 @@ func _ready() -> void:
 	_mouths = MouthLooksScript.new()
 	_mouths.name = "MouthLooks"
 	_mouths.pieces = _hearing
+	_mouths.near_places = _near_places
 	add_child(_mouths)
 	_mouths.bind(events)
 	_locks = LockLooksScript.new()
@@ -1230,6 +1235,7 @@ func _ready() -> void:
 	add_child(_unseen)
 	_unseen.bind(events)
 	_unseen_rooms.bind(events)
+	_unseen_rooms.near_places = _near_places
 	_decal_pages.bind(events)
 	_teleports = TeleportLooksScript.new()
 	_teleports.name = "TeleportLooks"
@@ -1249,6 +1255,7 @@ func _ready() -> void:
 	_mouth_symbols.name = "MouthSymbols"
 	_mouth_symbols.pieces = _hearing
 	_mouth_symbols.mouths = _mouths
+	_mouth_symbols.near_places = _near_places
 	add_child(_mouth_symbols)
 	_party_map = PartyMapViewScript.new()
 	_party_map.name = "PartyMap"
@@ -1499,6 +1506,7 @@ func step(real_delta: float) -> void:
 		_laid_looks.step(_job_view._picture())
 	var table_now: ActorsScript = _actor_table()
 	_near_bodies.gather(table_now.view if table_now != null else null, _spectacle.view_boxes())
+	_near_places.gather(grid_now, _spectacle.view_boxes())
 	_profile_mark(0)
 	if _markers != null:
 		var views_now: ScreenViewsScript = _job_view._views_shown().scaled_into(_layout_views, 1.0 / _marker_layer.transform.get_scale().x)

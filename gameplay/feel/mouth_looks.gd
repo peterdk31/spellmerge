@@ -31,6 +31,11 @@ extends Node2D
 ## open as it falls; a hidden join's mouths are drawn not at all while it is hidden (its rooms' lip
 ## whole), and shimmer in once it shows.
 ##
+## **Far mouths** (the owner, 2026-12-13: "Yes, throttle them"): with Feel's near places
+## (`near_places.gd`), a mouth on a place near a view is read every frame, one on a far place only on
+## its turn (once in `NearPlaces.EVERY` frames), and only the near ones are drawn: a far change may
+## still be stepping when its mouth comes near, and steps on from where it is, never jumping.
+##
 ## A child of Feel, top level (world space), over the floor and under the bodies. Feel steps it once
 ## a frame (`step`); it redraws only while something moves or a mouth shimmers.
 
@@ -38,6 +43,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const StoneBarsScript := preload("res://gameplay/feel/stone_bars.gd")
+const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
 ## Over the floor and the cover's marks, under the bodies.
 const Z: int = 1
@@ -86,6 +92,8 @@ const DEFAULT_LIGHT: StringName = &"spark"
 var unseen: UnseenMaskScript = null
 ## The pieces (Feel's room hearing: which places are walkways, each room's kind).
 var pieces: RoomHearingScript = null
+## The places near the views (Feel's, gathered a frame; null: every mouth read and drawn every frame).
+var near_places: NearPlacesScript = null
 
 ## The colours of the bars (stone: shadow, base, light).
 var bar_colours: PackedColorArray = Palette.shades_of(&"stone")
@@ -95,8 +103,12 @@ var bar_colours: PackedColorArray = Palette.shades_of(&"stone")
 ## seal step 0 ... SEAL_FRAMES + RUNE_STAGES).
 var _areas: Array[Rect2i] = []
 var _rooms: PackedInt32Array = PackedInt32Array()
-## By mouth: the walkway place it is on.
+## By mouth: the walkway place it is on. The mouths are found place by place, so a place's mouths
+## are mouths `_first[place]` up to `_first[place + 1]` (`first_on`).
 var _ways: PackedInt32Array = PackedInt32Array()
+var _first: PackedInt32Array = PackedInt32Array()
+## The near places' changes drawn for (-1: not yet).
+var _drawn_near: int = -1
 var _wide: PackedByteArray = PackedByteArray()
 var _lights: Array[PackedColorArray] = []
 var _glow: PackedInt32Array = PackedInt32Array()
@@ -180,6 +192,10 @@ func step(delta: float, grid: RoomGrid) -> void:
 	if _areas.is_empty():
 		return
 	read(grid)
+	if near_places != null and near_places.changes != _drawn_near:
+		# A mouth came near (drawn now) or went far (drawn no more).
+		_drawn_near = near_places.changes
+		queue_redraw()
 	_shimmer_clock += delta
 	var shimmer_step: float = 1.0 / SHIMMER_FPS
 	var shimmering: bool = false
@@ -203,9 +219,44 @@ func step(delta: float, grid: RoomGrid) -> void:
 
 ## What each mouth wants from `grid`: open (shimmering) unless sealed or shut, sealed while the room
 ## behind it is or while it is a main join between biomes still sealed; nothing while it is a hidden
-## join not shown yet.
+## join not shown yet. With `near_places`, the mouths of the places due this frame (`NearPlaces.due`):
+## the near ones' and the far ones' whose turn it is.
 func read(grid: RoomGrid) -> void:
-	for mouth in _areas.size():
+	if not _by_place():
+		_read_mouths(grid, 0, _areas.size())
+		return
+	var near: PackedByteArray = near_places.near
+	var turn: int = near_places.turn
+	for place in near.size():
+		if near[place] != 0 or place % NearPlacesScript.EVERY == turn:
+			_read_mouths(grid, _first[place], _first[place + 1])
+
+
+## Whether the mouths are read and drawn by the near places: the places gathered are those the
+## mouths were found on.
+func _by_place() -> bool:
+	return near_places != null and _first.size() == near_places.near.size() + 1
+
+
+## The mouths on place `place`: from `first_on(place)` up to `first_on(place + 1)` (for the mouths'
+## signs, `mouth_symbols.gd`; 0 for a place it does not know).
+func first_on(place: int) -> int:
+	return _first[place] if place >= 0 and place < _first.size() else 0
+
+
+## How many places the mouths were found on (`first_on`'s places).
+func found_places() -> int:
+	return maxi(_first.size() - 1, 0)
+
+
+## Mouth `mouth`'s place (its walkway; -1: none).
+func way_of(mouth: int) -> int:
+	return _ways[mouth] if mouth >= 0 and mouth < _ways.size() else -1
+
+
+## What mouths `from` up to `to` want from `grid` (`read`).
+func _read_mouths(grid: RoomGrid, from: int, to: int) -> void:
+	for mouth in range(from, to):
 		var way: int = _ways[mouth]
 		if pieces != null and pieces.is_join_hidden(way):
 			_sealed[mouth] = 0
@@ -221,8 +272,10 @@ func read(grid: RoomGrid) -> void:
 
 ## True while something still moves toward what it wants.
 func is_moving() -> bool:
+	# The wanted steps written out (a call a mouth cost more than the test, every frame).
+	var sealed_step: int = SEAL_FRAMES + RUNE_STAGES
 	for mouth in _areas.size():
-		if _glow[mouth] != _glow_wanted(mouth) or _seal[mouth] != _seal_wanted(mouth) or _flare[mouth] >= 0:
+		if _flare[mouth] >= 0 or _glow[mouth] != (GLOW_STAGES if _open[mouth] != 0 else 0) or _seal[mouth] != (sealed_step if _sealed[mouth] != 0 else 0):
 			return true
 	return false
 
@@ -290,18 +343,22 @@ func _find(grid: RoomGrid, places: int) -> void:
 	_areas.clear()
 	_rooms.resize(0)
 	_ways.resize(0)
+	_first.resize(0)
 	_wide.resize(0)
 	_lights.clear()
 	if grid == null or not grid.has_mouths():
 		_size_lists()
 		return
+	_first.resize(places + 1)
 	for place in places:
+		_first[place] = _areas.size()
 		if pieces != null and not pieces.is_walkway(place):
 			continue
 		_find_in(grid, place, places)
+	_first[places] = _areas.size()
 	_size_lists()
-	# A world laid (a new biome, a restore's) is drawn as it stands, never played in.
-	read(grid)
+	# A world laid (a new biome, a restore's) is drawn as it stands, never played in: every mouth read.
+	_read_mouths(grid, 0, _areas.size())
 	for mouth in _areas.size():
 		_glow[mouth] = _glow_wanted(mouth)
 		_seal[mouth] = _seal_wanted(mouth)
@@ -386,7 +443,11 @@ func _size_lists() -> void:
 func _draw() -> void:
 	# Everything below is in art pixels (DETAIL a world pixel each way).
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / float(DETAIL))
+	var by_place: bool = _by_place()
 	for mouth in _areas.size():
+		if by_place and near_places.near[_ways[mouth]] == 0:
+			# Far past every view (`near_places`): drawn again the frame it comes near.
+			continue
 		if unseen != null and unseen.hides(Rect2(_areas[mouth]).get_center()):
 			continue
 		if _glow[mouth] > 0:

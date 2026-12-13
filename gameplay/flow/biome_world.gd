@@ -59,7 +59,11 @@ extends RefCounted
 ## piece's layout may be placed (built, told `relaid`, in the world) a laying before its cells are laid,
 ## and its cells freed a laying before its layout goes (`lay_pieces`' `placed`); and its layout may be
 ## built a laying before it is placed (`ahead`: built off the tree, nothing told, kept for its
-## placing). A laying that changes only what is placed lays nothing of the grid.
+## placing). A laying that changes only what is placed lays nothing of the grid. A layout freed is taken
+## out of the world and freed at the next laying (`_let_go`), never both in one.
+##
+## **A laying's cost follows what changed** (the laying's dips, 2026-12-13): it walks the pieces once
+## and lays again only the laid ones the window reaches (`_touched`), in the order a whole lay does.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -77,7 +81,7 @@ const BRIDGE_NODE: String = "Bridge%d"
 ## and the templates' shapes (a cache), all laid again from the map (see the class doc).
 ## The pieces laid now (`lay_pieces`) and who is told of a piece laid again or freed are this
 ## machine's too: the laid set is Flow's state (`PieceLaying`), laid again after a restore.
-const DERIVED: Array[StringName] = [&"registry", &"projectiles", &"built", &"relaid", &"unlaid", &"retell", &"_into", &"_layouts", &"_laid", &"_shapes", &"_room_places", &"_laid_pieces", &"_placed_pieces", &"_ahead", &"_ahead_node", &"_reaches", &"_boxes", &"_mirrored"]
+const DERIVED: Array[StringName] = [&"registry", &"projectiles", &"built", &"relaid", &"unlaid", &"retell", &"_into", &"_layouts", &"_laid", &"_shapes", &"_room_places", &"_laid_pieces", &"_placed_pieces", &"_ahead", &"_ahead_node", &"_reaches", &"_boxes", &"_mirrored", &"_touched", &"_leaving"]
 ## No piece (`lay_pieces`' `ahead`).
 const NONE: int = -1
 
@@ -120,6 +124,12 @@ var _boxes: Array[Rect2] = []
 ## By template id, its shape in each mirroring (`_shape_of`; made as first asked, kept: a template's
 ## shape never changes once in `_shapes`).
 var _mirrored: Dictionary = {}
+## A laying's scratch: the laid pieces whose cells it lays again (`_lay_grid`), lowest first.
+var _touched: PackedInt32Array = PackedInt32Array()
+## Freed pieces' layouts, out of the world and not yet freed (`_let_go`): freed at the next laying, so
+## no laying both takes a layout out of the tree and frees it (each up to 1.5 ms on the desktop: the
+## laying's dips, 2026-12-13). Nothing reads them.
+var _leaving: Array[Node] = []
 
 
 ## Lay `new_map` into `into` (the world), replacing any biome laid before: the map is kept as the
@@ -150,6 +160,7 @@ func clear() -> void:
 	_laid_pieces.clear()
 	_placed_pieces.clear()
 	_drop_ahead()
+	_drop_leaving()
 	_reaches.clear()
 	_laid = null
 	map = null
@@ -248,15 +259,13 @@ func lay_pieces(want: PackedByteArray, force: bool = false, placed: PackedByteAr
 		for piece in shown.size():
 			shown[piece] = shown[piece] | next[piece]
 	var grid_changed: bool = force or next != _laid_pieces
+	# The layouts the last laying let go freed first (`_let_go`).
+	_drop_leaving()
 	for piece in shown.size():
 		if _placed_pieces[piece] != 0 and shown[piece] == 0:
 			if unlaid.is_valid():
 				unlaid.call(piece)
-			var layout: Node = _layouts[piece]
-			if layout != null and is_instance_valid(layout):
-				if layout.get_parent() != null:
-					layout.get_parent().remove_child(layout)
-				layout.free()
+			_let_go(_layouts[piece])
 			_layouts[piece] = null
 	for piece in shown.size():
 		if _placed_pieces[piece] == 0 and shown[piece] != 0:
@@ -299,6 +308,23 @@ func _drop_ahead() -> void:
 		_ahead_node.free()
 	_ahead = NONE
 	_ahead_node = null
+
+
+## A freed piece's layout taken out of the world and kept to be freed at the next laying (`_leaving`).
+func _let_go(layout: Node) -> void:
+	if layout == null or not is_instance_valid(layout):
+		return
+	if layout.get_parent() != null:
+		layout.get_parent().remove_child(layout)
+	_leaving.append(layout)
+
+
+## Every layout let go freed now (the world cleared or laid whole).
+func _drop_leaving() -> void:
+	for layout: Node in _leaving:
+		if is_instance_valid(layout):
+			layout.free()
+	_leaving.clear()
 
 
 ## Piece `piece`'s template.
@@ -575,6 +601,7 @@ func _lay_now(restored: bool) -> void:
 	_room_places.clear()
 	_reaches.clear()
 	_drop_ahead()
+	_drop_leaving()
 	shapes_of(map)
 	_laid_pieces.resize(places())
 	_laid_pieces.fill(1)
@@ -664,36 +691,40 @@ func _lay_grid(restored: bool, keep_places: bool = false, window: Array[Rect2] =
 	var rooms: int = map.rooms()
 	var laid: Array[Rect2] = []
 	var unlaid: Array[Rect2] = []
-	for room in rooms:
-		if is_laid(room):
-			if all or grid.relay_touches(_reach(room)):
-				_lay_piece(grid, _room_shape(room), map.room_places[room])
-			laid.append(_box(room))
+	# One walk of the pieces (the boxes worked out once a map): the laid ones the window reaches are
+	# the only ones laid again, in the same order as a whole lay (a laying's cost follows what it
+	# changed, not the world's size: the laying's dips, 2026-12-13).
+	_know_boxes()
+	_touched.resize(0)
+	for piece in places():
+		if piece < _laid_pieces.size() and _laid_pieces[piece] != 0:
+			laid.append(_boxes[piece])
+			if all or grid.relay_touches(_reaches[piece]):
+				_touched.append(piece)
 		else:
-			unlaid.append(_box(room))
-	for bridge in map.bridges():
-		if is_laid(rooms + bridge):
-			laid.append(_box(rooms + bridge))
-		else:
-			unlaid.append(_box(rooms + bridge))
+			unlaid.append(_boxes[piece])
+	for piece: int in _touched:
+		if piece < rooms:
+			_lay_piece(grid, _room_shape(piece), map.room_places[piece])
 	grid.wall_outside(laid)
 	# A piece not laid is built wall where no laid piece is (open-world OW10a, the class doc).
 	if not unlaid.is_empty():
 		grid.build_unlaid(laid, unlaid)
-	for bridge in map.bridges():
-		if not is_laid(rooms + bridge) or not (all or grid.relay_touches(_reach(rooms + bridge))):
+	for piece: int in _touched:
+		if piece < rooms:
 			continue
+		var bridge: int = piece - rooms
 		for end in 2:
 			var room: int = map.end_room(bridge, end)
 			var shape: PieceShape = _room_shape(room)
 			grid.cut(_moved(shape.cut_rect(map.end_socket(bridge, end)), map.room_places[room]))
-	for bridge in map.bridges():
-		if is_laid(rooms + bridge) and (all or grid.relay_touches(_reach(rooms + bridge))):
-			_lay_piece(grid, _bridge_shape(bridge), map.bridge_places[bridge])
-	for bridge in map.bridges():
-		if is_laid(rooms + bridge) and (all or grid.relay_touches(_reach(rooms + bridge))):
+	for piece: int in _touched:
+		if piece >= rooms:
+			_lay_piece(grid, _bridge_shape(piece - rooms), map.bridge_places[piece - rooms])
+	for piece: int in _touched:
+		if piece >= rooms:
 			for end in 2:
-				grid.add_mouth(mouth_rect(bridge, end))
+				grid.add_mouth(mouth_rect(piece - rooms, end))
 	# Every piece a place, rooms first (connected biomes CB3), laid or not (a sleeping body keeps its
 	# room); the seals are Flow's to set again.
 	if keep_places:

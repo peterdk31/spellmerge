@@ -111,7 +111,8 @@ func _stand(map: BiomeMap) -> Array[Actor]:
 	_ticks(1)
 	var wizard := flow.get_wizard(0) as Actor
 	wizard.set_place(BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 48.0)
-	_ticks(2)
+	# The moving seat's view darkens first: MoveFade.
+	_ticks(2 + MoveFade.STEPS)
 	flow.stand_all_now()
 	var stood: Array[Actor] = []
 	for enemy: Node in flow.get(&"_enemies"):
@@ -261,7 +262,8 @@ func test_a_boss_s_staffs_never_drop() -> void:
 	_ticks(1)
 	var wizard := flow.get_wizard(0) as Actor
 	wizard.set_place(BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 48.0)
-	_ticks(2)
+	# The moving seat's view darkens first: MoveFade.
+	_ticks(2 + MoveFade.STEPS)
 	var boss: Actor = null
 	for enemy: Node in flow.get(&"_enemies"):
 		var body := enemy as Actor

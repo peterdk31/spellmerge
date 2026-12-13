@@ -164,6 +164,7 @@ const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const RoomsViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const TeleportLooksScript := preload("res://gameplay/feel/teleport_looks.gd")
+const ViewFadesScript := preload("res://gameplay/feel/view_fades.gd")
 const VoidTilesScript := preload("res://gameplay/feel/void_tiles.gd")
 const VoidBackdropScript := preload("res://gameplay/feel/void_backdrop.gd")
 const RoomTintsScript := preload("res://gameplay/feel/room_tints.gd")
@@ -694,6 +695,8 @@ var _masked_for: int = -1
 var _rooms_seen_box: RoomsViewBoxesScript = RoomsViewBoxesScript.new()
 ## Where a wizard teleported from the Y map left: a column of its light narrowing away (`teleport_looks.gd`).
 var _teleports: TeleportLooksScript = null
+## Each view darkened by its own seats' short fade round a far move (`view_fades.gd`, Flow's `MoveFade`).
+var _view_fades: ViewFadesScript = null
 ## The tiles of motes under a Void Step's wearer on the void (`void_tiles.gd`), and the callable that
 ## throws their glow's motes (`_throw_void_motes`).
 var _void_tiles: VoidTilesScript = null
@@ -1245,6 +1248,10 @@ func _ready() -> void:
 	_teleports.name = "TeleportLooks"
 	add_child(_teleports)
 	_teleports.bind(events)
+	_view_fades = ViewFadesScript.new()
+	_view_fades.name = "ViewFades"
+	add_child(_view_fades)
+	_view_fades.bind(events)
 	_void_tiles = VoidTilesScript.new()
 	add_child(_void_tiles)
 	_departure_rise = DepartureRise.new()
@@ -1495,19 +1502,30 @@ func step(real_delta: float) -> void:
 	party_camera.look(_actor_table(), seats_here)
 	party_camera.step(real_delta)
 	var grid_now: RoomGrid = projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null
+	if _view_fades != null:
+		_view_fades.advance(real_delta)
 	if split_screen != null:
 		var world_camera: Camera2D = party_camera.camera if is_instance_valid(party_camera.camera) else null
 		split_screen.void_bounds = projectiles.shot_view.bounds() if grid_now != null and grid_now.places() > 0 else Rect2()
+		if _view_fades != null:
+			split_screen.seat_darkness = _view_fades.darkness
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
 		_spectacle.set_void_blank(split_screen.void_rect())
 		_job_view._tell_hud_corners()
 		_spectacle.set_split(split_screen.views(), split_screen.mote_share(), split_screen.light_downscale())
+	if _view_fades != null:
+		_view_fades.step(seats_here, split_screen != null and split_screen.camera.views.count > 0)
 	_job_view._step_effects(real_delta)
 	# The laid pieces' slow looks the picture reaches, before anything of them draws (the camera is
 	# placed by now), then the nearest others within the frame's budget.
 	if _laid_looks != null:
 		_laid_looks.look_ahead(_ahead_points, _wizard_places(_ahead_points))
-		_laid_looks.step(_job_view._picture())
+		var picture: Rect2 = _job_view._picture()
+		# A dark picture (a far move's fade) waits for its looks' workers, and stays dark until done.
+		_laid_looks.hidden = _view_fades != null and _view_fades.hides(seats_here, split_screen != null and split_screen.camera.views.count > 0)
+		_laid_looks.step(picture)
+		if _view_fades != null:
+			_view_fades.looks_waiting = _laid_looks.hidden and _laid_looks.waiting_shown(picture)
 	var table_now: ActorsScript = _actor_table()
 	_near_bodies.gather(table_now.view if table_now != null else null, _spectacle.view_boxes())
 	_near_places.gather(grid_now, _spectacle.view_boxes())
@@ -1893,6 +1911,11 @@ func lock_looks() -> LockLooksScript:
 
 func rune_looks() -> RuneLooksScript:
 	return _runes
+
+
+## Each view's short fade round a far move (`view_fades.gd`; for tests).
+func view_fades() -> ViewFadesScript:
+	return _view_fades
 
 
 ## Where a teleported wizard left (for tests).

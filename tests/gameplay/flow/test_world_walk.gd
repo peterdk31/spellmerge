@@ -303,8 +303,13 @@ func test_a_teleport_across_biomes_lays_its_target_first() -> void:
 	flow.life.set_flag(far, RoomLife.ENTERED, true)
 	flow.life.set_flag(far, RoomLife.CLEARED, true)
 	events.map_teleport_requested.emit(0, far)
+	# The moving seat's view darkens first: MoveFade.
+	for _tick in MoveFade.STEPS:
+		tick.run(DT)
+	check_equal(flow.fades.darkness[0], MoveFade.STEPS, "its view darkens first")
+	check(not flow.biome.is_laid(far) and _teleported.is_empty(), "nothing laid nor moved while it darkens")
 	tick.run(DT)
-	check_equal(_teleported.size(), 0, "the pick's tick lays it at the boundary and moves nobody")
+	check_equal(_teleported.size(), 0, "the dark tick lays it at the boundary and moves nobody")
 	check(flow.biome.is_laid(far), "laid at the boundary")
 	tick.run(DT)
 	check_equal(_teleported.size(), 1, "the tick after, the wizard goes")
@@ -347,7 +352,8 @@ func test_a_biome_left_keeps_its_cleared_rooms_and_ground() -> void:
 	check_equal(_ground(items), ground, "its ground kept while freed")
 	# And back.
 	events.map_teleport_requested.emit(0, room)
-	for _tick in 4:
+	# The moving seat's view darkens first: MoveFade.
+	for _tick in 4 + MoveFade.STEPS:
 		tick.run(DT)
 	check_equal((flow.get_wizard(0) as Actor).room, room, "back in the start biome")
 	check(flow.biome.is_laid(room), "laid again")

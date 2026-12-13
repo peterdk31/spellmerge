@@ -312,3 +312,17 @@ func test_a_walk_past_many_pieces_prepares_each_as_every_piece_were_asked() -> v
 			break
 	check_equal(prepared, expected, "every piece prepared as a walk over every piece prepares it")
 	check(expected.max() >= 2, "(some piece prepared again after going away)")
+
+
+## While the picture is drawn dark (a far move's fade, `hidden`), a job in it that is not ready waits
+## for its drawing too, rather than be drawn on the game's thread; it is told as waiting in the picture.
+func test_a_job_in_a_dark_picture_waits_for_its_drawing() -> void:
+	var looks: LaidLooksScript = _looks()
+	var ready: Array[bool] = [false]
+	looks.want(Rect2(100.0, 100.0, 100.0, 100.0), func() -> void: pass, func() -> bool: return ready[0])
+	looks.hidden = true
+	check_equal(looks.step(PICTURE), 0, "in view but dark and not ready: it waits")
+	check(looks.waiting_shown(PICTURE), "told as waiting in the picture (the view stays dark for it)")
+	ready[0] = true
+	check_equal(looks.step(PICTURE), 1, "ready: done")
+	check(not looks.waiting_shown(PICTURE), "nothing waits")

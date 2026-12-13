@@ -55,6 +55,10 @@ const AHEAD_LEAVE: float = 512.0
 var events: EventsScript = null
 ## Whether jobs wait for `step` (off: each is done as it is handed over, as before; for tests).
 var deferred: bool = true
+## True while the picture is drawn dark (a far move's fade, Feel's `ViewFades.hides`): a job in it that
+## is not ready waits for its worker too, as one in the margin does, rather than be drawn on the game's
+## thread; nothing of it is seen meanwhile (Feel's, set before each `step`).
+var hidden: bool = false
 ## How many jobs were done, and how many of those after the frame they were handed over in.
 var done: int = 0
 var done_later: int = 0
@@ -225,6 +229,14 @@ func waiting_in(box: Rect2) -> int:
 	return count
 
 
+## True when a job waits for a piece `picture` (the world shown) touches.
+func waiting_shown(picture: Rect2) -> bool:
+	for each: Rect2 in _boxes:
+		if each.intersects(picture, true):
+			return true
+	return false
+
+
 ## Once a drawn frame, `picture` the world shown (empty: none): the jobs it reaches, then the nearest
 ## others within the budget (the class doc). How many were done.
 func step(picture: Rect2) -> int:
@@ -237,7 +249,7 @@ func step(picture: Rect2) -> int:
 	var count: int = 0
 	var at: int = 0
 	while at < _jobs.size():
-		if _boxes[at].intersects(ready, true) and (_boxes[at].intersects(picture, true) or _is_ready(at)):
+		if _boxes[at].intersects(ready, true) and ((not hidden and _boxes[at].intersects(picture, true)) or _is_ready(at)):
 			_take(at)
 			count += 1
 		else:

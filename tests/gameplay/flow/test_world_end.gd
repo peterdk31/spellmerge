@@ -196,6 +196,10 @@ func test_the_last_gate_brings_every_standing_wizard_and_its_portal_ends_the_run
 	flow.call(&"_enter_biome_room", walk.boss_room(1))
 	check(flow.gates.portal_open, "every boss down: the last gate opens")
 	_put(0, flow.gates.portal_area.get_center())
+	# The moving seats' views darken first: MoveFade.
+	_ticks(MoveFade.STEPS)
+	check_equal(flow.fades.darkness[1], MoveFade.STEPS, "the brought wizard's view darkens first")
+	check(not flow.gates.portal_area.has_point(_wizard(1).local_place()), "nobody brought while it darkens")
 	tick.run(DT)
 	check(not flow.departure.is_under_way(), "one wizard in it does not end the run: the other is brought first")
 	check(flow.gates.portal_area.has_point(_wizard(1).local_place()) and _wizard(1).is_spawning(), "the wizard in the other biome is brought into the last gate, materializing")

@@ -162,7 +162,8 @@ func test_a_secret_rune_is_found_by_its_element_and_teleports_there_and_back() -
 	check(runes_told.back()[4], "the view is told it was found")
 	var other_at: Vector2 = _wizard(1).global_position
 	_put(0, at)
-	_ticks(2)
+	# The moving seat's view darkens first: MoveFade.
+	_ticks(2 + MoveFade.STEPS)
 	var wizard: Actor = _wizard(0)
 	check_equal(wizard.room, SECRET, "found, it teleports the wizard standing on it to the secret room")
 	check(flow.biome.room_rect(SECRET).has_point(wizard.position), "it stands in the secret room")
@@ -182,7 +183,8 @@ func test_a_secret_rune_is_found_by_its_element_and_teleports_there_and_back() -
 	_ticks(int(SecretRunes.REST / DT) + 2)
 	check_equal(wizard.room, SECRET, "off the rune, it stays")
 	wizard.set_place(back_at)
-	_ticks(4)
+	# The moving seat's view darkens first: MoveFade.
+	_ticks(4 + MoveFade.STEPS)
 	check_equal(wizard.room, NAVE, "the rune leading back takes it back to the nave")
 	check(wizard.position.distance_to(at) > SecretRunes.REACH, "beside the hidden rune")
 
@@ -197,7 +199,8 @@ func test_a_rune_takes_nobody_out_of_a_fight() -> void:
 	_put(0, at)
 	check_equal(_wizard(0).room, NAVE, "a sealed room keeps its wizards")
 	flow.life.set_flag(NAVE, RoomLife.SEALED, false)
-	_ticks(2)
+	# The moving seat's view darkens first: MoveFade.
+	_ticks(2 + MoveFade.STEPS)
 	check_equal(_wizard(0).room, SECRET, "unsealed, it goes")
 	# Nor into one past its seal (the review's): the nave sealed, the rune back takes nobody there.
 	_ticks(int((SecretRunes.REST + MapTeleport.ARRIVE_SECONDS) / DT) + 2)
@@ -205,7 +208,8 @@ func test_a_rune_takes_nobody_out_of_a_fight() -> void:
 	_put(0, flow.runes.spot_of(0, 1))
 	check_equal(_wizard(0).room, SECRET, "never into a sealed room")
 	flow.life.set_flag(NAVE, RoomLife.SEALED, false)
-	_ticks(2)
+	# The moving seat's view darkens first: MoveFade.
+	_ticks(2 + MoveFade.STEPS)
 	check_equal(_wizard(0).room, NAVE, "unsealed, it goes back")
 	check(_wizard(0).position.distance_to(flow.runes.spot_of(0, 0)) > SecretRunes.REACH, "arriving out of the rune's reach")
 

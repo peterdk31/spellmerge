@@ -124,6 +124,15 @@ static func rooms_for(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeM
 	return rooms
 
 
+## True when `wizard` may teleport to `room` now (`rooms_for` holds it), read in place (no list made).
+static func may_go_to(wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap, room: int) -> bool:
+	if not may_go(wizard, driven, life, map) or room < 0 or room >= life.rooms() or room == wizard.room:
+		return false
+	if not life.has(room, RoomLife.CLEARED):
+		return false
+	return map.pocket_first < 0 or map.pocket_of(room) < 0
+
+
 ## True when `told` is what `rooms_for` says now, read in place (no list made).
 static func _same_rooms(told: PackedInt32Array, wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap) -> bool:
 	if not may_go(wizard, driven, life, map):
@@ -166,7 +175,7 @@ func tell(wizard_of: Callable, driven: Array[Node2D], biome: BiomeWorld, life: R
 ## Teleport seat `seat`'s `wizard` to `room` if it may (see the class doc): put at `at` (clear
 ## ground in the room, found by the caller) and materializing there. True when it went.
 func go(seat: int, wizard: Actor, driven: Node2D, life: RoomLife, map: BiomeMap, room: int, at: Vector2) -> bool:
-	if room < 0 or not rooms_for(wizard, driven, life, map).has(room):
+	if not may_go_to(wizard, driven, life, map, room):
 		return false
 	arrive(seat, wizard, at, events)
 	return true

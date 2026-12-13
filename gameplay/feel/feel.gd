@@ -1521,8 +1521,11 @@ func step(real_delta: float) -> void:
 	# The laid pieces' slow looks the picture reaches, before anything of them draws (the camera is
 	# placed by now), then the nearest others within the frame's budget.
 	if _laid_looks != null:
-		_laid_looks.look_ahead(_ahead_points, _wizard_places(_ahead_points))
 		var picture: Rect2 = _job_view._picture()
+		_laid_looks.look_ahead(_ahead_points, _wizard_places(_ahead_points))
+		# The floors' bakes kept near the picture, the far ones let go (their jobs handed over first).
+		if _ground_layout != null:
+			_ground_layout.keep_near(picture)
 		# A dark picture (a far move's fade) waits for its looks' workers, and stays dark until done.
 		_laid_looks.hidden = _view_fades != null and _view_fades.hides(seats_here, split_screen != null and split_screen.camera.views.count > 0)
 		_laid_looks.step(picture)

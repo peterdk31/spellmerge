@@ -12,7 +12,10 @@ extends RefCounted
 ##  - **lights**: 2D lights and occluders shown (Compatibility draws each lit item again a light),
 ##    CanvasGroups and BackBufferCopy nodes (each a render target of its own);
 ##  - **uploads**: the pictures the game handed the GPU a frame and their bytes (TextureUpload, the
-##    one way the game updates a texture it keeps writing).
+##    one way the game updates a texture it keeps writing);
+##  - **video memory**: the renderer's count, the render targets the SubViewports hold by owner
+##    (`targets_held`: a floor's bake, a cached panel), the textures the tree names, and the rest
+##    (content loaded and held outside the tree, by the registry above all: every room's ground art).
 ##
 ## `begin()` notes the upload counts; `report(tree, label, frames)` frames later prints
 ## `BENCH: gpu census <label> ...` lines and returns the counts (tests/benchmark/test_gpu_census.gd
@@ -108,18 +111,28 @@ static func report(tree: SceneTree, label: String, frames: int) -> Dictionary:
 	var video_mb: float = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0
 	var texture_mb: float = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0
 	var buffer_mb: float = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0
-	print("BENCH: gpu census %s video memory: %.1f MB (textures %.1f, buffers %.1f), %d SubViewports alive; textures by size: %s" % [label, video_mb, texture_mb, buffer_mb, viewports.size() - 1, _textures_by_size(root)])
+	var found: Dictionary[String, float] = {}
+	var by_size: String = _textures_by_size(root, found)
+	var found_mb: float = _sum(found)
+	print("BENCH: gpu census %s video memory: %.1f MB (textures %.1f, buffers %.1f), %d SubViewports alive; textures by size: %s" % [label, video_mb, texture_mb, buffer_mb, viewports.size() - 1, by_size])
+	var held: Dictionary[String, float] = targets_held(viewports)
+	var held_mb: float = _sum(held)
+	print("BENCH: gpu census %s render targets held: %.1f MB (%s)" % [label, held_mb, _top_float(held)])
+	print("BENCH: gpu census %s textures the tree names: %.1f MB; held outside the tree and its targets (content loaded: every room's ground art, the registry's; fonts; the renderer's own): %.1f MB" % [label, found_mb, maxf(texture_mb - held_mb - found_mb, 0.0)])
 	return {
 		&"targets": targets.size(), &"target_pixels": target_pixels, &"screen_reads": screen_reads,
 		&"fill": total_fill, &"fill_by_shader": fill, &"lights": lights, &"occluders": occluders,
 		&"groups": groups, &"back_buffer_copies": copies, &"uploads": uploads, &"upload_bytes": upload_bytes, &"video_mb": video_mb,
+		&"targets_held_mb": held_mb, &"targets_held": held,
 	}
 
 
 ## The textures the shown tree draws or keeps (each SubViewport's target, every texture a node or
 ## its shader names, each once), grouped by size and where it comes from, the largest groups by
-## bytes (4 a pixel; a guide to what fills the video memory, not the renderer's own count).
-static func _textures_by_size(root: Node) -> String:
+## bytes (4 a pixel; a guide to what fills the video memory, not the renderer's own count). Fills
+## `textures_mb` with the textures but the viewports' (their targets are `targets_held`'s), as the
+## renderer counts them.
+static func _textures_by_size(root: Node, textures_mb: Dictionary[String, float]) -> String:
 	var bytes: Dictionary[String, float] = {}
 	var counts: Dictionary[String, int] = {}
 	var seen: Dictionary[RID, bool] = {}
@@ -132,9 +145,24 @@ static func _textures_by_size(root: Node) -> String:
 		var sub := node as SubViewport
 		if sub != null:
 			held.append(sub.get_texture())
-		var sprite := node as Sprite2D
-		if sprite != null and sprite.texture != null:
-			held.append(sprite.texture)
+		# Every texture a property names (a node's own, its script's members, arrays of them).
+		for property: Dictionary in node.get_property_list():
+			var type: int = int(property["type"])
+			if type != TYPE_OBJECT and type != TYPE_ARRAY and type != TYPE_DICTIONARY:
+				continue
+			var value: Variant = node.get(StringName(property["name"]))
+			if type == TYPE_OBJECT and not is_instance_valid(value):
+				continue
+			if value is Texture2D:
+				held.append(value as Texture2D)
+			elif value is Array:
+				for entry: Variant in value as Array:
+					if typeof(entry) == TYPE_OBJECT and is_instance_valid(entry) and entry is Texture2D:
+						held.append(entry as Texture2D)
+			elif value is Dictionary:
+				for entry: Variant in (value as Dictionary).values():
+					if typeof(entry) == TYPE_OBJECT and is_instance_valid(entry) and entry is Texture2D:
+						held.append(entry as Texture2D)
 		var item := node as CanvasItem
 		var shader_material := item.material as ShaderMaterial if item != null else null
 		if shader_material != null and shader_material.shader != null:
@@ -150,6 +178,9 @@ static func _textures_by_size(root: Node) -> String:
 			var key: String = "%s %dx%d" % [_owner_kind(node, texture), texture.get_width(), texture.get_height()]
 			bytes[key] = bytes.get(key, 0.0) + texture.get_width() * texture.get_height() * 4.0 / 1048576.0
 			counts[key] = counts.get(key, 0) + 1
+			if not (texture is ViewportTexture):
+				# As the renderer counts a texture: a third more than its pixels (measured 2026-12-13).
+				textures_mb[key] = textures_mb.get(key, 0.0) + texture.get_width() * texture.get_height() * 4.0 * 4.0 / 3.0 / 1048576.0
 	var total: float = 0.0
 	for key: String in bytes:
 		total += bytes[key]
@@ -159,6 +190,31 @@ static func _textures_by_size(root: Node) -> String:
 	for key: String in keys.slice(0, TOP):
 		parts.append("%s x%d %.1f MB" % [key, counts[key], bytes[key]])
 	return "%.1f MB found: %s" % [total, ", ".join(parts)]
+
+
+## The video memory the SubViewports alive hold, by owner (a floor's bake, a cached HUD panel, ...), in
+## MB: each its pixels times 8 bytes, its colour and its depth buffer (a 2D SubViewport has both
+## whatever its settings, measured on the Compatibility renderer, 2026-12-13). Drawn or not, a target
+## holds its memory until it is freed or resized; the window's own is not counted. Headless runs have
+## no video memory, but the nodes' sizes are the same, so a test can hold a run to these.
+static func targets_held(viewports: Array[Node]) -> Dictionary[String, float]:
+	var held: Dictionary[String, float] = {}
+	for node in viewports:
+		var sub := node as SubViewport
+		if sub == null:
+			continue
+		var key: String = _target_owner(sub)
+		held[key] = held.get(key, 0.0) + sub.size.x * sub.size.y * 8.0 / 1048576.0
+	return held
+
+
+## Whose `viewport` is: a floor's bake by its name (one a laid piece), any other by its name and its
+## parent's kind (a cached HUD panel's `View` on `cached_view`).
+static func _target_owner(viewport: SubViewport) -> String:
+	var parent: Node = viewport.get_parent()
+	if parent == null or viewport.name == &"FloorBake":
+		return String(viewport.name)
+	return "%s on %s" % [viewport.name, _kind_of(parent)]
 
 
 static func _owner_kind(node: Node, texture: Texture2D) -> String:

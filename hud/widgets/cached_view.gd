@@ -20,13 +20,18 @@ extends Control
 ## screen; this control draws back just that part (and PAD pixels round it, for what is drawn past
 ## the content's rect: an outline), 1:1 and nearest. So every vertex lands where it landed drawn
 ## live, to the bit: a card icon scaled down samples its page on a texel's edge, and a picture of
-## another size picked the other texel. The SubViewport keeps alpha (transparent background,
+## another size picked the other texel (so did one cut to the panel's corner and shifted by whole
+## pixels, tried for the video memory cut of 2026-12-13: 28 pixels of a quick slot's icon differed).
+## The SubViewport keeps alpha (transparent background,
 ## colours multiplied by their alpha as they are blended), so the picture is drawn with
 ## premultiplied alpha: an opaque pixel is the same exactly, a see-through one the same but for a
 ## rounding (one step in 255 at most) where it blends over what is under it. Moving the control
 ## (the panel to another corner or pane) draws the picture again there.
 ##
-## While hidden it draws nothing and renders nothing; a change meanwhile waits for it to show.
+## While hidden it draws nothing and renders nothing, and its picture is let go (`HIDDEN_PICTURE`; the
+## owner's "cut it" of 2026-12-13: a picture the screen's size is 7 MB of video memory with its depth
+## buffer, and a run keeps four panels, one shown a player): a change meanwhile waits for it to show,
+## and showing again it is sized and drawn again before it draws.
 ## Display only: no input (`gui_disable_input`), no process, nothing allocated a frame.
 
 ## Something on the content changed (every `mark`, even one this frame's picture already covers):
@@ -35,6 +40,8 @@ signal marked
 
 ## Room round the content inside the picture, for what is drawn past the content's rect.
 const PAD: int = 4
+## The picture's size while hidden (a SubViewport's least).
+const HIDDEN_PICTURE: Vector2i = Vector2i(2, 2)
 
 ## How many times the picture was drawn again (tests and the benchmark's census).
 var refreshes: int = 0
@@ -176,7 +183,7 @@ func screen_origin() -> Vector2:
 
 
 ## The content takes this control's size, at its place on the screen inside a picture the screen's
-## size (or here, drawn live).
+## size (or here, drawn live). Hidden, the picture is let go (`HIDDEN_PICTURE`).
 func _fit() -> void:
 	if _content == null:
 		return
@@ -184,6 +191,11 @@ func _fit() -> void:
 	if is_live():
 		_content.position = Vector2.ZERO
 		queue_redraw()
+		return
+	if not is_visible_in_tree():
+		if _view.size != HIDDEN_PICTURE:
+			_view.size = HIDDEN_PICTURE
+		_dirty = true
 		return
 	var screen := Vector2i(get_viewport().get_visible_rect().size)
 	if _view.size != screen:
@@ -202,8 +214,8 @@ func _fit() -> void:
 
 
 func _on_visibility_changed() -> void:
-	if is_visible_in_tree() and _dirty:
-		mark()
+	# Hidden: its picture let go; shown: the screen's size again and drawn (`_fit` marks it).
+	_fit()
 
 
 func _watch(node: Node) -> void:

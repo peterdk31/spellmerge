@@ -271,7 +271,7 @@ func _views_to_walk(far: Rect2) -> int:
 			count = _walk_add(_fresh[at], count)
 		for at in count:
 			_walk_listed[_walked[at]] = 0
-		_sort(_walked, count)
+		RectBuckets.sort_first(_walked, count)
 	for number: int in _fresh:
 		_fresh_listed[number] = 0
 	_fresh.resize(0)
@@ -285,16 +285,6 @@ func _walk_add(number: int, count: int) -> int:
 	_walk_listed[number] = 1
 	_walked[count] = number
 	return count + 1
-
-
-## The first `count` of `list` sorted lowest first, in place.
-static func _sort(list: PackedInt32Array, count: int) -> void:
-	if count <= 1:
-		return
-	var head: PackedInt32Array = list.slice(0, count)
-	head.sort()
-	for at in count:
-		list[at] = head[at]
 
 
 ## The views shown worked out again (laid and visible), lowest first.

@@ -118,6 +118,11 @@ func test_a_switched_off_cover_view_far_from_the_picture_rests() -> void:
 	check(view.rests_outside(picture), "switched off, stepped so once, its cells far past the picture: it rests")
 	check(not view.rests_outside(Rect2(Vector2(4800.0, 0.0), VIEW.size).grow(CoverRoomsScript.REST_MARGIN)), "a picture near its cells: stepped")
 	check(CoverRoomsScript.REST_MARGIN > UnseenRoomsScript.MARGIN * 2.0, "it rests only far past where a room is shown again")
+	# Shown again after resting: it takes the bodies kept for it, as after a switched-off step.
+	var found := PackedVector2Array([Vector2(5010.0, 10.0), Vector2(5020.0, 12.0)])
+	view.rest_with(found, 2, 1.0)
+	view.visible = true
+	check_equal(view.body_count(), 2, "shown: the bodies kept while it rested are taken")
 
 
 static func _has_box(blockers: LightBlockersScript, box: Vector4) -> bool:

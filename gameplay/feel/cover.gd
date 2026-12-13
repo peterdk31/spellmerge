@@ -483,11 +483,15 @@ func rests_outside(far: Rect2) -> bool:
 
 ## A frame at rest (`rests_outside`, and no body found walks its cells): only the bodies found are
 ## kept for when it is shown again (`_on_visibility_changed`), as a switched-off `step_with` keeps
-## them; its motes owed and the walk wait for its next step.
-func rest_with(found: PackedVector2Array, count: int) -> void:
+## them, with the clock `now` and the stirs it would hand then; its motes owed and the walk wait for
+## its next step.
+func rest_with(found: PackedVector2Array, count: int, now: float, stirs_version: int = -1, hand_stirs: Callable = Callable()) -> void:
 	_due_found = found
 	_due_count = count
 	_bodies_due = true
+	_now = now
+	_held_stirs_version = stirs_version
+	_held_hand_stirs = hand_stirs
 	_let_walk_go()
 
 

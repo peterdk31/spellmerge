@@ -182,7 +182,7 @@ func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, 
 		var other: CoverScript = _views[number]
 		if other.layout != null and not other.batches().is_empty():
 			if far.has_area() and _reach.counts[number] == 0 and other.rests_outside(far):
-				other.rest_with(lead.bodies(), lead.body_count())
+				other.rest_with(lead.bodies(), lead.body_count(), now, stirs_version, hand_stirs)
 				continue
 			other.walk_only(_reach.bodies, number * CoverScript.BODIES, _reach.counts[number])
 			other.step_with(lead.bodies(), lead.body_count(), now, pool, view, stirs_version, hand_stirs, lead.found_box())

@@ -1,18 +1,27 @@
 extends "res://tests/gameplay/actor/test_body_view_changed.gd"
 ## The body's two view rows (perf plan T4-11l, the Tick's threaded mode: `Actor.write_back_views` on
 ## the tick's thread at the steps' end, `Actor.swap_views` at the close): every test of
-## test_body_view_changed.gd again, its hand-over made as the threaded mode makes it, twice. So the
-## row the frame reads after it is the one that met a body's mark only through the other row's carry
-## (`BodyView.pending_due`): a mark either row could miss fails here.
+## test_body_view_changed.gd again, each hand-over made as the threaded mode makes it (one tick's).
+## Each change is checked in the row in front after the hand-over that follows it (the row that met
+## the body's mark), and again after one more (the other row, which met it only through the carry,
+## `BodyView.pending_due`): a mark either row could miss fails here.
 
 
-## Two ticks' hand-overs of the threaded mode: the back rows written, swapped in, the table handed.
+## One tick's hand-over of the threaded mode: the back rows written, swapped in, the table handed.
 func _hand_over(table: ActorsScript) -> void:
-	for tick in 2:
-		var written: Array = []
-		var n: int = Actor.write_back_views(table, _ids, table.open_ids(_ids), written)
-		Actor.swap_views(written, n)
-		table.hand_view()
+	var written: Array = []
+	var n: int = Actor.write_back_views(table, _ids, table.open_ids(_ids), written)
+	Actor.swap_views(written, n)
+	table.hand_view()
+
+
+## As test_body_view_changed.gd's, then one more hand-over with nothing changed: the other row, now in
+## front, shows the change too.
+func _shows(body: Actor, table: ActorsScript, what: String) -> void:
+	super._shows(body, table, what)
+	_hand_over(table)
+	var stale: PackedStringArray = _stale(body, table)
+	check(stale.is_empty(), "after %s the other row shows it too, a hand-over later (%s)" % [what, ", ".join(stale)])
 
 
 ## A swap trades the two rows and points the body's looks at the one in front.
@@ -43,3 +52,25 @@ func test_a_mark_is_carried_to_the_other_row() -> void:
 	check(not body.view_due, "the back row took the mark")
 	check(body.seen.pending_due, "and the row in front owes it")
 	check(not body.seen_back.pending_due, "the back row owes nothing")
+	# The next tick: the row that owes it is the back one, and takes the cold part with no new mark.
+	Actor.swap_views(written, 1)
+	written.clear()
+	body.size = 1.25
+	Actor.write_back_views(table, _ids, table.open_ids(_ids), written)
+	check_equal(body.seen_back.size, 1.25, "the owing row took the cold part (a size written with no mark)")
+	check(not body.seen_back.pending_due, "and owes nothing now")
+
+
+## A body freed between the steps' end and the close's swap is passed over.
+func test_a_body_freed_before_the_swap_is_passed_over() -> void:
+	var body: Actor = _creature(Vector2(100.0, 100.0))
+	var other: Actor = _creature(Vector2(200.0, 100.0))
+	var table: ActorsScript = _world.table
+	table.detach_view()
+	_settled(body, table)
+	var written: Array = []
+	var n: int = Actor.write_back_views(table, _ids, table.open_ids(_ids), written)
+	var back: BodyView = other.seen_back
+	body.free()
+	Actor.swap_views(written, n)
+	check(other.seen == back, "the body left is swapped")

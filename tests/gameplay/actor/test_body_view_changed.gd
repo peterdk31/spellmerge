@@ -95,7 +95,7 @@ func test_a_row_left_as_it_was_shows_each_marked_change_at_the_next_hand_over() 
 	# Its shape changed by hand and asked for again (`retake_shape`, as a writer of a shape must).
 	_settled(body, table)
 	body.hurtbox.radius += 3.0
-	body.seen.retake_shape()
+	body.retake_view_shape()
 	_shows(body, table, "a shape asked for again")
 	# A spawn: `spawn`, through `write_row`; then its clock alone (no mark), then its end alone.
 	_settled(body, table)

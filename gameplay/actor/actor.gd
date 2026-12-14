@@ -195,7 +195,7 @@ var looks_asked: Signal:
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
 const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting", &"_join_order", &"_joins"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_back", &"write_back_views", &"swap_views", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
+const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_back", &"write_back_views", &"swap_views", &"_take_into", &"retake_view_shape", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
@@ -1052,14 +1052,25 @@ static func write_back_views(table: ActorsScript, ids: PackedInt32Array, count: 
 	return n
 
 
+## Its view rows take its shape anew at their next take (`BodyView.retake_shape`, both rows): what a
+## writer of its hurt shape or footprint calls, as its id opens and after a restore.
+func retake_view_shape() -> void:
+	seen.retake_shape()
+	seen_back.retake_shape()
+
+
 ## The close's side of `write_back_views` (the main thread, the tick's thread parked): each of the
 ## first `count` bodies it wrote (`written`) trades its two rows, its looks are told the row they read
 ## now, and its looks' seconds are the frame's (`_hand_look_time`). Nothing is copied. Called before
 ## the close changes the tree, so every body written is still there.
 static func swap_views(written: Array, count: int) -> void:
 	for i in count:
-		var body: Actor = written[i] as Actor
+		var held: Variant = written[i]
 		written[i] = null
+		# A body the engine freed since the steps' end (none should be: the close's frees come after).
+		if not is_instance_valid(held):
+			continue
+		var body: Actor = held as Actor
 		var front: BodyView = body.seen_back
 		body.seen_back = body.seen
 		body.seen = front
@@ -1917,8 +1928,7 @@ func rebuild_derived() -> void:
 	if actors != null:
 		seen.follow(actors.view)
 		seen_back.follow(actors.view)
-	seen.retake_shape()
-	seen_back.retake_shape()
+	retake_view_shape()
 	write_view()
 	for look in _looks:
 		if is_instance_valid(look):
@@ -2292,8 +2302,7 @@ func _open_id() -> void:
 	# Its view row follows this table's view (attached or a copy), and holds it as it opens.
 	seen.follow(actors.view)
 	seen_back.follow(actors.view)
-	seen.retake_shape()
-	seen_back.retake_shape()
+	retake_view_shape()
 	write_view()
 	# The seat whose own body it is (a wizard): the HUD finds it there while it is away.
 	if home_controller != null:

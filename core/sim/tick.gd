@@ -423,6 +423,7 @@ func go_one_thread() -> void:
 	settle()
 	threaded = false
 	rows_on_steps = false
+	_drop_back_rows()
 	TreeLater.free_owed()
 	TreeLater.frees_owed = false
 
@@ -462,6 +463,8 @@ func settle() -> void:
 	var done: bool = _wait_steps()
 	_close_owed = false
 	# Steps given up (a watchdog's) may still run on the thread left behind: no close beside them.
+	if not done:
+		_drop_back_rows()
 	if done:
 		close()
 		# What was freed outside the steps meanwhile goes now, after the close, as the engine's
@@ -552,6 +555,7 @@ func _join_thread(leaving: bool) -> void:
 	_wait_steps()
 	if _close_owed and leaving:
 		_close_owed = false
+		_drop_back_rows()
 		ViewLater.holding = false
 		TreeLater.holding = false
 		TreeLater.ticking = false
@@ -642,6 +646,14 @@ func _write_back_rows() -> void:
 	_back_count = Actor.write_back_views(actors, _back_ids, actors.open_ids(_back_ids), _back_bodies)
 	back_rows_usec += _profile_now() - since
 	_rows_written_back = true
+
+
+## Back rows written for a close that will not come (its steps given up, the Tick leaving, back to one
+## thread): forgotten, so no later close swaps them in. The front rows stay as the last close left them.
+func _drop_back_rows() -> void:
+	_rows_written_back = false
+	_back_count = 0
+	_back_bodies.fill(null)
 
 
 ## The steps' words, said as they begin (`steps`; the threaded mode's on the main thread, before the

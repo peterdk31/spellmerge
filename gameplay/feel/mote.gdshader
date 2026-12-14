@@ -216,6 +216,7 @@ void vertex() {
 			frame = mod(clamp(frame, 0.0, 1.0e6), frames);
 			// Turned with its way (8 ways), read over the last moment; at rest, the way it was thrown.
 			vec2 turn = vec2(1.0, 0.0);
+			float reach = detail > 1.5 ? float(SHAPE_CELL / 2) : float(SHAPE_SIZE / 2);
 			if (shape.w > 0.5) {
 				vec3 before = mote_flight(from, vel, h0, vz, t - TURN_LOOK, motion, sway, s);
 				vec2 way = seen - (before.xy - vec2(0.0, before.z));
@@ -224,15 +225,14 @@ void vertex() {
 				}
 				float angle = round(atan(way.y, way.x) / 0.7854) * 0.7854;
 				turn = vec2(cos(angle), sin(angle));
+				reach += 1.0;
 			}
 			// A lit-only mote is drawn as its body alone: it has no glow.
 			float lit = shade <= 1 && !lit_only ? motion.w * glow_strength : 0.0;
-			// A glowing mote's quad holds its shape and its glow: every pixel the glow's falloff
-			// reaches (`GLOW_REACH` past the 1x shape's half, in its art pixels: the pixels nearer
-			// than that), and its shape's own (`sway.w`, however it turns); one with none only its
-			// shape's pixels (P1c: most motes are a pixel or two, and their fragments were most of
-			// their cost).
-			float reach = lit > 0.0 ? (detail > 1.5 ? float(SHAPE_CELL / 2) : float(SHAPE_SIZE / 2)) + (shape.w > 0.5 ? 1.0 : 0.0) + GLOW_REACH * detail : sway.w;
+			// A glowing mote's quad holds its glow (as far from its pixel for every shape); one
+			// with none only its shape's pixels (P1c: most motes are a pixel or two, and their
+			// fragments were most of their cost). A pixel in it nothing reaches is discarded.
+			reach = lit > 0.0 ? reach + GLOW_REACH * detail : sway.w;
 			vec2 corner = vec2(UV.x > 0.5 ? 1.0 : 0.0, UV.y > 0.5 ? 1.0 : 0.0);
 			vec2 p = mix(pixel - reach, pixel + 1.0 + reach, corner);
 			VERTEX = p / detail;

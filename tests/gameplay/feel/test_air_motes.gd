@@ -157,6 +157,9 @@ func test_a_lit_only_kind_tells_the_shader_and_reads_the_light_it_is_handed() ->
 	var views: String = FileAccess.get_file_as_string("res://gameplay/feel/light_views.gdshaderinc")
 	check(code.contains("#include \"res://gameplay/feel/light_views.gdshaderinc\"") and code.contains("shine = VERTEX_VIEW_LIGHT(seen)") and views.contains("grid_light(light_view_of(CANVAS_MATRIX, SCREEN_MATRIX), world)"), "the shader reads the light where each lit-only mote is, once at its vertex (its view's grid, light_views.gdshaderinc)")
 	check(code.contains("texelFetch(kind_table, ivec2(3, k), 0)"), "and knows a lit-only kind by its row's light texel")
+	var fragment: String = code.substr(code.find("void fragment()"))
+	check(code.find("void fragment()") > code.find("void vertex()") and not fragment.contains("lit_steps") and not fragment.contains("shine"), "a lit-only mote's light, shade and dark test are its own, worked out at its vertex: its pixels do only its shape (the motes' cost is their pixels')")
+	check(code.contains("if (!lit_only || most >= lit_steps.x) {"), "and in the dark it has no quad")
 
 
 func test_feel_hands_the_motes_the_spell_lights_buffer_and_takes_it_back() -> void:

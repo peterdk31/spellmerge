@@ -550,6 +550,8 @@ func test_the_void_is_black_with_motes_outside_the_rooms() -> void:
 	check_equal(backdrop.z_index, RenderingServer.CANVAS_ITEM_Z_MIN, "under everything")
 	var bounds: Rect2 = projectiles.call(&"bounds") as Rect2
 	check(backdrop.rect().encloses(bounds.grow(VoidBackdropScript.GROW - 1.0)), "over the biome and far past it")
+	# Drawn as the pictures' clear, not a rect over the whole picture (the drawing audit, 2026-12-14).
+	check(backdrop.holds_clear() and RenderingServer.get_default_clear_color() == VoidBackdropScript.COLOUR, "the pictures clear to the void's black")
 	var spectacle: Node = feel.call(&"spectacle")
 	var air: AirMotesScript = spectacle.get(&"void_air") as AirMotesScript
 	var pool: MotesScript = spectacle.get(&"void_pool") as MotesScript
@@ -570,6 +572,8 @@ func test_the_void_is_black_with_motes_outside_the_rooms() -> void:
 	flow.stop_run()
 	feel.call(&"_step_rooms", 0.0, 1)
 	check_equal(backdrop.rect(), Rect2(), "outside a biome, no void is drawn")
+	var project_clear: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color") as Color
+	check(not backdrop.holds_clear() and RenderingServer.get_default_clear_color() == project_clear, "the project's clear is back outside a biome")
 
 
 ## The owner, 2026-11-23 ("the real background" round a room's or a bridge's edge, not one of its

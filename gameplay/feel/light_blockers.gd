@@ -26,6 +26,7 @@ extends RefCounted
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+const BodyFactsScript := preload("res://gameplay/feel/body_facts.gd")
 
 ## The most boxes (the grid's kernel's too: `LG_BLOCKERS_MOST`, native/src/light_grid.cpp).
 const MAX: int = 32
@@ -71,6 +72,8 @@ var _props: PackedInt32Array = PackedInt32Array()
 var _prev: PackedInt32Array = PackedInt32Array()
 var _prop_count: int = 0
 var _ids: PackedInt32Array = PackedInt32Array()
+## No table's nodes (an empty list, made once).
+var _ids_none: PackedInt64Array = PackedInt64Array()
 ## The step each actor's prop was last seen in, and the steps so far.
 var _seen: PackedInt32Array = PackedInt32Array()
 var _steps: int = 0
@@ -79,6 +82,11 @@ var _steps: int = 0
 var _dirty: bool = true
 var _snap: bool = false
 var _last: float = -1.0
+## Which bodies are props that block light (`is_blocker`), kept a node (the performance pass of
+## 2026-12-14): a frame passes every other body near the views with two array reads. A test sets
+## `asks_every_frame` to ask each body's node every frame, as before, to compare the two.
+var _blockers: BodyFactsScript = BodyFactsScript.new(is_blocker)
+var asks_every_frame: bool = false
 ## How much of the whole layer blocks (0 to 1; the "Shadows" setting easing it in or out, Spectacle):
 ## every box's strength times this, a prop's column coming down with it. Set by `set_share`.
 var share: float = 1.0
@@ -174,10 +182,20 @@ func step(actor_table: ActorsScript, now: float, near: NearBodiesScript = null) 
 	var seen: int = 0
 	var ids: PackedInt32Array = near.ids if near != null else _ids
 	var open: int = (near.count if near != null else table.open_ids(_ids)) if table != null else 0
+	var nodes: PackedInt64Array = table.nodes() if table != null else _ids_none
 	for at in open:
 		var id: int = ids[at]
-		var body := table.node_of(id) as Actor
-		if body == null or body.prop == null or not body.prop.blocks_light or body.seen.has_mover or not body.seen.has_footprint or not body.is_inside_tree():
+		var body: Actor = null
+		if asks_every_frame:
+			body = table.node_of(id) as Actor
+			if body == null or not is_blocker(body):
+				continue
+		else:
+			var node: int = nodes[id] if table.is_open(id) else 0
+			if not _blockers.of(id, node):
+				continue
+			body = instance_from_id(node) as Actor
+		if body == null or not body.is_inside_tree():
 			continue
 		if seen >= MAX:
 			break
@@ -223,6 +241,12 @@ func step(actor_table: ActorsScript, now: float, near: NearBodiesScript = null) 
 	_dirty = false
 	_write()
 	return true
+
+
+## True when `body` is a prop that blocks light: its data says so (`PropBase.blocks_light`), it has
+## a footprint and no mover. Fixed once the body is set up (`BodyFacts`).
+static func is_blocker(body: Actor) -> bool:
+	return body.prop != null and body.prop.blocks_light and not body.seen.has_mover and body.seen.has_footprint
 
 
 ## The column drawn over a prop's base at `feet` (x0, top, x1): its art's box (`PropBase.shaft_size`,

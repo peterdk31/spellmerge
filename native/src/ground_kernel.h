@@ -16,6 +16,7 @@
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 
 namespace godot {
 
@@ -28,11 +29,12 @@ protected:
 public:
 	// `GroundDrawing.draw(spec)`.
 	Dictionary draw(const Dictionary &spec) const;
-	// `Cover._walk_bodies` (src/cover_walk.cpp): `count` of `bodies` from `start`, each inside `low` to
+	// `Cover.gd_walk_bodies` (src/cover_walk.cpp): `count` of `bodies` from `start`, each inside `low` to
 	// `high`, walk the covered cells (`cells`, `columns` by `rows` of `cell` px from `origin`) under each
-	// foot of `footprint`, their time in the image `times` (its first channel) set to `now`. 1 when one
-	// was walked, 0 when none, -1 (logged, nothing written) when the arrays do not fit.
-	int64_t cover_walk(const PackedVector2Array &bodies, int64_t start, int64_t count, double now, const Vector2 &low, const Vector2 &high,
+	// foot of `footprint`, their time in the image `times` (its first channel) set to `now`, each cell
+	// once. x: the cells walked; y: those of them not walked by the last walk, at `prev`. (-1, -1),
+	// logged, nothing written, when the arrays do not fit.
+	Vector2i cover_walk(const PackedVector2Array &bodies, int64_t start, int64_t count, double now, double prev, const Vector2 &low, const Vector2 &high,
 			const PackedVector2Array &footprint, const PackedByteArray &cells, int64_t columns, int64_t rows, const Vector2 &origin, double cell,
 			Object *times) const;
 };

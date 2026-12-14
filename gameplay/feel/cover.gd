@@ -169,6 +169,24 @@ var _times_texture: ImageTexture = null
 ## `_times`' one upload point (core/base/texture_upload.gd: safe with a separate render thread).
 var _times_upload: TextureUpload = TextureUpload.new()
 var _times_dirty: bool = false
+## Handed over only when the look would change (the performance pass of 2026-12-14, "work only on
+## change"; `_times_due`): a cell walked again that was walked at the last walk lies flat in the
+## shader as long as its time handed over is within its kind's `trample_hold` of the clock, so while
+## the same cells are walked the times are handed over once every half the layout's shortest hold
+## (`_hold_refresh`), and at once when a cell is newly walked, when one is walked no more (its time
+## then is the last walk's), or when anything else changed them (`_times_dirty`). `_walk_held`: cells
+## walked since the times were last handed over; `_handed_at`: Feel's clock then; `_walk_prev` and
+## `_walk_cells`: the last walk's clock (NAN for none, which no cell's time equals, not even a never
+## walked one's `NEVER`) and how many cells it walked. A test sets
+## `hands_times_every_walk` to hand them over after every walk that wrote one, as before.
+var _walk_held: bool = false
+var _handed_at: float = 0.0
+var _hold_refresh: float = 0.0
+var _walk_prev: float = NAN
+var _walk_cells: int = 0
+var hands_times_every_walk: bool = false
+## How many times the times were handed over (for tests and the benchmark's census).
+var times_handed: int = 0
 ## Feel's clock at the last `step`: when a change heard since began to show.
 var _now: float = 0.0
 ## The stirs' `version` last handed to the batches (-1: hand them over at the next step).
@@ -309,6 +327,13 @@ func lay(laid: CoverLayout) -> void:
 	_times.fill(Color(NEVER, _now, 0.0, 1.0))
 	_times_texture = _times_upload.hand(_times)
 	_times_dirty = false
+	_walk_held = false
+	_handed_at = _now
+	_walk_prev = NAN
+	_walk_cells = 0
+	_hold_refresh = INF
+	for kind in laid.kinds:
+		_hold_refresh = minf(_hold_refresh, kind.trample_hold * 0.5 if kind != null else 0.0)
 	_sent_count = -1
 	_stirs_version = -1
 	for index in laid.kinds.size():
@@ -472,6 +497,8 @@ func step_with(found: PackedVector2Array, count: int, now: float, pool: MotesScr
 			_walk_given(now)
 		elif layout != null and _box_reaches(box):
 			_walk_bodies(found, 0, mini(count, found.size()), now)
+		else:
+			_walk_none()
 		# Held as it is (the finding view's newest, which it writes again only two frames on, by then
 		# held here no more: copy on write keeps the values either way).
 		_due_found = found
@@ -505,6 +532,7 @@ func rest_with(found: PackedVector2Array, count: int, now: float, stirs_version:
 	_now = now
 	_held_stirs_version = stirs_version
 	_held_hand_stirs = hand_stirs
+	_walk_none()
 	_let_walk_go()
 
 
@@ -562,9 +590,8 @@ func _draw_frame(now: float, pool: MotesScript, view: Rect2, stirs_version: int,
 		_walk_given(now)
 	elif layout != null:
 		_walk_bodies(_near_at, 0, _near_count, now)
-	if _times_dirty:
-		_times_dirty = false
-		_times_texture = _times_upload.hand(_times)
+	if _times_due(now):
+		_hand_times(now)
 	motes.give_off(now, pool, view)
 	_held_stirs_version = stirs_version
 	_held_hand_stirs = hand_stirs
@@ -632,9 +659,8 @@ func _on_visibility_changed() -> void:
 			_take_found(_due_found, _due_count)
 			_due_found = PackedVector2Array()
 			_take_bodies()
-		if _times_dirty:
-			_times_dirty = false
-			_times_texture = _times_upload.hand(_times)
+		if _times_dirty or _walk_held:
+			_hand_times(_now)
 		_hand_batches()
 
 
@@ -698,13 +724,42 @@ func _let_walk_go() -> void:
 ## (`GroundKernel.cover_walk`, native/src/cover_walk.cpp, the twin of `gd_walk_bodies`: the same
 ## pixels), else `gd_walk_bodies`.
 func _walk_bodies(bodies: PackedVector2Array, start: int, count: int, now: float) -> void:
+	var walked := Vector2i(-1, -1)
 	if _walk_kernel != null:
-		var walked: int = _walk_kernel.call(&"cover_walk", bodies, start, count, now, walk_low(), walk_high(), FOOTPRINT, layout.cells, layout.columns, layout.rows, layout.origin, float(CoverLayout.CELL), _times)
-		if walked >= 0:
-			if walked > 0:
-				_times_dirty = true
-			return
-	gd_walk_bodies(bodies, start, count, now)
+		walked = _walk_kernel.call(&"cover_walk", bodies, start, count, now, _walk_prev, walk_low(), walk_high(), FOOTPRINT, layout.cells, layout.columns, layout.rows, layout.origin, float(CoverLayout.CELL), _times)
+	if walked.x < 0:
+		walked = gd_walk_bodies(bodies, start, count, now)
+	# A cell newly walked, or one walked no more (fewer walked, none new): the look changes now.
+	if walked.y > 0 or walked.x < _walk_cells or (walked.x > 0 and hands_times_every_walk):
+		_times_dirty = true
+	elif walked.x > 0:
+		_walk_held = true
+	_walk_cells = walked.x
+	_walk_prev = now
+
+
+## A frame that walks none of the cells (no body in reach, or at rest): any cell the last walk walked
+## is walked no more, and the next walk's cells are all new.
+func _walk_none() -> void:
+	if _walk_cells > 0:
+		_times_dirty = true
+	_walk_cells = 0
+	_walk_prev = NAN
+
+
+## True when the times must be handed over at Feel's clock `now` (`_walk_held`'s class doc): changed
+## by more than a walk of the same cells, or those cells' times handed over half a hold ago.
+func _times_due(now: float) -> bool:
+	return _times_dirty or (_walk_held and now - _handed_at >= _hold_refresh)
+
+
+## The times handed over to the batches' texture at Feel's clock `now`.
+func _hand_times(now: float) -> void:
+	_times_dirty = false
+	_walk_held = false
+	_handed_at = now
+	times_handed += 1
+	_times_texture = _times_upload.hand(_times)
 
 
 ## Whether the views walk their cells in the native module (`_walk_bodies`): on where it is loaded; a
@@ -719,12 +774,17 @@ static func _native_walk() -> Object:
 
 
 ## `_walk_bodies` in GDScript: the reference `GroundKernel.cover_walk` mirrors, and the fallback.
-func gd_walk_bodies(bodies: PackedVector2Array, start: int, count: int, now: float) -> void:
+func gd_walk_bodies(bodies: PackedVector2Array, start: int, count: int, now: float) -> Vector2i:
 	# A body whose footprint lies wholly off this piece's cells walks none of them: passed by with
 	# one test (a biome's every piece hears every body found; the performance pass, 2026-11-20). The
 	# box is a pixel wider than FOOTPRINT's reach each way, so no foot on a cell is passed by.
 	var low: Vector2 = walk_low()
 	var high: Vector2 = walk_high()
+	# The clocks as the image keeps them (single precision), to tell a cell walked in this walk or the last.
+	var now_kept: float = Color(now, 0.0, 0.0).r
+	var prev_kept: float = Color(_walk_prev, 0.0, 0.0).r
+	var walked: int = 0
+	var fresh: int = 0
 	for at in range(start, start + count):
 		var body: Vector2 = bodies[at]
 		if body.x < low.x or body.y < low.y or body.x > high.x or body.y > high.y:
@@ -736,9 +796,14 @@ func gd_walk_bodies(bodies: PackedVector2Array, start: int, count: int, now: flo
 			var x: int = cell % layout.columns
 			var y: int = cell / layout.columns
 			var times: Color = _times.get_pixel(x, y)
+			if times.r == now_kept:
+				continue
+			if times.r != prev_kept:
+				fresh += 1
+			walked += 1
 			times.r = now
 			_times.set_pixel(x, y, times)
-			_times_dirty = true
+	return Vector2i(walked, fresh)
 
 
 ## True when the bodies found differ from the ones handed over last.

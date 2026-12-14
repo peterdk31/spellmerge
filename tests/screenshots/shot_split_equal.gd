@@ -11,6 +11,11 @@ extends "res://tests/support/screenshot.gd"
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 
+## How far past each room's door the wizards stand. One picture holds a party whose box, with the
+## camera margin, fits the widest zoom (1280 px of world), so the party's box must be wider than
+## 1280 - 96 = 1184 px; 120 px past the doors left them 1072 px apart, and one picture held them.
+const FAR: float = 300.0
+
 
 func take() -> void:
 	if not need(["PlayerInput", "Flow", "Feel", "Registry"]):
@@ -28,7 +33,7 @@ func take() -> void:
 	var nave_east: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST)
 	var nave: Vector2 = (nave_west + nave_east) * 0.5
 	# Where each seat stands parted: the antechamber, the court, the nave, and the nave's far side.
-	var apart: Array[Vector2] = [west - Vector2(120.0, 0.0), east + Vector2(120.0, 0.0), nave + Vector2(0.0, 40.0), nave_west + Vector2(60.0, -60.0)]
+	var apart: Array[Vector2] = [west - Vector2(FAR, 0.0), east + Vector2(FAR, 0.0), nave + Vector2(0.0, 40.0), nave_west + Vector2(60.0, -60.0)]
 	input.call("add_virtual_device", 0)
 	for count in range(2, 5):
 		input.call("add_virtual_device", count - 1)

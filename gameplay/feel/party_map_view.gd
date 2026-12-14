@@ -174,8 +174,10 @@ var _found_secrets: int = 0
 ## By seat: held now, the opening's stage, its frame (screen pixels) and scale, and where the map's
 ## corner sits in its frame (screen pixels).
 var _held: PackedByteArray = PackedByteArray([0, 0, 0, 0])
-## Place and tell every seat's frame every frame, shut or not (`step`; for tests).
+## Place and tell every seat's frame every frame, shut or not (`step`; for tests), and how many
+## frames did none of it (for tests).
 var asks_every_frame: bool = false
+var skipped_frames: int = 0
 var _stage: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _frame: Array[Rect2i] = [Rect2i(), Rect2i(), Rect2i(), Rect2i()]
 var _scale: PackedInt32Array = PackedInt32Array([1, 1, 1, 1])
@@ -614,7 +616,13 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, vi
 	# the pick told are empty already), so a frame of play with the map shut does none of it. A test
 	# sets `asks_every_frame` to do it every frame.
 	if not asks_every_frame and _shut_and_told():
+		skipped_frames += 1
 		return
+	_place_and_tell(table, views, delta)
+
+
+## The wizards read, and each seat's frame placed in its view and told (`step`'s last part).
+func _place_and_tell(table: ActorsScript, views: ScreenViewsScript, delta: float) -> void:
 	_read_wizards(table)
 	for seat in ActorsScript.SEATS:
 		_place(seat, views, delta)

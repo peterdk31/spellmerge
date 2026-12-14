@@ -136,7 +136,8 @@ func test_writing_past_the_cap_overwrites_the_oldest_row() -> void:
 ## The owner, 2026-12-14 (the web's frame in the hub): the idle hub drew its ring's chunks whole,
 ## 3,072 mote rows (6,144 primitives, most of the frame's) for 1,757 motes alive. A room's dust given
 ## off all the time (lives of 3 to 4 s), with a cast's sparks now and then: the rows drawn stay near
-## the motes alive (at most a quarter more, and a look's worth of dust), never a chunk of the ring's.
+## the motes alive (a chunk keeps less than a quarter of its rows gone, so at most a third more,
+## and what dies between two looks), never a chunk of the ring's.
 func test_an_idle_room_draws_about_its_motes_alive() -> void:
 	var motes: MotesScript = _pool(MoteCap.DEFAULT_WEB)
 	var now: float = 0.0
@@ -152,7 +153,8 @@ func test_an_idle_room_draws_about_its_motes_alive() -> void:
 			var drawn: int = motes.rows_drawn()
 			# A look every SQUEEZE_EVERY s: what dies between two looks, here 5 a frame.
 			var slack: int = ceili(MoteRegionsScript.SQUEEZE_EVERY * 60.0) * 5
-			if drawn * MoteRegionsScript.SQUEEZE_SHARE > alive * (MoteRegionsScript.SQUEEZE_SHARE + 1) + slack * MoteRegionsScript.SQUEEZE_SHARE:
+			var share: int = MoteRegionsScript.SQUEEZE_SHARE
+			if drawn * (share - 1) > alive * share + slack * (share - 1):
 				check(false, "frame %d: %d rows drawn for %d motes alive" % [frame, drawn, alive])
 				return
 			most = maxi(most, drawn)

@@ -756,10 +756,13 @@ int64_t MoteKernel::squeeze_chunks(Object *regions, double now) {
 	ERR_FAIL_COND_V(chunks.size() < made || live.n < made || until.n < made || dirty.n < made || region.n < made ||
 					look_at.n < made || row_of_slot.n < made * REGION_ROWS,
 			-1);
-	// Each chunk's every filled row first (a refusal below leaves nothing half squeezed).
+	// Each chunk's every filled row, and the ring rows they name, first (a refusal below leaves nothing half squeezed).
 	for (int64_t c = 0; c < made; c++) {
 		const PackedFloat32Array held = chunks[c];
 		ERR_FAIL_COND_V(held.size() < REGION_ROWS * _stride || fill[c] > REGION_ROWS, -1);
+		for (int64_t i = 0; i < fill[c]; i++) {
+			ERR_FAIL_COND_V(row_of_slot[c * REGION_ROWS + i] >= slot_of.n, -1);
+		}
 	}
 	int64_t squeezed = 0;
 	for (int64_t c = 0; c < made; c++) {

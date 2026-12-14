@@ -357,8 +357,9 @@ func rows_drawn() -> int:
 	return rows
 
 
-## Of the rows drawn now, those whose mote is alive at the clock time `now`: the others are folded
-## away in the shader, but their vertices are still worked out (for tests and the benchmarks).
+## Of the rows drawn now, those whose mote is alive at the clock time `now`: the others (gone since
+## their chunk's last look, under a quarter of it) are folded away in the shader, but their vertices
+## are still worked out (for tests and the benchmarks).
 func rows_alive(now: float) -> int:
 	var rows: int = 0
 	for c in _nodes.size():

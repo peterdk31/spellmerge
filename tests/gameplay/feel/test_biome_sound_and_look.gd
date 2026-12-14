@@ -576,6 +576,34 @@ func test_the_void_is_black_with_motes_outside_the_rooms() -> void:
 	check(not backdrop.holds_clear() and RenderingServer.get_default_clear_color() == project_clear, "the project's clear is back outside a biome")
 
 
+## The void's clear black is held while any backdrop shows (a biome, the node shown) and the project's
+## clear comes back only once none does: hidden or freed, a backdrop lets go of it (the drawing
+## audit, 2026-12-14).
+func test_the_void_clear_is_held_while_any_backdrop_shows() -> void:
+	_start(1)
+	feel.call(&"_step_rooms", 0.0, 1)
+	var bounds: Rect2 = projectiles.call(&"bounds") as Rect2
+	var project_clear: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color") as Color
+	var first := VoidBackdropScript.new()
+	var second := VoidBackdropScript.new()
+	root.add_child(first)
+	root.add_child(second)
+	first.step(_grid(), bounds)
+	second.step(_grid(), bounds)
+	check(first.holds_clear() and second.holds_clear(), "both shown backdrops hold the black")
+	second.hide()
+	check(not second.holds_clear(), "a hidden backdrop lets go")
+	check_equal(RenderingServer.get_default_clear_color(), VoidBackdropScript.COLOUR, "black while another still shows")
+	second.show()
+	check(second.holds_clear(), "shown again, it holds it again")
+	first.free()
+	second.free()
+	check_equal(RenderingServer.get_default_clear_color(), VoidBackdropScript.COLOUR, "freed ones let go; Feel's still shows")
+	flow.stop_run()
+	feel.call(&"_step_rooms", 0.0, 1)
+	check_equal(RenderingServer.get_default_clear_color(), project_clear, "none shows: the project's clear is back")
+
+
 ## The owner, 2026-11-23 ("the real background" round a room's or a bridge's edge, not one of its
 ## own): off its slab, inside its own rectangle, an entered piece shows the void, and the void's
 ## motes are given off there as between the pieces; never over its floor, a wall standing on it (the

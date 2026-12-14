@@ -229,19 +229,34 @@ func test_a_row_with_sigils_and_a_long_strip_matches_its_every_frame_twin() -> v
 			var b: Array = _row_state(rows[1])
 			if a != b:
 				first_difference = "frame %d: %s, every frame %s" % [frame, a, b]
-	# At rest, then the strip resized under the same numbers: the next frame draws the new scroll.
-	for width: float in [60.0, 140.0, 90.0]:
-		for frame in 12:
-			if frame == 6:
-				for row in rows:
-					row.strip_width = width
+	# At rest, then the strip resized or the style switched under the same numbers: the next frame
+	# draws the new look.
+	var changes: Array[Callable] = [
+		func(row: RowScript) -> void: row.strip_width = 60.0,
+		func(row: RowScript) -> void: row.style = RowScript.Style.NEXT_CAST,
+		func(row: RowScript) -> void: row.strip_width = 140.0,
+		func(row: RowScript) -> void: row.style = RowScript.Style.BUTTON,
+		func(row: RowScript) -> void: row.strip_width = 90.0,
+	]
+	for change: Callable in changes:
+		var settled: bool = false
+		for frame in 60:
 			for row in rows:
-				row.set_timing(7, 0.0, false, RowScript.FIRING_UNKNOWN)
+				row.set_timing(7, 0.4, false, RowScript.FIRING_UNKNOWN)
+			if rows[0].get(&"_at_rest"):
+				settled = true
+				break
+		check(settled, "the row came to rest before the change")
+		for row in rows:
+			change.call(row)
+		for frame in 6:
+			for row in rows:
+				row.set_timing(7, 0.4, false, RowScript.FIRING_UNKNOWN)
 			if first_difference == "":
 				var a: Array = _row_state(rows[0])
 				var b: Array = _row_state(rows[1])
 				if a != b:
-					first_difference = "width %s, frame %d: %s, every frame %s" % [width, frame, a, b]
+					first_difference = "change %d, frame %d: %s, every frame %s" % [changes.find(change), frame, a, b]
 	check_equal(first_difference, "", "the hand-stepped row shows what its every-frame twin does")
 	check(rows[0].rests > 0 and rows[1].rests == 0, "the change-driven row rested (%d), the twin never" % rows[0].rests)
 
@@ -295,6 +310,7 @@ func test_the_map_legend_matches_its_every_frame_twin() -> void:
 			if a != b:
 				first_difference = "frame %d: %s, every frame %s" % [frame, a, b]
 	check_equal(first_difference, "", "the change-driven legend lays out what its every-frame twin does")
+	check(legends[0].skips > 0 and legends[1].skips == 0, "the quiet frames laid nothing out (%d), the twin's every one" % legends[0].skips)
 
 
 ## What `prompts` shows of seats 0 and 1: each one's bar, whether it is wanted, and its prompt if made.

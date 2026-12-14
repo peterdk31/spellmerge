@@ -90,6 +90,8 @@ var _clock: float = 0.0
 var _all_down: bool = false
 ## Off by default: every frame lays every strip and tag out (the tests' twin).
 var every_frame: bool = false
+## How many frames laid nothing out (for tests).
+var skips: int = 0
 
 
 ## One seat's strip or tag: a Control that clips, its row of up to two glyphs and their words inside.
@@ -213,6 +215,7 @@ func step(delta: float, full: int, picking: int, to_hud: Transform2D, tap_spent:
 	for seat in SEATS:
 		down = down and _stage[seat] <= 0 and _tag_stage[seat] <= 0
 	if down and _all_down and not every_frame:
+		skips += 1
 		return
 	for seat in SEATS:
 		_place(seat, to_hud)

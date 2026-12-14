@@ -63,6 +63,7 @@ const BodyShadowsScript := preload("res://gameplay/feel/body_shadows.gd")
 const StirsScript := preload("res://gameplay/feel/stirs.gd")
 const SpotStirsScript := preload("res://gameplay/feel/spot_stirs.gd")
 const MistScript := preload("res://gameplay/feel/mist.gd")
+const MistTargetsScript := preload("res://gameplay/feel/mist_targets.gd")
 const MistMaskScript := preload("res://gameplay/feel/mist_mask.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const RectBuckets := preload("res://core/base/rect_buckets.gd")
@@ -241,6 +242,8 @@ const MIST_STEP_REACH: float = 160.0
 ## The room's low floor mist (atmosphere F; null with spell light off, or "Fog" off once faded out),
 ## over the floor, the marks and the bodies' shadows and under every body. Read only.
 var mist: MistScript = null
+## The mists' half-resolution targets, a view each (made and freed with `mist`). Read only.
+var mist_targets: MistTargetsScript = null
 
 ## The room's mist (`RoomBase.mist`, from `use_room`), the room laid's size, walls and holes (from
 ## `room_built`, read only when it names a mist), and the bodies' feet Feel hands over each frame
@@ -401,6 +404,7 @@ func _ready() -> void:
 	ShaderWarmupScript.want(SpellLightScript.APPLY_SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(BodyShadowsScript.SHADER, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(MistScript.SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(MistScript.DENSITY_SHADER, ShaderWarmupScript.RECT)
 	_make_motes(mote_cap)
 	barriers = BarriersScript.new(MOTE_Z)
 	barriers.name = "Barriers"
@@ -1311,6 +1315,8 @@ func set_split(views: Array[Viewport], share: float = 1.0, extra_downscale: int 
 	_split_downscale = extra_downscale
 	if light != null:
 		light.use_views(views, extra_downscale, _void_blank.has_area())
+	if mist_targets != null:
+		mist_targets.use_views(views)
 
 
 ## The "Tailless motes" dev setting: the motes may write `TaillessMotes.frame_rows_of(births)`
@@ -1510,10 +1516,14 @@ func _fit_mist(at_once: bool) -> void:
 		_free_mist()
 	elif mist == null and light != null and fog:
 		_mist_share = 1.0 if at_once else 0.0
+		mist_targets = MistTargetsScript.new()
+		mist_targets.use_views(_split_views)
+		add_child(mist_targets)
 		mist = MistScript.new(MARK_Z)
 		mist.set_share(_mist_share)
 		mist.set_billows(quality.mist_billows)
 		add_child(mist)
+		mist.draw_into(mist_targets.canvas())
 		mist.lay(_room_size, _room_walls, _room_holes, _room_at)
 		mist.use(_mist_data)
 		for at in _later_data.size():
@@ -1521,12 +1531,12 @@ func _fit_mist(at_once: bool) -> void:
 		_keep_mist_last()
 	if mist != null:
 		# The light's buffer, again when the light was made anew under it.
-		mist.use_light(light.buffer())
 		light.read_by(&"mist", mist.material as ShaderMaterial)
+		light.takes_grid(&"mist", mist.density)
 		for at in _later_made.size():
 			if _later_made[at] != null:
-				_later_made[at].use_light(light.buffer())
 				light.read_by(_later_key(at), _later_made[at].material as ShaderMaterial)
+				light.takes_grid(_later_key(at), _later_made[at].density)
 
 
 ## Later room `at`'s mist made (while the first room's is), as laid.
@@ -1536,6 +1546,7 @@ func _make_later_mist(at: int) -> void:
 	made.set_share(_mist_share)
 	made.set_billows(quality.mist_billows)
 	add_child(made)
+	made.draw_into(mist_targets.canvas())
 	var walls: Array[Rect2] = []
 	walls.assign(_later_walls[at])
 	var holes: Array[Rect2] = []
@@ -1550,9 +1561,9 @@ func _make_later_mist(at: int) -> void:
 	_mists_made += 1
 	_later_made[at] = made
 	if light != null:
-		made.use_light(light.buffer())
 		# Its material is its own, made with it: only it is walked for its items.
 		light.read_by(_later_key(at), made.material as ShaderMaterial, made)
+		light.takes_grid(_later_key(at), made.density)
 
 
 ## Let go: the masks worked out ahead are waited for first (each worker task is waited for once).
@@ -1604,6 +1615,7 @@ func _free_later_mists(forget: bool) -> void:
 			continue
 		if light != null:
 			light.read_by(_later_key(at), null)
+			light.takes_grid(_later_key(at), null)
 		remove_child(made)
 		made.queue_free()
 		_later_made[at] = null
@@ -1627,9 +1639,13 @@ func _free_mist() -> void:
 	_free_later_mists(false)
 	if light != null:
 		light.read_by(&"mist", null)
+		light.takes_grid(&"mist", null)
 	remove_child(mist)
 	mist.queue_free()
 	mist = null
+	remove_child(mist_targets)
+	mist_targets.queue_free()
+	mist_targets = null
 	_mist_share = 0.0
 
 

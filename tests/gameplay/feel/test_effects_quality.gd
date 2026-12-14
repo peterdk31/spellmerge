@@ -124,7 +124,7 @@ func _frames_of(feel: FeelScript, delta: float, seconds: float) -> void:
 
 
 func _billows(mist: MistScript) -> int:
-	var value: Variant = (mist.material as ShaderMaterial).get_shader_parameter(&"billows")
+	var value: Variant = mist.density.get_shader_parameter(&"billows")
 	return int(value) if value != null else -1
 
 

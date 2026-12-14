@@ -73,9 +73,9 @@ func test_at_any_picture_the_light_draws_no_pass() -> void:
 func test_the_readers_read_no_pass() -> void:
 	var code: String = SpellLightScript.APPLY_SHADER.code
 	check_equal(code.count("hint_screen_texture"), 1, "the apply rect reads the screen once")
-	for shader: Shader in [SpellLightScript.APPLY_SHADER, MistScript.SHADER]:
+	for shader: Shader in [SpellLightScript.APPLY_SHADER, MistScript.SHADER, MistScript.DENSITY_SHADER]:
 		check(not shader.code.contains("light_pass") and not shader.code.contains("light_passes"), "%s reads no pass" % shader.resource_path)
-	check(MistScript.SHADER.code.contains("mist_density(world)"), "the mist's thickness is worked out where it is drawn")
+	check(MistScript.DENSITY_SHADER.code.contains("mist_density(world)"), "the mist's thickness is worked out where it is drawn (its half-resolution pass)")
 
 
 func test_a_split_views_box_stays_on_the_blocks_grid() -> void:

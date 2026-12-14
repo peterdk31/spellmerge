@@ -18,15 +18,19 @@ extends ColorRect
 ## - **Pushed and parted:** the world's stirs (the shots' wake, the blasts' push: `stirs.gd`, handed
 ##   by `step`'s `hand_stirs` whenever their version changes; this knows nothing else of them), and
 ##   the bodies' feet (a short list, the ground cover's, handed to `step`) through `mist_parting.gd`.
-## - **Lit** by the spell light's buffer (`use_light`).
-## - **A pixel at a time** at any size of picture (the one pass, 2026-11-22): how thick it is is
-##   worked out here for each world pixel it covers; nothing is drawn for it first.
+## - **Lit** by the spell light's buffer (`use_light`; in the game the light hands it over, `SpellLight.takes_grid`).
+## - **At half the resolution** (the owner, 2026-12-14, after #1291: the mist cost 4 to 9 ms a frame on
+##   the web's renderer): how thick it is and its light are worked out by `mist_density.gdshader` into
+##   each view's half-resolution target (`mist_targets.gd`), drawn there by a canvas item of its own in
+##   the targets' canvas (`draw_into`; `density`, its material, which takes every number but the
+##   light's views), and this rect only reads it back softly (`mist.gdshader`; still a reader of the
+##   light's, so each view's copy tells its view). The rect and the item show and hide together.
 ##
 ## Nothing is made a frame: a frame sets the clock, steps the parting (written where a cell changed)
 ## and hands the stirs over when they changed.
 
 const SHADER: Shader = preload("res://gameplay/feel/mist.gdshader")
-const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
+const DENSITY_SHADER: Shader = preload("res://gameplay/feel/mist_density.gdshader")
 const MistMaskScript := preload("res://gameplay/feel/mist_mask.gd")
 const MistPartingScript := preload("res://gameplay/feel/mist_parting.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
@@ -51,6 +55,9 @@ var room_origin: Vector2 = Vector2.ZERO
 var parting: MistPartingScript = MistPartingScript.new()
 ## The mask of the room laid (null before one). Read only.
 var mask: ImageTexture = null
+## The material its thickness is worked out with, into the half-resolution targets (`draw_into`):
+## where it lies, its billows, the stirs and the parting. Read only.
+var density: ShaderMaterial = ShaderMaterial.new()
 ## How much of it shows (0 to 1; the "Fog" setting easing it in or out, the spectacle sets it each
 ## frame through `set_share`): its thickness times this. Read only.
 var share: float = 1.0
@@ -70,6 +77,10 @@ var _part_delta: float = 0.0
 var _parting_due: bool = false
 ## Whether its room is one nobody has seen yet (`set_unseen`): not drawn, the void shows there.
 var _unseen: bool = false
+## Its canvas item in the half-resolution targets' canvas (`draw_into`; none before), and the rect it
+## drew there last.
+var _density_item: RID = RID()
+var _density_rect: Rect2 = Rect2()
 
 
 ## Mist drawn at `z` (the spectacle's MARK_Z).
@@ -81,8 +92,36 @@ func _init(z: int) -> void:
 	visible = false
 	var shading := ShaderMaterial.new()
 	shading.shader = SHADER
-	ViewReadersScript.set_uniform(shading, &"bright_from", SpellLightScript.BRIGHT_FROM)
 	material = shading
+	density.shader = DENSITY_SHADER
+	_thick(&"bright_from", SpellLightScript.BRIGHT_FROM)
+
+
+## Its thickness drawn into `canvas` (MistTargets.canvas: every view's half-resolution target draws it).
+func draw_into(canvas: RID) -> void:
+	if not _density_item.is_valid():
+		_density_item = RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_material(_density_item, density.get_rid())
+	RenderingServer.canvas_item_set_parent(_density_item, canvas)
+	_density_rect = Rect2()
+	_refresh()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_ENTER_TREE:
+		_show_density(is_visible_in_tree())
+	elif what == NOTIFICATION_EXIT_TREE:
+		_show_density(false)
+	elif what == NOTIFICATION_PREDELETE and _density_item.is_valid():
+		RenderingServer.free_rid(_density_item)
+		_density_item = RID()
+
+
+## Its canvas item in the targets `shown` as this rect is (the room's look, the developer's view's
+## part hiding the mist, out of the tree).
+func _show_density(shown: bool) -> void:
+	if _density_item.is_valid():
+		RenderingServer.canvas_item_set_visible(_density_item, shown)
 
 
 ## The room laid (`room_built`): its size (px), its walls and its holes (world px, as mirrored where it
@@ -105,18 +144,18 @@ func lay(size: Vector2, walls: Array[Rect2], holes: Array[Rect2], at: Vector2 = 
 func use(given: RoomMist) -> void:
 	mist = given
 	if mist != null:
-		_param(&"colour", Vector3(mist.colour.r, mist.colour.g, mist.colour.b))
-		_param(&"thickness", mist.thickness * share)
-		_param(&"middle", mist.middle)
-		_param(&"edge_reach", mist.edge_reach / MistMaskScript.REACH)
-		_param(&"pit_reach", mist.pit_reach / MistMaskScript.REACH)
-		_param(&"pit_share", mist.pit_share)
-		_param(&"spill", mist.spill / MistMaskScript.SPILL)
-		_param(&"patchy", mist.patchy)
-		_param(&"scale", mist.scale)
-		_param(&"drift", mist.drift)
-		_param(&"in_dark", mist.in_dark)
-		_param(&"lit", mist.lit)
+		_thick(&"colour", Vector3(mist.colour.r, mist.colour.g, mist.colour.b))
+		_thick(&"thickness", mist.thickness * share)
+		_thick(&"middle", mist.middle)
+		_thick(&"edge_reach", mist.edge_reach / MistMaskScript.REACH)
+		_thick(&"pit_reach", mist.pit_reach / MistMaskScript.REACH)
+		_thick(&"pit_share", mist.pit_share)
+		_thick(&"spill", mist.spill / MistMaskScript.SPILL)
+		_thick(&"patchy", mist.patchy)
+		_thick(&"scale", mist.scale)
+		_thick(&"drift", mist.drift)
+		_thick(&"in_dark", mist.in_dark)
+		_thick(&"lit", mist.lit)
 	parting.clear()
 	_refresh()
 
@@ -128,22 +167,23 @@ func set_share(next: float) -> void:
 		return
 	share = next
 	if mist != null:
-		_param(&"thickness", mist.thickness * share)
+		_thick(&"thickness", mist.thickness * share)
 
 
 ## The spell light's grid it glows by (SpellLight.buffer: the grid's texture; its views come by `read_by`).
 func use_light(buffer: Texture2D) -> void:
-	ViewReadersScript.set_uniform(material as ShaderMaterial, &"light_grid", buffer)
+	_thick(&"light_grid", buffer)
 
 
 ## How many layers of billows it works out (1 to 3; EffectsQuality.mist_billows).
 func set_billows(layers: int) -> void:
-	_param(&"billows", clampi(layers, 1, 3))
+	_thick(&"billows", clampi(layers, 1, 3))
 
 
-## `uniform` set to `value`.
-func _param(uniform: StringName, value: Variant) -> void:
-	ViewReadersScript.set_uniform(material as ShaderMaterial, uniform, value)
+## `uniform` of the material it is worked out and lit with (`density`; drawn in the targets alone, never
+## watched by the light's readers) set to `value`.
+func _thick(uniform: StringName, value: Variant) -> void:
+	density.set_shader_parameter(uniform, value)
 
 
 ## Not drawn while its room is one nobody has seen yet (`unseen_standing.gd`), drawn as it stands
@@ -160,21 +200,27 @@ func set_unseen(unseen: bool) -> void:
 func _refresh() -> void:
 	var shown: bool = mist != null and room_size.x > 0.0 and room_size.y > 0.0 and not _unseen
 	visible = shown
+	_show_density(is_visible_in_tree())
 	if not shown:
 		return
 	position = room_origin
 	size = room_size
-	_param(&"origin", room_origin)
+	var drawn := Rect2(room_origin, room_size)
+	if _density_item.is_valid() and drawn != _density_rect:
+		_density_rect = drawn
+		RenderingServer.canvas_item_clear(_density_item)
+		RenderingServer.canvas_item_add_rect(_density_item, drawn, Color.WHITE)
+	_thick(&"origin", room_origin)
 	if _stale or mask == null:
 		_stale = false
 		var image: Image = _built if _built != null else MistMaskScript.build(room_size, _walls, _holes, true)
 		_built = null
 		mask = ImageTexture.create_from_image(image)
 		var cell: float = MistMaskScript.cell_of(room_size)
-		_param(&"mask", mask)
-		_param(&"mask_size", Vector2(float(image.get_width()), float(image.get_height())) * cell)
-	_param(&"parted", parting.texture)
-	_param(&"parted_size", parting.size())
+		_thick(&"mask", mask)
+		_thick(&"mask_size", Vector2(float(image.get_width()), float(image.get_height())) * cell)
+	_thick(&"parted", parting.texture)
+	_thick(&"parted_size", parting.size())
 
 
 ## `rects` moved by `by` (a copy: the caller's are kept).
@@ -187,7 +233,7 @@ static func _moved(rects: Array[Rect2], by: Vector2) -> Array[Rect2]:
 
 ## Once a frame, at Feel's clock `now`: the clock handed over, the mist parted round the first `count`
 ## of `feet` (the bodies' positions, world px), and the world's stirs handed over by `hand_stirs`
-## (taking a ShaderMaterial: `Stirs.hand_to`) whenever `stirs_version` is not the one handed last.
+## (taking a ShaderMaterial: `Stirs.hand_to`; handed `density`) whenever `stirs_version` is not the one handed last.
 ## `begin_step`, `part_step` and `end_step` in turn (Spectacle parts its rooms' mists on threads:
 ## the first and last on the main thread, the middle one on a worker's).
 func step(now: float, feet: PackedVector2Array, count: int, stirs_version: int = -1, hand_stirs: Callable = Callable()) -> void:
@@ -203,11 +249,10 @@ func begin_step(now: float, stirs_version: int = -1, hand_stirs: Callable = Call
 	_parting_due = visible
 	if not _parting_due:
 		return
-	var shading := material as ShaderMaterial
-	_param(&"view_time", now)
+	_thick(&"view_time", now)
 	if hand_stirs.is_valid() and stirs_version != _stirs_version:
 		_stirs_version = stirs_version
-		hand_stirs.call(shading)
+		hand_stirs.call(density)
 
 
 ## `step`'s middle part, on any thread: the mist parted round the first `count` of `feet` on this

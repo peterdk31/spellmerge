@@ -54,6 +54,9 @@ var _physics_this_frame: int = 0
 var _ms := PackedFloat32Array()
 var _ticks_a_frame := PackedInt32Array()
 var _done: bool = false
+## The registry's ground art waits on the game's thread when the counted frames began (-1: not yet;
+## the near-only ground art: none mid-walk).
+var _art_waits_at: int = -1
 ## `--shot=N`: the picture at counted frame N saved to user://walk_frames.png (to see what is drawn).
 var _shot_at: int = -1
 
@@ -146,6 +149,8 @@ func _process(_delta: float) -> void:
 	var ms: float = float(now - _last_usec) / 1000.0
 	_last_usec = now
 	var said: String = _parts.take()
+	if _frame_at == SETTLE:
+		_art_waits_at = _art_waits()
 	if _frame_at >= SETTLE:
 		_ms.append(ms)
 		_ticks_a_frame.append(_physics_this_frame)
@@ -185,6 +190,7 @@ func _report() -> void:
 	for ticks in _ticks_a_frame:
 		by_ticks[mini(ticks, 3)] += 1
 	print("BENCH: walk frames: ticks a frame 0: %d, 1: %d, 2: %d, 3+: %d" % [by_ticks[0], by_ticks[1], by_ticks[2], by_ticks[3]])
+	print("BENCH: walk frames: ground art waited for on the game's thread %d times past the first frames (the near-only ground art: 0)" % (_art_waits() - maxi(_art_waits_at, 0)))
 	print("BENCH: walk frames: %s" % _parts.totals())
 	print("BENCH: walk frames: ms a tick: %s" % _parts.tick_totals())
 
@@ -223,3 +229,9 @@ func _end_on_the_web() -> void:
 	for i in 10:
 		await get_tree().process_frame
 	print("END THREAD: the frames go on")
+
+
+## The registry's count of ground art waited for on the game's thread (`art_waited`).
+func _art_waits() -> int:
+	var registry: Node = get_tree().root.get_node_or_null(^"Registry")
+	return int(registry.get(&"art_waited")) if registry != null else 0

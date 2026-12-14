@@ -65,6 +65,7 @@ func _go() -> void:
 		# The ground art's waits on the game's thread (the near-only ground art: none mid-walk).
 		var registry: Node = root.get_node("Registry")
 		var waits_were: int = int(registry.get(&"art_waited"))
+		var waits_settled: int = -1
 		var rest: int = walk.map.first_room(1)
 		var join: int = walk.main_join()
 		var join_rect: Rect2 = (flow.get(&"biome") as BiomeWorld).bridge_rect(join).grow(PieceLaying.LAY_DISTANCE)
@@ -129,6 +130,7 @@ func _go() -> void:
 			if counting < 0 and join_rect.has_point(place):
 				counting = 0
 			if at == SETTLE - 1:
+				waits_settled = int(registry.get(&"art_waited"))
 				whole_was = laying.laid_whole
 			if at >= SETTLE:
 				layings_most = maxf(layings_most, lay_ms)
@@ -175,7 +177,9 @@ func _go() -> void:
 		all_layings_most = maxf(all_layings_most, layings_most)
 		all_layings_over += layings_over
 		print("seed %d: memory at the walk's end %.0f MB (static, the engine's own count)" % [seed_value, float(OS.get_static_memory_usage()) / 1048576.0])
-		print("seed %d: ground art waited for on the game's thread %d times (the near-only ground art: 0 mid-walk)" % [seed_value, int(registry.get(&"art_waited")) - waits_were])
+		var waits_now: int = int(registry.get(&"art_waited"))
+		var waits_first: int = (waits_settled if waits_settled >= 0 else waits_now) - waits_were
+		print("seed %d: ground art waited for on the game's thread %d times in the run's first %d frames (its start laid in view), %d past them (the near-only ground art: 0 mid-walk)" % [seed_value, waits_first, SETTLE, waits_now - waits_were - waits_first])
 		flow.call(&"stop_run")
 	print("ALL: %d frames over budget, longest %.1f ms; the crossings: %d over budget, longest %.1f ms" % [all_over, longest, crossing_over, crossing_longest])
 	print("ALL: the layings past the first frames: a frame's longest %.2f ms, %d frames over %.0f ms; %d pieces laid whole at once" % [all_layings_most, all_layings_over, LAYING_MS, all_whole])

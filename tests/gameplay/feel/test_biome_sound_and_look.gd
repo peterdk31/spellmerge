@@ -941,7 +941,7 @@ func test_feels_step_marks_a_fights_foe_out_of_the_picture() -> void:
 	var ids := PackedInt32Array()
 	for n in actors.open_ids(ids):
 		if actors.team_of(ids[n]) == ActorsScript.TEAM_ENEMIES and actors.node_of(ids[n]) is Node2D:
-			(actors.node_of(ids[n]) as Node2D).global_position = room.end - Vector2(96.0, 96.0)
+			Actor.set_place_of(actors.node_of(ids[n]) as Node2D, room.end - Vector2(96.0, 96.0))
 	for i in 90:
 		feel.call(&"step", DT)
 	check_equal(markers.count, 0, "every foe beside the wizard, in the picture: no marker")

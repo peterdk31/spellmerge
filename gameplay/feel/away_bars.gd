@@ -63,7 +63,7 @@ func step(actor_table: ActorsScript) -> void:
 				continue
 			# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d).
 			var lift: float = TOP - (OVER_RING if body.seen.is_possessed() else 0.0)
-			var at: Vector2 = (body.global_position + Vector2(0.0, lift * body.seen.size)).round()
+			var at: Vector2 = (body.seen.place_seen() + Vector2(0.0, lift * body.seen.size)).round()
 			var filled: int = health_pixels(body)
 			if count >= before or _seat[count] != seat or _at[count] != at or _filled[count] != filled:
 				changed = true

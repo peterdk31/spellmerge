@@ -486,7 +486,7 @@ func _guide_feet(view: ActorsView) -> Vector2:
 	if view == null or _guide == ActorsScript.NONE:
 		return Vector2.INF
 	var body := view.node_of(_guide) as Node2D
-	return body.global_position if body != null and body.is_inside_tree() else Vector2.INF
+	return view.place_of(body) if body != null and body.is_inside_tree() else Vector2.INF
 
 
 ## Hit 2's kick and hit 3's shake, by whole art pixels.
@@ -570,7 +570,7 @@ func _step_eyes(view: ActorsView, guide_at: Vector2) -> void:
 			_faces.append(face.get_instance_id())
 			face.lift_eyes(EYES_Z, face.glow)
 			if guide_at.is_finite() and mode == Mode.DARK:
-				face.glance(guide_at - body.global_position, GLANCE_SECONDS)
+				face.glance(guide_at - view.place_of(body), GLANCE_SECONDS)
 	for i in range(_faces.size() - 1, -1, -1):
 		var face := instance_from_id(_faces[i]) as Face
 		var passed: bool = not is_dark() or (face != null and mode == Mode.REVEAL and face.global_position.distance_to(origin) < front)

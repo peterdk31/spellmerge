@@ -686,7 +686,7 @@ func _find_bodies(actor_table: ActorsScript, focus: Vector2, near: NearBodiesScr
 		var body := table.node_of(ids[n]) as Node2D
 		if body == null or not body.is_inside_tree():
 			continue
-		var at: Vector2 = body.global_position
+		var at: Vector2 = table.place_of(body)
 		var far: float = at.distance_squared_to(focus) if focus.is_finite() else 0.0
 		if _near_count < BODIES:
 			_near_at[_near_count] = at

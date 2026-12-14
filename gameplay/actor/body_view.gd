@@ -187,6 +187,15 @@ func place_seen() -> Vector2:
 	return _of.place_of(_body) if _of != null else _body.global_position
 
 
+## Where `node` is drawn for a view: a body's drawn place (its row's `place_seen`: between its last two
+## ticks, core/actors/drawn_places.gd), any other node's own place. What a view drawing at a body reads
+## (a bar, a marker, a light, a mark, motes), never the node's `global_position`, the last tick's row
+## (`tests/core/test_views_draw_at_drawn_places.gd`).
+static func drawn_of(node: Node2D) -> Vector2:
+	var body := node as Actor
+	return body.seen.place_seen() if body != null and body.seen != null else node.global_position
+
+
 ## True while the row answers from its own copy (see the class doc).
 func is_detached() -> bool:
 	return _of != null and _of.detached

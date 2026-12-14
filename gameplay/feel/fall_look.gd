@@ -85,7 +85,7 @@ func step(actor_table: ActorsScript, real_delta: float, throw: Callable = Callab
 				var whole: int = floori(_owed)
 				if whole > 0:
 					_owed -= float(whole)
-					throw.call(body.global_position + body.body_offset * (1.0 - share), whole)
+					throw.call(body.seen.place_seen() + body.body_offset * (1.0 - share), whole)
 	if _drawn.size() > falling:
 		_put_back()
 

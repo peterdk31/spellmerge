@@ -21,6 +21,7 @@ extends "res://tests/support/suite.gd"
 ##
 ## Without the native module the native comparisons only say so (SPELLMERGE_NATIVE=required fails it).
 # unit-test-shards: 4
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
 const NativeScript := preload("res://core/native/native.gd")
 const HubShape := preload("res://content/rooms/hub/hub.shape.json")
@@ -120,6 +121,8 @@ func _check_baked(room: Dictionary, spec: Dictionary, art: Dictionary) -> void:
 	if (room["shape"] as Dictionary).has("field"):
 		art = _with_field(art, room["shape"])
 	var baked: Node = (room["scene"] as PackedScene).instantiate()
+	# Its art named by path, put on as a piece laid near a view wears it (ground_art.gd).
+	GroundArtScript.wear_now(baked, _registry())
 	var ground := baked.get_node("Floor") as Sprite2D
 	for kind: String in SPRITES:
 		var sprite := (ground if SPRITES[kind] == "." else ground.find_child(SPRITES[kind], true, false)) as Sprite2D

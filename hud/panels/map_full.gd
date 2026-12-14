@@ -77,6 +77,12 @@ func poll(seat: int, pressed: bool, held: bool, free: bool, delta: float) -> voi
 		_set_open(seat, true)
 
 
+## True while seat `seat` has no press of `map` under way (its tap or hold timed): a `poll` with no
+## new press then does nothing (hud/README.md, "Work only on change").
+func is_idle(seat: int) -> bool:
+	return seat < 0 or seat >= SEATS or _held_for[seat] < 0.0
+
+
 ## The press of `map` under way for seat `seat` opens nothing (it was spent: an altar's step).
 func spoil(seat: int) -> void:
 	if seat >= 0 and seat < SEATS:

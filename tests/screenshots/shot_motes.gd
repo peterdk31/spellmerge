@@ -6,6 +6,7 @@ extends "res://tests/support/screenshot.gd"
 ## 0.05, 0.12, 0.3, 0.8 and 1.8 s after they were thrown, at 2x (`motes_kinds`). The pool runs on a
 ## clock of its own, with the content's kinds.
 
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const TIMES: Array[float] = [0.05, 0.12, 0.3, 0.8, 1.8]
 const ROW_TOP: int = 120
@@ -43,7 +44,7 @@ func take() -> void:
 	if room == null:
 		fail("the crypt arena is needed for its wall colours")
 		return
-	var source: int = motes.table_source(room.surface_colors())
+	var source: int = motes.table_source(room.surface_colors(GroundArtScript.wear_walls_now.bind(registry)))
 	for k in motes.surface_kinds():
 		motes.throw(k, Vector2(x, Y), Vector2.LEFT, source, Color.WHITE, SCALE * 0.5)
 	motes.shed(Vector2(x, Y), Vector2.LEFT, Color.WHITE, 0, 0)

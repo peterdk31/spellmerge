@@ -76,6 +76,15 @@ func hold(seat: int, holding: bool, may: bool, delta: float) -> bool:
 	return true
 
 
+## True when seat `seat`'s gate and hold, with `held` (PAUSE and SELECT bits) down now and no new
+## press, would change nothing: no press waiting, not spoiled, latched or filling, and not both held.
+func is_idle(seat: int, held: int) -> bool:
+	if seat < 0 or seat >= SEATS:
+		return true
+	var bit: int = 1 << seat
+	return _pending[seat] == 0 and (_spoiled | _latched) & bit == 0 and _held[seat] == 0.0 and held & BOTH != BOTH
+
+
 ## How full seat `seat`'s hold is, 0 to 1.
 func share(seat: int) -> float:
 	return clampf(_held[seat] / HOLD_SECONDS, 0.0, 1.0) if seat >= 0 and seat < SEATS else 0.0

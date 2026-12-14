@@ -135,6 +135,9 @@ static func _combat(combat: CombatScript, out: PackedStringArray) -> void:
 	for name: StringName in [&"_body", &"_node_id", &"_status_left", &"_health"]:
 		_same("CombatView", name, view.get(name), combat.get(name), out)
 	_same("CombatView", &"_row_by_node", view._row_by_node, combat._row_by_node, out)
+	# The stagger meters' rows (perf plan T4-11l: what a trade of the back view swaps too).
+	for pair: Array in [[&"_stagger_fill", &"_fill"], [&"_stagger_toward", &"_toward"], [&"_stagger_mark", &"_mark"], [&"_stagger_whole", &"_whole"], [&"_stagger_dazed", &"_dazed_left"], [&"_stagger_flags", &"_flags"]]:
+		_same("CombatView", pair[0], view.get(pair[0]), combat.stagger.get(pair[1]), out)
 
 
 static func _spells(rt: SpellRuntime, out: PackedStringArray) -> void:

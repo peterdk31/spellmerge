@@ -15,6 +15,7 @@ const LayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 
 ## A crypt room with a floor, a rock face, a glow and shades.
 const ROOM: StringName = &"arena_03"
@@ -22,6 +23,14 @@ const ROOM: StringName = &"arena_03"
 
 func _room() -> RoomBase:
 	return (root.get_node("/root/Registry") as RegistryScript).get_resource(&"rooms", ROOM) as RoomBase
+
+
+## `room`'s layout as a laid piece near a view has it: its layers' art put on (ground_art.gd; their art
+## is named by path in the ground scene, loaded only near a view).
+func _built(room: RoomBase) -> Node:
+	var layout: Node = room.build()
+	GroundArtScript.wear_now(layout, root.get_node("/root/Registry") as RegistryScript)
+	return layout
 
 
 func _bake(picture_scale: int = 1) -> BakeScript:
@@ -66,7 +75,7 @@ func _shown(item: Node, layout: Node) -> bool:
 
 
 func test_the_bake_holds_the_floor_s_layers_in_order_where_they_lie() -> void:
-	var layout: Node = own(_room().build())
+	var layout: Node = own(_built(_room()))
 	var ground := layout.get_node("Floor") as Sprite2D
 	var shades: Array[Polygon2D] = BakeScript.shades(layout)
 	check(shades.size() >= 2, "the room has shades to bake (%d)" % shades.size())
@@ -100,7 +109,7 @@ func test_the_bake_holds_the_floor_s_layers_in_order_where_they_lie() -> void:
 ## times the floor's size and the layers are drawn into it that much bigger; shown, the floor stands
 ## where it stood (its world rect the same), its texture marked at that detail; unshown, as it was.
 func test_the_bake_is_drawn_at_the_picture_s_scale_and_stands_where_the_floor_stood() -> void:
-	var layout: Node = own(_room().build())
+	var layout: Node = own(_built(_room()))
 	var ground := layout.get_node("Floor") as Sprite2D
 	var world_rect: Rect2 = ground.transform * ground.get_rect()
 	var offset: Vector2 = ground.offset
@@ -139,7 +148,7 @@ func test_the_bake_is_drawn_at_the_picture_s_scale_and_stands_where_the_floor_st
 
 
 func test_drawn_the_floor_shows_the_bake_and_its_stack_is_one_item() -> void:
-	var layout: Node = own(_room().build())
+	var layout: Node = own(_built(_room()))
 	var bake: BakeScript = _bake()
 	var viewport: SubViewport = bake.bake(layout)
 	bake.step(10)
@@ -166,7 +175,7 @@ func test_drawn_the_floor_shows_the_bake_and_its_stack_is_one_item() -> void:
 
 
 func test_a_drawn_layer_s_art_is_let_go_and_a_released_bake_puts_the_floor_back() -> void:
-	var layout: Node = own(_room().build())
+	var layout: Node = own(_built(_room()))
 	var ground := layout.get_node("Floor") as Sprite2D
 	var glow := ground.get_node("Glow") as Sprite2D
 	# A layer drawn at run time (a mirrored piece's), not loaded from a file.
@@ -231,7 +240,7 @@ func test_the_last_two_viewports_let_go_are_kept_for_a_bake_of_their_size() -> v
 
 
 func test_a_hidden_layer_stays_hidden_when_a_bake_is_let_go() -> void:
-	var layout: Node = own(_room().build())
+	var layout: Node = own(_built(_room()))
 	var glow := layout.get_node("Floor/Glow") as Sprite2D
 	glow.visible = false
 	var bake: BakeScript = _bake()
@@ -253,8 +262,8 @@ func test_feel_s_ground_part_lets_far_bakes_go_and_bakes_them_again_as_the_pictu
 	part.bake.picture_scale = 1
 	part._ready()
 	var room: RoomBase = _room()
-	var plain: Node2D = own(room.build()) as Node2D
-	var mirrored: Node2D = own(room.build()) as Node2D
+	var plain: Node2D = own(_built(room)) as Node2D
+	var mirrored: Node2D = own(_built(room)) as Node2D
 	mirrored.set_meta(&"ground_mirror", Vector2i(1, 0))
 	mirrored.position = Vector2(4000.0, 0.0)
 	events.room_built.emit(room.id, 0, plain)
@@ -317,7 +326,7 @@ func test_a_piece_s_floor_is_drawn_in_one_frame_and_baked_in_the_next() -> void:
 	part.bake.picture_scale = 1
 	part._ready()
 	var room: RoomBase = _room()
-	var mirrored: Node2D = own(room.build()) as Node2D
+	var mirrored: Node2D = own(_built(room)) as Node2D
 	mirrored.set_meta(&"ground_mirror", Vector2i(1, 0))
 	events.room_built.emit(room.id, 0, mirrored)
 	root.add_child(mirrored)
@@ -356,12 +365,12 @@ func test_feel_s_ground_part_bakes_every_layout_it_hears() -> void:
 	part.bake.enabled = true
 	part._ready()
 	var room: RoomBase = _room()
-	var layout: Node = own(room.build())
+	var layout: Node = own(_built(room))
 	events.room_built.emit(room.id, 0, layout)
 	check(layout.has_node(NodePath(BakeScript.BAKE)), "its floor's bake laid")
 	var hub: RoomBase = (root.get_node("/root/Registry") as RegistryScript).get_resource(&"rooms", &"hub") as RoomBase
 	if hub != null:
-		var hub_layout: Node = own(hub.build())
+		var hub_layout: Node = own(_built(hub))
 		events.room_built.emit(hub.id, 1, hub_layout)
 		check(hub_layout.has_node(NodePath(BakeScript.BAKE)), "the hub's baked art is baked too")
 
@@ -369,7 +378,7 @@ func test_feel_s_ground_part_bakes_every_layout_it_hears() -> void:
 func test_with_no_renderer_nothing_is_baked() -> void:
 	var bake := BakeScript.new()
 	check_equal(bake.enabled, DisplayServer.get_name() != "headless", "off in a headless run")
-	var layout: Node = own(_room().build())
+	var layout: Node = own(_built(_room()))
 	if not bake.enabled:
 		check(bake.bake(layout) == null and not layout.has_node(NodePath(BakeScript.BAKE)), "nothing laid")
 
@@ -436,7 +445,7 @@ func test_no_room_s_shade_lies_over_art_drawn_before_it() -> void:
 		var room := item as RoomBase
 		if room == null or room.scene == null:
 			continue
-		var layout: Node = own(room.build())
+		var layout: Node = own(_built(room))
 		if BakeScript.shades(layout).is_empty():
 			continue
 		rooms += 1
@@ -446,7 +455,7 @@ func test_no_room_s_shade_lies_over_art_drawn_before_it() -> void:
 
 
 func test_a_layout_the_bake_cannot_draw_whole_is_left_as_it_is() -> void:
-	var layout: Node = own(_room().build())
+	var layout: Node = own(_built(_room()))
 	check(BakeScript.bakeable(layout), "the crypt room bakes")
 	var odd := Node2D.new()
 	layout.get_node("Shade").add_child(odd)

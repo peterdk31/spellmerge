@@ -36,6 +36,8 @@ var _released_total: int = 0
 var _tick_start := PackedInt64Array()
 var _wait_start: int = 0
 var _ticks: int = 0
+## The bakes that took a kept viewport, at the start (FloorBake's `reused`).
+var _reused_start: int = 0
 
 
 func _init(root: Node) -> void:
@@ -54,6 +56,7 @@ func _init(root: Node) -> void:
 	_whole_was = _laying().laid_whole
 	_counts_was = _counts()
 	_tick_start = _tick_was.duplicate()
+	_reused_start = _bakes_reused()
 	_wait_start = _wait_was
 
 
@@ -161,7 +164,15 @@ func take() -> String:
 
 ## The whole run's counts, as one line.
 func totals() -> String:
-	return "stages begun %d, pieces laid whole %d, pipelines compiled %d, bakes shown %d, bakes let go %d" % [_stages_total, _whole_total, _pipelines_total, _bakes_total, _released_total]
+	return "stages begun %d, pieces laid whole %d, pipelines compiled %d, bakes shown %d (in a kept viewport %d), bakes let go %d" % [_stages_total, _whole_total, _pipelines_total, _bakes_total, _bakes_reused() - _reused_start, _released_total]
+
+
+## The bakes that took a kept viewport so far (0 without the ground part).
+func _bakes_reused() -> int:
+	if _ground == null:
+		return 0
+	var bake: Object = _ground.get(&"bake")
+	return int(bake.get(&"reused")) if bake != null and &"reused" in bake else 0
 
 
 ## The whole run's Tick by step, ms a tick (each over 0.05), and the settle's wait a tick, as one line:

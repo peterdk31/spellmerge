@@ -132,7 +132,8 @@ func take(tree: SceneTree) -> void:
 	for node: Node in tree.get_nodes_in_group(MASK_GROUP):
 		var sprite := node as Sprite2D
 		if sprite != null and sprite.texture != null and not sprite.is_queued_for_deletion():
-			_mask = sprite.texture.get_image()
+			# Its own art (the same pixels as a shared page's region of it, core/base/texture_page.gd).
+			_mask = TexturePage.source_of(sprite.texture).get_image()
 			if _mask != null and _mask.is_compressed():
 				_mask.decompress()
 			_to_mask = (sprite.global_transform * Transform2D(0.0, Vector2.ZERO if not sprite.centered else -sprite.texture.get_size() * 0.5)).affine_inverse()

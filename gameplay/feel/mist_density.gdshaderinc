@@ -26,8 +26,9 @@ uniform float patchy = 0.6;
 uniform float scale = 96.0;
 uniform vec2 drift = vec2(4.0, 1.0);
 // How many layers of billows are worked out (1 to 3; EffectsQuality.mist_billows): fewer is cheaper, the
-// first layer standing for the rest.
-uniform int billows = 3;
+// first layer standing for the rest. Between two whole numbers the next layer eases in (Auto's change
+// of row, Spectacle's `billows_shown`; docs/STYLE.md, "Smooth"), worked out only while it shows.
+uniform float billows = 3.0;
 // Mist.THICKEST_DRAWN, STIR_SHOT_PIXELS, STIR_BLAST_PIXELS, STIR_THIN, PART_PIXELS, PART_THIN.
 const float THICKEST_DRAWN = 0.6;
 const float STIR_SHOT_PIXELS = 10.0;
@@ -86,9 +87,13 @@ float mist_density(vec2 world) {
 	vec2 q = p - wake * STIR_SHOT_PIXELS - push * STIR_BLAST_PIXELS + part_way * PART_PIXELS;
 	vec2 moved = drift * view_time;
 	float n = mist_noise((q - moved) / scale);
-	if (billows > 1) {
-		n = 0.55 * n + 0.3 * mist_noise(mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * (q - moved * 1.6) / scale * 2.03 + vec2(17.3, 3.1));
-		n += billows > 2 ? 0.15 * mist_noise((q + moved * 0.7) / scale * 4.1 + vec2(-5.2, 11.7)) : 0.15 * n / 0.85;
+	if (billows > 1.0) {
+		// Two layers (the first standing for the third), then the third eased in over them.
+		float two = (0.55 * n + 0.3 * mist_noise(mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * (q - moved * 1.6) / scale * 2.03 + vec2(17.3, 3.1))) / 0.85;
+		float second = clamp(billows - 1.0, 0.0, 1.0);
+		float third = clamp(billows - 2.0, 0.0, 1.0);
+		float under = mix(n, two, second);
+		n = third > 0.0 ? mix(under, two * 0.85 + 0.15 * mist_noise((q + moved * 0.7) / scale * 4.1 + vec2(-5.2, 11.7)), third) : under;
 	}
 	density *= mix(1.0, smoothstep(0.25, 0.75, n) * 1.6, patchy);
 	density *= (1.0 - PART_THIN * smoothstep(0.0, 1.0, part)) * (1.0 - clamp((length(push) + length(wake) * 0.5) * STIR_THIN, 0.0, 0.85));

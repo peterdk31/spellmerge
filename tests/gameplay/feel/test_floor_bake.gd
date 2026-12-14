@@ -193,15 +193,50 @@ func test_a_drawn_layer_s_art_is_let_go_and_a_released_bake_puts_the_floor_back(
 	check(BakeScript.keeps_art(layout), "the floor's own art from a file kept")
 	check(bake.release(layout), "released: the floor has its art back")
 	check_equal(bake.released, 1, "counted")
-	check(not layout.has_node(NodePath(BakeScript.BAKE)) and viewport.is_queued_for_deletion(), "its viewport freed")
+	check(not layout.has_node(NodePath(BakeScript.BAKE)) and not viewport.is_inside_tree() and not viewport.is_queued_for_deletion(), "its viewport out of the tree, kept for a later bake")
+	check_equal(viewport.get_child_count(), 0, "with nothing in it")
 	check(not BakeScript.is_baked(layout), "no longer shown")
 	check(ground.texture == floor_art and (ground.find_child("Underside", true, false) as Sprite2D).texture == under_art, "the floor's art from files back")
 	check(glow.visible and (ground.find_child("Underside", true, false) as Sprite2D).visible and (layout.get_node("Shade") as CanvasItem).visible, "the layers and the shades shown again")
 	check_equal(_stack_shown(layout), before - 1, "the stack as it was laid, but the drawn glow (drawn again before a bake)")
 	check(not bake.release(layout), "nothing more to let go")
 	glow.texture = ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBA8))
-	check(bake.bake(layout) != null, "baked again")
+	check(bake.bake(layout) == viewport, "baked again in the viewport kept")
+	check_equal(bake.reused, 1, "counted")
 	layout.get_parent().remove_child(layout)
+
+
+func test_the_last_two_viewports_let_go_are_kept_for_a_bake_of_their_size() -> void:
+	# The owner, 2026-12-14: "pool 2 bake render targets". A bake of a size kept takes the kept one (no
+	# render target made in its frame); one of another size makes its own; the oldest goes past two.
+	var bake: BakeScript = _bake()
+	var layouts: Array[Node] = []
+	var viewports: Array[SubViewport] = []
+	for k in 3:
+		var layout: Node = own(_room().build())
+		layouts.append(layout)
+		viewports.append(bake.bake(layout))
+		root.add_child(layout)
+	for layout in layouts:
+		bake.release(layout)
+	check_equal(bake.kept_count(), BakeScript.POOL_MOST, "two kept")
+	check(viewports[0].is_queued_for_deletion(), "the oldest freed")
+	check(not viewports[1].is_queued_for_deletion() and not viewports[2].is_queued_for_deletion(), "the last two kept")
+	var again: SubViewport = bake.bake(layouts[0])
+	check(again == viewports[2], "a bake of the same size takes the newest kept")
+	check(again.render_target_update_mode == SubViewport.UPDATE_ONCE and again.get_parent() == layouts[0], "drawn once more, in its new layout")
+	check_equal(bake.kept_count(), 1, "one left")
+	var small: Node = own(_room().build())
+	(small.get_node("Floor") as Sprite2D).scale = Vector2.ONE
+	var floor_art := small.get_node("Floor") as Sprite2D
+	floor_art.texture = ImageTexture.create_from_image(Image.create_empty(64, 32, false, Image.FORMAT_RGBA8))
+	var own_viewport: SubViewport = bake.bake(small)
+	check(own_viewport != null and own_viewport != viewports[1], "another size makes its own")
+	check_equal(bake.kept_count(), 1, "and leaves the kept one")
+	bake.forget_kept()
+	check_equal(bake.kept_count(), 0, "forgotten")
+	for layout in layouts:
+		layout.get_parent().remove_child(layout)
 
 
 func test_a_hidden_layer_stays_hidden_when_a_bake_is_let_go() -> void:

@@ -125,7 +125,7 @@ func _frames_of(feel: FeelScript, delta: float, seconds: float) -> void:
 
 func _billows(mist: MistScript) -> int:
 	var value: Variant = mist.density.get_shader_parameter(&"billows")
-	return int(value) if value != null else -1
+	return roundi(float(value)) if value != null else -1
 
 
 func test_the_spectacle_hands_each_number_to_its_effect() -> void:
@@ -168,12 +168,43 @@ func test_the_spectacle_hands_each_number_to_its_effect() -> void:
 ## and the script keeps the number to 1 to 3.
 func test_the_mists_billows_are_its_shaders_and_kept_in_range() -> void:
 	var density: String = (load("res://gameplay/feel/mist_density.gdshaderinc") as ShaderInclude).code
-	check(density.contains("uniform int billows = 3;"), "the shader takes the number of layers, three unless told")
+	check(density.contains("uniform float billows = 3.0;"), "the shader takes the number of layers, three unless told (part way between: Auto's eased change)")
 	var first: int = density.find("float n = mist_noise((q - moved) / scale);")
-	var second: int = density.find("n = 0.55 * n + 0.3 * mist_noise(")
-	var third: int = density.find("n += billows > 2 ? 0.15 * mist_noise(")
+	var second: int = density.find("float two = (0.55 * n + 0.3 * mist_noise(")
+	var third: int = density.find("two * 0.85 + 0.15 * mist_noise(")
 	check(first >= 0 and second > first and third > second, "three layers add up in the order they did: (0.55 a + 0.3 b) + 0.15 c")
+	check(density.contains("third > 0.0 ? mix(under,"), "the third worked out only while it shows")
 	var mist := own(MistScript.new(SpectacleScript.MARK_Z)) as MistScript
 	for asked: int in [0, 1, 2, 3, 9]:
 		mist.set_billows(asked)
 		check_equal(_billows(mist), clampi(asked, 1, 3), "%d asked: %d" % [asked, clampi(asked, 1, 3)])
+
+
+## Auto's change of row animates (the owner, 2026-12-14; docs/STYLE.md, "Smooth"): the mists' billows
+## ease a layer in BILLOWS_EASE_SECONDS from where they were, a frame at a time, never in one jump; a
+## row chosen in the menu is taken at once (the owner's exception of 2026-11-22).
+func test_autos_change_of_row_eases_the_mists_billows() -> void:
+	var made: Array = _feel()
+	var bus: EventsScript = made[0]
+	var feel: FeelScript = made[1]
+	var spectacle: SpectacleScript = feel.spectacle()
+	bus.spell_light_changed.emit(true)
+	bus.fog_changed.emit(true)
+	_enter(bus, MIST_ROOM)
+	_frames(feel, 2)
+	if spectacle.mist == null:
+		check(false, "the mist is drawn")
+		return
+	spectacle.set_effects_quality(EffectsQualityScript.Level.MEDIUM, true)
+	check(is_equal_approx(float(spectacle.mist.density.get_shader_parameter(&"billows")), 3.0), "eased: still three layers that frame")
+	var was: float = 3.0
+	var most_step: float = 0.0
+	for frame in roundi(SpectacleScript.BILLOWS_EASE_SECONDS * 60.0) + 10:
+		feel.step(1.0 / 60.0)
+		var now: float = float(spectacle.mist.density.get_shader_parameter(&"billows"))
+		most_step = maxf(most_step, absf(now - was))
+		was = now
+	check(is_equal_approx(was, 2.0), "two layers once eased (%.3f)" % was)
+	check(most_step < 0.05, "a little a frame (at most %.3f)" % most_step)
+	spectacle.set_effects_quality(EffectsQualityScript.Level.HIGH)
+	check(is_equal_approx(float(spectacle.mist.density.get_shader_parameter(&"billows")), 3.0), "chosen in the menu: at once")

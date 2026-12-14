@@ -125,6 +125,7 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 ## A piece that is drawn is drawn and baked as `later` reaches it (`_lay_later`).
 func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void:
 	MirroredArtScript.place(layout_root)
+	share_decals(layout_root)
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
 	if room == null or not drawn_again(room, layout_root):
 		_lay_art(room, number, layout_root)
@@ -182,6 +183,60 @@ func _art_rank_of(key: String) -> float:
 	for number: int in pieces:
 		nearest = minf(nearest, later.distance_squared(pieces[number] as Rect2))
 	return nearest
+
+
+## A laid piece's decals (rubble, skulls, a sarcophagus: plain sprites of its layout drawn among the
+## bodies) drawn from the shared pages (core/base/texture_page.gd, "The shared pages"; the drawing
+## audit's follow-up, 2026-12-14), so they batch with the bodies and props beside them. The same pixels
+## in the same rect. Left as they are: the `Floor` (baked), a sprite with a material (a shader may read
+## its UVs), a region of its picture or its picture repeated, and art on no shared page. Returns how
+## many were changed.
+static func share_decals(layout_root: Node) -> int:
+	var changed: int = 0
+	var stack: Array[Node] = [layout_root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for child: Node in node.get_children():
+			if child.name != &"Floor" or node != layout_root:
+				stack.append(child)
+		var sprite := node as Sprite2D
+		if sprite == null or sprite.material != null or sprite.use_parent_material or sprite.region_enabled or not TexturePage.is_shared(sprite.texture):
+			continue
+		# Drawn nearest (the project's default) and not repeated, its own or its parent's: a region of
+		# a page drawn so reads only its own pixels.
+		if sprite.texture_repeat != CanvasItem.TEXTURE_REPEAT_DISABLED and sprite.texture_repeat != CanvasItem.TEXTURE_REPEAT_PARENT_NODE:
+			continue
+		if sprite.texture_repeat == CanvasItem.TEXTURE_REPEAT_PARENT_NODE and _repeats(sprite):
+			continue
+		if not _nearest(sprite):
+			continue
+		var region: Texture2D = TexturePage.shared_of(sprite.texture)
+		if region != sprite.texture:
+			sprite.texture = region
+			changed += 1
+	return changed
+
+
+## Whether `item` is drawn with nearest filtering, its own or inherited (the project's default).
+static func _nearest(item: CanvasItem) -> bool:
+	var at: Node = item
+	while at is CanvasItem:
+		var filter: CanvasItem.TextureFilter = (at as CanvasItem).texture_filter
+		if filter != CanvasItem.TEXTURE_FILTER_PARENT_NODE:
+			return filter == CanvasItem.TEXTURE_FILTER_NEAREST
+		at = at.get_parent()
+	return true
+
+
+## Whether `item` inherits a repeated texture from a canvas item above it.
+static func _repeats(item: CanvasItem) -> bool:
+	var at: Node = item.get_parent()
+	while at is CanvasItem:
+		var repeat: CanvasItem.TextureRepeat = (at as CanvasItem).texture_repeat
+		if repeat != CanvasItem.TEXTURE_REPEAT_PARENT_NODE:
+			return repeat != CanvasItem.TEXTURE_REPEAT_DISABLED
+		at = at.get_parent()
+	return false
 
 
 ## Start drawing `room`'s ground mirrored by `mirror` (its `_key` `key`) on a worker thread, unless it

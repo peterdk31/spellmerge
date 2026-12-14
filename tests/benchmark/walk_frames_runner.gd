@@ -193,9 +193,33 @@ func _finish() -> void:
 	_done = true
 	print("DONE")
 	# On the web the page stays: nothing is quit, and the sim's thread is left running (the game
-	# never ends it there either).
+	# never ends it there either), unless `--end-thread` asks to see it end (`_end_on_the_web`).
 	if OS.has_feature("web"):
+		var args: PackedStringArray = OS.get_cmdline_user_args() + OS.get_cmdline_args()
+		if args.has("--end-thread") and _tick != null:
+			_end_on_the_web.call_deferred()
+		elif args.has("--end-thread=now") and _tick != null:
+			# In this frame, as the walk ends (the runner's end before 2026-12-14).
+			_tick.call(&"end_thread")
+			print("END THREAD: ended at once")
 		return
 	if _tick != null:
 		_tick.call(&"end_thread")
 	get_tree().quit()
+
+
+## `--end-thread` on the web: the sim's thread ended as a quitter ends it (`Tick.end_thread`), its parts
+## told a few frames apart, so a part that never returns is the last told (a page whose main thread
+## blocks loses the console lines of its last frame).
+func _end_on_the_web() -> void:
+	_tick.call(&"settle")
+	for i in 10:
+		await get_tree().process_frame
+	print("END THREAD: settled; threaded %s" % _tick.get(&"threaded"))
+	for i in 10:
+		await get_tree().process_frame
+	_tick.call(&"end_thread")
+	print("END THREAD: ended")
+	for i in 10:
+		await get_tree().process_frame
+	print("END THREAD: the frames go on")

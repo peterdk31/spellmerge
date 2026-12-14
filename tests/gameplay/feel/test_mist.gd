@@ -422,8 +422,8 @@ func test_the_shader_is_warmed_and_its_numbers_are_the_scripts() -> void:
 	check(code.contains("grid_light_in(mist_grid_at, mist_grid_cells, art_centre(world))"), "it reads the light grid under each art pixel, as the apply rect does (ART3)")
 	check(not MistScript.SHADER.code.contains("mist_density(") and MistScript.SHADER.code.contains("filter_linear"), "the rect only reads the targets back, softly")
 	check(density.contains("vec2 p = art_centre(world);"), "and is worked out an art pixel at a time")
-	var apply: String = FileAccess.get_file_as_string("res://gameplay/feel/light_apply.gdshader")
-	check(apply.contains("vec2 at = art_centre(world_at);"), "the apply rect lights an art pixel at a time too")
+	var apply: String = FileAccess.get_file_as_string("res://gameplay/feel/light_factor.gdshader")
+	check(apply.contains("vec2 at = art_centre(world_at);"), "the apply rect's factor is worked out an art pixel at a time too")
 	for pair: Array in [["STIR_SHOT_PIXELS", MistScript.STIR_SHOT_PIXELS], ["STIR_BLAST_PIXELS", MistScript.STIR_BLAST_PIXELS], ["STIR_THIN", MistScript.STIR_THIN], ["PART_PIXELS", MistScript.PART_PIXELS], ["PART_THIN", MistScript.PART_THIN], ["THICKEST_DRAWN", MistScript.THICKEST_DRAWN]]:
 		check(code.contains("const float %s = %s;" % [pair[0], String.num(pair[1] as float, 1) if fmod(pair[1] as float, 1.0) == 0.0 else str(pair[1])]), "the shader's %s is the script's" % pair[0])
 	var shading: ShaderMaterial = _mist().density

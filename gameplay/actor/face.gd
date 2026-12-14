@@ -47,6 +47,11 @@ enum Mood { NEUTRAL, RAISED, ANGRY, FURIOUS, WORRIED }
 
 const EYES_SHEET: Texture2D = preload("res://art/faces/eyes@2x.svg")
 const BROWS_SHEET: Texture2D = preload("res://art/faces/brows@2x.svg")
+## The eyes are drawn tinted by `glow`: the shared texture pages hold a copy of the eye sheet tinted by
+## each scene's glow (core/base/texture_page.gd, `PAGE_TINT`), drawn with a white modulate so the body,
+## its eyes and its brows batch into one draw call (a change of modulate is a new call).
+const PAGE_TINTED: Array[StringName] = [&"EYES_SHEET"]
+const PAGE_TINT: StringName = &"glow"
 ## Every frame of both sheets, in their own art pixels (drawn at 2x detail since ART1: 16x8 world
 ## units; tools/face_art.py).
 const FRAME: Vector2i = Vector2i(32, 16)
@@ -138,6 +143,9 @@ var _eyes_frame: Vector2i = Vector2i(-1, -1)
 var _brows_frame: Vector2i = Vector2i(-1, -1)
 var _eyes_at: Vector2 = Vector2.INF
 var _brows_at: Vector2 = Vector2.INF
+## The eye sheet the eyes are drawn from untinted (its own, or its copy on a page); `_tint_eyes` draws
+## its tinted copy in its place when the shared pages hold one.
+var _eyes_sheet: Texture2D = null
 ## How far the layers close on the body in one step of `_k_delta` seconds.
 var _k_delta: float = -1.0
 var _k: float = 0.0
@@ -151,13 +159,14 @@ func setup(owner_actor: Actor) -> void:
 			push_warning("Face: its own art cannot be drawn (%s); it wears the shared sheets." % "; ".join(art.problems()))
 		var shared: Array[Texture2D] = _worn if _worn.size() == 2 else shared_sheets()
 		_eyes = _layer(art.eyes if own else shared[0], art.eyes_origin if own else EYES_ORIGIN, art.frame if own else FRAME)
+		_eyes_sheet = _eyes.texture
 		_brows = _layer(art.brows if own else shared[1], art.brows_origin if own else BROWS_ORIGIN, art.frame if own else FRAME)
 		_own_art = own
 		_rng = RandomNumberGenerator.new()
 		_scene_style = style
 		_scene_glow = glow
 		_scene_row = art_row
-	_eyes.modulate = glow
+	_tint_eyes(glow)
 	# Seeded at its first step, once its body has an id (`_seed`).
 	_seeded = false
 	if actor.caster != null and not ViewLater.hears(actor.caster.cast_done, _on_cast_done):
@@ -194,7 +203,7 @@ func restyle(new_style: int, new_glow: Color, new_row: int = -1) -> void:
 	if new_glow.a > 0.0:
 		glow = new_glow
 		if _eyes != null and not eyes_lifted():
-			_eyes.modulate = glow
+			_tint_eyes(glow)
 
 
 ## Draw the shared sheets from `eyes` and `brows`, their copies on another page (its body's: an
@@ -205,10 +214,21 @@ func wear_sheets(eyes: Texture2D, brows: Texture2D) -> void:
 		return
 	_worn = [eyes, brows]
 	if _eyes != null and not _own_art:
+		_eyes_sheet = eyes
 		_eyes.texture = eyes
 		_brows.texture = brows
 		ArtDetail.fit(_eyes)
 		ArtDetail.fit(_brows)
+		if not eyes_lifted():
+			_tint_eyes(glow)
+
+
+## The eyes in `tint`: drawn from the copy of their sheet tinted so on the shared pages, white-modulated,
+## when there is one (the same pixels, and it batches with the body), else from the sheet, modulated.
+func _tint_eyes(tint: Color) -> void:
+	var tinted: Texture2D = null if _own_art else TexturePage.tinted_of(_eyes_sheet, tint)
+	_eyes.texture = tinted if tinted != null else _eyes_sheet
+	_eyes.modulate = Color.WHITE if tinted != null else tint
 
 
 ## The textures its eyes and brows are drawn from (for tests; empty before `setup`).
@@ -291,6 +311,7 @@ func lift_eyes(z: int, tint: Color) -> void:
 		return
 	_eyes.z_as_relative = false
 	_eyes.z_index = z
+	_eyes.texture = _eyes_sheet
 	_eyes.modulate = tint
 
 
@@ -300,7 +321,7 @@ func lower_eyes() -> void:
 		return
 	_eyes.z_as_relative = true
 	_eyes.z_index = 0
-	_eyes.modulate = glow
+	_tint_eyes(glow)
 
 
 ## True while its eyes are drawn over the dark (`lift_eyes`), for tests.

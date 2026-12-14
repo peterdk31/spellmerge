@@ -51,8 +51,7 @@ func _notification(what: int) -> void:
 ## `grid` has places (a biome), else nothing.
 func step(grid: RoomGrid, bounds: Rect2) -> void:
 	var want: Rect2 = bounds.grow(GROW) if grid != null and grid.places() > 0 and bounds.has_area() else Rect2()
-	if want != _rect:
-		_rect = want
+	_rect = want
 	_hold_clear(_rect.has_area() and is_visible_in_tree())
 
 

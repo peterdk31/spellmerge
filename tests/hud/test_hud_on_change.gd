@@ -13,6 +13,10 @@ extends "res://tests/support/suite.gd"
 ##   rising and sinking, then quiet; laid out the same every frame.
 ## - **The boss's invitation** (`boss_join_prompts.gd`): offered, fading in and out, its bar draining;
 ##   the same prompts and bars every frame, and no redraw while none shows.
+## - **The seats' poll** (`panels.gd`, `poll`): two HUDs, each on its own bus, input and focus, fed the
+##   same presses of four seats (taps and holds of the map, the builder, the Select menu, the pause
+##   menu, the d-pad, take, alternate, extra, an item and a stone in reach); every request each sends
+##   and every seat's menus are the same at every frame, and quiet seats were skipped.
 const EventsScript := preload("res://core/events/events.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -22,6 +26,7 @@ const HudScript := preload("res://hud/panels/panels.gd")
 const RowScript := preload("res://hud/panels/player_panel/staff_row.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
 const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
+const DevComboScript := preload("res://hud/menus/dev/dev_combo.gd")
 const FakeCards := preload("res://tests/support/fake_cards.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 ## Loaded, not preloaded: the scene is also the "Hud" autoload (tests/README.md).
@@ -378,3 +383,141 @@ func test_the_boss_invitation_matches_its_every_frame_twin_and_draws_nothing_whi
 	check(draws[0] > 0 and draws[0] < draws[1], "it drew while a prompt showed (%d), fewer than every frame (%d)" % [draws[0], draws[1]])
 	check_equal(draws[0], quiet_draws, "nothing drawn once every prompt has gone")
 	check(cleared > 0, "a last prompt went")
+
+
+## One twin of the poll test: its own bus, input, focus and HUD; every `*_requested` signal the HUD
+## sends written down, a frame at a time.
+class PollTwin:
+	extends RefCounted
+	var bus: EventsScript
+	var input: InputManagerScript
+	var focus: UIFocusScript
+	var hud: HudScript
+	var sent: Array = []
+
+	func record(...args: Array) -> void:
+		sent.append(args)
+
+
+func _poll_twin(every_frame: bool) -> PollTwin:
+	var twin := PollTwin.new()
+	twin.bus = own(EventsScript.new()) as EventsScript
+	twin.input = own(InputManagerScript.new()) as InputManagerScript
+	twin.focus = own(UIFocusScript.new()) as UIFocusScript
+	twin.focus.input = twin.input
+	twin.focus.events = twin.bus
+	twin.focus._ready()
+	twin.hud = (load(HUD_SCENE_PATH) as PackedScene).instantiate() as HudScript
+	twin.hud.events = twin.bus
+	twin.hud.settings = SettingsFile.new(NO_SAVE)
+	twin.hud.ui_focus = twin.focus
+	twin.hud.input = twin.input
+	twin.hud.poll_every_frame = every_frame
+	root.add_child(twin.hud)
+	own(twin.hud)
+	twin.hud.set_process(false)
+	for info: Dictionary in twin.bus.get_signal_list():
+		var named: String = info["name"]
+		if named.ends_with("_requested"):
+			twin.bus.connect(named, twin.record.bind(named))
+	for seat in SEATS:
+		twin.input.add_virtual_device(seat)
+		twin.bus.player_joined.emit(seat)
+	twin.bus.room_entered.emit(&"arena_01", 0)
+	return twin
+
+
+## What a twin's seats show of their menus, and what its HUD sent this frame.
+static func _poll_state(twin: PollTwin) -> Array:
+	var out: Array = [twin.sent.duplicate()]
+	for seat in SEATS:
+		out.append([twin.hud.get_map_full().is_open(seat), twin.hud.get_map_picker().pick_of(seat), twin.hud.get_radial(seat).is_open(),
+			twin.hud.get_equipment(seat).is_open(), twin.hud.get_inventory(seat).is_open(), twin.hud.get_reward(seat).is_open(),
+			twin.focus.is_open(seat), twin.hud.get(&"_had_menu")[seat]])
+	return out
+
+
+func test_the_seats_poll_matches_its_every_frame_twin() -> void:
+	var twins: Array[PollTwin] = [_poll_twin(false), _poll_twin(true)]
+	# A press of seat x's action y held from frame z for w frames (a tap: one frame; a hold: more).
+	var presses: Array = [
+		[0, HudScript.MAP_ACTION, 10, 1], [0, HudScript.MAP_ACTION, 30, 40], [0, HudScript.MAP_ACTION, 90, 1],
+		[0, HudScript.MAP_ACTION, 100, 1], [1, HudScript.BUILDER_ACTION, 120, 1], [1, HudScript.BUILDER_ACTION, 150, 1],
+		[2, HudScript.INVENTORY_ACTION, 170, 2], [2, &"back", 200, 1], [3, HudScript.PAUSE_ACTION, 220, 1],
+		[3, HudScript.PAUSE_ACTION, 250, 1], [3, &"quick_up", 265, 1], [3, HudScript.TAKE_ACTION, 280, 1],
+		[1, HudScript.ALTERNATE_ACTION, 290, 1], [1, HudScript.EXTRA_ACTION, 300, 1], [2, HudScript.START_ACTION, 310, 1],
+		[3, HudScript.TAKE_ACTION, 330, 1], [0, &"cast_1", 340, 20],
+	]
+	var first_difference: String = ""
+	var requests: Dictionary[String, bool] = {}
+	var opened: Dictionary[String, bool] = {}
+	for frame in 400:
+		for twin in twins:
+			match frame:
+				60:
+					# An item in seat 3's reach (its take asks for it), then the hub's stone lit for its next.
+					twin.bus.item_near_changed.emit(3, 42, Vector2(10, 10), {"name": "Wand"})
+				180:
+					# Seat 1's builder shut by the HUD, not by a press: the seat is quiet meanwhile.
+					twin.hud.get_radial(1).close_builder()
+				320:
+					twin.bus.start_stone_changed.emit(1, 1, true)
+			for press: Array in presses:
+				if frame == int(press[2]):
+					twin.input.send_virtual(int(press[0]), StringName(press[1]), 1.0)
+				elif frame == int(press[2]) + int(press[3]):
+					twin.input.send_virtual(int(press[0]), StringName(press[1]), 0.0)
+			twin.sent.clear()
+			twin.hud.poll(DT)
+		for sent: Array in twins[0].sent:
+			requests[String(sent[-1])] = true
+		for seat in SEATS:
+			if twins[0].hud.get_map_full().is_open(seat):
+				opened["map"] = true
+			if twins[0].hud.get_radial(seat).is_open():
+				opened["builder"] = true
+			if twins[0].hud.get_equipment(seat).is_open():
+				opened["select"] = true
+		if first_difference == "":
+			var a: Array = _poll_state(twins[0])
+			var b: Array = _poll_state(twins[1])
+			if a != b:
+				first_difference = "frame %d: %s, every frame %s" % [frame, a, b]
+	check_equal(first_difference, "", "the change-driven poll does what the every-frame one does")
+	check_equal(opened.keys(), ["map", "builder", "select"], "the large map, a builder and a Select menu opened")
+	for named: String in ["quick_use_requested", "item_take_requested", "run_requested"]:
+		check(requests.has(named), "%s was sent (sent: %s)" % [named, requests.keys()])
+	check(twins[0].hud.polls_skipped > 400 and twins[1].hud.polls_skipped == 0, "quiet seats were skipped (%d), never by the twin" % twins[0].hud.polls_skipped)
+
+
+## The developer combo's whole state for seat `seat`.
+static func _combo_state(combo: DevComboScript, seat: int) -> Array:
+	return [combo.get(&"_pending")[seat], combo.get(&"_spoiled"), combo.get(&"_latched"), combo.get(&"_held")[seat]]
+
+
+func test_an_idle_developer_combo_changes_nothing_without_a_press() -> void:
+	# The poll skips a seat whose combo `is_idle`: whenever it says so, a gate and a hold with no new
+	# press must pass nothing on and change nothing. Seeded presses and holds of a pad seat and a
+	# keyboard one, free and not, may and not.
+	var combo := DevComboScript.new()
+	var random := RandomNumberGenerator.new()
+	random.seed = 1214
+	var idle_seen: int = 0
+	for step in 4000:
+		var seat: int = random.randi() % 2
+		var pad: bool = seat == 0
+		var held: int = random.randi() % 4
+		var free: bool = random.randi() % 3 != 0
+		if random.randi() % 2 == 0 and combo.is_idle(seat, held):
+			idle_seen += 1
+			var before: Array = _combo_state(combo, seat)
+			var out: int = combo.gate(seat, pad, free, 0, held)
+			var opened: bool = combo.hold(seat, held & DevComboScript.BOTH == DevComboScript.BOTH, free, DT)
+			check_equal(out, 0, "an idle gate passes nothing on (step %d)" % step)
+			check(not opened, "an idle hold opens nothing (step %d)" % step)
+			check_equal(_combo_state(combo, seat), before, "an idle seat's combo stays as it was (step %d)" % step)
+			continue
+		var pressed: int = random.randi() % 4 if random.randi() % 2 == 0 else 0
+		combo.gate(seat, pad, free, pressed, held)
+		combo.hold(seat, held & DevComboScript.BOTH == DevComboScript.BOTH, free, 0.5)
+	check(idle_seen > 100, "idle states were met (%d)" % idle_seen)

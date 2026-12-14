@@ -76,8 +76,9 @@ static func shared_of(texture: Texture2D) -> Texture2D:
 	return _shared.get(_source.get(texture, texture), texture) as Texture2D
 
 
-## A copy of `texture` on the shared pages with `tint` multiplied in, as `modulate` would draw it (the
-## same bytes: each channel rounded as the GPU rounds), or null when none was made. Drawn with a white
+## A copy of `texture` on the shared pages with `tint` multiplied in, as `modulate` would draw it (each
+## channel rounded to a byte: within 1/255 of a modulated draw, which rounds after blending; invisible),
+## or null when none was made (a glow no scene starts with, a boss's phase: drawn modulated). Drawn with a white
 ## modulate, it batches with the white-modulated art beside it, which a tinted modulate never does (a
 ## change of modulate between two items is a new draw call in Godot's 2D renderer).
 static func tinted_of(texture: Texture2D, tint: Color) -> Texture2D:
@@ -342,7 +343,9 @@ class SharedBuild:
 			# Only as tall as its shelves (video memory).
 			var image: Image = pages[p].get_region(Rect2i(0, 0, SHARED_SIDE, maxi(used[p], 1)))
 			var texture := ImageTexture.create_from_image(image)
-			TexturePage._images[texture] = image
+			# The page's CPU copy, for tests (`pixels_of`); a release build keeps none.
+			if OS.is_debug_build():
+				TexturePage._images[texture] = image
 			TexturePage.shared_pages.append(texture)
 			made.append(texture)
 		for i in _textures.size():

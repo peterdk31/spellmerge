@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ## layered body, a face of its own) keeps its art. Guards the win: every enemy kind of the game
 ## that has one body sprite and the shared face is drawn from one page.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const SharedPageTask := preload("res://core/loading/shared_page_task.gd")
 const ImpData: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
 const MaterializeScript := preload("res://gameplay/feel/spawn_motions/materialize.gd")
 
@@ -14,6 +15,10 @@ var _world: AiFixture
 
 
 func before_each() -> void:
+	# A kind's own page, as drawn with no shared pages (tests/core/test_shared_pages.gd has those; a
+	# test before this one may have built them, Flow's loading).
+	TexturePage.forget_shared()
+	SharedPageTask.built = false
 	_world = AiFixture.new(root)
 
 

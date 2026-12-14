@@ -147,15 +147,43 @@ static func share_decals(layout_root: Node) -> int:
 			if child.name != &"Floor" or node != layout_root:
 				stack.append(child)
 		var sprite := node as Sprite2D
-		if sprite == null or sprite.material != null or sprite.region_enabled or not TexturePage.is_shared(sprite.texture):
+		if sprite == null or sprite.material != null or sprite.use_parent_material or sprite.region_enabled or not TexturePage.is_shared(sprite.texture):
 			continue
-		if sprite.texture_repeat == CanvasItem.TEXTURE_REPEAT_ENABLED or sprite.texture_repeat == CanvasItem.TEXTURE_REPEAT_MIRROR:
+		# Drawn nearest (the project's default) and not repeated, its own or its parent's: a region of
+		# a page drawn so reads only its own pixels.
+		if sprite.texture_repeat != CanvasItem.TEXTURE_REPEAT_DISABLED and sprite.texture_repeat != CanvasItem.TEXTURE_REPEAT_PARENT_NODE:
+			continue
+		if sprite.texture_repeat == CanvasItem.TEXTURE_REPEAT_PARENT_NODE and _repeats(sprite):
+			continue
+		if not _nearest(sprite):
 			continue
 		var region: Texture2D = TexturePage.shared_of(sprite.texture)
 		if region != sprite.texture:
 			sprite.texture = region
 			changed += 1
 	return changed
+
+
+## Whether `item` is drawn with nearest filtering, its own or inherited (the project's default).
+static func _nearest(item: CanvasItem) -> bool:
+	var at: Node = item
+	while at is CanvasItem:
+		var filter: CanvasItem.TextureFilter = (at as CanvasItem).texture_filter
+		if filter != CanvasItem.TEXTURE_FILTER_PARENT_NODE:
+			return filter == CanvasItem.TEXTURE_FILTER_NEAREST
+		at = at.get_parent()
+	return true
+
+
+## Whether `item` inherits a repeated texture from a canvas item above it.
+static func _repeats(item: CanvasItem) -> bool:
+	var at: Node = item.get_parent()
+	while at is CanvasItem:
+		var repeat: CanvasItem.TextureRepeat = (at as CanvasItem).texture_repeat
+		if repeat != CanvasItem.TEXTURE_REPEAT_PARENT_NODE:
+			return repeat != CanvasItem.TEXTURE_REPEAT_DISABLED
+		at = at.get_parent()
+	return false
 
 
 ## Start drawing `room`'s ground mirrored by `mirror` (its `_key` `key`) on a worker thread, unless it

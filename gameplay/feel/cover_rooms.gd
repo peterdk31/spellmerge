@@ -30,7 +30,9 @@ extends Node2D
 ## world, `RectBuckets`), those a body walks, those stepped last frame (one stays stepped while it is
 ## shown), and those laid or shown since. A view that rests is told so once (`rest_with`); shown again
 ## while at rest, it is handed what it would have kept this frame first (`on_visibility`), so it draws
-## as if it had rested every frame. The floor's lights are written by the views shown alone.
+## as if it had rested every frame. A view switched off nearer than that rests too but one frame in
+## IDLE_EVERY (the performance pass of 2026-12-14). The floor's lights are written by the views shown
+## alone.
 ##
 ## Pure view: nothing here is the game's, and nothing here is read by the simulation.
 
@@ -50,6 +52,11 @@ const RectBuckets := preload("res://core/base/rect_buckets.gd")
 ## are shown again (`unseen_rooms.gd`'s MARGIN) and where cover gives off motes (`CoverMotes.VIEW_MARGIN`),
 ## so a view is stepped for many frames before it can be shown, and rests only out of sight (`step`).
 const REST_MARGIN: float = 640.0
+## A view switched off near the picture that no body walks is stepped one frame in this many, its turn
+## by its number, and rests between (the performance pass of 2026-12-14): nothing of it is drawn, its
+## motes owed are given off at its turn (`CoverMotes.give_off` keeps up to its LONGEST_FRAME, past
+## this many frames), and shown again it is handed what it kept as a far view is (`rest_with`).
+const IDLE_EVERY: int = 4
 
 ## The bus and the registry (Feel's).
 var events: EventsScript = null
@@ -81,6 +88,8 @@ var _waiting: Dictionary = {}
 var near: NearBodiesScript = null
 ## How many views (but the first) the last `step` walked (for tests).
 var walked_last: int = 0
+## `step`'s count, for the switched-off views' turns (`IDLE_EVERY`).
+var _beat: int = 0
 ## The views' layings counted (`flats_version`: each laying of a view adds one).
 var _flats_sum: int = 0
 ## The views' rooms by square of the world, for the views laid as `flats_version` was `_buckets_for`.
@@ -211,6 +220,7 @@ func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, 
 	_reach.sort(lead.found_bodies(), lead.found_count())
 	lead.walk_only(_reach.bodies, 0, _reach.counts[EventsScript.FIRST_ROOM])
 	lead.draw(now, pool, view, stirs_version, hand_stirs)
+	_beat += 1
 	_frame_now = now
 	_frame_stirs_version = stirs_version
 	_frame_hand_stirs = hand_stirs
@@ -224,7 +234,8 @@ func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, 
 		var number: int = _walked[at]
 		var other: CoverScript = _views[number]
 		if other.layout != null and not other.batches().is_empty():
-			if far.has_area() and _reach.counts[number] == 0 and other.rests_outside(far):
+			# Far off, or switched off near the picture but for its turn (`IDLE_EVERY`): it rests.
+			if _reach.counts[number] == 0 and ((far.has_area() and other.rests_outside(far)) or ((_beat + number) % IDLE_EVERY != 0 and other.rests_outside(Rect2()))):
 				other.rest_with(lead.bodies(), lead.body_count(), now, stirs_version, hand_stirs)
 				_resting[number] = 1
 				continue

@@ -331,6 +331,34 @@ func test_only_sources_near_the_view_give_off() -> void:
 		check(_at(motes, row).x < 700.0, "only the one in view gives off")
 
 
+## A frame walks only the sources near the views, found by square of the world (the performance pass
+## of 2026-12-14), never every one of the world; one far away is still born when read, so its start
+## and stop count from then, and comes near owing nothing from before.
+func test_a_far_source_is_not_walked_and_counts_from_when_it_was_read() -> void:
+	var near_look := _look(MoteSource.From.POINT, 60.0)
+	var far_look := _look(MoteSource.From.POINT, 60.0)
+	far_look.start = 0.5
+	far_look.stop = 1.0
+	_node(near_look, Vector2(100, 100))
+	_node(far_look, Vector2(9000, 100))
+	var sources := SourceMotesScript.new(table)
+	sources.take(tree)
+	var motes := _pool()
+	var now: float = _run(sources, motes, 0.6, 10.0, Rect2(0, 0, 640, 360))
+	var far_source: SourceMotesScript.Source = sources._sources[1]
+	check_equal(far_source.walked, -2, "the far source was never walked")
+	check(sources._sources[0].walked == sources._frame, "the near one is walked every frame")
+	check(is_equal_approx(far_source.born, 10.0), "but it was born on the first frame, as every source (%.3f)" % far_source.born)
+	far_source.owed = 0.9
+	# The view goes over it, past its start: it gives off its rate from there, owing nothing from before.
+	var before: int = motes.next_row()
+	now = _run(sources, motes, 0.3, now, Rect2(8800, 0, 640, 360))
+	var given: int = motes.next_row() - before
+	check(given >= 16 and given <= 20, "a third of a second's worth once near, after its start (%d)" % given)
+	now = _run(sources, motes, 0.5, now, Rect2(8800, 0, 640, 360))
+	check(motes.next_row() - before <= 26, "and nothing after its stop (%d)" % (motes.next_row() - before))
+
+
 func test_it_follows_the_tree_and_holds_no_node() -> void:
 	var sources := SourceMotesScript.new(table)
 	sources.watch(tree)

@@ -289,6 +289,12 @@ static func in_play(node: Node) -> bool:
 	return not _entering.is_empty() and _entering.has(node)
 
 
+## True when no node was added or taken out during these steps: `in_play` is then `is_inside_tree()`
+## (what the native target refresh asks, `ShotKernel.refresh_targets`).
+static func settled() -> bool:
+	return _entering.is_empty() and _leaving.is_empty()
+
+
 ## How many nodes were added during these steps (in play, not yet in the tree).
 static func entering() -> int:
 	return _entering.size()

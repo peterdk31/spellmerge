@@ -23,6 +23,7 @@ const MotePlaces := preload("res://gameplay/feel/mote_places.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const RectBuckets := preload("res://core/base/rect_buckets.gd")
 
 ## The longest frame it gives off for (s): a frame after a stall gives off no more.
 const LONGEST_FRAME: float = 0.1
@@ -52,9 +53,25 @@ class Source:
 	var follow: bool = false
 	var origin: Vector2 = Vector2.ZERO
 	var moved: Vector2 = Vector2.ZERO
+	## The frame (`give_off_in`'s count) it was last walked in: one not walked the frame before was out
+	## of every view then, and owes nothing.
+	var walked: int = -2
 
 
 var _sources: Array[Source] = []
+## The sources near the views, found without walking every one of the world (the performance pass
+## of 2026-12-14: a run's world holds every laid piece's sources): the fixed ones by square of the
+## world (`_buckets`, built again when a source comes or goes, `_changes`), and those that follow a
+## node or have no box (`_always`) walked every frame. A frame walks those, lowest first as `_sources`
+## lists them (`_near`), and each found far gives off nothing as before.
+var _changes: int = 0
+var _indexed: int = -1
+var _buckets: RectBuckets = RectBuckets.new()
+var _always: PackedInt32Array = PackedInt32Array()
+var _found: PackedInt32Array = PackedInt32Array()
+var _near: PackedInt32Array = PackedInt32Array()
+## `give_off_in`'s count (each source's `walked` is one of them).
+var _frame: int = 0
 ## Nodes that entered the group, read at the next frame (their mask's sprite, a sibling, may enter
 ## the tree after them): instance ids.
 var _pending: PackedInt64Array = PackedInt64Array()
@@ -103,6 +120,7 @@ func watch(tree: SceneTree) -> void:
 ## the last one is let go).
 func take(tree: SceneTree) -> void:
 	_sources.clear()
+	_changes += 1
 	_pending.clear()
 	_art_pixels.clear()
 	_art_colours.clear()
@@ -159,6 +177,7 @@ func read(node: Node) -> void:
 		for i in source.place.spots().size():
 			source.seeds.append(_rng.randf())
 	_sources.append(source)
+	_changes += 1
 
 
 ## Let go of `node`'s source, if it had one.
@@ -170,6 +189,7 @@ func remove(node: Node) -> void:
 	for i in _sources.size():
 		if _sources[i].node == id:
 			_sources.remove_at(i)
+			_changes += 1
 			return
 
 
@@ -194,35 +214,94 @@ func give_off_in(now: float, pool: MotesScript, seen: ViewBoxesScript, stand: Pl
 			if node != null and node.is_inside_tree():
 				read(node)
 	var standing: bool = stand != null and stand.begin(pool, now)
-	for source in _sources:
-		if source.born < 0.0:
-			source.born = now
-		if source.follow and not _follow(source):
-			continue
-		if pool == null or (not seen.is_empty() and not seen.intersects(Rect2(source.bounds.position + source.moved, source.bounds.size), VIEW_MARGIN)):
-			source.owed = 0.0
-			continue
-		var since: float = now - source.born
-		var look: MoteSource = source.look
-		if since < look.start or (look.stop > 0.0 and since >= look.stop):
-			source.owed = 0.0
-			continue
-		var k: int = pool.kind_index(look.kind)
-		if k < 0:
-			if not source.warned:
-				source.warned = true
-				push_warning("Mote source %s gives off nothing: '%s' is no mote kind (content/motes)." % [source.path, look.kind])
-			continue
-		if look.stand:
-			if standing:
-				_stand(source, k, since, stand)
-			continue
-		source.owed += look.rate * dt
-		while source.owed >= 1.0:
-			source.owed -= 1.0
-			_throw(source, k, pool)
+	_frame += 1
+	if pool == null or seen.is_empty():
+		for source in _sources:
+			_give_off_from(source, now, dt, pool, seen, standing, stand)
+	else:
+		var count: int = _near_sources(now, seen)
+		for at in count:
+			var source: Source = _sources[_near[at]]
+			if source.walked != _frame - 1:
+				# Out of every view the frame before (not walked): it owed nothing then.
+				source.owed = 0.0
+			_give_off_from(source, now, dt, pool, seen, standing, stand)
 	if standing:
 		stand.finish()
+
+
+## One source's frame (`give_off_in`): a source out of every view, not begun or past its end owes
+## nothing; else it gives off its rate's share, or places its standing mask.
+func _give_off_from(source: Source, now: float, dt: float, pool: MotesScript, seen: ViewBoxesScript, standing: bool, stand: PlacedMotesScript) -> void:
+	source.walked = _frame
+	if source.born < 0.0:
+		source.born = now
+	if source.follow and not _follow(source):
+		return
+	if pool == null or (not seen.is_empty() and not seen.intersects(Rect2(source.bounds.position + source.moved, source.bounds.size), VIEW_MARGIN)):
+		source.owed = 0.0
+		return
+	var since: float = now - source.born
+	var look: MoteSource = source.look
+	if since < look.start or (look.stop > 0.0 and since >= look.stop):
+		source.owed = 0.0
+		return
+	var k: int = pool.kind_index(look.kind)
+	if k < 0:
+		if not source.warned:
+			source.warned = true
+			push_warning("Mote source %s gives off nothing: '%s' is no mote kind (content/motes)." % [source.path, look.kind])
+		return
+	if look.stand:
+		if standing:
+			_stand(source, k, since, stand)
+		return
+	source.owed += look.rate * dt
+	while source.owed >= 1.0:
+		source.owed -= 1.0
+		_throw(source, k, pool)
+
+
+## The sources that may be near a view of `seen` (not empty) into `_near`, lowest first; how many.
+## A source read since the last frame is born now, as every source is the first frame it is walked.
+func _near_sources(now: float, seen: ViewBoxesScript) -> int:
+	if _indexed != _changes:
+		_indexed = _changes
+		var rects: Array[Rect2] = []
+		rects.resize(_sources.size())
+		_always.resize(0)
+		for i in _sources.size():
+			var source: Source = _sources[i]
+			if source.born < 0.0:
+				source.born = now
+			if source.follow or not source.bounds.has_area():
+				_always.append(i)
+			else:
+				rects[i] = source.bounds
+		_buckets.build(rects)
+	var reach := Rect2()
+	for k in seen.count:
+		var box: Rect2 = seen.boxes[k]
+		if box.has_area():
+			reach = box if not reach.has_area() else reach.merge(box)
+	# A pixel past the margin: the squares are asked of a box that holds every one the views meet.
+	var found: int = _buckets.find(reach.grow(VIEW_MARGIN + 1.0), _found)
+	# Both lists lowest first: merged in order.
+	var always: int = _always.size()
+	if _near.size() < found + always:
+		_near.resize(found + always)
+	var a: int = 0
+	var b: int = 0
+	var count: int = 0
+	while a < found or b < always:
+		if b >= always or (a < found and _found[a] < _always[b]):
+			_near[count] = _found[a]
+			a += 1
+		else:
+			_near[count] = _always[b]
+			b += 1
+		count += 1
+	return count
 
 
 ## How far a following source's node has gone since it was read; false when the node is gone (it

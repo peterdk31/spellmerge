@@ -13,6 +13,10 @@ extends Node
 ##   frame has spent less than `BUDGET_USEC` on them, so the pieces far off are drawn over the frames
 ##   after the start, long before a wizard can walk to them.
 ##
+## **A job a job hands over waits for the next frame** (the room-load hitches of 2026-12-14): a piece's
+## floor drawn in one frame and baked in the next (`ground/ground_layout.gd`), so the two never land in
+## one frame (on the web 3 to 7 ms and 2 to 14 ms of the game's thread). `finish` does them all.
+##
 ## A job may say when it is ready (`want`'s `ready`): one that is not (its piece's ground still being
 ## drawn on a worker thread, `ground/ground_drawings.gd`) waits in the second pass, which then does
 ## none of it rather than draw it on the game's thread; in the first it waits too while its piece is
@@ -70,6 +74,11 @@ var _jobs: Array[Callable] = []
 var _boxes: Array[Rect2] = []
 ## Each job's readiness (an empty Callable: always ready), by the same index.
 var _ready_of: Array[Callable] = []
+## By the same index: 1 for a job handed over during this frame's `step` (by a job it did), which waits
+## for the next.
+var _held: PackedByteArray = PackedByteArray()
+## True while `step` does its jobs.
+var _stepping: bool = false
 ## The pieces looked at ahead, by their number (`ahead`): an index into the arrays below.
 var _ahead_at: Dictionary = {}
 var _ahead_boxes: Array[Rect2] = []
@@ -114,6 +123,7 @@ func want(box: Rect2, job: Callable, ready: Callable = Callable()) -> void:
 	_jobs.append(job)
 	_boxes.append(box)
 	_ready_of.append(ready)
+	_held.append(1 if _stepping else 0)
 
 
 ## Piece `number` of this world, whose box in the world is `box`, has its looks prepared by `prepare`
@@ -245,11 +255,13 @@ func step(picture: Rect2) -> int:
 	if not picture.has_area():
 		return finish()
 	var began: int = Time.get_ticks_usec()
+	_held.fill(0)
+	_stepping = true
 	var ready: Rect2 = picture.grow_individual(picture.size.x * READY_MARGIN, picture.size.y * READY_MARGIN, picture.size.x * READY_MARGIN, picture.size.y * READY_MARGIN)
 	var count: int = 0
 	var at: int = 0
 	while at < _jobs.size():
-		if _boxes[at].intersects(ready, true) and ((not hidden and _boxes[at].intersects(picture, true)) or _is_ready(at)):
+		if _held[at] == 0 and _boxes[at].intersects(ready, true) and ((not hidden and _boxes[at].intersects(picture, true)) or _is_ready(at)):
 			_take(at)
 			count += 1
 		else:
@@ -261,6 +273,7 @@ func step(picture: Rect2) -> int:
 			break
 		_take(next)
 		count += 1
+	_stepping = false
 	done_later += count
 	return count
 
@@ -280,6 +293,7 @@ func drop_all() -> void:
 	_jobs.clear()
 	_boxes.clear()
 	_ready_of.clear()
+	_held.resize(0)
 	_ahead_at.clear()
 	_ahead_boxes.clear()
 	_ahead_prepare.clear()
@@ -290,15 +304,15 @@ func drop_all() -> void:
 	_point_count = 0
 
 
-## The ready waiting job whose piece's box is nearest `point` (the first handed over among equals);
-## -1 when none is ready.
+## The ready waiting job whose piece's box is nearest `point` (the first handed over among equals; none
+## handed over in this step); -1 when none is ready.
 func _nearest(point: Vector2) -> int:
 	var best: int = -1
 	var best_distance: float = INF
 	for at in _boxes.size():
 		var box: Rect2 = _boxes[at]
 		var distance: float = (point.clamp(box.position, box.end) - point).length_squared()
-		if distance < best_distance and _is_ready(at):
+		if distance < best_distance and _held[at] == 0 and _is_ready(at):
 			best_distance = distance
 			best = at
 	return best
@@ -315,6 +329,7 @@ func _take(at: int) -> void:
 	_jobs.remove_at(at)
 	_boxes.remove_at(at)
 	_ready_of.remove_at(at)
+	_held.remove_at(at)
 	_run(job)
 
 

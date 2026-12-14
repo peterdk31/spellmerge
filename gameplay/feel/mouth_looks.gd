@@ -268,7 +268,7 @@ func _read_if_changed(grid: RoomGrid) -> void:
 		_read_due = false
 		_read_key = key
 		_read_near = near_now
-		_reads_left = (grid.places() / NearPlacesScript.FAR_A_FRAME + 2) if _by_place() and grid != null else 1
+		_reads_left = (near_places.near.size() / NearPlacesScript.FAR_A_FRAME + 2) if _by_place() else 1
 	if _reads_left > 0:
 		_reads_left -= 1
 		read(grid)

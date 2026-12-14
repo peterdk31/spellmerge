@@ -294,7 +294,7 @@ func _see_if_changed(actor_table: ActorsScript, seats_here: int, grid: RoomGrid)
 		for w in _wizards:
 			_seen_at[w] = _wizard_at[w]
 			_seen_on[w] = _wizard_on[w]
-		_sees_left = (grid.places() / NearPlacesScript.FAR_A_FRAME + 2) if near_places != null and grid != null else 1
+		_sees_left = (near_places.near.size() / NearPlacesScript.FAR_A_FRAME + 2) if near_places != null else 1
 	if _sees_left > 0:
 		_sees_left -= 1
 		_see_mouths(false)

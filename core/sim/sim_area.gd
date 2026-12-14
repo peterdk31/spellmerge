@@ -122,7 +122,7 @@ func hands_views(call: Callable) -> SimArea:
 
 
 ## The area's views have back buffers (perf plan T4-11l, the Tick's threaded mode): `write` fills them
-## at the steps' end, on the tick's thread (`Tick._write_back_views`), and `trade` puts them in front
+## at the steps' end, on the tick's thread (`Tick._write_back_rows`), and `trade` puts them in front
 ## at the close in place of `hand_views` (the main thread, the tick's thread parked).
 func hands_back(write: Callable, trade: Callable) -> SimArea:
 	hand_back = write

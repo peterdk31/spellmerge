@@ -379,6 +379,17 @@ func test_a_back_view_traded_in_answers_as_a_hand_over() -> void:
 		if tick == 9:
 			_arena.cast(1, 0)
 		_arena.run(STEP)
+		if tick == 12:
+			# A close's second hand-over (a laying, an id born at the close): the front copied at once.
+			spells.hand_views()
+			_check_same(_answers(view, tags), _runtime_answers(tags), "handed over in front at tick %d" % tick)
+		if tick == 16:
+			# The runtime's arrays set anew (a run's start, a restore): both views told.
+			spells.view.link()
+		if tick == 19:
+			# A close that never came (its steps given up): a back view filled and not traded.
+			spells.hand_back_views()
+			_arena.run(STEP)
 		spells.hand_back_views()
 		spells.trade_views()
 		check(spells.view == view, "the same view object (tick %d)" % tick)

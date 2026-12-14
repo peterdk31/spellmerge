@@ -644,12 +644,13 @@ func _write_back_rows() -> void:
 	if not rows_on_steps or actors == null or actors.view == null or not actors.view.detached:
 		return
 	var since: int = _profile_now()
-	SimDoors.writing_back = true
 	for area: SimArea in _handing:
 		if area.hand_back.is_valid() and area.node != null and is_instance_valid(area.node):
+			# Only around the back buffer's own writer: R3's check stays on for everything else.
+			SimDoors.writing_back = true
 			area.hand_back.call()
+			SimDoors.writing_back = false
 	_back_count = Actor.write_back_views(actors, _back_ids, actors.open_ids(_back_ids), _back_bodies)
-	SimDoors.writing_back = false
 	back_rows_usec += _profile_now() - since
 	_rows_written_back = true
 

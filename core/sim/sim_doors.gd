@@ -144,7 +144,7 @@ static func called(door: StringName) -> bool:
 
 
 ## True while the tick's thread writes the views' back buffers at its steps' end (perf plan T4-11l,
-## `Tick._write_back_views`): no frame reads a back buffer, so a hand-over into one is not R3's.
+## `Tick._write_back_rows`): no frame reads a back buffer, so a hand-over into one is not R3's.
 static var writing_back: bool = false
 
 

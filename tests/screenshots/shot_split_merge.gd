@@ -16,8 +16,8 @@ const STEP: float = 1.5
 const EVERY: int = 6
 const COUNT: int = 12
 ## How far past each room's door the wizards stand. The one picture holds a party whose box, with the
-## camera margin, fits the widest zoom (1280 / 0.5 / 2 = 1280 px of world), so the pair must be
-## farther apart than that; 120 px past the doors left them 1072 px apart, and one picture held them.
+## camera margin, fits the widest zoom (1280 px of world), so the party's box must be wider than
+## 1280 - 96 = 1184 px; 120 px past the doors left them 1072 px apart, and one picture held them.
 const FAR: float = 300.0
 
 

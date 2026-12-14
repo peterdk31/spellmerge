@@ -38,6 +38,9 @@ const PASS_SETTERS: Dictionary[String, StringName] = {"spell-light": &"set_spell
 
 ## The rows' words for `--quality=` and each one's fixed "Effects" mode (`EffectsSetting`).
 const QUALITY_MODES: Dictionary[String, int] = {"low": EffectsSetting.LOW, "medium": EffectsSetting.MEDIUM, "high": EffectsSetting.HIGH}
+## `--quality=auto` (not among `each`): the effects at Auto, whose row follows this machine's frames
+## (effects_auto.gd), told in a `BENCH:` line as the scenario ends.
+const AUTO_MODE: String = "auto"
 
 
 ## The row each scenario's effects were drawn at, by label ("Low", "Medium", "High"; the shipped
@@ -106,7 +109,7 @@ static func quality_asked(args: PackedStringArray) -> PackedStringArray:
 			var asked: String = arg.trim_prefix("--quality=")
 			if asked == "each":
 				return PackedStringArray(QUALITY_MODES.keys())
-			if QUALITY_MODES.has(asked):
+			if QUALITY_MODES.has(asked) or asked == AUTO_MODE:
 				return PackedStringArray([asked])
 	return PackedStringArray(["high"])
 
@@ -125,15 +128,24 @@ static func with_quality(scenarios: Array[Dictionary], qualities: PackedStringAr
 	return out
 
 
+## As a scenario ends: the row Auto draws then, where it played at Auto (`--quality=auto`).
+func _scenario_ending() -> void:
+	if _feel == null or int(_feel.get(&"effects_mode")) != EffectsSetting.AUTO:
+		return
+	var drawn: int = int(((_feel.call(&"spectacle") as Object).get(&"quality") as Object).get(&"level"))
+	print("BENCH: play frames effects auto chose %s" % String(EffectsQualityScript.Level.keys()[drawn]).to_lower())
+
+
 ## The scenario's mote ring (the "Particles" setting) taken before its run starts, and the parts
 ## `--off=` names switched off (the developer's view's parts, else Feel's settings `spell-light`, `air`,
 ## `fog`: `set_spell_light`, `set_ambient_particles`, `set_fog`), to tell what each costs; the effects drawn
 ## at the scenario's fixed row (its "quality", `--quality=`: Feel's `set_effects_mode`,
-## gameplay/feel/effects_quality.gd; never Auto, whose row follows the machine), told in a `BENCH:` line.
+## gameplay/feel/effects_quality.gd; Auto only when asked, `--quality=auto`, its row told as it ends),
+## told in a `BENCH:` line.
 func _start_play(scenario: Dictionary) -> void:
 	var quality: String = String(scenario.get("quality", "high"))
 	if _feel != null and _feel.has_method(&"set_effects_mode"):
-		_feel.call(&"set_effects_mode", QUALITY_MODES.get(quality, EffectsSetting.HIGH))
+		_feel.call(&"set_effects_mode", EffectsSetting.AUTO if quality == AUTO_MODE else QUALITY_MODES.get(quality, EffectsSetting.HIGH))
 		var drawn: int = int(((_feel.call(&"spectacle") as Object).get(&"quality") as Object).get(&"level"))
 		effects_drawn[String(scenario["label"])] = String(EffectsQualityScript.Level.keys()[drawn]).capitalize()
 		print("BENCH: play frames %s: effects at %s" % [scenario["label"], String(EffectsQualityScript.Level.keys()[drawn]).to_lower()])

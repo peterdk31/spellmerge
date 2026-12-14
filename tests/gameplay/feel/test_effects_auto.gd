@@ -35,10 +35,34 @@ static func _flat(ms: float) -> Array:
 	return [ms, ms, ms]
 
 
-func test_the_targets_are_the_split_budgets() -> void:
+## 60 frames a second on both (the owner's choice of 2026-12-14, "Auto, target 60 fps"; the web's was
+## 33 ms, the split budget's, which keeps its own).
+func test_the_target_is_60_frames_a_second_on_both() -> void:
 	check_equal(EffectsAutoScript.new(false).target, SplitBudgetScript.DESKTOP_TARGET, "desktop: 16.7 ms")
-	check_equal(EffectsAutoScript.new(true).target, SplitBudgetScript.WEB_TARGET, "web: 33 ms")
+	check(is_equal_approx(EffectsAutoScript.new(true).target, 1.0 / 60.0), "web: 16.7 ms too")
+	check_equal(SplitBudgetScript.new(true).target, SplitBudgetScript.WEB_TARGET, "the split budget's web target kept")
 	check_equal(int(EffectsAutoScript.new(false).level), HIGH, "high at first")
+
+
+## The web's Auto (the owner, 2026-12-14, "Auto, target 60 fps"): High at first, a row down only once
+## the frames can't hold 60 for 2 s (25 ms frames, which the 33 ms target counted as fast), back up
+## once they hold it for 5 s, and no flicker at the edge: 60's frames with a hitch now and then, or a
+## 60 frame cap (the web's default), never drop a row.
+func test_the_webs_auto_steps_down_and_up_with_hysteresis() -> void:
+	var auto := EffectsAutoScript.new(true)
+	auto.set_floor(1.0 / 60.0)
+	var at_60: Array = _flat(16.9)
+	check(_play(auto, at_60, 30.0).is_empty(), "60 frames a second (capped): high for 30 s")
+	for k in 20:
+		_play(auto, at_60, 1.0)
+		check(not auto.step(0.05), "a hitch now and then: no change (%d)" % k)
+	check_equal(int(auto.level), HIGH, "still high")
+	var fight: Array = [14.0, 16.0, 25.0]
+	check(_play(auto, fight, 1.5).is_empty(), "40 frames a second for 1.5 s: not yet")
+	check(_play(auto, fight, 1.0) == [MEDIUM], "for 2 s: a row down")
+	check(_play(auto, fight, 4.0).is_empty(), "medium holds 60: it stays there a while (no flicker)")
+	check(_play(auto, _flat(14.0), 6.0) == [HIGH], "the fight over, 60 held at every row: back up after 5 s")
+	check(_play(auto, _flat(14.0), 30.0).is_empty(), "and stays")
 
 
 func test_slow_frames_step_down_a_row_at_a_time_and_fast_ones_back_up() -> void:

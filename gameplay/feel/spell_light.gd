@@ -49,9 +49,11 @@ extends Node
 ##   part of the world (`use_views`), side by side in the one texture. What reads the light by the screen
 ##   reads its own view's (`readers`, `view_readers.gd`: the first two views share an item told apart in
 ##   its shader, the third and fourth each draw a copy naming its view; `light_views.gdshaderinc`).
-## - **One pass, a pixel at a time** (the owner's one pass, 2026-11-22; docs/milestones/connected-biomes.md,
-##   "One pass"): at any size of picture the apply rect works its factor out at each pixel, from the
-##   grid (a few texels), with no read of the screen; no SubViewport works anything out for it.
+## - **At half the resolution** (the owner's choice of 2026-12-14, after the drawing audit, #1315): the
+##   factor the apply rect multiplies by is worked out from the grid into a half-resolution target a
+##   view (`targets`, light_targets.gd: a quarter of the pixels, the world on the same texels however
+##   the camera moves), and the apply rect reads it back whole, with no read of the screen: a light's
+##   pool steps by 2 px. Every number of the light's look is the factor's (`targets.material`).
 
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
@@ -60,6 +62,7 @@ const LightGridScript := preload("res://gameplay/feel/light_grid.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const InfusionTableScript := preload("res://core/spells/infusion_table.gd")
 const WarpLensScript := preload("res://gameplay/feel/warp_lens.gd")
+const LightTargetsScript := preload("res://gameplay/feel/light_targets.gd")
 const APPLY_SHADER: Shader = preload("res://gameplay/feel/light_apply.gdshader")
 ## The grid's cell by default (world px each way; LightGrid.CELLS the choices).
 const GRID_CELL: float = LightGridScript.CELL
@@ -164,6 +167,9 @@ var unseen: UnseenMaskScript = null
 ## What reads the light by the screen, drawn once a view (the apply rect and every item drawn with a
 ## reader's material; `view_readers.gd`). Read only.
 var readers: ViewReadersScript = ViewReadersScript.new()
+## Where the factor the apply rect multiplies by is worked out, at half the resolution, a target a view
+## (light_targets.gd); its `material` holds the light's look (the ambient, the bands, the tints). Read only.
+var targets: LightTargetsScript = LightTargetsScript.new()
 var _unseen_changes: int = -1
 ## The spots need writing again (one came or went), their rows as placed and how many, and the rows
 ## as moved this frame (`show_spots`; empty: as placed).
@@ -276,11 +282,12 @@ func _init(z: int) -> void:
 	material.shader = APPLY_SHADER
 	apply.material = material
 	add_child(apply)
+	add_child(targets)
 	readers.watch(material, null)
 	_set_apply(&"bands", bands)
 	_set_apply(&"lit_from", LIT_FROM)
 	_set_apply(&"bright_from", BRIGHT_FROM)
-	_bind(material)
+	_set_apply(GRID_TEXTURE, grid.texture)
 	_hand_globals()
 	readers.take(apply)
 
@@ -514,10 +521,15 @@ func set_grid_smooth(on: bool) -> void:
 ## The views the light follows from now on, a grid each (`views`, in the order the split screen lays
 ## them out, at most VIEWS_MOST; empty: the one picture, this node's viewport). The split's cheaper
 ## light (`extra_downscale` past DOWNSCALE, the budget's rung while frames run slow) draws every view's
-## grid in SPLIT_CHEAP_CELL cells. `void_view`: the equal split's void quarter is drawn too, one view
-## more than `views` (no grid: no light), with its own copy of each reader (`readers`, `ViewReaders.use`).
-func use_views(views: Array[Viewport], extra_downscale: int = DOWNSCALE, void_view: bool = false) -> void:
-	_void_view = void_view
+## grid in SPLIT_CHEAP_CELL cells. `void_view`: the equal split's void quarter, drawn too, one view
+## more than `views` (no grid: no light, only the room's dark), with its own copy of each reader
+## (`readers`, `ViewReaders.use`) and its own factor's target (`targets`); null: none.
+func use_views(views: Array[Viewport], extra_downscale: int = DOWNSCALE, void_view: Viewport = null) -> void:
+	_void_view = void_view != null
+	var factor_views: Array[Viewport] = views.slice(0, VIEWS_MOST)
+	if _void_view and views.size() > 1 and factor_views.size() < VIEWS_MOST:
+		factor_views.append(void_view)
+	targets.use_views(factor_views)
 	_cheap_split = views.size() > 1 and extra_downscale > DOWNSCALE
 	_use_cell()
 	if views.size() == _views.size():
@@ -533,9 +545,10 @@ func use_views(views: Array[Viewport], extra_downscale: int = DOWNSCALE, void_vi
 	follow()
 
 
-## The apply rect's uniform `uniform` set to `value` (and its views' materials').
+## The light's look's uniform `uniform` set to `value`: the factor's (`targets.material`), which the
+## apply rect reads back.
 func _set_apply(uniform: StringName, value: Variant) -> void:
-	ViewReadersScript.set_uniform(apply.material as ShaderMaterial, uniform, value)
+	targets.material.set_shader_parameter(uniform, value)
 
 
 ## The readers drawn in each view for the views now (and the void quarter's).

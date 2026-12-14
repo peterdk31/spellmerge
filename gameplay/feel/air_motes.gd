@@ -28,6 +28,11 @@ const VIEW_MARGIN: float = 32.0
 ## kind's average life): the dust never crowds out a fight's motes, whatever the "Particles"
 ## setting (Minimal's 2,048 rows: 256 of dust at most).
 const RING_SHARE: float = 0.125
+
+## PROTOTYPE (branch shots/air-dust-web, not for merging): the air's dust given off at these scales of
+## its ring share and its kinds' life, to compare the look. 1.0 each is the game as it plays.
+static var share_scale: float = 1.0
+static var life_scale: float = 1.0
 ## How many points a mote that must leave from outside every place tries (`give_off`'s `outside`).
 const OUTSIDE_TRIES: int = 4
 ## No rectangles: nothing inside a place counts as the void (`give_off`'s `shown_void`).
@@ -136,6 +141,7 @@ func give_off_in(now: float, pool: MotesScript, seen: ViewBoxesScript, bounds: R
 			_warned = true
 			push_warning("The room's air gives off nothing: '%s' is no mote kind (content/motes)." % look.kind)
 		return
+	share *= share_scale
 	var life: Vector2 = pool.kinds()[k].life
 	var most: float = float(pool.cap()) * share / maxf((life.x + life.y) * 0.5, 0.05)
 	_owed += minf(look.rate * area / RoomBase.AIR_AREA, most) * dt
@@ -155,7 +161,7 @@ func give_off_in(now: float, pool: MotesScript, seen: ViewBoxesScript, bounds: R
 		if not at.is_finite():
 			continue
 		var ramp: int = sources[_rng.randi() % sources.size()]
-		pool.throw_part(k, at, look.way, ramp, Color.WHITE, 1, look.reach, look.spread, 1.0, false, true, Vector2.ZERO, 1.0, 0, height)
+		pool.throw_part(k, at, look.way, ramp, Color.WHITE, 1, look.reach, look.spread, 1.0, false, true, Vector2.ZERO, life_scale, 0, height)
 		given_box = given_box.expand(at) if given > 0 else Rect2(at, Vector2.ZERO)
 		given += 1
 

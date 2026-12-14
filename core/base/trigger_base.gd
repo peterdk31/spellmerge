@@ -36,10 +36,10 @@ enum Event {
 	## toward that foe, and again after its wind-up while one is near (props W9b, owner 2026-11-12):
 	## a proximity fuse on a bolt, a mine on a rune. It is armed only once its caster has stepped
 	## away from the carrier (`SpellLasting._lc_near`; the owner, 2026-12-14), or at once on one that
-	## stays on its caster (`CarrierTraits.ATTACHED`). A ring round the point it is cast at (a
-	## `CarrierTraits.WAVE`, a pulse) has none: round its caster it is over before they could step out
-	## of it, and armed at once its payload, cast by its centre, would hit the caster standing there
-	## (a need reads only the carrier's tags, so a payload's pulse, cast away from its caster, too).
+	## stays on its caster (`CarrierTraits.ATTACHED`) and on a ring round the point it is cast at (a
+	## `CarrierTraits.WAVE`, a pulse: round its caster it is over before they could step out of it),
+	## `SpellLasting.NEAR_ARMED_AT_ONCE`. A pulse's payload is cast by its centre, so its bolt may hit
+	## a caster standing there, as a timer's does (the owner, 2026-12-14: "Arm at once on a pulse").
 	NEAR,
 	## While the carrier lives, any staff of its caster casts (its own staff too; a cast leaving,
 	## `Spells._leave`, where `cast_left` is sent): the payload fires from where the carrier is then
@@ -61,7 +61,7 @@ const NEEDS: Dictionary = {
 	Event.TIMER: {"any": CarrierTraits.DURATION},
 	Event.HURT: {"any": CarrierTraits.DURATION, "not": CarrierTraits.AIRBORNE},
 	Event.RECAST: {"any": CarrierTraits.DURATION},
-	Event.NEAR: {"any": CarrierTraits.DURATION, "not": CarrierTraits.WAVE},
+	Event.NEAR: {"any": CarrierTraits.DURATION},
 	Event.ANY_CAST: {"any": CarrierTraits.DURATION, "not": CarrierTraits.AIRBORNE},
 	Event.BLOCK: {"any": CarrierTraits.GUARD, "cards": [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT]},
 	Event.KILL: {"any": CarrierTraits.HIT, "or_cards": [ModifierBase.Behaviour.BLAST]},

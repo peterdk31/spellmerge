@@ -267,11 +267,36 @@ func test_on_a_swing_it_fires() -> void:
 	arena.free_all()
 
 
-## A ring round the point it is cast at (`CarrierTraits.WAVE`: a pulse) is over before its caster
-## could step out of it and arm it, and armed at once its bolt, cast by its centre, would hit the
-## caster standing there: On Near is listed as wasted on it (`TriggerBase.NEEDS`), as the builder
-## shows. On a rune it is kept, and a pulse it fires is no carrier of it.
-func test_on_a_pulse_it_is_wasted() -> void:
-	check(_staff(["on_near", "pulse", "bolt"]).wasted.has(0), "on near on a pulse is listed as wasted")
+## A ring round the point it is cast at (`CarrierTraits.WAVE`: a pulse) is armed from the start
+## (`SpellLasting.NEAR_ARMED_AT_ONCE`; the owner, 2026-12-14: "Arm at once on a pulse"): cast by its
+## caster it is round the caster's body, and over before they could step out of it. Its card is kept
+## there, as on a rune.
+func test_on_a_pulse_it_is_kept() -> void:
+	check(not _staff(["on_near", "pulse", "bolt"]).wasted.has(0), "on near on a pulse is kept")
 	check(not _staff(["on_near", "rune", "bolt"]).wasted.has(0), "on near on a rune is kept")
-	check(not _staff(["on_near", "bolt", "pulse"]).wasted.has(0), "on near on a bolt, its payload a pulse, is kept")
+
+
+## A pulse round its caster's body, a foe past its own ring: its bolt leaves at once, its caster
+## standing inside its arming distance. The bolt is cast by the pulse's centre (docs/CARRIERS.md,
+## the Pulse), so it may hit the caster standing there, as a timer's does (the owner, 2026-12-14).
+## A pulse alone sends nothing and hurts no one.
+func test_on_a_pulse_it_arms_at_once_and_its_bolt_may_hit_its_caster() -> void:
+	for with_near: bool in [true, false]:
+		var arena := ArenaScript.new(root)
+		var body: Node2D = arena.add_guard(0, Vector2.ZERO)
+		var health: float = arena.combat.health_of(body)
+		# Past the pulse's own ring (a pulse alone never touches it here), within its bolt's reach.
+		arena.add_imp(Vector2(0.0, 70.0), BIG)
+		arena.install_cards(0, 0, ["on_near", "pulse", "bolt"] if with_near else ["pulse"])
+		check(arena.cast(0, 0), "cast")
+		var most: int = 0
+		for i in 60:
+			arena.run(1.0 / 60.0)
+			most = maxi(most, arena.projectiles.get_count())
+		if with_near:
+			check(most >= 1, "a bolt left the pulse with its caster at its centre (%s shots at most)" % most)
+			check(arena.combat.health_of(body) < health, "and hit its caster standing there")
+		else:
+			check_equal(most, 0, "a pulse alone sends no bolt")
+			check_equal(arena.combat.health_of(body), health, "and hurts no one")
+		arena.free_all()

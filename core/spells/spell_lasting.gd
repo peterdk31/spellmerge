@@ -7,6 +7,12 @@ extends Object
 
 const Runtime := preload("res://core/spells/spells.gd")
 
+## The carriers whose `on near` is armed as it is cast (`_lc_join`), not once its caster has stepped
+## away (`_lc_near`): an attached one stays on its caster, and a wave (a pulse) is round the point it
+## is cast at, its caster's body when the caster casts it, and over before they could step out of
+## it (the owner, 2026-12-14: "Arm at once on a pulse"; its bolt may hit a caster standing there).
+const NEAR_ARMED_AT_ONCE: int = CarrierTraits.ATTACHED | CarrierTraits.WAVE
+
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
 const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_launches", &"_profiles", &"_lc_trigger", &"_lc_tag", &"_lc_kind", &"_lc_ref", &"_lc_seq", &"_lc_tied", &"_lc_left", &"_lc_clock", &"_lc_at", &"_lc_way", &"_lc_team", &"_lc_armed", &"_aim_dir", &"_aim_seen"]
@@ -53,10 +59,10 @@ func _lc_join(spell: CompiledSpell, tag: int, kind: int, ref: int, seq: int, tie
 				# arming distance (`_lc_near`; the owner, 2026-12-14), so a foe near the caster's
 				# hands does not set it off as it is cast. A carrier that stays on its caster
 				# (`CarrierTraits.ATTACHED`: a swing, a dash) is armed from the start: its caster
-				# never leaves it, so it would never fire.
+				# never leaves it, so it would never fire. So is a pulse (`NEAR_ARMED_AT_ONCE`).
 				var row: int = rt._lc_count - 1
 				_lc_clock[row] = 0.0
-				_lc_armed[row] = 1 if spell.has_trait(CarrierTraits.ATTACHED) else 0
+				_lc_armed[row] = 1 if spell.has_trait(NEAR_ARMED_AT_ONCE) else 0
 
 
 ## How many entries `_lc_join` lists for one carrier of `spell`: its triggers of
@@ -193,7 +199,8 @@ func _step_live(delta: float) -> void:
 ## arms, for good, the first time its caster's body (`get_anchor`, its centre) is farther from it
 ## than its reach or SpellLimits.NEAR_ARM_DISTANCE, whichever is less, or once that caster has no
 ## body (the owner, 2026-12-14: never set off at the caster's hands as it is cast; a rune at the
-## caster's feet arms as they step away). Armed, the
+## caster's feet arms as they step away; a carrier of NEAR_ARMED_AT_ONCE is armed from the start,
+## `_lc_join`). Armed, the
 ## nearest foe of its caster within its payload's reach sets it off, and its payload winds up and
 ## fires from the carrier toward that foe; it waits its interval (the payload's wind-up, the time over carried as a timer's) before it can
 ## fire again. With no foe near it looks again SpellLimits.NEAR_LOOK_AGAIN later (paced, never

@@ -14,7 +14,7 @@ extends RefCounted
 ##  - **uploads**: the pictures the game handed the GPU a frame and their bytes (TextureUpload, the
 ##    one way the game updates a texture it keeps writing);
 ##  - **video memory**: the renderer's count, the render targets the SubViewports hold by owner
-##    (`targets_held`: a floor's bake, a cached panel), the textures the tree names, and the rest
+##    (`targets_held`: a floor's bake, a cached panel; the bakes kept out of the tree, `kept_bakes`), the textures the tree names, and the rest
 ##    (content loaded and held outside the tree, by the registry above all: every room's ground art).
 ##
 ## `begin()` notes the upload counts; `report(tree, label, frames)` frames later prints
@@ -116,6 +116,10 @@ static func report(tree: SceneTree, label: String, frames: int) -> Dictionary:
 	var found_mb: float = _sum(found)
 	print("BENCH: gpu census %s video memory: %.1f MB (textures %.1f, buffers %.1f), %d SubViewports alive; textures by size: %s" % [label, video_mb, texture_mb, buffer_mb, viewports.size() - 1, by_size])
 	var held: Dictionary[String, float] = targets_held(viewports)
+	# The floors' bakes let go and kept out of the tree for a later bake (floor_bake.gd's pool): no
+	# node of the tree names them, but their targets hold their memory.
+	for sub: SubViewport in kept_bakes(root):
+		held["FloorBake kept"] = held.get("FloorBake kept", 0.0) + sub.size.x * sub.size.y * 8.0 / 1048576.0
 	var held_mb: float = _sum(held)
 	print("BENCH: gpu census %s render targets held: %.1f MB (%s)" % [label, held_mb, _top_float(held)])
 	print("BENCH: gpu census %s textures the tree names: %.1f MB; held outside the tree and its targets (content loaded: every room's ground art, the registry's; fonts; the renderer's own): %.1f MB" % [label, found_mb, maxf(texture_mb - held_mb - found_mb, 0.0)])
@@ -206,6 +210,16 @@ static func targets_held(viewports: Array[Node]) -> Dictionary[String, float]:
 		var key: String = _target_owner(sub)
 		held[key] = held.get(key, 0.0) + sub.size.x * sub.size.y * 8.0 / 1048576.0
 	return held
+
+
+## The floors' bake viewports kept out of the tree for a later bake (Feel's ground part's; none
+## without it).
+static func kept_bakes(root: Node) -> Array[SubViewport]:
+	var ground: Node = root.get_node_or_null("Feel/Ground")
+	var bake: Object = ground.get(&"bake") as Object if ground != null else null
+	if bake == null or not bake.has_method(&"kept_viewports"):
+		return []
+	return bake.call(&"kept_viewports")
 
 
 ## Whose `viewport` is: a floor's bake by its name (one a laid piece), any other by its name and its

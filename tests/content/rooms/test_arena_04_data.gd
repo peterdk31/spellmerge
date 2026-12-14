@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ## sarcophagi (each a low wall of the room's own `Walls`, drawn by a sprite of its box's size) with lit
 ## candles beside them.
 
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const RoomData := preload("res://content/rooms/crypt/arena_04.tres")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const Sarcophagus := preload("res://art/tilesets/crypt/sarcophagus@2x.svg")
@@ -25,7 +26,7 @@ var room_root: Node
 
 
 func before_each() -> void:
-	room_root = own((RoomData as RoomBase).scene.instantiate()) as Node
+	room_root = own(GroundArtScript.worn((RoomData as RoomBase).scene.instantiate(), root)) as Node
 
 
 func test_resource_has_an_id_a_scene_and_spawns() -> void:

@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ## every piece a biome lays, its walkways and seams too, that it draws no backdrop of its own. Which
 ## tile, torch or decal goes where is free to change.
 
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
@@ -26,7 +27,7 @@ func before_each() -> void:
 	templates = RoomScan.templates(registry)
 	layouts.clear()
 	for room in templates:
-		layouts[room.id] = own(room.scene.instantiate()) as Node
+		layouts[room.id] = own(GroundArtScript.worn(room.scene.instantiate(), root)) as Node
 
 
 func _layout(room: RoomBase) -> Node:
@@ -47,7 +48,7 @@ func test_no_biome_piece_draws_a_backdrop_of_its_own() -> void:
 	var pieces: Array[RoomBase] = RoomScan.biome_pieces(registry)
 	for piece: RoomBase in pieces:
 		walkways += int(piece.walkway)
-		var layout: Node = own(piece.scene.instantiate()) as Node
+		var layout: Node = own(GroundArtScript.worn(piece.scene.instantiate(), root)) as Node
 		check_equal(RoomScan.drawn_under_floor(layout), PackedStringArray(), "%s: nothing of its own is drawn under its slab" % piece.id)
 	check(pieces.size() - walkways >= 4 and walkways >= 2, "the biomes' rooms and walkways are found (%d, %d of them walkways)" % [pieces.size(), walkways])
 

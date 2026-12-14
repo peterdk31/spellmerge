@@ -75,6 +75,13 @@ static func wear_now(root: Node, registry: RegistryScript) -> void:
 			layer.texture = registry.art_take(paths[at])
 
 
+## `layout` dressed by `wear_now` with the registry under `tree_root` (its autoload), handed back (for
+## tests that read a room's layout as a laid piece shows it).
+static func worn(layout: Node, tree_root: Node) -> Node:
+	wear_now(layout, tree_root.get_node_or_null(^"/root/Registry") as RegistryScript)
+	return layout
+
+
 ## A layout's key: its ground scene's paths, the same for every piece of one template.
 static func key_of(paths: Dictionary) -> String:
 	var list: Array = paths.values()

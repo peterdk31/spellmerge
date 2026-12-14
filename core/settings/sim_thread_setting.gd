@@ -37,13 +37,14 @@ static func shown() -> bool:
 	return TickThread.available()
 
 
-## Whether the game asked for the thread as it started: the argument, else the settings file, read the first
+## Whether the game asked for the thread as it started: the argument, else the settings file (off under
+## a test script, `CommandLine.scripted`: the game's default is for players), read the first
 ## time it is asked and never again (a choice made since takes hold at the next start). Always
 ## false where the thread is not `shown`.
 static func at_start() -> bool:
 	if not _read:
 		_read = true
-		_on = shown() and chosen(CommandLine.user_arguments(), saved(SettingsFile.new()))
+		_on = shown() and start_choice(CommandLine.user_arguments(), CommandLine.scripted(), saved(SettingsFile.new()))
 	return _on
 
 
@@ -52,6 +53,13 @@ static func at_start() -> bool:
 static func take(on: bool) -> void:
 	_read = true
 	_on = on and shown()
+
+
+## The choice at a start: the arguments `args`, else the saved choice `saved_on`, but under a test
+## script (`under_script`: a smoke, a benchmark's script, a tool) one thread: what it measures and
+## checks stays as it was, and it settles and ends no thread it did not ask for.
+static func start_choice(args: PackedStringArray, under_script: bool, saved_on: bool) -> bool:
+	return chosen(args, false if under_script else saved_on)
 
 
 ## The choice the arguments `args` and the saved choice `saved_on` make together: the last

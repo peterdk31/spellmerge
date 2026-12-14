@@ -63,6 +63,7 @@ const SIGNAL_OF: Dictionary = {
 	"SplitScreen": &"split_screen_changed",
 	"TextSize": &"text_size_changed",
 	"Effects": &"effects_changed",
+	"FrameCap": &"frame_cap_changed",
 	"DamageNumbers": &"damage_numbers_changed",
 	"FloorMarks": &"floor_marks_changed",
 	"EnemyTelegraphs": &"enemy_telegraphs_changed",
@@ -82,7 +83,7 @@ const SIGNAL_OF: Dictionary = {
 const TAB_ORDER: Array[String] = ["Graphics", "Performance", "Audio", "Interface", "Gameplay"]
 ## Each Settings tab's rows, in order.
 const TAB_ROWS: Dictionary = {
-	"Graphics": ["Fullscreen", "Effects", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks"],
+	"Graphics": ["Fullscreen", "Effects", "FrameCap", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks"],
 	# "SimThread": a build with threads (the desktop's and the web's): never made without them.
 	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
@@ -1077,7 +1078,8 @@ func test_the_greyed_rows_stay_greyed_and_skipped_after_a_tab_switch() -> void:
 	_do(0, &"page_prev")
 	for row in NEED_LIGHT:
 		check(_menu().button(row).disabled, "%s still greyed back on Graphics" % row)
-	# The tab's first row (Fullscreen), then Effects, then Dynamic lighting.
+	# The tab's first row (Fullscreen), then Effects, Frame rate, then Dynamic lighting.
+	_do(0, &"move_down")
 	_do(0, &"move_down")
 	_do(0, &"move_down")
 	_do(0, &"move_down")
@@ -1359,6 +1361,40 @@ func test_a_saved_text_size_not_known_loads_as_normal() -> void:
 	SettingsFile.new(SAVE_PATH).set_setting(TextSize.KEY, 7)
 	_setup(1)
 	check_equal(int(_menu().get("text_size")), TextSize.NORMAL, "an unknown saved size: Normal")
+
+
+# --- Frame rate ------------------------------------------------------------------------------
+# "Frame rate: 60" on the web and "Display" on the desktop by default (the owner, 2026-12-14), never
+# sent when bound (core/display applied the saved one as the game started); accept steps through 60,
+# 120 and Display, each sent and saved; a later menu shows the saved one.
+
+
+func test_frame_rate_shows_this_builds_default_and_sends_nothing_when_bound() -> void:
+	_settings()
+	var expected: int = FrameCap.default_for(OS.has_feature("web"))
+	check_equal(int(_menu().get("frame_cap")), expected, "this build's default")
+	check(_text_of("FrameCap").ends_with("Frame rate: " + FrameCap.word_of(expected)), "shown: %s" % _text_of("FrameCap"))
+	check((_heard["FrameCap"] as Array).is_empty(), "nothing sent when bound")
+	check_equal(_menu().button("FrameCap").call("choices"), FrameCap.WORDS, "its modes")
+
+
+func test_frame_rate_steps_through_every_mode_saved_and_sent() -> void:
+	_settings()
+	var sent: Array = []
+	var mode: int = int(_menu().get("frame_cap"))
+	for step in FrameCap.WORDS.size():
+		mode = (mode + 1) % FrameCap.WORDS.size()
+		_press(0, "FrameCap")
+		sent.append(mode)
+		check(_text_of("FrameCap").ends_with("Frame rate: " + FrameCap.word_of(mode)), "accept: %s" % _text_of("FrameCap"))
+		check(_heard["FrameCap"] == sent, "core/display is told, got %s" % [_heard["FrameCap"]])
+		check_equal(int(SettingsFile.new(SAVE_PATH).get_setting(FrameCap.KEY, -1)), mode, "the save remembers %s" % FrameCap.word_of(mode))
+
+
+func test_a_later_menu_shows_the_saved_frame_rate() -> void:
+	SettingsFile.new(SAVE_PATH).set_setting(FrameCap.KEY, FrameCap.CAP_120)
+	_setup(1)
+	check_equal(int(_menu().get("frame_cap")), FrameCap.CAP_120, "a later menu starts with 120")
 
 
 # --- Effects ---------------------------------------------------------------------------------

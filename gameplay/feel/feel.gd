@@ -1519,7 +1519,7 @@ func step(real_delta: float) -> void:
 			for seat in split_screen.seat_darkness.size():
 				split_screen.seat_darkness[seat] = _view_fades.darkness[seat]
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
-		_spectacle.set_void_blank(split_screen.void_rect())
+		_spectacle.set_void_blank(split_screen.void_rect(), split_screen.void_view())
 		_job_view._tell_hud_corners()
 		_spectacle.set_split(split_screen.views(), split_screen.mote_share(), split_screen.light_downscale())
 	if _view_fades != null:

@@ -138,3 +138,17 @@ func test_its_thickness_shows_as_its_rect_does() -> void:
 	mist.use(RoomMist.new())
 	root.remove_child(mist)
 	check(not mist.density_shown, "taken out of the tree: not drawn")
+
+
+## The mist's rect reads its view's target by four fetches filtered by hand, kept inside the target
+## (the renderers' rule), not through the sampler: a sampled read of the whole picture cost several
+## times as much on the web's software renderer (#1321). The same soft read, within a level.
+func test_the_rect_reads_its_target_by_fetches_kept_inside_it() -> void:
+	var code: String = MistScript.SHADER.code
+	check(not code.contains("textureLod(") and not code.contains("texture("), "no sampled read")
+	check_equal(code.count("texelFetch(target,"), 4, "four fetches")
+	check(code.contains("ivec2 last = ivec2(round(1.0 / max(at.zw, vec2(1.0e-6)))) - ivec2(1);"), "the target's last texel")
+	check(code.contains("ivec2 lo = clamp(ivec2(corner), ivec2(0), last);") and code.contains("ivec2 hi = clamp(ivec2(corner) + ivec2(1), ivec2(0), last);"), "each kept inside it, as the sampler's edge clamp")
+	check(code.contains("vec2 from = half_px + at.xy - 0.5;"), "weighed between the texels' middles, as a linear filter is")
+	for k in MistTargetsScript.VIEWS_MOST:
+		check(code.contains("mist_read(mist_target_%d, mist_target_at_%d, half_px)" % [k, k]), "view %d's target" % k)

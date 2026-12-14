@@ -54,6 +54,7 @@ extends "res://bench/stress_runner.gd"
 ##
 ## Started by `biome_frames.gd` (it needs a window: a GPU, or `xvfb-run`, where llvmpipe draws).
 
+const SharedPageTaskScript := preload("res://core/loading/shared_page_task.gd")
 const DrawCensusScript := preload("res://bench/draw_census.gd")
 const GpuCensusScript := preload("res://bench/gpu_census.gd")
 const CullCensusScript := preload("res://bench/cull_census.gd")
@@ -178,6 +179,9 @@ static func scenario_rows() -> Array[Dictionary]:
 
 func _start_play(scenario: Dictionary) -> void:
 	_frames_service = get_tree().root.get_node_or_null("Frames")
+	# What the loading screen builds before a player's first play (a scripted run has none): the
+	# bodies' shared texture pages, so the frames are drawn as a player's are.
+	SharedPageTaskScript.build_now(get_tree().root)
 	_spot_turn = 0
 	_replay_seed = int(scenario.get("seed", SEEDS[0]))
 	if _feel != null and _feel.has_method(&"set_split_mode"):

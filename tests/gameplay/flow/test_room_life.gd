@@ -566,6 +566,10 @@ func test_the_native_wake_is_the_gdscripts() -> void:
 	var other := own(preload("res://core/projectiles/projectile_manager.gd").new()) as Node
 	var kept: Node = bodies[0].projectiles
 	var still_kept: PackedByteArray = actors.still.duplicate()
+	var homes_kept: PackedInt32Array = actors.get(&"_home_seat").duplicate()
+	var looks_kept: Array = []
+	for body in bodies:
+		looks_kept.append([body.place(), body.idle_team, body.home_controller, body.controller])
 	var counts := PackedInt32Array()
 	counts.resize(life.awake.size())
 	var driver := own(ActorController.new()) as ActorController
@@ -585,6 +589,12 @@ func test_the_native_wake_is_the_gdscripts() -> void:
 			bodies[at].set_place(point)
 			actors.still[bodies[at].id] = 1 if rng.randf() < 0.4 else 0
 			bodies[at].set(&"_dying", rng.randf() < 0.15)
+			bodies[at].set(&"_leaving", rng.randf() < 0.1)
+			if actors.seat_of(bodies[at].id) == ActorsScript.NONE:
+				# A body a seat owns but does not drive (a possessed foe's own) never rests.
+				var homes: PackedInt32Array = actors.get(&"_home_seat")
+				homes[bodies[at].id] = 2 if rng.randf() < 0.2 else ActorsScript.NONE
+				actors.set(&"_home_seat", homes)
 			if actors.seat_of(bodies[at].id) == ActorsScript.NONE:
 				# A prop of no team, one of the enemies by itself, or one an enemy's controller drives.
 				var roll: float = rng.randf()
@@ -616,14 +626,17 @@ func test_the_native_wake_is_the_gdscripts() -> void:
 		woke_some += (seen[0][1] as PackedInt32Array).size()
 		strayed += 1 if seen[0][2] else 0
 	check(woke_some >= 60 and strayed > 0 and strayed < 40, "places woken (%d) and bodies that may rest found in some rounds (%d of 40)" % [woke_some, strayed])
-	for body in bodies:
+	for at in bodies.size():
+		var body: Actor = bodies[at]
 		body.set(&"_dying", false)
-		if actors.seat_of(body.id) == ActorsScript.NONE:
-			body.idle_team = ActorsScript.TEAM_WORLD
-			body.home_controller = null
-			body.controller = null
+		body.set(&"_leaving", false)
+		body.set_place(looks_kept[at][0])
+		body.idle_team = looks_kept[at][1]
+		body.home_controller = looks_kept[at][2]
+		body.controller = looks_kept[at][3]
 	bodies[0].projectiles = kept
 	actors.still = still_kept
+	actors.set(&"_home_seat", homes_kept)
 	_ticks(1)
 
 

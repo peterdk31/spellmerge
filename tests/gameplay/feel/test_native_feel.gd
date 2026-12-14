@@ -298,6 +298,7 @@ func test_the_kernel_walks_the_cover_as_the_gdscript_does() -> void:
 	if NativeScript.ground_kernel() == null:
 		check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "SPELLMERGE_NATIVE=required, but the native module is not loaded")
 		return
+	check(NativeScript.ground_kernel().has_method(&"cover_walk"), "the module walks the cover (a library built before cover_walk compares nothing)")
 	var layout := CoverLayout.new()
 	layout.origin = Vector2(37.5, -20.25)
 	layout.columns = 13

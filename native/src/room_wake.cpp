@@ -115,7 +115,11 @@ Vector3i BodyKernel::wake_bodies(Object *table, const PackedInt32Array &ids, int
 				keeps = !is_still && team != team_world;
 			}
 			if (keeps) {
-				ERR_FAIL_COND_V_MSG(woke >= woken_room, refused, "BodyKernel.wake_bodies: the woken list is full");
+				if (woke >= woken_room) {
+					// No room left to list it (never, as a place wakes once and the list holds every
+					// place): handed back as a body GDScript takes, the pass so far kept.
+					return Vector3i((int32_t)n, (int32_t)woke, strays ? 1 : 0);
+				}
 				awake_out[place] = 1;
 				woken_out[woke] = (int32_t)place;
 				woke++;

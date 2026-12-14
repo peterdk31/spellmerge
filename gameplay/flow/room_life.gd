@@ -185,8 +185,6 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: Pac
 	# `in_play` is then `is_inside_tree()`), `BodyKernel.wake_bodies`, which hands back each body whose
 	# place GDScript finds (`ASK_GDSCRIPT`) for `_wake_one`, else `_wake_one` for each.
 	var kernel: Object = WallSlide.kernel() if TreeLater.settled() else null
-	if kernel != null and not kernel.has_method(&"wake_bodies"):
-		kernel = null
 	var next: int = 0
 	while next < count:
 		if kernel != null:

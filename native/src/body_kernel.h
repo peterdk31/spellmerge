@@ -110,7 +110,7 @@ public:
 	// `woke`). The actor table `table`'s nodes, `still`, seats and home seats read through its members;
 	// `team_world` and `none` its numbers. x: where it stopped (`count`, or a body whose place is
 	// `ASK_GDSCRIPT`, handed back); y: `woke` after; z: `strays` after (1 or 0). x is -1, logged, with
-	// nothing written, when the arrays do not fit: the caller runs the GDScript.
+	// nothing written, when the arrays do not fit (checked before the first body): the caller runs the GDScript.
 	Vector3i wake_bodies(Object *table, const PackedInt32Array &ids, int64_t from, int64_t count, const PackedInt32Array &places,
 			const PackedInt32Array &counts, int64_t unlay_ticks, bool strays, const PackedByteArray &awake, const PackedInt32Array &woken, int64_t woke,
 			int64_t team_world, int64_t none) const;

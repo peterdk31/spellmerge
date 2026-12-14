@@ -99,8 +99,10 @@ const NEVER: float = -1.0e6
 ## `found_box` with no body found.
 const EVERYWHERE: Rect2 = Rect2(-1.0e9, -1.0e9, 2.0e9, 2.0e9)
 const NOWHERE: Rect2 = Rect2(1.0e9, 1.0e9, 0.0, 0.0)
-## The native module's `GroundKernel`, shared by every view for its walk (`_walk_bodies`), or null.
-static var _walk_kernel: Object = _native_walk()
+## The native module's `GroundKernel`, shared by every view for its walk (`_walk_bodies`), or null
+## (no module, or switched off by a test: `use_native_walk`); `_walk_made` the one made, kept.
+static var _walk_made: Object = _native_walk()
+static var _walk_kernel: Object = _walk_made
 
 
 ## The bus and the registry (a test's own view's; null for Feel's views, which `cover_rooms.gd` hands
@@ -693,7 +695,8 @@ func _let_walk_go() -> void:
 
 ## The covered cells under `count` of `bodies` from `start` (their `FOOTPRINT`), walked at `now`; the
 ## grid marked to be handed over when one was. In one native call where the module is loaded
-## (`GroundKernel.cover_walk`, native/src/cover_walk.cpp: the same pixels), else `gd_walk_bodies`.
+## (`GroundKernel.cover_walk`, native/src/cover_walk.cpp, the twin of `gd_walk_bodies`: the same
+## pixels), else `gd_walk_bodies`.
 func _walk_bodies(bodies: PackedVector2Array, start: int, count: int, now: float) -> void:
 	if _walk_kernel != null:
 		var walked: int = _walk_kernel.call(&"cover_walk", bodies, start, count, now, walk_low(), walk_high(), FOOTPRINT, layout.cells, layout.columns, layout.rows, layout.origin, float(CoverLayout.CELL), _times)
@@ -707,7 +710,7 @@ func _walk_bodies(bodies: PackedVector2Array, start: int, count: int, now: float
 ## Whether the views walk their cells in the native module (`_walk_bodies`): on where it is loaded; a
 ## test switches it to compare the two.
 static func use_native_walk(on: bool) -> void:
-	_walk_kernel = _native_walk() if on else null
+	_walk_kernel = _walk_made if on else null
 
 
 static func _native_walk() -> Object:

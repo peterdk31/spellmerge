@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // `GroundKernel.cover_walk`: the ground cover's cells walked by the bodies near it (the run's frame,
-// 2026-12-14), `Cover._walk_bodies` (gameplay/feel/cover.gd, the reference and the fallback) in one
+// 2026-12-14), `Cover.gd_walk_bodies` (gameplay/feel/cover.gd, the reference and the fallback) in one
 // call: each body in reach of the layout's cells, each foot of its footprint on a covered cell, that
 // cell's time (`_times`' first channel) set to Feel's clock. View only: the image's pixels are read and
 // written by the engine's own `get_pixel` and `set_pixel`, as the GDScript does, so the bytes are the
@@ -39,9 +39,15 @@ int64_t GroundKernel::cover_walk(const PackedVector2Array &bodies, int64_t start
 		for (int64_t f = 0; f < n_feet; f++) {
 			// `CoverLayout.cell_of(body + foot)`: the point in single precision, the cell in double.
 			const Vector2 point = body + feet[f];
-			const int64_t x = (int64_t)std::floor(((double)point.x - (double)origin.x) / cell);
-			const int64_t y = (int64_t)std::floor(((double)point.y - (double)origin.y) / cell);
-			if (x < 0 || y < 0 || x >= columns || y >= rows || covered[y * columns + x] == 0) {
+			const double fx = std::floor(((double)point.x - (double)origin.x) / cell);
+			const double fy = std::floor(((double)point.y - (double)origin.y) / cell);
+			// Off the cells (NaN too) before the floors are made whole numbers, as `cell_of`'s are.
+			if (!(fx >= 0.0 && fy >= 0.0 && fx < (double)columns && fy < (double)rows)) {
+				continue;
+			}
+			const int64_t x = (int64_t)fx;
+			const int64_t y = (int64_t)fy;
+			if (covered[y * columns + x] == 0) {
 				continue;
 			}
 			Color time = times->get_pixel((int32_t)x, (int32_t)y);

@@ -2579,7 +2579,7 @@ func _gather_party() -> int:
 	if _party_points.size() < count:
 		_party_points.resize(count)
 	var kernel: Object = WallSlide.kernel()
-	if kernel != null and kernel.has_method(&"party_points"):
+	if kernel != null:
 		var found: int = kernel.call(&"party_points", actors, _ids_scratch, count, _world_inv, _party_points, ActorsScript.FLAG_BODY, ActorsScript.NONE, ActorsScript.TEAM_WIZARDS)
 		if found >= 0:
 			return found

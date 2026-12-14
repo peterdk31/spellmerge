@@ -155,7 +155,7 @@ func test_a_lit_only_kind_tells_the_shader_and_reads_the_light_it_is_handed() ->
 	check(motes.shader_parameter(&"light_on") != true, "none again: not drawn")
 	var code: String = FileAccess.get_file_as_string("res://gameplay/feel/mote.gdshader")
 	var views: String = FileAccess.get_file_as_string("res://gameplay/feel/light_views.gdshaderinc")
-	check(code.contains("#include \"res://gameplay/feel/light_views.gdshaderinc\"") and code.contains("view_light(m_world)") and views.contains("grid_light(light_view, world)"), "the shader reads the light where each lit-only mote is (its view's grid, light_views.gdshaderinc)")
+	check(code.contains("#include \"res://gameplay/feel/light_views.gdshaderinc\"") and code.contains("m_shine = VERTEX_VIEW_LIGHT(seen)") and views.contains("grid_light(light_view_of(CANVAS_MATRIX, SCREEN_MATRIX), world)"), "the shader reads the light where each lit-only mote is, once at its vertex (its view's grid, light_views.gdshaderinc)")
 	check(code.contains("texelFetch(kind_table, ivec2(3, k), 0)"), "and knows a lit-only kind by its row's light texel")
 
 

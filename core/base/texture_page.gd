@@ -87,6 +87,14 @@ static func tinted_of(texture: Texture2D, tint: Color) -> Texture2D:
 	return by_tint.get(tint, null) as Texture2D
 
 
+## How many textures (and tinted copies) are on the shared pages.
+static func shared_count() -> int:
+	var count: int = _shared.size()
+	for by_tint: Dictionary in _tinted.values():
+		count += by_tint.size()
+	return count
+
+
 ## Whether `texture` is on the shared pages.
 static func is_shared(texture: Texture2D) -> bool:
 	return texture != null and _shared.has(_source.get(texture, texture) as Texture2D)

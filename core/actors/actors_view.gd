@@ -24,7 +24,9 @@ extends RefCounted
 ## snapshot restored). Not state (core/sim/README.md): the table's DERIVED `view`.
 ##
 ## A place here is the row's (`Actors.places`): where the steps left the body. `place_of(node)`
-## gives it for the body an open id of this table keeps, else the node's own place (where
+## gives where it is drawn (`drawn`, core/actors/drawn_places.gd: between its last two ticks' rows,
+## the row itself while a tick closes) for the body an open id of this table keeps, else the node's
+## own place (where
 ## `Actor.place_of` reads the row of whichever table the body holds: the same in a game). What a view reads of
 ## a body past its node (`node_of`: its aim, its health, its look) is the body's own (T4-10d).
 
@@ -55,6 +57,8 @@ var _seat_home: PackedInt32Array
 var places: PackedVector2Array
 var radii: PackedFloat32Array
 var body_flags: PackedByteArray
+## Where each body is drawn between ticks (the Tick's `turn` at a close, `follow` at a frame).
+var drawn: DrawnPlaces = DrawnPlaces.new()
 ## The table's numbers (`Actors._high`, `_count`) as the last copy held them: read only detached.
 var _high: int = 0
 var _count: int = 0
@@ -212,11 +216,12 @@ func node_of(id: int) -> Node:
 	return instance_from_id(_node[id]) as Node
 
 
-## Where `node` stands for a view (global, room pixels): its row here when it is the body an open
-## id keeps, else its node's place (a plain body, a node no actor is). `Actors.place_of` for the
-## views; it counts nothing (`Actors.node_places_read` is the simulation's).
+## Where `node` is drawn for a view (global, room pixels): for the body an open id keeps, its drawn
+## place (`drawn`: between its last two ticks' rows in a frame, its row while a tick closes; its row
+## where it was not turned for its node or moved since), else its node's place (a plain body, a node no actor is).
+## `Actors.place_of` for the views; it counts nothing (`Actors.node_places_read` is the simulation's).
 func place_of(node: Node2D) -> Vector2:
 	var id: Variant = node.get(&"id")
 	if typeof(id) == TYPE_INT and int(id) >= 0 and int(id) < Table.ACTORS and _open[id] == Table.OPEN and _node[id] == node.get_instance_id() and body_flags[id] & Table.FLAG_BODY != 0:
-		return places[id]
+		return drawn.drawn_of(id, _node[id], places[id])
 	return node.global_position

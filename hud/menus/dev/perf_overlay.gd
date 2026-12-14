@@ -9,7 +9,13 @@ extends CanvasLayer
 ##   the frame rate; the frame's mean and worst ms; the process ms (every script's `_process`) and
 ##   the measures the areas name to the developer's view (`DevView`: the Tick's steps, "Sim"; Feel's
 ##   step, "Feel"); the renderer's CPU ms and the GPU's where Godot reports it (never on the web);
-##   the draw calls, primitives and canvas items of the last frame; the nodes; the video memory.
+##   the draw calls, primitives and canvas items of the last frame; the nodes; the video memory; the
+##   share of frames that ran 0, 1, 2 and 3 or more physics steps (each a simulation tick).
+## - **The frame graph** (`frame_graph.gd`; the owner, 2026-12-14, on frame pacing), beside the
+##   readout: the last 120 frames as bars, each as tall as its ms and coloured by the ticks it ran, so a stutter
+##   is seen as it happens.
+## - **F4**, while it is shown: bodies drawn between ticks on or off (`DrawnPlaces.between`,
+##   core/actors/drawn_places.gd), to see the difference; written under the graph.
 ## - **The switches**, while it is shown: the number keys 1 to 9, 0, minus and equals (or the
 ##   keypad's) switch the developer's view's parts in their order (`DevView.parts()`: Feel's light
 ##   pass, shadows, dark, motes, mist, the whole spectacle, cover, ground, floor bakes, particles,
@@ -20,6 +26,8 @@ extends CanvasLayer
 ## engine's monitors and a clock of its own.
 
 const TOGGLE_KEY: Key = KEY_F3
+const BETWEEN_KEY: Key = KEY_F4
+const FrameGraph := preload("res://hud/menus/dev/frame_graph.gd")
 const ALL_ON_KEY: Key = KEY_BACKSPACE
 ## The parts' keys in order, and the keypad's alike.
 const PART_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL]
@@ -32,6 +40,8 @@ const OUTLINE: int = 2
 const MARGIN: Vector2 = Vector2(4.0, 40.0)
 const SHADE: Color = Color(0.0, 0.0, 0.0, 0.6)
 const LAYER: int = 127
+## Pixels between the text and the frame graph beside it.
+const GRAPH_GAP: float = 6.0
 
 ## The developer's view it works (the game's; a test hands its own).
 var view: DevView = null
@@ -44,6 +54,11 @@ var readout: Dictionary = {}
 var _root: Control = null
 var _shade: ColorRect = null
 var _label: Label = null
+var _graph: FrameGraph = null
+## The physics steps run since the last drawn frame (each a tick of the simulation).
+var _steps: int = 0
+## By steps a frame (0, 1, 2, 3 or more): the window's frames.
+var _by_steps: PackedInt32Array = [0, 0, 0, 0]
 ## The window's sums since it began: its frames and seconds, the frames' ms summed and the worst,
 ## the process ms, the renderer's CPU and GPU ms summed.
 var _frames: int = 0
@@ -84,6 +99,9 @@ func _ready() -> void:
 	_label.position = MARGIN
 	_label.resized.connect(_fit_shade)
 	_root.add_child(_label)
+	_graph = FrameGraph.new()
+	_graph.name = "FrameGraph"
+	_root.add_child(_graph)
 	view.part_changed.connect(_on_part_changed)
 	_apply_shown()
 
@@ -117,6 +135,10 @@ func press(keycode: Key) -> bool:
 	if keycode == ALL_ON_KEY:
 		view.all_on()
 		return true
+	if keycode == BETWEEN_KEY:
+		DrawnPlaces.between = not DrawnPlaces.between
+		_write()
+		return true
 	var at: int = PART_KEYS.find(keycode)
 	if at < 0:
 		at = PAD_KEYS.find(keycode)
@@ -137,6 +159,10 @@ func set_shown(on: bool) -> void:
 func _apply_shown() -> void:
 	visible = shown
 	set_process(shown)
+	set_physics_process(shown)
+	_steps = 0
+	if _graph != null:
+		_graph.clear()
 	_time_render(shown)
 	if not shown:
 		view.stop_measures()
@@ -147,10 +173,18 @@ func _apply_shown() -> void:
 		_write()
 
 
+## A physics step: the simulation's tick (counted for the drawn frame after it).
+func _physics_process(_delta: float) -> void:
+	_steps += 1
+
+
 func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_usec()
 	var frame_ms: float = float(now - _last_usec) / 1000.0
 	_last_usec = now
+	_graph.add(frame_ms, _steps)
+	_by_steps[mini(_steps, 3)] += 1
+	_steps = 0
 	_frames += 1
 	_seconds += frame_ms / 1000.0
 	_frame_sum += frame_ms
@@ -180,6 +214,10 @@ func read_window() -> void:
 		&"canvas_items": RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
 		&"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		&"video_mb": Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		&"steps_0": float(_by_steps[0]) / frames,
+		&"steps_1": float(_by_steps[1]) / frames,
+		&"steps_2": float(_by_steps[2]) / frames,
+		&"steps_3": float(_by_steps[3]) / frames,
 	}
 	var measured := PackedStringArray()
 	for id in view.measures():
@@ -187,9 +225,10 @@ func read_window() -> void:
 		readout[id] = ms
 		measured.append("%s %.2f" % [view.measure_label(id).to_lower(), ms])
 	var gpu: String = "%.2f" % readout[&"gpu_ms"] if float(readout[&"gpu_ms"]) > 0.0 else "n/a"
-	_numbers_text = "PERFORMANCE (F3)  %d fps\nframe %.2f ms, worst %.2f\nprocess %.2f ms (%s)\nrender cpu %.2f ms, gpu %s\ndraws %d, prims %d, items %d\nnodes %d, video %.0f MB" % [
+	_numbers_text = "PERFORMANCE (F3)  %d fps\nframe %.2f ms, worst %.2f\nprocess %.2f ms (%s)\nrender cpu %.2f ms, gpu %s\ndraws %d, prims %d, items %d\nnodes %d, video %.0f MB\nticks a frame 0: %d%%, 1: %d%%, 2: %d%%, 3+: %d%%" % [
 		roundi(float(readout[&"fps"])), readout[&"frame_ms"], readout[&"worst_ms"], readout[&"process_ms"], ", ".join(measured),
-		readout[&"render_cpu_ms"], gpu, readout[&"draw_calls"], readout[&"primitives"], readout[&"canvas_items"], readout[&"nodes"], readout[&"video_mb"]]
+		readout[&"render_cpu_ms"], gpu, readout[&"draw_calls"], readout[&"primitives"], readout[&"canvas_items"], readout[&"nodes"], readout[&"video_mb"],
+		roundi(readout[&"steps_0"] * 100.0), roundi(readout[&"steps_1"] * 100.0), roundi(readout[&"steps_2"] * 100.0), roundi(readout[&"steps_3"] * 100.0)]
 	_write()
 
 
@@ -201,6 +240,7 @@ func _begin_window() -> void:
 	_process_sum = 0.0
 	_cpu_sum = 0.0
 	_gpu_sum = 0.0
+	_by_steps.fill(0)
 	_last_usec = Time.get_ticks_usec()
 	for id in view.measures():
 		_measure_base[id] = view.read_measure(id)
@@ -215,12 +255,18 @@ func _write() -> void:
 	for at in mini(parts.size(), KEY_WORDS.size()):
 		lines.append("%s  %s  %s" % [KEY_WORDS[at], "on " if view.is_on(parts[at]) else "OFF", view.part_label(parts[at])])
 	lines.append("Backspace  all on")
+	if _graph != null:
+		_graph.caption = "F4  %s  bodies drawn between ticks" % ("on " if DrawnPlaces.between else "OFF")
 	_label.text = "\n".join(lines)
 
 
+## The shade behind the text, and the graph beside it (at its top: the text's lines fill the picture's
+## height).
 func _fit_shade() -> void:
 	_shade.position = _label.position - Vector2(2.0, 2.0)
 	_shade.size = _label.size + Vector2(4.0, 4.0)
+	if _graph != null:
+		_graph.position = _label.position + Vector2(_label.size.x + GRAPH_GAP, -2.0)
 
 
 func _on_part_changed(_id: StringName, _on: bool) -> void:

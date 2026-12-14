@@ -236,6 +236,8 @@ fullscreen={
 
 [physics]
 
+2d/physics_engine="Dummy"
+3d/physics_engine="Dummy"
 common/max_physics_steps_per_frame=3
 
 [shader_globals]

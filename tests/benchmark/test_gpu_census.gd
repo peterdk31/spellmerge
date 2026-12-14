@@ -27,7 +27,8 @@ const RUN_UPLOAD_BYTES_MOST: float = 256.0 * 1024.0
 ## The video memory a run's render targets hold (the owner's "cut it" of 2026-12-13): the floors'
 ## bakes of the pieces near the picture alone (`GroundLayout.keep_near`), and one cached panel's
 ## picture a seat shown (`CachedView` lets a hidden one's go). Measured on MEMORY_SEED's crypt map
-## once the pieces' looks are done (2026-12-14): 171.6 MB (164.4 of bakes, 7.0 of a panel). It was
+## once the pieces' looks are done (2026-12-14): 171.6 MB (164.4 of bakes, 7.0 of a panel), and
+## 227.5 MB with every laid piece's bake kept (no `keep_near`), counted the same way. It was
 ## first counted at the 40th frame with the looks still being drawn (118.7 MB, the limit 128 then),
 ## which a loaded machine reached later, holding more: the count followed the machine's speed.
 const RUN_TARGETS_HELD_MOST_MB: float = 176.0

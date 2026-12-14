@@ -32,6 +32,10 @@ var _whole_total: int = 0
 var _pipelines_total: int = 0
 var _bakes_total: int = 0
 var _released_total: int = 0
+## The Tick's profile and settle wait at the start, and the ticks counted since (`count_tick`).
+var _tick_start := PackedInt64Array()
+var _wait_start: int = 0
+var _ticks: int = 0
 
 
 func _init(root: Node) -> void:
@@ -49,6 +53,8 @@ func _init(root: Node) -> void:
 	_open_was = int(_tick.get(&"open_usec"))
 	_whole_was = _laying().laid_whole
 	_counts_was = _counts()
+	_tick_start = _tick_was.duplicate()
+	_wait_start = _wait_was
 
 
 func _laying() -> PieceLaying:
@@ -57,6 +63,7 @@ func _laying() -> PieceLaying:
 
 ## At a tick's start (the tick before it closed): the laying's stage begun since, if any.
 func before_tick() -> void:
+	_ticks += 1
 	var laying: PieceLaying = _laying()
 	if laying.staged != _staged_was or laying.stage != _stage_was:
 		if laying.staged != PieceLaying.NONE:
@@ -155,3 +162,17 @@ func take() -> String:
 ## The whole run's counts, as one line.
 func totals() -> String:
 	return "stages begun %d, pieces laid whole %d, pipelines compiled %d, bakes shown %d, bakes let go %d" % [_stages_total, _whole_total, _pipelines_total, _bakes_total, _released_total]
+
+
+## The whole run's Tick by step, ms a tick (each over 0.05), and the settle's wait a tick, as one line:
+## where a tick's time goes with the sim on its own thread and without (`--sim-thread=off`).
+func tick_totals() -> String:
+	var now: PackedInt64Array = _tick.get(&"step_profile")
+	var ticks: float = float(maxi(_ticks, 1))
+	var parts := PackedStringArray(["%d ticks" % _ticks, "settle wait %.2f" % (float(int(_tick.get(&"wait_usec")) - _wait_start) / 1000.0 / ticks)])
+	if now.size() == _tick_start.size():
+		for step in now.size():
+			var ms: float = float(now[step] - _tick_start[step]) / 1000.0 / ticks
+			if ms >= 0.05:
+				parts.append("%s %.2f" % [_step_names[step] if step < _step_names.size() else str(step), ms])
+	return ", ".join(parts)

@@ -199,7 +199,8 @@ func _bake_later(room: RoomBase, layout_root: Variant) -> void:
 ## - one let go that comes within `RETURN_MARGIN` (nearer, so a piece on the edge does not come and go)
 ##   is baked again: an unmirrored one at once, a mirrored one as a job handed to `later` with its
 ##   drawing started on a worker thread, as when it was first laid. `later` does it before the picture
-##   can reach the piece, and the bake shows the frame after it is drawn, a margin ahead of any view.
+##   can reach the piece: its floor drawn in one frame, its bake made in the next (`_lay_again`), shown
+##   the frame after that, a margin ahead of any view.
 ##
 ## So a bake is made again exactly as it was first made, from the same drawing (the same pixels; its
 ## key's), and a view never sees the floor without it. No picture (none yet, or a test's): all kept.

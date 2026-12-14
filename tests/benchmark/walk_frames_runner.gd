@@ -70,7 +70,8 @@ func _ready() -> void:
 	_ticks_cap = 1 << 30
 	for arg in args:
 		if arg.begins_with("--speed="):
-			_speed = arg.trim_prefix("--speed=").to_float()
+			# At least a pixel a second: a speed of 0 would make a walk of endless steps.
+			_speed = maxf(arg.trim_prefix("--speed=").to_float(), 1.0)
 		elif arg.begins_with("--seed="):
 			_seed = arg.trim_prefix("--seed=").to_int()
 		elif arg.begins_with("--ticks="):
@@ -185,12 +186,16 @@ func _report() -> void:
 		by_ticks[mini(ticks, 3)] += 1
 	print("BENCH: walk frames: ticks a frame 0: %d, 1: %d, 2: %d, 3+: %d" % [by_ticks[0], by_ticks[1], by_ticks[2], by_ticks[3]])
 	print("BENCH: walk frames: %s" % _parts.totals())
+	print("BENCH: walk frames: ms a tick: %s" % _parts.tick_totals())
 
 
 func _finish() -> void:
 	_done = true
 	print("DONE")
+	# On the web the page stays: nothing is quit, and the sim's thread is left running (the game
+	# never ends it there either).
+	if OS.has_feature("web"):
+		return
 	if _tick != null:
 		_tick.call(&"end_thread")
-	if not OS.has_feature("web"):
-		get_tree().quit()
+	get_tree().quit()

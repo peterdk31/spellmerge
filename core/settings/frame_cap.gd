@@ -52,4 +52,5 @@ static func saved(settings: SettingsFile, web: bool) -> int:
 	var fallback: int = default_for(web)
 	if settings == null:
 		return fallback
-	return snap(int(settings.get_setting(KEY, fallback)), fallback)
+	var kept: Variant = settings.get_setting(KEY, fallback)
+	return snap(int(kept), fallback) if kept is int else fallback

@@ -109,9 +109,12 @@ func toggle_fullscreen() -> void:
 
 
 ## The frame rate kept in `settings` (`FrameCap.saved`; `web`: this build's default is the web's)
-## applied; returns the mode.
+## applied; returns the mode. With none saved and the default the display's rate, `Engine.max_fps` is
+## left as the engine started (an engine `--max-fps` kept).
 func take_saved_frame_cap(settings: SettingsFile, web: bool) -> int:
 	var mode: int = FrameCap.saved(settings, web)
+	if settings != null and not settings.has_setting(FrameCap.KEY) and FrameCap.max_fps_of(mode) == 0:
+		return mode
 	set_frame_cap(mode)
 	return mode
 

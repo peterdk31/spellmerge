@@ -227,6 +227,8 @@ var _globals: Dictionary = {}
 var _bound_texture: Texture2D = null
 ## Whether the equal split's void quarter is drawn as one view more (`use_views`).
 var _void_view: bool = false
+## The views the factor's targets follow (`_fit_factor_views`; the views, then the void quarter's).
+var _factor_views: Array[Viewport] = []
 ## A spot's colour by the texture it is read from (read once per texture).
 var _art_colours: Dictionary = {}
 ## The cue lights, by slot (CUE_LIGHTS of them, the next one `_next_cue`): where, how far they reach,
@@ -526,10 +528,7 @@ func set_grid_smooth(on: bool) -> void:
 ## (`readers`, `ViewReaders.use`) and its own factor's target (`targets`); null: none.
 func use_views(views: Array[Viewport], extra_downscale: int = DOWNSCALE, void_view: Viewport = null) -> void:
 	_void_view = void_view != null
-	var factor_views: Array[Viewport] = views.slice(0, VIEWS_MOST)
-	if _void_view and views.size() > 1 and factor_views.size() < VIEWS_MOST:
-		factor_views.append(void_view)
-	targets.use_views(factor_views)
+	_fit_factor_views(views, void_view)
 	_cheap_split = views.size() > 1 and extra_downscale > DOWNSCALE
 	_use_cell()
 	if views.size() == _views.size():
@@ -543,6 +542,24 @@ func use_views(views: Array[Viewport], extra_downscale: int = DOWNSCALE, void_vi
 	_views = views.slice(0, VIEWS_MOST)
 	_use_readers()
 	follow()
+
+
+## The views the factor's targets follow (`targets`): `views`, and the void quarter's `void_view` after
+## them while split. Called every drawn frame: the list is made again only when it changes.
+func _fit_factor_views(views: Array[Viewport], void_view: Viewport) -> void:
+	var shown_void: Viewport = void_view if views.size() > 1 and views.size() < VIEWS_MOST else null
+	var count: int = mini(views.size(), VIEWS_MOST) + (1 if shown_void != null else 0)
+	var same: bool = count == _factor_views.size()
+	for k in mini(views.size(), VIEWS_MOST):
+		same = same and _factor_views[k] == views[k]
+	if same and shown_void != null:
+		same = _factor_views[count - 1] == shown_void
+	if same:
+		return
+	_factor_views = views.slice(0, VIEWS_MOST)
+	if shown_void != null:
+		_factor_views.append(shown_void)
+	targets.use_views(_factor_views)
 
 
 ## The light's look's uniform `uniform` set to `value`: the factor's (`targets.material`), which the

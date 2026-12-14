@@ -63,6 +63,9 @@ func test_a_target_a_view_and_the_void_quarters() -> void:
 	light.targets.follow()
 	check_equal(light.targets.drawn_count(), 4, "three views and the void quarter: a target each")
 	check_equal(light.targets.targets[3].size, Vector2i(321, 181), "the void quarter's half its size")
+	var kept: Array[Viewport] = light._factor_views
+	light.use_views(views, SpellLightScript.DOWNSCALE, void_view)
+	check(is_same(light._factor_views, kept), "the same views again (every drawn frame): no list made")
 	light.use_views(views)
 	light.targets.follow()
 	check_equal(light.targets.drawn_count(), 3, "no void quarter: three")

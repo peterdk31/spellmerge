@@ -77,9 +77,9 @@ const MOTE_Z: int = 16
 const MARK_Z: int = RoomBase.FLOOR_Z + 1
 ## Spell light is applied just under the motes: above the room and every body (a body layer is
 ## at most a few), under every spell, flash and telegraph (`spell_light.gd`; P3a).
+const LIGHT_Z: int = MOTE_Z - 1
 ## How long an eased change of row (Auto's) takes to bring a layer of the mists' billows in or out.
 const BILLOWS_EASE_SECONDS: float = 1.5
-const LIGHT_Z: int = MOTE_Z - 1
 ## The hub's dark (`set_dark`; hub awakening HA5, "The dark, in Feel"): the room's light nearly none,
 ## in a cool shade, so only what gives light shows.
 const DARK_AMBIENT: float = 0.012

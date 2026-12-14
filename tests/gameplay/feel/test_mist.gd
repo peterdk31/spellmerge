@@ -36,6 +36,11 @@ func before_each() -> void:
 	registry.scan()
 
 
+func after_each() -> void:
+	GpuCompute.on_software = false
+	GpuCompute.allowed = true
+
+
 ## The test room's walls: a ring 16 px thick, 16 px in from its edge (the void outside it), and a low
 ## wall standing in its middle.
 func _walls() -> Array[Rect2]:
@@ -238,6 +243,47 @@ func test_a_room_laid_away_from_the_origin_and_mirrored_has_its_mist_where_it_st
 	check_equal(mist.parting.parted_at(size * 0.5 + Vector2(0.0, MistPartingScript.FEET_DROP)), 0.0, "not at the world's origin")
 
 
+## On a renderer with compute (the Mobile renderer; llvmpipe let here) every mist's parting is worked
+## out on the GPU through the spectacle's one pipeline, its image the one the density pass samples;
+## `Feel.set_gpu_effects(false)` puts it back on the CPU where it stood. Headless (as the unit tests
+## run) it stays on the CPU (tests/gameplay/feel/test_mist_parting_gpu.gd compares the cells).
+func test_on_a_gpu_the_mists_are_parted_there_and_switched_back_where_they_stood() -> void:
+	GpuCompute.on_software = true
+	var made: Array = _feel()
+	var bus: EventsScript = made[0]
+	var feel: FeelScript = made[1]
+	var spectacle: SpectacleScript = feel.spectacle()
+	var room := registry.get_resource(&"rooms", &"arena_04") as RoomBase
+	var layout := own(room.build(null)) as Node2D
+	bus.spell_light_changed.emit(true)
+	bus.room_built.emit(room.id, 0, layout)
+	bus.room_entered.emit(room.id, 0)
+	var mist: MistScript = spectacle.mist
+	check(mist != null, "the mist is made")
+	if mist == null:
+		GpuCompute.on_software = false
+		return
+	if not GpuCompute.available():
+		check(spectacle.parting_gpu == null and not mist.parting.on_gpu(), "no compute here: parted on the CPU")
+		GpuCompute.on_software = false
+		return
+	check(spectacle.parting_gpu != null and mist.parting.on_gpu(), "parted on the GPU")
+	var foot: Vector2 = room.places().size * 0.5
+	for frame in 12:
+		spectacle.hand_bodies(PackedVector2Array([foot]), 1)
+		spectacle.step(10.0 + float(frame) * FRAME)
+	check(mist.density.get_shader_parameter(&"parted") is Texture2DRD, "the density pass samples the GPU's image")
+	check_equal(spectacle.parting_gpu.grids_last, 1, "the room worked out on the GPU")
+	check_equal(mist.parting.parted_at(foot), 0.0, "the CPU parts nothing")
+	feel.set_gpu_effects(false)
+	check(spectacle.parting_gpu == null and not mist.parting.on_gpu(), "back on the CPU")
+	check(mist.density.get_shader_parameter(&"parted") == mist.parting.texture and mist.parting.texture is ImageTexture, "the CPU's picture sampled")
+	check(mist.parting.parted_at(foot + Vector2(0.0, MistPartingScript.FEET_DROP)) > 0.5, "parted where the GPU had parted it")
+	feel.set_gpu_effects(true)
+	check(mist.parting.on_gpu(), "and on the GPU again")
+	GpuCompute.on_software = false
+
+
 ## The owner, 2026-11-19: every room of a biome draws its own mist, where it stands and mirrored as it
 ## is; made and freed with the first room's (spell light and "Fog"), gone with a new world.
 func test_every_room_of_a_biome_draws_its_own_mist_where_it_stands() -> void:
@@ -345,7 +391,7 @@ func test_the_parting_is_cleared_and_laid_anew() -> void:
 	check(parting.live_cells() > 0, "cells parted")
 	parting.clear()
 	check_equal(parting.live_cells(), 0, "a new room: closed")
-	check_equal(parting.texture.get_format(), Image.FORMAT_R8, "R8: filtered on every renderer")
+	check_equal((parting.texture as ImageTexture).get_format(), Image.FORMAT_R8, "R8: filtered on every renderer")
 	check_equal(parting.size(), Vector2(320, 160), "covers the room")
 
 

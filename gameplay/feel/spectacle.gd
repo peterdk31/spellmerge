@@ -63,6 +63,7 @@ const BodyShadowsScript := preload("res://gameplay/feel/body_shadows.gd")
 const StirsScript := preload("res://gameplay/feel/stirs.gd")
 const SpotStirsScript := preload("res://gameplay/feel/spot_stirs.gd")
 const MistScript := preload("res://gameplay/feel/mist.gd")
+const MistPartingGpuScript := preload("res://gameplay/feel/mist_parting_gpu.gd")
 const MistTargetsScript := preload("res://gameplay/feel/mist_targets.gd")
 const MistMaskScript := preload("res://gameplay/feel/mist_mask.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
@@ -244,6 +245,10 @@ const MIST_STEP_REACH: float = 160.0
 var mist: MistScript = null
 ## The mists' half-resolution targets, a view each (made and freed with `mist`). Read only.
 var mist_targets: MistTargetsScript = null
+## The compute pipeline every mist's parting is worked out by on the GPU (`use_gpu`: made and freed
+## with `mist` where `GpuCompute.available`; null: on the CPU), and whether it is wanted. Read only.
+var parting_gpu: MistPartingGpuScript = null
+var _gpu_wanted: bool = true
 
 ## The room's mist (`RoomBase.mist`, from `use_room`), the room laid's size, walls and holes (from
 ## `room_built`, read only when it names a mist), and the bodies' feet Feel hands over each frame
@@ -588,7 +593,8 @@ func _step_mists(now: float, seen: ViewBoxesScript) -> void:
 				_add_stepped(later)
 	for k in _mists_stepped:
 		_stepping[k].begin_step(now, stirs.version, stirs.hand_to)
-	if _mists_stepped >= MISTS_THREADED_FROM:
+	# On the GPU a mist's part is only picking the feet near its room: not worth a thread.
+	if _mists_stepped >= MISTS_THREADED_FROM and parting_gpu == null:
 		jobs.run(_part_mist, _mists_stepped)
 	else:
 		for k in _mists_stepped:
@@ -596,6 +602,8 @@ func _step_mists(now: float, seen: ViewBoxesScript) -> void:
 	for k in _mists_stepped:
 		_stepping[k].end_step()
 		_stepping[k] = null
+	if parting_gpu != null:
+		parting_gpu.flush()
 
 
 ## The later mists whose rooms the boxes of `seen` (grown by MIST_STEP_REACH) may meet, by their
@@ -1529,6 +1537,7 @@ func _fit_mist(at_once: bool) -> void:
 		for at in _later_data.size():
 			_make_later_mist(at)
 		_keep_mist_last()
+		_fit_parting_gpu()
 	if mist != null:
 		# The light's buffer, again when the light was made anew under it.
 		light.read_by(&"mist", mist.material as ShaderMaterial)
@@ -1557,6 +1566,7 @@ func _make_later_mist(at: int) -> void:
 		_later_masks[at] = null
 	made.lay(_later_size[at], walls, holes, _later_at[at], ahead.take() if ahead != null else null)
 	made.use(_later_data[at])
+	made.use_parting_gpu(parting_gpu)
 	room_mists.append(made)
 	_mists_made += 1
 	_later_made[at] = made
@@ -1572,6 +1582,8 @@ func _notification(what: int) -> void:
 		for ahead: MaskAhead in _later_masks:
 			if ahead != null:
 				ahead.take()
+		# What the GPU's parting made is the renderer's until let go.
+		_let_parting_gpu_go(false)
 
 
 ## Later room `at`'s mask started on a worker thread (`MaskAhead`), its walls and holes as the mist
@@ -1635,7 +1647,53 @@ func _free_later_mists(forget: bool) -> void:
 		_later_at.resize(0)
 
 
+## Whether the mists' parting is worked out by a compute shader on the GPU (`GpuCompute.available`:
+## the desktop's Mobile renderer; `mist_parting_gpu.gd`), else on the CPU (the reference and the
+## fallback). This machine's, never a run's. True when it is on the GPU now (false with no mist).
+func use_gpu(on: bool) -> bool:
+	_gpu_wanted = on
+	_fit_parting_gpu()
+	return parting_gpu != null
+
+
+## The parting's pipeline made or let go as wanted while there is a mist, and handed to every mist.
+func _fit_parting_gpu() -> void:
+	var want: bool = _gpu_wanted and mist != null and GpuCompute.available()
+	if not want:
+		_let_parting_gpu_go()
+		return
+	if parting_gpu == null:
+		var made := MistPartingGpuScript.new()
+		if not made.ready:
+			# It does not compile here (its error pushed): the mists stay on the CPU.
+			_gpu_wanted = false
+			return
+		parting_gpu = made
+	_hand_parting(parting_gpu)
+
+
+## The pipeline let go of, every mist put back on the CPU first (so each grid is freed before it), its
+## cells carried over (`carry`: a switch) or not (the mists about to be freed: nothing waits).
+func _let_parting_gpu_go(carry: bool = true) -> void:
+	if parting_gpu == null:
+		return
+	_hand_parting(null, carry)
+	parting_gpu.release()
+	parting_gpu = null
+
+
+## Every mist's parting worked out by `gpu` (null: on the CPU), the cells carried over unless not `carry`.
+func _hand_parting(gpu: MistPartingGpuScript, carry: bool = true) -> void:
+	if is_instance_valid(mist):
+		mist.use_parting_gpu(gpu, carry)
+	for at in _later_made.size():
+		var made: Variant = _later_made[at]
+		if is_instance_valid(made):
+			(made as MistScript).use_parting_gpu(gpu, carry)
+
+
 func _free_mist() -> void:
+	_let_parting_gpu_go(false)
 	_free_later_mists(false)
 	if light != null:
 		light.read_by(&"mist", null)

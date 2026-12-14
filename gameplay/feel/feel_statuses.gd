@@ -244,7 +244,7 @@ func _pose_status(at: int) -> void:
 		return
 	var layer: int = card[ElementBase.STATUS_LOOK_LAYER] as int
 	var bits: int = ProjectileManagerScript.pack_look(PackedInt32Array([layer])) if layer > 0 else 0
-	_status_effect[at] = _job_flashes._show_flash(FeelScript.KIND_STATUS, enemy.global_position, Vector2.RIGHT, status_color(_status_shown[at]), 0, bits | FeelScript.EXACT, FeelScript.STATUS_ZOOM, FeelScript.FOREVER, 0.0, enemy)
+	_status_effect[at] = _job_flashes._show_flash(FeelScript.KIND_STATUS, BodyView.drawn_of(enemy), Vector2.RIGHT, status_color(_status_shown[at]), 0, bits | FeelScript.EXACT, FeelScript.STATUS_ZOOM, FeelScript.FOREVER, 0.0, enemy)
 
 
 ## How status `id` is shown (spell spectacle 2, S6 item 11): the `status_look()` of the element
@@ -302,7 +302,7 @@ func _status_motes(real_delta: float) -> void:
 		var rate: float = feel.preset.status_mote_rate * (feel.preset.status_deep_motes if _status_deep(id) else 1.0)
 		var count: int = floori(rate * real_delta + _rng.randf())
 		if count > 0:
-			feel._spectacle.status_motes(card[ElementBase.STATUS_LOOK_CARD] as StringName, card[ElementBase.STATUS_LOOK_LAYER] as int, enemy.global_position, 4.0 * FeelScript.STATUS_ZOOM, status_color(id), count, id)
+			feel._spectacle.status_motes(card[ElementBase.STATUS_LOOK_CARD] as StringName, card[ElementBase.STATUS_LOOK_LAYER] as int, BodyView.drawn_of(enemy), 4.0 * FeelScript.STATUS_ZOOM, status_color(id), count, id)
 
 
 ## A falling body's motes (`FallLook`): `count` of them round `at`, the void's, drifting.

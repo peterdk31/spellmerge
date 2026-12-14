@@ -83,6 +83,9 @@ var _left: PackedByteArray = PackedByteArray()
 var _join_sealed: PackedByteArray = PackedByteArray()
 var _join_hidden: PackedByteArray = PackedByteArray()
 var _joins_again: int = 0
+## How many times anything a look reads of the rooms was told (rooms built, cleared, opened, rewards
+## left, a fountain, the joins): a look reads them again only when it changed (`told`).
+var _told: int = 0
 
 
 func bind(events: EventsScript) -> void:
@@ -96,18 +99,21 @@ func bind(events: EventsScript) -> void:
 
 
 func _on_rooms_cleared(cleared: PackedByteArray, again: bool) -> void:
+	_told += 1
 	_cleared = cleared
 	if again:
 		_done_again += 1
 
 
 func _on_rooms_opened(opened: PackedByteArray, again: bool) -> void:
+	_told += 1
 	_opened = opened
 	if again:
 		_done_again += 1
 
 
 func _on_rooms_rewards_left(left: PackedByteArray, again: bool) -> void:
+	_told += 1
 	_left = left
 	if again:
 		_done_again += 1
@@ -117,6 +123,7 @@ func _on_rooms_rewards_left(left: PackedByteArray, again: bool) -> void:
 ## (the owner's answer on #888). Room -1 comes only as a world goes or before a restore says every pool again, so it counts
 ## as told again (`done_again`): what follows is drawn as it stands, whatever else is told.
 func _on_fountain_changed(room: int, _area: Rect2, left: float, most: float) -> void:
+	_told += 1
 	if room < 0:
 		_dry = PackedByteArray()
 		_done_again += 1
@@ -163,6 +170,7 @@ func done_again() -> int:
 ## The joins between the world's biomes as Flow tells them (`world_joins_shown`): each sealed main
 ## join's piece and each hidden join's piece not shown yet.
 func _on_world_joins_shown(sealed: PackedInt32Array, _mouths: Array[Rect2], hidden: PackedInt32Array, again: bool) -> void:
+	_told += 1
 	_join_sealed = _marked(sealed)
 	_join_hidden = _marked(hidden)
 	if again:
@@ -188,6 +196,12 @@ func is_join_hidden(place: int) -> bool:
 	return _has(_join_hidden, place)
 
 
+## How many times anything a look reads of the rooms was told (`_told`): the same number, nothing
+## told since.
+func told() -> int:
+	return _told
+
+
 ## How many times the joins were told again (a world begun, a restore).
 func joins_again() -> int:
 	return _joins_again
@@ -195,6 +209,7 @@ func joins_again() -> int:
 
 ## A piece laid (`room_built`): its template and kind kept by its number.
 func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void:
+	_told += 1
 	if number == EventsScript.FIRST_ROOM:
 		_templates.clear()
 		_walkway.resize(0)

@@ -71,6 +71,10 @@ var _pending: Array[Dictionary] = []
 var _anchors: Dictionary = {}
 ## Each caster's aim, held as a player holds it, so a live beam stays on its line.
 var _aims: Dictionary = {}
+## The scenario's `walks` still to come, soonest first, and each player's drawn wizard:
+## {player: Node2D}, which a walk moves.
+var _walks: Array[Dictionary] = []
+var _wizards: Dictionary = {}
 
 
 func _init(root: Node, registry: Node) -> void:
@@ -136,7 +140,8 @@ func start(scenario: Dictionary) -> bool:
 	for at: Vector2 in scenario["imps"]:
 		_add_imp(at)
 	for player: int in _anchors:
-		world.add_child(_wizard(player, _anchors[player] as Vector2))
+		_wizards[player] = _wizard(player, _anchors[player] as Vector2)
+		world.add_child(_wizards[player] as Node2D)
 	# A teammate's body: shots hit it (or pass it, as a card says); it is drawn as a wizard.
 	for mate: Dictionary in scenario.get("mates", []):
 		var body := Node2D.new()
@@ -146,6 +151,8 @@ func start(scenario: Dictionary) -> bool:
 		body.add_child(_wizard(int(mate["player"]), Vector2.ZERO))
 	_pending.assign(scenario["casts"])
 	_pending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
+	_walks.assign(scenario.get("walks", []))
+	_walks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
 	return true
 
 
@@ -159,6 +166,8 @@ static func centre_of(scenario: Dictionary) -> Vector2:
 		points.append(entry["origin"] as Vector2)
 	for mate: Dictionary in scenario.get("mates", []):
 		points.append(mate["at"] as Vector2)
+	for walk: Dictionary in scenario.get("walks", []):
+		points.append(walk["to"] as Vector2)
 	for point in points:
 		low = low.min(point)
 		high = high.max(point)
@@ -173,6 +182,15 @@ func tick() -> void:
 		var caster: int = caster_of(int(entry["player"]))
 		projectiles.set_anchor(caster, origin)
 		spells.cast_staff(caster, int(entry["staff"]), origin, entry["aim"] as Vector2, MANA)
+	while not _walks.is_empty() and float(_walks[0]["at"]) <= time + STEP * 0.5:
+		var walk: Dictionary = _walks.pop_front()
+		var player: int = int(walk["player"])
+		# Only a player who casts stands on the stage (`start`); a cast after a walk still starts
+		# at its own `origin`.
+		if not _anchors.has(player):
+			continue
+		_anchors[player] = walk["to"] as Vector2
+		(_wizards[player] as Node2D).position = walk["to"] as Vector2
 	# Orbits circle their caster's anchor, which has to be current every step, as in the game.
 	for player: int in _anchors:
 		projectiles.set_anchor(caster_of(player), _anchors[player] as Vector2)
@@ -228,6 +246,8 @@ func free_all() -> void:
 	imps.clear()
 	reactions.clear()
 	_pending.clear()
+	_walks.clear()
+	_wizards.clear()
 	_anchors.clear()
 	_aims.clear()
 	time = 0.0

@@ -560,3 +560,62 @@ func test_a_gone_body_s_shadow_shrinks_away_where_it_was() -> void:
 		if size > 0.0:
 			shown += 1
 	check(shown >= 3, "over at least 3 frames, got %s" % [sizes])
+
+
+## The light blockers and the bodies' shadows that keep each body's fixed facts by node (`BodyFacts`,
+## the performance pass of 2026-12-14: a prop that blocks light, a body that moves) write what the ones
+## that ask every node every frame write (`asks_every_frame`), frame after frame: pillars that block,
+## props that do not, walkers moving, a pillar crumbling, a body freed and another made under its id,
+## a walker made mid-run, and a body taken out of the tree and put back.
+func test_the_facts_kept_by_node_draw_as_asking_every_frame() -> void:
+	var blockers: Array[LightBlockersScript] = [LightBlockersScript.new(), LightBlockersScript.new()]
+	blockers[1].asks_every_frame = true
+	var shadows: Array[BodyShadowsScript] = [_shadows(), _shadows()]
+	shadows[1].asks_every_frame = true
+	var pillars: Array[Actor] = [_pillar(Vector2(100.0, 100.0)), _pillar(Vector2(220.0, 140.0)), _pillar(Vector2(60.0, 200.0))]
+	_world.prop(Vector2(160.0, 60.0))
+	var walkers: Array[Actor] = [_walker(Vector2(120.0, 120.0)), _walker(Vector2(180.0, 90.0))]
+	var rows: PackedFloat32Array = _rows([[Vector2(140.0, 110.0), 96.0, 0.8], [Vector2(40.0, 160.0), 64.0, 0.6]])
+	for frame in 90:
+		if frame == 10:
+			pillars[0].health.empty()
+		if frame == 30:
+			# A walker freed and a pillar made under its id: its facts are the new body's.
+			var gone: Actor = walkers.pop_back()
+			var gone_id: int = gone.id
+			_world.actors.erase(gone)
+			gone.free()
+			pillars.append(_pillar(Vector2(240.0, 60.0)))
+			check_equal(pillars[-1].id, gone_id, "the pillar takes the walker's id")
+		if frame == 45:
+			# And a pillar freed and a walker made under its id.
+			var gone: Actor = pillars[2]
+			var gone_id: int = gone.id
+			_world.actors.erase(gone)
+			gone.free()
+			pillars.remove_at(2)
+			walkers.append(_walker(Vector2(90.0, 150.0)))
+			check_equal(walkers[-1].id, gone_id, "the walker takes the pillar's id")
+		if frame == 60:
+			walkers[0].get_parent().remove_child(walkers[0])
+		if frame == 70:
+			root.add_child(walkers[0])
+		for walker in walkers:
+			walker.velocity = Vector2(30.0, 0.0).rotated(float(frame) * 0.1)
+		_world.run(1)
+		var written: Array = []
+		for side in 2:
+			var changed: bool = blockers[side].step(_world.table, _clock)
+			shadows[side].begin_lights()
+			shadows[side].add_lights(rows, rows.size() / SpellLightScript.STRIDE, SpellLightScript.SPOT_ROW_STRENGTH, PackedInt32Array())
+			shadows[side].step(_world.table, _clock, Rect2(), blockers[side])
+			var shadow_rows: PackedFloat32Array = shadows[side].get(&"_rows")
+			written.append([changed, blockers[side].count, blockers[side].boxes.slice(0, blockers[side].count), blockers[side].bodies.slice(0, blockers[side].count),
+					shadows[side].count, shadow_rows.slice(0, shadows[side].count * BodyShadowsScript.STRIDE)])
+		_clock += FRAME
+		if written[0] != written[1]:
+			check(false, "frame %d: kept %s, asked %s" % [frame, written[0], written[1]])
+			return
+		if frame == 5:
+			check(written[0][1] == 3 and written[0][4] == 2, "three pillars block, two walkers cast (%d, %d)" % [written[0][1], written[0][4]])
+	check(blockers[0].count >= 2 and shadows[0].count >= 2, "still blocking and casting at the end (%d, %d)" % [blockers[0].count, shadows[0].count])

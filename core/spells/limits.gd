@@ -46,6 +46,10 @@ const ZAP_EVERY: int = 2
 ## Seconds a waiting `on near` lets pass before it looks for a foe again after it found none (four
 ## steps at 60 a second): many mines and fuses cost a look each every few steps, not every step.
 const NEAR_LOOK_AGAIN: float = 4.0 / 60.0
+## World units an `on near` must be from its caster's body (its centre) before it is armed, where its
+## reach is farther (the owner, 2026-12-14: two cells): a rune with a bolt arms after a short step
+## away, and once armed it fires at foes across its whole reach (`SpellLasting._lc_near`).
+const NEAR_ARM_DISTANCE: float = 64.0
 ## A won zap waits a random moment of the time its body stays in reach (owner, 2026-10-30: "make
 ## this random as well"): of the shot's way through its reach circle, or until it hits that body,
 ## at most ZAP_WAIT_MOST seconds (a shot that stands still, a rune); a body that leaves first is

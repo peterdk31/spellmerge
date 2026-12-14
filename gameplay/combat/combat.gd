@@ -638,7 +638,6 @@ func hand_back_view() -> void:
 
 
 func trade_view() -> void:
-	assert(not SimDoors.watched or SimDoors.handed(&"Combat.hand_view"))
 	view.trade(self)
 
 

@@ -21,6 +21,8 @@ var _registry: Node = null
 var _build: TexturePage.SharedBuild = null
 var _units: int = 2
 var _done: int = 0
+## The microseconds its units took, all together (told once as it ends: the web's load time).
+var _usec: int = 0
 
 
 func units() -> int:
@@ -40,6 +42,14 @@ func begin(host: Node) -> void:
 func step() -> void:
 	if is_done():
 		return
+	var began: int = Time.get_ticks_usec()
+	_step()
+	_usec += Time.get_ticks_usec() - began
+	if built:
+		print("Shared texture pages: %d textures on %d pages in %.1f ms (%d units)" % [TexturePage.shared_count(), TexturePage.shared_pages.size(), _usec / 1000.0, _units])
+
+
+func _step() -> void:
 	if _done == 0:
 		if _registry != null:
 			for folder: StringName in FOLDERS:

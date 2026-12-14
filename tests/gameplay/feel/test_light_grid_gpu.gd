@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The light grid worked out by the GPU (gameplay/feel/light_grid_gpu.gd; the owner's decision of
 ## 2026-11-22) against the CPU's (the GDScript's, LightKernel's to the bit) over the same seeded rows
-## of every kind, beams and boxes (test_light_grid.gd's): every cell within a byte a channel, most
+## of every kind and boxes (test_light_grid.gd's): every cell within a byte a channel, most
 ## the same. It needs a renderer with compute (the Mobile renderer, `GpuCompute.available`): headless,
 ## as the unit tests run, it checks only that the grid stays on the CPU there. Under the Mobile renderer:
 ##
@@ -61,24 +61,25 @@ func test_a_frame_with_no_light_is_dark_on_the_gpu() -> void:
 
 func test_rows_that_give_no_light_light_nothing_round_the_worlds_origin() -> void:
 	# Regression (the review): a row with no light became a lamp whose box (1, 1, -1, -1) a tile over
-	# the world's origin kept, and lit as a beam of no reach: 0/0 in every cell there.
+	# the world's origin kept, and lit as a beam of no reach (beams are gone, the guard stays): 0/0 in
+	# every cell there.
 	if not GpuCompute.available():
 		return
 	var grid: LightGridScript = LightGridTest._grid()
 	grid.set_blockers(PackedVector4Array(), PackedVector4Array(), 0)
 	check(grid.use_gpu(true), "on the GPU")
-	var dead: PackedFloat32Array = LightGridTest._rows(LightGridScript.ROWS_SHOT, 21)
+	var dead: PackedFloat32Array = LightGridTest._rows(LightGridScript.ROWS_FLASH, 21)
 	for i in LightGridTest.ROWS:
-		dead[i * LightGridScript.STRIDE + 5] = 2.0
+		dead[i * LightGridScript.STRIDE + 6] = 0.0
 	grid.clear()
-	grid.add_rows(dead, LightGridTest.ROWS, LightGridScript.ROWS_SHOT, 1.0, 0.0, 0.0, false)
+	grid.add_rows(dead, LightGridTest.ROWS, LightGridScript.ROWS_FLASH, 1.0, 0.0, 0.0, false)
 	grid.bake()
 	var bytes: PackedByteArray = grid.gpu.read_back(grid.atlas_width, grid.atlas_height)
 	var lit: int = 0
 	for c in grid.atlas_width * grid.atlas_height:
 		if bytes[c * 4] + bytes[c * 4 + 1] + bytes[c * 4 + 2] > 0:
 			lit += 1
-	check_equal(lit, 0, "no cell lit by shots that are not live (the first view spans the origin)")
+	check_equal(lit, 0, "no cell lit by flashes of no strength (the first view spans the origin)")
 	grid.use_gpu(false)
 
 
@@ -87,13 +88,13 @@ func test_batches_that_change_their_order_keep_their_buffers() -> void:
 		return
 	var grid: LightGridScript = LightGridTest._grid()
 	check(grid.use_gpu(true), "on the GPU")
-	var small: PackedFloat32Array = LightGridTest._rows(LightGridScript.ROWS_SHOT, 31).slice(0, 40 * LightGridScript.STRIDE)
-	var big: PackedFloat32Array = LightGridTest._rows(LightGridScript.ROWS_RUNE, 32)
+	var small: PackedFloat32Array = LightGridTest._rows(LightGridScript.ROWS_FLASH, 31).slice(0, 40 * LightGridScript.STRIDE)
+	var big: PackedFloat32Array = LightGridTest._rows(LightGridScript.ROWS_CUE, 32)
 	for frame in 6:
 		grid.clear()
 		if frame % 2 == 0:
-			grid.add_rows(small, 40, LightGridScript.ROWS_SHOT, 1.0, 0.0, 0.0, false)
-		grid.add_rows(big, LightGridTest.ROWS, LightGridScript.ROWS_RUNE, 1.0, 0.0, 0.0, false)
+			grid.add_rows(small, 40, LightGridScript.ROWS_FLASH, 1.0, 0.0, 0.0, false)
+		grid.add_rows(big, LightGridTest.ROWS, LightGridScript.ROWS_CUE, 1.0, 0.0, 0.0, false)
 		grid.bake()
 	check_equal(grid.gpu.slots_sized, 2, "a buffer each, sized once, though the big batch is first every other frame")
 	grid.use_gpu(false)

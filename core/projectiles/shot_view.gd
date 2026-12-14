@@ -41,13 +41,12 @@ extends RefCounted
 ##               (the shield's run of the manager's lists, never all of them).
 ##
 ##     LOOKS     this machine's side of the drawing, the frame's alone on both ways (never copied,
-##               read by no step): the two switches Feel sets, held here (`spark_motes`: the
-##               drawing hands its sparks and tails out as births; `light_rows_wanted`: it keeps
-##               each batch's rows for the spell light), the hat-ramp batches' art (`texture`)
+##               read by no step): the switch Feel sets, held here (`spark_motes`: the
+##               drawing hands its sparks and tails out as births), the hat-ramp batches' art (`texture`)
 ##               and which still bodies' shots the drawing hands out (`watch_body`, by the card
 ##               bodies as this view knows them, `body_of`), and what the last drawing made, which
 ##               Feel reads after it (`spark_births`, `spark_birth_count`, `tail_rows`,
-##               `batch_count`, `batch_mesh`, `light_count`, `light_rows`). The made numbers and
+##               `batch_count`, `batch_mesh`). The made numbers and
 ##               rows stay the manager's VIEW members, written by the frame's drawing alone and
 ##               read through here; the batches are counted as the drawing counted them (the
 ##               view's `_batch_total` and `_body_meshes`).
@@ -66,7 +65,7 @@ const Walls := preload("res://core/projectiles/projectile_walls.gd")
 ## one entry a shot's slot (as long as the cap), then the others (a card body's, a tail group's, an
 ## actor's).
 const SLOTS: Array[StringName] = [&"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_flags", &"_alive",
-		&"_seq", &"_core", &"_look", &"_born", &"_orbit_centre", &"_body", &"_look_light_intensity", &"_look_light_reach", &"_group",
+		&"_seq", &"_core", &"_look", &"_born", &"_orbit_centre", &"_body", &"_group",
 		# What only the questions about single shots read (ASKED in the class doc).
 		&"_shield", &"_actor"]
 const WHOLE: Array[StringName] = [&"_body_meshes", &"_body_exact", &"_group_count", &"_groups", &"_group_at", &"_anchors"]
@@ -98,8 +97,6 @@ var _orbit_centre: PackedVector2Array
 var _body: PackedByteArray
 var _body_meshes: PackedInt32Array
 var _body_exact: PackedByteArray
-var _look_light_intensity: PackedFloat32Array
-var _look_light_reach: PackedFloat32Array
 var _group: PackedInt32Array
 var _group_count: PackedInt32Array
 var _groups: PackedInt32Array
@@ -171,9 +168,6 @@ var _still_views: Array[StillShotView] = []
 ## none are rolled or laid while nothing does. This machine's look: set by the frame, read by the
 ## frame's drawing (`ProjectileDraw.update_draw`, `_give_off_sparks`) and by no step.
 var spark_motes: bool = false
-## Whether the drawing keeps each batch's rows of the frame for the light to read (`light_rows`:
-## Feel's grid lighting). This machine's look, as `spark_motes` is.
-var light_rows_wanted: bool = false
 ## The drawing's numbers the native draw reads, told by the drawing before it.
 var tail_births_on: bool = false
 var tail_births_cap: int = 0
@@ -421,16 +415,6 @@ func batch_mesh(batch: int) -> int:
 		var body: int = (batch - Manager.BATCH_BODY_FIRST) / 2 + 1
 		return _body_meshes[body - 1] if body <= _body_meshes.size() else Manager.MESH_QUAD
 	return Manager.first_batch_mesh(batch)
-
-
-## Batch `batch`'s rows of the last drawing and how many (while `light_rows_wanted`; none before
-## the first draw or once let go): read, never written.
-func light_rows(batch: int) -> PackedFloat32Array:
-	return _pm.light_rows(batch)
-
-
-func light_count(batch: int) -> int:
-	return _pm.light_count(batch)
 
 
 ## The body number (from 1) of a card's own shader drawing `mesh` if it was numbered

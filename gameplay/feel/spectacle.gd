@@ -1430,14 +1430,13 @@ func set_spell_light(on: bool) -> bool:
 func _make_light(on: bool) -> void:
 	spell_light = on
 	if light != null:
-		light.release()
 		remove_child(light)
 		light.queue_free()
 		light = null
 	# A light made anew starts with its spots at rest.
 	spot_stirs = SpotStirsScript.new()
 	if on and projectiles != null:
-		light = SpellLightScript.new(projectiles, LIGHT_Z)
+		light = SpellLightScript.new(LIGHT_Z)
 		light.name = "SpellLight"
 		light.jobs = jobs
 		light.set_ambient(ambient_now(), shade_now())
@@ -1718,19 +1717,6 @@ func set_environment_interaction(on: bool) -> bool:
 func light_flashes(flare_rows: PackedFloat32Array, flares: int, blast_rows: PackedFloat32Array, blasts: int, arc_rows: PackedFloat32Array, arcs: int, slots: int) -> void:
 	if light != null:
 		light.light_flashes(flare_rows, flares, blast_rows, blasts, arc_rows, arcs, slots)
-
-
-## Before Feel draws its live beams: none lit until `light_beam` lights one (P3b).
-func light_beams_begin() -> void:
-	if light != null:
-		light.light_beams_begin()
-
-
-## Live beam `i`'s light along the path Feel just gave its shader (`SpellLight.light_beam`), as
-## bright and as far as its card says (`intensity`, `reach`: its `look_light_*`, 1 as any beam).
-func light_beam(i: int, path: PackedVector3Array, points: int, player: int, look: int, core: Color, fade: float, intensity: float = 1.0, reach: float = 1.0) -> void:
-	if light != null:
-		light.light_beam(i, path, points, player, look, core, fade, intensity, reach)
 
 
 ## The parts of the world on screen now, a box a view (none outside a tree): what the mote sources,

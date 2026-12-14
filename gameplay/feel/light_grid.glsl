@@ -5,10 +5,9 @@
 // 2026-11-22): the GDScript's and LightKernel's light grid (gameplay/feel/light_grid.gd,
 // native/src/light_grid.cpp) in two steps, in one compute list.
 //  - mode 0, a lamp a row: a segment's rows (the CPU's `_row`: the glows, the reaches, where a light
-//    is lit from and which boxes come near it) into lamps, LAMP_VEC4 vec4s each, at `first` on;
-//    `kind` ROWS_BEAM rows are a beam's pieces, worked out on the CPU (`add_beam`).
+//    is lit from and which boxes come near it) into lamps, LAMP_VEC4 vec4s each, at `first` on.
 //  - mode 1, a cell a thread: view `kind`'s cells, each summing every lamp in order (as the CPU adds
-//    them: segments in order, then the beams), cut at 1, rounded to a byte a channel and stored in
+//    them: segments in order), cut at 1, rounded to a byte a channel and stored in
 //    the atlas the readers sample (light_grid.gdshaderinc). A tile of 8 x 8 cells keeps only the
 //    lamps whose box comes over it, 64 lamps at a time.
 // The maths is the CPU's in floats (the CPU's in doubles): a cell may differ by a byte (the PR's
@@ -16,24 +15,14 @@
 
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
-const int ROWS_SHOT = 0;
-const int ROWS_RUNE = 1;
-const int ROWS_FLASH = 2;
-const int ROWS_SPOT = 3;
-const int ROWS_CUE = 4;
-const int ROWS_BEAM = 5;
+const int ROWS_FLASH = 0;
+const int ROWS_SPOT = 1;
+const int ROWS_CUE = 2;
 const int LAMP_VEC4 = 5;
 const int TILE = 8;
 
-const float SHOT_STRENGTH = 0.9;
-const float RUNE_STRENGTH = 0.55;
-const float SHOT_REACH = 26.0;
-const float SHOT_REACH_ZOOM = 6.0;
-const float SPECK_REACH = 14.0;
-const float RUNE_REACH = 1.5;
 const float FLASH_FROM = 0.02;
 const float FLASH_SPAN = 0.42;
-const float HF_LIVE = 1.0;
 const int MATERIALS = 8;
 const int ENEMY_PLAYER = 4;
 const int KIND_COUNT = 23;
@@ -260,10 +249,6 @@ void write_lamp(uint i, vec4 l0, vec4 l1, vec4 l2, vec4 l3, vec4 l4) {
 	lamps[at + 4u] = l4;
 }
 
-bool flag_set(float flags, float f) {
-	return mod(floor(flags / f + 0.001), 2.0) > 0.5;
-}
-
 float coded_code(float custom_a) {
 	float coded = (1.0 - custom_a) * 16.0;
 	return coded - floor(coded + 0.5);
@@ -272,15 +257,6 @@ float coded_code(float custom_a) {
 void row_to_lamp(uint i) {
 	int at = int(i) * 16;
 	float cell = frame.head.x;
-	if (pc.kind == ROWS_BEAM) {
-		// A beam's piece (LightGridGpu.add_beam): a, way, length, reach, ends; colour; box.
-		vec4 l0 = vec4(rows[at], rows[at + 1], rows[at + 4], rows[at + 5]);
-		vec4 l1 = vec4(rows[at + 2], rows[at + 3], 2.0, 0.0);
-		vec4 l2 = vec4(rows[at + 8], rows[at + 9], rows[at + 10], rows[at + 6]);
-		vec4 l4 = vec4(rows[at + 12], rows[at + 13], rows[at + 14], rows[at + 15]);
-		write_lamp(i, l0, l1, l2, vec4(0.0), l4);
-		return;
-	}
 	float cx = rows[at + 3];
 	float cy = rows[at + 7];
 	float hx = 0.0;
@@ -290,12 +266,7 @@ void row_to_lamp(uint i) {
 	vec3 colour = vec3(0.0);
 	float gx = 0.0;
 	float gy = 0.0;
-	if (pc.kind == ROWS_RUNE) {
-		float half_size = sqrt(rows[at] * rows[at] + rows[at + 4] * rows[at + 4]) * 0.5 * RUNE_REACH * rows[at + 2];
-		hx = half_size;
-		hy = half_size;
-		colour = glow_of(at) * (RUNE_STRENGTH * rows[at + 6]);
-	} else if (pc.kind == ROWS_FLASH) {
+	if (pc.kind == ROWS_FLASH) {
 		float through = clamp((coded_code(rows[at + 15]) - FLASH_FROM) / FLASH_SPAN, 0.0, 1.0);
 		float strength = rows[at + 6] * (1.0 - through);
 		if (strength > 0.0) {
@@ -324,12 +295,6 @@ void row_to_lamp(uint i) {
 		colour = vec3(rows[at + 8], rows[at + 9], rows[at + 10]) * k;
 		gx = rows[at + 14];
 		gy = rows[at + 15];
-	} else if (flag_set(rows[at + 5], HF_LIVE)) {
-		float red = floor(rows[at + 8] * 255.0 + 0.5);
-		float shot_reach = red < 4.0 ? SPECK_REACH : SHOT_REACH + SHOT_REACH_ZOOM * max(floor(red / 4.0), 1.0);
-		hx = shot_reach * rows[at + 2];
-		hy = hx;
-		colour = glow_of(at) * (SHOT_STRENGTH * rows[at + 6]);
 	}
 	if (hx <= 0.0 || dot(colour, colour) <= 0.0) {
 		// No light: a box over no tile (and its type 0, which `lamp_at` never lights).
@@ -369,7 +334,7 @@ void row_to_lamp(uint i) {
 	write_lamp(i, vec4(cx, cy, hx, hy), vec4(wx, wy, 1.0, 0.0), vec4(colour, 0.0), vec4(lit, float(near_bits & 0xFFFFu), float(near_bits >> 16u)), vec4(cx - big, cy - big, cx + big, cy + big));
 }
 
-// --- Mode 1: a cell (LightGrid._lamp's and add_beam's loops, then bake) -----------------------------
+// --- Mode 1: a cell (LightGrid._lamp's loop, then bake) --------------------------------------------
 
 vec3 lamp_at(uint lamp, vec2 p, int n) {
 	uint at = lamp * uint(LAMP_VEC4);
@@ -379,48 +344,21 @@ vec3 lamp_at(uint lamp, vec2 p, int n) {
 	if (l1.z == 0.0) {
 		return vec3(0.0);
 	}
-	if (l1.z == 1.0) {
-		float dx = p.x - l0.x;
-		float dy = p.y - l0.y;
-		float sx = (dx * l1.x + dy * l1.y) / l0.z;
-		float sy = (-dx * l1.y + dy * l1.x) / l0.w;
-		float f = 1.0 - sqrt(sx * sx + sy * sy);
-		if (f <= 0.0) {
-			return vec3(0.0);
-		}
-		float open = 1.0;
-		vec4 l3 = lamps[at + 3u];
-		uint near_bits = uint(l3.z) | (uint(l3.w) << 16u);
-		if (near_bits != 0u) {
-			open = 1.0 - shade_between(p, l3.xy, n, near_bits);
-		}
-		return l2.rgb * (f * f * open);
-	}
-	// A beam's piece: from its start a along its way, `reach` each side, rounded past its ends.
-	float beam_reach = l0.w;
-	float length_of = l0.z;
-	bool first = mod(l2.w, 2.0) >= 1.0;
-	bool last = l2.w >= 2.0;
-	float qx = p.x - l0.x;
-	float qy = p.y - l0.y;
-	float x = qx * l1.x + qy * l1.y;
-	float y = (-qx * l1.y + qy * l1.x) / beam_reach;
-	float from_x = first ? -beam_reach : 0.0;
-	float to_x = last ? length_of + beam_reach : length_of;
-	if (x < from_x || x > to_x || y < -1.0 || y > 1.0) {
-		return vec3(0.0);
-	}
-	float past = 0.0;
-	if (x < 0.0 && first) {
-		past = -x / beam_reach;
-	} else if (x > length_of && last) {
-		past = (x - length_of) / beam_reach;
-	}
-	float f = clamp(1.0 - sqrt(past * past + y * y), 0.0, 1.0);
+	float dx = p.x - l0.x;
+	float dy = p.y - l0.y;
+	float sx = (dx * l1.x + dy * l1.y) / l0.z;
+	float sy = (-dx * l1.y + dy * l1.x) / l0.w;
+	float f = 1.0 - sqrt(sx * sx + sy * sy);
 	if (f <= 0.0) {
 		return vec3(0.0);
 	}
-	return l2.rgb * (f * f);
+	float open = 1.0;
+	vec4 l3 = lamps[at + 3u];
+	uint near_bits = uint(l3.z) | (uint(l3.w) << 16u);
+	if (near_bits != 0u) {
+		open = 1.0 - shade_between(p, l3.xy, n, near_bits);
+	}
+	return l2.rgb * (f * f * open);
 }
 
 void light_cells() {

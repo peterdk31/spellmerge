@@ -167,7 +167,7 @@ func test_a_hidden_wizard_carries_none() -> void:
 
 
 func test_a_frame_allocates_nothing() -> void:
-	var light: SpellLightScript = own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var light: SpellLightScript = own(SpellLightScript.new(0)) as SpellLightScript
 	root.add_child(light)
 	var a: Actor = _body(Vector2(100.0, 80.0), 0)
 	_body(Vector2(140.0, 80.0), 1)
@@ -183,7 +183,7 @@ func test_a_frame_allocates_nothing() -> void:
 
 ## The spell light draws the rows it is handed in a spot batch of its own, as many as it is told.
 func test_the_spell_light_draws_what_it_is_handed() -> void:
-	var light: SpellLightScript = own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var light: SpellLightScript = own(SpellLightScript.new(0)) as SpellLightScript
 	root.add_child(light)
 	_body(Vector2(100.0, 80.0), 0)
 	_body(Vector2(140.0, 80.0), 2)

@@ -144,7 +144,7 @@ func test_a_lit_only_kind_tells_the_shader_and_reads_the_light_it_is_handed() ->
 	check_equal(motes.kind_numbers(0)[3], Vector4(0.0, 0.0, 1.0, 0.0), "a plain kind is drawn as it is (z: its art detail, 1)")
 	check_equal(motes.kind_numbers(1)[3], Vector4(1.0, 0.0, 1.0, 0.0), "a lit-only kind, in its row's light texel")
 	check(motes.light() == null and motes.shader_parameter(&"light_on") != true, "no light buffer until one is handed: lit-only motes are not drawn")
-	var light: SpellLightScript = own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var light: SpellLightScript = own(SpellLightScript.new(0)) as SpellLightScript
 	root.add_child(light)
 	motes.set_light(light.buffer(), SpellLightScript.lit_steps())
 	check(motes.light() == light.buffer() and motes.shader_parameter(&"light_grid") == light.buffer(), "the spell light's grid, handed to the shader")
@@ -188,7 +188,7 @@ func test_the_dusts_steps_are_the_floors() -> void:
 		for number in found.get_string(1).split(","):
 			numbers.append(float(number))
 	check(numbers.size() == 4 and Vector4(numbers[0], numbers[1], numbers[2], numbers[3]).is_equal_approx(steps), "and the shader's (%s)" % [numbers])
-	var light: SpellLightScript = own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var light: SpellLightScript = own(SpellLightScript.new(0)) as SpellLightScript
 	var apply := light.apply.material as ShaderMaterial
 	check(is_equal_approx(float(apply.get_shader_parameter(&"lit_from")), SpellLightScript.LIT_FROM) and is_equal_approx(float(apply.get_shader_parameter(&"bright_from")), SpellLightScript.BRIGHT_FROM), "the apply rect is set from the same numbers")
 

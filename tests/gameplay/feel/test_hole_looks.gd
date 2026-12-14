@@ -406,7 +406,7 @@ func test_a_lens_copy_covers_it_in_every_view() -> void:
 
 
 func test_the_light_is_handed_the_circles_two_lists_in_turn() -> void:
-	var light: SpellLightScript = own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var light: SpellLightScript = own(SpellLightScript.new(0)) as SpellLightScript
 	var lens: WarpLensScript = light.lens
 	light.set_warps(PackedVector4Array(), 0)
 	check_equal(light.warp_count, 0, "none")

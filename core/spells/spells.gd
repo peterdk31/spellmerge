@@ -704,8 +704,8 @@ var _late_drawers: Dictionary = {}
 
 
 ## The carrier card `carrier_card`'s look as the area `drawer` (Carrier.LOOK_*: Feel's beams, swing
-## trails or portal gates) draws it: its own shader and light (`CarrierCard.look_shader`,
-## `look_light_intensity`, `look_light_reach`), or `CardLook.PLAIN` when its carrier is drawn by
+## trails or portal gates) draws it: its own shader and still look (`CarrierCard.look_shader`,
+## `look_shape`, `look_motes`...), or `CardLook.PLAIN` when its carrier is drawn by
 ## another area (a bolt's zap is a beam, but a bolt's shader draws heads) and for an id that is no
 ## carrier card (a chain's jump). So no area reads the card (docs/milestones/card-looks.md). Shared
 ## and read only; allocates nothing once the card was read (`SpellViews.look_of`).
@@ -1485,7 +1485,7 @@ func copies_of(spell: CompiledSpell) -> int:
 
 
 ## A snapshot restored (online-ready N10, core/sim/snapshot.gd): every live shot this runtime knows
-## draws as its card's body and light again. The projectile manager keeps them as VIEW, numbered by
+## draws as its card's body again. The projectile manager keeps them as VIEW, numbered by
 ## this machine as it first meets each card's shader (`register_body`), so a restored world numbers
 ## them here, by the shot's spell (N12 found the numbers parting a restored world).
 func rebuild_derived() -> void:
@@ -1500,7 +1500,6 @@ func rebuild_derived() -> void:
 			continue
 		var launch: LaunchLook = _job_views._launch_look_of(spell)
 		projectiles.set_body(slot, launch.body)
-		projectiles.set_light(slot, launch.light_intensity, launch.light_reach)
 
 
 ## True when the record of `slot` was made for the shot the manager last had there (it may

@@ -96,13 +96,10 @@ static func _grid(native: bool) -> LightGridScript:
 
 ## The lights of a frame on the views `first` to `first` + `views` - 1 of `grid`.
 static func _light_views(grid: LightGridScript, first: int, views: int) -> void:
-	grid.add_rows(LightGridTest._rows(LightGridScript.ROWS_SHOT, 11), ROWS, LightGridScript.ROWS_SHOT, 1.0, 0.0, 3.25, false, first, views)
+	grid.add_rows(LightGridTest._rows(LightGridScript.ROWS_FLASH, 11), ROWS, LightGridScript.ROWS_FLASH, 1.0, 0.0, 3.25, false, first, views)
 	grid.add_rows(LightGridTest._rows(LightGridScript.ROWS_FLASH, 13), ROWS, LightGridScript.ROWS_FLASH, 1.6, 10.0, 3.25, true, first, views)
 	grid.add_rows(LightGridTest._rows(LightGridScript.ROWS_SPOT, 15), ROWS, LightGridScript.ROWS_SPOT, 1.0, 0.0, 3.25, true, first, views)
-	var path := PackedVector3Array([Vector3(20.0, 300.0, 0.0), Vector3(200.0, 120.0, 0.0), Vector3(580.0, 40.0, 0.0)])
-	grid.add_beam(path, path.size(), 24.0, Color(0.9, 0.5, 0.2), first, views)
-	var far := PackedVector3Array([Vector3(2000.0, 1100.0, 0.0), Vector3(2300.0, 1000.0, 0.0)])
-	grid.add_beam(far, far.size(), 18.0, Color(0.2, 0.6, 1.0), first, views)
+	grid.add_rows(LightGridTest._rows(LightGridScript.ROWS_CUE, 17), ROWS, LightGridScript.ROWS_CUE, 1.0, 0.0, 3.25, true, first, views)
 
 
 var _split_grid: LightGridScript = null

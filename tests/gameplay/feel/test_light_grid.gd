@@ -2,7 +2,8 @@ extends "res://tests/support/suite.gd"
 ## Grid lighting (gameplay/feel/light_grid.gd; the owner's decision of 2026-11-21): the light at each
 ## cell's middle with the GPU light's falloff (light.gdshader's, before), colours and blocking; the views laid in one atlas on
 ## the world's grid; the native kernel (`LightKernel.light_grid_*`) the same as the GDScript to the
-## byte, over seeded rows of every kind, beams and boxes.
+## byte, over seeded rows of every kind and boxes. Shots and beams cast no light (the owner,
+## 2026-12-14): the grid has no kind for them.
 
 const LightGridScript := preload("res://gameplay/feel/light_grid.gd")
 const NativeScript := preload("res://core/native/native.gd")
@@ -80,10 +81,7 @@ static func _rows(kind: int, seed_of: int) -> PackedFloat32Array:
 		rows[at + 13] = core.g
 		rows[at + 14] = core.b
 		rows[at + 15] = rng.randf()
-		if kind == LightGridScript.ROWS_SHOT:
-			# Live or not (the flags), a speck now and then.
-			rows[at + 5] = 1.0 if rng.randf() < 0.85 else 2.0
-		elif kind == LightGridScript.ROWS_SPOT:
+		if kind == LightGridScript.ROWS_SPOT:
 			# A spot's colour and strength, flicker, seed and where it stands.
 			rows[at + 8] = rng.randf()
 			rows[at + 9] = rng.randf()
@@ -96,25 +94,14 @@ static func _rows(kind: int, seed_of: int) -> PackedFloat32Array:
 	return rows
 
 
-## Every kind of row and two beams into `grid` (blocked as the light blocks them), then baked.
+## Every kind of row into `grid` (blocked as the light blocks them, a flash also not), then baked.
 static func _light(grid: LightGridScript) -> void:
 	grid.clear()
-	grid.add_rows(_rows(LightGridScript.ROWS_SHOT, 11), ROWS, LightGridScript.ROWS_SHOT, 1.0, 0.0, 3.25, false)
-	grid.add_rows(_rows(LightGridScript.ROWS_RUNE, 12), ROWS, LightGridScript.ROWS_RUNE, 1.0, 0.0, 3.25, false)
+	grid.add_rows(_rows(LightGridScript.ROWS_FLASH, 11), ROWS, LightGridScript.ROWS_FLASH, 1.0, 0.0, 3.25, false)
 	grid.add_rows(_rows(LightGridScript.ROWS_FLASH, 13), ROWS, LightGridScript.ROWS_FLASH, 1.6, 10.0, 3.25, true)
 	grid.add_rows(_rows(LightGridScript.ROWS_CUE, 14), ROWS, LightGridScript.ROWS_CUE, 1.0, 0.0, 3.25, true)
 	grid.add_rows(_rows(LightGridScript.ROWS_SPOT, 15), ROWS, LightGridScript.ROWS_SPOT, 1.0, 0.0, 3.25, true)
 	grid.add_rows(_rows(LightGridScript.ROWS_SPOT, 16), ROWS, LightGridScript.ROWS_SPOT, 1.0, 0.0, 7.5, false)
-	var path := PackedVector3Array([Vector3(20.0, 300.0, 0.0), Vector3(200.0, 120.0, 0.0), Vector3(205.0, 121.0, 0.0), Vector3(580.0, 40.0, 0.0)])
-	grid.add_beam(path, path.size(), 24.0, Color(0.9, 0.5, 0.2))
-	var far := PackedVector3Array([Vector3(2000.0, 1100.0, 0.0), Vector3(2300.0, 1000.0, 0.0)])
-	grid.add_beam(far, far.size(), 18.0, Color(0.2, 0.6, 1.0))
-	# A piece of no length (a beam's two points the same), and a beam lit by fewer points than its path.
-	var still := PackedVector3Array([Vector3(400.0, 200.0, 0.0), Vector3(400.0, 200.0, 0.0), Vector3(450.0, 260.0, 0.0), Vector3(9999.0, 9999.0, 0.0)])
-	grid.add_beam(still, 3, 20.0, Color(0.5, 1.0, 0.4))
-	# A beam narrower than a cell (its reach raised to a cell, on each side alike).
-	var thin := PackedVector3Array([Vector3(60.0, 330.0, 0.0), Vector3(500.0, 290.0, 0.0)])
-	grid.add_beam(thin, thin.size(), 1.5, Color(1.0, 0.8, 0.6))
 	grid.bake()
 
 
@@ -264,15 +251,14 @@ func test_the_bake_and_the_clear_on_threads_are_the_gdscripts_to_the_byte() -> v
 func test_a_rows_glow_is_its_looks() -> void:
 	var grid: LightGridScript = _grid()
 	# A plain shot of player 2: its ramp's base toward its light.
-	var plain: Vector3 = grid.look_glow(1.0, 1.0, 1.0, 1, 0, 0, 0, false)
+	var plain: Vector3 = grid.look_glow(1.0, 1.0, 1.0, 1, 0, 0, 0)
 	check(plain.is_equal_approx(Vector3(0.851 + (0.961 - 0.851) * 0.35, 0.278 + (0.604 - 0.278) * 0.35, 0.478 + (0.722 - 0.478) * 0.35)), "a plain look glows in its player's colours")
 	# An enemy's: the fifth ramp.
-	var enemy: Vector3 = grid.look_glow(1.0, 1.0, 1.0, 1, 0, 0, 1 << (LightGridScript.ENEMY_RAMP - 21), false)
+	var enemy: Vector3 = grid.look_glow(1.0, 1.0, 1.0, 1, 0, 0, 1 << (LightGridScript.ENEMY_RAMP - 21))
 	check(enemy.is_equal_approx(Vector3(0.651 + (0.890 - 0.651) * 0.35, 0.541 + (0.812 - 0.541) * 0.35, 0.165 + (0.420 - 0.165) * 0.35)), "an enemy's in Blight")
 	# A fire core with an ice infusion: it glows in the ice's material.
-	var fire_ice: Vector3 = grid.look_glow(0.878, 0.349, 0.184, 0, 1 << 1, 0, 0, false)
+	var fire_ice: Vector3 = grid.look_glow(0.878, 0.349, 0.184, 0, 1 << 1, 0, 0)
 	check(fire_ice.is_equal_approx(Vector3(0.310 + (0.769 - 0.310) * 0.35, 0.839 + (0.965 - 0.839) * 0.35, 0.863 + (0.949 - 0.863) * 0.35)), "a second infusion's material glows")
-	check(grid.look_glow(0.878, 0.349, 0.184, 0, 1 << 1, 0, 0, true).is_equal_approx(Vector3(0.878 + (1.0 - 0.878) * 0.35, 0.349 + (0.635 - 0.349) * 0.35, 0.184 + (0.235 - 0.184) * 0.35)), "a beam's own infusions: the first material alone")
 
 
 ## Every light reaches at least a cell each way (the owner, 2026-11-21): a light smaller than a cell,
@@ -301,10 +287,3 @@ func test_a_light_smaller_than_a_cell_still_lights_the_cells_round_it() -> void:
 		# The next cells' middles are 12.6 px away: past one cell's reach.
 		for at: Vector2 in [Vector2(108.0, 92.0), Vector2(84.0, 92.0), Vector2(92.0, 108.0)]:
 			check_equal(grid.light_at(0, at), Color.BLACK, "but the cell at %s, past a cell's reach, is not (native %s)" % [at, native])
-		# A beam narrower than a cell too.
-		grid.clear()
-		# On a cells' edge, between two rows' middles (4 px off each side).
-		grid.add_beam(PackedVector3Array([Vector3(40.0, 48.0, 0.0), Vector3(200.0, 48.0, 0.0)]), 2, 1.0, Color.WHITE)
-		check(grid.light_at(0, Vector2(120.0, 52.0)).r > 0.0 and grid.light_at(0, Vector2(120.0, 44.0)).r > 0.0, "a beam of reach 1 px lights the cells either side of it (native %s)" % native)
-		check_equal(grid.light_at(0, Vector2(120.0, 60.0)), Color.BLACK, "but not the rows past those (native %s)" % native)
-		check_equal(grid.light_at(0, Vector2(120.0, 36.0)), Color.BLACK, "nor above (native %s)" % native)

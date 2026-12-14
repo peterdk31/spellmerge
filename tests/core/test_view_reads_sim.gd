@@ -150,7 +150,7 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		},
 	},
 	# The frame writes the manager nowhere: its switches of the drawing are the view's own
-	# (`ShotView`: `spark_motes`, `light_rows_wanted`, `texture`, `watch_body`).
+	# (`ShotView`: `spark_motes`, `texture`, `watch_body`).
 	"writes": {
 	},
 	# Feel, the HUD and the audio reach no other area: they hear events.
@@ -405,7 +405,6 @@ func test_the_scan_knows_each_way_of_asking() -> void:
 		"	var view: ShotView = projectiles.shot_view",
 		"	var charges: int = projectiles.shot_view.get_shield_of(slot)",
 		"		projectiles.shot_view.spark_motes = on",
-		"		_projectiles.shot_view.light_rows_wanted = true",
 		"		projectiles.shot_view.watch_body(body, true)",
 		"		projectiles.shot_view.texture = preset.bolt_texture",
 		"	var grid: RoomGrid = projectiles.grid() if projectiles != null else null",

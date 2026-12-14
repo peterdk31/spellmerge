@@ -160,13 +160,6 @@ var _pose_packed: bool = false
 ## a pair of batches of its own (`ProjectileManager.register_body`; every card may have its own) and
 ## the shader warm-up compiles it before the first room (core/README.md, "The shot shaders").
 @export var look_shader: Shader = null
-## How bright its carrier lights the room (Feel's spell light), times what that area gives any
-## shot of its size (docs/milestones/card-looks.md, phase 1b): 1 as today, 0 lights nothing, at most
-## 2. A plain number, like the speed curve: the atom's is lower than the bolt's.
-@export var look_light_intensity: float = 1.0
-## How far its carrier's light reaches, times what its size gives (a shot's `SHOT_REACH` and zoom,
-## a still one's quad): 1 as today, from 0.25 to 2.
-@export var look_light_reach: float = 1.0
 ## The motes its carrier's still shots give off all the time while they stand (the owner,
 ## 2026-11-09: "use motes for everything you can", the world's magic building blocks): one
 ## `CardMoteStream` a stream (its kind, rate, where it leaves from in `look_shape`, how high, from
@@ -314,8 +307,6 @@ func ranges() -> Dictionary:
 		"grow_time": Vector2(0.0, 20.0),
 		"birth_time": Vector2(0.0, 5.0),
 		"collapse_bang": Vector2(0.0, 4.0),
-		"look_light_intensity": Vector2(0.0, 2.0),
-		"look_light_reach": Vector2(0.25, 2.0),
 	})
 	return limits
 

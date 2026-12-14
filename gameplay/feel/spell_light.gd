@@ -1,6 +1,7 @@
 extends Node
-## Spell light (docs/milestones/spell-spectacle.md, P3a, P3b): shots, flashes, beams and the
-## room's own lights light the floor, the walls and the bodies round them. A child of the
+## Spell light (docs/milestones/spell-spectacle.md, P3a): flashes, cues and the room's own lights
+## light the floor, the walls and the bodies round them. Shots and beams cast no light into it (the
+## owner, 2026-12-14): their own additive glow sprites are their light. A child of the
 ## spectacle (gameplay/feel/spectacle.gd, under Feel), made only while the "Dynamic lighting" setting
 ## is on (`SpellLightSetting`, `spell_light_changed`); with it off none of these nodes exist.
 ##
@@ -12,14 +13,9 @@ extends Node
 ##   GPU any more, and no SubViewport a view for it.
 ## - **Rows are never written twice:** the grid reads the rows their owners already write, as the GPU's
 ##   light did (its row formats, LightGrid.ROWS_*):
-##   - Shots, every one (the enemies' too): each projectile batch's rows drawn this frame
-##     (`ShotView.light_rows`, kept while its `light_rows_wanted`), read as shots, or as runes
-##     for a quad body's batch.
 ##   - Feel's flashes (flares, rings, casts, arcs, blasts): `light_flashes` hands over the buffers Feel
 ##     just uploaded. How much each lights is its kind's `room_light` (`FlashKind`; Feel writes it into
 ##     the row's transform, 0 for an unlit flash), fading out over its life.
-##   - Live beams: `light_beam` hands over the path Feel just gave the beam's own shader; each is a band
-##     of light along it, in its glow (the grid's `look_glow`, its own infusions alone).
 ##   The rows handed over are let go once the grid has read them (`follow`), so their owners write
 ##   them in place again.
 ## - **The cues' lights** (docs/milestones/spell-spectacle-2.md, S6 item 4): a cue's `light` part
@@ -37,8 +33,8 @@ extends Node
 ##   (gameplay/feel/carried_lights.gd) and hands over (`light_carried`).
 ## - **The floor's lights** (docs/milestones/floor-look.md): live water's and steam's glow, spot rows
 ##   the floor's look writes each frame (gameplay/feel/cover_lights.gd) and hands over (`light_floor`).
-## - **Light blocked** (docs/milestones/atmosphere.md, C): every light but the shots' and runes'
-##   (SHOTS_BLOCKED) is stopped by up to MAX_BLOCKERS boxes handed over by `set_blockers`.
+## - **Light blocked** (docs/milestones/atmosphere.md, C): every light is stopped by up to
+##   MAX_BLOCKERS boxes handed over by `set_blockers`.
 ## - **What draws by the light** (docs/milestones/atmosphere.md, B): every reader is handed the grid
 ##   (`read_by`: the lit-only motes, the mist; `buffer` is its texture).
 ## - **Applying it:** one rect over the whole world at `z` (Feel's LIGHT_Z), drawn by
@@ -76,8 +72,6 @@ const SPLIT_CHEAP_CELL: float = 16.0
 ## the view (the GPU only shades what is on screen).
 const REACH: float = 65536.0
 ## How the rows read (LightGrid.ROWS_*).
-const ROWS_SHOT: int = LightGridScript.ROWS_SHOT
-const ROWS_RUNE: int = LightGridScript.ROWS_RUNE
 const ROWS_FLASH: int = LightGridScript.ROWS_FLASH
 const ROWS_SPOT: int = LightGridScript.ROWS_SPOT
 const ROWS_CUE: int = LightGridScript.ROWS_CUE
@@ -104,13 +98,6 @@ const FLASHES_FLARE: int = 0
 const FLASHES_BLAST: int = 1
 const FLASHES_ARC: int = 2
 const FLASH_REACHES: PackedFloat32Array = [FLASH_REACH, BLAST_REACH, ARC_REACH]
-## The most points a beam's path has (Feel's LIVE_BEAM_POINTS).
-const BEAM_POINTS: int = 80
-## How far a beam's light reaches each side of it (px), and how bright it is.
-const BEAM_REACH: float = 24.0
-const BEAM_STRENGTH: float = 0.8
-## The most beams lit at once (Feel's live beams).
-const BEAMS_MOST: int = 32
 ## The most views a grid each (`use_views`; ScreenViews.VIEWS_MOST).
 const VIEWS_MOST: int = ViewReadersScript.VIEWS_MOST
 ## The uniforms of `light_grid.gdshaderinc`: the grid's texture (each reader's), and the global ones
@@ -141,11 +128,6 @@ const TINT_REACH: float = 6.0 * 2.0 + 1.0
 ## The most warp circles drawn at once (`set_warps`; `WarpLens.MOST`): past them a hole is drawn by
 ## its art alone.
 const MAX_WARPS: int = WarpLensScript.MOST
-## Whether the shots' and runes' lights are blocked too. Not: there are thousands of them; a shot's
-## light is small and moves on, its glow passes over a pillar as the shot itself is drawn over it.
-## Flashes, cues, spots and carried lights are blocked.
-const SHOTS_BLOCKED: bool = false
-
 ## The grid the light is worked out on, and the rect that applies it. Read only.
 var grid: LightGridScript = LightGridScript.new()
 var apply: ColorRect = null
@@ -183,7 +165,6 @@ var unseen: UnseenMaskScript = null
 ## reader's material; `view_readers.gd`). Read only.
 var readers: ViewReadersScript = ViewReadersScript.new()
 var _unseen_changes: int = -1
-var _projectiles: ProjectileManagerScript = null
 ## The spots need writing again (one came or went), their rows as placed and how many, and the rows
 ## as moved this frame (`show_spots`; empty: as placed).
 var _spots_dirty: bool = true
@@ -198,26 +179,13 @@ var _carried_rows: PackedFloat32Array = PackedFloat32Array()
 var _carried_count: int = 0
 var _floor_rows: PackedFloat32Array = PackedFloat32Array()
 var _floor_count: int = 0
-## The live beams lit this frame (`light_beam`): each one's path, points, reach and colour, and how
-## many; let go once read.
-var _beam_paths: Array[PackedVector3Array] = []
-var _beam_points: PackedInt32Array = PackedInt32Array()
-var _beam_reach: PackedFloat32Array = PackedFloat32Array()
-var _beam_colour: PackedColorArray = PackedColorArray()
-var _beams_lit: int = 0
 var _no_rows: PackedFloat32Array = PackedFloat32Array()
-## The shots' batches lit this frame (`_light_grid` reads them once, for every view's piece): each
-## one's rows, count and kind (ROWS_SHOT or ROWS_RUNE), and how many; and the spots' rows lit.
-var _batch_rows: Array[PackedFloat32Array] = []
-var _batch_counts: PackedInt32Array = PackedInt32Array()
-var _batch_kinds: PackedInt32Array = PackedInt32Array()
-var _batches_lit: int = 0
+## The spots' rows lit this frame (`_light_grid` picks them once, for every view's piece).
 var _spots_lit: PackedFloat32Array = PackedFloat32Array()
 ## Where each view's piece of the grid runs (Spectacle's; null: every view on this thread).
 var jobs: FeelJobsScript = null
 ## View `view`'s piece (`_fill_view`), made once.
 var _fill_view: Callable = Callable()
-var _no_path: PackedVector3Array = PackedVector3Array()
 ## The views the grid covers while the screen is split (`use_views`; empty: the one picture), the
 ## materials that read the light by the screen besides the apply rect (`read_by`, by name), and each
 ## view's part of the world this frame (x0, y0, x1, y1).
@@ -272,13 +240,9 @@ var _cue_buffer: PackedFloat32Array = PackedFloat32Array()
 var _now: float = 0.0
 
 
-## Light for `projectiles`' shots (null: the flashes', cues', spots' and beams' only), applied at `z`.
-func _init(projectiles: ProjectileManagerScript, z: int) -> void:
-	_projectiles = projectiles
+## The light of the flashes, cues and spots, applied at `z`.
+func _init(z: int) -> void:
 	_fill_view = _fill_view_of
-	if _projectiles != null:
-		# This machine's switch, on the manager's view: the drawing reads it, no step does.
-		_projectiles.shot_view.light_rows_wanted = true
 	grid.set_cell(GRID_CELL)
 	grid.use_native(true)
 	grid.use_gpu(true)
@@ -291,11 +255,6 @@ func _init(projectiles: ProjectileManagerScript, z: int) -> void:
 	_grid_view_keys.resize(VIEWS_MOST)
 	_grid_size_keys.resize(VIEWS_MOST)
 	_grid_size_keys.fill(Vector4(-1.0, -1.0, -1.0, -1.0))
-	_beam_paths.resize(BEAMS_MOST)
-	_beam_paths.fill(_no_path)
-	_beam_points.resize(BEAMS_MOST)
-	_beam_reach.resize(BEAMS_MOST)
-	_beam_colour.resize(BEAMS_MOST)
 	_cue_at.resize(CUE_LIGHTS)
 	_cue_reach.resize(CUE_LIGHTS)
 	_cue_strength.resize(CUE_LIGHTS)
@@ -328,7 +287,7 @@ func _init(projectiles: ProjectileManagerScript, z: int) -> void:
 
 ## The boxes that stop light from now on (docs/milestones/atmosphere.md, C): `count` of `boxes`
 ## (each base: x0, y0, x1, y1, world px) and `bodies` (the column over each: x0, top, x1, and how much
-## it blocks, 0 to 1), at most MAX_BLOCKERS; every light but the shots' is stopped by them.
+## it blocks, 0 to 1), at most MAX_BLOCKERS; every light is stopped by them.
 func set_blockers(boxes: PackedVector4Array, bodies: PackedVector4Array, count: int) -> void:
 	grid.set_blockers(boxes, bodies, count)
 
@@ -397,14 +356,6 @@ func _show_painted_node(node: Node, shown: bool) -> void:
 		item.visible = shown
 
 
-## Stop reading the projectile manager's rows (before this node is freed: the setting turned off).
-func release() -> void:
-	if _projectiles == null:
-		return
-	_projectiles.shot_view.light_rows_wanted = false
-	_projectiles = null
-
-
 ## Just before every draw, after the camera has moved: the spots written again if one came or went,
 ## each reader's copies a view following it (`readers`), and the grid worked out over each view's part of the world from every light handed
 ## over this frame (`_light_grid`), its views set on the global uniforms every reader reads (perf plan L2).
@@ -462,22 +413,6 @@ func _light_grid(count: int) -> void:
 		_bound_texture = grid.texture
 		_each_reader(GRID_TEXTURE, grid.texture)
 	grid.clear()
-	# The shots' batches read once, here on the main thread: a view's piece reads only arrays.
-	_batches_lit = 0
-	if _projectiles != null:
-		var shots: ShotView = _projectiles.shot_view
-		for batch in shots.batch_count():
-			var drawn: int = shots.light_count(batch)
-			if drawn <= 0:
-				continue
-			if _batches_lit == _batch_rows.size():
-				_batch_rows.resize(_batches_lit * 2 + 8)
-				_batch_counts.resize(_batch_rows.size())
-				_batch_kinds.resize(_batch_rows.size())
-			_batch_rows[_batches_lit] = shots.light_rows(batch)
-			_batch_counts[_batches_lit] = drawn
-			_batch_kinds[_batches_lit] = ROWS_RUNE if shots.batch_mesh(batch) == ProjectileManagerScript.MESH_QUAD else ROWS_SHOT
-			_batches_lit += 1
 	_spots_lit = _spot_shown if _spot_shown.size() == _spot_count * STRIDE else _spot_buffer
 	# Each view lit on a thread of its own on the desktop (its cells are its own: `LightGrid.can_split`),
 	# every light in the same order in each, so each cell sums as on one thread.
@@ -486,8 +421,6 @@ func _light_grid(count: int) -> void:
 	else:
 		_fill_views(0, LightGridScript.VIEWS_MOST)
 	# The rows handed over let go, once every view has read them.
-	for b in _batches_lit:
-		_batch_rows[b] = _no_rows
 	for kind in FLASH_REACHES.size():
 		_flash_rows[kind] = _no_rows
 		_flash_count[kind] = 0
@@ -497,9 +430,6 @@ func _light_grid(count: int) -> void:
 	_carried_count = 0
 	_floor_rows = _no_rows
 	_floor_count = 0
-	for i in _beams_lit:
-		_beam_paths[i] = _no_path
-	_beams_lit = 0
 	grid.bake()
 	grids_baked += 1
 	if profile_clock.is_valid():
@@ -512,12 +442,10 @@ func _fill_view_of(view: int) -> void:
 	_fill_views(view, 1)
 
 
-## Every light of this frame on the views `first` to `first` + `views` - 1: the shots' and runes'
-## batches, the flashes, the cues, the spots, the carried lights, the floor's and the beams, in that order. Reads
-## only what `_light_grid` gathered; writes only those views' cells.
+## Every light of this frame on the views `first` to `first` + `views` - 1: the flashes, the cues,
+## the spots, the carried lights and the floor's, in that order. Reads only what `_light_grid`
+## gathered; writes only those views' cells.
 func _fill_views(first: int, views: int) -> void:
-	for b in _batches_lit:
-		grid.add_rows(_batch_rows[b], _batch_counts[b], _batch_kinds[b], 1.0, 0.0, _now, SHOTS_BLOCKED, first, views)
 	for kind in FLASH_REACHES.size():
 		if _flash_count[kind] > 0:
 			grid.add_rows(_flash_rows[kind], _flash_count[kind], ROWS_FLASH, FLASH_REACHES[kind], FLASH_PAD, _now, true, first, views)
@@ -529,8 +457,6 @@ func _fill_views(first: int, views: int) -> void:
 		grid.add_rows(_carried_rows, _carried_count, ROWS_SPOT, 1.0, 0.0, _now, true, first, views)
 	if _floor_count > 0:
 		grid.add_rows(_floor_rows, _floor_count, ROWS_SPOT, 1.0, 0.0, _now, true, first, views)
-	for i in _beams_lit:
-		grid.add_beam(_beam_paths[i], _beam_points[i], _beam_reach[i], _beam_colour[i], first, views)
 
 
 ## Each view's grid set on the global uniforms (every reader's and every view's copy's) where it changed.
@@ -866,19 +792,6 @@ func carried_rows() -> PackedFloat32Array:
 	return _carried_rows
 
 
-## Lit beam `i`'s path, reach and colour this frame, until the next draw reads them (for tests).
-func beam_path(i: int) -> PackedVector3Array:
-	return _beam_paths[i]
-
-
-func beam_reach(i: int) -> float:
-	return _beam_reach[i]
-
-
-func beam_colour(i: int) -> Color:
-	return _beam_colour[i]
-
-
 ## A cue's light (its `light` part): round `at`, reaching `reach` pixels, `strength` bright at
 ## first and fading to nothing over `seconds`, from the clock time `now` (the spectacle's), in the
 ## colour of a flash row in the ramp `ramp` with the cards `look` and the core `core` (`look`
@@ -940,37 +853,6 @@ func step_cues(now: float) -> void:
 ## How many cue lights are lit (for tests).
 func cue_light_count() -> int:
 	return _cue_live
-
-
-## Before Feel draws its live beams: none lit until `light_beam` lights one this frame.
-func light_beams_begin() -> void:
-	for i in _beams_lit:
-		_beam_paths[i] = _no_path
-	_beams_lit = 0
-
-
-## Live beam `i`'s light along the path Feel just gave its shader: `points` of `path` (x, y, how
-## far along), in the ramp `player` (shot_beam's `beam_player`), its look and core colour, faded
-## by `fade`; BEAM_STRENGTH times `intensity` bright and BEAM_REACH times `reach` wide (its card's
-## `look_light_intensity` and `look_light_reach`; docs/milestones/card-looks.md, phase 1b). Read at the
-## next draw and let go then.
-func light_beam(_i: int, path: PackedVector3Array, points: int, player: int, look: int, core: Color, fade: float, intensity: float = 1.0, reach: float = 1.0) -> void:
-	if _beams_lit >= BEAMS_MOST:
-		return
-	var who: int = LightGridScript.ENEMY_PLAYER if player < 0 else mini(player, 3)
-	var channels: Vector3i = LightGridScript.channels_of(look)
-	var glow: Vector3 = grid.look_glow(core.r, core.g, core.b, who, channels.x, channels.y, channels.z, true)
-	var strength: float = BEAM_STRENGTH * intensity * fade
-	_beam_paths[_beams_lit] = path
-	_beam_points[_beams_lit] = mini(points, BEAM_POINTS)
-	_beam_reach[_beams_lit] = BEAM_REACH * reach
-	_beam_colour[_beams_lit] = Color(glow.x * strength, glow.y * strength, glow.z * strength)
-	_beams_lit += 1
-
-
-## How many beams light this frame (for tests).
-func beams_lit() -> int:
-	return _beams_lit
 
 
 ## The spots left out where `mask` hides (null: none), written again when it changes.

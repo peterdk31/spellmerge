@@ -599,17 +599,17 @@ func is_action_just_pressed(player: int, action: StringName) -> bool:
 ## How many times `action` went down for `player` since the start, captured or
 ## not. Compare it with the value you saw last to find presses without losing a
 ## tap that was released again before you looked.
+func get_press_count(player: int, action: StringName) -> int:
+	if not _valid(player) or not _press_count[player].has(action):
+		return 0
+	return _press_count[player][action]
+
+
 ## How many presses `player` made since the start, of every action together: unchanged, no
 ## `get_press_count` of theirs changed either (the HUD's poll skips a quiet seat by it, hud/README.md,
 ## "Work only on change"). Never captured, as `get_press_count`.
 func presses_of(player: int) -> int:
 	return _presses[player] if _valid(player) else 0
-
-
-func get_press_count(player: int, action: StringName) -> int:
-	if not _valid(player) or not _press_count[player].has(action):
-		return 0
-	return _press_count[player][action]
 
 
 ## Capture or free the gameplay input of `player` (see the class comment). Keys

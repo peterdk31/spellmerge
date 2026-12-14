@@ -431,9 +431,10 @@ func _poll_twin(every_frame: bool) -> PollTwin:
 static func _poll_state(twin: PollTwin) -> Array:
 	var out: Array = [twin.sent.duplicate()]
 	for seat in SEATS:
+		var dev: Object = twin.hud.get(&"_dev")
 		out.append([twin.hud.get_map_full().is_open(seat), twin.hud.get_map_picker().pick_of(seat), twin.hud.get_radial(seat).is_open(),
 			twin.hud.get_equipment(seat).is_open(), twin.hud.get_inventory(seat).is_open(), twin.hud.get_reward(seat).is_open(),
-			twin.focus.is_open(seat), twin.hud.get(&"_had_menu")[seat]])
+			twin.focus.is_open(seat), twin.hud.get(&"_had_menu")[seat], dev.call(&"is_open", seat), dev.get(&"_alpha")[seat], dev.get(&"_line")[seat]])
 	return out
 
 
@@ -451,9 +452,21 @@ func test_the_seats_poll_matches_its_every_frame_twin() -> void:
 	var first_difference: String = ""
 	var requests: Dictionary[String, bool] = {}
 	var opened: Dictionary[String, bool] = {}
-	for frame in 400:
+	var frames: int = 0
+	for frame in 640:
+		frames += 1
 		for twin in twins:
+			var dev: Node = twin.hud.get(&"_dev")
 			match frame:
+				5:
+					# Rooms to pick on seat 0's large map.
+					twin.bus.teleport_rooms_shown.emit(0, PackedInt32Array([0, 3, 5]), PackedVector2Array([Vector2(500, 500), Vector2(100, 500), Vector2(900, 100)]))
+				410, 450:
+					# The keyboard's developer combo (raw keys, no press counted): held a while and let
+					# go (its line eases back), then held until the developer menu opens.
+					dev.call(&"_input", _key(KEY_F12, true))
+				430, 600:
+					dev.call(&"_input", _key(KEY_F12, false))
 				60:
 					# An item in seat 3's reach (its take asks for it), then the hub's stone lit for its next.
 					twin.bus.item_near_changed.emit(3, 42, Vector2(10, 10), {"name": "Wand"})
@@ -478,16 +491,29 @@ func test_the_seats_poll_matches_its_every_frame_twin() -> void:
 				opened["builder"] = true
 			if twins[0].hud.get_equipment(seat).is_open():
 				opened["select"] = true
+			if twins[0].hud.get_map_picker().picking(seat):
+				opened["pick"] = true
+			if (twins[0].hud.get(&"_dev") as Object).call(&"is_open", seat):
+				opened["developer"] = true
 		if first_difference == "":
 			var a: Array = _poll_state(twins[0])
 			var b: Array = _poll_state(twins[1])
 			if a != b:
 				first_difference = "frame %d: %s, every frame %s" % [frame, a, b]
 	check_equal(first_difference, "", "the change-driven poll does what the every-frame one does")
-	check_equal(opened.keys(), ["map", "builder", "select"], "the large map, a builder and a Select menu opened")
+	for named: String in ["map", "pick", "builder", "select", "developer"]:
+		check(opened.has(named), "%s opened (opened: %s)" % [named, opened.keys()])
 	for named: String in ["quick_use_requested", "item_take_requested", "run_requested"]:
 		check(requests.has(named), "%s was sent (sent: %s)" % [named, requests.keys()])
-	check(twins[0].hud.polls_skipped > 400 and twins[1].hud.polls_skipped == 0, "quiet seats were skipped (%d), never by the twin" % twins[0].hud.polls_skipped)
+	# Most seat-frames are quiet: each seat presses a few times, then rests.
+	check(twins[0].hud.polls_skipped > frames * SEATS / 2 and twins[1].hud.polls_skipped == 0, "quiet seats were skipped (%d of %d), never by the twin" % [twins[0].hud.polls_skipped, frames * SEATS])
+
+
+static func _key(code: Key, pressed: bool) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = pressed
+	return event
 
 
 ## The developer combo's whole state for seat `seat`.

@@ -138,3 +138,59 @@ func test_its_thickness_shows_as_its_rect_does() -> void:
 	mist.use(RoomMist.new())
 	root.remove_child(mist)
 	check(not mist.density_shown, "taken out of the tree: not drawn")
+
+
+## The owner's answer of 2026-12-14 on #1325: a view's target is drawn only while a mist shown lies in
+## its part of the world, so a room without mist in view draws no mist target. A mist coming into view,
+## shown again or easing in (its share from 0 up: the fade in) has its target drawn from that frame on,
+## before its view; one fading out keeps it drawn while shown, so no rect ever reads a stale picture.
+func test_a_target_is_drawn_only_while_a_mist_shown_lies_in_its_view() -> void:
+	var targets := own(MistTargetsScript.new()) as MistTargetsScript
+	root.add_child(targets)
+	targets.follow()
+	check_equal(targets.targets[0].render_target_update_mode, SubViewport.UPDATE_ALWAYS, "no readers told: drawn, as before")
+	var view_world: Rect2 = (root.global_canvas_transform * root.canvas_transform).affine_inverse() * root.get_visible_rect()
+	var mist := own(MistScript.new(0)) as MistScript
+	root.add_child(mist)
+	mist.visible = true
+	mist.position = view_world.end + Vector2(500.0, 500.0)
+	mist.size = Vector2(300.0, 200.0)
+	targets.add_reader(mist)
+	targets.follow()
+	check_equal(targets.targets[0].render_target_update_mode, SubViewport.UPDATE_DISABLED, "its one mist far off: not drawn")
+	check_equal(targets.drawn_count(), 0, "none drawn")
+	mist.position = view_world.end - Vector2(100.0, 100.0)
+	targets.follow()
+	check_equal(targets.targets[0].render_target_update_mode, SubViewport.UPDATE_ALWAYS, "partly in view: drawn from this frame")
+	mist.set_share(0.0)
+	targets.follow()
+	check_equal(targets.targets[0].render_target_update_mode, SubViewport.UPDATE_ALWAYS, "faded out to nothing but shown: still drawn (its rect reads it)")
+	mist.set_share(0.5)
+	targets.follow()
+	check_equal(targets.targets[0].render_target_update_mode, SubViewport.UPDATE_ALWAYS, "easing in: drawn")
+	mist.visible = false
+	targets.follow()
+	check_equal(targets.targets[0].render_target_update_mode, SubViewport.UPDATE_DISABLED, "hidden (unseen, or the fog switched off): not drawn")
+	mist.visible = true
+	targets.follow()
+	check_equal(targets.targets[0].render_target_update_mode, SubViewport.UPDATE_ALWAYS, "shown again: drawn again")
+	var first := own(SubViewport.new()) as SubViewport
+	var second := own(SubViewport.new()) as SubViewport
+	first.size = Vector2i(640, 720)
+	second.size = Vector2i(640, 720)
+	root.add_child(first)
+	root.add_child(second)
+	second.canvas_transform = Transform2D(0.0, Vector2(-20000.0, 0.0))
+	targets.use_views([first, second] as Array[Viewport])
+	mist.position = Vector2(10.0, 10.0)
+	targets.follow()
+	check_equal(targets.targets[0].render_target_update_mode, SubViewport.UPDATE_ALWAYS, "split: the view with the mist draws its target")
+	check_equal(targets.targets[1].render_target_update_mode, SubViewport.UPDATE_DISABLED, "the view without it does not")
+	mist.free()
+	targets.use_views([] as Array[Viewport])
+	targets.follow()
+	check_equal(targets.targets[0].render_target_update_mode, SubViewport.UPDATE_DISABLED, "its mist freed: forgotten, nothing to read it")
+	targets.follow()
+	check_equal(targets.targets[0].render_target_update_mode, SubViewport.UPDATE_DISABLED, "and stays undrawn with no reader left")
+	root.remove_child(first)
+	root.remove_child(second)

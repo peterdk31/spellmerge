@@ -34,6 +34,7 @@ const DENSITY_SHADER: Shader = preload("res://gameplay/feel/mist_density.gdshade
 const MistMaskScript := preload("res://gameplay/feel/mist_mask.gd")
 const MistPartingScript := preload("res://gameplay/feel/mist_parting.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
+const MistPartingGpuScript := preload("res://gameplay/feel/mist_parting_gpu.gd")
 
 ## How far the shots' wake and a blast's push move the mist at their fullest (px), how much they
 ## thin it, and how far a body pushes it aside round its feet and how much it thins where parted
@@ -83,6 +84,8 @@ var _unseen: bool = false
 ## drew there last.
 var _density_item: RID = RID()
 var _density_rect: Rect2 = Rect2()
+## The parting's texture handed to `density` last (the CPU's, or the GPU's once its grid is made).
+var _parted_handed: Texture2D = null
 
 
 ## Mist drawn at `z` (the spectacle's MARK_Z).
@@ -115,9 +118,12 @@ func _notification(what: int) -> void:
 		_show_density(is_visible_in_tree())
 	elif what == NOTIFICATION_EXIT_TREE:
 		_show_density(false)
-	elif what == NOTIFICATION_PREDELETE and _density_item.is_valid():
-		RenderingServer.free_rid(_density_item)
-		_density_item = RID()
+	elif what == NOTIFICATION_PREDELETE:
+		# What the GPU's parting made is the renderer's until let go.
+		parting.use_gpu(null)
+		if _density_item.is_valid():
+			RenderingServer.free_rid(_density_item)
+			_density_item = RID()
 
 
 ## Its canvas item in the targets `shown` as this rect is (the room's look, the developer's view's
@@ -174,6 +180,21 @@ func set_share(next: float) -> void:
 		_thick(&"thickness", mist.thickness * share)
 
 
+## Where bodies part it worked out by `gpu` (Spectacle's MistPartingGpu; null: on the CPU, the
+## reference and the fallback: `MistParting.use_gpu`). True when on the GPU.
+func use_parting_gpu(gpu: MistPartingGpuScript) -> bool:
+	var on: bool = parting.use_gpu(gpu)
+	_hand_parted()
+	return on
+
+
+## The parting's texture handed to `density` when it is not the one handed last.
+func _hand_parted() -> void:
+	if parting.texture != _parted_handed:
+		_parted_handed = parting.texture
+		_thick(&"parted", _parted_handed)
+
+
 ## The spell light's grid it glows by (SpellLight.buffer: the grid's texture; its views come by `read_by`).
 func use_light(buffer: Texture2D) -> void:
 	_thick(&"light_grid", buffer)
@@ -223,7 +244,7 @@ func _refresh() -> void:
 		var cell: float = MistMaskScript.cell_of(room_size)
 		_thick(&"mask", mask)
 		_thick(&"mask_size", Vector2(float(image.get_width()), float(image.get_height())) * cell)
-	_thick(&"parted", parting.texture)
+	_hand_parted()
 	_thick(&"parted_size", parting.size())
 
 
@@ -271,3 +292,4 @@ func end_step() -> void:
 	if _parting_due:
 		_parting_due = false
 		parting.upload()
+		_hand_parted()

@@ -83,6 +83,10 @@ Every wind-up's gathering on the staff tip (the owner, 2026-12-07: "Can we make 
 
 On a real GPU with compute (`GpuCompute.available`) the grid is worked out by `light_grid.glsl` (`light_grid_gpu.gd`, `LightGridGpu`); nothing is read back or made a frame. The CPU grid stays the reference and the fallback (web, OpenGL, headless, `Feel.set_gpu_effects(false)`).
 
+### The mist's parting on the GPU
+
+On a real GPU with compute the rooms' mist parting (`mist_parting.gd`, where bodies part the mist) is worked out by `mist_parting.glsl` (`mist_parting_gpu.gd`, the owner's "Do 2 and 3" of 2026-12-14): the spectacle makes one pipeline with the mists (`Spectacle.use_gpu`, `parting_gpu`) and hands it to each; a room's grid is made on the GPU the first frame a body comes near it, and each frame a mist hands only the feet near its room while they may part or close it (`CLOSE_SECONDS` after the last), the spectacle working out every one handed in one compute list (`flush`). The density pass samples the GPU's image (a Texture2DRD) where it sampled the CPU's R8 picture, so the CPU parts, eases, writes and uploads nothing, and nothing is read back a frame. A switch carries the cells over either way (read back once), so nothing jumps. The CPU's parting (and MoteKernel's) stays the reference and the fallback; the GPU's cells are its own within a byte (`tests/gameplay/feel/test_mist_parting_gpu.gd`, under the Mobile renderer). Like the light grid it is off on a software device unless `GpuCompute.on_software`.
+
 ### Spawns
 
 `spawn_look.gd` (`SpawnLook`) draws a spawning enemy from `Actor.spawn_share` by its `SpawnStyle`; what the body does is a motion in `spawn_motions/` (`spawn_motion.gd`: `apply`, `put_back`), keyed by `SpawnStyle.MOTIONS` (a test holds the two lists together). Unknown style or motion draws as `rise`; a body is never drawn whole mid-spawn.
@@ -135,7 +139,7 @@ One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_d
 
 ## Allowed files
 
-`.gd`, `.tres`, `.gdshader`, `.gdshaderinc`, `.glsl` (the light grid's compute shader, drawing only), plus `.uid`, `.import` and `.license` files. Limit: 1 MB per file. Typed GDScript only; no banned APIs.
+`.gd`, `.tres`, `.gdshader`, `.gdshaderinc`, `.glsl` (the light grid's and the mist parting's compute shaders, drawing only), plus `.uid`, `.import` and `.license` files. Limit: 1 MB per file. Typed GDScript only; no banned APIs.
 
 ## Steps
 

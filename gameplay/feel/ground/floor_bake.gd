@@ -89,20 +89,21 @@ func _init() -> void:
 
 
 func _notification(what: int) -> void:
-	# Inline: as it goes, no method of its own can be called.
+	# As it goes no method of its own can be called: a static one frees them.
 	if what == NOTIFICATION_PREDELETE:
-		for viewport in _pool:
-			if is_instance_valid(viewport):
-				viewport.free()
-		_pool.clear()
+		_free_all(_pool)
 
 
 ## Every viewport kept for a later bake freed (a test's; and as this goes).
 func forget_kept() -> void:
-	for viewport in _pool:
+	_free_all(_pool)
+
+
+static func _free_all(pool: Array[SubViewport]) -> void:
+	for viewport in pool:
 		if is_instance_valid(viewport):
 			viewport.free()
-	_pool.clear()
+	pool.clear()
 
 
 ## How many viewports are kept for a later bake (for tests and the benchmarks).

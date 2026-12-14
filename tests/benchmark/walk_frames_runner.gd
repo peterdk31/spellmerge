@@ -196,7 +196,7 @@ func _finish() -> void:
 	# never ends it there either), unless `--end-thread` asks to see it end (`_end_on_the_web`).
 	if OS.has_feature("web"):
 		var args: PackedStringArray = OS.get_cmdline_user_args() + OS.get_cmdline_args()
-		if args.has("--end-thread"):
+		if args.has("--end-thread") and _tick != null:
 			_end_on_the_web.call_deferred()
 		elif args.has("--end-thread=now") and _tick != null:
 			# In this frame, as the walk ends (the runner's end before 2026-12-14).

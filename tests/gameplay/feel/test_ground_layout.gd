@@ -183,11 +183,13 @@ func test_an_unmirrored_room_keeps_its_baked_art() -> void:
 		for room: RoomBase in _crypt_rooms():
 			var layout: Node = room.build()
 			var ground := layout.get_node("Floor") as Sprite2D
-			var baked: Array[Texture2D] = [ground.texture, (ground.get_node("Glow") as Sprite2D).texture]
+			# The 1x floor its own; the glow's art named by path, put on as the piece is laid (ground_art.gd).
+			var baked: Array = [ground.texture, String((ground.get_node("Glow") as Sprite2D).get_meta(&"ground_art", ""))]
 			var lines: Array[Node] = _line_nodes(ground)
 			events.room_built.emit(room.id, 1, layout)
 			check(not part.lay(room, layout), "%s: nothing is drawn" % room.id)
-			check(ground.texture == baked[0] and (ground.get_node("Glow") as Sprite2D).texture == baked[1], "%s: its floor and glow are the baked art" % room.id)
+			var glow: Texture2D = (ground.get_node("Glow") as Sprite2D).texture
+			check(ground.texture == baked[0] and glow != null and glow.resource_path == baked[1], "%s: its floor and glow are the baked art" % room.id)
 			check(_line_nodes(ground) == lines, "%s: its rims and drips are the baked scene's own" % room.id)
 			layout.free()
 		check_equal(part.drawn, 0, "no unmirrored room was drawn (native %s)" % native)

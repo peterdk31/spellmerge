@@ -456,7 +456,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view).detaches_views(detach_view)
+	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view).hands_back(hand_back_view, trade_view).detaches_views(detach_view)
 	setup()
 
 
@@ -631,6 +631,16 @@ func hand_view() -> void:
 	assert(not SimDoors.watched or SimDoors.handed(&"Combat.hand_view"))
 	if view.detached:
 		view.copy_from(self)
+
+
+## The back view filled (perf plan T4-11l: the Tick's threaded mode, on the tick's thread at its steps'
+## end, `SimArea.hands_back`), and put in front at the close (`trade_view`).
+func hand_back_view() -> void:
+	view.copy_back(self)
+
+
+func trade_view() -> void:
+	view.trade(self)
 
 
 ## The views read a copy of Combat's rows from now on (`CombatView.detach`), filled by `hand_view`:

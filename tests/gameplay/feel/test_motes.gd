@@ -10,6 +10,7 @@ extends "res://tests/support/suite.gd"
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const MoteRegionsScript := preload("res://gameplay/feel/mote_regions.gd")
 const EventsScript := preload("res://core/events/events.gd")
@@ -453,7 +454,7 @@ func test_a_room_sheds_the_colours_of_its_wall_art() -> void:
 	check(room != null, "the crypt arena")
 	if room == null:
 		return
-	var colours: PackedColorArray = room.surface_colors()
+	var colours: PackedColorArray = room.surface_colors(GroundArtScript.wear_walls_now.bind(registry))
 	check_equal(colours.size(), 3, "light, base, shadow: %s" % [colours])
 	if colours.size() < 3:
 		return
@@ -523,7 +524,7 @@ func test_a_wall_hit_sheds_the_shots_motes_and_the_walls() -> void:
 	check(chip_row >= 0, "a chip was thrown")
 	var source: int = roundi(motes.row_data(chip_row)[MotesScript.ROW_SOURCE] * MotesScript.SOURCE_CODE)
 	var room := registry.get_resource(&"rooms", ARENA) as RoomBase
-	check(source >= MotesScript.TABLE_SOURCE and motes.table_shade(source, 3).is_equal_approx(room.surface_colors()[2]), "the chips in the room's wall colours")
+	check(source >= MotesScript.TABLE_SOURCE and motes.table_shade(source, 3).is_equal_approx(room.surface_colors(GroundArtScript.wear_walls_now.bind(registry))[2]), "the chips in the room's wall colours")
 	feel.step(0.016)
 	check_equal(motes.uploads, 1, "uploaded on the next frame")
 

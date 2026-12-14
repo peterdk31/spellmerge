@@ -10,8 +10,7 @@ extends Node
 ## view is on the same clock (`Feel.fixed_view_delta`: a tick's time a frame), so the camera, the
 ## motes and the reveals draw the same every run too, and every body is drawn at its tick
 ## (`DrawnPlaces.between` off: the engine's fraction is not this clock's). The engine's physics step
-## no longer carries
-## the tick: a probe's "physics" columns read about nothing and the tick's time is in the frame's
+## no longer carries the tick: a probe's "physics" columns read about nothing and the tick's time is in the frame's
 ## process time.
 ##
 ## Out of the tree the Tick runs by the real clock again. A test tool: the game never does this.

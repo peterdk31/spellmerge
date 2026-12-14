@@ -260,3 +260,33 @@ func test_the_far_round_lists_a_few_far_places_a_frame_and_each_in_turn() -> voi
 	check_equal(seen.size(), far_places, "every far place within %d frames" % frames)
 	near.gather(grid, _boxes(Rect2()))
 	check_equal(near.far_count, 0, "no view box: every place near, no round")
+
+
+## The mouths read only from a change until the far places' round has come round (the performance
+## pass of 2026-12-14, `MouthLooks._read_if_changed`) step as the mouths read every frame
+## (`asks_every_frame`) do, frame after frame, in a world of more far places than a round lists: the
+## far mouth sealed and opened on frames its place is and is not in the round, then the view going to
+## it and back. Both stand the same, and the one read on change reads nothing once the round is done.
+func test_the_mouths_read_on_change_step_as_reading_every_frame() -> void:
+	var grid: RoomGrid = _grid(NearPlacesScript.FAR_A_FRAME * 3)
+	var near := NearPlacesScript.new()
+	near.gather(grid, _boxes(VIEW))
+	var sides: Array[MouthLooksScript] = [_looks(grid, near), _looks(grid, near)]
+	sides[1].asks_every_frame = true
+	var mouth: int = _mouth_on(sides[0], 1)
+	var idle: int = 0
+	for frame in 90:
+		if frame == 5 or frame == 31:
+			grid.set_sealed(1, true)
+		if frame == 18 or frame == 47:
+			grid.set_sealed(1, false)
+		near.gather(grid, _boxes(FAR_PLACE if frame >= 60 and frame < 75 else VIEW))
+		var stood: Array = []
+		for side in 2:
+			sides[side].step(1.0 / 60.0, grid)
+			stood.append([sides[side].seal_of(mouth), sides[side].glow_of(mouth), sides[side].is_moving()])
+		if stood[0] != stood[1]:
+			check(false, "frame %d: read on change %s, every frame %s" % [frame, stood[0], stood[1]])
+			return
+		idle += 1 if sides[0]._reads_left == 0 else 0
+	check(idle > 20, "frames with nothing to read read nothing (%d of 90)" % idle)

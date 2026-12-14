@@ -91,6 +91,19 @@ func copy_from(grid: RoomGrid) -> void:
 	_wall_h = grid._wall_h
 
 
+## A number that changes when the seals or the shut mouths change (a hash of both, as this view
+## answers them: the grid's own while attached, the last copy's detached): a look that reads them
+## (the mouths' doors, gameplay/feel/mouth_looks.gd) reads them again only when it changed. Two
+## hashes of a few hundred bytes, no allocation.
+func answers() -> int:
+	var shut: Dictionary[int, bool] = _shut
+	if not detached:
+		var grid: RoomGrid = _grid.get_ref() as RoomGrid
+		if grid != null:
+			shut = grid._shut_cells
+	return hash(_sealed) * 1000003 + hash(shut)
+
+
 ## True while place `place` is sealed (`RoomGrid.is_sealed`).
 func is_sealed(place: int) -> bool:
 	return place >= 0 and place < _sealed.size() and _sealed[place] != 0

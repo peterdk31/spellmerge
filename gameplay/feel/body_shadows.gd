@@ -34,6 +34,7 @@ const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const BodyFactsScript := preload("res://gameplay/feel/body_facts.gd")
 const SHADER: Shader = preload("res://gameplay/feel/body_shadow.gdshader")
 
 ## Floats a row holds (a 2D MultiMesh row with colours and custom data; the light rows' too).
@@ -92,6 +93,12 @@ var _shown_count: int = 0
 ## The rows (grown, never shrunk) and the open ids' buffer.
 var _rows: PackedFloat32Array = PackedFloat32Array()
 var _ids: PackedInt32Array = PackedInt32Array()
+## Which bodies move (`BodyView.has_mover`, fixed once a body is set up), kept a node (the performance
+## pass of 2026-12-14): a frame passes the props near the views, which cast none, with two array
+## reads. A test sets `asks_every_frame` to ask each body's node every frame, to compare the two.
+var _movers: BodyFactsScript = BodyFactsScript.new(func(body: Actor) -> bool: return body.seen.has_mover)
+var asks_every_frame: bool = false
+var _no_nodes: PackedInt64Array = PackedInt64Array()
 ## This frame's lights: where, how far they reach, how bright, and who carries each (NONE: nobody).
 var _light_at: PackedVector2Array = PackedVector2Array()
 var _light_reach: PackedFloat32Array = PackedFloat32Array()
@@ -286,9 +293,17 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 	# Room for every row this step can write (a body standing, or one gone shrinking away), made
 	# once here rather than asked of the batch at every row.
 	_make_room(open + before)
+	var nodes: PackedInt64Array = table.nodes() if table != null else _no_nodes
 	for at in open:
 		var id: int = ids[at]
-		var body := table.node_of(id) as Actor
+		var body: Actor = null
+		if asks_every_frame:
+			body = table.node_of(id) as Actor
+		else:
+			var node: int = nodes[id] if table.is_open(id) else 0
+			if not _movers.of(id, node):
+				continue
+			body = instance_from_id(node) as Actor
 		if body == null:
 			continue
 		# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d); its node for

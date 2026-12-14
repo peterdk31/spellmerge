@@ -1219,3 +1219,50 @@ func test_the_peek_waits_out_a_taps_time_so_a_tap_never_flashes_it() -> void:
 	for _frame in 40:
 		view.step(1.0 / 60.0, actors, 1, _grid(), views)
 	view.input = null
+
+
+## The mouths' doors and signs read only when what they read changed (the performance pass of
+## 2026-12-14: the grid's seals and shut mouths, the rooms told, the wizards' places, the near places)
+## miss nothing: after every frame stepped so, a read of every frame as before (`MouthLooks.read`,
+## `MouthSymbols._see`) changes nothing they want, while the wizard walks from room to bridge, stands
+## still, a room is sealed and opened, a mouth shut and opened, and the joins and the rooms are told.
+func test_the_mouths_read_on_change_miss_nothing() -> void:
+	_start(1)
+	var mouths: MouthLooksScript = feel.call(&"mouth_looks") as MouthLooksScript
+	var symbols: MouthSymbolsScript = feel.call(&"mouth_symbols") as MouthSymbolsScript
+	var grid: RoomGrid = _grid()
+	mouths.step(0.0, grid)
+	symbols.step(0.0, actors, 1, grid)
+	check(mouths.mouths() >= 2, "mouths found (%d)" % mouths.mouths())
+	var area := Rect2(mouths.area_of(0))
+	var spots: Array[Vector2] = [grid.place_rect(EAST).get_center(), area.get_center() + Vector2(40.0, 0.0), area.get_center() + Vector2(-40.0, 0.0), grid.place_rect(WEST).get_center()]
+	var skipped: int = 0
+	for frame in 120:
+		if frame % 12 == 0:
+			Actor.set_place_of(_wizard(0), spots[(frame / 12) % spots.size()])
+		if frame == 30:
+			grid.set_sealed(WEST, true)
+		if frame == 45:
+			grid.shut_mouth(area, true)
+		if frame == 60:
+			grid.set_sealed(WEST, false)
+			grid.shut_mouth(area, false)
+		if frame == 75:
+			var walkway: int = grid.place_at(area.get_center())
+			events.world_joins_shown.emit(PackedInt32Array([walkway]), [] as Array[Rect2], PackedInt32Array([walkway]), false)
+			ViewLater.run()
+		if frame == 95:
+			events.world_joins_shown.emit(PackedInt32Array(), [] as Array[Rect2], PackedInt32Array(), false)
+			ViewLater.run()
+		mouths.step(DT, grid)
+		symbols.step(DT, actors, 1, grid)
+		if mouths._reads_left == 0 and symbols._sees_left == 0:
+			skipped += 1
+		var wanted: Array = [mouths._sealed.duplicate(), mouths._open.duplicate(), symbols._near.duplicate(), symbols._want_rows.duplicate(), symbols._want_done.duplicate()]
+		mouths.read(grid)
+		symbols._see(actors, 1, grid)
+		var again: Array = [mouths._sealed, mouths._open, symbols._near, symbols._want_rows, symbols._want_done]
+		if wanted != again:
+			check(false, "frame %d: read on change %s, read every frame %s" % [frame, wanted, again])
+			return
+	check(skipped > 40, "still frames read nothing (%d of 120)" % skipped)

@@ -15,6 +15,10 @@ const STEP: float = 1.5
 ## Frames between the strip's pictures, and how many.
 const EVERY: int = 6
 const COUNT: int = 12
+## How far past each room's door the wizards stand. The one picture holds a party whose box, with the
+## camera margin, fits the widest zoom (1280 px of world), so the party's box must be wider than
+## 1280 - 96 = 1184 px; 120 px past the doors left them 1072 px apart, and one picture held them.
+const FAR: float = 300.0
 
 
 func take() -> void:
@@ -41,8 +45,8 @@ func take() -> void:
 	if a == null or b == null:
 		fail("no wizards")
 		return
-	Actor.set_place_of(a, west - Vector2(120.0, 0.0))
-	Actor.set_place_of(b, east + Vector2(120.0, 0.0))
+	Actor.set_place_of(a, west - Vector2(FAR, 0.0))
+	Actor.set_place_of(b, east + Vector2(FAR, 0.0))
 	await settle(150)
 	var camera: Object = (feel.get("split_screen") as Object).get("camera")
 	if not bool(camera.get("split")):

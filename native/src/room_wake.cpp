@@ -14,12 +14,19 @@
 // handed back: GDScript takes that one and calls again past it, so the order is the GDScript's.
 // It is called only while no node came or went in the steps (`TreeLater.settled`): `TreeLater.in_play`
 // is then `is_inside_tree()`. tests/gameplay/flow/test_room_life.gd plays both side by side.
+//
+// `BodyKernel.party_points`: the party's points a tick (`Flow.gd_gather_party`, gameplay/flow/flow.gd, the
+// reference and the fallback), where the laying wants pieces laid: every open body in play that a seat
+// drives or owns, or of the wizards' team, its place in the body table carried into the room's pixels.
+// Only the actor table's arrays are read (`body_flags`, its seats, teams and places); the points are
+// written into the caller's array. Simulation: the same to the bit (tests/gameplay/flow/test_room_life.gd).
 
 #include "body_kernel.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/transform2d.hpp>
 
 using namespace godot;
 
@@ -116,4 +123,47 @@ Vector3i BodyKernel::wake_bodies(Object *table, const PackedInt32Array &ids, int
 		}
 	}
 	return Vector3i((int32_t)count, (int32_t)woke, strays ? 1 : 0);
+}
+
+int64_t BodyKernel::party_points(Object *table, const PackedInt32Array &ids, int64_t count, const Transform2D &inverse, const PackedVector2Array &out,
+		int64_t flag_body, int64_t none, int64_t team_wizards) const {
+	static const StringName BODY_FLAGS("body_flags");
+	static const StringName OPEN("_open");
+	static const StringName SEAT("_seat");
+	static const StringName HOME_SEAT("_home_seat");
+	static const StringName TEAM("_team");
+	static const StringName PLACES("places");
+	ERR_FAIL_NULL_V_MSG(table, -1, "BodyKernel.party_points: no actor table");
+	ERR_FAIL_COND_V_MSG(count < 0 || count > ids.size() || count > out.size(), -1, "BodyKernel.party_points: the ids or the points are fewer than count");
+	const PackedByteArray flags = table->get(BODY_FLAGS);
+	const PackedByteArray open = table->get(OPEN);
+	const PackedInt32Array seats = table->get(SEAT);
+	const PackedInt32Array home_seats = table->get(HOME_SEAT);
+	const PackedInt32Array teams = table->get(TEAM);
+	const PackedVector2Array places = table->get(PLACES);
+	const int64_t size = flags.size();
+	ERR_FAIL_COND_V_MSG(open.size() < size || seats.size() < size || home_seats.size() < size || teams.size() < size || places.size() < size, -1,
+			"BodyKernel.party_points: the actor table's arrays are fewer than its bodies' flags");
+	const int32_t *id_of = ids.ptr();
+	// The caller's array, written through its buffer (native/README.md, "The object's arrays").
+	Vector2 *points = const_cast<Vector2 *>(out.ptr());
+	int64_t found = 0;
+	for (int64_t n = 0; n < count; n++) {
+		const int64_t id = id_of[n];
+		ERR_FAIL_COND_V_MSG(id < 0 || id >= size, -1, "BodyKernel.party_points: an id past the actor table");
+		// No body in play (never there, or gone); a downed wizard still counts.
+		if ((flags[id] & flag_body) == 0) {
+			continue;
+		}
+		// `Actors.seat_of`, `home_seat_of`, `team_of`: NONE for an id not open.
+		const bool is_open = open[id] != 0;
+		const int64_t seat = is_open ? (int64_t)seats[id] : none;
+		const int64_t home = is_open ? (int64_t)home_seats[id] : none;
+		const int64_t team = is_open ? (int64_t)teams[id] : none;
+		if (seat != none || home != none || team == team_wizards) {
+			points[found] = inverse.xform(places[id]);
+			found++;
+		}
+	}
+	return found;
 }

@@ -46,6 +46,7 @@
 #include <godot_cpp/variant/vector4.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3i.hpp>
+#include <godot_cpp/variant/transform2d.hpp>
 
 #include <cstdint>
 #include <vector>
@@ -113,6 +114,13 @@ public:
 	Vector3i wake_bodies(Object *table, const PackedInt32Array &ids, int64_t from, int64_t count, const PackedInt32Array &places,
 			const PackedInt32Array &counts, int64_t unlay_ticks, bool strays, const PackedByteArray &awake, const PackedInt32Array &woken, int64_t woke,
 			int64_t team_world, int64_t none) const;
+
+	// `Flow.gd_gather_party` (src/room_wake.cpp): of the first `count` open ids `ids`, each with a body in
+	// play (`body_flags` has `flag_body`) that a seat drives or owns or that is of `team_wizards`, its place
+	// (the actor table `table`'s `places`) carried by `inverse` into `out`, in order; how many. -1, logged,
+	// when the arrays do not fit (the caller runs the GDScript; nothing it reads was written).
+	int64_t party_points(Object *table, const PackedInt32Array &ids, int64_t count, const Transform2D &inverse, const PackedVector2Array &out,
+			int64_t flag_body, int64_t none, int64_t team_wizards) const;
 
 	// The bodies' looks a drawn frame (perf plan F4; src/body_looks.cpp): which bodies' looks are due
 	// and for how long (`Actor.gd_looks_due`), and every listed body's staff animation read into the

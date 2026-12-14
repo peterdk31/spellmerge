@@ -625,3 +625,61 @@ func test_the_native_wake_is_the_gdscripts() -> void:
 	bodies[0].projectiles = kept
 	actors.still = still_kept
 	_ticks(1)
+
+
+## The party's points in one native call (`BodyKernel.party_points`, the run's frame of 2026-12-14) are
+## its twin's (`Flow.gd_gather_party`) to the bit, round after round: the bodies' places scattered off
+## whole pixels, carried by a turned, scaled and moved world, the bodies' flags, seats, home seats and
+## teams changed, so each is counted or left out by each of its rules.
+func test_the_native_party_points_are_the_gdscripts() -> void:
+	if not WallSlide.native_on():
+		check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "SPELLMERGE_NATIVE=required, but the native module is not loaded")
+		return
+	_start(2, [IMP, IMP], [IMP])
+	_ticks(30)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261214
+	var ids := PackedInt32Array()
+	var count: int = actors.open_ids(ids)
+	check(count >= 6, "bodies open (%d)" % count)
+	var kept_inv: Transform2D = flow.get(&"_world_inv")
+	var kept_places: PackedVector2Array = actors.places.duplicate()
+	var kept_flags: PackedByteArray = actors.body_flags.duplicate()
+	var kept_seats: PackedInt32Array = actors.get(&"_seat").duplicate()
+	var kept_homes: PackedInt32Array = actors.get(&"_home_seat").duplicate()
+	var kept_teams: PackedInt32Array = actors.get(&"_team").duplicate()
+	var counted: int = 0
+	for round in 40:
+		flow.set(&"_world_inv", Transform2D(rng.randf_range(-PI, PI), Vector2(rng.randf_range(0.5, 2.0), rng.randf_range(0.5, 2.0)), rng.randf_range(-0.3, 0.3), Vector2(rng.randf_range(-900.0, 900.0), rng.randf_range(-900.0, 900.0))))
+		var seats: PackedInt32Array = actors.get(&"_seat")
+		var homes: PackedInt32Array = actors.get(&"_home_seat")
+		var teams: PackedInt32Array = actors.get(&"_team")
+		for n in count:
+			var id: int = ids[n]
+			actors.places[id] = Vector2(rng.randf_range(-3000.0, 3000.0), rng.randf_range(-3000.0, 3000.0))
+			actors.body_flags[id] = (actors.body_flags[id] & ~ActorsScript.FLAG_BODY) | (ActorsScript.FLAG_BODY if rng.randf() < 0.8 else 0)
+			seats[id] = rng.randi_range(0, 3) if rng.randf() < 0.2 else ActorsScript.NONE
+			homes[id] = rng.randi_range(0, 3) if rng.randf() < 0.2 else ActorsScript.NONE
+			teams[id] = rng.randi_range(0, 2)
+		actors.set(&"_seat", seats)
+		actors.set(&"_home_seat", homes)
+		actors.set(&"_team", teams)
+		var seen: Array = []
+		for on in [true, false]:
+			WallSlide.use_native(on)
+			var found: int = flow.call(&"_gather_party")
+			var points: PackedVector2Array = flow.get(&"_party_points")
+			seen.append(points.slice(0, found))
+		WallSlide.use_native(true)
+		if seen[0] != seen[1]:
+			check(false, "round %d: points native %s, GDScript %s" % [round, seen[0], seen[1]])
+			break
+		counted += (seen[0] as PackedVector2Array).size()
+	check(counted > 40 and counted < 40 * count, "some bodies counted, some left out (%d of %d)" % [counted, 40 * count])
+	flow.set(&"_world_inv", kept_inv)
+	actors.places = kept_places
+	actors.body_flags = kept_flags
+	actors.set(&"_seat", kept_seats)
+	actors.set(&"_home_seat", kept_homes)
+	actors.set(&"_team", kept_teams)
+	_ticks(1)

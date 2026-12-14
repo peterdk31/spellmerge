@@ -434,6 +434,7 @@ void BodyKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("wake_bodies", "table", "ids", "from", "count", "places", "counts", "unlay_ticks", "strays", "awake", "woken", "woke",
 								 "team_world", "none"),
 			&BodyKernel::wake_bodies);
+	ClassDB::bind_method(D_METHOD("party_points", "table", "ids", "count", "inverse", "out", "flag_body", "none", "team_wizards"), &BodyKernel::party_points);
 	ClassDB::bind_method(D_METHOD("walk_place", "walls", "walk", "ground", "holes", "w", "h", "cell", "origin", "flags", "mask", "from", "motion",
 								 "crossed", "radius", "reach", "rects", "cells", "over", "mixed", "touched", "pw", "ph", "place_cell"),
 			&BodyKernel::walk_place);

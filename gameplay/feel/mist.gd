@@ -58,6 +58,8 @@ var mask: ImageTexture = null
 ## The material its thickness is worked out with, into the half-resolution targets (`draw_into`):
 ## where it lies, its billows, the stirs and the parting. Read only.
 var density: ShaderMaterial = ShaderMaterial.new()
+## Whether its thickness is drawn in the targets now (its canvas item shown, as this rect is). Read only.
+var density_shown: bool = false
 ## How much of it shows (0 to 1; the "Fog" setting easing it in or out, the spectacle sets it each
 ## frame through `set_share`): its thickness times this. Read only.
 var share: float = 1.0
@@ -102,6 +104,7 @@ func draw_into(canvas: RID) -> void:
 	if not _density_item.is_valid():
 		_density_item = RenderingServer.canvas_item_create()
 		RenderingServer.canvas_item_set_material(_density_item, density.get_rid())
+		RenderingServer.canvas_item_set_visible(_density_item, false)
 	RenderingServer.canvas_item_set_parent(_density_item, canvas)
 	_density_rect = Rect2()
 	_refresh()
@@ -120,7 +123,8 @@ func _notification(what: int) -> void:
 ## Its canvas item in the targets `shown` as this rect is (the room's look, the developer's view's
 ## part hiding the mist, out of the tree).
 func _show_density(shown: bool) -> void:
-	if _density_item.is_valid():
+	if _density_item.is_valid() and shown != density_shown:
+		density_shown = shown
 		RenderingServer.canvas_item_set_visible(_density_item, shown)
 
 

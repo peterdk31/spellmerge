@@ -113,3 +113,29 @@ func test_the_light_hands_its_grown_grid_to_the_mists_pass() -> void:
 	light.takes_grid(&"mist", null)
 	light.use_views([] as Array[Viewport])
 	light.release()
+
+
+## Its thickness is drawn in the targets exactly while its rect shows: an unseen room, the developer's
+## view hiding the mist, no mist, out of the tree.
+func test_its_thickness_shows_as_its_rect_does() -> void:
+	var targets := own(MistTargetsScript.new()) as MistTargetsScript
+	root.add_child(targets)
+	var mist := own(MistScript.new(0)) as MistScript
+	mist.draw_into(targets.canvas())
+	check(not mist.density_shown, "out of the tree: not drawn")
+	root.add_child(mist)
+	mist.lay(Vector2(320, 240), [] as Array[Rect2], [] as Array[Rect2])
+	mist.use(RoomMist.new())
+	check(mist.visible and mist.density_shown, "shown: drawn")
+	mist.set_unseen(true)
+	check(not mist.visible and not mist.density_shown, "an unseen room: neither")
+	mist.set_unseen(false)
+	check(mist.density_shown, "seen again: drawn")
+	mist.visible = false
+	check(not mist.density_shown, "hidden (the developer's view's part): not drawn")
+	mist.visible = true
+	mist.use(null)
+	check(not mist.density_shown, "no mist: not drawn")
+	mist.use(RoomMist.new())
+	root.remove_child(mist)
+	check(not mist.density_shown, "taken out of the tree: not drawn")

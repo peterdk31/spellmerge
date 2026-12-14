@@ -364,7 +364,7 @@ func test_a_shapes_reach_is_as_far_as_its_pixels() -> void:
 	var reaches: Array[float] = [motes.kind_numbers(0)[1].w, motes.kind_numbers(1)[1].w, motes.kind_numbers(2)[1].w]
 	check_equal(reaches, [0.0, 1.0, 3.0] as Array[float], "the shader is handed each kind's reach")
 	var code: String = FileAccess.get_file_as_string("res://gameplay/feel/mote.gdshader")
-	check(code.contains("reach = lit > 0.0 ? reach + GLOW_REACH * detail : sway.w;") and code.contains("VERTEX = p / detail;"), "and draws a mote with no glow that far, in its art pixels")
+	check(code.contains("float reach = lit > 0.0 ? max(sway.w, ceil(glow_radius(detail)) - 1.0) : sway.w;") and code.contains("VERTEX = p / detail;"), "and draws a mote with no glow that far, and one with glow only as far as its shape and glow reach, in its art pixels")
 
 
 func test_a_shapes_frames_play_as_its_kind_says() -> void:

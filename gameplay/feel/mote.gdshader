@@ -71,7 +71,7 @@ uniform sampler2D kind_table : filter_nearest;
 uniform sampler2D ramp_table : filter_nearest;
 uniform sampler2D shape_atlas : filter_nearest;
 // The spell light's buffer (Motes.set_light), for the lit-only kinds; `light_on` false: none. A mote
-// reads it once, at its vertex (one light a mote, where it is: `m_shine`).
+// reads it once, at its vertex (one light a mote, where it is).
 #define LIGHT_VIEW_IN_VERTEX
 #include "res://gameplay/feel/light_views.gdshaderinc"
 uniform bool light_on = false;
@@ -100,23 +100,27 @@ const float TURN_LOOK = 0.03;
 // it): 2 is in its brightest from a quarter of its life to three quarters (Motes.RISE_SPEED).
 const float RISE_SPEED = 2.0;
 
-// The mote's pixel (its shape's middle), its shade and the shade hotter, its glow, its shape (the
-// atlas's square: kind's row, frame's column), the way it is turned (cos, sin; 1, 0 unturned),
-// and the world pixel drawn. A lit-only mote: 1 (else 0), the shade its life allows now (0 white-hot
-// ... 3 shadow), and its base and shadow shades (m_hot and m_rgb are then its white-hot and light
-// ones). The small ones go together in a vector (`m_cell_turn`: the shape's square, then the turn;
-// `m_shade`: the glow, the lit-only flag, the life's shade, the art pixels a world unit), since the Vulkan renderer gives every
-// varying a slot of its own and a GPU has 32 (2026-11-22, D1: 33 failed to compile there).
-varying flat vec2 m_at;
-// The light where a lit-only mote is in the world (as drawn), read at its vertex.
-varying flat vec3 m_shine;
+// The mote's pixel (its shape's middle) with its glow and the art pixels a world unit (`m_at`), its
+// shade and the shade hotter, its shape (the atlas's square: kind's row, frame's column) and the way
+// it is turned (cos, sin; 1, 0 unturned) (`m_cell_turn`), and the world pixel drawn. The small ones
+// go together in a vector, since the Vulkan renderer gives every varying a slot of its own and a GPU
+// has 32 (2026-11-22, D1: 33 failed to compile there).
+//
+// All a mote's own (not a pixel's) is worked out here at its vertex, so a pixel does only its shape
+// (the motes' cost is their pixels': the owner, 2026-12-14, the web's 50-60 fps): a lit-only mote's
+// light, its shade and tint (one colour, as m_hot and m_rgb both) and whether it is drawn at all (in
+// the dark: no quad); and a quad holds only the pixels its shape and glow can reach.
+varying flat vec4 m_at;
 varying flat vec3 m_rgb;
 varying flat vec3 m_hot;
 varying flat vec4 m_cell_turn;
-varying flat vec4 m_shade;
 varying vec2 m_px;
-varying flat vec3 m_mid;
-varying flat vec3 m_lo;
+
+// How far from its pixel a hot mote's glow reaches (its falloff's end), in its art pixels: a pixel
+// at least this far gets none of it.
+float glow_radius(float detail) {
+	return (float(SHAPE_SIZE / 2) + GLOW_REACH) * detail;
+}
 
 // Where a mote of a kind of the motion `motion` and the sway `sway` (its `kind_table` row) is `t`
 // seconds after its birth at the ground point `from` with the velocity `vel`, the height `h0` and
@@ -173,14 +177,10 @@ void vertex() {
 	bool alive = life > 0.0 && t >= 0.0 && t < life;
 	VERTEX = vec2(0.0);
 	m_px = vec2(0.0);
-	m_at = vec2(0.0);
-	m_shine = vec3(0.0);
+	m_at = vec4(0.0, 0.0, 0.0, 1.0);
 	m_rgb = vec3(0.0);
 	m_hot = vec3(0.0);
 	m_cell_turn = vec4(0.0, 0.0, 1.0, 0.0);
-	m_shade = vec4(0.0, 0.0, 3.0, 1.0);
-	m_mid = vec3(0.0);
-	m_lo = vec3(0.0);
 	vec4 light_of = alive ? texelFetch(kind_table, ivec2(3, k), 0) : vec4(0.0);
 	bool lit_only = light_of.x > 0.5;
 	// A lit-only mote with no light to read is not drawn.
@@ -195,64 +195,71 @@ void vertex() {
 			at.xy += (stir_wake(at.xy) * STIR_SHOT_PIXELS + stir_blasts_at(at.xy, sim_time) * STIR_BLAST_PIXELS) * light_of.y;
 		}
 		vec2 seen = at.xy - vec2(0.0, at.z);
+		vec3 shine = vec3(0.0);
+		float most = 0.0;
 		if (lit_only) {
 			// The light it reads, in the view it is drawn in (found for a lit-only mote alone).
-			m_shine = VERTEX_VIEW_LIGHT(seen);
+			shine = VERTEX_VIEW_LIGHT(seen);
+			most = max(shine.r, max(shine.g, shine.b));
 		}
-		// Its art pixel (a world pixel at 1x, half of one at 2x): every place below is in them.
-		float detail = max(light_of.z, 1.0);
-		vec2 pixel = floor(seen * detail);
-		// Cooling: evenly from its first shade down to shadow over its life.
-		float shade_from = sway.z;
-		int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)), 3.0));
-		// Its frame: through them over its life, round them, or its own.
-		float frames = max(shape.x, 1.0);
-		float frame = shape.y < 0.5 ? floor(t / life * frames) : (shape.y < 1.5 ? floor(t * shape.z + s * frames) : floor(s * frames));
-		frame = mod(clamp(frame, 0.0, 1.0e6), frames);
-		// Turned with its way (8 ways), read over the last moment; at rest, the way it was thrown.
-		vec2 turn = vec2(1.0, 0.0);
-		float reach = detail > 1.5 ? float(SHAPE_CELL / 2) : float(SHAPE_SIZE / 2);
-		if (shape.w > 0.5) {
-			vec3 before = mote_flight(from, vel, h0, vz, t - TURN_LOOK, motion, sway, s);
-			vec2 way = seen - (before.xy - vec2(0.0, before.z));
-			if (dot(way, way) < 0.0025) {
-				way = vel;
+		// In the dark (below the light's first step) a lit-only mote is not drawn: no quad.
+		if (!lit_only || most >= lit_steps.x) {
+			// Its art pixel (a world pixel at 1x, half of one at 2x): every place below is in them.
+			float detail = max(light_of.z, 1.0);
+			vec2 pixel = floor(seen * detail);
+			// Cooling: evenly from its first shade down to shadow over its life.
+			float shade_from = sway.z;
+			int shade = int(min(shade_from + floor(t / life * (4.0 - shade_from)), 3.0));
+			// Its frame: through them over its life, round them, or its own.
+			float frames = max(shape.x, 1.0);
+			float frame = shape.y < 0.5 ? floor(t / life * frames) : (shape.y < 1.5 ? floor(t * shape.z + s * frames) : floor(s * frames));
+			frame = mod(clamp(frame, 0.0, 1.0e6), frames);
+			// Turned with its way (8 ways), read over the last moment; at rest, the way it was thrown.
+			vec2 turn = vec2(1.0, 0.0);
+			if (shape.w > 0.5) {
+				vec3 before = mote_flight(from, vel, h0, vz, t - TURN_LOOK, motion, sway, s);
+				vec2 way = seen - (before.xy - vec2(0.0, before.z));
+				if (dot(way, way) < 0.0025) {
+					way = vel;
+				}
+				float angle = round(atan(way.y, way.x) / 0.7854) * 0.7854;
+				turn = vec2(cos(angle), sin(angle));
 			}
-			float angle = round(atan(way.y, way.x) / 0.7854) * 0.7854;
-			turn = vec2(cos(angle), sin(angle));
-			reach += 1.0;
-		}
-		float lit = shade <= 1 ? motion.w * glow_strength : 0.0;
-		// A glowing mote's quad holds its glow (as far from its pixel for every shape); one
-		// with none only its shape's pixels (P1c: most motes are a pixel or two, and their
-		// fragments were most of their cost).
-		reach = lit > 0.0 ? reach + GLOW_REACH * detail : sway.w;
-		vec2 corner = vec2(UV.x > 0.5 ? 1.0 : 0.0, UV.y > 0.5 ? 1.0 : 0.0);
-		vec2 p = mix(pixel - reach, pixel + 1.0 + reach, corner);
-		VERTEX = p / detail;
-		m_px = p;
-		m_at = pixel;
-		m_shade.x = lit;
-		m_shade.w = detail;
-		m_cell_turn = vec4(vec2(frame, float(k)) * float(SHAPE_CELL), turn);
-		if (!lit_only) {
-			m_rgb = mote_shade(source, INSTANCE_CUSTOM.rgb, s, shade);
-			m_hot = mote_shade(source, INSTANCE_CUSTOM.rgb, s, max(shade - 1, 0));
-		} else {
-			// In through its shades and out again: its first shade at the middle of its life.
-			float rise = min((1.0 - abs(2.0 * t / life - 1.0)) * RISE_SPEED, 1.0);
-			m_shade.y = 1.0;
-			m_shade.z = clamp(3.0 - floor(rise * (4.0 - shade_from)), shade_from, 3.0);
-			m_hot = mote_shade(source, INSTANCE_CUSTOM.rgb, s, 0);
-			m_rgb = mote_shade(source, INSTANCE_CUSTOM.rgb, s, 1);
-			m_mid = mote_shade(source, INSTANCE_CUSTOM.rgb, s, 2);
-			m_lo = mote_shade(source, INSTANCE_CUSTOM.rgb, s, 3);
+			// A lit-only mote is drawn as its body alone: it has no glow.
+			float lit = shade <= 1 && !lit_only ? motion.w * glow_strength : 0.0;
+			// A glowing mote's quad holds its shape and its glow: every pixel the glow's falloff
+			// reaches (`GLOW_REACH` past the 1x shape's half, in its art pixels: the pixels nearer
+			// than that), and its shape's own (`sway.w`, however it turns); one with none only its
+			// shape's pixels (P1c: most motes are a pixel or two, and their fragments were most of
+			// their cost).
+			float reach = lit > 0.0 ? (detail > 1.5 ? float(SHAPE_CELL / 2) : float(SHAPE_SIZE / 2)) + (shape.w > 0.5 ? 1.0 : 0.0) + GLOW_REACH * detail : sway.w;
+			vec2 corner = vec2(UV.x > 0.5 ? 1.0 : 0.0, UV.y > 0.5 ? 1.0 : 0.0);
+			vec2 p = mix(pixel - reach, pixel + 1.0 + reach, corner);
+			VERTEX = p / detail;
+			m_px = p;
+			m_at = vec4(pixel, lit, detail);
+			m_cell_turn = vec4(vec2(frame, float(k)) * float(SHAPE_CELL), turn);
+			if (!lit_only) {
+				m_rgb = mote_shade(source, INSTANCE_CUSTOM.rgb, s, shade);
+				m_hot = mote_shade(source, INSTANCE_CUSTOM.rgb, s, max(shade - 1, 0));
+			} else {
+				// In through its shades and out again: its first shade at the middle of its life.
+				float rise = min((1.0 - abs(2.0 * t / life - 1.0)) * RISE_SPEED, 1.0);
+				float life_shade = clamp(3.0 - floor(rise * (4.0 - shade_from)), shade_from, 3.0);
+				// As bright as the light under it, no brighter than its life allows; a highlight is
+				// drawn as its body (one colour for all its pixels).
+				float step_of = most >= lit_steps.w ? 0.0 : (most >= lit_steps.z ? 1.0 : (most >= lit_steps.y ? 2.0 : 3.0));
+				int lit_shade = int(max(step_of, life_shade));
+				vec3 rgb = mote_shade(source, INSTANCE_CUSTOM.rgb, s, lit_shade);
+				m_rgb = rgb * mix(vec3(1.0), shine / max(most, 0.0001), lit_hue);
+				m_hot = m_rgb;
+			}
 		}
 	}
 }
 
 void fragment() {
-	vec2 d = floor(m_px) - m_at;
+	vec2 d = floor(m_px) - m_at.xy;
 	// The shape's pixel this one is: turned back by its way, to the nearest pixel.
 	vec2 q = round(vec2(m_cell_turn.z * d.x + m_cell_turn.w * d.y, -m_cell_turn.w * d.x + m_cell_turn.z * d.y));
 	float half_size = float(SHAPE_CELL / 2);
@@ -260,27 +267,18 @@ void fragment() {
 	if (abs(q.x) <= half_size && abs(q.y) <= half_size) {
 		mark = texelFetch(shape_atlas, ivec2(m_cell_turn.xy + q + half_size), 0).r;
 	}
-	if (m_shade.y > 0.5) {
-		// Lit only: as bright as the light under it, no brighter than its life allows.
-		if (mark <= 0.25) {
-			discard;
-		}
-		vec3 shine = m_shine;
-		float most = max(shine.r, max(shine.g, shine.b));
-		// In the dark (below the first step) it is not drawn; a highlight is drawn as its body.
-		if (most < lit_steps.x) {
-			discard;
-		}
-		float step_of = most >= lit_steps.w ? 0.0 : (most >= lit_steps.z ? 1.0 : (most >= lit_steps.y ? 2.0 : 3.0));
-		float shade = max(step_of, m_shade.z);
-		vec3 rgb = shade < 0.5 ? m_hot : (shade < 1.5 ? m_rgb : (shade < 2.5 ? m_mid : m_lo));
-		COLOR = vec4(rgb * mix(vec3(1.0), shine / max(most, 0.0001), lit_hue), 1.0);
-	} else if (mark > 0.75) {
+	if (mark > 0.75) {
 		COLOR = vec4(m_hot, 1.0);
 	} else if (mark > 0.25) {
 		COLOR = vec4(m_rgb, 1.0);
 	} else {
-		// The glow round a hot mote: light added, no alpha.
-		COLOR = vec4(m_rgb * m_shade.x * 0.5 * falloff(length(d), (float(SHAPE_SIZE / 2) + GLOW_REACH) * m_shade.w), 0.0);
+		// The glow round a hot mote: light added, no alpha. A pixel it does not reach (past its
+		// falloff, or round a mote with none: a lit-only one's) would add nothing: not drawn, so
+		// it costs no blend.
+		float reached = falloff(length(d), glow_radius(m_at.w));
+		if (m_at.z * reached <= 0.0) {
+			discard;
+		}
+		COLOR = vec4(m_rgb * m_at.z * 0.5 * reached, 0.0);
 	}
 }

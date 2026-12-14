@@ -226,3 +226,20 @@ func test_the_stage_holds_the_mate_as_a_body_and_crops_round_it() -> void:
 			bodies += 1
 	check_equal(bodies, 1, "one body stands where the mate is")
 	stage.free_all()
+
+
+## A combo's `walks` are kept and played: the rune sentry's caster steps back, which arms its
+## `on near`, and the clip shows the bolt reach the imp.
+func test_the_rune_sentry_clip_walks_its_caster_and_fires() -> void:
+	var scenario: Dictionary = _find(_all(), "combo_on_near_rune_sentry")
+	check(not scenario.is_empty(), "the rune sentry combo is a clip")
+	if scenario.is_empty():
+		return
+	check_equal(scenario["walks"], [{"at": 0.1, "player": 0, "to": Vector2(-60.0, 0.0)}], "its walk is kept")
+	var stage := StageScript.new(root, _registry)
+	check(stage.start(scenario), "it builds on the stage")
+	var first_health: float = stage.combat.health_of(stage.imps[0])
+	for i in int(float(scenario["seconds"]) * 60.0):
+		stage.tick()
+	check(stage.combat.health_of(stage.imps[0]) < first_health, "the rune, armed once its caster stepped back, shot the imp")
+	stage.free_all()

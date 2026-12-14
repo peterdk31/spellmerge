@@ -218,11 +218,7 @@ func answer_moves() -> void:
 		var walled: bool = not goal.is_equal_approx(from + move)
 		if walled:
 			goal = goal.move_toward(from, MOVE_CLEARANCE)
-		_casters[player] = goal
-		projectiles.set_anchor(player, _casters[player])
-		for body: Node2D in bodies:
-			if (body as Guard).actor_id == player:
-				Actor.set_place_of(body, _casters[player])
+		move_caster(player, goal)
 		bus.caster_move_finished.emit(player, mode, _casters[player], tag, walled and mode == &"dash"))
 
 
@@ -259,6 +255,16 @@ func add_wall(rect: Rect2) -> void:
 ## Where `player` stands. Casts start here and the player's orbit circles it.
 func place_caster(player: int, at: Vector2) -> void:
 	_casters[player] = at
+
+
+## Moves `player` to `at` at once: where its casts start and its anchor is, and its guard body,
+## if it has one, goes along (a caster stepping away from its `on near` rune).
+func move_caster(player: int, at: Vector2) -> void:
+	_casters[player] = at
+	projectiles.set_anchor(player, at)
+	for body: Node2D in bodies:
+		if (body as Guard).actor_id == player:
+			Actor.set_place_of(body, at)
 
 
 ## Builds `cards` (card ids, one per slot) into `player`'s staff `staff` on a plain staff with

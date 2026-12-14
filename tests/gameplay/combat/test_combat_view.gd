@@ -158,3 +158,36 @@ func test_feels_poll_reads_the_view() -> void:
 	for i in 12:
 		feel.step(STEP)
 	check_equal(feel.live_statuses(), 0, "handed over, the poll ends it")
+
+
+## The back view (perf plan T4-11l, the Tick's threaded mode): filled by `copy_back` (the tick's
+## thread at its steps' end) and traded in front by `trade` (the close), the view answers at every
+## tick as a hand-over would have, the same object all along, through statuses put on and running
+## out, hits and a body unregistered; its stagger rows as Combat's meters hold them.
+func test_a_back_view_traded_in_answers_as_a_hand_over() -> void:
+	var combat: CombatScript = _world.combat
+	var plain: Node2D = _plain()
+	var gone: Node2D = _plain(12.0)
+	var kit: Actor = _world.actor(Vector2(60.0, 0.0), [&"health", &"hurtbox"])
+	_world.table.detach_view()
+	kit.write_view()
+	combat.detach_view()
+	var view: CombatView = combat.view
+	var who: Array = [plain, kit, combat.actor_of(plain), kit.id]
+	for tick in 16:
+		if tick == 2:
+			combat.apply_status(0, plain, CombatScript.BURN, 0.25, 2.0)
+		if tick == 5:
+			combat.apply_status(0, kit, CombatScript.HEX, 3.0, 0.2)
+			combat.hit(0, plain, 9.0)
+		if tick == 9:
+			combat.unregister_actor(gone)
+		combat.step(STEP)
+		kit.write_view()
+		combat.hand_back_view()
+		combat.trade_view()
+		check(combat.view == view, "the same view object (tick %d)" % tick)
+		for one: Variant in who:
+			check_equal(_answers(view, one), _combat_answers(one), "traded in at tick %d, about %s" % [tick, one])
+		check_equal(view._stagger_fill, combat.stagger._fill, "its stagger rows at tick %d" % tick)
+		check_equal(view._row_by_node, combat._row_by_node, "its rows by node at tick %d" % tick)

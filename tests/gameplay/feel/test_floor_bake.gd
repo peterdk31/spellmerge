@@ -14,6 +14,7 @@ const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const LayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 
 ## A crypt room with a floor, a rock face, a glow and shades.
 const ROOM: StringName = &"arena_03"
@@ -263,6 +264,52 @@ func test_feel_s_ground_part_lets_far_bakes_go_and_bakes_them_again_as_the_pictu
 	mirrored.free()
 	part.keep_near(away)
 	check_equal(part.let_go(), 0, "pieces freed are forgotten")
+
+
+func test_a_piece_s_floor_is_drawn_in_one_frame_and_baked_in_the_next() -> void:
+	# The room-load hitches of 2026-12-14: drawing a mirrored piece's floor (its textures put on) and
+	# making its bake's viewport each took 2 to 14 ms of the web's frame, and landed in one frame. With
+	# Feel's look-ahead (`later`) the bake is a job of its own, done a frame later; so is a let-go
+	# bake's when its piece comes back.
+	var events: EventsScript = own(EventsScript.new()) as EventsScript
+	var later: LaidLooksScript = own(LaidLooksScript.new()) as LaidLooksScript
+	var part: LayoutScript = own(LayoutScript.new()) as LayoutScript
+	part.events = events
+	part.registry = root.get_node("/root/Registry") as RegistryScript
+	part.native = false
+	part.later = later
+	part.bake.enabled = true
+	part.bake.picture_scale = 1
+	part._ready()
+	var room: RoomBase = _room()
+	var mirrored: Node2D = own(room.build()) as Node2D
+	mirrored.set_meta(&"ground_mirror", Vector2i(1, 0))
+	events.room_built.emit(room.id, 0, mirrored)
+	root.add_child(mirrored)
+	var floor_art := mirrored.get_node("Floor") as Sprite2D
+	var picture := Rect2(Vector2(-320.0, -180.0), Vector2(640.0, 360.0))
+	var as_built: Texture2D = floor_art.texture
+	check(not mirrored.has_node(NodePath(BakeScript.BAKE)), "nothing baked as it is heard")
+	later.step(picture)
+	check(floor_art.texture != null and floor_art.texture != as_built, "the frame that reaches it draws its floor mirrored")
+	check(not mirrored.has_node(NodePath(BakeScript.BAKE)), "but makes no bake in that frame")
+	check_equal(later.waiting(), 1, "its bake waits for the next")
+	later.step(picture)
+	check(mirrored.has_node(NodePath(BakeScript.BAKE)), "the next frame bakes it")
+	part.bake.step(10)
+	part.bake.step(11)
+	check(BakeScript.is_baked(mirrored), "and it shows")
+	part.keep_near(Rect2(Vector2(-20000.0, 0.0), Vector2(640.0, 360.0)))
+	check_equal(part.let_go(), 1, "far off: let go")
+	part.keep_near(picture)
+	later.step(picture)
+	check(floor_art.texture != null, "back near: drawn again in one frame")
+	check(not mirrored.has_node(NodePath(BakeScript.BAKE)), "with no bake made in it")
+	later.step(picture)
+	check(mirrored.has_node(NodePath(BakeScript.BAKE)), "baked in the next")
+	check_equal(part.let_go(), 0, "and kept again")
+	check_equal(later.finish(), 0, "nothing left waiting")
+	mirrored.get_parent().remove_child(mirrored)
 
 
 func test_feel_s_ground_part_bakes_every_layout_it_hears() -> void:

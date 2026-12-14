@@ -3,7 +3,7 @@ extends RefCounted
 ## The tick's own thread and the one wait (perf plan T4-11c, docs/milestones/perf-t4-11.md): what
 ## the Tick hands its steps to, and the only way the main thread waits for them. Not used in a
 ## build without threads (`available`); on the web its start is bounded ("The web" below). Made by the Tick's threaded mode (T4-11j: the machine's "Simulation thread"
-## setting, `SimThreadSetting`, off by default; the steps run while the main thread draws) and its waited mode (`Tick.waited`, a test's: the main thread waits meanwhile).
+## setting, `SimThreadSetting`, on by default since 2026-12-14; the steps run while the main thread draws) and its waited mode (`Tick.waited`, a test's: the main thread waits meanwhile).
 ##
 ##     var thread := TickThread.new()
 ##     thread.start()                 # made once, parked on a semaphore

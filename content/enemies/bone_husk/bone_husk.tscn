@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
 [ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
 [ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="20_footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
 [ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
@@ -31,6 +32,9 @@ script = ExtResource("5_mover")
 [node name="Footprint" type="Node" parent="."]
 script = ExtResource("20_footprint")
 radius = 7.0
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
 
 [node name="AIController" type="Node" parent="."]
 script = ExtResource("7_ai")

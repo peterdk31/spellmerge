@@ -206,6 +206,7 @@ func test_an_elite_fights_with_exactly_its_staffs_and_lays_them_as_they_were() -
 	var stood: Array[Actor] = _stand(map)
 	check_equal(stood.size(), 2, "both stand")
 	var plain: EnemyBase = registry.call(&"get_resource", &"enemies", SPITTER) as EnemyBase
+	var plain_mite: EnemyBase = registry.call(&"get_resource", &"enemies", MITE) as EnemyBase
 	for body: Actor in stood:
 		if body.data.id == SPITTER:
 			check_equal(spitter_rows.size(), 2, "the spitter has two staffs at depth %d" % DEEP)
@@ -213,8 +214,10 @@ func test_an_elite_fights_with_exactly_its_staffs_and_lays_them_as_they_were() -
 			check(body.caster.next_cast_sense(body.rolled_hand(0)) != null, "it casts with them: its AI plays them as any staff")
 			_holds_exactly(body, spitter_rows, plain)
 		else:
-			check(body.caster == null and body.rolled_hand(0) == -1, "the mite casts nothing: its staff in its bag")
-			_holds_exactly(body, mite_rows, null)
+			# The mite has its swing (the owner, 2026-12-14: no enemy hurts by touch), so a caster:
+			# its rolled staff goes on the hand after its swing, as the spitter's after its own.
+			check(body.caster != null and body.rolled_hand(0) == plain_mite.staffs.size(), "the mite's rolled staff on the hand after its swing")
+			_holds_exactly(body, mite_rows, plain_mite)
 	var living: Snapshot = Snapshot.take(tick.state_areas(), root)
 	check_equal(living.problems, PackedStringArray(), "the living elites: nothing it cannot save")
 	for body: Actor in stood:
@@ -244,7 +247,7 @@ func test_an_elite_fights_with_exactly_its_staffs_and_lays_them_as_they_were() -
 		var body := enemy as Actor
 		if body == null or body.room != EAST or not body.is_elite():
 			continue
-		_holds_exactly(body, spitter_rows if body.data.id == SPITTER else mite_rows, plain if body.data.id == SPITTER else null)
+		_holds_exactly(body, spitter_rows if body.data.id == SPITTER else mite_rows, plain if body.data.id == SPITTER else plain_mite)
 		again += 1
 	check_equal(again, 2, "both elites stand again, holding their staffs")
 

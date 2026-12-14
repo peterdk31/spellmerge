@@ -8,6 +8,7 @@ extends "res://tests/support/suite.gd"
 ## grass (tests/core/fixtures/cover_content) with a sheet made here, so the look is tested whether or
 ## not the game has cover yet.
 const CoverScript := preload("res://gameplay/feel/cover.gd")
+const CoverClockScript := preload("res://gameplay/feel/cover_clock.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -272,9 +273,10 @@ func test_feels_step_moves_the_wind() -> void:
 	feel.cover().lay(CoverLayout.of(layout_root, _room(&"meadow"), [_grass(&"test_meadow")] as Array[CoverKind]))
 	var material := feel.cover().batch_of(&"test_grass").material as ShaderMaterial
 	feel.step(0.25)
-	var first: float = material.get_shader_parameter(&"view_time")
+	check(material != null, "(its grass batch)")
+	var first: float = CoverClockScript.now()
 	feel.step(0.5)
-	check(is_equal_approx(float(material.get_shader_parameter(&"view_time")) - first, 0.5), "Feel's step moves the wind by its time")
+	check(is_equal_approx(CoverClockScript.now() - first, 0.5), "Feel's step moves the wind by its time")
 	feel.cover().lay(CoverLayout.of(_layout(), _room(&"meadow"), [] as Array[CoverKind]))
 
 
@@ -285,7 +287,7 @@ func test_the_wind_follows_feels_clock() -> void:
 	_field(layout_root, Rect2(200, 200, 64, 64), &"test_grass")
 	cover.lay(CoverLayout.of(layout_root, _room(&"meadow"), [_grass(&"test_meadow")] as Array[CoverKind]))
 	cover.step(12.5)
-	check_equal((cover.batch_of(&"test_grass").material as ShaderMaterial).get_shader_parameter(&"view_time"), 12.5, "the shader's wind time")
+	check_equal(CoverClockScript.now(), 12.5, "the shader's wind time, the cover's global clock")
 
 
 ## The editor's drawing: a cover field draws the tufts of its rectangle, from the whole room's cover,

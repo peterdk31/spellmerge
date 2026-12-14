@@ -1266,3 +1266,45 @@ func test_the_mouths_read_on_change_miss_nothing() -> void:
 			check(false, "frame %d: read on change %s, read every frame %s" % [frame, wanted, again])
 			return
 	check(skipped > 40, "still frames read nothing (%d of 120)" % skipped)
+
+
+## The shut map's frames that place and tell no seat (the performance pass of 2026-12-14,
+## `PartyMapView._shut_and_told`) miss nothing: after every such frame, placing and telling every
+## seat as every frame did (`_place_and_tell`) changes nothing of what it keeps or told, while a seat
+## peeks and lets go, taps the large map open and shut, the split changes while shut, and frames go by
+## idle. And such frames are most of the idle ones.
+func test_the_shut_maps_skipped_frames_miss_nothing() -> void:
+	_start(2)
+	var view: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
+	var two: ScreenViewsScript = _two_views()
+	var one: ScreenViewsScript = _small_view(Vector2(320.0, 180.0))
+	var frames: Array = []
+	view.input = input as InputManagerScript
+	events.map_frame_shown.connect(func(seat: int, frame: Rect2i, open: bool) -> void: frames.append([seat, frame, open]))
+	var skipped_before: int = view.skipped_frames
+	var checked: int = 0
+	for frame in 160:
+		if frame == 10:
+			input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 1.0)
+		if frame == 40:
+			input.call(&"send_virtual", 0, PartyMapViewScript.ACTION, 0.0)
+		if frame == 80:
+			events.map_full_shown.emit(1, true)
+		if frame == 100:
+			events.map_full_shown.emit(1, false)
+		var views: ScreenViewsScript = one if frame >= 130 and frame < 140 else two
+		var skipped: int = view.skipped_frames
+		view.step(1.0 / 60.0, actors, 3, _grid(), views)
+		if view.skipped_frames == skipped:
+			continue
+		var kept: Array = [[view._maps[0].visible, view._maps[1].visible], view._stage.duplicate(), view._frame.duplicate(), view._told_frame.duplicate(), view._told_open.duplicate(), view._told_pick.duplicate(), view.stage_of(0), view.stage_of(1)]
+		var told: int = frames.size()
+		view._place_and_tell(actors, views, 0.0)
+		var again: Array = [[view._maps[0].visible, view._maps[1].visible], view._stage.duplicate(), view._frame.duplicate(), view._told_frame.duplicate(), view._told_open.duplicate(), view._told_pick.duplicate(), view.stage_of(0), view.stage_of(1)]
+		if kept != again or frames.size() != told:
+			check(false, "frame %d: skipped %s, placed and told %s (told %d more)" % [frame, kept, again, frames.size() - told])
+			return
+		checked += 1
+	check(view.skipped_frames - skipped_before > 60 and checked > 60, "most idle frames shut and skipped (%d)" % checked)
+	check(frames.size() >= 2, "the maps opened and shut were told (%d)" % frames.size())
+	view.input = null

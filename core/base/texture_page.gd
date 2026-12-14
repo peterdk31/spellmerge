@@ -41,7 +41,7 @@ const SHARED_SIDE: int = 2048
 const SHARED_WIDEST: int = 1024
 const SHARED_MOST: int = 512
 ## Each texture on the shared pages, its region there (`SharedBuild.seal`).
-static var _shared: Dictionary[Texture2D, AtlasTexture] = {}
+static var _shared_regions: Dictionary[Texture2D, AtlasTexture] = {}
 ## The shared pages made (for tests and the census).
 static var shared_pages: Array[Texture2D] = []
 ## Tinted copies on the shared pages, by their texture and then by the tint (`tinted_of`).
@@ -73,7 +73,7 @@ static func regions_of(textures: Array[Texture2D]) -> Array[Texture2D]:
 static func shared_of(texture: Texture2D) -> Texture2D:
 	if texture == null:
 		return null
-	return _shared.get(_source.get(texture, texture), texture) as Texture2D
+	return _shared_regions.get(_source.get(texture, texture), texture) as Texture2D
 
 
 ## A copy of `texture` on the shared pages with `tint` multiplied in, as `modulate` would draw it (each
@@ -90,7 +90,7 @@ static func tinted_of(texture: Texture2D, tint: Color) -> Texture2D:
 
 ## How many textures (and tinted copies) are on the shared pages.
 static func shared_count() -> int:
-	var count: int = _shared.size()
+	var count: int = _shared_regions.size()
 	for by_tint: Dictionary in _tinted.values():
 		count += by_tint.size()
 	return count
@@ -98,14 +98,14 @@ static func shared_count() -> int:
 
 ## Whether `texture` is on the shared pages.
 static func is_shared(texture: Texture2D) -> bool:
-	return texture != null and _shared.has(_source.get(texture, texture) as Texture2D)
+	return texture != null and _shared_regions.has(_source.get(texture, texture) as Texture2D)
 
 
 ## Forgets the shared pages (tests; a texture shown from them keeps its region).
 static func forget_shared() -> void:
-	for region: AtlasTexture in _shared.values():
+	for region: AtlasTexture in _shared_regions.values():
 		_source.erase(region)
-	_shared.clear()
+	_shared_regions.clear()
 	for page: Texture2D in shared_pages:
 		_images.erase(page)
 	shared_pages.clear()
@@ -125,7 +125,7 @@ static func _shared_list(sources: Array[Texture2D]) -> Array[Texture2D]:
 		if texture == null:
 			out.append(null)
 			continue
-		var region: AtlasTexture = _shared.get(texture, null)
+		var region: AtlasTexture = _shared_regions.get(texture, null)
 		if region == null:
 			return []
 		out.append(region)
@@ -358,7 +358,7 @@ class SharedBuild:
 			ArtDetail.mark(region, ArtDetail.of(source))
 			TexturePage._source[region] = source
 			if _tints[i] == Color.WHITE:
-				TexturePage._shared[source] = region
+				TexturePage._shared_regions[source] = region
 			else:
 				if not TexturePage._tinted.has(source):
 					TexturePage._tinted[source] = {}
@@ -380,7 +380,7 @@ class SharedBuild:
 		return Image.create_from_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, bytes)
 
 	func _take(texture: Texture2D) -> void:
-		if _seen.has(texture) or TexturePage._shared.has(texture) or TexturePage._source.has(texture):
+		if _seen.has(texture) or TexturePage._shared_regions.has(texture) or TexturePage._source.has(texture):
 			return
 		_seen[texture] = true
 		# Imported art only (a texture made in code may change; its pixels may not be readable yet).

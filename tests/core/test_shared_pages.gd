@@ -48,7 +48,7 @@ func test_the_task_builds_one_page_of_the_content_s_own_pixels() -> void:
 	check_equal(TexturePage.shared_pages.size(), 1, "the content's small art fits one page")
 	check(TexturePage.shared_pages[0].get_width() <= TexturePage.SHARED_SIDE and TexturePage.shared_pages[0].get_height() <= TexturePage.SHARED_SIDE, "no bigger than WebGL 2 promises")
 	var count: int = 0
-	for source: Texture2D in TexturePage._shared.keys():
+	for source: Texture2D in TexturePage._shared_regions.keys():
 		var region: Texture2D = TexturePage.shared_of(source)
 		check(region is AtlasTexture and region != source, "%s on the page" % source.resource_path)
 		check_equal(region.get_size(), source.get_size(), "%s: its own size" % source.resource_path)

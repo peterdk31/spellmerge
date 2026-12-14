@@ -227,10 +227,12 @@ func test_a_split_screen_with_two_views_in_different_rooms_tints_each_by_its_roo
 		var view := own(SubViewport.new()) as SubViewport
 		view.size = Vector2i(320, 180)
 		view.world_2d = root.get_viewport().world_2d
+		# In the tree first: its canvas is attached to it as it enters (a transform set before
+		# names a canvas the server's viewport does not have yet, an engine error).
+		root.add_child(view)
 		# Each looking at its seat's wizard, as the split screen's views do.
 		var at: Vector2 = (flow.get_wizard(k) as Node2D).global_position
 		view.canvas_transform = Transform2D(0.0, Vector2(view.size) * 0.5 - at)
-		root.add_child(view)
 		views.append(view)
 	light.use_views(views)
 	_step_tints(FRAME)

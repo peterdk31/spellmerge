@@ -6,8 +6,8 @@ extends "res://tests/support/suite.gd"
 ## hold an enemy for good. For every room template the registry finds, each of its enemy spawns is
 ## played against a wizard standing at each of its player spawns and, in a room with holes, at each
 ## open spot round its pits (`_spots_round_pits`: where a fight is pushed to its lip), in the room's
-## own walls, holes and standing props: a crypt mite (the crypt's swarmer, which has no staff and must
-## walk all the way to touch) starts at the spawn, and the test fails if it does not come within its
+## own walls, holes and standing props: a crypt mite (the crypt's swarmer, which must walk all the way
+## into its short swing's reach) starts at the spawn, and the test fails if it does not come within its
 ## reach of the wizard in ten seconds (a far target: in the time its way round takes, `WAY_ROUND`
 ## times its straight walk). It never falls on the way. A new room is covered by its folder.
 # Every room's chases take minutes: the rooms are played in ROOM_PARTS tests, so the runner can

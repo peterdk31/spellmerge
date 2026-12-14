@@ -217,6 +217,29 @@ func test_with_every_blast_pushing_a_new_one_cuts_none_short() -> void:
 	check_equal(stirs.blast_count(), StirsScript.BLASTS, "the seventeenth was let go")
 
 
+func test_the_shaders_are_handed_how_many_slots_push_and_none_with_no_blast() -> void:
+	var stirs := StirsScript.new()
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://gameplay/feel/mist.gdshader")
+	stirs.hand_to(material)
+	check_equal(material.get_shader_parameter(&"stir_blast_slots"), 0, "no blast: no slot read (a pixel skips the blasts' loop)")
+	stirs.blast(Vector2(100.0, 100.0), 20.0, 0.0)
+	stirs.blast(Vector2(400.0, 100.0), 20.0, 0.0)
+	stirs.hand_to(material)
+	var strength: PackedFloat32Array = material.get_shader_parameter(&"stir_strength")
+	var last: int = -1
+	for slot in strength.size():
+		if strength[slot] > 0.0:
+			last = slot
+	check(last >= 1, "two blasts handed")
+	check_equal(material.get_shader_parameter(&"stir_blast_slots"), last + 1, "the slots up to the last pushing one")
+	stirs.step(20.0, _births, 0, VIEW)
+	stirs.hand_to(material)
+	check_equal(material.get_shader_parameter(&"stir_blast_slots"), 0, "every blast over: none again")
+	var code: String = FileAccess.get_file_as_string("res://gameplay/feel/stir.gdshaderinc")
+	check(code.contains("if (stir_blast_slots <= 0) {"), "the shader reads no slot when none push")
+
+
 func test_blasts_side_by_side_push_no_further_than_one() -> void:
 	var stirs := StirsScript.new()
 	for k in 5:

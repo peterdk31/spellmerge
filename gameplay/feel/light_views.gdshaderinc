@@ -14,7 +14,12 @@
 //   (`CANVAS_MATRIX`, and the viewport's size from `SCREEN_MATRIX`), `ViewReaders.view_of` line for line.
 //
 // A shader that includes this calls `LIGHT_VIEW_FIND` in its vertex function and reads the light
-// with `view_light(world)` (its world point) in its fragment function.
+// with `view_light(world)` (its world point) in its fragment function. The view and its grid are found
+// once a vertex and handed on as two flat varyings (`light_grid_at`, `light_grid_cells`), so a pixel
+// reads the light with no pick between the views' uniforms (that pick at every pixel was a third of the
+// apply rect's and the mist's cost on the web's renderer: the perf pass of 2026-12-14). A shader that
+// reads its light at one point a vertex (a mote: one light a mote) defines LIGHT_VIEW_IN_VERTEX before
+// the include, has no varyings from it, and reads with `VERTEX_VIEW_LIGHT(world)` in its vertex function.
 
 #include "res://gameplay/feel/light_grid.gdshaderinc"
 // The view a copy is drawn in (ViewReaders.VIEW_ID); 0: the item itself (the one picture, or one of
@@ -27,10 +32,6 @@ uniform vec2 light_view_size_0 = vec2(0.0);
 uniform vec2 light_view_size_1 = vec2(0.0);
 // ViewReaders.SIZE_WEIGHT: a pixel of size against a pixel of origin (only a tie's breaker).
 const float LIGHT_SIZE_WEIGHT = 0.001;
-
-varying flat int light_view;
-
-#define LIGHT_VIEW_FIND light_view = light_view_of(CANVAS_MATRIX, SCREEN_MATRIX)
 
 // The view this is drawn in: a copy's own, or the nearer of the first two by what it is drawn
 // through (`canvas`, and `screen`'s size: 2 / its scale each way).
@@ -54,7 +55,21 @@ int light_view_of(mat4 canvas, mat4 screen) {
 	return best;
 }
 
-// The light at world point `world`, from the grid of the view this is drawn in (light_grid.gdshaderinc).
+// The light at world point `world` in the view this is drawn in, read in a vertex function
+// (`grid_light`; LIGHT_VIEW_IN_VERTEX).
+#define VERTEX_VIEW_LIGHT(world) grid_light(light_view_of(CANVAS_MATRIX, SCREEN_MATRIX), world)
+
+#ifndef LIGHT_VIEW_IN_VERTEX
+// The grid of the view this is drawn in (light_grid.gdshaderinc: its first cell's corner and texels, its
+// columns and rows), found by LIGHT_VIEW_FIND.
+varying flat vec4 light_grid_at;
+varying flat vec2 light_grid_cells;
+
+#define LIGHT_VIEW_FIND light_grid_at = grid_view_of(light_view_of(CANVAS_MATRIX, SCREEN_MATRIX)); light_grid_cells = grid_cells_of(light_view_of(CANVAS_MATRIX, SCREEN_MATRIX))
+
+// The light at world point `world`, from the grid of the view this is drawn in (light_grid.gdshaderinc:
+// `grid_light` of the view, its grid found by LIGHT_VIEW_FIND).
 vec3 view_light(vec2 world) {
-	return grid_light(light_view, world);
+	return grid_light_in(light_grid_at, light_grid_cells, world);
 }
+#endif

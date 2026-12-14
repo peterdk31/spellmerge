@@ -43,15 +43,19 @@ extends Node
 ##   (`read_by`: the lit-only motes, the mist; `buffer` is its texture).
 ## - **Applying it:** one rect over the whole world at `z` (Feel's LIGHT_Z), drawn by
 ##   `light_apply.gdshader`: what is under it, times the room's `ambient` (`set_ambient`, times its
-##   `shade`) plus the light, cut into the steps `bands` sets (`set_bands`). Each room's own light may
-##   lean toward its kind's light (`set_room_tints`).
+##   `shade`) plus the light, cut into the steps `bands` sets (`set_bands`), by a multiply blend with
+##   the factor at most 1 (the owner, 2026-12-14: no read of the screen; a light lifts the dark back
+##   toward the art, never brightens past it). Each room's own light may lean toward its kind's light
+##   (`set_room_tints`).
+## - **Lenses** (`set_warps`, a hole's): drawn just before the apply rect by `lens` (`warp_lens.gd`),
+##   each from a copy of its own rect alone: the one read of the screen, and only while one is in view.
 ## - **A grid a view** (connected biomes CB6): while the screen is split each view has a grid of its own
 ##   part of the world (`use_views`), side by side in the one texture. What reads the light by the screen
 ##   reads its own view's (`readers`, `view_readers.gd`: the first two views share an item told apart in
 ##   its shader, the third and fourth each draw a copy naming its view; `light_views.gdshaderinc`).
 ## - **One pass, a pixel at a time** (the owner's one pass, 2026-11-22; docs/milestones/connected-biomes.md,
 ##   "One pass"): at any size of picture the apply rect works its factor out at each pixel, from the
-##   grid (a few texels), with one read of the screen; no SubViewport works anything out for it.
+##   grid (a few texels), with no read of the screen; no SubViewport works anything out for it.
 
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
@@ -59,6 +63,7 @@ const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const LightGridScript := preload("res://gameplay/feel/light_grid.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const InfusionTableScript := preload("res://core/spells/infusion_table.gd")
+const WarpLensScript := preload("res://gameplay/feel/warp_lens.gd")
 const APPLY_SHADER: Shader = preload("res://gameplay/feel/light_apply.gdshader")
 ## The grid's cell by default (world px each way; LightGrid.CELLS the choices).
 const GRID_CELL: float = LightGridScript.CELL
@@ -133,9 +138,9 @@ const MAX_TINTS: int = 40
 ## How far past its rectangle a room's tint draws (world px; light_apply.gdshaderinc's EDGE_BAND times
 ## EDGE_BANDS, and a pixel more for the art pixel's centre a band is measured from).
 const TINT_REACH: float = 6.0 * 2.0 + 1.0
-## The most warp circles the apply rect draws at once (`set_warps`; light_apply.gdshader's MAX_WARPS):
-## past them a hole is drawn by its art alone.
-const MAX_WARPS: int = 8
+## The most warp circles drawn at once (`set_warps`; `WarpLens.MOST`): past them a hole is drawn by
+## its art alone.
+const MAX_WARPS: int = WarpLensScript.MOST
 ## Whether the shots' and runes' lights are blocked too. Not: there are thousands of them; a shot's
 ## light is small and moves on, its glow passes over a pillar as the shot itself is drawn over it.
 ## Flashes, cues, spots and carried lights are blocked.
@@ -144,6 +149,8 @@ const SHOTS_BLOCKED: bool = false
 ## The grid the light is worked out on, and the rect that applies it. Read only.
 var grid: LightGridScript = LightGridScript.new()
 var apply: ColorRect = null
+## The warp circles' lenses, drawn just before `apply` (`set_warps`). Read only.
+var lens: WarpLensScript = null
 ## The room's light and the colour of its dark (`set_ambient`) and the steps (`set_bands`). Read only.
 var ambient: float = 1.0
 var shade: Color = Color.WHITE
@@ -215,6 +222,8 @@ var _no_path: PackedVector3Array = PackedVector3Array()
 ## materials that read the light by the screen besides the apply rect (`read_by`, by name), and each
 ## view's part of the world this frame (x0, y0, x1, y1).
 var _views: Array[Viewport] = []
+## The viewports drawn at the last `follow` (the root, or `_views`; the first of VIEWS_MOST), for the lens.
+var _drawn_views: Array[Viewport] = []
 var _readers: Dictionary = {}
 ## The materials that read the grid's texture but are drawn in no view (`takes_grid`, by name).
 var _grid_takers: Dictionary = {}
@@ -274,6 +283,7 @@ func _init(projectiles: ProjectileManagerScript, z: int) -> void:
 	grid.use_native(true)
 	grid.use_gpu(true)
 	_view_boxes.resize(VIEWS_MOST)
+	_drawn_views.resize(VIEWS_MOST)
 	_tint_rects_all.resize(MAX_TINTS)
 	_tint_hues_all.resize(MAX_TINTS)
 	_tint_rects.resize(MAX_TINTS)
@@ -294,6 +304,8 @@ func _init(projectiles: ProjectileManagerScript, z: int) -> void:
 	_cue_data.resize(CUE_LIGHTS)
 	_cue_core.resize(CUE_LIGHTS)
 	_cue_buffer.resize(CUE_LIGHTS * STRIDE)
+	# Made first: drawn before the apply rect at its z, so the light multiplies a lens as the floor.
+	lens = WarpLensScript.new(self, z)
 	apply = ColorRect.new()
 	apply.name = "LightApply"
 	apply.top_level = true
@@ -407,6 +419,7 @@ func follow() -> void:
 	if _views.is_empty():
 		if root != null:
 			_view_boxes[0] = _world_box(root)
+			_drawn_views[0] = root
 			count = 1
 	else:
 		for k in _views.size():
@@ -414,8 +427,10 @@ func follow() -> void:
 			if shown == null or not is_instance_valid(shown):
 				break
 			_view_boxes[k] = _world_box(shown)
+			_drawn_views[k] = shown
 			count += 1
 	_light_grid(count)
+	lens.follow(_drawn_views, count)
 	_tint_views = count
 	_hand_tints()
 	# After the grid is handed over: the copies a view take this frame's grid, not last frame's.
@@ -776,17 +791,16 @@ func _reaches_a_view(rect: Vector4) -> bool:
 
 
 ## The floor drawn in round `count` circles of `circles` (each a world point x, y, the radius of the
-## core round it and how far in its lens draws at the core, any part of a pixel: light_apply.gdshader's `warps`),
-## MAX_WARPS at most, read at the next draw: a hole's lens (gameplay/feel/hole_looks.gd). This node
-## knows nothing of holes. Only set when the circles change, or while there are any.
+## core round it and how far in its lens draws at the core, any part of a pixel: warp_lens.gdshader's
+## `warp`), MAX_WARPS at most, placed at the next draw (`lens`): a hole's lens
+## (gameplay/feel/hole_looks.gd). This node knows nothing of holes. Only set when the circles change,
+## or while there are any.
 func set_warps(circles: PackedVector4Array, count: int) -> void:
 	var now: int = clampi(count, 0, mini(MAX_WARPS, circles.size()))
 	if now == 0 and warp_count == 0:
 		return
 	warp_count = now
-	if now > 0:
-		_set_apply(&"warps", circles)
-	_set_apply(&"warp_count", warp_count)
+	lens.set_circles(circles, now)
 
 
 ## The carried lights this frame: `count` spot rows (ROWS_SPOT, STRIDE floats each) of `rows`, read at

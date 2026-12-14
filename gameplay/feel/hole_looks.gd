@@ -4,8 +4,8 @@ extends Node
 ## then it grows and flies forward"): a still carrier card whose shots are holes in the world
 ## (`CarrierCard.look_hole`, a black hole) draws its core and rim itself (its `look_shader`);
 ## here, for each of its shots drawn this frame:
-##  - **the lens:** the floor round it drawn in toward it, one warp circle of the light apply's
-##    (`SpellLight.set_warps`, light_apply.gdshader: outside its core, the floor shown further out the
+##  - **the lens:** the floor round it drawn in toward it, one warp circle of the light's
+##    (`SpellLight.set_warps`, warp_lens.gd: outside its core, the floor shown further out the
 ##    nearer the core, deepest there: `lens_depth`), at most `SpellLight.MAX_WARPS` a frame (past them a hole is
 ##    drawn by its art alone), and none with the Effects row low (`EffectsQuality.hole_warps`);
 ##  - **its arms:** real motes (drawn each frame, `placed_motes.gd`, as a portal's loose motes are),
@@ -52,7 +52,7 @@ const END_TIME: float = 0.18
 ## The seconds an early end holds its point before it goes.
 const END_HOLD: float = 0.05
 ## The lens's depth once open, a share of its hit size as drawn, world pixels at its core's edge
-## (light_apply.gdshader's warps: less and less out to its edge), from LENS_LEAST to LENS_MOST: 5 for
+## (warp_lens.gdshader's `warp`: less and less out to its edge), from LENS_LEAST to LENS_MOST: 5 for
 ## the card's core of 10.
 const LENS_SHARE: float = 0.5
 const LENS_LEAST: float = 1.0

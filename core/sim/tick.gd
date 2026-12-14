@@ -106,6 +106,9 @@ static var DT: float = 1.0 / 60.0
 ## Whether a run's rate also sets the engine's physics steps (`take_rate`'s `engine`). The unit host
 ## turns it off (tests/support/suite.gd): a test counts game time in frames, a tick a frame.
 static var paces_engine: bool = true
+## The engine's physics steps a second at TUNED_RATE, kept as a rate other than it is first taken
+## (0: none kept), so the engine's rate is worked out from it, never rounded again and again.
+static var _engine_at_tuned: int = 0
 ## Before every other node's physics step.
 const PRIORITY: int = -1000
 ## The step of the actors' bodies, the Tick's own.
@@ -1100,7 +1103,11 @@ static func take_rate(ticks_a_second: int, engine: bool = false) -> bool:
 	if wanted == rate:
 		return false
 	if engine and paces_engine:
-		Engine.physics_ticks_per_second = maxi(1, roundi(float(Engine.physics_ticks_per_second) * float(wanted) / float(rate)))
+		if _engine_at_tuned <= 0:
+			_engine_at_tuned = maxi(1, roundi(float(Engine.physics_ticks_per_second) * float(TUNED_RATE) / float(rate)))
+		Engine.physics_ticks_per_second = maxi(1, roundi(float(_engine_at_tuned) * float(wanted) / float(TUNED_RATE)))
+		if wanted == TUNED_RATE:
+			_engine_at_tuned = 0
 	rate = wanted
 	DT = 1.0 / float(wanted)
 	return true

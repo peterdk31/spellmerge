@@ -150,7 +150,7 @@ var _walk: PackedInt32Array = PackedInt32Array()
 ## bridges), `ends` each bridge's two rooms (bridge * 2 + end), `rooms` how many rooms.
 func begin(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), rooms: int = -1) -> void:
 	out_ticks.resize(rects.size())
-	out_ticks.fill(unlay_ticks())
+	out_ticks.fill(UNLAY_TICKS)
 	wait = 0
 	freed_last = false
 	_unstage()
@@ -213,7 +213,7 @@ func hold(held: PackedByteArray) -> bool:
 	var changed: bool = false
 	for piece in mini(_held.size(), out_ticks.size()):
 		if _held[piece] != 0 and out_ticks[piece] < unlay_ticks():
-			out_ticks[piece] = unlay_ticks()
+			out_ticks[piece] = UNLAY_TICKS
 			changed = true
 	if is_held(staged):
 		# Placed, told or built ahead: its layout goes at the next laying.
@@ -359,7 +359,7 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 			freed_last = false
 			changed = true
 		elif freed != NONE:
-			out_ticks[freed] = unlay_ticks()
+			out_ticks[freed] = UNLAY_TICKS
 			staged = freed
 			stage = STAGE_GOING
 			freed_last = true
@@ -533,5 +533,7 @@ func _close_bridges() -> bool:
 
 
 ## UNLAY_TICKS (tuned at 60 ticks a second) at the run's tick rate (`Tick.at_rate`): the same 3 s.
+## A freed piece's count is written as UNLAY_TICKS itself, at every rate (never less than this): so the
+## state holds no number of the rate, and a count reads as freed at any rate.
 static func unlay_ticks() -> int:
 	return TickScript.at_rate(UNLAY_TICKS)

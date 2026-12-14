@@ -181,7 +181,10 @@ func lay(world: BiomeWorld, grid: RoomGrid) -> void:
 	for join in joins():
 		if hidden[join] == 0 and open[join] == 0:
 			for end in 2:
-				grid.shut_mouth(world.mouth_rect(bridges[join], end), true)
+				var mouth: Rect2 = world.mouth_rect(bridges[join], end)
+				# Within a laying's relay window only (open-world OW10c): a mouth out of it is kept.
+				if grid.relay_touches(mouth):
+					grid.shut_mouth(mouth, true)
 
 
 ## By piece (`pieces` of them), 1 for each hidden join not shown yet: the pieces the laying never lays

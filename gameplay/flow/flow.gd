@@ -2411,7 +2411,7 @@ func _lay_pieces() -> void:
 	if mode != MODE_RUN or biome.map == null or world == null or not is_instance_valid(world):
 		return
 	# What is laid, and the piece in stages placed or built ahead (`PieceLaying`, open-world OW10c).
-	biome.lay_pieces(laying.laid_set(), false, laying.placed_set(), laying.building())
+	biome.lay_pieces(laying.laid_set(), false, laying.placed_set(), laying.building(), laying.told())
 	_rest_bodies()
 
 
@@ -2505,23 +2505,32 @@ func _wake_bodies() -> void:
 ## The grid's layers that are areas' state told to it again (after a restore, and after pieces were
 ## laid or freed): the seals and the places' sleep, the gather doors, the key doors and rocks, the
 ## band gates and the puzzle rooms' stones. After pieces were laid or freed it is told with the grid's relay
-## window open (`BiomeWorld.retell`, open-world OW10c): each layer tells all it has, and the grid
-## writes only the cells those pieces reach; a new layer is told here, and needs nothing more.
+## window open (`BiomeWorld.retell`, open-world OW10c): the places keep their seals and sleep, and each
+## layer tells only what reaches the window (`RoomGrid.relay_touches`; the grid writes only the cells
+## those pieces reach, so the rest is the same). A new layer is told here, and in a window passes what
+## lies out of it.
 func _retell_grid() -> void:
 	if projectiles == null:
 		return
-	life.tell_seals(projectiles.grid())
-	life.tell_awake(projectiles.grid())
-	gates.lay(biome, projectiles.grid())
-	locks.lay(biome, projectiles.grid(), runes.rocks())
-	if projectiles.grid().relay_open():
-		# A laying's window (the bands are the map's, laid already): each band's cells laid again there.
-		build_gates.relay(projectiles.grid())
-	else:
-		build_gates.lay(passed_gates, biome, projectiles.grid())
-	world_joins.lay(biome, projectiles.grid())
+	var grid: RoomGrid = projectiles.grid()
+	if grid.relay_open():
+		# A laying's window (the doors and bands are the map's, laid already): what reaches it alone.
+		if not gates.relay(grid):
+			gates.lay(biome, grid)
+		if not locks.relay(grid):
+			locks.lay(biome, grid, runes.rocks())
+		build_gates.relay(grid)
+		world_joins.lay(biome, grid)
+		puzzles.relay(grid, biome.laid_set())
+		return
+	life.tell_seals(grid)
+	life.tell_awake(grid)
+	gates.lay(biome, grid)
+	locks.lay(biome, grid, runes.rocks())
+	build_gates.lay(passed_gates, biome, grid)
+	world_joins.lay(biome, grid)
 	# The puzzle rooms' stones, in the rooms laid (open-world OW6; a freed room's go with its grid).
-	puzzles.relay(projectiles.grid(), biome.laid_set())
+	puzzles.relay(grid, biome.laid_set())
 
 
 ## The joins between the world's biomes opened as the rooms' life now says (a room entered or cleared:
@@ -3421,7 +3430,7 @@ func _rebuild_biome() -> void:
 	if biome.map != null and laying.pieces() == biome.places():
 		# The whole grid laid, the layers told again (`BiomeWorld.retell`), the piece in stages placed
 		# as the host had it (open-world OW10c).
-		biome.lay_pieces(laying.laid_set(), true, laying.placed_set(), laying.building())
+		biome.lay_pieces(laying.laid_set(), true, laying.placed_set(), laying.building(), laying.told())
 
 
 ## The party's map told to the view (`rooms_seen`; connected biomes CB9): as a room is seen, and

@@ -169,6 +169,18 @@ func lay(world: BiomeWorld, grid: RoomGrid) -> void:
 		grid.shut_mouth(_mouths[door], not is_open(door_rooms[door]))
 
 
+## The doors laid again into `grid` within its relay's window (a laying's, open-world OW10c: Flow's
+## `_retell_grid`): only the mouths that reach the window, from the mouths `lay` found (the map's).
+## False, nothing laid, when `lay` found none yet (the caller lays them all).
+func relay(grid: RoomGrid) -> bool:
+	if _mouths.size() != doors():
+		return false
+	for door in doors():
+		if grid.relay_touches(_mouths[door]):
+			grid.shut_mouth(_mouths[door], not is_open(door_rooms[door]))
+	return true
+
+
 ## Count `party` (the wizards) at the doors of the rooms not yet open, `life` the rooms' state
 ## (`rooms()` of them, whose bridges' places follow), tell the view what changed, and return the room
 ## whose door every standing wizard of its biome is at, free to open (a gate not held), or NONE.

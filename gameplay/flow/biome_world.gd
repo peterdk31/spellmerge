@@ -56,11 +56,15 @@ extends RefCounted
 ## no window, and both give the same grid byte for byte (tests/gameplay/flow/test_relay_window.gd).
 ##
 ## **Placed apart from laid** (open-world OW10c, a laying in stages, `PieceLaying`'s class doc): a
-## piece's layout may be placed (built, told `relaid`, in the world) a laying before its cells are laid,
-## and its cells freed a laying before its layout goes (`lay_pieces`' `placed`); and its layout may be
-## built a laying before it is placed (`ahead`: built off the tree, nothing told, kept for its
-## placing). A laying that changes only what is placed lays nothing of the grid. A layout freed is taken
-## out of the world and freed at the next laying (`_let_go`), never both in one.
+## piece's layout may be placed (in the world) a laying before its cells are laid, and its cells freed a
+## laying before its layout goes (`lay_pieces`' `placed`); its layout may be told (`relaid`, its
+## placements taken out) a laying before it is placed (`told`: off the tree, kept for its placing); and
+## built a laying before that (`ahead`: off the tree, nothing told). A laying that changes only what is
+## placed or told lays nothing of the grid. A layout freed is taken out of the world (`_let_go`) and
+## freed, one a laying, at a later laying that tells nothing and lays no cells (`_drop_leaving`: a
+## piece's layout going, placed or built ahead; each of those, a telling and a laying of cells cost up
+## to about 1.5 ms on the desktop: the laying's dips, 2026-12-13 and 14), so a laying stays near one
+## stage's cost.
 ##
 ## **A laying's cost follows what changed** (the laying's dips, 2026-12-13): it walks the pieces once
 ## and lays again only the laid ones the window reaches (`_touched`), in the order a whole lay does.
@@ -81,9 +85,13 @@ const BRIDGE_NODE: String = "Bridge%d"
 ## and the templates' shapes (a cache), all laid again from the map (see the class doc).
 ## The pieces laid now (`lay_pieces`) and who is told of a piece laid again or freed are this
 ## machine's too: the laid set is Flow's state (`PieceLaying`), laid again after a restore.
-const DERIVED: Array[StringName] = [&"registry", &"projectiles", &"built", &"relaid", &"unlaid", &"retell", &"_into", &"_layouts", &"_laid", &"_shapes", &"_room_places", &"_laid_pieces", &"_placed_pieces", &"_ahead", &"_ahead_node", &"_reaches", &"_boxes", &"_mirrored", &"_touched", &"_leaving"]
+const DERIVED: Array[StringName] = [&"registry", &"projectiles", &"built", &"relaid", &"unlaid", &"retell", &"_into", &"_layouts", &"_laid", &"_shapes", &"_room_places", &"_laid_pieces", &"_placed_pieces", &"_ahead", &"_ahead_node", &"_told", &"_told_node", &"_reaches", &"_boxes", &"_mirrored", &"_touched", &"_leaving"]
 ## No piece (`lay_pieces`' `ahead`).
 const NONE: int = -1
+## Layouts let go and waiting to be freed past which the next laying frees every one, whatever else it
+## does (`_drop_leaving`): a biome's start or a far move lets many go at once, and its own frames free
+## them (a load's, the first frames or the fade's dark), never one more on each stage after.
+const LEAVING_MOST: int = 3
 
 var registry: RegistryScript = null
 var projectiles: ProjectileManagerScript = null
@@ -117,6 +125,10 @@ var _placed_pieces: PackedByteArray = PackedByteArray()
 ## NONE and null.
 var _ahead: int = NONE
 var _ahead_node: Node = null
+## The piece whose layout is told and not yet placed (`lay_pieces`' `told`), and that layout (off the
+## tree, its placements taken out), or NONE and null.
+var _told: int = NONE
+var _told_node: Node = null
 ## By piece, what its laying reaches in the world (`_reach`), and its box (`room_rect`,
 ## `bridge_rect`; worked out once a map is laid).
 var _reaches: Array[Rect2] = []
@@ -126,9 +138,8 @@ var _boxes: Array[Rect2] = []
 var _mirrored: Dictionary = {}
 ## A laying's scratch: the laid pieces whose cells it lays again (`_lay_grid`), lowest first.
 var _touched: PackedInt32Array = PackedInt32Array()
-## Freed pieces' layouts, out of the world and not yet freed (`_let_go`): freed at the next laying, so
-## no laying both takes a layout out of the tree and frees it (each up to 1.5 ms on the desktop: the
-## laying's dips, 2026-12-13). Nothing reads them.
+## Freed pieces' layouts, out of the world and not yet freed (`_let_go`), first let go first: freed at
+## a later laying that tells nothing and lays no cells (the class doc). Nothing reads them.
 var _leaving: Array[Node] = []
 
 
@@ -160,6 +171,7 @@ func clear() -> void:
 	_laid_pieces.clear()
 	_placed_pieces.clear()
 	_drop_ahead()
+	_drop_told()
 	_drop_leaving()
 	_reaches.clear()
 	_laid = null
@@ -245,8 +257,9 @@ func bridge_ends() -> PackedInt32Array:
 ## Nothing when the set is the same, unless `force`: then the whole grid is laid (after a restore:
 ## `lay_whole_grid`). `placed` (by piece; empty: the laid ones) also keeps placed the layouts of pieces
 ## whose cells are not laid (a laying in stages, the class doc): only the layouts change when only it
-## does. `ahead` (NONE: none) is a piece whose layout is built now, off the tree, for its placing.
-func lay_pieces(want: PackedByteArray, force: bool = false, placed: PackedByteArray = PackedByteArray(), ahead: int = NONE) -> void:
+## does. `told` (NONE: none) is a piece whose layout is told now and kept off the tree for its placing,
+## and `ahead` (NONE: none) one whose layout is built now, off the tree, for its telling.
+func lay_pieces(want: PackedByteArray, force: bool = false, placed: PackedByteArray = PackedByteArray(), ahead: int = NONE, told: int = NONE) -> void:
 	if map == null:
 		return
 	if TreeLater.held():
@@ -258,21 +271,50 @@ func lay_pieces(want: PackedByteArray, force: bool = false, placed: PackedByteAr
 		shown = _closed(placed)
 		for piece in shown.size():
 			shown[piece] = shown[piece] | next[piece]
+	if told < 0 or told >= places() or shown[told] != 0:
+		told = NONE
 	var grid_changed: bool = force or next != _laid_pieces
-	# The layouts the last laying let go freed first (`_let_go`).
-	_drop_leaving()
+	# Many layouts let go at once before (a biome's start, a far move): every one freed now (LEAVING_MOST).
+	if _leaving.size() > LEAVING_MOST:
+		_drop_leaving()
+	# What this laying does of weight (the class doc): a piece told, or the grid laid.
+	var busy: bool = grid_changed
+	var waiting: int = _leaving.size()
 	for piece in shown.size():
 		if _placed_pieces[piece] != 0 and shown[piece] == 0:
 			if unlaid.is_valid():
 				unlaid.call(piece)
 			_let_go(_layouts[piece])
 			_layouts[piece] = null
+	if _told != NONE and _told != told and shown[_told] == 0:
+		# Told and no longer coming (held, or a restore's other stage): told freed, let go.
+		if unlaid.is_valid():
+			unlaid.call(_told)
+		_let_go(_told_node)
+		_told = NONE
+		_told_node = null
 	for piece in shown.size():
 		if _placed_pieces[piece] == 0 and shown[piece] != 0:
-			_layouts[piece] = _place_piece(piece, _laid_before(shown, piece), false)
+			if piece == _told:
+				# Told a laying before (a piece in stages): only placed now, a light laying.
+				_layouts[piece] = _add_layout(_told_node, _laid_before(shown, piece))
+				_told = NONE
+				_told_node = null
+			else:
+				_layouts[piece] = _add_layout(_tell_piece(piece, false), _laid_before(shown, piece))
+				busy = true
 	_placed_pieces = shown
-	# The next piece's layout built ahead (after the placing, which takes the one built before).
-	_build_ahead(ahead if ahead >= 0 and ahead < places() and shown[ahead] == 0 else NONE)
+	if told != NONE and told != _told:
+		# Told now, kept off the tree for its placing (it takes the layout built ahead).
+		_told = told
+		_told_node = _tell_piece(told, false)
+		busy = true
+	# The next piece's layout built ahead (after the telling, which takes the one built before).
+	_build_ahead(ahead if ahead >= 0 and ahead < places() and shown[ahead] == 0 and ahead != _told else NONE)
+	# The first layout let go before this laying freed at one that tells nothing and lays no cells (the
+	# class doc).
+	if not busy and waiting > 0:
+		_drop_leaving(1)
 	if not grid_changed:
 		return
 	# What the pieces laid or freed reach: the cells laid again (none listed: the whole grid).
@@ -289,8 +331,8 @@ func lay_pieces(want: PackedByteArray, force: bool = false, placed: PackedByteAr
 		projectiles.grid().close_relay()
 
 
-## Piece `piece`'s layout built ahead, off the tree, for its placing (`lay_pieces`' `ahead`; NONE: none
-## kept). Nothing is told and nothing of the game sees it until it is placed.
+## Piece `piece`'s layout built ahead, off the tree, for its telling (`lay_pieces`' `ahead`; NONE: none
+## kept). Nothing is told and nothing of the game sees it until it is told.
 func _build_ahead(piece: int) -> void:
 	if piece == _ahead:
 		# Kept (or none can be built: the registry lacks its template).
@@ -310,6 +352,15 @@ func _drop_ahead() -> void:
 	_ahead_node = null
 
 
+## The layout told and not placed freed (none kept): the world cleared or laid whole, where every
+## piece is told again.
+func _drop_told() -> void:
+	if _told_node != null and is_instance_valid(_told_node):
+		_told_node.free()
+	_told = NONE
+	_told_node = null
+
+
 ## A freed piece's layout taken out of the world and kept to be freed at the next laying (`_leaving`).
 func _let_go(layout: Node) -> void:
 	if layout == null or not is_instance_valid(layout):
@@ -319,12 +370,14 @@ func _let_go(layout: Node) -> void:
 	_leaving.append(layout)
 
 
-## Every layout let go freed now (the world cleared or laid whole).
-func _drop_leaving() -> void:
-	for layout: Node in _leaving:
+## The layouts let go freed now, the first `count` of them in the order let go (-1: every one, the world
+## cleared or laid whole).
+func _drop_leaving(count: int = -1) -> void:
+	var freed: int = _leaving.size() if count < 0 else mini(count, _leaving.size())
+	for _at in freed:
+		var layout: Node = _leaving.pop_front()
 		if is_instance_valid(layout):
 			layout.free()
-	_leaving.clear()
 
 
 ## Piece `piece`'s template.
@@ -601,6 +654,7 @@ func _lay_now(restored: bool) -> void:
 	_room_places.clear()
 	_reaches.clear()
 	_drop_ahead()
+	_drop_told()
 	_drop_leaving()
 	shapes_of(map)
 	_laid_pieces.resize(places())
@@ -617,17 +671,31 @@ func _lay_now(restored: bool) -> void:
 ## whole lay (`_lay_now`): a room's places are read first (`room_places`) and the piece is told as
 ## built (`built`); else it is laid again (`lay_pieces`) and told so (`relaid`).
 func _place_piece(piece: int, index: int, whole: bool) -> Node:
+	return _add_layout(_tell_piece(piece, whole), index)
+
+
+## Piece `piece`'s layout made and told, off the tree, its placements taken out (`_tell`; null when its
+## template is missing): what `_add_layout` places.
+func _tell_piece(piece: int, whole: bool) -> Node:
 	if piece < map.rooms():
-		return _place(ROOM_NODE % piece, map.room_templates[piece], map.room_places[piece], map.room_mirrors[piece], index, piece, whole)
+		return _tell(ROOM_NODE % piece, map.room_templates[piece], map.room_places[piece], map.room_mirrors[piece], piece, whole)
 	var bridge: int = piece - map.rooms()
-	return _place(BRIDGE_NODE % bridge, map.bridge_templates[bridge], map.bridge_places[bridge], map.bridge_mirrors[bridge], index, piece, whole)
+	return _tell(BRIDGE_NODE % bridge, map.bridge_templates[bridge], map.bridge_places[bridge], map.bridge_mirrors[bridge], piece, whole)
 
 
-## One piece's layout, at `place` in the world, as the `index`-th child, piece `number` of the biome
-## (a room's, else a bridge's after the rooms); null when its template is missing (the map's problems
-## name it). On a whole lay a room's places are read first (`room_places`) and the piece is told
-## (`built`); laid again, it is told `relaid`.
-func _place(named: String, template: StringName, place: Vector2, mirror: int, index: int, number: int, whole: bool = true) -> Node:
+## `layout` (a piece's, told: `_tell_piece`) placed in the world as the `index`-th child.
+func _add_layout(layout: Node, index: int) -> Node:
+	if layout != null and _into != null:
+		_into.add_child(layout)
+		_into.move_child(layout, mini(index, _into.get_child_count() - 1))
+	return layout
+
+
+## One piece's layout, at `place` in the world, piece `number` of the biome (a room's, else a bridge's
+## after the rooms), off the tree for `_add_layout` to place; null when its template is missing (the
+## map's problems name it). On a whole lay a room's places are read first (`room_places`) and the piece
+## is told (`built`); laid again, it is told `relaid`. Its placements are taken out after the telling.
+func _tell(named: String, template: StringName, place: Vector2, mirror: int, number: int, whole: bool = true) -> Node:
 	var layout: Node = null
 	if number == _ahead and is_instance_valid(_ahead_node):
 		# Built ahead (`_build_ahead`): the same layout a build now would give.
@@ -659,9 +727,6 @@ func _place(named: String, template: StringName, place: Vector2, mirror: int, in
 	if told.is_valid():
 		told.call(template, number, layout)
 	RoomPlaces.strip(layout)
-	if _into != null:
-		_into.add_child(layout)
-		_into.move_child(layout, mini(index, _into.get_child_count() - 1))
 	return layout
 
 

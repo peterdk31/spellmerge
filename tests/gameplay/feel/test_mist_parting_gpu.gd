@@ -65,7 +65,7 @@ func test_the_gpu_parts_the_mist_as_the_cpu_within_a_byte() -> void:
 	var parted: int = 0
 	# Bodies walking through, some off the room's edges, then all gone (the mist closes again), a frame
 	# of an uneven length now and then, and the room cleared midway.
-	for frame in 150:
+	for frame in 200:
 		var count: int = 0 if frame >= 100 else 1 + frame % 4
 		for k in count:
 			var t: float = float(frame) * 0.04 + float(k) * 1.7
@@ -95,7 +95,7 @@ func test_the_gpu_parts_the_mist_as_the_cpu_within_a_byte() -> void:
 				differ += 1
 			if got[c] > 0:
 				parted += 1
-	check(frames == 15, "every tenth frame compared")
+	check(frames == 20, "every tenth frame compared")
 	check(parted > 100, "cells parted on the GPU (%d over the frames compared)" % parted)
 	check(worst <= BYTES_APART_MOST, "every cell within %d byte of the CPU's (worst %d, %d cells differ)" % [BYTES_APART_MOST, worst, differ])
 	check_equal(cpu.live_cells(), 0, "closed again on the CPU")
@@ -204,3 +204,52 @@ static func _within_a_byte(got: PackedByteArray, want: PackedByteArray) -> bool:
 		if want[c] > 0:
 			parted += 1
 	return parted > 0
+
+
+func test_long_frames_as_it_closes_still_close_every_cell() -> void:
+	# Regression (the review): the frame that ran the closing time out was not handed over, so a long
+	# last frame (a hitch, up to the 0.25 s clamp) left cells part open on the GPU, worked out no more.
+	if not GpuCompute.available():
+		return
+	var gpu := MistPartingGpuScript.new()
+	var parting := MistPartingScript.new()
+	parting.lay(ROOM, AT)
+	parting.use_gpu(gpu)
+	var foot := PackedVector2Array([AT + Vector2(80, 60)])
+	for frame in 30:
+		parting.step(FRAME, foot, 1)
+		gpu.flush()
+	check(gpu.read_back(parting.gpu_grid()).has(255), "a cell all the way open")
+	for frame in 12:
+		parting.step(0.25, PackedVector2Array(), 0)
+		gpu.flush()
+	check(not _any_open(gpu.read_back(parting.gpu_grid())), "every cell closed after long frames")
+	check_equal(gpu.grids_last, 0, "then worked out no more")
+	parting.use_gpu(null)
+	gpu.release()
+
+
+func test_a_clear_not_handed_over_yet_is_carried_as_closed() -> void:
+	# Regression (the review): cleared, then put back on the CPU before the GPU's reset ran, the cells
+	# read back were the ones before the clear.
+	if not GpuCompute.available():
+		return
+	var gpu := MistPartingGpuScript.new()
+	var parting := MistPartingScript.new()
+	parting.lay(ROOM, AT)
+	parting.use_gpu(gpu)
+	for frame in 10:
+		parting.step(FRAME, PackedVector2Array([AT + Vector2(80, 60)]), 1)
+		gpu.flush()
+	parting.clear()
+	parting.use_gpu(null)
+	check_equal(parting.live_cells(), 0, "closed on the CPU")
+	check(not _any_open(parting.picture_data()), "its picture closed")
+	gpu.release()
+
+
+static func _any_open(bytes: PackedByteArray) -> bool:
+	for b in bytes:
+		if b > 0:
+			return true
+	return false

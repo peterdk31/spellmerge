@@ -49,6 +49,9 @@ var _feet_buffer: RID = RID()
 var _staged: Array[Staged] = []
 var _turn: int = 0
 var _render_turn: int = 0
+## Whether a set is to be emptied before the main thread writes it again (it was flushed): emptied as
+## it is taken, a frame after its flush at the soonest, when the render thread has read it.
+var _taken_stale: PackedByteArray = PackedByteArray([0, 0])
 var _too_many_said: bool = false
 ## The jobs the render thread runs (made once: no Callable a frame).
 var _dispatch_job: Callable = Callable()
@@ -137,7 +140,7 @@ func free_grid(grid: Grid) -> void:
 	if grid == null or not grid.alive:
 		return
 	grid.alive = false
-	grid.texture.texture_rd_rid = RID()
+	# The texture let go of the image on the render thread, after its making and before its freeing.
 	GpuCompute.on_render_thread(_free_grid.bind(grid))
 
 
@@ -145,15 +148,16 @@ func free_grid(grid: Grid) -> void:
 ## all near it), the cells opened by `opens` and closed by `closes` (MistParting's numbers times the
 ## frame's time), every cell closed first when `reset`. Its numbers are MistParting's (`cell`, `reach`,
 ## `reach_down`, `closed`).
-func add(grid: Grid, feet: PackedVector2Array, count: int, cell: float, opens: float, closes: float, reset: bool, reach: float, reach_down: float, closed: float) -> void:
+## False when it is not taken (not ready, let go, or past GRIDS_MOST or FEET_MOST this frame).
+func add(grid: Grid, feet: PackedVector2Array, count: int, cell: float, opens: float, closes: float, reset: bool, reach: float, reach_down: float, closed: float) -> bool:
 	if not ready or grid == null or not grid.alive:
-		return
-	var staged: Staged = _staged[_turn]
+		return false
+	var staged: Staged = _take()
 	if staged.grid_count >= GRIDS_MOST or staged.feet_count + count > FEET_MOST:
 		if not _too_many_said:
 			_too_many_said = true
 			push_error("MistPartingGpu: more than %d mists or %d feet in a frame; the rest are left out" % [GRIDS_MOST, FEET_MOST])
-		return
+		return false
 	var first: int = staged.feet_count
 	for k in count:
 		staged.feet.encode_float((first + k) * 8, feet[k].x)
@@ -175,17 +179,28 @@ func add(grid: Grid, feet: PackedVector2Array, count: int, cell: float, opens: f
 	push.encode_float(at + 44, 0.0)
 	staged.grids[staged.grid_count] = grid
 	staged.grid_count += 1
+	return true
+
+
+## The main thread's set this frame, emptied first when it was flushed before.
+func _take() -> Staged:
+	var staged: Staged = _staged[_turn]
+	if _taken_stale[_turn] != 0:
+		_taken_stale[_turn] = 0
+		staged.reset()
+	return staged
 
 
 ## The grids handed since the last flush worked out on the render thread, in one compute list.
 func flush() -> void:
-	var staged: Staged = _staged[_turn]
+	var staged: Staged = _take()
 	grids_last = staged.grid_count
 	if not ready or staged.grid_count == 0:
 		return
 	flushed += 1
+	# Not emptied now: the render thread reads it at its frame (the main thread may be a frame ahead).
+	_taken_stale[_turn] = 1
 	_turn = 1 - _turn
-	_staged[_turn].reset()
 	GpuCompute.on_render_thread(_dispatch_job)
 
 
@@ -238,6 +253,10 @@ func _make() -> void:
 	_pipeline = _rd.compute_pipeline_create(_shader)
 	_feet_buffer = _rd.storage_buffer_create(FEET_MOST * 8)
 	ready = _pipeline.is_valid() and _feet_buffer.is_valid()
+	if not ready:
+		for rid: RID in [_feet_buffer, _pipeline, _shader]:
+			if rid.is_valid():
+				_rd.free_rid(rid)
 
 
 func _make_grid(grid: Grid) -> void:
@@ -285,6 +304,7 @@ func _read_cells(grid: Grid) -> void:
 
 
 func _free_grid(grid: Grid) -> void:
+	grid.texture.texture_rd_rid = RID()
 	if _rd == null:
 		return
 	# The set first: it is made over the buffer and the image.
@@ -308,7 +328,7 @@ func _dispatch() -> void:
 	_rd.compute_list_bind_compute_pipeline(list, _pipeline)
 	for g in staged.grid_count:
 		var grid: Grid = staged.grids[g]
-		if grid.alive and grid.uniforms.is_valid():
+		if grid != null and grid.alive and grid.uniforms.is_valid():
 			for i in PUSH_BYTES:
 				_push[i] = staged.pushes[g * PUSH_BYTES + i]
 			_rd.compute_list_bind_uniform_set(list, grid.uniforms, 0)

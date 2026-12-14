@@ -119,8 +119,8 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_EXIT_TREE:
 		_show_density(false)
 	elif what == NOTIFICATION_PREDELETE:
-		# What the GPU's parting made is the renderer's until let go.
-		parting.use_gpu(null)
+		# What the GPU's parting made is the renderer's until let go (no cells carried: it is gone).
+		parting.use_gpu(null, false)
 		if _density_item.is_valid():
 			RenderingServer.free_rid(_density_item)
 			_density_item = RID()
@@ -181,9 +181,10 @@ func set_share(next: float) -> void:
 
 
 ## Where bodies part it worked out by `gpu` (Spectacle's MistPartingGpu; null: on the CPU, the
-## reference and the fallback: `MistParting.use_gpu`). True when on the GPU.
-func use_parting_gpu(gpu: MistPartingGpuScript) -> bool:
-	var on: bool = parting.use_gpu(gpu)
+## reference and the fallback: `MistParting.use_gpu`), its cells carried over unless not `carry` (the
+## mist about to be freed). True when on the GPU.
+func use_parting_gpu(gpu: MistPartingGpuScript, carry: bool = true) -> bool:
+	var on: bool = parting.use_gpu(gpu, carry)
 	_hand_parted()
 	return on
 

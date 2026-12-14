@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
+const EventsScript := preload("res://core/events/events.gd")
 
 
 func test_the_defaults_are_the_platforms() -> void:
@@ -15,6 +16,7 @@ func test_the_defaults_are_the_platforms() -> void:
 	check_equal(made.hit_work, ManagerScript.WORK_PER_STEP, "the hit work")
 	check_equal(made.fire_shots, SpellLimits.FIRE_SHOTS_PER_STEP, "the fire pacing")
 	check_equal(made.boss_intros, 1, "boss intros on (docs/milestones/boss-intro.md, rule 4)")
+	check_equal(made.hit_stop, 1, "the hit stop on (the owner, 2026-12-14)")
 	SessionRules.reset_machine()
 	check(SessionRules.machine().equals(made), "this machine's start as them")
 
@@ -105,3 +107,71 @@ func test_a_run_takes_a_copy_of_the_machines_rules_or_a_replays() -> void:
 	frames.set(&"_tape", ReplayTape.playing(replay))
 	check_equal(frames.next_run_rules().shot_cap, 250, "the replay's")
 	frames.free()
+
+
+## The "Hit stop" setting (`hit_stop_changed`, the pause menu's) is this machine's rule for the next
+## run: the frames service hears it, a run takes it, and a run already playing keeps its own.
+func test_the_hit_stop_setting_is_the_next_runs_rule() -> void:
+	var bus := EventsScript.new()
+	var frames: FramesScript = FramesScript.new()
+	frames.events = bus
+	root.add_child(frames)
+	var playing: SessionRules = frames.next_run_rules()
+	bus.hit_stop_changed.emit(false)
+	check_equal(SessionRules.machine().hit_stop, 0, "this machine's rule is off")
+	check_equal(frames.next_run_rules().hit_stop, 0, "the next run takes it")
+	check_equal(playing.hit_stop, 1, "a run already playing keeps its own")
+	bus.hit_stop_changed.emit(true)
+	check_equal(frames.next_run_rules().hit_stop, 1, "and on again")
+	frames.free()
+
+
+## The rule is state: a snapshot of a sim keeps it, and a replay's header carries it (test_replay.gd).
+func test_the_hit_stop_rule_comes_back_from_a_snapshot() -> void:
+	var sim := Sim.new()
+	sim.rules.hit_stop = 0
+	var snapshot := Snapshot.take({"Sim": sim})
+	sim.rules.hit_stop = 1
+	var problems: PackedStringArray = snapshot.restore({"Sim": sim})
+	check(problems.is_empty(), "restored: %s" % [problems])
+	check_equal(sim.rules.hit_stop, 0, "the run's hit stop rule as it was")
+
+
+## The saved settings that are rules reach this machine's rules as the game starts (the frames
+## service's `take_saved`), not only once the pause menu is bound (the owner, 2026-12-14): a saved
+## "Hit stop: Off" and "Max shots", each; a setting never saved leaves the rule as it was.
+func test_the_saved_hit_stop_and_shot_cap_are_this_machines_rules_at_the_start() -> void:
+	var path: String = "user://test_session_rules_settings.cfg"
+	DirAccess.remove_absolute(path)
+	var settings := SettingsFile.new(path)
+	SessionRules.take_saved(settings)
+	check_equal(SessionRules.machine().hit_stop, 1, "the hit stop on")
+	check_equal(SessionRules.machine().shot_cap, SessionRules.defaults().shot_cap, "the platform's cap")
+	settings.set_setting(HitStopSetting.KEY, false)
+	settings.set_setting(ShotCap.KEY, 1500)
+	SessionRules.take_saved(SettingsFile.new(path))
+	check_equal(SessionRules.machine().hit_stop, 0, "the saved hit stop off")
+	check_equal(SessionRules.machine().shot_cap, 1500, "the saved cap")
+	var frames: FramesScript = FramesScript.new()
+	check_equal(frames.next_run_rules().hit_stop, 0, "the next run takes them")
+	check_equal(frames.next_run_rules().shot_cap, 1500, "both")
+	frames.free()
+	DirAccess.remove_absolute(path)
+
+
+## A frames service reads them as it is made (the game's: `user://settings.cfg`; here a test's).
+func test_a_frames_service_reads_the_saved_rules_as_it_starts() -> void:
+	var path: String = "user://test_session_rules_settings.cfg"
+	DirAccess.remove_absolute(path)
+	var settings := SettingsFile.new(path)
+	settings.set_setting(HitStopSetting.KEY, false)
+	settings.set_setting(ShotCap.KEY, 750)
+	var frames: FramesScript = FramesScript.new()
+	frames.events = EventsScript.new()
+	frames.settings = settings
+	root.add_child(frames)
+	check_equal(SessionRules.machine().hit_stop, 0, "the saved hit stop off, before any menu")
+	check_equal(SessionRules.machine().shot_cap, 750, "the saved cap")
+	check_equal(frames.next_run_rules().hit_stop, 0, "the first run takes it")
+	frames.free()
+	DirAccess.remove_absolute(path)

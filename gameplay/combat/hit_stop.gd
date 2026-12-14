@@ -19,6 +19,11 @@ extends RefCounted
 ##   reaction, counted in Combat's steps (so a test that steps Combat by hand counts as the game
 ##   does).
 ##
+## - **The rule** (`SessionRules.hit_stop`, the run's, read from its `sim`; the pause menu's "Hit
+##   stop", the owner, 2026-12-14): off, it holds no body or shot and never stops the game (`on`).
+##   Feel's flash, shake and sound play either way: they are drawn from Combat's events, not from
+##   here. With no sim (a test's Combat by hand) it is on.
+##
 ## A card's cast, shown and wind cues hold nothing (`tests/gameplay/combat/test_hit_stop.gd` fails
 ## on one with a hold).
 ##
@@ -77,6 +82,11 @@ func bind(table: ActorsScript, manager: ManagerScript, content: RegistryScript) 
 	registry = content
 
 
+## True when the run's rules let it hold and stop (`SessionRules.hit_stop`; on with no sim).
+func on() -> bool:
+	return sim == null or sim.rules == null or sim.rules.hit_stop != 0
+
+
 ## One step of its owner's (Combat's `step`).
 func step() -> void:
 	steps += 1
@@ -85,7 +95,7 @@ func step() -> void:
 ## A hit of `kind` by the actor `by` on the actor `target` (either NONE), by the shot `shot` (-1
 ## for none): the plain hold.
 func hit(by: int, target: int, kind: StringName, shot: int) -> void:
-	if actors == null:
+	if actors == null or not on():
 		return
 	var seconds: float = SECONDS * KIND_STOP.get(kind, 1.0)
 	if seconds <= 0.0:
@@ -103,7 +113,7 @@ func cue(id: StringName, caster: int, target: int = ActorsScript.NONE, shot: int
 
 ## The holds and the game-wide stop of the cue `of` (null: none), as `cue` says.
 func _play(of: CueBase, caster: int, target: int, shot: int) -> void:
-	if of == null:
+	if of == null or not on():
 		return
 	if of.stop_game > 0.0:
 		if sim != null:
@@ -119,6 +129,8 @@ func _play(of: CueBase, caster: int, target: int, shot: int) -> void:
 ## A reaction `reaction_id` set off by `by`, from the shot `shot`: its cue's holds, at most once
 ## every CueBase.REACTION_REPEAT seconds per reaction.
 func reaction(by: int, reaction_id: StringName, shot: int) -> void:
+	if not on():
+		return
 	if steps < (_reaction_next.get(reaction_id, 0) as int):
 		return
 	_reaction_next[reaction_id] = steps + roundi(CueBase.REACTION_REPEAT / TickScript.DT)

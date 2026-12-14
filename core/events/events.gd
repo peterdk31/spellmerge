@@ -178,6 +178,10 @@ signal floor_marks_changed(on: bool)
 signal enemy_telegraphs_changed(on: bool)
 ## Sender: hud. The "Boss telegraphs" switch (as `enemy_telegraphs_changed`) for bosses' and mini bosses' lanes.
 signal boss_telegraphs_changed(on: bool)
+## Sender: hud. The "Hit stop" switch in the pause menu (Settings, Gameplay; the owner, 2026-12-14) flipped, or a saved choice was loaded when the menu was bound: whether hits hold bodies and shots and a downed wizard or a boss's death stops the game (`HitStopSetting` in core/settings). Heard by core/sim (the frames service), which keeps it for the runs that start from now on (`SessionRules.machine().hit_stop`; the saved choice is read at the game's start too, `SessionRules.take_saved`); a run playing changes only by `hit_stop_requested`.
+signal hit_stop_changed(on: bool)
+## Sender: hud. `player` flipped the "Hit stop" switch while a run plays: the run's rule from the next tick on (`rule` 1 on, 0 off; a command, recorded with the tick, the host's seats' alone online, `InputFrame.HOST_ONLY`). Heard by core/sim (the Tick), which sets `sim.rules.hit_stop`.
+signal hit_stop_requested(player: int, rule: int)
 ## Sender: hud. The "Dynamic lighting" switch in the pause menu (Settings, Graphics; "Spell light" before the atmosphere's settings, the name kept here and in the save) flipped, or a saved choice was loaded when the menu was bound: whether shots and the room's lights light the world round them (`SpellLightSetting` in core/settings). Heard by feel, which makes or frees its light buffer (and with it the shadows and the mist).
 signal spell_light_changed(on: bool)
 ## Sender: hud. The "Shadows" switch in the pause menu (Settings, Graphics) flipped, or a saved choice was loaded when the menu was bound: whether walls and pillars block the light and bodies cast shadows (`ShadowsSetting` in core/settings; atmosphere C; only while the light is on). Heard by feel, which makes or frees its shadow batch and hands the light its blockers or none.

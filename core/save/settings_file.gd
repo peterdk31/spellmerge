@@ -44,6 +44,11 @@ func get_setting(key: StringName, fallback: Variant) -> Variant:
 	return _config.get_value(SECTION, String(key), fallback)
 
 
+## True when setting `key` was saved.
+func has_setting(key: StringName) -> bool:
+	return _config.has_section_key(SECTION, String(key))
+
+
 ## Save `value` as setting `key` and write it. Returns false if it could not be written (it is
 ## still set for this session).
 func set_setting(key: StringName, value: Variant) -> bool:

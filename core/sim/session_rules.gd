@@ -31,6 +31,13 @@ extends RefCounted
 ## - `relic_slots` (the owner, 2026-12-07): how many relics a body wears at once (`Inventory`'s relic
 ##   slots: only a worn relic does anything), RELIC_SLOTS by default, 1 to MOST_RELIC_SLOTS. The meta
 ##   progression's hook: the hub's upgrades (not built yet) raise this one number in the save.
+## - `hit_stop` (the owner, 2026-12-14): 1, the default: the hit stop holds bodies and shots on
+##   hits and stops the whole game for a downed wizard or a boss's death (`HitStop`, Combat's);
+##   0: it holds and stops nothing (Feel's flash, shake and sound still play). The pause menu's
+##   "Hit stop" (`HitStopSetting` in core/settings), heard by the frames service
+##   (`hit_stop_changed`): the next run takes it, and the run playing by the command
+##   `hit_stop_requested`, applied at the next tick (the host's alone online). A rule, not a setting of the machine, because the
+##   holds are the game's state: a replay recorded with it on would not play back the same with it off.
 ##
 ## A run takes them from the frames service (`Frames.next_run_rules`): the replay's while one
 ## records or plays (its header), otherwise a copy of this machine's. Online (later), the host's
@@ -65,9 +72,10 @@ const FIELDS: Array = [
 	[&"boss_intros", "boss intros", 0, 1],
 	[&"bag_sigils", "sigil bag", 0, MAX_BAG],
 	[&"relic_slots", "relic slots", 1, MOST_RELIC_SLOTS],
+	[&"hit_stop", "hit stop", 0, 1],
 ]
 ## The header's bytes: a 32-bit number for each of FIELDS.
-const BYTES: int = 44
+const BYTES: int = 48
 
 var shot_cap: int = ManagerScript.DEFAULT_CAP_DESKTOP
 var hit_work: int = ManagerScript.WORK_PER_STEP
@@ -80,6 +88,7 @@ var bag_currency: int = 0
 var boss_intros: int = 1
 var bag_sigils: int = 0
 var relic_slots: int = RELIC_SLOTS
+var hit_stop: int = 1
 
 ## Not state: this machine's rules.
 const DERIVED: Array[StringName] = [&"_machine"]
@@ -98,12 +107,26 @@ static func defaults() -> SessionRules:
 
 
 ## This machine's rules, which a run takes when no replay deals any: its defaults, changed by its
-## settings (the frames service hears the "Max shots" setting, `projectile_cap_changed`) and by
+## settings (the frames service hears the "Max shots" setting, `projectile_cap_changed`, and the
+## "Hit stop" setting, `hit_stop_changed`) and by
 ## benchmarks.
 static func machine() -> SessionRules:
 	if _machine == null:
 		_machine = defaults()
 	return _machine
+
+
+## This machine's rules take the saved settings that are rules (`settings`, the machine's settings
+## file), those saved alone: "Max shots" (`ShotCap.KEY`) and "Hit stop" (`HitStopSetting.KEY`). The frames service calls
+## it as the game starts, so a run that starts before the pause menu is bound plays by them too.
+static func take_saved(settings: SettingsFile) -> void:
+	if settings == null:
+		return
+	var rules: SessionRules = machine()
+	if settings.has_setting(ShotCap.KEY):
+		rules.shot_cap = ShotCap.snap(int(settings.get_setting(ShotCap.KEY, rules.shot_cap)))
+	if settings.has_setting(HitStopSetting.KEY):
+		rules.hit_stop = HitStopSetting.rule_of(bool(settings.get_setting(HitStopSetting.KEY, HitStopSetting.DEFAULT)))
 
 
 ## This machine's rules back to its defaults (each test starts so, tests/support/suite.gd).

@@ -54,7 +54,11 @@ extends PanelContainer
 ##   `floor_marks_changed`; spell spectacle P2a: off frees the room's marks).
 ## - **Gameplay** tab (last): "Enemy telegraphs: Off" and "Boss telegraphs: On" (the owner, 2026-12-07: whether
 ##   those wind-ups draw their lane; `TelegraphLanes`, saved as `enemy_telegraphs` and `boss_telegraphs`, sent as
-##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`).
+##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`), and "Hit
+##   stop: On" (the owner, 2026-12-14: whether hits hold bodies and shots and a downed wizard or a
+##   boss's death stops the game; `HitStopSetting`, saved as `hit_stop`, sent as `hit_stop_changed`,
+##   heard by the frames service: a rule of the game, `SessionRules.hit_stop`; asked for in the run
+##   playing by the command `hit_stop_requested`, applied at the next tick; online the host's applies).
 ## - **Performance** tab: "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
 ##   motes: 2048", "Max shots: 6000": sliders. Left and right move one a step and keep the
 ##   focus, `accept` steps it up (from the top back to the bottom), up and down leave it.
@@ -207,7 +211,6 @@ const EFFECTS_TEXT: String = "Effects: %s"
 const NUMBERS_TEXT: String = "Damage numbers: %s"
 const NUMBERS_SETTING: StringName = &"damage_numbers"
 const SHOT_CAP_TEXT: String = "Max shots: %d"
-const SHOT_CAP_SETTING: StringName = &"projectile_cap"
 const MOTE_CAP_TEXT: String = "Particles: %s"
 const MOTE_CAP_SETTING: StringName = &"mote_cap"
 const MOTE_DENSITY_TEXT: String = "Particle amount: %s"
@@ -218,6 +221,7 @@ const ENEMY_LANES_TEXT: String = "Enemy telegraphs: %s"
 const ENEMY_LANES_SETTING: StringName = &"enemy_telegraphs"
 const BOSS_LANES_TEXT: String = "Boss telegraphs: %s"
 const BOSS_LANES_SETTING: StringName = &"boss_telegraphs"
+const HIT_STOP_TEXT: String = "Hit stop: %s"
 ## "Dynamic lighting" (once "Spell light": its save key kept, so a saved choice carries over).
 const LIGHT_TEXT: String = "Dynamic lighting: %s"
 const LIGHT_SETTING: StringName = &"spell_light"
@@ -324,6 +328,8 @@ var floor_marks: bool = FloorMarks.default_on()
 ## The "Enemy telegraphs" and "Boss telegraphs" settings (see the top): `TelegraphLanes`' defaults.
 var enemy_telegraphs: bool = TelegraphLanes.DEFAULT_ENEMIES
 var boss_telegraphs: bool = TelegraphLanes.DEFAULT_BOSSES
+## The "Hit stop" setting (see the top): on by default.
+var hit_stop: bool = HitStopSetting.DEFAULT
 ## The "Show FPS" setting (see the top): off by default.
 var show_fps: bool = false
 ## The "Dynamic lighting" setting (once "Spell light"; see the top): the platform's default.
@@ -395,6 +401,7 @@ var _volume_bars: Array[HSlider] = []
 @onready var _numbers: Button = _add_setting(Tab.INTERFACE, "DamageNumbers", NUMBERS_TEXT % "On")
 @onready var _enemy_lanes: Button = _add_setting(Tab.GAMEPLAY, "EnemyTelegraphs", ENEMY_LANES_TEXT % _word(enemy_telegraphs))
 @onready var _boss_lanes: Button = _add_setting(Tab.GAMEPLAY, "BossTelegraphs", BOSS_LANES_TEXT % _word(boss_telegraphs))
+@onready var _hit_stop: Button = _add_setting(Tab.GAMEPLAY, "HitStop", HIT_STOP_TEXT % _word(hit_stop))
 @onready var _fps: Button = _add_setting(Tab.INTERFACE, "ShowFps", FPS_TEXT % "Off")
 @onready var _ring_style: Button = _add_setting(Tab.INTERFACE, "RingStyle", RING_TEXT % "Every card")
 @onready var _put_style: Button = _add_setting(Tab.INTERFACE, "PutStyle", PUT_TEXT % "Push right")
@@ -431,7 +438,7 @@ func _notification(what: int) -> void:
 ## Each row's choice, as its cells show it (`RailRow.set_choices`): the switches Off | On, the lists
 ## their words; the sliders have their track (`_add_slider`), the main page's rows neither.
 func _set_choices() -> void:
-	for row: Button in [_fullscreen, _light, _shadows, _fog, _air, _stirs, _marks, _shake, _flash, _numbers, _fps, _enemy_lanes, _boss_lanes, _sim_thread]:
+	for row: Button in [_fullscreen, _light, _shadows, _fog, _air, _stirs, _marks, _shake, _flash, _numbers, _fps, _enemy_lanes, _boss_lanes, _hit_stop, _sim_thread]:
 		if row != null:
 			(row as RailRowScript).set_choices(ON_OFF)
 	(_effects_row as RailRowScript).set_choices(EffectsSetting.WORDS)
@@ -459,7 +466,7 @@ func _fit_widths(measure_rows: bool = true) -> void:
 		_fullscreen: FULLSCREEN_TEXT, _light: LIGHT_TEXT, _shadows: SHADOWS_TEXT, _fog: FOG_TEXT,
 		_air: AIR_TEXT, _stirs: STIRS_TEXT, _marks: MARKS_TEXT, _shake: SHAKE_TEXT,
 		_flash: FLASH_TEXT, _numbers: NUMBERS_TEXT, _fps: FPS_TEXT,
-		_enemy_lanes: ENEMY_LANES_TEXT, _boss_lanes: BOSS_LANES_TEXT,
+		_enemy_lanes: ENEMY_LANES_TEXT, _boss_lanes: BOSS_LANES_TEXT, _hit_stop: HIT_STOP_TEXT,
 	}
 	for row: Button in switches:
 		needs[row] = maxf(needs[row], _width_of(row, _worded(switches[row], ON_OFF)))
@@ -541,6 +548,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_load_mote_density()
 	_load_floor_marks()
 	_load_telegraphs()
+	_load_hit_stop()
 	_load_light()
 	_load_atmosphere()
 	_load_volumes()
@@ -1067,6 +1075,8 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_enemy_telegraphs(not enemy_telegraphs)
 	elif control == _boss_lanes:
 		_set_boss_telegraphs(not boss_telegraphs)
+	elif control == _hit_stop:
+		_set_hit_stop(not hit_stop)
 	elif control == _marks:
 		_set_floor_marks(not floor_marks)
 	elif control == _light:
@@ -1382,7 +1392,7 @@ func _set_flash(on: bool) -> void:
 ## Read the saved cap and show it; the simulation is told only when it is not the platform's (the
 ## machine's default, `SessionRules.defaults()`): the next run takes it.
 func _load_shot_cap() -> void:
-	var saved: int = ShotCap.snap(int(settings.get_setting(SHOT_CAP_SETTING, ShotCap.default_cap())))
+	var saved: int = ShotCap.snap(int(settings.get_setting(ShotCap.KEY, ShotCap.default_cap())))
 	_show_shot_cap(saved)
 	if saved != ShotCap.default_cap() and _events != null:
 		_events.projectile_cap_changed.emit(saved)
@@ -1395,7 +1405,7 @@ func _set_shot_cap(cap: int) -> void:
 	if cap == shot_cap:
 		return
 	_show_shot_cap(cap)
-	settings.set_setting(SHOT_CAP_SETTING, cap)
+	settings.set_setting(ShotCap.KEY, cap)
 	if _events != null:
 		_events.projectile_cap_changed.emit(cap)
 		if owner_player >= 0:
@@ -1522,6 +1532,21 @@ func _set_enemy_telegraphs(on: bool) -> void:
 func _set_boss_telegraphs(on: bool) -> void:
 	boss_telegraphs = on
 	_flip_switch(_boss_lanes, BOSS_LANES_TEXT, BOSS_LANES_SETTING, on, _events.boss_telegraphs_changed if _events != null else Signal())
+
+
+## Read the saved "Hit stop" choice and show it; the frames service is told only when it is not the
+## default (the default is `SessionRules`' own).
+func _load_hit_stop() -> void:
+	hit_stop = _load_switch(_hit_stop, HIT_STOP_TEXT, HitStopSetting.KEY, HitStopSetting.DEFAULT, _events.hit_stop_changed if _events != null else Signal())
+
+
+## Flip the "Hit stop" switch: show it, save it, make it this machine's rule (the next run's) and
+## ask for it in the run playing now (a command, applied at the next tick; the owner, 2026-12-14).
+func _set_hit_stop(on: bool) -> void:
+	hit_stop = on
+	_flip_switch(_hit_stop, HIT_STOP_TEXT, HitStopSetting.KEY, on, _events.hit_stop_changed if _events != null else Signal())
+	if _events != null and owner_player >= 0:
+		_events.hit_stop_requested.emit(owner_player, HitStopSetting.rule_of(on))
 
 
 ## Read the saved "Simulation thread" choice and show it (nothing is told: the game took its own at

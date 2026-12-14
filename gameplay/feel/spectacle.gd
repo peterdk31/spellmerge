@@ -20,6 +20,7 @@ extends Node
 
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
@@ -1905,7 +1906,8 @@ func shade_now() -> Color:
 func use_room(room: RoomBase) -> void:
 	# A jet poured in the room before ends with it.
 	jets.clear()
-	_surface_colors = room.surface_colors() if room != null else PackedColorArray()
+	# The walls' art its scene names by path put on first (ground/ground_art.gd), as shown.
+	_surface_colors = room.surface_colors(GroundArtScript.wear_now.bind(registry)) if room != null else PackedColorArray()
 	_surface_ids = room.surface_kinds if room != null else ([] as Array[StringName])
 	_take_surface_kinds()
 	ambient = room.ambient if room != null else 1.0

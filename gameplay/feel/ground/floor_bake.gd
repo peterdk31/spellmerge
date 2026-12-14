@@ -25,8 +25,8 @@ extends RefCounted
 ## art itself is sampled nearest, so its pixels are the same.
 ## Memory: one RGBA8 render target of the floor's size times `picture_scale` squared a piece, with its
 ## depth buffer as big again (a 704×448 crypt room 2.4 MB at 1, 9.6 MB at 2, the shipped picture), in
-## place of the floor's, the rock face's and the glow's drawn art (a layer's art loaded from a file is
-## kept: the registry holds it anyway). So a bake is kept only while its piece is near a view: far
+## place of the floor's, the rock face's and the glow's drawn art (a layer's art loaded for the bake,
+## `LET_GO_META`, is let go too; the floor's own 1x art from a file is kept). So a bake is kept only while its piece is near a view: far
 ## off, `release` lets it go and the floor is as it was laid, drawn again and baked again as a view
 ## comes near (`GroundLayout.keep_near`). View only: it
 ## changes no node the simulation reads (the walls, holes and places stay the layout's).
@@ -49,6 +49,9 @@ const KEPT_META: StringName = &"floor_bake_kept"
 const HIDDEN_META: StringName = &"floor_bake_hidden"
 ## The sprite that shows the bake, the floor's first child.
 const SHOWN: StringName = &"FloorBakeShown"
+## On a layer whose art was loaded for the bake (`GroundArt`, the near-only ground art): let go once
+## the bake shows, as drawn art is (`GroundArt` keeps it a while, and puts it on again for a new bake).
+const LET_GO_META: StringName = &"floor_bake_let_go"
 ## The bake pixels a world pixel of a bake's viewport (`picture_scale` as it was baked).
 const SCALE_META: StringName = &"floor_bake_scale"
 
@@ -147,7 +150,7 @@ func show_bake(viewport: SubViewport) -> void:
 	for layer: Sprite2D in layers(root):
 		layer.visible = false
 		layer.set_meta(HIDDEN_META, true)
-		if not keep_layers and not _from_file(layer.texture):
+		if not keep_layers and (not _from_file(layer.texture) or layer.has_meta(LET_GO_META)):
 			layer.texture = null
 	if keep_layers or _from_file(ground.texture):
 		ground.set_meta(KEPT_META, ground.texture)
@@ -190,9 +193,9 @@ static func unshow(root: Node) -> bool:
 
 ## `root`'s bake let go (its piece far from every view; `GroundLayout.keep_near`): its viewport and the
 ## sprite showing it are freed, and its floor is as it was laid, the layers and the shades shown again.
-## A layer whose art came from a file (an unmirrored room's, which the registry holds anyway) has it
-## back; one drawn at run time (a mirrored piece's) was let go when the bake showed, so it draws
-## nothing until it is drawn again. True when the floor has its art back, so a `bake` alone shows it
+## A layer whose art came from a file has it back; one drawn at run time (a mirrored piece's) or loaded
+## for the bake (`LET_GO_META`, an unmirrored piece's) was let go when the bake showed, so it draws
+## nothing until it is drawn or put on again (off the picture: `GroundLayout.keep_near`). True when the floor has its art back, so a `bake` alone shows it
 ## again; false when it must be drawn again first; and false with nothing to let go.
 func release(root: Node) -> bool:
 	var viewport := root.get_node_or_null(NodePath(BAKE)) as SubViewport if root != null else null

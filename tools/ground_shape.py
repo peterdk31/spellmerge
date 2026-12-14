@@ -1452,19 +1452,22 @@ def _num(value: float) -> str:
     return str(int(value)) if float(value).is_integer() else f"{value:.1f}"
 
 
+## The metadata naming a drawn layer's art by path, loaded only near a view (ground_art.gd's `ART_META`).
+ART_META = "metadata/ground_art"
+
+
 def scene_text(drawing: Drawing, outs: dict[str, Path], digest: str) -> str:
     sizes = sorted({(w, h) for _, _, w, h in drawing.walls + drawing.holes})
     shape_ids = {size: f"Box_{size[0]}x{size[1]}" for size in sizes}
     wall_art = drawing.wall_art is not None
-    steps = 6 + len(drawing.rims) + len(drawing.drips) + len(sizes) + (1 if wall_art else 0)
+    # The 1x floor is the scene's own texture (what the room's readers measure and sample); the 2x
+    # floor, the glow, the rock face and the walls' art are named by path (`ART_META`), loaded only
+    # for a piece near a view (gameplay/feel/ground/ground_art.gd: the near-only ground art,
+    # 2026-12-14), so a run does not hold every template's art.
+    steps = 3 + len(drawing.rims) + len(drawing.drips) + len(sizes)
     lines = [f"[gd_scene load_steps={steps} format=3]", ""]
     lines.append(f'[ext_resource type="Texture2D" path="{res_path(outs["floor"])}" id="1_floor"]')
-    lines.append(f'[ext_resource type="Texture2D" path="{res_path(outs["fine_floor"])}" id="6_fine"]')
-    lines.append(f'[ext_resource type="Texture2D" path="{res_path(outs["under"])}" id="2_under"]')
-    lines.append(f'[ext_resource type="Texture2D" path="{res_path(outs["glow"])}" id="3_glow"]')
     lines.append('[ext_resource type="Script" path="res://core/base/mote_source.gd" id="4_motes"]')
-    if wall_art:
-        lines.append(f'[ext_resource type="Texture2D" path="{res_path(outs["wall"])}" id="5_wall"]')
     lines.append("")
     lines += ['[sub_resource type="CanvasItemMaterial" id="GlowAdd"]', "blend_mode = 1", ""]
     for i, (points, side) in enumerate(zip(drawing.rims, drawing.rim_sides)):
@@ -1494,22 +1497,23 @@ def scene_text(drawing: Drawing, outs: dict[str, Path], digest: str) -> str:
     # The floor at 2x (ArtDetail), over the 1x one exactly (its first child: under the glow and all the
     # rest); the 1x stays the floor's texture, which is what the room's readers measure and sample.
     half = f"scale = Vector2({_num(1.0 / DETAIL)}, {_num(1.0 / DETAIL)})"
-    lines += ['[node name="Detail" type="Sprite2D" parent="."]', "texture_filter = 1", half, 'texture = ExtResource("6_fine")',
-              "centered = false", ""]
+    lines += ['[node name="Detail" type="Sprite2D" parent="."]', "texture_filter = 1", half, "centered = false",
+              f'{ART_META} = "{res_path(outs["fine_floor"])}"', ""]
     lines += ['[node name="Glow" type="Sprite2D" parent="."]', 'material = SubResource("GlowAdd")', "z_as_relative = false",
-              f"z_index = {GLOW_Z}", "texture_filter = 2", "scale = Vector2(2, 2)", 'texture = ExtResource("3_glow")', "centered = false", ""]
+              f"z_index = {GLOW_Z}", "texture_filter = 2", "scale = Vector2(2, 2)", "centered = false",
+              f'{ART_META} = "{res_path(outs["glow"])}"', ""]
     if drawing.walls:
         lines += ['[node name="Walls" type="StaticBody2D" parent="."]', f"collision_layer = {WALL_LAYER}", "collision_mask = 0", ""]
     if wall_art:
         # The walls' own art, on their body, so a hit on a wall sheds its colours.
         lines += ['[node name="WallArt" type="Sprite2D" parent="Walls"]', "z_as_relative = false", f"z_index = {FLOOR_Z}",
-                  "texture_filter = 1", half, 'texture = ExtResource("5_wall")', "centered = false", ""]
+                  "texture_filter = 1", half, "centered = false", f'{ART_META} = "{res_path(outs["wall"])}"', ""]
     # The rock face hangs into the void: on the walls' body where the void is wall and no pit's
     # shaft is among it (a hit on a wall sheds it), else on the root.
     on_walls = drawing.ground.shape.get("void", "wall") != "hole" and drawing.walls and not any(drawing.ground.pit_side)
     under_parent = "Walls" if on_walls else "."
     lines += [f'[node name="Underside" type="Sprite2D" parent="{under_parent}"]', "z_as_relative = false", f"z_index = {FLOOR_Z}",
-              "texture_filter = 1", half, 'texture = ExtResource("2_under")', "centered = false", ""]
+              "texture_filter = 1", half, "centered = false", f'{ART_META} = "{res_path(outs["under"])}"', ""]
     for i, (x, y, w, h) in enumerate(drawing.walls):
         lines += [f'[node name="W{i + 1}" type="CollisionShape2D" parent="Walls"]', f"position = Vector2({_num(x + w / 2)}, {_num(y + h / 2)})",
                   f'shape = SubResource("{shape_ids[(w, h)]}")', ""]

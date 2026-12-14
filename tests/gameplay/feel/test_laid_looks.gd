@@ -50,6 +50,28 @@ func test_what_the_picture_reaches_is_done_before_the_frame_and_the_rest_nearest
 	check_equal(looks.step(PICTURE), 0, "nothing more to do")
 
 
+func test_a_job_a_job_hands_over_waits_for_the_next_frame() -> void:
+	# A piece's floor drawn in one frame and baked in the next (ground_layout.gd; the room-load hitches
+	# of 2026-12-14): a job handed over during a step, even for a piece in the picture, is done at the
+	# next step, never in the same one; `finish` does it at once.
+	var looks: LaidLooksScript = _looks()
+	var order: Array[String] = []
+	var box := Rect2(100.0, 100.0, 200.0, 200.0)
+	looks.want(box, func() -> void:
+		order.append("drawn")
+		looks.want(box, func() -> void: order.append("baked")))
+	looks.step(PICTURE)
+	check_equal(order, ["drawn"] as Array[String], "the first job alone in its frame")
+	check_equal(looks.waiting(), 1, "the one it handed over waits")
+	looks.step(PICTURE)
+	check_equal(order, ["drawn", "baked"] as Array[String], "and is done the next frame")
+	looks.want(box, func() -> void:
+		order.append("drawn again")
+		looks.want(box, func() -> void: order.append("baked again")))
+	check_equal(looks.finish(), 2, "finish does both")
+	check_equal(order.slice(2), ["drawn again", "baked again"] as Array[String], "in order")
+
+
 func test_a_far_job_waits_but_at_least_one_is_done_a_frame() -> void:
 	var looks: LaidLooksScript = _looks()
 	var done: Array[int] = [0]

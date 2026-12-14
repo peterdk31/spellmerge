@@ -45,3 +45,24 @@ func test_a_settings_part_puts_the_setting_back() -> void:
 	check(not feel.get(&"particles_enabled"), "particles off")
 	view.set_on(&"particles", true)
 	check(feel.get(&"particles_enabled"), "particles on again")
+
+
+## "Half-size light" (the owner, 2026-12-14: compare the two on a real GPU with F3): off, the light's
+## factor is worked out at the view's full size, the apply rect told so; on, at half size again.
+func test_the_half_size_light_part_switches_the_lights_size() -> void:
+	var feel: Node = root.get_node("Feel")
+	var view: DevView = DevView.main()
+	check(FeelDevParts.PARTS.has(&"light_half"), "a part of the overlay")
+	var was: bool = bool(feel.call(&"spectacle").get(&"spell_light"))
+	feel.call(&"set_spell_light", true)
+	var light: Object = feel.call(&"spectacle").get(&"light")
+	if light == null:
+		check(false, "the light is made")
+		return
+	var targets: Object = light.get(&"targets")
+	check_equal(float(targets.get(&"downscale")), 2.0, "half size by default")
+	view.set_on(&"light_half", false)
+	check_equal(float(targets.get(&"downscale")), 1.0, "off: the view's full size")
+	view.set_on(&"light_half", true)
+	check_equal(float(targets.get(&"downscale")), 2.0, "on: half size again")
+	feel.call(&"set_spell_light", was)

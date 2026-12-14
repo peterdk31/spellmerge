@@ -201,9 +201,10 @@ func use_light(buffer: Texture2D) -> void:
 	_thick(&"light_grid", buffer)
 
 
-## How many layers of billows it works out (1 to 3; EffectsQuality.mist_billows).
-func set_billows(layers: int) -> void:
-	_thick(&"billows", clampi(layers, 1, 3))
+## How many layers of billows it works out (1 to 3; EffectsQuality.mist_billows); between two whole
+## numbers the next layer is part way in (an eased change of row, Spectacle's `billows_shown`).
+func set_billows(layers: float) -> void:
+	_thick(&"billows", clampf(layers, 1.0, 3.0))
 
 
 ## `uniform` of the material it is worked out and lit with (`density`; drawn in the targets alone, never

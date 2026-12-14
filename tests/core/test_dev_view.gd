@@ -86,6 +86,6 @@ func test_the_game_names_its_parts_and_measures() -> void:
 	var view: DevView = DevView.main()
 	for id: StringName in [&"light", &"shadows", &"dark", &"motes", &"mist", &"spectacle", &"cover", &"ground", &"bakes", &"particles", &"marks", &"hud"]:
 		check(view.has_part(id), "the game names the part %s" % id)
-	check(view.parts().size() <= 12, "every part has a key of the overlay's (1 to 9, 0, -, =)")
+	check(view.parts().size() <= 13, "every part has a key of the overlay's (1 to 9, 0, -, =, ])")
 	for id: StringName in [&"sim", &"feel"]:
 		check(view.measures().has(id), "the game names the measure %s" % id)

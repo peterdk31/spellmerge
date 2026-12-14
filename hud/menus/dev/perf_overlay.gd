@@ -16,9 +16,9 @@ extends CanvasLayer
 ##   is seen as it happens.
 ## - **F4**, while it is shown: bodies drawn between ticks on or off (`DrawnPlaces.between`,
 ##   core/actors/drawn_places.gd), to see the difference; written under the graph.
-## - **The switches**, while it is shown: the number keys 1 to 9, 0, minus and equals (or the
-##   keypad's) switch the developer's view's parts in their order (`DevView.parts()`: Feel's light
-##   pass, shadows, dark, motes, mist, the whole spectacle, cover, ground, floor bakes, particles,
+## - **The switches**, while it is shown: the number keys 1 to 9, 0, minus, equals and the right
+##   bracket (or the keypad's, its * last) switch the developer's view's parts in their order
+##   (`DevView.parts()`: Feel's light pass, the half-size light, shadows, dark, motes, mist, the whole spectacle, cover, ground, floor bakes, particles,
 ##   world marks, then the HUD's panels), Backspace switches every one back on. A key it takes is
 ##   taken from the game (`set_input_as_handled`): 1 to 4 are the quick slots in play.
 ##
@@ -30,9 +30,9 @@ const BETWEEN_KEY: Key = KEY_F4
 const FrameGraph := preload("res://hud/menus/dev/frame_graph.gd")
 const ALL_ON_KEY: Key = KEY_BACKSPACE
 ## The parts' keys in order, and the keypad's alike.
-const PART_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL]
-const PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9, KEY_KP_0, KEY_KP_SUBTRACT, KEY_KP_ADD]
-const KEY_WORDS: PackedStringArray = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]
+const PART_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL, KEY_BRACKETRIGHT]
+const PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9, KEY_KP_0, KEY_KP_SUBTRACT, KEY_KP_ADD, KEY_KP_MULTIPLY]
+const KEY_WORDS: PackedStringArray = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "]"]
 ## Seconds a readout covers.
 const WINDOW: float = 1.0
 const FONT_SIZE: int = 8

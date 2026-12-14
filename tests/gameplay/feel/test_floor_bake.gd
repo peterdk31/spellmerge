@@ -14,6 +14,7 @@ const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const LayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 
 ## A crypt room with a floor, a rock face, a glow and shades.
 const ROOM: StringName = &"arena_03"
@@ -183,15 +184,50 @@ func test_a_drawn_layer_s_art_is_let_go_and_a_released_bake_puts_the_floor_back(
 	check(BakeScript.keeps_art(layout), "the floor's own art from a file kept")
 	check(bake.release(layout), "released: the floor has its art back")
 	check_equal(bake.released, 1, "counted")
-	check(not layout.has_node(NodePath(BakeScript.BAKE)) and viewport.is_queued_for_deletion(), "its viewport freed")
+	check(not layout.has_node(NodePath(BakeScript.BAKE)) and not viewport.is_inside_tree() and not viewport.is_queued_for_deletion(), "its viewport out of the tree, kept for a later bake")
+	check_equal(viewport.get_child_count(), 0, "with nothing in it")
 	check(not BakeScript.is_baked(layout), "no longer shown")
 	check(ground.texture == floor_art and (ground.find_child("Underside", true, false) as Sprite2D).texture == under_art, "the floor's art from files back")
 	check(glow.visible and (ground.find_child("Underside", true, false) as Sprite2D).visible and (layout.get_node("Shade") as CanvasItem).visible, "the layers and the shades shown again")
 	check_equal(_stack_shown(layout), before - 1, "the stack as it was laid, but the drawn glow (drawn again before a bake)")
 	check(not bake.release(layout), "nothing more to let go")
 	glow.texture = ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBA8))
-	check(bake.bake(layout) != null, "baked again")
+	check(bake.bake(layout) == viewport, "baked again in the viewport kept")
+	check_equal(bake.reused, 1, "counted")
 	layout.get_parent().remove_child(layout)
+
+
+func test_the_last_two_viewports_let_go_are_kept_for_a_bake_of_their_size() -> void:
+	# The owner, 2026-12-14: "pool 2 bake render targets". A bake of a size kept takes the kept one (no
+	# render target made in its frame); one of another size makes its own; the oldest goes past two.
+	var bake: BakeScript = _bake()
+	var layouts: Array[Node] = []
+	var viewports: Array[SubViewport] = []
+	for k in 3:
+		var layout: Node = own(_room().build())
+		layouts.append(layout)
+		viewports.append(bake.bake(layout))
+		root.add_child(layout)
+	for layout in layouts:
+		bake.release(layout)
+	check_equal(bake.kept_count(), BakeScript.POOL_MOST, "two kept")
+	check(viewports[0].is_queued_for_deletion(), "the oldest freed")
+	check(not viewports[1].is_queued_for_deletion() and not viewports[2].is_queued_for_deletion(), "the last two kept")
+	var again: SubViewport = bake.bake(layouts[0])
+	check(again == viewports[2], "a bake of the same size takes the newest kept")
+	check(again.render_target_update_mode == SubViewport.UPDATE_ONCE and again.get_parent() == layouts[0], "drawn once more, in its new layout")
+	check_equal(bake.kept_count(), 1, "one left")
+	var small: Node = own(_room().build())
+	(small.get_node("Floor") as Sprite2D).scale = Vector2.ONE
+	var floor_art := small.get_node("Floor") as Sprite2D
+	floor_art.texture = ImageTexture.create_from_image(Image.create_empty(64, 32, false, Image.FORMAT_RGBA8))
+	var own_viewport: SubViewport = bake.bake(small)
+	check(own_viewport != null and own_viewport != viewports[1], "another size makes its own")
+	check_equal(bake.kept_count(), 1, "and leaves the kept one")
+	bake.forget_kept()
+	check_equal(bake.kept_count(), 0, "forgotten")
+	for layout in layouts:
+		layout.get_parent().remove_child(layout)
 
 
 func test_a_hidden_layer_stays_hidden_when_a_bake_is_let_go() -> void:
@@ -263,6 +299,52 @@ func test_feel_s_ground_part_lets_far_bakes_go_and_bakes_them_again_as_the_pictu
 	mirrored.free()
 	part.keep_near(away)
 	check_equal(part.let_go(), 0, "pieces freed are forgotten")
+
+
+func test_a_piece_s_floor_is_drawn_in_one_frame_and_baked_in_the_next() -> void:
+	# The room-load hitches of 2026-12-14: drawing a mirrored piece's floor (its textures put on) and
+	# making its bake's viewport each took 2 to 14 ms of the web's frame, and landed in one frame. With
+	# Feel's look-ahead (`later`) the bake is a job of its own, done a frame later; so is a let-go
+	# bake's when its piece comes back.
+	var events: EventsScript = own(EventsScript.new()) as EventsScript
+	var later: LaidLooksScript = own(LaidLooksScript.new()) as LaidLooksScript
+	var part: LayoutScript = own(LayoutScript.new()) as LayoutScript
+	part.events = events
+	part.registry = root.get_node("/root/Registry") as RegistryScript
+	part.native = false
+	part.later = later
+	part.bake.enabled = true
+	part.bake.picture_scale = 1
+	part._ready()
+	var room: RoomBase = _room()
+	var mirrored: Node2D = own(room.build()) as Node2D
+	mirrored.set_meta(&"ground_mirror", Vector2i(1, 0))
+	events.room_built.emit(room.id, 0, mirrored)
+	root.add_child(mirrored)
+	var floor_art := mirrored.get_node("Floor") as Sprite2D
+	var picture := Rect2(Vector2(-320.0, -180.0), Vector2(640.0, 360.0))
+	var as_built: Texture2D = floor_art.texture
+	check(not mirrored.has_node(NodePath(BakeScript.BAKE)), "nothing baked as it is heard")
+	later.step(picture)
+	check(floor_art.texture != null and floor_art.texture != as_built, "the frame that reaches it draws its floor mirrored")
+	check(not mirrored.has_node(NodePath(BakeScript.BAKE)), "but makes no bake in that frame")
+	check_equal(later.waiting(), 1, "its bake waits for the next")
+	later.step(picture)
+	check(mirrored.has_node(NodePath(BakeScript.BAKE)), "the next frame bakes it")
+	part.bake.step(10)
+	part.bake.step(11)
+	check(BakeScript.is_baked(mirrored), "and it shows")
+	part.keep_near(Rect2(Vector2(-20000.0, 0.0), Vector2(640.0, 360.0)))
+	check_equal(part.let_go(), 1, "far off: let go")
+	part.keep_near(picture)
+	later.step(picture)
+	check(floor_art.texture != null, "back near: drawn again in one frame")
+	check(not mirrored.has_node(NodePath(BakeScript.BAKE)), "with no bake made in it")
+	later.step(picture)
+	check(mirrored.has_node(NodePath(BakeScript.BAKE)), "baked in the next")
+	check_equal(part.let_go(), 0, "and kept again")
+	check_equal(later.finish(), 0, "nothing left waiting")
+	mirrored.get_parent().remove_child(mirrored)
 
 
 func test_feel_s_ground_part_bakes_every_layout_it_hears() -> void:

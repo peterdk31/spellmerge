@@ -8,6 +8,9 @@ extends RefCounted
 ## View only: only Feel's own nodes and settings are touched, never a body, a room's node the
 ## simulation reads, or a rule. The parts, in the overlay's key order:
 ##  - `light`: the light pass (`SpellLight`'s LightApply rect, its one screen read);
+##  - `light_half`: the light's factor at half size (`LightTargets.set_half_size`; the owner, 2026-12-14:
+##    "switch the light between half and full size live"): off, it is worked out at the view's full
+##    size, as before the half-size light, to compare the two on a real GPU;
 ##  - `shadows`: the "Shadows" setting (the bodies' shadows and the light's blockers);
 ##  - `dark`: the dark over unseen rooms, the void backdrop and its tiles, and the hub's darkness;
 ##  - `motes`: every mote pool of the spectacle (the air's, the void's, the standing ones);
@@ -26,9 +29,9 @@ const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const MistScript := preload("res://gameplay/feel/mist.gd")
 
 ## The parts' ids and labels, in order.
-const PARTS: Array[StringName] = [&"light", &"shadows", &"dark", &"motes", &"mist", &"spectacle", &"cover", &"ground", &"bakes", &"particles", &"marks"]
+const PARTS: Array[StringName] = [&"light", &"light_half", &"shadows", &"dark", &"motes", &"mist", &"spectacle", &"cover", &"ground", &"bakes", &"particles", &"marks"]
 const LABELS: Dictionary[StringName, String] = {
-	&"light": "Light pass", &"shadows": "Shadows", &"dark": "Dark, unseen, void", &"motes": "Motes",
+	&"light": "Light pass", &"light_half": "Half-size light", &"shadows": "Shadows", &"dark": "Dark, unseen, void", &"motes": "Motes",
 	&"mist": "Mist", &"spectacle": "Spectacle (all)", &"cover": "Cover", &"ground": "Ground",
 	&"bakes": "Floor bakes", &"particles": "Particles", &"marks": "World marks",
 }
@@ -64,6 +67,9 @@ func _apply(on: bool, id: StringName) -> void:
 			_switch_shadows(spectacle, on)
 		&"particles":
 			_switch_particles(feel, on)
+		&"light_half":
+			if spectacle != null and spectacle.light != null:
+				spectacle.light.targets.set_half_size(on)
 		_:
 			for item in items_of(feel, id):
 				if on:

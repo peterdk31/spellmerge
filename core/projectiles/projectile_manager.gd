@@ -757,7 +757,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1480,6 +1480,10 @@ var _kernel: Object = null
 ## (a zap's look: `ProjectileTargets.targets_near`).
 var _kernel_nearest: bool = false
 var _kernel_near: bool = false
+## Whether `_kernel` has `refresh_targets` (the targets' grid filled each step in C++,
+## `ProjectileTargets._refresh_targets`), and that call's counts (the world's and the over-wall rows).
+var _kernel_refresh: bool = false
+var _refresh_counts: PackedInt32Array = PackedInt32Array([0, 0])
 ## Whether `_kernel` has `ray_walks` (a library built before it has not), and that call's scratch: the
 ## rows of the bodies its rays are cast from (`ProjectileRays.ray_walks`).
 var _kernel_rays: bool = false
@@ -1619,6 +1623,7 @@ func set_native(on: bool) -> void:
 	# A library built before the nearest-target search runs its GDScript (sim-native SN3).
 	_kernel_nearest = kernel.has_method(&"nearest_target")
 	_kernel_near = kernel.has_method(&"targets_near")
+	_kernel_refresh = kernel.has_method(&"refresh_targets")
 	_kernel_rays = kernel.has_method(&"ray_walks")
 	set_native_threads(native_threads)
 	# The module's pool of threads is made here, by the main thread, before any loop is wide.
@@ -1652,6 +1657,7 @@ func native_constants() -> Dictionary:
 	constants.merge({"PI": PI, "TAU": TAU, "HOMING_DRIFT": SpellLimits.HOMING_DRIFT,
 			"SPELL_MIX_HIGH": (mix >> 32) & 0xFFFFFFFF, "SPELL_MIX_LOW": mix & 0xFFFFFFFF,
 			"RAMP_ENEMY": ActorsScript.RAMP_ENEMY, "TEAM_NONE": ActorsScript.NONE, "TEAM_WORLD": ActorsScript.TEAM_WORLD,
+			"TEAM_WIZARDS": ActorsScript.TEAM_WIZARDS, "TEAM_ENEMIES": ActorsScript.TEAM_ENEMIES, "FLAG_BODY": ActorsScript.FLAG_BODY,
 			"REGION_SPAN_MOST": DrawRegionsScript.SPAN_MOST, "REGION_MOST": DrawRegionsScript.MOST,
 			"KERNEL_YIELD_BITS": ProjectileHits.KERNEL_YIELD_BITS, "KERNEL_YIELD_FOUND": ProjectileHits.KERNEL_YIELD_FOUND,
 			"KERNEL_YIELD_ASK": ProjectileHits.KERNEL_YIELD_ASK, "KERNEL_YIELD_WALL": ProjectileHits.KERNEL_YIELD_WALL})

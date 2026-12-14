@@ -309,11 +309,24 @@ func _refresh_targets() -> void:
 	var row_nodes: PackedInt64Array = table.nodes() if table != null else PackedInt64Array()
 	var has_rows: bool = table != null
 	var walled: bool = pm._room_grid.has_walls()
+	# The pass in C++ when the module is loaded (`ShotKernel.refresh_targets`, line by line this one):
+	# it hands back each target it cannot take (freed, unregistered, not a row of the body table), which
+	# is taken below as ever, and goes on after it. Only while no node came or went in these steps, so
+	# a body in play is one in the tree.
+	var native: bool = pm._kernel != null and pm._kernel_refresh and has_rows and TreeLater.settled()
 	# One pass: a freed or removed target is dropped where it is found (the last one takes its
 	# index and is read next), so the indices and the chains come out as a drop pass and then a
 	# fill pass would leave them. Written out: every target, every step (2026-10-31).
 	var i: int = 0
 	while i < _targets.size():
+		if native:
+			var at: int = _native_refresh(i, teams, rows, flags, row_nodes)
+			if at < 0:
+				native = false
+			else:
+				i = at
+				if i >= _targets.size():
+					break
 		var held: Variant = _targets[i]
 		if _target_layer[i] == 0 or not is_instance_valid(held):
 			_remove_target_at(i)
@@ -344,6 +357,24 @@ func _refresh_targets() -> void:
 		_target_next[i] = _cell_head[cell]
 		_cell_head[cell] = i
 		i += 1
+
+
+## `_refresh_targets`' pass from target `from` on in C++ (`ShotKernel.refresh_targets`): the world's and
+## the over-wall rows it finds appended (room made for every target left, then cut to what it wrote).
+## The first target it hands back (`_targets.size()` when none), or -1 when it refused (nothing done).
+func _native_refresh(from: int, teams: PackedInt32Array, rows: PackedVector2Array, flags: PackedByteArray, row_nodes: PackedInt64Array) -> int:
+	var counts: PackedInt32Array = pm._refresh_counts
+	var world: int = _world_rows.size()
+	var over: int = _over_rows.size()
+	counts[0] = world
+	counts[1] = over
+	var left: int = _targets.size() - from
+	_world_rows.resize(world + left)
+	_over_rows.resize(over + left)
+	var at: int = pm._kernel.call(&"refresh_targets", pm, from, teams, rows, flags, row_nodes, counts)
+	_world_rows.resize(counts[0] if at >= 0 else world)
+	_over_rows.resize(counts[1] if at >= 0 else over)
+	return at
 
 
 ## The nearest target on `layers` whose hit shape overlaps the circle (`point`,

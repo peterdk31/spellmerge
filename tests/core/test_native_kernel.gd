@@ -52,11 +52,12 @@ const OWN_BUFFERS: Array[StringName] = [&"_buffers"]
 ## its key, which is compared: online-ready N5), the hit test's scratch (the native
 ## pass sizes it for every target at once), the native side's counts of what it merged and opened
 ## itself (`merged_turns`, `merged_opens`), what only the native drawing writes, the GDScript
-## catch-up's one-shot list and the GDScript drawing's sum of the tail asked for and count of the
+## catch-up's one-shot list, the native target refresh's counts (`_refresh_counts`, its scratch) and the GDScript drawing's sum of the tail asked for and count of the
 ## thinned groups' tail births (the native keeps them in locals; the sum is handed out as
 ## `tail_demand`, which is compared, and the births themselves are compared).
 const NOT_COMPARED: Array[StringName] = [&"_target_id", &"native_threads", &"step_profile", &"profile_clock", &"merged_turns", &"merged_opens",
-		&"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_draw_out", &"_one", &"_tail_wanted", &"_tail_thin"]
+		&"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_draw_out", &"_one", &"_tail_wanted", &"_tail_thin",
+		&"_refresh_counts"]
 
 ## How many nearest-target asks found one, found none, and found another past the first.
 var _nearest_found: int = 0

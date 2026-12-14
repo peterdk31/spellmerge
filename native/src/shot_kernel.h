@@ -21,6 +21,7 @@
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
@@ -104,6 +105,16 @@ public:
 			const PackedFloat32Array &radii);
 	// At the module's end, from `free_names` (targets_near.cpp's names).
 	static void free_near_names();
+	// `ProjectileTargets._refresh_targets`' pass from target `from` on (targets_refresh.cpp): each
+	// target's team, centre and chain and the grid's heads written in place, the world's and the
+	// over-wall rows written from `counts` (room made by the caller) and their counts left there; the
+	// first target it hands back (GDScript takes it), the targets' count when none, -1 on bad sizes.
+	int64_t refresh_targets(Object *manager, int64_t from, const PackedInt32Array &teams, const PackedVector2Array &places, const PackedByteArray &flags,
+			const PackedInt64Array &nodes, const PackedInt32Array &counts);
+	// The constants `refresh_targets` holds that differ from `constants` (from `check`).
+	static PackedStringArray refresh_constants_wrong(const Dictionary &constants);
+	// At the module's end, from `free_names` (targets_refresh.cpp's names).
+	static void free_refresh_names();
 	// `ProjectileRays.ray_walks`: many beams' rays between their hits, each as `ray_points` walks it
 	// (no event), from ray `from` on; returns the first it hands back to GDScript, or `rays`.
 	int64_t ray_walks(Object *manager, int64_t from, int64_t rays, const PackedInt32Array &actors, const PackedVector2Array &points, const PackedInt32Array &offsets,

@@ -38,7 +38,8 @@ enum Event {
 	## away from the carrier (`SpellLasting._lc_near`; the owner, 2026-12-14), or at once on one that
 	## stays on its caster (`CarrierTraits.ATTACHED`). A ring round the point it is cast at (a
 	## `CarrierTraits.WAVE`, a pulse) has none: round its caster it is over before they could step out
-	## of it, and armed at once its payload, cast by its centre, would hit the caster standing there.
+	## of it, and armed at once its payload, cast by its centre, would hit the caster standing there
+	## (a need reads only the carrier's tags, so a payload's pulse, cast away from its caster, too).
 	NEAR,
 	## While the carrier lives, any staff of its caster casts (its own staff too; a cast leaving,
 	## `Spells._leave`, where `cast_left` is sent): the payload fires from where the carrier is then

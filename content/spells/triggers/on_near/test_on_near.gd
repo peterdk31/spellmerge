@@ -267,7 +267,6 @@ func test_on_a_swing_it_fires() -> void:
 	arena.free_all()
 
 
-
 ## A ring round the point it is cast at (`CarrierTraits.WAVE`: a pulse) is over before its caster
 ## could step out of it and arm it, and armed at once its bolt, cast by its centre, would hit the
 ## caster standing there: On Near is listed as wasted on it (`TriggerBase.NEEDS`), as the builder

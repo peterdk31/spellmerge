@@ -163,7 +163,9 @@ runs it, and the looks read the `pulse_*` getters.
   the wizard if he is still standing at the cast point"). Its own strikes are cast by what cast it,
   as a slam's (a pull on its hit moves that). On Near does nothing on it and is listed as wasted
   (`TriggerBase.NEEDS`, `WAVE`): it arms only once its caster has stepped away (2026-12-14), and a
-  ring round its caster is over before they could; armed at once, its bolt would hit them.
+  ring round its caster is over before they could; armed at once, its bolt would hit them. A need
+  reads only the carrier's tags, so it is wasted on a Pulse cast away from its caster too (a
+  payload's), where it would arm at once.
 - **Hold** casts it again every wind-up and life (`REPEATING`): `hold · fire · pulse` rings out
   round its wizard again and again.
 
@@ -172,7 +174,7 @@ runs it, and the looks read the `pulse_*` getters.
 | Trigger | The payload is cast by |
 | --- | --- |
 | `on cast` | whoever cast the carrier |
-| `timer`, `on hurt`, `on recast`, `on near` (toward the foe that set it off) | its own shot, its own body (a decoy), or what it moves (the shot that cast it, else the wizard's body); a beam's or swing's tip, a portal: a point; a Pulse: what it is round |
+| `timer`, `on hurt`, `on recast`, `on near` (toward the foe that set it off) | its own shot, its own body (a decoy), or what it moves (the shot that cast it, else the wizard's body); a beam's or swing's tip, a portal: a point; a Pulse: what it is round (not `on near`, wasted on it) |
 | `on expire` | a move's end: what it moved (the wizard's body, or the shot); a shot with `pull`: what it pulled there; a Pulse: what it is round; anything else: a point |
 | `on hit`, `on kill`, `on reaction` | a shot that flies on after its hit (it pierces, sticks, or its hits never spend it: a wall), what a move moves (a dash's pass and a teleport's landing are that body's or shot's strikes: `Carrier.hit_caster`), else a point |
 | `on wall` | a shot that bounces on; a dash a wall stopped head on, or whose carried body was pinned (Plow): what it moved, at its end point (boss plan OB12); else a point |

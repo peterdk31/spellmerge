@@ -62,9 +62,9 @@ func begin(seed_value: int, held: int = 2) -> bool:
 	return true
 
 
-## The world of `seed_value` started (`begin`) and the walk worked out (see the class doc); false when
-## it did not start.
-func start(seed_value: int, held: int = 2) -> bool:
+## The world of `seed_value` started (`begin`) and the walk worked out (see the class doc), `step`
+## pixels a tick; false when it did not start.
+func start(seed_value: int, held: int = 2, step: float = STEP) -> bool:
 	if not begin(seed_value, held):
 		return false
 	var biome: BiomeWorld = flow.get(&"biome")
@@ -79,9 +79,9 @@ func start(seed_value: int, held: int = 2) -> bool:
 	route.append(biome.room_rect(far).get_center())
 	places.clear()
 	for leg in range(1, route.size()):
-		var steps: int = maxi(ceili(route[leg - 1].distance_to(route[leg]) / STEP), 1)
-		for step in steps:
-			places.append(route[leg - 1].lerp(route[leg], float(step + 1) / steps))
+		var steps: int = maxi(ceili(route[leg - 1].distance_to(route[leg]) / step), 1)
+		for at in steps:
+			places.append(route[leg - 1].lerp(route[leg], float(at + 1) / steps))
 	return true
 
 

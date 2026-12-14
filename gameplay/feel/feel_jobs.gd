@@ -22,7 +22,11 @@ extends RefCounted
 ## - **The web** is threaded (the owner's decision of 2026-11-28, #998: the engine's pool there has 4
 ##   workers, `threads/godot_pool_size`), so its pieces run on them too (perf plan F5, measured in
 ##   headless Chromium: Feel's step 0.24 to 0.29 ms lower a frame in each of three paired runs of the
-##   web stress scene, the tick and the frame the same within their noise).
+##   web stress scene, the tick and the frame the same within their noise). The engine's web build
+##   says at most 2 cores whatever the machine has (its `navigator.hardwareConcurrency` capped), so
+##   the web takes its threads without the cores' rule: under it no web build ever ran a piece on a
+##   worker, and every mirrored room's ground was drawn on the game's thread as the room came in
+##   (50 to 130 ms a fight room in headless Chromium; the room-load hitches task of 2026-12-14).
 ## - **A job beside the frames** (`start_beside`, `is_done`, `wait`; the crossing task of 2026-12-11):
 ##   one long job that is no frame's piece (a piece's ground drawn ahead, `ground/ground_drawings.gd`)
 ##   runs on a worker thread while the frames go on, under the same rules (it writes only its own
@@ -52,14 +56,16 @@ func _init() -> void:
 
 ## Whether this build runs Feel's pieces on threads by default (`threads_by_default` on this machine).
 static func default_threaded() -> bool:
-	return threads_by_default(OS.has_feature("threads"), OS.get_processor_count())
+	return threads_by_default(OS.has_feature("threads"), OS.get_processor_count(), OS.has_feature("web"))
 
 
 ## Whether a build with threads (`has_threads`: the engine has them, the web's among them) on a machine
 ## of `cores` cores runs Feel's pieces on them by default: with CORES_FOR_THREADS or more (the owner's
-## answer on #917, 2026-11-22: on fewer, the workers take the cores the rest of the frame needs).
-static func threads_by_default(has_threads: bool, cores: int) -> bool:
-	return has_threads and cores >= CORES_FOR_THREADS
+## answer on #917, 2026-11-22: on fewer, the workers take the cores the rest of the frame needs). On the
+## `web` the cores are not known (the engine says at most 2: the class doc, "The web"), so a web build
+## with threads runs them there (#998).
+static func threads_by_default(has_threads: bool, cores: int, web: bool = false) -> bool:
+	return has_threads and (web or cores >= CORES_FOR_THREADS)
 
 
 ## `job` started on a worker thread beside the frames (the class doc); its task, or -1 where none

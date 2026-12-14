@@ -108,6 +108,7 @@ func test_the_four_bot_recording_threaded_computes_the_same() -> void:
 	check(smoke_live_failures().is_empty(), "the four bots win on one thread: %s" % "; ".join(smoke_live_failures()))
 	for play in SMOKE_PLAYS:
 		var doors_before: int = SimDoors.found
+		var asks_before: int = Actor.play_parent_asks
 		smoke_threaded = true
 		var threaded := Desync.new()
 		await play_smoke(false, false, -1, threaded, recording)
@@ -118,6 +119,14 @@ func test_the_four_bot_recording_threaded_computes_the_same() -> void:
 		check(smoke_whole(threaded), "play %d: both runs were hashed tick by tick to the end (%d and %d ticks)" % [play + 1, smoke_live_hashes().hashes.size(), threaded.hashes.size()])
 		check_equal(smoke_parting(threaded), -1, "play %d: the threaded run's state hash equals the one-thread run's at every tick both played (the first tick that parts)" % [play + 1])
 		check_equal(SimDoors.found - doors_before, 0, "play %d: SimDoors.found" % [play + 1])
+		# The bodies stood in the steps (the rooms' waves) join the world, whose transform is kept as it
+		# is put in place (`Actor.keep_play_parent`): none asks the main thread and parks the steps a
+		# frame (found 2026-12-14: six asks in a fight room's first wave).
+		check_equal(Actor.play_parent_asks - asks_before, 0, "play %d: no body stood in the steps asked the main thread for its parent" % [play + 1])
+		var flow: Node = root.get_node_or_null(^"Flow")
+		var shown: Node2D = flow.get(&"world") as Node2D if flow != null else null
+		if shown != null and Actor._play_parent_xforms.has(shown):
+			check_equal(Actor._play_parent_xforms[shown], shown.get_global_transform(), "play %d: the world's kept transform is its own" % [play + 1])
 		if thread != null:
 			print("TICK THREADED: the four-bot recording, play %d: %d ticks handed, %d drawn frames beside open steps, %d asks served" % [play + 1, thread.handed, game_tick().frames_beside, thread.asked])
 
@@ -308,3 +317,25 @@ func _quit_while(how: int) -> void:
 	waits_done()
 	OS.remove_logger(errors)
 	check_equal(errors.total(), 0, "nothing is logged: %s %s" % [errors.refused.keys(), errors.others.keys()])
+
+
+## The play parents' kept transforms (`Actor.keep_play_parent`, `keep_play_parents`): taken again at a
+## close as the node has it then; a parent freed is forgotten; one out of the tree kept as it was.
+func test_the_play_parents_are_kept_and_taken_again_at_the_close() -> void:
+	var parent := Node2D.new()
+	parent.position = Vector2(10.0, 20.0)
+	Actor.keep_play_parent(parent)
+	check(not Actor._play_parent_xforms.has(parent), "out of the tree, nothing is kept (a body under it asks)")
+	root.add_child(parent)
+	Actor.keep_play_parent(parent)
+	check_equal(Actor._play_parent_xforms[parent], parent.get_global_transform(), "kept as it stands")
+	parent.position = Vector2(30.0, 40.0)
+	Actor.keep_play_parents()
+	check_equal(Actor._play_parent_xforms[parent].origin, Vector2(30.0, 40.0), "taken again at the close")
+	root.remove_child(parent)
+	Actor.keep_play_parents()
+	check(Actor._play_parent_xforms.has(parent), "out of the tree, kept as it was")
+	parent.free()
+	Actor.keep_play_parents()
+	for key: Variant in Actor._play_parent_xforms.keys():
+		check(is_instance_valid(key), "a freed parent is forgotten")

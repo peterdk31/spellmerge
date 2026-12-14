@@ -2053,6 +2053,10 @@ func _show_world(new_world: Node2D) -> void:
 func _keep_world_xf(shown: Node2D) -> void:
 	_world_xf = shown.get_global_transform()
 	_world_inv = _world_xf.affine_inverse()
+	# The bodies a step stands in it join it from the tick's own thread too: its transform kept for
+	# them as it is shown (in the tree; outside the steps or inside the one wait, `_world_only_outside`),
+	# so none asks the main thread and waits a frame (`Actor.keep_play_parent`).
+	Actor.keep_play_parent(shown)
 
 
 ## `at` in the room's pixels carried into the world (`world.to_local`, by the kept transform).

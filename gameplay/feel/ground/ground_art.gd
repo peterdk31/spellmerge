@@ -1,7 +1,7 @@
 extends RefCounted
 ## A room's ground art loaded only for the pieces near a view (the near-only ground art, 2026-12-14:
-## the rooms' scenes held every template's 2x floor, glow, rock face and walls' art, 885 MB of video
-## memory in a run). A ground scene names those layers' art by path (`ART_META`, tools/ground_shape.py;
+## the rooms' scenes held every template's 2x floor, glow, rock face and walls' art, all of it loaded
+## in a run). A ground scene names those layers' art by path (`ART_META`, tools/ground_shape.py;
 ## its 1x floor stays its own texture: the room's readers measure and sample it), and an unmirrored
 ## piece (a mirrored one draws its own, `GroundShape`) asks for it here as the look-ahead reaches it
 ## (`prepare`, from `LaidLooks.ahead`), puts it on once it is loaded (`is_ready`, a job's readiness;
@@ -14,7 +14,10 @@ extends RefCounted
 ## Feel share), the nearest piece's first (`rank_of`, as `GroundDrawings`). A piece is looked at from
 ## `LaidLooks.AHEAD_REACH` (2496 px) of a wizard, about a second of a dash before Flow lays it, and its
 ## job waits for its art (`is_ready`) unless the picture reaches the piece (then `take` loads it at
-## once, counted in the registry's `art_waited`). View only: nothing of the game reads the art.
+## once, counted in the registry's `art_waited`). A build with no threads loads one template a frame on
+## the game's thread (`step`, counted too). The walls' art, drawn live (not baked), is let go as the
+## piece's bake is (`ground_layout.gd`'s `keep_near`) and put on again with the rest. View only:
+## nothing of the game reads the art.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 
@@ -44,9 +47,11 @@ var _kept: Dictionary = {}
 var _bytes: Dictionary = {}
 var _used: Dictionary = {}
 var _clock: int = 0
-## The keys waiting to load and their paths, and the keys loading now.
+## The keys waiting to load and the keys loading now, each to its distinct paths (PackedStringArray).
 var _waiting: Dictionary = {}
 var _loading: Dictionary = {}
+## The keys `step` found loaded this frame (made once, cleared, never freed: no frame allocates).
+var _done_keys: Array[String] = []
 
 
 ## The paths a laid layout's layers name (`ART_META`), by the layer's path from `root` (empty: none,
@@ -75,6 +80,26 @@ static func wear_now(root: Node, registry: RegistryScript) -> void:
 			layer.texture = registry.art_take(paths[at])
 
 
+## `root`'s layers named by path the walls' bodies hold (`StaticBody2D`: the rock face, the walls' art)
+## given their art at once: what a sample of the walls' colours reads (`RoomBase.surface_colors`),
+## loading no more.
+static func wear_walls_now(root: Node, registry: RegistryScript) -> void:
+	var paths: Dictionary = paths_of(root)
+	for at: NodePath in paths:
+		var layer := root.get_node_or_null(at) as Sprite2D
+		if layer != null and registry != null and layer.get_parent() is StaticBody2D:
+			layer.texture = registry.art_take(paths[at])
+
+
+## `root`'s layers whose art was put on for a bake (`let_go_meta`) let it go (the piece far from every
+## view): `GroundArt` keeps it by template a while, and it is put on again as the piece comes back.
+static func let_go(root: Node, let_go_meta: StringName) -> void:
+	for at: NodePath in paths_of(root):
+		var layer := root.get_node_or_null(at) as Sprite2D
+		if layer != null and layer.has_meta(let_go_meta):
+			layer.texture = null
+
+
 ## `layout` dressed by `wear_now` with the registry under `tree_root` (its autoload), handed back (for
 ## tests that read a room's layout as a laid piece shows it).
 static func worn(layout: Node, tree_root: Node) -> Node:
@@ -99,7 +124,7 @@ func prepare(key: String, paths: Dictionary) -> bool:
 		return false
 	if _waiting.has(key) or _loading.has(key):
 		return false
-	_waiting[key] = paths
+	_waiting[key] = _distinct(paths)
 	return true
 
 
@@ -119,9 +144,8 @@ func take(key: String, paths: Dictionary) -> Dictionary:
 		return _kept[key]
 	var art: Dictionary = {}
 	if registry != null:
-		for path: String in paths.values():
-			if not art.has(path):
-				art[path] = registry.art_take(path)
+		for path: String in _distinct(paths):
+			art[path] = registry.art_take(path)
 	_waiting.erase(key)
 	_loading.erase(key)
 	_keep(key, art)
@@ -140,34 +164,42 @@ func put_on(root: Node, key: String, paths: Dictionary, let_go_meta: StringName)
 		layer.set_meta(let_go_meta, true)
 
 
-## Once a drawn frame: the loads done are kept, and the next start, nearest first. Nothing is made.
+## Once a drawn frame: the loads done are kept (a failed one too, as null art: its layers draw
+## nothing and it is never asked for again), and the next start, nearest first. Nothing is made but
+## the art kept (a load's own dictionary).
 func step() -> void:
 	if registry == null or (_loading.is_empty() and _waiting.is_empty()):
 		return
-	for key: String in _loading.keys():
-		var paths: Dictionary = _loading[key]
+	_done_keys.clear()
+	for key: String in _loading:
 		var done: bool = true
-		for path: String in paths.values():
-			var status: int = registry.art_status(path)
-			if status == RegistryScript.ArtStatus.LOADING:
+		for path: String in _loading[key] as PackedStringArray:
+			if registry.art_status(path) == RegistryScript.ArtStatus.LOADING:
 				done = false
+				break
 		if done:
-			_loading.erase(key)
-			var art: Dictionary = {}
-			for path: String in paths.values():
-				art[path] = registry.art_take(path)
-			_keep(key, art)
-			loaded += 1
-	while _loading.size() < most_loading and not _waiting.is_empty():
+			_done_keys.append(key)
+	for key: String in _done_keys:
+		var paths: PackedStringArray = _loading[key]
+		_loading.erase(key)
+		var art: Dictionary = {}
+		for path: String in paths:
+			art[path] = registry.art_take(path)
+		_keep(key, art)
+		loaded += 1
+	# With no threads a request starts nothing: the art loads at the next `step`, one key a frame.
+	var most: int = most_loading if OS.has_feature("threads") else 1
+	while _loading.size() < most and not _waiting.is_empty():
 		var next: String = _nearest_waiting()
-		var paths: Dictionary = _waiting[next]
+		var paths: PackedStringArray = _waiting[next]
 		_waiting.erase(next)
 		_loading[next] = paths
-		for path: String in paths.values():
+		for path: String in paths:
 			registry.art_request(path)
 
 
-## Every key kept let go, and the waits and loads forgotten (a new world).
+## Every key kept let go and the waits forgotten (a test's, or a new world's). The loads under way go
+## on and are kept as they finish: each must be taken from the loader, or its art stays held for good.
 func forget() -> void:
 	_kept.clear()
 	_bytes.clear()
@@ -186,6 +218,15 @@ func kept_bytes() -> int:
 ## Whether `key`'s art is kept (for tests).
 func is_kept(key: String) -> bool:
 	return _kept.has(key)
+
+
+## `paths`' distinct values (two layers may name one file).
+static func _distinct(paths: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for path: String in paths.values():
+		if not out.has(path):
+			out.append(path)
+	return out
 
 
 func _nearest_waiting() -> String:

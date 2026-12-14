@@ -44,7 +44,7 @@ func take() -> void:
 	if room == null:
 		fail("the crypt arena is needed for its wall colours")
 		return
-	var source: int = motes.table_source(room.surface_colors(GroundArtScript.wear_now.bind(registry)))
+	var source: int = motes.table_source(room.surface_colors(GroundArtScript.wear_walls_now.bind(registry)))
 	for k in motes.surface_kinds():
 		motes.throw(k, Vector2(x, Y), Vector2.LEFT, source, Color.WHITE, SCALE * 0.5)
 	motes.shed(Vector2(x, Y), Vector2.LEFT, Color.WHITE, 0, 0)

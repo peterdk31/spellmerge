@@ -117,6 +117,8 @@ const AIR_AREA: float = 10000.0
 
 ## `surface_colors()`, `floor_colors()` and `places()` once worked out (empty until then).
 var _surface: PackedColorArray = PackedColorArray()
+## Whether `_surface` was sampled (an empty sample too, so a room with no wall art samples once).
+var _surface_sampled: bool = false
 var _floor: PackedColorArray = PackedColorArray()
 var _places: RoomPlaces = null
 
@@ -206,7 +208,9 @@ func places() -> RoomPlaces:
 func surface_colors(dress: Callable = Callable()) -> PackedColorArray:
 	if not debris_colors.is_empty():
 		return ArtPixels.three(debris_colors)
-	if _surface.is_empty() and scene != null:
+	if not _surface_sampled and scene != null:
+		# Sampled once, an empty sample too (a room with no art on its walls).
+		_surface_sampled = true
 		var layout: Node = build()
 		if dress.is_valid() and layout != null:
 			dress.call(layout)

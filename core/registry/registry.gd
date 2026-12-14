@@ -517,8 +517,7 @@ func art_request(path: String) -> bool:
 func art_status(path: String) -> ArtStatus:
 	if not is_art_path(path):
 		return ArtStatus.FAILED
-	if ResourceLoader.has_cached(path):
-		return ArtStatus.LOADED
+	# A request under way first (it must be taken, `art_take`, or it holds its texture for good).
 	match ResourceLoader.load_threaded_get_status(path):
 		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return ArtStatus.LOADING
@@ -526,7 +525,7 @@ func art_status(path: String) -> ArtStatus:
 			return ArtStatus.LOADED
 		ResourceLoader.THREAD_LOAD_FAILED:
 			return ArtStatus.FAILED
-	return ArtStatus.NONE
+	return ArtStatus.LOADED if ResourceLoader.has_cached(path) else ArtStatus.NONE
 
 
 ## The art at `path` (null for no art, or one that does not load): a load under way is waited for
@@ -535,13 +534,15 @@ func art_take(path: String) -> Texture2D:
 	if not is_art_path(path):
 		return null
 	var status: int = ResourceLoader.load_threaded_get_status(path)
-	if status == ResourceLoader.THREAD_LOAD_LOADED:
+	if status == ResourceLoader.THREAD_LOAD_LOADED or status == ResourceLoader.THREAD_LOAD_FAILED:
+		# Taken, so the loader lets the request go (a failed one is null).
+		return ResourceLoader.load_threaded_get(path) as Texture2D
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		art_waited += 1
 		return ResourceLoader.load_threaded_get(path) as Texture2D
 	if ResourceLoader.has_cached(path):
 		return ResourceLoader.load(path, "Texture2D") as Texture2D
 	art_waited += 1
-	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		return ResourceLoader.load_threaded_get(path) as Texture2D
 	return ResourceLoader.load(path, "Texture2D") as Texture2D
 
 

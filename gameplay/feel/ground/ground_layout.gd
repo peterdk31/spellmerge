@@ -280,7 +280,9 @@ func _drawing_ready(room: RoomBase, mirror: Vector2i, key: String) -> bool:
 func _lay_later(room: RoomBase, layout_root: Variant) -> void:
 	if not is_instance_valid(layout_root):
 		return
-	lay(room, layout_root as Node)
+	if not lay(room, layout_root as Node):
+		# Not drawn (its shape spec empty): its template's art, as an unmirrored piece wears it.
+		ArtScript.wear_now(layout_root as Node, registry)
 	if later == null:
 		_bake_later(room, layout_root)
 	else:
@@ -332,6 +334,9 @@ func keep_near(picture: Rect2) -> void:
 				# Only a bake shown: one still waiting to be drawn holds the floor's drawn layers too.
 				if not box.intersects(far) and FloorBakeScript.is_baked(root) and _can_lay_again(at):
 					bake.release(root)
+					# The art loaded for it goes too, the walls' (drawn live, never baked) among it; put on
+					# again as the piece comes back (`_art_again`).
+					ArtScript.let_go(root, FloorBakeScript.LET_GO_META)
 					_piece_state[at] = PIECE_LET_GO
 			PIECE_LET_GO:
 				if box.intersects(near):

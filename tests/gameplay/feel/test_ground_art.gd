@@ -135,3 +135,36 @@ func test_a_laid_piece_wears_its_art_and_lets_it_go_once_baked() -> void:
 	for at: NodePath in paths:
 		check((layout.get_node(at) as Sprite2D).texture == null, "%s's art let go once the bake shows" % at)
 	check((layout.get_node("Floor") as Sprite2D).has_meta(BakeScript.KEPT_META), "the 1x floor kept for a release")
+
+
+## A piece far from every view lets its art go, the walls' (drawn live, never baked) among it, and the
+## walls' colour sample dresses only what the walls' bodies hold.
+func test_a_far_piece_lets_its_art_go_and_the_walls_sample_loads_only_the_walls() -> void:
+	var registry: RegistryScript = _registry()
+	var art: ArtScript = _art(registry)
+	var layout: Node = _layout()
+	var paths: Dictionary = ArtScript.paths_of(layout)
+	var key: String = ArtScript.key_of(paths)
+	art.put_on(layout, key, paths, BakeScript.LET_GO_META)
+	ArtScript.let_go(layout, BakeScript.LET_GO_META)
+	for at: NodePath in paths:
+		check((layout.get_node(at) as Sprite2D).texture == null, "%s let go" % at)
+	check(art.is_kept(key), "kept here by template for its return")
+	var walls: Node = _layout()
+	ArtScript.wear_walls_now(walls, registry)
+	for at: NodePath in ArtScript.paths_of(walls):
+		var layer := walls.get_node(at) as Sprite2D
+		check((layer.texture != null) == (layer.get_parent() is StaticBody2D), "%s dressed only on a wall's body" % at)
+
+
+## A request under way is taken when its art is asked for at once (so the loader lets it go, and its
+## art is freed with its last holder), and counted as a wait.
+func test_a_request_under_way_is_taken() -> void:
+	var registry: RegistryScript = _registry()
+	var path: String = ArtScript.paths_of(_layout(OTHER)).values()[0]
+	registry.art_request(path)
+	var waited: int = registry.art_waited
+	var texture: Texture2D = registry.art_take(path)
+	check(texture != null, "taken")
+	check_equal(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "no request left with the loader")
+	check(registry.art_waited >= waited, "a wait if it was not done")

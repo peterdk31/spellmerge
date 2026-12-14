@@ -1935,7 +1935,7 @@ func use_room(room: RoomBase) -> void:
 	# A jet poured in the room before ends with it.
 	jets.clear()
 	# The walls' art its scene names by path put on first (ground/ground_art.gd), as shown.
-	_surface_colors = room.surface_colors(GroundArtScript.wear_now.bind(registry)) if room != null else PackedColorArray()
+	_surface_colors = room.surface_colors(GroundArtScript.wear_walls_now.bind(registry)) if room != null else PackedColorArray()
 	_surface_ids = room.surface_kinds if room != null else ([] as Array[StringName])
 	_take_surface_kinds()
 	ambient = room.ambient if room != null else 1.0

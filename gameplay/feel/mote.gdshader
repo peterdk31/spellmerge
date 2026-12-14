@@ -100,9 +100,10 @@ const float TURN_LOOK = 0.03;
 // it): 2 is in its brightest from a quarter of its life to three quarters (Motes.RISE_SPEED).
 const float RISE_SPEED = 2.0;
 
-// The mote's pixel (its shape's middle) with its glow and the art pixels a world unit (`m_at`), its
-// shade and the shade hotter, its shape (the atlas's square: kind's row, frame's column) and the way
-// it is turned (cos, sin; 1, 0 unturned) (`m_cell_turn`), and the world pixel drawn. The small ones
+// The mote's pixel (its shape's middle) with its glow and the art pixels a world unit (`m_at`); its
+// shade (`m_rgb`) and the shade hotter (`m_hot`); its shape (the atlas's square: kind's row, frame's
+// column) and the way it is turned (cos, sin; 1, 0 unturned) (`m_cell_turn`); and the world pixel
+// drawn (`m_px`). The small ones
 // go together in a vector, since the Vulkan renderer gives every varying a slot of its own and a GPU
 // has 32 (2026-11-22, D1: 33 failed to compile there).
 //

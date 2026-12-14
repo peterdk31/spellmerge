@@ -8,7 +8,9 @@ extends RefCounted
 ## of the kinds in ci/smbot/clips.py), `title`, `imps` (Vector2s, from the caster at (0, 0)),
 ## `mates` (each a teammate's body that shots can hit: `at` Vector2 and `player`), `casts` (each
 ## `player`, `staff`, `cards`: card ids by slot, `at` seconds, `origin` and `aim`) and `seconds`.
-## A combo row's `mates` ([x, y, player]) and cast `dir` ([x, y], along +x when left out) are kept.
+## A combo row's `mates` ([x, y, player]) and cast `dir` ([x, y], along +x when left out) are kept,
+## and its `walks` ([at, x, y]) as `walks` (each `at` seconds, `player` 0 and `to`: the caster steps
+## there, as in `combo_arena.gd`).
 ## A cast always starts at the origin (as in `combo_arena.gd`), whoever the player is; a mate is
 ## only the body a bolt meets.
 ## Ids: `combo_<id>`, `<kind>_<id>` for a component (`element_fire`), `reaction_<id>` and
@@ -123,6 +125,10 @@ static func _combo(combo: Dictionary) -> Dictionary:
 	for mate: Array in combo.get("mates", []):
 		mates.append({"at": Vector2(float(mate[0]), float(mate[1])), "player": int(mate[2])})
 	scenario["mates"] = mates
+	var walks: Array[Dictionary] = []
+	for walk: Array in combo.get("walks", []):
+		walks.append({"at": float(walk[0]), "player": 0, "to": Vector2(float(walk[1]), float(walk[2]))})
+	scenario["walks"] = walks
 	return scenario
 
 

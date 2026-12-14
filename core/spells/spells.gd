@@ -335,7 +335,9 @@ var _rec_prev: PackedInt64Array = PackedInt64Array()
 ## live `_lc_left` seconds (a dash, an entity) or until they leave (`_lc_leave`: an
 ## entity that ended). `_lc_clock` is the seconds to the next tick (`on near`: to its next look),
 ## `_lc_at` where it was last, `_lc_way` its way where nothing else gives one, and `_lc_team` its
-## caster's team when it joined (`on near`'s foes once that caster is gone).
+## caster's team when it joined (`on near`'s foes once that caster is gone); `_lc_armed` is 1 once
+## an `on near` entry may fire (its caster has been far enough from it, `SpellLasting._lc_near`), and
+## 1 for every other entry.
 const LC_SLOT: int = 0
 const LC_ROW: int = 1
 const LC_ACTOR: int = 2
@@ -352,6 +354,7 @@ var _lc_clock: PackedFloat32Array = PackedFloat32Array()
 var _lc_at: PackedVector2Array = PackedVector2Array()
 var _lc_way: PackedVector2Array = PackedVector2Array()
 var _lc_team: PackedInt32Array = PackedInt32Array()
+var _lc_armed: PackedByteArray = PackedByteArray()
 var _lc_count: int = 0
 ## Slots of live shots with `zap`, `_zapper_count` of them, flagged in `_rec_zapper`;
 ## `_rec_zap_rolls` is how many random numbers each has drawn (its rolls are a hash of its sequence

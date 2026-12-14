@@ -6,6 +6,9 @@ from pathlib import Path
 
 from smbot import webswap
 
+## The web export a local `ci/build/build.sh --web` leaves (its index.js patched since this change).
+EXPORTED: Path = Path(__file__).resolve().parents[2] / "build" / "web" / "index.js"
+
 ## The glue around the ask as Emscripten 4.0.20 writes it (Godot 4.7.2's web_release.zip).
 GLUE = ("if(!canvas){return 0}" + webswap.OFFSCREEN_ASK +
         "var contextHandle=GL.createContext(canvas,contextAttributes);return contextHandle};")
@@ -36,7 +39,17 @@ class WebSwapTest(unittest.TestCase):
             self.assertEqual(webswap.main([str(js)]), 0)
             self.assertIn(webswap.IMPLICIT_SWAP, js.read_text())
             self.assertEqual(webswap.main([str(js)]), 1)
+            self.assertEqual(js.read_text(), webswap.patch(GLUE))  # a miss leaves the file as it was
         self.assertEqual(webswap.main([]), 2)
+
+    @unittest.skipUnless(EXPORTED.is_file(), "no web export in build/web (ci/build/build.sh --web)")
+    def test_the_real_exported_glue_is_patched_once(self) -> None:
+        # The ask as Godot's pinned templates write it, not this module's own copy of it.
+        source = EXPORTED.read_text(encoding="utf-8")
+        if webswap.IMPLICIT_SWAP in source:
+            self.skipTest("build/web/index.js is already patched")
+        out = webswap.patch(source)
+        self.assertNotIn("renderViaOffscreenBackBuffer=true}var contextHandle", out)
 
 
 if __name__ == "__main__":

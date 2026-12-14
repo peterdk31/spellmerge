@@ -451,7 +451,9 @@ export_preset() { # export_preset <preset>: a release export to the preset's exp
   [[ "$platform" == web ]] || install_webrtc_notices "$(dirname "$out")"
   # The web export draws straight to its canvas, with no offscreen framebuffer and its per-frame
   # blit (ci/smbot/webswap.py; the owner's request of 2026-12-14).
-  [[ "$platform" != web ]] || PYTHONPATH=ci python3 -m smbot.webswap "${out%.html}.js"
+  if [[ "$platform" == web ]]; then
+    PYTHONPATH=ci python3 -m smbot.webswap "${out%.html}.js"
+  fi
 }
 
 # check_native_loaded <linux|web>: the exported test runs say the native module ran (the timing

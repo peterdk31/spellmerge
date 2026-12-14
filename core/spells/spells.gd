@@ -657,7 +657,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).detaches_views(detach_view)
+	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).hands_back(hand_back_views, trade_views).detaches_views(detach_view)
 	if projectiles == null:
 		bind(get_node_or_null("/root/Projectiles") as ProjectilesScript, EventBus.of(self))
 	find_services()
@@ -2039,6 +2039,16 @@ func poses() -> StaffPoses:
 ## restored hand over at once.
 func hand_views() -> void:
 	view.hand()
+
+
+## The back view filled (perf plan T4-11l: the Tick's threaded mode, on the tick's thread at its steps'
+## end, `SimArea.hands_back`), and put in front at the close (`trade_views`).
+func hand_back_views() -> void:
+	view.hand_back()
+
+
+func trade_views() -> void:
+	view.trade()
 
 
 ## The views read a copy of this runtime from now on (`SpellsView.detach`), filled by `hand_views`:

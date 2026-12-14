@@ -27,8 +27,9 @@ const BODY_ANSWERS: Array[StringName] = [&"place_seen", &"is_down", &"is_downed"
 		&"possess_bars"]
 const BODY_MEMBERS: Array[StringName] = [&"aim", &"velocity", &"intent_move", &"size", &"spawn_style", &"health", &"max_health", &"staff_current", &"staff",
 		&"mana", &"max_mana", &"phase"]
-## Members of a view object never compared: its links to what it is the view of, and its switch.
-const LINKS: Array[StringName] = [&"_table", &"_rt", &"_pm", &"_grid", &"_combat", &"_body", &"_of", &"detached", &"_beam_rows", &"_swing_rows",
+## Members of a view object never compared: its links to what it is the view of, its switch, and its
+## back buffer (`SpellsView._back`, perf plan T4-11l: the next tick's, which no frame reads).
+const LINKS: Array[StringName] = [&"_back", &"_table", &"_rt", &"_pm", &"_grid", &"_combat", &"_body", &"_of", &"detached", &"_beam_rows", &"_swing_rows",
 		&"_pulse_rows", &"_portal_rows", &"_poses_seen", &"_profiles_at", &"_wound_tag", &"_wound_landing", &"_wound_pass", &"poses"]
 
 
@@ -134,6 +135,9 @@ static func _combat(combat: CombatScript, out: PackedStringArray) -> void:
 	for name: StringName in [&"_body", &"_node_id", &"_status_left", &"_health"]:
 		_same("CombatView", name, view.get(name), combat.get(name), out)
 	_same("CombatView", &"_row_by_node", view._row_by_node, combat._row_by_node, out)
+	# The stagger meters' rows (perf plan T4-11l: what a trade of the back view swaps too).
+	for pair: Array in [[&"_stagger_fill", &"_fill"], [&"_stagger_toward", &"_toward"], [&"_stagger_mark", &"_mark"], [&"_stagger_whole", &"_whole"], [&"_stagger_dazed", &"_dazed_left"], [&"_stagger_flags", &"_flags"]]:
+		_same("CombatView", pair[0], view.get(pair[0]), combat.stagger.get(pair[1]), out)
 
 
 static func _spells(rt: SpellRuntime, out: PackedStringArray) -> void:

@@ -46,6 +46,10 @@ var _stagger_whole: PackedFloat32Array = PackedFloat32Array()
 var _stagger_dazed: PackedFloat32Array = PackedFloat32Array()
 var _stagger_flags: PackedByteArray = PackedByteArray()
 var _live: PackedInt32Array = PackedInt32Array()
+## The back view (perf plan T4-11l, the Tick's threaded mode): a detached view of the same Combat that
+## the tick's thread fills at its steps' end (`copy_back`), whose rows this one trades with at the
+## close (`trade`). Readers keep this object; only the arrays it holds change. Made at its first use.
+var _back: CombatView = null
 
 
 func _init(combat: CombatScript) -> void:
@@ -63,6 +67,66 @@ func detach() -> void:
 ## Attached again: Combat is asked (tests; the game never goes back).
 func attach() -> void:
 	detached = false
+	_back = null
+
+
+## The back view takes Combat as it is now (perf plan T4-11l: the tick's thread, at its steps' end;
+## `Combat.hand_back_view`): `copy_from` into the back view, made detached at its first use. Nothing
+## for an attached view.
+func copy_back(combat: CombatScript) -> void:
+	if not detached:
+		return
+	if _back == null:
+		_back = CombatView.new(combat)
+		_back.detach()
+	else:
+		_back.copy_from(combat)
+
+
+## The back view written by `copy_back` is put in front (the close, on the main thread with the
+## tick's thread parked): every array `copy_from` fills trades places with the back view's. Nothing
+## is copied. With no back view yet, a copy.
+func trade(combat: CombatScript) -> void:
+	if _back == null or not detached:
+		copy_from(combat)
+		return
+	var b: CombatView = _back
+	var body: PackedByteArray = _body
+	_body = b._body
+	b._body = body
+	var node_id: PackedInt64Array = _node_id
+	_node_id = b._node_id
+	b._node_id = node_id
+	var status_left: PackedFloat32Array = _status_left
+	_status_left = b._status_left
+	b._status_left = status_left
+	var health: PackedFloat64Array = _health
+	_health = b._health
+	b._health = health
+	var row_by_node: Dictionary[int, int] = _row_by_node
+	_row_by_node = b._row_by_node
+	b._row_by_node = row_by_node
+	var live: PackedInt32Array = _live
+	_live = b._live
+	b._live = live
+	var fill: PackedFloat32Array = _stagger_fill
+	_stagger_fill = b._stagger_fill
+	b._stagger_fill = fill
+	var toward: PackedFloat32Array = _stagger_toward
+	_stagger_toward = b._stagger_toward
+	b._stagger_toward = toward
+	var mark: PackedFloat32Array = _stagger_mark
+	_stagger_mark = b._stagger_mark
+	b._stagger_mark = mark
+	var whole: PackedFloat32Array = _stagger_whole
+	_stagger_whole = b._stagger_whole
+	b._stagger_whole = whole
+	var dazed: PackedFloat32Array = _stagger_dazed
+	_stagger_dazed = b._stagger_dazed
+	b._stagger_dazed = dazed
+	var flags: PackedByteArray = _stagger_flags
+	_stagger_flags = b._stagger_flags
+	b._stagger_flags = flags
 
 
 ## A detached view takes Combat as it is now (the tick's end, `Combat.hand_view`): each array

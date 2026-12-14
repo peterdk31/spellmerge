@@ -1559,6 +1559,7 @@ func _fit_mist(at_once: bool) -> void:
 		mist.set_billows(billows_shown)
 		add_child(mist)
 		mist.draw_into(mist_targets.canvas())
+		mist_targets.add_reader(mist)
 		mist.lay(_room_size, _room_walls, _room_holes, _room_at)
 		mist.use(_mist_data)
 		for at in _later_data.size():
@@ -1583,6 +1584,7 @@ func _make_later_mist(at: int) -> void:
 	made.set_billows(billows_shown)
 	add_child(made)
 	made.draw_into(mist_targets.canvas())
+	mist_targets.add_reader(made)
 	var walls: Array[Rect2] = []
 	walls.assign(_later_walls[at])
 	var holes: Array[Rect2] = []

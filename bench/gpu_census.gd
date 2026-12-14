@@ -34,13 +34,15 @@ static func begin() -> void:
 
 
 ## Prints the census of `tree`'s frame under `label` (uploads a frame over the `frames` since
-## `begin`) and returns its counts: targets, target_pixels, screen_reads, fill (screens),
+## `begin`) and returns its counts: targets, target_names (each drawn target's path, as the census line
+## names it, without its size), target_pixels, screen_reads, fill (screens),
 ## fill_by_shader, lights, occluders, groups, back_buffer_copies, uploads, upload_bytes (a frame).
 static func report(tree: SceneTree, label: String, frames: int) -> Dictionary:
 	var root: Viewport = tree.root
 	var picture: Vector2 = root.get_visible_rect().size
 	var screen_pixels: float = maxf(picture.x * picture.y, 1.0)
 	var targets: PackedStringArray = PackedStringArray()
+	var target_names: PackedStringArray = PackedStringArray()
 	var target_pixels: int = 0
 	var viewports: Array[Node] = root.find_children("*", "SubViewport", true, false)
 	viewports.push_front(root)
@@ -54,6 +56,7 @@ static func report(tree: SceneTree, label: String, frames: int) -> Dictionary:
 		var size: Vector2i = Vector2i(picture) if sub == null else sub.size
 		target_pixels += size.x * size.y
 		targets.append("%s %dx%d" % [_short_path(viewport), size.x, size.y])
+		target_names.append(_short_path(viewport))
 	var fill: Dictionary[String, float] = {}
 	var reads: Dictionary[String, int] = {}
 	var unsized: Dictionary[String, int] = {}
@@ -124,7 +127,7 @@ static func report(tree: SceneTree, label: String, frames: int) -> Dictionary:
 	print("BENCH: gpu census %s render targets held: %.1f MB (%s)" % [label, held_mb, _top_float(held)])
 	print("BENCH: gpu census %s textures the tree names: %.1f MB; held outside the tree and its targets (content loaded: every room's ground art, the registry's; fonts; the renderer's own): %.1f MB" % [label, found_mb, maxf(texture_mb - held_mb - found_mb, 0.0)])
 	return {
-		&"targets": targets.size(), &"target_pixels": target_pixels, &"screen_reads": screen_reads,
+		&"targets": targets.size(), &"target_names": target_names, &"target_pixels": target_pixels, &"screen_reads": screen_reads,
 		&"fill": total_fill, &"fill_by_shader": fill, &"lights": lights, &"occluders": occluders,
 		&"groups": groups, &"back_buffer_copies": copies, &"uploads": uploads, &"upload_bytes": upload_bytes, &"video_mb": video_mb,
 		&"targets_held_mb": held_mb, &"targets_held": held,

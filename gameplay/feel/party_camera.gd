@@ -104,7 +104,7 @@ func hold(party: Rect2) -> void:
 
 
 ## The box round the wizards of `seats` (a bit per seat; 0 for every seat): each seat's own body
-## and the actor it drives now. A negative size with none in the world.
+## and the actor it drives now, where each is drawn (`ActorsView.place_of`). A negative size with none in the world.
 static func party_box(actor_table: ActorsScript, seats: int) -> Rect2:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
@@ -118,8 +118,11 @@ static func party_box(actor_table: ActorsScript, seats: int) -> Rect2:
 			var body := table.node_of(id) as Node2D
 			if body == null or not body.is_inside_tree():
 				continue
-			low = low.min(body.global_position)
-			high = high.max(body.global_position)
+			# Where it is drawn (between its last two ticks, core/actors/drawn_places.gd), so the camera
+			# eases after a body that moves evenly.
+			var at: Vector2 = table.place_of(body)
+			low = low.min(at)
+			high = high.max(at)
 	if low.x > high.x:
 		return Rect2(Vector2.ZERO, -Vector2.ONE)
 	return Rect2(low, high - low)

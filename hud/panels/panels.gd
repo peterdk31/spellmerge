@@ -162,6 +162,10 @@ extends CanvasLayer
 ##   gamepad's Back and Start, or the keyboard's F12, held 2 s open the seat's developer menu (Give,
 ##   Spawn), only where this machine's seats are the host's; each poll Back's and Start's presses pass
 ##   its gate first (on a gamepad in play they act as let go, so the combo opens neither's menu).
+## - The performance overlay (`hud/menus/dev/perf_overlay.gd`, node PerfOverlay, a layer of its own
+##   made here; the owner, 2026-12-14): F3 shows a frame's costs and number keys that switch parts of
+##   the picture off (`DevView`, core/display/dev_view.gd). The HUD names its panels as one part,
+##   `hud` (Root hidden; the overlay stays).
 ## - The frame rate readout (`hud/widgets/fps_counter.gd`, node Root/FpsCounter, made here; owner,
 ##   2026-11-02): "60 FPS" at the bottom middle, over everything, shown while the pause menu's
 ##   "Show FPS" switch is on (read after the menu is bound, then `show_fps_changed`).
@@ -205,6 +209,7 @@ const BossBannerScript := preload("res://hud/panels/boss/boss_banner.gd")
 const BossIntroScript := preload("res://hud/panels/boss/boss_intro.gd")
 const SeatCornersScript := preload("res://hud/panels/seat_corners.gd")
 const DevMenusScript := preload("res://hud/menus/dev/dev_menus.gd")
+const PerfOverlayScript := preload("res://hud/menus/dev/perf_overlay.gd")
 
 const PLAYER_COUNT: int = 4
 const PAUSE_ACTION: StringName = &"pause"
@@ -463,6 +468,12 @@ func _ready() -> void:
 	if frames_node != null and frames_node.has_method(&"is_playing"):
 		_dev.is_host = func() -> bool: return not bool(frames_node.call(&"is_playing"))
 	_dev.bind(events, ui_focus, spells, input, get_node_or_null(^"/root/Registry") as RegistryScript)
+	if get_node_or_null(^"/root/Hud") == self:
+		# The game's own HUD alone (not a test's): the performance overlay and the panels' part.
+		var overlay := PerfOverlayScript.new()
+		overlay.name = "PerfOverlay"
+		add_child(overlay)
+		DevView.main().add_part(&"hud", "HUD panels", _show_panels)
 	_pause_menu.settings = settings
 	_pause_menu.bind(events, ui_focus, input)
 	for end in _ends:
@@ -1102,6 +1113,15 @@ func get_radial(player: int) -> RadialScript:
 
 
 ## The developer menus and their combo (`menus/dev/`; for tests and screenshots).
+## The developer's view's `hud` part: the panels and menus (Root) drawn or not.
+func _show_panels(on: bool) -> void:
+	var root_control := get_node_or_null(^"Root") as Control
+	if on:
+		DevView.show_again(root_control)
+	else:
+		DevView.hide(root_control)
+
+
 func get_dev_menus() -> DevMenusScript:
 	return _dev
 

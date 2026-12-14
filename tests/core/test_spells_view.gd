@@ -360,3 +360,38 @@ func test_a_view_with_no_runtime_answers_nothing() -> void:
 	check_equal(view.beams().rows + view.swings().rows + view.pulses().rings + view.portals().portals + view.stand_ins().count, 0, "and nothing is drawn")
 	check_equal(view.shown_of_seat(0), SpellRuntime.ActorsScript.NONE, "no seat has a body")
 	check(SpellsView.of(null) == null and SpellsView.seen_of(null) == null, "no Spells, no view")
+
+
+## The back view (perf plan T4-11l, the Tick's threaded mode): filled by `hand_back` (the tick's
+## thread at its steps' end) and traded in front by `trade` (the close), the view answers at every
+## tick as a hand-over would have, the same object all along, through the runtime moving on and a
+## spell built between two trades (each buffer's spells by tag kept by its own count).
+func test_a_back_view_traded_in_answers_as_a_hand_over() -> void:
+	var spells: SpellRuntime = _arena.spells
+	var view: SpellsView = spells.view
+	_play()
+	spells.detach_view()
+	var tags: PackedInt64Array = _tags()
+	for tick in 24:
+		if tick == 7:
+			_arena.install_cards(3, 3, ["bolt"])
+			tags.append(spells.current_tag(3, 3))
+		if tick == 9:
+			_arena.cast(1, 0)
+		_arena.run(STEP)
+		spells.hand_back_views()
+		spells.trade_views()
+		check(spells.view == view, "the same view object (tick %d)" % tick)
+		_check_same(_answers(view, tags), _runtime_answers(tags), "traded in at tick %d" % tick)
+	check(spells.view.profile(tags[tags.size() - 1]) != null, "the spell built between two trades is seen")
+
+
+## A back view is told when the runtime's arrays are set anew (`link`), as the front one is.
+func test_a_back_view_follows_arrays_set_anew() -> void:
+	var spells: SpellRuntime = _arena.spells
+	_play()
+	spells.detach_view()
+	spells.hand_back_views()
+	spells.trade_views()
+	spells.view.link()
+	check_equal(spells.view._back._profiles_at, -1, "the back view copies the spells by tag again at its next hand")

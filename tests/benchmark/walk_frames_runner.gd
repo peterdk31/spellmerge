@@ -64,8 +64,15 @@ func _init() -> void:
 	process_physics_priority = -100000
 
 
+const CensusScript := preload("res://tests/benchmark/body_census.gd")
+var _census: CensusScript = null
+
+
 func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args() + OS.get_cmdline_args()
+	for arg in args:
+		if arg.begins_with("--reach="):
+			PieceLaying.measure_lay = arg.trim_prefix("--reach=").to_float()
 	_over_ms = OVER_WEB_MS if OS.has_feature("web") else OVER_DESKTOP_MS
 	_ticks_cap = 1 << 30
 	for arg in args:
@@ -115,6 +122,8 @@ func _begin() -> void:
 	var view: DevView = DevView.main()
 	for part in PlayFramesScript.off_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args()):
 		print("BENCH: walk frames: %s %s" % [part, "off" if view.set_on(StringName(part), false) else "is no part"])
+	_census = CensusScript.new(root)
+	_census.begin()
 	_parts = FramePartsScript.new(root)
 	_last_usec = Time.get_ticks_usec()
 	set_physics_process(true)
@@ -128,6 +137,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_physics_this_frame += 1
 	_tick.call(&"settle")
+	_census.take()
 	_parts.before_tick()
 	var walked: int = mini(_walk.places.size(), _ticks_cap)
 	if _at < walked:
@@ -161,6 +171,7 @@ func _process(_delta: float) -> void:
 
 
 func _report() -> void:
+	print(_census.report("walk reach %.0f" % PieceLaying.lay_reach()))
 	if _ms.is_empty():
 		print("BENCH: walk frames: no frames")
 		return

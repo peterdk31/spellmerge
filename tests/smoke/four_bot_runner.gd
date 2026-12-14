@@ -203,7 +203,15 @@ var _gate_shut: bool = false
 var _opened_at_frame: int = 0
 
 
+const CensusScript := preload("res://tests/benchmark/body_census.gd")
+var _census: CensusScript = null
+
+
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if arg.begins_with("--reach="):
+			PieceLaying.measure_lay = arg.trim_prefix("--reach=").to_float()
+	_census = CensusScript.new(get_tree().root)
 	OS.add_logger(_log)
 	_logging = true
 	if standalone:
@@ -328,6 +336,8 @@ func _stop_logging() -> void:
 ## thread, this one: at once, as before the threaded mode).
 func _on_ticked() -> void:
 	_ticks_new += 1
+	if _in_run:
+		_census.take()
 	_on_physics_step_begins()
 
 
@@ -404,6 +414,7 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 	if _stopped or room != EventsScript.FIRST_ROOM or _flow.get(&"mode") != _flow.get(&"MODE_RUN") or _in_run:
 		return
 	_in_run = true
+	_census.begin()
 	_entered += 1
 	var tick: Node = get_tree().root.get_node_or_null("Tick")
 	_run_seed = int(tick.get("sim").get("run_seed")) if tick != null else 0
@@ -538,6 +549,7 @@ func _let_go() -> void:
 func _finish(failed: Array[String]) -> void:
 	# Its checks read the game: between ticks (`stop` waits for steps beside the frame first).
 	stop()
+	print(_census.report("fight reach %.0f" % PieceLaying.lay_reach()))
 	if _probe != null:
 		_probe.call("report")
 	failed.append_array(_errors())

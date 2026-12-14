@@ -71,6 +71,10 @@ const LAY_DISTANCE: float = 1472.0
 ## and a free's two, that walk reached 6 or 7 pieces of seeds 0 to 2 before their stages were done (laid
 ## whole at once, 2 to 4 ms); at 640, 0 or 1 (the laying's dips, 2026-12-14).
 const EARLY: float = 640.0
+## MEASURE ONLY (not for committing): the lay distance tried in place of LAY_DISTANCE (0: the rule's).
+static var measure_lay: float = 0.0
+static func lay_reach() -> float:
+	return measure_lay if measure_lay > 0.0 else LAY_DISTANCE
 ## Ticks between two layings of a piece laid early or freed (`wait`; the class doc): a frame at 60 plays
 ## one tick, and a slow one that plays two lays at most one stage (one playing three, the Tick's most,
 ## may lay two). At 4 a piece took 12 ticks in its stages, and tests/benchmark/world_crossing.gd's walk
@@ -186,7 +190,7 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 	var whole: Rect2 = rects[0]
 	for rect: Rect2 in rects:
 		whole = whole.merge(rect)
-	whole = whole.grow(LAY_DISTANCE + EARLY)
+	whole = whole.grow(lay_reach() + EARLY)
 	_origin = whole.position
 	_columns = maxi(ceili(whole.size.x / BUCKET), 1)
 	_rows = maxi(ceili(whole.size.y / BUCKET), 1)
@@ -194,7 +198,7 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 	for at in _buckets.size():
 		_buckets[at] = PackedInt32Array()
 	for piece in rects.size():
-		var grown: Rect2 = rects[piece].grow(LAY_DISTANCE + EARLY)
+		var grown: Rect2 = rects[piece].grow(lay_reach() + EARLY)
 		var x0: int = clampi(floori((grown.position.x - _origin.x) / BUCKET), 0, _columns - 1)
 		var y0: int = clampi(floori((grown.position.y - _origin.y) / BUCKET), 0, _rows - 1)
 		var x1: int = clampi(floori((grown.end.x - _origin.x) / BUCKET), 0, _columns - 1)
@@ -291,7 +295,7 @@ static func reaches(point: Vector2, rect: Rect2, reach: float) -> bool:
 ## lay at the boundary).
 func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -> bool:
 	_follow_counts()
-	_find_near(points, LAY_DISTANCE + EARLY, count, LAY_DISTANCE)
+	_find_near(points, lay_reach() + EARLY, count, lay_reach())
 	var changed: bool = false
 	var early: int = NONE
 	var early_far: float = INF
@@ -447,7 +451,7 @@ func _farness(points: PackedVector2Array, count: int, piece: int) -> float:
 ## a move to a far place (asked when `ready_at` says no). True when the laid set changed.
 func want_near(points: PackedVector2Array) -> bool:
 	_follow_counts()
-	_find_near(points, LAY_DISTANCE)
+	_find_near(points, lay_reach())
 	var changed: bool = false
 	for at in _near_count:
 		var piece: int = _near_list[at]
@@ -465,7 +469,7 @@ func want_near(points: PackedVector2Array) -> bool:
 ## world has laid, `BiomeWorld.laid_set`, which follows this at the boundary): a body may be moved
 ## there now.
 func ready_at(point: Vector2, laid_now: PackedByteArray) -> bool:
-	_find_near(PackedVector2Array([point]), LAY_DISTANCE)
+	_find_near(PackedVector2Array([point]), lay_reach())
 	for at in _near_count:
 		var piece: int = _near_list[at]
 		if piece >= laid_now.size() or laid_now[piece] == 0:

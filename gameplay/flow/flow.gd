@@ -2699,11 +2699,20 @@ func _step_biome(delta: float) -> bool:
 	if _count_portal():
 		_take_portal_home()
 		return true
+	var m0: int = Time.get_ticks_usec()
 	if life.wake(actors, projectiles, laying.out_ticks):
 		# A body in play stands in a piece not laid: it rests at the boundary (dormant pieces).
 		TreeLater.lay(_lay_pieces)
+	var m1: int = Time.get_ticks_usec()
 	_count_laying()
+	measure_wake += m1 - m0
+	measure_count += Time.get_ticks_usec() - m1
 	return false
+
+
+## MEASURE ONLY (not for committing): room life's waking and the laying's count, summed (us).
+static var measure_wake: int = 0
+static var measure_count: int = 0
 
 
 ## True when `actor` stands on floor, not over the void (Void Step: a wearer over the dark inside a

@@ -55,6 +55,10 @@ const HUB_LIMIT: float = 60.0
 var _players: int = 4
 var _seed: int = 11
 var _limit: float = DEFAULT_LIMIT
+const CensusScript := preload("res://tests/benchmark/body_census.gd")
+var _census: CensusScript = null
+var _kills: int = 0
+var _hurt_taken: float = 0.0
 var _shots: bool = false
 var _sturdy: bool = false
 var _direct: bool = false
@@ -128,6 +132,8 @@ func take() -> void:
 			_seed = arg.trim_prefix("--seed=").to_int()
 		elif arg.begins_with("--limit="):
 			_limit = arg.trim_prefix("--limit=").to_float()
+		if arg.begins_with("--reach="):
+			PieceLaying.measure_lay = arg.trim_prefix("--reach=").to_float()
 		elif arg == "--shots":
 			_shots = DisplayServer.get_name() != "headless"
 		elif arg.begins_with("--every="):
@@ -169,6 +175,14 @@ func take() -> void:
 		_last_at.append(Vector2.INF)
 		_last_tick.append(0)
 	_events.connect("room_entered", _on_room_entered)
+	_census = CensusScript.new(root)
+	_events.connect("actor_hurt", func(actor: int, amount: float, _p: Vector2, _t: int, _k: StringName) -> void:
+		var w := _flow.call("get_wizard", 0) as Actor
+		for i in _bots.size():
+			var wz := _flow.call("get_wizard", i) as Actor
+			if wz != null and wz.id == actor:
+				_hurt_taken += amount)
+	_events.connect("enemy_died", func(_k: int, _e: Node, _p: Vector2, _s: int) -> void: _kills += 1)
 	_events.connect("room_cleared", _on_room_cleared)
 	_events.connect("player_downed", func(p: int) -> void: _downs += 1; _downs_by[clampi(p, 0, 3)] += 1; _say("downed P%d" % (p + 1)))
 	_events.connect("player_revived", func(p: int, r: int) -> void: _say("revived P%d by P%d" % [p + 1, r + 1]))
@@ -212,6 +226,9 @@ func take() -> void:
 	else:
 		_say("the run started from the hub's stone, run seed %d" % int(tick.get("sim").get("run_seed")))
 	# `--limit` counts the run's time, not the hub's.
+	_census.begin()
+	_kills = 0
+	_hurt_taken = 0.0
 	while _ended < 0 and float(_ticks - _run_tick) / 60.0 < _limit:
 		await process_frame
 		_ticks += 1
@@ -219,6 +236,7 @@ func take() -> void:
 			_say("back in the hub")
 			_ended = 1 if _boss_cleared else 0
 			break
+		_census.take()
 		_watch()
 		_listen()
 		if _pocket and not _pocket_used:
@@ -238,6 +256,8 @@ func take() -> void:
 		while not _shot_queue.is_empty():
 			var what: String = _shot_queue.pop_front()
 			save(await grab(), "playtest_%d_%d%s_%s" % [_seed, _players, "e" if _split == SplitScreenSetting.EQUAL else "", what])
+	print(_census.report("reach %.0f" % PieceLaying.lay_reach()))
+	print("PLAYTEST TOTALS: kills %d, damage taken %.0f, run %.1f game s" % [_kills, _hurt_taken, float(_ticks - _run_tick) / 60.0])
 	var world: BiomeWorld = _flow.get("biome") as BiomeWorld
 	var map: BiomeMap = world.map if world != null else null
 	print("PLAYTEST RESULT: %s, %d players, seed %d: %d of %d fights cleared, %d downs, %.0f game s, errors %d" % [

@@ -3,8 +3,9 @@ extends RefCounted
 ## The "Simulation thread (experimental)" setting (perf plan T4-11j, docs/milestones/perf-t4-11.md;
 ## the owner's decisions of 2026-12-02, Q2 and Q5): whether this machine runs the tick's steps on a
 ## thread of their own while the main thread draws (the Tick's threaded mode, core/sim/tick.gd and
-## core/sim/README.md, "The tick's thread"). Off by default for everyone until gate 2 and the
-## owner's playtest (Q2). A setting of this machine alone, as `native_threads` is: never a
+## core/sim/README.md, "The tick's thread"). On by default since the owner's word of 2026-12-14
+## ("turn the simulation thread on by default if it helps": the web's frame 12% less, its p95 22%;
+## the desktop's 4p fight 32% less); `--sim-thread=off` and the menu's line turn it off. A setting of this machine alone, as `native_threads` is: never a
 ## `SessionRules` field, never in the simulation (no hash, no `InputFrame`): it changes when the
 ## steps run, never what they compute, and two machines of one online game may differ.
 ##
@@ -23,8 +24,8 @@ extends RefCounted
 const KEY: StringName = &"sim_thread"
 ## The command-line argument: on alone, or `=on` / `=off`.
 const ARGUMENT: String = "--sim-thread"
-## Off for everyone until gate 2 (the owner, 2026-12-02, Q2).
-const DEFAULT: bool = false
+## On for everyone (the owner, 2026-12-14; it was off until then, the owner's Q2 of 2026-12-02).
+const DEFAULT: bool = true
 
 ## What `at_start` read, once a process.
 static var _read: bool = false

@@ -47,8 +47,10 @@ const END: String = "SUITE END: "
 func _initialize() -> void:
 	# Before the autoloads enter the tree (the root joins it after this returns): the game's Tick takes
 	# the machine's setting as it enters.
-	if OS.get_environment(SIM_THREAD_ENVIRONMENT) == "1":
-		SimThreadSetting.take(true)
+	# The game's own default is threaded (the owner, 2026-12-14); the unit host plays on one thread
+	# unless asked (the argument, or the environment), so a file's game is the same on every machine
+	# and the threaded suite is a run of its own (tools/ptest.sh with SPELLMERGE_SIM_THREAD=1).
+	SimThreadSetting.take(OS.get_environment(SIM_THREAD_ENVIRONMENT) == "1" or SimThreadSetting.chosen(OS.get_cmdline_user_args(), false))
 	# The root joins the scene tree only after _initialize returns: wait one frame.
 	await process_frame
 	if SimThreadSetting.at_start():

@@ -2214,7 +2214,8 @@ func test_a_waiting_seats_builder_closes() -> void:
 
 
 # --- Simulation thread (perf plan T4-11j) ---------------------------------------------------------
-# "Simulation thread (experimental): Off" on the Performance tab of a desktop: accept flips it and
+# "Simulation thread (experimental): On" on the Performance tab of a desktop (on by default since the
+# owner's word of 2026-12-14): accept flips it and
 # saves it, nothing is sent and nothing in the game changes (the game read the setting as it
 # started: `SimThreadSetting.at_start`); while the saved choice is not the game's the row says it
 # takes hold at the next start (on the web: after a reload). Never made where the thread cannot be
@@ -2227,10 +2228,11 @@ func _sim_thread_words(on: bool) -> String:
 	return "Simulation thread (experimental): %s%s" % ["On" if on else "Off", " (next start)" if on != running else ""]
 
 
-func test_the_simulation_thread_row_is_off_and_marked_experimental() -> void:
+func test_the_simulation_thread_row_is_on_and_marked_experimental() -> void:
 	_settings()
-	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "the row at the start (off saved)")
-	check(_text_of("SimThread").begins_with("> Simulation thread (experimental): Off") or _text_of("SimThread").begins_with("Simulation thread (experimental): Off"), "off by default, marked experimental")
+	check(SimThreadSetting.DEFAULT, "on by default (the owner, 2026-12-14)")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "the row at the start (nothing saved: on)")
+	check(_text_of("SimThread").trim_prefix("> ").begins_with("Simulation thread (experimental): On"), "on by default, marked experimental")
 
 
 func test_the_simulation_thread_switch_is_saved_and_changes_nothing_in_this_run() -> void:
@@ -2241,14 +2243,14 @@ func test_the_simulation_thread_switch_is_saved_and_changes_nothing_in_this_run(
 	_settings()
 	var heard_before: Dictionary = _heard.duplicate(true)
 	_press(0, "SimThread")
-	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "flipped on: it takes hold at the next start, if the game runs otherwise")
-	check(SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "flipped off: it takes hold at the next start, if the game runs otherwise")
+	check(not SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it off")
 	check_equal(_heard, heard_before, "nothing is sent")
 	check(SimThreadSetting.at_start() == at_start, "the game's own reading is as it started")
 	check(bool(tick.get(&"thread_asked")) == asked and bool(tick.get(&"threaded")) == threaded, "the game's Tick is as it was")
 	_press(0, "SimThread")
-	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "flipped back")
-	check(not SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it off")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "flipped back")
+	check(SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it on")
 
 
 func test_a_later_menu_shows_the_saved_simulation_thread() -> void:
@@ -2257,8 +2259,8 @@ func test_a_later_menu_shows_the_saved_simulation_thread() -> void:
 	_setup(1)
 	_open()
 	_press(0, "Settings")
-	check(_menu().sim_thread, "a later menu starts with the saved choice")
-	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "and says when it takes hold")
+	check(not _menu().sim_thread, "a later menu starts with the saved choice (off)")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "and says when it takes hold")
 
 
 func test_no_simulation_thread_row_where_threads_are_not() -> void:
@@ -2274,8 +2276,7 @@ func test_the_simulation_thread_row_compares_with_how_the_game_runs() -> void:
 	var tick: Node = root.get_node(^"Tick")
 	var was: bool = bool(tick.get(&"threaded"))
 	_settings()
-	_press(0, "SimThread")
-	# The game's Tick runs threaded (as a machine whose thread started): saved on, no note.
+	# On by default (nothing saved). The game's Tick runs threaded (as a machine whose thread started): no note.
 	tick.set(&"threaded", true)
 	_do(0, &"back")
 	_press(0, "Settings")
@@ -2297,6 +2298,8 @@ func test_on_the_web_the_simulation_thread_takes_hold_after_a_reload() -> void:
 	_press(0, "Settings")
 	tick.set(&"threaded", false)
 	_reach(0, "SimThread")
+	# Off, then on again: saved on.
+	_press(0, "SimThread")
 	_press(0, "SimThread")
 	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On (after reload)"), "saved on, the game on one thread (not started yet, or its start given up): %s" % _text_of("SimThread"))
 	check(SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it")
@@ -2319,7 +2322,7 @@ func test_a_simulation_thread_that_would_not_start_says_so() -> void:
 	tick.set(&"threaded", false)
 	tick.set(&"thread", late)
 	_settings()
-	_press(0, "SimThread")
+	# On by default (nothing saved).
 	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On (would not start)"), "saved on, the start given up: %s" % _text_of("SimThread"))
 	_press(0, "SimThread")
 	check(_text_of("SimThread").ends_with("Simulation thread (experimental): Off"), "saved off: no note: %s" % _text_of("SimThread"))

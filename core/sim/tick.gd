@@ -28,7 +28,7 @@ extends Node
 ## the list `tests/core/test_tick_thread_guard.gd` counts. Off (the default), no thread is ever made.
 ##
 ## **The threaded mode** (`threaded`, perf plan T4-11j; core/sim/README.md, "The tick's thread"): the
-## machine's "Simulation thread" setting (`SimThreadSetting`, off by default; on the web its start
+## machine's "Simulation thread" setting (`SimThreadSetting`, on by default since 2026-12-14; on the web its start
 ## is bounded), read once as the game starts. Each physics step (`step_physics`) first waits for the tick whose steps
 ## ran beside the last drawn frame and closes it (`settle`), then opens the next and hands its steps
 ## to the tick's own thread, and returns: the frame is drawn while they run, from the views as the

@@ -107,7 +107,8 @@ func drawn_at() -> Vector2:
 ## scene (the editor's, tools/prop_stand_in.gd) both draw with, so the editor shows what the game
 ## draws.
 func dress(sprite: Sprite2D) -> void:
-	sprite.texture = texture
+	# From the shared pages when it is on them (the same pixels; bodies of any kind batch).
+	sprite.texture = TexturePage.shared_of(texture)
 	sprite.hframes = maxi(frames, 1)
 	sprite.frame = rest_frame()
 	sprite.centered = true

@@ -115,6 +115,7 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 ## A piece that is drawn is drawn and baked as `later` reaches it (`_lay_later`).
 func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void:
 	MirroredArtScript.place(layout_root)
+	share_decals(layout_root)
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
 	if room == null or not drawn_again(room, layout_root):
 		_baked(room, layout_root, bake.bake(layout_root))
@@ -129,6 +130,32 @@ func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void
 		(_pieces_of[key] as Dictionary)[number] = box
 		later.ahead(number, box, prepare.bind(room, mirror, key))
 		later.want(box, _lay_later.bind(room, layout_root), _drawing_ready.bind(room, mirror, key))
+
+
+## A laid piece's decals (rubble, skulls, a sarcophagus: plain sprites of its layout drawn among the
+## bodies) drawn from the shared pages (core/base/texture_page.gd, "The shared pages"; the drawing
+## audit's follow-up, 2026-12-14), so they batch with the bodies and props beside them. The same pixels
+## in the same rect. Left as they are: the `Floor` (baked), a sprite with a material (a shader may read
+## its UVs), a region of its picture or its picture repeated, and art on no shared page. Returns how
+## many were changed.
+static func share_decals(layout_root: Node) -> int:
+	var changed: int = 0
+	var stack: Array[Node] = [layout_root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for child: Node in node.get_children():
+			if child.name != &"Floor" or node != layout_root:
+				stack.append(child)
+		var sprite := node as Sprite2D
+		if sprite == null or sprite.material != null or sprite.region_enabled or not TexturePage.is_shared(sprite.texture):
+			continue
+		if sprite.texture_repeat == CanvasItem.TEXTURE_REPEAT_ENABLED or sprite.texture_repeat == CanvasItem.TEXTURE_REPEAT_MIRROR:
+			continue
+		var region: Texture2D = TexturePage.shared_of(sprite.texture)
+		if region != sprite.texture:
+			sprite.texture = region
+			changed += 1
+	return changed
 
 
 ## Start drawing `room`'s ground mirrored by `mirror` (its `_key` `key`) on a worker thread, unless it

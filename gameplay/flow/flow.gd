@@ -166,6 +166,7 @@ const DefaultWizardScene: PackedScene = preload("res://content/wizard/base/wizar
 const IntroScript := preload("res://gameplay/flow/intro.gd")
 const LoadingScript := preload("res://core/loading/loading.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const SharedPageTaskScript := preload("res://core/loading/shared_page_task.gd")
 const LoadTask := preload("res://core/loading/load_task.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
@@ -1032,6 +1033,8 @@ func play_tasks() -> Array[LoadTask]:
 	var tasks: Array[LoadTask] = []
 	if not ShaderWarmupScript.warmed:
 		tasks.append(ShaderWarmupScript.new())
+	if not SharedPageTaskScript.built:
+		tasks.append(SharedPageTaskScript.new())
 	return tasks
 
 

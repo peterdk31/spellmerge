@@ -216,6 +216,8 @@ var _no_path: PackedVector3Array = PackedVector3Array()
 ## view's part of the world this frame (x0, y0, x1, y1).
 var _views: Array[Viewport] = []
 var _readers: Dictionary = {}
+## The materials that read the grid's texture but are drawn in no view (`takes_grid`, by name).
+var _grid_takers: Dictionary = {}
 var _view_boxes: PackedVector4Array = PackedVector4Array()
 ## The room tints held (`set_room_tints`, MAX_TINTS long, made once), those handed to the apply pass
 ## (the ones reaching a view), how many were handed (-1: hand them again) and the views they were
@@ -539,6 +541,9 @@ func _each_reader(uniform: StringName, value: Variant) -> void:
 	_set_apply(uniform, value)
 	for key: StringName in _readers:
 		ViewReadersScript.set_uniform(_readers[key] as ShaderMaterial, uniform, value)
+	if uniform == GRID_TEXTURE:
+		for key: StringName in _grid_takers:
+			(_grid_takers[key] as ShaderMaterial).set_shader_parameter(uniform, value)
 
 
 ## The grid's cell from now on (world px each way; LightGrid.CELLS the choices: a coarser grid is
@@ -618,6 +623,18 @@ func read_by(key: StringName, material: ShaderMaterial, under: Node = null) -> v
 	readers.watch(material, get_tree() if is_inside_tree() else null, under)
 	_bind(material)
 	_use_readers()
+
+
+## `material` reads the grid's texture (`light_grid.gdshaderinc`) but is drawn in no view, so it takes
+## no view's copy (the mists' half-resolution pass, `mist_density.gdshader`, which finds its view's grid
+## itself): it is given the grid's texture from now on and whenever the grid grows, under `key` (null:
+## none).
+func takes_grid(key: StringName, material: ShaderMaterial) -> void:
+	if material == null:
+		_grid_takers.erase(key)
+		return
+	_grid_takers[key] = material
+	material.set_shader_parameter(GRID_TEXTURE, grid.texture)
 
 
 ## `read_by` of each of `keys` with the material at its place in `materials`, the tree walked once

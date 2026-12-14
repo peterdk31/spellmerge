@@ -223,7 +223,7 @@ func test_a_room_laid_away_from_the_origin_and_mirrored_has_its_mist_where_it_st
 		return
 	check_equal(mist.position, place, "the mist lies at the room's place")
 	check_equal(mist.room_origin, place, "its origin the room's")
-	check_equal((mist.material as ShaderMaterial).get_shader_parameter(&"origin"), place, "and the shader reads its mask from there")
+	check_equal(mist.density.get_shader_parameter(&"origin"), place, "and the shader reads its mask from there")
 	var size: Vector2 = room.places().size
 	var shape: PieceShape = PieceShape.of_room(room, PieceShape.MIRROR_X | PieceShape.MIRROR_Y)
 	var mirrored: Image = MistMaskScript.build(size, shape.walls, shape.holes, true)
@@ -367,18 +367,20 @@ func test_the_mist_lies_under_the_bodies_over_the_floor_and_under_the_light() ->
 
 func test_the_shader_is_warmed_and_its_numbers_are_the_scripts() -> void:
 	check(WarmupScript.shaders().has(MistScript.SHADER), "the mist's shader is warmed (the spectacle wants it)")
-	# How thick it is is worked out in an include, where it is drawn (the one pass: no pass of its own).
+	check(WarmupScript.shaders().has(MistScript.DENSITY_SHADER), "and its half-resolution pass's")
+	# How thick it is is worked out in an include, in the half-resolution pass, and lit there.
 	var density: String = (load("res://gameplay/feel/mist_density.gdshaderinc") as ShaderInclude).code
-	var code: String = MistScript.SHADER.code + density
-	check(MistScript.SHADER.code.contains("#include \"res://gameplay/feel/mist_density.gdshaderinc\""), "the mist works out how thick it is")
+	var code: String = MistScript.DENSITY_SHADER.code + density
+	check(MistScript.DENSITY_SHADER.code.contains("#include \"res://gameplay/feel/mist_density.gdshaderinc\""), "the mist works out how thick it is")
 	check(density.contains("#include \"res://gameplay/feel/stir.gdshaderinc\""), "it reads the world's stirs")
-	check(code.contains("view_light(art_centre(world))"), "it reads the light grid under each art pixel, as the apply rect does (ART3)")
+	check(code.contains("grid_light_in(mist_grid_at, mist_grid_cells, art_centre(world))"), "it reads the light grid under each art pixel, as the apply rect does (ART3)")
+	check(not MistScript.SHADER.code.contains("mist_density(") and MistScript.SHADER.code.contains("filter_linear"), "the rect only reads the targets back, softly")
 	check(density.contains("vec2 p = art_centre(world);"), "and is worked out an art pixel at a time")
 	var apply: String = FileAccess.get_file_as_string("res://gameplay/feel/light_apply.gdshader")
 	check(apply.contains("vec2 at = art_centre(world_at);"), "the apply rect lights an art pixel at a time too")
 	for pair: Array in [["STIR_SHOT_PIXELS", MistScript.STIR_SHOT_PIXELS], ["STIR_BLAST_PIXELS", MistScript.STIR_BLAST_PIXELS], ["STIR_THIN", MistScript.STIR_THIN], ["PART_PIXELS", MistScript.PART_PIXELS], ["PART_THIN", MistScript.PART_THIN], ["THICKEST_DRAWN", MistScript.THICKEST_DRAWN]]:
 		check(code.contains("const float %s = %s;" % [pair[0], String.num(pair[1] as float, 1) if fmod(pair[1] as float, 1.0) == 0.0 else str(pair[1])]), "the shader's %s is the script's" % pair[0])
-	var shading := _mist().material as ShaderMaterial
+	var shading: ShaderMaterial = _mist().density
 	check_equal(shading.get_shader_parameter(&"bright_from"), SpellLightScript.BRIGHT_FROM, "brought out at the floor's bright step")
 
 
@@ -387,7 +389,7 @@ func test_the_stirs_and_the_bodies_are_handed_to_it() -> void:
 	var stirs := StirsScript.new()
 	stirs.blast(Vector2(100, 80), 16.0, 0.0)
 	mist.step(0.0, PackedVector2Array([Vector2(60, 80)]), 1, stirs.version, stirs.hand_to)
-	var shading := mist.material as ShaderMaterial
+	var shading: ShaderMaterial = mist.density
 	check(shading.get_shader_parameter(&"stir_field") == stirs.texture, "the stirs' wake handed over")
 	check((shading.get_shader_parameter(&"stir_strength") as PackedFloat32Array)[0] > 0.0, "and the blast")
 	check(mist.parting.live_cells() > 0, "the feet handed over part it")
@@ -464,7 +466,7 @@ func test_a_room_names_feel_its_mist_drawn_only_with_spell_light() -> void:
 	check(children.find(mist) > children.find(spectacle.marks), "still over the marks made again")
 	for frame in 10:
 		feel._process(FRAME)
-	check((mist.material as ShaderMaterial).get_shader_parameter(&"stir_field") == spectacle.stirs.texture, "Feel's stirs handed over")
+	check(mist.density.get_shader_parameter(&"stir_field") == spectacle.stirs.texture, "Feel's stirs handed over")
 	spectacle.hand_bodies(PackedVector2Array([room.places().size * 0.5]), 1)
 	spectacle.step(1.0)
 	check(mist.parting.live_cells() > 0, "the bodies handed to the spectacle part it")

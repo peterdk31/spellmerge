@@ -108,6 +108,10 @@ var _pulse_rows: CarrierPulse = null
 var _portal_rows: CarrierPortal = null
 ## The copy `poses` is while detached (made once).
 var _poses_seen: StaffPosesSeen = null
+## The back view (perf plan T4-11l, the Tick's threaded mode): a detached view of the same runtime that
+## the tick's thread fills at its steps' end (`hand_back`), whose members this one trades with at the
+## close (`trade`). Readers keep this object; only what it holds changes. Made at its first use.
+var _back: SpellsView = null
 
 
 func _init(runtime: SpellRuntime = null) -> void:
@@ -151,6 +155,8 @@ func link() -> void:
 	_profiles_at = -1
 	if _poses_seen != null:
 		_poses_seen.forget_lists()
+	if _back != null:
+		_back.link()
 	if detached:
 		return
 	for name in SIM:
@@ -186,6 +192,7 @@ func attach() -> void:
 	if _rt == null:
 		return
 	detached = false
+	_back = null
 	link()
 
 
@@ -225,6 +232,94 @@ func hand() -> void:
 	_move_goal.clear()
 	_move_goal.append_array(_rt._moves.move_goal)
 	_hand_wound()
+
+
+## The back view takes the runtime as it is now (perf plan T4-11l: the tick's thread, at its steps'
+## end; `SpellRuntime.hand_back_views`): `hand`, into the back view, made detached at its first use.
+## Nothing for an attached view.
+func hand_back() -> void:
+	if not detached or _rt == null:
+		return
+	if _back == null:
+		_back = SpellsView.new(_rt)
+		_back.detach()
+	else:
+		_back.hand()
+
+
+## The back view written by `hand_back` is put in front (the close, on the main thread with the
+## tick's thread parked): every member the hand-over fills trades places with the back view's, so
+## this object holds the new tick and the back one the last (which its next `hand` overwrites, its
+## spells by tag and its animations' lists by their own counters). Nothing is copied. With no back
+## view yet, a hand-over.
+func trade() -> void:
+	if _back == null or not detached:
+		hand()
+		return
+	var b: SpellsView = _back
+	var held_poses: StaffPoses = poses
+	poses = b.poses
+	b.poses = held_poses
+	var cooldown: PackedFloat32Array = _cooldown
+	_cooldown = b._cooldown
+	b._cooldown = cooldown
+	var wind_due: PackedFloat64Array = _wind_due
+	_wind_due = b._wind_due
+	b._wind_due = wind_due
+	var cursor: PackedInt32Array = _cursor
+	_cursor = b._cursor
+	b._cursor = cursor
+	var installed: Array[CompiledStaff] = _installed
+	_installed = b._installed
+	b._installed = installed
+	var aim_origin: PackedVector2Array = _aim_origin
+	_aim_origin = b._aim_origin
+	b._aim_origin = aim_origin
+	var aim_dir: PackedVector2Array = _aim_dir
+	_aim_dir = b._aim_dir
+	b._aim_dir = aim_dir
+	var aim_seen: PackedByteArray = _aim_seen
+	_aim_seen = b._aim_seen
+	b._aim_seen = aim_seen
+	var profiles: Dictionary = _profiles
+	_profiles = b._profiles
+	b._profiles = profiles
+	var profiles_at: int = _profiles_at
+	_profiles_at = b._profiles_at
+	b._profiles_at = profiles_at
+	var beams: BeamView = _beams
+	_beams = b._beams
+	b._beams = beams
+	var swings: SwingView = _swings
+	_swings = b._swings
+	b._swings = swings
+	var pulses: PulseView = _pulses
+	_pulses = b._pulses
+	b._pulses = pulses
+	var portals: PortalView = _portals
+	_portals = b._portals
+	b._portals = portals
+	var stand_ins: StandInView = _stand_ins
+	_stand_ins = b._stand_ins
+	b._stand_ins = stand_ins
+	var wound: int = _wound
+	_wound = b._wound
+	b._wound = wound
+	var wound_tag: PackedInt64Array = _wound_tag
+	_wound_tag = b._wound_tag
+	b._wound_tag = wound_tag
+	var wound_landing: PackedVector3Array = _wound_landing
+	_wound_landing = b._wound_landing
+	b._wound_landing = wound_landing
+	var wound_pass: PackedFloat32Array = _wound_pass
+	_wound_pass = b._wound_pass
+	b._wound_pass = wound_pass
+	var move_goal: PackedVector2Array = _move_goal
+	_move_goal = b._move_goal
+	b._move_goal = move_goal
+	var poses_seen: StaffPosesSeen = _poses_seen
+	_poses_seen = b._poses_seen
+	b._poses_seen = poses_seen
 
 
 ## The lanes' body (see the class doc): a row for each staff winding a cast that has a pass or a

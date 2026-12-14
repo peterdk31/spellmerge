@@ -650,13 +650,20 @@ func steps(delta: float) -> void:
 	_steps_end()
 
 
-## The bodies' back rows, written at the end of the steps' loop (`_step_areas`: on the tick's thread in
+## The views' back buffers (the areas' that have them, `SimArea.hands_back`) and the bodies' back
+## rows, written at the end of the steps' loop (`_step_areas`: on the tick's thread in
 ## the threaded mode) once every area stepped (perf plan T4-11l, `Actor.write_back_views`): the close then swaps them in
-## (`_hand_views`) instead of copying every body on the main thread. Only with `rows_on_steps`.
+## (`_hand_views`) instead of copying them on the main thread. Only with `rows_on_steps`.
 func _write_back_rows() -> void:
 	if not rows_on_steps or actors == null or actors.view == null or not actors.view.detached:
 		return
 	var since: int = _profile_now()
+	for area: SimArea in _handing:
+		if area.hand_back.is_valid() and area.node != null and is_instance_valid(area.node):
+			# Only around the back buffer's own writer: R3's check stays on for everything else.
+			SimDoors.writing_back = true
+			area.hand_back.call()
+			SimDoors.writing_back = false
 	_back_count = Actor.write_back_views(actors, _back_ids, actors.open_ids(_back_ids), _back_bodies)
 	back_rows_usec += _profile_now() - since
 	_rows_written_back = true
@@ -801,7 +808,11 @@ func _hand_views() -> void:
 	for i in _handing.size():
 		var area: SimArea = _handing[i]
 		if area.node != null and is_instance_valid(area.node):
-			area.hand_views.call()
+			# Back buffers written at the steps' end are traded in front, nothing copied (T4-11l).
+			if _rows_written_back and area.trade_views.is_valid():
+				area.trade_views.call()
+			else:
+				area.hand_views.call()
 		at = _hand_part(i, at)
 	if actors != null:
 		if actors.view != null and actors.view.detached:

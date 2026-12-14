@@ -62,6 +62,9 @@ var fresh_otherwise: String = ""
 var take_rules: Callable = Callable()
 ## Hands the views what they read of the area at a tick's end (no arguments), or invalid for none.
 var hand_views: Callable = Callable()
+## The back buffers' writer and their trade (`hands_back`), or none.
+var hand_back: Callable = Callable()
+var trade_views: Callable = Callable()
 ## Detaches the area's views (no arguments: `Tick.detach_views`), or invalid for an area with none.
 var detach_views: Callable = Callable()
 
@@ -115,6 +118,15 @@ func takes_rules(call: Callable) -> SimArea:
 ## A tick's end calls `call`: the area hands the views what they read of it.
 func hands_views(call: Callable) -> SimArea:
 	hand_views = call
+	return self
+
+
+## The area's views have back buffers (perf plan T4-11l, the Tick's threaded mode): `write` fills them
+## at the steps' end, on the tick's thread (`Tick._write_back_rows`), and `trade` puts them in front
+## at the close in place of `hand_views` (the main thread, the tick's thread parked).
+func hands_back(write: Callable, trade: Callable) -> SimArea:
+	hand_back = write
+	trade_views = trade
 	return self
 
 

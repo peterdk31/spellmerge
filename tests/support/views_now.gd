@@ -27,8 +27,9 @@ const BODY_ANSWERS: Array[StringName] = [&"place_seen", &"is_down", &"is_downed"
 		&"possess_bars"]
 const BODY_MEMBERS: Array[StringName] = [&"aim", &"velocity", &"intent_move", &"size", &"spawn_style", &"health", &"max_health", &"staff_current", &"staff",
 		&"mana", &"max_mana", &"phase"]
-## Members of a view object never compared: its links to what it is the view of, and its switch.
-const LINKS: Array[StringName] = [&"_table", &"_rt", &"_pm", &"_grid", &"_combat", &"_body", &"_of", &"detached", &"_beam_rows", &"_swing_rows",
+## Members of a view object never compared: its links to what it is the view of, its switch, and its
+## back buffer (`SpellsView._back`, perf plan T4-11l: the next tick's, which no frame reads).
+const LINKS: Array[StringName] = [&"_back", &"_table", &"_rt", &"_pm", &"_grid", &"_combat", &"_body", &"_of", &"detached", &"_beam_rows", &"_swing_rows",
 		&"_pulse_rows", &"_portal_rows", &"_poses_seen", &"_profiles_at", &"_wound_tag", &"_wound_landing", &"_wound_pass", &"poses"]
 
 

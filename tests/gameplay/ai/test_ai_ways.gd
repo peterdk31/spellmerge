@@ -148,7 +148,9 @@ func _chase(holes: Array[Rect2], mite_at: Vector2, wizard_at: Vector2) -> String
 		if mite.is_falling():
 			return "%s to %s fell at %s" % [mite_at, wizard_at, mite.global_position]
 		closest = minf(closest, mite.global_position.distance_to(wizard.global_position))
-		if closest <= REACH:
+		# In its reach: it touches, or it winds up its swing at the wizard (the brain winds up only
+		# where the swing reaches, `AIBrain.reaches`: from up to its arc's length off).
+		if closest <= REACH or Fixture.ai(mite).state == AIController.State.WINDUP:
 			return ""
 	return "%s to %s held at %s after %.0f s (%.0f px off)" % [mite_at, wizard_at, mite.global_position, seconds, closest]
 

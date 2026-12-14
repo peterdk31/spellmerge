@@ -751,6 +751,9 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	for problem in contents.problems:
 		push_warning("Flow: the room's bodies: %s" % problem)
 	world = new_world
+	# The bodies a step stands in it join it from the tick's own thread too: its transform kept for
+	# them from the start (`Actor.keep_play_parent`), so none asks the main thread and waits a frame.
+	Actor.keep_play_parent(new_world)
 	room_id = room.id
 	state = State.RUNNING
 	_show_world(new_world)

@@ -738,6 +738,9 @@ func close() -> void:
 		_hand_views()
 	if (_stopped or _held) and _ticks_frames:
 		frames.stood()
+	# The play parents' transforms the tick's thread reads in its next steps (`Actor.parent_xform_now`),
+	# taken after this close's tree changes and layings.
+	Actor.keep_play_parents()
 	# A tick held or stopped without steps: what it told is heard now.
 	ViewLater.run()
 	if timed:

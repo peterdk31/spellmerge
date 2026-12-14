@@ -259,8 +259,12 @@ func test_a_frame_allocates_nothing() -> void:
 	var cell: int = cover.layout.cell_of(Vector2(200, 200))
 	cover.show_state(cell, 1)
 	cover.show_state(cell, 0)
-	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
-	for frame in 200:
+	var objects: float = 0.0
+	for frame in 202:
+		# Counted from the third frame: the first two fill what is made once (the times' upload's
+		# images, first handed over in them now that a walk of the same cells waits: `Cover._times_due`).
+		if frame == 2:
+			objects = Performance.get_monitor(Performance.OBJECT_COUNT)
 		for id in 48:
 			var body := table.node_of(id) as Node2D
 			Actor.set_place_of(body, body.global_position + Vector2(0.5, 0.25))

@@ -4,7 +4,9 @@
 // `GroundKernel.cover_walk`: the ground cover's cells walked by the bodies near it (the run's frame,
 // 2026-12-14), `Cover.gd_walk_bodies` (gameplay/feel/cover.gd, the reference and the fallback) in one
 // call: each body in reach of the layout's cells, each foot of its footprint on a covered cell, that
-// cell's time (`_times`' first channel) set to Feel's clock. View only: the image's pixels are read and
+// cell's time (`_times`' first channel) set to Feel's clock, each cell once a walk; how many cells it
+// walked, and how many of them the last walk (at `prev`) did not, so the view hands the times over
+// only when what it walks changed (`Cover._times_due`). View only: the image's pixels are read and
 // written by the engine's own `get_pixel` and `set_pixel`, as the GDScript does, so the bytes are the
 // same (tests/gameplay/feel/test_native_feel.gd compares them). Main thread, one call, nothing kept.
 
@@ -17,19 +19,24 @@
 
 using namespace godot;
 
-int64_t GroundKernel::cover_walk(const PackedVector2Array &bodies, int64_t start, int64_t count, double now, const Vector2 &low, const Vector2 &high,
-		const PackedVector2Array &footprint, const PackedByteArray &cells, int64_t columns, int64_t rows, const Vector2 &origin, double cell,
-		Object *times_object) const {
+Vector2i GroundKernel::cover_walk(const PackedVector2Array &bodies, int64_t start, int64_t count, double now, double prev, const Vector2 &low,
+		const Vector2 &high, const PackedVector2Array &footprint, const PackedByteArray &cells, int64_t columns, int64_t rows, const Vector2 &origin,
+		double cell, Object *times_object) const {
+	const Vector2i refused(-1, -1);
 	Image *times = Object::cast_to<Image>(times_object);
-	ERR_FAIL_NULL_V_MSG(times, -1, "GroundKernel.cover_walk: no image");
-	ERR_FAIL_COND_V_MSG(start < 0 || count < 0 || start + count > bodies.size(), -1, "GroundKernel.cover_walk: the bodies are fewer than start + count");
-	ERR_FAIL_COND_V_MSG(columns <= 0 || rows <= 0 || cells.size() < columns * rows || times->get_width() < columns || times->get_height() < rows, -1,
+	ERR_FAIL_NULL_V_MSG(times, refused, "GroundKernel.cover_walk: no image");
+	ERR_FAIL_COND_V_MSG(start < 0 || count < 0 || start + count > bodies.size(), refused, "GroundKernel.cover_walk: the bodies are fewer than start + count");
+	ERR_FAIL_COND_V_MSG(columns <= 0 || rows <= 0 || cells.size() < columns * rows || times->get_width() < columns || times->get_height() < rows, refused,
 			"GroundKernel.cover_walk: the cells or the image are smaller than columns * rows");
+	// The times as the image keeps them (single precision): this walk's, and the last walk's.
+	const float now_kept = (float)now;
+	const float prev_kept = (float)prev;
 	const Vector2 *body_at = bodies.ptr();
 	const Vector2 *feet = footprint.ptr();
 	const int64_t n_feet = footprint.size();
 	const uint8_t *covered = cells.ptr();
-	int64_t walked = 0;
+	int32_t walked = 0;
+	int32_t fresh = 0;
 	for (int64_t at = start; at < start + count; at++) {
 		const Vector2 body = body_at[at];
 		// Its footprint wholly off the cells: passed by with one test.
@@ -51,10 +58,18 @@ int64_t GroundKernel::cover_walk(const PackedVector2Array &bodies, int64_t start
 				continue;
 			}
 			Color time = times->get_pixel((int32_t)x, (int32_t)y);
-			time.r = (float)now;
+			if (time.r == now_kept) {
+				// Walked already in this walk.
+				continue;
+			}
+			if (time.r != prev_kept) {
+				// Not walked in the last walk either: newly walked.
+				fresh++;
+			}
+			walked++;
+			time.r = now_kept;
 			times->set_pixel((int32_t)x, (int32_t)y, time);
-			walked = 1;
 		}
 	}
-	return walked;
+	return Vector2i(walked, fresh);
 }

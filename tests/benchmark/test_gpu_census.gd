@@ -26,15 +26,21 @@ const RUN_FLAT_FILL_MOST: float = 0.01
 const RUN_UPLOAD_BYTES_MOST: float = 256.0 * 1024.0
 ## The video memory a run's render targets hold (the owner's "cut it" of 2026-12-13): the floors'
 ## bakes of the pieces near the picture alone (`GroundLayout.keep_near`), and one cached panel's
-## picture a seat shown (`CachedView` lets a hidden one's go). Measured on MEMORY_SEED's crypt map:
-## 118.7 MB (111.5 of bakes, 7.0 of a panel); 142.1 with every laid piece's bake kept, and 21 MB
-## more with the three hidden panels' pictures kept, as before the cut.
-const RUN_TARGETS_HELD_MOST_MB: float = 128.0
+## picture a seat shown (`CachedView` lets a hidden one's go). Measured on MEMORY_SEED's crypt map
+## once the pieces' looks are done (2026-12-14): 171.6 MB (164.4 of bakes, 7.0 of a panel), and
+## 227.5 MB with every laid piece's bake kept (no `keep_near`), counted the same way. It was
+## first counted at the 40th frame with the looks still being drawn (118.7 MB, the limit 128 then),
+## which a loaded machine reached later, holding more: the count followed the machine's speed.
+const RUN_TARGETS_HELD_MOST_MB: float = 176.0
 const RUN_PANEL_PICTURES_MOST_MB: float = 7.1
 ## The crypt map the memory is measured on (shot_laid_pieces.gd's).
 const MEMORY_SEED: int = 1
 ## The frames drawn counted from, in place of the engine's (none headless).
 const DRAWN_FROM: int = 1000
+## The frames a run's start waits at most for the pieces' looks to be done before the memory is
+## counted, and the frames counted after none waits (the last bakes shown, the far ones let go).
+const SETTLE_FRAMES_MOST: int = 600
+const SETTLE_AFTER_DONE: int = 3
 
 var flow: FlowScript
 var tick: TickScript
@@ -148,6 +154,17 @@ func test_a_runs_start_holds_little_video_memory() -> void:
 		await process_frame
 		# Headless counts no frame drawn: the bakes are shown as a drawn frame would show them.
 		bake.step(DRAWN_FROM + frame)
+	# The pieces' looks done (`LaidLooks` does a frame's far jobs within a time budget, so a loaded
+	# machine is still drawing them at the 40th frame, and a bake not yet shown is not let go): frames
+	# with no tick until no job waits, then a few more for the last bakes to show and the far ones to go.
+	var settle: int = 0
+	var after_done: int = 0
+	while settle < SETTLE_FRAMES_MOST and after_done < SETTLE_AFTER_DONE:
+		await process_frame
+		bake.step(DRAWN_FROM + 40 + settle)
+		settle += 1
+		after_done = after_done + 1 if ground.later == null or ground.later.waiting() == 0 else 0
+	check(after_done >= SETTLE_AFTER_DONE, "the pieces' looks are done within %d frames" % SETTLE_FRAMES_MOST)
 	var census: Dictionary = GpuCensusScript.report(root.get_tree(), "run start memory", 1)
 	var held: Dictionary = census[&"targets_held"]
 	check(float(census[&"targets_held_mb"]) <= RUN_TARGETS_HELD_MOST_MB, "the render targets hold at most %.0f MB (%.1f: %s)" % [RUN_TARGETS_HELD_MOST_MB, float(census[&"targets_held_mb"]), str(held)])

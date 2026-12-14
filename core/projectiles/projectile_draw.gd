@@ -16,7 +16,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 ## Not state (core/sim/README.md): the manager and its view of the shots, the job this one calls
 ## and the arrays it works on, each an alias (shared, never a copy) linked by `link`: the view's
 ## for a name in `ShotView.SIM` and for `_solids`, else the manager's own.
-const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_look_light_intensity", &"_look_light_reach", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_light_rows", &"_light_counts", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_body_exact", &"_draw_out", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
+const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_body_exact", &"_draw_out", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
 ## Of DERIVED, the members this job keeps itself (`link` takes the rest from the manager): the
 ## manager's native kernel that took the sparks' numbers (`_spark_kernel`), one that refused them,
 ## and the arrays the sparks are rolled from (SPARK_ARRAYS).
@@ -43,8 +43,6 @@ var _ramp: PackedInt32Array
 var _tag: PackedInt64Array
 var _motion: PackedByteArray
 var _body: PackedByteArray
-var _look_light_intensity: PackedFloat32Array
-var _look_light_reach: PackedFloat32Array
 var _seq: PackedInt64Array
 var _drawn_seq: PackedInt64Array
 var _drawn_radius: PackedFloat32Array
@@ -64,8 +62,6 @@ var _nodes: Array[MultiMeshInstance2D]
 var _rooms: PackedInt32Array
 var _buffers: Array[PackedFloat32Array]
 var _mirrors: Array[MultiMesh]
-var _light_rows: Array[PackedFloat32Array]
-var _light_counts: PackedInt32Array
 var _still_views: Array[StillShotView]
 var _draw_regions: Manager.DrawRegionsScript
 var _no_rows: PackedFloat32Array
@@ -127,10 +123,6 @@ func update_draw(fraction: float = -1.0) -> void:
 	if not view.detached:
 		pm._catch_up_batches()
 	pm.spark_birth_count = 0
-	# Last frame's rows let go before this frame's are written (no copy of a buffer still held).
-	for batch in _light_rows.size():
-		_light_rows[batch] = _no_rows
-		_light_counts[batch] = 0
 	if pm._draw_node == null:
 		pm.drawn = 0
 		pm._end_count = 0
@@ -204,12 +196,6 @@ func update_draw(fraction: float = -1.0) -> void:
 		multimesh.visible_instance_count = 0 if by_room else out
 		if mirror != null:
 			mirror.visible_instance_count = out
-		if view.light_rows_wanted:
-			if _light_rows.size() < batches:
-				_light_rows.resize(batches)
-				_light_counts.resize(batches)
-			_light_rows[batch] = rows
-			_light_counts[batch] = out
 	var shots_out: int = _draw_out[Manager.DRAW_SHOTS]
 	pm.drawn_enemy = _draw_out[Manager.DRAW_ENEMY]
 	pm.drawn = shots_out
@@ -397,9 +383,6 @@ func _draw_shots(fraction: float) -> void:
 		var row: int = _draw_out[Manager.DRAW_OUT_FIRST + batch] * Manager.DRAW_STRIDE
 		var buffer: PackedFloat32Array = _buffers[batch]
 		_write_head(buffer, row, at, flags, look_data, _core[slot], _pos[slot] - _prev[slot])
-		# Its light multipliers in the row's free floats (written inline: a call per shot costs).
-		buffer[row + Manager.LIGHT_REACH_FLOAT] = _look_light_reach[slot]
-		buffer[row + Manager.LIGHT_INTENSITY_FLOAT] = _look_light_intensity[slot]
 		_draw_out[Manager.DRAW_OUT_FIRST + batch] += 1
 		if pm.tail_births_on:
 			_lay_tail(slot, at)
@@ -611,15 +594,10 @@ func _write_stones(buffer: PackedFloat32Array, out: int, slot: int, dir: Vector2
 	var code: float = still_code(view.sim_time - _born[slot], _life[slot])
 	# Its body to the world (`ProjectileManager._kind_of`).
 	var kind: int = Manager.KIND_RUNE if (_flags[slot] & Manager.F_QUAD) != 0 else Manager.KIND_BOLT
-	var light_reach: float = _look_light_reach[slot]
-	var light_intensity: float = _look_light_intensity[slot]
 	# A batch holds the cap at most: stones past it are not drawn.
 	for n in mini(stones, buffer.size() / Manager.DRAW_STRIDE - out):
 		var i: int = out * Manager.DRAW_STRIDE
 		_write_quad(buffer, i, dir, size, at + step * n, look_data, _core[slot], kind, 0.0, code)
-		# Its light multipliers in the row's free floats (written inline: a call per shot costs).
-		buffer[i + Manager.LIGHT_REACH_FLOAT] = light_reach
-		buffer[i + Manager.LIGHT_INTENSITY_FLOAT] = light_intensity
 		out += 1
 	return out
 

@@ -8,7 +8,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_pierce", &"_tag", &"_motion", &"_body", &"_look_light_intensity", &"_look_light_reach", &"_carrier_card_ids", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_bounce", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_trail", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_freeze", &"_stick", &"_stuck_to", &"_caster_slot", &"_caster_at", &"_state", &"_own_head", &"_own_tail", &"_own_prev", &"_own_next", &"_alive", &"_free_slots", &"_owned", &"_room_grid", &"_core", &"_look", &"_born", &"_skip_on", &"_skip_near"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_pierce", &"_tag", &"_motion", &"_body", &"_carrier_card_ids", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_bounce", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_trail", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_freeze", &"_stick", &"_stuck_to", &"_caster_slot", &"_caster_at", &"_state", &"_own_head", &"_own_tail", &"_own_prev", &"_own_next", &"_alive", &"_free_slots", &"_owned", &"_room_grid", &"_core", &"_look", &"_born", &"_skip_on", &"_skip_near"]
 
 var pm: Manager = null
 var _job_hits: ProjectileHits = null
@@ -28,8 +28,6 @@ var _pierce: PackedInt32Array
 var _tag: PackedInt64Array
 var _motion: PackedByteArray
 var _body: PackedByteArray
-var _look_light_intensity: PackedFloat32Array
-var _look_light_reach: PackedFloat32Array
 var _carrier_card_ids: Array[StringName]
 var _orbit_centre: PackedVector2Array
 var _turn: PackedFloat32Array
@@ -137,8 +135,6 @@ func _write_row(slot: int, caster: int, origin: Vector2, velocity: Vector2, life
 	_vel[slot] = velocity if motion == Manager.MOTION_STRAIGHT else Vector2.ZERO
 	_motion[slot] = motion
 	_body[slot] = 0
-	_look_light_intensity[slot] = 1.0
-	_look_light_reach[slot] = 1.0
 	_carrier_card_ids[slot] = &""
 	_turn[slot] = 0.0
 	_home_at[slot] = Vector2.INF

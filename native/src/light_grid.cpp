@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Grid lighting in native code (gameplay/feel/light_grid.gd; the owner's decision of 2026-11-21):
-// LightKernel's `light_grid_rows`, `light_grid_beam` and `light_grid_bake` do what LightGrid's
-// `add_rows`, `add_beam` and `bake` do in GDScript, on the grid's own arrays in place, to the bit
+// LightKernel's `light_grid_rows` and `light_grid_bake` do what LightGrid's
+// `add_rows` and `bake` do in GDScript, on the grid's own arrays in place, to the bit
 // (tests/gameplay/feel/test_light_grid.gd compares them byte for byte). A GDScript `float` is a
 // double here and a Vector2, Vector3, Vector4 or Color is single precision (as `glow`, a Vector3,
 // and the blocking's points, Vector2s, are there); a packed float32 array's element is read as a
@@ -35,7 +35,6 @@
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
-#include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/packed_vector4_array.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector4.hpp>
@@ -49,10 +48,8 @@ namespace {
 
 // LightGrid's constants (checked against the script's by `check_light_grid`).
 constexpr int64_t LG_STRIDE = 16;
-constexpr int64_t LG_ROWS_SHOT = 0, LG_ROWS_RUNE = 1, LG_ROWS_FLASH = 2, LG_ROWS_SPOT = 3, LG_ROWS_CUE = 4;
-constexpr double LG_SHOT_STRENGTH = 0.9, LG_RUNE_STRENGTH = 0.55, LG_SHOT_REACH = 26.0, LG_SHOT_REACH_ZOOM = 6.0;
-constexpr double LG_SPECK_REACH = 14.0, LG_RUNE_REACH = 1.5, LG_FLASH_FROM = 0.02, LG_FLASH_SPAN = 0.42;
-constexpr double LG_SPOT_RATE = 7.0, LG_HF_LIVE = 1.0;
+constexpr int64_t LG_ROWS_FLASH = 0, LG_ROWS_SPOT = 1, LG_ROWS_CUE = 2;
+constexpr double LG_FLASH_FROM = 0.02, LG_FLASH_SPAN = 0.42, LG_SPOT_RATE = 7.0;
 constexpr int64_t LG_MATERIALS = 8, LG_ENEMY_PLAYER = 4, LG_KIND_COUNT = 23, LG_ENEMY_RAMP = 29, LG_EXACT = 30;
 // A look channel's bits (LightGrid.LOOK_BITS, ProjectileManager.LOOK_CHANNEL_BITS).
 constexpr int64_t LG_LOOK_BITS = 10;
@@ -267,7 +264,7 @@ bool bit_set(int64_t b0, int64_t b1, int64_t b2, int64_t look) {
 	return ((channel >> (bit % LG_LOOK_BITS)) & 1) == 1;
 }
 
-Vector3 look_glow(double cr, double cg, double cb, int64_t who, int64_t b0, int64_t b1, int64_t b2, bool own_infusions, Grid &gr) {
+Vector3 look_glow(double cr, double cg, double cb, int64_t who, int64_t b0, int64_t b1, int64_t b2, Grid &gr) {
 	const int64_t player = bit_set(b0, b1, b2, LG_ENEMY_RAMP) ? LG_ENEMY_PLAYER : who;
 	Vector3 mid, hi;
 	int64_t first = -1;
@@ -284,7 +281,7 @@ Vector3 look_glow(double cr, double cg, double cb, int64_t who, int64_t b0, int6
 		hi = shade_of(first, 2);
 	}
 	Vector3 glow = mix3(mid, hi, 0.35);
-	if (first >= 0 && !own_infusions) {
+	if (first >= 0) {
 		int64_t materials[4] = {first, -1, -1, -1};
 		int64_t count = 1;
 		for (int64_t layer = 1; layer <= LG_KIND_COUNT; layer++) {
@@ -314,11 +311,7 @@ Vector3 glow_of(const float *row, Grid &gr) {
 	const int64_t b0 = (int64_t)std::floor((double)row[9] * LG_LOOK_CHANNEL + 0.5);
 	const int64_t b1 = (int64_t)std::floor((double)row[10] * LG_LOOK_CHANNEL + 0.5);
 	const int64_t b2 = (int64_t)std::floor((double)row[11] * LG_LOOK_CHANNEL + 0.5);
-	return look_glow(row[12], row[13], row[14], who, b0, b1, b2, false, gr);
-}
-
-bool flag_set(double flags, double f) {
-	return std::fmod(std::floor(flags / f + 0.001), 2.0) > 0.5;
+	return look_glow(row[12], row[13], row[14], who, b0, b1, b2, gr);
 }
 
 double coded_code(double custom_a) {
@@ -399,16 +392,7 @@ void row_light(Grid &gr, const float *row, int64_t kind, double reach, double pa
 	const double cx = row[3];
 	const double cy = row[7];
 	double hx = 0.0, hy = 0.0, wx = 1.0, wy = 0.0, r = 0.0, g = 0.0, b = 0.0, gx = 0.0, gy = 0.0;
-	if (kind == LG_ROWS_RUNE) {
-		const double half = length2(row[0], row[4]) * 0.5 * LG_RUNE_REACH * (double)row[2];
-		hx = half;
-		hy = half;
-		const Vector3 glow = glow_of(row, gr);
-		const double k = LG_RUNE_STRENGTH * (double)row[6];
-		r = (double)glow.x * k;
-		g = (double)glow.y * k;
-		b = (double)glow.z * k;
-	} else if (kind == LG_ROWS_FLASH) {
+	if (kind == LG_ROWS_FLASH) {
 		const double through = clampf((coded_code(row[15]) - LG_FLASH_FROM) / LG_FLASH_SPAN, 0.0, 1.0);
 		const double strength = (double)row[6] * (1.0 - through);
 		if (strength > 0.0) {
@@ -448,18 +432,6 @@ void row_light(Grid &gr, const float *row, int64_t kind, double reach, double pa
 		b = (double)row[10] * k;
 		gx = row[14];
 		gy = row[15];
-	} else {
-		if (flag_set(row[5], LG_HF_LIVE)) {
-			const double red = std::floor((double)row[8] * 255.0 + 0.5);
-			const double shot_reach = red < 4.0 ? LG_SPECK_REACH : LG_SHOT_REACH + LG_SHOT_REACH_ZOOM * maxf(std::floor(red / 4.0), 1.0);
-			hx = shot_reach * (double)row[2];
-			hy = hx;
-			const Vector3 glow = glow_of(row, gr);
-			const double k = LG_SHOT_STRENGTH * (double)row[6];
-			r = (double)glow.x * k;
-			g = (double)glow.y * k;
-			b = (double)glow.z * k;
-		}
 	}
 	if (hx <= 0.0 || r * r + g * g + b * b <= 0.0) {
 		return;
@@ -479,14 +451,10 @@ PackedStringArray LightKernel::check_light_grid(Object *object) const {
 	}
 	LIGHT_GRID_FIELDS(LG_CHECK)
 #undef LG_CHECK
-	bool same = (int64_t)object->get("STRIDE") == LG_STRIDE && (int64_t)object->get("ROWS_SHOT") == LG_ROWS_SHOT &&
-			(int64_t)object->get("ROWS_RUNE") == LG_ROWS_RUNE && (int64_t)object->get("ROWS_FLASH") == LG_ROWS_FLASH &&
+	bool same = (int64_t)object->get("STRIDE") == LG_STRIDE && (int64_t)object->get("ROWS_FLASH") == LG_ROWS_FLASH &&
 			(int64_t)object->get("ROWS_SPOT") == LG_ROWS_SPOT && (int64_t)object->get("ROWS_CUE") == LG_ROWS_CUE &&
-			(double)object->get("SHOT_STRENGTH") == LG_SHOT_STRENGTH && (double)object->get("RUNE_STRENGTH") == LG_RUNE_STRENGTH &&
-			(double)object->get("SHOT_REACH") == LG_SHOT_REACH && (double)object->get("SHOT_REACH_ZOOM") == LG_SHOT_REACH_ZOOM &&
-			(double)object->get("SPECK_REACH") == LG_SPECK_REACH && (double)object->get("RUNE_REACH") == LG_RUNE_REACH &&
 			(double)object->get("FLASH_FROM") == LG_FLASH_FROM && (double)object->get("FLASH_SPAN") == LG_FLASH_SPAN &&
-			(double)object->get("SPOT_RATE") == LG_SPOT_RATE && (double)object->get("HF_LIVE") == LG_HF_LIVE &&
+			(double)object->get("SPOT_RATE") == LG_SPOT_RATE &&
 			(int64_t)object->get("MATERIALS") == LG_MATERIALS && (int64_t)object->get("ENEMY_PLAYER") == LG_ENEMY_PLAYER &&
 			(int64_t)object->get("KIND_COUNT") == LG_KIND_COUNT && (int64_t)object->get("ENEMY_RAMP") == LG_ENEMY_RAMP &&
 			(int64_t)object->get("EXACT") == LG_EXACT && (int64_t)object->get("LOOK_BITS") == LG_LOOK_BITS && (int64_t)object->get("PALETTE_MOST") == LG_PALETTE_MOST &&
@@ -521,77 +489,6 @@ void LightKernel::light_grid_rows(Object *grid, const PackedFloat32Array &rows, 
 	const float *p = rows.ptr();
 	for (int64_t i = 0; i < count; i++) {
 		row_light(gr, p + i * LG_STRIDE, kind, reach, pad, now, blocked);
-	}
-}
-
-void LightKernel::light_grid_beam(Object *grid, const PackedVector3Array &path, int64_t points, double beam_reach, const Color &colour, int64_t first_view,
-		int64_t views) {
-	ERR_FAIL_NULL(grid);
-	Grid gr;
-	ERR_FAIL_COND(!gr.load(grid));
-	gr.only(first_view, views);
-	points = mini(points, path.size());
-	if (points < 2 || gr.first >= gr.last || beam_reach <= 0.0) {
-		return;
-	}
-	// At least a cell each side, as every light.
-	beam_reach = maxf(beam_reach, gr.cell);
-	const double r = colour.r;
-	const double g = colour.g;
-	const double b = colour.b;
-	if (r * r + g * g + b * b <= 0.0) {
-		return;
-	}
-	for (int64_t k = 0; k < points - 1; k++) {
-		const double ax = path[k].x;
-		const double ay = path[k].y;
-		const double dx = (double)path[k + 1].x - ax;
-		const double dy = (double)path[k + 1].y - ay;
-		const double length = std::sqrt(dx * dx + dy * dy);
-		const double wx = length > 0.0 ? dx / length : 1.0;
-		const double wy = length > 0.0 ? dy / length : 0.0;
-		const bool first = k == 0;
-		const bool last = k == points - 2;
-		const double from_x = first ? -beam_reach : 0.0;
-		const double to_x = last ? length + beam_reach : length;
-		const double low_x = minf(ax, ax + dx) - beam_reach;
-		const double low_y = minf(ay, ay + dy) - beam_reach;
-		const double high_x = maxf(ax, ax + dx) + beam_reach;
-		const double high_y = maxf(ay, ay + dy) + beam_reach;
-		for (int64_t view = gr.first; view < gr.last; view++) {
-			const double ox = gr.origin[view * 2];
-			const double oy = gr.origin[view * 2 + 1];
-			const int64_t c0 = maxi(floori((low_x - ox) / gr.cell), 0);
-			const int64_t l0 = maxi(floori((low_y - oy) / gr.cell), 0);
-			const int64_t c1 = mini(floori((high_x - ox) / gr.cell), (int64_t)gr.size[view * 2] - 1);
-			const int64_t l1 = mini(floori((high_y - oy) / gr.cell), (int64_t)gr.size[view * 2 + 1] - 1);
-			for (int64_t line = l0; line <= l1; line++) {
-				const double py = oy + ((double)line + 0.5) * gr.cell;
-				for (int64_t column = c0; column <= c1; column++) {
-					const double px = ox + ((double)column + 0.5) * gr.cell;
-					const double qx = px - ax;
-					const double qy = py - ay;
-					const double x = qx * wx + qy * wy;
-					const double y = (-qx * wy + qy * wx) / beam_reach;
-					if (x < from_x || x > to_x || y < -1.0 || y > 1.0) {
-						continue;
-					}
-					double past = 0.0;
-					if (x < 0.0 && first) {
-						past = -x / beam_reach;
-					} else if (x > length && last) {
-						past = (x - length) / beam_reach;
-					}
-					const double f = clampf(1.0 - std::sqrt(past * past + y * y), 0.0, 1.0);
-					if (f <= 0.0) {
-						continue;
-					}
-					const int64_t c = (((int64_t)gr.at[view * 2 + 1] + line) * gr.width + gr.at[view * 2] + column) * 3;
-					const double lit = f * f;
-					gr.add(c, r * lit, g * lit, b * lit);
-				}
-			}
-		}
 	}
 }
 
@@ -660,8 +557,6 @@ void LightKernel::free_names() {
 void LightKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("check_light_grid", "grid"), &LightKernel::check_light_grid);
 	ClassDB::bind_method(D_METHOD("light_grid_rows", "grid", "rows", "count", "kind", "reach", "pad", "now", "blocked", "first_view", "views"), &LightKernel::light_grid_rows, DEFVAL(0),
-			DEFVAL(LG_VIEWS_MOST));
-	ClassDB::bind_method(D_METHOD("light_grid_beam", "grid", "path", "points", "beam_reach", "colour", "first_view", "views"), &LightKernel::light_grid_beam, DEFVAL(0),
 			DEFVAL(LG_VIEWS_MOST));
 	ClassDB::bind_method(D_METHOD("light_grid_bake", "grid"), &LightKernel::light_grid_bake);
 	ClassDB::bind_method(D_METHOD("light_grid_clear", "grid"), &LightKernel::light_grid_clear);

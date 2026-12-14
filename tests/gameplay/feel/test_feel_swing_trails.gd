@@ -96,7 +96,7 @@ class FakeSwings:
 	func look_of(id: StringName, drawer: int) -> CardLook:
 		if drawer != Carrier.LOOK_SWING or not trail_shaders.has(id):
 			return CardLook.PLAIN
-		return CardLook.of(trail_shaders[id] as Shader, 1.0, 1.0)
+		return CardLook.of(trail_shaders[id] as Shader)
 
 
 var bus: EventsScript

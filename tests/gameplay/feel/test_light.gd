@@ -1,9 +1,8 @@
 extends "res://tests/support/suite.gd"
-## Spell light (gameplay/feel/spell_light.gd; docs/milestones/spell-spectacle.md, P3a, P3b): a
-## grid (grid lighting: gameplay/feel/light_grid.gd) the projectile batches' rows, Feel's flashes, the
-## live beams and the room's light spots light, and a rect that applies it to the world. It reads the
-## rows the manager's batches upload (nothing is written twice), every shot lights (the enemies'
-## too), Feel hands its flash rows and beam paths over, a torch is a light spot coloured by its
+## Spell light (gameplay/feel/spell_light.gd; docs/milestones/spell-spectacle.md, P3a): a grid (grid
+## lighting: gameplay/feel/light_grid.gd) Feel's flashes, the cues and the room's light spots light,
+## and a rect that applies it to the world. Shots and beams cast no light into it (the owner,
+## 2026-12-14), Feel hands its flash rows over, a torch is a light spot coloured by its
 ## art, a room sets the ambient, the steps are a switch, the rect sits above every body and under
 ## every spell, flash and telegraph, the grid follows the view's part of the world, the
 ## shaders are warmed, and with the "Dynamic lighting" setting off no node of it exists. How it looks is
@@ -91,19 +90,16 @@ func _items(node: Node, into: Array[CanvasItem]) -> void:
 func test_the_setting_is_on_by_default_and_makes_the_light() -> void:
 	var made: Array = _feel()
 	var feel: FeelScript = made[1]
-	var manager: ProjectilesScript = made[2]
 	check(SpellLightSetting.default_on(), "spell light is on by default on the desktop")
 	var light: SpellLightScript = feel.light()
 	check(light != null and feel.is_ancestor_of(light), "Feel makes the light (its spectacle)")
 	check(light.grid != null and light.apply != null, "a light grid and the rect that applies it")
-	check(manager.shot_view.light_rows_wanted, "the shots' rows are kept for it")
 
 
 func test_off_leaves_no_nodes_and_on_makes_them_again() -> void:
 	var made: Array = _feel()
 	var bus: EventsScript = made[0]
 	var feel: FeelScript = made[1]
-	var manager: ProjectilesScript = made[2]
 	bus.spell_light_changed.emit(false)
 	check(feel.light() == null and not feel.spell_light, "off: no light")
 	var found: Array[CanvasItem] = []
@@ -116,38 +112,37 @@ func test_off_leaves_no_nodes_and_on_makes_them_again() -> void:
 	check_equal(viewports, 0, "off: no SubViewport of the light's under Feel")
 	for item in found:
 		check(item.material == null or (item.material as ShaderMaterial) == null or (item.material as ShaderMaterial).shader != SpellLightScript.APPLY_SHADER, "off: no apply rect")
-	check(not manager.shot_view.light_rows_wanted, "off: the shots' rows kept for nobody")
 	bus.spell_light_changed.emit(true)
 	check(feel.light() != null and feel.spell_light, "on again: the light is back")
-	check(manager.shot_view.light_rows_wanted, "and the shots' rows kept for it again")
 
 
-func test_the_grid_reads_the_rows_the_batches_upload() -> void:
+## Shots cast no light into the grid (the owner, 2026-12-14: their own glow sprites are their light):
+## a player's bolt, an enemy's and a still rune light no cell round them, and nothing keeps their rows
+## for a light, nor lights a beam's path.
+func test_shots_and_beams_cast_no_light() -> void:
 	var made: Array = _feel()
 	var feel: FeelScript = made[1]
 	var manager: ProjectilesScript = made[2]
 	var light: SpellLightScript = feel.light()
-	for i in 5:
-		manager.spawn(0, Vector2(100.0 + 10.0 * i, 100.0), Vector2(60.0, 0.0), 2.0)
+	var enemy: int = ActorSeats.enemy(feel.actors as ActorSeats.ActorsScript)
+	var slots: Array[int] = [
+		manager.spawn(0, Vector2(120.0, 100.0), Vector2(60.0, 0.0), 2.0, 4.0),
+		manager.spawn(enemy, Vector2(240.0, 160.0), Vector2(60.0, 0.0), 2.0, 4.0, ProjectilesScript.LAYER_PLAYER),
+		manager.spawn(0, Vector2(300.0, 220.0), Vector2.ZERO, 2.0, 6.0, ProjectilesScript.LAYER_ENEMY, 0, 0, ProjectilesScript.MOTION_STILL),
+	]
 	manager.step(1.0 / 60.0)
 	manager.update_draw(1.0)
 	var drawn: int = 0
 	for batch in manager.batch_count():
-		var source: MultiMesh = manager._nodes[batch].multimesh
-		check(manager.batch_mirror(batch) == null, "batch %d: no mirror (no light buffer)" % batch)
-		check_equal(manager.light_count(batch), manager._draw_out[ProjectilesScript.DRAW_OUT_FIRST + batch], "batch %d: as many rows kept as drawn" % batch)
-		if manager.light_count(batch) > 0:
-			check(manager.light_rows(batch).size() >= manager.light_count(batch) * SpellLightScript.STRIDE, "batch %d: its rows" % batch)
-		drawn += manager.light_count(batch)
-		check(source != null, "batch %d has its node" % batch)
-	check(drawn >= 5, "the live shots' rows are kept for the light, got %d" % drawn)
-	var before: int = light.grids_baked
+		drawn += manager._draw_out[ProjectilesScript.DRAW_OUT_FIRST + batch]
+	check(drawn >= 3, "the shots are drawn (%d rows)" % drawn)
 	light.follow()
-	check_equal(light.grids_baked, before + 1, "the grid is worked out before the draw")
-	check(light.grid.light_at(0, Vector2(120.0, 100.0)).get_luminance() > 0.0, "and the shots light it round them")
-	manager.update_draw(1.0)
-	for batch in manager.batch_count():
-		check(manager.light_count(batch) == 0 or manager.light_rows(batch).size() > 0, "batch %d: last frame's rows let go before this frame's are written" % batch)
+	for slot: int in slots:
+		check(slot >= 0, "a shot")
+		var at: Vector2 = manager.get_position_of(slot)
+		check(light.grid.light_at(0, at).get_luminance() == 0.0, "no light round the shot at %s" % at)
+	check(not manager.has_method(&"light_rows") and not (&"light_rows_wanted" in manager.shot_view), "no shot rows kept for a light")
+	check(not manager.has_method(&"set_light") and not light.has_method(&"light_beam"), "no shot's or beam's light to set")
 
 
 func test_the_light_is_applied_above_the_bodies_and_under_every_spell() -> void:
@@ -248,11 +243,10 @@ func test_the_shaders_are_warmed_and_the_rect_reads_the_grid() -> void:
 
 ## The shader's ROWS_* and its row-reading constants are the script's and Feel's.
 func test_the_grid_reads_rows_as_the_script_says() -> void:
-	for pair: Array in [[SpellLightScript.ROWS_SHOT, LightGridScript.ROWS_SHOT], [SpellLightScript.ROWS_RUNE, LightGridScript.ROWS_RUNE], [SpellLightScript.ROWS_FLASH, LightGridScript.ROWS_FLASH], [SpellLightScript.ROWS_SPOT, LightGridScript.ROWS_SPOT], [SpellLightScript.ROWS_CUE, LightGridScript.ROWS_CUE]]:
+	for pair: Array in [[SpellLightScript.ROWS_FLASH, LightGridScript.ROWS_FLASH], [SpellLightScript.ROWS_SPOT, LightGridScript.ROWS_SPOT], [SpellLightScript.ROWS_CUE, LightGridScript.ROWS_CUE]]:
 		check_equal(pair[0], pair[1], "the grid reads rows as the light names them")
 	check_equal(LightGridScript.FLASH_FROM, FeelScript.FLASH_FROM, "the grid's FLASH_FROM is Feel's")
 	check_equal(LightGridScript.FLASH_SPAN, FeelScript.FLASH_SPAN, "the grid's FLASH_SPAN is Feel's")
-	check_equal(SpellLightScript.BEAM_POINTS, FeelScript.LIVE_BEAM_POINTS, "a beam's light holds every point of a live beam")
 	check_equal(SpellLightScript.STRIDE, FeelScript.FLASH_STRIDE, "a flash row is a light row")
 	check_equal(LightGridScript.STRIDE, SpellLightScript.STRIDE, "and a grid row")
 
@@ -340,72 +334,6 @@ func test_cue_lights_are_bounded_and_off_with_the_setting() -> void:
 	feel.play_cue(&"heal", 0, Vector2(100.0, 50.0))
 	feel._process(1.0 / 60.0)
 	check(feel.light() == null, "no light with the setting off, and the light part plays nothing")
-
-
-## A live beam lights along the path Feel gives its shader; a beam that is gone does not.
-func test_a_beam_lights_along_its_path() -> void:
-	var made: Array = _feel()
-	var feel: FeelScript = made[1]
-	var light: SpellLightScript = feel.light()
-	var path := PackedVector3Array()
-	path.resize(SpellLightScript.BEAM_POINTS)
-	path[0] = Vector3(10.0, 20.0, 0.0)
-	path[1] = Vector3(110.0, 20.0, 100.0)
-	path[2] = Vector3(110.0, 70.0, 150.0)
-	light.light_beams_begin()
-	light.light_beam(1, path, 3, 2, 0, Color(0.9, 0.5, 0.1), 0.5)
-	check_equal(light.beams_lit(), 1, "one beam lit")
-	check(light.beam_path(0) == path, "along the beam's own path")
-	var glow: Vector3 = light.grid.look_glow(0.9, 0.5, 0.1, 2, 0, 0, 0, true)
-	var colour: Color = light.beam_colour(0)
-	var strength: float = SpellLightScript.BEAM_STRENGTH * 0.5
-	check(is_equal_approx(colour.r, glow.x * strength) and is_equal_approx(colour.b, glow.z * strength), "in its glow, fading as it fades")
-	check(is_equal_approx(light.beam_reach(0), SpellLightScript.BEAM_REACH), "as wide as a beam's light")
-	light.follow()
-	check(light.grid.light_at(0, Vector2(60.0, 20.0)).get_luminance() > 0.0, "the grid is lit along it")
-	check(light.grid.light_at(0, Vector2(60.0, 60.0)).get_luminance() == 0.0, "not far from it")
-	check_equal(light.beams_lit(), 0, "let go once read: not lit until Feel lights it again")
-
-
-## Every shot lights by one rule, an enemy's too: its row is in the light batch, a live head.
-func test_an_enemy_shot_lights_like_any() -> void:
-	var made: Array = _feel()
-	var feel: FeelScript = made[1]
-	var manager: ProjectilesScript = made[2]
-	var enemy: int = ActorSeats.enemy(feel.actors as ActorSeats.ActorsScript)
-	var slot: int = manager.spawn(enemy, Vector2(240.0, 160.0), Vector2(60.0, 0.0), 2.0, 4.0, ProjectilesScript.LAYER_PLAYER)
-	check(slot >= 0, "an enemy shot")
-	manager.step(1.0 / 60.0)
-	manager.update_draw(1.0)
-	var at: Vector2 = manager.get_position_of(slot)
-	var found: bool = false
-	for batch in manager.batch_count():
-		var buffer: PackedFloat32Array = manager.light_rows(batch)
-		for n in manager.light_count(batch):
-			var i: int = n * SpellLightScript.STRIDE
-			if Vector2(buffer[i + 3], buffer[i + 7]).distance_to(at) < 2.0 and int(buffer[i + 5]) & ProjectilesScript.HEAD_LIVE != 0:
-				found = true
-	check(found, "the enemy shot's live head is in the rows kept for the light, so it lights")
-
-
-## The regression (tails as motes, 2026-11-05): a shot drawn without a trail row (every shot, now
-## its tail is motes) still lights; the light shader once lit only shots that held a row.
-func test_a_shot_without_a_trail_row_lights() -> void:
-	var made: Array = _feel()
-	var manager: ProjectilesScript = made[2]
-	var slot: int = manager.spawn(0, Vector2(200.0, 120.0), Vector2(60.0, 0.0), 2.0, 4.0)
-	manager.step(1.0 / 60.0)
-	manager.update_draw(1.0)
-	check(slot >= 0, "a shot (with no trail row: its tail is motes)")
-	var at: Vector2 = manager.get_position_of(slot)
-	var found: bool = false
-	for batch in manager.batch_count():
-		var buffer: PackedFloat32Array = manager.light_rows(batch)
-		for n in manager.light_count(batch):
-			var i: int = n * SpellLightScript.STRIDE
-			if Vector2(buffer[i + 3], buffer[i + 7]).distance_to(at) < 2.0 and int(buffer[i + 5]) & ProjectilesScript.HEAD_LIVE != 0:
-				found = true
-	check(found, "its head is in the rows kept for the light")
 
 
 ## A torch is a light spot (data on a plain node: rooms carry no scripts), lit in its flame's
@@ -576,90 +504,11 @@ func test_the_steps_are_a_switch() -> void:
 	check_equal(light.bands, 2, "at least one step past dim")
 
 
-## A card's light (docs/milestones/card-looks.md, phase 1b): each shot's row carries its card's
-## light reach and intensity (`set_looks`, `set_light`; 1 for a plain shot) in its free floats, a
-## head's and a rune's alike, and the light shader multiplies its reach and brightness by them.
-func test_a_shots_row_carries_its_cards_light() -> void:
-	var made: Array = _feel()
-	var manager: ProjectilesScript = made[2]
-	var plain: int = manager.spawn(0, Vector2(120.0, 100.0), Vector2(60.0, 0.0), 2.0, 4.0)
-	var dim: int = manager.spawn(0, Vector2(120.0, 160.0), Vector2(60.0, 0.0), 2.0, 4.0)
-	var rune: int = manager.spawn(0, Vector2(300.0, 160.0), Vector2.ZERO, 2.0, 6.0, ProjectilesScript.LAYER_ENEMY, 0, 0, ProjectilesScript.MOTION_STILL)
-	var launch := LaunchLook.new()
-	launch.carrier_card = &"atom"
-	launch.light_intensity = 0.5
-	launch.light_reach = 0.75
-	manager.set_looks(PackedInt32Array([dim]), 1, launch)
-	check(manager.set_light(rune, 1.5, 2.0), "a rune's light set")
-	check(not manager.set_light(-1, 1.0, 1.0), "not an empty slot")
-	manager.step(1.0 / 60.0)
-	manager.update_draw(1.0)
-	var rows: Dictionary = {}
-	for batch in manager.batch_count():
-		var buffer: PackedFloat32Array = manager.light_rows(batch)
-		for n in manager.light_count(batch):
-			var i: int = n * SpellLightScript.STRIDE
-			for slot: int in [plain, dim, rune]:
-				var at: Vector2 = manager.get_position_of(slot)
-				if Vector2(buffer[i + 3], buffer[i + 7]).distance_to(at) < 4.0:
-					rows[slot] = Vector2(buffer[i + ProjectilesScript.LIGHT_REACH_FLOAT], buffer[i + ProjectilesScript.LIGHT_INTENSITY_FLOAT])
-	check_equal(rows.get(plain), Vector2(1.0, 1.0), "a plain shot lights as before")
-	check_equal(rows.get(dim), Vector2(0.75, 0.5), "a dimmer card's head: its reach and intensity")
-	check_equal(rows.get(rune), Vector2(2.0, 1.5), "a rune's quad carries them too")
-	var bounded: int = manager.spawn(0, Vector2(400.0, 100.0), Vector2(60.0, 0.0), 2.0, 4.0)
-	manager.set_light(bounded, 9.0, 0.0)
-	check(is_equal_approx(manager._look_light_intensity[bounded], ProjectilesScript.LIGHT_MAX) and is_equal_approx(manager._look_light_reach[bounded], ProjectilesScript.LIGHT_REACH_MIN), "kept in bounds")
-	# The grid reads the row's floats 2 and 6 as its card's light reach and intensity (light_grid.gd's
-	# `_row`: `rows[at + 2]`, `rows[at + 6]`).
-	check_equal(ProjectilesScript.LIGHT_REACH_FLOAT, 2, "the reach is the row's float 2")
-	check_equal(ProjectilesScript.LIGHT_INTENSITY_FLOAT, 6, "the intensity its float 6")
-	var grid := LightGridScript.new()
-	grid.use_native(false)
-	grid.fit(PackedVector4Array([Vector4(0.0, 0.0, 640.0, 360.0)]), 1)
-	var lit: Array[float] = []
-	for reach: float in [1.0, 2.0]:
-		var row := PackedFloat32Array()
-		row.resize(SpellLightScript.STRIDE)
-		row[3] = 200.0
-		row[7] = 200.0
-		row[5] = float(ProjectilesScript.HEAD_LIVE)
-		row[8] = 4.0 / 255.0
-		row[12] = 1.0
-		row[13] = 1.0
-		row[14] = 1.0
-		row[ProjectilesScript.LIGHT_REACH_FLOAT] = reach
-		row[ProjectilesScript.LIGHT_INTENSITY_FLOAT] = 1.0
-		grid.clear()
-		grid.add_rows(row, 1, SpellLightScript.ROWS_SHOT, 1.0, 0.0, 0.0, false)
-		lit.append(grid.light_at(0, Vector2(244.0, 200.0)).get_luminance())
-	check(lit[0] == 0.0 and lit[1] > 0.0, "a head's light reaches as far as its row's reach says (%s)" % [lit])
-
-
-## A beam card's light (card-looks phase 1b, 2): a beam's light is BEAM_STRENGTH times its card's
-## `look_light_intensity` bright and BEAM_REACH times its `look_light_reach` wide, 1 as any beam.
-func test_a_beams_light_follows_its_cards_light() -> void:
-	var made: Array = _feel()
-	var feel: FeelScript = made[1]
-	var light: SpellLightScript = feel.light()
-	var path := PackedVector3Array()
-	path.resize(SpellLightScript.BEAM_POINTS)
-	path[0] = Vector3(10.0, 20.0, 0.0)
-	path[1] = Vector3(110.0, 20.0, 100.0)
-	light.light_beams_begin()
-	light.light_beam(0, path, 2, 0, 0, Color.WHITE, 1.0)
-	light.light_beam(1, path, 2, 0, 0, Color.WHITE, 1.0, 0.5, 2.0)
-	check(is_equal_approx(light.beam_reach(0), SpellLightScript.BEAM_REACH), "a plain beam lights as before")
-	var plain: Color = light.beam_colour(0)
-	var card: Color = light.beam_colour(1)
-	check(is_equal_approx(card.r, plain.r * 0.5) and is_equal_approx(card.g, plain.g * 0.5), "half as bright")
-	check(is_equal_approx(light.beam_reach(1), SpellLightScript.BEAM_REACH * 2.0), "twice as wide")
-
-
 ## The split's cheaper light (SplitBudget's rung while frames run slow) is coarser cells (the owner,
 ## 2026-11-21): every view's grid in SPLIT_CHEAP_CELL cells while split and asked, the cell set again
 ## when it is not, and the one picture never.
 func test_the_splits_cheaper_light_is_coarser_cells() -> void:
-	var light := own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var light := own(SpellLightScript.new(0)) as SpellLightScript
 	root.add_child(light)
 	var first := own(SubViewport.new()) as SubViewport
 	var second := own(SubViewport.new()) as SubViewport
@@ -686,7 +535,6 @@ func test_the_splits_cheaper_light_is_coarser_cells() -> void:
 	check(size.x > 0.0 and size.x <= ceilf(320.0 / SpellLightScript.SPLIT_CHEAP_CELL) + 2.0, "a view's columns in 16 px cells")
 	light.use_views([first, second] as Array[Viewport], SpellLightScript.DOWNSCALE)
 	check_equal(light.grid.cell, 12.0, "the split's cheaper light over: the cell set while split")
-	light.release()
 
 
 ## The grid's views, cell and smoothing are global uniforms (perf plan L2): project.godot declares
@@ -704,8 +552,8 @@ func test_the_grids_global_uniforms_are_declared_and_handed_again_after_another_
 	var include: String = FileAccess.get_file_as_string("res://gameplay/feel/light_grid.gdshaderinc")
 	for named: StringName in wanted:
 		check(include.contains("global uniform %s %s;" % [wanted[named], named]), "the readers read %s as a global uniform" % named)
-	var first := own(SpellLightScript.new(null, 0)) as SpellLightScript
-	var second := own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var first := own(SpellLightScript.new(0)) as SpellLightScript
+	var second := own(SpellLightScript.new(0)) as SpellLightScript
 	first.set_grid_cell(12.0)
 	check(SpellLightScript._globals_by == first.get_instance_id(), "the light that set them last")
 	# The second light (made after, its cell the default) draws: it hands its own again.

@@ -109,7 +109,7 @@ func test_a_split_draws_the_world_in_views_and_the_hud_on_the_root() -> void:
 
 
 func test_the_light_has_a_buffer_a_view_and_names_each_view_to_its_readers() -> void:
-	var light := own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var light := own(SpellLightScript.new(0)) as SpellLightScript
 	root.add_child(light)
 	var reader := ShaderMaterial.new()
 	reader.shader = preload("res://gameplay/feel/mote.gdshader")
@@ -213,7 +213,6 @@ func test_the_light_has_a_buffer_a_view_and_names_each_view_to_its_readers() -> 
 	check_equal(light.view_count(), 0, "one picture again")
 	check(not light.readers.copy_of(light.apply, 2).visible, "the copies are hidden with one picture")
 	check(not bool(reader.get_shader_parameter(ViewReadersScript.SHARED_ON)), "and no view is told apart")
-	light.release()
 	# The light switched off: its readers drawn as any of the world's again.
 	root.remove_child(light)
 	check_equal(before.visibility_layer, ViewReadersScript.WORLD_LAYER, "a reader the light let go is on the world's layer again")
@@ -225,7 +224,6 @@ func test_the_light_has_a_buffer_a_view_and_names_each_view_to_its_readers() -> 
 	light.use_views(_split.views())
 	check(not light.readers.items().has(before), "a reader drawn with another material is let go")
 	check_equal(before.visibility_layer, ViewReadersScript.WORLD_LAYER, "back on the world's layer")
-	light.release()
 	for node: Node2D in [second, third, fourth]:
 		node.queue_free()
 
@@ -243,7 +241,7 @@ func test_each_view_reads_its_own_light_with_one_to_four_views_equal() -> void:
 ## one picture no view is told apart and no copy is shown.
 func _each_view_reads_its_own_light(equal: bool) -> void:
 	_split.camera.set_equal(equal)
-	var light := own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var light := own(SpellLightScript.new(0)) as SpellLightScript
 	root.add_child(light)
 	var places: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(3000.0, 0.0), Vector2(0.0, 2500.0), Vector2(3000.0, 2500.0)]
 	var wizards: Array[Node2D] = []
@@ -263,7 +261,6 @@ func _each_view_reads_its_own_light(equal: bool) -> void:
 		_check_each_view_reads_its_own(light, count)
 	check_equal(light.readers.made, 2, "copies only for the third and fourth views (the apply rect's)")
 	light.use_views([] as Array[Viewport])
-	light.release()
 	root.remove_child(light)
 	for node in wizards:
 		node.queue_free()

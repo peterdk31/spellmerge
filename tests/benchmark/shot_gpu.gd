@@ -165,7 +165,6 @@ func _run() -> void:
 
 func _teardown() -> void:
 	if _spell_light != null:
-		_spell_light.release()
 		_spell_light.free()
 		_spell_light = null
 	if _motes != null:
@@ -212,7 +211,7 @@ func _scenario(scenario: Dictionary) -> void:
 		_mgr.tailless_particle_cap = _tailless_cap
 	root.add_child(_mgr)
 	if _light:
-		_spell_light = SpellLightScript.new(_mgr, LIGHT_Z)
+		_spell_light = SpellLightScript.new(LIGHT_Z)
 		root.add_child(_spell_light)
 		if _blockers:
 			_block_light()

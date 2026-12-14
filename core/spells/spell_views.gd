@@ -52,8 +52,8 @@ func register_bodies() -> void:
 
 
 ## The carrier card `carrier_card`'s look as the area `drawer` (Carrier.LOOK_*: Feel's beams, swing
-## trails or portal gates) draws it: its own shader and light (`CarrierCard.look_shader`,
-## `look_light_intensity`, `look_light_reach`), or `CardLook.PLAIN` when its carrier is drawn by
+## trails or portal gates) draws it: its own shader and still look (`CarrierCard.look_shader`,
+## `look_shape`, `look_motes`...), or `CardLook.PLAIN` when its carrier is drawn by
 ## another area (a bolt's zap is a beam, but a bolt's shader draws heads) and for an id that is no
 ## carrier card (a chain's jump). So no area reads the card (docs/milestones/card-looks.md). Shared
 ## and read only; allocates nothing once the card was read.
@@ -144,15 +144,13 @@ func _remember_look(card: CarrierCard) -> int:
 
 
 ## `spell`'s launch look, in `_launch_look`: its core, look kinds, card, card body (numbered by the
-## projectile manager with the mesh its shots are written as) and light.
+## projectile manager with the mesh its shots are written as).
 func _launch_look_of(spell: CompiledSpell) -> LaunchLook:
 	var mesh: int = _shot_mesh(spell.look_drawer)
 	rt._launch_look.core = spell.tint
 	rt._launch_look.look = spell.look
 	rt._launch_look.carrier_card = spell.carrier_card_id
 	rt._launch_look.body = _body_of(spell.carrier_card_id, spell.look_shader, mesh) if mesh != Runtime.NO_SHOT_MESH else 0
-	rt._launch_look.light_intensity = spell.look_light_intensity
-	rt._launch_look.light_reach = spell.look_light_reach
 	return rt._launch_look
 
 

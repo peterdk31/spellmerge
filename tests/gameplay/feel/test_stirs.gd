@@ -280,7 +280,7 @@ func _light(at: Vector2) -> SpellLightScript:
 	spot.set_meta(LightSpot.STRENGTH, 0.8)
 	spot.set_meta(LightSpot.TINT, Color(1.0, 0.6, 0.2))
 	root.add_child(own(spot))
-	var light := SpellLightScript.new(null, 0)
+	var light := SpellLightScript.new(0)
 	root.add_child(own(light))
 	light.draw_spots()
 	return light

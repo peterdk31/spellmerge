@@ -7,7 +7,7 @@ extends "res://tests/support/suite.gd"
 ##
 ## A combo file: `id` (also the file name), `name`, `does` (plain words), `casts` (`staff`,
 ## `cards`: one card id per slot, read as a staff reads them; optional `at` seconds, `player`, `dir` [x, y] to cast toward), `imps` ([x, y] from the caster at (0, 0), aiming
-## along +x), optional `mates` ([x, y, player]: a teammate's body that shots hit, for `relay`), optional `walls` ([x, y, width, height] rects), optional `floor` (true: the floor's cover lies under the arena and the imps stand in it, for a card whose point is the floor: Oil, Spill), optional `pushed` (true: imps move with the push combat gives them, for `magnet`), optional `guard` (true: the caster's own body stands at (0, 0), so a barrier on it works) and `foes` ([x, y] each: an enemy shot sent from there at the caster, up to four), optional `entities` (true: the decoys a cast asks for are made, so a decoy is a body that is hurt and guarded), optional `moves` (true: a move a card asks of the caster happens at once and is answered, so a teleport lands and strikes there), optional `allies` ([x, y, player]: a teammate's wizard body that heals and damage reach), `hurt` (health each wizard body, the `guard` and the `allies`, has lost before the casts, so a heal has room) and `seconds` and `checks`. Check kinds: `damaged` (imps), `damaged_count` (min: imps hurt, whichever they are), `status` (imps, status),
+## along +x), optional `mates` ([x, y, player]: a teammate's body that shots hit, for `relay`), optional `walls` ([x, y, width, height] rects), optional `floor` (true: the floor's cover lies under the arena and the imps stand in it, for a card whose point is the floor: Oil, Spill), optional `pushed` (true: imps move with the push combat gives them, for `magnet`), optional `guard` (true: the caster's own body stands at (0, 0), so a barrier on it works) and `foes` ([x, y] each: an enemy shot sent from there at the caster, up to four), optional `entities` (true: the decoys a cast asks for are made, so a decoy is a body that is hurt and guarded), optional `moves` (true: a move a card asks of the caster happens at once and is answered, so a teleport lands and strikes there), optional `walks` ([at, x, y] each: at `at` seconds the caster, player 0, and its `guard` body step to [x, y], for an `on near` that arms once its caster is out of its reach), optional `allies` ([x, y, player]: a teammate's wizard body that heals and damage reach), `hurt` (health each wizard body, the `guard` and the `allies`, has lost before the casts, so a heal has room) and `seconds` and `checks`. Check kinds: `damaged` (imps), `damaged_count` (min: imps hurt, whichever they are), `status` (imps, status),
 ## `status_count` (status, min), `lost_at_least` (imps, min: health lost in all), `keeps_burning` (imp), `reaction` (reaction), `max_shots` (max),
 ## `caster_moved` (mode: a card moved its caster, for example a dash), `blocked` (min: enemy shots a barrier or a shielded shot stopped), `deflected` (min: enemy shots a deflect turned), `healed` (min: health heals gave wizard bodies), `lost_at_most` (imps, max: health each imp lost, for a hit that should barely hurt or not at all), `spawned` (entity, min: decoys a cast asked for).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
@@ -58,12 +58,17 @@ func _play(combo: Dictionary, quiet: bool = false) -> ArenaScript:
 		var built: CompiledStaff = arena.install_cards(int(entry.get("player", 0)), int(entry["staff"]), entry["cards"] as Array)
 		if not quiet:
 			check(not built.is_empty(), "%s: the staff casts something" % combo["id"])
+	for walk: Array in combo.get("walks", []):
+		casts.append({"at": float(walk[0]), "walk": Vector2(float(walk[1]), float(walk[2]))})
 	casts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("at", 0.0)) < float(b.get("at", 0.0)))
 	var seconds: float = float(combo.get("seconds", 1.0))
 	for entry: Dictionary in casts:
 		var at: float = float(entry.get("at", 0.0))
 		if at > arena.time:
 			arena.run(at - arena.time)
+		if entry.has("walk"):
+			arena.move_caster(0, entry["walk"] as Vector2)
+			continue
 		var dir: Array = entry.get("dir", [1, 0])
 		var made: bool = arena.cast(int(entry.get("player", 0)), int(entry["staff"]), Vector2(float(dir[0]), float(dir[1])))
 		if not quiet:

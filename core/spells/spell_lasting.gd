@@ -9,7 +9,7 @@ const Runtime := preload("res://core/spells/spells.gd")
 
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_launches", &"_profiles", &"_lc_trigger", &"_lc_tag", &"_lc_kind", &"_lc_ref", &"_lc_seq", &"_lc_tied", &"_lc_left", &"_lc_clock", &"_lc_at", &"_lc_way", &"_lc_team", &"_aim_dir", &"_aim_seen"]
+const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_launches", &"_profiles", &"_lc_trigger", &"_lc_tag", &"_lc_kind", &"_lc_ref", &"_lc_seq", &"_lc_tied", &"_lc_left", &"_lc_clock", &"_lc_at", &"_lc_way", &"_lc_team", &"_lc_armed", &"_aim_dir", &"_aim_seen"]
 
 var rt: Runtime = null
 var _job_fires: SpellFires = null
@@ -26,6 +26,7 @@ var _lc_clock: PackedFloat32Array
 var _lc_at: PackedVector2Array
 var _lc_way: PackedVector2Array
 var _lc_team: PackedInt32Array
+var _lc_armed: PackedByteArray
 var _aim_dir: PackedVector2Array
 var _aim_seen: PackedByteArray
 
@@ -48,8 +49,13 @@ func _lc_join(spell: CompiledSpell, tag: int, kind: int, ref: int, seq: int, tie
 		if TriggerBase.LIVE.has(trigger.event):
 			_lc_join_one(t, trigger.interval, tag, kind, ref, seq, tied, life, at, way)
 			if trigger.event == TriggerBase.Event.NEAR:
-				# On near is ready at once: a foe already near sets it off.
-				_lc_clock[rt._lc_count - 1] = 0.0
+				# On near looks at once, but it is armed only once its caster has been out of its
+				# reach (`_lc_near`; the owner, 2026-12-14), so a foe near the caster's hands does
+				# not set it off as it is cast. On an actor's body (a dash, a decoy) it is armed
+				# from the start: its caster never leaves a dash, which would never fire.
+				var row: int = rt._lc_count - 1
+				_lc_clock[row] = 0.0
+				_lc_armed[row] = 1 if kind == Runtime.LC_ACTOR else 0
 
 
 ## How many entries `_lc_join` lists for one carrier of `spell`: its triggers of
@@ -78,6 +84,7 @@ func _lc_join_one(trigger: int, interval: float, tag: int, kind: int, ref: int, 
 	_lc_at[i] = at
 	_lc_way[i] = way.normalized() if way.is_finite() and not way.is_zero_approx() else Vector2.RIGHT
 	_lc_team[i] = rt._team(SpellTag.caster_of(tag))
+	_lc_armed[i] = 1
 
 
 func _lc_grow(size: int) -> void:
@@ -92,6 +99,7 @@ func _lc_grow(size: int) -> void:
 	_lc_at.resize(size)
 	_lc_way.resize(size)
 	_lc_team.resize(size)
+	_lc_armed.resize(size)
 
 
 ## Takes live carrier `i` off the list (the last one takes its place).
@@ -108,6 +116,7 @@ func _lc_remove(i: int) -> void:
 	_lc_at[i] = _lc_at[rt._lc_count]
 	_lc_way[i] = _lc_way[rt._lc_count]
 	_lc_team[i] = _lc_team[rt._lc_count]
+	_lc_armed[i] = _lc_armed[rt._lc_count]
 
 
 ## A carrier of `tag` that is not tied to a row ended (an entity): one of its entries leaves, or
@@ -179,8 +188,11 @@ func _step_live(delta: float) -> void:
 		i += 1
 
 
-## `on near` of live carrier `i`, due to look: the nearest foe of its caster within its payload's
-## reach sets it off, and its payload winds up and fires from the carrier toward that foe; it
+## `on near` of live carrier `i`, due to look. Until it is armed it only looks for its caster: it
+## arms, for good, the first time its caster's body (`get_anchor`, its centre) is farther than its
+## reach from it, or once that caster has no body (the owner, 2026-12-14: never set off at the
+## caster's hands as it is cast; a rune at the caster's feet arms as they step away). Armed, the
+## nearest foe of its caster within its payload's reach sets it off, and its payload winds up and fires from the carrier toward that foe; it
 ## waits its interval (the payload's wind-up, the time over carried as a timer's) before it can
 ## fire again. With no foe near it looks again SpellLimits.NEAR_LOOK_AGAIN later (paced, never
 ## dropped: rule 5), so many waiting mines cost a look each every few steps, not every step. Its
@@ -188,11 +200,18 @@ func _step_live(delta: float) -> void:
 ## gone: a dead imp's mine still spares its pack.
 func _lc_near(i: int, trigger: CompiledSpell.Trigger) -> void:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
-	var team: int = rt._team(SpellTag.caster_of(_lc_tag[i]))
+	var caster: int = SpellTag.caster_of(_lc_tag[i])
+	var at: Vector2 = _lc_at[i]
+	if _lc_armed[i] == 0:
+		var body: Vector2 = projectiles.get_anchor(caster)
+		if body.is_finite() and body.distance_squared_to(at) <= trigger.reach * trigger.reach:
+			_lc_clock[i] = SpellLimits.NEAR_LOOK_AGAIN
+			return
+		_lc_armed[i] = 1
+	var team: int = rt._team(caster)
 	if team == Runtime.ActorsScript.NONE:
 		team = _lc_team[i]
-	var at: Vector2 = _lc_at[i]
-	var foe: Node2D = projectiles.nearest_target(at, trigger.reach, projectiles.hits_of(SpellTag.caster_of(_lc_tag[i])), null, null, team)
+	var foe: Node2D = projectiles.nearest_target(at, trigger.reach, projectiles.hits_of(caster), null, null, team)
 	if foe == null:
 		_lc_clock[i] = SpellLimits.NEAR_LOOK_AGAIN
 		return

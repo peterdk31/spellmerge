@@ -261,6 +261,16 @@ func place_caster(player: int, at: Vector2) -> void:
 	_casters[player] = at
 
 
+## Moves `player` to `at` at once: where its casts start and its anchor is, and its guard body,
+## if it has one, goes along (a caster stepping away from its `on near` rune).
+func move_caster(player: int, at: Vector2) -> void:
+	_casters[player] = at
+	projectiles.set_anchor(player, at)
+	for body: Node2D in bodies:
+		if (body as Guard).actor_id == player:
+			Actor.set_place_of(body, at)
+
+
 ## Builds `cards` (card ids, one per slot) into `player`'s staff `staff` on a plain staff with
 ## no delay or recharge of its own (staffs A6b), and returns the compiled staff, so a test can
 ## look at its casts and wasted cards. An empty staff is installed as no build.

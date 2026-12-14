@@ -570,7 +570,7 @@ func _step_eyes(view: ActorsView, guide_at: Vector2) -> void:
 			_faces.append(face.get_instance_id())
 			face.lift_eyes(EYES_Z, face.glow)
 			if guide_at.is_finite() and mode == Mode.DARK:
-				face.glance(guide_at - body.global_position, GLANCE_SECONDS)
+				face.glance(guide_at - view.place_of(body), GLANCE_SECONDS)
 	for i in range(_faces.size() - 1, -1, -1):
 		var face := instance_from_id(_faces[i]) as Face
 		var passed: bool = not is_dark() or (face != null and mode == Mode.REVEAL and face.global_position.distance_to(origin) < front)

@@ -76,9 +76,10 @@ func step(actor_table: ActorsScript, now: float) -> void:
 			# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d).
 			var row: BodyView = body.seen
 			want = CARRIED_STRENGTH * (DOWNED_SHARE if row.is_downed() else 1.0) * (1.0 - row.fall_share())
-			# The staff's tip is the row's (its last tick); it is carried where the body is drawn.
+			# The staff's tip is the row's (its last tick); it is carried where the body is drawn. The
+			# ground is an offset from the tip, the same either way.
 			_at[seat] = row.muzzle_position() + row.place_seen() - body.global_position
-			_ground[seat] = row.place_seen() - _at[seat]
+			_ground[seat] = body.global_position - row.muzzle_position()
 			_colour[seat] = ProjectileManagerScript.ramp_light(table.ramp_of(table.home_of_seat(seat)))
 			if strength[seat] <= OUT and delta <= 0.0:
 				# The very first frame (nothing to ease from): no light yet, it eases in from the next.

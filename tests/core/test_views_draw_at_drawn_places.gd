@@ -7,8 +7,9 @@ extends "res://tests/support/suite.gd"
 ## (`ActorsView.place_of`).
 ##
 ## A static scan of the view's scripts (gameplay/feel and hud whole; in gameplay/actor and
-## gameplay/ai, the scripts that say `VIEW_ONLY` or extend `ActorLook`) for a read of
-## `.global_position` (a comment and a write are not reads), counted by line. What may stay is named
+## gameplay/ai, the scripts that say `VIEW_ONLY` or extend `ActorLook`) for a read of a node's
+## global place (`.global_position`, `.global_transform.origin`, `.get_global_transform().origin`,
+## `.to_global(`) (a comment and a write are not reads), counted by line. What may stay is named
 ## in ALLOWED: its file, the exact count of lines and why it is no drawing at a body (a node that is no body, a room looked up,
 ## a test of reach, a sound, a body that stands). A new read fails with its file and line; an
 ## allowance with fewer reads than named fails too, so the table stays the code's.
@@ -23,7 +24,7 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/feel/mouth_symbols.gd": [2, "which wizard is near a mouth and the place it stands on: a test of reach, worked only on change"],
 	"res://gameplay/feel/feel_hits.gd": [3, "a body part's sprite (no body), a moment's place against the node's, a dead body's feet (it stands)"],
 	"res://gameplay/feel/spell_light.gd": [1, "a light spot's node, no body"],
-	"res://gameplay/feel/spawn_look.gd": [2, "a spawning body's cue and its mark: it stands while it rises"],
+	"res://gameplay/feel/spawn_look.gd": [1, "a spawning body's cue: a sound"],
 	"res://gameplay/feel/feel.gd": [1, "`_place_seen`'s fallback with no table"],
 	"res://gameplay/feel/swallowed_props.gd": [1, "a prop's art node as it is swallowed, no body"],
 	"res://gameplay/feel/gather_door_looks.gd": [1, "how far each wizard stands from a door's area: a test of reach"],
@@ -31,15 +32,19 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/feel/unseen_standing.gd": [1, "whether the dark hides a body: a test, no drawing"],
 	"res://gameplay/feel/foe_markers.gd": [1, "the room a foe stands in (`place_at`)"],
 	"res://gameplay/feel/room_hearing.gd": [1, "the room a body stands in (`place_at`)"],
-	"res://gameplay/feel/hub_dark.gd": [2, "the guide's glance's way, and its face node's reach to the front"],
+	"res://gameplay/feel/hub_dark.gd": [1, "its face node's reach to the front (a face, no body)"],
 	"res://gameplay/feel/body_sounds.gd": [1, "whether a body's music is heard: a sound"],
 	"res://gameplay/feel/source_motes.gd": [1, "a source that is no body"],
 	"res://gameplay/feel/near_bodies.gd": [1, "which bodies are near the views: a cull, with a margin"],
-	"res://gameplay/feel/carried_lights.gd": [1, "the row's staff tip moved by the body's drawn place less its row"],
+	"res://gameplay/feel/carried_lights.gd": [2, "the row's staff tip moved by the body's drawn place less its row, and the ground as an offset from the tip (the same either way)"],
+	"res://hud/panels/player_panel/cast_strip.gd": [1, "a panel's controls, no body"],
+	"res://hud/panels/player_panel/player_panel.gd": [3, "a panel's controls, no body"],
 	"res://gameplay/feel/loot_markers.gd": [1, "whether a body is within reach of a mark: a test of reach"],
 }
 
-var _read := RegEx.create_from_string("\\.global_position\\b(?!\\s*[-+*/]?=[^=])")
+var _read := RegEx.create_from_string("\\.(global_position\\b(?!\\s*[-+*/]?=[^=])|global_transform\\.origin\\b|get_global_transform\\(\\)\\.origin\\b|to_global\\()")
+## A comment: a `#` outside a string, to the line's end.
+var _comment := RegEx.create_from_string("^((?:[^\"'#]|\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')*)#")
 
 
 func test_views_draw_bodies_at_their_drawn_places() -> void:
@@ -47,7 +52,7 @@ func test_views_draw_bodies_at_their_drawn_places() -> void:
 	for path in _view_scripts():
 		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
 		for at in lines.size():
-			var code: String = lines[at].split("#", true, 1)[0]
+			var code: String = _code_of(lines[at])
 			if _read.search(code) == null:
 				continue
 			if not found.has(path):
@@ -69,7 +74,16 @@ func test_it_finds_a_read_and_skips_writes_and_comments() -> void:
 	check(_read.search("\tif body.global_position == at:") != null, "a comparison")
 	check(_read.search("\tbody.global_position = at") == null, "a write")
 	check(_read.search("\tbody.global_position += at") == null, "a write by a step")
-	check(_read.search("\t## its node's `global_position`".split("#", true, 1)[0]) == null, "a comment")
+	check(_read.search(_code_of("\t## its node's `global_position`")) == null, "a comment")
+	check(_read.search(_code_of("\tvar c := Color(\"#fff\"); var at: Vector2 = body.global_position")) != null, "a read after a # in a string")
+	check(_read.search("\tvar at: Vector2 = body.global_transform.origin") != null, "the transform's origin")
+	check(_read.search("\tvar at: Vector2 = body.to_global(Vector2.ZERO)") != null, "a point made global")
+
+
+## The line without its comment (a `#` in a string is no comment).
+func _code_of(line: String) -> String:
+	var found: RegExMatch = _comment.search(line)
+	return found.get_string(1) if found != null else line
 
 
 ## Every view script: gameplay/feel and hud whole (tests left out), and the looks of the actor and

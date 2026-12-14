@@ -107,9 +107,9 @@ static func _pixels_of(box: Rect2, views: Array[Viewport], drawn: int) -> Rect2:
 		if view == null or not is_instance_valid(view):
 			continue
 		var final: Transform2D = view.get_final_transform()
-		var shown: Rect2 = (final * view.global_canvas_transform * view.canvas_transform * box).intersection(final * view.get_visible_rect())
-		if not shown.has_area():
+		var clipped: Rect2 = (final * view.global_canvas_transform * view.canvas_transform * box).intersection(final * view.get_visible_rect())
+		if not clipped.has_area():
 			continue
-		var whole := Rect2(shown.position.floor(), Vector2.ZERO).expand(shown.end.ceil())
+		var whole := Rect2(clipped.position.floor(), Vector2.ZERO).expand(clipped.end.ceil())
 		joined = whole if not joined.has_area() else joined.merge(whole)
 	return joined

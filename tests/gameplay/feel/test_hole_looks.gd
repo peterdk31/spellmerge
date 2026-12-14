@@ -379,6 +379,32 @@ func test_the_lens_shader_reaches_as_far_as_its_script() -> void:
 	check(not SpellLightScript.APPLY_SHADER.code.contains("hint_screen_texture"), "the light's pass reads no screen (the owner, 2026-12-14)")
 
 
+## Split, each view is a target of its own and the one copy's rect (target pixels) covers the lens in
+## every view drawn, and only those counted.
+func test_a_lens_copy_covers_it_in_every_view() -> void:
+	var lens := WarpLensScript.new(own(Node.new()), 0)
+	var left := SubViewport.new()
+	left.size = Vector2i(400, 300)
+	var right := SubViewport.new()
+	right.size = Vector2i(400, 300)
+	own(left)
+	own(right)
+	root.add_child(left)
+	root.add_child(right)
+	left.canvas_transform = Transform2D(0.0, Vector2(20.0, 30.0))
+	right.canvas_transform = Transform2D(0.0, Vector2(150.0, 150.0))
+	var circle := Vector4(100.0, 50.0, 10.0, 5.0)
+	lens.set_circles(PackedVector4Array([circle]), 1)
+	var views: Array[Viewport] = [left, right]
+	var r: float = WarpLensScript.radius_of(circle)
+	var box := Rect2(circle.x - r, circle.y - r, r * 2.0, r * 2.0)
+	lens.follow(views, 1)
+	var in_left: Rect2 = left.canvas_transform * box
+	check(lens.copies[0].rect.encloses(in_left) and not lens.copies[0].rect.encloses(right.canvas_transform * box), "one view: its pixels alone (%s)" % lens.copies[0].rect)
+	lens.follow(views, 2)
+	check(lens.copies[0].rect.encloses(in_left) and lens.copies[0].rect.encloses(right.canvas_transform * box), "two: both views' (%s)" % lens.copies[0].rect)
+
+
 func test_the_light_is_handed_the_circles_two_lists_in_turn() -> void:
 	var light: SpellLightScript = own(SpellLightScript.new(null, 0)) as SpellLightScript
 	var lens: WarpLensScript = light.lens

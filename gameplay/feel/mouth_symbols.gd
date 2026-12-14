@@ -103,6 +103,19 @@ var _listed: PackedByteArray = PackedByteArray()
 var _wizard_at: PackedVector2Array = PackedVector2Array()
 var _wizard_on: PackedInt32Array = PackedInt32Array()
 var _wizards: int = 0
+## What the signs were last seen by (the performance pass of 2026-12-14, "work only on change";
+## `_see_if_changed`): the wizards' places and the places they stand in, the rooms told
+## (`RoomHearing.told`) and the near places' changes; `_see_due` until a world read is seen again; and
+## how many frames more the signs are seen (`_sees_left`: a whole round of the far places after a
+## change). A test sets `asks_every_frame` to see every frame as before.
+var _seen_at: PackedVector2Array = PackedVector2Array()
+var _seen_on: PackedInt32Array = PackedInt32Array()
+var _seen_wizards: int = -1
+var _seen_told: int = -1
+var _seen_near: int = -1
+var _see_due: bool = true
+var _sees_left: int = 0
+var asks_every_frame: bool = false
 ## The mouths read last: how many and the world they were found in (`RoomHearing.world`).
 var _read_mouths: int = -1
 var _read_world: int = -1
@@ -156,7 +169,7 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid) ->
 		_read(grid, found, world_now, table, seats_here)
 	if _rows.is_empty():
 		return
-	_see(table, seats_here, grid)
+	_see_if_changed(table, seats_here, grid)
 	var again: int = pieces.done_again() if pieces != null else 0
 	if again != _read_again:
 		# After `_see`, so a hidden sign settled is drawn as this frame's wizards stand.
@@ -256,6 +269,49 @@ func _settle_done() -> void:
 ## one's wanted rows and done look read with it.
 func _see(actor_table: ActorsScript, seats_here: int, grid: RoomGrid, every: bool = false) -> void:
 	_find_wizards(actor_table, seats_here, grid)
+	_see_mouths(every)
+
+
+## `_see` as every frame did, but only while it can change something: from a frame where what it
+## reads changed (a wizard's place, the rooms told, the near places, a world read) until every far
+## place has had its turn in the round since (`NearPlaces.FAR_A_FRAME` a frame), so each sign is seen
+## on the frame it was before; in a frame after that, every sign wants what it wanted and none is seen.
+func _see_if_changed(actor_table: ActorsScript, seats_here: int, grid: RoomGrid) -> void:
+	if asks_every_frame:
+		_see(actor_table, seats_here, grid)
+		return
+	_find_wizards(actor_table, seats_here, grid)
+	var told_now: int = pieces.told() if pieces != null else 0
+	var near_now: int = near_places.changes if near_places != null else -1
+	if _see_due or told_now != _seen_told or near_now != _seen_near or _wizards_moved():
+		_see_due = false
+		_seen_told = told_now
+		_seen_near = near_now
+		_seen_wizards = _wizards
+		if _seen_at.size() < _wizards:
+			_seen_at.resize(_wizards)
+			_seen_on.resize(_wizards)
+		for w in _wizards:
+			_seen_at[w] = _wizard_at[w]
+			_seen_on[w] = _wizard_on[w]
+		_sees_left = (near_places.near.size() / NearPlacesScript.FAR_A_FRAME + 2) if near_places != null else 1
+	if _sees_left > 0:
+		_sees_left -= 1
+		_see_mouths(false)
+
+
+## True when the wizards found this frame stand elsewhere than when the signs were last seen.
+func _wizards_moved() -> bool:
+	if _wizards != _seen_wizards:
+		return true
+	for w in _wizards:
+		if _wizard_at[w] != _seen_at[w] or _wizard_on[w] != _seen_on[w]:
+			return true
+	return false
+
+
+## Each sign of the mouths due seen (`_see`), the wizards found.
+func _see_mouths(every: bool) -> void:
 	if every or near_places == null or mouths == null or mouths.found_places() != near_places.near.size():
 		for mouth in _rows.size():
 			_see_mouth(mouth)
@@ -334,6 +390,7 @@ func _read(grid: RoomGrid, found: int, world_now: int, table: ActorsScript, seat
 	_listed.resize(found)
 	_listed.fill(0)
 	_read_again = pieces.done_again() if pieces != null else 0
+	_see_due = true
 	for mouth in found:
 		var room: int = mouths.room_of(mouth)
 		var kind: RoomKind = pieces.kind_of(room) if pieces != null else null

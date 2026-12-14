@@ -123,6 +123,14 @@ One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_d
 
 `split_camera.gd` works the views out (Voronoi cells, `voronoi_cells.gd`), `split_screen.gd` draws them, after the party camera (`party_camera.gd`). One picture while everyone fits; only this machine's seats (`Frames.seats_here`); wizards only move a view; cells never jump. Readers take views as `ScreenViews`. A far move's short fade (Flow's `MoveFade`, heard as `view_fade_told`) is drawn by `view_fades.gd`: the one picture darkened by the darkest of this machine's seats, or, split, each view's cell by its own seats' (`SplitScreen.seat_darkness`, `split_cell.gdshader`'s `darkness`), eased.
 
+### Work only on change
+
+The performance pass of 2026-12-14 (the orchestrator's decision on #1301): a per-object step of a frame does its work only when what it reads changed, and draws exactly what working every frame drew; each keeps a switch a test sets to work every frame, and its test compares the two.
+
+- **A body's fixed facts** (`body_facts.gd`): what never changes once a body is made (its view row's `BodyView.is_made`), kept by actor id for the node under it: the light blockers' "a prop that blocks light" (`LightBlockers.is_blocker`) and the shadows' "a body that moves". A frame passes a body that can never matter with two array reads (`asks_every_frame`; `test_shadows.gd`).
+- **The cover's walked times** (`cover.gd`, `_times_due`): handed to the batches when a cell is newly walked, walked no more or changed otherwise, and every half the layout's shortest `trample_hold` while the same cells are walked: the shader lies a cell flat while its time is within the hold, so the picture is the same (`hands_times_every_walk`; `test_cover_look.gd`, the walk's counts by `GroundKernel.cover_walk` in `test_native_feel.gd`).
+- **The mouths and their signs** (`mouth_looks.gd`, `mouth_symbols.gd`): read as every frame, but only from a change of what they read (the grid view's seals and shut mouths, `RoomGridView.answers`; the rooms told, `RoomHearing.told`; the near places; the wizards' places) until every far place has had its turn in the round, then not at all (`asks_every_frame`; `test_party_map_view.gd`).
+
 ### Equal panes
 
 `SplitScreenSetting` Equal: the same groups, split and merge as Dynamic; only where views go changes (`equal_panes.gd`, pure, `lay`). This machine's view only.

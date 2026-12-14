@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 shader_type canvas_item;
 // world_vertex_coords: VERTEX is in the mark layer's own world pixels in vertex() (the batch sits
-// untransformed at its origin; the layer's canvas is scaled by ART_DETAIL to its texels), so each
-// stamp's quad is placed there by its row alone.
+// untransformed at its origin; each tile's canvas is scaled by ART_DETAIL to its texels and moved by
+// the tile's corner, marks.gd), so each stamp's quad is placed there by its row alone, the same row in
+// every tile it reaches, and every texel is worked out from the layer's world pixels: a mark across a
+// tile's edge shows no seam.
 render_mode blend_mix, world_vertex_coords;
 
 // Floor marks (gameplay/feel/marks.gd; docs/milestones/spell-spectacle.md, P2): the stamps of one
-// frame, drawn once into the room's mark layer, a texture that is never cleared until the room
+// frame, drawn once into the room's mark layer (its tiles), a texture that is never cleared until the room
 // ends. A stamp is a quad round its middle; its shape is worked out here from its kind's form
 // and numbers at any size, one pixel a line however big. Pixels are hard (docs/STYLE.md): a pixel
 // is its colour or nothing, never in between.

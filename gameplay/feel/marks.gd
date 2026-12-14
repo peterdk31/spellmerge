@@ -4,43 +4,50 @@ extends Node2D
 ## cleared until the room ends. A stamp is drawn once, the frame it lands, and then costs
 ## nothing: a frame with no new stamps renders nothing.
 ##
-## **The layer** is a `SubViewport` the size of the room's bounds (the projectile manager's
-## `bounds()`) at DETAIL texels a world pixel each way (the art's detail, ArtDetail; ART3: its canvas
-## scaled by DETAIL, so the stamps are placed in world pixels and worked out at art pixels, and
-## shown by its sprite at 1 / DETAIL), with `CLEAR_MODE_NEVER` and `UPDATE_DISABLED`; a frame
-## with stamps sets `UPDATE_ONCE`, so the viewport renders that frame alone. Its texture is shown
-## by one `Sprite2D` at the layer's corner, at `z` (Feel's MARK_Z: over the room's floor, which
-## is at `RoomBase.FLOOR_Z`, and under the bodies at 0).
+## **The layer** covers the room's bounds (the projectile manager's `bounds()`) at DETAIL texels a
+## world pixel each way (the art's detail, ArtDetail; ART3: the stamps are placed in world pixels
+## and worked out at art pixels, and shown at 1 / DETAIL). **It is cut into tiles** (the owner's
+## report of 2026-12-14, the hub with many marks; the orchestrator's decision of 2026-12-14): squares
+## of TILE world pixels (TILE x DETAIL texels) from the layer's corner, the last row and column cut
+## to the layer. Each tile is a `SubViewport` of its own with `CLEAR_MODE_NEVER` and
+## `UPDATE_DISABLED`; a frame with stamps in it sets `UPDATE_ONCE`, so it renders that frame alone.
+## Its canvas is the layer's, scaled by DETAIL and moved by the tile's corner (`_tile_canvas`), so a
+## stamp's row is the same in every tile and the shader works each texel out from the layer's
+## world pixels alone: a stamp across a tile's edge is drawn into each tile it reaches and the
+## halves meet with no seam (`test_marks.gd`, `test_a_stamp_across_a_tile_edge_is_seamless`). Each
+## tile's texture is shown by its own `Sprite2D` at its corner, at `z` (Feel's MARK_Z: over the
+## room's floor, which is at `RoomBase.FLOOR_Z`, and under the bodies at 0), culled by Godot out of
+## the view.
 ##
-## **The sprite shows only the marked part** (the owner's report of 2026-12-14, the hub with many
-## marks): its region is the box of every stamp drawn into the layer since its last wipe (`marked`),
-## grown as each lands, so a layer shades only the floor its marks cover, never the whole room, and
-## one wiped shows nothing (hidden). The texels outside it are clear, so the picture is the same. An
-## idle frame costs the same however many marks lie in the box: one sprite, its region, no render
-## (`tests/gameplay/feel/test_marks.gd`, `tests/benchmark/hub_marks.gd`).
+## **A tile is made when its first mark lands** (ART3 part 4, the orchestrator's decision of
+## 2026-11-27, and the tiles of 2026-12-14): `enter` and `enter_places` only say where each layer
+## lies and what masks it; the frame a stamp first reaches a tile, `step` makes its viewport, sprite
+## and batch (`_make_tile`), cleared, and draws into it; a layer's mask is made with its first tile.
+## So the video memory and the fill are only the marked tiles', never the whole room's (the hub's
+## one 3328 x 2304 target, 58.5 MB from its first mark, was the first cost). Once made a tile is
+## kept: a single room's tiles are kept for the next room of its size, and a new biome frees the
+## last one's layers (`enter_places`); a room left and come back to shows the marks it was left with.
 ##
-## **A layer is made when its first mark lands** (ART3 part 4, the orchestrator's decision of
-## 2026-11-27: the 2x layers are four times the texels, so a room nobody marks holds none): `enter`
-## and `enter_places` only say where each layer lies and what masks it; the frame a stamp first
-## reaches a place, `step` makes its viewport, sprite and batch (`_make_layer`), cleared, and draws
-## into it. From then on nothing is allocated while playing; a single room's layer is kept for the
-## next room of its size, and a new biome frees the last one's layers (`enter_places`). A layer is
-## never dropped within a biome: a room left and come back to shows the marks it was left with.
+## **A sprite shows only the marked part of its tile** (the owner's report of 2026-12-14): its region
+## is the box of every stamp drawn into the tile since its last wipe (`marked`), grown as each lands,
+## and a tile wiped shows nothing (hidden). The texels outside it are clear, so the picture is the
+## same. An idle frame costs the same however many marks lie: a sprite a marked tile in view, its
+## region, no render (`tests/gameplay/feel/test_marks.gd`, `tests/benchmark/hub_marks.gd`).
 ##
 ## **A biome's layers, one a room** (the performance pass, the owner's decision of 2026-11-20;
 ## `enter_places`): a biome is laid out over a world far bigger than a room, so each of its places
-## (each room and bridge of the grid, `RoomGrid.place_rect`) has a layer of its own, its viewport,
-## sprite and batch, the size of its place (at most MAX_SIDE each way, past any room): a view draws
-## only the layers of the rooms it shows (a sprite out of the view is culled), and no layer is a
-## world wide. A stamp is drawn into every layer its circle reaches, and each layer draws only the
-## floor its own place holds (`place_at`, the grid's rule: a bridge's lip over a room's edge is the
+## (each room and bridge of the grid, `RoomGrid.place_rect`) has a layer of its own, its tiles,
+## material and mask, the size of its place (at most MAX_SIDE each way, past any room): a view draws
+## only the tiles it shows (a sprite out of the view is culled), and no layer is a world wide. A
+## stamp is drawn into every layer its circle reaches, and each layer draws only the floor its own
+## place holds (`place_at`, the grid's rule: a bridge's lip over a room's edge is the
 ## bridge's), masked as the walls are, so a mark across a mouth is one mark, drawn once.
 ##
 ## **Stamps** go into a queue (`stamp`); `step`, once a frame, writes up to STAMPS_PER_FRAME of
-## them into the one batch inside the viewport (made by `Batches.multimesh()`), drawn by
+## them into the batch inside each tile they reach (made by `Batches.multimesh()`), drawn by
 ## `gameplay/feel/mark.gdshader`, and the rest wait for the next frame (a flood is spread over
 ## frames, never dropped, up to PENDING_MAX waiting; past that a stamp is left out and counted).
-## The batch shows only the rows of its frame (`visible_instance_count`), so a later render
+## A batch shows only the rows of its frame (`visible_instance_count`), so a later render
 ## (another frame's stamps, a clear) never draws them twice.
 ##
 ## **Kinds are data** (`MarkKind`, content/marks): their forms and numbers go to the shader as
@@ -87,10 +94,15 @@ const SETTLE_SLOT_ROWS: int = 256
 const SETTLE_STRIDE: int = 8
 ## Texels a world pixel each way (the art's detail: ArtDetail.DETAIL, the shader's ART_DETAIL).
 const DETAIL: int = ArtDetail.DETAIL
-## The longest side of a layer, in world pixels (MAX_SIDE x DETAIL texels, 4096, within every
-## renderer's texture): a bigger room's layer covers its first MAX_SIDE pixels across and down
-## (rooms are at most 1,344 px across today; a biome has a layer a room).
+## The longest side of a layer, in world pixels: a bigger room's layer covers its first MAX_SIDE
+## pixels across and down (rooms are at most 1,344 px across today, the hub 1,664; a biome has a
+## layer a room).
 const MAX_SIDE: int = 2048
+## A tile's side, in world pixels (TILE x DETAIL texels, 512): a marked tile holds 1 MB, the hub's
+## floor is 7 x 5 of them, and a 1280 x 720 picture (640 x 360 world pixels at the camera's zoom of
+## 2) meets at most 4 x 3 of them (6 x 4 at a zoom of 1). A stamp as big as many tiles makes each one
+## its box reaches, walls and all (no cue makes one so big today).
+const TILE: int = 256
 ## How far past a stamp's radius it may draw (px): what a layer near it takes it for.
 const STAMP_PAD: float = 4.0
 
@@ -109,10 +121,10 @@ var _layer_kinds: Array[PackedInt32Array] = []
 var _card_kinds: Dictionary[StringName, PackedInt32Array] = {}
 ## The layers: one over the room's bounds (`enter`), or one a place of a biome (`enter_places`).
 var _pieces: Array[Piece] = []
-## The layers `step` has work on: a stamp drawn into it this frame, asked to render, or live (the
+## The tiles `step` has work on: a stamp drawn into it this frame, asked to render, or live (the
 ## performance pass of 2026-12-13: a world of many biomes has a layer a place, and a frame walks only
-## these, never every layer). Each listed once (`Piece.busy`).
-var _busy: Array[Piece] = []
+## these, never every layer). Each listed once (`Tile.busy`).
+var _busy: Array[Tile] = []
 ## The layers' rects by square of the world (`RectBuckets`), so a stamp asks only the layers it may
 ## reach; worked out again when the layers move (`_buckets_due`).
 var _buckets: RectBuckets = RectBuckets.new()
@@ -120,26 +132,21 @@ var _buckets_due: bool = true
 var _found: PackedInt32Array = PackedInt32Array()
 ## Whether a room or biome has been entered (`enter`, `enter_places`): stamps are taken from then on.
 var _entered: bool = false
-## The first layer's (`viewport()` and the others, for tests and the single room; null until made).
-var _viewport: SubViewport = null
-var _sprite: Sprite2D = null
-var _batch: MultiMeshInstance2D = null
 ## The stamps' material: the first layer's, and the one every other layer's copies its numbers from.
 var _material: ShaderMaterial = null
-## The rows drawn this frame (each layer's own: a `Piece`'s `rows`).
-var _rows: PackedFloat32Array = PackedFloat32Array()
+## Stamps the last `step` drew into at least one tile (for tests).
+var _drawn: int = 0
 ## The waiting stamps: a ring of PENDING_MAX rows, its oldest and how many.
 var _pending: PackedFloat32Array = PackedFloat32Array()
 var _pending_head: int = 0
 var _pending_count: int = 0
-## The corner the waiting stamps are kept from (the bounds'), and the first layer's size in world pixels.
+## The corner the waiting stamps are kept from (the bounds').
 var _origin: Vector2 = Vector2.ZERO
 ## What a biome's layers are masked by as each is made (`enter_places`): the walls' image, its
 ## squares' side, and the grid whose places they are (fixed for the world).
 var _mask_walls: Image = null
 var _mask_step: float = 1.0
 var _mask_grid: RoomGrid = null
-var _size: Vector2i = Vector2i.ZERO
 var _z: int = 0
 ## The settle wheel: per slot its motes and how many; the last slot stamped (a slot number since
 ## the clock's start), and whether the clock is known yet (the first `step` with one).
@@ -153,15 +160,16 @@ var _settle_forget: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-## One layer: its viewport, sprite, batch and material, its corner in the world and size in world pixels,
-## the rows it draws this frame, and whether a render was asked (a clear) or is due.
-class Piece:
+## One tile of a layer: its viewport, sprite and batch, its corner from the layer's and size in world
+## pixels, the rows it draws this frame, and whether a render was asked (a clear) or is due.
+class Tile:
 	extends RefCounted
 	var viewport: SubViewport = null
 	var sprite: Sprite2D = null
 	var batch: MultiMeshInstance2D = null
-	var material: ShaderMaterial = null
-	var origin: Vector2 = Vector2.ZERO
+	## Its layer's index (`_pieces`), its corner from the layer's and size, in world pixels.
+	var layer: int = 0
+	var from: Vector2i = Vector2i.ZERO
 	var size: Vector2i = Vector2i.ZERO
 	var rows: PackedFloat32Array = PackedFloat32Array()
 	var count: int = 0
@@ -169,10 +177,23 @@ class Piece:
 	var live: bool = false
 	## Listed in `_busy`.
 	var busy: bool = false
-	## Drawn on the screen (`set_layer_shown`), kept while the layer is not made yet.
-	var shown: bool = true
 	## The box of the stamps drawn into it since its last wipe, in its texels (empty: none), which
 	## its sprite's region shows.
+	var marked: Rect2i = Rect2i()
+
+
+## One layer: its tiles (by row, null for one not made), material and mask, its corner in the world
+## and size in world pixels.
+class Piece:
+	extends RefCounted
+	var tiles: Array[Tile] = []
+	var columns: int = 0
+	var material: ShaderMaterial = null
+	var origin: Vector2 = Vector2.ZERO
+	var size: Vector2i = Vector2i.ZERO
+	## Drawn on the screen (`set_layer_shown`), kept while no tile is made yet.
+	var shown: bool = true
+	## The box of the stamps drawn into it since its last wipe, in its texels (empty: none).
 	var marked: Rect2i = Rect2i()
 	## A biome's place whose mask is made with its layer (`enter_places`; -1: none waits), and its
 	## corner's square on the walls' image.
@@ -182,6 +203,14 @@ class Piece:
 	## Its rect in the world.
 	func rect() -> Rect2:
 		return Rect2(origin, Vector2(size))
+
+	## How many tiles it has made.
+	func made() -> int:
+		var n: int = 0
+		for tile in tiles:
+			if tile != null and tile.viewport != null:
+				n += 1
+		return n
 
 
 ## A layer of the kinds `kinds` (at most MAX_KINDS; a kind with problems is left out), shown at
@@ -243,26 +272,26 @@ func kinds_named_by_layer(layer: int) -> PackedInt32Array:
 
 ## Make the layer cover `bounds` (the room's, in world pixels; at most MAX_SIDE across and down)
 ## with the walls of `walls` (one pixel a `cell`-pixel square from the corner of `bounds`, white
-## for a wall; null for none), and wipe it. Its viewport is made at its first mark (`step`), and
-## kept for the next room of its size.
+## for a wall; null for none), and wipe it. Each tile is made at its first mark (`step`), and kept
+## for the next room of its size.
 func enter(bounds: Rect2, walls: Image, cell: float) -> void:
 	_entered = true
 	_origin = bounds.position.floor()
 	var size := Vector2i(clampi(ceili(bounds.size.x), 1, MAX_SIDE), clampi(ceili(bounds.size.y), 1, MAX_SIDE))
 	_fit_pieces(1)
 	var piece: Piece = _pieces[0]
-	if piece.viewport != null and size != piece.size:
+	if size != piece.size:
 		_free_layer(piece)
-	piece.size = size
+		_size_tiles(piece, size)
 	piece.origin = _origin
 	_buckets_due = true
-	if piece.sprite != null:
-		piece.sprite.position = _origin
+	for tile in piece.tiles:
+		if tile != null and tile.sprite != null:
+			tile.sprite.position = _origin + Vector2(tile.from)
 	piece.mask_place = -1
 	_mask_walls = null
 	_mask_grid = null
 	_mask(piece, walls, cell, walls != null and not walls.is_empty())
-	_first_is(piece)
 	clear()
 
 
@@ -293,13 +322,12 @@ func enter_places(bounds: Rect2, walls: Image, cell: float, grid: RoomGrid) -> v
 		var size := Vector2i(clampi(ceili((high.x - low.x) * step), 1, MAX_SIDE), clampi(ceili((high.y - low.y) * step), 1, MAX_SIDE))
 		var piece: Piece = _pieces[place]
 		_free_layer(piece)
-		piece.size = size
+		_size_tiles(piece, size)
 		piece.origin = corner
 		piece.shown = true
 		piece.mask_place = place
 		piece.mask_from = Vector2i(low)
 	_buckets_due = true
-	_first_is(_pieces[0])
 	clear()
 
 
@@ -308,22 +336,98 @@ func layer_count() -> int:
 	return _pieces.size() if _entered else 0
 
 
-## How many layers are made (have had a mark since they were entered, or kept from the last room).
+## How many layers have a tile made (a mark since they were entered, or kept from the last room).
 func layers_made() -> int:
 	var made: int = 0
 	for piece in _pieces:
-		if piece.viewport != null:
+		if piece.made() > 0:
 			made += 1
 	return made
 
 
-## Layer `k`'s viewport and sprite (null for none; for tests).
-func layer_viewport(k: int) -> SubViewport:
-	return _pieces[k].viewport if k >= 0 and k < _pieces.size() else null
+## How many tiles are made, in every layer (or in layer `k`).
+func tiles_made(k: int = -1) -> int:
+	var made: int = 0
+	for at in _pieces.size():
+		if k < 0 or k == at:
+			made += _pieces[at].made()
+	return made
 
 
-func layer_sprite(k: int) -> Sprite2D:
-	return _pieces[k].sprite if k >= 0 and k < _pieces.size() else null
+## How many tiles layer `k` is cut into, made or not.
+func tile_count(k: int) -> int:
+	return _pieces[k].tiles.size() if k >= 0 and k < _pieces.size() else 0
+
+
+## The tile of layer `k` that holds the world point `at` (-1 for none).
+func tile_at(k: int, at: Vector2) -> int:
+	if k < 0 or k >= _pieces.size():
+		return -1
+	var piece: Piece = _pieces[k]
+	var local: Vector2 = at - piece.origin
+	if local.x < 0.0 or local.y < 0.0 or local.x >= float(piece.size.x) or local.y >= float(piece.size.y):
+		return -1
+	return floori(local.y / TILE) * piece.columns + floori(local.x / TILE)
+
+
+## Tile `t` of layer `k` (null for none or not made).
+func _tile(k: int, t: int) -> Tile:
+	if k < 0 or k >= _pieces.size() or t < 0 or t >= _pieces[k].tiles.size():
+		return null
+	return _pieces[k].tiles[t]
+
+
+## Tile `t` of layer `k`: its viewport, sprite and batch (null for none or not made; for tests).
+func tile_viewport(k: int, t: int) -> SubViewport:
+	var tile: Tile = _tile(k, t)
+	return tile.viewport if tile != null else null
+
+
+## Tile `t` of layer `k`'s sprite (null for none or not made).
+func tile_sprite(k: int, t: int) -> Sprite2D:
+	var tile: Tile = _tile(k, t)
+	return tile.sprite if tile != null else null
+
+
+## Tile `t` of layer `k`'s batch (null for none or not made).
+func tile_batch(k: int, t: int) -> MultiMeshInstance2D:
+	var tile: Tile = _tile(k, t)
+	return tile.batch if tile != null else null
+
+
+## Tile `t` of layer `k`'s rect in the world, made or not (empty for none).
+func tile_rect(k: int, t: int) -> Rect2:
+	if k < 0 or k >= _pieces.size() or t < 0 or t >= _pieces[k].tiles.size():
+		return Rect2()
+	var piece: Piece = _pieces[k]
+	var from := Vector2i((t % piece.columns) * TILE, (t / piece.columns) * TILE)
+	return Rect2(piece.origin + Vector2(from), Vector2(_tile_size(piece, from)))
+
+
+## Rows tile `t` of layer `k` draws this frame (for tests).
+func tile_drawn(k: int, t: int) -> int:
+	var tile: Tile = _tile(k, t)
+	return tile.count if tile != null and tile.viewport != null else 0
+
+
+## Every made tile's viewport, in every layer (for the benchmarks).
+func tile_viewports() -> Array[SubViewport]:
+	var found: Array[SubViewport] = []
+	for piece in _pieces:
+		for tile in piece.tiles:
+			if tile != null and tile.viewport != null:
+				found.append(tile.viewport)
+	return found
+
+
+## Every made tile's sprite, in every layer (for the benchmarks).
+func tile_sprites() -> Array[Sprite2D]:
+	var found: Array[Sprite2D] = []
+	for piece in _pieces:
+		for tile in piece.tiles:
+			if tile != null and tile.sprite != null:
+				found.append(tile.sprite)
+	return found
 
 
 ## Layer `k`'s rect in the world (empty for none; for tests).
@@ -331,9 +435,12 @@ func layer_rect(k: int) -> Rect2:
 	return _pieces[k].rect() if k >= 0 and k < _pieces.size() else Rect2()
 
 
-## Rows layer `k` draws at its next render (for tests).
+## Rows layer `k`'s tiles draw this frame, a stamp in two tiles counted twice (for tests).
 func layer_drawn(k: int) -> int:
-	return _pieces[k].batch.multimesh.visible_instance_count if k >= 0 and k < _pieces.size() and _pieces[k].batch != null else 0
+	var rows: int = 0
+	for t in tile_count(k):
+		rows += tile_drawn(k, t)
+	return rows
 
 
 ## Whether layer `k` is drawn on the screen (`set_layer_shown`; a layer not made yet says what it
@@ -348,8 +455,11 @@ func layer_shown(k: int) -> bool:
 func set_layer_shown(k: int, shown: bool) -> void:
 	if k < 0 or k >= _pieces.size():
 		return
-	_pieces[k].shown = shown
-	_show_marked(_pieces[k])
+	var piece: Piece = _pieces[k]
+	piece.shown = shown
+	for tile in piece.tiles:
+		if tile != null:
+			_show_marked(piece, tile)
 
 
 ## Layer `k`'s stamps' material (null for none; for tests).
@@ -357,7 +467,7 @@ func layer_material(k: int) -> ShaderMaterial:
 	return _pieces[k].material if k >= 0 and k < _pieces.size() else null
 
 
-## Exactly `count` layers: more made empty (their viewports at `_make_layer`), the rest freed.
+## Exactly `count` layers: more made empty (their tiles at `_make_tile`), the rest freed.
 func _fit_pieces(count: int) -> void:
 	_buckets_due = true
 	while _pieces.size() > count:
@@ -367,17 +477,21 @@ func _fit_pieces(count: int) -> void:
 		# The first layer draws with the material the kinds and colours are set on; the others with
 		# copies of it, which every later setting reaches too (`_set_all`).
 		piece.material = _material if _pieces.is_empty() else _material.duplicate() as ShaderMaterial
-		piece.rows.resize(STAMPS_PER_FRAME * DRAW_STRIDE)
 		_pieces.append(piece)
 
 
-## The first layer is `piece` (the single room's, and what the tests read).
-func _first_is(piece: Piece) -> void:
-	_viewport = piece.viewport
-	_sprite = piece.sprite
-	_batch = piece.batch
-	_size = piece.size
-	_rows = piece.rows
+## `piece` cut into tiles for a layer `size` world pixels big, none made (its old ones freed first).
+func _size_tiles(piece: Piece, size: Vector2i) -> void:
+	piece.size = size
+	piece.columns = ceili(float(size.x) / TILE)
+	piece.tiles.clear()
+	piece.tiles.resize(piece.columns * ceili(float(size.y) / TILE))
+
+
+## The size in world pixels of `piece`'s tile at `from` (its corner from the layer's): TILE, cut to
+## the layer at its last row and column.
+static func _tile_size(piece: Piece, from: Vector2i) -> Vector2i:
+	return Vector2i(mini(TILE, piece.size.x - from.x), mini(TILE, piece.size.y - from.y))
 
 
 ## `piece`'s mask `mask` (a texel a `cell` square from its corner, white where no mark is drawn; null
@@ -468,17 +582,20 @@ func clear() -> void:
 	_pending_head = 0
 	_pending_count = 0
 	_settle_count.fill(0)
+	_drawn = 0
 	for piece in _pieces:
 		piece.marked = Rect2i()
-		if piece.viewport == null:
-			continue
-		piece.batch.multimesh.visible_instance_count = 0
-		_show_marked(piece)
-		piece.viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
-		piece.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-		piece.asked = true
-		_list_busy(piece)
-		renders += 1
+		for tile in piece.tiles:
+			if tile == null or tile.viewport == null:
+				continue
+			tile.marked = Rect2i()
+			tile.batch.multimesh.visible_instance_count = 0
+			_show_marked(piece, tile)
+			tile.viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+			tile.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+			tile.asked = true
+			_list_busy(tile)
+			renders += 1
 
 
 ## Stamp a mark of kind `k` at `at` (world pixels), `radius` pixels round, turned by `turn`
@@ -555,93 +672,93 @@ func random_turn() -> float:
 
 
 ## Once a frame, at the clock time `now` (below 0 for none): stamp the settled motes whose slot
-## is past, then draw up to STAMPS_PER_FRAME waiting stamps into the layer (one upload, one
-## render); a frame with none renders nothing, and the viewport reads UPDATE_DISABLED again once
-## the render asked for the frame before is done.
+## is past, then draw up to STAMPS_PER_FRAME waiting stamps into the tiles they reach (one upload
+## and one render a tile); a frame with none renders nothing, and a tile's viewport reads
+## UPDATE_DISABLED again once the render asked for the frame before is done.
 func step(now: float = -1.0) -> void:
 	# The clock is learnt even with no room yet, so a room's first frame can settle motes.
 	if now >= 0.0:
 		settle_due(now)
 	if not _entered:
 		return
-	# Only a busy layer can have a count from the last frame (a stamp lists its layer).
-	for piece in _busy:
-		piece.count = 0
+	# Only a busy tile can have a count from the last frame (a stamp lists its tile).
+	for tile in _busy:
+		tile.count = 0
 	var n: int = mini(_pending_count, STAMPS_PER_FRAME)
+	_drawn = 0
 	for s in n:
-		_draw_stamp(((_pending_head + s) % PENDING_MAX) * DRAW_STRIDE)
+		if _draw_stamp(((_pending_head + s) % PENDING_MAX) * DRAW_STRIDE):
+			_drawn += 1
 	_pending_head = (_pending_head + n) % PENDING_MAX
 	_pending_count -= n
-	# The busy layers alone: every other one has no stamp, is not asked and is not live, so it would
+	# The busy tiles alone: every other one has no stamp, is not asked and is not live, so it would
 	# do nothing. One that stays live stays listed, to be switched off the frame it is not wanted.
 	var kept: int = 0
 	for at in _busy.size():
-		var piece: Piece = _busy[at]
-		_step_layer(piece)
-		if piece.live and piece.viewport != null:
-			_busy[kept] = piece
+		var tile: Tile = _busy[at]
+		_step_tile(tile)
+		if tile.live and tile.viewport != null:
+			_busy[kept] = tile
 			kept += 1
 		else:
-			piece.busy = false
+			tile.busy = false
 	_busy.resize(kept)
 
 
-## Layer `piece`'s frame: made at its first stamp, rendered once when it has stamps or was asked,
-## switched off the frame after.
-func _step_layer(piece: Piece) -> void:
-	if piece.viewport == null:
-		if piece.count == 0:
-			piece.live = false
-			piece.asked = false
-			return
-		# Its first mark: the layer is made now, cleared at its first render.
-		_make_layer(piece, piece.size)
-	var want: bool = piece.asked or piece.count > 0
-	if piece.live and not want:
-		piece.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	piece.live = want
-	piece.asked = false
-	if piece.count == 0:
+## `tile`'s frame: rendered once when it has stamps or was asked, switched off the frame after (it is
+## made by its first stamp's `_stamp_into`, the frame it lands).
+func _step_tile(tile: Tile) -> void:
+	if tile.viewport == null:
+		tile.live = false
+		tile.asked = false
 		return
-	piece.batch.multimesh.buffer = piece.rows
-	piece.batch.multimesh.visible_instance_count = piece.count
-	piece.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_show_marked(piece)
+	var want: bool = tile.asked or tile.count > 0
+	if tile.live and not want:
+		tile.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	tile.live = want
+	tile.asked = false
+	if tile.count == 0:
+		return
+	tile.batch.multimesh.buffer = tile.rows
+	tile.batch.multimesh.visible_instance_count = tile.count
+	tile.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_show_marked(_pieces[tile.layer], tile)
 	renders += 1
 
 
-## How many layers the next `step` walks (the busy ones; for tests).
-func busy_layers() -> int:
+## How many tiles the next `step` walks (the busy ones; for tests).
+func busy_tiles() -> int:
 	return _busy.size()
 
 
-## `piece` listed for the next `step` (once).
-func _list_busy(piece: Piece) -> void:
-	if not piece.busy:
-		piece.busy = true
-		_busy.append(piece)
+## `tile` listed for the next `step` (once).
+func _list_busy(tile: Tile) -> void:
+	if not tile.busy:
+		tile.busy = true
+		_busy.append(tile)
 
 
-## `piece`'s marked box grown by a stamp at `at` (world pixels from its corner) `reach` round, in its
-## texels on whole texels, within the layer.
-func _mark_box(piece: Piece, at: Vector2, reach: float) -> void:
+## `box` (texels from a corner) grown by a stamp at `at` (world pixels from that corner) `reach`
+## round, on whole texels and within `size` world pixels; `box` itself when the stamp misses it.
+static func _grown_box(box: Rect2i, at: Vector2, reach: float, size: Vector2i) -> Rect2i:
 	var low := Vector2i(maxi(floori((at.x - reach) * DETAIL), 0), maxi(floori((at.y - reach) * DETAIL), 0))
-	var high := Vector2i(mini(ceili((at.x + reach) * DETAIL), piece.size.x * DETAIL), mini(ceili((at.y + reach) * DETAIL), piece.size.y * DETAIL))
+	var high := Vector2i(mini(ceili((at.x + reach) * DETAIL), size.x * DETAIL), mini(ceili((at.y + reach) * DETAIL), size.y * DETAIL))
 	if high.x <= low.x or high.y <= low.y:
-		return
-	var box := Rect2i(low, high - low)
-	piece.marked = box if piece.marked.size == Vector2i.ZERO else piece.marked.merge(box)
+		return box
+	var grown := Rect2i(low, high - low)
+	return grown if box.size == Vector2i.ZERO else box.merge(grown)
 
 
-## `piece`'s sprite shows its marked box alone (its texels where they lie), and nothing with none.
-func _show_marked(piece: Piece) -> void:
-	if piece.sprite == null:
+## `tile`'s sprite shows its marked box alone (its texels where they lie), and nothing with none or
+## while `piece` is hidden.
+func _show_marked(piece: Piece, tile: Tile) -> void:
+	if tile.sprite == null:
 		return
-	var any: bool = piece.marked.size != Vector2i.ZERO
-	piece.sprite.visible = piece.shown and any
+	var any: bool = tile.marked.size != Vector2i.ZERO
+	tile.sprite.visible = piece.shown and any
 	if any:
-		piece.sprite.region_rect = Rect2(piece.marked)
-		piece.sprite.offset = Vector2(piece.marked.position)
+		tile.sprite.region_rect = Rect2(tile.marked)
+		tile.sprite.offset = Vector2(tile.marked.position)
 
 
 ## Layer `k`'s marked box, in world pixels (empty: none; for tests and the benchmarks).
@@ -653,13 +770,13 @@ func layer_marked(k: int) -> Rect2:
 
 
 ## The waiting stamp at `from` (its row's first float in `_pending`) written into the rows of every
-## layer its circle reaches, its middle from that layer's corner (one layer: the room's).
-func _draw_stamp(from: int) -> void:
+## layer its circle reaches, its middle from that layer's corner (one layer: the room's); whether
+## any tile took it.
+func _draw_stamp(from: int) -> bool:
 	var middle := Vector2(_pending[from + 3], _pending[from + 7])
 	var reach: float = _pending[from] + STAMP_PAD
 	if _pieces.size() == 1:
-		_stamp_into(_pieces[0], from, middle, reach)
-		return
+		return _stamp_into(_pieces[0], from, middle, reach)
 	if _buckets_due:
 		_buckets_due = false
 		var rects: Array[Rect2] = []
@@ -669,27 +786,50 @@ func _draw_stamp(from: int) -> void:
 		_buckets.build(rects)
 	# Only the layers whose squares the circle's box meets, lowest first (as every layer was walked).
 	var found: int = _buckets.find(Rect2(middle + _origin - Vector2(reach, reach), Vector2(reach, reach) * 2.0), _found)
+	var taken: bool = false
 	for k in found:
-		_stamp_into(_pieces[_found[k]], from, middle, reach)
+		taken = _stamp_into(_pieces[_found[k]], from, middle, reach) or taken
+	return taken
 
 
 ## The waiting stamp at `from` (its middle `middle` from the layers' corner, `reach` round) into
-## `piece`'s rows when its circle reaches the layer.
-func _stamp_into(piece: Piece, from: int, middle: Vector2, reach: float) -> void:
-	if piece.count >= STAMPS_PER_FRAME:
-		return
+## the rows of each of `piece`'s tiles its box reaches (its quad's, radius + 3, and a pixel more:
+## every tile its quad can draw in), its middle from the layer's corner in every one (each tile's
+## canvas is moved by its corner). A tile it first reaches is made now, the frame it lands. Whether
+## any tile took it.
+func _stamp_into(piece: Piece, from: int, middle: Vector2, reach: float) -> bool:
 	var shift: Vector2 = _origin - piece.origin
 	var at: Vector2 = middle + shift
-	if _pieces.size() > 1 and (at.x + reach < 0.0 or at.y + reach < 0.0 or at.x - reach > float(piece.size.x) or at.y - reach > float(piece.size.y)):
-		return
-	var to: int = piece.count * DRAW_STRIDE
-	for f in DRAW_STRIDE:
-		piece.rows[to + f] = _pending[from + f]
-	piece.rows[to + 3] = at.x
-	piece.rows[to + 7] = at.y
-	piece.count += 1
-	_mark_box(piece, at, reach)
-	_list_busy(piece)
+	if at.x + reach < 0.0 or at.y + reach < 0.0 or at.x - reach > float(piece.size.x) or at.y - reach > float(piece.size.y):
+		return false
+	var taken: bool = false
+	piece.marked = _grown_box(piece.marked, at, reach, piece.size)
+	var rows: int = piece.tiles.size() / maxi(piece.columns, 1)
+	var low := Vector2i(clampi(floori((at.x - reach) / TILE), 0, piece.columns - 1), clampi(floori((at.y - reach) / TILE), 0, rows - 1))
+	var high := Vector2i(clampi(floori((at.x + reach) / TILE), 0, piece.columns - 1), clampi(floori((at.y + reach) / TILE), 0, rows - 1))
+	for ty in range(low.y, high.y + 1):
+		for tx in range(low.x, high.x + 1):
+			var t: int = ty * piece.columns + tx
+			var tile: Tile = piece.tiles[t]
+			var tile_from := Vector2i(tx * TILE, ty * TILE)
+			var local: Vector2 = at - Vector2(tile_from)
+			var box: Rect2i = _grown_box(Rect2i(), local, reach, _tile_size(piece, tile_from))
+			if box.size == Vector2i.ZERO:
+				continue
+			if tile == null or tile.viewport == null:
+				tile = _make_tile(piece, t)
+			if tile.count >= STAMPS_PER_FRAME:
+				continue
+			var to: int = tile.count * DRAW_STRIDE
+			for f in DRAW_STRIDE:
+				tile.rows[to + f] = _pending[from + f]
+			tile.rows[to + 3] = at.x
+			tile.rows[to + 7] = at.y
+			tile.count += 1
+			tile.marked = box if tile.marked.size == Vector2i.ZERO else tile.marked.merge(box)
+			_list_busy(tile)
+			taken = true
+	return taken
 
 
 ## Queue the stamps of the settled motes whose slot is past at the clock time `now` and not
@@ -733,22 +873,22 @@ func pending_row(n: int) -> PackedFloat32Array:
 	return _pending.slice(i, i + DRAW_STRIDE)
 
 
-## Rows of the first layer's batch drawn by the next render (for tests).
+## Stamps the last `step` drew, each once however many tiles it reached (0 after a wipe; for tests).
 func drawn() -> int:
-	return _batch.multimesh.visible_instance_count if _batch != null else 0
+	return _drawn
 
 
-## The layer's viewport, its sprite and its batch (null before `enter`; for tests).
+## The first layer's first tile's viewport, sprite and batch (null before it is made; for tests).
 func viewport() -> SubViewport:
-	return _viewport
+	return tile_viewport(0, 0)
 
 
 func sprite() -> Sprite2D:
-	return _sprite
+	return tile_sprite(0, 0)
 
 
 func batch() -> MultiMeshInstance2D:
-	return _batch
+	return tile_batch(0, 0)
 
 
 ## The layer's corner in the world, and its size in world pixels (DETAIL texels each; for tests).
@@ -757,16 +897,17 @@ func origin() -> Vector2:
 
 
 func layer_size() -> Vector2i:
-	return _size
+	return _pieces[0].size if not _pieces.is_empty() else Vector2i.ZERO
 
 
-## The textures' bytes (RGBA8, DETAIL x DETAIL texels a world pixel; every layer's), for the
+## The textures' bytes (RGBA8, DETAIL x DETAIL texels a world pixel; every made tile's), for the
 ## measurements.
 func texture_bytes() -> int:
 	var bytes: int = 0
 	for piece in _pieces:
-		if piece.viewport != null:
-			bytes += piece.size.x * piece.size.y * 4 * DETAIL * DETAIL
+		for tile in piece.tiles:
+			if tile != null and tile.viewport != null:
+				bytes += tile.size.x * tile.size.y * 4 * DETAIL * DETAIL
 	return bytes
 
 
@@ -811,15 +952,19 @@ func _take_kinds(kinds: Array[MarkKind]) -> void:
 	set_floor_colors(PackedColorArray())
 
 
-## `piece`'s viewport `size` texels big that holds its marks, the batch drawing into it and the
-## sprite showing it (the old ones freed).
-func _make_layer(piece: Piece, size: Vector2i) -> void:
-	_free_layer(piece)
+## Tile `t` of `piece` made: its viewport TILE x DETAIL texels big at most that holds its marks, the
+## batch drawing into it and the sprite showing it (the layer's mask made with its first tile).
+func _make_tile(piece: Piece, t: int) -> Tile:
 	_mask_waiting(piece)
-	var named: String = "" if _pieces.find(piece) <= 0 else str(_pieces.find(piece))
+	var tile := Tile.new()
+	tile.layer = _pieces.find(piece)
+	tile.from = Vector2i((t % piece.columns) * TILE, (t / piece.columns) * TILE)
+	tile.size = _tile_size(piece, tile.from)
+	tile.rows.resize(STAMPS_PER_FRAME * DRAW_STRIDE)
+	var named: String = ("" if tile.layer <= 0 else str(tile.layer)) + "_" + str(t)
 	var viewport := SubViewport.new()
 	viewport.name = "Layer" + named
-	viewport.size = size * DETAIL
+	viewport.size = tile.size * DETAIL
 	viewport.transparent_bg = true
 	viewport.disable_3d = true
 	# Cleared at its first render (a new render target holds nothing known), then never.
@@ -837,48 +982,50 @@ func _make_layer(piece: Piece, size: Vector2i) -> void:
 	batch.multimesh = multimesh
 	batch.material = piece.material
 	viewport.add_child(batch)
-	# The stamps are placed in world pixels; the canvas makes each DETAIL texels (set whenever the
-	# viewport enters the tree, where its canvas is).
-	viewport.tree_entered.connect(_scale_canvas.bind(viewport))
+	# The stamps are placed in the layer's world pixels; the canvas makes each DETAIL texels and moves
+	# the tile's corner to the viewport's (set whenever the viewport enters the tree, where its canvas is).
+	viewport.tree_entered.connect(_tile_canvas.bind(viewport, tile.from))
 	add_child(viewport)
 	var sprite := Sprite2D.new()
 	sprite.name = "Marks" + named
 	sprite.texture = viewport.get_texture()
 	sprite.centered = false
-	sprite.position = piece.origin
+	sprite.position = piece.origin + Vector2(tile.from)
 	sprite.region_enabled = true
 	sprite.scale = Vector2.ONE / float(DETAIL)
 	sprite.top_level = true
 	sprite.z_index = _z
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
-	piece.viewport = viewport
-	piece.sprite = sprite
-	piece.batch = batch
-	piece.live = false
-	piece.asked = false
-	_show_marked(piece)
-	if piece == _pieces[0]:
-		_first_is(piece)
+	tile.viewport = viewport
+	tile.sprite = sprite
+	tile.batch = batch
+	piece.tiles[t] = tile
+	_show_marked(piece, tile)
+	return tile
 
 
-## `viewport`'s canvas scaled to DETAIL texels a world pixel (once it is in the tree).
-static func _scale_canvas(viewport: SubViewport) -> void:
-	viewport.canvas_transform = Transform2D.IDENTITY.scaled(Vector2(DETAIL, DETAIL))
+## `viewport`'s canvas: the layer's world pixels, DETAIL texels each, with the tile's corner `from`
+## (world pixels from the layer's) at its own (once it is in the tree).
+static func _tile_canvas(viewport: SubViewport, from: Vector2i) -> void:
+	viewport.canvas_transform = Transform2D.IDENTITY.scaled(Vector2(DETAIL, DETAIL)).translated(-Vector2(from * DETAIL))
 
 
-## `piece`'s viewport, sprite and batch freed (none: nothing); its place and mask are kept.
+## `piece`'s tiles freed (none: nothing); its place, size and mask are kept, and its tiles wait to be
+## made again.
 func _free_layer(piece: Piece) -> void:
-	if piece.viewport != null:
-		piece.viewport.queue_free()
-		piece.sprite.queue_free()
-	piece.viewport = null
-	piece.sprite = null
-	piece.batch = null
-	piece.live = false
-	piece.asked = false
-	if not _pieces.is_empty() and piece == _pieces[0]:
-		_first_is(piece)
+	for t in piece.tiles.size():
+		var tile: Tile = piece.tiles[t]
+		if tile != null and tile.busy:
+			_busy.erase(tile)
+			tile.busy = false
+		if tile != null and tile.viewport != null:
+			tile.viewport.queue_free()
+			tile.sprite.queue_free()
+			tile.viewport = null
+			tile.sprite = null
+			tile.batch = null
+		piece.tiles[t] = null
 
 
 ## One quad: the shader places its corners (a vertex's UV is its corner).

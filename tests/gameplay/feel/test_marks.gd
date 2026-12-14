@@ -182,15 +182,18 @@ func test_a_stamp_waits_for_the_frame_and_draws_once() -> void:
 	check_equal(roundi(row[9] * MarksScript.SOURCE_CODE), 2, "its spell's source")
 	check(Color(row[12], row[13], row[14]).is_equal_approx(Color("e0592f")), "and its core colour")
 	marks.step()
-	check(marks.viewport() != null and marks.sprite() != null and marks.batch() != null, "its first mark makes the layer")
+	check(marks.viewport() != null and marks.sprite() != null and marks.batch() != null, "its first mark makes the tile it lands in")
+	check_equal(marks.tile_count(0), 6, "the arena is 3 x 2 tiles")
+	check_equal(marks.tiles_made(), 1, "and only that one is made")
 	check_equal(marks.sprite().position, BOUNDS.position, "shown at its corner")
 	check_equal(marks.sprite().z_index, marks.layer_z(), "at the layers' z")
-	check_equal(marks.texture_bytes(), 704 * 448 * 4 * 4, "RGBA8 at 2x detail: about 5 MB for the arena")
+	check_equal(marks.texture_bytes(), MarksScript.TILE * MarksScript.TILE * 4 * 4, "RGBA8 at 2x detail: one tile's 1 MB, not the arena's 5")
 	check_equal(marks.viewport().render_target_clear_mode, SubViewport.CLEAR_MODE_ONCE, "a new layer is wiped at its first render")
 	check_equal(marks.batch().multimesh.custom_aabb, BatchesScript.WORLD, "its batch is made by Batches (never culled)")
 	check(marks.batch().get_parent() == marks.viewport(), "and draws into the layer")
 	check_equal(marks.pending(), 0, "the frame takes it")
-	check_equal(marks.drawn(), 1, "the batch draws it alone")
+	check_equal(marks.drawn(), 1, "one stamp drawn")
+	check_equal([marks.layer_drawn(0), marks.batch().multimesh.visible_instance_count], [1, 1], "the tile's batch draws it alone")
 	check_equal(marks.renders, renders + 1, "in one render")
 	check_equal(marks.viewport().render_target_update_mode, SubViewport.UPDATE_ONCE, "this frame only")
 	marks.step()
@@ -212,6 +215,7 @@ func test_a_flood_waits_for_later_frames() -> void:
 		marks.stamp(0, Vector2(i % 600, 100.0), 4.0, 0.0, 0, Color.WHITE)
 	marks.step()
 	check_equal(marks.drawn(), MarksScript.STAMPS_PER_FRAME, "a frame draws STAMPS_PER_FRAME")
+	check(marks.layer_drawn(0) >= MarksScript.STAMPS_PER_FRAME, "into the tiles' batches (one across an edge in each)")
 	check_equal(marks.pending(), 10, "the rest wait")
 	marks.step()
 	check_equal(marks.drawn(), 10, "and are drawn the next frame")
@@ -469,7 +473,8 @@ func test_a_new_room_and_the_setting() -> void:
 	feel.play_cue(&"slam", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
 	bus.room_entered.emit(ARENA, 0)
 	check_equal(feel.marks().pending(), 0, "a new room: the marks so far go")
-	check_equal(feel.marks().viewport().render_target_clear_mode, SubViewport.CLEAR_MODE_ONCE, "the layer is wiped")
+	var tiles: Array[SubViewport] = feel.marks().tile_viewports()
+	check(not tiles.is_empty() and tiles.all(func(v: SubViewport) -> bool: return v.render_target_clear_mode == SubViewport.CLEAR_MODE_ONCE), "the layer's tiles are wiped")
 	bus.floor_marks_changed.emit(false)
 	check(feel.marks() == null and not feel.floor_marks, "off: no layer")
 	# Only the mark layer's nodes: spell light has a viewport of its own under Feel, and the damage
@@ -691,23 +696,27 @@ func test_a_biome_has_a_layer_a_room() -> void:
 	marks.stamp(0, Vector2(672.0, 192.0), 40.0, 0.0, 0, Color.WHITE)
 	marks.step()
 	check_equal(marks.layers_made(), 3, "the mouth's scorch makes the layers it reaches")
-	check(marks.layer_viewport(3) == null, "the far room's waits for a mark of its own")
+	check_equal(marks.tiles_made(3), 0, "the far room's waits for a mark of its own")
 	check(marks.layer_material(3).get_shader_parameter(&"floor_mask") == null, "and so does its mask (open-world OW10c: made with its layer)")
 	check(marks.layer_material(0).get_shader_parameter(&"floor_mask") is Texture2D, "a layer made has its mask")
-	check_equal(marks.texture_bytes(), (640 * 384 * 2 + 96 * 64) * 4 * 4, "the marked places' texels only")
+	# The left room's last column of tiles (128 px across, its 640 cut at 512), the right room's first
+	# tile and the bridge's one.
+	check_equal(marks.texture_bytes(), (128 * 256 + 256 * 256 + 96 * 64) * 4 * 4, "the marked tiles' texels only")
 	marks.step()
 	marks.stamp(0, Vector2(672.0, 192.0), 40.0, 0.0, 0, Color.WHITE)
 	marks.stamp(0, Vector2(8300.0, 800.0), 10.0, 0.0, 0, Color.WHITE)
 	marks.step()
 	for k in 4:
-		check_equal(marks.layer_sprite(k).position, marks.layer_rect(k).position, "layer %d shown at its corner" % k)
-	check_equal(marks.texture_bytes(), (640 * 384 * 3 + 96 * 64) * 4 * 4, "the rooms' texels only, not the world's")
+		for t in marks.tile_count(k):
+			if marks.tile_sprite(k, t) != null:
+				check_equal(marks.tile_sprite(k, t).position, marks.tile_rect(k, t).position, "layer %d's tile %d shown at its corner" % [k, t])
+	check_equal(marks.texture_bytes(), (128 * 256 + 256 * 256 * 2 + 96 * 64) * 4 * 4, "the marked tiles' texels only, not the rooms' or the world's")
 	check_equal([marks.layer_drawn(0), marks.layer_drawn(1), marks.layer_drawn(2), marks.layer_drawn(3)], [1, 1, 1, 1], "the mouth's scorch in three layers, the far one in its own")
-	check_equal(marks.layer_viewport(3).render_target_update_mode, SubViewport.UPDATE_ONCE, "each layer with a stamp renders")
+	check_equal(marks.tile_viewport(3, marks.tile_at(3, Vector2(8300.0, 800.0))).render_target_update_mode, SubViewport.UPDATE_ONCE, "each tile with a stamp renders")
 	marks.step()
 	marks.stamp(0, Vector2(100.0, 100.0), 10.0, 0.0, 0, Color.WHITE)
 	marks.step()
-	check_equal([marks.layer_drawn(0), marks.layer_viewport(1).render_target_update_mode], [1, SubViewport.UPDATE_DISABLED], "a stamp in one room renders that room's layer alone")
+	check_equal([marks.layer_drawn(0), marks.tile_viewport(1, 0).render_target_update_mode], [1, SubViewport.UPDATE_DISABLED], "a stamp in one room renders that room's tile alone")
 	# Each layer masks the floor its place does not hold: the bridge's square over the room's lip.
 	var mask: Image = (marks.layer_material(0).get_shader_parameter(&"floor_mask") as Texture2D).get_image()
 	var cell: float = 8.0
@@ -730,10 +739,10 @@ func test_the_layer_is_at_the_arts_detail() -> void:
 	marks.stamp(0, Vector2(10.0, 10.0), 4.0, 0.0, 0, Color.WHITE)
 	marks.step()
 	check_equal(MarksScript.DETAIL, ArtDetail.DETAIL, "the art's detail")
-	check_equal(marks.viewport().size, Vector2i(704, 448) * ArtDetail.DETAIL, "DETAIL texels a world pixel")
+	check_equal(marks.viewport().size, Vector2i(MarksScript.TILE, MarksScript.TILE) * ArtDetail.DETAIL, "a tile: DETAIL texels a world pixel")
 	check_equal(marks.viewport().canvas_transform, Transform2D.IDENTITY.scaled(Vector2(2.0, 2.0)), "its canvas in world pixels")
 	check_equal(marks.sprite().scale, Vector2(0.5, 0.5), "shown at half size")
-	check(MarksScript.MAX_SIDE * MarksScript.DETAIL <= 4096, "no layer past 4,096 texels (every renderer's textures)")
+	check(MarksScript.TILE * MarksScript.DETAIL <= 4096, "no tile past 4,096 texels (every renderer's textures)")
 	var code: String = FileAccess.get_file_as_string("res://gameplay/feel/mark.gdshader")
 	check(code.contains("vec2 art = floor(k_px * ART_DETAIL);"), "its pixels are art pixels")
 	check(not code.contains("floor(k_px);"), "never a world pixel")
@@ -752,17 +761,20 @@ func test_layers_are_made_at_their_first_mark_and_freed_with_their_biome() -> vo
 	marks.enter_places(world, grid.wall_image(true), 8.0, grid)
 	marks.set_layer_shown(1, false)
 	check(not marks.layer_shown(1) and marks.layer_shown(0), "a layer not made yet keeps its shown setting")
-	marks.stamp(0, Vector2(1000.0, 100.0), 10.0, 0.0, 0, Color.WHITE)
+	marks.stamp(0, Vector2(1100.0, 100.0), 10.0, 0.0, 0, Color.WHITE)
 	marks.step()
-	check(marks.layer_viewport(0) == null and marks.layer_viewport(1) != null, "only the marked room's layer is made")
-	check(not marks.layer_sprite(1).visible, "made hidden, as it was set")
-	check_equal(marks.layer_viewport(1).canvas_transform, Transform2D.IDENTITY.scaled(Vector2(2.0, 2.0)), "its canvas in world pixels")
+	var t: int = marks.tile_at(1, Vector2(1100.0, 100.0))
+	check_equal([marks.tiles_made(0), marks.tiles_made(1), t], [0, 1, 1], "only the marked room's marked tile is made")
+	check(not marks.tile_sprite(1, t).visible, "made hidden, as it was set")
+	check_equal(marks.tile_viewport(1, t).canvas_transform, Transform2D.IDENTITY.scaled(Vector2(2.0, 2.0)).translated(Vector2(-MarksScript.TILE * 2.0, 0.0)), "its canvas in the layer's world pixels, moved by its corner")
+	marks.set_layer_shown(1, true)
+	check(marks.tile_sprite(1, t).visible, "shown again with its layer")
 	marks.enter_places(world, grid.wall_image(true), 8.0, grid)
 	check_equal(marks.layers_made(), 0, "a new biome frees the last one's layers")
 	check(marks.layer_shown(1), "and shows every room again")
 
 
-## A world's many layers (the performance pass of 2026-12-13): a frame walks only the layers it has
+## A world's many layers (the performance pass of 2026-12-13): a frame walks only the tiles it has
 ## work on (a stamp, a render asked, one to switch off), never every place's; a stamp asks only the
 ## layers by its square of the world and is drawn into each it reaches, as before.
 func test_a_frame_walks_the_busy_layers_alone() -> void:
@@ -774,39 +786,49 @@ func test_a_frame_walks_the_busy_layers_alone() -> void:
 	for k in 40:
 		grid.add_place(Rect2(k * 1100.0, 0.0, 1024.0, 384.0))
 	marks.enter_places(world, grid.wall_image(true), 8.0, grid)
-	check_equal(marks.busy_layers(), 0, "nothing marked: no layer to walk")
+	check_equal(marks.busy_tiles(), 0, "nothing marked: no tile to walk")
 	# On the edge between two places' squares: both layers it reaches take it.
 	marks.stamp(0, Vector2(30 * 1100.0 + 1062.0, 100.0), 40.0, 0.0, 0, Color.WHITE)
-	check_equal(marks.busy_layers(), 0, "a stamp waits for the frame")
+	check_equal(marks.busy_tiles(), 0, "a stamp waits for the frame")
 	marks.step()
 	check_equal(marks.layers_made(), 2, "the two layers it reaches are made")
 	check_equal([marks.layer_drawn(30), marks.layer_drawn(31)], [1, 1], "and drawn into")
-	check_equal(marks.busy_layers(), 2, "they stay listed while they render")
-	check_equal(marks.layer_viewport(30).render_target_update_mode, SubViewport.UPDATE_ONCE, "rendered once")
+	check_equal(marks.busy_tiles(), 2, "they stay listed while they render")
+	check_equal(marks.tile_viewport(30, 3).render_target_update_mode, SubViewport.UPDATE_ONCE, "rendered once")
 	marks.step()
-	check_equal(marks.layer_viewport(30).render_target_update_mode, SubViewport.UPDATE_DISABLED, "switched off the frame after")
-	check_equal(marks.busy_layers(), 0, "and walked no more")
-	marks.stamp(0, Vector2(5 * 1100.0 + 500.0, 100.0), 10.0, 0.0, 0, Color.WHITE)
+	check_equal(marks.tile_viewport(30, 3).render_target_update_mode, SubViewport.UPDATE_DISABLED, "switched off the frame after")
+	check_equal(marks.busy_tiles(), 0, "and walked no more")
+	marks.stamp(0, Vector2(5 * 1100.0 + 400.0, 100.0), 10.0, 0.0, 0, Color.WHITE)
 	marks.step()
-	check_equal([marks.layers_made(), marks.layer_drawn(5), marks.busy_layers()], [3, 1, 1], "a stamp far off: its own layer alone")
+	check_equal([marks.layers_made(), marks.layer_drawn(5), marks.busy_tiles()], [3, 1, 1], "a stamp far off: its own layer alone")
 	marks.clear()
-	check_equal(marks.busy_layers(), 3, "a wipe asks every made layer to render")
+	check_equal(marks.busy_tiles(), 3, "a wipe asks every made tile to render")
 	marks.step()
 	marks.step()
-	check_equal(marks.busy_layers(), 0, "then none")
+	check_equal(marks.busy_tiles(), 0, "then none")
+	marks.stamp(0, Vector2(5 * 1100.0 + 400.0, 100.0), 10.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	check_equal(marks.busy_tiles(), 1, "a stamp: its tile listed")
+	marks.enter_places(world, grid.wall_image(true), 8.0, grid)
+	check_equal([marks.busy_tiles(), marks.layers_made()], [0, 0], "a new biome frees the tiles and lists none of them")
+	marks.stamp(0, Vector2(-500.0, -500.0), 4.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	check_equal(marks.drawn(), 0, "a stamp no layer holds is not drawn")
 
 
 ## The owner's report of 2026-12-14 (the hub, "with a lot of ground marks"): an idle frame costs the
-## same however many marks lie on the floor: no render, no layer walked, nothing made, one sprite
-## showing the marked box, the same box once the marks cover it.
+## same however many marks lie on the floor: no render, no tile walked, nothing made, a sprite a
+## marked tile showing its marked box, the same boxes once the marks cover them.
 func test_an_idle_frame_costs_the_same_however_many_marks() -> void:
 	var marks: MarksScript = _layer()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	# Two corners of the floor first, so the marked box is the floor's from the first count on.
-	marks.stamp(0, Vector2(0.0, 0.0), 30.0, 0.0, 0, Color.WHITE)
-	marks.stamp(0, Vector2(640.0, 384.0), 30.0, 0.0, 0, Color.WHITE)
-	var stamped: int = 2
+	# Every tile's corners first, so each tile is made and its marked box whole from the first count on.
+	var stamped: int = 0
+	for x: float in [0.0, 256.0, 512.0, 704.0]:
+		for y: float in [0.0, 256.0, 448.0]:
+			marks.stamp(0, BOUNDS.position + Vector2(x, y), 30.0, 0.0, 0, Color.WHITE)
+			stamped += 1
 	var idle: Array = []
 	for count: int in [200, 1000, 5000]:
 		while stamped < count:
@@ -822,13 +844,13 @@ func test_an_idle_frame_costs_the_same_however_many_marks() -> void:
 		var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
 		for frame in 10:
 			marks.step()
-		idle.append([marks.renders - renders, marks.busy_layers(), marks.viewport().render_target_update_mode,
-			Performance.get_monitor(Performance.OBJECT_COUNT) - objects, marks.get_child_count(), marks.sprite().visible,
-			marks.sprite().get_rect()])
+		idle.append([marks.renders - renders, marks.busy_tiles(), marks.tile_viewports().map(func(v: SubViewport) -> int: return v.render_target_update_mode),
+			Performance.get_monitor(Performance.OBJECT_COUNT) - objects, marks.get_child_count(),
+			marks.tile_sprites().map(func(sprite: Sprite2D) -> Array: return [sprite.visible, sprite.get_rect()])])
 	check_equal(marks.stamped, 5000, "every stamp taken")
 	check_equal(idle[0][0], 0, "an idle frame renders nothing")
-	check_equal(idle[0][1], 0, "and walks no layer")
-	check_equal(idle[0][2], SubViewport.UPDATE_DISABLED, "its viewport is off")
+	check_equal(idle[0][1], 0, "and walks no tile")
+	check_equal(idle[0][2], [0, 0, 0, 0, 0, 0].map(func(_n: int) -> int: return SubViewport.UPDATE_DISABLED), "the arena's 6 tiles, each viewport off")
 	check_equal(idle[0][3], 0.0, "and nothing is made")
 	check_equal(idle[1], idle[0], "1,000 marks: an idle frame as 200's")
 	check_equal(idle[2], idle[0], "5,000 marks: the same")
@@ -853,6 +875,9 @@ func test_the_sprite_shows_the_marked_box_alone() -> void:
 	marks.stamp(0, Vector2(-100.0, -100.0), 100.0, 0.0, 0, Color.WHITE)
 	marks.step()
 	check(Rect2(BOUNDS).encloses(marks.layer_marked(0)), "never past the layer")
+	var far: Sprite2D = marks.tile_sprite(0, marks.tile_at(0, Vector2(400.0, 300.0)))
+	check(far != sprite and far.visible, "the later stamp is in a tile of its own")
+	check_equal(far.get_global_transform() * far.get_rect(), Rect2(Vector2(396.0, 296.0) - Vector2(4.0, 4.0), Vector2(16.0, 16.0)), "which shows its box alone")
 	marks.set_layer_shown(0, false)
 	check(not sprite.visible, "a layer set hidden stays hidden")
 	marks.set_layer_shown(0, true)
@@ -862,3 +887,69 @@ func test_the_sprite_shows_the_marked_box_alone() -> void:
 	marks.stamp(0, Vector2(100.0, 60.0), 10.0, 0.0, 0, Color.WHITE)
 	marks.step()
 	check(sprite.visible and marks.layer_marked(0) == box, "and its next mark shows its own box again")
+
+
+## The tiles (the owner's report of 2026-12-14; the orchestrator's decision of 2026-12-14): a stamp
+## across a tile's edge is drawn into each tile it reaches, with the same row (its middle from the
+## layer's corner), each tile's canvas moved by its corner, so the shader works each texel out from
+## the same world pixel and the halves meet with no seam; their sprites abut on whole pixels, and
+## their marked boxes meet at the edge (tests/screenshots/shot_hub_marks.gd compares the pixels).
+func test_a_stamp_across_a_tile_edge_is_seamless() -> void:
+	var marks: MarksScript = _layer()
+	var edge: Vector2 = BOUNDS.position + Vector2(MarksScript.TILE, MarksScript.TILE)
+	# On the corner of four tiles: each of them takes it.
+	marks.stamp(0, edge + Vector2(3.0, -2.0), 20.0, 0.7, 1, Color("e0592f"))
+	marks.step()
+	check_equal(marks.tiles_made(), 4, "the four tiles round the corner are made")
+	check_equal(marks.drawn(), 1, "one stamp")
+	check_equal(marks.layer_drawn(0), 4, "drawn into each of them")
+	var rows: Array = []
+	for t: int in [0, 1, 3, 4]:
+		var batch: MultiMeshInstance2D = marks.tile_batch(0, t)
+		check_equal(batch.multimesh.visible_instance_count, 1, "tile %d draws it" % t)
+		rows.append(batch.multimesh.buffer.slice(0, MarksScript.DRAW_STRIDE))
+		var from: Vector2 = marks.tile_rect(0, t).position - BOUNDS.position
+		check_equal(marks.tile_viewport(0, t).canvas_transform, Transform2D.IDENTITY.scaled(Vector2(2.0, 2.0)).translated(-from * 2.0), "tile %d's canvas moved by its corner" % t)
+		check_equal(marks.tile_sprite(0, t).position, marks.tile_rect(0, t).position, "and shown there")
+	check(rows.all(func(row: PackedFloat32Array) -> bool: return row == rows[0]), "the same row in every tile")
+	check_equal(Vector2(rows[0][3], rows[0][7]), edge + Vector2(3.0, -2.0) - BOUNDS.position, "its middle from the layer's corner")
+	# The boxes shown meet at the edge, whole pixels each side, and together are the stamp's.
+	var shown: Rect2 = Rect2()
+	for t: int in [0, 1, 3, 4]:
+		var sprite: Sprite2D = marks.tile_sprite(0, t)
+		var box: Rect2 = sprite.get_global_transform() * sprite.get_rect()
+		check(marks.tile_rect(0, t).encloses(box), "tile %d shows only its own part" % t)
+		shown = box if t == 0 else shown.merge(box)
+	check_equal(shown, marks.layer_marked(0), "and together the stamp's whole box")
+	check_equal(marks.tile_rect(0, 0).end.x, marks.tile_rect(0, 1).position.x, "the tiles abut")
+
+
+## The hub's floor (1,664 x 1,152 px, the owner's report of 2026-12-14): one 3,328 x 2,304 target
+## from its first mark (58.5 MB) was the first cost; tiled, a mark holds only the tiles it reaches,
+## and the last row and column are cut to the layer.
+func test_a_tile_holds_only_where_something_is_marked() -> void:
+	var marks: MarksScript = own(MarksScript.new(-1, [_kind(&"scorch")] as Array[MarkKind])) as MarksScript
+	root.add_child(marks)
+	var hub := Rect2(-32.0, -32.0, 1664.0, 1152.0)
+	marks.enter(hub, null, 8.0)
+	check_equal(marks.tile_count(0), 7 * 5, "7 x 5 tiles")
+	check_equal(marks.tile_rect(0, 34), Rect2(hub.position + Vector2(6.0, 4.0) * MarksScript.TILE, Vector2(1664 - 6 * MarksScript.TILE, 1152 - 4 * MarksScript.TILE)), "the last cut to the floor")
+	marks.stamp(0, Vector2(400.0, 400.0), 20.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	check_equal([marks.tiles_made(), marks.texture_bytes()], [1, MarksScript.TILE * MarksScript.TILE * 16], "one mark: one tile, 1 MB, not 58")
+	marks.stamp(0, Vector2(1600.0, 1100.0), 20.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	var last: SubViewport = marks.tile_viewport(0, 34)
+	check(last != null, "a mark in the last corner makes the cut tile")
+	check_equal(last.size, Vector2i(1664 - 6 * MarksScript.TILE, 1152 - 4 * MarksScript.TILE) * MarksScript.DETAIL, "its texels cut too")
+	check_equal(marks.tiles_made(), 2, "and nothing between")
+	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	for frame in 5:
+		marks.stamp(0, Vector2(400.0 + frame, 400.0), 20.0, 0.0, 0, Color.WHITE)
+		marks.step()
+	check_equal(Performance.get_monitor(Performance.OBJECT_COUNT), objects, "marks in a made tile make nothing")
+	marks.enter(hub, null, 8.0)
+	check_equal(marks.tiles_made(), 2, "a room of the same size keeps its tiles (wiped)")
+	check(not marks.tile_sprite(0, 34).visible, "and shows none of them until marked again")
+	marks.enter(Rect2(0.0, 0.0, 704.0, 448.0), null, 8.0)
+	check_equal([marks.tiles_made(), marks.tile_count(0)], [0, 6], "another size frees them and cuts the layer again")

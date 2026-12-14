@@ -192,7 +192,8 @@ func test_a_stamp_waits_for_the_frame_and_draws_once() -> void:
 	check_equal(marks.batch().multimesh.custom_aabb, BatchesScript.WORLD, "its batch is made by Batches (never culled)")
 	check(marks.batch().get_parent() == marks.viewport(), "and draws into the layer")
 	check_equal(marks.pending(), 0, "the frame takes it")
-	check_equal(marks.drawn(), 1, "the batch draws it alone")
+	check_equal(marks.drawn(), 1, "one stamp drawn")
+	check_equal([marks.layer_drawn(0), marks.batch().multimesh.visible_instance_count], [1, 1], "the tile's batch draws it alone")
 	check_equal(marks.renders, renders + 1, "in one render")
 	check_equal(marks.viewport().render_target_update_mode, SubViewport.UPDATE_ONCE, "this frame only")
 	marks.step()
@@ -214,6 +215,7 @@ func test_a_flood_waits_for_later_frames() -> void:
 		marks.stamp(0, Vector2(i % 600, 100.0), 4.0, 0.0, 0, Color.WHITE)
 	marks.step()
 	check_equal(marks.drawn(), MarksScript.STAMPS_PER_FRAME, "a frame draws STAMPS_PER_FRAME")
+	check(marks.layer_drawn(0) >= MarksScript.STAMPS_PER_FRAME, "into the tiles' batches (one across an edge in each)")
 	check_equal(marks.pending(), 10, "the rest wait")
 	marks.step()
 	check_equal(marks.drawn(), 10, "and are drawn the next frame")
@@ -804,6 +806,14 @@ func test_a_frame_walks_the_busy_layers_alone() -> void:
 	marks.step()
 	marks.step()
 	check_equal(marks.busy_tiles(), 0, "then none")
+	marks.stamp(0, Vector2(5 * 1100.0 + 400.0, 100.0), 10.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	check_equal(marks.busy_tiles(), 1, "a stamp: its tile listed")
+	marks.enter_places(world, grid.wall_image(true), 8.0, grid)
+	check_equal([marks.busy_tiles(), marks.layers_made()], [0, 0], "a new biome frees the tiles and lists none of them")
+	marks.stamp(0, Vector2(-500.0, -500.0), 4.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	check_equal(marks.drawn(), 0, "a stamp no layer holds is not drawn")
 
 
 ## The owner's report of 2026-12-14 (the hub, "with a lot of ground marks"): an idle frame costs the

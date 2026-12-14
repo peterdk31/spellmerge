@@ -443,9 +443,11 @@ func _mark_scene() -> void:
 		for tile in tiles:
 			RenderingServer.viewport_set_measure_render_time(tile.get_viewport_rid(), true)
 		await process_frame
+		# Only the tiles that rendered this frame: one that did not keeps its last time.
 		var layer: float = 0.0
 		for tile in tiles:
-			layer += RenderingServer.viewport_get_measured_render_time_gpu(tile.get_viewport_rid())
+			if tile.render_target_update_mode == SubViewport.UPDATE_ONCE:
+				layer += RenderingServer.viewport_get_measured_render_time_gpu(tile.get_viewport_rid())
 		var frame: float = RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
 		if f < MARK_RUN * 2 or f % MARK_RUN < MARK_SKIP:
 			continue

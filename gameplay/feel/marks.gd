@@ -38,8 +38,9 @@ extends Node2D
 ## `enter_places`): a biome is laid out over a world far bigger than a room, so each of its places
 ## (each room and bridge of the grid, `RoomGrid.place_rect`) has a layer of its own, its tiles,
 ## material and mask, the size of its place (at most MAX_SIDE each way, past any room): a view draws
-## only the tiles it shows (a sprite out of the view is culled), and no layer is a world wide. A stamp is drawn into every layer its circle reaches, and each layer draws only the
-## floor its own place holds (`place_at`, the grid's rule: a bridge's lip over a room's edge is the
+## only the tiles it shows (a sprite out of the view is culled), and no layer is a world wide. A
+## stamp is drawn into every layer its circle reaches, and each layer draws only the floor its own
+## place holds (`place_at`, the grid's rule: a bridge's lip over a room's edge is the
 ## bridge's), masked as the walls are, so a mark across a mouth is one mark, drawn once.
 ##
 ## **Stamps** go into a queue (`stamp`); `step`, once a frame, writes up to STAMPS_PER_FRAME of
@@ -98,7 +99,9 @@ const DETAIL: int = ArtDetail.DETAIL
 ## layer a room).
 const MAX_SIDE: int = 2048
 ## A tile's side, in world pixels (TILE x DETAIL texels, 512): a marked tile holds 1 MB, the hub's
-## floor is 7 x 5 of them, and a 1280 x 720 picture meets at most 4 x 3 at the camera's zoom.
+## floor is 7 x 5 of them, and a 1280 x 720 picture (640 x 360 world pixels at the camera's zoom of
+## 2) meets at most 4 x 3 of them (6 x 4 at a zoom of 1). A stamp as big as many tiles makes each one
+## its box reaches, walls and all (no cue makes one so big today).
 const TILE: int = 256
 ## How far past a stamp's radius it may draw (px): what a layer near it takes it for.
 const STAMP_PAD: float = 4.0
@@ -131,13 +134,13 @@ var _found: PackedInt32Array = PackedInt32Array()
 var _entered: bool = false
 ## The stamps' material: the first layer's, and the one every other layer's copies its numbers from.
 var _material: ShaderMaterial = null
-## Stamps the last `step` drew (for tests).
+## Stamps the last `step` drew into at least one tile (for tests).
 var _drawn: int = 0
 ## The waiting stamps: a ring of PENDING_MAX rows, its oldest and how many.
 var _pending: PackedFloat32Array = PackedFloat32Array()
 var _pending_head: int = 0
 var _pending_count: int = 0
-## The corner the waiting stamps are kept from (the bounds'), and the first layer's size in world pixels.
+## The corner the waiting stamps are kept from (the bounds').
 var _origin: Vector2 = Vector2.ZERO
 ## What a biome's layers are masked by as each is made (`enter_places`): the walls' image, its
 ## squares' side, and the grid whose places they are (fixed for the world).
@@ -380,11 +383,13 @@ func tile_viewport(k: int, t: int) -> SubViewport:
 	return tile.viewport if tile != null else null
 
 
+## Tile `t` of layer `k`'s sprite (null for none or not made).
 func tile_sprite(k: int, t: int) -> Sprite2D:
 	var tile: Tile = _tile(k, t)
 	return tile.sprite if tile != null else null
 
 
+## Tile `t` of layer `k`'s batch (null for none or not made).
 func tile_batch(k: int, t: int) -> MultiMeshInstance2D:
 	var tile: Tile = _tile(k, t)
 	return tile.batch if tile != null else null
@@ -405,7 +410,7 @@ func tile_drawn(k: int, t: int) -> int:
 	return tile.count if tile != null and tile.viewport != null else 0
 
 
-## Every made tile's viewport and sprite, in every layer (for the benchmarks).
+## Every made tile's viewport, in every layer (for the benchmarks).
 func tile_viewports() -> Array[SubViewport]:
 	var found: Array[SubViewport] = []
 	for piece in _pieces:
@@ -415,6 +420,7 @@ func tile_viewports() -> Array[SubViewport]:
 	return found
 
 
+## Every made tile's sprite, in every layer (for the benchmarks).
 func tile_sprites() -> Array[Sprite2D]:
 	var found: Array[Sprite2D] = []
 	for piece in _pieces:
@@ -679,9 +685,10 @@ func step(now: float = -1.0) -> void:
 	for tile in _busy:
 		tile.count = 0
 	var n: int = mini(_pending_count, STAMPS_PER_FRAME)
-	_drawn = n
+	_drawn = 0
 	for s in n:
-		_draw_stamp(((_pending_head + s) % PENDING_MAX) * DRAW_STRIDE)
+		if _draw_stamp(((_pending_head + s) % PENDING_MAX) * DRAW_STRIDE):
+			_drawn += 1
 	_pending_head = (_pending_head + n) % PENDING_MAX
 	_pending_count -= n
 	# The busy tiles alone: every other one has no stamp, is not asked and is not live, so it would
@@ -763,13 +770,13 @@ func layer_marked(k: int) -> Rect2:
 
 
 ## The waiting stamp at `from` (its row's first float in `_pending`) written into the rows of every
-## layer its circle reaches, its middle from that layer's corner (one layer: the room's).
-func _draw_stamp(from: int) -> void:
+## layer its circle reaches, its middle from that layer's corner (one layer: the room's); whether
+## any tile took it.
+func _draw_stamp(from: int) -> bool:
 	var middle := Vector2(_pending[from + 3], _pending[from + 7])
 	var reach: float = _pending[from] + STAMP_PAD
 	if _pieces.size() == 1:
-		_stamp_into(_pieces[0], from, middle, reach)
-		return
+		return _stamp_into(_pieces[0], from, middle, reach)
 	if _buckets_due:
 		_buckets_due = false
 		var rects: Array[Rect2] = []
@@ -779,19 +786,23 @@ func _draw_stamp(from: int) -> void:
 		_buckets.build(rects)
 	# Only the layers whose squares the circle's box meets, lowest first (as every layer was walked).
 	var found: int = _buckets.find(Rect2(middle + _origin - Vector2(reach, reach), Vector2(reach, reach) * 2.0), _found)
+	var taken: bool = false
 	for k in found:
-		_stamp_into(_pieces[_found[k]], from, middle, reach)
+		taken = _stamp_into(_pieces[_found[k]], from, middle, reach) or taken
+	return taken
 
 
 ## The waiting stamp at `from` (its middle `middle` from the layers' corner, `reach` round) into
-## the rows of each of `piece`'s tiles its box reaches (its quad's, which is all it can draw), its
-## middle from the layer's corner in every one (each tile's canvas is moved by its corner). A tile
-## it first reaches is made now, the frame it lands.
-func _stamp_into(piece: Piece, from: int, middle: Vector2, reach: float) -> void:
+## the rows of each of `piece`'s tiles its box reaches (its quad's, radius + 3, and a pixel more:
+## every tile its quad can draw in), its middle from the layer's corner in every one (each tile's
+## canvas is moved by its corner). A tile it first reaches is made now, the frame it lands. Whether
+## any tile took it.
+func _stamp_into(piece: Piece, from: int, middle: Vector2, reach: float) -> bool:
 	var shift: Vector2 = _origin - piece.origin
 	var at: Vector2 = middle + shift
 	if at.x + reach < 0.0 or at.y + reach < 0.0 or at.x - reach > float(piece.size.x) or at.y - reach > float(piece.size.y):
-		return
+		return false
+	var taken: bool = false
 	piece.marked = _grown_box(piece.marked, at, reach, piece.size)
 	var rows: int = piece.tiles.size() / maxi(piece.columns, 1)
 	var low := Vector2i(clampi(floori((at.x - reach) / TILE), 0, piece.columns - 1), clampi(floori((at.y - reach) / TILE), 0, rows - 1))
@@ -817,6 +828,8 @@ func _stamp_into(piece: Piece, from: int, middle: Vector2, reach: float) -> void
 			tile.count += 1
 			tile.marked = box if tile.marked.size == Vector2i.ZERO else tile.marked.merge(box)
 			_list_busy(tile)
+			taken = true
+	return taken
 
 
 ## Queue the stamps of the settled motes whose slot is past at the clock time `now` and not
@@ -1003,6 +1016,9 @@ static func _tile_canvas(viewport: SubViewport, from: Vector2i) -> void:
 func _free_layer(piece: Piece) -> void:
 	for t in piece.tiles.size():
 		var tile: Tile = piece.tiles[t]
+		if tile != null and tile.busy:
+			_busy.erase(tile)
+			tile.busy = false
 		if tile != null and tile.viewport != null:
 			tile.viewport.queue_free()
 			tile.sprite.queue_free()

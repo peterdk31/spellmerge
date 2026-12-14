@@ -159,6 +159,17 @@ func press_key(keycode: Key, down: bool) -> void:
 	_input(event)
 
 
+## True when seat `seat`'s gate and hold this frame, with no new press, would change nothing: no combo
+## held or under way, and its line and fade at rest (the HUD's poll skips a quiet seat by it).
+func is_idle(seat: int) -> bool:
+	if seat < 0 or seat >= SEATS or _player_input == null:
+		return true
+	if _pad_holding(seat) or (_keyboard_seat() == seat and _key_holding()) or _alpha[seat] != 0.0 or _line[seat] != 0.0:
+		return false
+	var held: int = (DevCombo.PAUSE if _player_input.is_held(seat, PAUSE_ACTION) else 0) | (DevCombo.SELECT if _player_input.is_held(seat, SELECT_ACTION) else 0)
+	return _combo.is_idle(seat, held)
+
+
 func _key_holding() -> bool:
 	return not _keys.is_empty()
 

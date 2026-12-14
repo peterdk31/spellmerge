@@ -299,6 +299,13 @@ var _seen_extra: Array[int] = [0, 0, 0, 0]
 var _seen_map: Array[int] = [0, 0, 0, 0]
 ## By seat * 4 + slot: each d-pad arm's (`quick_*`) press count at the last poll.
 var _seen_quick: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+## By seat: `InputManager.presses_of` at its last whole poll (`_quiet_seat`).
+var _seen_presses: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## Off by default: every frame polls every seat whole, a quiet one too (the tests' twin,
+## `tests/hud/test_hud_on_change.gd`).
+var poll_every_frame: bool = false
+## How many seats' polls were skipped as quiet (for tests).
+var polls_skipped: int = 0
 ## True while the hub's teleporter stone is lit (`start_stone_changed`).
 var _stone_lit: bool = false
 ## The seats whose wizards stand on the hub's multiplayer altar (`altar_changed`), a bit each.
@@ -781,11 +788,17 @@ func get_ui_sounds() -> UiSounds:
 ## `online_open_requested`; a tap of `map` opens the seat's large map (`map_full.gd`), `delta` real
 ## seconds after the last poll. Presses outside a room are
 ## dropped. Called every frame by _process; tests call it directly. One player's press never
-## touches another player's menus.
+## touches another player's menus. **Work only on change** (hud/README.md): a quiet seat
+## (`_quiet_seat`) is not read, only its poll's end done.
 func poll(delta: float = 1.0 / 60.0) -> void:
 	if input == null:
 		return
 	for player in PLAYER_COUNT:
+		if _quiet_seat(player):
+			polls_skipped += 1
+			_end_poll(player)
+			continue
+		_seen_presses[player] = input.presses_of(player)
 		var pause_count: int = input.get_press_count(player, PAUSE_ACTION)
 		var paused_now: bool = pause_count > _seen_pause[player]
 		_seen_pause[player] = pause_count
@@ -894,6 +907,15 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 		# The developer menu's hidden combo (`menus/dev/`): it opens as the hold fills.
 		_dev.poll_seat(player, _may_open_menu(player, had_menu), select_room(player), delta)
 		_end_poll(player)
+
+
+## True when seat `player`'s whole poll would do nothing this frame: no press of theirs since its last
+## whole poll (`InputManager.presses_of`), and nothing of theirs under way by itself: no large map
+## open or pick shown, no tap or hold of `map` timed, the developer combo at rest, no reward menu
+## waiting to open. The presses read and the rest then change nothing, so only `_end_poll` is left.
+func _quiet_seat(player: int) -> bool:
+	return not poll_every_frame and input.presses_of(player) == _seen_presses[player] and not _map_full.is_open(player) \
+		and _map_full.is_idle(player) and not _map_picker.picking(player) and _dev.is_idle(player) and not _rewards[player].wants_open()
 
 
 ## The end of seat `player`'s poll, whatever it did: its menus noted, its online mark set.

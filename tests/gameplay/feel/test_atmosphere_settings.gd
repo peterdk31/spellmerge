@@ -375,6 +375,7 @@ func _flip_every_switch() -> void:
 	_frames(feel, 4)
 	var children: int = spectacle.get_child_count()
 	var objects: float = 0.0
+	var chunks: int = 0
 	for round in 4:
 		bus.shadows_changed.emit(false)
 		bus.fog_changed.emit(false)
@@ -403,8 +404,21 @@ func _flip_every_switch() -> void:
 		# Counted from the second round (the first fills a cache once).
 		if round == 1:
 			objects = Performance.get_monitor(Performance.OBJECT_COUNT)
+			chunks = _mote_chunks(spectacle)
 	check_equal(spectacle.get_child_count(), children, "as many children as before")
-	check_equal(Performance.get_monitor(Performance.OBJECT_COUNT), objects, "each round of flips leaves no object over")
+	# The motes' chunks are a pool, made as the motes alive need them (at most `most_chunks`) and
+	# kept: a batch and its node each.
+	var pooled: int = 2 * (_mote_chunks(spectacle) - chunks)
+	check_equal(Performance.get_monitor(Performance.OBJECT_COUNT) - float(pooled), objects, "each round of flips leaves no object over")
+
+
+## The motes' chunks made, of both pools (the room's and the void's).
+func _mote_chunks(spectacle: SpectacleScript) -> int:
+	var made: int = 0
+	for pool: Object in [spectacle.get(&"pool"), spectacle.get(&"void_pool")]:
+		if pool != null:
+			made += int(pool.call(&"chunks_made"))
+	return made
 
 
 # --- From the save to Feel ------------------------------------------------------------------------

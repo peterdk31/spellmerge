@@ -744,7 +744,8 @@ The numbers are in docs/LOG.md (2026-11-20, "Per-room batches").
   new one is handed out. A chunk is free once its motes are gone by their lives or overwritten. So a
   mote drifting across its room's edge is drawn by its room's chunk (its whole flight is inside the
   box) or by the crossers'. The hand-out runs in the native kernel (`MoteKernel.region_rows`), to the
-  bit as in GDScript. Outside a biome the ring draws as before.
+  bit as in GDScript. Outside a biome every mote is a crosser (since 2026-12-14: the ring is never
+  drawn), and a chunk a quarter gone is squeezed to its live rows (`MoteKernel.squeeze_chunks`).
 - **Light reader copies only from the third view on:** the first two views draw each reader (the
   apply rect, the motes' chunks, the mist) itself, on the first views' visibility layer, and its
   shader picks the nearer of the two views by the canvas transform it is drawn through and the

@@ -113,6 +113,9 @@ var _send_blasts: Array[PackedVector4Array] = []
 var _send_strength: Array[PackedFloat32Array] = []
 var _sent: int = 0
 var _sent_version: int = -1
+## The last pushing slot's, plus one (0: none push), handed with the blasts (`stir_blast_slots`):
+## with no blast pushing a pixel reads no slot.
+var _sent_slots: int = 0
 ## Feel's clock at the last step.
 var _now: float = 0.0
 ## The native kernel (`MoteKernel.stir_step`, native/src/feel_loops.cpp) that reads the births and eases the
@@ -458,13 +461,17 @@ func hand_to(material: ShaderMaterial) -> void:
 		# Taken out while they are written, so the writes are in place.
 		_send_blasts[_sent] = PackedVector4Array()
 		_send_strength[_sent] = PackedFloat32Array()
+		_sent_slots = 0
 		for slot in BLASTS:
 			blasts[slot] = _blasts[slot]
 			strength[slot] = _blast_strength[slot]
+			if _blast_strength[slot] > 0.0:
+				_sent_slots = slot + 1
 		_send_blasts[_sent] = blasts
 		_send_strength[_sent] = strength
 	ViewReadersScript.set_uniform(material, &"stir_blasts", _send_blasts[_sent])
 	ViewReadersScript.set_uniform(material, &"stir_strength", _send_strength[_sent])
+	ViewReadersScript.set_uniform(material, &"stir_blast_slots", _sent_slots)
 
 
 ## How many cells are not still (for tests).

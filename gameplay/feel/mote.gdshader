@@ -70,7 +70,9 @@ const float STIR_BLAST_PIXELS = 8.0;
 uniform sampler2D kind_table : filter_nearest;
 uniform sampler2D ramp_table : filter_nearest;
 uniform sampler2D shape_atlas : filter_nearest;
-// The spell light's buffer (Motes.set_light), for the lit-only kinds; `light_on` false: none.
+// The spell light's buffer (Motes.set_light), for the lit-only kinds; `light_on` false: none. A mote
+// reads it once, at its vertex (one light a mote, where it is: `m_shine`).
+#define LIGHT_VIEW_IN_VERTEX
 #include "res://gameplay/feel/light_views.gdshaderinc"
 uniform bool light_on = false;
 // The light's brightest channel from which a lit-only mote shows in its shadow, base, light and
@@ -106,8 +108,8 @@ const float RISE_SPEED = 2.0;
 // `m_shade`: the glow, the lit-only flag, the life's shade, the art pixels a world unit), since the Vulkan renderer gives every
 // varying a slot of its own and a GPU has 32 (2026-11-22, D1: 33 failed to compile there).
 varying flat vec2 m_at;
-// Where a lit-only mote is in the world (as drawn): the light it reads.
-varying flat vec2 m_world;
+// The light where a lit-only mote is in the world (as drawn), read at its vertex.
+varying flat vec3 m_shine;
 varying flat vec3 m_rgb;
 varying flat vec3 m_hot;
 varying flat vec4 m_cell_turn;
@@ -158,8 +160,6 @@ vec3 mote_shade(float source, vec3 c, float s, int shade) {
 }
 
 void vertex() {
-	// The view it is drawn in: read only by a lit-only mote (found below, for those alone).
-	light_view = 0;
 	vec2 vel = MODEL_MATRIX[0].xy;
 	float born = MODEL_MATRIX[1].x;
 	float vz = MODEL_MATRIX[1].y;
@@ -174,7 +174,7 @@ void vertex() {
 	VERTEX = vec2(0.0);
 	m_px = vec2(0.0);
 	m_at = vec2(0.0);
-	m_world = vec2(0.0);
+	m_shine = vec3(0.0);
 	m_rgb = vec3(0.0);
 	m_hot = vec3(0.0);
 	m_cell_turn = vec4(0.0, 0.0, 1.0, 0.0);
@@ -186,9 +186,6 @@ void vertex() {
 	// A lit-only mote with no light to read is not drawn.
 	alive = alive && (light_on || !lit_only);
 	// An unused row has no life: folded away, with none of the work below.
-	if (alive && lit_only) {
-		LIGHT_VIEW_FIND;
-	}
 	if (alive) {
 		vec4 motion = texelFetch(kind_table, ivec2(0, k), 0);
 		vec4 sway = texelFetch(kind_table, ivec2(1, k), 0);
@@ -198,7 +195,10 @@ void vertex() {
 			at.xy += (stir_wake(at.xy) * STIR_SHOT_PIXELS + stir_blasts_at(at.xy, sim_time) * STIR_BLAST_PIXELS) * light_of.y;
 		}
 		vec2 seen = at.xy - vec2(0.0, at.z);
-		m_world = seen;
+		if (lit_only) {
+			// The light it reads, in the view it is drawn in (found for a lit-only mote alone).
+			m_shine = VERTEX_VIEW_LIGHT(seen);
+		}
 		// Its art pixel (a world pixel at 1x, half of one at 2x): every place below is in them.
 		float detail = max(light_of.z, 1.0);
 		vec2 pixel = floor(seen * detail);
@@ -265,7 +265,7 @@ void fragment() {
 		if (mark <= 0.25) {
 			discard;
 		}
-		vec3 shine = view_light(m_world);
+		vec3 shine = m_shine;
 		float most = max(shine.r, max(shine.g, shine.b));
 		// In the dark (below the first step) it is not drawn; a highlight is drawn as its body.
 		if (most < lit_steps.x) {

@@ -35,33 +35,44 @@ vec4 grid_size_of(int k) {
 	return k == 1 ? light_grid_size_1 : (k == 2 ? light_grid_size_2 : (k == 3 ? light_grid_size_3 : light_grid_size_0));
 }
 
-// View `k`'s cell (column, row) clamped to its grid, read from the texture.
-vec3 grid_cell(int k, ivec2 c) {
-	ivec2 size = ivec2(grid_size_of(k).xy);
-	c = clamp(c, ivec2(0), max(size - ivec2(1), ivec2(0)));
-	return texelFetch(light_grid, c + ivec2(grid_view_of(k).zw), 0).rgb;
+// The view's grid a reader is drawn in, found once a vertex (`grid_view_of`, `grid_size_of` of its view,
+// handed on as flat varyings by light_views.gdshaderinc's LIGHT_VIEW_FIND), not again at each pixel:
+// picking the view's global uniforms at every pixel was most of a reader's light (the perf pass of
+// 2026-12-14: a third of the apply rect and of the mist on the web's renderer). The light it gives is
+// the same to the bit.
+vec2 grid_cells_of(int k) {
+	return k < 0 || k > 3 ? vec2(0.0) : grid_size_of(k).xy;
 }
 
-// The light at world point `world` in view `k` (0 to 3; any other: none).
-vec3 grid_light(int k, vec2 world) {
-	if (k < 0 || k > 3) {
-		return vec3(0.0);
-	}
-	vec2 size = grid_size_of(k).xy;
+// A cell (column, row) of the grid whose first cell's corner and texels start at `view` and of `size`
+// columns and rows, clamped to it, read from the texture.
+vec3 grid_cell_in(vec4 view, ivec2 size, ivec2 c) {
+	c = clamp(c, ivec2(0), max(size - ivec2(1), ivec2(0)));
+	return texelFetch(light_grid, c + ivec2(view.zw), 0).rgb;
+}
+
+// The light at world point `world` in the grid at `view` of `size` columns and rows (none: no light).
+vec3 grid_light_in(vec4 view, vec2 size, vec2 world) {
 	if (size.x < 1.0) {
 		return vec3(0.0);
 	}
-	vec2 at = (world - grid_view_of(k).xy) / light_grid_cell;
+	vec2 at = (world - view.xy) / light_grid_cell;
 	if (at.x < 0.0 || at.y < 0.0 || at.x >= size.x || at.y >= size.y) {
 		return vec3(0.0);
 	}
+	ivec2 cells = ivec2(size);
 	if (!light_grid_smooth) {
-		return grid_cell(k, ivec2(floor(at)));
+		return grid_cell_in(view, cells, ivec2(floor(at)));
 	}
 	vec2 from_middle = at - 0.5;
 	ivec2 c = ivec2(floor(from_middle));
 	vec2 t = from_middle - floor(from_middle);
-	vec3 top = mix(grid_cell(k, c), grid_cell(k, c + ivec2(1, 0)), t.x);
-	vec3 bottom = mix(grid_cell(k, c + ivec2(0, 1)), grid_cell(k, c + ivec2(1, 1)), t.x);
+	vec3 top = mix(grid_cell_in(view, cells, c), grid_cell_in(view, cells, c + ivec2(1, 0)), t.x);
+	vec3 bottom = mix(grid_cell_in(view, cells, c + ivec2(0, 1)), grid_cell_in(view, cells, c + ivec2(1, 1)), t.x);
 	return mix(top, bottom, t.y);
+}
+
+// The light at world point `world` in view `k` (0 to 3; any other: none).
+vec3 grid_light(int k, vec2 world) {
+	return grid_light_in(grid_view_of(k), grid_cells_of(k), world);
 }

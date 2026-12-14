@@ -8,12 +8,15 @@
 //   stir_origin    the window's corner, world px.
 //   stir_blasts    each blast's middle (x, y), how far it pushes (z, px) and when it began (w, Feel's
 //                  clock); stir_strength how strongly (0: no blast in the slot).
+//   stir_blast_slots the last pushing slot's, plus one (0: no blast pushes, and a pixel reads no slot;
+//                  until handed, every slot is read).
 // `stir_wake` and `stir_blasts_at` are Stirs.wake_at and Stirs.blast_push, line for line.
 
 uniform sampler2D stir_field : hint_default_black, filter_linear, repeat_disable;
 uniform vec2 stir_origin = vec2(0.0);
 uniform vec4 stir_blasts[16];
 uniform float stir_strength[16];
+uniform int stir_blast_slots = 16;
 
 // Stirs.CELL, FIELD_W, FIELD_H, BLASTS, WAVE_SPEED, RISE, FALL.
 const float STIR_CELL = 16.0;
@@ -48,6 +51,11 @@ float stir_envelope(float age) {
 // The blasts' push at `p` at Feel's clock `now`: out from each that reaches it, added, at most 1 long.
 vec2 stir_blasts_at(vec2 p, float now) {
 	vec2 push = vec2(0.0);
+	// None pushing: no slot read (one branch for every pixel; the fixed loop kept whole, not cut short
+	// by the count: a loop whose end is not known is slower on the software renderer).
+	if (stir_blast_slots <= 0) {
+		return push;
+	}
 	for (int k = 0; k < STIR_BLASTS; k++) {
 		float strength = stir_strength[k];
 		if (strength <= 0.0) {

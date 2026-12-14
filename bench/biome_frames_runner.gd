@@ -30,7 +30,7 @@ extends "res://bench/stress_runner.gd"
 ## `--thread-compare` holds the game still halfway through and draws the same frame threaded and on one
 ## thread, comparing them pixel for pixel (`_compare_threads`).
 ## `--gpu-compare` holds the game still halfway through and draws the same frame with the effects
-## worked out on the GPU and on the CPU (`Feel.set_gpu_effects`; the light grid), comparing them pixel
+## worked out on the GPU and on the CPU (`Feel.set_gpu_effects`; the light grid, the mists' parting), comparing them pixel
 ## for pixel and saving both (`_compare_gpu`). `--cpu-effects` keeps every effect on the CPU (on the
 ## GPU by default where the renderer has compute and is not a software device: core/base/gpu_compute.gd;
 ## `--gpu-on-software` lets it run on llvmpipe too).

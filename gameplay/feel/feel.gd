@@ -2117,10 +2117,12 @@ func set_effect_threads(on: bool) -> bool:
 
 ## Whether the effects that can are worked out by compute shaders on the GPU (`GpuCompute`: on by
 ## default on the desktop's Mobile renderer, never on the web's Compatibility one or headless; the light
-## grid, `light_grid_gpu.gd`). This machine's, never a run's: what is drawn is the same within a byte
-## of light either way. Returns whether the light grid is on the GPU now.
+## grid, `light_grid_gpu.gd`, and the mists' parting, `mist_parting_gpu.gd`). This machine's, never a
+## run's: what is drawn is the same within a byte either way. Returns whether the light grid is on the
+## GPU now.
 func set_gpu_effects(on: bool) -> bool:
 	GpuCompute.allowed = on
+	_spectacle.use_gpu(on)
 	var lit: SpellLightScript = light()
 	return lit.use_gpu(on) if lit != null else false
 

@@ -7,8 +7,9 @@ extends SceneTree
 ## wizard: a real build marks too slowly or by thousands a cast to meet a count), then stands still
 ## for SETTLE seconds and measures FRAMES idle frames: the frame, the
 ## process pass, Feel's step and its spectacle part, the renderer's CPU, the draw calls and
-## primitives, the marks' renders and the GPU census (bench/gpu_census.gd: render targets, fill,
-## video memory). Each count is measured again with the marks' layer hidden, and with the whole
+## primitives, the marks' renders, fill, tiles in view and render targets (every tile's sprite, the
+## layer's tiles: gameplay/feel/marks.gd) and the GPU census (bench/gpu_census.gd: render targets,
+## fill, video memory). Each count is measured again with the marks' layer hidden, and with the whole
 ## spectacle off (the developer's view's `spectacle`, the F3 overlay's 6), so what the marks and the
 ## spectacle cost is read beside it. Prints `BENCH: hub marks` lines and a table, then `HUB MARKS
 ## OK`, or `HUB MARKS FAILED` when the hub did not start, the stamps never came or an idle frame
@@ -173,29 +174,37 @@ func _measure(label: String, frames: int, census: bool) -> Dictionary:
 		if names[i] == "spectacle":
 			spectacle_usec = profile[i]
 	_feel.set(&"step_profile", PackedInt64Array())
-	var sprite := _marks.call(&"sprite") as Sprite2D
+	# Every tile's sprite on screen (one layer before the tiles: its `sprite()` alone).
+	var sprites: Array = _marks.call(&"tile_sprites") if _marks.has_method(&"tile_sprites") else [_marks.call(&"sprite")]
 	var marks_fill: float = 0.0
-	if sprite != null and sprite.is_visible_in_tree():
-		var picture: Rect2 = root.get_visible_rect()
-		marks_fill = (sprite.get_global_transform_with_canvas() * sprite.get_rect()).intersection(picture).get_area() / picture.get_area()
+	var marks_in_view: int = 0
+	var picture: Rect2 = root.get_visible_rect()
+	for sprite: Sprite2D in sprites:
+		if sprite != null and sprite.is_visible_in_tree():
+			var area: float = (sprite.get_global_transform_with_canvas() * sprite.get_rect()).intersection(picture).get_area()
+			marks_fill += area / picture.get_area()
+			marks_in_view += 1 if area > 0.0 else 0
 	var row: Dictionary = {"frame": frame_ms, "process": process_ms / frames, "feel": feel_usec / 1000.0 / frames,
 		"spectacle": spectacle_usec / 1000.0 / frames, "render": render_ms / frames, "calls": calls / frames,
 		"primitives": primitives / frames, "renders": int(_marks.get(&"renders")) - renders, "marks_fill": marks_fill,
-		"marks_mb": int(_marks.call(&"texture_bytes")) / 1048576.0}
-	print("BENCH: hub marks %s: frame %.2f ms, process %.2f, feel %.2f (spectacle %.2f), render cpu %.2f, %.1f draw calls, %.0f primitives, marks: %d renders, fill %.2f screens, %.1f MB" % [
-		label, row["frame"], row["process"], row["feel"], row["spectacle"], row["render"], row["calls"], row["primitives"], row["renders"], marks_fill, row["marks_mb"]])
+		"marks_mb": int(_marks.call(&"texture_bytes")) / 1048576.0, "marks_sprites": marks_in_view,
+		"marks_targets": (_marks.call(&"tile_viewports") as Array).size() if _marks.has_method(&"tile_viewports") else (1 if _marks.call(&"viewport") != null else 0)}
+	print("BENCH: hub marks %s: frame %.2f ms, process %.2f, feel %.2f (spectacle %.2f), render cpu %.2f, %.1f draw calls, %.0f primitives, marks: %d renders, fill %.2f screens, %d sprites in view, %d targets, %.1f MB" % [
+		label, row["frame"], row["process"], row["feel"], row["spectacle"], row["render"], row["calls"], row["primitives"], row["renders"], marks_fill, marks_in_view, row["marks_targets"], row["marks_mb"]])
 	if census:
 		var counts: Dictionary = GpuCensusScript.report(self, label, frames)
 		row["fill"] = float(counts.get("fill", 0.0))
+		row["video_mb"] = float(counts.get("video_mb", 0.0))
 		row["targets"] = int(counts.get("targets", 0))
 	return row
 
 
 func _table() -> void:
-	print("BENCH: hub marks table: | stamps (cast) | frame ms | marks hidden | spectacle off | process ms | Feel ms (spectacle) | render CPU ms | draw calls | primitives | marks renders | marks fill (screens) |")
+	print("BENCH: hub marks table: | stamps (cast) | frame ms | marks hidden | spectacle off | process ms | Feel ms (spectacle) | render CPU ms | draw calls | primitives | marks renders | marks fill (screens) | marks sprites in view | marks targets | marks MB | video MB |")
 	for row in _rows:
-		print("BENCH: hub marks table: | %d (%d) | %.2f | %.2f | %.2f | %.2f | %.2f (%.2f) | %.2f | %.1f | %.0f | %d | %.2f |" % [row["stamped"], row["cast_stamps"], row["frame"], row["hidden"]["frame"], row["off"]["frame"],
-			row["process"], row["feel"], row["spectacle"], row["render"], row["calls"], row["primitives"], row["renders"], row["marks_fill"]])
+		print("BENCH: hub marks table: | %d (%d) | %.2f | %.2f | %.2f | %.2f | %.2f (%.2f) | %.2f | %.1f | %.0f | %d | %.2f | %d | %d | %.1f | %.1f |" % [row["stamped"], row["cast_stamps"], row["frame"], row["hidden"]["frame"], row["off"]["frame"],
+			row["process"], row["feel"], row["spectacle"], row["render"], row["calls"], row["primitives"], row["renders"], row["marks_fill"],
+			row["marks_sprites"], row["marks_targets"], row["marks_mb"], row.get("video_mb", 0.0)])
 
 
 func _seconds(seconds: float) -> void:

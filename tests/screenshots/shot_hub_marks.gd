@@ -2,8 +2,12 @@ extends "res://tests/support/screenshot.gd"
 ## The hub's floor heavily marked (the owner's report of 2026-12-14: the hub "with a lot of 'ground'
 ## marks"; gameplay/feel/marks.gd, "The sprite shows only the marked part"): 5,000 stamps of every
 ## kind round the player, as cues stamp them (`Marks.stamp`, seeded), the whole picture
-## (`hub_marks_many`) and a close look (`hub_marks_close`); then a wipe and three marks alone, the
-## sprite showing their box and nothing round it (`hub_marks_few`).
+## (`hub_marks_many`), a close look (`hub_marks_close`) and one on the corner of four of the layer's
+## tiles (`hub_marks_edge`: a stamp across a tile's edge is drawn into each tile it reaches and shows
+## no seam; the shots are the same, pixel for pixel, as the one untiled layer's); then a wipe and
+## three marks alone, each tile showing their box and nothing round it (`hub_marks_few`).
+
+const MarksScript := preload("res://gameplay/feel/marks.gd")
 
 const MANY: int = 5000
 const SPREAD: Vector2 = Vector2(360.0, 220.0)
@@ -39,6 +43,10 @@ func take() -> void:
 		return
 	await shot("hub_marks_many")
 	await snap(at + Vector2(40.0, 30.0), "hub_marks_close", Vector2i(120, 68), 3)
+	# The tile corner nearest the wizard, down and to the right.
+	var origin: Vector2 = marks.call(&"origin")
+	var corner: Vector2 = origin + (((at - origin) / MarksScript.TILE).floor() + Vector2.ONE) * MarksScript.TILE
+	await snap(corner, "hub_marks_edge", Vector2i(120, 68), 3)
 	marks.call(&"clear")
 	for k in 3:
 		marks.call(&"stamp", k % kinds, at + Vector2(-90.0 + 60.0 * k, 50.0), 14.0, 0.7 * k, 1, colours[k])

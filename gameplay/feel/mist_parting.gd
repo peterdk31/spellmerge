@@ -11,8 +11,17 @@ extends RefCounted
 ##
 ## Only the cells that are not closed are walked (`_live`); every array is sized when a room is laid
 ## (`lay`), never a frame. View only, Feel's clock.
+##
+## **On the GPU** (`use_gpu`, a desktop with compute: `GpuCompute.available`): the cells are worked
+## out by `mist_parting.glsl` (`mist_parting_gpu.gd`), and `texture` is the GPU's image; the CPU only
+## keeps the feet near the room (`work`) and hands them over (`upload`), while a body is near and until
+## every cell can have closed again (CLOSE_LEFT), so a room nobody walks in costs nothing. The
+## CPU's grid (`_shown`, `parted_at`, `picture_data`) is not stepped then; a switch carries the cells
+## over either way (`use_gpu`: read back once, never a frame), so nothing jumps. The GPU's cells are
+## the CPU's within a byte (tests/gameplay/feel/test_mist_parting_gpu.gd).
 
 const NativeScript := preload("res://core/native/native.gd")
+const MistPartingGpuScript := preload("res://gameplay/feel/mist_parting_gpu.gd")
 
 ## A cell (px) and the most cells a side.
 const CELL: float = 8.0
@@ -27,10 +36,13 @@ const OPEN_RATE: float = 12.0
 const CLOSE_RATE: float = 0.85
 ## Below this a cell is closed.
 const CLOSED: float = 0.004
+## How far a cell may still have to close once no body is near (a cell all the way open, and a
+## margin): the GPU's grid is worked out until the frames handed over have closed it that far.
+const CLOSE_LEFT: float = 1.05
 
-## The grid's texture (`width` x `height` cells, red how far each is parted) and how many px a cell
-## is. Read only.
-var texture: ImageTexture = null
+## The grid's texture (`width` x `height` cells, red how far each is parted: the CPU's, or on the GPU
+## its image) and how many px a cell is. Read only.
+var texture: Texture2D = null
 var cell: float = CELL
 ## Where the grid's first cell begins (world px): the room's place. Read only.
 var origin: Vector2 = Vector2.ZERO
@@ -57,6 +69,18 @@ var native: bool = true:
 	set = set_native
 var _kernel: Object = null
 var _changed: PackedInt32Array = PackedInt32Array()
+## The GPU's pipeline this grid is worked out by (`use_gpu`; null: on the CPU) and its cells there
+## (made the first frame a body comes near), the feet near the room this frame (grid px, dropped) and
+## how many, the frame's time, how long the cells may still be closing, and whether the GPU's cells are
+## to be closed at the next hand-over.
+var _gpu: MistPartingGpuScript = null
+var _gpu_grid: MistPartingGpuScript.Grid = null
+var _near_feet: PackedVector2Array = PackedVector2Array()
+var _near_count: int = 0
+var _gpu_delta: float = 0.0
+var _closing_left: float = 0.0
+var _gpu_due: bool = false
+var _gpu_reset: bool = false
 
 
 func _init() -> void:
@@ -79,6 +103,74 @@ func set_native(on: bool) -> void:
 		_kernel = null
 
 
+## Worked out by `gpu` (a MistPartingGpu that is `ready`), or on the CPU (null), the cells as they
+## stand carried over (from the GPU's read back once: `carry`; false for a grid let go of with its
+## mist, which waits for nothing). True when on the GPU.
+func use_gpu(gpu: MistPartingGpuScript, carry: bool = true) -> bool:
+	if gpu != null and not gpu.ready:
+		gpu = null
+	if gpu == _gpu:
+		return _gpu != null
+	# A clear not handed over yet: the GPU's cells are closed whatever it holds.
+	var read: bool = carry and _gpu != null and _gpu_grid != null and not _gpu_reset
+	var cells: PackedFloat32Array = _gpu.read_cells(_gpu_grid) if read else PackedFloat32Array()
+	_let_gpu_go()
+	_gpu = gpu
+	if _image == null:
+		return _gpu != null
+	if _gpu == null:
+		_take_cells(cells)
+	elif _live_count > 0:
+		# Open cells go on closing on the GPU, from where they stand.
+		_gpu_grid = _gpu.make_grid(width, height, _shown)
+		if _gpu_grid != null:
+			texture = _gpu_grid.texture
+			_closing_left = CLOSE_LEFT
+	return _gpu != null
+
+
+## The CPU's cells as `cells` holds them (a float a cell, as read back from the GPU; empty: all
+## closed), the picture written and handed over.
+func _take_cells(cells: PackedFloat32Array) -> void:
+	if cells.size() != width * height:
+		clear()
+		return
+	_live_count = 0
+	for at in cells.size():
+		var now: float = cells[at]
+		_shown[at] = now
+		_wanted[at] = 0.0
+		_is_live[at] = 1 if now > 0.0 else 0
+		if now > 0.0:
+			_live[_live_count] = at
+			_live_count += 1
+		_image.set_pixel(at % width, at / width, Color(now, 0.0, 0.0, 1.0))
+	texture = _upload.hand(_image)
+
+
+## Whether the cells are worked out on the GPU (`use_gpu`).
+func on_gpu() -> bool:
+	return _gpu != null
+
+
+## The GPU's cells (for tests: null before a body came near, or on the CPU).
+func gpu_grid() -> MistPartingGpuScript.Grid:
+	return _gpu_grid
+
+
+## The GPU's cells let go of (the texture the CPU's again).
+func _let_gpu_go() -> void:
+	if _gpu != null and _gpu_grid != null:
+		_gpu.free_grid(_gpu_grid)
+	_gpu_grid = null
+	_near_count = 0
+	_closing_left = 0.0
+	_gpu_due = false
+	_gpu_reset = false
+	if _image != null:
+		texture = _upload.hand(_image)
+
+
 ## The grid for a room of `size` px from `at` (world px, its place): every cell closed.
 func lay(size: Vector2, at: Vector2 = Vector2.ZERO) -> void:
 	origin = at
@@ -96,7 +188,8 @@ func lay(size: Vector2, at: Vector2 = Vector2.ZERO) -> void:
 	_is_live.fill(0)
 	_live_count = 0
 	_image = Image.create_empty(width, height, false, Image.FORMAT_R8)
-	texture = _upload.hand(_image)
+	# A grid of the old size on the GPU is let go; the next is made as a body comes near.
+	_let_gpu_go()
 	_dirty = false
 
 
@@ -117,6 +210,9 @@ func step(delta: float, feet: PackedVector2Array, count: int) -> void:
 ## (`feel_jobs.gd`): it touches no texture, no node and nothing another grid holds.
 func work(delta: float, feet: PackedVector2Array, count: int) -> void:
 	if _image == null:
+		return
+	if _gpu != null:
+		_keep_near(delta, feet, count)
 		return
 	if _kernel != null:
 		var changed: int = int(_kernel.call(&"part_work", self, delta, feet, count))
@@ -152,12 +248,56 @@ func work(delta: float, feet: PackedVector2Array, count: int) -> void:
 	_live_count = kept
 
 
+## `work` on the GPU: the feet near the room kept (dropped, in the grid's px, as `_part` takes them),
+## whether the grid is due this frame (a body near, or cells that may still be closing), and how far
+## they may be left to close after it (the frame's own closing counted only as it is handed over).
+func _keep_near(delta: float, feet: PackedVector2Array, count: int) -> void:
+	_gpu_delta = clampf(delta, 0.0, 0.25)
+	_near_count = 0
+	var span: Vector2 = size()
+	var most: int = mini(count, feet.size())
+	if _near_feet.size() < most:
+		_near_feet.resize(most)
+	for k in most:
+		var foot: Vector2 = feet[k] + Vector2(0.0, FEET_DROP) - origin
+		if not foot.is_finite() or foot.x <= -REACH or foot.y <= -REACH_DOWN or foot.x >= span.x + REACH or foot.y >= span.y + REACH_DOWN:
+			continue
+		_near_feet[_near_count] = foot
+		_near_count += 1
+	_gpu_due = _near_count > 0 or _closing_left > 0.0 or (_gpu_reset and _gpu_grid != null)
+	if _near_count > 0:
+		_closing_left = CLOSE_LEFT
+	elif _gpu_due:
+		_closing_left -= CLOSE_RATE * _gpu_delta
+
+
 ## `step`'s part on the main thread, after `work`: the picture handed to the texture when a cell
-## changed.
+## changed; on the GPU, the near feet handed over while the cells may be open (its grid made the first
+## time).
 func upload() -> void:
+	if _gpu != null:
+		_hand_to_gpu()
+		return
 	if _dirty and texture != null:
 		_dirty = false
 		texture = _upload.hand(_image)
+
+
+func _hand_to_gpu() -> void:
+	if not _gpu_due:
+		return
+	_gpu_due = false
+	if _gpu_grid == null:
+		_gpu_grid = _gpu.make_grid(width, height)
+		if _gpu_grid == null:
+			return
+		texture = _gpu_grid.texture
+		_gpu_reset = true
+	if _gpu.add(_gpu_grid, _near_feet, _near_count, cell, OPEN_RATE * _gpu_delta, CLOSE_RATE * _gpu_delta, _gpu_reset, REACH, REACH_DOWN, CLOSED):
+		_gpu_reset = false
+	elif _near_count <= 0:
+		# Not taken this frame (too many): its closing is still to come.
+		_closing_left = maxf(_closing_left, CLOSE_RATE * _gpu_delta)
 
 
 ## Every cell within REACH of `foot` (the grid's px) wants to be parted as much as it is near.
@@ -212,4 +352,9 @@ func clear() -> void:
 	_is_live.fill(0)
 	_live_count = 0
 	_image.fill(Color(0.0, 0.0, 0.0, 1.0))
+	if _gpu_grid != null:
+		# The GPU's cells closed at its next hand-over (one is due).
+		_gpu_reset = true
+		_closing_left = 0.0
+		return
 	texture = _upload.hand(_image)

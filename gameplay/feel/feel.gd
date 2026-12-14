@@ -111,6 +111,7 @@ const MarksScript := preload("res://gameplay/feel/marks.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
+const FeelDevPartsScript := preload("res://gameplay/feel/feel_dev_parts.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const LanesScript := preload("res://gameplay/feel/lanes.gd")
 const WindLooksScript := preload("res://gameplay/feel/wind_looks.gd")
@@ -601,6 +602,9 @@ var _rise_motes: Callable = Callable()
 ## The hub's dark, the awakening's rings and the reveal (hub awakening HA5, `hub_dark.gd`), made in
 ## `_ready` and stepped first each frame (its shake joins Feel's).
 var _hub_dark: HubDarkScript = null
+## Feel's parts and measure named to the developer's view (`feel_dev_parts.gd`; the performance
+## overlay's switches), made in `_ready`.
+var _dev_parts: FeelDevPartsScript = null
 ## The look of a jump (`LeapLook`): a body in the air drawn up its arc, stepped once a frame.
 var _leap_look: LeapLook = LeapLook.new()
 ## The bodies near the views, gathered once a frame (`near_bodies.gd`): what the per-body looks walk
@@ -1420,6 +1424,10 @@ func _ready() -> void:
 	# handed to it from now on.
 	if projectiles != null and projectiles.events == events:
 		projectiles.hit_view.hold(true)
+	# The developer's view (the performance overlay, F3): Feel's parts and its step's measure.
+	if get_node_or_null(^"/root/Feel") == self:
+		_dev_parts = FeelDevPartsScript.new(self)
+		_dev_parts.name_to(DevView.main())
 
 
 func _process(delta: float) -> void:

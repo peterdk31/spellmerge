@@ -37,7 +37,8 @@ extends "res://bench/stress_runner.gd"
 ## `--one-thread` runs Feel's per-frame pieces on the main thread alone (gameplay/feel/feel_jobs.gd;
 ## on the worker threads by default on the desktop), to compare the two.
 ## `--census` prints the frame's draw census once a scenario, halfway through (draw_census.gd), and
-## its GPU census (gpu_census.gd: render targets, screen reads, fill, texture uploads), and
+## its GPU census (gpu_census.gd: render targets, screen reads, fill, texture uploads) and its cull
+## census (cull_census.gd: what is drawn or stepped outside the picture), and
 ## `--census-calls` then hides each part of the tree in turn to tell its draw calls (times off).
 ## `--held-shot` (not with `--thread-compare`) holds the game still halfway through and saves the held
 ## frame, `user://biome_frames/<label>_held_<render thread>.png` (`_save_held`), with the tick and the
@@ -55,6 +56,7 @@ extends "res://bench/stress_runner.gd"
 
 const DrawCensusScript := preload("res://bench/draw_census.gd")
 const GpuCensusScript := preload("res://bench/gpu_census.gd")
+const CullCensusScript := preload("res://bench/cull_census.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const MachineInfoScript := preload("res://bench/machine_info.gd")
 const SEEDS: PackedInt64Array = [11, 23, 37]
@@ -227,6 +229,13 @@ func _scenario_started(scenario: Dictionary) -> void:
 	for room in _rooms:
 		names.append("%d %s (%s)" % [room, map.room_templates[room], map.room_kinds[room]])
 	print("BENCH: biome frames %s map: replay seed %d, %d rooms, %d bridges, style %s; wizards in %s" % [scenario["label"], _replay_seed, map.rooms(), map.bridges(), map.style, ", ".join(names)])
+	_scenario_ready(scenario)
+
+
+## The scenario's wizards stand where it wants them: its measures reset and its options told (the
+## effect threads, the GPU effects, Feel's parts timed). A runner that puts its wizards elsewhere
+## (the play frames' hub) calls it itself.
+func _scenario_ready(scenario: Dictionary) -> void:
 	_timed.clear()
 	_timed_kind.clear()
 	_rescan_left = 0.0
@@ -372,6 +381,7 @@ func _process(delta: float) -> void:
 		_census_taken = true
 		DrawCensusScript.report(get_tree(), String(rows[scenarios[_current]]["label"]))
 		GpuCensusScript.report(get_tree(), String(rows[scenarios[_current]]["label"]), _census_frames)
+		CullCensusScript.report(get_tree(), String(rows[scenarios[_current]]["label"]))
 		_report_motes(String(rows[scenarios[_current]]["label"]))
 		if (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--census-calls"):
 			var probe := DrawCensusScript.CallProbe.new()

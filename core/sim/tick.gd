@@ -166,7 +166,7 @@ var _body_names: PackedStringArray = PackedStringArray()
 ## Each step's time, summed over the ticks run since it was sized (microseconds; by `step_names()`
 ## index, the bodies' step among them, then the close's parts, CLOSE_PARTS: its hand-overs, its
 ## layings (`TreeLater.run_layings`: a biome's pieces laid and freed, open-world OW10c) and the rest). Empty in the game,
-## where a tick reads no clock and pays one check. A benchmark hands the clock (`profile_clock`,
+## where a tick reads no clock and pays one check. A benchmark or the performance overlay (`DevView`) hands the clock (`profile_clock`,
 ## microseconds) and calls `profile_steps`: the Tick never reads real time itself
 ## (core/sim/README.md), as the projectile manager's `step_profile`.
 var step_profile: PackedInt64Array = PackedInt64Array()
@@ -250,6 +250,9 @@ func _ready() -> void:
 		actors = get_node_or_null(^"/root/Actors") as ActorsScript
 	if events != null:
 		events.listen(&"shot_cap_requested", _on_shot_cap_requested)
+	if get_node_or_null(^"/root/Tick") == self:
+		# The developer's view (the performance overlay, F3): the steps' time, by the clock it hands.
+		DevView.main().add_measure(&"sim", "Sim", profile_steps, profiled_usec, stop_profile)
 
 
 ## The game's Tick for a node in the game's tree (the autoload), else null. Typed callers take it
@@ -797,6 +800,22 @@ func _mark_may_step() -> void:
 	for i in _order.size():
 		var joined: SimArea = _order_area[i]
 		_may_step[i] = 1 if joined != null and joined.may_step(_stopped) else 0
+
+
+## The steps' microseconds summed since `profile_steps` (0 untimed).
+func profiled_usec() -> int:
+	var total: int = 0
+	for usec in step_profile:
+		total += usec
+	return total
+
+
+## Stops timing the steps (the performance overlay hidden): a tick reads no clock again.
+func stop_profile() -> void:
+	settle()
+	profile_clock = Callable()
+	step_profile = PackedInt64Array()
+	hand_profile = PackedInt64Array()
 
 
 ## Starts timing each step with `clock` (microseconds; a benchmark's, never the game's): the sums

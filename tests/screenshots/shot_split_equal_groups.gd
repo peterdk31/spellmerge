@@ -14,6 +14,11 @@ extends "res://tests/support/screenshot.gd"
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 
+## How far past each room's door the wizards stand. One picture holds a party whose box, with the
+## camera margin, fits the widest zoom (1280 px of world), so the party's box must be wider than
+## 1280 - 96 = 1184 px; 120 px past the doors left them 1072 px apart, and one picture held them.
+const FAR: float = 300.0
+
 
 func take() -> void:
 	if not need(["PlayerInput", "Flow", "Feel", "Registry"]):
@@ -25,8 +30,8 @@ func take() -> void:
 	var feel: Node = root.get_node("Feel")
 	feel.call("set_split_mode", SplitScreenSetting.EQUAL)
 	var map: BiomeMap = BiomeMaps.split(registry)
-	var west: Vector2 = BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST) - Vector2(120.0, 0.0)
-	var east: Vector2 = BiomeMaps.socket_point(registry, map, 2, RoomSocket.Facing.WEST) + Vector2(120.0, 0.0)
+	var west: Vector2 = BiomeMaps.socket_point(registry, map, 1, RoomSocket.Facing.EAST) - Vector2(FAR, 0.0)
+	var east: Vector2 = BiomeMaps.socket_point(registry, map, 2, RoomSocket.Facing.WEST) + Vector2(FAR, 0.0)
 	var nave_west: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.WEST)
 	var nave_east: Vector2 = BiomeMaps.socket_point(registry, map, 0, RoomSocket.Facing.EAST)
 	var nave: Vector2 = (nave_west + nave_east) * 0.5

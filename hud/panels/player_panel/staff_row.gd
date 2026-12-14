@@ -39,6 +39,14 @@ extends Control
 ## Display only: no input, no focus. `set_plan` takes the plain `Spells.staff_view` and an icon per card
 ## (it allocates, once per plan); `set_timing` takes the cursor and the seconds left each frame and only
 ## redraws when what it shows changed, allocating nothing.
+##
+## **Work only on change** (the HUD's performance pass of 2026-12-14, Audit B): a `set_timing` whose
+## numbers are the last one's returns at once while the row is at rest (`_at_rest`: no rim or fizzle
+## counting down, the strip on its target, the arrows and the sigils' glow at their ends), since its
+## work would change nothing; a delay counting down, a rim, a slide or a glow still steps every frame
+## it moves. Anything else that changes what a frame works out wakes it: `_redraw_all` (a new plan,
+## width or style, a fizzle) and `set_sigils_live`. `every_frame` does the whole work every call, as
+## before (the twin `tests/hud/test_hud_on_change.gd` compares it with, frame by frame).
 
 const GlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const MeterScript := preload("res://hud/widgets/meter_line.gd")
@@ -195,6 +203,12 @@ var _size_now: Vector2 = Vector2(TILE_MIN_WIDTH, ICON)
 var _drawn_outline: int = -1
 var _drawn_dashed: int = -1
 var _drawn_shade: Rect2 = Rect2()
+## The last `set_timing` left nothing moving (`_settled`): one with the same numbers changes nothing.
+var _at_rest: bool = false
+## Off by default: every `set_timing` does its whole work, at rest or not (the tests' twin).
+var every_frame: bool = false
+## How many `set_timing` calls returned at rest (for tests).
+var rests: int = 0
 ## What the tile and the live parts drew last (`_tile_looks`, `_cover_looks`, `_strip_looks`).
 var _tile_drawn: int = -1
 var _cover_drawn: int = -1
@@ -313,6 +327,9 @@ func _face_of(c: int) -> int:
 ## `firing`: the cast a press would fire with the staff's mana (`Spells.firing_cast`, -1 for none).
 func set_timing(cursor: int, left: float, winding: bool = false, firing: int = FIRING_UNKNOWN) -> void:
 	left = maxf(left, 0.0)
+	if _at_rest and not every_frame and cursor == _cursor and left == _left and winding == _winding and firing == _firing:
+		rests += 1
+		return
 	var was_waiting: bool = _left > 0.0
 	var cast: bool = (left > _left + 0.0001 and not winding) or (winding and not _winding)
 	if left > _left + 0.0001 or winding != _winding:
@@ -335,13 +352,24 @@ func set_timing(cursor: int, left: float, winding: bool = false, firing: int = F
 	_step_arrows()
 	_glow = clampi(_glow + (1 if _sigils_live and not _sigil_icons.is_empty() else -1), 0, GLOW_STAGES)
 	_redraw_changed()
+	_at_rest = _settled()
 	if cast:
 		cast_seen.emit()
+
+
+## Nothing of the row steps by itself any more: no rim or fizzle counting down, the strip on its
+## target, each arrow and the sigils' glow at its end (`set_timing` with the same numbers is a no-op).
+func _settled() -> bool:
+	return _rim_frames == 0 and _fizzle_frames == 0 and _scroll == _scroll_target \
+		and _left_in == (ARROW_FRAMES if hides_left() else 0) and _right_in == (ARROW_FRAMES if hides_right() else 0) \
+		and _glow == (GLOW_STAGES if _sigils_live and not _sigil_icons.is_empty() else 0)
 
 
 ## True while one of the staff's sigils holds, so it casts by itself (staff-language L4): its icons
 ## glow, grown a stage a `set_timing` frame.
 func set_sigils_live(on: bool) -> void:
+	if on != _sigils_live:
+		_at_rest = false
 	_sigils_live = on
 
 
@@ -881,6 +909,7 @@ func _redraw_changed() -> void:
 
 ## Redraw the tile, the strip and the cover, and grey the chip while a `NEXT_CAST` staff is not ready.
 func _redraw_all() -> void:
+	_at_rest = false
 	if _tile == null:
 		return
 	_tile_drawn = _tile_looks()

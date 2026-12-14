@@ -25,6 +25,11 @@ extends Control
 ## sinks back the same way; one showing other words sinks first and rises with the new ones. The tag
 ## unrolls from its top the same way. A frame or pick that moves takes them along.
 ##
+## **Work only on change** (the HUD's performance pass of 2026-12-14, Audit B): while every strip and
+## tag is down and was put away (`_all_down`), a frame lays nothing out; one rising lays them out every
+## frame again, as the frame or pick it follows may move. `every_frame` lays them out every frame, as
+## before (the twin `tests/hud/test_hud_on_change.gd` compares it with).
+##
 ## Display only: it reads no input (`panels.gd` says which seats are on the large map and pick) and
 ## sends nothing.
 
@@ -81,6 +86,10 @@ var _tag_stage: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _strips: Array[Strip] = []
 var _tags: Array[Strip] = []
 var _clock: float = 0.0
+## Every strip and tag down and hidden at the last frame's lay-out: until one rises, a frame lays none.
+var _all_down: bool = false
+## Off by default: every frame lays every strip and tag out (the tests' twin).
+var every_frame: bool = false
 
 
 ## One seat's strip or tag: a Control that clips, its row of up to two glyphs and their words inside.
@@ -200,9 +209,15 @@ func step(delta: float, full: int, picking: int, to_hud: Transform2D, tap_spent:
 				_say_now(seat, _saying(seat, full, picking, tap_spent))
 			_stage[seat] += signi(_wanted(seat, full, picking, tap_spent) - _stage[seat])
 			_tag_stage[seat] += signi(_tag_wanted(seat, full, picking) - _tag_stage[seat])
+	var down: bool = true
+	for seat in SEATS:
+		down = down and _stage[seat] <= 0 and _tag_stage[seat] <= 0
+	if down and _all_down and not every_frame:
+		return
 	for seat in SEATS:
 		_place(seat, to_hud)
 		_place_tag(seat, to_hud)
+	_all_down = down
 
 
 ## What seat `seat`'s strip should say now (a Say).

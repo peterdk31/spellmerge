@@ -103,3 +103,28 @@ func test_with_no_pages_everything_draws_as_it_is() -> void:
 	var imp: Actor = _world.imp()
 	var body: Texture2D = (imp.get_node(^"Sprite") as Sprite2D).texture
 	check(body is AtlasTexture and not TexturePage.shared_pages.has(_page_of(body)), "a kind's own page, as before")
+
+
+## A foe's eyes are drawn from a copy of the eye sheet tinted by its glow, with a white modulate (a
+## change of modulate between two items is a new draw call): each byte the sheet's times the glow,
+## rounded, as the GPU writes a modulated texel.
+func test_a_foe_s_eyes_are_its_tinted_copy_with_a_white_modulate() -> void:
+	var imp: Actor = _world.imp()
+	var face := imp.get_node(^"Face") as Face
+	var eyes := face.layer_textures()[0]
+	check(face.glow != Color.WHITE, "the imp's eyes glow")
+	check(TexturePage.tinted_of(Face.EYES_SHEET, face.glow) == eyes, "drawn from the tinted copy")
+	var sprite: Sprite2D = null
+	for child: Node in face.get_children():
+		if child is Sprite2D and (child as Sprite2D).texture == eyes:
+			sprite = child as Sprite2D
+	check(sprite != null and sprite.modulate == Color.WHITE, "with a white modulate")
+	check(_page_of(eyes) == _page_of((imp.get_node(^"Sprite") as Sprite2D).texture), "on the body's page")
+	var want: PackedByteArray = _rgba(Face.EYES_SHEET)
+	for i in want.size():
+		want[i] = clampi(roundi(float(want[i]) * [face.glow.r, face.glow.g, face.glow.b, face.glow.a][i % 4]), 0, 255)
+	check(TexturePage.pixels_of(eyes).get_data() == want, "the sheet's bytes times the glow")
+	face.lift_eyes(10, Color.RED)
+	check(sprite.texture != eyes and sprite.modulate == Color.RED, "lifted over the dark: the sheet, modulated")
+	face.lower_eyes()
+	check(sprite.texture == eyes and sprite.modulate == Color.WHITE, "lowered: the tinted copy again")

@@ -34,14 +34,18 @@ static var _made: Dictionary = {}
 static var _source: Dictionary[Texture2D, Texture2D] = {}
 ## The pages' images, by page (for tests: a headless run reads these, not the GPU's copy).
 static var _images: Dictionary[Texture2D, Image] = {}
-## The shared pages' side (WebGL 2 promises textures this big), and the biggest side of a texture put
-## on them (a bigger one, a floor or a long strip, keeps its own).
+## The shared pages' side (WebGL 2 promises textures this big), and the biggest texture put on them,
+## wide (a strip of frames side by side) and tall (a bigger one, a floor or the hub's long strips, keeps
+## its own).
 const SHARED_SIDE: int = 2048
+const SHARED_WIDEST: int = 1024
 const SHARED_MOST: int = 512
 ## Each texture on the shared pages, its region there (`SharedBuild.seal`).
 static var _shared: Dictionary[Texture2D, AtlasTexture] = {}
 ## The shared pages made (for tests and the census).
 static var shared_pages: Array[Texture2D] = []
+## Tinted copies on the shared pages, by their texture and then by the tint (`tinted_of`).
+static var _tinted: Dictionary[Texture2D, Dictionary] = {}
 
 
 ## A copy of each of `textures` on one page, in order (null stays null; a texture listed twice is
@@ -72,6 +76,17 @@ static func shared_of(texture: Texture2D) -> Texture2D:
 	return _shared.get(_source.get(texture, texture), texture) as Texture2D
 
 
+## A copy of `texture` on the shared pages with `tint` multiplied in, as `modulate` would draw it (the
+## same bytes: each channel rounded as the GPU rounds), or null when none was made. Drawn with a white
+## modulate, it batches with the white-modulated art beside it, which a tinted modulate never does (a
+## change of modulate between two items is a new draw call in Godot's 2D renderer).
+static func tinted_of(texture: Texture2D, tint: Color) -> Texture2D:
+	if texture == null:
+		return null
+	var by_tint: Dictionary = _tinted.get(_source.get(texture, texture), {})
+	return by_tint.get(tint, null) as Texture2D
+
+
 ## Whether `texture` is on the shared pages.
 static func is_shared(texture: Texture2D) -> bool:
 	return texture != null and _shared.has(_source.get(texture, texture) as Texture2D)
@@ -85,6 +100,10 @@ static func forget_shared() -> void:
 	for page: Texture2D in shared_pages:
 		_images.erase(page)
 	shared_pages.clear()
+	for by_tint: Dictionary in _tinted.values():
+		for region: Texture2D in by_tint.values():
+			_source.erase(region)
+	_tinted.clear()
 	_made.clear()
 
 
@@ -183,7 +202,11 @@ class SharedBuild:
 	## among the bodies).
 	var skip_dirs: PackedStringArray = PackedStringArray()
 	var _textures: Array[Texture2D] = []
+	## The tint each texture is put on with (white: its own pixels), and each texture's source (a
+	## tinted copy's untinted texture).
+	var _tints: Array[Color] = []
 	var _seen: Dictionary[Object, bool] = {}
+	var _tint_seen: Dictionary[String, bool] = {}
 	var _images: Array[Image] = []
 	var _read: int = 0
 
@@ -213,6 +236,7 @@ class SharedBuild:
 								_take(constant as Texture2D)
 					else:
 						gather(value)
+				_scene_tints(state, node)
 				var instance: PackedScene = state.get_node_instance(node)
 				if instance != null:
 					gather(instance)
@@ -224,6 +248,41 @@ class SharedBuild:
 				if int(property.usage) & PROPERTY_USAGE_STORAGE and property.name != "script":
 					gather((what as Resource).get(property.name))
 
+	## A copy of `texture` with `tint` multiplied in, on the pages too (`tinted_of`). White adds none.
+	func tint(texture: Texture2D, tint_by: Color) -> void:
+		if texture == null or tint_by == Color.WHITE or not (texture is CompressedTexture2D):
+			return
+		var key: String = "%d %s" % [texture.get_instance_id(), tint_by]
+		if _tint_seen.has(key):
+			return
+		_tint_seen[key] = true
+		_textures.append(texture)
+		_tints.append(tint_by)
+
+	## A scene node whose script names texture constants drawn tinted (`PAGE_TINTED`, their names)
+	## and the property that tints them (`PAGE_TINT`, a Color; a face's eyes and its glow): a tinted
+	## copy of each for the node's value, so it draws from the page with a white modulate.
+	func _scene_tints(state: SceneState, node: int) -> void:
+		var script: Script = null
+		var tint_by: Variant = null
+		var tint_name: StringName = &""
+		for at in state.get_node_property_count(node):
+			if state.get_node_property_name(node, at) == &"script":
+				script = state.get_node_property_value(node, at) as Script
+		if script == null:
+			return
+		var constants: Dictionary = script.get_script_constant_map()
+		if not constants.has(&"PAGE_TINT") or not constants.has(&"PAGE_TINTED"):
+			return
+		tint_name = constants[&"PAGE_TINT"]
+		for at in state.get_node_property_count(node):
+			if state.get_node_property_name(node, at) == tint_name:
+				tint_by = state.get_node_property_value(node, at)
+		if not (tint_by is Color):
+			return
+		for name: StringName in constants[&"PAGE_TINTED"]:
+			tint(constants.get(name, null) as Texture2D, tint_by as Color)
+
 	## How many textures were gathered.
 	func count() -> int:
 		return _textures.size()
@@ -232,7 +291,8 @@ class SharedBuild:
 	func read(most: int) -> bool:
 		var end: int = mini(_read + most, _textures.size())
 		while _read < end:
-			_images.append(TexturePage._image_of(_textures[_read]))
+			var image: Image = TexturePage._image_of(_textures[_read])
+			_images.append(_tinted_image(image, _tints[_read]) if image != null else null)
 			_read += 1
 		return _read >= _textures.size()
 
@@ -285,10 +345,28 @@ class SharedBuild:
 			region.atlas = made[places[i].x]
 			region.region = Rect2(Vector2(places[i].y, places[i].z), source.get_size())
 			ArtDetail.mark(region, ArtDetail.of(source))
-			TexturePage._shared[source] = region
 			TexturePage._source[region] = source
+			if _tints[i] == Color.WHITE:
+				TexturePage._shared[source] = region
+			else:
+				if not TexturePage._tinted.has(source):
+					TexturePage._tinted[source] = {}
+				(TexturePage._tinted[source] as Dictionary)[_tints[i]] = region
 		_images.clear()
+		# A list asked for before is on the shared pages from now on (no kind's page of its own).
+		TexturePage._made.clear()
 		return made.size()
+
+	## `image` with `tint_by` multiplied in, each channel rounded to the nearest byte as the GPU
+	## writes a modulated texel (white: `image` itself).
+	static func _tinted_image(image: Image, tint_by: Color) -> Image:
+		if tint_by == Color.WHITE:
+			return image
+		var bytes: PackedByteArray = image.get_data()
+		var by: PackedFloat32Array = PackedFloat32Array([tint_by.r, tint_by.g, tint_by.b, tint_by.a])
+		for i in bytes.size():
+			bytes[i] = clampi(roundi(float(bytes[i]) * by[i % 4]), 0, 255)
+		return Image.create_from_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, bytes)
 
 	func _take(texture: Texture2D) -> void:
 		if _seen.has(texture) or TexturePage._shared.has(texture) or TexturePage._source.has(texture):
@@ -301,6 +379,7 @@ class SharedBuild:
 			if texture.resource_path.begins_with(dir):
 				return
 		var size: Vector2 = texture.get_size()
-		if size.x < 1.0 or size.y < 1.0 or size.x > SHARED_MOST or size.y > SHARED_MOST:
+		if size.x < 1.0 or size.y < 1.0 or size.x > SHARED_WIDEST or size.y > SHARED_MOST:
 			return
 		_textures.append(texture)
+		_tints.append(Color.WHITE)

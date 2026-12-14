@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 shader_type canvas_item;
+// PROTOTYPE (not for merging; the owner, 2026-12-14: "Let me see some screenshots"): the light
+// pass without the screen read. A multiply blend (dst x src) tints and darkens; the factor is clamped
+// to 1 a channel, so a light never brightens past the floor as drawn. The holes' warp lenses need the
+// screen and are not drawn here.
+render_mode blend_mul;
 
 // Spell light on the world (gameplay/feel/spell_light.gd; docs/milestones/spell-spectacle.md,
 // P3a, P3b): one rect over the whole view, drawn above the room and the bodies and under every
@@ -22,7 +27,6 @@ shader_type canvas_item;
 // light_grid.gdshaderinc; grid lighting).
 #include "res://gameplay/feel/light_views.gdshaderinc"
 #include "res://gameplay/feel/light_apply.gdshaderinc"
-uniform sampler2D screen : hint_screen_texture, filter_nearest, repeat_disable;
 // The warp circles (SpellLight.set_warps; a hole's lens, gameplay/feel/hole_looks.gd): `warp_count` of
 // `warps`, each a world point (x, y), the radius of the core round it (z, world pixels) and how far in
 // its lens draws the floor (w, world pixels at the core's edge, any part of one). Outside the core, out
@@ -76,13 +80,10 @@ void fragment() {
 	// a light's pool on the floor steps by the art's finer pixel).
 	vec2 at = art_centre(world_at);
 	vec2 uv_per_world = screen_per_world * SCREEN_PIXEL_SIZE;
-	vec2 from = warp_count > 0 ? warp_source(at) : at;
-	bool warped = from != at;
 	bool unchanged;
 	vec3 factor = light_factor(view_light(at), at, unchanged);
-	if (unchanged && !warped) {
+	if (unchanged) {
 		discard;
 	}
-	vec3 under = texture(screen, warped ? SCREEN_UV + (from - world_at) * uv_per_world : SCREEN_UV).rgb;
-	COLOR = vec4(under * factor, 1.0);
+	COLOR = vec4(min(factor, vec3(1.0)), 1.0);
 }

@@ -4,9 +4,10 @@ extends RefCounted
 ## for a moment and a downed wizard or a boss's death stops the whole game (`HitStop`, Combat's).
 ## Unlike the view's settings it changes the game, so it is one of the run's rules
 ## (`SessionRules.hit_stop`): the pause menu (hud) saves it and sends it (`hit_stop_changed`), the
-## frames service (core/sim) keeps it for the next run, and a run plays by the rule it started with
-## (online, the host's). Feel's flash, shake and sound play either way. Its numbers live in core, so
-## the menu that sets it and the rule that carries it read the same ones.
+## frames service (core/sim) keeps it for the runs to come (and reads the saved choice as the game
+## starts, `SessionRules.take_saved`), and the run playing takes it at the next tick by the command
+## `hit_stop_requested` (online, the host's alone). Feel's flash, shake and sound play either way. Its
+## numbers live in core, so the menu that sets it and the rule that carries it read the same ones.
 
 ## On by default.
 const DEFAULT: bool = true

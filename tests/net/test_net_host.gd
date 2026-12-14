@@ -205,7 +205,8 @@ func test_frames_for_one_tick_are_used_together() -> void:
 
 
 ## The developer menu's commands are the host's seats' only (the owner, 2026-12-09:
-## `InputFrame.HOST_ONLY`): a guest's are dropped, its other commands kept.
+## `InputFrame.HOST_ONLY`), and so is the "Hit stop" switched in a run (2026-12-14: the host's rules
+## apply to everyone): a guest's are dropped, its other commands kept.
 func test_a_guests_developer_commands_are_dropped() -> void:
 	_start()
 	_tick()
@@ -213,6 +214,7 @@ func test_a_guests_developer_commands_are_dropped() -> void:
 		[&"dev_give_requested", &"card", &"bolt", 1],
 		[&"staff_change_requested", 0, 0, &"bolt", 7, 1],
 		[&"dev_spawn_requested", &"old_broom"],
+		[&"hit_stop_requested", 0],
 	]))
 	_tick()
 	check_equal(_recorded(1).commands, [[&"staff_change_requested", 0, 0, &"bolt", 7, 1]], "only the guest's other command is used")

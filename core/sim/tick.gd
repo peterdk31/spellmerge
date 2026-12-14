@@ -250,6 +250,7 @@ func _ready() -> void:
 		actors = get_node_or_null(^"/root/Actors") as ActorsScript
 	if events != null:
 		events.listen(&"shot_cap_requested", _on_shot_cap_requested)
+		events.listen(&"hit_stop_requested", _on_hit_stop_requested)
 	if get_node_or_null(^"/root/Tick") == self:
 		# The developer's view (the performance overlay, F3): the steps' time, by the clock it hands.
 		DevView.main().add_measure(&"sim", "Sim", profile_steps, profiled_usec, stop_profile)
@@ -952,6 +953,18 @@ func apply_shot_cap(cap: int) -> void:
 
 func _on_shot_cap_requested(_seat: int, cap: int) -> void:
 	apply_shot_cap(cap)
+
+
+## The command `hit_stop_requested` (a seat flipped "Hit stop" in a run; the owner, 2026-12-14): the
+## run's hit stop rule from this tick on (1 on, 0 off; HitStop reads it from the sim at each moment).
+## Any other value does nothing.
+func apply_hit_stop(rule: int) -> void:
+	if rule == 0 or rule == 1:
+		sim.rules.hit_stop = rule
+
+
+func _on_hit_stop_requested(_seat: int, rule: int) -> void:
+	apply_hit_stop(rule)
 
 
 ## The run's rules to every area that takes them.

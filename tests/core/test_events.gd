@@ -56,6 +56,7 @@ const EVENTS: Dictionary = {
 	&"enemy_telegraphs_changed": [["on", TYPE_BOOL]],
 	&"boss_telegraphs_changed": [["on", TYPE_BOOL]],
 	&"hit_stop_changed": [["on", TYPE_BOOL]],
+	&"hit_stop_requested": [["player", TYPE_INT], ["rule", TYPE_INT]],
 	&"spell_light_changed": [["on", TYPE_BOOL]],
 	&"shadows_changed": [["on", TYPE_BOOL]],
 	&"ambient_particles_changed": [["on", TYPE_BOOL]],

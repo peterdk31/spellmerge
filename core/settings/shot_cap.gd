@@ -10,6 +10,8 @@ extends RefCounted
 
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 
+## The saved setting's key.
+const KEY: StringName = &"projectile_cap"
 ## The caps the slider steps through, smallest first.
 const STOPS: Array[int] = [250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 10000, 15000, 20000, 30000, 40000, 50000]
 

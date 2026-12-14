@@ -47,8 +47,9 @@ extends RefCounted
 ## pick, run loop RL8; 18: `relic_wear_requested` and `relic_off_requested` added, a relic worn in a
 ## relic slot and taken off, the owner's of 2026-12-07; 19: `dev_give_requested` and
 ## `dev_spawn_requested` added, the developer menu, the owner's of 2026-12-09; 20:
-## `boss_join_requested` added, a boss gate's invitation taken, open-world OW12).
-const VERSION: int = 20
+## `boss_join_requested` added, a boss gate's invitation taken, open-world OW12; 21:
+## `hit_stop_requested` added, the "Hit stop" switched in a run, the owner's of 2026-12-14).
+const VERSION: int = 21
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -102,6 +103,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"relic_wear_requested", &"relic_off_requested",
 	&"dev_give_requested", &"dev_spawn_requested",
 	&"boss_join_requested",
+	&"hit_stop_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -127,12 +129,14 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"isi", "ii",
 	"ssi", "s",
 	"",
+	"i",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames
 ## (net/, `NetGuest`), so they never reach the game from another machine; the HUD opens the menu only
-## where this machine's seats are the host's.
-const HOST_ONLY: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested"]
+## where this machine's seats are the host's. The "Hit stop" switched in a run (`hit_stop_requested`,
+## the owner's of 2026-12-14) is the host's alone too: online, the host's rules apply to everyone.
+const HOST_ONLY: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"hit_stop_requested"]
 
 var seat: int = 0
 var move: Vector2i = Vector2i.ZERO

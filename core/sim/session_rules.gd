@@ -35,7 +35,8 @@ extends RefCounted
 ##   hits and stops the whole game for a downed wizard or a boss's death (`HitStop`, Combat's);
 ##   0: it holds and stops nothing (Feel's flash, shake and sound still play). The pause menu's
 ##   "Hit stop" (`HitStopSetting` in core/settings), heard by the frames service
-##   (`hit_stop_changed`): the next run takes it. A rule, not a setting of the machine, because the
+##   (`hit_stop_changed`): the next run takes it, and the run playing by the command
+##   `hit_stop_requested`, applied at the next tick (the host's alone online). A rule, not a setting of the machine, because the
 ##   holds are the game's state: a replay recorded with it on would not play back the same with it off.
 ##
 ## A run takes them from the frames service (`Frames.next_run_rules`): the replay's while one
@@ -113,6 +114,19 @@ static func machine() -> SessionRules:
 	if _machine == null:
 		_machine = defaults()
 	return _machine
+
+
+## This machine's rules take the saved settings that are rules (`settings`, the machine's settings
+## file), those saved alone: "Max shots" (`ShotCap.KEY`) and "Hit stop" (`HitStopSetting.KEY`). The frames service calls
+## it as the game starts, so a run that starts before the pause menu is bound plays by them too.
+static func take_saved(settings: SettingsFile) -> void:
+	if settings == null:
+		return
+	var rules: SessionRules = machine()
+	if settings.has_setting(ShotCap.KEY):
+		rules.shot_cap = ShotCap.snap(int(settings.get_setting(ShotCap.KEY, rules.shot_cap)))
+	if settings.has_setting(HitStopSetting.KEY):
+		rules.hit_stop = HitStopSetting.rule_of(bool(settings.get_setting(HitStopSetting.KEY, HitStopSetting.DEFAULT)))
 
 
 ## This machine's rules back to its defaults (each test starts so, tests/support/suite.gd).

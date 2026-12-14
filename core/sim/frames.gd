@@ -53,7 +53,8 @@ extends Node
 ## - **A run's start** (`next_run_seed`, `next_run_rules`; the Tick asks at `begin_run`): the seed
 ##   and rules of the replay on the deck, else a random seed and this machine's rules
 ##   (`SessionRules.machine()`, changed by the "Max shots" setting, `projectile_cap_changed`, and
-##   the "Hit stop" setting, `hit_stop_changed`). Online
+##   the "Hit stop" setting, `hit_stop_changed`, and read from the saved settings as the game starts,
+##   `settings`, `SessionRules.take_saved`). Online
 ##   (later), the host's come in here too, beside its inputs. What the run takes along from the play
 ##   before it (`next_run_party`, core/sim/party_loadout.gd: each seat's player loadout) is the same: the
 ##   replay's, else what the game says it would take now (`set_party_source`); a recording begun
@@ -89,6 +90,10 @@ signal recorded_anew(replay: Replay)
 var events: EventsScript = null
 var input: InputManagerScript = null
 var registry: RegistryScript = null
+## The machine's settings file whose rules it reads as it is made (`SessionRules.take_saved`): the
+## game's own (`SettingsFile`) for the Frames autoload when null; a test's, or none for a test's
+## frames service.
+var settings: SettingsFile = null
 ## The Tick's `settle` (core/sim/tick.gd, perf plan T4-11j), handed by the Tick as it is ready:
 ## what this service does on the main thread that seats or unseats a player or starts or ends a run
 ## (a device joined or left, `record`, `play`, `stop_playing`, `stop_recording`, the main menu)
@@ -156,6 +161,12 @@ func _ready() -> void:
 		input = get_node_or_null("/root/PlayerInput") as InputManagerScript
 	if registry == null:
 		registry = get_node_or_null("/root/Registry") as RegistryScript
+	if settings == null and get_node_or_null(^"/root/Frames") == self:
+		settings = SettingsFile.new()
+	if settings != null:
+		# This machine's saved settings that are rules, read as the game starts, so the first run
+		# plays by them whenever the pause menu is bound (the owner, 2026-12-14).
+		SessionRules.take_saved(settings)
 	if events == null:
 		push_warning("Frames: the Events autoload is missing, so commands apply as they are sent.")
 		return
@@ -833,6 +844,6 @@ func _on_machine_cap(cap: int) -> void:
 
 ## This machine's "Hit stop" changed (the pause menu's switch, or the saved one loaded): the rule of
 ## the runs that start from now on with this machine's rules (`SessionRules.hit_stop`). A run playing
-## keeps the rule it started with.
+## changes only by the command (`hit_stop_requested`).
 func _on_machine_hit_stop(on: bool) -> void:
 	SessionRules.machine().hit_stop = HitStopSetting.rule_of(on)

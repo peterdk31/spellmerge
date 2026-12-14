@@ -255,3 +255,45 @@ func _check_replay(start: StringName, bots: int, scripted: int) -> void:
 	var played2 := Desync.new(tick)
 	await _run.play(replay2, bots, played2)
 	check(false, "%s: the replay parts from the run it recorded: %s" % [start, Desync.compare(recorded2, played2)])
+
+
+## "Hit stop" flipped in a run (`hit_stop_requested`, the owner's of 2026-12-14: at once, as a
+## command): recorded with its tick, so the replay plays to the same hashes at every tick, and a
+## snapshot taken after the flip resumes the same (the run's rule is state).
+func test_a_hit_stop_flip_in_a_run_replays_and_survives_a_snapshot() -> void:
+	const SNAPSHOT_AT: int = 150
+	_run.hit_stop_request = Vector2i(60, 0)
+	_run.snapshot_at = SNAPSHOT_AT
+	var recorded := Desync.new()
+	var replay: Replay = await _run.record(&"hub_requested", 0, 1, recorded)
+	_run.hit_stop_request = Vector2i(-1, 0)
+	_run.snapshot_at = -1
+	check(replay != null and replay.rules.hit_stop == 1, "the run starts with the hit stop on")
+	if replay == null or _run.snapshot == null:
+		check(false, "recorded with its snapshot")
+		return
+	check_equal((root.get_node("Tick").get(&"sim") as Sim).rules.hit_stop, 0, "the seat's request applied in the run")
+	check_equal(SessionRules.machine().hit_stop, 1, "this machine's rule is not the command's")
+	var asked: int = -1
+	var frames: Array[InputFrame] = []
+	for seat in 4:
+		frames.append(InputFrame.new())
+	for tick in replay.tick_count():
+		replay.read_tick(tick, frames)
+		for command in frames[0].commands:
+			if command[0] == &"hit_stop_requested" and command[1] == 0:
+				asked = tick
+	check(asked > 0 and asked < SNAPSHOT_AT, "the request is in the replay, at its tick (%d)" % asked)
+	var played := Desync.new()
+	await _run.play(Replay.from_bytes(replay.to_bytes()), 0, played)
+	check_equal(Desync.first_parting(recorded, played), -1, "the replay plays as recorded")
+	check_equal((root.get_node("Tick").get(&"sim") as Sim).rules.hit_stop, 0, "off at its end")
+	var resumed := Desync.new()
+	await _run.resume(replay, _run.snapshot, SNAPSHOT_AT, 0, resumed)
+	for problem in _run.problems:
+		check(false, problem)
+	var after := Desync.new()
+	after.hashes = recorded.hashes.slice(SNAPSHOT_AT + 1)
+	check(resumed.hashes.size() > 0, "the resumed run played on")
+	check_equal(Desync.first_parting(after, resumed), -1, "resumed from the snapshot after the flip, it plays on as recorded")
+	check_equal((root.get_node("Tick").get(&"sim") as Sim).rules.hit_stop, 0, "the snapshot kept the rule off")

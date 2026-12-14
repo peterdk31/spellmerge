@@ -57,8 +57,8 @@ extends PanelContainer
 ##   `enemy_telegraphs_changed` and `boss_telegraphs_changed`, heard by feel's `Lanes`), and "Hit
 ##   stop: On" (the owner, 2026-12-14: whether hits hold bodies and shots and a downed wizard or a
 ##   boss's death stops the game; `HitStopSetting`, saved as `hit_stop`, sent as `hit_stop_changed`,
-##   heard by the frames service: a rule of the game, `SessionRules.hit_stop`, so it takes hold
-##   from the next run, and online the host's applies).
+##   heard by the frames service: a rule of the game, `SessionRules.hit_stop`; asked for in the run
+##   playing by the command `hit_stop_requested`, applied at the next tick; online the host's applies).
 ## - **Performance** tab: "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
 ##   motes: 2048", "Max shots: 6000": sliders. Left and right move one a step and keep the
 ##   focus, `accept` steps it up (from the top back to the bottom), up and down leave it.
@@ -211,7 +211,6 @@ const EFFECTS_TEXT: String = "Effects: %s"
 const NUMBERS_TEXT: String = "Damage numbers: %s"
 const NUMBERS_SETTING: StringName = &"damage_numbers"
 const SHOT_CAP_TEXT: String = "Max shots: %d"
-const SHOT_CAP_SETTING: StringName = &"projectile_cap"
 const MOTE_CAP_TEXT: String = "Particles: %s"
 const MOTE_CAP_SETTING: StringName = &"mote_cap"
 const MOTE_DENSITY_TEXT: String = "Particle amount: %s"
@@ -1393,7 +1392,7 @@ func _set_flash(on: bool) -> void:
 ## Read the saved cap and show it; the simulation is told only when it is not the platform's (the
 ## machine's default, `SessionRules.defaults()`): the next run takes it.
 func _load_shot_cap() -> void:
-	var saved: int = ShotCap.snap(int(settings.get_setting(SHOT_CAP_SETTING, ShotCap.default_cap())))
+	var saved: int = ShotCap.snap(int(settings.get_setting(ShotCap.KEY, ShotCap.default_cap())))
 	_show_shot_cap(saved)
 	if saved != ShotCap.default_cap() and _events != null:
 		_events.projectile_cap_changed.emit(saved)
@@ -1406,7 +1405,7 @@ func _set_shot_cap(cap: int) -> void:
 	if cap == shot_cap:
 		return
 	_show_shot_cap(cap)
-	settings.set_setting(SHOT_CAP_SETTING, cap)
+	settings.set_setting(ShotCap.KEY, cap)
 	if _events != null:
 		_events.projectile_cap_changed.emit(cap)
 		if owner_player >= 0:
@@ -1541,10 +1540,13 @@ func _load_hit_stop() -> void:
 	hit_stop = _load_switch(_hit_stop, HIT_STOP_TEXT, HitStopSetting.KEY, HitStopSetting.DEFAULT, _events.hit_stop_changed if _events != null else Signal())
 
 
-## Flip the "Hit stop" switch: show it, save it and make it this machine's rule for the next run.
+## Flip the "Hit stop" switch: show it, save it, make it this machine's rule (the next run's) and
+## ask for it in the run playing now (a command, applied at the next tick; the owner, 2026-12-14).
 func _set_hit_stop(on: bool) -> void:
 	hit_stop = on
 	_flip_switch(_hit_stop, HIT_STOP_TEXT, HitStopSetting.KEY, on, _events.hit_stop_changed if _events != null else Signal())
+	if _events != null and owner_player >= 0:
+		_events.hit_stop_requested.emit(owner_player, HitStopSetting.rule_of(on))
 
 
 ## Read the saved "Simulation thread" choice and show it (nothing is told: the game took its own at

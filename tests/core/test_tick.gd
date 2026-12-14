@@ -491,6 +491,22 @@ func test_a_cap_request_changes_the_runs_cap() -> void:
 	check(calls.is_empty() and _tick.sim.rules.shot_cap == 500, "the same cap or one out of range: nothing")
 
 
+## A seat's "Hit stop" in a run (`hit_stop_requested`, applied at the next tick by the frames; the
+## owner, 2026-12-14): the run's rule from then on; this machine's is the setting's, not the
+## command's. A value but 0 or 1 does nothing.
+func test_a_hit_stop_request_changes_the_runs_rule() -> void:
+	_tick.begin_run()
+	check_equal(_tick.sim.rules.hit_stop, 1, "on at the run's start")
+	_tick.apply_hit_stop(0)
+	check_equal(_tick.sim.rules.hit_stop, 0, "the run's rule off")
+	check_equal(SessionRules.machine().hit_stop, 1, "not this machine's")
+	_tick.apply_hit_stop(2)
+	_tick.apply_hit_stop(-1)
+	check_equal(_tick.sim.rules.hit_stop, 0, "a value out of range: nothing")
+	_tick.apply_hit_stop(1)
+	check_equal(_tick.sim.rules.hit_stop, 1, "on again")
+
+
 ## Every autoload of a simulation script joins the game's Tick, and is made fresh at a run's start
 ## (`renewed_by`, in RUN_ORDER) or says why it need not be (`fresh_because`), so a new area cannot
 ## carry one run's state into the next unnoticed; every area joined is part of the state hash (N3c),

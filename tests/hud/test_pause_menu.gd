@@ -100,6 +100,8 @@ var _focus: UIFocusScript
 var _hud: HudScript
 ## Every `shot_cap_requested` the bus sent, as [player, cap] (online-ready N11: the run's cap).
 var _cap_requests: Array[Array] = []
+## Every `hit_stop_requested` the bus sent, as [player, rule] (the owner, 2026-12-14: the run's rule).
+var _hit_stop_requests: Array[Array] = []
 ## What each settings row's signal sent, by row name (SIGNAL_OF), from before the Hud binds.
 var _heard: Dictionary = {}
 ## The current scene before the test (the main menu's stand-in may take its place).
@@ -133,6 +135,7 @@ func _setup(count: int, sim_thread_shown: bool = true, sim_thread_later: String 
 	_focus.events = _bus
 	_focus._ready()
 	_bus.shot_cap_requested.connect(func(player: int, cap: int) -> void: _cap_requests.append([player, cap]))
+	_bus.hit_stop_requested.connect(func(player: int, rule: int) -> void: _hit_stop_requests.append([player, rule]))
 	for row: String in SIGNAL_OF:
 		_heard[row] = []
 		_bus.connect(SIGNAL_OF[row], func(value: Variant) -> void: (_heard[row] as Array).append(value))
@@ -171,6 +174,7 @@ func _stand_in() -> PackedScene:
 func _teardown() -> void:
 	_stops = false
 	_cap_requests.clear()
+	_hit_stop_requests.clear()
 	_heard.clear()
 	for node: Node in [_hud, _focus, _input]:
 		if node != null and is_instance_valid(node):
@@ -2328,3 +2332,15 @@ func test_a_simulation_thread_that_would_not_start_says_so() -> void:
 		OS.delay_usec(1000)
 	late.end()
 	check(late.is_joined(), "the late thread ended and joined")
+
+
+## "Hit stop" flipped is asked for in the run playing by the seat that opened the menu (a command,
+## the owner, 2026-12-14), each way; loading the saved choice asks nothing of a run.
+func test_a_hit_stop_flip_is_asked_for_in_the_run_by_the_seat_that_opened_the_menu() -> void:
+	DirAccess.remove_absolute(SAVE_PATH)
+	_settings()
+	check(_hit_stop_requests.is_empty(), "nothing asked as the menu loads")
+	_press(0, "HitStop")
+	check(_hit_stop_requests == [[0, 0]], "off asked for in the run, got %s" % [_hit_stop_requests])
+	_press(0, "HitStop")
+	check(_hit_stop_requests == [[0, 0], [0, 1]], "and on again, got %s" % [_hit_stop_requests])

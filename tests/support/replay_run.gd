@@ -73,6 +73,9 @@ var cap: int = 0
 ## A seat moves "Max shots" in the recorded run: at tick `x` (-1: never) it asks for the cap `y`, as
 ## the pause menu does (`shot_cap_requested`, a command recorded with its tick; N11).
 var cap_request: Vector2i = Vector2i(-1, 0)
+## A seat flips "Hit stop" in the recorded run: at tick `x` (-1: never) it asks for the rule `y`, as
+## the pause menu does (`hit_stop_requested`, a command recorded with its tick; the owner, 2026-12-14).
+var hit_stop_request: Vector2i = Vector2i(-1, 0)
 ## The run's seed (every roll of the run: `sim.chance`), or 0 for a random one. The
 ## platform runner fixes it, so every platform deals the same seeds.
 var run_seed: int = 0
@@ -285,6 +288,8 @@ func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay
 			events.emit_signal("run_requested", bots)
 		if i == cap_request.x:
 			events.emit_signal("shot_cap_requested", 0, cap_request.y)
+		if i == hit_stop_request.x:
+			events.emit_signal("hit_stop_requested", 0, hit_stop_request.y)
 		if scripted > 0 and i == PAUSE_AT:
 			events.emit_signal("pause_requested", bots, 1)
 		if scripted > 0 and i == RESUME_AT:

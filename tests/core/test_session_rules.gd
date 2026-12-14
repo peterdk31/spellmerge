@@ -124,7 +124,6 @@ func test_the_hit_stop_setting_is_the_next_runs_rule() -> void:
 	bus.hit_stop_changed.emit(true)
 	check_equal(frames.next_run_rules().hit_stop, 1, "and on again")
 	frames.free()
-	bus.free()
 
 
 ## The rule is state: a snapshot of a sim keeps it, and a replay's header carries it (test_replay.gd).
@@ -136,3 +135,43 @@ func test_the_hit_stop_rule_comes_back_from_a_snapshot() -> void:
 	var problems: PackedStringArray = snapshot.restore({"Sim": sim})
 	check(problems.is_empty(), "restored: %s" % [problems])
 	check_equal(sim.rules.hit_stop, 0, "the run's hit stop rule as it was")
+
+
+## The saved settings that are rules reach this machine's rules as the game starts (the frames
+## service's `take_saved`), not only once the pause menu is bound (the owner, 2026-12-14): a saved
+## "Hit stop: Off" and "Max shots", each; a setting never saved leaves the rule as it was.
+func test_the_saved_hit_stop_and_shot_cap_are_this_machines_rules_at_the_start() -> void:
+	var path: String = "user://test_session_rules_settings.cfg"
+	DirAccess.remove_absolute(path)
+	var settings := SettingsFile.new(path)
+	SessionRules.take_saved(settings)
+	check_equal(SessionRules.machine().hit_stop, 1, "the hit stop on")
+	check_equal(SessionRules.machine().shot_cap, SessionRules.defaults().shot_cap, "the platform's cap")
+	settings.set_setting(HitStopSetting.KEY, false)
+	settings.set_setting(ShotCap.KEY, 1500)
+	SessionRules.take_saved(SettingsFile.new(path))
+	check_equal(SessionRules.machine().hit_stop, 0, "the saved hit stop off")
+	check_equal(SessionRules.machine().shot_cap, 1500, "the saved cap")
+	var frames: FramesScript = FramesScript.new()
+	check_equal(frames.next_run_rules().hit_stop, 0, "the next run takes them")
+	check_equal(frames.next_run_rules().shot_cap, 1500, "both")
+	frames.free()
+	DirAccess.remove_absolute(path)
+
+
+## A frames service reads them as it is made (the game's: `user://settings.cfg`; here a test's).
+func test_a_frames_service_reads_the_saved_rules_as_it_starts() -> void:
+	var path: String = "user://test_session_rules_settings.cfg"
+	DirAccess.remove_absolute(path)
+	var settings := SettingsFile.new(path)
+	settings.set_setting(HitStopSetting.KEY, false)
+	settings.set_setting(ShotCap.KEY, 750)
+	var frames: FramesScript = FramesScript.new()
+	frames.events = EventsScript.new()
+	frames.settings = settings
+	root.add_child(frames)
+	check_equal(SessionRules.machine().hit_stop, 0, "the saved hit stop off, before any menu")
+	check_equal(SessionRules.machine().shot_cap, 750, "the saved cap")
+	check_equal(frames.next_run_rules().hit_stop, 0, "the first run takes it")
+	frames.free()
+	DirAccess.remove_absolute(path)

@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## DT. Stand-in areas join a Tick of the test's own (`add_area`, as `SimArea.join` does for the
 ## game's autoloads) and record what it asks of them.
 
+const EventsScript := preload("res://core/events/events.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
@@ -505,6 +506,20 @@ func test_a_hit_stop_request_changes_the_runs_rule() -> void:
 	check_equal(_tick.sim.rules.hit_stop, 0, "a value out of range: nothing")
 	_tick.apply_hit_stop(1)
 	check_equal(_tick.sim.rules.hit_stop, 1, "on again")
+
+
+## The command reaches the Tick through the bus (`Events.listen`, heard as the Tick is ready; with no
+## frames' sink a command applies as it is sent).
+func test_the_tick_hears_a_hit_stop_request() -> void:
+	var bus := EventsScript.new()
+	_tick.events = bus
+	_areas.add_child(_tick)
+	_tick.begin_run()
+	bus.hit_stop_requested.emit(0, 0)
+	check_equal(_tick.sim.rules.hit_stop, 0, "the run's rule off")
+	bus.hit_stop_requested.emit(0, 1)
+	check_equal(_tick.sim.rules.hit_stop, 1, "and on")
+	_areas.remove_child(_tick)
 
 
 ## Every autoload of a simulation script joins the game's Tick, and is made fresh at a run's start

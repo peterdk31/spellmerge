@@ -20,9 +20,12 @@ extends RefCounted
 ## a rise it would make is `rise_blocked` instead (Feel has the budget give a rung back, a try like a
 ## rise: `failed_try` when the budget takes it again soon).
 ##
-## The targets are the split budget's (the owner's of 2026-11-19: 16.7 ms on the desktop, 33 ms on
-## the web build), never under the frame time the display or a frame cap allows (`set_floor`), and
-## its average follows the frames as fast.
+## The target is 60 frames a second on the desktop and on the web (DESKTOP_TARGET, WEB_TARGET: the
+## owner's choice of 2026-12-14, after the drawing audit, #1315, "Auto, target 60 fps"; the web's was the
+## split budget's 33 ms until then): it starts High and drops a row only while the frames can't hold
+## 60. Never under the frame time the display or a frame cap allows (`set_floor`: a 60 cap's frames
+## are never slow), and its average follows the frames as the split budget's does. A change of row is
+## eased where it is drawn (Feel's `_draw_effects_row`, the spectacle's `set_effects_quality`).
 
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const SplitBudgetScript := preload("res://gameplay/feel/split_budget.gd")
@@ -41,16 +44,25 @@ const FASTER_SHARE: float = 0.95
 ## A drop that did not help is tried again once the frames are this many times slower than then.
 const FUTILE_GROWTH: float = 1.25
 
+## The cheapest row Auto chooses (the orchestrator's decision of 2026-12-14, the owner's Smooth rule):
+## High or Medium only. Low changes the light's cell, stops the floor's shimmer and takes the holes'
+## lenses in one frame, so it is chosen by hand only.
+const LOWEST: EffectsQualityScript.Level = EffectsQualityScript.Level.MEDIUM
+
+## The targets (seconds a frame): 60 frames a second on both (the owner, 2026-12-14).
+const DESKTOP_TARGET: float = SplitBudgetScript.DESKTOP_TARGET
+const WEB_TARGET: float = 1.0 / 60.0
+
 ## The row chosen now, the target (seconds a frame), the frames' average (seconds) and how long the
 ## frames must stay fast before the next row up (seconds). Read only.
 var level: EffectsQualityScript.Level = EffectsQualityScript.Level.HIGH
-var target: float = SplitBudgetScript.DESKTOP_TARGET
+var target: float = DESKTOP_TARGET
 var average: float = 0.0
 var rise_wait: float = RISE_SECONDS
 ## True after a step in which it would have risen but was held (`hold_rise`); Feel clears it.
 var rise_blocked: bool = false
 
-var _base_target: float = SplitBudgetScript.DESKTOP_TARGET
+var _base_target: float = DESKTOP_TARGET
 var _slow: float = 0.0
 var _fast: float = 0.0
 var _since_rise: float = INF
@@ -67,7 +79,7 @@ var _futile_for: float = 0.0
 
 
 func _init(web: bool = OS.has_feature("web")) -> void:
-	_base_target = SplitBudgetScript.WEB_TARGET if web else SplitBudgetScript.DESKTOP_TARGET
+	_base_target = WEB_TARGET if web else DESKTOP_TARGET
 	target = _base_target
 
 
@@ -79,7 +91,7 @@ func set_floor(seconds: float) -> void:
 
 ## Start again at `at`, nothing counted (Auto chosen anew).
 func reset(at: EffectsQualityScript.Level = EffectsQualityScript.Level.HIGH) -> void:
-	level = at
+	level = maxi(int(at), int(LOWEST)) as EffectsQualityScript.Level
 	average = 0.0
 	rise_wait = RISE_SECONDS
 	_slow = 0.0
@@ -130,7 +142,7 @@ func step(delta: float, hold_rise: bool = false, hold_drop: bool = false) -> boo
 		if hold_drop or _judging > 0.0:
 			# The split budget acts first (its rung given time to help), or the last drop is judged.
 			_slow = 0.0
-		if _slow >= DROP_SECONDS and level != EffectsQualityScript.Level.LOW and not _futile:
+		if _slow >= DROP_SECONDS and int(level) > int(LOWEST) and not _futile:
 			failed_try()
 			level = EffectsQualityScript.lower(level)
 			_slow = 0.0

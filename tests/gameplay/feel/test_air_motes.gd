@@ -192,7 +192,7 @@ func test_the_dusts_steps_are_the_floors() -> void:
 			numbers.append(float(number))
 	check(numbers.size() == 4 and Vector4(numbers[0], numbers[1], numbers[2], numbers[3]).is_equal_approx(steps), "and the shader's (%s)" % [numbers])
 	var light: SpellLightScript = own(SpellLightScript.new(0)) as SpellLightScript
-	var apply := light.apply.material as ShaderMaterial
+	var apply: ShaderMaterial = light.targets.material
 	check(is_equal_approx(float(apply.get_shader_parameter(&"lit_from")), SpellLightScript.LIT_FROM) and is_equal_approx(float(apply.get_shader_parameter(&"bright_from")), SpellLightScript.BRIGHT_FROM), "the apply rect is set from the same numbers")
 
 

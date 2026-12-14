@@ -160,7 +160,7 @@ func test_a_rooms_tint_follows_its_kind() -> void:
 	var light: SpellLightScript = _light()
 	check(light != null, "dynamic lighting on")
 	check_equal(light.tint_count, 1, "the light is handed the nave's tint alone")
-	var apply := light.apply.material as ShaderMaterial
+	var apply: ShaderMaterial = light.targets.material
 	check_equal(int(apply.get_shader_parameter(&"tint_count")), 1, "and its apply pass reads it")
 	var rects: PackedVector4Array = apply.get_shader_parameter(&"tint_rects")
 	var rect: Rect2 = _grid().place_rect(0).grow(-RoomTintsScript.FRAME)
@@ -238,7 +238,7 @@ func test_a_split_screen_with_two_views_in_different_rooms_tints_each_by_its_roo
 	_step_tints(FRAME)
 	# The frame's pre-draw (a headless run draws none): the tints culled to the views.
 	light.follow()
-	var apply := light.apply.material as ShaderMaterial
+	var apply: ShaderMaterial = light.targets.material
 	check(light.readers.copy_of(light.apply, 1) == null, "two views share the apply rect, and so its tints")
 	check_equal(int(apply.get_shader_parameter(&"tint_count")), 2, "which tints by the world, whichever view draws it (each room in a view)")
 	# Both views far out in the void: neither room's tint reaches them, and the pass is not handed one.
@@ -377,7 +377,7 @@ func test_the_spectacle_lays_each_kinds_air_from_the_biome() -> void:
 
 
 func test_the_apply_pass_holds_as_many_tints_as_the_light_hands_it_by_world_place() -> void:
-	var source: String = (load("res://gameplay/feel/light_apply.gdshader") as Shader).code
+	var source: String = (load("res://gameplay/feel/light_factor.gdshader") as Shader).code
 	# The factor (the tints among it) is worked out in an include.
 	var factor: String = (load("res://gameplay/feel/light_apply.gdshaderinc") as ShaderInclude).code
 	check(factor.contains("#define MAX_TINTS %d" % SpellLightScript.MAX_TINTS), "the shader's MAX_TINTS is SpellLight's")

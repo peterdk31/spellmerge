@@ -50,8 +50,9 @@ func test_the_grid_scale_is_the_whole_times_the_picture_holds_the_grid() -> void
 
 
 ## The one pass (the owner's decision of 2026-11-22): at the shipped picture and twice as big the
-## light draws no pass of its own, its grid keeps the world's cells over what the picture shows, and
-## the apply rect and the mist work everything out where they are drawn.
+## light draws no pass of its own but its factor's half-resolution targets (the owner's choice of
+## 2026-12-14, light_targets.gd), its grid keeps the world's cells over what the picture shows, and
+## the factor and the mist work everything out where they are drawn.
 func test_at_any_picture_the_light_draws_no_pass() -> void:
 	var light := own(SpellLightScript.new(0)) as SpellLightScript
 	root.add_child(light)
@@ -61,7 +62,8 @@ func test_at_any_picture_the_light_draws_no_pass() -> void:
 	for picture: Vector2i in [_shipped, BIG]:
 		root.content_scale_size = picture
 		light.follow()
-		check(light.find_children("*", "SubViewport", true, false).is_empty(), "no SubViewport at %s" % picture)
+		for found: Node in light.find_children("*", "SubViewport", true, false):
+			check(light.targets.targets.has(found), "no SubViewport but the factor's targets at %s (%s)" % [picture, found.name])
 		var shown: Rect2 = (root.global_canvas_transform * root.canvas_transform).affine_inverse() * root.get_visible_rect()
 		check(light.grid.view_size[0] * light.grid.cell >= shown.size.x and light.grid.view_size[0] * light.grid.cell < shown.size.x + 2.0 * light.grid.cell, "the grid's cells are the world's, covering what the picture shows at %s (%s cells over %s)" % [picture, light.grid.view_size[0], shown.size.x])
 	check(reader.get_shader_parameter(&"light_grid") == light.grid.texture, "the reader reads the grid")

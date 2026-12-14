@@ -39,6 +39,8 @@ func test_nothing_asks_the_physics_servers() -> void:
 		"get_overlapping" + "_", "body" + "_entered.", "area" + "_entered.", "physics_object" + "_picking =",
 		"Area" + "2D.new(", "RayCast" + "2D.new(", "ShapeCast" + "2D.new(", "CharacterBody" + "2D.new(",
 		"RigidBody" + "2D.new(", "extends Area" + "2D", "extends CharacterBody" + "2D", "extends RigidBody" + "2D",
+		"body" + "_entered\"", "area" + "_entered\"", "Physics" + "RayQueryParameters", "Physics" + "PointQueryParameters",
+		"Physics" + "ShapeQueryParameters",
 	]
 	for path in scripts:
 		var text: String = FileAccess.get_file_as_string(path)
@@ -46,7 +48,7 @@ func test_nothing_asks_the_physics_servers() -> void:
 			check(not text.contains(ask), "%s uses %s, which the dummy physics server never answers (project.godot, physics/2d/physics_engine)" % [path, ask])
 	var scenes := PackedStringArray()
 	_find("res://", [".tscn", ".tres"], scenes)
-	var nodes: PackedStringArray = ["Area" + "2D", "RayCast" + "2D", "ShapeCast" + "2D", "CharacterBody" + "2D", "RigidBody" + "2D", "AnimatableBody" + "2D"]
+	var nodes: PackedStringArray = ["Area" + "2D", "RayCast" + "2D", "ShapeCast" + "2D", "CharacterBody" + "2D", "RigidBody" + "2D", "AnimatableBody" + "2D", "TileMap" + "Layer"]
 	for path in scenes:
 		var text: String = FileAccess.get_file_as_string(path)
 		for node in nodes:
@@ -56,7 +58,7 @@ func test_nothing_asks_the_physics_servers() -> void:
 
 ## Every file under `path` ending in one of `endings`, but the build's and the engine's own folders.
 func _find(path: String, endings: Array[String], found: PackedStringArray) -> void:
-	if path.begins_with("res://build") or path.begins_with("res://.godot") or path.begins_with("res://addons"):
+	if path in ["res://build", "res://.godot", "res://addons"]:
 		return
 	var dir := DirAccess.open(path)
 	if dir == null:

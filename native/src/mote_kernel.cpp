@@ -26,8 +26,6 @@ constexpr double PI_D = 3.1415926535897932384626433833;
 // every name it uses).
 #define MOTE_FIELDS(X) \
 	X(buffers, "_buffers", ARRAY) \
-	X(dirty, "_dirty", PACKED_BYTE_ARRAY) \
-	X(until, "_until", PACKED_FLOAT32_ARRAY) \
 	X(rng, "_rng", OBJECT) \
 	X(settle_marks, "_settle_marks", PACKED_INT32_ARRAY) \
 	X(k_speed, "_k_speed", PACKED_VECTOR2_ARRAY) \
@@ -96,7 +94,9 @@ MoteNames *mote_names = nullptr;
 	X(open, "_open", PACKED_INT32_ARRAY) \
 	X(free, "_free", PACKED_INT32_ARRAY) \
 	X(free_count, "_free_count", INT) \
-	X(ring_rows, "_ring_rows", INT)
+	X(ring_rows, "_ring_rows", INT) \
+	X(look_at, "_look_at", PACKED_FLOAT64_ARRAY) \
+	X(squeezed, "squeezed", INT)
 
 struct RegionNames {
 #define MR_DECLARE(id, gd, type) StringName id;
@@ -124,6 +124,8 @@ constexpr int64_t REGION_PLACE_ASK = 255;
 constexpr double REGION_PLACE_CELL = 32.0;
 constexpr double REGION_PAD = 24.0;
 constexpr int64_t REGION_MAX_KINDS = 256;
+constexpr double REGION_SQUEEZE_EVERY = 0.25;
+constexpr int64_t REGION_SQUEEZE_SHARE = 4;
 
 const MoteNames &mn() {
 	if (mote_names == nullptr) {
@@ -209,7 +211,10 @@ PackedStringArray MoteKernel::check_regions(Object *object) const {
 	const double cell = object->get("PLACE_CELL");
 	const double pad = object->get("PAD");
 	const int64_t most_kinds = object->get("MAX_KINDS");
-	if (rows != REGION_ROWS || ask != REGION_PLACE_ASK || cell != REGION_PLACE_CELL || pad != REGION_PAD || most_kinds != REGION_MAX_KINDS) {
+	const double squeeze_every = object->get("SQUEEZE_EVERY");
+	const int64_t squeeze_share = object->get("SQUEEZE_SHARE");
+	if (rows != REGION_ROWS || ask != REGION_PLACE_ASK || cell != REGION_PLACE_CELL || pad != REGION_PAD || most_kinds != REGION_MAX_KINDS ||
+			squeeze_every != REGION_SQUEEZE_EVERY || squeeze_share != REGION_SQUEEZE_SHARE) {
 		wrong.push_back("the regions' numbers");
 	}
 	// Its copy of the pool's row (the kernel reads the pool's own, from `configure`).
@@ -274,14 +279,10 @@ int64_t MoteKernel::give_off(Object *m, const PackedFloat32Array &given, int64_t
 	const MoteNames &k = mn();
 	RandomNumberGenerator *rng = Object::cast_to<RandomNumberGenerator>((Object *)m->get(k.rng));
 	ERR_FAIL_NULL_V(rng, 0);
-	Arr<PackedByteArray> dirty;
-	Arr<PackedFloat32Array> until;
 	Arr<PackedInt32Array> settle_marks, birth_pair, pair_from, pair_size, pair_kinds;
 	Arr<PackedVector2Array> k_speed, k_up, k_life;
 	Arr<PackedFloat64Array> k_spread, k_height, k_gravity, k_bounce, k_drag, k_wobble, k_wobble_rate, settle_out;
 	Arr<PackedFloat32Array> infusion_rgb;
-	dirty.load(m, k.dirty);
-	until.load(m, k.until);
 	settle_marks.load(m, k.settle_marks);
 	birth_pair.load(m, k.birth_pair);
 	pair_from.load(m, k.pair_from);
@@ -319,7 +320,7 @@ int64_t MoteKernel::give_off(Object *m, const PackedFloat32Array &given, int64_t
 	int64_t settles_skipped = m->get(k.settles_skipped);
 	const int64_t infusion_mask = m->get(k.infusion_mask);
 	int64_t infusion_turn = m->get(k.infusion_turn);
-	ERR_FAIL_COND_V(cap <= 0 || dirty.n < buffers.size() || until.n < buffers.size(), 0);
+	ERR_FAIL_COND_V(cap <= 0, 0);
 
 	// `give_off`'s first line.
 	count = MIN(count, given.size() / _birth_stride);
@@ -456,8 +457,6 @@ int64_t MoteKernel::give_off(Object *m, const PackedFloat32Array &given, int64_t
 				}
 				buffers[c] = PackedFloat32Array();
 				buf = buffer.ptrw();
-				dirty[c] = 1;
-				until[c] = (float)MAX((double)until[c], now + longest + _life_max / 255.0);
 			}
 			const double turn = aim + rng->randf_range(-half, half);
 			const Vector2 way = Vector2::from_angle((real_t)turn);
@@ -733,6 +732,98 @@ int64_t MoteKernel::region_rows(Object *regions, Object *m, int64_t from, int64_
 	return handed;
 }
 
+// `MoteRegions.squeeze`: each chunk in use due to be looked at (`_look_at`) looked at again
+// SQUEEZE_EVERY s on, and squeezed when one in SQUEEZE_SHARE of its filled rows has no mote alive:
+// its live rows moved down in their order, the rest emptied (`_squeeze`). Returns how many chunks
+// it squeezed, -1 when it refused the call (GDScript runs it then).
+int64_t MoteKernel::squeeze_chunks(Object *regions, double now) {
+	ERR_FAIL_COND_V(!_ready, -1);
+	ERR_FAIL_NULL_V(regions, -1);
+	const RegionNames &r = rn();
+	Arr<PackedByteArray> dirty;
+	Arr<PackedFloat64Array> until, look_at;
+	Arr<PackedInt32Array> slot_of, row_of_slot, fill, live, region;
+	dirty.load(regions, r.dirty);
+	until.load(regions, r.until);
+	look_at.load(regions, r.look_at);
+	slot_of.load(regions, r.slot_of);
+	row_of_slot.load(regions, r.row_of_slot);
+	fill.load(regions, r.fill);
+	live.load(regions, r.live);
+	region.load(regions, r.region);
+	Array chunks = regions->get(r.buffers);
+	const int64_t made = fill.n;
+	ERR_FAIL_COND_V(chunks.size() < made || live.n < made || until.n < made || dirty.n < made || region.n < made ||
+					look_at.n < made || row_of_slot.n < made * REGION_ROWS,
+			-1);
+	// Each chunk's every filled row first (a refusal below leaves nothing half squeezed).
+	for (int64_t c = 0; c < made; c++) {
+		const PackedFloat32Array held = chunks[c];
+		ERR_FAIL_COND_V(held.size() < REGION_ROWS * _stride || fill[c] > REGION_ROWS, -1);
+	}
+	int64_t squeezed = 0;
+	for (int64_t c = 0; c < made; c++) {
+		if (region[c] < 0 || now < look_at[c]) {
+			continue;
+		}
+		look_at[c] = now + REGION_SQUEEZE_EVERY;
+		const int64_t rows = fill[c];
+		const int64_t base = c * REGION_ROWS;
+		PackedFloat32Array held = chunks[c];
+		// `_alive`: a life, and not gone by it.
+		auto alive = [&](const float *o) {
+			const double life = (double)o[_row_life] * _life_max;
+			return life > 0.0 && (double)o[_row_born] + life > now;
+		};
+		const float *read = held.ptr();
+		int64_t gone = 0;
+		for (int64_t i = 0; i < rows; i++) {
+			if (row_of_slot[base + i] < 0 || !alive(read + i * _stride)) {
+				gone += 1;
+			}
+		}
+		if (gone == 0 || gone * REGION_SQUEEZE_SHARE < rows) {
+			continue;
+		}
+		// Taken out of the list while written (`ptrw` then copies only if the renderer holds it).
+		chunks[c] = PackedFloat32Array();
+		float *buf = held.ptrw();
+		int64_t kept = 0;
+		double end = 0.0;
+		for (int64_t i = 0; i < rows; i++) {
+			const int64_t row = row_of_slot[base + i];
+			const float *o = buf + i * _stride;
+			if (row >= 0 && alive(o)) {
+				if (kept != i) {
+					float *to = buf + kept * _stride;
+					for (int64_t f = 0; f < _stride; f++) {
+						to[f] = o[f];
+					}
+					row_of_slot[base + kept] = (int32_t)row;
+					slot_of[row] = (int32_t)(base + kept);
+				}
+				const float *t = buf + kept * _stride;
+				end = maxf(end, (double)t[_row_born] + (double)t[_row_life] * _life_max);
+				kept += 1;
+			} else if (row >= 0) {
+				slot_of[row] = -1;
+			}
+		}
+		for (int64_t i = kept; i < rows; i++) {
+			row_of_slot[base + i] = -1;
+			buf[i * _stride + _row_life] = 0.0f;
+		}
+		chunks[c] = held;
+		fill[c] = (int32_t)kept;
+		live[c] = (int32_t)kept;
+		until[c] = end;
+		dirty[c] = 1;
+		squeezed += 1;
+	}
+	regions->set(r.squeezed, (int64_t)regions->get(r.squeezed) + squeezed);
+	return squeezed;
+}
+
 void MoteKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("configure", "config"), &MoteKernel::configure);
 	ClassDB::bind_method(D_METHOD("check_fields", "motes"), &MoteKernel::check_fields);
@@ -740,5 +831,6 @@ void MoteKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("give_off", "motes", "given", "count", "has_marks"), &MoteKernel::give_off);
 	ClassDB::bind_method(D_METHOD("check_regions", "regions"), &MoteKernel::check_regions);
 	ClassDB::bind_method(D_METHOD("region_rows", "regions", "motes", "from", "count", "now"), &MoteKernel::region_rows);
+	ClassDB::bind_method(D_METHOD("squeeze_chunks", "regions", "now"), &MoteKernel::squeeze_chunks);
 	_bind_feel_methods();
 }

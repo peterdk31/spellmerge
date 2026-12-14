@@ -5,9 +5,10 @@ extends "res://tests/support/suite.gd"
 ## the room grown by REACH; every flight of a room's mote stays inside that box, so a mote that
 ## drifts across the room's edge is still drawn; a mote at a mouth, in the void or flung far is a
 ## crosser (the world's box); a row the ring overwrites is folded away, so no more motes are drawn
-## than the ring holds; a chunk is free once its motes are gone and is used again; with no places the
-## ring draws as before; and the native hand-out (`MoteKernel.region_rows`) is the GDScript's byte
-## for byte. Drawing only: the ring's rows are as they were (`test_native_motes.gd`).
+## than the ring holds; a chunk is free once its motes are gone and is used again; a chunk whose rows
+## are a quarter gone is squeezed to its live ones, in their order; with no places every mote is a
+## crosser (the ring is never drawn); and the native hand-out and squeeze (`MoteKernel.region_rows`,
+## `squeeze_chunks`) are the GDScript's byte for byte. Drawing only: the ring's rows are as they were (`test_native_motes.gd`).
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const MoteRegionsScript := preload("res://gameplay/feel/mote_regions.gd")
 const NativeScript := preload("res://core/native/native.gd")
@@ -21,8 +22,8 @@ const ROOM_B: Rect2 = Rect2(704.0, 0.0, 512.0, 352.0)
 const WALK: Rect2 = Rect2(600.0, 150.0, 140.0, 64.0)
 const ROOM_C: Rect2 = Rect2(96.0, 640.0, 704.0, 448.0)
 ## The members of the regions compared, native against GDScript.
-const ARRAYS: Array[StringName] = [&"_slot_of", &"_row_of_slot", &"_fill", &"_live", &"_until", &"_dirty", &"_region", &"_open", &"_free"]
-const SCALARS: Array[StringName] = [&"_free_count", &"stolen", &"places"]
+const ARRAYS: Array[StringName] = [&"_slot_of", &"_row_of_slot", &"_fill", &"_live", &"_until", &"_dirty", &"_region", &"_open", &"_free", &"_look_at"]
+const SCALARS: Array[StringName] = [&"_free_count", &"stolen", &"places", &"squeezed"]
 
 
 func _grid() -> RoomGrid:
@@ -81,12 +82,19 @@ func _rows_back(motes: MotesScript, count: int) -> PackedInt32Array:
 	return rows
 
 
-func _ring_nodes_shown(motes: MotesScript) -> int:
-	var shown: int = 0
+## The pool's batches that are not its regions' chunks (the ring is never drawn: none).
+func _ring_nodes(motes: MotesScript) -> int:
+	var made: int = 0
 	for child in motes.get_children():
-		if child is MultiMeshInstance2D and not String(child.name).begins_with("RegionChunk") and (child as CanvasItem).visible:
-			shown += 1
-	return shown
+		if child is MultiMeshInstance2D and not String(child.name).begins_with("RegionChunk"):
+			made += 1
+	return made
+
+
+## A burst of `count` motes of kind 0 at `at`, each living `life` seconds.
+func _lasting(motes: MotesScript, at: Vector2, count: int, life: float) -> void:
+	var kind: MoteKind = motes.kinds()[0]
+	motes.burst(0, at, Vector2.ZERO, count, kind.speed, 360.0, kind.up, Vector2(life, life), 0, Color.WHITE, kind.height)
 
 
 func test_each_rooms_motes_are_drawn_by_a_chunk_boxed_to_its_room() -> void:
@@ -124,7 +132,7 @@ func test_each_rooms_motes_are_drawn_by_a_chunk_boxed_to_its_room() -> void:
 	check_equal(node.multimesh.custom_aabb, BatchesScript.box_of(ROOM_A, MoteRegionsScript.REACH), "boxed to its room grown by REACH")
 	check_equal(node.multimesh.visible_instance_count, 40, "drawing only its filled rows")
 	check_equal(regions.node_of(regions.chunk_of_row(in_void[0])).multimesh.custom_aabb, BatchesScript.WORLD, "the crossers are boxed to the world")
-	check_equal(_ring_nodes_shown(motes), 0, "the ring's chunks draw nothing")
+	check_equal(_ring_nodes(motes), 0, "the ring itself is never drawn")
 	check_equal(motes.chunks_shown(), 3, "one chunk a region that has motes")
 
 
@@ -231,7 +239,7 @@ func test_a_chunk_is_free_once_its_motes_are_gone_and_used_again() -> void:
 	check_equal(motes.regions.chunks_made(), made, "by the chunk freed, not a new one")
 
 
-func test_with_no_places_the_ring_draws_as_before() -> void:
+func test_with_no_places_every_mote_is_a_crosser() -> void:
 	var motes: MotesScript = _pool(4096)
 	motes.use_places(null)
 	motes.step(0.0)
@@ -239,18 +247,60 @@ func test_with_no_places_the_ring_draws_as_before() -> void:
 	var rows: PackedInt32Array = _rows_back(motes, 50)
 	motes.step(0.05)
 	check(not motes.regions.is_on(), "no places: not by room")
-	check_equal(_ring_nodes_shown(motes), 1, "the ring's chunk draws its motes")
-	check_equal(motes.regions.chunks_made(), 0, "and no room's chunk is made")
+	check_equal(motes.chunks_shown(), 1, "a crossers' chunk draws the motes")
+	var c: int = motes.regions.chunk_of_row(rows[0])
+	check_equal([motes.regions.region_of_chunk(c), motes.regions.node_of(c).multimesh.custom_aabb], [0, BatchesScript.WORLD], "the crossers', boxed to the world")
+	check_equal(motes.rows_drawn(), 50, "its filled rows alone drawn")
 	# The places come: the motes alive are handed to their rooms at the next step.
 	motes.use_places(_grid())
 	motes.step(0.1)
-	check_equal(_ring_nodes_shown(motes), 0, "a biome: the ring draws nothing")
-	check(motes.regions.chunk_of_row(rows[0]) >= 0 and motes.regions.chunk_of_row(rows[49]) >= 0, "the motes alive are drawn by their room")
-	# And gone again: the ring draws them.
+	check(motes.regions.region_of_chunk(motes.regions.chunk_of_row(rows[0])) > 0 and motes.regions.region_of_chunk(motes.regions.chunk_of_row(rows[49])) > 0, "the motes alive are drawn by their room")
+	# And gone again: crossers again.
 	motes.use_places(null)
 	motes.step(0.15)
-	check_equal(motes.regions.chunks_shown(), 0, "the rooms' chunks hidden")
-	check_equal(_ring_nodes_shown(motes), 1, "the ring draws again")
+	check_equal(motes.regions.region_of_chunk(motes.regions.chunk_of_row(rows[0])), 0, "crossers again")
+	check_equal(motes.rows_drawn(), 50, "each drawn once")
+	check_equal(_ring_nodes(motes), 0, "the ring itself is never drawn")
+
+
+## The owner, 2026-12-14: a chunk drew every row copied into it until its last mote was gone, so a
+## room's dust beside a cast's sparks drew the sparks' rows long after (the idle hub drew 3,072 rows
+## for 1,757 motes, a fight 8,406 for 2,720). A chunk a quarter gone is squeezed: its live rows moved
+## down in their order, each ring row's copy where it now is, the rest drawn no more.
+func test_a_chunk_a_quarter_gone_is_squeezed_to_its_live_rows_in_their_order() -> void:
+	var motes: MotesScript = _pool(4096)
+	motes.step(0.0)
+	_lasting(motes, ROOM_A.get_center(), 100, 0.5)
+	var short_rows: PackedInt32Array = _rows_back(motes, 100)
+	_lasting(motes, ROOM_A.get_center(), 100, 3.0)
+	var long_rows: PackedInt32Array = _rows_back(motes, 100)
+	_lasting(motes, ROOM_A.get_center(), 50, 0.5)
+	motes.step(0.0)
+	var regions: MoteRegionsScript = motes.regions
+	var c: int = regions.chunk_of_row(long_rows[0])
+	check_equal(regions.node_of(c).multimesh.visible_instance_count, 250, "the burst's 250 rows drawn")
+	# Looked at again SQUEEZE_EVERY on: none gone yet, nothing moved.
+	motes.step(MoteRegionsScript.SQUEEZE_EVERY)
+	check_equal([regions.squeezed, regions.chunk_of_row(long_rows[0])], [0, c], "nothing gone, nothing squeezed")
+	var uploads: int = motes.uploads
+	motes.step(MoteRegionsScript.SQUEEZE_EVERY * 3.0)
+	check_equal(regions.squeezed, 1, "the short-lived gone: squeezed")
+	check_equal(motes.uploads - uploads, 1, "and uploaded once")
+	check_equal([regions.node_of(c).multimesh.visible_instance_count, regions.chunk_rows_alive(c, motes.clock())], [100, 100], "its 100 live rows alone drawn")
+	var buffer: PackedFloat32Array = regions.buffer_of(c)
+	var in_order: bool = true
+	for n in 100:
+		var row: int = long_rows[n]
+		var copy: PackedFloat32Array = buffer.slice(n * MoteRegionsScript.DRAW_STRIDE, (n + 1) * MoteRegionsScript.DRAW_STRIDE)
+		in_order = in_order and regions.chunk_of_row(row) == c and copy == motes.row_data(row)
+	check(in_order, "each long-lived mote's row as written, in the ring's order")
+	check_equal([regions.chunk_of_row(short_rows[0]), regions.chunk_of_row(short_rows[99])], [-1, -1], "the gone rows' copies forgotten")
+	check_equal(buffer[100 * MoteRegionsScript.DRAW_STRIDE + MoteRegionsScript.ROW_LIFE], 0.0, "and emptied")
+	# New motes go after the live ones.
+	_lasting(motes, ROOM_A.get_center(), 10, 3.0)
+	motes.step(MoteRegionsScript.SQUEEZE_EVERY * 3.0 + 0.01)
+	check_equal(regions.node_of(c).multimesh.visible_instance_count, 110, "the new motes after them")
+	check(regions.chunk_of_row(_rows_back(motes, 10)[0]) == c, "in the same chunk")
 
 
 func test_the_native_hand_out_is_the_gdscripts_byte_for_byte() -> void:
@@ -287,6 +337,7 @@ func test_the_native_hand_out_is_the_gdscripts_byte_for_byte() -> void:
 		if not _same(a.regions, b.regions, "frame %d" % frame):
 			return
 	check(a.regions.stolen > 0, "a chunk was taken while every one was in use (%d)" % a.regions.stolen)
+	check(a.regions.squeezed > 0, "chunks were squeezed (%d)" % a.regions.squeezed)
 
 
 func _same(a: MoteRegionsScript, b: MoteRegionsScript, when: String) -> bool:

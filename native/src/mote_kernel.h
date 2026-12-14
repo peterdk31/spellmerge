@@ -14,7 +14,8 @@
 // back in a list (`_settle_out`), since the mark layer is a script.
 //
 // And the motes drawn by room (the performance pass, 2026-11-20): `region_rows` copies the rows
-// written since the last step into their rooms' chunks, as `MoteRegions._hand` does.
+// written since the last step into their rooms' chunks, as `MoteRegions._hand` does, and
+// `squeeze_chunks` moves each chunk's live rows down over its gone ones, as `MoteRegions._squeeze`.
 
 #pragma once
 
@@ -48,6 +49,9 @@ public:
 	// `MoteRegions._hand(motes, from, count, now)`: the ring's rows from `from` handed to their
 	// rooms' chunks (gameplay/feel/mote_regions.gd). Returns how many rows were handed out.
 	int64_t region_rows(Object *regions, Object *motes, int64_t from, int64_t count, double now);
+	// `MoteRegions.squeeze(now)`: the chunks due squeezed of their gone rows (gameplay/feel/
+	// mote_regions.gd). Returns how many it squeezed, -1 when it refused the call.
+	int64_t squeeze_chunks(Object *regions, double now);
 	// At the module's end (register_types.cpp).
 	static void free_names();
 

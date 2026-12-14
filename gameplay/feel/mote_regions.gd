@@ -5,9 +5,9 @@ extends RefCounted
 ##
 ## The pool's ring is written in time order, so each of its chunks holds every fight's motes, and a
 ## batch is never culled by where its motes are (core/README.md, "Batches are never culled"): every
-## view drew every mote of the biome. While the room grid has places (a biome's rooms and bridges)
-## the ring's chunks draw nothing, and each row written is copied, at the pool's next step, into a
-## **chunk of its room's**: a `MultiMeshInstance2D` of ROWS rows drawn with the pool's material, whose
+## view drew every mote of the biome. The ring's chunks are never drawn: each row written is copied,
+## at the pool's next step, into a **chunk of its room's** (with no places, the hub's or a menu's,
+## every mote is a crosser, below): a `MultiMeshInstance2D` of ROWS rows drawn with the pool's material, whose
 ## box is its room's place grown by REACH (`Batches.box_of`: never stale, its motes are only ever
 ## drawn inside it), so a view culls the rooms it does not show and no mote is worked out for them.
 ##
@@ -24,11 +24,19 @@ extends RefCounted
 ## again once every mote in it is gone (by its own life, `until`, or overwritten in the ring: the ring
 ## overwrites its oldest row, and that row's copy is folded away as the new one is handed out, so no
 ## more motes are drawn than the ring holds). With every chunk in use, the one whose motes end
-## soonest is taken (`stolen`). Only the chunks written or folded in a step are uploaded, and only
-## their filled rows are drawn (`visible_instance_count`).
+## soonest is taken (`stolen`). Only the chunks written, folded or squeezed in a step are uploaded,
+## and only their filled rows are drawn (`visible_instance_count`).
 ##
-## The hand-out runs in the native kernel when there is one (`MoteKernel.region_rows`), to the bit as
-## here (`tests/gameplay/feel/test_mote_regions.gd`). The ring itself, its rows and what writes them
+## **Only the live rows are drawn** (the owner, 2026-12-14: the idle hub drew its ring's 3,072 rows
+## for 1,757 motes, a fight 8,406 for 2,720): a mote copied in is never moved, so a chunk filled with
+## sparks and dust drew every spark's row, folded away in the shader but still a vertex job, until its
+## last dust was gone. A chunk is looked at every SQUEEZE_EVERY s, and once at least one row in
+## SQUEEZE_SHARE of its filled ones is gone it is **squeezed**: its live rows moved down over the gone
+## ones, in their order (so a mote drawn over another still is), and its fill cut to them. Its rows
+## are uploaded again then, never more often than that.
+##
+## The hand-out and the squeeze run in the native kernel when there is one (`MoteKernel.region_rows`,
+## `MoteKernel.squeeze_chunks`), to the bit as here (`tests/gameplay/feel/test_mote_regions.gd`). The ring itself, its rows and what writes them
 ## are as they were: `tests/gameplay/feel/test_native_motes.gd` holds them.
 
 const BatchesScript := preload("res://core/projectiles/batches.gd")
@@ -67,13 +75,21 @@ const PAD: float = 24.0
 const PLACE_CELL: float = RoomGrid.PLACE_CELL
 const PLACE_ASK: int = RoomGrid.WHOLE_ASK
 
-## The places drawn by region (0: none, the ring's chunks draw). Read only.
+## How often a chunk in use is looked at for rows gone (s), and the share of its filled rows that,
+## gone, has it squeezed (one in SQUEEZE_SHARE).
+const SQUEEZE_EVERY: float = 0.25
+const SQUEEZE_SHARE: int = 4
+
+## The places drawn by region (0: none, every mote a crosser). Read only.
 var places: int = 0
 ## How many times the places were read (`fit` finding them changed): each region's z is the pool's
 ## again then. Read only.
 var fits: int = 0
-## Chunks taken from another region while every chunk was in use (for tests and the benchmarks).
+## Chunks taken from another region while every chunk was in use, chunks squeezed, and uploads of a
+## chunk's rows (for tests and the benchmarks).
 var stolen: int = 0
+var squeezed: int = 0
+var uploads: int = 0
 ## The place squares (a copy of the grid's `whole_places`), how many across and down, their corner;
 ## each place's rect grown by REACH (x0, y0, x1, y1).
 var _whole: PackedByteArray = PackedByteArray()
@@ -88,7 +104,8 @@ var _slot_of: PackedInt32Array = PackedInt32Array()
 var _row_of_slot: PackedInt32Array = PackedInt32Array()
 ## By chunk: its batch, its rows, how many are filled, how many of them still hold a mote not
 ## overwritten, the clock time its last mote is gone by, whether it changed since its upload, its
-## region (-1: free) and the region its box was set for.
+## region (-1: free), the region its box was set for, and the clock time it is next looked at for
+## rows gone (`squeeze`).
 var _nodes: Array[MultiMeshInstance2D] = []
 var _buffers: Array[PackedFloat32Array] = []
 var _fill: PackedInt32Array = PackedInt32Array()
@@ -97,6 +114,7 @@ var _until: PackedFloat64Array = PackedFloat64Array()
 var _dirty: PackedByteArray = PackedByteArray()
 var _region: PackedInt32Array = PackedInt32Array()
 var _boxed: PackedInt32Array = PackedInt32Array()
+var _look_at: PackedFloat64Array = PackedFloat64Array()
 ## By region (0 the crossers): the chunk it writes into (-1: none yet).
 var _open: PackedInt32Array = PackedInt32Array()
 ## The free chunks, the first `_free_count` of `_free`.
@@ -127,6 +145,10 @@ func _init(cap: int, ring_rows: int, parent: Node, material: Material, mesh: Mes
 	_material = material
 	_mesh = mesh
 	_z = z
+	# No places yet: every mote a crosser.
+	_open.resize(1)
+	_open.fill(-1)
+	_region_hidden.resize(1)
 
 
 ## The most chunks a ring of `cap` rows over `regions` regions (and the crossers') has: twice the
@@ -182,9 +204,11 @@ func hand_out(pool: Object, from: int, count: int, now: float, kernel: Object) -
 			_one_more()
 
 
-## Once a frame, at the clock time `now`, after `hand_out`: upload the chunks that changed, each
-## drawing its filled rows in its region's box; hide and free those with nothing alive.
-func step(now: float) -> void:
+## Once a frame, at the clock time `now`, after `hand_out`: squeeze the chunks due (in `kernel`, null:
+## here), then upload the chunks that changed, each drawing its filled rows in its region's box; hide
+## and free those with nothing alive.
+func step(now: float, kernel: Object = null) -> void:
+	squeeze(now, kernel)
 	for c in _nodes.size():
 		var region: int = _region[c]
 		if region < 0:
@@ -199,9 +223,22 @@ func step(now: float) -> void:
 				_boxed[c] = region
 				node.multimesh.custom_aabb = _box(region)
 			node.multimesh.buffer = _buffers[c]
+			uploads += 1
 			if node.multimesh.visible_instance_count != _fill[c]:
 				node.multimesh.visible_instance_count = _fill[c]
 			node.visible = _region_hidden[region] == 0
+
+
+## Each chunk in use due to be looked at (every SQUEEZE_EVERY s) squeezed when at least one in
+## SQUEEZE_SHARE of its filled rows has no mote alive at the clock time `now`: its live rows moved
+## down in their order, the rest emptied (`_squeeze`); in `kernel` (null: here).
+func squeeze(now: float, kernel: Object = null) -> void:
+	if kernel != null and int(kernel.call(&"squeeze_chunks", self, now)) >= 0:
+		return
+	for c in _nodes.size():
+		if _region[c] >= 0 and now >= _look_at[c]:
+			_look_at[c] = now + SQUEEZE_EVERY
+			_squeeze(c, now)
 
 
 ## Region `region`'s chunks drawn (`shown`) or not from now on (its chunks now at once; one taken
@@ -337,12 +374,21 @@ func rows_alive(now: float) -> int:
 	return rows
 
 
+## Of chunk `c`'s filled rows, those whose mote is alive at the clock time `now` (for tests).
+func chunk_rows_alive(c: int, now: float) -> int:
+	var rows: int = 0
+	for i in _fill[c]:
+		if _row_of_slot[c * ROWS + i] >= 0 and _alive(_buffers[c], i * DRAW_STRIDE, now):
+			rows += 1
+	return rows
+
+
 ## The box region `region` draws in: the world for the crossers, else its place grown by REACH.
 func box_of(region: int) -> AABB:
 	return _box(region)
 
 
-## The places of `grid` read (the first `count`): every region emptied.
+## The places of `grid` read (the first `count`; none for a null `grid`): every region emptied.
 func _take(grid: RoomGrid, count: int) -> void:
 	clear()
 	places = count
@@ -440,6 +486,7 @@ func _make() -> int:
 	_dirty.append(0)
 	_region.append(-1)
 	_boxed.append(-1)
+	_look_at.append(0.0)
 	var slots: int = _row_of_slot.size()
 	_row_of_slot.resize(slots + ROWS)
 	for s in ROWS:
@@ -507,3 +554,51 @@ func _hand(pool: Object, from: int, count: int, now: float) -> int:
 		_until[c] = maxf(_until[c], float(source[i + ROW_BORN]) + float(source[i + ROW_LIFE]) * LIFE_MAX)
 		_dirty[c] = 1
 	return count
+
+
+## Chunk `c` squeezed if at least one in SQUEEZE_SHARE of its filled rows has no mote alive at the
+## clock time `now` (a row folded away, gone by its life, or no longer its ring row's copy): its live
+## rows moved down over the others in their order (each ring row told its copy's new slot), the rest
+## emptied, its fill and live rows cut to them and its end their last. The rule
+## `MoteKernel.squeeze_chunks` follows to the bit.
+func _squeeze(c: int, now: float) -> void:
+	var buffer: PackedFloat32Array = _buffers[c]
+	var fill: int = _fill[c]
+	var base: int = c * ROWS
+	var gone: int = 0
+	for i in fill:
+		if _row_of_slot[base + i] < 0 or not _alive(buffer, i * DRAW_STRIDE, now):
+			gone += 1
+	if gone == 0 or gone * SQUEEZE_SHARE < fill:
+		return
+	var kept: int = 0
+	var until: float = 0.0
+	for i in fill:
+		var row: int = _row_of_slot[base + i]
+		var o: int = i * DRAW_STRIDE
+		if row >= 0 and _alive(buffer, o, now):
+			if kept != i:
+				var to: int = kept * DRAW_STRIDE
+				for f in DRAW_STRIDE:
+					buffer[to + f] = buffer[o + f]
+				_row_of_slot[base + kept] = row
+				_slot_of[row] = base + kept
+			until = maxf(until, float(buffer[o + ROW_BORN]) + float(buffer[o + ROW_LIFE]) * LIFE_MAX)
+			kept += 1
+		elif row >= 0:
+			_slot_of[row] = -1
+	for i in range(kept, fill):
+		_row_of_slot[base + i] = -1
+		buffer[i * DRAW_STRIDE + ROW_LIFE] = 0.0
+	_fill[c] = kept
+	_live[c] = kept
+	_until[c] = until
+	_dirty[c] = 1
+	squeezed += 1
+
+
+## Whether the row at `i` of `buffer` holds a mote alive at the clock time `now` (`region_of`'s rule:
+## a life, and not gone by it).
+static func _alive(buffer: PackedFloat32Array, i: int, now: float) -> bool:
+	var life: float = float(buffer[i + ROW_LIFE]) * LIFE_MAX
+	return life > 0.0 and float(buffer[i + ROW_BORN]) + life > now

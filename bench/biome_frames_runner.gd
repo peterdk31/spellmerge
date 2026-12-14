@@ -709,10 +709,11 @@ func _panels_shown() -> int:
 func _report_motes(label: String) -> void:
 	var pool: Object = _feel.call(&"motes") if _feel != null and _feel.has_method(&"motes") else null
 	var regions: Object = pool.get(&"regions") if pool != null else null
-	if regions == null or not regions.call(&"is_on"):
-		print("BENCH: census %s motes: not drawn by room" % label)
+	if regions == null:
+		print("BENCH: census %s motes: none" % label)
 		return
 	var drawn: int = regions.call(&"rows_drawn")
 	var alive: int = regions.call(&"rows_alive", float(pool.call(&"clock")))
 	var chunks: int = regions.call(&"chunks_shown")
-	print("BENCH: census %s motes: %d rows drawn in %d chunks (%d a chunk of %d), %d alive (%d%%)" % [label, drawn, chunks, drawn / maxi(chunks, 1), int(regions.get(&"ROWS")), alive, alive * 100 / maxi(drawn, 1)])
+	var by: String = "by room" if regions.call(&"is_on") else "all crossers (no places)"
+	print("BENCH: census %s motes: %d rows drawn in %d chunks (%d a chunk of %d), %d alive (%d%%), %s, %d squeezed" % [label, drawn, chunks, drawn / maxi(chunks, 1), int(regions.get(&"ROWS")), alive, alive * 100 / maxi(drawn, 1), by, int(regions.get(&"squeezed"))])

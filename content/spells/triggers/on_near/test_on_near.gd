@@ -78,7 +78,7 @@ func test_it_stays_quiet_with_no_foe_near() -> void:
 const RUNE_AT: Vector2 = Vector2(28.0, 0.0)
 ## Health of a body no test here kills, so what it lost is all counted.
 const BIG: float = 500.0
-## Where a caster stands once it has stepped away from its rune: out of every payload's reach here.
+## Where a caster stands once it has stepped well away from its rune.
 const AWAY: Vector2 = Vector2(-300.0, 0.0)
 
 
@@ -133,20 +133,22 @@ func test_a_gone_casters_carrier_keeps_its_foes() -> void:
 	arena.free_all()
 
 
-## The rune sentry: a foe below the rune while its caster stands beside it sets nothing off; once
-## the caster has stepped out of the bolt's reach the bolt goes down at the imp, and comes back
-## armed when the caster walks back beside it (the combo on_near_rune_sentry, with the caster's
-## own health read).
+## The rune sentry: a foe below the rune while its caster stands beside it sets nothing off; after
+## a short step away (its arming distance, far less than its bolt's reach) the bolt goes down at the
+## imp, and stays armed when the caster walks back beside it (the combo on_near_rune_sentry, with
+## the caster's own health read).
 func test_a_rune_sentry_shoots_the_foe_and_spares_its_caster() -> void:
 	var arena := ArenaScript.new(root)
 	var wizard: Node2D = arena.add_guard(0, Vector2.ZERO)
 	var health: float = arena.combat.health_of(wizard)
 	var imp: Node2D = arena.add_imp(RUNE_AT + Vector2(0.0, 100.0))
-	arena.install_cards(0, 0, ["on_near", "rune", "bolt"])
+	var trigger: CompiledSpell.Trigger = arena.install_cards(0, 0, ["on_near", "rune", "bolt"]).casts[0].group.spells[0].triggers[0]
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check_equal(arena.lost(imp), 0, "unarmed while its caster stands beside it")
-	arena.move_caster(0, AWAY)
+	var step: Vector2 = RUNE_AT + Vector2(-(SpellLimits.NEAR_ARM_DISTANCE + 2.0), 0.0)
+	check(step.distance_to(RUNE_AT) < trigger.reach * 0.5, "a short step: well inside the bolt's reach (%s)" % trigger.reach)
+	arena.move_caster(0, step)
 	arena.run(0.2)
 	arena.move_caster(0, Vector2.ZERO)
 	arena.run(1.3)
@@ -178,18 +180,22 @@ func test_a_bolt_does_not_burst_at_its_casters_hands() -> void:
 
 
 ## A rune laid at its caster's feet with a foe beside it arms only once its caster walks out of its
-## reach, and fires at once then.
+## arming distance (its reach, at most SpellLimits.NEAR_ARM_DISTANCE), and fires at once then.
 func test_a_rune_at_its_casters_feet_arms_as_they_step_away() -> void:
 	var arena := ArenaScript.new(root)
 	var imp: Node2D = arena.add_imp(RUNE_AT + Vector2(0.0, 40.0), BIG)
 	arena.add_guard(0, Vector2.ZERO)
 	var trigger: CompiledSpell.Trigger = arena.install_cards(0, 0, ["on_near", "rune", "pulse"]).casts[0].group.spells[0].triggers[0]
-	check(RUNE_AT.length() < trigger.reach, "the rune lies within its ring's reach of its caster (%s)" % trigger.reach)
+	var arm: float = minf(trigger.reach, SpellLimits.NEAR_ARM_DISTANCE)
+	check(RUNE_AT.length() < arm, "the rune lies within its arming distance of its caster (%s)" % arm)
 	arena.cast(0, 0)
-	arena.run(1.0)
-	check_equal(arena.lost(imp), 0, "quiet while its caster stands within its reach")
-	# Out of reach, but only just: the rune is its centre's distance from the caster.
-	arena.move_caster(0, RUNE_AT + Vector2(-(trigger.reach + 2.0), 0.0))
+	arena.run(0.5)
+	# A step that stays inside that distance does not arm it.
+	arena.move_caster(0, RUNE_AT + Vector2(-(arm - 4.0), 0.0))
+	arena.run(0.5)
+	check_equal(arena.lost(imp), 0, "quiet while its caster stands within its arming distance")
+	# Out of it, but only just: the distance is from the caster's centre.
+	arena.move_caster(0, RUNE_AT + Vector2(-(arm + 2.0), 0.0))
 	arena.run(1.0)
 	check(arena.lost(imp) > 0, "it armed as its caster stepped out, and the imp beside it set it off")
 	arena.free_all()
@@ -233,4 +239,29 @@ func test_a_wizard_near_an_enemys_rune_sets_it_off() -> void:
 		arena.run(1.0 / 60.0)
 		most = maxi(most, arena.projectiles.get_count())
 	check(most > 1, "a bolt left the rune at the wizard (%s shots at most)" % most)
+	arena.free_all()
+
+
+## A carrier that stays on its caster (`CarrierTraits.ATTACHED`: a swing) is armed from the start
+## (the owner, 2026-12-14): its caster never leaves it. A swing with a foe past its own sweep but
+## near its tip fires its bolt at it.
+func test_on_a_swing_it_fires() -> void:
+	var arena := ArenaScript.new(root)
+	# Past the swing's own sweep (a swing alone never touches it here), within its bolt's reach.
+	var imp: Node2D = arena.add_imp(Vector2(40.0, 70.0), BIG)
+	arena.install_cards(0, 0, ["on_near", "swing", "bolt"])
+	arena.cast(0, 0)
+	var most: int = 0
+	for i in 60:
+		arena.run(1.0 / 60.0)
+		most = maxi(most, arena.projectiles.get_count())
+	check(most >= 1, "a bolt left the swing (%s shots at most)" % most)
+	check(arena.lost(imp) > 0, "and hit the imp")
+	arena.free_all()
+	arena = ArenaScript.new(root)
+	imp = arena.add_imp(Vector2(40.0, 70.0), BIG)
+	arena.install_cards(0, 0, ["swing"])
+	arena.cast(0, 0)
+	arena.run(1.0)
+	check_equal(arena.lost(imp), 0, "a swing alone never reaches it")
 	arena.free_all()

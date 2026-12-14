@@ -336,7 +336,7 @@ var _rec_prev: PackedInt64Array = PackedInt64Array()
 ## entity that ended). `_lc_clock` is the seconds to the next tick (`on near`: to its next look),
 ## `_lc_at` where it was last, `_lc_way` its way where nothing else gives one, and `_lc_team` its
 ## caster's team when it joined (`on near`'s foes once that caster is gone); `_lc_armed` is 1 once
-## an `on near` entry may fire (its caster has been out of its reach, `SpellLasting._lc_near`), and
+## an `on near` entry may fire (its caster has been far enough from it, `SpellLasting._lc_near`), and
 ## 1 for every other entry.
 const LC_SLOT: int = 0
 const LC_ROW: int = 1

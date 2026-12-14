@@ -50,12 +50,13 @@ func _lc_join(spell: CompiledSpell, tag: int, kind: int, ref: int, seq: int, tie
 			_lc_join_one(t, trigger.interval, tag, kind, ref, seq, tied, life, at, way)
 			if trigger.event == TriggerBase.Event.NEAR:
 				# On near looks at once, but it is armed only once its caster has been out of its
-				# reach (`_lc_near`; the owner, 2026-12-14), so a foe near the caster's hands does
-				# not set it off as it is cast. On an actor's body (a dash, a decoy) it is armed
-				# from the start: its caster never leaves a dash, which would never fire.
+				# arming distance (`_lc_near`; the owner, 2026-12-14), so a foe near the caster's
+				# hands does not set it off as it is cast. A carrier that stays on its caster
+				# (`CarrierTraits.ATTACHED`: a swing, a dash) is armed from the start: its caster
+				# never leaves it, so it would never fire.
 				var row: int = rt._lc_count - 1
 				_lc_clock[row] = 0.0
-				_lc_armed[row] = 1 if kind == Runtime.LC_ACTOR else 0
+				_lc_armed[row] = 1 if spell.has_trait(CarrierTraits.ATTACHED) else 0
 
 
 ## How many entries `_lc_join` lists for one carrier of `spell`: its triggers of
@@ -189,9 +190,10 @@ func _step_live(delta: float) -> void:
 
 
 ## `on near` of live carrier `i`, due to look. Until it is armed it only looks for its caster: it
-## arms, for good, the first time its caster's body (`get_anchor`, its centre) is farther than its
-## reach from it, or once that caster has no body (the owner, 2026-12-14: never set off at the
-## caster's hands as it is cast; a rune at the caster's feet arms as they step away). Armed, the
+## arms, for good, the first time its caster's body (`get_anchor`, its centre) is farther from it
+## than its reach or SpellLimits.NEAR_ARM_DISTANCE, whichever is less, or once that caster has no
+## body (the owner, 2026-12-14: never set off at the caster's hands as it is cast; a rune at the
+## caster's feet arms as they step away). Armed, the
 ## nearest foe of its caster within its payload's reach sets it off, and its payload winds up and
 ## fires from the carrier toward that foe; it waits its interval (the payload's wind-up, the time over carried as a timer's) before it can
 ## fire again. With no foe near it looks again SpellLimits.NEAR_LOOK_AGAIN later (paced, never
@@ -204,7 +206,8 @@ func _lc_near(i: int, trigger: CompiledSpell.Trigger) -> void:
 	var at: Vector2 = _lc_at[i]
 	if _lc_armed[i] == 0:
 		var body: Vector2 = projectiles.get_anchor(caster)
-		if body.is_finite() and body.distance_squared_to(at) <= trigger.reach * trigger.reach:
+		var arm: float = minf(trigger.reach, SpellLimits.NEAR_ARM_DISTANCE)
+		if body.is_finite() and body.distance_squared_to(at) <= arm * arm:
 			_lc_clock[i] = SpellLimits.NEAR_LOOK_AGAIN
 			return
 		_lc_armed[i] = 1

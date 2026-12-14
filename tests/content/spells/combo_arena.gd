@@ -218,11 +218,7 @@ func answer_moves() -> void:
 		var walled: bool = not goal.is_equal_approx(from + move)
 		if walled:
 			goal = goal.move_toward(from, MOVE_CLEARANCE)
-		_casters[player] = goal
-		projectiles.set_anchor(player, _casters[player])
-		for body: Node2D in bodies:
-			if (body as Guard).actor_id == player:
-				Actor.set_place_of(body, _casters[player])
+		move_caster(player, goal)
 		bus.caster_move_finished.emit(player, mode, _casters[player], tag, walled and mode == &"dash"))
 
 

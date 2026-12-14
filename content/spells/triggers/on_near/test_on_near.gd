@@ -124,7 +124,11 @@ func test_a_gone_casters_carrier_keeps_its_foes() -> void:
 	arena.cast(0, 0)
 	arena.run(0.1)
 	arena.projectiles.actors.close(0)
+	# Its body is gone as in the game (no anchor), which arms the rune: it does look.
+	arena.place_caster(0, Vector2.INF)
+	arena.projectiles.clear_anchor(0)
 	arena.run(1.5)
+	check(arena.spells._lc_count == 1 and arena.spells._lc_armed[0] == 1, "the rune is armed, so it looked at the teammate")
 	check_equal(arena.combat.health_of(mate), health, "its caster closed, the rune still spares the teammate")
 	arena.free_all()
 

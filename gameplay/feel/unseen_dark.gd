@@ -514,8 +514,9 @@ func _lay_lift(place: int) -> void:
 			var body := _table.node_of(id) as Node2D
 			if body == null:
 				continue
-			var point: Vector2 = body.global_position.clamp(rect.position, rect.end)
-			var away: float = point.distance_squared_to(body.global_position)
+			var drawn: Vector2 = _table.place_of(body)
+			var point: Vector2 = drawn.clamp(rect.position, rect.end)
+			var away: float = point.distance_squared_to(drawn)
 			if away < nearest:
 				nearest = away
 				from = point

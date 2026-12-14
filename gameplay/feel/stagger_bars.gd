@@ -119,7 +119,7 @@ func step(delta: float) -> void:
 		var body: Actor = node as Actor
 		var size: float = body.seen.size if body != null else 1.0
 		_bar[row] = 0 if told else 1
-		_feet[row] = node.global_position
+		_feet[row] = BodyView.drawn_of(node)
 		var top: float = body.seen.hurt_top() if body != null else -INF
 		_head[row] = -(top + DAZE_OVER) if is_finite(top) else DAZE_TOP * size
 		_size[row] = size

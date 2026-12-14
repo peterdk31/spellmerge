@@ -92,7 +92,7 @@ func step(actor_table: ActorsScript, seats_here: int, views: ScreenViewsScript, 
 			var body := table.node_of(id) as Node2D
 			if body == null or not body.is_inside_tree():
 				continue
-			var world: Vector2 = body.global_position
+			var world: Vector2 = table.place_of(body)
 			if views.view_showing(world, -SHOWN_MARGIN) >= 0:
 				continue
 			var view: int = _nearest_view(views, world)

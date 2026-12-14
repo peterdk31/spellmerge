@@ -830,7 +830,7 @@ func _read_wizards(actor_table: ActorsScript) -> void:
 		var id: int = table.home_of_seat(seat)
 		var body := table.node_of(id) as Node2D
 		if body != null and is_instance_valid(body) and body.is_inside_tree():
-			_wizard_at[seat] = body.global_position
+			_wizard_at[seat] = table.place_of(body)
 			_wizard_colour[seat] = ProjectileManagerScript.ramp_color(table.ramp_of(id))
 
 

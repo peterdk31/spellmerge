@@ -129,6 +129,7 @@ func test_a_runs_start_asks_no_more_of_the_gpu() -> void:
 	for frame in 30:
 		tick.run(DT)
 		await process_frame
+	_draw_half_targets()
 	var census: Dictionary = GpuCensusScript.report(root.get_tree(), "run start", 30)
 	var fill: Dictionary = census[&"fill_by_shader"]
 	check_equal(int(census[&"screen_reads"]), RUN_SCREEN_READS, "nothing reads the screen: the light multiplies by blending, and no hole's lens is in view")
@@ -142,6 +143,16 @@ func test_a_runs_start_asks_no_more_of_the_gpu() -> void:
 	flow.mode = FlowScript.MODE_RUN
 	input.leave(0)
 	tick.begin_run()
+
+
+## What a drawn frame does before it draws (`HalfTargets.follow`, on `RenderingServer.frame_pre_draw`,
+## which a headless run never emits: it draws no frame, so no view's target is made): each half-size
+## target fitted to its view, drawn or, when it has readers and none is in view, left undrawn. The
+## light's has no readers (its apply rect covers every view), the mist's are its rects in the world.
+func _draw_half_targets() -> void:
+	var spectacle: Object = feel.call(&"spectacle")
+	for targets: Object in [spectacle.get(&"light").get(&"targets"), spectacle.get(&"mist_targets")]:
+		targets.call(&"follow")
 
 
 func test_a_runs_start_holds_little_video_memory() -> void:

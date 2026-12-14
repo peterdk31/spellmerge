@@ -185,9 +185,12 @@ func tick() -> void:
 	while not _walks.is_empty() and float(_walks[0]["at"]) <= time + STEP * 0.5:
 		var walk: Dictionary = _walks.pop_front()
 		var player: int = int(walk["player"])
+		# Only a player who casts stands on the stage (`start`); a cast after a walk still starts
+		# at its own `origin`.
+		if not _anchors.has(player):
+			continue
 		_anchors[player] = walk["to"] as Vector2
-		if _wizards.has(player):
-			(_wizards[player] as Node2D).position = walk["to"] as Vector2
+		(_wizards[player] as Node2D).position = walk["to"] as Vector2
 	# Orbits circle their caster's anchor, which has to be current every step, as in the game.
 	for player: int in _anchors:
 		projectiles.set_anchor(caster_of(player), _anchors[player] as Vector2)

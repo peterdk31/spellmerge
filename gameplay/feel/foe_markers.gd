@@ -224,7 +224,7 @@ func _want(actor_table: ActorsScript, grid: RoomGrid, views: ScreenViewsScript, 
 		var body := table.node_of(id) as Node2D
 		if body == null or not body.is_inside_tree() or _is_boss(body) != bosses:
 			continue
-		var where: Vector2 = body.global_position
+		var where: Vector2 = table.place_of(body)
 		var place: int = grid.place_at(where)
 		if not grid.view.is_sealed(place):
 			continue

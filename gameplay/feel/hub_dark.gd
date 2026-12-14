@@ -486,7 +486,7 @@ func _guide_feet(view: ActorsView) -> Vector2:
 	if view == null or _guide == ActorsScript.NONE:
 		return Vector2.INF
 	var body := view.node_of(_guide) as Node2D
-	return body.global_position if body != null and body.is_inside_tree() else Vector2.INF
+	return view.place_of(body) if body != null and body.is_inside_tree() else Vector2.INF
 
 
 ## Hit 2's kick and hit 3's shake, by whole art pixels.

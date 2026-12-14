@@ -311,7 +311,7 @@ func _follow(source: Source) -> bool:
 	if node == null or not node.is_inside_tree():
 		source.owed = 0.0
 		return false
-	source.moved = node.global_position - source.origin
+	source.moved = BodyView.drawn_of(node) - source.origin
 	return true
 
 

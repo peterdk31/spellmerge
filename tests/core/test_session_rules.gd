@@ -64,7 +64,8 @@ func test_every_rule_is_a_row_of_the_fields() -> void:
 	check_equal(SessionRules.BYTES, 4 * SessionRules.FIELDS.size(), "BYTES is 32 bits a rule")
 	var changed := SessionRules.new()
 	for field: Array in SessionRules.FIELDS:
-		changed.set(field[0], (field[2] as int) + 1)
+		# A value off the default and in range (the tick rate takes only its SIM_RATES).
+		changed.set(field[0], 30 if field[0] == &"sim_rate" else (field[2] as int) + 1)
 	var back := SessionRules.new()
 	var bytes := PackedByteArray()
 	changed.encode_into(bytes)

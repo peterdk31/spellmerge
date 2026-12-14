@@ -188,7 +188,7 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: Pac
 	var next: int = 0
 	while next < count:
 		if kernel != null:
-			var done: Vector3i = kernel.call(&"wake_bodies", table, _ids, next, count, _places, counts, PieceLaying.UNLAY_TICKS, strays, awake, _woken, _woke, ActorsScript.TEAM_WORLD, ActorsScript.NONE)
+			var done: Vector3i = kernel.call(&"wake_bodies", table, _ids, next, count, _places, counts, PieceLaying.unlay_ticks(), strays, awake, _woken, _woke, ActorsScript.TEAM_WORLD, ActorsScript.NONE)
 			if done.x < 0:
 				# Refused (logged): GDScript takes the rest.
 				kernel = null
@@ -223,7 +223,7 @@ func _wake_one(n: int, table: ActorsScript, counts: PackedInt32Array, strays: bo
 			asked.find_room()
 		place = asked.room if asked != null else RoomGrid.NO_PLACE
 		_places[n] = place
-	if place >= 0 and place < counts.size() and counts[place] >= PieceLaying.UNLAY_TICKS and not strays:
+	if place >= 0 and place < counts.size() and counts[place] >= PieceLaying.unlay_ticks() and not strays:
 		strays = may_rest(table.node_of(_ids[n]) as Actor, table)
 	if place >= 0 and place < awake.size() and awake[place] == 0:
 		var body := table.node_of(_ids[n]) as Actor

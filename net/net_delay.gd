@@ -36,8 +36,10 @@ const LOWER_BY: int = 2
 ## A fall goes one tick every this many frames sent.
 const LOWER_EVERY: int = 4
 
-## A tick's length, in milliseconds.
+## A tick's length, in milliseconds, at 60 ticks a second (`tick_ms()` is the run's: 1000 / `Tick.rate`,
+## the host's rule; DEFAULT, in ticks at 60, is read at the run's rate too, `Tick.at_rate`).
 const TICK_MS: float = 1000.0 / 60.0
+const TickScript := preload("res://core/sim/tick.gd")
 
 ## The delay in ticks; below 0 until `start` when none was given.
 var ticks: int = -1
@@ -88,13 +90,13 @@ func rtt_ms() -> float:
 
 ## The delay the pings ask for now.
 func wanted() -> int:
-	return clampi(ceili(rtt_ms() / TICK_MS) + cushion + 1, 1, MOST)
+	return clampi(ceili(rtt_ms() / tick_ms()) + cushion + 1, 1, MOST)
 
 
 ## The run starts. Returns the delay.
 func start() -> int:
 	if not given:
-		ticks = wanted() if _measured > 0 else DEFAULT
+		ticks = wanted() if _measured > 0 else TickScript.at_rate(DEFAULT)
 	_fall_to = ticks
 	retunes = 0
 	return ticks
@@ -127,3 +129,8 @@ func step() -> int:
 			_since_fall = 0
 			ticks -= 1
 	return ticks
+
+
+## A tick's length in milliseconds at the run's rate (`Tick.rate`).
+static func tick_ms() -> float:
+	return 1000.0 / float(TickScript.rate)

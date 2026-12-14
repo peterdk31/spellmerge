@@ -215,6 +215,7 @@ extends Node2D
 ## The drawing reads the shots through `shot_view` (`ShotView`, core/projectiles/shot_view.gd; perf
 ## plan T4-10a), never these arrays in place: the view is these arrays until it is detached.
 
+const TickScript := preload("res://core/sim/tick.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
@@ -1934,7 +1935,7 @@ func take_rules(rules: SessionRules) -> void:
 		return
 	if rules.shot_cap != _cap:
 		set_cap(rules.shot_cap)
-	work_per_step = rules.hit_work
+	work_per_step = TickScript.per_step(rules.hit_work)
 
 
 ## The spark pool while the tails are off (`tailless_particle_cap`; the "Tailless motes" dev

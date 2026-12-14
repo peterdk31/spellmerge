@@ -69,6 +69,7 @@ const SIGNAL_OF: Dictionary = {
 	"EnemyTelegraphs": &"enemy_telegraphs_changed",
 	"BossTelegraphs": &"boss_telegraphs_changed",
 	"HitStop": &"hit_stop_changed",
+	"SimRate": &"sim_rate_changed",
 	"SpellLight": &"spell_light_changed",
 	"Shadows": &"shadows_changed",
 	"Fog": &"fog_changed",
@@ -88,7 +89,7 @@ const TAB_ROWS: Dictionary = {
 	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
 	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "TextSize", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
-	"Gameplay": ["EnemyTelegraphs", "BossTelegraphs", "HitStop"],
+	"Gameplay": ["EnemyTelegraphs", "BossTelegraphs", "HitStop", "SimRate"],
 }
 ## The game's view (project.godot), which every page fits in.
 const VIEW: Vector2 = Vector2(640.0, 360.0)
@@ -358,7 +359,7 @@ func test_the_focus_ring_eases_from_row_to_row() -> void:
 ## Every switch is a segmented Off | On choice, the lists their words, the sliders a track.
 func test_switches_are_segmented_and_sliders_have_a_track() -> void:
 	_settings()
-	for switch: String in ["Fullscreen", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks", "ScreenShake", "ScreenFlash", "DamageNumbers", "ShowFps", "EnemyTelegraphs", "BossTelegraphs", "HitStop"]:
+	for switch: String in ["Fullscreen", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks", "ScreenShake", "ScreenFlash", "DamageNumbers", "ShowFps", "EnemyTelegraphs", "BossTelegraphs", "HitStop", "SimRate"]:
 		check_equal(_menu().button(switch).call("choices"), ["Off", "On"] as Array[String], "%s: Off | On" % switch)
 	check_equal(_menu().button("TextSize").call("choices"), TextSize.WORDS, "Text size: Normal | Large")
 	check_equal(_menu().button("Effects").call("choices"), EffectsSetting.WORDS, "Effects: its modes")
@@ -2383,3 +2384,21 @@ func test_a_hit_stop_flip_is_asked_for_in_the_run_by_the_seat_that_opened_the_me
 	check(_hit_stop_requests == [[0, 0]], "off asked for in the run, got %s" % [_hit_stop_requests])
 	_press(0, "HitStop")
 	check(_hit_stop_requests == [[0, 0], [0, 1]], "and on again, got %s" % [_hit_stop_requests])
+
+
+## "30 ticks a second (experimental)" (the owner's trial of 2026-12-14): off at the start; flipped, it
+## is saved and sent (`sim_rate_changed`), so the next run plays at 30; loading the saved choice sends
+## nothing (the frames service read it, and `--sim-rate`, as the game started) and asks nothing of the
+## run playing.
+func test_the_sim_rate_switch_is_saved_and_sent_for_the_next_run() -> void:
+	DirAccess.remove_absolute(SAVE_PATH)
+	_settings()
+	check(_text_of("SimRate").ends_with("30 ticks a second (experimental): Off"), "off at the start: %s" % _text_of("SimRate"))
+	check((_heard["SimRate"] as Array).is_empty(), "nothing sent as the menu loads")
+	_press(0, "SimRate")
+	check_equal(_heard["SimRate"], [true], "sent on")
+	check(_hit_stop_requests.is_empty(), "nothing asked of the run playing")
+	_setup(1)
+	_settings()
+	check(_text_of("SimRate").ends_with("30 ticks a second (experimental): On"), "the saved choice shown: %s" % _text_of("SimRate"))
+	check_equal(_heard["SimRate"], [], "and nothing sent as it loads")

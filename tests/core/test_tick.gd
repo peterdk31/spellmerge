@@ -425,7 +425,7 @@ func test_a_physics_step_runs_the_ticks_the_frames_say() -> void:
 
 
 func test_every_delta_is_the_physics_step() -> void:
-	check_equal(TickScript.DT, 1.0 / float(ProjectSettings.get_setting("physics/common/physics_ticks_per_second", 60)), "DT is the project's physics step")
+	check_equal(TickScript.DT, 1.0 / float(ProjectSettings.get_setting("physics/common/physics_ticks_per_second", 60)) * 60.0 / float(TickScript.rate), "DT is the project's physics step (at the run's rate)")
 	_body("a")
 	root.add_child(_tick)
 	for i in 3:

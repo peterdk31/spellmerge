@@ -10,6 +10,7 @@ extends RefCounted
 ## (bench/stress_runner.gd) or the emergent combo report shows a staff that freezes
 ## the game, a limit, a mana cost or a cheaper effect is decided then (owner, 2026-10-26).
 
+const TickScript := preload("res://core/sim/tick.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## The least damage a compiled hit does (a card may go below 1, an atom's speck; health is
@@ -41,7 +42,8 @@ const MAX_ZAPS_PER_STEP: int = 32
 ## A zap is a chance, not a clock (owner, 2026-10-30): each body that comes within a zap shot's
 ## reach rolls the shot's `zap_chance` once, and on a roll that wins is zapped at a random moment
 ## while it is in reach (ZAP_WAIT_MOST), the body its shot is about to hit too. Shots look for bodies every ZAP_EVERY steps (half of them each
-## step), which is soon enough at any speed and halves the cost.
+## step), which is soon enough at any speed and halves the cost. Tuned at 60 ticks a second: read it
+## as `zap_every()`, the same cadence a second at the run's rate (every step at 30).
 const ZAP_EVERY: int = 2
 ## Seconds a waiting `on near` lets pass before it looks for a foe again after it found none (four
 ## steps at 60 a second): many mines and fuses cost a look each every few steps, not every step.
@@ -337,3 +339,9 @@ const PENTA_TURN: float = PI
 ## the same and no copy keeps one way (a Nova's straight back across its caster every cast, a
 ## Penta's where its turning back and forth would bring it again).
 const RING_STEP: float = 0.6180339887
+
+
+## The steps between a zap shot's looks for bodies at the run's tick rate (ZAP_EVERY, tuned at 60;
+## `Tick.at_rate`).
+static func zap_every() -> int:
+	return TickScript.at_rate(ZAP_EVERY)

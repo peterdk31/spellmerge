@@ -549,8 +549,9 @@ func _on_closed() -> void:
 func _frame_work(delta: float) -> void:
 	if not _active:
 		return
-	# On the fixed clock a frame is one tick (fixed_steps.gd), so the windows are counted in ticks.
-	_elapsed += TickScript.DT if fixed_frames else delta
+	# On the fixed clock a frame is a tick's time at 60 (fixed_steps.gd, at any tick rate), so the
+	# windows are counted in those frames.
+	_elapsed += FixedStepsScript.FRAME if fixed_frames else delta
 	_keep_wizards_up()
 	# The bots think at each tick's start, filling their seats' frames (the Frames autoload).
 	_top_up_enemies()

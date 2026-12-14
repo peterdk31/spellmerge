@@ -81,6 +81,7 @@ const EARLY: float = 640.0
 const SPREAD_TICKS: int = 2
 ## Ticks a piece out of reach and asleep waits before it is freed (3 s at 60 ticks a second).
 const UNLAY_TICKS: int = 180
+const TickScript := preload("res://core/sim/tick.gd")
 ## A piece's stages (`stage`; the class doc): none, its layout built (coming), placed (coming), its
 ## cells freed with its layout still placed (going), and its layout told off the tree (coming, between
 ## built and placed).
@@ -149,7 +150,7 @@ var _walk: PackedInt32Array = PackedInt32Array()
 ## bridges), `ends` each bridge's two rooms (bridge * 2 + end), `rooms` how many rooms.
 func begin(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), rooms: int = -1) -> void:
 	out_ticks.resize(rects.size())
-	out_ticks.fill(UNLAY_TICKS)
+	out_ticks.fill(unlay_ticks())
 	wait = 0
 	freed_last = false
 	_unstage()
@@ -211,8 +212,8 @@ func hold(held: PackedByteArray) -> bool:
 	_held = held.duplicate()
 	var changed: bool = false
 	for piece in mini(_held.size(), out_ticks.size()):
-		if _held[piece] != 0 and out_ticks[piece] < UNLAY_TICKS:
-			out_ticks[piece] = UNLAY_TICKS
+		if _held[piece] != 0 and out_ticks[piece] < unlay_ticks():
+			out_ticks[piece] = unlay_ticks()
 			changed = true
 	if is_held(staged):
 		# Placed, told or built ahead: its layout goes at the next laying.
@@ -233,7 +234,7 @@ func pieces() -> int:
 
 ## True while piece `piece` is laid.
 func is_laid(piece: int) -> bool:
-	return piece >= 0 and piece < out_ticks.size() and out_ticks[piece] < UNLAY_TICKS
+	return piece >= 0 and piece < out_ticks.size() and out_ticks[piece] < unlay_ticks()
 
 
 ## By piece, 1 where it is laid (what `BiomeWorld.lay_pieces` lays).
@@ -241,7 +242,7 @@ func laid_set() -> PackedByteArray:
 	var laid := PackedByteArray()
 	laid.resize(out_ticks.size())
 	for piece in out_ticks.size():
-		laid[piece] = 1 if out_ticks[piece] < UNLAY_TICKS else 0
+		laid[piece] = 1 if out_ticks[piece] < unlay_ticks() else 0
 	return laid
 
 
@@ -272,7 +273,7 @@ func _unstage() -> void:
 
 ## The staged piece laid whole another way (wanted at once): it leaves its stages.
 func _follow_staged() -> void:
-	if staged >= 0 and staged < out_ticks.size() and out_ticks[staged] < UNLAY_TICKS:
+	if staged >= 0 and staged < out_ticks.size() and out_ticks[staged] < unlay_ticks():
 		_unstage()
 
 
@@ -313,8 +314,8 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 	for at in walked:
 		var piece: int = _walk[at]
 		var ticks: int = out_ticks[piece]
-		if _near[piece] == 2 or (_near[piece] != 0 and ticks < UNLAY_TICKS):
-			if ticks >= UNLAY_TICKS:
+		if _near[piece] == 2 or (_near[piece] != 0 and ticks < unlay_ticks()):
+			if ticks >= unlay_ticks():
 				changed = true
 				laid_whole += 1
 			out_ticks[piece] = 0
@@ -325,8 +326,8 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 			if far < early_far:
 				early_far = far
 				early = piece
-		elif ticks < UNLAY_TICKS and not (piece < awake.size() and awake[piece] != 0):
-			if ticks + 1 < UNLAY_TICKS:
+		elif ticks < unlay_ticks() and not (piece < awake.size() and awake[piece] != 0):
+			if ticks + 1 < unlay_ticks():
 				out_ticks[piece] = ticks + 1
 			elif (piece >= _rooms or _kept[piece] == 0) and piece != staged:
 				# Its count is up: the last such piece by number may be freed (below).
@@ -358,7 +359,7 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 			freed_last = false
 			changed = true
 		elif freed != NONE:
-			out_ticks[freed] = UNLAY_TICKS
+			out_ticks[freed] = unlay_ticks()
 			staged = freed
 			stage = STAGE_GOING
 			freed_last = true
@@ -368,7 +369,7 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 	changed = _close_bridges() or changed
 	_follow_staged()
 	if changed:
-		wait = SPREAD_TICKS
+		wait = TickScript.at_rate(SPREAD_TICKS)
 	_counted()
 	return changed
 
@@ -398,7 +399,7 @@ func _merge_walk() -> int:
 func _relist() -> void:
 	_laid.resize(0)
 	for piece in out_ticks.size():
-		if out_ticks[piece] < UNLAY_TICKS:
+		if out_ticks[piece] < unlay_ticks():
 			_laid.append(piece)
 	_counted()
 
@@ -425,7 +426,7 @@ func _early_piece(piece: int) -> int:
 		return piece
 	for end in 2:
 		var room: int = _ends[(piece - _rooms) * 2 + end]
-		if room >= 0 and room < _rooms and out_ticks[room] >= UNLAY_TICKS:
+		if room >= 0 and room < _rooms and out_ticks[room] >= unlay_ticks():
 			return room
 	return piece
 
@@ -451,7 +452,7 @@ func want_near(points: PackedVector2Array) -> bool:
 	var changed: bool = false
 	for at in _near_count:
 		var piece: int = _near_list[at]
-		changed = changed or out_ticks[piece] >= UNLAY_TICKS
+		changed = changed or out_ticks[piece] >= unlay_ticks()
 		out_ticks[piece] = 0
 	if changed:
 		_relist()
@@ -523,9 +524,14 @@ func _close_bridges() -> bool:
 		for end in 2:
 			var room: int = _ends[bridge * 2 + end]
 			if room >= 0 and room < _rooms and out_ticks[room] > count:
-				changed = changed or out_ticks[room] >= UNLAY_TICKS
+				changed = changed or out_ticks[room] >= unlay_ticks()
 				out_ticks[room] = count
 	if changed:
 		# A room laid with its bridge: listed (a laid room's count lowered changes no list).
 		_relist()
 	return changed
+
+
+## UNLAY_TICKS (tuned at 60 ticks a second) at the run's tick rate (`Tick.at_rate`): the same 3 s.
+static func unlay_ticks() -> int:
+	return TickScript.at_rate(UNLAY_TICKS)

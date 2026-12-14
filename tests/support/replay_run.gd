@@ -172,8 +172,8 @@ class Scripted:
 class StoneWalker:
 	extends FrameSource
 	const HUB := preload("res://content/rooms/hub/hub.tres")
-	## Pixels a tick at full tilt (Mover.speed 90 at 60 ticks a second).
-	const STEP: float = 1.5
+	## Pixels a second at full tilt (Mover.speed 90): a tick's at the run's rate (1.5 at 60).
+	const SPEED: float = 90.0
 	var way: Vector2
 	var walk: int
 	var after: int
@@ -184,7 +184,7 @@ class StoneWalker:
 		var room: RoomBase = HUB
 		var to: Vector2 = HubRules.area_of(room.places(), HubRules.ROLE_RUN_START).get_center() - room.places().player_spawns[0]
 		way = to.normalized()
-		walk = floori((to.length() - 8.0) / STEP)
+		walk = floori((to.length() - 8.0) / (SPEED * TickScript.DT))
 		after = press_at + 1
 
 	func fill_frame(frame: InputFrame, delta: float) -> void:
@@ -204,7 +204,7 @@ class SpotWalker:
 	extends FrameSource
 	const HUB := preload("res://content/rooms/hub/hub.tres")
 	const SPOT: Vector2 = Vector2(800.0, 784.0)
-	const STEP: float = 1.5
+	const SPEED: float = 90.0
 	var way: Vector2
 	var walk: int
 	var tick: int = 0
@@ -213,7 +213,7 @@ class SpotWalker:
 	func _init(seat: int) -> void:
 		var to: Vector2 = SPOT - (HUB as RoomBase).places().player_spawns[seat]
 		way = to.normalized()
-		walk = floori((to.length() - 4.0) / STEP)
+		walk = floori((to.length() - 4.0) / (SPEED * TickScript.DT))
 
 	func fill_frame(frame: InputFrame, delta: float) -> void:
 		if tick < walk:

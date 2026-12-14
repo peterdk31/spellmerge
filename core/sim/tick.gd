@@ -73,7 +73,8 @@ extends Node
 ## not stopped (the pause menu while a replay plays) runs no tick at all.
 ##
 ## **Time:** `step(delta)` keeps its signature everywhere, and the delta is always `DT`, 1/60 of a
-## second: the game never scales the engine's time (N4). A physics step runs the ticks the frames
+## second, or 1/30 in a run whose rules say 30 ticks a second (`rate`, `take_rate`; a count of ticks
+## tuned at 60 is read through `at_rate`): the game never scales the engine's time (N4). A physics step runs the ticks the frames
 ## service says (`Frames.begin_step`): one, but for a live replay (the online client; netcode spike
 ## S1) none while its next tick has not arrived and up to three to catch up. A slow frame runs up
 ## to `max_physics_steps_per_frame` physics steps; a faster game (a test, a benchmark) raises the tick rate,
@@ -93,8 +94,18 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 
-## A tick's seconds: 60 ticks a second (owner decision 4, online-ready.md).
-const DT: float = 1.0 / 60.0
+## The rate the game's counts of ticks were tuned at (`at_rate`).
+const TUNED_RATE: int = 60
+## The ticks a second the run plays at (its `SessionRules.sim_rate`, one of `SessionRules.SIM_RATES`:
+## 60 by default, 30 the owner's trial of 2026-12-14), 60 until a run says
+## otherwise. Set only by `take_rate`: at a run's start and whenever the run's rules say another (a
+## snapshot restored, an online client's run). Never read from the machine in a run.
+static var rate: int = 60
+## A tick's seconds: 1 / `rate` (1/60 by default). `step(delta)` is always handed this.
+static var DT: float = 1.0 / 60.0
+## Whether a run's rate also sets the engine's physics steps (`take_rate`'s `engine`). The unit host
+## turns it off (tests/support/suite.gd): a test counts game time in frames, a tick a frame.
+static var paces_engine: bool = true
 ## Before every other node's physics step.
 const PRIORITY: int = -1000
 ## The step of the actors' bodies, the Tick's own.
@@ -371,6 +382,9 @@ func step_physics() -> int:
 	if not _thread_decided:
 		_decide_thread()
 	settle()
+	# The run's rate, where its rules came another way than a run's start (a snapshot restored).
+	if sim.rules.sim_rate != rate:
+		take_rate(sim.rules.sim_rate, true)
 	# First, also under a picture's pause: a live replay's feed reads what arrived and sends.
 	var due: int = frames.begin_step(DT) if frames != null and frames.auto_tick else 1
 	# A pause not the sim's (the pause menu while a replay plays): the picture's alone, so no tick
@@ -1057,8 +1071,33 @@ func _on_hit_stop_requested(_seat: int, rule: int) -> void:
 	apply_hit_stop(rule)
 
 
-## The run's rules to every area that takes them.
+## A count of ticks tuned at TUNED_RATE (`ticks`, a hold, a wait, a cadence) at the run's `rate`: the
+## same seconds, at least 1 tick. At TUNED_RATE it is `ticks` itself, so the default game is unchanged.
+static func at_rate(ticks: int) -> int:
+	if rate == TUNED_RATE:
+		return ticks
+	return maxi(1, roundi(float(ticks) * float(rate) / float(TUNED_RATE)))
+
+
+## The game's tick rate set to `ticks_a_second` (one of `SessionRules.SIM_RATES`; any other is the
+## default, TUNED_RATE): `rate` and DT.
+## With `engine` (the game's own Tick, not a test stepping by hand) the engine's physics steps follow
+## by the same ratio, so a game the engine steps at its rate keeps its pace in real time (a test's or
+## a benchmark's faster engine rate stays as much faster). True when the rate changed.
+static func take_rate(ticks_a_second: int, engine: bool = false) -> bool:
+	var wanted: int = ticks_a_second if SessionRules.SIM_RATES.has(ticks_a_second) else TUNED_RATE
+	if wanted == rate:
+		return false
+	if engine and paces_engine:
+		Engine.physics_ticks_per_second = maxi(1, roundi(float(Engine.physics_ticks_per_second) * float(wanted) / float(rate)))
+	rate = wanted
+	DT = 1.0 / float(wanted)
+	return true
+
+
+## The run's rules to every area that takes them, the tick rate first (`take_rate`).
 func _hand_rules() -> void:
+	take_rate(sim.rules.sim_rate, true)
 	for name: StringName in _areas:
 		var joined: SimArea = _areas[name]
 		if joined.take_rules.is_valid():

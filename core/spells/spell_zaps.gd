@@ -54,6 +54,7 @@ func _step_zaps(delta: float) -> void:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var _clock: float = rt._clock
 	rt._zap_steps += 1
+	var every: int = SpellLimits.zap_every()
 	var i: int = 0
 	while i < rt._zapper_count:
 		var slot: int = _zappers[i]
@@ -64,7 +65,7 @@ func _step_zaps(delta: float) -> void:
 			_zappers[i] = _zappers[rt._zapper_count]
 			continue
 		i += 1
-		if (slot + rt._zap_steps) % SpellLimits.ZAP_EVERY != 0:
+		if (slot + rt._zap_steps) % every != 0:
 			continue
 		var tag: int = projectiles.get_tag_of(slot)
 		var spell: CompiledSpell = _profiles.get(tag)
@@ -80,7 +81,7 @@ func _step_zaps(delta: float) -> void:
 		if _rec_due_count[slot] > 0:
 			_zaps_due(slot, spell, near)
 		if near == 0 and _rec_due_count[slot] == 0:
-			if rt._zaps_used < SpellLimits.MAX_ZAPS_PER_STEP and _zap_roll(slot) < SpellLimits.ZAP_SPARKS * delta * SpellLimits.ZAP_EVERY:
+			if rt._zaps_used < SpellLimits.MAX_ZAPS_PER_STEP and _zap_roll(slot) < SpellLimits.ZAP_SPARKS * delta * every:
 				_spark(slot, spell)
 			continue
 		# Whether the shot is still known changes only with a zap (its hit may end it), so it is asked
@@ -99,7 +100,7 @@ func _step_zaps(delta: float) -> void:
 				# It waits a random moment of the time the body stays in reach, less a look's step so
 				# it is made before the shot hits it or leaves it; it rolls again ZAP_AGAIN after.
 				var window: float = _zap_window(slot, spell, _zap_centres[k], _zap_radii[k])
-				var wait: float = _zap_roll(slot) * maxf(window - delta * SpellLimits.ZAP_EVERY, 0.0)
+				var wait: float = _zap_roll(slot) * maxf(window - delta * every, 0.0)
 				_rolled(slot, key, _clock + wait)
 				if wait <= 0.0 or _rec_due_count[slot] >= Runtime.ZAP_DUE:
 					_zap(slot, spell, _zap_centres[k])

@@ -71,7 +71,7 @@ static func _native_kernel() -> Object:
 	var kernel: Object = NativeScript.body_kernel()
 	# Its methods all there (a library built before one was added runs the GDScript), and the room
 	# grid's place marks the kernel writes the same as the GDScript's.
-	if kernel == null or not kernel.has_method(&"walk") or not kernel.has_method(&"places") or not kernel.has_method(&"way_hit") or not kernel.has_method(&"walk_place") or not kernel.call(&"configure", {"ITERATIONS": ITERATIONS, "MIN_STRIDE": MIN_STRIDE, "NO_PLACE": RoomGrid.NO_PLACE, "ASK_GDSCRIPT": RoomGrid.ASK_GDSCRIPT}):
+	if kernel == null or not kernel.has_method(&"walk") or not kernel.has_method(&"places") or not kernel.has_method(&"way_hit") or not kernel.has_method(&"walk_place") or not kernel.has_method(&"wake_bodies") or not kernel.has_method(&"party_points") or not kernel.call(&"configure", {"ITERATIONS": ITERATIONS, "MIN_STRIDE": MIN_STRIDE, "NO_PLACE": RoomGrid.NO_PLACE, "ASK_GDSCRIPT": RoomGrid.ASK_GDSCRIPT}):
 		return null
 	return kernel
 

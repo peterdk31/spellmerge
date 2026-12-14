@@ -534,3 +534,165 @@ func test_the_native_places_are_the_gdscripts() -> void:
 			break
 	bodies[0].projectiles = kept
 	_ticks(1)
+
+
+## The second pass of `wake` in native calls (`BodyKernel.wake_bodies`, the run's frame of 2026-12-14)
+## wakes the places, lists them in the order it woke them and finds a body that may rest as its twin
+## does (`RoomLife._wake_one`), round after round: the bodies scattered, some still, some dying, some
+## driven by no seat, the laying's counts up in some places, and a body of another manager handed back
+## to GDScript mid-pass.
+func test_the_native_wake_is_the_gdscripts() -> void:
+	if not WallSlide.native_on():
+		check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "SPELLMERGE_NATIVE=required, but the native module is not loaded")
+		return
+	_start(2, [IMP, IMP], [IMP])
+	_ticks(30)
+	var life: RoomLife = flow.life
+	var bounds: Rect2 = projectiles.call(&"bounds")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261214
+	var ids := PackedInt32Array()
+	var count: int = actors.open_ids(ids)
+	var bodies: Array[Actor] = []
+	for n in count:
+		var body := actors.node_of(ids[n]) as Actor
+		if body != null:
+			bodies.append(body)
+	var props: int = 0
+	for body in bodies:
+		if body.own_team() == ActorsScript.TEAM_WORLD:
+			props += 1
+	check(bodies.size() >= 6 and props >= 1, "wizards, enemies and props in a biome (%d bodies, %d props)" % [bodies.size(), props])
+	var other := own(preload("res://core/projectiles/projectile_manager.gd").new()) as Node
+	var kept: Node = bodies[0].projectiles
+	var still_kept: PackedByteArray = actors.still.duplicate()
+	var homes_kept: PackedInt32Array = actors.get(&"_home_seat").duplicate()
+	var looks_kept: Array = []
+	for body in bodies:
+		looks_kept.append([body.place(), body.idle_team, body.home_controller, body.controller])
+	var counts := PackedInt32Array()
+	counts.resize(life.awake.size())
+	var driver := own(ActorController.new()) as ActorController
+	driver.team = ActorsScript.TEAM_ENEMIES
+	driver.seat = ActorsScript.NONE
+	var woke_some: int = 0
+	var strayed: int = 0
+	for round in 40:
+		for at in bodies.size():
+			var point := Vector2(rng.randf_range(bounds.position.x, bounds.end.x), rng.randf_range(bounds.position.y, bounds.end.y))
+			if rng.randf() < 0.3:
+				# Many bodies in one place: only the first that acts wakes it.
+				point = bounds.get_center() + Vector2(rng.randf_range(-40.0, 40.0), rng.randf_range(-40.0, 40.0))
+			if round % 2 == 0 and actors.seat_of(bodies[at].id) != ActorsScript.NONE:
+				# The wizards out of every place: the enemies and the props alone wake them.
+				point = bounds.position - Vector2(64.0, 64.0)
+			bodies[at].set_place(point)
+			actors.still[bodies[at].id] = 1 if rng.randf() < 0.4 else 0
+			bodies[at].set(&"_dying", rng.randf() < 0.15)
+			bodies[at].set(&"_leaving", rng.randf() < 0.1)
+			if actors.seat_of(bodies[at].id) == ActorsScript.NONE:
+				# A body a seat owns but does not drive (a possessed foe's own) never rests.
+				var homes: PackedInt32Array = actors.get(&"_home_seat")
+				homes[bodies[at].id] = 2 if rng.randf() < 0.2 else ActorsScript.NONE
+				actors.set(&"_home_seat", homes)
+			if actors.seat_of(bodies[at].id) == ActorsScript.NONE:
+				# A prop of no team, one of the enemies by itself, or one an enemy's controller drives.
+				var roll: float = rng.randf()
+				bodies[at].idle_team = ActorsScript.TEAM_ENEMIES if roll < 0.3 else ActorsScript.TEAM_WORLD
+				bodies[at].home_controller = driver if roll >= 0.3 and roll < 0.5 else null
+				bodies[at].controller = driver if roll >= 0.3 and roll < 0.5 else null
+		for place in counts.size():
+			counts[place] = rng.randi_range(PieceLaying.UNLAY_TICKS - 2, PieceLaying.UNLAY_TICKS + 1)
+		# Every third round a body of another manager: its place is GDScript's, mid-pass.
+		bodies[0].projectiles = other if round % 3 == 0 else kept
+		var seen: Array = []
+		for on in [true, false]:
+			WallSlide.use_native(on)
+			for body in bodies:
+				body.room = 55
+			var strays: bool = life.wake(actors, projectiles, counts)
+			var woken: PackedInt32Array = life.get(&"_woken")
+			var woke: int = life.get(&"_woke")
+			var asleep: Array[int] = []
+			var rooms: Array[int] = []
+			for body in bodies:
+				asleep.append(actors.asleep[body.id])
+				rooms.append(body.room)
+			seen.append([life.awake.duplicate(), woken.slice(0, woke), strays, asleep, rooms])
+		WallSlide.use_native(true)
+		if seen[0] != seen[1]:
+			check(false, "round %d: wake native %s, GDScript %s" % [round, seen[0], seen[1]])
+			break
+		woke_some += (seen[0][1] as PackedInt32Array).size()
+		strayed += 1 if seen[0][2] else 0
+	check(woke_some >= 60 and strayed > 0 and strayed < 40, "places woken (%d) and bodies that may rest found in some rounds (%d of 40)" % [woke_some, strayed])
+	for at in bodies.size():
+		var body: Actor = bodies[at]
+		body.set(&"_dying", false)
+		body.set(&"_leaving", false)
+		body.set_place(looks_kept[at][0])
+		body.idle_team = looks_kept[at][1]
+		body.home_controller = looks_kept[at][2]
+		body.controller = looks_kept[at][3]
+	bodies[0].projectiles = kept
+	actors.still = still_kept
+	actors.set(&"_home_seat", homes_kept)
+	_ticks(1)
+
+
+## The party's points in one native call (`BodyKernel.party_points`, the run's frame of 2026-12-14) are
+## its twin's (`Flow.gd_gather_party`) to the bit, round after round: the bodies' places scattered off
+## whole pixels, carried by a turned, scaled and moved world, the bodies' flags, seats, home seats and
+## teams changed, so each is counted or left out by each of its rules.
+func test_the_native_party_points_are_the_gdscripts() -> void:
+	if not WallSlide.native_on():
+		check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "SPELLMERGE_NATIVE=required, but the native module is not loaded")
+		return
+	_start(2, [IMP, IMP], [IMP])
+	_ticks(30)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261214
+	var ids := PackedInt32Array()
+	var count: int = actors.open_ids(ids)
+	check(count >= 6, "bodies open (%d)" % count)
+	var kept_inv: Transform2D = flow.get(&"_world_inv")
+	var kept_places: PackedVector2Array = actors.places.duplicate()
+	var kept_flags: PackedByteArray = actors.body_flags.duplicate()
+	var kept_seats: PackedInt32Array = actors.get(&"_seat").duplicate()
+	var kept_homes: PackedInt32Array = actors.get(&"_home_seat").duplicate()
+	var kept_teams: PackedInt32Array = actors.get(&"_team").duplicate()
+	var counted: int = 0
+	for round in 40:
+		flow.set(&"_world_inv", Transform2D(rng.randf_range(-PI, PI), Vector2(rng.randf_range(0.5, 2.0), rng.randf_range(0.5, 2.0)), rng.randf_range(-0.3, 0.3), Vector2(rng.randf_range(-900.0, 900.0), rng.randf_range(-900.0, 900.0))))
+		var seats: PackedInt32Array = actors.get(&"_seat")
+		var homes: PackedInt32Array = actors.get(&"_home_seat")
+		var teams: PackedInt32Array = actors.get(&"_team")
+		for n in count:
+			var id: int = ids[n]
+			actors.places[id] = Vector2(rng.randf_range(-3000.0, 3000.0), rng.randf_range(-3000.0, 3000.0))
+			actors.body_flags[id] = (actors.body_flags[id] & ~ActorsScript.FLAG_BODY) | (ActorsScript.FLAG_BODY if rng.randf() < 0.8 else 0)
+			seats[id] = rng.randi_range(0, 3) if rng.randf() < 0.2 else ActorsScript.NONE
+			homes[id] = rng.randi_range(0, 3) if rng.randf() < 0.2 else ActorsScript.NONE
+			teams[id] = rng.randi_range(0, 2)
+		actors.set(&"_seat", seats)
+		actors.set(&"_home_seat", homes)
+		actors.set(&"_team", teams)
+		var seen: Array = []
+		for on in [true, false]:
+			WallSlide.use_native(on)
+			var found: int = flow.call(&"_gather_party")
+			var points: PackedVector2Array = flow.get(&"_party_points")
+			seen.append(points.slice(0, found))
+		WallSlide.use_native(true)
+		if seen[0] != seen[1]:
+			check(false, "round %d: points native %s, GDScript %s" % [round, seen[0], seen[1]])
+			break
+		counted += (seen[0] as PackedVector2Array).size()
+	check(counted > 40 and counted < 40 * count, "some bodies counted, some left out (%d of %d)" % [counted, 40 * count])
+	flow.set(&"_world_inv", kept_inv)
+	actors.places = kept_places
+	actors.body_flags = kept_flags
+	actors.set(&"_seat", kept_seats)
+	actors.set(&"_home_seat", kept_homes)
+	actors.set(&"_team", kept_teams)
+	_ticks(1)

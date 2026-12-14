@@ -411,7 +411,9 @@ func test_the_times_are_handed_over_only_when_the_look_changes() -> void:
 		counts.append(view.times_handed)
 	var found := PackedVector2Array()
 	found.resize(CoverScript.BODIES)
-	var now: float = 3.0
+	# From the lay's own clock: the first walk, onto cells never walked, comes right after the lay's
+	# hand-over, so only its new cells can hand the times over at once.
+	var now: float = views[0]._handed_at
 	var differing: int = 0
 	for frame in 240:
 		now += 1.0 / 60.0

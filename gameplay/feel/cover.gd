@@ -176,12 +176,13 @@ var _times_dirty: bool = false
 ## (`_hold_refresh`), and at once when a cell is newly walked, when one is walked no more (its time
 ## then is the last walk's), or when anything else changed them (`_times_dirty`). `_walk_held`: cells
 ## walked since the times were last handed over; `_handed_at`: Feel's clock then; `_walk_prev` and
-## `_walk_cells`: the last walk's clock and how many cells it walked. A test sets
+## `_walk_cells`: the last walk's clock (NAN for none, which no cell's time equals, not even a never
+## walked one's `NEVER`) and how many cells it walked. A test sets
 ## `hands_times_every_walk` to hand them over after every walk that wrote one, as before.
 var _walk_held: bool = false
 var _handed_at: float = 0.0
 var _hold_refresh: float = 0.0
-var _walk_prev: float = NEVER
+var _walk_prev: float = NAN
 var _walk_cells: int = 0
 var hands_times_every_walk: bool = false
 ## How many times the times were handed over (for tests and the benchmark's census).
@@ -328,7 +329,7 @@ func lay(laid: CoverLayout) -> void:
 	_times_dirty = false
 	_walk_held = false
 	_handed_at = _now
-	_walk_prev = NEVER
+	_walk_prev = NAN
 	_walk_cells = 0
 	_hold_refresh = INF
 	for kind in laid.kinds:
@@ -743,7 +744,7 @@ func _walk_none() -> void:
 	if _walk_cells > 0:
 		_times_dirty = true
 	_walk_cells = 0
-	_walk_prev = NEVER
+	_walk_prev = NAN
 
 
 ## True when the times must be handed over at Feel's clock `now` (`_walk_held`'s class doc): changed

@@ -20,7 +20,7 @@ extends Node
 ## did not start, nothing was cast, no shot hit a dummy or the log has an error.
 ##
 ## Run in a window it is the showcase: a line at the top shows the live numbers, and with `--stay`
-## it keeps casting after the report. User arguments: `--seconds=N` (SECONDS), `--cap=N` (the projectile cap; the platform's by default), `--no-native` (the
+## it keeps casting after the report. User arguments: `--seconds=N` (SECONDS), `--cap=N` (the projectile cap; the platform's by default), `--no-hit-stop` (the run's hit stop rule off, `SessionRules.hit_stop`), `--no-native` (the
 ## projectile manager's GDScript), `--cards=a,b,c` (another build on the storm's staff, card ids, as
 ## the builder sends it, `staff_cards_requested`, from every card the hub's cheat code gives
 ## (`all_cards_requested`, owner 2026-11-19): a beam build, say,
@@ -158,6 +158,9 @@ func _ready() -> void:
 	for arg in args:
 		if arg.begins_with("--seconds="):
 			seconds = maxf(arg.trim_prefix("--seconds=").to_float(), 1.0)
+		elif arg == "--no-hit-stop":
+			# The run's "Hit stop" rule off (`SessionRules.hit_stop`): no body or shot held.
+			SessionRules.machine().hit_stop = 0
 		elif arg.begins_with("--cap="):
 			# The run takes this machine's rules at its start (online-ready N11).
 			SessionRules.machine().shot_cap = maxi(arg.trim_prefix("--cap=").to_int(), 1)

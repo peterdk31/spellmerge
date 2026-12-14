@@ -343,3 +343,40 @@ func test_an_impact_cue_holds_its_caster_each_time_and_a_look_alone_holds_nobody
 	_stop.get(&"_carrier_card_cues")[&"test_stopping"] = stopping_card
 	_stop.impact(looker.id, &"test_stopping")
 	check_equal(_sim.hold_left, 6, "an impact cue that only stops the game stands it still: 6 ticks")
+
+
+## The rule off (`SessionRules.hit_stop` 0, the pause menu's "Hit stop: Off"): no hit, kill,
+## reaction, parry, cue or down holds a body or a shot, and nothing stands the game still.
+func test_with_the_rule_off_nothing_is_held_and_the_game_never_stops() -> void:
+	_sim.rules.hit_stop = 0
+	check(not _stop.on(), "the rule is off")
+	var hitter: Actor = _body(Vector2(-60.0, 0.0))
+	var target: Actor = _body(Vector2(0.0, 0.0))
+	_world.table.set_driver(hitter.id, ActorsScript.TEAM_WIZARDS, 0)
+	var mine: int = _shot(hitter, Vector2(-40.0, 0.0))
+	var health: float = target.health.health
+	for _i in 30:
+		_world.projectiles.step(0.015625)
+		if target.health.health < health:
+			break
+	check(target.health.health < health, "the shot hit the target (Combat's hit)")
+	_stop.hit(hitter.id, target.id, &"burst", mine)
+	check_equal(_world.table.held_count, 0, "a hit holds no body")
+	check_equal(_world.projectiles.freeze_left_of(mine), 0.0, "nor its shot")
+	var boss: Actor = _body(Vector2(100.0, 0.0))
+	var data: EnemyBase = ImpData.duplicate() as EnemyBase
+	data.boss = true
+	boss.data = data
+	_stop.killed(hitter.id, boss, mine)
+	_stop.downed()
+	_stop.parried(hitter.id)
+	_stop.reaction(hitter.id, &"melt", mine)
+	for id: StringName in [&"boss_death", &"enemy_death", &"player_downed", &"parry"]:
+		_stop.cue(id, hitter.id, target.id, mine)
+	_world.bus.player_downed.emit(0)
+	check_equal(_world.table.held_count, 0, "no kill, cue, parry, reaction or down holds a body")
+	check_equal(_world.projectiles.freeze_left_of(mine), 0.0, "nor a shot")
+	check_equal(_sim.hold_left, 0, "and the game never stands still")
+	_sim.rules.hit_stop = 1
+	_stop.downed()
+	check(_sim.hold_left > 0, "on again, a down stands the game still")

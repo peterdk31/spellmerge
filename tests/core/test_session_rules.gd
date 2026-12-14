@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
+const EventsScript := preload("res://core/events/events.gd")
 
 
 func test_the_defaults_are_the_platforms() -> void:
@@ -15,6 +16,7 @@ func test_the_defaults_are_the_platforms() -> void:
 	check_equal(made.hit_work, ManagerScript.WORK_PER_STEP, "the hit work")
 	check_equal(made.fire_shots, SpellLimits.FIRE_SHOTS_PER_STEP, "the fire pacing")
 	check_equal(made.boss_intros, 1, "boss intros on (docs/milestones/boss-intro.md, rule 4)")
+	check_equal(made.hit_stop, 1, "the hit stop on (the owner, 2026-12-14)")
 	SessionRules.reset_machine()
 	check(SessionRules.machine().equals(made), "this machine's start as them")
 
@@ -105,3 +107,32 @@ func test_a_run_takes_a_copy_of_the_machines_rules_or_a_replays() -> void:
 	frames.set(&"_tape", ReplayTape.playing(replay))
 	check_equal(frames.next_run_rules().shot_cap, 250, "the replay's")
 	frames.free()
+
+
+## The "Hit stop" setting (`hit_stop_changed`, the pause menu's) is this machine's rule for the next
+## run: the frames service hears it, a run takes it, and a run already playing keeps its own.
+func test_the_hit_stop_setting_is_the_next_runs_rule() -> void:
+	var bus := EventsScript.new()
+	var frames: FramesScript = FramesScript.new()
+	frames.events = bus
+	root.add_child(frames)
+	var playing: SessionRules = frames.next_run_rules()
+	bus.hit_stop_changed.emit(false)
+	check_equal(SessionRules.machine().hit_stop, 0, "this machine's rule is off")
+	check_equal(frames.next_run_rules().hit_stop, 0, "the next run takes it")
+	check_equal(playing.hit_stop, 1, "a run already playing keeps its own")
+	bus.hit_stop_changed.emit(true)
+	check_equal(frames.next_run_rules().hit_stop, 1, "and on again")
+	frames.free()
+	bus.free()
+
+
+## The rule is state: a snapshot of a sim keeps it, and a replay's header carries it (test_replay.gd).
+func test_the_hit_stop_rule_comes_back_from_a_snapshot() -> void:
+	var sim := Sim.new()
+	sim.rules.hit_stop = 0
+	var snapshot := Snapshot.take({"Sim": sim})
+	sim.rules.hit_stop = 1
+	var problems: PackedStringArray = snapshot.restore({"Sim": sim})
+	check(problems.is_empty(), "restored: %s" % [problems])
+	check_equal(sim.rules.hit_stop, 0, "the run's hit stop rule as it was")

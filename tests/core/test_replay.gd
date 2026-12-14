@@ -36,6 +36,7 @@ func _made() -> Replay:
 	replay.rules.shot_cap = 750
 	replay.rules.hit_work = 4000
 	replay.rules.fire_shots = 0
+	replay.rules.hit_stop = 0
 	replay.party.put(2, _player())
 	replay.unlocks = RunUnlocks.of([&"deeper"] as Array[StringName])
 	var frames: Array[InputFrame] = _frames()

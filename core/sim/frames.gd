@@ -52,7 +52,8 @@ extends Node
 ##   steps with the replay's seats as every tick before.
 ## - **A run's start** (`next_run_seed`, `next_run_rules`; the Tick asks at `begin_run`): the seed
 ##   and rules of the replay on the deck, else a random seed and this machine's rules
-##   (`SessionRules.machine()`, changed by the "Max shots" setting, `projectile_cap_changed`). Online
+##   (`SessionRules.machine()`, changed by the "Max shots" setting, `projectile_cap_changed`, and
+##   the "Hit stop" setting, `hit_stop_changed`). Online
 ##   (later), the host's come in here too, beside its inputs. What the run takes along from the play
 ##   before it (`next_run_party`, core/sim/party_loadout.gd: each seat's player loadout) is the same: the
 ##   replay's, else what the game says it would take now (`set_party_source`); a recording begun
@@ -162,6 +163,7 @@ func _ready() -> void:
 	events.device_joined.connect(_on_device_joined)
 	events.device_left.connect(_on_device_left)
 	events.projectile_cap_changed.connect(_on_machine_cap)
+	events.hit_stop_changed.connect(_on_machine_hit_stop)
 	events.main_menu_requested.connect(_on_main_menu_requested)
 
 
@@ -827,3 +829,10 @@ func _builds(seat: int) -> bool:
 ## the command (`shot_cap_requested`).
 func _on_machine_cap(cap: int) -> void:
 	SessionRules.machine().shot_cap = cap
+
+
+## This machine's "Hit stop" changed (the pause menu's switch, or the saved one loaded): the rule of
+## the runs that start from now on with this machine's rules (`SessionRules.hit_stop`). A run playing
+## keeps the rule it started with.
+func _on_machine_hit_stop(on: bool) -> void:
+	SessionRules.machine().hit_stop = HitStopSetting.rule_of(on)

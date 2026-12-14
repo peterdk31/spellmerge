@@ -65,6 +65,7 @@ const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const NativeScript := preload("res://core/native/native.gd")
+const CoverClockScript := preload("res://gameplay/feel/cover_clock.gd")
 
 const ROOM_FOLDER: StringName = &"rooms"
 const COVER_FOLDER: StringName = &"cover"
@@ -627,6 +628,8 @@ func _take_bodies() -> void:
 ## (the frame's last `step`'s).
 func _hand_batches() -> void:
 	_held = false
+	# The clock is the cover's one global uniform (`cover_clock.gd`): set once a frame, for every view.
+	CoverClockScript.hand(_now)
 	var stirred: bool = _held_hand_stirs.is_valid() and _held_stirs_version != _stirs_version
 	if stirred:
 		_stirs_version = _held_stirs_version
@@ -637,7 +640,6 @@ func _hand_batches() -> void:
 		if batch == null:
 			continue
 		var material := batch.material as ShaderMaterial
-		material.set_shader_parameter(&"view_time", _now)
 		if stirred:
 			_held_hand_stirs.call(material)
 		if moved:

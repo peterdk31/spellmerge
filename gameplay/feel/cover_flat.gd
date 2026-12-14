@@ -23,6 +23,7 @@ extends Sprite2D
 
 const SHADER: Shader = preload("res://gameplay/feel/cover_flat.gdshader")
 const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
+const CoverClockScript := preload("res://gameplay/feel/cover_clock.gd")
 const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 ## The most states a flat kind's look holds (the shader's STATES: ten arrays of it, 200 of the 224
 ## uniform vectors a fragment shader has at the least, OpenGL ES 3).
@@ -501,9 +502,10 @@ func _drop_glowing(at: int) -> void:
 	_glowing_at[cell] = -1
 
 
-## The frame's picture: the clock set, the grid handed over when a cell changed.
+## The frame's picture: the clock set (the cover's one global, `cover_clock.gd`), the grid handed over
+## when a cell changed.
 func hand(now: float) -> void:
-	ViewReadersScript.set_uniform(material as ShaderMaterial, &"view_time", now)
+	CoverClockScript.hand(now)
 	if _shape_dirty:
 		_shape_dirty = false
 		_work_depths()

@@ -396,7 +396,7 @@ func test_the_shaders_read_the_stirs_by_the_same_numbers() -> void:
 	var cover: String = FileAccess.get_file_as_string("res://gameplay/feel/cover.gdshader")
 	check(cover.contains("#include \"res://gameplay/feel/stir.gdshaderinc\""), "the cover reads the stirs")
 	check(cover.contains("const float STIR_SHOT_PIXELS = %s;" % str(CoverScript.STIR_SHOT_PIXELS)) and cover.contains("const float STIR_BLAST_PIXELS = %s;" % str(CoverScript.STIR_BLAST_PIXELS)), "by Cover's numbers")
-	check(cover.contains("lean += (stir_wake(foot) * STIR_SHOT_PIXELS + stir_blasts_at(foot, view_time) * STIR_BLAST_PIXELS) * bend;"), "as far as its state bends")
+	check(cover.contains("lean += (stir_wake(foot) * STIR_SHOT_PIXELS + stir_blasts_at(foot, cover_view_time) * STIR_BLAST_PIXELS) * bend;"), "as far as its state bends")
 	var mote: String = FileAccess.get_file_as_string("res://gameplay/feel/mote.gdshader")
 	check(mote.contains("#include \"res://gameplay/feel/stir.gdshaderinc\""), "the motes read the stirs")
 	check(mote.contains("const float STIR_SHOT_PIXELS = %s;" % str(MotesScript.STIR_SHOT_PIXELS)) and mote.contains("const float STIR_BLAST_PIXELS = %s;" % str(MotesScript.STIR_BLAST_PIXELS)), "by the motes' numbers")

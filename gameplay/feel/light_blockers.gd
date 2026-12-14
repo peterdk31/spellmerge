@@ -62,6 +62,8 @@ var _walls_stale: bool = false
 var strength: PackedFloat32Array = PackedFloat32Array()
 var _base: PackedVector4Array = PackedVector4Array()
 var _column: PackedVector3Array = PackedVector3Array()
+## Where each prop's feet stood when its base and column were worked out (`step`).
+var _feet: PackedVector2Array = PackedVector2Array()
 ## Whose each slot is: the actor's key (`Actors.key_of`: its id and birth, so a new body under an old
 ## id starts afresh) and its node's instance (a body made again from a snapshot takes its state as it
 ## rests, never easing to it).
@@ -99,6 +101,7 @@ func _init() -> void:
 	strength.fill(-1.0)
 	_base.resize(ActorsScript.ACTORS)
 	_column.resize(ActorsScript.ACTORS)
+	_feet.resize(ActorsScript.ACTORS)
 	_key.resize(ActorsScript.ACTORS)
 	_node.resize(ActorsScript.ACTORS)
 	_seen.resize(ActorsScript.ACTORS)
@@ -200,12 +203,21 @@ func step(actor_table: ActorsScript, now: float, near: NearBodiesScript = null) 
 		if seen >= MAX:
 			break
 		var feet: Vector2 = body.global_position
-		var box: Rect2 = body.seen.foot_box_at(feet)
-		var base := Vector4(box.position.x, box.position.y, box.end.x, box.end.y)
-		var column: Vector3 = column_of_prop(body.prop, feet, base)
+		var node: int = body.get_instance_id()
+		var base: Vector4
+		var column: Vector3
+		if not asks_every_frame and not _snap and strength[id] >= 0.0 and _node[id] == node and _feet[id] == feet:
+			# Its base and column as last worked out: a prop's footprint and its art's box are its
+			# data's, set as it is made, so they follow its feet alone (the performance pass of
+			# 2026-12-14: a crypt's pillars stand still).
+			base = _base[id]
+			column = _column[id]
+		else:
+			var box: Rect2 = body.seen.foot_box_at(feet)
+			base = Vector4(box.position.x, box.position.y, box.end.x, box.end.y)
+			column = column_of_prop(body.prop, feet, base)
 		var want: float = 1.0 if body.seen.foot_solid() else 0.0
 		var key: int = table.key_of(id)
-		var node: int = body.get_instance_id()
 		var now_strength: float = strength[id]
 		if now_strength < 0.0 or _key[id] != key or _node[id] != node or _snap:
 			# Come with the room, a new body under an old id, a body made again from a snapshot, or
@@ -221,6 +233,7 @@ func step(actor_table: ActorsScript, now: float, near: NearBodiesScript = null) 
 		strength[id] = now_strength
 		_base[id] = base
 		_column[id] = column
+		_feet[id] = feet
 		_key[id] = key
 		_node[id] = node
 		_seen[id] = _steps

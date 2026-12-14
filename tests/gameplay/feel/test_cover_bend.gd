@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ## springing back; a state's trampled frames ride in its rows' colour; and a frame of it allocates
 ## nothing (in the style of the motes' tests).
 const CoverScript := preload("res://gameplay/feel/cover.gd")
+const CoverClockScript := preload("res://gameplay/feel/cover_clock.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 var fixture_grass: CoverKind = preload("res://tests/core/fixtures/cover_content/cover/test_grass/test_grass.tres")
@@ -119,12 +120,12 @@ func test_a_view_switched_off_hands_nothing_until_it_is_shown() -> void:
 	var material := cover.batch_of(&"test_grass").material as ShaderMaterial
 	var table: ActorsScript = _table(PackedVector2Array([Vector2(10, 10)]))
 	cover.step(1.0, table, Vector2.ZERO)
-	check_equal(material.get_shader_parameter(&"view_time"), 1.0, "shown: handed the clock")
+	check_equal(CoverClockScript.now(), 1.0, "shown: the cover's clock set")
 	cover.visible = false
 	var body := table.node_of(0) as Node2D
 	Actor.set_place_of(body, Vector2(200, 200))
 	cover.step(2.0, table, Vector2.ZERO)
-	check_equal(material.get_shader_parameter(&"view_time"), 1.0, "off: not handed the clock")
+	check_equal(CoverClockScript.now(), 1.0, "off: it sets no clock")
 	check_equal((material.get_shader_parameter(&"bodies") as PackedVector2Array)[0], Vector2(10, 10), "nor the bodies")
 	# The other rooms' views and the mist read the first room's bodies, which may be switched off
 	# (the review's: they were frozen at the last frame it was shown).
@@ -132,7 +133,7 @@ func test_a_view_switched_off_hands_nothing_until_it_is_shown() -> void:
 	var cell: int = cover.layout.cell_of(Vector2(200, 200))
 	check(cover.walked_at(cell) >= 2.0, "but the cell it stands in is walked, off as on")
 	cover.visible = true
-	check_equal(material.get_shader_parameter(&"view_time"), 2.0, "shown again: handed the frame's clock at once")
+	check_equal(CoverClockScript.now(), 2.0, "shown again: the frame's clock set at once")
 	check_equal((material.get_shader_parameter(&"bodies") as PackedVector2Array)[0], Vector2(200, 200), "and its bodies")
 
 
@@ -297,8 +298,12 @@ func test_the_shader_compiles_with_its_uniforms() -> void:
 	var names := PackedStringArray()
 	for uniform: Dictionary in CoverScript.SHADER.get_shader_uniform_list():
 		names.append(String(uniform[&"name"]))
-	for wanted: String in ["view_time", "frame_size", "sheet_size", "bodies", "body_count", "bend_reach", "bend_pixels", "trample_hold", "trample_spring", "flatten", "cell_times"]:
+	for wanted: String in ["frame_size", "sheet_size", "bodies", "body_count", "bend_reach", "bend_pixels", "trample_hold", "trample_spring", "flatten", "cell_times"]:
 		check(names.has(wanted), "the cover shader compiles and has '%s' (got %s)" % [wanted, names])
+	# Its clock is the global uniform every view shares (`cover_clock.gd`, project.godot).
+	check(ProjectSettings.has_setting("shader_globals/" + String(CoverClockScript.UNIFORM)), "the cover's clock is a global uniform of the project")
+	for shader: Shader in [CoverScript.SHADER, preload("res://gameplay/feel/cover_flat.gd").SHADER]:
+		check(shader.code.contains("global uniform float cover_view_time;"), "%s reads the global clock" % shader.resource_path)
 
 
 ## The shader reads each tuft's walk from the cell it was scattered in (`Cover.foot_cell`, the

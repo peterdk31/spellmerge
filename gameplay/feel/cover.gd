@@ -64,6 +64,7 @@ const CoverFlatScript := preload("res://gameplay/feel/cover_flat.gd")
 const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
+const NativeScript := preload("res://core/native/native.gd")
 
 const ROOM_FOLDER: StringName = &"rooms"
 const COVER_FOLDER: StringName = &"cover"
@@ -98,6 +99,9 @@ const NEVER: float = -1.0e6
 ## `found_box` with no body found.
 const EVERYWHERE: Rect2 = Rect2(-1.0e9, -1.0e9, 2.0e9, 2.0e9)
 const NOWHERE: Rect2 = Rect2(1.0e9, 1.0e9, 0.0, 0.0)
+## The native module's `GroundKernel`, shared by every view for its walk (`_walk_bodies`), or null.
+static var _walk_kernel: Object = _native_walk()
+
 
 ## The bus and the registry (a test's own view's; null for Feel's views, which `cover_rooms.gd` hands
 ## their rooms, and in a test that lays a layout itself).
@@ -688,8 +692,31 @@ func _let_walk_go() -> void:
 
 
 ## The covered cells under `count` of `bodies` from `start` (their `FOOTPRINT`), walked at `now`; the
-## grid marked to be handed over when one was.
+## grid marked to be handed over when one was. In one native call where the module is loaded
+## (`GroundKernel.cover_walk`, native/src/cover_walk.cpp: the same pixels), else `gd_walk_bodies`.
 func _walk_bodies(bodies: PackedVector2Array, start: int, count: int, now: float) -> void:
+	if _walk_kernel != null:
+		var walked: int = _walk_kernel.call(&"cover_walk", bodies, start, count, now, walk_low(), walk_high(), FOOTPRINT, layout.cells, layout.columns, layout.rows, layout.origin, float(CoverLayout.CELL), _times)
+		if walked >= 0:
+			if walked > 0:
+				_times_dirty = true
+			return
+	gd_walk_bodies(bodies, start, count, now)
+
+
+## Whether the views walk their cells in the native module (`_walk_bodies`): on where it is loaded; a
+## test switches it to compare the two.
+static func use_native_walk(on: bool) -> void:
+	_walk_kernel = _native_walk() if on else null
+
+
+static func _native_walk() -> Object:
+	var kernel: Object = NativeScript.ground_kernel()
+	return kernel if kernel != null and kernel.has_method(&"cover_walk") else null
+
+
+## `_walk_bodies` in GDScript: the reference `GroundKernel.cover_walk` mirrors, and the fallback.
+func gd_walk_bodies(bodies: PackedVector2Array, start: int, count: int, now: float) -> void:
 	# A body whose footprint lies wholly off this piece's cells walks none of them: passed by with
 	# one test (a biome's every piece hears every body found; the performance pass, 2026-11-20). The
 	# box is a pixel wider than FOOTPRINT's reach each way, so no foot on a cell is passed by.

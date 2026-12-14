@@ -180,21 +180,28 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: Pac
 				_places[n] = body.room
 	# Each place awake while a body that acts is in it, asked of the bodies in id order; a place
 	# already awake is not asked again (`keeps_awake` changes nothing). Asked after every body's
-	# place is found, as before between them: what it reads is the body's own, never a place.
-	for n in count:
-		var place: int = _places[n]
-		if place == RoomGrid.ASK_GDSCRIPT:
-			var asked := table.node_of(_ids[n]) as Actor
-			if asked != null:
-				asked.find_room()
-			place = asked.room if asked != null else RoomGrid.NO_PLACE
-			_places[n] = place
-		if place >= 0 and place < counts.size() and counts[place] >= PieceLaying.UNLAY_TICKS and not strays:
-			strays = may_rest(table.node_of(_ids[n]) as Actor, table)
-		if place >= 0 and place < awake.size() and awake[place] == 0:
-			var body := table.node_of(_ids[n]) as Actor
-			if body != null and TreeLater.in_play(body) and keeps_awake(body, table):
-				_wake_place(place)
+	# place is found, as before between them: what it reads is the body's own, never a place. In
+	# native calls when the module is loaded and no node came or went in the steps (`TreeLater.settled`:
+	# `in_play` is then `is_inside_tree()`), `BodyKernel.wake_bodies`, which hands back each body whose
+	# place GDScript finds (`ASK_GDSCRIPT`) for `_wake_one`, else `_wake_one` for each.
+	var kernel: Object = WallSlide.kernel() if TreeLater.settled() else null
+	if kernel != null and not kernel.has_method(&"wake_bodies"):
+		kernel = null
+	var next: int = 0
+	while next < count:
+		if kernel != null:
+			var done: Vector3i = kernel.call(&"wake_bodies", table, _ids, next, count, _places, counts, PieceLaying.UNLAY_TICKS, strays, awake, _woken, _woke, ActorsScript.TEAM_WORLD, ActorsScript.NONE)
+			if done.x < 0:
+				# Refused (logged): GDScript takes the rest.
+				kernel = null
+				continue
+			_woke = done.y
+			strays = done.z != 0
+			next = done.x
+			if next >= count:
+				break
+		strays = _wake_one(next, table, counts, strays)
+		next += 1
 	if projectiles != null:
 		var shots: int = projectiles.shot_places(projectiles.grid(), _shot_places, _shot_list)
 		for n in shots:
@@ -204,6 +211,26 @@ func wake(table: ActorsScript, projectiles: ProjectileManagerScript, counts: Pac
 	table.sleep_with_places(_ids, count, _places, awake)
 	if projectiles != null:
 		_tell_changes(projectiles.grid())
+	return strays
+
+
+## `wake`'s second pass for its `n`th open body (`_places[n]` its place from the first): a body in a
+## piece whose count is up may rest (`strays`, asked until one may: returned), and a place still asleep
+## is woken by a body in it that acts. The reference `BodyKernel.wake_bodies` mirrors, and the fallback.
+func _wake_one(n: int, table: ActorsScript, counts: PackedInt32Array, strays: bool) -> bool:
+	var place: int = _places[n]
+	if place == RoomGrid.ASK_GDSCRIPT:
+		var asked := table.node_of(_ids[n]) as Actor
+		if asked != null:
+			asked.find_room()
+		place = asked.room if asked != null else RoomGrid.NO_PLACE
+		_places[n] = place
+	if place >= 0 and place < counts.size() and counts[place] >= PieceLaying.UNLAY_TICKS and not strays:
+		strays = may_rest(table.node_of(_ids[n]) as Actor, table)
+	if place >= 0 and place < awake.size() and awake[place] == 0:
+		var body := table.node_of(_ids[n]) as Actor
+		if body != null and TreeLater.in_play(body) and keeps_awake(body, table):
+			_wake_place(place)
 	return strays
 
 

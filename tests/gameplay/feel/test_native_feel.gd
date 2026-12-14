@@ -17,6 +17,7 @@ const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd
 const EventsScript := preload("res://core/events/events.gd")
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
+const CoverScript := preload("res://gameplay/feel/cover.gd")
 
 const SLOTS: int = 256
 const FRAMES: int = 40
@@ -286,3 +287,55 @@ func test_a_shown_flash_takes_its_look_colour_once() -> void:
 	check_equal(flashes._flash_aged.count(1), 0, "nor anything aged")
 	feel.free()
 	actors.free()
+
+
+## The ground cover walked in one native call (`GroundKernel.cover_walk`, native/src/cover_walk.cpp; the
+## run's frame of 2026-12-14) writes the cells' times as its GDScript does (`Cover.gd_walk_bodies`):
+## two views of one layout (covered and bare cells, an origin off the cell grid), walked frame after
+## frame by the same bodies (inside, on the cells' edges, past the layout's sides, a list's middle
+## run), the times' bytes and whether any cell was walked the same after every frame.
+func test_the_kernel_walks_the_cover_as_the_gdscript_does() -> void:
+	if NativeScript.ground_kernel() == null:
+		check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "SPELLMERGE_NATIVE=required, but the native module is not loaded")
+		return
+	var layout := CoverLayout.new()
+	layout.origin = Vector2(37.5, -20.25)
+	layout.columns = 13
+	layout.rows = 9
+	layout.cells.resize(layout.columns * layout.rows)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261214
+	for cell in layout.cells.size():
+		layout.cells[cell] = rng.randi_range(1, 3) if rng.randf() < 0.7 else 0
+	var sides: Array[CoverScript] = []
+	for native: bool in [true, false]:
+		var cover := own(CoverScript.new(0)) as CoverScript
+		cover.layout = layout
+		cover._times = Image.create_empty(layout.columns, layout.rows, false, Image.FORMAT_RGF)
+		cover._times.fill(Color(CoverScript.NEVER, 2.5, 0.0, 1.0))
+		sides.append(cover)
+	var span := Vector2(float(layout.columns * CoverLayout.CELL), float(layout.rows * CoverLayout.CELL))
+	var bodies := PackedVector2Array()
+	bodies.resize(CoverScript.BODIES)
+	var walked: int = 0
+	for frame in 60:
+		for at in bodies.size():
+			var point: Vector2 = layout.origin + Vector2(rng.randf_range(-24.0, span.x + 24.0), rng.randf_range(-24.0, span.y + 24.0))
+			if at % 4 == 0:
+				# On a cell's edge, a foot away: the floor's rounding met exactly.
+				point = (point / 16.0).round() * 16.0 + Vector2(6.0, 4.0)
+			bodies[at] = point
+		var start: int = frame % 5
+		var count: int = bodies.size() - start - frame % 3
+		var now: float = 1.0 + float(frame) * 0.0167
+		for side in 2:
+			CoverScript.use_native_walk(side == 0)
+			sides[side]._times_dirty = false
+			sides[side]._walk_bodies(bodies, start, count, now)
+		CoverScript.use_native_walk(true)
+		check_equal(sides[0]._times_dirty, sides[1]._times_dirty, "frame %d: walked alike" % frame)
+		if sides[0]._times.get_data() != sides[1]._times.get_data():
+			check(false, "frame %d: the times' bytes differ" % frame)
+			return
+		walked += 1 if sides[0]._times_dirty else 0
+	check(walked > 30, "cells walked in most frames (%d of 60)" % walked)

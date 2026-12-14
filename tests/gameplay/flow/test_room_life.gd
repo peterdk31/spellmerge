@@ -534,3 +534,94 @@ func test_the_native_places_are_the_gdscripts() -> void:
 			break
 	bodies[0].projectiles = kept
 	_ticks(1)
+
+
+## The second pass of `wake` in native calls (`BodyKernel.wake_bodies`, the run's frame of 2026-12-14)
+## wakes the places, lists them in the order it woke them and finds a body that may rest as its twin
+## does (`RoomLife._wake_one`), round after round: the bodies scattered, some still, some dying, some
+## driven by no seat, the laying's counts up in some places, and a body of another manager handed back
+## to GDScript mid-pass.
+func test_the_native_wake_is_the_gdscripts() -> void:
+	if not WallSlide.native_on():
+		check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "SPELLMERGE_NATIVE=required, but the native module is not loaded")
+		return
+	_start(2, [IMP, IMP], [IMP])
+	_ticks(30)
+	var life: RoomLife = flow.life
+	var bounds: Rect2 = projectiles.call(&"bounds")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261214
+	var ids := PackedInt32Array()
+	var count: int = actors.open_ids(ids)
+	var bodies: Array[Actor] = []
+	for n in count:
+		var body := actors.node_of(ids[n]) as Actor
+		if body != null:
+			bodies.append(body)
+	var props: int = 0
+	for body in bodies:
+		if body.own_team() == ActorsScript.TEAM_WORLD:
+			props += 1
+	check(bodies.size() >= 6 and props >= 1, "wizards, enemies and props in a biome (%d bodies, %d props)" % [bodies.size(), props])
+	var other := own(preload("res://core/projectiles/projectile_manager.gd").new()) as Node
+	var kept: Node = bodies[0].projectiles
+	var still_kept: PackedByteArray = actors.still.duplicate()
+	var counts := PackedInt32Array()
+	counts.resize(life.awake.size())
+	var driver := own(ActorController.new()) as ActorController
+	driver.team = ActorsScript.TEAM_ENEMIES
+	driver.seat = ActorsScript.NONE
+	var woke_some: int = 0
+	var strayed: int = 0
+	for round in 40:
+		for at in bodies.size():
+			var point := Vector2(rng.randf_range(bounds.position.x, bounds.end.x), rng.randf_range(bounds.position.y, bounds.end.y))
+			if rng.randf() < 0.3:
+				# Many bodies in one place: only the first that acts wakes it.
+				point = bounds.get_center() + Vector2(rng.randf_range(-40.0, 40.0), rng.randf_range(-40.0, 40.0))
+			if round % 2 == 0 and actors.seat_of(bodies[at].id) != ActorsScript.NONE:
+				# The wizards out of every place: the enemies and the props alone wake them.
+				point = bounds.position - Vector2(64.0, 64.0)
+			bodies[at].set_place(point)
+			actors.still[bodies[at].id] = 1 if rng.randf() < 0.4 else 0
+			bodies[at].set(&"_dying", rng.randf() < 0.15)
+			if actors.seat_of(bodies[at].id) == ActorsScript.NONE:
+				# A prop of no team, one of the enemies by itself, or one an enemy's controller drives.
+				var roll: float = rng.randf()
+				bodies[at].idle_team = ActorsScript.TEAM_ENEMIES if roll < 0.3 else ActorsScript.TEAM_WORLD
+				bodies[at].home_controller = driver if roll >= 0.3 and roll < 0.5 else null
+				bodies[at].controller = driver if roll >= 0.3 and roll < 0.5 else null
+		for place in counts.size():
+			counts[place] = rng.randi_range(PieceLaying.UNLAY_TICKS - 2, PieceLaying.UNLAY_TICKS + 1)
+		# Every third round a body of another manager: its place is GDScript's, mid-pass.
+		bodies[0].projectiles = other if round % 3 == 0 else kept
+		var seen: Array = []
+		for on in [true, false]:
+			WallSlide.use_native(on)
+			for body in bodies:
+				body.room = 55
+			var strays: bool = life.wake(actors, projectiles, counts)
+			var woken: PackedInt32Array = life.get(&"_woken")
+			var woke: int = life.get(&"_woke")
+			var asleep: Array[int] = []
+			var rooms: Array[int] = []
+			for body in bodies:
+				asleep.append(actors.asleep[body.id])
+				rooms.append(body.room)
+			seen.append([life.awake.duplicate(), woken.slice(0, woke), strays, asleep, rooms])
+		WallSlide.use_native(true)
+		if seen[0] != seen[1]:
+			check(false, "round %d: wake native %s, GDScript %s" % [round, seen[0], seen[1]])
+			break
+		woke_some += (seen[0][1] as PackedInt32Array).size()
+		strayed += 1 if seen[0][2] else 0
+	check(woke_some >= 60 and strayed > 0 and strayed < 40, "places woken (%d) and bodies that may rest found in some rounds (%d of 40)" % [woke_some, strayed])
+	for body in bodies:
+		body.set(&"_dying", false)
+		if actors.seat_of(body.id) == ActorsScript.NONE:
+			body.idle_team = ActorsScript.TEAM_WORLD
+			body.home_controller = null
+			body.controller = null
+	bodies[0].projectiles = kept
+	actors.still = still_kept
+	_ticks(1)

@@ -1,10 +1,11 @@
 extends "res://tests/support/suite.gd"
 ## A switched-off ground cover view near the picture (gameplay/feel/cover_rooms.gd, the performance
-## pass of 2026-12-14): one no body walks is stepped one frame in IDLE_EVERY, its turn by its number,
-## and rests between; one shown is stepped every frame; shown again after resting it takes what it
-## kept, as a far view does.
+## pass of 2026-12-14): one no body walks, past the reach of its motes (`CoverMotes.VIEW_MARGIN`), is
+## stepped one frame in IDLE_EVERY, its turn by its number, and rests between; one within that reach,
+## which may give off motes into the picture, and one shown are stepped every frame.
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
+const CoverMotesScript := preload("res://gameplay/feel/cover_motes.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 var fixture_grass: CoverKind = preload("res://tests/core/fixtures/cover_content/cover/test_grass/test_grass.tres")
@@ -63,7 +64,7 @@ func test_a_switched_off_view_near_the_picture_steps_on_its_turn() -> void:
 	var view: CoverScript = _rooms.view_of(1)
 	check(view != null and view.layout != null, "the second piece's view is laid")
 	var cells: Rect2 = view.layout.rect()
-	_picture = Rect2(cells.end.x + 100.0, cells.position.y, 640.0, 360.0)
+	_picture = Rect2(cells.end.x + 200.0, cells.position.y, 640.0, 360.0)
 	check(cells.grow(CoverRoomsScript.REST_MARGIN).intersects(_picture) and not cells.intersects(_picture), "its cells are off the picture, within REST_MARGIN of it")
 	check_equal(_stepped(0.0), FRAMES, "shown, it is stepped every frame")
 	view.visible = false
@@ -73,3 +74,7 @@ func test_a_switched_off_view_near_the_picture_steps_on_its_turn() -> void:
 	# Shown again while it rests: it takes what it kept, and is stepped every frame again.
 	view.visible = true
 	check_equal(_stepped(2.0), FRAMES, "shown again, every frame")
+	# Switched off within its motes' reach of the picture: every frame, so its motes never thin.
+	view.visible = false
+	_picture.position.x = cells.end.x + CoverMotesScript.VIEW_MARGIN * 0.5
+	check_equal(_stepped(3.0), FRAMES, "switched off within its motes' reach of the picture, every frame")

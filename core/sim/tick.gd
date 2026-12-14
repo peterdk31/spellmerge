@@ -302,15 +302,21 @@ func set_ticking(node: Node, on: bool) -> bool:
 	return false
 
 
-## The drawn frame (view): every body's looks, once, for the ticks since they last were.
+## The drawn frame (view): every body drawn between its last two ticks (`DrawnPlaces.follow`, at the
+## engine's fraction of the next tick: core/actors/drawn_places.gd), then every body's looks, once,
+## for the ticks since they last were. First of the frame's passes (the Tick is the autoloads' first
+## that draws), so the views after it read the drawn places.
 func _process(_delta: float) -> void:
 	if _close_owed and not _steps_waited:
 		frames_beside += 1
-	if not looks_per_frame or actors == null:
+	if actors == null:
 		return
 	# The frame reads the table's view (perf plan T4-10c), never the table a tick writes.
 	var seen: ActorsView = actors.view
 	var n: int = seen.open_ids(_view_ids)
+	seen.drawn.follow(seen, _view_ids, n, Engine.get_physics_interpolation_fraction())
+	if not looks_per_frame:
+		return
 	# Every open body's looks in one pass (perf plan F4): which are due and on screen, and their staff
 	# animations, each found in one call for all of them.
 	Actor.step_all_looks(seen, _view_ids, n, get_viewport())
@@ -647,8 +653,10 @@ func close() -> void:
 	if _stepped:
 		_stepped = false
 		_show_steps()
-	elif views_detached:
-		_hand_views()
+	else:
+		if views_detached:
+			_hand_views()
+		_turn_drawn()
 	# The layings the tick asked (a biome's pieces laid and freed round the players, open-world OW10a,
 	# `TreeLater.lay`): at its boundary, the steps done and their views and tree changes made, then
 	# what the views read handed over again (the grid's places, the bodies' rows).
@@ -674,6 +682,7 @@ func close() -> void:
 ## The steps' end as the views and the tree see it, in this order.
 func _show_steps() -> void:
 	_hand_views()
+	_turn_drawn()
 	var births: int = actors.births() if actors != null else 0
 	var open: int = actors.open_ids(_ids) if actors != null else 0
 	# The views hear what the steps told (perf plan T4-9, core/sim/view_later.gd), before the tree's
@@ -689,6 +698,16 @@ func _show_steps() -> void:
 		# The bodies' places are the body table's (perf plan C6): each node, their view, set from its
 		# row after the steps.
 		places_moved_past += Actor.show_places(actors, _ids, actors.open_ids(_ids))
+
+
+## Once a tick, after the hand-over and before the views hear what it told: each body's drawn place
+## turns to this tick (`DrawnPlaces.turn`, core/actors/drawn_places.gd), the line it is drawn on from
+## the frames after it. A tick held or stopped turns too: its bodies stand, so they are drawn still.
+func _turn_drawn() -> void:
+	if actors == null or actors.view == null:
+		return
+	var seen: ActorsView = actors.view
+	seen.drawn.turn(seen, _view_ids, seen.open_ids(_view_ids))
 
 
 ## What the views read is handed over (perf plan T4-10, R3: the main thread's, the tick parked): each

@@ -8,7 +8,9 @@ extends Node
 ## crowd and shots come from a seeded generator, each at a tick: `stepped`) play the same every run.
 ## A frame's time is then one tick's work and one frame's drawing, never a catch-up of several. Feel's
 ## view is on the same clock (`Feel.fixed_view_delta`: a tick's time a frame), so the camera, the
-## motes and the reveals draw the same every run too. The engine's physics step no longer carries
+## motes and the reveals draw the same every run too, and every body is drawn at its tick
+## (`DrawnPlaces.between` off: the engine's fraction is not this clock's). The engine's physics step
+## no longer carries
 ## the tick: a probe's "physics" columns read about nothing and the tick's time is in the frame's
 ## process time.
 ##
@@ -40,6 +42,7 @@ func _enter_tree() -> void:
 	_feel = get_tree().root.get_node_or_null("Feel")
 	if _feel != null:
 		_feel.set(&"fixed_view_delta", TickScript.DT)
+	DrawnPlaces.between = false
 
 
 func _exit_tree() -> void:
@@ -47,6 +50,7 @@ func _exit_tree() -> void:
 		_tick.set_physics_process(true)
 	if _feel != null and is_instance_valid(_feel):
 		_feel.set(&"fixed_view_delta", 0.0)
+	DrawnPlaces.between = true
 
 
 func _process(_delta: float) -> void:

@@ -114,6 +114,9 @@ var has_footprint: bool = false
 var has_phases: bool = false
 ## True once its body found its components (`made`): the facts above hold for good from then on.
 var is_made: bool = false
+## Its body's cold-part mark was taken into its other row since this one last took (perf plan
+## T4-11l, `Actor._take_into`): its next take takes the cold part too.
+var pending_due: bool = false
 
 ## Where it aims (`Actor.aim`).
 var aim: Vector2:

@@ -183,6 +183,19 @@ var _close_handing: int = 0
 ## thread's, `open`) and, in the threaded mode, the main thread's waits for the steps beside it
 ## (`_wait_steps`: the steps' time left when the frame's work was done first).
 var open_usec: int = 0
+## The bodies' view rows are written at the steps' end into their back rows and swapped in at the
+## close (perf plan T4-11l, `_write_back_rows`): on in the threaded mode, where the steps run on the
+## tick's thread, so the main thread copies no body; a test may set it on one thread.
+var rows_on_steps: bool = false
+## The back rows were written since the last close's swap (`_hand_views` swaps once, then copies).
+var _rows_written_back: bool = false
+## The ids the back rows' writer walks: the steps' own, never the close's or the frame's lists; the
+## bodies it wrote, which the close swaps (`Actor.swap_views`), and how many.
+var _back_ids: PackedInt32Array = PackedInt32Array()
+var _back_bodies: Array = []
+var _back_count: int = 0
+## Under the profile: the back rows' time (microseconds), on whichever thread ran the steps.
+var back_rows_usec: int = 0
 var wait_usec: int = 0
 ## The bodies' looks are stepped once a drawn frame, after its ticks (`_process`,
 ## `Actor.step_looks_due`), not in every tick (performance, 2026-11-17: a slow frame runs several
@@ -388,6 +401,7 @@ func _decide_thread() -> void:
 		push_warning("Tick: the simulation's thread would not start; the game runs on one thread for this session (core/sim/tick.gd)")
 		return
 	threaded = true
+	rows_on_steps = true
 	TreeLater.frees_owed = true
 	if not views_detached:
 		detach_views()
@@ -408,6 +422,7 @@ func go_threaded() -> bool:
 func go_one_thread() -> void:
 	settle()
 	threaded = false
+	rows_on_steps = false
 	TreeLater.free_owed()
 	TreeLater.frees_owed = false
 
@@ -542,6 +557,7 @@ func _join_thread(leaving: bool) -> void:
 		TreeLater.ticking = false
 		TreeLater.drop_layings()
 	threaded = false
+	rows_on_steps = false
 	if TreeLater.frees_owed:
 		TreeLater.frees_owed = false
 		TreeLater.free_owed()
@@ -616,6 +632,18 @@ func steps(delta: float) -> void:
 	_steps_end()
 
 
+## The bodies' back rows, written at the end of the steps' loop (`_step_areas`: on the tick's thread in
+## the threaded mode) once every area stepped (perf plan T4-11l, `Actor.write_back_views`): the close then swaps them in
+## (`_hand_views`) instead of copying every body on the main thread. Only with `rows_on_steps`.
+func _write_back_rows() -> void:
+	if not rows_on_steps or actors == null or actors.view == null or not actors.view.detached:
+		return
+	var since: int = _profile_now()
+	_back_count = Actor.write_back_views(actors, _back_ids, actors.open_ids(_back_ids), _back_bodies)
+	back_rows_usec += _profile_now() - since
+	_rows_written_back = true
+
+
 ## The steps' words, said as they begin (`steps`; the threaded mode's on the main thread, before the
 ## hand-over): the steps write the bodies' rows alone, their nodes shown after (perf plan C6f); the
 ## tree's changes wait for the close; after an `on_main`'s work the areas that step are found again.
@@ -650,6 +678,7 @@ func _step_areas(delta: float) -> void:
 			step.call.call(delta)
 		if timed and i < step_profile.size():
 			step_profile[i] += int(profile_clock.call()) - since
+	_write_back_rows()
 
 
 ## The steps' flags hold for the thread `thread` alone (`ViewLater.ANYONE`: for whoever asks, as on
@@ -750,7 +779,12 @@ func _hand_views() -> void:
 		at = _hand_part(i, at)
 	if actors != null:
 		if actors.view != null and actors.view.detached:
-			Actor.write_views(actors, _ids, actors.open_ids(_ids))
+			if _rows_written_back:
+				# The steps wrote the back rows (`_write_back_rows`): they trade places, nothing copied.
+				Actor.swap_views(_back_bodies, _back_count)
+			else:
+				Actor.write_views(actors, _ids, actors.open_ids(_ids))
+		_rows_written_back = false
 		at = _hand_part(_handing.size(), at)
 		actors.hand_view()
 		_hand_part(_handing.size() + 1, at)
@@ -871,6 +905,7 @@ func profile_steps(clock: Callable) -> void:
 		_build_order()
 	profile_clock = clock
 	open_usec = 0
+	back_rows_usec = 0
 	wait_usec = 0
 	step_profile = PackedInt64Array()
 	step_profile.resize(_order.size() + CLOSE_PARTS.size())

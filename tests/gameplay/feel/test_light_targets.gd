@@ -99,3 +99,21 @@ func test_the_targets_global_uniforms_are_declared() -> void:
 			check(setting is Dictionary and String((setting as Dictionary).get("type", "")) == pair[1], "%s declared as a %s" % pair)
 		check(LightTargetsScript.TEXTURES[k] != MistTargetsScript.TEXTURES[k], "apart from the mist's")
 
+
+
+## At full size (the overlay's "Half-size light" off) a target is its view's size and a texel a pixel,
+## and the apply rect reads its pixel's place over the same scale (a global uniform, declared).
+func test_at_full_size_a_target_is_its_views_size() -> void:
+	var light := own(SpellLightScript.new(0)) as SpellLightScript
+	root.add_child(light)
+	light.targets.set_half_size(false)
+	light.targets.follow()
+	var shown: Vector2 = root.get_visible_rect().size
+	check_equal(light.targets.targets[0].size, Vector2i(ceili(shown.x) + 1, ceili(shown.y) + 1), "the view's size and a texel over")
+	check_equal(light.targets.targets[0].canvas_transform, HalfTargetsScript.transform_of(root.global_canvas_transform * root.canvas_transform, 1.0), "at the view's scale")
+	light.targets.set_half_size(true)
+	light.targets.follow()
+	check_equal(light.targets.targets[0].size, Vector2i(ceili(shown.x / 2.0) + 1, ceili(shown.y / 2.0) + 1), "half again")
+	var setting: Variant = ProjectSettings.get_setting("shader_globals/" + String(LightTargetsScript.SCALE))
+	check(setting is Dictionary and String((setting as Dictionary).get("type", "")) == "float", "the scale declared as a float")
+	check(SpellLightScript.APPLY_SHADER.code.contains("SCREEN_UV / SCREEN_PIXEL_SIZE / max(light_target_scale, 1.0)"), "the apply rect reads its place over it")

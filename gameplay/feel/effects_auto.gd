@@ -44,6 +44,11 @@ const FASTER_SHARE: float = 0.95
 ## A drop that did not help is tried again once the frames are this many times slower than then.
 const FUTILE_GROWTH: float = 1.25
 
+## The cheapest row Auto chooses (the orchestrator's decision of 2026-12-14, the owner's Smooth rule):
+## High or Medium only. Low changes the light's cell, stops the floor's shimmer and takes the holes'
+## lenses in one frame, so it is chosen by hand only.
+const LOWEST: EffectsQualityScript.Level = EffectsQualityScript.Level.MEDIUM
+
 ## The targets (seconds a frame): 60 frames a second on both (the owner, 2026-12-14).
 const DESKTOP_TARGET: float = SplitBudgetScript.DESKTOP_TARGET
 const WEB_TARGET: float = 1.0 / 60.0
@@ -86,7 +91,7 @@ func set_floor(seconds: float) -> void:
 
 ## Start again at `at`, nothing counted (Auto chosen anew).
 func reset(at: EffectsQualityScript.Level = EffectsQualityScript.Level.HIGH) -> void:
-	level = at
+	level = maxi(int(at), int(LOWEST)) as EffectsQualityScript.Level
 	average = 0.0
 	rise_wait = RISE_SECONDS
 	_slow = 0.0
@@ -137,7 +142,7 @@ func step(delta: float, hold_rise: bool = false, hold_drop: bool = false) -> boo
 		if hold_drop or _judging > 0.0:
 			# The split budget acts first (its rung given time to help), or the last drop is judged.
 			_slow = 0.0
-		if _slow >= DROP_SECONDS and level != EffectsQualityScript.Level.LOW and not _futile:
+		if _slow >= DROP_SECONDS and int(level) > int(LOWEST) and not _futile:
 			failed_try()
 			level = EffectsQualityScript.lower(level)
 			_slow = 0.0

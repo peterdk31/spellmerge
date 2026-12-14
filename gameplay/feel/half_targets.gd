@@ -24,11 +24,14 @@ extends Node
 const VIEWS_MOST: int = 4
 ## A target not drawn: no item's canvas transform comes near it.
 const FAR: Vector4 = Vector4(1.0e9, 1.0e9, 1.0e9, 0.0)
-## How much smaller a target is than its view, each way.
+## How much smaller a target is than its view, each way, by default (`downscale`).
 const DOWNSCALE: float = 2.0
 
 ## Each view's target as made (none until its view is drawn). Read only.
 var targets: Array[SubViewport] = []
+## How much smaller a target is than its view now (DOWNSCALE; 1: the view's own size, `set_downscale`).
+## Read only.
+var downscale: float = DOWNSCALE
 
 ## The global uniforms (project.godot, `[shader_globals]`) of view k's target, of where a picture's
 ## pixel falls in it (xy: the texels its half place is moved by; zw: one over the target's size) and of
@@ -119,15 +122,15 @@ func follow() -> void:
 func _fit(k: int, view: Viewport) -> void:
 	var target: SubViewport = _target(k)
 	var shown: Vector2 = view.get_visible_rect().size
-	var fitted := Vector2i(ceili(shown.x / DOWNSCALE) + 1, ceili(shown.y / DOWNSCALE) + 1)
+	var fitted := Vector2i(ceili(shown.x / downscale) + 1, ceili(shown.y / downscale) + 1)
 	if target.size != fitted:
 		target.size = fitted
 	var full: Transform2D = view.global_canvas_transform * view.canvas_transform
-	var moved: Transform2D = transform_of(full)
+	var moved: Transform2D = transform_of(full, downscale)
 	if target.canvas_transform != moved:
 		target.canvas_transform = moved
 	_key(k, Vector4(moved.x.x, moved.origin.x, moved.origin.y, 0.0))
-	var off: Vector2 = moved.origin - full.origin / DOWNSCALE
+	var off: Vector2 = moved.origin - full.origin / downscale
 	var place := Vector4(off.x, off.y, 1.0 / float(fitted.x), 1.0 / float(fitted.y))
 	if place != _places[k]:
 		_places[k] = place
@@ -148,13 +151,19 @@ func _key(k: int, key: Vector4) -> void:
 
 
 ## A target's canvas transform for a view drawn through `full` (world to the view's pixels): `full` at
-## 1 / DOWNSCALE with its origin floored and a texel on, so a world point falls on the same place in
-## the texels however the view moves, at least a texel in from the target's edge. What its origin is
-## moved by (`origin - full.origin / DOWNSCALE`, 0 to 1 a way) is what the reading rect moves its
-## pixel's half place by.
-static func transform_of(full: Transform2D) -> Transform2D:
-	var origin: Vector2 = (full.origin / DOWNSCALE).floor() + Vector2.ONE
-	return Transform2D(full.x / DOWNSCALE, full.y / DOWNSCALE, origin)
+## 1 / `by` (DOWNSCALE unless told) with its origin floored and a texel on, so a world point falls on
+## the same place in the texels however the view moves, at least a texel in from the target's edge.
+## What its origin is moved by (`origin - full.origin / by`, 0 to 1 a way) is what the reading rect
+## moves its pixel's half place by.
+static func transform_of(full: Transform2D, by: float = DOWNSCALE) -> Transform2D:
+	var origin: Vector2 = (full.origin / by).floor() + Vector2.ONE
+	return Transform2D(full.x / by, full.y / by, origin)
+
+
+## The targets `by` times smaller than their views from now on (at least 1: the view's own size),
+## fitted at the next `follow`.
+func set_downscale(by: float) -> void:
+	downscale = maxf(by, 1.0)
 
 
 ## View `k`'s target, made the first time it is asked (and the ones before it).

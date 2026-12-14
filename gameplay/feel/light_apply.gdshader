@@ -36,6 +36,9 @@ global uniform vec4 light_target_at_0;
 global uniform vec4 light_target_at_1;
 global uniform vec4 light_target_at_2;
 global uniform vec4 light_target_at_3;
+// How much smaller the targets are than their views (LightTargets.SCALE: 2, or 1 at full size, the
+// performance overlay's switch).
+global uniform float light_target_scale;
 
 // The view this is drawn in, found once a vertex.
 varying flat int light_view;
@@ -46,7 +49,7 @@ void vertex() {
 
 void fragment() {
 	// The picture's pixel at half the resolution, in the view's target.
-	vec2 half_px = 0.5 * SCREEN_UV / SCREEN_PIXEL_SIZE;
+	vec2 half_px = SCREEN_UV / SCREEN_PIXEL_SIZE / max(light_target_scale, 1.0);
 	vec4 at;
 	if (light_view == 0) {
 		at = light_target_at_0;

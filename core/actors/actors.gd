@@ -96,7 +96,7 @@ const FLAG_AIR: int = 32
 ## `view`: what the views read of the table (`ActorsView`), the table's arrays or a copy of them.
 ## `_live`: the ids in play (`open_ids`), worked out from `_open`.
 ## `dormancy_changes`: a count of the changes to which ids are dormant, for the areas that follow them.
-const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"parent_xforms", &"node_places_read", &"doors_watched", &"view", &"_live", &"dormancy_changes"]
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"node_moved", &"parent_xforms", &"node_places_read", &"doors_watched", &"view", &"_live", &"dormancy_changes"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
 ## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
@@ -169,6 +169,11 @@ var velocities: PackedVector2Array = PackedVector2Array()
 ## Where each open body's node was last put (perf plan C6f, `Actor.show_places`): a node found
 ## elsewhere was moved past the table. The view's bookkeeping, not the game's state.
 var shown: PackedVector2Array = PackedVector2Array()
+## Per actor, 1 when its node's transform changed since `show_places` last showed it (the node's
+## transform notification, `Actor._notification`): an asleep body is walked by `show_places` only
+## then or when its row moved, so a node moved past the table is still put back (the 2026-12-14 still
+## bodies pass). The view's bookkeeping, not the game's state.
+var node_moved: PackedByteArray = PackedByteArray()
 var radii: PackedFloat32Array = PackedFloat32Array()
 var body_flags: PackedByteArray = PackedByteArray()
 ## Each open body's parent's global transform (perf plan change 4, T4-4): what its moves in the
@@ -209,6 +214,7 @@ func _init() -> void:
 	_touch_high.resize(ACTORS)
 	places.resize(ACTORS)
 	shown.resize(ACTORS)
+	node_moved.resize(ACTORS)
 	velocities.resize(ACTORS)
 	radii.resize(ACTORS)
 	body_flags.resize(ACTORS)
@@ -721,6 +727,7 @@ func clear() -> void:
 	touch_ids.clear()
 	places.fill(Vector2.ZERO)
 	shown.fill(Vector2.ZERO)
+	node_moved.fill(1)
 	velocities.fill(Vector2.ZERO)
 	radii.fill(0.0)
 	body_flags.fill(0)
@@ -771,6 +778,7 @@ func rebuild_derived() -> void:
 func _empty_row(id: int) -> void:
 	places[id] = Vector2.ZERO
 	shown[id] = Vector2.ZERO
+	node_moved[id] = 1
 	velocities[id] = Vector2.ZERO
 	radii[id] = 0.0
 	body_flags[id] = 0

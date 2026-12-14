@@ -62,6 +62,7 @@ func _turn() -> void:
 func _follow(fraction: float) -> void:
 	var view: ActorsView = _table.view
 	view.drawn.follow(view, _ids, view.open_ids(_ids), fraction)
+	view.drawn.put(view)
 
 
 func test_a_walking_body_is_drawn_between_its_last_two_ticks() -> void:
@@ -91,6 +92,31 @@ func test_a_body_standing_is_drawn_still() -> void:
 	check_equal(_table.view.drawn.moved, 1, "its canvas item put once after the tick")
 	_follow(0.7)
 	check_equal(_table.view.drawn.moved, 0, "and not again while it stands")
+
+
+func test_held_draws_every_body_at_its_last_tick_till_the_next_turn() -> void:
+	var body := _body(Vector2(0.0, 0.0))
+	_turn()
+	_move(body, Vector2(2.0, 0.0))
+	_turn()
+	_table.view.drawn.hold()
+	_follow(0.25)
+	check_equal(_table.view.place_of(body), Vector2(2.0, 0.0), "held (a physics step with no tick): at its last tick, not dragged back")
+	_move(body, Vector2(4.0, 0.0))
+	_turn()
+	_follow(0.5)
+	check_equal(_table.view.place_of(body), Vector2(3.0, 0.0), "the next turn lets go: between ticks again")
+
+
+func test_a_moving_body_is_put_every_frame() -> void:
+	var body := _body(Vector2(0.0, 0.0))
+	_turn()
+	_move(body, Vector2(2.0, 0.0))
+	_turn()
+	_follow(0.5)
+	check_equal(_table.view.drawn.moved, 1, "put")
+	_follow(0.5)
+	check_equal(_table.view.drawn.moved, 1, "put again at the same place: a scale set on its node meanwhile would have put it at its row")
 
 
 func test_a_teleport_snaps() -> void:
@@ -185,8 +211,10 @@ func test_the_games_tick_draws_a_walking_wizard_between_ticks() -> void:
 	var view: ActorsView = actors.view
 	var checked: int = 0
 	var walked: int = 0
+	var between: int = 0
 	for i in 60:
-		await process_frame
+		# After a frame's passes (the Tick's follow among them) and before the next frame's ticks.
+		await physics_frame
 		var id: int = wizard.id
 		var drawn: DrawnPlaces = view.drawn
 		var at: Vector2 = view.place_of(wizard)
@@ -196,9 +224,11 @@ func test_the_games_tick_draws_a_walking_wizard_between_ticks() -> void:
 		check_equal(wizard.global_position, actors.places[id], "frame %d: its node at its row" % i)
 		checked += 1
 		walked += 1 if drawn.was[id].x < drawn.now[id].x else 0
+		between += 1 if drawn.was[id].x < drawn.now[id].x and at.x < drawn.now[id].x - 0.001 else 0
 	frames.call("set_source", 0, null)
 	check_equal(checked, 60, "60 frames checked")
 	check(walked > 40, "it walked right between its last two ticks on most frames (%d of 60)" % walked)
+	check(between > 0, "and was drawn behind its last tick on some (%d of 60): not at its row" % between)
 	var far: Vector2 = wizard.global_position + Vector2(DrawnPlaces.SNAP * 2.0, 0.0)
 	wizard.set_place(far)
 	await process_frame

@@ -191,6 +191,9 @@ var wait_usec: int = 0
 var looks_per_frame: bool = true
 ## The open actor ids for `_process` (reused).
 var _view_ids: PackedInt32Array = PackedInt32Array()
+## True inside the engine's physics step (`_physics_process`): a close there turns the drawn places
+## at the fraction's start; one outside holds them (`_turn_drawn`).
+var _in_physics: bool = false
 ## The waited mode (the class doc): each tick's steps run on the tick's own thread while the main
 ## thread waits. A test sets it; where the thread cannot be made (a build without threads, a web
 ## start given up) or was lost, the steps run on the caller's thread as ever.
@@ -250,6 +253,9 @@ func _ready() -> void:
 		actors = get_node_or_null(^"/root/Actors") as ActorsScript
 	if events != null:
 		events.listen(&"shot_cap_requested", _on_shot_cap_requested)
+	# The bodies' canvas items put at their drawn places as the frame is drawn (view).
+	if not RenderingServer.frame_pre_draw.is_connected(_put_drawn):
+		RenderingServer.frame_pre_draw.connect(_put_drawn)
 	if get_node_or_null(^"/root/Tick") == self:
 		# The developer's view (the performance overlay, F3): the steps' time, by the clock it hands.
 		DevView.main().add_measure(&"sim", "Sim", profile_steps, profiled_usec, stop_profile)
@@ -323,7 +329,19 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	step_physics()
+	_in_physics = true
+	# A physics step that runs no tick (a live replay waiting, the picture's pause): the engine's
+	# fraction starts again from no turn, so the bodies are drawn at their last tick (`DrawnPlaces`).
+	if step_physics() == 0 and actors != null and actors.view != null:
+		actors.view.drawn.hold()
+	_in_physics = false
+
+
+## As the frame is drawn (`RenderingServer.frame_pre_draw`, view): the bodies' canvas items put where
+## the frame's follow drew them (`DrawnPlaces.put`).
+func _put_drawn() -> void:
+	if actors != null and is_instance_valid(actors) and actors.view != null:
+		actors.view.drawn.put(actors.view)
 
 
 ## One physics step: the ticks the frames service says are due, each `run`; returns how many ran.
@@ -532,6 +550,8 @@ func _join_thread(leaving: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_put_drawn):
+		RenderingServer.frame_pre_draw.disconnect(_put_drawn)
 	if _game == self:
 		_game = null
 	# Leaving the tree (its close cannot be made here): `end_thread` is the quitter's, before.
@@ -708,6 +728,10 @@ func _turn_drawn() -> void:
 		return
 	var seen: ActorsView = actors.view
 	seen.drawn.turn(seen, _view_ids, seen.open_ids(_view_ids))
+	if not _in_physics:
+		# A close outside the engine's physics step (a `settle` the frame calls in the threaded mode, a
+		# tick run by hand): the fraction does not measure from it, so drawn at the tick till the next.
+		seen.drawn.hold()
 
 
 ## What the views read is handed over (perf plan T4-10, R3: the main thread's, the tick parked): each

@@ -8,7 +8,8 @@ extends RefCounted
 ## its previous tick's place to its last one, as far along as the time since the last tick says
 ## (`Engine.get_physics_interpolation_fraction()`), as the shots have been since T4-10a
 ## (`ProjectileDraw._draw_shots`). The picture is then up to one tick (16.7 ms) behind the
-## simulation, the cost of moving evenly.
+## simulation, the cost of moving evenly (two in the threaded mode, whose frame already draws the
+## tick before the one its steps run).
 ##
 ## The actor table's view holds one (`ActorsView.drawn`), and the Tick calls it:
 ##
@@ -16,9 +17,16 @@ extends RefCounted
 ##             it told (`Tick._turn_drawn`): each open body's previous place is the one it had, its
 ##             place the row's, and it is drawn at its place for the close (what a kept call reads).
 ##     follow  once a drawn frame, before the looks (`Tick._process`): each body's drawn place for the
-##             fraction, and its node's canvas item put there (`RenderingServer`), never the node:
-##             the node, its `global_position` and the row stay the tick's, so nothing the
+##             fraction, which the views read.
+##     put     once a drawn frame, as it is drawn (`RenderingServer.frame_pre_draw`, after every
+##             script's process, so a scale or a look set on the node meanwhile is drawn too): each
+##             followed body's canvas item put at its drawn place (`RenderingServer`), never the
+##             node: the node, its `global_position` and the row stay the tick's, so nothing the
 ##             simulation reads moves (core/sim/README.md, "The line").
+##     hold    a physics step that ran no tick (a live replay waiting, the picture's pause) or a close
+##             outside the physics step (the threaded mode's `settle` called by the frame): the
+##             engine's fraction no longer measures from the last turn, so each body is drawn at its
+##             last tick until the next turn.
 ##
 ## A body **snaps** (drawn at its place, no line) where a line would be a lie: a body new at its id
 ## (its node another, a spawn), a move longer than SNAP in one tick (a teleport, a room's change) and
@@ -48,6 +56,11 @@ var now: PackedVector2Array = PackedVector2Array()
 var at: PackedVector2Array = PackedVector2Array()
 var node_ids: PackedInt64Array = PackedInt64Array()
 var written: PackedVector2Array = PackedVector2Array()
+## Each body drawn at its last tick until the next turn (`hold`).
+var holding: bool = false
+## The ids the last follow drew (its own copy, grown, never shrunk) and how many: what `put` puts.
+var _followed: PackedInt32Array = PackedInt32Array()
+var _followed_count: int = 0
 ## The canvas items put by the last follow (a test's count).
 var moved: int = 0
 
@@ -73,22 +86,32 @@ func turn(view: ActorsView, ids: PackedInt32Array, count: int) -> void:
 		if node_ids[id] != nodes[id] or now[id].distance_squared_to(place) > SNAP * SNAP:
 			was[id] = place
 			node_ids[id] = nodes[id]
+			written[id] = Vector2.INF
 		else:
 			was[id] = now[id]
+		if now[id] != place:
+			# The close moves the node to its row (`Actor.show_places`), which puts its canvas item there.
+			written[id] = Vector2.INF
 		now[id] = place
 		at[id] = place
-		# The close moves the node to its row (`Actor.show_places`), which puts its canvas item there.
-		written[id] = Vector2.INF
+	holding = false
+
+
+## Each body drawn at its last tick until the next turn (see the class doc).
+func hold() -> void:
+	holding = true
 
 
 ## A drawn frame: for the first `count` of `ids` (open ids of `view`), the place drawn at `fraction`
-## (0: the previous tick's, 1: the last) and each node's canvas item put there where it changed. A
-## body not turned for its node, or whose row moved since its turn, snaps to its row.
+## (0: the previous tick's, 1: the last; 1 while held or `between` is off). A body not turned for its
+## node, or whose row moved since its turn, snaps to its row. `put` puts their canvas items there.
 func follow(view: ActorsView, ids: PackedInt32Array, count: int, fraction: float) -> void:
 	var nodes: PackedInt64Array = view.nodes()
 	var places: PackedVector2Array = view.places
-	var f: float = clampf(fraction, 0.0, 1.0) if between else 1.0
-	moved = 0
+	var f: float = clampf(fraction, 0.0, 1.0) if between and not holding else 1.0
+	if _followed.size() < count:
+		_followed.resize(maxi(count, Table.ACTORS))
+	_followed_count = count
 	for i in count:
 		var id: int = ids[i]
 		var place: Vector2 = places[id]
@@ -96,19 +119,30 @@ func follow(view: ActorsView, ids: PackedInt32Array, count: int, fraction: float
 			was[id] = place
 			now[id] = place
 			node_ids[id] = nodes[id]
-		var drawn: Vector2 = was[id].lerp(now[id], f)
-		at[id] = drawn
-		if drawn == written[id]:
+		_followed[i] = id
+		at[id] = was[id].lerp(now[id], f)
+
+
+## As the frame is drawn: each body the last follow drew has its canvas item put at its drawn place,
+## where it moves (a node that sets its own transform meanwhile, a scale, puts it back at the row) or
+## its place drawn changed. The node and its transform are not touched.
+func put(view: ActorsView) -> void:
+	var nodes: PackedInt64Array = view.nodes()
+	moved = 0
+	for i in _followed_count:
+		var id: int = _followed[i]
+		var drawn: Vector2 = at[id]
+		if drawn == written[id] and was[id] == now[id]:
 			continue
 		var body := instance_from_id(nodes[id]) as Node2D
-		if body == null:
+		if body == null or not body.is_inside_tree():
 			continue
 		written[id] = drawn
 		moved += 1
-		# The node stands at its row; its canvas item is drawn `drawn - row` from there (its parent a
-		# room or a world: no turn or scale between, so the offset is the same in its parent's space).
+		# The node stands at its row; its canvas item is drawn at `drawn` in its parent's space.
 		var xf: Transform2D = body.transform
-		xf.origin += drawn - body.global_position
+		var parent := body.get_parent() as CanvasItem
+		xf.origin = parent.get_global_transform().affine_inverse() * drawn if parent != null else drawn
 		RenderingServer.canvas_item_set_transform(body.get_canvas_item(), xf)
 
 

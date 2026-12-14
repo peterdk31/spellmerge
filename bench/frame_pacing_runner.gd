@@ -37,6 +37,8 @@ var _screen: PackedVector2Array = PackedVector2Array()
 var _turning: PackedByteArray = PackedByteArray()
 var _pace_usec: int = 0
 var _pace_ticks: int = 0
+## Canvas items `DrawnPlaces.put` put over the frames measured (the last frame's, read at the next).
+var _put: int = 0
 
 
 ## Fills its seat's frame: a full walk right, then left, WALK_TICKS ticks each.
@@ -92,6 +94,7 @@ func _time_parts() -> void:
 func _measuring_started() -> void:
 	super()
 	_dt.clear()
+	_put = 0
 	_ticks.clear()
 	_world.clear()
 	_screen.clear()
@@ -117,6 +120,7 @@ func _process(delta: float) -> void:
 	_world.append(at)
 	_screen.append(get_viewport().get_canvas_transform() * at)
 	_turning.append(1 if _walker.turning() else 0)
+	_put += _tick.actors.view.drawn.moved if _tick != null and _tick.actors != null else 0
 	_pace_usec = now
 	_pace_ticks = count
 
@@ -152,6 +156,7 @@ func _report_more(label: String) -> void:
 	mean /= float(n)
 	ms.sort()
 	print("BENCH: pacing %s frames: %d, mean %.2f ms (%.1f fps), p50 %.2f, p95 %.2f, p99 %.2f, worst %.2f; longer than 20 ms %.1f%%, than 33 ms %.1f%%" % [label, n, mean, 1000.0 / mean, ms[n / 2], ms[int(float(n - 1) * 0.95)], ms[int(float(n - 1) * 0.99)], ms[n - 1], 100.0 * long20 / n, 100.0 * long33 / n])
+	print("BENCH: pacing %s canvas items put: %.2f a frame (DrawnPlaces.put)" % [label, float(_put) / n])
 	print("BENCH: pacing %s ticks a frame: 0: %.1f%%, 1: %.1f%%, 2: %.1f%%, 3+: %.1f%%" % [label, 100.0 * by_ticks[0] / n, 100.0 * by_ticks[1] / n, 100.0 * by_ticks[2] / n, 100.0 * by_ticks[3] / n])
 	var walk: float = _mean_travel(_world)
 	print("BENCH: pacing %s motion world: %s" % [label, _motion(_world, walk)])

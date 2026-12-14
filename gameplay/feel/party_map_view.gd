@@ -174,6 +174,8 @@ var _found_secrets: int = 0
 ## By seat: held now, the opening's stage, its frame (screen pixels) and scale, and where the map's
 ## corner sits in its frame (screen pixels).
 var _held: PackedByteArray = PackedByteArray([0, 0, 0, 0])
+## Place and tell every seat's frame every frame, shut or not (`step`; for tests).
+var asks_every_frame: bool = false
 var _stage: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _frame: Array[Rect2i] = [Rect2i(), Rect2i(), Rect2i(), Rect2i()]
 var _scale: PackedInt32Array = PackedInt32Array([1, 1, 1, 1])
@@ -607,11 +609,25 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, vi
 	while _clock >= change:
 		_clock -= change
 		advance()
+	# Every seat's map shut and told shut (the performance pass of 2026-12-14, "work only on change"):
+	# placing and telling each seat's frame changes nothing (`_place` hides a shut map, the frame and
+	# the pick told are empty already), so a frame of play with the map shut does none of it. A test
+	# sets `asks_every_frame` to do it every frame.
+	if not asks_every_frame and _shut_and_told():
+		return
 	_read_wizards(table)
 	for seat in ActorsScript.SEATS:
 		_place(seat, views, delta)
 		_tell_frame(seat)
 		_tell_pick(seat)
+
+
+## True while every seat's map is shut and hidden, and told so: its frame and pick told empty.
+func _shut_and_told() -> bool:
+	for seat in ActorsScript.SEATS:
+		if _stage[seat] > 0 or _maps[seat].visible or _told_frame[seat] != Rect2i() or _told_open[seat] != 0 or _told_pick[seat] != Rect2i():
+			return false
+	return true
 
 
 ## Tell the HUD seat `seat`'s frame and whether it is fully open (`map_frame_shown`), as it changes.

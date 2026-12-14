@@ -109,3 +109,34 @@ func test_with_no_near_places_every_room_steps_together() -> void:
 	dark.near_places = null
 	dark.step(FRAME, grid)
 	check_equal([dark.lift_of(0), dark.lift_of(1)], [1, 1], "both a stage on")
+
+
+## The dark that looks at no place once every far place was found settled on its turn (the
+## performance pass of 2026-12-14, `UnseenDark._quiet_turns`) stands as the one that looks every
+## frame (`asks_every_frame`), stage for stage, frame after frame: both rooms entered and lifting, then
+## settled a while, then shown unentered again (dim again), then entered again, the view going to the
+## far room and back meanwhile. And once settled it looks at nothing.
+func test_the_settled_dark_stands_as_looking_every_frame() -> void:
+	var grid: RoomGrid = _grid()
+	var near := NearPlacesScript.new()
+	var darks: Array[UnseenDarkScript] = [_dark(grid, near), _dark(grid, near)]
+	darks[1].asks_every_frame = true
+	var skipped: int = 0
+	for frame in 400:
+		if frame == 150 or frame == 300:
+			for dark in darks:
+				dark._on_rooms_seen(PackedByteArray([0, 0]), false)
+		if frame == 200 or frame == 340:
+			for dark in darks:
+				dark._on_rooms_seen(PackedByteArray([UnseenDarkScript.ENTERED, UnseenDarkScript.ENTERED]), false)
+		near.gather(grid, _boxes(FAR_PLACE if frame >= 250 and frame < 280 else VIEW))
+		var stood: Array = []
+		for dark in darks:
+			dark.step(FRAME, grid)
+			stood.append([dark.lift_of(0), dark.lift_of(1), dark.is_dim(0), dark.is_dim(1), dark.stage_of(0), dark.stage_of(1)])
+		if stood[0] != stood[1]:
+			check(false, "frame %d: settled %s, every frame %s" % [frame, stood[0], stood[1]])
+			return
+		if darks[0]._quiet_turns == (1 << NearPlacesScript.EVERY) - 1:
+			skipped += 1
+	check(skipped > 100, "settled frames look at nothing (%d of 400)" % skipped)

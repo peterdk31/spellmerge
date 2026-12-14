@@ -18,6 +18,11 @@ extends Node
 ##   the reading rect adds to its pixel's half place.
 ## - **Drawn before its view:** a split view's target is made its child among the viewports
 ##   (`viewport_set_parent_viewport`), so it draws first; the root draws every SubViewport first.
+## - **Drawn only for its readers, when it has them** (`add_reader`; the mist's, the owner's answer of
+##   2026-12-14 on #1325): a view's target is drawn only while a reader shown in the tree (the rect that
+##   reads the target back) lies in that view's part of the world; with none there (or none left) it is
+##   left undrawn (its key FAR), and a reader shown there always finds it drawn. Without readers told (the light's,
+##   whose apply rect covers every view) every view's target is drawn.
 ##
 ## View only: the simulation reads nothing here. Nothing is made a frame once a view's target is.
 
@@ -49,6 +54,10 @@ var _views: Array[Viewport] = []
 var _parents: Array[RID] = []
 var _places: Array[Vector4] = []
 var _keys: Array[Vector4] = []
+## The rects that read the targets back (`add_reader`), and whether any was told (false: every view's
+## target is drawn; true: only for its readers, none drawn once every reader is gone).
+var _readers: Array[CanvasItem] = []
+var _for_readers: bool = false
 
 
 ## `textures`, `places`, `keys`: the global uniforms of each view's target (VIEWS_MOST each); `named`:
@@ -88,6 +97,15 @@ func use_views(views: Array[Viewport]) -> void:
 	_views = views.slice(0, VIEWS_MOST)
 
 
+## `reader` reads the targets back (a rect in the world, a Control or a Node2D with a rect): from now on
+## a view's target is drawn only while a reader shown lies in its view (the class doc). Forgotten as it
+## is freed.
+func add_reader(reader: CanvasItem) -> void:
+	if reader != null and not _readers.has(reader):
+		_readers.append(reader)
+		_for_readers = true
+
+
 ## How many targets are drawn now (the views followed at the last `follow`).
 func drawn_count() -> int:
 	var count: int = 0
@@ -118,10 +136,16 @@ func follow() -> void:
 			targets[k].render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
-## Target `k` fitted to `view`: sized, moved, drawn before it, and its place handed to the readers.
+## Target `k` fitted to `view`: sized, moved, drawn before it, and its place handed to the readers; left
+## undrawn when it has readers and none is in `view` (`_read_in`).
 func _fit(k: int, view: Viewport) -> void:
 	var target: SubViewport = _target(k)
 	var shown: Vector2 = view.get_visible_rect().size
+	if _for_readers and not _read_in(view, shown):
+		_key(k, FAR)
+		if target.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+			target.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
 	var fitted := Vector2i(ceili(shown.x / downscale) + 1, ceili(shown.y / downscale) + 1)
 	if target.size != fitted:
 		target.size = fitted
@@ -141,6 +165,29 @@ func _fit(k: int, view: Viewport) -> void:
 		RenderingServer.viewport_set_parent_viewport(target.get_viewport_rid(), parent)
 	if target.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
 		target.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+## True when a reader shown in the tree lies in `view`'s part of the world (`shown` its size in pixels);
+## readers freed are forgotten. Nothing is made.
+func _read_in(view: Viewport, shown: Vector2) -> bool:
+	var world: Rect2 = (view.global_canvas_transform * view.canvas_transform).affine_inverse() * Rect2(Vector2.ZERO, shown)
+	var found: bool = false
+	for at in range(_readers.size() - 1, -1, -1):
+		var reader: CanvasItem = _readers[at]
+		if not is_instance_valid(reader):
+			_readers.remove_at(at)
+		elif not found and reader.is_visible_in_tree() and _box_of(reader).intersects(world, true):
+			found = true
+	return found
+
+
+## A reader's box in the world: a Control's rect, else its own place alone.
+static func _box_of(reader: CanvasItem) -> Rect2:
+	var control := reader as Control
+	if control != null:
+		return control.get_global_rect()
+	var node := reader as Node2D
+	return Rect2(node.global_position, Vector2.ZERO) if node != null else Rect2()
 
 
 ## Target `k`'s key handed over when it changed.

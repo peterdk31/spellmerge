@@ -37,6 +37,17 @@ func test_every_enemy_is_sound() -> void:
 				check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: its phase's staff is valid" % data.id)
 
 
+## No enemy hurts by touch (the owner, 2026-12-14): every enemy and boss in the registry, its parts
+## (the Bound Three's staffs) and adds included, has no contact damage; it hurts only by its telegraphed staffs.
+func test_no_enemy_or_boss_hurts_by_touch() -> void:
+	var ids: Array[StringName] = []
+	for data in _enemies():
+		ids.append(data.id)
+		check_equal(data.contact_damage, 0, "%s: touching it hurts nobody" % data.id)
+	for id: StringName in [&"crypt_mite", &"bone_husk", &"splinter", &"old_broom", &"bound_three", &"cairn_staff", &"flare_staff", &"rime_staff"]:
+		check(ids.has(id), "%s is one of the registry's enemies checked" % id)
+
+
 ## Boss plan OB13: every phase's adds name an enemy of the registry that is not a boss (a boss calling
 ## a boss would have two bars and two deaths to wait for), in any of `EnemyBase.FOLDERS`.
 func test_every_phases_adds_are_enemies_of_the_registry() -> void:

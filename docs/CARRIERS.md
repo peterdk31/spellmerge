@@ -22,7 +22,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `RAY` | A line that is there at once. | beam |
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole |
 | `DURATION` | It lasts a while, not over at once. | all but slam, teleport, spray |
-| `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` does nothing on it: round its caster, it is over before they could step away and arm it. | pulse |
+| `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal |
 | `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole |
@@ -161,11 +161,10 @@ runs it, and the looks read the `pulse_*` getters.
   (`LC_ROW`, `tip_of`). What its end and those triggers fire is cast by that point, as a slam's end
   or a beam's tip: a bolt they send hits a wizard still standing there (owner: "the bolt should hit
   the wizard if he is still standing at the cast point"). Its own strikes are cast by what cast it,
-  as a slam's (a pull on its hit moves that). On Near does nothing on it and is listed as wasted
-  (`TriggerBase.NEEDS`, `WAVE`): it arms only once its caster has stepped away (2026-12-14), and a
-  ring round its caster is over before they could; armed at once, its bolt would hit them. A need
-  reads only the carrier's tags, so it is wasted on a Pulse cast away from its caster too (a
-  payload's), where it would arm at once.
+  as a slam's (a pull on its hit moves that). On Near is armed on it at once
+  (`SpellLasting.NEAR_ARMED_AT_ONCE`, `WAVE`; the owner, 2026-12-14: "Arm at once on a pulse"), not
+  once its caster has stepped away as elsewhere: a ring round its caster is over before they could.
+  Its bolt is cast by its centre, so it may hit its caster standing there, as a timer's does.
 - **Hold** casts it again every wind-up and life (`REPEATING`): `hold · fire · pulse` rings out
   round its wizard again and again.
 
@@ -174,7 +173,7 @@ runs it, and the looks read the `pulse_*` getters.
 | Trigger | The payload is cast by |
 | --- | --- |
 | `on cast` | whoever cast the carrier |
-| `timer`, `on hurt`, `on recast`, `on near` (toward the foe that set it off) | its own shot, its own body (a decoy), or what it moves (the shot that cast it, else the wizard's body); a beam's or swing's tip, a portal: a point; a Pulse: what it is round (not `on near`, wasted on it) |
+| `timer`, `on hurt`, `on recast`, `on near` (toward the foe that set it off) | its own shot, its own body (a decoy), or what it moves (the shot that cast it, else the wizard's body); a beam's or swing's tip, a portal: a point; a Pulse: what it is round |
 | `on expire` | a move's end: what it moved (the wizard's body, or the shot); a shot with `pull`: what it pulled there; a Pulse: what it is round; anything else: a point |
 | `on hit`, `on kill`, `on reaction` | a shot that flies on after its hit (it pierces, sticks, or its hits never spend it: a wall), what a move moves (a dash's pass and a teleport's landing are that body's or shot's strikes: `Carrier.hit_caster`), else a point |
 | `on wall` | a shot that bounces on; a dash a wall stopped head on, or whose carried body was pinned (Plow): what it moved, at its end point (boss plan OB12); else a point |

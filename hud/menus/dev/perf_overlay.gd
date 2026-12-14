@@ -92,11 +92,16 @@ func _exit_tree() -> void:
 	if view != null and view.part_changed.is_connected(_on_part_changed):
 		view.part_changed.disconnect(_on_part_changed)
 	_time_render(false)
+	if shown and view != null:
+		view.stop_measures()
 
 
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
+		return
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		# Typing in a text field (a dev menu's search): the keys are the field's.
 		return
 	if press(_key_of(key)):
 		get_viewport().set_input_as_handled()
@@ -133,7 +138,9 @@ func _apply_shown() -> void:
 	visible = shown
 	set_process(shown)
 	_time_render(shown)
-	if shown:
+	if not shown:
+		view.stop_measures()
+	else:
 		view.start_measures(Time.get_ticks_usec)
 		_begin_window()
 		_numbers_text = "PERFORMANCE (F3)\nmeasuring..."

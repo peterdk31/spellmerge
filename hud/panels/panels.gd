@@ -1117,9 +1117,9 @@ func get_radial(player: int) -> RadialScript:
 func _show_panels(on: bool) -> void:
 	var root_control := get_node_or_null(^"Root") as Control
 	if on:
-		DevView.show_again(root_control)
+		DevView.show_again(root_control, &"hud")
 	else:
-		DevView.hide(root_control)
+		DevView.hide(root_control, &"hud")
 
 
 func get_dev_menus() -> DevMenusScript:

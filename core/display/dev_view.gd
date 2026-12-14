@@ -25,7 +25,9 @@ static var _main: DevView = null
 ## A part was switched (`on`: drawn).
 signal part_changed(id: StringName, on: bool)
 
-## On a node a part hid (`hide`): it was shown, and is shown again as the part comes back.
+## On a node a part hid (`hide`): the parts holding it hidden (it was shown before the first); shown
+## again as the last of them comes back, so two parts over one node (motes and the whole spectacle)
+## never show it while either is off.
 const HIDDEN_META: StringName = &"dev_view_hidden"
 
 var _part_ids: Array[StringName] = []
@@ -36,6 +38,7 @@ var _measure_ids: Array[StringName] = []
 var _measure_labels: Dictionary[StringName, String] = {}
 var _measure_start: Dictionary[StringName, Callable] = {}
 var _measure_read: Dictionary[StringName, Callable] = {}
+var _measure_stop: Dictionary[StringName, Callable] = {}
 ## Whether `reapply` is connected to the frame's pre-draw (while a part is off).
 var _hooked: bool = false
 
@@ -111,19 +114,23 @@ func parts_off() -> Array[StringName]:
 	return out
 
 
-## Every part that is off made off again (before each frame is drawn, while one is).
+## Every part that is off made off again (before each frame is drawn, while one is). A dev tool's
+## work: it runs only while a part is off, never in normal play.
 func reapply() -> void:
-	for id: StringName in _off.keys():
-		_call(id, false)
+	for id in _part_ids:
+		if _off.has(id):
+			_call(id, false)
 
 
-## Name measure `id` (`label` for the overlay): `start(clock)` starts it, `read()` its microseconds.
-func add_measure(id: StringName, label: String, start: Callable, read: Callable) -> void:
+## Name measure `id` (`label` for the overlay): `start(clock)` starts it, `read()` its microseconds,
+## `stop()` (if valid) stops it, so nothing is timed once the overlay is hidden.
+func add_measure(id: StringName, label: String, start: Callable, read: Callable, stop: Callable = Callable()) -> void:
 	if not _measure_read.has(id):
 		_measure_ids.append(id)
 	_measure_labels[id] = label
 	_measure_start[id] = start
 	_measure_read[id] = read
+	_measure_stop[id] = stop
 
 
 func measures() -> Array[StringName]:
@@ -142,27 +149,52 @@ func start_measures(clock: Callable) -> void:
 			start.call(clock)
 
 
+## Stop every measure (the overlay hidden): the areas read no clock again.
+func stop_measures() -> void:
+	for id in _measure_ids:
+		var stop: Callable = _measure_stop[id]
+		if stop.is_valid():
+			stop.call()
+
+
 ## Measure `id`'s microseconds since it was started (0 for one gone or never started).
 func read_measure(id: StringName) -> int:
 	var read: Callable = _measure_read.get(id, Callable())
 	return int(read.call()) if read.is_valid() else 0
 
 
-## Hide `item` for a part, marking it so `show_again` shows it (an item already hidden is left
-## alone: its own code hid it).
-static func hide(item: CanvasItem) -> void:
-	if item == null or not is_instance_valid(item) or not item.visible:
+## Hide `item` for part `id`, marking it so `show_again` shows it (an item hidden by its own code,
+## and by no part, is left alone).
+static func hide(item: CanvasItem, id: StringName) -> void:
+	if item == null or not is_instance_valid(item):
 		return
-	item.set_meta(HIDDEN_META, true)
+	if item.has_meta(HIDDEN_META):
+		var holders: PackedStringArray = item.get_meta(HIDDEN_META)
+		if not holders.has(String(id)):
+			holders.append(String(id))
+			item.set_meta(HIDDEN_META, holders)
+		item.visible = false
+		return
+	if not item.visible:
+		return
+	item.set_meta(HIDDEN_META, PackedStringArray([String(id)]))
 	item.visible = false
 
 
-## Show `item` again if a part hid it.
-static func show_again(item: CanvasItem) -> void:
+## Part `id` lets `item` go: shown again once no part holds it hidden.
+static func show_again(item: CanvasItem, id: StringName) -> void:
 	if item == null or not is_instance_valid(item) or not item.has_meta(HIDDEN_META):
 		return
-	item.remove_meta(HIDDEN_META)
-	item.visible = true
+	var holders: PackedStringArray = item.get_meta(HIDDEN_META)
+	var at: int = holders.find(String(id))
+	if at < 0:
+		return
+	holders.remove_at(at)
+	if holders.is_empty():
+		item.remove_meta(HIDDEN_META)
+		item.visible = true
+	else:
+		item.set_meta(HIDDEN_META, holders)
 
 
 func _call(id: StringName, on: bool) -> void:

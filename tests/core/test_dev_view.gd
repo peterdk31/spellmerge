@@ -46,20 +46,31 @@ func test_hide_shows_again_only_what_it_hid() -> void:
 	var shown := own(Node2D.new()) as Node2D
 	var hidden := own(Node2D.new()) as Node2D
 	hidden.visible = false
-	DevView.hide(shown)
-	DevView.hide(hidden)
+	DevView.hide(shown, &"a")
+	DevView.hide(hidden, &"a")
 	check(not shown.visible, "a shown item is hidden")
-	DevView.show_again(shown)
-	DevView.show_again(hidden)
+	DevView.show_again(shown, &"a")
+	DevView.show_again(hidden, &"a")
 	check(shown.visible, "shown again")
 	check(not hidden.visible, "an item its own code hid stays hidden")
+
+
+func test_two_parts_over_one_item_show_it_only_when_both_are_on() -> void:
+	var item := own(Node2D.new()) as Node2D
+	DevView.hide(item, &"spectacle")
+	DevView.hide(item, &"motes")
+	DevView.show_again(item, &"motes")
+	check(not item.visible, "still hidden while the spectacle is off")
+	DevView.show_again(item, &"spectacle")
+	check(item.visible, "shown once neither holds it")
 
 
 func test_a_measure_reads_its_time_from_the_clock_handed() -> void:
 	var view := DevView.new()
 	var clock_seen: Array[Callable] = []
 	var usec: Array[int] = [0]
-	view.add_measure(&"sim", "Sim", func(clock: Callable) -> void: clock_seen.append(clock), func() -> int: return usec[0])
+	var stopped: Array[int] = [0]
+	view.add_measure(&"sim", "Sim", func(clock: Callable) -> void: clock_seen.append(clock), func() -> int: return usec[0], func() -> void: stopped[0] += 1)
 	var clock := func() -> int: return 7
 	view.start_measures(clock)
 	check_equal(clock_seen.size(), 1, "started with the clock")
@@ -67,11 +78,14 @@ func test_a_measure_reads_its_time_from_the_clock_handed() -> void:
 	check_equal(view.read_measure(&"sim"), 1500, "read")
 	check_equal(view.read_measure(&"gone"), 0, "an unknown measure reads 0")
 	check_equal(view.measure_label(&"sim"), "Sim", "its label")
+	view.stop_measures()
+	check_equal(stopped[0], 1, "stopped")
 
 
 func test_the_game_names_its_parts_and_measures() -> void:
 	var view: DevView = DevView.main()
 	for id: StringName in [&"light", &"shadows", &"dark", &"motes", &"mist", &"spectacle", &"cover", &"ground", &"bakes", &"particles", &"marks", &"hud"]:
 		check(view.has_part(id), "the game names the part %s" % id)
+	check(view.parts().size() <= 12, "every part has a key of the overlay's (1 to 9, 0, -, =)")
 	for id: StringName in [&"sim", &"feel"]:
 		check(view.measures().has(id), "the game names the measure %s" % id)

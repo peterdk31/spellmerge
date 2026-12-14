@@ -33,6 +33,8 @@ const LABELS: Dictionary[StringName, String] = {
 	&"bakes": "Floor bakes", &"particles": "Particles", &"marks": "World marks",
 }
 const MEASURE: StringName = &"feel"
+const FLOOR_PATH: NodePath = ^"Floor"
+const SHOWN_PATH: NodePath = ^"FloorBakeShown"
 
 ## The Feel whose parts these are (not kept alive by them).
 var _feel: WeakRef = null
@@ -49,7 +51,7 @@ func _init(feel: Node) -> void:
 func name_to(view: DevView) -> void:
 	for id in PARTS:
 		view.add_part(id, LABELS[id], _apply.bind(id))
-	view.add_measure(MEASURE, "Feel", _start, _read)
+	view.add_measure(MEASURE, "Feel", _start, _read, _stop)
 
 
 func _apply(on: bool, id: StringName) -> void:
@@ -65,9 +67,9 @@ func _apply(on: bool, id: StringName) -> void:
 		_:
 			for item in items_of(feel, id):
 				if on:
-					DevView.show_again(item)
+					DevView.show_again(item, id)
 				else:
-					DevView.hide(item)
+					DevView.hide(item, id)
 
 
 ## The canvas items part `id` hides in `feel` now (made afresh: a light, a mist or a bake made since
@@ -96,13 +98,13 @@ static func items_of(feel: Node, id: StringName) -> Array[CanvasItem]:
 			var ground: Object = feel.get(&"_ground_layout")
 			if ground != null:
 				for root: Node in ground.call(&"laid_roots"):
-					var floor := root.get_node_or_null(NodePath(FloorBakeScript.FLOOR)) as CanvasItem
+					var floor := root.get_node_or_null(FLOOR_PATH) as CanvasItem
 					if floor == null:
 						continue
 					if id == &"ground":
 						out.append(floor)
 					else:
-						_add(out, floor.get_node_or_null(NodePath(FloorBakeScript.SHOWN)))
+						_add(out, floor.get_node_or_null(SHOWN_PATH))
 		&"marks":
 			for name: StringName in [&"_gate_world_marks", &"_mouth_symbols", &"_mouths"]:
 				_add(out, feel.get(name))
@@ -148,6 +150,14 @@ func _start(clock: Callable) -> void:
 	var feel: Node = _feel.get_ref() as Node
 	if feel != null:
 		feel.call(&"profile_parts", clock)
+
+
+## Feel's step no longer timed.
+func _stop() -> void:
+	var feel: Node = _feel.get_ref() as Node
+	if feel != null:
+		feel.set(&"step_profile", PackedInt64Array())
+		feel.set(&"profile_clock", Callable())
 
 
 ## Feel's step's microseconds since `_start` (0 untimed).

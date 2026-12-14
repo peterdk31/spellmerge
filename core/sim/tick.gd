@@ -252,7 +252,7 @@ func _ready() -> void:
 		events.listen(&"shot_cap_requested", _on_shot_cap_requested)
 	if get_node_or_null(^"/root/Tick") == self:
 		# The developer's view (the performance overlay, F3): the steps' time, by the clock it hands.
-		DevView.main().add_measure(&"sim", "Sim", profile_steps, profiled_usec)
+		DevView.main().add_measure(&"sim", "Sim", profile_steps, profiled_usec, stop_profile)
 
 
 ## The game's Tick for a node in the game's tree (the autoload), else null. Typed callers take it
@@ -808,6 +808,14 @@ func profiled_usec() -> int:
 	for usec in step_profile:
 		total += usec
 	return total
+
+
+## Stops timing the steps (the performance overlay hidden): a tick reads no clock again.
+func stop_profile() -> void:
+	settle()
+	profile_clock = Callable()
+	step_profile = PackedInt64Array()
+	hand_profile = PackedInt64Array()
 
 
 ## Starts timing each step with `clock` (microseconds; a benchmark's, never the game's): the sums

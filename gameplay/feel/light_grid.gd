@@ -2,8 +2,9 @@ extends RefCounted
 ## Grid lighting (the owner's decision of 2026-11-21, docs/milestones/connected-biomes.md, "Grid
 ## lighting"): the spell light worked out on a coarse grid of world cells, CELL px each way, in
 ## place of a light buffer drawn by the GPU. The spell light's (`spell_light.gd`): it hands over the
-## rows it is handed (the shots', runes', flashes', cues', spots' and carried lights', each in the
-## row format the GPU's light read before, light.gdshader's: ROWS_*), the live beams' paths and the boxes that block light;
+## rows it is handed (the flashes', cues', spots' and carried lights', each in the row format the
+## GPU's light read before, light.gdshader's: ROWS_*) and the boxes that block light (shots and beams
+## cast no light into it: the owner, 2026-12-14; their own glow sprites are their light);
 ## this works the light out at each cell's middle with the shader's falloff and blocking, and writes
 ## one small texture (`texture`) that every reader of the light samples by its world place
 ## (`light_grid.gdshaderinc`): whole cells (hard steps, never blurred), then cut into the light's
@@ -13,22 +14,22 @@ extends RefCounted
 ##   multiple of the cell (the world's grid: the light does not swim as the camera moves), laid side by
 ##   side in one picture (the atlas): view k's cells from `view_at[k]`, `view_size[k]` of them. The
 ##   atlas's room only grows (`texture` made again then), so a frame makes nothing.
-## - **A frame:** `clear`, then `add_rows` for each batch of rows and `add_beam` for each beam, then
+## - **A frame:** `clear`, then `add_rows` for each batch of rows, then
 ##   `bake` writes the bytes and hands them to the texture. Each light adds its colour times
 ##   (1 - its distance from its middle as a share of its reach)² at every cell whose middle it reaches
 ##   (the GPU light's falloff, its ellipse along its way; its reach at least a cell each way, so no
 ##   light falls between the cells' middles), blocked as the shader blocks it
 ##   (`LightBlockers.shade_between`, the boxes near it only); the cells add up and are cut at 1.
-## - **Native:** while the module is loaded, `add_rows`, `add_beam`, `bake` and `clear` run in
-##   `LightKernel` (`light_grid_rows`, `light_grid_beam`, `light_grid_bake`, `light_grid_clear`; the
+## - **Native:** while the module is loaded, `add_rows`, `bake` and `clear` run in
+##   `LightKernel` (`light_grid_rows`, `light_grid_bake`, `light_grid_clear`; the
 ##   last two on the module's threads, spans of cells: perf plan L1), on this object's arrays in place,
 ##   to the bit as here (tests/gameplay/feel/test_light_grid.gd compares them byte for byte). Here is
 ##   the reference and the fallback.
 ## - **GPU:** while `use_gpu` holds a `LightGridGpu` (the desktop's Mobile renderer, `GpuCompute`), the
-##   rows and beams are handed to it and a compute shader lights the cells straight into the texture
+##   rows are handed to it and a compute shader lights the cells straight into the texture
 ##   the readers sample (`light_grid_gpu.gd`): `rgb` and `bytes` are not written then. It comes before
 ##   the kernel; the kernel, then here, are the fallback.
-## - **The colours** are the shader's: a shot's, rune's, flash's or cue's glow from its row's colour
+## - **The colours** are the shader's: a flash's or cue's glow from its row's colour
 ##   and core (`glow_of`: `shot_look.gdshaderinc`'s `look_from_color(...).glow`, its palette's
 ##   infusions read from the infusion table, `use_tints`), a spot's its own colour.
 ## - **Quality** (for a later setting): the cell (`cell`, from CELL; a coarser grid is fewer cells) and
@@ -55,22 +56,13 @@ const VIEW_CELLS_MOST: int = 512
 ## Floats a light row holds (SpellLight.STRIDE: a 2D transform, a colour, custom data).
 const STRIDE: int = 16
 ## How the rows of `add_rows` read (SpellLight.ROWS_*; the GPU light's once).
-const ROWS_SHOT: int = 0
-const ROWS_RUNE: int = 1
-const ROWS_FLASH: int = 2
-const ROWS_SPOT: int = 3
-const ROWS_CUE: int = 4
+const ROWS_FLASH: int = 0
+const ROWS_SPOT: int = 1
+const ROWS_CUE: int = 2
 ## The GPU light's numbers (light.gdshader's, before grid lighting).
-const SHOT_STRENGTH: float = 0.9
-const RUNE_STRENGTH: float = 0.55
-const SHOT_REACH: float = 26.0
-const SHOT_REACH_ZOOM: float = 6.0
-const SPECK_REACH: float = 14.0
-const RUNE_REACH: float = 1.5
 const FLASH_FROM: float = 0.02
 const FLASH_SPAN: float = 0.42
 const SPOT_RATE: float = 7.0
-const HF_LIVE: float = 1.0
 ## shot_palette.gdshaderinc's: the players' ramps (light, base) and the enemies' (the fifth), the
 ## palette materials' shades (shadow, base, light), and the look bits.
 const P_BASE: PackedFloat64Array = [0.231, 0.451, 0.788, 0.851, 0.278, 0.478, 0.247, 0.561, 0.310, 0.541, 0.310, 0.769, 0.651, 0.541, 0.165]
@@ -146,7 +138,7 @@ func _init() -> void:
 	_grow(1, 1)
 
 
-## `add_rows`, `add_beam` and `bake` run in the native module from now on while `on` and it is loaded
+## `add_rows` and `bake` run in the native module from now on while `on` and it is loaded
 ## (its numbers and this object's members checked first: a mismatch is an error and the GDScript
 ## runs), else here. Returns whether they run natively.
 func use_native(on: bool) -> bool:
@@ -159,7 +151,7 @@ func use_native(on: bool) -> bool:
 	return kernel != null
 
 
-## `add_rows`, `add_beam` and `bake` handed to a compute shader from now on while `on` and the GPU can
+## `add_rows` and `bake` handed to a compute shader from now on while `on` and the GPU can
 ## (GpuCompute.available: the desktop's Mobile renderer), else the kernel's or here. Returns whether
 ## they run on the GPU. The texture changes with it: the readers bind it again (SpellLight).
 func use_gpu(on: bool) -> bool:
@@ -236,9 +228,8 @@ func clear() -> void:
 
 ## The light of the first `count` rows of `rows` (STRIDE floats each), read as `kind` says (ROWS_*):
 ## `reach` and `pad` a flash's (the GPU light's `flash_reach`, `flash_pad`), `now` the clock a spot's
-## flicker steps by, and `blocked` whether the boxes stop it (SpellLight.SHOTS_BLOCKED for shots and
-## runes); on the views `first_view` to `first_view` + `views` - 1 only (each view's cells are its
-## own columns of the atlas, so calls for different views may run on threads of their own while the
+## flicker steps by, and `blocked` whether the boxes stop it; on the views `first_view` to
+## `first_view` + `views` - 1 only (each view's cells are its own columns of the atlas, so calls for different views may run on threads of their own while the
 ## kernel is loaded: `can_split`; every view by default).
 func add_rows(rows: PackedFloat32Array, count: int, kind: int, reach: float, pad: float, now: float, blocked: bool, first_view: int = 0, views: int = VIEWS_MOST) -> void:
 	count = mini(count, rows.size() / STRIDE)
@@ -255,80 +246,6 @@ func add_rows(rows: PackedFloat32Array, count: int, kind: int, reach: float, pad
 	for i in count:
 		var at: int = i * STRIDE
 		_row(rows, at, kind, reach, pad, now, blocked)
-
-
-## A live beam's light along the first `points` points of `path` (world x, y; z unused), `beam_reach`
-## px each side, in `colour` (its glow times its strength and fade: SpellLight works it out); on the
-## views `first_view` to `first_view` + `views` - 1 only (as `add_rows`).
-func add_beam(path: PackedVector3Array, points: int, beam_reach: float, colour: Color, first_view: int = 0, views: int = VIEWS_MOST) -> void:
-	points = mini(points, path.size())
-	if points < 2 or not lights_views(first_view, views) or beam_reach <= 0.0:
-		return
-	if gpu != null:
-		gpu.add_beam(path, points, beam_reach, colour, cell)
-		return
-	if kernel != null:
-		kernel.call(&"light_grid_beam", self, path, points, beam_reach, colour, first_view, views)
-		return
-	_views_from(first_view, views)
-	# At least a cell each side, as every light (`_lamp`; the kernel the same).
-	beam_reach = maxf(beam_reach, cell)
-	var r: float = colour.r
-	var g: float = colour.g
-	var b: float = colour.b
-	if r * r + g * g + b * b <= 0.0:
-		return
-	for k in points - 1:
-		var ax: float = path[k].x
-		var ay: float = path[k].y
-		var dx: float = path[k + 1].x - ax
-		var dy: float = path[k + 1].y - ay
-		var length: float = sqrt(dx * dx + dy * dy)
-		var wx: float = dx / length if length > 0.0 else 1.0
-		var wy: float = dy / length if length > 0.0 else 0.0
-		var first: bool = k == 0
-		var last: bool = k == points - 2
-		var from_x: float = -beam_reach if first else 0.0
-		var to_x: float = length + beam_reach if last else length
-		# The piece's box in the world: its two ends grown by the reach.
-		var low_x: float = minf(ax, ax + dx) - beam_reach
-		var low_y: float = minf(ay, ay + dy) - beam_reach
-		var high_x: float = maxf(ax, ax + dx) + beam_reach
-		var high_y: float = maxf(ay, ay + dy) + beam_reach
-		for view in range(_first_lit, _last_lit):
-			var c0: int = 0
-			var c1: int = 0
-			var l0: int = 0
-			var l1: int = 0
-			var ox: float = view_origin[view * 2]
-			var oy: float = view_origin[view * 2 + 1]
-			c0 = maxi(floori((low_x - ox) / cell), 0)
-			l0 = maxi(floori((low_y - oy) / cell), 0)
-			c1 = mini(floori((high_x - ox) / cell), view_size[view * 2] - 1)
-			l1 = mini(floori((high_y - oy) / cell), view_size[view * 2 + 1] - 1)
-			for line in range(l0, l1 + 1):
-				var py: float = oy + (float(line) + 0.5) * cell
-				for column in range(c0, c1 + 1):
-					var px: float = ox + (float(column) + 0.5) * cell
-					var qx: float = px - ax
-					var qy: float = py - ay
-					var x: float = qx * wx + qy * wy
-					var y: float = (-qx * wy + qy * wx) / beam_reach
-					if x < from_x or x > to_x or y < -1.0 or y > 1.0:
-						continue
-					var past: float = 0.0
-					if x < 0.0 and first:
-						past = -x / beam_reach
-					elif x > length and last:
-						past = (x - length) / beam_reach
-					var f: float = clampf(1.0 - sqrt(past * past + y * y), 0.0, 1.0)
-					if f <= 0.0:
-						continue
-					var cell_at: int = ((view_at[view * 2 + 1] + line) * atlas_width + view_at[view * 2] + column) * 3
-					var lit: float = f * f
-					rgb[cell_at] += r * lit
-					rgb[cell_at + 1] += g * lit
-					rgb[cell_at + 2] += b * lit
 
 
 ## Whether the views from `first_view`, `views` of them, cut to the grid's, are any (read only: a
@@ -425,16 +342,7 @@ func _row(rows: PackedFloat32Array, at: int, kind: int, reach: float, pad: float
 	var b: float = 0.0
 	var gx: float = 0.0
 	var gy: float = 0.0
-	if kind == ROWS_RUNE:
-		var half: float = sqrt(rows[at] * rows[at] + rows[at + 4] * rows[at + 4]) * 0.5 * RUNE_REACH * rows[at + 2]
-		hx = half
-		hy = half
-		var glow: Vector3 = glow_of(rows, at, false)
-		var k: float = RUNE_STRENGTH * rows[at + 6]
-		r = glow.x * k
-		g = glow.y * k
-		b = glow.z * k
-	elif kind == ROWS_FLASH:
+	if kind == ROWS_FLASH:
 		var through: float = clampf((_coded_code(rows[at + 15]) - FLASH_FROM) / FLASH_SPAN, 0.0, 1.0)
 		var strength: float = rows[at + 6] * (1.0 - through)
 		if strength > 0.0:
@@ -446,7 +354,7 @@ func _row(rows: PackedFloat32Array, at: int, kind: int, reach: float, pad: float
 				wy = ay / along
 			hx = along * 0.5 * reach + pad
 			hy = sqrt(rows[at + 1] * rows[at + 1] + rows[at + 5] * rows[at + 5]) * 0.5 * reach + pad
-			var glow: Vector3 = glow_of(rows, at, false)
+			var glow: Vector3 = glow_of(rows, at)
 			r = glow.x * strength
 			g = glow.y * strength
 			b = glow.z * strength
@@ -454,7 +362,7 @@ func _row(rows: PackedFloat32Array, at: int, kind: int, reach: float, pad: float
 		var half: float = sqrt(rows[at] * rows[at] + rows[at + 4] * rows[at + 4])
 		hx = half
 		hy = half
-		var glow: Vector3 = glow_of(rows, at, false)
+		var glow: Vector3 = glow_of(rows, at)
 		var bright: float = rows[at + 15]
 		r = glow.x * bright
 		g = glow.y * bright
@@ -472,17 +380,6 @@ func _row(rows: PackedFloat32Array, at: int, kind: int, reach: float, pad: float
 		b = rows[at + 10] * k
 		gx = rows[at + 14]
 		gy = rows[at + 15]
-	else:
-		if _flag_set(rows[at + 5], HF_LIVE):
-			var red: float = floorf(rows[at + 8] * 255.0 + 0.5)
-			var shot_reach: float = SPECK_REACH if red < 4.0 else SHOT_REACH + SHOT_REACH_ZOOM * maxf(floorf(red / 4.0), 1.0)
-			hx = shot_reach * rows[at + 2]
-			hy = hx
-			var glow: Vector3 = glow_of(rows, at, false)
-			var k: float = SHOT_STRENGTH * rows[at + 6]
-			r = glow.x * k
-			g = glow.y * k
-			b = glow.z * k
 	if hx <= 0.0 or r * r + g * g + b * b <= 0.0:
 		return
 	_lamp(cx, cy, hx, hy, wx, wy, r, g, b, gx, gy, kind == ROWS_SPOT, blocked)
@@ -548,18 +445,18 @@ func _lamp(cx: float, cy: float, hx: float, hy: float, wx: float, wy: float, r: 
 # --- The colours (shot_look.gdshaderinc's look_from_color(...).glow) ------------------------------
 
 ## The glow of the row at `at` of `rows` (its colour at +8, its core at +12): `look_from_color`'s
-## glow; with `own_infusions` the first material's alone (a beam's, LOOK_OWN_INFUSIONS).
-func glow_of(rows: PackedFloat32Array, at: int, own_infusions: bool) -> Vector3:
+## glow.
+func glow_of(rows: PackedFloat32Array, at: int) -> Vector3:
 	var red: float = floorf(rows[at + 8] * 255.0 + 0.5)
 	var who: int = int(fmod(red, 4.0))
 	var b0: int = int(floorf(rows[at + 9] * LOOK_CHANNEL + 0.5))
 	var b1: int = int(floorf(rows[at + 10] * LOOK_CHANNEL + 0.5))
 	var b2: int = int(floorf(rows[at + 11] * LOOK_CHANNEL + 0.5))
-	return look_glow(rows[at + 12], rows[at + 13], rows[at + 14], who, b0, b1, b2, own_infusions)
+	return look_glow(rows[at + 12], rows[at + 13], rows[at + 14], who, b0, b1, b2)
 
 
 ## A look's glow: core colour (cr, cg, cb), player ramp `who` (0-3), look bits in three channels of LOOK_BITS.
-func look_glow(cr: float, cg: float, cb: float, who: int, b0: int, b1: int, b2: int, own_infusions: bool) -> Vector3:
+func look_glow(cr: float, cg: float, cb: float, who: int, b0: int, b1: int, b2: int) -> Vector3:
 	var player: int = ENEMY_PLAYER if _bit_set(b0, b1, b2, ENEMY_RAMP) else who
 	var mid := Vector3.ZERO
 	var hi := Vector3.ZERO
@@ -576,7 +473,7 @@ func look_glow(cr: float, cg: float, cb: float, who: int, b0: int, b1: int, b2: 
 		mid = _shade(first, 1)
 		hi = _shade(first, 2)
 	var glow: Vector3 = _mix(mid, hi, 0.35)
-	if first >= 0 and not own_infusions:
+	if first >= 0:
 		# The palette's materials (shot_look's `palette_of`), the first the core's: four locals, no array.
 		var m1: int = -1
 		var m2: int = -1
@@ -629,16 +526,6 @@ static func _bit_set(b0: int, b1: int, b2: int, look: int) -> bool:
 	var bit: int = look - 1
 	var channel: int = b0 if bit < LOOK_BITS else (b1 if bit < 2 * LOOK_BITS else b2)
 	return (channel >> (bit % LOOK_BITS)) & 1 == 1
-
-
-## A look int's three channels (`look_glow`'s b0, b1, b2): its bits LOOK_BITS at a time.
-static func channels_of(look: int) -> Vector3i:
-	var m: int = (1 << LOOK_BITS) - 1
-	return Vector3i(look & m, (look >> LOOK_BITS) & m, (look >> (2 * LOOK_BITS)) & m)
-
-
-static func _flag_set(flags: float, f: float) -> bool:
-	return fmod(floorf(flags / f + 0.001), 2.0) > 0.5
 
 
 static func _coded_code(custom_a: float) -> float:

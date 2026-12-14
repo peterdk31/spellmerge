@@ -94,37 +94,17 @@ func test_a_card_with_the_old_shot_shader_name_keeps_its_look_and_is_reported() 
 	check(" ".join(found).contains("renamed `look_shader`"), "it names the rename")
 
 
-## A card's light (card-looks phase 1b): the atom lights less, and less far, than the bolt, and its
-## compiled spell carries that to its shots (`Projectiles.set_looks`).
-func test_the_atom_lights_less_than_the_bolt() -> void:
-	var atom: CarrierCard = load("res://content/spells/carriers/atom/atom.tres") as CarrierCard
-	var bolt: CarrierCard = load("res://content/spells/carriers/bolt/bolt.tres") as CarrierCard
-	check(atom.look_light_intensity < bolt.look_light_intensity, "dimmer: %s against %s" % [atom.look_light_intensity, bolt.look_light_intensity])
-	check(atom.look_light_reach < bolt.look_light_reach, "and nearer: %s against %s" % [atom.look_light_reach, bolt.look_light_reach])
-	var registry := own(preload("res://core/registry/registry.gd").new()) as Node
-	registry.call("scan")
-	var spells := own(preload("res://core/spells/spells.gd").new()) as Node
-	spells.set(&"registry", registry)
-	var staff := StaffBase.new()
-	staff.id = &"test"
-	staff.slots = 4
-	var spell: CompiledSpell = (spells.call(&"compile_staff", [&"atom"] as Array[StringName], staff) as CompiledStaff).casts[0].group.spells[0]
-	check(is_equal_approx(spell.look_light_intensity, atom.look_light_intensity) and is_equal_approx(spell.look_light_reach, atom.look_light_reach), "its compiled spell carries its light")
-
-
-## Out of range, the light is a range problem the validator names.
-func test_a_light_out_of_range_is_reported() -> void:
-	var carrier_card := CarrierCard.new()
-	carrier_card.id = &"test_carrier"
-	carrier_card.look_light_intensity = 3.0
-	carrier_card.look_light_reach = 0.1
-	var found: String = " ".join(carrier_card.range_problems())
-	check(found.contains("look_light_intensity") and found.contains("look_light_reach"), "both named: %s" % found)
+## Shots cast no light into the room's light (the owner, 2026-12-14): a carrier card, its compiled
+## spell and its look carry no light of their own.
+func test_a_card_has_no_light_of_its_own() -> void:
+	check(not ("look_light_intensity" in CarrierCard.new()) and not ("look_light_reach" in CarrierCard.new()), "no light on the card")
+	check(not ("look_light_intensity" in CompiledSpell.new()), "nor on its compiled spell")
+	check(not ("light_intensity" in CardLook.new()) and not ("light_intensity" in LaunchLook.new()), "nor on its looks")
 
 
 ## Spells answers a card's look for the area that draws its carrier (card-looks phases 2 and 3):
 ## the beam card's shader to Feel's beams, nothing to another area, and nothing for an id that is
-## no carrier card; its light likewise (1 elsewhere).
+## no carrier card.
 func test_spells_answers_a_cards_look_for_its_own_area() -> void:
 	var registry := own(preload("res://core/registry/registry.gd").new()) as Node
 	registry.call("scan")
@@ -137,7 +117,6 @@ func test_spells_answers_a_cards_look_for_its_own_area() -> void:
 	check(look.call(&"bolt", Carrier.LOOK_BEAM) == CardLook.PLAIN, "a bolt's ray is no beam card's: plain")
 	check(look.call(&"no_such_card", Carrier.LOOK_BEAM) == CardLook.PLAIN, "no card: plain")
 	check(look.call(&"swing", Carrier.LOOK_SWING).shader == preload("res://content/spells/carriers/swing/swing.gdshader"), "the swing card's, to the trails")
-	check(is_equal_approx(look.call(&"atom", Carrier.LOOK_SHOT).light_intensity, 0.5) and is_equal_approx(look.call(&"atom", Carrier.LOOK_SHOT).light_reach, 0.75), "the atom's light, for shots")
 	check(look.call(&"atom", Carrier.LOOK_SHOT) == look.call(&"atom", Carrier.LOOK_SHOT), "one look a card, shared: nothing made per ask")
 	var beams: Array[Shader] = spells.call(&"look_shaders", Carrier.LOOK_BEAM)
 	check(beams.size() == 1 and beams[0] == beam, "the shaders Feel's beams draw, for it to warm: %s" % [beams])

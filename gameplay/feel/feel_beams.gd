@@ -7,7 +7,6 @@ extends Object
 ## Methods working on Feel (`feel`), whose members hold all of it.
 
 const FeelScript := preload("res://gameplay/feel/feel.gd")
-const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
@@ -268,13 +267,10 @@ func _draw_live_beams(real_delta: float) -> void:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	var preset: FeelPresetScript = feel.preset
 	var spells: Node = feel.spells
-	var spectacle: SpectacleScript = feel._spectacle
 	var clock: float = feel._clock
 	for shader: Shader in _beam_unions:
 		(_beam_unions[shader] as BeamUnion).begin()
 	_add_shown_beams(preset)
-	if spectacle != null:
-		spectacle.light_beams_begin()
 	if feel._beam_sounds != null:
 		feel._beam_sounds.new_frame()
 	var count: int = 0
@@ -340,8 +336,7 @@ func _draw_live_beams(real_delta: float) -> void:
 		var tint: Color = beams.tint(i)
 		var ramp: int = _beam_ramp(feel._ramp_of(caster))
 		var look_id: int = beams.look(i)
-		# Drawn by its card's own shader (`CarrierCard.look_shader`), or the plain beam's, and lit as
-		# its card says (`look_light_intensity`, `look_light_reach`).
+		# Drawn by its card's own shader (`CarrierCard.look_shader`), or the plain beam's.
 		var look: CardLook = _carrier_card_look_of(beams.carrier_card(i), Carrier.LOOK_BEAM)
 		var shader: Shader = look.shader if look.shader != null else BEAM_SHADER
 		# A growing beam is drawn wider as it hits wider (growth, rules R4f).
@@ -352,9 +347,6 @@ func _draw_live_beams(real_delta: float) -> void:
 		_union_of(shader).add(path, used, origin, end_at, walked, Color(tint.r, tint.g, tint.b, 1.0), ramp, look_id, infusions, fade, swell, FeelScript.BEAM_WIDTH * grown, preset.beam_alpha)
 		_sound_beam(beams, i, caster, origin, fade)
 		_beam_motes(path, used, walked, end_at, end_dir, fade, ramp, look_id, tint, beams.tag[i], real_delta)
-		# Spell light along the same path (P3b; through the spectacle, `SpellLight.light_beam`).
-		if spectacle != null:
-			spectacle.light_beam(i, path, used, ramp, look_id, tint, fade, look.light_intensity, look.light_reach)
 	for shader: Shader in _beam_unions:
 		(_beam_unions[shader] as BeamUnion).publish(clock)
 

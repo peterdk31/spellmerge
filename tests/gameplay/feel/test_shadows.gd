@@ -187,15 +187,14 @@ func test_the_grid_blocks_by_the_picks_rules() -> void:
 		check((grid.light_at(0, Vector2(156.0, 100.0)).r == 0.0) == blocked, "the far side is dark only behind the box (box %s)" % blocked)
 
 
-func test_the_spell_light_hands_its_lights_the_boxes_but_not_its_shots() -> void:
-	var light := SpellLightScript.new(null, 0)
+func test_the_spell_light_hands_its_lights_the_boxes() -> void:
+	var light := SpellLightScript.new(0)
 	root.add_child(own(light))
 	var boxes := PackedVector4Array([Vector4(0.0, 0.0, 10.0, 10.0), Vector4(20.0, 0.0, 30.0, 10.0)])
 	var bodies := PackedVector4Array([Vector4(0.0, 0.0, 10.0, 1.0), Vector4(20.0, -20.0, 30.0, 0.5)])
 	light.set_blockers(boxes, bodies, 2)
 	check_equal(light.blocker_count(), 2, "two boxes")
 	check(light.grid.blocker_count == 2 and light.grid.blocker_bodies == bodies, "the grid lights with them, and their columns")
-	check(not SpellLightScript.SHOTS_BLOCKED, "a shot's light is not blocked (SHOTS_BLOCKED)")
 	light.set_blockers(boxes, bodies, 99)
 	check_equal(light.blocker_count(), 2, "never more than it was handed")
 

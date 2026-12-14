@@ -1,14 +1,13 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of spell light (gameplay/feel/spell_light.gd; docs/milestones/spell-spectacle.md,
-## P3a): shots lighting the crypt arena's floor, walls and pillars round them, in three steps.
+## P3a): shots in the crypt arena, which cast no light into it (the owner, 2026-12-14: their own
+## glow sprites are their light), and the arena's torches, in three steps.
 ## The same still frame three times: `spell_light_off` (the setting off: the room as it was),
 ## `spell_light_on` (ambient 1.0, as the game draws it now: light only brightens) and
 ## `spell_light_ambient_07` (a dev look at a darker room, ambient 0.7); and each at 3x round the
 ## middle (`..._3x`). The shots: the four players' plain bolts, a fire, a frost, a storm and a
 ## lightning bolt, a bigger fire bolt, an enemy's bolt and a rune, some beside the walls and the
-## pillars; the arena's torches light too (P3b). In the middle, a plain bolt beside an atom, which
-## lights less and less far by its card's light (`look_light_intensity`, `look_light_reach`;
-## docs/milestones/card-looks.md, phase 1b). The owner's picks of a room's ambient and of the
+## pillars; the arena's torches light (P3b). In the middle, a plain bolt beside an atom. The owner's picks of a room's ambient and of the
 ## light's steps are drawn by shot_spell_light_rooms.gd.
 
 ## The rune card's own shot shader, which draws its still shots.
@@ -52,10 +51,9 @@ func take() -> void:
 	_bolt(3, Vector2(490.0, 180.0), BOLT_RADIUS, LIGHTNING.get("tint") as Color, PackedInt32Array([int(LIGHTNING.get("look_layer"))]))
 	_bolt(0, Vector2(320.0, 300.0), BOLT_RADIUS * 2.0, FIRE.get("tint") as Color, PackedInt32Array([int(FIRE.get("look_layer")), int(BIGGER.get("look_layer"))]))
 	_bolt(enemy, Vector2(560.0, 300.0), BOLT_RADIUS, Color.WHITE, PackedInt32Array())
-	# A bolt and an atom side by side, each with its card's light.
+	# A bolt and an atom side by side.
 	for card: Resource in [BOLT, ATOM]:
-		var slot: int = _shots.call("spawn", 1, Vector2(285.0 if card == BOLT else 355.0, 150.0), Vector2(0.01, 0.0), 600.0, float(card.get("radius"))) as int
-		_shots.call("set_light", slot, float(card.get("look_light_intensity")), float(card.get("look_light_reach")))
+		_shots.call("spawn", 1, Vector2(285.0 if card == BOLT else 355.0, 150.0), Vector2(0.01, 0.0), 600.0, float(card.get("radius")))
 	var rune: int = _shots.call("spawn", 0, Vector2(80.0, 300.0), Vector2.ZERO, 600.0, 14.0, 1, 0, 0, ManagerScript.MOTION_STILL) as int
 	_shots.call("set_carrier_card", rune, &"rune", _shots.call("register_body", RUNE))
 	_dress(rune, FIRE.get("tint") as Color, PackedInt32Array([int(FIRE.get("look_layer"))]))

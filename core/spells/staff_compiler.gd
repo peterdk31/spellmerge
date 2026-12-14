@@ -685,8 +685,6 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.staff_pose = carrier_card.packed_pose()
 	spell.spread = carrier_card.spread
 	spell.look_shader = carrier_card.look_shader
-	spell.look_light_intensity = carrier_card.look_light_intensity
-	spell.look_light_reach = carrier_card.look_light_reach
 	for element in elements:
 		if spell.element_ids.is_empty():
 			spell.element_id = element.id

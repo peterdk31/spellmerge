@@ -91,7 +91,7 @@ func test_a_mists_numbers_go_to_its_half_resolution_pass() -> void:
 ## it is taken and whenever the grid grows (a regression: the pass kept the first texture, and the mist
 ## lost its glow once the atlas grew).
 func test_the_light_hands_its_grown_grid_to_the_mists_pass() -> void:
-	var light := own(SpellLightScript.new(null, 0)) as SpellLightScript
+	var light := own(SpellLightScript.new(0)) as SpellLightScript
 	root.add_child(light)
 	light.follow()
 	var pass_material := ShaderMaterial.new()
@@ -112,7 +112,6 @@ func test_the_light_hands_its_grown_grid_to_the_mists_pass() -> void:
 	check(pass_material.get_shader_parameter(&"light_grid") == light.grid.texture, "handed the grown grid")
 	light.takes_grid(&"mist", null)
 	light.use_views([] as Array[Viewport])
-	light.release()
 
 
 ## Its thickness is drawn in the targets exactly while its rect shows: an unseen room, the developer's

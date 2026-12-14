@@ -402,17 +402,6 @@ const RAY_PATH_START: int = 80
 ## Floats per projectile in the MultiMesh buffer: 8 transform, 4 colour, 4 custom data
 ## (the colour of the shot's core, read by the shot shaders).
 const DRAW_STRIDE: int = 16
-## The floats of a shot's row (its transform's free ones, `MODEL_MATRIX[2].x` and `.y` to a shader)
-## that carry how far and how bright it lights the room (`_look_light_reach`,
-## `_look_light_intensity`; Feel's grid lighting, `light_grid.gd`). No shot shader reads them.
-const LIGHT_REACH_FLOAT: int = 2
-const LIGHT_INTENSITY_FLOAT: int = 6
-## The bounds of a shot's light multipliers (`set_light`; a card's `look_light_intensity` and
-## `look_light_reach`, which the validator keeps in the same): 0 lights nothing, a reach never shrinks
-## below a quarter (so the light buffer's rows stay a few pixels), and neither passes 2.
-const LIGHT_INTENSITY_MIN: float = 0.0
-const LIGHT_REACH_MIN: float = 0.25
-const LIGHT_MAX: float = 2.0
 ## The smallest a batch's MultiMesh buffer gets, in shots. A batch holds as many shots
 ## as the busiest recent frame needed, rounded up to a power of two (never above the
 ## cap), so a quiet batch uploads a few KB a frame rather than cap x 16 floats.
@@ -763,7 +752,7 @@ const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
 ## the frame's `_process`, `update_draw` and the sparks it gives off, on real time and the drawing's
 ## own generator).
-const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_catch_up_batches", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_look_light_intensity", &"_look_light_reach", &"_body", &"_body_shaders", &"_body_meshes", &"_body_exact", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"draws", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows", &"_light_rows", &"_light_counts"]
+const VIEW: Array[StringName] = [&"_process", &"update_draw", &"_catch_up_batches", &"_batch_nodes_due", &"_restyle_bodies", &"_give_off_sparks", &"_give_off_spark", &"_body", &"_body_shaders", &"_body_meshes", &"_body_exact", &"_batch_total", &"_nodes", &"_buffers", &"_mirrors", &"_still_views", &"_body_shapes", &"_body_ground", &"_merges", &"_draw_node", &"_still_node", &"_enemy_node", &"_enemy_still_node", &"_rooms", &"_batch_counts", &"_draw_out", &"drawn", &"draws", &"particle_demand", &"particle_share", &"drawn_enemy", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"spark_births", &"spark_birth_count", &"tail_births_on", &"tail_thin_most", &"tail_spacing", &"tail_births", &"tail_demand", &"_tail_from", &"_tail_carry", &"_tail_n", &"_tail_wanted", &"_tail_thin", &"_end_births", &"_end_count", &"_end_wanted", &"_spark_moment", &"_spark_rng", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_draw_frame", &"tailless_particle_cap", &"tail_births_cap", &"_draw_regions", &"_no_rows"]
 ## The run's rules a new run keeps (`begin_run`): the cap and the hit-test work a step may do, set
 ## from the session's rules just before (`take_rules`, online-ready N11). The tailless motes' pool,
 ## its tail births and whether something takes the births are this machine's look (VIEW): they
@@ -910,12 +899,6 @@ var _motion: PackedByteArray = PackedByteArray()
 ## machine's (in the order it first met each card's shader, Feel's among them), so a world restored
 ## from a snapshot numbers them again (`set_body`, from Spells' `rebuild_derived`; online-ready N12).
 var _body: PackedByteArray = PackedByteArray()
-## How bright and how far each shot lights the room, times the shot light's own (its card's
-## `look_light_intensity` and `look_light_reach`, `set_looks`, `set_light`; 1 for a plain shot):
-## written into its row's free floats (`MODEL_MATRIX[2].y` and `.x`, LIGHT_INTENSITY_FLOAT and
-## LIGHT_REACH_FLOAT), which Feel's grid lighting reads (`light_grid.gd`). Drawn only (VIEW).
-var _look_light_intensity: PackedFloat32Array = PackedFloat32Array()
-var _look_light_reach: PackedFloat32Array = PackedFloat32Array()
 var _carrier_card_ids: Array[StringName] = []
 ## Orbit shots: radius from the anchor, current angle, and the drift (rad/s) it turns by on top of
 ## its speed over its radius (`_orbit_turn`).
@@ -1187,15 +1170,9 @@ var _nodes: Array[MultiMeshInstance2D] = []
 var _rooms: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 var _buffers: Array[PackedFloat32Array] = []
 ## A second MultiMesh per batch (BATCH_*; null for none) that draws the batch's rows again with a
-## mesh of its own (`mirror_batch`: Feel's spell light). Each frame it is handed the very buffer
+## mesh of its own (`mirror_batch`; none asks for one now). Each frame it is handed the very buffer
 ## the batch uploads, so no row is written twice.
 var _mirrors: Array[MultiMesh] = []
-## Each batch's rows drawn this frame, kept for the light to read while the frame wants them
-## (`ShotView.light_rows_wanted`, `light_rows`: Feel's grid lighting, which reads them on the CPU
-## instead of a mirror), and how many, by batch (let go at the next draw's start, so the buffers
-## are written in place).
-var _light_rows: Array[PackedFloat32Array] = []
-var _light_counts: PackedInt32Array = PackedInt32Array()
 ## The view of each watched batch's still shots (`ShotView.watch_body`, `still_shots_drawn`), by batch: null
 ## for one not watched.
 var _still_views: Array[StillShotView] = []
@@ -1803,16 +1780,6 @@ func mirror_batch(batch: int, multimesh: MultiMesh) -> void:
 	_job_batches.mirror_batch(batch, multimesh)
 
 
-## Batch `batch`'s rows drawn this frame and how many (while `ShotView.light_rows_wanted`; none before the
-## first draw or once let go): read, never written.
-func light_rows(batch: int) -> PackedFloat32Array:
-	return _light_rows[batch] if batch < _light_rows.size() else _no_rows
-
-
-func light_count(batch: int) -> int:
-	return _light_counts[batch] if batch < _light_counts.size() else 0
-
-
 ## The MultiMesh mirroring batch `batch` (`mirror_batch`), or null.
 func batch_mirror(batch: int) -> MultiMesh:
 	return _mirrors[batch] if batch < _mirrors.size() else null
@@ -1852,8 +1819,6 @@ func set_cap(value: int) -> void:
 	_tag.resize(_cap)
 	_motion.resize(_cap)
 	_body.resize(_cap)
-	_look_light_intensity.resize(_cap)
-	_look_light_reach.resize(_cap)
 	_carrier_card_ids.resize(_cap)
 	_orbit_radius.resize(_cap)
 	_orbit_angle.resize(_cap)
@@ -2702,11 +2667,9 @@ func set_core(slot: int, color: Color) -> bool:
 	return true
 
 
-## `set_core`, `set_look`, `set_carrier_card` and `set_light` for each of the first `count` shots in
-## `slots` (-1 for none), from what one launch's shots share (`launch`, a `LaunchLook`), checked once.
+## `set_core`, `set_look` and `set_carrier_card` for each of the first `count` shots in `slots` (-1
+## for none), from what one launch's shots share (`launch`, a `LaunchLook`), checked once.
 func set_looks(slots: PackedInt32Array, count: int, launch: LaunchLook) -> void:
-	var intensity: float = clean_light(launch.light_intensity, LIGHT_INTENSITY_MIN)
-	var reach: float = clean_light(launch.light_reach, LIGHT_REACH_MIN)
 	var color: Color = launch.core
 	var look: int = launch.look
 	var carrier_card: StringName = launch.carrier_card
@@ -2724,24 +2687,6 @@ func set_looks(slots: PackedInt32Array, count: int, launch: LaunchLook) -> void:
 			_look[slot] = look
 		_carrier_card_ids[slot] = carrier_card
 		_set_body(slot, kind)
-		_look_light_intensity[slot] = intensity
-		_look_light_reach[slot] = reach
-
-
-## How bright (`intensity`) and how far (`reach`) the shot in `slot` lights the room, each times the
-## shot light's own (1 as a plain shot; its card's `look_light_intensity` and `look_light_reach`),
-## kept in LIGHT_INTENSITY_MIN to LIGHT_MAX and LIGHT_REACH_MIN to LIGHT_MAX. False for an empty slot.
-func set_light(slot: int, intensity: float, reach: float) -> bool:
-	if slot < 0 or slot >= _cap or _alive[slot] == 0:
-		return false
-	_look_light_intensity[slot] = clean_light(intensity, LIGHT_INTENSITY_MIN)
-	_look_light_reach[slot] = clean_light(reach, LIGHT_REACH_MIN)
-	return true
-
-
-## A light multiplier kept in `least` to LIGHT_MAX (1 for one that is not a number).
-static func clean_light(value: float, least: float) -> float:
-	return clampf(value, least, LIGHT_MAX) if is_finite(value) else 1.0
 
 
 ## The shot in `slot` draws as the card body `body` (`register_body`'s number on this machine, 0 for

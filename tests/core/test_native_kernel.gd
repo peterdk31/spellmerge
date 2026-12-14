@@ -1002,9 +1002,6 @@ func _drive(side: int, step: int) -> void:
 		if slot % 3 != 2:
 			# Most touch the floor as they pass (the floor's first slice): the trail pass, compared.
 			m.set_trail(slot, true)
-		if slot % 4 == 1:
-			# A card's light (card-looks phase 1b): written into the row's free floats on both sides.
-			m.set_light(slot, 0.25 + 0.25 * float(slot % 7), 0.5 + 0.25 * float(slot % 5))
 		# Any kinds' bits (the enemy ramp's flag comes from the ramp, `ramp_look`), so a new kind is covered too.
 		m.set_look(slot, rng.randi() & ((1 << (ManagerScript.LOOK_COUNT - 1)) - 1) if rng.randf() < 0.6 else 0)
 		if rng.randf() < 0.4:

@@ -442,11 +442,11 @@ func test_the_view_answers_for_single_shots_as_the_manager_does() -> void:
 	check(_asks_as(view, mgr, "attached again"), "attached again, the manager's own at once")
 
 
-## This machine's side of the drawing (LOOKS in the view's class doc; perf plan T4-10f): the two
-## switches are the view's own, set by the frame and kept through a detach, a copy and an attach,
-## and what the last drawing made is read off the view: the births, the tails' rows, and each
-## batch's light rows, counted as the drawing counted the batches (the copy's, detached, while the
-## manager numbers another body).
+## This machine's side of the drawing (LOOKS in the view's class doc; perf plan T4-10f): the
+## switch is the view's own, set by the frame and kept through a detach, a copy and an attach, and
+## what the last drawing made is read off the view: the births, the tails' rows, and each batch's
+## mesh, counted as the drawing counted the batches (the copy's, detached, while the manager
+## numbers another body). No batch's rows are kept for a light (shots cast none, 2026-12-14).
 func test_the_frames_switches_and_the_drawings_makings_are_the_views() -> void:
 	var mgr: ManagerScript = _manager(false)
 	var view: ShotView = mgr.shot_view
@@ -454,19 +454,15 @@ func test_the_frames_switches_and_the_drawings_makings_are_the_views() -> void:
 	quad.code = "shader_type canvas_item;\n// a still card's body\n"
 	var quad_body: int = mgr.register_body(quad, ManagerScript.MESH_QUAD)
 	check(_body[0] > 0 and quad_body > 0 and quad_body != _body[0], "a head body and a quad body are numbered")
-	check(not ("spark_motes" in mgr) and not ("light_rows_wanted" in mgr), "the manager holds neither switch")
+	check(not ("spark_motes" in mgr), "the manager holds no switch")
+	check(not ("light_rows_wanted" in view) and not mgr.has_method(&"light_rows") and not view.has_method(&"light_rows"), "no rows kept for a light")
 	view.spark_motes = false
 	for step in 3:
 		_drive(0, step, false)
 		mgr.step(DT)
 	mgr.update_draw(0.5)
 	check(mgr.drawn > 5 and view.spark_birth_count() == 0 and view.tail_rows() == 0, "nothing takes the births: none made, no tail rows")
-	var lit: int = 0
-	for batch in view.batch_count():
-		lit += view.light_count(batch)
-	check_equal(lit, 0, "nobody wants the light rows: none kept")
 	view.spark_motes = true
-	view.light_rows_wanted = true
 	for step in range(3, 6):
 		_drive(0, step, false)
 		mgr.step(DT)
@@ -476,13 +472,12 @@ func test_the_frames_switches_and_the_drawings_makings_are_the_views() -> void:
 	check_equal(view.batch_count(), mgr.batch_count(), "attached, the manager's batches")
 	var same: bool = true
 	for batch in view.batch_count():
-		lit += view.light_count(batch)
-		same = same and view.batch_mesh(batch) == mgr.batch_mesh(batch) and view.light_count(batch) == mgr.light_count(batch) and view.light_rows(batch) == mgr.light_rows(batch)
-	check(same and lit == mgr.drawn, "each batch's mesh and light rows as the manager has them (%d rows, %d shots drawn)" % [lit, mgr.drawn])
+		same = same and view.batch_mesh(batch) == mgr.batch_mesh(batch)
+	check(same, "each batch's mesh as the manager has it")
 	check_equal(view.batch_mesh(ManagerScript.body_batch(_body[0], false)), ManagerScript.MESH_HEAD, "a head body's batch draws heads")
 	check_equal(view.batch_mesh(ManagerScript.body_batch(quad_body, true)), ManagerScript.MESH_QUAD, "a quad body's batch draws quads")
 	mgr.detach_shot_view()
-	check(view.spark_motes and view.light_rows_wanted, "detached, the switches stand")
+	check(view.spark_motes, "detached, the switch stands")
 	var batches: int = view.batch_count()
 	var late := Shader.new()
 	late.code = "shader_type canvas_item;\n// a still card numbered late\n"
@@ -490,15 +485,15 @@ func test_the_frames_switches_and_the_drawings_makings_are_the_views() -> void:
 	check(mgr.batch_count() == batches + 2 and view.batch_count() == batches, "the manager numbers a body: the view counts the copy's batches")
 	check_equal(view.batch_mesh(ManagerScript.body_batch(late_body, false)), ManagerScript.MESH_QUAD, "a batch past the copy's is a quad's, as one unknown is")
 	mgr.update_draw(0.5)
-	lit = 0
+	var drawn: int = 0
 	for batch in view.batch_count():
-		lit += view.light_count(batch)
-	check(lit == mgr.drawn and lit > 0, "a frame drawn from the copy: its light rows by the copy's batches (%d)" % lit)
+		drawn += mgr._draw_out[ManagerScript.DRAW_OUT_FIRST + batch]
+	check(drawn == mgr.drawn and drawn > 0, "a frame drawn from the copy: its rows by the copy's batches (%d)" % drawn)
 	view.copy_from(mgr)
-	check(view.batch_count() == batches + 2 and view.spark_motes and view.light_rows_wanted, "copied: the batches as they are now, the switches as the frame set them")
+	check(view.batch_count() == batches + 2 and view.spark_motes, "copied: the batches as they are now, the switch as the frame set it")
 	check(view.batch_mesh(ManagerScript.body_batch(_body[0], false)) == ManagerScript.MESH_HEAD and view.batch_mesh(ManagerScript.body_batch(quad_body, false)) == ManagerScript.MESH_QUAD and view.batch_mesh(ManagerScript.body_batch(late_body, false)) == ManagerScript.MESH_QUAD, "and each body's mesh from the copy")
 	mgr.attach_shot_view()
-	check(view.spark_motes and view.light_rows_wanted, "attached again, the switches stand")
+	check(view.spark_motes, "attached again, the switch stands")
 
 
 ## A detached copy takes a shot's slots only as far as a shot was ever written (the manager's

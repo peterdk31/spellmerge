@@ -96,7 +96,7 @@ The player colours belong to the players: enemies, props and tiles don't use the
 - Shade with the three shades of the material. The base shade covers most of the shape, the light shade the top-left edge and the shadow shade the bottom-right edge.
 - **No gradients, no dithering for smooth fades, no glow halos.** A glow is one or two flat rings in the light shade.
 - **The exception: spell shots glow.** The shot shaders (`core/projectiles/shot_*.gdshader`: core/README.md, "The shot shaders") add a soft light in the shot's colour round its core and tail. It is the shader's, never baked into an asset.
-- **The world may take light from spells:** shots, blasts, beams and torches light what is round them (`gameplay/feel/spell_light.gd`), in the light's colour and `bands`. Drawn by the game over the art, never baked in; a room's `ambient` only darkens evenly.
+- **The world may take light from spells:** blasts, flashes, cues and torches light what is round them (`gameplay/feel/spell_light.gd`), in the light's colour and `bands`; shots and beams do not (the owner, 2026-12-14: their own glow is their light). Drawn by the game over the art, never baked in; a room's `ambient` only darkens evenly.
 - **The exception: the floor mist is soft.** A room's low mist (`RoomBase.mist`, `gameplay/feel/mist.gd`) alone may be soft and see-through, a world pixel at a time; drawn over the floor and under every body, never baked into art; thin over a fight's middle ("Readability").
 - **No baked drop shadow** under a sprite (it needs partial transparency). The game draws shadows.
 - Never mix shades of different materials on one surface to fake a fourth shade.

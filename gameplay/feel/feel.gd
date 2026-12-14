@@ -560,8 +560,7 @@ var _hit_flash_material: ShaderMaterial = null
 var _beam_unions: Dictionary = {}
 ## Each carrier card's own look as an area of Feel draws it, asked of Spells once and kept
 ## (`_carrier_card_look_of`; docs/milestones/card-looks.md): {Carrier.LOOK_BEAM or LOOK_SWING: {card id:
-## CardLook}}. Beams' and swing trails' materials take its shader; a beam's light its light. Feel
-## reads no card field.
+## CardLook}}. Beams' and swing trails' materials take its shader. Feel reads no card field.
 var _carrier_card_looks: Dictionary = {}
 ## The swings' trails (`swing_trails.gd`, melee I4), drawn from `Spells`' live swings every frame.
 var _swing_trails: SwingTrailsScript = null

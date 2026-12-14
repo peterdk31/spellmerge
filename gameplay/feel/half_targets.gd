@@ -56,7 +56,7 @@ var _places: Array[Vector4] = []
 var _keys: Array[Vector4] = []
 ## The rects that read the targets back (`add_reader`), and whether any was told (false: every view's
 ## target is drawn; true: only for its readers, none drawn once every reader is gone).
-var _readers: Array[CanvasItem] = []
+var _readers: Array[Control] = []
 var _for_readers: bool = false
 
 
@@ -97,10 +97,10 @@ func use_views(views: Array[Viewport]) -> void:
 	_views = views.slice(0, VIEWS_MOST)
 
 
-## `reader` reads the targets back (a rect in the world, a Control or a Node2D with a rect): from now on
+## `reader` reads the targets back (a rect in the world canvas, as the mist's is): from now on
 ## a view's target is drawn only while a reader shown lies in its view (the class doc). Forgotten as it
 ## is freed.
-func add_reader(reader: CanvasItem) -> void:
+func add_reader(reader: Control) -> void:
 	if reader != null and not _readers.has(reader):
 		_readers.append(reader)
 		_for_readers = true
@@ -173,21 +173,15 @@ func _read_in(view: Viewport, shown: Vector2) -> bool:
 	var world: Rect2 = (view.global_canvas_transform * view.canvas_transform).affine_inverse() * Rect2(Vector2.ZERO, shown)
 	var found: bool = false
 	for at in range(_readers.size() - 1, -1, -1):
-		var reader: CanvasItem = _readers[at]
-		if not is_instance_valid(reader):
+		# Read untyped first: a freed reader cannot be put in a typed variable.
+		var held: Variant = _readers[at]
+		if not is_instance_valid(held):
 			_readers.remove_at(at)
-		elif not found and reader.is_visible_in_tree() and _box_of(reader).intersects(world, true):
+			continue
+		var reader := held as Control
+		if not found and reader.is_visible_in_tree() and reader.get_global_rect().intersects(world, true):
 			found = true
 	return found
-
-
-## A reader's box in the world: a Control's rect, else its own place alone.
-static func _box_of(reader: CanvasItem) -> Rect2:
-	var control := reader as Control
-	if control != null:
-		return control.get_global_rect()
-	var node := reader as Node2D
-	return Rect2(node.global_position, Vector2.ZERO) if node != null else Rect2()
 
 
 ## Target `k`'s key handed over when it changed.

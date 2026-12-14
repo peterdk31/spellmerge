@@ -8,7 +8,7 @@ render_mode blend_mix, world_vertex_coords;
 // kind, one row a tuft, its frame a cell of the kind's sheet (`CoverKind.sheet`, frames side by side
 // of `frame_size` along its top, the sheet `sheet_size`), the rows in drawing order (cover.gd). A
 // tuft stands on its foot and sways in a slow wind from it: its tip moves by whole pixels (docs/STYLE.md: pixels are hard), its foot never. The wind rolls across the room as a wave,
-// two slow sines so it never beats in step; its time is Feel's clock (`view_time`), a look's.
+// two slow sines so it never beats in step; its time is Feel's clock (`cover_view_time`), a look's.
 //
 // An animated state (CoverState.animation_frames; docs/STYLE.md, "Smooth") steps each tuft through
 // its frames, side by side in the sheet from its first, from when its cell began to show the state
@@ -47,7 +47,8 @@ uniform vec2 sheet_size = vec2(16.0, 16.0);
 // The sheet's art pixels a world pixel (ArtDetail, core/display/art_detail.gd: 2 for a sheet drawn
 // at 2x detail): its frame is frame_size / art_detail world pixels, its UVs in its own pixels.
 uniform float art_detail = 1.0;
-uniform float view_time = 0.0;
+// Feel's clock, one global uniform for every view (gameplay/feel/cover_clock.gd).
+global uniform float cover_view_time;
 // The bodies bending it (Cover.BODIES at most) and how many there are.
 uniform vec2 bodies[32];
 uniform int body_count = 0;
@@ -95,8 +96,8 @@ void vertex() {
 	if (COLOR.a < 0.5) {
 		VERTEX = vec2(0.0);
 	} else {
-		float wind = 0.7 * sin(view_time * WIND_SLOW - foot.x * ROLL_SLOW + start)
-			+ 0.3 * sin(view_time * WIND_FAST - foot.y * ROLL_FAST + start * 2.0);
+		float wind = 0.7 * sin(cover_view_time * WIND_SLOW - foot.x * ROLL_SLOW + start)
+			+ 0.3 * sin(cover_view_time * WIND_FAST - foot.y * ROLL_FAST + start * 2.0);
 		float tip = 1.0 - corner.y;
 		// Away from the bodies beside it, the nearer the more (at most a full bend).
 		vec2 push = vec2(0.0);
@@ -112,7 +113,7 @@ void vertex() {
 		}
 		float pushed = min(length(push), 1.0) * bend;
 		vec2 lean = pushed > 0.0 ? normalize(push) * pushed * bend_pixels : vec2(0.0);
-		lean += (stir_wake(foot) * STIR_SHOT_PIXELS + stir_blasts_at(foot, view_time) * STIR_BLAST_PIXELS) * bend;
+		lean += (stir_wake(foot) * STIR_SHOT_PIXELS + stir_blasts_at(foot, cover_view_time) * STIR_BLAST_PIXELS) * bend;
 		vec2 times = texelFetch(cell_times, ivec2(floor((foot - cell_origin) / CELL - vec2(0.0, 0.001))), 0).rg;
 		// Animated: its frame now, from when its cell began to show its state.
 		float count = floor(COLOR.g * 255.0 + 0.5);
@@ -120,11 +121,11 @@ void vertex() {
 			float code = floor(COLOR.b * 255.0 + 0.5);
 			float loops = step(128.0, code);
 			float fps = code - 128.0 * loops;
-			float stepped = floor(max(view_time - times.g, 0.0) * fps);
+			float stepped = floor(max(cover_view_time - times.g, 0.0) * fps);
 			frame += loops > 0.5 ? mod(stepped + floor(INSTANCE_CUSTOM.a * 255.0 + 0.5), count) : min(stepped, count - 1.0);
 		}
 		// Walked through lately: flat, then springing back.
-		float since = view_time - times.r;
+		float since = cover_view_time - times.r;
 		float lying = clamp(1.0 - (since - trample_hold) / max(trample_spring, 0.001), 0.0, 1.0) * bend;
 		float lower = abs(lean.y) * 0.5;
 		if (trampled_frame >= 0.0 && lying > 0.5) {

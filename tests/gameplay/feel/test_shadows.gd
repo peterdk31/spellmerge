@@ -565,7 +565,7 @@ func test_a_gone_body_s_shadow_shrinks_away_where_it_was() -> void:
 ## The light blockers and the bodies' shadows that keep each body's fixed facts by node (`BodyFacts`,
 ## the performance pass of 2026-12-14: a prop that blocks light, a body that moves) write what the ones
 ## that ask every node every frame write (`asks_every_frame`), frame after frame: pillars that block,
-## props that do not, walkers moving, a pillar crumbling, a body freed and another made under its id,
+## props that do not, walkers moving, a pillar crumbling, a pillar moved, a body freed and another made under its id,
 ## a walker made mid-run, and a body taken out of the tree and put back.
 func test_the_facts_kept_by_node_draw_as_asking_every_frame() -> void:
 	var blockers: Array[LightBlockersScript] = [LightBlockersScript.new(), LightBlockersScript.new()]
@@ -579,6 +579,9 @@ func test_the_facts_kept_by_node_draw_as_asking_every_frame() -> void:
 	for frame in 90:
 		if frame == 10:
 			pillars[0].health.empty()
+		if frame == 20:
+			# A pillar put elsewhere (a swap, a push): its base and column follow its feet.
+			Actor.set_place_of(pillars[1], Vector2(236.0, 156.0))
 		if frame == 30:
 			# A walker freed and a pillar made under its id: its facts are the new body's.
 			var gone: Actor = walkers.pop_back()

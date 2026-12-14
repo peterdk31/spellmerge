@@ -4,7 +4,7 @@ shader_type canvas_item;
 // A flat cover kind's look (gameplay/feel/cover_flat.gd; the floor's look, docs/milestones/floor-look.md):
 // one sprite a room, its texture (and `cells`) the room's cover grid (a texel a cell,
 // `CoverLayout.CELL` px of the world): red the state the cell shows (its index in its kind's states),
-// green when it began to show it (Feel's clock, `view_time`'s), blue the state it showed before, alpha
+// green when it began to show it (Feel's clock, `cover_view_time`'s), blue the state it showed before, alpha
 // which of its 8 neighbours are drawn (bits NB_*, kept by cover_flat.gd), so a pixel reads one texel but
 // at an inner bend. The
 // sprite is scaled by the cell's side, so UV * the grid's size * CELL * art_detail is the room's art
@@ -73,7 +73,8 @@ const int SURFACE_SCORCH = 6;
 const float ICE_LIT = 0.16;
 const float ICE_BRIGHT = 0.45;
 
-uniform float view_time = 0.0;
+// Feel's clock, one global uniform for every view (gameplay/feel/cover_clock.gd).
+global uniform float cover_view_time;
 // Art pixels a world pixel (ArtDetail, core/display/art_detail.gd: CoverFlat.DETAIL, 2): a cell is
 // 16 world px, 16 * art_detail art px; every shape, detail and step is whole art pixels.
 uniform int art_detail = 1;
@@ -477,7 +478,7 @@ vec4 surface(int s, ivec2 px, int dist, bool low, int frame, int t, int d, vec2 
 	if (kind == SURFACE_OIL) {
 		colour = oil(fills[s], edges[s], glints[s], px, dist, low, t, d);
 	} else if (kind == SURFACE_FIRE) {
-		colour = flames(fills[s], edges[s], glints[s], sparks[s], px, int(floor(view_time * FIRE_FPS)), d);
+		colour = flames(fills[s], edges[s], glints[s], sparks[s], px, int(floor(cover_view_time * FIRE_FPS)), d);
 	} else if (kind == SURFACE_SCORCH) {
 		colour = scorch(fills[s], edges[s], sparks[s], px, frame, d);
 	} else if (kind == 1 || kind == 3) {
@@ -521,7 +522,7 @@ void fragment() {
 	vec2 world = room_origin + (vec2(px) + 0.5) / float(d);
 	vec4 here = texelFetch(cells, cell, 0);
 	int s = int(here.r + 0.5);
-	int t = shimmer ? int(floor(view_time * SHIMMER_FPS)) : 0;
+	int t = shimmer ? int(floor(cover_view_time * SHIMMER_FPS)) : 0;
 	int r = CORNER * d;
 	int nb = int(here.a + 0.5);
 	if (!drawn(s)) {
@@ -538,14 +539,14 @@ void fragment() {
 			int sa = state_of(a);
 			int sb = state_of(b);
 			int sc = state_of(c);
-			if (drawn(sa) && drawn(sb) && drawn(sc) && settled(sa, view_time - a.g) && settled(sb, view_time - b.g) && settled(sc, view_time - c.g)) {
+			if (drawn(sa) && drawn(sb) && drawn(sc) && settled(sa, cover_view_time - a.g) && settled(sb, cover_view_time - b.g) && settled(sc, cover_view_time - c.g)) {
 				ivec2 into = ivec2(sx < 0 ? r : side - r, sy < 0 ? r : side - r);
 				float from_far = length(vec2(f) + 0.5 - vec2(into));
 				if (from_far > float(r)) {
 					bend = true;
 					s = sb;
 					here = b;
-					COLOR = from_far < float(r) + 1.0 ? edges[s] : surface(s, px, int(from_far) - r, sy < 0, frame_of(s, view_time - b.g), t, d, world);
+					COLOR = from_far < float(r) + 1.0 ? edges[s] : surface(s, px, int(from_far) - r, sy < 0, frame_of(s, cover_view_time - b.g), t, d, world);
 				}
 			}
 		}
@@ -555,7 +556,7 @@ void fragment() {
 			if (here.b < -0.5 || was < 0 || was >= STATES || traces[was].a <= 0.0) {
 				discard;
 			}
-			float age = view_time - here.g;
+			float age = cover_view_time - here.g;
 			float seconds = max(surfaces[was].y, 0.25);
 			int step_of = int(floor(age / seconds * 4.0));
 			if (age < 0.0 || step_of >= 4 || int(pixel_hash(px, 21) % 24u) >= 4 - step_of) {
@@ -565,7 +566,7 @@ void fragment() {
 		}
 	} else {
 		bvec4 joined = bvec4((nb & NB_L) == 0, (nb & NB_R) == 0, (nb & NB_U) == 0, (nb & NB_D) == 0);
-		float age = view_time - here.g;
+		float age = cover_view_time - here.g;
 		int frame = frame_of(s, age);
 		bool low = false;
 		int dist = edge_dist(f, side, joined, px, cell, 0, nb, d, low);
@@ -589,7 +590,7 @@ void fragment() {
 				// Steam rises off where the water was.
 				int full = edge_dist(f, side, joined, px, cell, 0, nb, d, under_low);
 				int share = 3 - abs(frame - 1);
-				if (full < 0 || share <= 0 || !wisp(px, shimmer ? int(floor(view_time * WISP_FPS)) : 0, share, d)) {
+				if (full < 0 || share <= 0 || !wisp(px, shimmer ? int(floor(cover_view_time * WISP_FPS)) : 0, share, d)) {
 					discard;
 				}
 				COLOR = sparks[s];
@@ -600,7 +601,7 @@ void fragment() {
 			COLOR = edges[s];
 		} else {
 			COLOR = surface(s, px, dist, low, frame, t, d, world);
-			if (kind == 3 && wisp(px, shimmer ? int(floor(view_time * WISP_FPS)) : 0, max(3 - abs(frame - 1), 0), d)) {
+			if (kind == 3 && wisp(px, shimmer ? int(floor(cover_view_time * WISP_FPS)) : 0, max(3 - abs(frame - 1), 0), d)) {
 				COLOR = sparks[s];
 			}
 		}

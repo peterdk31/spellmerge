@@ -356,3 +356,45 @@ func test_a_secret_room_reached_by_a_rune_is_the_void_until_found() -> void:
 		stages.append(dark.stage_of(1))
 	check_equal(stages.slice(0, 4), [3, 2, 1, 0] as Array[int], "found: it opens from the void a stage a frame (Smooth)")
 	check(not dark.covers_whole(1) and dark.is_dim(1), "then dimmed, as any room not entered")
+
+
+## The dark that looks at no place once every far place is settled (the performance pass of 2026-12-14,
+## `UnseenDark._quiet_turns`) wakes when the rooms are told (`RoomHearing.told`): Feel's dark beside a
+## twin that looks every frame (`asks_every_frame`, its rooms and near places Feel's), both settled over
+## a secret room still the void, then the secret found (a rooms opened told), stand stage for stage as
+## it opens from the void, frame after frame.
+func test_the_settled_dark_wakes_when_the_rooms_are_told() -> void:
+	var map: BiomeMap = BiomeMaps.rune_secret(registry)
+	_start(map)
+	_step()
+	var dark: UnseenDarkScript = _dark()
+	var twin := own(UnseenDarkScript.new()) as UnseenDarkScript
+	root.add_child(twin)
+	twin.pieces = dark.pieces
+	twin.near_places = dark.near_places
+	twin.asks_every_frame = true
+	twin.bind(events)
+	twin._on_rooms_seen(dark.get(&"_seen"), false)
+	var grid: RoomGrid = _grid()
+	var seen := preload("res://gameplay/feel/view_boxes.gd").new()
+	seen.set_one(grid.place_rect(0))
+	var quiet_before_found: bool = false
+	var differing: int = 0
+	for frame in 120:
+		if frame == 40:
+			quiet_before_found = dark.get(&"_quiet_turns") == (1 << dark.near_places.EVERY) - 1
+			flow.locks.open(1, grid)
+			ViewLater.run()
+		dark.near_places.gather(grid, seen)
+		var stood: Array = []
+		for side: UnseenDarkScript in [dark, twin]:
+			side.step(1.0 / 12.0, grid)
+			stood.append([side.stage_of(1), side.covers_whole(1), side.is_dim(1), side.build_of(1)])
+		if stood[0] != stood[1]:
+			check(false, "frame %d: settled %s, every frame %s" % [frame, stood[0], stood[1]])
+			return
+		if frame > 40 and stood[0][0] != 3:
+			differing += 1
+	check(quiet_before_found, "the dark was settled, looking at no place, before the secret was found")
+	check(differing > 0 and not dark.covers_whole(1), "found: it opened from the void (%d frames moving)" % differing)
+	twin.queue_free()

@@ -29,6 +29,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
+const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 const VoidEdgesScript := preload("res://gameplay/feel/void_edges.gd")
 const DT: float = 1.0 / 60.0
 const IMP: StringName = &"ember_imp"
@@ -993,3 +994,55 @@ func test_with_no_wizard_of_this_machine_in_a_place_the_last_places_stay_heard()
 	check(not hearing.is_heard(1), "and the rest still not")
 	hearing.step(null, 0, _grid())
 	check(hearing.is_heard(0), "no actor table: the same")
+
+
+## The rooms' drawings switched by the near places only when something changed (the performance pass
+## of 2026-12-14, `UnseenRooms._settled`) switch nothing a full step would: after every frame's step,
+## a full step of every place (a second step in the frame, which no gather follows; every fifth
+## frame, so the frames between step as they would) finds every place as it stands, while the view stands
+## still, walks over the rooms, goes far and comes back. And a still view's frames walk no place.
+func test_the_rooms_switched_on_change_miss_nothing() -> void:
+	var map: BiomeMap = _start(1)
+	var spectacle: Node = feel.call(&"spectacle")
+	var pool: MotesScript = spectacle.get(&"pool") as MotesScript
+	pool.use_places(_grid())
+	feel.call(&"_step_rooms", 0.0, 1)
+	var rooms: UnseenRoomsScript = feel.call(&"unseen_rooms") as UnseenRoomsScript
+	var dark: UnseenDarkScript = feel.call(&"unseen_dark") as UnseenDarkScript
+	var near: Object = feel.get(&"_near_places")
+	var marks: Object = spectacle.get(&"marks")
+	var cover: Object = feel.get(&"_cover_rooms")
+	var grid: RoomGrid = _grid()
+	var places: int = grid.places()
+	var start: Rect2 = grid.place_rect(0)
+	var seen := ViewBoxesScript.new()
+	var settled: int = 0
+	var switched_off: bool = false
+	for frame in 120:
+		# The view walks away from the start room past where it is shown (MARGIN) but not past where
+		# it is near (NearPlaces.MARGIN, wider): the boxes alone switch it off.
+		var away: float = float(clampi(frame - 20, 0, 60)) / 60.0 * (UnseenRoomsScript.MARGIN + 0.5 * (NearPlacesScript.MARGIN - UnseenRoomsScript.MARGIN))
+		var box := Rect2(start.position - Vector2(320.0 + away, 0.0), Vector2(320.0, 180.0))
+		if frame >= 90 and frame < 100:
+			box.position += Vector2(20000.0, 20000.0)
+		seen.set_one(box)
+		near.call(&"gather", grid, seen)
+		var was_settled: bool = rooms._settled
+		rooms.step(dark, grid, seen, marks, pool.regions, cover)
+		if was_settled and rooms._settled and (frame < 20 or frame > 101):
+			settled += 1
+		if frame % 5 != 4:
+			continue
+		var stood: Array = []
+		for place in places:
+			stood.append(rooms.state_of(place))
+		switched_off = switched_off or (frame < 90 and rooms.is_hidden(0) and near.call(&"is_near", 0))
+		rooms.step(dark, grid, seen, marks, pool.regions, cover)
+		var again: Array = []
+		for place in places:
+			again.append(rooms.state_of(place))
+		if stood != again:
+			check(false, "frame %d: switched on change %s, a full step %s" % [frame, stood, again])
+			return
+	check(settled > 20, "a still view's frames walk no place (%d)" % settled)
+	check(switched_off, "the start room went off as the view walked away within the near margin")

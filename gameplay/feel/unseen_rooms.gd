@@ -77,6 +77,16 @@ var _handed: int = 0
 var near_places: NearPlacesScript = null
 ## The near places' gathers as the last `step` saw them.
 var _gathers_seen: int = -1
+## Settled by the near places (the performance pass of 2026-12-14, "work only on change"): the near
+## places' changes, the views' boxes and the places as the last near step saw them, while nothing
+## else changed since (the dark, the marks, the motes' regions and the cover: `all`). A near step
+## with no place gone far and all of those the same switches nothing, so it is not walked. A test sets
+## `asks_every_frame` to walk it every frame as before.
+var _settled: bool = false
+var _settled_near: int = -1
+var _settled_places: int = -1
+var _settled_boxes: Array[Rect2] = []
+var asks_every_frame: bool = false
 
 
 ## Hear `room_built` on `events` for the rooms' layouts.
@@ -142,8 +152,15 @@ func step(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, marks: 
 	var follows: bool = near_places != null and near_places.gathers == _gathers_seen + 1
 	_gathers_seen = near_places.gathers if near_places != null else 0
 	if follows and not all and grid_places > 0 and near_now.size() == grid_places and _hidden.size() == places:
+		if not asks_every_frame and _settled and near_places.left_count == 0 and near_places.changes == _settled_near and places == _settled_places and _same_boxes(seen):
+			return
 		_step_near(dark, grid, seen, places, grid_places, marks, regions, cover)
+		_settled = true
+		_settled_near = near_places.changes
+		_settled_places = places
+		_keep_boxes(seen)
 		return
+	_settled = false
 	for place in places:
 		_wanted[place] = _want(place, dark, grid, seen, viewed, grid_places, near_now)
 	if _hidden.size() != places:
@@ -156,6 +173,23 @@ func step(dark: UnseenDarkScript, grid: RoomGrid, seen: ViewBoxesScript, marks: 
 	for place in mini(places, _layouts.size()):
 		if place >= near_now.size() or near_now[place] != 0:
 			_fade(place, dark.way_shown(place))
+
+
+## True when `seen` holds the boxes `_keep_boxes` kept.
+func _same_boxes(seen: ViewBoxesScript) -> bool:
+	if seen.count != _settled_boxes.size():
+		return false
+	for k in seen.count:
+		if seen.boxes[k] != _settled_boxes[k]:
+			return false
+	return true
+
+
+## The boxes of `seen` kept for `_same_boxes` (in place: nothing is made once they are as many).
+func _keep_boxes(seen: ViewBoxesScript) -> void:
+	_settled_boxes.resize(seen.count)
+	for k in seen.count:
+		_settled_boxes[k] = seen.boxes[k]
 
 
 ## `step` by the near places (`near_places`, gathered for `grid`'s places): the near ones and those

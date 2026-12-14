@@ -135,6 +135,15 @@ var _stage: PackedInt32Array = PackedInt32Array()
 ## The party's map as told last (`rooms_seen`: by room number, which is its place's), and whether it
 ## was told again after a restore (drawn as it stands at the next step).
 var _seen: PackedByteArray = PackedByteArray()
+## Settled (the performance pass of 2026-12-14, "work only on change"): the far places' turns
+## (`NearPlaces.turn`, a bit each) on which no place was found changing since what the places want
+## last changed (`_quiet_key`: the rooms told and the party's map told, `_seen_told`). With every turn
+## quiet, nothing changes until those do, and `step` looks at no place. A test sets
+## `asks_every_frame` to look every frame as before.
+var _seen_told: int = 0
+var _quiet_key: int = -1
+var _quiet_turns: int = 0
+var asks_every_frame: bool = false
 var _as_stands: bool = false
 var _textures: Array[ImageTexture] = []
 ## The dim's stages' tiles (`dim_texture`: DIM squares on white, multiplied).
@@ -365,6 +374,7 @@ func _cell_stage(place: int, band: int) -> int:
 
 func _on_rooms_seen(seen: PackedByteArray, again: bool) -> void:
 	_seen = seen
+	_seen_told += 1
 	_as_stands = _as_stands or again
 
 
@@ -377,6 +387,7 @@ func step(delta: float, grid: RoomGrid, table: ActorsView = null) -> void:
 	var places: int = grid.places() if grid != null else 0
 	if places != _laid_places or _laid_world != _world_now() or (pieces != null and _laid_joins != pieces.joins_again()):
 		_lay(grid, places)
+		_quiet_turns = 0
 	var again: int = pieces.done_again() if pieces != null else 0
 	if again != _read_again:
 		# Told again after a restore (the rooms opened among them): drawn as it stands.
@@ -384,6 +395,7 @@ func step(delta: float, grid: RoomGrid, table: ActorsView = null) -> void:
 		_as_stands = true
 	if _as_stands:
 		_as_stands = false
+		_quiet_turns = 0
 		for place in _rects.size():
 			_stage[place] = _wanted(place)
 			_build[place] = _build_wanted(place)
@@ -392,7 +404,17 @@ func step(delta: float, grid: RoomGrid, table: ActorsView = null) -> void:
 	if _rects.is_empty():
 		return
 	if near_places != null and near_places.near.size() == _rects.size():
-		_step_near_first(delta)
+		var key: int = (pieces.told() if pieces != null else 0) * 1000003 + _seen_told
+		if key != _quiet_key:
+			_quiet_key = key
+			_quiet_turns = 0
+		if not asks_every_frame and _quiet_turns == (1 << NearPlacesScript.EVERY) - 1:
+			_clock = 0.0
+			return
+		if _step_near_first(delta):
+			_quiet_turns = 0
+		else:
+			_quiet_turns |= 1 << near_places.turn
 		return
 	if not is_moving():
 		_clock = 0.0
@@ -407,8 +429,8 @@ func step(delta: float, grid: RoomGrid, table: ActorsView = null) -> void:
 
 ## `step`'s stages with `near_places`: each far place on its turn a stage on, when it still changes;
 ## the near places at FPS, as every place without it. Walks the near places and a share of the far
-## ones a frame, never every place.
-func _step_near_first(delta: float) -> void:
+## ones a frame, never every place. True when a place looked at still changes.
+func _step_near_first(delta: float) -> bool:
 	var moved: bool = false
 	var near: PackedByteArray = near_places.near
 	for place in range(near_places.turn, _rects.size(), NearPlacesScript.EVERY):
@@ -435,6 +457,7 @@ func _step_near_first(delta: float) -> void:
 			moved = true
 	if moved:
 		_changed()
+	return moved or near_moving
 
 
 ## True while a room's dark or dim still changes, or a secret room's bridge still builds.

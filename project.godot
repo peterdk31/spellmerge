@@ -240,6 +240,10 @@ common/max_physics_steps_per_frame=3
 
 [shader_globals]
 
+cover_view_time={
+"type": "float",
+"value": 0.0
+}
 infusion_tints={
 "type": "sampler2D",
 "value": ""

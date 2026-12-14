@@ -5,9 +5,9 @@ extends "res://tests/support/suite.gd"
 ## kind, the dash's streak, a kind with two motes to pick from, spells' kinds through a cards
 ## lookup, spells of several infusions (each birth in its infusion's colours, or the next in turn),
 ## the enemy ramp and the exact colour, a birth at no point, a frame that runs out of rows,
-## and every "Particle amount". After every frame each array of the two pools (every chunk's rows,
-## the chunks' flags and lives), their counters and their random state, and the settles each mark
-## layer was handed must be equal byte for byte.
+## and every "Particle amount". After every frame the two pools' rows (every chunk's), their
+## counters and their random state, and the settles each mark layer was handed must be equal byte
+## for byte.
 ##
 ## Without the native module the test only says so (SPELLMERGE_NATIVE=required fails it).
 const MotesScript := preload("res://gameplay/feel/mote.gd")
@@ -136,10 +136,6 @@ func _compare(a: MotesScript, b: MotesScript, ma: MarksScript, mb: MarksScript, 
 	if a.get(&"_rng").state != b.get(&"_rng").state:
 		check(false, "%s: the random state differs" % when)
 		same = false
-	for name: StringName in [&"_dirty", &"_until"]:
-		if a.get(name) != b.get(name):
-			check(false, "%s: %s differs" % [when, name])
-			same = false
 	var buffers_a: Array = a.get(&"_buffers")
 	var buffers_b: Array = b.get(&"_buffers")
 	for c in buffers_a.size():

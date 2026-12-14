@@ -25,17 +25,15 @@ extends Node2D
 ## marks) and are named by their row.
 ##
 ## The pool is a ring of `cap` rows (the "Particles" setting, `MoteCap` in core/settings): a new
-## mote takes the next row and overwrites the oldest. The ring is cut into CHUNK-row chunks, one
-## `MultiMeshInstance2D` each (made by `Batches.multimesh()`, so it is never culled; made the first
-## time a mote lands in it). `step` uploads only the chunks written since the last frame, so a
-## burst of 300 motes uploads one or two chunks (64 KB each), never the whole ring; a chunk whose
-## motes are all gone (by the longest life each of its bursts could give) is hidden and costs no
-## vertices.
+## mote takes the next row and overwrites the oldest. The ring is cut into CHUNK-row chunks (made the
+## first time a mote lands in one), and is never drawn itself.
 ##
-## **In a biome the motes are drawn by room** (`use_places`, `regions`, `mote_regions.gd`; the
-## performance pass, the owner's decision of 2026-11-20): the ring's chunks
-## draw nothing, and `step` copies each row written into a chunk of its room's, boxed to the room,
-## so a view draws only the rooms it shows. The ring and what writes it are the same either way. Nothing is allocated while playing, past a chunk's first use. A mote costs the CPU
+## **The motes are drawn by room** (`use_places`, `regions`, `mote_regions.gd`; the performance
+## pass, the owner's decision of 2026-11-20): `step` copies each row written into a chunk of its
+## room's, boxed to the room, so a view draws only the rooms it shows; with no places (the hub, a
+## menu) every mote is a crosser, drawn wherever it is. A chunk draws only its filled rows, and its
+## gone motes' rows are squeezed out (the owner, 2026-12-14), so the motes drawn are about the motes
+## alive: an idle room draws its dust, not the ring. Nothing is allocated while playing, past a chunk's first use. A mote costs the CPU
 ## about 2.3 us in a fight (its share of the shot's shed and its row; P1c, docs/DECISIONS.md), so
 ## at most FRAME_ROWS are written between two steps: a burst past that is cut short, and a shed
 ## once they are used up costs next to nothing (a storm's flood of hits stays within its budget).
@@ -60,7 +58,6 @@ extends Node2D
 
 const SHADER: Shader = preload("res://gameplay/feel/mote.gdshader")
 const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
-const BatchesScript := preload("res://core/projectiles/batches.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const MarksScript := preload("res://gameplay/feel/marks.gd")
@@ -68,7 +65,7 @@ const HitSharesScript := preload("res://gameplay/feel/hit_shares.gd")
 const NativeScript := preload("res://core/native/native.gd")
 const MoteRegionsScript := preload("res://gameplay/feel/mote_regions.gd")
 
-## Rows in a chunk: one batch, uploaded whole when any of its rows is written.
+## Rows in a chunk of the ring (its storage, never drawn: `regions` draws).
 const CHUNK: int = 1024
 ## Floats in a row: the transform (8), the colour (4) and the custom data (4).
 const DRAW_STRIDE: int = 16
@@ -173,10 +170,11 @@ const BIRTH_STRIDE: int = ProjectilesScript.SPARK_BIRTH_STRIDE
 const PAIR_LAYERS: int = 64
 const SETTLE_STRIDE: int = 9
 
-## Uploads of a chunk's buffer since this pool was made, the motes written, the bursts the frame's
-## FRAME_ROWS cut short or left out, the trail births given off, and the settling motes handed to
-## the mark layer and those past the frame's SETTLE_ROWS (for tests and the benchmarks).
-var uploads: int = 0
+## Uploads of a chunk's rows since this pool was made (its regions'), the motes written, the bursts
+## the frame's FRAME_ROWS cut short or left out, the trail births given off, and the settling motes
+## handed to the mark layer and those past the frame's SETTLE_ROWS (for tests and the benchmarks).
+var uploads: int:
+	get = _uploads
 var written: int = 0
 var cut: int = 0
 var births: int = 0
@@ -214,13 +212,8 @@ var _cards: Object = null
 var _look_kinds: Dictionary[int, PackedInt32Array] = {}
 ## The next row a mote takes.
 var _next: int = 0
-## Per chunk: its batch (null until it is first drawn), its rows (empty until its first mote),
-## written since the last upload, and the clock time its last mote is gone by (its birth plus the
-## longest life its burst could give).
-var _nodes: Array[MultiMeshInstance2D] = []
+## Per chunk: its rows (empty until its first mote).
 var _buffers: Array[PackedFloat32Array] = []
-var _dirty: PackedByteArray = PackedByteArray()
-var _until: PackedFloat32Array = PackedFloat32Array()
 ## The clock motes are born on (Feel's, from `step`).
 var _now: float = 0.0
 ## Motes that may still be written before the next step (FRAME_ROWS), the rows of them a burst
@@ -269,9 +262,9 @@ var lit_steps: Vector4 = DEFAULT_LIT_STEPS
 var _mesh: ArrayMesh = null
 var _z: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-## The motes drawn by room while the room grid has places (`use_places`; `mote_regions.gd`): the
-## ring's chunks then draw nothing, and the rows written since the last step (`_serial` past
-## `_handed`) are handed to their rooms' chunks at each step. Read only.
+## The motes drawn by room (`use_places`; `mote_regions.gd`; every mote a crosser while the room
+## grid has no places): the rows written since the last step (`_serial` past `_handed`) are handed to
+## their rooms' chunks at each step. Read only.
 var regions: MoteRegionsScript = null
 var _handed: int = 0
 ## The native kernel (`MoteKernel`, native/README.md): the trails' births written in C++, the same
@@ -322,10 +315,7 @@ func _init(cap: int, z: int, kinds: Array[MoteKind], table: RampTableScript = nu
 	_z = z
 	_rng.seed = 7
 	var chunks: int = ceili(float(_cap) / CHUNK)
-	_nodes.resize(chunks)
 	_buffers.resize(chunks)
-	_dirty.resize(chunks)
-	_until.resize(chunks)
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
 	_mesh = _quad()
@@ -855,9 +845,6 @@ func burst(k: int, at: Vector2, dir: Vector2, count: int, speed: Vector2, spread
 			if _buffers[c].is_empty():
 				_chunk(c)
 			buffer = _buffers[c]
-			_dirty[c] = 1
-			# Shown until its last mote is gone (a life is written a 255th of LIFE_MAX up at most).
-			_until[c] = maxf(_until[c], _now + longest + LIFE_MAX / 255.0)
 		var v: Vector2 = Vector2.from_angle(aim + _rng.randf_range(-half, half)) * _rng.randf_range(speed.x, speed.y)
 		var i: int = (row - c * CHUNK) * DRAW_STRIDE
 		buffer[i + ROW_VX] = v.x
@@ -946,8 +933,9 @@ func close_hit() -> void:
 	_hit_keep = MOMENT_ROWS
 
 
-## Once a frame, at Feel's clock `now`: upload the chunks written since the last step, hide those
-## with nothing alive, and move the shader's clock on. The hits' shares for the next frame are
+## Once a frame, at Feel's clock `now`: hand the rows written since the last step to their rooms'
+## chunks (`regions`, which upload those that changed and hide those with nothing alive), and move
+## the shader's clock on. The hits' shares for the next frame are
 ## planned from this one's (`hit_shares.gd`).
 func step(now: float) -> void:
 	close_hit()
@@ -959,45 +947,20 @@ func step(now: float) -> void:
 	if _marks != null:
 		_marks.forget_settles_before(_serial - _cap)
 	ViewReadersScript.set_uniform(_material, &"sim_time", now)
-	if regions.is_on():
-		# By room: the rows written since the last step handed to their rooms' chunks.
-		var count: int = mini(_serial - _handed, _cap)
-		_handed = _serial
-		if count > 0:
-			regions.hand_out(self, posmod(_next - count, _cap), count, now, _kernel)
-		regions.step(now)
-		return
-	for c in _nodes.size():
-		if _buffers[c].is_empty():
-			continue
-		var node: MultiMeshInstance2D = _nodes[c]
-		if _dirty[c] == 1:
-			_dirty[c] = 0
-			if node == null:
-				node = _ring_node(c)
-			node.multimesh.buffer = _buffers[c]
-			uploads += 1
-			node.visible = true
-		elif node != null and node.visible and now > _until[c]:
-			node.visible = false
+	var count: int = mini(_serial - _handed, _cap)
+	_handed = _serial
+	if count > 0:
+		regions.hand_out(self, posmod(_next - count, _cap), count, now, _kernel)
+	regions.step(now, _kernel)
 
 
 ## The motes drawn by the room they fly in while `grid` (null: none) has places (`regions`, the
-## performance pass: a view draws only the rooms it shows), else by the ring's chunks. Run every
-## frame before `step`; nothing changes while the places are the same. A change hands every row
-## of the ring out again (or shows the ring's chunks again) at the next step.
+## performance pass: a view draws only the rooms it shows), else all as crossers. Run every frame
+## before `step`; nothing changes while the places are the same. A change hands every row of the
+## ring out again at the next step.
 func use_places(grid: RoomGrid) -> void:
-	if not regions.fit(grid):
-		return
-	if regions.is_on():
+	if regions.fit(grid):
 		_handed = _serial - mini(_serial, _cap)
-		for node in _nodes:
-			if node != null:
-				node.visible = false
-	else:
-		for c in _nodes.size():
-			if not _buffers[c].is_empty() and _now <= _until[c]:
-				_dirty[c] = 1
 
 
 ## A shader parameter of the motes' material (for tests).
@@ -1020,23 +983,26 @@ func clock() -> float:
 	return _now
 
 
-## The ring's chunks with rows made; with `regions` on, the rooms' chunks drawn now.
+## The rooms' chunks made, and those drawn now (`regions`).
 func chunks_made() -> int:
-	var made: int = 0
-	for buffer in _buffers:
-		if not buffer.is_empty():
-			made += 1
-	return made
+	return regions.chunks_made()
 
 
 func chunks_shown() -> int:
-	if regions.is_on():
-		return regions.chunks_shown()
-	var shown: int = 0
-	for node in _nodes:
-		if node != null and node.visible:
-			shown += 1
-	return shown
+	return regions.chunks_shown()
+
+
+func _uploads() -> int:
+	return regions.uploads
+
+
+## The rows drawn now, and of them those whose mote is alive at the clock time `now` (`regions`).
+func rows_drawn() -> int:
+	return regions.rows_drawn()
+
+
+func rows_alive(now: float) -> int:
+	return regions.rows_alive(now)
 
 
 ## The row the next mote takes.
@@ -1253,26 +1219,6 @@ func _chunk(c: int) -> PackedFloat32Array:
 		buffer.resize(mini(CHUNK, _cap - c * CHUNK) * DRAW_STRIDE)
 		_buffers[c] = buffer
 	return _buffers[c]
-
-
-## Chunk `c`'s batch, made the first time it is drawn (by the ring: no places).
-func _ring_node(c: int) -> MultiMeshInstance2D:
-	if _nodes[c] == null:
-		var multimesh: MultiMesh = BatchesScript.multimesh()
-		multimesh.use_colors = true
-		multimesh.use_custom_data = true
-		multimesh.mesh = _mesh
-		multimesh.instance_count = mini(CHUNK, _cap - c * CHUNK)
-		var node := MultiMeshInstance2D.new()
-		node.multimesh = multimesh
-		# Its material before it is in the tree, so the light finds it a reader (`ViewReaders.take`).
-		node.material = _material
-		node.top_level = true
-		node.z_index = _z
-		node.visible = false
-		add_child(node)
-		_nodes[c] = node
-	return _nodes[c]
 
 
 ## One quad: the shader places its corners (a vertex's UV is its corner).

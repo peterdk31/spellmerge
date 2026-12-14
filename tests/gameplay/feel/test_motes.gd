@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
-## Motes (gameplay/feel/mote.gd; docs/milestones/spell-spectacle.md, P1a): a ring of rows cut into
-## chunked batches. The ring wraps with nothing allocated and overwrites the oldest row; only the
-## chunks written in a frame upload, a frame writes at most FRAME_ROWS, and a chunk with nothing
-## alive is hidden. Kinds are data (`MoteKind`, content/motes) whose numbers the shader is handed,
+## Motes (gameplay/feel/mote.gd; docs/milestones/spell-spectacle.md, P1a): a ring of rows, drawn
+## by the rooms' chunks (`MoteRegions`). The ring wraps with nothing allocated and overwrites the
+## oldest row; only the chunks written in a frame upload, a frame writes at most FRAME_ROWS, a chunk
+## with nothing alive is hidden, and an idle room draws about its motes alive, not the ring. Kinds are data (`MoteKind`, content/motes) whose numbers the shader is handed,
 ## a shot sheds the kinds of its cards' look layers in its own ramp, and other colours (a room's
 ## walls, sampled from its art) go through the ramp table. `mote_land` is where the flight comes
 ## to rest. In Feel, a wall hit sheds the shot's motes and the wall's; with the "Particles"
@@ -11,6 +11,7 @@ extends "res://tests/support/suite.gd"
 # unit-test-heavy
 
 const MotesScript := preload("res://gameplay/feel/mote.gd")
+const MoteRegionsScript := preload("res://gameplay/feel/mote_regions.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
@@ -104,15 +105,19 @@ func _kinds_of_rows(motes: MotesScript, from: int, to: int) -> Array[StringName]
 
 func test_the_ring_wraps_with_nothing_allocated() -> void:
 	var motes: MotesScript = _pool(2048)
-	# Every chunk's batch is made the first time a mote lands in it.
+	# A batch is made the first time a chunk is needed: 2,048 motes alive fill four of 512 rows.
 	_fill(motes, 2048)
-	check_equal(motes.chunks_made(), 2, "both chunks made")
-	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	check_equal(motes.chunks_made(), 4, "four chunks made")
+	# A while of play makes the chunks its motes need; then no more are made.
 	for n in 100:
 		motes.burst(1, Vector2(float(n), 0.0), Vector2.ZERO, 100, Vector2(10.0, 50.0), 360.0, Vector2(0.0, 20.0), Vector2(0.2, 1.0), 2, Color("e0592f"))
 		motes.step(float(n) * 0.016)
+	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	for n in 100:
+		motes.burst(1, Vector2(float(n), 0.0), Vector2.ZERO, 100, Vector2(10.0, 50.0), 360.0, Vector2(0.0, 20.0), Vector2(0.2, 1.0), 2, Color("e0592f"))
+		motes.step(1.6 + float(n) * 0.016)
 	check_equal(Performance.get_monitor(Performance.OBJECT_COUNT), objects, "10,000 more motes make no object")
-	check_equal(motes.next_row(), (2048 + 10000) % 2048, "the ring wrapped")
+	check_equal(motes.next_row(), (2048 + 20000) % 2048, "the ring wrapped")
 
 
 func test_writing_past_the_cap_overwrites_the_oldest_row() -> void:
@@ -126,6 +131,34 @@ func test_writing_past_the_cap_overwrites_the_oldest_row() -> void:
 	var at: Vector3 = motes.mote_at(0, 0.0)
 	check(Vector2(at.x, at.y).is_equal_approx(Vector2(500.0, 304.0)), "the oldest row is the newest mote now (its ground point 4 px below where it shows), got %s" % at)
 	check_equal(motes.mote_at(1, 0.0).x, 0.0, "the next row is still the old mote")
+
+
+## The owner, 2026-12-14 (the web's frame in the hub): the idle hub drew its ring's chunks whole,
+## 3,072 mote rows (6,144 primitives, most of the frame's) for 1,757 motes alive. A room's dust given
+## off all the time (lives of 3 to 4 s), with a cast's sparks now and then: the rows drawn stay near
+## the motes alive (a chunk keeps less than a quarter of its rows gone, so at most a third more,
+## and what dies between two looks), never a chunk of the ring's.
+func test_an_idle_room_draws_about_its_motes_alive() -> void:
+	var motes: MotesScript = _pool(MoteCap.DEFAULT_WEB)
+	var now: float = 0.0
+	var most: int = 0
+	for frame in 900:
+		now = float(frame) / 60.0
+		motes.burst(0, Vector2(float(frame % 320), 0.0), Vector2.UP, 5, Vector2(5.0, 20.0), 360.0, Vector2(0.0, 10.0), Vector2(3.0, 4.0), 0, Color.WHITE)
+		if frame % 90 == 0:
+			motes.burst(2, Vector2(100.0, 50.0), Vector2.RIGHT, 120, Vector2(30.0, 90.0), 120.0, Vector2(10.0, 40.0), Vector2(0.2, 0.6), 0, Color.WHITE)
+		motes.step(now)
+		if frame >= 300 and frame % 15 == 0:
+			var alive: int = motes.rows_alive(now)
+			var drawn: int = motes.rows_drawn()
+			# A look every SQUEEZE_EVERY s: what dies between two looks, here 5 a frame.
+			var slack: int = ceili(MoteRegionsScript.SQUEEZE_EVERY * 60.0) * 5
+			var share: int = MoteRegionsScript.SQUEEZE_SHARE
+			if drawn * (share - 1) > alive * share + slack * (share - 1):
+				check(false, "frame %d: %d rows drawn for %d motes alive" % [frame, drawn, alive])
+				return
+			most = maxi(most, drawn)
+	check(most < 2 * MotesScript.CHUNK, "at most %d rows drawn of the ring's %d (its chunks whole drew 3,072)" % [most, motes.cap()])
 
 
 func test_only_the_chunks_written_upload() -> void:
@@ -143,7 +176,7 @@ func test_only_the_chunks_written_upload() -> void:
 	motes.burst(0, Vector2.ZERO, Vector2.UP, 200, Vector2(10.0, 50.0), 360.0, Vector2(0.0, 20.0), Vector2(1.0, 2.0), 0, Color.WHITE)
 	motes.step(0.064)
 	check_equal(motes.uploads - before, 2, "a burst across a chunk's end uploads both chunks")
-	check_equal(motes.chunks_made(), 2, "two of the eight chunks made")
+	check_equal(motes.chunks_made(), 3, "three chunks of 512 made for the 1,100 motes alive")
 
 
 func test_a_frame_writes_at_most_its_rows() -> void:

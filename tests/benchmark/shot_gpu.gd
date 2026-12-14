@@ -395,7 +395,7 @@ func _mote_scene(scene: Dictionary) -> void:
 			motes.step(now)
 		await process_frame
 		times.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
-	var vertices: int = (motes.chunks_shown() * MotesScript.CHUNK * 4) if motes != null else 0
+	var vertices: int = (motes.rows_drawn() * 4) if motes != null else 0
 	if motes != null:
 		motes.free()
 	times = times.slice(_timed / 4)

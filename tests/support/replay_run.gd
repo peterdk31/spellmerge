@@ -44,6 +44,8 @@ const PinnedRun := preload("res://bench/pinned_run.gd")
 ## The tick the scripted run's "HUD" rebuilds staff 0 (a command), mid-run while the wizard stands:
 ## a downed body's requests are refused (items I7b), so `record` says so if the wizard is down at
 ## this tick.
+## The ticks named here (REBUILD_AT, PAUSE_AT, RESUME_AT) are at 60 ticks a second; a run at
+## another rate (`SPELLMERGE_SIM_RATE=30`) reads them at its rate (`Tick.at_rate`).
 const REBUILD_AT: int = 145
 const REBUILT: Array[StringName] = [&"triple", &"fire", &"bolt"]
 ## The ticks the scripted run's pause menu opens and closes (the command `pause_requested`): the game
@@ -261,11 +263,11 @@ func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay
 				at_snapshot.call()
 		if at_tick.is_valid():
 			at_tick.call(i, events)
-		if scripted > 0 and i == REBUILD_AT and not at_tick.is_valid():
+		if scripted > 0 and i == TickScript.at_rate(REBUILD_AT) and not at_tick.is_valid():
 			# As the radial builder sends it: applied at the next tick's start, and recorded there.
 			var standing: Actor = _flow.call("get_wizard", bots) as Actor
 			if standing != null and standing.is_down():
-				problems.append("%s: the scripted wizard is down at the rebuild (tick %d): move REBUILD_AT" % [start, REBUILD_AT])
+				problems.append("%s: the scripted wizard is down at the rebuild (tick %d): move REBUILD_AT" % [start, TickScript.at_rate(REBUILD_AT)])
 			if start == &"hub_requested":
 				# The hub's bag is Play's: the cheat code gives every card first (owner, 2026-11-19),
 				# a command of its own on the same tick, applied before the rebuild.
@@ -290,15 +292,15 @@ func record(start: StringName, bots: int, scripted: int, into: Desync) -> Replay
 			events.emit_signal("shot_cap_requested", 0, cap_request.y)
 		if i == hit_stop_request.x:
 			events.emit_signal("hit_stop_requested", 0, hit_stop_request.y)
-		if scripted > 0 and i == PAUSE_AT:
+		if scripted > 0 and i == TickScript.at_rate(PAUSE_AT):
 			events.emit_signal("pause_requested", bots, 1)
-		if scripted > 0 and i == RESUME_AT:
+		if scripted > 0 and i == TickScript.at_rate(RESUME_AT):
 			events.emit_signal("pause_requested", bots, 0)
 		if scripted > 0:
 			_check_stopped(start + " recorded", i)
 	replay = _frames.call("stop_recording")
 	# The hub's bag holds every card once the cheat code is typed; Play's only its own.
-	if scripted > 0 and ticks > REBUILD_AT + 1 and takes_premade:
+	if scripted > 0 and ticks > TickScript.at_rate(REBUILD_AT) + 1 and takes_premade:
 		var wizard: Actor = _flow.call("get_wizard", bots) as Actor
 		if wizard == null or wizard.caster.cards_of(0).slice(0, REBUILT.size()) != REBUILT:
 			problems.append("%s: the rebuild did not apply in the recorded run" % start)
@@ -462,10 +464,10 @@ func resume(replay: Replay, from: Snapshot, tick: int, bots: int, into: Desync) 
 ## A tick inside the scripted pause stands stopped by the menu, and none outside it does (the
 ## commands apply at the next tick's start).
 func _check_stopped(run: String, i: int) -> void:
-	if i < PAUSE_AT + 2 or (i > RESUME_AT and i < RESUME_AT + 2):
+	if i < TickScript.at_rate(PAUSE_AT) + 2 or (i > TickScript.at_rate(RESUME_AT) and i < TickScript.at_rate(RESUME_AT) + 2):
 		return
 	var game: Sim = (_root.get_node("Tick") as TickScript).sim
-	var inside: bool = i > PAUSE_AT and i <= RESUME_AT
+	var inside: bool = i > TickScript.at_rate(PAUSE_AT) and i <= TickScript.at_rate(RESUME_AT)
 	if CoopScript.menu_stops(game) != inside:
 		problems.append("%s: tick %d %s by the pause menu" % [run, i, "is not stopped" if inside else "is stopped"])
 

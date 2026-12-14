@@ -59,6 +59,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	_stop_watching()
+	DetachedViews.back_rows = false
 	# Before the fresh game: it is made as the run asks.
 	DetachedViews.on = _run_on
 	SimDoors.told = Callable()
@@ -131,6 +132,24 @@ func test_the_recorded_game_detached_computes_the_same_and_its_views_answer_as_t
 	check(replays.problems.is_empty(), "the replays played out: %s" % ", ".join(replays.problems))
 	check_equal(Desync.first_parting(recorded, detached), -1, "the detached run's state hash equals the attached one's at every tick (the first tick that parts)")
 	_hold_views(GAME)
+
+
+## The same with the bodies' rows written at the steps' end into their back rows and swapped in at
+## the close (perf plan T4-11l, the threaded mode's way, here on one thread): every frame's rows still
+## answer as the simulation does, and the game computes the same.
+func test_the_recorded_game_with_back_rows_answers_as_the_simulation() -> void:
+	var recorded := Desync.new()
+	var replay: Replay = await replays.record(&"play_requested", 2, 0, recorded)
+	check(replay != null, "recorded")
+	DetachedViews.back_rows = true
+	_watch(true)
+	var detached := Desync.new()
+	await replays.play(replay, 2, detached)
+	_stop_watching()
+	check(game_tick().rows_on_steps, "the game's rows were written into their back rows")
+	check(replays.problems.is_empty(), "the replays played out: %s" % ", ".join(replays.problems))
+	check_equal(Desync.first_parting(recorded, detached), -1, "the back rows' run's state hash equals the attached one's at every tick (the first tick that parts)")
+	_hold_views(GAME + " (back rows)")
 
 
 func test_the_four_bot_recording_detached_computes_the_same_and_its_views_answer_as_the_simulation() -> void:

@@ -81,6 +81,8 @@ func test_the_apply_rect_reads_the_factor_back_whole() -> void:
 	for k in HalfTargetsScript.VIEWS_MOST:
 		check(apply.contains("global uniform sampler2D %s : filter_nearest, repeat_disable;" % LightTargetsScript.TEXTURES[k]), "view %d's target read whole" % k)
 	check(not apply.contains("light_factor("), "the factor is not worked out here")
+	check(apply.contains("ivec2 texel = clamp(ivec2(floor(half_px + at.xy)), ivec2(0), ivec2(round(1.0 / max(at.zw, vec2(1.0e-6)))) - ivec2(1));"), "a texel fetched, kept inside the target (the renderers' rule)")
+	check(not apply.contains("textureLod("), "fetched, not sampled (a sampled read cost about 30 ms a frame on the web's software renderer)")
 	var factor: String = LightTargetsScript.FACTOR_SHADER.code
 	check(factor.contains("half_target_view_of(CANVAS_MATRIX, light_target_key_0, light_target_key_1, light_target_key_2, light_target_key_3)"), "the factor reads the grid of its target's view")
 	check(factor.contains("light_factor(grid_light_in(factor_grid_at, factor_grid_cells, at), at, unchanged)"), "worked out from the grid where it is drawn")

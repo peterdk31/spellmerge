@@ -11,9 +11,11 @@ render_mode blend_mul;
 //
 // The factor is worked out at half the picture's resolution each way, into the target of the view
 // this is drawn in (light_factor.gdshader, light_targets.gd; the owner's choice of 2026-12-14, after
-// the drawing audit, #1315), and only read back here, whole (nearest): a texel lights a 2x2 block of
-// pixels, on texels fixed to the world. The view is told as the light's readers tell theirs
-// (light_views.gdshaderinc's `light_view_of`), once a vertex.
+// the drawing audit, #1315), and only read back here, whole: a texel lights a 2x2 block of pixels, on
+// texels fixed to the world. It is read by `texelFetch`, kept inside the target, not through a sampler:
+// on the web's software renderer a sampled read of the whole picture cost about 30 ms a frame, a fetch
+// about 4. The view is told as the light's readers tell theirs (light_views.gdshaderinc's
+// `light_view_of`), once a vertex.
 //
 // It multiplies by blending (dst x src), not by reading the screen (the owner, 2026-12-14: the read
 // cost 3-6 ms a frame on the web's software GL): the factor is clamped to 1 a channel, so a light
@@ -45,15 +47,27 @@ void vertex() {
 void fragment() {
 	// The picture's pixel at half the resolution, in the view's target.
 	vec2 half_px = 0.5 * SCREEN_UV / SCREEN_PIXEL_SIZE;
+	vec4 at;
+	if (light_view == 0) {
+		at = light_target_at_0;
+	} else if (light_view == 1) {
+		at = light_target_at_1;
+	} else if (light_view == 2) {
+		at = light_target_at_2;
+	} else {
+		at = light_target_at_3;
+	}
+	// The texel the pixel falls in, kept inside the target (a whole texel: read as it is, no filter).
+	ivec2 texel = clamp(ivec2(floor(half_px + at.xy)), ivec2(0), ivec2(round(1.0 / max(at.zw, vec2(1.0e-6)))) - ivec2(1));
 	vec4 worked;
 	if (light_view == 0) {
-		worked = textureLod(light_target_0, (half_px + light_target_at_0.xy) * light_target_at_0.zw, 0.0);
+		worked = texelFetch(light_target_0, texel, 0);
 	} else if (light_view == 1) {
-		worked = textureLod(light_target_1, (half_px + light_target_at_1.xy) * light_target_at_1.zw, 0.0);
+		worked = texelFetch(light_target_1, texel, 0);
 	} else if (light_view == 2) {
-		worked = textureLod(light_target_2, (half_px + light_target_at_2.xy) * light_target_at_2.zw, 0.0);
+		worked = texelFetch(light_target_2, texel, 0);
 	} else {
-		worked = textureLod(light_target_3, (half_px + light_target_at_3.xy) * light_target_at_3.zw, 0.0);
+		worked = texelFetch(light_target_3, texel, 0);
 	}
 	vec3 factor = worked.rgb;
 	// Nothing drawn where the factor is 1 every channel (no dark, or a light that would only brighten),

@@ -872,7 +872,7 @@ func _report_tick_parts(label: String) -> void:
 	# The main thread's own parts of a tick (perf plan T4-11j): its open, and in the threaded mode its
 	# wait for the steps that ran beside the frame (`--sim-thread`).
 	var thread: TickThread = tick.thread
-	print("BENCH: stress %s the main thread (ms a tick): open %.3f, wait for the steps %.3f; %s" % [label, float(tick.open_usec) / ticks / 1000.0, float(tick.wait_usec) / ticks / 1000.0, ("threaded: %d ticks handed, %d drawn frames beside open steps, %d asks served" % [thread.handed, tick.frames_beside, thread.asked]) if tick.threaded and thread != null else "one thread"])
+	print("BENCH: stress %s the main thread (ms a tick): open %.3f, wait for the steps %.3f; %s" % [label, float(tick.open_usec) / ticks / 1000.0, float(tick.wait_usec) / ticks / 1000.0, ("threaded: %d ticks handed, %d drawn frames beside open steps, %d asks served; the bodies' back rows %.3f on the tick's thread" % [thread.handed, tick.frames_beside, thread.asked, float(tick.back_rows_usec) / ticks / 1000.0]) if tick.threaded and thread != null else "one thread"])
 	if tick.ticked.is_connected(_add_projectile_parts):
 		tick.ticked.disconnect(_add_projectile_parts)
 	var prof: PackedInt64Array = _projectile_sums

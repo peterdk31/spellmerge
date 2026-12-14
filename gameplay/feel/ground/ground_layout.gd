@@ -167,11 +167,25 @@ func _drawing_ready(room: RoomBase, mirror: Vector2i, key: String) -> bool:
 	return not prepare(room, mirror, key)
 
 
-## Draw and bake `layout_root` as `later` reaches it (gone by then: nothing).
+## Draw `layout_root` as `later` reaches it, and bake it in a later frame (`_bake_later`; gone by then:
+## nothing).
 func _lay_later(room: RoomBase, layout_root: Variant) -> void:
 	if not is_instance_valid(layout_root):
 		return
 	lay(room, layout_root as Node)
+	if later == null:
+		_bake_later(room, layout_root)
+	else:
+		# A job handed over by a job waits for the next frame (`LaidLooks`): the floor's textures put on
+		# in this one, its bake's viewport made in that one (the room-load hitches of 2026-12-14: on the
+		# web each took 2 to 14 ms of the game's thread, together up to 20).
+		later.want(box_of(layout_root as Node), _bake_later.bind(room, layout_root))
+
+
+## Bake `layout_root`'s floor, drawn by `_lay_later` (gone by then: nothing).
+func _bake_later(room: RoomBase, layout_root: Variant) -> void:
+	if not is_instance_valid(layout_root):
+		return
 	_baked(room, layout_root as Node, bake.bake(layout_root as Node))
 
 
@@ -272,7 +286,8 @@ func _bake_again(at: int) -> void:
 	later.want(_piece_boxes[at], _lay_again.bind(root), _drawing_ready.bind(room, mirror, key))
 
 
-## A let-go piece's floor drawn again and baked (as `later` reaches it; gone by then: nothing).
+## A let-go piece's floor drawn again (as `later` reaches it; gone by then: nothing), and baked in a
+## later frame (`_bake_again_later`), as `_lay_later` does.
 func _lay_again(root: Variant) -> void:
 	if not is_instance_valid(root):
 		return
@@ -280,6 +295,19 @@ func _lay_again(root: Variant) -> void:
 	if at < 0 or _piece_state[at] != PIECE_COMING:
 		return
 	lay(_piece_rooms[at], root as Node, true)
+	if later == null:
+		_bake_again_later(root)
+	else:
+		later.want(_piece_boxes[at], _bake_again_later.bind(root))
+
+
+## A let-go piece's floor, drawn again by `_lay_again`, baked (gone or let go again by then: nothing).
+func _bake_again_later(root: Variant) -> void:
+	if not is_instance_valid(root):
+		return
+	var at: int = _pieces.find(root)
+	if at < 0 or _piece_state[at] != PIECE_COMING:
+		return
 	if bake.bake(root as Node) == null:
 		# Not bakeable now: its layers draw it, as an unbaked floor does; no longer kept near.
 		_forget_piece(at)

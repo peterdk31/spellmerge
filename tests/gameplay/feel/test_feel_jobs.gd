@@ -60,7 +60,7 @@ func test_threads_by_default_wherever_the_build_has_them_the_web_too() -> void:
 	if not OS.has_feature("threads"):
 		check(not FeelJobsScript.default_threaded(), "no threads by default")
 	else:
-		check(FeelJobsScript.default_threaded() == (OS.get_processor_count() >= FeelJobsScript.CORES_FOR_THREADS), "threads by default on a machine of enough cores, the web's too")
+		check(FeelJobsScript.default_threaded() == (OS.has_feature("web") or OS.get_processor_count() >= FeelJobsScript.CORES_FOR_THREADS), "threads by default on a machine of enough cores, and on the web")
 	var source: String = FileAccess.get_file_as_string("res://gameplay/feel/feel_jobs.gd")
 	check(not source.contains("not OS.has_feature(\"web\")"), "the web is not left out")
 
@@ -73,6 +73,15 @@ func test_threads_by_default_only_with_four_cores_or_more() -> void:
 	for cores in [4, 6, 16]:
 		check(FeelJobsScript.threads_by_default(true, cores), "threads by default on %d cores" % cores)
 	check(not FeelJobsScript.threads_by_default(false, 16), "none where the build has no threads, whatever the cores")
+
+
+func test_threads_by_default_on_the_web_whatever_cores_it_says() -> void:
+	# The engine's web build says at most 2 cores on any machine (the room-load hitches of 2026-12-14:
+	# under the cores' rule no web build ever drew a room's ground ahead), so the threaded web takes
+	# its threads (#998) without that rule; a web build without threads still has none.
+	for cores in [1, 2, 8]:
+		check(FeelJobsScript.threads_by_default(true, cores, true), "the threaded web has threads saying %d cores" % cores)
+	check(not FeelJobsScript.threads_by_default(false, 2, true), "a web build without threads has none")
 
 
 ## A grid over three views (the third over the first's middle) with tints and boxes, as the light

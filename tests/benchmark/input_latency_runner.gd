@@ -68,7 +68,7 @@ func _ready() -> void:
 	for p in _presses:
 		# Stand still, then press at a random moment inside a frame.
 		_source.pressing = false
-		for i in 30:
+		for i in 30 + dice.randi_range(0, 3):
 			await get_tree().process_frame
 		OS.delay_usec(dice.randi_range(0, int(1000000.0 / float(fps)) - 2000))
 		var places: PackedVector2Array = _wizard.actors.view.places
@@ -88,7 +88,7 @@ func _ready() -> void:
 			sim_ms.append(_sim_ms)
 		_source.right = not _source.right
 	_source.pressing = false
-	print("BENCH: input latency %d ticks/s, frame cap %d fps, %d presses: to the drawn place %s | to the sim place %s" % [TickScript.rate, fps, drawn_ms.size(), _stats(drawn_ms), _stats(sim_ms)])
+	print("BENCH: input latency %d ticks/s (engine %d physics steps/s), frame cap %d fps, %d presses: to the drawn place %s | to the sim place %s" % [TickScript.rate, Engine.physics_ticks_per_second, fps, drawn_ms.size(), _stats(drawn_ms), _stats(sim_ms)])
 	bot.leave()
 	get_tree().quit(0 if drawn_ms.size() > _presses / 2 else 1)
 

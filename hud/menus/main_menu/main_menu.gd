@@ -84,6 +84,12 @@ const ONLINE_NODE: String = "OnlineRunner"
 const BENCHMARK_ARGUMENT: String = "--benchmark"
 const BENCHMARK_RUNNER: String = "res://bench/benchmark.gd"
 const BENCHMARK_NODE: String = "Benchmark"
+## How evenly the picture moves (`--pacing`, bench/frame_pacing_runner.gd; the owner, 2026-12-14, on
+## frame pacing): the hub and a run's room on the real clock, a wizard walking, `BENCH: pacing` lines;
+## in every build (bench/ is exported), so the web's is measured in a browser (tools/web_profile.py).
+const PACING_ARGUMENT: String = "--pacing"
+const PACING_RUNNER: String = "res://bench/frame_pacing_runner.gd"
+const PACING_NODE: String = "FramePacing"
 ## Whether `--benchmark` has started its run in this process: its results screen brings this menu
 ## back, which must not start it again (the other runners quit the game at their end).
 static var _benchmark_argument_used: bool = false
@@ -201,6 +207,7 @@ func _ready() -> void:
 	_start_runner(args, SPLIT_VIEWS_ARGUMENT, SPLIT_VIEWS_NODE)
 	_start_replay_hashes(args)
 	_start_runner(args, ONLINE_ARGUMENT, ONLINE_NODE)
+	_start_runner(args, PACING_ARGUMENT, PACING_NODE)
 	_start_benchmark(args)
 
 
@@ -309,6 +316,9 @@ func _runner_script(node_name: String) -> GDScript:
 		BENCHMARK_NODE:
 			if ResourceLoader.exists(BENCHMARK_RUNNER):
 				return load("res://bench/benchmark.gd") as GDScript
+		PACING_NODE:
+			if ResourceLoader.exists(PACING_RUNNER):
+				return load("res://bench/frame_pacing_runner.gd") as GDScript
 	return null
 
 

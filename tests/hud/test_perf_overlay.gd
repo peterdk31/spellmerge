@@ -60,3 +60,41 @@ func test_the_readout_has_every_number() -> void:
 	var text: String = (overlay.get_node("Root").get_child(1) as Label).text
 	check(text.contains("1  on   Light"), "the first part's line: %s" % text)
 	check(text.contains("sim "), "the measure's time")
+
+
+func test_the_frame_graph_keeps_each_frames_ms_and_ticks() -> void:
+	var overlay := _overlay(_view())
+	overlay.set_shown(true)
+	var graph: Control = overlay.get_node("Root/FrameGraph")
+	check(graph != null, "the graph is under the readout")
+	graph.call(&"clear")
+	graph.call(&"add", 16.7, 1)
+	graph.call(&"add", 33.0, 2)
+	graph.call(&"add", 8.0, 0)
+	graph.call(&"add", 50.0, 5)
+	check_equal(int(graph.get(&"held")), 4, "four frames held")
+	check_equal(float(graph.call(&"share", 1)), 0.25, "a quarter ran one tick")
+	check_equal(float(graph.call(&"share", 3)), 0.25, "and a quarter three or more")
+	for i in 200:
+		graph.call(&"add", 16.7, 1)
+	check_equal(int(graph.get(&"held")), 120, "it keeps the last 120 frames")
+	check_equal(float(graph.call(&"share", 1)), 1.0, "every one of them one tick")
+	overlay.read_window()
+	for key: StringName in [&"steps_0", &"steps_1", &"steps_2", &"steps_3"]:
+		check(overlay.readout.has(key), "the readout has %s" % key)
+	var text: String = (overlay.get_node("Root").get_child(1) as Label).text
+	check(text.contains("ticks a frame 0: "), "the readout's ticks line: %s" % text)
+
+
+func test_f4_switches_bodies_drawn_between_ticks_while_shown() -> void:
+	var overlay := _overlay(_view())
+	DrawnPlaces.between = true
+	check(not overlay.press(KEY_F4), "F4 is the game's while hidden")
+	check(DrawnPlaces.between, "and switches nothing")
+	overlay.set_shown(true)
+	check(overlay.press(KEY_F4), "F4 is the overlay's while shown")
+	check(not DrawnPlaces.between, "bodies drawn at their last tick")
+	var caption: String = String(overlay.get_node("Root/FrameGraph").get(&"caption"))
+	check(caption.contains("F4  OFF  bodies drawn between ticks"), "the graph's caption says so: %s" % caption)
+	check(overlay.press(KEY_F4), "F4 again")
+	check(DrawnPlaces.between, "between ticks again")

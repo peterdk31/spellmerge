@@ -191,6 +191,9 @@ var wait_usec: int = 0
 var looks_per_frame: bool = true
 ## The open actor ids for `_process` (reused).
 var _view_ids: PackedInt32Array = PackedInt32Array()
+## True inside the engine's physics step (`_physics_process`): a close there turns the drawn places
+## at the fraction's start; one outside holds them (`_turn_drawn`).
+var _in_physics: bool = false
 ## The waited mode (the class doc): each tick's steps run on the tick's own thread while the main
 ## thread waits. A test sets it; where the thread cannot be made (a build without threads, a web
 ## start given up) or was lost, the steps run on the caller's thread as ever.
@@ -250,6 +253,9 @@ func _ready() -> void:
 		actors = get_node_or_null(^"/root/Actors") as ActorsScript
 	if events != null:
 		events.listen(&"shot_cap_requested", _on_shot_cap_requested)
+	# The bodies' canvas items put at their drawn places as the frame is drawn (view).
+	if not RenderingServer.frame_pre_draw.is_connected(_put_drawn):
+		RenderingServer.frame_pre_draw.connect(_put_drawn)
 	if get_node_or_null(^"/root/Tick") == self:
 		# The developer's view (the performance overlay, F3): the steps' time, by the clock it hands.
 		DevView.main().add_measure(&"sim", "Sim", profile_steps, profiled_usec, stop_profile)
@@ -302,22 +308,40 @@ func set_ticking(node: Node, on: bool) -> bool:
 	return false
 
 
-## The drawn frame (view): every body's looks, once, for the ticks since they last were.
+## The drawn frame (view): every body drawn between its last two ticks (`DrawnPlaces.follow`, at the
+## engine's fraction of the next tick: core/actors/drawn_places.gd), then every body's looks, once,
+## for the ticks since they last were. First of the frame's passes (the Tick is the autoloads' first
+## that draws), so the views after it read the drawn places.
 func _process(_delta: float) -> void:
 	if _close_owed and not _steps_waited:
 		frames_beside += 1
-	if not looks_per_frame or actors == null:
+	if actors == null:
 		return
 	# The frame reads the table's view (perf plan T4-10c), never the table a tick writes.
 	var seen: ActorsView = actors.view
 	var n: int = seen.open_ids(_view_ids)
+	seen.drawn.follow(seen, _view_ids, n, Engine.get_physics_interpolation_fraction())
+	if not looks_per_frame:
+		return
 	# Every open body's looks in one pass (perf plan F4): which are due and on screen, and their staff
 	# animations, each found in one call for all of them.
 	Actor.step_all_looks(seen, _view_ids, n, get_viewport())
 
 
 func _physics_process(_delta: float) -> void:
-	step_physics()
+	_in_physics = true
+	# A physics step that runs no tick (a live replay waiting, the picture's pause): the engine's
+	# fraction starts again from no turn, so the bodies are drawn at their last tick (`DrawnPlaces`).
+	if step_physics() == 0 and actors != null and actors.view != null:
+		actors.view.drawn.hold()
+	_in_physics = false
+
+
+## As the frame is drawn (`RenderingServer.frame_pre_draw`, view): the bodies' canvas items put where
+## the frame's follow drew them (`DrawnPlaces.put`).
+func _put_drawn() -> void:
+	if actors != null and is_instance_valid(actors) and actors.view != null:
+		actors.view.drawn.put(actors.view)
 
 
 ## One physics step: the ticks the frames service says are due, each `run`; returns how many ran.
@@ -526,6 +550,8 @@ func _join_thread(leaving: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_put_drawn):
+		RenderingServer.frame_pre_draw.disconnect(_put_drawn)
 	if _game == self:
 		_game = null
 	# Leaving the tree (its close cannot be made here): `end_thread` is the quitter's, before.
@@ -647,8 +673,10 @@ func close() -> void:
 	if _stepped:
 		_stepped = false
 		_show_steps()
-	elif views_detached:
-		_hand_views()
+	else:
+		if views_detached:
+			_hand_views()
+		_turn_drawn()
 	# The layings the tick asked (a biome's pieces laid and freed round the players, open-world OW10a,
 	# `TreeLater.lay`): at its boundary, the steps done and their views and tree changes made, then
 	# what the views read handed over again (the grid's places, the bodies' rows).
@@ -674,6 +702,7 @@ func close() -> void:
 ## The steps' end as the views and the tree see it, in this order.
 func _show_steps() -> void:
 	_hand_views()
+	_turn_drawn()
 	var births: int = actors.births() if actors != null else 0
 	var open: int = actors.open_ids(_ids) if actors != null else 0
 	# The views hear what the steps told (perf plan T4-9, core/sim/view_later.gd), before the tree's
@@ -689,6 +718,20 @@ func _show_steps() -> void:
 		# The bodies' places are the body table's (perf plan C6): each node, their view, set from its
 		# row after the steps.
 		places_moved_past += Actor.show_places(actors, _ids, actors.open_ids(_ids))
+
+
+## Once a tick, after the hand-over and before the views hear what it told: each body's drawn place
+## turns to this tick (`DrawnPlaces.turn`, core/actors/drawn_places.gd), the line it is drawn on from
+## the frames after it. A tick held or stopped turns too: its bodies stand, so they are drawn still.
+func _turn_drawn() -> void:
+	if actors == null or actors.view == null:
+		return
+	var seen: ActorsView = actors.view
+	seen.drawn.turn(seen, _view_ids, seen.open_ids(_view_ids))
+	if not _in_physics:
+		# A close outside the engine's physics step (a `settle` the frame calls in the threaded mode, a
+		# tick run by hand): the fraction does not measure from it, so drawn at the tick till the next.
+		seen.drawn.hold()
 
 
 ## What the views read is handed over (perf plan T4-10, R3: the main thread's, the tick parked): each

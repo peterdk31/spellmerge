@@ -20,6 +20,9 @@
 // twin of `RoomLife.gd_find_places` (gameplay/flow/room_life.gd); tests/gameplay/flow/test_room_life.gd
 // compares the two.
 //
+// `wake_bodies` (src/room_wake.cpp) is the room life's second pass: the places woken by the bodies
+// that act in them, and whether one may rest, the twin of `RoomLife._wake_one`.
+//
 // `way_search` (src/way_search.cpp) is an enemy's way-finding search, `AIWays._search` and `_lay_path`
 // (gameplay/ai/ways.gd): the A* over the room grid's cells two by two, its `walk_blocked` read in place,
 // the caller's scratch written in place; tests/gameplay/ai/test_ai_ways_native.gd compares the two.
@@ -42,6 +45,8 @@
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector4.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
+#include <godot_cpp/variant/vector3i.hpp>
+#include <godot_cpp/variant/transform2d.hpp>
 
 #include <cstdint>
 #include <vector>
@@ -97,6 +102,25 @@ public:
 	bool places(const PackedInt64Array &nodes, const PackedInt32Array &ids, int64_t count, const PackedVector2Array &rows, Object *projectiles, const Array &rects,
 			const PackedByteArray &cells, const PackedByteArray &over, const PackedByteArray &mixed, const PackedByteArray &touched, int64_t w,
 			int64_t h, double cell, const Vector2 &origin, const PackedInt32Array &places) const;
+
+	// `RoomLife.wake`'s second pass (src/room_wake.cpp; `RoomLife._wake_one` the reference) over the first
+	// `count` open ids `ids` from `from`, their places `places` (the first pass's): a body may rest while
+	// `counts` (the laying's) of its place is at `unlay_ticks` or past (`strays` until one may), and each
+	// place still asleep in `awake` is woken by the first body in it that acts (listed in `woken` from
+	// `woke`). The actor table `table`'s nodes, `still`, seats and home seats read through its members;
+	// `team_world` and `none` its numbers. x: where it stopped (`count`, or a body whose place is
+	// `ASK_GDSCRIPT`, handed back); y: `woke` after; z: `strays` after (1 or 0). x is -1, logged, with
+	// nothing written, when the arrays do not fit (checked before the first body): the caller runs the GDScript.
+	Vector3i wake_bodies(Object *table, const PackedInt32Array &ids, int64_t from, int64_t count, const PackedInt32Array &places,
+			const PackedInt32Array &counts, int64_t unlay_ticks, bool strays, const PackedByteArray &awake, const PackedInt32Array &woken, int64_t woke,
+			int64_t team_world, int64_t none) const;
+
+	// `Flow.gd_gather_party` (src/room_wake.cpp): of the first `count` open ids `ids`, each with a body in
+	// play (`body_flags` has `flag_body`) that a seat drives or owns or that is of `team_wizards`, its place
+	// (the actor table `table`'s `places`) carried by `inverse` into `out`, in order; how many. -1, logged,
+	// when the arrays do not fit (the caller runs the GDScript; nothing it reads was written).
+	int64_t party_points(Object *table, const PackedInt32Array &ids, int64_t count, const Transform2D &inverse, const PackedVector2Array &out,
+			int64_t flag_body, int64_t none, int64_t team_wizards) const;
 
 	// The bodies' looks a drawn frame (perf plan F4; src/body_looks.cpp): which bodies' looks are due
 	// and for how long (`Actor.gd_looks_due`), and every listed body's staff animation read into the

@@ -2282,6 +2282,8 @@ PackedByteArray bytes(const std::vector<uint8_t> &from) {
 
 void GroundKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("draw", "spec"), &GroundKernel::draw);
+	ClassDB::bind_method(D_METHOD("cover_walk", "bodies", "start", "count", "now", "low", "high", "footprint", "cells", "columns", "rows", "origin", "cell", "times"),
+			&GroundKernel::cover_walk);
 }
 
 Dictionary GroundKernel::draw(const Dictionary &spec) const {

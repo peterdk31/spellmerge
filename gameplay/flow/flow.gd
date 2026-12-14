@@ -2570,13 +2570,25 @@ func _party_places() -> PackedVector2Array:
 
 
 ## The party's bodies' places written into `_party_points` (kept as long as the most bodies seen,
-## so a tick makes no new array): how many there are.
+## so a tick makes no new array): how many there are. In one native call where the module is loaded
+## (`BodyKernel.party_points`, native/src/room_wake.cpp: the same to the bit), else `gd_gather_party`.
 func _gather_party() -> int:
 	if actors == null:
 		return 0
 	var count: int = actors.open_ids(_ids_scratch)
 	if _party_points.size() < count:
 		_party_points.resize(count)
+	var kernel: Object = WallSlide.kernel()
+	if kernel != null:
+		var found: int = kernel.call(&"party_points", actors, _ids_scratch, count, _world_inv, _party_points, ActorsScript.FLAG_BODY, ActorsScript.NONE, ActorsScript.TEAM_WIZARDS)
+		if found >= 0:
+			return found
+	return gd_gather_party(count)
+
+
+## `_gather_party`'s loop over the first `count` open ids (`_ids_scratch`) in GDScript: the reference
+## `BodyKernel.party_points` mirrors, and the fallback.
+func gd_gather_party(count: int) -> int:
 	var found: int = 0
 	for n in count:
 		var id: int = _ids_scratch[n]

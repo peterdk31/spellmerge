@@ -17,16 +17,23 @@ extends "res://bench/biome_frames_runner.gd"
 ##    foes, #872, down to 0.5; the rows keep their names, the shipped benchmark's keys);
 ##  - **Np together** (2 to 4): the party in one fight room among a few foes, one picture;
 ##  - **Np apart dynamic / equal**: each wizard in a fight room of its own with a few foes, the
-##    split screen in each mode.
+##    split screen in each mode;
+##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
+##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run).
+##
+## `--off=a,b` switches those parts of the picture off for every scenario: the developer's view's
+## parts (`DevView`, core/display/dev_view.gd: Feel's `light`, `shadows`, `dark`, `motes`, `mist`,
+## `spectacle`, `cover`, `ground`, `bakes`, `particles`, `marks`, the HUD's `hud`; the performance
+## overlay's switches), or a Feel setting (`spell-light`, `air`, `fog`), told in a `BENCH:` line.
 ##
 ## Started by `play_frames.gd` (it needs a window: a GPU, or `xvfb-run`, where llvmpipe draws).
 
 const PLAY_SEED: int = 11
 ## The foes a room's fight holds (each room the wizards stand in gets its share of these).
 const FOES_A_ROOM: int = 12
-## `--off=` names and the Feel setting each switches off.
+## `--off=` names that are a Feel setting (not a part of the developer's view), and its setter.
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
-const PASS_SETTERS: Dictionary[String, StringName] = {"light": &"set_spell_light", "shadows": &"set_shadows", "air": &"set_ambient_particles", "fog": &"set_fog"}
+const PASS_SETTERS: Dictionary[String, StringName] = {"spell-light": &"set_spell_light", "air": &"set_ambient_particles", "fog": &"set_fog"}
 
 
 ## The rows' words for `--quality=` and each one's fixed "Effects" mode (`EffectsSetting`).
@@ -81,6 +88,9 @@ static func play_rows() -> Array[Dictionary]:
 	# The shipped benchmark's split rows at the web's settings (bench/benchmark.gd, `WEB_LABELS`).
 	out.append(_row("2p apart dynamic web", 2, FOES_A_ROOM * 2, false, "apart", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB))
 	out.append(_row("4p apart equal web", 4, FOES_A_ROOM * 4, false, "apart", SplitScreenSetting.EQUAL, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB))
+	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	hub["hub"] = true
+	out.append(hub)
 	return out
 
 
@@ -115,9 +125,9 @@ static func with_quality(scenarios: Array[Dictionary], qualities: PackedStringAr
 	return out
 
 
-## The scenario's mote ring (the "Particles" setting) taken before its run starts, and the passes
-## `--off=` names switched off by their settings (light, shadows, air, fog: Feel's `set_spell_light`,
-## `set_shadows`, `set_ambient_particles`, `set_fog`), to tell what each pass costs; the effects drawn
+## The scenario's mote ring (the "Particles" setting) taken before its run starts, and the parts
+## `--off=` names switched off (the developer's view's parts, else Feel's settings `spell-light`, `air`,
+## `fog`: `set_spell_light`, `set_ambient_particles`, `set_fog`), to tell what each costs; the effects drawn
 ## at the scenario's fixed row (its "quality", `--quality=`: Feel's `set_effects_mode`,
 ## gameplay/feel/effects_quality.gd; never Auto, whose row follows the machine), told in a `BENCH:` line.
 func _start_play(scenario: Dictionary) -> void:
@@ -127,13 +137,7 @@ func _start_play(scenario: Dictionary) -> void:
 		var drawn: int = int(((_feel.call(&"spectacle") as Object).get(&"quality") as Object).get(&"level"))
 		effects_drawn[String(scenario["label"])] = String(EffectsQualityScript.Level.keys()[drawn]).capitalize()
 		print("BENCH: play frames %s: effects at %s" % [scenario["label"], String(EffectsQualityScript.Level.keys()[drawn]).to_lower()])
-	for arg in OS.get_cmdline_user_args() + OS.get_cmdline_args():
-		if arg.begins_with("--off=") and _feel != null:
-			for part in arg.trim_prefix("--off=").split(","):
-				var setter: StringName = PASS_SETTERS.get(part, &"")
-				if setter != &"" and _feel.has_method(setter):
-					_feel.call(setter, false)
-					print("BENCH: play frames %s: %s off" % [scenario["label"], part])
+	_switch_off(scenario, off_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args()))
 	_lake = (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--lake")
 	_lake_water = 0.0
 	_lake_strike = LAKE_STRIKE
@@ -143,7 +147,63 @@ func _start_play(scenario: Dictionary) -> void:
 		var taken: int = int(_feel.call(&"set_mote_cap", int(scenario.get("motes", MoteCap.DEFAULT_DESKTOP))))
 		print("BENCH: play frames %s: mote ring %d rows" % [scenario["label"], taken])
 	_hold_biomes(scenario)
+	if bool(scenario.get("hub", false)):
+		_start_hub(scenario)
+		return
 	super(scenario)
+
+
+## The names `--off=a,b` gives in `args` (none without it).
+static func off_asked(args: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for arg in args:
+		if arg.begins_with("--off="):
+			for part in arg.trim_prefix("--off=").split(",", false):
+				out.append(part.strip_edges())
+	return out
+
+
+## Every part of the developer's view drawn, then `names` switched off (a part, else a Feel setting),
+## each told; a name that is neither is told too.
+func _switch_off(scenario: Dictionary, names: PackedStringArray) -> void:
+	var view: DevView = DevView.main()
+	view.all_on()
+	for part in names:
+		if view.set_on(StringName(part), false):
+			print("BENCH: play frames %s: %s off (%s)" % [scenario["label"], part, view.part_label(StringName(part))])
+			continue
+		var setter: StringName = PASS_SETTERS.get(part, &"")
+		if setter != &"" and _feel != null and _feel.has_method(setter):
+			_feel.call(setter, false)
+			print("BENCH: play frames %s: %s off (setting)" % [scenario["label"], part])
+		else:
+			print("BENCH: play frames %s: %s is no part (%s)" % [scenario["label"], part, ", ".join(view.parts())])
+
+
+## A hub row: the hub as a player's Hub button starts it, recorded with the row's seed (as the biome
+## rows' runs, `_record_run`), the split screen in the row's mode.
+func _start_hub(scenario: Dictionary) -> void:
+	_frames_service = get_tree().root.get_node_or_null("Frames")
+	_spot_turn = 0
+	_replay_seed = int(scenario.get("seed", PLAY_SEED))
+	if _feel != null and _feel.has_method(&"set_split_mode"):
+		_feel.call(&"set_split_mode", int(scenario.get("split", SplitScreenSetting.DYNAMIC)))
+	if _frames_service == null:
+		_events.emit_signal("hub_requested", 0)
+		return
+	_frames_service.call(&"record", &"hub_requested", 0, _replay_seed)
+
+
+## A hub row's wizard stays where the hub put it (no biome map, no rooms to fight in); a run's row
+## is placed as the biome frames place it.
+func _scenario_started(scenario: Dictionary) -> void:
+	if not bool(scenario.get("hub", false)):
+		super(scenario)
+		return
+	_rooms = PackedInt32Array()
+	_room_rects.clear()
+	print("BENCH: biome frames %s map: the hub, replay seed %d, the wizard where the hub puts it" % [scenario["label"], _replay_seed])
+	_scenario_ready(scenario)
 
 
 ## `--biomes=N`: the crypt run's world holds N of its listed biomes (`WorldRules.biomes_held`, on the

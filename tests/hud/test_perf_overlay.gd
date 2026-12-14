@@ -1,0 +1,62 @@
+extends "res://tests/support/suite.gd"
+## The performance overlay (hud/menus/dev/perf_overlay.gd): hidden until F3, its number keys switch
+## the developer's view's parts in order only while shown, Backspace switches every one back on, and
+## its readout has every number it shows.
+
+const PerfOverlay := preload("res://hud/menus/dev/perf_overlay.gd")
+
+
+func _overlay(view: DevView) -> PerfOverlay:
+	var overlay := PerfOverlay.new()
+	overlay.view = view
+	root.add_child(overlay)
+	own(overlay)
+	return overlay
+
+
+func _view() -> DevView:
+	var view := DevView.new()
+	for id: StringName in [&"light", &"motes", &"hud"]:
+		view.add_part(id, String(id).capitalize(), func(_on: bool) -> void: pass)
+	view.add_measure(&"sim", "Sim", func(_clock: Callable) -> void: pass, func() -> int: return 0)
+	return view
+
+
+func test_hidden_until_f3_and_its_keys_are_the_games_meanwhile() -> void:
+	var view := _view()
+	var overlay := _overlay(view)
+	check(not overlay.visible, "hidden at first")
+	check(not overlay.press(KEY_1), "1 is the game's while hidden")
+	check(view.is_on(&"light"), "and switches nothing")
+	check(overlay.press(KEY_F3), "F3 is the overlay's")
+	check(overlay.visible, "shown")
+	check(overlay.press(KEY_F3), "F3 again")
+	check(not overlay.visible, "hidden again")
+
+
+func test_number_keys_switch_the_parts_in_order() -> void:
+	var view := _view()
+	var overlay := _overlay(view)
+	overlay.set_shown(true)
+	check(overlay.press(KEY_2), "2 is a part's")
+	check(not view.is_on(&"motes"), "the second part off")
+	check(overlay.press(KEY_KP_3), "the keypad's 3 too")
+	check(not view.is_on(&"hud"), "the third part off")
+	check(not overlay.press(KEY_9), "no ninth part: the key is left to the game")
+	check(overlay.press(KEY_BACKSPACE), "Backspace is the overlay's")
+	check(view.parts_off().is_empty(), "every part on again")
+	overlay.press(KEY_1)
+	overlay.set_shown(false)
+	check(not view.is_on(&"light"), "hiding the overlay leaves the parts as they are")
+	view.all_on()
+
+
+func test_the_readout_has_every_number() -> void:
+	var overlay := _overlay(_view())
+	overlay.set_shown(true)
+	overlay.read_window()
+	for key: StringName in [&"fps", &"frame_ms", &"worst_ms", &"process_ms", &"render_cpu_ms", &"gpu_ms", &"draw_calls", &"primitives", &"canvas_items", &"nodes", &"video_mb", &"sim"]:
+		check(overlay.readout.has(key), "the readout has %s" % key)
+	var text: String = (overlay.get_node("Root").get_child(1) as Label).text
+	check(text.contains("1  on   Light"), "the first part's line: %s" % text)
+	check(text.contains("sim "), "the measure's time")

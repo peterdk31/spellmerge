@@ -215,6 +215,16 @@ func keep_near(picture: Rect2) -> void:
 					_bake_again(at)
 
 
+## The layout roots of the baked pieces kept near the picture (the developer's view's `ground` and
+## `bakes` parts, `feel_dev_parts.gd`), each still in the tree.
+func laid_roots() -> Array[Node]:
+	var out: Array[Node] = []
+	for root in _pieces:
+		if is_instance_valid(root) and root.is_inside_tree():
+			out.append(root)
+	return out
+
+
 ## How many pieces' bakes are let go now (for tests and the benchmarks).
 func let_go() -> int:
 	var count: int = 0

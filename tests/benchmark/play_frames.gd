@@ -8,7 +8,9 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script res://tests/benchmark/play_frames.gd
 ## ... -- --only="1p near,4p apart equal"   those scenarios alone (labels, comma separated)
 ## ... -- --profile                         the tree profile too (each script's time)
-## ... -- --off=light,shadows,air,fog        those passes switched off by their settings
+## ... -- --off=light,motes,hud            those parts of the picture off (the developer's view's,
+##                                           core/display/dev_view.gd; or spell-light, air, fog:
+##                                           Feel's settings); the performance overlay's switches
 ## ... -- --quality=low                     the effects at the low row (or medium; high unless told;
 ##                                           effects_quality.gd), told in a BENCH: line a scenario
 ## ... -- --quality=each                    every scenario at each row ("1p near low", ... "high")

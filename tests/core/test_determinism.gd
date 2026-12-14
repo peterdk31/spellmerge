@@ -14,6 +14,8 @@ const LaidWalk := preload("res://tests/support/laid_walk.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
 
 const TICKS: int = 150
+## The ticks of the walk played with the developer's view's parts off.
+const DEV_VIEW_TICKS: int = 160
 
 
 func test_a_staffed_fight_plays_the_same_twice() -> void:
@@ -119,6 +121,34 @@ func test_a_walk_across_two_biomes_plays_the_same_twice() -> void:
 	check_equal(runs[1][1], runs[0][1], "the same pieces laid at every tick")
 	check_equal(runs[1][2], runs[0][2], "the same joins open")
 	check_equal(runs[1][0], runs[0][0], "the same state every 8 ticks")
+	input.leave(0)
+
+
+## The developer's view's parts (core/display/dev_view.gd: the performance overlay's switches, the
+## benchmark's `--off=`) are the view's alone: a walk on the real game played with every part
+## switched off (again before each tick, as before each drawn frame) hashes the same at every tick as
+## with every part drawn.
+func test_every_part_of_the_developers_view_off_plays_the_same() -> void:
+	var input: Node = root.get_node("PlayerInput")
+	input.add_virtual_device(0)
+	var view: DevView = DevView.main()
+	var runs: Array[PackedInt64Array] = []
+	for run in 2:
+		var walk := WorldWalk.new(root)
+		check(walk.start(1), "the world starts")
+		if run == 1:
+			for id in view.parts():
+				view.set_on(id, false)
+			check_equal(view.parts_off().size(), view.parts().size(), "every part off")
+		var hashes := PackedInt64Array()
+		for at in mini(walk.places.size(), DEV_VIEW_TICKS):
+			view.reapply()
+			walk.play(at)
+			hashes.append(walk.state_hash())
+		runs.append(hashes)
+		view.all_on()
+		root.get_node("Flow").call(&"stop_run")
+	check_equal(runs[1], runs[0], "the same state at every tick, every part off")
 	input.leave(0)
 
 

@@ -14,11 +14,12 @@ const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const DT: float = 1.0 / 60.0
-## A run's start with one wizard, as measured on 2026-12-13 (cover_flat cut to the cells it draws): one
-## screen read (the light's apply pass), the window's target alone drawn every frame, the shaded rects
+## A run's start with one wizard, as measured on 2026-12-13 (cover_flat cut to the cells it draws): no
+## screen read (the light's apply pass multiplies by blending since the owner's choice of 2026-12-14;
+## a hole's lens reads its own rect, only while one is in view), the window's target alone drawn every frame, the shaded rects
 ## at most this many screens (the light, the mist, the floors), the flat cover none, and at most this
 ## many bytes uploaded a frame.
-const RUN_SCREEN_READS: int = 1
+const RUN_SCREEN_READS: int = 0
 const RUN_TARGETS: int = 1
 const RUN_FILL_MOST: float = 3.5
 const RUN_FLAT_FILL_MOST: float = 0.01
@@ -57,7 +58,7 @@ func test_it_counts_targets_screen_reads_fill_and_uploads() -> void:
 	var before: Dictionary = GpuCensusScript.report(root.get_tree(), "test before", 1)
 	var reading := ColorRect.new()
 	var reads := ShaderMaterial.new()
-	reads.shader = preload("res://gameplay/feel/light_apply.gdshader")
+	reads.shader = preload("res://gameplay/feel/warp_lens.gdshader")
 	reading.material = reads
 	reading.size = picture * 2.0
 	reading.position = -picture * 0.5
@@ -84,7 +85,7 @@ func test_it_counts_targets_screen_reads_fill_and_uploads() -> void:
 	var fill_was: Dictionary = before[&"fill_by_shader"]
 	var fill_now: Dictionary = census[&"fill_by_shader"]
 	check_equal(int(census[&"screen_reads"]) - int(before[&"screen_reads"]), 1, "the rect that reads the screen")
-	check(absf(float(fill_now["light_apply.gdshader"]) - float(fill_was.get("light_apply.gdshader", 0.0)) - 1.0) < 0.001, "a rect past the picture: one screen, clipped")
+	check(absf(float(fill_now["warp_lens.gdshader"]) - float(fill_was.get("warp_lens.gdshader", 0.0)) - 1.0) < 0.001, "a rect past the picture: one screen, clipped")
 	check(absf(float(fill_now["mist.gdshader"]) - float(fill_was.get("mist.gdshader", 0.0)) - 0.5) < 0.001, "and half a screen")
 	check_equal(int(census[&"targets"]) - int(before[&"targets"]), 1, "the SubViewport drawn every frame, not the one drawn once")
 	var uploads: int = TextureUpload.all_uploads
@@ -112,7 +113,7 @@ func test_a_runs_start_asks_no_more_of_the_gpu() -> void:
 		await process_frame
 	var census: Dictionary = GpuCensusScript.report(root.get_tree(), "run start", 30)
 	var fill: Dictionary = census[&"fill_by_shader"]
-	check_equal(int(census[&"screen_reads"]), RUN_SCREEN_READS, "the light's apply pass alone reads the screen")
+	check_equal(int(census[&"screen_reads"]), RUN_SCREEN_READS, "nothing reads the screen: the light multiplies by blending, and no hole's lens is in view")
 	check_equal(int(census[&"targets"]), RUN_TARGETS, "the window's target alone drawn every frame")
 	check(float(census[&"fill"]) <= RUN_FILL_MOST, "the shaded rects fill at most %.1f screens (%.2f: %s)" % [RUN_FILL_MOST, float(census[&"fill"]), str(fill)])
 	check(float(fill.get("cover_flat.gdshader", 0.0)) <= RUN_FLAT_FILL_MOST, "the flat cover shades only the cells it draws (%.3f screens)" % float(fill.get("cover_flat.gdshader", 0.0)))

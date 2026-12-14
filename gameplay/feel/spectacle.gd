@@ -402,6 +402,7 @@ func _ready() -> void:
 	void_blank_air.use(VOID_AIR)
 	ShaderWarmupScript.want(MotesScript.SHADER, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(SpellLightScript.APPLY_SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(SpellLightScript.WarpLensScript.SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(BodyShadowsScript.SHADER, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(MistScript.SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(MistScript.DENSITY_SHADER, ShaderWarmupScript.RECT)

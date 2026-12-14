@@ -6,7 +6,7 @@ extends Node2D
 ## **The dim (RL10):** a room the party has not entered is drawn, its floor, walls, props and cover,
 ## a shade darker and cooler: its pixels times DIM, two shades down Stone's ramp (Stone shadow over
 ## Stone light, docs/STYLE.md, "Palette"), by a multiply blend over its rectangle at DIM_Z (over the
-## room and under the spell light, which reads the screen above it). Whole pixels: no blur, no fade,
+## room and under the spell light, which multiplies what is under it). Whole pixels: no blur, no fade,
 ## no screen read of its own. What stands and lies there stays hidden one by one as before (its
 ## rectangle is in the `mask` while it is dim whole: foes and every body but props, lying loot,
 ## chests, its mist and its lights' spots), and its motes stay off (`unseen_rooms.gd`). **On first entry** the
@@ -82,8 +82,8 @@ const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 ## Over the bodies and the world's looks, under the labels (22) and the screen's layers.
 const Z: int = 20
 ## The dim's z: over the room, its floor marks and cover and what lies on its floor (all hidden or
-## dimmed alike), under the spell light (Spectacle.LIGHT_Z, 15: it reads the screen, so it sees the
-## dim) and the motes and shots above it.
+## dimmed alike), under the spell light (Spectacle.LIGHT_Z, 15: it multiplies what is under it, the
+## dim included) and the motes and shots above it.
 const DIM_Z: int = 14
 ## What an unvisited room's pixels are multiplied by: two shades down Stone's ramp, its light drawn
 ## as its shadow (Stone shadow #2b2840 over Stone light #7a7694, channel by channel): darker, and

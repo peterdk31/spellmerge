@@ -10,6 +10,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const HoleLooksScript := preload("res://gameplay/feel/hole_looks.gd")
 const HoleArmsScript := preload("res://gameplay/feel/hole_arms.gd")
+const WarpLensScript := preload("res://gameplay/feel/warp_lens.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -370,23 +371,74 @@ func test_nothing_is_drawn_once_it_is_gone() -> void:
 	check_equal(holes.motes_placed, 0, "no motes")
 
 
-func test_the_light_apply_holds_as_many_circles_as_the_light_hands() -> void:
-	var text: String = SpellLightScript.APPLY_SHADER.code
-	check(text.contains("#define MAX_WARPS %d" % SpellLightScript.MAX_WARPS), "light_apply.gdshader's MAX_WARPS is SpellLight.MAX_WARPS")
+func test_the_lens_shader_reaches_as_far_as_its_script() -> void:
+	var text: String = WarpLensScript.SHADER.code
+	check(text.contains("#define WARP_REACH %s" % str(WarpLensScript.REACH)), "warp_lens.gdshader's WARP_REACH is WarpLens.REACH")
+	check(text.contains("#define WARP_REACH_LEAST %s" % str(WarpLensScript.REACH_LEAST)), "and its least")
+	check_equal(SpellLightScript.MAX_WARPS, WarpLensScript.MOST, "the light holds as many circles as the lens draws")
+	check(not SpellLightScript.APPLY_SHADER.code.contains("hint_screen_texture"), "the light's pass reads no screen (the owner, 2026-12-14)")
+
+
+## Split, each view is a target of its own and the one copy's rect (target pixels) covers the lens in
+## every view drawn, and only those counted.
+func test_a_lens_copy_covers_it_in_every_view() -> void:
+	var lens := WarpLensScript.new(own(Node.new()), 0)
+	var left := SubViewport.new()
+	left.size = Vector2i(400, 300)
+	var right := SubViewport.new()
+	right.size = Vector2i(400, 300)
+	own(left)
+	own(right)
+	root.add_child(left)
+	root.add_child(right)
+	left.canvas_transform = Transform2D(0.0, Vector2(20.0, 30.0))
+	right.canvas_transform = Transform2D(0.0, Vector2(150.0, 150.0))
+	var circle := Vector4(100.0, 50.0, 10.0, 5.0)
+	lens.set_circles(PackedVector4Array([circle]), 1)
+	var views: Array[Viewport] = [left, right]
+	var r: float = WarpLensScript.radius_of(circle)
+	var box := Rect2(circle.x - r, circle.y - r, r * 2.0, r * 2.0)
+	lens.follow(views, 1)
+	var in_left: Rect2 = left.canvas_transform * box
+	check(lens.copies[0].rect.encloses(in_left) and not lens.copies[0].rect.encloses(right.canvas_transform * box), "one view: its pixels alone (%s)" % lens.copies[0].rect)
+	lens.follow(views, 2)
+	check(lens.copies[0].rect.encloses(in_left) and lens.copies[0].rect.encloses(right.canvas_transform * box), "two: both views' (%s)" % lens.copies[0].rect)
 
 
 func test_the_light_is_handed_the_circles_two_lists_in_turn() -> void:
 	var light: SpellLightScript = own(SpellLightScript.new(null, 0)) as SpellLightScript
-	var material := light.apply.material as ShaderMaterial
+	var lens: WarpLensScript = light.lens
 	light.set_warps(PackedVector4Array(), 0)
 	check_equal(light.warp_count, 0, "none")
 	var many := PackedVector4Array()
 	many.resize(SpellLightScript.MAX_WARPS + 1)
+	for k in many.size():
+		many[k] = Vector4(100.0 + 50.0 * k, 100.0, 10.0, 5.0)
 	light.set_warps(many, many.size())
-	check_equal(light.warp_count, SpellLightScript.MAX_WARPS, "never more than the apply holds")
-	check_equal(int(material.get_shader_parameter(&"warp_count")), SpellLightScript.MAX_WARPS, "the apply told")
+	check_equal(light.warp_count, SpellLightScript.MAX_WARPS, "never more than the lens holds")
+	var views: Array[Viewport] = [root]
+	var was: Transform2D = root.canvas_transform
+	root.canvas_transform = Transform2D(0.0, Vector2(2.0, 2.0), 0.0, Vector2(-50.0, -20.0))
+	lens.follow(views, 1)
+	check_equal(lens.shown, SpellLightScript.MAX_WARPS, "each drawn")
+	check(lens.rects[0].visible and lens.copies[0].visible, "a lens's rect and its copy shown")
+	check_equal(lens.copies[0].copy_mode, BackBufferCopy.COPY_MODE_RECT, "the copy is of its rect alone")
+	var r: float = WarpLensScript.radius_of(many[0])
+	check(lens.rects[0].position.is_equal_approx(Vector2(100.0 - r, 100.0 - r)) and lens.rects[0].size.is_equal_approx(Vector2(r, r) * 2.0), "the rect round its circle")
+	# Godot takes a copy's rect as the target's pixels, through no transform: the lens's place in the view.
+	var to_pixels: Transform2D = root.get_final_transform() * root.global_canvas_transform * root.canvas_transform
+	var pixels: Rect2 = (to_pixels * Rect2(100.0 - r, 100.0 - r, r * 2.0, r * 2.0)).intersection(root.get_final_transform() * root.get_visible_rect())
+	check(lens.copies[0].position == Vector2.ZERO and lens.copies[0].rect.encloses(pixels) and lens.copies[0].rect.grow(-1.0).size.x < pixels.size.x, "the copy is of the rect's pixels in the view (%s, %s)" % [lens.copies[0].rect, pixels])
+	check(r >= 10.0 + 10.0 * WarpLensScript.REACH, "it covers the lens and what it reads")
+	check_equal((lens.rects[1].material as ShaderMaterial).get_shader_parameter(&"warp"), many[1], "each rect told its circle")
+	root.canvas_transform = Transform2D(0.0, Vector2(-8000.0, -8000.0))
+	lens.follow(views, 1)
+	check_equal(lens.shown, 0, "a lens out of every view is not drawn")
+	check(not lens.rects[0].visible and not lens.copies[0].visible, "nor copied")
+	root.canvas_transform = was
 	light.set_warps(many, 0)
-	check_equal(int(material.get_shader_parameter(&"warp_count")), 0, "and told when they are gone")
+	lens.follow(views, 1)
+	check_equal(lens.shown, 0, "and none once they are gone")
 	_place(HOLE, Vector2(200.0, 150.0))
 	var handed: Array[PackedVector4Array] = []
 	for n in 2:

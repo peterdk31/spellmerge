@@ -117,23 +117,24 @@ func test_the_bodies_nearest_the_camera_are_handed_to_every_batch() -> void:
 ## frame's clock and bodies before it is drawn, as if it had been handed them every frame.
 func test_a_view_switched_off_hands_nothing_until_it_is_shown() -> void:
 	var cover: CoverScript = _cover()
+	# Clocks no other test hands (the cover's clock is one global, kept between tests).
 	var material := cover.batch_of(&"test_grass").material as ShaderMaterial
 	var table: ActorsScript = _table(PackedVector2Array([Vector2(10, 10)]))
-	cover.step(1.0, table, Vector2.ZERO)
-	check_equal(CoverClockScript.now(), 1.0, "shown: the cover's clock set")
+	cover.step(4001.0, table, Vector2.ZERO)
+	check_equal(CoverClockScript.now(), 4001.0, "shown: the cover's clock set")
 	cover.visible = false
 	var body := table.node_of(0) as Node2D
 	Actor.set_place_of(body, Vector2(200, 200))
-	cover.step(2.0, table, Vector2.ZERO)
-	check_equal(CoverClockScript.now(), 1.0, "off: it sets no clock")
+	cover.step(4002.0, table, Vector2.ZERO)
+	check_equal(CoverClockScript.now(), 4001.0, "off: it sets no clock")
 	check_equal((material.get_shader_parameter(&"bodies") as PackedVector2Array)[0], Vector2(10, 10), "nor the bodies")
 	# The other rooms' views and the mist read the first room's bodies, which may be switched off
 	# (the review's: they were frozen at the last frame it was shown).
 	check_equal(cover.bodies()[0], Vector2(200, 200), "but the bodies it hands the other rooms are this frame's")
 	var cell: int = cover.layout.cell_of(Vector2(200, 200))
-	check(cover.walked_at(cell) >= 2.0, "but the cell it stands in is walked, off as on")
+	check(cover.walked_at(cell) >= 4002.0, "but the cell it stands in is walked, off as on")
 	cover.visible = true
-	check_equal(CoverClockScript.now(), 2.0, "shown again: the frame's clock set at once")
+	check_equal(CoverClockScript.now(), 4002.0, "shown again: the frame's clock set at once")
 	check_equal((material.get_shader_parameter(&"bodies") as PackedVector2Array)[0], Vector2(200, 200), "and its bodies")
 
 

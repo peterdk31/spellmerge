@@ -624,12 +624,16 @@ func _take_bodies() -> void:
 	_bodies_held = true
 
 
-## Hand the batches what changed: the clock, the stirs, the bodies found and the rows written
-## (the frame's last `step`'s).
-func _hand_batches() -> void:
+## Hand over what changed: the cover's clock (its one global, `cover_clock.gd`), and to the batches
+## the stirs, the bodies found and the rows written (the frame's last `step`'s).
+func _hand_batches(clock_forward_only: bool = false) -> void:
 	_held = false
-	# The clock is the cover's one global uniform (`cover_clock.gd`): set once a frame, for every view.
-	CoverClockScript.hand(_now)
+	# The clock is the cover's one global uniform (`cover_clock.gd`): set once a frame, for every view;
+	# a view shown again hands it only forward.
+	if clock_forward_only:
+		CoverClockScript.hand_forward(_now)
+	else:
+		CoverClockScript.hand(_now)
 	var stirred: bool = _held_hand_stirs.is_valid() and _held_stirs_version != _stirs_version
 	if stirred:
 		_stirs_version = _held_stirs_version
@@ -663,7 +667,7 @@ func _on_visibility_changed() -> void:
 			_take_bodies()
 		if _times_dirty or _walk_held:
 			_hand_times(_now)
-		_hand_batches()
+		_hand_batches(true)
 
 
 ## The bodies of `table` nearest `focus`, at most `BODIES`, into `_near_at` (in the order found: by

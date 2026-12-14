@@ -19,6 +19,7 @@ const EVENTS: Dictionary = {
 	&"map_teleport_requested": [["player", TYPE_INT], ["room", TYPE_INT]],
 	&"boss_join_requested": [["player", TYPE_INT]],
 	&"boss_join_offered": [["player", TYPE_INT], ["room", TYPE_INT], ["seconds", TYPE_FLOAT]],
+	&"view_fade_told": [["player", TYPE_INT], ["darkness", TYPE_FLOAT]],
 	&"map_pick_changed": [["player", TYPE_INT], ["room", TYPE_INT], ["ways", TYPE_PACKED_INT32_ARRAY]],
 	&"map_full_shown": [["player", TYPE_INT], ["open", TYPE_BOOL]],
 	&"quick_bind_requested": [["player", TYPE_INT], ["slot", TYPE_INT], ["bag", TYPE_STRING_NAME], ["id", TYPE_STRING_NAME], ["body", TYPE_INT]],

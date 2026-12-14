@@ -70,8 +70,10 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		# A boss's health told as `boss_health_changed` when the boss is shown or a snapshot was
 		# restored. No drawn frame reads here: it is a sender of events, run where its body's
 		# signals fire (the tick's steps and its end), and a look only by its script. It reads the
-		# body as it is then, as a moment does, and stays.
-		"res://gameplay/actor/boss_presence.gd": {"_tell_health": 3},
+		# body as it is then, as a moment does, and stays. Shown and hidden as its body enters and
+		# leaves the tree (at the tick's close, or between ticks), it asks whether the body only rests
+		# (`is_resting`, dormant pieces: a rest and a wake tell nothing), which no row holds yet then.
+		"res://gameplay/actor/boss_presence.gd": {"_tell_health": 3, "show_boss": 1, "hide_boss": 1},
 	},
 }
 

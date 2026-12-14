@@ -129,6 +129,16 @@ var _listed: PackedByteArray = PackedByteArray()
 var _glowing: int = 0
 ## The grid the mouths were found on: its places and the world it was (`RoomHearing.world`).
 var _found_places: int = -1
+## What the mouths were last read by (the performance pass of 2026-12-14, "work only on change";
+## `_read_if_changed`): the grid view's seals and shut mouths and the joins told (`_read_key`), and the
+## near places' changes (`_read_near`); `_read_due` until the mouths found are read; and how many
+## frames more they are read (`_reads_left`: a whole round of the far places after a change). A test
+## sets `asks_every_frame` to read every frame as before.
+var _read_key: int = 0
+var _read_near: int = -1
+var _read_due: bool = true
+var _reads_left: int = 0
+var asks_every_frame: bool = false
 var _found_world: int = -1
 var _clock: float = 0.0
 var _shimmer_clock: float = 0.0
@@ -200,7 +210,7 @@ func step(delta: float, grid: RoomGrid) -> void:
 		_find(grid, places)
 	if _areas.is_empty():
 		return
-	read(grid)
+	_read_if_changed(grid)
 	if near_places != null and near_places.changes != _drawn_near:
 		# A mouth came near (drawn now) or went far (drawn no more).
 		_drawn_near = near_places.changes
@@ -241,6 +251,27 @@ func read(grid: RoomGrid) -> void:
 	for at in near_places.far_count:
 		var place: int = near_places.far_list[at]
 		_read_mouths(grid, _first[place], _first[place + 1])
+
+
+## `read` as every frame did, but only while it can change something: from a frame where what it
+## reads changed (the grid view's seals or shut mouths, the joins told, the near places, the mouths
+## found anew) until every far place has had its turn in the round since (`NearPlaces.FAR_A_FRAME` a
+## frame), so each mouth is read on the frame it was before; in a frame after that, every mouth wants
+## what it wanted and nothing is read.
+func _read_if_changed(grid: RoomGrid) -> void:
+	if asks_every_frame:
+		read(grid)
+		return
+	var key: int = (grid.view.answers() if grid != null else 0) * 31 + (pieces.told() if pieces != null else 0)
+	var near_now: int = near_places.changes if _by_place() else -1
+	if _read_due or key != _read_key or near_now != _read_near:
+		_read_due = false
+		_read_key = key
+		_read_near = near_now
+		_reads_left = (grid.places() / NearPlacesScript.FAR_A_FRAME + 2) if _by_place() and grid != null else 1
+	if _reads_left > 0:
+		_reads_left -= 1
+		read(grid)
 
 
 ## Whether the mouths are read and drawn by the near places: the places gathered are those the
@@ -378,6 +409,7 @@ func _any_glow() -> bool:
 ## Every mouth on `grid`'s walkways, found once a biome (none in a world with no places).
 func _find(grid: RoomGrid, places: int) -> void:
 	_found_places = places
+	_read_due = true
 	_found_world = _world_now()
 	_areas.clear()
 	_rooms.resize(0)

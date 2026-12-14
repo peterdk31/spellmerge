@@ -332,11 +332,23 @@ func test_the_kernel_walks_the_cover_as_the_gdscript_does() -> void:
 		for side in 2:
 			CoverScript.use_native_walk(side == 0)
 			sides[side]._times_dirty = false
+			sides[side]._walk_held = false
 			sides[side]._walk_bodies(bodies, start, count, now)
 		CoverScript.use_native_walk(true)
-		check_equal(sides[0]._times_dirty, sides[1]._times_dirty, "frame %d: walked alike" % frame)
+		for member: StringName in [&"_times_dirty", &"_walk_held", &"_walk_cells", &"_walk_prev"]:
+			check_equal(sides[0].get(member), sides[1].get(member), "frame %d: %s alike" % [frame, member])
 		if sides[0]._times.get_data() != sides[1]._times.get_data():
 			check(false, "frame %d: the times' bytes differ" % frame)
 			return
-		walked += 1 if sides[0]._times_dirty else 0
+		walked += 1 if sides[0]._walk_cells > 0 else 0
+		if frame % 7 == 3:
+			# The same bodies again: every cell walked by the last walk, none new.
+			for side in 2:
+				CoverScript.use_native_walk(side == 0)
+				sides[side]._times_dirty = false
+				sides[side]._walk_bodies(bodies, start, count, now + 0.0167)
+			CoverScript.use_native_walk(true)
+			check_equal(sides[0]._times_dirty, false, "frame %d: walked again, nothing new" % frame)
+			for member: StringName in [&"_times_dirty", &"_walk_held", &"_walk_cells"]:
+				check_equal(sides[0].get(member), sides[1].get(member), "frame %d again: %s alike" % [frame, member])
 	check(walked > 30, "cells walked in most frames (%d of 60)" % walked)

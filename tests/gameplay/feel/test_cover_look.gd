@@ -388,3 +388,64 @@ func test_the_preview_is_never_in_the_room_shown() -> void:
 		built.add_child(CoverPreview.new())
 		RoomPlaces.strip(built)
 		check(built.find_children("*", "RoomPreview", true, false).is_empty(), "%s: no preview in the room shown" % room_id)
+
+
+## The times handed to the batches only when the look changes (the performance pass of 2026-12-14,
+## `Cover._times_due`) draw what handing them after every walk draws: two views of one field, one
+## handing over after every walk that wrote a time (`hands_times_every_walk`), the other only on
+## change, walked frame after frame by bodies standing, walking across, leaving and coming back. Each
+## covered cell lies as flat in the shader (its formula, single precision) by the times each view
+## handed last, every frame; the times kept are the same; and the view on change hands far fewer.
+func test_the_times_are_handed_over_only_when_the_look_changes() -> void:
+	var grass := _grass(&"test_meadow")
+	var layout_root: Node2D = _layout()
+	_field(layout_root, Rect2(160, 160, 160, 128), &"test_grass")
+	var laid: CoverLayout = CoverLayout.of(layout_root, _room(&"meadow"), [grass] as Array[CoverKind])
+	var views: Array[CoverScript] = [_cover(), _cover()]
+	views[1].hands_times_every_walk = true
+	var handed: Array[Image] = []
+	var counts: Array[int] = []
+	for view in views:
+		view.lay(laid)
+		handed.append(view._times.duplicate() as Image)
+		counts.append(view.times_handed)
+	var found := PackedVector2Array()
+	found.resize(CoverScript.BODIES)
+	var now: float = 3.0
+	var differing: int = 0
+	for frame in 240:
+		now += 1.0 / 60.0
+		var bodies: int = 0
+		# Standing on the field the first second, then one walks across, then all leave, then back.
+		if frame < 60 or (frame >= 150 and frame < 200):
+			found[0] = Vector2(200.0, 200.0)
+			found[1] = Vector2(260.0, 230.0)
+			bodies = 2
+		elif frame < 110:
+			found[0] = Vector2(170.0 + float(frame - 60) * 2.5, 220.0)
+			bodies = 1
+		for side in 2:
+			views[side].step_with(found, bodies, now)
+			if views[side].times_handed != counts[side]:
+				counts[side] = views[side].times_handed
+				handed[side] = views[side]._times.duplicate() as Image
+		if views[0]._times.get_data() != views[1]._times.get_data():
+			check(false, "frame %d: the times kept differ" % frame)
+			return
+		var now_kept: float = Color(now, 0.0, 0.0).r
+		for cell in laid.cells.size():
+			if laid.cells[cell] == 0:
+				continue
+			var x: int = cell % laid.columns
+			var y: int = cell / laid.columns
+			var lying: Array[float] = []
+			for side in 2:
+				var since: float = now_kept - handed[side].get_pixel(x, y).r
+				lying.append(clampf(1.0 - (since - grass.trample_hold) / maxf(grass.trample_spring, 0.001), 0.0, 1.0))
+			if lying[0] != lying[1]:
+				check(false, "frame %d: cell %d lies %f handed on change, %f handed every walk" % [frame, cell, lying[0], lying[1]])
+				return
+			if handed[0].get_pixel(x, y).r != handed[1].get_pixel(x, y).r:
+				differing += 1
+	check(differing > 0, "the views handed over different times while the same cells were walked (%d cell frames)" % differing)
+	check(counts[0] * 4 < counts[1], "far fewer hand-overs on change (%d) than every walk (%d)" % [counts[0], counts[1]])

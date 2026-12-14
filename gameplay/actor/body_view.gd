@@ -112,6 +112,8 @@ var has_mover: bool = false
 var has_health: bool = false
 var has_footprint: bool = false
 var has_phases: bool = false
+## True once its body found its components (`made`): the facts above hold for good from then on.
+var is_made: bool = false
 
 ## Where it aims (`Actor.aim`).
 var aim: Vector2:
@@ -170,6 +172,7 @@ func made() -> void:
 	has_health = _body.health != null
 	has_footprint = _body.footprint != null
 	has_phases = _body.phases != null
+	is_made = true
 
 
 ## Its body's id opened in the table `table_view` is the view of (null: none): the row follows that

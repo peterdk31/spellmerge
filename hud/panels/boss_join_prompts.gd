@@ -49,6 +49,12 @@ var _whole: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
 var _wanted: Array[bool] = [false, false, false, false]
 ## By view (or one for the whole screen): how many prompts are stacked there this frame (scratch).
 var _stacked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
+## A prompt's bar was drawn at the last redraw: the next frame with none shown draws once more, to clear it.
+var _drew: bool = false
+## Off by default: every frame draws the bars again, a prompt shown or not (the tests' twin,
+## `tests/hud/test_hud_on_change.gd`). On change (the HUD's performance pass of 2026-12-14): only
+## while a prompt shows, its bar shrinking every frame, and once as the last one goes.
+var every_frame: bool = false
 
 
 func _init() -> void:
@@ -95,6 +101,7 @@ func wants(player: int) -> bool:
 func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY, corners: PackedVector2Array = PackedVector2Array()) -> void:
 	var split: bool = views != null and views.is_split()
 	_stacked.fill(0)
+	var shown: bool = false
 	for player in PLAYER_COUNT:
 		_left[player] = maxf(_left[player] - delta, 0.0)
 		var want: bool = _offered[player] and not menus[player] and _input != null and _input.is_joined(player)
@@ -111,6 +118,7 @@ func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Tr
 		hint.visible = _shown[player] > 0.0 and hint.item() == BOSS_JOIN
 		if not hint.visible:
 			continue
+		shown = true
 		var place: Vector2 = corners[player] if player < corners.size() else layer * (get_viewport_rect().size * 0.5) - Vector2(0.0, OVER)
 		var stack: int = 0
 		var cell: int = _stacked.size() - 1
@@ -125,7 +133,9 @@ func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Tr
 			stack = _stacked[cell]
 			_stacked[cell] += 1
 		hint.place_over(place, stack)
-	queue_redraw()
+	if shown or _drew or every_frame:
+		queue_redraw()
+	_drew = shown
 
 
 ## How much of seat `player`'s bar is left, 0 to 1 (for tests).

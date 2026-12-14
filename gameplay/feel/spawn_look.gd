@@ -319,7 +319,7 @@ func _lay_mark(body: Actor, share: float, style: SpawnStyle, motion: SpawnMotion
 		_mark_strip[_marks] = null
 		_mark_frame[_marks] = -1
 		_mark_scale[_marks] = 0
-	_mark_at[_marks] = body.global_position.round()
+	_mark_at[_marks] = BodyView.drawn_of(body).round()
 	_marks += 1
 
 

@@ -306,13 +306,14 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 			body = instance_from_id(node) as Actor
 		if body == null:
 			continue
-		# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d); its node for
-		# where it is drawn.
+		# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d); where it is drawn,
+		# the table's view (between its last two ticks, core/actors/drawn_places.gd), so the shadow
+		# keeps under the body as drawn.
 		var row: BodyView = body.seen
 		var foot: float = row.foot_radius()
 		if foot < 0.0 or not row.has_mover or not body.is_inside_tree() or body.is_queued_for_deletion() or not body.is_visible_in_tree():
 			continue
-		var feet: Vector2 = body.global_position + Vector2(0.0, DROP)
+		var feet: Vector2 = table.place_of(body) + Vector2(0.0, DROP)
 		if not seen.is_empty() and not seen.has_point(feet, VIEW_MARGIN):
 			continue
 		var key: int = table.key_of(id)

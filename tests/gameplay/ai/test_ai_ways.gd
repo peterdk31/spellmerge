@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## round pits, holes and walls to its goal, where steering alone (`AISight.detour`) is pinned at a pit
 ## wider than its probe or in a pocket between pits. Test rooms of their own, not content: an island
 ## joined by one crossing in a moat wider than 80 px, and a pocket of pits open away from the wizard.
-## A crypt mite (no staff: it walks all the way to touch) from every spawn reaches a wizard, never
+## A crypt mite (its swing is short: it walks all the way in) from every spawn reaches a wizard, never
 ## falling; a way is worked out the same each time it is asked, whatever was asked between.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const MiteData: EnemyBase = preload("res://content/enemies/crypt_mite/crypt_mite.tres")
@@ -148,7 +148,9 @@ func _chase(holes: Array[Rect2], mite_at: Vector2, wizard_at: Vector2) -> String
 		if mite.is_falling():
 			return "%s to %s fell at %s" % [mite_at, wizard_at, mite.global_position]
 		closest = minf(closest, mite.global_position.distance_to(wizard.global_position))
-		if closest <= REACH:
+		# In its reach: it touches, or it winds up its swing at the wizard (the brain winds up only
+		# where the swing reaches, `AIBrain.reaches`: from up to its arc's length off).
+		if closest <= REACH or Fixture.ai(mite).state == AIController.State.WINDUP:
 			return ""
 	return "%s to %s held at %s after %.0f s (%.0f px off)" % [mite_at, wizard_at, mite.global_position, seconds, closest]
 

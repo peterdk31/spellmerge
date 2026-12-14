@@ -199,7 +199,8 @@ func step(actor_table: ActorsScript, now: float, near: NearBodiesScript = null) 
 			continue
 		if seen >= MAX:
 			break
-		var feet: Vector2 = body.global_position
+		# Where it is drawn (between its last two ticks, core/actors/drawn_places.gd).
+		var feet: Vector2 = table.place_of(body)
 		var box: Rect2 = body.seen.foot_box_at(feet)
 		var base := Vector4(box.position.x, box.position.y, box.end.x, box.end.y)
 		var column: Vector3 = column_of_prop(body.prop, feet, base)

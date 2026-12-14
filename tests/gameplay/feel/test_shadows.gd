@@ -619,3 +619,19 @@ func test_the_facts_kept_by_node_draw_as_asking_every_frame() -> void:
 		if frame == 5:
 			check(written[0][1] == 3 and written[0][4] == 2, "three pillars block, two walkers cast (%d, %d)" % [written[0][1], written[0][4]])
 	check(blockers[0].count >= 2 and shadows[0].count >= 2, "still blocking and casting at the end (%d, %d)" % [blockers[0].count, shadows[0].count])
+
+
+## A walking body's shadow lies under it as drawn, between its last two ticks (core/actors/
+## drawn_places.gd; the owner, 2026-12-14, on frame pacing), never at its last tick's row: a shadow
+## at the row would run a step ahead of the body on every frame between ticks.
+func test_the_shadow_follows_the_body_as_drawn() -> void:
+	var walker: Actor = _walker(Vector2(100.0, 100.0))
+	var view: ActorsView = _world.table.view
+	var ids := PackedInt32Array()
+	view.drawn.turn(view, ids, view.open_ids(ids))
+	walker.set_place(Vector2(110.0, 100.0))
+	view.drawn.turn(view, ids, view.open_ids(ids))
+	view.drawn.follow(view, ids, view.open_ids(ids), 0.5)
+	var shadows: BodyShadowsScript = _shadows()
+	_shade_frames(shadows, _rows([]), 1)
+	check_equal(shadows._last_feet[walker.id], (Vector2(105.0, 100.0) + Vector2(0.0, BodyShadowsScript.DROP)).round(), "halfway between the ticks, as the body is drawn")

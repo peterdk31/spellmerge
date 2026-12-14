@@ -73,7 +73,7 @@ func test_the_sweep_is_a_telegraphed_charge() -> void:
 	check(BROOM.staffs[0].cards.has(&"plow"), "that carries what it meets and pins it to the walls (Plow, OB11)")
 	check_equal(BROOM.staffs[0].cards, [&"on_wall", &"bigger", &"lumber", &"plow", &"dash", &"pulse"] as Array[StringName], "a wall that stops it sets off its dust ring (OB12)")
 	check(is_equal_approx(BROOM.staffs[0].staff.wind_up, 0.8), "winding up 0.8 s in phase 1")
-	check(BROOM.contact_damage > 0, "touching it hurts")
+	check_equal(BROOM.contact_damage, 0, "touching it hurts nobody: its only damage is its telegraphed staffs (the owner, 2026-12-14)")
 
 
 func test_the_big_sweep() -> void:

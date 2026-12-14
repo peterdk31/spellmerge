@@ -383,7 +383,8 @@ func step(delta: float) -> void:
 
 ## The layers trail the body (eyes after it, brows after the eyes) and pop on a cast.
 func _follow(delta: float) -> void:
-	var body: Vector2 = actor.global_position + body_offset
+	# Where the body is drawn (between its last two ticks): the eyes trail it smoothly.
+	var body: Vector2 = actor.seen.place_seen() + body_offset
 	if not _placed or _eye_point.distance_squared_to(body) > SNAP * SNAP:
 		_eye_point = body
 		_brow_point = body

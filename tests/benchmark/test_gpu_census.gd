@@ -16,11 +16,17 @@ const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd
 const DT: float = 1.0 / 60.0
 ## A run's start with one wizard, as measured on 2026-12-13 (cover_flat cut to the cells it draws): no
 ## screen read (the light's apply pass multiplies by blending since the owner's choice of 2026-12-14;
-## a hole's lens reads its own rect, only while one is in view), the window's target alone drawn every frame, the shaded rects
+## a hole's lens reads its own rect, only while one is in view), the window's target and the mist's
+## half-resolution target drawn every frame (RUN_TARGET_NAMES), the shaded rects
 ## at most this many screens (the light, the mist, the floors), the flat cover none, and at most this
 ## many bytes uploaded a frame.
 const RUN_SCREEN_READS: int = 0
-const RUN_TARGETS: int = 1
+## The targets drawn every frame, by the census's names: the window's, and since #1293 (the owner's
+## "draw the mist at half resolution", 2026-12-14; this test's one target was not moved with it) the
+## mist's thickness target of the one view (`gameplay/feel/mist_targets.gd`, MistTarget0: half the
+## picture each way and a texel over), drawn while the start's mist is in view. Any other target drawn
+## every frame is new work for the GPU, to be named here with its reason.
+const RUN_TARGET_NAMES: PackedStringArray = ["root", "MistTargets/MistTarget0"]
 const RUN_FILL_MOST: float = 3.5
 const RUN_FLAT_FILL_MOST: float = 0.01
 const RUN_UPLOAD_BYTES_MOST: float = 256.0 * 1024.0
@@ -122,7 +128,8 @@ func test_a_runs_start_asks_no_more_of_the_gpu() -> void:
 	var census: Dictionary = GpuCensusScript.report(root.get_tree(), "run start", 30)
 	var fill: Dictionary = census[&"fill_by_shader"]
 	check_equal(int(census[&"screen_reads"]), RUN_SCREEN_READS, "nothing reads the screen: the light multiplies by blending, and no hole's lens is in view")
-	check_equal(int(census[&"targets"]), RUN_TARGETS, "the window's target alone drawn every frame")
+	check_equal(census[&"target_names"] as PackedStringArray, RUN_TARGET_NAMES, "the window's target and the mist's alone drawn every frame")
+	check(float(fill.get("mist.gdshader", 0.0)) > 0.0, "the mist is in view (its target has work)")
 	check(float(census[&"fill"]) <= RUN_FILL_MOST, "the shaded rects fill at most %.1f screens (%.2f: %s)" % [RUN_FILL_MOST, float(census[&"fill"]), str(fill)])
 	check(float(fill.get("cover_flat.gdshader", 0.0)) <= RUN_FLAT_FILL_MOST, "the flat cover shades only the cells it draws (%.3f screens)" % float(fill.get("cover_flat.gdshader", 0.0)))
 	check(float(census[&"upload_bytes"]) <= RUN_UPLOAD_BYTES_MOST, "at most %d bytes uploaded a frame (%.0f)" % [int(RUN_UPLOAD_BYTES_MOST), float(census[&"upload_bytes"])])

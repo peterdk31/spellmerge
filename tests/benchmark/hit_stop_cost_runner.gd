@@ -182,6 +182,10 @@ func _round(count: int, on: bool, seconds: float, flow: Node, input: Node, tick:
 		if names[i].begins_with("Combat"):
 			combat_usec += tick.step_profile[i]
 	tick.stop_profile()
+	# Combat's own hit stop back, its state carried on.
+	was.steps = timed.steps
+	was.set(&"_reaction_next", timed.get(&"_reaction_next"))
+	combat.hit_stop = was
 	events.disconnect("room_cleared", on_cleared)
 	events.disconnect("player_downed", on_downed)
 	for bot in bots:

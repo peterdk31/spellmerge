@@ -373,8 +373,17 @@ func test_with_the_rule_off_nothing_is_held_and_the_game_never_stops() -> void:
 	_stop.reaction(hitter.id, &"melt", mine)
 	for id: StringName in [&"boss_death", &"enemy_death", &"player_downed", &"parry"]:
 		_stop.cue(id, hitter.id, target.id, mine)
+	# An impact and a carrier's end whose cues hold and stop the game.
+	var holds := CueBase.new()
+	holds.hold = 0.05
+	holds.stop_game = 0.1
+	_stop.get(&"_cues")[&"test_holds"] = holds
+	var holding_card: Array[StringName] = [&"test_holds", &"test_holds"]
+	_stop.get(&"_carrier_card_cues")[&"test_holding"] = holding_card
+	_stop.impact(hitter.id, &"test_holding")
+	_stop.carrier_ended(hitter.id, &"test_holding")
 	_world.bus.player_downed.emit(0)
-	check_equal(_world.table.held_count, 0, "no kill, cue, parry, reaction or down holds a body")
+	check_equal(_world.table.held_count, 0, "no kill, cue, parry, reaction, impact, end or down holds a body")
 	check_equal(_world.projectiles.freeze_left_of(mine), 0.0, "nor a shot")
 	check_equal(_sim.hold_left, 0, "and the game never stands still")
 	_sim.rules.hit_stop = 1

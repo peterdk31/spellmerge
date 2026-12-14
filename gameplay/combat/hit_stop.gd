@@ -129,6 +129,8 @@ func _play(of: CueBase, caster: int, target: int, shot: int) -> void:
 ## A reaction `reaction_id` set off by `by`, from the shot `shot`: its cue's holds, at most once
 ## every CueBase.REACTION_REPEAT seconds per reaction.
 func reaction(by: int, reaction_id: StringName, shot: int) -> void:
+	if not on():
+		return
 	if steps < (_reaction_next.get(reaction_id, 0) as int):
 		return
 	_reaction_next[reaction_id] = steps + roundi(CueBase.REACTION_REPEAT / TickScript.DT)

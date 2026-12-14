@@ -1755,7 +1755,7 @@ func unrest() -> void:
 	if not is_instance_valid(parent):
 		push_error("Actor %s: the parent it rested from is gone; it is freed." % name)
 		_close_id()
-		queue_free()
+		TreeLater.free_node(self)
 		return
 	_resting = true
 	# Outside the steps (a laying, a restore) at once; in them (`_end_rest`) at their close, put in
@@ -1763,10 +1763,10 @@ func unrest() -> void:
 	TreeLater.add(parent, self)
 	if is_inside_tree():
 		_resting = false
-	if get_parent() == parent:
-		_take_join_place()
-	else:
+	if TreeLater.held():
 		TreeLater.lay(_take_join_place)
+	else:
+		_take_join_place()
 
 
 ## Back among its parent's children where it stood before it rested: before the first body that

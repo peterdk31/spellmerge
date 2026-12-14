@@ -121,6 +121,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/actor/actor.gd:_due_seconds": [FRAME, "as `_due_ids`"],
 	"res://gameplay/actor/actor.gd:_stops_ticked": [TICK, "counted by a step that meets a local stop not yet shown (`step`), taken at the tick's end (`_hand_stops`, the main thread, the tick parked) and by a marked body's id closing (`_close_id`, `_unmark_stop`: the close's, or a step's)"],
 	"res://gameplay/actor/actor.gd:_stop_ids": [FRAME, "filled at a tick's end by the main thread (`_hand_stops`, with `show_places`), emptied by the looks pass (`_play_stops`)"],
+	"res://gameplay/actor/actor.gd:_joins": [TICK, "counted as a body joins its parent (`_enter_tree`): at the tick's close on the main thread, the tick parked (a body added in the steps joins there, `TreeLater.add`), or between ticks"],
 	"res://gameplay/actor/actor.gd:looks_native": [BEFORE, "a test's switch", []],
 	"res://gameplay/actor/actor.gd:_NO_CELL_POINTS": [BEFORE, "an empty array, never written", []],
 	"res://gameplay/actor/actor.gd:_NO_CELL_COUNTS": [BEFORE, "an empty array, never written", []],

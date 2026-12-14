@@ -407,9 +407,10 @@ func _mote_scene(scene: Dictionary) -> void:
 ## The mark scene (`--marks`): a floor mark layer (gameplay/feel/marks.gd) the arena's size with
 ## the real kinds (content/marks), and runs of MARK_RUN frames by turns with MARK_STAMPS new stamps
 ## each and with none (a GPU time is read some frames late, so the first frames of a run are left
-## out). Prints the layer viewport's GPU time on a frame with stamps, the layer's renders on the
-## frames with none (a viewport that did not render keeps its last time, so its time says
-## nothing there: it should render none), and the whole frame's GPU time on each.
+## out). Prints the layer's GPU time on a frame with stamps (its tiles' viewports' together, each
+## timed from its first mark), the layer's renders on the frames with none (a viewport that did not
+## render keeps its last time, so its time says nothing there: it should render none), and the whole
+## frame's GPU time on each.
 func _mark_scene() -> void:
 	_teardown()
 	var registry: RegistryScript = RegistryScript.new()
@@ -423,7 +424,6 @@ func _mark_scene() -> void:
 	root.add_child(marks)
 	marks.enter(MARK_ROOM, null, 16.0)
 	marks.set_floor_colors(PackedColorArray([Color(0.45, 0.42, 0.5), Color(0.3, 0.28, 0.35), Color(0.18, 0.16, 0.22)]))
-	RenderingServer.viewport_set_measure_render_time(marks.viewport().get_viewport_rid(), true)
 	_rng.seed = 20261104
 	var stamp_layer: PackedFloat64Array = PackedFloat64Array()
 	var stamp_frame: PackedFloat64Array = PackedFloat64Array()
@@ -438,8 +438,14 @@ func _mark_scene() -> void:
 				marks.stamp(_rng.randi_range(0, kinds.size() - 1), at, _rng.randf_range(4.0, 24.0), marks.random_turn(), 0, Color(1.0, 0.6, 0.2))
 		var renders: int = marks.renders
 		marks.step()
+		# A tile is made at its first mark: timed from then on.
+		var tiles: Array[SubViewport] = marks.tile_viewports()
+		for tile in tiles:
+			RenderingServer.viewport_set_measure_render_time(tile.get_viewport_rid(), true)
 		await process_frame
-		var layer: float = RenderingServer.viewport_get_measured_render_time_gpu(marks.viewport().get_viewport_rid())
+		var layer: float = 0.0
+		for tile in tiles:
+			layer += RenderingServer.viewport_get_measured_render_time_gpu(tile.get_viewport_rid())
 		var frame: float = RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
 		if f < MARK_RUN * 2 or f % MARK_RUN < MARK_SKIP:
 			continue
@@ -450,10 +456,12 @@ func _mark_scene() -> void:
 			none_frame.append(frame)
 			none_renders += marks.renders - renders
 			none_frames += 1
+	var made: int = marks.tiles_made()
+	var bytes: int = marks.texture_bytes()
 	marks.free()
 	for list: PackedFloat64Array in [stamp_layer, stamp_frame, none_frame]:
 		list.sort()
-	print("BENCH: shot gpu marks: %d stamps a frame: layer GPU median %.2f ms (p95 %.2f), whole frame median %.2f ms; no stamps: %d layer renders in %d frames, whole frame median %.2f ms; layer %dx%d (%.1f MB)" % [
+	print("BENCH: shot gpu marks: %d stamps a frame: layer GPU median %.2f ms (p95 %.2f), whole frame median %.2f ms; no stamps: %d layer renders in %d frames, whole frame median %.2f ms; layer %dx%d, %d tiles made (%.1f MB)" % [
 		MARK_STAMPS, stamp_layer[stamp_layer.size() / 2], stamp_layer[int(float(stamp_layer.size()) * 0.95)], stamp_frame[stamp_frame.size() / 2],
 		none_renders, none_frames, none_frame[none_frame.size() / 2],
-		int(MARK_ROOM.size.x), int(MARK_ROOM.size.y), MARK_ROOM.size.x * MARK_ROOM.size.y * 4.0 / 1048576.0])
+		int(MARK_ROOM.size.x), int(MARK_ROOM.size.y), made, bytes / 1048576.0])

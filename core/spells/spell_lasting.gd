@@ -200,10 +200,9 @@ func _step_live(delta: float) -> void:
 ## than its reach or SpellLimits.NEAR_ARM_DISTANCE, whichever is less, or once that caster has no
 ## body (the owner, 2026-12-14: never set off at the caster's hands as it is cast; a rune at the
 ## caster's feet arms as they step away; a carrier of NEAR_ARMED_AT_ONCE is armed from the start,
-## `_lc_join`). Armed, the
-## nearest foe of its caster within its payload's reach sets it off, and its payload winds up and
-## fires from the carrier toward that foe; it waits its interval (the payload's wind-up, the time over carried as a timer's) before it can
-## fire again. With no foe near it looks again SpellLimits.NEAR_LOOK_AGAIN later (paced, never
+## `_lc_join`). Armed, the nearest foe of its caster within its payload's reach sets it off, and its
+## payload winds up and fires from the carrier toward that foe; it waits its interval (the payload's
+## wind-up, the time over carried as a timer's) before it can fire again. With no foe near it looks again SpellLimits.NEAR_LOOK_AGAIN later (paced, never
 ## dropped: rule 5), so many waiting mines cost a look each every few steps, not every step. Its
 ## foes are its caster's (`Actors.is_foe`), by the team it had when it joined once that caster is
 ## gone: a dead imp's mine still spares its pack.

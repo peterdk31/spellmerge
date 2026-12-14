@@ -48,7 +48,8 @@ const ZAP_EVERY: int = 2
 const NEAR_LOOK_AGAIN: float = 4.0 / 60.0
 ## World units an `on near` must be from its caster's body (its centre) before it is armed, where its
 ## reach is farther (the owner, 2026-12-14: two cells): a rune with a bolt arms after a short step
-## away, and once armed it fires at foes across its whole reach (`SpellLasting._lc_near`).
+## away, and once armed it fires at foes across its whole reach (`SpellLasting._lc_near`). A carrier
+## of `SpellLasting.NEAR_ARMED_AT_ONCE` (attached, a pulse) is armed from the start.
 const NEAR_ARM_DISTANCE: float = 64.0
 ## A won zap waits a random moment of the time its body stays in reach (owner, 2026-10-30: "make
 ## this random as well"): of the shot's way through its reach circle, or until it hits that body,

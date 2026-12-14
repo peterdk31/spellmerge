@@ -274,6 +274,7 @@ func test_on_a_swing_it_fires() -> void:
 func test_on_a_pulse_it_is_kept() -> void:
 	check(not _staff(["on_near", "pulse", "bolt"]).wasted.has(0), "on near on a pulse is kept")
 	check(not _staff(["on_near", "rune", "bolt"]).wasted.has(0), "on near on a rune is kept")
+	check(not _staff(["on_near", "bolt", "pulse"]).wasted.has(0), "on near on a bolt, its payload a pulse, is kept")
 
 
 ## A pulse round its caster's body, a foe past its own ring: its bolt leaves at once, its caster

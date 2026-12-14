@@ -203,6 +203,12 @@ func press_when_shot_within(distance: float) -> void:
 	_press_within = distance
 
 
+## The wizard walks `way` (its stick) after step `from`, and stands again after step `to`.
+func walk_at(from: int, to: int, way: Vector2) -> void:
+	_later(from, func() -> void: brain.move = way)
+	_later(to, func() -> void: brain.move = Vector2.ZERO)
+
+
 ## Hurts the wizard by `amount` (an enemy no body stands for hits it) after step `step`.
 func hurt_wizard_at(step: int, amount: int) -> void:
 	var by: int = table.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY)

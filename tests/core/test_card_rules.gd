@@ -95,6 +95,10 @@ const ALLY_AT: Vector2 = Vector2(-40.0, 40.0)
 const BACK_AT: float = 30.0
 ## How far off the line the side target stands, and the second target off the first.
 const SIDE: float = 30.0
+## How long the wizard of a `step_back` scene walks back, from the step after its carrier's
+## wind-up: at a wizard's walk (90 a second) well past `on near`'s arming distance
+## (SpellLimits.NEAR_ARM_DISTANCE) from a carrier its reach ahead.
+const STEP_BACK_SECONDS: float = 1.0
 const SECOND: float = 45.0
 ## How far from the target on the line the rest of a crowd stands.
 const CROWD: float = 16.0
@@ -274,7 +278,8 @@ func _discover() -> void:
 ## `donor` (the target on the line cast an infused shot just before), `weak` (that target dies of
 ## any one hit: WEAK_HEALTH), `status` (that target has a status the carrier's infusion reacts with), `hurt` (the
 ## wizard is hurt now and then), `repeat` (the wizard keeps casting whenever its staff is ready),
-## `with` (a modifier of that behaviour joins both casts). `open` is nothing at all.
+## `with` (a modifier of that behaviour joins both casts), `step_back` (the wizard walks back once
+## its carrier is out). `open` is nothing at all.
 const LINE: Dictionary = {"name": "target", "line": true}
 const OPEN: Dictionary = {"name": "open"}
 const CROWD_AGAIN: Dictionary = {"name": "a crowd, cast again", "line": true, "crowd": true, "repeat": true}
@@ -291,6 +296,10 @@ const COOLED_AGAIN: Dictionary = {"name": "a crowd, cast again, the staff's own 
 const OPEN_OTHER: Dictionary = {"name": "open, another staff casts", "other": [6, 9, 14, 22, 40, 70]}
 const OPEN_AGAIN: Dictionary = {"name": "open, pressed again", "again": [6, 9, 14, 22, 40, 70], "stand_in": TriggerBase.Event.HURT}
 const SIDE_TARGET: Dictionary = {"name": "target off the line", "side": true}
+## The same, and once its carrier is out the wizard walks back STEP_BACK_SECONDS (`step_back`): an
+## `on near` on a carrier it leaves in the world (a rune, a decoy) is armed only once its caster has
+## stepped away from it (the owner, 2026-12-14; `SpellLasting._lc_near`).
+const SIDE_STEP_BACK: Dictionary = {"name": "target off the line, the wizard steps back", "side": true, "step_back": true}
 ## The same, cast again while it lasts: a zap is a chance (50% a body a shot), so one shot may
 ## pass the target without zapping it; a stream of them does not.
 const SIDE_AGAIN: Dictionary = {"name": "target off the line, cast again", "side": true, "repeat": true}
@@ -378,7 +387,8 @@ static func event_scenes(event: int) -> Array[Dictionary]:
 			return [OPEN_AGAIN]
 		TriggerBase.Event.NEAR:
 			# A foe beside the carrier's way, or on it: the payload goes off as it comes near.
-			return [SIDE_TARGET, LINE]
+			# A carrier left in the world arms only once its caster steps away from it.
+			return [SIDE_TARGET, LINE, SIDE_STEP_BACK]
 		TriggerBase.Event.ANY_CAST:
 			# Another staff casts while the carrier lives (its own is often still busy then).
 			return [OPEN_OTHER]
@@ -988,6 +998,9 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 		world.press_at(step)
 	for step: int in scene.get("other", []):
 		world.cast_other_at(step)
+	if scene.get("step_back", false):
+		var from: int = ceili(carrier_card.wind_up / World.STEP) + 1
+		world.walk_at(from, from + ceili(STEP_BACK_SECONDS / World.STEP), Vector2.LEFT)
 	if scene.get("circling", false):
 		var watch: Callable = _watch_circling.bind(world)
 		for step in range(0, int(ceilf(seconds / World.STEP)), World.SAMPLE_EVERY):

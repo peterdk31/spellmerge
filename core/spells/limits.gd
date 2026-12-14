@@ -345,3 +345,15 @@ const RING_STEP: float = 0.6180339887
 ## `Tick.at_rate`).
 static func zap_every() -> int:
 	return TickScript.at_rate(ZAP_EVERY)
+
+
+## MAX_ZAPS_PER_STEP (tuned at 60 ticks a second) at the run's rate: the same zaps a second
+## (`Tick.per_step`).
+static func max_zaps_per_step() -> int:
+	return TickScript.per_step(MAX_ZAPS_PER_STEP)
+
+
+## MAX_PULLS_PER_STEP (tuned at 60 ticks a second) at the run's rate: the same pulls a second
+## (`Tick.per_step`).
+static func max_pulls_per_step() -> int:
+	return TickScript.per_step(MAX_PULLS_PER_STEP)

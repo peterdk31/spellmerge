@@ -127,3 +127,23 @@ func test_a_run_takes_its_rate_at_its_start() -> void:
 	tick.sim.rules.sim_rate = 30
 	tick.step_physics()
 	check_equal(TickScript.rate, 30, "the rate follows the run's rules")
+
+
+## A step's budgets of work (zaps, pulls, shots fired, hit tests) keep the same work a second: at 30
+## each step allows twice as much (`Tick.per_step`); 0 (none, or no limit) stays.
+func test_a_steps_budgets_keep_their_work_a_second() -> void:
+	TickScript.take_rate(60)
+	check_equal(TickScript.per_step(32), 32, "at 60 as tuned")
+	TickScript.take_rate(30)
+	check_equal(TickScript.per_step(32), 64, "twice a step at 30")
+	check_equal(TickScript.per_step(0), 0, "none stays none")
+	check_equal(SpellLimits.max_zaps_per_step(), SpellLimits.MAX_ZAPS_PER_STEP * 2, "the zaps a step")
+	check_equal(SpellLimits.max_pulls_per_step(), SpellLimits.MAX_PULLS_PER_STEP * 2, "the pulls a step")
+	var tick: TickScript = root.get_node(^"Tick") as TickScript
+	SessionRules.machine().sim_rate = 30
+	tick.begin_run()
+	check_equal(root.get_node(^"Spells").get(&"fire_shots_per_step"), SessionRules.machine().fire_shots * 2, "a trigger's shots a step")
+	check_equal(root.get_node(^"Projectiles").get(&"work_per_step"), SessionRules.machine().hit_work * 2, "the hit tests a step")
+	SessionRules.machine().sim_rate = 60
+	tick.begin_run()
+	check_equal(root.get_node(^"Spells").get(&"fire_shots_per_step"), SessionRules.machine().fire_shots, "and as tuned at 60")

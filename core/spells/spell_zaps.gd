@@ -81,14 +81,14 @@ func _step_zaps(delta: float) -> void:
 		if _rec_due_count[slot] > 0:
 			_zaps_due(slot, spell, near)
 		if near == 0 and _rec_due_count[slot] == 0:
-			if rt._zaps_used < SpellLimits.MAX_ZAPS_PER_STEP and _zap_roll(slot) < SpellLimits.ZAP_SPARKS * delta * every:
+			if rt._zaps_used < SpellLimits.max_zaps_per_step() and _zap_roll(slot) < SpellLimits.ZAP_SPARKS * delta * every:
 				_spark(slot, spell)
 			continue
 		# Whether the shot is still known changes only with a zap (its hit may end it), so it is asked
 		# again only after one.
 		var known: bool = rt._knows(slot)
 		for k in near:
-			if rt._zaps_used >= SpellLimits.MAX_ZAPS_PER_STEP or not known:
+			if rt._zaps_used >= SpellLimits.max_zaps_per_step() or not known:
 				break
 			var body: Node2D = _zap_near[k]
 			var key: int = projectiles.key_of(body)
@@ -119,7 +119,7 @@ func _zaps_due(slot: int, spell: CompiledSpell, near: int) -> void:
 	var first: int = slot * Runtime.ZAP_DUE
 	var n: int = 0
 	while n < _rec_due_count[slot]:
-		if rt._zaps_used >= SpellLimits.MAX_ZAPS_PER_STEP or not rt._knows(slot):
+		if rt._zaps_used >= SpellLimits.max_zaps_per_step() or not rt._knows(slot):
 			return
 		var body: Node2D = _rec_due_body[first + n]
 		var k: int = _zap_near.find(body) if is_instance_valid(body) else -1
@@ -246,7 +246,7 @@ func _step_magnets() -> void:
 		i += 1
 	if rt._magnet_count == 0:
 		return
-	var pulls: int = mini(rt._magnet_count, SpellLimits.MAX_PULLS_PER_STEP)
+	var pulls: int = mini(rt._magnet_count, SpellLimits.max_pulls_per_step())
 	for k in pulls:
 		var slot: int = _magnets[(rt._magnet_from + k) % rt._magnet_count]
 		var tag: int = projectiles.get_tag_of(slot)

@@ -1093,6 +1093,16 @@ static func at_rate(ticks: int) -> int:
 	return maxi(1, roundi(float(ticks) * float(rate) / float(TUNED_RATE)))
 
 
+## A budget of work a step tuned at TUNED_RATE (`work`: zaps, pulls, shots fired, hit tests) at the
+## run's `rate`: the same work a second, so a step at 30 allows twice as much (the orchestrator's word
+## of 2026-12-14: the trial plays as close to 60 as it can). At TUNED_RATE, and for 0 or less (none, or
+## no limit), it is `work` itself.
+static func per_step(work: int) -> int:
+	if rate == TUNED_RATE or work <= 0:
+		return work
+	return maxi(1, roundi(float(work) * float(TUNED_RATE) / float(rate)))
+
+
 ## The game's tick rate set to `ticks_a_second` (one of `SessionRules.SIM_RATES`; any other is the
 ## default, TUNED_RATE): `rate` and DT.
 ## With `engine` (the game's own Tick, not a test stepping by hand) the engine's physics steps follow

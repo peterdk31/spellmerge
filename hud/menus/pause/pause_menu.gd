@@ -34,7 +34,11 @@ extends PanelContainer
 ##   `effects_changed` whenever the menu is bound, since feel draws the high row until told: Auto lets
 ##   feel's frame-time watcher choose how much the effects cost, shown with the row it draws now,
 ##   "Auto (Medium)", as feel says it, `effects_row_changed`; the others fix the row; this machine's
-##   view only), "Dynamic lighting: On", "Shadows: On", "Fog: On",
+##   view only), "Frame rate: 60" (or 120, Display; the owner, 2026-12-14: `FrameCap`, 60 by default on
+##   the web and Display on the desktop, `accept` steps to the next, saved as `frame_cap` and sent as
+##   `frame_cap_changed`, which core/display applies as `Engine.max_fps`; the saved choice is applied as
+##   the game starts, `Display.take_saved_frame_cap`, so the menu only shows it when bound),
+##   "Dynamic lighting: On", "Shadows: On", "Fog: On",
 ##   "Ambient particles: On", "Environment interaction: On", "Floor marks: On".
 ##   "Fullscreen" asks `Display` (core) to fill the screen or not and stays on the tab; its word
 ##   follows the window itself, read each time the tab is shown, so leaving fullscreen with the
@@ -208,6 +212,7 @@ const FLASH_SETTING: StringName = &"screen_flash"
 const SPLIT_TEXT: String = "Split screen: %s"
 const TEXT_SIZE_TEXT: String = "Text size: %s"
 const EFFECTS_TEXT: String = "Effects: %s"
+const FRAME_CAP_TEXT: String = "Frame rate: %s"
 const NUMBERS_TEXT: String = "Damage numbers: %s"
 const NUMBERS_SETTING: StringName = &"damage_numbers"
 const SHOT_CAP_TEXT: String = "Max shots: %d"
@@ -315,6 +320,9 @@ var effects: int = EffectsSetting.DEFAULT
 ## The row feel draws now (`effects_row_changed`: `EffectsSetting.LOW`, MEDIUM or HIGH; -1 before it
 ## says), shown after Auto: "Effects: Auto (Medium)".
 var effects_row: int = -1
+## The "Frame rate" setting (see the top): `FrameCap.default_here()` by default (60 on the web, Display
+## on the desktop).
+var frame_cap: int = FrameCap.default_here()
 ## The "Damage numbers" setting (see the top): on by default.
 var damage_numbers: bool = true
 ## The "Max shots" setting (see the top): the platform's cap by default.
@@ -373,6 +381,7 @@ var display: Node = null
 @onready var _tab_box: VBoxContainer = _add_tab_box()
 @onready var _fullscreen: Button = _add_setting(Tab.GRAPHICS, "Fullscreen", FULLSCREEN_TEXT % "Off")
 @onready var _effects_row: Button = _add_setting(Tab.GRAPHICS, "Effects", EFFECTS_TEXT % EffectsSetting.word_of(effects))
+@onready var _frame_cap: Button = _add_setting(Tab.GRAPHICS, "FrameCap", FRAME_CAP_TEXT % FrameCap.word_of(frame_cap))
 @onready var _light: Button = _add_setting(Tab.GRAPHICS, "SpellLight", LIGHT_TEXT % _word(spell_light))
 @onready var _shadows: Button = _add_setting(Tab.GRAPHICS, "Shadows", SHADOWS_TEXT % _word(shadows))
 @onready var _fog: Button = _add_setting(Tab.GRAPHICS, "Fog", FOG_TEXT % _word(fog))
@@ -442,6 +451,7 @@ func _set_choices() -> void:
 		if row != null:
 			(row as RailRowScript).set_choices(ON_OFF)
 	(_effects_row as RailRowScript).set_choices(EffectsSetting.WORDS)
+	(_frame_cap as RailRowScript).set_choices(FrameCap.WORDS)
 	(_split as RailRowScript).set_choices(SplitScreenSetting.WORDS)
 	(_text_size as RailRowScript).set_choices(TextSize.WORDS)
 	(_ring_style as RailRowScript).set_choices(RING_WORDS)
@@ -478,6 +488,7 @@ func _fit_widths(measure_rows: bool = true) -> void:
 	needs[_split] = maxf(needs[_split], _width_of(_split, _worded(SPLIT_TEXT, SplitScreenSetting.WORDS)))
 	needs[_text_size] = maxf(needs[_text_size], _width_of(_text_size, _worded(TEXT_SIZE_TEXT, TextSize.WORDS)))
 	needs[_effects_row] = maxf(needs[_effects_row], _width_of(_effects_row, _worded(EFFECTS_TEXT, EffectsSetting.every_word())))
+	needs[_frame_cap] = maxf(needs[_frame_cap], _width_of(_frame_cap, _worded(FRAME_CAP_TEXT, FrameCap.WORDS)))
 	# One width for every page, so the card keeps it as the page changes.
 	var widest: float = _tabs.get_combined_minimum_size().x - 2.0 * ROW_SHIFT
 	for row: Button in _controls:
@@ -542,6 +553,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	if _events != null:
 		ViewLater.hear(_events.effects_row_changed, _on_effects_row_changed)
 	_load_effects()
+	_load_frame_cap()
 	_load_numbers()
 	_load_shot_cap()
 	_load_mote_cap()
@@ -1104,6 +1116,8 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_text_size((text_size + 1) % TextSize.WORDS.size())
 	elif control == _effects_row:
 		_set_effects((effects + 1) % EffectsSetting.WORDS.size())
+	elif control == _frame_cap:
+		_set_frame_cap((frame_cap + 1) % FrameCap.WORDS.size())
 	elif control == _numbers:
 		_set_numbers(not damage_numbers)
 	elif control == _fps:
@@ -1189,6 +1203,26 @@ func _set_effects(mode: int) -> void:
 	settings.set_setting(EffectsSetting.KEY, effects)
 	if _events != null:
 		_events.effects_changed.emit(effects)
+
+
+## Read the saved "Frame rate" and show it (core/display applied it as the game started).
+func _load_frame_cap() -> void:
+	frame_cap = FrameCap.saved(settings, OS.has_feature("web"))
+	_show_frame_cap()
+
+
+## The "Frame rate" set to `mode`: shown, saved and sent.
+func _set_frame_cap(mode: int) -> void:
+	frame_cap = FrameCap.snap(mode, FrameCap.default_here())
+	_show_frame_cap()
+	settings.set_setting(FrameCap.KEY, frame_cap)
+	if _events != null:
+		_events.frame_cap_changed.emit(frame_cap)
+
+
+func _show_frame_cap() -> void:
+	_frame_cap.set_meta(BASE_TEXT_META, FRAME_CAP_TEXT % FrameCap.word_of(frame_cap))
+	_mark_focus()
 
 
 ## The row feel draws now: shown after Auto ("Auto (Medium)"), as it changes.

@@ -85,3 +85,44 @@ func test_the_picture_is_stretched_by_whole_numbers_unless_they_leave_the_screen
 	check_equal(int(DisplayScript.stretch_for(Vector2(1000.0, 600.0), picture)), fraction, "a small window: shrunk")
 	var root_window: Window = root
 	check_equal(int(root_window.content_scale_stretch), int(DisplayScript.stretch_for(Vector2(root_window.size), Vector2(root_window.content_scale_size))), "the game's window follows the rule")
+
+
+## The frame rate (`FrameCap`; the owner, 2026-12-14): 60 on the web and the display's rate on the
+## desktop by default, a saved choice taken as the game starts (`take_saved_frame_cap`) as
+## `Engine.max_fps`, and the menu's as it changes (`set_frame_cap`); an unknown saved mode: the default.
+func test_the_frame_rate_saved_is_applied_at_the_start_and_defaults_by_platform() -> void:
+	var was: int = Engine.max_fps
+	var display: DisplayScript = _display()
+	var path: String = "user://test_display_frame_cap.cfg"
+	DirAccess.remove_absolute(path)
+	var settings := SettingsFile.new(path)
+	check_equal(display.take_saved_frame_cap(settings, true), FrameCap.CAP_60, "the web: 60 unless chosen")
+	check_equal(Engine.max_fps, 60, "capped at 60")
+	check_equal(display.take_saved_frame_cap(settings, false), FrameCap.DISPLAY, "the desktop: the display's rate")
+	check_equal(Engine.max_fps, 60, "none saved: the engine's own left as it was (an engine --max-fps kept)")
+	settings.set_setting(FrameCap.KEY, FrameCap.DISPLAY)
+	display.take_saved_frame_cap(SettingsFile.new(path), true)
+	check_equal(Engine.max_fps, 0, "Display chosen: no cap")
+	settings.set_setting(FrameCap.KEY, FrameCap.CAP_120)
+	check_equal(display.take_saved_frame_cap(SettingsFile.new(path), true), FrameCap.CAP_120, "a saved choice is taken as the game starts")
+	check_equal(Engine.max_fps, 120, "capped at 120")
+	settings.set_setting(FrameCap.KEY, 9)
+	check_equal(display.take_saved_frame_cap(SettingsFile.new(path), true), FrameCap.CAP_60, "an unknown saved mode: the default")
+	settings.set_setting(FrameCap.KEY, "fast")
+	check_equal(display.take_saved_frame_cap(SettingsFile.new(path), false), FrameCap.DISPLAY, "a saved value of another type: the default")
+	display.set_frame_cap(FrameCap.DISPLAY)
+	check_equal(Engine.max_fps, 0, "the menu's choice applied")
+	check_equal(FrameCap.max_fps_of(FrameCap.CAP_60), 60, "60")
+	check_equal(FrameCap.WORDS, ["60", "120", "Display"] as Array[String], "the menu's words")
+	DirAccess.remove_absolute(path)
+	Engine.max_fps = was
+
+
+## A test or a benchmark keeps its own frame rate: the saved one is not applied when nobody plays.
+func test_nobody_playing_keeps_its_own_frame_rate() -> void:
+	var was: int = Engine.max_fps
+	Engine.max_fps = 37
+	var display: DisplayScript = _display()
+	root.add_child(display)
+	check_equal(Engine.max_fps, 37, "under a test script: untouched")
+	Engine.max_fps = was

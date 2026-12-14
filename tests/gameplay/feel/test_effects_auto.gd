@@ -35,10 +35,34 @@ static func _flat(ms: float) -> Array:
 	return [ms, ms, ms]
 
 
-func test_the_targets_are_the_split_budgets() -> void:
+## 60 frames a second on both (the owner's choice of 2026-12-14, "Auto, target 60 fps"; the web's was
+## 33 ms, the split budget's, which keeps its own).
+func test_the_target_is_60_frames_a_second_on_both() -> void:
 	check_equal(EffectsAutoScript.new(false).target, SplitBudgetScript.DESKTOP_TARGET, "desktop: 16.7 ms")
-	check_equal(EffectsAutoScript.new(true).target, SplitBudgetScript.WEB_TARGET, "web: 33 ms")
+	check(is_equal_approx(EffectsAutoScript.new(true).target, 1.0 / 60.0), "web: 16.7 ms too")
+	check_equal(SplitBudgetScript.new(true).target, SplitBudgetScript.WEB_TARGET, "the split budget's web target kept")
 	check_equal(int(EffectsAutoScript.new(false).level), HIGH, "high at first")
+
+
+## The web's Auto (the owner, 2026-12-14, "Auto, target 60 fps"): High at first, a row down only once
+## the frames can't hold 60 for 2 s (25 ms frames, which the 33 ms target counted as fast), back up
+## once they hold it for 5 s, and no flicker at the edge: 60's frames with a hitch now and then, or a
+## 60 frame cap (the web's default), never drop a row.
+func test_the_webs_auto_steps_down_and_up_with_hysteresis() -> void:
+	var auto := EffectsAutoScript.new(true)
+	auto.set_floor(1.0 / 60.0)
+	var at_60: Array = _flat(16.9)
+	check(_play(auto, at_60, 30.0).is_empty(), "60 frames a second (capped): high for 30 s")
+	for k in 20:
+		_play(auto, at_60, 1.0)
+		check(not auto.step(0.05), "a hitch now and then: no change (%d)" % k)
+	check_equal(int(auto.level), HIGH, "still high")
+	var fight: Array = [14.0, 16.0, 25.0]
+	check(_play(auto, fight, 1.5).is_empty(), "40 frames a second for 1.5 s: not yet")
+	check(_play(auto, fight, 1.0) == [MEDIUM], "for 2 s: a row down")
+	check(_play(auto, fight, 4.0).is_empty(), "medium holds 60: it stays there a while (no flicker)")
+	check(_play(auto, _flat(14.0), 6.0) == [HIGH], "the fight over, 60 held at every row: back up after 5 s")
+	check(_play(auto, _flat(14.0), 30.0).is_empty(), "and stays")
 
 
 func test_slow_frames_step_down_a_row_at_a_time_and_fast_ones_back_up() -> void:
@@ -48,13 +72,12 @@ func test_slow_frames_step_down_a_row_at_a_time_and_fast_ones_back_up() -> void:
 	check(_play(auto, heavy, 1.8).is_empty(), "slow for under 2 s: no change yet")
 	check(_play(auto, heavy, 0.5) == [MEDIUM], "slow for 2 s: one row down")
 	check(_play(auto, heavy, 3.2).is_empty(), "the drop judged (2 s), then the next row waits its own 2 s")
-	check(_play(auto, heavy, 1.5) == [LOW], "still slow, and the drop helped: low")
-	check(_play(auto, heavy, 10.0).is_empty(), "low stays low")
+	check(_play(auto, heavy, 12.0).is_empty(), "still slow: medium stays, never low (Auto's rows are High and Medium, the Smooth rule)")
+	check_equal(int(auto.level), MEDIUM, "medium")
 	# The fight ends: fast at every row.
 	var light: Array = _flat(14.0)
 	check(_play(auto, light, 4.5).is_empty(), "fast for 4.5 s: no change yet")
-	check(_play(auto, light, 2.0) == [MEDIUM], "fast for 5 s: one row up")
-	check(_play(auto, light, 5.5) == [HIGH], "and another 5 s: high")
+	check(_play(auto, light, 2.0) == [HIGH], "fast for 5 s: one row up, high")
 	check(_play(auto, light, 30.0).is_empty(), "high stays high")
 
 
@@ -92,8 +115,8 @@ func test_a_slow_displays_frames_are_not_slow() -> void:
 	auto.set_floor(1.0 / 50.0)
 	check(is_equal_approx(auto.target, 0.02), "a 50 Hz display: 20 ms the target")
 	check(_play(auto, _flat(20.0), 60.0).is_empty(), "its frames, at its refresh: high for a minute")
-	auto.reset(LOW as EffectsQualityScript.Level)
-	check(_play(auto, _flat(20.0), 6.0) == [MEDIUM], "and fast enough to rise")
+	auto.reset(MEDIUM as EffectsQualityScript.Level)
+	check(_play(auto, _flat(20.0), 6.0) == [HIGH], "and fast enough to rise")
 	auto.set_floor(1.0 / 144.0)
 	check_equal(auto.target, SplitBudgetScript.DESKTOP_TARGET, "a faster display: the target as it was")
 
@@ -117,12 +140,24 @@ func test_a_machine_at_the_edge_of_a_row_settles_on_the_lower() -> void:
 
 func test_held_by_the_split_budget() -> void:
 	var auto := EffectsAutoScript.new(false)
-	auto.reset(LOW as EffectsQualityScript.Level)
+	auto.reset(MEDIUM as EffectsQualityScript.Level)
 	check(_play(auto, _flat(14.0), 19.0, true).is_empty(), "fast while the split's fallbacks are taken: no rise (their rungs given back instead)")
 	auto.rise_blocked = false
-	check(_play(auto, _flat(14.0), 5.5) == [MEDIUM], "let go: up within 5 s")
-	check(_play(auto, [12.0, 30.0, 30.0], 10.0, false, true).is_empty(), "slow while the budget can still take a rung: the budget acts, not Auto")
-	check(_play(auto, [12.0, 30.0, 30.0], 2.5) == [LOW], "the budget on its last rung: Auto drops")
+	check(_play(auto, _flat(14.0), 5.5) == [HIGH], "let go: up within 5 s")
+	check(_play(auto, [12.0, 12.0, 30.0], 10.0, false, true).is_empty(), "slow while the budget can still take a rung: the budget acts, not Auto")
+	check(_play(auto, [12.0, 12.0, 30.0], 2.5) == [MEDIUM], "the budget on its last rung: Auto drops")
+
+
+## Auto's rows are High and Medium (the Smooth rule: Low's changes happen in one frame): told to start
+## at Low it starts at Medium, and however slow, it never goes lower.
+func test_auto_never_chooses_low() -> void:
+	var auto := EffectsAutoScript.new(true)
+	auto.reset(LOW as EffectsQualityScript.Level)
+	check_equal(int(auto.level), MEDIUM, "Auto chosen at Low: Medium")
+	auto.reset()
+	var changes: Array[int] = _play(auto, [20.0, 40.0, 60.0], 120.0)
+	check(not changes.has(LOW), "two minutes too slow at every row: never low (%s)" % [changes])
+	check_equal(EffectsAutoScript.LOWEST, EffectsQualityScript.Level.MEDIUM, "the cheapest it chooses")
 
 
 func test_while_held_a_rise_is_a_rung_given_back_and_a_retaken_rung_makes_the_next_wait() -> void:

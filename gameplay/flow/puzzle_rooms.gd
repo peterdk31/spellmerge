@@ -221,8 +221,20 @@ func relay(grid: RoomGrid, laid: PackedByteArray = PackedByteArray()) -> void:
 		return
 	for puzzle in _rooms.size():
 		var room: int = _rooms[puzzle]
-		if laid.is_empty() or (room < laid.size() and laid[room] != 0):
+		# A board out of a laying's relay window is kept as it lies (open-world OW10c).
+		if (laid.is_empty() or (room < laid.size() and laid[room] != 0)) and grid.relay_touches(board_rect(puzzle)):
 			relay_room(grid, room)
+
+
+## The rectangle every piece of puzzle `puzzle`'s board lies in (world pixels; empty: no cells).
+func board_rect(puzzle: int) -> Rect2:
+	var cells: int = _cols[puzzle] * _rows[puzzle]
+	if cells <= 0:
+		return Rect2()
+	var board: Rect2 = piece_rect(puzzle, 0)
+	for cell in range(1, cells):
+		board = board.merge(piece_rect(puzzle, cell))
+	return board
 
 
 ## Room `room`'s puzzle's stones laid on `grid` (a beam board's pieces; nothing for a rune grid or a

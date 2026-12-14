@@ -280,6 +280,18 @@ func lay(world: BiomeWorld, grid: RoomGrid, rune_rocks: Array[Rect2] = []) -> vo
 			grid.shut_mouth(_mouths[door], not is_open(door_rooms[door]))
 
 
+## The doors laid again into `grid` within its relay's window (a laying's, open-world OW10c: Flow's
+## `_retell_grid`): only the mouths that reach the window, from the mouths and rocks `lay` found (the
+## map's). False, nothing laid, when `lay` found none yet (the caller lays them all).
+func relay(grid: RoomGrid) -> bool:
+	if _mouths.size() != doors() or _rocks.size() != doors():
+		return false
+	for door in doors():
+		if not is_rune_door(door) and grid.relay_touches(_mouths[door]):
+			grid.shut_mouth(_mouths[door], not is_open(door_rooms[door]))
+	return true
+
+
 ## Room `room` was cleared: each key still waiting to drop there lies at the next of `spots` (Flow
 ## puts each on clear ground; with fewer spots, the rest on the last), the view told.
 func drop_keys(room: int, spots: PackedVector2Array) -> void:

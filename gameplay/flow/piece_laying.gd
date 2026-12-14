@@ -41,12 +41,19 @@ const RectBuckets := preload("res://core/base/rect_buckets.gd")
 ## **In stages** (open-world OW10c, the laying's dips: one laying of a piece took 3 to 7 ms on the
 ## desktop, 10 to 25 on the web): a piece laid early or freed is laid in stages, one a laying, each
 ## SPREAD_TICKS after the last (`staged`, `stage`, state). Coming: its layout built off the tree
-## (STAGE_BUILT: nothing of the game sees it), then placed in the world and told (STAGE_PLACED:
-## `piece_laid`; its cells still read as built walls), then its cells laid (laid: `out_ticks` 0). Going:
-## its cells freed first (STAGE_GOING: built walls again, its bodies resting), then its layout. One piece
-## at a time; when an early lay and a free both wait, the kind not begun last. A staged piece wanted at once (within LAY_DISTANCE, a move's
+## (STAGE_BUILT: nothing of the game sees it), then told, still off the tree (STAGE_TOLD: `piece_laid`,
+## the cover bound and the views told), then placed in the world (STAGE_PLACED: its cells still read as
+## built walls), then its cells laid (laid: `out_ticks` 0). Going: its cells freed first (STAGE_GOING:
+## built walls again, its bodies resting), then its layout. One piece at a time; when an early lay and a
+## free both wait, the kind not begun last. A staged piece wanted at once (within LAY_DISTANCE, a move's
 ## `want_near`) is laid whole at once, as any piece; one held (`hold`) leaves its stages. What is placed
-## is `placed_set`, what is laid `laid_set`; a restore places and lays them as the host had them.
+## is `placed_set`, what is told `told`, what is laid `laid_set`; a restore places and lays them as the
+## host had them.
+##
+## **One stage a frame** (the laying's dips, 2026-12-14: a laying's budget 2 ms on the desktop): a step
+## begins at most one stage, and SPREAD_TICKS apart, so a frame that plays two ticks lays at most one
+## stage. Each stage is one part of a piece's laying (built, told, placed, cells), none of them more
+## than about 1.5 ms on the desktop (`BiomeWorld`'s class doc).
 ##
 ## **Held unlaid** (open-world OW11b, `hold`): a hidden join between two biomes is never laid while it
 ## is hidden (`WorldJoins.held_pieces`, from Flow's state): no body wants it, it waits for no move
@@ -59,23 +66,29 @@ const RectBuckets := preload("res://core/base/rect_buckets.gd")
 ## diagonal, rounded up to the 32 px grid (tests/gameplay/flow/test_piece_laying.gd checks it).
 const LAY_DISTANCE: float = 1472.0
 ## How much farther than LAY_DISTANCE a piece is laid early, one at a time, and kept laid (world px:
-## 24 ticks of tests/benchmark/world_crossing.gd's walk, 16 px a tick, several times a wizard's walk,
-## so a walk's pieces are mostly laid before they must be; see the class doc).
-const EARLY: float = 384.0
+## 40 ticks of tests/benchmark/world_crossing.gd's walk, 16 px a tick, ten times a wizard's walk, so a
+## walk's pieces are laid before they must be; see the class doc). At 384, with a piece's four stages
+## and a free's two, that walk reached 6 or 7 pieces of seeds 0 to 2 before their stages were done (laid
+## whole at once, 2 to 4 ms); at 640, 0 or 1 (the laying's dips, 2026-12-14).
+const EARLY: float = 640.0
 ## Ticks between two layings of a piece laid early or freed (`wait`; the class doc): a frame at 60 plays
-## one tick, so no such frame lays twice (a slow one playing two or three may). At 4 a piece took 12
-## ticks in its stages, and tests/benchmark/world_crossing.gd's walk (16 px a tick) reached 29 pieces
-## of seeds 0 to 2 before their stages were done, laid whole at once; at 2, 3 (the frame-dips task of
-## 2026-12-13). A wizard walks 1.5 px a tick, so it takes 256 ticks to cross the early band.
+## one tick, and a slow one that plays two lays at most one stage (one playing three, the Tick's most,
+## may lay two). At 4 a piece took 12 ticks in its stages, and tests/benchmark/world_crossing.gd's walk
+## (16 px a tick) reached 29 pieces of seeds 0 to 2 before their stages were done, laid whole at once;
+## at 2, 3 (the frame-dips task of 2026-12-13). A piece comes in four stages (8 ticks) and goes in two
+## (4 ticks). A wizard walks 1.5 px a tick, so it takes 256 ticks to cross the early band; a dash
+## (~81 px), a leap (~96 px) and a blink (96 px) are each far inside it.
 const SPREAD_TICKS: int = 2
 ## Ticks a piece out of reach and asleep waits before it is freed (3 s at 60 ticks a second).
 const UNLAY_TICKS: int = 180
-## A piece's stages (`stage`; the class doc): none, its layout built (coming), placed (coming), and its
-## cells freed with its layout still placed (going).
+## A piece's stages (`stage`; the class doc): none, its layout built (coming), placed (coming), its
+## cells freed with its layout still placed (going), and its layout told off the tree (coming, between
+## built and placed).
 const STAGE_NONE: int = 0
 const STAGE_BUILT: int = 1
 const STAGE_PLACED: int = 2
 const STAGE_GOING: int = 3
+const STAGE_TOLD: int = 4
 ## The side of a bucket of the boxes, in world pixels.
 const BUCKET: float = 1024.0
 const NONE: int = -1
@@ -193,7 +206,7 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 
 ## The pieces `held` says (by piece, 1 held) kept unlaid from now on (see the class doc): a held
 ## piece's count set to unlaid, and a staged one leaves its stages. True when that unlaid a piece laid,
-## placed or built ahead (a laying lets its layout go).
+## placed, told or built ahead (a laying lets its layout go).
 func hold(held: PackedByteArray) -> bool:
 	_held = held.duplicate()
 	var changed: bool = false
@@ -202,7 +215,7 @@ func hold(held: PackedByteArray) -> bool:
 			out_ticks[piece] = UNLAY_TICKS
 			changed = true
 	if is_held(staged):
-		# Placed or built ahead: its layout goes at the next laying.
+		# Placed, told or built ahead: its layout goes at the next laying.
 		changed = true
 		_unstage()
 	return changed
@@ -244,6 +257,11 @@ func placed_set() -> PackedByteArray:
 ## The piece whose layout is built ahead, off the tree (STAGE_BUILT), or NONE.
 func building() -> int:
 	return staged if stage == STAGE_BUILT else NONE
+
+
+## The piece whose layout is told (`piece_laid`) and not yet placed in the world (STAGE_TOLD), or NONE.
+func told() -> int:
+	return staged if stage == STAGE_TOLD else NONE
 
 
 ## No piece in stages.
@@ -325,6 +343,8 @@ func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -
 				early = NONE
 		if staged != NONE:
 			if stage == STAGE_BUILT:
+				stage = STAGE_TOLD
+			elif stage == STAGE_TOLD:
 				stage = STAGE_PLACED
 			elif stage == STAGE_PLACED:
 				out_ticks[staged] = 0

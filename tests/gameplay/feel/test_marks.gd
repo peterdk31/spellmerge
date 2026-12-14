@@ -794,3 +794,71 @@ func test_a_frame_walks_the_busy_layers_alone() -> void:
 	marks.step()
 	marks.step()
 	check_equal(marks.busy_layers(), 0, "then none")
+
+
+## The owner's report of 2026-12-14 (the hub, "with a lot of ground marks"): an idle frame costs the
+## same however many marks lie on the floor: no render, no layer walked, nothing made, one sprite
+## showing the marked box, the same box once the marks cover it.
+func test_an_idle_frame_costs_the_same_however_many_marks() -> void:
+	var marks: MarksScript = _layer()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	# Two corners of the floor first, so the marked box is the floor's from the first count on.
+	marks.stamp(0, Vector2(0.0, 0.0), 30.0, 0.0, 0, Color.WHITE)
+	marks.stamp(0, Vector2(640.0, 384.0), 30.0, 0.0, 0, Color.WHITE)
+	var stamped: int = 2
+	var idle: Array = []
+	for count: int in [200, 1000, 5000]:
+		while stamped < count:
+			marks.stamp(rng.randi_range(0, 1), Vector2(rng.randf_range(0.0, 640.0), rng.randf_range(0.0, 384.0)), rng.randf_range(2.0, 24.0), rng.randf() * TAU, 0, Color.WHITE)
+			stamped += 1
+			if marks.pending() >= MarksScript.STAMPS_PER_FRAME:
+				marks.step()
+		while marks.pending() > 0:
+			marks.step()
+		# The frame after the last render switches the viewport off.
+		marks.step()
+		var renders: int = marks.renders
+		var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+		for frame in 10:
+			marks.step()
+		idle.append([marks.renders - renders, marks.busy_layers(), marks.viewport().render_target_update_mode,
+			Performance.get_monitor(Performance.OBJECT_COUNT) - objects, marks.get_child_count(), marks.sprite().visible,
+			marks.sprite().get_rect()])
+	check_equal(marks.stamped, 5000, "every stamp taken")
+	check_equal(idle[0][0], 0, "an idle frame renders nothing")
+	check_equal(idle[0][1], 0, "and walks no layer")
+	check_equal(idle[0][2], SubViewport.UPDATE_DISABLED, "its viewport is off")
+	check_equal(idle[0][3], 0.0, "and nothing is made")
+	check_equal(idle[1], idle[0], "1,000 marks: an idle frame as 200's")
+	check_equal(idle[2], idle[0], "5,000 marks: the same")
+
+
+## The sprite shows the marked box alone (the same texels where they lie), so a few marks shade a
+## little of the floor, never the room; a wipe hides it.
+func test_the_sprite_shows_the_marked_box_alone() -> void:
+	var marks: MarksScript = _layer()
+	marks.stamp(0, Vector2(100.0, 60.0), 10.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	var box: Rect2 = marks.layer_marked(0)
+	var reach: float = 10.0 + MarksScript.STAMP_PAD
+	check_equal(box, Rect2(Vector2(100.0, 60.0) - Vector2(reach, reach), Vector2(reach, reach) * 2.0), "the stamp's reach, in world pixels")
+	var sprite: Sprite2D = marks.sprite()
+	check(sprite.visible and sprite.region_enabled, "shown by its region")
+	check_equal(sprite.region_rect, Rect2((box.position - BOUNDS.position) * MarksScript.DETAIL, box.size * MarksScript.DETAIL), "the box's texels")
+	check_equal(sprite.get_global_transform() * sprite.get_rect(), box, "drawn where they lie")
+	marks.stamp(0, Vector2(400.0, 300.0), 4.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	check(marks.layer_marked(0).encloses(box) and marks.layer_marked(0).has_point(Vector2(400.0, 300.0)), "a later stamp grows it")
+	marks.stamp(0, Vector2(-100.0, -100.0), 100.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	check(Rect2(BOUNDS).encloses(marks.layer_marked(0)), "never past the layer")
+	marks.set_layer_shown(0, false)
+	check(not sprite.visible, "a layer set hidden stays hidden")
+	marks.set_layer_shown(0, true)
+	marks.clear()
+	check(not sprite.visible and marks.layer_marked(0) == Rect2(), "a wipe shows nothing")
+	marks.step()
+	marks.stamp(0, Vector2(100.0, 60.0), 10.0, 0.0, 0, Color.WHITE)
+	marks.step()
+	check(sprite.visible and marks.layer_marked(0) == box, "and its next mark shows its own box again")

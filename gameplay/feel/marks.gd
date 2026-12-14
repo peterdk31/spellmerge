@@ -12,6 +12,13 @@ extends Node2D
 ## by one `Sprite2D` at the layer's corner, at `z` (Feel's MARK_Z: over the room's floor, which
 ## is at `RoomBase.FLOOR_Z`, and under the bodies at 0).
 ##
+## **The sprite shows only the marked part** (the owner's report of 2026-12-14, the hub with many
+## marks): its region is the box of every stamp drawn into the layer since its last wipe (`marked`),
+## grown as each lands, so a layer shades only the floor its marks cover, never the whole room, and
+## one wiped shows nothing (hidden). The texels outside it are clear, so the picture is the same. An
+## idle frame costs the same however many marks lie in the box: one sprite, its region, no render
+## (`tests/gameplay/feel/test_marks.gd`, `tests/benchmark/hub_marks.gd`).
+##
 ## **A layer is made when its first mark lands** (ART3 part 4, the orchestrator's decision of
 ## 2026-11-27: the 2x layers are four times the texels, so a room nobody marks holds none): `enter`
 ## and `enter_places` only say where each layer lies and what masks it; the frame a stamp first
@@ -89,6 +96,8 @@ const STAMP_PAD: float = 4.0
 
 ## Renders of the viewport asked for (a frame with stamps, or a clear; for tests).
 var renders: int = 0
+## Stamps taken since the layer was made (`stamp`; for tests and the benchmarks).
+var stamped: int = 0
 ## Stamps left out because PENDING_MAX were waiting (for tests and the benchmarks).
 var left_out: int = 0
 ## Settled motes that faded with no stamp (past SETTLED_PER_FRAME, or a full slot; for tests).
@@ -162,6 +171,9 @@ class Piece:
 	var busy: bool = false
 	## Drawn on the screen (`set_layer_shown`), kept while the layer is not made yet.
 	var shown: bool = true
+	## The box of the stamps drawn into it since its last wipe, in its texels (empty: none), which
+	## its sprite's region shows.
+	var marked: Rect2i = Rect2i()
 	## A biome's place whose mask is made with its layer (`enter_places`; -1: none waits), and its
 	## corner's square on the walls' image.
 	var mask_place: int = -1
@@ -337,8 +349,7 @@ func set_layer_shown(k: int, shown: bool) -> void:
 	if k < 0 or k >= _pieces.size():
 		return
 	_pieces[k].shown = shown
-	if _pieces[k].sprite != null:
-		_pieces[k].sprite.visible = shown
+	_show_marked(_pieces[k])
 
 
 ## Layer `k`'s stamps' material (null for none; for tests).
@@ -458,9 +469,11 @@ func clear() -> void:
 	_pending_count = 0
 	_settle_count.fill(0)
 	for piece in _pieces:
+		piece.marked = Rect2i()
 		if piece.viewport == null:
 			continue
 		piece.batch.multimesh.visible_instance_count = 0
+		_show_marked(piece)
 		piece.viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 		piece.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 		piece.asked = true
@@ -480,6 +493,7 @@ func stamp(k: int, at: Vector2, radius: float, turn: float, source: int, core: C
 		return
 	var i: int = ((_pending_head + _pending_count) % PENDING_MAX) * DRAW_STRIDE
 	_pending_count += 1
+	stamped += 1
 	var middle: Vector2 = (at - _origin).round()
 	# As big as it is asked to be (the owner, 2026-11-09: no cue is capped in size).
 	_pending[i] = roundf(radius)
@@ -592,6 +606,7 @@ func _step_layer(piece: Piece) -> void:
 	piece.batch.multimesh.buffer = piece.rows
 	piece.batch.multimesh.visible_instance_count = piece.count
 	piece.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_show_marked(piece)
 	renders += 1
 
 
@@ -605,6 +620,36 @@ func _list_busy(piece: Piece) -> void:
 	if not piece.busy:
 		piece.busy = true
 		_busy.append(piece)
+
+
+## `piece`'s marked box grown by a stamp at `at` (world pixels from its corner) `reach` round, in its
+## texels on whole texels, within the layer.
+func _mark_box(piece: Piece, at: Vector2, reach: float) -> void:
+	var low := Vector2i(maxi(floori((at.x - reach) * DETAIL), 0), maxi(floori((at.y - reach) * DETAIL), 0))
+	var high := Vector2i(mini(ceili((at.x + reach) * DETAIL), piece.size.x * DETAIL), mini(ceili((at.y + reach) * DETAIL), piece.size.y * DETAIL))
+	if high.x <= low.x or high.y <= low.y:
+		return
+	var box := Rect2i(low, high - low)
+	piece.marked = box if piece.marked.size == Vector2i.ZERO else piece.marked.merge(box)
+
+
+## `piece`'s sprite shows its marked box alone (its texels where they lie), and nothing with none.
+func _show_marked(piece: Piece) -> void:
+	if piece.sprite == null:
+		return
+	var any: bool = piece.marked.size != Vector2i.ZERO
+	piece.sprite.visible = piece.shown and any
+	if any:
+		piece.sprite.region_rect = Rect2(piece.marked)
+		piece.sprite.offset = Vector2(piece.marked.position)
+
+
+## Layer `k`'s marked box, in world pixels (empty: none; for tests and the benchmarks).
+func layer_marked(k: int) -> Rect2:
+	if k < 0 or k >= _pieces.size() or _pieces[k].marked.size == Vector2i.ZERO:
+		return Rect2()
+	var box: Rect2i = _pieces[k].marked
+	return Rect2(_pieces[k].origin + Vector2(box.position) / float(DETAIL), Vector2(box.size) / float(DETAIL))
 
 
 ## The waiting stamp at `from` (its row's first float in `_pending`) written into the rows of every
@@ -643,6 +688,7 @@ func _stamp_into(piece: Piece, from: int, middle: Vector2, reach: float) -> void
 	piece.rows[to + 3] = at.x
 	piece.rows[to + 7] = at.y
 	piece.count += 1
+	_mark_box(piece, at, reach)
 	_list_busy(piece)
 
 
@@ -800,7 +846,7 @@ func _make_layer(piece: Piece, size: Vector2i) -> void:
 	sprite.texture = viewport.get_texture()
 	sprite.centered = false
 	sprite.position = piece.origin
-	sprite.visible = piece.shown
+	sprite.region_enabled = true
 	sprite.scale = Vector2.ONE / float(DETAIL)
 	sprite.top_level = true
 	sprite.z_index = _z
@@ -811,6 +857,7 @@ func _make_layer(piece: Piece, size: Vector2i) -> void:
 	piece.batch = batch
 	piece.live = false
 	piece.asked = false
+	_show_marked(piece)
 	if piece == _pieces[0]:
 		_first_is(piece)
 

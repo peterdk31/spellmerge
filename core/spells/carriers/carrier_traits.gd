@@ -22,7 +22,8 @@ const OBJECT: int = 1 << 2
 const DURATION: int = 1 << 3
 ## A ring that goes out all round the point it is cast at, as a shot does (a pulse): return brings
 ## it back in and ghost takes it through walls. It has no aim, so a scatter turns nothing on it and
-## the AI reads it as an area round its caster (`CastSense`).
+## the AI reads it as an area round its caster (`CastSense`). `on near` does nothing on it: round its
+## caster, it is over before they could step away from it and arm it (`TriggerBase.NEEDS`).
 const WAVE: int = 1 << 4
 ## It hits things itself, under its own tag (not a decoy, a field or a portal): hit
 ## cards, infusions, `on hit` and `on kill` work on it.

@@ -265,3 +265,14 @@ func test_on_a_swing_it_fires() -> void:
 	arena.run(1.0)
 	check_equal(arena.lost(imp), 0, "a swing alone never reaches it")
 	arena.free_all()
+
+
+
+## A ring round the point it is cast at (`CarrierTraits.WAVE`: a pulse) is over before its caster
+## could step out of it and arm it, and armed at once its bolt, cast by its centre, would hit the
+## caster standing there: On Near is listed as wasted on it (`TriggerBase.NEEDS`), as the builder
+## shows. On a rune it is kept, and a pulse it fires is no carrier of it.
+func test_on_a_pulse_it_is_wasted() -> void:
+	check(_staff(["on_near", "pulse", "bolt"]).wasted.has(0), "on near on a pulse is listed as wasted")
+	check(not _staff(["on_near", "rune", "bolt"]).wasted.has(0), "on near on a rune is kept")
+	check(not _staff(["on_near", "bolt", "pulse"]).wasted.has(0), "on near on a bolt, its payload a pulse, is kept")

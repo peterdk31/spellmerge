@@ -22,7 +22,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `RAY` | A line that is there at once. | beam |
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole |
 | `DURATION` | It lasts a while, not over at once. | all but slam, teleport, spray |
-| `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. | pulse |
+| `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` does nothing on it: round its caster, it is over before they could step away and arm it. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal |
 | `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole |
@@ -157,11 +157,13 @@ runs it, and the looks read the `pulse_*` getters.
 - **Its end:** when its life is out (or it is home), its `blast` goes off at its centre, hitting
   whoever is there, its caster too, as every blast does (owner: "Why did you add an exception for
   blast to spare its caster?"), and its `on expire` fires from there.
-- **Its triggers that fire while it lasts** (Timer, On Hurt, On Recast, On Near) fire from its centre
+- **Its triggers that fire while it lasts** (Timer, On Hurt, On Recast) fire from its centre
   (`LC_ROW`, `tip_of`). What its end and those triggers fire is cast by that point, as a slam's end
   or a beam's tip: a bolt they send hits a wizard still standing there (owner: "the bolt should hit
   the wizard if he is still standing at the cast point"). Its own strikes are cast by what cast it,
-  as a slam's (a pull on its hit moves that).
+  as a slam's (a pull on its hit moves that). On Near does nothing on it and is listed as wasted
+  (`TriggerBase.NEEDS`, `WAVE`): it arms only once its caster has stepped away (2026-12-14), and a
+  ring round its caster is over before they could; armed at once, its bolt would hit them.
 - **Hold** casts it again every wind-up and life (`REPEATING`): `hold · fire · pulse` rings out
   round its wizard again and again.
 

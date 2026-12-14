@@ -751,9 +751,6 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	for problem in contents.problems:
 		push_warning("Flow: the room's bodies: %s" % problem)
 	world = new_world
-	# The bodies a step stands in it join it from the tick's own thread too: its transform kept for
-	# them from the start (`Actor.keep_play_parent`), so none asks the main thread and waits a frame.
-	Actor.keep_play_parent(new_world)
 	room_id = room.id
 	state = State.RUNNING
 	_show_world(new_world)
@@ -2056,6 +2053,10 @@ func _show_world(new_world: Node2D) -> void:
 func _keep_world_xf(shown: Node2D) -> void:
 	_world_xf = shown.get_global_transform()
 	_world_inv = _world_xf.affine_inverse()
+	# The bodies a step stands in it join it from the tick's own thread too: its transform kept for
+	# them as it is shown (in the tree; outside the steps or inside the one wait, `_world_only_outside`),
+	# so none asks the main thread and waits a frame (`Actor.keep_play_parent`).
+	Actor.keep_play_parent(shown)
 
 
 ## `at` in the room's pixels carried into the world (`world.to_local`, by the kept transform).

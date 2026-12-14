@@ -831,11 +831,11 @@ static var play_parent_asks: int = 0
 
 
 ## `parent` is kept as a play parent from now on (`_play_parent_xforms`): its transform as its node has
-## it now if it is in the tree, else when it is (the next close). On the main thread, between ticks or
-## inside the one wait: Flow's world as it is put in place.
+## it now. Only in the tree (out of it nothing is kept, and a body entering under it asks): on the main
+## thread, between ticks or inside the one wait; Flow's world as it is shown.
 static func keep_play_parent(parent: CanvasItem) -> void:
-	if parent != null:
-		_play_parent_xforms[parent] = parent.get_global_transform() if parent.is_inside_tree() else Transform2D.IDENTITY
+	if parent != null and parent.is_inside_tree():
+		_play_parent_xforms[parent] = parent.get_global_transform()
 
 
 ## Every kept play parent's transform taken again (the Tick's close, on the main thread with the

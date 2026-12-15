@@ -1,6 +1,6 @@
 # Meta progression: runedust, blueprints, a hub that grows
 
-**Status (2026-12-15): a plan, awaiting the owner's approval.** Planned with the owner on 2026-12-15: the request and six answers ("Owner decisions"), then the plan's twelve open questions answered the same day ("The owner's answers"). Nothing is built until the owner approves it. Phase MP. It is M5 of [docs/PLAN.md](../PLAN.md) ("Meta-progression: hub, unlocks, saving; runs give lasting progression"), the area `gameplay/progression` ([gameplay/progression/README.md](../../gameplay/progression/README.md): "Hub, unlocks, currency and the codex"), built on the hooks the earlier plans left for it: run generation's RG6 (`RunRuleChange`, `RunUnlocks`), the save slots (`core/save`), the open world's first unlock (OW12, decision 18: `world_lower_vaults`), the run loop's run stats (`RunStats`) and the hub awakening's "Start small, grow later" (islets joined by bridges of runes). The DESIGN.md lines it changes are proposed in the same PR ("Changes to DESIGN.md").
+**Status (2026-12-15): a plan, awaiting the owner's approval.** Planned with the owner on 2026-12-15: the request and six answers ("Owner decisions"), then the plan's open questions answered the same day, in two rounds ("The owner's answers"). Nothing is built until the owner approves it. Phase MP. It is M5 of [docs/PLAN.md](../PLAN.md) ("Meta-progression: hub, unlocks, saving; runs give lasting progression"), the area `gameplay/progression` ([gameplay/progression/README.md](../../gameplay/progression/README.md): "Hub, unlocks, currency and the codex"), built on the hooks the earlier plans left for it: run generation's RG6 (`RunRuleChange`, `RunUnlocks`), the save slots (`core/save`), the open world's first unlock (OW12, decision 18: `world_lower_vaults`), the run loop's run stats (`RunStats`) and the hub awakening's "Start small, grow later" (islets joined by bridges of runes). The DESIGN.md lines it changes are proposed in the same PR ("Changes to DESIGN.md").
 
 ## What the owner asked (2026-12-15)
 
@@ -29,15 +29,22 @@ To the plan's open questions, the same day (the question selector, through the o
 12. **Pacts:** any seat toggles one at the pact stone, and stepping into the circle is consent (the door rule).
 13. **Perks are unlocks in groups**, in the owner's words: "These are unlocks instead. But only one per group can be selected at once." The example groups, kept: **Greed** (an altar reroll free, cheaper Spellmerger merges, items sold for more), **Grit** (a faster co-op revive, an extra health pickup each biome, a small shield at the start), **Pathfinder** (a key at the start, special rooms seen on the map, a bonus chest in the first treasure room).
 14. **Islets are raised by the rescue**, in the owner's words: "Rescue raises it. But the first time a player needs to interact, to raise it in a cool animation." No runedust: a rescue makes the islet ready, and a player's first interaction with it in the hub raises it.
-15. **Blueprints drop from chests only.**
+15. ~~Blueprints drop from chests only.~~ Taken back the same day (answer 19).
 16. **The pace:** about **20 runs** for an average party to own everything.
 17. **A quit run pays what was earned so far.**
 18. **A run with a dev command pays nothing and does no deeds** (the orchestrator's technical decision, as the plan recommended).
 
+The second round, the same day:
+
+19. **Blueprints drop from bosses and mini bosses,** not chests, in the owner's words: "I actually take my answer from previously back. Blueprints should drop from bosses and mini bosses. To increase blueprint drops, we should instead focus on adding more of those (which will come naturally in the future)".
+20. **The core set's relics are Ember Ward and Splitting Seed.**
+21. **Perks:** one active perk per group for the whole party, set by any seat, the last change winning.
+22. **Pacts stack:** any number on at once, their bonuses added.
+
 ## What the players see
 
 - **A run pays.** The run-end screen adds one line under the stats: the **runedust** the party earned (rooms cleared, bosses down, the win, the pacts' bonus), and any blueprint found, folk rescued or deed done, each with its icon. A lost or quit run still pays for what it cleared, and keeps what it found.
-- **Blueprints are loot.** Opening a chest (each player's own, in a boss, secret, treasure or challenge room) often gives a **blueprint** beside the pick: a rolled sheet of light in the tier colour of what it draws (a card, a relic, a sigil not yet unlocked). Taken, it is the save's at once ("Blueprint kept"), whatever happens to the run.
+- **Blueprints are trophies.** A boss or a mini boss going down drops **blueprints** where it falls: rolled sheets of light each in the tier colour of what it draws (a card, a relic, a sigil not yet unlocked). Taken by anyone, each is the save's at once ("Blueprint kept"), whatever happens to the run.
 - **Folk are found.** A caged living staff sits in a special room (the first in the first biome's boss room). A wizard's spell striking the cage free sends it up in a beam: "See you at the Landing!"
 - **The hub grows.** Back at the Landing, a rescued folk waits at the island's coast beside a dark rune. The first player to press A there **raises its islet**: the islet climbs out of the void, its bridge of runes lighting one glyph after another toward the coast, the folk crossing to its place. On each islet a rescued folk keeps a place: the **blueprint table** (blueprints built into unlocks), the **tome** (base stats), the **pact stone** (harder runs for more dust), the **codex** (what the party has found), the **perk satchel** (the party's perks). The first island stays as it is: the circle, the Armory, the campfire, the altar, the training ring and the Runekeeper.
 - **New things come into runs.** A card built at the blueprint table can drop from the next run on; a tome rank makes every wizard a little sturdier; the Armory's starter builds get an extra card each.
@@ -77,7 +84,8 @@ To the plan's open questions, the same day (the question selector, through the o
 | The hub's shape | one island | **kept** as the first island; islets are outlines of their own, laid when raised | MP7 |
 | The awakening's ring 3 | reaches the island | **kept**, its reach grown to the farthest islet raised; its "touches nothing else that matters" test covers the folk and their places | MP7 |
 | The Runekeeper | wakes the island, speaks | **kept**, and sells its boons | MP6 |
-| Chest tables (`content/rewards`) | cards, staffs, sigils, relics, potions, coins | **kept**; opening a chest of `boss`, `secret`, `treasure` and `challenge` may also give a blueprint, beside its pick | MP9 |
+| Bosses and mini bosses (`content/bosses`: the Old Broom; the Bound Three in the lair) | their drops and the boss's chest | **kept**, and each drops blueprints where it falls (`EnemyBase.blueprints`) | MP9 |
+| Chest tables (`content/rewards`) | cards, staffs, sigils, relics, potions, coins | **kept** as they are: no blueprints (answer 19) | — |
 | `world_lower_vaults` | its own rule change | **kept** as it is | — |
 
 ## The model
@@ -177,14 +185,15 @@ Everything that changes the save's meta reaches it as an event heard after the s
 - **A tier left with no item** falls to the next lower, as today (`LootTier`); with nothing unlocked at any tier a line gives its chest's coins.
 - **Tests and bots** run with a meta of everything built (`RunMeta.everything()`, the default of a test's host and of `tests/bots/playtest.gd`), so the existing reward, loot and combo tests are unchanged; `test_meta_pool.gd` plays every site with the core set alone and finds no locked id over many seeds.
 
-**The core set** (answer 11): the starter builds' cards (`dash`, `shield`, `swing`, `slam`, `fire`, `bolt`, `zap`, `rune`: 8 of 87), **2 relics** (proposed: Ember Ward and Splitting Seed, one ward and one build-bender) and **2 sigils** (`staff_souls`, which the Warden starts with, and `cast_when_hurt`). Everything else starts locked: 79 cards, 7 relics, 7 sigils (93 items: 89 by blueprints, 4 by deeds). The Armory's rank cards (MP11) are given in a build's bag by the rank itself; whether they also drop follows their own blueprint rule, as any card's.
+**The core set** (answer 11): the starter builds' cards (`dash`, `shield`, `swing`, `slam`, `fire`, `bolt`, `zap`, `rune`: 8 of 87), **2 relics** (answer 20: Ember Ward and Splitting Seed) and **2 sigils** (`staff_souls`, which the Warden starts with, and `cast_when_hurt`). Everything else starts locked: 79 cards, 7 relics, 7 sigils (93 items: 89 by blueprints, 4 by deeds). The Armory's rank cards (MP11) are given in a build's bag by the rank itself; whether they also drop follows their own blueprint rule, as any card's.
 
-**What a small core means for the first runs:** a new save's foes drop only those 8 cards, so the early runs are about merging them (level 2, level 3) and finding blueprints. To keep the first runs worth playing and the pace at about 20 runs (answer 16), blueprints come generously from chests (below), and each run's first chest a seat opens always gives one while any are left.
+**What a small core means for the first runs:** a new save's foes drop only those 8 cards, so the early runs are about merging them (level 2, level 3) and finding blueprints. The first boss down is the turn: it drops the first blueprints and frees the Wright, who brings the blueprint table. Until then a run pays runedust for the boons. The pace of about 20 runs (answer 16) comes from bosses and mini bosses each dropping several blueprints (below); more bosses and mini bosses later raise the rate by themselves (answer 19).
 
-### Blueprints (decision 6, answer 15)
+### Blueprints (decision 6, answer 19)
 
-- **Chests only:** opening a chest of the `boss`, `secret`, `treasure` and `challenge` tables (each player's own) also gives a blueprint, **beside its pick** (not one of the three, so a player never trades their build for a blueprint), at `blueprint_chance` (0.5 a chest; a seat's first chest of the run always, while any are left). It rolls among the found-kind blueprints the run's meta has neither found nor built (purpose `blueprint_pick`, keyed by room and seat, counted), by the drawn thing's tier weights; none left: nothing. A run never offers one blueprint twice (the run's found list, Progression's state).
-- **Taken, kept:** a blueprint is an item (`ItemKinds.BLUEPRINT`, its id the drawn thing's) that goes straight to the save: Progression tells `blueprint_found(seat, id)` as it is taken, the save keeper writes it after the steps; the run's end, won, lost or quit, changes nothing. It takes no bag slot.
+- **Bosses and mini bosses only** (answer 19). **A boss** is a biome's boss (`content/bosses/`, its room the `boss` kind: today the Old Broom). **A mini boss** is an enemy of the `mini_boss` kind (its stagger kind `mini_boss`, filling a room of the `lair` kind: today the Bound Three, in the crypt's lair, which replaces a secret room at a chance of 0.33, at most one a biome). Elites (a fight's or the challenge room's) are not mini bosses (open question 1).
+- **How many:** each says it in its own data (`EnemyBase.blueprints`, a whole number; 0 for every other enemy): **a boss 4, a mini boss 2** (proposed, open question 2). They fall where it falls, as its other drops do, each rolled among the found-kind blueprints the run's meta has neither found nor built (purpose `blueprint_pick`, keyed by the body and counted), by the drawn thing's tier weights; none left: none drop. A run never drops one blueprint twice (the run's found list, Progression's state). A new boss or mini boss with its number set is a new source, and the rate grows with it; nothing else changes.
+- **Taken, kept:** a blueprint is an item (`ItemKinds.BLUEPRINT`, its id the drawn thing's) lying in the world, shared, first come (no-waiting rule 3); whoever takes it, it goes straight to the save: Progression tells `blueprint_found(seat, id)` as it is taken, the save keeper writes it after the steps; the run's end, won, lost or quit, changes nothing. It takes no bag slot. One left lying is lost with the run, as any drop.
 - **Built at the blueprint table** (the Wright's islet): the table lists the found blueprints with their cost (by tier: common 8, uncommon 12, rare 18, very rare 30, fabled 45); building one is the command `meta_build_requested(id)`, and the thing is in the pools from the next run.
 
 ### Hub folk and islets (decision 5, answer 14)
@@ -214,7 +223,7 @@ Everything that changes the save's meta reaches it as an event heard after the s
 
 ### Pacts (decision 5, answer 12)
 
-- **Chosen at the pact stone** by any seat (a per-player menu, each unlocked pact a toggle, the command `pact_toggled(pact)`; the last change wins): a party setting of the hub (`HubRules.pacts`, hashed), shown on the circle's line ("Pacts: Thin Veil, Lean Purse"). The run starts when everyone steps into the circle, as now: stepping in is each player's consent, the door rule.
+- **Chosen at the pact stone** by any seat (a per-player menu, each unlocked pact a toggle; they stack, their bonuses added, answer 22; the command `pact_toggled(pact)`; the last change wins): a party setting of the hub (`HubRules.pacts`, hashed), shown on the circle's line ("Pacts: Thin Veil, Lean Purse"). The run starts when everyone steps into the circle, as now: stepping in is each player's consent, the door rule.
 - **Into the run** with the hub's meta state (above); the Run area applies their changes after the save's (`RunDefinition.changed_by`), Progression their bonus at the end.
 - **The first three** (proposed; numbers on existing targets only):
 
@@ -227,7 +236,7 @@ Everything that changes the save's meta reaches it as an event heard after the s
 ### Perks: unlocks in groups (decision 5, answer 13)
 
 - **Perks are unlocks:** each is bought at the perk satchel (or earned by a deed) once, for good.
-- **One active perk a group, for the party** (the plan's reading of answer 13 with answers 10 and 12; open question 3): at the satchel any seat sets the party's perk in a group (the command `perk_set(group, perk)`, or none; the last change wins, as pacts), a party setting of the hub (`HubRules.perks`, a group to a perk, hashed), shown on the circle's line under the pacts. It applies to every seat in the run, carried with the hub's meta state.
+- **One active perk a group, for the party** (answer 21): at the satchel any seat sets the party's perk in a group (the command `perk_set(group, perk)`, or none; the last change wins, as pacts), a party setting of the hub (`HubRules.perks`, a group to a perk, hashed), shown on the circle's line under the pacts. It applies to every seat in the run, carried with the hub's meta state.
 - **The first nine** (the owner's example groups, kept; proposed numbers; new rows of `RunStats` read where their thing is):
 
 | Group | Perk | What | How |
@@ -246,7 +255,7 @@ Everything that changes the save's meta reaches it as an event heard after the s
 
 - **What it records:** each reaction that fires for a seat's spell and each foe and boss a seat downs, the first time on this save, **in runs only** (the hub's cheat code and training dummies never fill it). Combos follow in MP12b: today a card's `combos/<id>.json` is a test scenario, so a combo found needs a defined match (its `cards` as a contiguous run on one staff, told by Spells as it compiles the staff, `combo_cast(seat, combo)`) and the combos' cards loaded through `core/registry`.
 - **Outside the simulation:** the HUD's codex keeper (beside the save keeper) holds the slot's seen ids in memory (read once as the slot is chosen), hears `reaction_triggered` and the downed foes after the steps, and shows its toast ("New in the codex: Shatter"). Nothing of it is in a run's state. It writes nothing itself: new ids and milestone payments go to the save keeper. A guest's machine plays a replay and writes nothing (answer 9).
-- **Paid by milestones:** each page's milestones (proposed: every 5 entries, 15 runedust; the full page, 50 runedust; never a blueprint, which come from chests only, answer 15) are paid as they are reached; the hub shows them from its next start (each landing). The pages are read at the codex place, a per-player menu: what each entry is, where it was first met; unknown entries as their silhouette.
+- **Paid by milestones:** each page's milestones (proposed: every 5 entries, 15 runedust; the full page, 50 runedust; never a blueprint, which come from bosses and mini bosses only, answer 19) are paid as they are reached; the hub shows them from its next start (each landing). The pages are read at the codex place, a per-player menu: what each entry is, where it was first met; unknown entries as their silhouette.
 
 ### Data in the run: `RunMeta`
 
@@ -268,7 +277,7 @@ Numbers are the plan's first guess, data in the folders, tuned at the owner's pl
 
 **Earnings** (the table above): a run lost in the first biome (5 to 8 rooms) about 25 to 40; a run lost in the second about 90; a won run of today's world (two biomes, about 20 rooms, two bosses) about 190. An average run, counting losses, about 100 (assumed: about two players, a third of runs lost in the first biome, a third in the second, a third won; before pacts, whose bonus multiplies the whole run's pay). Twenty runs: about **2,000**, plus about 250 from codex milestones.
 
-**Blueprints found:** with about two players opening about six chests each a run (treasure, challenge, boss, secret), half of them giving a blueprint and each seat's first always, about 6 to 8 a run: the 89 found-kind blueprints in 12 to 15 runs (fewer in runs lost early, which open few chests), the other 4 locked items by deeds.
+**Blueprints found:** an average run (the mix above) downs about one boss (none in a run lost in the first biome, one in a run lost in the second, two in a won run) and finds the lair in about one biome in three: about 1 × 4 + 0.3 × 2, **about 4.5 blueprints a run**, so the 89 found-kind blueprints in about 20 runs; the other 4 locked items by deeds. More bosses and mini bosses (new biomes, new lairs) raise it later by themselves (answer 19); the number a boss drops is the knob until then.
 
 **Costs:**
 
@@ -309,7 +318,7 @@ All defined in `core/events/events.gd`, sent from the simulation (Progression) a
 
 - **One shape, two ways in:** the meta enters at a recording's start (the header) or a circle run's start (the hub's state, handed with the party) and nowhere else; `test_determinism.gd` and `test_content_determinism.gd` run with a full meta and the core set; `test_snapshot_game.gd` restores a run with pacts, ranks and perks; a test buys in the hub and starts from the circle while recording, and the run has the rank, the pact and the perk.
 - **The hub's payments, raisings and choices are commands** applied at a tick's start in seat order, so two machines in one hub agree, and a recording of the hub plays them back; an islet's raising is the tick's, its look Feel's from it. Nothing is written by the simulation; the save keeper writes changes, not while a replay plays.
-- **Fair from 1 to 4 players:** the pay is the party's and does not grow with seats (four players do not earn four times); blueprints come from each seat's own chests, so more players find them faster, which the 20-run pace counts with (about two players); pacts, perks and boosts are the party's.
+- **Fair from 1 to 4 players:** the pay is the party's and does not grow with seats (four players do not earn four times); blueprints are the party's drops, so their number does not grow with seats; pacts, perks and boosts are the party's.
 - **Nobody waits:** every place's menu is a seat's own, the game going on; an islet rises while everyone plays.
 
 ## Changes to DESIGN.md
@@ -337,7 +346,7 @@ One PR a step, one session each, each with its tests; in order unless "In parall
 | MP6 | **Spending at the Runekeeper:** the place menu (a per-player HUD menu, generic for every place), the command `meta_build_requested`, Progression's hub payments in seat order, `meta_built`, `currency_changed`; the four boons (`start_coins`, new `coin_drop_scale` and `heal_drop` rows, `loot_luck`), foes' healing drop | hud/menus (new `place/`), core/sim/input_frame.gd, gameplay/progression, core/base/run_stats.gd, gameplay/rewards (`loot.gd`, `rewards.gd`), content/meta (four entries), content/props/runekeeper (its place zone) | MP5 | — |
 | MP7 | **Islets and bridges:** an islet's folder (folk, outline, socket, bake), the hub laid from the meta's islets raised, a bridge of runes walked across (`core/` sockets), the command `islet_raise_requested` and the raising played on the tick, the ring's reach per islet and its "touches nothing" test widened | content/rooms/hub (islets), tools (`ground_shape.py`, `magic_field.py`), gameplay/flow (the hub's layout), gameplay/progression, core (sockets), core/sim/input_frame.gd, gameplay/feel (`hub_field.gd`, the raising), tests/gameplay/flow | MP6 | — |
 | MP8 | **Hub folk:** `FolkBase`, the `folk_cage` prop (broken only by a seat's spell), the cage's pick in a run, `folk_rescued` kept at once, the folk waiting at the coast and walking to its place; the five folk's looks and lines | core/base, content/folk (new), content/props (`folk_cage`), gameplay/run (the cage's room), gameplay/progression, gameplay/feel, content/story | MP7 | — |
-| MP9 | **Blueprints:** the blueprint item and its look (Feel, by the drawn thing's tier), a chest's blueprint beside its pick, `blueprint_found` kept at once, the blueprint table on the Wright's islet and building | core/items (`item_kinds.gd`), gameplay/rewards, gameplay/progression, content/rewards (four tables' `blueprint_chance`), content/props (`blueprint_table`), gameplay/feel, hud | MP8 | — |
+| MP9 | **Blueprints:** `EnemyBase.blueprints` (the Old Broom 4, the Bound Three 2), the blueprint item dropped where a boss or mini boss falls and its look (Feel, by the drawn thing's tier), `blueprint_found` kept at once, the blueprint table on the Wright's islet and building | core/base (`enemy_base.gd`), core/items (`item_kinds.gd`), gameplay/rewards (`loot.gd`), gameplay/progression, content/bosses (two numbers), content/props (`blueprint_table`), gameplay/feel, hud | MP8 | — |
 | MP10 | **The tome:** `WIZARD_STAT` (most health, power, move speed, staff regen) applied as Player stands a seat's wizard and a staff's pool is made; the four stats' entries | gameplay/player, gameplay/actor (the stats and the pool), content/meta (four entries) | MP8 | MP11 |
 | MP11 | **The Armory's ranks:** `StarterBuild.rank_cards` in each build's folder, `STARTER_CARD`, the Armory's loadout taking them; the starter balance test with every rank card in | core/base/starter_build.gd, gameplay/flow (the Armory), content/meta, content/starter_builds, tests/content/test_starter_balance.gd | MP6 | MP10 |
 | MP12 | **The codex, reactions and foes:** `CodexPage`, the HUD's codex keeper and toast (runs only), milestones handed to the save keeper, the codex place's pages | core/base, content/codex (new), hud (codex keeper, codex menu), hud/panels/save_keeper.gd | MP8 | MP13 |
@@ -362,9 +371,7 @@ Achievements on Steam (M7); more biomes unlocked by deeds (the open world's own 
 
 ## Open questions for the owner
 
-Answered on 2026-12-15 ("The owner's answers", 7 to 18). Left for the plan's approval (the plan's own readings, each recommended):
+Answered on 2026-12-15 ("The owner's answers", 7 to 22). Left for the plan's approval:
 
-1. **The core set's two relics:** Ember Ward and Splitting Seed (recommended: one ward, so a self-hitting fire build is possible from the start, and one build-bender), or two others?
-2. **The blueprint chance:** half of each chest, and every seat's first chest of a run always (recommended, for the 20-run pace with a core of 8 cards), or fewer and the pace slower?
-3. **Perks for the party:** the active perk of each group is the party's, set by any seat, last change wins (recommended: it follows "anyone buys" and the pacts' rule, and one perk a group reads clearly on the circle's line), or each seat picks its own perk in each group?
-4. **Several pacts at once:** any number of unlocked pacts on together, their bonuses summed (recommended), or one pact a run?
+1. **Are elites mini bosses?** Recommended: **no**: a mini boss is the `mini_boss` kind in a lair (today the Bound Three), rare and fought on purpose; elites are common (about one fight in four from depth 3, and the challenge room), so counting them would flood the blueprints and make the bosses' numbers meaningless. A later, stronger elite could be given `blueprints` 1 in its own data.
+2. **How many a boss and a mini boss drop:** **4 and 2** (recommended, for about 20 runs with today's one boss a biome and one lair at most), or fewer and a slower pace until more bosses exist?

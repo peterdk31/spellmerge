@@ -19,7 +19,8 @@ const PLAYERS: int = 4
 ## over the runs. Pinned again on 2026-12-11 (still water's removal re-rolled the maps, and the first
 ## two seeds' runs grew long), and split over two files so each stays well under the unit runner's
 ## 900 s a file: this one here, seed 5 in test_bot_growth_more.gd (about 512); each run's party
-## grows and merges on its own. Pinned again on 2026-12-15 (the boss's hall's three doorways re-rolled the maps; seed 3's merged nowhere): seed 1 (about 424 game seconds), and
+## grows and merges on its own. Pinned again on 2026-12-15 (the boss's hall's three doorways
+## re-rolled the maps; seed 3's merged nowhere): seed 1 (about 424 game seconds), and
 ## 0x2468_ace0 again (about 297; a relic, no merge), whose four bots stood in its first fight's room
 ## for the whole run, each holding fire for a teammate in its line round the last foe, until a bot
 ## whose shot is blocked stepped out of the line (`Bot.step_aside`).

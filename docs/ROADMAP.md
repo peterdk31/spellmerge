@@ -50,6 +50,8 @@ A twenty-second, planned with the owner and **approved by the owner on 2026-12-0
 
 A carrier planned on 2026-12-03, at the owner's word ("I do want it as a new carrier"): **the Black Hole**, a hole that drags foes in, bends and eats every shot, crushes what reaches its core and collapses harder for what it ate, its pull a general well in core/ (Combat's pull for bodies, the projectile manager and `ShotKernel` for shots, mirrored to the bit) ([black-hole-carrier.md](milestones/black-hole-carrier.md), phase BH). **Approved by the owner on 2026-12-03** (fabled; built beside the hub awakening where files do not overlap).
 
+A twenty-third, planned with the owner on 2026-12-15 ("let's begin designing a meta progression system! Let's keep it pretty simple at first, but easily expandable."): **meta progression**, M5's plan written ahead: a hub currency, runedust (proposed), earned every run and spent on the hub's growth (islets joined by bridges of runes, each a place a rescued folk keeps) and small upgrades (base stats at a tome, cards for the Armory's builds, more starting gold, more coins and health from foes, a better tier chance); blueprints found in runs, kept even when the run is lost and built at the hub into new cards, relics and sigils, a new save starting with a core set; deeds that unlock things; codex pages that pay; pacts for harder runs that pay more; a perk each player picks for a run. Every boost, pool filter and pact enters a run once, at its start, from the host's save, in the replay's header ([meta-progression.md](milestones/meta-progression.md), phase MP). **Awaiting the owner's approval;** nothing is built before it.
+
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
 | M0 | [Foundation](milestones/M0-foundation.md) | **Closed early** on 2026-10-16 by the owner; its dry runs and release streak carry into M1 | 3 daily releases in a row work and every pipeline part passes its dry run |
@@ -57,7 +59,7 @@ A carrier planned on 2026-12-03, at the owner's word ("I do want it as a new car
 | M2 | [Spell system: staffs](milestones/M2-staffs.md) (first design: [M2-spell-system.md](milestones/M2-spell-system.md)) | **In progress**: C2 (#264) answered with pivot on 2026-10-26; the staffs rework is being built | Every staffs part merged, every card in two combos, bots build staffs, the owner's playtest, then C2 again |
 | M3 | Run structure | Not started | A full run can be completed |
 | M4 | Polish and variety | Not started | Polished enough to show off |
-| M5 | Meta-progression | Not started | Runs give lasting progression |
+| M5 | [Meta-progression](milestones/meta-progression.md) | **Planned** on 2026-12-15, awaiting the owner's approval | Runs give lasting progression |
 | M6 | Content expansion | Not started | 3 biomes, 3 bosses, Steam page |
 | M7 | Early Access ready | Not started | Ready to launch on Steam |
 

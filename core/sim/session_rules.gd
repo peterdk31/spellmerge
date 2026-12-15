@@ -47,7 +47,7 @@ extends RefCounted
 ##   A rule because every tick's state follows it: a replay recorded at 30 plays back only at 30.
 ## - `screen_waits` (the owner, 2026-12-15: "the run's simulation must not step while the loading
 ##   screen is held; the run starts when the screen goes"): 1, the default: a run's world stands
-##   stopped from its start (`Sim.WORLD_SHOWN`, Flow's `ScreenWait`) until every seat's machine has
+##   stopped from its start (`Sim.WORLD_SHOWN`, Flow's `ScreenWait`) until a seat's machine has
 ##   drawn it behind its loading screen and said so (the command `world_shown_requested`); 0: it
 ##   starts at once. A rule, because it changes when the game stops: a replay plays its run's. Off
 ##   for automation (nobody's screen to wait for), as `boss_intros`.

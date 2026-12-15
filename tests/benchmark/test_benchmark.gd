@@ -38,13 +38,34 @@ func test_the_web_scenarios_are_at_the_webs_settings() -> void:
 
 
 func test_a_row_has_a_cell_a_column() -> void:
-	var summary: Dictionary = {"label": "1p near", "effects": "High", "frame_ms": 12.345, "p95_ms": 15.0, "worst_ms": 20.0, "sim_ms": 1.0, "feel_ms": 2.0, "gpu_ms": 3.0, "render_cpu_ms": 0.5, "draw_calls": 40.4, "primitives": 5000.0}
+	var summary: Dictionary = {"label": "1p near", "effects": "High", "frame_ms": 12.345, "p95_ms": 15.0, "worst_ms": 20.0, "sim_ms": 1.0, "feel_ms": 2.0, "gpu_ms": 3.0, "render_cpu_ms": 0.5, "draw_calls": 40.4, "primitives": 5000.0, "game_speed": 0.504}
 	var cells: PackedStringArray = BenchmarkScript.row_cells(summary)
 	check_equal(cells.size(), BenchmarkScript.ROW_COLUMNS.size(), "a cell a column")
 	check_equal(cells[0], "1p near", "the label first")
 	check_equal(cells[1], "High", "the effects' row it ran at")
 	check_equal(cells[2], "12.35", "ms to two places")
-	check_equal(cells[9], "40", "draw calls whole")
+	check_equal(cells[5], "50%", "the game's speed against real time, in percent")
+	check_equal(cells[10], "40", "draw calls whole")
+
+
+## The owner's question of 2026-12-15 (the web's 2 and 4 player rows played in slow motion): the
+## benchmark's fixed clock runs one tick a drawn frame, so a row under 60 fps plays slower than real
+## time, and the table says so; the game's own clock is tests/benchmark/game_speed.gd's.
+func test_a_row_slower_than_real_time_is_explained_under_the_table() -> void:
+	var full: Array[Dictionary] = [{"label": "1p near", "game_speed": 1.0}, {"label": "2p apart", "game_speed": 0.97}]
+	check_equal(BenchmarkScript.speed_note(full), "", "no note while every row keeps real time")
+	var slow: Array[Dictionary] = [{"label": "1p near", "game_speed": 1.0}, {"label": "4p apart", "game_speed": 0.5}]
+	var note: String = BenchmarkScript.speed_note(slow)
+	check(note.begins_with("Note: Speed"), "a row at half speed is explained: %s" % note)
+	check(note.contains("one tick a drawn frame"), "the note names the fixed clock")
+
+
+## A drawn frame's ticks over real time: the fixed clock's speed is the frame rate over the tick rate.
+func test_the_game_speed_is_game_time_over_real_time() -> void:
+	check_equal(BenchmarkScript.game_speed(60, 1.0 / 60.0, 1000.0), 1.0, "60 ticks of 1/60 s in a second: real time")
+	check(absf(BenchmarkScript.game_speed(30, 1.0 / 60.0, 1000.0) - 0.5) < 0.0001, "a tick a frame at 30 fps: half speed")
+	check(absf(BenchmarkScript.game_speed(30, 1.0 / 30.0, 1000.0) - 1.0) < 0.0001, "at the 30 tick rate, 30 ticks a second: real time")
+	check_equal(BenchmarkScript.game_speed(10, 1.0 / 60.0, 0.0), 0.0, "no time measured: 0")
 
 
 ## Every scenario at each row (`--quality=each`): the default labels named as the rows name them.

@@ -139,8 +139,11 @@ func test_the_screen_speaks_for_the_bots_only_when_no_device_plays_here() -> voi
 	_input.add_virtual_device(0)
 	_input.add_virtual_device(3)
 	check_equal(_frames.screen_seats(), 0b1001, "only bots here: their seats")
+	_frames.set_source(3, RemoteSource.new())
+	check_equal(_frames.screen_seats(), 0b0001, "never another machine's seat (a remote source)")
+	_frames.set_source(3, null)
 	_input.join_as(InputManagerScript.KEYBOARD, 1)
-	check_equal(_frames.screen_seats(), 0b0010, "a device here: its seat alone, never another machine's")
+	check_equal(_frames.screen_seats(), 0b0010, "a device here: its seat alone")
 
 
 func test_a_device_becomes_its_seats_frame() -> void:
@@ -432,3 +435,11 @@ func test_back_to_the_menu_ends_the_recording_and_the_replay_and_forgets_a_resta
 	check(_frames.play(replay), "a replay plays")
 	_bus.main_menu_requested.emit(0)
 	check(not _frames.is_playing(), "and ends at once on the way back to the menu")
+
+
+## A source passing on another machine's seat (as the host's for a guest's).
+class RemoteSource:
+	extends FrameSource
+
+	func is_remote() -> bool:
+		return true

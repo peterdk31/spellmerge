@@ -3,11 +3,13 @@ extends RefCounted
 ## does not show the gameplay anymore. It just shows a loading screen"): its load done (the
 ## "Loading" autoload), the world made (Flow's `world`), no longer waiting for its screens (Flow's
 ## `ScreenWait`, `world_waiting_changed`) and its first looks near the picture drawn (Feel's
-## `world_settle.gd`, `view_settling_changed`): the loading screen has nothing left to hold it for. A
+## `world_settle.gd`, `view_settling_changed`): the loading screen has nothing left to hold it for (it rises over the
+## next COVER_FRAMES frames, inside the warm-up). A
 ## runner waits for this before its warm-up, so the settling's work (the looks drawn on a big budget
 ## under the screen) is never in its measured frames.
 ##
-## Read as a player's screen would: events and autoloads by name. `begin` before the run is asked
+## Read as a player's screen would: events (heard after a tick's steps, `ViewLater`) and autoloads by
+## name. `begin` before the run is asked
 ## for; `step` once a drawn frame after. Never unbounded: a world whose view never says it began to
 ## settle counts as settled after NO_SETTLE_FRAMES frames standing, and `timed_out` says when
 ## SHOWN_MOST frames passed (the game's own guards, Feel's ten seconds and ScreenWait's minute, let go
@@ -30,18 +32,16 @@ var _standing: int = 0
 func _init(events: EventBus) -> void:
 	_events = events
 	if _events != null:
-		_events.world_waiting_changed.connect(_on_world_waiting)
-		_events.view_settling_changed.connect(_on_settling)
+		ViewLater.hear(_events.world_waiting_changed, _on_world_waiting)
+		ViewLater.hear(_events.view_settling_changed, _on_settling)
 
 
 ## Stop hearing the bus (the runner leaves).
 func close() -> void:
 	if _events == null:
 		return
-	if _events.world_waiting_changed.is_connected(_on_world_waiting):
-		_events.world_waiting_changed.disconnect(_on_world_waiting)
-	if _events.view_settling_changed.is_connected(_on_settling):
-		_events.view_settling_changed.disconnect(_on_settling)
+	ViewLater.unhear(_events.world_waiting_changed, _on_world_waiting)
+	ViewLater.unhear(_events.view_settling_changed, _on_settling)
 	_events = null
 
 
@@ -86,6 +86,7 @@ func _on_world_waiting(waiting: bool) -> void:
 
 
 func _on_settling(settling: bool) -> void:
+	# The last word stands: a world that settles again is waited for again.
 	if settling:
 		_settle_begun = true
 		_settled = false

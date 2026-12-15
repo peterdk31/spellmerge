@@ -519,14 +519,15 @@ func seats_here() -> int:
 ## drawn for them, `world_shown_requested`): `seats_here`, or, when no device here plays a seat, the
 ## seats played here at all (bots' virtual devices: the Benchmark, a bot run started from the menu),
 ## so a machine whose every seat is a bot's still moves its world on (the owner, 2026-12-15: "the
-## benchmark ... just shows a loading screen"). Online a machine always holds a seat of its own, so
-## another machine's seat is never spoken for here.
+## benchmark ... just shows a loading screen"). Another machine's seat (a source that says so,
+## `FrameSource.is_remote`: a guest's on the host; a client plays a live replay) is never spoken for.
 func screen_seats() -> int:
 	var mask: int = seats_here()
 	if mask != 0 or is_playing() or input == null:
 		return mask
 	for seat in SEATS:
-		if input.is_joined(seat):
+		var source: FrameSource = _sources[seat]
+		if input.is_joined(seat) and (source == null or not source.is_remote()):
 			mask |= 1 << seat
 	return mask
 

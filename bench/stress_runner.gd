@@ -453,9 +453,6 @@ func _await_shown() -> void:
 		_awaiting = {}
 		_start_measuring(scenario)
 	elif _shown.timed_out():
-		_awaiting = {}
-		if _fixed != null:
-			_fixed.set(&"held", false)
 		_finish(["the run's world was not shown within %d frames (the loading screen held it)" % WorldShownScript.SHOWN_MOST])
 
 
@@ -543,7 +540,9 @@ func _stress_enemy_data() -> EnemyBase:
 
 
 func _process(delta: float) -> void:
-	if not _awaiting.is_empty() and not _threaded():
+	# Threaded, a held clock (fixed_steps.gd) closes no tick for `_on_closed` to wait in: no tick
+	# runs, so the frame is between ticks.
+	if not _awaiting.is_empty() and (not _threaded() or (_fixed != null and bool(_fixed.get(&"held")))):
 		_await_shown()
 	if _threaded():
 		# Done at the next close, the steps parked (the class doc, "threaded mode").
@@ -1106,6 +1105,9 @@ func _check_log() -> Array[String]:
 
 func _finish(failed: Array[String]) -> void:
 	_active = false
+	_awaiting = {}
+	if _fixed != null:
+		_fixed.set(&"held", false)
 	_stop_logging()
 	_restore_diagnostics()
 	if _projectiles != null and _default_cap > 0:

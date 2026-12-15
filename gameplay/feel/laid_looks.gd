@@ -10,7 +10,8 @@ extends Node
 ##   at once, so a piece is drawn before any of it can be shown: nothing pops in (Smooth,
 ##   docs/STYLE.md: nothing changes its look in one jump);
 ## - **then the rest, nearest the picture's middle first**, at least one a frame and more while the
-##   frame has spent less than `BUDGET_USEC` on them, so the pieces far off are drawn over the frames
+##   frame has spent less than `budget_usec` on them (`BUDGET_USEC`; more while a new world settles
+##   behind the loading screen, `world_settle.gd`), so the pieces far off are drawn over the frames
 ##   after the start, long before a wizard can walk to them.
 ##
 ## **A job a job hands over waits for the next frame** (the room-load hitches of 2026-12-14): a piece's
@@ -63,6 +64,9 @@ var deferred: bool = true
 ## is not ready waits for its worker too, as one in the margin does, rather than be drawn on the game's
 ## thread; nothing of it is seen meanwhile (Feel's, set before each `step`).
 var hidden: bool = false
+## The time a frame spends on far pieces past the first job (µs): BUDGET_USEC, more while a new
+## world settles behind the loading screen (`world_settle.gd`, Feel's).
+var budget_usec: int = BUDGET_USEC
 ## How many jobs were done, and how many of those after the frame they were handed over in.
 var done: int = 0
 var done_later: int = 0
@@ -239,6 +243,20 @@ func waiting_in(box: Rect2) -> int:
 	return count
 
 
+## How many waiting jobs may be done now (ready: not waiting for a worker's drawing or a load).
+func ready_waiting() -> int:
+	var count: int = 0
+	for at in _jobs.size():
+		if _is_ready(at):
+			count += 1
+	return count
+
+
+## The picture `picture` grown by READY_MARGIN each way: a job whose piece touches it is done at once.
+static func ready_box(picture: Rect2) -> Rect2:
+	return picture.grow_individual(picture.size.x * READY_MARGIN, picture.size.y * READY_MARGIN, picture.size.x * READY_MARGIN, picture.size.y * READY_MARGIN)
+
+
 ## True when a job waits for a piece `picture` (the world shown) touches.
 func waiting_shown(picture: Rect2) -> bool:
 	for each: Rect2 in _boxes:
@@ -257,7 +275,7 @@ func step(picture: Rect2) -> int:
 	var began: int = Time.get_ticks_usec()
 	_held.fill(0)
 	_stepping = true
-	var ready: Rect2 = picture.grow_individual(picture.size.x * READY_MARGIN, picture.size.y * READY_MARGIN, picture.size.x * READY_MARGIN, picture.size.y * READY_MARGIN)
+	var ready: Rect2 = ready_box(picture)
 	var count: int = 0
 	var at: int = 0
 	while at < _jobs.size():
@@ -267,7 +285,7 @@ func step(picture: Rect2) -> int:
 		else:
 			at += 1
 	var middle: Vector2 = picture.get_center()
-	while not _jobs.is_empty() and (count == 0 or Time.get_ticks_usec() - began < BUDGET_USEC):
+	while not _jobs.is_empty() and (count == 0 or Time.get_ticks_usec() - began < budget_usec):
 		var next: int = _nearest(middle)
 		if next < 0:
 			break

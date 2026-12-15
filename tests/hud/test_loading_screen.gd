@@ -167,3 +167,51 @@ func test_a_load_shows_its_bar_and_is_down_before_its_first_unit() -> void:
 	_bus.loading_finished.emit()
 	check(not _screen.is_up(), "and lets go when nothing does")
 	check_equal(_screen.mouse_filter, Control.MOUSE_FILTER_IGNORE, "it takes no input")
+
+
+## A new world's first looks drawn behind it (Feel's `view_settling_changed`; the owner, 2026-12-14:
+## "add the work it is doing to the loading screen"): a load's end leaves it down while they are, its
+## bar held full, and it goes up once they are done.
+func test_a_new_worlds_first_looks_hold_it_down() -> void:
+	_bus.loading_started.emit()
+	_tops(ScreenScript.COVER_FRAMES)
+	_bus.loading_progressed.emit(3, 3)
+	_bus.loading_finished.emit()
+	# The world is built as the load ends, and Feel says its looks are drawn behind the screen.
+	_bus.view_settling_changed.emit(true)
+	check(_screen.is_up(), "held for the new world's looks")
+	_tops(10)
+	check(_screen.is_down(), "still covering everything")
+	check((_screen.get(&"_bar") as Control).visible and _screen.progress() == 1.0, "its bar shown, full")
+	_bus.view_settling_changed.emit(false)
+	check(not _screen.is_up(), "the looks drawn let it go")
+	_tops(ScreenScript.COVER_FRAMES)
+	check(not _screen.visible, "and it goes up")
+
+
+func test_a_worlds_first_looks_never_bring_it_down_alone() -> void:
+	_bus.view_settling_changed.emit(true)
+	check(not _screen.is_up() and not _screen.visible, "a world built with no screen up shows none")
+
+
+func test_it_is_held_for_a_worlds_looks_settle_most_at_most() -> void:
+	_bus.loading_started.emit()
+	_tops(ScreenScript.COVER_FRAMES)
+	_bus.loading_finished.emit()
+	_bus.view_settling_changed.emit(true)
+	var frames: int = 0
+	while _screen.is_up() and frames < 1000:
+		_screen.advance(0.1)
+		_screen.set_process(false)
+		frames += 1
+	check(not _screen.is_up(), "let go at last")
+	check_equal(frames, roundi(ScreenScript.SETTLE_MOST / 0.1), "after SETTLE_MOST seconds")
+
+
+func test_a_loads_bar_does_not_show_over_a_later_departure() -> void:
+	_bus.loading_started.emit()
+	_tops(ScreenScript.COVER_FRAMES)
+	_bus.loading_finished.emit()
+	_tops(ScreenScript.COVER_FRAMES)
+	check(not _screen.visible, "gone up")
+	check(not (_screen.get(&"_bar") as Control).visible, "its bar hidden with it")

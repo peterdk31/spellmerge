@@ -95,6 +95,11 @@ const PACING_NODE: String = "FramePacing"
 const WALK_FRAMES_ARGUMENT: String = "--walk-frames"
 const WALK_FRAMES_RUNNER: String = "res://tests/benchmark/walk_frames_runner.gd"
 const WALK_FRAMES_NODE: String = "WalkFrames"
+## The frames after each load, as the runner `tests/benchmark/load_frames_runner.gd` times them (`--load-frames`; the owner,
+## 2026-12-14: "the game lags after the loading screen"): in the test exports only.
+const LOAD_FRAMES_ARGUMENT: String = "--load-frames"
+const LOAD_FRAMES_RUNNER: String = "res://tests/benchmark/load_frames_runner.gd"
+const LOAD_FRAMES_NODE: String = "LoadFrames"
 ## Whether `--benchmark` has started its run in this process: its results screen brings this menu
 ## back, which must not start it again (the other runners quit the game at their end).
 static var _benchmark_argument_used: bool = false
@@ -214,6 +219,7 @@ func _ready() -> void:
 	_start_runner(args, ONLINE_ARGUMENT, ONLINE_NODE)
 	_start_runner(args, PACING_ARGUMENT, PACING_NODE)
 	_start_runner(args, WALK_FRAMES_ARGUMENT, WALK_FRAMES_NODE)
+	_start_runner(args, LOAD_FRAMES_ARGUMENT, LOAD_FRAMES_NODE)
 	_start_benchmark(args)
 
 
@@ -328,6 +334,9 @@ func _runner_script(node_name: String) -> GDScript:
 		WALK_FRAMES_NODE:
 			if ResourceLoader.exists(WALK_FRAMES_RUNNER):
 				return load("res://tests/benchmark/walk_frames_runner.gd") as GDScript
+		LOAD_FRAMES_NODE:
+			if ResourceLoader.exists(LOAD_FRAMES_RUNNER):
+				return load("res://tests/benchmark/load_frames_runner.gd") as GDScript
 	return null
 
 

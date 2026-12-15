@@ -9,6 +9,8 @@ extends "res://bench/play_frames_runner.gd"
 ##  - `BENCH: pacing <label> frames`: the drawn frame's ms (mean, p50, p95, p99, worst) and the share
 ##    of frames longer than 20 and 33 ms;
 ##  - `BENCH: pacing <label> ticks a frame`: how many frames ran 0, 1, 2, 3 or more ticks;
+##  - `BENCH: pacing <label> game speed`: the ticks run a second of real time (the game's own pace is
+##    the tick rate, 60), and whether the tick ran threaded;
 ##  - `BENCH: pacing <label> motion`: over the frames the wizard walked (not the turns), its drawn
 ##    place's travel a frame against its walk (the speed a frame, `travel / frame seconds`): the mean,
 ##    the spread (the coefficient of variation: 0 is perfectly even), the share of frames it stood
@@ -158,6 +160,12 @@ func _report_more(label: String) -> void:
 	print("BENCH: pacing %s frames: %d, mean %.2f ms (%.1f fps), p50 %.2f, p95 %.2f, p99 %.2f, worst %.2f; longer than 20 ms %.1f%%, than 33 ms %.1f%%" % [label, n, mean, 1000.0 / mean, ms[n / 2], ms[int(float(n - 1) * 0.95)], ms[int(float(n - 1) * 0.99)], ms[n - 1], 100.0 * long20 / n, 100.0 * long33 / n])
 	print("BENCH: pacing %s canvas items put: %.2f a frame (DrawnPlaces.put)" % [label, float(_put) / n])
 	print("BENCH: pacing %s ticks a frame: 0: %.1f%%, 1: %.1f%%, 2: %.1f%%, 3+: %.1f%%" % [label, 100.0 * by_ticks[0] / n, 100.0 * by_ticks[1] / n, 100.0 * by_ticks[2] / n, 100.0 * by_ticks[3] / n])
+	var ticks: int = 0
+	var seconds: float = 0.0
+	for i in n:
+		ticks += _ticks[i]
+		seconds += _dt[i]
+	print("BENCH: pacing %s game speed: %.1f ticks a second (%.0f%% of %d), %s" % [label, ticks / seconds, 100.0 * ticks / seconds / TickScript.rate, TickScript.rate, "threaded" if _tick != null and _tick.threaded else "one thread"])
 	var walk: float = _mean_travel(_world)
 	print("BENCH: pacing %s motion world: %s" % [label, _motion(_world, walk)])
 	print("BENCH: pacing %s motion screen: %s" % [label, _motion(_screen, walk)])

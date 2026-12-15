@@ -845,7 +845,7 @@ static var play_parent_asks: int = 0
 ## thread, between ticks or inside the one wait; Flow's world as it is shown.
 static func keep_play_parent(parent: CanvasItem) -> void:
 	if parent != null and parent.is_inside_tree():
-		_play_parent_xforms[parent] = parent.get_global_transform()
+		_play_parent_xforms[parent] = _xform_of(parent)
 
 
 ## Every kept play parent's transform taken again (the Tick's close, on the main thread with the
@@ -859,10 +859,11 @@ static func keep_play_parents() -> void:
 		if item == null:
 			_play_parent_xforms.erase(key)
 		elif item.is_inside_tree():
-			_play_parent_xforms[item] = item.get_global_transform()
+			_play_parent_xforms[item] = _xform_of(item)
 
 
-## `item`'s global transform as its node has it (the identity for none): the main thread's to read.
+## `item`'s global transform as its node has it (the identity for none): the main thread's to read,
+## the one place the play parents' transforms are read (`parent_xform_now`, `keep_play_parent(s)`).
 static func _xform_of(item: CanvasItem) -> Transform2D:
 	return item.get_global_transform() if item != null else Transform2D.IDENTITY
 

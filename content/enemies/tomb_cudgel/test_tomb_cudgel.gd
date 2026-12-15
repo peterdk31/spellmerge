@@ -10,8 +10,9 @@ extends "res://tests/support/suite.gd"
 ## the big leap anything. Its telegraph is a leap's ring on the floor, through its wind-up and its
 ## time in the air. It is in the crypt's pool from the third row on.
 ##
-## The fights here step at the game's own tick (`Tick.DT`), as the game plays them.
+## The fights here step at the game's own tick (`TickScript.DT`), as the game plays them.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const TickScript := preload("res://core/sim/tick.gd")
 const CUDGEL: EnemyBase = preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres")
 const HUSK: EnemyBase = preload("res://content/enemies/bone_husk/bone_husk.tres")
 const LEAP: CarrierCard = preload("res://content/spells/carriers/leap/leap.tres")
@@ -53,16 +54,16 @@ func _cudgel(at: Vector2 = Vector2.ZERO) -> Actor:
 	return body
 
 
-## One tick of the game's length: `AiFixture.run`'s order, at `Tick.DT`.
+## One tick of the game's length: `AiFixture.run`'s order, at `TickScript.DT`.
 func _tick(body: Actor) -> void:
-	body.step(Tick.DT)
-	body.set_local_place(body.position + body.velocity * Tick.DT)
-	_world.combat.step(Tick.DT)
-	_world.projectiles.step(Tick.DT)
-	_world.spells.call("step", Tick.DT)
-	_world.board.step(Tick.DT)
+	body.step(TickScript.DT)
+	body.set_local_place(body.position + body.velocity * TickScript.DT)
+	_world.combat.step(TickScript.DT)
+	_world.projectiles.step(TickScript.DT)
+	_world.spells.call("step", TickScript.DT)
+	_world.board.step(TickScript.DT)
 	if _world.feel != null:
-		_world.feel.call("step", Tick.DT)
+		_world.feel.call("step", TickScript.DT)
 
 
 ## How far its big leap is long: the Leap card's distance, as far as Reach makes it.
@@ -124,11 +125,11 @@ func _play(player_at: Vector2, seconds: float, flee: float = 0.0, after: float =
 	var least: float = INF
 	var stood: Vector2 = Vector2.INF
 	var start: float = player.health.health
-	for step in int(seconds / Tick.DT):
+	for step in int(seconds / TickScript.DT):
 		var was: Vector2 = body.position
 		var on_floor: bool = not body.is_airborne()
 		_tick(body)
-		now[0] += Tick.DT
+		now[0] += TickScript.DT
 		if on_floor and not body.is_airborne():
 			walked += was.distance_to(body.position)
 		if presses[BIG] == 0:
@@ -140,7 +141,7 @@ func _play(player_at: Vector2, seconds: float, flee: float = 0.0, after: float =
 			stood = player.position
 		if left >= 0.0 and landed < 0.0:
 			if flee > 0.0:
-				player.set_local_place(player.position + Vector2(0.0, flee * Tick.DT))
+				player.set_local_place(player.position + Vector2(0.0, flee * TickScript.DT))
 			if not body.is_airborne():
 				landed = now[0]
 		shots = maxi(shots, _world.projectiles.get_count())
@@ -334,7 +335,7 @@ func test_its_big_leap_is_telegraphed_homes_on_the_player_and_its_landing_fires_
 	check(telegraphed >= 0.0, "it winds up")
 	check(left > telegraphed, "then leaves the floor")
 	var wind_up: float = _compiled().casts[0].wind_up
-	check(left - telegraphed >= wind_up - 2.0 * Tick.DT, "after a whole telegraph (%.2f s, wind-up %.2f s)" % [left - telegraphed, wind_up])
+	check(left - telegraphed >= wind_up - 2.0 * TickScript.DT, "after a whole telegraph (%.2f s, wind-up %.2f s)" % [left - telegraphed, wind_up])
 	var air: float = _jump() / (LEAP.speed * SLOW.speed_mult)
 	check(landed > 0.0 and absf((landed - left) - air) <= 0.1, "it is in the air as long as a slow, far leap takes (%.2f s of %.2f s)" % [landed - left, air])
 	var at: Vector2 = out["at"]

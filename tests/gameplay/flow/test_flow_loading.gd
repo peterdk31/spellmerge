@@ -84,9 +84,15 @@ func test_the_first_play_loads_then_starts_the_room() -> void:
 	check(WarmupScript.warmed, "every shader is compiled")
 	check(_progressed >= WarmupScript.shaders().size(), "the bar moved with each one: %d" % _progressed)
 	check_equal(_finished, 1, "the loading is over")
-	check(not screen.is_up(), "the screen is gone")
 	check_equal(flow.state, FlowScript.State.RUNNING, "and the run is on")
 	check(flow.get_wizard(0) != null, "with the player's wizard")
+	# The new world's first looks are drawn behind the screen (Feel's `world_settle.gd`), then it goes.
+	check(screen.is_up(), "the screen stays for the new world's first looks")
+	for frame in 600:
+		if not screen.is_up():
+			break
+		await process_frame
+	check(not screen.is_up(), "then it is gone")
 
 
 func test_a_later_play_starts_at_once() -> void:

@@ -780,6 +780,11 @@ signal loading_started()
 signal loading_progressed(done: int, total: int)
 ## Sender: core/loading. The load is over (done, or cancelled). Heard by hud.
 signal loading_finished()
+## Sender: feel (`world_settle.gd`). A new world was built and its looks near the picture are still
+## being drawn (`settling` true: its pieces' ground, art and mists, its first draws), or are drawn
+## (false). Heard by hud: the loading screen, if it is over the picture, stays until false.
+## View only; the simulation never hears it.
+signal view_settling_changed(settling: bool)
 ## Sender: flow. The room `room_id` (the world's room `room`) was cleared: every enemy the run stood in it is down (boss OB2a: no waves). In a biome each fight room's own (connected biomes CB3), sent once; the boss's room cleared opens the portal home (CB7).
 signal room_cleared(room_id: StringName, room: int)
 ## Sender: flow (connected biomes CB11). The biome's room `room` was cleared and its kind rewards a

@@ -20,6 +20,7 @@ extends Node
 
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
@@ -78,6 +79,8 @@ const MARK_Z: int = RoomBase.FLOOR_Z + 1
 ## Spell light is applied just under the motes: above the room and every body (a body layer is
 ## at most a few), under every spell, flash and telegraph (`spell_light.gd`; P3a).
 const LIGHT_Z: int = MOTE_Z - 1
+## How long an eased change of row (Auto's) takes to bring a layer of the mists' billows in or out.
+const BILLOWS_EASE_SECONDS: float = 1.5
 ## The hub's dark (`set_dark`; hub awakening HA5, "The dark, in Feel"): the room's light nearly none,
 ## in a cool shade, so only what gives light shows.
 const DARK_AMBIENT: float = 0.012
@@ -202,6 +205,9 @@ var _shadows_share: float = 0.0
 var _mist_share: float = 0.0
 ## How much the effects cost (`set_effects_quality`). Read only.
 var quality: EffectsQualityScript = EffectsQualityScript.new()
+## The mists' layers of billows drawn now: `quality.mist_billows`, or on the way to it after an eased
+## change of row (`set_effects_quality`'s `eased`: Auto's), BILLOWS_EASE_SECONDS a layer. Read only.
+var billows_shown: float = 3.0
 ## The room's light where nothing lights it (`RoomBase.ambient`, from `room_entered`; P3b), kept
 ## for a light made later. Read only.
 var ambient: float = 1.0
@@ -359,8 +365,9 @@ var void_edges: VoidEdgesScript = VoidEdgesScript.new()
 ## 2026-11-20; `set_void_blank`, the split screen's void view, past the biome's corner), so the blank
 ## shows the void as it drifts between the slabs.
 var void_blank_air: AirMotesScript = AirMotesScript.new(_ramp_table)
-## The world rect the void view shows (empty: none).
+## The world rect the void view shows (empty: none), and the void view itself (its viewport; null: none).
 var _void_blank: Rect2 = Rect2()
+var _void_viewport: Viewport = null
 var _standing: PlacedMotesScript = null
 ## The room's surface colours (`RoomBase.surface_colors`, from `room_entered`; empty for none),
 ## and their source in the ramp table (-1 for none).
@@ -407,6 +414,7 @@ func _ready() -> void:
 	void_blank_air.use(VOID_AIR)
 	ShaderWarmupScript.want(MotesScript.SHADER, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(SpellLightScript.APPLY_SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(SpellLightScript.LightTargetsScript.FACTOR_SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(SpellLightScript.WarpLensScript.SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(BodyShadowsScript.SHADER, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(MistScript.SHADER, ShaderWarmupScript.RECT)
@@ -511,6 +519,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 	var delta: float = clampf(now - _clock, 0.0, 0.25)
 	_clock = now
 	_fade_layers(delta)
+	_ease_billows(delta)
 	cards.new_frame()
 	if projectiles != null and projectiles.shot_view.batch_count() != _batches_watched:
 		_watch_still_bodies()
@@ -1323,7 +1332,7 @@ func set_split(views: Array[Viewport], share: float = 1.0, extra_downscale: int 
 	_split_views = views
 	_split_downscale = extra_downscale
 	if light != null:
-		light.use_views(views, extra_downscale, _void_blank.has_area())
+		light.use_views(views, extra_downscale, _void_viewport if _void_blank.has_area() else null)
 	if mist_targets != null:
 		mist_targets.use_views(views)
 
@@ -1367,15 +1376,33 @@ func set_floor_marks(on: bool) -> void:
 
 ## The effects drawn at `level` (EffectsQuality.Level) from now on: the light's cell and smoothing, the
 ## mists' billows and the air's share (the rooms', the kinds' and the void's), one row of numbers
-## (effects_quality.gd), taken in one frame (the owner's choice on easing it is open). Whether each is
-## drawn at all stays its own setting. Returns the level.
-func set_effects_quality(level: EffectsQualityScript.Level) -> EffectsQualityScript.Level:
+## (effects_quality.gd). Whether each is drawn at all stays its own setting. Returns the level.
+## A row chosen in the menu is taken in one frame (the owner's exception to "Smooth", 2026-11-22);
+## Auto's (`eased`, the owner's of 2026-12-14: a change of level animates) eases the mists' billows from
+## where they are, a layer in BILLOWS_EASE_SECONDS (`_ease_billows`), and the motes' shares change
+## only what is given off from then on, so the air thins or fills as its motes live out their lives.
+func set_effects_quality(level: EffectsQualityScript.Level, eased: bool = false) -> EffectsQualityScript.Level:
 	quality = EffectsQualityScript.new(level)
 	if light != null:
 		_quality_on_light()
-	for each: MistScript in ([mist] if mist != null else []) + room_mists:
-		each.set_billows(quality.mist_billows)
+	if not eased:
+		billows_shown = float(quality.mist_billows)
+	_show_billows()
 	return quality.level
+
+
+## The mists' billows eased toward the row's by `delta` seconds (`set_effects_quality`'s `eased`).
+func _ease_billows(delta: float) -> void:
+	var wanted: float = float(quality.mist_billows)
+	if billows_shown == wanted:
+		return
+	billows_shown = move_toward(billows_shown, wanted, delta / BILLOWS_EASE_SECONDS)
+	_show_billows()
+
+
+func _show_billows() -> void:
+	for each: MistScript in ([mist] if mist != null else []) + room_mists:
+		each.set_billows(billows_shown)
 
 
 func _quality_on_light() -> void:
@@ -1450,7 +1477,7 @@ func _make_light(on: bool) -> void:
 		light.set_ambient(ambient_now(), shade_now())
 		add_child(light)
 		_quality_on_light()
-		light.use_views(_split_views, _split_downscale, _void_blank.has_area())
+		light.use_views(_split_views, _split_downscale, _void_viewport if _void_blank.has_area() else null)
 		_bind_floor()
 		# What blocks it is handed over at the next step while "Shadows" is on (atmosphere C).
 		blockers.refresh()
@@ -1529,9 +1556,10 @@ func _fit_mist(at_once: bool) -> void:
 		add_child(mist_targets)
 		mist = MistScript.new(MARK_Z)
 		mist.set_share(_mist_share)
-		mist.set_billows(quality.mist_billows)
+		mist.set_billows(billows_shown)
 		add_child(mist)
 		mist.draw_into(mist_targets.canvas())
+		mist_targets.add_reader(mist)
 		mist.lay(_room_size, _room_walls, _room_holes, _room_at)
 		mist.use(_mist_data)
 		for at in _later_data.size():
@@ -1553,9 +1581,10 @@ func _make_later_mist(at: int) -> void:
 	var made := MistScript.new(MARK_Z)
 	made.name = "Mist%d" % (at + 1)
 	made.set_share(_mist_share)
-	made.set_billows(quality.mist_billows)
+	made.set_billows(billows_shown)
 	add_child(made)
 	made.draw_into(mist_targets.canvas())
+	mist_targets.add_reader(made)
 	var walls: Array[Rect2] = []
 	walls.assign(_later_walls[at])
 	var holes: Array[Rect2] = []
@@ -1749,9 +1778,11 @@ func _give_off_void(now: float, seen: ViewBoxesScript) -> void:
 
 
 ## The world rect the equal split's blank quarter shows the void of (`SplitScreen.void_rect`; empty:
-## none), where `void_blank_air` gives its motes off.
-func set_void_blank(rect: Rect2) -> void:
+## none), where `void_blank_air` gives its motes off, and the viewport that shows it (`view`; the light's
+## factor is worked out for it too, `SpellLight.use_views`).
+func set_void_blank(rect: Rect2, view: Viewport = null) -> void:
 	_void_blank = rect
+	_void_viewport = view
 
 
 ## The "Ambient particles" setting (atmosphere B): whether the room's air gives off its dust (while
@@ -1905,7 +1936,8 @@ func shade_now() -> Color:
 func use_room(room: RoomBase) -> void:
 	# A jet poured in the room before ends with it.
 	jets.clear()
-	_surface_colors = room.surface_colors() if room != null else PackedColorArray()
+	# The walls' art its scene names by path put on first (ground/ground_art.gd), as shown.
+	_surface_colors = room.surface_colors(GroundArtScript.wear_walls_now.bind(registry)) if room != null else PackedColorArray()
 	_surface_ids = room.surface_kinds if room != null else ([] as Array[StringName])
 	_take_surface_kinds()
 	ambient = room.ambient if room != null else 1.0

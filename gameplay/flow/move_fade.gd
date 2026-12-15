@@ -44,6 +44,9 @@ const HOLD: int = 3
 ## wizards keep standing at): past this the move is given up for that seat, its view lightens, and
 ## `dark` says no until a tick it is not asked (a second at 60 ticks).
 const DARK_MOST: int = 60
+## STEPS, HOLD and DARK_MOST are tuned at 60 ticks a second; a run at another rate counts the same
+## seconds (`Tick.at_rate`; at 30: 3, 2 and 30 ticks).
+const TickScript := preload("res://core/sim/tick.gd")
 
 const DERIVED: Array[StringName] = [&"events", &"_told"]
 
@@ -65,7 +68,7 @@ var _told: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 func dark(seats: int) -> bool:
 	asked |= seats
 	for seat in SEATS:
-		if seats & (1 << seat) != 0 and (darkness[seat] < STEPS or dark_for[seat] > DARK_MOST):
+		if seats & (1 << seat) != 0 and (darkness[seat] < _steps() or dark_for[seat] > _dark_most()):
 			return false
 	return true
 
@@ -81,10 +84,10 @@ func fading(seat: int) -> bool:
 ## what changed.
 func step() -> void:
 	for seat in SEATS:
-		if asked & (1 << seat) != 0 and dark_for[seat] <= DARK_MOST:
-			darkness[seat] = mini(darkness[seat] + 1, STEPS)
-			if darkness[seat] == STEPS:
-				held[seat] = HOLD
+		if asked & (1 << seat) != 0 and dark_for[seat] <= _dark_most():
+			darkness[seat] = mini(darkness[seat] + 1, _steps())
+			if darkness[seat] == _steps():
+				held[seat] = _hold()
 				dark_for[seat] += 1
 			continue
 		if asked & (1 << seat) == 0:
@@ -113,10 +116,22 @@ func tell() -> void:
 	for seat in SEATS:
 		if _told[seat] != darkness[seat]:
 			_told[seat] = darkness[seat]
-			events.view_fade_told.emit(seat, float(darkness[seat]) / float(STEPS))
+			events.view_fade_told.emit(seat, float(darkness[seat]) / float(_steps()))
 
 
 ## Every seat's darkness told again (after a restore: the view draws it as it stands).
 func forget() -> void:
 	_told.fill(-1)
 	tell()
+
+
+static func _steps() -> int:
+	return TickScript.at_rate(STEPS)
+
+
+static func _hold() -> int:
+	return TickScript.at_rate(HOLD)
+
+
+static func _dark_most() -> int:
+	return TickScript.at_rate(DARK_MOST)

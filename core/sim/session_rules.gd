@@ -38,6 +38,13 @@ extends RefCounted
 ##   (`hit_stop_changed`): the next run takes it, and the run playing by the command
 ##   `hit_stop_requested`, applied at the next tick (the host's alone online). A rule, not a setting of the machine, because the
 ##   holds are the game's state: a replay recorded with it on would not play back the same with it off.
+## - `sim_rate` (the owner's trial of 2026-12-14): the ticks a second the run plays at, one of
+##   SIM_RATES: 60, the default, or 30 (experimental: about half the simulation's work a second, the
+##   picture drawn between ticks, input and hits a tick coarser). The Tick takes it at the run's start
+##   (`Tick.take_rate`: DT, and the engine's physics steps); every count of ticks in the game was tuned
+##   at 60 and is read at the run's rate (`Tick.at_rate`). The "Sim rate (experimental)" setting
+##   (`SimRateSetting` in core/settings) or `--sim-rate=30`, for the next run; never changed in a run.
+##   A rule because every tick's state follows it: a replay recorded at 30 plays back only at 30.
 ##
 ## A run takes them from the frames service (`Frames.next_run_rules`): the replay's while one
 ## records or plays (its header), otherwise a copy of this machine's. Online (later), the host's
@@ -56,6 +63,8 @@ const BAG_RULE: String = "bag_"
 ## The relic slots a body has by default, and the most a run may give (`relic_slots`).
 const RELIC_SLOTS: int = 2
 const MOST_RELIC_SLOTS: int = 10
+## The ticks a second a run may play at (`sim_rate`): the default first.
+const SIM_RATES: PackedInt32Array = [60, 30]
 ## Every rule, in a replay header's order: its member, its name in a decoder's message, and the
 ## range a header may hold. A new rule is a member and a row here (and its default); copying,
 ## comparing, encoding and decoding follow (tests/core/test_session_rules.gd checks each member is
@@ -73,9 +82,10 @@ const FIELDS: Array = [
 	[&"bag_sigils", "sigil bag", 0, MAX_BAG],
 	[&"relic_slots", "relic slots", 1, MOST_RELIC_SLOTS],
 	[&"hit_stop", "hit stop", 0, 1],
+	[&"sim_rate", "sim rate", 30, 60],
 ]
 ## The header's bytes: a 32-bit number for each of FIELDS.
-const BYTES: int = 48
+const BYTES: int = 52
 
 var shot_cap: int = ManagerScript.DEFAULT_CAP_DESKTOP
 var hit_work: int = ManagerScript.WORK_PER_STEP
@@ -89,6 +99,7 @@ var boss_intros: int = 1
 var bag_sigils: int = 0
 var relic_slots: int = RELIC_SLOTS
 var hit_stop: int = 1
+var sim_rate: int = SIM_RATES[0]
 
 ## Not state: this machine's rules.
 const DERIVED: Array[StringName] = [&"_machine"]
@@ -117,12 +128,19 @@ static func machine() -> SessionRules:
 
 
 ## This machine's rules take the saved settings that are rules (`settings`, the machine's settings
-## file), those saved alone: "Max shots" (`ShotCap.KEY`) and "Hit stop" (`HitStopSetting.KEY`). The frames service calls
+## file), those saved alone: "Max shots" (`ShotCap.KEY`), "Hit stop" (`HitStopSetting.KEY`) and the tick
+## rate (`SimRateSetting`: its argument, else its saved switch). The frames service calls
 ## it as the game starts, so a run that starts before the pause menu is bound plays by them too.
 static func take_saved(settings: SettingsFile) -> void:
+	var rules: SessionRules = machine()
+	# The tick rate: `--sim-rate=N`, else the saved switch (not under a test script, whose runs play
+	# what its arguments ask for).
+	var saved_rate: int = rules.sim_rate
+	if settings != null and settings.has_setting(SimRateSetting.KEY) and not CommandLine.scripted():
+		saved_rate = SimRateSetting.rate_of(SimRateSetting.saved(settings))
+	rules.sim_rate = SimRateSetting.chosen(CommandLine.user_arguments(), saved_rate)
 	if settings == null:
 		return
-	var rules: SessionRules = machine()
 	if settings.has_setting(ShotCap.KEY):
 		rules.shot_cap = ShotCap.snap(int(settings.get_setting(ShotCap.KEY, rules.shot_cap)))
 	if settings.has_setting(HitStopSetting.KEY):
@@ -185,6 +203,9 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 		if value < (field[2] as int) or value > (field[3] as int):
 			return "%s %d" % [field[1], value]
 		values.append(value)
+	for i in FIELDS.size():
+		if FIELDS[i][0] == &"sim_rate" and not SIM_RATES.has(values[i]):
+			return "sim rate %d" % values[i]
 	for i in FIELDS.size():
 		set(FIELDS[i][0], values[i])
 	return ""

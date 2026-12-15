@@ -3,8 +3,9 @@ extends RefCounted
 ## The "Simulation thread (experimental)" setting (perf plan T4-11j, docs/milestones/perf-t4-11.md;
 ## the owner's decisions of 2026-12-02, Q2 and Q5): whether this machine runs the tick's steps on a
 ## thread of their own while the main thread draws (the Tick's threaded mode, core/sim/tick.gd and
-## core/sim/README.md, "The tick's thread"). Off by default for everyone until gate 2 and the
-## owner's playtest (Q2). A setting of this machine alone, as `native_threads` is: never a
+## core/sim/README.md, "The tick's thread"). On by default since the owner's word of 2026-12-14
+## ("turn the simulation thread on by default if it helps": the web's frame 12% less, its p95 22%;
+## the desktop's 4p fight 32% less); `--sim-thread=off` and the menu's line turn it off. A setting of this machine alone, as `native_threads` is: never a
 ## `SessionRules` field, never in the simulation (no hash, no `InputFrame`): it changes when the
 ## steps run, never what they compute, and two machines of one online game may differ.
 ##
@@ -23,8 +24,8 @@ extends RefCounted
 const KEY: StringName = &"sim_thread"
 ## The command-line argument: on alone, or `=on` / `=off`.
 const ARGUMENT: String = "--sim-thread"
-## Off for everyone until gate 2 (the owner, 2026-12-02, Q2).
-const DEFAULT: bool = false
+## On for everyone (the owner, 2026-12-14; it was off until then, the owner's Q2 of 2026-12-02).
+const DEFAULT: bool = true
 
 ## What `at_start` read, once a process.
 static var _read: bool = false
@@ -36,13 +37,14 @@ static func shown() -> bool:
 	return TickThread.available()
 
 
-## Whether the game asked for the thread as it started: the argument, else the settings file, read the first
+## Whether the game asked for the thread as it started: the argument, else the settings file (off under
+## a test script, `CommandLine.scripted`: the game's default is for players), read the first
 ## time it is asked and never again (a choice made since takes hold at the next start). Always
 ## false where the thread is not `shown`.
 static func at_start() -> bool:
 	if not _read:
 		_read = true
-		_on = shown() and chosen(CommandLine.user_arguments(), saved(SettingsFile.new()))
+		_on = shown() and start_choice(CommandLine.user_arguments(), CommandLine.scripted(), saved(SettingsFile.new()))
 	return _on
 
 
@@ -51,6 +53,13 @@ static func at_start() -> bool:
 static func take(on: bool) -> void:
 	_read = true
 	_on = on and shown()
+
+
+## The choice at a start: the arguments `args`, else the saved choice `saved_on`, but under a test
+## script (`under_script`: a smoke, a benchmark's script, a tool) one thread: what it measures and
+## checks stays as it was, and it settles and ends no thread it did not ask for.
+static func start_choice(args: PackedStringArray, under_script: bool, saved_on: bool) -> bool:
+	return chosen(args, false if under_script else saved_on)
 
 
 ## The choice the arguments `args` and the saved choice `saved_on` make together: the last

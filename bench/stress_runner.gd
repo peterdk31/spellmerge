@@ -549,8 +549,9 @@ func _on_closed() -> void:
 func _frame_work(delta: float) -> void:
 	if not _active:
 		return
-	# On the fixed clock a frame is one tick (fixed_steps.gd), so the windows are counted in ticks.
-	_elapsed += TickScript.DT if fixed_frames else delta
+	# On the fixed clock a frame is a tick's time at 60 (fixed_steps.gd, at any tick rate), so the
+	# windows are counted in those frames.
+	_elapsed += FixedStepsScript.FRAME if fixed_frames else delta
 	_keep_wizards_up()
 	# The bots think at each tick's start, filling their seats' frames (the Frames autoload).
 	_top_up_enemies()
@@ -872,7 +873,7 @@ func _report_tick_parts(label: String) -> void:
 	# The main thread's own parts of a tick (perf plan T4-11j): its open, and in the threaded mode its
 	# wait for the steps that ran beside the frame (`--sim-thread`).
 	var thread: TickThread = tick.thread
-	print("BENCH: stress %s the main thread (ms a tick): open %.3f, wait for the steps %.3f; %s" % [label, float(tick.open_usec) / ticks / 1000.0, float(tick.wait_usec) / ticks / 1000.0, ("threaded: %d ticks handed, %d drawn frames beside open steps, %d asks served" % [thread.handed, tick.frames_beside, thread.asked]) if tick.threaded and thread != null else "one thread"])
+	print("BENCH: stress %s the main thread (ms a tick): open %.3f, wait for the steps %.3f; %s" % [label, float(tick.open_usec) / ticks / 1000.0, float(tick.wait_usec) / ticks / 1000.0, ("threaded: %d ticks handed, %d drawn frames beside open steps, %d asks served; the back views and rows %.3f on the tick's thread" % [thread.handed, tick.frames_beside, thread.asked, float(tick.back_rows_usec) / ticks / 1000.0]) if tick.threaded and thread != null else "one thread"])
 	if tick.ticked.is_connected(_add_projectile_parts):
 		tick.ticked.disconnect(_add_projectile_parts)
 	var prof: PackedInt64Array = _projectile_sums

@@ -236,6 +236,8 @@ fullscreen={
 
 [physics]
 
+2d/physics_engine="Dummy"
+3d/physics_engine="Dummy"
 common/max_physics_steps_per_frame=3
 
 [shader_globals]
@@ -333,6 +335,58 @@ mist_target_key_2={
 "value": Vector4(1e+09, 1e+09, 1e+09, 0)
 }
 mist_target_key_3={
+"type": "vec4",
+"value": Vector4(1e+09, 1e+09, 1e+09, 0)
+}
+light_target_0={
+"type": "sampler2D",
+"value": ""
+}
+light_target_1={
+"type": "sampler2D",
+"value": ""
+}
+light_target_2={
+"type": "sampler2D",
+"value": ""
+}
+light_target_3={
+"type": "sampler2D",
+"value": ""
+}
+light_target_at_0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_target_at_1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_target_at_2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_target_at_3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+light_target_scale={
+"type": "float",
+"value": 2.0
+}
+light_target_key_0={
+"type": "vec4",
+"value": Vector4(1e+09, 1e+09, 1e+09, 0)
+}
+light_target_key_1={
+"type": "vec4",
+"value": Vector4(1e+09, 1e+09, 1e+09, 0)
+}
+light_target_key_2={
+"type": "vec4",
+"value": Vector4(1e+09, 1e+09, 1e+09, 0)
+}
+light_target_key_3={
 "type": "vec4",
 "value": Vector4(1e+09, 1e+09, 1e+09, 0)
 }

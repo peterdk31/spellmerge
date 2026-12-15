@@ -22,6 +22,11 @@ extends Node
 ## It also makes the game's pixel font every theme's default as the game starts (`PixelFont.install`),
 ## sets the HUD's thin text roles on the project theme (`UiText.install`), and applies the "Text
 ## size" setting to them as it changes (`text_size_changed`, `UiText.apply`).
+##
+## **The frame rate** (`FrameCap`, core/settings; the owner, 2026-12-14): the saved choice is applied as
+## the game starts (`take_saved_frame_cap`: 60 on the web, the display's rate on the desktop unless
+## chosen), and the pause menu's as it changes (`frame_cap_changed`), as `Engine.max_fps`. Not when
+## nobody is there to play (`CommandLine.automated`: a test, a bot or a benchmark keeps its own).
 
 ## Fullscreen went on or off through `set_fullscreen` (the window may also leave on its own).
 signal fullscreen_changed(on: bool)
@@ -49,6 +54,9 @@ func _ready() -> void:
 	var events: EventBus = EventBus.of(self)
 	if events != null:
 		ViewLater.hear(events.text_size_changed, UiText.apply)
+		ViewLater.hear(events.frame_cap_changed, set_frame_cap)
+	if not CommandLine.automated():
+		take_saved_frame_cap(SettingsFile.new(), OS.has_feature("web"))
 	var window: Window = get_tree().root
 	window.size_changed.connect(_fit_stretch)
 	_fit_stretch()
@@ -98,3 +106,19 @@ func set_fullscreen(on: bool) -> void:
 
 func toggle_fullscreen() -> void:
 	set_fullscreen(not is_fullscreen())
+
+
+## The frame rate kept in `settings` (`FrameCap.saved`; `web`: this build's default is the web's)
+## applied; returns the mode. With none saved and the default the display's rate, `Engine.max_fps` is
+## left as the engine started (an engine `--max-fps` kept).
+func take_saved_frame_cap(settings: SettingsFile, web: bool) -> int:
+	var mode: int = FrameCap.saved(settings, web)
+	if settings != null and not settings.has_setting(FrameCap.KEY) and FrameCap.max_fps_of(mode) == 0:
+		return mode
+	set_frame_cap(mode)
+	return mode
+
+
+## The most frames drawn a second from now on: `mode`'s (`FrameCap`), as `Engine.max_fps`.
+func set_frame_cap(mode: int) -> void:
+	Engine.max_fps = FrameCap.max_fps_of(mode)

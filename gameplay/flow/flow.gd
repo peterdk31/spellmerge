@@ -166,6 +166,7 @@ const DefaultWizardScene: PackedScene = preload("res://content/wizard/base/wizar
 const IntroScript := preload("res://gameplay/flow/intro.gd")
 const LoadingScript := preload("res://core/loading/loading.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const SharedPageTaskScript := preload("res://core/loading/shared_page_task.gd")
 const LoadTask := preload("res://core/loading/load_task.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
@@ -1032,6 +1033,8 @@ func play_tasks() -> Array[LoadTask]:
 	var tasks: Array[LoadTask] = []
 	if not ShaderWarmupScript.warmed:
 		tasks.append(ShaderWarmupScript.new())
+	if not SharedPageTaskScript.built:
+		tasks.append(SharedPageTaskScript.new())
 	return tasks
 
 
@@ -2050,6 +2053,10 @@ func _show_world(new_world: Node2D) -> void:
 func _keep_world_xf(shown: Node2D) -> void:
 	_world_xf = shown.get_global_transform()
 	_world_inv = _world_xf.affine_inverse()
+	# The bodies a step stands in it join it from the tick's own thread too: its transform kept for
+	# them as it is shown (in the tree; outside the steps or inside the one wait, `_world_only_outside`),
+	# so none asks the main thread and waits a frame (`Actor.keep_play_parent`).
+	Actor.keep_play_parent(shown)
 
 
 ## `at` in the room's pixels carried into the world (`world.to_local`, by the kept transform).

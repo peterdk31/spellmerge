@@ -43,6 +43,7 @@ const MirroredArtScript := preload("res://gameplay/feel/ground/mirrored_art.gd")
 const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const DrawingsScript := preload("res://gameplay/feel/ground/ground_drawings.gd")
+const ArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 
 const ROOM_FOLDER: StringName = &"rooms"
 const FLOOR: StringName = &"Floor"
@@ -75,6 +76,8 @@ var later: LaidLooksScript = null
 var reused: int = 0
 ## The drawings kept and drawn ahead, by template and mirroring (`_key`).
 var drawings: DrawingsScript = DrawingsScript.new()
+## An unmirrored piece's ground art, loaded only near a view (`ground_art.gd`).
+var art: ArtScript = ArtScript.new()
 ## The baked pieces kept near the picture (`keep_near`): each layout root, its room (null: none in the
 ## registry), its floor's box in the world and its state (`PIECE_*`), by the same index.
 var _pieces: Array[Node] = []
@@ -84,6 +87,9 @@ var _piece_state: PackedByteArray = PackedByteArray()
 ## This world's mirrored pieces by drawing (`_key`): each piece's box in the world by its number, so a
 ## drawing is ranked by its nearest piece (`_rank_of`).
 var _pieces_of: Dictionary = {}
+## This world's pieces by their ground art's key (`GroundArt.key_of`): each piece's box by its number,
+## so the art of the nearest piece loads first (`_art_rank_of`).
+var _art_pieces_of: Dictionary = {}
 
 
 func _ready() -> void:
@@ -93,6 +99,8 @@ func _ready() -> void:
 		# by template and mirroring (open-world OW10a).
 		ViewLater.hear(events.piece_laid, _on_piece_laid)
 	drawings.rank_of = _rank_of
+	art.registry = registry
+	art.rank_of = _art_rank_of
 
 
 ## The bakes drawn since they were laid are shown, and the drawings drawn ahead that are done kept
@@ -100,12 +108,14 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	bake.step()
 	drawings.step()
+	art.step()
 
 
 ## A room built (a new world's first: the last world's pieces forgotten), laid as a piece is.
 func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void:
 	if number == EventsScript.FIRST_ROOM:
 		_pieces_of.clear()
+		_art_pieces_of.clear()
 	_on_piece_laid(room_id, number, layout_root)
 
 
@@ -115,9 +125,10 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 ## A piece that is drawn is drawn and baked as `later` reaches it (`_lay_later`).
 func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void:
 	MirroredArtScript.place(layout_root)
+	share_decals(layout_root)
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if registry != null else null
 	if room == null or not drawn_again(room, layout_root):
-		_baked(room, layout_root, bake.bake(layout_root))
+		_lay_art(room, number, layout_root)
 	elif later == null:
 		_lay_later(room, layout_root)
 	else:
@@ -129,6 +140,103 @@ func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void
 		(_pieces_of[key] as Dictionary)[number] = box
 		later.ahead(number, box, prepare.bind(room, mirror, key))
 		later.want(box, _lay_later.bind(room, layout_root), _drawing_ready.bind(room, mirror, key))
+
+
+## An unmirrored piece (its art is its template's): its layers' art put on and its floor baked. Art
+## named by path (`GroundArt`) is loaded ahead as the look-ahead reaches the piece and put on by a job
+## once loaded (`_art_later`), then baked in the frame after; with no `later` (a test), at once.
+func _lay_art(room: RoomBase, number: int, root: Node) -> void:
+	var paths: Dictionary = ArtScript.paths_of(root)
+	if paths.is_empty():
+		_baked(room, root, bake.bake(root))
+		return
+	art.registry = registry
+	var key: String = ArtScript.key_of(paths)
+	if later == null:
+		art.put_on(root, key, paths, FloorBakeScript.LET_GO_META)
+		_baked(room, root, bake.bake(root))
+		return
+	var box: Rect2 = box_of(root)
+	if not _art_pieces_of.has(key):
+		_art_pieces_of[key] = {}
+	(_art_pieces_of[key] as Dictionary)[number] = box
+	later.ahead(number, box, art.prepare.bind(key, paths))
+	later.want(box, _art_later.bind(room, root, key, paths), art.is_ready.bind(key, paths))
+
+
+## A piece's art put on as `later` reaches it (loaded, or the picture reaches it), its bake made in the
+## frame after (`_bake_later`; gone by then: nothing).
+func _art_later(room: RoomBase, root: Variant, key: String, paths: Dictionary) -> void:
+	if not is_instance_valid(root):
+		return
+	art.put_on(root as Node, key, paths, FloorBakeScript.LET_GO_META)
+	later.want(box_of(root as Node), _bake_later.bind(room, root))
+
+
+## Ground art `key`'s rank (`GroundArt.rank_of`): its nearest piece's distance squared from the nearest
+## wizard as the look-ahead last saw them (INF: no piece).
+func _art_rank_of(key: String) -> float:
+	if later == null or not _art_pieces_of.has(key):
+		return INF
+	var nearest: float = INF
+	var pieces: Dictionary = _art_pieces_of[key]
+	for number: int in pieces:
+		nearest = minf(nearest, later.distance_squared(pieces[number] as Rect2))
+	return nearest
+
+
+## A laid piece's decals (rubble, skulls, a sarcophagus: plain sprites of its layout drawn among the
+## bodies) drawn from the shared pages (core/base/texture_page.gd, "The shared pages"; the drawing
+## audit's follow-up, 2026-12-14), so they batch with the bodies and props beside them. The same pixels
+## in the same rect. Left as they are: the `Floor` (baked), a sprite with a material (a shader may read
+## its UVs), a region of its picture or its picture repeated, and art on no shared page. Returns how
+## many were changed.
+static func share_decals(layout_root: Node) -> int:
+	var changed: int = 0
+	var stack: Array[Node] = [layout_root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for child: Node in node.get_children():
+			if child.name != &"Floor" or node != layout_root:
+				stack.append(child)
+		var sprite := node as Sprite2D
+		if sprite == null or sprite.material != null or sprite.use_parent_material or sprite.region_enabled or not TexturePage.is_shared(sprite.texture):
+			continue
+		# Drawn nearest (the project's default) and not repeated, its own or its parent's: a region of
+		# a page drawn so reads only its own pixels.
+		if sprite.texture_repeat != CanvasItem.TEXTURE_REPEAT_DISABLED and sprite.texture_repeat != CanvasItem.TEXTURE_REPEAT_PARENT_NODE:
+			continue
+		if sprite.texture_repeat == CanvasItem.TEXTURE_REPEAT_PARENT_NODE and _repeats(sprite):
+			continue
+		if not _nearest(sprite):
+			continue
+		var region: Texture2D = TexturePage.shared_of(sprite.texture)
+		if region != sprite.texture:
+			sprite.texture = region
+			changed += 1
+	return changed
+
+
+## Whether `item` is drawn with nearest filtering, its own or inherited (the project's default).
+static func _nearest(item: CanvasItem) -> bool:
+	var at: Node = item
+	while at is CanvasItem:
+		var filter: CanvasItem.TextureFilter = (at as CanvasItem).texture_filter
+		if filter != CanvasItem.TEXTURE_FILTER_PARENT_NODE:
+			return filter == CanvasItem.TEXTURE_FILTER_NEAREST
+		at = at.get_parent()
+	return true
+
+
+## Whether `item` inherits a repeated texture from a canvas item above it.
+static func _repeats(item: CanvasItem) -> bool:
+	var at: Node = item.get_parent()
+	while at is CanvasItem:
+		var repeat: CanvasItem.TextureRepeat = (at as CanvasItem).texture_repeat
+		if repeat != CanvasItem.TEXTURE_REPEAT_PARENT_NODE:
+			return repeat != CanvasItem.TEXTURE_REPEAT_DISABLED
+		at = at.get_parent()
+	return false
 
 
 ## Start drawing `room`'s ground mirrored by `mirror` (its `_key` `key`) on a worker thread, unless it
@@ -167,11 +275,27 @@ func _drawing_ready(room: RoomBase, mirror: Vector2i, key: String) -> bool:
 	return not prepare(room, mirror, key)
 
 
-## Draw and bake `layout_root` as `later` reaches it (gone by then: nothing).
+## Draw `layout_root` as `later` reaches it, and bake it in a later frame (`_bake_later`; gone by then:
+## nothing).
 func _lay_later(room: RoomBase, layout_root: Variant) -> void:
 	if not is_instance_valid(layout_root):
 		return
-	lay(room, layout_root as Node)
+	if not lay(room, layout_root as Node):
+		# Not drawn (its shape spec empty): its template's art, as an unmirrored piece wears it.
+		ArtScript.wear_now(layout_root as Node, registry)
+	if later == null:
+		_bake_later(room, layout_root)
+	else:
+		# A job handed over by a job waits for the next frame (`LaidLooks`): the floor's textures put on
+		# in this one, its bake's viewport made in that one (the room-load hitches of 2026-12-14: on the
+		# web each took 2 to 14 ms of the game's thread, together up to 20).
+		later.want(box_of(layout_root as Node), _bake_later.bind(room, layout_root))
+
+
+## Bake `layout_root`'s floor, drawn by `_lay_later` (gone by then: nothing).
+func _bake_later(room: RoomBase, layout_root: Variant) -> void:
+	if not is_instance_valid(layout_root):
+		return
 	_baked(room, layout_root as Node, bake.bake(layout_root as Node))
 
 
@@ -185,7 +309,8 @@ func _lay_later(room: RoomBase, layout_root: Variant) -> void:
 ## - one let go that comes within `RETURN_MARGIN` (nearer, so a piece on the edge does not come and go)
 ##   is baked again: an unmirrored one at once, a mirrored one as a job handed to `later` with its
 ##   drawing started on a worker thread, as when it was first laid. `later` does it before the picture
-##   can reach the piece, and the bake shows the frame after it is drawn, a margin ahead of any view.
+##   can reach the piece: its floor drawn in one frame, its bake made in the next (`_lay_again`), shown
+##   the frame after that, a margin ahead of any view.
 ##
 ## So a bake is made again exactly as it was first made, from the same drawing (the same pixels; its
 ## key's), and a view never sees the floor without it. No picture (none yet, or a test's): all kept.
@@ -209,6 +334,9 @@ func keep_near(picture: Rect2) -> void:
 				# Only a bake shown: one still waiting to be drawn holds the floor's drawn layers too.
 				if not box.intersects(far) and FloorBakeScript.is_baked(root) and _can_lay_again(at):
 					bake.release(root)
+					# The art loaded for it goes too, the walls' (drawn live, never baked) among it; put on
+					# again as the piece comes back (`_art_again`).
+					ArtScript.let_go(root, FloorBakeScript.LET_GO_META)
 					_piece_state[at] = PIECE_LET_GO
 			PIECE_LET_GO:
 				if box.intersects(near):
@@ -259,8 +387,19 @@ func _bake_again(at: int) -> void:
 	var root: Node = _pieces[at]
 	var room: RoomBase = _piece_rooms[at]
 	if room == null or not drawn_again(room, root):
-		bake.bake(root)
-		_piece_state[at] = PIECE_KEPT
+		var paths: Dictionary = ArtScript.paths_of(root)
+		if paths.is_empty():
+			bake.bake(root)
+			_piece_state[at] = PIECE_KEPT
+			return
+		# Its art let go with its bake: loaded again (kept here mostly) and put on first, as when laid.
+		_piece_state[at] = PIECE_COMING
+		var key: String = ArtScript.key_of(paths)
+		if later == null:
+			_art_again(root, key, paths)
+			return
+		art.prepare(key, paths)
+		later.want(_piece_boxes[at], _art_again.bind(root, key, paths), art.is_ready.bind(key, paths))
 		return
 	_piece_state[at] = PIECE_COMING
 	if later == null:
@@ -272,7 +411,23 @@ func _bake_again(at: int) -> void:
 	later.want(_piece_boxes[at], _lay_again.bind(root), _drawing_ready.bind(room, mirror, key))
 
 
-## A let-go piece's floor drawn again and baked (as `later` reaches it; gone by then: nothing).
+## A let-go unmirrored piece's art put on again (as `later` reaches it; gone or kept again by then:
+## nothing), and baked in a later frame (`_bake_again_later`), as `_lay_again` does.
+func _art_again(root: Variant, key: String, paths: Dictionary) -> void:
+	if not is_instance_valid(root):
+		return
+	var at: int = _pieces.find(root)
+	if at < 0 or _piece_state[at] != PIECE_COMING:
+		return
+	art.put_on(root as Node, key, paths, FloorBakeScript.LET_GO_META)
+	if later == null:
+		_bake_again_later(root)
+	else:
+		later.want(_piece_boxes[at], _bake_again_later.bind(root))
+
+
+## A let-go piece's floor drawn again (as `later` reaches it; gone by then: nothing), and baked in a
+## later frame (`_bake_again_later`), as `_lay_later` does.
 func _lay_again(root: Variant) -> void:
 	if not is_instance_valid(root):
 		return
@@ -280,6 +435,19 @@ func _lay_again(root: Variant) -> void:
 	if at < 0 or _piece_state[at] != PIECE_COMING:
 		return
 	lay(_piece_rooms[at], root as Node, true)
+	if later == null:
+		_bake_again_later(root)
+	else:
+		later.want(_piece_boxes[at], _bake_again_later.bind(root))
+
+
+## A let-go piece's floor, drawn again by `_lay_again`, baked (gone or let go again by then: nothing).
+func _bake_again_later(root: Variant) -> void:
+	if not is_instance_valid(root):
+		return
+	var at: int = _pieces.find(root)
+	if at < 0 or _piece_state[at] != PIECE_COMING:
+		return
 	if bake.bake(root as Node) == null:
 		# Not bakeable now: its layers draw it, as an unbaked floor does; no longer kept near.
 		_forget_piece(at)

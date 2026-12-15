@@ -34,7 +34,11 @@ extends PanelContainer
 ##   `effects_changed` whenever the menu is bound, since feel draws the high row until told: Auto lets
 ##   feel's frame-time watcher choose how much the effects cost, shown with the row it draws now,
 ##   "Auto (Medium)", as feel says it, `effects_row_changed`; the others fix the row; this machine's
-##   view only), "Dynamic lighting: On", "Shadows: On", "Fog: On",
+##   view only), "Frame rate: 60" (or 120, Display; the owner, 2026-12-14: `FrameCap`, 60 by default on
+##   the web and Display on the desktop, `accept` steps to the next, saved as `frame_cap` and sent as
+##   `frame_cap_changed`, which core/display applies as `Engine.max_fps`; the saved choice is applied as
+##   the game starts, `Display.take_saved_frame_cap`, so the menu only shows it when bound),
+##   "Dynamic lighting: On", "Shadows: On", "Fog: On",
 ##   "Ambient particles: On", "Environment interaction: On", "Floor marks: On".
 ##   "Fullscreen" asks `Display` (core) to fill the screen or not and stays on the tab; its word
 ##   follows the window itself, read each time the tab is shown, so leaving fullscreen with the
@@ -58,7 +62,11 @@ extends PanelContainer
 ##   stop: On" (the owner, 2026-12-14: whether hits hold bodies and shots and a downed wizard or a
 ##   boss's death stops the game; `HitStopSetting`, saved as `hit_stop`, sent as `hit_stop_changed`,
 ##   heard by the frames service: a rule of the game, `SessionRules.hit_stop`; asked for in the run
-##   playing by the command `hit_stop_requested`, applied at the next tick; online the host's applies).
+##   playing by the command `hit_stop_requested`, applied at the next tick; online the host's applies),
+##   and "30 ticks a second (experimental): Off" (the owner's trial of 2026-12-14: the next runs'
+##   simulation at 30 ticks a second; `SimRateSetting`, saved as `sim_rate_30`, sent as
+##   `sim_rate_changed` when flipped, heard by the frames service: a rule of the game,
+##   `SessionRules.sim_rate`, taken at the next run's start, never the run playing's).
 ## - **Performance** tab: "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
 ##   motes: 2048", "Max shots: 6000": sliders. Left and right move one a step and keep the
 ##   focus, `accept` steps it up (from the top back to the bottom), up and down leave it.
@@ -208,6 +216,7 @@ const FLASH_SETTING: StringName = &"screen_flash"
 const SPLIT_TEXT: String = "Split screen: %s"
 const TEXT_SIZE_TEXT: String = "Text size: %s"
 const EFFECTS_TEXT: String = "Effects: %s"
+const FRAME_CAP_TEXT: String = "Frame rate: %s"
 const NUMBERS_TEXT: String = "Damage numbers: %s"
 const NUMBERS_SETTING: StringName = &"damage_numbers"
 const SHOT_CAP_TEXT: String = "Max shots: %d"
@@ -222,6 +231,7 @@ const ENEMY_LANES_SETTING: StringName = &"enemy_telegraphs"
 const BOSS_LANES_TEXT: String = "Boss telegraphs: %s"
 const BOSS_LANES_SETTING: StringName = &"boss_telegraphs"
 const HIT_STOP_TEXT: String = "Hit stop: %s"
+const SIM_RATE_TEXT: String = "30 ticks a second (experimental): %s"
 ## "Dynamic lighting" (once "Spell light": its save key kept, so a saved choice carries over).
 const LIGHT_TEXT: String = "Dynamic lighting: %s"
 const LIGHT_SETTING: StringName = &"spell_light"
@@ -315,6 +325,9 @@ var effects: int = EffectsSetting.DEFAULT
 ## The row feel draws now (`effects_row_changed`: `EffectsSetting.LOW`, MEDIUM or HIGH; -1 before it
 ## says), shown after Auto: "Effects: Auto (Medium)".
 var effects_row: int = -1
+## The "Frame rate" setting (see the top): `FrameCap.default_here()` by default (60 on the web, Display
+## on the desktop).
+var frame_cap: int = FrameCap.default_here()
 ## The "Damage numbers" setting (see the top): on by default.
 var damage_numbers: bool = true
 ## The "Max shots" setting (see the top): the platform's cap by default.
@@ -330,6 +343,8 @@ var enemy_telegraphs: bool = TelegraphLanes.DEFAULT_ENEMIES
 var boss_telegraphs: bool = TelegraphLanes.DEFAULT_BOSSES
 ## The "Hit stop" setting (see the top): on by default.
 var hit_stop: bool = HitStopSetting.DEFAULT
+## The "30 ticks a second" setting (see the top): off by default.
+var sim_rate_30: bool = SimRateSetting.DEFAULT
 ## The "Show FPS" setting (see the top): off by default.
 var show_fps: bool = false
 ## The "Dynamic lighting" setting (once "Spell light"; see the top): the platform's default.
@@ -373,6 +388,7 @@ var display: Node = null
 @onready var _tab_box: VBoxContainer = _add_tab_box()
 @onready var _fullscreen: Button = _add_setting(Tab.GRAPHICS, "Fullscreen", FULLSCREEN_TEXT % "Off")
 @onready var _effects_row: Button = _add_setting(Tab.GRAPHICS, "Effects", EFFECTS_TEXT % EffectsSetting.word_of(effects))
+@onready var _frame_cap: Button = _add_setting(Tab.GRAPHICS, "FrameCap", FRAME_CAP_TEXT % FrameCap.word_of(frame_cap))
 @onready var _light: Button = _add_setting(Tab.GRAPHICS, "SpellLight", LIGHT_TEXT % _word(spell_light))
 @onready var _shadows: Button = _add_setting(Tab.GRAPHICS, "Shadows", SHADOWS_TEXT % _word(shadows))
 @onready var _fog: Button = _add_setting(Tab.GRAPHICS, "Fog", FOG_TEXT % _word(fog))
@@ -402,6 +418,7 @@ var _volume_bars: Array[HSlider] = []
 @onready var _enemy_lanes: Button = _add_setting(Tab.GAMEPLAY, "EnemyTelegraphs", ENEMY_LANES_TEXT % _word(enemy_telegraphs))
 @onready var _boss_lanes: Button = _add_setting(Tab.GAMEPLAY, "BossTelegraphs", BOSS_LANES_TEXT % _word(boss_telegraphs))
 @onready var _hit_stop: Button = _add_setting(Tab.GAMEPLAY, "HitStop", HIT_STOP_TEXT % _word(hit_stop))
+@onready var _sim_rate: Button = _add_setting(Tab.GAMEPLAY, "SimRate", SIM_RATE_TEXT % _word(sim_rate_30))
 @onready var _fps: Button = _add_setting(Tab.INTERFACE, "ShowFps", FPS_TEXT % "Off")
 @onready var _ring_style: Button = _add_setting(Tab.INTERFACE, "RingStyle", RING_TEXT % "Every card")
 @onready var _put_style: Button = _add_setting(Tab.INTERFACE, "PutStyle", PUT_TEXT % "Push right")
@@ -438,10 +455,11 @@ func _notification(what: int) -> void:
 ## Each row's choice, as its cells show it (`RailRow.set_choices`): the switches Off | On, the lists
 ## their words; the sliders have their track (`_add_slider`), the main page's rows neither.
 func _set_choices() -> void:
-	for row: Button in [_fullscreen, _light, _shadows, _fog, _air, _stirs, _marks, _shake, _flash, _numbers, _fps, _enemy_lanes, _boss_lanes, _hit_stop, _sim_thread]:
+	for row: Button in [_fullscreen, _light, _shadows, _fog, _air, _stirs, _marks, _shake, _flash, _numbers, _fps, _enemy_lanes, _boss_lanes, _hit_stop, _sim_rate, _sim_thread]:
 		if row != null:
 			(row as RailRowScript).set_choices(ON_OFF)
 	(_effects_row as RailRowScript).set_choices(EffectsSetting.WORDS)
+	(_frame_cap as RailRowScript).set_choices(FrameCap.WORDS)
 	(_split as RailRowScript).set_choices(SplitScreenSetting.WORDS)
 	(_text_size as RailRowScript).set_choices(TextSize.WORDS)
 	(_ring_style as RailRowScript).set_choices(RING_WORDS)
@@ -467,6 +485,7 @@ func _fit_widths(measure_rows: bool = true) -> void:
 		_air: AIR_TEXT, _stirs: STIRS_TEXT, _marks: MARKS_TEXT, _shake: SHAKE_TEXT,
 		_flash: FLASH_TEXT, _numbers: NUMBERS_TEXT, _fps: FPS_TEXT,
 		_enemy_lanes: ENEMY_LANES_TEXT, _boss_lanes: BOSS_LANES_TEXT, _hit_stop: HIT_STOP_TEXT,
+		_sim_rate: SIM_RATE_TEXT,
 	}
 	for row: Button in switches:
 		needs[row] = maxf(needs[row], _width_of(row, _worded(switches[row], ON_OFF)))
@@ -478,6 +497,7 @@ func _fit_widths(measure_rows: bool = true) -> void:
 	needs[_split] = maxf(needs[_split], _width_of(_split, _worded(SPLIT_TEXT, SplitScreenSetting.WORDS)))
 	needs[_text_size] = maxf(needs[_text_size], _width_of(_text_size, _worded(TEXT_SIZE_TEXT, TextSize.WORDS)))
 	needs[_effects_row] = maxf(needs[_effects_row], _width_of(_effects_row, _worded(EFFECTS_TEXT, EffectsSetting.every_word())))
+	needs[_frame_cap] = maxf(needs[_frame_cap], _width_of(_frame_cap, _worded(FRAME_CAP_TEXT, FrameCap.WORDS)))
 	# One width for every page, so the card keeps it as the page changes.
 	var widest: float = _tabs.get_combined_minimum_size().x - 2.0 * ROW_SHIFT
 	for row: Button in _controls:
@@ -542,6 +562,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	if _events != null:
 		ViewLater.hear(_events.effects_row_changed, _on_effects_row_changed)
 	_load_effects()
+	_load_frame_cap()
 	_load_numbers()
 	_load_shot_cap()
 	_load_mote_cap()
@@ -549,6 +570,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_load_floor_marks()
 	_load_telegraphs()
 	_load_hit_stop()
+	_load_sim_rate()
 	_load_light()
 	_load_atmosphere()
 	_load_volumes()
@@ -1077,6 +1099,8 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_boss_telegraphs(not boss_telegraphs)
 	elif control == _hit_stop:
 		_set_hit_stop(not hit_stop)
+	elif control == _sim_rate:
+		_set_sim_rate(not sim_rate_30)
 	elif control == _marks:
 		_set_floor_marks(not floor_marks)
 	elif control == _light:
@@ -1104,6 +1128,8 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_text_size((text_size + 1) % TextSize.WORDS.size())
 	elif control == _effects_row:
 		_set_effects((effects + 1) % EffectsSetting.WORDS.size())
+	elif control == _frame_cap:
+		_set_frame_cap((frame_cap + 1) % FrameCap.WORDS.size())
 	elif control == _numbers:
 		_set_numbers(not damage_numbers)
 	elif control == _fps:
@@ -1189,6 +1215,26 @@ func _set_effects(mode: int) -> void:
 	settings.set_setting(EffectsSetting.KEY, effects)
 	if _events != null:
 		_events.effects_changed.emit(effects)
+
+
+## Read the saved "Frame rate" and show it (core/display applied it as the game started).
+func _load_frame_cap() -> void:
+	frame_cap = FrameCap.saved(settings, OS.has_feature("web"))
+	_show_frame_cap()
+
+
+## The "Frame rate" set to `mode`: shown, saved and sent.
+func _set_frame_cap(mode: int) -> void:
+	frame_cap = FrameCap.snap(mode, FrameCap.default_here())
+	_show_frame_cap()
+	settings.set_setting(FrameCap.KEY, frame_cap)
+	if _events != null:
+		_events.frame_cap_changed.emit(frame_cap)
+
+
+func _show_frame_cap() -> void:
+	_frame_cap.set_meta(BASE_TEXT_META, FRAME_CAP_TEXT % FrameCap.word_of(frame_cap))
+	_mark_focus()
 
 
 ## The row feel draws now: shown after Auto ("Auto (Medium)"), as it changes.
@@ -1547,6 +1593,21 @@ func _set_hit_stop(on: bool) -> void:
 	_flip_switch(_hit_stop, HIT_STOP_TEXT, HitStopSetting.KEY, on, _events.hit_stop_changed if _events != null else Signal())
 	if _events != null and owner_player >= 0:
 		_events.hit_stop_requested.emit(owner_player, HitStopSetting.rule_of(on))
+
+
+## Read the saved "30 ticks a second" choice and show it. Nothing is told: the frames service read
+## the saved choice (and `--sim-rate`, which wins over it) as the game started.
+func _load_sim_rate() -> void:
+	sim_rate_30 = SimRateSetting.saved(settings)
+	_sim_rate.set_meta(BASE_TEXT_META, SIM_RATE_TEXT % _word(sim_rate_30))
+	_mark_focus()
+
+
+## Flip the "30 ticks a second" switch: show it, save it and make it this machine's rule for the runs
+## that start from now on (never the run playing's).
+func _set_sim_rate(on: bool) -> void:
+	sim_rate_30 = on
+	_flip_switch(_sim_rate, SIM_RATE_TEXT, SimRateSetting.KEY, on, _events.sim_rate_changed if _events != null else Signal())
 
 
 ## Read the saved "Simulation thread" choice and show it (nothing is told: the game took its own at

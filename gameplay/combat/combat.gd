@@ -70,6 +70,7 @@ extends Node
 ## Nothing here allocates per hit or per frame. Listeners of the events Combat sends may call
 ## hit(), register or unregister: rows are looked up again after every send.
 
+const TickScript := preload("res://core/sim/tick.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -130,7 +131,8 @@ const KIND_SHOT: StringName = &"shot"
 const SHIELD_BLOCK_CUE: StringName = &"shield_block"
 const PULL_CUE: StringName = &"pull"
 ## A body pulled within this many steps of its last pull is still caught: no new PULL_CUE (a
-## magnet that pulls every other step, `SpellLimits.MAX_PULLS_PER_STEP`, catches it once).
+## magnet that pulls every other step, `SpellLimits.MAX_PULLS_PER_STEP`, catches it once). Tuned at 60
+## ticks a second (`Tick.at_rate`).
 const PULL_GAP_STEPS: int = 6
 const KIND_RAY: StringName = &"ray"
 const KIND_SWING: StringName = &"swing"
@@ -454,7 +456,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view).detaches_views(detach_view)
+	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view).hands_back(hand_back_view, trade_view).detaches_views(detach_view)
 	setup()
 
 
@@ -629,6 +631,16 @@ func hand_view() -> void:
 	assert(not SimDoors.watched or SimDoors.handed(&"Combat.hand_view"))
 	if view.detached:
 		view.copy_from(self)
+
+
+## The back view filled (perf plan T4-11l: the Tick's threaded mode, on the tick's thread at its steps'
+## end, `SimArea.hands_back`), and put in front at the close (`trade_view`).
+func hand_back_view() -> void:
+	view.copy_back(self)
+
+
+func trade_view() -> void:
+	view.trade(self)
 
 
 ## The views read a copy of Combat's rows from now on (`CombatView.detach`), filled by `hand_view`:
@@ -1034,7 +1046,7 @@ func _take_pull(row: int, caster: int, body: Vector2, toward: Vector2, strength:
 	_last_kind[row] = KIND_PULL
 	_last_name[row] = ""
 	# A body caught by a pull it was not in lately: the moment's cue (S6, item 13).
-	if _pulled_at[row] < _steps - PULL_GAP_STEPS and events != null:
+	if _pulled_at[row] < _steps - TickScript.at_rate(PULL_GAP_STEPS) and events != null:
 		events.cue_shown.emit(caster, PULL_CUE, body, toward, 0.0, Color.WHITE, 0)
 	_pulled_at[row] = _steps
 

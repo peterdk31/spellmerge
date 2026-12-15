@@ -16,6 +16,7 @@ render_mode blend_premul_alpha, unshaded;
 
 #include "res://gameplay/feel/mist_density.gdshaderinc"
 #include "res://gameplay/feel/light_grid.gdshaderinc"
+#include "res://gameplay/feel/half_targets.gdshaderinc"
 
 // Each target's canvas transform (MistTargets.KEYS: its scale, its origin x and y; far off for a target
 // not drawn).
@@ -36,17 +37,7 @@ varying flat vec2 mist_grid_cells;
 
 // The view whose target this is drawn in: the one whose target's canvas transform is nearest `canvas`.
 int mist_view_of(mat4 canvas) {
-	int best = 0;
-	float nearest = 1.0e30;
-	for (int k = 0; k < 4; k++) {
-		vec4 v = k == 0 ? mist_target_key_0 : (k == 1 ? mist_target_key_1 : (k == 2 ? mist_target_key_2 : mist_target_key_3));
-		float d = abs(canvas[0][0] - v.x) * 4096.0 + abs(canvas[3][0] - v.y) + abs(canvas[3][1] - v.z);
-		if (d < nearest) {
-			nearest = d;
-			best = k;
-		}
-	}
-	return best;
+	return half_target_view_of(canvas, mist_target_key_0, mist_target_key_1, mist_target_key_2, mist_target_key_3);
 }
 
 void vertex() {

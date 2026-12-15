@@ -79,7 +79,7 @@ func add_press(after_steps: int) -> void:
 
 ## The mean time from a press to its tick, in milliseconds (0 with none measured).
 func press_ms() -> float:
-	return float(press_steps) / float(presses) * TICK_MS if presses > 0 else 0.0
+	return float(press_steps) / float(presses) * NetDelay.tick_ms() if presses > 0 else 0.0
 
 
 ## The counters as a row, by name (a log's line, the grid's).
@@ -88,7 +88,7 @@ func row() -> Dictionary:
 		"rtt_ms": snappedf(rtt_smooth_ms, 0.1), "rtt_mid_ms": snappedf(rtt_mid_ms, 0.1), "delay": delay, "retunes": retunes,
 		"sent": sent, "sent_bytes": sent_bytes, "read": read, "read_bytes": read_bytes,
 		"steps": steps, "steps_waited": steps_waited, "ticks_run": ticks_run, "most_ahead": most_ahead,
-		"presses": presses, "press_ms": snappedf(press_ms(), 0.1), "press_worst_ms": snappedf(press_steps_worst * TICK_MS, 0.1),
+		"presses": presses, "press_ms": snappedf(press_ms(), 0.1), "press_worst_ms": snappedf(press_steps_worst * NetDelay.tick_ms(), 0.1),
 		"ticks": ticks, "stood_in": stood_in, "late_frames": late_frames,
 		"checks": checks, "mismatches": mismatches, "unchecked": unchecked,
 		"hash_usec": hash_usec, "net_usec": net_usec,

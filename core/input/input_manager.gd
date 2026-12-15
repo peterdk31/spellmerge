@@ -173,6 +173,8 @@ var _pressed_physics: Array[Dictionary] = []
 ## Per player: action -> how many times it went down since the start. Unlike the
 ## press frames, a tap that is released within the same frame still counts.
 var _press_count: Array[Dictionary] = []
+## Per player: every action's presses summed (`presses_of`): one number that moves on any press.
+var _presses: PackedInt32Array = PackedInt32Array()
 var _captured: Array[bool] = []
 ## Per player: the seat's gamepad is unplugged and the seat waits for it (see the top).
 var _waiting: Array[bool] = []
@@ -212,6 +214,7 @@ func _init() -> void:
 		_pressed_process.append(process)
 		_pressed_physics.append(physics)
 		_press_count.append(counts)
+		_presses.append(0)
 		_captured.append(false)
 		_waiting.append(false)
 		_aim_stick.append(Vector2.ZERO)
@@ -602,6 +605,13 @@ func get_press_count(player: int, action: StringName) -> int:
 	return _press_count[player][action]
 
 
+## How many presses `player` made since the start, of every action together: unchanged, no
+## `get_press_count` of theirs changed either (the HUD's poll skips a quiet seat by it, hud/README.md,
+## "Work only on change"). Never captured, as `get_press_count`.
+func presses_of(player: int) -> int:
+	return _presses[player] if _valid(player) else 0
+
+
 ## Capture or free the gameplay input of `player` (see the class comment). Keys
 ## stay tracked meanwhile, so a direction still held when the capture ends
 ## carries on. A player who leaves is freed.
@@ -722,6 +732,7 @@ func _set_strength(player: int, action: StringName, strength: float) -> void:
 	_strength[player][action] = strength
 	if strength > 0.0 and not was_down:
 		_press_count[player][action] = int(_press_count[player][action]) + 1
+		_presses[player] += 1
 		_pressed_process[player][action] = Engine.get_process_frames()
 		_pressed_physics[player][action] = Engine.get_physics_frames()
 

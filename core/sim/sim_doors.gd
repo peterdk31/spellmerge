@@ -143,11 +143,16 @@ static func called(door: StringName) -> bool:
 	return true
 
 
+## True while the tick's thread writes the views' back buffers at its steps' end (perf plan T4-11l,
+## `Tick._write_back_rows`): no frame reads a back buffer, so a hand-over into one is not R3's.
+static var writing_back: bool = false
+
+
 ## The hand-over `hand_over` (HAND_OVERS) is called while steps are open on a tick's own thread: an
 ## error with its stack when the caller is that thread in its steps (R3: the views are handed over by
 ## the main thread alone). Always true, as `called`: written inside a hand-over's `assert`.
 static func handed(hand_over: StringName) -> bool:
-	if not TickThread.in_steps():
+	if not TickThread.in_steps() or writing_back:
 		return true
 	found += 1
 	var line: String = "SimDoors: %s was called by the tick's thread in its steps (R3, core/sim/README.md \"The hand-over\"): a view is handed over by the main thread, at the close\n%s" % [hand_over, _stack()]

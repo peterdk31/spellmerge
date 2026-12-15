@@ -28,7 +28,7 @@ extends Node
 ## the list `tests/core/test_tick_thread_guard.gd` counts. Off (the default), no thread is ever made.
 ##
 ## **The threaded mode** (`threaded`, perf plan T4-11j; core/sim/README.md, "The tick's thread"): the
-## machine's "Simulation thread" setting (`SimThreadSetting`, off by default; on the web its start
+## machine's "Simulation thread" setting (`SimThreadSetting`, on by default since 2026-12-14; on the web its start
 ## is bounded), read once as the game starts. Each physics step (`step_physics`) first waits for the tick whose steps
 ## ran beside the last drawn frame and closes it (`settle`), then opens the next and hands its steps
 ## to the tick's own thread, and returns: the frame is drawn while they run, from the views as the
@@ -73,7 +73,8 @@ extends Node
 ## not stopped (the pause menu while a replay plays) runs no tick at all.
 ##
 ## **Time:** `step(delta)` keeps its signature everywhere, and the delta is always `DT`, 1/60 of a
-## second: the game never scales the engine's time (N4). A physics step runs the ticks the frames
+## second, or 1/30 in a run whose rules say 30 ticks a second (`rate`, `take_rate`; a count of ticks
+## tuned at 60 is read through `at_rate`): the game never scales the engine's time (N4). A physics step runs the ticks the frames
 ## service says (`Frames.begin_step`): one, but for a live replay (the online client; netcode spike
 ## S1) none while its next tick has not arrived and up to three to catch up. A slow frame runs up
 ## to `max_physics_steps_per_frame` physics steps; a faster game (a test, a benchmark) raises the tick rate,
@@ -93,8 +94,21 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 
-## A tick's seconds: 60 ticks a second (owner decision 4, online-ready.md).
-const DT: float = 1.0 / 60.0
+## The rate the game's counts of ticks were tuned at (`at_rate`).
+const TUNED_RATE: int = 60
+## The ticks a second the run plays at (its `SessionRules.sim_rate`, one of `SessionRules.SIM_RATES`:
+## 60 by default, 30 the owner's trial of 2026-12-14), 60 until a run says
+## otherwise. Set only by `take_rate`: at a run's start and whenever the run's rules say another (a
+## snapshot restored, an online client's run). Never read from the machine in a run.
+static var rate: int = 60
+## A tick's seconds: 1 / `rate` (1/60 by default). `step(delta)` is always handed this.
+static var DT: float = 1.0 / 60.0
+## Whether a run's rate also sets the engine's physics steps (`take_rate`'s `engine`). The unit host
+## turns it off (tests/support/suite.gd): a test counts game time in frames, a tick a frame.
+static var paces_engine: bool = true
+## The engine's physics steps a second at TUNED_RATE, kept as a rate other than it is first taken
+## (0: none kept), so the engine's rate is worked out from it, never rounded again and again.
+static var _engine_at_tuned: int = 0
 ## Before every other node's physics step.
 const PRIORITY: int = -1000
 ## The step of the actors' bodies, the Tick's own.
@@ -183,6 +197,19 @@ var _close_handing: int = 0
 ## thread's, `open`) and, in the threaded mode, the main thread's waits for the steps beside it
 ## (`_wait_steps`: the steps' time left when the frame's work was done first).
 var open_usec: int = 0
+## The bodies' view rows are written at the steps' end into their back rows and swapped in at the
+## close (perf plan T4-11l, `_write_back_rows`): on in the threaded mode, where the steps run on the
+## tick's thread, so the main thread copies no body; a test may set it on one thread.
+var rows_on_steps: bool = false
+## The back rows were written since the last close's swap (`_hand_views` swaps once, then copies).
+var _rows_written_back: bool = false
+## The ids the back rows' writer walks: the steps' own, never the close's or the frame's lists; the
+## bodies it wrote, which the close swaps (`Actor.swap_views`), and how many.
+var _back_ids: PackedInt32Array = PackedInt32Array()
+var _back_bodies: Array = []
+var _back_count: int = 0
+## Under the profile: the back rows' time (microseconds), on whichever thread ran the steps.
+var back_rows_usec: int = 0
 var wait_usec: int = 0
 ## The bodies' looks are stepped once a drawn frame, after its ticks (`_process`,
 ## `Actor.step_looks_due`), not in every tick (performance, 2026-11-17: a slow frame runs several
@@ -358,6 +385,9 @@ func step_physics() -> int:
 	if not _thread_decided:
 		_decide_thread()
 	settle()
+	# The run's rate, where its rules came another way than a run's start (a snapshot restored).
+	if sim.rules.sim_rate != rate:
+		take_rate(sim.rules.sim_rate, true)
 	# First, also under a picture's pause: a live replay's feed reads what arrived and sends.
 	var due: int = frames.begin_step(DT) if frames != null and frames.auto_tick else 1
 	# A pause not the sim's (the pause menu while a replay plays): the picture's alone, so no tick
@@ -388,6 +418,7 @@ func _decide_thread() -> void:
 		push_warning("Tick: the simulation's thread would not start; the game runs on one thread for this session (core/sim/tick.gd)")
 		return
 	threaded = true
+	rows_on_steps = true
 	TreeLater.frees_owed = true
 	if not views_detached:
 		detach_views()
@@ -408,6 +439,8 @@ func go_threaded() -> bool:
 func go_one_thread() -> void:
 	settle()
 	threaded = false
+	rows_on_steps = false
+	_drop_back_rows()
 	TreeLater.free_owed()
 	TreeLater.frees_owed = false
 
@@ -447,6 +480,8 @@ func settle() -> void:
 	var done: bool = _wait_steps()
 	_close_owed = false
 	# Steps given up (a watchdog's) may still run on the thread left behind: no close beside them.
+	if not done:
+		_drop_back_rows()
 	if done:
 		close()
 		# What was freed outside the steps meanwhile goes now, after the close, as the engine's
@@ -537,11 +572,13 @@ func _join_thread(leaving: bool) -> void:
 	_wait_steps()
 	if _close_owed and leaving:
 		_close_owed = false
+		_drop_back_rows()
 		ViewLater.holding = false
 		TreeLater.holding = false
 		TreeLater.ticking = false
 		TreeLater.drop_layings()
 	threaded = false
+	rows_on_steps = false
 	if TreeLater.frees_owed:
 		TreeLater.frees_owed = false
 		TreeLater.free_owed()
@@ -616,6 +653,33 @@ func steps(delta: float) -> void:
 	_steps_end()
 
 
+## The views' back buffers (the areas' that have them, `SimArea.hands_back`) and the bodies' back
+## rows, written at the end of the steps' loop (`_step_areas`: on the tick's thread in
+## the threaded mode) once every area stepped (perf plan T4-11l, `Actor.write_back_views`): the close then swaps them in
+## (`_hand_views`) instead of copying them on the main thread. Only with `rows_on_steps`.
+func _write_back_rows() -> void:
+	if not rows_on_steps or actors == null or actors.view == null or not actors.view.detached:
+		return
+	var since: int = _profile_now()
+	for area: SimArea in _handing:
+		if area.hand_back.is_valid() and area.node != null and is_instance_valid(area.node):
+			# Only around the back buffer's own writer: R3's check stays on for everything else.
+			SimDoors.writing_back = true
+			area.hand_back.call()
+			SimDoors.writing_back = false
+	_back_count = Actor.write_back_views(actors, _back_ids, actors.open_ids(_back_ids), _back_bodies)
+	back_rows_usec += _profile_now() - since
+	_rows_written_back = true
+
+
+## Back rows written for a close that will not come (its steps given up, the Tick leaving, back to one
+## thread): forgotten, so no later close swaps them in. The front rows stay as the last close left them.
+func _drop_back_rows() -> void:
+	_rows_written_back = false
+	_back_count = 0
+	_back_bodies.fill(null)
+
+
 ## The steps' words, said as they begin (`steps`; the threaded mode's on the main thread, before the
 ## hand-over): the steps write the bodies' rows alone, their nodes shown after (perf plan C6f); the
 ## tree's changes wait for the close; after an `on_main`'s work the areas that step are found again.
@@ -650,6 +714,7 @@ func _step_areas(delta: float) -> void:
 			step.call.call(delta)
 		if timed and i < step_profile.size():
 			step_profile[i] += int(profile_clock.call()) - since
+	_write_back_rows()
 
 
 ## The steps' flags hold for the thread `thread` alone (`ViewLater.ANYONE`: for whoever asks, as on
@@ -690,6 +755,9 @@ func close() -> void:
 		_hand_views()
 	if (_stopped or _held) and _ticks_frames:
 		frames.stood()
+	# The play parents' transforms the tick's thread reads in its next steps (`Actor.parent_xform_now`),
+	# taken after this close's tree changes and layings.
+	Actor.keep_play_parents()
 	# A tick held or stopped without steps: what it told is heard now.
 	ViewLater.run()
 	if timed:
@@ -746,11 +814,20 @@ func _hand_views() -> void:
 	for i in _handing.size():
 		var area: SimArea = _handing[i]
 		if area.node != null and is_instance_valid(area.node):
-			area.hand_views.call()
+			# Back buffers written at the steps' end are traded in front, nothing copied (T4-11l).
+			if _rows_written_back and area.trade_views.is_valid():
+				area.trade_views.call()
+			else:
+				area.hand_views.call()
 		at = _hand_part(i, at)
 	if actors != null:
 		if actors.view != null and actors.view.detached:
-			Actor.write_views(actors, _ids, actors.open_ids(_ids))
+			if _rows_written_back:
+				# The steps wrote the back rows (`_write_back_rows`): they trade places, nothing copied.
+				Actor.swap_views(_back_bodies, _back_count)
+			else:
+				Actor.write_views(actors, _ids, actors.open_ids(_ids))
+		_rows_written_back = false
 		at = _hand_part(_handing.size(), at)
 		actors.hand_view()
 		_hand_part(_handing.size() + 1, at)
@@ -871,6 +948,7 @@ func profile_steps(clock: Callable) -> void:
 		_build_order()
 	profile_clock = clock
 	open_usec = 0
+	back_rows_usec = 0
 	wait_usec = 0
 	step_profile = PackedInt64Array()
 	step_profile.resize(_order.size() + CLOSE_PARTS.size())
@@ -1010,8 +1088,47 @@ func _on_hit_stop_requested(_seat: int, rule: int) -> void:
 	apply_hit_stop(rule)
 
 
-## The run's rules to every area that takes them.
+## A count of ticks tuned at TUNED_RATE (`ticks`, a hold, a wait, a cadence) at the run's `rate`: the
+## same seconds, at least 1 tick. At TUNED_RATE it is `ticks` itself, so the default game is unchanged.
+static func at_rate(ticks: int) -> int:
+	if rate == TUNED_RATE:
+		return ticks
+	return maxi(1, roundi(float(ticks) * float(rate) / float(TUNED_RATE)))
+
+
+## A budget of work a step tuned at TUNED_RATE (`work`: zaps, pulls, shots fired, hit tests) at the
+## run's `rate`: the same work a second, so a step at 30 allows twice as much (the orchestrator's word
+## of 2026-12-14: the trial plays as close to 60 as it can). At TUNED_RATE, and for 0 or less (none, or
+## no limit), it is `work` itself.
+static func per_step(work: int) -> int:
+	if rate == TUNED_RATE or work <= 0:
+		return work
+	return maxi(1, roundi(float(work) * float(TUNED_RATE) / float(rate)))
+
+
+## The game's tick rate set to `ticks_a_second` (one of `SessionRules.SIM_RATES`; any other is the
+## default, TUNED_RATE): `rate` and DT.
+## With `engine` (the game's own Tick, not a test stepping by hand) the engine's physics steps follow
+## by the same ratio, so a game the engine steps at its rate keeps its pace in real time (a test's or
+## a benchmark's faster engine rate stays as much faster). True when the rate changed.
+static func take_rate(ticks_a_second: int, engine: bool = false) -> bool:
+	var wanted: int = ticks_a_second if SessionRules.SIM_RATES.has(ticks_a_second) else TUNED_RATE
+	if wanted == rate:
+		return false
+	if engine and paces_engine:
+		if _engine_at_tuned <= 0:
+			_engine_at_tuned = maxi(1, roundi(float(Engine.physics_ticks_per_second) * float(TUNED_RATE) / float(rate)))
+		Engine.physics_ticks_per_second = maxi(1, roundi(float(_engine_at_tuned) * float(wanted) / float(TUNED_RATE)))
+		if wanted == TUNED_RATE:
+			_engine_at_tuned = 0
+	rate = wanted
+	DT = 1.0 / float(wanted)
+	return true
+
+
+## The run's rules to every area that takes them, the tick rate first (`take_rate`).
 func _hand_rules() -> void:
+	take_rate(sim.rules.sim_rate, true)
 	for name: StringName in _areas:
 		var joined: SimArea = _areas[name]
 		if joined.take_rules.is_valid():

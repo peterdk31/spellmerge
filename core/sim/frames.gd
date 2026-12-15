@@ -53,7 +53,8 @@ extends Node
 ## - **A run's start** (`next_run_seed`, `next_run_rules`; the Tick asks at `begin_run`): the seed
 ##   and rules of the replay on the deck, else a random seed and this machine's rules
 ##   (`SessionRules.machine()`, changed by the "Max shots" setting, `projectile_cap_changed`, and
-##   the "Hit stop" setting, `hit_stop_changed`, and read from the saved settings as the game starts,
+##   the "Hit stop" setting, `hit_stop_changed`, the tick rate's switch, `sim_rate_changed`, and read
+##   from the saved settings as the game starts,
 ##   `settings`, `SessionRules.take_saved`). Online
 ##   (later), the host's come in here too, beside its inputs. What the run takes along from the play
 ##   before it (`next_run_party`, core/sim/party_loadout.gd: each seat's player loadout) is the same: the
@@ -175,6 +176,7 @@ func _ready() -> void:
 	events.device_left.connect(_on_device_left)
 	events.projectile_cap_changed.connect(_on_machine_cap)
 	events.hit_stop_changed.connect(_on_machine_hit_stop)
+	events.sim_rate_changed.connect(_on_machine_sim_rate)
 	events.main_menu_requested.connect(_on_main_menu_requested)
 
 
@@ -847,3 +849,10 @@ func _on_machine_cap(cap: int) -> void:
 ## changes only by the command (`hit_stop_requested`).
 func _on_machine_hit_stop(on: bool) -> void:
 	SessionRules.machine().hit_stop = HitStopSetting.rule_of(on)
+
+
+## The "30 ticks a second (experimental)" switch flipped (`sim_rate_changed`): the tick rate of the
+## runs that start from now on with this machine's rules (`SessionRules.sim_rate`). Never the run
+## playing's.
+func _on_machine_sim_rate(on_30: bool) -> void:
+	SessionRules.machine().sim_rate = SimRateSetting.rate_of(on_30)

@@ -63,11 +63,13 @@ const SIGNAL_OF: Dictionary = {
 	"SplitScreen": &"split_screen_changed",
 	"TextSize": &"text_size_changed",
 	"Effects": &"effects_changed",
+	"FrameCap": &"frame_cap_changed",
 	"DamageNumbers": &"damage_numbers_changed",
 	"FloorMarks": &"floor_marks_changed",
 	"EnemyTelegraphs": &"enemy_telegraphs_changed",
 	"BossTelegraphs": &"boss_telegraphs_changed",
 	"HitStop": &"hit_stop_changed",
+	"SimRate": &"sim_rate_changed",
 	"SpellLight": &"spell_light_changed",
 	"Shadows": &"shadows_changed",
 	"Fog": &"fog_changed",
@@ -82,12 +84,12 @@ const SIGNAL_OF: Dictionary = {
 const TAB_ORDER: Array[String] = ["Graphics", "Performance", "Audio", "Interface", "Gameplay"]
 ## Each Settings tab's rows, in order.
 const TAB_ROWS: Dictionary = {
-	"Graphics": ["Fullscreen", "Effects", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks"],
+	"Graphics": ["Fullscreen", "Effects", "FrameCap", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks"],
 	# "SimThread": a build with threads (the desktop's and the web's): never made without them.
 	"Performance": ["EffectSlots", "MoteCap", "MoteDensity", "TaillessMotes", "ShotCap", "SimThread"],
 	"Audio": ["MusicVolume", "SoundVolume", "AmbienceVolume", "UiVolume"],
 	"Interface": ["ScreenShake", "ScreenFlash", "SplitScreen", "TextSize", "DamageNumbers", "ShowFps", "RingStyle", "PutStyle", "ReloadStyle"],
-	"Gameplay": ["EnemyTelegraphs", "BossTelegraphs", "HitStop"],
+	"Gameplay": ["EnemyTelegraphs", "BossTelegraphs", "HitStop", "SimRate"],
 }
 ## The game's view (project.godot), which every page fits in.
 const VIEW: Vector2 = Vector2(640.0, 360.0)
@@ -357,7 +359,7 @@ func test_the_focus_ring_eases_from_row_to_row() -> void:
 ## Every switch is a segmented Off | On choice, the lists their words, the sliders a track.
 func test_switches_are_segmented_and_sliders_have_a_track() -> void:
 	_settings()
-	for switch: String in ["Fullscreen", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks", "ScreenShake", "ScreenFlash", "DamageNumbers", "ShowFps", "EnemyTelegraphs", "BossTelegraphs", "HitStop"]:
+	for switch: String in ["Fullscreen", "SpellLight", "Shadows", "Fog", "AmbientParticles", "EnvironmentInteraction", "FloorMarks", "ScreenShake", "ScreenFlash", "DamageNumbers", "ShowFps", "EnemyTelegraphs", "BossTelegraphs", "HitStop", "SimRate"]:
 		check_equal(_menu().button(switch).call("choices"), ["Off", "On"] as Array[String], "%s: Off | On" % switch)
 	check_equal(_menu().button("TextSize").call("choices"), TextSize.WORDS, "Text size: Normal | Large")
 	check_equal(_menu().button("Effects").call("choices"), EffectsSetting.WORDS, "Effects: its modes")
@@ -1077,7 +1079,8 @@ func test_the_greyed_rows_stay_greyed_and_skipped_after_a_tab_switch() -> void:
 	_do(0, &"page_prev")
 	for row in NEED_LIGHT:
 		check(_menu().button(row).disabled, "%s still greyed back on Graphics" % row)
-	# The tab's first row (Fullscreen), then Effects, then Dynamic lighting.
+	# The tab's first row (Fullscreen), then Effects, Frame rate, then Dynamic lighting.
+	_do(0, &"move_down")
 	_do(0, &"move_down")
 	_do(0, &"move_down")
 	_do(0, &"move_down")
@@ -1359,6 +1362,40 @@ func test_a_saved_text_size_not_known_loads_as_normal() -> void:
 	SettingsFile.new(SAVE_PATH).set_setting(TextSize.KEY, 7)
 	_setup(1)
 	check_equal(int(_menu().get("text_size")), TextSize.NORMAL, "an unknown saved size: Normal")
+
+
+# --- Frame rate ------------------------------------------------------------------------------
+# "Frame rate: 60" on the web and "Display" on the desktop by default (the owner, 2026-12-14), never
+# sent when bound (core/display applied the saved one as the game started); accept steps through 60,
+# 120 and Display, each sent and saved; a later menu shows the saved one.
+
+
+func test_frame_rate_shows_this_builds_default_and_sends_nothing_when_bound() -> void:
+	_settings()
+	var expected: int = FrameCap.default_for(OS.has_feature("web"))
+	check_equal(int(_menu().get("frame_cap")), expected, "this build's default")
+	check(_text_of("FrameCap").ends_with("Frame rate: " + FrameCap.word_of(expected)), "shown: %s" % _text_of("FrameCap"))
+	check((_heard["FrameCap"] as Array).is_empty(), "nothing sent when bound")
+	check_equal(_menu().button("FrameCap").call("choices"), FrameCap.WORDS, "its modes")
+
+
+func test_frame_rate_steps_through_every_mode_saved_and_sent() -> void:
+	_settings()
+	var sent: Array = []
+	var mode: int = int(_menu().get("frame_cap"))
+	for step in FrameCap.WORDS.size():
+		mode = (mode + 1) % FrameCap.WORDS.size()
+		_press(0, "FrameCap")
+		sent.append(mode)
+		check(_text_of("FrameCap").ends_with("Frame rate: " + FrameCap.word_of(mode)), "accept: %s" % _text_of("FrameCap"))
+		check(_heard["FrameCap"] == sent, "core/display is told, got %s" % [_heard["FrameCap"]])
+		check_equal(int(SettingsFile.new(SAVE_PATH).get_setting(FrameCap.KEY, -1)), mode, "the save remembers %s" % FrameCap.word_of(mode))
+
+
+func test_a_later_menu_shows_the_saved_frame_rate() -> void:
+	SettingsFile.new(SAVE_PATH).set_setting(FrameCap.KEY, FrameCap.CAP_120)
+	_setup(1)
+	check_equal(int(_menu().get("frame_cap")), FrameCap.CAP_120, "a later menu starts with 120")
 
 
 # --- Effects ---------------------------------------------------------------------------------
@@ -2214,7 +2251,8 @@ func test_a_waiting_seats_builder_closes() -> void:
 
 
 # --- Simulation thread (perf plan T4-11j) ---------------------------------------------------------
-# "Simulation thread (experimental): Off" on the Performance tab of a desktop: accept flips it and
+# "Simulation thread (experimental): On" on the Performance tab of a desktop (on by default since the
+# owner's word of 2026-12-14): accept flips it and
 # saves it, nothing is sent and nothing in the game changes (the game read the setting as it
 # started: `SimThreadSetting.at_start`); while the saved choice is not the game's the row says it
 # takes hold at the next start (on the web: after a reload). Never made where the thread cannot be
@@ -2227,10 +2265,11 @@ func _sim_thread_words(on: bool) -> String:
 	return "Simulation thread (experimental): %s%s" % ["On" if on else "Off", " (next start)" if on != running else ""]
 
 
-func test_the_simulation_thread_row_is_off_and_marked_experimental() -> void:
+func test_the_simulation_thread_row_is_on_and_marked_experimental() -> void:
 	_settings()
-	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "the row at the start (off saved)")
-	check(_text_of("SimThread").begins_with("> Simulation thread (experimental): Off") or _text_of("SimThread").begins_with("Simulation thread (experimental): Off"), "off by default, marked experimental")
+	check(SimThreadSetting.DEFAULT, "on by default (the owner, 2026-12-14)")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "the row at the start (nothing saved: on)")
+	check(_text_of("SimThread").trim_prefix("> ").begins_with("Simulation thread (experimental): On"), "on by default, marked experimental")
 
 
 func test_the_simulation_thread_switch_is_saved_and_changes_nothing_in_this_run() -> void:
@@ -2241,14 +2280,14 @@ func test_the_simulation_thread_switch_is_saved_and_changes_nothing_in_this_run(
 	_settings()
 	var heard_before: Dictionary = _heard.duplicate(true)
 	_press(0, "SimThread")
-	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "flipped on: it takes hold at the next start, if the game runs otherwise")
-	check(SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "flipped off: it takes hold at the next start, if the game runs otherwise")
+	check(not SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it off")
 	check_equal(_heard, heard_before, "nothing is sent")
 	check(SimThreadSetting.at_start() == at_start, "the game's own reading is as it started")
 	check(bool(tick.get(&"thread_asked")) == asked and bool(tick.get(&"threaded")) == threaded, "the game's Tick is as it was")
 	_press(0, "SimThread")
-	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "flipped back")
-	check(not SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it off")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "flipped back")
+	check(SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it on")
 
 
 func test_a_later_menu_shows_the_saved_simulation_thread() -> void:
@@ -2257,8 +2296,8 @@ func test_a_later_menu_shows_the_saved_simulation_thread() -> void:
 	_setup(1)
 	_open()
 	_press(0, "Settings")
-	check(_menu().sim_thread, "a later menu starts with the saved choice")
-	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(true), "and says when it takes hold")
+	check(not _menu().sim_thread, "a later menu starts with the saved choice (off)")
+	check_equal(_text_of("SimThread").trim_prefix("> "), _sim_thread_words(false), "and says when it takes hold")
 
 
 func test_no_simulation_thread_row_where_threads_are_not() -> void:
@@ -2274,8 +2313,7 @@ func test_the_simulation_thread_row_compares_with_how_the_game_runs() -> void:
 	var tick: Node = root.get_node(^"Tick")
 	var was: bool = bool(tick.get(&"threaded"))
 	_settings()
-	_press(0, "SimThread")
-	# The game's Tick runs threaded (as a machine whose thread started): saved on, no note.
+	# On by default (nothing saved). The game's Tick runs threaded (as a machine whose thread started): no note.
 	tick.set(&"threaded", true)
 	_do(0, &"back")
 	_press(0, "Settings")
@@ -2297,6 +2335,8 @@ func test_on_the_web_the_simulation_thread_takes_hold_after_a_reload() -> void:
 	_press(0, "Settings")
 	tick.set(&"threaded", false)
 	_reach(0, "SimThread")
+	# Off, then on again: saved on.
+	_press(0, "SimThread")
 	_press(0, "SimThread")
 	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On (after reload)"), "saved on, the game on one thread (not started yet, or its start given up): %s" % _text_of("SimThread"))
 	check(SimThreadSetting.saved(SettingsFile.new(SAVE_PATH)), "the save holds it")
@@ -2319,7 +2359,7 @@ func test_a_simulation_thread_that_would_not_start_says_so() -> void:
 	tick.set(&"threaded", false)
 	tick.set(&"thread", late)
 	_settings()
-	_press(0, "SimThread")
+	# On by default (nothing saved).
 	check(_text_of("SimThread").ends_with("Simulation thread (experimental): On (would not start)"), "saved on, the start given up: %s" % _text_of("SimThread"))
 	_press(0, "SimThread")
 	check(_text_of("SimThread").ends_with("Simulation thread (experimental): Off"), "saved off: no note: %s" % _text_of("SimThread"))
@@ -2344,3 +2384,21 @@ func test_a_hit_stop_flip_is_asked_for_in_the_run_by_the_seat_that_opened_the_me
 	check(_hit_stop_requests == [[0, 0]], "off asked for in the run, got %s" % [_hit_stop_requests])
 	_press(0, "HitStop")
 	check(_hit_stop_requests == [[0, 0], [0, 1]], "and on again, got %s" % [_hit_stop_requests])
+
+
+## "30 ticks a second (experimental)" (the owner's trial of 2026-12-14): off at the start; flipped, it
+## is saved and sent (`sim_rate_changed`), so the next run plays at 30; loading the saved choice sends
+## nothing (the frames service read it, and `--sim-rate`, as the game started) and asks nothing of the
+## run playing.
+func test_the_sim_rate_switch_is_saved_and_sent_for_the_next_run() -> void:
+	DirAccess.remove_absolute(SAVE_PATH)
+	_settings()
+	check(_text_of("SimRate").ends_with("30 ticks a second (experimental): Off"), "off at the start: %s" % _text_of("SimRate"))
+	check((_heard["SimRate"] as Array).is_empty(), "nothing sent as the menu loads")
+	_press(0, "SimRate")
+	check_equal(_heard["SimRate"], [true], "sent on")
+	check(_hit_stop_requests.is_empty(), "nothing asked of the run playing")
+	_setup(1)
+	_settings()
+	check(_text_of("SimRate").ends_with("30 ticks a second (experimental): On"), "the saved choice shown: %s" % _text_of("SimRate"))
+	check_equal(_heard["SimRate"], [], "and nothing sent as it loads")

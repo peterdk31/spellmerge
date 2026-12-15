@@ -231,9 +231,10 @@ func test_the_shaders_are_warmed_and_the_rect_reads_the_grid() -> void:
 	var warmed: Array[Shader] = ShaderWarmupScript.shaders()
 	check(warmed.has(SpellLightScript.APPLY_SHADER), "the apply shader is warmed")
 	check(warmed.has(SpellLightScript.WarpLensScript.SHADER), "and the lens's")
-	var shade: ShaderMaterial = light.apply.material as ShaderMaterial
+	check(warmed.has(SpellLightScript.LightTargetsScript.FACTOR_SHADER), "and the factor's, worked out at half the resolution")
+	var shade: ShaderMaterial = light.targets.material
 	light.follow()
-	check(shade.get_shader_parameter(&"light_grid") == light.grid.texture, "the rect reads the grid")
+	check(shade.get_shader_parameter(&"light_grid") == light.grid.texture, "the rect's factor reads the grid")
 	check(is_equal_approx(float(light.global_value(SpellLightScript.GRID_CELL_UNIFORM)), light.grid.cell), "by its cell (a global uniform, every reader's)")
 	check(light.grid_smooth and bool(light.global_value(SpellLightScript.GRID_SMOOTH)), "smoothed by default (the owner's pick, 2026-11-21)")
 	check_equal(light.grid.cell, SpellLightScript.GRID_CELL, "at 8 px cells")
@@ -452,9 +453,9 @@ func test_a_room_sets_the_ambient() -> void:
 	var feel: FeelScript = made[1]
 	bus.room_entered.emit(dark.id, 0)
 	check(is_equal_approx(feel.light().ambient, 0.85), "the darker room's ambient")
-	check(is_equal_approx(float((feel.light().apply.material as ShaderMaterial).get_shader_parameter(&"ambient")), 0.85), "to the rect")
+	check(is_equal_approx(float(feel.light().targets.material.get_shader_parameter(&"ambient")), 0.85), "to the rect's factor")
 	check(feel.light().shade.is_equal_approx(Color(0.8, 0.9, 1.0)), "the darker room's dark's colour (atmosphere A)")
-	check((feel.light().apply.material as ShaderMaterial).get_shader_parameter(&"shade").is_equal_approx(Vector3(0.8, 0.9, 1.0)), "to the rect too")
+	check(feel.light().targets.material.get_shader_parameter(&"shade").is_equal_approx(Vector3(0.8, 0.9, 1.0)), "to the rect's factor too")
 	bus.spell_light_changed.emit(false)
 	bus.spell_light_changed.emit(true)
 	check(is_equal_approx(feel.light().ambient, 0.85), "kept through the setting")
@@ -493,7 +494,7 @@ func test_feels_frame_lights_the_wizards_staffs() -> void:
 func test_the_steps_are_a_switch() -> void:
 	var made: Array = _feel()
 	var light: SpellLightScript = (made[1] as FeelScript).light()
-	var shade: ShaderMaterial = light.apply.material as ShaderMaterial
+	var shade: ShaderMaterial = light.targets.material
 	check_equal(light.bands, 3, "three steps by default")
 	check_equal(int(shade.get_shader_parameter(&"bands")), 3, "to the rect")
 	var factor: String = (load("res://gameplay/feel/light_apply.gdshaderinc") as ShaderInclude).code

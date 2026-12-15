@@ -24,6 +24,10 @@ const ARGUMENT: String = "--detached"
 
 ## Whether the game's views are detached as each game is made.
 static var on: bool = false
+## Whether the detached game's bodies' rows are written into their back rows at the steps' end and
+## swapped in at the close, as the threaded mode writes them (`Tick.rows_on_steps`, perf plan T4-11l),
+## on whichever thread runs the steps.
+static var back_rows: bool = false
 
 
 ## Whether the unit host's arguments or the environment ask for the views detached.
@@ -39,6 +43,7 @@ static func apply(root: Window) -> void:
 	var tick: TickScript = root.get_node_or_null(^"Tick") as TickScript
 	if tick != null:
 		tick.detach_views()
+		tick.rows_on_steps = back_rows
 
 
 ## What is not detached of the game's views under `root` (empty: all are): a test's check that

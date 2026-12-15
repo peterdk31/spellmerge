@@ -25,10 +25,15 @@ extends RefCounted
 ## art itself is sampled nearest, so its pixels are the same.
 ## Memory: one RGBA8 render target of the floor's size times `picture_scale` squared a piece, with its
 ## depth buffer as big again (a 704×448 crypt room 2.4 MB at 1, 9.6 MB at 2, the shipped picture), in
-## place of the floor's, the rock face's and the glow's drawn art (a layer's art loaded from a file is
-## kept: the registry holds it anyway). So a bake is kept only while its piece is near a view: far
+## place of the floor's, the rock face's and the glow's drawn art (a layer's art loaded for the bake,
+## `LET_GO_META`, is let go too; the floor's own 1x art from a file is kept). So a bake is kept only while its piece is near a view: far
 ## off, `release` lets it go and the floor is as it was laid, drawn again and baked again as a view
-## comes near (`GroundLayout.keep_near`). View only: it
+## comes near (`GroundLayout.keep_near`). **Kept for the next bake** (the owner, 2026-12-14: "pool 2
+## bake render targets"): the last POOL_MOST viewports let go are kept out of the tree, their render
+## targets with them, and a bake of the same size takes one back (`reused`) rather than make a new
+## render target in its frame (on the web 2 to 14 ms of the game's thread and 10 to 13 MB of video
+## memory made and cleared, the room-load hitches of 2026-12-14); the oldest goes as another comes.
+## View only: it
 ## changes no node the simulation reads (the walls, holes and places stay the layout's).
 
 const SHADER: Shader = preload("res://gameplay/feel/ground/floor_bake.gdshader")
@@ -49,6 +54,9 @@ const KEPT_META: StringName = &"floor_bake_kept"
 const HIDDEN_META: StringName = &"floor_bake_hidden"
 ## The sprite that shows the bake, the floor's first child.
 const SHOWN: StringName = &"FloorBakeShown"
+## On a layer whose art was loaded for the bake (`GroundArt`, the near-only ground art): let go once
+## the bake shows, as drawn art is (`GroundArt` keeps it a while, and puts it on again for a new bake).
+const LET_GO_META: StringName = &"floor_bake_let_go"
 ## The bake pixels a world pixel of a bake's viewport (`picture_scale` as it was baked).
 const SCALE_META: StringName = &"floor_bake_scale"
 
@@ -57,15 +65,23 @@ var enabled: bool = DisplayServer.get_name() != "headless"
 ## How many bake pixels a world pixel each way: the picture's scale (PictureGrid; 2 in the shipped
 ## 1280 x 720 picture), read as a floor is baked; a test may set it.
 var picture_scale: int = 0
+## The most viewports let go kept for a bake of the same size (`_pool`; the class doc).
+const POOL_MOST: int = 2
+
 ## The bakes laid and not yet shown, and the frame each was first seen in the tree (-1: not yet).
 var _pending: Array[SubViewport] = []
 var _seen_at: PackedInt64Array = PackedInt64Array()
 ## How many floors were baked and shown, and how many bakes were let go (for tests and the benchmarks).
 var shown: int = 0
 var released: int = 0
+## How many bakes took a kept viewport (`_pool`) in place of a new one.
+var reused: int = 0
 ## Whether the hidden layers keep their textures, so `unshow` can show them again (for the
 ## screenshots that hold the bake against the layers in one frame; off: they are let go).
 var keep_layers: bool = false
+
+## The viewports let go and kept out of the tree, oldest first (the class doc).
+var _pool: Array[SubViewport] = []
 
 static var _shown_material: ShaderMaterial = null
 static var _glow_material: ShaderMaterial = null
@@ -73,6 +89,34 @@ static var _glow_material: ShaderMaterial = null
 
 func _init() -> void:
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.RECT)
+
+
+func _notification(what: int) -> void:
+	# As it goes no method of its own can be called: a static one frees them.
+	if what == NOTIFICATION_PREDELETE:
+		_free_all(_pool)
+
+
+## Every viewport kept for a later bake freed (a test's; and as this goes).
+func forget_kept() -> void:
+	_free_all(_pool)
+
+
+static func _free_all(pool: Array[SubViewport]) -> void:
+	for viewport in pool:
+		if is_instance_valid(viewport):
+			viewport.free()
+	pool.clear()
+
+
+## How many viewports are kept for a later bake (for tests and the benchmarks).
+func kept_count() -> int:
+	return _pool.size()
+
+
+## The viewports kept for a later bake, out of the tree (the GPU census counts their targets).
+func kept_viewports() -> Array[SubViewport]:
+	return _pool.duplicate()
 
 
 ## Lay the bake of `root`'s floor (a layout as `room_built` hands it over, its ground drawn): the
@@ -87,14 +131,7 @@ func bake(root: Node) -> SubViewport:
 	var rect: Rect2 = ground.get_rect()
 	var tree := Engine.get_main_loop() as SceneTree
 	var by: int = picture_scale if picture_scale > 0 else PictureGrid.scale_in(tree.root if tree != null else null)
-	var viewport := SubViewport.new()
-	viewport.name = BAKE
-	viewport.size = Vector2i(rect.size * float(by))
-	viewport.set_meta(SCALE_META, by)
-	viewport.transparent_bg = true
-	viewport.disable_3d = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	var viewport: SubViewport = _kept_viewport(Vector2i(rect.size * float(by)), by)
 	# The floor's own pixels at the viewport's (0, 0), `by` bake pixels each.
 	var base := Transform2D(0.0, Vector2(by, by), 0.0, -rect.position * float(by))
 	var to_floor: Transform2D = _in(ground, root).affine_inverse()
@@ -147,7 +184,7 @@ func show_bake(viewport: SubViewport) -> void:
 	for layer: Sprite2D in layers(root):
 		layer.visible = false
 		layer.set_meta(HIDDEN_META, true)
-		if not keep_layers and not _from_file(layer.texture):
+		if not keep_layers and (not _from_file(layer.texture) or layer.has_meta(LET_GO_META)):
 			layer.texture = null
 	if keep_layers or _from_file(ground.texture):
 		ground.set_meta(KEPT_META, ground.texture)
@@ -188,11 +225,11 @@ static func unshow(root: Node) -> bool:
 	return true
 
 
-## `root`'s bake let go (its piece far from every view; `GroundLayout.keep_near`): its viewport and the
-## sprite showing it are freed, and its floor is as it was laid, the layers and the shades shown again.
-## A layer whose art came from a file (an unmirrored room's, which the registry holds anyway) has it
-## back; one drawn at run time (a mirrored piece's) was let go when the bake showed, so it draws
-## nothing until it is drawn again. True when the floor has its art back, so a `bake` alone shows it
+## `root`'s bake let go (its piece far from every view; `GroundLayout.keep_near`): the sprite showing it
+## is freed and its viewport taken out of the tree and kept for a later bake (`_keep`), and its floor is as it was laid, the layers and the shades shown again.
+## A layer whose art came from a file has it back; one drawn at run time (a mirrored piece's) or loaded
+## for the bake (`LET_GO_META`, an unmirrored piece's) was let go when the bake showed, so it draws
+## nothing until it is drawn or put on again (off the picture: `GroundLayout.keep_near`). True when the floor has its art back, so a `bake` alone shows it
 ## again; false when it must be drawn again first; and false with nothing to let go.
 func release(root: Node) -> bool:
 	var viewport := root.get_node_or_null(NodePath(BAKE)) as SubViewport if root != null else null
@@ -201,12 +238,14 @@ func release(root: Node) -> bool:
 	var at: int = _pending.find(viewport)
 	if at >= 0:
 		_drop(at)
-	root.remove_child(viewport)
-	viewport.queue_free()
 	var ground := root.get_node_or_null(NodePath(FLOOR)) as Sprite2D
+	# The sprite showing it goes first (`_restore`), then the viewport out of the tree, kept.
+	if ground != null:
+		_restore(root, ground)
+	root.remove_child(viewport)
+	_keep(viewport)
 	if ground == null:
 		return false
-	_restore(root, ground)
 	released += 1
 	return ground.texture != null
 
@@ -329,6 +368,42 @@ static func glow_material() -> ShaderMaterial:
 		_glow_material.shader = SHADER
 		_glow_material.set_shader_parameter(&"glow", true)
 	return _glow_material
+
+
+## A viewport of `size` for a bake at `by`: one kept of that size (the newest), else a new one.
+func _kept_viewport(size: Vector2i, by: int) -> SubViewport:
+	for at in range(_pool.size() - 1, -1, -1):
+		var kept: SubViewport = _pool[at]
+		if not is_instance_valid(kept):
+			_pool.remove_at(at)
+		elif kept.size == size and int(kept.get_meta(SCALE_META, 0)) == by:
+			_pool.remove_at(at)
+			reused += 1
+			kept.render_target_update_mode = SubViewport.UPDATE_ONCE
+			return kept
+	var viewport := SubViewport.new()
+	viewport.name = BAKE
+	viewport.size = size
+	viewport.set_meta(SCALE_META, by)
+	viewport.transparent_bg = true
+	viewport.disable_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	return viewport
+
+
+## `viewport`, let go and out of the tree, kept for a later bake (its copies freed: a bake not yet
+## shown still holds them), the oldest kept freed past POOL_MOST.
+func _keep(viewport: SubViewport) -> void:
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for copy: Node in viewport.get_children():
+		viewport.remove_child(copy)
+		copy.queue_free()
+	_pool.append(viewport)
+	while _pool.size() > POOL_MOST:
+		var oldest: SubViewport = _pool.pop_front()
+		if is_instance_valid(oldest):
+			oldest.queue_free()
 
 
 func _drop(i: int) -> void:

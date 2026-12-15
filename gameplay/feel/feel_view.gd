@@ -306,12 +306,12 @@ func set_effects_mode(mode: int) -> void:
 		_draw_effects_row(EffectsQualityScript.of_setting(feel.effects_mode))
 
 
-## The effects drawn at `row` from now on, and the HUD told (`effects_row_changed`: its menu shows
-## Auto's row).
-func _draw_effects_row(row: EffectsQualityScript.Level) -> void:
+## The effects drawn at `row` from now on (`eased`: Auto's change, animated; the spectacle's
+## `set_effects_quality`), and the HUD told (`effects_row_changed`: its menu shows Auto's row).
+func _draw_effects_row(row: EffectsQualityScript.Level, eased: bool = false) -> void:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	var spectacle: SpectacleScript = feel._spectacle
-	spectacle.set_effects_quality(row)
+	spectacle.set_effects_quality(row, eased)
 	if feel._cover_rooms != null:
 		feel._cover_rooms.set_floor_quality(spectacle.quality.floor_motes, spectacle.quality.floor_shimmer)
 	if feel.events != null:
@@ -344,7 +344,7 @@ func _step_effects(real_delta: float) -> void:
 		effects_auto.failed_try()
 	var last_rung: int = SplitBudgetScript.RUNG_MOTES.size() - 1
 	if effects_auto.step(real_delta, split and rung > 0, split and rung < last_rung):
-		_draw_effects_row(effects_auto.level)
+		_draw_effects_row(effects_auto.level, true)
 	if effects_auto.rise_blocked:
 		effects_auto.rise_blocked = false
 		if split:

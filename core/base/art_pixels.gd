@@ -112,7 +112,8 @@ static func most_common(counts: Dictionary) -> int:
 static func _image_of(texture: Texture2D) -> Image:
 	if texture == null:
 		return null
-	var image: Image = texture.get_image()
+	# A region of a texture page is read from its own art (the same pixels), never the whole page.
+	var image: Image = TexturePage.source_of(texture).get_image()
 	if image == null or image.is_empty():
 		return null
 	if image.is_compressed():

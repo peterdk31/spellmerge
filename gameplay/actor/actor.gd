@@ -193,9 +193,9 @@ var looks_asked: Signal:
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting", &"_join_order", &"_joins"]
+const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_play_parent_xforms", &"play_parent_asks", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting", &"_join_order", &"_joins"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
+const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_back", &"write_back_views", &"swap_views", &"_take_into", &"retake_view_shape", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
@@ -342,6 +342,7 @@ var bursting: bool = false
 func begin_burst(on: bool) -> void:
 	bursting = on
 	seen.take_burst(on, burst_sound() if on else &"")
+	seen_back.take_burst(on, burst_sound() if on else &"")
 
 
 ## The sound its burst's crumble sounds (its phase's `EnemyPhase.burst_sound`; `&""`: the death cue's
@@ -388,8 +389,14 @@ static var _stops_ticked: int = 0
 ## table it is of (a test's second world), and never another body once it is gone.
 static var _stop_ids: PackedInt64Array = PackedInt64Array()
 ## Its view row (perf plan T4-10d, gameplay/actor/body_view.gd): what its looks, Feel's passes and
-## the HUD read of it in the drawn frame, in its place. Made once, never replaced.
+## the HUD read of it in the drawn frame, in its place. Made once; in the Tick's threaded mode it
+## trades places with `seen_back` at each close (`swap_views`), so read it from the body (its looks'
+## `seen` is set again there), never kept past a frame.
 var seen: BodyView = BodyView.new(self)
+## Its second row (perf plan T4-11l): in the Tick's threaded mode the tick's thread writes it at the
+## steps' end (`write_back_views`) while the frame reads `seen`, and the close swaps the two, so the
+## main thread copies nothing of the bodies. Unused otherwise.
+var seen_back: BodyView = BodyView.new(self)
 ## Its view row's cold part is to be taken at the next hand-over (`BodyView.take_changed`, perf plan
 ## T4-11i2): set by whatever writes what that part holds, as it writes it (`write_row`, which every
 ## change of its size, hand, spawn, fall, down or death calls; `Footprint.set_solid`; a possession's
@@ -504,6 +511,7 @@ func _set_up() -> void:
 	_find_components()
 	_apply_data()
 	seen.made()
+	seen_back.made()
 	for component in _components:
 		component.setup(self)
 	if health != null and not health.depleted.is_connected(_on_depleted):
@@ -795,8 +803,53 @@ func _parent_xform() -> Transform2D:
 func parent_xform_now() -> Transform2D:
 	if _entered_early:
 		var joining := (_play_parent if is_instance_valid(_play_parent) else null) as CanvasItem
-		return TickThread.ask_main(_xform_of.bind(joining)) if joining != null else Transform2D.IDENTITY
+		if joining == null:
+			return Transform2D.IDENTITY
+		if TickThread.in_steps():
+			# On the tick's own thread: the parent's transform as the last close kept it, else asked of
+			# the main thread once and kept from then on (`_play_parent_xforms`).
+			if _play_parent_xforms.has(joining):
+				return _play_parent_xforms[joining]
+			play_parent_asks += 1
+			var asked: Transform2D = TickThread.ask_main(_xform_of.bind(joining))
+			_play_parent_xforms[joining] = asked
+			return asked
+		return _xform_of(joining)
 	return _xform_of(get_parent() as CanvasItem)
+
+
+## The play parents' global transforms the tick's own thread has asked for (`parent_xform_now`), by
+## the parent node (DERIVED: a cache, never state), each taken again at every close (`keep_play_parents`). A parent (a room,
+## the world) is moved only on the main thread between ticks, so the transform kept at the last close
+## is what an ask of the main thread would answer in the steps, without the wait: each ask waits for
+## the main thread to reach its wait, a drawn frame (found 2026-12-14: a fight room's first wave stood
+## six bodies, six frames of the tick's thread parked; 1.2 s at the benchmark's frame on this machine).
+static var _play_parent_xforms: Dictionary = {}
+## How many play parents the tick's thread had to ask the main thread for, since the process began (a
+## test's count: none, when every parent was kept before its first body).
+static var play_parent_asks: int = 0
+
+
+## `parent` is kept as a play parent from now on (`_play_parent_xforms`): its transform as its node has
+## it now. Only in the tree (out of it nothing is kept, and a body entering under it asks): on the main
+## thread, between ticks or inside the one wait; Flow's world as it is shown.
+static func keep_play_parent(parent: CanvasItem) -> void:
+	if parent != null and parent.is_inside_tree():
+		_play_parent_xforms[parent] = parent.get_global_transform()
+
+
+## Every kept play parent's transform taken again (the Tick's close, on the main thread with the
+## tick's thread parked: after the tree's changes and the layings); one freed is forgotten, one out of
+## the tree kept as it was (it is taken again once it is in). Nothing while none was asked for.
+static func keep_play_parents() -> void:
+	if _play_parent_xforms.is_empty():
+		return
+	for key: Variant in _play_parent_xforms.keys():
+		var item := key as CanvasItem if is_instance_valid(key) else null
+		if item == null:
+			_play_parent_xforms.erase(key)
+		elif item.is_inside_tree():
+			_play_parent_xforms[item] = item.get_global_transform()
 
 
 ## `item`'s global transform as its node has it (the identity for none): the main thread's to read.
@@ -968,6 +1021,10 @@ func write_view() -> void:
 	if not seen.is_detached():
 		return
 	seen.take()
+	# Both rows whole: the back one is the next tick's in the threaded mode.
+	seen_back.take()
+	seen.pending_due = false
+	seen_back.pending_due = false
 	view_due = false
 	_hand_look_time()
 
@@ -998,8 +1055,73 @@ static func write_views(table: ActorsScript, ids: PackedInt32Array, count: int) 
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
 		if body == null:
 			continue
-		body.seen.take_changed(places[at], velocities[at], body.view_due)
+		_take_into(body, body.seen, body.seen_back, places[at], velocities[at])
+		body._hand_look_time()
+
+
+## Row `row` of `body` takes what changed (`BodyView.take_changed`), its cold part when the body
+## marked it (`view_due`) or when the mark was taken into the other row `other` since `row` last took
+## (`BodyView.pending_due`): so with two rows (the threaded mode's) neither misses a mark.
+static func _take_into(body: Actor, row: BodyView, other: BodyView, place: Vector2, velocity: Vector2) -> void:
+	row.take_changed(place, velocity, body.view_due or row.pending_due)
+	row.pending_due = false
+	if body.view_due:
+		other.pending_due = true
 		body.view_due = false
+
+
+## The bodies' back rows written (perf plan T4-11l; the Tick's threaded mode, on the tick's thread at
+## its steps' end): each body among the first `count` of `ids` (the open ids of `table`) gives
+## `seen_back` what changed (as `write_views` gives `seen`), its place and velocity the table's
+## columns. No frame reads a back row: the close swaps them in (`swap_views`), on the main thread.
+## The bodies written are put in `written` (grown, never shrunk), which the swap walks; returns how
+## many. An untyped array: putting a node in a typed one asks the node its script, a call the engine
+## refuses on the tick's thread.
+static func write_back_views(table: ActorsScript, ids: PackedInt32Array, count: int, written: Array) -> int:
+	if table.view == null or not table.view.detached:
+		return 0
+	var nodes: PackedInt64Array = table.nodes()
+	var places: PackedVector2Array = table.places
+	var velocities: PackedVector2Array = table.velocities
+	if written.size() < count:
+		written.resize(count)
+	var n: int = 0
+	for i in count:
+		var at: int = ids[i]
+		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
+		if body == null:
+			continue
+		_take_into(body, body.seen_back, body.seen, places[at], velocities[at])
+		written[n] = body
+		n += 1
+	return n
+
+
+## Its view rows take its shape anew at their next take (`BodyView.retake_shape`, both rows): what a
+## writer of its hurt shape or footprint calls, as its id opens and after a restore.
+func retake_view_shape() -> void:
+	seen.retake_shape()
+	seen_back.retake_shape()
+
+
+## The close's side of `write_back_views` (the main thread, the tick's thread parked): each of the
+## first `count` bodies it wrote (`written`) trades its two rows, its looks are told the row they read
+## now, and its looks' seconds are the frame's (`_hand_look_time`). Nothing is copied. Called before
+## the close changes the tree, so every body written is still there.
+static func swap_views(written: Array, count: int) -> void:
+	for i in count:
+		var held: Variant = written[i]
+		written[i] = null
+		# A body the engine freed since the steps' end (none should be: the close's frees come after).
+		if not is_instance_valid(held):
+			continue
+		var body: Actor = held as Actor
+		var front: BodyView = body.seen_back
+		body.seen_back = body.seen
+		body.seen = front
+		for look in body._looks:
+			if look != null:
+				look.seen = front
 		body._hand_look_time()
 
 
@@ -1850,7 +1972,8 @@ func rebuild_derived() -> void:
 	# table's view from here (perf plan T4-11h: a detached one too).
 	if actors != null:
 		seen.follow(actors.view)
-	seen.retake_shape()
+		seen_back.follow(actors.view)
+	retake_view_shape()
 	write_view()
 	for look in _looks:
 		if is_instance_valid(look):
@@ -2223,7 +2346,8 @@ func _open_id() -> void:
 	write_row()
 	# Its view row follows this table's view (attached or a copy), and holds it as it opens.
 	seen.follow(actors.view)
-	seen.retake_shape()
+	seen_back.follow(actors.view)
+	retake_view_shape()
 	write_view()
 	# The seat whose own body it is (a wizard): the HUD finds it there while it is away.
 	if home_controller != null:

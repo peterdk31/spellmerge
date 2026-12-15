@@ -90,6 +90,11 @@ const BENCHMARK_NODE: String = "Benchmark"
 const PACING_ARGUMENT: String = "--pacing"
 const PACING_RUNNER: String = "res://bench/frame_pacing_runner.gd"
 const PACING_NODE: String = "FramePacing"
+## A walk through the world as new rooms come in (`--walk-frames`, tests/benchmark/walk_frames_runner.gd):
+## every frame timed, the slow ones named with what ran in them; in the test exports only.
+const WALK_FRAMES_ARGUMENT: String = "--walk-frames"
+const WALK_FRAMES_RUNNER: String = "res://tests/benchmark/walk_frames_runner.gd"
+const WALK_FRAMES_NODE: String = "WalkFrames"
 ## Whether `--benchmark` has started its run in this process: its results screen brings this menu
 ## back, which must not start it again (the other runners quit the game at their end).
 static var _benchmark_argument_used: bool = false
@@ -208,6 +213,7 @@ func _ready() -> void:
 	_start_replay_hashes(args)
 	_start_runner(args, ONLINE_ARGUMENT, ONLINE_NODE)
 	_start_runner(args, PACING_ARGUMENT, PACING_NODE)
+	_start_runner(args, WALK_FRAMES_ARGUMENT, WALK_FRAMES_NODE)
 	_start_benchmark(args)
 
 
@@ -319,6 +325,9 @@ func _runner_script(node_name: String) -> GDScript:
 		PACING_NODE:
 			if ResourceLoader.exists(PACING_RUNNER):
 				return load("res://bench/frame_pacing_runner.gd") as GDScript
+		WALK_FRAMES_NODE:
+			if ResourceLoader.exists(WALK_FRAMES_RUNNER):
+				return load("res://tests/benchmark/walk_frames_runner.gd") as GDScript
 	return null
 
 

@@ -41,8 +41,9 @@ const VIEW_ONLY: bool = true
 const Table := preload("res://core/actors/actors.gd")
 
 ## A move longer than this in one tick is no walk (2.5 cells: 9,600 px a second): a teleport. It
-## snaps.
+## snaps. At 60 ticks a second: a run at another rate (`Tick.rate`) snaps at the same speed (`turn`).
 const SNAP: float = 80.0
+const TickScript := preload("res://core/sim/tick.gd")
 
 ## Bodies drawn between ticks (process-wide: the performance overlay's switch, the fixed clock's
 ## off). Off, each is drawn at its last tick's place, as before 2026-12-14.
@@ -80,10 +81,11 @@ func _init() -> void:
 func turn(view: ActorsView, ids: PackedInt32Array, count: int) -> void:
 	var nodes: PackedInt64Array = view.nodes()
 	var places: PackedVector2Array = view.places
+	var snap: float = SNAP * float(TickScript.TUNED_RATE) / float(TickScript.rate)
 	for i in count:
 		var id: int = ids[i]
 		var place: Vector2 = places[id]
-		if node_ids[id] != nodes[id] or now[id].distance_squared_to(place) > SNAP * SNAP:
+		if node_ids[id] != nodes[id] or now[id].distance_squared_to(place) > snap * snap:
 			was[id] = place
 			node_ids[id] = nodes[id]
 			written[id] = Vector2.INF

@@ -38,7 +38,8 @@ func _look(body: Actor) -> PropLook:
 
 func _body_art(body: Actor) -> String:
 	var sprite := body.get_node("Sprite") as Sprite2D
-	return sprite.texture.resource_path if sprite.texture != null else ""
+	# Its art as drawn, from the shared pages or not (core/base/texture_page.gd).
+	return TexturePage.source_of(sprite.texture).resource_path if sprite.texture != null else ""
 
 
 ## The look's nodes in a group (`MoteSource.GROUP`, `LightSpot.GROUP`), still in the tree.

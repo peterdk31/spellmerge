@@ -449,6 +449,11 @@ export_preset() { # export_preset <preset>: a release export to the preset's exp
   check_native_export "$platform" "$(dirname "$out")"
   check_webrtc_export "$platform" "$(dirname "$out")"
   [[ "$platform" == web ]] || install_webrtc_notices "$(dirname "$out")"
+  # The web export draws straight to its canvas, with no offscreen framebuffer and its per-frame
+  # blit (ci/smbot/webswap.py; the owner's request of 2026-12-14).
+  if [[ "$platform" == web ]]; then
+    PYTHONPATH=ci python3 -m smbot.webswap "${out%.html}.js"
+  fi
 }
 
 # check_native_loaded <linux|web>: the exported test runs say the native module ran (the timing
@@ -515,6 +520,7 @@ export_all() {
   rm -rf build/web-test && mkdir -p build/web-test
   godot_checked export-web-test "$GODOT" --headless --path . --export-release "Web Test" build/web-test/index.html
   [[ -s build/web-test/index.html ]] || { echo "::error::Web Test export produced no index.html"; exit 1; }
+  PYTHONPATH=ci python3 -m smbot.webswap build/web-test/index.js
   check_webrtc_export web build/web-test
   while IFS=$'\t' read -r name arg label linux_ok web_ok web_timeout; do
     step "$label (exported web build with tests, headless Chrome)"

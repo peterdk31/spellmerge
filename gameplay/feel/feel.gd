@@ -186,6 +186,7 @@ const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
+const WorldSettleScript := preload("res://gameplay/feel/world_settle.gd")
 ## Beams on screen per player: one cast makes at most 24 shots (the spell limit),
 ## so a split fan is drawn whole; past that the player's oldest slot is taken over.
 const SHOWN_BEAMS_PER_PLAYER: int = 24
@@ -589,6 +590,8 @@ var _ground_layout: GroundLayoutScript = null
 ## The laid pieces' slow looks (their ground drawn again, their mists), drawn nearest the picture
 ## first (`laid_looks.gd`, open world OW10 "No hitch"): the ground's and the spectacle's.
 var _laid_looks: LaidLooksScript = null
+## A new world's looks near the picture finished behind the loading screen (`world_settle.gd`).
+var _world_settle: WorldSettleScript = WorldSettleScript.new()
 ## The wizards' places a frame for the laid looks' look-ahead (`_wizard_places`; scratch, one a seat).
 var _ahead_points: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 ## The look of a fall into a hole (hub rework HR-H2), drawn from the bodies' state, and its motes'
@@ -1077,6 +1080,8 @@ func _ready() -> void:
 	_laid_looks.name = "LaidLooks"
 	_laid_looks.events = events
 	add_child(_laid_looks)
+	_world_settle.events = events
+	_world_settle.hear()
 	_ground_layout = GroundLayoutScript.new()
 	_ground_layout.name = "Ground"
 	_ground_layout.events = events
@@ -1536,6 +1541,7 @@ func step(real_delta: float) -> void:
 		# A dark picture (a far move's fade) waits for its looks' workers, and stays dark until done.
 		_laid_looks.hidden = _view_fades != null and _view_fades.hides(seats_here, split_screen != null and split_screen.camera.views.count > 0)
 		_laid_looks.step(picture)
+		_world_settle.step(_laid_looks, picture)
 		if _view_fades != null:
 			_view_fades.looks_waiting = _laid_looks.hidden and _laid_looks.waiting_shown(picture)
 	var table_now: ActorsScript = _actor_table()
@@ -2054,6 +2060,11 @@ func cover() -> CoverScript:
 ## The laid pieces' slow looks waiting for their frames (`laid_looks.gd`), for tests and the screenshots.
 func laid_looks() -> LaidLooksScript:
 	return _laid_looks
+
+
+## Whether a new world's looks near the picture are still being drawn (`world_settle.gd`), for tests.
+func world_settle() -> WorldSettleScript:
+	return _world_settle
 
 
 ## Every room's ground cover's look (`cover_rooms.gd`: `view_of(number)`), for tests.

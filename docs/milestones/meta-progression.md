@@ -57,6 +57,8 @@ For development, the same day:
 
 29. **A fully unlocked save from the main menu**, in the owner's words: "I need a way to unlock everything during development. The allcards cheatcode should probably just do that", then, offered a choice between the cheat code unlocking everything for a session or writing it into the save: "Maybe just make it a main menu entry instead. It creates a fully unlocked save and start the game from that".
 
+30. **The "Unlocked save" entry is in every build** (the owner, 2026-12-15: "Every build").
+
 ## What the players see
 
 - **Power now, or Runedust for later.** Once or twice a biome, a side room off the way, the **Rune Hollow**, glows behind a sealed door: a hard fight of elites, and at its end a shrine where each player picks for themselves **Runedust or a power reward**. Bosses and mini bosses also drop a pile of Runedust where they fall, beside their blueprints. Whatever a player takes is the party's and the save's at once, kept even if the run is lost. The run-end screen adds one line: the Runedust taken, and any blueprint found, folk rescued or deed done, each with its icon.
@@ -298,7 +300,7 @@ Everything that changes the save's meta reaches it as an event heard after the s
 - **Fully unlocked:** every card, relic and sigil's blueprint built and every deed done (so the pools are everything), every hub entry at its top rank (the boons, the tome, the Armory's rank cards), every folk rescued and every islet raised, every perk and pact unlocked, the intro marked seen, and **999 Runedust** to test anything bought later. Worked out from the registry, never from a list: `SaveMeta.everything(registry)` (core/save) walks the same folders the game does, so a new card, entry, perk, pact, folk or islet is in it by being added. The slot's card says so ("Unlocked").
 - **Dev runs:** the save itself is no dev command, so its runs play and pay as any run's (a tester sees the real rewards); the dev menu's commands still mark a run as a dev run (answer 18).
 - **Built early, grown by each step:** MP4b, right after the pool filter, so every later step is tested on a full save; each later step that adds a kind of unlock (islets, folk, perks, pacts, the codex) fills it into `SaveMeta.everything` in the same PR, and `test_save_meta.gd` checks that a fully unlocked save leaves nothing of the registry locked.
-- **In every build** (open question 6): as the cheat code is (docs/PLAN.md: no demo flag; every build shows every card).
+- **In every build** (answer 30): as the cheat code is (docs/PLAN.md: no demo flag; every build shows every card).
 
 ### Older saves (answer 8)
 
@@ -413,11 +415,10 @@ Achievements on Steam (M7); more biomes unlocked by deeds (the open world's own 
 
 ## Open questions for the owner
 
-Answered on 2026-12-15 ("The owner's answers", 7 to 29). Left for the plan's approval:
+Answered on 2026-12-15 ("The owner's answers", 7 to 30). Left for the plan's approval:
 
 1. **How the Rune Hollow costs the run.** Recommended: **all three: a detour off the way, a sealed elite trial, and a shrine where each seat picks Runedust or a power reward.** Alternatives: (a) the detour and the trial only, the dust given to all (simpler, but then taking it costs no power, only risk); (b) the shrine also takes an item: a seat may lay a card or a relic on it for a bigger pile (a second way to trade power, later); (c) a shrine with no fight, a plain side room (a weaker cost: only the time); (d) no new kind: the challenge room's chest becomes the dust-or-power shrine (one room fewer, but the owner asked for a new room type).
 2. **Its name and how often:** **the Rune Hollow, one a biome always and a second in about one in four, from the third room on** (recommended), or rarer (only a chance, like the lair)?
 3. **Do elites drop Runedust?** Recommended: **no**: they are common, and the Hollow, a room of elites, is where they pay in dust; bosses (15) and mini bosses (8) do.
 4. **An elite's blueprint chance:** **0.05** (recommended) or 0.1?
 5. **The piles** (a shrine's 20 in the first biome and 30 in the second, each seat's; a boss's 15, a mini boss's 8; the codex 10 and 30): as proposed (recommended, about 65 a run for a party taking the pile about half the time, the dust keeping up with the blueprints' 30 runs), or richer?
-6. **The "Unlocked save" entry in every build** (recommended: as the cheat code, every build shows everything, and a player who wants it all at once may have it), or only in development builds?

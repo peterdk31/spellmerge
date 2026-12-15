@@ -157,6 +157,7 @@ func _after_the_screen(_flow: Node, feel: Node, veil: Node, looks: LaidLooksScri
 	check_equal(looks.waiting_in(LaidLooksScript.ready_box(picture)), 0, "%s: no look in or near the picture waits" % what)
 	# Counted as it settled: a ground drawn on a worker comes ready since in any frame (more of them the
 	# busier the machine), then put on on the cheap budget, so a count now measures the machine's speed.
+	check(_ready_as_settled >= 0, "%s: the view was seen settling" % what)
 	check_equal(_ready_as_settled, 0, "%s: no look the game's thread could draw was left as it settled" % what)
 
 

@@ -16,9 +16,15 @@ extends RefCounted
 ## meanwhile (hud/panels/loading/), and the laid looks spend SETTLE_BUDGET_USEC a frame on them, not
 ## their cheap `BUDGET_USEC`. What is left goes on as before: the pieces whose ground is still drawn on
 ## a worker thread or whose art still loads (then only put on by the game's thread, on the cheap
-## budget; waiting for those workers held a run's start 1.5 s and more for little). MOST_MSEC at most:
-## a slow machine (the web's software drawing) is let go then, as the HUD's screen is. A world built with no load behind it (a test's, a snapshot's) settles
-## the same way, its budget the cheap one: nothing covers its picture (`covered`).
+## budget; waiting for those workers held a run's start 1.5 s and more for little). A world built with
+## no load behind it (a test's, a snapshot's) settles the same way, its budget the cheap one: nothing
+## covers its picture (`covered`).
+##
+## **No time cap** (the owner, 2026-12-15: "the screen holds until everything near the view is ready,
+## however long it takes"): it settles only when the looks are drawn. One guard, so it can never hang:
+## when the looks waiting stop falling for STALL_MSEC it lets go and logs it (`gave_up`). Meanwhile it
+## tells how far it is (`view_settle_progressed`: the looks drawn of the most that waited), which the
+## loading screen's bar fills its last part from.
 ##
 ## View only: it reads the laid looks and the picture, and tells; nothing of the game reads it back.
 
@@ -30,9 +36,8 @@ const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const MIN_FRAMES: int = 3
 ## The laid looks' budget a frame while settling under a cover (µs): the screen hides a long frame.
 const SETTLE_BUDGET_USEC: int = 40000
-## How long it settles at most (ms, by the clock): then it says it is done whatever waits (the HUD's
-## screen holds for it as long at most, `LoadingScreen.SETTLE_MOST`), and the budget is the cheap one.
-const MOST_MSEC: int = 3000
+## How long the looks waiting may stand without one fewer (ms, by the clock) before it lets go.
+const STALL_MSEC: int = 10000
 ## How near a world's build a cover's word (a load started or ended, a departure's cover wanted or
 ## not) must be for the world to count as covered (ms): a load cancelled long before does not.
 const COVER_MSEC: int = 1000
@@ -46,8 +51,14 @@ var covered: bool = false
 ## Frames stepped with a picture since the world was built, when it was built, and when a cover was
 ## last told (ms; -1: never).
 var frames: int = 0
-## True when the last world was let go at MOST_MSEC, not settled (tests read it).
+## True when the last world was let go by the guard (STALL_MSEC), not settled (tests read it).
 var gave_up: bool = false
+## The most looks that waited since the world was built, and the fewest, and when that fewest was
+## first seen (ms): the guard's.
+var most: int = 0
+var _fewest: int = 0
+var _fewest_at: int = 0
+var _told_done: int = -1
 var _began: int = 0
 var _cover_at: int = -1
 
@@ -58,6 +69,7 @@ func hear() -> void:
 	ViewLater.hear(events.room_built, _on_room_built)
 	ViewLater.hear(events.loading_started, _on_cover)
 	ViewLater.hear(events.loading_finished, _on_cover)
+	ViewLater.hear(events.world_waiting_changed, _on_world_waiting)
 	ViewLater.hear(events.run_departure_changed, _on_departure_changed)
 
 
@@ -74,12 +86,22 @@ func _on_departure_changed(_departing: bool) -> void:
 	_on_cover()
 
 
+## A run's world waits for its screens (Flow's `ScreenWait`): the loading screen is over it.
+func _on_world_waiting(waiting: bool) -> void:
+	if waiting:
+		_on_cover()
+
+
 ## A new world was built: settling until its looks near the picture are drawn (said again even while
 ## the last one settles: a screen up for this one may have dropped that).
 func begin() -> void:
 	frames = 0
 	gave_up = false
+	most = 0
+	_fewest = 0x7fffffff
+	_told_done = -1
 	_began = Time.get_ticks_msec()
+	_fewest_at = _began
 	settling = false
 	_tell(true)
 
@@ -92,16 +114,35 @@ func step(looks: LaidLooksScript, picture: Rect2) -> void:
 		return
 	covered = _cover_at >= 0 and absi(_cover_at - _began) <= COVER_MSEC
 	looks.budget_usec = SETTLE_BUDGET_USEC if covered else LaidLooksScript.BUDGET_USEC
-	var late: bool = Time.get_ticks_msec() - _began >= MOST_MSEC
 	# Counted only with a picture: a camera placed a few frames late is still waited for.
 	if picture.has_area():
 		frames += 1
-	if not late and (frames < MIN_FRAMES or looks.waiting_in(LaidLooksScript.ready_box(picture)) > 0 or looks.ready_waiting() > 0):
+	var left: int = 0
+	if picture.has_area():
+		left = looks.waiting_in(LaidLooksScript.ready_box(picture)) + looks.ready_waiting()
+	var now: int = Time.get_ticks_msec()
+	if left < _fewest:
+		_fewest = left
+		_fewest_at = now
+	most = maxi(most, left)
+	_tell_progress(most - left)
+	var stalled: bool = now - _fewest_at >= STALL_MSEC
+	if not stalled and (frames < MIN_FRAMES or left > 0):
 		return
-	gave_up = late
+	if stalled and left > 0:
+		push_warning("WorldSettle: %d looks near the picture stood undrawn for %d s; the loading screen lets go of them (gameplay/feel/world_settle.gd)" % [left, STALL_MSEC / 1000])
+	gave_up = stalled and left > 0
 	covered = false
 	looks.budget_usec = LaidLooksScript.BUDGET_USEC
 	_tell(false)
+
+
+func _tell_progress(done: int) -> void:
+	if done == _told_done:
+		return
+	_told_done = done
+	if events != null:
+		events.view_settle_progressed.emit(done, most)
 
 
 func _tell(now: bool) -> void:

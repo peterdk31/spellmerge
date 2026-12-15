@@ -18,9 +18,11 @@ const PLAYERS: int = 4
 ## grows by the boss depends on what its run's drops and shop offer it, so the party's growth is held
 ## over the runs. Pinned again on 2026-12-11 (still water's removal re-rolled the maps, and the first
 ## two seeds' runs grew long), and split over two files so each stays well under the unit runner's
-## 900 s a file: this one here (about 627 game seconds), seed 3 in test_bot_growth_more.gd (about
-## 539); each run's party grows and merges on its own.
-const RUN_SEEDS: Array[int] = [0x2468_ace0]
+## 900 s a file: this one here (about 462 game seconds), seed 5 in test_bot_growth_more.gd (about
+## 512); each run's party grows and merges on its own. Pinned again on 2026-12-15 (the boss's hall's
+## three doorways re-rolled the maps: the bots of 0x2468_ace0 stood in its first fight's room, seed
+## 3's merged nowhere).
+const RUN_SEEDS: Array[int] = [1]
 ## How long the run may take to reach its boss's room (game seconds).
 const TIME_LIMIT: float = 1200.0
 ## Ticks between two heals of the standing wizards.

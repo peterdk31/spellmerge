@@ -27,6 +27,10 @@ func _go() -> void:
 	var times: Array[float] = []
 	var hashes := PackedStringArray()
 	var repeat: int = maxi(int(_arg("repeat", "1")), 1)
+	# How many worlds were not made, and how many were made on a later try (a biome remade).
+	var failed: int = 0
+	var retried: int = 0
+	var tries: int = 0
 	for seed_value in range(int(span[0]), int(span[span.size() - 1]) + 1):
 		var world: WorldMap = null
 		var fastest: float = INF
@@ -36,13 +40,19 @@ func _go() -> void:
 			fastest = minf(fastest, float(Time.get_ticks_usec() - at) / 1000.0)
 		times.append(fastest)
 		hashes.append(WorldHashes.world_hash(world))
-		print("seed %d: %.0f ms, %d biomes, %d pockets, %s" % [seed_value, times[-1], world.biomes(), world.pockets(), hashes[-1]])
+		if not world.is_made():
+			failed += 1
+		elif world.tries > 1:
+			retried += 1
+		tries += world.tries
+		print("seed %d: %.0f ms, %d biomes, %d pockets, %d tries, %s" % [seed_value, times[-1], world.biomes(), world.pockets(), world.tries, hashes[-1]])
 	var sorted: Array[float] = times.duplicate()
 	sorted.sort()
 	var total: float = 0.0
 	for value: float in times:
 		total += value
 	print("WORLD MAKE %d biomes: mean %.1f ms, median %.1f ms, max %.1f ms" % [crypt.world_biomes(), total / times.size(), sorted[sorted.size() / 2], sorted[-1]])
+	print("WORLD TRIES %d biomes: %d of %d not made, %d made on a later try, %.2f tries a world" % [crypt.world_biomes(), failed, times.size(), retried, float(tries) / maxf(float(times.size() - failed), 1.0)])
 	if OS.get_cmdline_user_args().has("--hashes"):
 		print("\t\"" + "\",\n\t\"".join(hashes) + "\",")
 	quit()

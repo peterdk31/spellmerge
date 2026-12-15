@@ -19,9 +19,9 @@ const WorldWalk := preload("res://tests/support/world_walk.gd")
 const DT: float = 1.0 / 60.0
 ## A world of two crypt biomes with a hidden join (its seed: hidden joins are rare, so pinned; the
 ## test says so if the generator changes them).
-const HIDDEN_SEED: int = 37
+const HIDDEN_SEED: int = 21
 ## A world whose hidden join is a corner walkway (its box's middle is the corner's void, not floor).
-const CORNER_SEED: int = 30
+const CORNER_SEED: int = 60
 ## Worlds of two biomes whose numbers and rolls are checked.
 const SEEDS: Array[int] = [1, 2, 3]
 
@@ -155,9 +155,9 @@ func test_a_main_join_is_sealed_until_its_biome_s_boss_falls() -> void:
 	check(not _shown.is_empty() and _shown.back()[0].has(piece), "the view is told the main join is sealed")
 	var feel: Node = root.get_node("Feel")
 	var hearing: Object = feel.call(&"room_hearing")
-	# A wizard at the join's near room: the join is laid, its mouths shut.
-	var near: int = map.end_room(join, 0) if map.biome_of(map.end_room(join, 0)) == 0 else map.end_room(join, 1)
-	_put(flow.biome.room_rect(near).get_center(), 2)
+	# A wizard on the join (it leaves the start biome's boss room, the owner's 2026-12-15; standing in
+	# that room would clear it, no fight here): the join is laid, its mouths shut.
+	_put(_floor_of(join, 12.0), 2)
 	check(flow.biome.is_laid(piece), "the join is laid, a wizard near it")
 	for end in 2:
 		var mouth: Rect2 = flow.biome.mouth_rect(join, end)

@@ -4,8 +4,8 @@ extends RefCounted
 ## tests/core/test_snapshot_game.gd, tests/gameplay/flow/test_world_walk.gd): a world made from a seed
 ## (`WorldGenerator`, the crypt's first two levels) played as one map (`WorldMap.combined`), no fights,
 ## seat 0's wizard put a few pixels further each tick along the pieces' middles from the start room to
-## the start biome's boss (its boss down as it is entered), back along the way to the main join's room,
-## across the main join (open once the boss is down) and into the second biome's rest room; the same on
+## the start biome's boss (its boss down as it is entered), out of that room across the main join (it
+## leaves the boss room, open once the boss is down) and into the second biome's rest room; the same on
 ## every machine.
 
 const DT: float = 1.0 / 60.0
@@ -21,6 +21,8 @@ var world: WorldMap = null
 var map: BiomeMap = null
 ## Where the wizard is put at each tick of the walk.
 var places := PackedVector2Array()
+## The fights of the rooms that have one (by room number; every other room none), set before `begin`.
+var fights_of: Dictionary = {}
 
 
 func _init(tree_root: Node) -> void:
@@ -53,7 +55,7 @@ func begin(seed_value: int, held: int = 2) -> bool:
 	map = world.combined()
 	var fights: Array[RoomFight] = []
 	for room in map.rooms():
-		fights.append(RoomFight.new())
+		fights.append(fights_of[room] if fights_of.has(room) else RoomFight.new())
 	# The run's seed is the machine's chance (`SimSeed.fresh`): pinned, so every walk starts alike.
 	seed(0x0b11)
 	if not flow.call(&"start_biome", 0, map, fights):

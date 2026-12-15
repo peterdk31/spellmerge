@@ -25,6 +25,9 @@ extends "res://tests/support/thread_guard_games.gd"
 const ThreadErrors := preload("res://tests/support/thread_errors.gd")
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
 const BROOM: EnemyBase = preload("res://content/bosses/old_broom/old_broom.tres")
+## Foes stood before each possession, so it finds bodies whatever the run's map left near the wizard
+## (2026-12-15: the boss's hall's doorways re-rolled the maps, and the first room's foes were gone).
+const MITE: EnemyBase = preload("res://content/enemies/crypt_mite/crypt_mite.tres")
 
 ## The staff the script builds: the bolt's, which the scripted player holds in bursts.
 const STAFF: int = 1
@@ -46,6 +49,8 @@ const BOSS_AT: int = 40
 const PHASE_AT: int = 300
 ## After the builds: a wizard away possessing changes no build.
 const POSSESS_AT: Array[int] = [930, 1010]
+## How many ticks before each possession its two foes are stood.
+const FOES_BEFORE: int = 6
 const WEAKEN_AT: int = 960
 ## After every other scene: the boss dies (its presence hidden in a step, `boss_hidden`, which the
 ## HUD's and Feel's intro waits hear at the close).
@@ -221,6 +226,9 @@ func _script(i: int, events: EventBus) -> void:
 		_boss.health.empty()
 	if i == BOSS_DIES_AT + 30 and _boss_emptied and not _alive(_boss):
 		_note("boss deaths")
+	if POSSESS_AT.has(i + FOES_BEFORE):
+		for k in 2:
+			flow.call("_stand_enemy", flow.get("world"), MITE, wizard.place() + Vector2(-90.0, -40.0 + 80.0 * float(k)))
 	if POSSESS_AT.has(i):
 		for enemy: Actor in _foes(2, true):
 			events.emit_signal("possess_requested", wizard.id, enemy.id, 2.0, 0)

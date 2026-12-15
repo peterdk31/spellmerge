@@ -135,6 +135,7 @@ extends Node
 ## each child before it calls `shot_ended` for itself, or an old build could be freed between
 ## the two.
 
+const TickScript := preload("res://core/sim/tick.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -1630,7 +1631,7 @@ static func _add_element(onto: HitProfile, from: HitProfile, n: int) -> void:
 ## shots a trigger's fires may make in one step.
 func take_rules(rules: SessionRules) -> void:
 	if rules != null:
-		fire_shots_per_step = rules.fire_shots
+		fire_shots_per_step = TickScript.per_step(rules.fire_shots)
 
 ## A run starts (`Tick.begin_run`, online-ready N3b): everything `clear` forgets, then a fresh
 ## runtime's state (core/sim/sim_fresh.gd): its clock, record sequence numbers, pools, staffs, poses

@@ -259,8 +259,9 @@ func _pull_magnets() -> void:
 ## dropped.
 func _step_zaps(delta: float) -> void:
 	_zap_steps += 1
+	var every: int = SpellLimits.zap_every()
 	for at in _bm_on.size():
-		if _bm_on[at] == 0 or (at + _zap_steps) % SpellLimits.ZAP_EVERY != 0:
+		if _bm_on[at] == 0 or (at + _zap_steps) % every != 0:
 			continue
 		var spell: CompiledSpell = _bm_spell[at]
 		if spell.zap_chance <= 0.0 or spell.zap_reach <= 0.0 or _bm_count[at] < 1:
@@ -274,7 +275,7 @@ func _step_zaps(delta: float) -> void:
 		if _bm_on[at] == 0 or _bm_spell[at] != spell:
 			continue
 		if near == 0 and _bm_due_count[at] == 0:
-			if kit.zap_room() and _zap_roll(at) < SpellLimits.ZAP_SPARKS * delta * SpellLimits.ZAP_EVERY:
+			if kit.zap_room() and _zap_roll(at) < SpellLimits.ZAP_SPARKS * delta * every:
 				var from: Vector2 = _point_along(at, _zap_roll(at) * _bm_reach[at])
 				var length: float = lerpf(SpellLimits.ZAP_SPARK_SHORTEST, SpellLimits.ZAP_SPARK_LONGEST, _zap_roll(at))
 				kit.spark(spell, _bm_tag[at], from, DMath.from_angle(_zap_roll(at) * TAU), length)
@@ -292,7 +293,7 @@ func _step_zaps(delta: float) -> void:
 				# It waits a random moment of the time it stays in reach, less a look's step; it rolls
 				# again ZAP_AGAIN after.
 				var window: float = minf(SpellLimits.ZAP_WAIT_MOST, left)
-				var wait: float = _zap_roll(at) * maxf(window - delta * SpellLimits.ZAP_EVERY, 0.0)
+				var wait: float = _zap_roll(at) * maxf(window - delta * every, 0.0)
 				_rolled(at, key, kit.clock() + wait)
 				if wait <= 0.0 or _bm_due_count[at] >= SpellRuntime.ZAP_DUE:
 					_zap(at, _zap_centres[k])

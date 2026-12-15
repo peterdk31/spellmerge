@@ -129,6 +129,21 @@ static func of_shard(names: Array[String], shard: Vector2i) -> Array[String]:
 	return mine
 
 
+## The environment's word for the tick rate of every test's runs (`SessionRules.sim_rate`, the owner's
+## trial of 2026-12-14): `SPELLMERGE_SIM_RATE=30`, or the argument `--sim-rate=30`; 60 otherwise.
+const SIM_RATE_ENVIRONMENT: String = "SPELLMERGE_SIM_RATE"
+
+
+## Each test starts at the suite's tick rate (see SIM_RATE_ENVIRONMENT): this machine's rule for the
+## runs it starts, and the Tick's rate for whatever it steps before any run. The engine's physics steps
+## stay as the runner set them (`Tick.paces_engine` off): a test counts game time in frames.
+func _take_suite_rate() -> void:
+	_SUITE_TICK.paces_engine = false
+	var asked: int = OS.get_environment(SIM_RATE_ENVIRONMENT).to_int()
+	var rate: int = SimRateSetting.chosen(OS.get_cmdline_user_args(), asked if SessionRules.SIM_RATES.has(asked) else SessionRules.SIM_RATES[0])
+	SessionRules.machine().sim_rate = rate
+	_SUITE_TICK.take_rate(rate)
+
 ## The game's chance starts each test at seed 0 (core/sim/sim.gd), as a fresh process has it: a run
 ## an earlier test started dealt the game's sim a random seed, and whatever this test makes rolls
 ## from that sim unless it hands its own. The machine's session rules start as its defaults too
@@ -138,6 +153,7 @@ static func of_shard(names: Array[String], shard: Vector2i) -> Array[String]:
 ## off for automation); a test of the intro turns `boss_intros` on in this machine's rules.
 func _still_chance() -> void:
 	SessionRules.reset_machine()
+	_take_suite_rate()
 	Sim.forget_out_of_tree()
 	SessionRules.machine().boss_intros = 0
 	var frames: _SUITE_FRAMES = root.get_node_or_null(^"Frames") as _SUITE_FRAMES
@@ -150,6 +166,7 @@ func _still_chance() -> void:
 		game.run_seed = 0
 		game.rules = SessionRules.defaults()
 		game.rules.boss_intros = 0
+		game.rules.sim_rate = _SUITE_TICK.rate
 		game.hold_left = 0
 		game.stops.clear()
 		game.held_through.fill(0)

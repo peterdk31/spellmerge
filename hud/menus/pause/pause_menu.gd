@@ -62,7 +62,11 @@ extends PanelContainer
 ##   stop: On" (the owner, 2026-12-14: whether hits hold bodies and shots and a downed wizard or a
 ##   boss's death stops the game; `HitStopSetting`, saved as `hit_stop`, sent as `hit_stop_changed`,
 ##   heard by the frames service: a rule of the game, `SessionRules.hit_stop`; asked for in the run
-##   playing by the command `hit_stop_requested`, applied at the next tick; online the host's applies).
+##   playing by the command `hit_stop_requested`, applied at the next tick; online the host's applies),
+##   and "30 ticks a second (experimental): Off" (the owner's trial of 2026-12-14: the next runs'
+##   simulation at 30 ticks a second; `SimRateSetting`, saved as `sim_rate_30`, sent as
+##   `sim_rate_changed` when flipped, heard by the frames service: a rule of the game,
+##   `SessionRules.sim_rate`, taken at the next run's start, never the run playing's).
 ## - **Performance** tab: "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
 ##   motes: 2048", "Max shots: 6000": sliders. Left and right move one a step and keep the
 ##   focus, `accept` steps it up (from the top back to the bottom), up and down leave it.
@@ -227,6 +231,7 @@ const ENEMY_LANES_SETTING: StringName = &"enemy_telegraphs"
 const BOSS_LANES_TEXT: String = "Boss telegraphs: %s"
 const BOSS_LANES_SETTING: StringName = &"boss_telegraphs"
 const HIT_STOP_TEXT: String = "Hit stop: %s"
+const SIM_RATE_TEXT: String = "30 ticks a second (experimental): %s"
 ## "Dynamic lighting" (once "Spell light": its save key kept, so a saved choice carries over).
 const LIGHT_TEXT: String = "Dynamic lighting: %s"
 const LIGHT_SETTING: StringName = &"spell_light"
@@ -338,6 +343,8 @@ var enemy_telegraphs: bool = TelegraphLanes.DEFAULT_ENEMIES
 var boss_telegraphs: bool = TelegraphLanes.DEFAULT_BOSSES
 ## The "Hit stop" setting (see the top): on by default.
 var hit_stop: bool = HitStopSetting.DEFAULT
+## The "30 ticks a second" setting (see the top): off by default.
+var sim_rate_30: bool = SimRateSetting.DEFAULT
 ## The "Show FPS" setting (see the top): off by default.
 var show_fps: bool = false
 ## The "Dynamic lighting" setting (once "Spell light"; see the top): the platform's default.
@@ -411,6 +418,7 @@ var _volume_bars: Array[HSlider] = []
 @onready var _enemy_lanes: Button = _add_setting(Tab.GAMEPLAY, "EnemyTelegraphs", ENEMY_LANES_TEXT % _word(enemy_telegraphs))
 @onready var _boss_lanes: Button = _add_setting(Tab.GAMEPLAY, "BossTelegraphs", BOSS_LANES_TEXT % _word(boss_telegraphs))
 @onready var _hit_stop: Button = _add_setting(Tab.GAMEPLAY, "HitStop", HIT_STOP_TEXT % _word(hit_stop))
+@onready var _sim_rate: Button = _add_setting(Tab.GAMEPLAY, "SimRate", SIM_RATE_TEXT % _word(sim_rate_30))
 @onready var _fps: Button = _add_setting(Tab.INTERFACE, "ShowFps", FPS_TEXT % "Off")
 @onready var _ring_style: Button = _add_setting(Tab.INTERFACE, "RingStyle", RING_TEXT % "Every card")
 @onready var _put_style: Button = _add_setting(Tab.INTERFACE, "PutStyle", PUT_TEXT % "Push right")
@@ -447,7 +455,7 @@ func _notification(what: int) -> void:
 ## Each row's choice, as its cells show it (`RailRow.set_choices`): the switches Off | On, the lists
 ## their words; the sliders have their track (`_add_slider`), the main page's rows neither.
 func _set_choices() -> void:
-	for row: Button in [_fullscreen, _light, _shadows, _fog, _air, _stirs, _marks, _shake, _flash, _numbers, _fps, _enemy_lanes, _boss_lanes, _hit_stop, _sim_thread]:
+	for row: Button in [_fullscreen, _light, _shadows, _fog, _air, _stirs, _marks, _shake, _flash, _numbers, _fps, _enemy_lanes, _boss_lanes, _hit_stop, _sim_rate, _sim_thread]:
 		if row != null:
 			(row as RailRowScript).set_choices(ON_OFF)
 	(_effects_row as RailRowScript).set_choices(EffectsSetting.WORDS)
@@ -477,6 +485,7 @@ func _fit_widths(measure_rows: bool = true) -> void:
 		_air: AIR_TEXT, _stirs: STIRS_TEXT, _marks: MARKS_TEXT, _shake: SHAKE_TEXT,
 		_flash: FLASH_TEXT, _numbers: NUMBERS_TEXT, _fps: FPS_TEXT,
 		_enemy_lanes: ENEMY_LANES_TEXT, _boss_lanes: BOSS_LANES_TEXT, _hit_stop: HIT_STOP_TEXT,
+		_sim_rate: SIM_RATE_TEXT,
 	}
 	for row: Button in switches:
 		needs[row] = maxf(needs[row], _width_of(row, _worded(switches[row], ON_OFF)))
@@ -561,6 +570,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_load_floor_marks()
 	_load_telegraphs()
 	_load_hit_stop()
+	_load_sim_rate()
 	_load_light()
 	_load_atmosphere()
 	_load_volumes()
@@ -1089,6 +1099,8 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_boss_telegraphs(not boss_telegraphs)
 	elif control == _hit_stop:
 		_set_hit_stop(not hit_stop)
+	elif control == _sim_rate:
+		_set_sim_rate(not sim_rate_30)
 	elif control == _marks:
 		_set_floor_marks(not floor_marks)
 	elif control == _light:
@@ -1581,6 +1593,21 @@ func _set_hit_stop(on: bool) -> void:
 	_flip_switch(_hit_stop, HIT_STOP_TEXT, HitStopSetting.KEY, on, _events.hit_stop_changed if _events != null else Signal())
 	if _events != null and owner_player >= 0:
 		_events.hit_stop_requested.emit(owner_player, HitStopSetting.rule_of(on))
+
+
+## Read the saved "30 ticks a second" choice and show it. Nothing is told: the frames service read
+## the saved choice (and `--sim-rate`, which wins over it) as the game started.
+func _load_sim_rate() -> void:
+	sim_rate_30 = SimRateSetting.saved(settings)
+	_sim_rate.set_meta(BASE_TEXT_META, SIM_RATE_TEXT % _word(sim_rate_30))
+	_mark_focus()
+
+
+## Flip the "30 ticks a second" switch: show it, save it and make it this machine's rule for the runs
+## that start from now on (never the run playing's).
+func _set_sim_rate(on: bool) -> void:
+	sim_rate_30 = on
+	_flip_switch(_sim_rate, SIM_RATE_TEXT, SimRateSetting.KEY, on, _events.sim_rate_changed if _events != null else Signal())
 
 
 ## Read the saved "Simulation thread" choice and show it (nothing is told: the game took its own at

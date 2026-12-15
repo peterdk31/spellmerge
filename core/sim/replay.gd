@@ -62,16 +62,17 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## the developer menu of the owner's of 2026-12-09; 25: the frames' commands with
 ## `boss_join_requested`, `InputFrame.VERSION` 20, a boss gate's invitation of open-world OW12; 26:
 ## the rule `hit_stop` and the frames' commands with `hit_stop_requested`, `InputFrame.VERSION` 21,
-## the owner's of 2026-12-14).
+## the owner's of 2026-12-14; 27: the rule `sim_rate`, the ticks a second, the owner's trial of
+## 2026-12-14).
 ## A replay of another format is refused.
-const FORMAT: int = 26
+const FORMAT: int = 27
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main
 ## menu's Play). A new one goes at the end, so the replays made before keep their start.
 const STARTS: Array[StringName] = [&"play_requested", &"hub_requested"]
 const SEATS: int = 4
-## Limits: four hours at 60 ticks a second, and the file's bytes.
+## Limits: four hours at 60 ticks a second (eight at 30, `SessionRules.sim_rate`), and the file's bytes.
 const MAX_TICKS: int = 60 * 60 * 60 * 4
 const MAX_BYTES: int = 64 * 1024 * 1024
 const MAX_BUILD: int = 64

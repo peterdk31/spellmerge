@@ -33,8 +33,10 @@ const CLOSE_ENOUGH: float = AIBrain.CLOSE_ENOUGH
 ## actor id, each think given the seconds since its last (performance, 2026-11-17: the think was the
 ## largest part of a crowd's tick). Between thinks its intent stands: it walks and aims as it last
 ## decided, and a staff it holds stays held. A boss, and a body it drives that is not its own (a
-## possession), think every tick.
+## possession), think every tick. Tuned at 60 ticks a second: a run at another rate thinks as often
+## a second (`Tick.at_rate`: every second tick at 30).
 const THINK_EVERY: int = 3
+const TickScript := preload("res://core/sim/tick.gd")
 ## The ticks between thinks the game plays by (THINK_EVERY). A test switch: the AI's own tests set 1
 ## to script its reactions step by step (tests/gameplay/ai/ai_fixture.gd), and set it back.
 static var think_every: int = THINK_EVERY
@@ -153,7 +155,7 @@ func moving_on(parent: Node) -> void:
 func started(actor: Actor) -> void:
 	_actor = actor
 	# The crowd's thinks are spread over the ticks by actor id: the first comes within THINK_EVERY.
-	_unthought_ticks = maxi(actor.id, 0) % think_every
+	_unthought_ticks = maxi(actor.id, 0) % TickScript.at_rate(think_every)
 	_unthought = 0.0
 	# Seeded by the actor id, so a run with the same actors repeats (and a crowd is staggered).
 	brain.setup(actor, _profile_for(actor), maxi(actor.id, 0) * 7919 + 17)
@@ -197,7 +199,7 @@ func think(actor: Actor, delta: float) -> void:
 		started(actor)
 	_unthought += delta
 	_unthought_ticks += 1
-	if _unthought_ticks < think_every and not _thinks_every_tick(actor):
+	if _unthought_ticks < TickScript.at_rate(think_every) and not _thinks_every_tick(actor):
 		# Its intent of the last think stands; one-step presses are not pressed again.
 		return
 	brain.think(_unthought, actor.intent)

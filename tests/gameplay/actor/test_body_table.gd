@@ -334,3 +334,29 @@ func test_moves_in_the_steps_take_the_parents_transform_from_the_row() -> void:
 	Actor.show_places(table, ids, n)
 	check_equal(table.parent_xforms[body.id], room.get_global_transform(), "kept again after the steps")
 	check_equal(table.parent_xforms[other.id], room.get_global_transform(), "each body's")
+
+
+## An asleep body (its place sleeps) whose row stays where its node was put is passed over by
+## `show_places` (the still bodies pass, 2026-12-14), yet one whose node is moved past its row is
+## still put back and counted: its node's transform notification marks it (`Actors.node_moved`), told
+## by the engine in the frame, so it is put back at the first tick after a frame.
+func test_an_asleep_body_is_passed_over_but_still_put_back_when_moved_past() -> void:
+	var prop: Actor = _world.prop(START)
+	prop.ticking = true
+	_run(1)
+	var table: ActorsScript = _world.table
+	table.set_asleep(prop.id, true)
+	_run(1)
+	check_equal(table.node_moved[prop.id], 0, "shown and not moved since: no mark")
+	_run(2)
+	check_equal(_tick.places_moved_past, 0, "nothing moved past")
+	prop.position = Vector2(300.0, 200.0)
+	# The engine tells a 2D node's transform change at its flush, in the frame (deferred): in the game a
+	# drawn frame is between two ticks, so the node is put back at the next tick's close.
+	await process_frame
+	check_equal(table.node_moved[prop.id], 1, "its node moved past the row is marked")
+	_run(1)
+	check_equal(prop.global_position, START, "the asleep prop's node back where its row says")
+	check_equal(_tick.places_moved_past, 1, "one node put back")
+	check_equal(table.node_moved[prop.id], 0, "and its mark taken")
+	_check_rows("every row and node the same again")

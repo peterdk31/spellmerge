@@ -13,6 +13,11 @@ extends Node
 ## no longer carries the tick: a probe's "physics" columns read about nothing and the tick's time is in the frame's
 ## process time.
 ##
+## **At another tick rate** (`SessionRules.sim_rate`, the owner's trial of 2026-12-14: `--sim-rate=30`):
+## a frame is still 1/60 s of game (`FRAME`, Feel's view delta too), and the Tick runs one physics
+## step each time a tick's time (`Tick.DT`) has gathered: at 30, every second frame. So a scenario's
+## frames are the same seconds of game at either rate, and the frames between ticks draw alone.
+##
 ## Out of the tree the Tick runs by the real clock again. A test tool: the game never does this.
 
 const TickScript := preload("res://core/sim/tick.gd")
@@ -24,6 +29,10 @@ var _tick: TickScript = null
 var _feel: Node = null
 ## The ticks it ran.
 var ticks: int = 0
+## A drawn frame's game time: a tick's at 60 ticks a second.
+const FRAME: float = 1.0 / float(TickScript.TUNED_RATE)
+## The game time gathered toward the next tick (in frames of FRAME: exact at 60 and 30).
+var _owed: int = 0
 
 
 func _init() -> void:
@@ -40,7 +49,7 @@ func _enter_tree() -> void:
 		_tick.set_physics_process(false)
 	_feel = get_tree().root.get_node_or_null("Feel")
 	if _feel != null:
-		_feel.set(&"fixed_view_delta", TickScript.DT)
+		_feel.set(&"fixed_view_delta", FRAME)
 	DrawnPlaces.between = false
 
 
@@ -57,6 +66,11 @@ func _process(_delta: float) -> void:
 		return
 	# One physics step a frame, as the engine's would be: the frames service's start, then the ticks
 	# due (one; none while a live replay waits, which a benchmark never plays).
+	# At a slower rate, a step only once a tick's frames have gathered (`_owed`, counted in frames).
+	_owed += 1
+	if _owed < roundi(float(TickScript.TUNED_RATE) / float(TickScript.rate)):
+		return
+	_owed = 0
 	var ran: int = _tick.step_physics()
 	ticks += ran
 	for i in ran:

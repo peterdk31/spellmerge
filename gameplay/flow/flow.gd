@@ -135,8 +135,9 @@ extends Node
 ## A run's new world waits for its screens (`screen_wait`, `ScreenWait`; the owner, 2026-12-15: "the
 ## run starts when the screen goes"): made in `start_run`, it stands stopped (`Sim.WORLD_SHOWN`, its
 ## picture drawn on) while the run's rule `SessionRules.screen_waits` is on (off for automation), until
-## every seat with a wizard has sent `world_shown_requested` (the HUD's loading screen, once this
-## machine's view has drawn the world); a step through its stop lets a seat whose wizard left go.
+## a seat with a wizard sends `world_shown_requested` (the HUD's loading screen, once its machine's
+## view has drawn the world; any seat's machine, the owner's of 2026-12-16), or a step through its stop
+## finds no wizard left or QUIET_MOST ticks passed.
 ##
 ## Modes: `mode` says which run this is: MODE_RUN (a run in a biome, below) or MODE_HUB (above).
 ##
@@ -766,7 +767,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	room_id = room.id
 	state = State.RUNNING
 	_show_world(new_world)
-	# The world stands stopped until every seat's machine has drawn it behind its loading screen.
+	# The world stands stopped until a seat's machine has drawn it behind its loading screen.
 	screen_wait.begin(_wizard_bits(), Sim.found(self))
 	if mode == MODE_RUN:
 		# Laid by the biome (its grid is the whole biome's, `BiomeWorld`): its start room is entered.
@@ -906,13 +907,13 @@ func _on_boss_intro_next_requested(player: int, page: int) -> void:
 
 
 ## A seat's machine has drawn the new world behind its loading screen (a command, at the tick's start):
-## the world goes once no seat with a wizard is waited for.
+## the world goes (any seat with a wizard).
 func _on_world_shown_requested(player: int) -> void:
 	if screen_wait.shown(player, _wizard_bits(), Sim.found(self)):
 		_drop_stood_presses()
 
 
-## Flow's step through the screens' stop: a seat whose wizard left is not waited for.
+## Flow's step through the screens' stop: every wizard gone, or no word for QUIET_MOST ticks, lets it go.
 func _watch_screen_wait(_delta: float) -> void:
 	if screen_wait.watch(_wizard_bits(), Sim.found(self)):
 		_drop_stood_presses()

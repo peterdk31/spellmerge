@@ -8,14 +8,16 @@ extends RefCounted
 ##   (`SessionRules.screen_waits`; off for automation): the game stops (`Sim.stop(Sim.WORLD_SHOWN)`,
 ##   whose picture runs on: the screens draw the world's first looks behind it), the seats it waits
 ##   for are the seats with a wizard, and `world_waiting_changed(true)` goes out.
-## - **A seat says its machine has drawn it** (`shown`, the command `world_shown_requested`, which the
-##   HUD's loading screen sends once Feel's view has settled): its seat is no longer waited for.
-## - **It ends** once no seat with a wizard is waited for (`shown`, or `watch`, a step of Flow's run
-##   through its stop: a seat whose wizard left is not waited for), or with the run (`clear`): the
-##   stop is let go and `world_waiting_changed(false)` goes out. Never on this machine's own loading:
+## - **It ends** when any seat with a wizard says its machine has drawn it (`shown`, the command
+##   `world_shown_requested`, which the HUD's loading screen sends once Feel's view has settled; the
+##   owner, 2026-12-16: any seat's machine moves it on, as a boss's intro, so a slow guest never holds
+##   the others), when no seat it began with has a wizard any more (`watch`, a step of Flow's run
+##   through its stop), or with the run (`clear`): the stop is let go and `world_waiting_changed(false)`
+##   goes out. A slower machine's screen stays down over the running game until its own view has
+##   settled (hud/panels/loading/). Never on this machine's own loading:
 ##   only commands and the game's own state move it, so peers stay in step.
-## - **It can never hang** (the owner, 2026-12-15): a seat whose machine never says (a guest whose line
-##   dropped before its wizard left, a bot's seat in a run a person plays) would hold everyone, so when
+## - **It can never hang** (the owner, 2026-12-15): seats whose machines never say (a bot's seat in a
+##   run a person plays, a guest whose line dropped before its wizard left) would hold the world, so when
 ##   no seat has said so for QUIET_MOST ticks (counted in `watch`, the game's own state, so every
 ##   machine lets go on the same tick) it lets go and logs it (`gave_up`).
 ## - **A snapshot** saves and restores its members; `rebuild_derived` tells the HUD again.
@@ -34,9 +36,9 @@ var events: EventsScript = null
 
 ## True while the world waits (the game stands stopped for `Sim.WORLD_SHOWN`).
 var waiting: bool = false
-## The seats still waited for, a bit each.
+## The seats with a wizard as it began, a bit each.
 var seats: int = 0
-## Ticks since it began or a seat last said so, and whether it last let go by QUIET_MOST.
+## Ticks since it began, and whether it last let go by QUIET_MOST.
 var quiet: int = 0
 var gave_up: bool = false
 
@@ -56,18 +58,14 @@ func begin(wizards: int, game: Sim) -> bool:
 
 
 ## Seat `seat`'s machine has drawn the world (`world_shown_requested`); the seats with a wizard now are
-## `wizards`. True when it ended.
+## `wizards`. Any seat with a wizard ends it. True when it ended.
 func shown(seat: int, wizards: int, game: Sim) -> bool:
-	if not waiting or seat < 0 or seat >= 31:
-		return false
-	seats &= ~(1 << seat)
-	quiet = 0
-	if seats & wizards != 0:
+	if not waiting or seat < 0 or seat >= 31 or wizards & (1 << seat) == 0:
 		return false
 	return clear(game)
 
 
-## Ends it when no seat with a wizard (`wizards`, a bit each) is waited for, or none has said so for
+## Ends it when no seat it began with has a wizard (`wizards`, a bit each), or none has said so for
 ## QUIET_MOST ticks (Flow's step through its stop, once a tick, counts them). True when it ended.
 func watch(wizards: int, game: Sim) -> bool:
 	if not waiting:

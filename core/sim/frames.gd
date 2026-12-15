@@ -515,6 +515,23 @@ func seats_here() -> int:
 	return mask
 
 
+## A bit per seat this machine's screen speaks for (the HUD's loading screen tells a waiting world
+## drawn for them, `world_shown_requested`): `seats_here`, or, when no device here plays a seat, the
+## seats played here at all (bots' virtual devices: the Benchmark, a bot run started from the menu),
+## so a machine whose every seat is a bot's still moves its world on (the owner, 2026-12-15: "the
+## benchmark ... just shows a loading screen"). Another machine's seat (a source that says so,
+## `FrameSource.is_remote`: a guest's on the host; a client plays a live replay) is never spoken for.
+func screen_seats() -> int:
+	var mask: int = seats_here()
+	if mask != 0 or is_playing() or input == null:
+		return mask
+	for seat in SEATS:
+		var source: FrameSource = _sources[seat]
+		if input.is_joined(seat) and (source == null or not source.is_remote()):
+			mask |= 1 << seat
+	return mask
+
+
 func _play(tape: ReplayTape) -> bool:
 	_settle()
 	var replay: Replay = tape.replay

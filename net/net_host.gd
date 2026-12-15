@@ -61,6 +61,9 @@ class Source:
 		if session != null:
 			session.fill_seat(seat, frame)
 
+	func is_remote() -> bool:
+		return true
+
 
 var frames: FramesScript
 var input: InputManagerScript

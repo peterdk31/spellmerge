@@ -27,12 +27,12 @@ const BOSS: int = 7
 const DT: float = 1.0 / 60.0
 
 
-## A frames service that says which seats this machine plays.
+## A frames service that says which seats this machine speaks for (`screen_seats`).
 class Here:
 	extends Node
 	var mask: int = 1
 
-	func seats_here() -> int:
+	func screen_seats() -> int:
 		return mask
 
 
@@ -216,6 +216,21 @@ func test_the_command_carries_the_page_and_only_this_machines_seats_send_it() ->
 	intro.step(3.0)
 	check(intro.press(1), "written out: the next page")
 	check_equal(asked[-1], [1, 1], "page 1 this time")
+
+
+## A machine whose every seat is a bot's (the menu's Benchmark) speaks for its bots' seats
+## (`Frames.screen_seats`), so their A turns the page; the real frames service says which.
+func test_a_bot_only_machines_seats_turn_the_page() -> void:
+	var game_input: Node = root.get_node("PlayerInput")
+	intro.frames = root.get_node("Frames")
+	game_input.call(&"add_virtual_device", 2)
+	_open()
+	_to(BossIntro.LINES_AT + 3.0)
+	var pressed: bool = intro.press(2)
+	game_input.call(&"leave", 2)
+	await commands_applied()
+	check(pressed, "the bot's seat is this machine's when no device plays here")
+	check_equal(asked, [[2, 0]] as Array[Array], "page 0, from seat 2")
 
 
 func test_a_is_the_pause_menus_while_it_is_open() -> void:

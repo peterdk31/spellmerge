@@ -23,7 +23,8 @@ extends Control
 ## **A** (`press`, called by the panels for a seat's `accept` while it is open): before LINES_AT it
 ## does nothing; on a line still typing it writes the line out, on this machine only; on a line
 ## written out it sends `boss_intro_next_requested(seat, page)` with the page shown, for a seat played
-## on this machine only (`Frames.seats_here`). Never while this machine's pause menu is open
+## on this machine only (`Frames.screen_seats`: its devices' seats, or, with none, its bots', so a
+## machine whose every seat is a bot's still moves on; the owner, 2026-12-15). Never while this machine's pause menu is open
 ## (`menu_open`, asked of the panels: the tree is paused for the whole intro, so `get_tree().paused`
 ## says nothing).
 ##
@@ -96,7 +97,7 @@ const FIGHT: String = "Fight"
 ## What A does (the input action `accept`, A, Enter, Space).
 const ACCEPT: StringName = &"accept"
 
-## The frames service whose `seats_here` says which seats this machine plays (null: the "Frames"
+## The frames service whose `screen_seats` says which seats this machine speaks for (null: the "Frames"
 ## autoload; tests give their own), and what says this machine's pause menu is open (the panels').
 var frames: Node = null
 var menu_open: Callable = Callable()
@@ -603,7 +604,7 @@ func _closing_share() -> float:
 
 
 func _seats_here() -> int:
-	return int(frames.call(&"seats_here")) if frames != null and frames.has_method(&"seats_here") else 0
+	return int(frames.call(&"screen_seats")) if frames != null and frames.has_method(&"screen_seats") else 0
 
 
 ## The lowest seat this machine plays, whose A glyph shows (0 with none).

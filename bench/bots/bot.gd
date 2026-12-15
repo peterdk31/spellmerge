@@ -130,6 +130,9 @@ const FOE_CLEAR: float = 40.0
 const FOE_CLOSE: float = 32.0
 ## Ticks a menu it did not open may hold a fighter's seat before it presses `back` (`_close_menus`).
 const MENU_RETRY: int = 30
+## Ticks between a bot's A while a boss's intro is open (the intro takes A only once its lines show:
+## a bot presses until it closes, as a person reads on; only where intros are on, never automation).
+const INTRO_TAP_EVERY: int = 30
 
 var player: int = 0
 var mode: Mode = Mode.FIGHTER
@@ -195,6 +198,10 @@ var _rewards: Node = null
 var _registry: Node = null
 ## Ticks a menu it did not open has held its seat (`_close_menus`).
 var _menu_ticks: int = 0
+## Whether a boss's intro is open (`boss_intro_opened` to `boss_intro_closed`), and the ticks since
+## the bot last pressed A at it.
+var _intro_open: bool = false
+var _intro_ticks: int = 0
 ## The step's delta, for the shop's clock (seconds it waits and walks).
 var _delta: float = 0.0
 ## The wizard its errand is for (a new one starts it again).
@@ -426,6 +433,10 @@ func leave() -> void:
 	if _frames != null and _frames.call("source_of", player) == self:
 		_frames.call("set_source", player, null)
 	_input.call("leave", player)
+	if _events != null:
+		ViewLater.unhear(_events.boss_intro_opened, _on_intro_opened)
+		ViewLater.unhear(_events.boss_intro_closed, _on_intro_closed)
+	_intro_open = false
 
 
 ## The frames service asks for this tick's frame: the brain thinks for the wizard and the frame
@@ -440,6 +451,20 @@ func fill_frame(frame: InputFrame, delta: float) -> void:
 	if mode == Mode.FIGHTER:
 		pick_reward()
 		_close_menus()
+	_read_intro()
+
+
+## While a boss's intro is open, A every INTRO_TAP_EVERY ticks (`accept`, as a gamepad's): the HUD
+## turns its pages for a seat its machine speaks for (`Frames.screen_seats`: a bot's on a machine with
+## no device playing, the menu's Benchmark), so a run with no person in it never stands at one.
+func _read_intro() -> void:
+	if not _intro_open or _input == null:
+		_intro_ticks = 0
+		return
+	_intro_ticks += 1
+	if _intro_ticks >= INTRO_TAP_EVERY:
+		_intro_ticks = 0
+		tap(&"accept")
 
 
 ## A fighter in play (its hub errand over) never stands in a menu it did not open for an offer
@@ -465,6 +490,16 @@ func use_events(events: EventBus) -> void:
 		events.connect(&"armory_shown", _on_armory_shown)
 		events.connect(&"armory_near_changed", _on_armory_near_changed)
 		events.connect(&"starter_picked", _on_starter_picked)
+		ViewLater.hear(events.boss_intro_opened, _on_intro_opened)
+		ViewLater.hear(events.boss_intro_closed, _on_intro_closed)
+
+
+func _on_intro_opened(_actor: int, _boss_name: String, _lore: String, _intro: BossIntro, _page: int, _fresh: bool) -> void:
+	_intro_open = true
+
+
+func _on_intro_closed(_actor: int) -> void:
+	_intro_open = false
 
 
 func _on_armory_shown(places: PackedVector2Array, builds: Array[StringName]) -> void:

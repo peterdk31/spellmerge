@@ -441,7 +441,10 @@ func test_a_fighter_with_its_shot_blocked_steps_out_of_the_line() -> void:
 	var straight: Vector2 = _bots[0].step_aside(wizard, Vector2.RIGHT, _bots[0].mate_blocking(wizard, Vector2.RIGHT, INF))
 	var mate_way: Vector2 = _bots[1].step_aside(mate, Vector2.LEFT, wizard.global_position + wizard.body_offset)
 	check(straight != Vector2.ZERO and is_equal_approx(straight.dot(Vector2.RIGHT), 0.0), "a teammate straight on the line: it still steps aside (%s)" % straight)
-	check(not straight.is_equal_approx(mate_way), "two bots face to face step apart, not the same way (%s, %s)" % [straight, mate_way])
+	check(straight.is_equal_approx(-mate_way), "two bots face to face step apart, not the same way (%s, %s)" % [straight, mate_way])
+	# Whatever their seats: the side is by where each stands along the line (seats 0 and 2 as well).
+	var same_seat: Vector2 = _bots[0].step_aside(mate, Vector2.LEFT, wizard.global_position + wizard.body_offset)
+	check(straight.is_equal_approx(-same_seat), "two bots of one seat's parity face to face part too (%s, %s)" % [straight, same_seat])
 
 
 ## Holding fire drops only the staffs that hurt and stay: a dash (its cast moves the caster) still goes.

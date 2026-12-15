@@ -582,7 +582,7 @@ func step(delta: float) -> void:
 		# through one, as a person does; a cast that moves it (a dodge's dash) still goes.
 		intent.pressed_bits = held_fire(intent.pressed_bits)
 		intent.held_bits = held_fire(intent.held_bits)
-		if intent.move == Vector2.ZERO and brain.plan_staff >= 0:
+		if intent.move == Vector2.ZERO and brain.plan_staff >= 0 and not brain.behaviour is ReviveScript:
 			# Standing to cast with its shot held, it steps out of the line, as a person does (found
 			# 2026-12-15: four bots bunched round a run's last foe each held fire for another and stood
 			# there for the whole run).
@@ -636,19 +636,23 @@ func mate_blocking(wizard: Actor, aim: Vector2, reach: float) -> Vector2:
 
 
 ## The way out of its line of fire along `aim` when a teammate's body at `blocker` stands in it: square
-## to the line, to the side away from that teammate (one straight on the line: by its seat's
-## parity, so two bots of seats odd and even face to face part two ways), unit length.
+## to the line, to the side away from that teammate (one straight on the line: by which stands first
+## along it, so two bots face to face part two ways), unit length. Never while it stands to revive.
 func step_aside(wizard: Actor, aim: Vector2, blocker: Vector2) -> Vector2:
 	var way: Vector2 = aim.normalized()
 	var side: float = way.cross(blocker - (wizard.global_position + wizard.body_offset))
 	# Square to the line, away from a teammate on the side a positive cross names.
 	var away: Vector2 = Vector2(way.y, -way.x)
 	if absf(side) < 0.5:
-		# Straight on the line: the side by the world's (down, or right on a line straight down) and
-		# its seat, so two bots face to face part two ways.
+		# Straight on the line: the side the world's (down, or right on a line straight down), and which
+		# of the two stands first along the line, so two bots face to face part two ways whatever their
+		# seats (on one spot: by its seat's parity).
 		if away.y < 0.0 or (away.y == 0.0 and away.x < 0.0):
 			away = -away
-		return away if player % 2 == 0 else -away
+		var along: float = Vector2(-away.y, away.x).dot(blocker - (wizard.global_position + wizard.body_offset))
+		if absf(along) < 0.5:
+			return away if player % 2 == 0 else -away
+		return away if along > 0.0 else -away
 	return away if side > 0.0 else -away
 
 

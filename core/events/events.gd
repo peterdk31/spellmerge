@@ -187,11 +187,11 @@ signal hit_stop_requested(player: int, rule: int)
 ## Sender: hud (the loading screen). This machine has drawn the new world behind its loading screen
 ## (Feel's `view_settling_changed` false): one command for each seat it plays (`Frames.seats_here`),
 ## a command, recorded with the tick. Heard by flow (`ScreenWait`): the run's world, stopped from its
-## start (`Sim.WORLD_SHOWN`, while the run's rule `screen_waits` is on), goes once every seat with a
+## start (`Sim.WORLD_SHOWN`, while the run's rule `screen_waits` is on), goes once any seat with a
 ## wizard has said so (the owner, 2026-12-15: "the run starts when the screen goes").
 signal world_shown_requested(player: int)
 ## Sender: flow (`ScreenWait`). The run's world stands stopped for its screens (`waiting` true, from
-## the run's start) or goes (false: every seat's machine has drawn it, or the run ended). Sent when it
+## the run's start) or goes (false: a seat's machine has drawn it, or the run ended). Sent when it
 ## changes, and again after a snapshot is restored. Heard by hud: the loading screen stays down while
 ## true, sends `world_shown_requested` once this machine's view has settled, and goes up at false.
 ## View only; the simulation never reads it back.

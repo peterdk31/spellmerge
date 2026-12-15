@@ -184,6 +184,18 @@ signal boss_telegraphs_changed(on: bool)
 signal hit_stop_changed(on: bool)
 ## Sender: hud. `player` flipped the "Hit stop" switch while a run plays: the run's rule from the next tick on (`rule` 1 on, 0 off; a command, recorded with the tick, the host's seats' alone online, `InputFrame.HOST_ONLY`). Heard by core/sim (the Tick), which sets `sim.rules.hit_stop`.
 signal hit_stop_requested(player: int, rule: int)
+## Sender: hud (the loading screen). This machine has drawn the new world behind its loading screen
+## (Feel's `view_settling_changed` false): one command for each seat it plays (`Frames.seats_here`),
+## a command, recorded with the tick. Heard by flow (`ScreenWait`): the run's world, stopped from its
+## start (`Sim.WORLD_SHOWN`, while the run's rule `screen_waits` is on), goes once every seat with a
+## wizard has said so (the owner, 2026-12-15: "the run starts when the screen goes").
+signal world_shown_requested(player: int)
+## Sender: flow (`ScreenWait`). The run's world stands stopped for its screens (`waiting` true, from
+## the run's start) or goes (false: every seat's machine has drawn it, or the run ended). Sent when it
+## changes, and again after a snapshot is restored. Heard by hud: the loading screen stays down while
+## true, sends `world_shown_requested` once this machine's view has settled, and goes up at false.
+## View only; the simulation never reads it back.
+signal world_waiting_changed(waiting: bool)
 ## Sender: hud. The "30 ticks a second (experimental)" switch in the pause menu (Settings, Gameplay; the owner's trial of 2026-12-14) flipped: whether the runs that start from now on play the simulation at 30 ticks a second in place of 60 (`SimRateSetting` in core/settings). Heard by core/sim (the frames service), which keeps it for the next runs (`SessionRules.machine().sim_rate`; the saved choice and `--sim-rate=N` are read at the game's start, `SessionRules.take_saved`). Never a run playing's: the rate changes only at a run's start.
 signal sim_rate_changed(on_30: bool)
 ## Sender: hud. The "Dynamic lighting" switch in the pause menu (Settings, Graphics; "Spell light" before the atmosphere's settings, the name kept here and in the save) flipped, or a saved choice was loaded when the menu was bound: whether shots and the room's lights light the world round them (`SpellLightSetting` in core/settings). Heard by feel, which makes or frees its light buffer (and with it the shadows and the mist).
@@ -785,6 +797,9 @@ signal loading_finished()
 ## (false). Heard by hud: the loading screen, if it is over the picture, stays until false.
 ## View only; the simulation never hears it.
 signal view_settling_changed(settling: bool)
+## Sender: feel (`world_settle.gd`). While a new world settles: `done` of the `total` looks that held
+## it at the most are drawn (the loading screen's bar fills its last part from it). Heard by hud.
+signal view_settle_progressed(done: int, total: int)
 ## Sender: flow. The room `room_id` (the world's room `room`) was cleared: every enemy the run stood in it is down (boss OB2a: no waves). In a biome each fight room's own (connected biomes CB3), sent once; the boss's room cleared opens the portal home (CB7).
 signal room_cleared(room_id: StringName, room: int)
 ## Sender: flow (connected biomes CB11). The biome's room `room` was cleared and its kind rewards a

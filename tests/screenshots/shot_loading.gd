@@ -5,8 +5,10 @@ extends "res://tests/support/screenshot.gd"
 ## Then the party's departure's cover (`run_departure_changed`; the owner, 2026-12-04: the screen
 ## darkens, no longer the loading screen): the hub half way to black in a whole-pixel dither
 ## (`departure_dark_half`), black (`departure_dark`), and the loading screen down over the black
-## while the next world is built (`departure_loading`: "Loading", no bar). Its frames are stepped by
-## hand, so the shots do not depend on the frame rate either.
+## while the next world is built (`departure_loading`: "Loading", no bar), then the world built and
+## its first looks drawn behind it, the bar's last part half filled (`departure_world_looks`; the owner,
+## 2026-12-15: "keep the bar moving: its last part fills as the waiting looks drain"). Its frames are
+## stepped by hand, so the shots do not depend on the frame rate either.
 
 
 const DarkScript := preload("res://hud/panels/loading/departure_dark.gd")
@@ -33,7 +35,14 @@ func take() -> void:
 		var now: Vector2i = loading.call("progress")
 		if now.y > 0 and now.x >= now.y / 2:
 			break
+	# The bar drawn caught up with the load (it eases toward it).
+	var veil: Node = root.get_node("Hud/Root/Loading")
+	veil.set_process(false)
+	for i in 120:
+		veil.call("advance")
+	veil.set_process(false)
 	await shot("loading_half")
+	veil.set_process(true)
 	loading.set_process(true)
 	if not await wait_for(func() -> bool: return not bool(loading.call("is_loading")), 2000):
 		fail("the loading did not end")
@@ -70,6 +79,17 @@ func _departing(flow: Node) -> void:
 		loading_screen.call("advance")
 	loading_screen.set_process(false)
 	await shot("departure_loading")
+	# The world stands and waits for its screen; half its first looks are drawn (only the HUD hears it).
+	var bus: EventBus = EventBus.of(root)
+	bus.emit_signal("view_settling_changed", true)
+	bus.emit_signal("world_waiting_changed", true)
+	bus.emit_signal("view_settle_progressed", 1, 2)
+	for i in 120:
+		loading_screen.call("advance")
+	loading_screen.set_process(false)
+	await shot("departure_world_looks")
+	bus.emit_signal("view_settling_changed", false)
+	bus.emit_signal("world_waiting_changed", false)
 	EventBus.of(root).emit_signal("run_departure_changed", false)
 	loading_screen.set_process(true)
 	screen.set_process(true)

@@ -105,6 +105,8 @@ func test_after_the_loading_screen_nothing_near_the_picture_waits() -> void:
 	input.call("join", int(input.get("KEYBOARD")))
 	var was_loading: bool = flow.get(&"loading_enabled")
 	flow.set(&"loading_enabled", true)
+	# The world waits for its screen as a player's does (the rule is off for automation).
+	SessionRules.machine().screen_waits = 1
 	var looks: LaidLooksScript = feel.call(&"laid_looks") as LaidLooksScript
 	var events: EventBus = EventBus.of(root)
 	events.hub_requested.emit(0)
@@ -124,15 +126,21 @@ func _after_the_screen(_flow: Node, feel: Node, veil: Node, looks: LaidLooksScri
 		await process_frame
 		frames += 1
 	check(bool(veil.call(&"is_up")), "%s: the loading screen came down" % what)
-	while bool(veil.call(&"is_up")) and frames < 1200:
+	var tick: Node = root.get_node("Tick")
+	var stood_under: bool = false
+	while bool(veil.call(&"is_up")) and frames < 2400:
+		var stopped: bool = (tick.get(&"sim") as Sim).stopped_for(Sim.WORLD_SHOWN)
+		stood_under = stood_under or stopped
 		await process_frame
 		frames += 1
+	check(stood_under, "%s: the world stood stopped behind the screen" % what)
+	check(not (tick.get(&"sim") as Sim).stopped_for(Sim.WORLD_SHOWN), "%s: and goes as the screen goes" % what)
 	check(not bool(veil.call(&"is_up")), "%s: the loading screen started up" % what)
 	var settle: SettleScript = feel.call(&"world_settle") as SettleScript
 	check(not settle.settling, "%s: the world settled behind the screen" % what)
 	if settle.gave_up:
-		# A slow machine (a loaded runner) is let go at MOST_MSEC with looks still waiting: by design.
-		print("WORLD SETTLE: %s let go at MOST_MSEC on this machine; the waiting looks not checked" % what)
+		# Looks that stopped coming are let go by the guard (STALL_MSEC), and said so.
+		print("WORLD SETTLE: %s let go by the guard on this machine; the waiting looks not checked" % what)
 		return
 	var picture: Rect2 = feel.get(&"party_camera").call("visible_rect")
 	check(picture.has_area(), "%s: a picture" % what)
@@ -141,20 +149,71 @@ func _after_the_screen(_flow: Node, feel: Node, veil: Node, looks: LaidLooksScri
 	check(looks.ready_waiting() <= 2, "%s: no look the game's thread could draw is left" % what)
 
 
-func test_it_settles_after_most_msec_whatever_waits() -> void:
+## No time cap (the owner, 2026-12-15): it waits as long as the looks keep coming, and lets go (and says
+## so) only when they stop coming for STALL_MSEC.
+func test_it_waits_while_looks_come_and_lets_go_only_when_they_stop() -> void:
 	var bus := own(EventsScript.new()) as EventsScript
 	var settle: SettleScript = _settle(bus)
 	var looks := own(LaidLooksScript.new()) as LaidLooksScript
-	bus.loading_started.emit()
+	var progress: Array[Vector2i] = []
+	bus.view_settle_progressed.connect(func(done: int, total: int) -> void: progress.append(Vector2i(done, total)))
 	settle.begin()
-	looks.want(Rect2(100.0, 0.0, 100.0, 100.0), func() -> void: pass, func() -> bool: return false)
+	var ready: Array[bool] = [false, false]
+	looks.want(Rect2(100.0, 0.0, 100.0, 100.0), func() -> void: pass, func() -> bool: return ready[0])
+	looks.want(Rect2(700.0, 0.0, 100.0, 100.0), func() -> void: pass, func() -> bool: return ready[1])
+	looks.hidden = true
 	for frame in SettleScript.MIN_FRAMES + 2:
+		looks.step(PICTURE)
 		settle.step(looks, PICTURE)
-	check(settle.settling, "a look in the picture waiting for its worker holds it")
-	settle.set(&"_began", Time.get_ticks_msec() - SettleScript.MOST_MSEC)
-	settle.step(looks, PICTURE)
-	check(not settle.settling and settle.gave_up, "but MOST_MSEC at most: a slow machine is let go")
-	check_equal(looks.budget_usec, LaidLooksScript.BUDGET_USEC, "with the cheap budget")
+	check(settle.settling, "two looks waiting hold it")
+	check_equal(progress.back(), Vector2i(0, 2), "none of two drawn")
+	# Long past any old cap, but the looks waiting change now and then: it waits on.
+	var still_frames: int = int(float(SettleScript.STALL_MSEC) / 250.0)
+	for frame in still_frames - 1:
+		looks.step(PICTURE)
+		settle.step(looks, PICTURE, 0.25)
+	check(settle.settling, "just short of STALL_MSEC unchanged: still waiting")
+	ready[1] = true
+	looks.step(PICTURE)
+	settle.step(looks, PICTURE, 0.25)
+	check(settle.settling, "a look drawn: still waiting for the other, however long it has been")
+	check_equal(progress.back(), Vector2i(1, 2), "one of two drawn")
+	for frame in still_frames - 2:
+		looks.step(PICTURE)
+		settle.step(looks, PICTURE, 0.25)
+	check(settle.settling, "the clock started again at the change")
+	settle.step(looks, PICTURE, 10.0)
+	check(settle.settling, "a long frame (a hidden tab come back) counts a quarter second at most")
+	looks.step(PICTURE)
+	settle.step(looks, PICTURE, 0.25)
+	check(not settle.settling and settle.gave_up, "unchanged for STALL_MSEC of frames: let go, by the guard")
+
+
+## Looks handed over late (none at first, then many) and drawn steadily never trip the guard.
+func test_looks_coming_late_and_draining_are_waited_for() -> void:
+	var bus := own(EventsScript.new()) as EventsScript
+	var settle: SettleScript = _settle(bus)
+	var looks := own(LaidLooksScript.new()) as LaidLooksScript
+	settle.begin()
+	for frame in 30:
+		settle.step(looks, PICTURE, 0.25)
+	check(settle.settling == false or settle.frames >= SettleScript.MIN_FRAMES, "nothing waiting: it may settle")
+	settle.begin()
+	var ready: Array[bool] = []
+	for k in 60:
+		ready.append(false)
+		var at: int = k
+		looks.want(Rect2(100.0, 0.0, 50.0, 50.0), func() -> void: pass, func() -> bool: return ready[at])
+	looks.hidden = true
+	for frame in 60:
+		ready[frame] = frame % 2 == 0 or ready[frame]
+		if frame > 0:
+			ready[frame - 1] = true
+		looks.step(PICTURE)
+		settle.step(looks, PICTURE, 0.25)
+		if not settle.settling:
+			break
+	check(not settle.gave_up, "drained over 15 s of frames, never stalled: not given up")
 
 
 func test_frames_are_counted_only_with_a_picture() -> void:

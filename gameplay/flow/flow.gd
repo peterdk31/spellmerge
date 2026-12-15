@@ -132,6 +132,12 @@ extends Node
 ## enemies. Presses made while it stood still, and on the tick it closes, are dropped
 ## (`Frames.drop_presses`), so a staff pressed during it casts nothing as the fight starts.
 ##
+## A run's new world waits for its screens (`screen_wait`, `ScreenWait`; the owner, 2026-12-15: "the
+## run starts when the screen goes"): made in `start_run`, it stands stopped (`Sim.WORLD_SHOWN`, its
+## picture drawn on) while the run's rule `SessionRules.screen_waits` is on (off for automation), until
+## every seat with a wizard has sent `world_shown_requested` (the HUD's loading screen, once this
+## machine's view has drawn the world); a step through its stop lets a seat whose wizard left go.
+##
 ## Modes: `mode` says which run this is: MODE_RUN (a run in a biome, below) or MODE_HUB (above).
 ##
 ## A biome (connected biomes CB3, docs/milestones/connected-biomes.md, "Room life"): a run is one
@@ -336,6 +342,8 @@ var adds: RoomAdds = RoomAdds.new()
 var bursts: BurstLines = BurstLines.new()
 ## The boss's intro of the room (docs/milestones/boss-intro.md, `BossIntroHold`).
 var boss_intro: BossIntroHold = BossIntroHold.new()
+## A run's new world waits for its screens (`ScreenWait`; the owner, 2026-12-15).
+var screen_wait: ScreenWait = ScreenWait.new()
 ## A biome's world (connected biomes CB3; its map is the state), its rooms' life, and what the
 ## run in progress was started with (its map and fights: the run area's, or a test's own,
 ## `_biome_given`).
@@ -430,7 +438,7 @@ var _parked: int = 0
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
 	# Its intro's watch runs through the intro's own stop, when nothing else of Flow steps.
-	SimArea.join(self, &"Flow").steps(&"Flow", step).steps(&"Flow", _watch_boss_intro, [BossIntroHold.STOP]).fresh_because(FRESH_BECAUSE)
+	SimArea.join(self, &"Flow").steps(&"Flow", step).steps(&"Flow", _watch_boss_intro, [BossIntroHold.STOP]).steps(&"Flow", _watch_screen_wait, [Sim.WORLD_SHOWN]).fresh_because(FRESH_BECAUSE)
 	if slots == null:
 		slots = SaveSlots.new()
 	if _is_automated():
@@ -438,6 +446,8 @@ func _ready() -> void:
 		# Nobody is there to press A: the runs this machine starts have no boss intros (a rule, so
 		# a replay of such a run plays back the same anywhere).
 		SessionRules.machine().boss_intros = 0
+		# Nor a screen to wait for: its runs start at once (a rule, as the intros).
+		SessionRules.machine().screen_waits = 0
 	if CommandLine.scripted():
 		loading_enabled = false
 	if events == null:
@@ -457,6 +467,7 @@ func _ready() -> void:
 	if frames != null:
 		frames.set_party_source(_party_now)
 	boss_intro.events = events
+	screen_wait.events = events
 	gates.events = events
 	locks.events = events
 	passed_gates.events = events
@@ -480,6 +491,7 @@ func _ready() -> void:
 	# Commands, heard at the tick's start (core/events, online-ready N2).
 	events.listen(&"run_requested", _on_run_requested)
 	events.listen(&"boss_intro_next_requested", _on_boss_intro_next_requested)
+	events.listen(&"world_shown_requested", _on_world_shown_requested)
 	events.listen(&"all_cards_requested", _on_all_cards_requested)
 	events.listen(&"map_teleport_requested", _on_map_teleport_requested)
 	events.listen(&"boss_join_requested", _on_boss_join_requested)
@@ -754,6 +766,8 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	room_id = room.id
 	state = State.RUNNING
 	_show_world(new_world)
+	# The world stands stopped until every seat's machine has drawn it behind its loading screen.
+	screen_wait.begin(_wizard_bits(), Sim.found(self))
 	if mode == MODE_RUN:
 		# Laid by the biome (its grid is the whole biome's, `BiomeWorld`): its start room is entered.
 		_start_biome_rooms()
@@ -800,6 +814,8 @@ func rebuild_derived() -> void:
 		_keep_world_xf(world)
 	# A departure the snapshot holds (or none) is told to this machine's HUD.
 	_tell_departure()
+	# So is a world waiting for its screens.
+	screen_wait.rebuild_derived()
 	# The Armory's stands, reach and picks are told again at the next count.
 	armory.tell_all()
 	# Who waits to join is told as the snapshot has it, in a biome or not.
@@ -887,6 +903,28 @@ func _on_boss_intro_next_requested(player: int, page: int) -> void:
 		return
 	if boss_intro.turn(page, Sim.found(self)):
 		_drop_stood_presses()
+
+
+## A seat's machine has drawn the new world behind its loading screen (a command, at the tick's start):
+## the world goes once no seat with a wizard is waited for.
+func _on_world_shown_requested(player: int) -> void:
+	if screen_wait.shown(player, _wizard_bits(), Sim.found(self)):
+		_drop_stood_presses()
+
+
+## Flow's step through the screens' stop: a seat whose wizard left is not waited for.
+func _watch_screen_wait(_delta: float) -> void:
+	if screen_wait.watch(_wizard_bits(), Sim.found(self)):
+		_drop_stood_presses()
+
+
+## The seats with a wizard, a bit each.
+func _wizard_bits() -> int:
+	var bits: int = 0
+	for seat in PLAYER_SLOTS:
+		if get_wizard(seat) != null:
+			bits |= 1 << seat
+	return bits
 
 
 ## Flow's step through the intro's stop: the intro closes when its boss left the tree.
@@ -1979,6 +2017,7 @@ func _crumble_orphans() -> void:
 ## Forget the old run: wizards leave `Combat` (the enemies do it themselves when
 ## they leave the tree) and the old world is freed.
 func _clear_run() -> void:
+	screen_wait.clear(Sim.found(self))
 	if combat != null:
 		for wizard: Node2D in _wizards:
 			if is_instance_valid(wizard):

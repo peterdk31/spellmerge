@@ -84,7 +84,7 @@ Every script in these folders, and every inner class of one, is a **simulation s
 
 ## Stops and holds (N4)
 
-- `sim.hold(ticks)` and `sim.stop(reason)` / `sim.go(reason)`, in the sim's state (reasons: `Coop.MENU_OF`, `Coop.PAD_OF`, `BossIntroHold.STOP`); `steps(key, call, own_stops)` runs through its own area's stop. Nothing in the simulation reads the tree's pause.
+- `sim.hold(ticks)` and `sim.stop(reason)` / `sim.go(reason)`, in the sim's state (reasons: `Coop.MENU_OF`, `Coop.PAD_OF`, `BossIntroHold.STOP`, `Sim.WORLD_SHOWN`: a new world waiting for its screens, Flow's `ScreenWait`, the one stop the Tick does not pause the tree for, `Sim.stops_picture`); `steps(key, call, own_stops)` runs through its own area's stop. Nothing in the simulation reads the tree's pause.
 - Local holds: Combat's `HitStop`, `Actors.hold`/`spend_hold`, `Projectiles.freeze_shot`; Feel only draws them.
 - Nothing in the simulation reads the camera or knows of one.
 

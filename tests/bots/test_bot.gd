@@ -419,6 +419,31 @@ func test_a_fighter_holds_fire_with_a_teammate_in_its_line_of_fire() -> void:
 	mate.set_down(false)
 
 
+## Regression (2026-12-15, test_bot_growth.gd's seed 0x2468_ace0): four bots bunched round a run's
+## last foe each held fire for a teammate in its line and stood, so the room never cleared. A bot whose
+## shot a teammate blocks steps square to its line, away from that teammate (`step_aside`), and the
+## nearest teammate in the line is the one it steps from (`mate_blocking`).
+func test_a_fighter_with_its_shot_blocked_steps_out_of_the_line() -> void:
+	var wizard := await _fighters_in_a_run() as Actor
+	var mate := _flow.call("get_wizard", 1) as Actor
+	if wizard == null or mate == null:
+		return
+	var from: Vector2 = wizard.global_position + wizard.body_offset
+	mate.global_position = wizard.global_position + Vector2(40.0, 6.0)
+	var blocker: Vector2 = _bots[0].mate_blocking(wizard, Vector2.RIGHT, INF)
+	check(blocker.is_finite() and blocker.distance_to(from + Vector2(40.0, 6.0)) < 0.01, "the teammate ahead and below the line blocks it")
+	var aside: Vector2 = _bots[0].step_aside(wizard, Vector2.RIGHT, blocker)
+	check(is_equal_approx(aside.dot(Vector2.RIGHT), 0.0) and aside.y < 0.0, "it steps square to the line, up, away from the teammate below (%s)" % aside)
+	mate.global_position = wizard.global_position + Vector2(40.0, -6.0)
+	aside = _bots[0].step_aside(wizard, Vector2.RIGHT, _bots[0].mate_blocking(wizard, Vector2.RIGHT, INF))
+	check(aside.y > 0.0, "and down from a teammate above (%s)" % aside)
+	mate.global_position = wizard.global_position + Vector2(40.0, 0.0)
+	var straight: Vector2 = _bots[0].step_aside(wizard, Vector2.RIGHT, _bots[0].mate_blocking(wizard, Vector2.RIGHT, INF))
+	var mate_way: Vector2 = _bots[1].step_aside(mate, Vector2.LEFT, wizard.global_position + wizard.body_offset)
+	check(straight != Vector2.ZERO and is_equal_approx(straight.dot(Vector2.RIGHT), 0.0), "a teammate straight on the line: it still steps aside (%s)" % straight)
+	check(not straight.is_equal_approx(mate_way), "two bots face to face step apart, not the same way (%s, %s)" % [straight, mate_way])
+
+
 ## Holding fire drops only the staffs that hurt and stay: a dash (its cast moves the caster) still goes.
 func test_holding_fire_keeps_a_cast_that_moves_the_caster() -> void:
 	var wizard := await _fighters_in_a_run() as Actor

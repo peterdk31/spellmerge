@@ -575,11 +575,18 @@ func step(delta: float) -> void:
 	var reach: float = INF
 	if brain.target != null:
 		reach = (brain.target.global_position + _offset_of(brain.target)).distance_to(wizard.global_position + wizard.body_offset)
-	if mate_in_line(wizard, intent.aim if intent.aim != Vector2.ZERO else wizard.aim, reach):
+	var fire_aim: Vector2 = intent.aim if intent.aim != Vector2.ZERO else wizard.aim
+	var blocker: Vector2 = mate_blocking(wizard, fire_aim, reach)
+	if blocker.is_finite():
 		# Its spells hurt teammates too (everything hurts everything): it holds fire rather than shoot
 		# through one, as a person does; a cast that moves it (a dodge's dash) still goes.
 		intent.pressed_bits = held_fire(intent.pressed_bits)
 		intent.held_bits = held_fire(intent.held_bits)
+		if intent.move == Vector2.ZERO and brain.plan_staff >= 0:
+			# Standing to cast with its shot held, it steps out of the line, as a person does (found
+			# 2026-12-15: four bots bunched round a run's last foe each held fire for another and stood
+			# there for the whole run).
+			intent.move = step_aside(wizard, fire_aim, blocker)
 	var heal_aim: Vector2 = intent.aim if intent.aim != Vector2.ZERO else wizard.aim
 	if heal_aim == Vector2.ZERO or foe_in_line(wizard, heal_aim, heal_reach()):
 		# A heal heals whatever it hits, friend or foe: never one along a line a foe stands near, nor
@@ -605,19 +612,44 @@ func _report_mates(wizard: Actor, delta: float) -> void:
 ## 2026-11-20 the bots shot through each other, and their bolts did more harm to teammates than the
 ## enemies did (the losing seeds of the sweep, tests/README.md, `bots/`).
 func mate_in_line(wizard: Actor, aim: Vector2, reach: float) -> bool:
+	return mate_blocking(wizard, aim, reach).is_finite()
+
+
+## The body (its hurt circle's middle) of the nearest standing teammate in `wizard`'s line of fire
+## along `aim`, nearer than `reach` (`mate_in_line`), or INF with none.
+func mate_blocking(wizard: Actor, aim: Vector2, reach: float) -> Vector2:
 	if aim == Vector2.ZERO:
-		return false
+		return Vector2.INF
 	var way: Vector2 = aim.normalized()
 	var from: Vector2 = wizard.global_position + wizard.body_offset
+	var nearest: Vector2 = Vector2.INF
 	for seat in 4:
 		if seat == player:
 			continue
 		var mate := _flow.call("get_wizard", seat) as Actor
 		if mate == null or not mate.is_inside_tree() or mate.is_down():
 			continue
-		if _near_line(from, way, mate.global_position + mate.body_offset, reach, MATE_CLEAR):
-			return true
-	return false
+		var body: Vector2 = mate.global_position + mate.body_offset
+		if _near_line(from, way, body, reach, MATE_CLEAR) and (not nearest.is_finite() or from.distance_squared_to(body) < from.distance_squared_to(nearest)):
+			nearest = body
+	return nearest
+
+
+## The way out of its line of fire along `aim` when a teammate's body at `blocker` stands in it: square
+## to the line, to the side away from that teammate (one straight on the line: by its seat's
+## parity, so two bots of seats odd and even face to face part two ways), unit length.
+func step_aside(wizard: Actor, aim: Vector2, blocker: Vector2) -> Vector2:
+	var way: Vector2 = aim.normalized()
+	var side: float = way.cross(blocker - (wizard.global_position + wizard.body_offset))
+	# Square to the line, away from a teammate on the side a positive cross names.
+	var away: Vector2 = Vector2(way.y, -way.x)
+	if absf(side) < 0.5:
+		# Straight on the line: the side by the world's (down, or right on a line straight down) and
+		# its seat, so two bots face to face part two ways.
+		if away.y < 0.0 or (away.y == 0.0 and away.x < 0.0):
+			away = -away
+		return away if player % 2 == 0 else -away
+	return away if side > 0.0 else -away
 
 
 ## True when a foe's body (an open actor of another team than `wizard`'s, standing, dying or

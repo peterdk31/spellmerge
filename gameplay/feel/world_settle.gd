@@ -33,23 +33,31 @@ const SETTLE_BUDGET_USEC: int = 40000
 ## How long it settles at most (ms, by the clock): then it says it is done whatever waits (the HUD's
 ## screen holds for it as long at most, `LoadingScreen.SETTLE_MOST`), and the budget is the cheap one.
 const MOST_MSEC: int = 3000
+## How near a world's build a cover's word (a load started or ended, a departure's cover wanted or
+## not) must be for the world to count as covered (ms): a load cancelled long before does not.
+const COVER_MSEC: int = 1000
 
 var events: EventsScript = null
 ## True from a world's build until its looks near the picture are drawn (`view_settling_changed`).
 var settling: bool = false
-## True while the loading screen is wanted over the picture (a load, a departure's cover), or until
-## the next world built after it settles: the laid looks may spend SETTLE_BUDGET_USEC.
+## True when this world was built under the loading screen (a load's or a departure's cover told
+## within COVER_MSEC of its build, either side): the laid looks may spend SETTLE_BUDGET_USEC.
 var covered: bool = false
-## Frames stepped since the world was built, and when it was (ms).
+## Frames stepped with a picture since the world was built, when it was built, and when a cover was
+## last told (ms; -1: never).
 var frames: int = 0
+## True when the last world was let go at MOST_MSEC, not settled (tests read it).
+var gave_up: bool = false
 var _began: int = 0
+var _cover_at: int = -1
 
 
 func hear() -> void:
 	if events == null:
 		return
 	ViewLater.hear(events.room_built, _on_room_built)
-	ViewLater.hear(events.loading_started, _on_loading_started)
+	ViewLater.hear(events.loading_started, _on_cover)
+	ViewLater.hear(events.loading_finished, _on_cover)
 	ViewLater.hear(events.run_departure_changed, _on_departure_changed)
 
 
@@ -58,19 +66,19 @@ func _on_room_built(_room_id: StringName, number: int, _layout_root: Node) -> vo
 		begin()
 
 
-func _on_loading_started() -> void:
-	covered = true
+func _on_cover() -> void:
+	_cover_at = Time.get_ticks_msec()
 
 
-func _on_departure_changed(departing: bool) -> void:
-	if departing:
-		covered = true
+func _on_departure_changed(_departing: bool) -> void:
+	_on_cover()
 
 
 ## A new world was built: settling until its looks near the picture are drawn (said again even while
 ## the last one settles: a screen up for this one may have dropped that).
 func begin() -> void:
 	frames = 0
+	gave_up = false
 	_began = Time.get_ticks_msec()
 	settling = false
 	_tell(true)
@@ -82,12 +90,15 @@ func step(looks: LaidLooksScript, picture: Rect2) -> void:
 	if not settling:
 		looks.budget_usec = LaidLooksScript.BUDGET_USEC
 		return
-	frames += 1
+	covered = _cover_at >= 0 and absi(_cover_at - _began) <= COVER_MSEC
 	looks.budget_usec = SETTLE_BUDGET_USEC if covered else LaidLooksScript.BUDGET_USEC
-	if frames < MIN_FRAMES:
+	var late: bool = Time.get_ticks_msec() - _began >= MOST_MSEC
+	# Counted only with a picture: a camera placed a few frames late is still waited for.
+	if picture.has_area():
+		frames += 1
+	if not late and (frames < MIN_FRAMES or looks.waiting_in(LaidLooksScript.ready_box(picture)) > 0 or looks.ready_waiting() > 0):
 		return
-	if Time.get_ticks_msec() - _began < MOST_MSEC and picture.has_area() and (looks.waiting_in(LaidLooksScript.ready_box(picture)) > 0 or looks.ready_waiting() > 0):
-		return
+	gave_up = late
 	covered = false
 	looks.budget_usec = LaidLooksScript.BUDGET_USEC
 	_tell(false)

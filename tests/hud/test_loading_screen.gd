@@ -206,3 +206,12 @@ func test_it_is_held_for_a_worlds_looks_settle_most_at_most() -> void:
 		frames += 1
 	check(not _screen.is_up(), "let go at last")
 	check_equal(frames, roundi(ScreenScript.SETTLE_MOST / 0.1), "after SETTLE_MOST seconds")
+
+
+func test_a_loads_bar_does_not_show_over_a_later_departure() -> void:
+	_bus.loading_started.emit()
+	_tops(ScreenScript.COVER_FRAMES)
+	_bus.loading_finished.emit()
+	_tops(ScreenScript.COVER_FRAMES)
+	check(not _screen.visible, "gone up")
+	check(not (_screen.get(&"_bar") as Control).visible, "its bar hidden with it")

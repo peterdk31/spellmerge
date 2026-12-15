@@ -355,4 +355,3 @@ func _run(job: Callable) -> void:
 	if job.is_valid():
 		job.call()
 	done += 1
-

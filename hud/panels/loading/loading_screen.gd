@@ -167,6 +167,7 @@ func advance(delta: float = STEP_SECONDS) -> void:
 	_place()
 	if _frame == 0 and not is_up():
 		visible = false
+		_bar.visible = false
 		set_process(false)
 
 

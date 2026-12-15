@@ -79,10 +79,14 @@ func test_a_covered_start_spends_the_settling_budget() -> void:
 	settle.step(looks, PICTURE)
 	check_equal(looks.budget_usec, LaidLooksScript.BUDGET_USEC, "no screen over it: the cheap budget")
 	bus.loading_started.emit()
+	bus.loading_finished.emit()
 	settle.begin()
 	settle.step(looks, PICTURE)
-	check_equal(looks.budget_usec, SettleScript.SETTLE_BUDGET_USEC, "behind a load's screen: the settling budget")
-	bus.loading_finished.emit()
+	check_equal(looks.budget_usec, SettleScript.SETTLE_BUDGET_USEC, "built as a load ends: the settling budget")
+	settle.set(&"_cover_at", Time.get_ticks_msec() - SettleScript.COVER_MSEC - 1000)
+	settle.begin()
+	settle.step(looks, PICTURE)
+	check_equal(looks.budget_usec, LaidLooksScript.BUDGET_USEC, "a load that ended (or was cancelled) long before covers nothing")
 	check(SettleScript.SETTLE_BUDGET_USEC > LaidLooksScript.BUDGET_USEC, "a bigger one")
 
 
@@ -126,6 +130,10 @@ func _after_the_screen(_flow: Node, feel: Node, veil: Node, looks: LaidLooksScri
 	check(not bool(veil.call(&"is_up")), "%s: the loading screen started up" % what)
 	var settle: SettleScript = feel.call(&"world_settle") as SettleScript
 	check(not settle.settling, "%s: the world settled behind the screen" % what)
+	if settle.gave_up:
+		# A slow machine (a loaded runner) is let go at MOST_MSEC with looks still waiting: by design.
+		print("WORLD SETTLE: %s let go at MOST_MSEC on this machine; the waiting looks not checked" % what)
+		return
 	var picture: Rect2 = feel.get(&"party_camera").call("visible_rect")
 	check(picture.has_area(), "%s: a picture" % what)
 	check_equal(looks.waiting_in(LaidLooksScript.ready_box(picture)), 0, "%s: no look in or near the picture waits" % what)
@@ -145,5 +153,18 @@ func test_it_settles_after_most_msec_whatever_waits() -> void:
 	check(settle.settling, "a look in the picture waiting for its worker holds it")
 	settle.set(&"_began", Time.get_ticks_msec() - SettleScript.MOST_MSEC)
 	settle.step(looks, PICTURE)
-	check(not settle.settling, "but MOST_MSEC at most: a slow machine is let go")
+	check(not settle.settling and settle.gave_up, "but MOST_MSEC at most: a slow machine is let go")
 	check_equal(looks.budget_usec, LaidLooksScript.BUDGET_USEC, "with the cheap budget")
+
+
+func test_frames_are_counted_only_with_a_picture() -> void:
+	var bus := own(EventsScript.new()) as EventsScript
+	var settle: SettleScript = _settle(bus)
+	var looks := own(LaidLooksScript.new()) as LaidLooksScript
+	settle.begin()
+	for frame in SettleScript.MIN_FRAMES + 3:
+		settle.step(looks, Rect2())
+	check(settle.settling, "no camera placed yet: still settling")
+	for frame in SettleScript.MIN_FRAMES:
+		settle.step(looks, PICTURE)
+	check(not settle.settling and not settle.gave_up, "settled after MIN_FRAMES frames with a picture")

@@ -78,7 +78,8 @@ func _initialize() -> void:
 				var how: String = "%s %s" % ["threaded" if threaded else "one thread", held_by]
 				print("BENCH: game speed %s %d: %.1f fps, %.1f ticks a second (%.0f%% of real time)" % [how, fps, drawn, ticks, 100.0 * share])
 				# A slow frame draws under its rate (the frame's own work on top): judged by the rate drawn.
-				if drawn >= float(KEEPS_FROM) and share < FULL_SPEED:
+				# Half a frame's leeway: a rate held at 20 draws 19.9 or so, and is still judged.
+				if drawn >= float(KEEPS_FROM) - 0.5 and share < FULL_SPEED:
 					print("BENCH FAILED: game speed %s at %.1f fps: %.0f%% of real time, under %.0f%%" % [how, drawn, 100.0 * share, 100.0 * FULL_SPEED])
 					failed += 1
 	slow.usec = 0

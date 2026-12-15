@@ -151,16 +151,22 @@ static func row_cells(summary: Dictionary) -> PackedStringArray:
 
 
 ## The note under the table when a row played slower than real time (its Speed under FULL_SPEED),
-## else "" (the owner's question of 2026-12-15: the web's 2 and 4 player rows looked like slow
+## else none (the owner's question of 2026-12-15: the web's 2 and 4 player rows looked like slow
 ## motion). The benchmark is on the fixed clock (fixed_steps.gd, the owner's decision of 2026-11-21:
 ## one tick a drawn frame, so every run plays the same), so a row drawn under 60 fps plays its fights
 ## slower; the game itself runs the ticks real time asks for, down to 20 fps
 ## (`max_physics_steps_per_frame`, tests/benchmark/game_speed.gd).
-static func speed_note(summaries: Array[Dictionary]) -> String:
+## Lines short enough for the results screen, whose labels do not wrap.
+static func speed_note(summaries: Array[Dictionary]) -> PackedStringArray:
 	for summary in summaries:
 		if float(summary.get("game_speed", 1.0)) < FULL_SPEED:
-			return "Note: Speed is the game's time a second of real time. The benchmark plays one tick a drawn frame, so every run is the same; under 60 fps its fights play slower than real time. In play the game keeps real time down to 20 fps."
-	return ""
+			return PackedStringArray([
+				"Note: Speed is the game's time a second of real time.",
+				"The benchmark plays one tick a drawn frame, so every run is the same:",
+				"drawn slower than the tick rate, its fights play slower than real time.",
+				"In play the game keeps real time down to 20 fps.",
+			])
+	return PackedStringArray()
 
 
 ## The whole table as text: the machine's facts, a header and a row a scenario (tab separated, so
@@ -183,9 +189,7 @@ func _finished(failed: Array[String]) -> void:
 	var notes := PackedStringArray()
 	for summary in summaries:
 		summary["effects"] = effects_drawn.get(String(summary.get("label", "")), "")
-	var slower: String = speed_note(summaries)
-	if not slower.is_empty():
-		notes.append(slower)
+	notes.append_array(speed_note(summaries))
 	for reason in failed:
 		notes.append("Note: " + reason)
 	var text: String = table_text(facts, summaries, notes)

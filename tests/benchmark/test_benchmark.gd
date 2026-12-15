@@ -53,11 +53,13 @@ func test_a_row_has_a_cell_a_column() -> void:
 ## time, and the table says so; the game's own clock is tests/benchmark/game_speed.gd's.
 func test_a_row_slower_than_real_time_is_explained_under_the_table() -> void:
 	var full: Array[Dictionary] = [{"label": "1p near", "game_speed": 1.0}, {"label": "2p apart", "game_speed": 0.97}]
-	check_equal(BenchmarkScript.speed_note(full), "", "no note while every row keeps real time")
+	check(BenchmarkScript.speed_note(full).is_empty(), "no note while every row keeps real time")
 	var slow: Array[Dictionary] = [{"label": "1p near", "game_speed": 1.0}, {"label": "4p apart", "game_speed": 0.5}]
-	var note: String = BenchmarkScript.speed_note(slow)
+	var note: String = "\n".join(BenchmarkScript.speed_note(slow))
 	check(note.begins_with("Note: Speed"), "a row at half speed is explained: %s" % note)
 	check(note.contains("one tick a drawn frame"), "the note names the fixed clock")
+	for line in BenchmarkScript.speed_note(slow):
+		check(line.length() <= 80, "a line the results screen shows unwrapped: %s" % line)
 
 
 ## A drawn frame's ticks over real time: the fixed clock's speed is the frame rate over the tick rate.

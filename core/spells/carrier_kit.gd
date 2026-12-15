@@ -291,7 +291,7 @@ func zap(spell: CompiledSpell, tag: int, at: Vector2, aim: Vector2, chain: int, 
 
 ## True while zaps this step have room under `SpellLimits.MAX_ZAPS_PER_STEP`.
 func zap_room() -> bool:
-	return _rt._zaps_used < SpellLimits.MAX_ZAPS_PER_STEP
+	return _rt._zaps_used < SpellLimits.max_zaps_per_step()
 
 
 ## A harmless spark of `spell` with `tag`: a zap's look from `at` along `way`, `length` pixels long.

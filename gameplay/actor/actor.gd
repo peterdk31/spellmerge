@@ -193,7 +193,7 @@ var looks_asked: Signal:
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting", &"_join_order", &"_joins"]
+const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_play_parent_xforms", &"play_parent_asks", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting", &"_join_order", &"_joins"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_back", &"write_back_views", &"swap_views", &"_take_into", &"retake_view_shape", &"_mark_node_moved", &"_asleep_takes", &"_taken_place", &"_taken_health", &"_under_body", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
@@ -813,8 +813,53 @@ func _parent_xform() -> Transform2D:
 func parent_xform_now() -> Transform2D:
 	if _entered_early:
 		var joining := (_play_parent if is_instance_valid(_play_parent) else null) as CanvasItem
-		return TickThread.ask_main(_xform_of.bind(joining)) if joining != null else Transform2D.IDENTITY
+		if joining == null:
+			return Transform2D.IDENTITY
+		if TickThread.in_steps():
+			# On the tick's own thread: the parent's transform as the last close kept it, else asked of
+			# the main thread once and kept from then on (`_play_parent_xforms`).
+			if _play_parent_xforms.has(joining):
+				return _play_parent_xforms[joining]
+			play_parent_asks += 1
+			var asked: Transform2D = TickThread.ask_main(_xform_of.bind(joining))
+			_play_parent_xforms[joining] = asked
+			return asked
+		return _xform_of(joining)
 	return _xform_of(get_parent() as CanvasItem)
+
+
+## The play parents' global transforms the tick's own thread has asked for (`parent_xform_now`), by
+## the parent node (DERIVED: a cache, never state), each taken again at every close (`keep_play_parents`). A parent (a room,
+## the world) is moved only on the main thread between ticks, so the transform kept at the last close
+## is what an ask of the main thread would answer in the steps, without the wait: each ask waits for
+## the main thread to reach its wait, a drawn frame (found 2026-12-14: a fight room's first wave stood
+## six bodies, six frames of the tick's thread parked; 1.2 s at the benchmark's frame on this machine).
+static var _play_parent_xforms: Dictionary = {}
+## How many play parents the tick's thread had to ask the main thread for, since the process began (a
+## test's count: none, when every parent was kept before its first body).
+static var play_parent_asks: int = 0
+
+
+## `parent` is kept as a play parent from now on (`_play_parent_xforms`): its transform as its node has
+## it now. Only in the tree (out of it nothing is kept, and a body entering under it asks): on the main
+## thread, between ticks or inside the one wait; Flow's world as it is shown.
+static func keep_play_parent(parent: CanvasItem) -> void:
+	if parent != null and parent.is_inside_tree():
+		_play_parent_xforms[parent] = parent.get_global_transform()
+
+
+## Every kept play parent's transform taken again (the Tick's close, on the main thread with the
+## tick's thread parked: after the tree's changes and the layings); one freed is forgotten, one out of
+## the tree kept as it was (it is taken again once it is in). Nothing while none was asked for.
+static func keep_play_parents() -> void:
+	if _play_parent_xforms.is_empty():
+		return
+	for key: Variant in _play_parent_xforms.keys():
+		var item := key as CanvasItem if is_instance_valid(key) else null
+		if item == null:
+			_play_parent_xforms.erase(key)
+		elif item.is_inside_tree():
+			_play_parent_xforms[item] = item.get_global_transform()
 
 
 ## `item`'s global transform as its node has it (the identity for none): the main thread's to read.

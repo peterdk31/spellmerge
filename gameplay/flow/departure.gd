@@ -24,6 +24,9 @@ const TICKS: int = 12
 ## the screen to black in whole-pixel steps (hud/panels/loading/departure_dark.gd), the hub still on
 ## screen and stepping. Counted in ticks as the rest, so the run starts on the same tick everywhere.
 const RISE_TICKS: int = 60
+## TICKS and RISE_TICKS are tuned at 60 ticks a second; a run at another rate counts the same seconds
+## (`Tick.at_rate`).
+const TickScript := preload("res://core/sim/tick.gd")
 
 ## The seat it is for (-1: none under way), where to, and the ticks left.
 var seat: int = -1
@@ -53,17 +56,17 @@ func begin(for_seat: int, where: To, victory: bool = false) -> bool:
 
 ## Ticks from the decision to the next world for a departure to `where`: a run's rises first.
 static func ticks_to(where: To) -> int:
-	return TICKS + (RISE_TICKS if where == To.RUN else 0)
+	return TickScript.at_rate(TICKS) + (TickScript.at_rate(RISE_TICKS) if where == To.RUN else 0)
 
 
 ## True while a departure is under way and the party still rises (a run's first RISE_TICKS).
 func is_rising() -> bool:
-	return is_under_way() and left > TICKS
+	return is_under_way() and left > TickScript.at_rate(TICKS)
 
 
 ## True while a departure is under way and past its rise: the HUD's cover is over the game.
 func covers() -> bool:
-	return is_under_way() and left <= TICKS
+	return is_under_way() and left <= TickScript.at_rate(TICKS)
 
 
 ## One tick of it: true on the tick it is due. The caller then reads `to` and ends it with `take`.

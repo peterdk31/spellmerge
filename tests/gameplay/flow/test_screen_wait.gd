@@ -50,6 +50,24 @@ func test_a_seat_whose_wizard_left_is_not_waited_for() -> void:
 	check(not game.is_stopped(), "the game goes")
 
 
+## It can never hang: a seat whose machine never says holds the world QUIET_MOST ticks at most (the
+## game's own count, the same on every machine), then it goes and says it gave up.
+func test_a_seat_that_never_says_is_let_go_after_quiet_most_ticks() -> void:
+	var bus := own(EventsScript.new()) as EventsScript
+	var wait: ScreenWait = _wait(bus)
+	var game := Sim.new()
+	game.rules.screen_waits = 1
+	wait.begin(0b11, game)
+	var most: int = TickScript.at_rate(ScreenWait.QUIET_MOST)
+	for tick in most - 2:
+		wait.watch(0b11, game)
+	check(not wait.shown(0, 0b11, game), "seat 0 says so late: its count starts again")
+	for tick in most - 1:
+		check(not wait.watch(0b11, game), "seat 1 still waited for")
+	check(wait.watch(0b11, game), "QUIET_MOST ticks with no word: it goes")
+	check(wait.gave_up and not game.is_stopped(), "given up, the game goes")
+
+
 func test_with_the_rule_off_nothing_waits() -> void:
 	var bus := own(EventsScript.new()) as EventsScript
 	var wait: ScreenWait = _wait(bus)

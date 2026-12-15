@@ -1541,7 +1541,7 @@ func step(real_delta: float) -> void:
 		# A dark picture (a far move's fade) waits for its looks' workers, and stays dark until done.
 		_laid_looks.hidden = _view_fades != null and _view_fades.hides(seats_here, split_screen != null and split_screen.camera.views.count > 0)
 		_laid_looks.step(picture)
-		_world_settle.step(_laid_looks, picture)
+		_world_settle.step(_laid_looks, picture, real_delta)
 		if _view_fades != null:
 			_view_fades.looks_waiting = _laid_looks.hidden and _laid_looks.waiting_shown(picture)
 	var table_now: ActorsScript = _actor_table()

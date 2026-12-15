@@ -14,9 +14,18 @@ extends RefCounted
 ##   through its stop: a seat whose wizard left is not waited for), or with the run (`clear`): the
 ##   stop is let go and `world_waiting_changed(false)` goes out. Never on this machine's own loading:
 ##   only commands and the game's own state move it, so peers stay in step.
+## - **It can never hang** (the owner, 2026-12-15): a seat whose machine never says (a guest whose line
+##   dropped before its wizard left, a bot's seat in a run a person plays) would hold everyone, so when
+##   no seat has said so for QUIET_MOST ticks (counted in `watch`, the game's own state, so every
+##   machine lets go on the same tick) it lets go and logs it (`gave_up`).
 ## - **A snapshot** saves and restores its members; `rebuild_derived` tells the HUD again.
 
 const EventsScript := preload("res://core/events/events.gd")
+const TickScript := preload("res://core/sim/tick.gd")
+
+## Ticks (at 60 a second; `Tick.at_rate`) with no seat telling before it lets go: a minute, past any
+## machine's settling that still makes progress (the web's software drawing took 23 s).
+const QUIET_MOST: int = 3600
 
 ## Not state: the bus (set by Flow).
 const DERIVED: Array[StringName] = [&"events"]
@@ -27,6 +36,9 @@ var events: EventsScript = null
 var waiting: bool = false
 ## The seats still waited for, a bit each.
 var seats: int = 0
+## Ticks since it began or a seat last said so, and whether it last let go by QUIET_MOST.
+var quiet: int = 0
+var gave_up: bool = false
 
 
 ## The run's world was made for the seats `wizards` (a bit each), on `game` (the run's sim: its
@@ -36,6 +48,8 @@ func begin(wizards: int, game: Sim) -> bool:
 		return false
 	seats = wizards
 	waiting = true
+	quiet = 0
+	gave_up = false
 	game.stop(Sim.WORLD_SHOWN)
 	_tell()
 	return true
@@ -47,13 +61,23 @@ func shown(seat: int, wizards: int, game: Sim) -> bool:
 	if not waiting or seat < 0 or seat >= 31:
 		return false
 	seats &= ~(1 << seat)
-	return watch(wizards, game)
-
-
-## Ends it when no seat with a wizard (`wizards`, a bit each) is waited for. True when it ended.
-func watch(wizards: int, game: Sim) -> bool:
-	if not waiting or seats & wizards != 0:
+	quiet = 0
+	if seats & wizards != 0:
 		return false
+	return clear(game)
+
+
+## Ends it when no seat with a wizard (`wizards`, a bit each) is waited for, or none has said so for
+## QUIET_MOST ticks (Flow's step through its stop, once a tick, counts them). True when it ended.
+func watch(wizards: int, game: Sim) -> bool:
+	if not waiting:
+		return false
+	if seats & wizards != 0:
+		quiet += 1
+		if quiet < TickScript.at_rate(QUIET_MOST):
+			return false
+		push_warning("ScreenWait: no machine said its screen was drawn for %d ticks (seats waited for: %d); the world goes (gameplay/flow/screen_wait.gd)" % [quiet, seats & wizards])
+		gave_up = true
 	return clear(game)
 
 

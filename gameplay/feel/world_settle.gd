@@ -22,7 +22,9 @@ extends RefCounted
 ##
 ## **No time cap** (the owner, 2026-12-15: "the screen holds until everything near the view is ready,
 ## however long it takes"): it settles only when the looks are drawn. One guard, so it can never hang:
-## when the looks waiting stop falling for STALL_MSEC it lets go and logs it (`gave_up`). Meanwhile it
+## when the looks waiting stand unchanged for STALL_MSEC of drawn frames (Feel's frame time, at most a
+## quarter second a frame: a hidden tab's return does not count as the wait) it lets go and logs it
+## (`gave_up`). Meanwhile it
 ## tells how far it is (`view_settle_progressed`: the looks drawn of the most that waited), which the
 ## loading screen's bar fills its last part from.
 ##
@@ -36,7 +38,7 @@ const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const MIN_FRAMES: int = 3
 ## The laid looks' budget a frame while settling under a cover (µs): the screen hides a long frame.
 const SETTLE_BUDGET_USEC: int = 40000
-## How long the looks waiting may stand without one fewer (ms, by the clock) before it lets go.
+## How long the looks waiting may stand unchanged (ms of drawn frames) before it lets go.
 const STALL_MSEC: int = 10000
 ## How near a world's build a cover's word (a load started or ended, a departure's cover wanted or
 ## not) must be for the world to count as covered (ms): a load cancelled long before does not.
@@ -53,11 +55,11 @@ var covered: bool = false
 var frames: int = 0
 ## True when the last world was let go by the guard (STALL_MSEC), not settled (tests read it).
 var gave_up: bool = false
-## The most looks that waited since the world was built, and the fewest, and when that fewest was
-## first seen (ms): the guard's.
+## The most looks that waited since the world was built (the bar's whole), the looks waiting last
+## frame, and how long (ms of drawn frames) they have stood so: the guard's.
 var most: int = 0
-var _fewest: int = 0
-var _fewest_at: int = 0
+var _last_left: int = -1
+var _still_ms: float = 0.0
 var _told_done: int = -1
 var _began: int = 0
 var _cover_at: int = -1
@@ -86,10 +88,13 @@ func _on_departure_changed(_departing: bool) -> void:
 	_on_cover()
 
 
-## A run's world waits for its screens (Flow's `ScreenWait`): the loading screen is over it.
+## A run's world waits for its screens (Flow's `ScreenWait`): the loading screen is over it, and the
+## view settles from now (so the HUD never hears the world waiting before it hears it settling).
 func _on_world_waiting(waiting: bool) -> void:
 	if waiting:
 		_on_cover()
+		if not settling:
+			begin()
 
 
 ## A new world was built: settling until its looks near the picture are drawn (said again even while
@@ -98,17 +103,17 @@ func begin() -> void:
 	frames = 0
 	gave_up = false
 	most = 0
-	_fewest = 0x7fffffff
+	_last_left = -1
+	_still_ms = 0.0
 	_told_done = -1
 	_began = Time.get_ticks_msec()
-	_fewest_at = _began
 	settling = false
 	_tell(true)
 
 
-## Once a drawn frame, after `looks` stepped for `picture` (the world shown; empty: none). The laid
-## looks' budget for the next frame is set here.
-func step(looks: LaidLooksScript, picture: Rect2) -> void:
+## Once a drawn frame of `delta` seconds (Feel's, at most a quarter second), after `looks` stepped for
+## `picture` (the world shown; empty: none). The laid looks' budget for the next frame is set here.
+func step(looks: LaidLooksScript, picture: Rect2, delta: float = 1.0 / 60.0) -> void:
 	if not settling:
 		looks.budget_usec = LaidLooksScript.BUDGET_USEC
 		return
@@ -120,18 +125,19 @@ func step(looks: LaidLooksScript, picture: Rect2) -> void:
 	var left: int = 0
 	if picture.has_area():
 		left = looks.waiting_in(LaidLooksScript.ready_box(picture)) + looks.ready_waiting()
-	var now: int = Time.get_ticks_msec()
-	if left < _fewest:
-		_fewest = left
-		_fewest_at = now
+	if left != _last_left:
+		_last_left = left
+		_still_ms = 0.0
+	else:
+		_still_ms += minf(delta, 0.25) * 1000.0
 	most = maxi(most, left)
 	_tell_progress(most - left)
-	var stalled: bool = now - _fewest_at >= STALL_MSEC
+	var stalled: bool = _still_ms >= float(STALL_MSEC)
 	if not stalled and (frames < MIN_FRAMES or left > 0):
 		return
-	if stalled and left > 0:
-		push_warning("WorldSettle: %d looks near the picture stood undrawn for %d s; the loading screen lets go of them (gameplay/feel/world_settle.gd)" % [left, STALL_MSEC / 1000])
-	gave_up = stalled and left > 0
+	if stalled and (left > 0 or frames < MIN_FRAMES):
+		push_warning("WorldSettle: %s for %d s; the loading screen lets go (gameplay/feel/world_settle.gd)" % ["%d looks near the picture stood undrawn" % left if left > 0 else "no picture", STALL_MSEC / 1000])
+	gave_up = stalled and (left > 0 or frames < MIN_FRAMES)
 	covered = false
 	looks.budget_usec = LaidLooksScript.BUDGET_USEC
 	_tell(false)

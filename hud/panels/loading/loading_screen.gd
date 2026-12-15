@@ -184,12 +184,13 @@ func _on_settle_progressed(done: int, total: int) -> void:
 
 ## The run's world waits for this machine's screen (true) or goes (false).
 func _on_world_waiting_changed(waiting: bool) -> void:
-	_world_waiting = waiting
-	_told_shown = false
-	if waiting:
+	if waiting and not _world_waiting:
+		# A new wait (told again after a snapshot, it is the same one: told drawn once).
+		_told_shown = false
 		_load_part = 1.0
 		if not visible:
 			_filled = LOAD_SHARE
+	_world_waiting = waiting
 	_want_changed()
 
 

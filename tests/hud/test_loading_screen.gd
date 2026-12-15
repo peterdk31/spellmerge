@@ -270,3 +270,16 @@ func test_a_loads_bar_does_not_show_over_a_later_departure() -> void:
 	_tops(ScreenScript.COVER_FRAMES)
 	check(not _screen.visible, "gone up")
 	check(not (_screen.get(&"_bar") as Control).visible, "its bar hidden with it")
+
+
+## A snapshot restored tells the wait again: the same wait, told drawn once only.
+func test_a_wait_told_again_is_not_told_drawn_twice() -> void:
+	var told: Array[int] = []
+	_bus.world_shown_requested.connect(func(seat: int) -> void: told.append(seat))
+	_screen.seats_here = func() -> int: return 1
+	_bus.world_waiting_changed.emit(true)
+	_tops(ScreenScript.COVER_FRAMES + 1)
+	check_equal(told, [0] as Array[int], "told once")
+	_bus.world_waiting_changed.emit(true)
+	_tops(3)
+	check_equal(told, [0] as Array[int], "told again by a snapshot: not sent again")

@@ -167,18 +167,53 @@ func test_it_waits_while_looks_come_and_lets_go_only_when_they_stop() -> void:
 		settle.step(looks, PICTURE)
 	check(settle.settling, "two looks waiting hold it")
 	check_equal(progress.back(), Vector2i(0, 2), "none of two drawn")
-	# Long past any old cap, but a look came since: it waits on.
-	settle.set(&"_began", Time.get_ticks_msec() - 60000)
-	settle.set(&"_fewest_at", Time.get_ticks_msec() - SettleScript.STALL_MSEC + 1000)
+	# Long past any old cap, but the looks waiting change now and then: it waits on.
+	var still_frames: int = int(float(SettleScript.STALL_MSEC) / 250.0)
+	for frame in still_frames - 1:
+		looks.step(PICTURE)
+		settle.step(looks, PICTURE, 0.25)
+	check(settle.settling, "just short of STALL_MSEC unchanged: still waiting")
 	ready[1] = true
 	looks.step(PICTURE)
-	settle.step(looks, PICTURE)
+	settle.step(looks, PICTURE, 0.25)
 	check(settle.settling, "a look drawn: still waiting for the other, however long it has been")
 	check_equal(progress.back(), Vector2i(1, 2), "one of two drawn")
-	settle.set(&"_fewest_at", Time.get_ticks_msec() - SettleScript.STALL_MSEC)
+	for frame in still_frames - 2:
+		looks.step(PICTURE)
+		settle.step(looks, PICTURE, 0.25)
+	check(settle.settling, "the clock started again at the change")
+	settle.step(looks, PICTURE, 10.0)
+	check(settle.settling, "a long frame (a hidden tab come back) counts a quarter second at most")
 	looks.step(PICTURE)
-	settle.step(looks, PICTURE)
-	check(not settle.settling and settle.gave_up, "none came for STALL_MSEC: let go, by the guard")
+	settle.step(looks, PICTURE, 0.25)
+	check(not settle.settling and settle.gave_up, "unchanged for STALL_MSEC of frames: let go, by the guard")
+
+
+## Looks handed over late (none at first, then many) and drawn steadily never trip the guard.
+func test_looks_coming_late_and_draining_are_waited_for() -> void:
+	var bus := own(EventsScript.new()) as EventsScript
+	var settle: SettleScript = _settle(bus)
+	var looks := own(LaidLooksScript.new()) as LaidLooksScript
+	settle.begin()
+	for frame in 30:
+		settle.step(looks, PICTURE, 0.25)
+	check(settle.settling == false or settle.frames >= SettleScript.MIN_FRAMES, "nothing waiting: it may settle")
+	settle.begin()
+	var ready: Array[bool] = []
+	for k in 60:
+		ready.append(false)
+		var at: int = k
+		looks.want(Rect2(100.0, 0.0, 50.0, 50.0), func() -> void: pass, func() -> bool: return ready[at])
+	looks.hidden = true
+	for frame in 60:
+		ready[frame] = frame % 2 == 0 or ready[frame]
+		if frame > 0:
+			ready[frame - 1] = true
+		looks.step(PICTURE)
+		settle.step(looks, PICTURE, 0.25)
+		if not settle.settling:
+			break
+	check(not settle.gave_up, "drained over 15 s of frames, never stalled: not given up")
 
 
 func test_frames_are_counted_only_with_a_picture() -> void:

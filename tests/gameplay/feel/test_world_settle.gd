@@ -4,8 +4,9 @@ extends "res://tests/support/suite.gd"
 ## settling (`view_settling_changed`) until MIN_FRAMES frames are drawn, no laid look waits in or near
 ## the picture and none the game's thread could do waits; a covered start spends the
 ## settling budget a frame. And on the real game: once the loading screen starts up after Play, the
-## world has settled (before the screen's SETTLE_MOST), nothing in or near the picture waits, and
-## little the game's thread could do is left (a worker's drawing may come ready since).
+## world has settled behind it and nothing in or near the picture waits; and as it settled, nothing the
+## game's thread could do was left (read then, as the screen decides: a worker's drawing may come ready
+## in any frame after, a few or many by the machine's load, and is put on on the cheap budget).
 
 const SettleScript := preload("res://gameplay/feel/world_settle.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
@@ -14,6 +15,8 @@ const EventsScript := preload("res://core/events/events.gd")
 const PICTURE := Rect2(0.0, 0.0, 640.0, 360.0)
 
 var _told: Array[bool] = []
+## The laid looks the game's thread could do as the real game's view last settled (-1: not yet).
+var _ready_as_settled: int = -1
 
 
 func _settle(bus: EventsScript) -> SettleScript:
@@ -109,6 +112,11 @@ func test_after_the_loading_screen_nothing_near_the_picture_waits() -> void:
 	SessionRules.machine().screen_waits = 1
 	var looks: LaidLooksScript = feel.call(&"laid_looks") as LaidLooksScript
 	var events: EventBus = EventBus.of(root)
+	# Read as the view settles (Feel's frame, the screen's decision), not frames later at the check.
+	var on_settled := func(now: bool) -> void:
+		if not now:
+			_ready_as_settled = looks.ready_waiting()
+	events.view_settling_changed.connect(on_settled)
 	events.hub_requested.emit(0)
 	await _after_the_screen(flow, feel, veil, looks, "the hub")
 	flow.call(&"_settle_tick")
@@ -117,11 +125,13 @@ func test_after_the_loading_screen_nothing_near_the_picture_waits() -> void:
 	await _after_the_screen(flow, feel, veil, looks, "a run from the stone")
 	flow.call(&"stop_run")
 	flow.set(&"loading_enabled", was_loading)
+	events.view_settling_changed.disconnect(on_settled)
 
 
 
 func _after_the_screen(_flow: Node, feel: Node, veil: Node, looks: LaidLooksScript, what: String) -> void:
 	var frames: int = 0
+	_ready_as_settled = -1
 	while not bool(veil.call(&"is_up")) and frames < 600:
 		await process_frame
 		frames += 1
@@ -145,8 +155,9 @@ func _after_the_screen(_flow: Node, feel: Node, veil: Node, looks: LaidLooksScri
 	var picture: Rect2 = feel.get(&"party_camera").call("visible_rect")
 	check(picture.has_area(), "%s: a picture" % what)
 	check_equal(looks.waiting_in(LaidLooksScript.ready_box(picture)), 0, "%s: no look in or near the picture waits" % what)
-	# A ground drawn on a worker may come ready since (then put on, on the cheap budget): at most a few.
-	check(looks.ready_waiting() <= 2, "%s: no look the game's thread could draw is left" % what)
+	# Counted as it settled: a ground drawn on a worker comes ready since in any frame (more of them the
+	# busier the machine), then put on on the cheap budget, so a count now measures the machine's speed.
+	check_equal(_ready_as_settled, 0, "%s: no look the game's thread could draw was left as it settled" % what)
 
 
 ## No time cap (the owner, 2026-12-15): it waits as long as the looks keep coming, and lets go (and says

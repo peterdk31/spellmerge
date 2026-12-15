@@ -20,7 +20,8 @@ extends ColorRect
 ## A run's world waiting for its screens (Flow's `ScreenWait`, `world_waiting_changed`; the owner,
 ## 2026-12-15: "the run starts when the screen goes") holds it down too, bringing it down if it was not:
 ## once it is down and this machine's view has settled, it sends `world_shown_requested` for each seat
-## played here (`seats_here`), and it goes up when the world goes (`world_waiting_changed` false).
+## its screen speaks for (`Frames.screen_seats`: the seats played here, its bots' when no device plays
+## one), and it goes up when the world goes (`world_waiting_changed` false).
 ## **The bar** fills as one: its first LOAD_SHARE from the load's units (`loading_progressed`; a
 ## departure's at once as its world stands), its last part as the waiting looks drain
 ## (`view_settle_progressed`), the bar drawn easing toward that (FILL_SPEED), never jumping.
@@ -64,7 +65,8 @@ var _told_shown: bool = false
 var _load_part: float = 0.0
 var _settle_part: float = 0.0
 var _filled: float = 0.0
-## The seats this machine plays, a bit each (the frames service's `seats_here`; a test's own).
+## The seats this machine's screen speaks for, a bit each (the frames service's `screen_seats`; a
+## test's own).
 var seats_here: Callable = Callable()
 ## How far down it is, in frames (0: up and hidden, COVER_FRAMES: covering everything).
 var _frame: int = 0
@@ -118,7 +120,7 @@ func _ready() -> void:
 		ViewLater.hear(events.view_settle_progressed, _on_settle_progressed)
 		ViewLater.hear(events.world_waiting_changed, _on_world_waiting_changed)
 	if not seats_here.is_valid():
-		seats_here = _frames_seats_here
+		seats_here = _frames_screen_seats
 
 
 func _process(delta: float) -> void:
@@ -278,9 +280,9 @@ func _tell_shown() -> void:
 			events.world_shown_requested.emit(seat)
 
 
-func _frames_seats_here() -> int:
+func _frames_screen_seats() -> int:
 	var frames: Node = get_node_or_null(^"/root/Frames") if is_inside_tree() else null
-	return int(frames.call(&"seats_here")) if frames != null and frames.has_method(&"seats_here") else 0
+	return int(frames.call(&"screen_seats")) if frames != null and frames.has_method(&"screen_seats") else 0
 
 
 ## Where it stands for `_frame`: eased, by whole pixels, from just above the screen to over it.

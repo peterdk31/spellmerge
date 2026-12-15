@@ -195,7 +195,7 @@ var looks_asked: Signal:
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
 const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_play_parent_xforms", &"play_parent_asks", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting", &"_join_order", &"_joins"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
-const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_back", &"write_back_views", &"swap_views", &"_take_into", &"retake_view_shape", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
+const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_back", &"write_back_views", &"swap_views", &"_take_into", &"retake_view_shape", &"_mark_node_moved", &"_asleep_takes", &"_taken_place", &"_taken_health", &"_under_body", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
@@ -397,6 +397,16 @@ var seen: BodyView = BodyView.new(self)
 ## steps' end (`write_back_views`) while the frame reads `seen`, and the close swaps the two, so the
 ## main thread copies nothing of the bodies. Unused otherwise.
 var seen_back: BodyView = BodyView.new(self)
+## How many takes in a row its view rows had while it slept unmarked (`_count_asleep_take`): from two
+## on, both rows hold it as it is and the hand-overs pass it over (`_rows_settled`). The view's.
+var _asleep_takes: int = 0
+## The place and health its rows last took (`_count_asleep_take`): a sleeping body's rows are taken
+## again when either is not that (`_rows_settled`). The view's.
+var _taken_place: Vector2 = Vector2.INF
+var _taken_health: float = NAN
+## True when its parent is a body (a carried or attached one): `show_places` walks it every tick, its
+## parent's transform being put in the same close (the transform notification would come a frame late).
+var _under_body: bool = false
 ## Its view row's cold part is to be taken at the next hand-over (`BodyView.take_changed`, perf plan
 ## T4-11i2): set by whatever writes what that part holds, as it writes it (`write_row`, which every
 ## change of its size, hand, spawn, fall, down or death calls; `Footprint.set_solid`; a possession's
@@ -923,11 +933,18 @@ static func show_places(table: ActorsScript, ids: PackedInt32Array, count: int) 
 	var places: PackedVector2Array = table.places
 	var shown: PackedVector2Array = table.shown
 	var xforms: Array[Transform2D] = table.parent_xforms
+	var asleep: PackedByteArray = table.asleep
+	var moved: PackedByteArray = table.node_moved
 	var past: int = 0
 	if _stops_ticked > 0:
 		_hand_stops(nodes, ids, count)
 	for i in count:
 		var at: int = ids[i]
+		# An asleep body (its place sleeps: nothing steps or moves it) whose row is where its node was
+		# put, and whose node was not moved since (`node_moved`, its transform's notification): as it
+		# was, nothing to put or read (the still bodies pass, 2026-12-14). Every other body as before.
+		if asleep[at] != 0 and moved[at] == 0 and places[at] == shown[at]:
+			continue
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
 		if body == null:
 			continue
@@ -938,6 +955,8 @@ static func show_places(table: ActorsScript, ids: PackedInt32Array, count: int) 
 			body.global_position = places[at]
 			now = body.global_position
 		shown[at] = now
+		# A body under a body is walked again next tick: its parent may be put in this very loop.
+		moved[at] = 1 if body._under_body else 0
 		xforms[at] = body.parent_xform_now()
 	return past
 
@@ -1050,13 +1069,35 @@ static func write_views(table: ActorsScript, ids: PackedInt32Array, count: int) 
 	var nodes: PackedInt64Array = table.nodes()
 	var places: PackedVector2Array = table.places
 	var velocities: PackedVector2Array = table.velocities
+	var asleep: PackedByteArray = table.asleep
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
-		if body == null:
+		if body == null or _rows_settled(body, at, asleep, places[at]):
 			continue
 		_take_into(body, body.seen, body.seen_back, places[at], velocities[at])
 		body._hand_look_time()
+
+
+## Counts the takes in a row its body sleeps unmarked (`_asleep_takes`); any other take starts it again.
+static func _count_asleep_take(body: Actor, place: Vector2) -> void:
+	body._taken_place = place
+	body._taken_health = body.health.health if body.health != null else 0.0
+	if body.actors != null and body.id != ActorsScript.NONE and body.actors.asleep[body.id] != 0 and not body.view_due:
+		body._asleep_takes += 1
+	else:
+		body._asleep_takes = 0
+
+
+## True when `body`'s rows need no take now: it sleeps with its place (nothing steps or moves it,
+## Combat counts none of its statuses down, a shot there wakes it), nothing marked it, and both rows
+## took it asleep already (`_asleep_takes`), so each holds it as it is (the still bodies pass,
+## 2026-12-14). Taken again as soon as it wakes or is marked, or its place (`place`, its row's) or its
+## health is not what its rows last took (a sleeping body set somewhere, a hit while it sleeps).
+static func _rows_settled(body: Actor, at: int, asleep: PackedByteArray, place: Vector2) -> bool:
+	if asleep[at] == 0 or body._asleep_takes < 2 or body.view_due or body.seen.pending_due or body.seen_back.pending_due:
+		return false
+	return place == body._taken_place and (body.health == null or body.health.health == body._taken_health)
 
 
 ## Row `row` of `body` takes what changed (`BodyView.take_changed`), its cold part when the body
@@ -1064,6 +1105,7 @@ static func write_views(table: ActorsScript, ids: PackedInt32Array, count: int) 
 ## (`BodyView.pending_due`): so with two rows (the threaded mode's) neither misses a mark.
 static func _take_into(body: Actor, row: BodyView, other: BodyView, place: Vector2, velocity: Vector2) -> void:
 	row.take_changed(place, velocity, body.view_due or row.pending_due)
+	_count_asleep_take(body, place)
 	row.pending_due = false
 	if body.view_due:
 		other.pending_due = true
@@ -1083,13 +1125,14 @@ static func write_back_views(table: ActorsScript, ids: PackedInt32Array, count: 
 	var nodes: PackedInt64Array = table.nodes()
 	var places: PackedVector2Array = table.places
 	var velocities: PackedVector2Array = table.velocities
+	var asleep: PackedByteArray = table.asleep
 	if written.size() < count:
 		written.resize(count)
 	var n: int = 0
 	for i in count:
 		var at: int = ids[i]
 		var body: Actor = instance_from_id(nodes[at]) as Actor if nodes[at] != 0 else null
-		if body == null:
+		if body == null or _rows_settled(body, at, asleep, places[at]):
 			continue
 		_take_into(body, body.seen_back, body.seen, places[at], velocities[at])
 		written[n] = body
@@ -1921,6 +1964,21 @@ func _take_join_place() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_POST_ENTER_TREE:
 		_resting = false
+		# Its transform's changes are told (`node_moved`): `show_places` passes over an asleep body only
+		# while its node stands where it was put.
+		set_notify_transform(true)
+		_under_body = get_parent() is Actor
+		_mark_node_moved()
+	elif what == NOTIFICATION_TRANSFORM_CHANGED:
+		# The engine tells it at its flush, in the frame: `show_places`' own writes mark too (one more
+		# walk, which writes nothing).
+		_mark_node_moved()
+
+
+## Its node moved (or entered the tree) other than by `show_places`: the next one walks it.
+func _mark_node_moved() -> void:
+	if id != ActorsScript.NONE and actors != null and id < actors.node_moved.size():
+		actors.node_moved[id] = 1
 
 
 ## Back in play from resting before something ends its play (`die`, `leave_play`: a pocket's foes
@@ -1959,6 +2017,9 @@ func follow_rest() -> void:
 ## looks shows the body as it is now (`ActorLook.sync`), with no moment played; a still body's look
 ## is never stepped, so this is how it catches up.
 func rebuild_derived() -> void:
+	# A restore: its view rows and its node are walked again whatever they held.
+	_asleep_takes = 0
+	_mark_node_moved()
 	if id != ActorsScript.NONE and actors != null:
 		# The place the snapshot gave it (`set_state_position`), which its node holds, and the
 		# velocity it gave it (`velocity`'s setter keeps `_velocity` too: a body the restore made again

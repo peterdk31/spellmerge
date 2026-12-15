@@ -74,3 +74,44 @@ func test_a_body_freed_before_the_swap_is_passed_over() -> void:
 	body.free()
 	Actor.swap_views(written, n)
 	check(other.seen == back, "the body left is swapped")
+
+
+## An asleep body's rows (the still bodies pass, 2026-12-14): passed over once both took it asleep and
+## unmarked, and taken again when its place or its health is not what they took, when it is marked
+## and when it wakes; whichever row is in front shows the body as it is.
+func test_an_asleep_bodys_rows_are_passed_over_until_it_changes() -> void:
+	var body: Actor = _creature(Vector2(100.0, 100.0))
+	var table: ActorsScript = _world.table
+	table.detach_view()
+	_settled(body, table)
+	table.set_asleep(body.id, true)
+	_hand_over(table)
+	_hand_over(table)
+	var written: Array = []
+	check_equal(Actor.write_back_views(table, _ids, table.open_ids(_ids), written), 0, "asleep and unchanged: no row taken")
+	check(_stale(body, table).is_empty(), "and the row in front is the body as it is")
+	# Its place set while it sleeps (a laying, a teleport): taken again.
+	body.set_place(Vector2(140.0, 120.0))
+	check_equal(Actor.write_back_views(table, _ids, table.open_ids(_ids), written), 1, "a sleeping body set somewhere is taken")
+	Actor.swap_views(written, 1)
+	_hand_over(table)
+	check(_stale(body, table).is_empty(), "its rows follow the place (%s)" % ", ".join(_stale(body, table)))
+	# Hit while it sleeps: taken again.
+	_hand_over(table)
+	_hand_over(table)
+	body.health.health -= 5.0
+	check_equal(Actor.write_back_views(table, _ids, table.open_ids(_ids), written), 1, "a sleeping body hit is taken")
+	Actor.swap_views(written, 1)
+	_hand_over(table)
+	check(_stale(body, table).is_empty(), "its rows follow the health (%s)" % ", ".join(_stale(body, table)))
+	# Marked while it sleeps: taken again.
+	_hand_over(table)
+	_hand_over(table)
+	body.view_due = true
+	check_equal(Actor.write_back_views(table, _ids, table.open_ids(_ids), written), 1, "a marked sleeping body is taken")
+	Actor.swap_views(written, 1)
+	# Awake: taken every time.
+	table.set_asleep(body.id, false)
+	for tick in 3:
+		check_equal(Actor.write_back_views(table, _ids, table.open_ids(_ids), written), 1, "awake, taken (tick %d)" % tick)
+		Actor.swap_views(written, 1)

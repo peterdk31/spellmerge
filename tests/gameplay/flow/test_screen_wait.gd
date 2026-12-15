@@ -22,7 +22,9 @@ func _wait(bus: EventsScript) -> ScreenWait:
 	return made
 
 
-func test_the_world_stands_until_every_seat_has_drawn_it() -> void:
+## Any seat's machine moves it on (the owner, 2026-12-16), as a boss's intro: a slow guest never holds
+## the others.
+func test_the_world_goes_when_any_seat_has_drawn_it() -> void:
 	var bus := own(EventsScript.new()) as EventsScript
 	var wait: ScreenWait = _wait(bus)
 	var game := Sim.new()
@@ -31,22 +33,22 @@ func test_the_world_stands_until_every_seat_has_drawn_it() -> void:
 	check(game.stopped_for(Sim.WORLD_SHOWN), "the game stops for it")
 	check(not game.stops_picture(), "its picture runs on: the screens draw behind it")
 	check_equal(_told, [true] as Array[bool], "told")
-	check(not wait.shown(0, 0b011, game), "one seat of two: it waits on")
-	check(not wait.shown(0, 0b011, game), "the same seat again changes nothing")
+	check(not wait.shown(2, 0b011, game), "a seat with no wizard moves nothing")
 	check(game.stopped_for(Sim.WORLD_SHOWN), "still stopped")
-	check(wait.shown(1, 0b011, game), "the other seat: it goes")
+	check(wait.shown(1, 0b011, game), "one seat's machine: it goes")
 	check(not game.is_stopped(), "the game goes")
+	check(not wait.shown(0, 0b011, game), "the other seat's word after changes nothing")
 	check_equal(_told, [true, false] as Array[bool], "told once each way")
 
 
-func test_a_seat_whose_wizard_left_is_not_waited_for() -> void:
+func test_with_every_wizard_gone_it_goes() -> void:
 	var bus := own(EventsScript.new()) as EventsScript
 	var wait: ScreenWait = _wait(bus)
 	var game := Sim.new()
 	game.rules.screen_waits = 1
 	wait.begin(0b011, game)
-	wait.shown(0, 0b011, game)
-	check(wait.watch(0b001, game), "seat 1 left: nobody is waited for")
+	check(not wait.watch(0b001, game), "seat 1 left: seat 0 still has its wizard")
+	check(wait.watch(0, game), "every wizard gone: it goes")
 	check(not game.is_stopped(), "the game goes")
 
 
@@ -61,9 +63,7 @@ func test_a_seat_that_never_says_is_let_go_after_quiet_most_ticks() -> void:
 	var most: int = TickScript.at_rate(ScreenWait.QUIET_MOST)
 	for tick in most - 2:
 		wait.watch(0b11, game)
-	check(not wait.shown(0, 0b11, game), "seat 0 says so late: its count starts again")
-	for tick in most - 1:
-		check(not wait.watch(0b11, game), "seat 1 still waited for")
+	check(not wait.watch(0b11, game), "short of QUIET_MOST: it waits")
 	check(wait.watch(0b11, game), "QUIET_MOST ticks with no word: it goes")
 	check(wait.gave_up and not game.is_stopped(), "given up, the game goes")
 

@@ -179,18 +179,18 @@ const PINNED_CRYPT: Array[StringName] = [
 ## keep their maps. Made from the crypt's templates of PINNED_CRYPT alone (`_pinned_crypt`), so a crypt
 ## room added later changes none of them. Pinned again by open-world OW2 (decision 10: 20 to 28 rooms,
 ## 5 fights on the way, the off-way kinds, the styles' shorter ways), whose rules make new maps of
-## every seed.
+## every seed; again 2026-12-15 (the boss's hall's three doorways, the world's main joins leaving it).
 const CRYPT_HASHES: PackedStringArray = [
-	"a8bfcfbc7301beafccb3baaa679adaf4",
-	"03af9d781debd7f3513487b888a16e40",
+	"3fb0384c7fa1ac0f056c67d23fbe4a40",
+	"10ff4dbea8d676dc135a98ccf28a1cd4",
 	"d391158fa6d54dfd0835b0b3ca023139",
-	"946acce8a276dc4f1edd0204be68baf8",
-	"9c185a1b891fcb0d4f215de678308ace",
+	"8db94119c3a8ec96d43176baec0c754b",
+	"b3bcb653633cc4590a3d0d124b9af1db",
 	"2f021a12ca36f492bcdb9635989475b1",
 	"35eafd0a72553f74062aba2f37e7912e",
-	"6ae6b5d47e3a4b68d42d4313f78763ba",
-	"13856b7abf160ed49a2934b2bc4ed655",
-	"663913af3444e2b9410e76fe0e91b977",
+	"4e1c245288d31bb475ac1c805720f046",
+	"8de71720e80610aec0d428bc32a1eacc",
+	"e3c955f30884a2bf16077a0a17304c76",
 ]
 ## The cellar's (MadeUpBiome.run()), likewise.
 const CELLAR_HASHES: PackedStringArray = [

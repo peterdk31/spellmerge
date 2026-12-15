@@ -5,7 +5,8 @@ extends RefCounted
 ## it holds its `RoomLife`); pure rules on it. Flow moves the bodies and sends the room events.
 ##
 ## - **A gated room** is one whose kind has a door (`RoomKind.door`): DOOR_GATHER (a challenge room)
-##   or DOOR_GATE (the boss's). Each mouth where a bridge meets it is one of its doors, shut
+##   or DOOR_GATE (the boss's). Each mouth where a bridge of its biome meets it is one of its doors
+##   (a join to another biome's is `WorldJoins`'), shut
 ##   (`RoomGrid.shut_mouth`: a wall to everything, a wizard too) until the room opens.
 ## - **At a door** is on its bridge (a wizard's own body whose place, `Actor.room`, is that bridge's,
 ##   or the gated room's own while it is shut, beside that door's mouth: its lip outside the shut
@@ -99,6 +100,11 @@ func begin(map: BiomeMap, room_rules: PackedByteArray, room_homes: PackedByteArr
 		return
 	biomes = map.room_biomes.duplicate()
 	for bridge in map.bridges():
+		# A join between two biomes is no door of its room: its mouths are `WorldJoins`' (a main join
+		# leaves its near biome's boss room, the owner's 2026-12-15, and stays barred until the boss
+		# falls, never opened with the boss's gate).
+		if map.join_of(bridge) != BiomeMap.JOIN_NONE:
+			continue
 		for end in 2:
 			var room: int = map.end_room(bridge, end)
 			if room >= 0 and room < count and rules[room] != RULE_NONE:

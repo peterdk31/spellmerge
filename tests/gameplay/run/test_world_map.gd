@@ -4,8 +4,8 @@ extends "res://tests/support/suite.gd"
 ## Deep Vaults and, held, the Lower Vaults: one biome's templates by three levels' rules), every
 ## world keeps its rules at both levels (`WorldGenerator.rule_problems`, which reads each biome by
 ## `BiomeGenerator.rule_problems`, both through the one graph builder): every biome reached by the main
-## joins, no room of two biomes overlapping, every join an ordinary bridge between border rooms, each
-## main join's far end its biome's rest room, hidden joins there and marked hidden; the start biome's
+## joins, no room of two biomes overlapping, every join an ordinary bridge, each main join leaving its
+## near biome's boss room (the owner, 2026-12-15) and its far end its biome's rest room, hidden joins there and marked hidden; the start biome's
 ## map is the one a run of one biome always made, and one biome's map never shifts another's rolls;
 ## the graph builder's answers on a made-up graph; and the rule check names what a world breaks.
 ##
@@ -17,7 +17,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 ## Seeds each world size is made from.
 const SEEDS: int = 24
 ## The most seeds looked through for worlds with hidden joins (their free border doorways line up a
-## walkway apart: about 1 world in 20 of the crypt's, the start biome's map kept as made), and how many
+## walkway apart: about 1 world in 30 of the crypt's since the main joins leave the boss room, the start biome's map kept as made), and how many
 ## such worlds are checked.
 const HIDDEN_SEEDS: int = 80
 const HIDDEN_WORLDS: int = 3
@@ -94,6 +94,49 @@ func _sound_worlds(held: int) -> void:
 			check(walkway.walkway and not walkway.seam, "seed %d: main join %d is one of the crypt's bridges" % [seed_value, join])
 		check_equal(mains, held - 1, "seed %d: one main join into each later biome" % seed_value)
 	check(styles.size() >= 2 or held == 2, "the %d-biome worlds roll more than one style (%s)" % [held, styles.keys()])
+
+
+## Seeds each style's worlds are made from, for the boss room's joins.
+const STYLE_SEEDS: int = 6
+
+
+## The owner, 2026-12-15 ("The barred doorway should be in the boss room"): in every world style, 2- and
+## 3-biome worlds alike, every main join leaves its near biome's boss room (the room of the line
+## standing deepest), every hidden join stays between border rooms, and the boss room stays a dead end
+## of its own biome (one bridge of its biome's own).
+func test_every_main_join_leaves_its_parent_s_boss_room() -> void:
+	for held: int in [2, 3]:
+		for style in WorldRules.STYLES.size():
+			var definition: RunDefinition = _holding(held)
+			var weights := PackedFloat32Array()
+			weights.resize(WorldRules.STYLES.size())
+			weights[style] = 1.0
+			definition.world.style_weights = weights
+			var made: int = 0
+			for seed_value in STYLE_SEEDS:
+				var world: WorldMap = _world(definition, seed_value)
+				var named: String = "%s %d-biome world of seed %d" % [WorldRules.STYLES[style], held, seed_value]
+				if not world.is_made():
+					continue
+				made += 1
+				check_equal(WorldGenerator.rule_problems(world, definition, _content, _shapes), PackedStringArray(), "the %s keeps its rules" % named)
+				for join in world.joins():
+					var a: int = world.end_biome(join, 0)
+					var b: int = world.end_biome(join, 1)
+					for end in 2:
+						var biome: int = world.end_biome(join, end)
+						var map: BiomeMap = world.biome_maps[biome]
+						var boss: int = WorldGenerator.boss_room(map, definition.biomes[biome])
+						check(boss > 0 and map.room_kinds[boss] == &"boss", "the %s: biome %d has a boss room" % [named, biome])
+						var near: bool = biome == mini(a, b)
+						if world.is_hidden(join) or not near:
+							check(world.end_room(join, end) != boss, "the %s: join %d's end in biome %d is no boss room" % [named, join, biome])
+						else:
+							check_equal(world.end_room(join, end), boss, "the %s: main join %d leaves biome %d's boss room" % [named, join, biome])
+				for biome in world.biomes():
+					var map: BiomeMap = world.biome_maps[biome]
+					check_equal(map.joins_of(WorldGenerator.boss_room(map, definition.biomes[biome])), 1, "the %s: biome %d's boss room is a dead end of its own biome" % [named, biome])
+			check(made * 2 >= STYLE_SEEDS, "most %s %d-biome worlds are made (%d of %d)" % [WorldRules.STYLES[style], held, made, STYLE_SEEDS])
 
 
 func test_no_room_of_two_biomes_overlaps_and_every_join_is_an_ordinary_bridge() -> void:

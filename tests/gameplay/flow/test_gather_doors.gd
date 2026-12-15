@@ -365,6 +365,20 @@ func test_a_room_with_two_doors_counts_each_door_on_its_own() -> void:
 	_grid().clear_places()
 
 
+## The owner, 2026-12-15: a world's main join leaves its near biome's boss room, barred until the boss
+## falls (`WorldJoins`). A join is no door of its gated room, so the boss's gate opening as the party
+## gathers never opens the way on.
+func test_a_join_at_a_gated_room_is_none_of_its_doors() -> void:
+	var map: BiomeMap = BiomeMaps.split(registry)
+	map.bridge_joins.resize(map.bridges())
+	map.bridge_joins.fill(BiomeMap.JOIN_NONE)
+	map.bridge_joins[1] = BiomeMap.JOIN_MAIN
+	var doors := GatherDoors.new()
+	doors.begin(map, PackedByteArray([GatherDoors.RULE_GATE, 0, 0]), PackedByteArray([1, 0, 0]))
+	check_equal(doors.doors(), 1, "the gate's one door: its biome's own bridge, never the join")
+	check_equal(doors.door_bridges[0], 0, "the door is bridge 0's mouth")
+
+
 func test_a_snapshot_with_the_gate_and_the_portal_open_restores_them() -> void:
 	var map: BiomeMap = _start(2, &"boss", [], [IMP])
 	_ticks(1)

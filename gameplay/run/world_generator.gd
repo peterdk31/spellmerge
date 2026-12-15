@@ -17,9 +17,11 @@ extends RefCounted
 ##    in any direction that fits. Like rooms"): each biome in order set beside its parent, wherever a
 ##    walkway of the parent's biome (`BiomeGenerator.walkway_crossings`, the crypt's bridge templates,
 ##    up to `WorldRules.longest_join`)
-##    spans from a free socket of one of the parent's border rooms to the biome's kept entrance (its
-##    start room, the rest room), with every room of it the larger `MapRules.room_gap` clear of every
-##    room placed, none over a bridge and no bridge over a room: the **main join**. A placement is
+##    spans from a free socket of the parent's boss room (the owner, 2026-12-15: "the barred doorway
+##    should be in the boss room"; `boss_room`) to the biome's kept entrance (its start room, the rest
+##    room), with every room of it the larger `MapRules.room_gap` clear of every room placed, none over
+##    a bridge and no bridge over a room: the **main join**. Every main join out of a biome leaves its
+##    boss room (a hub's or a branching world's up to as many as its free sockets). A placement is
 ##    picked by chance among all that fit, each weighed by how many hidden joins it leaves room for.
 ## 4. **Grown toward its neighbour** (open-world OW11b, the owner's option (c) of 2026-12-10): a
 ##    biome placed with fewer hidden joins than it wants is made again from the same start room
@@ -32,10 +34,13 @@ extends RefCounted
 ## 6. **Pocket worlds** (open-world OW13, `PocketMaker`): the secret rooms' portals and the rift
 ##    shards' pockets, each made under its own purposes keyed by its source, placed past every biome.
 ##
-## A **border room** is a room that may take a join: no dead end, not the boss's, no secret room,
-## reached from its biome's start room past no gate. A world where a biome finds no placement is tried again with the next attempt's
+## A **border room** is a room that may take a hidden join, or be a main join's far end: no dead end,
+## not the boss's, no secret room, reached from its biome's start room past no gate. A main join's
+## near end is its near biome's boss room, never a border room. A world where a biome finds no placement is tried again with the next attempt's
 ## rolls, that biome's map made afresh under keys of its own (every biome before it kept as made, so a
-## later biome never changes an earlier one's), up to ATTEMPTS; then it is not made and says why.
+## later biome never changes an earlier one's; from the second half of the tries, every other try its
+## parent made afresh instead, the start biome too, for a boss room whose doorways all face in), up to
+## ATTEMPTS; then it is not made and says why.
 ## `rule_problems` checks a made world (the tests read every seed by it).
 
 ## What the world's rolls are named by (the biomes' own: `BiomeGenerator.PURPOSE`).
@@ -46,6 +51,9 @@ const ATTEMPTS: int = 16
 const HIDDEN_PULL: float = 4.0
 ## How many maps a biome grown toward its neighbour is made again at most before it is kept as made.
 const GROWN_CANDIDATES: int = 3
+## How many spots beside the parent's boss room a biome that fits nowhere as made is grown into at most
+## (`Layout._grown_spot`) before its attempt fails.
+const GROWN_SPOTS: int = 4
 
 ## The steps, each rolling under a key of its own.
 enum Step { STYLE, PARENTS, PLACE, HIDDEN }
@@ -98,12 +106,18 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 		layout.tables = tables
 		why = layout.lay()
 		if why == "":
+			layout.world.tries = attempt + 1
 			return layout.world
 		# The biome that found no place is made afresh under keys of its own (`BiomeGenerator.dice_attempt`),
-		# every biome before it kept as made.
+		# every biome before it kept as made. From the second half of the tries, every other try its
+		# parent is made afresh instead: the parent's boss room may leave no doorway a join can take
+		# (all facing in among its own rooms). The start biome too, only then: its map is then no
+		# longer the one a run of one biome makes (about one world in a hundred of the crypt's).
 		var failed: int = layout.failed
+		if attempt >= ATTEMPTS / 2 and attempt % 2 == 1 and layout.failed_parent >= 0:
+			failed = layout.failed_parent
 		remade[failed] += 1
-		var map: BiomeMap = BiomeGenerator.made_biome(definition, failed, content, shapes, sim, players, true, remade[failed], tables)
+		var map: BiomeMap = BiomeGenerator.made_biome(definition, failed, content, shapes, sim, players, failed > 0, remade[failed], tables)
 		if not map.is_made():
 			why = "; ".join(map.not_made)
 			break
@@ -117,9 +131,10 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 ## by its own rules (`BiomeGenerator.rule_problems`); the world sound (`WorldMap.problems`); the main
 ## joins a tree from the start biome (`GraphBuilder`, as a biome's rooms are read), every biome reached
 ## by them, shaped as the style says; each main join's far end the start room of the deeper biome, a
-## rest room (`WorldRules.rest_kind`); each hidden join between neighbours (or the loop's way home);
-## every join an ordinary bridge of its biome (`MapRules.biome_walkways`) between two border rooms; and
-## every room of a biome `MapRules.room_gap` clear of every other biome's.
+## rest room (`WorldRules.rest_kind`), and its near end the near biome's boss room (`boss_room`); each
+## hidden join between neighbours (or the loop's way home); every join an ordinary bridge of its biome
+## (`MapRules.biome_walkways`), every other end of a join a border room; and every room of a biome
+## `MapRules.room_gap` clear of every other biome's.
 static func rule_problems(world: WorldMap, definition: RunDefinition, content: RunContent, shapes: Dictionary) -> PackedStringArray:
 	var found := PackedStringArray()
 	if not world.is_made():
@@ -166,6 +181,11 @@ static func rule_problems(world: WorldMap, definition: RunDefinition, content: R
 		for end in 2:
 			var biome: int = world.end_biome(join, end)
 			var room: int = world.end_room(join, end)
+			if end == near and not world.is_hidden(join):
+				var boss: int = boss_room(world.biome_maps[biome], definition.biomes[biome])
+				if room != boss:
+					found.append("main join %d leaves room %d of biome %d, a '%s', not its boss room %d: every main join leaves its near biome's boss room." % [join, room, biome, world.biome_maps[biome].room_kinds[room], boss])
+				continue
 			if not border_room(world.biome_maps[biome], room, definition.biomes[biome], content) or open_rooms(world.biome_maps[biome])[room] == 0:
 				found.append("join %d meets room %d of biome %d, a '%s', which is no border room (a dead end, the boss's, a secret room or behind a gate)." % [join, room, biome, world.biome_maps[biome].room_kinds[room]])
 		if world.is_hidden(join):
@@ -219,7 +239,19 @@ static func open_rooms(map: BiomeMap) -> PackedByteArray:
 	return GraphBuilder.reached_past(map.joined(), gated)
 
 
-## True when room `room` of `map` (made by `rules`) may take a join to another biome: not a dead end's
+## The boss's room of `map` (made by `rules`): the room of the line standing deepest
+## (`KindRule.stands_deepest`), the one every main join into a next biome leaves (the owner,
+## 2026-12-15); -1 for a map with none.
+static func boss_room(map: BiomeMap, rules: MapRules) -> int:
+	for room in range(1, map.rooms()):
+		var line: KindRule = rules.line_of(map.room_kinds[room])
+		if line != null and line.stands_deepest():
+			return room
+	return -1
+
+
+## True when room `room` of `map` (made by `rules`) may take a hidden join to another biome, or be a
+## main join's far end: not a dead end's
 ## line, not the boss's, with no door of its own (entered by no secret, no gather door), behind no gate (reaching it past no gate is
 ## `open_rooms`').
 static func border_room(map: BiomeMap, room: int, rules: MapRules, content: RunContent) -> bool:
@@ -238,7 +270,7 @@ static func border_room(map: BiomeMap, room: int, rules: MapRules, content: RunC
 ## One attempt's world as its biomes are set side by side: a generator's scratch, never state.
 class Layout:
 	extends RefCounted
-	const DERIVED: Array[StringName] = [&"definition", &"content", &"shapes", &"maps", &"dice", &"world", &"crossings", &"room_rects", &"bridge_rects", &"free_sockets", &"gap", &"placed_rooms", &"placed_owners", &"placed_bridges", &"taken", &"failed", &"sim", &"players", &"remade", &"tables"]
+	const DERIVED: Array[StringName] = [&"definition", &"content", &"shapes", &"maps", &"dice", &"world", &"crossings", &"room_rects", &"bridge_rects", &"free_sockets", &"boss_sockets", &"gap", &"placed_rooms", &"placed_owners", &"placed_bridges", &"taken", &"failed", &"failed_parent", &"sim", &"players", &"remade", &"tables"]
 
 	var definition: RunDefinition = null
 	var content: RunContent = null
@@ -253,6 +285,9 @@ class Layout:
 	var bridge_rects: Array = []
 	## Each biome's free sockets of its border rooms: [room, socket, place in its map, facing] each.
 	var free_sockets: Array = []
+	## Each biome's free sockets of its boss room (`WorldGenerator.boss_room`), as `free_sockets`: where
+	## its main joins into later biomes leave.
+	var boss_sockets: Array = []
 	## The gap every two rooms of two biomes keep (the largest `MapRules.room_gap`).
 	var gap: float = 0.0
 	## What stands in the world so far: rooms (and whose: Vector2i(biome, room)), bridges and joins.
@@ -263,6 +298,8 @@ class Layout:
 	var taken: Dictionary = {}
 	## The biome that found no placement (`lay` not ""; -1: none).
 	var failed: int = -1
+	## The parent of the biome that found no placement (-1: none).
+	var failed_parent: int = -1
 	## What a biome grown toward its neighbour is made again by (`_grown`): the run's chance, its
 	## players and how many times each biome was made afresh (null chance: never grown).
 	var sim: Sim = null
@@ -285,10 +322,11 @@ class Layout:
 			room_rects.append([] as Array[Rect2])
 			bridge_rects.append([] as Array[Rect2])
 			free_sockets.append([])
+			boss_sockets.append([])
 			_read(biome)
 
 	## Biome `biome`'s map read (as made, or grown again): its rooms' and bridges' rectangles in its
-	## own map's pixels, and its border rooms' free sockets.
+	## own map's pixels, its border rooms' free sockets and its boss room's.
 	func _read(biome: int) -> void:
 		var rules: MapRules = definition.biomes[biome]
 		var map: BiomeMap = maps[biome]
@@ -308,13 +346,21 @@ class Layout:
 		bridge_rects[biome] = bridges_of
 		var free: Array = []
 		var open: PackedByteArray = WorldGenerator.open_rooms(map)
+		var boss: int = WorldGenerator.boss_room(map, rules)
+		var of_boss: Array = []
 		for room in map.rooms():
-			if open[room] == 0 or not WorldGenerator.border_room(map, room, rules, content):
+			var is_boss: bool = room == boss
+			if not is_boss and (open[room] == 0 or not WorldGenerator.border_room(map, room, rules, content)):
 				continue
 			for socket in shapes_of[room].sockets():
 				if not joined.has(Vector2i(room, socket)):
-					free.append([room, socket, map.room_places[room] + shapes_of[room].socket_at[socket], shapes_of[room].socket_facing[socket]])
+					var row: Array = [room, socket, map.room_places[room] + shapes_of[room].socket_at[socket], shapes_of[room].socket_facing[socket]]
+					if is_boss:
+						of_boss.append(row)
+					else:
+						free.append(row)
 		free_sockets[biome] = free
+		boss_sockets[biome] = of_boss
 
 	## Sets every biome in place and joins them: "" when the world is made, else why not.
 	func lay() -> String:
@@ -340,6 +386,7 @@ class Layout:
 			var why: String = _place(biome, parents[biome], home, rules)
 			if why != "":
 				failed = biome
+				failed_parent = parents[biome]
 				return "biome %d (%s): %s" % [biome, definition.biomes[biome].level_id(), why]
 		return ""
 
@@ -347,10 +394,10 @@ class Layout:
 	## with `home` (0 or more) its hidden joins to that biome too. "" when placed, else why not.
 	func _place(biome: int, parent: int, home: int, rules: WorldRules) -> String:
 		var wanted: int = rules.hidden_least + dice.below(Step.HIDDEN, rules.hidden_most - rules.hidden_least + 1)
-		var found: Array = []  # [the parent's free socket, crossing, the biome's entrance socket, its offset, the join's place]
+		var found: Array = []  # [the parent's boss room's free socket, crossing, the biome's entrance socket, its offset, the join's place]
 		var weights := PackedFloat32Array()
 		var parent_at: Vector2 = world.offsets[parent]
-		for near: Array in free_sockets[parent]:
+		for near: Array in boss_sockets[parent]:
 			if taken.has(Vector3i(parent, near[0], near[1])):
 				continue
 			var at: Vector2 = parent_at + (near[2] as Vector2)
@@ -371,7 +418,18 @@ class Layout:
 					found.append([near, crossing, entrance, offset, at - crossing.from_at])
 					weights.append(1.0 + HIDDEN_PULL * float(hidden))
 		if found.is_empty():
-			return "no placement beside biome %d: no walkway spans from its border rooms to the start room's kept socket clear of every room." % parent
+			# Nowhere as made (the boss room stands deepest, often among its own biome's rooms): the
+			# biome grown into a spot where the join and its rest room fit, clear of everything placed.
+			var spot: Array = _grown_spot(biome, parent, home)
+			if spot.is_empty():
+				return "no placement beside biome %d: no walkway spans from its boss room's free sockets to the start room's kept socket clear of every room." % parent
+			var main_ends: Array[Vector3i] = [Vector3i(parent, (spot[0] as Array)[0], (spot[0] as Array)[1]), Vector3i(biome, (spot[2] as Array)[0], (spot[2] as Array)[1])]
+			var join_rect := Rect2(spot[4], (spot[1] as BiomeGenerator.Crossing).size)
+			var hidden: int = mini(_hidden_joins(biome, spot[3], parent, main_ends, join_rect).size(), wanted)
+			if home >= 0:
+				hidden += mini(_hidden_joins(biome, spot[3], home, main_ends, join_rect).size(), wanted)
+			found.append(spot)
+			weights.append(1.0 + HIDDEN_PULL * float(hidden))
 		var pick_at: int = dice.pick(Step.PLACE, weights)
 		var pick: Array = found[pick_at]
 		var near_socket: Array = pick[0]
@@ -392,8 +450,9 @@ class Layout:
 	## `near_socket` to its own `entrance` (step 4), made again toward the free doorways of `parent`'s
 	## border rooms (and `home`'s, the loop's way home) by `BiomeGenerator.grown_toward`, kept clear of
 	## everything placed and of the main join: taken (`maps`, read again) when it still fits beside the
-	## parent there and leaves more hidden joins than the `had` the map as made leaves (up to `wanted`).
-	## Its offset now (the one given when it is kept as made).
+	## parent there and leaves more hidden joins than the `had` the map as made leaves (up to `wanted`;
+	## `had` -1: any map that fits, toward no doorway when none is free). Its offset now (the one given
+	## when it is kept as made).
 	func _grown(biome: int, parent: int, home: int, offset: Vector2, join_rect: Rect2, near_socket: Array, entrance: Array, wanted: int, had: int) -> Vector2:
 		if sim == null:
 			return offset
@@ -411,7 +470,7 @@ class Layout:
 					continue
 				var at: Vector2 = world.offsets[other] + (socket[2] as Vector2) - origin
 				targets[Vector3i(roundi(at.x), roundi(at.y), socket[3])] = true
-		if targets.is_empty():
+		if targets.is_empty() and had >= 0:
 			return offset
 		var avoid_rooms: Array[Rect2] = []
 		var avoid_pieces: Array[Rect2] = []
@@ -441,6 +500,53 @@ class Layout:
 		maps[biome] = start
 		_read(biome)
 		return offset
+
+	## A spot for biome `biome` beside `parent` when none fits as made (step 3): a walkway from a free
+	## socket of the parent's boss room to its rest room's socket where the join and the rest room stand
+	## clear of everything placed, the biome grown there (`_grown`, any map that fits) in up to
+	## GROWN_SPOTS such spots tried by chance. The spot as `_place` finds one (its offset the grown
+	## map's; `maps` and the biome's rows read again), or empty when none took.
+	func _grown_spot(biome: int, parent: int, home: int) -> Array:
+		if sim == null:
+			return []
+		var spots: Array = []
+		var parent_at: Vector2 = world.offsets[parent]
+		var start: Rect2 = (room_rects[biome] as Array[Rect2])[0]
+		for near: Array in boss_sockets[parent]:
+			if taken.has(Vector3i(parent, near[0], near[1])):
+				continue
+			var at: Vector2 = parent_at + (near[2] as Vector2)
+			for crossing: BiomeGenerator.Crossing in crossings[parent][near[3]]:
+				var far: Vector2 = at + crossing.span
+				var facing: int = RoomSocket.opposite(crossing.far_facing)
+				for entrance: Array in free_sockets[biome]:
+					if entrance[0] != 0 or entrance[3] != facing:
+						continue
+					var offset: Vector2 = far - (entrance[2] as Vector2)
+					var join_rect := Rect2(at - crossing.from_at, crossing.size)
+					if _start_clear(Rect2(start.position + offset, start.size), join_rect, Vector2i(parent, near[0])):
+						spots.append([near, crossing, entrance, offset, at - crossing.from_at])
+		var made: BiomeMap = maps[biome]
+		for k in mini(GROWN_SPOTS, spots.size()):
+			var spot: Array = spots.pop_at(dice.below(Step.PLACE, spots.size()))
+			var crossing: BiomeGenerator.Crossing = spot[1]
+			var offset: Vector2 = _grown(biome, parent, home, spot[3], Rect2(spot[4], crossing.size), spot[0], spot[2], 0, -1)
+			if maps[biome] != made:
+				spot[3] = offset
+				return spot
+		return []
+
+	## True when a rest room at `rect` stands `gap` clear of every room placed and over no bridge, and a
+	## main join at `join_rect` over no room but `near` (the parent's boss room) and no bridge.
+	func _start_clear(rect: Rect2, join_rect: Rect2, near: Vector2i) -> bool:
+		var grown: Rect2 = rect.grow(gap)
+		for at in placed_rooms.size():
+			if grown.intersects(placed_rooms[at]) or (placed_owners[at] != near and join_rect.intersects(placed_rooms[at])):
+				return false
+		for bridge: Rect2 in placed_bridges:
+			if rect.intersects(bridge) or join_rect.intersects(bridge):
+				return false
+		return true
 
 	## True when free socket `socket` of biome `other`'s border room opens out onto the dark: some
 	## walkway of the biome spans from it clear of every room and bridge placed, its far end in no room

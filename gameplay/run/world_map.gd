@@ -44,6 +44,10 @@ var pocket_hosts: PackedInt32Array = PackedInt32Array()
 ## By pocket: how much its scale is lifted above the biome it opens from (`MapRules.pocket_steps` of
 ## the world's depth step).
 var pocket_lifts: PackedFloat32Array = PackedFloat32Array()
+## How many times its biomes were set side by side before they fit (`WorldGenerator.ATTEMPTS` at most;
+## 0 for a world of one biome or one not made): a measure of the making (tests/benchmark/world_make.gd),
+## the same on every machine (the pinned hashes read it), never compared by `same_as`.
+var tries: int = 0
 
 
 ## Biome `map` of level `level` at `offset` in the world: its number.
@@ -263,6 +267,7 @@ func copy() -> WorldMap:
 	out.pocket_sources = pocket_sources.duplicate()
 	out.pocket_hosts = pocket_hosts.duplicate()
 	out.pocket_lifts = pocket_lifts.duplicate()
+	out.tries = tries
 	return out
 
 

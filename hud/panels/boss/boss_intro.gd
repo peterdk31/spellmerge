@@ -24,9 +24,9 @@ extends Control
 ## does nothing; on a line still typing it writes the line out, on this machine only; on a line
 ## written out it sends `boss_intro_next_requested(seat, page)` with the page shown, for a seat played
 ## on this machine only (`Frames.screen_seats`: its devices' seats, or, with none, its bots', so a
-## machine whose every seat is a bot's still moves on; the owner, 2026-12-15). Never while this machine's pause menu is open
-## (`menu_open`, asked of the panels: the tree is paused for the whole intro, so `get_tree().paused`
-## says nothing).
+## machine whose every seat is a bot's still moves on; the owner, 2026-12-15). Never while this
+## machine's pause menu is open (`menu_open`, asked of the panels: the tree is paused for the whole
+## intro, so `get_tree().paused` says nothing).
 ##
 ## The portrait is drawn at 2× only, through the silhouette shader (`silhouette.gdshader`, warmed as
 ## the overlay is made); its eyes frame glows over it in the dark. The layout keeps its place on the

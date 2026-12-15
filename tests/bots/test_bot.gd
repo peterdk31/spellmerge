@@ -126,23 +126,58 @@ func test_the_b_tap_does_not_reach_another_player() -> void:
 	check_equal(_presses(0, &"back"), 0, "the B tap does not reach player 1")
 
 
-## Where intros are on (a run with no automation: the menu's Benchmark), a bot presses A at an open
-## intro every INTRO_TAP_EVERY ticks until it closes, so a run of bots alone never stands at one.
-func test_a_bot_presses_a_while_a_boss_intro_is_open() -> void:
+## Where intros are on (a run with no automation: the menu's Benchmark), a bot on a machine that
+## speaks for its seat (`Frames.screen_seats`: no device plays here) asks for the next page once it has
+## read one (INTRO_PAGE_TICKS), naming the page; closed, it asks no more. It hears them again after
+## leaving and joining.
+func test_a_bot_reads_on_through_a_boss_intro() -> void:
+	var asked: Array[Array] = []
+	var heard: Callable = func(seat: int, page: int) -> void: asked.append([seat, page])
+	_events.boss_intro_next_requested.connect(heard)
 	var bot: BotScript = _bot(2, BotScript.Mode.IDLER)
 	var frame := InputFrame.new()
-	var before: int = _presses(2, &"accept")
-	for i in BotScript.INTRO_TAP_EVERY:
+	for i in BotScript.INTRO_PAGE_TICKS:
 		bot.fill_frame(frame, 1.0 / 60.0)
-	check_equal(_presses(2, &"accept") - before, 0, "no intro: no A")
+	check(asked.is_empty(), "no intro: nothing asked")
 	_events.boss_intro_opened.emit(7, "Boss", "", null, 0, true)
-	for i in BotScript.INTRO_TAP_EVERY * 2:
+	for i in BotScript.INTRO_PAGE_TICKS - 1:
 		bot.fill_frame(frame, 1.0 / 60.0)
-	check_equal(_presses(2, &"accept") - before, 2, "an A every INTRO_TAP_EVERY ticks while it is open")
+	check(asked.is_empty(), "reading the first page")
+	bot.fill_frame(frame, 1.0 / 60.0)
+	check_equal(asked, [[2, 0]] as Array[Array], "page 0 read: the next asked, from its seat")
+	_events.boss_intro_paged.emit(1)
+	for i in BotScript.INTRO_PAGE_TICKS:
+		bot.fill_frame(frame, 1.0 / 60.0)
+	check_equal(asked[-1], [2, 1], "then page 1")
 	_events.boss_intro_closed.emit(7)
-	for i in BotScript.INTRO_TAP_EVERY * 2:
+	var count: int = asked.size()
+	for i in BotScript.INTRO_PAGE_TICKS * 2:
 		bot.fill_frame(frame, 1.0 / 60.0)
-	check_equal(_presses(2, &"accept") - before, 2, "closed: no more")
+	check_equal(asked.size(), count, "closed: nothing more")
+	bot.leave()
+	check(bot.join(2, BotScript.Mode.IDLER, _input, _flow), "joins again")
+	_events.boss_intro_opened.emit(7, "Boss", "", null, 0, true)
+	for i in BotScript.INTRO_PAGE_TICKS:
+		bot.fill_frame(frame, 1.0 / 60.0)
+	check_equal(asked.size(), count + 1, "joined again, it reads on again")
+	_events.boss_intro_closed.emit(7)
+	_events.boss_intro_next_requested.disconnect(heard)
+
+
+## In a person's run (a device plays here) the person reads the intro: a bot asks nothing.
+func test_a_bot_leaves_an_intro_to_a_person() -> void:
+	var asked: Array[Array] = []
+	var heard: Callable = func(seat: int, page: int) -> void: asked.append([seat, page])
+	_events.boss_intro_next_requested.connect(heard)
+	_input.call(&"join_as", int(_input.get(&"KEYBOARD")), 0)
+	var bot: BotScript = _bot(2, BotScript.Mode.IDLER)
+	var frame := InputFrame.new()
+	_events.boss_intro_opened.emit(7, "Boss", "", null, 0, true)
+	for i in BotScript.INTRO_PAGE_TICKS * 2:
+		bot.fill_frame(frame, 1.0 / 60.0)
+	check(asked.is_empty(), "the bot's seat is not one this machine speaks for")
+	_events.boss_intro_closed.emit(7)
+	_events.boss_intro_next_requested.disconnect(heard)
 
 
 func test_a_bot_is_its_own_seats_frame_source() -> void:

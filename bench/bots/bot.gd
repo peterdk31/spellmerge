@@ -130,9 +130,9 @@ const FOE_CLEAR: float = 40.0
 const FOE_CLOSE: float = 32.0
 ## Ticks a menu it did not open may hold a fighter's seat before it presses `back` (`_close_menus`).
 const MENU_RETRY: int = 30
-## Ticks between a bot's A while a boss's intro is open (the intro takes A only once its lines show:
-## a bot presses until it closes, as a person reads on; only where intros are on, never automation).
-const INTRO_TAP_EVERY: int = 30
+## Ticks a bot reads each page of a boss's intro before it asks for the next (as a person reads on;
+## only where intros are on, never automation, and only on a machine that speaks for its seat).
+const INTRO_PAGE_TICKS: int = 90
 
 var player: int = 0
 var mode: Mode = Mode.FIGHTER
@@ -198,9 +198,10 @@ var _rewards: Node = null
 var _registry: Node = null
 ## Ticks a menu it did not open has held its seat (`_close_menus`).
 var _menu_ticks: int = 0
-## Whether a boss's intro is open (`boss_intro_opened` to `boss_intro_closed`), and the ticks since
-## the bot last pressed A at it.
+## Whether a boss's intro is open (`boss_intro_opened` to `boss_intro_closed`), the page it is on,
+## and the ticks the bot has read that page.
 var _intro_open: bool = false
+var _intro_page: int = 0
 var _intro_ticks: int = 0
 ## The step's delta, for the shop's clock (seconds it waits and walks).
 var _delta: float = 0.0
@@ -435,8 +436,10 @@ func leave() -> void:
 	_input.call("leave", player)
 	if _events != null:
 		ViewLater.unhear(_events.boss_intro_opened, _on_intro_opened)
+		ViewLater.unhear(_events.boss_intro_paged, _on_intro_paged)
 		ViewLater.unhear(_events.boss_intro_closed, _on_intro_closed)
 	_intro_open = false
+	_intro_ticks = 0
 
 
 ## The frames service asks for this tick's frame: the brain thinks for the wizard and the frame
@@ -454,17 +457,19 @@ func fill_frame(frame: InputFrame, delta: float) -> void:
 	_read_intro()
 
 
-## While a boss's intro is open, A every INTRO_TAP_EVERY ticks (`accept`, as a gamepad's): the HUD
-## turns its pages for a seat its machine speaks for (`Frames.screen_seats`: a bot's on a machine with
-## no device playing, the menu's Benchmark), so a run with no person in it never stands at one.
+## While a boss's intro is open, the next page asked for once the bot has read this one
+## (INTRO_PAGE_TICKS): its own command, `boss_intro_next_requested`, as the HUD sends it for a person's
+## A. Only for a seat its machine speaks for (`Frames.screen_seats`: a bot's on a machine with no
+## device playing, the menu's Benchmark), so a run of bots alone never stands at an intro, and in a
+## person's run the person reads it.
 func _read_intro() -> void:
-	if not _intro_open or _input == null:
+	if not _intro_open or _events == null or _frames == null or int(_frames.call(&"screen_seats")) & (1 << player) == 0:
 		_intro_ticks = 0
 		return
 	_intro_ticks += 1
-	if _intro_ticks >= INTRO_TAP_EVERY:
+	if _intro_ticks >= INTRO_PAGE_TICKS:
 		_intro_ticks = 0
-		tap(&"accept")
+		_events.boss_intro_next_requested.emit(player, _intro_page)
 
 
 ## A fighter in play (its hub errand over) never stands in a menu it did not open for an offer
@@ -490,16 +495,27 @@ func use_events(events: EventBus) -> void:
 		events.connect(&"armory_shown", _on_armory_shown)
 		events.connect(&"armory_near_changed", _on_armory_near_changed)
 		events.connect(&"starter_picked", _on_starter_picked)
+	if events != null:
+		# Outside the guard: `leave` lets these go, and a bot that joins again hears them again.
 		ViewLater.hear(events.boss_intro_opened, _on_intro_opened)
+		ViewLater.hear(events.boss_intro_paged, _on_intro_paged)
 		ViewLater.hear(events.boss_intro_closed, _on_intro_closed)
 
 
-func _on_intro_opened(_actor: int, _boss_name: String, _lore: String, _intro: BossIntro, _page: int, _fresh: bool) -> void:
+func _on_intro_opened(_actor: int, _boss_name: String, _lore: String, _intro: BossIntro, page: int, _fresh: bool) -> void:
 	_intro_open = true
+	_intro_page = page
+	_intro_ticks = 0
+
+
+func _on_intro_paged(page: int) -> void:
+	_intro_page = page
+	_intro_ticks = 0
 
 
 func _on_intro_closed(_actor: int) -> void:
 	_intro_open = false
+	_intro_ticks = 0
 
 
 func _on_armory_shown(places: PackedVector2Array, builds: Array[StringName]) -> void:

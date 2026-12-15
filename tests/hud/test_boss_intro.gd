@@ -226,10 +226,11 @@ func test_a_bot_only_machines_seats_turn_the_page() -> void:
 	game_input.call(&"add_virtual_device", 2)
 	_open()
 	_to(BossIntro.LINES_AT + 3.0)
-	check(intro.press(2), "the bot's seat is this machine's when no device plays here")
-	check_equal(asked, [[2, 0]] as Array[Array], "page 0, from seat 2")
+	var pressed: bool = intro.press(2)
 	game_input.call(&"leave", 2)
 	await commands_applied()
+	check(pressed, "the bot's seat is this machine's when no device plays here")
+	check_equal(asked, [[2, 0]] as Array[Array], "page 0, from seat 2")
 
 
 func test_a_is_the_pause_menus_while_it_is_open() -> void:

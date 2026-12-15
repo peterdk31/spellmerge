@@ -13,3 +13,9 @@ extends RefCounted
 ## what seats it and tells the recording, so the frames service drops one a source wrote.
 func fill_frame(_frame: InputFrame, _delta: float) -> void:
 	pass
+
+
+## True when it passes on another machine's seat (the host's source for a guest's): this machine
+## never speaks for that seat (`Frames.screen_seats`). A bot's is this machine's own.
+func is_remote() -> bool:
+	return false

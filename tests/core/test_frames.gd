@@ -131,6 +131,21 @@ func test_the_seats_here_are_the_real_devices_seats() -> void:
 	check_equal(_frames.seats_here(), 0b0010, "a seat left is not")
 
 
+## The seats this machine's loading screen tells a waiting world drawn for (`screen_seats`): its
+## devices' seats, or, when no device plays here, its bots' (the Benchmark from the menu: every seat
+## a bot's, and its world must still go; the owner, 2026-12-15).
+func test_the_screen_speaks_for_the_bots_only_when_no_device_plays_here() -> void:
+	check_equal(_frames.screen_seats(), 0, "nobody plays here yet")
+	_input.add_virtual_device(0)
+	_input.add_virtual_device(3)
+	check_equal(_frames.screen_seats(), 0b1001, "only bots here: their seats")
+	_frames.set_source(3, RemoteSource.new())
+	check_equal(_frames.screen_seats(), 0b0001, "never another machine's seat (a remote source)")
+	_frames.set_source(3, null)
+	_input.join_as(InputManagerScript.KEYBOARD, 1)
+	check_equal(_frames.screen_seats(), 0b0010, "a device here: its seat alone")
+
+
 func test_a_device_becomes_its_seats_frame() -> void:
 	_input.add_virtual_device(1)
 	_frames.tick(DT)
@@ -420,3 +435,11 @@ func test_back_to_the_menu_ends_the_recording_and_the_replay_and_forgets_a_resta
 	check(_frames.play(replay), "a replay plays")
 	_bus.main_menu_requested.emit(0)
 	check(not _frames.is_playing(), "and ends at once on the way back to the menu")
+
+
+## A source passing on another machine's seat (as the host's for a guest's).
+class RemoteSource:
+	extends FrameSource
+
+	func is_remote() -> bool:
+		return true

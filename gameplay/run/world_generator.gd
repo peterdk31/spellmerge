@@ -38,8 +38,8 @@ extends RefCounted
 ## not the boss's, no secret room, reached from its biome's start room past no gate. A main join's
 ## near end is its near biome's boss room, never a border room. A world where a biome finds no placement is tried again with the next attempt's
 ## rolls, that biome's map made afresh under keys of its own (every biome before it kept as made, so a
-## later biome never changes an earlier one's; from the second half of the tries, every other try its
-## parent made afresh instead, the start biome too, for a boss room whose doorways all face in), up to
+## later biome never changes an earlier one's; on the odd tries of the second half its parent made
+## afresh instead, the start biome too, for a boss room whose doorways all face in), up to
 ## ATTEMPTS; then it is not made and says why.
 ## `rule_problems` checks a made world (the tests read every seed by it).
 
@@ -109,7 +109,7 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 			layout.world.tries = attempt + 1
 			return layout.world
 		# The biome that found no place is made afresh under keys of its own (`BiomeGenerator.dice_attempt`),
-		# every biome before it kept as made. From the second half of the tries, every other try its
+		# every biome before it kept as made. On the odd tries of the second half (9, 11, 13, 15), its
 		# parent is made afresh instead: the parent's boss room may leave no doorway a join can take
 		# (all facing in among its own rooms). The start biome too, only then: its map is then no
 		# longer the one a run of one biome makes (about one world in a hundred of the crypt's).

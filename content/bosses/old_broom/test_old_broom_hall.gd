@@ -52,7 +52,9 @@ func test_it_is_a_crypt_boss_room_drawn_from_its_shape() -> void:
 func test_a_hall_is_a_floating_room_with_no_gate_and_no_pit() -> void:
 	for room in halls:
 		var root: Node = own(room.scene.instantiate()) as Node
-		check_equal(RoomScan.floating_room_problems(room, root, 4, 1), PackedStringArray(), "%s: a floating room with its four pillars and one socket, a dead end" % room.id)
+		# Three sockets: the way in and up to two onward joins into a world's next biomes (the owner,
+		# 2026-12-15); within its biome it stays a dead end (the run's rules).
+		check_equal(RoomScan.floating_room_problems(room, root, 4, 3), PackedStringArray(), "%s: a floating room with its four pillars and three sockets" % room.id)
 		check(RoomPlaces.hole_rects(root).is_empty(), "%s: no pit, a boss never falls" % room.id)
 
 

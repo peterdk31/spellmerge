@@ -49,7 +49,7 @@ centered = false
 
 [node name="Rubble5" type="Sprite2D" parent="Decor"]
 texture_filter = 1
-position = Vector2(500, 96)
+position = Vector2(500, 40)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("6_rubble")
 centered = false

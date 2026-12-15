@@ -33,6 +33,10 @@ var ticks: int = 0
 const FRAME: float = 1.0 / float(TickScript.TUNED_RATE)
 ## The game time gathered toward the next tick (in frames of FRAME: exact at 60 and 30).
 var _owed: int = 0
+## While true, no tick runs and frames are drawn alone (the runner waits for its new world's looks
+## to settle, bench/world_shown.gd): the game stands as it was, however many frames that takes, so
+## a scenario starts from the same state every run.
+var held: bool = false
 
 
 func _init() -> void:
@@ -62,7 +66,7 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _tick == null:
+	if _tick == null or held:
 		return
 	# One physics step a frame, as the engine's would be: the frames service's start, then the ticks
 	# due (one; none while a live replay waits, which a benchmark never plays).

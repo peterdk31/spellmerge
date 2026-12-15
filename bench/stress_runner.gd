@@ -68,6 +68,7 @@ const TreeProfileScript := preload("res://bench/tree_profile.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const FixedStepsScript := preload("res://bench/fixed_steps.gd")
+const WorldShownScript := preload("res://bench/world_shown.gd")
 ## The room the fight is played in: the antechamber, pinned as a one-room biome at the world's origin
 ## (bench/pinned_run.gd; since connected biomes CB8 a crypt run starts on its start room).
 const STRESS_ROOM: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
@@ -208,6 +209,10 @@ var _idle: bool = false
 var _elapsed: float = 0.0
 var _measuring: bool = false
 var _active: bool = false
+## The scenario whose run was asked for and whose world is not shown yet (`_await_shown`), and the
+## watch that says when it is (world_shown.gd).
+var _awaiting: Dictionary = {}
+var _shown: WorldShownScript = null
 var _default_cap: int = 0
 var _peak_enemies: int = 0
 var _peak_shots: int = 0
@@ -314,6 +319,7 @@ func _ready() -> void:
 	_events.connect("damage_dealt", _on_damage_dealt)
 	_events.connect("hit_room_asked", _on_room_asked)
 	_events.connect("hit_damage_asked", _on_damage_asked)
+	_shown = WorldShownScript.new(_events)
 	_next_scenario()
 
 
@@ -338,6 +344,8 @@ static func scenarios_named(wanted: Array[int], labels: PackedStringArray, table
 
 func _exit_tree() -> void:
 	_stop_logging()
+	if _shown != null:
+		_shown.close()
 
 
 func _stop_logging() -> void:
@@ -394,12 +402,10 @@ func _next_scenario() -> void:
 			_finish(["bot %d could not take its virtual device" % (index + 1)])
 			return
 		_bots.append(bot)
+	_shown.begin()
+	_awaiting = scenario
 	_start_play(scenario)
-	var loading: Node = get_tree().root.get_node_or_null("Loading")
-	if loading != null and bool(loading.call("is_loading")):
-		_events.connect("room_entered", _on_loaded, CONNECT_ONE_SHOT)
-		return
-	_start_measuring(scenario)
+	_await_shown()
 
 
 ## Start the scenario's run, as a player presses Play: here the stress room pinned as a one-room
@@ -430,8 +436,27 @@ func _enemy_spot() -> Vector2:
 	return ENEMY_AREA.position + Vector2(_rng.randf() * ENEMY_AREA.size.x, _rng.randf() * ENEMY_AREA.size.y)
 
 
-func _on_loaded(_room_id: StringName, _room: int) -> void:
-	_start_measuring(rows[scenarios[_current]])
+## The scenario starts once its world is shown as a player sees it (world_shown.gd): loaded behind
+## the loading screen, gone on from its wait for the screens, its first looks drawn and the screen
+## gone, so the warm-up and the measured window are the game's frames, never the settling's. Once a
+## drawn frame while awaited (between ticks: `_process`, or `_on_closed` in the threaded mode).
+func _await_shown() -> void:
+	if _awaiting.is_empty():
+		return
+	var shown: bool = _shown.step(_flow, get_tree().root.get_node_or_null("Loading"))
+	# On the fixed clock no tick runs while the looks settle (fixed_steps.gd's `held`): the scenario
+	# starts from the same state, at the same tick, every run.
+	if _fixed != null:
+		_fixed.set(&"held", not shown and _shown.may_hold(_flow))
+	if shown:
+		var scenario: Dictionary = _awaiting
+		_awaiting = {}
+		_start_measuring(scenario)
+	elif _shown.timed_out():
+		_awaiting = {}
+		if _fixed != null:
+			_fixed.set(&"held", false)
+		_finish(["the run's world was not shown within %d frames (the loading screen held it)" % WorldShownScript.SHOWN_MOST])
 
 
 ## The room is up (or should be): give the wizards their stress staffs and start the scenario.
@@ -518,6 +543,8 @@ func _stress_enemy_data() -> EnemyBase:
 
 
 func _process(delta: float) -> void:
+	if not _awaiting.is_empty() and not _threaded():
+		_await_shown()
 	if _threaded():
 		# Done at the next close, the steps parked (the class doc, "threaded mode").
 		_frame_due = true
@@ -536,6 +563,7 @@ func _threaded() -> bool:
 func _on_closed() -> void:
 	if not _threaded():
 		return
+	_await_shown()
 	_tick_work()
 	if _frame_due:
 		_frame_due = false

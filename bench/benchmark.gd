@@ -10,7 +10,8 @@ extends "res://bench/play_frames_runner.gd"
 ## separated) and `--picture=1280x720` as the play frames take them (bench/README.md). The web build
 ## runs the web's rows (`WEB_LABELS`: its mote ring and shot cap) where it has them.
 ##
-## A row a scenario: the frame's mean, 95th percentile and worst milliseconds, the simulation's
+## A row a scenario: the frame's mean, 95th percentile and worst milliseconds, the game's speed
+## against real time (`speed_note`: on the fixed clock, the frame rate over 60), the simulation's
 ## (the Tick's steps), Feel's step, the GPU's and the renderer's CPU time where Godot reports them
 ## (0 where it does not), and the draw calls and primitives a frame. A scenario that did not reach
 ## its numbers (fewer foes or shots than asked, a bot that never cast) is noted under the table, not
@@ -27,7 +28,9 @@ const WEB_LABELS: PackedStringArray = ["1p start web", "1p near web", "1p far we
 ## Where the table is written (and its name shown on the results screen).
 const RESULTS_FILE: String = "user://benchmark.txt"
 ## The table's columns, in the order of `row_cells`.
-const ROW_COLUMNS: PackedStringArray = ["Scenario", "Effects", "Frame ms", "p95", "Worst", "Sim", "Feel", "GPU", "Render CPU", "Calls", "Primitives"]
+const ROW_COLUMNS: PackedStringArray = ["Scenario", "Effects", "Frame ms", "p95", "Worst", "Speed", "Sim", "Feel", "GPU", "Render CPU", "Calls", "Primitives"]
+## A row whose game ran slower than this share of real time is explained under the table (`speed_note`).
+const FULL_SPEED: float = 0.95
 
 
 ## What the run changes in the game, kept at its start and put back at its end (`_put_back`): the
@@ -137,6 +140,7 @@ static func row_cells(summary: Dictionary) -> PackedStringArray:
 		"%.2f" % float(summary.get("frame_ms", 0.0)),
 		"%.2f" % float(summary.get("p95_ms", 0.0)),
 		"%.2f" % float(summary.get("worst_ms", 0.0)),
+		"%d%%" % roundi(100.0 * float(summary.get("game_speed", 0.0))),
 		"%.2f" % float(summary.get("sim_ms", 0.0)),
 		"%.2f" % float(summary.get("feel_ms", 0.0)),
 		"%.2f" % float(summary.get("gpu_ms", 0.0)),
@@ -144,6 +148,25 @@ static func row_cells(summary: Dictionary) -> PackedStringArray:
 		"%.0f" % float(summary.get("draw_calls", 0.0)),
 		"%.0f" % float(summary.get("primitives", 0.0)),
 	])
+
+
+## The note under the table when a row played slower than real time (its Speed under FULL_SPEED),
+## else none (the owner's question of 2026-12-15: the web's 2 and 4 player rows looked like slow
+## motion). The benchmark is on the fixed clock (fixed_steps.gd, the owner's decision of 2026-11-21:
+## one tick a drawn frame, so every run plays the same), so a row drawn under 60 fps plays its fights
+## slower; the game itself runs the ticks real time asks for, down to 20 fps
+## (`max_physics_steps_per_frame`, tests/benchmark/game_speed.gd).
+## Lines short enough for the results screen, whose labels do not wrap.
+static func speed_note(summaries: Array[Dictionary]) -> PackedStringArray:
+	for summary in summaries:
+		if float(summary.get("game_speed", 1.0)) < FULL_SPEED:
+			return PackedStringArray([
+				"Note: Speed is the game's time a second of real time.",
+				"The benchmark plays one tick a drawn frame, so every run is the same:",
+				"drawn slower than the tick rate, its fights play slower than real time.",
+				"In play the game keeps real time down to 20 fps.",
+			])
+	return PackedStringArray()
 
 
 ## The whole table as text: the machine's facts, a header and a row a scenario (tab separated, so
@@ -166,6 +189,7 @@ func _finished(failed: Array[String]) -> void:
 	var notes := PackedStringArray()
 	for summary in summaries:
 		summary["effects"] = effects_drawn.get(String(summary.get("label", "")), "")
+	notes.append_array(speed_note(summaries))
 	for reason in failed:
 		notes.append("Note: " + reason)
 	var text: String = table_text(facts, summaries, notes)

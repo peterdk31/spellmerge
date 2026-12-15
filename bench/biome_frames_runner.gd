@@ -124,7 +124,8 @@ const SHOTS_DIR: String = "user://biome_frames"
 ## A summary of each scenario measured, in the order run (`_report_more`): `label`, the frame's
 ## `frame_ms`, `p95_ms` and `worst_ms`, and a frame's mean `sim_ms` (the Tick's steps), `feel_ms`
 ## (Feel's step, 0 when it cannot time its parts), `gpu_ms`, `render_cpu_ms`, `draw_calls` and
-## `primitives`. The shipped benchmark's table (bench/benchmark.gd).
+## `primitives`, and `game_speed` (the game's seconds a second of real time, `game_speed`). The
+## shipped benchmark's table (bench/benchmark.gd).
 var summaries: Array[Dictionary] = []
 
 
@@ -598,6 +599,14 @@ func _check_readers(label: String) -> void:
 		_failures.append("%s: %d uniforms of the light's readers' view materials differ from their items' (set past ViewReaders.set_uniform)" % [label, unhanded])
 
 
+## The game's seconds a second of real time: `ticks` of `dt` seconds each run over `real_ms`. 1 is
+## the game's own pace; on the fixed clock (one tick a drawn frame) it is the frame rate over the tick
+## rate, so a row drawn at 30 fps plays its fights at half speed (the game's real clock keeps 1 down to
+## 20 fps: tests/benchmark/game_speed.gd).
+static func game_speed(ticks: int, dt: float, real_ms: float) -> float:
+	return float(ticks) * dt * 1000.0 / real_ms if real_ms > 0.0 else 0.0
+
+
 func _report_more(label: String) -> void:
 	_counting = false
 	var frames: int = _frame_ms.size()
@@ -643,7 +652,7 @@ func _report_more(label: String) -> void:
 	for kind: String in kinds:
 		parts.append("%s %.2f (cpu %.2f)" % [kind, _gpu_by_kind[kind] / float(frames), _cpu_by_kind.get(kind, 0.0) / float(frames)])
 	print("BENCH: biome frames %s gpu (ms a frame): %s" % [label, ", ".join(parts)])
-	var summary: Dictionary = {"label": label, "frame_ms": total / float(frames), "p95_ms": sorted[int(float(frames - 1) * 0.95)], "worst_ms": sorted[frames - 1], "sim_ms": tick_total / float(frames), "feel_ms": 0.0, "gpu_ms": gpu_total / float(frames), "render_cpu_ms": cpu_total / float(frames), "draw_calls": calls_total / float(frames), "primitives": primitives_total / float(frames)}
+	var summary: Dictionary = {"label": label, "frame_ms": total / float(frames), "p95_ms": sorted[int(float(frames - 1) * 0.95)], "worst_ms": sorted[frames - 1], "sim_ms": tick_total / float(frames), "feel_ms": 0.0, "gpu_ms": gpu_total / float(frames), "render_cpu_ms": cpu_total / float(frames), "draw_calls": calls_total / float(frames), "primitives": primitives_total / float(frames), "game_speed": game_speed(ticks_total, TickScript.DT, total)}
 	summaries.append(summary)
 	var profile: PackedInt64Array = _feel.get(&"step_profile") if _feel != null and _feel.has_method(&"profile_parts") else PackedInt64Array()
 	if not profile.is_empty():

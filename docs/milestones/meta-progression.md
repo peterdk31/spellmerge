@@ -1,6 +1,6 @@
 # Meta progression: runedust, blueprints, a hub that grows
 
-**Status (2026-12-15): a plan, awaiting the owner's approval.** Planned with the owner on 2026-12-15: the request and six answers ("Owner decisions"), then the plan's open questions answered the same day, in five rounds, and one for development ("The owner's answers"). Nothing is built until the owner approves it. Phase MP. It is M5 of [docs/PLAN.md](../PLAN.md) ("Meta-progression: hub, unlocks, saving; runs give lasting progression"), the area `gameplay/progression` ([gameplay/progression/README.md](../../gameplay/progression/README.md): "Hub, unlocks, currency and the codex"), built on the hooks the earlier plans left for it: run generation's RG6 (`RunRuleChange`, `RunUnlocks`), the save slots (`core/save`), the open world's first unlock (OW12, decision 18: `world_lower_vaults`), the run loop's run stats (`RunStats`) and the hub awakening's "Start small, grow later" (islets joined by bridges of runes). The DESIGN.md lines it changes are proposed in the same PR ("Changes to DESIGN.md").
+**Status (2026-12-15): approved by the owner on 2026-12-15 ("Approve, merge, start"); this document is the plan.** Planned with the owner on 2026-12-15: the request and six answers ("Owner decisions"), then the plan's open questions answered the same day, in five rounds, and one for development ("The owner's answers"). Building starts with MP1. Phase MP. It is M5 of [docs/PLAN.md](../PLAN.md) ("Meta-progression: hub, unlocks, saving; runs give lasting progression"), the area `gameplay/progression` ([gameplay/progression/README.md](../../gameplay/progression/README.md): "Hub, unlocks, currency and the codex"), built on the hooks the earlier plans left for it: run generation's RG6 (`RunRuleChange`, `RunUnlocks`), the save slots (`core/save`), the open world's first unlock (OW12, decision 18: `world_lower_vaults`), the run loop's run stats (`RunStats`) and the hub awakening's "Start small, grow later" (islets joined by bridges of runes). The DESIGN.md lines it changes are proposed in the same PR ("Changes to DESIGN.md").
 
 ## What the owner asked (2026-12-15)
 
@@ -66,6 +66,14 @@ The fifth round, the same day:
 32. **Farming is a real path**, in the owner's words: "It should be easier to obtain runedust if a player wants to farm it". A party that sets out for Runedust gets it efficiently; a party that ignores it plays as before.
 33. **Elites drop a small pile of Runedust, rarely.**
 34. **Architecture**, in the owner's words: "These changes and additions to the game need to be architecturally well designed and have low coupling, so it is easy to change them in the future" ("Architecture", below).
+
+
+With the approval, the same day:
+
+35. **Elites' drops as proposed:** a pile of 5 at a chance of 0.1, a blueprint at 0.05.
+36. **Farming's numbers as proposed:** about two Hollows a biome, the +25% streak to × 2, the Dowsing Rod.
+37. **Farming does not speed the blueprints:** they come from bosses and mini bosses only.
+38. **The piles' sizes as proposed.**
 
 ## What the players see
 
@@ -530,9 +538,4 @@ Achievements on Steam (M7); more biomes unlocked by deeds (the open world's own 
 
 ## Open questions for the owner
 
-Answered on 2026-12-15 ("The owner's answers", 7 to 34). Left for the plan's approval:
-
-1. **An elite's drops:** a pile of 5 at a chance of 0.1 and a blueprint at 0.05, in the biome's elite rules (recommended), or richer?
-2. **Farming's numbers:** about two Hollows a biome (three at most), a +25% streak a pile up to × 2, and the Dowsing Rod perk (recommended: a farming party buys every non-blueprint upgrade in about 6 runs), or a gentler farm?
-3. **Should farming also speed the blueprints?** Recommended: **no** (answer 19: bosses and mini bosses only; more bosses raise the rate). The alternative: a Hollow's shrine may also offer a blueprint at a small chance.
-4. **The piles' sizes** (a shrine's 20 and 30, a boss's 15, a mini boss's 8, the codex 10 and 30): as proposed (recommended), or richer?
+None: every question was answered by the owner on 2026-12-15 ("The owner's answers", 7 to 38), and the plan approved the same day.

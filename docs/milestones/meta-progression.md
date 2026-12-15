@@ -1,6 +1,6 @@
 # Meta progression: runedust, blueprints, a hub that grows
 
-**Status (2026-12-15): a plan, awaiting the owner's approval.** Planned with the owner on 2026-12-15 (the request and six answers, below). Nothing is built until the owner approves it; the open questions at the end are the owner's to answer first. Phase MP. It is M5 of [docs/PLAN.md](../PLAN.md) ("Meta-progression: hub, unlocks, saving; runs give lasting progression"), the area `gameplay/progression` ([gameplay/progression/README.md](../../gameplay/progression/README.md): "Hub, unlocks, currency and the codex"), built on the hooks the earlier plans left for it: run generation's RG6 (`RunRuleChange`, `RunUnlocks`), the save slots (`core/save`), the open world's first unlock (OW12, decision 18: `world_lower_vaults`), the run loop's run stats (`RunStats`) and the hub awakening's "Start small, grow later" (islets joined by bridges of runes). The DESIGN.md lines it changes are proposed in the same PR ("Changes to DESIGN.md").
+**Status (2026-12-15): a plan, awaiting the owner's approval.** Planned with the owner on 2026-12-15: the request and six answers ("Owner decisions"), then the plan's twelve open questions answered the same day ("The owner's answers"). Nothing is built until the owner approves it. Phase MP. It is M5 of [docs/PLAN.md](../PLAN.md) ("Meta-progression: hub, unlocks, saving; runs give lasting progression"), the area `gameplay/progression` ([gameplay/progression/README.md](../../gameplay/progression/README.md): "Hub, unlocks, currency and the codex"), built on the hooks the earlier plans left for it: run generation's RG6 (`RunRuleChange`, `RunUnlocks`), the save slots (`core/save`), the open world's first unlock (OW12, decision 18: `world_lower_vaults`), the run loop's run stats (`RunStats`) and the hub awakening's "Start small, grow later" (islets joined by bridges of runes). The DESIGN.md lines it changes are proposed in the same PR ("Changes to DESIGN.md").
 
 ## What the owner asked (2026-12-15)
 
@@ -17,48 +17,67 @@ The owner's answers in the question selector, the same day:
 5. **Also in the first plan:** rescued hub folk (characters found in runs move into the hub, each opening a place on a new islet: the tome, a blueprint table, ...); codex rewards (a codex records each reaction, combo and foe the first time; filling parts pays currency or blueprints); pacts (optional harder run settings chosen in the hub, each paying more currency); run perks (a free altar reroll, a cheaper Spellmerger merge, a faster co-op revive, a key at the start).
 6. **Blueprints** are found in a run and kept even if the run is lost, but the card, relic or sigil only unlocks once it is built at the hub with the currency.
 
+## The owner's answers (2026-12-15)
+
+To the plan's open questions, the same day (the question selector, through the orchestrator):
+
+7. **The currency is Runedust.**
+8. **Older saves get nothing:** a save from before meta progression starts it from zero, with no grant.
+9. **Online guests gain nothing:** only the host's save progresses.
+10. **Anyone buys:** every seat in the hub, a guest's online too, may spend the host's runedust.
+11. **A small core:** a new save has only the starter builds' cards, 2 relics and 2 sigils; the rest starts locked.
+12. **Pacts:** any seat toggles one at the pact stone, and stepping into the circle is consent (the door rule).
+13. **Perks are unlocks in groups**, in the owner's words: "These are unlocks instead. But only one per group can be selected at once." The example groups, kept: **Greed** (an altar reroll free, cheaper Spellmerger merges, items sold for more), **Grit** (a faster co-op revive, an extra health pickup each biome, a small shield at the start), **Pathfinder** (a key at the start, special rooms seen on the map, a bonus chest in the first treasure room).
+14. **Islets are raised by the rescue**, in the owner's words: "Rescue raises it. But the first time a player needs to interact, to raise it in a cool animation." No runedust: a rescue makes the islet ready, and a player's first interaction with it in the hub raises it.
+15. **Blueprints drop from chests only.**
+16. **The pace:** about **20 runs** for an average party to own everything.
+17. **A quit run pays what was earned so far.**
+18. **A run with a dev command pays nothing and does no deeds** (the orchestrator's technical decision, as the plan recommended).
+
 ## What the players see
 
-- **A run pays.** The run-end screen adds one line under the stats: the **runedust** the party earned (rooms cleared, bosses down, the win, the pacts' bonus), and any blueprint found, folk rescued or deed done, each with its icon. A lost run still pays for what it cleared, and keeps what it found.
-- **Blueprints are loot.** Now and then a chest in a boss, secret, treasure or challenge room holds a **blueprint**: a rolled sheet of light in the tier colour of what it draws (a card, a relic, a sigil not yet unlocked). Taken, it is the save's at once ("Blueprint kept"), whatever happens to the run.
-- **Folk are found.** A caged living staff sits in a special room (the first in the first biome's boss room). A wizard's spell striking the cage free sends it up in a beam: "See you at the Landing!" It moves into the hub once its islet is raised.
-- **The hub grows.** At the Runekeeper, runedust raises an islet out of the void beside the island, its bridge of runes lighting one glyph after another. On each islet a rescued folk keeps a place: the **blueprint table** (blueprints built into unlocks), the **tome** (base stats), the **pact stone** (harder runs for more dust), the **codex** (what the party has found), the **perk satchel** (run perks). The first island stays as it is: the circle, the Armory, the campfire, the altar, the training ring and the Runekeeper.
+- **A run pays.** The run-end screen adds one line under the stats: the **runedust** the party earned (rooms cleared, bosses down, the win, the pacts' bonus), and any blueprint found, folk rescued or deed done, each with its icon. A lost or quit run still pays for what it cleared, and keeps what it found.
+- **Blueprints are loot.** Opening a chest (each player's own, in a boss, secret, treasure or challenge room) often gives a **blueprint** beside the pick: a rolled sheet of light in the tier colour of what it draws (a card, a relic, a sigil not yet unlocked). Taken, it is the save's at once ("Blueprint kept"), whatever happens to the run.
+- **Folk are found.** A caged living staff sits in a special room (the first in the first biome's boss room). A wizard's spell striking the cage free sends it up in a beam: "See you at the Landing!"
+- **The hub grows.** Back at the Landing, a rescued folk waits at the island's coast beside a dark rune. The first player to press A there **raises its islet**: the islet climbs out of the void, its bridge of runes lighting one glyph after another toward the coast, the folk crossing to its place. On each islet a rescued folk keeps a place: the **blueprint table** (blueprints built into unlocks), the **tome** (base stats), the **pact stone** (harder runs for more dust), the **codex** (what the party has found), the **perk satchel** (the party's perks). The first island stays as it is: the circle, the Armory, the campfire, the altar, the training ring and the Runekeeper.
 - **New things come into runs.** A card built at the blueprint table can drop from the next run on; a tome rank makes every wizard a little sturdier; the Armory's starter builds get an extra card each.
 - **Nothing is in the way.** Death to a new run stays about 3 seconds: every new place is on an islet off the first island, and the circle and the spawns do not move ("Short loops", docs/DESIGN.md).
 
 ## What is there (main, 2026-12-15)
 
 - **The save** (`core/save`): three slots, each one `SaveFile` (a ConfigFile): flags (`has_flag`, `set_flag`, `flags_among`), the slot card's stats (`record_run`, playtime). The HUD's save keeper (`hud/panels/save_keeper.gd`) is the one writer during play, outside the simulation: it hears `run_summary_told` and `unlock_gained` after the steps and writes them, never while a replay plays (so a guest's machine, which plays the host's live replay, writes nothing).
-- **The run's unlocks** (RG6): `RunUnlocks` (core/sim), at most 64 flags of 48 characters, worked out from the host's save (`Run.unlocks_now`: only the flags some `RunRuleChange` names, `RunDefinition.flags()`), carried in the replay's header (format 28 today; a replay of another format is refused), read as `Sim.unlocks`. **A recording starts at the hub** (`Flow._return_to_hub`: `frames.restart`); a run from the circle starts inside the hub's recording (`_start_run_from_stone`: `start_run`, then `Tick.begin_run`), so it takes the header's unlocks, the save as the hub started. A `RunRuleChange` (core/base, in `RunDefinition.changes`) changes one number of the run when its flag is set: a kind rule, the map, the scaling, a run stat (`RunStats.ROWS`), the world's biomes held.
+- **The run's unlocks** (RG6): `RunUnlocks` (core/sim), at most 64 flags of 48 characters, worked out from the host's save (`Run.unlocks_now`: only the flags some `RunRuleChange` names, `RunDefinition.flags()`), carried in the replay's header (format 28 today; a replay of another format is refused), read as `Sim.unlocks`. **A recording starts at the hub** (`Flow._return_to_hub`: `frames.restart`); a run from the circle starts inside the hub's recording (`_start_run_from_stone`: `start_run`, then `Tick.begin_run`), so it takes the header's unlocks, the save as the hub started. A `RunRuleChange` (core/base, in `RunDefinition.changes`) changes one number of the run when its flag is set.
 - **The party into a run** is simulation state: Flow builds it from the hub (`Armory.party`) and hands it to `start_run(seat, party)`. This plan hands the hub's meta the same way.
 - **The first unlock** (OW12, decision 18): `world_lower_vaults`, sent by the Run area once both bosses of a world of two are down, written by the save keeper; the next run's world holds one more biome.
 - **Run stats** (`RunStats.ROWS`, each player's, the Rewards area's): `reward_choices`, `start_coins`, `price_scale`, `map_reveal`, `secret_sense`, `fountain_pool`, `start_reward_rerolls`, `loot_cards`, `loot_lean`, `loot_luck`. Relics and rule changes change them.
 - **Session rules** (`SessionRules`, in the header): the bags' sizes and `relic_slots` (2, up to 10), each named there as "meta progression's hook".
-- **The pools, by site:** foes' cards (`RewardCards.gather`, every card the registry has; `RunContent` holds the cards); chest tables (`content/rewards/*.tres`) naming relics and sigils line by line; staff rolls' own lists of cards and sigils (`content/staff_rolls/*.tres`); every relic gathered from the registry in `gameplay/rewards/rewards.gd`; sigils gathered in the inventory; the bots' shopping (`bench/bots/bot_shop.gd`). Loot tiers are five (`LootTier`). Coins come from foes (`EnemyBase.coins`, `coin_drop_chance`); potions only from chests and altars: no foe drops health today.
+- **The pools, by site:** foes' cards (`RewardCards.gather`, every card the registry has; `RunContent` holds the cards); chest tables (`content/rewards/*.tres`) naming relics and sigils line by line; staff rolls' own lists of cards and sigils (`content/staff_rolls/*.tres`); every relic gathered from the registry in `gameplay/rewards/rewards.gd`; sigils gathered in the inventory (`gameplay/actor/inventory.gd`); the bots' shopping (`bench/bots/bot_shop.gd`). Loot tiers are five (`LootTier`). Coins come from foes (`EnemyBase.coins`, `coin_drop_chance`); potions only from chests and altars: no foe drops health today.
 - **The run's tally** (`RunTally`, gameplay/run): per seat foes, damage, coins, cards, merges, rooms, times downed; the run's seed, outcome and time. No bosses, reactions or builds counted.
-- **The hub** (hub awakening, built): a small island, about a screen, in a deep void; the Runekeeper, the great rune circle, the Armory (four starter builds, `content/starter_builds`), the training ring, the campfire, the altar; the island's shape (`content/rooms/hub/hub.shape.json`) already takes several outlines; growth by islets was chosen (its answer 23) and left to M5. The cheat code (`hud/widgets/cheat_code.gd`, `allcards`) gives every card in the hub, never in a run (RL8).
+- **The starter builds' cards** (`content/starter_builds`): `dash`, `shield`, `swing`, `slam`, `fire`, `bolt`, `zap`, `rune` (8 of the 87 cards); the Warden's Haunt staff carries the sigil `staff_souls`.
+- **The hub** (hub awakening, built): a small island in a deep void; the Runekeeper, the great rune circle, the Armory, the training ring, the campfire, the altar; the island's shape (`content/rooms/hub/hub.shape.json`) already takes several outlines; growth by islets was chosen (its answer 23) and left to M5. The cheat code (`hud/widgets/cheat_code.gd`, `allcards`) gives every card in the hub, never in a run (RL8).
 - **The progression area** (`gameplay/progression`): empty; its events are defined (`unlock_gained(unlock_id)`, `currency_changed(currency_id, amount)`), and it listens to `run_ended`.
 
 ## What changes for existing features
 
 | Feature | Today | After the plan | Step |
 | --- | --- | --- | --- |
-| `SaveFile` | flags, a slot's stats, playtime | **kept**, and a `[meta]` section: runedust, entries built and their ranks, deeds done, blueprints found, folk rescued, the codex's seen ids and pages paid, the save's meta version. A save with no section reads as a new one's (plus the old-save grant, open question 2) | MP1 |
+| `SaveFile` | flags, a slot's stats, playtime | **kept**, and a `[meta]` section: runedust, entries built and their ranks, deeds done, blueprints found, folk rescued, islets raised, the codex's seen ids and pages paid, the save's meta version. A save with no section reads as a new one's (answer 8: no grant) | MP1 |
 | `RunUnlocks` and the header | up to 64 flags | **kept** as the flags; **beside it** `RunMeta` (core/sim): the save's meta as the hub takes it, in the header; the format grows by one (older replays refused, as at every format change) | MP3a |
 | A run from the circle | takes the hub's header | **kept**, and also takes the hub's meta state as it stands (purchases, pacts, perks), handed by Flow with the party | MP3a |
 | `Run.unlocks_now` | the flags rule changes name | **kept**, and `meta_now` beside it, the frames service's meta source | MP3a |
-| Every card, relic and sigil in every run | all of them | **changed:** only the unlocked ones enter any roll site (foes' cards, chest and altar lines, staff rolls, relic and sigil gathers, elites' staffs, bots), through one shared predicate; a card, relic or sigil with no blueprint rule is in the core set and always unlocked | MP4 |
+| Every card, relic and sigil in every run | all of them | **changed:** only the unlocked ones enter any roll site (foes' cards, chest and altar lines, staff rolls, relic and sigil gathers, elites' staffs, bots), through one shared predicate; a new save has the starter builds' cards, 2 relics and 2 sigils | MP4 |
 | The cheat code | every card in the hub | **kept**, everything, locked or not, hub only | — |
 | Starter builds | fixed | **kept**, and each lists its own rank cards, which the Armory's ranks add to its bag | MP11 |
-| `RunStats.ROWS` | 10 rows | **kept**; **new:** `coin_drop_scale`, `heal_drop`, `merge_price_scale`, `start_keys`, `revive_scale` | MP6, MP14 |
+| `RunStats.ROWS` | 10 rows | **kept**; **new:** `coin_drop_scale`, `heal_drop` (MP6); `merge_price_scale`, `sell_scale`, `revive_scale`, `biome_heals`, `start_barrier`, `start_keys`, `special_reveal`, `first_treasure_bonus` (MP14) | MP6, MP14 |
 | Foes' drops | coins, cards, keys | **kept**, and a small healing potion at the `heal_drop` chance (0 by default: nothing changes until a rank is built) | MP6 |
 | `unlock_gained(unlock_id)` | the world's biome (a save flag) | **kept** for flags; a deed done is told as `deed_done(id)` and recorded in `[meta]`, carried by `RunMeta` (a bare flag would never reach a run: `unlocks_now` carries only flags a rule change names) | MP5 |
 | `currency_changed(currency_id, amount)` | defined, unused | **used** by Progression with `&"runedust"` and the change (a payment's minus, an earning's plus); the save keeper adds it | MP5, MP6 |
 | The run-end screen (`hud/panels/end`) | the run's stats | **kept**, and the run's earnings and finds | MP5 |
-| The hub's shape | one island | **kept** as the first island; islets are outlines of their own, laid when built | MP7 |
-| The awakening's ring 3 | reaches the island | **kept**, its reach grown to the farthest islet built; its "touches nothing else that matters" test covers the folk and their places | MP7 |
-| The Runekeeper | wakes the island, speaks | **kept**, and sells islets and its boons | MP6, MP7 |
-| Chest tables (`content/rewards`) | cards, staffs, sigils, relics, potions, coins | **kept**, and a blueprint line in `boss`, `secret`, `treasure` and `challenge` | MP9 |
+| A run quit to the main menu | ends with nothing told | **kept** as a machine's request, and the run's pay so far told before it stops (answer 17) | MP5 |
+| The hub's shape | one island | **kept** as the first island; islets are outlines of their own, laid when raised | MP7 |
+| The awakening's ring 3 | reaches the island | **kept**, its reach grown to the farthest islet raised; its "touches nothing else that matters" test covers the folk and their places | MP7 |
+| The Runekeeper | wakes the island, speaks | **kept**, and sells its boons | MP6 |
+| Chest tables (`content/rewards`) | cards, staffs, sigils, relics, potions, coins | **kept**; opening a chest of `boss`, `secret`, `treasure` and `challenge` may also give a blueprint, beside its pick | MP9 |
 | `world_lower_vaults` | its own rule change | **kept** as it is | — |
 
 ## The model
@@ -69,9 +88,9 @@ The owner's answers in the question selector, the same day:
 | --- | --- | --- |
 | The save's meta section, its reading and writing | core/save (`SaveFile`, `SaveMeta`) | the save is core's; only the view writes it |
 | What an unlock or upgrade is (data) | core/base (`MetaEntry`, `MetaEffect`, `BlueprintRule`, `DeedRule`, `PactBase`, `PerkBase`, `FolkBase`, `CodexPage`) | read-only content shared like a card |
-| Unlock and upgrade content | `content/meta/<id>/`, and a blueprint rule in the content's own `.tres` | one folder each; no list |
+| Unlock and upgrade content | `content/meta/<id>/`, `content/perks/<id>/`, `content/pacts/<id>/`, and a blueprint rule in the content's own `.tres` | one folder each; no list |
 | The run's meta (taken at a start, in the header) | core/sim (`RunMeta`) | as `RunUnlocks` |
-| Earnings, deeds and their facts, the hub's payments, folk and blueprints met in a run | gameplay/progression (`progression.gd`, new) | the M5 area; simulation, hashed |
+| Earnings, deeds and their facts, the hub's payments and choices, islets raised, folk and blueprints met in a run | gameplay/progression (`progression.gd`, new) | the M5 area; simulation, hashed |
 | Whether an item may enter a run | core/base (`MetaPools.allows(id, meta)`), called at every roll site | one predicate, many readers |
 | Run stats a meta effect changes | gameplay/rewards (as now) and the areas that read the new rows | `RunStats` is theirs |
 | Wizards' base stats | gameplay/player (at a seat's wizard's standing) | it stands the seats' wizards |
@@ -82,7 +101,7 @@ The owner's answers in the question selector, the same day:
 
 Every kind of unlock is new data in a new folder; nothing central is edited to add one ("New content = new files", AGENTS.md). Two shapes:
 
-**1. A hub entry** (`content/meta/<id>/<id>.tres`, a `MetaEntry`, core/base, found by the registry under `meta`): one thing the save can gain, with its icon, its `assets.json` and its own test `test_<id>.gd`. Deleting the folder removes it from the hub and from every save's effect (a save that built it keeps the id, which then means nothing; the README forbids reusing a deleted entry's id).
+**1. A hub entry** (`content/meta/<id>/<id>.tres`, a `MetaEntry`, core/base, found by the registry under `meta`): one upgrade the save can gain, with its icon, its `assets.json` and its own test `test_<id>.gd`. Deleting the folder removes it from the hub and from every save's effect (a save that built it keeps the id, which then means nothing; the README forbids reusing a deleted entry's id).
 
 | Field | Meaning |
 | --- | --- |
@@ -90,8 +109,8 @@ Every kind of unlock is new data in a new folder; nothing central is edited to a
 | `place` | the hub place that offers it: `runekeeper`, `armory`, or a folk's place (`FolkBase.place`: `blueprint_table`, `tome`, `pact_stone`, `perk_satchel`, `codex`). The known places are those two and every folk's; a new place comes with its folk's folder |
 | `ranks` | how many times it can be built (1 for most; 3 for a tome stat) |
 | `costs` | the runedust each rank costs, in order (`costs.size() == ranks`) |
-| `earned_by` | `BUY` (runedust only, at its place), `DEED` (built free when its deed is done: `deed`, a `DeedRule`), `FOLK` (a folk rescued, then bought: an islet) |
-| `needs` | entry ids built first (an islet before its place's entries); checked acyclic by the validator |
+| `earned_by` | `BUY` (runedust only, at its place) or `DEED` (built free when its deed is done: `deed`, a `DeedRule`) |
+| `needs` | entry ids built first; checked acyclic by the validator |
 | `effects` | a list of `MetaEffect`, each applied once per rank built (below) |
 | `order` | its place in its place's menu |
 
@@ -101,157 +120,173 @@ Every kind of unlock is new data in a new folder; nothing central is edited to a
 | --- | --- | --- | --- |
 | `RUN_STAT` | a `RunStats` row, set, add or times (a `StatChange`) | Rewards and the rows' readers, at the run's start (`run_stats_ruled`, as rule changes do now) | starting gold, enemy gold, the tier chance, health drops, perks |
 | `RUN_RULE` | one number of the run definition (an embedded `RunRuleChange`, its flag the entry's) | Run (`RunDefinition.changed_by`) | pacts |
-| `WIZARD_STAT` | a seat wizard's stat, times: `most_health`, `power`, `move_speed`, and `staff_regen` (every held staff's mana regen: a staff sets its pool and regen, docs/DESIGN.md, so it is read where a staff's pool is made) | Player as it stands a seat's wizard; the staff's pool for `staff_regen` | the tome |
+| `WIZARD_STAT` | a seat wizard's stat, times: `most_health`, `power`, `move_speed`, and `staff_regen` (every held staff's mana regen: a staff sets its pool and regen, docs/DESIGN.md, so it is read where a staff's pool is made) | Player as it stands a seat's wizard; the staff's pool for `staff_regen` | the tome, a pact |
 | `STARTER_CARD` | the next of each starter build's own rank cards (`StarterBuild.rank_cards`, in the build's folder) joins its bag | Flow's Armory, as it hands a run the build's loadout | the Armory's ranks |
-| `ISLET` | an islet of the hub (`islet`, a folder of `content/rooms/hub/islets/`) | Flow (the hub's layout) | hub growth |
 
 Session rules (a relic slot, a bag's size) are left out of the first version: their place is where the meta's source is built (`meta_now`, written into the header's rules once), never Frames, so they are not applied twice; a later step adds the kind.
 
-**2. A blueprint rule in the content's own folder.** A card, relic or sigil that is not in the core set says so in its own `.tres`: `blueprint` (a `BlueprintRule` sub-resource on `SpellComponent` and `ItemContent`): either **found** (the default: its blueprint drops in chests and is built at the blueprint table for `cost`, by default its tier's price) or **a deed** (`deed`, a `DeedRule`: unlocked free once done, no blueprint, no cost). No rule: the core set, unlocked on every save. So a new card is unlocked by default, and locking it is one line in its own file; deleting the card deletes its lock; no list of the core set exists to edit. There is one way to lock an item, and the pool predicate reads only this rule.
+**2. A blueprint rule in the content's own folder.** A card, relic or sigil that is not in the core set says so in its own `.tres`: `blueprint` (a `BlueprintRule` sub-resource on `SpellComponent` and `ItemContent`): either **found** (the default: its blueprint comes from chests and is built at the blueprint table for `cost`, by default its tier's price) or **a deed** (`deed`, a `DeedRule`: unlocked free once done, no blueprint, no cost). No rule: the core set, unlocked on every save. So a new card is unlocked by default, and locking it is one line in its own file; deleting the card deletes its lock; no list of the core set exists to edit. There is one way to lock an item, and the pool predicate reads only this rule.
 
 **Kinds of their own, each a folder with its test** (all found by the registry):
 
-- **A pact** (`content/pacts/<id>/`, a `PactBase`): its text, its `changes` (`MetaEffect`s of kind `RUN_RULE`, `RUN_STAT` or `WIZARD_STAT`), its `bonus` (the runedust share it adds: 0.25 is +25%), the entry or deed that unlocks it.
-- **A run perk** (`content/perks/<id>/`, a `PerkBase`): its text, its `effects` (`RUN_STAT` for its seat), the entry that unlocks it.
-- **A folk** (`content/folk/<id>/`, a `FolkBase`, a living staff with its look and lines, as the Runekeeper's): the place it keeps, the islet it lives on, its `order` among the folk to rescue (the first is the Wright), its lines (rescued, at its place).
-- **A codex page** (`content/codex/<id>/<id>.tres`, a `CodexPage`): what it records (`reactions`: every reaction of `content/spells/reactions.tres`; `foes`: every enemy and boss; `combos`, from MP12b) and its **milestones** (every N entries: runedust; the full page: a named blueprint).
-- **An islet** (`content/rooms/hub/islets/<id>/`): its outline (shape JSON), its socket on the first island, its baked floor and rune field, the place zones its folk's props stand in. The first island offers fixed sockets round its coast (six); an islet names one, and the validator refuses two on one socket.
+- **A pact** (`content/pacts/<id>/`, a `PactBase`): its text, its `changes` (`MetaEffect`s of kind `RUN_RULE`, `RUN_STAT` or `WIZARD_STAT`), its `bonus` (the runedust share it adds: 0.25 is +25%), what unlocks it (`cost` at the pact stone, or a `deed`).
+- **A perk** (`content/perks/<id>/`, a `PerkBase`): its text, its `group` (a plain id: `greed`, `grit`, `pathfinder`; a new group is a perk naming a new one, no list), its `effects` (`RUN_STAT`, every seat's), what unlocks it (`cost` at the perk satchel, or a `deed`). A group's shown name is its id's, capitalised.
+- **A folk** (`content/folk/<id>/`, a `FolkBase`, a living staff with its look and lines, as the Runekeeper's): the place it keeps, the islet it lives on, its `order` among the folk to rescue (the first is the Wright), its lines (rescued, waiting at the coast, at its place).
+- **An islet** (`content/rooms/hub/islets/<id>/`): its folk, its outline (shape JSON), its socket on the first island, its baked floor and rune field, the place zones its folk's props stand in. The first island offers fixed sockets round its coast (six); an islet names one, and the validator refuses two on one socket.
+- **A codex page** (`content/codex/<id>/<id>.tres`, a `CodexPage`): what it records (`reactions`: every reaction of `content/spells/reactions.tres`; `foes`: every enemy and boss; `combos`, from MP12b) and its **milestones** (every N entries and the full page: runedust).
 
 ### Deeds
 
-A deed (`DeedRule`, core/base, a field of the entry, pact or blueprint rule it unlocks) is a list of conditions on one run, all of which must hold, checked once at its end by Progression. Each condition is a `fact`, an `at_least` or an `at_most`, and an optional `id`. **The facts are Progression's own state**, counted in the run from events it hears (hashed, snapshotted), apart from the tally: `won`, `players` (seats that took part), `rooms` (the party's rooms cleared, each room once), `bosses_down` (by id), `reactions_found` (distinct reactions fired by seats' spells), `seats_downed` (times any seat went down), `distinct_builds` (different starter builds among the seats), `pacts_on`.
+A deed (`DeedRule`, core/base, a field of the entry, pact, perk or blueprint rule it unlocks) is a list of conditions on one run, all of which must hold, checked once at its end by Progression. Each condition is a `fact`, an `at_least` or an `at_most`, and an optional `id`. **The facts are Progression's own state**, counted in the run from events it hears (hashed, snapshotted), apart from the tally: `won`, `players` (seats that took part), `rooms` (the party's rooms cleared, each room once), `bosses_down` (by id), `reactions_found` (distinct reactions fired by seats' spells), `seats_downed` (times any seat went down), `distinct_builds` (different starter builds among the seats), `pacts_on`.
 
 - "Down the Old Broom" is `bosses_down, id = old_broom, at_least 1`; "win with four players" is `won ≥ 1` and `players ≥ 4`; "down the Old Broom with no seat downed" adds `seats_downed ≤ 0`.
 - **Done once, kept:** Progression tells `deed_done(id)` at the run's end; the save keeper records it in `[meta]`; `RunMeta` carries the deeds done, so a deed's unlock enters every later run by the same one way.
 - The open world's `world_lower_vaults` stays its own `RunRuleChange`, as it is.
 
-### The currency: runedust
+### The currency: Runedust (answer 7)
 
-**Proposed name: runedust** (open question 1): the glittering dust a run shakes loose from the runes of everything it breaks, gathered by the Runekeeper's island. It fits the hub's runes, the void's motes and the game's own words, and names nothing from another work. It is the save's, not a seat's, and it is never spent in a run: coins stay the run's money; runedust is counted in the run and paid out at its end.
+The glittering dust a run shakes loose from the runes of everything it breaks, gathered by the Runekeeper's island. It is the save's, not a seat's, and it is never spent in a run: coins stay the run's money; runedust is counted in the run and paid out at its end.
 
-**Earned per run, the party's** (one sum, however many play; the numbers are a first sketch, "Balance"):
+**Earned per run, the party's** (one sum, however many play; first numbers, "Balance"):
 
 | Source | Runedust |
 | --- | --- |
-| a room cleared (the party's, each room once) | 2 |
-| a biome's boss down | 10 |
-| the run won | 15 |
+| a room cleared (the party's, each room once) | 5 |
+| a biome's boss down | 25 |
+| the run won | 40 |
 | each pact on | × (1 + its `bonus`), summed over pacts |
 | a codex milestone (outside the run, as it is recorded) | the page's milestone |
 
-- Worked out by Progression at `run_ended` from its facts and the run's pacts; told once (`meta_earned(dust, deeds, finds)`), shown on the run-end screen, written by the save keeper.
-- **A run quit** to the main menu is a machine's own request (`main_menu_requested`, not a command), and no `run_ended` follows: it pays nothing; blueprints and folk found before the quit are kept, as they were written when found (open question 11).
-- **Dev tools pay nothing:** a run in which a dev command was applied (`dev_give_requested`, `dev_spawn_requested` and the like, seen by Progression as the commands they are) earns no runedust and does no deeds; blueprints and folk are not offered in it. The hub's cheat code reaches no run already (RL8), and the codex records only in runs (open question 12).
+- Worked out by Progression from its facts and the run's pacts; told once (`meta_earned(dust, deeds, finds)`) at `run_ended`, shown on the run-end screen, written by the save keeper.
+- **A quit run pays what was earned so far** (answer 17). A quit to the main menu is the machine's own request (`main_menu_requested`, not a command; no `run_ended` follows), so before the run stops (`stop_run`) the Run area asks Progression for its pay so far (a pure read of its state, `pay_so_far()`, which changes nothing) and tells it as `meta_earned` with the deeds a lost run would do. Only the machine that writes a save (the host's; offline, the one machine) does anything with it. Blueprints and folk were kept as they were found.
+- **Dev tools pay nothing** (answer 18): a run in which a dev command was applied (`dev_give_requested`, `dev_spawn_requested` and the like, seen by Progression as the commands they are) earns no runedust and does no deeds, and offers no blueprint or folk. The hub's cheat code reaches no run already (RL8), and the codex records only in runs.
 
 ### One writer: the save keeper
 
-Everything that changes the save's meta reaches it as an event heard after the steps, and the save keeper alone writes it, **as a change, never a total**: `currency_changed(&"runedust", amount)` adds `amount` (a payment's minus, a run's plus), `meta_built` raises a rank, `deed_done`, `blueprint_found` and `folk_rescued` add an id. The codex keeper (below) hands its milestone payments to the save keeper the same way. So a codex payment made while the hub stands is never overwritten by the hub's balance, and nothing is written while a replay plays.
+Everything that changes the save's meta reaches it as an event heard after the steps, and the save keeper alone writes it, **as a change, never a total**: `currency_changed(&"runedust", amount)` adds `amount` (a payment's minus, a run's plus), `meta_built` raises a rank, `deed_done`, `blueprint_found`, `folk_rescued` and `islet_raised` add an id. The codex keeper (below) hands its milestone payments to the save keeper the same way. So a codex payment made while the hub stands is never overwritten by the hub's balance, and nothing is written while a replay plays.
 
 ### Co-op: whose save
 
-- **Local seats share the slot.** Every seat on the machine plays the slot in play; what any seat earns, finds or rescues is the slot's. Any local seat may spend at the hub's places (no-waiting rule 1: nobody's pick waits for or overrides another's). Two seats buying the last rank in one tick: the commands are applied in seat order, the lowest seat first; the second is refused ("Already built").
-- **Online is the host's save.** As run generation's decision 3 already says: the hub takes the host's meta, every machine plays by it, and only the host's machine writes it. A guest's own save gains nothing (open question 3).
-- **Who may spend online** (open question 4): the simulation knows a seat's machine only through what the header says, so `RunMeta` carries **the host's seats** (a mask, set by the host as it starts the hub's recording), and Progression refuses a purchase, pact or perk command from any other seat when the owner so decides.
+- **Local seats share the slot.** Every seat on the machine plays the slot in play; what any seat earns, finds or rescues is the slot's.
+- **Online is the host's save** (answer 9). As run generation's decision 3 already says: the hub takes the host's meta, every machine plays by it, and only the host's machine writes it. A guest's own save gains nothing, its codex included.
+- **Anyone buys** (answer 10): every seat in the hub, a guest's online too, may spend the host's runedust and change the party's pacts and perks (no-waiting rule 1: nobody's pick waits for another's). Two seats buying the last rank in one tick: the commands are applied in seat order, the lowest seat first; the second is refused ("Already built").
 
-### The pool filter (decision 4)
+### The pool filter (decisions 4, answer 11)
 
 - **One predicate, every site:** `MetaPools.allows(id, meta)` (core/base, pure): true for an item with no blueprint rule, or one whose blueprint is built, or whose deed is done. Every roll site calls it: foes' cards (`RewardCards.gather` and `RunContent` take the meta), chest and altar lines that name relics and sigils (a line naming a locked item is skipped as a tier with nothing in it is), staff rolls' card and sigil lists (`StaffRoll`), the relic gather in `rewards.gd` and the sigil gather, elites' rolled staffs (they drop), the bots' shopping. Enemies' own staffs are content of their own and keep their cards.
-- **A tier left with no item** falls to the next lower, as today (`LootTier`).
+- **A tier left with no item** falls to the next lower, as today (`LootTier`); with nothing unlocked at any tier a line gives its chest's coins.
 - **Tests and bots** run with a meta of everything built (`RunMeta.everything()`, the default of a test's host and of `tests/bots/playtest.gd`), so the existing reward, loot and combo tests are unchanged; `test_meta_pool.gd` plays every site with the core set alone and finds no locked id over many seeds.
 
-**The core set** (open question 5; proposed): every card of complexity 1 (33) and every card of a starter build; the relics Ember Ward, Rime Ward, Spark Ward and Splitting Seed; the sigils `cast_when_hurt`, `cast_when_still`, `cast_when_full` and `staff_souls` (the Warden's). Locked: about 50 cards of complexity 2 and up, the relics Echoing Bell, Big Bang, Hollow Mantle, Kindred Braid and Void Step, the sigils `cast_when_close`, `cast_on_kill`, `cast_after_move`, `cast_when_drained` and `cast_every_beat`. A new save sees about half the game's cards; a few deeds (below) unlock a fabled card each.
+**The core set** (answer 11): the starter builds' cards (`dash`, `shield`, `swing`, `slam`, `fire`, `bolt`, `zap`, `rune`: 8 of 87), **2 relics** (proposed: Ember Ward and Splitting Seed, one ward and one build-bender) and **2 sigils** (`staff_souls`, which the Warden starts with, and `cast_when_hurt`). Everything else starts locked: 79 cards, 7 relics, 7 sigils (93 items: 89 by blueprints, 4 by deeds). The Armory's rank cards (MP11) are given in a build's bag by the rank itself; whether they also drop follows their own blueprint rule, as any card's.
 
-### Blueprints (decision 6)
+**What a small core means for the first runs:** a new save's foes drop only those 8 cards, so the early runs are about merging them (level 2, level 3) and finding blueprints. To keep the first runs worth playing and the pace at about 20 runs (answer 16), blueprints come generously from chests (below), and each run's first chest a seat opens always gives one while any are left.
 
-- **Where they drop:** a blueprint line in the `boss`, `secret`, `treasure` and `challenge` chest tables (about 12% of each, open question 9), and the codex's full pages. A line rolls among the found-kind blueprints the run's meta has neither found nor built (purpose `blueprint_pick`, keyed by room, counted), by the drawn thing's tier weights; none left: the line is a chest's coins. A run never offers one blueprint twice (the run's found list, Progression's state).
-- **Taken, kept:** a blueprint is an item (`ItemKinds.BLUEPRINT`, its id the drawn thing's) that goes straight to the save: Progression tells `blueprint_found(seat, id)` as it is taken, the save keeper writes it after the steps; the run's end, won or lost, changes nothing. It takes no bag slot.
-- **Built at the blueprint table** (the Wright's islet): the table lists the found blueprints with their cost (by default by tier: uncommon 20, rare 35, very rare 60, fabled 100); building one is the command `meta_build_requested(id)`, and the thing is in the pools from the next run.
+### Blueprints (decision 6, answer 15)
 
-### Hub folk (decision 5)
+- **Chests only:** opening a chest of the `boss`, `secret`, `treasure` and `challenge` tables (each player's own) also gives a blueprint, **beside its pick** (not one of the three, so a player never trades their build for a blueprint), at `blueprint_chance` (0.5 a chest; a seat's first chest of the run always, while any are left). It rolls among the found-kind blueprints the run's meta has neither found nor built (purpose `blueprint_pick`, keyed by room and seat, counted), by the drawn thing's tier weights; none left: nothing. A run never offers one blueprint twice (the run's found list, Progression's state).
+- **Taken, kept:** a blueprint is an item (`ItemKinds.BLUEPRINT`, its id the drawn thing's) that goes straight to the save: Progression tells `blueprint_found(seat, id)` as it is taken, the save keeper writes it after the steps; the run's end, won, lost or quit, changes nothing. It takes no bag slot.
+- **Built at the blueprint table** (the Wright's islet): the table lists the found blueprints with their cost (by tier: common 8, uncommon 12, rare 18, very rare 30, fabled 45); building one is the command `meta_build_requested(id)`, and the thing is in the pools from the next run.
 
-- **A cage in a run:** the prop `folk_cage` (content/props, a living staff in a rune cage) stands in a special room (treasure, secret, challenge; at most one a world), holding the first folk of `FolkBase.order` the meta has not rescued. **Only a seat's spell breaks it** (a foe's shot or a boss's sweep never does), so a fight never frees it by chance. **The first, the Wright** (the blueprint table), stands in the first biome's boss room until rescued, so the first boss down brings the first islet within reach.
-- **Freed, kept:** `folk_rescued(seat, id)`, written at once as a blueprint is, run won or lost; the folk rises in a beam (Feel's departure look, its own).
-- **At home:** a rescued folk makes its islet buyable at the Runekeeper (the islet entry's `earned_by = FOLK`, open question 8). Raised, the islet holds the folk and its place.
+### Hub folk and islets (decision 5, answer 14)
+
+- **A cage in a run:** the prop `folk_cage` (content/props, a living staff in a rune cage) stands in a special room (treasure, secret, challenge; at most one a world), holding the first folk of `FolkBase.order` the meta has not rescued. **Only a seat's spell breaks it** (a foe's shot or a boss's sweep never does), so a fight never frees it by chance. **The first, the Wright** (the blueprint table), stands in the first biome's boss room until rescued, so the first boss down brings the first islet.
+- **Freed, kept:** `folk_rescued(seat, id)`, written at once as a blueprint is, run won, lost or quit; the folk rises in a beam (Feel's departure look, its own).
+- **Waiting at the coast:** at the next landing the folk stands at its islet's socket on the first island's coast beside a dark rune (its islet ready, not raised). Nothing else in the hub waits on it.
+- **Raised by a player** (answer 14): the first seat's A there is the command `islet_raise_requested(islet)`, applied by Progression on the tick: the islet is raised (`islet_raised(id)`, kept by the save keeper) and **the raising plays** on the tick, the same on every machine: the islet climbs out of the void under the socket (laid in its room layer from the start, its body rising by whole art pixels over about 2 seconds, Smooth), its bridge's runes light one glyph a frame from the coast outward, a held chord (`islet_rise`), motes off its underside, and the folk walks the bridge to its place, which works once the bridge is lit. No runedust. Every landing after shows it raised; the island's ring 3 reaches it.
 - **The first five** (roles proposed; names original): the **Wright** (blueprint table), the **Scribe** (the tome), the **Binder** (the pact stone), the **Archivist** (the codex), the **Steward** (the perk satchel).
 
 ### The hub's places
 
 | Place | Where | Kept by | Offers | Step |
 | --- | --- | --- | --- | --- |
-| **The Runekeeper** | the landing, first island (as now) | the Runekeeper | runedust's balance; islets; its **boons**: starting gold, enemy gold, the tier chance, health drops | MP6, MP7 |
+| **The Runekeeper** | the landing, first island (as now) | the Runekeeper | runedust's balance; its **boons**: starting gold, enemy gold, the tier chance, health drops | MP6 |
 | **The Armory** | first island (as now) | — | the builds as now; ranks that add each build's rank cards | MP11 |
 | **The blueprint table** | the Wright's islet | the Wright | building found blueprints | MP9 |
 | **The tome** | the Scribe's islet | the Scribe | base stats by rank | MP10 |
-| **The pact stone** | the Binder's islet | the Binder | pacts for the next run | MP13 |
-| **The perk satchel** | the Steward's islet | the Steward | run perks | MP14 |
+| **The pact stone** | the Binder's islet | the Binder | pacts for the next run; pacts to unlock | MP13 |
+| **The perk satchel** | the Steward's islet | the Steward | perks to unlock; the party's perk in each group | MP14 |
 | **The codex** | the Archivist's islet | the Archivist | the pages; milestones paid | MP12 |
 
 - **A place's menu** is per-player, as the builder and the Armory are: a seat's A at the place opens it for that seat only, the game going on for everyone (no-waiting rules 1 and 2). It lists the place's entries with their rank, cost and effect, greyed when the balance is short or a need is unmet.
 - **A purchase is a command** (`meta_build_requested(entry)`, appended to `InputFrame.COMMAND_NAMES`), applied at the next tick's start by Progression in the hub: it checks the hub's meta state (the header's meta and everything bought since, hashed), takes the cost, raises the rank, and tells `meta_built(entry, rank)` and `currency_changed(&"runedust", -cost)`; the save keeper writes both after the steps. Every machine in the hub sees the same purchase.
-- **A run from the circle takes the hub's meta state as it stands** (header meta, purchases, pacts, each seat's perk), handed by Flow to `start_run` beside the party, so what was bought a moment ago is in the run; the run's `Tick.begin_run` renews the hub's areas only after the hand-over. The next landing's recording reads the save, which holds the same.
-- **An islet built** rises in the hub at once (its outline laid in a room layer as connected biomes lays a room, its bridge's runes lighting one glyph a frame from the coast out, Smooth), not at the next landing.
-- **The places stand off the first island.** The circle, the spawns and the Armory never move; the hub awakening's rule holds ("every player spawn within 96 units of the circle's area"; "nothing new stands between a spawn and the circle"). The awakening's ring 3 reaches the farthest islet built (a reach per islet, a test pinning it to the farthest floor).
+- **A run from the circle takes the hub's meta state as it stands** (header meta, purchases, islets raised, pacts, perks), handed by Flow to `start_run` beside the party, so what was bought a moment ago is in the run; the run's `Tick.begin_run` renews the hub's areas only after the hand-over. The next landing's recording reads the save, which holds the same.
+- **The places stand off the first island.** The circle, the spawns and the Armory never move; the hub awakening's rule holds ("every player spawn within 96 units of the circle's area"; "nothing new stands between a spawn and the circle"; a folk waiting at the coast stands at a socket, out of the way). The awakening's ring 3 reaches the farthest islet raised (a reach per islet, a test pinning it to the farthest floor).
 
-### Pacts (decision 5)
+### Pacts (decision 5, answer 12)
 
-- **Chosen at the pact stone** by any seat (a per-player menu, each pact a toggle, the command `pact_toggled(pact)`): a party setting of the hub (`HubRules.pacts`, hashed), shown on the circle's line ("Pacts: Thin Veil, Lean Purse"). The run starts when everyone steps into the circle, as now: stepping in is each player's consent, the door rule (open question 6).
+- **Chosen at the pact stone** by any seat (a per-player menu, each unlocked pact a toggle, the command `pact_toggled(pact)`; the last change wins): a party setting of the hub (`HubRules.pacts`, hashed), shown on the circle's line ("Pacts: Thin Veil, Lean Purse"). The run starts when everyone steps into the circle, as now: stepping in is each player's consent, the door rule.
 - **Into the run** with the hub's meta state (above); the Run area applies their changes after the save's (`RunDefinition.changed_by`), Progression their bonus at the end.
 - **The first three** (proposed; numbers on existing targets only):
 
 | Pact | Changes | Bonus | Unlocked by |
 | --- | --- | --- | --- |
-| **Thin Veil** | foes' health and the room budget × 1.25 (the depth scaling's start and end, `SCALE_DEPTH_START`/`END`) | +25% | the Binder rescued |
+| **Thin Veil** | foes' health and the room budget × 1.25 (the depth scaling's start and end, `SCALE_DEPTH_START`/`END`) | +25% | 30 runedust at the pact stone |
 | **Lean Purse** | `coin_drop_scale` × 0.7 | +20% | a deed: win a run |
 | **Brittle Staff** | each wizard's most health × 0.75 (`WIZARD_STAT`) | +30% | a deed: down the Old Broom with no seat downed |
 
-### Run perks (decision 5)
+### Perks: unlocks in groups (decision 5, answer 13)
 
-- **How they apply is open question 7.** Recommended: **each seat picks one perk** for the next run at the perk satchel, as it picks a build at the Armory (`perk_picked(perk)`, a seat's own pick, never waiting for another's, carried with the hub's meta state). Perks are unlocked with runedust at the satchel; a second perk slot is an entry.
-- **The first four** (proposed): **Spare Rune** (`start_reward_rerolls` +1: a reroll, which can also refresh an altar's items, run loop answer N), **Merger's Thumb** (`merge_price_scale` × 0.75), **Quick Hands** (`revive_scale` × 0.7: a revive takes 70% of its time; read by gameplay/coop), **Pocket Key** (`start_keys` +1).
+- **Perks are unlocks:** each is bought at the perk satchel (or earned by a deed) once, for good.
+- **One active perk a group, for the party** (the plan's reading of answer 13 with answers 10 and 12; open question 3): at the satchel any seat sets the party's perk in a group (the command `perk_set(group, perk)`, or none; the last change wins, as pacts), a party setting of the hub (`HubRules.perks`, a group to a perk, hashed), shown on the circle's line under the pacts. It applies to every seat in the run, carried with the hub's meta state.
+- **The first nine** (the owner's example groups, kept; proposed numbers; new rows of `RunStats` read where their thing is):
+
+| Group | Perk | What | How |
+| --- | --- | --- | --- |
+| **Greed** | Spare Rune | an altar's first reroll is free | `start_reward_rerolls` +1 (a reroll can refresh an altar's items, run loop answer N) |
+| | Merger's Thumb | Spellmerger merges cost less | `merge_price_scale` × 0.75 (Rewards' merger) |
+| | Fence's Eye | items sell for more | `sell_scale` × 1.5 (Rewards' altars) |
+| **Grit** | Quick Hands | a downed teammate is revived faster | `revive_scale` × 0.7 (gameplay/coop) |
+| | Second Wind | an extra health pickup each biome | `biome_heals` +1: a small healing potion lies in each biome's start room (Rewards) |
+| | Warded Start | a small shield at the start | `start_barrier` +2: two barrier charges as each biome begins (Combat's barrier) |
+| **Pathfinder** | Pocket Key | a key at the start | `start_keys` +1 (Rewards' keys) |
+| | Cartographer | special rooms seen on the map | `special_reveal` 1: special rooms' kinds on the Y map from the start (the map's reveal, as `map_reveal` is) |
+| | Lucky Start | a bonus chest in the first treasure room | `first_treasure_bonus` +1: one more chest, each player's, in the run's first treasure room (Rewards) |
 
 ### The codex (decision 5)
 
 - **What it records:** each reaction that fires for a seat's spell and each foe and boss a seat downs, the first time on this save, **in runs only** (the hub's cheat code and training dummies never fill it). Combos follow in MP12b: today a card's `combos/<id>.json` is a test scenario, so a combo found needs a defined match (its `cards` as a contiguous run on one staff, told by Spells as it compiles the staff, `combo_cast(seat, combo)`) and the combos' cards loaded through `core/registry`.
-- **Outside the simulation:** the HUD's codex keeper (beside the save keeper) holds the slot's seen ids in memory (read once as the slot is chosen), hears `reaction_triggered` and the downed foes after the steps, and shows its toast ("New in the codex: Shatter"). Nothing of it is in a run's state. It writes nothing itself: new ids and milestone payments go to the save keeper.
-- **Paid by milestones:** each page's milestones (proposed: every 5 entries, 10 runedust; the full page, a named blueprint) are paid as they are reached; the hub shows them from its next start (each landing). The pages are read at the codex place, a per-player menu: what each entry is, where it was first met; unknown entries as their silhouette.
-- **Guests online** see nothing written (their machine plays a replay); whether a guest's machine may keep its own codex is part of open question 3.
+- **Outside the simulation:** the HUD's codex keeper (beside the save keeper) holds the slot's seen ids in memory (read once as the slot is chosen), hears `reaction_triggered` and the downed foes after the steps, and shows its toast ("New in the codex: Shatter"). Nothing of it is in a run's state. It writes nothing itself: new ids and milestone payments go to the save keeper. A guest's machine plays a replay and writes nothing (answer 9).
+- **Paid by milestones:** each page's milestones (proposed: every 5 entries, 15 runedust; the full page, 50 runedust; never a blueprint, which come from chests only, answer 15) are paid as they are reached; the hub shows them from its next start (each landing). The pages are read at the codex place, a per-player menu: what each entry is, where it was first met; unknown entries as their silhouette.
 
 ### Data in the run: `RunMeta`
 
 **Every boost, pool filter, pact and perk enters a run one way:** from the host's save as the hub's recording starts, plus the hub's choices since, in the run's start; nothing is read from the save during a run (docs/DESIGN.md, "One game, the same everywhere"; core/sim/README.md, "A run's start").
 
-- **`RunMeta`** (core/sim, plain data, beside `RunUnlocks`): the entries built and their ranks (sorted ids, a byte of rank each), the deeds done, the blueprints found but not built (for the drop pick), the folk rescued (for the cage pick), the runedust balance (for the hub's payments), the host's seats (a mask), and, for a run, the pacts and each seat's perk.
+- **`RunMeta`** (core/sim, plain data, beside `RunUnlocks`): the entries built and their ranks (sorted ids, a byte of rank each), the deeds done, the blueprints found but not built (for the drop pick), the folk rescued and the islets raised (for the cage pick and the hub's layout), the perks unlocked, the runedust balance (for the hub's payments), and, for a run, the pacts on and the perk of each group.
 - **Its bytes** are read as strictly as a frame: plain ids, in order and each once, within limits (two-byte counts: up to 1,024 entries, 512 blueprints and 256 deeds, ids of 48 bytes); the header's format grows by one.
 - **Two ways in, one shape:** a recording's start (the hub, at each landing; a replay's play) takes it from the header, which the host fills from `Run.meta_now` (the frames service's meta source: the save's `[meta]`, ids the registry has); a run from the circle takes the hub's meta state, handed by Flow with the party (above). A guest's machine never calls `meta_now`.
-- **Its effects** are worked out from it once at the start, never stepped: `MetaEffects.of(meta, registry)` (core/base, pure) gives the run stats' changes, the rule changes, the wizards' stats, the starter cards, the pools' predicate and the islets, each handed to its reader as rule changes are now. Snapshots and hashes take `sim.meta` as they take `sim.unlocks`.
+- **Its effects** are worked out from it once at the start, never stepped: `MetaEffects.of(meta, registry)` (core/base, pure) gives the run stats' changes (entries' and perks'), the rule changes (entries' and pacts'), the wizards' stats, the starter cards, the pools' predicate and the islets, each handed to its reader as rule changes are now. Snapshots and hashes take `sim.meta` as they take `sim.unlocks`.
 
-### Older saves
+### Older saves (answer 8)
 
-- **A save from before MP1** has flags, stats and playtime and no `[meta]` section: it reads as a new save's meta (no runedust, nothing built, the core set), its flags kept (`world_lower_vaults` still adds its biome).
-- **The old-save grant** (open question 2, proposed): the first time such a slot is chosen for play (not when the menu reads the slots' cards), the save keeper adds 10 runedust a run recorded (`runs`), at most 300, and sets the meta version, once.
+- **A save from before MP1** has flags, stats and playtime and no `[meta]` section: it reads as a new save's meta (no runedust, nothing built, the core set), its flags kept (`world_lower_vaults` still adds its biome). No grant.
 - **A later meta version** only adds keys; an id the registry no longer has is kept in the file and ignored (a card deleted, an entry removed), so a save never breaks on content changing.
 
-## Balance: a first sketch
+## Balance: a first sketch (answer 16)
 
-Numbers are the plan's first guess, data in the entries' folders, tuned at the owner's playtest (MP16). The aim: the first purchase after one or two runs, an islet every two or three, the whole first version owned in about 100 runs of the average kind (lost and won as players play them), no single boost large.
+Numbers are the plan's first guess, data in the folders, tuned at the owner's playtest (MP16). **The aim: an average party owns everything in about 20 runs** (answer 16), with a purchase after every run, the first islet after the first boss down, and no single boost large.
 
-**Earnings** (the table above): a run lost in the first biome about 10 to 20; a won run of today's world (two biomes, two bosses) about 60 to 75; with all three pacts, about 1.75 times.
+**Earnings** (the table above): a run lost in the first biome (5 to 8 rooms) about 25 to 40; a run lost in the second about 90; a won run of today's world (two biomes, about 20 rooms, two bosses) about 190. An average run, counting losses, about 100 (assumed: about two players, a third of runs lost in the first biome, a third in the second, a third won; before pacts, whose bonus multiplies the whole run's pay). Twenty runs: about **2,000**, plus about 250 from codex milestones.
+
+**Blueprints found:** with about two players opening about six chests each a run (treasure, challenge, boss, secret), half of them giving a blueprint and each seat's first always, about 6 to 8 a run: the 89 found-kind blueprints in 12 to 15 runs (fewer in runs lost early, which open few chests), the other 4 locked items by deeds.
 
 **Costs:**
 
 | What | Ranks | Cost each rank | Effect a rank | All |
 | --- | --- | --- | --- | --- |
-| Islets (five) | 1 each | 40, 80, 120, 160, 200 by how many are built | a place | 600 |
-| Runekeeper: Full Purse (starting gold) | 3 | 25, 50, 90 | `start_coins` +15 | 165 |
-| Runekeeper: Rich Dead (enemy gold) | 3 | 30, 60, 100 | `coin_drop_scale` +0.1 | 190 |
-| Runekeeper: Lucky Find (a tier higher) | 3 | 40, 80, 140 | `loot_luck` +0.15 | 260 |
-| Runekeeper: Mending Drops (health) | 3 | 25, 50, 90 | `heal_drop` +0.03 a foe (a small healing potion) | 165 |
-| Tome: Vitality, Might, Focus, Stride | 3 each | 30, 60, 100 | most health +5%, power +3%, staff regen +5%, move speed +3% | 760 |
-| Armory: a rank card a build | 2 | 30, 60 | each build's next rank card in its bag | 90 |
-| Blueprints (about 55 found-kind) | 1 | by tier: 20, 35, 60, 100 | the thing in the pools | about 2,000 |
-| Perks (four) and a second slot | 1 | 40; the slot 120 | a perk | 280 |
-| Pacts | — | unlocked by folk and deeds, free | — | — |
-| **All** | | | | **about 4,500** |
+| Islets (five) | — | free: a rescue makes one ready, a player raises it (answer 14) | a place | 0 |
+| Runekeeper: Full Purse (starting gold) | 3 | 15, 30, 45 | `start_coins` +15 | 90 |
+| Runekeeper: Rich Dead (enemy gold) | 3 | 15, 30, 45 | `coin_drop_scale` +0.1 | 90 |
+| Runekeeper: Lucky Find (a tier higher) | 3 | 20, 40, 60 | `loot_luck` +0.15 | 120 |
+| Runekeeper: Mending Drops (health) | 3 | 15, 30, 45 | `heal_drop` +0.03 a foe (a small healing potion) | 90 |
+| Tome: Vitality, Might, Focus, Stride | 3 each | 20, 40, 60 | most health +5%, power +3%, staff regen +5%, move speed +3% | 480 |
+| Armory: a rank card a build | 2 | 25, 50 | each build's next rank card in its bag | 75 |
+| Blueprints (89 found-kind) | 1 | by tier: common 8, uncommon 12, rare 18, very rare 30, fabled 45 (most are uncommon: about 14 each on average) | the thing in the pools | about 1,250 |
+| Perks (nine) | 1 | 15 (the second of a group 25, the third 35) | a perk to set | 225 |
+| Pacts (three) | 1 | Thin Veil 30; the others by deeds | a pact to toggle | 30 |
+| **All** | | | | **about 2,450** |
+
+So an average party owns everything in about 20 to 24 runs, a party that wins often in about 12, and the first purchases (a boon, the first blueprints) come after the first run.
 
 **The power ceiling** (decision 3, small boosts): a wizard with every tome rank has +15% most health, +9% power, +15% staff regen, +9% move speed; every Runekeeper rank gives +45 starting coins, +30% coins, `loot_luck` +0.45 and a 9% healing drop a foe. The bots' clear times with and without are printed (MP15); the starter balance test, which compares builds with each other, holds with every build's rank cards in (MP11).
 
@@ -263,29 +298,29 @@ All defined in `core/events/events.gd`, sent from the simulation (Progression) a
 
 - `unlock_gained(unlock_id)` (kept): save flags, as now.
 - `currency_changed(currency_id, amount)` (kept, now used): `&"runedust"` and the change, a payment's minus or a run's plus.
-- `meta_earned(dust, deeds, finds)`: the run's pay, at its end (the run-end screen).
-- `deed_done(id)`, `meta_built(entry, rank)`: the save keeper records them; Feel raises an islet built.
-- `meta_build_refused(seat, entry, why)`: short, a need unmet, already built, not the host's seat.
+- `meta_earned(dust, deeds, finds)`: the run's pay, at its end or a quit (the run-end screen).
+- `deed_done(id)`, `meta_built(entry, rank)`, `islet_raised(id)`: the save keeper records them; Feel plays an islet's raising.
+- `meta_build_refused(seat, entry, why)`: short, a need unmet, already built.
 - `blueprint_found(seat, id)`, `folk_rescued(seat, id)`: kept at once by the save keeper; the HUD's toast.
 - `combo_cast(seat, combo)` (Spells, MP12b): the codex's.
-- The commands `meta_build_requested(entry)`, `pact_toggled(pact)` and `perk_picked(perk)`, appended to `InputFrame.COMMAND_NAMES`, each byte by merge order.
+- The commands `meta_build_requested(entry)`, `islet_raise_requested(islet)`, `pact_toggled(pact)` and `perk_set(group, perk)`, appended to `InputFrame.COMMAND_NAMES`, each byte by merge order.
 
 ## Determinism, snapshots, 1–4 players
 
-- **One shape, two ways in:** the meta enters at a recording's start (the header) or a circle run's start (the hub's state, handed with the party) and nowhere else; `test_determinism.gd` and `test_content_determinism.gd` run with a full meta and the core set; `test_snapshot_game.gd` restores a run with pacts, ranks and perks; a test buys in the hub and starts from the circle while recording, and the run has the rank and the pact.
-- **The hub's payments are commands** applied at a tick's start in seat order, so two machines in one hub agree, and a recording of the hub plays them back. Nothing is written by the simulation; the save keeper writes changes, not while a replay plays.
-- **Fair from 1 to 4 players:** the pay is the party's and does not grow with seats (four players do not earn four times); perks are per seat; pacts and boosts are the party's.
-- **Nobody waits:** every place's menu is a seat's own, the game going on; the islet rises while everyone plays.
+- **One shape, two ways in:** the meta enters at a recording's start (the header) or a circle run's start (the hub's state, handed with the party) and nowhere else; `test_determinism.gd` and `test_content_determinism.gd` run with a full meta and the core set; `test_snapshot_game.gd` restores a run with pacts, ranks and perks; a test buys in the hub and starts from the circle while recording, and the run has the rank, the pact and the perk.
+- **The hub's payments, raisings and choices are commands** applied at a tick's start in seat order, so two machines in one hub agree, and a recording of the hub plays them back; an islet's raising is the tick's, its look Feel's from it. Nothing is written by the simulation; the save keeper writes changes, not while a replay plays.
+- **Fair from 1 to 4 players:** the pay is the party's and does not grow with seats (four players do not earn four times); blueprints come from each seat's own chests, so more players find them faster, which the 20-run pace counts with (about two players); pacts, perks and boosts are the party's.
+- **Nobody waits:** every place's menu is a seat's own, the game going on; an islet rises while everyone plays.
 
 ## Changes to DESIGN.md
 
-Proposed in this PR, with the owner's words of 2026-12-15:
+Proposed in this PR, with the owner's words and answers of 2026-12-15:
 
 - **"Starting cards"** gains, at its end: "A new save starts with a core set of them, and of the relics and sigils; the rest are unlocked by blueprints found in runs and built at the hub (the owner, 2026-12-15: "More cards, relics and sigils can be unlocked when blueprints are found"; [docs/milestones/meta-progression.md](milestones/meta-progression.md)). The hub's cheat code still gives every card."
 - **"Growing power fantasy"** gains: "Across runs, meta progression adds small permanent boosts (the owner's answer of 2026-12-15: small permanent boosts are allowed, not only variety)."
-- **"Meaningful choices"**: "relics and meta progression may add choices" becomes "relics add choices, and meta progression adds pacts (harder runs that pay more of the hub's currency) and run perks (the owner's answers of 2026-12-15)".
+- **"Meaningful choices"**: "relics and meta progression may add choices" becomes "relics add choices, and meta progression adds pacts (harder runs that pay more of the hub's currency) and run perks, one of each group at a time (the owner's answers of 2026-12-15: "only one per group can be selected at once")".
 - **"Discovery"** becomes: "a codex of found reactions, combos and foes whose pages pay, secret interactions, blueprints found in runs, folk rescued who move into the hub, and unlocks through play (the owner's answers of 2026-12-15)."
-- **"The hub is where builds are tried"** gains: "It grows with meta progression: islets joined by bridges of runes, each a place a rescued folk keeps (the owner, 2026-12-15)."
+- **"The hub is where builds are tried"** gains: "It grows with meta progression: islets joined by bridges of runes, each a place a rescued folk keeps (the owner, 2026-12-15: "Rescue raises it. But the first time a player needs to interact, to raise it in a cool animation.")."
 
 ## Steps
 
@@ -293,49 +328,43 @@ One PR a step, one session each, each with its tests; in order unless "In parall
 
 | Step | What | Main files | After | In parallel with |
 | --- | --- | --- | --- | --- |
-| MP1 | **The save's meta:** `SaveMeta` (runedust, entries and ranks, deeds, blueprints found, folk rescued, codex seen and paid, meta version) in `SaveFile`'s `[meta]` section, written as changes; old saves read as new; the old-save grant if the owner wants it | core/save (`save_file.gd`, new `save_meta.gd`, README.md), tests/core/test_save_file.gd, new tests/core/test_save_meta.gd | — | MP2 |
+| MP1 | **The save's meta:** `SaveMeta` (runedust, entries and ranks, deeds, blueprints found, folk rescued, islets raised, codex seen and paid, meta version) in `SaveFile`'s `[meta]` section, written as changes; old saves read as new | core/save (`save_file.gd`, new `save_meta.gd`, README.md), tests/core/test_save_file.gd, new tests/core/test_save_meta.gd | — | MP2 |
 | MP2 | **The data:** `MetaEntry`, `MetaEffect`, `BlueprintRule`, `DeedRule`; the registry's `meta` folder and its validator (costs and ranks, needs acyclic, known places, named content exists); `content/meta/README.md` and one example entry (Full Purse) with its test; `blueprint` on `SpellComponent` and `ItemContent` (unset: no change) | core/base (new files, `spell_component.gd`, `item_content.gd`), core/registry, content/meta (new), tests/core | — | MP1 |
-| MP3a | **`RunMeta` in the header and the circle run:** the bytes, the header's new format, `Sim.meta`, the frames service's meta source, `Run.meta_now`, the host's seats mask, Flow handing the hub's meta state to `start_run` with the party; `RunMeta.everything()` as tests' and bots' default | core/sim (`run_meta.gd`, `replay.gd`, `frames.gd`, `sim.gd`, `tick.gd`, README.md), gameplay/run (`run.gd`), gameplay/flow (`flow.gd`), tests/core (test_replay, test_determinism, new test_run_meta.gd), tests/support | MP1, MP2 | — |
+| MP3a | **`RunMeta` in the header and the circle run:** the bytes, the header's new format, `Sim.meta`, the frames service's meta source, `Run.meta_now`, Flow handing the hub's meta state to `start_run` with the party; `RunMeta.everything()` as tests' and bots' default | core/sim (`run_meta.gd`, `replay.gd`, `frames.gd`, `sim.gd`, `tick.gd`, README.md), gameplay/run (`run.gd`), gameplay/flow (`flow.gd`), tests/core (test_replay, test_determinism, new test_run_meta.gd), tests/support | MP1, MP2 | — |
 | MP3b | **The effects:** `MetaEffects.of`, run stats and rule changes of entries applied at the start through the paths rule changes use | core/base (`meta_effects.gd`), gameplay/run, tests/core/test_meta_effects.gd | MP3a | — |
-| MP4 | **The pool filter and the core set:** `MetaPools.allows` at every roll site (foes' cards, chest and altar lines, staff rolls, relic and sigil gathers, elites' staffs, bots); `blueprint` set on the locked cards, relics and sigils (data) | core/base (`meta_pools.gd`, `reward_cards.gd`, `run_content.gd`), core/items (`staff_roll.gd`), gameplay/rewards, gameplay/actor (the sigil gather), gameplay/run, bench/bots/bot_shop.gd, content/spells, content/relics, content/sigils (one line each), new tests/gameplay/rewards/test_meta_pool.gd | MP3b | — |
-| MP5 | **Earning:** the Progression area born (`gameplay/progression/progression.gd`, joins the tick under a key of `Tick.STEPS`, its README's contract), its facts counted, deeds checked at `run_ended`, the pay worked out and told, dev commands paying nothing, the save keeper writing changes, the run-end screen's line | gameplay/progression (new), core/events/events.gd, core/sim/tick.gd, hud/panels/save_keeper.gd, hud/panels/end/end_panel.gd, tests/gameplay/progression, tests/hud/test_save_keeper.gd | MP3b | MP4 |
+| MP4 | **The pool filter and the core set:** `MetaPools.allows` at every roll site (foes' cards, chest and altar lines, staff rolls, relic and sigil gathers, elites' staffs, bots); `blueprint` set on the 79 locked cards, 7 relics and 7 sigils (data) | core/base (`meta_pools.gd`, `reward_cards.gd`, `run_content.gd`), core/items (`staff_roll.gd`), gameplay/rewards, gameplay/actor (`inventory.gd`), gameplay/run, bench/bots/bot_shop.gd, content/spells, content/relics, content/sigils (one line each), new tests/gameplay/rewards/test_meta_pool.gd | MP3b | — |
+| MP5 | **Earning:** the Progression area born (`gameplay/progression/progression.gd`, joins the tick under a key of `Tick.STEPS`, its README's contract), its facts counted, deeds checked at `run_ended`, the pay worked out and told, a quit's pay so far, dev commands paying nothing, the save keeper writing changes, the run-end screen's line | gameplay/progression (new), core/events/events.gd, core/sim/tick.gd, gameplay/run (the quit), hud/panels/save_keeper.gd, hud/panels/end/end_panel.gd, tests/gameplay/progression, tests/hud/test_save_keeper.gd | MP3b | MP4 |
 | MP6 | **Spending at the Runekeeper:** the place menu (a per-player HUD menu, generic for every place), the command `meta_build_requested`, Progression's hub payments in seat order, `meta_built`, `currency_changed`; the four boons (`start_coins`, new `coin_drop_scale` and `heal_drop` rows, `loot_luck`), foes' healing drop | hud/menus (new `place/`), core/sim/input_frame.gd, gameplay/progression, core/base/run_stats.gd, gameplay/rewards (`loot.gd`, `rewards.gd`), content/meta (four entries), content/props/runekeeper (its place zone) | MP5 | — |
-| MP7 | **Islets and bridges:** an islet's folder (outline, socket, bake), the hub laid from the meta's islets, a bridge of runes walked across (`core/` sockets), the islet rising when built, the ring's reach per islet and its "touches nothing" test widened; the islet entries | content/rooms/hub (islets), tools (`ground_shape.py`, `magic_field.py`), gameplay/flow (the hub's layout), core (sockets), gameplay/feel (`hub_field.gd`, the rising), content/meta, tests/gameplay/flow | MP6 | — |
-| MP8 | **Hub folk:** `FolkBase`, the `folk_cage` prop (broken only by a seat's spell), the cage's pick in a run, `folk_rescued` kept at once, the folk on their islets, the islet entries' `FOLK` need; the five folk's looks and lines | core/base, content/folk (new), content/props (`folk_cage`), gameplay/run (the cage's room), gameplay/progression, gameplay/feel, content/story | MP7 | — |
-| MP9 | **Blueprints:** the blueprint item and its look (Feel, by the drawn thing's tier), the chest tables' line, `blueprint_found` kept at once, the blueprint table on the Wright's islet and building | core/items (`item_kinds.gd`), gameplay/rewards, gameplay/progression, content/rewards (four tables), content/props (`blueprint_table`), gameplay/feel, hud | MP8 | — |
+| MP7 | **Islets and bridges:** an islet's folder (folk, outline, socket, bake), the hub laid from the meta's islets raised, a bridge of runes walked across (`core/` sockets), the command `islet_raise_requested` and the raising played on the tick, the ring's reach per islet and its "touches nothing" test widened | content/rooms/hub (islets), tools (`ground_shape.py`, `magic_field.py`), gameplay/flow (the hub's layout), gameplay/progression, core (sockets), core/sim/input_frame.gd, gameplay/feel (`hub_field.gd`, the raising), tests/gameplay/flow | MP6 | — |
+| MP8 | **Hub folk:** `FolkBase`, the `folk_cage` prop (broken only by a seat's spell), the cage's pick in a run, `folk_rescued` kept at once, the folk waiting at the coast and walking to its place; the five folk's looks and lines | core/base, content/folk (new), content/props (`folk_cage`), gameplay/run (the cage's room), gameplay/progression, gameplay/feel, content/story | MP7 | — |
+| MP9 | **Blueprints:** the blueprint item and its look (Feel, by the drawn thing's tier), a chest's blueprint beside its pick, `blueprint_found` kept at once, the blueprint table on the Wright's islet and building | core/items (`item_kinds.gd`), gameplay/rewards, gameplay/progression, content/rewards (four tables' `blueprint_chance`), content/props (`blueprint_table`), gameplay/feel, hud | MP8 | — |
 | MP10 | **The tome:** `WIZARD_STAT` (most health, power, move speed, staff regen) applied as Player stands a seat's wizard and a staff's pool is made; the four stats' entries | gameplay/player, gameplay/actor (the stats and the pool), content/meta (four entries) | MP8 | MP11 |
 | MP11 | **The Armory's ranks:** `StarterBuild.rank_cards` in each build's folder, `STARTER_CARD`, the Armory's loadout taking them; the starter balance test with every rank card in | core/base/starter_build.gd, gameplay/flow (the Armory), content/meta, content/starter_builds, tests/content/test_starter_balance.gd | MP6 | MP10 |
 | MP12 | **The codex, reactions and foes:** `CodexPage`, the HUD's codex keeper and toast (runs only), milestones handed to the save keeper, the codex place's pages | core/base, content/codex (new), hud (codex keeper, codex menu), hud/panels/save_keeper.gd | MP8 | MP13 |
 | MP12b | **The codex's combos:** the combo match (a combo's cards as a contiguous run on a staff), the combos' cards loaded through `core/registry`, `combo_cast` from Spells at compile, the combos page | core/registry, core/spells, content/codex, hud | MP12 | — |
-| MP13 | **Pacts:** `PactBase`, the pact stone's toggles (`pact_toggled`, `HubRules.pacts`), the circle's line, the run taking them with the hub's meta state, their changes and bonus; the first three | core/base, content/pacts (new), gameplay/flow (`HubRules`), gameplay/run, gameplay/progression, hud | MP8 | MP12 |
-| MP14 | **Run perks:** `PerkBase`, the satchel (as the owner answers question 7), the new rows (`merge_price_scale`, `start_keys`, `revive_scale`) and their readers; the first four and the second slot | core/base (`run_stats.gd`), content/perks (new), gameplay/flow, gameplay/rewards (merger, keys), gameplay/coop (revive), hud | MP8 | — |
-| MP15 | **Deeds' first set and the bots:** the five deeds as data; the bots spend at the hub between runs in `tests/bots/playtest.gd` (a long bench of 20 runs printing dust earned, ranks bought and clear times, under the shared bench lock) | content/meta, content/spells and content/relics (deed rules), bench/bots, tests/bots | MP10 to MP14 | — |
-| MP16 | **The owner's playtest:** a fresh save, five runs; the numbers tuned from it | content/meta (numbers) | MP15 | — |
+| MP13 | **Pacts:** `PactBase`, the pact stone's toggles (`pact_toggled`, `HubRules.pacts`), the circle's line, the run taking them with the hub's meta state, their changes and bonus; the first three, with their two deeds as data | core/base, content/pacts (new), gameplay/flow (`HubRules`), gameplay/run, gameplay/progression, hud | MP8 | MP12 |
+| MP14 | **Perks:** `PerkBase` with its group, perks bought at the satchel, the party's perk a group (`perk_set`, `HubRules.perks`), the circle's line, the eight new rows and their readers; the first nine | core/base (`perk_base.gd`, `run_stats.gd`), content/perks (new), gameplay/flow (`HubRules`), gameplay/rewards (altars, merger, keys, chests, the start room's potion), gameplay/coop (revive), gameplay/combat (the start barrier), hud (the Y map's reveal, the satchel) | MP8 | — |
+| MP15 | **Deeds' first set and the bots:** the five deeds as data; the bots spend at the hub between runs in `tests/bots/playtest.gd` (a long bench of 20 runs from a new save printing dust earned, blueprints found, ranks bought and clear times, under the shared bench lock): the 20-run pace measured | content/meta, content/spells and content/relics (deed rules), bench/bots, tests/bots | MP10 to MP14 | — |
+| MP16 | **The owner's playtest:** a fresh save, five runs; the numbers tuned from it and MP15's bench | content/meta, content/perks, content/pacts, content/rewards (numbers) | MP15 | — |
 
 ## Tests (first version)
 
-- **MP1:** a new save's meta empty; a pre-MP1 save reads with its flags and stats and an empty meta (and the grant once, when chosen for play); unknown ids kept and ignored; changes add, never overwrite.
+- **MP1:** a new save's meta empty; a pre-MP1 save reads with its flags and stats and an empty meta, no grant; unknown ids kept and ignored; changes add, never overwrite.
 - **MP2:** every entry's `problems()` empty; the validator refuses a cost list of the wrong size, a need cycle, an unknown place or a named item that is not there.
 - **MP3a/b:** the meta's bytes round-trip and refuse bad input; two machines with the same header play the same run; a guest's own save never changes the run; a purchase in the hub reaches a circle run started while recording.
 - **MP4:** with the core set alone, no locked id from any site over many seeds; with everything, every id can come.
-- **MP5:** a won and a lost run pay as the table says; a deed is told once; a run with a dev command pays nothing; a replay writes nothing.
-- **MP6 to MP14:** each place's purchase applies once, is refused when short, and survives a snapshot; each effect kind changes what it says and nothing else; with every islet, every spawn is within 96 units of the circle and the ring reaches the farthest islet without changing any folk or place.
+- **MP5:** a won, a lost and a quit run pay as the table says; a deed is told once; a run with a dev command pays nothing; a replay writes nothing.
+- **MP6 to MP14:** each place's purchase applies once, is refused when short, and survives a snapshot; each effect kind changes what it says and nothing else; an islet raised by a seat rises the same on two machines and survives a snapshot mid-rise; one perk a group at most; with every islet, every spawn is within 96 units of the circle and the ring reaches the farthest islet without changing any folk or place.
 
 ## Not in this plan
 
-Achievements on Steam (M7); more biomes unlocked by deeds (the open world's own steps); session rules raised by meta (relic slots, bags: a later kind); cosmetic unlocks (hats, staff heads); a second currency; trading between saves; a "prestige" or reset of the save.
+Achievements on Steam (M7); more biomes unlocked by deeds (the open world's own steps); session rules raised by meta (relic slots, bags: a later kind); cosmetic unlocks (hats, staff heads); a second currency; trading between saves; online guests progressing on their own saves (answer 9); a "prestige" or reset of the save.
 
 ## Open questions for the owner
 
-1. **The currency's name.** Proposed: **runedust** (recommended: the hub's runes, original, says what it is). Others: glints, void pearls.
-2. **Older saves:** start them at zero with the core set, or **grant 10 runedust a recorded run, at most 300, once** (recommended: a player who has played before gets a head start)?
-3. **Online guests:** **the host's save only; guests gain nothing on their own saves** (recommended for the first version: one writer, no merging of two saves), or guests also earn runedust and keep their own codex from runs they join?
-4. **Spending online:** may a guest's seat spend the host's runedust, toggle pacts and pick perks? Recommended: **purchases only by the host's seats** (guests see the menus); pacts and perks by anyone, since they are choices for the run, not the save.
-5. **The core set:** as proposed (complexity 1 and the starter builds' cards, four relics, four sigils; about half the game locked), recommended; or a smaller core (about a third) for more to find?
-6. **Pacts and the door rule:** any seat toggles a pact at the stone and stepping into the circle is everyone's consent (recommended: the door rule, no leader), or a pact needs every seat at the stone?
-7. **Perks:** **each seat picks one for the run** (recommended: a choice each run, as the Armory's build), or every perk bought is always on for everyone?
-8. **Islets and folk:** a folk rescued makes its islet buyable, then **runedust raises it** (recommended: both earning ways meet), or the islet rises free on the rescue?
-9. **Where blueprints drop:** **chests only** (boss, secret, treasure, challenge; recommended), or also a very rare drop from elites?
-10. **The pace:** **about 100 average runs** to own the first version's everything (recommended for a first sketch, tuned at MP16), or faster (about 50)?
-11. **A quit run:** **pays nothing** (recommended: a quit is a machine's own request, and paying it would make quitting a way to bank dust), or pays as a loss (it then needs a command of its own)?
-12. **Dev tools:** **a run with a dev command pays nothing and does no deeds** (recommended: keeps the save honest), or dev tools pay as normal?
+Answered on 2026-12-15 ("The owner's answers", 7 to 18). Left for the plan's approval (the plan's own readings, each recommended):
+
+1. **The core set's two relics:** Ember Ward and Splitting Seed (recommended: one ward, so a self-hitting fire build is possible from the start, and one build-bender), or two others?
+2. **The blueprint chance:** half of each chest, and every seat's first chest of a run always (recommended, for the 20-run pace with a core of 8 cards), or fewer and the pace slower?
+3. **Perks for the party:** the active perk of each group is the party's, set by any seat, last change wins (recommended: it follows "anyone buys" and the pacts' rule, and one perk a group reads clearly on the circle's line), or each seat picks its own perk in each group?
+4. **Several pacts at once:** any number of unlocked pacts on together, their bonuses summed (recommended), or one pact a run?

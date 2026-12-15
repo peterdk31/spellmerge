@@ -163,7 +163,7 @@ func test_a_load_shows_its_bar_and_is_down_before_its_first_unit() -> void:
 	check((_screen.get_child(0).get_child(1) as Control).visible, "with its bar")
 	check(ScreenScript.COVER_FRAMES < LoadingScript.WAIT_FRAMES, "down before the load's first unit freezes the game")
 	_bus.loading_progressed.emit(1, 4)
-	check_equal(_screen.progress(), 0.25, "the bar follows the load")
+	check_equal(_screen.progress(), 0.25 * ScreenScript.LOAD_SHARE, "the bar follows the load in its first LOAD_SHARE")
 	_bus.loading_finished.emit()
 	check(not _screen.is_up(), "and lets go when nothing does")
 	check_equal(_screen.mouse_filter, Control.MOUSE_FILTER_IGNORE, "it takes no input")
@@ -182,7 +182,10 @@ func test_a_new_worlds_first_looks_hold_it_down() -> void:
 	check(_screen.is_up(), "held for the new world's looks")
 	_tops(10)
 	check(_screen.is_down(), "still covering everything")
-	check((_screen.get(&"_bar") as Control).visible and _screen.progress() == 1.0, "its bar shown, full")
+	check((_screen.get(&"_bar") as Control).visible, "its bar shown")
+	check_equal(_screen.progress(), ScreenScript.LOAD_SHARE, "the load's part full, the looks' to come")
+	_bus.view_settle_progressed.emit(5, 10)
+	check_equal(_screen.progress(), ScreenScript.LOAD_SHARE + 0.5 * (1.0 - ScreenScript.LOAD_SHARE), "the last part fills as the looks drain")
 	_bus.view_settling_changed.emit(false)
 	check(not _screen.is_up(), "the looks drawn let it go")
 	_tops(ScreenScript.COVER_FRAMES)
@@ -194,18 +197,70 @@ func test_a_worlds_first_looks_never_bring_it_down_alone() -> void:
 	check(not _screen.is_up() and not _screen.visible, "a world built with no screen up shows none")
 
 
-func test_it_is_held_for_a_worlds_looks_settle_most_at_most() -> void:
+## No time cap (the owner, 2026-12-15): held as long as the looks are drawn (Feel's own guard lets go).
+func test_it_is_held_for_a_worlds_looks_however_long() -> void:
 	_bus.loading_started.emit()
 	_tops(ScreenScript.COVER_FRAMES)
 	_bus.loading_finished.emit()
 	_bus.view_settling_changed.emit(true)
-	var frames: int = 0
-	while _screen.is_up() and frames < 1000:
+	for frame in 300:
 		_screen.advance(0.1)
 		_screen.set_process(false)
-		frames += 1
-	check(not _screen.is_up(), "let go at last")
-	check_equal(frames, roundi(ScreenScript.SETTLE_MOST / 0.1), "after SETTLE_MOST seconds")
+	check(_screen.is_up() and _screen.is_down(), "still down after 30 s of looks")
+
+
+## The bar drawn eases toward how far the work is, never jumping, and never goes back.
+func test_the_bar_moves_smoothly() -> void:
+	_bus.loading_started.emit()
+	_bus.loading_progressed.emit(4, 4)
+	var last: float = _screen.filled()
+	var steps: int = 0
+	for frame in 120:
+		_screen.advance()
+		_screen.set_process(false)
+		var now: float = _screen.filled()
+		check(now >= last, "never back")
+		check(now - last <= ScreenScript.FILL_SPEED * ScreenScript.STEP_SECONDS + 0.0001, "a little a frame")
+		if now > last:
+			steps += 1
+		last = now
+	check(steps >= 3, "over several frames")
+	check_equal(last, ScreenScript.LOAD_SHARE, "to the load's part")
+
+
+## A run's world waiting for its screens (Flow's `ScreenWait`; the owner, 2026-12-15: "the run starts
+## when the screen goes"): it brings the screen down, sends `world_shown_requested` for each seat here
+## once down and the view has settled, and goes up when the world goes.
+func test_a_waiting_world_is_told_drawn_once_down_and_settled() -> void:
+	var told: Array[int] = []
+	_bus.world_shown_requested.connect(func(seat: int) -> void: told.append(seat))
+	_screen.seats_here = func() -> int: return 0b0101
+	_bus.view_settling_changed.emit(true)
+	_bus.world_waiting_changed.emit(true)
+	check(_screen.is_up() and _screen.visible, "a waiting world brings it down")
+	check((_screen.get(&"_bar") as Control).visible, "with its bar")
+	_tops(ScreenScript.COVER_FRAMES + 5)
+	check(told.is_empty(), "nothing told while the view settles")
+	_bus.view_settling_changed.emit(false)
+	_tops(1)
+	check_equal(told, [0, 2] as Array[int], "each seat here told once the view has settled")
+	_tops(5)
+	check_equal(told.size(), 2, "and once only")
+	check(_screen.is_down(), "still down while the world waits")
+	_bus.world_waiting_changed.emit(false)
+	_tops(ScreenScript.COVER_FRAMES)
+	check(not _screen.visible, "up once the world goes")
+
+
+func test_a_waiting_world_is_not_told_drawn_before_the_screen_is_down() -> void:
+	var told: Array[int] = []
+	_bus.world_shown_requested.connect(func(seat: int) -> void: told.append(seat))
+	_screen.seats_here = func() -> int: return 1
+	_bus.world_waiting_changed.emit(true)
+	_tops(ScreenScript.COVER_FRAMES - 1)
+	check(told.is_empty(), "not before it covers everything")
+	_tops(1)
+	check_equal(told, [0] as Array[int], "then told")
 
 
 func test_a_loads_bar_does_not_show_over_a_later_departure() -> void:
@@ -215,3 +270,16 @@ func test_a_loads_bar_does_not_show_over_a_later_departure() -> void:
 	_tops(ScreenScript.COVER_FRAMES)
 	check(not _screen.visible, "gone up")
 	check(not (_screen.get(&"_bar") as Control).visible, "its bar hidden with it")
+
+
+## A snapshot restored tells the wait again: the same wait, told drawn once only.
+func test_a_wait_told_again_is_not_told_drawn_twice() -> void:
+	var told: Array[int] = []
+	_bus.world_shown_requested.connect(func(seat: int) -> void: told.append(seat))
+	_screen.seats_here = func() -> int: return 1
+	_bus.world_waiting_changed.emit(true)
+	_tops(ScreenScript.COVER_FRAMES + 1)
+	check_equal(told, [0] as Array[int], "told once")
+	_bus.world_waiting_changed.emit(true)
+	_tops(3)
+	check_equal(told, [0] as Array[int], "told again by a snapshot: not sent again")

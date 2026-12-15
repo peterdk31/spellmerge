@@ -40,6 +40,8 @@ func _go() -> void:
 	_veil = root.get_node("Hud").find_child("Loading", true, false)
 	# The game's loads, as a player's: a script as the main loop turns them off.
 	_flow.set(&"loading_enabled", true)
+	# And the world waits for its screen, as a player's does (the rule is off for automation).
+	SessionRules.machine().screen_waits = 1
 	root.get_node("PlayerInput").call("join", int(root.get_node("PlayerInput").get("KEYBOARD")))
 	_feel.call(&"profile_parts", Time.get_ticks_usec)
 	var events: EventBus = EventBus.of(root)

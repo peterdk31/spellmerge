@@ -95,6 +95,12 @@ func hold(ticks: int) -> void:
 	hold_left = maxi(hold_left, ticks)
 
 
+## The reason a run's new world stands stopped until every seat's machine has drawn it behind its
+## loading screen (Flow's `ScreenWait`; the rule `SessionRules.screen_waits`). The one stop whose
+## picture runs on (`stops_picture`): the screens' work is drawing.
+const WORLD_SHOWN: StringName = &"world_shown"
+
+
 ## The game stops for `reason` until `go(reason)`; stopping twice for one reason is once.
 func stop(reason: StringName) -> void:
 	if not stops.has(reason):
@@ -114,6 +120,15 @@ func is_stopped() -> bool:
 ## True while the game is stopped for `reason`.
 func stopped_for(reason: StringName) -> bool:
 	return stops.has(reason)
+
+
+## True while a reason stops the game whose picture stands (the tree paused: every stop but
+## WORLD_SHOWN, whose screens are drawing behind it).
+func stops_picture() -> bool:
+	for reason: StringName in stops:
+		if reason != WORLD_SHOWN:
+			return true
+	return false
 
 
 ## True when the simulation does not step this tick: stopped, or held.

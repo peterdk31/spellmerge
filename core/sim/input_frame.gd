@@ -48,8 +48,10 @@ extends RefCounted
 ## relic slot and taken off, the owner's of 2026-12-07; 19: `dev_give_requested` and
 ## `dev_spawn_requested` added, the developer menu, the owner's of 2026-12-09; 20:
 ## `boss_join_requested` added, a boss gate's invitation taken, open-world OW12; 21:
-## `hit_stop_requested` added, the "Hit stop" switched in a run, the owner's of 2026-12-14).
-const VERSION: int = 21
+## `hit_stop_requested` added, the "Hit stop" switched in a run, the owner's of 2026-12-14; 22:
+## `world_shown_requested` added, a seat's machine has drawn the new world behind its loading screen,
+## the owner's of 2026-12-15).
+const VERSION: int = 22
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -104,6 +106,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"dev_give_requested", &"dev_spawn_requested",
 	&"boss_join_requested",
 	&"hit_stop_requested",
+	&"world_shown_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -130,6 +133,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"ssi", "s",
 	"",
 	"i",
+	"",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames

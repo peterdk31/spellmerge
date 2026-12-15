@@ -63,9 +63,10 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## `boss_join_requested`, `InputFrame.VERSION` 20, a boss gate's invitation of open-world OW12; 26:
 ## the rule `hit_stop` and the frames' commands with `hit_stop_requested`, `InputFrame.VERSION` 21,
 ## the owner's of 2026-12-14; 27: the rule `sim_rate`, the ticks a second, the owner's trial of
-## 2026-12-14).
+## 2026-12-14; 28: the rule `screen_waits` and the frames' commands with `world_shown_requested`,
+## `InputFrame.VERSION` 22, a run's start waiting for its screen, the owner's of 2026-12-15).
 ## A replay of another format is refused.
-const FORMAT: int = 27
+const FORMAT: int = 28
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

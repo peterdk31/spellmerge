@@ -45,6 +45,12 @@ extends RefCounted
 ##   at 60 and is read at the run's rate (`Tick.at_rate`). The "Sim rate (experimental)" setting
 ##   (`SimRateSetting` in core/settings) or `--sim-rate=30`, for the next run; never changed in a run.
 ##   A rule because every tick's state follows it: a replay recorded at 30 plays back only at 30.
+## - `screen_waits` (the owner, 2026-12-15: "the run's simulation must not step while the loading
+##   screen is held; the run starts when the screen goes"): 1, the default: a run's world stands
+##   stopped from its start (`Sim.WORLD_SHOWN`, Flow's `ScreenWait`) until every seat's machine has
+##   drawn it behind its loading screen and said so (the command `world_shown_requested`); 0: it
+##   starts at once. A rule, because it changes when the game stops: a replay plays its run's. Off
+##   for automation (nobody's screen to wait for), as `boss_intros`.
 ##
 ## A run takes them from the frames service (`Frames.next_run_rules`): the replay's while one
 ## records or plays (its header), otherwise a copy of this machine's. Online (later), the host's
@@ -83,9 +89,10 @@ const FIELDS: Array = [
 	[&"relic_slots", "relic slots", 1, MOST_RELIC_SLOTS],
 	[&"hit_stop", "hit stop", 0, 1],
 	[&"sim_rate", "sim rate", 30, 60],
+	[&"screen_waits", "screen waits", 0, 1],
 ]
 ## The header's bytes: a 32-bit number for each of FIELDS.
-const BYTES: int = 52
+const BYTES: int = 56
 
 var shot_cap: int = ManagerScript.DEFAULT_CAP_DESKTOP
 var hit_work: int = ManagerScript.WORK_PER_STEP
@@ -100,6 +107,7 @@ var bag_sigils: int = 0
 var relic_slots: int = RELIC_SLOTS
 var hit_stop: int = 1
 var sim_rate: int = SIM_RATES[0]
+var screen_waits: int = 1
 
 ## Not state: this machine's rules.
 const DERIVED: Array[StringName] = [&"_machine"]

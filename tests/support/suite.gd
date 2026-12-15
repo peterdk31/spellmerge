@@ -150,12 +150,14 @@ func _take_suite_rate() -> void:
 ## (core/sim/session_rules.gd, online-ready N11), whatever an earlier test set, and no replay deals.
 ## And the game goes (online-ready N4): no stop or hold an earlier test left on the game's sim, or on
 ## the sim shared by nodes out of the tree (`Sim.found`), stands this one still. No boss's intro stops a run a test starts (docs/milestones/boss-intro.md, rule 4:
-## off for automation); a test of the intro turns `boss_intros` on in this machine's rules.
+## off for automation); a test of the intro turns `boss_intros` on in this machine's rules. Nor does a
+## run wait for its screens (`screen_waits`, off for automation as the intros).
 func _still_chance() -> void:
 	SessionRules.reset_machine()
 	_take_suite_rate()
 	Sim.forget_out_of_tree()
 	SessionRules.machine().boss_intros = 0
+	SessionRules.machine().screen_waits = 0
 	var frames: _SUITE_FRAMES = root.get_node_or_null(^"Frames") as _SUITE_FRAMES
 	if frames != null:
 		frames.stop_recording()
@@ -166,6 +168,7 @@ func _still_chance() -> void:
 		game.run_seed = 0
 		game.rules = SessionRules.defaults()
 		game.rules.boss_intros = 0
+		game.rules.screen_waits = 0
 		game.rules.sim_rate = _SUITE_TICK.rate
 		game.hold_left = 0
 		game.stops.clear()

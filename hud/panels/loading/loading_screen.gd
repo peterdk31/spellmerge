@@ -4,7 +4,7 @@ extends ColorRect
 ## - core/loading's work (`loading_started` to `loading_finished`: the shaders before the first
 ##   room), with a bar that fills from `loading_progressed`;
 ## - a departure's next world being built (a run's biome, a second or more; the hub at a run's end),
-##   with no bar: the departure first darkens the screen to black (`departure_dark.gd`, in BACKING,
+##   with no bar until the world stands (then its bar comes in, fading, for the world's first looks): the departure first darkens the screen to black (`departure_dark.gd`, in BACKING,
 ##   so nothing flashes), and once it is black under the cover (`run_departure_changed`) this comes
 ##   down over it, only its words moving, and goes up again as the next world stands, the black held
 ##   under it until it has gone (`follow`).
@@ -14,9 +14,16 @@ extends ColorRect
 ## next world starts the moment its work is done.
 ## A new world's first looks (its near pieces' ground, art and mists, its first draws: Feel's
 ## `world_settle.gd`, `view_settling_changed`) are drawn behind it (the owner, 2026-12-14: "add the work
-## it is doing to the loading screen"): a screen up when they begin stays down until they are done,
-## SETTLE_MOST seconds at most (its frames' time or the clock's, whichever is longer), so nothing of that work lands after it has gone. It never
-## comes down for them alone.
+## it is doing to the loading screen"; 2026-12-15: "the screen holds until everything near the view is
+## ready, however long it takes"): a screen up when they begin stays down until they are done, so
+## nothing of that work lands after it has gone (Feel's guard lets go if they stop coming).
+## A run's world waiting for its screens (Flow's `ScreenWait`, `world_waiting_changed`; the owner,
+## 2026-12-15: "the run starts when the screen goes") holds it down too, bringing it down if it was not:
+## once it is down and this machine's view has settled, it sends `world_shown_requested` for each seat
+## played here (`seats_here`), and it goes up when the world goes (`world_waiting_changed` false).
+## **The bar** fills as one: its first LOAD_SHARE from the load's units (`loading_progressed`; a
+## departure's at once as its world stands), its last part as the waiting looks drain
+## (`view_settle_progressed`), the bar drawn easing toward that (FILL_SPEED), never jumping.
 
 const EventsScript := preload("res://core/events/events.gd")
 ## The boot screen's colour (`application/boot_splash/bg_color`), so the screen does not flash.
@@ -32,8 +39,12 @@ const STEP_SECONDS: float = 1.0 / 60.0
 ## Over the black only its words show moving, so it comes and goes OVER_BLACK steps a frame (3
 ## frames): black in 0.1 s and down 0.05 s after, inside a departure's `Departure.TICKS` (0.2 s).
 const OVER_BLACK: int = 2
-## How long it is held at most for a new world's first looks (seconds).
-const SETTLE_MOST: float = 3.0
+## The bar's share for the load, or for a departure's world being made; the rest is the world's looks.
+const LOAD_SHARE: float = 0.75
+## How fast the bar drawn moves toward how far the work is (the bar's length a second), and how fast
+## it fades in or out (alpha a second).
+const FILL_SPEED: float = 1.5
+const BAR_FADE: float = 6.0
 
 var events: EventsScript = null
 var _label: Label = null
@@ -42,12 +53,19 @@ var _bar: ProgressBar = null
 var _loading: bool = false
 var _departing: bool = false
 var _black: bool = false
-## Whether a new world's first looks are being drawn behind it, for how long it was held for them by
-## its frames' deltas, and since when by the clock (ms): the engine shortens a slow frame's delta (its
-## physics steps a frame are capped), so on a slow machine the deltas alone fall far behind.
+## Whether a new world's first looks are being drawn behind it, whether the run's world waits for its
+## screens, and whether this machine said it has drawn it.
 var _settling: bool = false
-var _settled_for: float = 0.0
-var _settled_since: int = 0
+## Whether Feel's view is settling at all (shown or not): a waiting world is told drawn only after.
+var _view_settling: bool = false
+var _world_waiting: bool = false
+var _told_shown: bool = false
+## How far the load is and how far the world's looks are (0 to 1 each), and how far the bar is drawn.
+var _load_part: float = 0.0
+var _settle_part: float = 0.0
+var _filled: float = 0.0
+## The seats this machine plays, a bit each (the frames service's `seats_here`; a test's own).
+var seats_here: Callable = Callable()
 ## How far down it is, in frames (0: up and hidden, COVER_FRAMES: covering everything).
 var _frame: int = 0
 
@@ -71,6 +89,10 @@ func _init() -> void:
 	column.add_child(_label)
 	_bar = ProgressBar.new()
 	_bar.show_percentage = false
+	_bar.min_value = 0.0
+	_bar.max_value = 1.0
+	_bar.step = 0.0
+	_bar.visible = false
 	_bar.custom_minimum_size = BAR_SIZE
 	_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -93,6 +115,10 @@ func _ready() -> void:
 		ViewLater.hear(events.loading_finished, _on_finished)
 		ViewLater.hear(events.run_departure_changed, _on_departure_changed)
 		ViewLater.hear(events.view_settling_changed, _on_settling_changed)
+		ViewLater.hear(events.view_settle_progressed, _on_settle_progressed)
+		ViewLater.hear(events.world_waiting_changed, _on_world_waiting_changed)
+	if not seats_here.is_valid():
+		seats_here = _frames_seats_here
 
 
 func _process(delta: float) -> void:
@@ -100,20 +126,23 @@ func _process(delta: float) -> void:
 
 
 func _on_started() -> void:
-	_bar.value = 0.0
 	_loading = true
+	_load_part = 0.0
+	_settle_part = 0.0
+	if not visible:
+		_filled = 0.0
 	# A new load: the last world's looks no longer hold it.
 	_settling = false
 	_want_changed()
 
 
 func _on_progressed(done: int, total: int) -> void:
-	_bar.max_value = maxi(total, 1)
-	_bar.value = done
+	_load_part = clampf(float(done) / float(maxi(total, 1)), 0.0, 1.0)
 
 
 func _on_finished() -> void:
 	_loading = false
+	_load_part = 1.0
 	_want_changed()
 
 
@@ -126,14 +155,42 @@ func follow(dark: Node) -> void:
 
 func _on_departure_changed(departing: bool) -> void:
 	_departing = departing
+	if departing and not visible:
+		# A departure's world is still to be made: the bar starts empty when it comes in.
+		_load_part = 0.0
+		_settle_part = 0.0
+		_filled = 0.0
 	_want_changed()
 
 
 ## A new world's first looks are drawn (true) or done (false): held for them only while it is shown.
 func _on_settling_changed(settling: bool) -> void:
-	_settling = settling and visible
-	_settled_for = 0.0
-	_settled_since = Time.get_ticks_msec()
+	_view_settling = settling
+	_settling = settling and (visible or _world_waiting)
+	if settling:
+		# The world stands: the load's part (a departure's world made) is done.
+		_load_part = 1.0
+		_settle_part = 0.0
+	else:
+		_settle_part = 1.0
+	_want_changed()
+
+
+## `done` of the `total` looks that held the new world are drawn: the bar's last part.
+func _on_settle_progressed(done: int, total: int) -> void:
+	if total > 0:
+		_settle_part = maxf(_settle_part, clampf(float(done) / float(total), 0.0, 1.0))
+
+
+## The run's world waits for this machine's screen (true) or goes (false).
+func _on_world_waiting_changed(waiting: bool) -> void:
+	if waiting and not _world_waiting:
+		# A new wait (told again after a snapshot, it is the same one: told drawn once).
+		_told_shown = false
+		_load_part = 1.0
+		if not visible:
+			_filled = LOAD_SHARE
+	_world_waiting = waiting
 	_want_changed()
 
 
@@ -145,7 +202,7 @@ func _on_black(black: bool) -> void:
 ## True while a load wants the screen, or a departure's next world is built behind the black (it may
 ## still be on its way down or up).
 func is_up() -> bool:
-	return _loading or (_departing and _black) or _settling
+	return _loading or (_departing and _black) or _settling or _world_waiting
 
 
 ## True while it moves over the black alone (a departure's, no load).
@@ -156,18 +213,16 @@ func _over_black() -> bool:
 ## One frame of `delta` seconds of the screen's way down or up: as many steps as it holds, at least
 ## one (the screen calls it every frame while moving; tests call it by hand).
 func advance(delta: float = STEP_SECONDS) -> void:
-	if _settling and not _loading and not (_departing and _black):
-		# Held for a world's first looks alone: SETTLE_MOST at most.
-		_settled_for += delta
-		var clock: float = float(Time.get_ticks_msec() - _settled_since) / 1000.0
-		if maxf(_settled_for, clock) >= SETTLE_MOST:
-			_settling = false
+	_draw_bar(delta)
 	var steps: int = maxi(1, roundi(delta / STEP_SECONDS)) * (OVER_BLACK if _over_black() else 1)
 	_frame = clampi(_frame + (steps if is_up() else -steps), 0, COVER_FRAMES)
 	_place()
+	if _world_waiting and not _told_shown and not _view_settling and not _loading and is_down():
+		_tell_shown()
 	if _frame == 0 and not is_up():
 		visible = false
 		_bar.visible = false
+		_bar.modulate.a = 0.0
 		set_process(false)
 
 
@@ -176,19 +231,56 @@ func is_down() -> bool:
 	return _frame == COVER_FRAMES
 
 
-## How far the bar is (0 to 1), for tests.
+## How far the work is (0 to 1): what the bar fills toward, for tests.
 func progress() -> float:
-	return _bar.value / _bar.max_value
+	return LOAD_SHARE * _load_part + (1.0 - LOAD_SHARE) * _settle_part
+
+
+## How far the bar is drawn (0 to 1), for tests.
+func filled() -> float:
+	return _filled
+
+
+## True while the bar is wanted: a load, or a new world's looks drawn behind it (a departure's world
+## being made has nothing to count yet).
+func bar_wanted() -> bool:
+	return _loading or _settling or _world_waiting or (_bar.visible and visible and _load_part > 0.0)
 
 
 func _want_changed() -> void:
-	# The bar only for a load: a departure's world has nothing to count. A load's stays, full, until
-	# the screen has gone (it may be held for the world the load started, `view_settling_changed`).
-	_bar.visible = _loading or (_bar.visible and visible)
+	var wanted: bool = bar_wanted()
+	if wanted and not _bar.visible:
+		_bar.visible = true
+		# With the screen coming, the bar comes with it; over a screen already shown it fades in.
+		_bar.modulate.a = 0.0 if visible else 1.0
 	if is_up():
 		visible = true
 	_place()
 	set_process(visible)
+
+
+## The bar drawn `delta` seconds on: easing toward how far the work is, and fading in.
+func _draw_bar(delta: float) -> void:
+	_filled = move_toward(_filled, maxf(_filled, progress()), FILL_SPEED * delta)
+	_bar.value = _filled
+	if _bar.visible:
+		_bar.modulate.a = move_toward(_bar.modulate.a, 1.0, BAR_FADE * delta)
+
+
+## This machine has drawn the waiting world: `world_shown_requested` for each seat it plays.
+func _tell_shown() -> void:
+	_told_shown = true
+	if events == null:
+		return
+	var mask: int = int(seats_here.call()) if seats_here.is_valid() else 0
+	for seat in 4:
+		if mask & (1 << seat) != 0:
+			events.world_shown_requested.emit(seat)
+
+
+func _frames_seats_here() -> int:
+	var frames: Node = get_node_or_null(^"/root/Frames") if is_inside_tree() else null
+	return int(frames.call(&"seats_here")) if frames != null and frames.has_method(&"seats_here") else 0
 
 
 ## Where it stands for `_frame`: eased, by whole pixels, from just above the screen to over it.

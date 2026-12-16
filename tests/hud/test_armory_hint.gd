@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The armory hint (docs/milestones/run-loop.md, RL8; hud/panels/item_hints.gd): at an Armory stand the
 ## seat's hint says "Take" and the build's name with its play word, and A takes that build
 ## (`armory_of`); once it is the seat's pick a note says so and A takes nothing; walking off hides it;
-## an item in reach comes first.
+## an item in reach comes first; at the stand of the seat's own pick A visits the Armory's place (MP11).
 
 const EventsScript := preload("res://core/events/events.gd")
 const ItemHintsScript := preload("res://hud/panels/item_hints.gd")
@@ -53,3 +53,24 @@ func test_an_item_in_reach_comes_first() -> void:
 	_bus.item_near_changed.emit(0, -1, Vector2.ZERO, {})
 	_frame()
 	check_equal(_hints.armory_of(0), &"marksman", "the item gone, the stand's again")
+
+
+## Meta progression MP11: the stands keep the Armory's place. At a stand that is not the pick A takes
+## its build; at the stand of the seat's own pick A visits the Armory (its ranks' menu), the hint saying
+## so; walked off, nothing.
+func test_at_its_own_picks_stand_a_visits_the_armory() -> void:
+	_bus.armory_near_changed.emit(2, &"marksman", Vector2(100, 100))
+	_bus.place_near_changed.emit(2, &"armory", Vector2(100, 90))
+	_frame()
+	var hint: ItemHintScript = _hints.hint_of(2)
+	check_equal(_hints.armory_of(2), &"marksman", "not the pick: A takes the build")
+	check_equal(_hints.place_of(2), &"", "and visits nothing")
+	_bus.starter_picked.emit(2, &"marksman")
+	_frame()
+	check_equal(_hints.armory_of(2), &"", "the pick's stand: A takes nothing")
+	check_equal(_hints.place_of(2), &"armory", "A visits the Armory")
+	check(not hint.is_note() and hint.title().contains("Armory"), "the hint names it (%s)" % hint.title())
+	_bus.armory_near_changed.emit(2, &"", Vector2.ZERO)
+	_bus.place_near_changed.emit(2, &"", Vector2.ZERO)
+	_frame()
+	check(not hint.visible, "walked off: hidden")

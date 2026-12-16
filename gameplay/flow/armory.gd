@@ -24,6 +24,13 @@ extends RefCounted
 ##   wears with all it changed and gathered there (the cheat code's too; the owner, 2026-12-04: "Carry
 ##   everything"); a seat with no wizard's loadout the default build (`StarterBuild.loadout`). Always
 ##   the loadout itself, never an id, so a recording carries it. Nothing is rolled.
+## - **Its ranks** (`ranks`; meta progression MP11, the owner, 2026-12-15: "More cards to the starter
+##   builds at the armory"): every build is worn with its first `ranks` rank cards in its bag
+##   (`StarterBuild.loadout`), the count the meta rules (`StarterSection`, the `starter` section of
+##   `Sim.meta_ruling`) as a run or the hub begins (`begin`). A rank built in the hub (`ranks_built`,
+##   Flow hearing `meta_built`) raises it at once and hands each wizard there the new rank cards of the
+##   build it wears (`rank_cards_between`), so what it holds is what the run starts with; a run from the
+##   circle takes the same count from the meta the hub holds then, and the party carries the cards.
 
 const EventsScript := preload("res://core/events/events.gd")
 const PlayerScript := preload("res://gameplay/player/player.gd")
@@ -44,6 +51,9 @@ var picks: Array[StringName] = [&"", &"", &"", &""]
 ## True while the run under way began from the Armory (a party of builds): a seat joining it takes the
 ## default build.
 var from_armory: bool = false
+## How many of each build's rank cards the builds are worn with (the Armory's ranks built: the meta's
+## `starter` section as the run began, and each rank built in the hub since).
+var ranks: int = 0
 var _near_sent: Array[StringName] = [&"", &"", &"", &""]
 var _near_at_sent: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _picked_sent: Array[StringName] = [&"", &"", &"", &""]
@@ -59,9 +69,11 @@ var _stands_now: Array[Node2D] = []
 
 ## A run (or the hub) begins with `party` (null: none): each seat's pick is the one its loadout
 ## carries, when the registry knows that build; a seat with none has none. `in_run`: a run, not the
-## hub (it began from the Armory when its party takes something along). Everything is told again.
-func begin(party: PartyLoadout, content_registry: Node, in_run: bool = false) -> void:
+## hub (it began from the Armory when its party takes something along). `rank_cards`: the rank cards the
+## run's meta gives each build (`StarterSection.cards_of`). Everything is told again.
+func begin(party: PartyLoadout, content_registry: Node, in_run: bool = false, rank_cards: int = 0) -> void:
 	from_armory = in_run and party != null and not party.is_empty()
+	ranks = maxi(rank_cards, 0)
 	for seat in SEATS:
 		var loadout: PlayerLoadout = party.of(seat) if party != null else null
 		var build: StringName = loadout.starter() if loadout != null else &""
@@ -74,6 +86,33 @@ static func build_of(content_registry: Node, build: StringName) -> StarterBuild:
 	if content_registry == null or build == &"":
 		return null
 	return content_registry.call(&"get_resource", StarterBuild.FOLDER, build) as StarterBuild
+
+
+## `build`'s loadout as the Armory dresses a seat in it: its staffs, hands and bag with its first `ranks`
+## rank cards (`StarterBuild.loadout`). Null for no build.
+func dressed(build: StarterBuild, content_registry: Node) -> PlayerLoadout:
+	return build.loadout(content_registry, ranks) if build != null else null
+
+
+## A rank of a hub entry was built (`meta_built`), giving each build `more` rank cards (its share,
+## `StarterSection.cards_at`): the builds are worn with them from now on. Returns the count before, for
+## `rank_cards_between` (the same count when it gives none).
+func ranks_built(more: int) -> int:
+	var before: int = ranks
+	ranks += maxi(more, 0)
+	return before
+
+
+## The rank cards seat `seat`'s build (its pick's, else the default) has past `before` up to `ranks`:
+## what a wizard wearing it is handed as ranks are built in the hub. Empty with no build.
+func rank_cards_between(seat: int, before: int, content_registry: Node) -> Array[StringName]:
+	var picked: StringName = picks[seat] if seat >= 0 and seat < SEATS else &""
+	var build: StarterBuild = build_of(content_registry, picked)
+	if build == null:
+		build = default_of(content_registry)
+	if build == null:
+		return [] as Array[StringName]
+	return build.rank_cards_of(ranks).slice(mini(maxi(before, 0), build.rank_cards.size()))
 
 
 ## The set's first build (the default), or null with none.
@@ -108,7 +147,7 @@ func party(seats: Array[int], in_hub: PartyLoadout, content_registry: Node) -> P
 
 
 ## What seat `seat`'s wizard wears in the hub: its pick's build, else the default, as a fresh loadout
-## (staffs, hands and bag, `StarterBuild.loadout`) with its pick in it (none for the default); null
+## (staffs, hands and bag with its rank cards, `dressed`) with its pick in it (none for the default); null
 ## with no build at all (the hub's own staffs).
 func worn(seat: int, content_registry: Node) -> PlayerLoadout:
 	var picked: StringName = picks[seat] if seat >= 0 and seat < SEATS else &""
@@ -118,7 +157,7 @@ func worn(seat: int, content_registry: Node) -> PlayerLoadout:
 		build = default_of(content_registry)
 	if build == null:
 		return null
-	var loadout: PlayerLoadout = build.loadout(content_registry)
+	var loadout: PlayerLoadout = dressed(build, content_registry)
 	loadout.set_starter(picked)
 	return loadout
 

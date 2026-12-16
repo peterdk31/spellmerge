@@ -10,7 +10,8 @@ extends RefCounted
 ## so the host decides what lies over and under the ring; the hint glyphs are the host's children.
 ##
 ##     var menu := RadialMenu.new(self)              # the host Control
-##     menu.make_hints([&"staff_2", &"back"])        # in the host's _ready, before bind
+##     menu.make_hints([&"staff_2", &"back"])        # in the host's _ready, before bind (a second
+##                                                   # row from a button on: make_hints(actions, 1))
 ##     menu.bind(input, player)                      # the PlayerInput node (or null), player 0-3
 ##     menu.center = ...; menu.hints_at = ...        # where the host lays it out
 ##     menu.lay_out(entries, widths)                 # the first place sits at the top
@@ -45,9 +46,11 @@ const MOUSE_OUTER: float = 90.0
 ## The pointer line moves when the aim moved more than this (squared length).
 const AIM_MOVED: float = 0.002
 ## The hint row: a glyph, GLYPH_GAP, its verb, VERB_GAP, the next glyph; a button that does
-## nothing now is dimmed to DIM_ALPHA (and its verb drawn in DIM), never hidden.
+## nothing now is dimmed to DIM_ALPHA (and its verb drawn in DIM), never hidden. A second row
+## (`make_hints`' `second_row`) sits ROW_GAP under the first.
 const GLYPH_GAP: float = 2.0
 const VERB_GAP: float = 6.0
+const ROW_GAP: float = 2.0
 const DIM_ALPHA: float = 0.4
 const LINE: Color = Color("#4a4663")
 const OUTLINE: Color = Color("#14121f")
@@ -91,18 +94,25 @@ var _hint_glyphs: Array[ActionGlyphScript] = []
 var _hint_verbs: Array[String] = []
 var _hint_live: Array[bool] = []
 var _hint_text_x: PackedFloat32Array = PackedFloat32Array()
+## Per button its row (0 or 1) and the first button of the second row (NONE: one row).
+var _hint_row: PackedInt32Array = PackedInt32Array()
+var _second_row: int = NONE
 
 
 func _init(host: Control) -> void:
 	_host = host
 
 
-## The hint row's buttons, in order: one glyph each, a child of the host named "Hint_<action>".
-## Called once, before `bind`.
-func make_hints(actions: Array[StringName]) -> void:
+## The hint row's buttons, in order: one glyph each, a child of the host named "Hint_<action>"
+## (a button shown twice: "Hint_<action>_<n>", its place). From button `second_row` on, the hints
+## make a second row under the first (NONE: one row). Called once, before `bind`.
+func make_hints(actions: Array[StringName], second_row: int = NONE) -> void:
+	_second_row = second_row
 	for action in actions:
 		var glyph: ActionGlyphScript = ActionGlyphScript.new()
 		glyph.name = "Hint_%s" % action
+		if _host.has_node(NodePath(glyph.name)):
+			glyph.name = "Hint_%s_%d" % [action, _hint_actions.size()]
 		glyph.set_chip_size(ActionGlyphScript.Size.SLIM)
 		_host.add_child(glyph)
 		_hint_actions.append(action)
@@ -110,6 +120,7 @@ func make_hints(actions: Array[StringName]) -> void:
 		_hint_verbs.append("")
 		_hint_live.append(true)
 		_hint_text_x.append(0.0)
+		_hint_row.append(1 if second_row != NONE and _hint_actions.size() > second_row else 0)
 
 
 ## Connect the input manager (null: nothing points, and the glyphs use the autoload) for player
@@ -334,15 +345,25 @@ func entered() -> int:
 # --- The hint row -----------------------------------------------------------------------
 
 ## Lay the hint row out at `hints_at` for what the buttons do now: each button's verb and whether
-## it does something (dimmed when not). Both as long as the row's buttons.
-func set_hints(verbs: Array[String], live: Array[bool]) -> void:
+## it does something (dimmed when not). Both as long as the row's buttons. `actions`, when given
+## (as long too), are the buttons to show now in the places `make_hints` made (a keyboard presses
+## another button for a place than a pad).
+func set_hints(verbs: Array[String], live: Array[bool], actions: Array[StringName] = []) -> void:
 	assert(verbs.size() == _hint_glyphs.size() and live.size() == _hint_glyphs.size(), "a verb and a flag a button")
+	assert(actions.is_empty() or actions.size() == _hint_glyphs.size(), "a button a place")
 	_hint_verbs.assign(verbs)
 	_hint_live.assign(live)
 	var x: float = hints_at.x
+	var row_height: float = hint_row_height()
 	for at in _hint_glyphs.size():
 		var glyph: ActionGlyphScript = _hint_glyphs[at]
-		glyph.position = Vector2(x, hints_at.y + floorf((hint_height() - glyph.custom_minimum_size.y) * 0.5))
+		if not actions.is_empty() and actions[at] != _hint_actions[at]:
+			_hint_actions[at] = actions[at]
+			glyph.show_action(index, actions[at])
+		if at == _second_row:
+			x = hints_at.x
+		var top: float = hints_at.y + _hint_row[at] * (row_height + ROW_GAP)
+		glyph.position = Vector2(x, top + floorf((row_height - glyph.custom_minimum_size.y) * 0.5))
 		glyph.modulate.a = 1.0 if _hint_live[at] else DIM_ALPHA
 		x += glyph.custom_minimum_size.x + GLYPH_GAP
 		_hint_text_x[at] = x
@@ -359,16 +380,23 @@ func hint_live() -> Array[bool]:
 	return _hint_live.duplicate()
 
 
-## The hint row's place, from its first glyph to the end of its last verb.
+## The hint rows' place, from their first glyph to the end of their longest row's last verb.
 func hints_rect() -> Rect2:
 	var width: float = 0.0
-	if not _hint_verbs.is_empty():
-		width = _hint_text_x[_hint_text_x.size() - 1] + text_width(_hint_verbs[_hint_verbs.size() - 1]) - hints_at.x
+	for at in _hint_verbs.size():
+		if at == _hint_verbs.size() - 1 or at + 1 == _second_row:
+			width = maxf(width, _hint_text_x[at] + text_width(_hint_verbs[at]) - hints_at.x)
 	return Rect2(hints_at, Vector2(width, hint_height()))
 
 
-## The hint row's height: a slim chip's at the text size now.
+## The hint rows' height: a slim chip's at the text size now, a row.
 func hint_height() -> float:
+	var rows: int = 2 if _second_row != NONE and _second_row < _hint_glyphs.size() else 1
+	return hint_row_height() * rows + ROW_GAP * (rows - 1)
+
+
+## One hint row's height: a slim chip's at the text size now.
+func hint_row_height() -> float:
 	return ActionGlyphScript.slim_height()
 
 
@@ -414,9 +442,10 @@ func draw_hub() -> void:
 
 ## The hint row's verbs (the glyphs draw themselves).
 func draw_hints() -> void:
-	var y: float = hints_at.y + floorf((hint_height() - text_height()) * 0.5)
+	var row_height: float = hint_row_height()
+	var y: float = hints_at.y + floorf((row_height - text_height()) * 0.5)
 	for at in _hint_verbs.size():
-		draw_text(_hint_verbs[at], Vector2(_hint_text_x[at], y), TEXT if _hint_live[at] else DIM)
+		draw_text(_hint_verbs[at], Vector2(_hint_text_x[at], y + _hint_row[at] * (row_height + ROW_GAP)), TEXT if _hint_live[at] else DIM)
 
 
 ## The width of `text` in the thin face's body role at the Text size now.

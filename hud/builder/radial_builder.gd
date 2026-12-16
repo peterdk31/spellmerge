@@ -24,37 +24,55 @@ extends Control
 ## - **Pointing:** the right stick (P1's mouse) points at a card: it pops out with a double gold
 ##   frame and the middle of the ring (the hub) shows its icon, name, kind and own numbers
 ##   (`Spells.component_stats`). Landing on a card rumbles the pad briefly; a gap rumbles
-##   nothing. Letting go of the stick lets the card go. The pointed card holds on a little past
-##   its border (the radial menu's `STICKY_ANGLE`), so a wobbling thumb does not flicker between
-##   two cards.
+##   nothing. The pointed card holds on a little past its border (the radial menu's
+##   `STICKY_ANGLE`), so a wobbling thumb does not flicker between two cards, and for
+##   `RELEASE_HOLD` seconds after the stick is let go (or until the marker moves), so a press
+##   just after letting go still lands. **The d-pad's up and down** (and the left stick's; W, S)
+##   step the pointed card round the ring, one card a press with the menus' held repeat
+##   (`MenuStepper`; a fresh press wraps round the ring's top, a held repeat stops there): the
+##   first press points at the card picked last. A stepped card stays pointed until B lets it
+##   go or the stick points elsewhere, so the stick can aim near and the d-pad finish (a card's
+##   wedge is a few degrees on a big ring). With the one-kind ring, stepping past a kind's end
+##   shows the next kind (on a pad: its d-pad's left and right move the marker).
 ## - **Ring styles** (owner, 2026-10-30): `ring_picker` swaps in another way to pick and draw the
 ##   ring (`rings/`: a zoom fan, a kinds-first ring), each in its own file so it is easy to drop.
 ## - **The strip of staffs** (items I3): every staff the player owns, by its number in the
-##   inventory: the four hands first (RB, RT, LB, LT), each tab the hand's button glyph (an empty
-##   hand's dim), then the staffs in the bag, each tab its staff's head; it scrolls to keep the shown
-##   staff in view. The builder builds any of them; a staff in the bag is only compiled for the view.
+##   inventory: the four hands first (RB, RT, LB, LT), then the staffs in the bag, each tab its
+##   staff's head, a hand's with its number in its corner as the hub names it ("Staff 2"; never the
+##   hand's button glyph, which in the builder means put or take; an empty hand a faint ring); it
+##   scrolls to keep the shown staff in view. The builder builds any of them; a staff in the bag is only compiled for the view.
 ## - **The slots:** the shown staff's slots in five columns under the strip, with a gold marker
-##   that the left stick moves (with key-repeat; P1's move keys, or a click on a slot). The
-##   pointed card shows faded in the marked slot, so RT's result is seen before it is pressed:
-##   while pointing, the slots show the staff as RT would leave it (the rest pushed on, its casts
-##   and wasted cards). The casts of the cycle are framed: the cards one cast reads share a frame,
-##   every other cast in the other Bone shade, so what fires together is seen while building
-##   (`slot_groups`).
-## - **RT** (`staff_2`; P1's left click) puts the pointed card in the marked slot and moves the
-##   marker on one. With `put` PUSH (the default), a card already there and the ones after it
-##   move one slot right (refused when the last slot is taken); with REPLACE it is replaced.
-##   **LT** (`staff_4`; Q) takes the marked card out (PUSH closes the gap). On an empty slot
-##   with no card after it, LT takes out the last card before it and the marker steps back to
-##   it (an undo while building); with PUSH, on an empty slot with cards after it, it closes
-##   the gap. **Held** for `CLEAR_HOLD` seconds, LT clears the rest of the staff: a red frame
-##   fills round the slots, then every card fades out at once (the press has already taken one
-##   out, so a clear ends the same). **LB, RB** (`page_prev`, `page_next`) show the previous or
-##   next staff of the strip, past an empty hand; **B** closes it.
+##   that the d-pad's left and right (and the left stick's; A, D; or a click on a slot) move one
+##   slot along, by the menus' stepper (`MenuStepper`: one step a push, the held repeat; a fresh
+##   push wraps from the last slot to the first, a held repeat stops at the end). Each staff keeps
+##   its marker's slot while the run lasts (a staff first shown marks the slot after its last
+##   card). The pointed card shows faded in the marked slot, so a put's result is seen before it
+##   is pressed: while pointing, the slots show the staff as a put would leave it (the rest pushed
+##   on, its casts and wasted cards). The casts of the cycle are framed: the cards one cast reads
+##   share a frame, every other cast in the other Bone shade, so what fires together is seen while
+##   building (`slot_groups`).
+## - **A** (`accept`) and **RT** (`staff_2`; P1's left click) put the pointed card in the marked
+##   slot and move the marker on one. With `put` PUSH (the default), a card already there and the
+##   ones after it move one slot right (refused when the last slot is taken); with REPLACE it is
+##   replaced. **X** (`alternate`) replaces the marked card with the pointed one, whatever `put`
+##   says; with no card pointed it picks the marked card up, and A, RT or X then drops it at the
+##   marker, swapping it with the card there (a move to an empty slot; dropped where it was, it is
+##   put back). **LT** (`staff_4`; Q) takes the marked card out (PUSH closes the gap). On an empty
+##   slot with no card after it, LT takes out the last card before it and the marker steps back to
+##   it (an undo while building); with PUSH, on an empty slot with cards after it, it closes the
+##   gap. **Held** for `CLEAR_HOLD` seconds, LT clears the rest of the staff: a red frame fills
+##   round the slots, then every card fades out at once (the press has already taken one out, so a
+##   clear ends the same). **LB, RB** (`page_prev`, `page_next`) show the previous or next staff of
+##   the strip, past an empty hand. **B** backs out a step at a time: the tree, a card carried, a
+##   stepped card, then the builder.
+## - **The hints** (two rows of slim chips under the ring): how to move (the d-pad's arms, the right
+##   stick, "hold LT: clear"), then what A, X, LT, Y and B do now, their verbs following the marked
+##   slot and what is pointed or carried; a button that does nothing now is dimmed.
 ## - **The tree** (owner, 2026-10-31, `tree_view.gd`): **Y** (`extra`; R) swaps the ring (and its
 ##   kind row) for a tree of the shown staff's cycle in the same space, and back. The right
-##   stick (P1's mouse wheel) scrolls it; the left stick still moves the slot marker, whose card's
-##   row and tile are marked in the tree; RT has nothing to put in there; P1's click on a tile
-##   marks its slot.
+##   stick (P1's mouse wheel) scrolls it; the d-pad still moves the slot marker (up and down a row
+##   of slots), whose card's row and tile are marked in the tree; A and RT have nothing to put in
+##   there (X still carries a card); P1's click on a tile marks its slot.
 ## - **The card info panel:** under the slots, the card under the marker: its name, its kind
 ##   in the kind's colour (and a frame in it), its lore line wrapped (`Spells.component_description`)
 ##   and, under a line, its numbers (`Spells.component_stats`; none for a trigger). An empty slot
@@ -89,6 +107,8 @@ const EventsScript := preload("res://core/events/events.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
+const GlyphsScript := preload("res://core/input/input_glyphs.gd")
+const MenuStepperScript := preload("res://core/ui_focus/menu_stepper.gd")
 const MeterLineScript := preload("res://hud/widgets/meter_line.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const RadialMenuScript := preload("res://hud/widgets/radial_menu.gd")
@@ -108,15 +128,11 @@ enum Put { PUSH, REPLACE }
 
 const PLAYER_COUNT: int = 4
 const STAFF_COUNT: int = 4
-## Each hand's button, by hand (0 RB, 1 RT, 2 LB, 3 LT): its tab's glyph.
-const HAND_ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4"]
-## The strip of staffs: a bag staff's tab, a tab's least height (a slim chip's and the room round
-## it, when more), the gap between tabs and the room a hand's tab keeps round its glyph (so a tab
-## never reads as the paging glyphs beside the strip).
+## The strip of staffs: a tab (a staff's head), a tab's least height (a slim chip's and the room
+## round it, when more) and the gap between tabs.
 const TAB_WIDTH: float = 12.0
 const TAB_HEIGHT: float = 12.0
 const TAB_GAP: float = 1.0
-const TAB_PAD: float = 2.0
 const NO_CARD: StringName = &""
 const NONE: int = -1
 
@@ -176,11 +192,11 @@ const ICON_SIZE: float = 16.0
 ## A gap between two kinds is this many cards wide.
 const GAP_WIDTH: float = 0.6
 
-## The left stick moves the marker past MOVE_THRESHOLD, again after MOVE_DELAY seconds held, then
-## every MOVE_REPEAT. (Pointing, its hysteresis and P1's mouse on the ring are the radial menu's.)
-const MOVE_THRESHOLD: float = 0.5
-const MOVE_DELAY: float = 0.3
-const MOVE_REPEAT: float = 0.11
+## Seconds the card the stick pointed at stays pointed after the stick is let go, so a press just
+## after letting go still lands (the marker moving lets it go at once). The marker's and the
+## d-pad's steps are the menus' stepper's (`MenuStepper`); pointing, its hysteresis and P1's mouse
+## on the ring are the radial menu's.
+const RELEASE_HOLD: float = 0.25
 const MOUSE_INNER: float = RadialMenuScript.MOUSE_INNER
 const CLEAR_HOLD: float = 0.6
 ## LT held this long before the clear's red frame shows, so a quick take-out does not flash it.
@@ -196,6 +212,18 @@ const UNDO_VERB: String = "Undo"
 const GAP_VERB: String = "Close gap"
 const CLEAR_VERB: String = "Clear"
 const CLOSE_VERB: String = "Close"
+const SLOT_VERB: String = "Slot"
+const CARD_VERB: String = "Card"
+const ROW_VERB: String = "Row"
+const AIM_VERB: String = "Aim"
+const SCROLL_VERB: String = "Scroll"
+const HOLD_CLEAR_VERB: String = "Hold: clear"
+const REPLACE_VERB: String = "Replace"
+const PICK_UP_VERB: String = "Pick up"
+const DROP_VERB: String = "Drop"
+const BACK_VERB: String = "Back"
+const CANCEL_VERB: String = "Cancel"
+const LET_GO_VERB: String = "Let go"
 const FULL_NOTE: String = "The staff is full"
 const POINT_NOTE: String = "Point at a card first"
 const EMPTY_NOTE: String = "Nothing to take out"
@@ -203,9 +231,20 @@ const NO_CARDS_TEXT: String = "No cards"
 const EMPTY_SLOT_TEXT: String = "Empty slot"
 const TREE_VERB: String = "Tree"
 const RING_VERB: String = "Ring"
-## The hint row's buttons (RT, LT, Y, B) and the buttons read here by press count.
-const HINT_ACTIONS: Array[StringName] = [&"staff_2", &"staff_4", &"extra", &"back"]
-const READ_ACTIONS: Array[StringName] = [&"staff_2", &"staff_3", &"staff_4", &"kind_prev", &"kind_next", &"extra"]
+## The hints, in two rows: how to move (the marker, the card, aiming, LT held), then what A, X,
+## LT, Y and B do now. `HINT_ACTIONS` are a pad's buttons (the d-pad's arm lit for each way);
+## `HINT_KEYS` the keyboard's (the move keys, P1's left click), as each is really pressed.
+enum Hint { SLOT, CARD, AIM, CLEAR, PUT, ALTERNATE, TAKE, TREE, BACK }
+const HINT_ACTIONS: Array[StringName] = [
+	&"quick_left", &"quick_up", &"right_stick", &"staff_4", &"accept", &"alternate", &"staff_4", &"extra", &"back",
+]
+const HINT_KEYS: Array[StringName] = [
+	&"move_left", &"move_up", &"right_stick", &"staff_4", &"staff_2", &"alternate", &"staff_4", &"extra", &"back",
+]
+## The buttons read here by press count.
+const READ_ACTIONS: Array[StringName] = [
+	&"accept", &"alternate", &"staff_2", &"staff_3", &"staff_4", &"kind_prev", &"kind_next", &"extra",
+]
 ## What LT does on the marked slot.
 const LT_TAKE: StringName = &"take"
 const LT_UNDO: StringName = &"undo"
@@ -282,8 +321,22 @@ var _preview_levels: PackedInt32Array = PackedInt32Array()
 var _preview_view: Dictionary = {}
 ## The press counts of the buttons read here, at the last poll.
 var _seen: Dictionary = {}
-var _move_dir: Vector2i = Vector2i.ZERO
-var _move_wait: float = 0.0
+## The marker's and the card's steps: the left stick and the d-pad (the move keys), by the menus'
+## one rule (core/ui_focus/menu_stepper.gd), its own and never UIFocus's.
+var _stepper: MenuStepperScript = MenuStepperScript.new()
+## How the pointed card is held when nothing points at it now: by a d-pad step (it stays until B,
+## the stick or a put elsewhere), or since `_released_at` (the stick let go: it stays RELEASE_HOLD).
+var _stepped: bool = false
+var _released_at: float = -1.0
+## The entry the stick last landed on while pushed (NONE once it rests).
+var _stick_pick: int = NONE
+## The card pointed at last (its id and level), where the d-pad's first step starts.
+var _last_id: StringName = NO_CARD
+var _last_level: int = CardLevels.FIRST
+## The slot of a card picked up with X (NONE: none carried), dropped at the marker by A, RT or X.
+var _carry: int = NONE
+## Each staff's marked slot when it was last shown, by staff number, while the run lasts.
+var _marks: Dictionary = {}
 ## Seconds LT has been held (negative when not held), and whether this hold is done (cleared,
 ## or there was nothing left to clear).
 var _clear_held: float = -1.0
@@ -333,7 +386,6 @@ var _label_stale: bool = true
 ## (`HINT_ACTIONS`) and the kind row (d-pad).
 var _glyph_prev: ActionGlyphScript = null
 var _glyph_next: ActionGlyphScript = null
-var _hand_glyphs: Array[ActionGlyphScript] = []
 ## The strip's tabs as laid out (`_place_strip`): per tab its number (NONE: an empty hand), its
 ## hand (NONE: in the bag) and its rect; and the first tab shown.
 var _tab_numbers: PackedInt32Array = PackedInt32Array()
@@ -366,9 +418,7 @@ func _build() -> void:
 		return
 	_glyph_prev = _make_glyph("GlyphPrev")
 	_glyph_next = _make_glyph("GlyphNext")
-	for hand in STAFF_COUNT:
-		_hand_glyphs.append(_make_glyph("GlyphHand%d" % hand))
-	_menu.make_hints(HINT_ACTIONS)
+	_menu.make_hints(HINT_ACTIONS, Hint.PUT)
 	_kind_glyphs.append(_make_glyph("KindPrev"))
 	_kind_glyphs.append(_make_glyph("KindNext"))
 	_tree = TreeViewScript.new()
@@ -376,16 +426,13 @@ func _build() -> void:
 	_tree.visible = false
 	add_child(_tree)
 	_menu.bind(_input, index)
-	for glyph in [_glyph_prev, _glyph_next] + _hand_glyphs + _kind_glyphs:
+	for glyph in [_glyph_prev, _glyph_next] + _kind_glyphs:
 		(glyph as ActionGlyphScript).bind(_input)
-	for hand in STAFF_COUNT:
-		_hand_glyphs[hand].show_action(index, HAND_ACTIONS[hand])
 	_tree.kind_colors = KIND_COLORS
 	_tree.spells = _spells
 	_glyph_prev.show_action(index, &"page_prev")
 	_glyph_next.show_action(index, &"page_next")
-	_kind_glyphs[0].show_action(index, &"kind_prev")
-	_kind_glyphs[1].show_action(index, &"kind_next")
+	_show_kind_glyphs()
 
 
 ## Connect to the event bus, the focus service, the spell runtime and the input manager (called
@@ -403,6 +450,10 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 		ViewLater.hear(_events.build_refused, _on_build_refused)
 		ViewLater.hear(_events.player_stats_changed, _on_stats_changed)
 		ViewLater.hear(_events.staff_mana_changed, _on_staff_mana_changed)
+		ViewLater.hear(_events.run_started, _forget_marks.unbind(1))
+		ViewLater.hear(_events.run_ended, _forget_marks.unbind(1))
+	if _input != null:
+		_input.glyph_kind_changed.connect(_on_glyph_kind_changed)
 	if _ui_focus != null:
 		_ui_focus.closed.connect(_on_closed)
 		_ui_focus.cancelled.connect(_on_cancelled)
@@ -433,7 +484,9 @@ func open_builder() -> bool:
 	_note = ""
 	_clear_held = -1.0
 	_clear_done = false
-	_move_dir = Vector2i.ZERO
+	_carry = NONE
+	_stepped = false
+	_released_at = -1.0
 	_flyers.clear()
 	_fading.clear()
 	_ring_at = Rect2()
@@ -448,7 +501,9 @@ func open_builder() -> bool:
 	_strip_first = 0
 	_strip_stale = true
 	_label_stale = true
-	_slot = _end_slot()
+	_slot = _remembered_slot()
+	_first_row = 0
+	_scroll_to_marker()
 	_tree_open = false
 	_tree.visible = false
 	_prime()
@@ -728,7 +783,11 @@ func mark_slot(slot: int) -> void:
 	var count: int = cards_of(_viewed).size()
 	if count == 0:
 		return
+	var was: int = _slot
 	_slot = clampi(slot, 0, count - 1)
+	if _slot != was and _menu.pointed != NONE and not _stepped and _menu.aim() == Vector2.ZERO:
+		# The card the stick let go of goes with the marker (it only waits for a press there).
+		_let_go()
 	_marker_at = _clock
 	_scroll_to_marker()
 	_tree.set_marked(_slot)
@@ -742,9 +801,10 @@ func step(delta: float) -> void:
 	if not _open:
 		return
 	_clock += delta
-	_poll_buttons()
-	_poll_marker(delta)
+	# The moves first, as UIFocus has them, so a press lands where this poll moved to.
+	_poll_steps(delta)
 	_poll_pointer(delta)
+	_poll_buttons()
 	_poll_clear(delta)
 	if _note_left > 0.0:
 		_note_left -= delta
@@ -773,7 +833,7 @@ func step(delta: float) -> void:
 		if _label_stale:
 			_label_stale = false
 			_follow_label()
-		if _strip_stale or _hand_glyph_widths() != _strip_glyphs:
+		if _strip_stale or _paging_glyph_widths() != _strip_glyphs:
 			# A chip resized (a new device, the Text size): lay out again round its new size.
 			_place()
 			_place_strip()
@@ -866,6 +926,7 @@ func _prime() -> void:
 		return
 	for action in READ_ACTIONS:
 		_seen[action] = _input.get_press_count(index, action)
+	_stepper.prime(_input, index)
 
 
 ## New presses since the last poll of one action (a tap within a frame counts).
@@ -878,20 +939,33 @@ func _presses(action: StringName) -> int:
 	return maxi(new, 0)
 
 
+## Whether the player holds a gamepad now (its glyphs a pad's): the d-pad's left and right are then
+## the marker's, never the one-kind ring's flip, and the hints show the pad's buttons.
+func _is_pad() -> bool:
+	return _input != null and GlyphsScript.is_pad(_input.glyph_kind(index))
+
+
 func _poll_buttons() -> void:
 	var mouse_slot: int = _mouse_slot()
 	for _press in _presses(&"extra"):
 		toggle_tree()
+	for _press in _presses(&"accept"):
+		_press_put()
 	for _press in _presses(&"staff_2"):
 		if mouse_slot != NONE:
 			mark_slot(mouse_slot)
-		elif _tree_open:
+			if _carry != NONE:
+				# P1's click on a slot drops the carried card there.
+				_drop()
+		elif _tree_open and _carry == NONE:
 			# The tree has no card pointed at; P1's click on a tile marks its slot.
 			var tile: int = _tree.slot_at(get_global_mouse_position()) if _uses_mouse() else NONE
 			if tile != NONE:
 				mark_slot(tile)
 		else:
-			_put_in()
+			_press_put()
+	for _press in _presses(&"alternate"):
+		_press_alternate()
 	for _press in _presses(&"staff_3"):
 		# P1's right click on a slot takes that card out.
 		if mouse_slot != NONE:
@@ -900,49 +974,137 @@ func _poll_buttons() -> void:
 	for _press in _presses(&"staff_4"):
 		_take_out()
 	var flips: int = _presses(&"kind_next") - _presses(&"kind_prev")
+	if _is_pad():
+		# On a pad these are the d-pad's left and right, which move the marker (`_poll_steps`); the
+		# card's steps cross from kind to kind instead (`_step_card`).
+		flips = 0
 	if flips != 0 and layout == Layout.KIND and not _kinds.is_empty():
-		_kind_page = posmod(_kind_page + flips, _kinds.size())
-		_rumble(UiHaptics.POINT)
-		_menu.pointed = NONE
-		_build_ring()
-		_refresh_preview()
-		_changed()
+		_show_kind(posmod(_kind_page + flips, _kinds.size()))
 
 
-## The left stick (or the move keys) moves the marker in the slot grid, with key-repeat.
-func _poll_marker(delta: float) -> void:
-	var move: Vector2 = _input.menu_move(index) if _input != null else Vector2.ZERO
-	var dir := Vector2i.ZERO
-	if move.length() > MOVE_THRESHOLD:
-		dir = Vector2i(int(signf(move.x)), 0) if absf(move.x) > absf(move.y) else Vector2i(0, int(signf(move.y)))
-	if dir != _move_dir:
-		_move_dir = dir
-		_move_wait = MOVE_DELAY
-		if dir != Vector2i.ZERO:
-			_move_marker(dir)
-	elif dir != Vector2i.ZERO:
-		_move_wait -= delta
-		if _move_wait <= 0.0:
-			_move_wait = MOVE_REPEAT
-			_move_marker(dir)
+## Show kind `page` on the one-kind ring, pointing at nothing.
+func _show_kind(page: int) -> void:
+	_kind_page = page
+	_rumble(UiHaptics.POINT)
+	_menu.pointed = NONE
+	_stepped = false
+	_released_at = -1.0
+	_build_ring()
+	_refresh_preview()
+	_changed()
 
 
-func _move_marker(dir: Vector2i) -> void:
+## The left stick and the d-pad (the move keys), by the menus' stepper: left and right move the
+## marker a slot along; up and down step the pointed card round the ring, or, with no ring to step
+## (the tree, a card carried), move the marker a row. A fresh push wraps round, a held repeat stops
+## at the end.
+func _poll_steps(delta: float) -> void:
+	if _input == null:
+		return
+	var way: Vector2i = _stepper.poll(_input, index, delta)
+	if way == Vector2i.ZERO:
+		return
+	var fresh: bool = not _stepper.is_repeat()
+	if way.x != 0:
+		_move_marker(way.x, fresh)
+	elif _tree_open or _carry != NONE or _menu.is_empty():
+		_move_marker(way.y * SLOT_COLUMNS, false)
+	else:
+		_step_card(way.y, fresh)
+
+
+## Move the marker `by` slots along the staff (a row is SLOT_COLUMNS); past an end it wraps round
+## when `wrap` (a fresh push one slot along), else it stays.
+func _move_marker(by: int, wrap: bool) -> void:
 	var count: int = cards_of(_viewed).size()
 	if count == 0:
 		return
-	var next: int = _slot + dir.x + dir.y * SLOT_COLUMNS
-	if dir.y != 0 and (next < 0 or next >= count):
-		return
+	var next: int = _slot + by
+	if next < 0 or next >= count:
+		if not wrap:
+			return
+		next = posmod(next, count)
 	var was: int = _slot
-	mark_slot(clampi(next, 0, count - 1))
+	mark_slot(next)
 	if _slot != was:
 		_rumble(UiHaptics.POINT)
 
 
+## Step the pointed card `by` (+1 clockwise, -1 back) along the ring's order, every kind in turn (the
+## one-kind ring shows the kind stepped into). With nothing pointed it points at the card picked
+## last (or the ring's first or last card). Past the order's end it wraps round when `wrap`, else
+## it stays.
+func _step_card(by: int, wrap: bool) -> void:
+	var order: PackedInt32Array = _card_order()
+	if order.is_empty():
+		return
+	var at: int = order.find(_menu.pointed) if _menu.pointed != NONE else NONE
+	var next: int
+	if at == NONE:
+		var last: int = _entry_of(_last_id, _last_level)
+		next = order.find(last) if last != NONE else NONE
+		if next == NONE:
+			next = 0 if by > 0 else order.size() - 1
+	else:
+		next = at + by
+		if next < 0 or next >= order.size():
+			if not wrap:
+				return
+			next = posmod(next, order.size())
+	var entry: int = order[next]
+	if layout == Layout.KIND:
+		var page: int = _kinds.find(_entries[entry]["kind"])
+		if page != _kind_page and page != NONE:
+			_kind_page = page
+			_build_ring()
+	_point(entry)
+	_stepped = true
+
+
+## Every card's entry in the order the d-pad steps them: each kind in turn, as the whole ring has
+## them (only on a step: it allocates).
+func _card_order() -> PackedInt32Array:
+	var order := PackedInt32Array()
+	for kind in _kinds:
+		for at in _entries.size():
+			if _entries[at]["kind"] == kind:
+				order.append(at)
+	return order
+
+
+## The ring entry of card `id` at `level`, or NONE.
+func _entry_of(id: StringName, level: int) -> int:
+	if id == NO_CARD:
+		return NONE
+	for at in _entries.size():
+		if _entries[at]["id"] == id and int(_entries[at]["level"]) == level:
+			return at
+	return NONE
+
+
+## Point at ring entry `entry` (NONE lets go), with a rumble on a card, and show what a put would do.
+func _point(entry: int) -> void:
+	_released_at = -1.0
+	if entry == NONE:
+		_stepped = false
+	if not _menu.point_at(entry, _clock):
+		return
+	if entry != NONE:
+		_last_id = _entries[entry]["id"]
+		_last_level = int(_entries[entry]["level"])
+		_rumble(UiHaptics.POINT)
+	_refresh_preview()
+	_changed()
+
+
+## Let the pointed card go (the hub shows the staff's numbers again).
+func _let_go() -> void:
+	_point(NONE)
+
+
 ## The right stick (P1's mouse) picks the card it points at; letting go (the mouse leaving the
-## ring) lets the card go too, so the hub shows the staff's numbers again. A ring style
-## (`ring_picker`) picks in its own way.
+## ring) lets the card go RELEASE_HOLD later, or at once when it points at a gap. A card the
+## d-pad stepped to stays while the stick rests. A ring style (`ring_picker`) picks in its own way.
 func _poll_pointer(delta: float) -> void:
 	if _tree_open:
 		# The right stick scrolls the tree.
@@ -951,15 +1113,33 @@ func _poll_pointer(delta: float) -> void:
 	var aim: Vector2 = _menu.aim()
 	if _menu.follow(aim):
 		_dirty = true
-	if _menu.is_empty():
+	if _menu.is_empty() or _carry != NONE:
+		# A carried card is dropped at the marker, not picked from the ring.
 		return
 	var picked: int = ring_picker.pick(self, delta) if ring_picker != null else _menu.pick_on_ring(aim)
-	if not _menu.point_at(picked, _clock):
-		return
+	var resting: bool = aim == Vector2.ZERO and _menu.stick_tilt() == Vector2.ZERO
+	if resting:
+		_stick_pick = NONE
 	if picked != NONE:
-		_rumble(UiHaptics.POINT)
-	_refresh_preview()
-	_changed()
+		if _stepped and picked == _stick_pick:
+			# The d-pad stepped on from the card the stick still holds: the step wins until the
+			# stick lands on another card.
+			return
+		_stick_pick = picked
+		_stepped = false
+		_point(picked)
+		return
+	if _menu.pointed == NONE:
+		return
+	if not resting:
+		# Aimed at a gap (or short of a ring style's pick): nothing is pointed at, a stepped card
+		# neither (the stick is pointing again).
+		_let_go()
+	elif not _stepped:
+		if _released_at < 0.0:
+			_released_at = _clock
+		elif _clock - _released_at >= RELEASE_HOLD:
+			_let_go()
 
 
 ## The shared radial menu the ring is (for the ring styles, which pick and draw with it).
@@ -1029,6 +1209,97 @@ func _uses_mouse() -> bool:
 
 # --- Building ---------------------------------------------------------------------------
 
+## A or RT: drop the card carried at the marker, else put the pointed card in (nothing in the tree,
+## which has no card pointed at).
+func _press_put() -> void:
+	if _carry != NONE:
+		_drop()
+	elif not _tree_open:
+		_put_in()
+
+
+## X: drop the card carried; else replace the marked card with the pointed one; else pick the
+## marked card up to move it.
+func _press_alternate() -> void:
+	if _carry != NONE:
+		_drop()
+		return
+	var cards: Array[StringName] = cards_of(_viewed)
+	if _slot >= cards.size():
+		return
+	if _menu.pointed != NONE and not _tree_open:
+		_replace()
+	elif cards[_slot] != NO_CARD:
+		_pick_up()
+	else:
+		_say(POINT_NOTE)
+
+
+## Put the pointed card in the marked slot in the place of the card there, whatever `put` says, and
+## move the marker on one.
+func _replace() -> void:
+	var pointed: int = _menu.pointed
+	var cards: Array[StringName] = cards_of(_viewed)
+	if pointed == NONE or _slot >= cards.size():
+		return
+	var id: StringName = _entries[pointed]["id"]
+	var level: int = int(_entries[pointed]["level"])
+	_ask_one(_slot, id, level)
+	_fly(_spells.component_icon(id) if _spells != null else null, _menu.tile_center(_menu.angle_of_entry(pointed), RING_RADIUS), _slot_rect(_slot).get_center(), false)
+	_rumble(UiHaptics.PUT)
+	_marker_on(cards.size())
+
+
+## Pick the marked card up (X): it moves with the marker, faded, until A, RT or X drops it.
+func _pick_up() -> void:
+	_carry = _slot
+	_let_go()
+	if ring_picker != null:
+		ring_picker.reset()
+	_rumble(UiHaptics.CHOOSE)
+	_refresh_preview()
+	_changed()
+
+
+## Drop the card carried at the marker: it swaps places with the card there (an empty slot: a
+## move); dropped where it was, it stays.
+func _drop() -> void:
+	var from: int = _carry
+	_carry = NONE
+	var cards: Array[StringName] = cards_of(_viewed)
+	if from >= cards.size() or cards[from] == NO_CARD:
+		# The staff changed under it: nothing left to drop.
+		_refresh_preview()
+		_changed()
+		return
+	if from != _slot and _slot < cards.size():
+		var levels: PackedInt32Array = _levels_by_slot(cards.size())
+		var id: StringName = cards[from]
+		var level: int = levels[from]
+		cards[from] = cards[_slot]
+		levels[from] = levels[_slot]
+		cards[_slot] = id
+		levels[_slot] = level
+		_ask_all(cards, levels)
+		_fly(_spells.component_icon(id) if _spells != null else null, _slot_rect(from).get_center(), _slot_rect(_slot).get_center(), false)
+	_rumble(UiHaptics.PUT)
+	_refresh_preview()
+	_changed()
+
+
+## The shown staff's card levels, one a slot of its `count` (a slot not told at the first level).
+func _levels_by_slot(count: int) -> PackedInt32Array:
+	var levels: PackedInt32Array = levels_of(_viewed)
+	for slot in range(levels.size(), count):
+		levels.append(CardLevels.FIRST)
+	return levels
+
+
+## Whether a card is carried (picked up with X), and from which slot (NONE for none).
+func carried_slot() -> int:
+	return _carry
+
+
 func _put_in() -> void:
 	var pointed: int = _menu.pointed
 	if pointed == NONE:
@@ -1053,7 +1324,12 @@ func _put_in() -> void:
 		_ask_one(_slot, id, level)
 	_fly(_spells.component_icon(id) if _spells != null else null, _menu.tile_center(_menu.angle_of_entry(pointed), RING_RADIUS), _slot_rect(_slot).get_center(), false)
 	_rumble(UiHaptics.PUT)
-	if _slot + 1 < cards.size():
+	_marker_on(cards.size())
+
+
+## After a put: the marker on one slot (when there is one) of a staff of `count` slots.
+func _marker_on(count: int) -> void:
+	if _slot + 1 < count:
 		_slot += 1
 		_marker_at = _clock
 		_scroll_to_marker()
@@ -1080,6 +1356,11 @@ func lt_action() -> StringName:
 
 
 func _take_out() -> void:
+	if _carry != NONE:
+		# LT puts a carried card back where it was first, then acts.
+		_carry = NONE
+		_refresh_preview()
+		_changed()
 	var action: StringName = lt_action()
 	if action == &"":
 		_say(EMPTY_NOTE)
@@ -1167,10 +1448,12 @@ func _end_slot() -> int:
 
 
 func _show_staff(staff: int) -> void:
+	_marks[_viewed] = _slot
+	_carry = NONE
 	_viewed = staff
 	_strip_stale = true
 	_label_stale = true
-	_slot = _end_slot()
+	_slot = _remembered_slot()
 	_first_row = 0
 	_scroll_to_marker()
 	if _tree_open:
@@ -1178,6 +1461,19 @@ func _show_staff(staff: int) -> void:
 	_marker_at = _clock
 	_refresh_preview()
 	_changed()
+
+
+## The slot the shown staff was marked at when last shown in this run, else the slot after its
+## last card (`_end_slot`), within its slots.
+func _remembered_slot() -> int:
+	if not _marks.has(_viewed):
+		return _end_slot()
+	return clampi(int(_marks[_viewed]), 0, maxi(cards_of(_viewed).size() - 1, 0))
+
+
+## Forget every staff's marked slot (a run started or ended): each staff shows after its last card.
+func _forget_marks() -> void:
+	_marks.clear()
 
 
 func _scroll_to_marker() -> void:
@@ -1196,16 +1492,28 @@ func _refresh_preview() -> void:
 	_preview_cards = []
 	_preview_levels = PackedInt32Array()
 	_preview_view = {}
-	if _menu.pointed == NONE or _spells == null:
+	if (_menu.pointed == NONE and _carry == NONE) or _spells == null:
 		return
 	var plan: Dictionary = _plan(_viewed)
 	var staff: StaffBase = plan.get("staff") as StaffBase
 	var cards: Array[StringName] = cards_of(_viewed)
 	if staff == null or _slot >= cards.size():
 		return
+	var levels: PackedInt32Array = _levels_by_slot(cards.size())
+	if _carry != NONE:
+		# A card carried: the staff as dropping it at the marker would leave it, the two swapped.
+		if _carry >= cards.size() or cards[_carry] == NO_CARD:
+			return
+		var carried: StringName = cards[_carry]
+		var carried_level: int = levels[_carry]
+		cards[_carry] = cards[_slot]
+		levels[_carry] = levels[_slot]
+		cards[_slot] = carried
+		levels[_slot] = carried_level
+		_show_preview(plan, staff, cards, levels)
+		return
 	var id: StringName = _entries[_menu.pointed]["id"]
 	var level: int = int(_entries[_menu.pointed]["level"])
-	var levels: PackedInt32Array = levels_of(_viewed)
 	if put == Put.PUSH and cards[_slot] != NO_CARD:
 		if cards[cards.size() - 1] != NO_CARD:
 			return
@@ -1216,6 +1524,11 @@ func _refresh_preview() -> void:
 	else:
 		cards[_slot] = id
 		levels[_slot] = level
+	_show_preview(plan, staff, cards, levels)
+
+
+## Show `cards` (at `levels`) on staff `staff` of `plan` in the slots, compiled for their numbers.
+func _show_preview(plan: Dictionary, staff: StaffBase, cards: Array[StringName], levels: PackedInt32Array) -> void:
 	# Compiled with the holder's relics the plan hands back (run loop RL7a), so a graft shows in the preview.
 	var relics: Array[RelicBase] = []
 	relics.assign(plan.get("relics", []))
@@ -1274,6 +1587,9 @@ func _plan(staff: int) -> Dictionary:
 func _on_inventory_announced(player: int, body: int) -> void:
 	if player != index:
 		return
+	if body != _mirror.body:
+		# Another wizard's staffs: their marks are not this one's.
+		_marks.clear()
 	_mirror.clear(body)
 	_strip = _mirror.staffs()
 	_strip_stale = true
@@ -1389,13 +1705,45 @@ func _on_closed(player: int) -> void:
 	if player != index:
 		return
 	_open = false
+	_marks[_viewed] = _slot
+	_carry = NONE
 	visible = false
 	set_process(false)
 
 
+## B backs out a step at a time: the tree to the ring, a carried card put back, a card the d-pad
+## stepped to let go; then the builder closes.
 func _on_cancelled(player: int) -> void:
-	if player == index and _open:
+	if player != index or not _open:
+		return
+	if _tree_open:
+		toggle_tree()
+	elif _carry != NONE:
+		_carry = NONE
+		_rumble(UiHaptics.CHOOSE)
+		_refresh_preview()
+		_changed()
+	elif _stepped and _menu.pointed != NONE:
+		_let_go()
+	else:
 		close_builder()
+
+
+## The player's device changed kind (a pad, the keyboard): the hints and the kind row show its
+## buttons.
+func _on_glyph_kind_changed(player: int) -> void:
+	if player != index or _tree == null:
+		return
+	_show_kind_glyphs()
+	_changed()
+
+
+## The one-kind ring's flip glyphs: the d-pad's up and down on a pad (the card's steps cross into
+## the next kind; its left and right move the marker), else the kind keys.
+func _show_kind_glyphs() -> void:
+	var pad: bool = _is_pad()
+	_kind_glyphs[0].show_action(index, &"quick_up" if pad else &"kind_prev")
+	_kind_glyphs[1].show_action(index, &"quick_down" if pad else &"kind_next")
 
 
 func _on_paged(player: int, step_by: int) -> void:
@@ -1520,13 +1868,37 @@ func _slot_at(point: Vector2) -> int:
 	return NONE
 
 
-## Lay the hint row out for what the buttons do now: RT, LT (its verb follows the marked
-## slot), Y (the tree or the ring) and B, each glyph then its verb.
+## Lay the hints out for what the buttons do now (`Hint`): the moves (the d-pad's up and down a
+## row of slots where there is no card to step, the right stick scrolling the tree), LT held; then
+## A (put, or drop a carried card), X (replace, pick up or drop), LT (its verb follows the marked
+## slot), Y (the tree or the ring) and B (what it backs out of), each glyph then its verb.
 func _refresh_hints() -> void:
 	var lt: StringName = lt_action()
-	var verbs: Array[String] = [PUT_VERB, UNDO_VERB if lt == LT_UNDO else (GAP_VERB if lt == LT_GAP else TAKE_VERB), RING_VERB if _tree_open else TREE_VERB, CLOSE_VERB]
-	var live: Array[bool] = [_menu.pointed != NONE and not _tree_open, lt != &"", true, true]
-	_menu.set_hints(verbs, live)
+	var carrying: bool = _carry != NONE
+	var pointing: bool = _menu.pointed != NONE and not _tree_open
+	var stepping: bool = not (_tree_open or carrying or _menu.is_empty())
+	var cards: Array[StringName] = cards_of(_viewed)
+	var marked: bool = _slot < cards.size() and cards[_slot] != NO_CARD
+	var x_verb: String = DROP_VERB if carrying else (REPLACE_VERB if pointing else PICK_UP_VERB)
+	var back_verb: String = CLOSE_VERB
+	if _tree_open:
+		back_verb = BACK_VERB
+	elif carrying:
+		back_verb = CANCEL_VERB
+	elif _stepped and pointing:
+		back_verb = LET_GO_VERB
+	var verbs: Array[String] = [
+		SLOT_VERB, CARD_VERB if stepping else ROW_VERB, SCROLL_VERB if _tree_open else AIM_VERB, HOLD_CLEAR_VERB,
+		DROP_VERB if carrying else PUT_VERB, x_verb,
+		UNDO_VERB if lt == LT_UNDO else (GAP_VERB if lt == LT_GAP else TAKE_VERB),
+		RING_VERB if _tree_open else TREE_VERB, back_verb,
+	]
+	var any_card: bool = cards.any(func(id: StringName) -> bool: return id != NO_CARD)
+	var live: Array[bool] = [
+		cards.size() > 1, stepping or cards.size() > SLOT_COLUMNS, not carrying, any_card,
+		carrying or pointing, carrying or pointing or marked, lt != &"", true, true,
+	]
+	_menu.set_hints(verbs, live, HINT_ACTIONS if _is_pad() else HINT_KEYS)
 	var show_kinds: bool = layout == Layout.KIND and _kinds.size() > 1 and not _tree_open
 	for glyph in _kind_glyphs:
 		glyph.visible = show_kinds
@@ -1602,7 +1974,7 @@ func _draw() -> void:
 ## the bag's, scrolled so the shown staff's tab is in view; each hand's glyph on its tab.
 func _place_strip() -> void:
 	_strip_stale = false
-	_strip_glyphs = _hand_glyph_widths()
+	_strip_glyphs = _paging_glyph_widths()
 	_tab_numbers.clear()
 	_tab_hands.clear()
 	_tab_rects.clear()
@@ -1610,7 +1982,7 @@ func _place_strip() -> void:
 	for hand in STAFF_COUNT:
 		_tab_numbers.append(_mirror.on_hand(hand) if holds_staff(_mirror.on_hand(hand)) else NONE)
 		_tab_hands.append(hand)
-		widths.append(maxf(_hand_glyphs[hand].custom_minimum_size.x + TAB_PAD * 2.0, TAB_WIDTH))
+		widths.append(TAB_WIDTH)
 	for staff in _strip:
 		if _hand_of(staff) == NONE:
 			_tab_numbers.append(staff)
@@ -1636,20 +2008,11 @@ func _place_strip() -> void:
 		if not visible_tab:
 			rect.position.x = -1000.0
 		_tab_rects.append(rect)
-		var hand: int = _tab_hands[at]
-		if hand != NONE:
-			var glyph: ActionGlyphScript = _hand_glyphs[hand]
-			glyph.visible = _open and visible_tab
-			glyph.position = rect.position + Vector2(floorf((rect.size.x - glyph.custom_minimum_size.x) * 0.5), floorf((rect.size.y - glyph.custom_minimum_size.y) * 0.5))
-			glyph.modulate = Color(1.0, 1.0, 1.0, 1.0 if _tab_numbers[at] != NONE else 0.35)
 
 
-## The hand glyphs' widths added up (a device change resizes them; no allocation).
-func _hand_glyph_widths() -> float:
-	var total: float = _glyph_prev.custom_minimum_size.x + _glyph_next.custom_minimum_size.x
-	for glyph in _hand_glyphs:
-		total += glyph.custom_minimum_size.x
-	return total
+## The paging glyphs' widths added up (a device change resizes them; no allocation).
+func _paging_glyph_widths() -> float:
+	return _glyph_prev.custom_minimum_size.x + _glyph_next.custom_minimum_size.x
 
 
 ## The strip's width: the column's room between the paging glyphs, less the shown rows' range
@@ -1680,7 +2043,7 @@ func strip_tabs() -> Array[Dictionary]:
 
 
 ## The strip's tabs, as the menus' tabs: the shown one a faint fill with a gold underline, a held
-## one a quiet tile, an empty hand's a faint ring under its dim glyph; a bag staff's tab its head.
+## one a quiet tile with its staff's head (a hand's with its number), an empty hand's a faint ring.
 func _draw_tabs() -> void:
 	var hidden_before: bool = false
 	var hidden_after: bool = false
@@ -1694,21 +2057,25 @@ func _draw_tabs() -> void:
 			continue
 		var staff: int = _tab_numbers[at]
 		if staff == NONE:
-			# An empty hand: a faint ring under its dim glyph, never shown.
+			# An empty hand: a faint ring, never shown.
 			HudArt.cut_ring(self, rect, HudArt.SEGMENT_RING)
 			continue
 		var on: bool = staff == _viewed
 		HudArt.flat_tile(self, rect, HudArt.SEGMENT_CHOSEN if on else HudArt.TILE_EMPTY)
 		if on:
 			HudArt.accent_bar(self, Vector2(rect.position.x, rect.end.y - HudArt.ACCENT), rect.size.x, GOLD)
-		if _tab_hands[at] == NONE:
-			# A staff in the bag: its head.
-			var base: StaffBase = _plan(staff).get("staff") as StaffBase
-			var head := Rect2(rect.position + Vector2(1.0, floorf((rect.size.y - 10.0) * 0.5)), Vector2(10.0, 10.0))
-			if base != null and base.head != null:
-				StaffHeadScript.draw(self, base.head, head, index)
-			else:
-				_text("*", Vector2(rect.get_center().x, head.position.y + 1.0), TEXT if on else MUTED, true, UiText.Role.LABEL)
+		# Its staff's head; a hand's with the hand's number as the hub names it ("Staff 2"), never
+		# its button's glyph: in the builder RT and LT put and take.
+		var base: StaffBase = _plan(staff).get("staff") as StaffBase
+		var head := Rect2(rect.position + Vector2(1.0, floorf((rect.size.y - 10.0) * 0.5)), Vector2(10.0, 10.0))
+		if base != null and base.head != null:
+			StaffHeadScript.draw(self, base.head, head, index)
+		else:
+			_text("*", Vector2(rect.get_center().x, head.position.y + 1.0), TEXT if on else MUTED, true, UiText.Role.LABEL)
+		if _tab_hands[at] != NONE:
+			var number: String = str(_tab_hands[at] + 1)
+			var corner := Vector2(rect.end.x - ceilf(_text_width(number, UiText.Role.LABEL)) - 1.0, rect.end.y - _line(UiText.Role.LABEL) - 1.0)
+			_text(number, corner, TEXT if on else MUTED, false, UiText.Role.LABEL, true)
 	# More staffs past an end of the strip: a small gold notch under that end.
 	var y: float = _tabs_at.y + _tab_height + 1.0
 	if hidden_before:
@@ -1769,6 +2136,9 @@ func _draw_slots() -> void:
 			else:
 				HudArt.flat_tile(self, mark, HudArt.TILE_EMPTY)
 				_draw_icon(ghost, mark, 0.55)
+	if _carry != NONE and _carry < cards.size() and _slot_shown(_carry) and _carry != _slot:
+		# Where the carried card was picked up: a faint gold ring (its new card faded in it).
+		HudArt.cut_ring(self, _slot_rect(_carry).grow(1.0), Color(GOLD, 0.5))
 	if _ring_at.size != Vector2.ZERO and _slot < cards.size() and _slot_shown(_slot):
 		HudArt.focus_ring(self, _ring_at.grow(1.0), 1.0)
 	if _clear_held >= CLEAR_SHOW:
@@ -2035,12 +2405,15 @@ func _draw_hub() -> void:
 	for at in range(1, lines.size()):
 		var line: String = lines[at]
 		_text(line, Vector2(center.x, top + body + 2.0 + (at - 1) * label), WARN if line.ends_with("!") else MUTED, true, UiText.Role.LABEL)
-	# An empty bag says so; otherwise the hub asks for a card.
-	_text((NO_CARDS_TEXT if _menu.is_empty() else "Point").to_upper(), Vector2(center.x, top + body + 4.0 + label * numbers), HudArt.TEXT_DIM, true, UiText.Role.LABEL)
+	# An empty bag says so; otherwise the hub asks for a card (or, one carried, for its drop).
+	var ask: String = NO_CARDS_TEXT if _menu.is_empty() else (DROP_VERB if _carry != NONE else "Point")
+	_text(ask.to_upper(), Vector2(center.x, top + body + 4.0 + label * numbers), HudArt.TEXT_DIM, true, UiText.Role.LABEL)
 	# What the staff does by itself (staff-language L4), under the ring, over the game.
 	var by_itself: String = sigil_line(_plan(_viewed))
 	if by_itself != "":
-		_text(by_itself, center + Vector2(0.0, SIGIL_LINE_Y), SIGIL_TEXT, true, UiText.Role.BODY, true)
+		# Over the hints' hairline, however tall their two rows are at the Text size.
+		var y: float = minf(center.y + SIGIL_LINE_Y, _menu.hints_at.y - 3.0 - _line(UiText.Role.BODY))
+		_text(by_itself, Vector2(center.x, y), SIGIL_TEXT, true, UiText.Role.BODY, true)
 
 
 ## `text` cut with ".." to fit `width` pixels in the thin face's `role`.

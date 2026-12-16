@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The large map (the owner, 2026-12-08: "Tap opens a full map"; hud/panels/map_full.gd): a tap of Y
 ## (M) opens it and a hold is only the peek; open, it captures its seat's input as a menu does (the
 ## wizard stands still), the d-pad and a flick of the left stick step the pick, A teleports and closes
-## it, B, its pause press or a press of Y close it and give the input back; the legend says what the
+## it, B, Select, its pause press (opening the pause menu) or a press of Y close it and give the input back; the legend says what the
 ## buttons do and the A "Teleport" tag unrolls by the pick (hud/panels/map_legend.gd). Through the
 ## panels, with a real wizard (tests/gameplay/player/wizard_fixture.gd); and MapFull alone for its
 ## timing.
@@ -14,6 +14,7 @@ const WizardFixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const MapFullScript := preload("res://hud/panels/map_full.gd")
 const MapLegendScript := preload("res://hud/panels/map_legend.gd")
+const MapPickerScript := preload("res://hud/panels/map_picker.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const NO_SAVE: String = "user://test_no_save.cfg"
 ## A poll's real seconds: three polls are past a tap.
@@ -113,7 +114,16 @@ func test_the_large_map_holds_the_input_and_gives_it_back() -> void:
 	_tap(&"pause")
 	_hud.poll(POLL)
 	check(not _hud.get_map_full().is_open(0), "its pause press closes it")
-	check(not _hud.get_pause_menu().is_open(), "and opens no pause menu")
+	check(_hud.get_pause_menu().is_open(), "and opens the pause menu on the same press (the pad routing pass, 2026-12-16)")
+	_hud.get_pause_menu().close_menu()
+	_hud.poll(POLL)
+	_hud.poll(POLL)
+	_open_full()
+	_tap(&"inventory")
+	_hud.poll(POLL)
+	check(not _hud.get_map_full().is_open(0), "Select closes it, as Start does")
+	check(not _hud.get_equipment(0).is_open(), "and opens no Select menu on that press")
+	_hud.poll(POLL)
 	_open_full()
 	_input.send_virtual(0, &"map", 1.0)
 	_hud.poll(POLL)
@@ -273,14 +283,44 @@ func test_a_tap_is_a_press_let_go_within_its_time() -> void:
 	check(full.is_open(1) and not full.is_open(0), "a seat's own")
 
 
-func test_a_flick_is_one_step_until_the_stick_comes_back() -> void:
+## The map steps by its own menu stepper (core/ui_focus/menu_stepper.gd): one rule for every menu, a
+## held push repeating, a push held as it opens stepping nothing until let go.
+func test_it_steps_by_its_own_menu_stepper() -> void:
 	var full: MapFullScript = MapFullScript.new()
-	check_equal(full.flick(0, Vector2(0.4, 0.0)), Vector2.ZERO, "inside the flick: nothing")
-	check_equal(full.flick(0, Vector2(0.9, 0.1)), Vector2(0.9, 0.1).normalized(), "past it: a step")
-	check_equal(full.flick(0, Vector2(1.0, 0.0)), Vector2.ZERO, "held: no second")
-	check_equal(full.flick(0, Vector2(0.4, 0.0)), Vector2.ZERO, "half back: still not armed")
-	full.flick(0, Vector2(0.1, 0.0))
-	check_equal(full.flick(0, Vector2(0.0, -0.8)), Vector2.UP, "back to rest, then a flick up")
+	full.input = _input
+	check_equal(full.step(0, POLL), Vector2i.ZERO, "shut: no step")
+	_input.send_virtual(0, &"move_right", 1.0)
+	full.poll(0, true, true, true, 0.0)
+	full.poll(0, false, false, true, 0.05)
+	check(full.is_open(0), "opened with the stick pushed")
+	check_equal(full.step(0, POLL), Vector2i.ZERO, "the push held as it opened steps nothing")
+	_input.send_virtual(0, &"move_right", 0.0)
+	full.step(0, POLL)
+	_input.send_virtual(0, &"move_right", 1.0)
+	check_equal(full.step(0, POLL), Vector2i.RIGHT, "a fresh push: a step")
+	check_equal(full.step(0, POLL), Vector2i.ZERO, "held: no second at once")
+	var repeats: int = 0
+	for i in 10:
+		if full.step(0, POLL) != Vector2i.ZERO:
+			repeats += 1
+	check(repeats > 0, "held on: it repeats, as every menu (%d)" % repeats)
+	_input.send_virtual(0, &"move_right", 0.0)
+	full.close(0)
+
+
+## Regression (the pad routing pass, 2026-12-16): two d-pad arms pressed in one poll stepped by the last
+## arm in the loop, which disagreed with `arm_of`; the stepper reads one way, the dominant.
+func test_two_arms_at_once_step_one_way() -> void:
+	_open_full()
+	_hud.poll(POLL)
+	_input.send_virtual(0, &"quick_left", 1.0)
+	_input.send_virtual(0, &"quick_up", 1.0)
+	_hud.poll(POLL)
+	var pick: int = _hud.get_map_picker().pick_of(0)
+	check_equal(MapPickerScript.arm_of(Vector2(-1.0, -1.0)), 0, "an even diagonal is up's")
+	check_equal(pick, 5, "one step, up's room as `arm_of` reads it (the last arm, left, went west)")
+	_input.send_virtual(0, &"quick_left", 0.0)
+	_input.send_virtual(0, &"quick_up", 0.0)
 
 
 func test_the_line_says_why_flow_told_there_is_nowhere_to_go() -> void:

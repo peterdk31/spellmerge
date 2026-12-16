@@ -5,8 +5,9 @@ extends Control
 ## up, merges, rooms cleared, times downed) and, while several played, the party's best of each beside
 ## them ("best: you" where the player holds it, else the best and whose; words, never colour alone).
 ## `hud/panels/panels.gd` makes one a seat (nodes Root/End1 to Root/End4), hands it its row of
-## `run_summary_told` and opens it once the hub stands; that player's A closes it (and does what A
-## does there as ever), and anyone stepping
+## `run_summary_told` and opens it once the hub stands; that player's A (`take`, its glyph shown) closes
+## it (and does what A does there as ever), B closes it and opens nothing, Start or Select close it
+## under the menu they open, and anyone stepping
 ## on the teleporter closes every one. It takes no focus and stops nothing: the hub plays on under it,
 ## so the player walks, casts and leaves for the next run with it up.
 ##
@@ -37,6 +38,8 @@ const VICTORY_TEXT: String = "VICTORY"
 const DEFEAT_TEXT: String = "DEFEAT"
 const TIME_TEXT: String = "Time %d:%02d"
 const CLOSE_TEXT: String = "Close"
+## The button its glyph shows: the pickup key, A in play (`panels.gd` closes it on that seat's `take`).
+const CLOSE_ACTION: StringName = &"take"
 const BEST_YOU_TEXT: String = "best: you"
 const BEST_TEXT: String = "best %d P%d"
 ## The meta line's words: the Runedust taken, and the deeds done (one, several), joined by SEPARATOR.
@@ -89,6 +92,7 @@ var _open: bool = false
 var _full_height: float = 0.0
 var _shown_height: float = 0.0
 var _glyph: ActionGlyphScript = null
+var _input: InputManagerScript = null
 ## Measured from the text size (`_measure`): its width, its lines' heights, where the player's numbers
 ## end and where the party's best begins.
 var _width: float = MIN_WIDTH
@@ -147,9 +151,23 @@ func _notification(what: int) -> void:
 			_apply_height()
 
 
-## The input manager its A glyph follows (null: the "PlayerInput" autoload).
+## The input manager its A glyph follows (null: the "PlayerInput" autoload). A change of its seat's
+## device draws it again, the "Close" after the glyph's new width.
 func bind(input: InputManagerScript) -> void:
 	_glyph.bind(input)
+	var source: InputManagerScript = input
+	if source == null and is_inside_tree():
+		source = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
+	if _input != null and _input.glyph_kind_changed.is_connected(_on_kind_changed):
+		_input.glyph_kind_changed.disconnect(_on_kind_changed)
+	_input = source
+	if _input != null:
+		_input.glyph_kind_changed.connect(_on_kind_changed)
+
+
+func _on_kind_changed(player: int) -> void:
+	if player == index and visible:
+		queue_redraw()
 
 
 func is_open() -> bool:
@@ -171,7 +189,7 @@ func open_panel(summary: Dictionary) -> bool:
 	_shown_height = 0.0
 	_measure()
 	_place()
-	_glyph.show_action(index, &"accept")
+	_glyph.show_action(index, CLOSE_ACTION)
 	_apply_height()
 	return true
 
@@ -307,7 +325,7 @@ func _draw() -> void:
 		var meta_x: float = floorf((_width - font.get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x) * 0.5)
 		_words(font, Vector2(meta_x, y + font.get_ascent(body)), meta, body, GOLD)
 	var close_base: float = _glyph.position.y + floorf((_glyph.glyph_height() - font.get_height(body)) * 0.5) + font.get_ascent(body)
-	_words(font, Vector2(EDGE + _glyph.size.x + 3.0, close_base), CLOSE_TEXT, body, TEXT)
+	_words(font, Vector2(EDGE + _glyph.custom_minimum_size.x + 3.0, close_base), CLOSE_TEXT, body, TEXT)
 
 
 func _words(font: Font, at: Vector2, text: String, font_size: int, color: Color) -> void:

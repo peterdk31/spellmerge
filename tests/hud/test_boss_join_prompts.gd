@@ -72,3 +72,39 @@ func test_none_under_a_menu_or_for_a_seat_not_joined() -> void:
 	_frames(30, menus)
 	check(not _prompts.wants(0) and not _prompts.prompt_of(0).visible, "a seat with a menu open is shown nothing")
 	check(not _prompts.wants(2), "a seat not joined neither")
+
+
+## Regression (the pad routing pass, 2026-12-16): the bar drained on real time while the game stood
+## paused, so a paused player came back to a sealed-looking offer.
+func test_the_bar_stands_still_while_the_game_is_paused() -> void:
+	_bus.boss_join_offered.emit(0, BOSS_ROOM, 10.0)
+	_frames(30)
+	var before: float = _prompts.bar_of(0)
+	for i in 120:
+		_prompts.step(DT, NO_MENUS, null, Transform2D.IDENTITY, PackedVector2Array(), true)
+	check_equal(_prompts.bar_of(0), before, "two seconds paused: the bar as it was")
+	_frames(60)
+	check(_prompts.bar_of(0) < before, "unpaused: it drains again")
+
+
+## Regression (2026-12-16): A did something lying nowhere in the world (an offer rolled while away, the
+## online altar) with no prompt anywhere; the note says it under the seat's panel, the invitation first.
+func test_a_note_says_what_a_does_where_nothing_in_the_world_does() -> void:
+	_prompts.set_note(0, "Open", "reward")
+	_frames(30)
+	var prompt: ItemHintScript = _prompts.prompt_of(0)
+	check(prompt.visible and _prompts.showing(0) == BossJoinPromptsScript.NOTE, "the note shows")
+	check_equal(prompt.row().words(), "Open reward", "with its words")
+	check(prompt.row().glyph_of(&"take") != null, "after the take glyph")
+	check(not _prompts.wants(0), "a note is never the invitation's A")
+	_bus.boss_join_offered.emit(0, BOSS_ROOM, 10.0)
+	_frames(1)
+	check_equal(_prompts.showing(0), BossJoinPromptsScript.BOSS_JOIN, "an invitation comes first")
+	check(_prompts.wants(0), "and takes A")
+	_bus.boss_join_offered.emit(0, -1, 0.0)
+	_prompts.set_note(0, "", "")
+	_frames(30)
+	check(not prompt.visible, "nothing to say: gone (faded)")
+	_prompts.set_note(1, "Play", "online")
+	_frames(30, [false, true, false, false])
+	check(not _prompts.prompt_of(1).visible, "never under a menu")

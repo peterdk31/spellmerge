@@ -37,6 +37,8 @@ extends Control
 ##     intro.press(seat)      # a seat's A, by the panels
 
 const EventsScript := preload("res://core/events/events.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
+const GlyphsScript := preload("res://core/input/input_glyphs.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
@@ -101,6 +103,14 @@ const ACCEPT: StringName = &"accept"
 ## autoload; tests give their own), and what says this machine's pause menu is open (the panels').
 var frames: Node = null
 var menu_open: Callable = Callable()
+## The input manager whose seats' devices pick the A glyph shown and draw it (`_first_seat_here`; the
+## panels set it, null: the "PlayerInput" autoload, found as it is first opened).
+var input: InputManagerScript = null:
+	set(value):
+		input = value
+		if input != null and _glyph != null:
+			_glyph.bind(input)
+			_fight_glyph.bind(input)
 
 var _events: EventsScript = null
 ## The intro shown: its boss, name and lore, its data and the page shown.
@@ -228,6 +238,8 @@ func open(actor: int, boss_name: String, lore: String, intro: BossIntro, page: i
 		_line_done = true
 	_lore_label.text = lore
 	_line.text = _line_text()
+	if input == null and is_inside_tree():
+		input = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
 	var seat: int = _first_seat_here()
 	_glyph.show_action(seat, ACCEPT)
 	_fight_glyph.show_action(seat, ACCEPT)
@@ -607,13 +619,19 @@ func _seats_here() -> int:
 	return int(frames.call(&"screen_seats")) if frames != null and frames.has_method(&"screen_seats") else 0
 
 
-## The lowest seat this machine plays, whose A glyph shows (0 with none).
+## The seat this machine plays whose A glyph shows: the lowest on a gamepad, else the lowest (0 with
+## none), so a keyboard's P1 beside a pad's P2 shows the pad's A, not Enter.
 func _first_seat_here() -> int:
 	var mask: int = _seats_here()
+	var first: int = -1
 	for seat in 4:
-		if mask & (1 << seat) != 0:
+		if mask & (1 << seat) == 0:
+			continue
+		if first < 0:
+			first = seat
+		if input != null and GlyphsScript.is_pad(input.glyph_kind(seat)):
 			return seat
-	return 0
+	return maxi(first, 0)
 
 
 static func _ease_out(share: float) -> float:

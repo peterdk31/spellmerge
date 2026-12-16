@@ -252,3 +252,23 @@ func test_a_machine_that_is_no_host_opens_none() -> void:
 	check(not _menu(0).is_open() and not _menu(1).is_open(), "no menu opens")
 	check_equal(_hud.get_dev_menus().hold_share(1), 0.0, "and no hold fills")
 	check(_gives.is_empty() and _spawns.is_empty(), "nothing sent")
+
+
+## Regression (the pad routing pass, 2026-12-16): a pad's Start and Back in play acted only as let go
+## (so the developer combo opens neither's menu) even where the combo can never open: on a client.
+func test_start_acts_as_it_goes_down_where_no_combo_can_open() -> void:
+	_button(JOY_BUTTON_START, true)
+	_hud.poll(POLL)
+	check(not _hud.get_pause_menu().is_open(), "the host's pad: Start held waits for the combo")
+	_button(JOY_BUTTON_START, false)
+	_hud.poll(POLL)
+	check(_hud.get_pause_menu().is_open() and _hud.get_pause_menu().owner_player == 1, "and acts as let go")
+	_hud.get_pause_menu().close_menu()
+	_polls(2)
+	_hud.get_dev_menus().is_host = func() -> bool: return false
+	_button(JOY_BUTTON_START, true)
+	_hud.poll(POLL)
+	check(_hud.get_pause_menu().is_open(), "no host here: Start acts as it goes down")
+	_button(JOY_BUTTON_START, false)
+	_hud.poll(POLL)
+	check(_hud.get_pause_menu().is_open(), "and its let go does not act again")

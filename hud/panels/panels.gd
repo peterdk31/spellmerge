@@ -82,7 +82,9 @@ extends CanvasLayer
 ## - `pause` (Start; Escape) closes the menu its player has open (the builder, or the pause menu
 ##   they opened); with none open it opens the pause menu (`hud/menus/pause/`, node
 ##   Root/PauseMenu), which stops the game for everyone and is worked by the player who opened
-##   it. Another player's `pause` does nothing while it is open.
+##   it. Another player's `pause` while it is open is told whose it is ("P1 has the menu", on the
+##   pad line, `PadLine.tell_menu_owner`). `inventory` (Select) closes the seat's own menu open as
+##   `pause` does (`_close_own_menu`; its Select menu's tabs are that menu's own).
 ## - The pad line (`hud/widgets/pad_line.gd`, node Root/PadLine, made here; owner, 2026-11-13):
 ##   while the game waits for a seat's unplugged gamepad (`pad_wait_changed`), whose controller is
 ##   gone and how to go on. A waiting seat's open pause menu closes, and the pause menu another
@@ -110,8 +112,9 @@ extends CanvasLayer
 ##   connected biomes CB10): a seat's offer not yet picked, "pick 1 of 3". It never opens by itself
 ##   (the owner, 2026-11-19): a present seat's reward lies as an item in the cleared room, and A at
 ##   it (the item hints' `reward_of`) opens that offer; a seat with an offer lying nowhere (rolled
-##   while away) opens its oldest such on `accept` with no menu open and nothing
-##   else for A (no lit stone, no item in reach, no altar). A refused pick opens it again on that
+##   while away) opens its oldest such on `take` with no menu open and nothing
+##   else for A (no lit stone, no item in reach, no altar; `take_owner`), "Open reward" said under its
+##   panel meanwhile (`BossJoinPrompts.set_note`). A refused pick opens it again on that
 ##   offer once the seat may open a menu (`RewardMenu.wants_open`). Its pick is the command
 ##   `reward_pick_requested`; `back`, `pause` and a boss's intro close it, the offer left unspent.
 ##   Each corner panel says the seat's coins and its unspent rewards (the coin stack in the coins
@@ -122,7 +125,7 @@ extends CanvasLayer
 ##   a possessed foe's while possessing; `PlayerPanel.set_keys`, `hud/widgets/key_count.gd`, Smooth:
 ##   a change of body plays from the count shown to the new body's).
 ## - The speech box (`speech_box.gd`, node Root/SpeechBox, made here; hub awakening HA-N): what the
-##   hub's guide (the Runekeeper) says, one box for the party over it. Any seat's `accept` moves it on,
+##   hub's guide (the Runekeeper) says, one box for the party over it. Any seat's A (`take`) moves it on,
 ##   last of all: only when nothing above wants that seat's A (the lit stone, an item, a shop's item, a
 ##   reward, the merge stone, the Armory's stands, the altar, an offer lying nowhere) and the box is
 ##   open or the seat stands beside the awake guide (`SpeechBox.wants_accept`).
@@ -218,10 +221,10 @@ const PAUSE_ACTION: StringName = &"pause"
 const BUILDER_ACTION: StringName = &"back"
 ## Select (Tab) opens the inventory (items I7); the inventory closes itself on it.
 const INVENTORY_ACTION: StringName = &"inventory"
-## `take` (A, F or Enter, never Space, which casts) on the hub's lit stone starts the run
-## (`run_requested`; online-lobby L1, the owner's playtest of 2026-12-04: the pickup key, never
-## `accept`); else it takes the item in reach (`item_take_requested`; items I6); `accept` (A, Enter,
-## Space) opens the altar's room, an offer lying nowhere and the speech box's next line.
+## `take` (A, F or Enter, never Space, which casts) is A in play, whatever it does there (`take_owner`;
+## online-lobby L1, the owner's playtest of 2026-12-04: the pickup key, never `accept`, so a cast never
+## opens anything). `accept` (A, Enter, Space) is A only in the boss's intro, and while the guide talks
+## it reads its line on before a hub place's menu.
 const START_ACTION: StringName = &"accept"
 const TAKE_ACTION: StringName = &"take"
 ## X in play: at an altar, the next of what A does there (docs/milestones/run-loop.md, RL4).
@@ -230,6 +233,14 @@ const ALTERNATE_ACTION: StringName = &"alternate"
 const EXTRA_ACTION: StringName = &"extra"
 ## The map's button (Y; M): held the peek (Feel's), tapped the large map (`map_full.gd`).
 const MAP_ACTION: StringName = &"map"
+## What a seat's A does in play (`take_owner`), first to last.
+enum Take { NONE, STONE, BOSS_JOIN, ITEM, SHELF, REWARD, MERGER, ARMORY, PLACE, ALTAR, AWAY, SPEECH }
+## The words of A's prompt under a seat's panel where A does something lying nowhere in the world: an
+## offer rolled while away, the online altar (`BossJoinPrompts.set_note`).
+const AWAY_VERB: String = "Open"
+const AWAY_NAME: String = "reward"
+const ALTAR_VERB: String = "Play"
+const ALTAR_NAME: String = "online"
 ## Space between the screen edge and a panel.
 const EDGE_MARGIN: float = 4.0
 ## How far below the top the pad line sits: under the online line and the boss bar.
@@ -353,6 +364,8 @@ var _quick_slots: QuickSlotsScript = QuickSlotsScript.new()
 ## The map's legend inside each seat's frame and the A "Teleport" tag by its pick (`map_legend.gd`).
 var _map_legend: MapLegendScript = null
 var _hint_menus: Array[bool] = [false, false, false, false]
+## By seat: whether its item hint hides this frame (a menu, or another A first; filled in place).
+var _hints_hidden: Array[bool] = [false, false, false, false]
 var _pad_line: PadLineScript = null
 ## The boss bar (top middle) and the entrance banner (upper middle), boss plan OB16.
 var _boss_bar: BossBarScript = null
@@ -550,7 +563,7 @@ func _ready() -> void:
 	root_control.add_child(_pad_line)
 	_pad_line.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, int(EDGE_MARGIN + PAD_LINE_DROP))
 	_pad_line.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_pad_line.bind(events)
+	_pad_line.bind(events, input)
 	# The boss bar: at the top middle, under the online line, while a boss is in play (boss plan OB16).
 	_boss_bar = BossBarScript.new()
 	_boss_bar.name = "BossBar"
@@ -570,6 +583,7 @@ func _ready() -> void:
 	_boss_intro = BossIntroScript.new()
 	_boss_intro.name = "BossIntro"
 	_boss_intro.menu_open = _pause_menu.is_open
+	_boss_intro.input = input
 	root_control.add_child(_boss_intro)
 	root_control.move_child(_boss_intro, _pause_menu.get_index())
 	_boss_intro.bind(events)
@@ -662,6 +676,7 @@ func _process(delta: float) -> void:
 	_intro_wait.settle()
 	_boss_bar.step(delta)
 	step_online_line()
+	_pad_line.step(delta)
 	step_runedust()
 	if not get_tree().paused:
 		# The entrance waits while the game is paused.
@@ -734,10 +749,24 @@ func step_hints(delta: float) -> void:
 		menus[player] = not _in_room or _has_menu(player) or (_pause_menu != null and _pause_menu.is_open())
 	var viewport: Viewport = get_viewport()
 	var to_screen: Transform2D = viewport.get_canvas_transform() if viewport != null else Transform2D.IDENTITY
+	# The invitation first: whether it wants a seat's A hides that seat's item hint, which A would not take.
+	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels(), is_inside_tree() and get_tree().paused)
+	var hidden: Array[bool] = _hints_hidden
+	for player in PLAYER_COUNT:
+		# A before the item hints' (`take_owner`): the lit stone's or the invitation's, never two prompts for one A.
+		hidden[player] = menus[player] or _stone_lit or _boss_join_prompts.wants(player)
 	# While the screen is split (connected biomes CB6) each hint follows its player's own view.
-	_item_hints.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_item_hints.step(delta, hidden, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
-	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels())
+	for player in PLAYER_COUNT:
+		# A that does something lying nowhere in the world is said under the seat's panel.
+		var owner: Take = take_owner(player) if not menus[player] else Take.NONE
+		if owner == Take.AWAY:
+			_boss_join_prompts.set_note(player, AWAY_VERB, AWAY_NAME)
+		elif owner == Take.ALTAR:
+			_boss_join_prompts.set_note(player, ALTAR_VERB, ALTAR_NAME)
+		else:
+			_boss_join_prompts.set_note(player, "", "")
 	_speech.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	var picking: int = 0
 	var full: int = 0
@@ -810,10 +839,8 @@ func get_ui_sounds() -> UiSounds:
 
 ## Read every joined player's `pause`, `back` and `accept` presses since the last poll (several
 ## presses in one frame count once) and open or close menus as the top of this file says; `take`
-## with no menu open while the hub's stone is lit sends `run_requested` (an `accept` there does
-## nothing), else with an item in reach `item_take_requested`; `accept` on the altar
-## `online_open_requested`; a tap of `map` opens the seat's large map (`map_full.gd`), `delta` real
-## seconds after the last poll. Presses outside a room are
+## with no menu open does what `take_owner` says A does there; a tap of `map` opens the seat's large
+## map (`map_full.gd`), `delta` real seconds after the last poll. Presses outside a room are
 ## dropped. Called every frame by _process; tests call it directly. One player's press never
 ## touches another player's menus. **Work only on change** (hud/README.md): a quiet seat
 ## (`_quiet_seat`) is not read, only its poll's end done.
@@ -859,7 +886,10 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 		inventory_now = gated[1]
 		if _map_full.is_open(player):
 			# The large map holds the seat's input, as a menu does: its presses are the map's alone.
-			_poll_full_map(player, dpad, start_now or take_now, back_now or paused_now, map_now, delta)
+			_poll_full_map(player, start_now or take_now, back_now or paused_now or inventory_now, map_now, delta)
+			if paused_now and not _map_full.is_open(player) and input.is_joined(player):
+				# Start closes the map and opens the pause menu on the same press, as from play.
+				_on_pause_pressed(player)
 			_end_poll(player)
 			continue
 		_map_picker.poll(player, false, Vector2.ZERO, false)
@@ -869,65 +899,37 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 				if dpad & (1 << slot) != 0:
 					events.quick_use_requested.emit(player, slot)
 		if input.is_joined(player):
-			if _boss_intro.is_open():
-				# A is the intro's while it is open (it asks whether the pause menu is).
-				if start_now and not had_menu and not _has_menu(player):
+			if _boss_intro.is_showing():
+				# A is the intro's while it shows, its leaving too (it asks whether the pause menu is open), so
+				# an A mashed through it takes nothing and opens nothing as it goes.
+				if start_now and _boss_intro.is_open() and not had_menu and not _has_menu(player):
 					_boss_intro.press(player)
-			elif (start_now or take_now) and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and events != null:
-				# The seat's end panel (run loop RL9): its A closes it, and still does what A does there
-				# (a pick at the Armory, an item taken), so no press is lost to it.
+			elif (take_now or back_now) and _ends[player].is_open() and not had_menu and not _has_menu(player) and not _pause_menu.is_open():
+				# The seat's end panel (run loop RL9): its A closes it and still does what A does there (a pick
+				# at the Armory, an item taken), so no press is lost to it; its B closes it and opens nothing.
 				_ends[player].close_panel()
-				if _stone_lit:
-					# The pickup key starts the run, never `accept` (Space casts too; the owner's playtest
-					# of 2026-12-04); the stone still wants the seat's A, so an `accept` does nothing here.
-					if take_now:
-						events.run_requested.emit(player)
-				elif take_now and _boss_join_prompts.wants(player):
-					# The boss's invitation (open-world OW12): the seat's take teleports its wizard in,
-					# before anything else A would do where it stands, while the prompt shows.
-					events.boss_join_requested.emit(player)
-				elif take_now and _item_hints.item_of(player) >= 0:
-					events.item_take_requested.emit(player, _item_hints.item_of(player))
-				elif take_now and _item_hints.shelf_of(player) >= 0:
-					# A shop's item (or reroll sign) where the wizard stands: A buys it (connected biomes
-					# CB11's follow-up; the sign, a reroll of the shelf, the owner's of 2026-11-19); at an
-					# altar, A does the action X stepped to (RL4: a sale, a reward reroll of the altar).
-					_do_shelf_action(player)
-				elif take_now and _item_hints.reward_of(player) >= 0 and not _panels[player].is_downed():
-					# The seat's own reward item where its body stands: A opens its pick (the owner,
-					# 2026-11-19: rewards never pop up by themselves).
-					_open_reward(player, _item_hints.reward_of(player))
-				elif take_now and _item_hints.merger_of(player) and not _panels[player].is_downed():
-					# At a Spellmerger's stone with a pair to merge (run loop RL6b): A opens the seat's
-					# own merge menu, which pauses nothing.
-					_open_merge(player)
-				elif take_now and _item_hints.armory_of(player) != &"":
-					# At an Armory stand in the hub (run loop RL8): A takes its starter build for the next run.
-					events.starter_pick_requested.emit(player, _item_hints.armory_of(player))
-				elif take_now and _item_hints.place_of(player) != &"" and not (start_now and _speech.is_talking()):
-					# At a hub place (meta progression MP6: the Runekeeper): A opens the seat's own menu of
-					# it, which pauses nothing; while the guide's speech box shows a line, a press that is
-					# also `accept` (a pad's A) reads on first, and the pickup key alone still opens it.
-					# Within the place's zone (40 px) A is the menu's; the intro again is the guide's from
-					# farther in its talking reach (64 px).
-					_open_place(player)
-				elif start_now and _altar_seats & (1 << player) != 0:
-					events.online_open_requested.emit(player)
-				elif start_now and _rewards[player].waiting_away() > 0 and _in_room and not _panels[player].is_downed():
-					# An offer lying nowhere (rolled while away): A anywhere opens it.
-					_open_reward(player)
-				elif start_now and _speech.wants_accept(player):
-					# Last of all: the guide's speech box (its next line, or beside it the intro again).
-					_speech.press(player)
-			if alternate_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_open():
+				if take_now and events != null:
+					_take(player, take_owner(player, start_now))
+				back_now = false
+			elif take_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and events != null:
+				# The pickup key alone (A on a pad; F or Enter, never Space, which casts: the owner's playtest of
+				# 2026-12-04), so a cast never does what A does in play.
+				_take(player, take_owner(player, start_now))
+			if alternate_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_showing():
 				_item_hints.cycle(player)
-			if extra_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_open():
+			if extra_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_showing():
 				# Not kept from the map: on a pad Y is the map's button too, so a Y that steps an
 				# altar's action opens no large map (its hold still peeks).
 				if _item_hints.step_action(player) and map_now:
 					_map_full.spoil(player)
+			if (paused_now or inventory_now) and _ends[player].is_open():
+				# Start or Select over the end panel: it rolls up under the menu they open.
+				_ends[player].close_panel()
 			if paused_now:
 				_on_pause_pressed(player)
+			elif inventory_now and _close_own_menu(player, false):
+				# Select closes the seat's own menu open, as Start does (its Select menu's tabs are its own).
+				pass
 			elif back_now and _may_open_menu(player, had_menu):
 				_radials[player].open_builder()
 			elif inventory_now and _may_open_menu(player, had_menu):
@@ -960,15 +962,12 @@ func _end_poll(player: int) -> void:
 	_panels[player].set_online(_online and _joined[player] and not _plays_here(player))
 
 
-## Seat `player`'s poll while its large map is open (`map_full.gd`): a d-pad arm pressed (`dpad`) or a
-## flick of the left stick steps the pick (`map_picker.gd`), A (`take_now`) asks the teleport and
-## closes the map, B or its pause press (`close_now`) closes it, and so does a press of the map's
-## button (`map_now`) as it is let go. Nothing else of the seat's is done meanwhile.
-func _poll_full_map(player: int, dpad: int, take_now: bool, close_now: bool, map_now: bool, delta: float) -> void:
-	var way: Vector2 = _map_full.flick(player, input.menu_move(player))
-	for slot in InputManagerScript.QUICK_ACTIONS.size():
-		if dpad & (1 << slot) != 0:
-			way = InputManagerScript.QUICK_WAYS[slot]
+## Seat `player`'s poll while its large map is open (`map_full.gd`): its menu stepper (the d-pad, the
+## left stick or the move keys, `MapFull.step`) steps the pick (`map_picker.gd`), A (`take_now`) asks
+## the teleport and closes the map, B, Start or Select (`close_now`) closes it, and so does a press of
+## the map's button (`map_now`) as it is let go. Nothing else of the seat's is done meanwhile.
+func _poll_full_map(player: int, take_now: bool, close_now: bool, map_now: bool, delta: float) -> void:
+	var way := Vector2(_map_full.step(player, delta))
 	if close_now or not input.is_joined(player):
 		_map_full.close(player)
 	elif _map_picker.poll(player, true, way, take_now):
@@ -977,6 +976,75 @@ func _poll_full_map(player: int, dpad: int, take_now: bool, close_now: bool, map
 		_map_full.poll(player, map_now, input.is_held(player, MAP_ACTION), false, delta)
 	if not _map_full.is_open(player):
 		_map_picker.poll(player, false, Vector2.ZERO, false)
+
+
+## What seat `player`'s A does in play now (`Take`), first to last: the lit stone starts the run, the
+## boss's invitation, the item hints' thing in reach (a ground item, a shop's, the seat's own reward
+## item, a Spellmerger's stone, an Armory stand, a hub place), the online altar, an offer lying
+## nowhere, the guide's speech box. One answer for the press (`poll`) and for what the prompts show
+## (`step_hints`), so A always does what the screen says. `accept_too`: the press is also `accept` (a
+## pad's A, Enter), which reads the guide's line on first while it talks, before a hub place's menu.
+func take_owner(player: int, accept_too: bool = false) -> Take:
+	if _stone_lit:
+		return Take.STONE
+	if _boss_join_prompts.wants(player):
+		return Take.BOSS_JOIN
+	var downed: bool = _panels[player].is_downed()
+	if _item_hints.item_of(player) >= 0:
+		return Take.ITEM
+	if _item_hints.shelf_of(player) >= 0:
+		return Take.SHELF
+	if _item_hints.reward_of(player) >= 0 and not downed:
+		return Take.REWARD
+	if _item_hints.merger_of(player) and not downed:
+		return Take.MERGER
+	if _item_hints.armory_of(player) != &"":
+		return Take.ARMORY
+	if _item_hints.place_of(player) != &"" and not (accept_too and _speech.is_talking()):
+		return Take.PLACE
+	if _altar_seats & (1 << player) != 0:
+		return Take.ALTAR
+	if _rewards[player].waiting_away() > 0 and _in_room and not downed:
+		return Take.AWAY
+	if _speech.wants_accept(player):
+		return Take.SPEECH
+	return Take.NONE
+
+
+## Seat `player`'s A does `owner` (`take_owner`).
+func _take(player: int, owner: Take) -> void:
+	match owner:
+		Take.STONE:
+			events.run_requested.emit(player)
+		Take.BOSS_JOIN:
+			# The boss's invitation (open-world OW12): the seat's wizard teleports in.
+			events.boss_join_requested.emit(player)
+		Take.ITEM:
+			events.item_take_requested.emit(player, _item_hints.item_of(player))
+		Take.SHELF:
+			# A shop's item (or reroll sign): A buys it (connected biomes CB11's follow-up); at an altar, A
+			# does the action Y stepped to (RL4: a sale, a reward reroll of the altar).
+			_do_shelf_action(player)
+		Take.REWARD:
+			# The seat's own reward item where its body stands opens its pick (the owner, 2026-11-19).
+			_open_reward(player, _item_hints.reward_of(player))
+		Take.MERGER:
+			# A Spellmerger's stone with a pair to merge (run loop RL6b): the seat's own merge menu.
+			_open_merge(player)
+		Take.ARMORY:
+			# An Armory stand in the hub (run loop RL8): its starter build for the next run.
+			events.starter_pick_requested.emit(player, _item_hints.armory_of(player))
+		Take.PLACE:
+			# A hub place (meta progression MP6: the Runekeeper): the seat's own menu of it.
+			_open_place(player)
+		Take.ALTAR:
+			events.online_open_requested.emit(player)
+		Take.AWAY:
+			# An offer lying nowhere (rolled while away): A anywhere opens it.
+			_open_reward(player)
+		Take.SPEECH:
+			# Last of all: the guide's speech box (its next line, or beside it the intro again).
+			_speech.press(player)
 
 
 ## Seat `player`'s A at the shop thing its hint shows: the action the hint shows (`ItemHints.shelf_action`):
@@ -1022,7 +1090,7 @@ func _on_online_changed(phase: StringName, _code: String, _reason: StringName, _
 ## this poll or the one before (`had_menu`: the press that closed one never opens another), the
 ## pause menu closed and not down.
 func _may_open_menu(player: int, had_menu: bool) -> bool:
-	return not had_menu and not _has_menu(player) and _in_room and not _pause_menu.is_open() and not _panels[player].is_downed() and not _boss_intro.is_open()
+	return not had_menu and not _has_menu(player) and _in_room and not _pause_menu.is_open() and not _panels[player].is_downed() and not _boss_intro.is_showing()
 
 
 ## Whether seat `player` may open its large map now: as it may open a menu (`_may_open_menu`), and
@@ -1127,13 +1195,26 @@ func _on_rewards_waiting_changed(player: int, offers: Array[Dictionary]) -> void
 		_panels[player].set_purse(_coins[player], away)
 
 
-## `pause`: close the player's open menu, or open the pause menu for them.
+## `pause`: close the player's open menu, or open the pause menu for them. Another seat's `pause`
+## while the pause menu is open is told whose it is (`PadLine.tell_menu_owner`).
 func _on_pause_pressed(player: int) -> void:
+	if _close_own_menu(player, true):
+		return
+	if _pause_menu.is_open():
+		_pad_line.tell_menu_owner(_pause_menu.owner_player)
+	elif _in_room:
+		_pause_menu.open_menu(player)
+
+
+## Close seat `player`'s own menu open, if any (its builder, Select menu, reward, merge or place menu,
+## developer menu, large map, or the pause menu it works); true when one closed. `select_menu` false
+## leaves its Select menu (Equipment and Inventory) be: Select is that menu's own there.
+func _close_own_menu(player: int, select_menu: bool) -> bool:
 	if _radials[player].is_open():
 		_radials[player].close_builder()
-	elif _inventories[player].is_open():
+	elif select_menu and _inventories[player].is_open():
 		_inventories[player].close_inventory()
-	elif _equipments[player].is_open():
+	elif select_menu and _equipments[player].is_open():
 		_equipments[player].close_equipment()
 	elif _rewards[player].is_open():
 		_rewards[player].close_menu()
@@ -1143,11 +1224,13 @@ func _on_pause_pressed(player: int) -> void:
 		_places[player].close_menu()
 	elif _dev.is_open(player):
 		_dev.close(player)
-	elif _pause_menu.is_open():
-		if _pause_menu.owner_player == player:
-			_pause_menu.close_menu()
-	elif _in_room:
-		_pause_menu.open_menu(player)
+	elif _map_full.is_open(player):
+		_map_full.close(player)
+	elif _pause_menu.is_open() and _pause_menu.owner_player == player:
+		_pause_menu.close_menu()
+	else:
+		return false
+	return true
 
 
 ## The seats the game waits for (their gamepad is unplugged; `pad_wait_changed`). A waiting seat

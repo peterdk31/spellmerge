@@ -9,14 +9,20 @@ extends Control
 ## (`hud/widgets/item_hint.gd`), the seats' prompts stacked in one view as players sharing an item are.
 ## Under the words a thin bar drains to the seal (`seconds`, counted down on real time: a view's
 ## guess; the simulation says when the offer ends). The panels send `boss_join_requested` on that
-## seat's `take` (`wants`), never while the boss's intro is open (its A is the intro's).
+## seat's `take` (`wants`), never while the boss's intro is open (its A is the intro's). The bar stands
+## still while the game is paused (`step`'s `paused`: the offer's time is the simulation's, which stops).
+##
+## The same prompt says what A does where it does something lying nowhere in the world (`set_note`, by
+## the panels' `take_owner`: "Open reward" for an offer rolled while away, "Play online" at the online
+## altar), with no bar, while no invitation is offered to the seat (the invitation's A comes first).
 ## Smooth (docs/STYLE.md): each fades in and out over FADE_SECONDS, never pops, on real time; the bar
 ## shrinks by whole pixels.
 ## Display only: it reads no input, sends nothing and never touches the simulation. Each seat's prompt
 ## is made the first time it is wanted (`prompt_of`), never at the HUD's start.
 ##
 ##     prompts.bind(events, input)
-##     prompts.step(delta, menus, views, layer, corners)    # every frame
+##     prompts.set_note(seat, verb, words)                    # each frame, by the panels
+##     prompts.step(delta, menus, views, layer, corners, paused)    # every frame
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
@@ -27,6 +33,8 @@ const PLAYER_COUNT: int = 4
 const TO_JOIN: String = "to join the boss"
 ## The item number the prompt is shown as (past any item's and the other hints' kinds, the stone's).
 const BOSS_JOIN: int = ItemHintScript.ARMORY + 2
+## The item number a note is shown as (`set_note`).
+const NOTE: int = BOSS_JOIN + 1
 ## How long a prompt takes to fade fully in or out, in seconds.
 const FADE_SECONDS: float = 0.2
 ## How far over its view's anchor (its wizard) a prompt stands, in this layer's pixels.
@@ -45,8 +53,14 @@ var _shown: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _offered: Array[bool] = [false, false, false, false]
 var _left: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _whole: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
-## By seat: whether its prompt was wanted at the last step.
+## By seat: whether its invitation was wanted at the last step.
 var _wanted: Array[bool] = [false, false, false, false]
+## By seat: its note's verb and words (`set_note`; empty words: none), and what its prompt shows now
+## (BOSS_JOIN, NOTE or -1) with the note's words it was shown with.
+var _note_verb: PackedStringArray = PackedStringArray(["", "", "", ""])
+var _note_words: PackedStringArray = PackedStringArray(["", "", "", ""])
+var _showing: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+var _shown_note: PackedStringArray = PackedStringArray(["", "", "", ""])
 ## By view (or one for the whole screen): how many prompts are stacked there this frame (scratch).
 var _stacked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 ## A prompt's bar was drawn at the last redraw: the next frame with none shown draws once more, to clear it.
@@ -88,35 +102,57 @@ func shown_of(player: int) -> float:
 	return _shown[player]
 
 
-## True while seat `player`'s prompt is wanted: offered, the seat joined and no menu of theirs open
-## (`menus` as `step` was last given it). The panels send `boss_join_requested` on its `take` then.
+## True while seat `player`'s invitation is wanted: offered, the seat joined and no menu of theirs
+## open (`menus` as `step` was last given it). The panels send `boss_join_requested` on its `take` then.
 func wants(player: int) -> bool:
 	return _wanted[player]
+
+
+## Seat `player`'s A does something lying nowhere in the world: `verb` and `words` after its glyph
+## ("Open" "reward"); empty `words`: nothing to say. Shown while no invitation is (`step`).
+func set_note(player: int, verb: String, words: String) -> void:
+	if player >= 0 and player < PLAYER_COUNT:
+		_note_verb[player] = verb
+		_note_words[player] = words
+
+
+## What seat `player`'s prompt shows now: BOSS_JOIN, NOTE or -1 (for tests).
+func showing(player: int) -> int:
+	return _showing[player]
 
 
 ## A frame: `menus` holds, by seat, whether a menu covers it. While the screen is split (`views`) each
 ## seat's prompt stands over its own view's anchor (`layer`: the screen's pixels into this layer's),
 ## else at `corners[seat]` (this layer's pixels: under the seat's corner panel; the screen's middle
-## with none). Real time for the fades and the bar.
-func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY, corners: PackedVector2Array = PackedVector2Array()) -> void:
+## with none). Real time for the fades and the bar; `paused`: the game is paused, so the bar holds.
+func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY, corners: PackedVector2Array = PackedVector2Array(), paused: bool = false) -> void:
 	var split: bool = views != null and views.is_split()
 	_stacked.fill(0)
 	var shown: bool = false
 	for player in PLAYER_COUNT:
-		_left[player] = maxf(_left[player] - delta, 0.0)
-		var want: bool = _offered[player] and not menus[player] and _input != null and _input.is_joined(player)
-		if not want and _hints[player] == null:
-			_wanted[player] = false
+		if not paused:
+			_left[player] = maxf(_left[player] - delta, 0.0)
+		var free: bool = not menus[player] and _input != null and _input.is_joined(player)
+		var want: bool = _offered[player] and free
+		var note: bool = not want and free and _note_words[player] != ""
+		_wanted[player] = want
+		if not want and not note and _hints[player] == null:
 			continue
 		var hint: ItemHintScript = prompt_of(player)
-		if want and not _wanted[player]:
+		if want and _showing[player] != BOSS_JOIN:
 			hint.show_item(player, BOSS_JOIN, {"name": TO_JOIN}, "")
-		_wanted[player] = want
+			_showing[player] = BOSS_JOIN
+		elif note and (_showing[player] != NOTE or _shown_note[player] != _note_verb[player] + _note_words[player]):
+			hint.show_item(player, NOTE, {"name": _note_words[player]}, _note_verb[player])
+			_showing[player] = NOTE
+			_shown_note[player] = _note_verb[player] + _note_words[player]
 		var fade: float = delta / FADE_SECONDS if FADE_SECONDS > 0.0 else 1.0
-		_shown[player] = clampf(_shown[player] + (fade if want else -fade), 0.0, 1.0)
+		_shown[player] = clampf(_shown[player] + (fade if want or note else -fade), 0.0, 1.0)
 		hint.modulate.a = _shown[player]
-		hint.visible = _shown[player] > 0.0 and hint.item() == BOSS_JOIN
+		hint.visible = _shown[player] > 0.0 and _showing[player] >= 0
 		if not hint.visible:
+			if _shown[player] <= 0.0:
+				_showing[player] = -1
 			continue
 		shown = true
 		var place: Vector2 = corners[player] if player < corners.size() else layer * (get_viewport_rect().size * 0.5) - Vector2(0.0, OVER)
@@ -147,7 +183,7 @@ func bar_of(player: int) -> float:
 func _draw() -> void:
 	for player in PLAYER_COUNT:
 		var hint: ItemHintScript = _hints[player]
-		if hint == null or not hint.visible:
+		if hint == null or not hint.visible or _showing[player] != BOSS_JOIN:
 			continue
 		var width: float = floorf(hint.size.x * bar_of(player))
 		if width <= 0.0:

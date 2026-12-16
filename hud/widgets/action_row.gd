@@ -17,7 +17,9 @@ extends Control
 ## one jump; a row that showed nothing shows its first entries at once (its owner brings itself in
 ## with its own look). Display only: no input, no focus. It allocates only as its entries change,
 ## never per frame. In the flat look: slim chips and the thin face's body role; it follows the Text
-## size, laid out again (and its width and `height` with it) on NOTIFICATION_THEME_CHANGED.
+## size, laid out again (and its width and `height` with it) on NOTIFICATION_THEME_CHANGED, and its
+## player's device, laid out again as that changes (the input manager's `glyph_kind_changed`: Space
+## and A are not one width), its width easing to the new one as for a text size (`refit`).
 ##
 ##     row.bind(input)
 ##     row.show_entries(player, [ActionRow.entry(&"take", "Take"), ActionRow.entry(&"alternate", "", ActionRow.Icon.SWITCH, &"staff_2")])
@@ -76,9 +78,13 @@ static func height() -> float:
 
 
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_THEME_CHANGED:
-		return
-	# The text size changed: both looks laid out again, the width eased to from where it stands.
+	if what == NOTIFICATION_THEME_CHANGED:
+		refit()
+
+
+## Both looks laid out again (the text size or the player's device changed), the width eased to the
+## new one from where it stands.
+func refit() -> void:
 	var shown: float = width_now()
 	_front.refit()
 	_back.refit()
@@ -114,9 +120,18 @@ static func entry(action: StringName, lead: String = "", icon: int = Icon.NONE, 
 
 ## Use this input manager for its glyphs (null: the "PlayerInput" autoload).
 func bind(input: InputManagerScript) -> void:
+	if _input != null and _input.glyph_kind_changed.is_connected(_on_kind_changed):
+		_input.glyph_kind_changed.disconnect(_on_kind_changed)
 	_input = input
+	if _input != null:
+		_input.glyph_kind_changed.connect(_on_kind_changed)
 	_front.bind(input)
 	_back.bind(input)
+
+
+func _on_kind_changed(player: int) -> void:
+	if player == _player and not (_front.entries.is_empty() and _back.entries.is_empty()):
+		refit()
 
 
 ## Show `entries` for `player`'s buttons; the same entries again change nothing. With entries shown,

@@ -182,7 +182,9 @@ func test_its_rings_reach_further_each_pulse() -> void:
 		reaches.append(spell.speed * spell.lifetime)
 	check(reaches[0] > 80.0 and reaches[0] < 120.0, "ring 1 about 100 units (%s)" % reaches[0])
 	check(reaches[1] > 230.0 and reaches[1] < 300.0, "ring 2 about 260 (%s)" % reaches[1])
-	check(reaches[2] > 520.0 and reaches[2] < 620.0, "ring 3 the whole island, about 560 (%s)" % reaches[2])
+	# Ring 3 the whole island and every islet (meta progression MP8: its sixth Faster; the farthest islet
+	# floor is about 620 from it, tests/gameplay/flow/test_hub_awakening.gd), about 836.
+	check(reaches[2] > 800.0 and reaches[2] < 880.0, "ring 3 the whole island and its islets, about 836 (%s)" % reaches[2])
 	check_equal(reaches[3], reaches[2], "ring 4, fire, the same ring")
 
 

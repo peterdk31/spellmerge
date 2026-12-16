@@ -23,6 +23,8 @@ extends Node
 ##   in order, each seat's driven body, standing, with room) whose feet come over it
 ##   (`PickupRule.walked_over`), into its own bag: one's own, never shared (a floor coin of the
 ##   Rewards area is the shared kind). A coin dropped waits for its dropper's feet to leave it first.
+##   A foe's walk-over drop (`walk_over_drop_requested`, Rewards'; meta progression MP6b: a Mending
+##   Drops potion) lies as its loot does and is taken the same way, into the bag of the first with room.
 ## - **Taken:** `take(actor, item)` gives the item to the actor's Inventory as the pickup rule says,
 ##   if it still lies in reach and there is room (`PickupRule.take`); keyed by actor, so a seat's
 ##   request (`item_take_requested`, a command at the tick's start: seats in order, so the first of
@@ -123,6 +125,7 @@ func _ready() -> void:
 	events.pocket_closed.connect(_on_pocket_closed)
 	events.item_drop_requested.connect(_on_item_drop_requested)
 	events.loot_drop_requested.connect(_on_loot_drop_requested)
+	events.walk_over_drop_requested.connect(_on_walk_over_drop_requested)
 	events.ground_looked.connect(_on_ground_looked)
 	events.actor_take_requested.connect(_on_actor_take_requested)
 	# A command, heard at the tick's start (core/events, online-ready N2).
@@ -149,7 +152,7 @@ func clear() -> void:
 
 ## The tick's step: what lies here recharges on (`ItemStack.step_recharge`: an active relic dropped
 ## mid-recharge keeps recharging on the ground, the owner's of 2026-11-20); then each seat's driven
-## body takes the coins it walks over (seats in order), then the item in reach of it, said when it
+## body takes the coins and walk-over drops it walks over (seats in order), then the item in reach of it, said when it
 ## changed.
 func step(delta: float) -> void:
 	for row: GroundItem in _rows:
@@ -170,11 +173,12 @@ func step(delta: float) -> void:
 
 ## Lay `stack` (a copy of it) at `at`, shown as `title` (empty: its content's name); over a hole, at
 ## the nearest ground instead (hub rework HR-H2). Returns its number.
-func lay(stack: ItemStack, at: Vector2, title: String = "") -> int:
+## Taken by walking over it when `walk_over` (`GroundItem.walk_over`), else as its kind is.
+func lay(stack: ItemStack, at: Vector2, title: String = "", walk_over: bool = false) -> int:
 	if projectiles != null and projectiles.grid().touches_hole(at, DROP_RADIUS):
 		# Nothing lies over a hole (hub rework HR-H2): it lands at the nearest ground.
 		at = projectiles.grid().nearest_ground(at, DROP_RADIUS)
-	var row := GroundItem.make(_next_number, at, stack.copy(), title)
+	var row := GroundItem.make(_next_number, at, stack.copy(), title, walk_over)
 	_next_number += 1
 	_rows.append(row)
 	_say_laid(row)
@@ -230,7 +234,7 @@ func drop_spot(feet: Vector2, away: Vector2 = Vector2.INF) -> Vector2:
 func lying() -> Array[GroundItem]:
 	var out: Array[GroundItem] = []
 	for row: GroundItem in _rows:
-		out.append(GroundItem.make(row.number, row.at, row.stack.copy(), row.title))
+		out.append(GroundItem.make(row.number, row.at, row.stack.copy(), row.title, row.walk_over))
 	return out
 
 
@@ -271,6 +275,8 @@ func view_of(row: GroundItem) -> Dictionary:
 
 ## What lies on the ground now, and in which room, as a run's start takes it along (the frames
 ## service's ground source: a recording's header). What passes the loadout's limits is left out.
+## A walk-over drop's mark (`GroundItem.walk_over`) is not carried: laid again it waits for A. Only the
+## hub's ground is laid from it (`_on_room_items_placed`), where no foe drops one.
 func ground_now() -> GroundLoadout:
 	var made := GroundLoadout.new()
 	made.set_room(_room)
@@ -368,9 +374,21 @@ func _on_item_drop_requested(actor: int, stack: ItemStack) -> void:
 
 
 ## A dying foe dropped `stack` at `place` (`loot_drop_requested`, the Rewards area's; its home room
-## `_room` is the budget's, not where it lies): it lands as a drop does (`drop_spot`), any seat's to
-## take. Past LOOT_LYING_MOST drops lying, the oldest still lying is gone first.
+## `_room` is the budget's, not where it lies): laid as `_lay_loot` says, taken with A.
 func _on_loot_drop_requested(stack: ItemStack, place: Vector2, _room: int) -> void:
+	_lay_loot(stack, place, false)
+
+
+## A dying foe dropped `stack` at `place` to be walked over (`walk_over_drop_requested`, the Rewards
+## area's; meta progression MP6b): laid as `_lay_loot` says, taken by walking over it.
+func _on_walk_over_drop_requested(stack: ItemStack, place: Vector2, _room: int) -> void:
+	_lay_loot(stack, place, true)
+
+
+## A foe's drop `stack` from `place`: it lands as a drop does (`drop_spot`), any seat's to take, by
+## walking over it when `walk_over`. Past LOOT_LYING_MOST drops lying in its biome, the oldest still
+## lying there is gone first.
+func _lay_loot(stack: ItemStack, place: Vector2, walk_over: bool) -> void:
 	if stack == null:
 		return
 	var at: int = 0
@@ -397,7 +415,7 @@ func _on_loot_drop_requested(stack: ItemStack, place: Vector2, _room: int) -> vo
 		_say_gone(row)
 		lying -= 1
 	var next: int = PickupRule.nearest(_rows, place)
-	_loot.append(lay(stack, drop_spot(place, _rows[next].at if next >= 0 else Vector2.INF)))
+	_loot.append(lay(stack, drop_spot(place, _rows[next].at if next >= 0 else Vector2.INF), "", walk_over))
 
 
 ## The biome `at` lies in: the first of the areas Flow told that holds it, else one past them (with
@@ -468,8 +486,8 @@ func _holder(actor: int) -> Actor:
 	return body if body != null and body.inventory != null else null
 
 
-## `body` takes every coin its feet are over (`PickupRule.walked_over`) it has room for; a coin
-## waiting for it to step off is free of that once its feet are away.
+## `body` takes every coin and walk-over drop its feet are over (`PickupRule.walked_over`) it has room
+## for; a coin waiting for it to step off is free of that once its feet are away.
 func _walk_over(body: Actor) -> void:
 	var feet: Vector2 = Actor.place_of(body)
 	for row: GroundItem in _rows:

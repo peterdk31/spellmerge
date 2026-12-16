@@ -2,10 +2,10 @@ extends "res://tests/support/suite.gd"
 ## The Runekeeper's boons in the Rewards area (meta progression MP6, docs/milestones/meta-progression.md,
 ## "Balance"): a foe's coins times `coin_drop_scale` (Rich Dead: the whole part, one more by the
 ## fraction's chance; a scale of 1 rolls nothing and drops what it carried, as before), and a foe's
-## healing drop by the `heal_drop` chance (Mending Drops: none at 0, every foe at 1), a walk-over
-## pickup (`PickupReach.WALK_OVER`) a hurt wizard takes, healed by `MetaRules.heal_drop_health`
-## through Combat, which a wizard at full health leaves lying; gone with its world, said again after a
-## restore.
+## healing potion by the `heal_drop` chance (Mending Drops: none at 0, every foe at 1): the content's
+## `MetaRules.heal_drop_potion`, one copy, sent to the Items area as a walk-over drop
+## (`walk_over_drop_requested`; MP6b, the owner's of 2026-12-16: "Into the bag"), which a wizard walks
+## into its bag (tests/gameplay/items/test_items.gd) and drinks like any potion.
 
 const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
@@ -13,9 +13,8 @@ const IMP: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
 
 var _world: Fixture
 var _rewards: RewardsScript
-## Every heal_drop_changed [drop, lying] and health_gift_requested [actor, heal].
+## Every walk_over_drop_requested [kind, id, count, place, room].
 var _said: Array = []
-var _gifts: Array = []
 
 
 func before_each() -> void:
@@ -29,9 +28,7 @@ func before_each() -> void:
 	_rewards.sim = Sim.seeded(7)
 	root.add_child(_rewards)
 	_said.clear()
-	_gifts.clear()
-	_world.bus.heal_drop_changed.connect(func(drop: int, _at: Vector2, lying: bool) -> void: _said.append([drop, lying]))
-	_world.bus.health_gift_requested.connect(func(actor: int, heal: float, _more: float) -> void: _gifts.append([actor, heal]))
+	_world.bus.walk_over_drop_requested.connect(func(stack: ItemStack, place: Vector2, room: int) -> void: _said.append([stack.kind, stack.id, stack.count, place, room]))
 
 
 func after_each() -> void:
@@ -107,43 +104,24 @@ func test_no_heal_drop_by_default() -> void:
 	_ruled([] as Array[StatChange])
 	for i in 5:
 		_kill(_foe(0), Vector2(40 + i, 0))
-	check(_rewards.heals.numbers.is_empty(), "a chance of 0: none")
+	check(_said.is_empty(), "a chance of 0: none")
 	check_equal(_rewards.loot._heal_rolls, 0, "and no roll")
 
 
-func test_mending_drops_lays_a_heal_a_hurt_wizard_takes_by_walking_over_it() -> void:
-	var near: Actor = _world.wizard(0, Vector2(0, 0))
-	var far: Actor = _world.wizard(1, Vector2(-400, 0))
-	_ruled([StatChange.make(&"heal_drop", 1.0)] as Array[StatChange])
-	_kill(_foe(0), Vector2(60, 0))
-	check_equal(_rewards.heals.numbers.size(), 1, "a chance of 1: a drop where it fell")
-	check_equal(_said, [[0, true]], "said lying")
-	_rewards.step(Fixture.STEP)
-	check_equal(_rewards.heals.numbers.size(), 1, "out of reach: it stays")
-	Actor.set_local_place_of(near, Vector2(60.0 + PickupReach.WALK_OVER - 2.0, 0))
-	_rewards.step(Fixture.STEP)
-	check_equal(_rewards.heals.numbers.size(), 1, "a wizard at full health walks over it and leaves it")
-	near.health.health = near.health.max_health - 40.0
-	_rewards.step(Fixture.STEP)
-	check(_rewards.heals.numbers.is_empty(), "a hurt wizard within the walk-over reach takes it")
-	check_equal(_said.back(), [0, false], "said gone")
-	var rules: MetaRules = _world.registry.get_resource(&"meta", &"meta_rules") as MetaRules
-	check_equal(_gifts, [[near.id, float(rules.heal_drop_health)]], "healed by the content's heal_drop_health, through Combat")
-	check(far != null, "the far wizard took nothing")
-
-
-func test_heal_drops_go_with_their_world_and_are_said_again_after_a_restore() -> void:
+func test_mending_drops_drops_the_contents_potion_as_a_walk_over_drop() -> void:
 	_world.wizard(0, Vector2(-400, 0))
 	_ruled([StatChange.make(&"heal_drop", 1.0)] as Array[StatChange])
-	_kill(_foe(0), Vector2(60, 0))
-	_kill(_foe(0), Vector2(90, 0))
-	_said.clear()
-	_rewards.rebuild_derived()
-	check_equal(_said, [[0, true], [1, true]], "a restore says each lying again")
-	_said.clear()
-	_world.bus.room_entered.emit(&"start", EventsScript.FIRST_ROOM)
-	check(_rewards.heals.numbers.is_empty(), "a new world: gone")
-	check_equal(_said, [[0, false], [1, false]], "each said gone")
+	_kill(_foe(0, 3), Vector2(60, 0))
+	var rules: MetaRules = _world.registry.get_resource(&"meta", &"meta_rules") as MetaRules
+	check_equal(_said, [[ItemKinds.POTION, rules.heal_drop_potion, 1, Vector2(60, 0), 3]], "a chance of 1: one potion where it fell, of its home room")
+	check_equal(rules.heal_drop_potion, &"small_healing", "the Small Healing Potion")
+	check(_world.registry.get_resource(&"potions", rules.heal_drop_potion) is PotionBase, "a potion the registry has")
 
 
-const EventsScript := preload("res://core/events/events.gd")
+func test_a_foe_with_no_home_room_drops_no_potion() -> void:
+	_world.wizard(0, Vector2(-400, 0))
+	_ruled([StatChange.make(&"heal_drop", 1.0)] as Array[StatChange])
+	var foe: Actor = _foe(0)
+	foe.home_room = -1
+	_kill(foe, Vector2(60, 0))
+	check(_said.is_empty(), "a placed dummy: none")

@@ -603,3 +603,59 @@ func test_a_possessed_foe_that_took_coins_dies_and_drops_them_as_plain_coins() -
 	check(near >= 1 and body.inventory.count_of(CURRENCY, CoinBase.ID) == near, "the plain coins in reach are walked over into one's own bag (%d)" % near)
 	check_equal([rewards.coins_lying().size(), rewards.coins_of(0)], [2, near], "the shared coins untouched (the stack is the same one)")
 	rewards.free()
+
+
+## Meta progression MP6b (the owner, 2026-12-16: "Into the bag"): a foe's walk-over drop
+## (`walk_over_drop_requested`, a Mending Drops potion) lies as loot does, is never the item to take
+## with A, and goes into the bag of the first standing seat (in order) whose feet come within the
+## walk-over reach and who has room for it, hurt or whole; a full bag leaves it lying for the next.
+func test_a_walk_over_drop_goes_into_the_bag_of_the_first_with_room() -> void:
+	var full := _wizard(0, Vector2(300, 300))
+	var other := _wizard(1, Vector2(-300, 300))
+	full.inventory.set_capacity(ItemKinds.bag_of(ItemKinds.POTION), 0)
+	_world.bus.walk_over_drop_requested.emit(ItemStack.of(ItemKinds.POTION, &"small_healing", 1), Vector2(100, 100), 2)
+	var lying: Array[GroundItem] = _items.lying()
+	check_equal(lying.size(), 1, "laid")
+	var potion: GroundItem = lying[0]
+	check(potion.walk_over, "marked walked over")
+	check(potion.at.distance_to(Vector2(100, 100)) <= ItemsScript.DROP_STEPS[0] + 0.01, "a step from where the foe fell")
+	Actor.set_local_place_of(full, potion.at)
+	_tick()
+	check_equal(_items.near_of(0), ItemsScript.NONE, "never the item to take with A")
+	check_equal(_items.lying().size(), 1, "no room in the bag: it stays")
+	check_equal(full.inventory.count_of(ItemKinds.bag_of(ItemKinds.POTION), &"small_healing"), 0, "nothing taken")
+	Actor.set_local_place_of(other, potion.at + Vector2(PickupReach.WALK_OVER - 2.0, 0))
+	_tick()
+	check(_items.lying().is_empty(), "the next with room walks it up")
+	check_equal(other.inventory.count_of(ItemKinds.bag_of(ItemKinds.POTION), &"small_healing"), 1, "into its bag, at full health too")
+
+
+## A walk-over drop is state: the same through a snapshot (still walked over after a restore).
+func test_a_walk_over_drop_comes_back_through_a_snapshot() -> void:
+	var body := _wizard(0, Vector2(300, 300))
+	_world.bus.walk_over_drop_requested.emit(ItemStack.of(ItemKinds.POTION, &"small_healing", 1), Vector2(100, 100), 2)
+	var areas: Dictionary = {&"Items": _items}
+	var before: int = SimHash.of(_items)
+	var snapshot: Snapshot = Snapshot.take(areas, root)
+	_items.clear()
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored")
+	check_equal(SimHash.of(_items), before, "the same state")
+	var potion: GroundItem = _items.lying()[0]
+	check(potion.walk_over, "still walked over")
+	Actor.set_local_place_of(body, potion.at)
+	_tick()
+	check_equal(body.inventory.count_of(ItemKinds.bag_of(ItemKinds.POTION), &"small_healing"), 1, "walked up after the restore")
+
+
+## Two seats with room both over a walk-over drop in one tick: the first in seat order takes it.
+func test_a_walk_over_drop_goes_to_the_first_seat_in_order() -> void:
+	var first := _wizard(0, Vector2(300, 300))
+	var second := _wizard(1, Vector2(-300, 300))
+	_world.bus.walk_over_drop_requested.emit(ItemStack.of(ItemKinds.POTION, &"small_healing", 1), Vector2(100, 100), 2)
+	var potion: GroundItem = _items.lying()[0]
+	Actor.set_local_place_of(second, potion.at)
+	Actor.set_local_place_of(first, potion.at + Vector2(3, 0))
+	_tick()
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.POTION)
+	check_equal(first.inventory.count_of(bag, &"small_healing"), 1, "seat 0 takes it")
+	check_equal(second.inventory.count_of(bag, &"small_healing"), 0, "seat 1 does not")

@@ -85,8 +85,12 @@ func is_on(meta: RunMeta) -> bool:
 
 ## The Runedust shares its `DustEffect`s add, in basis points (its bonus, for people and tests).
 func dust_bp() -> int:
+	var paid: Array[MetaEffect] = []
+	for effect: MetaEffect in effects:
+		if effect is DustEffect:
+			paid.append(effect)
 	var ruling := MetaRuling.new()
-	MetaEffects.apply_all(effects, 1, ruling)
+	MetaEffects.apply_all(paid, 1, ruling)
 	return DustSection.shares_of(ruling)
 
 

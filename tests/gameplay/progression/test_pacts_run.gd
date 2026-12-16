@@ -162,3 +162,18 @@ func test_a_run_with_no_pact_on_is_ruled_by_none() -> void:
 	check_equal(DustSection.shares_of(tick.sim.meta_ruling), 0, "no dust bonus")
 	var wizard := flow.get_wizard(0) as Actor
 	check(is_equal_approx(wizard.health.max_health, base_health), "the wizard as it is")
+
+
+func test_the_pacts_on_are_told_again_after_a_restore() -> void:
+	_land(_meta(0))
+	_act(0, &"lean_purse")
+	_tick()
+	check_equal(told.back(), [&"lean_purse"], "on")
+	var snapshot := Snapshot.take(tick.state_areas(), root)
+	_act(0, &"lean_purse")
+	_tick()
+	check_equal(told.back(), [], "off")
+	check(snapshot.restore(tick.state_areas(), root).is_empty(), "restored")
+	_tick()
+	check_equal(told.back(), [&"lean_purse"], "told on again after the restore")
+	check(_hub_meta().has(RunMeta.PACTS_ON, &"lean_purse"), "the hub's meta has it on again")

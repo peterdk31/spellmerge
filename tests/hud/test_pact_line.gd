@@ -74,3 +74,15 @@ func test_none_without_the_stone_or_while_the_party_departs() -> void:
 
 func test_an_unknown_id_is_said_in_words() -> void:
 	check_equal(PactLineScript.names_of([&"old_oath"] as Array[StringName], null), "Old Oath", "no registry: its id in words")
+
+
+func test_new_words_cross_over_through_a_fade_never_a_jump() -> void:
+	_bus.start_stone_placed.emit(true, STONE_AT)
+	_pacts([&"thin_veil"] as Array[StringName])
+	_frames(30)
+	var width: float = _line.size.x
+	_pacts([&"lean_purse", &"thin_veil"] as Array[StringName])
+	_frames(2)
+	check(is_equal_approx(_line.size.x, width) and _line.shown() < 1.0, "the old words fade out first, as they were")
+	_frames(30)
+	check(_line.size.x > width and is_equal_approx(_line.shown(), 1.0), "then the new fade in, wider")

@@ -7,7 +7,7 @@ extends Control
 ## registry's `PactBase`s), under the stone's top edge, in a glass plate with the pact stone's word in
 ## gold; none once the party rises or departs.
 ## Smooth (docs/STYLE.md): it fades in and out over FADE_SECONDS, never pops, on real time, and keeps
-## its last words while fading out. Display only: it reads no input, sends nothing and never touches
+## its last words while fading out; new words while it shows cross over through a fade out and in. Display only: it reads no input, sends nothing and never touches
 ## the simulation.
 ##
 ##     line.bind(events, registry)
@@ -96,10 +96,13 @@ static func names_of(ids: Array[StringName], registry: Object) -> String:
 ## pixels into this layer's), hidden while none does. Real time for the fade.
 func step(delta: float, to_screen: Transform2D, views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY) -> void:
 	var fade: float = delta / FADE_SECONDS if FADE_SECONDS > 0.0 else 1.0
-	_shown = clampf(_shown + (fade if wants() else -fade), 0.0, 1.0)
-	if wants() and _drawn != _names:
+	# New words while old ones show: the old fade out first, then the new fade in (never a jump).
+	var swapping: bool = wants() and _drawn != _names and _drawn != ""
+	if wants() and _drawn != _names and (_drawn == "" or _shown <= 0.0):
 		_drawn = _names
 		_fit()
+		swapping = false
+	_shown = clampf(_shown + (fade if wants() and not swapping else -fade), 0.0, 1.0)
 	modulate.a = _shown
 	visible = _shown > 0.0 and _drawn != ""
 	if not visible:

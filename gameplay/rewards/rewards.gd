@@ -1061,7 +1061,8 @@ func _drop_dust(body: Actor, position: Vector2) -> void:
 	# Its blueprints by their own chance (rolled only when one could drop: the game with no blueprint
 	# to find, as tests and bots play, rolls as before).
 	var blueprints: int = 0
-	if drops.blueprints > 0 and not pool.blueprints_unfound().is_empty() and loot.blueprints_come(drops.blueprint_chance, _key_of(body), _sim()):
+	var waiting: bool = drops.at_room_clear() and dust.waits_for(body.home_room, body.data.id)
+	if drops.blueprints > 0 and not waiting and not pool.blueprints_unfound().is_empty() and loot.blueprints_come(drops.blueprint_chance, _key_of(body), _sim()):
 		blueprints = drops.blueprints
 	if drops.at_room_clear():
 		dust.wait(body.home_room, body.data.id, amount, position, blueprints)

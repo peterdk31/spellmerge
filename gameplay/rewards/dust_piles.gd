@@ -108,6 +108,15 @@ func wait(room: int, id: StringName, amount: int, where: Vector2, blueprints: in
 	wait_blueprints.append(maxi(blueprints, 0))
 
 
+## Whether the drops of the foe `id` already wait for room `room`'s clear (a later body of it rolls
+## nothing more).
+func waits_for(room: int, id: StringName) -> bool:
+	for i in wait_rooms.size():
+		if wait_rooms[i] == room and wait_ids[i] == id:
+			return true
+	return false
+
+
 ## A body fell at `where` in room `room`: a pile waiting on that room lies there now (its last body).
 func fell_in(room: int, where: Vector2) -> void:
 	for i in wait_rooms.size():

@@ -20,7 +20,8 @@ extends Control
 ## (EMPTY_TEXT). A done act's title takes the row's own verb (`RowView.done_verb`: "Built" for a
 ## blueprint).
 ##
-## It has MOST_ROWS rows, made once; those past the place's rows are hidden (UIFocus skips them).
+## It has MOST_ROWS rows, made once; those past the place's rows are hidden (UIFocus skips them). The rows
+## that can be acted on now come first, so past MOST_ROWS what is cut off is what cannot be done yet.
 ## Smooth (docs/STYLE.md): it unrolls from its top a step a frame (OPEN_FRAMES steps of its height) as
 ## it opens and rolls up as it closes; the gold rim slides from row to row over MOVE_FRAMES frames;
 ## everything by whole pixels, one step a drawn frame (`step`, called by `panels.gd` each frame). In
@@ -177,7 +178,7 @@ func open_menu() -> bool:
 	_say(_place_name() if not _shown_rows.is_empty() else EMPTY_TEXT, false)
 	_shown_height = 0.0
 	_place_in_room()
-	_focused = maxi(_ui_focus.focus_index(index), 0)
+	_focused = -1 if _shown_rows.is_empty() else maxi(_ui_focus.focus_index(index), 0)
 	_rim_to = _row_rect(_focused)
 	_rim_from = _rim_to
 	_rim_frame = MOVE_FRAMES
@@ -263,9 +264,17 @@ func _place_name() -> String:
 func _fill() -> void:
 	var meta: RunMeta = _meta if _meta != null else RunMeta.new()
 	_shown_rows.clear()
+	# Those that can be acted on now first (in their order), then the rest: past MOST_ROWS, what can be
+	# done is never the part cut off (a table of many blueprints found).
+	var later: Array[PlaceRow] = []
 	for row: PlaceRow in _rows_of(_place):
-		if row.shown(meta):
+		if not row.shown(meta):
+			continue
+		if row.view(meta).enabled:
 			_shown_rows.append(row)
+		else:
+			later.append(row)
+	_shown_rows.append_array(later)
 	for at in MOST_ROWS:
 		_rows[at].show_view(_shown_rows[at].view(meta) if at < _shown_rows.size() else null)
 	_fill_height()
@@ -357,8 +366,12 @@ func _on_hub_meta_told(meta: RunMeta) -> void:
 	if _open:
 		_fill()
 		# A row shown where none was (a menu opened empty): focused, so A acts on it.
-		if _ui_focus != null and _ui_focus.focus_index(index) < 0 and not _shown_rows.is_empty():
-			_ui_focus.focus(index, _rows[0])
+		if _ui_focus != null and not _shown_rows.is_empty() and (_ui_focus.focus_index(index) < 0 or _ui_focus.focus_index(index) >= _shown_rows.size()):
+			# None focused, or the focused row gone (built): the nearest shown one is.
+			_ui_focus.focus(index, _rows[mini(maxi(_focused, 0), _shown_rows.size() - 1)])
+		elif _shown_rows.is_empty():
+			_focused = -1
+			_cursor.queue_redraw()
 		if _title == EMPTY_TEXT and not _shown_rows.is_empty():
 			_say(_place_name(), false)
 		queue_redraw()

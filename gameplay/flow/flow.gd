@@ -330,6 +330,9 @@ var islets: HubIslets = HubIslets.new()
 ## The hub's Armory (run loop RL8, `armory.gd`): each seat's pick of a starter build, the stands, and
 ## what a run from the stone takes along (each seat's build, never the hub's own staffs or bag).
 var armory: Armory = Armory.new()
+## The hub's bag for trying builds (`hub_bag.gd`, meta progression MP9b): every wizard in the hub lent
+## copies of every unlocked card, and of each card built at the blueprint table since the hub began.
+var hub_bag: HubBag = HubBag.new()
 ## The party's departure (`departure.gd`): to a run from the hub's stone, to the hub at the run's end.
 var departure: Departure = Departure.new()
 ## Not state (DERIVED): the HUD's cover is held black over a return to the hub after its
@@ -754,6 +757,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	# run's builds); none without one.
 	var ruled: Sim = Sim.found(self)
 	armory.begin(party, registry, mode == MODE_RUN, StarterSection.cards_of(ruled.meta_ruling) if ruled != null else 0)
+	hub_bag.begin()
 	if mode == MODE_RUN and not _biome_given:
 		room = _begin_run_of_rooms(players.size())
 		if room == null:
@@ -1387,6 +1391,8 @@ func _on_starter_pick_requested(player: int, build: StringName) -> void:
 	var loadout: PlayerLoadout = armory.worn(player, registry)
 	if wizard != null and wizard.inventory != null and loadout != null:
 		wizard.inventory.wear_loadout(loadout, registry)
+		# The build in place of all it held, the hub's lent cards too: lent again beside it.
+		_lend_hub_bag(wizard)
 
 
 ## The hub's rules count the wizards on its stone and altar (none out of the hub), light the stone
@@ -1415,12 +1421,19 @@ func _step_islets() -> void:
 
 
 ## A rank of hub entry `entry_id` was built (`meta_built`, Progression's, at the place command's tick):
-## in the hub, the Armory's ranks it gives (meta progression MP11) are worn from now on.
+## in the hub, the Armory's ranks it gives (meta progression MP11) are worn from now on, and a card's
+## blueprint built is lent to every wizard there (`HubBag`, MP9b).
 func _on_meta_built(entry_id: StringName, rank: int) -> void:
 	# A rank of the Armory's (meta progression MP11): heard in the hub's steps, as Progression applies a
 	# seat's purchase. The entry's own share of rank cards (`StarterSection.cards_at`), never the hub's
 	# whole meta: Flow knows no owner of it.
 	if mode != MODE_HUB or state != State.RUNNING or registry == null:
+		return
+	# A card's blueprint built at the table (meta progression MP9b): lent at once to every wizard in the
+	# hub, so it is tried there; a seat away (parked) is lent it as it comes back (`_add_wizard`).
+	if hub_bag.card_built(entry_id, registry, _pool()):
+		for seat in PLAYER_SLOTS:
+			HubBag.lend_card(HubBag.inventory_of(get_wizard(seat)), entry_id)
 		return
 	var entry := registry.call(&"get_resource", ContentPool.ENTRY_FOLDER, entry_id) as MetaEntry
 	if entry == null:
@@ -1828,8 +1841,23 @@ func _add_wizard(parent: Node2D, room: RoomBase, index: int, at: Vector2 = Vecto
 		wizard.position = _places.player_spawns[index]
 	# In play at once (its hurtbox registers it with Combat); in the tick's steps its node joins
 	# `parent` after them (perf plan change 4).
+	if mode == MODE_HUB:
+		# Before it enters play (out of the tree it is set up later), so it starts with them.
+		_lend_hub_bag(wizard)
 	wizard.enter_play(parent, _actor_services())
 	_wizards.append(wizard)
+
+
+## In the hub, `wizard` is lent the hub's bag beside what it holds (`HubBag.lend_to`: every card of
+## the run's pool and every card built since the hub began; meta progression MP9b).
+func _lend_hub_bag(wizard: Actor) -> void:
+	hub_bag.lend_to(HubBag.inventory_of(wizard), _pool())
+
+
+## The run's pool of the registry (`Sim.pool_of`: the save's unlocks as the run or hub began).
+func _pool() -> ContentPool:
+	var sim: Sim = Sim.found(self)
+	return sim.pool_of(registry) if sim != null else ContentPool.whole(registry)
 
 
 ## Every enemy still waiting in the queue of a fight under way starts spawning now, as if each group

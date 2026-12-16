@@ -37,6 +37,13 @@ extends ActorComponent
 ##   Caster is made with). A staff's mana is not in a loadout: every pool starts full. What a
 ##   rejoining wizard left with is set again after it is made (`staff_mana`, `set_staff_mana`: the
 ##   owner, 2026-11-19, Flow's `LeftPlayers`).
+## - **Lent cards** (meta progression MP9b: the hub's bag for trying builds, Flow's `HubBag`):
+##   `lend_cards(counts)` puts copies in the card bag that are the hub's, not its own (`lent_of`). They
+##   are played and built with as any copy, but `loadout()` never carries them: as many copies of each
+##   id as were lent are left out, off the bag first, then off its staffs' slots (the last slot first),
+##   so a run's start, a seat parked and a recording take only what it owns. A drop leaves the count
+##   lent as it was (a lent copy dropped and taken again is still lent). `give_cards` and
+##   `take_loadout` hold exactly what they are given: nothing lent.
 ## - **Counted cards** (owner, 2026-11-13): `set_cards(number, cards)` (and `set_card`, one slot)
 ##   is the builder's change to a staff's cards, with their levels by slot (`levels`; none: every card at
 ##   the first level, run loop RL6a). A card put in takes one copy of its level from the card bag, a
@@ -181,6 +188,8 @@ var _hands: Array[ItemStack] = []
 var _next_number: int = HANDS
 ## True once the card bag was given (`give_cards`), so nobody fills it again.
 var cards_given: bool = false
+## By card id, how many copies of its card bag are lent (`lend_cards`): never in its `loadout()`.
+var _lent: Dictionary[StringName, int] = {}
 ## True once its staffs and hands were given (`take_loadout`), so it takes none from the Caster.
 var _staffs_given: bool = false
 ## True once it took the body's start staffs (`setup`).
@@ -296,12 +305,22 @@ func setup(owner_actor: Actor) -> void:
 ## the hands. What passes the loadout's limits is left out.
 func loadout() -> PlayerLoadout:
 	var made := PlayerLoadout.new()
+	# The lent copies are left out (`lend_cards`): off the card bag first, what is left of them off the
+	# staffs' slots. `owed` counts what is still to leave out, by id.
+	var card_bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
+	var owed: Dictionary[StringName, int] = _lent.duplicate()
+	var kept_counts := PackedInt32Array()
+	for stack: ItemStack in _stacks(card_bag):
+		var off: int = mini(int(owed.get(stack.id, 0)), stack.count)
+		if off > 0:
+			owed[stack.id] = int(owed[stack.id]) - off
+		kept_counts.append(stack.count - off)
 	# The staffs and the hands first, so a loadout at its limit loses a stack, never a hand.
 	for stack: ItemStack in _hands:
 		if stack != null:
-			_add_to_loadout(made, stack)
+			_add_to_loadout(made, _without_owed(stack, owed))
 	for stack: ItemStack in _stacks(ItemKinds.bag_of(ItemKinds.STAFF)):
-		_add_to_loadout(made, stack)
+		_add_to_loadout(made, _without_owed(stack, owed))
 	var held: PackedInt32Array = hands()
 	for at in held.size():
 		if held[at] != NO_STAFF and made.staff_id(held[at]) == &"":
@@ -310,13 +329,31 @@ func loadout() -> PlayerLoadout:
 	# What is worn before the bags' stacks, so a loadout at its limit loses a stack, never the slots.
 	made.set_worn(_worn)
 	for bag: StringName in ItemKinds.BAGS:
-		for stack: ItemStack in _stacks(bag):
-			if stack.number == NO_STAFF:
-				made.add_stack(bag, stack.id, stack.count, stack.level)
+		var stacks: Array[ItemStack] = _stacks(bag)
+		for at in stacks.size():
+			var stack: ItemStack = stacks[at]
+			var count: int = kept_counts[at] if bag == card_bag else stack.count
+			if stack.number == NO_STAFF and count > 0:
+				made.add_stack(bag, stack.id, count, stack.level)
 	for slot in QUICK_SLOTS:
 		if _quick_ids[slot] != &"":
 			made.set_quick(slot, _quick_bags[slot], _quick_ids[slot])
 	return made
+
+
+## `stack` (a staff) as a loadout takes it: itself while no lent copy is `owed`, else a copy with the
+## owed cards' slots emptied, the last slot first, each taken off `owed`.
+static func _without_owed(stack: ItemStack, owed: Dictionary[StringName, int]) -> ItemStack:
+	var out: ItemStack = stack
+	for slot in range(stack.cards.size() - 1, -1, -1):
+		var id: StringName = stack.cards[slot]
+		if id == &"" or int(owed.get(id, 0)) <= 0:
+			continue
+		if out == stack:
+			out = stack.copy()
+		out.cards[slot] = &""
+		owed[id] = int(owed[id]) - 1
+	return out
 
 
 ## The staff `stack` written into `made`: its number, id and cards, its sigils and, when rolled, its
@@ -339,6 +376,7 @@ static func _add_to_loadout(made: PlayerLoadout, stack: ItemStack) -> void:
 ## or else in the staff bag, every pool full. A bag it has not, and a hand past HANDS, hold nothing.
 func take_loadout(loadout: PlayerLoadout, in_registry: Node) -> void:
 	cards_given = true
+	_lent.clear()
 	_staffs_given = true
 	_hands.fill(null)
 	_next_number = HANDS
@@ -583,6 +621,7 @@ func give_relics(ids: Array[StringName]) -> void:
 ## what it holds is exactly that, in the order given.
 func give_cards(counts: Dictionary) -> void:
 	cards_given = true
+	_lent.clear()
 	var bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
 	var stacks: Array[ItemStack] = _bags[bag]
 	stacks.clear()
@@ -591,6 +630,28 @@ func give_cards(counts: Dictionary) -> void:
 		if copies > 0:
 			stacks.append(ItemStack.card(StringName(str(id)), copies))
 	_say_bag(bag)
+
+
+## Lend the card bag `counts` (card id to copies, in the order given; meta progression MP9b, the hub's
+## bag for trying builds): put in beside what it holds, at the first level, and counted as lent, so its
+## `loadout()` never carries them. Told as any change of the bag.
+func lend_cards(counts: Dictionary) -> void:
+	var lent_any: bool = false
+	for id: Variant in counts:
+		var copies: int = int(counts[id])
+		if copies <= 0:
+			continue
+		var card_id := StringName(str(id))
+		_put(ItemStack.card(card_id, copies))
+		_lent[card_id] = int(_lent.get(card_id, 0)) + copies
+		lent_any = true
+	if lent_any:
+		_say_bag(ItemKinds.bag_of(ItemKinds.CARD))
+
+
+## How many copies of card `id` its card bag holds lent (`lend_cards`), 0 for none.
+func lent_of(id: StringName) -> int:
+	return int(_lent.get(id, 0))
 
 
 ## The capacity of `bag` in copies (UNLIMITED: none).

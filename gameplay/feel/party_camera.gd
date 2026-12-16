@@ -39,8 +39,9 @@ const CAMERA_MARGIN: float = 48.0
 ## a 64 px art pixel one picture pixel of the 1280 x 720 picture, a 32 px one two; it was 0.8 from
 ## 2026-11-23, 800 x 450 of the world, where one art pixel in five was left out), and the one home of
 ## the number: the split's views rest at it too (`SplitCamera.SPLIT_ZOOM`), so nothing changes size
-## as the screen splits or merges. It still zooms out to hold this machine's wizards, down to
-## MIN_ZOOM, before the screen splits. A room smaller than the picture is seen closer, never past its
+## as the screen splits or merges. It zooms out to hold this machine's wizards, down to
+## MIN_ZOOM; the screen splits well before that (`SplitCamera.SPLIT_FIT`, 0.8), so MIN_ZOOM is
+## reached only where nothing splits (a lone seat's body and its puppet, `pull_zoom`). A room smaller than the picture is seen closer, never past its
 ## edge (`_min_zoom`). Every zoom and margin here is at PictureGrid.SIZE: a picture
 ## `PictureGrid.scale_of` times bigger draws the camera that many times the zoom (`_grid`), the same
 ## world, finer.

@@ -127,7 +127,7 @@ One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_d
 
 ### The split screen
 
-`split_camera.gd` works the views out (Voronoi cells, `voronoi_cells.gd`), `split_screen.gd` draws them, after the party camera (`party_camera.gd`). One picture while everyone fits; only this machine's seats (`Frames.seats_here`); wizards only move a view; cells never jump. Readers take views as `ScreenViews`. A far move's short fade (Flow's `MoveFade`, heard as `view_fade_told`) is drawn by `view_fades.gd`: the one picture darkened by the darkest of this machine's seats, or, split, each view's cell by its own seats' (`SplitScreen.seat_darkness`, `split_cell.gdshader`'s `darkness`), eased.
+`split_camera.gd` works the views out (Voronoi cells, `voronoi_cells.gd`), `split_screen.gd` draws them, after the party camera (`party_camera.gd`). One picture while everyone fits at `SplitCamera.SPLIT_FIT` (0.8: two wizards about 704 px of the world apart side by side, 354 one above the other, split; they merge again with `MERGE_ROOM` to spare; the party camera's `MIN_ZOOM` 0.5 is no longer the split's); only this machine's seats (`Frames.seats_here`); wizards only move a view; cells never jump. Readers take views as `ScreenViews`. A far move's short fade (Flow's `MoveFade`, heard as `view_fade_told`) is drawn by `view_fades.gd`: the one picture darkened by the darkest of this machine's seats, or, split, each view's cell by its own seats' (`SplitScreen.seat_darkness`, `split_cell.gdshader`'s `darkness`), eased.
 
 ### Work only on change
 

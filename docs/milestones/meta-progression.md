@@ -519,6 +519,8 @@ One PR a step, one session each, each with its tests; in order unless "In parall
 | MP15 | **Deeds' first set and the bots:** the five deeds as data; the bots spend at the hub between runs in `tests/bots/playtest.gd` (a long bench of 30 runs from a new save printing Runedust taken, blueprints found, ranks bought and clear times, under the shared bench lock): the 30-run pace measured | content/meta, content/spells and content/relics (deed rules), bench/bots, tests/bots | MP10 to MP14 | — |
 | MP16 | **The owner's playtest:** a fresh save, five runs; the numbers tuned from it and MP15's bench | content/meta, content/perks, content/pacts, content/rewards (numbers) | MP15 | — |
 
+**Left for MP14** (MP3b, the orchestrator's word of 2026-12-16): Flow and the party map read their run-stat rows (`map_reveal`, `secret_sense`, `fountain_pool`, and the Pathfinder rows) from `run_stats_ruled` alone; MP14 makes them also read the meta's, `StatsSection.changes_of(sim.meta_ruling)`, as a run of rooms begins (never the hub), as Rewards does. The meta never travels in `run_stats_ruled`.
+
 ## Tests (first version)
 
 - **MP1:** a new save's meta empty; a pre-MP1 save reads with its flags and stats and an empty meta, no grant; unknown ids kept and ignored; changes add, never overwrite.

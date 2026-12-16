@@ -70,10 +70,10 @@ extends Node
 ##   own feet are in it draws DRAW_RATE health a second from it until they are whole or it runs dry
 ##   (`fountain_changed`). The pool counts what was asked of Combat (`health_gift_requested`), which
 ##   heals it as asked.
-## - **Run stats** (`RunStats`): the meta's changes first (meta progression MP3b: `StatEffect`s, the
-##   `stats` section of the run's ruling, `Sim.meta_ruling`, taken at the run's start), then the run's
-##   own, which come with `run_stats_ruled` (the Run area's, as a run of rooms begins); a player's are
-##   those, then their relics' (those its
+## - **Run stats** (`RunStats`): as a run of rooms begins (`run_stats_ruled`, the Run area's), the
+##   meta's changes (meta progression MP3b: `StatEffect`s, the `stats` section of the run's ruling,
+##   `Sim.meta_ruling`; a run's alone, never the hub's: the orchestrator, 2026-12-16), then the run's
+##   own; a player's are those, then their relics' (those its
 ##   wizard wears, `RelicBase`: a relic carried and not worn does nothing). Read by name: `stat_of`. Each seat's are told to the view
 ##   (`run_stats_told`) as they may change and after a restore (a relic taken will tell them
 ##   when relics come, M3).
@@ -305,7 +305,6 @@ func begin_run() -> void:
 	_clear_rooms()
 	_unlay_rewards()
 	SimFresh.renew(self)
-	_run_changes = _meta_changes()
 	for seat in SEATS:
 		_say_waiting(seat)
 		_say_shelf_near(seat)
@@ -1130,12 +1129,12 @@ func _key_of(body: Actor) -> int:
 
 
 ## The meta's changes of the run stats (the run's ruling's `stats` section, worked out at its start):
-## a copy.
+## a copy. Taken only as a run of rooms begins, so the hub never has them (boons are a run's).
 func _meta_changes() -> Array[StatChange]:
 	return StatsSection.changes_of(_sim().meta_ruling).duplicate()
 
 
-## The run's own changes of the run stats (the Run area's, as a run of rooms begins), after the meta's.
+## A run of rooms begins: the meta's changes of the run stats, then the run's own (the Run area's).
 func _on_run_stats_ruled(changes: Array[StatChange]) -> void:
 	_run_changes = _meta_changes() + changes
 	for seat in SEATS:

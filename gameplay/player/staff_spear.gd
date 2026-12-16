@@ -1,0 +1,90 @@
+class_name StaffSpear
+extends StaffForm
+## The spear a javelin's staff turns into (its `form` pose channel, `staff_form` "spear"): a node
+## drawn over a staff's sprite by its own shader (`SHADER`), a square EXTENT pixels each way round
+## the grip at size 1, grown with the spear so it is never cut off. A leaf-shaped blade grows out of
+## the staff's tip on a collar bound in its infusions' colours (the player's with none). Its shape
+## (`BLADE_*`) is here, handed to its shader, so where it strikes (`contact`) and what is drawn are
+## one.
+
+const SHADER: Shader = preload("res://core/projectiles/staff_spear.gdshader")
+## The square it is drawn in, each way round the grip at size 1: the staff's tip as stretched by a
+## lunge, the blade and its light.
+const EXTENT: float = 48.0
+## The blade at size 1, in world units: its length past the tip, its widest half-width and where
+## along it that is (a share of its length), and the collar's length back from the tip and
+## half-width. A long, narrow leaf: it reads as a spear's head at a glance, and its point is a
+## clear point to strike with.
+const BLADE_LONG: float = 10.0
+const BLADE_HALF_WIDE: float = 2.5
+const BLADE_WIDEST: float = 0.3
+const COLLAR_LONG: float = 2.5
+const COLLAR_HALF_WIDE: float = 1.5
+## How fast it forms with its channel: whole at 0.8 of the way (the shader's `grow`), so the blade is
+## all there for the last of the wind-up.
+const GROW_RATE: float = 1.25
+## The most infusions its collar shows (its shader's `spear_infusions[2]`).
+const INFUSIONS_MOST: int = 2
+
+## The size its square was last drawn for: drawn again when it changes.
+var _extent: float = 1.0
+
+
+func _init() -> void:
+	name = "Spear"
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var made := ShaderMaterial.new()
+	made.shader = SHADER
+	made.set_shader_parameter(&"blade_long", BLADE_LONG)
+	made.set_shader_parameter(&"blade_half_wide", BLADE_HALF_WIDE)
+	made.set_shader_parameter(&"blade_widest", BLADE_WIDEST)
+	made.set_shader_parameter(&"collar_long", COLLAR_LONG)
+	made.set_shader_parameter(&"collar_half_wide", COLLAR_HALF_WIDE)
+	material = made
+	visible = false
+
+
+## The square its shader draws in, round the grip: EXTENT each way times its size.
+func _draw() -> void:
+	var extent: float = EXTENT * _extent
+	draw_rect(Rect2(-Vector2.ONE * extent, Vector2.ONE * extent * 2.0), Color.WHITE)
+
+
+## The size its square is drawn for (1 until it is shown bigger).
+func extent() -> float:
+	return _extent
+
+
+func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash: float, colour: Color, glow: float, infusions: PackedColorArray) -> void:
+	visible = amount > 0.0
+	if amount <= 0.0:
+		return
+	if size != _extent:
+		_extent = size
+		queue_redraw()
+	position = sprite.position
+	rotation = sprite.rotation
+	var shown := material as ShaderMaterial
+	shown.set_shader_parameter(&"spear", amount)
+	shown.set_shader_parameter(&"spear_size", size)
+	shown.set_shader_parameter(&"spear_dir", tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT)
+	shown.set_shader_parameter(&"spear_reach", tip.length())
+	shown.set_shader_parameter(&"glow_color", colour)
+	shown.set_shader_parameter(&"spear_glow", glow)
+	shown.set_shader_parameter(&"spear_infusions", infusions)
+	shown.set_shader_parameter(&"spear_infusion_count", mini(infusions.size(), INFUSIONS_MOST))
+
+
+func fade(amount: float) -> void:
+	visible = amount > 0.0
+	(material as ShaderMaterial).set_shader_parameter(&"spear", amount)
+
+
+## The drawn point that strikes from the grip, for the drawn tip `tip` (from the grip, as stretched)
+## and the spear `made` (x how far the staff is one, y its size): the blade's point, as far past the
+## tip as the blade has grown.
+static func contact(tip: Vector2, made: Vector2) -> Vector2:
+	if made.x <= 0.0:
+		return tip
+	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
+	return tip + dir * BLADE_LONG * made.y * clampf(made.x * GROW_RATE, 0.0, 1.0)

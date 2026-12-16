@@ -184,7 +184,7 @@ func _shown() -> Array:
 	var dir: Vector2 = _look.pose_dir()
 	shown.append([dir, _look.pose_turn() if not dir.is_zero_approx() else 0.0])
 	var poses: StaffPoses = _arena.spells.view.poses
-	shown.append([poses.staff_hammer(_body.id), poses.staff_land(_body.id), poses.staff_glow(_body.id)])
+	shown.append([poses.staff_form(_body.id), poses.staff_land(_body.id), poses.staff_glow(_body.id)])
 	return shown
 
 

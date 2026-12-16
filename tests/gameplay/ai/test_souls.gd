@@ -844,7 +844,7 @@ func test_a_souls_slam_shows_its_hammer_and_its_swing_sweeps() -> void:
 		for soul in _souls():
 			var look := soul.get_node(^"Look") as SoulLook
 			look.step(STEP)
-			if look.hammer.visible and not look.pose_dir().is_zero_approx() and look.shown_poses().staff_land(soul.id) > 0.0:
+			if look.forms.shown() is StaffHammer and look.forms.shown().visible and not look.pose_dir().is_zero_approx() and look.shown_poses().staff_land(soul.id) > 0.0:
 				hammered[soul.id] = true
 	var souls_slammed: int = 0
 	for soul in _souls():

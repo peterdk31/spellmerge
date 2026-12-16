@@ -1,15 +1,12 @@
 class_name StaffHammer
-extends Node2D
-## The hammer a slam's staff turns into (its `hammer` pose channel): a node drawn over a staff's
+extends StaffForm
+## The hammer a slam's staff turns into (its `form` pose channel, `staff_form` "hammer"): a node drawn over a staff's
 ## sprite by its own shader (`StaffLook.HAMMER_SHADER`), a square `StaffLook.HAMMER_EXTENT` pixels
 ## each way round the grip at size 1, grown with the hammer so it is never cut off. Whoever draws a
-## staff makes one and shows it each step (`show_on`): the wizard's look (`StaffLook`) and the
-## stand-in of a slam no staff holds (Feel's `stand_ins.gd`), so the two are one hammer. Its shape
+## staff shows it each step through its `StaffForms` (`show_on`): the wizard's look (`StaffLook`), a
+## soul's and the stand-in of a slam no staff holds (Feel's `stand_ins.gd`), so they are one hammer. Its shape
 ## (`bottom`, `down`, `contact`) is here too, handed to its shader, so where it lands and what is
 ## drawn are one.
-
-## View as a whole: the state walk never enters it (core/sim/README.md).
-const VIEW_ONLY: bool = true
 
 ## The size its square was last drawn for: drawn again when it changes.
 var _extent: float = 1.0
@@ -31,6 +28,12 @@ func _init() -> void:
 func _draw() -> void:
 	var extent: float = StaffLook.HAMMER_EXTENT * _extent
 	draw_rect(Rect2(-Vector2.ONE * extent, Vector2.ONE * extent * 2.0), Color.WHITE)
+
+
+## Shows it `amount` of the way formed where it was last shown.
+func fade(amount: float) -> void:
+	visible = amount > 0.0
+	(material as ShaderMaterial).set_shader_parameter(&"hammer", amount)
 
 
 ## The size its square is drawn for (1 until it is shown bigger).

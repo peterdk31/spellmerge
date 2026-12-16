@@ -105,6 +105,7 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
 const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
+const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const PortalLookScript := preload("res://gameplay/feel/portal_look.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const MarksScript := preload("res://gameplay/feel/marks.gd")
@@ -588,6 +589,9 @@ var _stand_ins: StandInsScript = null
 var _pulse_rings: PulseRingsScript = PulseRingsScript.new()
 ## No rings: what the rings' look is stepped with while Feel has no spell runtime.
 var _no_rings: PulseView = PulseView.new()
+## The lobs in the air (`lob_looks.gd`, the Lob card): each ball up its arc, its shadow and where it
+## lands, every frame, from one typed read of them (`SpellsView.lobs`, a `LobView`).
+var _lob_looks: LobLooksScript = null
 ## The open portals' gates (`PortalLookScript`), drawn every frame from one typed read of them
 ## (`SpellsView.portals`, a `PortalView`).
 var _portal_look: PortalLookScript = null
@@ -1104,6 +1108,8 @@ func _ready() -> void:
 	add_child(_stand_ins)
 	_portal_look = PortalLookScript.new()
 	add_child(_portal_look)
+	_lob_looks = LobLooksScript.new()
+	add_child(_lob_looks)
 	# First of the parts that hear `room_built`: a new world drops the last one's waiting looks first.
 	_laid_looks = LaidLooksScript.new()
 	_laid_looks.name = "LaidLooks"
@@ -1636,6 +1642,8 @@ func step(real_delta: float) -> void:
 		_stand_ins.step(seen.stand_ins() if seen != null else null, _actor_table(), real_delta)
 	if _spectacle.motes_on():
 		_pulse_rings.step(seen.pulses() if seen != null else _no_rings, real_delta, _job_beams._swing_ramp, _spectacle.births)
+	if _lob_looks != null:
+		_lob_looks.step(seen.lobs() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null)
 	if _portal_look != null:
 		_job_view._step_portals()
 	_job_statuses._status_motes(real_delta)
@@ -1864,6 +1872,11 @@ func swing_trails() -> SwingTrailsScript:
 ## The stand-ins of swings and slams no staff holds (for tests).
 func stand_ins() -> StandInsScript:
 	return _stand_ins
+
+
+## The lobs' look (tests).
+func lob_looks() -> LobLooksScript:
+	return _lob_looks
 
 
 ## The flash kind `id` (content/flashes), or null.

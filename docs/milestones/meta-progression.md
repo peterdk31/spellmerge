@@ -164,7 +164,7 @@ Every kind of unlock is new data in a new folder; nothing central is edited to a
 
 | Field | Meaning |
 | --- | --- |
-| `id`, `display_name`, `description`, `icon` | as a card's; the text says the effect plainly ("+5% most health a rank") |
+| `id`, `display_name`, `description`, `icon` | as a card's; the text says the effect plainly ("+10% most health a rank") |
 | `place` | the hub place that offers it: `runekeeper`, `armory`, or a folk's place (`FolkBase.place`: `blueprint_table`, `tome`, `pact_stone`, `perk_satchel`, `codex`). The known places are those two and every folk's; a new place comes with its folk's folder |
 | `ranks` | how many times it can be built (1 for most; 3 for a tome stat) |
 | `costs` | the Runedust each rank costs, in order (`costs.size() == ranks`; empty: free, for a deed's entry) |

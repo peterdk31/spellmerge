@@ -23,6 +23,10 @@ extends Resource
 
 ## One, in basis points.
 const BP: int = 10000
+## The kind of a reward choice that is a shrine's pile of Runedust (meta progression MP5c: the Rune
+## Hollow's pick, beside its power rewards; no item: taken, it is the save's, `dust_taken`). Its count
+## is the pile before the seat's streak; the Rewards area's view and the HUD's reward card read it.
+const PILE_KIND: StringName = &"runedust"
 ## The seats there are (`party_bp` takes 1 to SEATS).
 const SEATS: int = 4
 

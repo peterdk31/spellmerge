@@ -179,18 +179,20 @@ const PINNED_CRYPT: Array[StringName] = [
 ## keep their maps. Made from the crypt's templates of PINNED_CRYPT alone (`_pinned_crypt`), so a crypt
 ## room added later changes none of them. Pinned again by open-world OW2 (decision 10: 20 to 28 rooms,
 ## 5 fights on the way, the off-way kinds, the styles' shorter ways), whose rules make new maps of
-## every seed; again 2026-12-15 (the boss's hall's three doorways, the world's main joins leaving it).
+## every seed; again 2026-12-15 (the boss's hall's three doorways, the world's main joins leaving it);
+## again 2026-12-16 (meta progression MP5c: the Rune Hollow's line in the kind table, one to three a
+## biome in arena 10's and 15's templates).
 const CRYPT_HASHES: PackedStringArray = [
-	"3fb0384c7fa1ac0f056c67d23fbe4a40",
-	"10ff4dbea8d676dc135a98ccf28a1cd4",
-	"d391158fa6d54dfd0835b0b3ca023139",
-	"8db94119c3a8ec96d43176baec0c754b",
-	"b3bcb653633cc4590a3d0d124b9af1db",
-	"2f021a12ca36f492bcdb9635989475b1",
-	"35eafd0a72553f74062aba2f37e7912e",
-	"4e1c245288d31bb475ac1c805720f046",
-	"8de71720e80610aec0d428bc32a1eacc",
-	"e3c955f30884a2bf16077a0a17304c76",
+	"954e37d69f78edbe115d3381cb03f426",
+	"6fec7b75dafa48f94ee0f2720bcf1bb2",
+	"83053e8f8c6e8dce27a477a9b2b3133a",
+	"132995bf110e75cd16ace3487bf11085",
+	"b6879eee2b32638fff2ddc288eee9b53",
+	"a2e4c6cf7363148b5a04f5beade66c93",
+	"7589be8b1d6cad2960efb536fb8888e3",
+	"0468330b98d205f81a11ee0fdf90c8ca",
+	"360bd44dd37cfbc6f7768d27da8a987a",
+	"953078ba205f6589596bbc8159e42708",
 ]
 ## The cellar's (MadeUpBiome.run()), likewise.
 const CELLAR_HASHES: PackedStringArray = [
@@ -627,10 +629,11 @@ func test_a_challenge_room_takes_its_slot_before_the_treasure_rooms() -> void:
 	# its fifth fight on the way.
 	rules.rooms_min = 9
 	rules.rooms_max = 13
-	# The puzzle rooms (open-world OW6) came after those short slots: left out here.
+	# The puzzle rooms (open-world OW6) and the Rune Hollows (meta progression MP5c) came after those
+	# short slots: left out here.
 	var kinds: Array[KindRule] = []
 	for rule: KindRule in rules.kinds:
-		if rule.kind != &"puzzle":
+		if rule.kind != &"puzzle" and rule.kind != &"rune_hollow":
 			kinds.append(rule)
 	rules.kinds = kinds
 	var chance_rooms: int = 0
@@ -1338,8 +1341,8 @@ func test_the_crypt_s_big_maps_keep_their_kinds_off_the_way() -> void:
 	for rule: KindRule in rules.kinds:
 		if rule.off_way:
 			off_way[rule.kind] = rule.off_way_least
-	check_equal(off_way.keys().size(), 5, "the crypt's off-way kinds: %s" % [off_way.keys()])
-	for kind: StringName in [&"treasure", &"spellmerger", &"shop", &"challenge", &"puzzle"]:
+	check_equal(off_way.keys().size(), 6, "the crypt's off-way kinds: %s" % [off_way.keys()])
+	for kind: StringName in [&"treasure", &"spellmerger", &"shop", &"challenge", &"puzzle", &"rune_hollow"]:
 		check(off_way.has(kind), "%s stands off the way (the owner's answer 10; a puzzle room, the owner, 2026-12-10)" % kind)
 	check_equal(rules.off_way_loot, 1.5, "a side fight's loot: 1.5x the cards (the owner's answer 10)")
 	var counts: Dictionary = {}
@@ -1429,7 +1432,8 @@ func test_the_validator_asks_only_what_repeats_need() -> void:
 	var crypt := (registry.get_resource(&"runs", &"crypt") as RunDefinition).copied()
 	var all: RunContent = registry.run_content()
 	var shapes: Dictionary = registry.piece_shapes(&"crypt")
-	var kept: Array[StringName] = [&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_05"]
+	# Arena 10 hosts the Rune Hollow too (meta progression MP5c), a required kind.
+	var kept: Array[StringName] = [&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_05", &"arena_10"]
 	var rooms: Array[Resource] = []
 	var hosts: int = 0
 	for room: RoomBase in all.rooms:

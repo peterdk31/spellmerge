@@ -96,6 +96,13 @@ const LAYOUT_META: StringName = &"room_kind"
 ## RL3b): a treasure room's `treasure`, the boss's `boss`, ... Empty: its clear rewards nobody (the
 ## start room, a shop, an ordinary fight, whose foes' drops are its reward).
 @export var rewards: StringName = &""
+## The Runedust a cleared room of the kind offers each seat at its rune shrine, beside two power
+## rewards from its `rewards` table (meta progression MP5c, docs/milestones/meta-progression.md, "Where
+## it comes from", 1: the Rune Hollow's 20), in the first biome of the world: grown by
+## `MetaRules.dust_per_biome_bp` for each biome deeper, then scaled as every shrine's pile is
+## (`MetaRules.shrine_pile`: the Rewards area's `RuneShrines.pile_for`, then the seat's streak as it is
+## shown and taken). 0: no shrine, a chest as before.
+@export_range(0, 1000) var dust: int = 0
 ## What a room of the kind holds besides its fill (open-world OW11, the owner, 2026-12-11: the rest
 ## room's campfire, a fountain's pool), each one of `SPECIAL_FILLS`, laid as in a room of that fill (its
 ## template's zones: `SpecialPlaces`) and kept by the Rewards area as any such room's. Its own
@@ -227,6 +234,10 @@ func problems() -> PackedStringArray:
 			found.append("%s: holds '%s', none of %s." % [id, held, SPECIAL_FILLS])
 		elif held == fill or holds.count(held) > 1:
 			found.append("%s: holds '%s' twice (its fill, or listed again)." % [id, held])
+	if dust < 0:
+		found.append("%s: dust %d is below 0." % [id, dust])
+	elif dust > 0 and rewards == &"":
+		found.append("%s: a shrine of dust names no rewards table for its power picks (rewards)." % id)
 	if has_special(FILL_SHOP) and shelf == &"":
 		found.append("%s: a shop names no shelf table (shelf)." % id)
 	if (fill == FILL_PUZZLE) != (ends == END_SOLVED):

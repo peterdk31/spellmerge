@@ -511,6 +511,42 @@ func test_a_challenge_rooms_elites_stand_with_more_health_a_card_more_and_an_out
 	check_equal(due.back(), [EAST, &"challenge"], "the bigger reward of the challenge's own table")
 
 
+## The Rune Hollow (meta progression MP5c): a sealed elite trial behind a gather door; cleared, Flow
+## tells its kind's pile and its biome's depth in the world (`room_dust_due`) just before its rewards
+## from its own table, and the Rewards area stands its shrine with the seat's pick of two power rewards
+## and a pile of Runedust (alone: 20 × 2).
+func test_a_rune_hollow_seals_its_elites_and_clears_to_its_shrine() -> void:
+	var dust: Array = []
+	var told: Callable = func(room: int, pile: int, deeper: int) -> void: dust.append([room, pile, deeper, due.size()])
+	events.room_dust_due.connect(told)
+	var map: BiomeMap = _start(1, &"fight", &"rune_hollow", [], [SPITTER, IMP], [&"faster", &"bigger"])
+	_ticks(1)
+	check(not flow.gates.is_open(EAST), "a Rune Hollow is behind a gather door")
+	_put(0, _on_bridge(map, RoomSocket.Facing.EAST, 48.0))
+	_ticks(1 + MoveFade.STEPS)
+	check(flow.gates.is_open(EAST) and flow.life.has(EAST, RoomLife.SEALED), "every standing wizard at it: it opens and seals")
+	flow.stand_all_now()
+	var elites: int = 0
+	for enemy: Node in flow.get(&"_enemies"):
+		var body := enemy as Actor
+		if body != null and body.room == EAST and body.is_elite():
+			elites += 1
+	check_equal(elites, 2, "its foes are elites")
+	_beat(EAST)
+	_ticks(2)
+	events.room_dust_due.disconnect(told)
+	check_equal(dust, [[EAST, 20, 0, 0]], "its pile told (the kind's 20, the first biome), before its rewards")
+	check_equal(due.back(), [EAST, &"rune_hollow"], "its rewards from its own table")
+	var shrines: RuneShrines = rewards.get(&"shrines") as RuneShrines
+	check(shrines.rooms.has(EAST), "its shrine stands")
+	var mine: Array = rewards.call(&"waiting_of", 0)
+	check(mine.size() == 1 and bool((mine[0] as Dictionary)["lying"]), "the seat's pick lies at it")
+	if mine.size() == 1:
+		var choices: Array = (mine[0] as Dictionary)["choices"]
+		check_equal(choices.size(), 3, "two power rewards and a pile")
+		check_equal([choices[2]["kind"], choices[2]["count"]], [MetaRules.PILE_KIND, 40], "the pile: 20, × 2 alone")
+
+
 ## The owner's answers on #888: a secret room's symbol shows once it is found (its rock broken). Flow
 ## tells the view the rooms opened (`rooms_opened`, its `LockDoors.opened`): shut as the biome starts, as the
 ## door opens, `again` after a restore, empty as the biome goes.

@@ -175,6 +175,7 @@ func test_the_start_biome_is_the_map_a_run_of_one_biome_made() -> void:
 
 
 func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
+	var first_tries: int = 0
 	for seed_value in 4:
 		var world: WorldMap = _world(_holding(3), seed_value)
 		check(world.is_made(), "seed %d: the world is made" % seed_value)
@@ -195,9 +196,15 @@ func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 		var deeper: RunDefinition = _holding(3)
 		deeper.biomes[1].elite_chance = 0.9
 		check(_world(deeper, seed_value).biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before when the Deep Vaults change" % seed_value)
-		# A world holding fewer biomes makes the ones it holds as before.
-		var fewer: WorldMap = _world(_holding(2), seed_value)
-		check(fewer.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Deep Vaults' map is the same in a world of two" % seed_value)
+		# A world holding fewer biomes makes the ones it holds as before, when the world of three found
+		# its places at the first try: a later try makes a biome that found no place afresh
+		# (`WorldGenerator`), and which one may differ with a biome more to place (seed 0 since the
+		# Rune Hollow's line, meta progression MP5c).
+		if world.tries == 1:
+			var fewer: WorldMap = _world(_holding(2), seed_value)
+			check(fewer.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Deep Vaults' map is the same in a world of two" % seed_value)
+			first_tries += 1
+	check(first_tries > 0, "a world of three made at its first try among the seeds, to compare (%d)" % first_tries)
 
 
 func test_the_same_seed_is_the_same_world() -> void:

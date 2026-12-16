@@ -544,3 +544,21 @@ func test_the_prompts_run_along_the_bottom_and_a_quarter_still_fits() -> void:
 			menu.close_menu()
 			_settle(menu)
 	UiText.apply(TextSize.NORMAL)
+
+
+## A rune shrine's pile of Runedust (meta progression MP5c) is no item: its card shows Runedust's own
+## icon, its name and words as Rewards says them, and the item card under it the same.
+func test_a_shrine_s_pile_shows_runedust_s_icon() -> void:
+	var card := RewardCardScript.new()
+	root.add_child(card)
+	own(card)
+	var view: Dictionary = {"kind": MetaRules.PILE_KIND, "id": MetaRules.PILE_KIND, "count": 25, "level": 1, "name": "25 Runedust", "icon": null, "description": "Kept for the hub.", "tier": LootTier.COMMON}
+	card.show_choice(view)
+	check(card.choice.get("icon") is Texture2D, "the pile's card has Runedust's icon")
+	check(view.get("icon") == null, "the view handed in is left as it was")
+	check_equal(card.choice["name"], "25 Runedust", "its name as said")
+	var plain := RewardCardScript.new()
+	root.add_child(plain)
+	own(plain)
+	plain.show_choice({"kind": ItemKinds.COIN, "id": &"coin", "count": 20, "name": "Coin", "icon": null, "description": "", "tier": LootTier.COMMON})
+	check(plain.choice.get("icon") == null, "another choice with no icon gets none of Runedust's")

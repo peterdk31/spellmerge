@@ -27,6 +27,7 @@ const SPACE: float = 3.0
 ## How far the focused card stands up (whole pixels; the menu raises it one a frame).
 const LIFT: int = 3
 
+const RunedustLook := preload("res://hud/widgets/runedust_look.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const BODY: Color = Color("#2b2840")
 const RIM: Color = Color("#4a4663")
@@ -53,6 +54,10 @@ func _ready() -> void:
 ## Show `view`, one choice of an offer.
 func show_choice(view: Dictionary) -> void:
 	choice = view
+	if choice.get("icon") == null and RunedustLook.icon_of(StringName(choice.get("kind", &""))) != null:
+		# A rune shrine's pile of Runedust (MP5c) is no item: its icon is the HUD's own.
+		choice = view.duplicate()
+		choice["icon"] = RunedustLook.icon_of(StringName(view.get("kind", &"")))
 	_tier_text = LootTier.name_of(_tier()).to_upper() if _tier() > LootTier.COMMON else ""
 	queue_redraw()
 

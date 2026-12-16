@@ -178,6 +178,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GroundItemsScript := preload("res://gameplay/feel/ground_items.gd")
 const CoinsScript := preload("res://gameplay/feel/coins.gd")
 const DustPilesScript := preload("res://gameplay/feel/dust_piles.gd")
+const RuneShrinesScript := preload("res://gameplay/feel/rune_shrines.gd")
 const SpecialRoomLooksScript := preload("res://gameplay/feel/special_room_looks.gd")
 const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
 const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
@@ -725,6 +726,8 @@ var _ground_items: GroundItemsScript = null
 var _coins: CoinsScript = null
 ## The piles of Runedust on the floor (`dust_piles.gd`, meta progression MP5b).
 var _dust_piles: DustPilesScript = null
+## The Rune Hollows' shrines (`rune_shrines.gd`, meta progression MP5c).
+var _rune_shrines: RuneShrinesScript = null
 ## The shops' shelves, the fountains' pools and the keys on the floor (`special_room_looks.gd`,
 ## connected biomes CB11).
 var _special_rooms: SpecialRoomLooksScript = null
@@ -1306,6 +1309,10 @@ func _ready() -> void:
 	_dust_piles.name = "DustPiles"
 	add_child(_dust_piles)
 	_dust_piles.bind(events)
+	_rune_shrines = RuneShrinesScript.new()
+	_rune_shrines.name = "RuneShrines"
+	add_child(_rune_shrines)
+	_rune_shrines.bind(events)
 	_special_rooms = SpecialRoomLooksScript.new()
 	_special_rooms.name = "SpecialRoomLooks"
 	add_child(_special_rooms)
@@ -1888,6 +1895,11 @@ func coins() -> CoinsScript:
 ## The piles of Runedust on the floor's look (for tests).
 func dust_piles() -> DustPilesScript:
 	return _dust_piles
+
+
+## The Rune Hollows' shrines' look (for tests).
+func rune_shrines() -> RuneShrinesScript:
+	return _rune_shrines
 
 
 ## Card `id`'s icon, from Spells (null without it): the merge look's (`special_room_looks.gd`).

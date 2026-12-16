@@ -816,6 +816,12 @@ signal room_cleared(room_id: StringName, room: int)
 ## pixels, on clear ground apart from the room's things; the owner's ask of 2026-11-19: a reward is
 ## an item in the room, opened with A at it). Heard by rewards.
 signal room_rewards_due(room: int, table: StringName, spots: PackedVector2Array)
+## Sender: flow (meta progression MP5c, the Rune Hollow). The biome's room `room`, just cleared, is of
+## a kind whose rune shrine offers each seat a pile of Runedust beside its power rewards: `dust` its
+## kind's pile (`RoomKind.dust`), `deeper` how many biomes deeper in the world its biome is than the
+## start biome (its world depth: 0 the first). Sent right before its `room_rewards_due`, once a room.
+## Heard by rewards, which grows and scales the pile (`MetaRules`) and stands the shrine.
+signal room_dust_due(room: int, dust: int, deeper: int)
 ## Sender: flow (connected biomes CB11, decisions 19 and 20). The biome's room `room` of a special
 ## fill (`RoomKind.FILL_SHOP`, `FILL_FOUNTAIN`, `FILL_MERGER`), or whose kind holds one (`RoomKind.holds`:
 ## the rest room's campfire, open-world OW11), was entered for the first time: `fill` which, `table` the shop's
@@ -1128,11 +1134,11 @@ signal deed_done(deed_id: StringName)
 ## deeds, as the next run's start renews it. For the view only. Heard by the HUD (the end panels' meta
 ## line).
 signal meta_told(runedust: int, deeds: Array[StringName], finds: Array[StringName])
-## Sender: rewards (meta progression MP5b, "The currency: Runedust, a choice"). Seat `seat` took a pile
-## of `amount` Runedust lying in the run (a boss's, a mini boss's or an elite's drop): first come, the
-## party's. In the tick's steps. Heard by progression, which counts it for the run and tells the save
+## Sender: rewards (meta progression MP5b, "The currency: Runedust, a choice"). Seat `player` took a pile
+## of `amount` Runedust in the run: a pile lying (a boss's, a mini boss's or an elite's drop: first come,
+## the party's) or its own pick at a rune shrine (MP5c, the Rune Hollow). In the tick's steps. Heard by progression, which counts it for the run and tells the save
 ## keeper (`currency_changed`), unless the run is a dev run.
-signal dust_taken(seat: int, amount: int)
+signal dust_taken(player: int, amount: int)
 ## Sender: progression (meta progression MP5b; the orchestrator's decision of 2026-12-16). The run of
 ## rooms is a dev run from now on (a dev command since the hub's landing: told as the run begins, or at
 ## the command's tick in the run): it offers no Runedust. In the tick's steps. Heard by rewards, which
@@ -1143,6 +1149,12 @@ signal dev_run_marked()
 ## snapshot is restored, said again for every pile (and gone for those no longer lying). Heard by feel
 ## (the piles' look).
 signal dust_pile_changed(pile: int, at: Vector2, amount: int, lying: bool)
+## Sender: rewards (meta progression MP5c, the Rune Hollow). The rune shrine of the cleared room `room`
+## stands at `at` (`shown`), `waiting` a bit for each seat whose own pick still lies at it (0: every
+## pick there taken, a spent shrine), or is gone (`shown` false: its world went). Said again as a pick
+## is taken and after a snapshot is restored (gone for every shrine no longer standing). For the view
+## only. Heard by feel (the shrine's look).
+signal rune_shrine_changed(room: int, at: Vector2, waiting: int, shown: bool)
 ## Sender: flow (docs/milestones/run-loop.md, RL3a). The biome's fight room `room` began its fight
 ## (it sealed and woke its foes; once a room), with the seats whose wizards stood or lay down in it
 ## then (`seats`, rising). Heard by rewards, which keeps the room's card budget from it, frozen then.

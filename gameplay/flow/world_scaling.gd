@@ -50,6 +50,12 @@ func lift(biome: int, scale: float) -> void:
 	scales[biome] = maxf(scale, 1.0)
 
 
+## Biome `biome`'s depth in the world: its main joins from the start biome (0: the start biome, a
+## biome of no world, or a pocket world past the biomes counted).
+func depth_of(biome: int) -> int:
+	return depths[biome] if biome >= 0 and biome < depths.size() else 0
+
+
 ## The scale biome `biome`'s fights are multiplied by: fixed at its first entry, else 1.
 func scale_of(biome: int) -> float:
 	if biome < 0 or biome >= scales.size() or scales[biome] <= 0.0:

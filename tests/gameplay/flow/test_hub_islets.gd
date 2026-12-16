@@ -197,6 +197,19 @@ func test_a_raised_islet_stands_up_at_the_landing_walked_from_the_circle() -> vo
 	check_equal(near.back(), [0, WRIGHT.place], "the seat at the place is told it is at the blueprint table")
 
 
+func test_a_raised_islet_s_folk_place_with_rows_is_told() -> void:
+	var archivist: IsletBase = load("res://content/islets/archivist/archivist_islet.tres") as IsletBase
+	_land(_meta([], [archivist.id]))
+	_tick()
+	var place: Vector2 = _islets().origin_of(archivist) + archivist.place_at
+	# MP12: the codex's pages are its rows, so the Archivist's place is one, where it stands.
+	check_equal(_islets().spot_places(), [archivist.place] as Array[StringName], "its folk's place, not the raising")
+	check_equal(_islets().spot_points(), PackedVector2Array([place]), "at its place_at")
+	Actor.set_local_place_of(flow.get_wizard(0), place + Vector2(0.0, 12.0))
+	_tick()
+	check_equal(near.back(), [0, archivist.place], "the seat there is told it is at the codex")
+
+
 func test_a_ready_islet_waits_at_its_socket_and_the_seat_there_is_told() -> void:
 	_land(_meta([WRIGHT.folk]))
 	_tick()

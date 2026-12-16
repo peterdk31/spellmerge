@@ -10,9 +10,7 @@ extends RefCounted
 ## - **Its stage** (`IsletBase.Stage`): UP when the run's meta (`Sim.meta`, the header's: the save's) has it
 ##   raised, or its raising here is done; RISING while its raising plays; READY when the meta has its
 ##   folk rescued and it is not raised (a dark rune at its coast socket, where a seat's A raises it:
-##   a place of its own with no prop, `spots`, told by `HubRules`); else HIDDEN. Once UP, its folk's
-##   place (`IsletBase.place` at its `place_at`) is a place of its own too, when the content offers rows
-##   there (`PlaceRow.rows_at`: the blueprint table's, MP9), so a seat's A there opens its menu.
+##   a place of its own with no prop, `spots`, told by `HubRules`); else HIDDEN.
 ## - **The raising is the tick's** (`raise`, from `islet_raised`, Progression's, at the command's tick):
 ##   its ticks count in `step`, the same on every machine and through a snapshot. For `IsletBase.RISE_TICKS` the
 ##   islet climbs out of the void under its socket (laid at its place from the first tick; the look is
@@ -33,7 +31,7 @@ const HOLDER: StringName = &"Islets"
 const GROUND: StringName = &"Ground"
 
 ## Not state: the islets the registry has (by id), the coast's sockets, what was last told.
-const DERIVED: Array[StringName] = [&"_islets", &"_coast", &"_told", &"_spot_places", &"_spots", &"_with_rows"]
+const DERIVED: Array[StringName] = [&"_islets", &"_coast", &"_told", &"_spot_places", &"_spots", &"_offering"]
 
 ## The islets raised in this hub (by the place command, in the order heard) and the ticks since each
 ## raising began (capped at its `lit_at`).
@@ -47,8 +45,9 @@ var _told: Dictionary[StringName, Vector2i] = {}
 ## The places with no prop now (READY islets' coast sockets), rebuilt by `spots`.
 var _spot_places: Array[StringName] = []
 var _spots: PackedVector2Array = PackedVector2Array()
-## The islets whose place the content offers rows at (by islet id), read once with the islets.
-var _with_rows: Dictionary[StringName, bool] = {}
+## The folk places that offer rows (`PlaceRow.rows_at`), read with the islets: an islet up tells its
+## folk's place only once its menu has something (the codex's pages, MP12; the others' in their steps).
+var _offering: Array[StringName] = []
 
 
 ## The hub begins (its layout's places `places`; the registry `registry`): nothing raising, the islets
@@ -62,11 +61,11 @@ func begin(places: RoomPlaces, registry: Object) -> void:
 func read(places: RoomPlaces, registry: Object) -> void:
 	_coast = places
 	_islets = islets_of(registry)
-	_told.clear()
-	_with_rows.clear()
+	_offering.clear()
 	for data: IsletBase in _islets:
-		if data.place != &"" and not PlaceRow.rows_at(registry, data.place).is_empty():
-			_with_rows[data.id] = true
+		if data.place != &"" and not _offering.has(data.place) and not PlaceRow.rows_at(registry, data.place).is_empty():
+			_offering.append(data.place)
+	_told.clear()
 
 
 ## Out of the hub: nothing raising, nothing known.
@@ -76,9 +75,9 @@ func clear() -> void:
 	_islets.clear()
 	_coast = null
 	_told.clear()
+	_offering.clear()
 	_spot_places.clear()
 	_spots.clear()
-	_with_rows.clear()
 
 
 ## Every islet of `registry` (an `IsletBase` in any folder), by id.
@@ -186,8 +185,10 @@ func floor_of(data: IsletBase) -> Rect2:
 	return box
 
 
-## The places with no prop and where each is, for HubRules: the READY islets' ids at their coast
-## sockets, and the UP islets' folk's places that have rows (MP9) where they stand.
+## The places with no prop and where each is, for HubRules: a READY islet's rescue row (its id, at its
+## coast socket), and an islet UP's folk's place (its `place`, at its `place_at`: the codex at the
+## Archivist's, meta progression MP12), where the folk keeps it, once that place offers rows (no folk
+## is a prop, so no keeper tells it).
 func spots(meta: RunMeta) -> void:
 	_spot_places.clear()
 	_spots.clear()
@@ -196,7 +197,7 @@ func spots(meta: RunMeta) -> void:
 		if stage == IsletBase.Stage.READY:
 			_spot_places.append(data.row_place())
 			_spots.append(socket_at(data))
-		elif stage == IsletBase.Stage.UP and _with_rows.has(data.id):
+		elif stage == IsletBase.Stage.UP and _offering.has(data.place):
 			_spot_places.append(data.place)
 			_spots.append(origin_of(data) + data.place_at)
 

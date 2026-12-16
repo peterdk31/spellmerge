@@ -201,6 +201,17 @@ func test_the_game_names_no_sound_without_a_file() -> void:
 	check(room.count_of(SoundRoomScript.State.HEARD) >= 63, "the game's sounds are listed: %d" % room.count_of(SoundRoomScript.State.HEARD))
 
 
+## The one-shots Feel plays by its own constant (not from data) are named by `SoundNames.feel_names`:
+## regression for MP7's `islet_rise` and MP8's `folk_freed`, which came with their files but were
+## left out of that list, so their rows were red ("no data names it").
+func test_feels_own_one_shots_are_named_rows() -> void:
+	_open()
+	for id: StringName in [&"islet_rise", &"folk_freed"]:
+		var row: SoundRoomScript.Row = room.row_of.get(id) as SoundRoomScript.Row
+		check(row != null and row.state == SoundRoomScript.State.HEARD, "%s is named and has its file" % id)
+		check(row != null and row.kind == SoundNames.Kind.ONE_SHOT, "%s is a one-shot row" % id)
+
+
 ## Every held loop and bed layer the game names (AU6) is a Vorbis file imported to loop, and plays
 ## on in the room as the game plays it for 30 s: a held sound held on SFX, a bed's layers on Ambience.
 func test_every_game_loop_plays_on_for_thirty_seconds() -> void:

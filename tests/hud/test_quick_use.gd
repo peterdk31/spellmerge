@@ -90,7 +90,9 @@ func _open_arm(arm: int) -> EquipmentScript:
 	if not screen.is_open():
 		_tap(&"inventory")
 		_frame()
-	for _step in 8:
+	for _step in 10:
+		if screen.focused_slot().get("kind") == Slots.Kind.QUICK:
+			break
 		_press(&"quick_down")
 	for _step in 6:
 		_press(&"quick_left")

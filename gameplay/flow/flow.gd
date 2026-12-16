@@ -243,7 +243,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -410,6 +410,9 @@ var pockets: PocketWorlds = PocketWorlds.new()
 ## The party's map: the rooms seen (connected biomes CB9, `PartyMap`), and how far past a room entered
 ## the run's map shows (the run stat `map_reveal`, as the run began; a test's own biome: 0).
 var party_map: PartyMap = PartyMap.new()
+## The props the run stands in its rooms besides their layouts' (meta progression MP8: the folk's cage;
+## `RunProps`, from the run area's `run_prop_placed`), each as its room is first entered.
+var run_props: RunProps = RunProps.new()
 var _biome_reveal: int = 0
 var _biome_start: BiomeMap = null
 var _biome_fights: Array[RoomFight] = []
@@ -425,6 +428,7 @@ var _asking: bool = false
 var _chosen_map: BiomeMap = null
 var _chosen_fights: Array[RoomFight] = []
 var _chosen_reveal: int = 0
+var _chosen_props: RunProps = RunProps.new()
 ## The party a run from the stone takes back to the hub when its map could not be made after the hub
 ## went (`PartyLoadout` bytes; empty: none): what a run starting now takes along (`_party_now`) until
 ## the hub starts again, so every wizard comes back as it went.
@@ -503,6 +507,7 @@ func _ready() -> void:
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
 	# Progression's, as it applies the place command that raised it (meta progression MP7).
 	events.islet_raised.connect(_on_islet_raised)
+	events.meta_built.connect(_on_meta_built)
 	events.enemy_died.connect(_on_enemy_died)
 	events.player_downed.connect(_on_player_downed)
 	events.player_revived.connect(_on_player_revived)
@@ -511,6 +516,7 @@ func _ready() -> void:
 	events.run_room_filled.connect(_on_run_room_filled)
 	events.run_stats_ruled.connect(_on_run_stats_ruled)
 	events.run_biome_chosen.connect(_on_run_biome_chosen)
+	events.run_prop_placed.connect(_on_run_prop_placed)
 	events.adds_requested.connect(_on_adds_requested)
 	events.burst_requested.connect(_on_burst_requested)
 	events.floor_touched.connect(_on_floor_touched)
@@ -632,6 +638,7 @@ func _return_to_hub(starter: int, party: PartyLoadout = null) -> void:
 	_biome_fights.clear()
 	_biome_given = false
 	_biome_reveal = 0
+	run_props.clear()
 	mode = MODE_HUB
 	if not start_run(starter, party):
 		push_warning("Flow: the hub did not start again after the run, so the run is over.")
@@ -745,7 +752,8 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 		tick.begin_run()
 	# Each seat's pick at the Armory, as the party it starts with carries it (a hub's loadouts, a
 	# run's builds); none without one.
-	armory.begin(party, registry, mode == MODE_RUN)
+	var ruled: Sim = Sim.found(self)
+	armory.begin(party, registry, mode == MODE_RUN, StarterSection.cards_of(ruled.meta_ruling) if ruled != null else 0)
 	if mode == MODE_RUN and not _biome_given:
 		room = _begin_run_of_rooms(players.size())
 		if room == null:
@@ -864,6 +872,7 @@ func _begin_run_of_rooms(players: int) -> RoomBase:
 	_chosen_map = null
 	_chosen_fights.clear()
 	_chosen_reveal = 0
+	_chosen_props.clear()
 	if events != null:
 		_asking = true
 		events.run_begun.emit(run_id_to_play, players)
@@ -877,6 +886,10 @@ func _begin_run_of_rooms(players: int) -> RoomBase:
 		return null
 	_biome_start = map
 	_biome_reveal = _chosen_reveal
+	run_props.clear()
+	for at in _chosen_props.rooms.size():
+		run_props.add(_chosen_props.rooms[at], _chosen_props.props[at])
+	_chosen_props.clear()
 	_biome_fights.clear()
 	for at in map.rooms():
 		var fight: RoomFight = _chosen_fights[at] if at < _chosen_fights.size() else null
@@ -896,6 +909,13 @@ func _on_run_room_filled(room: int, enemies: Array[StringName], scale: float, gr
 	while _chosen_fights.size() <= room:
 		_chosen_fights.append(null)
 	_chosen_fights[room] = RoomFight.of(enemies, group, refill_at, stagger, scale, elites, elite_staffs)
+
+
+## The run area's prop for room `room` (`run_prop_placed`, MP8: the folk's cage), kept with the run's
+## start. Heard only while Flow asks (`_begin_run_of_rooms`).
+func _on_run_prop_placed(room: int, prop: StringName) -> void:
+	if _asking:
+		_chosen_props.add(room, prop)
 
 
 ## The run's own changes of the run stats (`run_stats_ruled`): how far past a room entered the party's
@@ -988,6 +1008,7 @@ func stop_run() -> void:
 	_biome_fights.clear()
 	_biome_given = false
 	_biome_reveal = 0
+	run_props.clear()
 	state = State.IDLE
 	mode = MODE_RUN
 	_count_stone()
@@ -1393,6 +1414,34 @@ func _step_islets() -> void:
 	islets.tell(events, meta)
 
 
+## A rank of hub entry `entry_id` was built (`meta_built`, Progression's, at the place command's tick):
+## in the hub, the Armory's ranks it gives (meta progression MP11) are worn from now on.
+func _on_meta_built(entry_id: StringName, rank: int) -> void:
+	# A rank of the Armory's (meta progression MP11): heard in the hub's steps, as Progression applies a
+	# seat's purchase. The entry's own share of rank cards (`StarterSection.cards_at`), never the hub's
+	# whole meta: Flow knows no owner of it.
+	if mode != MODE_HUB or state != State.RUNNING or registry == null:
+		return
+	var entry := registry.call(&"get_resource", ContentPool.ENTRY_FOLDER, entry_id) as MetaEntry
+	if entry == null:
+		return
+	# One rank a purchase (`MetaEntry.apply` builds the next rank only), so this rank's share alone.
+	var more: int = StarterSection.cards_at(entry.effects, rank) - StarterSection.cards_at(entry.effects, rank - 1)
+	if more <= 0:
+		return
+	var before: int = armory.ranks_built(more)
+	# Each wizard in the hub is handed its build's new rank cards, in its bag beside all it holds, so
+	# what it holds is what the run starts with (the owner, 2026-12-04).
+	# A seat away from the hub (parked) has them put in what it left with, so it comes back with them.
+	for seat in PLAYER_SLOTS:
+		var wizard := get_wizard(seat) as Actor
+		for card: StringName in armory.rank_cards_between(seat, before, registry):
+			if wizard != null and wizard.inventory != null:
+				wizard.inventory.add(ItemStack.of(ItemKinds.CARD, card, 1))
+			elif _parked & (1 << seat) != 0:
+				left_players.give(seat, StarterBuild.CARD_BAG, card)
+
+
 ## The islet `id` was raised (`islet_raised`, Progression's, at the place command's tick): in the hub
 ## its raising begins, its ground laid at the tick's close (`TreeLater.lay`, Flow's one laying).
 func _on_islet_raised(id: StringName) -> void:
@@ -1453,7 +1502,7 @@ func _on_player_joined(player: int) -> void:
 		# A seat joining a run from the Armory starts with the default build (run loop RL8), and no pick.
 		var build: StarterBuild = armory.default_of(registry)
 		if build != null:
-			loadout = build.loadout(registry)
+			loadout = armory.dressed(build, registry)
 			loadout.set_starter(&"")
 	_add_wizard(world, _room, player, at, loadout)
 	var back := get_wizard(player) as Actor
@@ -2190,6 +2239,7 @@ func start_biome(requester: int, map: BiomeMap, fights: Array[RoomFight], party:
 	_biome_start = map.copy()
 	_biome_reveal = 0
 	_biome_fights.clear()
+	run_props.clear()
 	for fight: RoomFight in fights:
 		var made: RoomFight = fight.fresh() if fight != null else RoomFight.new()
 		if made.level <= 0.0:
@@ -2941,6 +2991,7 @@ func _enter_biome_room(room: int) -> void:
 		# biomes CB8); the start room's stood with the world.
 		contents.problems.clear()
 		contents.stand_enemies(world, biome.room_places(room), _actor_services())
+		_stand_run_props(room)
 		for problem in contents.problems:
 			push_warning("Flow: the room's bodies: %s" % problem)
 	if events != null:
@@ -3133,6 +3184,26 @@ func _reward_spots(room: int) -> PackedVector2Array:
 	for at in spots.size():
 		spots[at] = _on_ground(spots[at], PORTAL_GROUND * 0.5)
 	return spots
+
+
+## Room `room`'s run props (`RunProps`, MP8: the folk's cage) stand as it is first entered: each the
+## registry's prop of its id, on clear ground above the room's middle.
+func _stand_run_props(room: int) -> void:
+	for id: StringName in run_props.of_room(room):
+		var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, id) as PropBase if registry != null else null
+		if data == null:
+			push_warning("Flow: the run's prop '%s' is not in the registry, so it does not stand." % id)
+			continue
+		var wanted: Vector2 = RunProps.spot_in(biome.room_rect(room))
+		var spot: Vector2 = _on_ground(wanted, RunProps.GROUND)
+		if spot.distance_to(wanted) > RunProps.GROUND:
+			# No ground near it (a pit there): the room's middle on its ground, as a key is put.
+			var middle: Vector2 = biome.room_rect(room).get_center().floor()
+			spot = _on_ground(middle, RunProps.GROUND)
+			# The nearest ground of a room not laid yet may be another's: the spot itself then.
+			if not biome.room_rect(room).has_point(spot):
+				spot = wanted
+		contents.stand_prop(world, data, spot, biome.room_places(room), _actor_services())
 
 
 ## `spot` (world pixels) on the nearest clear ground `radius` round, as a dropped key is put.

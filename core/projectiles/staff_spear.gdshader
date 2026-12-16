@@ -28,8 +28,8 @@ uniform float spear_reach = 16.0;
 // The blade at size 1 (StaffSpear's BLADE_*: its shape lives there, so where it strikes and what is
 // drawn are one): its length past the tip, its widest half-width and where along it that is (a
 // share of its length), and the collar's length back from the tip and half-width, in world units.
-uniform float blade_long = 10.0;
-uniform float blade_half_wide = 2.5;
+uniform float blade_long = 12.0;
+uniform float blade_half_wide = 3.0;
 uniform float blade_widest = 0.3;
 uniform float collar_long = 2.5;
 uniform float collar_half_wide = 1.5;

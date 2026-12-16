@@ -38,6 +38,9 @@ extends Node
 ## The one rules (owner, 2026-10-28), the same on every actor:
 ##  - **gust:** a spell hit shoves it harder (its power in per cent more), and a gusted body
 ##    knocked into a wall takes a slam, as a heavy hit's; the storm hit that gusts it shoves so too;
+##  - **pinned:** a hit with a `wall_hold` (a javelin's last body) that knocks a body into a wall, as
+##    a heavy hit's slam does, holds it there for those seconds: its push is spent on the wall and
+##    its pace is 0 (`held_left`), as frozen;
 ##  - **static:** any hit (not a burn tick) sets it off: the victim's actors of other teams
 ##    within STATIC_RANGE take its share, and the charge is always spent;
 ##  - **hex:** extra damage, and a spell hit pulls the victim toward it instead of pushing;
@@ -130,6 +133,9 @@ const KIND_SHOT: StringName = &"shot"
 ## looks (content/cues; S6, item 13).
 const SHIELD_BLOCK_CUE: StringName = &"shield_block"
 const PULL_CUE: StringName = &"pull"
+## The cue of a body pinned to the wall a hit knocked it into (`HitProfile.wall_hold`), played where
+## it struck the wall, along the way it was knocked.
+const WALL_PIN_CUE: StringName = &"wall_pin"
 ## A body pulled within this many steps of its last pull is still caught: no new PULL_CUE (a
 ## magnet that pulls every other step, `SpellLimits.MAX_PULLS_PER_STEP`, catches it once). Tuned at 60
 ## ticks a second (`Tick.at_rate`).
@@ -325,10 +331,14 @@ var _pin_by: PackedInt32Array = PackedInt32Array()
 var _pin_tag: PackedInt32Array = PackedInt32Array()
 var _pin_push: PackedFloat32Array = PackedFloat32Array()
 var _carried_by: PackedInt32Array = PackedInt32Array()
-# Heavy hits armed: the slam damage waiting for a wall, who dealt it and the spell's tag.
+# Heavy hits armed: the slam damage waiting for a wall, who dealt it, the spell's tag and the
+# seconds the wall holds the body when it meets one (`HitProfile.wall_hold`, a javelin's pin).
 var _slam: PackedInt32Array = PackedInt32Array()
 var _slam_by: PackedInt32Array = PackedInt32Array()
 var _slam_tag: PackedInt32Array = PackedInt32Array()
+var _slam_hold: PackedFloat32Array = PackedFloat32Array()
+# Seconds each body is still held against the wall its slam met (`held_left`): its pace is 0.
+var _hold_left: PackedFloat32Array = PackedFloat32Array()
 # Who hurt the actor last, for "downed by ...": the actor (or NO_PLAYER), the hit kind and the
 # spell's name.
 var _last_by: PackedInt32Array = PackedInt32Array()
@@ -426,6 +436,8 @@ func _init() -> void:
 	_slam.resize(ACTORS)
 	_slam_by.resize(ACTORS)
 	_slam_tag.resize(ACTORS)
+	_slam_hold.resize(ACTORS)
+	_hold_left.resize(ACTORS)
 	_pin.resize(ACTORS)
 	_pin_by.resize(ACTORS)
 	_pin_by.fill(EventsScript.NO_PLAYER)
@@ -730,7 +742,7 @@ func consume_knockback(actor: Node2D, delta: float) -> Vector2:
 
 
 ## For whoever moves the body `actor` (its node): the share of its walking pace it keeps. 1.0
-## free, less chilled, 0.0 frozen or dazed (a full stagger meter, `CombatStagger`). It scales walking and an enemy's attack timers, not its
+## free, less chilled, 0.0 frozen, held against a wall (`held_left`) or dazed (a full stagger meter, `CombatStagger`). It scales walking and an enemy's attack timers, not its
 ## knockback. By id: `pace_of`.
 func pace(actor: Node2D) -> float:
 	return _pace(_row_of_node(actor))
@@ -750,7 +762,7 @@ func own_pace(actor: Node2D, id: int) -> float:
 		return _pace(_row_of_node(actor))
 	# `_pace`, written out: this runs for every actor every step.
 	var at: int = id * STATUS_COUNT
-	if _status_left[at + ST_FREEZE] > 0.0 or stagger.is_dazed(id):
+	if _status_left[at + ST_FREEZE] > 0.0 or _hold_left[id] > 0.0 or stagger.is_dazed(id):
 		return 0.0
 	if _status_left[at + ST_CHILL] > 0.0:
 		return 1.0 - _status_power[at + ST_CHILL]
@@ -776,6 +788,13 @@ func own_dazed(actor: Node2D, id: int) -> bool:
 	return stagger.is_dazed(id)
 
 
+## Seconds `actor` (an id or its node) is still held against the wall a hit knocked it into
+## (`HitProfile.wall_hold`, a javelin's pin; 0: none). Its pace is 0 meanwhile.
+func held_left(actor: Variant) -> float:
+	var row: int = _row_of(actor)
+	return _hold_left[row] if row != ActorsScript.NONE else 0.0
+
+
 ## `own_dazed` for `actor` given as an id or a node: seconds of its daze left (0: none).
 func dazed_left(actor: Variant) -> float:
 	var row: int = _row_of(actor)
@@ -795,7 +814,7 @@ func _pace(row: int) -> float:
 	if row == ActorsScript.NONE:
 		return 1.0
 	var at: int = row * STATUS_COUNT
-	if _status_left[at + ST_FREEZE] > 0.0 or stagger.is_dazed(row):
+	if _status_left[at + ST_FREEZE] > 0.0 or _hold_left[row] > 0.0 or stagger.is_dazed(row):
 		return 0.0
 	if _status_left[at + ST_CHILL] > 0.0:
 		return 1.0 - _status_power[at + ST_CHILL]
@@ -1646,6 +1665,7 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 			_slam[row] = _slam_of(profile, one_hit, gust, power)
 			_slam_by[row] = by
 			_slam_tag[row] = _hit_spell
+			_slam_hold[row] = profile.wall_hold
 	# What the reactions kill is not the spell's own kill: no `kill_landed`.
 	# (One reaction per hit on a target, but within a hit the chain goes on: `reacted` lets the
 	# next element read what is left.)
@@ -2202,12 +2222,15 @@ func _tick(row: int, delta: float) -> void:
 	# which is its caster number in Spells.
 	if spells != null and _body[row] == BODY_ACTOR:
 		var pace: float = 1.0
-		if _status_left[at + ST_FREEZE] > 0.0:
+		if _status_left[at + ST_FREEZE] > 0.0 or _hold_left[row] > 0.0:
 			pace = 0.0
 		elif _status_left[at + ST_CHILL] > 0.0:
 			pace = 1.0 - _status_power[at + ST_CHILL]
 		if pace < 1.0:
 			spells.hold_winds(row, delta * (1.0 - pace))
+	# A body held against a wall (`held_left`) is let go when its seconds are out.
+	if _hold_left[row] > 0.0:
+		_hold_left[row] = maxf(_hold_left[row] - delta, 0.0)
 	if _react_wait[row] != 0.0:
 		_react_wait[row] = maxf(_react_wait[row] - delta, 0.0)
 	# The stagger meter drains, or its daze counts down (`CombatStagger.tick`).
@@ -2274,7 +2297,15 @@ func _check_slam(row: int) -> void:
 	var from: Vector2 = _position_of(_nodes[row]) + _hurt_offset[row]
 	var way: Vector2 = _knock[row] / speed
 	var to: Vector2 = from + way * (HitShape.reach_toward(_hurt_half[row], _hurt_radius[row], way) + SLAM_REACH)
-	if projectiles.grid().clip_to_walls(from, to) != to:
+	var met: Vector2 = projectiles.grid().clip_to_walls(from, to)
+	if met != to:
+		if _slam_hold[row] > 0.0:
+			# Pinned to the wall it met: held there, its push spent on the wall, the moment's cue
+			# where it struck it.
+			_hold_left[row] = maxf(_hold_left[row], _slam_hold[row])
+			_knock[row] = Vector2.ZERO
+			if events != null:
+				events.cue_shown.emit(_slam_by[row], WALL_PIN_CUE, met, way, 0.0, Color.WHITE, 0)
 		_slam_due_node.append(_nodes[row])
 		_slam_due_by.append(_slam_by[row])
 		_slam_due_amount.append(_slam[row])
@@ -2642,6 +2673,8 @@ func _clear_state(row: int) -> void:
 	_slam[row] = 0
 	_slam_by[row] = EventsScript.NO_PLAYER
 	_slam_tag[row] = 0
+	_slam_hold[row] = 0.0
+	_hold_left[row] = 0.0
 	_pin[row] = 0
 	_pin_by[row] = EventsScript.NO_PLAYER
 	_pin_tag[row] = 0

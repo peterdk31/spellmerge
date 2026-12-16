@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"wall_pin"
+parts = Array[Dictionary]([{"flash": &"burst", "zoom": 2, "seconds": 0.1}, {"flash": &"star", "zoom": 2, "seconds": 0.12}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 12, "reach": 1.2, "spread": 140.0, "way": &"back"}, {"part": &"motes", "kind": &"spark", "count": 8, "radius": 14.0, "spread": 160.0, "way": &"back"}])
+shake = 0.45
+kick = 3.0
+kick_way = &"aim"
+hold = 0.05
+hold_target = 0.08

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/javelin/sounds/javelin_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/javelin/sounds/javelin_cast/javelin_cast.sound.json",
+			"recipe_hash": "sha256:e8c3c2e35ea72f35aecb7fc24adbbf5cdea703a301f6da3598dd459986405e17",
+			"audio_hash": "sha256:fde42ebe4143f03189224f3e30bc4aa3d0ff05f36c4af7bcc0420edd799b13f9",
+			"loudness": -33.9,
+			"peak": -15.8
+		},
+		{
+			"path": "content/spells/carriers/javelin/sounds/javelin_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/javelin/sounds/javelin_cast/javelin_cast.sound.json",
+			"recipe_hash": "sha256:e8c3c2e35ea72f35aecb7fc24adbbf5cdea703a301f6da3598dd459986405e17",
+			"audio_hash": "sha256:069fd5ffef2bc3a325823973a2494a75bc7ae7085ef6f3cba967e877ee7758e2",
+			"loudness": -34.1,
+			"peak": -15.9
+		},
+		{
+			"path": "content/spells/carriers/javelin/sounds/javelin_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/javelin/sounds/javelin_cast/javelin_cast.sound.json",
+			"recipe_hash": "sha256:e8c3c2e35ea72f35aecb7fc24adbbf5cdea703a301f6da3598dd459986405e17",
+			"audio_hash": "sha256:a55dd12398ab624359ea7541c633a77f10c52dcac30b1b3b8913c5f8ecc1844d",
+			"loudness": -33.9,
+			"peak": -15.6
+		},
+		{
+			"path": "content/spells/carriers/javelin/sounds/javelin_cast/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/javelin/sounds/javelin_cast/javelin_cast.sound.json",
+			"recipe_hash": "sha256:e8c3c2e35ea72f35aecb7fc24adbbf5cdea703a301f6da3598dd459986405e17",
+			"audio_hash": "sha256:f1aef9604fe698d81e73622095c54ad70100f794a52f58712849b2fa91d61a26",
+			"loudness": -34.1,
+			"peak": -16.1
+		}
+	]
+}

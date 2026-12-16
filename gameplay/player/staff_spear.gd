@@ -15,8 +15,8 @@ const EXTENT: float = 48.0
 ## along it that is (a share of its length), and the collar's length back from the tip and
 ## half-width. A long, narrow leaf: it reads as a spear's head at a glance, and its point is a
 ## clear point to strike with.
-const BLADE_LONG: float = 10.0
-const BLADE_HALF_WIDE: float = 2.5
+const BLADE_LONG: float = 12.0
+const BLADE_HALF_WIDE: float = 3.0
 const BLADE_WIDEST: float = 0.3
 const COLLAR_LONG: float = 2.5
 const COLLAR_HALF_WIDE: float = 1.5

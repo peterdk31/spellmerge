@@ -1,0 +1,10 @@
+{
+	"id": "javelin_wall_pin",
+	"name": "Javelin pins to the wall",
+	"does": "The javelin drives the last imp on its line into the wall behind it: the imp takes the wall's knock on top of the lunge.",
+	"casts": [{"staff": 0, "cards": ["javelin"]}],
+	"imps": [[40, 0]],
+	"walls": [[50, -200, 16, 400]],
+	"seconds": 1.5,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 6}]
+}

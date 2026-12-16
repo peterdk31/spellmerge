@@ -633,8 +633,8 @@ func _on_staff_built(at: int) -> void:
 		body.events.staff_changed.emit(seat, at, body.caster.plan_of(at) if body.caster != null else {})
 
 
-## Fill `inventory`'s card bag nobody gave (the hub's wizard): Inventory.DEV_COPIES of every card the
-## run's pool holds (`Sim.pool_of`: the cards this save has unlocked, meta progression MP9; the owner,
+## Fill `inventory`'s card bag nobody gave (a mode with no bag; in the hub a wizard wears a build and
+## is lent the hub's bag, Flow's `HubBag`): Inventory.DEV_COPIES of every card the run's pool holds (`Sim.pool_of`: the cards this save has unlocked, meta progression MP9; the owner,
 ## 2026-12-16, "Unlocked only"), never the save's file. A meta of everything (tests, bots, no save)
 ## holds every card; the hub's cheat code (`allcards`) still gives every card, locked or not.
 func _fill_cards(inventory: Inventory) -> void:

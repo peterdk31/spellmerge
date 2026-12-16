@@ -11,6 +11,7 @@ extends "res://tests/support/suite.gd"
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 
+const OwnedCards := preload("res://tests/support/owned_cards.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
@@ -1042,12 +1043,10 @@ func test_the_bus_is_told_when_the_party_enters_and_leaves_the_hub() -> void:
 
 
 
-## Seat `seat`'s card bag as [id, copies] pairs, in order.
+## Seat `seat`'s card bag as [id, copies] pairs, in order: what it owns (the hub's lent cards left
+## out, `OwnedCards`).
 func _card_bag(seat: int) -> Array:
-	var out: Array = []
-	for stack: ItemStack in (flow.get_wizard(seat) as Actor).inventory.stacks_in(&"cards"):
-		out.append([stack.id, stack.count])
-	return out
+	return OwnedCards.pairs((flow.get_wizard(seat) as Actor).inventory)
 
 
 func _cards(seat: int, staff: int) -> Array[StringName]:

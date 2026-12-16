@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## islet (gameplay/feel/hub_field.gd): an islet climbs out of the void by whole art pixels, eased, never
 ## jumping back down, fading in from the dark (Smooth); its bridge's glyphs light a tick each after the
 ## climb, the last one the tick before it is up; ring 3's front runs on to the farthest floor of every
-## islet up, past its staff's reach; and in the real hub an islet up is drawn at its place, whole, its
+## islet up (within its staff's reach since MP8); and in the real hub an islet up is drawn at its place, whole, its
 ## 2x art and its field put on.
 # unit-test-heavy
 
@@ -53,8 +53,8 @@ func test_the_bridge_lights_a_glyph_a_tick_after_the_climb() -> void:
 		check_equal(CoastSocket.glyph_at(Vector2.ZERO, RoomSocket.Facing.WEST, i + 1).distance_to(CoastSocket.glyph_at(Vector2.ZERO, RoomSocket.Facing.WEST, i)), CoastSocket.GLYPH, "glyphs a glyph apart")
 
 
-## The reach per islet: ring 3's front runs to the farthest floor of every islet up, which is past its
-## staff's reach for the islets off the island's sides.
+## The reach per islet: ring 3's front runs to the farthest floor of every islet up, which since MP8 is
+## within its staff's reach (the Runekeeper's sixth Faster: its gameplay pulse reaches every islet).
 func test_ring_3_reaches_the_farthest_islet_floor_up() -> void:
 	var field: HubFieldScript = own(HubFieldScript.new()) as HubFieldScript
 	root.add_child(field)
@@ -74,7 +74,8 @@ func test_ring_3_reaches_the_farthest_islet_floor_up() -> void:
 			for corner: Vector2 in [rect.position, rect.end, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y)]:
 				farthest = maxf(farthest, field.rings.centre.distance_to(corner + origin))
 		field.call(&"_on_islet_shown", data.id, IsletBase.Stage.UP, 0, probe.socket_at(data), probe.facing_of(data), probe.bridge_of(data), probe.floor_of(data))
-	check(farthest > HubFieldScript.REACH[2], "some islet floor lies past the staff's reach (%.0f > %.0f)" % [farthest, HubFieldScript.REACH[2]])
+	# Since MP8 the staff's ring itself reaches every islet (its gameplay pulse wakes the props on them).
+	check(farthest < HubFieldScript.REACH[2], "every islet floor within the staff's reach (%.0f < %.0f)" % [farthest, HubFieldScript.REACH[2]])
 	check(field.islet_reach() >= farthest, "ring 3 reaches the farthest islet floor (%.0f >= %.0f)" % [field.islet_reach(), farthest])
 	field.call(&"_on_islet_shown", WRIGHT.id, IsletBase.Stage.HIDDEN, 0, Vector2.ZERO, 0, Rect2(), Rect2())
 	check(not field.call(&"islet_sprites").has(WRIGHT.id), "no field for an islet never found")

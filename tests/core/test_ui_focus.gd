@@ -9,6 +9,7 @@ extends "res://tests/support/suite.gd"
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const EventsScript := preload("res://core/events/events.gd")
+const MenuStepperScript := preload("res://core/ui_focus/menu_stepper.gd")
 
 var bus: EventsScript
 var input: InputManagerScript
@@ -250,12 +251,143 @@ func test_a_control_enabled_later_can_be_reached() -> void:
 	check_equal(focus.focus_index(3), 2, "a control enabled later can be reached")
 
 
-func test_a_held_direction_moves_one_step() -> void:
+## A held direction steps once at once and nothing more before the repeat delay (the owner,
+## 2026-12-16: held repeat), then repeats.
+func test_a_held_direction_moves_one_step_before_the_repeat_delay() -> void:
 	focus.open(0, _panel(0))
 	input.send_virtual(0, &"move_down")
 	for _i in 5:
-		focus.poll()
-	check_equal(focus.focus_index(0), 1, "a held direction moves one step")
+		focus.poll(0.05)
+	check_equal(focus.focus_index(0), 1, "one step in the first 0.25 s held")
+
+
+func test_a_held_direction_repeats() -> void:
+	var long: Array[Control] = _long_panel(0, 8)
+	focus.open(0, long)
+	input.send_virtual(0, &"move_down")
+	focus.poll()
+	focus.poll(MenuStepperScript.REPEAT_DELAY + 0.001)
+	check_equal(focus.focus_index(0), 2, "a second step at the repeat delay")
+	focus.poll(MenuStepperScript.REPEAT_EVERY + 0.001)
+	check_equal(focus.focus_index(0), 3, "and again every REPEAT_EVERY")
+
+
+func test_a_held_repeat_stops_at_the_end() -> void:
+	focus.open(0, _panel(0))
+	input.send_virtual(0, &"move_down")
+	for _i in 40:
+		focus.poll(0.05)
+	check_equal(focus.focus_index(0), 2, "a held repeat stops at the last control")
+
+
+func test_a_held_repeat_up_stops_at_the_top() -> void:
+	focus.open(0, _panel(0))
+	focus.focus(0, _button(0, 2))
+	input.send_virtual(0, &"move_up")
+	for _i in 40:
+		focus.poll(0.05)
+	check_equal(focus.focus_index(0), 0, "a held repeat stops at the first control")
+
+
+func test_a_fresh_press_at_the_end_wraps() -> void:
+	focus.open(0, _panel(0))
+	input.send_virtual(0, &"move_down")
+	for _i in 40:
+		focus.poll(0.05)
+	input.send_virtual(0, &"move_down", 0.0)
+	focus.poll(0.05)
+	_tap(0, &"move_down")
+	check_equal(focus.focus_index(0), 0, "a fresh press at the end wraps to the first")
+
+
+func test_the_navigator_hears_whether_a_move_repeats() -> void:
+	focus.open(0, _panel(0))
+	var repeats: Array[bool] = []
+	focus.set_navigator(0, func(_c: Control, _d: Vector2i) -> Control:
+		repeats.append(focus.is_repeating(0))
+		return null)
+	input.send_virtual(0, &"move_down")
+	focus.poll()
+	focus.poll(MenuStepperScript.REPEAT_DELAY + 0.001)
+	check_equal(repeats, [false, true] as Array[bool], "the first move is fresh, the second a repeat")
+
+
+func test_a_diagonal_is_one_step() -> void:
+	focus.open(0, _panel(0))
+	input.send_virtual(0, &"move_down")
+	input.send_virtual(0, &"move_right")
+	focus.poll()
+	check_equal(focus.focus_index(0), 1, "down and right at once are one step, not two")
+
+
+func test_a_vertical_list_ignores_left_and_right() -> void:
+	focus.open(0, _panel(0), UIFocusScript.Axis.VERTICAL)
+	_tap(0, &"move_right")
+	_tap(0, &"move_left")
+	check_equal(focus.focus_index(0), 0, "left and right do nothing in a vertical list")
+	_tap(0, &"move_down")
+	check_equal(focus.focus_index(0), 1, "down still steps")
+
+
+func test_a_horizontal_list_ignores_up_and_down() -> void:
+	focus.open(0, _panel(0), UIFocusScript.Axis.HORIZONTAL)
+	_tap(0, &"move_down")
+	_tap(0, &"quick_up")
+	check_equal(focus.focus_index(0), 0, "up and down do nothing in a horizontal list")
+	_tap(0, &"quick_right")
+	check_equal(focus.focus_index(0), 1, "right still steps")
+
+
+func test_a_two_d_panel_hears_every_direction() -> void:
+	focus.open(0, _panel(0))
+	_tap(0, &"move_right")
+	_tap(0, &"quick_down")
+	check_equal(focus.focus_index(0), 2, "a 2-D panel steps by both axes")
+
+
+func test_a_replacing_panel_keeps_its_axis_and_the_held_direction() -> void:
+	focus.open(0, _long_panel(0, 6), UIFocusScript.Axis.VERTICAL)
+	input.send_virtual(0, &"move_down")
+	focus.poll()
+	var grown: Array[Control] = []
+	for control: Control in buttons[0]:
+		grown.append(control)
+	focus.open(0, grown)
+	focus.poll(MenuStepperScript.REPEAT_DELAY + 0.001)
+	check_equal(focus.focus_index(0), 1, "a direction held through the replacing repeats")
+	input.send_virtual(0, &"move_down", 0.0)
+	focus.poll()
+	_tap(0, &"move_right")
+	check_equal(focus.focus_index(0), 1, "and the panel is still a vertical list")
+
+
+func test_a_held_repeat_up_with_nothing_focused_does_not_jump_to_the_end() -> void:
+	focus.open(0, _panel(0))
+	focus._focus[0] = UIFocusScript.NO_FOCUS
+	focus.move_focus(0, -1, false)
+	check_equal(focus.focus_index(0), UIFocusScript.NO_FOCUS, "a repeat up from nothing stays")
+
+
+func test_lt_and_rt_send_jumps() -> void:
+	var jumps: Array = []
+	focus.jumped.connect(func(p: int, step: int) -> void: jumps.append([p, step]))
+	_tap(1, &"staff_2")
+	check(jumps.is_empty(), "a closed panel sends no jump")
+	focus.open(1, _panel(1))
+	_tap(1, &"staff_2")
+	_tap(1, &"staff_4")
+	check_equal(jumps, [[1, 1], [1, -1]], "RT jumps +1 and LT -1")
+	check_equal(focus.focus_index(1), 0, "a jump moves no focus by itself")
+
+
+func _long_panel(player: int, size: int) -> Array[Control]:
+	var controls: Array[Control] = []
+	for _i in size:
+		controls.append(own(Button.new()) as Button)
+	buttons[player] = []
+	for control: Control in controls:
+		buttons[player].append(control)
+	return controls
 
 
 func test_a_second_press_moves_again() -> void:

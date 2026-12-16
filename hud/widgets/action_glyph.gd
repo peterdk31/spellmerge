@@ -19,7 +19,8 @@ extends Control
 ## fill with its symbol in its colour; every other button a flat keycap in `HudArt`'s chip colours (its
 ## fill, its inner edge lit one art pixel where light from the top-left falls on it, its word): a key, a bumper with its top corners
 ## rounded, a trigger with its top cut away, the mouse with its button lit in gold and the d-pad's
-## cross with the arm's arrow lit. Told apart by shape and word, never by colour alone. It sits on
+## cross with the arm's arrow lit, a thumbstick a flat disc in the chip's fill with its cap's rim lit
+## and its letter (L, R) inside. Told apart by shape and word, never by colour alone. It sits on
 ## the game with no box behind it; its Outline keeps its edge over a bright floor.
 ##
 ## **Two sizes** (`set_chip_size`, the owner's of 2026-12-07: "chips slimmer to match the thin
@@ -79,6 +80,9 @@ const SYMBOL_ROWS: Dictionary = {
 	"triangle": ["...##...", "..####..", "..####..", ".##..##.", ".##..##.", "##....##", "########", "########"],
 }
 const SYMBOL_SIDE: int = 8
+## A thumbstick's cap: a ring one art pixel thick, STICK_RIM art pixels in from the body's edge, in
+## the chip's lit edge colour, round its letter.
+const STICK_RIM: int = 2
 
 var _input: InputManagerScript = null
 var _player: int = 0
@@ -206,6 +210,9 @@ func _bake() -> void:
 		GlyphsScript.Shape.SYMBOL:
 			_symbol = _baked_symbol(String(_glyph["label"]))
 			_symbol_tones = PackedColorArray([OUTLINE, color, color, color])
+		GlyphsScript.Shape.STICK:
+			_symbol = _baked_stick_cap(tall)
+			_symbol_tones = PackedColorArray([OUTLINE, HudArt.CHIP_EDGE, HudArt.CHIP_EDGE, HudArt.CHIP_EDGE])
 
 
 ## The body of a glyph of `shape` (`GlyphsScript.Shape`), `wide` × `tall` art pixels inside its
@@ -226,7 +233,7 @@ static func _baked_shape(shape: int, wide: int, tall: int) -> PixelShape:
 			body = PixelShape.from_rows(cap_rows(wide, tall, CUT_MOUSE, CUT_MOUSE), true)
 		GlyphsScript.Shape.DPAD:
 			body = PixelShape.from_rows(dpad_rows(tall), true)
-		GlyphsScript.Shape.FACE, GlyphsScript.Shape.SYMBOL:
+		GlyphsScript.Shape.FACE, GlyphsScript.Shape.SYMBOL, GlyphsScript.Shape.STICK:
 			body = PixelShape.disc(tall, false)
 	_baked[key] = body
 	return body
@@ -239,6 +246,16 @@ static func _baked_symbol(label: String) -> PixelShape:
 	var symbol: PixelShape = PixelShape.from_rows(PackedStringArray(SYMBOL_ROWS[label]), false, false) if SYMBOL_ROWS.has(label) else PixelShape.ring(SYMBOL_SIDE, 2, false, false)
 	_baked[label] = symbol
 	return symbol
+
+
+## A thumbstick's cap for a body `tall` art pixels across inside its Outline, baked once.
+static func _baked_stick_cap(tall: int) -> PixelShape:
+	var key: String = "stick %d" % tall
+	if _baked.has(key):
+		return _baked[key]
+	var cap: PixelShape = PixelShape.ring(tall - 2 * STICK_RIM, 1, false, false)
+	_baked[key] = cap
+	return cap
 
 
 ## A cap's rows, `wide` × `tall` art pixels (`#` filled), its top corners cut by `top` stepping in a
@@ -314,6 +331,10 @@ func _draw() -> void:
 		GlyphsScript.Shape.SYMBOL:
 			if _symbol != null:
 				_symbol.draw(self, area.get_center(), _symbol_tones)
+		GlyphsScript.Shape.STICK:
+			if _symbol != null:
+				_symbol.draw(self, area.get_center(), _symbol_tones)
+			_draw_label(area, _glyph["label"], TEXT_ON_PLAIN)
 		GlyphsScript.Shape.MOUSE:
 			_draw_mouse(area)
 		GlyphsScript.Shape.DPAD:
@@ -359,19 +380,24 @@ static func draw_dpad_arrows(target: Object, label: String, side: int) -> void:
 			target.draw_rect(Rect2((run.position + Vector2.ONE) * ART, run.size * ART), TEXT_ON_PLAIN)
 
 
-## The mouse: its body with the button of its label lit (LMB the left, RMB the right), split down
-## the middle and from the palm by the Outline, the way a player reads "click".
+## The mouse: its body with the button of its label lit (LMB the left, RMB the right; `aim` none, the
+## mouse moved), split down the middle and from the palm by the Outline, the way a player reads "click".
 func _draw_mouse(area: Rect2) -> void:
-	var wide: int = roundi(area.size.x / ART) - 2
-	var tall: int = roundi(area.size.y / ART) - 2
+	draw_mouse_marks(self, String(_glyph["label"]), roundi(area.size.x / ART) - 2, roundi(area.size.y / ART) - 2)
+
+
+## The mouse's marks for `label` on `target` (anything with `draw_rect`), its body `wide` × `tall` art
+## pixels inside its Outline: the lit button, the split and the palm's line.
+static func draw_mouse_marks(target: Object, label: String, wide: int, tall: int) -> void:
 	var half: int = wide / 2
-	var right: bool = String(_glyph["label"]) == "RMB"
+	var right: bool = label == "RMB"
 	var rows: int = tall / 2 - 1
-	for y in rows:
+	var lit: int = rows if label == "LMB" or right else 0
+	for y in lit:
 		var inset: int = _inset(y, tall, CUT_MOUSE, CUT_MOUSE)
 		var from: int = half + 1 if right else inset
 		var to: int = wide - inset if right else half
 		if to > from:
-			draw_rect(Rect2((from + 1) * ART, (y + 1) * ART, (to - from) * ART, ART), MOUSE_LIT)
-	draw_rect(Rect2((half + 1) * ART, ART, ART, rows * ART), OUTLINE)
-	draw_rect(Rect2(2.0 * ART, (rows + 1) * ART, (wide - 2) * ART, ART), OUTLINE)
+			target.draw_rect(Rect2((from + 1) * ART, (y + 1) * ART, (to - from) * ART, ART), MOUSE_LIT)
+	target.draw_rect(Rect2((half + 1) * ART, ART, ART, rows * ART), OUTLINE)
+	target.draw_rect(Rect2(2.0 * ART, (rows + 1) * ART, (wide - 2) * ART, ART), OUTLINE)

@@ -240,3 +240,58 @@ func test_a_slim_chip_is_lower_and_follows_the_text_size() -> void:
 	check(line <= tall_large - 4.0 * PixelShape.ART_PIXEL, "its word fits inside its Outline at Large: %s in %s" % [line, tall_large])
 	glyph.set_chip_size(ActionGlyphScript.Size.REGULAR)
 	check_equal(glyph.custom_minimum_size, regular, "back to the regular chip")
+
+
+## Notes the colour of each rect a drawing sets, in order.
+class DrawPen extends RefCounted:
+	var colors: Array[Color] = []
+
+	func draw_rect(_rect: Rect2, color: Color) -> void:
+		colors.append(color)
+
+
+## The sticks (the owner, 2026-12-16): a flat disc in the chip's fill, its cap's rim a ring inside in
+## the chip's lit edge, its letter; the same size as a face button, told apart from it by its fill and
+## rim (a face button is its colour edge to edge), at both chip sizes. The keyboard's right stick is the
+## mouse with no button lit.
+func test_a_stick_is_a_flat_disc_with_its_caps_rim() -> void:
+	_input.join(0)
+	_input.join(InputManagerScript.KEYBOARD)
+	for size: int in [ActionGlyphScript.Size.REGULAR, ActionGlyphScript.Size.SLIM]:
+		for action: StringName in [GlyphsScript.LEFT_STICK, GlyphsScript.RIGHT_STICK]:
+			var glyph: ActionGlyphScript = _glyph(0, action)
+			glyph.set_chip_size(size)
+			var name: String = "%s at size %d" % [action, size]
+			check_equal(int(glyph.current_glyph()["shape"]), GlyphsScript.Shape.STICK, "%s is a stick" % name)
+			var face: ActionGlyphScript = _glyph(0, &"accept")
+			face.set_chip_size(size)
+			check_equal(glyph.custom_minimum_size, face.custom_minimum_size, "%s: as big as a face button" % name)
+			var body: PixelShape = glyph.body()
+			check_equal(body.height * PixelShape.ART_PIXEL, glyph.glyph_height(), "%s: its body as high as the chip" % name)
+			var pen := ColorPixels.new()
+			body.draw_at(pen, Vector2.ZERO, glyph._tones)
+			check_equal((pen.colors.get(Vector2i(body.width / 2, body.height / 2), Color.TRANSPARENT) as Color).to_rgba32(), HudArt.CHIP_FILL.to_rgba32(), "%s: the chip's fill" % name)
+			var cap: PixelShape = glyph._symbol
+			check(cap != null, "%s has its cap's rim" % name)
+			if cap == null:
+				continue
+			check_equal(cap.width, body.height - 2 - 2 * ActionGlyphScript.STICK_RIM, "%s: its rim inside the body" % name)
+			var rim := ColorPixels.new()
+			cap.draw_at(rim, Vector2.ZERO, glyph._symbol_tones)
+			check(rim.colors.size() > 0, "%s: its rim is drawn" % name)
+			for at: Vector2i in rim.colors:
+				check_equal((rim.colors[at] as Color).to_rgba32(), HudArt.CHIP_EDGE.to_rgba32(), "%s: its rim in the lit edge's colour" % name)
+				break
+	check_equal(_label(_glyph(0, GlyphsScript.LEFT_STICK)), "L", "the left stick's letter")
+	check_equal(_label(_glyph(0, GlyphsScript.RIGHT_STICK)), "R", "the right stick's letter")
+	var mouse: ActionGlyphScript = _glyph(1, GlyphsScript.RIGHT_STICK)
+	check_equal(int(mouse.current_glyph()["shape"]), GlyphsScript.Shape.MOUSE, "the keyboard's right stick is the mouse")
+	check_equal(_gold_marks("aim"), 0, "the aiming mouse lights no button")
+	check(_gold_marks("LMB") > 0 and _gold_marks("RMB") > 0, "a click lights its button")
+
+
+## How many of the mouse's marks for `label` are its lit gold.
+func _gold_marks(label: String) -> int:
+	var pen := DrawPen.new()
+	ActionGlyphScript.draw_mouse_marks(pen, label, roundi(ActionGlyphScript.MOUSE_WIDTH * 2.0) - 2, roundi(ActionGlyphScript.GLYPH_HEIGHT * 2.0) - 2)
+	return pen.colors.count(ActionGlyphScript.MOUSE_LIT)

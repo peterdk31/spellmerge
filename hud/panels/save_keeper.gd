@@ -25,6 +25,11 @@ extends Node
 ##   of `&"runedust"`) added to its balance. Always **as a change, never a total**
 ##   (`SaveFile.add_meta_id`, `raise_meta_rank`, `add_runedust`), so nothing written meanwhile is overwritten. Not by a
 ##   machine playing a replay, as the stats: an online guest's own save gains nothing (answer 9).
+## - **The codex** (MP12, docs/milestones/meta-progression.md, "The codex"): its keeper (`codex_keeper.gd`,
+##   made here, beside it) is handed the slot's seen ids and milestones as a slot is chosen, and hands
+##   back each entry first seen (`entry_seen`: added to the slot's `[meta]` codex set) and each
+##   milestone reached (`milestone_reached`: added to its milestones, its Runedust to the balance, as a
+##   change). Written by the same rule as the rest: not while a replay plays.
 ## - **The Runedust balance shown** (MP5d, the hub's counter): `runedust()` reads the slot in play's
 ##   balance, and `runedust_told(balance)` says it again whenever a change was written or another slot
 ##   chosen, so the HUD shows the save's own number and never builds a save path.
@@ -34,6 +39,7 @@ extends Node
 const EventsScript := preload("res://core/events/events.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const CodexKeeperScript := preload("res://hud/panels/codex_keeper.gd")
 
 ## The most one frame adds to the playtime, and the seconds of play written at the latest.
 const MAX_FRAME: float = 0.25
@@ -52,6 +58,8 @@ var events: EventsScript = null
 var frames: FramesScript = null
 var registry: RegistryScript = null
 var slots: SaveSlots = null
+## The codex's keeper (made in `bind`, its child).
+var codex: CodexKeeperScript = null
 
 ## The slot in play (SaveSlots.NONE: none), the seconds counted and not yet written, and whether the
 ## window has the focus.
@@ -69,6 +77,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	frames = frames_service
 	registry = registry_service
 	slots = catalogue if catalogue != null else SaveSlots.new()
+	_bind_codex()
 	if events == null:
 		return
 	# Sent by the HUD itself, outside the steps: heard at once.
@@ -81,6 +90,33 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.folk_rescued, _on_folk_rescued)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
+
+
+## Make the codex's keeper (once) and hand it the services: the HUD's own where it stands in the game.
+func _bind_codex() -> void:
+	if codex == null:
+		codex = CodexKeeperScript.new()
+		codex.name = "CodexKeeper"
+		add_child(codex)
+		codex.entry_seen.connect(_on_codex_seen)
+		codex.milestone_reached.connect(_on_milestone_reached)
+	var tree_root: Node = get_tree().root if is_inside_tree() else null
+	var actors: CodexKeeperScript.ActorsScript = tree_root.get_node_or_null(^"Actors") as CodexKeeperScript.ActorsScript if tree_root != null else null
+	var focus: CodexKeeperScript.UIFocusScript = tree_root.get_node_or_null(^"UIFocus") as CodexKeeperScript.UIFocusScript if tree_root != null else null
+	var input: CodexKeeperScript.InputManagerScript = tree_root.get_node_or_null(^"PlayerInput") as CodexKeeperScript.InputManagerScript if tree_root != null else null
+	codex.bind(events, frames, registry, actors, focus, input)
+	_hand_codex()
+
+
+## The codex's keeper is handed the slot in play's seen ids and milestones (none with no slot).
+func _hand_codex() -> void:
+	if codex == null:
+		return
+	if not has_slot():
+		codex.take([] as Array[StringName], [] as Array[StringName], false)
+		return
+	var kept: SaveMeta = slots.open(slot).meta()
+	codex.take(kept.ids(SaveMeta.CODEX_SEEN), kept.ids(SaveMeta.MILESTONES))
 
 
 func _process(delta: float) -> void:
@@ -111,6 +147,7 @@ func _notification(what: int) -> void:
 func _on_save_slot_chosen(chosen: int) -> void:
 	flush()
 	slot = chosen if SaveSlots.is_slot(chosen) else SaveSlots.NONE
+	_hand_codex()
 	runedust_told.emit(runedust())
 
 
@@ -118,6 +155,7 @@ func _on_save_slot_chosen(chosen: int) -> void:
 func _on_main_menu_requested(_player: int) -> void:
 	flush()
 	slot = SaveSlots.NONE
+	_hand_codex()
 
 
 func _on_run_summary_told(rows: Array[Dictionary]) -> void:
@@ -172,6 +210,26 @@ func _on_folk_rescued(_seat: int, folk: StringName) -> void:
 func _on_currency_changed(currency: StringName, amount: int) -> void:
 	if currency == RUNEDUST and amount != 0 and _writes():
 		slots.open(slot).add_runedust(amount)
+		runedust_told.emit(runedust())
+
+
+## The codex's keeper saw entry `id` first (`codex_seen`): added to the slot's `[meta]` codex set (once).
+func _on_codex_seen(id: StringName) -> void:
+	if _writes():
+		slots.open(slot).add_meta_id(SaveMeta.CODEX_SEEN, id)
+
+
+## The codex's keeper reached milestone `id`, paying `amount` Runedust: the milestone kept (once) and
+## the Runedust added to the slot's balance, as a change; a milestone kept already pays nothing again.
+func _on_milestone_reached(id: StringName, amount: int) -> void:
+	if not _writes():
+		return
+	var save: SaveFile = slots.open(slot)
+	if save.meta().has(SaveMeta.MILESTONES, id):
+		return
+	save.add_meta_id(SaveMeta.MILESTONES, id)
+	if amount != 0:
+		save.add_runedust(amount)
 		runedust_told.emit(runedust())
 
 

@@ -128,6 +128,18 @@ const ACTIONS: Array[StringName] = [
 const QUICK_ACTIONS: Array[StringName] = [&"quick_up", &"quick_right", &"quick_down", &"quick_left"]
 ## The way each arm points, by slot.
 const QUICK_WAYS: Array[Vector2] = [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]
+## The digital ways a menu steps (`menu_steer`, `menu_tap_actions`): the move keys and the d-pad.
+const MENU_WAYS: Dictionary = {
+	&"move_up": Vector2i.UP, &"move_down": Vector2i.DOWN, &"move_left": Vector2i.LEFT, &"move_right": Vector2i.RIGHT,
+	&"quick_up": Vector2i.UP, &"quick_down": Vector2i.DOWN, &"quick_left": Vector2i.LEFT, &"quick_right": Vector2i.RIGHT,
+}
+## The actions whose presses are taps a menu steps by: on a gamepad the d-pad alone (the stick's
+## `move_*` presses tick at its dead zone, so the stick steps by its tilt instead), elsewhere the
+## move keys too.
+const MENU_TAPS_PAD: Array[StringName] = [&"quick_up", &"quick_down", &"quick_left", &"quick_right"]
+const MENU_TAPS_KEYS: Array[StringName] = [
+	&"move_up", &"move_down", &"move_left", &"move_right", &"quick_up", &"quick_down", &"quick_left", &"quick_right",
+]
 ## The staff cast actions, by staff index (0 to 3: RB, RT, LB, LT).
 const CAST_ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4"]
 ## Source ids: keys use their keycode; the other kinds sit in separate ranges.
@@ -519,6 +531,35 @@ func menu_move(player: int) -> Vector2:
 		float(strength[&"move_right"]) - float(strength[&"move_left"]),
 		float(strength[&"move_down"]) - float(strength[&"move_up"]))
 	return move.limit_length(1.0)
+
+
+## Where `player` steers their own open menu, captured or not, each axis -1 to 1: the left stick
+## as it sits (no dead zone: the menu stepper arms at its own threshold, core/ui_focus/menu_stepper.gd)
+## plus the d-pad on a gamepad; the move keys (or a virtual device's move actions) plus the d-pad's
+## keys otherwise.
+func menu_steer(player: int) -> Vector2:
+	if not is_joined(player):
+		return Vector2.ZERO
+	var strength: Dictionary = _strength[player]
+	var steer := Vector2(
+		float(strength[&"quick_right"]) - float(strength[&"quick_left"]),
+		float(strength[&"quick_down"]) - float(strength[&"quick_up"]))
+	var device: int = _devices[player]
+	if device != KEYBOARD and not is_virtual(device):
+		steer += _move_stick[player]
+	else:
+		steer += Vector2(
+			float(strength[&"move_right"]) - float(strength[&"move_left"]),
+			float(strength[&"move_down"]) - float(strength[&"move_up"]))
+	return steer.clampf(-1.0, 1.0)
+
+
+## The actions whose presses count as `player`'s menu taps (MENU_TAPS_PAD on a gamepad,
+## MENU_TAPS_KEYS otherwise): a press that came and went between two polls still steps.
+func menu_tap_actions(player: int) -> Array[StringName]:
+	if is_joined(player) and _devices[player] != KEYBOARD and not is_virtual(_devices[player]):
+		return MENU_TAPS_PAD
+	return MENU_TAPS_KEYS
 
 
 ## The right stick of `player` as a unit vector (zero in its dead zone), for their own open

@@ -307,7 +307,7 @@ func _ready() -> void:
 	events.room_fight_begun.connect(_on_room_fight_begun)
 	events.room_cleared.connect(_on_room_cleared)
 	events.dev_run_marked.connect(_on_dev_run_marked)
-	events.run_outcome_reached.connect(_on_run_outcome_reached)
+	events.run_outcome_decided.connect(_on_run_outcome_decided)
 	# A command, heard at the tick's start (core/events, online-ready N2).
 	events.listen(&"reward_pick_requested", _on_reward_pick_requested)
 	events.listen(&"shelf_buy_requested", _on_shelf_buy_requested)
@@ -1059,10 +1059,11 @@ func _on_dev_run_marked() -> void:
 	_offer_no_dust()
 
 
-## The run reached its outcome (Flow's `run_outcome_reached`, won or lost; MP5d, the owner's answer of
-## 2026-12-16: "No, they're lost"): a pile still on the floor, or waiting for a lair's clear, can no
-## longer be taken and is gone, never gathered for the party; nothing more lies or waits.
-func _on_run_outcome_reached(_victory: bool) -> void:
+## The run's outcome is decided (Flow's `run_outcome_decided`, won or lost, as its departure for the
+## hub begins; MP5d, the owner's answer of 2026-12-16: "No, they're lost"): a pile still on the floor,
+## or waiting for a lair's clear, can no longer be taken and is gone, never gathered for the party;
+## nothing more lies or waits.
+func _on_run_outcome_decided(_victory: bool) -> void:
 	_offer_no_dust()
 
 

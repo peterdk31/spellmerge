@@ -46,6 +46,7 @@ func before_each() -> void:
 	events.connect("run_summary_told", _on_summary)
 	events.connect("hub_changed", _on_hub)
 	events.connect("run_departure_changed", _on_departure)
+	events.connect("run_outcome_decided", _on_decided)
 
 
 func after_each() -> void:
@@ -53,6 +54,7 @@ func after_each() -> void:
 	events.disconnect("run_summary_told", _on_summary)
 	events.disconnect("hub_changed", _on_hub)
 	events.disconnect("run_departure_changed", _on_departure)
+	events.disconnect("run_outcome_decided", _on_decided)
 	if frames.call(&"is_playing"):
 		frames.call(&"stop_playing")
 	frames.call(&"stop_recording")
@@ -76,6 +78,10 @@ func _on_summary(rows: Array[Dictionary]) -> void:
 
 func _on_hub(in_hub: bool) -> void:
 	told.append([&"hub", in_hub])
+
+
+func _on_decided(victory: bool) -> void:
+	told.append([&"decided", victory, flow.departure.is_under_way()])
 
 
 func _on_departure(departing: bool) -> void:
@@ -156,6 +162,7 @@ func test_a_defeat_is_told_under_the_loading_screen_and_the_entities_clear_then(
 	if at < 0:
 		return
 	check_equal(told[at][1], false, "a defeat")
+	_check_decided(at, false)
 	check(bool(told[at][2]), "told under the cover")
 	check_equal(told[at][3], FlowScript.MODE_RUN, "before the hub's restart")
 	check_equal(int(told[at][4]), 0, "the AI's entities cleared on it")
@@ -184,10 +191,24 @@ func test_a_victory_tells_a_summary() -> void:
 	if at < 0:
 		return
 	check_equal(told[at][1], true, "a victory")
+	_check_decided(at, true)
 	var summary: int = _told_at(&"summary")
 	check_equal(summary, at + 1, "the summary right after")
 	if summary >= 0:
 		check(bool((told[summary][1] as Array)[0]["victory"]), "won")
+
+
+## MP5d: the outcome was decided once, as the departure began, before the run's end (at `ended`).
+func _check_decided(ended: int, victory: bool) -> void:
+	var at: int = _told_at(&"decided")
+	check(at >= 0 and at < ended, "the outcome decided before the run's end was told (%d, %d)" % [at, ended])
+	if at >= 0:
+		check_equal(told[at], [&"decided", victory, true], "decided as the departure began")
+	var count: int = 0
+	for row: Array in told:
+		if row[0] == &"decided":
+			count += 1
+	check_equal(count, 1, "decided once")
 
 
 ## About 3 seconds from the death to the new run, a little over with the departure's rise (the owner,

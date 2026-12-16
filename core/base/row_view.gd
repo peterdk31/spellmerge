@@ -28,6 +28,9 @@ var done: bool = false
 ## What the menu's title says once acting on it was done, before its name ("Bought: Full Purse";
 ## a blueprint's "Built", MP9).
 var done_verb: String = "Bought"
+## What its menu's action row says A does on it (empty: the menu's own, "Buy"): a pact's "Turn on" or
+## "Turn off" (MP13).
+var act_word: String = ""
 ## The word its menu shows in place of a price when it has none and is not done (empty: the menu's
 ## own, "Locked"): a codex page's "Read".
 var note: String = ""

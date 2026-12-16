@@ -30,7 +30,8 @@ extends Control
 ## Smooth (docs/STYLE.md): it unrolls from its top a step a frame (OPEN_FRAMES steps of its height) as
 ## it opens and rolls up as it closes; the gold rim slides from row to row over MOVE_FRAMES frames and
 ## the list scrolls eased; one step a drawn frame (`step`, called by `panels.gd` each frame). Along its
-## bottom, over a hairline, its row of what the buttons do (`hud/widgets/action_row.gd`): A "Buy", B
+## bottom, over a hairline, its row of what the buttons do (`hud/widgets/action_row.gd`): A the focused row's own word
+## (`RowView.act_word`: a pact's "Turn on" or "Turn off"), else "Buy", B
 ## "Close", and LT "Page" RT while the list scrolls. In the flat look of the merge menu: a glass card
 ## with the seat's colour along its top and its seat mark, the title in the thin face's sub-title role.
 ## Display and intent only: what an act does is Progression's.
@@ -412,10 +413,20 @@ static func _actions_room() -> float:
 
 ## The action row: A acts, B closes, and LT and RT page while the list is longer than its window.
 func _show_actions(fade: bool) -> void:
-	var entries: Array[Dictionary] = [ActionRowScript.entry(ACT_ACTION, ACT_WORD), ActionRowScript.entry(CLOSE_ACTION, CLOSE_WORD)]
+	var entries: Array[Dictionary] = [ActionRowScript.entry(ACT_ACTION, act_word()), ActionRowScript.entry(CLOSE_ACTION, CLOSE_WORD)]
 	if _window.scrolls():
 		entries.append(ActionRowScript.entry(PAGE_BACK, PAGE_WORD, ActionRowScript.Icon.NONE, PAGE_ON))
 	_actions.show_entries(index, entries, fade)
+
+
+## What A does on the focused row, as the action row says it: the row's own word (`RowView.act_word`:
+## a pact's "Turn on"), else ACT_WORD.
+func act_word() -> String:
+	var at: int = _window.focus()
+	if at < 0 or at >= _shown_rows.size():
+		return ACT_WORD
+	var view: RowView = _shown_rows[at].view(_meta if _meta != null else RunMeta.new())
+	return view.act_word if view.act_word != "" else ACT_WORD
 
 
 ## Put it in its room's lower part, kept inside it (the place and its keeper stay in sight over it).
@@ -485,6 +496,9 @@ func _slide_rim() -> void:
 	_rim_to = float(_window.focus())
 	_rim_frame = 0
 	_cursor.queue_redraw()
+	if _open:
+		# The focused row's own word for A (a pact's "Turn on"), cross-fading.
+		_show_actions(true)
 
 
 ## UIFocus's move, made the list's: a step up or down (wrapping round only on a fresh press). Answers
@@ -545,6 +559,8 @@ func _on_hub_meta_told(meta: RunMeta) -> void:
 			_say(EMPTY_TEXT, false)
 		_cursor.queue_redraw()
 		queue_redraw()
+		# The focused row's word for A may have changed with it (a pact turned on: "Turn off").
+		_show_actions(true)
 
 
 func _on_place_act_done(player: int, _place_id: StringName, row: StringName, why: String) -> void:

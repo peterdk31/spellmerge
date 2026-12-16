@@ -7,7 +7,8 @@ extends RefCounted
 ## - an entry's place is known (`MetaEntry.FIRST_ISLAND_PLACES` and the folk's places);
 ## - what is named exists: an entry's `deed` and a blueprint rule's `deed` are deeds, an entry's
 ##   `needs` are meta ids (entries, deeds, and the namespace's other kinds: folk);
-## - the meta ids are one namespace: no id of another kind is also an entry's or a deed's;
+## - the meta ids are one namespace: no id is two entries', an entry's and a deed's, or also another
+##   kind's; an entry's or a deed's file is named after its id;
 ## - the needs make no cycle.
 ##
 ## Nothing here switches on a kind of effect or a place: each effect checks itself
@@ -31,7 +32,14 @@ static func problems(meta: Array[Resource], other_ids: Array[StringName], places
 			found.append_array((res as DeedRule).problems())
 	var known: Dictionary = deeds.duplicate()
 	for entry: MetaEntry in entries:
+		if known.has(entry.id):
+			found.append("The meta id '%s' is used twice (%s): meta ids are one namespace, rename one." % [entry.id, entry.resource_path])
 		known[entry.id] = true
+	for res: Resource in meta:
+		var id: Variant = res.get("id") if (res is MetaEntry or res is DeedRule) else null
+		var file: String = res.resource_path.get_file().get_basename()
+		if id != null and res.resource_path != "" and file != String(id):
+			found.append("The meta id '%s' is in %s: name its file (and an entry's folder) after its id." % [id, res.resource_path])
 	for other: StringName in other_ids:
 		if known.has(other):
 			found.append("The meta id '%s' is used twice (an entry or a deed, and another kind): meta ids are one namespace, rename one." % other)
@@ -52,10 +60,10 @@ static func problems(meta: Array[Resource], other_ids: Array[StringName], places
 		var rule := holder.get("blueprint") as BlueprintRule
 		if rule == null:
 			continue
-		var name: String = "'%s' (%s)" % [holder.get("id") if "id" in holder else &"", holder.resource_path]
-		found.append_array(rule.problems(name))
+		var label: String = "'%s' (%s)" % [holder.get("id") if "id" in holder else &"", holder.resource_path]
+		found.append_array(rule.problems(label))
 		if rule.deed != &"" and not deeds.has(rule.deed):
-			found.append("%s has a blueprint rule naming the deed '%s', which is not in content/meta/deeds/." % [name, rule.deed])
+			found.append("%s has a blueprint rule naming the deed '%s', which is not in content/meta/deeds/." % [label, rule.deed])
 	return found
 
 

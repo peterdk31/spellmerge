@@ -20,6 +20,9 @@ func test_it_is_a_valid_entry() -> void:
 
 func test_the_runekeeper_sells_it_in_three_ranks() -> void:
 	var entry: MetaEntry = _entry()
+	if entry == null:
+		check(false, "the registry finds it")
+		return
 	check_equal(entry.place, &"runekeeper", "the Runekeeper offers it")
 	check_equal(entry.ranks, 3, "three ranks")
 	check_equal([entry.cost_of(1), entry.cost_of(2), entry.cost_of(3)], [10, 20, 30], "each rank's Runedust")

@@ -164,3 +164,24 @@ func test_the_registry_checks_what_is_added_to_meta() -> void:
 	check(registry.add(RegistryScript.META_FOLDER, bad), "added")
 	var found: PackedStringArray = registry.validate_meta()
 	check(_says(found, "'test_missing_need'"), "the registry's meta validator sees it")
+
+
+func test_an_entry_and_a_deed_sharing_an_id_are_refused() -> void:
+	check(_says(_check([_entry(&"won_once"), _deed(&"won_once")] as Array[Resource]), "used twice"), "one namespace for entries and deeds")
+
+
+func test_a_file_not_named_after_its_id_is_refused() -> void:
+	var entry: MetaEntry = _entry(&"a")
+	entry.resource_path = "res://content/meta/b/b.tres"
+	check(_says(_check([entry] as Array[Resource]), "name its file"), "a stale id is caught")
+
+
+func test_an_empty_or_doubled_need_is_refused() -> void:
+	check(_says(_entry(&"a", [&"b", &"b"]).problems(), "one twice ('b')"), "a need named twice")
+	check(_says(_entry(&"a", [&""]).problems(), "an empty need"), "an empty need")
+
+
+func test_an_empty_deed_condition_is_refused() -> void:
+	var deed: DeedRule = _deed(&"won_once")
+	deed.conditions.append(null)
+	check(_says(deed.problems(), "an empty condition"), "a null condition")

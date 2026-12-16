@@ -162,6 +162,58 @@ func test_wizards_that_fit_share_the_one_picture() -> void:
 	check_equal(_split.views.count, 0, "and no view")
 
 
+## The owner, 2026-12-16: "the split screen camera should trigger much closer than it does now".
+## The screen splits once the wizards' box (the party camera's margin each side) does not fit a
+## picture at SPLIT_FIT, not at the party camera's widest zoom: side by side at 704 px of the world
+## (it was 1184), one above the other at 354 (it was 624); it merges again only with MERGE_ROOM to
+## spare (600 and 295 px), with two to four seats alike: the whole box decides.
+func test_splits_at_split_fit_with_room_to_merge() -> void:
+	if _rooms.size() < 12:
+		check(false, "the biome's rooms were read")
+		return
+	check(SplitCameraScript.SPLIT_FIT > PartyCameraScript.MIN_ZOOM + 0.2, "the split's zoom is its own, well short of the party camera's widest")
+	var margin: float = PartyCameraScript.CAMERA_MARGIN * 2.0
+	var wide: float = SCREEN.x / SplitCameraScript.SPLIT_FIT - margin
+	var tall: float = SCREEN.y / SplitCameraScript.SPLIT_FIT - margin
+	check(is_equal_approx(wide, 704.0) and is_equal_approx(tall, 354.0), "splits at 704 x 354 px of the world (%.1f x %.1f)" % [wide, tall])
+	var merge_wide: float = SCREEN.x / (SplitCameraScript.SPLIT_FIT * SplitCameraScript.MERGE_ROOM) - margin
+	var merge_tall: float = SCREEN.y / (SplitCameraScript.SPLIT_FIT * SplitCameraScript.MERGE_ROOM) - margin
+	check(wide - merge_wide >= 96.0 and tall - merge_tall >= 48.0, "room to spare before it merges (%.1f, %.1f px)" % [wide - merge_wide, tall - merge_tall])
+	var a: Node2D = _wizard(0, _rooms[5])
+	var b: Node2D = _wizard(1, _rooms[5] + Vector2(wide - 12.0, 0.0))
+	_frames(30)
+	check(not _split.split, "side by side just inside the fit: one picture")
+	check(_party.target_zoom >= SplitCameraScript.SPLIT_FIT - 0.001, "the one picture zoomed out to SPLIT_FIT at most (%.3f)" % _party.target_zoom)
+	b.global_position = a.global_position + Vector2(wide + 12.0, 0.0)
+	_frames(30)
+	check(_split.split and _split.views.count == 2, "side by side just past it: two views")
+	b.global_position = a.global_position + Vector2(merge_wide + 12.0, 0.0)
+	_frames(30)
+	check(_split.split, "back inside the fit but not by MERGE_ROOM: still split")
+	b.global_position = a.global_position + Vector2(merge_wide - 12.0, 0.0)
+	_frames(60)
+	check(not _split.split and _split.views.count == 0, "back with room to spare: one picture again")
+	b.global_position = a.global_position + Vector2(0.0, tall - 12.0)
+	_frames(30)
+	check(not _split.split, "one above the other just inside the fit: one picture")
+	b.global_position = a.global_position + Vector2(0.0, tall + 12.0)
+	_frames(30)
+	check(_split.split, "one above the other just past it: split")
+	b.global_position = a.global_position + Vector2(0.0, merge_tall - 12.0)
+	_frames(60)
+	check(not _split.split and _split.views.count == 0, "back with room to spare: one picture again")
+	# Four in a line, each a quarter of the way: no two close, the whole box decides.
+	var c: Node2D = _wizard(2, a.global_position)
+	var d: Node2D = _wizard(3, a.global_position)
+	for i in 2:
+		var span: float = wide + (12.0 if i == 1 else -12.0)
+		b.global_position = a.global_position + Vector2(span / 3.0, 0.0)
+		c.global_position = a.global_position + Vector2(span * 2.0 / 3.0, 0.0)
+		d.global_position = a.global_position + Vector2(span, 0.0)
+		_frames(60)
+		check(_split.split == (i == 1), "four in a line %.0f px long: %s" % [span, "split" if i == 1 else "one picture"])
+
+
 func test_two_to_four_seats_in_separate_rooms_split_into_cells_that_cover_the_screen() -> void:
 	if _rooms.size() < 12:
 		check(false, "the biome's rooms were read")

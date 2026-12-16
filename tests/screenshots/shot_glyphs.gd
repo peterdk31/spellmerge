@@ -2,12 +2,12 @@ extends "res://tests/support/screenshot.gd"
 ## The button glyphs, flat chips (`glyphs_sheet`; the owner's choice of 2026-12-07), one row per kind
 ## of controller (keyboard, keyboard with the mouse, Xbox, PlayStation, Switch and a plain gamepad)
 ## and one column per action (the four staffs, accept, back, alternate, extra, pause, inventory, the
-## pages, the d-pad's arms and the whole d-pad), at 2x.
+## pages, the d-pad's arms, the whole d-pad, the d-pad as arrows for moving and the two sticks), at 2x.
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 
-const ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4", &"accept", &"back", &"alternate", &"extra", &"pause", &"inventory", &"page_prev", &"page_next", &"quick_up", &"quick_left", &"dpad"]
+const ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4", &"accept", &"back", &"alternate", &"extra", &"pause", &"inventory", &"page_prev", &"page_next", &"quick_up", &"quick_left", &"dpad", &"dpad_move", &"left_stick", &"right_stick"]
 const PAD_NAMES: Dictionary = {0: "Xbox One Controller", 1: "PS5 Controller", 2: "Nintendo Switch Pro Controller", 3: "Generic Pad"}
 const ROW_HEIGHT: float = 44.0
 

@@ -19,8 +19,9 @@ enum Kind { KEYBOARD, KEYBOARD_MOUSE, XBOX, PLAYSTATION, SWITCH, GAMEPAD }
 ## round PlayStation button with a symbol (label is `cross`, `circle`, `square` or
 ## `triangle`), a shoulder button (a bumper, or Start and Back), a trigger, or the mouse with
 ## its left button lit, or the d-pad with one arm lit (label `up`, `right`, `down` or `left`) or
-## none (label `all`: the whole d-pad, `DPAD`).
-enum Shape { KEY, FACE, SYMBOL, SHOULDER, MOUSE, TRIGGER, DPAD }
+## none (label `all`: the whole d-pad, `DPAD`), or a thumbstick (label `L` or `R`: `LEFT_STICK`,
+## `RIGHT_STICK`). The mouse's label is `LMB`, `RMB`, or `aim` (no button lit: the mouse moved).
+enum Shape { KEY, FACE, SYMBOL, SHOULDER, MOUSE, TRIGGER, DPAD, STICK }
 
 const FACE_GREEN: Color = Color(0.36, 0.72, 0.4)
 const FACE_RED: Color = Color(0.86, 0.3, 0.3)
@@ -40,10 +41,19 @@ const _KEYS: Dictionary = {
 	&"move_up": "W", &"move_down": "S", &"move_left": "A", &"move_right": "D", &"page_prev": "Z", &"page_next": "C",
 	&"extra": "R", &"kind_prev": "PgUp", &"kind_next": "PgDn", &"take": "F", &"inventory": "Tab", &"map": "M",
 	&"quick_up": "1", &"quick_right": "2", &"quick_down": "3", &"quick_left": "4", &"dpad": "1-4",
+	&"left_stick": "WASD", &"dpad_move": "WASD",
 }
 ## Not an action: the whole d-pad (all four `quick_*` arms), for a hint such as the map's "Move
 ## teleport target"; on the keyboard the four keys, "1-4".
 const DPAD: StringName = &"dpad"
+## Not actions: the sticks and the d-pad as a whole for moving, for hints such as "move" and "aim"
+## (a menu's "d-pad: move", play's "left stick: move", "right stick: aim"). On the keyboard the left
+## stick and the moving d-pad are the move keys, "WASD" (the arrows move too), and the right stick is
+## the mouse (`aim`), with or without the mouse aiming now: the mouse is how the keyboard aims. Unlike
+## `DPAD` (the four quick slots, "1-4" on the keyboard), `DPAD_MOVE` is the d-pad as arrows.
+const LEFT_STICK: StringName = &"left_stick"
+const RIGHT_STICK: StringName = &"right_stick"
+const DPAD_MOVE: StringName = &"dpad_move"
 ## The d-pad arms' labels, by action.
 const _ARMS: Dictionary = {&"quick_up": "up", &"quick_right": "right", &"quick_down": "down", &"quick_left": "left", &"dpad": "all"}
 
@@ -80,6 +90,8 @@ static func glyph(kind: int, action: StringName) -> Dictionary:
 		return {"shape": Shape.MOUSE, "label": "LMB", "color": PLAIN}
 	if kind == Kind.KEYBOARD_MOUSE and action == &"staff_3":
 		return {"shape": Shape.MOUSE, "label": "RMB", "color": PLAIN}
+	if action == RIGHT_STICK and not is_pad(kind):
+		return {"shape": Shape.MOUSE, "label": "aim", "color": PLAIN}
 	if not is_pad(kind):
 		if _KEYS.has(action):
 			return {"shape": Shape.KEY, "label": _KEYS[action], "color": PLAIN}
@@ -99,6 +111,12 @@ static func glyph(kind: int, action: StringName) -> Dictionary:
 			return {"shape": Shape.DPAD, "label": "right", "color": PLAIN}
 		&"quick_up", &"quick_right", &"quick_down", &"quick_left", &"dpad":
 			return {"shape": Shape.DPAD, "label": _ARMS[action], "color": PLAIN}
+		&"dpad_move":
+			return {"shape": Shape.DPAD, "label": "all", "color": PLAIN}
+		&"left_stick":
+			return {"shape": Shape.STICK, "label": "L", "color": PLAIN}
+		&"right_stick":
+			return {"shape": Shape.STICK, "label": "R", "color": PLAIN}
 		&"pause":
 			var start: String = "Options" if kind == Kind.PLAYSTATION else ("+" if kind == Kind.SWITCH else "Menu")
 			return {"shape": Shape.SHOULDER, "label": start, "color": PLAIN}

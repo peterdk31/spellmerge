@@ -324,6 +324,9 @@ func step(delta: float) -> void:
 	if _win.moving():
 		_win.step(delta)
 		queue_redraw()
+	if _open and _tab == Rows.TOOLS and not _rows.is_empty() and String(_rows[0]["tag"]) != (Rows.ON_TAG if _perf_is_on() else Rows.OFF_TAG):
+		# Switched by its own key meanwhile.
+		_after_focus()
 	if _actions.is_moving():
 		_actions.step()
 	if _dirty:
@@ -504,7 +507,7 @@ func _on_closed(player: int) -> void:
 	_in_list = false
 	# The row picked stays picked for the next time (until the run ends).
 	var key: String = _picked_key()
-	if key != "":
+	if key != "" and _rows_of != "":
 		_picks[_rows_of] = key
 	_changed()
 
@@ -579,7 +582,7 @@ func _after_focus() -> void:
 	var kept: String = _picked_key()
 	if changed:
 		# Leaving a list: the row picked there is kept for when it comes back.
-		if kept != "":
+		if kept != "" and _rows_of != "":
 			_picks[_rows_of] = kept
 		_list_alpha = 0.0
 		_rows_of = of
@@ -756,8 +759,6 @@ func _draw() -> void:
 		var focused: Rect2 = _section_rows[_row - 1]
 		draw_rect(focused, ROW_FILL)
 		HudArt.accent_bar(self, focused.position, focused.size.y, HudArt.GOLD, true)
-	# The scroll cue beside a list longer than its window.
-	_win.draw_cue(self, cue_rect())
 	draw_string(font, _header_at + Vector2(0.0, font.get_ascent(label_size)), HEADER, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_DIM)
 	for at in _section_rows.size():
 		var rect: Rect2 = _section_rows[at]
@@ -784,6 +785,7 @@ func _draw_list() -> void:
 	var fade := Color(1.0, 1.0, 1.0, _list_alpha)
 	_list_layer.draw_set_transform(-_list_layer.position)
 	var span: Vector2i = _win.drawn_range()
+	var cue: Rect2 = cue_rect()
 	for at in range(span.x, mini(span.y, _rows.size())):
 		var rect: Rect2 = row_rect(at)
 		var row: Dictionary = _rows[at]
@@ -809,6 +811,8 @@ func _draw_list() -> void:
 			var label_base: float = rect.position.y + floorf((rect.size.y - _label_line) * 0.5) + font.get_ascent(label_size)
 			var tag_colour: Color = HudArt.GOLD if String(row["tag"]) != "" else (colour if tier > LootTier.COMMON else HudArt.TEXT_MUTED)
 			_list_layer.draw_string(font, Vector2(rect.position.x, label_base), _row_rights[at], HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - CUE_ROOM, label_size, tag_colour * fade)
+	# The scroll cue beside a list longer than its window, over the rows.
+	_win.draw_cue(_list_layer, cue)
 
 
 func _draw_ring() -> void:

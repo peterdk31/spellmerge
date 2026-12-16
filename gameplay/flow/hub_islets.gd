@@ -177,14 +177,20 @@ func floor_of(data: IsletBase) -> Rect2:
 	return box
 
 
-## The places with no prop (the READY islets' ids) and where each is (its coast socket), for HubRules.
+## The places with no prop and where each is, for HubRules: a READY islet's rescue row (its id, at its
+## coast socket), and an islet UP's folk's place (its `place`, at its `place_at`: the codex at the
+## Archivist's, meta progression MP12), where the folk keeps it.
 func spots(meta: RunMeta) -> void:
 	_spot_places.clear()
 	_spots.clear()
 	for data: IsletBase in _islets:
-		if stage_of(data, meta).x == IsletBase.Stage.READY:
+		var stage: int = stage_of(data, meta).x
+		if stage == IsletBase.Stage.READY:
 			_spot_places.append(data.row_place())
 			_spots.append(socket_at(data))
+		elif stage == IsletBase.Stage.UP and data.place != &"":
+			_spot_places.append(data.place)
+			_spots.append(origin_of(data) + data.place_at)
 
 
 func spot_places() -> Array[StringName]:

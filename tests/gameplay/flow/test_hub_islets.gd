@@ -189,7 +189,12 @@ func test_a_raised_islet_stands_up_at_the_landing_walked_from_the_circle() -> vo
 	var socket: Vector2 = _islets().socket_at(WRIGHT)
 	var place: Vector2 = _islets().origin_of(WRIGHT) + WRIGHT.place_at
 	check(_walked(socket + Vector2(24.0, 0.0), place), "the bridge and the islet are walked from the coast to its place")
-	check(_islets().spot_places().is_empty(), "nothing to raise")
+	# Nothing to raise; its folk's place is one (MP12: the codex at the Archivist's), where it stands.
+	check_equal(_islets().spot_places(), [WRIGHT.place] as Array[StringName], "its folk's place, not the raising")
+	check_equal(_islets().spot_points(), PackedVector2Array([place]), "at its place_at")
+	Actor.set_local_place_of(flow.get_wizard(0), place + Vector2(0.0, 12.0))
+	_tick()
+	check_equal(near.back(), [0, WRIGHT.place], "the seat there is told it is at the folk's place")
 
 
 func test_a_ready_islet_waits_at_its_socket_and_the_seat_there_is_told() -> void:

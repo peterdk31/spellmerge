@@ -200,3 +200,57 @@ func test_its_look_rises_on_one_gravity_s_arc_over_its_shadow() -> void:
 	check(absf(highest[0] - AirRules.peak(card.ray_length / card.speed)) < 2.0, "it peaks where one gravity puts it (%s)" % highest[0])
 	check(shadow[0].is_finite(), "its shadow was on the floor")
 	world.free_all()
+
+
+func test_thrown_into_a_wall_at_the_staff_it_lands_at_once() -> void:
+	var made: Array = _world([&"lob"], [], [Rect2(-60.0, -200.0, 400.0, 400.0)])
+	var world: World = made[0]
+	var landed: Array[int] = []
+	var steps: Array[int] = [0]
+	world.bus.carrier_ended.connect(func(_caster: int, _card: StringName, _at: Vector2, _way: Vector2, _size: float, _tint: Color, _look: int) -> void:
+		landed.append(steps[0]))
+	for step in 80:
+		world._later(step, func() -> void: steps[0] = step + 1)
+	world.run(1.4, 1.4)
+	var card: CarrierCard = _card()
+	check_equal(landed.size(), 1, "it lands")
+	if not landed.is_empty():
+		check(landed[0] <= ceili(card.wind_up * 60.0) + 3, "at once, not after its life (step %d)" % landed[0])
+	world.free_all()
+
+
+func test_ended_early_it_ends_quietly() -> void:
+	var made: Array = _world([&"on_expire", &"lob", &"bolt"])
+	var world: World = made[0]
+	var ended: Array[int] = [0]
+	world.bus.carrier_ended.connect(func(_caster: int, _card: StringName, _at: Vector2, _way: Vector2, _size: float, _tint: Color, _look: int) -> void:
+		ended[0] += 1)
+	world._later(20, func() -> void:
+		var at: int = _first(world)
+		check(at >= 0, "it is in the air")
+		var lobs: CarrierLob = _lobs(world)
+		lobs.end_actor(world.wizard.id)
+		check_equal(lobs.lob_count(), 0, "and then gone"))
+	world.run(1.4, 1.4)
+	check_equal(ended[0], 0, "it never landed or burst")
+	check_equal(world.projectiles.get_count(), 0, "and its on expire cast nothing")
+	world.free_all()
+
+
+func test_its_look_keeps_up_with_more_and_fewer_lobs() -> void:
+	var looks: Node2D = own(LobLooksScript.new()) as Node2D
+	var view := LobView.new()
+	var ramp := func(_actor: int) -> int: return 0
+	for count: int in [1, 3, 2, 3, 0, 4]:
+		view.lobs = count
+		view.hold(count)
+		for r in count:
+			view.id[r] = r
+			view.from[r] = Vector2(r * 10.0, 0.0)
+			view.to[r] = Vector2(r * 10.0 + 100.0, 0.0)
+			view.share[r] = 0.5
+			view.seconds[r] = 0.6
+			view.core[r] = Color.WHITE
+			view.radius[r] = 20.0
+		looks.call("step", view, ramp, null)
+		check_equal(int(looks.call("drawn")), count, "it draws the %d lobs in the air" % count)

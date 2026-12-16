@@ -75,6 +75,7 @@ func step(view: LobView, ramp_of: Callable, births: BirthsScript) -> void:
 	if _next_id.size() < _view.lobs:
 		_next_id.resize(_view.lobs)
 		_next_at.resize(_view.lobs)
+	if _colour.size() < _view.lobs:
 		_colour.resize(_view.lobs)
 	for r in _view.lobs:
 		var ramp: int = int(ramp_of.call(_view.caster[r]))

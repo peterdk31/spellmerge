@@ -5,7 +5,7 @@ extends Carrier
 ## cover").
 ##
 ## A shot thrown in an arc: it leaves the staff along the aim and comes down `ray_length` away (a
-## reach card throws it farther; never farther than it flies in its `lifetime`), its time in the air that distance at its `speed`
+## reach card throws it farther), never farther than it flies in its `lifetime`; its time in the air that distance at its `speed`
 ## (`CasterMoves.move_seconds`, as a leap's: a faster one lands sooner, on a lower arc). While it
 ## flies it is in the air: it touches nothing, no body, no shot, no wall (it is no row of the
 ## projectile manager, so no shield, deflect, well, field or gate meets it either). Where it lands it
@@ -21,7 +21,7 @@ extends Carrier
 ##   homing reach of where it is thrown from (at least its own throw, `homes_at_once`), landing on
 ##   that target's middle; nothing in reach, it lands where it was aimed.
 ## - **Bounce** (`CarrierTraits.ARC`) hops it on where it lands, once a bounce, along the way it
-##   came, HOP_SHARE of its last throw each time (a homing one onto a target in reach of the spot);
+##   flew, HOP_SHARE of its last throw each time (a homing one onto a target in reach of the spot);
 ##   each landing bursts.
 ## - **Hold** casts it again each time it lands (`CarrierTraits.REPEATING`), as a held Pulse rings
 ##   out again: a held lob keeps throwing.
@@ -118,10 +118,12 @@ func required_fields() -> Dictionary:
 ## `speed` (a Point Blank drops it at the staff's tip, a slow one short): where it lands, its
 ## burst's middle (an AI's sense of it, a telegraph).
 func reach_of(spell: CompiledSpell) -> float:
-	var throw: float = CasterMoves.move_distance(spell.ray_length, spell.speed, spell.lifetime)
-	if spell.speed > 0.0 and spell.lifetime > 0.0:
-		throw = minf(throw, spell.speed * spell.lifetime)
-	return throw
+	return minf(CasterMoves.move_distance(spell.ray_length, spell.speed, spell.lifetime), _most(spell))
+
+
+## The farthest a lob of `spell` flies in its life (INF with no speed or life to say).
+static func _most(spell: CompiledSpell) -> float:
+	return spell.speed * spell.lifetime if spell.speed > 0.0 and spell.lifetime > 0.0 else INF
 
 
 ## Makes this carrier's rows for `runtime`, which casts it.
@@ -168,13 +170,16 @@ func _throw(at: int, from: Vector2, way: Vector2, distance: float) -> void:
 		var goal: Vector2 = kit.pick_target(_lb_actor[at], from, spell.homing_range)
 		if goal.is_finite() and not goal.is_equal_approx(from):
 			way = from.direction_to(goal)
-			to = goal
+			# On the target, but never farther than it flies in its life (as an aimed throw).
+			to = from + way * minf(from.distance_to(goal), _most(spell))
 	to = _floor_short(from, to)
 	_lb_from[at] = from
 	_lb_to[at] = to
 	_lb_dir[at] = way
 	_lb_age[at] = 0.0
-	_lb_time[at] = maxf(CasterMoves.move_seconds(from.distance_to(to), spell.speed, spell.lifetime), 0.0)
+	# Its distance at its speed; one that goes nowhere (a wall at the staff) lands at once.
+	var length: float = from.distance_to(to)
+	_lb_time[at] = length / spell.speed if length > 0.0 and spell.speed > 0.0 else 0.0
 
 
 ## Where a lob thrown from `from` toward `to` comes down: `to`, or, when that is in a wall or past
@@ -209,13 +214,14 @@ func _land(at: int) -> void:
 	var actor: int = _lb_actor[at]
 	var spot: Vector2 = _lb_to[at]
 	var way: Vector2 = _lb_dir[at]
+	var born: int = _lb_born[at]
 	if kit.events != null:
 		kit.set_cue_tag(tag)
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, spot, way, spell.radius, spell.tint, spell.look)
 		kit.set_cue_tag(0)
 	kit.strike_round(spell, tag, actor, spot, way, spell.radius, _lb_hit[at])
 	# What its burst set off may have ended it (a revoked build) or taken its row.
-	if _lb_on[at] == 0 or _lb_spell[at] != spell or _lb_tag[at] != tag:
+	if _lb_on[at] == 0 or _lb_born[at] != born:
 		return
 	if _lb_hops[at] > 0:
 		_lb_hops[at] -= 1

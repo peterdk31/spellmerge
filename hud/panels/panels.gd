@@ -71,11 +71,11 @@ extends CanvasLayer
 ##   (`builder_options_changed`). The same page switches where every corner panel's staff rows
 ##   show a staff's delay, on the button glyph (the default) or on the next cast
 ##   (`reload_style_changed`; owner, 2026-10-27).
-## - `inventory` (Select; Tab) opens that player's Select menu on its first tab, Equipment
+## - `inventory` (Select; Tab) opens that player's Select menu on the tab it last showed (`last_tab`; the owner, 2026-12-16), at first Equipment
 ##   (`hud/menus/equipment/`, nodes Root/Equipment1 to Root/Equipment4, made here; the owner,
 ##   2026-12-07: "Tabs, Equipment first"), in the whole view with one player and in the seat's quarter
-##   with several (`select_room`), under the same conditions as the builder. Its Select (or LB / RB
-##   on its tab row) asks for the Inventory tab (`tab_wanted`): it closes and the seat's Inventory
+##   with several (`select_room`), under the same conditions as the builder. Its Select closes it; LB / RB
+##   ask for the Inventory tab (`tab_wanted`): it closes and the seat's Inventory
 ##   (`hud/menus/inventory/`, nodes Root/Inventory1 to Root/Inventory4: view and drop) opens in the
 ##   same room, whose LB / RB (or A) on its tab row ask for Equipment again, and which closes on
 ##   Select, on B in its column and on Start. The corner panel hides while either covers it.
@@ -934,8 +934,8 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 			elif back_now and _may_open_menu(player, had_menu):
 				_radials[player].open_builder()
 			elif inventory_now and _may_open_menu(player, had_menu):
-				# Select opens its menu on the first tab, Equipment (the owner, 2026-12-07).
-				_open_equipment(player)
+				# Select opens its menu on the tab last shown (the owner, 2026-12-16; Equipment first).
+				_open_select_menu(player)
 			elif _rewards[player].wants_open() and _may_open_menu(player, had_menu):
 				# A refused pick (or a reroll of another count) opens again once the seat is free for it.
 				_open_reward(player, _rewards[player].wanted())
@@ -1292,6 +1292,16 @@ func get_equipment(player: int) -> EquipmentScript:
 func _open_equipment(player: int) -> void:
 	_equipments[player].move_room(select_room(player))
 	_equipments[player].open_equipment()
+
+
+## Open seat `player`'s Select menu on the tab it last showed (`EquipmentMenu.last_tab`: the owner,
+## 2026-12-16, Select closes it and the next Select opens it there again; Equipment at first).
+func _open_select_menu(player: int) -> void:
+	if _equipments[player].last_tab() == EquipmentScript.INVENTORY_TAB:
+		_inventories[player].move_room(select_room(player))
+		_inventories[player].open_inventory()
+	else:
+		_open_equipment(player)
 
 
 ## A seat's open Select menu asked for its other tab: Equipment and the Inventory give way to each

@@ -194,3 +194,24 @@ func test_another_seat_s_start_is_told_whose_the_menu_is() -> void:
 		_hud.get_pad_line().step(DT)
 	check_equal(_hud.get_pad_line().note_text(), "", "then the note goes")
 	check(not _hud.get_pad_line().visible, "and the line with it")
+
+
+## The owner (2026-12-16): Select closes the Select menu, and the next Select opens it on the tab it
+## last showed.
+func test_select_reopens_the_select_menu_on_the_tab_last_shown() -> void:
+	_tap(0, &"inventory")
+	_frame()
+	_focus.poll()
+	check(_hud.get_equipment(0).is_open(), "the first Select opens Equipment")
+	_hud.get_equipment(0).want_tab(HudScript.EquipmentScript.INVENTORY_TAB)
+	_frame()
+	_focus.poll()
+	check(_hud.get_inventory(0).is_open(), "its other tab: the Inventory")
+	_hud.get_inventory(0).close_inventory()
+	_frame()
+	_frame()
+	_tap(0, &"inventory")
+	_frame()
+	_focus.poll()
+	check(_hud.get_inventory(0).is_open(), "the next Select opens the Inventory again")
+	check(not _hud.get_equipment(0).is_open(), "not Equipment")

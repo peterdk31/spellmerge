@@ -23,8 +23,9 @@ const ART: Array[Texture2D] = [
 	preload("res://art/meta/blueprint_fabled@2x.svg"),
 ]
 
-## Under the bodies, as the items on the ground.
+## Under the bodies, as the items on the ground; its "Blueprint kept" words over everything in the world.
 const Z: int = 0
+const WORDS_Z: int = 20
 ## Its art's detail: art pixels a world pixel.
 const DETAIL: float = 2.0
 ## Where its art's middle is, in art pixels from its top-left.
@@ -54,6 +55,8 @@ const SHADOW: Color = Color(0.05, 0.04, 0.08, 0.3)
 ## 2: gone), seconds since it began to go, its item's id].
 var _sheets: Dictionary = {}
 var _clock: float = 0.0
+## Where the "Blueprint kept" words are drawn (a child over the world).
+var _words: Node2D = null
 ## The sheets done going this frame (reused: no allocation a frame).
 var _done: Array[int] = []
 
@@ -61,6 +64,12 @@ var _done: Array[int] = []
 func _ready() -> void:
 	z_index = Z
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_words = Node2D.new()
+	_words.name = "Words"
+	_words.z_as_relative = false
+	_words.z_index = WORDS_Z
+	_words.draw.connect(_draw_words)
+	add_child(_words)
 
 
 func bind(events: EventsScript) -> void:
@@ -141,6 +150,8 @@ func _process(delta: float) -> void:
 	for sheet: int in _done:
 		_sheets.erase(sheet)
 	queue_redraw()
+	if _words != null:
+		_words.queue_redraw()
 
 
 func _draw() -> void:
@@ -175,11 +186,17 @@ func _draw() -> void:
 		var art: Texture2D = art_of(tier)
 		draw_texture_rect(art, Rect2(-MIDDLE, art.get_size()), false, Color(1.0, 1.0, 1.0, fade * minf(come * 2.0, 1.0)))
 		draw_set_transform(Vector2.ZERO)
-		if going == 1:
-			# "Blueprint kept", rising in its tier's light, in and out.
-			var t: float = clampf(since / KEPT_SECONDS, 0.0, 1.0)
-			var words: float = minf(t * 6.0, 1.0) * clampf((1.0 - t) * 3.0, 0.0, 1.0)
-			FolkSpeech.draw(self, KEPT_TEXT, at + Vector2(0.0, -KEPT_OVER - _ease_out(t) * KEPT_RISE), words, FONT_SIZE)
+
+
+## "Blueprint kept" over each one taken, rising, in and out (on the words' child, over the world).
+func _draw_words() -> void:
+	for sheet: int in _sheets:
+		var row: Array = _sheets[sheet]
+		if int(row[3]) != 1:
+			continue
+		var t: float = clampf(float(row[4]) / KEPT_SECONDS, 0.0, 1.0)
+		var words: float = minf(t * 6.0, 1.0) * clampf((1.0 - t) * 3.0, 0.0, 1.0)
+		FolkSpeech.draw(_words, KEPT_TEXT, (row[0] as Vector2) + Vector2(0.0, -KEPT_OVER - _ease_out(t) * KEPT_RISE), words, FONT_SIZE)
 
 
 ## Eased out (0 to 1).

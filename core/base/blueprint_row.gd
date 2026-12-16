@@ -73,7 +73,7 @@ func shown(meta: RunMeta) -> bool:
 
 func view(meta: RunMeta) -> RowView:
 	var made: RowView = RowView.make(item_id, title)
-	made.detail = "%s %s's blueprint: build it to find it in runs." % [LootTier.name_of(tier), KIND_WORDS.get(kind, "item")]
+	made.detail = "%s %s. Built, it drops in runs." % [LootTier.name_of(tier), KIND_WORDS.get(kind, "item")]
 	made.icon = icon
 	made.top_rank = 1
 	made.rank = 1 if is_built(meta) else 0

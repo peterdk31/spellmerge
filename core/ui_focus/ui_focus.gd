@@ -15,16 +15,22 @@ extends Node
 ## players 1, 3 and 4 completely, and a closed panel costs nothing. Opening
 ## never pauses the game, and no player ever waits for another.
 ##
-## Controls: move_up and move_left go to the previous control, move_down and
-## move_right to the next (wrapping round), and the d-pad's arms (`quick_*`) the same way; `accept` (A) activates the focused
-## control, `back` (B) cancels, `alternate` (X) sends `alternate` and `extra` (Y; R) sends `extra` for
-## the focused control, and `page_prev` / `page_next` (LB, RB) send `paged`. A panel laid out in two
-## dimensions gives a navigator (`set_navigator`): each move asks it for the control
-## in that direction first, and only when it has none does the move go to the
-## previous or next control. `focus(player, control)` jumps straight to a control. Presses come from PlayerInput's press counter,
-## so even a tap released within one frame is not lost, and a button already
-## held when the panel opens (the one that opened it) does nothing until it is
-## let go and pressed again.
+## Controls: every seat moves through one menu stepper (core/ui_focus/menu_stepper.gd, the owner,
+## 2026-12-16): the left stick, the d-pad (`quick_*`) and the move keys together, one step a poll
+## in the dominant direction, again after a moment held and then quickly while held. Up and left go
+## to the previous control, down and right to the next; a list opened with an `Axis` (`open`'s
+## `axis`: VERTICAL or HORIZONTAL) hears only its own axis. A fresh push wraps round from the last
+## control to the first (and back); a held repeat stops at the end (`move_focus`'s `wrap`). `accept`
+## (A) activates the focused control, `back` (B) cancels, `alternate` (X) sends `alternate` and
+## `extra` (Y; R) sends `extra` for the focused control, `page_prev` / `page_next` (LB, RB) send
+## `paged`, and LT / RT (`staff_4` / `staff_2`) send `jumped`, a long list's page of one screen. A
+## panel laid out in two dimensions gives a navigator (`set_navigator`): each move asks it for the
+## control in that direction first, and only when it has none does the move go to the previous or
+## next control (`is_repeating` tells a navigator whether the move is a held repeat, which should
+## not wrap). `focus(player, control)` jumps straight to a control. Presses come from PlayerInput's
+## press counter, so even a tap released within one frame is not lost, and a button or direction
+## already held when the panel opens (the one that opened it) does nothing until it is let go and
+## pressed again.
 ##
 ## While a panel is open its owner's gameplay input is captured
 ## (PlayerInput.set_captured): the wizard does not walk or cast a staff, and
@@ -40,12 +46,16 @@ extends Node
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const EventsScript := preload("res://core/events/events.gd")
+const MenuStepperScript := preload("res://core/ui_focus/menu_stepper.gd")
+
+## Which directions a panel hears (`open`'s `axis`): all four (a panel in two dimensions, or a
+## list that takes either), or only up and down (a list down the screen) or left and right (a row).
+enum Axis { BOTH, VERTICAL, HORIZONTAL }
 
 const MAX_PLAYERS: int = InputManagerScript.MAX_PLAYERS
 ## Returned by focus_index() where nothing is focused.
 const NO_FOCUS: int = -1
 
-const PREVIOUS_ACTIONS: Array[StringName] = [&"move_up", &"move_left", &"quick_up", &"quick_left"]
 ## A (Space) activates and B (Q) goes back, as on most gamepads (staffs A6a); X (J) is the
 ## panel's second action on the focused control, LB and RB (Z, C) page (staffs B8).
 const ACTIVATE: StringName = &"accept"
@@ -55,16 +65,17 @@ const ALTERNATE: StringName = &"alternate"
 const EXTRA: StringName = &"extra"
 const PAGE_PREV: StringName = &"page_prev"
 const PAGE_NEXT: StringName = &"page_next"
-## The direction of each move action, for a navigator.
-## The d-pad never walks (the owner, 2026-11-20), but in a menu it steps the focus as the stick does.
-const DIRECTIONS: Dictionary = {
-	&"move_up": Vector2i.UP, &"move_down": Vector2i.DOWN, &"move_left": Vector2i.LEFT, &"move_right": Vector2i.RIGHT,
-	&"quick_up": Vector2i.UP, &"quick_down": Vector2i.DOWN, &"quick_left": Vector2i.LEFT, &"quick_right": Vector2i.RIGHT,
-}
-## Every action read while a panel is open.
+## LT and RT (Q or L, J): a long list's page of one screen back and on (`jumped`).
+const JUMP_PREV: StringName = &"staff_4"
+const JUMP_NEXT: StringName = &"staff_2"
+## `open`'s `axis` left out: BOTH for a new panel, the one it had for a replacing one.
+const KEEP_AXIS: int = -1
+## The axes the stepper reads, by `Axis`.
+const AXES: Array[Vector2] = [MenuStepperScript.BOTH, MenuStepperScript.VERTICAL, MenuStepperScript.HORIZONTAL]
+## Every button read while a panel is open (the directions are the stepper's; the d-pad never
+## walks, the owner, 2026-11-20, but in a menu it steps the focus as the stick does).
 const WATCHED: Array[StringName] = [
-	&"move_up", &"move_left", &"move_down", &"move_right", &"accept", &"back", &"alternate", &"extra", &"page_prev",
-	&"page_next", &"quick_up", &"quick_left", &"quick_down", &"quick_right",
+	&"accept", &"back", &"alternate", &"extra", &"page_prev", &"page_next", &"staff_4", &"staff_2",
 ]
 
 ## A panel opened for `player`.
@@ -83,6 +94,9 @@ signal alternate(player: int, control: Control)
 signal extra(player: int, control: Control)
 ## `player` paged: -1 for `page_prev`, +1 for `page_next`. The panel decides what it does.
 signal paged(player: int, step: int)
+## `player` jumped: -1 for LT, +1 for RT. A long list moves its focus by one screen; the panel
+## decides what it does.
+signal jumped(player: int, step: int)
 
 ## The input manager and the event bus. Only tests set these, before adding the
 ## node, to use their own; otherwise the "PlayerInput" and "Events" autoloads.
@@ -97,6 +111,9 @@ var _focus: Array[int] = []
 var _seen: Array[Dictionary] = []
 ## Per player: the open panel's navigator (see `set_navigator`), or an empty Callable.
 var _navigators: Array[Callable] = []
+## Per player: the menu stepper, and the axes of the open panel (`AXES`).
+var _steppers: Array[MenuStepperScript] = []
+var _axes: Array[Vector2] = []
 
 
 func _init() -> void:
@@ -112,6 +129,8 @@ func _init() -> void:
 			seen[action] = 0
 		_seen.append(seen)
 		_navigators.append(Callable())
+		_steppers.append(MenuStepperScript.new())
+		_axes.append(MenuStepperScript.BOTH)
 
 
 func _ready() -> void:
@@ -123,31 +142,35 @@ func _ready() -> void:
 		events.device_left.connect(_on_device_left)
 
 
-func _process(_delta: float) -> void:
-	poll()
+func _process(delta: float) -> void:
+	poll(delta)
 
 
 ## Read the input of every player with an open panel and act on new presses
-## since the last poll. Called every frame by _process; tests call it directly.
-func poll() -> void:
+## since the last poll, `delta` seconds after it (a held direction repeats by it). Called every
+## frame by _process; tests call it directly.
+func poll(delta: float = 0.0) -> void:
 	if input == null:
 		return
 	for player in MAX_PLAYERS:
 		if _open[player]:
-			_poll_player(player)
+			_poll_player(player, delta)
 
 
 ## Open `player`'s panel with these controls, in order, and focus the first one
 ## that can take focus, and capture the player's gameplay input. Returns false
 ## for a bad index, no controls, or a player with no joined device (such a panel
 ## could never be driven or closed). Opening a panel that is already open
-## replaces it: `closed` is sent for the old one, then `opened` for the new one.
-func open(player: int, controls: Array[Control]) -> bool:
+## replaces it: `closed` is sent for the old one, then `opened` for the new one; a direction held
+## through the replacing keeps stepping. `axis` says which directions the panel hears (`Axis`); left
+## out, a new panel hears every direction and a replacing one keeps the axis it had.
+func open(player: int, controls: Array[Control], axis: int = KEEP_AXIS) -> bool:
 	if not _valid(player) or controls.is_empty():
 		return false
 	if input == null or not input.is_joined(player):
 		return false
-	if _open[player]:
+	var replacing: bool = _open[player]
+	if replacing:
 		# Replacing the panel keeps its navigator: a panel that opens again with new controls
 		# (a list that grew) is still the same panel.
 		var navigator: Callable = _navigators[player]
@@ -157,7 +180,11 @@ func open(player: int, controls: Array[Control]) -> bool:
 	_controls[player].append_array(controls)
 	_open[player] = true
 	_focus[player] = NO_FOCUS
-	_prime(player)
+	if axis >= 0 and axis < AXES.size():
+		_axes[player] = AXES[axis]
+	elif not replacing:
+		_axes[player] = AXES[Axis.BOTH]
+	_prime(player, not replacing)
 	input.set_captured(player, true)
 	opened.emit(player)
 	_focus_first(player)
@@ -194,20 +221,32 @@ func focus_index(player: int) -> int:
 	return _focus[player] if _valid(player) else NO_FOCUS
 
 
-## Move `player`'s focus one step: +1 to the next control, -1 to the previous.
-## Does nothing if the panel is closed or no control can take focus.
-func move_focus(player: int, step: int) -> void:
+## Move `player`'s focus one step: +1 to the next control, -1 to the previous. With `wrap`
+## (a fresh push) it goes round from the last to the first and back; without (a held repeat) it
+## stops at the end. Does nothing if the panel is closed or no control can take focus.
+func move_focus(player: int, step: int, wrap: bool = true) -> void:
 	if not is_open(player) or step == 0:
 		return
 	var count: int = _controls[player].size()
 	var index: int = _focus[player]
-	if index == NO_FOCUS and step < 0:
+	if index == NO_FOCUS and step < 0 and wrap:
 		index = 0
 	for _attempt in count:
-		index = posmod(index + signi(step), count)
+		index += signi(step)
+		if index < 0 or index >= count:
+			if not wrap:
+				return
+			index = posmod(index, count)
 		if _can_focus(_controls[player][index]):
 			_set_focus(player, index)
 			return
+
+
+## Whether `player`'s move being made now is a held repeat (a navigator asks, so that a repeat
+## stops at an edge instead of wrapping round).
+func is_repeating(player: int) -> bool:
+	return _valid(player) and _steppers[player].is_repeat()
+
 
 
 ## Give `player`'s open panel a navigator: `navigator.call(control, direction)` (the focused
@@ -257,7 +296,11 @@ func _valid(player: int) -> bool:
 	return player >= 0 and player < MAX_PLAYERS
 
 
-func _poll_player(player: int) -> void:
+func _poll_player(player: int, delta: float) -> void:
+	# The move first, so a button pressed in the same poll lands on the control moved to.
+	var step: Vector2i = _steppers[player].poll(input, player, delta, _axes[player])
+	if step != Vector2i.ZERO and not _navigate(player, step):
+		move_focus(player, -1 if step.x < 0 or step.y < 0 else 1, not _steppers[player].is_repeat())
 	var seen: Dictionary = _seen[player]
 	for action in WATCHED:
 		var count: int = input.get_press_count(player, action)
@@ -277,8 +320,8 @@ func _poll_player(player: int) -> void:
 				_extra(player)
 			elif action == PAGE_PREV or action == PAGE_NEXT:
 				paged.emit(player, -1 if action == PAGE_PREV else 1)
-			elif not _navigate(player, DIRECTIONS[action]):
-				move_focus(player, -1 if PREVIOUS_ACTIONS.has(action) else 1)
+			elif action == JUMP_PREV or action == JUMP_NEXT:
+				jumped.emit(player, -1 if action == JUMP_PREV else 1)
 	# After the presses, so a press never lands on a control the player has not
 	# seen focused.
 	_revalidate(player)
@@ -312,11 +355,14 @@ func _navigate(player: int, direction: Vector2i) -> bool:
 
 
 ## Remember the press counts now, so presses from before the panel opened (and a
-## button still held from then) are not acted on.
-func _prime(player: int) -> void:
+## button still held from then) are not acted on. `with_stepper`: the stepper too, so a direction
+## held from then does nothing (not when a panel is replaced: a held direction steps on).
+func _prime(player: int, with_stepper: bool) -> void:
 	var seen: Dictionary = _seen[player]
 	for action in WATCHED:
 		seen[action] = input.get_press_count(player, action)
+	if with_stepper:
+		_steppers[player].prime(input, player)
 
 
 ## If the focused control can no longer take focus (disabled, hidden, freed),

@@ -22,10 +22,10 @@ Meta progression's own content (docs/milestones/meta-progression.md, "An unlock 
 | `rich_dead` (Rich Dead) | `runekeeper` | 3 | 10, 20, 30 | `coin_drop_scale` +0.1: foes drop 10% more coins |
 | `lucky_find` (Lucky Find) | `runekeeper` | 3 | 10, 20, 30 | `loot_luck` +0.15: dropped cards a tier higher more often |
 | `mending_drops` (Mending Drops) | `runekeeper` | 3 | 10, 20, 30 | `heal_drop` +0.03: each foe a 3% chance of a Small Healing Potion, walked over into the bag |
-| `vitality` (Vitality) | `tome` | 3 | 15, 30, 45 | +5% most health for every wizard (a `WizardEffect` of `most_health` 500; MP10): read by Player |
-| `might` (Might) | `tome` | 3 | 15, 30, 45 | +3% power, the damage of its spells (`power` 300) |
-| `focus` (Focus) | `tome` | 3 | 15, 30, 45 | +5% mana back a second on every staff (`staff_regen` 500) |
-| `stride` (Stride) | `tome` | 3 | 15, 30, 45 | +3% walking speed (`move_speed` 300) |
+| `vitality` (Vitality) | `tome` | 3 | 15, 30, 45 | +10% most health for every wizard (a `WizardEffect` of `most_health` 1000; MP10; answer 48): read by Player |
+| `might` (Might) | `tome` | 3 | 15, 30, 45 | +10% power, the damage of its spells (`power` 1000) |
+| `focus` (Focus) | `tome` | 3 | 15, 30, 45 | +10% mana back a second on every staff (`staff_regen` 1000) |
+| `stride` (Stride) | `tome` | 3 | 15, 30, 45 | +10% walking speed (`move_speed` 1000) |
 | `armory_kit` (Armory Kit) | `armory` | 2 | 20, 40 | each starter build's next rank card in its bag (a `StarterCardEffect` of 1; MP11): read by Flow's Armory |
 
 | Deed | Asks | Unlocks |

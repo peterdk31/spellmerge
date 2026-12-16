@@ -6,6 +6,11 @@ extends Resource
 ## `gameplay/combat` loads it by its literal path.
 
 @export var rows: Array[ReactionRow] = []
+## Each reaction's icon by its id (`content/spells/reactions/<id>@2x.svg`, 32x32 art pixels; drawn by
+## tools/icon_art.py), for the views alone (the codex's Reactions page): the simulation never reads it.
+## A reaction with none still reacts, and is shown with no icon (`icon_of` null);
+## tests/core/test_reaction_icons.gd names it.
+@export var icons: Dictionary[StringName, Texture2D] = {}
 
 ## The rows by element, then by status (the first row of each pair), and how many rows that was
 ## built from: Combat looks up a reaction on every elemental hit (performance, 2026-11-02: a walk
@@ -56,6 +61,11 @@ func in_order(element_id: StringName, order: Array[StringName]) -> Array[Reactio
 			made.append(by_status.get(status) as ReactionRow)
 	_ordered[element_id] = made
 	return made
+
+
+## Reaction `reaction_id`'s icon, or null when it has none.
+func icon_of(reaction_id: StringName) -> Texture2D:
+	return icons.get(reaction_id) as Texture2D
 
 
 func _index() -> void:

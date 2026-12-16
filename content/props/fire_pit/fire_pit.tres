@@ -28,6 +28,7 @@ motes = Array[ExtResource("4")]([SubResource("unlit_0_motes_0")])
 [sub_resource type="Resource" id="unlit_look"]
 script = ExtResource("6")
 state_id = &"unlit"
+fade = 0.6
 layers = Array[ExtResource("5")]([SubResource("unlit_layer_0")])
 
 [sub_resource type="Resource" id="lit_0_motes_0"]
@@ -48,12 +49,16 @@ motes = Array[ExtResource("4")]([SubResource("lit_0_motes_0")])
 [sub_resource type="Resource" id="lit_layer_1"]
 script = ExtResource("5")
 texture = ExtResource("8")
-frames = 3
-fps = 8.0
+frames = 8
+fps = 10.0
+blend = 0.8
+sway = 1.5
+motion_seconds = 1.7
 
 [sub_resource type="Resource" id="lit_look"]
 script = ExtResource("6")
 state_id = &"lit"
+fade = 0.4
 layers = Array[ExtResource("5")]([SubResource("lit_layer_0"), SubResource("lit_layer_1")])
 light_reach = 64.0
 light_at = Vector2(0.5, -12.5)

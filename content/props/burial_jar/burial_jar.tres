@@ -69,6 +69,10 @@ colours = Array[StringName]([&"void"])
 [sub_resource type="Resource" id="shattered_layer_0"]
 script = ExtResource("7")
 texture = ExtResource("9")
+frames = 6
+fps = 14.0
+loop_from = 5
+blend = 0.5
 motes = Array[ExtResource("6")]([SubResource("shattered_0_motes_0"), SubResource("shattered_0_motes_1")])
 
 [sub_resource type="Resource" id="shattered_look"]

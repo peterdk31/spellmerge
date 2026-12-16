@@ -52,6 +52,7 @@ motes = Array[ExtResource("8")]([SubResource("idle_1_motes_0")])
 [sub_resource type="Resource" id="idle_look"]
 script = ExtResource("9")
 state_id = &"idle"
+fade = 0.3
 layers = Array[ExtResource("6")]([SubResource("idle_layer_0"), SubResource("idle_layer_1")])
 light_reach = 22.0
 light_at = Vector2(-0.5, -14.5)
@@ -91,6 +92,7 @@ motes = Array[ExtResource("8")]([SubResource("charged_1_motes_0")])
 [sub_resource type="Resource" id="charged_look"]
 script = ExtResource("9")
 state_id = &"charged"
+fade = 0.3
 layers = Array[ExtResource("6")]([SubResource("charged_layer_0"), SubResource("charged_layer_1")])
 light_reach = 56.0
 light_at = Vector2(-0.5, -14.5)
@@ -104,6 +106,7 @@ texture = ExtResource("12")
 [sub_resource type="Resource" id="spent_look"]
 script = ExtResource("9")
 state_id = &"spent"
+fade = 0.3
 layers = Array[ExtResource("6")]([SubResource("spent_layer_0")])
 
 [resource]

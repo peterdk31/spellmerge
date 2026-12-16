@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## menu's Settings page picked it, the right stick picks a card on the ring (with a rumble), RT
 ## puts it in the marked slot (pushing the rest right, or replacing), LT takes a card out (an
 ## undo past the last card; held, it clears the staff), LB and RB switch staffs, the left stick
-## moves the marker, the d-pad flips the kind with the one-kind ring, the numbers show the mana
+## moves the marker, the numbers show the mana
 ## share and what RT would change, and one layout for every quarter (bars, card info, the corner
 ## panel hidden while it is open). The wizards are real (the real registry and spell
 ## runtime, the 20-slot dev staff), so every request is answered as in the game.
@@ -18,6 +18,7 @@ const HudScript := preload("res://hud/panels/panels.gd")
 const RadialScript := preload("res://hud/builder/radial_builder.gd")
 const TreeViewScript := preload("res://hud/builder/tree_view.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
+const MenuStepper := preload("res://core/ui_focus/menu_stepper.gd")
 ## Loaded when needed, not preloaded: this scene is also the "Hud" autoload.
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 ## A save no test writes, so a Hud never reads the real settings (`user://settings.cfg`).
@@ -120,10 +121,11 @@ func _point(player: int, id: StringName) -> void:
 	_frame()
 
 
-## Let go of `player`'s right stick.
+## Let go of `player`'s right stick, and wait while the card it pointed at waits for a press.
 func _let_go(player: int) -> void:
 	_input.send_virtual_aim(player, Vector2.ZERO)
-	_frame()
+	for _i in ceili(RadialScript.RELEASE_HOLD / STEP) + 1:
+		_frame()
 
 
 func _ids(words: String) -> Array[StringName]:
@@ -224,8 +226,12 @@ func test_letting_go_of_the_stick_lets_the_card_go_and_shows_the_staff() -> void
 	var radial: RadialScript = _open(0)
 	_point(0, &"atom")
 	check_equal(radial.pointed_id(), &"atom", "pointed while held")
-	_let_go(0)
-	check_equal(radial.pointed_id(), &"", "letting go picks nothing")
+	_input.send_virtual_aim(0, Vector2.ZERO)
+	_frame()
+	check_equal(radial.pointed_id(), &"atom", "just let go, the card waits a moment for a press")
+	for _i in ceili(RadialScript.RELEASE_HOLD / STEP):
+		_frame()
+	check_equal(radial.pointed_id(), &"", "then letting go picks nothing")
 	check_equal(radial.hub_lines()[0], "Staff 2", "the hub shows the staff's numbers again")
 	var asked: int = _single.size() + _whole.size()
 	_tap(0, &"staff_2")
@@ -303,7 +309,7 @@ func test_lt_past_the_last_card_is_an_undo() -> void:
 	_frame()
 	check_equal(radial.marked_slot(), 4, "after two picks the marker is past them")
 	check_equal(radial.lt_action(), RadialScript.LT_UNDO, "LT is an undo there")
-	check_equal(radial.hint_verbs()[1], RadialScript.UNDO_VERB, "and the hint says so")
+	check_equal(radial.hint_verbs()[RadialScript.Hint.TAKE], RadialScript.UNDO_VERB, "and the hint says so")
 	_tap(0, &"staff_4")
 	_frame()
 	check_equal(radial.cards_of(1).slice(0, 4), _ids("fire bolt atom -"), "the last card came out")
@@ -374,16 +380,11 @@ func test_lb_rb_switch_staffs_and_the_left_stick_moves_the_marker() -> void:
 	_input.send_virtual(0, &"move_right", 1.0)
 	_frame()
 	check_equal(radial.marked_slot(), 1, "right moves one slot at once")
-	for _i in ceili((RadialScript.MOVE_DELAY + RadialScript.MOVE_REPEAT) / STEP) + 1:
+	for _i in ceili((MenuStepper.REPEAT_DELAY + MenuStepper.REPEAT_EVERY) / STEP) + 1:
 		_frame()
 	check(radial.marked_slot() >= 3, "held, it repeats")
 	_input.send_virtual(0, &"move_right", 0.0)
 	_frame()
-	var at: int = radial.marked_slot()
-	_input.send_virtual(0, &"move_down", 1.0)
-	_frame()
-	_input.send_virtual(0, &"move_down", 0.0)
-	check_equal(radial.marked_slot(), at + RadialScript.SLOT_COLUMNS, "down moves one row")
 	check(not _players[0].caster.has_staff(2), "the move keys never walked or cast anything")
 
 
@@ -461,22 +462,34 @@ func _show_bag_staff(radial: RadialScript, number: int) -> void:
 		_frame()
 
 
-func test_the_one_kind_ring_flips_with_the_dpad() -> void:
+## The one-kind ring on a pad: the d-pad's left and right are the marker's, so the kind flips as the
+## d-pad's up and down step the card past a kind's end (round from the first to the last kind).
+func test_the_one_kind_ring_flips_as_the_dpad_steps_past_a_kind() -> void:
 	_start(1)
 	var radial: RadialScript = _open(0)
 	radial.layout = RadialScript.Layout.KIND
 	check_equal(radial.shown_kind(), &"carrier", "carriers first")
 	check(radial.ring_entries().all(func(entry: Dictionary) -> bool: return entry["kind"] == &"carrier"), "the ring holds only carriers")
+	var carriers: int = radial.ring_entries().size()
+	var slot: int = radial.marked_slot()
 	_tap(0, &"kind_next")
+	_tap(0, &"quick_right")
 	_frame()
-	check_equal(radial.shown_kind(), &"modifier", "right shows the modifiers")
+	check_equal(radial.shown_kind(), &"carrier", "on a pad the d-pad's right flips no kind")
+	check(radial.marked_slot() != slot, "it moves the marker")
+	_tap(0, &"quick_up")
+	_frame()
+	check(radial.shown_kind() != &"carrier" and radial.pointed_id() != &"", "up from nothing points at the last kind's last card")
+	_tap(0, &"quick_down")
+	_frame()
+	check_equal(radial.shown_kind(), &"carrier", "a fresh down wraps round to the carriers")
+	check_equal(radial.pointed_id(), radial.ring_entries()[0]["id"], "at their first")
+	for _i in carriers:
+		_tap(0, &"quick_down")
+		_frame()
+	check_equal(radial.shown_kind(), &"modifier", "past the last carrier the modifiers show")
+	check_equal(radial.pointed_id(), radial.ring_entries()[0]["id"], "their first pointed at")
 	check(radial.direction_to(&"plus_two") != Vector2.ZERO and radial.direction_to(&"bolt") == Vector2.ZERO, "only modifiers can be picked")
-	_tap(0, &"kind_prev")
-	_frame()
-	_tap(0, &"kind_prev")
-	_frame()
-	check_equal(radial.shown_kind(), RadialScript.KINDS[RadialScript.KINDS.find(radial.shown_kind())], "left wraps round")
-	check(radial.shown_kind() != &"carrier", "to the last kind")
 
 
 func test_the_numbers_show_the_mana_share_and_what_rt_would_change() -> void:
@@ -561,16 +574,18 @@ func test_pointing_at_a_card_shows_the_casts_as_rt_would_leave_them() -> void:
 	check_equal(Array(radial.slot_groups().slice(0, 3)), [0, 0, -1], "the staff's own casts again after letting go")
 
 
-func test_x_and_a_do_nothing_in_the_builder() -> void:
+## With nothing pointed at and an empty slot marked, X and A have nothing to work on: they ask for
+## nothing (no staff code is copied or pasted) and say to point at a card.
+func test_x_and_a_with_nothing_pointed_ask_for_nothing() -> void:
 	_start(1)
 	var radial: RadialScript = _open(0)
 	var before: Array[StringName] = radial.cards_of(1)
 	_tap(0, &"alternate")
 	_tap(0, &"accept")
 	_frame()
-	check_equal(radial.cards_of(1), before, "no staff code is copied or pasted: the staff is unchanged")
-	check_equal(_whole.size(), 0, "nothing was asked for")
-	check_equal(radial.note_text(), "", "and nothing is said")
+	check_equal(radial.cards_of(1), before, "the staff is unchanged")
+	check_equal(_whole.size() + _single.size(), 0, "nothing was asked for")
+	check_equal(radial.note_text(), RadialScript.POINT_NOTE, "it says to point at a card")
 	check(radial.is_open(), "the builder stays open")
 
 
@@ -675,11 +690,11 @@ func test_y_swaps_the_ring_for_the_tree_and_back() -> void:
 	_start(1)
 	var radial: RadialScript = _open(0)
 	check(not radial.is_tree_open(), "the ring shows first")
-	check_equal(radial.hint_verbs()[2], RadialScript.TREE_VERB, "Y says Tree")
+	check_equal(radial.hint_verbs()[RadialScript.Hint.TREE], RadialScript.TREE_VERB, "Y says Tree")
 	_tap(0, &"extra")
 	_frame()
 	check(radial.is_tree_open() and radial.tree_view().visible, "Y opens the tree")
-	check_equal(radial.hint_verbs()[2], RadialScript.RING_VERB, "and then says Ring")
+	check_equal(radial.hint_verbs()[RadialScript.Hint.TREE], RadialScript.RING_VERB, "and then says Ring")
 	_tap(0, &"extra")
 	_frame()
 	check(not radial.is_tree_open() and not radial.tree_view().visible, "Y again shows the ring")
@@ -687,8 +702,15 @@ func test_y_swaps_the_ring_for_the_tree_and_back() -> void:
 	_frame()
 	_tap(0, &"back")
 	_frame()
+	check(radial.is_open() and not radial.is_tree_open(), "B in the tree closes the tree first")
+	_tap(0, &"extra")
 	_frame()
-	check(not radial.is_open(), "B closed it")
+	_tap(0, &"back")
+	_frame()
+	_tap(0, &"back")
+	_frame()
+	_frame()
+	check(not radial.is_open(), "B again closed it")
 	_open(0)
 	check(radial.is_open() and not radial.is_tree_open(), "it opens on the ring again")
 
@@ -860,7 +882,11 @@ func test_it_makes_no_sound_and_rumbles_each_action_instead() -> void:
 	check_equal(_motors(), [UiHaptics.CHOOSE], "which rumbles CHOOSE")
 	_tap(0, &"back")
 	_frame()
-	check(not radial.is_open(), "B closed it")
+	check(radial.is_open() and not radial.is_tree_open(), "B closed the tree")
+	check_equal(_motors(), [UiHaptics.CHOOSE], "which rumbles CHOOSE too")
+	_tap(0, &"back")
+	_frame()
+	check(not radial.is_open(), "B again closed it")
 	_bus.build_refused.emit(0, "late")
 	check_equal(_motors(), [] as Array[Vector3], "a refusal after it closed is not felt")
 	check_equal(sounds, [] as Array[StringName], "and the builder made no sound at all, B included")
@@ -897,7 +923,7 @@ func _motors() -> Array[Vector3]:
 func test_the_builder_is_drawn_in_the_flat_look() -> void:
 	_start(1)
 	var radial: RadialScript = _open(0)
-	for glyph_name in ["GlyphPrev", "GlyphNext", "GlyphHand0", "GlyphHand3", "KindPrev", "Hint_back"]:
+	for glyph_name in ["GlyphPrev", "GlyphNext", "KindPrev", "Hint_back", "Hint_accept", "Hint_right_stick"]:
 		var glyph := radial.get_node(glyph_name) as ActionGlyphScript
 		check(glyph != null and glyph.chip_size() == ActionGlyphScript.Size.SLIM, "%s is a slim chip" % glyph_name)
 

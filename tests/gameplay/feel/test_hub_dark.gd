@@ -188,6 +188,7 @@ func _fast_reveal(gap: int) -> void:
 	var outward: bool = true
 	var first_front: float = -1.0
 	var second_front: float = -1.0
+	var ring_1_then: float = 0.0
 	var last_front: float = 0.0
 	for i in REVEAL_FRAMES + 2 * gap:
 		if i % maxi(gap, 1) == 0 and i <= 2 * gap:
@@ -204,6 +205,7 @@ func _fast_reveal(gap: int) -> void:
 		if rings.radii[3] > 0.0 and dark.mode == HubDarkScript.Mode.REVEAL:
 			if first_front < 0.0:
 				first_front = dark.front
+				ring_1_then = rings.radii[1]
 			elif second_front < 0.0:
 				second_front = dark.front
 			if not is_equal_approx(dark.front, rings.radii[3]):
@@ -218,6 +220,8 @@ func _fast_reveal(gap: int) -> void:
 	# again its second), never ring 1's width: ring 3's speed is the Runekeeper's staff's, so this holds
 	# whatever its Faster cards (meta progression MP8 gave it a sixth to reach the islets).
 	var first_step: float = second_front - first_front
+	if gap > 0:
+		check(first_front < ring_1_then, "gap %d: the front inside ring 1 still going out (%s, ring 1 %s)" % [gap, first_front, ring_1_then])
 	check(first_front >= 0.0 and second_front > first_front and first_front <= first_step * 1.5, "gap %d: the front starts at ring 3's start, a frame's travel out, not ring 1's width (%s, then %s)" % [gap, first_front, second_front])
 	check(rode, "gap %d: the front is ring 3's own radius while it lasts" % gap)
 	check(outward, "gap %d: the front only goes out" % gap)

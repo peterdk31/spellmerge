@@ -146,9 +146,10 @@ func test_a_card_built_at_the_table_is_in_every_hub_bag_at_once_and_a_joiners() 
 	_tick(2)
 	check(_wizard(2) != null, "seat 2 joined the hub")
 	check_equal(_wizard(2).inventory.lent_of(card), HubBag.COPIES, "a joiner is lent it too")
-	events.call("apply_command", &"place_act_requested", [0, TABLE, card, 0])
-	_tick()
-	check_equal(_wizard(0).inventory.count_of(CARDS, card), HubBag.COPIES, "a second build lends nothing more")
+	check(not flow.hub_bag.card_built(card, registry, flow.call(&"_pool")), "a card built once is not lent again")
+	check_equal(flow.hub_bag.built.size(), 1, "kept once")
+	check(not flow.hub_bag.card_built(_core()[0], registry, flow.call(&"_pool")), "nor one the pool holds")
+	check(not flow.hub_bag.card_built(&"armory_kit", registry, flow.call(&"_pool")), "nor a hub entry")
 
 
 func test_the_run_carries_what_each_owns_never_a_lent_copy() -> void:

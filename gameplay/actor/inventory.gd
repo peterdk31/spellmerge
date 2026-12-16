@@ -41,9 +41,9 @@ extends ActorComponent
 ##   `lend_cards(counts)` puts copies in the card bag that are the hub's, not its own (`lent_of`). They
 ##   are played and built with as any copy, but `loadout()` never carries them: as many copies of each
 ##   id as were lent are left out, off the bag first, then off its staffs' slots (the last slot first),
-##   so a run's start, a seat parked and a recording take only what it owns. A drop leaves the count
-##   lent as it was (a lent copy dropped and taken again is still lent). `give_cards` and
-##   `take_loadout` hold exactly what they are given: nothing lent.
+##   so a run's start, a seat parked and a recording take only what it owns. A card dropped while any
+##   of its id is lent is a lent copy given back, laid nowhere, so nothing lent passes to another
+##   holder. `give_cards` and `take_loadout` hold exactly what they are given: nothing lent.
 ## - **Counted cards** (owner, 2026-11-13): `set_cards(number, cards)` (and `set_card`, one slot)
 ##   is the builder's change to a staff's cards, with their levels by slot (`levels`; none: every card at
 ##   the first level, run loop RL6a). A card put in takes one copy of its level from the card bag, a
@@ -308,13 +308,23 @@ func loadout() -> PlayerLoadout:
 	# The lent copies are left out (`lend_cards`): off the card bag first, what is left of them off the
 	# staffs' slots. `owed` counts what is still to leave out, by id.
 	var card_bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
-	var owed: Dictionary[StringName, int] = _lent.duplicate()
+	var owed: Dictionary[StringName, int] = {}
 	var kept_counts := PackedInt32Array()
-	for stack: ItemStack in _stacks(card_bag):
-		var off: int = mini(int(owed.get(stack.id, 0)), stack.count)
-		if off > 0:
-			owed[stack.id] = int(owed[stack.id]) - off
-		kept_counts.append(stack.count - off)
+	if not _lent.is_empty():
+		owed = _lent.duplicate()
+		var cards: Array[ItemStack] = _stacks(card_bag)
+		for stack: ItemStack in cards:
+			kept_counts.append(stack.count)
+		# The first level's stacks first: a lent copy is at the first level, an owned one may be higher.
+		for first_level: bool in [true, false]:
+			for at in cards.size():
+				var stack: ItemStack = cards[at]
+				if (stack.level == CardLevels.FIRST) != first_level:
+					continue
+				var off: int = mini(int(owed.get(stack.id, 0)), kept_counts[at])
+				if off > 0:
+					owed[stack.id] = int(owed[stack.id]) - off
+					kept_counts[at] -= off
 	# The staffs and the hands first, so a loadout at its limit loses a stack, never a hand.
 	for stack: ItemStack in _hands:
 		if stack != null:
@@ -332,7 +342,7 @@ func loadout() -> PlayerLoadout:
 		var stacks: Array[ItemStack] = _stacks(bag)
 		for at in stacks.size():
 			var stack: ItemStack = stacks[at]
-			var count: int = kept_counts[at] if bag == card_bag else stack.count
+			var count: int = kept_counts[at] if bag == card_bag and not kept_counts.is_empty() else stack.count
 			if stack.number == NO_STAFF and count > 0:
 				made.add_stack(bag, stack.id, count, stack.level)
 	for slot in QUICK_SLOTS:
@@ -342,9 +352,11 @@ func loadout() -> PlayerLoadout:
 
 
 ## `stack` (a staff) as a loadout takes it: itself while no lent copy is `owed`, else a copy with the
-## owed cards' slots emptied, the last slot first, each taken off `owed`.
+## owed cards' slots emptied (their levels the first), the last slot first, each taken off `owed`.
 static func _without_owed(stack: ItemStack, owed: Dictionary[StringName, int]) -> ItemStack:
 	var out: ItemStack = stack
+	if owed.is_empty():
+		return out
 	for slot in range(stack.cards.size() - 1, -1, -1):
 		var id: StringName = stack.cards[slot]
 		if id == &"" or int(owed.get(id, 0)) <= 0:
@@ -352,6 +364,8 @@ static func _without_owed(stack: ItemStack, owed: Dictionary[StringName, int]) -
 		if out == stack:
 			out = stack.copy()
 		out.cards[slot] = &""
+		if slot < out.levels.size():
+			out.levels[slot] = CardLevels.FIRST
 		owed[id] = int(owed[id]) - 1
 	return out
 
@@ -1488,7 +1502,12 @@ func drop(bag: StringName, id: StringName, level: int = ANY_LEVEL) -> Refusal:
 		lying = _least_ready(bag, id)
 		_bags[bag].erase(lying)
 	_say_bag(bag)
-	_drop(lying)
+	if kind == ItemKinds.CARD and lying.level == CardLevels.FIRST and lent_of(id) > 0:
+		# A lent copy goes first, back to the hub, laid nowhere (`lend_cards`): nothing lent passes to
+		# another holder, and what it owns stays its own.
+		_lent[id] = lent_of(id) - 1
+	else:
+		_drop(lying)
 	_say_recharge_since(bag, id, was)
 	return Refusal.NONE
 

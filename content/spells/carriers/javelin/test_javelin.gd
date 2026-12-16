@@ -2,8 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The Javelin card and its kit (content/spells/carriers/javelin/, core/spells/carriers/javelin.gd;
 ## the owner, 2026-12-16): a mana-free melee carrier. The staff draws back into a spear for its
 ## wind-up, then lunges: one thrust pierces every body on a narrow line ahead at once, and the last of
-## them, the farthest, is driven back hard; knocked into a wall it is pinned there a moment
-## (`HitProfile.wall_hold`, Combat's `held_left`). The caster's own body is spared, its blast and
+## them, the farthest, is driven back hard (a plain, stronger push). The caster's own body is
+## spared, its blast and
 ## `on expire` happen at its point, and a shield or a deflect works on the shots on its line.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -64,57 +64,6 @@ func test_the_last_body_is_driven_back_hardest() -> void:
 	var last_moved: float = last.global_position.x - 40.0
 	check(near_moved > 0.0, "the near one is pushed along the line: %f" % near_moved)
 	check(last_moved > near_moved * (CarrierJavelin.LAST_KNOCK - 0.5), "the last one far harder: %f against %f" % [last_moved, near_moved])
-	check_equal(arena.combat.held_left(last), 0.0, "no wall behind it: nothing holds it")
-	arena.free_all()
-
-
-func test_the_last_body_is_pinned_on_a_wall_behind_it() -> void:
-	var arena := ArenaScript.new(root)
-	arena.pushable = true
-	var pinned: Array = []
-	arena.bus.cue_shown.connect(func(_caster: int, cue: StringName, at: Vector2, _dir: Vector2, _size: float, _tint: Color, _look: int) -> void:
-		if cue == &"wall_pin":
-			pinned.append(at))
-	var last: Node2D = arena.add_imp(Vector2(40.0, 0.0))
-	arena.add_wall(Rect2(76.0, -200.0, 16.0, 400.0))
-	arena.install_cards(0, 0, ["javelin"])
-	arena.cast(0, 0)
-	var held: float = 0.0
-	var pace_held: float = 1.0
-	for _i in 30:
-		arena.run(1.0 / 30.0)
-		if arena.combat.held_left(last) > 0.0 and held == 0.0:
-			pace_held = arena.combat.pace_of(last)
-		held = maxf(held, arena.combat.held_left(last))
-	check(held > CarrierJavelin.PIN_SECONDS * 0.5, "the wall holds it (%f s left at most)" % held)
-	check_equal(pinned.size(), 1, "the pin's cue once, where it met the wall")
-	if pinned.size() == 1:
-		check(absf((pinned[0] as Vector2).x - 76.0) <= 6.0, "at the wall's face: %s" % pinned[0])
-	check(arena.lost(last) >= _card().base_damage * 2, "and the wall's knock on top of the lunge: %d" % arena.lost(last))
-	check(last.global_position.x < 76.0, "it stays on the near side of the wall: %s" % last.global_position)
-	check_equal(pace_held, 0.0, "it walks nowhere while it is held")
-	arena.run(CarrierJavelin.PIN_SECONDS + 0.1)
-	check_equal(arena.combat.held_left(last), 0.0, "and is let go after")
-	check_equal(arena.combat.pace_of(last), 1.0, "free to walk again")
-	arena.free_all()
-
-
-func test_only_the_last_body_is_pinned() -> void:
-	var arena := ArenaScript.new(root)
-	arena.pushable = true
-	var near: Node2D = arena.add_imp(Vector2(30.0, 0.0))
-	var last: Node2D = arena.add_imp(Vector2(46.0, 0.0))
-	arena.add_wall(Rect2(60.0, -200.0, 16.0, 400.0))
-	arena.install_cards(0, 0, ["javelin"])
-	arena.cast(0, 0)
-	var near_held: float = 0.0
-	var last_held: float = 0.0
-	for _i in 30:
-		arena.run(1.0 / 30.0)
-		near_held = maxf(near_held, arena.combat.held_left(near))
-		last_held = maxf(last_held, arena.combat.held_left(last))
-	check(last_held > 0.0, "the last one is pinned")
-	check_equal(near_held, 0.0, "the one it went through first is not")
 	arena.free_all()
 
 
@@ -242,15 +191,12 @@ func test_the_driving_hit_is_a_copy() -> void:
 	var driving: HitProfile = CarrierJavelin._driving(spell, null)
 	check(driving != spell.hit, "never the shared hit")
 	check(is_equal_approx(driving.knockback, spell.hit.knockback * CarrierJavelin.LAST_KNOCK), "driven harder")
-	check(driving.slam >= 1 and driving.wall_hold > 0.0, "with a slam and a hold")
-	check_equal(spell.hit.wall_hold, 0.0, "the shared one is untouched")
-	check_equal(driving.scaled(0.5, 0.5).wall_hold, driving.wall_hold, "an echo of it still pins")
-	check_equal(driving.copy().wall_hold, driving.wall_hold, "and so does a copy")
+	check(is_equal_approx(driving.damage, spell.hit.damage), "as hard a hit, only a harder push")
 	arena.free_all()
 
 
 func test_its_moments_have_their_cues() -> void:
-	var registry_cues: Array[StringName] = [_card().cast_cue, _card().end_cue, &"wall_pin"]
+	var registry_cues: Array[StringName] = [_card().cast_cue, _card().end_cue]
 	for cue in registry_cues:
 		check(ResourceLoader.exists("res://content/cues/%s.tres" % cue), "cue %s exists" % cue)
 

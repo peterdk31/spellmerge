@@ -531,10 +531,9 @@ back the last body hit, pinning it on a wall") is a melee carrier in the Slam's 
 `GUARD` whose shield stops what touches its line, `ATTACHED`, over at once. It winds up (its staff
 draws back and becomes a spear: its card's `staff_form` "spear", the pose's `form` channel), then
 lunges: its line, `ray_length` ahead short of a wall and its card's `radius` across at the end,
-strikes every body on it at once; the last of them, the farthest, takes a driving hit
-(`CarrierJavelin.LAST_KNOCK` times the push, a slam of its damage and `PIN_SECONDS` of
-`HitProfile.wall_hold`): knocked into a wall it is pinned there (Combat's `held_left`, the
-`wall_pin` cue). Its `blast` and `on expire` happen at its point; it uses `reach` and `shots`
+strikes every body on it at once; the last of them, the farthest, is driven back
+`CarrierJavelin.LAST_KNOCK` times as hard (a plain push: the owner left the wall pin out,
+2026-12-16, as it would need a mechanic of its own). Its `blast` and `on expire` happen at its point; it uses `reach` and `shots`
 (its shots fan by `spread`, which no card of its own narrows). Its numbers are its own, in its script.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of

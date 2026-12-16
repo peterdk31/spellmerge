@@ -2,8 +2,8 @@ class_name CarrierJavelin
 extends Carrier
 ## Melee: the staff draws back and becomes a spear (its card's `staff_form`), then lunges along the
 ## aim: one thrust that pierces every body on a narrow line `ray_length` long (short of a wall), at
-## once, and drives the last body on it, the farthest, back hard: knocked into a wall, it is pinned
-## there a moment (`HitProfile.wall_hold`, Combat). The owner, 2026-12-16: "The staff becomes a
+## once, and drives the last body on it, the farthest, back hard (a stronger push, nothing else: the
+## owner, 2026-12-16, left the wall pin out). The owner, 2026-12-16: "The staff becomes a
 ## spear: a quick lunge forward that pierces a narrow line and knocks back the last body hit,
 ## pinning it on a wall."
 ##
@@ -13,8 +13,8 @@ extends Carrier
 ## as a shot's do. Its look is the staff's: the spear its animation grows, lunging to the line's end
 ## (its `land` keys put the spear's point there, `strikes_point`), and its card's cues.
 ##
-## Its numbers are its own, here, not in `SpellLimits`: the line's least half-width, how much harder
-## the last body is driven, the wall damage it takes and how long the wall holds it.
+## Its numbers are its own, here, not in `SpellLimits`: the line's least half-width and how much
+## harder the last body is driven.
 
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
@@ -24,15 +24,10 @@ const DERIVED: Array[StringName] = [&"_line_nodes", &"_line_points", &"_line_hea
 
 ## The rows it starts with; more when every one is on.
 const ROWS_START: int = 4
-## The last body on the line is driven this many times as hard as the others (its card's
-## `knockback`, 150, makes 300 px/s: it slides about 38 px, three bodies' widths, before Combat's
-## knockback decay stops it, where a pierced one slides 9: so a wall a few strides behind it pins
-## it), takes this share of the hit's damage again when it meets a wall (a heavy hit's slam: at
-## least 1), and is held there this many seconds (long enough to see it stuck and to follow up,
-## short enough not to stall a fight).
+## The last body on the line is driven this many times as hard as the others: its card's
+## `knockback`, 150, makes 300 px/s, so it slides about 38 px, three bodies' widths, before Combat's
+## knockback decay stops it, where a pierced one slides 9 (a plain push: no new mechanic).
 const LAST_KNOCK: float = 2.0
-const LAST_SLAM_SHARE: float = 1.0
-const PIN_SECONDS: float = 0.7
 ## The line's half-width at its end never narrower than this (pixels): a body's hit shape reaches
 ## into it too, so a thrust aimed at a body's edge still finds it.
 const LINE_HALF_MIN: float = 2.0
@@ -298,16 +293,13 @@ func _find_line(at: int, length: float) -> int:
 
 
 ## The hit the last body on the line takes: `took` (its spell's own when null) driving LAST_KNOCK
-## times as hard, with a slam of LAST_SLAM_SHARE of its damage (at least 1, or the one a heavy card
-## gave it if more) and PIN_SECONDS of `wall_hold`. A copy: the shared one is never written.
+## times as hard. A copy: the shared one is never written.
 static func _driving(spell: CompiledSpell, took: HitProfile) -> HitProfile:
 	var base: HitProfile = took if took != null else spell.hit
 	if base == null:
 		return null
 	var made: HitProfile = base.copy()
 	made.knockback = base.knockback * LAST_KNOCK
-	made.slam = maxi(base.slam, maxi(roundi(base.damage * LAST_SLAM_SHARE), 1))
-	made.wall_hold = maxf(base.wall_hold, PIN_SECONDS)
 	return made
 
 

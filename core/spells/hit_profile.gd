@@ -45,10 +45,6 @@ var kind: StringName = &"shot"
 var heal: int = 0
 ## Damage an enemy takes when this hit knocks it into a wall (heavy); 0 for none.
 var slam: int = 0
-## Seconds a body this hit knocks into a wall is held there with its `slam` (pinned to the wall: it
-## walks, acts and winds up nothing, as frozen; Combat's `held_left`); 0 for none. Only a hit with a
-## `slam` arms it (a javelin's last body).
-var wall_hold: float = 0.0
 ## Damage a body this hit carries takes when it is pinned against a wall (Plow, boss plan OB11); 0
 ## for a hit that carries nothing.
 var pin: int = 0
@@ -82,7 +78,6 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.pin = pin if share == 1.0 else roundi(float(pin) * share)
 	made.barrier = barrier if share == 1.0 else roundi(float(barrier) * share)
 	made.barrier_seconds = barrier_seconds
-	made.wall_hold = wall_hold
 	made.knockback = knockback * knock_share
 	made.stagger = stagger
 	made.element_id = element_id

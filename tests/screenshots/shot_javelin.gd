@@ -5,7 +5,7 @@ extends "res://tests/support/screenshot.gd"
 ## them is taken every FRAME_STEP frames from the cast, side by side, left to right: the staff
 ## drawing back as its spear grows out of the tip (its `form` channel), the lunge (the staff
 ## stretched and stepped forward, the spear's point on the line's end), the hit, and the dummy
-## driven back onto the wall and pinned there (`wall_pin`). `javelin_lunge` is the strip as drawn (the 2x picture);
+## driven back hard toward the wall. `javelin_lunge` is the strip as drawn (the 2x picture);
 ## `javelin_spear_6x` the spear whole at the lunge.
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")

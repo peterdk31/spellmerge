@@ -8,7 +8,7 @@
 script = ExtResource("1_base")
 id = &"javelin"
 display_name = "Javelin"
-description = "No mana: lunge through a line; pin the last to a wall."
+description = "No mana: lunge through a line; hurl the last one back."
 complexity = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

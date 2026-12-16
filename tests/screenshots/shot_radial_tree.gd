@@ -50,6 +50,10 @@ func take() -> void:
 		tap(index, &"extra")
 	await settle(8)
 	await shot("radial_tree_four_players")
+	# B closes the tree first, then the builder.
+	for index in 4:
+		tap(index, &"back")
+	await settle(2)
 	for index in 4:
 		tap(index, &"back")
 	await settle(8)

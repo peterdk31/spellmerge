@@ -1,7 +1,7 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of the developer menu (hud/menus/dev/; the owner, 2026-12-09), in the hub, P1 alone:
 ## the combo's fill halfway through the hold (dev_hold); the Give tab on the Cards list at level 2,
-## each card with its icon, pips and tier (dev_give); the Give tab on the Relics list (dev_give_relics);
+## each card with its icon, pips and tier (dev_give, with the scroll cue beside the long list); the Give tab on the Relics list (dev_give_relics);
 ## the Spawn tab on the Bosses list (dev_spawn); then a boss spawned in front of the wizard, its
 ## intro moved past, fighting with its bar at the top (dev_boss).
 
@@ -39,6 +39,8 @@ func take() -> void:
 	if not await _enter(menu, ItemKinds.bag_of(ItemKinds.CARD)):
 		return
 	menu.call("step_level")
+	# A screen on (RT) and a few rows: the scroll cue shows where the long list is.
+	menu.call("page", 1)
 	for _step in 3:
 		menu.call("move", Vector2i(0, 1))
 	await settle(20)

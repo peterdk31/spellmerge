@@ -167,6 +167,25 @@ def lob() -> list[Part]:
     ]
 
 
+def saw() -> list[Part]:
+    """A toothed saw disc rolling right along a wall's foot, sparks thrown back where it grinds."""
+    c = (9.4, 7.4)
+    teeth = []
+    for i in range(8):
+        a = 0.3 + math.tau * i / 8.0
+        teeth += [(c[0] + math.cos(a) * 4.5, c[1] + math.sin(a) * 4.5),
+                  (c[0] + math.cos(a + 0.62) * 6.4, c[1] + math.sin(a + 0.62) * 6.4)]
+    return [
+        box(1.0, 13.6, 15.0, 15.0, bevel=0.5, material="Stone", surface="speckle"),
+        rod((1.4, 12.8), (4.8, 12.0), 0.45, material="Spark", seam=False),
+        rod((1.8, 10.0), (4.6, 10.8), 0.4, material="Spark", seam=False),
+        rod((3.0, 7.6), (4.8, 9.2), 0.35, material="Spark", seam=False),
+        poly(teeth, bevel=0.4, material="Bone"),
+        ring(c, 3.4, 2.0, material="Stone", seam=False),
+        ball(c, 1.5, 1.5, material="Fire", glint=True),
+    ]
+
+
 def pool() -> list[Part]:
     """A puddle of light on the floor, its rim lifted, a ripple in it."""
     return [
@@ -1057,7 +1076,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "decoy": (SPELLS / "carriers/decoy", decoy),
     "field": (SPELLS / "carriers/field", field), "javelin": (SPELLS / "carriers/javelin", javelin),
     "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),
-    "pool": (SPELLS / "carriers/pool", pool),
+    "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "slam": (SPELLS / "carriers/slam", slam),
     "spray": (SPELLS / "carriers/spray", spray), "swap": (SPELLS / "carriers/swap", swap),

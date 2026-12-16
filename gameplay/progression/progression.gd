@@ -305,7 +305,7 @@ func _on_dust_taken(_seat: int, amount: int) -> void:
 ## A folk freed from its cage in a run (`folk_freed`, MP8): kept at once (`folk_rescued`), never in a
 ## dev run nor out of a run of rooms.
 func _on_folk_freed(seat: int, folk: StringName, _at: Vector2) -> void:
-	if folk == &"" or not facts.begun or facts.dev:
+	if folk == &"" or not facts.counting() or facts.dev:
 		return
 	events.folk_rescued.emit(seat, folk)
 

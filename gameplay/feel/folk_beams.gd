@@ -32,7 +32,8 @@ const FONT_SIZE: int = 8
 ## The sound as it is freed.
 const SOUND: StringName = &"folk_freed"
 
-## The beams playing: [folk (FolkBase), where (feet, world pixels), frames played].
+## The beams playing: [folk (FolkBase), where (feet, world pixels), frames played (60 a second of the
+## view's clock, whatever the frame rate), seconds played].
 var _beams: Array[Array] = []
 var _registry: RegistryScript = null
 var _play: Callable = Callable()
@@ -68,7 +69,7 @@ func _on_folk_freed(_player: int, folk_id: StringName, at: Vector2) -> void:
 	var folk: FolkBase = _registry.get_resource(FolkBase.FOLDER, folk_id) as FolkBase if _registry != null else null
 	if folk == null:
 		return
-	_beams.append([folk, at, 0])
+	_beams.append([folk, at, 0, 0.0])
 	if _play.is_valid():
 		_play.call(SOUND, at)
 	queue_redraw()
@@ -99,12 +100,13 @@ static func width_at(frame: int) -> float:
 	return floorf(SHAFT_WIDTH * (1.0 - float(rising) / float(RISE_FRAMES)))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _beams.is_empty():
 		return
 	var whole: int = frames() + ceili(LINE_SECONDS * 60.0)
 	for i in range(_beams.size() - 1, -1, -1):
-		_beams[i][2] = int(_beams[i][2]) + 1
+		_beams[i][3] = float(_beams[i][3]) + minf(delta, 0.1)
+		_beams[i][2] = floori(float(_beams[i][3]) * 60.0)
 		if int(_beams[i][2]) > whole:
 			_beams.remove_at(i)
 	queue_redraw()
@@ -127,7 +129,7 @@ func _draw_beam(folk: FolkBase, at: Vector2, frame: int) -> void:
 		var size: Vector2 = Vector2(folk.frame_size) * 0.5
 		var feet: Vector2 = Vector2(at.x, at.y - lift_at(frame))
 		var box := Rect2(Vector2(feet.x - floorf(size.x * 0.5), feet.y - size.y), size)
-		draw_texture_rect_region(folk.look, box, folk.frame_rect(frame * int(folk.fps) / 60), Color(1, 1, 1, shown * leaving))
+		draw_texture_rect_region(folk.look, box, folk.frame_rect(floori(float(frame) * folk.fps / 60.0)), Color(1, 1, 1, shown * leaving))
 	_draw_line(folk.rescued[0] if not folk.rescued.is_empty() else "", at + Vector2(0.0, -64.0), frame - GROW_FRAMES)
 
 

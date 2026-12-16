@@ -39,12 +39,15 @@ const FONT_SIZE: int = 8
 const LINE_OVER: float = 56.0
 ## How long it takes to be faded in where it first stands (seconds).
 const FADE_IN: float = 0.3
+## How long it takes to turn round (its width through nothing to the other way: Smooth).
+const TURN_SECONDS: float = 0.2
 
 ## Where a folk is in its walk.
 enum Walk { WAITING, WALKING, AT_PLACE }
 
 ## By islet id: [folk (FolkBase), walk (Walk), its way (PackedVector2Array: wait, socket, landing,
-## place), seconds along its way, seconds shown, its line now, seconds of its line, facing left].
+## place), seconds along its way, seconds shown, its line now, seconds of its line, its facing now
+## (1 right, -1 left: turned through its width over TURN_SECONDS, Smooth), the way it faces].
 var _folk: Dictionary[StringName, Array] = {}
 var _registry: RegistryScript = null
 var _clock: float = 0.0
@@ -94,7 +97,7 @@ func _on_islet_shown(id: StringName, stage: int, _ticks: int, socket: Vector2, f
 	var way: PackedVector2Array = way_of(islet, socket, facing)
 	if not _folk.has(id):
 		var first: Walk = Walk.AT_PLACE if stage == IsletBase.Stage.UP else Walk.WAITING
-		_folk[id] = [folk, first, way, 0.0, 0.0, "", 0.0, false]
+		_folk[id] = [folk, first, way, 0.0, 0.0, "", 0.0, 1.0, 1.0]
 		queue_redraw()
 		return
 	var row: Array = _folk[id]
@@ -181,11 +184,12 @@ func _process(delta: float) -> void:
 			row[3] = float(row[3]) + step
 			var now: Vector2 = feet_of(row)
 			if absf(now.x - before.x) > 0.01:
-				row[7] = now.x < before.x
+				row[8] = -1.0 if now.x < before.x else 1.0
 			if float(row[3]) * WALK_SPEED >= length_of(row[2]):
 				row[1] = Walk.AT_PLACE
-				row[7] = false
+				row[8] = 1.0
 				_say(row, (row[0] as FolkBase).at_place)
+		row[7] = move_toward(float(row[7]), float(row[8]), step * 2.0 / TURN_SECONDS)
 	queue_redraw()
 
 
@@ -200,8 +204,10 @@ func _draw() -> void:
 		var frame: int = floori(_clock * folk.fps)
 		var alpha: float = clampf(float(row[4]) / FADE_IN, 0.0, 1.0)
 		var box := Rect2(Vector2(feet.x - floorf(size.x * 0.5), feet.y - size.y), size)
-		if bool(row[7]):
-			draw_set_transform(Vector2(feet.x * 2.0, 0.0), 0.0, Vector2(-1.0, 1.0))
+		var facing: float = float(row[7])
+		if facing != 1.0:
+			# Turning or turned: mirrored about its feet by its facing, through nothing to the other way.
+			draw_set_transform(Vector2(feet.x * (1.0 - facing), 0.0), 0.0, Vector2(facing, 1.0))
 			draw_texture_rect_region(folk.look, box, folk.frame_rect(frame), Color(1, 1, 1, alpha))
 			draw_set_transform(Vector2.ZERO)
 		else:

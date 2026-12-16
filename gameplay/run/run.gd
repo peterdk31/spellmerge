@@ -184,6 +184,8 @@ func meta_now() -> RunMeta:
 ## (`run_room_filled`, room by room) and then the map (`run_biome_chosen`, a copy).
 func _on_run_begun(run_id: StringName, players: int) -> void:
 	map = null
+	cage_room = FolkCages.NONE
+	cage_folk = &""
 	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, run_id) as RunDefinition if registry != null else null
 	if definition == null:
 		push_warning("Run: no run '%s' in the registry, so no run begins." % run_id)

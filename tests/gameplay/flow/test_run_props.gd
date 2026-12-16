@@ -94,3 +94,33 @@ func test_the_cage_stands_as_its_room_is_entered_and_a_seats_bolt_opens_it() -> 
 		check_equal([_freed[0][0], _freed[0][1]], [0, &"wright"], "by seat 0")
 	tick.run(DT)
 	check_equal(_cages().size(), 1, "the open cage stays")
+	# A snapshot of the run with its cage open restores it as it was, once.
+	var areas: Dictionary = tick.call(&"state_areas")
+	var hashes: Dictionary = SimHash.areas(areas, StateWalk.new())
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	tick.run(DT)
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored without problems")
+	check_equal(SimHash.areas(areas, StateWalk.new()), hashes, "every area hashes as it did")
+	var again: Array[Actor] = _cages()
+	check_equal(again.size(), 1, "one cage after the restore")
+	if again.size() == 1:
+		check_equal(again[0].state_triggers.state_id(), FolkBase.CAGE_OPEN, "still open")
+
+
+## On several worlds the cage stands on the boss room's ground: over no hole, in its room.
+func test_the_cage_stands_on_ground_in_every_boss_room() -> void:
+	for seed_value: int in [1, 2, 3, 5, 8]:
+		var walk := WorldWalk.new(root)
+		if not walk.begin(seed_value):
+			continue
+		var boss: int = walk.boss_room(0)
+		flow.run_props.add(boss, FolkBase.CAGE_PROP)
+		flow.call(&"_enter_biome_room", boss)
+		var cages: Array[Actor] = _cages()
+		check_equal(cages.size(), 1, "seed %d: the cage stands" % seed_value)
+		check_equal(flow.contents.problems, PackedStringArray(), "seed %d: over no hole" % seed_value)
+		if cages.size() == 1:
+			check(flow.biome.room_rect(boss).has_point(cages[0].local_place()), "seed %d: in its room" % seed_value)
+		flow.stop_run()
+		tick.begin_run()

@@ -161,3 +161,10 @@ func test_only_a_seats_hit_breaks_the_cage_once() -> void:
 	events.hit_landed.emit(wizard, cage, 10.0, Vector2.ZERO, &"shot", -1, &"bolt")
 	check_equal(_freed.size(), 1, "once a run")
 	run.set(&"actors", kept)
+
+
+func test_a_new_run_forgets_the_last_runs_cage() -> void:
+	_begin(41, RunMeta.new())
+	check_equal(run.get(&"cage_folk"), &"wright", "the Wright caged")
+	_begin(41, RunMeta.everything())
+	check_equal([run.get(&"cage_room"), run.get(&"cage_folk")], [FolkCages.NONE, &""], "the next run, caging nobody, holds no cage of the last")

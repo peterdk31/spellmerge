@@ -3166,9 +3166,13 @@ func _stand_run_props(room: int) -> void:
 			continue
 		var wanted: Vector2 = RunProps.spot_in(biome.room_rect(room))
 		var spot: Vector2 = _on_ground(wanted, RunProps.GROUND)
-		# The nearest ground of a room not laid yet may be another's: the spot itself then.
 		if spot.distance_to(wanted) > RunProps.GROUND:
-			spot = wanted
+			# No ground near it (a pit there): the room's middle on its ground, as a key is put.
+			var middle: Vector2 = biome.room_rect(room).get_center().floor()
+			spot = _on_ground(middle, RunProps.GROUND)
+			# The nearest ground of a room not laid yet may be another's: the spot itself then.
+			if not biome.room_rect(room).has_point(spot):
+				spot = wanted
 		contents.stand_prop(world, data, spot, biome.room_places(room), _actor_services())
 
 

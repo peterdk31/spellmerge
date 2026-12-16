@@ -379,7 +379,7 @@ func run_content() -> RunContent:
 
 ## The core set (meta progression, docs/milestones/meta-progression.md, "The pool filter"): the ids
 ## of every card, relic and sigil with no blueprint rule, unlocked on every save, in id order. Derived
-## from the content's own rules (`ContentPool.core_of`), never a list: for tools and the validator.
+## from the content's own rules (`ContentPool.core_of`), never a list: for tools and tests, never a roll (which reads the run's pool).
 func core_set() -> Array[StringName]:
 	return ContentPool.core_of(self)
 

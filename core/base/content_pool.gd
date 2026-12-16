@@ -31,14 +31,17 @@ var source: Object = null
 var _cards: RewardCards = RewardCards.new()
 var _relics: Array[RelicBase] = []
 var _sigils: Array[SigilBase] = []
-## The ids of the content's cards, relics and sigils its meta leaves locked.
-var _locked: Dictionary[StringName, bool] = {}
+## The ids of the content's cards, relics and sigils its meta leaves locked, by kind (a card and a
+## sigil may share an id).
+var _locked: Dictionary = {}
+## How many are locked, of every kind.
+var _locked_count: int = 0
 ## The hub entries its meta built, by id.
 var _entries: Dictionary[StringName, MetaEntry] = {}
 ## The locked items whose blueprint drops and is not found yet, in id order.
 var _unfound: Array[StringName] = []
-## Each reward table of the content that names a locked item, with those lines left out, by the
-## table (made with the pool, so a roll site on any thread only reads it).
+## Each reward table of the content as the pool leaves it (its lines naming a locked item left out),
+## by the table (made with the pool, so a roll site on any thread only reads it).
 var _tables: Dictionary = {}
 
 
@@ -59,7 +62,10 @@ static func of(content: Object, meta: RunMeta) -> ContentPool:
 				var id := StringName(str(item.get(&"id")))
 				var rule := item.get(&"blueprint") as BlueprintRule
 				if not is_unlocked(id, rule, meta):
-					made._locked[id] = true
+					if not made._locked.has(kind):
+						made._locked[kind] = {}
+					(made._locked[kind] as Dictionary)[id] = true
+					made._locked_count += 1
 					if rule.deed == &"" and not meta.has(RunMeta.BLUEPRINTS, id):
 						made._unfound.append(id)
 					continue
@@ -76,13 +82,24 @@ static func of(content: Object, meta: RunMeta) -> ContentPool:
 		var entry := content.call(&"get_resource", ENTRY_FOLDER, id) as MetaEntry
 		if entry != null:
 			made._entries[id] = entry
-	if not made._locked.is_empty():
+	if made._locked_count > 0:
+		# Every table of the content, kept whole or not, so a roll site's ask makes nothing.
 		for found: Resource in content.call(&"get_all", TABLE_FOLDER):
 			var table := found as RewardTable
-			var kept_table: RewardTable = made._without_locked(table)
-			if kept_table != table:
-				made._tables[table] = kept_table
+			if table != null:
+				made._tables[table] = made._without_locked(table)
 	return made
+
+
+## A pool of nothing (no content).
+static var _empty: ContentPool = null
+
+
+## The pool of no content, shared.
+static func empty() -> ContentPool:
+	if _empty == null:
+		_empty = ContentPool.new()
+	return _empty
 
 
 ## Every card, relic and sigil of `content`, whatever is locked: the cheat code's, and what a test
@@ -128,23 +145,25 @@ func sigils() -> Array[SigilBase]:
 	return _sigils
 
 
-## False only for a card, relic or sigil of the content that the meta leaves locked.
-func allows(id: StringName) -> bool:
-	return not _locked.has(id)
+## False only for a card, relic or sigil (`kind`) of the content that the meta leaves locked.
+func allows(kind: StringName, id: StringName) -> bool:
+	var of_kind: Variant = _locked.get(kind)
+	return of_kind == null or not (of_kind as Dictionary).has(id)
 
 
 ## True when the meta leaves nothing locked.
 func is_whole() -> bool:
-	return _locked.is_empty()
+	return _locked_count == 0
 
 
-## The ids of `ids` that may enter, in order: `ids` itself when none is locked.
-func kept(ids: Array[StringName]) -> Array[StringName]:
-	if _locked.is_empty():
+## The ids of `ids` (of the item kind `kind`) that may enter, in order: `ids` itself when none is
+## locked.
+func kept(ids: Array[StringName], kind: StringName) -> Array[StringName]:
+	if not _locked.has(kind):
 		return ids
 	var out: Array[StringName] = []
 	for id: StringName in ids:
-		if allows(id):
+		if allows(kind, id):
 			out.append(id)
 	return out
 
@@ -152,7 +171,7 @@ func kept(ids: Array[StringName]) -> Array[StringName]:
 ## `table` with every line naming a locked item left out (a tier with nothing in it); `table` itself
 ## when none does, or for none.
 func table(of: RewardTable) -> RewardTable:
-	if of == null or _locked.is_empty():
+	if of == null or _locked_count == 0:
 		return of
 	if _tables.has(of):
 		return _tables[of] as RewardTable
@@ -166,7 +185,7 @@ func _without_locked(of: RewardTable) -> RewardTable:
 		return of
 	var lines: Array[RewardEntry] = []
 	for line: RewardEntry in of.entries:
-		if line == null or line.id == &"" or allows(line.id):
+		if line == null or line.id == &"" or allows(line.kind, line.id):
 			lines.append(line)
 	if lines.size() == of.entries.size():
 		return of

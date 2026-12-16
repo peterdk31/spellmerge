@@ -112,8 +112,8 @@ static func roll(rules: StaffRollRules, dice: PackedFloat64Array, pool: ContentP
 		if rules.words.has(String(field)) and (best == &"" or _better(field, best, quality, dice)):
 			best = field
 	numbers.name = _name_of(rules, best, head)
-	var may_cards: Array[StringName] = pool.kept(rules.cards) if pool != null else rules.cards
-	var may_sigils: Array[StringName] = pool.kept(rules.sigils) if pool != null else rules.sigils
+	var may_cards: Array[StringName] = pool.kept(rules.cards, ItemKinds.CARD) if pool != null else rules.cards
+	var may_sigils: Array[StringName] = pool.kept(rules.sigils, ItemKinds.SIGIL) if pool != null else rules.sigils
 	var cards: Array[StringName] = []
 	if dice[DIE_CARD] < rules.card_chance and not may_cards.is_empty():
 		cards.append(may_cards[_pick(dice[DIE_CARD_PICK], may_cards.size())])

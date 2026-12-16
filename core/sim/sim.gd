@@ -125,7 +125,7 @@ func rule_meta() -> void:
 ## (a test's sim, or its own registry); for no content, an empty pool. The one way a roll site reaches its cards, relics and sigils.
 func pool_of(content: Object) -> ContentPool:
 	if content == null:
-		return ContentPool.new()
+		return ContentPool.empty()
 	if content_pool == null or content_pool.source != content:
 		content_pool = ContentPool.of(content, meta)
 	return content_pool

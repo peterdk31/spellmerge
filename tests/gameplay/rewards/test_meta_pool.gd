@@ -114,7 +114,7 @@ func test_a_new_save_s_pool_is_the_core_set_alone() -> void:
 	for sigil: SigilBase in pool.sigils():
 		sigils.append(sigil.id)
 	check_equal(sigils, CORE_SIGILS, "two sigils")
-	check(not pool.allows(&"frost") and not pool.allows(DEED_RELIC) and pool.allows(&"fire") and pool.allows(&"coin"), "a locked item is not allowed; the core set and what no meta locks are")
+	check(not pool.allows(ItemKinds.CARD, &"frost") and not pool.allows(ItemKinds.RELIC, DEED_RELIC) and pool.allows(ItemKinds.CARD, &"fire") and pool.allows(ItemKinds.COIN, &"coin"), "a locked item is not allowed; the core set and what no meta locks are")
 	check(not pool.is_whole(), "something is locked")
 	var core: Array[StringName] = []
 	core.append_array(CORE_CARDS + CORE_RELICS + CORE_SIGILS)
@@ -129,12 +129,12 @@ func test_a_blueprint_built_or_a_deed_done_unlocks_its_item() -> void:
 	var meta := RunMeta.new()
 	meta.add(RunMeta.BLUEPRINTS, &"frost")
 	var found: ContentPool = ContentPool.of(_world.registry, meta)
-	check(not found.allows(&"frost") and not found.blueprints_unfound().has(&"frost"), "a blueprint found is no longer to find, but locked till built")
+	check(not found.allows(ItemKinds.CARD, &"frost") and not found.blueprints_unfound().has(&"frost"), "a blueprint found is no longer to find, but locked till built")
 	meta.set_rank(&"frost", 1)
 	meta.add(RunMeta.DEEDS, DEED)
 	var pool: ContentPool = ContentPool.of(_world.registry, meta)
-	check(pool.allows(&"frost") and pool.cards().ids.has(&"frost"), "a blueprint built: in the pool")
-	check(pool.allows(DEED_RELIC), "a deed done: its item in the pool")
+	check(pool.allows(ItemKinds.CARD, &"frost") and pool.cards().ids.has(&"frost"), "a blueprint built: in the pool")
+	check(pool.allows(ItemKinds.RELIC, DEED_RELIC), "a deed done: its item in the pool")
 	var relics: Array[StringName] = []
 	for relic: RelicBase in pool.relics():
 		relics.append(relic.id)
@@ -147,7 +147,7 @@ func test_a_meta_of_everything_leaves_every_site_as_it_was() -> void:
 	var all: RewardCards = ContentPool.whole(_world.registry).cards()
 	check_equal(pool.cards().ids, all.ids, "every card, in the registry's order")
 	var rules := _world.registry.get_resource(StaffRoll.FOLDER, &"rare") as StaffRollRules
-	check(is_same(pool.kept(rules.cards), rules.cards), "a list kept whole is the list itself")
+	check(is_same(pool.kept(rules.cards, ItemKinds.CARD), rules.cards), "a list kept whole is the list itself")
 	var shelf := _world.registry.get_resource(&"rewards", &"shelf") as RewardTable
 	check(is_same(pool.table(shelf), shelf), "a table kept whole is the table itself")
 	check(not is_same(_core_pool().table(shelf), shelf) and _core_pool().table(shelf).entries.size() < shelf.entries.size(), "the core set's leaves its locked lines out")
@@ -272,7 +272,7 @@ func test_the_tick_makes_the_pool_at_a_run_s_start_and_a_restore_makes_it_again(
 	frames.hold_meta(null)
 	var pool: ContentPool = tick.sim.content_pool
 	check(pool != null and pool.source == tick.registry, "made from the run's meta and the registry")
-	check(pool != null and not pool.allows(&"frost") and pool.allows(&"fire"), "the held meta's: a new save's core set")
+	check(pool != null and not pool.allows(ItemKinds.CARD, &"frost") and pool.allows(ItemKinds.CARD, &"fire"), "the held meta's: a new save's core set")
 	check(is_same(tick.sim.pool_of(tick.registry), pool), "a roll site reads that one")
 	var sim := Sim.new()
 	sim.meta_content = tick.registry

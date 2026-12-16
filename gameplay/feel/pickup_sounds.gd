@@ -4,7 +4,7 @@ extends RefCounted
 ## there through Audio (`Audio.play(id, at)`), whose ears leave it silent in a room nobody of this
 ## machine is in (connected biomes CB12). A coin, a key, a reroll and a potion each have their own;
 ## a card, a staff, a relic and any other kind share the card's papery flick; a reward item's offer
-## taken (`PICKUP_REWARD`) plays the grandest. The sounds are generated (`audio/sfx/pickup_*/`).
+## taken (`PICKUP_REWARD`) and a blueprint taken (meta progression MP9) play the grandest. The sounds are generated (`audio/sfx/pickup_*/`).
 ##
 ## One sound plays once a frame at most: a boss's handful of coins taken in one frame is one clink,
 ## never twenty stacked. Feel owns one; it is view only and allocates nothing as it plays.
@@ -23,6 +23,8 @@ const SOUNDS: Dictionary[StringName, StringName] = {
 	ItemKinds.REROLL: &"pickup_reroll",
 	ItemKinds.POTION: &"pickup_potion",
 	EventsScript.PICKUP_REWARD: &"pickup_reward",
+	# A blueprint (meta progression MP9) is a trophy: the grandest, as a reward's.
+	ItemKinds.BLUEPRINT: &"pickup_reward",
 }
 const OTHER: StringName = &"pickup_card"
 
@@ -52,7 +54,8 @@ static func sound_of(kind: StringName) -> StringName:
 static func ids() -> Array[StringName]:
 	var found: Array[StringName] = []
 	for kind: StringName in SOUNDS:
-		found.append(SOUNDS[kind])
+		if not found.has(SOUNDS[kind]):
+			found.append(SOUNDS[kind])
 	found.append(OTHER)
 	return found
 

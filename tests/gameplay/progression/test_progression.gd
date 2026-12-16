@@ -358,3 +358,53 @@ func test_the_hub_s_meta_is_told_to_the_view_at_the_start_after_a_change_and_a_r
 	_progression.rebuild_derived()
 	_progression.step(1.0 / 60.0)
 	check_equal(told, [40, 30, 30], "and after a restore")
+
+
+## MP9: a blueprint taken in a run is kept at once (`blueprint_kept`), in the run's line (its finds),
+## run won, lost or quit; never in a dev run nor out of a run of rooms.
+func test_a_blueprint_taken_is_kept_at_once_never_in_a_dev_run() -> void:
+	var kept: Array[Array] = []
+	_bus.blueprint_kept.connect(func(seat: int, id: StringName) -> void: kept.append([seat, id]))
+	_bus.blueprint_taken.emit(0, &"frost")
+	check(kept.is_empty(), "nothing out of a run of rooms (the hub)")
+	_bus.run_begun.emit(&"crypt", 2)
+	_bus.blueprint_taken.emit(1, &"frost")
+	_bus.blueprint_taken.emit(0, &"penta")
+	check_equal(kept, [[1, &"frost"], [0, &"penta"]], "kept at once, by the seat that took it")
+	_bus.run_ended.emit(false)
+	check_equal(_told.back(), [0, [], [&"frost", &"penta"]], "a lost run keeps them: its line's finds")
+	_progression.begin_run()
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.blueprint_taken.emit(0, &"spray")
+	_progression.begin_run()
+	check_equal(_told.back(), [0, [], [&"spray"]], "a quit run tells its finds too")
+	_progression.begin_run()
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.dev_give_requested.emit(0, &"card", &"fire", 1)
+	_bus.blueprint_taken.emit(0, &"beam")
+	check_equal(kept.size(), 3, "a dev run keeps none")
+
+
+## MP9: the deed fact `distinct_builds` (the plan's "every seat on a different starter build"): 1 when
+## two or more seats began, each on its own build; the seats' picks heard in the hub are kept through
+## the run's start from the circle.
+func test_the_seats_builds_are_counted_once_a_run() -> void:
+	var facts := RunFacts.new()
+	facts.begin(2, 0)
+	facts.builds_began([&"warden", &"striker"] as Array[StringName])
+	check_equal(facts.value(RunFacts.DISTINCT_BUILDS), 1, "two seats, two builds")
+	facts.builds_began([&"warden", &"warden"] as Array[StringName])
+	check_equal(facts.value(RunFacts.DISTINCT_BUILDS), 1, "counted once a run")
+	for list: Array in [[&"warden", &"warden"], [&"warden"], [], [&"warden", &""]]:
+		var builds: Array[StringName] = []
+		builds.assign(list)
+		var other := RunFacts.new()
+		other.begin(builds.size(), 0)
+		other.builds_began(builds)
+		check_equal(other.value(RunFacts.DISTINCT_BUILDS), 0, "%s: not each its own" % [builds])
+	var idle := RunFacts.new()
+	idle.builds_began([&"a", &"b"] as Array[StringName])
+	check(not idle.builds_counted, "nothing out of a run")
+	_bus.starter_picked.emit(1, &"striker")
+	check_equal(_progression.picks, [&"", &"striker", &"", &""] as Array[StringName], "a seat's pick heard in the hub")
+	check(ProgressionScript.RUN_KEEPS.has(&"picks"), "kept through the run's start from the circle")

@@ -8,3 +8,4 @@ id = &"bound_three"
 enemy = &"bound_three"
 dust = 8
 when = &"room_clear"
+blueprints = 1

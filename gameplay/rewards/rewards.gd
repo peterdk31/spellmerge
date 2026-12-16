@@ -580,6 +580,10 @@ func _on_room_dust_due(room: int, pile: int, deeper: int) -> void:
 ## whose wizard is there has it lie as an item at its spot of `spots` (the owner's ask of
 ## 2026-11-19), one who is not finds it waiting.
 func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> void:
+	# A Rune Hollow's clear (MP5c): every seat's offer lies at its shrine, a pile of Runedust beside its
+	# power rewards (none in a dev run); -1: an ordinary chest. Taken first, so a clear that rolls
+	# nothing leaves no pile due for another room of its number.
+	var pile: int = shrines.pile_due(room)
 	if actors == null:
 		return
 	var table: RewardTable = _table(table_id)
@@ -588,9 +592,6 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> 
 		return
 	var cards: RewardCards = _cards()
 	var odds: ChestOdds = _chest_odds(cards, ChestOdds.TIER_PURPOSE, room)
-	# A Rune Hollow's clear (MP5c): every seat's offer lies at its shrine, a pile of Runedust beside its
-	# power rewards (none in a dev run); -1: an ordinary chest.
-	var pile: int = shrines.pile_due(room)
 	var shrine_at: Vector2 = _shrine_place(spots) if pile >= 0 else Vector2.INF
 	if pile >= 0 and dust.barred:
 		pile = 0
@@ -1065,6 +1066,11 @@ func _on_dev_run_marked() -> void:
 		offer.counts.remove_at(pile)
 		if pile < offer.stacks.size():
 			offer.stacks.remove_at(pile)
+		if events != null:
+			# A menu open on it turns over to the choices left.
+			var choices: Array[Dictionary] = []
+			choices.assign(_offer_view(offer)["choices"])
+			events.reward_rerolled.emit(offer.seat, offer.number, choices)
 		_say_waiting(offer.seat)
 
 

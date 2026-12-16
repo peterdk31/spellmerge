@@ -100,7 +100,8 @@ const LAYOUT_META: StringName = &"room_kind"
 ## rewards from its `rewards` table (meta progression MP5c, docs/milestones/meta-progression.md, "Where
 ## it comes from", 1: the Rune Hollow's 20), in the first biome of the world: grown by
 ## `MetaRules.dust_per_biome_bp` for each biome deeper, then scaled as every shrine's pile is
-## (`MetaRules.shrine_pile`; the Rewards area's). 0: no shrine, a chest as before.
+## (`MetaRules.shrine_pile`: the Rewards area's `RuneShrines.pile_for`, then the seat's streak as it is
+## shown and taken). 0: no shrine, a chest as before.
 @export_range(0, 1000) var dust: int = 0
 ## What a room of the kind holds besides its fill (open-world OW11, the owner, 2026-12-11: the rest
 ## room's campfire, a fountain's pool), each one of `SPECIAL_FILLS`, laid as in a room of that fill (its

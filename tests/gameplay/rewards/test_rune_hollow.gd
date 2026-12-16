@@ -244,3 +244,39 @@ func test_a_kind_s_dust_is_checked() -> void:
 	table.choices = -1
 	check(not table.problems().is_empty(), "a table's choices below 0")
 	check_equal(RuneShrines.place_of(PackedVector2Array()), Vector2.INF, "no spots: no place")
+
+
+## The pile's two steps (the party's at the roll, the streak as it is shown and taken) are the meta
+## rules' one shrine pile, floor for floor.
+func test_the_two_steps_are_the_rules_shrine_pile() -> void:
+	var rules := MetaRules.new()
+	var shrines := RuneShrines.new()
+	for taken in 6:
+		for players in range(1, 5):
+			for shares: int in [0, 2500, 7500]:
+				for base: int in [20, 30, 45]:
+					check_equal(shrines.shown_pile(rules, 0, RuneShrines.pile_for(rules, base, shares, players)), rules.shrine_pile(base, shares, players, taken), "base %d, shares %d, %d players, %d taken" % [base, shares, players, taken])
+		shrines.took(0)
+
+
+## A Hollow's clear that rolls nothing (no table) leaves no pile due: a later chest of its number is
+## a chest.
+func test_a_clear_rolling_nothing_leaves_no_pile_due() -> void:
+	_party(1)
+	_world.bus.room_dust_due.emit(3, 20, 0)
+	_world.bus.room_rewards_due.emit(3, &"no_such_table", SPOTS)
+	_tick()
+	check(_rewards.shrines.due_rooms.is_empty(), "no pile due")
+	_world.bus.room_rewards_due.emit(3, &"challenge", SPOTS)
+	_tick()
+	check(_shrines.is_empty() and _chests.size() == 1, "a chest, no shrine")
+
+
+## A pocket world closed with a shrine standing in it: the shrine goes, its pick waits.
+func test_a_pocket_closed_takes_its_shrine_and_keeps_the_pick() -> void:
+	_party(1)
+	_hollow(3)
+	_world.bus.pocket_closed.emit(-1, Rect2(-100, 0, 200, 100))
+	check_equal(_shrines.back(), [3, Vector2.ZERO, 0, false], "the shrine goes")
+	var waiting: Array[Dictionary] = _rewards.waiting_of(0)
+	check(waiting.size() == 1 and not bool(waiting[0]["lying"]), "the pick waits")

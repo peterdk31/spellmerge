@@ -242,3 +242,13 @@ func test_a_deed_done_is_a_line_under_the_stats() -> void:
 	_hud.step_ends()
 	_settle(panel)
 	check_equal(panel.meta_words(), "Runedust +8", "a lost run's Runedust, kept, alone on the line")
+	# MP9: the blueprints a run kept (its finds) on the line, after its Runedust.
+	_hud.close_ends()
+	_settle(panel)
+	_bus.run_departure_changed.emit(true)
+	_bus.meta_told.emit(8, [] as Array[StringName], [&"frost", &"penta"] as Array[StringName])
+	_bus.run_summary_told.emit(_rows(false))
+	_bus.run_departure_changed.emit(false)
+	_hud.step_ends()
+	_settle(panel)
+	check_equal(panel.meta_words(), "Runedust +8 · Blueprints +2", "a run's blueprints kept, counted")

@@ -29,6 +29,12 @@ const KEY: StringName = &"key"
 const REROLL: StringName = &"reroll"
 const SIGIL: StringName = &"sigil"
 const CURIO: StringName = &"curio"
+## A blueprint (meta progression MP9, docs/milestones/meta-progression.md, "Blueprints"): the sheet of a
+## card, relic or sigil not yet unlocked (its id the drawn thing's), lying where a boss, a mini boss or
+## an elite fell. No row of the table: it is never held and takes no bag slot. Walked over, it is the
+## save's at once (the Rewards area lays and takes it, `blueprint_changed`, `blueprint_taken`); this kind
+## names it in `item_picked_up`, for its pickup sound.
+const BLUEPRINT: StringName = &"blueprint"
 
 ## The bags, in the order the inventory shows them (owner, 2026-11-13: Staffs, Cards, Relics, Potions;
 ## the currency after them, connected biomes CB10's follow-up, the owner's of 2026-11-19: the coins

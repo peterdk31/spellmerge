@@ -10,3 +10,4 @@ dust_streak_bp = 2500
 dust_streak_cap_bp = 20000
 dust_per_biome_bp = 5000
 heal_drop_potion = &"small_healing"
+blueprint_prices = PackedInt32Array(6, 8, 12, 20, 30)

@@ -15,7 +15,13 @@ extends Control
 ## refused, the title says why. A row that cannot be acted on now says why in the title and sends
 ## nothing. `back` closes it; it closes by itself when the seat's wizard leaves the place.
 ##
-## It has MOST_ROWS rows, made once; those past the place's rows are hidden (UIFocus skips them).
+## It lists only the rows shown with the hub's meta now (`PlaceRow.shown`: a blueprint once found and
+## until built, MP9), filled again as the meta changes; a place with rows but none shown opens saying so
+## (EMPTY_TEXT). A done act's title takes the row's own verb (`RowView.done_verb`: "Built" for a
+## blueprint).
+##
+## It has MOST_ROWS rows, made once; those past the place's rows are hidden (UIFocus skips them). The rows
+## that can be acted on now come first, so past MOST_ROWS what is cut off is what cannot be done yet.
 ## Smooth (docs/STYLE.md): it unrolls from its top a step a frame (OPEN_FRAMES steps of its height) as
 ## it opens and rolls up as it closes; the gold rim slides from row to row over MOVE_FRAMES frames;
 ## everything by whole pixels, one step a drawn frame (`step`, called by `panels.gd` each frame). In
@@ -33,8 +39,9 @@ const TITLE_ROLE: UiText.Role = UiText.Role.SUB
 const BALANCE_ROLE: UiText.Role = UiText.Role.NUMBER
 ## The most rows it shows at once (a place offering more shows its first).
 const MOST_ROWS: int = 8
-## The title after a done act (the row's name).
-const DONE_TEXT: String = "Bought: %s"
+## The title after a done act (the row's verb and name), and with no row shown.
+const DONE_TEXT: String = "%s: %s"
+const EMPTY_TEXT: String = "Nothing here yet"
 const EDGE: float = 5.0
 const TITLE_LEADING: float = 3.0
 const ROW_GAP: float = 2.0
@@ -68,6 +75,8 @@ var _open: bool = false
 var _place: StringName = &""
 var _offered: Array[PlaceRow] = []
 var _offered_at: StringName = &""
+## The rows offered there shown with the hub's meta now, in order (`_fill`).
+var _shown_rows: Array[PlaceRow] = []
 var _meta: RunMeta = null
 var _title: String = ""
 var _title_warns: bool = false
@@ -166,10 +175,10 @@ func open_menu() -> bool:
 		return false
 	_open = true
 	_pending = false
-	_say(_place_name(), false)
+	_say(_place_name() if not _shown_rows.is_empty() else EMPTY_TEXT, false)
 	_shown_height = 0.0
 	_place_in_room()
-	_focused = maxi(_ui_focus.focus_index(index), 0)
+	_focused = -1 if _shown_rows.is_empty() else maxi(_ui_focus.focus_index(index), 0)
 	_rim_to = _row_rect(_focused)
 	_rim_from = _rim_to
 	_rim_frame = MOVE_FRAMES
@@ -251,17 +260,28 @@ func _place_name() -> String:
 	return String(_place).capitalize()
 
 
-## Each row its view of the hub's meta now (the first MOST_ROWS), the rest hidden.
+## Each row shown with the hub's meta now its view (the first MOST_ROWS), the rest hidden.
 func _fill() -> void:
-	var offered: Array[PlaceRow] = _rows_of(_place)
 	var meta: RunMeta = _meta if _meta != null else RunMeta.new()
+	_shown_rows.clear()
+	# Those that can be acted on now first (in their order), then the rest: past MOST_ROWS, what can be
+	# done is never the part cut off (a table of many blueprints found).
+	var later: Array[PlaceRow] = []
+	for row: PlaceRow in _rows_of(_place):
+		if not row.shown(meta):
+			continue
+		if row.view(meta).enabled:
+			_shown_rows.append(row)
+		else:
+			later.append(row)
+	_shown_rows.append_array(later)
 	for at in MOST_ROWS:
-		_rows[at].show_view(offered[at].view(meta) if at < offered.size() else null)
+		_rows[at].show_view(_shown_rows[at].view(meta) if at < _shown_rows.size() else null)
 	_fill_height()
 
 
 func _fill_height() -> void:
-	var shown: int = mini(_rows_of(_place).size(), MOST_ROWS)
+	var shown: int = mini(_shown_rows.size(), MOST_ROWS)
 	_full_height = EDGE * 2.0 + _title_height + float(shown) * (RowScript.row_height() + ROW_GAP) - ROW_GAP
 
 
@@ -345,6 +365,15 @@ func _on_hub_meta_told(meta: RunMeta) -> void:
 	_meta = meta
 	if _open:
 		_fill()
+		# A row shown where none was (a menu opened empty): focused, so A acts on it.
+		if _ui_focus != null and not _shown_rows.is_empty() and (_ui_focus.focus_index(index) < 0 or _ui_focus.focus_index(index) >= _shown_rows.size()):
+			# None focused, or the focused row gone (built): the nearest shown one is.
+			_ui_focus.focus(index, _rows[mini(maxi(_focused, 0), _shown_rows.size() - 1)])
+		elif _shown_rows.is_empty():
+			_focused = -1
+			_cursor.queue_redraw()
+		if _title == EMPTY_TEXT and not _shown_rows.is_empty():
+			_say(_place_name(), false)
 		queue_redraw()
 
 
@@ -358,10 +387,12 @@ func _on_place_act_done(player: int, _place_id: StringName, row: StringName, why
 		_say(why, true)
 		return
 	var name_now: String = String(row).capitalize()
+	var verb: String = RowView.new().done_verb
 	for tile: RowScript in _rows:
 		if tile.view != null and tile.view.id == row:
 			name_now = tile.words()
-	_say(DONE_TEXT % name_now, false)
+			verb = tile.view.done_verb
+	_say(DONE_TEXT % [verb, name_now], false)
 
 
 func _on_closed(player: int) -> void:

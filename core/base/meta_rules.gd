@@ -22,7 +22,8 @@ extends Resource
 ## room kind's own pile by `dust_per_biome_bp` a biome deeper (the Rune Hollow's, MP5c).
 ##
 ## Beside Runedust's numbers, the boons' own (MP6): the potion a foe's healing drop is
-## (`heal_drop_potion`, the Runekeeper's Mending Drops; its chance is the `heal_drop` run stat).
+## (`heal_drop_potion`, the Runekeeper's Mending Drops; its chance is the `heal_drop` run stat); and
+## the blueprints' prices at the blueprint table by the drawn thing's tier (MP9, `blueprint_price`).
 
 ## One, in basis points.
 const BP: int = 10000
@@ -48,6 +49,10 @@ const SEATS: int = 4
 ## "Into the bag"): walked over, it goes into the bag, drunk when needed. The Small Healing Potion
 ## (15 health) by default.
 @export var heal_drop_potion: StringName = &"small_healing"
+## A blueprint's price at the blueprint table by the tier of what it draws (`LootTier`: common,
+## uncommon, rare, very rare, fabled), in Runedust (meta progression MP9, "Blueprints"; the plan's
+## "Balance": 6, 8, 12, 20, 30). An item's own `BlueprintRule.cost` above 0 is its price instead.
+@export var blueprint_prices: PackedInt32Array = PackedInt32Array([6, 8, 12, 20, 30])
 
 
 ## The run's scale in basis points from the pacts' shares `shares_bp` (added; never below 0).
@@ -85,6 +90,16 @@ func shrine_pile(base: int, shares_bp: int, players: int, taken: int) -> int:
 	return times(times(dropped_pile(base, shares_bp), party_bp(players)), streak_bp(taken))
 
 
+## The price of a blueprint of a thing of tier `tier` (`LootTier`, clamped) whose own cost is `own`
+## (`BlueprintRule.cost`; 0: its tier's price).
+func blueprint_price(tier: int, own: int) -> int:
+	if own > 0:
+		return own
+	if blueprint_prices.is_empty():
+		return 0
+	return blueprint_prices[clampi(tier, 0, blueprint_prices.size() - 1)]
+
+
 ## A room kind's pile `base` grown for a biome `deeper` biomes into the world (0: the first).
 func depth_pile(base: int, deeper: int) -> int:
 	return times(base, BP + dust_per_biome_bp * maxi(deeper, 0))
@@ -104,6 +119,12 @@ func problems() -> PackedStringArray:
 		found.append("%s have a streak or depth share below 0." % owner)
 	if heal_drop_potion == &"":
 		found.append("%s name no potion for a foe's healing drop (heal_drop_potion)." % owner)
+	if blueprint_prices.size() != LootTier.TIERS.size():
+		found.append("%s give %d blueprint prices (blueprint_prices): give one for each of the %d tiers." % [owner, blueprint_prices.size(), LootTier.TIERS.size()])
+	for price: int in blueprint_prices:
+		if price <= 0:
+			found.append("%s have a blueprint price of %d: each must be above 0." % [owner, price])
+			break
 	if dust_streak_cap_bp < BP:
 		found.append("%s cap the streak at %d, below one (%d)." % [owner, dust_streak_cap_bp, BP])
 	return found

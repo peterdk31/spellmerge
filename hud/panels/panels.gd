@@ -1637,14 +1637,15 @@ func _on_run_summary_told(rows: Array[Dictionary]) -> void:
 
 
 ## The run's meta line (`meta_told`, Progression's, at the run's end): kept for the summary that
-## follows, the deeds by their names (`DeedRule.shown_name`; an id the registry lacks, in words).
-func _on_meta_told(runedust: int, deeds: Array[StringName], _finds: Array[StringName]) -> void:
+## follows, the blueprints kept counted, the deeds by their names (`DeedRule.shown_name`; an id the registry lacks, in words).
+func _on_meta_told(runedust: int, deeds: Array[StringName], finds: Array[StringName]) -> void:
 	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
 	var names := PackedStringArray()
 	for id: StringName in deeds:
 		var deed: DeedRule = registry.get_resource(RegistryScript.META_FOLDER, id) as DeedRule if registry != null else null
 		names.append(deed.shown_name() if deed != null else String(id).capitalize())
-	_end_meta = {"runedust": runedust, "deeds": names}
+	# The finds are the blueprints the run kept (MP9): their count.
+	_end_meta = {"runedust": runedust, "deeds": names, "blueprints": finds.size()}
 
 
 func _on_hub_changed(in_hub: bool) -> void:

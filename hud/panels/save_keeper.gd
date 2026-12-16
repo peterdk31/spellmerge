@@ -21,7 +21,8 @@ extends Node
 ##   "One writer: the save keeper"), heard after the steps from Progression: a deed done
 ##   (`deed_done`) added to the slot's `[meta]` deeds, a hub entry built (`meta_built`, MP6: a boon
 ##   bought at its place) raised to its rank, an islet raised (`islet_raised`, MP7) added to its
-##   islets, a folk rescued (`folk_rescued`, MP8: kept at once, whatever the run's end) to its folk, and a change of Runedust (`currency_changed`
+##   islets, a folk rescued (`folk_rescued`, MP8: kept at once, whatever the run's end) to its folk, a blueprint
+##   kept (`blueprint_kept`, MP9: at once, whatever the run's end) to its blueprints, and a change of Runedust (`currency_changed`
 ##   of `&"runedust"`) added to its balance. Always **as a change, never a total**
 ##   (`SaveFile.add_meta_id`, `raise_meta_rank`, `add_runedust`), so nothing written meanwhile is overwritten. Not by a
 ##   machine playing a replay, as the stats: an online guest's own save gains nothing (answer 9).
@@ -88,6 +89,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.meta_built, _on_meta_built)
 	ViewLater.hear(events.islet_raised, _on_islet_raised)
 	ViewLater.hear(events.folk_rescued, _on_folk_rescued)
+	ViewLater.hear(events.blueprint_kept, _on_blueprint_kept)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 
@@ -203,6 +205,13 @@ func _on_islet_raised(islet: StringName) -> void:
 func _on_folk_rescued(_seat: int, folk: StringName) -> void:
 	if _writes():
 		slots.open(slot).add_meta_id(SaveMeta.FOLK, folk)
+
+
+## The blueprint of `item` was kept (`blueprint_kept`, MP9): added to the slot's `[meta]` blueprints
+## (once), so the blueprint table lists it.
+func _on_blueprint_kept(_seat: int, item: StringName) -> void:
+	if _writes():
+		slots.open(slot).add_meta_id(SaveMeta.BLUEPRINTS, item)
 
 
 ## The hub's currency `currency` changed by `amount` (`currency_changed`): Runedust's change added to

@@ -189,8 +189,12 @@ func test_a_raised_islet_stands_up_at_the_landing_walked_from_the_circle() -> vo
 	var socket: Vector2 = _islets().socket_at(WRIGHT)
 	var place: Vector2 = _islets().origin_of(WRIGHT) + WRIGHT.place_at
 	check(_walked(socket + Vector2(24.0, 0.0), place), "the bridge and the islet are walked from the coast to its place")
-	# Nothing to raise; its folk's place offers no rows yet (the blueprint table: MP9), so none.
-	check(_islets().spot_places().is_empty(), "nothing to raise, nothing offered")
+	# Nothing to raise; its folk's place, which has rows (the blueprint table, MP9), is a place there.
+	check_equal(_islets().spot_places(), [WRIGHT.place] as Array[StringName], "its folk's place is offered, nothing to raise")
+	check_equal(_islets().spot_points(), PackedVector2Array([place]), "where its place stands")
+	Actor.set_local_place_of(flow.get_wizard(0), place + Vector2(6.0, 0.0))
+	_tick()
+	check_equal(near.back(), [0, WRIGHT.place], "the seat at the place is told it is at the blueprint table")
 
 
 func test_a_raised_islet_s_folk_place_with_rows_is_told() -> void:

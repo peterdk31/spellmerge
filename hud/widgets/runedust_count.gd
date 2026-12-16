@@ -8,7 +8,7 @@ extends Control
 ## It knows no save path and no area.
 ##
 ## Smooth (docs/STYLE.md): it fades in and out (`FADE_SECONDS`), never popping, and a changed balance
-## rolls to its new number (`ROLL_SECONDS`, by whole numbers) while the icon nods up a pixel, never
+## rolls to its new number (`ROLL_SECONDS`, by whole numbers) while the icon eases up a pixel and back, never
 ## jumping. Told at once (`set_balance(n, true)`: on landing), it shows the number as it stands.
 ##
 ## Display only: no input, no simulation state. It processes only while it fades or rolls, draws in
@@ -152,7 +152,8 @@ func _draw() -> void:
 	var box := Rect2(Vector2.ZERO, size)
 	HudArtScript.glass(self, box, HudArtScript.GLASS_CORNER, 0, Color(0.0, 0.0, 0.0, 0.0), 0.0, _alpha)
 	var icon: Vector2 = ICON_REGION.size * HudArtScript.A
-	var nod: float = -NOD if _roll < 1.0 and _roll > 0.15 and _roll < 0.85 else 0.0
+	# Eased up and back down over the roll (sub-pixel motion), never a jump.
+	var nod: float = -NOD * sin(_roll * PI) if _roll < 1.0 else 0.0
 	var icon_at := Vector2(PAD.x, roundf((size.y - icon.y) * 0.5) + nod)
 	draw_texture_rect_region(RunedustLook.ICON, Rect2(icon_at, icon), ICON_REGION, Color(1.0, 1.0, 1.0, _alpha))
 	if _font == null:

@@ -35,9 +35,10 @@ func test_a_pile_grows_in_and_fades_out() -> void:
 
 
 ## MP5d (the owner's "Bigger + glow"): the heap is drawn 1.5 times the first one's (30 × 24 pixels, its
-## art at 2x detail), its foot on its art's last row and its glints on its own pixels, and its motes a
-## fixed few (`MOTES` a pile, for at most `MOST_MOTE_PILES`): within the particle limits.
-func test_the_pile_reads_bigger_with_a_bounded_glow_of_motes() -> void:
+## art at 2x detail), its foot on its art's last row and its glints on its own pixels, and its motes'
+## numbers a fixed few (`MOTES` a pile, for at most `MOST_MOTE_PILES`): the art and the constants only;
+## the drawing itself is seen in tests/screenshots/shot_dust_pile.gd.
+func test_the_pile_s_art_is_bigger_and_its_motes_numbers_bounded() -> void:
 	var art: Image = DustPilesScript.ART.get_image()
 	check_equal(DustPilesScript.ART.get_size() / DustPilesScript.DETAIL, Vector2(30.0, 24.0), "1.5 times the first heap's 20 × 16")
 	var foot: Vector2i = Vector2i(DustPilesScript.FOOT)
@@ -53,4 +54,4 @@ func test_the_pile_reads_bigger_with_a_bounded_glow_of_motes() -> void:
 	for pile in 12:
 		bus.dust_pile_changed.emit(pile, Vector2(pile * 40, 0), 5, true)
 	look._process(0.5)
-	check_equal(look.count(), 12, "many piles drawn, their motes capped by MOST_MOTE_PILES")
+	check_equal(look.count(), 12, "many piles are kept and stepped at once")

@@ -1636,13 +1636,15 @@ func _show_runedust() -> void:
 	_runedust.set_shown(shown)
 
 
-## The Runedust counter at the bottom middle, EDGE_MARGIN over the edge, at its own size (whole
-## pixels). Called every frame while it shows; tests call it.
+## The Runedust counter at the bottom middle, EDGE_MARGIN over the edge (over the frame counter when
+## it shows), at its own size (whole pixels). Called every frame while it shows; tests call it.
 func step_runedust() -> void:
 	if _runedust == null or not _runedust.visible:
 		return
 	var view: Vector2 = (_runedust.get_parent() as Control).size
-	_runedust.position = Vector2(roundf((view.x - _runedust.size.x) * 0.5), view.y - EDGE_MARGIN - _runedust.size.y)
+	# Over the frame counter when it shows (it sits at the bottom middle too).
+	var under: float = _fps.size.y + EDGE_MARGIN if _fps != null and _fps.visible else 0.0
+	_runedust.position = Vector2(roundf((view.x - _runedust.size.x) * 0.5), view.y - EDGE_MARGIN - under - _runedust.size.y)
 
 
 ## One frame of the end panels: each steps, and once the hub stands and the departure's cover is gone,

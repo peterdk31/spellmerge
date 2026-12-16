@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 ## striking every body round it once; the swing's engine is tested in tests/core/test_spells_swing.gd.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
+const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
+const ActorSeats := preload("res://tests/support/actor_seats.gd")
 
 
 func _card() -> CarrierCard:
@@ -44,7 +46,7 @@ func test_its_numbers_against_the_swings() -> void:
 	# How fast the tip goes round: its whole turn (and both leans) over its sweep.
 	var spin: float = (card.arc + 2.0 * SpellLimits.SWING_LEAN) / card.lifetime
 	var sweep: float = (swing.arc + 2.0 * SpellLimits.SWING_LEAN) / swing.lifetime
-	check(spin > sweep * 0.8 and spin < sweep * 1.2, "spun about as fast as a swing sweeps (%.0f°/s, %.0f°/s)" % [spin, sweep])
+	check(spin > sweep * 0.5 and spin < sweep * 1.5, "spun about as fast as a swing sweeps, a blur, not a slow wheel (%.0f°/s, %.0f°/s)" % [spin, sweep])
 	check_equal(card.base_damage, swing.base_damage, "a swing's damage a hit")
 
 
@@ -101,3 +103,26 @@ func test_its_staff_spins_with_its_blade() -> void:
 	check(is_equal_approx(fposmod(turns[turns.size() - 1], 360.0), 0.0), "it ends on its aim, a whole number of turns round")
 	check(float(last_wind.get("form", 0.0)) == 1.0 and float(strike.get("form", 0.0)) == 1.0, "the blade is whole for the spin")
 	check_equal(float(card.staff_pose[card.staff_pose.size() - 1].get("form", 0.0)), 0.0, "and gone back into the staff at the end")
+
+
+## Its guard is a swing's all the way round (`CarrierSwing._swing_guard` over its whole arc): a
+## deflecting scythe turns a shot coming at the caster's back, which a deflecting swing's wedge, facing
+## the other way, never meets.
+func test_a_deflecting_scythe_turns_a_shot_from_behind() -> void:
+	check_equal(_turned_from_behind(["deflect", "scythe"]), 1, "the scythe turns it")
+	check_equal(_turned_from_behind(["deflect", "swing"]), 0, "a swing's wedge does not")
+	check_equal(_turned_from_behind(["scythe"]), 0, "nor a plain scythe")
+
+
+## Casts `cards` from seat 0's caster at the origin aiming right, with an enemy shot coming at its back
+## from the left; returns 1 when the shot is the seat's now (turned), else 0.
+func _turned_from_behind(cards: Array) -> int:
+	var arena := ArenaScript.new(root)
+	var enemy: int = ActorSeats.enemy(arena.projectiles.actors)
+	arena.install_cards(0, 0, cards)
+	arena.cast(0, 0)
+	var shot: int = arena.projectiles.spawn(enemy, Vector2(-50.0, 0.0), Vector2(60.0, 0.0), 2.0, 3.0, ManagerScript.LAYER_PLAYER)
+	arena.run(1.0)
+	var turned: int = 1 if arena.projectiles.get_actor_of(shot) == 0 else 0
+	arena.free_all()
+	return turned

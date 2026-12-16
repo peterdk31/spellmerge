@@ -555,4 +555,6 @@ does on a swing, with no code of its own. Its staff grows a crescent blade for t
 `staff_form` "scythe") and its pose winds round the spin's own way to where the sweep starts, then
 turns a whole turn and both leans at the sweep's ease, so the drawn staff stays on its trail (its
 card's own look, a comet chasing the tip); each body round it is struck once (the swing's struck
-list), knocked outward from the hand.
+list), knocked outward from the hand. Its shield and deflect guard all round it while it spins, and its
+`blast` and `on expire` happen where its turn ends, behind its caster (`swing_end_point`: half its arc
+round from the aim).

@@ -27,8 +27,8 @@ const BLADE_FRONT: float = BLADE_OUT_RADIUS - BLADE_OUT_BACK
 ## The collar's length back from the tip and half-width.
 const COLLAR_LONG: float = 2.5
 const COLLAR_HALF_WIDE: float = 1.5
-## How fast it forms with its channel: whole at 0.8 of the way (the shader's `grow`), so the blade is
-## all there for the last of the wind-up.
+## How fast it forms with its channel: whole at 0.8 of the way (handed to its shader, `grow_rate`), so
+## the blade is all there for the last of the wind-up.
 const GROW_RATE: float = 1.25
 ## The most infusions its collar shows (its shader's `scythe_infusions[2]`).
 const INFUSIONS_MOST: int = 2
@@ -48,6 +48,7 @@ func _init() -> void:
 	made.set_shader_parameter(&"in_radius", BLADE_IN_RADIUS)
 	made.set_shader_parameter(&"collar_long", COLLAR_LONG)
 	made.set_shader_parameter(&"collar_half_wide", COLLAR_HALF_WIDE)
+	made.set_shader_parameter(&"grow_rate", GROW_RATE)
 	material = made
 	visible = false
 

@@ -126,7 +126,10 @@ void fragment() {
 	vec2 c = art_centre(world);
 	float r = length(c - swing_origin);
 	float a = angle_of(c);
-	float age = sim_time - passed_at(a);
+	// A whole turn and its lean: the tip passes the first SWING_LEAN of the ring a second time as it
+	// ends, so the comet's head runs on with it (the later pass, once it has come).
+	float again = passed_at(a + 6.2831853);
+	float age = sim_time - (a + 6.2831853 <= swing_lean && sim_time >= again ? again : passed_at(a));
 	bool on_arc = abs(a) <= swing_half;
 	float line_r = swing_reach - LINE_IN;
 	float u = age / LINE_LIFE;

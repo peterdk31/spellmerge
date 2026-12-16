@@ -36,6 +36,8 @@ uniform float in_back = 3.5;
 uniform float in_radius = 10.0;
 uniform float collar_long = 2.5;
 uniform float collar_half_wide = 1.5;
+// How fast it forms with its channel (StaffScythe.GROW_RATE): whole at 1 / grow_rate of the way.
+uniform float grow_rate = 1.25;
 // Its collar's and light's colour with no infusion (the player's), how bright its light is, and
 // every different infusion on its spell (`StaffPoses.staff_infusions`): the first binds the
 // collar's front, the second its back (one binds both).
@@ -57,7 +59,7 @@ void fragment() {
 	vec2 p = floor(local * DETAIL) + 0.5;
 	vec2 dir = scythe_dir;
 	vec2 across_dir = vec2(-dir.y, dir.x);
-	float grow = clamp(scythe * 1.25, 0.0, 1.0);
+	float grow = clamp(scythe * grow_rate, 0.0, 1.0);
 	// The blade grows out of the head: every length of it times how far it has grown.
 	float k = scythe_size * DETAIL * grow;
 	float reach = scythe_reach * DETAIL;
@@ -69,9 +71,10 @@ void fragment() {
 	float r_in = in_radius * k;
 	float d_out = r_out - length(vec2(along + out_back * k, across));
 	float d_in = length(vec2(along + in_back * k, across)) - r_in;
-	bool in_blade = r_out >= 2.0 && d_out >= 0.0 && d_in >= 0.0;
-	float collar = floor(collar_long * scythe_size * DETAIL + 0.5);
-	float collar_wide = floor(collar_half_wide * scythe_size * DETAIL + 0.5) * max(grow, 0.5);
+	bool in_blade = r_out >= 1.0 && d_out >= 0.0 && d_in >= 0.0;
+	// The collar grows with the blade, from nothing (AGENTS.md, "Smooth": no part pops on).
+	float collar = floor(collar_long * scythe_size * DETAIL * grow + 0.5);
+	float collar_wide = floor(collar_half_wide * scythe_size * DETAIL * grow + 0.5);
 	// The collar round the tip, and the tang on from it to the blade's hollow (the blade is held off
 	// the tip by its hollow).
 	float tang = max(floor((in_radius - in_back) * k + 0.5), 0.0);
@@ -99,7 +102,7 @@ void fragment() {
 	} else if (in_collar && collar_wide >= 1.0) {
 		bool edge = side > collar_wide - 0.5 || along < -collar + 1.0;
 		colour = vec4(edge ? OUTLINE : band, 1.0);
-	} else if (r_out >= 2.0) {
+	} else if (r_out >= 1.0) {
 		// Its light round the blade, the same few pixels at any size.
 		float off = max(max(-d_out, -d_in), 0.0);
 		float near = falloff(off, 8.0) * scythe;

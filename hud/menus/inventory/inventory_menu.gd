@@ -12,7 +12,7 @@ extends Control
 ## - **The list** (the right): the focused bag's things (`inventory_rows.gd`): every staff owned (a
 ##   hand's marked with its button), a card at each level (its pips), the sigils (those on a hand's
 ##   staff marked with the hand), the relics (WORN on those worn), the potions and the currency, each
-##   with its count. Up and down pick (as the column does), LT / RT page it a screen (`page`, once the shared stepper's page signal is hooked in); X drops
+##   with its count. Up and down pick (as the column does), LT / RT page it a screen (UIFocus `jumped`, `page`); X drops
 ##   the pick (`bag_drop_requested`: a staff by its number, one card of its level, one item) where it
 ##   can be dropped; left or B goes back to the column.
 ## - **Where it was** is kept for its seat until the run ends: the bag focused and each bag's pick.
@@ -44,6 +44,7 @@ const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const StaffHeadScript := preload("res://hud/widgets/staff_head.gd")
 const LevelPips := preload("res://hud/widgets/level_pips.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const ListWindow := preload("res://hud/widgets/list_window.gd")
 const Rows := preload("res://hud/menus/inventory/inventory_rows.gd")
 
 const NONE: int = -1
@@ -115,6 +116,9 @@ var _in_list: bool = false
 var _rows: Array[Dictionary] = []
 var _pick: int = 0
 var _scroll: int = 0
+## The list's window (`list_window.gd`): the pick's moves, pages and wraps, and the scroll that keeps
+## it in view (`_pick` and `_scroll` follow it), with its scroll cue.
+var _window: ListWindow = ListWindow.new()
 ## The bag whose rows `_rows` are, and the list's fade (0 to 1) since it came to that bag.
 var _rows_bag: StringName = &""
 var _list_alpha: float = 1.0
@@ -224,6 +228,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 		_ui_focus.cancelled.connect(_on_cancelled)
 		_ui_focus.alternate.connect(_on_alternate)
 		_ui_focus.paged.connect(_on_paged)
+		_ui_focus.jumped.connect(_on_jumped)
 
 
 # --- Opening and closing ----------------------------------------------------------------
@@ -457,7 +462,7 @@ func _changed() -> void:
 # --- Moving and dropping -------------------------------------------------------------------
 
 func _navigate(_control: Control, direction: Vector2i) -> Control:
-	move(direction)
+	move(direction, _ui_focus != null and _ui_focus.is_repeating(index))
 	return self
 
 
@@ -468,7 +473,7 @@ func move(direction: Vector2i, held: bool = false) -> void:
 		return
 	if _in_list:
 		if direction.y != 0 and not _rows.is_empty():
-			_move_pick(_stepped(_pick, direction.y, 0, _rows.size() - 1, held))
+			_move_pick(_window.step_by(signi(direction.y), not held))
 		elif direction.x < 0:
 			back()
 		return
@@ -490,7 +495,7 @@ func move(direction: Vector2i, held: bool = false) -> void:
 func page(way: int) -> void:
 	if not _open or not _in_list or _rows.is_empty() or way == 0:
 		return
-	_move_pick(clampi(_pick + signi(way) * maxi(_list_max, 1), 0, _rows.size() - 1))
+	_move_pick(_window.page(way))
 
 
 ## `at` moved one `way` within `first`..`last`: past an end round to the other on a fresh press, held
@@ -588,12 +593,13 @@ func _rumble() -> void:
 	UiHaptics.pulse(_input, index, UiHaptics.POINT)
 
 
+## The window over the bag's rows, on the pick: `_scroll` is its first row shown (drawn whole, its cue
+## at once).
 func _keep_pick_shown() -> void:
-	if _pick < _scroll:
-		_scroll = _pick
-	elif _pick >= _scroll + _list_max:
-		_scroll = _pick - _list_max + 1
-	_scroll = clampi(_scroll, 0, maxi(_rows.size() - _list_max, 0))
+	_window.set_rows(_rows.size(), _list_max)
+	_window.focus_to(_pick)
+	_window.snap()
+	_scroll = _window.top()
 
 
 func _bag_at(row: int) -> StringName:
@@ -666,6 +672,12 @@ func _on_cancelled(player: int) -> void:
 func _on_alternate(player: int, _control: Control) -> void:
 	if player == index:
 		drop_picked()
+
+
+## LT / RT (UIFocus `jumped`): the list pages a screen.
+func _on_jumped(player: int, way: int) -> void:
+	if player == index and _open:
+		page(way)
 
 
 ## LB / RB, from anywhere: the next or the previous tab, round past the ends (as every menu's tabs).
@@ -961,6 +973,9 @@ func _draw() -> void:
 		draw_rect(_icon_rect(rect), CELL_FILL * fade)
 		if StringName(_rows[at]["kind"]) == ItemKinds.CARD:
 			LevelPips.draw(self, Vector2(rect.position.x + _row_pip_x[at], rect.position.y + floorf((rect.size.y - 3.0) * 0.5)), int(_rows[at]["level"]))
+	# The scroll cue beside the rows shown, while the bag's list is longer than its window.
+	if shown > 0:
+		_window.draw_cue(self, Rect2(_pane.end.x + 3.0, _list_top, ListWindow.CUE_WIDTH, _list_row * float(shown)))
 	HudArt.focus_ring(self, _ring, _ring_strength)
 	# Icons.
 	for row in shown:

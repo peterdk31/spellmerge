@@ -17,8 +17,8 @@ extends Control
 ##   unequips), then what the bag has for it, a staff with a tally of its numbers against the hand's
 ##   ("▲1 better ▼2 worse"); up and down pick (wrapping round on a fresh press), A puts the pick in
 ##   the slot, left or B rolls the list up. **X** unequips the slot.
-## - **RT and LT** (the hands that are not LB / RB) jump to their hand's row from the column; in a
-##   list they are left to page it (`page`).
+## - **RT and LT** (UIFocus `jumped`) jump to their hand's row from the column; in a list they page
+##   it a screen (`page`, its window a `widgets/list_window.gd` with its scroll cue).
 ## - **Where it was** is kept for its seat until the run ends: the slot focused, each slot's last pick
 ##   and the tab last shown (`last_tab`).
 ## - **The item card** (`widgets/item_card.gd`) under the list: what the slot holds, or the pick,
@@ -54,6 +54,7 @@ const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
 const StaffHeadScript := preload("res://hud/widgets/staff_head.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const ListWindow := preload("res://hud/widgets/list_window.gd")
 const Slots := preload("res://hud/menus/equipment/equipment_slots.gd")
 
 const NONE: int = -1
@@ -61,12 +62,13 @@ const HANDS: int = 4
 const ARMS: int = 4
 ## Each hand's button, by hand (0 RB, 1 RT, 2 LB, 3 LT).
 const HAND_ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4"]
-## The hands whose buttons jump to their rows (RT, LT): RB and LB are LB / RB, the tabs' buttons.
-const JUMP_HANDS: Array[int] = [1, 3]
+## The hands LT / RT (UIFocus `jumped`, -1 then +1) jump to in the column: LT's, RT's. RB and LB are
+## LB / RB, the tabs' buttons.
+const JUMP_HANDS: Array[int] = [3, 1]
 ## Select: closes it (the Select menu's button opens and closes it).
 const TOGGLE_ACTION: StringName = &"inventory"
 ## The buttons it reads itself (LB / RB only to tell a fresh press from the one that opened it).
-const READ_ACTIONS: Array[StringName] = [&"staff_2", &"staff_4", &"inventory", &"page_prev", &"page_next"]
+const READ_ACTIONS: Array[StringName] = [&"inventory", &"page_prev", &"page_next"]
 ## The first row the focus stops on (row 0 is the tabs, worked by LB / RB alone).
 const FIRST_ROW: int = 1
 ## The Select menu's tabs, this first.
@@ -166,6 +168,9 @@ var _listing: bool = false
 var _cands: Array[Dictionary] = []
 var _pick: int = 0
 var _scroll: int = 0
+## The list's window (`list_window.gd`): the pick's moves, pages and wraps, and the scroll that keeps
+## it in view (`_pick` and `_scroll` follow it), with its scroll cue.
+var _window: ListWindow = ListWindow.new()
 var _unroll: float = 0.0
 ## The focus ring: where it is drawn, where it goes, and its strength (`HudArt.focus_ease`).
 var _ring: Rect2 = Rect2()
@@ -332,6 +337,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 		_ui_focus.cancelled.connect(_on_cancelled)
 		_ui_focus.alternate.connect(_on_alternate)
 		_ui_focus.paged.connect(_on_paged)
+		_ui_focus.jumped.connect(_on_jumped)
 
 
 # --- Opening and closing ----------------------------------------------------------------
@@ -497,9 +503,6 @@ func step(delta: float) -> void:
 		if _presses(TOGGLE_ACTION) > 0:
 			close_equipment()
 			return
-		for hand in JUMP_HANDS:
-			for _press in _presses(HAND_ACTIONS[hand]):
-				hand_pressed(hand)
 		if card_data != null and card_data.version_of(index) != _card_seen:
 			_refill()
 		if _note_left > 0.0:
@@ -573,7 +576,7 @@ func _changed() -> void:
 
 ## UIFocus's navigator (the d-pad and the left stick): moves in the column, or the list's pick.
 func _navigate(_control: Control, direction: Vector2i) -> Control:
-	move(direction)
+	move(direction, _ui_focus != null and _ui_focus.is_repeating(index))
 	return self
 
 
@@ -586,7 +589,7 @@ func move(direction: Vector2i, held: bool = false) -> void:
 		return
 	if _listing:
 		if direction.y != 0 and not _cands.is_empty():
-			_move_pick(_stepped(_pick, direction.y, 0, _cands.size() - 1, held))
+			_move_pick(_window.step_by(signi(direction.y), not held))
 		elif direction.x < 0:
 			close_list()
 		return
@@ -604,7 +607,7 @@ func move(direction: Vector2i, held: bool = false) -> void:
 func page(way: int) -> void:
 	if not _open or not _listing or _cands.is_empty() or way == 0:
 		return
-	_move_pick(clampi(_pick + signi(way) * maxi(_list_max, 1), 0, _cands.size() - 1))
+	_move_pick(_window.page(way))
 
 
 ## `at` moved one `way` within `first`..`last`: past an end round to the other on a fresh press, held
@@ -804,13 +807,15 @@ func _fill_cands() -> void:
 	_keep_pick_shown()
 
 
+## The window over the candidates, on the pick: `_scroll` is its first row shown (drawn whole, its cue
+## at once).
 func _keep_pick_shown() -> void:
 	if _list_max <= 0:
 		return
-	if _pick < _scroll:
-		_scroll = _pick
-	elif _pick >= _scroll + _list_max:
-		_scroll = _pick - _list_max + 1
+	_window.set_rows(_cands.size(), _list_max)
+	_window.focus_to(_pick)
+	_window.snap()
+	_scroll = _window.top()
 
 
 # --- What it hears ----------------------------------------------------------------------
@@ -897,6 +902,16 @@ func _on_cancelled(player: int) -> void:
 func _on_alternate(player: int, _control: Control) -> void:
 	if player == index:
 		unequip()
+
+
+## LT / RT (UIFocus `jumped`): a list pages a screen; in the column, LT's and RT's hands' rows.
+func _on_jumped(player: int, way: int) -> void:
+	if player != index or not _open or way == 0:
+		return
+	if _listing:
+		page(way)
+	else:
+		hand_pressed(JUMP_HANDS[0 if way < 0 else 1])
 
 
 ## LB / RB, from any row: the next or the previous tab, round past the ends (as every menu's tabs).
@@ -1279,8 +1294,8 @@ func _show_hints() -> void:
 	entries.append(ActionRowScript.entry(&"back", BACK_VERB if _listing else CLOSE_VERB))
 	if not _listing and not _compact:
 		# RT and LT jump to their hands' rows (`JUMP_HANDS`).
-		entries.append(ActionRowScript.entry(HAND_ACTIONS[JUMP_HANDS[1]]))
-		entries.append(ActionRowScript.entry(HAND_ACTIONS[JUMP_HANDS[0]], HANDS_VERB))
+		entries.append(ActionRowScript.entry(HAND_ACTIONS[JUMP_HANDS[0]]))
+		entries.append(ActionRowScript.entry(HAND_ACTIONS[JUMP_HANDS[1]], HANDS_VERB))
 	_hint_words.clear()
 	for entry: Dictionary in entries:
 		_hint_words.append(String(entry.get(ActionRowScript.LayerScript.ENTRY_LEAD, "")))
@@ -1489,6 +1504,9 @@ func _draw_list_shapes() -> void:
 			var worse_x: float = rect.end.x - 4.0 - _worse_widths[at]
 			_draw_arrow(Vector2(worse_x, middle), false, WORSE)
 			_draw_arrow(Vector2(worse_x - 6.0 - _better_widths[at], middle), true, BETTER)
+	# The scroll cue beside the rows shown, while the list is longer than its window.
+	if _list_shown() > 0:
+		_window.draw_cue(self, Rect2(_pane.end.x + 3.0, _list_top, ListWindow.CUE_WIDTH, _list_row * float(_list_shown())))
 
 
 ## An arrow, its left at `at`'s x and its middle at `at`'s y, pointing up or down (its shape says

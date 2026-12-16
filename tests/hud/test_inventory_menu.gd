@@ -236,13 +236,13 @@ func test_a_list_pages_a_screen_and_stops_at_its_ends() -> void:
 	while shown < count and shown < InventoryScript.MOST_ROWS and inventory.list_row_rect(shown).end.y <= inventory.card().get_parent().position.y:
 		shown += 1
 	check(count > shown, "more staffs (%d) than the list shows (%d)" % [count, shown])
-	inventory.page(1)
+	_press(&"staff_2")
 	check_equal(inventory.pick(), mini(shown, count - 1), "a page down: a screen on")
 	for _step in count:
-		inventory.page(1)
+		_press(&"staff_2")
 	check_equal(inventory.pick(), count - 1, "stops at the end, no wrap")
 	for _step in count:
-		inventory.page(-1)
+		_press(&"staff_4")
 	check_equal(inventory.pick(), 0, "and at the start")
 
 

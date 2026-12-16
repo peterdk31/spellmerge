@@ -287,6 +287,19 @@ func test_up_and_down_wrap_on_a_fresh_press_and_stop_on_a_held_one() -> void:
 	check_equal(screen.pick(), 0, "a fresh press: round to its first")
 
 
+func test_a_held_d_pad_runs_down_the_column_and_stops_at_its_end() -> void:
+	# The shared stepper's held repeat (UIFocus.is_repeating): it never wraps round.
+	_start()
+	var screen: EquipmentScript = _open()
+	var last: int = screen.rows().size() - 1
+	_input.send_virtual(0, &"quick_down", 1.0)
+	for _step in 3 * last:
+		_focus.poll(0.4)
+	_input.send_virtual(0, &"quick_down", 0.0)
+	_focus.poll(0.1)
+	check_equal(screen.focused_slot(), (screen.rows()[last] as Array)[0], "held down: on the last row, not round to RB's")
+
+
 func test_right_past_a_rows_end_unrolls_its_list_and_left_rolls_it_up() -> void:
 	_start()
 	for id: StringName in [&"ember_ward", &"rime_ward", &"spark_ward"]:
@@ -321,18 +334,18 @@ func test_a_list_pages_a_screen_and_stops_at_its_ends() -> void:
 	var count: int = screen.candidates().size()
 	check(count > 3, "a list longer than a screen: %d" % count)
 	var start: int = screen.pick()
-	screen.page(1)
+	_press(&"staff_2")
 	var shown: int = 0
 	while shown < count and screen.list_row_rect(shown).end.y <= screen.hints_top() and shown < EquipmentScript.MOST_LIST_ROWS:
 		shown += 1
 	shown = mini(shown, 3)
 	check_equal(screen.pick(), mini(start + shown, count - 1), "a page down: a screen on (a quarter's list shows three)")
-	screen.page(1)
-	screen.page(1)
+	_press(&"staff_2")
+	_press(&"staff_2")
 	check_equal(screen.pick(), count - 1, "stops at the end, no wrap")
-	screen.page(-1)
-	screen.page(-1)
-	screen.page(-1)
+	_press(&"staff_4")
+	_press(&"staff_4")
+	_press(&"staff_4")
 	check_equal(screen.pick(), 0, "and at the start")
 
 

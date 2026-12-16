@@ -50,6 +50,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Play"
 
+[node name="Unlocked" type="Button" parent="Center/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Unlocked save"
+
 [node name="Fullscreen" type="Button" parent="Center/Lines"]
 unique_name_in_owner = true
 layout_mode = 2

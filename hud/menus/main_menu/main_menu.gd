@@ -8,7 +8,11 @@ extends Control
 ## itself. Play has the focus in every build, so one press opens the picker.
 ## Host by code opens the same picker (the host plays on its own save); Join picks none: it sends
 ## `save_slot_chosen(SaveSlots.NONE)`, so a joiner plays in the host's game on no save of its own.
-## Below Play, "Fullscreen: Off" (or On) asks `Display` (core) to fill the screen: on the web a
+## **Unlocked save** (below Play; docs/milestones/meta-progression.md, answers 29 and 30: in every
+## build): the same picker, whose chosen slot gets a fully unlocked save (`SaveSlots.create_unlocked`
+## with the registry; a used slot is asked about first), and then the game starts on it as Play's
+## does. It is an ordinary save: nothing else here differs.
+## Below them, "Fullscreen: Off" (or On) asks `Display` (core) to fill the screen: on the web a
 ## click or key press is what lets the browser do it (owner, 2026-10-27). F11 or Alt+Enter do the
 ## same anywhere.
 ## **Host and Join** (netcode spike S4, docs/milestones/netcode-spike.md; in every build): two
@@ -39,6 +43,7 @@ const TITLE_THEME: Theme = preload("res://hud/theme/title_theme.tres")
 ## What a slot chosen in the save picker goes on to: Play's hub, or Host's code.
 const PICK_PLAY: StringName = &"play"
 const PICK_HOST: StringName = &"host"
+const PICK_UNLOCKED: StringName = &"unlocked"
 
 ## The player index sent with `hub_requested`: the menu is used by P1 (the mouse
 ## and keyboard, or the gamepad that joined first).
@@ -131,6 +136,8 @@ var events: EventsScript = null
 
 ## The save slots' catalogue the picker reads (core/save); only tests set their own.
 var slots: SaveSlots = null
+## The content a fully unlocked save is made from (the `Registry` autoload; tests may set their own).
+var registry: Object = null
 ## The save picker, made in `_ready`, and what a slot chosen in it goes on to (PICK_PLAY, PICK_HOST).
 var picker: PickerScript = null
 var _picking_for: StringName = &""
@@ -143,6 +150,7 @@ var display: Node = null
 @onready var _title: Label = $Center/Lines/Title
 @onready var _version: Label = %Version
 @onready var _play: Button = %Play
+@onready var _unlocked: Button = %Unlocked
 @onready var _fullscreen: Button = %Fullscreen
 @onready var _benchmark: Button = %Benchmark
 @onready var _hint: Label = %Hint
@@ -182,10 +190,13 @@ func _ready() -> void:
 	if events == null:
 		events = EventBus.of(self)
 	# The sounds first, so a press is marked before its handler moves the focus.
-	for chosen: Button in [_play, _fullscreen, _benchmark, _host, _join, _copy, _paste, _connect]:
+	for chosen: Button in [_play, _unlocked, _fullscreen, _benchmark, _host, _join, _copy, _paste, _connect]:
 		chosen.pressed.connect(_chose.bind(UiSounds.CHOOSE))
 	_cancel.pressed.connect(_chose.bind(UiSounds.BACK))
 	_play.pressed.connect(_on_play_pressed)
+	_unlocked.pressed.connect(_on_unlocked_pressed)
+	if registry == null:
+		registry = get_node_or_null(^"/root/Registry")
 	_benchmark.pressed.connect(_on_benchmark_pressed)
 	if display == null:
 		display = get_node_or_null(^"/root/Display")
@@ -361,6 +372,19 @@ func _on_play_pressed() -> void:
 	_open_picker(PICK_PLAY, "Choose a save")
 
 
+## Unlocked save: the picker, whose chosen slot gets a fully unlocked save; then the game starts.
+func _on_unlocked_pressed() -> void:
+	if events == null:
+		push_warning("Main menu: the Events autoload is missing, so Unlocked save does nothing.")
+		return
+	_open_picker(PICK_UNLOCKED, "Choose a slot for the unlocked save", _make_unlocked)
+
+
+## A fully unlocked save written to `slot` (the picker's `fresh`); false when it could not be.
+func _make_unlocked(slot: int) -> bool:
+	return picker.slots.create_unlocked(slot, registry) != null
+
+
 func _make_picker() -> void:
 	picker = PickerScript.new()
 	picker.name = "SavePicker"
@@ -372,13 +396,15 @@ func _make_picker() -> void:
 
 
 ## The picker in the place of the menu's lines, for what a chosen slot goes on to (`what`).
-func _open_picker(what: StringName, title: String) -> void:
+## With `fresh`, the chosen slot's save is made by it (the picker's `open`).
+func _open_picker(what: StringName, title: String, fresh: Callable = Callable()) -> void:
 	_picking_for = what
 	$Center.visible = false
-	picker.open(title)
+	picker.open(title, fresh)
 
 
-## A slot chosen (the picker sent `save_slot_chosen`): Play's hub, or Host's code.
+## A slot chosen (the picker sent `save_slot_chosen`): Play's (and Unlocked save's) hub, or Host's
+## code.
 func _on_slot_picked(_slot: int) -> void:
 	$Center.visible = true
 	var what: StringName = _picking_for
@@ -394,7 +420,11 @@ func _on_slot_picked(_slot: int) -> void:
 ## Back from the picker: the menu's buttons, the focus where it was.
 func _on_picker_closed() -> void:
 	$Center.visible = true
-	var back_to: Button = _host if _picking_for == PICK_HOST else _play
+	var back_to: Button = _play
+	if _picking_for == PICK_HOST:
+		back_to = _host
+	elif _picking_for == PICK_UNLOCKED:
+		back_to = _unlocked
 	_picking_for = &""
 	back_to.grab_focus()
 
@@ -436,7 +466,7 @@ func _open_online() -> void:
 func _set_online_open(open: bool) -> void:
 	_online.visible = open
 	_hush_online_line(open)
-	for button: Control in [_play, _fullscreen, _benchmark, _host.get_parent() as Control, _hint]:
+	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _host.get_parent() as Control, _hint]:
 		button.visible = not open
 	if not open:
 		_fullscreen.visible = display != null

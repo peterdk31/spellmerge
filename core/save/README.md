@@ -27,8 +27,14 @@ save slots, and the machine's settings, shared by every slot (save slots, the ow
   version only adds keys, and its version is never lowered; an id the registry no longer has is kept
   as written, for its readers to ignore; a value of the wrong type reads as nothing. A new kind of id
   set is one more name in `SETS`.
+  **`SaveMeta.everything(registry)`** (MP4b, answer 29) is the meta of a fully unlocked save: every
+  registry resource that is `MetaContent` (core/base) built to its top rank and held in its sets, and
+  `UNLOCKED_RUNEDUST` (999); worked out from the registry, so a new kind of unlock is in it by being
+  `MetaContent`. `add_to(config)` (and `SaveFile.add_meta`, one write) adds a value as changes.
 - **`SaveSlots`** (`save_slots.gd`): the catalogue of `COUNT` (3) slots: `is_used`, `open`,
-  `create` (a new game, written at once), `delete`, `summary` (a `SaveSlotSummary`) and `list`. The
+  `create` (a new game, written at once), `create_unlocked(slot, registry)` (a fully unlocked save:
+  `SaveMeta.everything`, the intro seen, the flag `UNLOCKED` its card shows as "Unlocked"; the main
+  menu's Unlocked save), `delete`, `summary` (a `SaveSlotSummary`) and `list`. The
   one place a save's path is made (`path_of`: `user://save_slot_<n>.cfg`); a test gives its own
   prefix.
 - **`SettingsFile`** (`settings_file.gd`): the machine's settings (`get_setting`, `set_setting`) in
@@ -53,7 +59,7 @@ save slots, and the machine's settings, shared by every slot (save slots, the ow
 ## Tests
 
 `tests/core/test_save_file.gd`, `tests/core/test_save_meta.gd` (the meta: new and old saves,
-changes that add, unknown ids kept), `tests/core/test_save_slots.gd` (slots, settings shared and taken
+changes that add, unknown ids kept; the fully unlocked save leaving nothing of the registry locked), `tests/core/test_save_slots.gd` (slots, settings shared and taken
 in from the old save); `tests/gameplay/flow/test_intro.gd` (the intro on a new slot only);
 `tests/gameplay/run/test_run_tally.gd` (Run writes nothing at a run's end); `tests/hud/test_save_keeper.gd`
 (the stats after the steps, the playtime); `tests/hud/test_save_picker.gd`.

@@ -2,7 +2,9 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of the save picker (save slots, the owner's request of 2026-12-04): after Play, one used
 ## slot and two empty ones (`save_picker`); a hold to delete on the used slot, its bar half filled
 ## (`save_picker_hold_half`); and the slot after deleting, cross-faded into "New game"
-## (`save_picker_after_delete`). The slots are the shot's own files.
+## (`save_picker_after_delete`). Then the main menu's Unlocked save (meta progression MP4b): a fully
+## unlocked save's card tagged "Unlocked" (`save_picker_unlocked`) and the question asked before a used
+## slot is overwritten (`save_picker_overwrite`). The slots are the shot's own files.
 
 const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
 const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
@@ -51,5 +53,21 @@ func take() -> void:
 		fail("the held slot was not deleted")
 		return
 	await shot("save_picker_after_delete")
+	# Unlocked save: a fully unlocked save in slot 2, then the question over the used slot 1.
+	slots.create(0).record_run("The Crypt", 4, false)
+	slots.create_unlocked(1, root.get_node_or_null(^"Registry"))
+	picker.visible = false
+	menu.call("_on_unlocked_pressed")
+	if not picker.visible:
+		fail("Unlocked save did not open the picker")
+		return
+	await shot("save_picker_unlocked")
+	picker.cards()[0].pressed.emit()
+	if not picker.asking():
+		fail("a used slot did not ask before it was overwritten")
+		return
+	for frame in 30:
+		await process_frame
+	await shot("save_picker_overwrite")
 	for slot in SaveSlots.COUNT:
 		slots.delete(slot)

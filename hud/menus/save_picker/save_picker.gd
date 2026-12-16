@@ -12,6 +12,12 @@ extends Control
 ## window losing the focus or a gamepad going cancels and the bar eases back. Full, the slot is deleted and its card cross-fades into "New game"
 ## (Smooth, docs/STYLE.md). An empty slot has nothing to delete (a refusal's sound).
 ##
+## **A new save made another way** (`open` with `fresh`: the main menu's "Unlocked save",
+## docs/milestones/meta-progression.md, answer 29): choosing a slot makes the save with `fresh(slot)`
+## instead of continuing or making a plain one. A used slot first asks whether to overwrite it
+## ("Overwrite" or "Keep it", the focus on Keep it; B / Esc keeps it), the question fading in over
+## ASK_FADE in the cards' place. The picker knows nothing of what `fresh` writes.
+##
 ## Fully playable with a gamepad and with the keyboard: the focus starts on the first card and moves
 ## up and down through the cards and Back (the engine's `ui_*` actions); A / Enter chooses, B / Esc
 ## is Back. Drawing only, on real time (a menu, outside the simulation).
@@ -26,6 +32,8 @@ const MAX_FRAME: float = 0.1
 ## The keyboard key and the gamepad button that hold to delete.
 const DELETE_KEY: Key = KEY_DELETE
 const DELETE_BUTTON: JoyButton = JOY_BUTTON_X
+## Seconds the overwrite question takes to fade in.
+const ASK_FADE: float = 0.2
 
 ## A slot was chosen (and `save_slot_chosen` sent): the main menu goes on.
 signal picked(slot: int)
@@ -37,8 +45,18 @@ var events: EventsScript = null
 var slots: SaveSlots = null
 
 var _title: Label = null
+var _lines: VBoxContainer = null
 var _cards: Array[Button] = []
 var _back: Button = null
+## Makes a new save in a slot (`open`'s `fresh`; returns true when written); not valid: Play's plain
+## picking.
+var _fresh: Callable = Callable()
+## The overwrite question, its words and answers, and the card it asks about (null: not asking).
+var _ask: VBoxContainer = null
+var _ask_words: Label = null
+var _overwrite: Button = null
+var _keep: Button = null
+var _asking: Button = null
 ## The card a hold to delete is on (null: none), and the seconds held.
 var _holding: Button = null
 var _held: float = 0.0
@@ -53,6 +71,7 @@ func _init() -> void:
 	lines.name = "Lines"
 	lines.add_theme_constant_override(&"separation", 6)
 	center.add_child(lines)
+	_lines = lines
 	_title = Label.new()
 	_title.name = "Title"
 	_title.text = "Choose a save"
@@ -83,6 +102,7 @@ func _init() -> void:
 		var here: Button = focusable[at]
 		here.focus_neighbor_top = here.get_path_to(focusable[(at - 1 + focusable.size()) % focusable.size()])
 		here.focus_neighbor_bottom = here.get_path_to(focusable[(at + 1) % focusable.size()])
+	_make_ask(center)
 	visible = false
 	set_process(false)
 
@@ -97,10 +117,44 @@ func _exit_tree() -> void:
 		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
 
 
+## The overwrite question, hidden: its words, then Overwrite and Keep it side by side.
+func _make_ask(center: CenterContainer) -> void:
+	_ask = VBoxContainer.new()
+	_ask.name = "Ask"
+	_ask.add_theme_constant_override(&"separation", 6)
+	_ask.visible = false
+	center.add_child(_ask)
+	_ask_words = Label.new()
+	_ask_words.name = "Words"
+	_ask_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ask.add_child(_ask_words)
+	var answers: HBoxContainer = HBoxContainer.new()
+	answers.name = "Answers"
+	answers.add_theme_constant_override(&"separation", 8)
+	answers.alignment = BoxContainer.ALIGNMENT_CENTER
+	_ask.add_child(answers)
+	_overwrite = Button.new()
+	_overwrite.name = "Overwrite"
+	_overwrite.text = "Overwrite"
+	_overwrite.pressed.connect(_on_overwrite_pressed)
+	answers.add_child(_overwrite)
+	_keep = Button.new()
+	_keep.name = "Keep"
+	_keep.text = "Keep it"
+	_keep.pressed.connect(_on_keep_pressed)
+	answers.add_child(_keep)
+	# Left and right wrap between the two.
+	_overwrite.focus_neighbor_left = _overwrite.get_path_to(_keep)
+	_keep.focus_neighbor_right = _keep.get_path_to(_overwrite)
+
+
 ## Show the picker, its cards read from the slots again, `title` above them (Play's or Host's); the
-## focus on the first card.
-func open(title: String = "Choose a save") -> void:
+## focus on the first card. With `fresh` (a `func(slot: int) -> bool` that writes a new save in the
+## slot), a chosen slot's save is made by it, a used slot asked about first.
+func open(title: String = "Choose a save", fresh: Callable = Callable()) -> void:
 	_title.text = title
+	_fresh = fresh
+	_close_ask()
 	if slots == null:
 		slots = SaveSlots.new()
 	for card: Button in _cards:
@@ -116,16 +170,87 @@ func cards() -> Array[Button]:
 	return _cards
 
 
+## True while the overwrite question is asked.
+func asking() -> bool:
+	return _asking != null
+
+
 func _on_card_pressed(card: Button) -> void:
-	if _holding != null:
+	if _holding != null or _asking != null:
 		return
 	var slot: int = (card as CardScript).slot
+	if _fresh.is_valid():
+		if slots.is_used(slot):
+			_open_ask(card)
+		else:
+			_make_fresh(slot)
+		return
 	if slots.is_used(slot):
 		slots.open(slot).touch()
 	elif slots.create(slot) == null:
-		UiSounds.send(events, UiSounds.DENY)
-		push_warning("Save picker: slot %d could not be written." % (slot + 1))
+		_refuse(slot)
 		return
+	_choose(slot)
+
+
+## The new save made in `slot` by `fresh`, and the slot chosen; refused when it could not be written.
+func _make_fresh(slot: int) -> void:
+	if not bool(_fresh.call(slot)):
+		_refuse(slot)
+		return
+	_choose(slot)
+
+
+func _refuse(slot: int) -> void:
+	UiSounds.send(events, UiSounds.DENY)
+	push_warning("Save picker: slot %d could not be written." % (slot + 1))
+
+
+## Ask before `card`'s used slot is overwritten: the question in the cards' place, fading in, the
+## focus on Keep it.
+func _open_ask(card: Button) -> void:
+	_asking = card
+	_ask_words.text = "Slot %d holds a save. Overwrite it?" % ((card as CardScript).slot + 1)
+	_lines.visible = false
+	_ask.visible = true
+	_ask.modulate.a = 0.0
+	create_tween().tween_property(_ask, ^"modulate:a", 1.0, ASK_FADE)
+	UiSounds.send(events, UiSounds.CHOOSE)
+	_keep.grab_focus()
+
+
+## The question gone and the cards back (nothing chosen).
+func _close_ask() -> void:
+	_asking = null
+	_ask.visible = false
+	_lines.visible = true
+
+
+func _on_overwrite_pressed() -> void:
+	if _asking == null:
+		return
+	var slot: int = (_asking as CardScript).slot
+	var card: Button = _asking
+	_close_ask()
+	if not bool(_fresh.call(slot)):
+		_refuse(slot)
+		card.grab_focus()
+		return
+	_choose(slot)
+
+
+## Keep it (or B / Esc): the slot kept, the focus back on its card.
+func _on_keep_pressed() -> void:
+	if _asking == null:
+		return
+	var card: Button = _asking
+	UiSounds.send(events, UiSounds.BACK)
+	_close_ask()
+	card.grab_focus()
+
+
+## `slot` chosen: the picker closes and says so (`save_slot_chosen`, then `picked`).
+func _choose(slot: int) -> void:
 	UiSounds.send(events, UiSounds.CHOOSE)
 	visible = false
 	if events != null:
@@ -156,7 +281,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_on_back_pressed()
+		if _asking != null:
+			_on_keep_pressed()
+		else:
+			_on_back_pressed()
 		return
 	if not _is_delete(event) or event.is_echo():
 		return

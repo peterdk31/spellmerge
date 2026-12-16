@@ -13,3 +13,5 @@ var best_place: String = ""
 var playtime: float = 0.0
 ## When it was last played, in seconds of the Unix time (0: never).
 var played_at: int = 0
+## True for a save made fully unlocked (`SaveSlots.create_unlocked`): its card says "Unlocked".
+var unlocked: bool = false

@@ -51,6 +51,19 @@ func cost_of(rank: int) -> int:
 	return costs[rank - 1] if rank >= 1 and rank <= costs.size() else 0
 
 
+## Meta content (`MetaContent`): owned whole, it is built to its last rank and held in no set.
+func meta_id() -> StringName:
+	return id
+
+
+func top_rank() -> int:
+	return ranks
+
+
+func meta_sets() -> Array[StringName]:
+	return []
+
+
 ## What is wrong with the entry on its own, one line each: no id, no description, no place, fewer
 ## than one rank, a cost list of the wrong size (empty only with a deed), a cost below 0, a need of
 ## its own id or twice, an effect's problems.

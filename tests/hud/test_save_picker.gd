@@ -4,7 +4,10 @@ extends "res://tests/support/suite.gd"
 ## Back, Back (and B / Esc) brings the menu back; an empty slot says "New game" and choosing it makes
 ## the save, a used one says what it holds; a hold of X or Delete fills the card's bar and deletes the
 ## slot when full (the card cross-fades into "New game"), letting go early cancels and the bar eases
-## back; Host opens the same picker and then asks for the code; Join picks no slot.
+## back; Host opens the same picker and then asks for the code; Join picks no slot. Unlocked save
+## (meta progression MP4b, answer 29) opens it too: an empty slot gets a fully unlocked save and the
+## game starts on it; a used one asks first (Keep it, the default, and B / Esc keep it; Overwrite
+## overwrites it); the slot's card says "Unlocked".
 
 const MenuScene: PackedScene = preload("res://hud/menus/main_menu/main_menu.tscn")
 const EventsScript := preload("res://core/events/events.gd")
@@ -31,6 +34,7 @@ func before_each() -> void:
 	_menu = MenuScene.instantiate() as Control
 	_menu.set("events", _bus)
 	_menu.set("slots", _slots)
+	_menu.set("registry", _registry())
 	root.add_child(own(_menu))
 	await process_frame
 
@@ -42,6 +46,30 @@ func after_each() -> void:
 func _clean() -> void:
 	for slot in SaveSlots.COUNT:
 		_slots.delete(slot)
+
+
+## A registry of one hub entry (as `SaveMeta.everything` reads one).
+func _registry() -> Object:
+	var entry := MetaEntry.new()
+	entry.id = &"full_purse"
+	entry.ranks = 2
+	var registry := Fixtures.new()
+	registry.folders[&"meta"] = [entry]
+	return registry
+
+
+class Fixtures extends RefCounted:
+	var folders: Dictionary = {}
+
+	func get_folders() -> Array[StringName]:
+		var out: Array[StringName] = []
+		out.assign(folders.keys())
+		return out
+
+	func get_all(folder: StringName) -> Array[Resource]:
+		var out: Array[Resource] = []
+		out.assign(folders.get(folder, []))
+		return out
 
 
 func _picker() -> PickerScript:
@@ -215,3 +243,60 @@ func test_a_hitch_or_the_window_losing_the_focus_never_deletes_at_once() -> void
 	_picker()._on_joy_connection_changed(0, false)
 	_hold_for(1.5)
 	check(_slots.is_used(0), "a gamepad going cancels it too")
+
+
+func _unlocked_save() -> void:
+	(_menu.get_node("%Unlocked") as Button).pressed.emit()
+
+
+func test_unlocked_save_makes_an_empty_slot_fully_unlocked_and_starts_the_game() -> void:
+	_unlocked_save()
+	check(_picker().visible, "Unlocked save opens the picker")
+	check(_focused() == _card(0), "the focus on the first slot")
+	_card(1).pressed.emit()
+	check(not _picker().asking(), "an empty slot asks nothing")
+	var save: SaveFile = _slots.open(1)
+	check_equal([save.meta().runedust, save.meta().rank_of(&"full_purse")], [SaveMeta.UNLOCKED_RUNEDUST, 2], "a fully unlocked save of the registry")
+	check(save.has_flag(SaveSlots.INTRO_SEEN), "the intro seen")
+	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "the slot is chosen, then the game starts")
+	check(CardScript.words_of(_slots.summary(1)).begins_with("Slot 2 · Unlocked\n"), "its card says so")
+	_sent.clear()
+	_play()
+	_card(1).pressed.emit()
+	check(_slots.open(1).has_flag(SaveSlots.UNLOCKED), "Play continues it as any save")
+	check_equal(_sent, [[&"slot", 1], [&"hub", 0]], "chosen")
+
+
+func test_a_used_slot_asks_before_it_is_overwritten() -> void:
+	_slots.create(0).record_run("The Crypt", 3, false)
+	_unlocked_save()
+	_card(0).pressed.emit()
+	check(_picker().asking(), "a used slot asks first")
+	check_equal(String(_focused().name), "Keep", "the focus on Keep it")
+	check(_sent.is_empty() and _slots.open(0).runs() == 1, "nothing chosen or written yet")
+	(_focused() as Button).pressed.emit()
+	check(not _picker().asking() and _picker().visible, "Keep it: back to the cards")
+	check(_focused() == _card(0), "the focus on the slot asked about")
+	check_equal(_slots.open(0).runs(), 1, "the save kept")
+	_card(0).pressed.emit()
+	var cancel: InputEventAction = InputEventAction.new()
+	cancel.action = &"ui_cancel"
+	cancel.pressed = true
+	_picker()._unhandled_input(cancel)
+	check(not _picker().asking() and _picker().visible, "B / Esc keeps it too, the picker stays")
+	check_equal(_slots.open(0).runs(), 1, "the save still kept")
+	_card(0).pressed.emit()
+	(_picker().find_child("Overwrite", true, false) as Button).pressed.emit()
+	var save: SaveFile = _slots.open(0)
+	check_equal([save.runs(), save.meta().runedust], [0, SaveMeta.UNLOCKED_RUNEDUST], "Overwrite: a fully unlocked save in its place")
+	check_equal(_sent, [[&"slot", 0], [&"hub", 0]], "and the game starts on it")
+
+
+func test_back_from_unlocked_save_brings_the_focus_back_to_it() -> void:
+	_unlocked_save()
+	(_picker().find_child("Back", true, false) as Button).pressed.emit()
+	check(_focused() == _menu.get_node("%Unlocked"), "the focus on Unlocked save")
+	_slots.create(2)
+	_play()
+	_card(2).pressed.emit()
+	check(not _picker().asking(), "Play's picker never asks: a used slot continues")

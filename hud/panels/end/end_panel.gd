@@ -21,9 +21,10 @@ extends Control
 ##
 ## **The meta line** (meta progression MP5, docs/milestones/meta-progression.md, "What the players
 ## see"): under the stats, one gold line of what the run did for the save, when it did anything: the
-## Runedust taken ("Runedust +15", MP5b: the party's, kept whatever the run did) and the deeds done
-## ("Deed done: Down the Old Broom"). Its row's `meta` (`panels.gd` adds it from `meta_told`:
-## `runedust`, a whole number, and `deeds`, the deeds' names), plain values too. No meta, or nothing
+## Runedust taken ("Runedust +15", MP5b: the party's, kept whatever the run did), the blueprints kept
+## ("Blueprints +2", MP9) and the deeds done ("Deed done: Down the Old Broom"). Its row's `meta`
+## (`panels.gd` adds it from `meta_told`: `runedust` and `blueprints`, whole numbers, and `deeds`, the
+## deeds' names), plain values too. No meta, or nothing
 ## in it: no line, the panel as before.
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
@@ -44,6 +45,9 @@ const BEST_YOU_TEXT: String = "best: you"
 const BEST_TEXT: String = "best %d P%d"
 ## The meta line's words: the Runedust taken, and the deeds done (one, several), joined by SEPARATOR.
 const RUNEDUST_TEXT: String = "Runedust +%d"
+## The blueprints kept (MP9): one, several.
+const BLUEPRINT_TEXT: String = "Blueprint +1"
+const BLUEPRINTS_TEXT: String = "Blueprints +%d"
 const DEED_TEXT: String = "Deed done: %s"
 const DEEDS_TEXT: String = "Deeds done: %s"
 const SEPARATOR: String = " · "
@@ -243,14 +247,17 @@ func line_words(key: StringName) -> PackedStringArray:
 	return PackedStringArray([String(STAT_WORDS.get(key, String(key))), str(int(stats.get(key, 0))), _best_words(key)])
 
 
-## The words of its meta line (empty: no line): the Runedust taken (MP5b) and the deeds
-## done, from its row's `meta`.
+## The words of its meta line (empty: no line): the Runedust taken (MP5b), the blueprints kept (MP9)
+## and the deeds done, from its row's `meta`.
 func meta_words() -> String:
 	var meta: Dictionary = _row.get("meta", {})
 	var parts := PackedStringArray()
 	var runedust: int = int(meta.get("runedust", 0))
 	if runedust > 0:
 		parts.append(RUNEDUST_TEXT % runedust)
+	var blueprints: int = int(meta.get("blueprints", 0))
+	if blueprints > 0:
+		parts.append(BLUEPRINT_TEXT if blueprints == 1 else BLUEPRINTS_TEXT % blueprints)
 	var deeds := PackedStringArray(meta.get("deeds", PackedStringArray()))
 	if not deeds.is_empty():
 		parts.append((DEED_TEXT if deeds.size() == 1 else DEEDS_TEXT) % ", ".join(deeds))

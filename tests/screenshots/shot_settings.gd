@@ -4,6 +4,8 @@ extends "res://tests/support/screenshot.gd"
 ## glyphs at the tab row's ends and the prompts under the rows, the card one size on every tab and
 ## inside the 640 x 360 view; the flat look's "Rail" (HUD redesign H4a): a glass card, small-caps
 ## tabs with a gold underline, switches as Off | On cells, the focused row ringed in gold.
+## The prompts under the Settings rows: A "Change", the d-pad "Adjust" (left and right adjust the
+## focused row, the owner, 2026-12-16) and B "Back"; the main page has no "Adjust".
 ##
 ## Shots: `pause_main` (the main page, just "Paused"), `pause_to_settings_easing` (two frames after
 ## Settings is chosen: the card's height easing), `settings_graphics` (Fullscreen, Effects, Dynamic lighting, Shadows, Fog, Ambient particles,

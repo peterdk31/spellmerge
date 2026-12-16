@@ -330,6 +330,10 @@ var islets: HubIslets = HubIslets.new()
 ## The hub's Armory (run loop RL8, `armory.gd`): each seat's pick of a starter build, the stands, and
 ## what a run from the stone takes along (each seat's build, never the hub's own staffs or bag).
 var armory: Armory = Armory.new()
+## The tome's shares built in the hub since it began, by stat (meta progression MP10, `WizardSection`,
+## heard as `meta_built`): handed to a wizard stood in the hub after them (`PlayerController.hub_shares`),
+## which the hub's start's ruling has not. Empty in a run (its ruling has every rank).
+var tome_built: Dictionary[StringName, int] = {}
 ## The party's departure (`departure.gd`): to a run from the hub's stone, to the hub at the run's end.
 var departure: Departure = Departure.new()
 ## Not state (DERIVED): the HUD's cover is held black over a return to the hub after its
@@ -754,6 +758,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	# run's builds); none without one.
 	var ruled: Sim = Sim.found(self)
 	armory.begin(party, registry, mode == MODE_RUN, StarterSection.cards_of(ruled.meta_ruling) if ruled != null else 0)
+	tome_built = {}
 	if mode == MODE_RUN and not _biome_given:
 		room = _begin_run_of_rooms(players.size())
 		if room == null:
@@ -1425,6 +1430,12 @@ func _on_meta_built(entry_id: StringName, rank: int) -> void:
 	var entry := registry.call(&"get_resource", ContentPool.ENTRY_FOLDER, entry_id) as MetaEntry
 	if entry == null:
 		return
+	# The tome's share of this rank (meta progression MP10), kept for a wizard stood in the hub from now
+	# on (a seat joining or coming back): the wizards standing now raise themselves (Player, `meta_built`).
+	var now: Dictionary[StringName, int] = WizardSection.shares_at(entry.effects, rank)
+	var was: Dictionary[StringName, int] = WizardSection.shares_at(entry.effects, rank - 1)
+	for stat: StringName in now:
+		tome_built[stat] = tome_built.get(stat, 0) + now[stat] - was.get(stat, 0)
 	# One rank a purchase (`MetaEntry.apply` builds the next rank only), so this rank's share alone.
 	var more: int = StarterSection.cards_at(entry.effects, rank) - StarterSection.cards_at(entry.effects, rank - 1)
 	if more <= 0:
@@ -1816,6 +1827,9 @@ func _add_wizard(parent: Node2D, room: RoomBase, index: int, at: Vector2 = Vecto
 		seated = PlayerScript.seat_loadout(wizard, index, loadout, registry)
 	else:
 		seated = PlayerScript.seat_wizard(wizard, index, null, start_cards_for_mode().duplicate(true), staffs_for_mode(), bag_for_mode())
+	if seated != null and not tome_built.is_empty():
+		# The tome's ranks built in the hub since it began (meta progression MP10), beside the ruling's.
+		seated.hub_shares = tome_built.duplicate()
 	if seated != null and TreeLater.held():
 		# Entering play in the tick's steps, out of the tree, its controller finds no service itself.
 		if seated.frames == null:

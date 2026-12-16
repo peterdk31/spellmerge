@@ -131,6 +131,9 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `dust_taken` | `rewards` | `progression` |
 | `dev_run_marked` | `progression` | `rewards` |
 | `dust_pile_changed` | `rewards` | `feel` |
+| `blueprint_changed` | `rewards` | `feel` |
+| `blueprint_taken` | `rewards` | `progression`, `feel` |
+| `blueprint_kept` | `progression` | `hud` (the save keeper) |
 | `rune_shrine_changed` | `rewards` | `feel` |
 | `play_requested` | HUD | `flow`, `progression` (a run's start ends a dev mark) |
 | `hub_requested` | HUD | `flow`, `core/input`, `progression` (the hub's landing ends a dev mark) |

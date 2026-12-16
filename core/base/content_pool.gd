@@ -15,7 +15,7 @@ extends RefCounted
 ##   sigils (`relics`, `sigils`), whether an id may enter (`allows`), a list or a reward table with what
 ##   may not left out (`kept`, `table`: a line naming a locked item weighs as a tier with nothing in
 ##   it), the hub entries built (`entry`, for `MetaEffects.of`) and the blueprints still to find
-##   (`blueprints_unfound`, for the drops of MP9). With nothing locked, `kept` and `table` give back
+##   (`blueprints_unfound` and each one's tier, `blueprint_tier`: the drops of MP9). With nothing locked, `kept` and `table` give back
 ##   what they were handed: the game before meta progression, roll for roll.
 ## - **Runedust's data** (MP5b), indexed once whatever the meta: the foes' drops (`MetaDrops`,
 ##   content/meta/drops: `drops_for` a foe's id, `elite_drops_for` an elite's biomes) and the numbers
@@ -42,8 +42,10 @@ var _locked: Dictionary = {}
 var _locked_count: int = 0
 ## The hub entries its meta built, by id.
 var _entries: Dictionary[StringName, MetaEntry] = {}
-## The locked items whose blueprint drops and is not found yet, in id order.
+## The locked items whose blueprint drops and is not found yet, in id order, and the tier of each
+## (`tier_of`, by id: a blueprint is drawn in it, MP9).
 var _unfound: Array[StringName] = []
+var _unfound_tiers: Dictionary[StringName, int] = {}
 ## The foes' drops by the enemy id they name, and the elites' drops (by a biome), in id order.
 var _drops: Dictionary[StringName, MetaDrops] = {}
 var _elite_drops: Array[MetaDrops] = []
@@ -77,6 +79,7 @@ static func of(content: Object, meta: RunMeta) -> ContentPool:
 					made._locked_count += 1
 					if rule.deed == &"" and not meta.has(RunMeta.BLUEPRINTS, id):
 						made._unfound.append(id)
+						made._unfound_tiers[id] = tier_of(item)
 					continue
 				if kind == ItemKinds.CARD:
 					cards.append(item)
@@ -123,6 +126,17 @@ static func is_unlocked(id: StringName, rule: BlueprintRule, meta: RunMeta) -> b
 	if rule == null or meta == null or meta.all_unlocked or meta.rank_of(id) > 0:
 		return true
 	return rule.deed != &"" and meta.has(RunMeta.DEEDS, rule.deed)
+
+
+## The tier (`LootTier`) of the card, relic or sigil `item` as it drops: a card's from its rarity and
+## complexity (`LootTier.of_card`, at level 1), anything else's its own `tier`; common for none.
+static func tier_of(item: Resource) -> int:
+	if item is SpellComponent:
+		var card := item as SpellComponent
+		return LootTier.of_card(card.rarity, card.complexity)
+	if item != null and "tier" in item:
+		return LootTier.clamp_tier(int(item.get(&"tier")))
+	return LootTier.COMMON
 
 
 ## The core set of `content`: the ids of every card, relic and sigil with no blueprint rule, unlocked
@@ -248,3 +262,8 @@ func _index_meta(meta: Array) -> void:
 ## The locked items whose blueprint drops (no deed) and is not found yet, in id order.
 func blueprints_unfound() -> Array[StringName]:
 	return _unfound
+
+
+## The tier of the thing the unfound blueprint `id` draws (`tier_of`); common for none.
+func blueprint_tier(id: StringName) -> int:
+	return int(_unfound_tiers.get(id, LootTier.COMMON))

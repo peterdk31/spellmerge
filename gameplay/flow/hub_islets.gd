@@ -31,7 +31,7 @@ const HOLDER: StringName = &"Islets"
 const GROUND: StringName = &"Ground"
 
 ## Not state: the islets the registry has (by id), the coast's sockets, what was last told.
-const DERIVED: Array[StringName] = [&"_islets", &"_coast", &"_told", &"_spot_places", &"_spots"]
+const DERIVED: Array[StringName] = [&"_islets", &"_coast", &"_told", &"_spot_places", &"_spots", &"_offering"]
 
 ## The islets raised in this hub (by the place command, in the order heard) and the ticks since each
 ## raising began (capped at its `lit_at`).
@@ -45,6 +45,9 @@ var _told: Dictionary[StringName, Vector2i] = {}
 ## The places with no prop now (READY islets' coast sockets), rebuilt by `spots`.
 var _spot_places: Array[StringName] = []
 var _spots: PackedVector2Array = PackedVector2Array()
+## The folk places that offer rows (`PlaceRow.rows_at`), read with the islets: an islet up tells its
+## folk's place only once its menu has something (the codex's pages, MP12; the others' in their steps).
+var _offering: Array[StringName] = []
 
 
 ## The hub begins (its layout's places `places`; the registry `registry`): nothing raising, the islets
@@ -58,6 +61,10 @@ func begin(places: RoomPlaces, registry: Object) -> void:
 func read(places: RoomPlaces, registry: Object) -> void:
 	_coast = places
 	_islets = islets_of(registry)
+	_offering.clear()
+	for data: IsletBase in _islets:
+		if data.place != &"" and not _offering.has(data.place) and not PlaceRow.rows_at(registry, data.place).is_empty():
+			_offering.append(data.place)
 	_told.clear()
 
 
@@ -68,6 +75,7 @@ func clear() -> void:
 	_islets.clear()
 	_coast = null
 	_told.clear()
+	_offering.clear()
 	_spot_places.clear()
 	_spots.clear()
 
@@ -177,14 +185,21 @@ func floor_of(data: IsletBase) -> Rect2:
 	return box
 
 
-## The places with no prop (the READY islets' ids) and where each is (its coast socket), for HubRules.
+## The places with no prop and where each is, for HubRules: a READY islet's rescue row (its id, at its
+## coast socket), and an islet UP's folk's place (its `place`, at its `place_at`: the codex at the
+## Archivist's, meta progression MP12), where the folk keeps it, once that place offers rows (no folk
+## is a prop, so no keeper tells it).
 func spots(meta: RunMeta) -> void:
 	_spot_places.clear()
 	_spots.clear()
 	for data: IsletBase in _islets:
-		if stage_of(data, meta).x == IsletBase.Stage.READY:
+		var stage: int = stage_of(data, meta).x
+		if stage == IsletBase.Stage.READY:
 			_spot_places.append(data.row_place())
 			_spots.append(socket_at(data))
+		elif stage == IsletBase.Stage.UP and _offering.has(data.place):
+			_spot_places.append(data.place)
+			_spots.append(origin_of(data) + data.place_at)
 
 
 func spot_places() -> Array[StringName]:

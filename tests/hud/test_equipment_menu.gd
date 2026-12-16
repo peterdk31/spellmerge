@@ -343,7 +343,19 @@ func test_a_list_pages_a_screen_and_stops_at_its_ends() -> void:
 	_press(&"staff_2")
 	_press(&"staff_2")
 	check_equal(screen.pick(), count - 1, "stops at the end, no wrap")
+	for _step in 20:
+		_frame()
+	var bottom: float = screen.list_offset()
+	check(bottom > 0.0, "scrolled down: %.2f rows" % bottom)
+	# Smooth: a page back glides there over several frames, never in one jump.
 	_press(&"staff_4")
+	var frames: int = 1
+	check(screen.list_offset() > 0.0 and screen.list_offset() < bottom, "a frame after the page the list is on its way: %.2f" % screen.list_offset())
+	while screen.list_offset() > 0.0 and frames < 60:
+		_frame()
+		frames += 1
+	check(frames >= 3, "the page took %d frames" % frames)
+	check_equal(screen.list_offset(), 0.0, "and settles on the top")
 	_press(&"staff_4")
 	_press(&"staff_4")
 	check_equal(screen.pick(), 0, "and at the start")
@@ -650,11 +662,11 @@ func test_a_hand_offers_the_other_hands_staffs_and_swaps() -> void:
 	var swap: Dictionary = screen.candidates()[2]
 	check_equal([swap["number"], swap["from_hand"]], [1, 1], "RT's staff is offered, marked as RT's")
 	_pick(1)
-	var mark: ActionGlyphScript = screen.get_node("ListHand2") as ActionGlyphScript
+	var mark: ActionGlyphScript = screen.get_node("ListClip/List/ListHand2") as ActionGlyphScript
 	check(mark.visible and mark.action() == &"staff_2", "its row shows RT's button")
-	check(not (screen.get_node("ListHand1") as ActionGlyphScript).visible, "the bag's staff has no button")
+	check(not (screen.get_node("ListClip/List/ListHand1") as ActionGlyphScript).visible, "the bag's staff has no button")
 	var bagged_row: Rect2 = screen.list_row_rect(1)
-	check(mark.position.x > bagged_row.position.x + bagged_row.size.x * 0.5, "the mark sits at the row's right, by the tally")
+	check(mark.position.x > bagged_row.size.x * 0.5, "the mark sits at the row's right, by the tally (on the list's canvas)")
 	_press(&"back")
 	for _step in 4:
 		_frame()

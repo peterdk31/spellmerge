@@ -241,6 +241,19 @@ func test_a_list_pages_a_screen_and_stops_at_its_ends() -> void:
 	for _step in count:
 		_press(&"staff_2")
 	check_equal(inventory.pick(), count - 1, "stops at the end, no wrap")
+	for _step in 20:
+		_frame()
+	var bottom: float = inventory.list_offset()
+	check(bottom > 0.0, "scrolled down: %.2f rows" % bottom)
+	# Smooth: a page back glides over several frames, never in one jump.
+	_press(&"staff_4")
+	check(inventory.list_offset() > 0.0 and inventory.list_offset() < bottom, "a frame after the page the list is on its way: %.2f" % inventory.list_offset())
+	var frames: int = 1
+	while inventory.is_moving() and frames < 60:
+		_frame()
+		frames += 1
+	check(frames >= 3, "the page took %d frames" % frames)
+	check(inventory.list_offset() < bottom, "and settles a screen up")
 	for _step in count:
 		_press(&"staff_4")
 	check_equal(inventory.pick(), 0, "and at the start")

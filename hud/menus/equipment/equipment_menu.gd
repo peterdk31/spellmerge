@@ -248,9 +248,12 @@ var _hint_words: Array[String] = []
 var _looks: Dictionary = {}
 
 var _hand_glyphs: Array[ActionGlyphScript] = []
-## The list's rows' marks: a staff on another hand shows that hand's button (a swap).
+## The list's rows' marks (on the list's canvas): a staff on another hand shows that hand's button (a swap).
 var _list_glyphs: Array[ActionGlyphScript] = []
 var _pane_glyph: ActionGlyphScript = null
+## The list's clip (the window's room, as far as it is unrolled) and the canvas its rows are drawn on.
+var _list_clip: Control = null
+var _list_canvas: Control = null
 ## The tabs along the top (`MenuTabs`: the Select menu's, LB / RB at its ends) and the action row.
 var _tabs: MenuTabsScript = null
 var _actions: ActionRowScript = null
@@ -277,9 +280,25 @@ func _build() -> void:
 	for hand in HANDS:
 		_hand_glyphs.append(_make_glyph("Hand%d" % hand))
 	_pane_glyph = _make_glyph("PaneButton")
-	for row in MOST_LIST_ROWS:
-		var mark: ActionGlyphScript = _make_glyph("ListHand%d" % row)
+	# The list's rows, drawn on their own canvas inside a clip: they glide as the list scrolls
+	# (`ListWindow.offset`), a row partly out of the window cut at its edge.
+	_list_clip = Control.new()
+	_list_clip.name = "ListClip"
+	_list_clip.clip_contents = true
+	_list_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_list_clip)
+	_list_canvas = Control.new()
+	_list_canvas.name = "List"
+	_list_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_list_clip.add_child(_list_canvas)
+	_list_canvas.draw.connect(_draw_list)
+	# A mark a row the window can draw, a row partly in view included.
+	for row in MOST_LIST_ROWS + 1:
+		var mark: ActionGlyphScript = ActionGlyphScript.new()
+		mark.name = "ListHand%d" % row
 		mark.visible = false
+		_list_canvas.add_child(mark)
 		_list_glyphs.append(mark)
 	_tabs = MenuTabsScript.new()
 	_tabs.name = "Tabs"
@@ -485,7 +504,7 @@ func hints_top() -> float:
 func is_moving() -> bool:
 	if _card == null:
 		return false
-	return _shown != (1.0 if _open else 0.0) or _ring != _ring_to or _ring_strength != (1.0 if _open else 0.0) or _unroll != (1.0 if _listing else 0.0) or _card.is_moving()
+	return _shown != (1.0 if _open else 0.0) or _ring != _ring_to or _ring_strength != (1.0 if _open else 0.0) or _unroll != (1.0 if _listing else 0.0) or _window.moving() or _card.is_moving()
 
 
 # --- Steps --------------------------------------------------------------------------------
@@ -510,6 +529,10 @@ func step(delta: float) -> void:
 			if _note_left <= 0.0:
 				_dirty = true
 	_step_eases(delta)
+	if _window.moving():
+		_window.step(delta)
+		_place_list_glyphs()
+		_list_canvas.queue_redraw()
 	_card.step()
 	if _actions.is_moving():
 		_actions.step()
@@ -664,8 +687,9 @@ func accept() -> void:
 	UiSounds.send(_events, UiSounds.CHOOSE)
 	_listing = true
 	_pick = _first_pick(at)
-	_scroll = 0
 	_keep_pick_shown()
+	# A list unrolled anew starts where it is going.
+	_window.snap()
 	_after_focus()
 
 
@@ -793,6 +817,7 @@ func _after_focus() -> void:
 ## while the list is open), and the list's window round it.
 func _fill_cands() -> void:
 	var kept: String = Slots.key_of(_cands[_pick]) if _listing and _pick >= 0 and _pick < _cands.size() else ""
+	var anew: bool = focused_slot() != _cands_slot
 	_cands_slot = focused_slot()
 	_cands = Slots.candidates(_mirror, _cands_slot, _registry())
 	if _listing and _cands.is_empty():
@@ -803,18 +828,18 @@ func _fill_cands() -> void:
 				_pick = at
 				break
 	_pick = clampi(_pick, 0, maxi(_cands.size() - 1, 0))
-	_scroll = clampi(_scroll, 0, maxi(_cands.size() - _list_max, 0))
 	_keep_pick_shown()
+	if anew:
+		_window.snap()
 
 
-## The window over the candidates, on the pick: `_scroll` is its first row shown (drawn whole, its cue
-## at once).
+## The window over the candidates, on the pick: `_scroll` is the first row it goes to show; the rows
+## glide there (`step`).
 func _keep_pick_shown() -> void:
 	if _list_max <= 0:
 		return
 	_window.set_rows(_cands.size(), _list_max)
 	_window.focus_to(_pick)
-	_window.snap()
 	_scroll = _window.top()
 
 
@@ -1047,6 +1072,11 @@ func _place_card() -> void:
 	_card_clip.size = Vector2(_pane.size.x, maxf(0.0, _hints_y - 3.0 - top))
 	_card.position = Vector2.ZERO
 	_card.fit_width(_pane.size.x)
+	# The list's clip: the window's room as far as the list is unrolled (it unrolls a row at a time).
+	_list_clip.position = Vector2(_pane.position.x, _list_top)
+	_list_clip.size = Vector2(_pane.size.x, list_height)
+	_list_canvas.position = Vector2.ZERO
+	_list_canvas.size = Vector2(_pane.size.x, _list_row * float(maxi(_list_max, 1)))
 
 
 static func _eased(t: float) -> float:
@@ -1384,24 +1414,30 @@ func _place_glyphs() -> void:
 	_place_list_glyphs()
 
 
-## Each shown list row of a staff on another hand marked with that hand's button, left of its tally.
-## Allocates nothing (it runs each frame the list unrolls).
+## Each drawn list row of a staff on another hand marked with that hand's button, left of its tally,
+## on the list's canvas where the row is drawn now. Allocates nothing (it runs each frame the list
+## unrolls or scrolls).
 func _place_list_glyphs() -> void:
-	var shown: int = _list_shown() if _open or _shown > 0.0 else 0
+	var drawn: Vector2i = _window.drawn_range() if (_open or _shown > 0.0) and _unroll > 0.0 else Vector2i.ZERO
 	for row in _list_glyphs.size():
 		var mark: ActionGlyphScript = _list_glyphs[row]
-		var at: int = _scroll + row
-		var hand: int = int(_cands[at].get("from_hand", NONE)) if row < shown and at < _cands.size() else NONE
+		var at: int = drawn.x + row
+		var hand: int = int(_cands[at].get("from_hand", NONE)) if at < drawn.y and at < _cands.size() else NONE
 		mark.visible = hand != NONE
 		if hand == NONE:
 			continue
 		if mark.action() != HAND_ACTIONS[hand]:
 			mark.show_action(index, HAND_ACTIONS[hand])
-		var rect: Rect2 = list_row_rect(row)
+		var rect: Rect2 = _drawn_row(at)
 		var right: float = rect.end.x - 4.0
 		if _against:
 			right -= _worse_widths[at] + 6.0 + _better_widths[at] + 4.0
 		mark.position = Vector2(right - mark.custom_minimum_size.x, rect.position.y + floorf((rect.size.y - ActionGlyphScript.GLYPH_HEIGHT) * 0.5))
+
+
+## Candidate `at`'s row where it is drawn now, on the list's canvas.
+func _drawn_row(at: int) -> Rect2:
+	return Rect2(0.0, _window.row_y(at, _list_row), _pane.size.x, _list_row)
 
 
 func _notification(what: int) -> void:
@@ -1420,6 +1456,8 @@ func _relaid() -> void:
 # --- Drawing ----------------------------------------------------------------------------
 
 func _draw() -> void:
+	if _list_canvas != null:
+		_list_canvas.queue_redraw()
 	if not _open and _shown <= 0.0:
 		return
 	_draw_shapes()
@@ -1491,31 +1529,18 @@ func _list_shown() -> int:
 
 func _draw_list_shapes() -> void:
 	HudArt.hairline(self, Vector2(_pane.position.x, _list_top - 2.0), _pane.size.x, HAIRLINE)
-	for shown in _list_shown():
-		var at: int = _scroll + shown
-		var rect: Rect2 = list_row_rect(shown)
-		if at == _pick:
-			draw_rect(rect, ROW_FILL)
-			HudArt.accent_bar(self, rect.position, rect.size.y, HudArt.GOLD, true)
-		var icon := Rect2(rect.position + Vector2(4.0, floorf((rect.size.y - _list_icon) * 0.5)), Vector2(_list_icon, _list_icon))
-		draw_rect(icon, CELL_FILL)
-		if int(_cands[at]["what"]) == Slots.What.STAFF and _against:
-			var middle: float = rect.position.y + floorf(rect.size.y * 0.5)
-			var worse_x: float = rect.end.x - 4.0 - _worse_widths[at]
-			_draw_arrow(Vector2(worse_x, middle), false, WORSE)
-			_draw_arrow(Vector2(worse_x - 6.0 - _better_widths[at], middle), true, BETTER)
-	# The scroll cue beside the rows shown, while the list is longer than its window.
+	# The scroll cue beside the list's room, while the list is longer than its window.
 	if _list_shown() > 0:
-		_window.draw_cue(self, Rect2(_pane.end.x + 3.0, _list_top, ListWindow.CUE_WIDTH, _list_row * float(_list_shown())))
+		_window.draw_cue(self, Rect2(_pane.end.x + 3.0, _list_top, ListWindow.CUE_WIDTH, _list_clip.size.y))
 
 
 ## An arrow, its left at `at`'s x and its middle at `at`'s y, pointing up or down (its shape says
 ## which, never its colour alone).
-func _draw_arrow(at: Vector2, up: bool, color: Color) -> void:
+func _draw_arrow(target: CanvasItem, at: Vector2, up: bool, color: Color) -> void:
 	for row in 3:
 		var width: float = 1.0 + float(row) * 2.0
 		var y: float = at.y - 1.5 + (float(row) if up else float(2 - row))
-		draw_rect(Rect2(at.x + 2.0 - float(row), y, width, 1.0), color)
+		target.draw_rect(Rect2(at.x + 2.0 - float(row), y, width, 1.0), color)
 
 
 func _draw_icons() -> void:
@@ -1547,14 +1572,6 @@ func _draw_icons() -> void:
 	for arm in mini(ARMS, _quick_cells.size()):
 		if _quick_icons[arm] != null:
 			draw_texture_rect(_quick_icons[arm], _quick_cells[arm].grow(-1.0), false)
-	for shown in _list_shown():
-		var at: int = _scroll + shown
-		var rect: Rect2 = list_row_rect(shown)
-		var icon := Rect2(rect.position + Vector2(4.0, floorf((rect.size.y - _list_icon) * 0.5)), Vector2(_list_icon, _list_icon))
-		if _cand_heads[at] != null:
-			StaffHeadScript.draw(self, _cand_heads[at], icon, index)
-		elif _cand_icons[at] != null:
-			draw_texture_rect(_cand_icons[at], icon.grow(-1.0), false)
 
 
 func _draw_words() -> void:
@@ -1600,24 +1617,63 @@ func _draw_words() -> void:
 	draw_string(font, Vector2(title_x, _pane.position.y + font.get_ascent(body_size)), _pane_title, HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, HudArt.TEXT)
 	if _focused_kind != Slots.Kind.TABS:
 		draw_string(font, Vector2(_pane.position.x, _list_top - 4.0 - label + font.get_ascent(label_size)), BAG_HEADER, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_DIM)
-	for shown in _list_shown():
-		var at: int = _scroll + shown
-		var rect: Rect2 = list_row_rect(shown)
-		var x: float = rect.position.x + _list_icon + 8.0
-		var baseline: float = rect.position.y + floorf((rect.size.y - body) * 0.5) + font.get_ascent(body_size)
-		var empty: bool = int(_cands[at]["what"]) == Slots.What.EMPTY
-		draw_string(font, Vector2(x, baseline), _cand_names[at], HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, HudArt.TEXT_MUTED if empty else HudArt.TEXT)
-		if _cand_counts[at] != "":
-			draw_string(font, Vector2(x + _cand_name_widths[at] + 4.0, baseline), _cand_counts[at], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_MUTED)
-		if int(_cands[at]["what"]) == Slots.What.STAFF and _against:
-			var label_base: float = rect.position.y + floorf((rect.size.y - label) * 0.5) + font.get_ascent(label_size)
-			var worse_x: float = rect.end.x - 4.0 - _worse_widths[at]
-			draw_string(font, Vector2(worse_x + 6.0, label_base), _worse_texts[at], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, WORSE)
-			var better_x: float = worse_x - 6.0 - _better_widths[at]
-			draw_string(font, Vector2(better_x + 6.0, label_base), _better_texts[at], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, BETTER)
 	# A refusal's words, at the right of the action row.
 	if note_text() != "":
 		draw_string(font, Vector2(_pane.position.x, _hints_y + floorf((ActionGlyphScript.GLYPH_HEIGHT - body) * 0.5) + font.get_ascent(body_size)), _note, HORIZONTAL_ALIGNMENT_RIGHT, _pane.size.x, body_size, WARN)
+
+
+## The list's rows on its canvas, each where the window draws it now (gliding as it scrolls; the clip
+## cuts a row partly out): shapes, then icons, then words.
+func _draw_list() -> void:
+	if (not _open and _shown <= 0.0) or _unroll <= 0.0 or _cands.is_empty():
+		return
+	var c: Control = _list_canvas
+	var drawn: Vector2i = _window.drawn_range()
+	var font: Font = _font()
+	var label_size: int = UiText.size_of(UiText.Role.LABEL)
+	var body_size: int = UiText.size_of(UiText.Role.BODY)
+	var label: float = _line(UiText.Role.LABEL)
+	var body: float = _line(UiText.Role.BODY)
+	for at in range(drawn.x, mini(drawn.y, _cands.size())):
+		var rect: Rect2 = _drawn_row(at)
+		if at == _pick:
+			c.draw_rect(rect, ROW_FILL)
+			HudArt.accent_bar(c, rect.position, rect.size.y, HudArt.GOLD, true)
+		c.draw_rect(_list_icon_rect(rect), CELL_FILL)
+		if int(_cands[at]["what"]) == Slots.What.STAFF and _against:
+			var middle: float = rect.position.y + floorf(rect.size.y * 0.5)
+			var worse_x: float = rect.end.x - 4.0 - _worse_widths[at]
+			_draw_arrow(c, Vector2(worse_x, middle), false, WORSE)
+			_draw_arrow(c, Vector2(worse_x - 6.0 - _better_widths[at], middle), true, BETTER)
+	for at in range(drawn.x, mini(drawn.y, _cands.size())):
+		var icon: Rect2 = _list_icon_rect(_drawn_row(at))
+		if _cand_heads[at] != null:
+			StaffHeadScript.draw(c, _cand_heads[at], icon, index)
+		elif _cand_icons[at] != null:
+			c.draw_texture_rect(_cand_icons[at], icon.grow(-1.0), false)
+	for at in range(drawn.x, mini(drawn.y, _cands.size())):
+		var rect: Rect2 = _drawn_row(at)
+		var x: float = rect.position.x + _list_icon + 8.0
+		var baseline: float = rect.position.y + floorf((rect.size.y - body) * 0.5) + font.get_ascent(body_size)
+		var empty: bool = int(_cands[at]["what"]) == Slots.What.EMPTY
+		c.draw_string(font, Vector2(x, baseline), _cand_names[at], HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, HudArt.TEXT_MUTED if empty else HudArt.TEXT)
+		if _cand_counts[at] != "":
+			c.draw_string(font, Vector2(x + _cand_name_widths[at] + 4.0, baseline), _cand_counts[at], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_MUTED)
+		if int(_cands[at]["what"]) == Slots.What.STAFF and _against:
+			var label_base: float = rect.position.y + floorf((rect.size.y - label) * 0.5) + font.get_ascent(label_size)
+			var worse_x: float = rect.end.x - 4.0 - _worse_widths[at]
+			c.draw_string(font, Vector2(worse_x + 6.0, label_base), _worse_texts[at], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, WORSE)
+			var better_x: float = worse_x - 6.0 - _better_widths[at]
+			c.draw_string(font, Vector2(better_x + 6.0, label_base), _better_texts[at], HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, BETTER)
+
+
+func _list_icon_rect(row: Rect2) -> Rect2:
+	return Rect2(row.position + Vector2(4.0, floorf((row.size.y - _list_icon) * 0.5)), Vector2(_list_icon, _list_icon))
+
+
+## Where the list is drawn, in rows from its top (eases to the window's top as it scrolls; for tests).
+func list_offset() -> float:
+	return _window.offset()
 
 
 func _tally_text(count: int, word: String) -> String:

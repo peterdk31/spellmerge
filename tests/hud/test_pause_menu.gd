@@ -709,12 +709,12 @@ func test_rb_from_interface_wraps_round_to_graphics() -> void:
 
 func test_a_switch_focuses_the_tabs_first_row() -> void:
 	_settings()
-	_do(0, &"move_down")
-	_do(0, &"move_down")
 	for at in range(1, TAB_ORDER.size()):
 		_do(0, &"page_next")
 		var first: String = TAB_ROWS[TAB_ORDER[at]][0]
 		check(_focused(first), "%s opens on %s" % [_tab_name(), first])
+	_do(0, &"page_next")
+	check(_tab_name() == "Graphics" and _focused("Fullscreen"), "round to Graphics, on its first row")
 
 
 ## Each tab keeps the row its seat was last on there (the owner, 2026-12-16): paged back to, the
@@ -846,6 +846,8 @@ func test_left_and_right_set_a_switch_and_stop_at_its_ends() -> void:
 		_reach(0, row)
 		_focus.focus(0, _menu().button(row))
 		var words: String = _text_of(row).get_slice(":", 0)
+		# Left from On sends Off; from Off, nothing.
+		var sent: Array = [false, true] if _text_of(row).ends_with("On") else [true]
 		_do(0, &"move_left")
 		_do(0, &"move_left")
 		check_equal(_text_of(row), words + ": Off", "%s: left sets it Off" % row)
@@ -853,7 +855,7 @@ func test_left_and_right_set_a_switch_and_stop_at_its_ends() -> void:
 		_do(0, &"move_right")
 		check_equal(_text_of(row), words + ": On", "%s: right sets it On, and stays" % row)
 		check(_focused(row), "%s: the focus stays" % row)
-		check_equal((_heard[row] as Array).filter(func(on: Variant) -> bool: return on == true).size() <= 1, true, "%s: On sent at most once" % row)
+		check_equal(_heard[row], sent, "%s: each change sent once" % row)
 
 
 ## Left and right step a list of choices back and forward, stopping at its ends (never round);
@@ -867,15 +869,59 @@ func test_left_and_right_step_a_list_and_stop_at_its_ends() -> void:
 		_focus.focus(0, _menu().button(row))
 		for _step in words.size() + 1:
 			_do(0, &"move_right")
-		check(_text_of(row).ends_with(": " + str(words.back())) or row == "Effects", "%s: right stops at %s: %s" % [row, words.back(), _text_of(row)])
-		check_equal((_menu().button(row) as Button).call("value").begins_with(str(words.back())), true, "%s: on its last choice: %s" % [row, _text_of(row)])
+		check_equal(_chosen(row), words.size() - 1, "%s: right stops at its last choice: %s" % [row, _text_of(row)])
 		_press(0, row)
-		check_equal((_menu().button(row) as Button).call("value").begins_with(str(words[0])), true, "%s: A from the last goes round to the first: %s" % [row, _text_of(row)])
+		check_equal(_chosen(row), 0, "%s: A from the last goes round to the first: %s" % [row, _text_of(row)])
 		_do(0, &"move_left")
-		check_equal((_menu().button(row) as Button).call("value").begins_with(str(words[0])), true, "%s: left at the first stays: %s" % [row, _text_of(row)])
+		check_equal(_chosen(row), 0, "%s: left at the first stays: %s" % [row, _text_of(row)])
 		check(_focused(row), "%s: the focus stays" % row)
 	_bus.text_size_changed.emit(TextSize.DEFAULT)
 	UiText.apply(TextSize.DEFAULT)
+
+
+## The index of the choice `row` (a list) is on, from the menu's own value.
+func _chosen(row: String) -> int:
+	match row:
+		"Effects":
+			return _menu().effects
+		"FrameCap":
+			return _menu().frame_cap
+		"SplitScreen":
+			return _menu().split_screen
+		"TextSize":
+			return _menu().text_size
+		"RingStyle":
+			return _menu().ring
+		"PutStyle":
+			return 0 if _menu().put_push else 1
+		"ReloadStyle":
+			return 0 if _menu().reload_on_button else 1
+	return -1
+
+
+## Left and right on Fullscreen ask the window: right fills the screen, again changes nothing, left
+## leaves it.
+func test_left_and_right_set_fullscreen() -> void:
+	var fake: FakeDisplay = _fullscreen_settings()
+	_focus.focus(0, _menu().button("Fullscreen"))
+	_do(0, &"move_right")
+	_do(0, &"move_right")
+	check(fake.on and fake.toggles == 1 and _text_of("Fullscreen") == "Fullscreen: On", "right: fullscreen, once")
+	_do(0, &"move_left")
+	check(not fake.on and _text_of("Fullscreen") == "Fullscreen: Off", "left: windowed")
+
+
+## A row kept in a tab that is greyed since: the tab opens on its first row that is not.
+func test_a_kept_row_greyed_since_gives_way_to_the_first_row() -> void:
+	_settings()
+	_reach(0, "Shadows")
+	var shadows: Button = _menu().button("Shadows")
+	shadows.disabled = false
+	_focus.focus(0, shadows)
+	_do(0, &"page_next")
+	shadows.disabled = true
+	_do(0, &"page_prev")
+	check(_focused("Fullscreen"), "Graphics on its first row, not the greyed one: %s" % _menu().focused_row().name)
 
 
 ## Held, right on a list repeats and stops at its last choice (never round).

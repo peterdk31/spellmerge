@@ -421,8 +421,7 @@ var display: Node = null
 @onready var _shots_bar: HSlider = _add_slider(_shots, 0, ShotCap.STOPS.size() - 1, 1, ShotCap.index_of(shot_cap), SHOT_CAP_TEXT % ShotCap.STOPS[-1])
 ## Null where the row is not shown (`sim_thread_shown`).
 @onready var _sim_thread: Button = _add_setting(Tab.PERFORMANCE, "SimThread", _sim_thread_text()) if sim_thread_shown else null
-## The choice rows (switches and lists), by row: [how many choices, the chosen one's getter, its
-## setter] (`_choice`).
+## The choice rows (switches and lists): a ChoiceRow by row (`_choice`).
 var _choice_rows: Dictionary = {}
 ## Per seat, until the run ends (the owner, 2026-12-16): the Settings tab it was last on (-1: none
 ## yet, Graphics) and, per tab, the row it was last on there; Settings opens where the seat left it.
@@ -458,7 +457,7 @@ func _ready() -> void:
 	theme_type_variation = &"GlassCard"
 	# The hairline over the prompts follows where the rows put them.
 	_rows.sort_children.connect(queue_redraw)
-	_set_choices()
+	_make_choices()
 	# Its rows measured themselves as they became ready, just before it.
 	_fit_widths(false)
 	_show_page(Page.MAIN)
@@ -476,7 +475,7 @@ func _notification(what: int) -> void:
 ## Each row's choice, as its cells show it (`RailRow.set_choices`), and how it is read and set (one
 ## table, `_choice_rows`): the switches Off | On, the lists their words; the sliders have their
 ## track (`_add_slider`), the main page's rows neither.
-func _set_choices() -> void:
+func _make_choices() -> void:
 	_switch(_light, func() -> bool: return spell_light, _set_light)
 	_switch(_shadows, func() -> bool: return shadows, _set_shadows)
 	_switch(_fog, func() -> bool: return fog, _set_fog)
@@ -513,23 +512,23 @@ func _switch(row: Button, is_on: Callable, set_on: Callable) -> void:
 ## by `choose(at)` (shown, saved and sent as that row does).
 func _choice(row: Button, words: Array[String], chosen: Callable, choose: Callable) -> void:
 	(row as RailRowScript).set_choices(words)
-	_choice_rows[row] = [words.size(), chosen, choose]
+	_choice_rows[row] = ChoiceRow.new(words.size(), chosen, choose)
 
 
 ## Step the choice of `row` (a choice row) by `step`: with `wrap` round from the last to the first
 ## (A), without it stopping at the ends (left and right, as the cells lie). True when it changed.
 func _step_choice(row: Button, step: int, wrap: bool) -> bool:
-	var choice: Array = _choice_rows[row]
-	var count: int = int(choice[0])
-	var at: int = int((choice[1] as Callable).call())
-	var next: int = posmod(at + step, count) if wrap else clampi(at + step, 0, count - 1)
+	var choice: ChoiceRow = _choice_rows[row]
+	var at: int = int(choice.chosen.call())
+	var next: int = posmod(at + step, choice.count) if wrap else clampi(at + step, 0, choice.count - 1)
 	if next == at:
 		return false
-	(choice[2] as Callable).call(next)
+	choice.choose.call(next)
 	return true
 
 
-## Whether left and right adjust `control` (a choice or a slider row): the prompts show "Adjust".
+## Whether left and right adjust `control` (a choice or a slider row): the prompts show "Adjust"
+## (public for tests and screenshots).
 func adjusts(control: Control) -> bool:
 	return control != null and (_choice_rows.has(control) or (control is RailRowScript and (control as RailRowScript).track() != null))
 
@@ -1031,10 +1030,12 @@ func _show_tab(next: Tab, side: int = 0) -> void:
 ## Settings opened: on the tab and the row the seat was last on (Graphics the first time).
 func _open_settings() -> void:
 	var kept: int = _kept_tab[owner_player]
-	_show_tab((kept if kept >= 0 else Tab.GRAPHICS) as Tab)
+	var at: int = kept if kept >= 0 else int(Tab.GRAPHICS)
+	_show_tab(at as Tab)
 
 
-## Forget every seat's place in Settings (a run's start and end: the owner, 2026-12-16).
+## Forget every seat's place in Settings (a run's start and end: the owner, 2026-12-16; public for
+## tests).
 func forget_places() -> void:
 	for seat in PLAYER_COUNT:
 		_kept_tab[seat] = -1
@@ -1782,3 +1783,16 @@ func _show_builder_options() -> void:
 	_put_style.set_meta(BASE_TEXT_META, PUT_TEXT % ("Push right" if put_push else "Replace"))
 	_mark_focus()
 	builder_options_changed.emit(ring, put_push)
+
+
+## A choice row of `_choice_rows`: how many choices it has, the chosen one's index (`chosen`, no
+## arguments) and how one is chosen (`choose(at)`).
+class ChoiceRow:
+	var count: int
+	var chosen: Callable
+	var choose: Callable
+
+	func _init(choices: int, chosen_now: Callable, choose_one: Callable) -> void:
+		count = choices
+		chosen = chosen_now
+		choose = choose_one

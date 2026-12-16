@@ -25,6 +25,9 @@ var why_not: String = ""
 ## there is nothing more to do with it (built to its top: the menu says so in place of a price).
 var short: bool = false
 var done: bool = false
+## What the menu's title says once acting on it was done, before its name ("Bought: Full Purse";
+## a blueprint's "Built", MP9).
+var done_verb: String = "Bought"
 
 
 ## A view of `of_id` titled `of_title` (the rest set by the row).

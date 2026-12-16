@@ -583,9 +583,17 @@ func _on_staff_built(at: int) -> void:
 		body.events.staff_changed.emit(seat, at, body.caster.plan_of(at) if body.caster != null else {})
 
 
-## Fill `inventory`'s card bag nobody gave: Inventory.DEV_COPIES of every card in the registry.
+## Fill `inventory`'s card bag nobody gave (the hub's wizard): Inventory.DEV_COPIES of every card the
+## run's pool holds (`Sim.pool_of`: the cards this save has unlocked, meta progression MP9; the owner,
+## 2026-12-16, "Unlocked only"), never the save's file. A meta of everything (tests, bots, no save)
+## holds every card; the hub's cheat code (`allcards`) still gives every card, locked or not.
 func _fill_cards(inventory: Inventory) -> void:
-	inventory.give_cards(Inventory.dev_cards(registry))
+	var sim: Sim = Sim.found(self)
+	var pool: ContentPool = sim.pool_of(registry) if sim != null else ContentPool.whole(registry)
+	var cards: Dictionary = {}
+	for id: StringName in pool.cards().ids:
+		cards[id] = Inventory.DEV_COPIES
+	inventory.give_cards(cards)
 
 
 ## Everything of the shown body the HUD shows, to the seat's events (each time the shown body

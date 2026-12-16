@@ -16,7 +16,8 @@ extends RefCounted
 ## - **At a death** (`MetaDrops.WHEN_DEATH`): laid where it fell, by its `chance` (the run's chance
 ##   under `PURPOSE`, keyed by the body and counted by `rolls`; a chance of 1 rolls nothing).
 ## - **At its room's clear** (`WHEN_ROOM_CLEAR`, a mini boss of several bodies): it waits on its home
-##   room as it dies (`wait`, once a room and foe), each later body of the room's fight falling there
+##   room as it dies (`wait`, once a room and foe; with the blueprints its drops give, MP9, laid with
+##   the pile, `BlueprintDrops`), each later body of the room's fight falling there
 ##   (`fell_in`) and the last piece of its burst (`burst_ended`, its line's last body, an add of no
 ##   room) moves where it lies; its room's clear makes it due (`clear_room`) and Rewards' step lays it
 ##   (`due`), so a burst's last piece paid in the same tick is where it lies: one pile, where its last
@@ -45,6 +46,8 @@ var wait_ids: Array[StringName] = []
 var wait_due: PackedByteArray = PackedByteArray()
 var wait_amounts: PackedInt32Array = PackedInt32Array()
 var wait_at: PackedVector2Array = PackedVector2Array()
+## And how many blueprints each lays with its pile (MP9).
+var wait_blueprints: PackedInt32Array = PackedInt32Array()
 ## The chance's rolls made (the counter of `PURPOSE`).
 var rolls: int = 0
 ## Whether the run offers no Runedust (a dev run).
@@ -87,10 +90,11 @@ func take(index: int) -> void:
 	amounts.remove_at(index)
 
 
-## The drops of the foe `id` (its enemy id; a pile of `amount`) wait for room `room`'s clear, lying
-## where its body fell (`where`); once a room and foe (a second body of it moves where it lies).
-func wait(room: int, id: StringName, amount: int, where: Vector2) -> void:
-	if barred or amount <= 0:
+## The drops of the foe `id` (its enemy id; a pile of `amount` and `blueprints` blueprints) wait for
+## room `room`'s clear, lying where its body fell (`where`); once a room and foe (a second body of it
+## moves where it lies).
+func wait(room: int, id: StringName, amount: int, where: Vector2, blueprints: int = 0) -> void:
+	if barred or (amount <= 0 and blueprints <= 0):
 		return
 	for i in wait_rooms.size():
 		if wait_rooms[i] == room and wait_ids[i] == id:
@@ -101,6 +105,7 @@ func wait(room: int, id: StringName, amount: int, where: Vector2) -> void:
 	wait_amounts.append(amount)
 	wait_at.append(where)
 	wait_due.append(0)
+	wait_blueprints.append(maxi(blueprints, 0))
 
 
 ## A body fell at `where` in room `room`: a pile waiting on that room lies there now (its last body).
@@ -124,8 +129,8 @@ func clear_room(room: int) -> void:
 			wait_due[i] = 1
 
 
-## The piles due (their rooms cleared), as [where, amount] pairs, in the order they came; they wait no
-## more. Empty, allocating nothing, when none is.
+## The piles due (their rooms cleared), as [where, amount, blueprints, room] rows, in the order they
+## came; they wait no more. Empty, allocating nothing, when none is.
 func due() -> Array[Array]:
 	var found: Array[Array] = []
 	if not wait_due.has(1):
@@ -133,12 +138,13 @@ func due() -> Array[Array]:
 	var i: int = 0
 	while i < wait_rooms.size():
 		if wait_due[i] == 1:
-			found.append([wait_at[i], wait_amounts[i]])
+			found.append([wait_at[i], wait_amounts[i], wait_blueprints[i], wait_rooms[i]])
 			wait_rooms.remove_at(i)
 			wait_ids.remove_at(i)
 			wait_amounts.remove_at(i)
 			wait_at.remove_at(i)
 			wait_due.remove_at(i)
+			wait_blueprints.remove_at(i)
 		else:
 			i += 1
 	return found
@@ -154,6 +160,7 @@ func clear() -> void:
 	wait_amounts.clear()
 	wait_at.clear()
 	wait_due.clear()
+	wait_blueprints.clear()
 
 
 ## The run offers no Runedust from now on (a dev run): nothing more is laid or waits; the area takes

@@ -28,6 +28,11 @@ extends RefCounted
 ##   `heal_drop` chance (`heals`, HEAL_PURPOSE; a chance of 0 rolls nothing), each keyed by the foe and
 ##   counted on its own, so the game as it was before a boon rolls exactly as before.
 ##
+## - **A foe's blueprints** (meta progression MP9, "Blueprints"): whether its drops' blueprints come
+##   (`blueprints_come`: by their chance, BLUEPRINT_PURPOSE, keyed by the foe; a chance of 1 rolls
+##   nothing) and which (`blueprints`: each a different id of those open, BLUEPRINT_PICK_PURPOSE,
+##   keyed by the foe or its lair's room), each counted on its own.
+##
 ## It reads no node: the run's chance, the cards, their tiers and what the party holds are handed in.
 
 ## The run's chance's purposes: whether a death drops one more card, a card's tier, which card. Each
@@ -39,6 +44,9 @@ const CARD_PURPOSE: StringName = &"loot_card"
 ## whether a foe drops a healing drop.
 const COIN_MORE_PURPOSE: StringName = &"coin_drop_more"
 const HEAL_PURPOSE: StringName = &"heal_drop"
+## The run's chance's purposes of the blueprints (MP9): whether a foe's come, and which each is.
+const BLUEPRINT_PURPOSE: StringName = &"blueprint_drop"
+const BLUEPRINT_PICK_PURPOSE: StringName = &"blueprint_pick"
 ## No fight begun in a room (`_due`).
 const NOT_BEGUN: int = -1
 
@@ -58,6 +66,8 @@ var _tier_rolls: int = 0
 var _card_rolls: int = 0
 var _coin_more_rolls: int = 0
 var _heal_rolls: int = 0
+var _blueprint_rolls: int = 0
+var _blueprint_picks: int = 0
 
 
 ## How many coins a foe keyed `key` drops of the `count` it carried, times `scale`
@@ -208,3 +218,29 @@ func _grow(room: int) -> void:
 		_due.append(NOT_BEGUN)
 		_left.append(0)
 		_depth.append(0)
+
+
+## Whether a foe's blueprints come, at `chance` (1: always, no roll), keyed by `key` (MP9).
+func blueprints_come(chance: float, key: int, sim: Sim) -> bool:
+	if chance >= 1.0:
+		return true
+	if chance <= 0.0 or sim == null:
+		return false
+	var roll: float = sim.chance(BLUEPRINT_PURPOSE, key, _blueprint_rolls)
+	_blueprint_rolls += 1
+	return roll < chance
+
+
+## `count` different ids of `open` (the blueprints that may drop, in id order), each picked evenly
+## from those left, keyed by `key` (MP9); fewer when fewer are open, none with none.
+func blueprints(open: Array[StringName], count: int, key: int, sim: Sim) -> Array[StringName]:
+	var picked: Array[StringName] = []
+	if sim == null or count <= 0 or open.is_empty():
+		return picked
+	var left: Array[StringName] = open.duplicate()
+	while picked.size() < count and not left.is_empty():
+		var at: int = sim.chance_int(BLUEPRINT_PICK_PURPOSE, key, _blueprint_picks, left.size())
+		_blueprint_picks += 1
+		picked.append(left[at])
+		left.remove_at(at)
+	return picked

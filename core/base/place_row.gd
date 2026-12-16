@@ -7,6 +7,8 @@ extends Resource
 ##
 ## - `row_place()`, `row_id()`, `row_order()`: the place that offers it, its id there (unique at its
 ##   place) and its place in the menu, lowest first.
+## - `shown(meta) -> bool`: whether the menu lists it with the hub's meta `meta` now (the base: always;
+##   a blueprint only once found and until built, MP9).
 ## - `view(meta) -> RowView`: what the menu shows of it with the hub's meta `meta` now (its words, its
 ##   price, whether acting on it would be done and why not). The menu (hud/menus/place) renders it and
 ##   knows no kind of row.
@@ -18,7 +20,9 @@ extends Resource
 ## What an act changed is told by Progression from the meta before and after (a rank raised:
 ## `meta_built`; the Runedust spent: `currency_changed`), so a row says nothing and knows no event.
 ## `rows_at(registry, place)` finds a place's rows: every resource of the registry that is one, so a
-## new row is a folder (a `MetaEntry` is one), never a line in a list.
+## new row is a folder (a `MetaEntry` is one), never a line in a list; and the rows a source of rows
+## at the place makes (`PlaceRows`: rows that are no resource of their own, as each blueprint at the
+## blueprint table, made from the items' own rules, MP9).
 
 
 ## The place that offers it (`MetaEntry.FIRST_ISLAND_PLACES`, or a folk's place). The base: none.
@@ -36,6 +40,11 @@ func row_order() -> int:
 	return 0
 
 
+## Whether the menu lists it with the hub's meta `meta` now. The base: always.
+func shown(_meta: RunMeta) -> bool:
+	return true
+
+
 ## What the menu shows of it with the hub's meta `meta`. The base: its id, never enabled.
 func view(_meta: RunMeta) -> RowView:
 	var made: RowView = RowView.make(row_id(), String(row_id()).capitalize())
@@ -50,7 +59,9 @@ func apply(_meta: RunMeta, _arg: int) -> String:
 
 
 ## The rows of `registry` (anything that answers `get_folders()` and `get_all(folder)`) offered at
-## `place`, by their order, then their ids (`String` order): the same on every machine.
+## `place`, by their order, then their ids (`String` order): the same on every machine. Those of a
+## source of rows (`PlaceRows`) at the place are made anew each time: ask as a menu opens or an act is
+## applied, never a frame.
 static func rows_at(registry: Object, place: StringName) -> Array[PlaceRow]:
 	var found: Array[PlaceRow] = []
 	if registry == null or place == &"":
@@ -60,6 +71,12 @@ static func rows_at(registry: Object, place: StringName) -> Array[PlaceRow]:
 			var row := resource as PlaceRow
 			if row != null and row.row_place() == place and row.row_id() != &"":
 				found.append(row)
+				continue
+			var source := resource as PlaceRows
+			if source != null and source.place == place:
+				for made: PlaceRow in source.rows(registry):
+					if made != null and made.row_place() == place and made.row_id() != &"":
+						found.append(made)
 	found.sort_custom(_before)
 	return found
 

@@ -29,7 +29,8 @@ extends Control
 ## pick (`starter_picked`) a note says so ("Brawler picked"). `armory_of(player)` is the build A takes
 ## (the panels send `starter_pick_requested`).
 ## At a hub place (`place_near_changed`, meta progression MP6: the Runekeeper) the hint says "Visit"
-## and the place's name, when nothing above is in reach (an Armory stand comes first);
+## and the place's name, when nothing above is in reach (an Armory stand comes first, but for the stand
+## of the seat's own pick, which keeps the Armory's place: there A visits it, meta progression MP11);
 ## `place_of(player)` is the place A opens the seat's menu of (the panels open it).
 ## Over a ground item, and a shop's or altar's item to buy, the hint shows the item card (the owner,
 ## 2026-12-07: stats and comparisons before an item is taken; `item_card_data.gd` makes it from the
@@ -402,7 +403,7 @@ func _show(player: int) -> void:
 			_hints[player].show_item(player, ItemHintScript.MERGER, {"name": ItemHintScript.MERGER_NAME}, ItemHintScript.MERGE)
 		else:
 			_hints[player].show_note(player, ItemHintScript.NOTHING_TO_MERGE)
-	elif _armory[player] != &"":
+	elif _armory[player] != &"" and not (_picked[player] == _armory[player] and _place[player] != &""):
 		_at[player] = _armory_at[player]
 		_show_armory(player)
 	elif _place[player] != &"":

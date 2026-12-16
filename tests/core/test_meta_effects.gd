@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The meta's effects (core/base: `MetaEffect`, `RulingSection`, `MetaRuling`, `StatEffect`,
-## `RuleEffect`, `MetaEffects.of`; meta progression MP3b, docs/milestones/meta-progression.md, "An
+## `RuleEffect`, `StarterCardEffect`, `MetaEffects.of`; meta progression MP3b, docs/milestones/meta-progression.md, "An
 ## unlock or an upgrade is one folder"): each effect writes itself into its kind's section once per
 ## rank built, the sections made by the effects (none for the abstract base), so the ruling knows no
 ## kind; a meta of nothing rules nothing; a built id that is no entry holds nothing; the rules section
@@ -130,6 +130,31 @@ func test_each_effect_checks_itself() -> void:
 	check(_rule(RunRuleChange.make(&"", RunRuleChange.Target.ROOMS_MIN, 1.0, RunRuleChange.How.ADD)).problems("X").is_empty(), "a plain rule change is well")
 	var entry := _entry(&"broken", [StatEffect.new()] as Array[MetaEffect])
 	check(not entry.problems().is_empty(), "an entry says its effects' problems")
+	var none := StarterCardEffect.new()
+	none.cards = 0
+	check(not none.problems("X").is_empty(), "a starter card effect that adds nothing")
+	check(StarterCardEffect.new().problems("X").is_empty(), "one that adds a card is well")
+
+
+## The Armory's ranks (MP11): a starter card effect writes the `starter` section, its cards a rank
+## added, two entries' together; an entry's share at a rank is worked out alone (`cards_at`).
+func test_the_starter_section_counts_each_builds_rank_cards() -> void:
+	var content := Content.new()
+	var two := StarterCardEffect.new()
+	two.cards = 2
+	content.entries[&"kit"] = _entry(&"kit", [StarterCardEffect.new()] as Array[MetaEffect])
+	content.entries[&"crate"] = _entry(&"crate", [two] as Array[MetaEffect])
+	var meta := RunMeta.new()
+	check_equal(StarterSection.cards_of(_ruled(meta, content)), 0, "none built: the builds as they are")
+	check(_ruled(meta, content).section(StarterSection.ID) == null, "and no section")
+	meta.set_rank(&"kit", 2)
+	check_equal(StarterSection.cards_of(_ruled(meta, content)), 2, "a card a rank")
+	meta.set_rank(&"crate", 1)
+	check_equal(StarterSection.cards_of(_ruled(meta, content)), 4, "two entries' added")
+	check_equal(StarterSection.cards_of(null), 0, "no ruling: none")
+	var kit: MetaEntry = content.entries[&"kit"]
+	check_equal([StarterSection.cards_at(kit.effects, 0), StarterSection.cards_at(kit.effects, 1), StarterSection.cards_at(kit.effects, 3)], [0, 1, 3], "an entry's share by rank")
+	check_equal(StarterSection.cards_at([_stat(&"start_coins", 1.0)] as Array[MetaEffect], 2), 0, "another kind's: none")
 
 
 func test_the_tick_rules_the_run_s_meta_at_its_start() -> void:

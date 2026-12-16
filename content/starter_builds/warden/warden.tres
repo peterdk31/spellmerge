@@ -45,4 +45,5 @@ description = "Others fight for you: the haunt staff's souls gather round one by
 order = 3
 staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1")])
 bag = Array[StringName]([])
+rank_cards = Array[StringName]([&"bounce", &"bigger"])
 measured_damage = false

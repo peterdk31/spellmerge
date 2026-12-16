@@ -1,6 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The checks every starter build's own test runs (run loop RL8, content/starter_builds): its data is
-## sound and the registry finds it, every card it names is a card and no staff wastes one, it has a
+## sound and the registry finds it, every card it names is a card and no staff wastes one (its rank
+## staff with every rank card on neither, meta progression MP11), it has a
 ## dash, its staffs are fair (a starter's pool and a cooldown, never the dev staff's), and its loadout
 ## is its staffs on their hands with its bag and its id as the pick. (A build may hit its own caster:
 ## the owner dropped that rule on 2026-12-03.)
@@ -31,8 +32,17 @@ func test_every_card_is_a_card_and_none_is_wasted() -> void:
 		var view: Dictionary = spells.staff_view(item.cards, item.staff)
 		check(not bool(view.get("empty", true)), "%s casts" % item.id)
 		check_equal(view.get("wasted"), {}, "%s wastes no card (slot: wasted)" % item.id)
+	cards.append_array(made.rank_cards)
 	for id: StringName in cards:
 		check(_registry().call("get_resource", &"spells", id) is SpellComponent, "%s is a card" % id)
+	# Meta progression MP11: with every rank card on its rank staff, as the balance test measures it,
+	# the staff still casts and wastes none.
+	var ranked: StarterBuild = made.ranked(made.rank_cards.size())
+	if ranked != made:
+		var item: StaffItem = ranked.staffs[made.rank_staff]
+		var view: Dictionary = spells.staff_view(item.cards, item.staff)
+		check(not bool(view.get("empty", true)), "%s casts with its rank cards" % item.id)
+		check_equal(view.get("wasted"), {}, "%s wastes no rank card (slot: wasted)" % item.id)
 
 
 func test_it_has_a_dash_and_fair_staffs() -> void:

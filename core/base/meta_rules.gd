@@ -21,8 +21,8 @@ extends Resource
 ## `shrine_pile` is the three in that order; `dropped_pile` the first alone. `depth_pile` grows a
 ## room kind's own pile by `dust_per_biome_bp` a biome deeper (the Rune Hollow's, MP5c).
 ##
-## Beside Runedust's numbers, the boons' own (MP6): what a foe's healing drop heals
-## (`heal_drop_health`, the Runekeeper's Mending Drops; its chance is the `heal_drop` run stat).
+## Beside Runedust's numbers, the boons' own (MP6): the potion a foe's healing drop is
+## (`heal_drop_potion`, the Runekeeper's Mending Drops; its chance is the `heal_drop` run stat).
 
 ## One, in basis points.
 const BP: int = 10000
@@ -44,9 +44,10 @@ const SEATS: int = 4
 ## A room kind's own pile (the Hollow's `RoomKind.dust`) grows by this for each biome deeper in the
 ## world, in basis points of the pile.
 @export var dust_per_biome_bp: int = 5000
-## What a foe's healing drop heals a wizard who walks over it (a small healing potion: half the
-## Healing Potion's 30), in health.
-@export var heal_drop_health: int = 15
+## The potion a foe's healing drop is (its id under content/potions; MP6b, the owner's of 2026-12-16:
+## "Into the bag"): walked over, it goes into the bag, drunk when needed. The Small Healing Potion
+## (15 health) by default.
+@export var heal_drop_potion: StringName = &"small_healing"
 
 
 ## The run's scale in basis points from the pacts' shares `shares_bp` (added; never below 0).
@@ -101,8 +102,8 @@ func problems() -> PackedStringArray:
 			break
 	if dust_streak_bp < 0 or dust_per_biome_bp < 0:
 		found.append("%s have a streak or depth share below 0." % owner)
-	if heal_drop_health <= 0:
-		found.append("%s give a healing drop of %d health: it must heal more than 0." % [owner, heal_drop_health])
+	if heal_drop_potion == &"":
+		found.append("%s name no potion for a foe's healing drop (heal_drop_potion)." % owner)
 	if dust_streak_cap_bp < BP:
 		found.append("%s cap the streak at %d, below one (%d)." % [owner, dust_streak_cap_bp, BP])
 	return found

@@ -119,6 +119,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `health_gift_requested` | `rewards`, `player` | `combat` |
 | `unlock_gained` | `run` | HUD (the save keeper) |
 | `currency_changed`, `deed_done`, `meta_built` | `progression` | HUD (the save keeper) |
+| `islet_raised` | `progression` | `flow` (the hub's layout), HUD (the save keeper) |
+| `islet_shown` | `flow` (view only) | `feel` (the islets' rise, `islet_rise.gd`; the field, `hub_field.gd`) |
 | `place_act_requested` | HUD (a command: the place menu) | `progression` |
 | `place_act_done`, `hub_meta_told` | `progression` (view only) | HUD (the place menu) |
 | `place_near_changed` | `flow` (view only) | HUD (the item hints, the place menu) |

@@ -213,6 +213,14 @@ signal hub_meta_told(meta: RunMeta)
 ## changes, and again after a restore. For the view only. Heard by hud (A there opens the seat's place
 ## menu).
 signal place_near_changed(player: int, place: StringName, at: Vector2)
+## Sender: flow (meta progression MP7, the hub's islets, `HubIslets`). The islet `islet_id` as the hub
+## lays it: `stage` (`IsletBase.Stage`: HIDDEN, READY: a dark rune at its coast socket, RISING, UP),
+## `ticks` since its raising began (RISING: 0 to its `IsletBase.lit_at()`; else 0), its coast socket at
+## `socket` facing `facing` (`RoomSocket.Facing`), its bridge `bridge` (`CoastSocket.bridge_rect`) and
+## its ground's rectangle `area` (world pixels). Sent when it changes, every tick while it rises (the
+## rise is the tick's, the same on every machine), and again after a restore. For the view only.
+## Heard by feel (the dark rune, the rise, the bridge's glyphs, the field on the islet).
+signal islet_shown(islet_id: StringName, stage: int, ticks: int, socket: Vector2, facing: int, bridge: Rect2, area: Rect2)
 ## Sender: flow (`ScreenWait`). The run's world stands stopped for its screens (`waiting` true, from
 ## the run's start) or goes (false: a seat's machine has drawn it, or the run ended). Sent when it
 ## changes, and again after a snapshot is restored. Heard by hud: the loading screen stays down while
@@ -1142,6 +1150,12 @@ signal currency_changed(currency_id: StringName, amount: int)
 ## `currency_changed`). In the tick's steps. Heard by the HUD's save keeper, which raises the slot's
 ## rank (never lowers it) after the steps, never while a replay plays.
 signal meta_built(entry_id: StringName, rank: int)
+## Sender: progression (meta progression MP7, "Hub folk and islets"). The islet `islet_id` (an
+## `IsletBase`) was raised: a seat's act at its coast socket applied (its row's `apply`). In the tick's
+## steps. Heard by flow (the hub's layout: the islet rises, its bridge lit, then walked) and by the
+## HUD's save keeper, which adds it to the slot's `[meta]` islets after the steps (never while a replay
+## plays), so every later landing has it raised.
+signal islet_raised(islet_id: StringName)
 ## Sender: progression (meta progression MP5, "Deeds"). The run just ended did the deed `deed_id`
 ## (`DeedRule`, content/meta/deeds), one the run's meta had not done; at `run_ended`, never in a dev
 ## run, once a run each. Heard by the HUD's save keeper, which records it in the slot's `[meta]` after

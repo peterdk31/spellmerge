@@ -18,6 +18,7 @@ off its edge, and its edge still an invisible wall.
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import re
@@ -272,6 +273,10 @@ class GroundShapeTest(unittest.TestCase):
             if g.crack[p] > 0.0:
                 self.assertGreaterEqual(math.hypot(p % g.width - 200, p // g.width - 60), 36, "clear of a placement")
         for path in gs.shape_files():
+            shape = json.loads(path.read_text(encoding="utf-8"))
+            if not shape.get("cracks") and "keep_clear_round" not in shape:
+                # No crack and no room's scene to keep clear of (a hub islet's ground, meta progression MP7).
+                continue
             self.assertTrue(gs.placements(path), f"{path.relative_to(gs.ROOT)}: its cracks keep clear of its scene's placements")
 
     def test_the_numbers_shared_with_the_game(self) -> None:

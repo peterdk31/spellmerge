@@ -13,7 +13,9 @@ extends RefCounted
 ## - its zones: every `RoomZone`, a name, a rectangle and its data (`RoomZone.data()`: a cover
 ##   field's `CoverPatch`, ground cover GC2; null for a plain zone);
 ## - its sockets: every `RoomSocket`, its place and the way it faces (connected biomes CB2: where a
-##   bridge may meet it in a biome; `PieceShape`).
+##   bridge may meet it in a biome; `PieceShape`);
+## - its coast's sockets: every `CoastSocket` (the hub's, meta progression MP7: where an islet's
+##   bridge meets the first island), its number, its place and the way it faces.
 ##
 ## **Places are whole translations:** a position is the sum of the positions up the tree, never
 ## through a rotation, skew or scale (those go through the engine's trigonometry, which differs
@@ -46,6 +48,11 @@ var zone_data: Array[Resource] = []
 ## (`RoomSocket.Facing`), in the tree's order.
 var socket_at: PackedVector2Array = PackedVector2Array()
 var socket_facing: PackedInt32Array = PackedInt32Array()
+## Its coast's sockets (`CoastSocket`, meta progression MP7): each one's number, where it is and the
+## way it faces, in the tree's order (`coast_of` finds one by number).
+var coast_number: PackedInt32Array = PackedInt32Array()
+var coast_at: PackedVector2Array = PackedVector2Array()
+var coast_facing: PackedInt32Array = PackedInt32Array()
 ## Its size in pixels from (0, 0) (`size_of`).
 var size: Vector2 = Vector2.ZERO
 ## Its holes' rectangles (`hole_rects`, hub rework HR-H2): a spawn, a door or a placement over one is
@@ -96,7 +103,16 @@ func placed_in(at: Vector2, mirror: int, extent: Vector2) -> RoomPlaces:
 	for i in socket_at.size():
 		out.socket_at.append(_flip(socket_at[i], mirror, extent) + at)
 		out.socket_facing.append(RoomSocket.mirrored(socket_facing[i], mirror))
+	out.coast_number = coast_number.duplicate()
+	for i in coast_at.size():
+		out.coast_at.append(_flip(coast_at[i], mirror, extent) + at)
+		out.coast_facing.append(RoomSocket.mirrored(coast_facing[i], mirror))
 	return out
+
+
+## Where coast socket `number` is in `coast_at` (-1: the room has none of that number).
+func coast_of(number: int) -> int:
+	return coast_number.find(number)
 
 
 static func _flip(point: Vector2, mirror: int, extent: Vector2) -> Vector2:
@@ -184,11 +200,11 @@ func problems() -> PackedStringArray:
 	return _problems
 
 
-## Take every placement, zone, socket and preview (`RoomPreview`) out of `layout`, a room the game is
+## Take every placement, zone, socket (a coast's too) and preview (`RoomPreview`) out of `layout`, a room the game is
 ## about to show (not yet in the tree), wherever they are: they are freed at once.
 static func strip(layout: Node) -> void:
 	for child in layout.get_children():
-		if child is RoomPlacement or child is RoomZone or child is RoomSocket or child is RoomPreview:
+		if child is RoomPlacement or child is RoomZone or child is RoomSocket or child is CoastSocket or child is RoomPreview:
 			layout.remove_child(child)
 			child.free()
 		else:
@@ -210,7 +226,7 @@ func _walk(node: Node, at: Vector2, path: String, bent: String) -> void:
 			if below == "" and (moved.rotation != 0.0 or moved.skew != 0.0 or moved.scale != Vector2.ONE):
 				below = named
 			here = at + moved.position
-		if below != "" and (child is RoomPlacement or child is RoomZone or child is RoomSocket or (child is Marker2D and StringName(node.name) in POINT_HOLDERS)):
+		if below != "" and (child is RoomPlacement or child is RoomZone or child is RoomSocket or child is CoastSocket or (child is Marker2D and StringName(node.name) in POINT_HOLDERS)):
 			_problems.append("%s lies under %s, which is rotated, skewed or scaled: places are whole translations; undo it." % [named, below])
 		if child is RoomPlacement:
 			var data: Resource = (child as RoomPlacement).placed()
@@ -223,6 +239,11 @@ func _walk(node: Node, at: Vector2, path: String, bent: String) -> void:
 		if child is RoomSocket:
 			socket_at.append(here)
 			socket_facing.append((child as RoomSocket).facing)
+			continue
+		if child is CoastSocket:
+			coast_number.append((child as CoastSocket).number)
+			coast_at.append(here)
+			coast_facing.append((child as CoastSocket).facing)
 			continue
 		if child is RoomZone:
 			var zone_node := child as RoomZone

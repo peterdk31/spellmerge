@@ -159,6 +159,7 @@ const PuzzleLooksScript := preload("res://gameplay/feel/puzzle_looks.gd")
 const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
+const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
 const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
@@ -423,6 +424,8 @@ var registry: RegistryScript = null:
 			_job_flashes._read_flash_kinds()
 		if _spectacle != null:
 			_spectacle.registry = value
+		if _islet_rise != null:
+			_islet_rise.setup(_hub_dark.field(), value)
 		if _numbers != null:
 			_numbers.registry = value
 		if _intro_sound != null:
@@ -607,6 +610,8 @@ var _rise_motes: Callable = Callable()
 ## The hub's dark, the awakening's rings and the reveal (hub awakening HA5, `hub_dark.gd`), made in
 ## `_ready` and stepped first each frame (its shake joins Feel's).
 var _hub_dark: HubDarkScript = null
+## The hub's islets, their rise and their bridges of runes (meta progression MP7, `islet_rise.gd`).
+var _islet_rise: IsletRiseScript = null
 ## Feel's parts and measure named to the developer's view (`feel_dev_parts.gd`; the performance
 ## overlay's switches), made in `_ready`.
 var _dev_parts: FeelDevPartsScript = null
@@ -1351,6 +1356,11 @@ func _ready() -> void:
 	_hub_dark.setup(_spectacle, party_camera)
 	_hub_dark.sound().setup(_play, _ambience, _body_sounds)
 	_hub_dark.bind(events)
+	_islet_rise = IsletRiseScript.new()
+	_islet_rise.name = "IsletRise"
+	add_child(_islet_rise)
+	_islet_rise.setup(_hub_dark.field(), registry)
+	_islet_rise.bind(events)
 	_job_cues.add_cue_part(&"flash", _job_flashes._play_flash, _job_flashes._prepare_flash)
 	_job_cues.add_cue_part(&"lane", _job_casts._play_lane)
 	_job_cues.add_cue_part(&"spiral", _job_casts._play_spiral)
@@ -1980,6 +1990,11 @@ func teleport_looks() -> TeleportLooksScript:
 ## The tiles of motes under a Void Step's wearer (for tests).
 func void_tiles() -> VoidTilesScript:
 	return _void_tiles
+
+
+## The hub's islets drawn (meta progression MP7; for tests and the screenshots).
+func islet_rise() -> IsletRiseScript:
+	return _islet_rise
 
 
 ## The hub's dark (hub awakening HA5; for tests and the screenshots, which turn it on: `enabled`).

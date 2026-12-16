@@ -324,6 +324,9 @@ var _places: RoomPlaces = RoomPlaces.new()
 ## The bodies its placements stand and the hub's rules (props W8c).
 var contents: RoomContents = RoomContents.new()
 var hub: HubRules = HubRules.new()
+## The hub's islets (meta progression MP7, `HubIslets`): laid from the meta's islets raised, a raising
+## played on the tick.
+var islets: HubIslets = HubIslets.new()
 ## The hub's Armory (run loop RL8, `armory.gd`): each seat's pick of a starter build, the stands, and
 ## what a run from the stone takes along (each seat's build, never the hub's own staffs or bag).
 var armory: Armory = Armory.new()
@@ -498,6 +501,8 @@ func _ready() -> void:
 	events.listen(&"boss_join_requested", _on_boss_join_requested)
 	events.listen(&"starter_pick_requested", _on_starter_pick_requested)
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
+	# Progression's, as it applies the place command that raised it (meta progression MP7).
+	events.islet_raised.connect(_on_islet_raised)
 	events.enemy_died.connect(_on_enemy_died)
 	events.player_downed.connect(_on_player_downed)
 	events.player_revived.connect(_on_player_revived)
@@ -538,6 +543,7 @@ func step(delta: float) -> void:
 	_count_stand_ups(delta)
 	_count_armory()
 	if mode == MODE_HUB and state == State.RUNNING:
+		_step_islets()
 		_count_stone()
 		_tell_departure()
 		return
@@ -759,6 +765,9 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 			return false
 	else:
 		_lay_out(new_world, room, tick.sim if tick != null else null)
+		# The hub's islets (meta progression MP7): those the run's meta has raised laid with it.
+		islets.begin(_places, registry)
+		islets.lay(_layout, _hub_meta())
 	_spawn_players(new_world, room, players, party)
 	contents.stand(new_world, _places, registry)
 	if mode == MODE_RUN:
@@ -830,10 +839,14 @@ func rebuild_derived() -> void:
 	if mode == MODE_RUN:
 		_rebuild_biome()
 		return
-	if world == null or not is_instance_valid(world) or _room == null or _layout_of == _room.id:
+	if world == null or not is_instance_valid(world) or _room == null:
 		return
-	var tick: TickScript = TickScript.of(self) as TickScript
-	_lay_out(world, _room, tick.sim if tick != null else null)
+	if _layout_of != _room.id:
+		var tick: TickScript = TickScript.of(self) as TickScript
+		_lay_out(world, _room, tick.sim if tick != null else null)
+	# The hub's islets as the snapshot has them (meta progression MP7): laid, walked and told again.
+	islets.read(_places, registry)
+	islets.lay(_layout, _hub_meta())
 	_set_walls(world)
 
 
@@ -1359,7 +1372,43 @@ func _on_starter_pick_requested(player: int, build: StringName) -> void:
 ## and tell what changed (`HubRules.count`).
 func _count_stone() -> void:
 	var in_hub: bool = mode == MODE_HUB and state != State.IDLE and _room != null
-	hub.count(in_hub, _wizards, contents, events)
+	hub.count(in_hub, _wizards, contents, events, islets.spot_places(), islets.spot_points())
+
+
+## The run's meta (`Sim.meta`: the header's, the save's as the hub landed; never null).
+func _hub_meta() -> RunMeta:
+	var game: Sim = Sim.found(self)
+	return game.meta if game != null and game.meta != null else RunMeta.new()
+
+
+## The hub's islets a tick on (meta progression MP7): each raising a step on (one done: its floor and
+## bridge laid into the grid at the tick's close), the islets waiting to be raised offered at their coast
+## sockets (`HubRules`' spots) and what changed told to the view.
+func _step_islets() -> void:
+	var meta: RunMeta = _hub_meta()
+	if islets.step():
+		# Its floor and bridge laid into the grid at the tick's close (Flow's one laying).
+		TreeLater.lay(_lay_pieces)
+	islets.spots(meta)
+	islets.tell(events, meta)
+
+
+## The islet `id` was raised (`islet_raised`, Progression's, at the place command's tick): in the hub
+## its raising begins, its ground laid at the tick's close (`TreeLater.lay`, Flow's one laying).
+func _on_islet_raised(id: StringName) -> void:
+	if mode != MODE_HUB or state != State.RUNNING or world == null:
+		return
+	if islets.raise(id, _hub_meta()):
+		TreeLater.lay(_lay_pieces)
+
+
+## The hub's islets laid as they stand under its layout, and its grid with those up (a laying: the
+## tick's close, from `_lay_pieces`).
+func _lay_islets() -> void:
+	if state != State.RUNNING or world == null or not is_instance_valid(world) or _layout == null or not is_instance_valid(_layout):
+		return
+	islets.lay(_layout, _hub_meta())
+	_set_walls(world)
 
 
 ## By seat, the body it drives now (its wizard, or a foe it possesses; null for none): who takes a
@@ -1575,6 +1624,9 @@ func _set_walls(new_world: Node2D) -> void:
 			projectiles.add_hole_body(body)
 	# Outside the room is the void in a room with holes (hub rework HR-H2, question 9).
 	projectiles.set_holes_outside(Rect2(Vector2.ZERO, _places.size) if _places != null else projectiles.bounds())
+	if mode == MODE_HUB:
+		# The hub's islets up and their bridges, out of the void (meta progression MP7).
+		islets.lay_grid(projectiles.grid(), _hub_meta())
 
 
 func _add_camera(parent: Node2D, size: Vector2) -> void:
@@ -2023,6 +2075,7 @@ func _crumble_orphans() -> void:
 ## they leave the tree) and the old world is freed.
 func _clear_run() -> void:
 	screen_wait.clear(Sim.found(self))
+	islets.clear()
 	if combat != null:
 		for wizard: Node2D in _wizards:
 			if is_instance_valid(wizard):
@@ -2459,6 +2512,10 @@ func _on_piece_unlaid(number: int) -> void:
 ## or between ticks), then the grid's other layers told again the way a restore tells them (the
 ## biome's `retell`, `_retell_grid`: where the pieces laid or freed reach, open-world OW10c).
 func _lay_pieces() -> void:
+	if mode == MODE_HUB:
+		# The hub's pieces are its islets (meta progression MP7): laid as they stand, then the grid.
+		_lay_islets()
+		return
 	if mode != MODE_RUN or biome.map == null or world == null or not is_instance_valid(world):
 		return
 	# What is laid, and the piece in stages placed or built ahead (`PieceLaying`, open-world OW10c).

@@ -104,7 +104,7 @@ static func drawn_under_floor(root: Node) -> PackedStringArray:
 ## (`RoomPreview`, ground cover GC3) are not counted: scripts holding what stands where or showing
 ## what the game works out, taken out before play.
 static func scripts_below(node: Node) -> int:
-	if node is RoomPlacement or node is RoomZone or node is RoomSocket or node is RoomPreview:
+	if node is RoomPlacement or node is RoomZone or node is RoomSocket or node is CoastSocket or node is RoomPreview:
 		return 0
 	var count: int = 1 if node.get_script() != null else 0
 	for child in node.get_children():

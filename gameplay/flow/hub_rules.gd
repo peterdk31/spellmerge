@@ -16,7 +16,9 @@ extends RefCounted
 ## pulse; hub awakening HA5). A prop that keeps a hub place (`PropBase.place`, meta progression MP6:
 ## the Runekeeper's) tells each seat whose wizard stands within its place zone (`place_reach` from its
 ## feet; the nearest, the first on a tie) that it is there (`place_near_changed`), so the HUD opens
-## that seat's place menu on its A. All of that is for the view: talking changes nothing in the game. (The
+## that seat's place menu on its A; so does a place with no prop (`count`'s `spots`, room pixels: an
+## islet's coast socket while the islet waits to be raised, meta progression MP7, `HubIslets`), within
+## SPOT_REACH of the spot. All of that is for the view: talking changes nothing in the game. (The
 ## lectern of run generation RG7 and its start depth went with the row map, connected biomes CB8: a
 ## biome's run starts in its start room.)
 ## Flow's state (it holds one), counted by Flow each tick and as a wizard joins or leaves.
@@ -46,6 +48,10 @@ const RESTS: Array[StringName] = [&"smoulder", &"stirred", &"roused", &"awake"]
 const UNTOLD: int = -2
 ## A seat's place before anything was told (no place has the id).
 const UNTOLD_PLACE: StringName = &"?"
+## How near a place's spot (`count`'s `spots`: an islet's coast socket, meta progression MP7) a wizard's
+## feet are that it stands at it, and how far over the spot its hint sits.
+const SPOT_REACH: float = 40.0
+const SPOT_HINT: Vector2 = Vector2(0.0, -24.0)
 
 ## Not state: what was last told, only drawn or heard outside the simulation, so a game whose state
 ## a snapshot replaced tells it again (DERIVED).
@@ -99,7 +105,10 @@ static func area_of(places: RoomPlaces, role: StringName) -> Rect2:
 
 ## Count `party` (the wizards, by seat through their controller) on the props of `contents` while
 ## `in_hub`, ask the stones to light or go out when that changes, and tell what changed.
-func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: EventsScript) -> void:
+##
+## `spot_places` and `spots` (room pixels; the same length): the places with no prop and where each is
+## (the islets' coast sockets, `HubIslets.spots`), stood at within SPOT_REACH.
+func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: EventsScript, spot_places: Array[StringName] = [], spots: PackedVector2Array = PackedVector2Array()) -> void:
 	standing = 0
 	wizards = 0
 	var at_altar: int = 0
@@ -159,7 +168,10 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 		_stone_place_sent = stone_place
 		events.start_stone_placed.emit(stone_stands, stone_place)
 	_tell_guide(guide, near_guide, events)
-	_tell_places(party, keepers, events)
+	var offered: Array[StringName] = []
+	if in_hub:
+		offered = spot_places
+	_tell_places(party, keepers, events, offered, spots)
 	var lit: bool = is_lit()
 	# Asked whenever a stone is not in the state wanted (a stone stood again, or one that left it
 	# by its own triggers, follows at once); an asleep one only to light.
@@ -178,9 +190,10 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 
 
 ## Tell each seat what changed of the place its wizard (of `party`) stands at among `keepers` (the props
-## keeping a place, `RoomContents.with_place`; none out of the hub): the nearest whose `place_reach`
-## its feet are within, the first on a tie; `&""` for none or a seat with no wizard.
-func _tell_places(party: Array[Node2D], keepers: Array[Node2D], events: EventsScript) -> void:
+## keeping a place, `RoomContents.with_place`; none out of the hub) and the `spots` of `spot_places`:
+## the nearest whose reach its feet are within, the first on a tie; `&""` for none or a seat with no
+## wizard.
+func _tell_places(party: Array[Node2D], keepers: Array[Node2D], events: EventsScript, spot_places: Array[StringName], spots: PackedVector2Array) -> void:
 	for seat in SEATS:
 		var place: StringName = &""
 		var at: Vector2 = Vector2.ZERO
@@ -200,6 +213,12 @@ func _tell_places(party: Array[Node2D], keepers: Array[Node2D], events: EventsSc
 					best = far
 					place = keeper.prop.place
 					at = Actor.place_of(keeper) + Vector2(0.0, keeper.prop.hurt_rect().position.y)
+			for i in mini(spot_places.size(), spots.size()):
+				var near: float = Actor.local_place_of(wizard).distance_to(spots[i])
+				if near <= SPOT_REACH and near < best:
+					best = near
+					place = spot_places[i]
+					at = Actor.place_of(wizard) - Actor.local_place_of(wizard) + spots[i] + SPOT_HINT
 		if place != _places_sent[seat] or at != _places_at_sent[seat]:
 			_places_sent[seat] = place
 			_places_at_sent[seat] = at

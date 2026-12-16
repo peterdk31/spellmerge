@@ -38,8 +38,9 @@ extends Node
 ## is applied as it is heard, at its tick's start in seat order: the row is found among the registry's
 ## (`PlaceRow.find`), its `apply` acts on a copy of the hub's meta now, and a done act's copy becomes the
 ## ledger's (`MetaLedger.take`), held for the next circle run at the step. What it changed is told from
-## the meta before and after, so a row knows no event: each entry built higher `meta_built(id, rank)`
-## and the Runedust spent `currency_changed(&"runedust", -cost)`, for the save keeper; the seat is told
+## the meta before and after, so a row knows no event: each entry built higher `meta_built(id, rank)`,
+## the Runedust spent `currency_changed(&"runedust", -cost)` and each islet raised `islet_raised(id)`
+## (MP7: an `IsletBase` row at its coast socket), for the save keeper; the seat is told
 ## `place_act_done` (why not, if refused: the lower seat's first, so a second buying the last rank in
 ## the same tick is refused). Never in a run of rooms (its facts counting). The hub's meta is told to
 ## the view (`hub_meta_told`, a copy) at a run's first step, after each change and after a restore.
@@ -196,7 +197,8 @@ func act(place: StringName, row_id: StringName, arg: int) -> String:
 
 
 ## Tell what an act changed from `before` to `after`: each entry built higher (`meta_built`, in id
-## order) and the Runedust's change (`currency_changed`), for the save keeper.
+## order), the Runedust's change (`currency_changed`), for the save keeper, and each islet raised
+## (`islet_raised`, in id order; MP7), for the save keeper and the hub's layout.
 func _tell_changes(before: RunMeta, after: RunMeta) -> void:
 	if events == null:
 		return
@@ -207,6 +209,9 @@ func _tell_changes(before: RunMeta, after: RunMeta) -> void:
 			events.meta_built.emit(id, now[id])
 	if after.runedust != before.runedust:
 		events.currency_changed.emit(RUNEDUST, after.runedust - before.runedust)
+	for id: StringName in after.ids(RunMeta.ISLETS):
+		if not before.has(RunMeta.ISLETS, id):
+			events.islet_raised.emit(id)
 
 
 ## A run of rooms begins (Flow) for `players` seats: its facts count from now.

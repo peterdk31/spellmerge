@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="IsletBase" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/base/islet_base.gd" id="1_islet"]
+[ext_resource type="PackedScene" path="res://content/islets/archivist/archivist_islet_ground.tscn" id="2_ground"]
+
+[resource]
+script = ExtResource("1_islet")
+id = &"archivist_islet"
+shown_name = "the Archivist's islet"
+folk = &"archivist"
+place = &"codex"
+place_at = Vector2(144, 112)
+socket = 3
+bridge = 64.0
+landing = Vector2(144, 184)
+ground = ExtResource("2_ground")

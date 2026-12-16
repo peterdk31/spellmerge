@@ -12,7 +12,7 @@ extends ActorComponent
 ## from that staff's tip (`tip`, `Actor.muzzle_position`); a change sends `staff_shown` (living
 ## staffs H4: Feel's poof). Every staff has its own mana pool (owner, 2026-11-01), sized by the
 ## staff (`StaffBase.max_mana`, `mana_regen`) and full when the actor is set up: `mana_of(at)`,
-## `max_mana_of(at)`. Every step each pool gets mana back (its staff's regen a second, and what
+## `max_mana_of(at)`. Every step each pool gets mana back (its staff's regen a second, × `regen_scale`, and what
 ## siphon on that staff's shots refunds, up to its staff's maximum), it tells the systems where the actor is and aims when it moved, turned or showed
 ## another staff (the projectile manager's anchor for its orbits at the body, Spells' aim from the
 ## staff tip for its beams; sent again before each cast), and casts the staffs
@@ -200,6 +200,10 @@ const REFS: Array[StringName] = [&"pool_holder"]
 ## Its own pool is not used. Null and -1 for every other body.
 var pool_holder: Actor = null
 var pool_hand: int = -1
+## × every staff's mana back a second (`StaffBase.mana_regen`), whatever staff a hand holds now or is
+## given later: a seat's wizard's tome rank (meta progression MP10, `WizardSection.STAFF_REGEN`, set by
+## Player as it stands the wizard). 1 for every other body.
+var regen_scale: float = 1.0
 ## The sigils each staff of an enemy's or a prop's data names (`StaffCards.sigils`, by button), put
 ## on its hands as the actor enters play.
 var start_sigils: Array = []
@@ -328,7 +332,7 @@ func step(delta: float) -> void:
 		if empty_hands & (1 << at) != 0:
 			continue
 		var base: StaffBase = staffs[at] if at < staffs.size() and staffs[at] != null else _staff_or_plain()
-		_mana[at] = minf(_mana[at] + base.mana_regen * delta, base.max_mana)
+		_mana[at] = minf(_mana[at] + base.mana_regen * regen_scale * delta, base.max_mana)
 	if _sigil_bits != 0:
 		_step_sigil_clocks(delta)
 	if _soul_bits != 0:

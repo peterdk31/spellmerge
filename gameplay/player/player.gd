@@ -80,6 +80,13 @@ extends ActorController
 ## - **The card bag** (each run mode's, from flow through `seat_wizard`: card id to copies,
 ##   `Inventory.give_cards`); a wizard given none gets Inventory.DEV_COPIES of every card in the
 ##   registry when it first drives.
+## - **The tome's boosts** (meta progression MP10, `WizardBoosts`): as it first drives its home body,
+##   the wizard's base stats (most health, power, walk, every staff's regen) are raised by the run's
+##   ruling's `wizard` section (`WizardSection.shares_of(Sim.meta_ruling)`: the run's meta, or in the hub
+##   the hub's at its start), once (`wizard_shares`, state, is what was applied); in the hub a rank
+##   built there (`meta_built`, Progression's, heard in the steps) raises it at once by that entry's own
+##   share (`WizardSection.shares_at`), so the hub shows what the run from the circle starts with; a
+##   wizard stood in the hub after a rank was built there has it from Flow (`hub_shares`).
 ## - **Possessed** (G9): when another actor's controller takes the actor it drives, it is set aside
 ##   (`set_aside`, `is_set_aside`) and drives nothing until `started` hands it an actor again; the
 ##   panel shows the wizard (its home body) meanwhile, and the time is drawn over the wizard
@@ -170,6 +177,14 @@ var _sent_shown: int = -1
 var _sent_staff_mana: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 ## Which staffs' sigils the last `staff_sigils_live` said hold, a bit a staff (-1: not sent yet).
 var _sent_sigils: int = -1
+## By stat: the basis points of the tome's boosts applied to its home body (`WizardBoosts`; empty
+## before it first drove it, or with none). State: a body restored keeps its raised stats and this.
+var wizard_shares: Dictionary[StringName, int] = {}
+## True once the boosts of the run's ruling were applied to its home body (once a body).
+var boosted: bool = false
+## The tome's shares built in the hub before its wizard stood there, by stat (set by Flow as it stands
+## it, `Flow.tome_built`): applied with the run's ruling's, which the hub's start's has not.
+var hub_shares: Dictionary[StringName, int] = {}
 var _sent_staff_max: PackedFloat32Array = PackedFloat32Array([-1.0, -1.0, -1.0, -1.0])
 ## True while a possession has set it aside (`set_aside`), until it drives again.
 var _aside: bool = false
@@ -408,8 +423,17 @@ func _bind_home(actor: Actor) -> void:
 	var inventory: Inventory = actor.inventory
 	if inventory != null and not inventory.cards_given:
 		_fill_cards(inventory)
+	if not boosted:
+		boosted = true
+		# The body's own sim (handed it as it entered play in the steps), else the one found in the tree.
+		var sim: Sim = actor.sim if actor.sim != null else Sim.found(self)
+		var ruled: Dictionary[StringName, int] = WizardSection.shares_of(sim.meta_ruling) if sim != null else ({} as Dictionary[StringName, int])
+		_boost_to(WizardBoosts.added(ruled, hub_shares))
 	var bus: EventsScript = actor.events
 	if bus != null:
+		# A tome rank built in the hub (Progression's, in the steps): raised at once.
+		if not bus.meta_built.is_connected(_on_meta_built):
+			bus.meta_built.connect(_on_meta_built)
 		# Commands, heard at the tick's start (core/events, online-ready N2).
 		bus.listen(&"staff_change_requested", _on_staff_change_requested)
 		bus.listen(&"staff_cards_requested", _on_staff_cards_requested)
@@ -422,6 +446,32 @@ func _bind_home(actor: Actor) -> void:
 		bus.listen(&"sigil_take_requested", _on_sigil_take_requested)
 		bus.listen(&"relic_wear_requested", _on_relic_wear_requested)
 		bus.listen(&"relic_off_requested", _on_relic_off_requested)
+
+
+## Raise its home body's stats to the tome's shares `shares` from those applied so far.
+func _boost_to(shares: Dictionary[StringName, int]) -> void:
+	WizardBoosts.apply(_home, wizard_shares, shares)
+	wizard_shares = shares
+
+
+## A rank of hub entry `entry_id` was built (`meta_built`, Progression's, at the place command's tick):
+## its home body's stats raised by that rank's own share of the entry's wizard effects (none for an
+## entry with none), never by the hub's whole meta, which the Player does not hold.
+func _on_meta_built(entry_id: StringName, rank: int) -> void:
+	# Only the hub's place command builds a rank (Progression refuses it in a run).
+	if _home == null or not is_instance_valid(_home) or registry == null:
+		return
+	var entry := registry.get_resource(ContentPool.ENTRY_FOLDER, entry_id) as MetaEntry
+	if entry == null:
+		return
+	var now: Dictionary[StringName, int] = WizardSection.shares_at(entry.effects, rank)
+	if now.is_empty():
+		return
+	var before: Dictionary[StringName, int] = WizardSection.shares_at(entry.effects, rank - 1)
+	var more: Dictionary[StringName, int] = {}
+	for stat: StringName in now:
+		more[stat] = now[stat] - before.get(stat, 0)
+	_boost_to(WizardBoosts.added(wizard_shares, more))
 
 
 ## Where the seat's mouse aims from: the hand of the body it drives (`Actor.aim_pivot`; items I8),

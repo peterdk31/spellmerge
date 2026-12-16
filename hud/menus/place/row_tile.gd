@@ -3,7 +3,7 @@ extends Control
 ## kind of row made it (a boon, and later a blueprint, a pact, an islet). Its icon, its name and its
 ## rank as pips (filled for each built, of its top rank), what it does under them, and at its right its
 ## price with Runedust's icon (red, with SHORT under it, when the hub's Runedust is too little) or a
-## word for a row that cannot be acted on ("Built", "Locked"). A UIFocus control: focus and A are the
+## word for a row that cannot be acted on ("Built", "Locked"), or "Free" for a price of nothing (an islet raised, MP8). A UIFocus control: focus and A are the
 ## menu's. Drawn by itself, in the palette, by whole pixels, in the flat look of the merge menu's rows
 ## (`merge_row.gd`): a flat tile, the words in the thin face (`UiText`), as tall as the text size wants
 ## (`row_height`).
@@ -36,6 +36,8 @@ const OUTLINE: Color = HudArt.OUTLINE
 const SHORT_TEXT: String = "SHORT"
 const BUILT_TEXT: String = "Built"
 const LOCKED_TEXT: String = "Locked"
+## Said in place of a price of nothing (an islet's raising: the owner's answer 14, no Runedust).
+const FREE_TEXT: String = "Free"
 
 ## The row shown (null: hidden).
 var view: RowView = null
@@ -80,7 +82,9 @@ func words() -> String:
 func price_words() -> String:
 	if view == null:
 		return ""
-	if view.price >= 0:
+	if view.price == 0:
+		return FREE_TEXT
+	if view.price > 0:
 		return str(view.price)
 	return BUILT_TEXT if view.done else LOCKED_TEXT
 
@@ -124,6 +128,11 @@ func _draw_price(font: Font) -> void:
 	var note_size: int = UiText.size_of(NOTE_ROLE)
 	var right: float = size.x - PAD
 	var words_now: String = price_words()
+	if view.price == 0:
+		# Free: the word in gold, no Runedust's icon (nothing to pay).
+		var free_width: float = font.get_string_size(words_now, HORIZONTAL_ALIGNMENT_LEFT, -1, price_size).x
+		draw_string(font, Vector2(right - free_width, floorf(size.y * 0.5) + floorf(font.get_ascent(price_size) * 0.5)).round(), words_now, HORIZONTAL_ALIGNMENT_LEFT, -1, price_size, GOLD)
+		return
 	if view.price < 0:
 		var width: float = font.get_string_size(words_now, HORIZONTAL_ALIGNMENT_LEFT, -1, note_size).x
 		draw_string(font, Vector2(right - width, floorf(size.y * 0.5) + floorf(font.get_ascent(note_size) * 0.5)).round(), words_now, HORIZONTAL_ALIGNMENT_LEFT, -1, note_size, DIM)

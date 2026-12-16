@@ -1,7 +1,8 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of the Equipment screen (hud/menus/equipment/; the owner, 2026-12-07), in the hub (the
 ## dev staffs, tests/support/dev_hub.gd): P1 alone, with two staffs, two sigils, three wards (two
-## worn: every slot full) and potions in the bag, the screen over the whole view: RB's list open on a
+## worn: every slot full) and potions in the bag, the screen over the whole view: the column alone
+## (equipment_column), RB's list open on a
 ## bag staff with the card comparing it (equipment_staff), then on RT's staff, offered as a swap
 ## (equipment_hand_swap), a full relic slot's list with the card
 ## saying what it swaps out (equipment_relic_swap), RB's staff's sigil socket listing the sigils
@@ -39,6 +40,9 @@ func take() -> void:
 	if not await wait_for(func() -> bool: return screen.call("is_open")):
 		fail("the Equipment screen did not open")
 		return
+	# The column, RB's row focused: the action row offers what does something there (RT / LT: Hands).
+	await settle(12)
+	await shot("equipment_column")
 	# RB's list, the bag's first staff picked.
 	await _press(0, &"accept")
 	await settle(12)
@@ -135,9 +139,12 @@ func _press(seat: int, action: StringName) -> void:
 
 ## Seat `seat`'s focus to slot `col` of row `row`, by the d-pad.
 func _go(seat: int, row: int, col: int) -> void:
-	for _step in 8:
-		await _press(seat, &"quick_up")
-	for _step in row:
+	var screen: Node = _hud.call("get_equipment", seat)
+	var first: Dictionary = (screen.call("rows")[row] as Array)[0]
+	for _step in 10:
+		var at: Dictionary = screen.call("focused_slot")
+		if at.get("kind") == first.get("kind") and at.get("at") == first.get("at"):
+			break
 		await _press(seat, &"quick_down")
 	for _step in 6:
 		await _press(seat, &"quick_left")

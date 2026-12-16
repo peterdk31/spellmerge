@@ -5,14 +5,17 @@ extends Control
 ## the Equipment tab's (`hud/menus/equipment/`). It never pauses, sits in its seat's room (the whole
 ## view with one player, else its quarter: `move_room`) and answers only its owner.
 ##
-## - **The column** (the left): the tab row (the pause menu's `MenuTabs`: LB / RB at its ends; LB, RB
-##   or A there go back to Equipment, `tab_wanted`), then one row a bag (`ItemKinds.BAGS`) with how
-##   full it is ("3/∞"). Up and down move; A or right enters the bag's list.
+## - **The column** (the left): the tab row (the pause menu's `MenuTabs`: LB / RB at its ends; LB or
+##   RB, from anywhere, go back to Equipment, `tab_wanted`), then one row a bag (`ItemKinds.BAGS`)
+##   with how full it is ("3/∞"). Up and down move (round past the ends on a fresh press, held at
+##   them on a held repeat); A or right enters the bag's list.
 ## - **The list** (the right): the focused bag's things (`inventory_rows.gd`): every staff owned (a
 ##   hand's marked with its button), a card at each level (its pips), the sigils (those on a hand's
 ##   staff marked with the hand), the relics (WORN on those worn), the potions and the currency, each
-##   with its count. Up and down pick; X drops the pick (`bag_drop_requested`: a staff by its number,
-##   one card of its level, one item) where it can be dropped; left or B goes back to the column.
+##   with its count. Up and down pick (as the column does), LT / RT page it a screen (UIFocus `jumped`, `page`); X drops
+##   the pick (`bag_drop_requested`: a staff by its number, one card of its level, one item) where it
+##   can be dropped; left or B goes back to the column.
+## - **Where it was** is kept for its seat until the run ends: the bag focused and each bag's pick.
 ## - **The item card** (`widgets/item_card.gd`, `ItemCardData`) under the list: the pick, a bag staff
 ##   compared with the hand it would go on, a relic with what is worn.
 ##
@@ -31,6 +34,7 @@ const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
+const InputGlyphs := preload("res://core/input/input_glyphs.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 const MenuTabsScript := preload("res://hud/widgets/menu_tabs.gd")
@@ -40,6 +44,7 @@ const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const StaffHeadScript := preload("res://hud/widgets/staff_head.gd")
 const LevelPips := preload("res://hud/widgets/level_pips.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
+const ListWindow := preload("res://hud/widgets/list_window.gd")
 const Rows := preload("res://hud/menus/inventory/inventory_rows.gd")
 
 const NONE: int = -1
@@ -47,13 +52,16 @@ const HANDS: int = 4
 const HAND_ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4"]
 ## Select closes it.
 const TOGGLE_ACTION: StringName = &"inventory"
-const READ_ACTIONS: Array[StringName] = [TOGGLE_ACTION]
+## The buttons it reads itself (LB / RB only to tell a fresh press from the one that opened it).
+const READ_ACTIONS: Array[StringName] = [TOGGLE_ACTION, &"page_prev", &"page_next"]
 ## The Select menu's tabs, this second (as the Equipment tab names them).
 const TABS: Array[String] = ["Equipment", "Inventory"]
 const EQUIPMENT_TAB: int = 0
 const INVENTORY_TAB: int = 1
-## The column's first row: the tabs; a bag's row is 1 + its place in `Rows.bags()`.
+## The column's first row: the tabs (no stop: LB / RB work them from anywhere); a bag's row is 1 + its
+## place in `Rows.bags()`.
 const TAB_ROW: int = 0
+const FIRST_ROW: int = 1
 ## Each bag's word.
 const BAG_WORDS: Dictionary = {&"staffs": "Staffs", &"cards": "Cards", &"relics": "Relics", &"potions": "Potions", &"sigils": "Sigils", &"currency": "Currency"}
 const BAGS_HEADER: String = "BAGS"
@@ -64,12 +72,12 @@ const TAKE_OFF_FIRST: String = "Take it off in Equipment first"
 const VS_HAND: String = "on %s"
 const WORN_CARD: String = "worn"
 const ON_STAFF_CARD: String = "on %s's staff"
+## Each hand's button's name where no input says the device's (`_hand_word`).
 const HAND_NAMES: Array[String] = ["RB", "RT", "LB", "LT"]
 const DROP_VERB: String = "Drop"
 const OPEN_VERB: String = "Open"
 const BACK_VERB: String = "Back"
 const CLOSE_VERB: String = "Close"
-const EQUIPMENT_VERB: String = "Equipment"
 
 const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.11)
 const ROW_FILL: Color = HudArt.SEGMENT_CHOSEN
@@ -100,16 +108,22 @@ var _mirror: MirrorScript = MirrorScript.new()
 
 var _open: bool = false
 var _shown: float = 0.0
-## The focused row of the column (TAB_ROW, or 1 + a bag's place), whether the focus is in the list,
-## the list's rows, its pick and its first row shown.
-var _row: int = 1
+## The focused row of the column (1 + a bag's place; kept while it is closed, so it opens where it
+## was until the run ends), whether the focus is in the list, the list's rows, its pick and its first
+## row shown.
+var _row: int = FIRST_ROW
 var _in_list: bool = false
 var _rows: Array[Dictionary] = []
 var _pick: int = 0
 var _scroll: int = 0
+## The list's window (`list_window.gd`): the pick's moves, pages and wraps, and the scroll that keeps
+## it in view (`_pick` and `_scroll` follow it), with its scroll cue.
+var _window: ListWindow = ListWindow.new()
 ## The bag whose rows `_rows` are, and the list's fade (0 to 1) since it came to that bag.
 var _rows_bag: StringName = &""
 var _list_alpha: float = 1.0
+## Each bag's last pick (`Rows.key_of`), kept until the run ends (`forget`).
+var _picks: Dictionary = {}
 var _ring: Rect2 = Rect2()
 var _ring_to: Rect2 = Rect2()
 var _ring_strength: float = 0.0
@@ -150,6 +164,9 @@ var _looks: Dictionary = {}
 var _tabs: MenuTabsScript = null
 var _actions: ActionRowScript = null
 var _marks: Array[ActionGlyphScript] = []
+## The list's clip (the window's room) and the canvas its rows (and their marks) are drawn on.
+var _list_clip: Control = null
+var _list_canvas: Control = null
 var _card_clip: Control = null
 var _card: ItemCardScript = null
 var _spells: SpellsScript = null
@@ -178,6 +195,19 @@ func _build() -> void:
 	_actions = ActionRowScript.new()
 	_actions.name = "Actions"
 	add_child(_actions)
+	# The list's rows, drawn on their own canvas inside a clip: they glide as the list scrolls
+	# (`ListWindow.offset`), a row partly out of the window cut at its edge.
+	_list_clip = Control.new()
+	_list_clip.name = "ListClip"
+	_list_clip.clip_contents = true
+	_list_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_list_clip)
+	_list_canvas = Control.new()
+	_list_canvas.name = "List"
+	_list_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_list_clip.add_child(_list_canvas)
+	_list_canvas.draw.connect(_draw_list)
 	_card_clip = Control.new()
 	_card_clip.name = "CardClip"
 	_card_clip.clip_contents = true
@@ -206,12 +236,15 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 		ViewLater.hear(_events.hands_changed, _on_hands_changed)
 		ViewLater.hear(_events.relics_worn_changed, _on_relics_worn_changed)
 		ViewLater.hear(_events.inventory_refused, _on_inventory_refused)
+		ViewLater.hear(_events.run_started, _on_run_started)
+		ViewLater.hear(_events.run_ended, _on_run_ended)
 	if _ui_focus != null:
 		_ui_focus.closed.connect(_on_closed)
 		_ui_focus.activated.connect(_on_activated)
 		_ui_focus.cancelled.connect(_on_cancelled)
 		_ui_focus.alternate.connect(_on_alternate)
 		_ui_focus.paged.connect(_on_paged)
+		_ui_focus.jumped.connect(_on_jumped)
 
 
 # --- Opening and closing ----------------------------------------------------------------
@@ -220,8 +253,9 @@ func is_open() -> bool:
 	return _open
 
 
-## Open it for its owner, the focus on the first bag (closing any other panel of theirs). False if
-## the owner has no device.
+## Open it for its owner, the focus on the bag it was on when it last closed (the first bag the first
+## time in a run), out of the list (closing any other panel of theirs). False if the owner has no
+## device.
 func open_inventory() -> bool:
 	if _open or _ui_focus == null:
 		return false
@@ -235,9 +269,8 @@ func open_inventory() -> bool:
 	_ui_focus.set_navigator(index, _navigate)
 	_make_marks()
 	_open = true
-	_row = 1
 	_in_list = false
-	_pick = 0
+	_pick = _kept_pick(focused_bag())
 	_scroll = 0
 	_rows_bag = &""
 	_note = ""
@@ -255,12 +288,13 @@ func open_inventory() -> bool:
 func _make_marks() -> void:
 	if not _marks.is_empty():
 		return
-	for row in MOST_ROWS:
+	# A mark a row the window can draw, a row partly in view included, on the list's canvas.
+	for row in MOST_ROWS + 1:
 		var made: ActionGlyphScript = ActionGlyphScript.new()
 		made.name = "Mark%d" % row
 		made.visible = false
 		made.bind(_input)
-		add_child(made)
+		_list_canvas.add_child(made)
 		_marks.append(made)
 
 
@@ -269,6 +303,13 @@ func close_inventory() -> bool:
 	if not _open or _ui_focus == null:
 		return false
 	return _ui_focus.close(index)
+
+
+## Forget where it was (the run is over): the next opening starts on the first bag.
+func forget() -> void:
+	_row = FIRST_ROW
+	_pick = 0
+	_picks.clear()
 
 
 ## Lay it out over `room` (its parent's pixels: the whole view, or its seat's quarter) from now on.
@@ -353,7 +394,7 @@ func mark(at: int) -> ActionGlyphScript:
 func is_moving() -> bool:
 	if _card == null:
 		return false
-	return _shown != (1.0 if _open else 0.0) or _ring != _ring_to or _ring_strength != (1.0 if _open else 0.0) or _list_alpha < 1.0 or _card.is_moving()
+	return _shown != (1.0 if _open else 0.0) or _ring != _ring_to or _ring_strength != (1.0 if _open else 0.0) or _list_alpha < 1.0 or _window.moving() or _card.is_moving()
 
 
 # --- Steps --------------------------------------------------------------------------------
@@ -378,6 +419,10 @@ func step(delta: float) -> void:
 			if _note_left <= 0.0:
 				queue_redraw()
 	_step_eases(delta)
+	if _window.moving():
+		_window.step(delta)
+		_place_marks()
+		_list_canvas.queue_redraw()
 	_card.step()
 	if _actions.is_moving():
 		_actions.step()
@@ -438,46 +483,84 @@ func _changed() -> void:
 # --- Moving and dropping -------------------------------------------------------------------
 
 func _navigate(_control: Control, direction: Vector2i) -> Control:
-	move(direction)
+	move(direction, _ui_focus != null and _ui_focus.is_repeating(index))
 	return self
 
 
-## Move the focus `direction`: up and down the column or the list; right (or A) into the list,
-## left back out.
-func move(direction: Vector2i) -> void:
+## Move the focus `direction`: up and down the column or the list (past an end round to the other on
+## a fresh press; a held repeat, `held`, stops there); right (or A) into the list, left back out.
+func move(direction: Vector2i, held: bool = false) -> void:
 	if not _open:
 		return
 	if _in_list:
 		if direction.y != 0 and not _rows.is_empty():
-			var next: int = clampi(_pick + direction.y, 0, _rows.size() - 1)
-			if next != _pick:
-				_pick = next
-				_keep_pick_shown()
-				_rumble()
-				_after_focus()
+			_move_pick(_window.step_by(signi(direction.y), not held))
 		elif direction.x < 0:
 			back()
 		return
 	if direction.y != 0:
-		var next_row: int = clampi(_row + direction.y, TAB_ROW, Rows.bags().size())
+		var next_row: int = _stepped(_row, direction.y, FIRST_ROW, Rows.bags().size(), held)
 		if next_row != _row:
+			_remember_pick()
 			_row = next_row
-			_pick = 0
+			_pick = _kept_pick(focused_bag())
 			_scroll = 0
 			_rumble()
 			_after_focus()
-	elif direction.x > 0 and _row != TAB_ROW:
+	elif direction.x > 0:
 		accept()
 
 
-## A: on the tab row, back to Equipment; on a bag, into its list.
+## LT / RT's page (the shared menu stepper's): the list's pick moves a screen of rows, stopping at its
+## ends. Nothing in the column (its bags fit).
+func page(way: int) -> void:
+	if not _open or not _in_list or _rows.is_empty() or way == 0:
+		return
+	_move_pick(_window.page(way))
+
+
+## `at` moved one `way` within `first`..`last`: past an end round to the other on a fresh press, held
+## there on a held repeat.
+static func _stepped(at: int, way: int, first: int, last: int, held: bool) -> int:
+	var next: int = at + signi(way)
+	if next < first:
+		return first if held else last
+	if next > last:
+		return last if held else first
+	return next
+
+
+func _move_pick(next: int) -> void:
+	if next == _pick:
+		return
+	_pick = next
+	_keep_pick_shown()
+	_rumble()
+	_after_focus()
+
+
+## The focused bag's pick kept for it (`_picks`), and where bag `bag`'s list starts: its kept pick
+## where it still is, else its first row.
+func _remember_pick() -> void:
+	var bag: StringName = focused_bag()
+	if bag != &"" and bag == _rows_bag and _pick >= 0 and _pick < _rows.size():
+		_picks[bag] = Rows.key_of(_rows[_pick])
+
+
+func _kept_pick(bag: StringName) -> int:
+	var kept: String = String(_picks.get(bag, ""))
+	if kept == "" or bag == &"":
+		return 0
+	var rows: Array[Dictionary] = Rows.rows(_mirror, bag)
+	for at in rows.size():
+		if Rows.key_of(rows[at]) == kept:
+			return at
+	return 0
+
+
+## A on a bag: into its list.
 func accept() -> void:
-	if not _open:
-		return
-	if _row == TAB_ROW:
-		want_tab(EQUIPMENT_TAB)
-		return
-	if _in_list:
+	if not _open or _in_list or _row == TAB_ROW:
 		return
 	if _rows.is_empty():
 		_say(EMPTY_BAG)
@@ -515,6 +598,7 @@ func drop_picked() -> void:
 
 func want_tab(tab: int) -> void:
 	if _open and tab != INVENTORY_TAB:
+		_remember_pick()
 		tab_wanted.emit(index, tab)
 
 
@@ -530,12 +614,12 @@ func _rumble() -> void:
 	UiHaptics.pulse(_input, index, UiHaptics.POINT)
 
 
+## The window over the bag's rows, on the pick: `_scroll` is the first row it goes to show; the rows
+## glide there (`step`).
 func _keep_pick_shown() -> void:
-	if _pick < _scroll:
-		_scroll = _pick
-	elif _pick >= _scroll + _list_max:
-		_scroll = _pick - _list_max + 1
-	_scroll = clampi(_scroll, 0, maxi(_rows.size() - _list_max, 0))
+	_window.set_rows(_rows.size(), _list_max)
+	_window.focus_to(_pick)
+	_scroll = _window.top()
 
 
 func _bag_at(row: int) -> StringName:
@@ -588,6 +672,7 @@ func _on_inventory_refused(player: int, reason: String) -> void:
 func _on_closed(player: int) -> void:
 	if player != index or not _open:
 		return
+	_remember_pick()
 	_open = false
 	_in_list = false
 	_card.hide_card()
@@ -609,10 +694,30 @@ func _on_alternate(player: int, _control: Control) -> void:
 		drop_picked()
 
 
-## LB / RB on the tab row: back to Equipment.
+## LT / RT (UIFocus `jumped`): the list pages a screen.
+func _on_jumped(player: int, way: int) -> void:
+	if player == index and _open:
+		page(way)
+
+
+## LB / RB, from anywhere: the next or the previous tab, round past the ends (as every menu's tabs).
 func _on_paged(player: int, way: int) -> void:
-	if player == index and _open and _row == TAB_ROW:
-		want_tab(clampi(INVENTORY_TAB + way, EQUIPMENT_TAB, TABS.size() - 1))
+	if player != index or not _open or way == 0:
+		return
+	# The press that switched to this tab is heard here too, in the same signal, once the other tab
+	# has opened this one: only a press made since it opened switches again.
+	if _input != null and _presses(&"page_prev" if way < 0 else &"page_next") == 0:
+		return
+	want_tab(posmod(INVENTORY_TAB + signi(way), TABS.size()))
+
+
+## A run starts or ends: where it was is forgotten.
+func _on_run_started(_player_count: int) -> void:
+	forget()
+
+
+func _on_run_ended(_victory: bool) -> void:
+	forget()
 
 
 func _refill() -> void:
@@ -629,7 +734,8 @@ func _refill() -> void:
 func _after_focus() -> void:
 	var bag: StringName = focused_bag()
 	var kept: String = Rows.key_of(_rows[_pick]) if bag == _rows_bag and _pick >= 0 and _pick < _rows.size() else ""
-	if bag != _rows_bag:
+	var anew: bool = bag != _rows_bag
+	if anew:
 		_list_alpha = 0.0
 		_rows_bag = bag
 	_rows = Rows.rows(_mirror, bag) if bag != &"" else ([] as Array[Dictionary])
@@ -642,6 +748,9 @@ func _after_focus() -> void:
 	if _in_list and _rows.is_empty():
 		_in_list = false
 	_keep_pick_shown()
+	if anew:
+		# Another bag's list fades in where it is going.
+		_window.snap()
 	_ring_to = _focus_rect()
 	_make_texts()
 	_show_card()
@@ -670,7 +779,7 @@ func _show_card() -> void:
 		var staff: Dictionary = card_data.subject_of_staff(index, int(row["number"]))
 		var hand: int = int(row["hand"])
 		if hand != NONE:
-			_card.show_card(staff, {}, VS_HAND % HAND_NAMES[hand])
+			_card.show_card(staff, {}, VS_HAND % _hand_word(hand))
 			return
 		var compared: int = card_data.default_hand(index, staff)
 		_card.show_card(staff, card_data.against_of(index, staff, compared), card_data.against_words(index, staff, compared))
@@ -681,7 +790,7 @@ func _show_card() -> void:
 		_card.show_card(subject, {}, WORN_CARD)
 		return
 	if int(row["hand"]) != NONE:
-		_card.show_card(subject, {}, ON_STAFF_CARD % HAND_NAMES[int(row["hand"])])
+		_card.show_card(subject, {}, ON_STAFF_CARD % _hand_word(int(row["hand"])))
 		return
 	_card.show_card(subject, card_data.against_of(index, subject, NONE), card_data.against_words(index, subject, NONE))
 
@@ -691,8 +800,20 @@ func _place_card() -> void:
 	var top: float = _list_top + _list_row * float(_list_max) + 4.0
 	_card_clip.position = Vector2(_pane.position.x, top)
 	_card_clip.size = Vector2(_pane.size.x, maxf(0.0, _hints_y - 3.0 - top))
+	_list_clip.position = Vector2(_pane.position.x, _list_top)
+	_list_clip.size = Vector2(_pane.size.x, _list_row * float(_list_max))
+	_list_canvas.position = Vector2.ZERO
+	_list_canvas.size = _list_clip.size
 	_card.position = Vector2.ZERO
 	_card.fit_width(_pane.size.x)
+
+
+## Hand `hand`'s button's name on its seat's device ("RB", "R1", a key...).
+func _hand_word(hand: int) -> String:
+	if _input == null:
+		return HAND_NAMES[hand]
+	var label: String = String(InputGlyphs.glyph(_input.glyph_kind(index), HAND_ACTIONS[hand]).get("label", ""))
+	return label if label != "" else HAND_NAMES[hand]
 
 
 # --- Layout ---------------------------------------------------------------------------------
@@ -795,10 +916,7 @@ func _make_texts() -> void:
 
 func _show_actions() -> void:
 	var entries: Array[Dictionary] = []
-	if _row == TAB_ROW:
-		entries.append(ActionRowScript.entry(&"accept", EQUIPMENT_VERB))
-		entries.append(ActionRowScript.entry(&"back", CLOSE_VERB))
-	elif _in_list:
+	if _in_list:
 		if Rows.can_drop(picked()):
 			entries.append(ActionRowScript.entry(&"alternate", DROP_VERB))
 		entries.append(ActionRowScript.entry(&"back", BACK_VERB))
@@ -830,19 +948,29 @@ func _look_of(kind: StringName, id: StringName) -> Dictionary:
 ## Each shown list row of a thing on a hand marked with that hand's button, at its right. Allocates
 ## nothing (it runs each frame the list fades in).
 func _place_marks() -> void:
-	var shown: int = mini(_rows.size() - _scroll, _list_max) if _open or _shown > 0.0 else 0
+	var drawn: Vector2i = _window.drawn_range() if _open or _shown > 0.0 else Vector2i.ZERO
 	for row in _marks.size():
 		var mark_glyph: ActionGlyphScript = _marks[row]
-		var at: int = _scroll + row
-		var hand: int = int(_rows[at]["hand"]) if row < shown and at < _rows.size() else NONE
+		var at: int = drawn.x + row
+		var hand: int = int(_rows[at]["hand"]) if at < drawn.y and at < _rows.size() else NONE
 		mark_glyph.visible = hand != NONE
 		if hand == NONE:
 			continue
 		if mark_glyph.action() != HAND_ACTIONS[hand]:
 			mark_glyph.show_action(index, HAND_ACTIONS[hand])
-		var rect: Rect2 = list_row_rect(row)
+		var rect: Rect2 = _drawn_row(at)
 		mark_glyph.position = Vector2(rect.end.x - 4.0 - mark_glyph.custom_minimum_size.x, rect.position.y + floorf((rect.size.y - ActionGlyphScript.GLYPH_HEIGHT) * 0.5))
 		mark_glyph.modulate = Color(1.0, 1.0, 1.0, _list_alpha)
+
+
+## Row `at` where it is drawn now, on the list's canvas.
+func _drawn_row(at: int) -> Rect2:
+	return Rect2(0.0, _window.row_y(at, _list_row), _pane.size.x, _list_row)
+
+
+## Where the list is drawn, in rows from its top (eases to the window's top as it scrolls; for tests).
+func list_offset() -> float:
+	return _window.offset()
 
 
 func _notification(what: int) -> void:
@@ -855,6 +983,8 @@ func _notification(what: int) -> void:
 # --- Drawing ----------------------------------------------------------------------------
 
 func _draw() -> void:
+	if _list_canvas != null:
+		_list_canvas.queue_redraw()
 	if not _open and _shown <= 0.0:
 		return
 	var ramp: PackedColorArray = HudArt.player_ramp(index)
@@ -863,7 +993,7 @@ func _draw() -> void:
 	var body_size: int = UiText.size_of(UiText.Role.BODY)
 	var label: float = _label_line
 	var body: float = _body_line
-	var shown: int = mini(_rows.size() - _scroll, _list_max)
+	var shown: int = mini(_rows.size(), _list_max)
 	var fade := Color(1.0, 1.0, 1.0, _list_alpha)
 	# Shapes.
 	HudArt.glass(self, _glass, HudArt.GLASS_MENU, 0, ramp[HudArt.LIGHT])
@@ -874,24 +1004,12 @@ func _draw() -> void:
 		var focused: Rect2 = _bag_rows[_row - 1]
 		draw_rect(focused, ROW_FILL)
 		HudArt.accent_bar(self, focused.position, focused.size.y, HudArt.GOLD, true)
-	for row in shown:
-		var at: int = _scroll + row
-		var rect: Rect2 = list_row_rect(row)
-		if _in_list and at == _pick:
-			draw_rect(rect, ROW_FILL * fade)
-			HudArt.accent_bar(self, rect.position, rect.size.y, HudArt.GOLD * fade, true)
-		draw_rect(_icon_rect(rect), CELL_FILL * fade)
-		if StringName(_rows[at]["kind"]) == ItemKinds.CARD:
-			LevelPips.draw(self, Vector2(rect.position.x + _row_pip_x[at], rect.position.y + floorf((rect.size.y - 3.0) * 0.5)), int(_rows[at]["level"]))
-	HudArt.focus_ring(self, _ring, _ring_strength)
-	# Icons.
-	for row in shown:
-		var at: int = _scroll + row
-		var icon_rect: Rect2 = _icon_rect(list_row_rect(row))
-		if _row_heads[at] != null:
-			StaffHeadScript.draw(self, _row_heads[at], icon_rect, index)
-		elif _row_icons[at] != null:
-			draw_texture_rect(_row_icons[at], icon_rect.grow(-1.0), false, fade)
+	# The scroll cue beside the rows shown, while the bag's list is longer than its window.
+	if shown > 0:
+		_window.draw_cue(self, Rect2(_pane.end.x + 3.0, _list_top, ListWindow.CUE_WIDTH, _list_row * float(shown)))
+	if not _in_list:
+		# In the list the ring is drawn with its rows (`_draw_list`), over them.
+		HudArt.focus_ring(self, _ring, _ring_strength)
 	# Text.
 	draw_string(font, _header_at + Vector2(0.0, font.get_ascent(label_size)), BAGS_HEADER, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_DIM)
 	for at in _bag_rows.size():
@@ -902,17 +1020,48 @@ func _draw() -> void:
 	draw_string(font, _pane.position + Vector2(0.0, font.get_ascent(label_size)), _pane_title, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_DIM)
 	if _rows.is_empty() and focused_bag() != &"":
 		draw_string(font, Vector2(_pane.position.x, _list_top + font.get_ascent(body_size) + 2.0), EMPTY_BAG, HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, HudArt.TEXT_DIM * fade)
-	for row in shown:
-		var at: int = _scroll + row
-		var rect: Rect2 = list_row_rect(row)
-		var baseline: float = rect.position.y + floorf((rect.size.y - body) * 0.5) + font.get_ascent(body_size)
-		draw_string(font, Vector2(rect.position.x + _icon + 8.0, baseline), _row_names[at], HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, HudArt.TEXT * fade)
-		if _row_rights[at] != "":
-			var right_end: float = rect.end.x - 4.0 - (_marks[row].custom_minimum_size.x + 4.0 if int(_rows[at]["hand"]) != NONE else 0.0)
-			var label_base: float = rect.position.y + floorf((rect.size.y - label) * 0.5) + font.get_ascent(label_size)
-			draw_string(font, Vector2(rect.position.x, label_base), _row_rights[at], HORIZONTAL_ALIGNMENT_RIGHT, right_end - rect.position.x, label_size, (HudArt.GOLD if int(_rows[at]["worn"]) > 0 else HudArt.TEXT_MUTED) * fade)
 	if note_text() != "":
 		draw_string(font, Vector2(_pane.position.x, _hints_y + floorf((ActionRowScript.height() - body) * 0.5) + font.get_ascent(body_size)), _note, HORIZONTAL_ALIGNMENT_RIGHT, _pane.size.x, body_size, WARN)
+
+
+## The list's rows on its canvas, each where the window draws it now (gliding as it scrolls; the clip
+## cuts a row partly out): shapes, then icons, then words, faded in as a bag's list comes.
+func _draw_list() -> void:
+	if (not _open and _shown <= 0.0) or _rows.is_empty():
+		return
+	var c: Control = _list_canvas
+	var drawn: Vector2i = _window.drawn_range()
+	var last: int = mini(drawn.y, _rows.size())
+	var font: Font = _font()
+	var label_size: int = UiText.size_of(UiText.Role.LABEL)
+	var body_size: int = UiText.size_of(UiText.Role.BODY)
+	var label: float = _label_line
+	var body: float = _body_line
+	var fade := Color(1.0, 1.0, 1.0, _list_alpha)
+	for at in range(drawn.x, last):
+		var rect: Rect2 = _drawn_row(at)
+		if _in_list and at == _pick:
+			c.draw_rect(rect, ROW_FILL * fade)
+			HudArt.accent_bar(c, rect.position, rect.size.y, HudArt.GOLD * fade, true)
+		c.draw_rect(_icon_rect(rect), CELL_FILL * fade)
+		if StringName(_rows[at]["kind"]) == ItemKinds.CARD:
+			LevelPips.draw(c, Vector2(rect.position.x + _row_pip_x[at], rect.position.y + floorf((rect.size.y - 3.0) * 0.5)), int(_rows[at]["level"]))
+	if _in_list:
+		HudArt.focus_ring(c, Rect2(_ring.position - _list_clip.position, _ring.size), _ring_strength)
+	for at in range(drawn.x, last):
+		var icon_rect: Rect2 = _icon_rect(_drawn_row(at))
+		if _row_heads[at] != null:
+			StaffHeadScript.draw(c, _row_heads[at], icon_rect, index)
+		elif _row_icons[at] != null:
+			c.draw_texture_rect(_row_icons[at], icon_rect.grow(-1.0), false, fade)
+	for at in range(drawn.x, last):
+		var rect: Rect2 = _drawn_row(at)
+		var baseline: float = rect.position.y + floorf((rect.size.y - body) * 0.5) + font.get_ascent(body_size)
+		c.draw_string(font, Vector2(rect.position.x + _icon + 8.0, baseline), _row_names[at], HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, HudArt.TEXT * fade)
+		if _row_rights[at] != "":
+			var right_end: float = rect.end.x - 4.0 - (_marks[at - drawn.x].custom_minimum_size.x + 4.0 if int(_rows[at]["hand"]) != NONE and at - drawn.x < _marks.size() else 0.0)
+			var label_base: float = rect.position.y + floorf((rect.size.y - label) * 0.5) + font.get_ascent(label_size)
+			c.draw_string(font, Vector2(rect.position.x, label_base), _row_rights[at], HORIZONTAL_ALIGNMENT_RIGHT, right_end - rect.position.x, label_size, (HudArt.GOLD if int(_rows[at]["worn"]) > 0 else HudArt.TEXT_MUTED) * fade)
 
 
 func _icon_rect(row: Rect2) -> Rect2:

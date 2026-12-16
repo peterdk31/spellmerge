@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/islet_rise/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/islet_rise/islet_rise.sound.json",
+			"recipe_hash": "sha256:ac459f03b623197fdbecaa531195b3a161d159bda11291ec1fad0aab60ebe7f4",
+			"audio_hash": "sha256:6bc231704e0974f1ca4f3980c0aa38824dc2a0408828fe96ede3d1360e8b6198",
+			"loudness": -16.6,
+			"peak": -8.1
+		},
+		{
+			"path": "audio/sfx/islet_rise/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/islet_rise/islet_rise.sound.json",
+			"recipe_hash": "sha256:ac459f03b623197fdbecaa531195b3a161d159bda11291ec1fad0aab60ebe7f4",
+			"audio_hash": "sha256:e29aba9300ab019770ce61ed171ff24a1dd66b0069754df07824acbbdee90c32",
+			"loudness": -16.5,
+			"peak": -7.6
+		},
+		{
+			"path": "audio/sfx/islet_rise/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/islet_rise/islet_rise.sound.json",
+			"recipe_hash": "sha256:ac459f03b623197fdbecaa531195b3a161d159bda11291ec1fad0aab60ebe7f4",
+			"audio_hash": "sha256:b11a20165b82126b67950137ea1cabf4f395de89d49a8affcc2f822fc9eef1b7",
+			"loudness": -17.9,
+			"peak": -7.0
+		}
+	]
+}

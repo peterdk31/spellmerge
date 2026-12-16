@@ -13,7 +13,10 @@ extends RefCounted
 ## stand in its talking reach (`guide_near_changed`), and its pulses as it enters each
 ## (`awakening_pulsed`), or the level it is at when no pulse was just told (`awakening_level`: 0 as the
 ## hub starts, a restore), and whether the hub's dark is shown (`hub_dark_shown`: until the third
-## pulse; hub awakening HA5). All of that is for the view: talking changes nothing in the game. (The
+## pulse; hub awakening HA5). A prop that keeps a hub place (`PropBase.place`, meta progression MP6:
+## the Runekeeper's) tells each seat whose wizard stands within its place zone (`place_reach` from its
+## feet; the nearest, the first on a tie) that it is there (`place_near_changed`), so the HUD opens
+## that seat's place menu on its A. All of that is for the view: talking changes nothing in the game. (The
 ## lectern of run generation RG7 and its start depth went with the row map, connected biomes CB8: a
 ## biome's run starts in its start room.)
 ## Flow's state (it holds one), counted by Flow each tick and as a wizard joins or leaves.
@@ -41,10 +44,12 @@ const PULSES: Array[StringName] = [&"pulse_1", &"pulse_2", &"pulse_3"]
 const RESTS: Array[StringName] = [&"smoulder", &"stirred", &"roused", &"awake"]
 ## `_guide_sent` before anything was told (no actor has it).
 const UNTOLD: int = -2
+## A seat's place before anything was told (no place has the id).
+const UNTOLD_PLACE: StringName = &"?"
 
 ## Not state: what was last told, only drawn or heard outside the simulation, so a game whose state
 ## a snapshot replaced tells it again (DERIVED).
-const DERIVED: Array[StringName] = [&"_stone_sent", &"_altar_sent", &"_hub_sent", &"_place_sent", &"_place_stands", &"_stone_place_sent", &"_stone_stands", &"_guide_sent", &"_guide_at_sent", &"_lines_sent", &"_near_sent", &"_level_sent", &"_dark_sent"]
+const DERIVED: Array[StringName] = [&"_stone_sent", &"_altar_sent", &"_hub_sent", &"_place_sent", &"_place_stands", &"_stone_place_sent", &"_stone_stands", &"_guide_sent", &"_guide_at_sent", &"_lines_sent", &"_near_sent", &"_level_sent", &"_dark_sent", &"_places_sent", &"_places_at_sent"]
 
 ## The wizards on a stone and in the hub at the last count (none out of the hub).
 var standing: int = 0
@@ -66,6 +71,10 @@ var _near_sent: int = -1
 var _level_sent: int = -1
 ## Whether the hub's dark was last told shown (1), not shown (0) or not told yet (-1).
 var _dark_sent: int = -1
+## By seat: the place its wizard stands at as last told (`place_near_changed`; UNTOLD_PLACE: not yet),
+## and where its hint sits.
+var _places_sent: Array[StringName] = [UNTOLD_PLACE, UNTOLD_PLACE, UNTOLD_PLACE, UNTOLD_PLACE]
+var _places_at_sent: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 
 ## True while every wizard of the hub stands on a stone, and there is one.
@@ -99,7 +108,9 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 	var stones: Array[Node2D] = []
 	var altars: Array[Node2D] = []
 	var guide: Actor = null
+	var keepers: Array[Node2D] = []
 	if in_hub:
+		keepers = contents.with_place()
 		stones = contents.with_role(ROLE_RUN_START)
 		altars = contents.with_role(ROLE_PARTY_ALTAR)
 		var guides: Array[Node2D] = contents.with_role(ROLE_GUIDE)
@@ -148,6 +159,7 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 		_stone_place_sent = stone_place
 		events.start_stone_placed.emit(stone_stands, stone_place)
 	_tell_guide(guide, near_guide, events)
+	_tell_places(party, keepers, events)
 	var lit: bool = is_lit()
 	# Asked whenever a stone is not in the state wanted (a stone stood again, or one that left it
 	# by its own triggers, follows at once); an asleep one only to light.
@@ -163,6 +175,35 @@ func count(in_hub: bool, party: Array[Node2D], contents: RoomContents, events: E
 	if now != _stone_sent:
 		_stone_sent = now
 		events.start_stone_changed.emit(standing, wizards, lit)
+
+
+## Tell each seat what changed of the place its wizard (of `party`) stands at among `keepers` (the props
+## keeping a place, `RoomContents.with_place`; none out of the hub): the nearest whose `place_reach`
+## its feet are within, the first on a tie; `&""` for none or a seat with no wizard.
+func _tell_places(party: Array[Node2D], keepers: Array[Node2D], events: EventsScript) -> void:
+	for seat in SEATS:
+		var place: StringName = &""
+		var at: Vector2 = Vector2.ZERO
+		var wizard: Node2D = null
+		for body: Node2D in party:
+			if is_instance_valid(body):
+				var controller: PlayerScript = PlayerScript.of(body)
+				if controller != null and controller.seat == seat:
+					wizard = body
+					break
+		if wizard != null:
+			var best: float = INF
+			for node: Node2D in keepers:
+				var keeper := node as Actor
+				var far: float = Actor.place_of(wizard).distance_to(Actor.place_of(keeper))
+				if far <= keeper.prop.place_reach and far < best:
+					best = far
+					place = keeper.prop.place
+					at = Actor.place_of(keeper) + Vector2(0.0, keeper.prop.hurt_rect().position.y)
+		if place != _places_sent[seat] or at != _places_at_sent[seat]:
+			_places_sent[seat] = place
+			_places_at_sent[seat] = at
+			events.place_near_changed.emit(seat, place, at)
 
 
 ## Tell what changed of the guide `guide` (null: none, or out of the hub) with `near` the seats in its

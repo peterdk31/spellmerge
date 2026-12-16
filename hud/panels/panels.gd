@@ -204,6 +204,7 @@ const RunedustCountScript := preload("res://hud/widgets/runedust_count.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const MergeMenuScript := preload("res://hud/menus/merge/merge_menu.gd")
+const PlaceMenuScript := preload("res://hud/menus/place/place_menu.gd")
 const EndPanelScript := preload("res://hud/panels/end/end_panel.gd")
 const BossBarScript := preload("res://hud/panels/boss/boss_bar.gd")
 const BossBannerScript := preload("res://hud/panels/boss/boss_banner.gd")
@@ -265,6 +266,8 @@ var _rewards: Array[RewardMenuScript] = []
 ## What every item card shows (the hints' and the reward menus'): the seats' hands, Spells, the registry.
 var _card_data: ItemCardDataScript = null
 var _merges: Array[MergeMenuScript] = []
+## Each seat's menu at a hub place (meta progression MP6: the Runekeeper's boons; `menus/place/`).
+var _places: Array[PlaceMenuScript] = []
 ## Each seat's end panel (run loop RL9), the summary heard last (`run_summary_told`, the view's only;
 ## emptied once shown), whether it waits for the hub to stand, whether the party is in the hub
 ## (`hub_changed`) and whether the departure's cover is wanted (`run_departure_changed`).
@@ -424,6 +427,12 @@ func _ready() -> void:
 		root_control.add_child(merge)
 		_merges.append(merge)
 	for player in PLAYER_COUNT:
+		var place := PlaceMenuScript.new()
+		place.name = "Place%d" % (player + 1)
+		place.index = player
+		root_control.add_child(place)
+		_places.append(place)
+	for player in PLAYER_COUNT:
 		var end := EndPanelScript.new()
 		end.name = "End%d" % (player + 1)
 		end.index = player
@@ -515,6 +524,8 @@ func _ready() -> void:
 		reward.bind(events, ui_focus)
 	for merge in _merges:
 		merge.bind(events, ui_focus)
+	for place in _places:
+		place.bind(events, ui_focus, get_node_or_null(^"/root/Registry"))
 	_pause_menu.builder_options_changed.connect(_on_builder_options_changed)
 	_pause_menu.reload_style_changed.connect(_on_reload_style_changed)
 	# The frame rate readout: over everything, at the bottom middle.
@@ -661,6 +672,8 @@ func _process(delta: float) -> void:
 		reward.step()
 	for merge in _merges:
 		merge.step()
+	for place in _places:
+		place.step()
 	step_ends()
 
 
@@ -679,6 +692,7 @@ func step_corners() -> void:
 			_radials[player].move_quarter(at)
 			_rewards[player].move_room(reward_room(player))
 			_merges[player].move_room(reward_room(player))
+			_places[player].move_room(reward_room(player))
 			_ends[player].move_room(reward_room(player))
 		# Each frame (each returns at once when unchanged): a seat joining makes the whole view a quarter.
 		var room: Rect2 = select_room_in(player, view)
@@ -890,6 +904,13 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 				elif take_now and _item_hints.armory_of(player) != &"":
 					# At an Armory stand in the hub (run loop RL8): A takes its starter build for the next run.
 					events.starter_pick_requested.emit(player, _item_hints.armory_of(player))
+				elif take_now and _item_hints.place_of(player) != &"" and not (start_now and _speech.is_talking()):
+					# At a hub place (meta progression MP6: the Runekeeper): A opens the seat's own menu of
+					# it, which pauses nothing; while the guide's speech box shows a line, a press that is
+					# also `accept` (a pad's A) reads on first, and the pickup key alone still opens it.
+					# Within the place's zone (40 px) A is the menu's; the intro again is the guide's from
+					# farther in its talking reach (64 px).
+					_open_place(player)
 				elif start_now and _altar_seats & (1 << player) != 0:
 					events.online_open_requested.emit(player)
 				elif start_now and _rewards[player].waiting_away() > 0 and _in_room and not _panels[player].is_downed():
@@ -1013,7 +1034,7 @@ func _may_open_map(player: int, had_menu: bool) -> bool:
 ## Whether `player` has a menu open: their builder, their inventory, their large map, or the pause
 ## menu they work.
 func _has_menu(player: int) -> bool:
-	return _map_full.is_open(player) or _radials[player].is_open() or _inventories[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _dev.is_open(player) or _pause_menu.owner_player == player
+	return _map_full.is_open(player) or _radials[player].is_open() or _inventories[player].is_open() or _equipments[player].is_open() or _rewards[player].is_open() or _merges[player].is_open() or _places[player].is_open() or _dev.is_open(player) or _pause_menu.owner_player == player
 
 
 
@@ -1032,6 +1053,19 @@ func _open_merge(player: int) -> void:
 	var merge: MergeMenuScript = _merges[player]
 	merge.room = reward_room(player)
 	merge.open_menu()
+
+
+## Open seat `player`'s menu at the hub place it stands at (meta progression MP6), in the room its
+## reward menu would lie in.
+func _open_place(player: int) -> void:
+	var place: PlaceMenuScript = _places[player]
+	place.room = reward_room(player)
+	place.open_menu()
+
+
+## The place menu of seat `player` (for tests and screenshots).
+func get_place(player: int) -> PlaceMenuScript:
+	return _places[player]
 
 
 ## The merge menu of seat `player` (for tests and screenshots).
@@ -1105,6 +1139,8 @@ func _on_pause_pressed(player: int) -> void:
 		_rewards[player].close_menu()
 	elif _merges[player].is_open():
 		_merges[player].close_menu()
+	elif _places[player].is_open():
+		_places[player].close_menu()
 	elif _dev.is_open(player):
 		_dev.close(player)
 	elif _pause_menu.is_open():
@@ -1270,6 +1306,7 @@ func _on_boss_intro_opened(_actor: int, _boss_name: String, _lore: String, _intr
 		_dev.close(player)
 		_rewards[player].close_menu()
 		_merges[player].close_menu()
+		_places[player].close_menu()
 
 
 ## The red vignette (for tests).
@@ -1312,6 +1349,9 @@ func _covered(player: int, view: Vector2) -> bool:
 		return true
 	var merge: MergeMenuScript = _merges[player]
 	if merge.visible and Rect2(merge.position, merge.size).intersects(at):
+		return true
+	var place: PlaceMenuScript = _places[player]
+	if place.visible and Rect2(place.position, place.size).intersects(at):
 		return true
 	# The Select menu's tabs while open (fading out, the panel shows again under them).
 	var equipment: EquipmentScript = _equipments[player]
@@ -1495,6 +1535,7 @@ func _reset_all() -> void:
 		_equipments[player].close_equipment()
 		_dev.close(player)
 		_merges[player].close_menu()
+		_places[player].close_menu()
 		_panels[player].reset()
 		_refresh(player)
 

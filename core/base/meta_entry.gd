@@ -1,5 +1,5 @@
 class_name MetaEntry
-extends Resource
+extends PlaceRow
 ## One hub entry (docs/milestones/meta-progression.md, "An unlock or an upgrade is one folder"): an
 ## upgrade a save can build, rank by rank, at one place of the hub (a Runekeeper's boon, a tome stat,
 ## an Armory rank). One folder each, `content/meta/<id>/<id>.tres` with its own test, found by the
@@ -10,6 +10,11 @@ extends Resource
 ## `effects`, each applied once per rank built. `problems()` checks it alone; what needs the rest of
 ## the content (its place is known, its deed and needs exist, the needs make no cycle) is the
 ## registry's meta validator's (`Registry.validate_meta`, `MetaValidator`).
+##
+## **A row of its place's menu** (`PlaceRow`, MP6): its `view` says its rank, the next rank's price and
+## why it cannot be built now (built to the top, a need unmet, a deed's alone, too little Runedust);
+## its `apply` builds the next rank, paying its cost from the hub's meta's Runedust. Progression
+## applies it and tells what changed (`meta_built`, `currency_changed`).
 
 ## The places of the first island that offer entries. Every other place is a folk's (its `place`,
 ## content/folk): a new place comes with its folk's folder, never a line here.
@@ -49,6 +54,77 @@ func shown_name() -> String:
 ## The Runedust its rank `rank` (1 for the first) costs; 0 for a free entry or a rank it has not.
 func cost_of(rank: int) -> int:
 	return costs[rank - 1] if rank >= 1 and rank <= costs.size() else 0
+
+
+## As a row (`PlaceRow`): its place, its id, its order.
+func row_place() -> StringName:
+	return place
+
+
+func row_id() -> StringName:
+	return id
+
+
+func row_order() -> int:
+	return order
+
+
+## Why its next rank cannot be built with the hub's meta `meta` now ("" when it can): built to its
+## top, a need unmet, unlocked by a deed alone, or too little Runedust.
+func why_not(meta: RunMeta) -> String:
+	if meta == null:
+		return "No meta"
+	var rank: int = meta.rank_of(id)
+	if rank >= ranks:
+		return "Fully built"
+	for need: StringName in needs:
+		if not holds(meta, need):
+			return "Needs %s" % String(need).capitalize()
+	if costs.is_empty():
+		return "Unlocked by a deed"
+	if meta.runedust < cost_of(rank + 1):
+		return "Not enough Runedust"
+	return ""
+
+
+## What its place's menu shows of it with `meta`: its name and words, its rank of its ranks, the next
+## rank's price (none once fully built), and whether it can be built now.
+func view(meta: RunMeta) -> RowView:
+	var made: RowView = RowView.make(id, shown_name())
+	made.detail = description
+	made.icon = icon
+	made.top_rank = ranks
+	made.rank = meta.rank_of(id) if meta != null else 0
+	made.price = cost_of(made.rank + 1) if made.rank < ranks and not costs.is_empty() else -1
+	made.why_not = why_not(meta)
+	made.enabled = made.why_not == ""
+	made.done = made.rank >= ranks
+	made.short = made.price > 0 and meta != null and meta.runedust < made.price
+	return made
+
+
+## Build its next rank in `meta`, its cost paid from its Runedust: "" when done, else why not (`meta`
+## unchanged). `_arg` is none.
+func apply(meta: RunMeta, _arg: int) -> String:
+	var why: String = why_not(meta)
+	if why != "":
+		return why
+	var rank: int = meta.rank_of(id) + 1
+	if not meta.set_rank(id, rank):
+		return "Cannot be built"
+	meta.set_runedust(meta.runedust - cost_of(rank))
+	return ""
+
+
+## Whether `meta` holds the meta id `need`: built (an entry), or in any of its sets (a deed done, a folk
+## rescued, ...).
+static func holds(meta: RunMeta, need: StringName) -> bool:
+	if meta.rank_of(need) > 0:
+		return true
+	for kind: StringName in RunMeta.SETS:
+		if meta.has(kind, need):
+			return true
+	return false
 
 
 ## Meta content (`MetaContent`): owned whole, it is built to its last rank and held in no set.

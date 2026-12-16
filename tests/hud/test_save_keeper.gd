@@ -169,3 +169,15 @@ func test_the_runedust_balance_is_told_as_it_changes_and_a_slot_is_chosen() -> v
 	check_equal(told, [30, 45] as Array[int], "after the steps: the new balance, read from the save")
 	_bus.currency_changed.emit(&"coins", 5)
 	check_equal(told.size(), 2, "another currency tells nothing")
+
+
+func test_a_boon_built_raises_the_slot_s_rank_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.meta_built.emit(&"full_purse", 2)
+	check_equal(_slots.open(0).meta().rank_of(&"full_purse"), 0, "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	check_equal(_slots.open(0).meta().rank_of(&"full_purse"), 2, "after the steps the rank is the save's (meta progression MP6)")
+	_bus.meta_built.emit(&"full_purse", 1)
+	check_equal(_slots.open(0).meta().rank_of(&"full_purse"), 2, "a rank is never lowered")

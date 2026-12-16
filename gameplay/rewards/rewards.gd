@@ -176,7 +176,7 @@ const PILE_NAME: String = "%d Runedust"
 const PILE_TEXT: String = "Kept for the hub at once, even if the run is lost. Each pile taken makes your next one bigger."
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_said_piles", &"_said_heals", &"_said_shrines"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -199,6 +199,9 @@ var dev_gifts: DevGifts = DevGifts.new()
 ## The piles of Runedust on the floor and those waiting for a lair's clear (dust_piles.gd, meta
 ## progression MP5b).
 var dust: DustPiles = DustPiles.new()
+## The foes' healing drops on the floor (heal_drops.gd, meta progression MP6: the Runekeeper's Mending
+## Drops).
+var heals: HealDrops = HealDrops.new()
 ## The Rune Hollows' shrines, their piles due and the seats' streaks (`rune_shrines.gd`, meta
 ## progression MP5c).
 var shrines: RuneShrines = RuneShrines.new()
@@ -264,6 +267,9 @@ var _said_items: Dictionary = {}
 ## The piles of Runedust this machine's looks were last told lie there (`dust_pile_changed`), as
 ## `_said_coins`.
 var _said_piles: Dictionary = {}
+## The healing drops this machine's looks were last told lie there (`heal_drop_changed`), as
+## `_said_coins`.
+var _said_heals: Dictionary = {}
 ## The shrines said standing (by room), so a restore can say the rest gone.
 var _said_shrines: Dictionary = {}
 ## The reward items (offer numbers) this machine's looks were last told lie there
@@ -323,6 +329,7 @@ func _ready() -> void:
 func begin_run() -> void:
 	_clear_coins()
 	_clear_piles()
+	_clear_heals()
 	_clear_rooms()
 	_unlay_rewards()
 	SimFresh.renew(self)
@@ -385,6 +392,7 @@ func step(delta: float) -> void:
 		else:
 			at += 1
 	_take_piles()
+	_take_heals()
 	_look_at_shelves()
 	_look_at_rewards()
 	_look_at_mergers()
@@ -522,6 +530,12 @@ func rebuild_derived() -> void:
 			events.dust_pile_changed.emit(number, Vector2.ZERO, 0, false)
 	for at in dust.numbers.size():
 		_say_pile(at, true)
+	for number: int in _said_heals.keys():
+		if not heals.numbers.has(number):
+			_said_heals.erase(number)
+			events.heal_drop_changed.emit(number, Vector2.ZERO, false)
+	for at in heals.numbers.size():
+		_say_heal(at, true)
 	for room: int in _said_shrines.keys():
 		if shrines.index_of(room) < 0:
 			_said_shrines.erase(room)
@@ -765,6 +779,7 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 	if room == EventsScript.FIRST_ROOM:
 		_clear_coins()
 		_clear_piles()
+		_clear_heals()
 		# A burst's line not finished in the world before is gone with it (its coins too): an id
 		# reused later never meets a stale entry.
 		_burst_lines.clear()
@@ -989,10 +1004,16 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 		# An add (a boss's waves, boss plan OB13) drops no coins: waves without end would fill coin stacks.
 		return
 	_drop_loot(body, position)
+	_drop_heal(body, position)
 	# Only the coins it came carrying and held all along are shared (the owner, 2026-11-19: everything
 	# is droppable): a coin a player dropped, taken by a possessed foe, is not made into one a player
 	# then, so dropping never makes coins. Those dropped above, as plain coins.
 	var carried: int = body.inventory.carried_kept() if body.inventory != null else 0
+	if carried <= 0:
+		return
+	# The Runekeeper's Rich Dead (MP6): what it carried times the party's `coin_drop_scale` (1: as it
+	# carried, no roll).
+	carried = loot.coins(carried, _party_stat(&"coin_drop_scale"), _key_of(body), _sim())
 	if carried <= 0:
 		return
 	if body.bursting:
@@ -1089,6 +1110,68 @@ func _offer_no_dust() -> void:
 			choices.assign(_offer_view(offer)["choices"])
 			events.reward_rerolled.emit(offer.seat, offer.number, choices)
 		_say_waiting(offer.seat)
+
+
+## The dying foe `body` (no add) drops a healing drop where it fell by the party's `heal_drop` chance
+## (the Runekeeper's Mending Drops, MP6; `Loot.heals`, no roll at 0); a foe with no home room (a
+## placed dummy) none.
+func _drop_heal(body: Actor, position: Vector2) -> void:
+	if body.home_room < 0:
+		return
+	if not loot.heals(_party_stat(&"heal_drop"), _key_of(body), _sim()):
+		return
+	if projectiles != null and projectiles.grid().touches_hole(position, COIN_RADIUS):
+		position = projectiles.grid().nearest_ground(position, COIN_RADIUS)
+	heals.lay(position)
+	_say_heal(heals.numbers.size() - 1, true)
+
+
+## Each healing drop a hurt standing wizard's feet reach (`HealDrops.REACH`) is taken by the first such
+## seat in order, healing it `MetaRules.heal_drop_health` (Combat's `health_gift_requested`); a wizard
+## at full health leaves it lying.
+func _take_heals() -> void:
+	if heals.numbers.is_empty():
+		return
+	var rules: MetaRules = _pool().meta_rules() if _pool() != null else null
+	var amount: float = float(rules.heal_drop_health if rules != null else MetaRules.new().heal_drop_health)
+	var at: int = 0
+	while at < heals.numbers.size():
+		var taker: Actor = _hurt_wizard_at(heals.at[at], HealDrops.REACH)
+		if taker == null:
+			at += 1
+			continue
+		_say_heal(at, false)
+		heals.take(at)
+		events.health_gift_requested.emit(taker.id, amount, 0.0)
+
+
+## The wizard of the first seat (in order) standing, hurt and with its feet within `reach` of `at`;
+## null for none.
+func _hurt_wizard_at(at: Vector2, reach: float) -> Actor:
+	for seat in SEATS:
+		var body: Actor = _wizard_of(seat)
+		if body == null or body.is_down() or body.health == null or body.health.health >= body.health.max_health:
+			continue
+		if body.place().distance_squared_to(at) <= reach * reach:
+			return body
+	return null
+
+
+## Healing drop `at` (its index) said lying or gone.
+func _say_heal(at: int, lying: bool) -> void:
+	var number: int = heals.numbers[at]
+	if lying:
+		_said_heals[number] = true
+	else:
+		_said_heals.erase(number)
+	if events != null:
+		events.heal_drop_changed.emit(number, heals.at[at], lying)
+
+
+func _clear_heals() -> void:
+	for at in heals.numbers.size():
+		_say_heal(at, false)
+	heals.clear()
 
 
 ## A pile of `amount` laid at `where` (over a hole: at the nearest ground) and said.

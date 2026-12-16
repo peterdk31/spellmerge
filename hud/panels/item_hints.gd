@@ -28,6 +28,9 @@ extends Control
 ## build's name, its play word under it, when nothing above is in reach; once that build is the seat's
 ## pick (`starter_picked`) a note says so ("Brawler picked"). `armory_of(player)` is the build A takes
 ## (the panels send `starter_pick_requested`).
+## At a hub place (`place_near_changed`, meta progression MP6: the Runekeeper) the hint says "Visit"
+## and the place's name, when nothing above is in reach (an Armory stand comes first);
+## `place_of(player)` is the place A opens the seat's menu of (the panels open it).
 ## Over a ground item, and a shop's or altar's item to buy, the hint shows the item card (the owner,
 ## 2026-12-07: stats and comparisons before an item is taken; `item_card_data.gd` makes it from the
 ## view and the seat's hands, `card_data`, set by `panels.gd`): a staff compared with the hand it would
@@ -94,6 +97,9 @@ var _needs_key: Array[bool] = [false, false, false, false]
 var _armory: Array[StringName] = [&"", &"", &"", &""]
 var _armory_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _picked: Array[StringName] = [&"", &"", &"", &""]
+## By player: the hub place its wizard stands at (`&""`: none) and where its hint sits.
+var _place: Array[StringName] = [&"", &"", &"", &""]
+var _place_at: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 ## Finds a build's name and play word by its id (the HUD's: the registry's `get_resource`); unset,
 ## the hint shows the id.
 var registry: Node = null
@@ -125,6 +131,7 @@ func bind(events: EventsScript, input: InputManagerScript, spells: SpellsScript)
 		ViewLater.hear(events.altar_reroll_refused, _on_altar_refused)
 		ViewLater.hear(events.armory_near_changed, _on_armory_near_changed)
 		ViewLater.hear(events.starter_picked, _on_starter_picked)
+		ViewLater.hear(events.place_near_changed, _on_place_near_changed)
 
 
 ## The item `player`'s A takes now (shown, and no menu of theirs open), -1 for none.
@@ -219,6 +226,19 @@ func armory_of(player: int) -> StringName:
 	return _armory[player]
 
 
+## The hub place whose menu `player`'s A opens now (shown, nothing else in reach and no menu open),
+## `&""` for none.
+func place_of(player: int) -> StringName:
+	if player < 0 or player >= PLAYER_COUNT or not _hints[player].visible or _hints[player].item() != ItemHintScript.PLACE:
+		return &""
+	return _place[player]
+
+
+## A place's name for people: its id in words ("Runekeeper").
+static func place_name(place: StringName) -> String:
+	return String(place).capitalize()
+
+
 ## Player `player`'s hint (for tests).
 func hint_of(player: int) -> ItemHintScript:
 	return _hints[player]
@@ -232,6 +252,7 @@ func clear() -> void:
 		_reward[player] = -1
 		_merger[player] = false
 		_armory[player] = &""
+		_place[player] = &""
 		_needs_key[player] = false
 		_hand[player] = -1
 		_subjects[player] = {}
@@ -333,6 +354,15 @@ func _on_armory_near_changed(player: int, build: StringName, at: Vector2) -> voi
 		_show(player)
 
 
+func _on_place_near_changed(player: int, place: StringName, at: Vector2) -> void:
+	if player < 0 or player >= PLAYER_COUNT:
+		return
+	_place[player] = place
+	_place_at[player] = at
+	if _ground[player] < 0 and _shelf[player] < 0 and _reward[player] < 0 and not _merger[player]:
+		_show(player)
+
+
 func _on_starter_picked(player: int, build: StringName) -> void:
 	if player < 0 or player >= PLAYER_COUNT:
 		return
@@ -375,6 +405,9 @@ func _show(player: int) -> void:
 	elif _armory[player] != &"":
 		_at[player] = _armory_at[player]
 		_show_armory(player)
+	elif _place[player] != &"":
+		_at[player] = _place_at[player]
+		_hints[player].show_item(player, ItemHintScript.PLACE, {"name": place_name(_place[player])}, ItemHintScript.VISIT)
 	elif _needs_key[player]:
 		_at[player] = _door_at[player]
 		_hints[player].show_note(player, ItemHintScript.NEEDS_KEY)

@@ -115,12 +115,17 @@ func bind(bus: EventsScript, input: InputManagerScript = null) -> void:
 
 
 ## True while seat `player`'s A is the box's: the box is open (any seat's), or the seat stands beside
-## the awake guide. The panels ask it last, after every other use of A (the lit circle, an item, an
+## the awake guide (within a hub place's zone, nearer, A opens the place's menu first, MP6). The panels ask it last, after every other use of A (the lit circle, an item, an
 ## offer, the altar, the Armory's stands).
 func wants_accept(player: int) -> bool:
 	if not enabled or player < 0 or player >= PLAYER_COUNT:
 		return false
 	return _line >= 0 or (_intro_ready() and _near & (1 << player) != 0)
+
+
+## True while the box shows a line (any seat's): A then reads on, before a place's menu opens.
+func is_talking() -> bool:
+	return _line >= 0
 
 
 ## Seat `player` pressed A, the box's (`wants_accept`): the next line, or the intro again.

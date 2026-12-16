@@ -26,6 +26,10 @@ extends RefCounted
 ##   run-loop.md, RL3a: the room's budget is the present players' sum, rounded).
 ## - `loot_lean`: how strongly a dropped card leans toward the party's builds (`LootLean`).
 ## - `loot_luck`: how far a dropped card's tier roll shifts toward the rarer tiers (`LootRules`).
+## - `coin_drop_scale`: what the coins a foe drops are multiplied by (meta progression MP6, the
+##   Runekeeper's Rich Dead; `Loot.coins`: the whole part, and one more by the fraction's chance).
+## - `heal_drop`: the chance a foe drops a small healing drop as it dies (MP6, the Runekeeper's Mending
+##   Drops; 0: none, as before meta progression).
 const ROWS: Dictionary = {
 	&"reward_choices": {"base": 3.0, "low": 1.0, "high": 4.0, "whole": true},
 	&"start_coins": {"base": 0.0, "low": 0.0, "high": 999.0, "whole": true},
@@ -37,6 +41,8 @@ const ROWS: Dictionary = {
 	&"loot_cards": {"base": 1.0, "low": 0.0, "high": 8.0, "whole": false},
 	&"loot_lean": {"base": 2.0, "low": 0.0, "high": 20.0, "whole": false},
 	&"loot_luck": {"base": 0.0, "low": -0.9, "high": 10.0, "whole": false},
+	&"coin_drop_scale": {"base": 1.0, "low": 0.0, "high": 10.0, "whole": false},
+	&"heal_drop": {"base": 0.0, "low": 0.0, "high": 1.0, "whole": false},
 }
 
 

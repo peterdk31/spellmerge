@@ -19,9 +19,10 @@ extends Node
 ##   machine playing a replay, as the stats.
 ## - **The meta progression's changes** (meta progression MP5; docs/milestones/meta-progression.md,
 ##   "One writer: the save keeper"), heard after the steps from Progression: a deed done
-##   (`deed_done`) added to the slot's `[meta]` deeds, and a change of Runedust (`currency_changed`
+##   (`deed_done`) added to the slot's `[meta]` deeds, a hub entry built (`meta_built`, MP6: a boon
+##   bought at its place) raised to its rank, and a change of Runedust (`currency_changed`
 ##   of `&"runedust"`) added to its balance. Always **as a change, never a total**
-##   (`SaveFile.add_meta_id`, `add_runedust`), so nothing written meanwhile is overwritten. Not by a
+##   (`SaveFile.add_meta_id`, `raise_meta_rank`, `add_runedust`), so nothing written meanwhile is overwritten. Not by a
 ##   machine playing a replay, as the stats: an online guest's own save gains nothing (answer 9).
 ## - **The Runedust balance shown** (MP5d, the hub's counter): `runedust()` reads the slot in play's
 ##   balance, and `runedust_told(balance)` says it again whenever a change was written or another slot
@@ -74,6 +75,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.run_summary_told, _on_run_summary_told)
 	ViewLater.hear(events.unlock_gained, _on_unlock_gained)
 	ViewLater.hear(events.deed_done, _on_deed_done)
+	ViewLater.hear(events.meta_built, _on_meta_built)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 
@@ -142,6 +144,12 @@ func _on_unlock_gained(flag: StringName) -> void:
 func _on_deed_done(deed: StringName) -> void:
 	if _writes():
 		slots.open(slot).add_meta_id(SaveMeta.DEEDS, deed)
+
+
+## A hub entry `entry` was built to `rank` (`meta_built`): the slot's rank raised to it (never lowered).
+func _on_meta_built(entry: StringName, rank: int) -> void:
+	if _writes():
+		slots.open(slot).raise_meta_rank(entry, rank)
 
 
 ## The hub's currency `currency` changed by `amount` (`currency_changed`): Runedust's change added to

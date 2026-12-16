@@ -118,7 +118,11 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_stats_ruled` | `run` | `rewards` |
 | `health_gift_requested` | `rewards`, `player` | `combat` |
 | `unlock_gained` | `run` | HUD (the save keeper) |
-| `currency_changed`, `deed_done` | `progression` | HUD (the save keeper) |
+| `currency_changed`, `deed_done`, `meta_built` | `progression` | HUD (the save keeper) |
+| `place_act_requested` | HUD (a command: the place menu) | `progression` |
+| `place_act_done`, `hub_meta_told` | `progression` (view only) | HUD (the place menu) |
+| `place_near_changed` | `flow` (view only) | HUD (the item hints, the place menu) |
+| `heal_drop_changed` | `rewards` | `feel` |
 | `meta_told` | `progression` | HUD (the end panels' meta line) |
 | `dust_taken` | `rewards` | `progression` |
 | `dev_run_marked` | `progression` | `rewards` |

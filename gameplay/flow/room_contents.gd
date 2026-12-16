@@ -162,6 +162,17 @@ func with_role(role: StringName) -> Array[Node2D]:
 	return found
 
 
+## The props standing that keep a hub place (`PropBase.place`, meta progression MP6), in order: each
+## an `Actor` (the caller casts), an engine-typed array as `with_role`'s.
+func with_place() -> Array[Node2D]:
+	var found: Array[Node2D] = []
+	for body in bodies:
+		var actor := body as Actor if body != null and is_instance_valid(body) else null
+		if actor != null and actor.prop != null and actor.prop.place != &"":
+			found.append(actor)
+	return found
+
+
 ## The slot of `body` emptied (it died: a dummy).
 func forget(body: Node) -> void:
 	var at: int = bodies.find(body)

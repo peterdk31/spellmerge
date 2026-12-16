@@ -33,6 +33,17 @@ extends Node
 ## writes the save: the save keeper (hud/panels/save_keeper.gd) hears these after the steps and writes
 ## them as changes, never totals, and never while a replay plays.
 ##
+## **The hub's places** (MP6; docs/milestones/meta-progression.md, "The hub's places"): the one place
+## command (`place_act_requested(seat, place, row, arg)`, any seat's, a guest's online too: answer 10)
+## is applied as it is heard, at its tick's start in seat order: the row is found among the registry's
+## (`PlaceRow.find`), its `apply` acts on a copy of the hub's meta now, and a done act's copy becomes the
+## ledger's (`MetaLedger.take`), held for the next circle run at the step. What it changed is told from
+## the meta before and after, so a row knows no event: each entry built higher `meta_built(id, rank)`
+## and the Runedust spent `currency_changed(&"runedust", -cost)`, for the save keeper; the seat is told
+## `place_act_done` (why not, if refused: the lower seat's first, so a second buying the last rank in
+## the same tick is refused). Never in a run of rooms (its facts counting). The hub's meta is told to
+## the view (`hub_meta_told`, a copy) at a run's first step, after each change and after a restore.
+##
 ## Areas never call each other: Progression knows the run by these events only, and nobody calls it.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -41,7 +52,8 @@ const FramesScript := preload("res://core/sim/frames.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## Not state: the services, and the deeds the content has (`deeds`, by id; read from the registry once).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors", &"deeds"]
+## `_meta_told`: whether the hub's meta was told to the view since the run's start or a restore.
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors", &"deeds", &"_meta_told"]
 ## Kept through a run's start (core/sim/sim_fresh.gd): the dev mark since the hub's landing, which the
 ## run from the circle takes; a run's start event (`STARTS`) ends it.
 const RUN_KEEPS: Array[StringName] = [&"dev_landing"]
@@ -68,6 +80,8 @@ var ledger: MetaLedger = MetaLedger.new()
 var facts: RunFacts = RunFacts.new()
 ## Whether a dev command was applied since the hub's landing (kept through a run's start).
 var dev_landing: bool = false
+## Whether the hub's meta was told to the view (`hub_meta_told`) since the run's start or a restore.
+var _meta_told: bool = false
 
 
 func _ready() -> void:
@@ -96,6 +110,7 @@ func _ready() -> void:
 		events.connect(start, _on_run_start)
 	for command: StringName in DEV_COMMANDS:
 		events.listen(command, _on_dev_command)
+	events.listen(&"place_act_requested", _on_place_act_requested)
 
 
 ## The deeds `from` holds (its `meta` folder's `DeedRule`s), in id order, each checked against the
@@ -122,17 +137,76 @@ func begin_run() -> void:
 	if facts.counting() and _dust_counted() > 0 and events != null:
 		events.meta_told.emit(_dust_counted(), [] as Array[StringName], [] as Array[StringName])
 	SimFresh.renew(self)
+	_meta_told = false
 
 
-## The tick's step: a change of the ledger this tick held for the next run.
+## The tick's step: a change of the ledger this tick held for the next run, and the hub's meta told to
+## the view when it changed or was not told yet.
 func step(_delta: float) -> void:
+	var changed: bool = ledger.due
 	ledger.hold_if_due(frames)
+	if changed or not _meta_told:
+		_tell_meta()
 
 
 ## After a snapshot is restored: the ledger held again if it was changed (the frames service keeps
-## no snapshot of what it holds).
+## no snapshot of what it holds), and the hub's meta told again at the next step.
 func rebuild_derived() -> void:
 	ledger.hold_again(frames)
+	_meta_told = false
+
+
+## The hub's meta now (the run's start's until a change): never null.
+func hub_meta() -> RunMeta:
+	var sim: Sim = Sim.found(self)
+	var now: RunMeta = ledger.now(sim.meta if sim != null else null)
+	return now if now != null else RunMeta.new()
+
+
+func _tell_meta() -> void:
+	_meta_told = true
+	if events != null:
+		events.hub_meta_told.emit(hub_meta().copy())
+
+
+## Seat `player` acts on row `row` of the hub place `place` with `arg` (the one place command): applied
+## now (`act`), the seat told how it went.
+func _on_place_act_requested(player: int, place: StringName, row: StringName, arg: int) -> void:
+	var why: String = act(place, row, arg)
+	if events != null:
+		events.place_act_done.emit(player, place, row, why)
+
+
+## Act on row `row_id` of `place` with `arg`: "" when done (the ledger changed and what changed told),
+## else why not, nothing changed.
+func act(place: StringName, row_id: StringName, arg: int) -> String:
+	if facts.counting():
+		return "Only in the hub"
+	var row: PlaceRow = PlaceRow.find(registry, place, row_id)
+	if row == null:
+		return "Nothing to do here"
+	var before: RunMeta = hub_meta()
+	var after: RunMeta = before.copy()
+	var why: String = row.apply(after, arg)
+	if why != "":
+		return why
+	ledger.take(after)
+	_tell_changes(before, after)
+	return ""
+
+
+## Tell what an act changed from `before` to `after`: each entry built higher (`meta_built`, in id
+## order) and the Runedust's change (`currency_changed`), for the save keeper.
+func _tell_changes(before: RunMeta, after: RunMeta) -> void:
+	if events == null:
+		return
+	var was: Dictionary[StringName, int] = before.built()
+	var now: Dictionary[StringName, int] = after.built()
+	for id: StringName in now:
+		if now[id] > int(was.get(id, 0)):
+			events.meta_built.emit(id, now[id])
+	if after.runedust != before.runedust:
+		events.currency_changed.emit(RUNEDUST, after.runedust - before.runedust)
 
 
 ## A run of rooms begins (Flow) for `players` seats: its facts count from now.

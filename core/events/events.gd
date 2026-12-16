@@ -197,6 +197,22 @@ signal world_shown_requested(player: int)
 ## may send it, a guest's online too (answer 10). Applied at the next tick's start in seat order,
 ## recorded with the tick. Heard by progression (MP5), which finds the row and applies it.
 signal place_act_requested(player: int, place: StringName, row: StringName, arg: int)
+## Sender: progression (meta progression MP6). `player`'s act on the row `row` of the hub place `place`
+## (`place_act_requested`) was applied (`why` empty: done) or refused, and why, plainly ("Not enough
+## Runedust": two seats buying the last rank in one tick, the lower seat's first). In the tick's steps.
+## For the view only. Heard by hud (the seat's place menu says it).
+signal place_act_done(player: int, place: StringName, row: StringName, why: String)
+## Sender: progression (meta progression MP6). The meta the hub plays by now (`meta`: a copy, the
+## ledger's: the run's start's and everything bought since), told at a run's first step, after each
+## change and again after a restore. For the view only, never changed by it. Heard by hud (the place
+## menus make their rows' views from it, `PlaceRow.view`).
+signal hub_meta_told(meta: RunMeta)
+## Sender: flow (meta progression MP6). Seat `player`'s wizard stands within the place zone of a prop
+## that keeps the hub place `place` (`PropBase.place`, within `place_reach` of its feet; `&""`: of
+## none), `at` the top middle of its hurt box in world pixels (where the hint sits). Sent when it
+## changes, and again after a restore. For the view only. Heard by hud (A there opens the seat's place
+## menu).
+signal place_near_changed(player: int, place: StringName, at: Vector2)
 ## Sender: flow (`ScreenWait`). The run's world stands stopped for its screens (`waiting` true, from
 ## the run's start) or goes (false: a seat's machine has drawn it, or the run ended). Sent when it
 ## changes, and again after a snapshot is restored. Heard by hud: the loading screen stays down while
@@ -1121,6 +1137,11 @@ signal unlock_gained(unlock_id: StringName)
 ## total (a pile taken's plus, a payment's minus; MP5b on). Heard by the HUD's save keeper, which adds
 ## it to the slot in play after the steps (never while a replay plays).
 signal currency_changed(currency_id: StringName, amount: int)
+## Sender: progression (meta progression MP6, "The hub's places"). The hub entry `entry_id` (a
+## `MetaEntry`) was built to `rank` at its place (a purchase applied, its Runedust told apart by
+## `currency_changed`). In the tick's steps. Heard by the HUD's save keeper, which raises the slot's
+## rank (never lowers it) after the steps, never while a replay plays.
+signal meta_built(entry_id: StringName, rank: int)
 ## Sender: progression (meta progression MP5, "Deeds"). The run just ended did the deed `deed_id`
 ## (`DeedRule`, content/meta/deeds), one the run's meta had not done; at `run_ended`, never in a dev
 ## run, once a run each. Heard by the HUD's save keeper, which records it in the slot's `[meta]` after
@@ -1149,6 +1170,11 @@ signal dev_run_marked()
 ## snapshot is restored, said again for every pile (and gone for those no longer lying). Heard by feel
 ## (the piles' look).
 signal dust_pile_changed(pile: int, at: Vector2, amount: int, lying: bool)
+## Sender: rewards (meta progression MP6, the Runekeeper's Mending Drops). The healing drop numbered
+## `drop` lies at `at` (`lying`), or is gone from there (taken by a hurt wizard walking over it, or its
+## world went). After a snapshot is restored, said again for every drop (and gone for those no longer
+## lying). Heard by feel (the drops' look).
+signal heal_drop_changed(drop: int, at: Vector2, lying: bool)
 ## Sender: rewards (meta progression MP5c, the Rune Hollow). The rune shrine of the cleared room `room`
 ## stands at `at` (`shown`), `waiting` a bit for each seat whose own pick still lies at it (0: every
 ## pick there taken, a spent shrine), or is gone (`shown` false: its world went). Said again as a pick

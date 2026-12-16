@@ -41,6 +41,7 @@ const RowScript := preload("res://hud/menus/place/row_tile.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const RunedustLook := preload("res://hud/widgets/runedust_look.gd")
 const ListWindowScript := preload("res://hud/widgets/list_window.gd")
+const ScrolledRowsScript := preload("res://hud/widgets/scrolled_rows.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 
 const TITLE_ROLE: UiText.Role = UiText.Role.SUB
@@ -91,21 +92,22 @@ var _events: EventsScript = null
 var _ui_focus: UIFocusScript = null
 ## Finds the place's rows (the HUD's registry; anything with `get_folders` and `get_all`).
 var _registry: Object = null
-## Clips the rows to the window; UIFocus's one control of it.
-var _list: Control = null
+## Clips the rows to the window and moves them with its scroll (`scrolled_rows.gd`); UIFocus's one
+## control of it.
+var _list: ScrolledRowsScript = ScrolledRowsScript.new()
 ## The rows drawn: one more than VISIBLE_ROWS, for a row half in view as the list scrolls. Row `k`
-## shows offered row `_window.drawn_range().x + k`.
+## shows offered row `first_shown() + k`.
 var _rows: Array[RowScript] = []
 var _cursor: Control = null
 var _actions: ActionRowScript = null
 ## Which row has focus and how far the list is scrolled; kept per seat until the run ends.
-var _window: ListWindowScript = ListWindowScript.new()
+var _window: ListWindowScript:
+	get:
+		return _list.window
 ## Per place: the id of the row focused when it last closed there.
 var _remembered: Dictionary = {}
 ## A run began or ended while it was open: it remembers nothing as it closes.
 var _forgotten: bool = false
-## The first offered row its rows show now.
-var _first: int = -1
 var _open: bool = false
 ## The place its seat stands at (`&""`: none), the rows offered there (found as it opens) and the hub's
 ## meta as last told.
@@ -134,17 +136,15 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	visible = false
-	_list = Control.new()
-	_list.name = "List"
-	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_list.clip_contents = true
 	add_child(_list)
+	var built: Array[Control] = []
 	for at in VISIBLE_ROWS + 1:
 		var row := RowScript.new()
 		row.name = "Row%d" % at
 		row.show_view(null)
-		_list.add_child(row)
 		_rows.append(row)
+		built.append(row)
+	_list.setup(built, _fill_row)
 	_cursor = Control.new()
 	_cursor.name = "Rim"
 	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -162,7 +162,7 @@ func _lay_rows() -> void:
 	_list.position = Vector2(EDGE, EDGE + _title_height)
 	_list.size = Vector2(RowScript.WIDTH, _window_height(VISIBLE_ROWS))
 	_cursor.size = Vector2(size.x, _list.position.y + _list.size.y + EDGE)
-	_place_rows()
+	_list.place(_pitch())
 
 
 ## The pitch of a row: its height and the gap under it.
@@ -193,9 +193,7 @@ func _space() -> Rect2:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED and _cursor != null:
 		_lay_rows()
-		_window.set_rows(_window.rows(), _rows_fit())
-		_first = -1
-		_place_rows()
+		_list.refit(_rows_fit(), _pitch())
 		_fill_height()
 		_apply_height()
 		if visible:
@@ -289,9 +287,7 @@ func step() -> void:
 	if _rim_frame < MOVE_FRAMES:
 		_rim_frame += 1
 		_cursor.queue_redraw()
-	if _window.moving():
-		_window.step(FRAME)
-		_place_rows()
+	if _list.step(FRAME, _pitch()):
 		_cursor.queue_redraw()
 		queue_redraw()
 	_actions.step()
@@ -319,7 +315,7 @@ func focused_row() -> int:
 ## The first offered row its rows show now, its list's window and its action row (for tests and
 ## screenshots).
 func first_shown() -> int:
-	return _first
+	return _list.first()
 
 
 func list_window() -> ListWindowScript:
@@ -346,9 +342,7 @@ func move_room(next: Rect2) -> void:
 	room = next
 	if _open:
 		# A quarter of another height: its window refitted, its height stepping to the new one.
-		_window.set_rows(_window.rows(), _rows_fit())
-		_first = -1
-		_place_rows()
+		_list.refit(_rows_fit(), _pitch())
 		_fill_height()
 		_show_actions(true)
 
@@ -393,30 +387,15 @@ func _gather() -> void:
 ## The list's rows and height for the rows shown with the hub's meta now.
 func _fill() -> void:
 	_gather()
-	_window.set_rows(_shown_rows.size(), _rows_fit())
-	_first = -1
-	_place_rows()
+	_list.lay(_shown_rows.size(), _rows_fit(), _pitch())
 	_fill_height()
 	_show_actions(_open and _shown_height > 0.0)
 
 
-## The rows at the list's drawn scroll: each its view of the hub's meta now, at its place, those past
-## the list hidden.
-func _place_rows() -> void:
-	if _rows.is_empty():
-		return
-	var drawn: Vector2i = _window.drawn_range()
-	var pitch: float = _pitch()
-	if drawn.x != _first:
-		_first = drawn.x
-		var offered: Array[PlaceRow] = _shown_rows
-		var meta: RunMeta = _meta if _meta != null else RunMeta.new()
-		for at in _rows.size():
-			var row: int = _first + at
-			_rows[at].show_view(offered[row].view(meta) if row < drawn.y and row < offered.size() else null)
-	for at in _rows.size():
-		_rows[at].position = Vector2(0.0, roundf(_window.row_y(_first + at, pitch)))
-		_rows[at].visible = _first + at < drawn.y
+## Row `row` shows the view of offered row `at` of the hub's meta now (-1: none, past the list's end).
+func _fill_row(row: Control, at: int) -> void:
+	var meta: RunMeta = _meta if _meta != null else RunMeta.new()
+	(row as RowScript).show_view(_shown_rows[at].view(meta) if at >= 0 and at < _shown_rows.size() else null)
 
 
 func _fill_height() -> void:
@@ -487,7 +466,7 @@ func _draw() -> void:
 	var room_for_title: float = maxf(icon_at.x - DUST_GAP - number_width - 4.0 - x, 1.0)
 	draw_string(font, Vector2(x, EDGE + font.get_ascent(title_size)).round(), _title, HORIZONTAL_ALIGNMENT_LEFT, room_for_title, title_size, RED if _title_warns else TITLE)
 	# The scroll cue at the rows' right, and a hairline over the action row.
-	_window.draw_cue(self, Rect2(Vector2(_list.position.x + _list.size.x + CUE_GAP, _list.position.y), Vector2(ListWindowScript.CUE_WIDTH, _list.size.y)))
+	_list.draw_cue(self, CUE_GAP)
 	HudArt.hairline(self, Vector2(EDGE, _actions.position.y - floorf(ACTIONS_GAP * 0.5) - HudArt.A), size.x - EDGE * 2.0, HAIRLINE)
 
 
@@ -529,7 +508,7 @@ func _move(moving: Callable) -> void:
 	# Felt, not heard (`ui_sounds.gd`): UIFocus's one control never moves, so the list says it.
 	if _ui_focus != null:
 		UiHaptics.pulse(_ui_focus.input, index, UiHaptics.POINT)
-	_place_rows()
+	_list.place(_pitch())
 	_slide_rim()
 	queue_redraw()
 
@@ -554,8 +533,8 @@ func _on_hub_meta_told(meta: RunMeta) -> void:
 		var again: int = _find(id)
 		if again >= 0:
 			_window.focus_to(again)
-			_first = -1
-			_place_rows()
+			_list.invalidate()
+			_list.place(_pitch())
 		if _window.focus() != roundi(_rim_to) and _window.focus() >= 0:
 			_slide_rim()
 		if _title == EMPTY_TEXT and not _shown_rows.is_empty():

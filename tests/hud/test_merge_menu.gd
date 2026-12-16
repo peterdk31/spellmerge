@@ -211,3 +211,143 @@ func test_the_ring_eases_in_and_the_rows_follow_the_text_size() -> void:
 	check(frames >= 1, "stepping there, a step a frame (%d)" % frames)
 	check(apart, "its rows apart at Large")
 	check_equal(menu.size.y, normal, "back at Normal")
+
+
+## `count` pairs, each a card of its own (a seat holding many pairs: more than VISIBLE_ROWS).
+func _many(count: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for at in count:
+		out.append({"kind": ItemKinds.CARD, "id": StringName("card%d" % at), "level": 2, "from": 1, "name": "Card %d, level 2" % at, "icon": null, "description": "", "tier": 0, "price": 10, "afford": true})
+	return out
+
+
+func _open_many(seat: int, count: int) -> MergeMenuScript:
+	_at_stone(seat, _many(count))
+	_tap(seat, &"take")
+	_frame()
+	var menu: MergeMenuScript = _hud.get_merge(seat)
+	_settle(menu)
+	return menu
+
+
+## The words of the rows drawn now, in order.
+func _drawn(menu: MergeMenuScript) -> Array[String]:
+	var out: Array[String] = []
+	for row in menu.rows():
+		if row.visible:
+			out.append(row.words())
+	return out
+
+
+## A regression of the owner's audit (2026-12-16): past MOST_ROWS = 6 pairs could not be reached. Now
+## the list scrolls: down reaches the tenth pair, its row drawn, and A asks for it.
+func test_a_long_list_scrolls_to_every_pair() -> void:
+	var menu: MergeMenuScript = _open_many(0, 10)
+	check_equal(_drawn(menu).size(), menu.list_window().visible(), "a window of rows")
+	check(menu.size.y <= _hud.reward_room(0).size.y, "inside its room: %s in %s" % [menu.size, _hud.reward_room(0)])
+	for _at in 9:
+		_tap(0, &"move_down")
+		_frame()
+		_settle(menu)
+	check_equal(menu.focused_row(), 9, "down reaches the tenth pair")
+	check(menu.first_shown() > 0, "the list scrolled")
+	check(_drawn(menu).has("Card 9, level 2"), "the tenth pair's row is drawn")
+	_tap(0, &"accept")
+	_frame()
+	check_equal(_asked, [[0, &"card9", 1]], "A asks for the tenth pair")
+	_tap(0, &"move_down")
+	_frame()
+	check_equal(menu.focused_row(), 0, "a fresh press at the end wraps to the first")
+	check(menu.is_moving(), "the list scrolls back over frames, never in one jump")
+	_settle(menu, 120)
+	check_equal(menu.first_shown(), 0, "back at the top")
+
+
+func test_a_held_press_stops_at_the_end() -> void:
+	var menu: MergeMenuScript = _open_many(0, 10)
+	_input.send_virtual(0, &"move_down", 1.0)
+	for _at in 80:
+		_hud.poll()
+		_focus.poll(0.05)
+	check_equal(menu.focused_row(), 9, "held, it repeats down to the last pair and stops there")
+	_input.send_virtual(0, &"move_down", 0.0)
+	_frame()
+
+
+func test_lt_and_rt_page_by_a_screen() -> void:
+	var menu: MergeMenuScript = _open_many(0, 10)
+	var screen: int = menu.list_window().visible()
+	_tap(0, &"staff_2")
+	_frame()
+	check_equal(menu.focused_row(), screen, "RT: a screen on")
+	var presses: int = 1
+	while menu.focused_row() < 9 and presses < 10:
+		_tap(0, &"staff_2")
+		_frame()
+		presses += 1
+		check(menu.focused_row() == mini(screen * presses, 9), "RT stops at the last first (%d)" % menu.focused_row())
+	_tap(0, &"staff_2")
+	_frame()
+	check_equal(menu.focused_row(), 0, "and from the last goes round to the first")
+	_tap(0, &"staff_4")
+	_frame()
+	check_equal(menu.focused_row(), 9, "LT from the first goes round to the last")
+	_tap(0, &"staff_4")
+	_frame()
+	check_equal(menu.focused_row(), 9 - screen, "LT: a screen back")
+
+
+func test_left_and_right_do_nothing_in_the_list() -> void:
+	var menu: MergeMenuScript = _open_many(0, 4)
+	_tap(0, &"move_right")
+	_frame()
+	_tap(0, &"move_left")
+	_frame()
+	check_equal(menu.focused_row(), 0, "the list hears only up and down")
+
+
+func test_the_action_row_says_merge_and_close_and_page_while_it_scrolls() -> void:
+	var menu: MergeMenuScript = _open(0)
+	check_equal(menu.actions().actions(), [&"accept", &"back"] as Array[StringName], "A and B")
+	check_equal(menu.actions().words(), "Merge", "A merges")
+	check_equal(String(menu.actions().entry_of(&"back").get(&"lead", "")), "Close", "B closes")
+	_tap(0, &"back")
+	_frame()
+	_settle(menu)
+	_frame()
+	menu = _open_many(0, 10)
+	check_equal(menu.actions().actions(), [&"accept", &"back", &"staff_4"] as Array[StringName], "LT and RT page a long list")
+
+
+## The owner, 2026-12-16: menus remember focus per seat until the run ends, by the pair where pairs
+## change.
+func test_it_opens_again_on_the_pair_it_closed_on_until_the_run_ends() -> void:
+	var menu: MergeMenuScript = _open_many(0, 10)
+	for _at in 7:
+		_tap(0, &"move_down")
+		_frame()
+	_tap(0, &"back")
+	_frame()
+	_settle(menu)
+	_frame()
+	menu = _open_many(0, 10)
+	check_equal(menu.focused_row(), 7, "opened again on the pair it closed on")
+	check(_drawn(menu).has("Card 7, level 2"), "in view")
+	_tap(0, &"back")
+	_frame()
+	_settle(menu)
+	_frame()
+	var fewer: Array[Dictionary] = _many(10)
+	fewer.remove_at(2)
+	menu = _hud.get_merge(0)
+	_at_stone(0, fewer)
+	_tap(0, &"take")
+	_frame()
+	check_equal(menu.focused_row(), 6, "a pair before it gone: found again by its card")
+	_tap(0, &"back")
+	_frame()
+	_settle(menu)
+	_frame()
+	_bus.run_ended.emit(true)
+	menu = _open_many(0, 10)
+	check_equal(menu.focused_row(), 0, "the run over: from the first again")

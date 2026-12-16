@@ -162,3 +162,115 @@ func test_four_seats_shop_at_once_and_nothing_pauses() -> void:
 		_tap(seat, &"accept")
 	_frame()
 	check_equal(_asked.size(), 4, "each seat asks in the same frame")
+
+
+## A row at a test place (a place offering more rows than VISIBLE_ROWS).
+class LongRow extends PlaceRow:
+	var at: int = 0
+
+	func row_place() -> StringName:
+		return &"long_place"
+
+	func row_id() -> StringName:
+		return StringName("row%02d" % at)
+
+	func row_order() -> int:
+		return at
+
+
+## A registry of `count` LongRows (anything with `get_folders` and `get_all`).
+class LongRegistry extends RefCounted:
+	var rows: Array = []
+
+	func _init(count: int) -> void:
+		for at in count:
+			var row := LongRow.new()
+			row.at = at
+			rows.append(row)
+
+	func get_folders() -> Array[StringName]:
+		return [&"rows"] as Array[StringName]
+
+	func get_all(_folder: StringName) -> Array:
+		return rows
+
+
+## A place menu of its own for seat 0 over a place with `count` rows, opened.
+func _long_menu(count: int) -> PlaceMenuScript:
+	var menu := PlaceMenuScript.new()
+	menu.index = 0
+	root.add_child(menu)
+	own(menu)
+	menu.bind(_bus, _focus, LongRegistry.new(count))
+	_bus.place_near_changed.emit(0, &"long_place", KEEPER)
+	_told(25)
+	check(menu.open_menu(), "opened")
+	_settle(menu)
+	return menu
+
+
+func _drawn(menu: PlaceMenuScript) -> Array[String]:
+	var out: Array[String] = []
+	for row in menu.rows():
+		if row.visible:
+			out.append(row.words())
+	return out
+
+
+## A regression of the owner's audit (2026-12-16): past MOST_ROWS = 8 rows could not be reached. Now
+## the list scrolls: down reaches the twelfth row, drawn.
+func test_a_long_place_scrolls_to_every_row() -> void:
+	var menu: PlaceMenuScript = _long_menu(12)
+	check_equal(_drawn(menu).size(), menu.list_window().visible(), "a window of rows")
+	for _at in 11:
+		_tap(0, &"move_down")
+		_focus.poll()
+		_settle(menu)
+	check_equal(menu.focused_row(), 11, "down reaches the twelfth row")
+	check(menu.first_shown() > 0, "the list scrolled")
+	check(_drawn(menu).has("Row 11"), "its row is drawn: %s" % [_drawn(menu)])
+	_tap(0, &"move_down")
+	_focus.poll()
+	check_equal(menu.focused_row(), 0, "a fresh press at the end wraps to the first")
+	check_equal(menu.actions().actions(), [&"accept", &"back", &"staff_4"] as Array[StringName], "A, B, and LT and RT for a long list")
+
+
+func test_lt_and_rt_page_a_long_place() -> void:
+	var menu: PlaceMenuScript = _long_menu(12)
+	_tap(0, &"staff_2")
+	_focus.poll()
+	check_equal(menu.focused_row(), menu.list_window().visible(), "RT: a screen on")
+	_tap(0, &"staff_4")
+	_focus.poll()
+	check_equal(menu.focused_row(), 0, "LT: a screen back")
+	_input.send_virtual(0, &"move_down", 1.0)
+	for _at in 80:
+		_focus.poll(0.05)
+	check_equal(menu.focused_row(), 11, "held, it stops at the last")
+	_input.send_virtual(0, &"move_down", 0.0)
+	_focus.poll()
+
+
+## The owner, 2026-12-16: menus remember focus per seat until the run ends, by the row's id at its
+## place.
+func test_it_opens_again_on_the_row_it_closed_on_until_the_run_ends() -> void:
+	var menu: PlaceMenuScript = _long_menu(12)
+	for _at in 9:
+		_tap(0, &"move_down")
+		_focus.poll()
+	menu.close_menu()
+	_settle(menu)
+	check(menu.open_menu(), "opened again")
+	check_equal(menu.focused_row(), 9, "on the row it closed on")
+	check(_drawn(menu).has("Row 09"), "in view")
+	menu.close_menu()
+	_settle(menu)
+	_bus.run_started.emit(1)
+	check(menu.open_menu(), "opened in a new run")
+	check_equal(menu.focused_row(), 0, "from the first again")
+
+
+func test_the_action_row_says_buy_and_close() -> void:
+	var menu: PlaceMenuScript = _open(0)
+	check_equal(menu.actions().actions(), [&"accept", &"back"] as Array[StringName], "A and B; four rows need no paging")
+	check_equal(menu.actions().words(), "Buy", "A buys")

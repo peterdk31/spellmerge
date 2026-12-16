@@ -8,38 +8,61 @@ extends Control
 ##
 ## `hud/panels/panels.gd` opens it for its seat (nodes Root/Place1 to Root/Place4) on the seat's A at the
 ## place (`ItemHints.place_of`); it is that seat's alone and pauses nothing (pillar 2; no-waiting rules
-## 1 and 2), so four players shop at once, each from their own. Up and down move the focus (UIFocus);
-## `accept` on a row sends the one place command `place_act_requested(seat, place, row, 0)` and waits
+## 1 and 2), so four players shop at once, each from their own. `accept` on a row sends the one place command `place_act_requested(seat, place, row, 0)` and waits
 ## for its answer (`place_act_done`) before another, so a double press never buys twice: done, the
 ## title says so ("Bought: Full Purse") and the rows follow the hub's meta as Progression tells it;
 ## refused, the title says why. A row that cannot be acted on now says why in the title and sends
 ## nothing. `back` closes it; it closes by itself when the seat's wizard leaves the place.
 ##
-## It has MOST_ROWS rows, made once; those past the place's rows are hidden (UIFocus skips them).
+## **A list for a gamepad**, as the merge menu's (`merge_menu.gd`; the owner, 2026-12-16): up and down
+## move the focus (UIFocus on its VERTICAL axis), repeating while held, a fresh press at an end wrapping
+## round and a held repeat stopping there; at most VISIBLE_ROWS show at once over a scrolled list
+## (`hud/widgets/list_window.gd`), LT and RT a screen back and on, a slim scroll cue at its right while
+## the list is longer than its window, so every row is reachable. The row focused at each place is
+## remembered per seat, by its id, until the run ends (`run_started`, `run_ended`). UIFocus holds one
+## control of it, the list, and a navigator turns every move into the window's.
+##
 ## Smooth (docs/STYLE.md): it unrolls from its top a step a frame (OPEN_FRAMES steps of its height) as
-## it opens and rolls up as it closes; the gold rim slides from row to row over MOVE_FRAMES frames;
-## everything by whole pixels, one step a drawn frame (`step`, called by `panels.gd` each frame). In
-## the flat look of the merge menu (`merge_menu.gd`): a glass card with the seat's colour along its top
-## and its seat mark, the title in the thin face's sub-title role. Display and intent only: what an act
-## does is Progression's.
+## it opens and rolls up as it closes; the gold rim slides from row to row over MOVE_FRAMES frames and
+## the list scrolls eased; one step a drawn frame (`step`, called by `panels.gd` each frame). Along its
+## bottom, over a hairline, its row of what the buttons do (`hud/widgets/action_row.gd`): A "Buy", B
+## "Close", and LT "Page" RT while the list scrolls. In the flat look of the merge menu: a glass card
+## with the seat's colour along its top and its seat mark, the title in the thin face's sub-title role.
+## Display and intent only: what an act does is Progression's.
 
 const EventsScript := preload("res://core/events/events.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const RowScript := preload("res://hud/menus/place/row_tile.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const RunedustLook := preload("res://hud/widgets/runedust_look.gd")
+const ListWindowScript := preload("res://hud/widgets/list_window.gd")
+const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 
 const TITLE_ROLE: UiText.Role = UiText.Role.SUB
 const BALANCE_ROLE: UiText.Role = UiText.Role.NUMBER
-## The most rows it shows at once (a place offering more shows its first).
-const MOST_ROWS: int = 8
+## The most rows it shows at once; the list scrolls past them.
+const VISIBLE_ROWS: int = 8
 ## The title after a done act (the row's name).
 const DONE_TEXT: String = "Bought: %s"
+## The action row's words, and its buttons: A acts, B closes, LT and RT page the list.
+const ACT_WORD: String = "Buy"
+const CLOSE_WORD: String = "Close"
+const PAGE_WORD: String = "Page"
+const ACT_ACTION: StringName = UIFocusScript.ACTIVATE
+const CLOSE_ACTION: StringName = UIFocusScript.CANCEL
+const PAGE_BACK: StringName = UIFocusScript.JUMP_PREV
+const PAGE_ON: StringName = UIFocusScript.JUMP_NEXT
 const EDGE: float = 5.0
 const TITLE_LEADING: float = 3.0
 const ROW_GAP: float = 2.0
+## The air over the action row along its bottom (its hairline in the middle of it).
+const ACTIONS_GAP: float = 3.0
+## The scroll cue's air from the rows, at their right.
+const CUE_GAP: float = 1.0
 const OPEN_FRAMES: int = 4
 const MOVE_FRAMES: int = 4
+## The seconds of a drawn frame the scroll eases by (its looks step a frame at a time).
+const FRAME: float = 1.0 / 60.0
 const MARK_AT: Vector2 = Vector2(3.0, 4.0)
 const MARK_GAP: float = 4.0
 ## Runedust's icon at the title's right, and the air between it and the number.
@@ -50,6 +73,7 @@ const BELOW_MIDDLE: float = 0.08
 const TITLE: Color = HudArt.TEXT
 const GOLD: Color = HudArt.GOLD
 const RED: Color = Color("#e0592f")
+const HAIRLINE: Color = HudArt.EDGE_SIDE
 
 ## The seat it belongs to (0-3), set before it enters the tree.
 var index: int = 0
@@ -60,8 +84,19 @@ var _events: EventsScript = null
 var _ui_focus: UIFocusScript = null
 ## Finds the place's rows (the HUD's registry; anything with `get_folders` and `get_all`).
 var _registry: Object = null
+## Clips the rows to the window; UIFocus's one control of it.
+var _list: Control = null
+## The rows drawn: one more than VISIBLE_ROWS, for a row half in view as the list scrolls. Row `k`
+## shows offered row `_window.drawn_range().x + k`.
 var _rows: Array[RowScript] = []
 var _cursor: Control = null
+var _actions: ActionRowScript = null
+## Which row has focus and how far the list is scrolled; kept per seat until the run ends.
+var _window: ListWindowScript = ListWindowScript.new()
+## Per place: the id of the row focused when it last closed there.
+var _remembered: Dictionary = {}
+## The first offered row its rows show now.
+var _first: int = -1
 var _open: bool = false
 ## The place its seat stands at (`&""`: none), the rows offered there (found as it opens) and the hub's
 ## meta as last told.
@@ -71,13 +106,13 @@ var _offered_at: StringName = &""
 var _meta: RunMeta = null
 var _title: String = ""
 var _title_warns: bool = false
-var _focused: int = -1
 ## An act sent and not yet answered: A waits.
 var _pending: bool = false
 var _full_height: float = 0.0
 var _shown_height: float = 0.0
-var _rim_from: Rect2 = Rect2()
-var _rim_to: Rect2 = Rect2()
+## The rim's slide, in rows of the list: from, to and the frames taken of MOVE_FRAMES.
+var _rim_from: float = 0.0
+var _rim_to: float = 0.0
 var _rim_frame: int = MOVE_FRAMES
 var _ring: float = 0.0
 var _title_height: float = 0.0
@@ -87,39 +122,71 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	visible = false
-	for at in MOST_ROWS:
+	_list = Control.new()
+	_list.name = "List"
+	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list.clip_contents = true
+	add_child(_list)
+	for at in VISIBLE_ROWS + 1:
 		var row := RowScript.new()
 		row.name = "Row%d" % at
 		row.show_view(null)
-		add_child(row)
+		_list.add_child(row)
 		_rows.append(row)
 	_cursor = Control.new()
 	_cursor.name = "Rim"
 	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cursor.draw.connect(_draw_rim)
 	add_child(_cursor)
+	_actions = ActionRowScript.new()
+	_actions.name = "Actions"
+	add_child(_actions)
 	size = Vector2(RowScript.WIDTH + EDGE * 2.0, 0.0)
 	_lay_rows()
 
 
 func _lay_rows() -> void:
 	_title_height = ceilf(UiText.font().get_height(UiText.size_of(TITLE_ROLE))) + TITLE_LEADING
-	var pitch: float = RowScript.row_height() + ROW_GAP
-	for at in _rows.size():
-		_rows[at].position = Vector2(EDGE, EDGE + _title_height + float(at) * pitch)
-	_cursor.size = Vector2(size.x, EDGE * 2.0 + _title_height + float(MOST_ROWS) * pitch)
+	_list.position = Vector2(EDGE, EDGE + _title_height)
+	_list.size = Vector2(RowScript.WIDTH, _window_height(VISIBLE_ROWS))
+	_cursor.size = Vector2(size.x, _list.position.y + _list.size.y + EDGE)
+	_place_rows()
+
+
+## The pitch of a row: its height and the gap under it.
+static func _pitch() -> float:
+	return RowScript.row_height() + ROW_GAP
+
+
+## The height of a window `shown` rows high.
+static func _window_height(shown: int) -> float:
+	return maxf(float(shown) * _pitch() - ROW_GAP, 0.0)
+
+
+## How many rows its window shows: VISIBLE_ROWS, or as many as fit its room with its title and its
+## action row (a seat's quarter of the view is low), at least one.
+func _rows_fit() -> int:
+	var chrome: float = _list.position.y + _actions_room() + EDGE
+	var fit: int = floori((_space().size.y - chrome + ROW_GAP) / _pitch())
+	return clampi(fit, 1, VISIBLE_ROWS)
+
+
+## The room it lies in: its seat's (`room`), else the view's.
+func _space() -> Rect2:
+	if room.has_area():
+		return room
+	return Rect2(Vector2.ZERO, PictureGrid.layout_of(get_viewport() if is_inside_tree() else null))
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED and _cursor != null:
 		_lay_rows()
+		_window.set_rows(_window.rows(), _rows_fit())
+		_first = -1
+		_place_rows()
 		_fill_height()
 		if visible:
 			_place_in_room()
-		if _focused >= 0:
-			_rim_to = _row_rect(_focused)
-			_rim_from = _rim_to
-			_rim_frame = MOVE_FRAMES
 		queue_redraw()
 		_cursor.queue_redraw()
 
@@ -130,15 +197,18 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, registry: Object) -> vo
 	_events = events
 	_ui_focus = ui_focus
 	_registry = registry
+	_actions.bind(ui_focus.input if ui_focus != null else null)
 	if _events != null:
 		ViewLater.hear(_events.place_near_changed, _on_place_near_changed)
 		ViewLater.hear(_events.hub_meta_told, _on_hub_meta_told)
 		ViewLater.hear(_events.place_act_done, _on_place_act_done)
+		ViewLater.hear(_events.run_started, _on_run_started)
+		ViewLater.hear(_events.run_ended, _on_run_ended)
 	if _ui_focus != null:
 		_ui_focus.closed.connect(_on_closed)
 		_ui_focus.activated.connect(_on_activated)
 		_ui_focus.cancelled.connect(_on_cancelled)
-		_ui_focus.focus_changed.connect(_on_focus_changed)
+		_ui_focus.jumped.connect(_on_jumped)
 
 
 func is_open() -> bool:
@@ -150,27 +220,29 @@ func can_open() -> bool:
 	return _place != &"" and not _rows_of(_place).is_empty()
 
 
-## Open it for its seat (closing any other panel of theirs), centred in `room`. False with no place or
-## no rows, already open, or the seat has no device.
+## Open it for its seat (closing any other panel of theirs), centred in `room`, on the row focused
+## when it last closed at this place (else the first). False with no place or no rows, already open,
+## or the seat has no device.
 func open_menu() -> bool:
 	if _open or _ui_focus == null or not can_open():
 		return false
 	_ui_focus.close(index)
-	_fill()
 	visible = true
-	var controls: Array[Control] = []
-	for row: RowScript in _rows:
-		controls.append(row)
-	if not _ui_focus.open(index, controls):
+	var controls: Array[Control] = [_list]
+	if not _ui_focus.open(index, controls, UIFocusScript.Axis.VERTICAL):
 		visible = false
 		return false
+	_ui_focus.set_navigator(index, _navigate)
 	_open = true
 	_pending = false
 	_say(_place_name(), false)
 	_shown_height = 0.0
+	_window.set_rows(_rows_of(_place).size(), _rows_fit())
+	_window.focus_to(maxi(_find(StringName(_remembered.get(_place, &""))), 0))
+	_window.snap()
+	_fill()
 	_place_in_room()
-	_focused = maxi(_ui_focus.focus_index(index), 0)
-	_rim_to = _row_rect(_focused)
+	_rim_to = float(_window.focus())
 	_rim_from = _rim_to
 	_rim_frame = MOVE_FRAMES
 	_ring = 0.0
@@ -203,14 +275,21 @@ func step() -> void:
 	if _rim_frame < MOVE_FRAMES:
 		_rim_frame += 1
 		_cursor.queue_redraw()
+	if _window.moving():
+		_window.step(FRAME)
+		_place_rows()
+		_cursor.queue_redraw()
+		queue_redraw()
+	_actions.step()
 
 
 ## True while any of its looks is still changing (for tests and screenshots).
 func is_moving() -> bool:
-	return visible and (_shown_height != (_full_height if _open else 0.0) or _rim_frame < MOVE_FRAMES or _ring != (1.0 if _open else 0.0))
+	return visible and (_shown_height != (_full_height if _open else 0.0) or _rim_frame < MOVE_FRAMES or _ring != (1.0 if _open else 0.0) or _window.moving() or _actions.is_moving())
 
 
-## Its rows (for tests and screenshots), the title shown, the row focused (-1: none) and the place.
+## Its rows drawn (for tests and screenshots), the title shown, the row focused (-1: none) and the
+## place.
 func rows() -> Array[RowScript]:
 	return _rows.duplicate()
 
@@ -220,7 +299,21 @@ func title_text() -> String:
 
 
 func focused_row() -> int:
-	return _focused
+	return _window.focus() if _open else -1
+
+
+## The first offered row its rows show now, its list's window and its action row (for tests and
+## screenshots).
+func first_shown() -> int:
+	return _first
+
+
+func list_window() -> ListWindowScript:
+	return _window
+
+
+func actions() -> ActionRowScript:
+	return _actions
 
 
 func place() -> StringName:
@@ -251,25 +344,64 @@ func _place_name() -> String:
 	return String(_place).capitalize()
 
 
-## Each row its view of the hub's meta now (the first MOST_ROWS), the rest hidden.
-func _fill() -> void:
+## Where the row `id` is among the place's rows (-1: not there).
+func _find(id: StringName) -> int:
 	var offered: Array[PlaceRow] = _rows_of(_place)
-	var meta: RunMeta = _meta if _meta != null else RunMeta.new()
-	for at in MOST_ROWS:
-		_rows[at].show_view(offered[at].view(meta) if at < offered.size() else null)
+	for at in offered.size():
+		if offered[at].row_id() == id:
+			return at
+	return -1
+
+
+## The list's rows and height for the place's rows and the hub's meta now.
+func _fill() -> void:
+	_window.set_rows(_rows_of(_place).size(), _rows_fit())
+	_first = -1
+	_place_rows()
 	_fill_height()
+	_show_actions(_open and _shown_height > 0.0)
+
+
+## The rows at the list's drawn scroll: each its view of the hub's meta now, at its place, those past
+## the list hidden.
+func _place_rows() -> void:
+	if _rows.is_empty():
+		return
+	var drawn: Vector2i = _window.drawn_range()
+	var pitch: float = _pitch()
+	if drawn.x != _first:
+		_first = drawn.x
+		var offered: Array[PlaceRow] = _rows_of(_place)
+		var meta: RunMeta = _meta if _meta != null else RunMeta.new()
+		for at in _rows.size():
+			var row: int = _first + at
+			_rows[at].show_view(offered[row].view(meta) if row < drawn.y and row < offered.size() else null)
+	for at in _rows.size():
+		_rows[at].position = Vector2(0.0, roundf(_window.row_y(_first + at, pitch)))
+		_rows[at].visible = _first + at < drawn.y
 
 
 func _fill_height() -> void:
-	var shown: int = mini(_rows_of(_place).size(), MOST_ROWS)
-	_full_height = EDGE * 2.0 + _title_height + float(shown) * (RowScript.row_height() + ROW_GAP) - ROW_GAP
+	var shown: int = mini(_rows_of(_place).size(), _window.visible())
+	_full_height = _list.position.y + _window_height(shown) + _actions_room() + EDGE
+
+
+## The room the action row takes along its bottom, its gap over it included.
+static func _actions_room() -> float:
+	return ACTIONS_GAP + ActionRowScript.height()
+
+
+## The action row: A acts, B closes, and LT and RT page while the list is longer than its window.
+func _show_actions(fade: bool) -> void:
+	var entries: Array[Dictionary] = [ActionRowScript.entry(ACT_ACTION, ACT_WORD), ActionRowScript.entry(CLOSE_ACTION, CLOSE_WORD)]
+	if _window.scrolls():
+		entries.append(ActionRowScript.entry(PAGE_BACK, PAGE_WORD, ActionRowScript.Icon.NONE, PAGE_ON))
+	_actions.show_entries(index, entries, fade)
 
 
 ## Put it in its room's lower part, kept inside it (the place and its keeper stay in sight over it).
 func _place_in_room() -> void:
-	var space: Rect2 = room
-	if not space.has_area():
-		space = Rect2(Vector2.ZERO, PictureGrid.layout_of(get_viewport() if is_inside_tree() else null))
+	var space: Rect2 = _space()
 	var whole := Vector2(size.x, _full_height)
 	var at: Vector2 = Vector2(space.get_center().x - whole.x * 0.5, space.get_center().y + space.size.y * BELOW_MIDDLE).round()
 	position = at.min(space.end - whole).max(space.position)
@@ -277,18 +409,19 @@ func _place_in_room() -> void:
 
 func _apply_height() -> void:
 	size = Vector2(size.x, roundf(_shown_height))
+	_list.size = Vector2(RowScript.WIDTH, _window_height(mini(_rows_of(_place).size(), _window.visible())))
+	_actions.position = Vector2(EDGE, _list.position.y + _list.size.y + ACTIONS_GAP)
 	queue_redraw()
 
 
-func _row_rect(at: int) -> Rect2:
-	if at < 0 or at >= _rows.size():
-		return Rect2()
-	return Rect2(_rows[at].position, Vector2(RowScript.WIDTH, RowScript.row_height()))
-
-
+## The rim where it is drawn now: at the row it slides along (in rows of the list, at the drawn
+## scroll), kept on the window.
 func _rim_now() -> Rect2:
 	var t: float = float(_rim_frame) / float(MOVE_FRAMES)
-	return Rect2(_rim_from.position.lerp(_rim_to.position, t).round(), _rim_from.size.lerp(_rim_to.size, t).round())
+	var row: float = lerpf(_rim_from, _rim_to, t)
+	var height: float = RowScript.row_height()
+	var y: float = clampf((row - _window.offset()) * _pitch(), 0.0, maxf(_list.size.y - height, 0.0))
+	return Rect2(Vector2(_list.position.x, roundf(_list.position.y + y)), Vector2(RowScript.WIDTH, height))
 
 
 func _say(words: String, warns: bool) -> void:
@@ -314,22 +447,52 @@ func _draw() -> void:
 	var x: float = MARK_AT.x + HudArt.MARK_ARM + HudArt.PIP_GAP + HudArt.PIP_STEP * float(seat) + HudArt.PIP + MARK_GAP
 	var room_for_title: float = maxf(icon_at.x - DUST_GAP - number_width - 4.0 - x, 1.0)
 	draw_string(font, Vector2(x, EDGE + font.get_ascent(title_size)).round(), _title, HORIZONTAL_ALIGNMENT_LEFT, room_for_title, title_size, RED if _title_warns else TITLE)
+	# The scroll cue at the rows' right, and a hairline over the action row.
+	_window.draw_cue(self, Rect2(Vector2(_list.position.x + _list.size.x + CUE_GAP, _list.position.y), Vector2(ListWindowScript.CUE_WIDTH, _list.size.y)))
+	HudArt.hairline(self, Vector2(EDGE, _actions.position.y - floorf(ACTIONS_GAP * 0.5) - HudArt.A), size.x - EDGE * 2.0, HAIRLINE)
 
 
 func _draw_rim() -> void:
-	if _focused < 0:
+	if _window.focus() < 0:
 		return
 	HudArt.focus_ring(_cursor, _rim_now(), _ring)
 
 
-func _focus_on(at: int) -> void:
-	if at == _focused or at < 0:
-		return
-	_rim_from = _rim_now() if _focused >= 0 else _row_rect(at)
-	_rim_to = _row_rect(at)
-	_rim_frame = 0 if _focused >= 0 else MOVE_FRAMES
-	_focused = at
+## The rim slides from where it is drawn to the row focused now.
+func _slide_rim() -> void:
+	var t: float = float(_rim_frame) / float(MOVE_FRAMES)
+	_rim_from = lerpf(_rim_from, _rim_to, t)
+	_rim_to = float(_window.focus())
+	_rim_frame = 0
 	_cursor.queue_redraw()
+
+
+## UIFocus's move, made the list's: a step up or down (wrapping round only on a fresh press). Answers
+## the list, UIFocus's one control, so no move goes anywhere else.
+func _navigate(_from: Control, direction: Vector2i) -> Control:
+	if _open and direction.y != 0:
+		_move(func() -> void: _window.step_by(direction.y, not _ui_focus.is_repeating(index)))
+	return _list
+
+
+## LT and RT: a screen back or on (a press is always fresh, so it wraps round at an end).
+func _on_jumped(player: int, way: int) -> void:
+	if player == index and _open:
+		_move(func() -> void: _window.page(way, true))
+
+
+## Move the window's focus by `moving`; the rows and the rim follow, and the move is felt.
+func _move(moving: Callable) -> void:
+	var was: int = _window.focus()
+	moving.call()
+	if _window.focus() == was:
+		return
+	# Felt, not heard (`ui_sounds.gd`): UIFocus's one control never moves, so the list says it.
+	if _ui_focus != null:
+		UiHaptics.pulse(_ui_focus.input, index, UiHaptics.POINT)
+	_place_rows()
+	_slide_rim()
+	queue_redraw()
 
 
 func _on_place_near_changed(player: int, place: StringName, _at: Vector2) -> void:
@@ -358,31 +521,45 @@ func _on_place_act_done(player: int, _place_id: StringName, row: StringName, why
 		_say(why, true)
 		return
 	var name_now: String = String(row).capitalize()
-	for tile: RowScript in _rows:
-		if tile.view != null and tile.view.id == row:
-			name_now = tile.words()
+	var at: int = _find(row)
+	if at >= 0:
+		name_now = _rows_of(_place)[at].view(_meta if _meta != null else RunMeta.new()).title
 	_say(DONE_TEXT % name_now, false)
+
+
+## A run's start or end: the rows it remembers are forgotten (the owner, 2026-12-16).
+func _on_run_started(_players: int) -> void:
+	_forget()
+
+
+func _on_run_ended(_victory: bool) -> void:
+	_forget()
+
+
+func _forget() -> void:
+	_remembered.clear()
+	_window.forget()
 
 
 func _on_closed(player: int) -> void:
 	if player != index or not _open:
 		return
 	_open = false
+	var offered: Array[PlaceRow] = _rows_of(_place)
+	var at: int = _window.focus()
+	if at >= 0 and at < offered.size():
+		_remembered[_offered_at] = offered[at].row_id()
 	_cursor.queue_redraw()
 
 
-func _on_focus_changed(player: int, control: Control) -> void:
-	if player == index and _open:
-		_focus_on(_rows.find(control as RowScript))
-
-
 func _on_activated(player: int, control: Control) -> void:
-	if player != index or not _open or _pending:
+	if player != index or not _open or _pending or control != _list:
 		return
-	var at: int = _rows.find(control as RowScript)
-	if at < 0 or _rows[at].view == null:
+	var at: int = _window.focus()
+	var offered: Array[PlaceRow] = _rows_of(_place)
+	if at < 0 or at >= offered.size():
 		return
-	var view: RowView = _rows[at].view
+	var view: RowView = offered[at].view(_meta if _meta != null else RunMeta.new())
 	if not view.enabled:
 		# Nothing is sent: the title says why.
 		UiSounds.send(_events, UiSounds.DENY)

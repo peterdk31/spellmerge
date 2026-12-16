@@ -151,6 +151,8 @@ var sim: Sim = Sim.new()
 var events: EventsScript = null
 var frames: FramesScript = null
 var actors: ActorsScript = null
+## The content a run's meta names (the Registry autoload; `Sim.meta_content`, meta progression MP3b).
+var registry: Node = null
 
 ## The areas joined, by name, in the order they joined.
 var _areas: Dictionary[StringName, SimArea] = {}
@@ -279,6 +281,10 @@ func _ready() -> void:
 		frames.settle_tick = settle
 	if actors == null:
 		actors = get_node_or_null(^"/root/Actors") as ActorsScript
+	if registry == null:
+		registry = get_node_or_null(^"/root/Registry")
+	# Where the sim finds what its meta names, also for a restore before any run's start.
+	sim.meta_content = registry
 	if events != null:
 		events.listen(&"shot_cap_requested", _on_shot_cap_requested)
 		events.listen(&"hit_stop_requested", _on_hit_stop_requested)
@@ -1034,7 +1040,8 @@ func _show_stop() -> void:
 
 ## A run starts (Flow, once the last run's world is gone and before the new one is made;
 ## online-ready N3b): the clock counts from 0 again, the run takes its seed, rules, unlocks and meta
-## (the frames service's: a replay's while one records or plays, else random and this machine's), every area
+## (the frames service's: a replay's while one records or plays, else random and this machine's), the
+## meta's ruling is worked out (`Sim.meta_ruling`, meta progression MP3b), every area
 ## takes the rules, then a fresh game's state (its `begin_run`, core/sim/sim_fresh.gd) in
 ## RUN_ORDER, and the actor table last. So a run plays the same whatever ran before it in this
 ## game, and a replay recorded in any run plays the same in any other.
@@ -1055,6 +1062,10 @@ func begin_run() -> void:
 		sim.rules = SessionRules.machine().copy()
 		sim.unlocks = RunUnlocks.new()
 		sim.meta = RunMeta.everything()
+	# What the meta rules for the run (`Sim.meta_ruling`, derived): before any area's start, which
+	# takes its section.
+	sim.meta_content = registry
+	sim.rule_meta()
 	_hand_rules()
 	for name in RUN_ORDER:
 		var joined: SimArea = area(name)

@@ -424,6 +424,41 @@ func test_starting_coins_come_once_a_run() -> void:
 	check_equal(_rewards.coins_of(0), 12, "the run's starting coins, once")
 
 
+## Meta progression MP3b: the meta's stat changes (the run's ruling's `stats` section, `StatEffect`s)
+## are taken as a run of rooms begins, before the run's own changes, which add to them.
+func test_the_meta_s_stat_changes_come_first() -> void:
+	var ruling := MetaRuling.new()
+	var purse := StatEffect.new()
+	purse.change = StatChange.make(&"start_coins", 15.0)
+	MetaEffects.apply_all([purse] as Array[MetaEffect], 2, ruling)
+	_rewards.sim.meta_ruling = ruling
+	_rewards.begin_run()
+	_world.bus.run_stats_ruled.emit([StatChange.make(&"start_coins", 12.0)] as Array[StatChange])
+	check_equal(int(_rewards.stat_of(0, &"start_coins")), 42, "the meta's two ranks, then the run's own on top")
+	_wizard(0)
+	_tick()
+	check_equal(_rewards.coins_of(0), 42, "a wizard's starting coins")
+	_rewards.sim.meta_ruling = MetaRuling.new()
+	_rewards.begin_run()
+	check_equal(int(_rewards.stat_of(0, &"start_coins")), 0, "a run with no meta: none")
+
+
+## Boons are a run's (the orchestrator, 2026-12-16): the hub (a start with no run of rooms, so no
+## `run_stats_ruled`) never has the meta's stat changes, so no Full Purse coins there.
+func test_the_hub_has_no_meta_stats() -> void:
+	var ruling := MetaRuling.new()
+	var purse := StatEffect.new()
+	purse.change = StatChange.make(&"start_coins", 15.0)
+	MetaEffects.apply_all([purse] as Array[MetaEffect], 3, ruling)
+	_rewards.sim.meta_ruling = ruling
+	_rewards.begin_run()
+	check_equal(int(_rewards.stat_of(0, &"start_coins")), 0, "the hub's start: none of the meta's")
+	_wizard(0)
+	_tick()
+	_tick()
+	check_equal(_rewards.coins_of(0), 0, "a hub wizard gets no Full Purse coins")
+
+
 func test_a_new_world_clears_the_coins_and_a_run_start_everything() -> void:
 	_wizard(0)
 	_tick()

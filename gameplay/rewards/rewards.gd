@@ -70,8 +70,10 @@ extends Node
 ##   own feet are in it draws DRAW_RATE health a second from it until they are whole or it runs dry
 ##   (`fountain_changed`). The pool counts what was asked of Combat (`health_gift_requested`), which
 ##   heals it as asked.
-## - **Run stats** (`RunStats`): the run's own changes come with `run_stats_ruled` (the Run area's,
-##   as a run of rooms begins); a player's are those, then their relics' (those its
+## - **Run stats** (`RunStats`): as a run of rooms begins (`run_stats_ruled`, the Run area's), the
+##   meta's changes (meta progression MP3b: `StatEffect`s, the `stats` section of the run's ruling,
+##   `Sim.meta_ruling`; a run's alone, never the hub's: the orchestrator, 2026-12-16), then the run's
+##   own; a player's are those, then their relics' (those its
 ##   wizard wears, `RelicBase`: a relic carried and not worn does nothing). Read by name: `stat_of`. Each seat's are told to the view
 ##   (`run_stats_told`) as they may change and after a restore (a relic taken will tell them
 ##   when relics come, M3).
@@ -190,7 +192,8 @@ var dev_gifts: DevGifts = DevGifts.new()
 ## The seats whose first chest held its sigil or who took a sigil, a bit each (RL3b: the first chest
 ## of a seat that has taken none rolls one choice from the sigil lines only).
 var _sigil_given: int = 0
-## The run's own changes of the run stats (`run_stats_ruled`), in order.
+## The run's changes of the run stats, in order: the meta's (`StatsSection`), then the run's own
+## (`run_stats_ruled`).
 var _run_changes: Array[StatChange] = []
 ## The offers not yet picked, in the order rolled (numbers rising), every seat's.
 var _offers: Array[RewardOffer] = []
@@ -1125,9 +1128,15 @@ func _key_of(body: Actor) -> int:
 	return actors.key_of(body.id) if actors != null and body.id != ActorsScript.NONE else 0
 
 
-## The run's own changes of the run stats (the Run area's, as a run of rooms begins).
+## The meta's changes of the run stats (the run's ruling's `stats` section, worked out at its start):
+## a copy. Taken only as a run of rooms begins, so the hub never has them (boons are a run's).
+func _meta_changes() -> Array[StatChange]:
+	return StatsSection.changes_of(_sim().meta_ruling).duplicate()
+
+
+## A run of rooms begins: the meta's changes of the run stats, then the run's own (the Run area's).
 func _on_run_stats_ruled(changes: Array[StatChange]) -> void:
-	_run_changes = changes.duplicate()
+	_run_changes = _meta_changes() + changes
 	for seat in SEATS:
 		_say_stats(seat)
 		# A price in reach follows the player's `price_scale`.

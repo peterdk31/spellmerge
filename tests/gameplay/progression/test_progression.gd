@@ -175,6 +175,25 @@ func test_a_dev_run_counts_no_runedust() -> void:
 	check_equal(_told, [[0, [], []]], "a dev run's line says no Runedust")
 
 
+## A folk freed from its cage in a run (meta progression MP8, `folk_freed`, Run's) is the save's at once
+## (`folk_rescued`, for the save keeper), whatever the run then does; never out of a run of rooms, never
+## in a dev run (the cage still opens: nothing is kept).
+func test_a_folk_freed_is_rescued_at_once_never_in_a_dev_run() -> void:
+	var rescued: Array[Array] = []
+	_bus.folk_rescued.connect(func(seat: int, folk: StringName) -> void: rescued.append([seat, folk]))
+	_bus.folk_freed.emit(0, &"wright", Vector2.ZERO)
+	check(rescued.is_empty(), "nothing out of a run of rooms (the hub)")
+	_bus.run_begun.emit(&"crypt", 2)
+	_bus.folk_freed.emit(1, &"wright", Vector2(4, 5))
+	check_equal(rescued, [[1, &"wright"]], "kept at once, by the seat that freed it")
+	_bus.run_ended.emit(false)
+	check_equal(rescued.size(), 1, "a lost run keeps it: nothing taken back")
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.dev_give_requested.emit(0, &"card", &"fire", 1)
+	_bus.folk_freed.emit(0, &"scribe", Vector2.ZERO)
+	check_equal(rescued.size(), 1, "a dev run rescues nobody")
+
+
 ## The owner's answer 17: a quit run pays what it earned (taken, it is the save's already) and its line
 ## is told too, with no deeds (checked at a run's end only).
 func test_a_quit_run_tells_its_line_as_the_next_start_renews_it() -> void:

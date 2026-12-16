@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/folk_freed/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/folk_freed/folk_freed.sound.json",
+			"recipe_hash": "sha256:ac63aeff2f96e76818e4490e4d73c81e61ec0b42480032462f2a40f66473ba6c",
+			"audio_hash": "sha256:e08995aadc89a0c72b634d2165b976af569d167936b5465a0d624b7f608cafbd",
+			"loudness": -16.8,
+			"peak": -6.5
+		},
+		{
+			"path": "audio/sfx/folk_freed/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/folk_freed/folk_freed.sound.json",
+			"recipe_hash": "sha256:ac63aeff2f96e76818e4490e4d73c81e61ec0b42480032462f2a40f66473ba6c",
+			"audio_hash": "sha256:069b3e25257d234e5f7068b30f32c8901722ed382d9fbb5cb2fccfaacac88ba7",
+			"loudness": -17.1,
+			"peak": -6.3
+		},
+		{
+			"path": "audio/sfx/folk_freed/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "audio/sfx/folk_freed/folk_freed.sound.json",
+			"recipe_hash": "sha256:ac63aeff2f96e76818e4490e4d73c81e61ec0b42480032462f2a40f66473ba6c",
+			"audio_hash": "sha256:748cb947cee1f1eba264fbdb85b60a317a91392bd8ee8daad4d42efad68fad1a",
+			"loudness": -17.1,
+			"peak": -5.4
+		}
+	]
+}

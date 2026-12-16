@@ -9,6 +9,10 @@ extends RefCounted
 ## **The active save** is told by the event `save_slot_chosen(slot)` (core/events; NONE: none, a
 ## player joining another's game): Flow and Run each open that slot's save (`open`) as theirs, and
 ## never name the HUD.
+##
+## **A fully unlocked save** (`create_unlocked`, docs/milestones/meta-progression.md, answer 29): a
+## new save with everything of the registry owned (`SaveMeta.everything`), the intro seen, and the
+## flag UNLOCKED, so its card says so (`SaveSlotSummary.unlocked`). An ordinary save otherwise.
 
 ## How many slots there are.
 const COUNT: int = 3
@@ -17,6 +21,11 @@ const NONE: int = -1
 ## The game's slots' files: PREFIX + the slot's number from 1 + SUFFIX.
 const PREFIX: String = "user://save_slot_"
 const SUFFIX: String = ".cfg"
+## The flag of a save made fully unlocked (`create_unlocked`), for its card.
+const UNLOCKED: StringName = &"unlocked_save"
+## The flag of the intro seen: the same key as Flow's `INTRO_SEEN` (gameplay/flow, which core does not
+## name; tests/core/test_save_meta.gd holds them equal), so a fully unlocked save skips the intro.
+const INTRO_SEEN: StringName = &"intro_seen"
 
 ## The start of this catalogue's paths (a test's own; the game's is PREFIX). Under `user://` only:
 ## another is refused (empty: no slot has a file, none is made or deleted).
@@ -62,6 +71,25 @@ func create(slot: int) -> SaveFile:
 	return made if made.touch() else null
 
 
+## A new fully unlocked save in slot `slot` (a used one is overwritten), written at once: the meta of
+## everything `registry` holds (`SaveMeta.everything`), the intro seen and UNLOCKED. Null for no slot,
+## no registry (a save of nothing would not be one), or when it could not be written: then the slot is
+## left empty, never a half-made save.
+func create_unlocked(slot: int, registry: Object) -> SaveFile:
+	if registry == null:
+		return null
+	var made: SaveFile = create(slot)
+	if made == null:
+		return null
+	var written: bool = made.add_meta(SaveMeta.everything(registry))
+	written = made.set_flag(INTRO_SEEN) and written
+	written = made.set_flag(UNLOCKED) and written
+	if not written:
+		delete(slot)
+		return null
+	return made
+
+
 ## Delete slot `slot`'s save. Returns true if the slot is empty now.
 func delete(slot: int) -> bool:
 	if not is_slot(slot):
@@ -84,6 +112,7 @@ func summary(slot: int) -> SaveSlotSummary:
 		out.best_place = save.best_place()
 		out.played_at = save.played_at()
 		out.playtime = save.playtime()
+		out.unlocked = save.has_flag(UNLOCKED)
 	return out
 
 

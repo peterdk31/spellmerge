@@ -32,6 +32,20 @@ func shown_name() -> String:
 	return display_name if display_name != "" else String(id).capitalize()
 
 
+## Meta content (`MetaContent`) when it has a blueprint rule: owned whole, it is built (rank 1) and its
+## blueprint found (`BlueprintRule.top_rank`, `meta_sets`). In the core set (no rule): none.
+func meta_id() -> StringName:
+	return id if blueprint != null else &""
+
+
+func top_rank() -> int:
+	return BlueprintRule.top_rank()
+
+
+func meta_sets() -> Array[StringName]:
+	return BlueprintRule.meta_sets()
+
+
 ## What a use of it does (an `ItemUse`), or null for none: overridden by a kind that has one.
 func use_of() -> ItemUse:
 	return null

@@ -1,7 +1,13 @@
 extends "res://tests/support/suite.gd"
 ## `core/save` (`SaveMeta`, meta progression MP1): a save's `[meta]` section. A new save's meta is
 ## empty; a save from before MP1 reads with its flags and stats and an empty meta (answer 8: no
-## grant); ids the registry may no longer have are kept; changes add, never overwrite.
+## grant); ids the registry may no longer have are kept; changes add, never overwrite. The fully
+## unlocked save (MP4b, answer 29): `MetaContent` is told by its methods, `SaveMeta.everything` owns
+## every one of a registry (a later kind too, with no list), and on the game's content it leaves
+## nothing locked.
+const RegistryScript := preload("res://core/registry/registry.gd")
+const FlowScript := preload("res://gameplay/flow/flow.gd")
+const SLOTS: String = "user://test_save_meta_slot_"
 const SAVE_PATH: String = "user://test_save_meta.cfg"
 
 
@@ -153,3 +159,170 @@ func test_values_of_the_wrong_type_read_as_nothing() -> void:
 	check(save.add_runedust(4) and save.raise_meta_rank(&"full_purse", 1), "a change over a broken value")
 	var again: SaveMeta = save.meta()
 	check_equal([again.runedust, again.rank_of(&"full_purse")], [4, 1], "starts from nothing")
+
+
+## A content type of a later step (a folk, say): meta content by having `MetaContent`'s three
+## methods, and nothing else (`SaveMeta.everything` names no type).
+class LaterKind extends Resource:
+	var id: StringName = &""
+
+	func meta_id() -> StringName:
+		return id
+
+	func top_rank() -> int:
+		return 0
+
+	func meta_sets() -> Array[StringName]:
+		return [SaveMeta.FOLK]
+
+
+## A registry of the test's own: folders of fixtures (`get_folders`, `get_all`, `get_resource`,
+## `get_ids`), as `SaveMeta.everything` and `ContentPool.of` read one.
+class Fixtures extends RefCounted:
+	var folders: Dictionary = {}
+
+	func get_folders() -> Array[StringName]:
+		var out: Array[StringName] = []
+		out.assign(folders.keys())
+		return out
+
+	func get_all(folder: StringName) -> Array[Resource]:
+		var out: Array[Resource] = []
+		out.assign(folders.get(folder, []))
+		return out
+
+	func get_ids(folder: StringName) -> Array[StringName]:
+		var out: Array[StringName] = []
+		for res: Resource in get_all(folder):
+			out.append(StringName(str(res.get(&"id"))))
+		return out
+
+	func get_resource(folder: StringName, id: StringName) -> Resource:
+		for res: Resource in get_all(folder):
+			if StringName(str(res.get(&"id"))) == id:
+				return res
+		return null
+
+
+
+func _entry(id: StringName, ranks: int) -> MetaEntry:
+	var entry := MetaEntry.new()
+	entry.id = id
+	entry.ranks = ranks
+	return entry
+
+
+func _deed(id: StringName) -> DeedRule:
+	var deed := DeedRule.new()
+	deed.id = id
+	return deed
+
+
+func _relic(id: StringName, locked: bool) -> RelicBase:
+	var relic := RelicBase.new()
+	relic.id = id
+	relic.blueprint = BlueprintRule.new() if locked else null
+	return relic
+
+
+func _fixtures() -> Fixtures:
+	var fixtures := Fixtures.new()
+	fixtures.folders[&"meta"] = [_entry(&"full_purse", 3), _entry(&"tome_health", 1), _deed(&"first_win")]
+	fixtures.folders[ItemKinds.content_of(ItemKinds.RELIC)[0]] = [_relic(&"locked_relic", true), _relic(&"core_relic", false)]
+	var later := LaterKind.new()
+	later.id = &"scribe"
+	fixtures.folders[&"folk"] = [later]
+	fixtures.folders[&"props"] = [Resource.new()]
+	return fixtures
+
+
+func test_what_is_meta_content_is_told_by_its_methods() -> void:
+	check(MetaContent.is_one(_entry(&"full_purse", 3)), "an entry")
+	check(MetaContent.is_one(_deed(&"first_win")), "a deed")
+	check(MetaContent.is_one(_relic(&"locked_relic", true)), "an item with a blueprint rule")
+	check(not MetaContent.is_one(_relic(&"core_relic", false)), "not an item of the core set")
+	check(not MetaContent.is_one(Resource.new()), "not any other resource")
+	check(not MetaContent.is_one(null), "not nothing")
+	check_equal([MetaContent.top_rank_of(_entry(&"a", 3)), MetaContent.top_rank_of(_deed(&"b")), MetaContent.top_rank_of(_relic(&"c", true))], [3, 0, 1], "built to its last rank, not built, built once")
+	check_equal(MetaContent.sets_of(_deed(&"b")), [SaveMeta.DEEDS] as Array[StringName], "a deed is done")
+	check_equal(MetaContent.sets_of(_relic(&"c", true)), [SaveMeta.BLUEPRINTS] as Array[StringName], "a blueprint is found")
+
+
+func test_everything_owns_every_meta_content_and_nothing_else() -> void:
+	var meta: SaveMeta = SaveMeta.everything(_fixtures())
+	check_equal(meta.runedust, SaveMeta.UNLOCKED_RUNEDUST, "999 Runedust")
+	check_equal(meta.ranks(), {&"full_purse": 3, &"tome_health": 1, &"locked_relic": 1} as Dictionary[StringName, int], "every entry at its top rank, every blueprint built")
+	check_equal(meta.ids(SaveMeta.DEEDS), [&"first_win"] as Array[StringName], "every deed done")
+	check_equal(meta.ids(SaveMeta.BLUEPRINTS), [&"locked_relic"] as Array[StringName], "every blueprint found")
+	check_equal(meta.ids(SaveMeta.FOLK), [&"scribe"] as Array[StringName], "a later kind, by being `MetaContent`")
+	check(meta.rank_of(&"core_relic") == 0, "the core set is no meta")
+	var none: SaveMeta = SaveMeta.everything(null)
+	check_equal([none.runedust, none.ranks().size()], [SaveMeta.UNLOCKED_RUNEDUST, 0], "no registry: only the dust")
+
+
+func test_added_to_a_used_save_it_adds_and_never_lowers() -> void:
+	var save: SaveFile = SaveFile.new(SAVE_PATH)
+	save.add_runedust(10)
+	save.raise_meta_rank(&"full_purse", 5)
+	save.add_meta_id(SaveMeta.DEEDS, &"other_deed")
+	check(save.add_meta(SaveMeta.everything(_fixtures())), "written")
+	var meta: SaveMeta = SaveFile.new(SAVE_PATH).meta()
+	check_equal(meta.runedust, 10 + SaveMeta.UNLOCKED_RUNEDUST, "the dust added")
+	check_equal(meta.rank_of(&"full_purse"), 5, "a higher rank kept")
+	check_equal(meta.ids(SaveMeta.DEEDS), [&"other_deed", &"first_win"] as Array[StringName], "the deeds added to")
+
+
+func test_an_unlocked_slot_is_a_new_save_with_everything_and_the_intro_seen() -> void:
+	var slots := SaveSlots.new(SLOTS)
+	var old: SaveFile = slots.create(0)
+	old.record_run("The Crypt", 3, false)
+	old.add_runedust(40)
+	var made: SaveFile = slots.create_unlocked(0, _fixtures())
+	check(made != null, "written")
+	var save: SaveFile = slots.open(0)
+	check_equal([save.runs(), save.meta().runedust], [0, SaveMeta.UNLOCKED_RUNEDUST], "the old save overwritten, not added to")
+	check(save.has_flag(SaveSlots.INTRO_SEEN), "the intro seen")
+	check_equal(SaveSlots.INTRO_SEEN, FlowScript.INTRO_SEEN, "the intro's flag is Flow's own")
+	check(slots.summary(0).unlocked, "its card says it is unlocked")
+	check(not slots.summary(1).unlocked, "an empty slot's does not")
+	check(slots.create_unlocked(SaveSlots.NONE, _fixtures()) == null, "no slot, no save")
+	check(slots.create_unlocked(2, null) == null and not slots.is_used(2), "no registry: no save of nothing")
+	for slot in SaveSlots.COUNT:
+		slots.delete(slot)
+
+
+## The game's content (answer 29): a fully unlocked save leaves nothing of the registry locked. Read
+## as a run reads it (`Run.meta_now`'s way), its pool is whole, every entry is at its top rank, every
+## deed done, and every set a content type names is one a save keeps and a run carries. A locked relic
+## is added, as no card or item has a blueprint rule yet.
+func test_a_fully_unlocked_save_leaves_nothing_of_the_registry_locked() -> void:
+	var registry: RegistryScript = own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	check(registry.add(ItemKinds.content_of(ItemKinds.RELIC)[0], _relic(&"test_locked_relic", true)), "a locked relic added")
+	var kept: SaveMeta = SaveMeta.everything(registry)
+	var save: SaveFile = SaveFile.new(SAVE_PATH)
+	check(save.add_meta(kept), "written")
+	var read: SaveMeta = save.meta()
+	var run := RunMeta.new()
+	for id: StringName in read.ranks():
+		run.set_rank(id, mini(read.rank_of(id), RunMeta.MAX_RANK))
+	for kind: StringName in SaveMeta.SETS:
+		if RunMeta.SETS.has(kind):
+			for id: StringName in read.ids(kind):
+				run.add(kind, id)
+	var pool: ContentPool = ContentPool.of(registry, run.known_in(RunMeta.index_of(registry)))
+	check(pool.is_whole(), "no card, relic or sigil left locked")
+	check(pool.allows(ItemKinds.RELIC, &"test_locked_relic"), "the locked relic unlocked")
+	var seen: int = 0
+	for folder: StringName in registry.get_folders():
+		for content: Resource in registry.get_all(folder):
+			if not MetaContent.is_one(content):
+				continue
+			seen += 1
+			var id: StringName = MetaContent.id_of(content)
+			check_equal(read.rank_of(id), MetaContent.top_rank_of(content), "'%s' at its top rank" % id)
+			for kind: StringName in MetaContent.sets_of(content):
+				check(SaveMeta.SETS.has(kind) and RunMeta.SETS.has(kind), "'%s' names the set '%s', which a save keeps and a run carries" % [id, kind])
+				check(read.has(kind, id), "'%s' is in %s" % [id, kind])
+	check(seen >= 2, "the meta content was walked (%d)" % seen)
+	check_equal(read.runedust, SaveMeta.UNLOCKED_RUNEDUST, "and 999 Runedust")

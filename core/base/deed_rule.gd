@@ -21,6 +21,19 @@ func shown_name() -> String:
 	return display_name if display_name != "" else String(id).capitalize()
 
 
+## Meta content (`MetaContent`): owned whole, it is done (the save's DEEDS), never built.
+func meta_id() -> StringName:
+	return id
+
+
+func top_rank() -> int:
+	return 0
+
+
+func meta_sets() -> Array[StringName]:
+	return [RunMeta.DEEDS]
+
+
 ## What is wrong with the deed on its own, one line each: no id, no description, no condition, a
 ## condition's problems.
 func problems() -> PackedStringArray:

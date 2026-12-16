@@ -16,6 +16,11 @@ extends RefCounted
 ## deleted, an entry removed): its readers ignore what they do not know, so a save never breaks on
 ## content changing. A value of the wrong type reads as nothing, never as an error.
 ##
+## **Everything** (`everything(registry)`, answer 29): the meta of a fully unlocked save, worked out
+## from the registry, never from a list: every resource that is `MetaContent` (core/base) owned whole
+## (built to its top rank, held in its sets), and UNLOCKED_RUNEDUST. `add_to(config)` writes a value
+## into a save as changes, as every other write.
+##
 ## Out of the simulation, as the rest of the save: written by the HUD's save keeper after the steps,
 ## read once at a recording's start (`Run.meta_now`, MP3a); never hashed or snapshotted.
 
@@ -36,6 +41,9 @@ const ISLETS: StringName = &"islets"
 const CODEX_SEEN: StringName = &"codex_seen"
 const MILESTONES: StringName = &"milestones"
 const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MILESTONES]
+
+## The Runedust of a fully unlocked save (`everything`): enough to test anything bought later.
+const UNLOCKED_RUNEDUST: int = 999
 
 ## The section's version as read (0: no section, a save from before MP1).
 var version: int = 0
@@ -69,6 +77,45 @@ static func read(config: ConfigFile) -> SaveMeta:
 		for id: String in _ids_at(config, kind):
 			into.append(StringName(id))
 	return meta
+
+
+## The meta of a fully unlocked save (answer 29): every resource of `registry` (anything that answers
+## `get_folders()` and `get_all(folder)`) that is `MetaContent`, built to its top rank and held in
+## its sets, and UNLOCKED_RUNEDUST. A set a content type names that is not one of `SETS` is left out
+## with a warning (a new kind of set is one more name in `SETS`). Empty but for the Runedust with no
+## registry.
+static func everything(registry: Object) -> SaveMeta:
+	var meta: SaveMeta = SaveMeta.new()
+	meta.version = VERSION
+	meta.runedust = UNLOCKED_RUNEDUST
+	if registry == null:
+		return meta
+	for folder: StringName in registry.call(&"get_folders"):
+		for content: Resource in registry.call(&"get_all", folder):
+			if not MetaContent.is_one(content):
+				continue
+			var id: StringName = MetaContent.id_of(content)
+			var rank: int = MetaContent.top_rank_of(content)
+			if rank > 0:
+				meta._ranks[id] = maxi(meta.rank_of(id), rank)
+			for kind: StringName in MetaContent.sets_of(content):
+				if not SETS.has(kind):
+					push_warning("SaveMeta: '%s' (%s) names the set '%s', which a save does not keep; add it to SaveMeta.SETS." % [id, content.resource_path, kind])
+				elif not meta.has(kind, id):
+					(meta._sets[kind] as Array).append(id)
+	return meta
+
+
+## Write this meta into `config` as changes (`add_runedust`, `raise_rank`, `add_id`): its Runedust
+## added, each rank raised to (never lowered), each id added once. Into an empty save it is this meta.
+func add_to(config: ConfigFile) -> void:
+	if runedust != 0:
+		add_runedust(config, runedust)
+	for id: StringName in _ranks:
+		raise_rank(config, id, _ranks[id])
+	for kind: StringName in SETS:
+		for id: StringName in _sets[kind]:
+			add_id(config, kind, id)
 
 
 ## True when nothing of the meta was ever kept (a new save, or one from before MP1).

@@ -18,6 +18,16 @@ extends Resource
 @export var deed: StringName = &""
 
 
+## What an item with a rule is as meta content (`MetaContent`, the item's `meta_id`): owned whole, it
+## is built at rank 1 and its blueprint is found.
+static func top_rank() -> int:
+	return 1
+
+
+static func meta_sets() -> Array[StringName]:
+	return [RunMeta.BLUEPRINTS]
+
+
 ## What is wrong with the rule, one line each, named with `owner` (the item that holds it, for
 ## people): a price below 0. Whether its deed exists is the validator's (it needs the registry).
 func problems(owner: String) -> PackedStringArray:

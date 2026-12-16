@@ -1,6 +1,7 @@
 extends Button
 ## One save slot's card in the save picker (`save_picker.gd`): "Slot 1", and under it what the save
-## holds (`SaveSlotSummary`, worded by `words_of`: runs, wins, best, playtime, the day last played) or "New game" for an empty slot; and the bar of a
+## holds (`SaveSlotSummary`, worded by `words_of`: runs, wins, best, playtime, the day last played;
+## "Unlocked" by its number for a fully unlocked save) or "New game" for an empty slot; and the bar of a
 ## hold to delete (`fill`), along its foot.
 ##
 ## **Smooth** (docs/STYLE.md, "Smooth", the owner, 2026-12-04): nothing changes its look in one
@@ -17,6 +18,8 @@ const BAR_HEIGHT: float = 3.0
 const BAR_COLOR: Color = Color(0.86, 0.33, 0.27)
 ## The card's size in layout pixels.
 const SIZE: Vector2 = Vector2(360, 44)
+## The tag of a fully unlocked save's card (`SaveSlotSummary.unlocked`), after its number.
+const UNLOCKED_TAG: String = "Unlocked"
 ## The month names a played date is worded with.
 const MONTHS: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -84,11 +87,14 @@ func show_summary(shown: SaveSlotSummary, animate: bool = false) -> void:
 	set_process(true)
 
 
-## The words of a slot's card: its number, then "New game", or the save's runs, best and last day.
+## The words of a slot's card: its number (and UNLOCKED_TAG for a fully unlocked save), then
+## "New game", or the save's runs, best and last day.
 static func words_of(shown: SaveSlotSummary) -> String:
 	var title: String = "Slot %d" % (shown.slot + 1)
 	if not shown.used:
 		return "%s\nNew game" % title
+	if shown.unlocked:
+		title = "%s · %s" % [title, UNLOCKED_TAG]
 	var parts: PackedStringArray = []
 	if shown.runs == 0:
 		parts.append("No runs yet")

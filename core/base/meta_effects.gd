@@ -6,7 +6,7 @@ extends RefCounted
 ## so the ruling is derived from `Sim.meta` and never stored.
 ##
 ## What it holds: each hub entry built (`RunMeta.built`, in id order), each effect of the entry
-## (`MetaEntry.effects`, in order) applied with the rank built. A built id that is no entry (a
+## (`MetaEntry.effects`, in order) applied with the rank built, at most the entry's `ranks`. A built id that is no entry (a
 ## blueprint built) holds none. Pacts and perks join with their own steps.
 
 ## The registry's folder of the hub entries (`Registry.META_FOLDER`).
@@ -24,7 +24,8 @@ static func of(meta: RunMeta, content: Object) -> MetaRuling:
 		var entry: MetaEntry = content.call(&"get_resource", ENTRY_FOLDER, id) as MetaEntry
 		if entry == null:
 			continue
-		apply_all(entry.effects, built[id], ruling)
+		# Never past the entry's ranks (an old save's, built before the content was cut).
+		apply_all(entry.effects, mini(built[id], entry.ranks), ruling)
 	return ruling
 
 

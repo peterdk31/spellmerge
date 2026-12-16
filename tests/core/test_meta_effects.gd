@@ -38,6 +38,7 @@ func _rule(change: RunRuleChange) -> RuleEffect:
 func _entry(id: StringName, effects: Array[MetaEffect]) -> MetaEntry:
 	var made := MetaEntry.new()
 	made.id = id
+	made.ranks = 3
 	made.effects = effects
 	return made
 
@@ -62,6 +63,9 @@ func test_each_effect_writes_its_section_once_a_rank() -> void:
 	var rules: RulesSection = RulesSection.of(ruling)
 	check_equal(rules.changes.size(), 2, "the rule change twice, in its own section")
 	check(ruling.section(&"wizard") == null, "a kind no effect wrote has no section")
+	(content.entries[&"choices"] as MetaEntry).ranks = 1
+	meta.set_rank(&"choices", 4)
+	check_equal(RunStats.whole_of(&"reward_choices", StatsSection.changes_of(MetaEffects.of(meta, content))), 4, "a rank past the entry's ranks (an old save's) counts as its last")
 
 
 func test_nothing_rules_nothing() -> void:

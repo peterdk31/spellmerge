@@ -37,9 +37,11 @@ const LINE_HALF_MIN: float = 2.0
 const TIP_FROM: float = 0.6
 ## How much harder the crack hits than the rest of the lash.
 const TIP_DAMAGE: float = 2.0
-## How far past the struck body's middle (pixels, along the lash) it is struck from, so the push
-## Combat gives it, away from where it is struck, is back toward the hand.
-const PULL_SIDE: float = 1.0
+## How far past the struck body's middle (pixels, along the lash) it is struck from at least: its hit
+## shape's far edge, never nearer than this, so the push Combat gives it (away from where it is
+## struck, measured to its hurt circle's middle, which may sit a few pixels off its hit shape's) is
+## back toward the hand. A hexed body, whose push Combat turns round, is pushed away instead.
+const PULL_SIDE: float = 4.0
 
 ## The live lashes: for each, the hand it is held by and the aim locked at the cast, how long it has
 ## run and its wind-up, where it struck (INF before the crack), its shield charges for shots on its
@@ -242,7 +244,8 @@ func _crack(at: int) -> void:
 		# Struck from just past its middle, back along the lash: Combat pushes a body away from where
 		# it is struck, so its push is the pull toward the hand.
 		var centre: Vector2 = kit.projectiles.target_centre(_hit_nodes[0])
-		_hit_points[0] = (centre if centre.is_finite() else point) + dir * PULL_SIDE
+		var far_side: float = maxf(kit.projectiles.target_round(_hit_nodes[0]) + kit.projectiles.target_half(_hit_nodes[0]).length(), PULL_SIDE)
+		_hit_points[0] = (centre if centre.is_finite() else point) + dir * far_side
 		_hit_heads[0] = -dir
 	_wp_point[at] = point
 	if kit.events != null:
@@ -318,13 +321,15 @@ func _end(at: int, finished: bool) -> void:
 	var tag: int = _wp_tag[at]
 	var actor: int = _wp_actor[at]
 	var point: Vector2 = _wp_point[at]
+	# Kept now: its landing may start another lash in this row.
+	var dir: Vector2 = _wp_dir[at]
 	_wp_spell[at] = null
 	_wp_source[at] = null
 	_wp_hit[at] = null
 	if finished and spell != null and point.is_finite():
 		kit.land(spell, tag, actor, point)
 		if spell.fires_on(TriggerBase.Event.EXPIRE):
-			kit.fire_payloads(spell, TriggerBase.Event.EXPIRE, tag, actor, point, _wp_dir[at], null)
+			kit.fire_payloads(spell, TriggerBase.Event.EXPIRE, tag, actor, point, dir, null)
 	kit.shot_ended(tag)
 
 

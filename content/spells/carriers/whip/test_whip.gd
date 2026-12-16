@@ -263,3 +263,36 @@ func test_its_moments_have_their_cues_and_sounds() -> void:
 		check(ResourceLoader.exists("res://content/cues/%s.tres" % cue), "cue %s exists" % cue)
 	for sound: StringName in [_card().cast_sound, _card().hit_sound]:
 		check(ResourceLoader.exists("res://content/spells/carriers/whip/sounds/%s/%s.tres" % [sound, sound]), "sound %s exists" % sound)
+
+
+func test_it_pulls_along_any_aim() -> void:
+	# A body's hurt circle may sit off its hit shape's middle (up, for a standing body): struck from
+	# its far edge, it is still pulled back along the lash, up or down as well as across.
+	for aim: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2(-1.0, 1.0).normalized()]:
+		var arena := ArenaScript.new(root)
+		arena.pushable = true
+		var start: Vector2 = aim * 80.0
+		var imp: Node2D = arena.add_imp(start)
+		arena.install_cards(0, 0, ["whip"])
+		arena.spells.cast_staff(0, 0, Vector2.ZERO, aim, 0.0)
+		arena.run(1.5)
+		var along: float = imp.global_position.dot(aim)
+		check(along < 80.0 - 8.0 and along > 10.0, "aiming %s: dragged in to %f along the aim" % [aim, along])
+		arena.free_all()
+
+
+func test_the_crack_starts_where_its_reach_says() -> void:
+	# Measured where the lash meets the body: its hit shape's near edge, short of its middle.
+	var tip_from: float = _card().ray_length * CarrierWhip.TIP_FROM
+	var arena := ArenaScript.new(root)
+	var short: Node2D = arena.add_imp(Vector2(tip_from - 4.0, 0.0))
+	arena.place_caster(1, Vector2(0.0, 200.0))
+	var past: Node2D = arena.add_imp(Vector2(tip_from + 16.0, 200.0))
+	arena.install_cards(0, 0, ["whip"])
+	arena.install_cards(1, 0, ["whip"])
+	arena.cast(0, 0)
+	arena.cast(1, 0)
+	arena.run(1.0)
+	check_equal(arena.lost(short), int(_card().base_damage), "a plain hit just short of the crack")
+	check_equal(arena.lost(past), roundi(_card().base_damage * CarrierWhip.TIP_DAMAGE), "the crack just past it")
+	arena.free_all()

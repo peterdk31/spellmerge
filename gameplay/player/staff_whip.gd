@@ -149,7 +149,9 @@ static func lash_points(points: PackedVector2Array, tip: Vector2, amount: float,
 
 
 ## The drawn point that strikes from the grip, for the drawn tip `tip` and the lash `made` (x how far
-## the staff is one, y its size): the lash's end.
+## the staff is one, y its size): the lash's end, as drawn when it is straight (`made.x` 0 or 1); part
+## way it curls the default way, which a whip never lands on (its pose has no `land`). No array is
+## made: an empty one is only read.
 static func contact(tip: Vector2, made: Vector2) -> Vector2:
 	if made.x <= 0.0:
 		return tip

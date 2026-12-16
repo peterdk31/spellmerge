@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MetaEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/meta_entry.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"full_purse"
+display_name = "Full Purse"
+description = "Start every run with 15 more coins a rank."
+place = &"runekeeper"
+ranks = 3
+costs = PackedInt32Array(10, 20, 30)
+order = 0

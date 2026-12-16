@@ -38,6 +38,10 @@ extends Resource
 ## 3); empty: its kind's row (`CardLevels.rules_of`). A level never changes what a card does, only how
 ## much.
 @export var levels: Array[CardLevel] = []
+## How it is unlocked when it is not in the core set (meta progression, `BlueprintRule`: its blueprint
+## and price, or a deed); null, the default: in the core set, unlocked on every save. Read only by the
+## run's pool and the meta's checks, never by the spell runtime.
+@export var blueprint: BlueprintRule = null
 
 ## The smallest and largest allowed complexity of one component.
 const COMPLEXITY_MIN: int = 1

@@ -420,6 +420,10 @@ static func reach(carrier_card: CarrierCard) -> float:
 		&"slam":
 			# The ring's middle: it strikes `ray_length` ahead and grows to `radius`.
 			return carrier_card.ray_length
+		&"javelin":
+			# On its line, past half way: its thrust pierces the target and the crowd's one behind
+			# it at once, driving that one on past its reach, where a longer reach finds it again.
+			return carrier_card.ray_length * 0.6
 		&"rune":
 			return carrier_card.radius
 		&"pool":

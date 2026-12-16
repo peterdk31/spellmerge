@@ -74,7 +74,8 @@ func test_a_stand_in_turns_its_staff_and_shows_the_hammer() -> void:
 			node = _ins.node_of(_ins.view().id[0])
 		if node != null and node.visible:
 			columns[((node.get_node(^"Copy") as DecoyLook).sprite).frame_coords.x] = true
-			hammered = hammered or (node.get_node(^"Hammer") as StaffHammer).visible
+			var shown: StaffForm = (node.get_node(^"Forms") as StaffForms).shown()
+			hammered = hammered or (shown is StaffHammer and shown.visible)
 	check(node != null, "a stand-in shows")
 	check(columns.size() >= 3, "its staff turns through its animation (%d columns)" % columns.size())
 	check(hammered, "with the slam's hammer on it")

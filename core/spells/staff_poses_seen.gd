@@ -4,7 +4,7 @@ extends StaffPoses
 ## change 4, T4-10e: docs/milestones/perf-plan.md; core/spells/spells_view.gd): a second
 ## `StaffPoses` whose state is a copy of the runtime's, filled by `copy_from` at each hand-over and
 ## by nothing else, with the clock and the aims as they were then. So a frame's looks pass
-## (`begin_looks`, `look_row`) and a staff's look (`staff_hammer`, `staff_land`, `staff_glow`) work
+## (`begin_looks`, `look_row`) and a staff's look (`staff_form`, `staff_land`, `staff_glow`) work
 ## out the same numbers by the same code, from arrays no step writes; its memos and its scratch
 ## (`_pose_out`, `look_rows`) are the frame's alone. It starts and ends no animation: only the
 ## questions a look asks are meant for it (its kit is null): the one of those that needs the kit, where

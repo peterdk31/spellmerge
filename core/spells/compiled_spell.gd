@@ -83,6 +83,8 @@ var wind_up: float = 0.0
 var pose_wind_up: float = 0.0
 ## The carrier's staff animation (`CarrierCard.packed_pose`, shared, never written).
 var staff_pose: PackedFloat32Array = PackedFloat32Array()
+## What its staff turns into while that animation's `form` channel is up (`CarrierCard.staff_form`).
+var staff_form: StringName = &""
 ## The shots the cards asked for (the same as `shots`; kept for the description).
 var shots_requested: int = 1
 

@@ -102,7 +102,7 @@ func pose_dir() -> Vector2:
 
 
 ## The staff animations this step's `pose_dir()` read (null before the first): what a look reads
-## its animation's other channels from (`staff_hammer`, `staff_land`, ...) while that was not zero.
+## its animation's other channels from (`staff_form`, `staff_land`, ...) while that was not zero.
 func shown_poses() -> StaffPoses:
 	return _poses
 

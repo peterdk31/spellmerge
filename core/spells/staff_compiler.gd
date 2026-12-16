@@ -683,6 +683,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.wind_up = maxf(carrier_card.wind_up, 0.0)
 	spell.pose_wind_up = spell.wind_up
 	spell.staff_pose = carrier_card.packed_pose()
+	spell.staff_form = carrier_card.staff_form
 	spell.spread = carrier_card.spread
 	spell.look_shader = carrier_card.look_shader
 	for element in elements:

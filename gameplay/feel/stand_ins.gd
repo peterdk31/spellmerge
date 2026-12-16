@@ -11,7 +11,7 @@ extends Node2D
 ## (`SpellsView.stand_ins`, a `StandInView`): a new one takes a free stand-in and copies its caster's body (a `DecoyLook`, the
 ## decoy's own copy: part fallen apart in the caster's colour, so it never reads as a second
 ## wizard), a live one is placed by its animation's numbers as the wizard's own look places a staff
-## (`ActorLook.shift_of`, `stretch_of`, `StaffLook.tip_of`, `StaffHammer`), and one whose swing or
+## (`ActorLook.shift_of`, `stretch_of`, `StaffLook.tip_of`, `StaffForms`), and one whose swing or
 ## slam is over stays as it was and goes. It comes and goes pixel by pixel (`DecoyLook.dissolve`),
 ## never in one jump (docs/STYLE.md, "Smooth").
 ##
@@ -32,23 +32,23 @@ const POSE_GLOW: float = 1.0
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
-## The stand-ins (each a node at its feet, holding its copy and its hammer), and for each: the swing
+## The stand-ins (each a node at its feet, holding its copy and its staff's forms), and for each: the swing
 ## or slam it stands in for (`StandInView.id`; -1 for none), whether that was live this frame, the
 ## seconds it has stood and (once its carrier is over, else -1) been going, and its caster's hand
 ## from its feet and its staff's reach.
 var _nodes: Array[Node2D] = []
 var _copies: Array[DecoyLook] = []
-var _hammers: Array[StaffHammer] = []
+var _forms: Array[StaffForms] = []
 var _ids: PackedInt64Array = PackedInt64Array()
 var _live: PackedByteArray = PackedByteArray()
 var _stood: PackedFloat32Array = PackedFloat32Array()
 var _going: PackedFloat32Array = PackedFloat32Array()
 var _hands: PackedVector2Array = PackedVector2Array()
 var _reaches: PackedFloat32Array = PackedFloat32Array()
-## Where each body stands at rest from its feet, how far its staff was a hammer when last placed
+## Where each body stands at rest from its feet, how far its staff was in its form when last placed
 ## (it shrinks back as it goes) and its ramp.
 var _rests: PackedVector2Array = PackedVector2Array()
-var _hammered: PackedFloat32Array = PackedFloat32Array()
+var _formed: PackedFloat32Array = PackedFloat32Array()
 var _ramps: PackedInt32Array = PackedInt32Array()
 ## How bright each copy's glow and how far fallen apart it was last set (NaN: not yet): set only
 ## when it changes (each set is a call to the renderer).
@@ -116,12 +116,12 @@ func _add() -> int:
 	var copy := DecoyLook.new()
 	copy.name = "Copy"
 	node.add_child(copy)
-	var hammer := StaffHammer.new()
-	node.add_child(hammer)
+	var forms := StaffForms.new()
+	node.add_child(forms)
 	add_child(node)
 	_nodes.append(node)
 	_copies.append(copy)
-	_hammers.append(hammer)
+	_forms.append(forms)
 	_ids.append(-1)
 	_live.append(0)
 	_stood.append(0.0)
@@ -129,7 +129,7 @@ func _add() -> int:
 	_hands.append(Vector2.ZERO)
 	_reaches.append(0.0)
 	_rests.append(Vector2.ZERO)
-	_hammered.append(0.0)
+	_formed.append(0.0)
 	_ramps.append(ActorsScript.NONE)
 	_glows.append(NAN)
 	_aparts.append(NAN)
@@ -153,8 +153,8 @@ func _take(id: int, actor: int, actor_table: ActorsScript) -> int:
 	_stood[at] = 0.0
 	_going[at] = -1.0
 	_ramps[at] = ramp
-	_hammered[at] = 0.0
-	_hammers[at].visible = false
+	_formed[at] = 0.0
+	_forms[at].hide_form()
 	# A body's hand and its staff's reach; its sprite at rest is on its hand (a staff's grip) or
 	# where it was copied (a creature's).
 	_hands[at] = (body as Actor).hand_offset if body is Actor else Vector2.ZERO
@@ -171,7 +171,7 @@ static func _is_staff(sprite: Sprite2D) -> bool:
 
 ## Stand-in `at` placed by the numbers of the view's stand-in `n`: its feet so its hand is where the
 ## carrier is held, its body moved, turned and stretched by its animation, its tip on the point it
-## strikes, its hammer on its tip.
+## strikes, its form (a hammer, a spear) on its tip.
 func _place(at: int, n: int) -> void:
 	var look: PackedFloat32Array = _view.look
 	var from: int = n * StandInView.SIZE
@@ -185,23 +185,23 @@ func _place(at: int, n: int) -> void:
 	if _is_staff(sprite):
 		var column: int = StaffLook.direction_of(dir.rotated(look[from + StaffPoses.Look.TURN]))
 		var tip: Vector2 = StaffLook.tip_of(column, _reaches[at]) * stretched
-		amount = look[from + StandInView.HAMMER]
+		amount = look[from + StandInView.FORM]
 		var size: float = maxf(look[from + StandInView.GROWN], 1.0)
 		var land: float = look[from + StandInView.LAND] if _view.land[n].is_finite() else 0.0
 		if land > 0.0:
 			# Its drawn point that strikes on the point its carrier strikes (`StaffLook._landed`).
-			place = place.lerp(_hands[at] + _view.land[n] - StaffHammer.contact(tip, Vector2(amount, size)), land).round()
+			place = place.lerp(_hands[at] + _view.land[n] - StaffForms.contact(_view.form[n], tip, Vector2(amount, size)), land).round()
 		if sprite.frame_coords.x != column:
 			sprite.frame_coords = Vector2i(column, sprite.frame_coords.y)
 		sprite.position = place
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
 		var tint: Color = Color(look[from + StaffPoses.Look.TINT_R], look[from + StaffPoses.Look.TINT_G], look[from + StaffPoses.Look.TINT_B], look[from + StaffPoses.Look.TINT_A])
 		var colour: Color = ProjectilesScript.ramp_light(_ramps[at]) if tint.is_equal_approx(Color.WHITE) else Color(tint.r, tint.g, tint.b, 1.0)
-		_hammers[at].show_on(sprite, tip, amount, size, maxf(-stretch, 0.0) * land, colour, look[from + StaffPoses.Look.GLOW], _view.infusions[n])
+		_forms[at].show_form(_view.form[n], sprite, tip, amount, size, maxf(-stretch, 0.0) * land, colour, look[from + StaffPoses.Look.GLOW], _view.infusions[n])
 	else:
 		sprite.position = place
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
-	_hammered[at] = amount
+	_formed[at] = amount
 	var glow: float = DecoyLook.GLOW + look[from + StaffPoses.Look.GLOW] * POSE_GLOW
 	if glow != _glows[at]:
 		_glows[at] = glow
@@ -210,17 +210,15 @@ func _place(at: int, n: int) -> void:
 
 
 ## How far stand-in `at` has come or gone: from gone to a decoy's look over COME_SECONDS, and back
-## over GO_SECONDS once its carrier is over, its hammer shrinking back into the staff as it goes.
+## over GO_SECONDS once its carrier is over, its form shrinking back into the staff as it goes.
 func _show(at: int) -> void:
 	var here: float = clampf(_stood[at] / COME_SECONDS, 0.0, 1.0)
 	if _going[at] >= 0.0:
 		var gone: float = clampf(_going[at] / GO_SECONDS, 0.0, 1.0)
 		here = minf(here, 1.0 - gone)
-		var hammer: StaffHammer = _hammers[at]
-		if hammer.visible:
-			var left: float = _hammered[at] * (1.0 - gone)
-			hammer.visible = left > 0.0
-			(hammer.material as ShaderMaterial).set_shader_parameter(&"hammer", left)
+		var form: StaffForm = _forms[at].shown()
+		if form != null and form.visible:
+			_forms[at].fade(_formed[at] * (1.0 - gone))
 	var apart: float = lerpf(1.0, DecoyLook.DISSOLVE, here)
 	if apart != _aparts[at]:
 		_aparts[at] = apart

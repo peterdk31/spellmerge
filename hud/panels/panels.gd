@@ -200,6 +200,7 @@ const MapFullScript := preload("res://hud/panels/map_full.gd")
 const QuickSlotsScript := preload("res://hud/panels/quick_slots.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const SaveKeeperScript := preload("res://hud/panels/save_keeper.gd")
+const RunedustCountScript := preload("res://hud/widgets/runedust_count.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const MergeMenuScript := preload("res://hud/menus/merge/merge_menu.gd")
@@ -253,6 +254,8 @@ var slots: SaveSlots = null
 var main_menu: PackedScene = null
 
 var _save_keeper: SaveKeeperScript = null
+## The hub's Runedust counter (`runedust_count.gd`, MP5d): the save's balance, shown only in the hub.
+var _runedust: RunedustCountScript = null
 var _panels: Array[PlayerPanelScript] = []
 var _radials: Array[RadialScript] = []
 var _inventories: Array[InventoryScript] = []
@@ -465,6 +468,11 @@ func _ready() -> void:
 	_save_keeper.name = "SaveKeeper"
 	add_child(_save_keeper)
 	_save_keeper.bind(events, get_node_or_null(^"/root/Frames") as SaveKeeperScript.FramesScript, get_node_or_null(^"/root/Registry") as RegistryScript, slots)
+	# The hub's Runedust counter (MP5d) at the bottom middle, told the save's balance by the keeper.
+	_runedust = RunedustCountScript.new()
+	_runedust.name = "RunedustCount"
+	root_control.add_child(_runedust)
+	_save_keeper.runedust_told.connect(_on_runedust_told)
 	_cheat_code = CheatCode.new()
 	_cheat_code.name = "CheatCode"
 	add_child(_cheat_code)
@@ -643,6 +651,7 @@ func _process(delta: float) -> void:
 	_intro_wait.settle()
 	_boss_bar.step(delta)
 	step_online_line()
+	step_runedust()
 	if not get_tree().paused:
 		# The entrance waits while the game is paused.
 		_boss_banner.step(delta)
@@ -1599,6 +1608,7 @@ func _on_meta_told(runedust: int, deeds: Array[StringName], _finds: Array[String
 
 func _on_hub_changed(in_hub: bool) -> void:
 	_in_hub = in_hub
+	_show_runedust()
 	if not in_hub:
 		# Off for a run: the panels of the run before go.
 		close_ends()
@@ -1606,6 +1616,33 @@ func _on_hub_changed(in_hub: bool) -> void:
 
 func _on_run_departure_changed(departing: bool) -> void:
 	_departing = departing
+
+
+## The save keeper's word of the slot in play's Runedust balance (a change written, a slot chosen).
+func _on_runedust_told(balance: int) -> void:
+	if _runedust != null:
+		_runedust.set_balance(balance)
+		_show_runedust()
+
+
+## The Runedust counter shown only in the hub with a save in play, its balance read as it lands
+## (a quit run's Runedust was the save's as each pile was taken: right at once).
+func _show_runedust() -> void:
+	if _runedust == null or _save_keeper == null:
+		return
+	var shown: bool = _in_hub and _save_keeper.has_slot()
+	if shown and not _runedust.is_wanted():
+		_runedust.set_balance(_save_keeper.runedust(), true)
+	_runedust.set_shown(shown)
+
+
+## The Runedust counter at the bottom middle, EDGE_MARGIN over the edge, at its own size (whole
+## pixels). Called every frame while it shows; tests call it.
+func step_runedust() -> void:
+	if _runedust == null or not _runedust.visible:
+		return
+	var view: Vector2 = (_runedust.get_parent() as Control).size
+	_runedust.position = Vector2(roundf((view.x - _runedust.size.x) * 0.5), view.y - EDGE_MARGIN - _runedust.size.y)
 
 
 ## One frame of the end panels: each steps, and once the hub stands and the departure's cover is gone,

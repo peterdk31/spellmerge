@@ -1314,7 +1314,8 @@ signal armory_near_changed(player: int, build: StringName, at: Vector2)
 ## Sender: flow. The run reached its outcome: won (`victory`: the portal home taken) or lost (the last
 ## wizard down). Sent as the party's departure for the hub comes due, under the loading screen and
 ## before the hub's restart clears the run, so what clears on the run's end goes unseen. Heard by run,
-## which ends its tally and sends `run_ended`, then `run_summary_told`.
+## which ends its tally and sends `run_ended`, then `run_summary_told`, and rewards (a pile of Runedust
+## not yet taken is lost, MP5d).
 signal run_outcome_reached(victory: bool)
 ## Sender: run, right after `run_ended`. The run's summary in plain values (`RunTally.rows`): a row for
 ## each seat that took part, in seat order, each with `seat`, `victory`, `ticks`, `seed`, `run`,

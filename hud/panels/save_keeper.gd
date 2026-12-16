@@ -23,6 +23,9 @@ extends Node
 ##   of `&"runedust"`) added to its balance. Always **as a change, never a total**
 ##   (`SaveFile.add_meta_id`, `add_runedust`), so nothing written meanwhile is overwritten. Not by a
 ##   machine playing a replay, as the stats: an online guest's own save gains nothing (answer 9).
+## - **The Runedust balance shown** (MP5d, the hub's counter): `runedust()` reads the slot in play's
+##   balance, and `runedust_told(balance)` says it again whenever a change was written or another slot
+##   chosen, so the HUD shows the save's own number and never builds a save path.
 ##
 ## Only a used slot is written (a slot deleted meanwhile stays deleted). Added by the HUD (`panels.gd`).
 
@@ -37,6 +40,10 @@ const FLUSH_EVERY: float = 300.0
 const RUN_FOLDER: StringName = &"runs"
 ## The hub's currency (`currency_changed`'s id) the save keeps.
 const RUNEDUST: StringName = &"runedust"
+
+## The slot in play's Runedust balance, said after a change of it was written or a slot was chosen
+## (`runedust()`'s number then).
+signal runedust_told(balance: int)
 
 ## The services and the slots' catalogue (`bind`; tests give their own).
 var events: EventsScript = null
@@ -99,6 +106,7 @@ func _notification(what: int) -> void:
 func _on_save_slot_chosen(chosen: int) -> void:
 	flush()
 	slot = chosen if SaveSlots.is_slot(chosen) else SaveSlots.NONE
+	runedust_told.emit(runedust())
 
 
 ## Back to the main menu: nothing is in play until a slot is chosen again.
@@ -141,6 +149,19 @@ func _on_deed_done(deed: StringName) -> void:
 func _on_currency_changed(currency: StringName, amount: int) -> void:
 	if currency == RUNEDUST and amount != 0 and _writes():
 		slots.open(slot).add_runedust(amount)
+		runedust_told.emit(runedust())
+
+
+## The slot in play's Runedust balance (0 with no used slot in play).
+func runedust() -> int:
+	if slots == null or not slots.is_used(slot):
+		return 0
+	return slots.open(slot).meta().runedust
+
+
+## Whether a used slot is in play (the hub's counter shows only then).
+func has_slot() -> bool:
+	return slots != null and slots.is_used(slot)
 
 
 ## Whether this machine writes what the game tells now: a used slot in play, and no replay playing.

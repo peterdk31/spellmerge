@@ -307,6 +307,7 @@ func _ready() -> void:
 	events.room_fight_begun.connect(_on_room_fight_begun)
 	events.room_cleared.connect(_on_room_cleared)
 	events.dev_run_marked.connect(_on_dev_run_marked)
+	events.run_outcome_reached.connect(_on_run_outcome_reached)
 	# A command, heard at the tick's start (core/events, online-ready N2).
 	events.listen(&"reward_pick_requested", _on_reward_pick_requested)
 	events.listen(&"shelf_buy_requested", _on_shelf_buy_requested)
@@ -1054,6 +1055,19 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 
 ## The run is a dev run from now on (Progression's word): no pile lies or waits any more.
 func _on_dev_run_marked() -> void:
+	_offer_no_dust()
+
+
+## The run reached its outcome (Flow's `run_outcome_reached`, won or lost; MP5d, the owner's answer of
+## 2026-12-16: "No, they're lost"): a pile still on the floor, or waiting for a lair's clear, can no
+## longer be taken and is gone, never gathered for the party; nothing more lies or waits.
+func _on_run_outcome_reached(_victory: bool) -> void:
+	_offer_no_dust()
+
+
+## The run offers no Runedust from now on (a dev run, or its outcome reached): the piles lying are said
+## gone, none lies or waits any more, and a shrine's piles not yet taken leave its offers.
+func _offer_no_dust() -> void:
 	dust.bar()
 	_clear_piles()
 	# A shrine's piles not yet taken are gone from its offers (MP5c); their power rewards stay.

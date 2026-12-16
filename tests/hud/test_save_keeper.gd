@@ -5,7 +5,8 @@ extends "res://tests/support/suite.gd"
 ## stats are written from `run_summary_told` after the tick's steps (a summary told inside the steps
 ## is kept until `ViewLater.run`), never by a machine playing a replay, never to an unused slot. The
 ## meta progression's changes (MP5: `deed_done`, `currency_changed` of Runedust) are written the same
-## way, as changes, never totals.
+## way, as changes, never totals; the slot's Runedust balance is told as it changes and a slot is chosen
+## (MP5d, the hub's counter).
 
 const EventsScript := preload("res://core/events/events.gd")
 const KeeperScript := preload("res://hud/panels/save_keeper.gd")
@@ -151,3 +152,20 @@ func test_no_meta_is_written_while_a_replay_plays_or_without_a_slot() -> void:
 	_bus.deed_done.emit(&"old_broom_downed")
 	check(_slots.open(0).meta().is_empty(), "a machine playing a replay writes nothing: a guest's save gains nothing")
 	_keeper.frames = null
+
+
+func test_the_runedust_balance_is_told_as_it_changes_and_a_slot_is_chosen() -> void:
+	var told: Array[int] = []
+	_keeper.runedust_told.connect(func(balance: int) -> void: told.append(balance))
+	check_equal([_keeper.runedust(), _keeper.has_slot()], [0, false], "no slot in play: none")
+	_slots.create(1)
+	_slots.open(1).add_runedust(30)
+	_bus.save_slot_chosen.emit(1)
+	check_equal([_keeper.runedust(), _keeper.has_slot(), told], [30, true, [30]], "a slot chosen: its balance read and told")
+	ViewLater.holding = true
+	_bus.currency_changed.emit(&"runedust", 15)
+	check_equal(told, [30] as Array[int], "told inside the steps: nothing yet")
+	ViewLater.run()
+	check_equal(told, [30, 45] as Array[int], "after the steps: the new balance, read from the save")
+	_bus.currency_changed.emit(&"coins", 5)
+	check_equal(told.size(), 2, "another currency tells nothing")

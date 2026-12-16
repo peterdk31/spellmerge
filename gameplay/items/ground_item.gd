@@ -18,13 +18,18 @@ var title: String = ""
 ## WALK_REACH): it is not walked over by that actor till then, so a drop at the feet stays down.
 ## NO_ACTOR (-1) for none.
 var waits_for: int = -1
+## Taken by walking over it, as a coin is (`PickupRule.walks_over`), whatever its kind: a foe's walk-over
+## drop (`walk_over_drop_requested`; meta progression MP6b, a Mending Drops potion).
+var walk_over: bool = false
 
 
-## A row numbered `of_number` holding `of_stack` at `where`, shown as `shown` (empty: its content's).
-static func make(of_number: int, where: Vector2, of_stack: ItemStack, shown: String = "") -> GroundItem:
+## A row numbered `of_number` holding `of_stack` at `where`, shown as `shown` (empty: its content's),
+## taken by walking over it when `walked` (else as its kind is: `PickupRule.walks_over`).
+static func make(of_number: int, where: Vector2, of_stack: ItemStack, shown: String = "", walked: bool = false) -> GroundItem:
 	var made := GroundItem.new()
 	made.number = of_number
 	made.at = where
 	made.stack = of_stack
 	made.title = shown
+	made.walk_over = walked
 	return made

@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## - **Reach** (`in_reach`): an item lies within REACH of the body's feet.
 ## - **The one in reach** (`nearest`): the nearest of those, the lower number on a tie.
-## - **Walked over** (`walks_over`, `walked_over`; the owner, 2026-11-19): a coin is taken by
+## - **Walked over** (`walks_over`, `walked_over`; the owner, 2026-11-19): a coin, and any row laid
+##   as a walk-over drop (`GroundItem.walk_over`: a foe's Mending Drops potion, MP6b), is taken by
 ##   walking over it, its feet within WALK_REACH, never shown for A (`nearest` leaves it out; an AI's
 ##   `actor_take_requested` may still take one, as its `look` sees it); by the body
 ##   it dropped from only once that body's feet have left it (`GroundItem.waits_for`).
@@ -36,7 +37,7 @@ static func nearest(rows: Array[GroundItem], feet: Vector2) -> int:
 	var best_distance: float = INF
 	for at in rows.size():
 		var row: GroundItem = rows[at]
-		if walks_over(row.stack.kind):
+		if walks_over(row):
 			continue
 		var distance: float = feet.distance_squared_to(row.at)
 		if distance > REACH * REACH:
@@ -47,9 +48,9 @@ static func nearest(rows: Array[GroundItem], feet: Vector2) -> int:
 	return best
 
 
-## True when an item of `kind` is taken by walking over it (a coin), not with A.
-static func walks_over(kind: StringName) -> bool:
-	return kind == ItemKinds.COIN
+## True when `row` is taken by walking over it, not with A: a coin, or a row laid as a walk-over drop.
+static func walks_over(row: GroundItem) -> bool:
+	return row.walk_over or row.stack.kind == ItemKinds.COIN
 
 
 ## The index in `rows` of the first item (in the order laid, from index `from` on) that actor
@@ -58,7 +59,7 @@ static func walks_over(kind: StringName) -> bool:
 static func walked_over(rows: Array[GroundItem], feet: Vector2, actor: int, from: int = 0) -> int:
 	for at in range(from, rows.size()):
 		var row: GroundItem = rows[at]
-		if walks_over(row.stack.kind) and row.waits_for != actor and feet.distance_squared_to(row.at) <= WALK_REACH * WALK_REACH:
+		if walks_over(row) and row.waits_for != actor and feet.distance_squared_to(row.at) <= WALK_REACH * WALK_REACH:
 			return at
 	return -1
 

@@ -1184,11 +1184,6 @@ signal dev_run_marked()
 ## snapshot is restored, said again for every pile (and gone for those no longer lying). Heard by feel
 ## (the piles' look).
 signal dust_pile_changed(pile: int, at: Vector2, amount: int, lying: bool)
-## Sender: rewards (meta progression MP6, the Runekeeper's Mending Drops). The healing drop numbered
-## `drop` lies at `at` (`lying`), or is gone from there (taken by a hurt wizard walking over it, or its
-## world went). After a snapshot is restored, said again for every drop (and gone for those no longer
-## lying). Heard by feel (the drops' look).
-signal heal_drop_changed(drop: int, at: Vector2, lying: bool)
 ## Sender: rewards (meta progression MP5c, the Rune Hollow). The rune shrine of the cleared room `room`
 ## stands at `at` (`shown`), `waiting` a bit for each seat whose own pick still lies at it (0: every
 ## pick there taken, a spent shrine), or is gone (`shown` false: its world went). Said again as a pick
@@ -1204,6 +1199,12 @@ signal room_fight_begun(room: int, seats: PackedInt32Array)
 ## the Items area lays it as it lays a dropped item, the first free way a step away, shared, first
 ## come; at most `LOOT_LYING_MOST` such drops lie in a biome. Heard by items.
 signal loot_drop_requested(stack: ItemStack, place: Vector2, room: int)
+## Sender: rewards (meta progression MP6b, the Runekeeper's Mending Drops). A dying foe of the room
+## `room` (its home room) drops `stack` (one copy: a small healing potion) where it fell, `place`
+## (world pixels), to be taken by walking over it: the Items area lays it as `loot_drop_requested`'s
+## (the same spot, the same cap), and the first standing seat's body whose feet come within
+## `PickupReach.WALK_OVER` and with room for it takes it into its bag, no A. Heard by items.
+signal walk_over_drop_requested(stack: ItemStack, place: Vector2, room: int)
 ## Sender: hud (docs/milestones/run-loop.md, RL4; the owner's answer 7: any card sold at an altar "for
 ## a few coins"). `player` asked, at an altar (the shelf's hint), to sell one copy of card `card` at
 ## level `level` (1 until card levels) from the bag, else a staff of the body it drives. A command:

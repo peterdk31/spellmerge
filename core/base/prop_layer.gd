@@ -120,7 +120,7 @@ func blend_at(seconds: float) -> Vector2:
 
 ## True when it moves on its own (`sway`, `bob` or `pulse`) and is drawn.
 func is_moving() -> bool:
-	return drawn != Drawn.HIDDEN and (sway > 0.0 or bob != 0.0 or pulse > 0.0)
+	return drawn != Drawn.HIDDEN and (sway > 0.0 or bob > 0.0 or pulse > 0.0)
 
 
 ## Its idle motion `seconds` into its look: [lean (radians), rise (pixels, up), see-through share
@@ -204,8 +204,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: fps is %s; 0 or more." % [owner, fps])
 	if loop_from < 0 or (loop_from > 0 and loop_from >= maxi(frames, 1)):
 		found.append("%s: loop_from is %d; a frame of its %d (0 loops them all)." % [owner, loop_from, frames])
-	if blend < 0.0 or blend > 1.0 or pulse < 0.0 or pulse > 1.0 or sway < 0.0 or motion_seconds <= 0.0:
-		found.append("%s: blend and pulse are 0 to 1, sway 0 or more, motion_seconds above 0 (%s, %s, %s, %s)." % [owner, blend, pulse, sway, motion_seconds])
+	if blend < 0.0 or blend > 1.0 or pulse < 0.0 or pulse > 1.0 or sway < 0.0 or bob < 0.0 or motion_seconds <= 0.0:
+		found.append("%s: blend and pulse are 0 to 1, sway and bob 0 or more, motion_seconds above 0 (%s, %s, %s, %s, %s)." % [owner, blend, pulse, sway, bob, motion_seconds])
 	if offset != offset.round():
 		found.append("%s: offset %s is not whole pixels." % [owner, offset])
 	for i in motes.size():

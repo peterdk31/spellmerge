@@ -411,6 +411,9 @@ func _show_frames() -> void:
 		var blend: Sprite2D = _blends[i] if i < _blends.size() else null
 		if i == 0 and _talking():
 			_sprites[0].frame = shown.talk.frame_at(_talk_clock)
+			# Its talking frames stand upright and whole (`talk.dress` has put them where they stand).
+			_sprites[0].rotation = 0.0
+			_sprites[0].self_modulate.a = 1.0
 			if blend != null:
 				blend.visible = false
 		elif layer != null and _sprites[i] != null:

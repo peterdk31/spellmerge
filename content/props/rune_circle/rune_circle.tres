@@ -120,7 +120,6 @@ offset = Vector2(0, 68)
 frames = 6
 fps = 20.0
 loop_from = 5
-blend = 0.6
 drawn = 2
 
 [sub_resource type="Resource" id="flare_dim"]
@@ -130,7 +129,6 @@ offset = Vector2(0, 68)
 frames = 6
 fps = 20.0
 loop_from = 5
-blend = 0.6
 drawn = 2
 
 [sub_resource type="Resource" id="mask_calm"]

@@ -13,6 +13,8 @@ const WizardFixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const DevCombo := preload("res://hud/menus/dev/dev_combo.gd")
 const Rows := preload("res://hud/menus/dev/dev_rows.gd")
+const ListWindow := preload("res://hud/widgets/list_window.gd")
+const PerfOverlayScript := preload("res://hud/menus/dev/perf_overlay.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const NO_SAVE: String = "user://test_no_save.cfg"
 const POLL: float = 0.1
@@ -272,3 +274,116 @@ func test_start_acts_as_it_goes_down_where_no_combo_can_open() -> void:
 	_button(JOY_BUTTON_START, false)
 	_hud.poll(POLL)
 	check(_hud.get_pause_menu().is_open(), "and its let go does not act again")
+
+
+# --- Navigating with a gamepad (the owner, 2026-12-16) ----------------------------------------------
+
+## Open seat 0's menu by the keyboard's combo.
+func _open_menu() -> Control:
+	_hud.get_dev_menus().press_key(KEY_F12, true)
+	_polls(_hold_polls())
+	_hud.get_dev_menus().press_key(KEY_F12, false)
+	_polls(1)
+	return _menu(0)
+
+
+## Down the column to `section`, then into its list.
+func _enter(menu: Control, section: StringName) -> void:
+	while menu.call(&"focused_section") != section:
+		menu.call(&"move", Vector2i(0, 1))
+	menu.call(&"accept")
+
+
+func test_lt_and_rt_page_a_long_list_by_a_screen_and_a_fresh_press_goes_round() -> void:
+	var menu: Control = _open_menu()
+	_enter(menu, ItemKinds.bag_of(ItemKinds.CARD))
+	var win: ListWindow = menu.call(&"window")
+	check(win.rows() > win.visible(), "the cards are a long list (%d rows, %d shown)" % [win.rows(), win.visible()])
+	_focus.jumped.emit(0, 1)
+	check_equal(win.focus(), win.visible(), "RT: a screen on")
+	_focus.jumped.emit(0, -1)
+	check_equal(win.focus(), 0, "LT: a screen back")
+	menu.call(&"move", Vector2i(0, -1), false)
+	check_equal(win.focus(), 0, "a held repeat stops at the first row")
+	menu.call(&"move", Vector2i(0, -1), true)
+	check_equal(win.focus(), win.rows() - 1, "a fresh press goes round to the last")
+	menu.call(&"move", Vector2i(0, 1), false)
+	check_equal(win.focus(), win.rows() - 1, "a held repeat stops at the last row")
+	menu.call(&"move", Vector2i(0, 1), true)
+	check_equal(win.focus(), 0, "a fresh press goes round to the first")
+	check(win.scrolls(), "and the window has a scroll cue")
+
+
+func test_the_column_wraps_on_a_fresh_press_only() -> void:
+	var menu: Control = _open_menu()
+	var last: int = (menu.call(&"sections") as Array).size()
+	for _i in last:
+		menu.call(&"move", Vector2i(0, 1))
+	menu.call(&"move", Vector2i(0, 1), false)
+	check_equal(menu.call(&"focused_section"), (menu.call(&"sections") as Array)[last - 1], "a held repeat stops at the last section")
+	menu.call(&"move", Vector2i(0, 1), true)
+	check(menu.call(&"focused_section") == &"", "a fresh press goes round to the tab row")
+
+
+func test_it_remembers_the_section_and_each_sections_pick_until_the_run_ends() -> void:
+	var menu: Control = _open_menu()
+	var cards: StringName = ItemKinds.bag_of(ItemKinds.CARD)
+	_enter(menu, cards)
+	for _i in 5:
+		menu.call(&"move", Vector2i(0, 1))
+	var card: StringName = (menu.call(&"picked") as Dictionary)["id"]
+	menu.call(&"back")
+	menu.call(&"move", Vector2i(0, 1))
+	menu.call(&"move", Vector2i(0, -1))
+	menu.call(&"accept")
+	check_equal((menu.call(&"picked") as Dictionary)["id"], card, "moving in the column and back keeps a section's pick")
+	_focus.cancel(0)
+	_focus.cancel(0)
+	check(not menu.is_open(), "closed")
+	menu = _open_menu()
+	check_equal(menu.call(&"focused_section"), cards, "it opens on the section it was left on")
+	menu.call(&"accept")
+	check_equal((menu.call(&"picked") as Dictionary)["id"], card, "with the pick kept")
+	_focus.cancel(0)
+	_focus.cancel(0)
+	_bus.run_ended.emit(false)
+	_bus.room_entered.emit(&"test_room", 0)
+	_hud.poll(POLL)
+	menu = _open_menu()
+	check_equal(menu.call(&"focused_section"), (menu.call(&"sections") as Array)[0], "the run's end forgets the section")
+	menu.call(&"accept")
+	check_equal(menu.call(&"window").focus(), 0, "and the pick")
+
+
+func test_a_diagonal_is_one_step_not_two() -> void:
+	# The stepper gives one way a step; in a list, left only backs out and down only moves.
+	var menu: Control = _open_menu()
+	_enter(menu, ItemKinds.bag_of(ItemKinds.CARD))
+	menu.call(&"move", Vector2i(0, 1))
+	check(menu.call(&"in_list"), "a step down stays in the list")
+	check_equal(menu.call(&"window").focus(), 1, "and moves one row")
+	menu.call(&"move", Vector2i(-1, 0))
+	check(not menu.call(&"in_list"), "a step left only goes back")
+	var section: StringName = menu.call(&"focused_section")
+	check_equal(section, ItemKinds.bag_of(ItemKinds.CARD), "to the same section")
+
+
+func test_the_tools_tab_switches_the_performance_overlay() -> void:
+	# The game's HUD makes its own overlay; a test's HUD has none, so this one is the group's first.
+	var overlay: Node = root.get_tree().get_first_node_in_group(PerfOverlayScript.GROUP)
+	if overlay == null:
+		overlay = PerfOverlayScript.new()
+		overlay.set(&"view", DevView.new())
+		root.add_child(overlay)
+		own(overlay)
+	var menu: Control = _open_menu()
+	menu.call(&"show_tab", Rows.TOOLS)
+	menu.call(&"move", Vector2i(0, 1))
+	menu.call(&"accept")
+	check_equal((menu.call(&"rows") as Array)[0]["tag"], Rows.OFF_TAG, "off to begin with")
+	menu.call(&"accept")
+	check(overlay.shown, "A switches it on (%s)" % menu.call(&"note_text"))
+	check_equal((menu.call(&"rows") as Array)[0]["tag"], Rows.ON_TAG, "its row says so")
+	menu.call(&"accept")
+	check(not overlay.shown, "and off again")
+	check(_gives.is_empty() and _spawns.is_empty(), "no command to the simulation")

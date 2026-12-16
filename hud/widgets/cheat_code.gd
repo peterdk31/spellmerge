@@ -16,17 +16,21 @@ extends Node
 ##   has not joined.
 ## - **A gamepad:** its buttons in a row, each pad on its own (`_pad_steps`); any other button
 ##   starts it over (the stick is no button, so it never does). It speaks for that pad's seat; a
-##   pad with no seat when the last button is pressed sends nothing (but A is also `join`, so a
-##   pad pressing the code usually has joined by then).
-## - **Both do what their keys do, too:** the letters walk and cast as they are pressed, the d-pad
-##   uses what its arms are bound to (quick-use, the owner's of 2026-11-20; it never walks), and A, B, X, Y act as ever (A on the lit stone starts the run, so the code then
-##   does nothing; B opens the builder). Type it standing clear of the stone.
+##   pad with no seat when the last button is pressed sends nothing. **Only inside the developer
+##   menu** (the owner, 2026-12-16): a button counts only while that pad's seat has its developer
+##   menu open (`pad_allowed`), and the code starts over when it closes, so typing it in play no
+##   longer fires quick-use, the builder or the skill tree without a word. The menu hears the buttons
+##   as ever (A may send the picked row: pick a row you want, or none).
+## - **The keyboard's letters do what their keys do, too:** they walk and cast as they are pressed;
+##   type it standing clear of the stone.
 ##
 ## Made by `hud/panels/panels.gd` (node CheatCode), `bind`. It allocates only on a key or a button.
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 
+## The group the seats' developer menus are in (each has `index` and `is_open()`).
+const GROUP: StringName = &"dev_menu"
 ## The word to type.
 const CODE: String = "allcards"
 ## The buttons to press on a gamepad, in order (Godot's names: A, B, X, Y where a pad of the
@@ -35,6 +39,11 @@ const PAD_CODE: Array[JoyButton] = [
 	JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT,
 	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y,
 ]
+
+## Whether seat `seat` has its developer menu open (the pad's code counts only then):
+## `pad_allowed.call(seat) -> bool`. Left empty, it asks the developer menus found by their group
+## (`GROUP`, `hud/menus/dev/dev_menu.gd`).
+var pad_allowed: Callable = Callable()
 
 var _events: EventsScript = null
 var _player_input: InputManagerScript = null
@@ -80,6 +89,11 @@ func type_letter(unicode: int) -> bool:
 ## when it is PAD_CODE's next, else the code starts over (from its first step when it is PAD_CODE's
 ## first); the command is sent for the pad's seat when the last one is pressed. True when it was sent.
 func press_button(device: int, button: int) -> bool:
+	var seat: int = _player_input.player_of(device) if _player_input != null else EventsScript.NO_PLAYER
+	if seat == EventsScript.NO_PLAYER or not _pad_may(seat):
+		# Not in the developer menu: the buttons are the game's alone.
+		_pad_steps.erase(device)
+		return false
 	var step: int = int(_pad_steps.get(device, 0))
 	if button == PAD_CODE[step]:
 		step += 1
@@ -89,7 +103,19 @@ func press_button(device: int, button: int) -> bool:
 		_pad_steps[device] = step
 		return false
 	_pad_steps.erase(device)
-	return _send(_player_input.player_of(device) if _player_input != null else EventsScript.NO_PLAYER)
+	return _send(seat)
+
+
+## Whether the pad of seat `seat` may type the code now: its developer menu is open.
+func _pad_may(seat: int) -> bool:
+	if pad_allowed.is_valid():
+		return bool(pad_allowed.call(seat))
+	if not is_inside_tree():
+		return false
+	for menu: Node in get_tree().get_nodes_in_group(GROUP):
+		if int(menu.get(&"index")) == seat and bool(menu.call(&"is_open")):
+			return true
+	return false
 
 
 ## Send the command for `seat`; nothing for NO_PLAYER. True when it was sent.

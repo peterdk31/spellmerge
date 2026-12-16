@@ -9,14 +9,27 @@ extends Node
 ##   places change it.
 ## - **The run's facts** (`facts`, `RunFacts`, run_facts.gd): what the run did that a deed asks, counted
 ##   from the events it hears (`run_begun`, `room_cleared`, `enemy_died`, `reaction_triggered`,
-##   `player_downed`); and whether a dev command was applied in it (`dev_give_requested`,
-##   `dev_spawn_requested`, heard as the commands they are, at the command's tick: the owner's answer
-##   18, such a run does no deeds).
+##   `player_downed`), and the Runedust it took (`dust_taken`, MP5b).
+##
+## **A dev run** (the owner's answer 18; the orchestrator's decision of 2026-12-16): any dev command
+## since the hub's landing (`DEV_COMMANDS`: the developer menu's gifts and spawns, the hub's cheat code,
+## a teleport from the Y map; heard as the commands they are, at their tick) marks the next run of rooms
+## a dev run, and one in a run marks that run. `dev_landing` keeps the mark through the run's start
+## from the circle (`RUN_KEEPS`) and a run's start (`hub_requested`, `play_requested`: a new
+## recording, the hub's landing) ends it, so a replay starts as its recording did. Progression alone
+## owns it: as the run begins, or at the command in a run, it tells the run (`dev_run_marked`), which
+## Rewards hears and offers no Runedust; a dev run does no deeds and counts no Runedust.
+##
+## **Runedust** (MP5b): a pile a seat took in a run (`dust_taken`, Rewards') is the save's at once: told
+## to the save keeper as a change (`currency_changed(&"runedust", amount)`), so a run lost or quit keeps
+## it (the owner's answers 17, 27); counted for the run's line. Never in a dev run.
 ##
 ## **Deeds** (`DeedRule`, content/meta/deeds): at the run's end (`run_ended`, once a run), every deed
 ## the run's meta has not done (`RunMeta.DEEDS`) whose conditions all hold is told done
 ## (`deed_done(id)`, in id order), unless the run is a dev run; then the run's line is told
-## (`meta_told`: the Runedust taken, the deeds done, the finds) for the run-end screen. Nothing here
+## (`meta_told`: the Runedust taken, the deeds done, the finds) for the run-end screen. A run left before
+## its end (a quit to the main menu: the next run's start renews it unended) tells its line too, its
+## Runedust and no deeds (deeds are checked at a run's end only). Nothing here
 ## writes the save: the save keeper (hud/panels/save_keeper.gd) hears these after the steps and writes
 ## them as changes, never totals, and never while a replay plays.
 ##
@@ -29,6 +42,16 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## Not state: the services, and the deeds the content has (`deeds`, by id; read from the registry once).
 const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors", &"deeds"]
+## Kept through a run's start (core/sim/sim_fresh.gd): the dev mark since the hub's landing, which the
+## run from the circle takes; a run's start event (`STARTS`) ends it.
+const RUN_KEEPS: Array[StringName] = [&"dev_landing"]
+## The commands that make a run a dev run (the owner's answer 18; the orchestrator's decision of
+## 2026-12-16: the hub's cheats and the Y map's teleport too).
+const DEV_COMMANDS: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"all_cards_requested", &"map_teleport_requested"]
+## The events that start a run (a new recording: the hub's landing; `Replay.STARTS`).
+const STARTS: Array[StringName] = [&"hub_requested", &"play_requested"]
+## The hub's currency a pile of Runedust adds to (`currency_changed`).
+const RUNEDUST: StringName = &"runedust"
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -43,6 +66,8 @@ var deeds: Array[DeedRule] = []
 var ledger: MetaLedger = MetaLedger.new()
 ## The run's facts.
 var facts: RunFacts = RunFacts.new()
+## Whether a dev command was applied since the hub's landing (kept through a run's start).
+var dev_landing: bool = false
 
 
 func _ready() -> void:
@@ -66,8 +91,11 @@ func _ready() -> void:
 	events.enemy_died.connect(_on_enemy_died)
 	events.reaction_triggered.connect(_on_reaction_triggered)
 	events.player_downed.connect(_on_player_downed)
-	events.listen(&"dev_give_requested", _on_dev_give_requested)
-	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
+	events.dust_taken.connect(_on_dust_taken)
+	for start: StringName in STARTS:
+		events.connect(start, _on_run_start)
+	for command: StringName in DEV_COMMANDS:
+		events.listen(command, _on_dev_command)
 
 
 ## The deeds `from` holds (its `meta` folder's `DeedRule`s), in id order, each checked against the
@@ -87,8 +115,11 @@ static func deeds_of(from: RegistryScript) -> Array[DeedRule]:
 	return found
 
 
-## A run's start (the hub's too): the ledger unchanged (the run's meta), the facts from nothing.
+## A run's start (the hub's too): the ledger unchanged (the run's meta), the facts from nothing (the
+## dev mark since the hub's landing kept). A run of rooms left unended (a quit) tells its line first.
 func begin_run() -> void:
+	if facts.counting() and events != null:
+		events.meta_told.emit(_dust_counted(), [] as Array[StringName], [] as Array[StringName])
 	SimFresh.renew(self)
 
 
@@ -106,6 +137,8 @@ func rebuild_derived() -> void:
 ## A run of rooms begins (Flow) for `players` seats: its facts count from now.
 func _on_run_begun(_run_id: StringName, players: int) -> void:
 	facts.begin(players, Sim.found(self).meta.ids(RunMeta.PACTS_ON).size())
+	if dev_landing:
+		_mark_dev()
 
 
 ## The run is over (`run_ended`, once a run): its facts end, the deeds it did are told, then its line.
@@ -116,7 +149,7 @@ func _on_run_ended(victory: bool) -> void:
 	var done: Array[StringName] = deeds_done(facts, Sim.found(self).meta, deeds)
 	for id: StringName in done:
 		events.deed_done.emit(id)
-	events.meta_told.emit(facts.runedust, done, [] as Array[StringName])
+	events.meta_told.emit(_dust_counted(), done, [] as Array[StringName])
 
 
 ## The deeds of `all` that `facts` did and `meta` has not done, in their order; none for a dev run.
@@ -153,12 +186,39 @@ func _on_player_downed(player: int) -> void:
 	facts.seat_downed(player)
 
 
-func _on_dev_give_requested(_player: int, _kind: StringName, _id: StringName, _level: int) -> void:
-	facts.mark_dev()
+## A dev command (any of `DEV_COMMANDS`, whatever its arguments): the next run, or this one, a dev run.
+func _on_dev_command(..._args: Array) -> void:
+	dev_landing = true
+	if facts.counting():
+		_mark_dev()
 
 
-func _on_dev_spawn_requested(_player: int, _id: StringName) -> void:
+## The run counting is a dev run from now on: told once (`dev_run_marked`), so no Runedust is offered.
+func _mark_dev() -> void:
+	if facts.dev:
+		return
 	facts.mark_dev()
+	if events != null:
+		events.dev_run_marked.emit()
+
+
+## A run starts anew (a new recording: the hub's landing, or Play): no dev command since.
+func _on_run_start(_player: int) -> void:
+	dev_landing = false
+
+
+## Seat `seat` took a pile of `amount` Runedust in the run: the save's at once (a change for the save
+## keeper), counted for the run's line; nothing out of a run of rooms or in a dev run.
+func _on_dust_taken(_seat: int, amount: int) -> void:
+	if amount <= 0 or not facts.begun or facts.dev:
+		return
+	facts.take_dust(amount)
+	events.currency_changed.emit(RUNEDUST, amount)
+
+
+## The Runedust the run counted (none for a dev run).
+func _dust_counted() -> int:
+	return 0 if facts.dev else facts.runedust
 
 
 ## The seat actor `actor` is: the seat whose own body it is, else the seat driving it; NONE for neither.

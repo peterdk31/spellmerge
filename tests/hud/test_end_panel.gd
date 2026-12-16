@@ -202,9 +202,9 @@ func test_it_follows_the_text_size() -> void:
 	check_equal(panel.size, normal, "back at Normal")
 
 
-## The meta line (meta progression MP5): a deed done in the run (`meta_told`, before the summary) is
-## one more gold line under the stats, the panel that much taller; the Runedust part stays hidden
-## until MP5b; a run that did nothing for the save shows no line and the panel as before.
+## The meta line (meta progression MP5, MP5b): the Runedust taken and a deed done in the run
+## (`meta_told`, before the summary) are one more gold line under the stats, the panel that much
+## taller; a run that did nothing for the save shows no line and the panel as before.
 func test_a_deed_done_is_a_line_under_the_stats() -> void:
 	_back_in_hub(true)
 	_hud.step_ends()
@@ -221,9 +221,9 @@ func test_a_deed_done_is_a_line_under_the_stats() -> void:
 	_hud.step_ends()
 	var panel: EndPanelScript = _hud.get_end_panel(0)
 	_settle(panel)
-	check_equal(panel.meta_words(), "Deed done: Down the Old Broom", "the deed by its name; no Runedust until MP5b")
+	check_equal(panel.meta_words(), "Runedust +25 · Deed done: Down the Old Broom", "the Runedust taken, then the deed by its name")
 	check(panel.size.y > plain_height, "one line taller (%s, was %s)" % [panel.size.y, plain_height])
-	check_equal(_hud.get_end_panel(1).meta_words(), "Deed done: Down the Old Broom", "every seat's panel says it: the deed is the party's")
+	check_equal(_hud.get_end_panel(1).meta_words(), "Runedust +25 · Deed done: Down the Old Broom", "every seat's panel says it: the dust and the deed are the party's")
 	_hud.close_ends()
 	_settle(panel)
 	_bus.run_departure_changed.emit(true)
@@ -233,3 +233,12 @@ func test_a_deed_done_is_a_line_under_the_stats() -> void:
 	_settle(panel)
 	check_equal(panel.meta_words(), "", "the line is the run's: the next summary with no meta_told has none")
 	check_equal(panel.size.y, plain_height, "and the panel is as before")
+	_hud.close_ends()
+	_settle(panel)
+	_bus.run_departure_changed.emit(true)
+	_bus.meta_told.emit(8, [] as Array[StringName], [] as Array[StringName])
+	_bus.run_summary_told.emit(_rows(false))
+	_bus.run_departure_changed.emit(false)
+	_hud.step_ends()
+	_settle(panel)
+	check_equal(panel.meta_words(), "Runedust +8", "a lost run's Runedust, kept, alone on the line")

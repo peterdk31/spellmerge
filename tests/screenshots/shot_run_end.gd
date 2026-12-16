@@ -6,8 +6,9 @@ extends "res://tests/support/screenshot.gd"
 ## two players back after a lost run, two panels, each its own quarter (`run_end_two`). The runs are
 ## played from the hub's stone; what the tally would have counted in a longer run is put in its
 ## counters, then the run ends the game's own way (the portal home taken, everyone down). The won run
-## downed the Old Broom (put in Progression's facts, meta progression MP5), so its panel has the meta
-## line: the deed done.
+## downed the Old Broom (put in Progression's facts, meta progression MP5) and took its pile and the
+## Bound Three's (15 and 8, told as Rewards tells a pile taken, `dust_taken`, MP5b), so its panel has
+## the meta line: the Runedust taken and the deed done; a lost run took one elite's pile (5), kept.
 
 var _input: Node = null
 var _flow: Node = null
@@ -57,8 +58,11 @@ func _round(seats: Array, victory: bool, name: String) -> bool:
 	_feed(seats)
 	if victory:
 		(root.get_node("Progression").get("facts") as RunFacts).boss_down(&"old_broom")
+		_events.dust_taken.emit(0, 15)
+		_events.dust_taken.emit(0, 8)
 		_flow.call("_take_portal_home")
 	else:
+		_events.dust_taken.emit(seats.back(), 5)
 		for seat: int in seats:
 			var wizard := _flow.call("get_wizard", seat) as Actor
 			wizard.health.take(wizard.health.max_health)

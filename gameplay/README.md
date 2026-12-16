@@ -119,8 +119,11 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `unlock_gained` | `run` | HUD (the save keeper) |
 | `currency_changed`, `deed_done` | `progression` | HUD (the save keeper) |
 | `meta_told` | `progression` | HUD (the end panels' meta line) |
-| `play_requested` | HUD | `flow` |
-| `hub_requested` | HUD | `flow`, `core/input` |
+| `dust_taken` | `rewards` | `progression` |
+| `dev_run_marked` | `progression` | `rewards` |
+| `dust_pile_changed` | `rewards` | `feel` |
+| `play_requested` | HUD | `flow`, `progression` (a run's start ends a dev mark) |
+| `hub_requested` | HUD | `flow`, `core/input`, `progression` (the hub's landing ends a dev mark) |
 | `run_requested` | HUD (a command) | `flow` |
 | `start_stone_changed` | `flow` | `hud`, `feel` |
 | `party_rising` | `flow` (view only) | `feel`, `hud` |

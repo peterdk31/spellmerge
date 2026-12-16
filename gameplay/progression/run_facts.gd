@@ -26,7 +26,8 @@ extends RefCounted
 ## deed the content has.
 ##
 ## **A dev run** (`dev`, the owner's answer 18): a run in which a dev command was applied does no
-## deeds (and, from MP5b, takes no Runedust). Set at the command's tick, kept to the run's end.
+## deeds and counts no Runedust (MP5b). Set at the command's tick (or as the run begins, for a
+## command since the hub's landing), kept to the run's end.
 
 const WON: StringName = &"won"
 const PLAYERS: StringName = &"players"
@@ -60,7 +61,7 @@ var boss_ids: Array[StringName] = []
 var boss_counts: PackedInt32Array = PackedInt32Array()
 ## The reactions the seats' spells fired, each once.
 var reactions: Array[StringName] = []
-## The Runedust the run took (from MP5b's piles; 0 until then).
+## The Runedust the run took (the piles taken, MP5b).
 var runedust: int = 0
 
 

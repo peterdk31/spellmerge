@@ -1,4 +1,4 @@
-# content/meta: the hub's entries and deeds
+# content/meta: the hub's entries, deeds, drops and Runedust's numbers
 
 Meta progression's own content (docs/milestones/meta-progression.md, "An unlock or an upgrade is one folder"): what a save can build at the hub with Runedust, rank by rank, and the deeds that unlock things free. Everything here is found by the registry under `meta`; nothing central lists it, so adding one is adding a folder or a file, and deleting one is deleting it.
 
@@ -8,9 +8,11 @@ Meta progression's own content (docs/milestones/meta-progression.md, "An unlock 
 - **`MetaEntry`:** `id` (the folder's name), `display_name`, `description` (what a rank does, plainly: "+15 starting coins a rank"), `icon`, `place` (the hub place that offers it: `runekeeper` or `armory`, `MetaEntry.FIRST_ISLAND_PLACES`, or a folk's `place`; a new place comes with its folk's folder), `ranks` (how many times it can be built, at least 1), `costs` (the Runedust each rank costs, in order, one a rank; empty only for an entry its `deed` unlocks free), `deed` (optional: a deed's id), `needs` (meta ids a save must hold first: an entry, a deed or a folk), `effects` (`MetaEffect`s, each applied once a rank built: a `StatEffect` holds one `StatChange` of a `RunStats` row, a `RuleEffect` one `RunRuleChange` with no flag; core/base, `MetaEffects.of`) and `order` (its place in its place's menu). How it unlocks is plain fields any entry may have, never an enum of ways.
 - **A deed is one file:** `deeds/<id>.tres` (a `DeedRule`, `core/base/deed_rule.gd`): `id`, `display_name`, `description` and `conditions` (`DeedCondition`s on one run, all of which must hold at its end: a run `fact`, an optional `id`, `at_least` and `at_most`; -1 is no bound). An entry, a pact, a perk or a card's or item's blueprint rule names it by id.
 - **One namespace of meta ids:** entries, deeds and folk (`content/folk`) never share an id. **Never reuse a deleted entry's or deed's id:** a save that built or did it keeps the id, which then means nothing; reusing it would hand that save the new thing.
+- **A foe's drops are one file:** `drops/<id>.tres` (a `MetaDrops`, `core/base/meta_drops.gd`; meta progression MP5b): `id` (its file's name), whose (`enemy`, one foe's enemy id, or `elites_of`, a biome's id: every elite whose enemy data lists that biome), `dust` (a pile of Runedust, before the run's scale), `chance` (0 to 1; 1 always) and `when` (`death`: where it fell; `room_clear`: a mini boss of several bodies, once, as its lair is cleared, where its last body fell). One file a foe and a biome's elites. Rewards looks them up in the run's pool (`ContentPool.drops_for`); the foe's own data names nothing. (A blueprint's drop is MP9's.)
+- **Runedust's numbers are one file:** `meta_rules.tres` (a `MetaRules`, `core/base/meta_rules.gd`): the party's factors for a shrine's pile by players (`dust_party_bp`), the streak and its cap (`dust_streak_bp`, `dust_streak_cap_bp`), a room kind's pile's growth a biome deeper (`dust_per_biome_bp`), all in basis points (10000 = × 1); the scale's formula and its floors' order are in `MetaRules`' own documentation.
 - **A locked card, relic or sigil** says so in its own `.tres`, not here: `blueprint` (a `BlueprintRule`: `cost`, 0 for its tier's price, and `deed`, an optional deed's id). No rule: the core set, unlocked on every save.
-- **Numbers are data:** every cost and effect is in the entry's file, so a balance pass touches content only.
-- **Checked** by the registry's meta validator (`Registry.validate_meta()`, `MetaValidator`; a warning a problem in a debug build, `tests/core/test_meta_content.gd` fails on any): each entry's and deed's `problems()` (a cost list of the wrong size, a rank below 1, ...), its place is known, the deeds and needs it names exist, its needs make no cycle, no id is found twice, and every blueprint rule's deed exists.
+- **Numbers are data:** every cost and effect is in the entry's file, every pile in its drops file, and Runedust's scale in `meta_rules.tres`, so a balance pass touches content only.
+- **Checked** by the registry's meta validator (`Registry.validate_meta()`, `MetaValidator`; a warning a problem in a debug build, `tests/core/test_meta_content.gd` fails on any): each entry's, deed's, drops file's and the rules' `problems()` (a drops file naming no foe or two, no dust, a chance out of 0 to 1, one foe in two files; one rules file) (a cost list of the wrong size, a rank below 1, ...), its place is known, the deeds and needs it names exist, its needs make no cycle, no id is found twice, and every blueprint rule's deed exists.
 
 | Entry | Place | Ranks | Costs | A rank |
 | --- | --- | --- | --- | --- |
@@ -19,6 +21,12 @@ Meta progression's own content (docs/milestones/meta-progression.md, "An unlock 
 | Deed | Asks | Unlocks |
 | --- | --- | --- |
 | `old_broom_downed` (Down the Old Broom) | `bosses_down`, id `old_broom`, at least 1 | nothing yet (MP15 names the first unlocks) |
+
+| Drops | Whose | Runedust | Chance | When |
+| --- | --- | --- | --- | --- |
+| `old_broom` | the Old Broom (the crypt's boss) | 15 | 1 | its death |
+| `bound_three` | the Bound Three (the crypt's mini boss) | 8 | 1 | its lair's clear (its three staffs' last) |
+| `crypt_elites` | every elite of the crypt | 5 | 0.1 | its death |
 
 **A deed's facts** are the run's facts Progression counts (`gameplay/progression/run_facts.gd`, `RunFacts.FACTS`: `won`, `players`, `rooms`, `bosses_down` by id, `reactions_found` by id, `seats_downed`, `pacts_on`); a deed naming any other never holds, and `tests/gameplay/progression/test_progression.gd` fails on it. A deed is checked once, at a run's end, never in a dev run (gameplay/progression/README.md).
 

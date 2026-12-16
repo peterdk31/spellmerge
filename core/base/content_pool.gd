@@ -17,6 +17,10 @@ extends RefCounted
 ##   it), the hub entries built (`entry`, for `MetaEffects.of`) and the blueprints still to find
 ##   (`blueprints_unfound`, for the drops of MP9). With nothing locked, `kept` and `table` give back
 ##   what they were handed: the game before meta progression, roll for roll.
+## - **Runedust's data** (MP5b), indexed once whatever the meta: the foes' drops (`MetaDrops`,
+##   content/meta/drops: `drops_for` a foe's id, `elite_drops_for` an elite's biomes) and the numbers
+##   (`meta_rules`, `MetaRules`: content/meta/meta_rules.tres, else the code's defaults), so Rewards
+##   reads them from the pool and no foe's data names a drop.
 ##
 ##     var cards: RewardCards = sim.pool_of(registry).cards()
 
@@ -40,6 +44,11 @@ var _locked_count: int = 0
 var _entries: Dictionary[StringName, MetaEntry] = {}
 ## The locked items whose blueprint drops and is not found yet, in id order.
 var _unfound: Array[StringName] = []
+## The foes' drops by the enemy id they name, and the elites' drops (by a biome), in id order.
+var _drops: Dictionary[StringName, MetaDrops] = {}
+var _elite_drops: Array[MetaDrops] = []
+## Runedust's numbers (the content's, else the defaults).
+var _rules: MetaRules = null
 ## Each reward table of the content as the pool leaves it (its lines naming a locked item left out),
 ## by the table (made with the pool, so a roll site on any thread only reads it).
 var _tables: Dictionary = {}
@@ -77,6 +86,7 @@ static func of(content: Object, meta: RunMeta) -> ContentPool:
 					made._sigils.append(item as SigilBase)
 	made._cards = RewardCards.gather(cards)
 	made._unfound.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	made._index_meta(content.call(&"get_all", ENTRY_FOLDER))
 	var built: Dictionary[StringName, int] = meta.built()
 	for id: StringName in built:
 		var entry := content.call(&"get_resource", ENTRY_FOLDER, id) as MetaEntry
@@ -197,6 +207,42 @@ func _without_locked(of: RewardTable) -> RewardTable:
 ## The hub entry `id` its meta built (null: none built, or no entry).
 func entry(id: StringName) -> MetaEntry:
 	return _entries.get(id) as MetaEntry
+
+
+## The drops of the foe of enemy id `enemy` (null: none of its own).
+func drops_for(enemy: StringName) -> MetaDrops:
+	return _drops.get(enemy, null) as MetaDrops
+
+
+## The first elites' drops (in id order) of a biome among `biomes` (an elite's `EnemyBase.biomes`);
+## null: none.
+func elite_drops_for(biomes: Array[StringName]) -> MetaDrops:
+	for drops: MetaDrops in _elite_drops:
+		if drops.for_elites_of(biomes):
+			return drops
+	return null
+
+
+## Runedust's numbers: the content's `MetaRules`, else the code's defaults (shared: read-only).
+func meta_rules() -> MetaRules:
+	if _rules == null:
+		_rules = MetaRules.new()
+	return _rules
+
+
+## The meta folder's drops and rules (`meta`: its resources, in id order), indexed.
+func _index_meta(meta: Array) -> void:
+	for found: Variant in meta:
+		if found is MetaRules:
+			if _rules == null:
+				_rules = found as MetaRules
+		elif found is MetaDrops:
+			var drops := found as MetaDrops
+			if drops.enemy != &"":
+				if not _drops.has(drops.enemy):
+					_drops[drops.enemy] = drops
+			elif drops.elites_of != &"":
+				_elite_drops.append(drops)
 
 
 ## The locked items whose blueprint drops (no deed) and is not found yet, in id order.

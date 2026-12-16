@@ -20,10 +20,10 @@ extends Control
 ##
 ## **The meta line** (meta progression MP5, docs/milestones/meta-progression.md, "What the players
 ## see"): under the stats, one gold line of what the run did for the save, when it did anything: the
-## deeds done ("Deed done: Down the Old Broom"). Its row's `meta` (`panels.gd` adds it from
-## `meta_told`: `runedust`, a whole number, and `deeds`, the deeds' names), plain values too. The
-## Runedust part is kept hidden until Runedust can be taken (MP5b: `RUNEDUST_SHOWN`). No meta, or
-## nothing in it: no line, the panel as before.
+## Runedust taken ("Runedust +15", MP5b: the party's, kept whatever the run did) and the deeds done
+## ("Deed done: Down the Old Broom"). Its row's `meta` (`panels.gd` adds it from `meta_told`:
+## `runedust`, a whole number, and `deeds`, the deeds' names), plain values too. No meta, or nothing
+## in it: no line, the panel as before.
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
@@ -44,8 +44,6 @@ const RUNEDUST_TEXT: String = "Runedust +%d"
 const DEED_TEXT: String = "Deed done: %s"
 const DEEDS_TEXT: String = "Deeds done: %s"
 const SEPARATOR: String = " · "
-## Whether the meta line says the Runedust taken (off until MP5b, when Runedust can be taken).
-const RUNEDUST_SHOWN: bool = false
 ## The stats it shows, in order: the keys of a summary row's `stats` (gameplay/run's `RunTally.KEYS`;
 ## the HUD names no gameplay script, `tests/hud/test_end_panel.gd` holds the two the same).
 const STAT_KEYS: Array[StringName] = [&"foes", &"dealt", &"taken", &"coins_gathered", &"coins_spent", &"cards", &"merges", &"rooms", &"downed"]
@@ -222,13 +220,13 @@ func line_words(key: StringName) -> PackedStringArray:
 	return PackedStringArray([String(STAT_WORDS.get(key, String(key))), str(int(stats.get(key, 0))), _best_words(key)])
 
 
-## The words of its meta line (empty: no line): the Runedust taken (once shown, MP5b) and the deeds
+## The words of its meta line (empty: no line): the Runedust taken (MP5b) and the deeds
 ## done, from its row's `meta`.
 func meta_words() -> String:
 	var meta: Dictionary = _row.get("meta", {})
 	var parts := PackedStringArray()
 	var runedust: int = int(meta.get("runedust", 0))
-	if RUNEDUST_SHOWN and runedust > 0:
+	if runedust > 0:
 		parts.append(RUNEDUST_TEXT % runedust)
 	var deeds := PackedStringArray(meta.get("deeds", PackedStringArray()))
 	if not deeds.is_empty():

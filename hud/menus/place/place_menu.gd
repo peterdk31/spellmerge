@@ -356,6 +356,11 @@ func _on_hub_meta_told(meta: RunMeta) -> void:
 	_meta = meta
 	if _open:
 		_fill()
+		# A row shown where none was (a menu opened empty): focused, so A acts on it.
+		if _ui_focus != null and _ui_focus.focus_index(index) < 0 and not _shown_rows.is_empty():
+			_ui_focus.focus(index, _rows[0])
+		if _title == EMPTY_TEXT and not _shown_rows.is_empty():
+			_say(_place_name(), false)
 		queue_redraw()
 
 

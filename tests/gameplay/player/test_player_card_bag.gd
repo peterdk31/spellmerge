@@ -174,3 +174,32 @@ func test_a_request_for_a_staff_it_does_not_own_is_refused() -> void:
 	_world.bus.staff_change_requested.emit(0, 7, 0, &"bolt", _world.body_key(0), 1)
 	_world.bus.staff_cards_requested.emit(0, Inventory.NO_STAFF, _ids("bolt"), _world.body_key(0), PackedInt32Array())
 	check_equal(_refused, [[0, PlayerController.NO_STAFF], [0, PlayerController.NO_STAFF]], "no such staff, twice")
+
+
+## The hub's bag (meta progression MP9; the owner, 2026-12-16, "Unlocked only"): a wizard given no bag
+## holds the cards the run's meta has unlocked (its pool), never every card: a new save's the core set's
+## 8; a meta of everything (tests, bots) every card.
+func test_a_new_save_s_hub_bag_holds_only_the_unlocked_cards() -> void:
+	var registry: Node = root.get_node("Registry")
+	var sim: Sim = Sim.found(root)
+	var was: RunMeta = sim.meta
+	sim.meta = RunMeta.new()
+	sim.rule_meta()
+	var body: Actor = _world.wizard(0, Vector2.ZERO, Fixture.NO_CARDS, null, false)
+	PlayerController.seat_wizard(body, 0, null, [], [], {})
+	Fixture.controller(body).registry = registry
+	_world.add(body)
+	var ids: Array[StringName] = []
+	for stack: ItemStack in body.inventory.stacks_in(CARDS):
+		ids.append(stack.id)
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	check_equal(ids, [&"bolt", &"dash", &"fire", &"rune", &"shield", &"slam", &"swing", &"zap"] as Array[StringName], "a new save: the core set's cards alone")
+	sim.meta = RunMeta.everything()
+	sim.rule_meta()
+	var whole: Actor = _world.wizard(1, Vector2(40.0, 0.0), Fixture.NO_CARDS, null, false)
+	PlayerController.seat_wizard(whole, 1, null, [], [], {})
+	Fixture.controller(whole).registry = registry
+	_world.add(whole)
+	check_equal(whole.inventory.stacks_in(CARDS).size(), Inventory.dev_cards(registry).size(), "a meta of everything: every card, as the cheat code gives")
+	sim.meta = was
+	sim.rule_meta()

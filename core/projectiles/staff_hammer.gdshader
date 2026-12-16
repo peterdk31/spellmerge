@@ -2,7 +2,7 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha;
 
-// A wizard's staff turning into a hammer (a slam's staff animation, its `hammer` channel; the owner,
+// A wizard's staff turning into a hammer (a slam's staff animation, its `form` channel with the card's `staff_form` "hammer"; the owner,
 // 2026-11-08: "make slam morph the staff into a hammer", "make it bigger"). Drawn by the staff's
 // own Hammer node (gameplay/player/staff_look.gd), a square round the staff's grip above the staff
 // and under its face, moved and stretched as the staff is: a hammer's head grows out of the

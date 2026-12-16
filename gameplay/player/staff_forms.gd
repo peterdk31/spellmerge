@@ -1,0 +1,84 @@
+class_name StaffForms
+extends Node2D
+## The forms one staff can take (`StaffForm`), as one node its look keeps over the staff's sprite: it
+## shows the one its animation names (`StaffPoses.staff_form_id`, `CarrierCard.staff_form`) and hides
+## the others. A form's node is made the first time it is shown, and kept. `contact` is where a
+## form's striking point is, for the look that lands it on the point its carrier strikes.
+##
+## A new form: its name in `CarrierCard.STAFF_FORMS`, its `StaffForm` script (its shape, its shader),
+## and one line in `make` and one in `contact`; tests/gameplay/player/test_staff_forms.gd fails for a
+## name with none.
+
+## View as a whole: the state walk never enters it (core/sim/README.md).
+const VIEW_ONLY: bool = true
+
+## The forms made so far, by name, and the one on show (null for none).
+var _made: Dictionary = {}
+var _shown: StaffForm = null
+
+
+func _init() -> void:
+	name = "Forms"
+
+
+## A new node of the form `form` (`CarrierCard.STAFF_FORMS`), null for a name with none.
+static func make(form: StringName) -> StaffForm:
+	match form:
+		&"hammer":
+			return StaffHammer.new()
+		&"spear":
+			return StaffSpear.new()
+	return null
+
+
+## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
+## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
+## with no form, a hammer head's lowest corner, a spear's point.
+static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
+	match form:
+		&"hammer":
+			return StaffHammer.contact(tip, made)
+		&"spear":
+			return StaffSpear.contact(tip, made)
+	return tip
+
+
+## The node of the form `form`, made now if it was not (null for a name with none).
+func node_of(form: StringName) -> StaffForm:
+	var made: StaffForm = _made.get(form, null)
+	if made == null:
+		made = make(form)
+		if made == null:
+			return null
+		_made[form] = made
+		add_child(made)
+	return made
+
+
+## The form on show, null for none.
+func shown() -> StaffForm:
+	return _shown
+
+
+## Shows the form `form` on the staff (`StaffForm.show_on`'s numbers), and none of the others; hides
+## every one for `&""`, a name with none or an `amount` of 0.
+func show_form(form: StringName, sprite: Sprite2D, tip: Vector2, amount: float, size: float, squash: float, colour: Color, glow: float, infusions: PackedColorArray) -> void:
+	var showing: StaffForm = node_of(form) if form != &"" and amount > 0.0 else null
+	if _shown != null and _shown != showing:
+		_shown.visible = false
+	_shown = showing
+	if showing != null:
+		showing.show_on(sprite, tip, amount, size, squash, colour, glow, infusions)
+
+
+## Hides the form on show.
+func hide_form() -> void:
+	if _shown != null:
+		_shown.visible = false
+	_shown = null
+
+
+## Shows the form on show `amount` of the way formed (`StaffForm.fade`).
+func fade(amount: float) -> void:
+	if _shown != null:
+		_shown.fade(amount)

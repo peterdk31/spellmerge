@@ -67,15 +67,15 @@ var look_rows: PackedFloat32Array = PackedFloat32Array()
 var _look_state: PackedByteArray = PackedByteArray()
 var _looks_open: bool = false
 var _one_look: PackedFloat32Array = PackedFloat32Array()
-## Numbers a pose has: CarrierCard.POSE_CHANNELS (turn, lift, push, glow, stretch, shake, land, hammer).
+## Numbers a pose has: CarrierCard.POSE_CHANNELS (turn, lift, push, glow, stretch, shake, land, form).
 const POSE_CHANNELS: int = 8
 ## What `staff_infusions` answers with no spell (never written).
 const NO_INFUSIONS: PackedColorArray = []
 ## The "hold" phase's number (`CarrierCard.POSE_PHASES`), looked up once.
 const HOLD_PHASE: int = CarrierCard.POSE_PHASES["hold"]
-## Where `land` and `hammer` are among them.
+## Where `land` and `form` are among them.
 const LAND: int = 6
-const HAMMER: int = 7
+const FORM: int = 7
 
 ## The runtime this belongs to (`CarrierKit`): its clock and its actors' aims.
 var kit: CarrierKit = null
@@ -273,7 +273,7 @@ const SETTLE_KEYS: PackedFloat32Array = [3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 
 ## The cast with `tag` was broken while it wound up (a stagger past its mark, a daze:
 ## `SpellCasts.interrupt_winds`): the animation it plays stops where it is and the staff eases back to
-## rest from there over SETTLE_SECONDS (AGENTS.md, "Smooth": no jump), its glow, stretch, hammer and
+## rest from there over SETTLE_SECONDS (AGENTS.md, "Smooth": no jump), its glow, stretch, form and
 ## turn going with it, its face keeping the cast's mood until it is there. A body plays one animation,
 ## its last cast's: nothing changes when `tag`'s is not the one playing (another staff's took it).
 func settle(tag: int) -> void:
@@ -343,14 +343,23 @@ func staff_shake(actor: int) -> float:
 	return _pose_out[5] if _pose_now(actor) else 0.0
 
 
-## How far (0 to 1) `actor`'s staff head has turned into a hammer's now (a slam's), for its look.
-func staff_hammer(actor: int) -> float:
-	return _pose_out[HAMMER] if _pose_now(actor) else 0.0
+## How far (0 to 1) `actor`'s staff has turned into its spell's form now (`staff_form_id`: a slam's
+## hammer, a javelin's spear), for its look.
+func staff_form(actor: int) -> float:
+	return _pose_out[FORM] if _pose_now(actor) else 0.0
+
+
+## What `actor`'s staff turns into while its animation plays (`CarrierCard.staff_form`: `&"hammer"`,
+## `&"spear"`), `&""` for none or while it plays none.
+func staff_form_id(actor: int) -> StringName:
+	if actor < 0 or actor >= SpellRuntime.ACTORS or not _pose_now(actor) or _pose_spell[actor] == null:
+		return &""
+	return _pose_spell[actor].staff_form
 
 
 ## How many times its cards grew the spell `actor`'s staff animation plays for
 ## (`CompiledSpell.radius_scale`: 1.6 with a bigger card), for a look that draws it bigger as the
-## spell grows (a slam's hammer): 1 while it plays none.
+## spell grows (a slam's hammer, a javelin's spear): 1 while it plays none.
 func staff_grown(actor: int) -> float:
 	if actor < 0 or actor >= SpellRuntime.ACTORS or not _pose_now(actor) or _pose_spell[actor] == null:
 		return 1.0
@@ -600,7 +609,7 @@ static func stand_in_wind(spell: CompiledSpell) -> float:
 ## The animation of a carrier no staff holds (`stand_in_wind`), for its stand-in: `spell`'s keys
 ## `age` seconds in, with `wind` and `strike` seconds of wind-up and strike, aimed along `dir` and
 ## turning `side`, from a staff at rest, into `out` from `at` on (`StandInView.SIZE` numbers:
-## `Look`'s, each as `read_look` writes it, then the hammer, the land and how many times its cards
+## `Look`'s, each as `read_look` writes it, then its form, the land and how many times its cards
 ## grew it). False, and `out` left as it was, when it plays none. Allocation-free.
 func read_stand_in(spell: CompiledSpell, age: float, wind: float, strike: float, dir: Vector2, side: int, out: PackedFloat32Array, at: int) -> bool:
 	# The scratch is taken: an actor's pose is worked out again when asked.
@@ -620,7 +629,7 @@ func read_stand_in(spell: CompiledSpell, age: float, wind: float, strike: float,
 	out[at + Look.TINT_G] = spell.tint.g
 	out[at + Look.TINT_B] = spell.tint.b
 	out[at + Look.TINT_A] = spell.tint.a
-	out[at + StandInView.HAMMER] = _pose_out[HAMMER]
+	out[at + StandInView.FORM] = _pose_out[FORM]
 	out[at + StandInView.LAND] = _pose_out[LAND]
 	out[at + StandInView.GROWN] = spell.radius_scale
 	return true

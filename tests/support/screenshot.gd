@@ -247,7 +247,9 @@ func tap(player: int, action: StringName) -> void:
 func open_inventory_tab(player: int) -> void:
 	tap(player, &"inventory")
 	await settle(2)
-	tap(player, &"page_next")
+	# Select opens the tab last shown (the owner, 2026-12-16): Equipment at first, then LB / RB.
+	if not bool(root.get_node("Hud").call("get_inventory", player).call("is_open")):
+		tap(player, &"page_next")
 
 
 ## Into bag `bag`'s list in `player`'s open Inventory (hud/menus/inventory/): down its column (round

@@ -16,7 +16,7 @@ extends RefCounted
 ## - **The staffs' numbers**, by actor and staff, under the runtime's own names: `is_winding`,
 ##   `cooldown_left`, `cast_index`, `firing_cast`, `staff_of`; an actor's aim, `aim_origin_of` and
 ##   `aim_of`; and the body a seat's HUD is about, `shown_of_seat` (the actor table's view's).
-## - **The staff animations**, `poses` (a `StaffPoses`: a look's `look_row`, a staff's hammer).
+## - **The staff animations**, `poses` (a `StaffPoses`: a look's `look_row`, a staff's form).
 ## - **A spell by its tag**, `profile` and `cards_of` (what a hit's motes, marks and colours read),
 ##   and what a telegraph's lane asks of it alone: `carrier_reach`, `carrier_radius`,
 ##   `carrier_lane`, `carrier_pass_length` (perf plan T4-10f), `carrier_lands_on_target`; and of

@@ -15,8 +15,9 @@ extends RefCounted
 ## View only: the simulation never reads it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 ## The numbers of one stand-in's animation in `look`: `StaffPoses.Look`'s, then how far its staff
-## is a hammer, how far its tip is put on the point it strikes, and how many times its cards grew it.
-const HAMMER: int = StaffPoses.Look.SIZE
+## is in its form (`form`), how far its tip is put on the point it strikes, and how many times its
+## cards grew it.
+const FORM: int = StaffPoses.Look.SIZE
 const LAND: int = StaffPoses.Look.SIZE + 1
 const GROWN: int = StaffPoses.Look.SIZE + 2
 const SIZE: int = StaffPoses.Look.SIZE + 3
@@ -37,6 +38,8 @@ var land: PackedVector2Array = PackedVector2Array()
 var look: PackedFloat32Array = PackedFloat32Array()
 ## Its spell's infusions (`CompiledSpell.infusion_looks`: shared, read only).
 var infusions: Array[PackedColorArray] = []
+## What its staff turns into (`CompiledSpell.staff_form`: `&"hammer"`, `&"spear"`, `&""` none).
+var form: Array[StringName] = []
 
 
 ## Makes room for one more stand-in and returns its place: its numbers start at `place * SIZE` of
@@ -51,6 +54,7 @@ func add(born: int) -> int:
 		land.resize(room)
 		look.resize(room * SIZE)
 		infusions.resize(room)
+		form.resize(room)
 	id[place] = kind * KIND_STEP + born
 	count += 1
 	return place
@@ -68,6 +72,7 @@ func fill(place: int, poses: StaffPoses, spell: CompiledSpell, age: float, wind:
 	hand[place] = at_hand
 	land[place] = strikes
 	infusions[place] = spell.infusion_looks
+	form[place] = spell.staff_form
 	return true
 
 

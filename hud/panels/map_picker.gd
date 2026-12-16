@@ -8,9 +8,9 @@ extends RefCounted
 ##   middles (`teleport_rooms_shown`; none while it is in a fight, down or driving another body).
 ## - **Only on the large map** (`map_full.gd`; the held peek picks nothing): while it is open and there
 ##   is a room to go to, the pick is the room picked last if it still may be, else the first; a step
-##   (a d-pad arm, `quick_*`, 1-4 on the keyboard; or a flick of the left stick, the arrows or WASD,
-##   `map_full.gd`) moves it to the room that arm leads to (`ways_from`), and A (`take`; F or Enter)
-##   sends `map_teleport_requested(seat, room)` once a press.
+##   (the seat's menu stepper: a d-pad arm, 1-4 on the keyboard, the left stick, the arrows or WASD,
+##   `MapFull.step`) moves it to the room that arm leads to (`arm_of`, `ways_from`), and A (`take`; F
+##   or Enter) sends `map_teleport_requested(seat, room)` once a press.
 ## - **Where each arm leads** (`ways_table`, the owner's ask of 2026-12-08: "no two directions should
 ##   lead to the same room when another room is free"): every other room lies in one arm's quarter,
 ##   the 90 degrees round that arm's way (a room exactly on a diagonal is the up or down arm's); an

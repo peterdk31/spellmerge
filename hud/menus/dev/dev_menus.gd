@@ -101,10 +101,14 @@ func hold_share(seat: int) -> float:
 
 
 ## Seat `seat`'s Back (`select_now`) and Start (`pause_now`) presses since the last poll, as they are
-## to act now (`DevCombo.gate`): `free` when a press would open a menu. Returns [pause, select].
+## to act now (`DevCombo.gate`): `free` when a press would open a menu. Held back to act as let go only
+## where the combo can open the developer menu (this machine's seats are the host's, `is_host`); where
+## it cannot (a client, a replay), Start and Select act as they go down. Returns [pause, select].
 func gate(seat: int, pause_now: bool, select_now: bool, free: bool) -> Array[bool]:
 	if _player_input == null:
 		return [pause_now, select_now]
+	var host: bool = not is_host.is_valid() or bool(is_host.call())
+	free = free and host
 	var pressed: int = (DevCombo.PAUSE if pause_now else 0) | (DevCombo.SELECT if select_now else 0)
 	var held: int = (DevCombo.PAUSE if _player_input.is_held(seat, PAUSE_ACTION) else 0) | (DevCombo.SELECT if _player_input.is_held(seat, SELECT_ACTION) else 0)
 	var out: int = _combo.gate(seat, _is_pad(seat), free, pressed, held)

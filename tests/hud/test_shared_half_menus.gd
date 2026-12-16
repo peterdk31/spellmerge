@@ -143,9 +143,9 @@ func _check_apart(groups: Array, pair: Array, what: String) -> void:
 	check(not _equipment_rect(a).intersects(_equipment_rect(b)), "%s: the Equipment screens never overlap" % what)
 	for seat: int in pair:
 		check(_pane_of(panes, groups, seat).encloses(_equipment_rect(seat)), "%s: P%d's Equipment inside its pane" % [what, seat + 1])
-	# Select again: the inventories.
-	_tap(a, &"inventory")
-	_tap(b, &"inventory")
+	# RB: the inventories.
+	_tap(a, &"page_next")
+	_tap(b, &"page_next")
 	_frame()
 	check(_hud.get_inventory(a).is_open() and _hud.get_inventory(b).is_open(), "%s: both inventories open" % what)
 	check(not _inventory_rect(a).intersects(_inventory_rect(b)), "%s: the inventories never overlap" % what)

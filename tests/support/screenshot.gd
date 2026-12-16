@@ -242,23 +242,21 @@ func tap(player: int, action: StringName) -> void:
 	input.call("send_virtual", player, action, 0.0)
 
 
-## Open `player`'s inventory: Select opens the Select menu on its first tab, Equipment, and Select
-## there goes on to the Inventory tab (the owner, 2026-12-07).
+## Open `player`'s inventory: Select opens the Select menu on its first tab, Equipment, and RB
+## there goes on to the Inventory tab (the owner, 2026-12-07; LB / RB from any row, 2026-12-16).
 func open_inventory_tab(player: int) -> void:
 	tap(player, &"inventory")
 	await settle(2)
-	tap(player, &"inventory")
+	tap(player, &"page_next")
 
 
-## Into bag `bag`'s list in `player`'s open Inventory (hud/menus/inventory/): up its column to the
-## first bag, down to `bag`, then A.
+## Into bag `bag`'s list in `player`'s open Inventory (hud/menus/inventory/): down its column (round
+## past its end) to `bag`, then A.
 func enter_inventory_bag(player: int, bag: StringName) -> void:
-	for _step in 8:
-		tap(player, &"quick_up")
-		await settle(1)
-	tap(player, &"quick_down")
-	await settle(1)
-	for _step in maxi(ItemKinds.BAGS.find(bag), 0):
+	var menu: Node = root.get_node("Hud").call("get_inventory", player)
+	for _step in ItemKinds.BAGS.size():
+		if menu.call("focused_bag") == bag:
+			break
 		tap(player, &"quick_down")
 		await settle(1)
 	tap(player, &"accept")

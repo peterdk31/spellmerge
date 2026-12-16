@@ -63,7 +63,14 @@ extends Node
 ##   What lies on the ground (`next_run_ground`, core/sim/ground_loadout.gd: the room and its items;
 ##   items I6) goes the same way (`set_ground_source`), and so do the save flags the run plays by
 ##   (`next_run_unlocks`, core/sim/run_unlocks.gd: the host's unlocks, run generation RG6;
-##   `set_unlocks_source`), which the Tick hands the run (`Sim.unlocks`).
+##   `set_unlocks_source`), which the Tick hands the run (`Sim.unlocks`). The meta progression the run
+##   plays by (`next_run_meta`, core/sim/run_meta.gd, meta progression MP3a: the host's save's meta,
+##   `set_meta_source`) goes the same way, into the header by its ids' places in the content's index
+##   (`RunMeta.index_of`), with one more way in: the meta the hub's owner holds now (`hold_meta`,
+##   Progression's after each change in the hub), which a run started meanwhile takes before the
+##   header's, so what was bought a moment ago is in a run from the circle. A recording or a replay
+##   begun drops what was held (its header is the hub's start again), and so do a run begun anew by
+##   the game (`restart`: the hub again) and the main menu.
 ##
 ## - **A run begun anew by the game** (`restart`; online lobby, docs/milestones/online-lobby.md): the
 ##   game itself asks for a run's start (a party back in its hub after a run). It is sent at the
@@ -141,6 +148,11 @@ var _party_source: Callable = Callable()
 var _ground_source: Callable = Callable()
 ## Says which save flags are unlocked now (`set_unlocks_source`: returns a RunUnlocks), or invalid: none.
 var _unlocks_source: Callable = Callable()
+## Says what meta progression the save holds now (`set_meta_source`: returns a RunMeta), or invalid:
+## `RunMeta.everything()`.
+var _meta_source: Callable = Callable()
+## The meta the hub's owner holds now (`hold_meta`), which the next run takes first; null: none held.
+var _held_meta: RunMeta = null
 
 
 func _init() -> void:
@@ -265,6 +277,42 @@ func next_run_unlocks() -> RunUnlocks:
 	return _unlocks_now()
 
 
+## What meta progression this machine's save holds now, as the game says it (`source()` returns a
+## RunMeta; the Run area gives it, `meta_now`, with only the ids the content has; meta progression
+## MP3a): read when a recording begins (its header) and by `next_run_meta` with nothing held and no
+## replay on the deck. An invalid Callable: `RunMeta.everything()` (a game with no save: tests, bots).
+func set_meta_source(source: Callable) -> void:
+	_meta_source = source
+
+
+## The meta the hub's owner holds now (`meta`, a copy taken; null: none): Progression's, after each
+## change of the hub's ledger (a purchase, a pact, a perk), so a run that starts from the circle takes
+## it (`next_run_meta`) as it takes the header's otherwise. The simulation calls it in its steps, so
+## it is the same on every machine and in a replay. Not saved in a snapshot: the holder holds again
+## after a restore (its `rebuild_derived`). Dropped as a recording or a replay begins.
+func hold_meta(meta: RunMeta) -> void:
+	_held_meta = meta.copy() if meta != null else null
+
+
+## The meta progression the run that starts next plays by (a copy): what the hub's owner holds now
+## (`hold_meta`), else the replay's on the deck (its header: the host's save as the hub took it, never
+## this machine's when it plays another's), else this machine's now.
+func next_run_meta() -> RunMeta:
+	if _held_meta != null:
+		return _held_meta.copy()
+	if _tape != null:
+		var replay: Replay = _tape.replay
+		# The content's index is worked out only for a header not read yet.
+		var header: RunMeta = replay.meta_of(PackedStringArray() if replay.meta_known() else RunMeta.index_of(registry))
+		return header if header != null else RunMeta.new()
+	return _meta_now()
+
+
+func _meta_now() -> RunMeta:
+	var made: RunMeta = _meta_source.call() as RunMeta if _meta_source.is_valid() else RunMeta.everything()
+	return made.copy() if made != null else RunMeta.everything()
+
+
 func _unlocks_now() -> RunUnlocks:
 	var made: RunUnlocks = _unlocks_source.call() as RunUnlocks if _unlocks_source.is_valid() else null
 	return made.copy() if made != null else RunUnlocks.new()
@@ -344,6 +392,7 @@ func _on_main_menu_requested(_player: int) -> void:
 	# Before the owed tick's close, nothing of the run may stop (`after_tick`'s listeners read it).
 	_settle()
 	_restart = []
+	_held_meta = null
 	stop_recording()
 	stop_playing()
 
@@ -366,6 +415,8 @@ func _begin_anew() -> void:
 	var start: StringName = _restart[0]
 	var starter: int = _restart[1]
 	_restart = []
+	# The hub begun anew takes the save again (its holder holds afresh from the new start).
+	_held_meta = null
 	if is_playing():
 		stop_playing()
 		_send_start(start, starter)
@@ -430,6 +481,17 @@ func record(start: StringName, starter: int, run_seed: int = 0) -> Replay:
 	replay.party = _party_now()
 	replay.ground = _ground_now()
 	replay.unlocks = _unlocks_now()
+	var index: PackedStringArray = RunMeta.index_of(registry)
+	# Only the ids the content has go into a header (the source drops the rest; again here for one
+	# that did not).
+	var meta: RunMeta = _meta_now().known_in(index)
+	meta.host_seats = seats_here()
+	var problem: String = replay.write_meta(meta, index)
+	if problem != "":
+		# Past the header's limits, never cut: the run plays by a meta of nothing, and says why.
+		push_error("Frames: the save's meta does not fit a replay's header (%s), so the recording plays by none." % problem)
+		replay.write_meta(RunMeta.new(), PackedStringArray())
+	_held_meta = null
 	_tape = ReplayTape.recording(replay)
 	_carried.fill(0)
 	_send_start(start, starter)
@@ -539,6 +601,10 @@ func _play(tape: ReplayTape) -> bool:
 	if replay.content != here:
 		push_warning("Frames: the replay is of other content (%d, here %d), so it is not played." % [replay.content, here])
 		return false
+	if replay.meta_of(RunMeta.index_of(registry)) == null:
+		push_warning("Frames: the replay's meta names ids this content has not, so it is not played.")
+		return false
+	_held_meta = null
 	stop_recording()
 	var seated_before: int = _seated_now()
 	# The feed of a live replay playing the next recording of its run: its local seats' commands

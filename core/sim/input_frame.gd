@@ -50,8 +50,9 @@ extends RefCounted
 ## `boss_join_requested` added, a boss gate's invitation taken, open-world OW12; 21:
 ## `hit_stop_requested` added, the "Hit stop" switched in a run, the owner's of 2026-12-14; 22:
 ## `world_shown_requested` added, a seat's machine has drawn the new world behind its loading screen,
-## the owner's of 2026-12-15).
-const VERSION: int = 22
+## the owner's of 2026-12-15; 23: `place_act_requested` added, the one command of every hub place's
+## row, meta progression MP3a, docs/milestones/meta-progression.md).
+const VERSION: int = 23
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -107,6 +108,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"boss_join_requested",
 	&"hit_stop_requested",
 	&"world_shown_requested",
+	&"place_act_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -134,6 +136,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"",
 	"i",
 	"",
+	"ssi",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames

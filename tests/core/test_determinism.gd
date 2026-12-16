@@ -180,6 +180,43 @@ func test_pieces_laid_and_freed_play_the_same_twice() -> void:
 	input.leave(0)
 
 
+## An empty meta plays as today (meta progression MP3a, docs/milestones/meta-progression.md): a walk
+## across a world of two biomes, its run started once with a meta of everything (tests' and bots'
+## default, the game before meta progression) and once with a meta of nothing (a new save's), held
+## for the run's start as a circle run's is (`Frames.hold_meta`), hashes the same in every area at
+## every 8 ticks but the run's meta itself (`Sim.meta`). Each step that gives the meta an effect
+## changes what a run of nothing plays, and this test with it.
+func test_an_empty_meta_plays_as_today() -> void:
+	var input: Node = root.get_node("PlayerInput")
+	input.add_virtual_device(0)
+	var frames: Node = root.get_node("Frames")
+	var tick: Node = root.get_node("Tick")
+	var runs: Array = []
+	for meta: RunMeta in [RunMeta.everything(), RunMeta.new()]:
+		frames.call(&"hold_meta", meta)
+		var walk := WorldWalk.new(root)
+		check(walk.start(1), "the world starts")
+		check((tick.get(&"sim") as Sim).meta.equals(meta), "the run plays by the held meta: %s" % meta)
+		var hashes: Array[Dictionary] = []
+		for at in walk.places.size() + 4:
+			walk.play(at)
+			if at % 8 == 0:
+				var walker := StateWalk.new()
+				walker.with_paths = false
+				var areas: Dictionary[String, int] = SimHash.areas(tick.call(&"state_areas"), walker)
+				areas.erase("Sim")
+				hashes.append(areas)
+		runs.append(hashes)
+		root.get_node("Flow").call(&"stop_run")
+	frames.call(&"hold_meta", null)
+	check_equal(runs[1].size(), runs[0].size(), "the same walk")
+	for at in mini(runs[0].size(), runs[1].size()):
+		if runs[1][at] != runs[0][at]:
+			check_equal(runs[1][at], runs[0][at], "the same state at tick %d" % (at * 8))
+			break
+	input.leave(0)
+
+
 func _check_twice(scene: StringName) -> void:
 	var a := Desync.new()
 	var b := Desync.new()

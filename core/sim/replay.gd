@@ -15,7 +15,9 @@ extends RefCounted
 ##   from the play before it (`party`: each seat's player loadout, its bags, staffs and hands;
 ##   core/sim/party_loadout.gd, items I4), what lies on the ground (`ground`, items I6) and the save
 ##   flags the run plays by (`unlocks`: the recording machine's, core/sim/run_unlocks.gd, run
-##   generation RG6).
+##   generation RG6) and the meta progression it plays by (`meta_bytes`: the host's save's meta as
+##   the hub took it, core/sim/run_meta.gd, meta progression MP3a; its ids named by their place in
+##   the content's index, so read with it, `meta_of`).
 ## - **The ticks:** per tick a byte of the seats with a frame (a bit each), then each seat's frame
 ##   (its length, then `InputFrame` bytes). The game's stops need no mark: they are its state
 ##   (online-ready N4), so a replay stands still where the recording did. Kept as bytes (`add_tick`, `read_tick`), so an hour of four seats is
@@ -64,9 +66,11 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## the rule `hit_stop` and the frames' commands with `hit_stop_requested`, `InputFrame.VERSION` 21,
 ## the owner's of 2026-12-14; 27: the rule `sim_rate`, the ticks a second, the owner's trial of
 ## 2026-12-14; 28: the rule `screen_waits` and the frames' commands with `world_shown_requested`,
-## `InputFrame.VERSION` 22, a run's start waiting for its screen, the owner's of 2026-12-15).
+## `InputFrame.VERSION` 22, a run's start waiting for its screen, the owner's of 2026-12-15; 29: the
+## run's meta after the unlocks (`RunMeta`) and the frames' commands with `place_act_requested`,
+## `InputFrame.VERSION` 23, meta progression MP3a, docs/milestones/meta-progression.md).
 ## A replay of another format is refused.
-const FORMAT: int = 28
+const FORMAT: int = 29
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main
@@ -78,8 +82,8 @@ const MAX_TICKS: int = 60 * 60 * 60 * 4
 const MAX_BYTES: int = 64 * 1024 * 1024
 const MAX_BUILD: int = 64
 ## The most bytes a header takes (`header_bytes`): magic, format, the build, content and seed, start,
-## starter and seats, the rules, what is carried at its most, the unlocks, the tick count.
-const MAX_HEADER_BYTES: int = 4 + 1 + 1 + MAX_BUILD + 16 + 3 + SessionRules.BYTES + PartyLoadout.MAX_BYTES + GroundLoadout.MAX_BYTES + RunUnlocks.MAX_BYTES + 4
+## starter and seats, the rules, what is carried at its most, the unlocks, the meta, the tick count.
+const MAX_HEADER_BYTES: int = 4 + 1 + 1 + MAX_BUILD + 16 + 3 + SessionRules.BYTES + PartyLoadout.MAX_BYTES + GroundLoadout.MAX_BYTES + RunUnlocks.MAX_BYTES + RunMeta.MAX_BYTES + 4
 
 var build: String = ""
 var content: int = 0
@@ -98,7 +102,14 @@ var ground: GroundLoadout = GroundLoadout.new()
 ## The save flags the run plays by (`Frames.record` asks the game: the recording machine's, the
 ## host's; the runs it starts take them, `Frames.next_run_unlocks`; run generation RG6).
 var unlocks: RunUnlocks = RunUnlocks.new()
+## The meta progression the run plays by, as the header holds it (`RunMeta`'s bytes, checked as they
+## are read): `write_meta` writes it (`Frames.record`: the host's save's, `Frames.set_meta_source`),
+## `meta_of` reads it back with the content's index (`RunMeta.index_of`; the header's `content` says
+## which content that is). A replay made here holds `RunMeta.everything()` until one is set.
+var _meta_bytes: PackedByteArray = _everything_bytes()
 
+## The meta `_meta_bytes` hold, once read or set (null: not read yet).
+var _meta: RunMeta = RunMeta.everything()
 var _data: PackedByteArray = PackedByteArray()
 ## Where each tick starts in `_data`.
 var _offsets: PackedInt32Array = PackedInt32Array()
@@ -106,6 +117,46 @@ var _offsets: PackedInt32Array = PackedInt32Array()
 var _checked_to: int = 0
 ## The frame the decoder reads each tick's frames into, to check them (scratch).
 var _check_frame: InputFrame = InputFrame.new()
+
+
+## The bytes of `RunMeta.everything()`, which name no id.
+static func _everything_bytes() -> PackedByteArray:
+	return RunMeta.everything().to_bytes(PackedStringArray())
+
+
+## The meta the run plays by set to `meta`, its ids named by their place in `index` (the content's,
+## `RunMeta.index_of`): "" when it is, else why not (an id `index` lacks, too many bytes), and the
+## header keeps the meta it had.
+func write_meta(meta: RunMeta, index: PackedStringArray) -> String:
+	var bytes := PackedByteArray()
+	var problem: String = meta.encode_into(bytes, index)
+	if problem != "":
+		return problem
+	_meta_bytes = bytes
+	_meta = meta.copy()
+	return ""
+
+
+## The meta the run plays by (a copy), its ids read by their place in `index` (the content's, the
+## same the header was written with: its `content` says so); null when its bytes name an id past
+## `index`.
+func meta_of(index: PackedStringArray) -> RunMeta:
+	if _meta == null:
+		var read := RunMeta.new()
+		if read.decode_at(_meta_bytes, 0, index) != "" or read.read_to != _meta_bytes.size():
+			return null
+		_meta = read
+	return _meta.copy()
+
+
+## The header's meta as bytes (a copy): set only by `write_meta` and a decode.
+func meta_bytes() -> PackedByteArray:
+	return _meta_bytes.duplicate()
+
+
+## True once the meta's bytes were read or set (`meta_of` then needs no index).
+func meta_known() -> bool:
+	return _meta != null
 
 
 ## How many ticks it holds.
@@ -220,6 +271,7 @@ func _encode(ticks: bool) -> PackedByteArray:
 	party.encode_into(out)
 	ground.encode_into(out)
 	unlocks.encode_into(out)
+	out.append_array(_meta_bytes)
 	at = out.size()
 	out.resize(at + 4)
 	out.encode_u32(at, _offsets.size() if ticks else 0)
@@ -248,6 +300,8 @@ func decode(bytes: PackedByteArray) -> String:
 		party = PartyLoadout.new()
 		ground = GroundLoadout.new()
 		unlocks = RunUnlocks.new()
+		_meta_bytes = _everything_bytes()
+		_meta = RunMeta.everything()
 		_data = PackedByteArray()
 		_offsets = PackedInt32Array()
 	return problem
@@ -309,6 +363,13 @@ func _decode(bytes: PackedByteArray) -> String:
 		return unlocks_problem
 	unlocks = read_unlocks
 	at = read_unlocks.read_to
+	var read_meta := RunMeta.new()
+	var meta_problem: String = read_meta.check_at(bytes, at)
+	if meta_problem != "":
+		return meta_problem
+	_meta_bytes = bytes.slice(at, read_meta.read_to)
+	_meta = null
+	at = read_meta.read_to
 	if at + 4 > bytes.size():
 		return "the header is cut short"
 	var ticks: int = bytes.decode_u32(at)

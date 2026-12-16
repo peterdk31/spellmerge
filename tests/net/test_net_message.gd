@@ -168,6 +168,16 @@ func test_the_fullest_header_crosses() -> void:
 	for i in RunUnlocks.MAX_FLAGS:
 		replay.unlocks.add(StringName("%02d" % i + "u".repeat(RunUnlocks.MAX_FLAG - 2)))
 	check_equal(replay.unlocks.flags.size(), RunUnlocks.MAX_FLAGS, "the unlocks filled to their limit")
+	# And the meta at its most (meta progression MP3a): ids of two bytes each, to within one of its limit.
+	var index := PackedStringArray()
+	var meta := RunMeta.new()
+	var ids: int = (RunMeta.MAX_BYTES - RunMeta.EMPTY_BYTES) / 2
+	for i in 128 + ids:
+		index.append("m%05d" % i)
+	for i in ids:
+		meta.add(RunMeta.DEEDS, StringName(index[128 + i]))
+	check_equal(replay.write_meta(meta, index), "", "the meta set")
+	check(replay.meta_bytes().size() > RunMeta.MAX_BYTES - 2 and replay.meta_bytes().size() <= RunMeta.MAX_BYTES, "the meta filled to its limit (%d bytes)" % replay.meta_bytes().size())
 	var header: PackedByteArray = replay.header_bytes()
 	check(header.size() <= Replay.MAX_HEADER_BYTES and header.size() > Replay.MAX_HEADER_BYTES - 48, "the fullest header is no more than a header takes (%d of %d)" % [header.size(), Replay.MAX_HEADER_BYTES])
 	check(NetMessage.MAX_HEADER <= NetMessage.MAX_BYTES, "and no more than a message may be")
@@ -177,6 +187,7 @@ func test_the_fullest_header_crosses() -> void:
 	check(back.party.equals(replay.party), "with every seat's loadout")
 	check(back.ground.equals(replay.ground), "and the ground")
 	check(back.unlocks.equals(replay.unlocks), "and the unlocks")
+	check(back.meta_of(index) != null and back.meta_of(index).equals(meta), "and the meta")
 
 
 func test_a_message_too_long_for_its_kind_is_refused() -> void:

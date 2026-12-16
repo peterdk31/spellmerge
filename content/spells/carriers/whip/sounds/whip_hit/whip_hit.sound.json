@@ -1,0 +1,68 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.14,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.02,
+		"seed": 433
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": {
+				"from": 1600,
+				"to": 700
+			},
+			"filter": {
+				"type": "band",
+				"from": 1500,
+				"q": 1.2
+			},
+			"length": 0.025,
+			"gain": 0,
+			"amp": {
+				"attack": 0.001,
+				"shape": "perc",
+				"power": 3.5
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 320,
+				"to": 140
+			},
+			"length": 0.05,
+			"gain": -8,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 2.4
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 900,
+				"q": 0.6,
+				"to": 300
+			},
+			"length": 0.1,
+			"gain": -9,
+			"amp": {
+				"attack": 0.004,
+				"shape": "perc",
+				"power": 2.0
+			}
+		}
+	],
+	"notes": "A whip's crack: a very short, sharp snap (a stepped click falling 1600 to 700 Hz, band-passed round 1.5 kHz, gone in 25 ms with no attack) on a small slap (320 to 140 Hz) and a breath of low air as the lash recoils: the crispest and shortest of the melee hits, a crack rather than a stab or a thud.",
+	"gain": -6,
+	"fx": {
+		"lowpass": 2400
+	}
+}

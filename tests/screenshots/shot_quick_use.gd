@@ -72,7 +72,10 @@ func take() -> void:
 	if not await wait_for(func() -> bool: return screen.call("is_open")):
 		fail("P1's Equipment screen did not open")
 		return
-	for _step in 6:
+	for _step in 10:
+		if int(screen.call("focused_slot").get("kind", -1)) == 4:
+			# The quick slots' row (`equipment_slots.gd`'s Kind.QUICK).
+			break
 		tap(0, &"quick_down")
 		await settle(1)
 	tap(0, &"accept")
@@ -86,9 +89,8 @@ func take() -> void:
 		fail("the healing potions are not offered to up")
 		return
 	for _step in cands.size():
-		tap(0, &"quick_up")
-		await settle(1)
-	for _step in at:
+		if int(screen.call("pick")) == at:
+			break
 		tap(0, &"quick_down")
 		await settle(1)
 	await settle(10)

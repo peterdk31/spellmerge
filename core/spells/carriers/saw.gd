@@ -10,7 +10,7 @@ extends Carrier
 ## then on it keeps that wall on that side, round every corner: into a corner it turns away, past a
 ## corner it rolls round it at its own radius (each step it takes the way most toward its wall that is
 ## free, `_roll`). A wall it loses (it turned LOST_TURN toward it and touched nothing) lets it go
-## straight on again. A hole in the floor is a wall to it (it rolls on the floor). Each step every body
+## straight on again, when straight on is free. A hole in the floor is a wall to it (it rolls on the floor). Each step every body
 ## it touches (`Projectiles.sweep` round it, as wide as it is) is struck, outward from its middle,
 ## unless that body was struck by this disc less than HIT_GAP seconds ago (`_grind`): a body it
 ## passes takes a hit or two, one it pins or rolls along takes one every HIT_GAP. The body it was cast
@@ -257,12 +257,16 @@ func _roll(at: int, length: float) -> void:
 			if first:
 				# Free all the way toward the wall: it is rounding a corner, or its wall is gone.
 				_sd_free_turn[at] += turn
-				if _sd_free_turn[at] >= LOST_TURN:
+				if _sd_free_turn[at] >= LOST_TURN and not _blocked(from + dir * length, radius):
+					# Straight on is free: it lets the wall go (and with homing looks for a target).
 					_sd_side[at] = 0
 					_sd_free_turn[at] = 0.0
 					_go(at, dir, length)
 					_home(at)
 					return
+				if _sd_free_turn[at] >= LOST_TURN:
+					# Straight on is a wall too: it keeps to this one.
+					_sd_free_turn[at] = 0.0
 			else:
 				_sd_free_turn[at] = 0.0
 				_sd_grind[at] = 1
@@ -278,6 +282,8 @@ func _roll(at: int, length: float) -> void:
 
 ## Disc `at` rolls `length` pixels along `way` (unit), its way from now on.
 func _go(at: int, way: Vector2, length: float) -> void:
+	# Kept a unit way however many turns it takes (no drift in its speed).
+	way = way.normalized()
 	_sd_dir[at] = way
 	_sd_at[at] += way * length
 	_sd_rolled[at] += length
@@ -294,7 +300,8 @@ func _grind(at: int) -> void:
 	var ages: PackedFloat32Array = _sd_struck_age[at]
 	# Those struck long enough ago may be struck again.
 	var kept: int = 0
-	for i in struck.size():
+	# The two lists are one pair; never read past the shorter.
+	for i in mini(struck.size(), ages.size()):
 		if age - ages[i] < HIT_GAP and is_instance_valid(struck[i]):
 			struck[kept] = struck[i]
 			ages[kept] = ages[i]

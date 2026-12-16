@@ -239,3 +239,25 @@ func test_its_look_spins_and_sparks_where_it_grinds() -> void:
 	check(view.wall_way(0).is_equal_approx(Vector2.DOWN), "its wall is on the side it turns toward (%s)" % view.wall_way(0))
 	check(SawLooksScript.grown(0.0) < SawLooksScript.grown(1.0), "a new disc grows in")
 	check(SawLooksScript.strength(1.0) < SawLooksScript.strength(0.5), "and fades at its end, never in one jump")
+
+
+func test_it_never_lets_a_wall_go_into_another_and_never_sticks() -> void:
+	var card: CarrierCard = _card()
+	# A thin stub with a wall just past its end: rounding the stub's end it turns far toward it, and
+	# straight on from there is the other wall (it once let the stub go into it and stuck there).
+	var walls: Array[Rect2] = [Rect2(60.0, -4.0, 40.0, 8.0), Rect2(118.0, -120.0, 16.0, 240.0)]
+	var made: Array = _world([&"saw"], [], walls)
+	var world: World = made[0]
+	var path: Array[Vector2] = _track(world, 200)
+	world.run(3.2, 3.2)
+	var into: int = 0
+	var rolled: float = 0.0
+	for n in path.size():
+		for rect in walls:
+			if path[n].distance_to(path[n].clamp(rect.position, rect.end)) < card.radius - 2.5:
+				into += 1
+		if n > 0:
+			rolled += path[n].distance_to(path[n - 1])
+	check_equal(into, 0, "never in a wall")
+	check(rolled > card.speed * card.lifetime * 0.8, "it kept rolling all its life (%d px)" % roundi(rolled))
+	world.free_all()

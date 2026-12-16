@@ -2091,7 +2091,7 @@ func test_a_once_the_stone_is_out_asks_nothing() -> void:
 	check(asked.is_empty(), "A once the stone is out asks nothing: %s" % [asked])
 
 
-## The hub's altar (online-lobby L2): A (`accept`) sends `online_open_requested` for a player
+## The hub's altar (online-lobby L2): A (`take`, never `accept` alone: Space casts) sends `online_open_requested` for a player
 ## whose wizard stands on it (`altar_changed`), with no menu open; the lit stone's A comes first.
 ## Two seats, seat 1 on the altar when `on_altar`; every `online_open_requested` and
 ## `run_requested` heard, as [asked, runs].

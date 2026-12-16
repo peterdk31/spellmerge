@@ -106,7 +106,8 @@ func ids(kind: StringName) -> Array[StringName]:
 
 
 ## Add `amount` to the Runedust in `config` (a payment's minus, a pile taken's plus); it never goes
-## below 0.
+## below 0. A payment beyond the balance stops at 0 and loses the rest, so the writer checks the
+## balance before paying (Progression refuses a purchase it cannot pay).
 static func add_runedust(config: ConfigFile, amount: int) -> void:
 	config.set_value(SECTION, RUNEDUST, maxi(_int_at(config, RUNEDUST) + amount, 0))
 	_stamp(config)
@@ -133,8 +134,13 @@ static func raise_rank(config: ConfigFile, id: StringName, rank: int) -> bool:
 static func add_id(config: ConfigFile, kind: StringName, id: StringName) -> bool:
 	if not SETS.has(kind) or id == &"":
 		return false
-	var kept: PackedStringArray = _ids_at(config, kind)
-	if not kept.has(String(id)):
+	# The list as written, every entry left as it is (a later version's own may be among them); only
+	# `id` is appended, and only when it is not there.
+	var kept: Array = []
+	var value: Variant = config.get_value(SECTION, String(kind), [])
+	if value is Array or value is PackedStringArray:
+		kept.assign(value)
+	if not _ids_at(config, kind).has(String(id)):
 		kept.append(String(id))
 	config.set_value(SECTION, String(kind), kept)
 	_stamp(config)

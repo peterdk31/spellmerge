@@ -67,6 +67,29 @@ func test_changes_add_and_never_overwrite() -> void:
 	check_equal(meta.ids(SaveMeta.DEEDS), [&"first_win", &"no_hit_boss"] as Array[StringName], "both deeds, each once")
 
 
+func test_two_writers_never_lower_a_rank() -> void:
+	var first: SaveFile = SaveFile.new(SAVE_PATH)
+	var second: SaveFile = SaveFile.new(SAVE_PATH)
+	first.raise_meta_rank(&"full_purse", 2)
+	second.raise_meta_rank(&"full_purse", 1)
+	second.raise_meta_rank(&"tome_health", 1)
+	var meta: SaveMeta = SaveFile.new(SAVE_PATH).meta()
+	check_equal(meta.rank_of(&"full_purse"), 2, "the lower rank, written last, leaves the higher")
+	check_equal(meta.rank_of(&"tome_health"), 1, "and the other writer's entry is kept")
+
+
+func test_an_id_added_keeps_entries_of_a_later_shape() -> void:
+	var later: ConfigFile = ConfigFile.new()
+	later.set_value(SaveMeta.SECTION, String(SaveMeta.MILESTONES), ["reactions_5", {"page": "foes", "at": 10}])
+	check_equal(later.save(SAVE_PATH), OK, "the later save is written")
+	var save: SaveFile = SaveFile.new(SAVE_PATH)
+	check(save.add_meta_id(SaveMeta.MILESTONES, &"foes_5"), "an id added")
+	check_equal(save.meta().ids(SaveMeta.MILESTONES), [&"reactions_5", &"foes_5"] as Array[StringName], "the ids this version knows")
+	var back: ConfigFile = ConfigFile.new()
+	back.load(SAVE_PATH)
+	check_equal((back.get_value(SaveMeta.SECTION, String(SaveMeta.MILESTONES)) as Array).size(), 3, "the entry it does not know is kept")
+
+
 func test_runedust_never_goes_below_zero() -> void:
 	var save: SaveFile = SaveFile.new(SAVE_PATH)
 	save.add_runedust(5)

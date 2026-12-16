@@ -203,3 +203,30 @@ func test_a_new_save_s_hub_bag_holds_only_the_unlocked_cards() -> void:
 	check_equal(whole.inventory.stacks_in(CARDS).size(), Inventory.dev_cards(registry).size(), "a meta of everything: every card, as the cheat code gives")
 	sim.meta = was
 	sim.rule_meta()
+
+
+## The hub's lent cards (meta progression MP9b, `Inventory.lend_cards`): in the bag beside its own,
+## played with as any, never in its loadout (off the bag first; off a staff's slot is
+## tests/gameplay/flow/test_hub_bag.gd's, with real staffs); a bag given anew holds nothing lent.
+func test_lent_cards_are_played_with_but_never_carried() -> void:
+	var body := _wizard(0, {&"bolt": 1})
+	body.inventory.lend_cards({&"bolt": 2, &"fire": 1})
+	check_equal(body.inventory.count_of(CARDS, &"bolt"), 3, "lent beside its own")
+	check_equal(body.inventory.lent_of(&"fire"), 1, "counted as lent")
+	check_equal(_last(CARDS)[2], _ids("bolt fire"), "and the bag is told")
+	_world.bus.staff_change_requested.emit(0, 1, 0, &"fire", _world.body_key(0), 1)
+	check_equal(body.caster.cards_of(1)[0], &"fire", "a lent card goes in a staff as any")
+	var carried: PlayerLoadout = body.inventory.loadout()
+	check_equal(carried.stack_ids(CARDS), _ids("bolt"), "the loadout carries its own bolt")
+	check_equal(carried.stack_counts(CARDS), PackedInt32Array([1]), "one copy")
+	var drops: Array = []
+	var hear := func(_by: int, stack: ItemStack) -> void: drops.append(stack.id)
+	_world.bus.item_drop_requested.connect(hear)
+	check_equal(body.inventory.drop(CARDS, &"bolt"), Inventory.Refusal.NONE, "a bolt dropped")
+	check_equal(drops, [], "a lent copy goes back, laid nowhere")
+	check_equal(body.inventory.lent_of(&"bolt"), 1, "one fewer lent")
+	check_equal(body.inventory.loadout().stack_counts(CARDS), PackedInt32Array([1]), "its own bolt still carried")
+	_world.bus.item_drop_requested.disconnect(hear)
+	body.inventory.give_cards({&"dash": 1})
+	check_equal(body.inventory.lent_of(&"bolt"), 0, "a bag given anew holds nothing lent")
+	check_equal(body.inventory.loadout().stack_ids(CARDS), _ids("dash"), "all of it carried")

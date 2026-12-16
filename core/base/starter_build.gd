@@ -14,6 +14,11 @@ extends Resource
 ##
 ##     var build: StarterBuild = registry.get_resource(StarterBuild.FOLDER, &"brawler")
 ##     var loadout: PlayerLoadout = build.loadout(registry)   # its staffs, hands and bag
+##
+## **Its rank cards** (`rank_cards`; meta progression MP11, the Armory's ranks): each rank of the
+## Armory's entries (a `StarterCardEffect`, the run's `starter` section) puts its next rank card in its
+## bag (`loadout(registry, ranks)`). A rank card is given by the rank, locked or not; whether it also
+## drops is its own blueprint rule's, as any card's.
 
 ## The registry's folder of the builds.
 const FOLDER: StringName = &"starter_builds"
@@ -37,6 +42,11 @@ const CARD_BAG: StringName = &"cards"
 @export var staffs: Array[StaffItem] = []
 ## The cards in its bag beside the staffs, each entry a copy.
 @export var bag: Array[StringName] = []
+## Its rank cards, in order: the Armory's ranks add the first N to its bag (`loadout`), each a copy.
+@export var rank_cards: Array[StringName] = []
+## The hand of the staff its rank cards are made for: the balance test measures the build with every one
+## in front of that staff's cards (`ranked`); in a run a player puts them where it likes.
+@export var rank_staff: int = 1
 ## Whether its damage a second is held to the set's median by the balance test (a build whose strength
 ## is not its damage, the Warden's summons and control, is measured on its clear time and damage taken).
 @export var measured_damage: bool = true
@@ -50,9 +60,9 @@ func shown_name() -> String:
 ## Its player loadout (core/sim/player_loadout.gd): staff `i` numbered `i` on hand `i`, its cards, a
 ## staff of its own numbers with them (rolled numbers, named), its sigils (`StaffItem.sigils`, as the
 ## loadout carries a staff's: `set_staff_sigils`), its bag's cards counted, and its id as
-## the pick (`set_starter`). `content_registry` gives the content staffs (`get_resource`); a staff it
-## has not is left out.
-func loadout(content_registry: Node) -> PlayerLoadout:
+## the pick (`set_starter`), and its first `ranks` rank cards in its bag beside its own (`rank_cards_of`).
+## `content_registry` gives the content staffs (`get_resource`); a staff it has not is left out.
+func loadout(content_registry: Node, ranks: int = 0) -> PlayerLoadout:
 	var made := PlayerLoadout.new()
 	var hands := PackedInt32Array()
 	hands.resize(HANDS)
@@ -70,13 +80,35 @@ func loadout(content_registry: Node) -> PlayerLoadout:
 	made.set_hands(hands)
 	var counts: Dictionary = {}
 	var order_of: Array[StringName] = []
-	for card: StringName in bag:
+	for card: StringName in bag + rank_cards_of(ranks):
 		if not counts.has(card):
 			order_of.append(card)
 		counts[card] = int(counts.get(card, 0)) + 1
 	for card: StringName in order_of:
 		made.add_stack(CARD_BAG, card, int(counts[card]))
 	made.set_starter(id)
+	return made
+
+
+## Its first `ranks` rank cards (all of them past their count, none below 1), in order: what `ranks`
+## of the Armory's ranks add to its bag.
+func rank_cards_of(ranks: int) -> Array[StringName]:
+	return rank_cards.slice(0, clampi(ranks, 0, rank_cards.size()))
+
+
+## A copy of it with its first `ranks` rank cards on its rank staff, in front of that staff's cards (its
+## other staffs and its bag shared, as they are): the build the balance test measures with its ranks
+## (tests/content/test_starter_balance.gd). Itself when it adds none.
+func ranked(ranks: int) -> StarterBuild:
+	var more: Array[StringName] = rank_cards_of(ranks)
+	if more.is_empty() or rank_staff < 0 or rank_staff >= staffs.size() or staffs[rank_staff] == null:
+		return self
+	var made: StarterBuild = duplicate() as StarterBuild
+	var item: StaffItem = staffs[rank_staff].duplicate() as StaffItem
+	more.append_array(staffs[rank_staff].cards)
+	item.cards = more
+	made.staffs = staffs.duplicate()
+	made.staffs[rank_staff] = item
 	return made
 
 
@@ -114,7 +146,8 @@ static func all_of(content_registry: Node) -> Array[StarterBuild]:
 
 ## What is wrong with it, one line each (empty when it is fine): an id, a name and a play word, 1 to
 ## HANDS staffs each sound (`StaffItem.problems`, a staff of its own within a staff's ranges and named
-## in letters and spaces), and a bag of card ids.
+## in letters and spaces), a bag and rank cards of card ids, and a rank staff among its staffs with
+## the slots to take every rank card.
 func problems() -> PackedStringArray:
 	var found := PackedStringArray()
 	if id == &"":
@@ -138,4 +171,13 @@ func problems() -> PackedStringArray:
 	for card: StringName in bag:
 		if card == &"" or not InputFrame.is_id(String(card)):
 			found.append("The bag's card '%s' is not an id." % card)
+	for card: StringName in rank_cards:
+		if card == &"" or not InputFrame.is_id(String(card)):
+			found.append("The rank card '%s' is not an id." % card)
+	if not rank_cards.is_empty():
+		var item: StaffItem = staffs[rank_staff] if rank_staff >= 0 and rank_staff < staffs.size() else null
+		if item == null or item.staff == null:
+			found.append("Its rank staff %d is not one of its staffs." % rank_staff)
+		elif item.cards.size() + rank_cards.size() > item.staff.slots:
+			found.append("Its rank staff %d has %d slots, too few for its %d cards and %d rank cards." % [rank_staff, item.staff.slots, item.cards.size(), rank_cards.size()])
 	return found

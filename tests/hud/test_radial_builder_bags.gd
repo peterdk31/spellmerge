@@ -131,10 +131,14 @@ func test_two_cards_of_two_kinds_each_have_their_side_with_gaps_between() -> voi
 	check_equal(_radial.pointed_id(), &"", "the gap between the kinds picks nothing")
 	_radial.layout = RadialScript.Layout.KIND
 	check_equal(_radial.ring_entries().size(), 1, "one kind at a time: one card")
-	_tap(&"kind_next")
-	check_equal(_radial.ring_entries()[0]["id"], FakeCards.id(1), "the d-pad shows the other kind")
-	_tap(&"kind_next")
-	check_equal(_radial.ring_entries()[0]["id"], FakeCards.id(0), "and wraps back")
+	# On a pad the d-pad's up and down step the card, the ring showing the kind stepped into.
+	_tap(&"quick_down")
+	var first_shown: StringName = _radial.ring_entries()[0]["id"]
+	check_equal(_radial.pointed_id(), first_shown, "a step points at a card of the kind shown")
+	_tap(&"quick_down")
+	check(_radial.ring_entries()[0]["id"] != first_shown and _radial.pointed_id() == _radial.ring_entries()[0]["id"], "the next step shows the other kind")
+	_tap(&"quick_down")
+	check_equal(_radial.ring_entries()[0]["id"], first_shown, "and wraps back")
 
 
 func test_two_cards_of_one_kind_share_the_ring_with_no_gap() -> void:

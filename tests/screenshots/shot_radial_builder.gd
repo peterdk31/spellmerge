@@ -5,7 +5,9 @@ extends "res://tests/support/screenshot.gd"
 ## in turn, its ring and hub cropped into sheets of eight (radial_cards_1, radial_cards_2, ...).
 ## Then shots, in the hub (the dev staffs on every hand, tests/support/dev_hub.gd) with the radial builder picked: one player pointing at an atom (the hub
 ## shows its numbers, the marked slot its ghost, the card info panel the marked card), then after
-## two cards were put in (P1's strip holds a staff in the bag after its four hands), the one-kind ring on the modifiers, LT held half way to a clear, and all
+## two cards were put in (P1's strip holds a staff in the bag after its four hands), a card being
+## moved with X and the d-pad (radial_moving), a card stepped to with the d-pad (radial_stepped), the
+## one-kind ring on the modifiers, LT held half way to a clear, and all
 ## four players with their radials open at once, every quarter laid out alike (the corner panels
 ## hidden, the HP and MP bars on top of each column), and the same at the Large text size
 ## (radial_large_text).
@@ -52,9 +54,33 @@ func take() -> void:
 	tap(0, &"staff_2")
 	await _point(0, &"homing", true)
 	await shot("radial_built")
-	_hud.call("_on_builder_options_changed", 1, true)
-	tap(0, &"kind_next")
+	# A move in progress with the pad alone (the owner, 2026-12-16): X picks the first card up, the
+	# d-pad carries it two slots on (the slots show the swap), A would drop it; B puts it back.
+	_input.call("send_virtual_aim", 0, Vector2.ZERO)
 	await settle(SHEET_FRAMES)
+	radial.call("mark_slot", 0)
+	tap(0, &"alternate")
+	await settle(2)
+	tap(0, &"quick_right")
+	await settle(2)
+	tap(0, &"quick_right")
+	await shot("radial_moving")
+	tap(0, &"back")
+	await settle(2)
+	# A card stepped to with the d-pad's down (the hints then say B lets it go).
+	tap(0, &"quick_down")
+	await settle(2)
+	tap(0, &"quick_down")
+	await shot("radial_stepped")
+	tap(0, &"back")
+	await settle(2)
+	_hud.call("_on_builder_options_changed", 1, true)
+	# On a pad the one-kind ring shows the next kind as the d-pad's down steps past a kind's end.
+	for _step in 200:
+		if radial.call("shown_kind") == &"modifier":
+			break
+		tap(0, &"quick_down")
+		await settle(2)
 	await _point(0, &"pierce", true)
 	await shot("radial_one_kind")
 	_input.call("send_virtual", 0, &"staff_4", 1.0)

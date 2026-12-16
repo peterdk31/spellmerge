@@ -289,3 +289,20 @@ func test_leaving_for_another_place_remembers_the_row_where_it_was() -> void:
 	_bus.place_near_changed.emit(0, &"long_place", KEEPER)
 	check(menu.open_menu(), "back at the long place")
 	check_equal(menu.focused_row(), 5, "on the row it was on there")
+
+
+## A row with nothing to pay (an islet's raising: the owner's answer 14, no Runedust; meta progression
+## MP8, the orchestrator's decision of 2026-12-16) says "Free", never a price of 0; a price says its
+## number, and a row that cannot be acted on its word.
+func test_a_price_of_nothing_says_free() -> void:
+	var tile: Control = own(load("res://hud/menus/place/row_tile.gd").new()) as Control
+	var view: RowView = RowView.make(&"raise", "Raise the Wright's islet")
+	view.price = 0
+	view.enabled = true
+	tile.set(&"view", view)
+	check_equal(tile.call(&"price_words"), "Free", "a price of nothing is free")
+	view.price = 10
+	check_equal(tile.call(&"price_words"), "10", "a price its number")
+	view.price = -1
+	view.done = true
+	check_equal(tile.call(&"price_words"), "Built", "done: its word")

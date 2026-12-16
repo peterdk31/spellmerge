@@ -181,3 +181,20 @@ func test_a_boon_built_raises_the_slot_s_rank_after_the_steps() -> void:
 	check_equal(_slots.open(0).meta().rank_of(&"full_purse"), 2, "after the steps the rank is the save's (meta progression MP6)")
 	_bus.meta_built.emit(&"full_purse", 1)
 	check_equal(_slots.open(0).meta().rank_of(&"full_purse"), 2, "a rank is never lowered")
+
+
+## A folk rescued in a run (meta progression MP8, `folk_rescued`, Progression's) is the slot's after the
+## steps, once, so the next landing has its islet ready; an islet raised (MP7) the same.
+func test_a_folk_rescued_and_an_islet_raised_are_written_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.folk_rescued.emit(1, &"wright")
+	check(not _slots.open(0).meta().has(SaveMeta.FOLK, &"wright"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	check(_slots.open(0).meta().has(SaveMeta.FOLK, &"wright"), "after the steps the folk is the save's")
+	_bus.folk_rescued.emit(0, &"wright")
+	_bus.islet_raised.emit(&"wright_islet")
+	var meta: SaveMeta = _slots.open(0).meta()
+	check_equal(meta.ids(SaveMeta.FOLK), [&"wright"] as Array[StringName], "told again, kept once")
+	check(meta.has(SaveMeta.ISLETS, &"wright_islet"), "its islet raised is kept too")

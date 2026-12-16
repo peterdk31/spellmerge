@@ -109,6 +109,22 @@ func stand_enemies(world: Node2D, places: RoomPlaces, services: ActorServices = 
 	return stood
 
 
+## Stand the prop `data` in `world` with its feet at `at` (whole pixels), in a slot of its own (a run's
+## prop, MP8: the folk's cage, `RunProps`); its ground checked against `places`' holes. In the tick's
+## steps `services` hands it the events and the actor table (as `stand_enemies`). The body, or null
+## when none could be made.
+func stand_prop(world: Node2D, data: PropBase, at: Vector2, places: RoomPlaces = null, services: ActorServices = null) -> Node:
+	var body: Node2D = make_body(data)
+	if body == null:
+		return null
+	body.position = at.floor()
+	_enter(world, body, services)
+	if places != null:
+		_check_ground(body, places)
+	bodies.append(body)
+	return body
+
+
 ## For each zone of `places` named for the role of a prop of `registry` (`PropBase.role`), stand
 ## that role's first prop by id in `world`, its feet at the zone's middle (whole pixels), after the
 ## placements' bodies (`stand` calls it). A zone no prop's role names stands nothing.

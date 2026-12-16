@@ -1,0 +1,89 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.9,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.03,
+		"seed": 823
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 2200,
+				"to": 500,
+				"q": 1.3
+			},
+			"length": 0.35,
+			"amp": {
+				"attack": 0.0,
+				"shape": "perc",
+				"power": 2.0
+			},
+			"gain": -6
+		},
+		{
+			"patch": "soft_kick",
+			"pitch": {
+				"from": 110,
+				"to": 55
+			},
+			"length": 0.4,
+			"gain": -10
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 329.63,
+				"to": 659.25,
+				"curve": "exp"
+			},
+			"start": 0.15,
+			"length": 1.6,
+			"amp": {
+				"shape": "arch",
+				"power": 1.3,
+				"attack": 0.05
+			},
+			"gain": -13
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 659.25,
+			"start": 0.2,
+			"length": 1.2,
+			"gain": -11
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 783.99,
+			"start": 0.35,
+			"length": 1.1,
+			"gain": -12
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 987.77,
+			"start": 0.5,
+			"length": 1.0,
+			"gain": -13
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 1318.51,
+			"start": 0.65,
+			"length": 0.9,
+			"gain": -14
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.38,
+			"size": 1.2
+		}
+	},
+	"notes": "A hub folk freed from its rune cage in a run (meta progression MP8): the cage's stone bars cracking open (a short bright crack on a soft thump), then a chime rising as the folk lifts away in its beam of light (E minor on glass, E, G, B, E, each 0.15 s after the last, over a tone sweeping up an octave). The big family's level; under 3 s with its tail."
+}

@@ -94,9 +94,10 @@ func _push(direction: Vector2, tilt: float) -> void:
 	_input.send_virtual_aim(0, direction.normalized() * (InputManagerScript.DEADZONE + tilt * (1.0 - InputManagerScript.DEADZONE)))
 
 
+## Let go of the right stick, and wait while the card it pointed at waits for a press.
 func _let_go() -> void:
 	_input.send_virtual_aim(0, Vector2.ZERO)
-	_frame()
+	_frames(ceili(RadialScript.RELEASE_HOLD / STEP) + 1)
 
 
 func _real_cards() -> Array[StringName]:

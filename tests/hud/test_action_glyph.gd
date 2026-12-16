@@ -279,9 +279,11 @@ func test_a_stick_is_a_flat_disc_with_its_caps_rim() -> void:
 			var rim := ColorPixels.new()
 			cap.draw_at(rim, Vector2.ZERO, glyph._symbol_tones)
 			check(rim.colors.size() > 0, "%s: its rim is drawn" % name)
+			var all_edge: bool = true
 			for at: Vector2i in rim.colors:
-				check_equal((rim.colors[at] as Color).to_rgba32(), HudArt.CHIP_EDGE.to_rgba32(), "%s: its rim in the lit edge's colour" % name)
-				break
+				all_edge = all_edge and (rim.colors[at] as Color).to_rgba32() == HudArt.CHIP_EDGE.to_rgba32()
+			check(all_edge, "%s: its rim in the lit edge's colour" % name)
+			check(not rim.colors.has(Vector2i(cap.width / 2, cap.height / 2)), "%s: a ring, its middle open for the letter" % name)
 	check_equal(_label(_glyph(0, GlyphsScript.LEFT_STICK)), "L", "the left stick's letter")
 	check_equal(_label(_glyph(0, GlyphsScript.RIGHT_STICK)), "R", "the right stick's letter")
 	var mouse: ActionGlyphScript = _glyph(1, GlyphsScript.RIGHT_STICK)

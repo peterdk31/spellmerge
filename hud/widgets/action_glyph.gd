@@ -253,7 +253,7 @@ static func _baked_stick_cap(tall: int) -> PixelShape:
 	var key: String = "stick %d" % tall
 	if _baked.has(key):
 		return _baked[key]
-	var cap: PixelShape = PixelShape.ring(tall - 2 * STICK_RIM, 1, false, false)
+	var cap: PixelShape = PixelShape.ring(maxi(tall - 2 * STICK_RIM, 1), 1, false, false)
 	_baked[key] = cap
 	return cap
 

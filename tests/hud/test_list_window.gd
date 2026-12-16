@@ -141,7 +141,7 @@ func test_the_scroll_eases_and_never_jumps() -> void:
 		frames += 1
 		check(window.offset() > last or window.offset() == target, "nearer each frame (frame %d: %s)" % [frames, window.offset()])
 		check(window.offset() <= target, "never past it")
-		check(window.offset() - last < target, "never the whole way in one frame")
+		check(window.offset() == target or window.offset() - last <= (target - last) * 0.25, "a share of the gap a frame, never a leap (frame %d)" % frames)
 		last = window.offset()
 	check_equal(window.offset(), target, "ends where it was going")
 	check(frames >= 3 and frames <= 60, "settles in a few frames to a second (%d frames)" % frames)
@@ -190,9 +190,14 @@ func test_a_list_that_shrinks_keeps_focus_and_window_inside_it() -> void:
 	window.set_rows(10, 6)
 	check_equal(window.focus(), 9, "focus on the new last row")
 	check_equal(window.top(), 4, "the window at the new end")
-	check(window.moving(), "the scroll eases back")
-	_settle(window)
-	check_equal(window.offset(), 4.0, "and settles there")
+	check_equal(window.offset(), 4.0, "the rows gone past the end: the drawn scroll comes back by them at once")
+	check_equal(window.drawn_range(), Vector2i(4, 10), "never a window over nothing")
+	window.focus_to(0)
+	for frame in 600:
+		check(window.drawn_range().y > window.drawn_range().x, "rows drawn on frame %d" % frame)
+		if not window.step(FRAME):
+			break
+	check_equal(window.offset(), 0.0, "focus back at the top: the scroll eased there, rows drawn all the way")
 	window.set_rows(4, 6)
 	check_equal(window.top(), 0, "a list that fits: at the top")
 	check(not window.scrolls(), "and no scroll")
@@ -259,3 +264,42 @@ func test_the_scroll_cue_shows_where_the_window_is() -> void:
 	check_equal(window.thumb_rect(track).end.y, track.end.y, "at the foot for the end")
 	var long: ListWindow = _window(1000, 10)
 	check_equal(long.thumb_rect(track).size.y, ListWindow.CUE_MIN_THUMB, "a long list's thumb is still seen")
+
+
+func test_a_window_bigger_than_its_list_steps_and_pages_to_the_ends() -> void:
+	var window: ListWindow = _window(5, 8)
+	check_equal(window.page(1), 4, "a page goes to the last row")
+	check_equal(window.top(), 0, "the window never scrolls")
+	check_equal(window.step_by(-99), 0, "a long step up stops at the first")
+	check_equal(window.step_by(-99, true), 4, "a fresh one there goes round")
+	check_equal(window.step_by(99), 4, "a long step down stops at the last")
+
+
+func test_a_bad_frame_leaves_the_scroll_where_it_is() -> void:
+	var window: ListWindow = _window(40, 8)
+	window.focus_to(39)
+	window.step(NAN)
+	window.step(-1.0)
+	check_equal(window.offset(), 0.0, "no move")
+	_settle(window)
+	check_equal(window.offset(), float(window.top()), "and it still settles")
+
+
+func test_an_empty_list_keeps_the_pick_it_had() -> void:
+	var window: ListWindow = _window(10, 4)
+	window.focus_to(6)
+	window.remember()
+	window.set_rows(0, 4)
+	window.remember()
+	window.set_rows(10, 4)
+	check_equal(window.recall(), 6, "remembering nothing kept the pick")
+
+
+func test_the_thumb_stays_in_a_track_of_any_height() -> void:
+	var window: ListWindow = _window(33, 7)
+	var track := Rect2(0.0, 0.0, ListWindow.CUE_WIDTH, 37.3)
+	window.focus_to(32)
+	window.snap()
+	var thumb: Rect2 = window.thumb_rect(track)
+	check(thumb.end.y <= track.end.y, "at the end, inside the track: %s in %s" % [thumb, track])
+	check(thumb.size.y >= ListWindow.CUE_MIN_THUMB, "at least the least thumb")

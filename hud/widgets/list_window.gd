@@ -25,7 +25,9 @@ extends RefCounted
 ##
 ## **A remembered pick:** `remember()` keeps the focused row, `recall()` hands it back (-1 if none or
 ## no longer in the list), `forget()` drops it, and `restore()` puts focus back on it with the window
-## snapped round it. A menu keeps one window a seat and forgets at the run's end (the owner's of
+## snapped round it. The pick is a row's place, not what is in it: a menu whose rows change between
+## visits (a card merged away) forgets, or focuses the row it finds by its own key with `focus_to`.
+## A list swapped for another wants `snap()` after `set_rows`. One column; a grid is the menu's. A menu keeps one window a seat and forgets at the run's end (the owner's of
 ## 2026-12-16: menus remember focus per seat until the run ends).
 ##
 ## Allocates nothing as it steps or draws.
@@ -34,8 +36,9 @@ const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 ## Rows past the focused one kept in view, where the list goes on and the window has room.
 const CONTEXT: int = 1
-## How fast the drawn scroll closes on its target: this share of the gap a second (about a fifth of
-## it a frame at 60 fps), so a page's scroll settles in a few tenths of a second.
+## How fast the drawn scroll closes on its target, a rate a second: a frame of `delta` seconds closes
+## 1 - exp(-EASE_RATE * delta) of the gap (about a fifth at 60 fps), so a page settles in a few tenths
+## of a second.
 const EASE_RATE: float = 14.0
 ## Within this many rows of its target the drawn scroll stops there.
 const SNAP: float = 0.01
@@ -65,6 +68,9 @@ func set_rows(rows: int, visible: int) -> void:
 	else:
 		_focus = clampi(_focus, 0, _rows - 1)
 	_follow()
+	# The rows the drawn scroll showed past the new end are gone: it comes back by that much at once,
+	# so the window never stands over nothing while it eases.
+	_offset = clampf(_offset, 0.0, float(maxi(_rows - _visible, 0)))
 
 
 func rows() -> int:
@@ -119,16 +125,17 @@ func offset() -> float:
 	return _offset
 
 
-## True while the drawn scroll is on its way (a menu steps the window, and redraws, only then).
+## True while the drawn scroll is on its way (a menu steps the window then; it redraws then and when
+## focus moves).
 func moving() -> bool:
-	return _offset != float(_top)
+	return absf(_offset - float(_top)) > 0.0
 
 
 ## Ease the drawn scroll `delta` seconds on. Answers `moving()`.
 func step(delta: float) -> bool:
-	if not moving():
-		return false
-	var share: float = 1.0 - exp(-EASE_RATE * maxf(delta, 0.0))
+	if not moving() or not (delta > 0.0):
+		return moving()
+	var share: float = 1.0 - exp(-EASE_RATE * delta)
 	_offset = lerpf(_offset, float(_top), share)
 	if absf(float(_top) - _offset) <= SNAP:
 		_offset = float(_top)
@@ -159,8 +166,10 @@ func scrolls() -> bool:
 	return _rows > _visible
 
 
+## Keep the focused row (nothing for an empty list: an earlier pick stays).
 func remember() -> void:
-	_remembered = _focus
+	if _focus >= 0:
+		_remembered = _focus
 
 
 ## The remembered row, or -1 when none is remembered or the list no longer has it.
@@ -185,11 +194,11 @@ func thumb_rect(track: Rect2) -> Rect2:
 	if not scrolls():
 		return Rect2()
 	var art: float = HudArt.A
-	var height: float = maxf(track.size.y * float(_visible) / float(_rows), CUE_MIN_THUMB)
-	height = minf(roundf(height / art) * art, track.size.y)
+	var height: float = roundf(track.size.y * float(_visible) / float(_rows) / art) * art
+	height = minf(maxf(height, CUE_MIN_THUMB), track.size.y)
 	var travel: float = track.size.y - height
 	var share: float = clampf(_offset / float(_rows - _visible), 0.0, 1.0)
-	var y: float = roundf(travel * share / art) * art
+	var y: float = minf(roundf(travel * share / art) * art, travel)
 	return Rect2(track.position.x, track.position.y + y, track.size.x, height)
 
 

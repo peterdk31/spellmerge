@@ -19,9 +19,11 @@ extends PanelContainer
 ##   games name them, and under them the selected tab's rows. LB and RB (`page_prev`, `page_next`
 ##   through UIFocus `paged`; Z and C on the keyboard) go to the previous and the next tab, wrapping
 ##   round from the last to the first and back, as most games' tabs do; their glyphs are drawn at the
-##   tab row's ends for the device of the player working the menu. A switch focuses the tab's first
-##   row that is not greyed, and the selected tab's underline slides there while the rows step in 6 px from
-##   the side it goes toward (a wrap too), by whole pixels, never cut (Smooth). Settings opens on Graphics. There is no Back row:
+##   tab row's ends for the device of the player working the menu. A switch focuses the row the seat was last on in
+##   that tab (`_kept_rows`), else its first row that is not greyed, and the selected tab's underline slides there while the rows step in 6 px from
+##   the side it goes toward (a wrap too), by whole pixels, never cut (Smooth). Settings opens where its seat left it, the tab and the
+##   row (Graphics, its first row, the first time); each seat's place is kept until a run starts or ends (the owner,
+##   2026-12-16: "menus remember focus per seat until the run ends"; `forget_places`). There is no Back row:
 ##   `back` (B; E) goes up to the main page on its Settings row, as
 ##   the prompts under the rows say with the `back` glyph; the menu takes no mouse anywhere. Every row
 ##   of every tab is as wide as the widest words of any tab focused, either way (`_fit_widths`), and
@@ -69,7 +71,8 @@ extends PanelContainer
 ##   `SessionRules.sim_rate`, taken at the next run's start, never the run playing's).
 ## - **Performance** tab: "Effect slots: 256", "Particles: High", "Particle amount: Full", "Tailless
 ##   motes: 2048", "Max shots: 6000": sliders. Left and right move one a step and keep the
-##   focus, `accept` steps it up (from the top back to the bottom), up and down leave it.
+##   focus; held, they repeat on UIFocus's beat, quickening, and stop at the end (the owner,
+##   2026-12-16); `accept` steps it up (from the top back to the bottom), up and down leave it.
 ##   "Effect slots" (the owner, 2026-10-27; `EffectSlots` in core/settings: its STEP, from MIN to
 ##   MAX) sends `effect_slots_changed`, which feel applies; it is kept in memory only, not saved.
 ##   "Particles" (docs/milestones/spell-spectacle.md, P1a) steps through `MoteCap.STOPS` (Minimal,
@@ -136,9 +139,14 @@ extends PanelContainer
 ## main page has no small label over its title. Its text is the thin face's (`UiText`), so the card follows the Text size setting: on
 ## NOTIFICATION_THEME_CHANGED it lays its rows out again (`_fit_widths`).
 ##
-## Only the player who opened it works it, through `core/ui_focus`: up/left and down/right move,
-## `accept` (A) activates, `back` (B) goes up a page and closes it from the main page, LB and RB
-## page the Settings tabs; `pause` again closes it (panels.gd). Every button of every page and tab
+## Only the player who opened it works it, through `core/ui_focus`: up and down move (a fresh push
+## round from the last row to the first, a held repeat stopping at the end); left and right adjust
+## the focused Settings row (the owner, 2026-12-16: a slider a step, a switch or a list a choice back
+## or forward as its cells lie, stopping at its ends, and repeating while held; `accept` still steps a
+## list forward, round from the last) and do nothing on the main page, a list down the page; the
+## prompts add the d-pad's "Adjust" while the focused row adjusts (`adjusts`). `accept` (A)
+## activates, `back` (B) goes up a page and closes it from the main page, LB and RB page the
+## Settings tabs; `pause` again closes it (panels.gd). Every button of every page and tab
 ## is in one UIFocus list and the buttons of the other pages and tabs are hidden, so UIFocus skips
 ## them. The focused row has the gold focus ring round it, which eases in and out (Smooth), never
 ## told by colour alone. Opening it stops the game and closing it (or its player's
@@ -155,6 +163,7 @@ const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const RailRowScript := preload("res://hud/widgets/rail_row.gd")
+const InputGlyphsScript := preload("res://core/input/input_glyphs.gd")
 
 const PLAYER_COUNT: int = 4
 enum Page { MAIN, SETTINGS }
@@ -169,6 +178,8 @@ const ROW_SHIFT: float = 6.0
 ## The words beside the `accept` and the `back` glyphs under the rows, by Page.
 const ACCEPT_HINTS: Array[String] = ["Choose", "Change"]
 const BACK_HINTS: Array[String] = ["Resume", "Back"]
+## The words of the left and right prompt, shown on a row that adjusts.
+const ADJUST_HINT: String = "Adjust"
 ## The room between a prompt's glyph and its words, and between two prompts.
 const HINT_GAP: int = 3
 const HINTS_GAP: int = 10
@@ -295,6 +306,9 @@ var _hint_row: HBoxContainer = null
 var _accept_glyph: ActionGlyphScript = null
 var _accept_words: Label = null
 var _back_words: Label = null
+## The "Adjust" prompt (left and right), shown while the focused row adjusts (`adjusts`).
+var _adjust_glyph: ActionGlyphScript = null
+var _adjust_words: Label = null
 ## Room over the prompts that the card's height eases through (`_show_height`), and the Settings
 ## rows' box at its full height (the tallest tab); the box is clipped below it while the card grows.
 var _spacer: Control = null
@@ -407,6 +421,12 @@ var display: Node = null
 @onready var _shots_bar: HSlider = _add_slider(_shots, 0, ShotCap.STOPS.size() - 1, 1, ShotCap.index_of(shot_cap), SHOT_CAP_TEXT % ShotCap.STOPS[-1])
 ## Null where the row is not shown (`sim_thread_shown`).
 @onready var _sim_thread: Button = _add_setting(Tab.PERFORMANCE, "SimThread", _sim_thread_text()) if sim_thread_shown else null
+## The choice rows (switches and lists): a ChoiceRow by row (`_choice`).
+var _choice_rows: Dictionary = {}
+## Per seat, until the run ends (the owner, 2026-12-16): the Settings tab it was last on (-1: none
+## yet, Graphics) and, per tab, the row it was last on there; Settings opens where the seat left it.
+var _kept_tab: Array[int] = [-1, -1, -1, -1]
+var _kept_rows: Array[Dictionary] = [{}, {}, {}, {}]
 ## The Audio tab's volume rows and their bars, by `Volume`.
 var _volume_bars: Array[HSlider] = []
 @onready var _volume_rows: Array[Button] = _add_volumes()
@@ -437,7 +457,7 @@ func _ready() -> void:
 	theme_type_variation = &"GlassCard"
 	# The hairline over the prompts follows where the rows put them.
 	_rows.sort_children.connect(queue_redraw)
-	_set_choices()
+	_make_choices()
 	# Its rows measured themselves as they became ready, just before it.
 	_fit_widths(false)
 	_show_page(Page.MAIN)
@@ -452,19 +472,65 @@ func _notification(what: int) -> void:
 		_ease_height.call_deferred(false)
 
 
-## Each row's choice, as its cells show it (`RailRow.set_choices`): the switches Off | On, the lists
-## their words; the sliders have their track (`_add_slider`), the main page's rows neither.
-func _set_choices() -> void:
-	for row: Button in [_fullscreen, _light, _shadows, _fog, _air, _stirs, _marks, _shake, _flash, _numbers, _fps, _enemy_lanes, _boss_lanes, _hit_stop, _sim_rate, _sim_thread]:
-		if row != null:
-			(row as RailRowScript).set_choices(ON_OFF)
-	(_effects_row as RailRowScript).set_choices(EffectsSetting.WORDS)
-	(_frame_cap as RailRowScript).set_choices(FrameCap.WORDS)
-	(_split as RailRowScript).set_choices(SplitScreenSetting.WORDS)
-	(_text_size as RailRowScript).set_choices(TextSize.WORDS)
-	(_ring_style as RailRowScript).set_choices(RING_WORDS)
-	(_put_style as RailRowScript).set_choices(["Push right", "Replace"] as Array[String])
-	(_reload_style as RailRowScript).set_choices(["Button", "Next cast"] as Array[String])
+## Each row's choice, as its cells show it (`RailRow.set_choices`), and how it is read and set (one
+## table, `_choice_rows`): the switches Off | On, the lists their words; the sliders have their
+## track (`_add_slider`), the main page's rows neither.
+func _make_choices() -> void:
+	_switch(_light, func() -> bool: return spell_light, _set_light)
+	_switch(_shadows, func() -> bool: return shadows, _set_shadows)
+	_switch(_fog, func() -> bool: return fog, _set_fog)
+	_switch(_air, func() -> bool: return ambient_particles, _set_ambient_particles)
+	_switch(_stirs, func() -> bool: return environment_interaction, _set_environment_interaction)
+	_switch(_marks, func() -> bool: return floor_marks, _set_floor_marks)
+	_switch(_shake, func() -> bool: return screen_shake, _set_shake)
+	_switch(_flash, func() -> bool: return screen_flash, _set_flash)
+	_switch(_numbers, func() -> bool: return damage_numbers, _set_numbers)
+	_switch(_fps, func() -> bool: return show_fps, _set_fps)
+	_switch(_enemy_lanes, func() -> bool: return enemy_telegraphs, _set_enemy_telegraphs)
+	_switch(_boss_lanes, func() -> bool: return boss_telegraphs, _set_boss_telegraphs)
+	_switch(_hit_stop, func() -> bool: return hit_stop, _set_hit_stop)
+	_switch(_sim_rate, func() -> bool: return sim_rate_30, _set_sim_rate)
+	_switch(_sim_thread, func() -> bool: return sim_thread, _set_sim_thread)
+	_switch(_fullscreen, _is_fullscreen, _set_fullscreen)
+	_choice(_effects_row, EffectsSetting.WORDS, func() -> int: return effects, _set_effects)
+	_choice(_frame_cap, FrameCap.WORDS, func() -> int: return frame_cap, _set_frame_cap)
+	_choice(_split, SplitScreenSetting.WORDS, func() -> int: return split_screen, _set_split)
+	_choice(_text_size, TextSize.WORDS, func() -> int: return text_size, _set_text_size)
+	_choice(_ring_style, RING_WORDS, func() -> int: return ring, _set_ring)
+	# The first word is the default, on: "Push right", "Button".
+	_choice(_put_style, ["Push right", "Replace"] as Array[String], func() -> int: return 0 if put_push else 1, func(at: int) -> void: _set_put_push(at == 0))
+	_choice(_reload_style, ["Button", "Next cast"] as Array[String], func() -> int: return 0 if reload_on_button else 1, func(at: int) -> void: _set_reload_on_button(at == 0))
+
+
+## A switch row (null: not made): Off | On, read by `is_on`, set by `set_on(on)`.
+func _switch(row: Button, is_on: Callable, set_on: Callable) -> void:
+	if row != null:
+		_choice(row, ON_OFF, func() -> int: return 1 if bool(is_on.call()) else 0, func(at: int) -> void: set_on.call(at == 1))
+
+
+## A choice row: its cells `words`, the one chosen read by `chosen` (an index of them), one chosen
+## by `choose(at)` (shown, saved and sent as that row does).
+func _choice(row: Button, words: Array[String], chosen: Callable, choose: Callable) -> void:
+	(row as RailRowScript).set_choices(words)
+	_choice_rows[row] = ChoiceRow.new(words.size(), chosen, choose)
+
+
+## Step the choice of `row` (a choice row) by `step`: with `wrap` round from the last to the first
+## (A), without it stopping at the ends (left and right, as the cells lie). True when it changed.
+func _step_choice(row: Button, step: int, wrap: bool) -> bool:
+	var choice: ChoiceRow = _choice_rows[row]
+	var at: int = int(choice.chosen.call())
+	var next: int = posmod(at + step, choice.count) if wrap else clampi(at + step, 0, choice.count - 1)
+	if next == at:
+		return false
+	choice.choose.call(next)
+	return true
+
+
+## Whether left and right adjust `control` (a choice or a slider row): the prompts show "Adjust"
+## (public for tests and screenshots).
+func adjusts(control: Control) -> bool:
+	return control != null and (_choice_rows.has(control) or (control is RailRowScript and (control as RailRowScript).track() != null))
 
 
 ## Every row of every page as wide as the widest: its longest words either way (a switch's On and
@@ -553,6 +619,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_tabs.bind(input)
 	_hint_glyph.bind(input)
 	_accept_glyph.bind(input)
+	_adjust_glyph.bind(input)
 	if settings == null:
 		settings = SettingsFile.new()
 	_load_shake()
@@ -561,6 +628,8 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 	_load_text_size()
 	if _events != null:
 		ViewLater.hear(_events.effects_row_changed, _on_effects_row_changed)
+		ViewLater.hear(_events.run_started, _on_run_started)
+		ViewLater.hear(_events.run_ended, _on_run_ended)
 	_load_effects()
 	_load_frame_cap()
 	_load_numbers()
@@ -601,13 +670,14 @@ func open_menu(player: int) -> bool:
 	_tabs.show_for(player)
 	_hint_glyph.show_action(player, &"back")
 	_accept_glyph.show_action(player, &"accept")
+	_adjust_glyph.show_action(player, InputGlyphsScript.DPAD_MOVE)
 	_show_page(Page.MAIN)
 	visible = true
 	if not _ui_focus.open(player, _controls):
 		owner_player = -1
 		visible = false
 		return false
-	# Left and right work the slider; everywhere else they move as usual.
+	# Left and right adjust a Settings row and stay on a main page row; up and down move as usual.
 	_ui_focus.set_navigator(player, _navigate)
 	_set_paused(true)
 	_focus_first()
@@ -741,7 +811,8 @@ func _add_tab_box() -> VBoxContainer:
 
 
 ## The prompts under the rows, flat chips along the bottom: the `accept` glyph and its words, the
-## `back` glyph and its words (ACCEPT_HINTS, BACK_HINTS). Returns the `back` glyph.
+## d-pad and "Adjust" (only while the focused row adjusts), the `back` glyph and its words
+## (ACCEPT_HINTS, BACK_HINTS). Returns the `back` glyph.
 func _add_hint() -> ActionGlyphScript:
 	_hint_row = HBoxContainer.new()
 	_hint_row.name = "Hint"
@@ -750,6 +821,9 @@ func _add_hint() -> ActionGlyphScript:
 	_hint_row.add_theme_constant_override(&"separation", HINTS_GAP)
 	_accept_glyph = ActionGlyphScript.new()
 	_accept_words = _add_prompt("Accept", _accept_glyph)
+	_adjust_glyph = ActionGlyphScript.new()
+	_adjust_words = _add_prompt("Adjust", _adjust_glyph)
+	_adjust_words.text = ADJUST_HINT
 	var glyph := ActionGlyphScript.new()
 	_back_words = _add_prompt("Back", glyph)
 	_spacer = Control.new()
@@ -788,15 +862,22 @@ func _add_slider(row: Button, low: int, high: int, step: int, value: int, longes
 	return (row as RailRowScript).add_track(low, high, step, value) as HSlider
 
 
-## The menu's navigator for UIFocus: left and right on the slider move it and keep the focus
-## there, with the move's rumble when it moved (UIFocus sends none: the focus stays; at an end
-## nothing moves and nothing is felt); any other move goes on as usual (null).
+## The menu's navigator for UIFocus: left and right adjust the row and keep the focus there (a
+## slider a step, a switch or a list a choice back or forward, stopping at its ends; held, they
+## repeat by UIFocus's beat, quickening), with the move's rumble when it changed (UIFocus sends
+## none: the focus stays; at an end nothing moves and nothing is felt). On a main page row they do
+## nothing (it is a list down the page). Up and down go on as usual (null).
 func _navigate(control: Control, direction: Vector2i) -> Control:
-	var words: String = str(control.get_meta(BASE_TEXT_META, "")) if control != null else ""
-	var slider: Control = _step_slider(control, direction)
-	if slider != null and str(slider.get_meta(BASE_TEXT_META, "")) != words:
+	if control == null or direction.x == 0:
+		return null
+	var words: String = str(control.get_meta(BASE_TEXT_META, ""))
+	if _choice_rows.has(control):
+		_step_choice(control as Button, direction.x, false)
+	else:
+		_step_slider(control, direction)
+	if str(control.get_meta(BASE_TEXT_META, "")) != words:
 		UiHaptics.pulse(_input, owner_player, UiHaptics.POINT)
-	return slider
+	return control
 
 
 ## Left and right on a slider step it; the slider, or null when `control` is none or the move is up
@@ -920,9 +1001,10 @@ func _process(delta: float) -> void:
 	step_height(delta)
 
 
-## Show the Settings page on tab `next`, its first row that is not greyed focused. `side` is the way
-## the player paged (+1 to the next tab, -1 to the previous): the tabs' box slides and the rows step
-## in from the side it goes toward (on a wrap, the far end); 0 shows it at once (Settings opening).
+## Show the Settings page on tab `next`, the row its player was last on there focused (`_kept_rows`),
+## or its first row that is not greyed. `side` is the way the player paged (+1 to the next tab, -1 to
+## the previous): the tabs' box slides and the rows step in from the side it goes toward (on a wrap,
+## the far end); 0 shows it at once (Settings opening).
 func _show_tab(next: Tab, side: int = 0) -> void:
 	tab = next
 	_tabs.select(next)
@@ -935,7 +1017,37 @@ func _show_tab(next: Tab, side: int = 0) -> void:
 	_show_page(Page.SETTINGS)
 	if next == Tab.GRAPHICS:
 		_show_fullscreen()
+	# Read before the first row takes the focus (and is kept in its place).
+	var kept: Button = _kept_rows[owner_player].get(next) as Button if is_open() else null
 	_focus_first()
+	if is_open():
+		_kept_tab[owner_player] = next
+		if kept != null and _ui_focus.focus(owner_player, kept):
+			_focused = _ui_focus.focused(owner_player)
+			_mark_focus()
+
+
+## Settings opened: on the tab and the row the seat was last on (Graphics the first time).
+func _open_settings() -> void:
+	var kept: int = _kept_tab[owner_player]
+	var at: int = kept if kept >= 0 else int(Tab.GRAPHICS)
+	_show_tab(at as Tab)
+
+
+## Forget every seat's place in Settings (a run's start and end: the owner, 2026-12-16; public for
+## tests).
+func forget_places() -> void:
+	for seat in PLAYER_COUNT:
+		_kept_tab[seat] = -1
+		_kept_rows[seat].clear()
+
+
+func _on_run_started(_player_count: int) -> void:
+	forget_places()
+
+
+func _on_run_ended(_victory: bool) -> void:
+	forget_places()
 
 
 ## The rows follow the tabs' box: `left` of the slide to go (eased, 1 to 0), by whole pixels.
@@ -976,6 +1088,9 @@ func _mark_focus() -> void:
 		var shown := control as RailRowScript
 		shown.show_words(str(shown.get_meta(BASE_TEXT_META, "")))
 		shown.set_focused(shown == _focused)
+	if _adjust_words != null:
+		# With the page's prompts: they change with the row focused, as the page's words do.
+		_adjust_words.get_parent().visible = adjusts(_focused)
 
 
 ## Open or close the game's pause. Offline the game stops for everyone by the command
@@ -1043,6 +1158,9 @@ func _on_focus_changed(player: int, control: Control) -> void:
 	if player == owner_player:
 		_focused = control
 		_mark_focus()
+		var on_tab: int = tab_of(control)
+		if on_tab >= 0:
+			_kept_rows[player][on_tab] = control
 
 
 func _on_activated(player: int, control: Control) -> void:
@@ -1053,7 +1171,7 @@ func _on_activated(player: int, control: Control) -> void:
 	if control == _resume:
 		close_menu()
 	elif control == _settings:
-		_show_tab(Tab.GRAPHICS)
+		_open_settings()
 	elif control == _leave:
 		# Closed first, so the game is let go before the seat leaves it.
 		close_menu()
@@ -1070,21 +1188,9 @@ func _on_activated(player: int, control: Control) -> void:
 		close_menu()
 		if _events != null:
 			_events.main_menu_requested.emit(player)
-	elif control == _ring_style:
-		ring = ((ring + 1) % Ring.size()) as Ring
-		_show_builder_options()
-	elif control == _put_style:
-		put_push = not put_push
-		_show_builder_options()
-	elif control == _reload_style:
-		reload_on_button = not reload_on_button
-		_reload_style.set_meta(BASE_TEXT_META, RELOAD_TEXT % ("Button" if reload_on_button else "Next cast"))
-		_mark_focus()
-		reload_style_changed.emit(reload_on_button)
-	elif control == _fullscreen:
-		if display != null:
-			display.call("toggle_fullscreen")
-		_show_fullscreen()
+	elif _choice_rows.has(control):
+		# A switch flips, a list steps to its next choice, round from the last.
+		_step_choice(control as Button, 1, true)
 	elif control == _effects:
 		_set_effect_slots(EffectSlots.MIN if effect_slots >= EffectSlots.MAX else effect_slots + EffectSlots.STEP)
 	elif control == _motes:
@@ -1093,49 +1199,11 @@ func _on_activated(player: int, control: Control) -> void:
 		_set_mote_density(MoteDensity.STOPS[(MoteDensity.index_of(mote_density) + 1) % MoteDensity.STOPS.size()])
 	elif control == _shots:
 		_set_shot_cap(ShotCap.STOPS[(ShotCap.index_of(shot_cap) + 1) % ShotCap.STOPS.size()])
-	elif control == _enemy_lanes:
-		_set_enemy_telegraphs(not enemy_telegraphs)
-	elif control == _boss_lanes:
-		_set_boss_telegraphs(not boss_telegraphs)
-	elif control == _hit_stop:
-		_set_hit_stop(not hit_stop)
-	elif control == _sim_rate:
-		_set_sim_rate(not sim_rate_30)
-	elif control == _marks:
-		_set_floor_marks(not floor_marks)
-	elif control == _light:
-		_set_light(not spell_light)
-	elif control == _shadows:
-		_set_shadows(not shadows)
-	elif control == _fog:
-		_set_fog(not fog)
-	elif control == _air:
-		_set_ambient_particles(not ambient_particles)
-	elif control == _stirs:
-		_set_environment_interaction(not environment_interaction)
 	elif _volume_rows.has(control):
 		var at: int = _volume_rows.find(control)
 		_set_volume(at, AmbienceVolume.MIN if volumes[at] >= AmbienceVolume.MAX else volumes[at] + AmbienceVolume.STEP)
 	elif control == _tailless:
 		_set_tailless_motes(TaillessMotes.STOPS[(TaillessMotes.index_of(tailless_motes) + 1) % TaillessMotes.STOPS.size()])
-	elif control == _shake:
-		_set_shake(not screen_shake)
-	elif control == _flash:
-		_set_flash(not screen_flash)
-	elif control == _split:
-		_set_split((split_screen + 1) % SplitScreenSetting.WORDS.size())
-	elif control == _text_size:
-		_set_text_size((text_size + 1) % TextSize.WORDS.size())
-	elif control == _effects_row:
-		_set_effects((effects + 1) % EffectsSetting.WORDS.size())
-	elif control == _frame_cap:
-		_set_frame_cap((frame_cap + 1) % FrameCap.WORDS.size())
-	elif control == _numbers:
-		_set_numbers(not damage_numbers)
-	elif control == _fps:
-		_set_fps(not show_fps)
-	elif _sim_thread != null and control == _sim_thread:
-		_set_sim_thread(not sim_thread)
 
 
 ## `back` goes up a page; on the main page it resumes.
@@ -1669,9 +1737,42 @@ func _set_fps(on: bool) -> void:
 	show_fps_changed.emit(on)
 
 
+## Whether the window fills the screen (Off with no `Display`).
+func _is_fullscreen() -> bool:
+	return display != null and bool(display.call("is_fullscreen"))
+
+
+## Ask `Display` to fill the screen (`on`) or not, and show the window's own state.
+func _set_fullscreen(on: bool) -> void:
+	if display != null and on != _is_fullscreen():
+		display.call("toggle_fullscreen")
+	_show_fullscreen()
+
+
+## The builder's ring style set to `style` (a `Ring`): shown and sent.
+func _set_ring(style: int) -> void:
+	ring = style as Ring
+	_show_builder_options()
+
+
+## The builder's full slot set to push right (`push`) or replace: shown and sent.
+func _set_put_push(push: bool) -> void:
+	put_push = push
+	_show_builder_options()
+
+
+## Where the staff rows show the reload: on the button (`on_button`) or at the next cast; shown and
+## sent.
+func _set_reload_on_button(on_button: bool) -> void:
+	reload_on_button = on_button
+	_reload_style.set_meta(BASE_TEXT_META, RELOAD_TEXT % ("Button" if on_button else "Next cast"))
+	_mark_focus()
+	reload_style_changed.emit(on_button)
+
+
 ## Write the fullscreen switch's word from the window itself.
 func _show_fullscreen() -> void:
-	var on: bool = display != null and bool(display.call("is_fullscreen"))
+	var on: bool = _is_fullscreen()
 	_fullscreen.set_meta(BASE_TEXT_META, FULLSCREEN_TEXT % ("On" if on else "Off"))
 	_mark_focus()
 
@@ -1682,3 +1783,16 @@ func _show_builder_options() -> void:
 	_put_style.set_meta(BASE_TEXT_META, PUT_TEXT % ("Push right" if put_push else "Replace"))
 	_mark_focus()
 	builder_options_changed.emit(ring, put_push)
+
+
+## A choice row of `_choice_rows`: how many choices it has, the chosen one's index (`chosen`, no
+## arguments) and how one is chosen (`choose(at)`).
+class ChoiceRow:
+	var count: int
+	var chosen: Callable
+	var choose: Callable
+
+	func _init(choices: int, chosen_now: Callable, choose_one: Callable) -> void:
+		count = choices
+		chosen = chosen_now
+		choose = choose_one

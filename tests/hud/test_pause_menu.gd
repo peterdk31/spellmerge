@@ -709,12 +709,26 @@ func test_rb_from_interface_wraps_round_to_graphics() -> void:
 
 func test_a_switch_focuses_the_tabs_first_row() -> void:
 	_settings()
-	_do(0, &"move_down")
-	_do(0, &"move_down")
-	for at in range(1, TAB_ORDER.size() + 1):
+	for at in range(1, TAB_ORDER.size()):
 		_do(0, &"page_next")
-		var first: String = TAB_ROWS[TAB_ORDER[at % TAB_ORDER.size()]][0]
+		var first: String = TAB_ROWS[TAB_ORDER[at]][0]
 		check(_focused(first), "%s opens on %s" % [_tab_name(), first])
+	_do(0, &"page_next")
+	check(_tab_name() == "Graphics" and _focused("Fullscreen"), "round to Graphics, on its first row")
+
+
+## Each tab keeps the row its seat was last on there (the owner, 2026-12-16): paged back to, the
+## focus is there again.
+func test_paged_back_to_a_tab_the_focus_is_on_its_row_again() -> void:
+	_settings()
+	_do(0, &"move_down")
+	_do(0, &"move_down")
+	_do(0, &"page_next")
+	_do(0, &"move_down")
+	_do(0, &"page_prev")
+	check(_tab_name() == "Graphics" and _focused(TAB_ROWS["Graphics"][2]), "Graphics again on its third row")
+	_do(0, &"page_next")
+	check(_focused(TAB_ROWS["Performance"][1]), "Performance again on its second row")
 
 
 func test_down_goes_through_every_row_of_a_tab_and_round() -> void:
@@ -752,12 +766,60 @@ func test_b_from_each_tab_goes_up_to_the_main_page_on_settings() -> void:
 		check(_menu().is_open() and _menu().page == PauseMenuScript.Page.MAIN and _focused("Settings"), "B on %s: the main page, on Settings" % TAB_ORDER[at])
 
 
-func test_settings_opens_on_graphics_again_after_b() -> void:
+## Settings opens where its seat left it, the tab and the row (the owner, 2026-12-16), after B and
+## after the menu closed and opened again.
+func test_settings_opens_again_on_the_tab_and_row_left() -> void:
 	_settings()
 	_do(0, &"page_next")
+	_do(0, &"move_down")
+	_do(0, &"move_down")
 	_do(0, &"back")
 	_open_settings()
-	check(_tab_name() == "Graphics" and _focused("Fullscreen"), "Settings opens on Graphics again")
+	check(_tab_name() == "Performance" and _focused(TAB_ROWS["Performance"][2]), "after B: Performance, its third row")
+	_do(0, &"back")
+	_do(0, &"back")
+	check(not _menu().is_open(), "closed")
+	_open()
+	check(_focused("Resume"), "the main page opens on Resume")
+	_open_settings()
+	check(_tab_name() == "Performance" and _focused(TAB_ROWS["Performance"][2]), "opened again: Performance, its third row")
+
+
+## Each seat has its own place in Settings: another seat's opens on Graphics.
+func test_another_seat_opens_settings_on_graphics() -> void:
+	_setup(2)
+	_open(0)
+	_open_settings(0)
+	_do(0, &"page_next")
+	_do(0, &"page_next")
+	_do(0, &"back")
+	_do(0, &"back")
+	_open(1)
+	_open_settings(1)
+	check(_tab_name() == "Graphics" and _focused("Fullscreen"), "P2's Settings on Graphics, its first row")
+	_do(1, &"back")
+	_do(1, &"back")
+	_open(0)
+	_open_settings(0)
+	check_equal(_tab_name(), "Audio", "P1's still on Audio")
+
+
+## A run's start or end forgets every seat's place: Settings opens on Graphics again.
+func test_a_runs_start_or_end_forgets_the_place_in_settings() -> void:
+	for ends: bool in [false, true]:
+		_settings()
+		_do(0, &"page_next")
+		_do(0, &"move_down")
+		_do(0, &"back")
+		if ends:
+			_bus.run_ended.emit(false)
+		else:
+			_bus.run_started.emit(1)
+		# The run's end closes the panels over the game: the menu is opened straight.
+		if not _menu().is_open():
+			_menu().open_menu(0)
+		_open_settings()
+		check(_tab_name() == "Graphics" and _focused("Fullscreen"), "after the run's %s: Graphics, its first row" % ("end" if ends else "start"))
 
 
 func test_there_is_no_back_row_in_settings() -> void:
@@ -774,6 +836,125 @@ func test_the_hint_shows_the_back_button() -> void:
 	_do(0, &"back")
 	check(_menu().hint_glyph().is_visible_in_tree(), "and on the main page")
 	check_equal(_menu().get_node("Rows/Hint/Back/BackWords").text, "Resume", "where B resumes")
+
+
+## Left and right adjust a switch: left to Off, right to On, stopping there (never round), each
+## change sent once; the focus stays.
+func test_left_and_right_set_a_switch_and_stop_at_its_ends() -> void:
+	for row: String in ["ScreenShake", "DamageNumbers", "HitStop", "EnemyTelegraphs"]:
+		_settings()
+		_reach(0, row)
+		_focus.focus(0, _menu().button(row))
+		var words: String = _text_of(row).get_slice(":", 0)
+		# Left from On sends Off; from Off, nothing.
+		var sent: Array = [false, true] if _text_of(row).ends_with("On") else [true]
+		_do(0, &"move_left")
+		_do(0, &"move_left")
+		check_equal(_text_of(row), words + ": Off", "%s: left sets it Off" % row)
+		_do(0, &"move_right")
+		_do(0, &"move_right")
+		check_equal(_text_of(row), words + ": On", "%s: right sets it On, and stays" % row)
+		check(_focused(row), "%s: the focus stays" % row)
+		check_equal(_heard[row], sent, "%s: each change sent once" % row)
+
+
+## Left and right step a list of choices back and forward, stopping at its ends (never round);
+## A still steps it forward, round from the last.
+func test_left_and_right_step_a_list_and_stop_at_its_ends() -> void:
+	var lists: Dictionary = {"Effects": EffectsSetting.WORDS, "FrameCap": FrameCap.WORDS, "SplitScreen": SplitScreenSetting.WORDS, "TextSize": TextSize.WORDS, "RingStyle": PauseMenuScript.RING_WORDS, "PutStyle": ["Push right", "Replace"], "ReloadStyle": ["Button", "Next cast"]}
+	for row: String in lists:
+		var words: Array = lists[row]
+		_settings()
+		_reach(0, row)
+		_focus.focus(0, _menu().button(row))
+		for _step in words.size() + 1:
+			_do(0, &"move_right")
+		check_equal(_chosen(row), words.size() - 1, "%s: right stops at its last choice: %s" % [row, _text_of(row)])
+		_press(0, row)
+		check_equal(_chosen(row), 0, "%s: A from the last goes round to the first: %s" % [row, _text_of(row)])
+		_do(0, &"move_left")
+		check_equal(_chosen(row), 0, "%s: left at the first stays: %s" % [row, _text_of(row)])
+		check(_focused(row), "%s: the focus stays" % row)
+	_bus.text_size_changed.emit(TextSize.DEFAULT)
+	UiText.apply(TextSize.DEFAULT)
+
+
+## The index of the choice `row` (a list) is on, from the menu's own value.
+func _chosen(row: String) -> int:
+	match row:
+		"Effects":
+			return _menu().effects
+		"FrameCap":
+			return _menu().frame_cap
+		"SplitScreen":
+			return _menu().split_screen
+		"TextSize":
+			return _menu().text_size
+		"RingStyle":
+			return _menu().ring
+		"PutStyle":
+			return 0 if _menu().put_push else 1
+		"ReloadStyle":
+			return 0 if _menu().reload_on_button else 1
+	return -1
+
+
+## Left and right on Fullscreen ask the window: right fills the screen, again changes nothing, left
+## leaves it.
+func test_left_and_right_set_fullscreen() -> void:
+	var fake: FakeDisplay = _fullscreen_settings()
+	_focus.focus(0, _menu().button("Fullscreen"))
+	_do(0, &"move_right")
+	_do(0, &"move_right")
+	check(fake.on and fake.toggles == 1 and _text_of("Fullscreen") == "Fullscreen: On", "right: fullscreen, once")
+	_do(0, &"move_left")
+	check(not fake.on and _text_of("Fullscreen") == "Fullscreen: Off", "left: windowed")
+
+
+## A row kept in a tab that is greyed since: the tab opens on its first row that is not.
+func test_a_kept_row_greyed_since_gives_way_to_the_first_row() -> void:
+	_settings()
+	_reach(0, "Shadows")
+	var shadows: Button = _menu().button("Shadows")
+	shadows.disabled = false
+	_focus.focus(0, shadows)
+	_do(0, &"page_next")
+	shadows.disabled = true
+	_do(0, &"page_prev")
+	check(_focused("Fullscreen"), "Graphics on its first row, not the greyed one: %s" % _menu().focused_row().name)
+
+
+## Held, right on a list repeats and stops at its last choice (never round).
+func test_a_held_move_on_a_list_stops_at_its_end() -> void:
+	_settings()
+	_reach(0, "RingStyle")
+	_focus.focus(0, _menu().button("RingStyle"))
+	_hold(0, &"move_right", 3.0)
+	check_equal(_menu().ring, PauseMenuScript.Ring.size() - 1, "held right ends on the last ring")
+
+
+## On the main page left and right do nothing: it is a list down the page.
+func test_left_and_right_do_nothing_on_the_main_page() -> void:
+	_setup(1)
+	_open()
+	_do(0, &"move_down")
+	for move: StringName in [&"move_left", &"move_right"]:
+		_do(0, move)
+		check(_menu().is_open() and _menu().page == PauseMenuScript.Page.MAIN and _focused("Settings"), "%s stays on Settings" % move)
+
+
+## The d-pad's "Adjust" prompt shows while the focused row adjusts (every Settings row), never on the
+## main page.
+func test_the_adjust_prompt_shows_on_rows_that_adjust() -> void:
+	_settings()
+	var adjust: Control = _menu().get_node("Rows/Hint/Adjust")
+	check(adjust.is_visible_in_tree(), "shown on a Settings switch")
+	check_equal((_menu().get_node("Rows/Hint/Adjust/AdjustWords") as Label).text, "Adjust", "its words")
+	check_equal((_menu().get_node("Rows/Hint/Adjust/AdjustGlyph") as ActionGlyphScript).action(), GlyphsScript.DPAD_MOVE, "the d-pad")
+	_do(0, &"page_next")
+	check(adjust.is_visible_in_tree(), "shown on a slider")
+	_do(0, &"back")
+	check(not adjust.is_visible_in_tree(), "not on the main page")
 
 
 ## The prompts are slim chips with their words along the bottom: A to choose or change, B.
@@ -1034,8 +1215,8 @@ func test_closed_mid_slide_settings_opens_still_again() -> void:
 	check(not _menu().is_open(), "closed mid-slide")
 	_open()
 	_open_settings()
-	check(_tab_name() == "Graphics" and not _menu().tabs().is_sliding() and _rows_x() == PauseMenuScript.ROW_SHIFT, "Settings opens still, on Graphics")
-	check(_menu().tabs().box() == _menu().tabs().tab_rect(0), "the box on Graphics")
+	check(_tab_name() == "Performance" and not _menu().tabs().is_sliding() and _rows_x() == PauseMenuScript.ROW_SHIFT, "Settings opens still, on the tab left (Performance)")
+	check(_menu().tabs().box() == _menu().tabs().tab_rect(1), "the box on Performance")
 
 
 func test_settings_opens_still() -> void:
@@ -1079,10 +1260,8 @@ func test_the_greyed_rows_stay_greyed_and_skipped_after_a_tab_switch() -> void:
 	_do(0, &"page_prev")
 	for row in NEED_LIGHT:
 		check(_menu().button(row).disabled, "%s still greyed back on Graphics" % row)
-	# The tab's first row (Fullscreen), then Effects, Frame rate, then Dynamic lighting.
-	_do(0, &"move_down")
-	_do(0, &"move_down")
-	_do(0, &"move_down")
+	# Back on the row it was left on, Dynamic lighting.
+	check(_focused("SpellLight"), "back on Dynamic lighting")
 	_do(0, &"move_down")
 	check(_focused("EnvironmentInteraction"), "down from Dynamic lighting still skips them")
 
@@ -1595,6 +1774,31 @@ func _value_of(slider: Dictionary) -> Variant:
 	if slider.has("volume"):
 		return _menu().volume(slider["volume"])
 	return _menu().get(slider["field"])
+
+
+## `action` held by `player` for `seconds`, the focus polled every 60th of a second, then let go.
+func _hold(player: int, action: StringName, seconds: float) -> void:
+	_input.send_virtual(player, action, 1.0)
+	for _poll in roundi(seconds * 60.0):
+		_focus.poll(1.0 / 60.0)
+	_input.send_virtual(player, action, 0.0)
+	_focus.poll(1.0 / 60.0)
+
+
+## Held, left or right repeats a slider's steps, quickening, and stops at its end (never round).
+func test_a_held_move_repeats_a_sliders_steps_and_stops_at_its_end() -> void:
+	var slider: Dictionary = _sliders()[0]
+	var stops: int = (slider["stops"] as Array).size()
+	_on_slider(slider)
+	_hold(0, &"move_left", 0.3)
+	check_equal(_heard_of(slider).size(), 1, "one step before the repeat starts")
+	_hold(0, &"move_left", 4.0)
+	check(_same(_value_of(slider), slider["stops"][0]), "held, it reaches the bottom: %s" % _value_of(slider))
+	_hold(0, &"move_right", 0.35 + 0.09 * 3 + 0.01)
+	check(_index_of(slider, _value_of(slider)) >= 3, "and up again by repeats: %s" % _value_of(slider))
+	_hold(0, &"move_right", 4.0)
+	check(_same(_value_of(slider), slider["stops"][stops - 1]), "held, it stops at the top: %s" % _value_of(slider))
+	check(_focused(slider["row"]), "the focus stays on it")
 
 
 ## Set the menu's value of `slider` to `value`, as a test's starting point.

@@ -36,6 +36,7 @@ motes = Array[ExtResource("7")]([SubResource("cracked_0_motes_0")])
 [sub_resource type="Resource" id="cracked_look"]
 script = ExtResource("5")
 state_id = &"cracked"
+fade = 0.25
 layers = Array[ExtResource("4")]([SubResource("cracked_layer_0")])
 
 [sub_resource type="Resource" id="broken_0_motes_0"]
@@ -53,6 +54,10 @@ colours = Array[StringName]([&"wood", &"stone"])
 [sub_resource type="Resource" id="broken_layer_0"]
 script = ExtResource("4")
 texture = ExtResource("8")
+frames = 6
+fps = 14.0
+loop_from = 5
+blend = 0.5
 motes = Array[ExtResource("7")]([SubResource("broken_0_motes_0")])
 
 [sub_resource type="Resource" id="broken_look"]

@@ -37,6 +37,12 @@ extends ActorLook
 ##   with the same picture, runs on from the frame it was on (a turning ring keeps turning across a
 ##   change of state; its speed may change), never back to its first (a whole frame carried: the
 ##   picture shown; a strip with fewer frames holds its last).
+## - **smooth** (docs/STYLE.md, "Smooth"): a layer with a `blend` cross-fades each frame into the next
+##   (a sprite of the next frame over its own, `_blends`, fading in as its own fades out); one with
+##   `sway`, `bob` or `pulse` leans, rises and breathes on a clock that runs on across changes
+##   (`_motion_clock`), so nothing jumps as a state changes; and a look with a `fade` cross-fades from
+##   the look before: what that showed fades out over it (`_ghosts`, still copies of its sprites)
+##   while its own layers past the body fade in. Layers that run on take no part in the fade.
 ##
 ## The nodes it adds are written by their own schema's writers (`MoteSource.put`, `LightSpot.mark`)
 ## and point at its sprites by the paths the tree gives, so it assumes nothing of where they sit.
@@ -77,6 +83,18 @@ var _talked: bool = false
 var _talk_clock: float = 0.0
 ## True while the talking frames play on to their first after every box shut.
 var _talk_ending: bool = false
+## Each layer's sprite of the frame it cross-fades into (null: no `blend`), a child of the layer's
+## own sprite (so a hit's flash and squash take it too).
+var _blends: Array[Sprite2D] = []
+## Whether each layer fades in as its look was entered (`PropStateLook.fade`).
+var _fades_in: PackedByteArray = PackedByteArray()
+## The idle motions' clock (s): never set back, so a sway runs on across a change of state.
+var _motion_clock: float = 0.0
+## Still copies of what the look before showed, fading out over the look shown, each its clock and
+## how long it takes (s).
+var _ghosts: Array[Sprite2D] = []
+var _ghost_clock: PackedFloat32Array = PackedFloat32Array()
+var _ghost_fade: PackedFloat32Array = PackedFloat32Array()
 
 
 func setup(owner_actor: Actor) -> void:
@@ -95,7 +113,11 @@ func setup(owner_actor: Actor) -> void:
 ## its state back).
 func sync() -> void:
 	_was = seen.state_id() if actor != null else &""
+	# At rest: no look before it fades out, and its own layers are whole.
+	_drop_ghosts()
+	_fades_in.fill(0)
 	show_state(_was, false)
+	_show_frames()
 
 
 ## Show the look of the state `state_id` (`entered`: it was just entered, so its cue plays); a
@@ -131,32 +153,127 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		for i in _sprites.size():
 			before.append(shown.layers[i] if i < shown.layers.size() else null)
 			frames_before.append(_sprites[i].frame if _sprites[i] != null else 0)
+		if look != null and look.fade > 0.0:
+			_leave_ghosts(look)
 	_clear()
 	shown = look
 	_rested = not entered
 	if look == null:
 		return
 	_ahead.resize(look.layers.size())
+	_fades_in.resize(look.layers.size())
 	for i in look.layers.size():
 		var layer: PropLayer = look.layers[i]
 		_ahead[i] = 0.0
+		_fades_in[i] = 0
 		if layer == null:
 			# Kept in line with the layers (`PropStateLook.problems` names it).
 			_sprites.append(null)
+			_blends.append(null)
 			continue
+		var runs_on: bool = i < before.size() and before[i] != null and before[i].texture == layer.texture
 		if _rested:
 			_ahead[i] = layer.settle_seconds()
-		elif i < before.size() and before[i] != null and before[i].texture == layer.texture and layer.is_animated():
+		elif runs_on and layer.is_animated():
 			_ahead[i] = float(mini(frames_before[i], layer.frames - 1)) / layer.fps
+		# Past the body, a layer new to the look fades in as it is entered.
+		_fades_in[i] = 1 if entered and i > 0 and look.fade > 0.0 and not runs_on else 0
 		var sprite: Sprite2D = _sprite_for(i)
 		_draw_layer(sprite, layer)
 		_sprites.append(sprite)
+		_blends.append(_blend_for(sprite, layer))
 		if i == 0:
 			sprite.set_meta(OWN_HIT, look.flare != null)
 		for k in layer.motes.size():
 			if layer.motes[k] != null:
 				_add_motes(layer.motes[k], sprite, "Motes%d_%d" % [i, k])
 	set_process(_animated())
+
+
+## A sprite of the frame `layer` cross-fades into, over `sprite` (null: it does not blend).
+func _blend_for(sprite: Sprite2D, layer: PropLayer) -> Sprite2D:
+	if layer.blend <= 0.0 or not layer.is_animated() or layer.drawn == PropLayer.Drawn.HIDDEN:
+		return null
+	var next := Sprite2D.new()
+	next.name = "Blend"
+	next.texture = sprite.texture
+	next.hframes = sprite.hframes
+	next.centered = sprite.centered
+	next.offset = sprite.offset
+	next.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# The layer's material (a hit's flash on the body) is its too.
+	next.use_parent_material = true
+	next.visible = false
+	sprite.add_child(next)
+	_parts.append(next)
+	return next
+
+
+## Still copies of what is shown, but the layers `look` runs on, left to fade out over it.
+func _leave_ghosts(look: PropStateLook) -> void:
+	for i in _sprites.size():
+		var sprite: Sprite2D = _sprites[i]
+		if sprite == null or not sprite.visible or sprite.texture == null:
+			continue
+		var layer: PropLayer = look.layers[i] if i < look.layers.size() else null
+		if layer != null and i < shown.layers.size() and shown.layers[i] != null and shown.layers[i].texture == layer.texture:
+			continue
+		_add_ghost(sprite, look.fade)
+		if i < _blends.size() and _blends[i] != null and _blends[i].visible:
+			_add_ghost(_blends[i], look.fade, sprite)
+
+
+## A still copy of `sprite` (drawn where `on` is, when it is a cross-fade's sprite over `on`) that
+## fades out over `seconds`.
+func _add_ghost(sprite: Sprite2D, seconds: float, on: Sprite2D = null) -> void:
+	var from: Sprite2D = on if on != null else sprite
+	var ghost := Sprite2D.new()
+	ghost.name = "Ghost"
+	ghost.texture = sprite.texture
+	ghost.hframes = sprite.hframes
+	ghost.frame = sprite.frame
+	ghost.centered = sprite.centered
+	ghost.offset = sprite.offset
+	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ghost.position = from.position
+	ghost.rotation = from.rotation
+	ghost.scale = from.scale
+	ghost.z_index = from.z_index
+	ghost.self_modulate = Color(1.0, 1.0, 1.0, sprite.self_modulate.a)
+	add_child(ghost)
+	_ghosts.append(ghost)
+	_ghost_clock.append(0.0)
+	_ghost_fade.append(seconds)
+
+
+## Every ghost gone at once.
+func _drop_ghosts() -> void:
+	for ghost in _ghosts:
+		if is_instance_valid(ghost):
+			remove_child(ghost)
+			ghost.queue_free()
+	_ghosts.clear()
+	_ghost_clock.clear()
+	_ghost_fade.clear()
+
+
+## The ghosts on by `delta`: each fades out, eased, and goes once clear.
+func _step_ghosts(delta: float) -> void:
+	var at: int = _ghosts.size() - 1
+	while at >= 0:
+		_ghost_clock[at] += delta
+		var ghost: Sprite2D = _ghosts[at]
+		var left: float = 1.0 - smoothstep(0.0, _ghost_fade[at], _ghost_clock[at])
+		if left <= 0.0 or not is_instance_valid(ghost):
+			if is_instance_valid(ghost):
+				remove_child(ghost)
+				ghost.queue_free()
+			_ghosts.remove_at(at)
+			_ghost_clock.remove_at(at)
+			_ghost_fade.remove_at(at)
+		else:
+			ghost.modulate.a = left
+		at -= 1
 
 
 ## The sprite of layer `i`: the body's own for the first (when the body has one), else a new one.
@@ -211,10 +328,13 @@ func _path_from_child(sprite: Sprite2D) -> NodePath:
 func _clear() -> void:
 	for node in _parts:
 		if is_instance_valid(node):
-			remove_child(node)
+			if node.get_parent() != null:
+				node.get_parent().remove_child(node)
 			node.queue_free()
 	_parts.clear()
 	_sprites.clear()
+	_blends.clear()
+	_fades_in.clear()
 	_ahead.clear()
 	_flare = null
 	_flare_clock = 0.0
@@ -225,6 +345,8 @@ func _clear() -> void:
 	var body: Sprite2D = actor.get_node_or_null(NodePath(BODY_SPRITE)) as Sprite2D if actor != null else null
 	if body != null:
 		body.set_meta(OWN_HIT, false)
+		body.rotation = 0.0
+		body.self_modulate = Color.WHITE
 		body.texture = null
 		body.hframes = 1
 		body.frame = 0
@@ -235,10 +357,14 @@ func _clear() -> void:
 func _animated() -> bool:
 	if shown == null:
 		return false
-	if _next != &"" or _flaring() or _talking():
+	if _next != &"" or _flaring() or _talking() or not _ghosts.is_empty():
+		return true
+	if not _rested and shown.fade > 0.0 and _clock < shown.fade:
 		return true
 	for i in shown.layers.size():
 		var layer: PropLayer = shown.layers[i]
+		if layer != null and layer.is_moving():
+			return true
 		if layer != null and layer.is_animated() and not (layer.rest_frame() == layer.frames - 1 and _layer_clock(i) >= layer.settle_seconds()):
 			return true
 	if shown.light_reach > 0.0 and not _rested:
@@ -257,6 +383,8 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	_clock += delta
+	_motion_clock += delta
+	_step_ghosts(delta)
 	if _talking():
 		_talk_clock += delta
 		if _talk_ending and shown.talk.frame_at(_talk_clock) == 0:
@@ -280,10 +408,18 @@ func _show_frames() -> void:
 		return
 	for i in _sprites.size():
 		var layer: PropLayer = shown.layers[i] if i < shown.layers.size() else null
+		var blend: Sprite2D = _blends[i] if i < _blends.size() else null
 		if i == 0 and _talking():
 			_sprites[0].frame = shown.talk.frame_at(_talk_clock)
-		elif layer != null and _sprites[i] != null and layer.is_animated():
-			_sprites[i].frame = layer.frame_at(_layer_clock(i))
+			# Its talking frames stand upright and whole (`talk.dress` has put them where they stand).
+			_sprites[0].rotation = 0.0
+			_sprites[0].self_modulate.a = 1.0
+			if blend != null:
+				blend.visible = false
+		elif layer != null and _sprites[i] != null:
+			if layer.is_animated():
+				_sprites[i].frame = layer.frame_at(_layer_clock(i))
+			_smooth_layer(i, layer, blend)
 	var shine: bool = shown.light_reach > 0.0
 	if shine and not _rested:
 		shine = _clock + PropLayer.FRAME_SLACK >= shown.light_after and (shown.light_until <= 0.0 or _clock < shown.light_until)
@@ -296,6 +432,35 @@ func _show_frames() -> void:
 		remove_child(_light)
 		_light.queue_free()
 		_light = null
+
+
+## Layer `i`'s cross-fade into its next frame, its idle motion and its fade in (docs/STYLE.md,
+## "Smooth"): how see-through its sprite and its blend's are, and where it leans and stands.
+func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
+	var sprite: Sprite2D = _sprites[i]
+	var kept: float = 1.0
+	var into: float = 0.0
+	if blend != null:
+		var next: Vector2 = layer.blend_at(_layer_clock(i))
+		into = next.y if next.x >= 0.0 else 0.0
+		blend.visible = into > 0.0
+		if blend.visible:
+			blend.frame = int(next.x)
+		# Its own frame fades out more slowly than the next fades in, so the two together hardly
+		# thin where both are drawn.
+		kept = 1.0 - into * into * into
+	var motion: Vector3 = layer.motion_at(_motion_clock)
+	var shown_share: float = motion.z
+	if i < _fades_in.size() and _fades_in[i] == 1 and not _rested:
+		shown_share *= smoothstep(0.0, shown.fade, _clock)
+	sprite.self_modulate.a = kept * shown_share
+	if blend != null:
+		blend.self_modulate.a = into * shown_share
+	if layer.is_moving():
+		# Leaning round its bottom middle (on the feet, moved by its offset), and risen.
+		var rest: Vector2 = layer.drawn_at().floor()
+		sprite.rotation = motion.x
+		sprite.position = layer.offset + (rest - layer.offset).rotated(motion.x) + Vector2(0.0, -motion.y)
 
 
 ## A hit landed on the body: the look's flare plays over it from its first frame (none: nothing).

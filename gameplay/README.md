@@ -120,6 +120,9 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `unlock_gained` | `run` | HUD (the save keeper) |
 | `currency_changed`, `deed_done`, `meta_built` | `progression` | HUD (the save keeper) |
 | `islet_raised` | `progression` | `flow` (the hub's layout), HUD (the save keeper) |
+| `run_prop_placed` | `run` | `flow` (stands it as its room is entered: the folk's cage, MP8) |
+| `folk_freed` | `run` | `progression` (keeps it), `feel` (the folk's beam, `folk_beams.gd`) |
+| `folk_rescued` | `progression` | HUD (the save keeper) |
 | `islet_shown` | `flow` (view only) | `feel` (the islets' rise, `islet_rise.gd`; the field, `hub_field.gd`) |
 | `place_act_requested` | HUD (a command: the place menu) | `progression` |
 | `place_act_done`, `hub_meta_told` | `progression` (view only) | HUD (the place menu) |

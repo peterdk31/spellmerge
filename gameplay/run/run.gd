@@ -43,6 +43,15 @@ extends Node
 ## is, else the seat driving it), never an actor id taken as a seat. When Flow says the run's outcome
 ## (`run_outcome_reached`) the tally ends and this area sends `run_ended`, then `run_summary_told` with
 ## its rows, before the restart to the hub clears the run.
+##
+## **The folk's cage** (meta progression MP8, docs/milestones/meta-progression.md, "Hub folk and
+## islets"): once the map is made, the first folk the run's meta has not rescued (`FolkBase.next_caged`,
+## from the run's start's `Sim.meta`) is caged in one room of the world (`FolkCages.room_for`, under
+## its own purpose), told to Flow while it asks (`run_prop_placed(room, FolkBase.CAGE_PROP)`), which
+## stands the cage as the room is entered. Only a seat's hit breaks it (`hit_landed` on the cage, the
+## hitter a seat's wizard or a body a seat drives; a foe's shot or a boss's sweep never does): it is
+## asked open (`prop_state_requested`, `FolkBase.CAGE_OPEN`) and the folk is told freed
+## (`folk_freed(seat, folk, at)`), once a run, which Progression keeps (`folk_rescued`).
 
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -77,6 +86,10 @@ var tally: RunTally = RunTally.new()
 ## (`unlock_gained`); the view writes it to the save.
 var unlock_flag: StringName = &""
 var unlock_bosses: PackedInt32Array = PackedInt32Array()
+## The folk's cage (MP8): the room it stands in (world-wide; -1: none this run) and the folk it holds
+## until a seat's spell breaks it (empty once freed, or none).
+var cage_room: int = FolkCages.NONE
+var cage_folk: StringName = &""
 
 
 func _ready() -> void:
@@ -110,6 +123,7 @@ func _ready() -> void:
 	events.card_merged.connect(_on_card_merged)
 	events.room_cleared.connect(_on_room_cleared)
 	events.player_downed.connect(_on_player_downed)
+	events.hit_landed.connect(_on_hit_landed)
 
 
 ## A run's start: no map until a run begins (`run_begun`).
@@ -170,6 +184,8 @@ func meta_now() -> RunMeta:
 ## (`run_room_filled`, room by room) and then the map (`run_biome_chosen`, a copy).
 func _on_run_begun(run_id: StringName, players: int) -> void:
 	map = null
+	cage_room = FolkCages.NONE
+	cage_folk = &""
 	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, run_id) as RunDefinition if registry != null else null
 	if definition == null:
 		push_warning("Run: no run '%s' in the registry, so no run begins." % run_id)
@@ -213,8 +229,25 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	# the save flags', then the meta's rule changes' (MP3b).
 	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks) + ruled.stat_changes())
 	_fill_rooms(world, played, content, sim)
+	_cage_folk(made, sim)
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
+
+
+## The folk's cage (MP8): the first folk the run's meta has not rescued caged in a room of `made`
+## (`FolkCages`), told to Flow (`run_prop_placed`). None when every folk is rescued or no room fits,
+## and none with a meta that unlocks everything whatever its sets say (`RunMeta.all_unlocked`: tests,
+## bots, benchmarks, a game with no save chosen, where nothing could keep a rescue).
+func _cage_folk(made: BiomeMap, sim: Sim) -> void:
+	if sim.meta == null or sim.meta.all_unlocked:
+		return
+	var folk: FolkBase = FolkBase.next_caged(FolkBase.all_of(registry), sim.meta)
+	var room: int = FolkCages.room_for(folk, made, sim)
+	if room == FolkCages.NONE:
+		return
+	cage_room = room
+	cage_folk = folk.id
+	events.run_prop_placed.emit(room, FolkBase.CAGE_PROP)
 
 
 ## Each room of `world` told to Flow (`run_room_filled`), biome by biome, by its world-wide number:
@@ -334,6 +367,23 @@ func _home_seat_of(actor: int) -> int:
 static func _id_of(body: Node) -> int:
 	var actor := body as Actor
 	return actor.id if actor != null else ActorsScript.NONE
+
+
+## A hit landed (MP8): on the folk's cage, by a seat's spell (its wizard's, or a body it drives), it
+## breaks the cage open and frees the folk, once. A heal, a foe's or the world's hit does nothing.
+func _on_hit_landed(caster: int, target: Node, _amount: float, _position: Vector2, kind: StringName, _shot: int, _card: StringName) -> void:
+	if cage_folk == &"" or kind == &"heal":
+		return
+	var cage := target as Actor
+	if cage == null or cage.prop == null or cage.prop.id != FolkBase.CAGE_PROP:
+		return
+	var seat: int = _seat_of(caster)
+	if seat == ActorsScript.NONE:
+		return
+	var folk: StringName = cage_folk
+	cage_folk = &""
+	events.prop_state_requested.emit(cage.id, FolkBase.CAGE_OPEN)
+	events.folk_freed.emit(seat, folk, cage.place())
 
 
 func _on_enemy_died(killer: int, _enemy: Node, _position: Vector2, _shot: int) -> void:

@@ -7,6 +7,7 @@ Things in the world that stand, block, take hits, react by casting spell cards a
 - **Placing one in a room:** add a `PropStandIn` (tools/prop_stand_in.gd, a `RoomPlacement`) to the room's scene and pick the prop in the Inspector.
 - **A prop is self-contained:** what it means to the game comes with it, never with a room: its `role` (empty for most; `run_start`, `party_altar`, read by `HubRules`; `guide`, `PropBase.ROLE_GUIDE`, the hub's Runekeeper; `armory_stand`, read by Flow's `Armory`, run loop RL8: the hub's stands, a starter build on each, left to right; a `run_start` prop has `lit` and `unlit` states and may start `asleep`, asked only for `lit`: `HubRules.ASLEEP`) its `area_size` / `area_offset`, and the hub place it keeps with its zone (`place`, `place_reach`; meta progression MP6: the Runekeeper keeps `runekeeper`, 40 px from its feet: a seat's wizard there may open that place's menu, `HubRules`, `place_near_changed`; the menu's rows are the place's, never the prop's).
 - **The rune shrine** (`rune_shrine/`, meta progression MP5c): the Rune Hollow's shrine is a prop of its room in art only, `shrine@2x.svg` and its lit runes `shrine_lit@2x.svg` with their `assets.json`, and no `PropBase`: it is no body (nothing strikes or blocks at it), so the Rewards area stands it as its room is cleared (`rune_shrine_changed`) and Feel draws it (`gameplay/feel/rune_shrines.gd`), as a Spellmerger's stone.
+- **The folk's cage** (`folk_cage/`, meta progression MP8): a rune cage a run stands with a hub folk in it (gameplay/run picks its room, Flow stands it as the room is entered: `run_prop_placed`). It is `invincible` with no trigger, so no hit opens it by itself: the run area asks it `open` (`prop_state_requested`, `FolkBase.CAGE_OPEN`) when a seat's spell lands on it, never a foe's. Its looks are drawn by `tools/folk_art.py` with the folk's (`caged`, its runes breathing; `open`, played in from `caged` by its `opening` passage: the bars burst and fall).
 - **The hub shows no prop yard** (the owner, 2026-12-03, docs/milestones/hub-awakening.md, HA-C): a prop with no `role` stands only where a room places it (the Vaults' rooms) and in the tests (`tests/core/test_content_determinism.gd` plays every prop).
 
 ## Contract
@@ -71,7 +72,7 @@ The hub's guide (docs/milestones/hub-awakening.md, "The awakening"): any hit, of
 
 ```
 staffs   1: pulse (~100 units, 0.4 s)        2: faster x3 · bigger · pulse (~275, 0.4 s)
-         3: void · slow · faster x5 · bigger · pulse (~560, 1.2 s)    4: the same, fire
+         3: void · slow · faster x6 · bigger · pulse (~836, 1.2 s: the island and every islet, MP8)    4: the same, fire
 smoulder   element_hit (plain and each element)  → then pulse_1
 pulse_1    entered → cast 1;  element_hit (any) → then pulse_2;  timer 0.7 → then stirred
 stirred    element_hit (any)                     → then pulse_2
@@ -83,7 +84,7 @@ awake      (no rows: awake until the next landing)
 
 What it says is its `lines` (`PropBase.lines`, a `GuideLines` file of its own: `content/story/runekeeper.tres`, content/story/README.md): a stir line as pulse 1 and pulse 2 go out, and the intro once it is awake, told to the party in the HUD's one speech box (hud/README.md); its awake look's `talk` frames play while a box is open on it. Talking is the view's only: nothing in the game reads the lines.
 
-Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `burial_jar`, `rune_circle` (the hub's run starter: `asleep` woken by `element_hit void`, its looks' `passages` and `flare`), `hub_altar`, `runekeeper` (hit rows shared by two states, rings of power 0).
+Other worked props to copy: `arc_lodestone` (runs dry: `refused 1, dry`), `fountain` (`timer`), `dust_heap` (`touched`), `crypt_pillar` (staged crumble by `health_below`, strips with `loop_from`), `cracked_pillar`, `crate`, `fire_pit`, `burial_jar`, `rune_circle` (the hub's run starter: `asleep` woken by `element_hit void`, its looks' `passages` and `flare`), `hub_altar`, `runekeeper` (hit rows shared by two states, rings of power 0), `folk_cage` (no triggers: opened from outside).
 
 ## Allowed files
 

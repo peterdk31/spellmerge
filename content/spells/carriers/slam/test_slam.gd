@@ -238,7 +238,7 @@ func test_its_hammer_is_told_every_infusion_on_it() -> void:
 
 
 func test_its_staff_turns_into_a_hammer_and_back() -> void:
-	# The card's `hammer` channel (the owner, 2026-11-08): the staff's head grows into a hammer's as it
+	# The card's `form` channel (its `staff_form` "hammer") (the owner, 2026-11-08): the staff's head grows into a hammer's as it
 	# winds up, is one when it strikes, and goes back as it settles (StaffLook draws it).
 	var arena := ArenaScript.new(root)
 	arena.install_cards(0, 0, ["slam"])

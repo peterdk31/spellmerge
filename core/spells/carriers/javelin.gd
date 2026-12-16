@@ -253,9 +253,11 @@ func _lunge(at: int) -> void:
 	for i in found:
 		if _line_along[i] > _line_along[last]:
 			last = i
-	_last_nodes[0] = _line_nodes[last]
-	_last_points[0] = _line_points[last]
-	_last_heads[0] = _line_heads[last]
+	# Kept here too: a strike may fire a payload that lunges another thrust at once, which uses the
+	# same scratch.
+	var last_node: Node = _line_nodes[last]
+	var last_point: Vector2 = _line_points[last]
+	var last_head: Vector2 = _line_heads[last]
 	_line_nodes[last] = _line_nodes[found - 1]
 	_line_points[last] = _line_points[found - 1]
 	_line_heads[last] = _line_heads[found - 1]
@@ -265,6 +267,12 @@ func _lunge(at: int) -> void:
 	if _jv_on[at] == 0 or _jv_spell[at] != spell or _jv_tag[at] != tag:
 		_clear_line(found)
 		return
+	if not is_instance_valid(last_node):
+		_clear_line(found)
+		return
+	_last_nodes[0] = last_node
+	_last_points[0] = last_point
+	_last_heads[0] = last_head
 	kit.strike_bodies(spell, tag, actor, _last_nodes, _last_points, _last_heads, 1, _struck, origin, _jv_chain[at], _jv_prev[at], _driving(spell, took))
 	_clear_line(found)
 
@@ -272,7 +280,8 @@ func _lunge(at: int) -> void:
 ## The bodies on thrust `at`'s line, `length` pixels from its hand: a narrow wedge round the aim
 ## (its card's `radius` across at the line's end, at least LINE_HALF_MIN; a body's hit shape reaching
 ## into it, with no wall between), copied into the scratch with how far along the line each is.
-## Returns how many. The body that thrusts is spared (`CarrierKit.spared`).
+## Returns how many. The body that thrusts is spared (`CarrierKit.spared`). Being a wedge, it is
+## narrower near the hand, where a body's own hit shape is what it meets.
 func _find_line(at: int, length: float) -> int:
 	var spell: CompiledSpell = _jv_spell[at]
 	var source: Node = kit.spared(spell, _jv_source[at] if is_instance_valid(_jv_source[at]) else null)
@@ -392,7 +401,8 @@ func end_actor(actor: int) -> void:
 			_end(at, false)
 
 
-## Runs every live thrust on by `delta` (one started meanwhile, by a payload, waits for the next).
+## Runs every live thrust on by `delta` (one started meanwhile, by a payload, waits for the next;
+## one a staff holds lunges as it starts, its wind-up spent before it left).
 func step(delta: float) -> void:
 	var first_new: int = _jv_next_born
 	for at in _jv_on.size():

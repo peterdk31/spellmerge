@@ -73,7 +73,7 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, squash:
 
 
 ## The drawn point that strikes from the grip, for the drawn tip `tip` (from the grip, as stretched)
-## and the hammer `hammer` (x how far the staff is one, y its size): the tip, moved toward the
+## and the hammer `hammer` (`StaffForms`' `made`) (x how far the staff is one, y its size): the tip, moved toward the
 ## hammer head's lowest corner as far as the staff is a hammer.
 static func contact(tip: Vector2, hammer: Vector2) -> Vector2:
 	if hammer.x <= 0.0:

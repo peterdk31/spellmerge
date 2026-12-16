@@ -244,6 +244,8 @@ func test_the_driving_hit_is_a_copy() -> void:
 	check(is_equal_approx(driving.knockback, spell.hit.knockback * CarrierJavelin.LAST_KNOCK), "driven harder")
 	check(driving.slam >= 1 and driving.wall_hold > 0.0, "with a slam and a hold")
 	check_equal(spell.hit.wall_hold, 0.0, "the shared one is untouched")
+	check_equal(driving.scaled(0.5, 0.5).wall_hold, driving.wall_hold, "an echo of it still pins")
+	check_equal(driving.copy().wall_hold, driving.wall_hold, "and so does a copy")
 	arena.free_all()
 
 
@@ -251,3 +253,17 @@ func test_its_moments_have_their_cues() -> void:
 	var registry_cues: Array[StringName] = [_card().cast_cue, _card().end_cue, &"wall_pin"]
 	for cue in registry_cues:
 		check(ResourceLoader.exists("res://content/cues/%s.tres" % cue), "cue %s exists" % cue)
+
+
+func test_a_javelin_that_casts_a_javelin_on_hit_still_drives_its_last_body() -> void:
+	# A strike may fire a payload that lunges another thrust at once, on the same scratch.
+	var arena := ArenaScript.new(root)
+	arena.pushable = true
+	var near: Node2D = arena.add_imp(Vector2(18.0, 0.0))
+	var last: Node2D = arena.add_imp(Vector2(40.0, 0.0))
+	arena.install_cards(0, 0, ["on_hit", "javelin", "javelin"])
+	arena.cast(0, 0)
+	arena.run(1.0)
+	check(arena.lost(near) > 0 and arena.lost(last) > 0, "both on the line are struck")
+	check(last.global_position.x - 40.0 > near.global_position.x - 18.0, "and the last is driven harder: %s, %s" % [last.global_position, near.global_position])
+	arena.free_all()

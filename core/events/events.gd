@@ -190,6 +190,13 @@ signal hit_stop_requested(player: int, rule: int)
 ## start (`Sim.WORLD_SHOWN`, while the run's rule `screen_waits` is on), goes once any seat with a
 ## wizard has said so (the owner, 2026-12-15: "the run starts when the screen goes").
 signal world_shown_requested(player: int)
+## Sender: hud (a hub place's menu, meta progression MP6; docs/milestones/meta-progression.md, "The
+## hub's places"). `player` acted on the row `row` of the hub place `place` (a purchase, a toggle, a
+## perk set, an islet raised: each a row's own `apply`), with `arg` as the row reads it (0 for none).
+## The one command of every place and verb (a new verb is a new row, never a new command): any seat
+## may send it, a guest's online too (answer 10). Applied at the next tick's start in seat order,
+## recorded with the tick. Heard by progression (MP5), which finds the row and applies it.
+signal place_act_requested(player: int, place: StringName, row: StringName, arg: int)
 ## Sender: flow (`ScreenWait`). The run's world stands stopped for its screens (`waiting` true, from
 ## the run's start) or goes (false: a seat's machine has drawn it, or the run ended). Sent when it
 ## changes, and again after a snapshot is restored. Heard by hud: the loading screen stays down while

@@ -24,6 +24,18 @@ func _player() -> PlayerLoadout:
 	return made
 
 
+## A content's index, and a meta of a hub entry built and a deed done (meta progression MP3a).
+const META_INDEX: PackedStringArray = ["deed_boss", "fire", "full_purse"]
+
+
+func _meta() -> RunMeta:
+	var meta := RunMeta.new()
+	meta.set_rank(&"full_purse", 2)
+	meta.add(RunMeta.DEEDS, &"deed_boss")
+	meta.set_runedust(30)
+	return meta
+
+
 ## A replay of three ticks: seats 0 and 2 walk and press, seat 2 sends a command on the second.
 func _made() -> Replay:
 	var replay := Replay.new()
@@ -39,6 +51,7 @@ func _made() -> Replay:
 	replay.rules.hit_stop = 0
 	replay.party.put(2, _player())
 	replay.unlocks = RunUnlocks.of([&"deeper"] as Array[StringName])
+	replay.write_meta(_meta(), META_INDEX)
 	var frames: Array[InputFrame] = _frames()
 	for tick in 3:
 		frames[0].set_move(Vector2(1.0, 0.0).rotated(tick))
@@ -69,6 +82,7 @@ func test_a_replay_comes_back_from_its_bytes() -> void:
 	check_equal(back.party.seats(), 0b0100, "what the run takes along: seat 2's loadout")
 	check(back.party.of(2) != null and back.party.of(2).equals(_player()), "its bags, staffs and hands")
 	check(back.unlocks.equals(replay.unlocks), "the save flags the run plays by (run generation RG6)")
+	check(back.meta_of(META_INDEX) != null and back.meta_of(META_INDEX).equals(_meta()), "the meta progression it plays by (MP3a)")
 	check_equal(back.tick_count(), 3, "every tick")
 	var a: Array[InputFrame] = _frames()
 	var b: Array[InputFrame] = _frames()
@@ -106,8 +120,19 @@ func test_the_decoder_rejects_bad_replays() -> void:
 	var before_hub_start: PackedByteArray = good.duplicate()
 	before_hub_start[4] = 10
 	cases["format 10 (its starts numbered as before crypt rework CR-S)"] = before_hub_start
-	# The unlocks end the header, before its tick count: their count, the flag's length, its text.
-	var unlocks_at: int = _made().header_bytes().size() - 4 - 8
+	var before_meta: PackedByteArray = good.duplicate()
+	before_meta[4] = 28
+	cases["format 28 (before the meta)"] = before_meta
+	# The meta ends the header, before its tick count; the unlocks come before it: their count, the
+	# flag's length, its text.
+	var meta_at: int = _made().header_bytes().size() - 4 - _made().meta_bytes().size()
+	var unlocks_at: int = meta_at - 8
+	var meta_flags: PackedByteArray = good.duplicate()
+	meta_flags[meta_at] = 0x80
+	cases["a meta of unknown flags"] = meta_flags
+	var meta_seats: PackedByteArray = good.duplicate()
+	meta_seats[meta_at + 1] = 0x10
+	cases["a meta of a fifth seat"] = meta_seats
 	var unlock_count: PackedByteArray = good.duplicate()
 	unlock_count[unlocks_at] = RunUnlocks.MAX_FLAGS + 1
 	cases["more unlocks than there may be"] = unlock_count
@@ -183,7 +208,7 @@ func test_the_decoder_rejects_bad_replays() -> void:
 	for name: String in cases:
 		var replay := Replay.new()
 		check(replay.decode(cases[name]) != "", "%s is rejected" % name)
-		check(replay.tick_count() == 0 and replay.build == "" and replay.rules.equals(SessionRules.defaults()) and replay.party.is_empty() and replay.unlocks.is_empty(), "%s leaves it empty" % name)
+		check(replay.tick_count() == 0 and replay.build == "" and replay.rules.equals(SessionRules.defaults()) and replay.party.is_empty() and replay.unlocks.is_empty() and replay.meta_of(PackedStringArray()).equals(RunMeta.everything()), "%s leaves it empty" % name)
 	check(Replay.from_bytes(good) != null, "the good one is not")
 
 

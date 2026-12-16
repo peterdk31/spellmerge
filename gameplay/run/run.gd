@@ -25,7 +25,9 @@ extends Node
 ## save, carried in the replay's header, never this machine's save during a run. This area says
 ## which they are on this machine (`unlocks_now`, the frames service's unlocks source): the flags of
 ## this machine's save (`save`) that some run's rule change names, so nothing else of the save
-## travels.
+## travels. Beside them it says the meta progression the save holds (`meta_now`, the frames service's
+## meta source; meta progression MP3a, core/sim/run_meta.gd): the save's `[meta]` with only the ids
+## the content still has, read once as a recording begins.
 ##
 ## A run that cannot be made from the content there is (`Registry.run_problems`, which Flow asks
 ## before anything goes), or a map its templates' shapes left no room for in every try, answers
@@ -51,7 +53,7 @@ const RUN_FOLDER: StringName = &"runs"
 const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors"]
 
 ## The services, and this machine's save: the save slot chosen last (`save_slot_chosen`, opened from
-## `slots`; null: none). Only `unlocks_now` reads the save, for a run's start; Run writes nothing to
+## `slots`; null: none). Only `unlocks_now` and `meta_now` read the save, for a run's start; Run writes nothing to
 ## it (a run's stats are written by the view, hud/panels/save_keeper.gd, after the steps). Only tests set these, before adding the node; otherwise the autoloads and
 ## the game's slots are used.
 var events: EventsScript = null
@@ -89,6 +91,7 @@ func _ready() -> void:
 		actors = get_node_or_null("/root/Actors") as ActorsScript
 	if frames != null:
 		frames.set_unlocks_source(unlocks_now)
+		frames.set_meta_source(meta_now)
 	if events == null:
 		push_warning("Run: the Events autoload is missing, so no run can begin.")
 		return
@@ -134,6 +137,29 @@ func unlocks_now() -> RunUnlocks:
 		if definition != null:
 			named.append_array(definition.flags())
 	return RunUnlocks.of(save.flags_among(named))
+
+
+## The meta progression this machine's save holds now (`save`'s `[meta]`, core/save/save_meta.gd),
+## as a run's start takes it (`RunMeta`): the Runedust, the things built and their ranks, and each of
+## the save's id sets a run carries (`RunMeta.SETS`, by the same names), with only the ids the content
+## still has (`RunMeta.known_in`: a deleted entry kept in an old save goes no further). With no save
+## chosen (a test, a bot, a benchmark) everything is unlocked (`RunMeta.everything`). The frames service
+## asks it as a recording begins, and at a run's start with nothing held and no replay on the deck.
+## A guest's machine never asks: it plays the host's header.
+func meta_now() -> RunMeta:
+	if save == null:
+		return RunMeta.everything()
+	var kept: SaveMeta = save.meta()
+	var made := RunMeta.new()
+	made.set_runedust(kept.runedust)
+	var ranks: Dictionary[StringName, int] = kept.ranks()
+	for id: StringName in ranks:
+		made.set_rank(id, mini(ranks[id], RunMeta.MAX_RANK))
+	for kind: StringName in SaveMeta.SETS:
+		if RunMeta.SETS.has(kind):
+			for id: StringName in kept.ids(kind):
+				made.add(kind, id)
+	return made.known_in(RunMeta.index_of(registry))
 
 
 ## A run of the definition `run_id` begins (Flow, after the run's start) for `players` players: its

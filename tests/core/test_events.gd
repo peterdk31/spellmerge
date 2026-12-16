@@ -59,6 +59,7 @@ const EVENTS: Dictionary = {
 	&"hit_stop_changed": [["on", TYPE_BOOL]],
 	&"hit_stop_requested": [["player", TYPE_INT], ["rule", TYPE_INT]],
 	&"world_shown_requested": [["player", TYPE_INT]],
+	&"place_act_requested": [["player", TYPE_INT], ["place", TYPE_STRING_NAME], ["row", TYPE_STRING_NAME], ["arg", TYPE_INT]],
 	&"sim_rate_changed": [["on_30", TYPE_BOOL]],
 	&"spell_light_changed": [["on", TYPE_BOOL]],
 	&"shadows_changed": [["on", TYPE_BOOL]],

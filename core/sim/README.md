@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The simulation's tools, so the same inputs give the same game, to the bit, on every machine: `StateWalk`, `SimHash`, `Desync`, the autoload `Tick`, `Sim` (time, chance), `DMath`, `SimFresh`, `SessionRules`, `RunUnlocks`, `Snapshot`, and the input path (`InputFrame`, the autoload `Frames`, `Replay`, `LiveFeed`, `FrameSource`). Claude only, like all of `core/`.
+The simulation's tools, so the same inputs give the same game, to the bit, on every machine: `StateWalk`, `SimHash`, `Desync`, the autoload `Tick`, `Sim` (time, chance), `DMath`, `SimFresh`, `SessionRules`, `RunUnlocks`, `RunMeta`, `Snapshot`, and the input path (`InputFrame`, the autoload `Frames`, `Replay`, `LiveFeed`, `FrameSource`). Claude only, like all of `core/`.
 
 ## The simulation folders
 
@@ -102,8 +102,10 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 
 ## A run's start (N3b)
 
-- `Tick.begin_run` resets the clock, takes seed, rules and unlocks from `Frames`, and calls each area's `begin_run` in `Tick.RUN_ORDER`. A `begin_run` is `clear()` then `SimFresh.renew(self)`.
+- `Tick.begin_run` resets the clock, takes seed, rules, unlocks and meta from `Frames`, and calls each area's `begin_run` in `Tick.RUN_ORDER`. A `begin_run` is `clear()` then `SimFresh.renew(self)`.
 - Session settings a run keeps: `const RUN_KEEPS`. A setting that changes the game is a `SessionRules` field (a row of `SessionRules.FIELDS`) taken in `take_rules`; one that only changes the look is VIEW; a change in a run is a command. Save flags: `sim.unlocks`.
+- **The meta progression a run plays by** (`RunMeta`, run_meta.gd; meta progression MP3a, docs/milestones/meta-progression.md, "Data in the run: `RunMeta`"): `sim.meta`, hashed and snapshotted as `sim.unlocks` is, set only at a run's start from `Frames.next_run_meta`: the meta the hub's owner holds now (`Frames.hold_meta`, Progression's after each change in the hub, so a run from the circle takes what was just bought; the holder holds again after a restore), else the replay's header while one records or plays (the host's save as the hub's recording began), else this machine's (`Frames.set_meta_source`: the Run area's `meta_now`, the save's `[meta]` with only the ids the content has; with no save, `RunMeta.everything()`). A recording or a replay begun, and the main menu, drop what was held. What follows from the meta is worked out from `sim.meta` at the run's start, never stored beside it; nothing reads the save in a run. `RunMeta.everything()` (every card, relic and sigil unlocked, no rank, pact or perk: the game before meta progression) is the default of tests, bots and a game with no save.
+- **Its bytes** name each id by its place in the content's index (`RunMeta.index_of`: every id the registry holds, sorted, each once; the header's content hash covers the same ids), so a new content folder never changes the format: flags, the host's seats, the Runedust (a varint), the things built with their ranks, then each set of `RunMeta.SETS`, each list two bytes of count and its indices (varints, rising), 4 KB in all. A replay keeps them as bytes (`Replay.meta_bytes`, checked whole as read, `RunMeta.check_at`) and reads them with the index (`Replay.meta_of`); `Frames.play` refuses a replay whose meta names an id past it. A meta past the limits is refused with its reason, never cut. A new set or field changes the header's format: the plan named them all at once.
 - Scratch lists grown together are all DERIVED or all state; a DERIVED cache that follows the state is emptied by `clear`. `tests/core/test_tick.gd` fails an autoload not joined, renewed or excused.
 
 ## Snapshots (N10)
@@ -116,7 +118,7 @@ Go through things in an order of your own (bodies by actor id, shots by slot, ro
 ## Input (N2)
 
 - Input is `InputFrame`s only: `frames.frame_of(seat)`. Devices, bots (`FrameSource`), replays and the network all make frames.
-- A HUD request the simulation hears is a command: in `InputFrame.COMMAND_NAMES` (and `COMMAND_SHAPES`, at the end), heard through `Events.listen`, applied at the next tick's start; a body is named by `Actor.key`.
+- A HUD request the simulation hears is a command: in `InputFrame.COMMAND_NAMES` (and `COMMAND_SHAPES`, at the end), heard through `Events.listen`, applied at the next tick's start; a body is named by `Actor.key`. Every hub place's verb is the one command `place_act_requested(place, row, arg)` (meta progression MP3a): a new verb is a new row, never a new command.
 - Decoders are strict (`decode`; ids `[A-Za-z0-9_]`), never `bytes_to_var`. Replays: `Frames.record`, `play`, `play_live(feed)`, `restart`; files in `user://replays/` only.
 - Seats: `seat_joined`/`seat_left` from `Frames` only; nothing in the simulation hears `device_joined`/`device_left`.
 

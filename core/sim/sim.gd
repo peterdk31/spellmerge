@@ -38,6 +38,13 @@ var rules: SessionRules = SessionRules.defaults()
 ## start (`Tick.begin_run`), from a replay's header while one plays, else from this machine's save;
 ## the Run area changes the run's rules by them. Never this machine's save during a run.
 var unlocks: RunUnlocks = RunUnlocks.new()
+## The meta progression the run plays by (core/sim/run_meta.gd, meta progression MP3a): set at the
+## run's start (`Tick.begin_run`, `Frames.next_run_meta`): what the hub's owner holds for a run from
+## the circle, else a replay's header while one records or plays (the host's save as the hub took
+## it), else this machine's save. Hashed and snapshotted as `unlocks` is; what follows from it is
+## worked out from it at the run's start, never stored beside it. Never this machine's save during a
+## run.
+var meta: RunMeta = RunMeta.everything()
 ## Ticks the whole simulation still stands still (online-ready N4: the game-wide stop of a downed
 ## wizard or a boss's death, `hold`). Nothing steps then but the input frames; the drawing runs on.
 var hold_left: int = 0

@@ -58,7 +58,8 @@ func take() -> void:
 			var cards: Array[StringName] = [CARRIERS[at]]
 			spells.call("install_staff", row[p].id, 3, spells.call("compile_staff", cards, STAFF))
 			spells.call("cast_staff", row[p].id, 3, row[p].global_position, Vector2.RIGHT, 100.0)
-		for frame in SAMPLES[-1] + offsets.max() + 1:
+		var latest: int = offsets.max()
+		for frame in SAMPLES[-1] + latest + 1:
 			var image: Image = null
 			for p in 4:
 				var at: int = first + p

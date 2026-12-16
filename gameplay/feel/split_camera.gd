@@ -5,8 +5,8 @@ extends RefCounted
 ## only, on real time: nothing in the simulation reads it.
 ##
 ## - **One view while everyone fits.** While the box round this machine's wizards fits in the
-##   picture at the party camera's widest zoom (PartyCamera.MIN_ZOOM, its margin kept), there is no
-##   view here: the world's camera draws the one picture (`party_camera.gd`). Past that the screen
+##   picture at SPLIT_FIT (the party camera's margin kept), there is no view here: the world's camera
+##   draws the one picture (`party_camera.gd`), zoomed out a little at most. Past that the screen
 ##   splits; it merges again once the box fits with MERGE_ROOM to spare (so it does not flicker).
 ## - **Groups, a view each** (up to four). Wizards in one place share a view: two seats are in one
 ##   group while they stand within JOIN_REACH of each other (LEAVE_REACH once together), through any
@@ -57,9 +57,22 @@ const VIEWS_MOST: int = ScreenViewsScript.VIEWS_MOST
 ## A split view's zoom: the one picture's closest (the party camera's MAX_ZOOM, the one home of the
 ## number), so a wizard is as big in a split view as alone in the one picture.
 const SPLIT_ZOOM: float = PartyCameraScript.MAX_ZOOM
-## Split views merge again once the box round the wizards fits at the widest zoom this many times
-## over (each way), so a party at the edge does not split and merge frame by frame.
-const MERGE_ROOM: float = 1.1
+## The widest the one picture is let zoom out before the screen splits (Camera2D zoom, at
+## PictureGrid.SIZE; the owner, 2026-12-16: "the split screen camera should trigger much closer than
+## it does now"). The screen splits once the box round this machine's wizards, with the party
+## camera's CAMERA_MARGIN each side, no longer fits a picture at this zoom: two wizards 704 px of
+## the world apart side by side (1.1 pictures at MAX_ZOOM), 354 px one above the other. It was the
+## party camera's MIN_ZOOM (0.5: 1184 and 624 px), which stays its floor where nothing can split (a
+## lone seat's body and its puppet, a pull-out Feel asks for). A pair within LEAVE_REACH always
+## fits (224 px, one above the other, is a 320 px tall need); a chain of three or four up and down
+## within the reaches can now be too tall (four 120 px apart), and then splits a view a seat, as a
+## long line of four always did.
+const SPLIT_FIT: float = 0.8
+## Split views merge again once the box round the wizards fits at SPLIT_FIT this many times over
+## (each way), so a party at the edge does not split and merge frame by frame: two wizards side by
+## side merge again within 600 px, one above the other within 295 (about 100 and 60 px short of the
+## split, as 1.1 over MIN_ZOOM's was).
+const MERGE_ROOM: float = 1.15
 ## Two wizards share a view within this far of each other (world pixels), and keep sharing it until
 ## this far apart.
 const JOIN_REACH: float = 160.0
@@ -378,8 +391,8 @@ func _find(table: ActorsScript, seats: int) -> void:
 		_members[slot] &= _present
 
 
-## Whether the box round every present seat no longer fits at the widest zoom (or, while split,
-## does not fit with MERGE_ROOM to spare).
+## Whether the box round every present seat no longer fits at SPLIT_FIT (or, while split, does not
+## fit with MERGE_ROOM to spare).
 func _wants_split(screen: Vector2) -> bool:
 	if _present & (_present - 1) == 0:
 		return false
@@ -392,7 +405,7 @@ func _wants_split(screen: Vector2) -> bool:
 		first = false
 	var need: Vector2 = party.size + Vector2.ONE * (PartyCameraScript.CAMERA_MARGIN * 2.0)
 	var fit: float = minf(screen.x / grid / need.x, screen.y / grid / need.y)
-	return fit < PartyCameraScript.MIN_ZOOM * (MERGE_ROOM if split else 1.0)
+	return fit < SPLIT_FIT * (MERGE_ROOM if split else 1.0)
 
 
 ## Group the present seats: joined while within JOIN_REACH (LEAVE_REACH for two a live view holds

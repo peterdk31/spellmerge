@@ -138,7 +138,8 @@ func _check_frames(what: String) -> void:
 ## Two seats in one fight walk apart at a wizard's pace until the screen splits, and on.
 func test_a_split_keeps_every_marker_in_its_own_cell() -> void:
 	_wizard(Vector2(0.0, 0.0), 0)
-	var walker: Node2D = _wizard(Vector2(1000.0, 0.0), 1)
+	# Just inside SplitCamera.SPLIT_FIT (704 px side by side): one picture until the walk.
+	var walker: Node2D = _wizard(Vector2(600.0, 0.0), 1)
 	_frames(120)
 	check_equal(_split.views.count, 0, "together: one picture")
 	check_equal(_whole_markers(), FOES.size(), "a marker a foe")

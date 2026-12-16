@@ -542,3 +542,6 @@ strikes every body on it at once; the last of them, the farthest, takes a drivin
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
 script and shader a form. A new melee carrier in this style names a form (a new one is its script,
 its shader, and a line in `StaffForms.make` and `contact`), never a look of its own.
+A plain pose with no change of shape (a ranged carrier's short thrust, flick, sweep, brace,
+raise or plant) is the same data without a form: its card's `staff_pose` keys and no
+`staff_form` (any carrier's pose plays on the body that casts it, `SpellLaunches`).

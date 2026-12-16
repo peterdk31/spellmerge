@@ -12,6 +12,10 @@ extends RefCounted
 ## - **Spawn** (`SPAWN`): a section a folder of `EnemyBase.FOLDERS` (enemies, then bosses and mini
 ##   bosses), each enemy with a scene, its tag BOSS or MINI BOSS.
 ##
+## - **Tools** (`TOOLS`): one section, the overlays (`OVERLAYS_SECTION`), a row a developer's readout it
+##   switches (the performance overlay, `PERF_TOOL`; the owner, 2026-12-16: reachable from a gamepad),
+##   its tag ON or OFF as the `flags` say.
+##
 ## A row is a Dictionary: `kind`, `id`, `name`, `tier`, `icon` (Texture2D or null), `head` (a staff's
 ## head or null), `level`, `tag`. `give_of` and `spawn_of` say the command a row sends.
 
@@ -20,7 +24,14 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 
 const GIVE: int = 0
 const SPAWN: int = 1
-const TABS: Array[String] = ["Give", "Spawn"]
+const TOOLS: int = 2
+const TABS: Array[String] = ["Give", "Spawn", "Tools"]
+## The kind of a tool's row, its section, and the performance overlay's id (a `flags` key too).
+const TOOL: StringName = &"tool"
+const OVERLAYS_SECTION: StringName = &"overlays"
+const PERF_TOOL: StringName = &"perf_overlay"
+const ON_TAG: String = "ON"
+const OFF_TAG: String = "OFF"
 ## The kind of a rolled staff's row (`DevGifts.ROLLED`: the Rewards area's word for it).
 const ROLLED: StringName = &"staff_roll"
 ## The registry folder of the roll tiers.
@@ -30,7 +41,7 @@ const ROLLED_SECTION: StringName = &"rolled"
 const SECTION_WORDS: Dictionary = {
 	&"staffs": "Staffs", &"rolled": "Rolled staffs", &"cards": "Cards", &"relics": "Relics",
 	&"potions": "Potions", &"sigils": "Sigils", &"currency": "Currency",
-	&"enemies": "Enemies", &"bosses": "Bosses",
+	&"enemies": "Enemies", &"bosses": "Bosses", &"overlays": "Overlays",
 }
 const BOSS_TAG: String = "BOSS"
 const MINI_BOSS_TAG: String = "MINI BOSS"
@@ -40,6 +51,9 @@ const MINI_BOSS_STAGGER: StringName = &"mini_boss"
 ## The sections of tab `tab`, in order.
 static func sections(tab: int) -> Array[StringName]:
 	var out: Array[StringName] = []
+	if tab == TOOLS:
+		out.append(OVERLAYS_SECTION)
+		return out
 	if tab == SPAWN:
 		for folder: StringName in EnemyBase.FOLDERS:
 			out.append(folder)
@@ -56,9 +70,12 @@ static func word_of(section: StringName) -> String:
 	return String(SECTION_WORDS.get(section, String(section).capitalize()))
 
 
-## The rows of `section` of tab `tab`, a card at `level`.
-static func rows(tab: int, section: StringName, registry: RegistryScript, spells: SpellsScript, level: int = CardLevels.FIRST) -> Array[Dictionary]:
+## The rows of `section` of tab `tab`, a card at `level`; `flags` says which tools are on (by id).
+static func rows(tab: int, section: StringName, registry: RegistryScript, spells: SpellsScript, level: int = CardLevels.FIRST, flags: Dictionary = {}) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if tab == TOOLS:
+		out.append(_row(TOOL, PERF_TOOL, "Performance overlay", LootTier.COMMON, null, null, CardLevels.FIRST, ON_TAG if bool(flags.get(PERF_TOOL, false)) else OFF_TAG))
+		return out
 	if registry == null:
 		return out
 	if tab == SPAWN:

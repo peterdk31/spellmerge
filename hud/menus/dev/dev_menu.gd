@@ -8,10 +8,16 @@ extends Control
 ## - **The column** (the left): the tab row (`MenuTabs`: Give and Spawn, LB / RB anywhere, A on the
 ##   row), then a row a section (`dev_rows.gd`). Up and down move; A or right enters the section.
 ## - **The list** (the right): the section's rows, each its icon (a staff its head), its name in its
-##   tier's colour and its tier's word (or BOSS, MINI BOSS). Up and down pick; A sends the row's
+##   tier's colour and its tier's word (or BOSS, MINI BOSS). Up and down pick (a held press repeats
+##   and stops at the ends, a fresh one goes round; LT / RT page a screen; a slim cue beside a long list
+##   shows where the window is: `list_window.gd`); A sends the row's
 ##   command (`dev_give_requested`, `dev_spawn_requested`; the simulation does the rest at the next
 ##   tick's start, on every machine); in Cards X steps the level the cards are given at (their pips and
-##   tiers follow); left or B goes back to the column.
+##   tiers follow); left or B goes back to the column. **Tools** (the third tab) lists the developer's
+##   readouts; A switches the performance overlay on or off (`perf_overlay.gd`, found by its group).
+##
+## It remembers, per seat until the run ends (the owner, 2026-12-16): the tab, the section of each
+## tab, and the row picked in each section.
 ##
 ## B in the column and Start close it. It never touches the simulation: it sends commands, and says
 ## what it sent ("Sent: Fireball") in its note. The flat look ("Rail", the Inventory's): a glass card
@@ -30,6 +36,8 @@ const StaffHeadScript := preload("res://hud/widgets/staff_head.gd")
 const LevelPips := preload("res://hud/widgets/level_pips.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const Rows := preload("res://hud/menus/dev/dev_rows.gd")
+const ListWindow := preload("res://hud/widgets/list_window.gd")
+const PerfOverlayScript := preload("res://hud/menus/dev/perf_overlay.gd")
 
 const TAB_ROW: int = 0
 const HEADER: String = "DEVELOPER"
@@ -41,6 +49,9 @@ const OPEN_VERB: String = "Open"
 const BACK_VERB: String = "Back"
 const CLOSE_VERB: String = "Close"
 const SENT: String = "Sent: %s"
+const TOGGLE_VERB: String = "Switch"
+const SWITCHED: String = "%s: %s"
+const NOT_HERE: String = "Not available here"
 
 const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.11)
 const ROW_FILL: Color = HudArt.SEGMENT_CHOSEN
@@ -52,6 +63,8 @@ const NOTE_SECONDS: float = 1.4
 const RING_FOLLOW: float = 0.45
 const COMPACT_BELOW: float = 420.0
 const MOST_ROWS: int = 16
+## Pixels a row's right-hand word keeps clear of the scroll cue.
+const CUE_ROOM: float = 6.0
 
 ## The seat 0-3. Set before adding the node to the tree.
 @export var index: int = 0
@@ -71,9 +84,12 @@ var _sections: Array[StringName] = []
 var _row: int = 1
 var _in_list: bool = false
 var _rows: Array[Dictionary] = []
-var _pick: int = 0
-var _scroll: int = 0
+## The list's window (focus, scroll, cue); its focused row is the pick.
+var _win: ListWindow = ListWindow.new()
 var _rows_of: String = ""
+## What it remembers until the run ends: by "tab/section", the row key picked; by tab, the section row.
+var _picks: Dictionary = {}
+var _section_of_tab: Dictionary = {}
 ## The level the cards are given at.
 var _level: int = CardLevels.FIRST
 var _list_alpha: float = 1.0
@@ -110,9 +126,14 @@ var _row_pip_x: PackedFloat32Array = PackedFloat32Array()
 
 var _tabs: MenuTabsScript = null
 var _actions: ActionRowScript = null
+## The list's rows drawn clipped to its window (they scroll under it), and the focus ring over all.
+var _list_layer: Control = null
+var _ring_layer: Control = null
 
 
 func _ready() -> void:
+	# The cheat code's pad code counts only while a seat's menu is open (`widgets/cheat_code.gd`, its GROUP).
+	add_to_group(&"dev_menu")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	visible = false
@@ -135,6 +156,17 @@ func _build() -> void:
 	_actions.name = "Actions"
 	add_child(_actions)
 	_actions.bind(_input)
+	_list_layer = Control.new()
+	_list_layer.name = "List"
+	_list_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list_layer.clip_contents = true
+	_list_layer.draw.connect(_draw_list)
+	add_child(_list_layer)
+	_ring_layer = Control.new()
+	_ring_layer.name = "Ring"
+	_ring_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ring_layer.draw.connect(_draw_ring)
+	add_child(_ring_layer)
 
 
 ## Connect to the event bus, the focus service, the spell runtime (cards' names, icons, tiers) and the
@@ -150,6 +182,10 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 		_ui_focus.cancelled.connect(_on_cancelled)
 		_ui_focus.alternate.connect(_on_alternate)
 		_ui_focus.paged.connect(_on_paged)
+		_ui_focus.jumped.connect(_on_jumped)
+	if _events != null:
+		# A simulation event: a view hears it after the tick's steps (core/sim/view_later.gd).
+		ViewLater.hear(_events.run_ended, _on_run_ended)
 
 
 # --- Opening and closing ----------------------------------------------------------------
@@ -173,10 +209,8 @@ func open_menu() -> bool:
 	_ui_focus.set_navigator(index, _navigate)
 	_open = true
 	_sections = Rows.sections(_tab)
-	_row = 1
+	_row = clampi(int(_section_of_tab.get(_tab, 1)), 1, maxi(_sections.size(), 1))
 	_in_list = false
-	_pick = 0
-	_scroll = 0
 	_rows_of = ""
 	_note = ""
 	_note_left = 0.0
@@ -227,7 +261,13 @@ func rows() -> Array[Dictionary]:
 
 
 func picked() -> Dictionary:
-	return _rows[_pick] if _in_list and _pick >= 0 and _pick < _rows.size() else {}
+	var at: int = _win.focus()
+	return _rows[at] if _in_list and at >= 0 and at < _rows.size() else {}
+
+
+## The list's window (tests and the screenshot read its focus and scroll).
+func window() -> ListWindow:
+	return _win
 
 
 func level() -> int:
@@ -245,7 +285,7 @@ func action_words() -> String:
 func is_moving() -> bool:
 	if _tabs == null:
 		return false
-	return _shown != (1.0 if _open else 0.0) or _ring != _ring_to or _ring_strength != (1.0 if _open else 0.0) or _list_alpha < 1.0 or _tabs.is_sliding()
+	return _shown != (1.0 if _open else 0.0) or _ring != _ring_to or _ring_strength != (1.0 if _open else 0.0) or _list_alpha < 1.0 or _tabs.is_sliding() or _win.moving()
 
 
 # --- Steps --------------------------------------------------------------------------------
@@ -281,6 +321,9 @@ func step(delta: float) -> void:
 	if _list_alpha < 1.0:
 		_list_alpha = minf(1.0, _list_alpha + delta / LIST_FADE_SECONDS)
 		queue_redraw()
+	if _win.moving():
+		_win.step(delta)
+		queue_redraw()
 	if _actions.is_moving():
 		_actions.step()
 	if _dirty:
@@ -294,36 +337,54 @@ func step(delta: float) -> void:
 # --- Moving and sending ---------------------------------------------------------------------
 
 func _navigate(_control: Control, direction: Vector2i) -> Control:
-	move(direction)
+	move(direction, not _ui_focus.is_repeating(index))
 	return self
 
 
-## Move the focus `direction`: up and down the column or the list; right (or A) into the list, left
-## back out.
-func move(direction: Vector2i) -> void:
+## Move the focus `direction` (one way a step: the stepper never gives a diagonal): up and down the
+## column or the list; right (or A) into the list, left back out. With `wrap` (a fresh press, never a
+## held repeat) a move past an end goes round to the other.
+func move(direction: Vector2i, wrap: bool = false) -> void:
 	if not _open:
 		return
 	if _in_list:
 		if direction.y != 0 and not _rows.is_empty():
-			var next: int = clampi(_pick + direction.y, 0, _rows.size() - 1)
-			if next != _pick:
-				_pick = next
-				_keep_pick_shown()
-				_rumble()
-				_after_focus()
+			var before: int = _win.focus()
+			_win.step_by(direction.y, wrap)
+			_picked_moved(before)
 		elif direction.x < 0:
 			back()
 		return
 	if direction.y != 0:
-		var next_row: int = clampi(_row + direction.y, TAB_ROW, _sections.size())
+		var next_row: int = _row + direction.y
+		var last: int = _sections.size()
+		if next_row > last:
+			next_row = TAB_ROW if wrap else last
+		elif next_row < TAB_ROW:
+			next_row = last if wrap else TAB_ROW
+		elif _row == TAB_ROW and direction.y > 0:
+			next_row = clampi(int(_section_of_tab.get(_tab, 1)), 1, maxi(last, 1))
 		if next_row != _row:
 			_row = next_row
-			_pick = 0
-			_scroll = 0
 			_rumble()
 			_after_focus()
 	elif direction.x > 0 and _row != TAB_ROW:
 		accept()
+
+
+## LT / RT: a screen on or back in the list (a fresh press, so past an end it goes round).
+func page(way: int) -> void:
+	if not _open or not _in_list or _rows.is_empty():
+		return
+	var before: int = _win.focus()
+	_win.page(way, true)
+	_picked_moved(before)
+
+
+func _picked_moved(before: int) -> void:
+	if _win.focus() != before:
+		_rumble()
+		_after_focus()
 
 
 ## A: on the tab row, the other tab; on a section, into its list; in the list, the row's command.
@@ -331,7 +392,7 @@ func accept() -> void:
 	if not _open:
 		return
 	if _row == TAB_ROW:
-		show_tab(Rows.SPAWN if _tab == Rows.GIVE else Rows.GIVE)
+		show_tab(_next_tab())
 		return
 	if not _in_list:
 		if _rows.is_empty():
@@ -339,8 +400,6 @@ func accept() -> void:
 			return
 		UiSounds.send(_events, UiSounds.CHOOSE)
 		_in_list = true
-		_pick = clampi(_pick, 0, _rows.size() - 1)
-		_keep_pick_shown()
 		_after_focus()
 		return
 	send_picked()
@@ -351,6 +410,9 @@ func send_picked() -> void:
 	var row: Dictionary = picked()
 	if row.is_empty() or _events == null:
 		return
+	if _tab == Rows.TOOLS:
+		_switch_tool(row)
+		return
 	if _tab == Rows.SPAWN:
 		_events.dev_spawn_requested.emit(index, Rows.spawn_of(row))
 	else:
@@ -358,6 +420,28 @@ func send_picked() -> void:
 		_events.dev_give_requested.emit(index, StringName(give["kind"]), StringName(give["id"]), int(give["level"]))
 	UiSounds.send(_events, UiSounds.CHOOSE)
 	_say(SENT % String(row["name"]), false)
+
+
+## A tool's row: switch its readout on or off (the performance overlay, found by its group).
+func _switch_tool(row: Dictionary) -> void:
+	var overlay: Node = _perf_overlay()
+	if StringName(row["id"]) != Rows.PERF_TOOL or overlay == null:
+		_say(NOT_HERE, true)
+		return
+	overlay.call(&"set_shown", not bool(overlay.get(&"shown")))
+	UiSounds.send(_events, UiSounds.CHOOSE)
+	_say(SWITCHED % [String(row["name"]), Rows.ON_TAG if bool(overlay.get(&"shown")) else Rows.OFF_TAG], false)
+	_after_focus()
+
+
+func _perf_overlay() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_tree().get_first_node_in_group(PerfOverlayScript.GROUP)
+
+
+func _next_tab() -> int:
+	return (_tab + 1) % Rows.TABS.size()
 
 
 ## B: out of the list, or (in the column) closed.
@@ -389,8 +473,6 @@ func show_tab(tab: int) -> void:
 	_sections = Rows.sections(tab)
 	_row = TAB_ROW
 	_in_list = false
-	_pick = 0
-	_scroll = 0
 	UiSounds.send(_events, UiSounds.CHOOSE)
 	_refill()
 
@@ -407,14 +489,6 @@ func _rumble() -> void:
 	UiHaptics.pulse(_input, index, UiHaptics.POINT)
 
 
-func _keep_pick_shown() -> void:
-	if _pick < _scroll:
-		_scroll = _pick
-	elif _pick >= _scroll + _list_max:
-		_scroll = _pick - _list_max + 1
-	_scroll = clampi(_scroll, 0, maxi(_rows.size() - _list_max, 0))
-
-
 func _changed() -> void:
 	_dirty = true
 	if not is_processing() and visible:
@@ -428,6 +502,10 @@ func _on_closed(player: int) -> void:
 		return
 	_open = false
 	_in_list = false
+	# The row picked stays picked for the next time (until the run ends).
+	var key: String = _picked_key()
+	if key != "":
+		_picks[_rows_of] = key
 	_changed()
 
 
@@ -451,6 +529,22 @@ func _on_paged(player: int, way: int) -> void:
 		show_tab(clampi(_tab + way, 0, Rows.TABS.size() - 1))
 
 
+func _on_jumped(player: int, way: int) -> void:
+	if player == index:
+		page(way)
+
+
+## The run is over: what it remembered goes (the owner, 2026-12-16: until the run ends).
+func _on_run_ended(_victory: bool) -> void:
+	forget()
+
+
+## Forget the tab's sections and the rows picked.
+func forget() -> void:
+	_picks.clear()
+	_section_of_tab.clear()
+
+
 func _refill() -> void:
 	if not _open:
 		return
@@ -458,8 +552,16 @@ func _refill() -> void:
 	_after_focus()
 
 
+func _perf_is_on() -> bool:
+	var overlay: Node = _perf_overlay()
+	return overlay != null and bool(overlay.get(&"shown"))
+
+
 ## The rows of a tab's section at a level, made once.
 func _rows_for(section: StringName) -> Array[Dictionary]:
+	if _tab == Rows.TOOLS:
+		# What a tool shows changes as it is switched (here or by its own key): made each time.
+		return Rows.rows(_tab, section, registry, _spells, _level, {Rows.PERF_TOOL: _perf_is_on()})
 	var key: String = "%d/%s/%d" % [_tab, section, _level]
 	if not _made.has(key):
 		_made[key] = Rows.rows(_tab, section, registry, _spells, _level)
@@ -473,28 +575,51 @@ func _rows_for(section: StringName) -> Array[Dictionary]:
 func _after_focus() -> void:
 	var section: StringName = focused_section()
 	var of: String = "%d/%s" % [_tab, section]
-	var kept: String = Rows.key_of(_rows[_pick]) if of == _rows_of and _pick >= 0 and _pick < _rows.size() else ""
-	if of != _rows_of:
+	var changed: bool = of != _rows_of
+	var kept: String = _picked_key()
+	if changed:
+		# Leaving a list: the row picked there is kept for when it comes back.
+		if kept != "":
+			_picks[_rows_of] = kept
 		_list_alpha = 0.0
 		_rows_of = of
+		kept = String(_picks.get(of, ""))
+	if _row != TAB_ROW:
+		_section_of_tab[_tab] = _row
 	_rows = _rows_for(section) if section != &"" else ([] as Array[Dictionary])
-	if kept != "":
-		for at in _rows.size():
-			if Rows.key_of(_rows[at]) == kept:
-				_pick = at
-				break
-	_pick = clampi(_pick, 0, maxi(_rows.size() - 1, 0))
+	_win.set_rows(_rows.size(), _list_max)
+	var at: int = _index_of(kept)
+	if at >= 0:
+		_win.focus_to(at)
+	elif changed:
+		_win.focus_to(0)
+	if changed:
+		_win.snap()
 	if _in_list and _rows.is_empty():
 		_in_list = false
-	_keep_pick_shown()
 	_ring_to = _focus_rect()
 	_make_texts()
 	_changed()
 
 
+## The key of the row picked now ("" when the list has none).
+func _picked_key() -> String:
+	var at: int = _win.focus()
+	return Rows.key_of(_rows[at]) if at >= 0 and at < _rows.size() else ""
+
+
+func _index_of(key: String) -> int:
+	if key == "":
+		return -1
+	for at in _rows.size():
+		if Rows.key_of(_rows[at]) == key:
+			return at
+	return -1
+
+
 func _focus_rect() -> Rect2:
 	if _in_list:
-		return list_row_rect(_pick - _scroll)
+		return list_row_rect(_win.focus() - _win.top())
 	if _row == TAB_ROW:
 		return Rect2(_tabs.position, _tabs.size)
 	return _section_rows[_row - 1] if _row - 1 < _section_rows.size() else Rect2()
@@ -549,6 +674,10 @@ func _lay_out() -> void:
 	_list_top = _pane.position.y + label + 3.0
 	_list_row = maxf(_icon, body) + 4.0
 	_list_max = clampi(int(floorf((_hints_y - 3.0 - _list_top) / _list_row)), 1, MOST_ROWS)
+	_list_layer.position = Vector2(_pane.position.x, _list_top)
+	_list_layer.size = Vector2(_pane.size.x, _list_row * float(_list_max))
+	_ring_layer.position = Vector2.ZERO
+	_ring_layer.size = size
 	_label_line = label
 	_body_line = body
 
@@ -564,7 +693,7 @@ func _make_texts() -> void:
 	_row_names.resize(_rows.size())
 	_row_rights.resize(_rows.size())
 	_row_pip_x.resize(_rows.size())
-	var right_room: float = _width_of("VERY RARE", UiText.Role.LABEL) + 8.0
+	var right_room: float = _width_of("VERY RARE", UiText.Role.LABEL) + 8.0 + CUE_ROOM
 	for at in _rows.size():
 		var row: Dictionary = _rows[at]
 		var pips: float = 4.0 * float(int(row["level"]) - 1) if StringName(row["kind"]) == ItemKinds.CARD else 0.0
@@ -578,10 +707,10 @@ func _make_texts() -> void:
 func _show_actions() -> void:
 	var entries: Array[Dictionary] = []
 	if _row == TAB_ROW:
-		entries.append(ActionRowScript.entry(&"accept", Rows.TABS[Rows.SPAWN if _tab == Rows.GIVE else Rows.GIVE]))
+		entries.append(ActionRowScript.entry(&"accept", Rows.TABS[_next_tab()]))
 		entries.append(ActionRowScript.entry(&"back", CLOSE_VERB))
 	elif _in_list:
-		entries.append(ActionRowScript.entry(&"accept", SPAWN_VERB if _tab == Rows.SPAWN else GIVE_VERB))
+		entries.append(ActionRowScript.entry(&"accept", TOGGLE_VERB if _tab == Rows.TOOLS else (SPAWN_VERB if _tab == Rows.SPAWN else GIVE_VERB)))
 		if _tab == Rows.GIVE and focused_section() == ItemKinds.bag_of(ItemKinds.CARD):
 			entries.append(ActionRowScript.entry(&"alternate", LEVEL_VERB % (CardLevels.FIRST if _level >= CardLevels.TOP else _level + 1)))
 		entries.append(ActionRowScript.entry(&"back", BACK_VERB))
@@ -618,9 +747,7 @@ func _draw() -> void:
 	var body_size: int = UiText.size_of(UiText.Role.BODY)
 	var label: float = _label_line
 	var body: float = _body_line
-	var shown: int = mini(_rows.size() - _scroll, _list_max)
 	var fade := Color(1.0, 1.0, 1.0, _list_alpha)
-	# Shapes.
 	HudArt.glass(self, _glass, HudArt.GLASS_MENU, 0, ramp[HudArt.LIGHT])
 	HudArt.seat_mark(self, _glass.position + Vector2(3.0, 4.0), Vector2(1.0, 1.0), index, ramp[HudArt.LIGHT])
 	HudArt.hairline(self, _header_at + Vector2(0.0, label + 1.0), _column_width, HAIRLINE)
@@ -629,28 +756,8 @@ func _draw() -> void:
 		var focused: Rect2 = _section_rows[_row - 1]
 		draw_rect(focused, ROW_FILL)
 		HudArt.accent_bar(self, focused.position, focused.size.y, HudArt.GOLD, true)
-	for row in shown:
-		var at: int = _scroll + row
-		var rect: Rect2 = list_row_rect(row)
-		if _in_list and at == _pick:
-			draw_rect(rect, ROW_FILL * fade)
-			HudArt.accent_bar(self, rect.position, rect.size.y, HudArt.GOLD * fade, true)
-		if _rows[at]["icon"] != null or _rows[at]["head"] != null:
-			draw_rect(_icon_rect(rect), CELL_FILL * fade)
-		if StringName(_rows[at]["kind"]) == ItemKinds.CARD:
-			LevelPips.draw(self, Vector2(rect.position.x + _row_pip_x[at], rect.position.y + floorf((rect.size.y - 3.0) * 0.5)), int(_rows[at]["level"]))
-	HudArt.focus_ring(self, _ring, _ring_strength)
-	# Icons.
-	for row in shown:
-		var at: int = _scroll + row
-		var icon_rect: Rect2 = _icon_rect(list_row_rect(row))
-		var head: Texture2D = _rows[at]["head"] as Texture2D
-		var icon: Texture2D = _rows[at]["icon"] as Texture2D
-		if head != null:
-			StaffHeadScript.draw(self, head, icon_rect, index)
-		elif icon != null:
-			draw_texture_rect(icon, icon_rect.grow(-1.0), false, fade)
-	# Text.
+	# The scroll cue beside a list longer than its window.
+	_win.draw_cue(self, cue_rect())
 	draw_string(font, _header_at + Vector2(0.0, font.get_ascent(label_size)), HEADER, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_DIM)
 	for at in _section_rows.size():
 		var rect: Rect2 = _section_rows[at]
@@ -659,19 +766,64 @@ func _draw() -> void:
 	draw_string(font, _pane.position + Vector2(0.0, font.get_ascent(label_size)), _pane_title, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_DIM)
 	if _rows.is_empty() and focused_section() != &"":
 		draw_string(font, Vector2(_pane.position.x, _list_top + font.get_ascent(body_size) + 2.0), EMPTY, HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, HudArt.TEXT_DIM * fade)
-	for row in shown:
-		var at: int = _scroll + row
-		var rect: Rect2 = list_row_rect(row)
-		var tier: int = int(_rows[at]["tier"])
-		var colour: Color = LootTier.colour_of(tier) if tier > LootTier.COMMON else HudArt.TEXT
-		var baseline: float = rect.position.y + floorf((rect.size.y - body) * 0.5) + font.get_ascent(body_size)
-		draw_string(font, Vector2(rect.position.x + _icon + 8.0, baseline), _row_names[at], HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, colour * fade)
-		if _row_rights[at] != "":
-			var label_base: float = rect.position.y + floorf((rect.size.y - label) * 0.5) + font.get_ascent(label_size)
-			var tag_colour: Color = HudArt.GOLD if String(_rows[at]["tag"]) != "" else (colour if tier > LootTier.COMMON else HudArt.TEXT_MUTED)
-			draw_string(font, Vector2(rect.position.x, label_base), _row_rights[at], HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 4.0, label_size, tag_colour * fade)
 	if note_text() != "":
 		draw_string(font, Vector2(_pane.position.x, _hints_y + floorf((ActionRowScript.height() - body) * 0.5) + font.get_ascent(body_size)), _note, HORIZONTAL_ALIGNMENT_RIGHT, _pane.size.x, body_size, HudArt.GOLD)
+	if _list_layer != null:
+		_list_layer.queue_redraw()
+		_ring_layer.queue_redraw()
+
+
+## The list's rows at the window's drawn scroll, clipped to the list's rectangle by its layer (a row
+## half in view is half drawn), in the menu's coordinates.
+func _draw_list() -> void:
+	if not _open and _shown <= 0.0:
+		return
+	var font: Font = _font()
+	var label_size: int = UiText.size_of(UiText.Role.LABEL)
+	var body_size: int = UiText.size_of(UiText.Role.BODY)
+	var fade := Color(1.0, 1.0, 1.0, _list_alpha)
+	_list_layer.draw_set_transform(-_list_layer.position)
+	var span: Vector2i = _win.drawn_range()
+	for at in range(span.x, mini(span.y, _rows.size())):
+		var rect: Rect2 = row_rect(at)
+		var row: Dictionary = _rows[at]
+		if _in_list and at == _win.focus():
+			_list_layer.draw_rect(rect, ROW_FILL * fade)
+			HudArt.accent_bar(_list_layer, rect.position, rect.size.y, HudArt.GOLD * fade, true)
+		var icon_rect: Rect2 = _icon_rect(rect)
+		var head: Texture2D = row["head"] as Texture2D
+		var icon: Texture2D = row["icon"] as Texture2D
+		if icon != null or head != null:
+			_list_layer.draw_rect(icon_rect, CELL_FILL * fade)
+		if StringName(row["kind"]) == ItemKinds.CARD:
+			LevelPips.draw(_list_layer, Vector2(rect.position.x + _row_pip_x[at], rect.position.y + floorf((rect.size.y - 3.0) * 0.5)), int(row["level"]))
+		if head != null:
+			StaffHeadScript.draw(_list_layer, head, icon_rect, index)
+		elif icon != null:
+			_list_layer.draw_texture_rect(icon, icon_rect.grow(-1.0), false, fade)
+		var tier: int = int(row["tier"])
+		var colour: Color = LootTier.colour_of(tier) if tier > LootTier.COMMON else HudArt.TEXT
+		var baseline: float = rect.position.y + floorf((rect.size.y - _body_line) * 0.5) + font.get_ascent(body_size)
+		_list_layer.draw_string(font, Vector2(rect.position.x + _icon + 8.0, baseline), _row_names[at], HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, colour * fade)
+		if _row_rights[at] != "":
+			var label_base: float = rect.position.y + floorf((rect.size.y - _label_line) * 0.5) + font.get_ascent(label_size)
+			var tag_colour: Color = HudArt.GOLD if String(row["tag"]) != "" else (colour if tier > LootTier.COMMON else HudArt.TEXT_MUTED)
+			_list_layer.draw_string(font, Vector2(rect.position.x, label_base), _row_rights[at], HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - CUE_ROOM, label_size, tag_colour * fade)
+
+
+func _draw_ring() -> void:
+	if _open or _shown > 0.0:
+		HudArt.focus_ring(_ring_layer, _ring, _ring_strength)
+
+
+## Row `at`'s rectangle at the window's drawn scroll (the menu's coordinates).
+func row_rect(at: int) -> Rect2:
+	return Rect2(_pane.position.x, _list_top + _win.row_y(at, _list_row), _pane.size.x, _list_row)
+
+
+## The scroll cue's track, along the list's right edge.
+func cue_rect() -> Rect2:
+	return Rect2(_pane.end.x - ListWindow.CUE_WIDTH, _list_top, ListWindow.CUE_WIDTH, _list_row * float(_list_max))
 
 
 func _icon_rect(row: Rect2) -> Rect2:

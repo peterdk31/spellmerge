@@ -74,7 +74,7 @@ func test_a_page_scrolls_by_easing_and_refills_only_as_the_first_row_changes() -
 	_settle(list)
 	check(list.first() > first or first > 0, "scrolled on")
 	check_equal(list.first(), list.window.top(), "settled with its first row at the top")
-	check(_fills >= fills, "refilled as it went")
+	check(_fills > fills, "refilled as it went")
 	var rows: Array[Control] = list.rows()
 	for at in rows.size():
 		check_equal(_shows[rows[at]], list.first() + at if at < SHOWN else -1, "row %d follows the scroll" % at)
@@ -86,8 +86,21 @@ func test_rows_between_whole_rows_sit_on_whole_pixels() -> void:
 	var list: ScrolledRows = _list(20)
 	list.window.page(1)
 	list.step(FRAME, PITCH)
-	for row in list.rows():
-		check_equal(row.position.y, roundf(row.position.y), "a whole pixel")
+	var rows: Array[Control] = list.rows()
+	check(list.window.offset() != float(list.window.top()), "mid-scroll")
+	for at in rows.size():
+		check_equal(rows[at].position.y, roundf(list.window.row_y(list.first() + at, PITCH)), "row %d on a whole pixel" % at)
+
+
+func test_a_frame_of_scroll_within_the_same_first_row_only_moves_the_rows() -> void:
+	var list: ScrolledRows = _list(20)
+	list.window.page(1)
+	list.step(FRAME, PITCH)
+	var first: int = list.first()
+	var fills: int = _fills
+	list.step(FRAME, PITCH)
+	if list.first() == first:
+		check_equal(_fills, fills, "moved, not refilled")
 
 
 func test_nothing_is_refilled_while_the_first_row_stays() -> void:

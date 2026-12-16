@@ -95,6 +95,8 @@ var _registry: Object = null
 ## Clips the rows to the window and moves them with its scroll (`scrolled_rows.gd`); UIFocus's one
 ## control of it.
 var _list: ScrolledRowsScript = ScrolledRowsScript.new()
+## Stands for the hub's meta until it is told (rows are filled from it, never a new one each time).
+var _no_meta: RunMeta = RunMeta.new()
 ## The rows drawn: one more than VISIBLE_ROWS, for a row half in view as the list scrolls. Row `k`
 ## shows offered row `first_shown() + k`.
 var _rows: Array[RowScript] = []
@@ -394,7 +396,7 @@ func _fill() -> void:
 
 ## Row `row` shows the view of offered row `at` of the hub's meta now (-1: none, past the list's end).
 func _fill_row(row: Control, at: int) -> void:
-	var meta: RunMeta = _meta if _meta != null else RunMeta.new()
+	var meta: RunMeta = _meta if _meta != null else _no_meta
 	(row as RowScript).show_view(_shown_rows[at].view(meta) if at >= 0 and at < _shown_rows.size() else null)
 
 

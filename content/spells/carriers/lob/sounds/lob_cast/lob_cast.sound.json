@@ -1,0 +1,45 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.2,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 433
+	},
+	"layers": [
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 210,
+				"to": 430
+			},
+			"length": 0.12,
+			"gain": -5,
+			"amp": {
+				"attack": 0.01,
+				"shape": "perc",
+				"power": 1.8
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 700,
+				"q": 0.8,
+				"to": 1600
+			},
+			"length": 0.16,
+			"gain": -7,
+			"amp": {
+				"attack": 0.02,
+				"shape": "perc",
+				"power": 2.0
+			}
+		}
+	],
+	"notes": "A lob's throw: a quick whoop rising from 210 to 430 Hz over an airy band of noise, a thing tossed up. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
+	"gain": -8
+}

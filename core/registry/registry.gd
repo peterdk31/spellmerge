@@ -51,10 +51,10 @@ const DEFAULT_AUDIO_ROOT: String = "res://audio"
 const WARM_USEC_PER_FRAME: int = 4000
 const WARM_AFTER_FRAMES: int = 30
 
-## The content root of the last scan, and the duplicate spell ids it found (one line each,
-## naming both files), for the validator.
+## The content root of the last scan, and the duplicate ids it found by folder (folder ->
+## PackedStringArray, one line each naming both files), for the validators (spells, meta).
 var _content_root: String = DEFAULT_CONTENT_ROOT
-var _duplicates: PackedStringArray = PackedStringArray()
+var _duplicates: Dictionary = {}
 ## folder -> { id -> Resource }, for each folder loaded so far (`_load_folder`)
 var _resources: Dictionary = {}
 ## folder -> PackedStringArray of its `.tres` files, in sorted path order, for each folder the last
@@ -84,6 +84,11 @@ var _plain: RegEx = RegEx.create_from_string("^[a-z0-9_]+$")
 ## The templates' shapes by biome (`piece_shapes`), kept until the content changes.
 var _piece_shapes: Dictionary = {}
 
+## The meta content's folder (hub entries and deeds, `content/meta/`) and the folk's, whose ids share
+## its namespace and whose `place`s are the hub's places beside the first island's (`validate_meta`).
+const META_FOLDER: StringName = &"meta"
+const META_FOLK_FOLDER: StringName = &"folk"
+
 ## The folder a content item keeps its sounds in, and a sound's folder of baked variants: never ids.
 const SOUNDS_FOLDER: String = "sounds"
 const VARIANTS_FOLDER: String = "variants"
@@ -93,7 +98,7 @@ const SOUND_EXTENSIONS: PackedStringArray = ["ogg", "tres"]
 
 ## True once this process has checked the content (`_ready`). The files do not change while it runs,
 ## so a game made again in the same process (tests/support/fresh_game.gd: every test file starts on
-## one) does not check them again: the four checks were most of a fresh game's start, and of the unit
+## one) does not check them again: the content checks were most of a fresh game's start, and of the unit
 ## suite's time (the owner, 2026-11-30).
 static var _content_checked: bool = false
 
@@ -106,6 +111,7 @@ func _ready() -> void:
 		warn_story_problems()
 		warn_run_problems()
 		warn_item_problems()
+		warn_meta_problems()
 
 
 func _process(_delta: float) -> void:
@@ -255,8 +261,8 @@ func _load_folder(folder: StringName) -> void:
 	var found: Dictionary = _load_files(paths, duplicates)
 	if warmed:
 		_warmed.clear()  # after the load, which found them in the cache
-	if folder == &"spells":
-		_duplicates.append_array(PackedStringArray(duplicates))
+	if not duplicates.is_empty():
+		_duplicates[folder] = PackedStringArray(duplicates)
 	if found.is_empty():
 		return
 	_resources[folder] = found
@@ -328,7 +334,7 @@ func validate_spells() -> Array[Dictionary]:
 	var table_path: String = _content_root.path_join("spells/reactions.tres")
 	if ResourceLoader.exists(table_path):
 		reactions = ResourceLoader.load(table_path) as ReactionTable
-	var problems: Array[Dictionary] = SpellValidator.check_all(spells, reactions, SpellValidator.load_manifest(), _duplicates)
+	var problems: Array[Dictionary] = SpellValidator.check_all(spells, reactions, SpellValidator.load_manifest(), _duplicates.get(&"spells", PackedStringArray()))
 	# The staffs (staffs A3) live under `wizard` with the other wizard content.
 	for res: Resource in _resources.get(&"wizard", {}).values():
 		if res is StaffBase:
@@ -455,6 +461,40 @@ func validate_items() -> PackedStringArray:
 								cards[(card as SpellComponent).id] = (card as SpellComponent).kind()
 					found.append_array((res as RelicBase).graft_problems(cards))
 	return found
+
+
+## The problems with the meta content (docs/milestones/meta-progression.md, MP2; `MetaValidator`):
+## each entry and deed under `meta` (`MetaEntry`, `DeedRule`), their places known (the first
+## island's and each folk's `place`, under `folk`), the deeds and needs they name there, no cycle of
+## needs, one namespace of meta ids (`meta` and `folk`), no id found twice under `meta`, and the
+## blueprint rule of every card and item (`ItemKinds`' folders). Empty when all is well.
+func validate_meta() -> PackedStringArray:
+	var places: Array[StringName] = MetaEntry.FIRST_ISLAND_PLACES.duplicate()
+	var others: Array[StringName] = []
+	for res: Resource in get_all(META_FOLK_FOLDER):
+		others.append(res.get("id"))
+		var place: StringName = res.get("place") if "place" in res else &""
+		if place != &"" and not places.has(place):
+			places.append(place)
+	var holders: Array[Resource] = []
+	var folders: Array[StringName] = []
+	for kind: StringName in ItemKinds.kinds():
+		for folder: StringName in ItemKinds.content_of(kind):
+			if not folders.has(folder):
+				folders.append(folder)
+				holders.append_array(get_all(folder))
+	var found: PackedStringArray = MetaValidator.problems(get_all(META_FOLDER), others, places, holders)
+	for line: String in _duplicates.get(META_FOLDER, PackedStringArray()):
+		found.append("The meta id %s: meta ids are unique, rename one." % line)
+	return found
+
+
+## Pushes one warning per problem `validate_meta()` finds, and returns how many.
+func warn_meta_problems() -> int:
+	var problems: PackedStringArray = validate_meta()
+	for line: String in problems:
+		push_warning("Registry: " + line)
+	return problems.size()
 
 
 ## Pushes one warning per problem `validate_items()` finds, and returns how many.

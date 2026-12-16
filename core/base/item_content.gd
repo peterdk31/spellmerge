@@ -22,6 +22,9 @@ extends Resource
 ## Its icon at 1x (16 by 16 art pixels, `icon.svg`), for the HUD's small cells until the HUD is
 ## redrawn at 2x (`IconDetail.fitting`); null when it has none.
 @export var icon_small: Texture2D = null
+## How it is unlocked when it is not in the core set (meta progression, `BlueprintRule`: its blueprint
+## and price, or a deed); null, the default: in the core set, unlocked on every save.
+@export var blueprint: BlueprintRule = null
 
 
 ## Its name for people: `display_name`, else its id in words.

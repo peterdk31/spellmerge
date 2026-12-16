@@ -16,6 +16,17 @@ save slots, and the machine's settings, shared by every slot (save slots, the ow
   owner, 2026-12-04: it becomes the deepest biome reached once there are more biomes).
   Each write reloads the file first, so two `SaveFile`s on one path (Flow's and Run's) keep each
   other's writes. No settings.
+- **`SaveMeta`** (`save_meta.gd`): the format of a save's `[meta]` section, the meta progression
+  (docs/milestones/meta-progression.md, MP1): the party's `runedust`, hub entries' ranks (`rank_of`,
+  `ranks`) and id sets (`SETS`: `DEEDS`, `BLUEPRINTS`, `FOLK`, `ISLETS`, `CODEX_SEEN`, `MILESTONES`;
+  `has`, `ids`), and its `version`. `SaveMeta.read(config)` makes a read-only copy; `SaveFile.meta()`
+  reads it from the file again. It is **written as changes, never a total**, each one through
+  `SaveFile` (`add_runedust(amount)`, never below 0; `raise_meta_rank(id, rank)`, never lowered;
+  `add_meta_id(kind, id)`, once), so two writers never overwrite each other. A save with no section
+  (one from before MP1) reads as a new one's, its flags and stats kept (answer 8: no grant); a later
+  version only adds keys, and its version is never lowered; an id the registry no longer has is kept
+  as written, for its readers to ignore; a value of the wrong type reads as nothing. A new kind of id
+  set is one more name in `SETS`.
 - **`SaveSlots`** (`save_slots.gd`): the catalogue of `COUNT` (3) slots: `is_used`, `open`,
   `create` (a new game, written at once), `delete`, `summary` (a `SaveSlotSummary`) and `list`. The
   one place a save's path is made (`path_of`: `user://save_slot_<n>.cfg`); a test gives its own
@@ -41,7 +52,8 @@ save slots, and the machine's settings, shared by every slot (save slots, the ow
 
 ## Tests
 
-`tests/core/test_save_file.gd`, `tests/core/test_save_slots.gd` (slots, settings shared and taken
+`tests/core/test_save_file.gd`, `tests/core/test_save_meta.gd` (the meta: new and old saves,
+changes that add, unknown ids kept), `tests/core/test_save_slots.gd` (slots, settings shared and taken
 in from the old save); `tests/gameplay/flow/test_intro.gd` (the intro on a new slot only);
 `tests/gameplay/run/test_run_tally.gd` (Run writes nothing at a run's end); `tests/hud/test_save_keeper.gd`
 (the stats after the steps, the playtime); `tests/hud/test_save_picker.gd`.

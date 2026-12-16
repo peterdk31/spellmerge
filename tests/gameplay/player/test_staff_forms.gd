@@ -42,3 +42,14 @@ func test_a_spears_point_grows_out_of_the_tip() -> void:
 	check(half.y > tip.y and whole.y > half.y, "further out as it grows: %s, %s" % [half, whole])
 	check(is_equal_approx(whole.y - tip.y, StaffSpear.BLADE_LONG), "a whole blade past the tip")
 	check(is_equal_approx(StaffSpear.contact(tip, Vector2(1.0, 1.6)).y - tip.y, StaffSpear.BLADE_LONG * 1.6), "longer as its cards grew it")
+
+
+func test_a_scythes_blade_grows_out_of_the_head() -> void:
+	var tip := Vector2(16.0, 0.0)
+	check_equal(StaffScythe.contact(tip, Vector2(0.0, 1.0)), tip, "no blade: the tip")
+	var half: Vector2 = StaffScythe.contact(tip, Vector2(0.4, 1.0))
+	var whole: Vector2 = StaffScythe.contact(tip, Vector2(1.0, 1.0))
+	check(half.x > tip.x and whole.x > half.x, "further out as it grows: %s, %s" % [half, whole])
+	check(is_equal_approx(whole.x - tip.x, StaffScythe.BLADE_FRONT), "its front edge past the tip")
+	check(StaffScythe.BLADE_IN_RADIUS - StaffScythe.BLADE_IN_BACK < StaffScythe.BLADE_FRONT, "a crescent: its hollow's front is behind its edge")
+	check(StaffScythe.BLADE_IN_RADIUS + StaffScythe.BLADE_IN_BACK > StaffScythe.BLADE_OUT_RADIUS + StaffScythe.BLADE_OUT_BACK, "and its hollow takes the back of the circle, so only the crescent is left")

@@ -28,18 +28,23 @@ static func make(form: StringName) -> StaffForm:
 			return StaffHammer.new()
 		&"spear":
 			return StaffSpear.new()
+		&"scythe":
+			return StaffScythe.new()
 	return null
 
 
 ## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
 ## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
-## with no form, a hammer head's lowest corner, a spear's point.
+## with no form, a hammer head's lowest corner, a spear's point, a scythe
+## blade's front edge.
 static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	match form:
 		&"hammer":
 			return StaffHammer.contact(tip, made)
 		&"spear":
 			return StaffSpear.contact(tip, made)
+		&"scythe":
+			return StaffScythe.contact(tip, made)
 	return tip
 
 

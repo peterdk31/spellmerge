@@ -1,0 +1,103 @@
+extends "res://tests/support/suite.gd"
+## The Scythe card (content/spells/carriers/scythe/; the owner, 2026-12-16: "The staff grows a blade:
+## a full 360° spin round the wizard, hitting everyone around (unlike Swing's wedge)"): a mana-free
+## melee card on the swing carrier (`CarrierSwing`) with a full arc. Its staff grows a crescent blade
+## for the wind-up (`staff_form` "scythe", `StaffScythe`) and spins a whole turn round the hand,
+## striking every body round it once; the swing's engine is tested in tests/core/test_spells_swing.gd.
+const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
+const SpellsScript := preload("res://core/spells/spells.gd")
+
+
+func _card() -> CarrierCard:
+	return load("res://content/spells/carriers/scythe/scythe.tres") as CarrierCard
+
+
+func _swing() -> CarrierCard:
+	return load("res://content/spells/carriers/swing/swing.tres") as CarrierCard
+
+
+func test_the_card_is_a_valid_carrier() -> void:
+	var card: CarrierCard = _card()
+	check(card != null, "scythe.tres loads as a CarrierCard")
+	if card == null:
+		return
+	check_equal(card.id, &"scythe", "its id is its folder")
+	check_equal(card.carrier, &"swing", "it is a swing, all the way round")
+	check_equal(card.staff_form, &"scythe", "its staff grows a scythe's blade")
+	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
+	var problems: Array[Dictionary] = SpellValidator._check_carrier(card)
+	check(problems.is_empty(), "valid: %s" % [problems])
+	check_equal(card.mana_cost, 0.0, "it costs no mana")
+	check(card.description.length() <= StoryValidator.MAX_LORE_CHARS, "its builder line fits")
+	check(card.blueprint != null, "it is found as a blueprint, not in the core set")
+
+
+## Its numbers beside the Swing's: a whole turn instead of a third, so a little shorter and slower to
+## pay for hitting all round, its spin about as fast round the hand as a swing's sweep.
+func test_its_numbers_against_the_swings() -> void:
+	var card: CarrierCard = _card()
+	var swing: CarrierCard = _swing()
+	check_equal(card.arc, 360.0, "a full turn")
+	check(card.ray_length < swing.ray_length and card.ray_length >= 32.0, "a shorter reach than a swing's, still past a tile (%s)" % card.ray_length)
+	check(card.wind_up > swing.wind_up, "a longer wind-up: the blade grows")
+	check(card.wind_up + card.lifetime + card.wind_down > swing.wind_up + swing.lifetime + swing.wind_down, "a touch slower from press to free")
+	# How fast the tip goes round: its whole turn (and both leans) over its sweep.
+	var spin: float = (card.arc + 2.0 * SpellLimits.SWING_LEAN) / card.lifetime
+	var sweep: float = (swing.arc + 2.0 * SpellLimits.SWING_LEAN) / swing.lifetime
+	check(spin > sweep * 0.8 and spin < sweep * 1.2, "spun about as fast as a swing sweeps (%.0f°/s, %.0f°/s)" % [spin, sweep])
+	check_equal(card.base_damage, swing.base_damage, "a swing's damage a hit")
+
+
+func test_it_strikes_every_body_round_it_once() -> void:
+	var arena := ArenaScript.new(root)
+	var round_it: Array[Node2D] = []
+	for n in 8:
+		round_it.append(arena.add_imp(Vector2.RIGHT.rotated(TAU * n / 8.0) * 26.0))
+	var past: Node2D = arena.add_imp(Vector2(-70.0, 0.0))
+	arena.install_cards(0, 0, ["scythe"])
+	check(arena.spells.cast_staff(0, 0, Vector2.ZERO, Vector2.RIGHT, 0.0) != SpellsScript.REFUSED, "no mana needed")
+	arena.run(_card().wind_up - 0.05)
+	check_equal(arena.lost(round_it[0]), 0, "nothing while the blade grows")
+	arena.run(1.0)
+	for n in 8:
+		check_equal(arena.lost(round_it[n]), int(_card().base_damage), "the imp %d° round is struck once" % (45 * n))
+	check_equal(arena.lost(past), 0, "not one past its reach")
+	arena.free_all()
+
+
+func test_it_knocks_a_body_behind_further_behind() -> void:
+	var arena := ArenaScript.new(root)
+	arena.pushable = true
+	var behind: Node2D = arena.add_imp(Vector2(-20.0, 0.0))
+	arena.install_cards(0, 0, ["scythe"])
+	arena.cast(0, 0)
+	arena.run(1.0)
+	check(behind.global_position.x < -24.0, "batted outward from the hand, away from the aim (now %s)" % behind.global_position)
+	arena.free_all()
+
+
+## Its staff turns with the blade (`staff_pose`): wound round the spin's own way to where the sweep
+## starts (half a turn and SWING_LEAN back, a whole turn on), struck a whole turn and both leans on at
+## the sweep's own ease, so the drawn staff stays on its trail, and followed through to a second whole
+## turn, on its aim again with no jump. The blade is there from the wind-up's middle to the
+## follow-through and gone at the end.
+func test_its_staff_spins_with_its_blade() -> void:
+	var card: CarrierCard = _card()
+	var lean: float = card.arc * 0.5 + SpellLimits.SWING_LEAN
+	var last_wind: Dictionary = {}
+	var strike: Dictionary = {}
+	var turns: Array[float] = []
+	for key: Dictionary in card.staff_pose:
+		turns.append(float(key.get("turn", 0.0)))
+		if key.get("phase") == "wind":
+			last_wind = key
+		elif key.get("phase") == "strike":
+			strike = key
+	check(is_equal_approx(float(last_wind.get("turn", 0.0)), 360.0 - lean), "wound round to where its sweep starts (%s)" % last_wind.get("turn"))
+	check(is_equal_approx(float(strike.get("turn", 0.0)), 360.0 + lean), "struck a whole turn and both leans on (%s)" % strike.get("turn"))
+	check_equal(String(strike.get("ease", "inout")), "inout", "at the sweep's own ease (`CarrierSwing.swing_ease`)")
+	for n in range(1, turns.size()):
+		check(turns[n] >= turns[n - 1], "it never turns back: key %d (%s after %s)" % [n, turns[n], turns[n - 1]])
+	check(is_equal_approx(fposmod(turns[turns.size() - 1], 360.0), 0.0), "it ends on its aim, a whole number of turns round")
+	check(float(last_wind.get("form", 0.0)) == 1.0 and float(strike.get("form", 0.0)) == 1.0, "the blade is whole for the spin")
+	check_equal(float(card.staff_pose[card.staff_pose.size() - 1].get("form", 0.0)), 0.0, "and gone back into the staff at the end")

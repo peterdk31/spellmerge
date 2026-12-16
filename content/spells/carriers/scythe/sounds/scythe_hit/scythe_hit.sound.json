@@ -1,0 +1,48 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.16,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 529
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 700,
+				"q": 0.6,
+				"to": 300
+			},
+			"length": 0.11,
+			"gain": -4,
+			"amp": {
+				"attack": 0.006,
+				"shape": "perc",
+				"power": 1.8
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 130,
+				"to": 95
+			},
+			"length": 0.08,
+			"gain": -8,
+			"amp": {
+				"attack": 0.01,
+				"shape": "perc",
+				"power": 1.8
+			}
+		}
+	],
+	"notes": "A scythe's blade striking: a quick slicing hiss (low noise 700 to 300 Hz, a sharper attack than a swing's) with a firm low bump. It sits 6 dB under the family's level (gain -6): a spin strikes everyone round it at once, so this keeps it a soft patter under the casts.",
+	"gain": -6,
+	"fx": {
+		"lowpass": 1300
+	}
+}

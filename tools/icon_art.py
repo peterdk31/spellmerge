@@ -183,6 +183,30 @@ def rune() -> list[Part]:
     ]
 
 
+def scythe() -> list[Part]:
+    """A staff spun full round, a crescent blade grown on its head, the ring of its spin round it."""
+    turns = [-1.3 - i * 0.25 for i in range(21)]
+    spin = [(8.0 + 7.2 * math.cos(t), 8.0 + 7.2 * math.sin(t)) for t in turns]
+    inner = [(8.0 + (6.4 - 0.6 * i / 20.0) * math.cos(t), 8.0 + (6.4 - 0.6 * i / 20.0) * math.sin(t)) for i, t in enumerate(turns)][::-1]
+    head = (9.6, 6.4)
+    d = (math.sqrt(0.5), -math.sqrt(0.5))
+    a = (math.sqrt(0.5), math.sqrt(0.5))
+
+    def at(back: float, radius: float, turn: float) -> tuple[float, float]:
+        along = -back + radius * math.cos(turn)
+        across = radius * math.sin(turn)
+        return (head[0] + d[0] * along + a[0] * across, head[1] + d[1] * along + a[1] * across)
+
+    outer = [at(0.8, 3.6, -2.1 + 4.2 * i / 12.0) for i in range(13)]
+    hollow = [at(1.7, 3.1, 2.3 - 4.6 * i / 12.0) for i in range(13)]
+    return [
+        poly(spin + inner, bevel=0.5, material="Spark", seam=False),
+        rod((3.8, 12.2), head, 0.85, material="Wood", surface="grain"),
+        rod((8.8, 7.2), (9.8, 6.2), 1.1, material="Spark", seam=True),
+        poly(outer + hollow, bevel=0.5, material="Bone", glint=True),
+    ]
+
+
 def slam() -> list[Part]:
     """A hammer coming down on the floor, sparks flying from the blow."""
     return [
@@ -1042,7 +1066,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "leap": (SPELLS / "carriers/leap", leap),
     "pool": (SPELLS / "carriers/pool", pool),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
-    "rune": (SPELLS / "carriers/rune", rune), "slam": (SPELLS / "carriers/slam", slam),
+    "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),
+    "slam": (SPELLS / "carriers/slam", slam),
     "spray": (SPELLS / "carriers/spray", spray), "swap": (SPELLS / "carriers/swap", swap),
     "swing": (SPELLS / "carriers/swing", swing), "teleport": (SPELLS / "carriers/teleport", teleport),
     "wall": (SPELLS / "carriers/wall", wall),

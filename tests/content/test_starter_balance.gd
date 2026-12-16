@@ -17,6 +17,10 @@ extends "res://tests/support/suite.gd"
 ## reported, not held (the owner, 2026-12-03: report only until bots shop and merge, RL9b; `HOLD_FIGHTS`
 ## holds them to SPREAD of the median when that changes). A build may hit its own caster (the owner
 ## dropped that rule on 2026-12-03).
+## **With the Armory's ranks** (meta progression MP11; the owner, 2026-12-02: "Balance is important"):
+## every build is measured at each count of its rank cards built (`StarterBuild.ranked`: its first N
+## rank cards in front of its rank staff's cards, where the build means them), from none to every one;
+## the dummy's damage a second is held at each, and the fights are played with none and with every one.
 ## Deterministic: the bots' brains are seeded by seat and the run's seed is the biome's own. Run it
 ## under the shared bench lock (it measures).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
@@ -106,10 +110,30 @@ func _on_damage_dealt(caster: int, target: Node, amount: float, _at: Vector2) ->
 func test_every_build_deals_within_its_spread_of_the_median() -> void:
 	var builds: Array[StarterBuild] = StarterBuild.all_of(_registry)
 	check(builds.size() >= 2, "a set to hold together")
+	var top: int = _top_rank(builds)
+	check(top >= 1, "the builds have rank cards, the Armory's ranks to measure")
+	for ranks in top + 1:
+		await _measure(builds, ranks, ranks == 0 or ranks == top)
+
+
+## The most rank cards a build of `builds` has (the Armory's ranks, every one built).
+static func _top_rank(builds: Array[StarterBuild]) -> int:
+	var top: int = 0
+	for build: StarterBuild in builds:
+		top = maxi(top, build.rank_cards.size())
+	return top
+
+
+## Every build of `builds` with its first `ranks` rank cards on (`StarterBuild.ranked`): its damage a
+## second on the dummy held within SPREAD of the median, and with `fights`, its fights played and printed.
+func _measure(all: Array[StarterBuild], ranks: int, fights: bool) -> void:
+	var builds: Array[StarterBuild] = []
+	for build: StarterBuild in all:
+		builds.append(build.ranked(ranks))
 	var dps: Dictionary = {}
 	for build: StarterBuild in builds:
 		dps[build.id] = await _dummy_dps(build)
-	for count: int in COUNTS:
+	for count: int in (COUNTS if fights else [] as Array[int]):
 		var rows: Dictionary = {}
 		for build: StarterBuild in builds:
 			var row: Dictionary = {"cleared": true, "seconds": 0.0, "taken": 0.0, "friendly": 0.0}
@@ -119,7 +143,7 @@ func test_every_build_deals_within_its_spread_of_the_median() -> void:
 				for key: String in ["seconds", "taken", "friendly"]:
 					row[key] = float(row[key]) + float(one[key]) / float(RUN_SEEDS.size())
 			rows[build.id] = row
-			print("STARTER BALANCE: %s at %d players: clear %.1f s, damage taken from foes %.0f (and %.0f from the party's own spells), %.1f damage a second on the dummy%s" % [build.id, count, float(row["seconds"]), float(row["taken"]), float(row["friendly"]), float(dps[build.id]), "" if bool(row["cleared"]) else " (NOT CLEARED)"])
+			print("STARTER BALANCE: %s with %d rank cards at %d players: clear %.1f s, damage taken from foes %.0f (and %.0f from the party's own spells), %.1f damage a second on the dummy%s" % [build.id, ranks, count, float(row["seconds"]), float(row["taken"]), float(row["friendly"]), float(dps[build.id]), "" if bool(row["cleared"]) else " (NOT CLEARED)"])
 			check(float(row["seconds"]) > 0.0, "%s at %d players fought" % [build.id, count])
 			if HOLD_FIGHTS:
 				check(bool(row["cleared"]), "%s at %d players clears both waves within %d s" % [build.id, count, int(TIME_LIMIT)])
@@ -129,7 +153,9 @@ func test_every_build_deals_within_its_spread_of_the_median() -> void:
 	var held: Dictionary = {}
 	for build: StarterBuild in builds:
 		held[build.id] = {"dps": dps[build.id]}
-	_hold(builds, held, "dps", "damage a second on the dummy", 1, true)
+		if not fights:
+			print("STARTER BALANCE: %s with %d rank cards: %.1f damage a second on the dummy" % [build.id, ranks, float(dps[build.id])])
+	_hold(builds, held, "dps", "damage a second on the dummy with %d rank cards" % ranks, 1, true)
 
 
 ## Each build's number `key` of `rows` (by build id) within SPREAD of the set's median (of the builds

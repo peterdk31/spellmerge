@@ -42,4 +42,5 @@ description = "Up close: two swings and a ground slam on the maul, and a shielde
 order = 0
 staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1")])
 bag = Array[StringName]([])
+rank_cards = Array[StringName]([&"siphon", &"faster_casting"])
 measured_damage = true

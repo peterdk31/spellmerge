@@ -507,6 +507,7 @@ func _ready() -> void:
 	events.listen(&"dev_spawn_requested", _on_dev_spawn_requested)
 	# Progression's, as it applies the place command that raised it (meta progression MP7).
 	events.islet_raised.connect(_on_islet_raised)
+	events.meta_built.connect(_on_meta_built)
 	events.enemy_died.connect(_on_enemy_died)
 	events.player_downed.connect(_on_player_downed)
 	events.player_revived.connect(_on_player_revived)
@@ -751,7 +752,8 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 		tick.begin_run()
 	# Each seat's pick at the Armory, as the party it starts with carries it (a hub's loadouts, a
 	# run's builds); none without one.
-	armory.begin(party, registry, mode == MODE_RUN)
+	var ruled: Sim = Sim.found(self)
+	armory.begin(party, registry, mode == MODE_RUN, StarterSection.cards_of(ruled.meta_ruling) if ruled != null else 0)
 	if mode == MODE_RUN and not _biome_given:
 		room = _begin_run_of_rooms(players.size())
 		if room == null:
@@ -1412,6 +1414,34 @@ func _step_islets() -> void:
 	islets.tell(events, meta)
 
 
+## A rank of hub entry `entry_id` was built (`meta_built`, Progression's, at the place command's tick):
+## in the hub, the Armory's ranks it gives (meta progression MP11) are worn from now on.
+func _on_meta_built(entry_id: StringName, rank: int) -> void:
+	# A rank of the Armory's (meta progression MP11): heard in the hub's steps, as Progression applies a
+	# seat's purchase. The entry's own share of rank cards (`StarterSection.cards_at`), never the hub's
+	# whole meta: Flow knows no owner of it.
+	if mode != MODE_HUB or state != State.RUNNING or registry == null:
+		return
+	var entry := registry.call(&"get_resource", ContentPool.ENTRY_FOLDER, entry_id) as MetaEntry
+	if entry == null:
+		return
+	# One rank a purchase (`MetaEntry.apply` builds the next rank only), so this rank's share alone.
+	var more: int = StarterSection.cards_at(entry.effects, rank) - StarterSection.cards_at(entry.effects, rank - 1)
+	if more <= 0:
+		return
+	var before: int = armory.ranks_built(more)
+	# Each wizard in the hub is handed its build's new rank cards, in its bag beside all it holds, so
+	# what it holds is what the run starts with (the owner, 2026-12-04).
+	# A seat away from the hub (parked) has them put in what it left with, so it comes back with them.
+	for seat in PLAYER_SLOTS:
+		var wizard := get_wizard(seat) as Actor
+		for card: StringName in armory.rank_cards_between(seat, before, registry):
+			if wizard != null and wizard.inventory != null:
+				wizard.inventory.add(ItemStack.of(ItemKinds.CARD, card, 1))
+			elif _parked & (1 << seat) != 0:
+				left_players.give(seat, StarterBuild.CARD_BAG, card)
+
+
 ## The islet `id` was raised (`islet_raised`, Progression's, at the place command's tick): in the hub
 ## its raising begins, its ground laid at the tick's close (`TreeLater.lay`, Flow's one laying).
 func _on_islet_raised(id: StringName) -> void:
@@ -1472,7 +1502,7 @@ func _on_player_joined(player: int) -> void:
 		# A seat joining a run from the Armory starts with the default build (run loop RL8), and no pick.
 		var build: StarterBuild = armory.default_of(registry)
 		if build != null:
-			loadout = build.loadout(registry)
+			loadout = armory.dressed(build, registry)
 			loadout.set_starter(&"")
 	_add_wizard(world, _room, player, at, loadout)
 	var back := get_wizard(player) as Actor

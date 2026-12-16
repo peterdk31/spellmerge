@@ -48,8 +48,9 @@ func take() -> void:
 	# Awake: the intro to the seat in reach, its words written out.
 	await settle(150)
 	await snap(AT, "hub_speech_one", HALF, 2)
-	# Seat 0's A: the party's box a line on.
+	# Seat 0's A (a pad's: `accept` and `take`; A in play is the pickup key alone): the party's box a line on.
 	tap(0, &"accept")
+	tap(0, &"take")
 	input.call("add_virtual_device", 1)
 	if not await wait_for(func() -> bool: return _flow.call("get_wizard", 1) != null):
 		fail("the second player did not join")

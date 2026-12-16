@@ -18,8 +18,8 @@ extends Control
 ## at most VISIBLE_ROWS at once over a scrolled list (`hud/widgets/list_window.gd`), the focus kept in
 ## view with a row of context, LT and RT (`UIFocus.jumped`) a screen back and on, a slim scroll cue at
 ## its right while the list is longer than its window. The pair focused is remembered per seat until
-## the run ends (`run_started`, `run_ended`), by its card and level, so it opens again on it (on the
-## same place in the list when that pair is gone). UIFocus holds one control of it, the list (`_list`):
+## the run ends (`run_started`, `run_ended`), by its card and level, so it opens again on it (where
+## that pair is gone, on the row it last focused, kept in the list). UIFocus holds one control of it, the list (`_list`):
 ## a navigator (`UIFocus.set_navigator`) turns every move into the window's, so its controls never
 ## change while it is open.
 ##
@@ -106,6 +106,8 @@ var _actions: ActionRowScript = null
 var _window: ListWindowScript = ListWindowScript.new()
 ## The pair focused when it last closed (its "id" and "from"), found again as it opens (empty: none).
 var _remembered: Dictionary = {}
+## A run began or ended while it was open: it remembers nothing as it closes.
+var _forgotten: bool = false
 var _open: bool = false
 ## What the seat may merge at the stone in reach (`merger_near_changed`), and whether one is.
 var _near: bool = false
@@ -197,6 +199,7 @@ func _notification(what: int) -> void:
 		_first = -1
 		_place_rows()
 		_fill_height()
+		_apply_height()
 		if visible:
 			# Kept inside its room at the new height.
 			_place()
@@ -333,6 +336,13 @@ func move_room(next: Rect2) -> void:
 	if visible and room.has_area():
 		position += next.position - room.position
 	room = next
+	if _open:
+		# A quarter of another height: its window refitted, its height stepping to the new one.
+		_window.set_rows(_window.rows(), _rows_fit())
+		_first = -1
+		_place_rows()
+		_fill_height()
+		_show_actions(true)
 
 
 ## Where the pair `key` (its "id" and "from") is among the pairs now (-1: not there, or no key).
@@ -347,13 +357,13 @@ func _find(key: Dictionary) -> int:
 
 ## The list's rows and height for the pairs now, the focus kept on its pair where it still is.
 func _fill() -> void:
-	var was: int = _window.focus()
 	_window.set_rows(_pairs.size(), _rows_fit())
 	_first = -1
 	_place_rows()
 	_fill_height()
 	_show_actions(_open and _shown_height > 0.0)
-	if _open and _window.focus() != was:
+	if _open and _window.focus() != roundi(_rim_to):
+		# The rows moved under the focus (a pair above it gone): the rim slides to it.
 		_slide_rim()
 
 
@@ -367,7 +377,7 @@ func _place_rows() -> void:
 		_first = drawn.x
 		for at in _rows.size():
 			var pair: int = _first + at
-			_rows[at].show_pair(_pairs[pair] if pair < drawn.y else {})
+			_rows[at].show_pair(_pairs[pair] if pair < drawn.y and pair < _pairs.size() else {})
 	for at in _rows.size():
 		_rows[at].position = Vector2(0.0, roundf(_window.row_y(_first + at, pitch)))
 		_rows[at].visible = _first + at < drawn.y
@@ -375,7 +385,7 @@ func _place_rows() -> void:
 
 ## Its height for the rows it shows.
 func _fill_height() -> void:
-	var shown: int = mini(_pairs.size(), _window.visible())
+	var shown: int = mini(_window.rows(), _window.visible())
 	_full_height = _list.position.y + _window_height(shown) + _actions_room() + EDGE
 
 
@@ -404,7 +414,8 @@ func _place() -> void:
 
 func _apply_height() -> void:
 	size = Vector2(size.x, roundf(_shown_height))
-	_list.size = Vector2(RowScript.WIDTH, _window_height(mini(_pairs.size(), _window.visible())))
+	# The rows laid out (`_fill`), kept as it rolls up: its list never collapses under the glass.
+	_list.size = Vector2(RowScript.WIDTH, _window_height(mini(_window.rows(), _window.visible())))
 	_actions.position = Vector2(EDGE, _list.position.y + _list.size.y + ACTIONS_GAP)
 	queue_redraw()
 
@@ -491,6 +502,7 @@ func _on_merger_near_changed(player: int, near: bool, _at: Vector2, pairs: Array
 		close_menu()
 		return
 	# The focus stays on its pair where the pair still is, else on its place in the list.
+	_window.set_rows(_pairs.size(), _rows_fit())
 	var again: int = _find(key)
 	if again >= 0:
 		_window.focus_to(again)
@@ -533,9 +545,11 @@ func _on_run_ended(_victory: bool) -> void:
 	_forget()
 
 
+## Forget the pair it remembers; open, it forgets as it closes (its pair then belongs to the run gone).
 func _forget() -> void:
 	_remembered = {}
 	_window.forget()
+	_forgotten = _open
 	if not _open:
 		_window.focus_to(0)
 
@@ -544,7 +558,11 @@ func _on_closed(player: int) -> void:
 	if player != index or not _open:
 		return
 	_open = false
-	_remembered = _key_of(_window.focus())
+	if _forgotten:
+		_forgotten = false
+		_window.focus_to(0)
+	else:
+		_remembered = _key_of(_window.focus())
 	_cursor.queue_redraw()
 
 

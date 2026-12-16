@@ -351,3 +351,40 @@ func test_it_opens_again_on_the_pair_it_closed_on_until_the_run_ends() -> void:
 	_bus.run_ended.emit(true)
 	menu = _open_many(0, 10)
 	check_equal(menu.focused_row(), 0, "the run over: from the first again")
+
+
+## The review of 2026-12-16: a pair above the focused one going keeps the focus (and its rim) on its
+## pair; the last pair merged rolls the menu up with its rows in place; a run ending while it is open
+## is not undone as it closes.
+func test_pairs_changing_while_open_keep_the_focus_and_the_rows() -> void:
+	var menu: MergeMenuScript = _open_many(0, 10)
+	for _at in 5:
+		_tap(0, &"move_down")
+		_frame()
+	_settle(menu, 120)
+	var fewer: Array[Dictionary] = _many(10)
+	fewer.remove_at(1)
+	_at_stone(0, fewer)
+	check_equal(menu.focused_row(), 4, "the focus stays on its pair, a row up")
+	check(menu.is_moving(), "the rim slides to it")
+	_settle(menu, 120)
+	var rim: Rect2 = menu.call("_rim_now")
+	var row_y: float = menu.list_window().row_y(4, menu.call("_pitch"))
+	check_equal(rim.position.y, roundf(menu.get_node("List").position.y + row_y), "the rim on the focused row")
+	var list_height: float = (menu.get_node("List") as Control).size.y
+	_at_stone(0, [] as Array[Dictionary])
+	check(not menu.is_open(), "nothing left to merge: it closes")
+	menu.step()
+	check_equal((menu.get_node("List") as Control).size.y, list_height, "its rows stay as it rolls up, never collapsing at once")
+	_settle(menu)
+	menu = _open_many(0, 10)
+	for _at in 3:
+		_tap(0, &"move_down")
+		_frame()
+	_bus.run_ended.emit(false)
+	_tap(0, &"back")
+	_frame()
+	_settle(menu)
+	_frame()
+	menu = _open_many(0, 10)
+	check_equal(menu.focused_row(), 0, "a run ended while it was open: from the first again")

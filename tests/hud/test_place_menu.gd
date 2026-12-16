@@ -274,3 +274,18 @@ func test_the_action_row_says_buy_and_close() -> void:
 	var menu: PlaceMenuScript = _open(0)
 	check_equal(menu.actions().actions(), [&"accept", &"back"] as Array[StringName], "A and B; four rows need no paging")
 	check_equal(menu.actions().words(), "Buy", "A buys")
+
+
+## The review of 2026-12-16: walking from a place straight to another remembers the row at the place
+## it was open on, never against the new one.
+func test_leaving_for_another_place_remembers_the_row_where_it_was() -> void:
+	var menu: PlaceMenuScript = _long_menu(12)
+	for _at in 5:
+		_tap(0, &"move_down")
+		_focus.poll()
+	_bus.place_near_changed.emit(0, &"runekeeper", KEEPER)
+	check(not menu.is_open(), "at another place: it closes")
+	_settle(menu)
+	_bus.place_near_changed.emit(0, &"long_place", KEEPER)
+	check(menu.open_menu(), "back at the long place")
+	check_equal(menu.focused_row(), 5, "on the row it was on there")

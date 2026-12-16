@@ -95,6 +95,8 @@ var _actions: ActionRowScript = null
 var _window: ListWindowScript = ListWindowScript.new()
 ## Per place: the id of the row focused when it last closed there.
 var _remembered: Dictionary = {}
+## A run began or ended while it was open: it remembers nothing as it closes.
+var _forgotten: bool = false
 ## The first offered row its rows show now.
 var _first: int = -1
 var _open: bool = false
@@ -185,6 +187,7 @@ func _notification(what: int) -> void:
 		_first = -1
 		_place_rows()
 		_fill_height()
+		_apply_height()
 		if visible:
 			_place_in_room()
 		queue_redraw()
@@ -330,6 +333,13 @@ func move_room(next: Rect2) -> void:
 	if visible and room.has_area():
 		position += next.position - room.position
 	room = next
+	if _open:
+		# A quarter of another height: its window refitted, its height stepping to the new one.
+		_window.set_rows(_window.rows(), _rows_fit())
+		_first = -1
+		_place_rows()
+		_fill_height()
+		_show_actions(true)
 
 
 ## The rows offered at `place` (found once a place, in their order).
@@ -346,7 +356,7 @@ func _place_name() -> String:
 
 ## Where the row `id` is among the place's rows (-1: not there).
 func _find(id: StringName) -> int:
-	var offered: Array[PlaceRow] = _rows_of(_place)
+	var offered: Array[PlaceRow] = _offered
 	for at in offered.size():
 		if offered[at].row_id() == id:
 			return at
@@ -371,7 +381,7 @@ func _place_rows() -> void:
 	var pitch: float = _pitch()
 	if drawn.x != _first:
 		_first = drawn.x
-		var offered: Array[PlaceRow] = _rows_of(_place)
+		var offered: Array[PlaceRow] = _offered
 		var meta: RunMeta = _meta if _meta != null else RunMeta.new()
 		for at in _rows.size():
 			var row: int = _first + at
@@ -382,7 +392,7 @@ func _place_rows() -> void:
 
 
 func _fill_height() -> void:
-	var shown: int = mini(_rows_of(_place).size(), _window.visible())
+	var shown: int = mini(_window.rows(), _window.visible())
 	_full_height = _list.position.y + _window_height(shown) + _actions_room() + EDGE
 
 
@@ -409,7 +419,8 @@ func _place_in_room() -> void:
 
 func _apply_height() -> void:
 	size = Vector2(size.x, roundf(_shown_height))
-	_list.size = Vector2(RowScript.WIDTH, _window_height(mini(_rows_of(_place).size(), _window.visible())))
+	# The rows laid out (`_fill`), kept as it rolls up: its list never collapses under the glass.
+	_list.size = Vector2(RowScript.WIDTH, _window_height(mini(_window.rows(), _window.visible())))
 	_actions.position = Vector2(EDGE, _list.position.y + _list.size.y + ACTIONS_GAP)
 	queue_redraw()
 
@@ -523,7 +534,7 @@ func _on_place_act_done(player: int, _place_id: StringName, row: StringName, why
 	var name_now: String = String(row).capitalize()
 	var at: int = _find(row)
 	if at >= 0:
-		name_now = _rows_of(_place)[at].view(_meta if _meta != null else RunMeta.new()).title
+		name_now = _offered[at].view(_meta if _meta != null else RunMeta.new()).title
 	_say(DONE_TEXT % name_now, false)
 
 
@@ -536,19 +547,23 @@ func _on_run_ended(_victory: bool) -> void:
 	_forget()
 
 
+## Forget the rows it remembers; open, it forgets as it closes too.
 func _forget() -> void:
 	_remembered.clear()
 	_window.forget()
+	_forgotten = _open
 
 
 func _on_closed(player: int) -> void:
 	if player != index or not _open:
 		return
 	_open = false
-	var offered: Array[PlaceRow] = _rows_of(_place)
+	# The row focused on the list it was open on (`_offered`: the seat may stand at another place now).
 	var at: int = _window.focus()
-	if at >= 0 and at < offered.size():
-		_remembered[_offered_at] = offered[at].row_id()
+	if _forgotten:
+		_forgotten = false
+	elif at >= 0 and at < _offered.size():
+		_remembered[_offered_at] = _offered[at].row_id()
 	_cursor.queue_redraw()
 
 
@@ -556,7 +571,7 @@ func _on_activated(player: int, control: Control) -> void:
 	if player != index or not _open or _pending or control != _list:
 		return
 	var at: int = _window.focus()
-	var offered: Array[PlaceRow] = _rows_of(_place)
+	var offered: Array[PlaceRow] = _offered
 	if at < 0 or at >= offered.size():
 		return
 	var view: RowView = offered[at].view(_meta if _meta != null else RunMeta.new())
@@ -568,7 +583,7 @@ func _on_activated(player: int, control: Control) -> void:
 	UiSounds.send(_events, UiSounds.CHOOSE)
 	if _events != null:
 		_pending = true
-		_events.place_act_requested.emit(index, _place, view.id, 0)
+		_events.place_act_requested.emit(index, _offered_at, view.id, 0)
 
 
 func _on_cancelled(player: int) -> void:

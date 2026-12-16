@@ -47,7 +47,7 @@ var unlocks: RunUnlocks = RunUnlocks.new()
 var meta: RunMeta = RunMeta.everything()
 
 ## Not state: worked out from `meta` (meta progression MP3b; core/sim/README.md, "Snapshots").
-const DERIVED: Array[StringName] = [&"meta_ruling", &"meta_content"]
+const DERIVED: Array[StringName] = [&"meta_ruling", &"meta_content", &"content_pool"]
 
 ## What the run's meta rules for it (core/base/meta_ruling.gd, `MetaEffects.of`): every effect it
 ## holds, in its section. Made from `meta` at the run's start (`rule_meta`, by `Tick.begin_run`) and
@@ -57,6 +57,11 @@ var meta_ruling: MetaRuling = MetaRuling.new()
 ## Where `rule_meta` finds the content `meta` names (the registry, set by the Tick; null: none, an
 ## empty ruling).
 var meta_content: Object = null
+## What may enter the run (core/base/content_pool.gd, meta progression MP4): its cards, relics and
+## sigils, those `meta` has unlocked. Made from `meta` and `meta_content` with the ruling (`rule_meta`)
+## and again after a restore, never stored beside it; every roll site reads its pools from it through
+## `pool_of`. Null until made.
+var content_pool: ContentPool = null
 ## Ticks the whole simulation still stands still (online-ready N4: the game-wide stop of a downed
 ## wizard or a boss's death, `hold`). Nothing steps then but the input frames; the drawing runs on.
 var hold_left: int = 0
@@ -108,12 +113,25 @@ static func found(node: Node) -> Sim:
 	return _still
 
 
-## `meta_ruling` worked out anew from `meta` and `meta_content` (`MetaEffects.of`).
+## `content_pool` and `meta_ruling` worked out anew from `meta` and `meta_content` (`ContentPool.of`,
+## `MetaEffects.of`).
 func rule_meta() -> void:
-	meta_ruling = MetaEffects.of(meta, meta_content)
+	content_pool = ContentPool.of(meta_content, meta) if meta_content != null else null
+	meta_ruling = MetaEffects.of(meta, content_pool)
 
 
-## After a restore: the ruling follows the restored meta.
+## The run's pool of `content` (the registry a roll site holds): `content_pool` when it was made from
+## it, as in the game, where the Tick makes it at the run's start; else made now from `meta` and kept
+## (a test's sim, or its own registry); for no content, an empty pool. The one way a roll site reaches its cards, relics and sigils.
+func pool_of(content: Object) -> ContentPool:
+	if content == null:
+		return ContentPool.new()
+	if content_pool == null or content_pool.source != content:
+		content_pool = ContentPool.of(content, meta)
+	return content_pool
+
+
+## After a restore: the pool and the ruling follow the restored meta.
 func rebuild_derived() -> void:
 	rule_meta()
 

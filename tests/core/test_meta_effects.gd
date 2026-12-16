@@ -14,13 +14,21 @@ const TickScript := preload("res://core/sim/tick.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 
-## A stand-in for the registry: the hub entries by id.
+## A stand-in for the registry: the hub entries by id, and no other content.
 class Content:
 	extends RefCounted
 	var entries: Dictionary = {}
 
 	func get_resource(folder: StringName, id: StringName) -> Resource:
-		return entries.get(id, null) as Resource if folder == MetaEffects.ENTRY_FOLDER else null
+		return entries.get(id, null) as Resource if folder == ContentPool.ENTRY_FOLDER else null
+
+	func get_all(_folder: StringName) -> Array[Resource]:
+		return []
+
+
+## The ruling of `meta` with its entries found in `content` (through the run's pool, as the sim makes it).
+func _ruled(meta: RunMeta, content: Object) -> MetaRuling:
+	return MetaEffects.of(meta, ContentPool.of(content, meta) if content != null else null)
 
 
 func _stat(stat: StringName, amount: float, how: StatChange.How = StatChange.How.ADD) -> StatEffect:
@@ -53,7 +61,7 @@ func test_each_effect_writes_its_section_once_a_rank() -> void:
 	meta.set_rank(&"purse", 2)
 	meta.set_rank(&"choices", 1)
 	meta.set_rank(&"gone", 1)
-	var ruling: MetaRuling = MetaEffects.of(meta, content)
+	var ruling: MetaRuling = _ruled(meta, content)
 	var stats: Array[StatChange] = StatsSection.changes_of(ruling)
 	# The entries in id order (`RunMeta.built`), each effect once a rank.
 	check_equal(stats.size(), 3, "one stats section for both entries: a change a rank")
@@ -65,19 +73,19 @@ func test_each_effect_writes_its_section_once_a_rank() -> void:
 	check(ruling.section(&"wizard") == null, "a kind no effect wrote has no section")
 	(content.entries[&"choices"] as MetaEntry).ranks = 1
 	meta.set_rank(&"choices", 4)
-	check_equal(RunStats.whole_of(&"reward_choices", StatsSection.changes_of(MetaEffects.of(meta, content))), 4, "a rank past the entry's ranks (an old save's) counts as its last")
+	check_equal(RunStats.whole_of(&"reward_choices", StatsSection.changes_of(_ruled(meta, content))), 4, "a rank past the entry's ranks (an old save's) counts as its last")
 
 
 func test_nothing_rules_nothing() -> void:
 	var content := Content.new()
 	content.entries[&"purse"] = _entry(&"purse", [_stat(&"start_coins", 15.0)] as Array[MetaEffect])
-	check(MetaEffects.of(RunMeta.everything(), content).is_empty(), "a meta of nothing built (the tests' and bots') rules nothing")
-	check(MetaEffects.of(null, content).is_empty(), "nor no meta")
+	check(_ruled(RunMeta.everything(), content).is_empty(), "a meta of nothing built (the tests' and bots') rules nothing")
+	check(_ruled(null, content).is_empty(), "nor no meta")
 	var meta := RunMeta.new()
 	meta.set_rank(&"purse", 1)
-	check(MetaEffects.of(meta, null).is_empty(), "nor no content")
+	check(_ruled(meta, null).is_empty(), "nor no content")
 	check(StatsSection.changes_of(null).is_empty() and RulesSection.of(null).changes.is_empty(), "a reader of no ruling reads nothing")
-	check_equal(MetaEffects.ENTRY_FOLDER, RegistryScript.META_FOLDER, "the entries are looked up in the registry's meta folder")
+	check_equal(ContentPool.ENTRY_FOLDER, RegistryScript.META_FOLDER, "the entries are looked up in the registry's meta folder")
 	var ruling := MetaRuling.new()
 	MetaEffects.apply_all([MetaEffect.new()] as Array[MetaEffect], 3, ruling)
 	check(ruling.is_empty(), "the abstract effect makes no section and writes nothing")

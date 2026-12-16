@@ -169,7 +169,7 @@ const ELEMENT_ALTAR: String = "%s altar"
 const MERGER_REACH: float = 20.0
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_cards_found"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -257,8 +257,6 @@ var _said_more: Array[Array] = [[], [], [], []]
 ## By seat: what it may merge at the stone in reach as last said (`_pairs_key`), so it is said again as
 ## that changes. Not state: what was said here.
 var _said_pairs: Array[Array] = [[], [], [], []]
-## The cards a reward may give (`_cards`), gathered once from the registry. Not state: content.
-var _cards_found: RewardCards = null
 ## Scratch: each seat's standing body's place this tick, a bit a seat with one (`_find_takers`).
 var _taker_at: PackedVector2Array = PackedVector2Array()
 var _takers: int = 0
@@ -543,7 +541,7 @@ func _on_room_rewards_due(room: int, table: StringName, spots: PackedVector2Arra
 func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> void:
 	if actors == null:
 		return
-	var table: RewardTable = registry.get_resource(TABLES, table_id) as RewardTable if registry != null else null
+	var table: RewardTable = _table(table_id)
 	if table == null:
 		push_warning("Rewards: no reward table '%s' (content/rewards), so a clear rewards nobody." % table_id)
 		return
@@ -629,7 +627,7 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	if row == null:
 		return
 	var body: Actor = _wizard_of(player)
-	var table: RewardTable = registry.get_resource(TABLES, row.table) as RewardTable if registry != null and row.table != &"" else null
+	var table: RewardTable = _table(row.table) if row.table != &"" else null
 	var held: int = body.inventory.count_of(COIN_BAG, RerollBase.REWARD) if body != null and body.inventory != null else 0
 	if held <= 0 or table == null:
 		_refuse_reroll(player, offer)
@@ -1032,12 +1030,7 @@ func _ward_lean(seats: int) -> Dictionary[StringName, float]:
 	if bits == 0 or registry == null:
 		var none: Dictionary[StringName, float] = {}
 		return none
-	var relics: Array[RelicBase] = []
-	for folder: StringName in ItemKinds.content_of(ItemKinds.RELIC):
-		for found: Resource in registry.get_all(folder):
-			if found is RelicBase:
-				relics.append(found as RelicBase)
-	return LootLean.ward_lean(relics, bits)
+	return LootLean.ward_lean(_pool().relics(), bits)
 
 
 ## Every card the party's wizards hold now (one entry a copy): each seat's wizard's staffs' cards and
@@ -1218,15 +1211,16 @@ func _effects_of(seat: int) -> RelicEffects:
 	return body.inventory.relic_effects()
 
 
-## The cards a reward may give (every card the registry has, in id order), with each one's kind
-## and complexity.
+## The cards a reward may give (the run's, `ContentPool.cards`: every card its meta unlocked, in the
+## registry's order), with each one's kind and complexity.
 func _cards() -> RewardCards:
-	if registry == null:
-		return RewardCards.new()
-	if _cards_found == null:
-		# Content never changes in a run: gathered once (an altar's hint asks every tick).
-		_cards_found = RewardCards.gather(registry.get_all(ItemKinds.content_of(ItemKinds.CARD)[0]))
-	return _cards_found
+	return _pool().cards()
+
+
+## What may enter the run (core/base/content_pool.gd, meta progression MP4): the one place Rewards
+## reaches its cards, relics, sigils and tables' lines, never the registry's lists.
+func _pool() -> ContentPool:
+	return _sim().pool_of(registry)
 
 
 ## The first seat (in order) whose driven wizard, standing, reaches `at` with its feet (as
@@ -1288,9 +1282,10 @@ func _stock_shelf(room: int, table_id: StringName, spots: PackedVector2Array, bo
 	_say_sign(altars.sign_numbers.size() - 1, true)
 
 
-## The shelf table `id` (content/rewards), or null.
+## The reward table `id` (content/rewards) as the run's pool leaves it (`ContentPool.table`: a line
+## naming a locked item left out), or null.
 func _table(id: StringName) -> RewardTable:
-	return registry.get_resource(TABLES, id) as RewardTable if registry != null else null
+	return _pool().table(registry.get_resource(TABLES, id) as RewardTable) if registry != null else null
 
 
 ## The build lean an altar's cards are picked by (`LootLean.weigh`, by the cards' index): what the party

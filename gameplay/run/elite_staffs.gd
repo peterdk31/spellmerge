@@ -50,23 +50,24 @@ static func tier_weights(depth: int) -> PackedFloat64Array:
 
 ## The staffs of one elite of room `room` at `depth`, as plain values (`StaffRow`s), the first rolled as
 ## the `counter`th elite staff of the run (the next ones counting on); `rules` the roll tiers' rules by
-## id (`content/staff_rolls`), `cards` every card. Empty when no tier's rules are there.
-static func rows_of(rules: Dictionary, cards: RewardCards, sim: Sim, room: int, depth: int, counter: int) -> Array:
+## id (`content/staff_rolls`), `cards` the run's cards and `pool` what may enter the run (its rolled card
+## and sigil, `StaffRoll.roll`; null: any). Empty when no tier's rules are there.
+static func rows_of(rules: Dictionary, cards: RewardCards, sim: Sim, room: int, depth: int, counter: int, pool: ContentPool = null) -> Array:
 	var out: Array = []
 	for at in count_at(depth):
-		var stack: ItemStack = roll(rules, cards, sim, room, depth, counter + at)
+		var stack: ItemStack = roll(rules, cards, sim, room, depth, counter + at, pool)
 		if stack != null:
 			out.append(StaffRow.of(stack))
 	return out
 
 
 ## One elite staff, the `counter`th of the run, as `rows_of` says; null when its tier has no rules.
-static func roll(rules: Dictionary, cards: RewardCards, sim: Sim, room: int, depth: int, counter: int) -> ItemStack:
+static func roll(rules: Dictionary, cards: RewardCards, sim: Sim, room: int, depth: int, counter: int, pool: ContentPool = null) -> ItemStack:
 	var tier: int = LootRules.tier_of(tier_weights(depth), sim.chance(TIER_PURPOSE, room, counter))
 	var tier_rules := rules.get(TIER_RULES[tier]) as StaffRollRules
 	if tier_rules == null:
 		return null
-	var stack: ItemStack = StaffRoll.roll(tier_rules, StaffRoll.dice_of(sim, PURPOSE, room, counter))
+	var stack: ItemStack = StaffRoll.roll(tier_rules, StaffRoll.dice_of(sim, PURPOSE, room, counter), pool)
 	if stack == null:
 		return null
 	stack.cards = stack.fit(build(cards, mini(BUILD_CARDS[tier], stack.slots()), sim, room, counter))

@@ -515,28 +515,25 @@ func hand_levels() -> Array:
 # --- Bags -------------------------------------------------------------------------------
 
 ## The dev bag (the hub's, and a wizard's given none): DEV_COPIES of every card
-## `content_registry` finds in the card kind's content folders, card id to copies, in the registry's order.
+## `content_registry` finds in the card kind's content folders, card id to copies, in the registry's
+## order (`ContentPool.whole`: whatever a save has locked, as the cheat code gives).
 static func dev_cards(content_registry: Node) -> Dictionary:
 	var out: Dictionary = {}
 	if content_registry == null:
 		return out
-	for folder: StringName in ItemKinds.content_of(ItemKinds.CARD):
-		for id: StringName in content_registry.call(&"get_ids", folder):
-			if ItemKinds.is_content(ItemKinds.CARD, content_registry.call(&"get_resource", folder, id) as Resource):
-				out[id] = DEV_COPIES
+	for id: StringName in ContentPool.whole(content_registry).cards().ids:
+		out[id] = DEV_COPIES
 	return out
 
 
-## Every relic of `content_registry` (the relics folder's ids, in its order): what the hub's cheat code
-## gives (run loop RL7a, `give_relics`).
+## Every relic of `content_registry` (the relics folder's ids, in its order, `ContentPool.whole`): what
+## the hub's cheat code gives (run loop RL7a, `give_relics`).
 static func dev_relics(content_registry: Node) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if content_registry == null:
 		return out
-	for folder: StringName in ItemKinds.content_of(ItemKinds.RELIC):
-		for id: StringName in content_registry.call(&"get_ids", folder):
-			if ItemKinds.is_content(ItemKinds.RELIC, content_registry.call(&"get_resource", folder, id) as Resource):
-				out.append(id)
+	for relic: RelicBase in ContentPool.whole(content_registry).relics():
+		out.append(relic.id)
 	return out
 
 

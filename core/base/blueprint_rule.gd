@@ -8,7 +8,8 @@ extends Resource
 ## blueprint table for `cost` Runedust (0: its tier's price, worked out where the run's pool is built,
 ## from `MetaRules`). With a `deed`, it is unlocked free once that deed is done. The leaf names no
 ## other meta type: the deed is an id, checked by the registry's meta validator
-## (`Registry.validate_meta`, `MetaValidator`).
+## (`Registry.validate_meta`, `MetaValidator`). Whether a run's meta has unlocked the item is the run's
+## pool's to say (`ContentPool.is_unlocked`, meta progression MP4), never a roll site's.
 
 ## Its price in Runedust at the blueprint table; 0: its tier's price.
 @export var cost: int = 0

@@ -9,19 +9,15 @@ extends RefCounted
 ## (`MetaEntry.effects`, in order) applied with the rank built, at most the entry's `ranks`. A built id that is no entry (a
 ## blueprint built) holds none. Pacts and perks join with their own steps.
 
-## The registry's folder of the hub entries (`Registry.META_FOLDER`).
-const ENTRY_FOLDER: StringName = &"meta"
-
-
-## The ruling of `meta`, whose ids are looked up in `content` (the registry, or anything that
-## answers `get_resource(folder, id)`; null: none). Empty for no meta or no content.
-static func of(meta: RunMeta, content: Object) -> MetaRuling:
+## The ruling of `meta`, whose built ids are looked up in `pool` (the run's `ContentPool`, made from
+## the same meta: `ContentPool.entry`; null: none). Empty for no meta or no pool.
+static func of(meta: RunMeta, pool: ContentPool) -> MetaRuling:
 	var ruling := MetaRuling.new()
-	if meta == null or content == null:
+	if meta == null or pool == null:
 		return ruling
 	var built: Dictionary[StringName, int] = meta.built()
 	for id: StringName in built:
-		var entry: MetaEntry = content.call(&"get_resource", ENTRY_FOLDER, id) as MetaEntry
+		var entry: MetaEntry = pool.entry(id)
 		if entry == null:
 			continue
 		# Never past the entry's ranks (an old save's, built before the content was cut).

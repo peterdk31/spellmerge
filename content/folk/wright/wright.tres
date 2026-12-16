@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FolkBase" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/base/folk_base.gd" id="1_folk"]
+[ext_resource type="Texture2D" path="res://content/folk/wright/look@2x.png" id="2_look"]
+
+[resource]
+script = ExtResource("1_folk")
+id = &"wright"
+shown_name = "the Wright"
+order = 0
+islet = &"wright_islet"
+place = &"blueprint_table"
+cage_kinds = Array[StringName]([&"boss"])
+first_biome = true
+look = ExtResource("2_look")
+frames = 4
+fps = 4.0
+frame_size = Vector2i(64, 96)
+rescued = Array[String](["Out! Out at last. Mind the splinters.", "I build things. Bring me plans and I'll build yours."])
+waiting = Array[String](["Wake my rune and I'll come over. My tools miss me."])
+at_place = Array[String](["A table, a plane, a plan. Bring me what you find."])

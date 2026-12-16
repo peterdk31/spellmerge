@@ -160,6 +160,8 @@ const RuneLooksScript := preload("res://gameplay/feel/rune_looks.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const HubDarkScript := preload("res://gameplay/feel/hub_dark.gd")
 const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
+const HubFolkScript := preload("res://gameplay/feel/hub_folk.gd")
+const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
@@ -425,6 +427,10 @@ var registry: RegistryScript = null:
 			_spectacle.registry = value
 		if _islet_rise != null:
 			_islet_rise.setup(_hub_dark.field(), value)
+		if _hub_folk != null:
+			_hub_folk.setup(value)
+		if _folk_beams != null:
+			_folk_beams.setup(value, _play)
 		if _numbers != null:
 			_numbers.registry = value
 		if _intro_sound != null:
@@ -611,6 +617,10 @@ var _rise_motes: Callable = Callable()
 var _hub_dark: HubDarkScript = null
 ## The hub's islets, their rise and their bridges of runes (meta progression MP7, `islet_rise.gd`).
 var _islet_rise: IsletRiseScript = null
+## The hub's folk at the coast, walking and at their places, and a folk freed rising in its beam (meta
+## progression MP8: `hub_folk.gd`, `folk_beams.gd`).
+var _hub_folk: HubFolkScript = null
+var _folk_beams: FolkBeamsScript = null
 ## Feel's parts and measure named to the developer's view (`feel_dev_parts.gd`; the performance
 ## overlay's switches), made in `_ready`.
 var _dev_parts: FeelDevPartsScript = null
@@ -1353,7 +1363,18 @@ func _ready() -> void:
 	_islet_rise.name = "IsletRise"
 	add_child(_islet_rise)
 	_islet_rise.setup(_hub_dark.field(), registry)
+	_islet_rise.set_sound(_play)
 	_islet_rise.bind(events)
+	_hub_folk = HubFolkScript.new()
+	_hub_folk.name = "HubFolk"
+	add_child(_hub_folk)
+	_hub_folk.setup(registry)
+	_hub_folk.bind(events)
+	_folk_beams = FolkBeamsScript.new()
+	_folk_beams.name = "FolkBeams"
+	add_child(_folk_beams)
+	_folk_beams.setup(registry, _play)
+	_folk_beams.bind(events)
 	_job_cues.add_cue_part(&"flash", _job_flashes._play_flash, _job_flashes._prepare_flash)
 	_job_cues.add_cue_part(&"lane", _job_casts._play_lane)
 	_job_cues.add_cue_part(&"spiral", _job_casts._play_spiral)
@@ -1983,6 +2004,15 @@ func void_tiles() -> VoidTilesScript:
 ## The hub's islets drawn (meta progression MP7; for tests and the screenshots).
 func islet_rise() -> IsletRiseScript:
 	return _islet_rise
+
+
+## The hub's folk drawn, and the beams of folk freed (meta progression MP8; for tests and the screenshots).
+func hub_folk() -> HubFolkScript:
+	return _hub_folk
+
+
+func folk_beams() -> FolkBeamsScript:
+	return _folk_beams
 
 
 ## The hub's dark (hub awakening HA5; for tests and the screenshots, which turn it on: `enabled`).

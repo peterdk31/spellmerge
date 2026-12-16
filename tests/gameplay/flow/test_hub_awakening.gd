@@ -191,6 +191,36 @@ func test_ring_3_reaches_the_islands_farthest_floor() -> void:
 	check(reach > farthest + 8.0, "ring 3's reach %.0f covers the farthest floor %.0f" % [reach, farthest])
 
 
+## Ring 3's reach covers every islet's farthest floor from the Runekeeper too (meta progression MP8,
+## the orchestrator's decision of 2026-12-16: the gameplay pulse reaches the islets raised, so props on
+## them answer it as the main island's do): its reach is widened over the farthest islet the registry
+## has, raised or not, so an islet raised later is reached with no change.
+func test_ring_3_reaches_every_islets_farthest_floor() -> void:
+	var held: StaffCards = KEEPER.staffs[2]
+	var compiled: CompiledStaff = root.get_node("Spells").call("compile_staff", held.cards, held.staff, KEEPER.stats.spell_scale) as CompiledStaff
+	var spell: CompiledSpell = compiled.nodes[0]
+	var reach: float = spell.speed * spell.lifetime
+	var places: RoomPlaces = _room().places()
+	var keeper: Vector2 = Vector2.INF
+	for i in places.of_kind(PropBase):
+		if (places.placed[i] as PropBase).id == &"runekeeper":
+			keeper = places.placed_at[i]
+	var islets := HubIslets.new()
+	islets.begin(places, root.get_node("Registry"))
+	check(not islets.islets().is_empty(), "the islets are found")
+	var farthest: float = 0.0
+	for data: IsletBase in islets.islets():
+		var origin: Vector2 = islets.origin_of(data)
+		for rect: Rect2 in data.floor_rects():
+			for corner: Vector2 in [rect.position, rect.end, Vector2(rect.position.x, rect.end.y), Vector2(rect.end.x, rect.position.y)]:
+				farthest = maxf(farthest, keeper.distance_to(origin + corner))
+	check(reach > farthest + 8.0, "ring 3's reach %.0f covers the farthest islet floor %.0f" % [reach, farthest])
+	# Ring 4 (fire) goes as far.
+	var fire: StaffCards = KEEPER.staffs[3]
+	var compiled_fire: CompiledStaff = root.get_node("Spells").call("compile_staff", fire.cards, fire.staff, KEEPER.stats.spell_scale) as CompiledStaff
+	check_equal(compiled_fire.nodes[0].speed * compiled_fire.nodes[0].lifetime, reach, "ring 4 as far as ring 3")
+
+
 ## A landing after a run is a new awakening: the Runekeeper asleep, the circle asleep and the fire pit
 ## unlit again (each prop's first state as the hub stands them).
 func test_a_landing_after_a_run_starts_at_level_0_again() -> void:

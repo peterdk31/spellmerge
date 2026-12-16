@@ -1,0 +1,102 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 2.8,
+	"vary": {
+		"pitch": 0.01,
+		"time": 0.02,
+		"seed": 811
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 90,
+				"to": 420,
+				"curve": "exp",
+				"q": 0.8
+			},
+			"length": 2.2,
+			"amp": {
+				"shape": "swell",
+				"power": 1.4,
+				"attack": 0.05
+			},
+			"gain": -10
+		},
+		{
+			"source": "sine",
+			"pitch": 65.41,
+			"length": 2.6,
+			"amp": {
+				"shape": "arch",
+				"power": 1.2,
+				"attack": 0.2
+			},
+			"gain": -9
+		},
+		{
+			"source": "partials",
+			"pitch": 130.81,
+			"length": 2.6,
+			"partials": [
+				{
+					"ratio": 1,
+					"gain": 0,
+					"decay": 2.4
+				},
+				{
+					"ratio": 1.5,
+					"gain": -3,
+					"decay": 2.2
+				},
+				{
+					"ratio": 2,
+					"gain": -5,
+					"decay": 2.0
+				},
+				{
+					"ratio": 2.52,
+					"gain": -8,
+					"decay": 1.8
+				}
+			],
+			"amp": {
+				"shape": "swell",
+				"power": 1.2,
+				"attack": 0.3
+			},
+			"gain": -9
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 523.25,
+			"start": 1.9,
+			"length": 0.8,
+			"gain": -14
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 659.25,
+			"start": 2.05,
+			"length": 0.7,
+			"gain": -15
+		},
+		{
+			"patch": "glass_pluck",
+			"pitch": 783.99,
+			"start": 2.2,
+			"length": 0.6,
+			"gain": -16
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.4,
+			"size": 1.4
+		}
+	},
+	"notes": "An islet raised out of the void at the hub's coast (meta progression MP7, played from MP8: the orchestrator's decision of 2026-12-16): a held C major chord (C, G, C, E over a deep C) swelling under a low rush of stone climbing out of the dark for about two seconds, then three soft glass notes (C, E, G) as the bridge's glyphs light. Under 3 s with its tail (2.8 s and a room of 1.4), the big family's level."
+}

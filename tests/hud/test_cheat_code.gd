@@ -11,6 +11,8 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 var _bus: EventsScript
 var _input: InputManagerScript
 var _code: CheatCode
+## Seats whose developer menu is "open" for the pad code.
+var _open_seats: Array[int] = [0, 1, 2, 3]
 ## Every `all_cards_requested` sent: its seat.
 var _sent: Array[int] = []
 
@@ -22,6 +24,8 @@ func before_each() -> void:
 	_input.events = _bus
 	_code = own(CheatCode.new()) as CheatCode
 	_code.bind(_bus, _input)
+	_open_seats = [0, 1, 2, 3]
+	_code.pad_allowed = func(seat: int) -> bool: return _open_seats.has(seat)
 	_bus.all_cards_requested.connect(func(seat: int) -> void: _sent.append(seat))
 
 
@@ -143,3 +147,39 @@ func test_button_presses_reach_it() -> void:
 		up.button_index = button
 		_code._input(up)
 	check_equal(_sent, [1] as Array[int], "pressed buttons count; their releases do not")
+
+
+func test_the_pads_code_counts_only_inside_the_developer_menu() -> void:
+	_input.join_as(0, 0)
+	_open_seats = []
+	_press(0, CheatCode.PAD_CODE)
+	check(_sent.is_empty(), "with no developer menu open the pad's code does nothing")
+	_open_seats = [0]
+	_press(0, CheatCode.PAD_CODE)
+	check_equal(_sent, [0] as Array[int], "with the seat's menu open it works")
+
+
+func test_closing_the_menu_starts_the_pads_code_over() -> void:
+	_input.join_as(0, 0)
+	var code: Array = CheatCode.PAD_CODE.duplicate()
+	_press(0, code.slice(0, 5))
+	_open_seats = []
+	_press(0, [code[5]])
+	_open_seats = [0]
+	_press(0, code.slice(6))
+	check(_sent.is_empty(), "a code half typed in a menu that closed is not finished outside it")
+
+
+func test_another_seats_menu_does_not_let_a_pad_type_the_code() -> void:
+	_input.join_as(0, 0)
+	_input.join_as(1, 1)
+	_open_seats = [1]
+	_press(0, CheatCode.PAD_CODE)
+	check(_sent.is_empty(), "seat 0's pad needs seat 0's own menu")
+
+
+func test_the_keyboards_word_works_without_a_menu() -> void:
+	_input.join(InputManagerScript.KEYBOARD)
+	_open_seats = []
+	_type(CheatCode.CODE)
+	check_equal(_sent, [0] as Array[int], "the word typed in the hub still works")

@@ -25,6 +25,8 @@ extends CanvasLayer
 ## View only: nothing it switches is the simulation's (core/display/dev_view.gd), and it reads the
 ## engine's monitors and a clock of its own.
 
+## The group it is in: the developer menu's Tools tab finds it by this and switches it (`set_shown`).
+const GROUP: StringName = &"perf_overlay"
 const TOGGLE_KEY: Key = KEY_F3
 const BETWEEN_KEY: Key = KEY_F4
 const FrameGraph := preload("res://hud/menus/dev/frame_graph.gd")
@@ -78,6 +80,7 @@ var _numbers_text: String = ""
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if view == null:

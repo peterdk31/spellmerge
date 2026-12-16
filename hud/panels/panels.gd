@@ -101,6 +101,9 @@ extends CanvasLayer
 ##   (`stone_prompts.gd`, node Root/StonePrompts, made here, in the item hints' look). No line at the
 ##   top of the screen says so (the owner, 2026-12-03, hub awakening HA-N: the old "Everyone into the
 ##   circle" line was a developer's text).
+## - The circle's line (meta progression MP13, "Pacts"): while any pact is on (`pacts_changed`) and
+##   the stone stands, "Pacts: Thin Veil, Lean Purse" in a glass plate under the stone's top edge
+##   (`pact_line.gd`, node Root/PactLine, made here), fading in and out: stepping in is consent.
 ## - The boss's invitation (open-world OW12, decision 17): a seat offered to join a boss fight its
 ##   gate opened without it (`boss_join_offered`) is shown "<glyph> to join the boss" in its own view,
 ##   a bar draining to the seal under it (`boss_join_prompts.gd`, node Root/BossJoinPrompts, made
@@ -190,6 +193,7 @@ const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const PadLineScript := preload("res://hud/widgets/pad_line.gd")
 const ItemHintsScript := preload("res://hud/panels/item_hints.gd")
 const StonePromptsScript := preload("res://hud/panels/stone_prompts.gd")
+const PactLineScript := preload("res://hud/panels/pact_line.gd")
 const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
 ## How far under a seat's corner panel its boss's invitation prompt stands (Root's pixels).
 const UNDER_PANEL: float = 48.0
@@ -339,6 +343,8 @@ var _online_line: OnlineLineScript = null
 var _item_hints: ItemHintsScript = null
 ## The "<glyph> to begin" prompts over the hub's lit stone.
 var _stone_prompts: StonePromptsScript = null
+## The circle's line: the pacts on, at the hub's stone (MP13).
+var _pact_line: PactLineScript = null
 ## The boss's invitation prompts (open-world OW12, `boss_join_prompts.gd`, node Root/BossJoinPrompts).
 var _boss_join_prompts: BossJoinPromptsScript = null
 ## By seat, under its corner panel (`_under_panels`).
@@ -590,6 +596,12 @@ func _ready() -> void:
 	root_control.add_child(_stone_prompts)
 	root_control.move_child(_stone_prompts, _item_hints.get_index() + 1)
 	_stone_prompts.bind(events, input)
+	# The circle's line (MP13): the pacts on, under the stone's prompts.
+	_pact_line = PactLineScript.new()
+	_pact_line.name = "PactLine"
+	root_control.add_child(_pact_line)
+	root_control.move_child(_pact_line, _stone_prompts.get_index())
+	_pact_line.bind(events)
 	_boss_join_prompts = BossJoinPromptsScript.new()
 	_boss_join_prompts.name = "BossJoinPrompts"
 	root_control.add_child(_boss_join_prompts)
@@ -737,6 +749,7 @@ func step_hints(delta: float) -> void:
 	# While the screen is split (connected biomes CB6) each hint follows its player's own view.
 	_item_hints.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_pact_line.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels())
 	_speech.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	var picking: int = 0
@@ -787,6 +800,11 @@ func get_item_hints() -> ItemHintsScript:
 ## The run starter's prompts over the lit stone (for tests and screenshots).
 func get_stone_prompts() -> StonePromptsScript:
 	return _stone_prompts
+
+
+## The circle's line: the pacts on, at the hub's stone (for tests and screenshots).
+func get_pact_line() -> PactLineScript:
+	return _pact_line
 
 
 ## By seat, the point under its corner panel where its prompts stand (Root's pixels; the boss's

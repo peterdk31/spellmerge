@@ -1,7 +1,8 @@
 extends RefCounted
 ## One seat's menu stepper: turns that seat's left stick, d-pad and move keys into menu steps, one
 ## rule for every menu (the owner, 2026-12-16). UIFocus keeps one per seat and moves its focus by
-## it; a menu that steers by itself (the builder's marker, the map's flick) can keep its own.
+## it; a menu that steers by itself (the builder's marker, the map's flick) makes one of its own
+## (`MenuStepper.new()`, primed when the menu opens), never polling UIFocus's.
 ##
 ##     var step: Vector2i = stepper.poll(PlayerInput, player, delta)
 ##     if step != Vector2i.ZERO: ... stepper.is_repeat() says whether it was a held repeat
@@ -73,7 +74,7 @@ func poll(input: InputManagerScript, player: int, delta: float, axes: Vector2 = 
 		_held = Vector2i.ZERO
 		_stale = false
 		return tapped
-	if want != _held or (tapped == want and not _stale):
+	if want != _held or tapped == want:
 		# A new push, or the key let go and pressed again between two polls.
 		_held = want
 		_stale = false
@@ -85,9 +86,12 @@ func poll(input: InputManagerScript, player: int, delta: float, axes: Vector2 = 
 	_held_for += maxf(delta, 0.0)
 	if _held_for < _next_repeat:
 		return Vector2i.ZERO
-	# On the beat, not from this poll, so the frame rate does not stretch it; after a hitch the
-	# beat restarts from now rather than catching up.
-	_next_repeat = maxf(_next_repeat + (FAST_EVERY if _held_for >= FAST_AFTER else REPEAT_EVERY), _held_for)
+	# On the beat, not from this poll, so the frame rate does not stretch it; after a hitch (a beat
+	# already gone by) the beat restarts from now rather than catching up.
+	var every: float = FAST_EVERY if _held_for >= FAST_AFTER else REPEAT_EVERY
+	_next_repeat += every
+	if _next_repeat <= _held_for:
+		_next_repeat = _held_for + every
 	_repeat = true
 	return want
 

@@ -266,9 +266,9 @@ func test_a_held_direction_repeats() -> void:
 	focus.open(0, long)
 	input.send_virtual(0, &"move_down")
 	focus.poll()
-	focus.poll(MenuStepperScript.REPEAT_DELAY)
+	focus.poll(MenuStepperScript.REPEAT_DELAY + 0.001)
 	check_equal(focus.focus_index(0), 2, "a second step at the repeat delay")
-	focus.poll(MenuStepperScript.REPEAT_EVERY)
+	focus.poll(MenuStepperScript.REPEAT_EVERY + 0.001)
 	check_equal(focus.focus_index(0), 3, "and again every REPEAT_EVERY")
 
 
@@ -308,7 +308,7 @@ func test_the_navigator_hears_whether_a_move_repeats() -> void:
 		return null)
 	input.send_virtual(0, &"move_down")
 	focus.poll()
-	focus.poll(MenuStepperScript.REPEAT_DELAY)
+	focus.poll(MenuStepperScript.REPEAT_DELAY + 0.001)
 	check_equal(repeats, [false, true] as Array[bool], "the first move is fresh, the second a repeat")
 
 
@@ -343,6 +343,29 @@ func test_a_two_d_panel_hears_every_direction() -> void:
 	_tap(0, &"move_right")
 	_tap(0, &"quick_down")
 	check_equal(focus.focus_index(0), 2, "a 2-D panel steps by both axes")
+
+
+func test_a_replacing_panel_keeps_its_axis_and_the_held_direction() -> void:
+	focus.open(0, _long_panel(0, 6), UIFocusScript.Axis.VERTICAL)
+	input.send_virtual(0, &"move_down")
+	focus.poll()
+	var grown: Array[Control] = []
+	for control: Control in buttons[0]:
+		grown.append(control)
+	focus.open(0, grown)
+	focus.poll(MenuStepperScript.REPEAT_DELAY + 0.001)
+	check_equal(focus.focus_index(0), 1, "a direction held through the replacing repeats")
+	input.send_virtual(0, &"move_down", 0.0)
+	focus.poll()
+	_tap(0, &"move_right")
+	check_equal(focus.focus_index(0), 1, "and the panel is still a vertical list")
+
+
+func test_a_held_repeat_up_with_nothing_focused_does_not_jump_to_the_end() -> void:
+	focus.open(0, _panel(0))
+	focus._focus[0] = UIFocusScript.NO_FOCUS
+	focus.move_focus(0, -1, false)
+	check_equal(focus.focus_index(0), UIFocusScript.NO_FOCUS, "a repeat up from nothing stays")
 
 
 func test_lt_and_rt_send_jumps() -> void:

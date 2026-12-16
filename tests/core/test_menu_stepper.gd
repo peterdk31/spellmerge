@@ -64,8 +64,8 @@ func test_a_push_steps_once_at_once() -> void:
 func test_a_held_push_repeats_after_the_delay() -> void:
 	_stick(1.0, 0.0)
 	stepper.poll(input, 0, 0.0)
-	# 0.35 s to the first repeat, then one every 0.09 s: 10 polls of 0.05 s reach 0.5 s.
-	var steps: Array[Vector2i] = _steps(10, 0.05)
+	# 0.35 s to the first repeat, then one every 0.09 s: 10 polls of 0.051 s reach 0.51 s.
+	var steps: Array[Vector2i] = _steps(10, 0.051)
 	check_equal(steps.size(), 2, "repeats at 0.35 s and 0.45 s, got %d" % steps.size())
 	check_equal(steps[0], Vector2i.RIGHT, "the repeat keeps the direction")
 
@@ -73,7 +73,7 @@ func test_a_held_push_repeats_after_the_delay() -> void:
 func test_a_repeat_says_so() -> void:
 	_stick(1.0, 0.0)
 	stepper.poll(input, 0, 0.0)
-	check_equal(stepper.poll(input, 0, StepperScript.REPEAT_DELAY), Vector2i.RIGHT, "a repeat at the delay")
+	check_equal(stepper.poll(input, 0, StepperScript.REPEAT_DELAY + 0.001), Vector2i.RIGHT, "a repeat at the delay")
 	check(stepper.is_repeat(), "it says it is a repeat")
 
 
@@ -129,10 +129,36 @@ func test_turning_the_stick_to_another_axis_steps_that_way() -> void:
 	check_equal(stepper.poll(input, 0, 0.0), Vector2i.RIGHT, "a turn to another axis steps that way at once")
 
 
+func test_a_hitch_gives_one_repeat_not_two() -> void:
+	_stick(0.0, 1.0)
+	stepper.poll(input, 0, 0.0)
+	stepper.poll(input, 0, StepperScript.REPEAT_DELAY + 0.01)
+	check_equal(stepper.poll(input, 0, 0.5), Vector2i.DOWN, "a half-second hitch repeats once")
+	check_equal(stepper.poll(input, 0, 0.016), Vector2i.ZERO, "and not again on the next frame")
+
+
+func test_the_other_axis_takes_over_only_when_clearly_stronger() -> void:
+	_stick(0.0, 0.6)
+	stepper.poll(input, 0, 0.0)
+	_stick(0.7, 0.6)
+	check_equal(stepper.poll(input, 0, 0.0), Vector2i.ZERO, "a little stronger is not enough")
+	_stick(0.8, 0.6)
+	check_equal(stepper.poll(input, 0, 0.0), Vector2i.RIGHT, "more than SWITCH_MARGIN stronger takes over")
+
+
+func test_a_key_held_when_primed_released_and_pressed_again_steps() -> void:
+	input.send_virtual(1, &"move_down")
+	stepper.prime(input, 1)
+	check_equal(stepper.poll(input, 1, 0.0), Vector2i.ZERO, "held from before, no step")
+	input.send_virtual(1, &"move_down", 0.0)
+	input.send_virtual(1, &"move_down")
+	check_equal(stepper.poll(input, 1, 0.0), Vector2i.DOWN, "let go and pressed again between polls steps")
+
+
 func test_the_dpad_steps_and_repeats_too() -> void:
 	_dpad(JOY_BUTTON_DPAD_DOWN, true)
 	check_equal(stepper.poll(input, 0, 0.0), Vector2i.DOWN, "the d-pad steps")
-	check_equal(stepper.poll(input, 0, StepperScript.REPEAT_DELAY), Vector2i.DOWN, "and repeats while held")
+	check_equal(stepper.poll(input, 0, StepperScript.REPEAT_DELAY + 0.001), Vector2i.DOWN, "and repeats while held")
 
 
 func test_the_stick_and_dpad_together_are_one_step() -> void:

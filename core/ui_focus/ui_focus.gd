@@ -68,6 +68,8 @@ const PAGE_NEXT: StringName = &"page_next"
 ## LT and RT (Q or L, J): a long list's page of one screen back and on (`jumped`).
 const JUMP_PREV: StringName = &"staff_4"
 const JUMP_NEXT: StringName = &"staff_2"
+## `open`'s `axis` left out: BOTH for a new panel, the one it had for a replacing one.
+const KEEP_AXIS: int = -1
 ## The axes the stepper reads, by `Axis`.
 const AXES: Array[Vector2] = [MenuStepperScript.BOTH, MenuStepperScript.VERTICAL, MenuStepperScript.HORIZONTAL]
 ## Every button read while a panel is open (the directions are the stepper's; the d-pad never
@@ -160,8 +162,9 @@ func poll(delta: float = 0.0) -> void:
 ## for a bad index, no controls, or a player with no joined device (such a panel
 ## could never be driven or closed). Opening a panel that is already open
 ## replaces it: `closed` is sent for the old one, then `opened` for the new one; a direction held
-## through the replacing keeps stepping. `axis` says which directions the panel hears (`Axis`).
-func open(player: int, controls: Array[Control], axis: Axis = Axis.BOTH) -> bool:
+## through the replacing keeps stepping. `axis` says which directions the panel hears (`Axis`); left
+## out, a new panel hears every direction and a replacing one keeps the axis it had.
+func open(player: int, controls: Array[Control], axis: int = KEEP_AXIS) -> bool:
 	if not _valid(player) or controls.is_empty():
 		return false
 	if input == null or not input.is_joined(player):
@@ -177,7 +180,10 @@ func open(player: int, controls: Array[Control], axis: Axis = Axis.BOTH) -> bool
 	_controls[player].append_array(controls)
 	_open[player] = true
 	_focus[player] = NO_FOCUS
-	_axes[player] = AXES[axis]
+	if axis >= 0 and axis < AXES.size():
+		_axes[player] = AXES[axis]
+	elif not replacing:
+		_axes[player] = AXES[Axis.BOTH]
 	_prime(player, not replacing)
 	input.set_captured(player, true)
 	opened.emit(player)
@@ -223,8 +229,8 @@ func move_focus(player: int, step: int, wrap: bool = true) -> void:
 		return
 	var count: int = _controls[player].size()
 	var index: int = _focus[player]
-	if index == NO_FOCUS and step < 0:
-		index = count if not wrap else 0
+	if index == NO_FOCUS and step < 0 and wrap:
+		index = 0
 	for _attempt in count:
 		index += signi(step)
 		if index < 0 or index >= count:
@@ -241,11 +247,6 @@ func move_focus(player: int, step: int, wrap: bool = true) -> void:
 func is_repeating(player: int) -> bool:
 	return _valid(player) and _steppers[player].is_repeat()
 
-
-## `player`'s menu stepper (core/ui_focus/menu_stepper.gd): one rule for how a menu steps, for a
-## menu that steers by itself and wants it to move the same way.
-func stepper(player: int) -> MenuStepperScript:
-	return _steppers[player] if _valid(player) else null
 
 
 ## Give `player`'s open panel a navigator: `navigator.call(control, direction)` (the focused

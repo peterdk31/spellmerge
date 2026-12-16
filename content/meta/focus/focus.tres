@@ -8,13 +8,13 @@
 [sub_resource type="Resource" id="Resource_effect"]
 script = ExtResource("2_effect")
 stat = &"staff_regen"
-share_bp = 500
+share_bp = 1000
 
 [resource]
 script = ExtResource("1_script")
 id = &"focus"
 display_name = "Focus"
-description = "+5% mana back a second on every staff a rank, for every wizard."
+description = "+10% mana back a second on every staff a rank, for every wizard."
 icon = ExtResource("4_icon")
 place = &"tome"
 ranks = 3

@@ -8,13 +8,13 @@
 [sub_resource type="Resource" id="Resource_effect"]
 script = ExtResource("2_effect")
 stat = &"most_health"
-share_bp = 500
+share_bp = 1000
 
 [resource]
 script = ExtResource("1_script")
 id = &"vitality"
 display_name = "Vitality"
-description = "+5% most health a rank, for every wizard."
+description = "+10% most health a rank, for every wizard."
 icon = ExtResource("4_icon")
 place = &"tome"
 ranks = 3

@@ -150,7 +150,7 @@ def lob() -> list[Part]:
     return [
         box(1.0, 13.6, 15.0, 15.0, bevel=0.5, material="Stone", surface="speckle"),
         box(5.6, 6.6, 8.6, 13.6, bevel=0.5, material="Stone", surface="speckle"),
-        ring((13.2, 13.0), 2.6, 1.6, material="Spark", seam=False),
+        ring((12.6, 12.8), 2.4, 1.5, material="Spark", seam=False),
         poly(arc + inner, bevel=0.4, material="Spark", seam=False),
         ball(at(0.83), 2.3, 2.3, material="Bone", glint=True),
     ]

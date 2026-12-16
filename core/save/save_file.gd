@@ -5,7 +5,9 @@ extends RefCounted
 ## is made by `SaveSlots`, core/save/save_slots.gd). Progress only: flags (`has_flag`, `set_flag`:
 ## the intro seen, the unlocks a run's rule changes name, run generation RG6 `flags_among`) and the
 ## stats a slot's card shows (`record_run`, `runs`, `wins`, `best_rooms`, `best_place`, `played_at`,
-## `playtime`: `add_playtime`), each written at once. The settings are the machine's, shared by every save (`SettingsFile`).
+## `playtime`: `add_playtime`), each written at once; and the meta progression's `[meta]` section
+## (`meta`, `add_runedust`, `raise_meta_rank`, `add_meta_id`), whose format is `SaveMeta`'s
+## (core/save/save_meta.gd), written as changes, never a total. The settings are the machine's, shared by every save (`SettingsFile`).
 ## A missing or unreadable file is a new save.
 ##
 ## Out of the simulation: the stats and the playtime are written by the view (the HUD's save keeper,
@@ -65,9 +67,39 @@ func set_flag(key: StringName) -> bool:
 	return _write()
 
 
-## True when nothing was ever set: no flag and no run.
+## True when nothing was ever set: no flag, no run and no meta.
 func is_new() -> bool:
-	return not _config.has_section(SECTION) and runs() == 0
+	return not _config.has_section(SECTION) and runs() == 0 and SaveMeta.read(_config).is_empty()
+
+
+## The meta progression kept on this save, read from the file again (a copy; a save with no `[meta]`
+## section, one from before MP1, reads as a new one's: answer 8, no grant).
+func meta() -> SaveMeta:
+	_reload()
+	return SaveMeta.read(_config)
+
+
+## Add `amount` Runedust (a payment's minus, a pile taken's plus; never below 0), written at once.
+## Returns false if it could not be written.
+func add_runedust(amount: int) -> bool:
+	_reload()
+	SaveMeta.add_runedust(_config, amount)
+	return _write()
+
+
+## The hub entry `id` built to `rank` (never lowered), written at once. Returns false if it could not
+## be written or the rank was not one (`SaveMeta.raise_rank`).
+func raise_meta_rank(id: StringName, rank: int) -> bool:
+	_reload()
+	return SaveMeta.raise_rank(_config, id, rank) and _write()
+
+
+## `id` added to the meta's set `kind` (one of `SaveMeta.SETS`: a deed done, a blueprint found, a
+## folk rescued, an islet raised, a codex entry seen, a milestone reached), once, written at once.
+## Returns false if it could not be written or the kind was not one.
+func add_meta_id(kind: StringName, id: StringName) -> bool:
+	_reload()
+	return SaveMeta.add_id(_config, kind, id) and _write()
 
 
 ## How many runs ended on this save, and how many of them were won.

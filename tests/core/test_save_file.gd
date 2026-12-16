@@ -49,3 +49,17 @@ func test_a_path_outside_user_is_refused() -> void:
 	var save: SaveFile = SaveFile.new("res://not_here.cfg")
 	check_equal(save.path, "", "kept in memory only")
 	check(not save.set_flag(&"intro_seen"), "and its writes fail")
+
+
+func test_the_meta_and_the_rest_keep_each_others_writes() -> void:
+	var keeper: SaveFile = SaveFile.new(SAVE_PATH)
+	var run: SaveFile = SaveFile.new(SAVE_PATH)
+	check(keeper.add_runedust(12), "dust written")
+	check(run.set_flag(&"world_lower_vaults"), "a flag written")
+	check(keeper.add_meta_id(SaveMeta.ISLETS, &"scribe_islet"), "an islet written")
+	run.record_run("The Crypt", 2, false)
+	var again: SaveFile = SaveFile.new(SAVE_PATH)
+	check(again.has_flag(&"world_lower_vaults"), "the flag survives the meta")
+	check_equal(again.runs(), 1, "the run survives the meta")
+	check_equal(again.meta().runedust, 12, "the dust survives the flag and the run")
+	check(again.meta().has(SaveMeta.ISLETS, &"scribe_islet"), "the islet survives the run")

@@ -6,6 +6,8 @@ extends MetaEffect
 ## (`stat`, one of `WizardSection.STATS`: 500 is +5%) a rank built, written into the ruling's `wizard`
 ## section (`WizardSection`), shares of one stat added. Read by Player as it stands a seat's wizard.
 ## The tome's four entries (content/meta/vitality, might, focus, stride) are each one.
+## Raise-only for now (`share_bp` 1 or more): a pact that lowers a wizard's stat (the plan's "most
+## health × 0.75") needs a lowering path in `WizardBoosts` (a Health that shrinks) with it.
 
 ## The wizard's stat it raises (`WizardSection.STATS`).
 @export var stat: StringName = &""

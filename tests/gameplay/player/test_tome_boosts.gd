@@ -4,7 +4,9 @@ extends "res://tests/support/suite.gd"
 ## with its base stats raised (most health, power, walk, every staff's regen); a rank bought at the tome
 ## in the hub (the place command, Progression's purchase, `meta_built`) raises every wizard there at
 ## once, by that rank's share alone; the run from the circle stands its wizards with every rank the hub
-## held, once (never twice); and a staff's pool gets its mana back faster by the regen's share.
+## held, once (never twice); a seat joining the hub after a rank was bought there stands as raised as
+## the others (Flow's `tome_built`); a snapshot taken after a purchase and restored keeps the numbers,
+## never raising them again; and a staff's pool gets its mana back faster by the regen's share.
 # unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -176,5 +178,31 @@ func test_a_staff_s_pool_gets_its_mana_back_faster_by_the_regen_s_share() -> voi
 	wizard.caster.set_mana(hand, 0.0)
 	_tick(30)
 	var got: float = wizard.caster.mana_of(hand)
-	var plain: float = minf(staff.mana_regen * 30.0 * DT, staff.max_mana)
-	check(got > plain * 1.1 and absf(got - minf(plain * 1.15, staff.max_mana)) < 0.05, "half a second's mana × 1.15: %s, not %s" % [got, plain])
+	var raised: float = minf(staff.mana_regen * 1.15 * 30.0 * DT, staff.max_mana)
+	check(staff.mana_regen * 30.0 * DT < staff.max_mana, "half a second does not fill the pool (the test means something)")
+	check(absf(got - raised) < 0.01, "half a second's mana × 1.15: %s, not %s" % [got, raised])
+
+
+func test_a_seat_joining_after_a_rank_was_bought_stands_as_raised() -> void:
+	_land(_meta({&"vitality": 1}, 200))
+	_buy(0, &"vitality")
+	_buy(0, &"might")
+	check_equal(done.back(), [0, ""], "two ranks bought")
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick(2)
+	_check_raised(1, 1.10, 1.03, 1.0, 1.0, "a seat joining after")
+	_check_raised(0, 1.10, 1.03, 1.0, 1.0, "the seat that bought")
+
+
+func test_a_restore_after_a_purchase_keeps_the_numbers_once() -> void:
+	_land(_meta({}, 200))
+	_buy(0, &"vitality")
+	_buy(0, &"stride")
+	_check_raised(0, 1.05, 1.0, 1.03, 1.0, "bought")
+	var snapshot := Snapshot.take(tick.state_areas(), root)
+	_buy(0, &"vitality")
+	_check_raised(0, 1.10, 1.0, 1.03, 1.0, "bought again")
+	check(snapshot.restore(tick.state_areas(), root).is_empty(), "restored")
+	_tick(5)
+	_check_raised(0, 1.05, 1.0, 1.03, 1.0, "restored to before the second, never raised again")

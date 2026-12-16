@@ -85,7 +85,8 @@ extends ActorController
 ##   ruling's `wizard` section (`WizardSection.shares_of(Sim.meta_ruling)`: the run's meta, or in the hub
 ##   the hub's at its start), once (`wizard_shares`, state, is what was applied); in the hub a rank
 ##   built there (`meta_built`, Progression's, heard in the steps) raises it at once by that entry's own
-##   share (`WizardSection.shares_at`), so the hub shows what the run from the circle starts with.
+##   share (`WizardSection.shares_at`), so the hub shows what the run from the circle starts with; a
+##   wizard stood in the hub after a rank was built there has it from Flow (`hub_shares`).
 ## - **Possessed** (G9): when another actor's controller takes the actor it drives, it is set aside
 ##   (`set_aside`, `is_set_aside`) and drives nothing until `started` hands it an actor again; the
 ##   panel shows the wizard (its home body) meanwhile, and the time is drawn over the wizard
@@ -181,6 +182,9 @@ var _sent_sigils: int = -1
 var wizard_shares: Dictionary[StringName, int] = {}
 ## True once the boosts of the run's ruling were applied to its home body (once a body).
 var boosted: bool = false
+## The tome's shares built in the hub before its wizard stood there, by stat (set by Flow as it stands
+## it, `Flow.tome_built`): applied with the run's ruling's, which the hub's start's has not.
+var hub_shares: Dictionary[StringName, int] = {}
 var _sent_staff_max: PackedFloat32Array = PackedFloat32Array([-1.0, -1.0, -1.0, -1.0])
 ## True while a possession has set it aside (`set_aside`), until it drives again.
 var _aside: bool = false
@@ -423,7 +427,8 @@ func _bind_home(actor: Actor) -> void:
 		boosted = true
 		# The body's own sim (handed it as it entered play in the steps), else the one found in the tree.
 		var sim: Sim = actor.sim if actor.sim != null else Sim.found(self)
-		_boost_to(WizardSection.shares_of(sim.meta_ruling) if sim != null else ({} as Dictionary[StringName, int]))
+		var ruled: Dictionary[StringName, int] = WizardSection.shares_of(sim.meta_ruling) if sim != null else ({} as Dictionary[StringName, int])
+		_boost_to(WizardBoosts.added(ruled, hub_shares))
 	var bus: EventsScript = actor.events
 	if bus != null:
 		# A tome rank built in the hub (Progression's, in the steps): raised at once.
@@ -453,6 +458,7 @@ func _boost_to(shares: Dictionary[StringName, int]) -> void:
 ## its home body's stats raised by that rank's own share of the entry's wizard effects (none for an
 ## entry with none), never by the hub's whole meta, which the Player does not hold.
 func _on_meta_built(entry_id: StringName, rank: int) -> void:
+	# Only the hub's place command builds a rank (Progression refuses it in a run).
 	if _home == null or not is_instance_valid(_home) or registry == null:
 		return
 	var entry := registry.get_resource(ContentPool.ENTRY_FOLDER, entry_id) as MetaEntry

@@ -308,6 +308,18 @@ func test_it_steps_by_its_own_menu_stepper() -> void:
 	full.close(0)
 
 
+## Start in the same poll as the teleport's A opens no pause menu: the A was the map's (the review of
+## 2026-12-16; the pause menu opens only where the seat may open a menu, `_may_open_menu`).
+func test_start_with_a_teleport_opens_no_pause_menu() -> void:
+	_open_full()
+	_hud.poll(POLL)
+	_tap(&"take")
+	_tap(&"pause")
+	_hud.poll(POLL)
+	check(not _hud.get_map_full().is_open(0), "the teleport closes the map")
+	check(not _hud.get_pause_menu().is_open(), "and Start in that poll opens nothing")
+
+
 ## Regression (the pad routing pass, 2026-12-16): two d-pad arms pressed in one poll stepped by the last
 ## arm in the loop, which disagreed with `arm_of`; the stepper reads one way, the dominant.
 func test_two_arms_at_once_step_one_way() -> void:

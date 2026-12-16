@@ -760,10 +760,10 @@ func step_hints(delta: float) -> void:
 	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	for player in PLAYER_COUNT:
 		# A that does something lying nowhere in the world is said under the seat's panel.
-		var owner: Take = take_owner(player) if not menus[player] else Take.NONE
-		if owner == Take.AWAY:
+		var does: Take = take_owner(player) if not menus[player] else Take.NONE
+		if does == Take.AWAY:
 			_boss_join_prompts.set_note(player, AWAY_VERB, AWAY_NAME)
-		elif owner == Take.ALTAR:
+		elif does == Take.ALTAR:
 			_boss_join_prompts.set_note(player, ALTAR_VERB, ALTAR_NAME)
 		else:
 			_boss_join_prompts.set_note(player, "", "")
@@ -887,8 +887,9 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 		if _map_full.is_open(player):
 			# The large map holds the seat's input, as a menu does: its presses are the map's alone.
 			_poll_full_map(player, start_now or take_now, back_now or paused_now or inventory_now, map_now, delta)
-			if paused_now and not _map_full.is_open(player) and input.is_joined(player):
-				# Start closes the map and opens the pause menu on the same press, as from play.
+			if paused_now and not take_now and not _map_full.is_open(player) and input.is_joined(player) and _may_open_menu(player, false):
+				# Start closes the map and opens the pause menu on the same press, as from play (where the
+				# seat may open a menu: not down, no intro; never with a teleport's A in the same poll).
 				_on_pause_pressed(player)
 			_end_poll(player)
 			continue
@@ -1011,9 +1012,9 @@ func take_owner(player: int, accept_too: bool = false) -> Take:
 	return Take.NONE
 
 
-## Seat `player`'s A does `owner` (`take_owner`).
-func _take(player: int, owner: Take) -> void:
-	match owner:
+## Seat `player`'s A does `does` (`take_owner`).
+func _take(player: int, does: Take) -> void:
+	match does:
 		Take.STONE:
 			events.run_requested.emit(player)
 		Take.BOSS_JOIN:

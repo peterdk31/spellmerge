@@ -282,4 +282,5 @@ func test_its_close_words_follow_the_glyph_of_a_new_device() -> void:
 	check_equal(redraws[0], 0, "another seat's device: nothing drawn again")
 	_input.glyph_kind_changed.emit(0)
 	await process_frame
-	check(redraws[0] > 0, "its seat's device: drawn again, the words after the new chip")
+	check(redraws[0] > 0, "its seat's device: drawn again")
+	check_equal(panel.close_words_x(), EndPanelScript.EDGE + glyph.custom_minimum_size.x + 3.0, "right after the new chip")

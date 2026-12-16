@@ -58,6 +58,8 @@ var _pending: Array[Dictionary] = []
 var _pending_set: bool = false
 ## Its input manager, and a hidden layer for `measure` (made the first time it is asked).
 var _input: InputManagerScript = null
+## The input manager heard for its player's device changes (`bind`).
+var _heard: InputManagerScript = null
 var _scratch: LayerScript = null
 
 
@@ -120,11 +122,15 @@ static func entry(action: StringName, lead: String = "", icon: int = Icon.NONE, 
 
 ## Use this input manager for its glyphs (null: the "PlayerInput" autoload).
 func bind(input: InputManagerScript) -> void:
-	if _input != null and _input.glyph_kind_changed.is_connected(_on_kind_changed):
-		_input.glyph_kind_changed.disconnect(_on_kind_changed)
+	if _heard != null and _heard.glyph_kind_changed.is_connected(_on_kind_changed):
+		_heard.glyph_kind_changed.disconnect(_on_kind_changed)
 	_input = input
-	if _input != null:
-		_input.glyph_kind_changed.connect(_on_kind_changed)
+	# The manager whose devices its glyphs draw: the one given, else the autoload they fall back to.
+	_heard = input
+	if _heard == null and is_inside_tree():
+		_heard = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
+	if _heard != null:
+		_heard.glyph_kind_changed.connect(_on_kind_changed)
 	_front.bind(input)
 	_back.bind(input)
 

@@ -139,15 +139,20 @@ func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Tr
 		if not want and not note and _hints[player] == null:
 			continue
 		var hint: ItemHintScript = prompt_of(player)
-		if want and _showing[player] != BOSS_JOIN:
-			hint.show_item(player, BOSS_JOIN, {"name": TO_JOIN}, "")
-			_showing[player] = BOSS_JOIN
-		elif note and (_showing[player] != NOTE or _shown_note[player] != _note_verb[player] + _note_words[player]):
-			hint.show_item(player, NOTE, {"name": _note_words[player]}, _note_verb[player])
-			_showing[player] = NOTE
-			_shown_note[player] = _note_verb[player] + _note_words[player]
+		var target: int = BOSS_JOIN if want else (NOTE if note else -1)
+		var words: String = _note_verb[player] + _note_words[player] if note else ""
+		# Something else to say while the old shows: the old fades out first, never swapped in a jump.
+		var other: bool = target >= 0 and (_showing[player] != target or (target == NOTE and _shown_note[player] != words))
+		if other and (_shown[player] <= 0.0 or _showing[player] < 0):
+			if target == BOSS_JOIN:
+				hint.show_item(player, BOSS_JOIN, {"name": TO_JOIN}, "")
+			else:
+				hint.show_item(player, NOTE, {"name": _note_words[player]}, _note_verb[player])
+			_showing[player] = target
+			_shown_note[player] = words
+			other = false
 		var fade: float = delta / FADE_SECONDS if FADE_SECONDS > 0.0 else 1.0
-		_shown[player] = clampf(_shown[player] + (fade if want or note else -fade), 0.0, 1.0)
+		_shown[player] = clampf(_shown[player] + (fade if target >= 0 and not other else -fade), 0.0, 1.0)
 		hint.modulate.a = _shown[player]
 		hint.visible = _shown[player] > 0.0 and _showing[player] >= 0
 		if not hint.visible:

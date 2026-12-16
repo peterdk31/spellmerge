@@ -165,6 +165,11 @@ func bind(input: InputManagerScript) -> void:
 		_input.glyph_kind_changed.connect(_on_kind_changed)
 
 
+## Where its "Close" starts: after its glyph as wide as it is now (the seat's device now).
+func close_words_x() -> float:
+	return EDGE + _glyph.custom_minimum_size.x + 3.0
+
+
 func _on_kind_changed(player: int) -> void:
 	if player == index and visible:
 		queue_redraw()
@@ -325,7 +330,7 @@ func _draw() -> void:
 		var meta_x: float = floorf((_width - font.get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x) * 0.5)
 		_words(font, Vector2(meta_x, y + font.get_ascent(body)), meta, body, GOLD)
 	var close_base: float = _glyph.position.y + floorf((_glyph.glyph_height() - font.get_height(body)) * 0.5) + font.get_ascent(body)
-	_words(font, Vector2(EDGE + _glyph.custom_minimum_size.x + 3.0, close_base), CLOSE_TEXT, body, TEXT)
+	_words(font, Vector2(close_words_x(), close_base), CLOSE_TEXT, body, TEXT)
 
 
 func _words(font: Font, at: Vector2, text: String, font_size: int, color: Color) -> void:

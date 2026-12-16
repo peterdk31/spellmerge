@@ -84,6 +84,9 @@ func bind(events: EventsScript, input: InputManagerScript = null) -> void:
 	if _row != null and _input != null:
 		_row.bind(_input)
 		_keys_row.bind(_input)
+	if _input != null and not _input.glyph_kind_changed.is_connected(_on_kind_changed):
+		# A device joining, leaving or handed over: the keyboard's glyph may be another seat's now.
+		_input.glyph_kind_changed.connect(_on_kind_changed)
 	if events != null:
 		ViewLater.hear(events.pad_wait_changed, show_seats)
 
@@ -114,11 +117,16 @@ func show_seats(seats: int) -> void:
 	_lay_out()
 
 
-## The menu is seat `owner`'s: say so for NOTE_SECONDS (another seat pressed Start).
-func tell_menu_owner(owner: int) -> void:
-	if owner < 0 or owner >= SEATS or _note == null:
+func _on_kind_changed(_player: int) -> void:
+	if _waiting != 0:
+		show_seats(_waiting)
+
+
+## The menu is seat `seat`'s: say so for NOTE_SECONDS (another seat pressed Start).
+func tell_menu_owner(seat: int) -> void:
+	if seat < 0 or seat >= SEATS or _note == null:
 		return
-	_note.text = OWNER_TEXT % (owner + 1)
+	_note.text = OWNER_TEXT % (seat + 1)
 	_note_left = NOTE_SECONDS
 	_lay_out()
 

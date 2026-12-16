@@ -31,7 +31,7 @@ A carrier with a `wind_up` may show its wind-up on the staff tip, for any caster
 
 ### Reactions
 
-Element interactions are rows in `reactions.tres` (`ReactionTable` of `ReactionRow`: `element_id` hitting a target with `status_id` does `effect`). **Every reaction is a pair**: two rows with the same `reaction_id`. Each reaction id needs a cue, `content/cues/reaction_<id>.tres` (copy `reaction_thaw.tres`; `tests/gameplay/feel/test_feel_reactions.gd`).
+Element interactions are rows in `reactions.tres` (`ReactionTable` of `ReactionRow`: `element_id` hitting a target with `status_id` does `effect`). **Every reaction is a pair**: two rows with the same `reaction_id`. Each reaction id needs a cue, `content/cues/reaction_<id>.tres` (copy `reaction_thaw.tres`; `tests/gameplay/feel/test_feel_reactions.gd`). **Each reaction id has an icon** for the codex's Reactions page: `reactions/<id>@2x.svg` (32×32 art pixels, drawn by `tools/icon_art.py`'s `REACTION_ICONS` in the element icons' style), listed in `reactions/assets.json` and named in the table's `icons` (`ReactionTable.icon_of`); a reaction with none still reacts and shows an empty tile, and `tests/core/test_reaction_icons.gd` names it.
 
 ### The combo row rule
 
@@ -52,7 +52,7 @@ Element interactions are rows in `reactions.tres` (`ReactionTable` of `ReactionR
 1. Copy the example folder of the same kind and rename it.
 2. Edit the `.tres`: `id`, `display_name`, `complexity`, the numbers; a carrier also its `staff_pose`.
 3. Draw both icons (add the card's parts to `tools/icon_art.py` and run it), list them and any SFX in the folder's `assets.json` (shape of `art/manifest.json`). Commit the `.uid` and `.import` files.
-4. New reactions: rows in `reactions.tres` and a cue per new reaction id.
+4. New reactions: rows in `reactions.tres`, a cue and an icon per new reaction id.
 5. Add two combo files.
 6. Write the `description`.
 7. Run the checks, then open a PR.

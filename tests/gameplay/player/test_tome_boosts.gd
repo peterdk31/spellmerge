@@ -129,7 +129,7 @@ func test_every_tome_entry_is_sold_at_the_tome() -> void:
 func test_a_hub_with_tome_ranks_stands_every_wizard_raised() -> void:
 	_land(_meta({&"vitality": 3, &"might": 2, &"focus": 1, &"stride": 3}), 2)
 	for seat in 2:
-		_check_raised(seat, 1.15, 1.06, 1.09, 1.05, "the hub")
+		_check_raised(seat, 1.30, 1.20, 1.30, 1.10, "the hub")
 
 
 func test_a_hub_with_no_tome_ranks_stands_the_wizards_as_they_are() -> void:
@@ -139,7 +139,7 @@ func test_a_hub_with_no_tome_ranks_stands_the_wizards_as_they_are() -> void:
 
 func test_a_rank_bought_at_the_tome_raises_every_wizard_at_once_and_the_run_carries_it() -> void:
 	_land(_meta({&"vitality": 1}, 200), 2)
-	_check_raised(0, 1.05, 1.0, 1.0, 1.0, "before")
+	_check_raised(0, 1.10, 1.0, 1.0, 1.0, "before")
 	_buy(0, &"vitality")
 	check_equal(done.back(), [0, ""], "the second Vitality rank bought")
 	_buy(1, &"might")
@@ -147,20 +147,20 @@ func test_a_rank_bought_at_the_tome_raises_every_wizard_at_once_and_the_run_carr
 	_buy(1, &"focus")
 	_buy(0, &"stride")
 	for seat in 2:
-		_check_raised(seat, 1.10, 1.03, 1.03, 1.05, "bought in the hub")
+		_check_raised(seat, 1.20, 1.10, 1.10, 1.10, "bought in the hub")
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started from the circle")
 	for seat in 2:
-		_check_raised(seat, 1.10, 1.03, 1.03, 1.05, "the run")
+		_check_raised(seat, 1.20, 1.10, 1.10, 1.10, "the run")
 
 
 func test_a_run_with_tome_ranks_stands_its_wizards_raised_once() -> void:
 	_land(_meta({&"vitality": 3, &"might": 3, &"focus": 3, &"stride": 3}))
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
-	_check_raised(0, 1.15, 1.09, 1.09, 1.15, "the run")
+	_check_raised(0, 1.30, 1.30, 1.30, 1.30, "the run")
 	_tick(30)
-	_check_raised(0, 1.15, 1.09, 1.09, 1.15, "a moment later, never raised twice")
+	_check_raised(0, 1.30, 1.30, 1.30, 1.30, "a moment later, never raised twice")
 
 
 func test_a_staff_s_pool_gets_its_mana_back_faster_by_the_regen_s_share() -> void:
@@ -178,9 +178,9 @@ func test_a_staff_s_pool_gets_its_mana_back_faster_by_the_regen_s_share() -> voi
 	wizard.caster.set_mana(hand, 0.0)
 	_tick(30)
 	var got: float = wizard.caster.mana_of(hand)
-	var raised: float = minf(staff.mana_regen * 1.15 * 30.0 * DT, staff.max_mana)
+	var raised: float = minf(staff.mana_regen * 1.30 * 30.0 * DT, staff.max_mana)
 	check(staff.mana_regen * 30.0 * DT < staff.max_mana, "half a second does not fill the pool (the test means something)")
-	check(absf(got - raised) < 0.01, "half a second's mana × 1.15: %s, not %s" % [got, raised])
+	check(absf(got - raised) < 0.01, "half a second's mana × 1.30: %s, not %s" % [got, raised])
 
 
 func test_a_seat_joining_after_a_rank_was_bought_stands_as_raised() -> void:
@@ -191,18 +191,18 @@ func test_a_seat_joining_after_a_rank_was_bought_stands_as_raised() -> void:
 	input.add_virtual_device(1)
 	await commands_applied()
 	_tick(2)
-	_check_raised(1, 1.10, 1.03, 1.0, 1.0, "a seat joining after")
-	_check_raised(0, 1.10, 1.03, 1.0, 1.0, "the seat that bought")
+	_check_raised(1, 1.20, 1.10, 1.0, 1.0, "a seat joining after")
+	_check_raised(0, 1.20, 1.10, 1.0, 1.0, "the seat that bought")
 
 
 func test_a_restore_after_a_purchase_keeps_the_numbers_once() -> void:
 	_land(_meta({}, 200))
 	_buy(0, &"vitality")
 	_buy(0, &"stride")
-	_check_raised(0, 1.05, 1.0, 1.03, 1.0, "bought")
+	_check_raised(0, 1.10, 1.0, 1.10, 1.0, "bought")
 	var snapshot := Snapshot.take(tick.state_areas(), root)
 	_buy(0, &"vitality")
-	_check_raised(0, 1.10, 1.0, 1.03, 1.0, "bought again")
+	_check_raised(0, 1.20, 1.0, 1.10, 1.0, "bought again")
 	check(snapshot.restore(tick.state_areas(), root).is_empty(), "restored")
 	_tick(5)
-	_check_raised(0, 1.05, 1.0, 1.03, 1.0, "restored to before the second, never raised again")
+	_check_raised(0, 1.10, 1.0, 1.10, 1.0, "restored to before the second, never raised again")

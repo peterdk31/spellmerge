@@ -67,6 +67,9 @@ const AIRBORNE: int = 1 << 15
 ## hole, a well of the projectile manager). Read by the AI's summary (`CastSense.pulls`): an enemy
 ## casts it into a crowd; no card's need names it (docs/milestones/black-hole-carrier.md, BH6).
 const WELL: int = 1 << 16
+## It is thrown in an arc and lands (a lob): over everything while it flies, it meets nothing on the
+## ground until it comes down, so bounce hops it on again where it lands.
+const ARC: int = 1 << 17
 
 ## Every tag.
-const ALL: int = (1 << 17) - 1
+const ALL: int = (1 << 18) - 1

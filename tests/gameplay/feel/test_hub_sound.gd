@@ -223,8 +223,8 @@ func test_the_rings_chime_each_place_once_a_pulse_four_at_most_at_once() -> void
 	var after_1: int = sound.chimes.started - started
 	check(after_1 >= 1 and after_1 < sound.place_count(), "ring 1 chimes the places near the landing: %d" % after_1)
 	_bolt(keeper)
-	# Ring 2's chimes all heard or let go before ring 3 (a want waits at most a second).
-	_frames(AFTER_PULSE_2 + 60)
+	# Ring 2's chimes all heard or let go before ring 3 (a want waits at most WAIT_MOST).
+	_frames(AFTER_PULSE_2 + ceili(RuneChimesScript.WAIT_MOST / DT))
 	check_equal(sound.chimes.waiting(), 0, "nothing of ring 2 waits on")
 	_bolt(keeper)
 	started = sound.chimes.started

@@ -362,6 +362,8 @@ func test_the_reward_menu_shows_the_focused_choices_card() -> void:
 	_bus.rewards_waiting_changed.emit(0, [{"offer": 3, "here": true, "choices": choices}] as Array[Dictionary])
 	_bus.reward_near_changed.emit(0, 3, Vector2(30, 30))
 	_hud.step_hints(0.016)
+	# A reward reroll held: Y shows (none held, no Y).
+	_bus.bag_changed.emit(0, &"currency", [RerollBase.REWARD] as Array[StringName], PackedInt32Array([1]), -1, PackedInt32Array())
 	var menu: RewardMenuScript = _hud.get_node("Root/Reward1") as RewardMenuScript
 	check(menu.open_menu(3), "it opens")
 	for frame in 12:
@@ -381,7 +383,7 @@ func test_the_reward_menu_shows_the_focused_choices_card() -> void:
 	check_equal(menu.full_height(), height, "the menu's height kept")
 	var box := Rect2(Vector2.ZERO, Vector2(menu.size.x, menu.full_height()))
 	check(box.encloses(Rect2(detail.position, detail.size)), "the card inside the menu")
-	check_equal(menu.actions().actions(), [&"accept", &"extra"] as Array[StringName], "a relic: A takes, Y rerolls, no X")
+	check_equal(menu.actions().actions(), [&"accept", &"extra", &"back"] as Array[StringName], "a relic: A takes, Y rerolls, B closes, no X")
 	check(box.encloses(Rect2(menu.actions().position, menu.actions().size)), "the action row inside the menu")
 
 
@@ -397,12 +399,14 @@ func test_x_in_the_reward_menu_steps_the_hand_and_y_rerolls() -> void:
 		{"kind": ItemKinds.RELIC, "id": &"ember_ward", "count": 1, "name": "Ember Ward", "icon": null, "description": "Fire never hurts you."},
 	]
 	_bus.rewards_waiting_changed.emit(0, [{"offer": 3, "here": true, "choices": choices}] as Array[Dictionary])
+	# A reward reroll held: Y shows (none held, no Y).
+	_bus.bag_changed.emit(0, &"currency", [RerollBase.REWARD] as Array[StringName], PackedInt32Array([1]), -1, PackedInt32Array())
 	var menu: RewardMenuScript = _hud.get_node("Root/Reward1") as RewardMenuScript
 	check(menu.open_menu(3), "it opens")
 	for frame in 12:
 		menu.step()
 	var row: ActionRowScript = menu.actions()
-	check_equal(row.actions(), [&"accept", &"alternate", &"extra"] as Array[StringName], "A, X, Y")
+	check_equal(row.actions(), [&"accept", &"alternate", &"extra", &"back"] as Array[StringName], "A, X, Y, B")
 	check_equal(row.words(), "Take", "A's one word")
 	check_equal(int(row.entry_of(&"extra").get(&"icon", 0)), ActionRowScript.Icon.REROLL, "Y's reroll icon (the owner, 2026-12-07)")
 	check(not row.entry_of(&"extra").has(&"lead"), "and no word")

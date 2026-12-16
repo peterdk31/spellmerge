@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ## pick made after a rank is worn with it.
 # unit-test-heavy
 
+const OwnedCards := preload("res://tests/support/owned_cards.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 
@@ -91,10 +92,7 @@ func _bag(seat: int) -> Array[StringName]:
 	var wizard := flow.get_wizard(seat) as Actor
 	if wizard == null:
 		return out
-	for stack: ItemStack in wizard.inventory.stacks_in(&"cards"):
-		for copy in stack.count:
-			out.append(stack.id)
-	return out
+	return OwnedCards.ids(wizard.inventory)
 
 
 ## `build`'s bag with its first `ranks` rank cards: what a seat wearing it holds.

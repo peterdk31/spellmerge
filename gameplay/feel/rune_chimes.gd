@@ -19,9 +19,12 @@ const VOICES: int = 4
 const RING_SECONDS: float = 1.2
 ## The least seconds between two chimes' starts (a storm of wants is a cascade, never a pile).
 const GAP: float = 1.0 / 30.0
-## The most wants waiting, and how long one may wait (s) before it is let go.
+## The most wants waiting, and how long one may wait (s) before it is let go: as long as a voice holds
+## (RING_SECONDS), so a want asked while four ring has a voice free in time (each of them started before
+## it was asked). Ring 3 crosses the island's six places in a fifth of a second since its sixth Faster
+## (meta progression MP8), and a wait of a second let the sixth go unheard.
 const WAITING_MOST: int = 8
-const WAIT_MOST: float = 1.0
+const WAIT_MOST: float = RING_SECONDS
 ## Decibels on top of the sound's own.
 const VOLUME: float = 0.0
 

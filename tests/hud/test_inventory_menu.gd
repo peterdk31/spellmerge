@@ -122,9 +122,11 @@ func _inventory(player: int = 0) -> InventoryScript:
 func _open() -> InventoryScript:
 	_tap(&"inventory")
 	_frame()
-	check(_hud.get_equipment(0).is_open(), "Select opens Equipment first")
-	_tap(&"page_next")
-	_frame()
+	if not _inventory().is_open():
+		# Select opens the Select menu on the tab last shown (the owner, 2026-12-16): Equipment at first.
+		check(_hud.get_equipment(0).is_open(), "Select opens Equipment first")
+		_tap(&"page_next")
+		_frame()
 	# A frame for the panels to see it (they look each frame, `step_corners`).
 	_frame()
 	return _inventory()

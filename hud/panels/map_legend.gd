@@ -11,7 +11,8 @@ extends Control
 ##     none where a tap of it does something else (on a pad at an altar Y steps its action:
 ##     `step`'s `tap_spent`);
 ##   - on the large map with a room to pick (`map_picker.gd`): the whole d-pad's glyph
-##     (`InputGlyphs.DPAD`: 1-4 on the keyboard) with MOVE_WORDS, and B's (`back`; E) with CLOSE_WORDS;
+##     (`InputGlyphs.DPAD_MOVE`: WASD on the keyboard; the stick steps it too) with MOVE_WORDS, and
+##     B's (`back`; E) with CLOSE_WORDS;
 ##   - on the large map with nowhere to go (Flow tells no room): one short muted line saying why, as
 ##     Flow tells it (`teleport_reason_shown`: WHY_WORDS, in a fight, down, driving another body;
 ##     EMPTY_WORDS otherwise), and B's with CLOSE_WORDS.
@@ -258,7 +259,7 @@ func _say_now(seat: int, say: int) -> void:
 			strip.first.show_action(seat, MAP_ACTION)
 			_set_words(strip, PEEK_WORDS, "", HudArt.TEXT)
 		Say.PICK:
-			strip.first.show_action(seat, GlyphsScript.DPAD)
+			strip.first.show_action(seat, GlyphsScript.DPAD_MOVE)
 			strip.second.show_action(seat, BACK_ACTION)
 			_set_words(strip, MOVE_WORDS, CLOSE_WORDS, HudArt.TEXT)
 		Say.EMPTY:

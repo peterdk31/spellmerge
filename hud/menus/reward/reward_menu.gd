@@ -5,8 +5,12 @@ extends Control
 ## its icon, its name and what it does, as the Rewards area's view says), side by side as
 ## `reward_layout.gd` lays them out in the room it is given (`room`: its seat's quarter of the view
 ## while several play, the whole view for one), so 1 to 4 or more choices stay readable in a quarter
-## of the screen (past what fits, the row scrolls). Left and right (and up and down) move the focus
-## along the row, wrapping round (UIFocus); `accept` on a card sends the command
+## of the screen (past what fits, the row scrolls). Left and right move the focus along the row
+## (UIFocus on its HORIZONTAL axis, so up and down and a diagonal's other half do nothing), repeating
+## while held, a fresh press at an end wrapping round and a held repeat stopping there (the owner,
+## 2026-12-16). The card focused is remembered per seat until the run ends (`run_started`,
+## `run_ended`): it opens again on the card it closed on when it opens on the same offer (a refused
+## pick, a B and a return), else on the first. `accept` on a card sends the command
 ## `reward_pick_requested(seat, offer, choice)` and closes it; `back` closes it with nothing sent,
 ## the offer left unspent. `hud/panels/panels.gd` opens it for its seat (nodes Root/Reward1 to
 ## Root/Reward4), never by itself (the owner, 2026-11-19: a present player's reward lies as an item
@@ -40,7 +44,9 @@ extends Control
 ## so the menu's height never jumps as the focus moves; the card fades from one choice to the next.
 ##
 ## Its row of what the buttons do (`hud/widgets/action_row.gd`, as few words as may be): A "Take",
-## over a staff's card X with the switch icon and the hand's glyph, Y the reroll icon (two arrows chasing round); it cross-fades as the
+## over a staff's card X with the switch icon and the hand's glyph, Y the reroll icon (two arrows
+## chasing round) while the seat holds a reward reroll (its currency bag, `bag_changed`; none, no Y),
+## and B "Close"; it cross-fades as the
 ## focus moves on to a choice with other actions. It runs along the menu's bottom over a hairline, as
 ## every Rail menu's prompts do (the owner, 2026-12-08: "Move to the bottom").
 ##
@@ -65,12 +71,14 @@ const TITLE_TEXT: String = "Pick 1 of %d"
 const REFUSED_TEXT: String = "Can't take that now"
 ## Its title after Y with no reward reroll held (`reward_reroll_refused`).
 const NO_REROLL_TEXT: String = "No reward rerolls"
-## The action row's word: A's (Y's is the reroll icon; the owner, 2026-12-07).
+## The action row's words: A's and B's (Y's is the reroll icon; the owner, 2026-12-07).
 const TAKE_WORD: String = "Take"
-## The buttons: A picks, X steps the hand compared, Y rerolls.
+const CLOSE_WORD: String = "Close"
+## The buttons: A picks, X steps the hand compared, Y rerolls, B closes.
 const PICK_ACTION: StringName = &"accept"
 const COMPARE_ACTION: StringName = &"alternate"
 const REROLL_ACTION: StringName = &"extra"
+const CLOSE_ACTION: StringName = &"back"
 ## Its title's role in the thin face.
 const TITLE_ROLE: UiText.Role = UiText.Role.SUB
 ## The air under the title's line.
@@ -139,6 +147,12 @@ var _rerolling: bool = false
 ## Y sent and not yet answered (`reward_rerolled` or `reward_reroll_refused`): A, X and Y wait, so a
 ## pick never takes a choice not yet shown and a double press never spends two.
 var _reroll_pending: bool = false
+## The reward rerolls its seat holds (its currency bag, `bag_changed`): none, no Y in the action row.
+var _rerolls: int = 0
+## The offer it last closed on and the card focused then, opened on again (-1: none; the owner,
+## 2026-12-16: menus remember focus per seat until the run ends).
+var _remembered_offer: int = -1
+var _remembered_card: int = -1
 ## Its whole height, and how far it has unrolled: 0 (rolled up) to OPEN_FRAMES.
 var _full_height: float = 0.0
 var _unrolled: int = 0
@@ -195,6 +209,9 @@ func bind(events: EventsScript, ui_focus: UIFocusScript) -> void:
 		ViewLater.hear(_events.reward_refused, _on_reward_refused)
 		ViewLater.hear(_events.reward_rerolled, _on_reward_rerolled)
 		ViewLater.hear(_events.reward_reroll_refused, _on_reward_reroll_refused)
+		ViewLater.hear(_events.bag_changed, _on_bag_changed)
+		ViewLater.hear(_events.run_started, _on_run_started)
+		ViewLater.hear(_events.run_ended, _on_run_ended)
 	if _ui_focus != null:
 		_ui_focus.closed.connect(_on_closed)
 		_ui_focus.activated.connect(_on_activated)
@@ -252,7 +269,7 @@ func open_menu(offer: int = -1) -> bool:
 	var controls: Array[Control] = []
 	for card: CardScript in _cards:
 		controls.append(card)
-	if not _ui_focus.open(index, controls):
+	if not _ui_focus.open(index, controls, UIFocusScript.Axis.HORIZONTAL):
 		visible = false
 		_shown = -1
 		return false
@@ -265,7 +282,8 @@ func open_menu(offer: int = -1) -> bool:
 	_ring = 0.0
 	_hand = -1
 	_lay_out()
-	_ui_focus.focus(index, _cards[0])
+	var again: int = _remembered_card if _shown == _remembered_offer and _remembered_card < _cards.size() else 0
+	_ui_focus.focus(index, _cards[maxi(again, 0)])
 	_focused = maxi(_ui_focus.focus_index(index), 0)
 	_settle()
 	_show_detail()
@@ -468,7 +486,9 @@ func _show_actions() -> void:
 	var hand: int = _hand_of(subject)
 	if hand >= 0:
 		entries.append(ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(hand)))
-	entries.append(ActionRowScript.entry(REROLL_ACTION, "", ActionRowScript.Icon.REROLL))
+	if _rerolls > 0:
+		entries.append(ActionRowScript.entry(REROLL_ACTION, "", ActionRowScript.Icon.REROLL))
+	entries.append(ActionRowScript.entry(CLOSE_ACTION, CLOSE_WORD))
 	_actions.show_entries(index, entries, _open and _unrolled > 0)
 
 
@@ -745,9 +765,43 @@ func _busy() -> bool:
 	return _reroll_pending or _rerolling or not _rerolled.is_empty()
 
 
+## The seat's currency bag changed: the reward rerolls it holds (Y shows only while it holds one).
+func _on_bag_changed(player: int, bag: StringName, ids: Array[StringName], counts: PackedInt32Array, _capacity: int, _levels: PackedInt32Array) -> void:
+	if player != index or bag != ItemKinds.bag_of(ItemKinds.COIN):
+		return
+	var at: int = ids.find(RerollBase.REWARD)
+	var held: int = counts[at] if at >= 0 and at < counts.size() else 0
+	if held == _rerolls:
+		return
+	_rerolls = held
+	if _open:
+		_show_actions()
+
+
+## A run's start or end: the card it remembers is forgotten (the owner, 2026-12-16).
+func _on_run_started(_players: int) -> void:
+	_forget()
+
+
+func _on_run_ended(_victory: bool) -> void:
+	_forget()
+
+
+func _forget() -> void:
+	_remembered_offer = -1
+	_remembered_card = -1
+
+
+## The number of reward rerolls it knows its seat holds (for tests).
+func rerolls() -> int:
+	return _rerolls
+
+
 func _on_closed(player: int) -> void:
 	if player != index or not _open:
 		return
+	_remembered_offer = _shown
+	_remembered_card = _focused
 	# It rolls up (`step`) and hides once rolled up; nothing in it can be focused meanwhile.
 	_open = false
 	_shown = -1

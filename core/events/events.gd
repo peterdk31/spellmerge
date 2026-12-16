@@ -1110,8 +1110,22 @@ signal run_stats_told(player: int, stats: Dictionary)
 ## (`WorldRules.bosses_unlock`, the crypt's `world_lower_vaults`). Once a run, in the tick's steps.
 ## Heard by the HUD's save keeper, which writes it to the slot in play (never while a replay plays).
 signal unlock_gained(unlock_id: StringName)
-## Sender: progression. The balance of `currency_id` is now `amount`.
+## Sender: progression (meta progression, docs/milestones/meta-progression.md, "One writer: the save
+## keeper"). The hub's currency `currency_id` (`&"runedust"`) changed by `amount`: a change, never a
+## total (a pile taken's plus, a payment's minus; MP5b on). Heard by the HUD's save keeper, which adds
+## it to the slot in play after the steps (never while a replay plays).
 signal currency_changed(currency_id: StringName, amount: int)
+## Sender: progression (meta progression MP5, "Deeds"). The run just ended did the deed `deed_id`
+## (`DeedRule`, content/meta/deeds), one the run's meta had not done; at `run_ended`, never in a dev
+## run, once a run each. Heard by the HUD's save keeper, which records it in the slot's `[meta]` after
+## the steps (never while a replay plays), so every later run's meta carries it.
+signal deed_done(deed_id: StringName)
+## Sender: progression (meta progression MP5). The run's line for the run-end screen, told at
+## `run_ended` right after its deeds and before `run_summary_told`: the Runedust the run took
+## (`runedust`; 0 until MP5b), the deeds it did (`deeds`, ids) and what it found (`finds`, ids: the
+## blueprints and folk of later steps; empty until then). For the view only. Heard by the HUD (the end
+## panels' meta line).
+signal meta_told(runedust: int, deeds: Array[StringName], finds: Array[StringName])
 ## Sender: flow (docs/milestones/run-loop.md, RL3a). The biome's fight room `room` began its fight
 ## (it sealed and woke its foes; once a room), with the seats whose wizards stood or lay down in it
 ## then (`seats`, rising). Heard by rewards, which keeps the room's card budget from it, frozen then.

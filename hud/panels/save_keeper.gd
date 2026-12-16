@@ -17,6 +17,12 @@ extends Node
 ##   the crypt's `world_lower_vaults` once both bosses of its world are down), heard after the steps:
 ##   the flag set on the slot in play, which the next run's start reads (`Run.unlocks_now`). Not by a
 ##   machine playing a replay, as the stats.
+## - **The meta progression's changes** (meta progression MP5; docs/milestones/meta-progression.md,
+##   "One writer: the save keeper"), heard after the steps from Progression: a deed done
+##   (`deed_done`) added to the slot's `[meta]` deeds, and a change of Runedust (`currency_changed`
+##   of `&"runedust"`) added to its balance. Always **as a change, never a total**
+##   (`SaveFile.add_meta_id`, `add_runedust`), so nothing written meanwhile is overwritten. Not by a
+##   machine playing a replay, as the stats: an online guest's own save gains nothing (answer 9).
 ##
 ## Only a used slot is written (a slot deleted meanwhile stays deleted). Added by the HUD (`panels.gd`).
 
@@ -29,6 +35,8 @@ const MAX_FRAME: float = 0.25
 const FLUSH_EVERY: float = 300.0
 ## The registry folder of the run definitions (content/runs).
 const RUN_FOLDER: StringName = &"runs"
+## The hub's currency (`currency_changed`'s id) the save keeps.
+const RUNEDUST: StringName = &"runedust"
 
 ## The services and the slots' catalogue (`bind`; tests give their own).
 var events: EventsScript = null
@@ -58,6 +66,8 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.save_slot_chosen, _on_save_slot_chosen)
 	ViewLater.hear(events.run_summary_told, _on_run_summary_told)
 	ViewLater.hear(events.unlock_gained, _on_unlock_gained)
+	ViewLater.hear(events.deed_done, _on_deed_done)
+	ViewLater.hear(events.currency_changed, _on_currency_changed)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 
 
@@ -113,8 +123,26 @@ func _on_run_summary_told(rows: Array[Dictionary]) -> void:
 ## A run earned save flag `flag` (`unlock_gained`): set on the slot in play, once (a flag set already
 ## stays as it is).
 func _on_unlock_gained(flag: StringName) -> void:
-	if slots == null or not slots.is_used(slot) or (frames != null and frames.is_playing()):
+	if not _writes():
 		return
 	var save: SaveFile = slots.open(slot)
 	if not save.has_flag(flag):
 		save.set_flag(flag)
+
+
+## A run did the deed `deed` (`deed_done`): added to the slot's `[meta]` deeds (one done already stays).
+func _on_deed_done(deed: StringName) -> void:
+	if _writes():
+		slots.open(slot).add_meta_id(SaveMeta.DEEDS, deed)
+
+
+## The hub's currency `currency` changed by `amount` (`currency_changed`): Runedust's change added to
+## the slot's balance; another currency is none the save keeps.
+func _on_currency_changed(currency: StringName, amount: int) -> void:
+	if currency == RUNEDUST and amount != 0 and _writes():
+		slots.open(slot).add_runedust(amount)
+
+
+## Whether this machine writes what the game tells now: a used slot in play, and no replay playing.
+func _writes() -> bool:
+	return slots != null and slots.is_used(slot) and not (frames != null and frames.is_playing())

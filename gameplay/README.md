@@ -59,15 +59,15 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `possess_requested` | `core/spells` | `actor` (`Possession.begin`) |
 | `carry_ended` | `core/spells` (Plow) | `combat`, `actor` (the Mover) |
 | `possess_started`, `possess_ended` | `actor` (the Possession) | `feel` |
-| `reaction_triggered` | `combat` | `feel` |
+| `reaction_triggered` | `combat` | `feel`, `progression` |
 | `discharge_arc` | `combat` | `feel` |
 | `damage_dealt` | `combat` | `feel`, `ai` (`DummyLook` only) |
 | `status_applied` | `combat` | `feel` |
 | `cast_left` | `core/spells` | `actor` (`PropStateTriggers`), `feel` |
 | `cast_interrupted` | `core/spells` | `feel` |
 | `prop_state_changed` | `actor` (`PropStateTriggers`) | none yet |
-| `enemy_died` | `combat` | `feel`, `flow`, `rewards` |
-| `player_downed` | `player` (Downed) | `combat`, `feel`, `flow`, `run` |
+| `enemy_died` | `combat` | `feel`, `flow`, `rewards`, `progression` |
+| `player_downed` | `player` (Downed) | `combat`, `feel`, `flow`, `run`, `progression` |
 | `player_revived` | `player` (Downed) | `combat`, `flow` |
 | `revive_progress` | `coop` | `player` (Downed) |
 | `player_stats_changed` | `player` | `hud` |
@@ -76,7 +76,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `run_outcome_reached` | `flow` | `run` |
 | `run_summary_told` | `run` | `hud` |
 | `coins_spent` | `rewards` | `run` |
-| `run_begun` | `flow` | `run` |
+| `run_begun` | `flow` | `run`, `progression` |
 | `run_room_filled` | `run` | `flow`, `rewards` |
 | `run_biome_chosen` | `run` | `flow` |
 | `run_room_scaled` | `flow` | `difficulty` |
@@ -94,7 +94,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `cover_changed` | `cover` | `feel` |
 | `status_requested` | `core/spells`, `cover` | `combat` |
 | `floor_strike_requested` | `cover` | `combat`, `core/spells` |
-| `room_cleared` | `flow` | `run` |
+| `room_cleared` | `flow` | `run`, `progression` |
 | `room_rewards_due` | `flow` | `rewards` |
 | `room_fight_begun` | `flow` | `rewards` |
 | `special_room_opened` | `flow` | `rewards` |
@@ -116,7 +116,9 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `item_picked_up` | `rewards`, `items`, `flow` | `feel` |
 | `run_stats_ruled` | `run` | `rewards` |
 | `health_gift_requested` | `rewards`, `player` | `combat` |
-| `unlock_gained`, `currency_changed` | `progression` | none yet |
+| `unlock_gained` | `run` | HUD (the save keeper) |
+| `currency_changed`, `deed_done` | `progression` | HUD (the save keeper) |
+| `meta_told` | `progression` | HUD (the end panels' meta line) |
 | `play_requested` | HUD | `flow` |
 | `hub_requested` | HUD | `flow`, `core/input` |
 | `run_requested` | HUD (a command) | `flow` |

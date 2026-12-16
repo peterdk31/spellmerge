@@ -3,12 +3,21 @@ extends "res://tests/support/suite.gd"
 ## playtime is counted while a slot is in play and written at a run's end, back at the main menu and
 ## when another slot is chosen, never while paused or unfocused, and shown on the slot's card; a run's
 ## stats are written from `run_summary_told` after the tick's steps (a summary told inside the steps
-## is kept until `ViewLater.run`), never by a machine playing a replay, never to an unused slot.
+## is kept until `ViewLater.run`), never by a machine playing a replay, never to an unused slot. The
+## meta progression's changes (MP5: `deed_done`, `currency_changed` of Runedust) are written the same
+## way, as changes, never totals.
 
 const EventsScript := preload("res://core/events/events.gd")
 const KeeperScript := preload("res://hud/panels/save_keeper.gd")
 const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
+const FramesScript := preload("res://core/sim/frames.gd")
 const PREFIX: String = "user://test_save_keeper_slot_"
+
+
+## A frames service that plays a replay (a guest's machine, a replay watched).
+class PlayingFrames extends FramesScript:
+	func is_playing() -> bool:
+		return true
 
 var _bus: EventsScript
 var _slots: SaveSlots
@@ -108,3 +117,37 @@ func test_no_stats_without_a_used_slot() -> void:
 	_bus.save_slot_chosen.emit(1)
 	_bus.run_summary_told.emit(_rows([2], true))
 	check(not _slots.is_used(1), "an unused slot is never written, nor made")
+
+
+func test_a_deed_done_and_runedust_are_written_as_changes_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	_slots.open(0).add_runedust(40)
+	ViewLater.holding = true
+	_bus.deed_done.emit(&"old_broom_downed")
+	_bus.currency_changed.emit(&"runedust", 15)
+	check(not _slots.open(0).meta().has(SaveMeta.DEEDS, &"old_broom_downed"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	var meta: SaveMeta = _slots.open(0).meta()
+	check(meta.has(SaveMeta.DEEDS, &"old_broom_downed"), "after the steps the deed is the save's")
+	check_equal(meta.runedust, 55, "Runedust added to what the save held, never a total over it")
+	_bus.currency_changed.emit(&"runedust", -20)
+	_bus.currency_changed.emit(&"coins", 99)
+	_bus.deed_done.emit(&"old_broom_downed")
+	meta = _slots.open(0).meta()
+	check_equal(meta.runedust, 35, "a payment's minus is a change too; another currency is none the save keeps")
+	check_equal(meta.ids(SaveMeta.DEEDS), [&"old_broom_downed"] as Array[StringName], "a deed told again is kept once")
+
+
+func test_no_meta_is_written_while_a_replay_plays_or_without_a_slot() -> void:
+	_bus.currency_changed.emit(&"runedust", 10)
+	_bus.deed_done.emit(&"old_broom_downed")
+	check(not _slots.is_used(0), "no slot in play: nothing made")
+	_slots.create(0)
+	var playing := own(PlayingFrames.new()) as FramesScript
+	_keeper.frames = playing
+	_bus.save_slot_chosen.emit(0)
+	_bus.currency_changed.emit(&"runedust", 10)
+	_bus.deed_done.emit(&"old_broom_downed")
+	check(_slots.open(0).meta().is_empty(), "a machine playing a replay writes nothing: a guest's save gains nothing")
+	_keeper.frames = null

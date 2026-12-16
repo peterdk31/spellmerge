@@ -118,14 +118,15 @@ const BODIES: StringName = &"bodies"
 ## cover (it reads where the bodies stood after their move, ground cover GC5), the items and the
 ## coins on the floor (taken where the bodies stand now; connected biomes CB10), then the
 ## run's rules and timers (Flow's: the intro, the run's end; Coop's: the view the
-## camera is fitted to, the revives).
-const STEPS: Array[StringName] = [&"Projectiles", &"Spells", &"Combat", &"Entities", BODIES, &"Cover", &"Items", &"Rewards", &"Flow", &"Coop"]
+## camera is fitted to, the revives), then the hub's meta (Progression's: its ledger's change of the
+## tick held for the next run, meta progression MP5).
+const STEPS: Array[StringName] = [&"Projectiles", &"Spells", &"Combat", &"Entities", BODIES, &"Cover", &"Items", &"Rewards", &"Flow", &"Coop", &"Progression"]
 ## The order areas are renewed in at a run's start (`SimArea.renewed_by`): Entities first, whose
 ## `begin_run` frees the last run's decoys (bodies outside Flow's world, still registered in the
 ## manager and Combat), so no area is renewed under a body that leaves after; then the services in
 ## the tick's order. The actor table goes last, once every area has let its bodies go: its births
 ## count from 0 again (the keys, N5).
-const RUN_ORDER: Array[StringName] = [&"Entities", &"Projectiles", &"Spells", &"Combat", &"Cover", &"Items", &"Rewards", &"Run", &"Difficulty"]
+const RUN_ORDER: Array[StringName] = [&"Entities", &"Projectiles", &"Spells", &"Combat", &"Cover", &"Items", &"Rewards", &"Run", &"Difficulty", &"Progression"]
 ## The name the actor table is part of the state under.
 const ACTORS: StringName = &"Actors"
 ## The close's parts in `step_profile` and `step_names()`, after the steps': the hand-overs (perf plan

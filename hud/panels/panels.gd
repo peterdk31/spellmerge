@@ -267,6 +267,9 @@ var _merges: Array[MergeMenuScript] = []
 ## (`hub_changed`) and whether the departure's cover is wanted (`run_departure_changed`).
 var _ends: Array[EndPanelScript] = []
 var _end_rows: Array[Dictionary] = []
+## The run's meta line heard last (`meta_told`, before the summary: meta progression MP5), plain
+## values for each end panel's row (`meta`: `runedust`, `deeds` by name); emptied as the summary comes.
+var _end_meta: Dictionary = {}
 var _end_due: bool = false
 var _in_hub: bool = false
 var _departing: bool = false
@@ -604,6 +607,7 @@ func _ready() -> void:
 		ViewLater.hear(events.player_stats_changed, _on_stats_changed)
 		ViewLater.hear(events.room_entered, _on_room_entered)
 		ViewLater.hear(events.start_stone_changed, _on_start_stone_changed)
+		ViewLater.hear(events.meta_told, _on_meta_told)
 		ViewLater.hear(events.run_summary_told, _on_run_summary_told)
 		ViewLater.hear(events.hub_changed, _on_hub_changed)
 		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
@@ -1576,7 +1580,21 @@ func _on_cast_fizzled(caster: int, staff: int) -> void:
 ## The run's summary (`run_summary_told`, before the restart to the hub): kept until the hub stands.
 func _on_run_summary_told(rows: Array[Dictionary]) -> void:
 	_end_rows = rows.duplicate(true)
+	for row: Dictionary in _end_rows:
+		row["meta"] = _end_meta.duplicate(true)
+	_end_meta = {}
 	_end_due = not _end_rows.is_empty()
+
+
+## The run's meta line (`meta_told`, Progression's, at the run's end): kept for the summary that
+## follows, the deeds by their names (`DeedRule.shown_name`; an id the registry lacks, in words).
+func _on_meta_told(runedust: int, deeds: Array[StringName], _finds: Array[StringName]) -> void:
+	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript
+	var names := PackedStringArray()
+	for id: StringName in deeds:
+		var deed: DeedRule = registry.get_resource(RegistryScript.META_FOLDER, id) as DeedRule if registry != null else null
+		names.append(deed.shown_name() if deed != null else String(id).capitalize())
+	_end_meta = {"runedust": runedust, "deeds": names}
 
 
 func _on_hub_changed(in_hub: bool) -> void:

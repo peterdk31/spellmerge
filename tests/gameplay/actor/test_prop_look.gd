@@ -397,3 +397,121 @@ func _areas() -> Dictionary:
 		if is_instance_valid(body) and body.is_inside_tree() and body.id != ActorsScript.NONE:
 			areas["actor %d" % body.id] = body
 	return areas
+
+
+## A layer that blends (docs/STYLE.md, "Smooth", `PropLayer.blend`): each frame cross-fades into the
+## next over the end of its time, by a sprite of the next frame over its own that fades in as its
+## own fades out; none into a held last frame, and none on a layer with no blend.
+func test_a_layer_that_blends_cross_fades_into_its_next_frame() -> void:
+	var strip := PropLayer.new()
+	strip.frames = 4
+	strip.fps = 10.0
+	strip.blend = 0.5
+	check_equal(strip.blend_at(0.02), Vector2(1.0, 0.0), "early in a frame: the next, not yet")
+	var half: Vector2 = strip.blend_at(0.075)
+	check(half.x == 1.0 and absf(half.y - 0.5) < 0.01, "half way through its blend: half (%s)" % half)
+	check_equal(strip.blend_at(0.395), Vector2(0.0, smoothstep(0.0, 1.0, (0.95 + PropLayer.FRAME_SLACK - 0.5) / 0.5)), "a loop's last frame blends into its first")
+	strip.loop_from = 3
+	check_equal(strip.blend_at(0.395).x, -1.0, "held on its last: nothing comes after it")
+	strip.loop_from = 0
+	strip.blend = 0.0
+	check_equal(strip.blend_at(0.075).x, -1.0, "no blend: a step")
+	var data: PropBase = EXPLODING_BARREL.duplicate()
+	var look := PropStateLook.new()
+	var layer := PropLayer.new()
+	layer.texture = load(ART % "idle") as Texture2D
+	layer.frames = 2
+	layer.fps = 4.0
+	layer.blend = 0.5
+	look.layers = [layer]
+	data.looks = [look]
+	var body: Actor = _barrel(data)
+	var sprite := body.get_node("Sprite") as Sprite2D
+	var next := sprite.get_node_or_null("Blend") as Sprite2D
+	check(next != null, "the body's layer has a sprite of its next frame, over its own")
+	if next == null:
+		return
+	_look(body)._process(0.05)
+	check(not next.visible, "early in its first frame: only its own")
+	_look(body)._process(0.14)
+	check(next.visible and next.frame == 1, "past half its time: the next frame shows over it")
+	check(next.self_modulate.a > 0.0 and next.self_modulate.a < 1.0, "part way in")
+	check(sprite.self_modulate.a < 1.0 and sprite.self_modulate.a > next.self_modulate.a, "its own fading out, more slowly")
+	check(next.use_parent_material, "a hit's flash takes it too")
+	var plain: Actor = _barrel()
+	check((plain.get_node("Sprite") as Sprite2D).get_node_or_null("Blend") == null, "a still layer has none")
+
+
+## A layer's idle motion (`sway`, `bob`, `pulse`): one eased round every `motion_seconds`, round its
+## bottom middle, so its foot stays on the feet; the look runs while it moves.
+func test_a_layer_sways_bobs_and_breathes_round_its_feet() -> void:
+	var data: PropBase = EXPLODING_BARREL.duplicate()
+	var look := PropStateLook.new()
+	var layer := PropLayer.new()
+	layer.texture = load(ART % "idle") as Texture2D
+	layer.sway = 4.0
+	layer.pulse = 0.5
+	layer.motion_seconds = 1.0
+	look.layers = [layer]
+	data.looks = [look]
+	check_equal(layer.motion_at(0.0), Vector3(0.0, 0.0, 1.0), "it starts upright, whole")
+	var lean: Vector3 = layer.motion_at(0.25)
+	check(is_equal_approx(lean.x, deg_to_rad(4.0)), "a quarter round: leant its whole sway")
+	check(is_equal_approx(layer.motion_at(0.5).z, 0.5), "half a round: faded by its pulse")
+	var body: Actor = _barrel(data)
+	var sprite := body.get_node("Sprite") as Sprite2D
+	check(_look(body).is_processing(), "a moving look runs")
+	var rest: Vector2 = sprite.position
+	_look(body)._process(0.25)
+	check(is_equal_approx(sprite.rotation, deg_to_rad(4.0)), "leant")
+	# Its bottom middle (the feet moved by its offset) where it was.
+	var half: float = float(layer.frame_size().y) * 0.5
+	var foot_before: Vector2 = rest + Vector2(0.0, half)
+	var foot_now: Vector2 = sprite.position + Vector2(0.0, half).rotated(sprite.rotation)
+	check(foot_before.distance_to(foot_now) < 1.0, "round its foot (%s, %s)" % [foot_before, foot_now])
+	var still: Actor = _barrel()
+	check(not _look(still).is_processing(), "a look that does not move runs nothing")
+
+
+## A look's fade (`PropStateLook.fade`): as its state is entered, what the look before showed fades out
+## over it and its own layers past the body fade in; once the fade is done nothing of the look before
+## is left; a look only shown (a snapshot's state given back) shows whole at once.
+func test_a_look_fades_from_the_look_before() -> void:
+	var data: PropBase = EXPLODING_BARREL.duplicate()
+	var fusing: PropStateLook = EXPLODING_BARREL.look_of(&"fusing").duplicate()
+	fusing.fade = 0.4
+	data.looks = [EXPLODING_BARREL.look_of(&"idle"), fusing, EXPLODING_BARREL.look_of(&"broken")]
+	var body: Actor = _barrel(data)
+	_enter(body, &"fusing")
+	var ghosts: Array[Node] = _look(body).find_children("Ghost", "Sprite2D", false, false)
+	check(not ghosts.is_empty(), "the idle look left to fade out")
+	if ghosts.is_empty():
+		return
+	var ghost := ghosts[0] as Sprite2D
+	check_equal(TexturePage.source_of(ghost.texture).resource_path, ART % "idle", "the idle art over the fusing art")
+	var spark := _look(body).get_node_or_null("Layer1") as Sprite2D
+	check(spark != null and spark.self_modulate.a < 0.01, "its spark not yet shown")
+	_look(body)._process(0.2)
+	check(ghost.modulate.a > 0.0 and ghost.modulate.a < 1.0, "half way: the idle art part gone")
+	check(spark != null and spark.self_modulate.a > 0.0 and spark.self_modulate.a < 1.0, "and its spark part shown")
+	_look(body)._process(0.3)
+	check(_look(body).find_children("Ghost", "Sprite2D", false, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).is_empty(), "done: nothing of the idle look left")
+	check(spark != null and is_equal_approx(spark.self_modulate.a, 1.0), "its spark whole")
+	var again: Actor = _barrel(data)
+	_enter(again, &"fusing")
+	_look(again).sync()
+	check(_look(again).find_children("Ghost", "Sprite2D", false, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).is_empty(), "only shown: no fade")
+	var spark_again := _look(again).get_node_or_null("Layer1") as Sprite2D
+	check(spark_again != null and is_equal_approx(spark_again.self_modulate.a, 1.0), "whole at once")
+
+
+func test_the_problems_of_smooth_numbers() -> void:
+	var layer := PropLayer.new()
+	layer.texture = load(ART % "idle") as Texture2D
+	layer.blend = 1.5
+	check_equal(layer.problems("x").size(), 1, "a blend above 1 is named")
+	var look := PropStateLook.new()
+	look.layers = [PropLayer.new()]
+	look.layers[0].texture = layer.texture
+	look.fade = -1.0
+	check_equal(look.problems("x").size(), 1, "a fade below 0 is named")

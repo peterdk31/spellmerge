@@ -14,6 +14,12 @@ extends Resource
 ## once as the state is entered (the frames between the last look and this one, docs/STYLE.md
 ## "Smooth") and the rest loop; from the last, the strip plays once and holds its last frame (a
 ## crumble ending in rubble).
+##
+## How it moves between and over its frames (docs/STYLE.md, "Smooth"; view only, as the rest): `blend`
+## cross-fades each frame into the next over the end of its time, so a strip flows rather than
+## steps, and `sway`, `bob` and `pulse` move a layer on the look's clock, one eased round (a sine)
+## every `motion_seconds`: a flame leaning, water bobbing, a glow breathing. Each stays crisp: a
+## frame is whole pixels, only how see-through it is and where it stands change.
 
 ## The picture (`.svg` or `.png`, palette colours; `tools/prop_art.py` draws the props' at 2x, and
 ## `tools/pixel_grid.py` writes one from a grid, such as a mote mask).
@@ -28,6 +34,17 @@ extends Resource
 @export_range(0, 31) var loop_from: int = 0
 ## Where it is drawn (`Drawn`): among the bodies, over them, on the floor, or not at all.
 @export var drawn: Drawn = Drawn.AMONG_BODIES
+## The share of each frame's time, at its end, over which it cross-fades into the frame after it
+## (0: each frame shown whole, a step; 1: always on the way to the next). None into a held last frame.
+@export_range(0.0, 1.0, 0.05) var blend: float = 0.0
+## Its idle motion: how far it leans each way round its bottom middle (degrees), how far it rises and
+## sinks (pixels), how much of it fades at the low of each breath (0 to 1), the time of one round
+## (s) and how far into a round it starts (0 to 1), so two layers can move out of step.
+@export_range(0.0, 15.0, 0.25) var sway: float = 0.0
+@export_range(0.0, 4.0, 0.25) var bob: float = 0.0
+@export_range(0.0, 1.0, 0.05) var pulse: float = 0.0
+@export_range(0.1, 10.0, 0.05) var motion_seconds: float = 2.0
+@export_range(0.0, 1.0, 0.05) var motion_phase: float = 0.0
 
 ## Where a layer is drawn: AMONG_BODIES (a barrel), OVER_BODIES (a tall prop's top: a wizard behind
 ## it is hidden by it), ON_FLOOR (under every body and the floor's marks, as the room's floor is: a
@@ -79,6 +96,41 @@ func frame_at(seconds: float) -> int:
 		return played
 	var start: int = clampi(loop_from, 0, frames - 1)
 	return start + (played - frames) % (frames - start)
+
+
+## The frame cross-faded in over `frame_at(seconds)`, and how far (0 to 1, eased): the next of the
+## strip as it plays (round to `loop_from` at its end), none (-1, 0) with no `blend`, into a held last
+## frame or while it holds there.
+func blend_at(seconds: float) -> Vector2:
+	if blend <= 0.0 or not is_animated():
+		return Vector2(-1.0, 0.0)
+	var t: float = maxf(seconds, 0.0) * fps + FRAME_SLACK
+	var played: int = floori(t)
+	var frame: int = frame_at(seconds)
+	var next: int = frame + 1
+	if next >= frames:
+		var start: int = clampi(loop_from, 0, frames - 1)
+		if start == frames - 1:
+			# Played once and held: nothing comes after its last frame.
+			return Vector2(-1.0, 0.0)
+		next = start
+	var into: float = clampf((t - float(played) - (1.0 - blend)) / blend, 0.0, 1.0)
+	return Vector2(float(next), smoothstep(0.0, 1.0, into))
+
+
+## True when it moves on its own (`sway`, `bob` or `pulse`) and is drawn.
+func is_moving() -> bool:
+	return drawn != Drawn.HIDDEN and (sway > 0.0 or bob > 0.0 or pulse > 0.0)
+
+
+## Its idle motion `seconds` into its look: [lean (radians), rise (pixels, up), see-through share
+## kept (1: whole)], one eased round every `motion_seconds`. None ([0, 0, 1]) when it does not move.
+func motion_at(seconds: float) -> Vector3:
+	if not is_moving():
+		return Vector3(0.0, 0.0, 1.0)
+	var round_at: float = TAU * (maxf(seconds, 0.0) / maxf(motion_seconds, 0.1) + motion_phase)
+	var wave: float = sin(round_at)
+	return Vector3(deg_to_rad(sway) * wave, bob * sin(round_at + PI * 0.5), 1.0 - pulse * (0.5 - 0.5 * cos(round_at)))
 
 
 ## The frame it comes to rest on: the first of a still layer or a loop, the first of its loop when
@@ -152,6 +204,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: fps is %s; 0 or more." % [owner, fps])
 	if loop_from < 0 or (loop_from > 0 and loop_from >= maxi(frames, 1)):
 		found.append("%s: loop_from is %d; a frame of its %d (0 loops them all)." % [owner, loop_from, frames])
+	if blend < 0.0 or blend > 1.0 or pulse < 0.0 or pulse > 1.0 or sway < 0.0 or bob < 0.0 or motion_seconds <= 0.0:
+		found.append("%s: blend and pulse are 0 to 1, sway and bob 0 or more, motion_seconds above 0 (%s, %s, %s, %s, %s)." % [owner, blend, pulse, sway, bob, motion_seconds])
 	if offset != offset.round():
 		found.append("%s: offset %s is not whole pixels." % [owner, offset])
 	for i in motes.size():

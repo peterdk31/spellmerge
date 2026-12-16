@@ -159,7 +159,7 @@ const RULES: Dictionary = {
 	Behaviour.HOLD: {"needs": {"any": CarrierTraits.DURATION | CarrierTraits.REPEATING, "not": CarrierTraits.MOVEMENT}},
 	# It pushes what casts the carrier back: a body or a shot (at runtime; a point has nothing to push).
 	Behaviour.RECOIL: {},
-	Behaviour.BOUNCE: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS}},
+	Behaviour.BOUNCE: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS | CarrierTraits.ARC}},
 	Behaviour.ECHO: {},
 	Behaviour.LINGER: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.GRANTS}},
 	Behaviour.HEAVY: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}, "stacks": Stack.MULTIPLY},

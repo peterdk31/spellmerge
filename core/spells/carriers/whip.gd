@@ -5,8 +5,8 @@ extends Carrier
 ## once, and pulls that body toward its caster. The owner, 2026-12-16: "The staff uncoils into a long
 ## lash: a thin, far-reaching crack that pulls the struck enemy toward you."
 ##
-## The pull is the hit's own push turned toward the caster (the body is struck from just past its
-## middle, so Combat pushes it back along the lash), no mechanic of its own: Combat slides the body
+## The pull is the hit's own push turned toward the caster (the body is struck from its hit
+## shape's far edge, so Combat pushes it back along the lash), no mechanic of its own: Combat slides the body
 ## as it slides any knocked body. The push is the card's `knockback` at the lash's whole reach and that share of it nearer (`_pulling`), so a
 ## body struck anywhere on it ends up near its caster, never past them: at the card's 440 px/s and
 ## Combat's knockback decay (1200 px/s²) an imp struck at 98 px is dragged to 27 px off, one at 84 to

@@ -15,9 +15,9 @@ const STEP: float = 1.5
 ## Frames between the strip's pictures, and how many.
 const EVERY: int = 6
 const COUNT: int = 12
-## How far past each room's door the wizards stand. The one picture holds a party whose box, with the
-## camera margin, fits the widest zoom (1280 px of world), so the party's box must be wider than
-## 1280 - 96 = 1184 px; 120 px past the doors left them 1072 px apart, and one picture held them.
+## How far past each room's door the wizards stand. One picture holds a party whose box, with the
+## camera margin, fits a picture at SplitCamera.SPLIT_FIT (800 px of world), so the party's box must
+## be wider than 800 - 96 = 704 px; 300 px past the doors leaves them about 1430 px apart.
 const FAR: float = 300.0
 
 

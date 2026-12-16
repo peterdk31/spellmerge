@@ -93,7 +93,9 @@ static func dice_of(sim: SimScript, purpose: StringName, key: int, counter: int)
 
 ## A staff rolled by `rules` with `dice` (DICE rolls in [0, 1)): its head, its numbers (`rolled`),
 ## its name, maybe a card and a sigil, its pool full. Null for rules with no head or too few dice.
-static func roll(rules: StaffRollRules, dice: PackedFloat64Array) -> ItemStack:
+## The card and the sigil are picked among those of the rules that `pool`, the run's content, allows
+## (`ContentPool.kept`, meta progression MP4; null: all of them).
+static func roll(rules: StaffRollRules, dice: PackedFloat64Array, pool: ContentPool = null) -> ItemStack:
 	if rules == null or rules.heads.is_empty() or dice.size() < DICE:
 		return null
 	var head: StaffBase = rules.heads[_pick(dice[DIE_HEAD], rules.heads.size())]
@@ -110,12 +112,14 @@ static func roll(rules: StaffRollRules, dice: PackedFloat64Array) -> ItemStack:
 		if rules.words.has(String(field)) and (best == &"" or _better(field, best, quality, dice)):
 			best = field
 	numbers.name = _name_of(rules, best, head)
+	var may_cards: Array[StringName] = pool.kept(rules.cards, ItemKinds.CARD) if pool != null else rules.cards
+	var may_sigils: Array[StringName] = pool.kept(rules.sigils, ItemKinds.SIGIL) if pool != null else rules.sigils
 	var cards: Array[StringName] = []
-	if dice[DIE_CARD] < rules.card_chance and not rules.cards.is_empty():
-		cards.append(rules.cards[_pick(dice[DIE_CARD_PICK], rules.cards.size())])
+	if dice[DIE_CARD] < rules.card_chance and not may_cards.is_empty():
+		cards.append(may_cards[_pick(dice[DIE_CARD_PICK], may_cards.size())])
 	var made := ItemStack.of_rolled(head, numbers, cards)
-	if dice[DIE_SIGIL] < rules.sigil_chance and not rules.sigils.is_empty():
-		made.sigils.append(rules.sigils[_pick(dice[DIE_SIGIL_PICK], rules.sigils.size())])
+	if dice[DIE_SIGIL] < rules.sigil_chance and not may_sigils.is_empty():
+		made.sigils.append(may_sigils[_pick(dice[DIE_SIGIL_PICK], may_sigils.size())])
 	return made
 
 

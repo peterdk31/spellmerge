@@ -222,8 +222,9 @@ func step(wizard: Actor, room: int, area: Rect2, others: PackedVector2Array, ite
 	if _since < RETRY:
 		# A command just sent: it stands where it sent it till the answer comes.
 		return wizard.global_position
-	if _cards == null and registry != null:
-		_cards = RewardCards.gather(registry.call(&"get_all", ItemKinds.content_of(ItemKinds.CARD)[0]))
+	if registry != null:
+		# The run's cards (meta progression MP4, `ContentPool`): what its meta unlocked, as the shops sell.
+		_cards = Sim.found(wizard).pool_of(registry).cards()
 	var feet: Vector2 = wizard.global_position
 	var drops: Array[Dictionary] = _drops_in(items, area)
 	_count_waits(drops, feet, others, delta)

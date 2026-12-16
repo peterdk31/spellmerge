@@ -181,6 +181,8 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var ruled: RulesSection = RulesSection.of(sim.meta_ruling)
 	var played: RunDefinition = ruled.applied_to(definition.changed_by(sim.unlocks))
 	var content: RunContent = registry.run_content()
+	# Its cards are the run's pool's (meta progression MP4, `ContentPool`): what the meta unlocked.
+	content.cards = sim.pool_of(registry).cards()
 	# The run's world (open-world OW11: every biome's map made now, joined side by side), played whole
 	# as one map (OW11b, `WorldMap.combined`): the start biome's rooms numbered as a run of one biome
 	# always numbered them, each later biome's after them.
@@ -225,6 +227,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
 	var staff_rules: Dictionary = elite_rules(registry)
 	var cards: RewardCards = content.cards
+	var pool: ContentPool = sim.pool_of(registry)
 	var filled: int = 0
 	var firsts: PackedInt32Array = world.first_rooms()
 	for biome in world.biomes() + world.pockets():
@@ -246,7 +249,7 @@ func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, si
 			for card: StringName in elites:
 				var rows: Array = []
 				if card != &"":
-					rows = EliteStaffs.rows_of(staff_rules, cards, sim, room, depth, filled)
+					rows = EliteStaffs.rows_of(staff_rules, cards, sim, room, depth, filled, pool)
 					filled += EliteStaffs.count_at(depth)
 				staffs.append(rows)
 			events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, staffs, loot_scales[local])

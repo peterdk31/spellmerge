@@ -377,6 +377,13 @@ func run_content() -> RunContent:
 	return RunContent.gather(get_all(&"room_kinds"), get_all(&"rooms"), enemies, get_all(&"rewards"), get_all(ItemKinds.content_of(ItemKinds.CARD)[0]))
 
 
+## The core set (meta progression, docs/milestones/meta-progression.md, "The pool filter"): the ids
+## of every card, relic and sigil with no blueprint rule, unlocked on every save, in id order. Derived
+## from the content's own rules (`ContentPool.core_of`), never a list: for tools and tests, never a roll (which reads the run's pool).
+func core_set() -> Array[StringName]:
+	return ContentPool.core_of(self)
+
+
 ## The shapes of biome `biome`'s templates as a biome's map lays them (connected biomes CB5:
 ## `PieceShape.of_room`, unmirrored), by id, in id order: what `BiomeGenerator` and
 ## `MapRules.biome_problems` read with `run_content()`. Each template with a scene is built once

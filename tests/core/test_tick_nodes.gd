@@ -68,6 +68,10 @@ const AT_BOUNDARY: Dictionary[String, Array] = {
 	# once outside the steps, else at the close (`TreeLater.lay`, below); `rest_parent` read by a
 	# snapshot (between ticks).
 	"res://gameplay/actor/actor.gd": ["rest", "_take_join_place", "rest_parent"],
+	# The hub's islets (meta progression MP7): their grounds laid under the hub's layout, at the hub's
+	# start and its restore (ON_MAIN) or at a laying (Flow's `_lay_pieces`, the hub's islets).
+	"res://gameplay/flow/hub_islets.gd": ["lay"],
+	"res://gameplay/flow/flow.gd": ["_lay_islets"],
 }
 ## The works asked of `TreeLater.lay`, by script: Flow's laying of the pieces, and a body back from
 ## resting in the steps put back in its place once it has joined the tree at the close (`Actor.unrest`).

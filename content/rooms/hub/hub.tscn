@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/void_stars@2x.png" id="1_stars"]
 [ext_resource type="Texture2D" path="res://art/tilesets/hub/void_ring@2x.png" id="2_ring"]
@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://content/enemies/training_dummy/training_dummy.tres" id="14_dummy"]
 [ext_resource type="Resource" path="res://content/props/runekeeper/runekeeper.tres" id="15_keeper"]
 [ext_resource type="Resource" path="res://content/props/fire_pit/fire_pit.tres" id="16_fire_pit"]
+[ext_resource type="Script" path="res://core/base/coast_socket.gd" id="17_coast"]
 
 [sub_resource type="Resource" id="MoteSource_void"]
 script = ExtResource("6_mote_source")
@@ -653,6 +654,42 @@ texture = ExtResource("5_mask")
 centered = false
 
 [node name="Floor" parent="." instance=ExtResource("3_ground")]
+[node name="Coast1" type="Node2D" parent="."]
+position = Vector2(456, 432)
+script = ExtResource("17_coast")
+number = 0
+facing = 3
+
+[node name="Coast2" type="Node2D" parent="."]
+position = Vector2(560, 308)
+script = ExtResource("17_coast")
+number = 1
+facing = 0
+
+[node name="Coast3" type="Node2D" parent="."]
+position = Vector2(800, 272)
+script = ExtResource("17_coast")
+number = 2
+facing = 0
+
+[node name="Coast4" type="Node2D" parent="."]
+position = Vector2(1040, 336)
+script = ExtResource("17_coast")
+number = 3
+facing = 0
+
+[node name="Coast5" type="Node2D" parent="."]
+position = Vector2(1114, 432)
+script = ExtResource("17_coast")
+number = 4
+facing = 1
+
+[node name="Coast6" type="Node2D" parent="."]
+position = Vector2(800, 820)
+script = ExtResource("17_coast")
+number = 5
+facing = 2
+
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="P1" type="Marker2D" parent="PlayerSpawns"]

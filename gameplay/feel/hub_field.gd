@@ -24,6 +24,12 @@ extends Node2D
 ## **Low effects** (Feel's "Effects" row LOW): no shader; `field_low.gd` draws the glow field's lit and
 ## flare texels' motes and runes, at most 600 a frame; the rings are HA5's line alone.
 ##
+## **The islets** (meta progression MP7, `islet_shown`): each islet up has its own field (its ground's
+## mask and floor, `add_islet`, on a sprite of its own with the same rings: walking and spells stamp
+## only the first island's glow field), moved and faded with its look while it rises (`islet_look`). Ring
+## 3's front runs on past its staff's reach (`REACH`) to the farthest islet floor up (`islet_reach`: the
+## reach per islet), so every islet raised wakes with the island.
+##
 ## Hub only: it shows while the room has a guide (`guide_placed`). View only: it reads the actor
 ## table's view, the shots' view and what the bus tells; nothing in the game reads it.
 
@@ -93,6 +99,11 @@ var _ring_last: float = 0.0
 var _ring_speed: float = 0.0
 var _tail: int = 0
 var _origin_known: bool = false
+## By islet id: its floor's box (world) while it is up (`islet_shown`), and its own field's sprite.
+var _islet_floors: Dictionary[StringName, Rect2] = {}
+var _islet_sprites: Dictionary[StringName, Sprite2D] = {}
+## The glow the islets' fields read (none: walking stamps only the first island's).
+var _no_glow: ImageTexture = null
 ## Each seat's wizard's place last frame (INF: none).
 var _last_place: PackedVector2Array = PackedVector2Array()
 ## The mask's picture (grey and alpha a pixel) and its size, read once it is asked of (`rune_near`).
@@ -136,6 +147,80 @@ func bind(events: EventsScript) -> void:
 	ViewLater.hear(events.awakening_pulsed, _on_pulsed)
 	ViewLater.hear(events.awakening_level, _on_level)
 	ViewLater.hear(events.cue_shown, _on_cue_shown)
+	ViewLater.hear(events.islet_shown, _on_islet_shown)
+
+
+## An islet as the hub lays it (`islet_shown`): its floor counted in ring 3's reach while it is up.
+func _on_islet_shown(id: StringName, stage: int, _ticks: int, _socket: Vector2, _facing: int, _bridge: Rect2, area: Rect2) -> void:
+	if stage == IsletBase.Stage.UP and area.has_area():
+		_islet_floors[id] = area
+	else:
+		_islet_floors.erase(id)
+
+
+## How far ring 3's front goes from the guide's hand: its staff's reach, or the farthest corner of an
+## islet up's floor if that is farther (the reach per islet, MP7).
+func islet_reach() -> float:
+	var reach: float = REACH[2]
+	for id: StringName in _islet_floors:
+		var area: Rect2 = _islet_floors[id]
+		for corner: Vector2 in [area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)]:
+			reach = maxf(reach, rings.centre.distance_to(corner))
+	return reach
+
+
+## The islet `id`'s own field: its ground's mask `mask` and floor `floor_art` (2x detail) at `origin`
+## (its ground's top left, world), drawn with the first island's rings. Again for the same id: kept.
+func add_islet(id: StringName, mask: Texture2D, floor_art: Texture2D, origin: Vector2) -> void:
+	if _islet_sprites.has(id) or mask == null or floor_art == null:
+		return
+	if _no_glow == null:
+		_no_glow = ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8))
+	var sprite := Sprite2D.new()
+	sprite.name = "Islet_%s" % id
+	sprite.centered = false
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture = mask
+	sprite.position = origin
+	sprite.scale = ArtDetail.draw_scale(mask)
+	var material := _material.duplicate() as ShaderMaterial
+	material.set_shader_parameter(&"detail", float(ArtDetail.of(mask)))
+	material.set_shader_parameter(&"origin", origin)
+	material.set_shader_parameter(&"mask_tex", mask)
+	material.set_shader_parameter(&"floor_tex", floor_art)
+	material.set_shader_parameter(&"glow_tex", _no_glow)
+	material.set_shader_parameter(&"glow_size", Vector2.ONE)
+	sprite.material = material
+	sprite.set_meta(&"origin", origin)
+	sprite.visible = false
+	add_child(sprite)
+	_islet_sprites[id] = sprite
+
+
+## The islet `id`'s field drawn `offset` from its place, at `alpha` (its look as it rises; 1: up).
+func islet_look(id: StringName, offset: Vector2, alpha: float) -> void:
+	var sprite: Sprite2D = _islet_sprites.get(id, null)
+	if sprite == null:
+		return
+	var origin: Vector2 = sprite.get_meta(&"origin", Vector2.ZERO)
+	sprite.position = origin + offset
+	sprite.modulate.a = alpha
+	(sprite.material as ShaderMaterial).set_shader_parameter(&"origin", origin + offset)
+
+
+## Every islet's field taken away (the hub left).
+func clear_islets() -> void:
+	for id: StringName in _islet_sprites:
+		var sprite: Sprite2D = _islet_sprites[id]
+		remove_child(sprite)
+		sprite.free()
+	_islet_sprites.clear()
+	_islet_floors.clear()
+
+
+## The islets' field sprites, by id (for tests).
+func islet_sprites() -> Dictionary[StringName, Sprite2D]:
+	return _islet_sprites
 
 
 ## The sprite the shader draws on (for tests).
@@ -156,6 +241,7 @@ func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
 	in_hub = actor != ActorsScript.NONE
 	if not in_hub:
 		_set_level(0)
+		clear_islets()
 
 
 func _on_pulsed(level: int, at: Vector2) -> void:
@@ -206,6 +292,8 @@ func step(delta: float, view: ActorsView, pulses: PulseView, shots: ShotView, ro
 	if not in_hub or not room.has_area():
 		_sprite.visible = false
 		_low.visible = false
+		for id: StringName in _islet_sprites:
+			_islet_sprites[id].visible = false
 		return
 	rings.clock += delta
 	low = low_effects
@@ -229,6 +317,8 @@ func step(delta: float, view: ActorsView, pulses: PulseView, shots: ShotView, ro
 	_low.visible = low and awake
 	# (Rings 1 and 2 leave nothing: only a live ring or the woken island draws.)
 	_sprite.visible = not low and (rings.reached >= 3 or rings.ring > 0)
+	for id: StringName in _islet_sprites:
+		_islet_sprites[id].visible = _sprite.visible
 	if _sprite.visible:
 		_set_rings()
 
@@ -241,6 +331,14 @@ func fit_room(room: Rect2) -> void:
 	_material.set_shader_parameter(&"glow_size", Vector2(glow.width, glow.height))
 	_material.set_shader_parameter(&"cell", FieldGlow.CELL)
 	_material.set_shader_parameter(&"glow_tex", glow.texture())
+	for id: StringName in _islet_sprites:
+		var material := _islet_sprites[id].material as ShaderMaterial
+		material.set_shader_parameter(&"reached", rings.reached)
+		material.set_shader_parameter(&"ring", rings.ring)
+		material.set_shader_parameter(&"ring_centre", rings.centre)
+		material.set_shader_parameter(&"ring_radius", rings.radius)
+		material.set_shader_parameter(&"ring_clip", rings.clip)
+		material.set_shader_parameter(&"clock", rings.clock)
 
 
 ## The mask at `at_detail` (1 or 2) on the sprite, at the floor's place and size (for tests too).
@@ -329,8 +427,13 @@ func _step_ring(delta: float, view: ActorsView, pulses: PulseView) -> void:
 		_tail = TAIL_FRAMES
 		return
 	if _ring_seen and _tail > 0:
+		var speed: float = maxf(_ring_speed, FieldLook.FRONT_HALF / float(TAIL_FRAMES) / maxf(delta, 0.001))
+		rings.radius += speed * delta
+		if _ring_level >= 3 and rings.radius < islet_reach() + FieldLook.FRONT_HALF:
+			# Ring 3's front runs on over the void to the farthest islet up (MP7), lighting it as it passes.
+			rings.clip = rings.radius
+			return
 		_tail -= 1
-		rings.radius += maxf(_ring_speed, FieldLook.FRONT_HALF / float(TAIL_FRAMES) / maxf(delta, 0.001)) * delta
 		if _tail > 0:
 			return
 		rings.ring = 0

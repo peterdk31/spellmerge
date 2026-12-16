@@ -124,6 +124,49 @@ func test_three_bolts_wake_the_circle_and_light_the_campfire() -> void:
 	check_equal(_state(keeper), &"awake", "the Runekeeper awake")
 
 
+## The rings touch nothing else that matters, with every islet up too (meta progression MP7, the plan's
+## "touches nothing" widened): three bolts wake the circle and light the campfire, and every other prop,
+## every dummy and every islet is as it was (the islets stay up and laid, their floors walked).
+func test_the_rings_touch_nothing_else_with_every_islet_up() -> void:
+	var meta := RunMeta.new()
+	for data: IsletBase in HubIslets.islets_of(root.get_node("Registry")):
+		meta.add(RunMeta.ISLETS, data.id)
+	frames.call(&"hold_meta", meta)
+	_start()
+	_tick()
+	var keeper: Actor = _prop(&"runekeeper")
+	var others: Dictionary = {}
+	for node: Node in flow.room_props():
+		var prop := node as Actor
+		if prop != null and not [&"runekeeper", &"rune_circle", &"fire_pit"].has(prop.prop.id):
+			others[prop] = _state(prop)
+	var dummies: Dictionary = {}
+	for node: Node in flow.dummies():
+		var dummy := node as Actor
+		dummies[dummy] = dummy.health.health
+	var islets: HubIslets = flow.islets
+	var laid: int = (flow.get(&"_layout") as Node).get_node(NodePath(HubIslets.HOLDER)).get_child_count()
+	check_equal(laid, islets.islets().size(), "every islet laid")
+	_bolt(keeper)
+	_tick(AFTER_PULSE_1)
+	_bolt(keeper)
+	_tick(AFTER_PULSE_2)
+	_bolt(keeper)
+	_tick(RING_3_TICKS)
+	check_equal([_state(_prop(&"rune_circle")), _state(_prop(&"fire_pit"))], [HubRules.UNLIT, &"lit"], "the circle woken and the campfire lit")
+	check(not others.is_empty(), "the other props are found")
+	for prop: Actor in others:
+		check_equal(_state(prop), others[prop], "%s as it was" % prop.prop.id)
+	for dummy: Actor in dummies:
+		check_equal(dummy.health.health, dummies[dummy], "a dummy unhurt")
+	var grid: RoomGrid = root.get_node("Projectiles").call(&"grid") as RoomGrid
+	for data: IsletBase in islets.islets():
+		check_equal(islets.stage_of(data, meta).x, IsletBase.Stage.UP, "%s still up" % data.id)
+		check(not grid.is_hole(islets.origin_of(data) + data.place_at), "%s still walked" % data.id)
+	check_equal((flow.get(&"_layout") as Node).get_node(NodePath(HubIslets.HOLDER)).get_child_count(), laid, "every islet still laid")
+	frames.call(&"hold_meta", null)
+
+
 ## Ring 3's reach (its speed for its life, the staff compiled as the prop casts it) covers the
 ## island's farthest floor pixel from the Runekeeper, so the whole island wakes.
 func test_ring_3_reaches_the_islands_farthest_floor() -> void:

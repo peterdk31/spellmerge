@@ -27,6 +27,7 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/feel/spawn_look.gd": [1, "a spawning body's cue: a sound"],
 	"res://gameplay/feel/feel.gd": [1, "`_place_seen`'s fallback with no table"],
 	"res://gameplay/feel/swallowed_props.gd": [1, "a prop's art node as it is swallowed, no body"],
+	"res://gameplay/feel/islet_rise.gd": [1, "an islet's laid ground's place, once, for its field: a room's piece, no body"],
 	"res://gameplay/feel/gather_door_looks.gd": [1, "how far each wizard stands from a door's area: a test of reach"],
 	"res://gameplay/feel/barriers.gd": [1, "a node that is no body"],
 	"res://gameplay/feel/unseen_standing.gd": [1, "whether the dark hides a body: a test, no drawing"],

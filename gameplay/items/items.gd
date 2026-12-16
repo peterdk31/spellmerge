@@ -152,7 +152,7 @@ func clear() -> void:
 
 ## The tick's step: what lies here recharges on (`ItemStack.step_recharge`: an active relic dropped
 ## mid-recharge keeps recharging on the ground, the owner's of 2026-11-20); then each seat's driven
-## body takes the coins it walks over (seats in order), then the item in reach of it, said when it
+## body takes the coins and walk-over drops it walks over (seats in order), then the item in reach of it, said when it
 ## changed.
 func step(delta: float) -> void:
 	for row: GroundItem in _rows:
@@ -275,6 +275,8 @@ func view_of(row: GroundItem) -> Dictionary:
 
 ## What lies on the ground now, and in which room, as a run's start takes it along (the frames
 ## service's ground source: a recording's header). What passes the loadout's limits is left out.
+## A walk-over drop's mark (`GroundItem.walk_over`) is not carried: laid again it waits for A. Only the
+## hub's ground is laid from it (`_on_room_items_placed`), where no foe drops one.
 func ground_now() -> GroundLoadout:
 	var made := GroundLoadout.new()
 	made.set_room(_room)

@@ -645,3 +645,17 @@ func test_a_walk_over_drop_comes_back_through_a_snapshot() -> void:
 	Actor.set_local_place_of(body, potion.at)
 	_tick()
 	check_equal(body.inventory.count_of(ItemKinds.bag_of(ItemKinds.POTION), &"small_healing"), 1, "walked up after the restore")
+
+
+## Two seats with room both over a walk-over drop in one tick: the first in seat order takes it.
+func test_a_walk_over_drop_goes_to_the_first_seat_in_order() -> void:
+	var first := _wizard(0, Vector2(300, 300))
+	var second := _wizard(1, Vector2(-300, 300))
+	_world.bus.walk_over_drop_requested.emit(ItemStack.of(ItemKinds.POTION, &"small_healing", 1), Vector2(100, 100), 2)
+	var potion: GroundItem = _items.lying()[0]
+	Actor.set_local_place_of(second, potion.at)
+	Actor.set_local_place_of(first, potion.at + Vector2(3, 0))
+	_tick()
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.POTION)
+	check_equal(first.inventory.count_of(bag, &"small_healing"), 1, "seat 0 takes it")
+	check_equal(second.inventory.count_of(bag, &"small_healing"), 0, "seat 1 does not")

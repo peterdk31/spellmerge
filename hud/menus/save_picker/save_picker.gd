@@ -19,11 +19,15 @@ extends Control
 ## ASK_FADE in the cards' place. The picker knows nothing of what `fresh` writes.
 ##
 ## Fully playable with a gamepad and with the keyboard: the focus starts on the first card and moves
-## up and down through the cards and Back (the engine's `ui_*` actions); A / Enter chooses, B / Esc
-## is Back. Drawing only, on real time (a menu, outside the simulation).
+## up and down through the cards and Back by the same stepper as every menu (`MenuPad`, hud/menus/pad_menu/:
+## the stick, the d-pad and the arrow keys, a held push repeating, a fresh push wrapping round and a
+## held repeat stopping at the end; the owner, 2026-12-16); A / Enter chooses, B / Esc is Back. A row of
+## prompts along the bottom says so in the glyphs of the pad in use (A Choose, B Back, hold X Delete; on
+## the keyboard in words). Drawing only, on real time (a menu, outside the simulation).
 
 const EventsScript := preload("res://core/events/events.gd")
 const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
+const PadScript := preload("res://hud/menus/pad_menu/menu_pad.gd")
 
 ## Seconds a hold deletes a slot in, and the most one frame adds to it (a hitch never deletes a slot
 ## in one frame).
@@ -62,6 +66,8 @@ var _ask_fade: Tween = null
 ## The card a hold to delete is on (null: none), and the seconds held.
 var _holding: Button = null
 var _held: float = 0.0
+## The pad's stepping and prompts.
+var _pad: PadScript = PadScript.new()
 
 
 func _init() -> void:
@@ -86,25 +92,18 @@ func _init() -> void:
 		card.focus_exited.connect(_cancel_hold)
 		lines.add_child(card)
 		_cards.append(card)
-	var hint: Label = Label.new()
-	hint.name = "Hint"
-	hint.text = "Hold X or Delete to delete a save"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.modulate = Color(1, 1, 1, 0.7)
-	lines.add_child(hint)
 	_back = Button.new()
 	_back.name = "Back"
 	_back.text = "Back"
 	_back.pressed.connect(_on_back_pressed)
 	lines.add_child(_back)
-	# Up and down wrap from the last to the first.
-	var focusable: Array[Button] = _cards.duplicate()
-	focusable.append(_back)
-	for at in focusable.size():
-		var here: Button = focusable[at]
-		here.focus_neighbor_top = here.get_path_to(focusable[(at - 1 + focusable.size()) % focusable.size()])
-		here.focus_neighbor_bottom = here.get_path_to(focusable[(at + 1) % focusable.size()])
 	_make_ask(center)
+	_pad.name = "Pad"
+	_pad.kind_changed.connect(_show_prompts)
+	add_child(_pad)
+	for card: Button in _cards:
+		card.focus_entered.connect(_show_prompts.bind(card))
+	_back.focus_entered.connect(_show_prompts.bind(_back))
 	visible = false
 	set_process(false)
 
@@ -145,9 +144,8 @@ func _make_ask(center: CenterContainer) -> void:
 	_keep.text = "Keep it"
 	_keep.pressed.connect(_on_keep_pressed)
 	answers.add_child(_keep)
-	# Left and right wrap between the two.
-	_overwrite.focus_neighbor_left = _overwrite.get_path_to(_keep)
-	_keep.focus_neighbor_right = _keep.get_path_to(_overwrite)
+	_overwrite.focus_entered.connect(_show_prompts.bind(_overwrite))
+	_keep.focus_entered.connect(_show_prompts.bind(_keep))
 
 
 ## Show the picker, its cards read from the slots again, `title` above them (Play's or Host's); the
@@ -164,7 +162,45 @@ func open(title: String = "Choose a save", fresh: Callable = Callable()) -> void
 	_holding = null
 	_held = 0.0
 	visible = true
+	_pad.open(_card_rows())
 	_cards[0].grab_focus()
+	_show_prompts()
+
+
+## The cards and Back, a row each, for the pad.
+func _card_rows() -> Array[Array]:
+	var rows: Array[Array] = []
+	for card: Button in _cards:
+		rows.append([card])
+	rows.append([_back])
+	return rows
+
+
+## The prompts for what is asked and what has the focus: Choose, Back (B keeps the slot while asking), and
+## Delete on a used card.
+func _show_prompts(focused: Control = null) -> void:
+	if not visible:
+		return
+	var pairs: Array[Array] = [[&"accept", "Choose", "Enter: Choose"]]
+	if _asking != null:
+		pairs.append([&"back", "Keep it", "Esc: Keep it"])
+	else:
+		pairs.append([&"back", "Back", "Esc: Back"])
+		if focused == null and is_inside_tree():
+			focused = get_viewport().gui_get_focus_owner()
+		if focused is CardScript and slots != null and slots.is_used((focused as CardScript).slot):
+			pairs.append([&"alternate", "Hold: Delete", "Hold Delete: Delete"])
+	_pad.show_prompts(_pad.prompts_for(pairs))
+
+
+## The pad's prompts (tests read them).
+func prompts() -> Array[Dictionary]:
+	return _pad.prompts()
+
+
+## The pad (tests step it).
+func pad() -> PadScript:
+	return _pad
 
 
 ## The cards, slot by slot (tests read them).
@@ -220,7 +256,9 @@ func _open_ask(card: Button) -> void:
 	_ask_fade = create_tween()
 	_ask_fade.tween_property(_ask, ^"modulate:a", 1.0, ASK_FADE)
 	UiSounds.send(events, UiSounds.CHOOSE)
+	_pad.set_rows([[_overwrite, _keep]])
 	_keep.grab_focus()
+	_show_prompts()
 
 
 ## The question gone and the cards back (nothing chosen).
@@ -229,6 +267,7 @@ func _close_ask() -> void:
 	_asking = null
 	_ask.visible = false
 	_lines.visible = true
+	_pad.set_rows(_card_rows())
 
 
 func _stop_ask_fade() -> void:
@@ -264,6 +303,7 @@ func _on_keep_pressed() -> void:
 func _choose(slot: int) -> void:
 	UiSounds.send(events, UiSounds.CHOOSE)
 	visible = false
+	_pad.close()
 	if events != null:
 		events.save_slot_chosen.emit(slot)
 	picked.emit(slot)
@@ -273,6 +313,7 @@ func _on_back_pressed() -> void:
 	UiSounds.send(events, UiSounds.BACK)
 	_cancel_hold()
 	visible = false
+	_pad.close()
 	closed.emit()
 
 
@@ -353,3 +394,4 @@ func _process(delta: float) -> void:
 	UiSounds.send(events, UiSounds.CHOOSE)
 	card.set_fill(0.0)
 	card.show_summary(slots.summary(card.slot), true)
+	_show_prompts()

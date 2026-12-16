@@ -124,3 +124,25 @@ func test_the_focus_is_where_it_was_when_the_picker_goes_back() -> void:
 	check_equal(_focused_name(), "Unlocked", "back on Unlocked save")
 	_step(Vector2i.DOWN)
 	check_equal(_focused_name(), "Fullscreen", "and the pad steps from there")
+
+
+func test_the_focus_is_never_left_nowhere_and_a_text_box_keeps_its_arrows() -> void:
+	_button("Join").pressed.emit()
+	_menu.set("clipboard_reader", func() -> String: return "SM1.code")
+	_menu.set("clipboard_is_late", false)
+	_button("Paste").pressed.emit()
+	_bus.online_changed.emit(&"making", "", &"", {})
+	check_equal(_focused_name(), "Cancel", "the row of the other's code goes: the focus goes to Cancel")
+	_bus.online_changed.emit(&"failed", "", &"", {})
+	check_equal(_focused_name(), "Paste", "the box back (Join, failed): the focus on its Paste")
+	_step(Vector2i.DOWN)
+	check_equal(_focused_name(), "Cancel", "and it is stepped from there")
+	_bus.online_changed.emit(&"failed", "", &"", {})
+	check_equal(_focused_name(), "Cancel", "a repeated update does not take the focus off Cancel")
+	var box: LineEdit = _menu.get_node("%Theirs") as LineEdit
+	box.grab_focus()
+	check(box.has_focus(), "box focused first (%s)" % _focused_name())
+	Input.action_press(&"ui_left")
+	_pad().advance(0.016)
+	Input.action_release(&"ui_left")
+	check(box.has_focus(), "an arrow in the text box does not step the focus (%s, %s)" % [_focused_name(), box.is_visible_in_tree()])

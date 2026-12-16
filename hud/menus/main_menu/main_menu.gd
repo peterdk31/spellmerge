@@ -527,7 +527,8 @@ func _open_online() -> void:
 func _set_online_open(open: bool) -> void:
 	_online.visible = open
 	_hush_online_line(open)
-	_pad.open(_online_rows() if open else _menu_rows())
+	if not picker.visible:
+		_pad.open(_online_rows() if open else _menu_rows())
 	_show_prompts()
 	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _host.get_parent() as Control, _hint]:
 		button.visible = not open
@@ -629,10 +630,15 @@ func _show_online(phase: StringName, code: String, reason: StringName, facts: Di
 		_copy.text = "Copy"
 	_mine_row.visible = code != ""
 	var wants_code: bool = phase == EventsScript.ONLINE_CODE if _hosting else (phase == EventsScript.ONLINE_OFF or phase == EventsScript.ONLINE_FAILED)
+	var was_wanted: bool = _theirs_row.visible
+	var in_row: bool = _paste.has_focus() or _connect.has_focus() or _theirs.has_focus()
 	_theirs_row.visible = wants_code
-	# The box for the other's code has just come: the focus goes to its Paste (it was on Cancel).
-	if wants_code and _cancel.has_focus():
+	# The box for the other's code has just come: the focus goes to its Paste (it was on Cancel);
+	# just gone: the focus it held goes to Cancel, never nowhere.
+	if wants_code and not was_wanted and _cancel.has_focus():
 		_paste.grab_focus()
+	elif not wants_code and in_row:
+		_cancel.grab_focus()
 
 
 func _on_fullscreen_pressed() -> void:

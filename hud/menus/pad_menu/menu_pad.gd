@@ -105,7 +105,7 @@ func prompts() -> Array[Dictionary]:
 
 func _input(event: InputEvent) -> void:
 	_source.feed(event)
-	if not _open or not _takes_focus_moves():
+	if not _open or not is_visible_in_tree() or not _takes_focus_moves():
 		return
 	for action: StringName in DIRECTIONS:
 		if event.is_action(action):
@@ -130,6 +130,11 @@ func _process(delta: float) -> void:
 
 ## One poll of the stepper, `delta` seconds after the last, and the step it gives taken.
 func advance(delta: float) -> void:
+	if not _takes_focus_moves():
+		# A text box has the focus: it keeps its arrows. The stepper still reads, so a push held
+		# from before does not step the moment the focus is back on a button.
+		_stepper.poll(_source, 0, delta)
+		return
 	var step: Vector2i = _stepper.poll(_source, 0, delta)
 	if step != Vector2i.ZERO:
 		step_focus(step, _stepper.is_repeat())

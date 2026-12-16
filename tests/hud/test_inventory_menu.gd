@@ -1,7 +1,9 @@
 extends "res://tests/support/suite.gd"
 ## Tests for the Inventory tab (hud/menus/inventory/; the owner, 2026-12-07: "the inventory is just
-## to view and drop items"): Select opens Equipment, Select again the Inventory, Select there closes it
-## (so do B in its column and Start), LB / RB or A on its tab row go back to Equipment; it lists
+## to view and drop items"): Select opens Equipment, RB goes on to the Inventory, Select there closes it
+## (so do B in its column and Start), LB / RB from anywhere go back to Equipment; the pad's flow (the
+## owner, 2026-12-16): up and down wrap round on a fresh press and stop on a held one, a list pages a
+## screen, and the bag and each bag's pick are kept for the seat until the run ends; it lists
 ## every bag with how full it is and the focused bag's things (staffs with the hands' marked, a card
 ## at each level, sigils with those on a staff marked, relics with WORN, potions, coins and keys), each
 ## with the item card; X drops the pick where it can be dropped (a sigil on a staff cannot), and
@@ -116,12 +118,12 @@ func _inventory(player: int = 0) -> InventoryScript:
 	return _hud.get_inventory(player)
 
 
-## Select opens the Select menu on Equipment; Select again goes on to the Inventory tab.
+## Select opens the Select menu on Equipment; RB goes on to the Inventory tab.
 func _open() -> InventoryScript:
 	_tap(&"inventory")
 	_frame()
 	check(_hud.get_equipment(0).is_open(), "Select opens Equipment first")
-	_tap(&"inventory")
+	_tap(&"page_next")
 	_frame()
 	# A frame for the panels to see it (they look each frame, `step_corners`).
 	_frame()
@@ -132,10 +134,9 @@ func _open() -> InventoryScript:
 func _enter(bag: StringName) -> void:
 	var at: int = ItemKinds.BAGS.find(bag)
 	check(at >= 0, "%s is a bag" % bag)
-	for _step in 8:
-		_press(&"quick_up")
-	_press(&"quick_down")
-	for _step in at:
+	for _step in ItemKinds.BAGS.size():
+		if _inventory().focused_bag() == bag:
+			break
 		_press(&"quick_down")
 	check_equal(_inventory().focused_bag(), bag, "on %s" % bag)
 	_press(&"accept")
@@ -151,9 +152,9 @@ func _pick(key: String, value: Variant) -> Dictionary:
 			at = row
 			break
 	check(at >= 0, "a row with %s %s" % [key, value])
-	for _step in rows.size() + 1:
-		_press(&"quick_up")
-	for _step in maxi(at, 0):
+	for _step in rows.size():
+		if _inventory().pick() == at:
+			break
 		_press(&"quick_down")
 	return _inventory().picked()
 
@@ -191,20 +192,87 @@ func test_select_opens_equipment_then_the_inventory_and_closes_it() -> void:
 	check(not inventory.is_open() and not _hud.get_pause_menu().is_open(), "Start closes it, no pause menu over it")
 
 
-func test_the_tab_row_goes_back_to_equipment() -> void:
+func test_lb_rb_go_back_to_equipment_from_anywhere() -> void:
 	_start()
 	var inventory: InventoryScript = _open()
 	_press(&"quick_up")
-	check_equal(inventory.focused_bag(), &"", "on the tab row")
-	_press(&"quick_right")
-	check(inventory.is_open(), "right on the tab row does nothing")
+	check_equal(inventory.focused_bag(), ItemKinds.BAGS.back(), "up from the first bag: round to the last (the tab row is no stop)")
 	_press(&"page_prev")
-	check(not inventory.is_open() and _hud.get_equipment(0).is_open(), "LB: back to Equipment")
+	check(not inventory.is_open() and _hud.get_equipment(0).is_open(), "LB on a bag: back to Equipment")
+	_press(&"page_next")
+	check(inventory.is_open(), "RB: the Inventory again")
+	check_equal(inventory.focused_bag(), ItemKinds.BAGS.back(), "on the bag it was on")
+	_enter(STAFFS)
+	_press(&"page_next")
+	check(not inventory.is_open() and _hud.get_equipment(0).is_open(), "RB in a list: round to Equipment")
+
+
+func test_up_and_down_wrap_on_a_fresh_press_and_stop_on_a_held_one() -> void:
+	_start()
+	var inventory: InventoryScript = _open()
+	inventory.move(Vector2i.UP, true)
+	check_equal(inventory.focused_bag(), STAFFS, "a held repeat stops at the first bag")
+	_enter(STAFFS)
+	var count: int = inventory.rows().size()
+	for _step in count + 1:
+		inventory.move(Vector2i.DOWN, true)
+	check_equal(inventory.pick(), count - 1, "held: the pick stops at the list's end")
+	_press(&"quick_down")
+	check_equal(inventory.pick(), 0, "a fresh press: round to its first")
+	_press(&"quick_up")
+	check_equal(inventory.pick(), count - 1, "and back round to its last")
+
+
+func test_a_list_pages_a_screen_and_stops_at_its_ends() -> void:
+	_start()
+	for at in 14:
+		check(_wizard.inventory.add(ItemStack.of_staff(_staff(StringName("spare_%d" % at), 4, 0.5, 100.0))), "spare staff %d" % at)
+	var inventory: InventoryScript = _open()
+	inventory.page(1)
+	check(not inventory.in_list() and inventory.focused_bag() == STAFFS, "paging the column moves nothing")
+	_enter(STAFFS)
+	var count: int = inventory.rows().size()
+	var shown: int = 0
+	while shown < count and inventory.list_row_rect(shown).end.y <= inventory.card().get_parent().position.y:
+		shown += 1
+	check(count > shown, "more staffs (%d) than the list shows (%d)" % [count, shown])
+	inventory.page(1)
+	check_equal(inventory.pick(), mini(shown, count - 1), "a page down: a screen on")
+	for _step in count:
+		inventory.page(1)
+	check_equal(inventory.pick(), count - 1, "stops at the end, no wrap")
+	for _step in count:
+		inventory.page(-1)
+	check_equal(inventory.pick(), 0, "and at the start")
+
+
+func test_it_opens_on_its_bag_and_pick_until_the_run_ends() -> void:
+	_start()
+	var inventory: InventoryScript = _open()
+	_enter(STAFFS)
+	_pick("number", 1)
+	_press(&"back")
+	_press(&"quick_down")
+	check_equal(inventory.focused_bag(), ItemKinds.BAGS[1], "on the next bag")
 	_press(&"inventory")
-	check(inventory.is_open(), "Select: the Inventory again")
+	check(not inventory.is_open(), "closed")
+	_frame()
+	_open()
+	check_equal(inventory.focused_bag(), ItemKinds.BAGS[1], "it opens on the bag it closed on")
+	check(not inventory.in_list(), "out of the list")
 	_press(&"quick_up")
 	_press(&"accept")
-	check(_hud.get_equipment(0).is_open(), "A on the tab row too")
+	check_equal(int(inventory.picked()["number"]), 1, "the staffs' list starts on its last pick")
+	_press(&"inventory")
+	_frame()
+	_bus.run_ended.emit(false)
+	_bus.run_started.emit(1)
+	_bus.room_entered.emit(&"test_room", 0)
+	_frame()
+	_open()
+	_press(&"accept")
+	check_equal(inventory.focused_bag(), STAFFS, "a run ended: the first bag again")
+	check_equal(inventory.pick(), 0, "and its first row")
 
 
 func test_it_does_not_open_over_another_menu() -> void:
@@ -252,8 +320,8 @@ func test_the_cards_list_a_row_a_level_and_x_drops_that_level() -> void:
 	for at in rows.size():
 		if rows[at]["id"] == &"bolt" and int(rows[at]["level"]) == 2:
 			for _step in rows.size():
-				_press(&"quick_up")
-			for _step in at:
+				if inventory.pick() == at:
+					break
 				_press(&"quick_down")
 			picked = inventory.picked()
 	check_equal([picked.get("id"), picked.get("level")], [&"bolt", 2], "the level 2 bolt picked")
@@ -360,7 +428,7 @@ func test_four_seats_and_large_text_fit_their_rooms() -> void:
 		_tap_seat(seat, &"inventory")
 	_frame()
 	for seat in 4:
-		_tap_seat(seat, &"inventory")
+		_tap_seat(seat, &"page_next")
 	_frame()
 	var view: Vector2 = (_hud.get_node("Root") as Control).size
 	for seat in 4:

@@ -1,10 +1,13 @@
 extends "res://tests/support/suite.gd"
 ## Tests for the Equipment screen (hud/menus/equipment/; the owner, 2026-12-07): Select opens it as
-## the Select menu's first tab, and Select, RB on its tab row or A there go on to the Inventory tab;
+## the Select menu's first tab and closes it, and LB / RB from any row go on to the Inventory tab;
 ## each kind of slot (a hand, a staff's sigil socket, a relic slot, a quick slot) equips through its
-## list and unequips with X, each by its own request; a hand's button puts a picked bag staff on that
-## hand, or jumps to that hand's row; a relic put on when every slot is full names the slot it swaps;
-## it answers only its owner; four seats each have theirs in their quarter; Large text still fits.
+## list and unequips with X, each by its own request; the pad's flow (the owner, 2026-12-16): up and
+## down wrap round on a fresh press and stop on a held repeat, right past a row's end unrolls the
+## list, RT / LT jump to their hands, a list pages a screen, and where it was is kept for the seat
+## until the run ends; the action row offers only what does something; a relic put on when every
+## slot is full names the slot it swaps; it answers only its owner; four seats each have theirs in
+## their quarter; Large text still fits.
 ## The wizard is real (the real registry and spell runtime), so every request is answered as in the
 ## game and the screen shows the answer.
 const EventsScript := preload("res://core/events/events.gd")
@@ -21,8 +24,7 @@ const NO_SAVE: String = "user://test_no_save.cfg"
 
 const STEP: float = 0.0625
 const STAFFS: StringName = &"staffs"
-## The column's rows: the tabs, the four hands, the relic slots, the quick slots.
-const TAB_ROW: int = 0
+## The column's rows: the tabs (no stop), the four hands, the relic slots, the quick slots.
 const RELIC_ROW: int = 5
 const QUICK_ROW: int = 6
 
@@ -126,11 +128,14 @@ func _open() -> EquipmentScript:
 	return _screen()
 
 
-## Move the focus to slot `col` of row `row` with the d-pad (up to the top, then down and right).
+## Move the focus to slot `col` of row `row` with the d-pad (down, round past the end, to the row;
+## then left to its start and right).
 func _go(row: int, col: int = 0) -> void:
-	for _step in 8:
-		_press(&"quick_up")
-	for _step in row:
+	var first: Dictionary = (_screen().rows()[row] as Array)[0]
+	for _step in 10:
+		var at: Dictionary = _screen().focused_slot()
+		if at["kind"] == first["kind"] and at["at"] == first["at"]:
+			break
 		_press(&"quick_down")
 	for _step in 6:
 		_press(&"quick_left")
@@ -158,9 +163,9 @@ func _offered() -> Array:
 func _pick(value: Variant) -> void:
 	var at: int = _offered().find(value)
 	check(at >= 0, "%s is offered" % [value])
-	for _step in 8:
-		_press(&"quick_up")
-	for _step in at:
+	for _step in _offered().size():
+		if _screen().pick() == at:
+			break
 		_press(&"quick_down")
 	check_equal(_screen().pick(), at, "picked %s" % [value])
 
@@ -169,7 +174,7 @@ func _bagged_number() -> int:
 	return _wizard.inventory.stacks_in(STAFFS)[0].number
 
 
-func test_select_opens_equipment_first_and_its_tabs_go_on_to_the_inventory() -> void:
+func test_select_opens_and_closes_it_and_lb_rb_go_on_to_the_inventory_from_any_row() -> void:
 	_start()
 	var screen: EquipmentScript = _open()
 	check(screen.is_open(), "Select opens Equipment")
@@ -178,26 +183,28 @@ func test_select_opens_equipment_first_and_its_tabs_go_on_to_the_inventory() -> 
 	check(not _hud.get_panel(0).visible, "the corner panel hides under it")
 	check_equal(screen.focused_slot()["kind"], Slots.Kind.HAND, "the focus starts on a hand")
 	check_equal(screen.focused_slot()["at"], 0, "RB's")
+	check_equal(screen.last_tab(), EquipmentScript.EQUIPMENT_TAB, "the tab shown")
 	_press(&"inventory")
-	check(not screen.is_open() and _hud.get_inventory(0).is_open(), "Select again: the Inventory tab")
-	_press(&"inventory")
-	check(not _hud.get_inventory(0).is_open(), "and Select there closes it")
+	check(not screen.is_open() and not _hud.get_inventory(0).is_open(), "Select again closes it")
 	_frame()
 	_open()
-	_go(TAB_ROW)
+	_go(QUICK_ROW, 1)
 	_press(&"page_next")
-	check(not screen.is_open() and _hud.get_inventory(0).is_open(), "RB on the tab row: the Inventory tab")
-	_hud.get_inventory(0).close_inventory()
-	_frame()
-	_frame()
-	_open()
-	_go(TAB_ROW)
+	check(not screen.is_open() and _hud.get_inventory(0).is_open(), "RB on the quick slots: the Inventory tab")
+	check_equal(screen.last_tab(), EquipmentScript.INVENTORY_TAB, "the tab last shown kept")
+	_press(&"page_prev")
+	check(screen.is_open() and not _hud.get_inventory(0).is_open(), "LB there: back to Equipment")
+	check_equal(screen.focused_slot(), (screen.rows()[QUICK_ROW] as Array)[1], "on the slot it was on")
+	_go(1)
 	_press(&"accept")
-	check(_hud.get_inventory(0).is_open(), "A on the tab row too")
+	check(screen.is_listing(), "a list open")
+	_press(&"page_prev")
+	check(_hud.get_inventory(0).is_open(), "LB, a list open: round to the Inventory tab")
 	_hud.get_inventory(0).close_inventory()
 	_frame()
 	_frame()
 	_open()
+	check(not screen.is_listing(), "it opens with its list rolled up")
 	_press(&"back")
 	check(not screen.is_open(), "B closes it")
 	for _step in 3:
@@ -246,19 +253,134 @@ func test_a_filled_hand_lists_empty_first_and_a_tally_of_each_staff() -> void:
 	check_equal(_asks, [[&"hand", 0, 0, -1]], "Empty: RB's staff goes into the bag")
 
 
-func test_a_hand_button_puts_a_picked_bag_staff_on_that_hand_else_jumps_there() -> void:
+func test_rt_and_lt_jump_to_their_hands_and_rb_lb_are_the_tabs() -> void:
 	_start()
-	var bagged: int = _bagged_number()
 	var screen: EquipmentScript = _open()
-	_press(&"accept")
-	_pick(bagged)
+	_go(QUICK_ROW, 0)
 	_press(&"staff_2")
-	check_equal(_asks, [[&"hand", 0, bagged, 1]], "RT's button: the picked bag staff onto RT")
-	check(not screen.is_listing(), "the list rolls up")
+	check_equal([screen.focused_slot()["kind"], screen.focused_slot()["at"]], [Slots.Kind.HAND, 1], "RT: RT's row")
 	_press(&"staff_4")
-	check_equal(screen.focused_slot()["kind"], Slots.Kind.HAND, "nothing picked: LT's button")
-	check_equal(screen.focused_slot()["at"], 3, "jumps to LT's row")
-	check_equal(_asks.size(), 1, "and asks for nothing")
+	check_equal([screen.focused_slot()["kind"], screen.focused_slot()["at"]], [Slots.Kind.HAND, 3], "LT: LT's row")
+	_press(&"accept")
+	_press(&"staff_2")
+	check(screen.is_listing(), "in a list RT is left to page it: the list stays")
+	check_equal(screen.focused_slot()["at"], 3, "and the focus too")
+	check_equal(_asks, [], "nothing asked")
+
+
+func test_up_and_down_wrap_on_a_fresh_press_and_stop_on_a_held_one() -> void:
+	_start()
+	var screen: EquipmentScript = _open()
+	var last: int = screen.rows().size() - 1
+	_press(&"quick_up")
+	check_equal(screen.focused_slot(), (screen.rows()[last] as Array)[0], "up from RB's row: round to the last row (the tab row is no stop)")
+	_press(&"quick_down")
+	check_equal(screen.focused_slot(), (screen.rows()[1] as Array)[0], "and down round to RB's again")
+	screen.move(Vector2i.UP, true)
+	check_equal(screen.focused_slot(), (screen.rows()[1] as Array)[0], "a held repeat stops at the end")
+	_press(&"accept")
+	var count: int = screen.candidates().size()
+	check(count > 1, "a list of %d" % count)
+	screen.move(Vector2i.DOWN, true)
+	screen.move(Vector2i.DOWN, true)
+	screen.move(Vector2i.DOWN, true)
+	check_equal(screen.pick(), count - 1, "held: the pick stops at the list's end")
+	_press(&"quick_down")
+	check_equal(screen.pick(), 0, "a fresh press: round to its first")
+
+
+func test_right_past_a_rows_end_unrolls_its_list_and_left_rolls_it_up() -> void:
+	_start()
+	for id: StringName in [&"ember_ward", &"rime_ward", &"spark_ward"]:
+		check(_wizard.inventory.add(ItemStack.of(ItemKinds.RELIC, id, 1)), "%s taken" % id)
+	var screen: EquipmentScript = _open()
+	_go(RELIC_ROW, 0)
+	_press(&"quick_right")
+	check(not screen.is_listing(), "right along the relic row: the next slot")
+	check_equal(screen.focused_slot()["at"], 1, "slot 2")
+	_press(&"quick_right")
+	check(screen.is_listing(), "right past the row's last slot: its list")
+	_press(&"quick_left")
+	check(not screen.is_listing(), "left rolls it up")
+	check_equal(screen.focused_slot()["at"], 1, "on the slot it was on")
+	_go(4)
+	check_equal((screen.rows()[4] as Array).size(), 1, "LT's empty hand has no socket")
+	_press(&"quick_right")
+	check(screen.is_listing(), "right on a row of one slot: its list, as A")
+
+
+func test_a_list_pages_a_screen_and_stops_at_its_ends() -> void:
+	_start()
+	_input.add_virtual_device(1)
+	_bus.player_joined.emit(1)
+	for id: StringName in [&"healing", &"vigor", &"small_healing", &"large_healing", &"max_health"]:
+		check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, id, 2)), "%s" % id)
+	var screen: EquipmentScript = _open()
+	_go(QUICK_ROW, 0)
+	screen.page(1)
+	check(not screen.is_listing() and screen.focused_slot()["kind"] == Slots.Kind.QUICK, "paging the column moves nothing")
+	_press(&"accept")
+	var count: int = screen.candidates().size()
+	check(count > 3, "a list longer than a screen: %d" % count)
+	var start: int = screen.pick()
+	screen.page(1)
+	check_equal(screen.pick(), mini(start + 3, count - 1), "a page down: three on (a quarter's list shows three)")
+	screen.page(1)
+	screen.page(1)
+	check_equal(screen.pick(), count - 1, "stops at the end, no wrap")
+	screen.page(-1)
+	screen.page(-1)
+	screen.page(-1)
+	check_equal(screen.pick(), 0, "and at the start")
+
+
+func test_it_opens_where_it_was_until_the_run_ends() -> void:
+	_start()
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.RELIC, &"ember_ward", 1)), "a relic")
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.RELIC, &"rime_ward", 1)), "another")
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.RELIC, &"spark_ward", 1)), "a third, in the bag")
+	var screen: EquipmentScript = _open()
+	var bagged: int = _bagged_number()
+	_press(&"accept")
+	_pick(1)
+	_press(&"back")
+	_go(RELIC_ROW, 1)
+	screen.close_equipment()
+	_frame()
+	_open()
+	check_equal(screen.focused_slot(), (screen.rows()[RELIC_ROW] as Array)[1], "it opens on the slot it closed on")
+	_go(1)
+	_press(&"accept")
+	check_equal(screen.candidates()[screen.pick()]["number"], 1, "RB's list starts on its last pick (RT's staff), not the bag's %d" % bagged)
+	_press(&"back")
+	_go(RELIC_ROW, 1)
+	screen.close_equipment()
+	_frame()
+	_bus.run_ended.emit(false)
+	_bus.run_started.emit(1)
+	_bus.room_entered.emit(&"test_room", 0)
+	_frame()
+	_open()
+	check_equal(screen.focused_slot(), (screen.rows()[1] as Array)[0], "a run ended: RB's row again")
+	_press(&"accept")
+	check_equal(screen.candidates()[screen.pick()]["number"], bagged, "and the first staff past Empty")
+
+
+func test_the_action_row_offers_only_what_does_something() -> void:
+	_start()
+	var screen: EquipmentScript = _open()
+	check_equal(screen.hint_words(), ["Choose", "Unequip", "Close", "", "Hands"] as Array[String], "RB's filled hand: choose, unequip, close, RT / LT")
+	_go(3)
+	check_equal(screen.hint_words(), ["Choose", "Close", "", "Hands"] as Array[String], "an empty hand: nothing to unequip")
+	_go(QUICK_ROW, 0)
+	check_equal(screen.hint_words(), ["Close", "", "Hands"] as Array[String], "nothing usable to bind, nothing bound: only close")
+	_go(1)
+	_press(&"accept")
+	check_equal(screen.hint_words(), ["Equip", "Unequip", "Back"] as Array[String], "a bag staff picked: equip")
+	_pick(1)
+	check_equal(screen.hint_words(), ["Swap", "Unequip", "Back"] as Array[String], "another hand's staff: swap")
+	_pick(&"empty")
+	check_equal(screen.hint_words(), ["Unequip", "Unequip", "Back"] as Array[String], "Empty picked: A unequips too")
 
 
 func test_a_sigil_socket_puts_on_swaps_and_takes_off() -> void:
@@ -488,7 +610,7 @@ func test_a_seat_joining_moves_the_open_screen_and_its_ring() -> void:
 	check(not screen.is_moving(), "and the focus ring settles on it")
 
 
-func test_select_goes_on_to_the_inventory_once_and_choices_sound() -> void:
+func test_lb_rb_go_on_to_the_inventory_once_and_choices_sound() -> void:
 	_start()
 	var sounds: Array[StringName] = []
 	_bus.ui_sound_requested.connect(func(id: StringName) -> void: sounds.append(id))
@@ -498,8 +620,8 @@ func test_select_goes_on_to_the_inventory_once_and_choices_sound() -> void:
 	sounds.clear()
 	_press(&"accept")
 	check_equal(sounds, [UiSounds.CHOOSE] as Array[StringName], "equipping one sound")
-	_press(&"inventory")
-	check(_hud.get_inventory(0).is_open() and not screen.is_open(), "Select: the Inventory tab")
+	_press(&"page_next")
+	check(_hud.get_inventory(0).is_open() and not screen.is_open(), "RB: the Inventory tab")
 	_frame()
 	_frame()
 	check(_hud.get_inventory(0).is_open() and not screen.is_open(), "and it stays: the press is not heard twice")

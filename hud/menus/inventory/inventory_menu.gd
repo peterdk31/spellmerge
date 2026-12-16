@@ -5,14 +5,17 @@ extends Control
 ## the Equipment tab's (`hud/menus/equipment/`). It never pauses, sits in its seat's room (the whole
 ## view with one player, else its quarter: `move_room`) and answers only its owner.
 ##
-## - **The column** (the left): the tab row (the pause menu's `MenuTabs`: LB / RB at its ends; LB, RB
-##   or A there go back to Equipment, `tab_wanted`), then one row a bag (`ItemKinds.BAGS`) with how
-##   full it is ("3/∞"). Up and down move; A or right enters the bag's list.
+## - **The column** (the left): the tab row (the pause menu's `MenuTabs`: LB / RB at its ends; LB or
+##   RB, from anywhere, go back to Equipment, `tab_wanted`), then one row a bag (`ItemKinds.BAGS`)
+##   with how full it is ("3/∞"). Up and down move (round past the ends on a fresh press, held at
+##   them on a held repeat); A or right enters the bag's list.
 ## - **The list** (the right): the focused bag's things (`inventory_rows.gd`): every staff owned (a
 ##   hand's marked with its button), a card at each level (its pips), the sigils (those on a hand's
 ##   staff marked with the hand), the relics (WORN on those worn), the potions and the currency, each
-##   with its count. Up and down pick; X drops the pick (`bag_drop_requested`: a staff by its number,
-##   one card of its level, one item) where it can be dropped; left or B goes back to the column.
+##   with its count. Up and down pick (as the column does), LT / RT page it a screen (`page`); X drops
+##   the pick (`bag_drop_requested`: a staff by its number, one card of its level, one item) where it
+##   can be dropped; left or B goes back to the column.
+## - **Where it was** is kept for its seat until the run ends: the bag focused and each bag's pick.
 ## - **The item card** (`widgets/item_card.gd`, `ItemCardData`) under the list: the pick, a bag staff
 ##   compared with the hand it would go on, a relic with what is worn.
 ##
@@ -31,6 +34,7 @@ const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
+const InputGlyphs := preload("res://core/input/input_glyphs.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 const MenuTabsScript := preload("res://hud/widgets/menu_tabs.gd")
@@ -47,13 +51,16 @@ const HANDS: int = 4
 const HAND_ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4"]
 ## Select closes it.
 const TOGGLE_ACTION: StringName = &"inventory"
-const READ_ACTIONS: Array[StringName] = [TOGGLE_ACTION]
+## The buttons it reads itself (LB / RB only to tell a fresh press from the one that opened it).
+const READ_ACTIONS: Array[StringName] = [TOGGLE_ACTION, &"page_prev", &"page_next"]
 ## The Select menu's tabs, this second (as the Equipment tab names them).
 const TABS: Array[String] = ["Equipment", "Inventory"]
 const EQUIPMENT_TAB: int = 0
 const INVENTORY_TAB: int = 1
-## The column's first row: the tabs; a bag's row is 1 + its place in `Rows.bags()`.
+## The column's first row: the tabs (no stop: LB / RB work them from anywhere); a bag's row is 1 + its
+## place in `Rows.bags()`.
 const TAB_ROW: int = 0
+const FIRST_ROW: int = 1
 ## Each bag's word.
 const BAG_WORDS: Dictionary = {&"staffs": "Staffs", &"cards": "Cards", &"relics": "Relics", &"potions": "Potions", &"sigils": "Sigils", &"currency": "Currency"}
 const BAGS_HEADER: String = "BAGS"
@@ -64,12 +71,12 @@ const TAKE_OFF_FIRST: String = "Take it off in Equipment first"
 const VS_HAND: String = "on %s"
 const WORN_CARD: String = "worn"
 const ON_STAFF_CARD: String = "on %s's staff"
+## Each hand's button's name where no input says the device's (`_hand_word`).
 const HAND_NAMES: Array[String] = ["RB", "RT", "LB", "LT"]
 const DROP_VERB: String = "Drop"
 const OPEN_VERB: String = "Open"
 const BACK_VERB: String = "Back"
 const CLOSE_VERB: String = "Close"
-const EQUIPMENT_VERB: String = "Equipment"
 
 const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.11)
 const ROW_FILL: Color = HudArt.SEGMENT_CHOSEN
@@ -100,9 +107,10 @@ var _mirror: MirrorScript = MirrorScript.new()
 
 var _open: bool = false
 var _shown: float = 0.0
-## The focused row of the column (TAB_ROW, or 1 + a bag's place), whether the focus is in the list,
-## the list's rows, its pick and its first row shown.
-var _row: int = 1
+## The focused row of the column (1 + a bag's place; kept while it is closed, so it opens where it
+## was until the run ends), whether the focus is in the list, the list's rows, its pick and its first
+## row shown.
+var _row: int = FIRST_ROW
 var _in_list: bool = false
 var _rows: Array[Dictionary] = []
 var _pick: int = 0
@@ -110,6 +118,8 @@ var _scroll: int = 0
 ## The bag whose rows `_rows` are, and the list's fade (0 to 1) since it came to that bag.
 var _rows_bag: StringName = &""
 var _list_alpha: float = 1.0
+## Each bag's last pick (`Rows.key_of`), kept until the run ends (`forget`).
+var _picks: Dictionary = {}
 var _ring: Rect2 = Rect2()
 var _ring_to: Rect2 = Rect2()
 var _ring_strength: float = 0.0
@@ -206,6 +216,8 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 		ViewLater.hear(_events.hands_changed, _on_hands_changed)
 		ViewLater.hear(_events.relics_worn_changed, _on_relics_worn_changed)
 		ViewLater.hear(_events.inventory_refused, _on_inventory_refused)
+		ViewLater.hear(_events.run_started, _on_run_started)
+		ViewLater.hear(_events.run_ended, _on_run_ended)
 	if _ui_focus != null:
 		_ui_focus.closed.connect(_on_closed)
 		_ui_focus.activated.connect(_on_activated)
@@ -220,8 +232,9 @@ func is_open() -> bool:
 	return _open
 
 
-## Open it for its owner, the focus on the first bag (closing any other panel of theirs). False if
-## the owner has no device.
+## Open it for its owner, the focus on the bag it was on when it last closed (the first bag the first
+## time in a run), out of the list (closing any other panel of theirs). False if the owner has no
+## device.
 func open_inventory() -> bool:
 	if _open or _ui_focus == null:
 		return false
@@ -235,9 +248,8 @@ func open_inventory() -> bool:
 	_ui_focus.set_navigator(index, _navigate)
 	_make_marks()
 	_open = true
-	_row = 1
 	_in_list = false
-	_pick = 0
+	_pick = _kept_pick(focused_bag())
 	_scroll = 0
 	_rows_bag = &""
 	_note = ""
@@ -269,6 +281,13 @@ func close_inventory() -> bool:
 	if not _open or _ui_focus == null:
 		return false
 	return _ui_focus.close(index)
+
+
+## Forget where it was (the run is over): the next opening starts on the first bag.
+func forget() -> void:
+	_row = FIRST_ROW
+	_pick = 0
+	_picks.clear()
 
 
 ## Lay it out over `room` (its parent's pixels: the whole view, or its seat's quarter) from now on.
@@ -442,42 +461,80 @@ func _navigate(_control: Control, direction: Vector2i) -> Control:
 	return self
 
 
-## Move the focus `direction`: up and down the column or the list; right (or A) into the list,
-## left back out.
-func move(direction: Vector2i) -> void:
+## Move the focus `direction`: up and down the column or the list (past an end round to the other on
+## a fresh press; a held repeat, `held`, stops there); right (or A) into the list, left back out.
+func move(direction: Vector2i, held: bool = false) -> void:
 	if not _open:
 		return
 	if _in_list:
 		if direction.y != 0 and not _rows.is_empty():
-			var next: int = clampi(_pick + direction.y, 0, _rows.size() - 1)
-			if next != _pick:
-				_pick = next
-				_keep_pick_shown()
-				_rumble()
-				_after_focus()
+			_move_pick(_stepped(_pick, direction.y, 0, _rows.size() - 1, held))
 		elif direction.x < 0:
 			back()
 		return
 	if direction.y != 0:
-		var next_row: int = clampi(_row + direction.y, TAB_ROW, Rows.bags().size())
+		var next_row: int = _stepped(_row, direction.y, FIRST_ROW, Rows.bags().size(), held)
 		if next_row != _row:
+			_remember_pick()
 			_row = next_row
-			_pick = 0
+			_pick = _kept_pick(focused_bag())
 			_scroll = 0
 			_rumble()
 			_after_focus()
-	elif direction.x > 0 and _row != TAB_ROW:
+	elif direction.x > 0:
 		accept()
 
 
-## A: on the tab row, back to Equipment; on a bag, into its list.
+## LT / RT's page (the shared menu stepper's): the list's pick moves a screen of rows, stopping at its
+## ends. Nothing in the column (its bags fit).
+func page(way: int) -> void:
+	if not _open or not _in_list or _rows.is_empty() or way == 0:
+		return
+	_move_pick(clampi(_pick + signi(way) * maxi(_list_max, 1), 0, _rows.size() - 1))
+
+
+## `at` moved one `way` within `first`..`last`: past an end round to the other on a fresh press, held
+## there on a held repeat.
+static func _stepped(at: int, way: int, first: int, last: int, held: bool) -> int:
+	var next: int = at + signi(way)
+	if next < first:
+		return first if held else last
+	if next > last:
+		return last if held else first
+	return next
+
+
+func _move_pick(next: int) -> void:
+	if next == _pick:
+		return
+	_pick = next
+	_keep_pick_shown()
+	_rumble()
+	_after_focus()
+
+
+## The focused bag's pick kept for it (`_picks`), and where bag `bag`'s list starts: its kept pick
+## where it still is, else its first row.
+func _remember_pick() -> void:
+	var bag: StringName = focused_bag()
+	if bag != &"" and bag == _rows_bag and _pick >= 0 and _pick < _rows.size():
+		_picks[bag] = Rows.key_of(_rows[_pick])
+
+
+func _kept_pick(bag: StringName) -> int:
+	var kept: String = String(_picks.get(bag, ""))
+	if kept == "" or bag == &"":
+		return 0
+	var rows: Array[Dictionary] = Rows.rows(_mirror, bag)
+	for at in rows.size():
+		if Rows.key_of(rows[at]) == kept:
+			return at
+	return 0
+
+
+## A on a bag: into its list.
 func accept() -> void:
-	if not _open:
-		return
-	if _row == TAB_ROW:
-		want_tab(EQUIPMENT_TAB)
-		return
-	if _in_list:
+	if not _open or _in_list or _row == TAB_ROW:
 		return
 	if _rows.is_empty():
 		_say(EMPTY_BAG)
@@ -515,6 +572,7 @@ func drop_picked() -> void:
 
 func want_tab(tab: int) -> void:
 	if _open and tab != INVENTORY_TAB:
+		_remember_pick()
 		tab_wanted.emit(index, tab)
 
 
@@ -588,6 +646,7 @@ func _on_inventory_refused(player: int, reason: String) -> void:
 func _on_closed(player: int) -> void:
 	if player != index or not _open:
 		return
+	_remember_pick()
 	_open = false
 	_in_list = false
 	_card.hide_card()
@@ -609,10 +668,24 @@ func _on_alternate(player: int, _control: Control) -> void:
 		drop_picked()
 
 
-## LB / RB on the tab row: back to Equipment.
+## LB / RB, from anywhere: the next or the previous tab, round past the ends (as every menu's tabs).
 func _on_paged(player: int, way: int) -> void:
-	if player == index and _open and _row == TAB_ROW:
-		want_tab(clampi(INVENTORY_TAB + way, EQUIPMENT_TAB, TABS.size() - 1))
+	if player != index or not _open or way == 0:
+		return
+	# The press that switched to this tab is heard here too, in the same signal, once the other tab
+	# has opened this one: only a press made since it opened switches again.
+	if _input != null and _presses(&"page_prev" if way < 0 else &"page_next") == 0:
+		return
+	want_tab(posmod(INVENTORY_TAB + signi(way), TABS.size()))
+
+
+## A run starts or ends: where it was is forgotten.
+func _on_run_started(_player_count: int) -> void:
+	forget()
+
+
+func _on_run_ended(_victory: bool) -> void:
+	forget()
 
 
 func _refill() -> void:
@@ -670,7 +743,7 @@ func _show_card() -> void:
 		var staff: Dictionary = card_data.subject_of_staff(index, int(row["number"]))
 		var hand: int = int(row["hand"])
 		if hand != NONE:
-			_card.show_card(staff, {}, VS_HAND % HAND_NAMES[hand])
+			_card.show_card(staff, {}, VS_HAND % _hand_word(hand))
 			return
 		var compared: int = card_data.default_hand(index, staff)
 		_card.show_card(staff, card_data.against_of(index, staff, compared), card_data.against_words(index, staff, compared))
@@ -681,7 +754,7 @@ func _show_card() -> void:
 		_card.show_card(subject, {}, WORN_CARD)
 		return
 	if int(row["hand"]) != NONE:
-		_card.show_card(subject, {}, ON_STAFF_CARD % HAND_NAMES[int(row["hand"])])
+		_card.show_card(subject, {}, ON_STAFF_CARD % _hand_word(int(row["hand"])))
 		return
 	_card.show_card(subject, card_data.against_of(index, subject, NONE), card_data.against_words(index, subject, NONE))
 
@@ -693,6 +766,14 @@ func _place_card() -> void:
 	_card_clip.size = Vector2(_pane.size.x, maxf(0.0, _hints_y - 3.0 - top))
 	_card.position = Vector2.ZERO
 	_card.fit_width(_pane.size.x)
+
+
+## Hand `hand`'s button's name on its seat's device ("RB", "R1", a key...).
+func _hand_word(hand: int) -> String:
+	if _input == null:
+		return HAND_NAMES[hand]
+	var label: String = String(InputGlyphs.glyph(_input.glyph_kind(index), HAND_ACTIONS[hand]).get("label", ""))
+	return label if label != "" else HAND_NAMES[hand]
 
 
 # --- Layout ---------------------------------------------------------------------------------
@@ -795,10 +876,7 @@ func _make_texts() -> void:
 
 func _show_actions() -> void:
 	var entries: Array[Dictionary] = []
-	if _row == TAB_ROW:
-		entries.append(ActionRowScript.entry(&"accept", EQUIPMENT_VERB))
-		entries.append(ActionRowScript.entry(&"back", CLOSE_VERB))
-	elif _in_list:
+	if _in_list:
 		if Rows.can_drop(picked()):
 			entries.append(ActionRowScript.entry(&"alternate", DROP_VERB))
 		entries.append(ActionRowScript.entry(&"back", BACK_VERB))

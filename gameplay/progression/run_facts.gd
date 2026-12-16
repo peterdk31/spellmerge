@@ -15,6 +15,7 @@ extends RefCounted
 ## | `players` | the seats the run began with |
 ## | `rooms` | the rooms the party cleared, each room once |
 ## | `bosses_down` | bosses downed (by the boss's enemy id) |
+## | `bosses_unhurt` | bosses downed in a fight in which no seat's wizard took a hit (by the boss's enemy id; MP13b, the owner's "No damage vs boss") |
 ## | `reactions_found` | distinct reactions the seats' spells fired (by the reaction's id) |
 ## | `seats_downed` | distinct seats downed at least once |
 ## | `pacts_on` | the pacts the run took on at its start |
@@ -38,10 +39,11 @@ const REACTIONS_FOUND: StringName = &"reactions_found"
 const SEATS_DOWNED: StringName = &"seats_downed"
 const PACTS_ON: StringName = &"pacts_on"
 const DISTINCT_BUILDS: StringName = &"distinct_builds"
+const BOSSES_UNHURT: StringName = &"bosses_unhurt"
 ## Every fact a deed's condition may name.
-const FACTS: Array[StringName] = [WON, PLAYERS, ROOMS, BOSSES_DOWN, REACTIONS_FOUND, SEATS_DOWNED, PACTS_ON, DISTINCT_BUILDS]
+const FACTS: Array[StringName] = [WON, PLAYERS, ROOMS, BOSSES_DOWN, REACTIONS_FOUND, SEATS_DOWNED, PACTS_ON, DISTINCT_BUILDS, BOSSES_UNHURT]
 ## The facts counted by id: a condition's `id` narrows them to one (a boss, a reaction).
-const BY_ID: Array[StringName] = [BOSSES_DOWN, REACTIONS_FOUND]
+const BY_ID: Array[StringName] = [BOSSES_DOWN, REACTIONS_FOUND, BOSSES_UNHURT]
 ## The seats there are.
 const SEATS: int = 4
 
@@ -61,6 +63,13 @@ var rooms_cleared: PackedInt32Array = PackedInt32Array()
 ## The bosses downed: their ids, and how many of each (`boss_counts`, the same places).
 var boss_ids: Array[StringName] = []
 var boss_counts: PackedInt32Array = PackedInt32Array()
+## The bosses downed in a fight no seat's wizard took a hit in: their ids and counts (MP13b).
+var unhurt_ids: Array[StringName] = []
+var unhurt_counts: PackedInt32Array = PackedInt32Array()
+## The rooms whose fight began and was not cleared yet, and the rooms a seat's wizard took a hit in
+## while their fight went on (each once).
+var fights_on: PackedInt32Array = PackedInt32Array()
+var hurt_rooms: PackedInt32Array = PackedInt32Array()
 ## The reactions the seats' spells fired, each once.
 var reactions: Array[StringName] = []
 ## The Runedust the run took (the piles taken, MP5b).
@@ -120,14 +129,35 @@ func mark_dev() -> void:
 	dev = true
 
 
-## Room `room` cleared (counted once).
+## Room `room` cleared (counted once); its fight is over.
 func room_cleared(room: int) -> void:
-	if counting() and not rooms_cleared.has(room):
+	if not counting():
+		return
+	if not rooms_cleared.has(room):
 		rooms_cleared.append(room)
+	var at: int = fights_on.find(room)
+	if at >= 0:
+		fights_on.remove_at(at)
 
 
-## A boss of the enemy id `id` downed.
-func boss_down(id: StringName) -> void:
+## Room `room`'s fight began (MP13b): a hit a seat's wizard takes from now until it is cleared marks it.
+func fight_begun(room: int) -> void:
+	if counting() and not fights_on.has(room):
+		fights_on.append(room)
+
+
+## A seat's wizard took a hit (MP13b): every fight going on now is one someone was hurt in.
+func seat_hurt() -> void:
+	if not counting():
+		return
+	for room in fights_on:
+		if not hurt_rooms.has(room):
+			hurt_rooms.append(room)
+
+
+## A boss of the enemy id `id` downed, in the fight of room `room` (its home room): counted among the
+## bosses downed, and among the unhurt ones when no seat's wizard took a hit in that room's fight.
+func boss_down(id: StringName, room: int = -1) -> void:
 	if not counting() or id == &"":
 		return
 	var at: int = boss_ids.find(id)
@@ -136,6 +166,15 @@ func boss_down(id: StringName) -> void:
 		boss_counts.append(1)
 	else:
 		boss_counts[at] += 1
+	if hurt_rooms.has(room):
+		return
+	# (Packed arrays are values in GDScript: counted here, on the members themselves.)
+	at = unhurt_ids.find(id)
+	if at < 0:
+		unhurt_ids.append(id)
+		unhurt_counts.append(1)
+	else:
+		unhurt_counts[at] += 1
 
 
 ## A seat's spell fired the reaction `id` (counted once).
@@ -188,13 +227,9 @@ func value(fact: StringName, id: StringName = &"") -> int:
 		ROOMS:
 			return rooms_cleared.size()
 		BOSSES_DOWN:
-			if id != &"":
-				var at: int = boss_ids.find(id)
-				return boss_counts[at] if at >= 0 else 0
-			var all: int = 0
-			for count in boss_counts:
-				all += count
-			return all
+			return _counted(boss_ids, boss_counts, id)
+		BOSSES_UNHURT:
+			return _counted(unhurt_ids, unhurt_counts, id)
 		REACTIONS_FOUND:
 			if id != &"":
 				return 1 if reactions.has(id) else 0
@@ -210,6 +245,17 @@ func value(fact: StringName, id: StringName = &"") -> int:
 		DISTINCT_BUILDS:
 			return distinct_builds
 	return 0
+
+
+## How many of `id` (empty: of every id) `ids` and `counts` hold.
+static func _counted(ids: Array[StringName], counts: PackedInt32Array, id: StringName) -> int:
+	if id != &"":
+		var at: int = ids.find(id)
+		return counts[at] if at >= 0 else 0
+	var all: int = 0
+	for count in counts:
+		all += count
+	return all
 
 
 ## Whether `condition` holds now (a fact that is not one never does).

@@ -24,6 +24,11 @@ extends Node
 ## to the save keeper as a change (`currency_changed(&"runedust", amount)`), so a run lost or quit keeps
 ## it (the owner's answers 17, 27); counted for the run's line. Never in a dev run.
 ##
+## **A folk rescued** (MP8, "Hub folk and islets"): a folk freed from its cage in a run of rooms
+## (`folk_freed`, Run's: a seat's spell broke it) is the save's at once, run won, lost or quit: told
+## as `folk_rescued(seat, id)` for the save keeper, so the next landing has its islet ready. Never in a
+## dev run (the cage still opens; nothing is kept).
+##
 ## **Deeds** (`DeedRule`, content/meta/deeds): at the run's end (`run_ended`, once a run), every deed
 ## the run's meta has not done (`RunMeta.DEEDS`) whose conditions all hold is told done
 ## (`deed_done(id)`, in id order), unless the run is a dev run; then the run's line is told
@@ -107,6 +112,7 @@ func _ready() -> void:
 	events.reaction_triggered.connect(_on_reaction_triggered)
 	events.player_downed.connect(_on_player_downed)
 	events.dust_taken.connect(_on_dust_taken)
+	events.folk_freed.connect(_on_folk_freed)
 	for start: StringName in STARTS:
 		events.connect(start, _on_run_start)
 	for command: StringName in DEV_COMMANDS:
@@ -294,6 +300,14 @@ func _on_dust_taken(_seat: int, amount: int) -> void:
 		return
 	facts.take_dust(amount)
 	events.currency_changed.emit(RUNEDUST, amount)
+
+
+## A folk freed from its cage in a run (`folk_freed`, MP8): kept at once (`folk_rescued`), never in a
+## dev run nor out of a run of rooms.
+func _on_folk_freed(seat: int, folk: StringName, _at: Vector2) -> void:
+	if folk == &"" or not facts.begun or facts.dev:
+		return
+	events.folk_rescued.emit(seat, folk)
 
 
 ## The Runedust the run counted (none for a dev run).

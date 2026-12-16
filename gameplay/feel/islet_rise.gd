@@ -19,6 +19,10 @@ extends Node2D
 ## found, through the registry's art loader; its field (the hub's magic field, `hub_field.gd`) is added
 ## then and drawn with it as it rises. View only: real time for breathing, the tick's count for the
 ## rise; nothing in the game reads it.
+##
+## **Its chord** (MP8, the orchestrator's decision of 2026-12-16): as a raising is first told (RISING, in
+## its first ticks: never a raising seen again after a restore past them), the held chord `islet_rise`
+## sounds at its socket, through Feel's player (`set_sound`).
 
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -47,6 +51,10 @@ const SEAM: float = 16.0
 const MOTES: int = 28
 const MOTE_FALL: float = 36.0
 const MOTE_TICKS: int = 40
+## The raising's chord, and the ticks into a raising it may still start in (a raising told late, past
+## them, after a restore, is silent).
+const RISE_SOUND: StringName = &"islet_rise"
+const SOUND_TICKS: int = 4
 ## The glyphs: five by five art pixels each (a bit a pixel, row by row from the top left).
 const GLYPHS: PackedInt32Array = [
 	0b00100_01010_10001_01010_00100,
@@ -63,6 +71,7 @@ var _islets: Dictionary[StringName, Array] = {}
 var _frame: int = 0
 var _field: HubFieldScript = null
 var _registry: RegistryScript = null
+var _play: Callable = Callable()
 var _void: PackedColorArray = Palette.shades_of(&"void")
 var _mana: PackedColorArray = Palette.shades_of(&"mana")
 var _slab: Color = Palette.shades_of(&"stone")[0].lerp(Palette.shades_of(&"mana")[0], 0.35)
@@ -80,6 +89,11 @@ func _ready() -> void:
 func setup(field: HubFieldScript, registry: RegistryScript) -> void:
 	_field = field
 	_registry = registry
+
+
+## The sound player (`Feel._play`: id, where).
+func set_sound(play: Callable) -> void:
+	_play = play
 
 
 func bind(events: EventsScript) -> void:
@@ -108,6 +122,9 @@ func _on_islet_shown(id: StringName, stage: int, ticks: int, socket: Vector2, fa
 		_islets.erase(id)
 	else:
 		var found: int = int(_islets[id][6]) if _islets.has(id) else 0
+		var was: int = int(_islets[id][0]) if _islets.has(id) else IsletBase.Stage.HIDDEN
+		if stage == IsletBase.Stage.RISING and was != IsletBase.Stage.RISING and ticks <= SOUND_TICKS and _play.is_valid():
+			_play.call(RISE_SOUND, socket)
 		_islets[id] = [stage, ticks, socket, facing, bridge, area, found]
 	queue_redraw()
 

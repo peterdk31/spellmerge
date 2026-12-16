@@ -667,6 +667,12 @@ signal run_begun(run_id: StringName, players: int)
 ## Sent for every room before `run_biome_chosen`. Heard by flow (the room's `RoomFight`) and rewards
 ## (the drops' budget).
 signal run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array, loot_scale: float)
+## Sender: run, in answer to `run_begun`, after the rooms' `run_room_filled` and before
+## `run_biome_chosen` (meta progression MP8: the folk's cage). The prop `prop` (a `PropBase` id,
+## registry folder `props`) stands in room `room` (its world-wide number) besides what its layout
+## places, from the first time the room is entered. Heard by flow, which keeps it as the run's state and
+## stands it then, on clear ground above the room's middle.
+signal run_prop_placed(room: int, prop: StringName)
 ## Sender: run, in answer to `run_begun`, after every room's `run_room_filled` (connected biomes
 ## CB8). The run's biome map, `map`: a `BiomeMap` (gameplay/run; typed here as what it extends, since
 ## core names no area's class), a copy of the run's own. Heard by flow, which keeps a copy as its
@@ -1156,6 +1162,16 @@ signal meta_built(entry_id: StringName, rank: int)
 ## HUD's save keeper, which adds it to the slot's `[meta]` islets after the steps (never while a replay
 ## plays), so every later landing has it raised.
 signal islet_raised(islet_id: StringName)
+## Sender: run (meta progression MP8, "Hub folk and islets"). A seat's spell broke the folk's cage: the
+## seat `player` (the hitter's seat: its wizard, or a body it drives) freed the folk `folk_id` (a
+## `FolkBase` id), its cage standing at `position` (world pixels). In the tick's steps, once a run.
+## Heard by progression (which keeps it: `folk_rescued`) and feel (the folk rising in its beam).
+signal folk_freed(player: int, folk_id: StringName, position: Vector2)
+## Sender: progression (meta progression MP8). The folk `folk_id` was rescued by the seat `player` (a
+## `folk_freed` heard in a run of rooms that is no dev run), kept at once, whatever the run's end. In
+## the tick's steps. Heard by the HUD's save keeper, which adds it to the slot's `[meta]` folk after the
+## steps (never while a replay plays), so the next landing has its islet ready.
+signal folk_rescued(player: int, folk_id: StringName)
 ## Sender: progression (meta progression MP5, "Deeds"). The run just ended did the deed `deed_id`
 ## (`DeedRule`, content/meta/deeds), one the run's meta had not done; at `run_ended`, never in a dev
 ## run, once a run each. Heard by the HUD's save keeper, which records it in the slot's `[meta]` after

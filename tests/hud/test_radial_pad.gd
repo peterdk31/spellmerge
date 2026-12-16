@@ -367,3 +367,31 @@ func test_the_strip_shows_no_hand_button() -> void:
 		check(not String(child.name).begins_with("GlyphHand"), "no hand glyph (%s)" % child.name)
 	check(_radial.get_node_or_null("GlyphPrev") != null and _radial.get_node_or_null("GlyphNext") != null, "LB and RB page the strip")
 	check_equal(_radial.strip_tabs().size(), 4, "a tab a hand")
+
+
+## The d-pad steps on from the card the stick still holds (the stick need not be let go first); the
+## stick landing on another card takes over again.
+func test_a_step_wins_over_the_card_the_stick_still_holds() -> void:
+	_open(BIG)
+	var ring: Array[Dictionary] = _radial.ring_entries()
+	_aim(_radial.direction_to(ring[30]["id"]))
+	_tap(&"quick_down")
+	check_equal(_radial.pointed_id(), ring[31]["id"], "the step went on while the stick holds the card before")
+	_frames(4)
+	check_equal(_radial.pointed_id(), ring[31]["id"], "and stays while the stick stays")
+	_aim(_radial.direction_to(ring[60]["id"]))
+	check_equal(_radial.pointed_id(), ring[60]["id"], "the stick on another card takes over")
+
+
+## LT while carrying puts the card back first (the slots no longer show the drop's swap), then acts.
+func test_lt_while_carrying_puts_the_card_back() -> void:
+	_open(10, _ids("card_000 card_001"))
+	_radial.mark_slot(0)
+	_tap(&"alternate")
+	_radial.mark_slot(5)
+	_frame()
+	check(_radial.slot_groups().size() > 0 and _radial.carried_slot() == 0, "carrying to an empty slot")
+	_tap(&"staff_4")
+	check_equal(_radial.carried_slot(), -1, "LT put the carried card back")
+	check_equal(_radial.hint_verbs()[RadialScript.Hint.PUT], RadialScript.PUT_VERB, "A puts again")
+	check_equal(_staff_2(2), _ids("card_000 -"), "then did its own work (on an empty slot past the cards: an undo), nothing swapped")

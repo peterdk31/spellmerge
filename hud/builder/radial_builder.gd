@@ -328,6 +328,8 @@ var _stepper: MenuStepperScript = MenuStepperScript.new()
 ## the stick or a put elsewhere), or since `_released_at` (the stick let go: it stays RELEASE_HOLD).
 var _stepped: bool = false
 var _released_at: float = -1.0
+## The entry the stick last landed on while pushed (NONE once it rests).
+var _stick_pick: int = NONE
 ## The card pointed at last (its id and level), where the d-pad's first step starts.
 var _last_id: StringName = NO_CARD
 var _last_level: int = CardLevels.FIRST
@@ -783,7 +785,7 @@ func mark_slot(slot: int) -> void:
 		return
 	var was: int = _slot
 	_slot = clampi(slot, 0, count - 1)
-	if _slot != was and _released_at >= 0.0:
+	if _slot != was and _menu.pointed != NONE and not _stepped and _menu.aim() == Vector2.ZERO:
 		# The card the stick let go of goes with the marker (it only waits for a press there).
 		_let_go()
 	_marker_at = _clock
@@ -831,7 +833,7 @@ func step(delta: float) -> void:
 		if _label_stale:
 			_label_stale = false
 			_follow_label()
-		if _strip_stale or _hand_glyph_widths() != _strip_glyphs:
+		if _strip_stale or _paging_glyph_widths() != _strip_glyphs:
 			# A chip resized (a new device, the Text size): lay out again round its new size.
 			_place()
 			_place_strip()
@@ -952,6 +954,9 @@ func _poll_buttons() -> void:
 	for _press in _presses(&"staff_2"):
 		if mouse_slot != NONE:
 			mark_slot(mouse_slot)
+			if _carry != NONE:
+				# P1's click on a slot drops the carried card there.
+				_drop()
 		elif _tree_open and _carry == NONE:
 			# The tree has no card pointed at; P1's click on a tile marks its slot.
 			var tile: int = _tree.slot_at(get_global_mouse_position()) if _uses_mouse() else NONE
@@ -1112,15 +1117,23 @@ func _poll_pointer(delta: float) -> void:
 		# A carried card is dropped at the marker, not picked from the ring.
 		return
 	var picked: int = ring_picker.pick(self, delta) if ring_picker != null else _menu.pick_on_ring(aim)
+	var resting: bool = aim == Vector2.ZERO and _menu.stick_tilt() == Vector2.ZERO
+	if resting:
+		_stick_pick = NONE
 	if picked != NONE:
+		if _stepped and picked == _stick_pick:
+			# The d-pad stepped on from the card the stick still holds: the step wins until the
+			# stick lands on another card.
+			return
+		_stick_pick = picked
 		_stepped = false
 		_point(picked)
 		return
 	if _menu.pointed == NONE:
 		return
-	var resting: bool = aim == Vector2.ZERO and _menu.stick_tilt() == Vector2.ZERO
 	if not resting:
-		# Aimed at a gap (or short of a ring style's pick): nothing is pointed at.
+		# Aimed at a gap (or short of a ring style's pick): nothing is pointed at, a stepped card
+		# neither (the stick is pointing again).
 		_let_go()
 	elif not _stepped:
 		if _released_at < 0.0:
@@ -1346,6 +1359,7 @@ func _take_out() -> void:
 	if _carry != NONE:
 		# LT puts a carried card back where it was first, then acts.
 		_carry = NONE
+		_refresh_preview()
 		_changed()
 	var action: StringName = lt_action()
 	if action == &"":
@@ -1960,7 +1974,7 @@ func _draw() -> void:
 ## the bag's, scrolled so the shown staff's tab is in view; each hand's glyph on its tab.
 func _place_strip() -> void:
 	_strip_stale = false
-	_strip_glyphs = _hand_glyph_widths()
+	_strip_glyphs = _paging_glyph_widths()
 	_tab_numbers.clear()
 	_tab_hands.clear()
 	_tab_rects.clear()
@@ -1997,7 +2011,7 @@ func _place_strip() -> void:
 
 
 ## The paging glyphs' widths added up (a device change resizes them; no allocation).
-func _hand_glyph_widths() -> float:
+func _paging_glyph_widths() -> float:
 	return _glyph_prev.custom_minimum_size.x + _glyph_next.custom_minimum_size.x
 
 

@@ -1,7 +1,20 @@
-[gd_resource type="Resource" script_class="ReactionTable" load_steps=29 format=3]
+[gd_resource type="Resource" script_class="ReactionTable" load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://core/base/reaction_table.gd" id="1_table"]
 [ext_resource type="Script" path="res://core/base/reaction_row.gd" id="2_row"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/shatter@2x.svg" id="icon_shatter"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/thaw@2x.svg" id="icon_thaw"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/flare@2x.svg" id="icon_flare"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/kindle@2x.svg" id="icon_kindle"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/stillness@2x.svg" id="icon_stillness"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/rift@2x.svg" id="icon_rift"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/overload@2x.svg" id="icon_overload"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/superconduct@2x.svg" id="icon_superconduct"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/douse@2x.svg" id="icon_douse"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/rime@2x.svg" id="icon_rime"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/current@2x.svg" id="icon_current"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/squall@2x.svg" id="icon_squall"]
+[ext_resource type="Texture2D" path="res://content/spells/reactions/drown@2x.svg" id="icon_drown"]
 
 [sub_resource type="Resource" id="Resource_shatter_chill"]
 script = ExtResource("2_row")
@@ -245,3 +258,18 @@ damage = 6
 [resource]
 script = ExtResource("1_table")
 rows = Array[ExtResource("2_row")]([SubResource("Resource_shatter_chill"), SubResource("Resource_shatter_gust"), SubResource("Resource_thaw_burn"), SubResource("Resource_thaw_chill"), SubResource("Resource_flare_burn"), SubResource("Resource_flare_gust"), SubResource("Resource_kindle_burn"), SubResource("Resource_kindle_hex"), SubResource("Resource_stillness_chill"), SubResource("Resource_stillness_hex"), SubResource("Resource_rift_gust"), SubResource("Resource_rift_hex"), SubResource("Resource_overload_burn"), SubResource("Resource_overload_static"), SubResource("Resource_superconduct_chill"), SubResource("Resource_superconduct_static"), SubResource("Resource_douse_burn"), SubResource("Resource_douse_soak"), SubResource("Resource_rime_soak"), SubResource("Resource_rime_chill"), SubResource("Resource_current_soak"), SubResource("Resource_current_static"), SubResource("Resource_squall_soak"), SubResource("Resource_squall_gust"), SubResource("Resource_drown_soak"), SubResource("Resource_drown_hex")])
+icons = Dictionary[StringName, Texture2D]({
+&"shatter": ExtResource("icon_shatter"),
+&"thaw": ExtResource("icon_thaw"),
+&"flare": ExtResource("icon_flare"),
+&"kindle": ExtResource("icon_kindle"),
+&"stillness": ExtResource("icon_stillness"),
+&"rift": ExtResource("icon_rift"),
+&"overload": ExtResource("icon_overload"),
+&"superconduct": ExtResource("icon_superconduct"),
+&"douse": ExtResource("icon_douse"),
+&"rime": ExtResource("icon_rime"),
+&"current": ExtResource("icon_current"),
+&"squall": ExtResource("icon_squall"),
+&"drown": ExtResource("icon_drown")
+})

@@ -8,13 +8,13 @@
 [sub_resource type="Resource" id="Resource_effect"]
 script = ExtResource("2_effect")
 stat = &"power"
-share_bp = 300
+share_bp = 1000
 
 [resource]
 script = ExtResource("1_script")
 id = &"might"
 display_name = "Might"
-description = "+3% spell damage a rank, for every wizard."
+description = "+10% spell damage a rank, for every wizard."
 icon = ExtResource("4_icon")
 place = &"tome"
 ranks = 3

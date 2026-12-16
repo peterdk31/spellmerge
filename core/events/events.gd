@@ -207,6 +207,11 @@ signal place_act_done(player: int, place: StringName, row: StringName, why: Stri
 ## change and again after a restore. For the view only, never changed by it. Heard by hud (the place
 ## menus make their rows' views from it, `PlaceRow.view`).
 signal hub_meta_told(meta: RunMeta)
+## Sender: progression (meta progression MP13, "Pacts"). The pacts on in the hub's meta now (`pacts`:
+## their ids, sorted; empty: none), told at a run's first step, after a change of them (a pact toggled
+## at the pact stone) and again after a restore. In the tick's steps. For the view only. Heard by hud
+## (the circle's line: "Pacts: Thin Veil, Lean Purse", over the hub's teleporter stone).
+signal pacts_changed(pacts: Array[StringName])
 ## Sender: flow (meta progression MP6). Seat `player`'s wizard stands within the place zone of a prop
 ## that keeps the hub place `place` (`PropBase.place`, within `place_reach` of its feet; `&""`: of
 ## none), `at` the top middle of its hurt box in world pixels (where the hint sits). Sent when it

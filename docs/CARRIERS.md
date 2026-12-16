@@ -21,20 +21,21 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole |
 | `RAY` | A line that is there at once. | beam |
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole |
-| `DURATION` | It lasts a while, not over at once. | all but slam, javelin, teleport, spray |
+| `DURATION` | It lasts a while, not over at once. | all but slam, javelin, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
-| `HIT` | It hits things itself. | all but decoy, field, portal |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole |
+| `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
 | `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, flail, spray, dash, teleport, leap |
-| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, spray, pulse |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, spray, pulse, lob |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | decoy |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
 | `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster, and its caster casts nothing until it lands. | leap |
 | `WELL` | It pulls foes in toward it and bends and eats the shots near it. Read only by the AI's summary (`CastSense.pulls`). | black hole |
+| `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands. | lob |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -53,6 +54,7 @@ are `CarrierTraits`), as a support card names what it supports:
 
 ```gdscript
 B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
+B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC},
 B.CHAIN:  {"any": HIT},
 B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT},
 B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
@@ -99,6 +101,34 @@ carriers' are here.
 
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
 beam's `ray_length`); the spell validator checks them.
+
+## Lob: thrown over everything, bursts where it lands
+
+The **Lob** card (`content/spells/carriers/lob/`; the owner, 2026-12-16: "An arcing shot thrown over
+enemies and low walls, its landing shadow on the floor; it bursts where it lands. Great for hitting
+behind cover") is its own carrier, `lob` (`lob.gd`, `CarrierLob`), with rows of its own as a Pulse's:
+it is no row of the projectile manager, so nothing there (a hit, a wall, a shield, a deflect, a well, a
+field, a gate) ever meets it in the air, and the shot loop and its native kernel are untouched.
+
+- **Its throw:** along the aim, `ray_length` from where it is cast (a reach card throws it farther),
+  in its distance at its `speed` (`CasterMoves.move_seconds`, as a leap's time in the air), never
+  farther than it flies in its `lifetime` (a Point Blank drops it at the staff's tip). A spot
+  in a wall or past the room is no floor: it lands short of it, back along its throw.
+- **In the air** it touches nothing. Its height is drawn only (`AirRules.height_at`: a leap's one
+  gravity, so a faster lob flies a lower arc), over its shadow on the floor, with a ring where it
+  will land that closes in as it comes down (`gameplay/feel/lob_looks.gd`, from one typed read a
+  frame: `SpellsView.lobs`, a `LobView`).
+- **Where it lands** it bursts: every body within its `radius` once, outward, its caster's too
+  (`CarrierKit.strike_round`), and its card's `end_cue` (`lob_burst`). Then its `blast` and
+  `on expire` there (with no blast, its elements touch the floor as wide as it burst).
+- **Homing** (`STEERABLE`) throws it onto a target picked within its homing reach (at least its throw,
+  `homes_at_once`); **Bounce** (`ARC`) hops it on where it lands, each hop `HOP_SHARE` of the last,
+  each landing a burst (a homing one hops onto a target in reach); **Hold** throws again each time it
+  lands (`REPEATING`). Shots, spread and multicasts throw more lobs; a Penta throws one from each
+  point of its ring. Its triggers that fire while it flies leave from its shadow, cast by that point.
+- It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, return, linger, spiral, sticky and plow
+  do nothing on it), no `GUARD` (shield, deflect and `on block` do nothing) and no `OBJECT` (magnet,
+  growth, zap and orbit do nothing).
 
 ## Pulse: a ring from the cast point
 

@@ -43,6 +43,7 @@ const MOMENT_HELPERS: Dictionary[String, Array] = {
 	"res://gameplay/feel/feel_casts.gd": ["_moves_along", "_staff_of_tag"],
 	"res://gameplay/feel/feel_hits.gd": ["_told"],
 	"res://gameplay/actor/damage_numbers.gd": ["start_position"],
+	"res://hud/panels/codex_keeper.gd": ["_seat_of"],
 }
 
 const VIEWS: Array[String] = ["res://gameplay/feel", "res://hud", "res://core/audio"]
@@ -335,6 +336,7 @@ const MOMENT_SERVICES: Dictionary[String, Dictionary] = {
 	"res://gameplay/feel/spectacle.gd": {"projectiles": ["attach"]},
 	"res://gameplay/actor/actor_look.gd": {"actor": ["setup"]},
 	"res://gameplay/actor/damage_numbers.gd": {"lift": [], "heals": []},
+	"res://hud/panels/codex_keeper.gd": {"actors": ["bind"]},
 }
 ## A view's members that are another frame's script (a job's `feel`, Feel's jobs): what a moment
 ## reads or calls through one is held to that script's services and helpers.

@@ -247,7 +247,8 @@ func room_of(seat: int) -> Rect2:
 
 # --- What it hears --------------------------------------------------------------------------------
 
-## The seat whose spell `caster` is (its own wizard, or a body it drives); NONE for none.
+## The seat whose spell `caster` is (its own wizard, or a body it drives); NONE for none. A moments'
+## helper (read as the event is sent; tests/support/view_reads.gd, MOMENT_HELPERS).
 func _seat_of(caster: int) -> int:
 	if actors == null or caster == ActorsScript.NONE:
 		return ActorsScript.NONE

@@ -167,9 +167,15 @@ const ELEMENT_ALTAR: String = "%s altar"
 ## How near a Spellmerger's stone (its place) the own feet of a seat's driven body must be to merge
 ## there (run loop RL6b), in pixels.
 const MERGER_REACH: float = 20.0
+## How near a standing wizard's feet must come to a rune shrine to open its own pick there (meta
+## progression MP5c): the shrine is wider than a chest.
+const SHRINE_REACH: float = 22.0
+## What a shrine's pile of Runedust says of itself in the reward menu.
+const PILE_NAME: String = "%d Runedust"
+const PILE_TEXT: String = "Kept for the hub at once, even if the run is lost. Each pile taken makes your next one bigger."
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_said_piles"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -192,6 +198,9 @@ var dev_gifts: DevGifts = DevGifts.new()
 ## The piles of Runedust on the floor and those waiting for a lair's clear (dust_piles.gd, meta
 ## progression MP5b).
 var dust: DustPiles = DustPiles.new()
+## The Rune Hollows' shrines, their piles due and the seats' streaks (`rune_shrines.gd`, meta
+## progression MP5c).
+var shrines: RuneShrines = RuneShrines.new()
 ## The seats whose first chest held its sigil or who took a sigil, a bit each (RL3b: the first chest
 ## of a seat that has taken none rolls one choice from the sigil lines only).
 var _sigil_given: int = 0
@@ -254,6 +263,8 @@ var _said_items: Dictionary = {}
 ## The piles of Runedust this machine's looks were last told lie there (`dust_pile_changed`), as
 ## `_said_coins`.
 var _said_piles: Dictionary = {}
+## The shrines said standing (by room), so a restore can say the rest gone.
+var _said_shrines: Dictionary = {}
 ## The reward items (offer numbers) this machine's looks were last told lie there
 ## (`reward_item_changed`), as `_said_coins`.
 var _said_rewards: Dictionary = {}
@@ -285,6 +296,7 @@ func _ready() -> void:
 		push_warning("Rewards: the Events autoload is missing, so nobody is rewarded.")
 		return
 	events.room_rewards_due.connect(_on_room_rewards_due)
+	events.room_dust_due.connect(_on_room_dust_due)
 	events.pocket_closed.connect(_on_pocket_closed)
 	events.special_room_opened.connect(_on_special_room_opened)
 	events.room_entered.connect(_on_room_entered)
@@ -508,6 +520,12 @@ func rebuild_derived() -> void:
 			events.dust_pile_changed.emit(number, Vector2.ZERO, 0, false)
 	for at in dust.numbers.size():
 		_say_pile(at, true)
+	for room: int in _said_shrines.keys():
+		if shrines.index_of(room) < 0:
+			_said_shrines.erase(room)
+			events.rune_shrine_changed.emit(room, Vector2.ZERO, 0, false)
+	for at in shrines.rooms.size():
+		_say_shrine(shrines.rooms[at])
 	for number: int in _said_items.keys():
 		if not altars.item_numbers.has(number) and not altars.sign_numbers.has(number):
 			_said_items.erase(number)
@@ -551,6 +569,13 @@ func _on_room_rewards_due(room: int, table: StringName, spots: PackedVector2Arra
 		_say_rewards_left(false)
 
 
+## The room `room`, just cleared, offers a shrine's pile of its kind's `dust`, its biome `deeper`
+## biomes into the world (meta progression MP5c, Flow's `room_dust_due`, before its `room_rewards_due`):
+## grown by the depth (`MetaRules.depth_pile`), it waits for the clear's roll.
+func _on_room_dust_due(room: int, pile: int, deeper: int) -> void:
+	shrines.due(room, _pool().meta_rules().depth_pile(pile, deeper))
+
+
 ## Room `room`'s clear: every seat with a wizard rolls its own offer from the table `table_id`; one
 ## whose wizard is there has it lie as an item at its spot of `spots` (the owner's ask of
 ## 2026-11-19), one who is not finds it waiting.
@@ -563,6 +588,14 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> 
 		return
 	var cards: RewardCards = _cards()
 	var odds: ChestOdds = _chest_odds(cards, ChestOdds.TIER_PURPOSE, room)
+	# A Rune Hollow's clear (MP5c): every seat's offer lies at its shrine, a pile of Runedust beside its
+	# power rewards (none in a dev run); -1: an ordinary chest.
+	var pile: int = shrines.pile_due(room)
+	var shrine_at: Vector2 = _shrine_place(spots) if pile >= 0 else Vector2.INF
+	if pile >= 0 and dust.barred:
+		pile = 0
+	if pile > 0:
+		pile = RuneShrines.pile_for(_pool().meta_rules(), pile, DustSection.shares_of(_sim().meta_ruling), _players())
 	for seat in SEATS:
 		var body: Actor = _wizard_of(seat)
 		if body == null:
@@ -573,15 +606,19 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> 
 		offer.seat = seat
 		offer.room = room
 		offer.here = body.room == room or body.room == RoomGrid.NO_PLACE
-		offer.lying = offer.here and seat < spots.size() and spots[seat].is_finite()
-		offer.at = spots[seat] if offer.lying else Vector2.ZERO
+		offer.shrine = shrine_at.is_finite() or pile >= 0
+		var spot: Vector2 = shrine_at if offer.shrine else (spots[seat] if seat < spots.size() else Vector2.INF)
+		offer.lying = offer.here and spot.is_finite()
+		offer.at = spot if offer.lying else Vector2.ZERO
 		offer.table = table_id
 		offer.first_kind = first
 		# Its relic lines lean toward a ward of what its own casts can hit it with (RL7b).
 		odds.relic_lean = _ward_lean(1 << seat)
-		RewardRoll.fill(offer, table, int(stat_of(seat, &"reward_choices")), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], odds, first)
+		RewardRoll.fill(offer, table, _choices_of(seat, table), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], odds, first)
 		_rolls[seat] += 1
 		_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat])
+		if pile > 0:
+			offer.add(MetaRules.PILE_KIND, MetaRules.PILE_KIND, pile)
 		if offer.size() == 0:
 			continue
 		if first != &"" and offer.kinds.has(ItemKinds.SIGIL):
@@ -594,8 +631,13 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> 
 			choices.assign(view["choices"])
 			events.reward_rolled.emit(seat, offer.number, choices, offer.here)
 		if offer.lying:
-			_say_reward_item(offer, true)
+			if offer.shrine:
+				shrines.stand(room, offer.at)
+			else:
+				_say_reward_item(offer, true)
 		_say_waiting(seat)
+	if shrines.index_of(room) >= 0:
+		_say_shrine(room)
 
 
 ## Seat `player` picked choice `choice` of its offer `offer` (a command): into its wizard's
@@ -612,6 +654,9 @@ func _on_reward_pick_requested(player: int, offer: int, choice: int) -> void:
 	var row: RewardOffer = _offers[at]
 	if choice < 0 or choice >= row.size():
 		return
+	if row.kinds[choice] == MetaRules.PILE_KIND:
+		_take_shrine_pile(at, choice)
+		return
 	var given: bool = _give_stack_to(_wizard_of(player), row.stack_of(choice)) if row.stack_of(choice) != null else _give(player, row.kinds[choice], row.ids[choice], row.counts[choice])
 	if not given:
 		if events != null:
@@ -619,15 +664,43 @@ func _on_reward_pick_requested(player: int, offer: int, choice: int) -> void:
 		return
 	_offers.remove_at(at)
 	_took(player, row.kinds[choice])
+	_say_taken(row, choice, _choice_view(row, choice))
+
+
+## Offer `row` (gone from the offers) was picked for its choice `choice` (`view`, as it was taken): its
+## look goes (a chest's, or its seat's pick at a shrine) and the pick is said.
+func _say_taken(row: RewardOffer, choice: int, view: Dictionary) -> void:
+	var player: int = row.seat
 	var wizard: Actor = _wizard_of(player)
 	if row.lying:
-		_say_reward_item(row, false)
+		if row.shrine:
+			_say_shrine(row.room)
+		else:
+			_say_reward_item(row, false)
 		_say_rewards_left(false)
-	_say_picked(wizard.id, EventsScript.PICKUP_REWARD, row.ids[choice], row.at if row.lying else wizard.local_place())
+	if wizard != null:
+		_say_picked(wizard.id, EventsScript.PICKUP_REWARD, row.ids[choice], row.at if row.lying else wizard.local_place())
 	if events != null:
-		events.reward_taken.emit(player, offer, choice, _choice_view(row, choice))
+		events.reward_taken.emit(player, row.number, choice, view)
 	_say_waiting(player)
 	_look_at_rewards()
+
+
+## Seat's offer `at` (its index) picked for its pile of Runedust `choice` (MP5c): the pile at the seat's
+## streak now is the save's (`dust_taken`), and the streak grows (said again with the seat's offers).
+## Nothing for a seat with no wizard.
+func _take_shrine_pile(at: int, choice: int) -> void:
+	var row: RewardOffer = _offers[at]
+	if _wizard_of(row.seat) == null:
+		return
+	var amount: int = shrines.shown_pile(_pool().meta_rules(), row.seat, row.counts[choice])
+	var view: Dictionary = _choice_view(row, choice)
+	_offers.remove_at(at)
+	shrines.took(row.seat)
+	if events != null and amount > 0:
+		events.dust_taken.emit(row.seat, amount)
+	# Said with the pile as it was taken, not as the grown streak would show it now.
+	_say_taken(row, choice, view)
 
 
 ## Seat `player` asked to reroll its offer `offer` (a command; the class doc): one reward reroll
@@ -652,7 +725,9 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	var cards: RewardCards = _cards()
 	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room)
 	odds.relic_lean = _ward_lean(1 << player)
-	RewardRoll.fill(fresh, table, row.size(), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], odds, row.first_kind)
+	# A shrine's pile of Runedust (MP5c) is no roll: it stays, after the choices rolled anew.
+	var pile: int = row.pile_choice()
+	RewardRoll.fill(fresh, table, row.size() - (1 if pile >= 0 else 0), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], odds, row.first_kind)
 	_rerolls[player] += 1
 	if fresh.size() == 0 or not body.inventory.take(COIN_BAG, RerollBase.REWARD):
 		_refuse_reroll(player, offer)
@@ -660,11 +735,13 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	# Its staff choices rolled anew (RL5b), under the reroll's own purpose: a chest's counter moved on
 	# here would shift the seat's next chest's staffs.
 	_staff_rerolls[player] = StaffLines.roll_into(fresh, 0, registry, _sim(), StaffLines.REROLL_PURPOSE, player, _staff_rerolls[player])
+	if pile >= 0:
+		fresh.add(MetaRules.PILE_KIND, MetaRules.PILE_KIND, row.counts[pile])
 	row.kinds = fresh.kinds
 	row.ids = fresh.ids
 	row.counts = fresh.counts
 	row.stacks = fresh.stacks
-	if row.lying:
+	if row.lying and not row.shrine:
 		# Its look follows its best choice's tier.
 		_say_reward_item(row, true)
 	if events != null:
@@ -978,6 +1055,17 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 func _on_dev_run_marked() -> void:
 	dust.bar()
 	_clear_piles()
+	# A shrine's piles not yet taken are gone from its offers (MP5c); their power rewards stay.
+	for offer: RewardOffer in _offers:
+		var pile: int = offer.pile_choice()
+		if pile < 0:
+			continue
+		offer.kinds.remove_at(pile)
+		offer.ids.remove_at(pile)
+		offer.counts.remove_at(pile)
+		if pile < offer.stacks.size():
+			offer.stacks.remove_at(pile)
+		_say_waiting(offer.seat)
 
 
 ## A pile of `amount` laid at `where` (over a hole: at the nearest ground) and said.
@@ -1007,6 +1095,51 @@ func _take_piles() -> void:
 		_say_pile(at, false)
 		dust.take(at)
 		events.dust_taken.emit(taker, amount)
+
+
+## How many choices seat `seat` rolls from `table`: the table's own count (a shrine's power rewards,
+## MP5c), else the seat's `reward_choices`.
+func _choices_of(seat: int, table: RewardTable) -> int:
+	return table.choices if table.choices > 0 else int(stat_of(seat, &"reward_choices"))
+
+
+## The seats with a wizard (a shrine's pile is the party's factor for them, MP5c).
+func _players() -> int:
+	var count: int = 0
+	for seat in SEATS:
+		if _wizard_of(seat) != null:
+			count += 1
+	return count
+
+
+## Where a cleared room's shrine stands among its reward spots `spots` (`RuneShrines.place_of`), on the
+## nearest clear ground; INF for none given.
+func _shrine_place(spots: PackedVector2Array) -> Vector2:
+	var where: Vector2 = RuneShrines.place_of(spots)
+	if where.is_finite() and projectiles != null and projectiles.grid().touches_hole(where, COIN_RADIUS):
+		where = projectiles.grid().nearest_ground(where, COIN_RADIUS)
+	return where
+
+
+## Room `room`'s shrine said standing, with the seats whose own pick still lies at it.
+func _say_shrine(room: int) -> void:
+	var at: int = shrines.index_of(room)
+	if at < 0:
+		return
+	var waiting: int = 0
+	for offer: RewardOffer in _offers:
+		if offer.shrine and offer.lying and offer.room == room:
+			waiting |= 1 << offer.seat
+	_said_shrines[room] = true
+	if events != null:
+		events.rune_shrine_changed.emit(room, shrines.at[at], waiting, true)
+
+
+## Room `room`'s shrine said gone (its world went).
+func _say_shrine_gone(room: int) -> void:
+	_said_shrines.erase(room)
+	if events != null:
+		events.rune_shrine_changed.emit(room, Vector2.ZERO, 0, false)
 
 
 ## Pile `at` (its index) said lying or gone.
@@ -1527,12 +1660,13 @@ func _look_at_rewards() -> void:
 		var near: int = -1
 		var body: Actor = _driven_of(seat)
 		if body != null and not body.is_down():
-			var best: float = REWARD_REACH * REWARD_REACH
+			var best: float = SHRINE_REACH * SHRINE_REACH
 			for offer: RewardOffer in _offers:
 				if offer.seat != seat or not offer.lying:
 					continue
 				var gap: float = body.local_place().distance_squared_to(offer.at)
-				if gap <= best and (near < 0 or gap < best):
+				var reach: float = SHRINE_REACH if offer.shrine else REWARD_REACH
+				if gap <= reach * reach and gap <= best and (near < 0 or gap < best):
 					best = gap
 					near = offer.number
 		if near != _reward_near[seat]:
@@ -1556,11 +1690,21 @@ func _unlay_rewards(area: Rect2 = Rect2()) -> void:
 	while at < _offers.size():
 		var offer: RewardOffer = _offers[at]
 		if offer.lying and (not area.has_area() or area.has_point(offer.at)):
-			_say_reward_item(offer, false, true)
 			changed |= 1 << offer.seat
+			if offer.shrine:
+				# A shrine's pick is never lost (MP5c, rule 4): it waits on its seat's corner panel.
+				offer.lying = false
+				offer.at = Vector2.ZERO
+				at += 1
+				continue
+			_say_reward_item(offer, false, true)
 			_offers.remove_at(at)
 		else:
 			at += 1
+	for room: int in (shrines.clear_in(area) if area.has_area() else shrines.rooms.duplicate()):
+		_say_shrine_gone(room)
+	if not area.has_area():
+		shrines.clear()
 	for seat in SEATS:
 		if changed & (1 << seat) != 0:
 			_say_waiting(seat)
@@ -1665,10 +1809,18 @@ func _offer_view(offer: RewardOffer) -> Dictionary:
 ## The plain view of choice `choice` of `offer`: its kind, id, count, name and icon (a rolled staff's
 ## its stack's, `_staff_view`).
 func _choice_view(offer: RewardOffer, choice: int) -> Dictionary:
+	if offer.kinds[choice] == MetaRules.PILE_KIND:
+		return _pile_view(shrines.shown_pile(_pool().meta_rules(), offer.seat, offer.counts[choice]))
 	var stack: ItemStack = offer.stack_of(choice)
 	if stack != null and stack.kind == ItemKinds.STAFF:
 		return _staff_view(stack)
 	return _view_of(offer.kinds[choice], offer.ids[choice], offer.counts[choice], stack.level if stack != null else CardLevels.FIRST)
+
+
+## The plain view of a shrine's pile of `amount` Runedust (MP5c), as a choice's: no item, so no icon
+## here (the HUD draws Runedust's own by its kind, `MetaRules.PILE_KIND`).
+func _pile_view(amount: int) -> Dictionary:
+	return {"kind": MetaRules.PILE_KIND, "id": MetaRules.PILE_KIND, "count": amount, "level": CardLevels.FIRST, "name": PILE_NAME % amount, "icon": null, "description": PILE_TEXT, "tier": LootTier.COMMON}
 
 
 ## The plain view of shelf item `at` (as a choice's).
@@ -1859,6 +2011,9 @@ func _say_sign(at: int, lying: bool) -> void:
 ## Say `offer` lying or gone; gone `quietly` (lost with its world, not picked: its look goes with
 ## no burst) is told by the tier `EventsScript.GONE_QUIETLY`.
 func _say_reward_item(offer: RewardOffer, lying: bool, quietly: bool = false) -> void:
+	if offer.shrine:
+		# Its look is its room's shrine's (`_say_shrine`).
+		return
 	if lying:
 		_said_rewards[offer.number] = true
 	else:

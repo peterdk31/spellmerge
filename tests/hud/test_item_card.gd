@@ -634,3 +634,12 @@ func test_the_hint_follows_the_text_size() -> void:
 	check(large.x > normal.x and large.y > normal.y, "bigger at Large: %s to %s" % [normal, large])
 	check_equal(large_bottom, bottom, "its lower edge kept over the item")
 	check_equal(hint.size, normal, "back at Normal")
+
+
+## A rune shrine's pile of Runedust (meta progression MP5c) is no item: its card shows Runedust's icon
+## and the words Rewards gave, never a lookup of an item it is not.
+func test_a_shrine_s_pile_shows_runedust_s_look() -> void:
+	var data := ItemCardDataScript.new()
+	var subject: Dictionary = data.subject_of(0, {"kind": MetaRules.PILE_KIND, "id": MetaRules.PILE_KIND, "count": 20, "name": "20 Runedust", "description": "Kept for the hub."})
+	check(subject["icon"] is Texture2D, "Runedust's icon")
+	check_equal([subject["name"], subject["description"], subject["count"]], ["20 Runedust", "Kept for the hub.", 20], "its name, words and count as said")

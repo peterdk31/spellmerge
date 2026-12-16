@@ -23,6 +23,10 @@ var here: bool = false
 ## no more (the world went, or none was there) waits on the player's corner panel.
 var lying: bool = false
 var at: Vector2 = Vector2.ZERO
+## Whether it lies at its room's rune shrine rather than as a chest (meta progression MP5c, the Rune
+## Hollow; `RuneShrines`): its look is the shrine's, its last choice may be a pile of Runedust
+## (`MetaRules.PILE_KIND`), and its world going leaves it waiting, never lost.
+var shrine: bool = false
 ## The reward table it was rolled from (content/rewards; a reward reroll rolls from it again).
 var table: StringName = &""
 ## The item kind its first choice was rolled among first (a seat's first chest: `ItemKinds.SIGIL`,
@@ -56,9 +60,16 @@ func offers(kind: StringName, id: StringName, count: int) -> bool:
 func tier(registry: RegistryScript, spells: SpellsScript) -> int:
 	var found: int = LootTier.COMMON
 	for choice in kinds.size():
+		if kinds[choice] == MetaRules.PILE_KIND:
+			continue
 		var stack: ItemStack = stack_of(choice)
 		found = maxi(found, LootTier.of(stack, registry, spells) if stack != null else LootTier.of_item(kinds[choice], ids[choice], registry, spells))
 	return found
+
+
+## Its choice that is a pile of Runedust (`MetaRules.PILE_KIND`; -1: none).
+func pile_choice() -> int:
+	return kinds.find(MetaRules.PILE_KIND)
 
 
 ## Add a choice.

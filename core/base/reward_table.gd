@@ -14,6 +14,9 @@ extends Resource
 ## selling one type of its lines (`ShelfAltar`), in the order they take the spots. Empty: one shelf of
 ## any line, as before altars.
 @export var altars: Array[ShelfAltar] = []
+## How many choices a roll of it offers each seat (meta progression MP5c: the Rune Hollow's two power
+## rewards beside its shrine's pile). 0: the seat's `reward_choices` run stat, as every chest.
+@export_range(0, 8) var choices: int = 0
 
 
 ## The sum of its lines' weights (lines that weigh nothing or less count nothing).
@@ -33,6 +36,8 @@ func problems() -> PackedStringArray:
 		found.append("A reward table has no id.")
 	if entries.is_empty():
 		found.append("%s: no lines." % name)
+	if choices < 0:
+		found.append("%s: choices %d is below 0." % [name, choices])
 	for entry: RewardEntry in entries:
 		if entry == null:
 			found.append("%s: an empty line." % name)

@@ -20,6 +20,7 @@ extends RefCounted
 ##     var hand: int = data.default_hand(seat, subject)
 ##     card.show_card(subject, data.against_of(seat, subject, hand), data.against_words(seat, subject, hand))
 
+const RunedustLook := preload("res://hud/widgets/runedust_look.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -99,6 +100,10 @@ func subject_of(seat: int, view: Dictionary) -> Dictionary:
 	}
 	if kind == ItemKinds.STAFF:
 		_fill_staff(seat, subject, view)
+		return subject
+	if kind == MetaRules.PILE_KIND:
+		# A rune shrine's pile of Runedust (MP5c): no item, its look the HUD's own.
+		subject["icon"] = RunedustLook.icon_of(kind)
 		return subject
 	if subject["icon"] == null or String(subject["description"]) == "":
 		var look: Dictionary = ItemLooks.of(kind, id, registry as RegistryScript, spells)

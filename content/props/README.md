@@ -6,6 +6,7 @@ Things in the world that stand, block, take hits, react by casting spell cards a
 
 - **Placing one in a room:** add a `PropStandIn` (tools/prop_stand_in.gd, a `RoomPlacement`) to the room's scene and pick the prop in the Inspector.
 - **A prop is self-contained:** what it means to the game comes with it, never with a room: its `role` (empty for most; `run_start`, `party_altar`, read by `HubRules`; `guide`, `PropBase.ROLE_GUIDE`, the hub's Runekeeper; `armory_stand`, read by Flow's `Armory`, run loop RL8: the hub's stands, a starter build on each, left to right; a `run_start` prop has `lit` and `unlit` states and may start `asleep`, asked only for `lit`: `HubRules.ASLEEP`) and its `area_size` / `area_offset`.
+- **The rune shrine** (`rune_shrine/`, meta progression MP5c): the Rune Hollow's shrine is a prop of its room in art only, `shrine@2x.svg` and its lit runes `shrine_lit@2x.svg` with their `assets.json`, and no `PropBase`: it is no body (nothing strikes or blocks at it), so the Rewards area stands it as its room is cleared (`rune_shrine_changed`) and Feel draws it (`gameplay/feel/rune_shrines.gd`), as a Spellmerger's stone.
 - **The hub shows no prop yard** (the owner, 2026-12-03, docs/milestones/hub-awakening.md, HA-C): a prop with no `role` stands only where a room places it (the Vaults' rooms) and in the tests (`tests/core/test_content_determinism.gd` plays every prop).
 
 ## Contract

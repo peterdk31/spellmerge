@@ -195,9 +195,12 @@ func test_one_biome_s_map_never_shifts_another_s_rolls() -> void:
 		var deeper: RunDefinition = _holding(3)
 		deeper.biomes[1].elite_chance = 0.9
 		check(_world(deeper, seed_value).biome_maps[0].same_as(world.biome_maps[0]), "seed %d: the Vaults' map is as before when the Deep Vaults change" % seed_value)
-		# A world holding fewer biomes makes the ones it holds as before.
-		var fewer: WorldMap = _world(_holding(2), seed_value)
-		check(fewer.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Deep Vaults' map is the same in a world of two" % seed_value)
+		# A world holding fewer biomes makes the ones it holds as before, unless the world of three
+		# made the Deep Vaults afresh for the Lower Vaults to find a place (the parent remade, from
+		# half the attempts on: `WorldGenerator`), which a world of two never needs.
+		if world.tries <= WorldGenerator.ATTEMPTS / 2 + 1:
+			var fewer: WorldMap = _world(_holding(2), seed_value)
+			check(fewer.biome_maps[1].same_as(world.biome_maps[1]), "seed %d: the Deep Vaults' map is the same in a world of two" % seed_value)
 
 
 func test_the_same_seed_is_the_same_world() -> void:

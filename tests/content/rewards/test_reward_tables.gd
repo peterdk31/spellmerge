@@ -45,6 +45,8 @@ const CHESTS: Array[StringName] = [&"treasure", &"challenge", &"secret", &"boss"
 const LAIR: StringName = &"lair"
 ## A puzzle room's chest (open-world OW6, the owner, 2026-12-10): a choice of a sigil or a relic.
 const PUZZLE: StringName = &"puzzle"
+## The Rune Hollow's shrine (meta progression MP5c): two power rewards beside its pile of Runedust.
+const HOLLOW: StringName = &"rune_hollow"
 ## The staff roll tiers from the least to the most rare (content/staff_rolls).
 const STAFF_TIERS: Array[StringName] = [&"common", &"uncommon", &"rare", &"very_rare", &"fabled"]
 
@@ -57,9 +59,9 @@ func test_only_the_chest_rooms_hold_a_chest_and_their_tables_are_there() -> void
 			continue
 		holding.append(String(kind.id))
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, kind.rewards) is RewardTable, "%s's table %s is there" % [kind.id, kind.rewards])
-		check(CHESTS.has(kind.rewards) or kind.rewards == LAIR or kind.rewards == PUZZLE, "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
+		check(CHESTS.has(kind.rewards) or kind.rewards == LAIR or kind.rewards == PUZZLE or kind.rewards == HOLLOW, "%s rolls from a chest's table, not %s" % [kind.id, kind.rewards])
 	holding.sort()
-	check_equal(holding, PackedStringArray(["boss", "challenge", "lair", "pocket_chest", "puzzle", "secret", "treasure"]), "the chest rooms (a pocket world's chest room too, open-world OW13); an ordinary fight none, the reward room gone (RL6b)")
+	check_equal(holding, PackedStringArray(["boss", "challenge", "lair", "pocket_chest", "puzzle", "rune_hollow", "secret", "treasure"]), "the chest rooms (a pocket world's chest room too, open-world OW13; the Rune Hollow's shrine, MP5c); an ordinary fight none, the reward room gone (RL6b)")
 	for gone: StringName in [&"clear", &"reward"]:
 		check(_registry.call(&"get_resource", RewardsScript.TABLES, gone) == null, "the %s table is gone (RL3b)" % gone)
 
@@ -210,3 +212,30 @@ func test_the_puzzle_rooms_chest_is_a_sigil_or_a_relic() -> void:
 	var sigils: float = weights[ItemKinds.SIGIL]
 	var relics: float = weights[ItemKinds.RELIC]
 	check(relics > sigils * 0.5 and sigils > relics * 0.5, "sigils (%s) and relics (%s) about even" % [sigils, relics])
+
+
+## The Rune Hollow's shrine (meta progression MP5c, docs/milestones/meta-progression.md, "Where it comes
+## from", 1): two power rewards (a card a level up, a relic, a rolled staff, a sigil), no plain card, coin
+## or potion; every sigil and relic in it, a third of it sigils; and its kind's pile of Runedust.
+func test_the_rune_hollows_shrine_offers_two_power_rewards() -> void:
+	var table := _registry.call(&"get_resource", RewardsScript.TABLES, HOLLOW) as RewardTable
+	check(table != null, "the Rune Hollow's table is there")
+	if table == null:
+		return
+	check_equal(table.choices, 2, "two power rewards beside the pile")
+	var ids: Dictionary = {}
+	var sigils: float = 0.0
+	for entry: RewardEntry in table.entries:
+		check([ItemKinds.CARD, ItemKinds.RELIC, ItemKinds.STAFF, ItemKinds.SIGIL].has(entry.kind), "its %s line is power" % entry.kind)
+		if entry.kind == ItemKinds.CARD:
+			check(entry.level >= 2, "its card line is a level up")
+		if entry.kind == ItemKinds.SIGIL:
+			sigils += entry.weight
+		ids[entry.id] = true
+	check(absf(sigils / table.total_weight() - 1.0 / 3.0) < 0.001, "a third of it sigils")
+	for kind: StringName in [ItemKinds.SIGIL, ItemKinds.RELIC]:
+		for found: Resource in _registry.call(&"get_all", ItemKinds.content_of(kind)[0]):
+			check(ids.has(found.get(&"id")), "the shrine names the %s %s" % [kind, found.get(&"id")])
+	var kind := _registry.call(&"get_resource", &"room_kinds", HOLLOW) as RoomKind
+	check(kind != null and kind.dust == 20 and kind.rewards == HOLLOW, "the Rune Hollow's pile is 20, its power from its own table")
+	check(kind != null and kind.fill == RoomKind.FILL_ELITES and kind.door == RoomKind.DOOR_GATHER, "a sealed elite trial behind a gather door")

@@ -3014,6 +3014,11 @@ func _clear_biome_room(room: int) -> void:
 	_tell_cleared(false)
 	if events != null:
 		events.room_cleared.emit(biome.map.room_templates[room], room)
+		if kind != null and kind.dust > 0:
+			# Its rune shrine's pile (meta progression MP5c, the Rune Hollow): the kind's, and how deep
+			# in the world its biome is; Rewards grows and scales it.
+			var deeper: int = world_scaling.depth_of(biome.map.biome_of(room)) if biome.map != null else 0
+			events.room_dust_due.emit(room, kind.dust, deeper)
 		if kind != null and kind.rewards != &"":
 			# Each player's reward (connected biomes CB11): however its foes left it.
 			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))

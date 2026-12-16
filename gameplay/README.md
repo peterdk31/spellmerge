@@ -96,6 +96,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `floor_strike_requested` | `cover` | `combat`, `core/spells` |
 | `room_cleared` | `flow` | `run`, `progression` |
 | `room_rewards_due` | `flow` | `rewards` |
+| `room_dust_due` | `flow` | `rewards` (a rune shrine's pile, MP5c) |
 | `room_fight_begun` | `flow` | `rewards` |
 | `special_room_opened` | `flow` | `rewards` |
 | `key_door_shown`, `secret_rock_shown`, `key_shown` | `flow` | `feel` |
@@ -122,6 +123,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `dust_taken` | `rewards` | `progression` |
 | `dev_run_marked` | `progression` | `rewards` |
 | `dust_pile_changed` | `rewards` | `feel` |
+| `rune_shrine_changed` | `rewards` | `feel` |
 | `play_requested` | HUD | `flow`, `progression` (a run's start ends a dev mark) |
 | `hub_requested` | HUD | `flow`, `core/input`, `progression` (the hub's landing ends a dev mark) |
 | `run_requested` | HUD (a command) | `flow` |

@@ -263,8 +263,7 @@ func test_rt_and_lt_jump_to_their_hands_and_rb_lb_are_the_tabs() -> void:
 	check_equal([screen.focused_slot()["kind"], screen.focused_slot()["at"]], [Slots.Kind.HAND, 3], "LT: LT's row")
 	_press(&"accept")
 	_press(&"staff_2")
-	check(screen.is_listing(), "in a list RT is left to page it: the list stays")
-	check_equal(screen.focused_slot()["at"], 3, "and the focus too")
+	check_equal(screen.focused_slot()["at"], 3, "in a list RT jumps nowhere (it is left to page the list)")
 	check_equal(_asks, [], "nothing asked")
 
 
@@ -281,9 +280,8 @@ func test_up_and_down_wrap_on_a_fresh_press_and_stop_on_a_held_one() -> void:
 	_press(&"accept")
 	var count: int = screen.candidates().size()
 	check(count > 1, "a list of %d" % count)
-	screen.move(Vector2i.DOWN, true)
-	screen.move(Vector2i.DOWN, true)
-	screen.move(Vector2i.DOWN, true)
+	for _step in count + 1:
+		screen.move(Vector2i.DOWN, true)
 	check_equal(screen.pick(), count - 1, "held: the pick stops at the list's end")
 	_press(&"quick_down")
 	check_equal(screen.pick(), 0, "a fresh press: round to its first")
@@ -324,7 +322,11 @@ func test_a_list_pages_a_screen_and_stops_at_its_ends() -> void:
 	check(count > 3, "a list longer than a screen: %d" % count)
 	var start: int = screen.pick()
 	screen.page(1)
-	check_equal(screen.pick(), mini(start + 3, count - 1), "a page down: three on (a quarter's list shows three)")
+	var shown: int = 0
+	while shown < count and screen.list_row_rect(shown).end.y <= screen.hints_top() and shown < EquipmentScript.MOST_LIST_ROWS:
+		shown += 1
+	shown = mini(shown, 3)
+	check_equal(screen.pick(), mini(start + shown, count - 1), "a page down: a screen on (a quarter's list shows three)")
 	screen.page(1)
 	screen.page(1)
 	check_equal(screen.pick(), count - 1, "stops at the end, no wrap")

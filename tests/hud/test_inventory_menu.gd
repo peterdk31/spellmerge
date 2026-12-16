@@ -233,7 +233,7 @@ func test_a_list_pages_a_screen_and_stops_at_its_ends() -> void:
 	_enter(STAFFS)
 	var count: int = inventory.rows().size()
 	var shown: int = 0
-	while shown < count and inventory.list_row_rect(shown).end.y <= inventory.card().get_parent().position.y:
+	while shown < count and shown < InventoryScript.MOST_ROWS and inventory.list_row_rect(shown).end.y <= inventory.card().get_parent().position.y:
 		shown += 1
 	check(count > shown, "more staffs (%d) than the list shows (%d)" % [count, shown])
 	inventory.page(1)

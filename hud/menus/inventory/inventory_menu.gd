@@ -12,7 +12,7 @@ extends Control
 ## - **The list** (the right): the focused bag's things (`inventory_rows.gd`): every staff owned (a
 ##   hand's marked with its button), a card at each level (its pips), the sigils (those on a hand's
 ##   staff marked with the hand), the relics (WORN on those worn), the potions and the currency, each
-##   with its count. Up and down pick (as the column does), LT / RT page it a screen (`page`); X drops
+##   with its count. Up and down pick (as the column does), LT / RT page it a screen (`page`, once the shared stepper's page signal is hooked in); X drops
 ##   the pick (`bag_drop_requested`: a staff by its number, one card of its level, one item) where it
 ##   can be dropped; left or B goes back to the column.
 ## - **Where it was** is kept for its seat until the run ends: the bag focused and each bag's pick.

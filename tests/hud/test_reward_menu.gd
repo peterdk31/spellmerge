@@ -562,3 +562,73 @@ func test_a_shrine_s_pile_shows_runedust_s_icon() -> void:
 	own(plain)
 	plain.show_choice({"kind": ItemKinds.COIN, "id": &"coin", "count": 20, "name": "Coin", "icon": null, "description": "", "tier": LootTier.COMMON})
 	check(plain.choice.get("icon") == null, "another choice with no icon gets none of Runedust's")
+
+
+## The owner's audit of 2026-12-16: B had no chip, and Y showed with no reward reroll held. Now B
+## says Close, and Y shows only while the seat holds a reward reroll.
+func test_the_action_row_says_close_and_shows_y_only_with_a_reroll() -> void:
+	_roll(0, 3, true)
+	_frame()
+	var menu: RewardMenuScript = _hud.get_reward(0)
+	_settle(menu)
+	check_equal(menu.rerolls(), 0, "no reward reroll held")
+	check(not menu.actions().actions().has(&"extra"), "no Y with none held")
+	check_equal(String(menu.actions().entry_of(&"back").get(&"lead", "")), "Close", "B closes")
+	var ids: Array[StringName] = [CoinBase.ID, RerollBase.REWARD]
+	_bus.bag_changed.emit(0, &"currency", ids, PackedInt32Array([2, 1]), -1, PackedInt32Array())
+	check(menu.actions().actions().has(&"extra"), "a reroll held: Y shows")
+	check_equal(menu.actions().actions().back(), &"back", "B last")
+	_bus.bag_changed.emit(0, &"currency", [CoinBase.ID] as Array[StringName], PackedInt32Array([2]), -1, PackedInt32Array())
+	check(not menu.actions().actions().has(&"extra"), "the last spent: Y goes")
+
+
+## A row of cards hears only left and right (UIFocus's HORIZONTAL axis): a diagonal's other half does
+## nothing, and up and down move nothing.
+func test_up_and_down_do_nothing_on_the_row() -> void:
+	_roll(0, 7, true, [], 3)
+	_frame()
+	var menu: RewardMenuScript = _hud.get_reward(0)
+	_tap(0, &"move_down")
+	_frame()
+	_tap(0, &"move_up")
+	_frame()
+	check_equal(menu.focused_card(), 0, "up and down move nothing")
+	_tap(0, &"move_right")
+	_frame()
+	check_equal(menu.focused_card(), 1, "right still moves")
+
+
+## The owner, 2026-12-16: menus remember focus per seat until the run ends. B and a return, or a
+## refused pick, open it again on the card it was on; another offer, or a new run, on the first.
+func test_it_opens_again_on_the_card_it_was_on() -> void:
+	_roll(0, 6, true, [], 3)
+	_frame()
+	var menu: RewardMenuScript = _hud.get_reward(0)
+	_tap(0, &"move_right")
+	_frame()
+	_tap(0, &"move_right")
+	_frame()
+	_tap(0, &"back")
+	_frame()
+	_settle(menu)
+	_frame()
+	_tap(0, &"take")
+	_frame()
+	check(menu.is_open(), "open again")
+	check_equal(menu.focused_card(), 2, "on the card it closed on")
+	_tap(0, &"accept")
+	_frame()
+	_settle(menu)
+	_bus.reward_refused.emit(0, 6)
+	_frame()
+	_frame()
+	check(menu.is_open(), "a refused pick opens it again")
+	check_equal(menu.focused_card(), 2, "on the card refused")
+	_tap(0, &"back")
+	_frame()
+	_settle(menu)
+	_bus.run_started.emit(1)
+	_frame()
+	_tap(0, &"take")
+	_frame()
+	check_equal(menu.focused_card(), 0, "a new run: the first card")

@@ -6,7 +6,9 @@ extends "res://tests/support/screenshot.gd"
 ## (spellmerger_hint), its merge menu open (spellmerger_menu); a frame of the merge look, the two
 ## copies drawn in over the stone (spellmerger_merge_crop) and the merged card held with its pips
 ## (spellmerger_merged_crop); the Y map held open, the court's Spellmerger symbol on it
-## (spellmerger_map), and the sign on the nave's mouth into it (spellmerger_sign_crop).
+## (spellmerger_map), and the sign on the nave's mouth into it (spellmerger_sign_crop). Then twelve
+## pairs held, the menu scrolled down to the tenth (spellmerger_menu_scrolled, and a 2x crop of it:
+## the list's window, its scroll cue and its action row with LT and RT paging).
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const MouthSymbolsScript := preload("res://gameplay/feel/mouth_symbols.gd")
@@ -95,6 +97,9 @@ func take() -> void:
 	await settle(40)
 	await _tap(&"back")
 	await settle(20)
+	# A long list: twelve pairs, more than the menu shows at once; down to the tenth, the list scrolled.
+	if not await _long_list(menu):
+		return
 	# The Y map held open (M, on the keyboard: only a seat played on a device of this machine holds
 	# it): the court's symbol.
 	flow.call("stop_run")
@@ -123,6 +128,44 @@ func take() -> void:
 	await settle(10)
 	flow.call("stop_run")
 	await create_timer(0.3).timeout
+
+
+## Twelve pairs in the bag, the menu opened and moved down to the tenth pair; false (and failed) if
+## it did not scroll there.
+func _long_list(menu: Control) -> bool:
+	var cards: StringName = ItemKinds.bag_of(ItemKinds.CARD)
+	var ids: Array[StringName] = []
+	for id: StringName in registry.call("get_ids", &"spells"):
+		if ids.size() < 12:
+			ids.append(id)
+	for id: StringName in ids:
+		wizard.inventory.add(ItemStack.card(id, 2))
+	await settle(10)
+	await _tap(&"take")
+	if not await wait_for(func() -> bool: return bool(menu.call("is_open")) and not bool(menu.call("is_moving")), 60):
+		fail("the merge menu did not open again")
+		return false
+	var pairs: int = int(menu.call("list_window").call("rows"))
+	if pairs < 10:
+		fail("only %d pairs to merge" % pairs)
+		return false
+	# It opens on the pair it last closed on (the menus remember focus): down until the tenth.
+	var presses: int = 0
+	while int(menu.call("focused_row")) != 9 and presses < pairs:
+		await _tap(&"move_down")
+		presses += 1
+	if not await wait_for(func() -> bool: return not bool(menu.call("is_moving")), 120):
+		fail("the list did not settle")
+		return false
+	if int(menu.call("focused_row")) != 9 or int(menu.call("first_shown")) <= 0:
+		fail("the list did not scroll to the tenth pair (focus %d, first shown %d)" % [int(menu.call("focused_row")), int(menu.call("first_shown"))])
+		return false
+	var image: Image = await grab()
+	save(image, "spellmerger_menu_scrolled")
+	save_crop(image, (menu.get_global_rect().get_center() * 2.0).round(), "spellmerger_menu_scrolled_2x", Vector2i(190, 200), 2)
+	await _tap(&"back")
+	await settle(20)
+	return true
 
 
 func _mouth_into(room: int) -> int:

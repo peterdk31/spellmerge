@@ -653,11 +653,12 @@ func get_ids(folder: StringName) -> Array[StringName]:
 	return result
 
 
-## Every resource in the folder, in id order.
+## Every resource in the folder, in id order: each through `get_resource`, so a registry that tells
+## its own ids and resources (a test's) is read alike here.
 func get_all(folder: StringName) -> Array[Resource]:
 	var result: Array[Resource] = []
 	for id: StringName in get_ids(folder):
-		result.append((_resources[folder] as Dictionary)[id] as Resource)
+		result.append(get_resource(folder, id))
 	return result
 
 

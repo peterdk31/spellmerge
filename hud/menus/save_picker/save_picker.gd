@@ -57,6 +57,8 @@ var _ask_words: Label = null
 var _overwrite: Button = null
 var _keep: Button = null
 var _asking: Button = null
+## The question's fade in (null: none running).
+var _ask_fade: Tween = null
 ## The card a hold to delete is on (null: none), and the seconds held.
 var _holding: Button = null
 var _held: float = 0.0
@@ -213,17 +215,26 @@ func _open_ask(card: Button) -> void:
 	_ask_words.text = "Slot %d holds a save. Overwrite it?" % ((card as CardScript).slot + 1)
 	_lines.visible = false
 	_ask.visible = true
+	_stop_ask_fade()
 	_ask.modulate.a = 0.0
-	create_tween().tween_property(_ask, ^"modulate:a", 1.0, ASK_FADE)
+	_ask_fade = create_tween()
+	_ask_fade.tween_property(_ask, ^"modulate:a", 1.0, ASK_FADE)
 	UiSounds.send(events, UiSounds.CHOOSE)
 	_keep.grab_focus()
 
 
 ## The question gone and the cards back (nothing chosen).
 func _close_ask() -> void:
+	_stop_ask_fade()
 	_asking = null
 	_ask.visible = false
 	_lines.visible = true
+
+
+func _stop_ask_fade() -> void:
+	if _ask_fade != null:
+		_ask_fade.kill()
+		_ask_fade = null
 
 
 func _on_overwrite_pressed() -> void:

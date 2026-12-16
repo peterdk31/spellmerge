@@ -300,3 +300,25 @@ func test_back_from_unlocked_save_brings_the_focus_back_to_it() -> void:
 	_play()
 	_card(2).pressed.emit()
 	check(not _picker().asking(), "Play's picker never asks: a used slot continues")
+
+
+func test_a_save_that_cannot_be_made_is_refused_and_nothing_is_chosen() -> void:
+	var sounds: Array[StringName] = []
+	_bus.ui_sound_requested.connect(func(id: StringName) -> void: sounds.append(id))
+	_slots.create(0)
+	_menu.call("_on_unlocked_pressed")
+	_picker().open("Choose a slot", func(_slot: int) -> bool: return false)
+	_card(1).pressed.emit()
+	check(sounds.has(UiSounds.DENY) and _sent.is_empty(), "an empty slot: refused, nothing chosen")
+	check(_picker().visible, "the picker stays")
+	_card(0).pressed.emit()
+	_picker()._unhandled_input(_key(true))
+	_picker()._process(2.0)
+	_picker()._unhandled_input(_key(false))
+	check(_slots.is_used(0), "Delete while asking deletes nothing")
+	(_picker().find_child("Overwrite", true, false) as Button).pressed.emit()
+	check(_sent.is_empty() and not _picker().asking(), "a used slot: refused after the question, nothing chosen")
+	check(_focused() == _card(0), "the focus back on its card")
+	_card(0).pressed.emit()
+	_picker().open("Choose a save")
+	check(not _picker().asking() and _card(0).is_visible_in_tree(), "opened again, the question is gone")

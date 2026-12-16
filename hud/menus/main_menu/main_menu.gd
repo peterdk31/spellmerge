@@ -377,6 +377,9 @@ func _on_unlocked_pressed() -> void:
 	if events == null:
 		push_warning("Main menu: the Events autoload is missing, so Unlocked save does nothing.")
 		return
+	if registry == null:
+		push_warning("Main menu: the Registry autoload is missing, so Unlocked save does nothing.")
+		return
 	_open_picker(PICK_UNLOCKED, "Choose a slot for the unlocked save", _make_unlocked)
 
 

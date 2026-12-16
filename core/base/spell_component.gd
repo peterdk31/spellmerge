@@ -56,6 +56,7 @@ const RARITY_MAX: int = 4
 func kind() -> StringName:
 	return &""
 
+
 ## Meta content (`MetaContent`) when it has a blueprint rule: owned whole, it is built (rank 1) and its
 ## blueprint found (`BlueprintRule.top_rank`, `meta_sets`). In the core set (no rule): none.
 func meta_id() -> StringName:
@@ -68,7 +69,6 @@ func top_rank() -> int:
 
 func meta_sets() -> Array[StringName]:
 	return BlueprintRule.meta_sets()
-
 
 
 ## The allowed range of each number field, as {field name: Vector2(min, max)}, both ends

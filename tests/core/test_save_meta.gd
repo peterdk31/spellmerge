@@ -286,6 +286,7 @@ func test_an_unlocked_slot_is_a_new_save_with_everything_and_the_intro_seen() ->
 	check(slots.summary(0).unlocked, "its card says it is unlocked")
 	check(not slots.summary(1).unlocked, "an empty slot's does not")
 	check(slots.create_unlocked(SaveSlots.NONE, _fixtures()) == null, "no slot, no save")
+	check(slots.create_unlocked(2, null) == null and not slots.is_used(2), "no registry: no save of nothing")
 	for slot in SaveSlots.COUNT:
 		slots.delete(slot)
 

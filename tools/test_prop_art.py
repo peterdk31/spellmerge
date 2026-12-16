@@ -20,7 +20,8 @@ SIZES = {
     "arc_lodestone": (24, 32, 1), "burial_jar": (24, 24, 1), "crate": (24, 24, 1), "exploding_barrel": (24, 32, 1),
     "fountain": (32, 32, 1), "fire_pit": (24, 24, 1), "rune_circle": (136, 136, 1), "runekeeper": (32, 56, 1),
 }
-FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 3,
+FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 8, "spark": 6, "spout": 8, "ripples": 8,
+          "crate/broken": 6, "exploding_barrel/broken": 7, "burial_jar/shattered": 6,
           "smoulder": 2, "pulse_1": 5, "stirred": 2, "pulse_2": 5, "roused": 2, "pulse_3": 7, "awake": 12, "talk": 8,
           "runes": 12, "disc": 12, "wake_glyphs": 16, "wake_runes": 16, "wake_disc": 16, "flare": 6,
           "flare_dim": 6}
@@ -60,7 +61,7 @@ class PropArtTest(unittest.TestCase):
                 self.assertEqual((picture.width, picture.height), (w, h), f"{path.name}: a mask stays 1x")
                 continue
             self.assertIn("@2x", path.name, f"{path.name}: named @2x")
-            frames = FRAMES.get(stem, 1)
+            frames = FRAMES.get(f"{path.parent.name}/{stem}", FRAMES.get(stem, 1))
             self.assertEqual(picture.width % (frames * sr.DETAIL), 0, f"{path.name}: {frames} frames of whole world units")
             self.assertEqual(picture.height % sr.DETAIL, 0, path.name)
             if path.parent.name in SIZES:
@@ -124,7 +125,7 @@ class PropArtTest(unittest.TestCase):
             "arc_lodestone/charged_motes.svg": prop_art.lodestone_charged(),
             "exploding_barrel/idle_motes.svg": prop_art.barrel_idle(),
             "fountain/still_motes.svg": prop_art.fountain_still(),
-            "fountain/welling_motes.svg": prop_art.fountain_welling(),
+            "fountain/welling_motes.svg": prop_art.fountain_welling() + prop_art.fountain_spout(0),
         }
         for name, parts in bodies.items():
             mask = prop_art.files()[prop_art.PROPS / name]()

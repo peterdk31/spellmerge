@@ -53,6 +53,7 @@ texture = ExtResource("t_runes")
 offset = Vector2(0, 68)
 frames = 12
 fps = 6.0
+blend = 1.0
 drawn = 2
 
 [sub_resource type="Resource" id="runes_fast"]
@@ -61,6 +62,7 @@ texture = ExtResource("t_runes")
 offset = Vector2(0, 68)
 frames = 12
 fps = 14.0
+blend = 1.0
 drawn = 2
 
 [sub_resource type="Resource" id="disc_slow"]
@@ -69,6 +71,7 @@ texture = ExtResource("t_disc")
 offset = Vector2(0, 68)
 frames = 12
 fps = 8.0
+blend = 1.0
 drawn = 2
 
 [sub_resource type="Resource" id="disc_fast"]
@@ -77,6 +80,7 @@ texture = ExtResource("t_disc")
 offset = Vector2(0, 68)
 frames = 12
 fps = 16.0
+blend = 1.0
 drawn = 2
 
 [sub_resource type="Resource" id="wake_glyphs"]
@@ -86,6 +90,7 @@ offset = Vector2(0, 68)
 frames = 16
 fps = 12.0
 loop_from = 15
+blend = 0.6
 drawn = 2
 
 [sub_resource type="Resource" id="wake_runes"]
@@ -95,6 +100,7 @@ offset = Vector2(0, 68)
 frames = 16
 fps = 12.0
 loop_from = 15
+blend = 0.6
 drawn = 2
 
 [sub_resource type="Resource" id="wake_disc"]
@@ -104,6 +110,7 @@ offset = Vector2(0, 68)
 frames = 16
 fps = 12.0
 loop_from = 15
+blend = 0.6
 drawn = 2
 
 [sub_resource type="Resource" id="flare"]
@@ -113,6 +120,7 @@ offset = Vector2(0, 68)
 frames = 6
 fps = 20.0
 loop_from = 5
+blend = 0.6
 drawn = 2
 
 [sub_resource type="Resource" id="flare_dim"]
@@ -122,6 +130,7 @@ offset = Vector2(0, 68)
 frames = 6
 fps = 20.0
 loop_from = 5
+blend = 0.6
 drawn = 2
 
 [sub_resource type="Resource" id="mask_calm"]
@@ -159,6 +168,7 @@ cue = &"circle_wake"
 [sub_resource type="Resource" id="unlit_look"]
 script = ExtResource("4_look")
 state_id = &"unlit"
+fade = 0.4
 layers = Array[ExtResource("5_layer")]([SubResource("carving"), SubResource("glyphs"), SubResource("runes_slow"), SubResource("disc_slow"), SubResource("mask_calm")])
 light_reach = 140.0
 light_at = Vector2(0, 0)
@@ -171,6 +181,7 @@ passages = Array[Resource]([SubResource("waking")])
 [sub_resource type="Resource" id="lit_look"]
 script = ExtResource("4_look")
 state_id = &"lit"
+fade = 0.4
 layers = Array[ExtResource("5_layer")]([SubResource("carving"), SubResource("glyphs"), SubResource("runes_fast"), SubResource("disc_fast"), SubResource("mask_strong")])
 light_reach = 180.0
 light_at = Vector2(0, 0)

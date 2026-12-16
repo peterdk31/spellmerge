@@ -9,20 +9,25 @@ extends RefCounted
 ##   `needs` are meta ids (entries, deeds, and the namespace's other kinds: folk);
 ## - the meta ids are one namespace: no id is two entries', an entry's and a deed's, or also another
 ##   kind's; an entry's or a deed's file is named after its id;
-## - the needs make no cycle.
+## - the needs make no cycle;
+## - Runedust's data (MP5b): each drops file's own `problems()` (`MetaDrops`), one file a foe or a
+##   biome's elites, named after its id; the rules' (`MetaRules`), one file.
 ##
 ## Nothing here switches on a kind of effect or a place: each effect checks itself
 ## (`MetaEffect.problems`), and places are data.
 
 
 ## Every problem, one line each with its fix; empty when all is well. `meta` is every resource of the
-## registry's `meta` folder (entries and deeds; others are not looked at), `other_ids` the ids of the
+## registry's `meta` folder (entries, deeds, drops and the rules; others are not looked at), `other_ids` the ids of the
 ## namespace's other kinds, `places` every known place, `holders` every content resource that may
 ## hold a blueprint rule (a card, an item: anything with a `blueprint` property).
 static func problems(meta: Array[Resource], other_ids: Array[StringName], places: Array[StringName], holders: Array[Resource]) -> PackedStringArray:
 	var found := PackedStringArray()
 	var entries: Array[MetaEntry] = []
 	var deeds: Dictionary = {}
+	# The foes and biomes' elites a drops file names (one file each), and the rules files.
+	var drops_seen: Dictionary = {}
+	var rules_files: int = 0
 	for res: Resource in meta:
 		if res is MetaEntry:
 			entries.append(res as MetaEntry)
@@ -30,13 +35,20 @@ static func problems(meta: Array[Resource], other_ids: Array[StringName], places
 		elif res is DeedRule:
 			deeds[(res as DeedRule).id] = true
 			found.append_array((res as DeedRule).problems())
+		elif res is MetaDrops:
+			found.append_array(_drops_problems(res as MetaDrops, drops_seen))
+		elif res is MetaRules:
+			rules_files += 1
+			found.append_array((res as MetaRules).problems())
+	if rules_files > 1:
+		found.append("The meta folder holds %d meta rules files: keep one (content/meta/meta_rules.tres)." % rules_files)
 	var known: Dictionary = deeds.duplicate()
 	for entry: MetaEntry in entries:
 		if known.has(entry.id):
 			found.append("The meta id '%s' is used twice (%s): meta ids are one namespace, rename one." % [entry.id, entry.resource_path])
 		known[entry.id] = true
 	for res: Resource in meta:
-		var id: Variant = res.get("id") if (res is MetaEntry or res is DeedRule) else null
+		var id: Variant = res.get("id") if (res is MetaEntry or res is DeedRule or res is MetaDrops) else null
 		var file: String = res.resource_path.get_file().get_basename()
 		if id != null and res.resource_path != "" and file != String(id):
 			found.append("The meta id '%s' is in %s: name its file (and an entry's folder) after its id." % [id, res.resource_path])
@@ -64,6 +76,19 @@ static func problems(meta: Array[Resource], other_ids: Array[StringName], places
 		found.append_array(rule.problems(label))
 		if rule.deed != &"" and not deeds.has(rule.deed):
 			found.append("%s has a blueprint rule naming the deed '%s', which is not in content/meta/deeds/." % [label, rule.deed])
+	return found
+
+
+## A drops file's own problems, and one naming a foe or a biome's elites another file named first
+## (`seen`: what the files before named).
+static func _drops_problems(drops: MetaDrops, seen: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = drops.problems()
+	var whose: String = ("foe '%s'" % drops.enemy) if drops.enemy != &"" else ("elites of '%s'" % drops.elites_of)
+	if drops.enemy != &"" or drops.elites_of != &"":
+		if seen.has(whose):
+			found.append("The drops '%s' (%s) name the %s, which '%s' names already: one file each." % [drops.id, drops.resource_path, whose, seen[whose]])
+		else:
+			seen[whose] = drops.id
 	return found
 
 

@@ -123,9 +123,10 @@ func _mask_looks() -> void:
 	feel._runes.unseen = mask
 	feel._ground_items.unseen = mask
 	feel._coins.unseen = mask
+	feel._dust_piles.unseen = mask
 	feel._special_rooms.unseen = mask
 	feel._reward_items.unseen = mask
-	feel._masked_looks = [feel._gather_doors, feel._mouths, feel._locks, feel._runes, feel._ground_items, feel._coins, feel._special_rooms, feel._reward_items]
+	feel._masked_looks = [feel._gather_doors, feel._mouths, feel._locks, feel._runes, feel._ground_items, feel._coins, feel._dust_piles, feel._special_rooms, feel._reward_items]
 
 
 ## The open portals, read once (`SpellsView.portals`), drawn by the portal look; their motes into

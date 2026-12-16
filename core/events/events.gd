@@ -1122,10 +1122,27 @@ signal currency_changed(currency_id: StringName, amount: int)
 signal deed_done(deed_id: StringName)
 ## Sender: progression (meta progression MP5). The run's line for the run-end screen, told at
 ## `run_ended` right after its deeds and before `run_summary_told`: the Runedust the run took
-## (`runedust`; 0 until MP5b), the deeds it did (`deeds`, ids) and what it found (`finds`, ids: the
-## blueprints and folk of later steps; empty until then). For the view only. Heard by the HUD (the end
-## panels' meta line).
+## (`runedust`, MP5b), the deeds it did (`deeds`, ids) and what it found (`finds`, ids: the
+## blueprints and folk of later steps; empty until then). Also for a run left before its end (a quit
+## to the main menu, MP5b: the owner's answer 17, a quit run pays what it earned): its Runedust, no
+## deeds, as the next run's start renews it. For the view only. Heard by the HUD (the end panels' meta
+## line).
 signal meta_told(runedust: int, deeds: Array[StringName], finds: Array[StringName])
+## Sender: rewards (meta progression MP5b, "The currency: Runedust, a choice"). Seat `seat` took a pile
+## of `amount` Runedust lying in the run (a boss's, a mini boss's or an elite's drop): first come, the
+## party's. In the tick's steps. Heard by progression, which counts it for the run and tells the save
+## keeper (`currency_changed`), unless the run is a dev run.
+signal dust_taken(seat: int, amount: int)
+## Sender: progression (meta progression MP5b; the orchestrator's decision of 2026-12-16). The run of
+## rooms is a dev run from now on (a dev command since the hub's landing: told as the run begins, or at
+## the command's tick in the run): it offers no Runedust. In the tick's steps. Heard by rewards, which
+## drops no more piles and takes up those lying.
+signal dev_run_marked()
+## Sender: rewards (meta progression MP5b). The pile of Runedust numbered `pile` (of `amount`) lies at
+## `at` (`lying`), or is gone from there (taken, the world went, or the run turned a dev run). After a
+## snapshot is restored, said again for every pile (and gone for those no longer lying). Heard by feel
+## (the piles' look).
+signal dust_pile_changed(pile: int, at: Vector2, amount: int, lying: bool)
 ## Sender: flow (docs/milestones/run-loop.md, RL3a). The biome's fight room `room` began its fight
 ## (it sealed and woke its foes; once a room), with the seats whose wizards stood or lay down in it
 ## then (`seats`, rising). Heard by rewards, which keeps the room's card budget from it, frozen then.

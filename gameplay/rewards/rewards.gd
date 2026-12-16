@@ -169,7 +169,7 @@ const ELEMENT_ALTAR: String = "%s altar"
 const MERGER_REACH: float = 20.0
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_said_piles"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -189,6 +189,9 @@ var altars: Altars = Altars.new()
 var merger: Merger = Merger.new()
 ## The developer menu's gifts and their rolls (`dev_gifts.gd`; the owner, 2026-12-09).
 var dev_gifts: DevGifts = DevGifts.new()
+## The piles of Runedust on the floor and those waiting for a lair's clear (dust_piles.gd, meta
+## progression MP5b).
+var dust: DustPiles = DustPiles.new()
 ## The seats whose first chest held its sigil or who took a sigil, a bit each (RL3b: the first chest
 ## of a seat that has taken none rolls one choice from the sigil lines only).
 var _sigil_given: int = 0
@@ -248,6 +251,9 @@ var _said_coins: Dictionary = {}
 ## The shelf items and signs this machine's looks were last told lie there (`shelf_changed`), as
 ## `_said_coins`.
 var _said_items: Dictionary = {}
+## The piles of Runedust this machine's looks were last told lie there (`dust_pile_changed`), as
+## `_said_coins`.
+var _said_piles: Dictionary = {}
 ## The reward items (offer numbers) this machine's looks were last told lie there
 ## (`reward_item_changed`), as `_said_coins`.
 var _said_rewards: Dictionary = {}
@@ -287,6 +293,8 @@ func _ready() -> void:
 	events.run_stats_ruled.connect(_on_run_stats_ruled)
 	events.run_room_filled.connect(_on_run_room_filled)
 	events.room_fight_begun.connect(_on_room_fight_begun)
+	events.room_cleared.connect(_on_room_cleared)
+	events.dev_run_marked.connect(_on_dev_run_marked)
 	# A command, heard at the tick's start (core/events, online-ready N2).
 	events.listen(&"reward_pick_requested", _on_reward_pick_requested)
 	events.listen(&"shelf_buy_requested", _on_shelf_buy_requested)
@@ -300,6 +308,7 @@ func _ready() -> void:
 ## A run's start: every offer, coin, shelf and pool goes (each said), and the area is a fresh one's.
 func begin_run() -> void:
 	_clear_coins()
+	_clear_piles()
 	_clear_rooms()
 	_unlay_rewards()
 	SimFresh.renew(self)
@@ -361,6 +370,7 @@ func step(delta: float) -> void:
 					_add_coins(seat, 1)
 		else:
 			at += 1
+	_take_piles()
 	_look_at_shelves()
 	_look_at_rewards()
 	_look_at_mergers()
@@ -492,6 +502,12 @@ func rebuild_derived() -> void:
 			events.coin_changed.emit(number, Vector2.ZERO, false)
 	for at in _coin_numbers.size():
 		_say_coin(_coin_numbers[at], _coin_at[at], true)
+	for number: int in _said_piles.keys():
+		if not dust.numbers.has(number):
+			_said_piles.erase(number)
+			events.dust_pile_changed.emit(number, Vector2.ZERO, 0, false)
+	for at in dust.numbers.size():
+		_say_pile(at, true)
 	for number: int in _said_items.keys():
 		if not altars.item_numbers.has(number) and not altars.sign_numbers.has(number):
 			_said_items.erase(number)
@@ -667,6 +683,7 @@ func _refuse_reroll(player: int, offer: int) -> void:
 func _on_room_entered(_room_id: StringName, room: int) -> void:
 	if room == EventsScript.FIRST_ROOM:
 		_clear_coins()
+		_clear_piles()
 		# A burst's line not finished in the world before is gone with it (its coins too): an id
 		# reused later never meets a stale entry.
 		_burst_lines.clear()
@@ -879,6 +896,7 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 	var body := enemy as Actor
 	if body == null:
 		return
+	_drop_dust(body, position)
 	if body.inventory != null:
 		# The coins it took later (a player's dropped one, taken while possessed) drop where it fell as
 		# plain coins, one's own to whoever walks over them (the owner, 2026-11-19), never shared and
@@ -922,6 +940,92 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 		lay_coin(_coin_spot(position, i))
 
 
+# --- Runedust's piles (meta progression MP5b) ---------------------------------------------------
+
+## A foe fell at `position`: its drops (dust_piles.gd, `DustPiles.drops_of`: its own by id, else an
+## elite's biome's) lie there, by their chance, or wait for its lair's clear; a body of the room's
+## fight falling in a room a pile waits on moves where that pile will lie (its last body). An add drops
+## none and moves none (a burst's pieces: `_on_burst_paid`); a dev run drops none.
+func _drop_dust(body: Actor, position: Vector2) -> void:
+	if body.is_add:
+		return
+	dust.fell_in(body.home_room, position)
+	if dust.barred or body.data == null:
+		return
+	var pool: ContentPool = _pool()
+	var drops: MetaDrops = DustPiles.drops_of(pool, body.data, body.is_elite())
+	if drops == null:
+		return
+	var amount: int = DustPiles.amount_of(drops, pool.meta_rules(), DustSection.shares_of(_sim().meta_ruling))
+	if drops.at_room_clear():
+		dust.wait(body.home_room, body.data.id, amount, position)
+		return
+	if drops.chance < 1.0:
+		var roll: float = _sim().chance(DustPiles.PURPOSE, _key_of(body), dust.rolls)
+		dust.rolls += 1
+		if roll >= drops.chance:
+			return
+	_lay_pile(position, amount)
+
+
+## Room `room` was cleared: the piles waiting on it (a lair's) are due, laid at the step where its last
+## body fell.
+func _on_room_cleared(_room_id: StringName, room: int) -> void:
+	dust.clear_room(room)
+
+
+## The run is a dev run from now on (Progression's word): no pile lies or waits any more.
+func _on_dev_run_marked() -> void:
+	dust.bar()
+	_clear_piles()
+
+
+## A pile of `amount` laid at `where` (over a hole: at the nearest ground) and said.
+func _lay_pile(where: Vector2, amount: int) -> void:
+	if projectiles != null and projectiles.grid().touches_hole(where, COIN_RADIUS):
+		where = projectiles.grid().nearest_ground(where, COIN_RADIUS)
+	if dust.lay(where, amount) >= 0:
+		_say_pile(dust.numbers.size() - 1, true)
+
+
+## Each pile a standing wizard's feet reach is taken whole, by the first seat in order, for the party
+## (`dust_taken`: Progression counts it for the run and the save). The piles due at a lair's clear are
+## laid first.
+func _take_piles() -> void:
+	for due: Array in dust.due():
+		_lay_pile(due[0] as Vector2, int(due[1]))
+	if dust.numbers.is_empty():
+		return
+	_find_takers()
+	var at: int = 0
+	while at < dust.numbers.size():
+		var taker: int = _taker_of(dust.at[at], DustPiles.REACH)
+		if taker == ActorsScript.NONE:
+			at += 1
+			continue
+		var amount: int = dust.amounts[at]
+		_say_pile(at, false)
+		dust.take(at)
+		events.dust_taken.emit(taker, amount)
+
+
+## Pile `at` (its index) said lying or gone.
+func _say_pile(at: int, lying: bool) -> void:
+	var number: int = dust.numbers[at]
+	if lying:
+		_said_piles[number] = true
+	else:
+		_said_piles.erase(number)
+	if events != null:
+		events.dust_pile_changed.emit(number, dust.at[at], dust.amounts[at], lying)
+
+
+func _clear_piles() -> void:
+	for at in dust.numbers.size():
+		_say_pile(at, false)
+	dust.clear()
+
+
 ## Where the `i`-th coin laid round `position` lands: its spread spot, or `position` itself when that
 ## spot is in a wall or behind one.
 func _coin_spot(position: Vector2, i: int) -> Vector2:
@@ -935,6 +1039,9 @@ func _coin_spot(position: Vector2, i: int) -> Vector2:
 ## it crumbled are paid as its death would have paid them: a boss's to every player, any other's laid
 ## where the last piece fell.
 func _on_burst_paid(caller: int, data: EnemyBase, _killer: int, position: Vector2) -> void:
+	# A lair's pile waiting for its foe lies where the last piece of its burst fell.
+	if data != null:
+		dust.burst_ended(data.id, position)
 	var at: int = _burst_lines.find(caller)
 	if at < 0:
 		return
@@ -1225,9 +1332,9 @@ func _pool() -> ContentPool:
 
 ## The first seat (in order) whose driven wizard, standing, reaches `at` with its feet (as
 ## `_find_takers` last found them); NONE for none.
-func _taker_of(at: Vector2) -> int:
+func _taker_of(at: Vector2, reach: float = COIN_REACH) -> int:
 	for seat in SEATS:
-		if _takers & (1 << seat) != 0 and _taker_at[seat].distance_squared_to(at) <= COIN_REACH * COIN_REACH:
+		if _takers & (1 << seat) != 0 and _taker_at[seat].distance_squared_to(at) <= reach * reach:
 			return seat
 	return ActorsScript.NONE
 

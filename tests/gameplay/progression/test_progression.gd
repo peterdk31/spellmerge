@@ -4,9 +4,12 @@ extends "res://tests/support/suite.gd"
 ## bosses by id, seats downed, the seats the run began with, a win) and read by each deed's conditions
 ## at the run's end; a deed the run did is told once (`deed_done`), then the run's line (`meta_told`);
 ## one the run's meta has done, a dev run's, or a deed with a fact out of reach is never told; the
-## facts and the dev mark are the run's, renewed at its start; the hub's ledger holds a change on the
-## frames service at its step, and again after a restore; every deed of the content names facts the
-## run counts. (Its state through snapshots and on two machines: tests/core/test_determinism.gd,
+## facts are the run's, renewed at its start; a dev command since the hub's landing (the hub's cheat
+## code and the Y map's teleport too) marks the next run, told to the run (`dev_run_marked`), and a
+## run's start event (the landing) ends it; Runedust taken (`dust_taken`) is the save's at once
+## (`currency_changed`), counted for the run's line, never in a dev run; a run left unended (a quit)
+## tells its line as the next start renews it; the hub's ledger holds a change on the frames service at
+## its step, and again after a restore; every deed of the content names facts the run counts. (Its state through snapshots and on two machines: tests/core/test_determinism.gd,
 ## test_snapshot.gd, test_snapshot_game.gd, which walk every area.)
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -18,12 +21,19 @@ var _bus: EventsScript
 var _progression: ProgressionScript
 var _done: Array[StringName] = []
 var _told: Array = []
+## Every currency_changed [id, amount], and how many dev_run_marked.
+var _paid: Array = []
+var _marked: int = 0
 
 
 func before_each() -> void:
 	_bus = own(EventsScript.new()) as EventsScript
 	_done.clear()
 	_told.clear()
+	_paid.clear()
+	_marked = 0
+	_bus.currency_changed.connect(func(id: StringName, amount: int) -> void: _paid.append([id, amount]))
+	_bus.dev_run_marked.connect(func() -> void: _marked += 1)
 	_bus.deed_done.connect(func(id: StringName) -> void: _done.append(id))
 	_bus.meta_told.connect(func(dust: int, deeds: Array[StringName], finds: Array[StringName]) -> void: _told.append([dust, deeds.duplicate(), finds.duplicate()]))
 	_progression = ProgressionScript.new()
@@ -94,7 +104,7 @@ func test_a_run_s_deeds_are_told_once_at_its_end_then_its_line() -> void:
 	_bus.run_ended.emit(true)
 	check_equal(_done, [&"broom", &"full_party"] as Array[StringName], "the deeds whose every condition holds, in id order (a seat downed and one room: not unscathed)")
 	check_equal(_told.size(), 1, "the run's line told once")
-	check_equal(_told[0], [0, [&"broom", &"full_party"], []], "its line: no Runedust before MP5b, the deeds, no finds")
+	check_equal(_told[0], [0, [&"broom", &"full_party"], []], "its line: no Runedust taken, the deeds, no finds")
 	_bus.run_ended.emit(true)
 	check_equal(_done.size(), 2, "a second end tells nothing")
 	check_equal(_told.size(), 1, "nor the line again")
@@ -114,11 +124,71 @@ func test_a_dev_command_marks_the_run_and_it_does_no_deeds() -> void:
 	_bus.run_ended.emit(true)
 	check(_done.is_empty(), "a dev run does no deeds")
 	check_equal(_told, [[0, [], []]], "its line says nothing done")
+	check_equal(_marked, 1, "the run told it is a dev run, once")
+	_bus.hub_requested.emit(0)
 	_progression.begin_run()
-	check(not _progression.facts.dev, "the mark is the run's: the next run's start clears it")
+	check(not _progression.facts.dev, "the mark is the run's: the hub's landing and the next run's start clear it")
 	_bus.run_begun.emit(&"crypt", 1)
+	check(not _progression.facts.dev, "the next run is no dev run")
 	_bus.dev_give_requested.emit(0, &"card", &"fire", 1)
 	check(_progression.facts.dev, "a give marks it too")
+
+
+## The orchestrator's decision of 2026-12-16: any dev command since the hub's landing (the hub's cheat
+## code, the Y map's teleport, the developer menu's) marks the next run, which is told as it begins.
+func test_a_dev_command_in_the_hub_marks_the_next_run() -> void:
+	for command: Array in [[&"all_cards_requested", [0]], [&"map_teleport_requested", [1, 3]], [&"dev_spawn_requested", [0, &"ember_imp"]]]:
+		_bus.hub_requested.emit(0)
+		_progression.begin_run()
+		_marked = 0
+		_bus.apply_command(command[0], command[1])
+		check(_progression.dev_landing and not _progression.facts.dev, "%s in the hub: marked since the landing, no run yet" % command[0])
+		_progression.begin_run()
+		check(_progression.dev_landing, "kept through the run's start from the circle")
+		_bus.run_begun.emit(&"crypt", 2)
+		check(_progression.facts.dev and _marked == 1, "%s: the run is a dev run, told as it begins" % command[0])
+	_bus.play_requested.emit(0)
+	check(not _progression.dev_landing, "a run's start event (a new recording) ends the mark")
+
+
+## Runedust taken (meta progression MP5b): the save's at once, a change for the save keeper, counted
+## for the run's line; kept whatever the run does (a loss's line says it).
+func test_runedust_taken_is_the_save_s_at_once_and_in_the_run_s_line() -> void:
+	_bus.dust_taken.emit(0, 15)
+	check(_paid.is_empty(), "nothing out of a run of rooms (the hub)")
+	_bus.run_begun.emit(&"crypt", 2)
+	_bus.dust_taken.emit(0, 15)
+	_bus.dust_taken.emit(1, 5)
+	_bus.dust_taken.emit(1, 0)
+	check_equal(_paid, [[&"runedust", 15], [&"runedust", 5]], "each pile told as it is taken: a change, never a total")
+	_bus.run_ended.emit(false)
+	check_equal(_told, [[20, [], []]], "a lost run's line says the Runedust it kept")
+
+
+func test_a_dev_run_counts_no_runedust() -> void:
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.dust_taken.emit(0, 15)
+	_bus.dev_give_requested.emit(0, &"card", &"fire", 1)
+	_bus.dust_taken.emit(0, 8)
+	check_equal(_paid, [[&"runedust", 15]], "taken before the command it was the save's; after, nothing")
+	_bus.run_ended.emit(true)
+	check_equal(_told, [[0, [], []]], "a dev run's line says no Runedust")
+
+
+## The owner's answer 17: a quit run pays what it earned (taken, it is the save's already) and its line
+## is told too, with no deeds (checked at a run's end only).
+func test_a_quit_run_tells_its_line_as_the_next_start_renews_it() -> void:
+	_bus.run_begun.emit(&"crypt", 2)
+	_boss_down(&"old_broom")
+	_bus.dust_taken.emit(0, 15)
+	_progression.begin_run()
+	check_equal(_told, [[15, [], []]], "its Runedust, no deeds")
+	check(_done.is_empty(), "a quit run does no deeds")
+	_progression.begin_run()
+	check_equal(_told.size(), 1, "told once: a start with no run unended tells nothing")
+	_bus.run_begun.emit(&"crypt", 2)
+	_progression.begin_run()
+	check_equal(_told.size(), 1, "a quit run that took no Runedust tells nothing")
 
 
 func test_a_deed_the_meta_has_done_is_not_told_again() -> void:

@@ -27,7 +27,7 @@ extends RefCounted
 ## - `loot_lean`: how strongly a dropped card leans toward the party's builds (`LootLean`).
 ## - `loot_luck`: how far a dropped card's tier roll shifts toward the rarer tiers (`LootRules`).
 ## - `coin_drop_scale`: what the coins a foe drops are multiplied by (meta progression MP6, the
-##   Runekeeper's Rich Dead; `Loot.scaled_count`: the whole part, and one more by the fraction's chance).
+##   Runekeeper's Rich Dead; `Loot.coins`: the whole part, and one more by the fraction's chance).
 ## - `heal_drop`: the chance a foe drops a small healing drop as it dies (MP6, the Runekeeper's Mending
 ##   Drops; 0: none, as before meta progression).
 const ROWS: Dictionary = {

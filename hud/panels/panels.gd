@@ -904,9 +904,12 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 				elif take_now and _item_hints.armory_of(player) != &"":
 					# At an Armory stand in the hub (run loop RL8): A takes its starter build for the next run.
 					events.starter_pick_requested.emit(player, _item_hints.armory_of(player))
-				elif take_now and _item_hints.place_of(player) != &"" and not _speech.is_talking():
+				elif take_now and _item_hints.place_of(player) != &"" and not (start_now and _speech.is_talking()):
 					# At a hub place (meta progression MP6: the Runekeeper): A opens the seat's own menu of
-					# it, which pauses nothing; the guide's open speech box reads on first.
+					# it, which pauses nothing; while the guide's speech box shows a line, a press that is
+					# also `accept` (a pad's A) reads on first, and the pickup key alone still opens it.
+					# Within the place's zone (40 px) A is the menu's; the intro again is the guide's from
+					# farther in its talking reach (64 px).
 					_open_place(player)
 				elif start_now and _altar_seats & (1 << player) != 0:
 					events.online_open_requested.emit(player)

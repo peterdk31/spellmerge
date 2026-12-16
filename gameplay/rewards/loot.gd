@@ -66,7 +66,9 @@ var _heal_rolls: int = 0
 func coins(count: int, scale: float, key: int, sim: Sim) -> int:
 	if count <= 0 or scale == 1.0:
 		return maxi(count, 0)
-	var exact: float = float(count) * maxf(scale, 0.0)
+	# Held to a millionth, so a scale summed from tenths (1.1 + 0.1 ...) never misses a whole number by
+	# a float's crumb.
+	var exact: float = roundf(float(count) * maxf(scale, 0.0) * 1000000.0) / 1000000.0
 	var whole: int = floori(exact)
 	var part: float = exact - float(whole)
 	if part > 0.0:

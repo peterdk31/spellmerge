@@ -60,6 +60,15 @@ extends Node
 ## the same tick is refused). Never in a run of rooms (its facts counting). The hub's meta is told to
 ## the view (`hub_meta_told`, a copy) at a run's first step, after each change and after a restore.
 ##
+## **Pacts** (MP13; "Pacts"): a pact is a row of the pact stone (`PactBase`, content/pacts), so buying
+## one and turning it on or off are the one place command like any other act (a pact bought is built at
+## rank 1, told `meta_built`; the pacts on are the hub's meta's `RunMeta.PACTS_ON`, the last change
+## winning, two seats in one tick in seat order). The pacts on are told to the view (`pacts_changed`,
+## their ids) at a run's first step, whenever they change and after a restore, for the circle's line.
+## The run from the circle takes them with the hub's meta (`Frames.hold_meta`): stepping in is each
+## player's consent. A landing's meta is the save's, which keeps no pact on, so each landing starts
+## with none.
+##
 ## Areas never call each other: Progression knows the run by these events only, and nobody calls it.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -68,8 +77,9 @@ const FramesScript := preload("res://core/sim/frames.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## Not state: the services, and the deeds the content has (`deeds`, by id; read from the registry once).
-## `_meta_told`: whether the hub's meta was told to the view since the run's start or a restore.
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors", &"deeds", &"_meta_told"]
+## `_meta_told`: whether the hub's meta was told to the view since the run's start or a restore;
+## `_pacts_told`: the pacts on told with it last (`pacts_changed`).
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors", &"deeds", &"_meta_told", &"_pacts_told"]
 ## Kept through a run's start (core/sim/sim_fresh.gd): the dev mark since the hub's landing, which the
 ## run from the circle takes; a run's start event (`STARTS`) ends it.
 const RUN_KEEPS: Array[StringName] = [&"dev_landing", &"picks"]
@@ -101,6 +111,8 @@ var dev_landing: bool = false
 var picks: Array[StringName] = [&"", &"", &"", &""]
 ## Whether the hub's meta was told to the view (`hub_meta_told`) since the run's start or a restore.
 var _meta_told: bool = false
+## The pacts on as last told to the view (`pacts_changed`).
+var _pacts_told: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -187,10 +199,19 @@ func hub_meta() -> RunMeta:
 	return now if now != null else RunMeta.new()
 
 
+## The hub's meta told to the view (`hub_meta_told`), and its pacts on (`pacts_changed`) when they
+## changed or were not told since the run's start or a restore.
 func _tell_meta() -> void:
+	var told: bool = _meta_told
 	_meta_told = true
-	if events != null:
-		events.hub_meta_told.emit(hub_meta().copy())
+	if events == null:
+		return
+	var meta: RunMeta = hub_meta()
+	events.hub_meta_told.emit(meta.copy())
+	var on: Array[StringName] = meta.ids(RunMeta.PACTS_ON)
+	if not told or on != _pacts_told:
+		_pacts_told = on
+		events.pacts_changed.emit(on.duplicate())
 
 
 ## Seat `player` acts on row `row` of the hub place `place` with `arg` (the one place command): applied

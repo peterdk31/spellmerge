@@ -96,6 +96,17 @@ func has(seat: int) -> bool:
 	return _party().of(seat) != null
 
 
+## One more copy of `id` in bag `bag` of what seat `seat` left with (nothing kept: nothing): a card
+## handed to the seats in the hub while it was away (the Armory's ranks, meta progression MP11).
+func give(seat: int, bag: StringName, id: StringName) -> void:
+	var party: PartyLoadout = _party()
+	var kept: PlayerLoadout = party.of(seat)
+	if kept == null or not kept.add_stack(bag, id, 1):
+		return
+	party.put(seat, kept)
+	_store(party)
+
+
 ## Nobody's kept (a run's start and end).
 func clear() -> void:
 	bytes = PackedByteArray()

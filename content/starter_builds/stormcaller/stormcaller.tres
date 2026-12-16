@@ -43,4 +43,5 @@ description = "Lays the ground with runes that zap whatever passes near, and das
 order = 2
 staffs = Array[ExtResource("2_item")]([SubResource("item_0"), SubResource("item_1")])
 bag = Array[StringName]([])
+rank_cards = Array[StringName]([&"growth", &"bigger"])
 measured_damage = true

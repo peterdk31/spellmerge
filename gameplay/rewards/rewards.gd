@@ -127,8 +127,9 @@ const DRAW_RATE: float = 40.0
 ## The relics bag and the currency bag (the coins', beside the keys) of an Inventory (`ItemKinds.BAGS`).
 const RELIC_BAG: StringName = &"relics"
 const COIN_BAG: StringName = &"currency"
-## How near a wizard's feet must come to a coin to take it, in pixels.
-const COIN_REACH: float = 10.0
+## How near a wizard's feet must come to a coin to take it, in pixels: every walk-over pickup's
+## (`PickupReach`, MP5d).
+const COIN_REACH: float = PickupReach.WALK_OVER
 ## Where an enemy's coins land round where it fell, in order (more than these: on its spot again).
 const COIN_SPREAD: Array[Vector2] = [
 	Vector2(0.0, 0.0), Vector2(6.0, 0.0), Vector2(-6.0, 0.0), Vector2(0.0, 6.0), Vector2(0.0, -6.0),
@@ -307,6 +308,7 @@ func _ready() -> void:
 	events.room_fight_begun.connect(_on_room_fight_begun)
 	events.room_cleared.connect(_on_room_cleared)
 	events.dev_run_marked.connect(_on_dev_run_marked)
+	events.run_outcome_decided.connect(_on_run_outcome_decided)
 	# A command, heard at the tick's start (core/events, online-ready N2).
 	events.listen(&"reward_pick_requested", _on_reward_pick_requested)
 	events.listen(&"shelf_buy_requested", _on_shelf_buy_requested)
@@ -619,7 +621,8 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> 
 		_rolls[seat] += 1
 		_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat])
 		if pile > 0:
-			offer.add(MetaRules.PILE_KIND, MetaRules.PILE_KIND, pile)
+			# Always offered, in a slot of its own roll among the power choices (MP5d).
+			offer.insert(shrines.pile_slot(_sim(), seat, offer.size()), MetaRules.PILE_KIND, MetaRules.PILE_KIND, pile)
 		if offer.size() == 0:
 			continue
 		if first != &"" and offer.kinds.has(ItemKinds.SIGIL):
@@ -726,7 +729,7 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	var cards: RewardCards = _cards()
 	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room)
 	odds.relic_lean = _ward_lean(1 << player)
-	# A shrine's pile of Runedust (MP5c) is no roll: it stays, after the choices rolled anew.
+	# A shrine's pile of Runedust (MP5c) is no roll: it stays, in its slot among the choices rolled anew.
 	var pile: int = row.pile_choice()
 	RewardRoll.fill(fresh, table, row.size() - (1 if pile >= 0 else 0), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], odds, row.first_kind)
 	_rerolls[player] += 1
@@ -737,7 +740,7 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	# here would shift the seat's next chest's staffs.
 	_staff_rerolls[player] = StaffLines.roll_into(fresh, 0, registry, _sim(), StaffLines.REROLL_PURPOSE, player, _staff_rerolls[player])
 	if pile >= 0:
-		fresh.add(MetaRules.PILE_KIND, MetaRules.PILE_KIND, row.counts[pile])
+		fresh.insert(pile, MetaRules.PILE_KIND, MetaRules.PILE_KIND, row.counts[pile])
 	row.kinds = fresh.kinds
 	row.ids = fresh.ids
 	row.counts = fresh.counts
@@ -1054,6 +1057,20 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 
 ## The run is a dev run from now on (Progression's word): no pile lies or waits any more.
 func _on_dev_run_marked() -> void:
+	_offer_no_dust()
+
+
+## The run's outcome is decided (Flow's `run_outcome_decided`, won or lost, as its departure for the
+## hub begins; MP5d, the owner's answer of 2026-12-16: "No, they're lost"): a pile still on the floor,
+## or waiting for a lair's clear, can no longer be taken and is gone, never gathered for the party;
+## nothing more lies or waits.
+func _on_run_outcome_decided(_victory: bool) -> void:
+	_offer_no_dust()
+
+
+## The run offers no Runedust from now on (a dev run, or its outcome reached): the piles lying are said
+## gone, none lies or waits any more, and a shrine's piles not yet taken leave its offers.
+func _offer_no_dust() -> void:
 	dust.bar()
 	_clear_piles()
 	# A shrine's piles not yet taken are gone from its offers (MP5c); their power rewards stay.

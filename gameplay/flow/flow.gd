@@ -553,9 +553,13 @@ func step(delta: float) -> void:
 
 
 ## The run is over (lost, or won through the portal home: `victory`): the party departs for the hub,
-## which stands Departure.TICKS later behind the HUD's cover (`_depart`). The run steps on meanwhile.
+## which stands Departure.TICKS later behind the HUD's cover (`_depart`), and the outcome is decided
+## now (`run_outcome_decided`, MP5d). The run steps on meanwhile.
 func _depart_for_hub(victory: bool) -> void:
 	if departure.begin(maxi(_starter, 0), Departure.To.HUB, victory):
+		# The outcome is decided now (MP5d): what still lies of the run can no longer be taken.
+		if events != null and mode == MODE_RUN:
+			events.run_outcome_decided.emit(victory)
 		_tell_departure()
 
 

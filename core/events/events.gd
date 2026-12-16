@@ -1313,6 +1313,14 @@ signal armory_near_changed(player: int, build: StringName, at: Vector2)
 
 ## Sender: flow. The run reached its outcome: won (`victory`: the portal home taken) or lost (the last
 ## wizard down). Sent as the party's departure for the hub comes due, under the loading screen and
+## Sender: flow. The run's outcome is decided (`victory` as `run_outcome_reached` will say): its
+## departure for the hub begins, Departure.TICKS before that outcome is reached. Sent once a run, in the
+## tick, on the tick the departure begins (never in the hub). Heard by rewards: from then on the run
+## offers no Runedust, a pile not yet taken is lost (meta progression MP5d, the owner's answer of
+## 2026-12-16, "No, they're lost").
+signal run_outcome_decided(victory: bool)
+## Sender: flow. The run reached its outcome: won (`victory`: the portal home taken) or lost (the last
+## wizard down). Sent as the party's departure for the hub comes due, under the loading screen and
 ## before the hub's restart clears the run, so what clears on the run's end goes unseen. Heard by run,
 ## which ends its tally and sends `run_ended`, then `run_summary_told`.
 signal run_outcome_reached(victory: bool)

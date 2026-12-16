@@ -16,6 +16,10 @@ extends RefCounted
 ##   The seat's **streak** (`taken`, `shown_pile`) is applied as it is shown and taken, so a pile waiting
 ##   while another is taken grows with it: each Hollow pile a seat takes makes its next one
 ##   `MetaRules.dust_streak_bp` bigger, up to `dust_streak_cap_bp`, all run (rejoins too).
+## - **Its place among the choices** (`pile_slot`; the owner, 2026-12-16: "I think this should inheritly
+##   just be random"): always offered (answer 26), in a slot rolled with the run's chance under
+##   `SLOT_PURPOSE`, keyed by the seat and counted by `slot_rolls`, so one seat's roll never shifts
+##   another's; a reroll keeps it where it is.
 ## - **Standing** (`stand`, `index_of`): one shrine a room, where the room's reward spots meet
 ##   (`place_of`); gone with its world (`clear`; a pocket world closed: `clear_in`). An offer at a shrine
 ##   whose world goes waits on its seat's corner panel (rule 4), never lost.
@@ -27,8 +31,21 @@ var due_piles: PackedInt32Array = PackedInt32Array()
 ## The shrines standing in the world: each one's room and where (world pixels), by the same index.
 var rooms: PackedInt32Array = PackedInt32Array()
 var at: PackedVector2Array = PackedVector2Array()
+## The run's chance's purpose for the slot a seat's pile takes among its shrine's choices.
+const SLOT_PURPOSE: StringName = &"shrine_pile_slot"
+
 ## By seat: the Hollow piles it took this run (its streak).
 var taken: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## By seat: the pile slots it rolled this run (`SLOT_PURPOSE`'s counter).
+var slot_rolls: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+
+
+## The slot (0 to `others`, each as likely) seat `seat`'s pile takes among its `others` power choices,
+## rolled with `sim`'s chance under SLOT_PURPOSE and counted.
+func pile_slot(sim: Sim, seat: int, others: int) -> int:
+	var slot: int = sim.chance_int(SLOT_PURPOSE, seat, slot_rolls[seat], others + 1)
+	slot_rolls[seat] += 1
+	return slot
 
 
 ## Room `room`'s clear offers a shrine's pile of `pile` (grown already): due at the next roll of it.

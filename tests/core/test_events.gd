@@ -307,6 +307,7 @@ const EVENTS: Dictionary = {
 	&"armory_shown": [["places", TYPE_PACKED_VECTOR2_ARRAY], ["builds", TYPE_ARRAY]],
 	&"armory_near_changed": [["player", TYPE_INT], ["build", TYPE_STRING_NAME], ["at", TYPE_VECTOR2]],
 	# The run's end (run loop RL9).
+	&"run_outcome_decided": [["victory", TYPE_BOOL]],
 	&"run_outcome_reached": [["victory", TYPE_BOOL]],
 	&"run_summary_told": [["rows", TYPE_ARRAY]],
 	&"coins_spent": [["player", TYPE_INT], ["coins", TYPE_INT]],
@@ -324,7 +325,7 @@ const NOT_PER_PLAYER: Array[StringName] = [
 	&"run_started", &"run_ended", &"run_begun", &"run_room_filled", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"world_joins_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"dev_run_marked", &"dust_pile_changed", &"room_dust_due", &"rune_shrine_changed",
-	&"room_fight_begun", &"loot_drop_requested", &"altar_rerolled", &"merger_shown", &"armory_shown", &"run_outcome_reached", &"run_summary_told",
+	&"room_fight_begun", &"loot_drop_requested", &"altar_rerolled", &"merger_shown", &"armory_shown", &"run_outcome_decided", &"run_outcome_reached", &"run_summary_told",
 	&"guide_near_changed", &"awakening_pulsed", &"awakening_level", &"hub_dark_shown",
 	&"hit_room_asked", &"hit_damage_asked",
 	&"loading_started", &"loading_progressed", &"loading_finished", &"view_settling_changed", &"view_settle_progressed", &"world_waiting_changed",

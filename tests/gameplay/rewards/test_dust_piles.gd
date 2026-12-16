@@ -7,7 +7,7 @@ extends "res://tests/support/suite.gd"
 ## where it fell, the crypt's elites' 5 at a chance of 0.1 (the same on the same seed), the Bound
 ## Three's 8 once at its lair's clear where its last body fell, an add's none; a pile taken whole by the
 ## first standing wizard's feet (`dust_taken`), shared; gone with its world; a dev run's none; said
-## again after a restore.
+## again after a restore; lost, never gathered, as the run's outcome is decided (MP5d).
 
 const Fixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
@@ -232,6 +232,31 @@ func test_a_dev_run_offers_no_runedust() -> void:
 	check_equal(_lying().size(), 1, "the next run is no dev run unless Progression says so")
 
 
+## MP5d (the owner's answer of 2026-12-16, "No, they're lost"): a pile still on the floor or waiting for
+## its lair's clear as the run's outcome is decided (its departure begins) is gone, said gone, never taken nor gathered; a
+## wizard standing on it then takes nothing, and nothing more drops until the next run.
+func test_late_piles_are_lost_at_the_run_s_outcome() -> void:
+	var wizard: Actor = _world.wizard(0, Vector2(-200, 0))
+	for victory: bool in [true, false]:
+		_rewards.begin_run()
+		_taken.clear()
+		wizard.position = Vector2(-200, 0)
+		_world.frames.tick(Fixture.STEP)
+		_dies(&"old_broom", Vector2(60, 40))
+		_dies(&"bound_three", Vector2(10, 10), 4)
+		_world.bus.run_outcome_decided.emit(victory)
+		check(_lying().is_empty() and _said.back() == [_rewards.dust.next - 1, Vector2(60, 40), 15, false], "%s: the pile lying is said gone" % victory)
+		_world.bus.room_cleared.emit(&"lair", 4)
+		_dies(&"old_broom", Vector2(-200, 0))
+		wizard.position = Vector2(60, 40)
+		_world.frames.tick(Fixture.STEP)
+		_rewards.step(Fixture.STEP)
+		check(_lying().is_empty() and _taken.is_empty(), "%s: nothing waits, drops or is taken after it" % victory)
+	_rewards.begin_run()
+	_dies(&"old_broom", Vector2.ZERO)
+	check_equal(_lying().size(), 1, "the next run drops again")
+
+
 func test_a_restore_says_the_piles_again() -> void:
 	_dies(&"old_broom", Vector2(5, 5))
 	_said.clear()
@@ -243,3 +268,16 @@ func test_a_restore_says_the_piles_again() -> void:
 	_rewards.rebuild_derived()
 	check(_said.has([9, Vector2.ZERO, 0, false]), "one said that no longer lies: said gone")
 	check(copy == _rewards.dust, "the same piles")
+
+
+## MP5d (the owner, 2026-12-16: "they should simply have a bigger box"): every walk-over pickup takes
+## one shared reach (`PickupReach.WALK_OVER`, 18 px), and a wizard 16 px from a pile (past the old 12)
+## takes it.
+func test_every_walk_over_pickup_shares_the_bigger_reach() -> void:
+	check_equal([RewardsScript.COIN_REACH, DustPiles.REACH, PickupRule.WALK_REACH, LockDoors.KEY_REACH], [PickupReach.WALK_OVER, PickupReach.WALK_OVER, PickupReach.WALK_OVER, PickupReach.WALK_OVER], "coins, piles, ground coins and keys share the one reach")
+	check(PickupReach.WALK_OVER >= 18.0, "1.5 times a pile's old 12, 1.8 times a coin's old 10")
+	_world.wizard(0, Vector2(16, 0))
+	_world.frames.tick(Fixture.STEP)
+	_dies(&"old_broom", Vector2.ZERO)
+	_rewards.step(Fixture.STEP)
+	check_equal(_taken, [[0, 15]], "taken from 16 px away")

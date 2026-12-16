@@ -69,8 +69,9 @@ const KEY_TAKEN: int = 2
 const KEY_BAG: StringName = &"currency"
 ## The most seats told a hint (`key_needed_shown`).
 const SEATS: int = 4
-## How near a wizard's feet must come to a key to take it, in pixels (a coin's reach).
-const KEY_REACH: float = 10.0
+## How near a wizard's feet must come to a key to take it, in pixels: every walk-over pickup's
+## (`PickupReach`, MP5d).
+const KEY_REACH: float = PickupReach.WALK_OVER
 ## `begin`'s `drops` for "no key at all" (nowhere to drop one), as against none said (the old rule).
 const NO_KEYS: PackedInt32Array = [-1]
 ## How far round a door's mouth its room's lip counts as at that door (as a gather door's).

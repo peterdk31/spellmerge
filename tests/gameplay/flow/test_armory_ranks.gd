@@ -183,3 +183,49 @@ func test_a_rank_bought_in_the_hub_hands_every_wizard_its_next_rank_card_and_the
 	check_equal(flow.armory.ranks, 2, "the run's Armory counts the ranks from the meta the hub held")
 	check_equal(_bag(0), _bag_of(_build(&"stormcaller"), 2), "the run carries seat 0's rank cards, once")
 	check_equal(_bag(1), _bag_of(warden, 2), "and seat 1's")
+
+
+func test_a_seat_away_from_the_hub_comes_back_with_the_ranks_built_meanwhile() -> void:
+	_land(_meta(0, 100), 2)
+	_pick(1, &"warden")
+	input.leave(1)
+	await commands_applied()
+	check(flow.get_wizard(1) == null, "seat 1 left the hub")
+	_buy(0)
+	check_equal(flow.armory.ranks, 1, "a rank built while it is away")
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick()
+	check_equal(_bag(1), _bag_of(_build(&"warden"), 1), "back with its build's first rank card")
+
+
+func test_the_ranks_survive_a_snapshot() -> void:
+	_land(_meta(0, 100))
+	_buy(0)
+	var areas: Dictionary = tick.call(&"state_areas")
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	_buy(0)
+	check_equal(flow.armory.ranks, 2, "a second rank after the snapshot")
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored without problems")
+	check_equal(flow.armory.ranks, 1, "the ranks as the snapshot holds them")
+	check_equal(_bag(0), _bag_of(StarterBuild.all_of(registry)[0], 1), "and the bag")
+
+
+func test_a_builds_rank_cards_by_count() -> void:
+	var build: StarterBuild = _build(&"marksman")
+	var all: Array[StringName] = build.rank_cards
+	check_equal(build.rank_cards_of(-1), [] as Array[StringName], "none below 0")
+	check_equal(build.rank_cards_of(0), [] as Array[StringName], "none at 0")
+	check_equal(build.rank_cards_of(1), all.slice(0, 1), "the first")
+	check_equal(build.rank_cards_of(all.size() + 3), all, "every one past their count")
+	check(build.ranked(0) == build, "ranked with none: itself")
+	var ranked: StarterBuild = build.ranked(all.size())
+	var staff: Array[StringName] = all.duplicate()
+	staff.append_array(build.staffs[build.rank_staff].cards)
+	check_equal(ranked.staffs[build.rank_staff].cards, staff, "every rank card in front of its rank staff's cards")
+	check_equal(build.staffs[build.rank_staff].cards.size(), staff.size() - all.size(), "the build itself unchanged")
+	var odd: StarterBuild = build.duplicate() as StarterBuild
+	odd.rank_staff = 9
+	check(odd.ranked(2) == odd, "a rank staff it has not: itself")
+	check(not odd.problems().is_empty(), "and a problem")

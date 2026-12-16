@@ -1406,18 +1406,21 @@ func _on_meta_built(entry_id: StringName, rank: int) -> void:
 	var entry := registry.call(&"get_resource", ContentPool.ENTRY_FOLDER, entry_id) as MetaEntry
 	if entry == null:
 		return
+	# One rank a purchase (`MetaEntry.apply` builds the next rank only), so this rank's share alone.
 	var more: int = StarterSection.cards_at(entry.effects, rank) - StarterSection.cards_at(entry.effects, rank - 1)
 	if more <= 0:
 		return
 	var before: int = armory.ranks_built(more)
 	# Each wizard in the hub is handed its build's new rank cards, in its bag beside all it holds, so
 	# what it holds is what the run starts with (the owner, 2026-12-04).
+	# A seat away from the hub (parked) has them put in what it left with, so it comes back with them.
 	for seat in PLAYER_SLOTS:
 		var wizard := get_wizard(seat) as Actor
-		if wizard == null or wizard.inventory == null:
-			continue
 		for card: StringName in armory.rank_cards_between(seat, before, registry):
-			wizard.inventory.add(ItemStack.of(ItemKinds.CARD, card, 1))
+			if wizard != null and wizard.inventory != null:
+				wizard.inventory.add(ItemStack.of(ItemKinds.CARD, card, 1))
+			elif _parked & (1 << seat) != 0:
+				left_players.give(seat, StarterBuild.CARD_BAG, card)
 
 
 ## The islet `id` was raised (`islet_raised`, Progression's, at the place command's tick): in the hub

@@ -63,7 +63,10 @@ const SPLIT_ZOOM: float = PartyCameraScript.MAX_ZOOM
 ## camera's CAMERA_MARGIN each side, no longer fits a picture at this zoom: two wizards 704 px of
 ## the world apart side by side (1.1 pictures at MAX_ZOOM), 354 px one above the other. It was the
 ## party camera's MIN_ZOOM (0.5: 1184 and 624 px), which stays its floor where nothing can split (a
-## lone seat's body and its puppet, a pull-out Feel asks for).
+## lone seat's body and its puppet, a pull-out Feel asks for). A pair within LEAVE_REACH always
+## fits (224 px, one above the other, is a 320 px tall need); a chain of three or four up and down
+## within the reaches can now be too tall (four 120 px apart), and then splits a view a seat, as a
+## long line of four always did.
 const SPLIT_FIT: float = 0.8
 ## Split views merge again once the box round the wizards fits at SPLIT_FIT this many times over
 ## (each way), so a party at the edge does not split and merge frame by frame: two wizards side by

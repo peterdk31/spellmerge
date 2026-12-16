@@ -2,9 +2,10 @@ extends "res://tests/support/screenshot.gd"
 ## Where the Dynamic split starts (the owner, 2026-12-16: "the split screen camera should trigger
 ## much closer than it does now"; gameplay/feel/split_camera.gd, SPLIT_FIT). On the split test map
 ## (tests/support/biome_maps.gd), two players on this machine (virtual devices) stand side by side
-## at four distances, each a step farther than the last (the split's hysteresis is not met going
-## out): just inside and just past the split today (704 px of the world: `split_distance_692`,
-## `split_distance_716`), and just inside and past where it split before (1184 px: `_1172`, `_1196`).
+## at four distances, each a step farther than the last (so the split's hysteresis never holds a
+## merge back): just inside and just past the split today (704 px of the world: `split_distance_692`,
+## `split_distance_716`), and just inside and past where it split until 2026-12-16 (1184 px:
+## `_1172`, `_1196`; split now, one picture and split on the older code the shots compare with).
 
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 

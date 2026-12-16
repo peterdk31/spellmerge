@@ -5,7 +5,7 @@ Meta progression's own content (docs/milestones/meta-progression.md, "An unlock 
 ## Contract
 
 - **A hub entry is one folder:** `<id>/` with `<id>.tres` (a `MetaEntry`, `core/base/meta_entry.gd`) and its own test `test_<id>.gd` (it is valid and says what it is; once its effects are applied, that each rank does what it says). Its icon (`icon@2x.svg`) and `assets.json` come with the hub's place menu, which shows them (step MP6).
-- **`MetaEntry`:** `id` (the folder's name), `display_name`, `description` (what a rank does, plainly: "+15 starting coins a rank"), `icon`, `place` (the hub place that offers it: `runekeeper` or `armory`, `MetaEntry.FIRST_ISLAND_PLACES`, or a folk's `place`; a new place comes with its folk's folder), `ranks` (how many times it can be built, at least 1), `costs` (the Runedust each rank costs, in order, one a rank; empty only for an entry its `deed` unlocks free), `deed` (optional: a deed's id), `needs` (meta ids a save must hold first: an entry, a deed or a folk), `effects` (`MetaEffect`s, each applied once a rank built) and `order` (its place in its place's menu). How it unlocks is plain fields any entry may have, never an enum of ways.
+- **`MetaEntry`:** `id` (the folder's name), `display_name`, `description` (what a rank does, plainly: "+15 starting coins a rank"), `icon`, `place` (the hub place that offers it: `runekeeper` or `armory`, `MetaEntry.FIRST_ISLAND_PLACES`, or a folk's `place`; a new place comes with its folk's folder), `ranks` (how many times it can be built, at least 1), `costs` (the Runedust each rank costs, in order, one a rank; empty only for an entry its `deed` unlocks free), `deed` (optional: a deed's id), `needs` (meta ids a save must hold first: an entry, a deed or a folk), `effects` (`MetaEffect`s, each applied once a rank built: a `StatEffect` holds one `StatChange` of a `RunStats` row, a `RuleEffect` one `RunRuleChange` with no flag; core/base, `MetaEffects.of`) and `order` (its place in its place's menu). How it unlocks is plain fields any entry may have, never an enum of ways.
 - **A deed is one file:** `deeds/<id>.tres` (a `DeedRule`, `core/base/deed_rule.gd`): `id`, `display_name`, `description` and `conditions` (`DeedCondition`s on one run, all of which must hold at its end: a run `fact`, an optional `id`, `at_least` and `at_most`; -1 is no bound). An entry, a pact, a perk or a card's or item's blueprint rule names it by id.
 - **One namespace of meta ids:** entries, deeds and folk (`content/folk`) never share an id. **Never reuse a deleted entry's or deed's id:** a save that built or did it keeps the id, which then means nothing; reusing it would hand that save the new thing.
 - **A locked card, relic or sigil** says so in its own `.tres`, not here: `blueprint` (a `BlueprintRule`: `cost`, 0 for its tier's price, and `deed`, an optional deed's id). No rule: the core set, unlocked on every save.
@@ -14,7 +14,7 @@ Meta progression's own content (docs/milestones/meta-progression.md, "An unlock 
 
 | Entry | Place | Ranks | Costs | A rank |
 | --- | --- | --- | --- | --- |
-| `full_purse` (Full Purse) | `runekeeper` | 3 | 10, 20, 30 | +15 starting coins (its effect comes with the first effect classes, MP3b) |
+| `full_purse` (Full Purse) | `runekeeper` | 3 | 10, 20, 30 | +15 starting coins (a `StatEffect` of `start_coins`) |
 
 ## Allowed files
 

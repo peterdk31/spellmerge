@@ -299,3 +299,35 @@ func test_the_map_is_made_by_the_rules_the_run_s_unlocks_leave() -> void:
 		events.emit_signal("run_begun", id, 2)
 		check_equal(SimHash.of(run.get(&"map")), SimHash.of(plain), "seed %d: none unlocked, the definition's own map" % seed_value)
 	check_equal(SimHash.of(definition.biomes[0]), before, "the registry's definition never changes")
+
+
+## Meta progression MP3b: the meta's rule changes (the run's ruling's `rules` section, `RuleEffect`s)
+## change the run's rules after its unlocks', and its run-stat changes are said with the run's own;
+## the registry's definition never changes.
+func test_the_meta_s_rule_changes_make_the_map() -> void:
+	var definition: RunDefinition = _crypt()
+	var before: int = SimHash.of(definition)
+	var harder := RuleEffect.new()
+	harder.change = RunRuleChange.make(&"", RunRuleChange.Target.SCALE_PLAYER_END, 1.0, RunRuleChange.How.ADD)
+	var reveal := RuleEffect.new()
+	reveal.change = RunRuleChange.make(&"", RunRuleChange.Target.RUN_STAT, 2.0, RunRuleChange.How.ADD)
+	reveal.change.stat = &"map_reveal"
+	var said: Array = []
+	var hear := func(changes: Array[StatChange]) -> void: said.append(changes.duplicate())
+	events.connect("run_stats_ruled", hear)
+	tick.begin_run()
+	tick.sim.run_seed = 5
+	MetaEffects.apply_all([harder, reveal] as Array[MetaEffect], 1, tick.sim.meta_ruling)
+	events.emit_signal("run_begun", &"crypt", 2)
+	events.disconnect("run_stats_ruled", hear)
+	var map: BiomeMap = run.get(&"map") as BiomeMap
+	check(map != null and map.is_made(), "made")
+	if map == null:
+		return
+	var played: RunDefinition = RulesSection.of(tick.sim.meta_ruling).applied_to(definition)
+	check_equal(SimHash.of(map), SimHash.of(_played(_world_of(played, 5, 2), definition)), "the meta's changed rules' map")
+	var plain: BiomeMap = _played(_world_of(definition, 5, 2), definition)
+	var deepest: int = map.room_kinds.find(&"boss")
+	check(map.room_scales[deepest] > plain.room_scales[deepest], "the player curve's change in the rooms' scale")
+	check(said.size() == 1 and (said[0] as Array).size() == 1 and RunStats.whole_of(&"map_reveal", said[0] as Array[StatChange]) == 2, "its run-stat change said with the run's own")
+	check_equal(SimHash.of(definition), before, "the registry's definition never changes")

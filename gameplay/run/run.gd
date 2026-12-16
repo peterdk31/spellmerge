@@ -27,7 +27,10 @@ extends Node
 ## this machine's save (`save`) that some run's rule change names, so nothing else of the save
 ## travels. Beside them it says the meta progression the save holds (`meta_now`, the frames service's
 ## meta source; meta progression MP3a, core/sim/run_meta.gd): the save's `[meta]` with only the ids
-## the content still has, read once as a recording begins.
+## the content still has, read once as a recording begins. The meta's rule changes (meta progression
+## MP3b: `RuleEffect`s, the `rules` section of the run's ruling, `Sim.meta_ruling`) change the
+## definition after the flags' (`RulesSection.applied_to`), and their run-stat changes are said with
+## the run's own.
 ##
 ## A run that cannot be made from the content there is (`Registry.run_problems`, which Flow asks
 ## before anything goes), or a map its templates' shapes left no room for in every try, answers
@@ -174,7 +177,9 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	var sim: Sim = Sim.found(self)
 	# The rules the run's unlocks leave (the run's start's, never this machine's save now). A
 	# definition the content cannot make a map of says so in the map (`RunDefinition.biome_problems`).
-	var played: RunDefinition = definition.changed_by(sim.unlocks)
+	# Then the meta's rule changes (meta progression MP3b, the run's ruling's `rules` section).
+	var ruled: RulesSection = RulesSection.of(sim.meta_ruling)
+	var played: RunDefinition = ruled.applied_to(definition.changed_by(sim.unlocks))
 	var content: RunContent = registry.run_content()
 	# The run's world (open-world OW11: every biome's map made now, joined side by side), played whole
 	# as one map (OW11b, `WorldMap.combined`): the start biome's rooms numbered as a run of one biome
@@ -202,8 +207,9 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
-	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms.
-	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks))
+	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms:
+	# the save flags', then the meta's rule changes' (MP3b).
+	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks) + ruled.stat_changes())
 	_fill_rooms(world, played, content, sim)
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())

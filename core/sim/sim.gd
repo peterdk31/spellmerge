@@ -45,6 +45,18 @@ var unlocks: RunUnlocks = RunUnlocks.new()
 ## worked out from it at the run's start, never stored beside it. Never this machine's save during a
 ## run.
 var meta: RunMeta = RunMeta.everything()
+
+## Not state: worked out from `meta` (meta progression MP3b; core/sim/README.md, "Snapshots").
+const DERIVED: Array[StringName] = [&"meta_ruling", &"meta_content"]
+
+## What the run's meta rules for it (core/base/meta_ruling.gd, `MetaEffects.of`): every effect it
+## holds, in its section. Made from `meta` at the run's start (`rule_meta`, by `Tick.begin_run`) and
+## again after a restore (`rebuild_derived`), never stored beside it: each reader takes its own
+## section in its own `begin_run`.
+var meta_ruling: MetaRuling = MetaRuling.new()
+## Where `rule_meta` finds the content `meta` names (the registry, set by the Tick; null: none, an
+## empty ruling).
+var meta_content: Object = null
 ## Ticks the whole simulation still stands still (online-ready N4: the game-wide stop of a downed
 ## wizard or a boss's death, `hold`). Nothing steps then but the input frames; the drawing runs on.
 var hold_left: int = 0
@@ -94,6 +106,16 @@ static func found(node: Node) -> Sim:
 	if _still == null:
 		_still = Sim.new()
 	return _still
+
+
+## `meta_ruling` worked out anew from `meta` and `meta_content` (`MetaEffects.of`).
+func rule_meta() -> void:
+	meta_ruling = MetaEffects.of(meta, meta_content)
+
+
+## After a restore: the ruling follows the restored meta.
+func rebuild_derived() -> void:
+	rule_meta()
 
 
 ## The whole simulation stands still for `ticks` ticks from the next one (a longer hold replaces a

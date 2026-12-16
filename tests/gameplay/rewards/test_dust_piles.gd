@@ -181,16 +181,27 @@ func test_elites_drop_rarely_and_the_same_on_the_same_seed() -> void:
 
 func test_a_mini_boss_of_several_bodies_pays_once_at_its_lair_s_clear() -> void:
 	_dies(&"bound_three", Vector2(10, 10), 4)
-	check(_lying().is_empty(), "nothing as its first body falls")
-	_dies(&"flare_staff", Vector2(20, 10), 4)
+	check(_lying().is_empty(), "nothing as its first body falls (it bursts into its pieces)")
+	_dies(&"flare_staff", Vector2(20, 10), RoomGrid.NO_PLACE, false, true)
 	_dies(&"ember_imp", Vector2(99, 99), 6)
-	_dies(&"rime_staff", Vector2(30, 10), 4)
+	_world.bus.burst_paid.emit(1, _data(&"bound_three"), 0, Vector2(30, 10))
+	_dies(&"rime_staff", Vector2(77, 77), RoomGrid.NO_PLACE, false, true)
 	_world.bus.room_cleared.emit(&"lair", 6)
+	_rewards.step(Fixture.STEP)
 	check(_lying().is_empty(), "another room's clear pays nothing")
 	_world.bus.room_cleared.emit(&"lair", 4)
-	check_equal(_lying(), [[Vector2(30, 10), 8]], "8, once, where its last body fell")
+	check(_lying().is_empty(), "due at its clear, laid at the step")
+	_rewards.step(Fixture.STEP)
+	check_equal(_lying(), [[Vector2(30, 10), 8]], "8, once, where the last piece of its burst fell (an add dying after moves nothing)")
 	_world.bus.room_cleared.emit(&"lair", 4)
+	_rewards.step(Fixture.STEP)
 	check_equal(_lying().size(), 1, "and never again")
+
+
+func _data(id: StringName) -> EnemyBase:
+	var data: EnemyBase = IMP.duplicate() as EnemyBase
+	data.id = id
+	return data
 
 
 func test_a_new_world_and_a_run_s_start_take_the_piles_up() -> void:
@@ -199,6 +210,7 @@ func test_a_new_world_and_a_run_s_start_take_the_piles_up() -> void:
 	_world.bus.room_entered.emit(&"next", EventsScript.FIRST_ROOM)
 	check(_lying().is_empty() and _said.back()[3] == false, "a new world: the old one's piles are gone, said gone")
 	_world.bus.room_cleared.emit(&"lair", 2)
+	_rewards.step(Fixture.STEP)
 	check(_lying().is_empty(), "nor does an old world's lair pay")
 	_dies(&"old_broom", Vector2.ZERO)
 	_rewards.begin_run()
@@ -211,6 +223,7 @@ func test_a_dev_run_offers_no_runedust() -> void:
 	_world.bus.dev_run_marked.emit()
 	check(_lying().is_empty() and _said.back()[3] == false, "marked: what lies is taken up")
 	_world.bus.room_cleared.emit(&"lair", 2)
+	_rewards.step(Fixture.STEP)
 	_dies(&"old_broom", Vector2.ZERO)
 	_dies(&"ember_imp", Vector2.ZERO, RoomGrid.NO_PLACE, true)
 	check(_lying().is_empty(), "nothing waits or drops any more")

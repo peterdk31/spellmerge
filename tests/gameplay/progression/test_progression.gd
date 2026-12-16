@@ -186,6 +186,9 @@ func test_a_quit_run_tells_its_line_as_the_next_start_renews_it() -> void:
 	check(_done.is_empty(), "a quit run does no deeds")
 	_progression.begin_run()
 	check_equal(_told.size(), 1, "told once: a start with no run unended tells nothing")
+	_bus.run_begun.emit(&"crypt", 2)
+	_progression.begin_run()
+	check_equal(_told.size(), 1, "a quit run that took no Runedust tells nothing")
 
 
 func test_a_deed_the_meta_has_done_is_not_told_again() -> void:

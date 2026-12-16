@@ -943,11 +943,14 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 # --- Runedust's piles (meta progression MP5b) ---------------------------------------------------
 
 ## A foe fell at `position`: its drops (dust_piles.gd, `DustPiles.drops_of`: its own by id, else an
-## elite's biome's) lie there, by their chance, or wait for its lair's clear; a body falling in a room
-## a pile waits on moves where that pile will lie (its last body). An add drops none; a dev run none.
+## elite's biome's) lie there, by their chance, or wait for its lair's clear; a body of the room's
+## fight falling in a room a pile waits on moves where that pile will lie (its last body). An add drops
+## none and moves none (a burst's pieces: `_on_burst_paid`); a dev run drops none.
 func _drop_dust(body: Actor, position: Vector2) -> void:
+	if body.is_add:
+		return
 	dust.fell_in(body.home_room, position)
-	if dust.barred or body.data == null or body.is_add:
+	if dust.barred or body.data == null:
 		return
 	var pool: ContentPool = _pool()
 	var drops: MetaDrops = DustPiles.drops_of(pool, body.data, body.is_elite())
@@ -955,7 +958,7 @@ func _drop_dust(body: Actor, position: Vector2) -> void:
 		return
 	var amount: int = DustPiles.amount_of(drops, pool.meta_rules(), DustSection.shares_of(_sim().meta_ruling))
 	if drops.at_room_clear():
-		dust.wait(body.home_room, drops.id, amount, position)
+		dust.wait(body.home_room, body.data.id, amount, position)
 		return
 	if drops.chance < 1.0:
 		var roll: float = _sim().chance(DustPiles.PURPOSE, _key_of(body), dust.rolls)
@@ -965,10 +968,10 @@ func _drop_dust(body: Actor, position: Vector2) -> void:
 	_lay_pile(position, amount)
 
 
-## Room `room` was cleared: the piles waiting on it (a lair's) lie where its last body fell.
+## Room `room` was cleared: the piles waiting on it (a lair's) are due, laid at the step where its last
+## body fell.
 func _on_room_cleared(_room_id: StringName, room: int) -> void:
-	for due: Array in dust.due(room):
-		_lay_pile(due[0] as Vector2, int(due[1]))
+	dust.clear_room(room)
 
 
 ## The run is a dev run from now on (Progression's word): no pile lies or waits any more.
@@ -986,8 +989,11 @@ func _lay_pile(where: Vector2, amount: int) -> void:
 
 
 ## Each pile a standing wizard's feet reach is taken whole, by the first seat in order, for the party
-## (`dust_taken`: Progression counts it for the run and the save).
+## (`dust_taken`: Progression counts it for the run and the save). The piles due at a lair's clear are
+## laid first.
 func _take_piles() -> void:
+	for due: Array in dust.due():
+		_lay_pile(due[0] as Vector2, int(due[1]))
 	if dust.numbers.is_empty():
 		return
 	_find_takers()
@@ -1033,6 +1039,9 @@ func _coin_spot(position: Vector2, i: int) -> Vector2:
 ## it crumbled are paid as its death would have paid them: a boss's to every player, any other's laid
 ## where the last piece fell.
 func _on_burst_paid(caller: int, data: EnemyBase, _killer: int, position: Vector2) -> void:
+	# A lair's pile waiting for its foe lies where the last piece of its burst fell.
+	if data != null:
+		dust.burst_ended(data.id, position)
 	var at: int = _burst_lines.find(caller)
 	if at < 0:
 		return

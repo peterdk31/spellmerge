@@ -116,9 +116,10 @@ static func deeds_of(from: RegistryScript) -> Array[DeedRule]:
 
 
 ## A run's start (the hub's too): the ledger unchanged (the run's meta), the facts from nothing (the
-## dev mark since the hub's landing kept). A run of rooms left unended (a quit) tells its line first.
+## dev mark since the hub's landing kept). A run of rooms left unended (a quit) that took Runedust
+## tells its line first.
 func begin_run() -> void:
-	if facts.counting() and events != null:
+	if facts.counting() and _dust_counted() > 0 and events != null:
 		events.meta_told.emit(_dust_counted(), [] as Array[StringName], [] as Array[StringName])
 	SimFresh.renew(self)
 

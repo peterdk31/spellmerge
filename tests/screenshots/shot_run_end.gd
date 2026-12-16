@@ -5,7 +5,9 @@ extends "res://tests/support/screenshot.gd"
 ## Shots: one player back after a won run (`run_end_victory`) and after a lost one (`run_end_defeat`);
 ## two players back after a lost run, two panels, each its own quarter (`run_end_two`). The runs are
 ## played from the hub's stone; what the tally would have counted in a longer run is put in its
-## counters, then the run ends the game's own way (the portal home taken, everyone down).
+## counters, then the run ends the game's own way (the portal home taken, everyone down). The won run
+## downed the Old Broom (put in Progression's facts, meta progression MP5), so its panel has the meta
+## line: the deed done.
 
 var _input: Node = null
 var _flow: Node = null
@@ -54,6 +56,7 @@ func _round(seats: Array, victory: bool, name: String) -> bool:
 	await settle(20)
 	_feed(seats)
 	if victory:
+		(root.get_node("Progression").get("facts") as RunFacts).boss_down(&"old_broom")
 		_flow.call("_take_portal_home")
 	else:
 		for seat: int in seats:

@@ -17,6 +17,13 @@ extends Control
 ## along its top and its seat mark and pips at its top left, hairlines, the thin face's roles (`UiText`:
 ## the title VICTORY or DEFEAT, the stats in the body role), a slim chip for A; measured from the Text
 ## size (its width and height laid out again on NOTIFICATION_THEME_CHANGED).
+##
+## **The meta line** (meta progression MP5, docs/milestones/meta-progression.md, "What the players
+## see"): under the stats, one gold line of what the run did for the save, when it did anything: the
+## deeds done ("Deed done: Down the Old Broom"). Its row's `meta` (`panels.gd` adds it from
+## `meta_told`: `runedust`, a whole number, and `deeds`, the deeds' names), plain values too. The
+## Runedust part is kept hidden until Runedust can be taken (MP5b: `RUNEDUST_SHOWN`). No meta, or
+## nothing in it: no line, the panel as before.
 
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
@@ -32,6 +39,13 @@ const TIME_TEXT: String = "Time %d:%02d"
 const CLOSE_TEXT: String = "Close"
 const BEST_YOU_TEXT: String = "best: you"
 const BEST_TEXT: String = "best %d P%d"
+## The meta line's words: the Runedust taken, and the deeds done (one, several), joined by SEPARATOR.
+const RUNEDUST_TEXT: String = "Runedust +%d"
+const DEED_TEXT: String = "Deed done: %s"
+const DEEDS_TEXT: String = "Deeds done: %s"
+const SEPARATOR: String = " · "
+## Whether the meta line says the Runedust taken (off until MP5b, when Runedust can be taken).
+const RUNEDUST_SHOWN: bool = false
 ## The stats it shows, in order: the keys of a summary row's `stats` (gameplay/run's `RunTally.KEYS`;
 ## the HUD names no gameplay script, `tests/hud/test_end_panel.gd` holds the two the same).
 const STAT_KEYS: Array[StringName] = [&"foes", &"dealt", &"taken", &"coins_gathered", &"coins_spent", &"cards", &"merges", &"rooms", &"downed"]
@@ -85,6 +99,8 @@ var _line: float = 0.0
 var _footer: float = 0.0
 var _own_right: float = 0.0
 var _best_left: float = 0.0
+## The meta line's height (0: none shown).
+var _meta_height: float = 0.0
 
 
 func _ready() -> void:
@@ -115,7 +131,12 @@ func _measure() -> void:
 	_own_right = ceilf(EDGE + words + COLUMN_GAP + number)
 	_best_left = _own_right + COLUMN_GAP
 	_width = maxf(MIN_WIDTH, ceilf(_best_left + best + EDGE))
-	_full_height = EDGE * 2.0 + _title_height + _line + RULE_GAP * 2.0 + float(STAT_KEYS.size()) * _line + _footer
+	var meta: String = meta_words()
+	_meta_height = 0.0
+	if meta != "":
+		_meta_height = _line
+		_width = maxf(_width, ceilf(EDGE * 2.0 + font.get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x))
+	_full_height = EDGE * 2.0 + _title_height + _line + RULE_GAP * 2.0 + float(STAT_KEYS.size()) * _line + _meta_height + _footer
 	_glyph.position = Vector2(EDGE, roundf(_full_height - EDGE - _footer + RULE_GAP + floorf((_footer - RULE_GAP - _glyph.glyph_height()) * 0.5)))
 
 
@@ -150,6 +171,7 @@ func open_panel(summary: Dictionary) -> bool:
 	_open = true
 	visible = true
 	_shown_height = 0.0
+	_measure()
 	_place()
 	_glyph.show_action(index, &"accept")
 	_apply_height()
@@ -200,6 +222,20 @@ func line_words(key: StringName) -> PackedStringArray:
 	return PackedStringArray([String(STAT_WORDS.get(key, String(key))), str(int(stats.get(key, 0))), _best_words(key)])
 
 
+## The words of its meta line (empty: no line): the Runedust taken (once shown, MP5b) and the deeds
+## done, from its row's `meta`.
+func meta_words() -> String:
+	var meta: Dictionary = _row.get("meta", {})
+	var parts := PackedStringArray()
+	var runedust: int = int(meta.get("runedust", 0))
+	if RUNEDUST_SHOWN and runedust > 0:
+		parts.append(RUNEDUST_TEXT % runedust)
+	var deeds := PackedStringArray(meta.get("deeds", PackedStringArray()))
+	if not deeds.is_empty():
+		parts.append((DEED_TEXT if deeds.size() == 1 else DEEDS_TEXT) % ", ".join(deeds))
+	return SEPARATOR.join(parts)
+
+
 func _best_words(key: StringName) -> String:
 	if int(_row.get("players", 1)) <= 1:
 		return ""
@@ -240,7 +276,7 @@ func _draw() -> void:
 	HudArt.seat_mark(self, Vector2(3.0, 4.0), Vector2.ONE, seat, ramp[HudArt.LIGHT])
 	var y: float = EDGE + _title_height + _line
 	HudArt.hairline(self, Vector2(EDGE, y + 1.0), _width - EDGE * 2.0, HAIRLINE)
-	var close_y: float = y + RULE_GAP + float(STAT_KEYS.size()) * _line
+	var close_y: float = y + RULE_GAP + float(STAT_KEYS.size()) * _line + _meta_height
 	HudArt.hairline(self, Vector2(EDGE, close_y + 1.0), _width - EDGE * 2.0, HAIRLINE)
 	# Text.
 	var font: Font = UiText.font()
@@ -268,6 +304,10 @@ func _draw() -> void:
 		if best != "":
 			_words(font, Vector2(_best_left, base), best, body, GOLD if leads.has(key) else HudArt.TEXT_DIM)
 		y += _line
+	var meta: String = meta_words()
+	if meta != "":
+		var meta_x: float = floorf((_width - font.get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x) * 0.5)
+		_words(font, Vector2(meta_x, y + font.get_ascent(body)), meta, body, GOLD)
 	var close_base: float = _glyph.position.y + floorf((_glyph.glyph_height() - font.get_height(body)) * 0.5) + font.get_ascent(body)
 	_words(font, Vector2(EDGE + _glyph.size.x + 3.0, close_base), CLOSE_TEXT, body, TEXT)
 

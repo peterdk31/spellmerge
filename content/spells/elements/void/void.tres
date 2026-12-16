@@ -1,8 +1,12 @@
-[gd_resource type="Resource" script_class="ElementBase" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="ElementBase" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://core/base/element_base.gd" id="1_base"]
 [ext_resource type="Texture2D" path="res://content/spells/elements/void/icon@2x.svg" id="2_icon_2x"]
 [ext_resource type="Texture2D" path="res://content/spells/elements/void/icon.svg" id="2_icon"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
 
 [resource]
 script = ExtResource("1_base")
@@ -20,3 +24,4 @@ tint = Color(0.8784, 0.5412, 0.8471, 1)
 look_id = &"pull"
 cast_hint = &"void_hint"
 held_hint = &"void_hum"
+blueprint = SubResource("Resource_blueprint")

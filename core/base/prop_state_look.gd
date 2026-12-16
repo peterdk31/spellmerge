@@ -33,6 +33,11 @@ extends Resource
 ## (set up, a snapshot's state given back) is at rest: its light shines unless it has an end.
 @export_range(0.0, 10.0, 0.05) var light_after: float = 0.0
 @export_range(0.0, 10.0, 0.05) var light_until: float = 0.0
+## How long (s) the look before it takes to fade out over it as its state is entered, while its own
+## layers past the body fade in (docs/STYLE.md, "Smooth": a cross-fade, eased; 0: at once). A layer
+## that runs on from the look before (`PropLook`) neither fades out nor in. A look only shown (set up,
+## a snapshot's state given back) shows whole at once.
+@export_range(0.0, 2.0, 0.05) var fade: float = 0.0
 ## The cue (`content/cues/<cue>.tres`) played where the prop stands as the state is entered (not
 ## the state it starts in): a barrel's blast is its staff's, a crate's splinters are its broken
 ## state's. Empty: none.
@@ -110,6 +115,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append_array(layers[i].problems("%s, layer %d" % [name, i]))
 		if layers[i].has_mask() and (i == 0 or layers[i].frames > 1):
 			found.append("%s, layer %d: a mask is read once, so it is a still layer of its own, never the body's (layer 0) nor one of several frames." % [name, i])
+	if fade < 0.0:
+		found.append("%s: fade is %s; 0 (at once) or more." % [name, fade])
 	if light_reach < 0.0:
 		found.append("%s: light_reach is %s; 0 (none) or more." % [name, light_reach])
 	if light_reach > 0.0:

@@ -176,7 +176,7 @@ const PILE_NAME: String = "%d Runedust"
 const PILE_TEXT: String = "Kept for the hub at once, even if the run is lost. Each pile taken makes your next one bigger."
 
 ## Not state: services, set up again, and what this machine's looks were told (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines"]
+const DERIVED: Array[StringName] = [&"events", &"actors", &"projectiles", &"spells", &"registry", &"sim", &"_said_coins", &"_said_items", &"_said_rewards", &"_said_more", &"_said_pairs", &"_taker_at", &"_takers", &"_said_piles", &"_said_shrines", &"_said_sheets"]
 
 ## The services. Only tests set these, before adding the node; otherwise the autoloads.
 var events: EventsScript = null
@@ -199,6 +199,8 @@ var dev_gifts: DevGifts = DevGifts.new()
 ## The piles of Runedust on the floor and those waiting for a lair's clear (dust_piles.gd, meta
 ## progression MP5b).
 var dust: DustPiles = DustPiles.new()
+## The blueprints on the floor and the ids laid this run (blueprint_drops.gd, meta progression MP9).
+var sheets: BlueprintDrops = BlueprintDrops.new()
 ## The Rune Hollows' shrines, their piles due and the seats' streaks (`rune_shrines.gd`, meta
 ## progression MP5c).
 var shrines: RuneShrines = RuneShrines.new()
@@ -264,6 +266,8 @@ var _said_items: Dictionary = {}
 ## The piles of Runedust this machine's looks were last told lie there (`dust_pile_changed`), as
 ## `_said_coins`.
 var _said_piles: Dictionary = {}
+## The blueprints this machine's looks were last told lie there (`blueprint_changed`), as `_said_coins`.
+var _said_sheets: Dictionary = {}
 ## The shrines said standing (by room), so a restore can say the rest gone.
 var _said_shrines: Dictionary = {}
 ## The reward items (offer numbers) this machine's looks were last told lie there
@@ -323,6 +327,7 @@ func _ready() -> void:
 func begin_run() -> void:
 	_clear_coins()
 	_clear_piles()
+	_clear_sheets()
 	_clear_rooms()
 	_unlay_rewards()
 	SimFresh.renew(self)
@@ -385,6 +390,7 @@ func step(delta: float) -> void:
 		else:
 			at += 1
 	_take_piles()
+	_take_blueprints()
 	_look_at_shelves()
 	_look_at_rewards()
 	_look_at_mergers()
@@ -522,6 +528,12 @@ func rebuild_derived() -> void:
 			events.dust_pile_changed.emit(number, Vector2.ZERO, 0, false)
 	for at in dust.numbers.size():
 		_say_pile(at, true)
+	for number: int in _said_sheets.keys():
+		if not sheets.numbers.has(number):
+			_said_sheets.erase(number)
+			events.blueprint_changed.emit(number, Vector2.ZERO, &"", 0, false)
+	for at in sheets.numbers.size():
+		_say_sheet(at, true)
 	for room: int in _said_shrines.keys():
 		if shrines.index_of(room) < 0:
 			_said_shrines.erase(room)
@@ -765,6 +777,7 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 	if room == EventsScript.FIRST_ROOM:
 		_clear_coins()
 		_clear_piles()
+		_clear_sheets()
 		# A burst's line not finished in the world before is gone with it (its coins too): an id
 		# reused later never meets a stale entry.
 		_burst_lines.clear()
@@ -1030,9 +1043,10 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 # --- Runedust's piles (meta progression MP5b) ---------------------------------------------------
 
 ## A foe fell at `position`: its drops (dust_piles.gd, `DustPiles.drops_of`: its own by id, else an
-## elite's biome's) lie there, by their chance, or wait for its lair's clear; a body of the room's
-## fight falling in a room a pile waits on moves where that pile will lie (its last body). An add drops
-## none and moves none (a burst's pieces: `_on_burst_paid`); a dev run drops none.
+## elite's biome's) lie there, each by its own chance (its pile of Runedust, and its blueprints, MP9:
+## round the pile, `_lay_blueprints`), or wait for its lair's clear; a body of the room's fight falling
+## in a room a pile waits on moves where that pile will lie (its last body). An add drops none and moves
+## none (a burst's pieces: `_on_burst_paid`); a dev run drops none.
 func _drop_dust(body: Actor, position: Vector2) -> void:
 	if body.is_add:
 		return
@@ -1044,8 +1058,17 @@ func _drop_dust(body: Actor, position: Vector2) -> void:
 	if drops == null:
 		return
 	var amount: int = DustPiles.amount_of(drops, pool.meta_rules(), DustSection.shares_of(_sim().meta_ruling))
+	# Its blueprints by their own chance (rolled only when one could drop: the game with no blueprint
+	# to find, as tests and bots play, rolls as before).
+	var blueprints: int = 0
+	var waiting: bool = drops.at_room_clear() and dust.waits_for(body.home_room, body.data.id)
+	if drops.blueprints > 0 and not waiting and not pool.blueprints_unfound().is_empty() and loot.blueprints_come(drops.blueprint_chance, _key_of(body), _sim()):
+		blueprints = drops.blueprints
 	if drops.at_room_clear():
-		dust.wait(body.home_room, body.data.id, amount, position)
+		dust.wait(body.home_room, body.data.id, amount, position, blueprints)
+		return
+	_lay_blueprints(position, blueprints, _key_of(body))
+	if amount <= 0:
 		return
 	if drops.chance < 1.0:
 		var roll: float = _sim().chance(DustPiles.PURPOSE, _key_of(body), dust.rolls)
@@ -1079,6 +1102,9 @@ func _on_run_outcome_decided(_victory: bool) -> void:
 func _offer_no_dust() -> void:
 	dust.bar()
 	_clear_piles()
+	# Nor any blueprint (MP9: a dev run finds none; one left lying at the run's outcome is lost).
+	sheets.bar()
+	_clear_sheets()
 	# A shrine's piles not yet taken are gone from its offers (MP5c); their power rewards stay.
 	for offer: RewardOffer in _offers:
 		var pile: int = offer.pile_choice()
@@ -1126,6 +1152,7 @@ func _lay_pile(where: Vector2, amount: int) -> void:
 func _take_piles() -> void:
 	for due: Array in dust.due():
 		_lay_pile(due[0] as Vector2, int(due[1]))
+		_lay_blueprints(due[0] as Vector2, int(due[2]), int(due[3]))
 	if dust.numbers.is_empty():
 		return
 	_find_takers()
@@ -1201,6 +1228,65 @@ func _clear_piles() -> void:
 	for at in dust.numbers.size():
 		_say_pile(at, false)
 	dust.clear()
+
+
+# --- Blueprints (meta progression MP9) ----------------------------------------------------------
+
+## `count` blueprints laid round `where` (`BlueprintDrops.SPREAD`; a spot in a wall or behind one: at
+## `where`; over a hole: at the nearest ground), each a different one the save has not found and the
+## run has not laid (`Loot.blueprints`, keyed by `key`), in its drawn thing's tier. None when barred.
+func _lay_blueprints(where: Vector2, count: int, key: int) -> void:
+	if count <= 0 or sheets.barred:
+		return
+	var pool: ContentPool = _pool()
+	var picked: Array[StringName] = loot.blueprints(sheets.open_of(pool.blueprints_unfound()), count, key, _sim())
+	for i in picked.size():
+		var spot: Vector2 = where + BlueprintDrops.SPREAD[i % BlueprintDrops.SPREAD.size()]
+		if projectiles != null:
+			var grid: RoomGrid = projectiles.grid()
+			if grid.circle_blocked(spot, COIN_RADIUS) or not grid.line_clear(where, spot):
+				spot = where
+			if grid.touches_hole(spot, COIN_RADIUS):
+				spot = grid.nearest_ground(spot, COIN_RADIUS)
+		if sheets.lay(spot, picked[i], pool.blueprint_tier(picked[i])) >= 0:
+			_say_sheet(sheets.numbers.size() - 1, true)
+
+
+## Each blueprint a standing wizard's feet reach is taken by the first seat in order, for the save
+## (`blueprint_taken`: Progression keeps it), its pickup heard (`item_picked_up`, the BLUEPRINT kind).
+func _take_blueprints() -> void:
+	if sheets.numbers.is_empty():
+		return
+	_find_takers()
+	var at: int = 0
+	while at < sheets.numbers.size():
+		var taker: int = _taker_of(sheets.at[at], BlueprintDrops.REACH)
+		if taker == ActorsScript.NONE:
+			at += 1
+			continue
+		var id: StringName = sheets.ids[at]
+		var where: Vector2 = sheets.at[at]
+		_say_sheet(at, false)
+		sheets.take(at)
+		events.blueprint_taken.emit(taker, id)
+		_say_picked(actors.actor_of_seat(taker), ItemKinds.BLUEPRINT, id, where)
+
+
+## Blueprint `at` (its index) said lying or gone.
+func _say_sheet(at: int, lying: bool) -> void:
+	var number: int = sheets.numbers[at]
+	if lying:
+		_said_sheets[number] = true
+	else:
+		_said_sheets.erase(number)
+	if events != null:
+		events.blueprint_changed.emit(number, sheets.at[at], sheets.ids[at], sheets.tiers[at], lying)
+
+
+func _clear_sheets() -> void:
+	for at in sheets.numbers.size():
+		_say_sheet(at, false)
+	sheets.clear()
 
 
 ## Where the `i`-th coin laid round `position` lands: its spread spot, or `position` itself when that

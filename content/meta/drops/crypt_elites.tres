@@ -8,3 +8,5 @@ id = &"crypt_elites"
 elites_of = &"crypt"
 dust = 5
 chance = 0.1
+blueprints = 1
+blueprint_chance = 0.05

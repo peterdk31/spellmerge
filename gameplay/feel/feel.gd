@@ -182,6 +182,8 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GroundItemsScript := preload("res://gameplay/feel/ground_items.gd")
 const CoinsScript := preload("res://gameplay/feel/coins.gd")
 const DustPilesScript := preload("res://gameplay/feel/dust_piles.gd")
+const BlueprintsScript := preload("res://gameplay/feel/blueprints.gd")
+const PlaceLooksScript := preload("res://gameplay/feel/place_looks.gd")
 const RuneShrinesScript := preload("res://gameplay/feel/rune_shrines.gd")
 const SpecialRoomLooksScript := preload("res://gameplay/feel/special_room_looks.gd")
 const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
@@ -430,6 +432,8 @@ var registry: RegistryScript = null:
 			_islet_rise.setup(_hub_dark.field(), value)
 		if _hub_folk != null:
 			_hub_folk.setup(value)
+		if _place_looks != null:
+			_place_looks.setup(value)
 		if _folk_beams != null:
 			_folk_beams.setup(value, _play)
 		if _numbers != null:
@@ -745,6 +749,10 @@ var _ground_items: GroundItemsScript = null
 var _coins: CoinsScript = null
 ## The piles of Runedust on the floor (`dust_piles.gd`, meta progression MP5b).
 var _dust_piles: DustPilesScript = null
+## The blueprints on the floor (`blueprints.gd`, meta progression MP9).
+var _blueprints: BlueprintsScript = null
+## The islets' places' looks (`place_looks.gd`, meta progression MP9: the blueprint table).
+var _place_looks: PlaceLooksScript = null
 ## The Rune Hollows' shrines (`rune_shrines.gd`, meta progression MP5c).
 var _rune_shrines: RuneShrinesScript = null
 ## The shops' shelves, the fountains' pools and the keys on the floor (`special_room_looks.gd`,
@@ -1330,6 +1338,10 @@ func _ready() -> void:
 	_dust_piles.name = "DustPiles"
 	add_child(_dust_piles)
 	_dust_piles.bind(events)
+	_blueprints = BlueprintsScript.new()
+	_blueprints.name = "Blueprints"
+	add_child(_blueprints)
+	_blueprints.bind(events)
 	_rune_shrines = RuneShrinesScript.new()
 	_rune_shrines.name = "RuneShrines"
 	add_child(_rune_shrines)
@@ -1376,6 +1388,11 @@ func _ready() -> void:
 	add_child(_hub_folk)
 	_hub_folk.setup(registry)
 	_hub_folk.bind(events)
+	_place_looks = PlaceLooksScript.new()
+	_place_looks.name = "PlaceLooks"
+	add_child(_place_looks)
+	_place_looks.setup(registry)
+	_place_looks.bind(events)
 	_folk_beams = FolkBeamsScript.new()
 	_folk_beams.name = "FolkBeams"
 	add_child(_folk_beams)
@@ -1939,6 +1956,14 @@ func coins() -> CoinsScript:
 ## The piles of Runedust on the floor's look (for tests).
 func dust_piles() -> DustPilesScript:
 	return _dust_piles
+
+
+func blueprints() -> BlueprintsScript:
+	return _blueprints
+
+
+func place_looks() -> PlaceLooksScript:
+	return _place_looks
 
 
 ## The Rune Hollows' shrines' look (for tests).

@@ -1200,6 +1200,21 @@ signal dev_run_marked()
 ## snapshot is restored, said again for every pile (and gone for those no longer lying). Heard by feel
 ## (the piles' look).
 signal dust_pile_changed(pile: int, at: Vector2, amount: int, lying: bool)
+## Sender: rewards (meta progression MP9, "Blueprints"). The blueprint numbered `sheet`, of the card,
+## relic or sigil `item_id` whose tier is `tier` (`LootTier`: the drawn thing's, which its look is in),
+## lies at `at` (`lying`), or is gone from there (taken, the world went, the run's outcome reached, or
+## the run turned a dev run). After a snapshot is restored, said again for every sheet (and gone for
+## those no longer lying). Heard by feel (the sheets' look).
+signal blueprint_changed(sheet: int, at: Vector2, item_id: StringName, tier: int, lying: bool)
+## Sender: rewards (meta progression MP9). Seat `player` took the blueprint of `item_id` lying on the
+## floor (shared, first come: the first standing seat in order whose feet reach it). In the tick's
+## steps. Heard by progression, which keeps it (`blueprint_kept`).
+signal blueprint_taken(player: int, item_id: StringName)
+## Sender: progression (meta progression MP9). The blueprint of `item_id` taken by seat `player` (a
+## `blueprint_taken` heard in a run of rooms that is no dev run) is kept at once, whatever the run's
+## end. In the tick's steps. Heard by the HUD's save keeper, which adds it to the slot's `[meta]`
+## blueprints after the steps (never while a replay plays), so the blueprint table lists it.
+signal blueprint_kept(player: int, item_id: StringName)
 ## Sender: rewards (meta progression MP5c, the Rune Hollow). The rune shrine of the cleared room `room`
 ## stands at `at` (`shown`), `waiting` a bit for each seat whose own pick still lies at it (0: every
 ## pick there taken, a spent shrine), or is gone (`shown` false: its world went). Said again as a pick

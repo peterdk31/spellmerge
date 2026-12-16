@@ -126,6 +126,17 @@ def field() -> list[Part]:
     ]
 
 
+def javelin() -> list[Part]:
+    """A spear thrust up and right, its leaf blade on a bound collar, the rush of the lunge behind it."""
+    return [
+        rod((1.6, 9.4), (4.2, 6.8), 0.35, material="Spark", seam=False),
+        rod((5.6, 14.4), (8.2, 11.8), 0.35, material="Spark", seam=False),
+        rod((1.9, 14.1), (9.6, 6.4), 0.8, material="Wood", surface="grain"),
+        rod((8.8, 7.2), (10.2, 5.8), 1.25, material="Spark", seam=True),
+        poly([(9.5, 5.1), (10.0, 3.3), (15.0, 1.0), (12.7, 6.0), (10.9, 6.5)], bevel=0.5, material="Bone", glint=True),
+    ]
+
+
 def leap() -> list[Part]:
     """A figure at the top of its jump over a cracked floor, the arc it flies marked in light."""
     arc = [(2.2 + 11.6 * i / 8.0, 12.2 - 9.4 * math.sin(math.pi * i / 8.0)) for i in range(9)]
@@ -1027,7 +1038,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "black_hole": (SPELLS / "carriers/black_hole", black_hole),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
     "decoy": (SPELLS / "carriers/decoy", decoy),
-    "field": (SPELLS / "carriers/field", field), "leap": (SPELLS / "carriers/leap", leap),
+    "field": (SPELLS / "carriers/field", field), "javelin": (SPELLS / "carriers/javelin", javelin),
+    "leap": (SPELLS / "carriers/leap", leap),
     "pool": (SPELLS / "carriers/pool", pool),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "slam": (SPELLS / "carriers/slam", slam),

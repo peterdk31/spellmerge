@@ -227,13 +227,13 @@ func test_a_glowing_pose_lights_the_body_in_its_colour_then_lets_go() -> void:
 
 
 func test_a_hammer_pose_grows_a_hammer_on_the_staff_then_lets_go() -> void:
-	# A slam's `hammer` channel (the owner, 2026-11-08): the staff's Hammer node, over the staff and
+	# A slam's `form` channel with its `staff_form` "hammer" (the owner, 2026-11-08): the staff's Hammer node, over the staff and
 	# under its face, shown while the pose turns it, where the staff is and pointing as it does.
 	var body := _wizard()
 	var look: StaffLook = WizardFixture.look(body)
 	var sprite := body.get_node(^"Sprite") as Sprite2D
 	var hammer: Node2D = look.hammer_node()
-	check(hammer != null and hammer.get_index() == sprite.get_index() + 1, "drawn right over the staff")
+	check(hammer != null and hammer.get_parent().get_index() == sprite.get_index() + 1, "drawn right over the staff (its forms node)")
 	_world.input.send_virtual_aim(0, Vector2.RIGHT)
 	_world.run(1, false)
 	check(not hammer.visible, "no hammer at rest")

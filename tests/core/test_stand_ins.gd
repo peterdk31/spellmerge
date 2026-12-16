@@ -101,12 +101,12 @@ func test_a_stand_in_raises_its_hammer_from_rest_and_lands_it() -> void:
 	_arena.install_cards(0, 0, ["penta", "slam"])
 	check(_arena.cast(0, 0), "cast")
 	check(_until_slams(5), "five slams leave")
-	var first: float = _stand_ins().look[StandInView.HAMMER]
+	var first: float = _stand_ins().look[StandInView.FORM]
 	var most: float = first
 	var landed: float = 0.0
 	var steps: int = 0
 	while _stand_ins().count > 0 and steps < 120:
-		most = maxf(most, _view.look[StandInView.HAMMER])
+		most = maxf(most, _view.look[StandInView.FORM])
 		landed = maxf(landed, _view.look[StandInView.LAND])
 		_arena.run(STEP)
 		steps += 1

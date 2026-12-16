@@ -1,5 +1,5 @@
 extends "res://tests/support/screenshot.gd"
-## A slam's staff turning into a hammer (its `hammer` pose channel, core/projectiles/staff_hammer.gdshader;
+## A slam's staff turning into a hammer (its `form` pose channel, core/projectiles/staff_hammer.gdshader;
 ## the owner, 2026-11-08): players 1 to 4 in a row each slam to the right, each in its own ramp:
 ## player 1 early in the wind-up as its hammer carrier cards white-hot, then raised and whole a plain slam
 ## (player 2), a bigger one (player 3) and a slam with three bigger cards (player 4: no cap, its square grows with it), whose rings and

@@ -107,7 +107,7 @@ func _answers(view: SpellsView, tags: PackedInt64Array = PackedInt64Array()) -> 
 	row.resize(StaffPoses.Look.SIZE)
 	for actor in ASKED:
 		var plays: bool = view.poses.read_look(actor, row)
-		poses.append([plays, row.duplicate() if plays else null, view.poses.staff_hammer(actor), view.poses.staff_glow(actor), view.poses.staff_land(actor), view.poses.staff_grown(actor), view.poses.staff_land_point(actor)])
+		poses.append([plays, row.duplicate() if plays else null, view.poses.staff_form(actor), view.poses.staff_glow(actor), view.poses.staff_land(actor), view.poses.staff_grown(actor), view.poses.staff_land_point(actor)])
 	out.append(poses)
 	return out
 
@@ -156,7 +156,7 @@ func _runtime_answers(tags: PackedInt64Array = PackedInt64Array()) -> Array:
 	row.resize(StaffPoses.Look.SIZE)
 	for actor in ASKED:
 		var plays: bool = spells.poses().read_look(actor, row)
-		poses.append([plays, row.duplicate() if plays else null, spells.poses().staff_hammer(actor), spells.poses().staff_glow(actor), spells.poses().staff_land(actor), spells.poses().staff_grown(actor), spells.poses().staff_land_point(actor)])
+		poses.append([plays, row.duplicate() if plays else null, spells.poses().staff_form(actor), spells.poses().staff_glow(actor), spells.poses().staff_land(actor), spells.poses().staff_grown(actor), spells.poses().staff_land_point(actor)])
 	out.append(poses)
 	return out
 

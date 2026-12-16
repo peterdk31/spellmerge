@@ -124,10 +124,14 @@ func test_play_opens_the_picker_with_the_focus_on_the_first_slot() -> void:
 	check(_focused() == _card(0), "the focus on the first slot")
 	check(_card(0).text == "" and CardScript.words_of(_slots.summary(0)).begins_with("Slot 1\n1 run · best: The Crypt, 3 rooms · played "), "a used slot says what it holds")
 	check_equal(CardScript.words_of(_slots.summary(1)), "Slot 2\nNew game", "an empty one says New game")
-	var back: Button = _card(2).get_node(_card(2).focus_neighbor_bottom) as Button
+	_card(2).grab_focus()
+	_picker().pad().step_focus(Vector2i.DOWN, false)
+	var back: Button = _focused() as Button
 	check_equal(String(back.name), "Back", "down from the last slot is Back")
-	check(back.get_node(back.focus_neighbor_bottom) == _card(0), "and down from Back the first slot again")
-	check(_card(0).get_node(_card(0).focus_neighbor_top) == back, "up from the first slot is Back")
+	_picker().pad().step_focus(Vector2i.DOWN, false)
+	check(_focused() == _card(0), "and down from Back the first slot again")
+	_picker().pad().step_focus(Vector2i.UP, false)
+	check(_focused() == back, "up from the first slot is Back")
 	back.pressed.emit()
 	check(not _picker().visible and (_menu.get_node("Center") as Control).visible, "Back brings the menu")
 	check(_focused() == _menu.get_node("%Play"), "with the focus on Play")
@@ -322,3 +326,58 @@ func test_a_save_that_cannot_be_made_is_refused_and_nothing_is_chosen() -> void:
 	_card(0).pressed.emit()
 	_picker().open("Choose a save")
 	check(not _picker().asking() and _card(0).is_visible_in_tree(), "opened again, the question is gone")
+
+
+func test_a_fresh_push_wraps_and_a_held_repeat_stops_at_the_end() -> void:
+	_play()
+	var pad: Node = _picker().pad()
+	check(not pad.step_focus(Vector2i.UP, true), "a held repeat up from the first slot stops")
+	check(_focused() == _card(0), "and the focus stays")
+	check(pad.step_focus(Vector2i.UP, false), "a fresh push wraps")
+	check_equal(String(_focused().name), "Back", "to Back")
+	check(not pad.step_focus(Vector2i.DOWN, true), "a held repeat down from Back stops")
+	pad.step_focus(Vector2i.DOWN, false)
+	check(_focused() == _card(0), "a fresh push down wraps to the first slot")
+
+
+func test_the_stepper_holds_a_direction_and_repeats() -> void:
+	_play()
+	var pad: Node = _picker().pad()
+	Input.action_press(&"ui_down")
+	pad.advance(0.016)
+	check(_focused() == _card(1), "the push steps once at once")
+	pad.advance(0.1)
+	check(_focused() == _card(1), "and not again before the repeat delay")
+	pad.advance(0.3)
+	check(_focused() == _card(2), "then repeats while held")
+	for i in 40:
+		pad.advance(0.1)
+	check_equal(String(_focused().name), "Back", "a held push ends on Back and does not wrap")
+	Input.action_release(&"ui_down")
+	pad.advance(0.016)
+
+
+func test_the_prompts_say_choose_back_and_delete_on_a_used_slot() -> void:
+	_slots.create(0).record_run("The Crypt", 3, false)
+	_play()
+	var words: Callable = func() -> Array:
+		var made: Array = []
+		for entry: Dictionary in _picker().prompts():
+			made.append(String(entry.get(&"lead", "")))
+		return made
+	var shown: Array = words.call()
+	check(shown.has("Enter: Choose") and shown.has("Esc: Back") and shown.has("Hold Delete: Delete"), "the keyboard's words on a used slot (%s)" % [shown])
+	_card(1).grab_focus()
+	shown = words.call()
+	check(not shown.has("Hold Delete: Delete"), "no delete prompt on an empty slot (%s)" % [shown])
+
+
+func test_the_question_is_stepped_left_and_right_and_wraps() -> void:
+	_slots.create(0).record_run("The Crypt", 3, false)
+	_menu.call("_on_unlocked_pressed")
+	_card(0).pressed.emit()
+	check(_picker().asking(), "the question is asked")
+	check_equal(String(_focused().name), "Keep", "on Keep it")
+	_picker().pad().step_focus(Vector2i.RIGHT, false)
+	check_equal(String(_focused().name), "Overwrite", "a fresh push right wraps to Overwrite")
+	check(not _picker().pad().step_focus(Vector2i.LEFT, true), "a held repeat left from the first stops")

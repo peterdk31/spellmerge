@@ -28,6 +28,12 @@ extends Control
 ## hands over what it held before, and the browser may first ask the player to allow it), so there
 ## the box is filled when the text has arrived: it is asked for at once and read again
 ## PASTE_CHECKS times, PASTE_WAIT apart.
+## **The pad** (the owner, 2026-12-16: "easier to navigate using a controller"): the focus is Godot's, moved by
+## the one menu stepper every menu has (`MenuPad`, hud/menus/pad_menu/, since no seat has joined here for
+## `UIFocus`): the stick, the d-pad and the arrow keys, a held push repeating, a fresh push wrapping round
+## past the last button and a held repeat stopping at the end. Host and Join are one row (left and right);
+## B in the online box is Cancel; Join focuses Paste first (Connect once a code is filled), so the d-pad
+## never moves a caret; a row of prompts along the bottom shows the glyphs of the pad in use.
 ## **Sounds** (sound plan AU8; `hud/widgets/ui_sounds.gd`): a button pressed is `ui_choose` (Cancel
 ## `ui_back`), sent as `ui_sound_requested`; the focus moving makes no sound (owner, 2026-11-19), and
 ## no seat has joined here for a pad to rumble.
@@ -36,6 +42,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const OnlineWords := preload("res://hud/widgets/online_words.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
+const PadScript := preload("res://hud/menus/pad_menu/menu_pad.gd")
 ## The game's name is drawn in the title type, as a boss's is (the owner, 2026-11-27, on #975): its
 ## own theme, `TitleLabel` (hud/README.md, "The theme": the project theme names no imported file).
 const TITLE_THEME: Theme = preload("res://hud/theme/title_theme.tres")
@@ -140,6 +147,8 @@ var slots: SaveSlots = null
 var registry: Object = null
 ## The save picker, made in `_ready`, and what a slot chosen in it goes on to (PICK_PLAY, PICK_HOST).
 var picker: PickerScript = null
+## The pad's stepping and prompts for the menu's own buttons (the picker has its own).
+var _pad: PadScript = PadScript.new()
 var _picking_for: StringName = &""
 
 ## Only tests set this: makes the node to add instead of loading the runner script.
@@ -216,6 +225,11 @@ func _ready() -> void:
 	_theirs.gui_input.connect(_on_box_input)
 	set_process(false)
 	_make_picker()
+	_pad.name = "Pad"
+	_pad.kind_changed.connect(_show_prompts)
+	add_child(_pad)
+	_pad.open(_menu_rows())
+	_show_prompts()
 	if events != null:
 		ViewLater.hear(events.online_changed, _on_online_changed)
 	_play.grab_focus()
@@ -232,6 +246,41 @@ func _ready() -> void:
 	_start_runner(args, WALK_FRAMES_ARGUMENT, WALK_FRAMES_NODE)
 	_start_runner(args, LOAD_FRAMES_ARGUMENT, LOAD_FRAMES_NODE)
 	_start_benchmark(args)
+
+
+## The menu's buttons as the pad steps them: a row each, Host and Join side by side.
+func _menu_rows() -> Array[Array]:
+	return [[_play], [_unlocked], [_fullscreen], [_benchmark], [_host, _join]]
+
+
+## The online box's buttons: its code's Copy, the other's Paste and Connect, and Cancel.
+func _online_rows() -> Array[Array]:
+	return [[_copy], [_paste, _connect], [_cancel]]
+
+
+## The prompts for what shows: Choose, and in the online box Cancel as B.
+func _show_prompts() -> void:
+	var pairs: Array[Array] = [[&"accept", "Choose", "Enter: Choose"]]
+	if _online.visible:
+		pairs.append([&"back", "Cancel", "Esc: Cancel"])
+	_pad.show_prompts(_pad.prompts_for(pairs))
+
+
+## The prompts shown now (tests read them).
+func prompts() -> Array[Dictionary]:
+	return _pad.prompts()
+
+
+## The pad (tests step it).
+func pad() -> PadScript:
+	return _pad
+
+
+## B (Esc) in the online box is Cancel.
+func _unhandled_input(event: InputEvent) -> void:
+	if _online.visible and not picker.visible and event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_cancel.pressed.emit()
 
 
 ## Every command line argument, with or without a "--" before it. The web page
@@ -403,6 +452,8 @@ func _make_picker() -> void:
 func _open_picker(what: StringName, title: String, fresh: Callable = Callable()) -> void:
 	_picking_for = what
 	$Center.visible = false
+	_pad.close()
+	_pad.visible = false
 	picker.open(title, fresh)
 
 
@@ -410,6 +461,8 @@ func _open_picker(what: StringName, title: String, fresh: Callable = Callable())
 ## code.
 func _on_slot_picked(_slot: int) -> void:
 	$Center.visible = true
+	_pad.visible = true
+	_pad.open(_menu_rows())
 	var what: StringName = _picking_for
 	_picking_for = &""
 	if what == PICK_HOST:
@@ -423,6 +476,8 @@ func _on_slot_picked(_slot: int) -> void:
 ## Back from the picker: the menu's buttons, the focus where it was.
 func _on_picker_closed() -> void:
 	$Center.visible = true
+	_pad.visible = true
+	_pad.open(_menu_rows())
 	var back_to: Button = _play
 	if _picking_for == PICK_HOST:
 		back_to = _host
@@ -456,7 +511,8 @@ func _on_join_pressed() -> void:
 	events.save_slot_chosen.emit(SaveSlots.NONE)
 	_open_online()
 	_show_online(EventsScript.ONLINE_OFF, "", &"", {})
-	_theirs.grab_focus()
+	# Paste, not the box: the d-pad would move its caret and a pad could only Paste anyway.
+	_paste.grab_focus()
 
 
 ## The online box takes the place of the menu's buttons (the two do not fit the screen together).
@@ -464,11 +520,15 @@ func _open_online() -> void:
 	_set_online_open(true)
 	_mine.text = ""
 	_theirs.text = ""
+	# Host: the focus was on the picker, now hidden; Cancel until the other's code is wanted.
+	_cancel.grab_focus()
 
 
 func _set_online_open(open: bool) -> void:
 	_online.visible = open
 	_hush_online_line(open)
+	_pad.open(_online_rows() if open else _menu_rows())
+	_show_prompts()
 	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _host.get_parent() as Control, _hint]:
 		button.visible = not open
 	if not open:
@@ -526,6 +586,9 @@ func _fill_box(text: String) -> void:
 	if text != "":
 		_theirs.text = text.substr(0, CODE_MAX_CHARS)
 		_theirs.caret_column = _theirs.text.length()
+		# A code is in: Connect is the next thing a pad wants.
+		if _paste.has_focus():
+			_connect.grab_focus()
 
 
 ## The other player's code is passed on as it is: the host's to Join, the one sent back to Host.
@@ -567,6 +630,9 @@ func _show_online(phase: StringName, code: String, reason: StringName, facts: Di
 	_mine_row.visible = code != ""
 	var wants_code: bool = phase == EventsScript.ONLINE_CODE if _hosting else (phase == EventsScript.ONLINE_OFF or phase == EventsScript.ONLINE_FAILED)
 	_theirs_row.visible = wants_code
+	# The box for the other's code has just come: the focus goes to its Paste (it was on Cancel).
+	if wants_code and _cancel.has_focus():
+		_paste.grab_focus()
 
 
 func _on_fullscreen_pressed() -> void:

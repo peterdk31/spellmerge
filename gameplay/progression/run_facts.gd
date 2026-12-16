@@ -156,7 +156,8 @@ func seat_hurt() -> void:
 
 
 ## A boss of the enemy id `id` downed, in the fight of room `room` (its home room): counted among the
-## bosses downed, and among the unhurt ones when no seat's wizard took a hit in that room's fight.
+## bosses downed, and among the unhurt ones when no seat's wizard took a hit in that room's fight (a
+## room below 0: no fight, never unhurt).
 func boss_down(id: StringName, room: int = -1) -> void:
 	if not counting() or id == &"":
 		return
@@ -166,7 +167,8 @@ func boss_down(id: StringName, room: int = -1) -> void:
 		boss_counts.append(1)
 	else:
 		boss_counts[at] += 1
-	if hurt_rooms.has(room):
+	# A boss of no room's fight (none it began in) is never counted unhurt: no fight was watched.
+	if room < 0 or hurt_rooms.has(room):
 		return
 	# (Packed arrays are values in GDScript: counted here, on the members themselves.)
 	at = unhurt_ids.find(id)

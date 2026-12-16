@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## Brittle Staff (content/pacts/brittle_staff/): unlocked by the deed of the Old Broom downed with no
-## wizard taking a hit in its fight (MP13b, the owner's "No damage vs boss"); while on, every wizard's most health × 0.75 (a `WizardEffect` below 0) and every
-## Runedust pile +30% (docs/milestones/meta-progression.md, "Pacts"; MP13).
+## wizard taking a hit in its fight (MP13b, the owner's "No damage vs boss"); while on, every wizard's
+## most health × 0.75 (a `WizardEffect` below 0) and every Runedust pile +30%
+## (docs/milestones/meta-progression.md, "Pacts"; MP13).
 const ID: StringName = &"brittle_staff"
 
 

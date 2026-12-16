@@ -440,12 +440,14 @@ func test_a_boss_downed_with_no_wizard_hit_in_its_fight_is_unhurt() -> void:
 	_bus.room_fight_begun.emit(4, PackedInt32Array([0]))
 	_bus.room_cleared.emit(&"r4", 4)
 	_boss_down_in(&"old_broom", 3)
-	check_equal(_progression.facts.value(RunFacts.BOSSES_UNHURT, &"old_broom"), 1, "a hit before the fight, or a foe's: unhurt")
+	check_equal(_progression.facts.value(RunFacts.BOSSES_UNHURT, &"old_broom"), 1, "a wizard's hit before its fight, a foe's hit in it, another room's fight: unhurt")
 	_bus.room_fight_begun.emit(5, PackedInt32Array([0]))
 	_bus.actor_hurt.emit(100, 2.0, Vector2.ZERO, 0, &"swing")
 	_boss_down_in(&"old_broom", 5)
 	check_equal(_progression.facts.value(RunFacts.BOSSES_DOWN, &"old_broom"), 2, "both downed")
 	check_equal(_progression.facts.value(RunFacts.BOSSES_UNHURT, &"old_broom"), 1, "the second's fight hurt a wizard: not unhurt")
+	_boss_down_in(&"old_broom", -1)
+	check_equal(_progression.facts.value(RunFacts.BOSSES_UNHURT, &"old_broom"), 1, "a boss of no room's fight: never unhurt")
 	var registry: RegistryScript = root.get_node("Registry") as RegistryScript
 	var deed: DeedRule = registry.get_resource(RegistryScript.META_FOLDER, &"old_broom_flawless") as DeedRule
 	var facts := RunFacts.new()

@@ -455,3 +455,19 @@ func test_the_fight_glyph_is_not_lit_before_fight_shows() -> void:
 	for i in 30:
 		intro.step(DT)
 		check(not intro.is_glyph_lit(), "no glyph before LINES_AT")
+
+
+## Regression (the pad routing pass, 2026-12-16): the A glyph was the lowest seat's of this machine, so
+## a keyboard's P1 beside a pad's P2 showed "Enter" to the player holding the pad. A pad's comes first.
+func test_its_a_glyph_is_a_pad_s_before_the_keyboard_s() -> void:
+	input.joy_name_provider = func(_device: int) -> String: return "Xbox Controller"
+	input.join(InputManagerScript.KEYBOARD)
+	input.join(0)
+	here.mask = 0b11
+	_open()
+	var glyph: Control = intro.get("_glyph") as Control
+	check_equal(String((glyph.call(&"current_glyph") as Dictionary)["label"]), "A", "the pad's A, not Enter")
+	intro.clear()
+	input.leave(1)
+	_open()
+	check_equal(String((glyph.call(&"current_glyph") as Dictionary)["label"]), "Enter", "the keyboard alone: its own key")

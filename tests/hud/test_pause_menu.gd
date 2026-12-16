@@ -2091,7 +2091,7 @@ func test_a_once_the_stone_is_out_asks_nothing() -> void:
 	check(asked.is_empty(), "A once the stone is out asks nothing: %s" % [asked])
 
 
-## The hub's altar (online-lobby L2): A (`accept`) sends `online_open_requested` for a player
+## The hub's altar (online-lobby L2): A (`take`, never `accept` alone: Space casts) sends `online_open_requested` for a player
 ## whose wizard stands on it (`altar_changed`), with no menu open; the lit stone's A comes first.
 ## Two seats, seat 1 on the altar when `on_altar`; every `online_open_requested` and
 ## `run_requested` heard, as [asked, runs].
@@ -2108,26 +2108,30 @@ func _altar_hud(on_altar: bool = true) -> Array:
 
 func test_a_away_from_the_altar_asks_nothing() -> void:
 	var heard: Array = _altar_hud(false)
-	_do(1, &"accept")
+	_tap_a(1)
+	_frame()
 	check((heard[0] as Array).is_empty(), "A away from the altar asks nothing")
 
 
 func test_a_by_a_player_not_on_the_altar_asks_nothing() -> void:
 	var heard: Array = _altar_hud()
-	_do(0, &"accept")
+	_tap_a(0)
+	_frame()
 	check((heard[0] as Array).is_empty(), "A by a player who is not on the altar asks nothing")
 
 
 func test_a_on_the_altar_asks_to_open_the_room_for_its_player() -> void:
 	var heard: Array = _altar_hud()
-	_do(1, &"accept")
+	_tap_a(1)
+	_frame()
 	check(heard[0] == [1], "A on the altar asks to open the room, for its player: %s" % [heard[0]])
 
 
 func test_a_inside_a_builder_on_the_altar_is_the_builders() -> void:
 	var heard: Array = _altar_hud()
 	_do(1, &"back")
-	_do(1, &"accept")
+	_tap_a(1)
+	_frame()
 	check((heard[0] as Array).is_empty(), "A inside a builder is the builder's: %s" % [heard[0]])
 
 
@@ -2142,7 +2146,8 @@ func test_on_the_lit_stone_a_starts_the_run_not_the_room() -> void:
 func test_a_once_off_the_altar_asks_nothing() -> void:
 	var heard: Array = _altar_hud()
 	_bus.altar_changed.emit(0)
-	_do(1, &"accept")
+	_tap_a(1)
+	_frame()
 	check((heard[0] as Array).is_empty(), "A once off the altar asks nothing: %s" % [heard[0]])
 
 

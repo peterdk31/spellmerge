@@ -180,19 +180,21 @@ func test_pieces_laid_and_freed_play_the_same_twice() -> void:
 	input.leave(0)
 
 
-## An empty meta plays as today (meta progression MP3a, docs/milestones/meta-progression.md): a walk
-## across a world of two biomes, its run started once with a meta of everything (tests' and bots'
-## default, the game before meta progression) and once with a meta of nothing (a new save's), held
-## for the run's start as a circle run's is (`Frames.hold_meta`), hashes the same in every area at
-## every 8 ticks but the run's meta itself (`Sim.meta`). Each step that gives the meta an effect
-## changes what a run of nothing plays, and this test with it.
+## A meta of everything built plays as a meta of everything (meta progression MP3a, MP9,
+## docs/milestones/meta-progression.md): a walk across a world of two biomes, its run started once with
+## a meta of everything (tests' and bots' default, the game before meta progression) and once with a
+## save's meta that has built every blueprint and done every deed (what the Unlocked save holds of the
+## items), held for the run's start as a circle run's is (`Frames.hold_meta`), hashes the same in every
+## area at every 8 ticks but the run's meta itself (`Sim.meta`). (Before MP9 locked the content, a meta
+## of nothing played the same too; a new save's run now rolls from the core set alone and finds
+## blueprints: tests/gameplay/rewards/test_meta_pool.gd and test_blueprint_drops.gd.)
 func test_an_empty_meta_plays_as_today() -> void:
 	var input: Node = root.get_node("PlayerInput")
 	input.add_virtual_device(0)
 	var frames: Node = root.get_node("Frames")
 	var tick: Node = root.get_node("Tick")
 	var runs: Array = []
-	for meta: RunMeta in [RunMeta.everything(), RunMeta.new()]:
+	for meta: RunMeta in [RunMeta.everything(), _all_built()]:
 		frames.call(&"hold_meta", meta)
 		var walk := WorldWalk.new(root)
 		check(walk.start(1), "the world starts")
@@ -215,6 +217,22 @@ func test_an_empty_meta_plays_as_today() -> void:
 			check_equal(runs[1][at], runs[0][at], "the same state at tick %d" % (at * 8))
 			break
 	input.leave(0)
+
+
+## A save's meta with every card's, relic's and sigil's blueprint built and every deed done (no
+## `all_unlocked` flag).
+func _all_built() -> RunMeta:
+	var meta := RunMeta.new()
+	var registry: Node = root.get_node("Registry")
+	for kind: StringName in ContentPool.KINDS:
+		for folder: StringName in ItemKinds.content_of(kind):
+			for item: Resource in registry.call(&"get_all", folder):
+				var rule := item.get(&"blueprint") as BlueprintRule if "blueprint" in item else null
+				if rule != null:
+					meta.set_rank(StringName(str(item.get(&"id"))), 1)
+					if rule.deed != &"":
+						meta.add(RunMeta.DEEDS, rule.deed)
+	return meta
 
 
 func _check_twice(scene: StringName) -> void:

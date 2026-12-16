@@ -21,6 +21,10 @@ extends "res://tests/support/suite.gd"
 ## every build is measured at each count of its rank cards built (`StarterBuild.ranked`: its first N
 ## rank cards in front of its rank staff's cards, where the build means them), from none to every one;
 ## the dummy's damage a second is held at each, and the fights are played with none and with every one.
+## **With the tome's ranks** (meta progression MP10; the owner, 2026-12-15: "Small boosts too"): once
+## more with every rank card and every tome entry at its top rank (the run's meta held, as a run from
+## the hub's circle takes it: every wizard's most health, power, walk and staff regen raised), the
+## dummy's damage held and the fights printed, to show what the tome's ceiling does.
 ## Deterministic: the bots' brains are seeded by seat and the run's seed is the biome's own. Run it
 ## under the shared bench lock (it measures).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
@@ -86,6 +90,7 @@ func after_each() -> void:
 	_events.disconnect("damage_dealt", _on_damage_dealt)
 	_flow.stop_run()
 	_flow.world_parent = null
+	root.get_node("Frames").call(&"hold_meta", null)
 	for seat in 4:
 		_input.leave(seat)
 	await commands_applied()
@@ -114,6 +119,18 @@ func test_every_build_deals_within_its_spread_of_the_median() -> void:
 	check(top >= 1, "the builds have rank cards, the Armory's ranks to measure")
 	for ranks in top + 1:
 		await _measure(builds, ranks, ranks == 0 or ranks == top)
+	await _measure(builds, top, true, _tome_top())
+
+
+## A meta of everything unlocked with every entry the tome sells at its top rank (found by its place,
+## never a list: a new tome entry is measured by itself).
+func _tome_top() -> RunMeta:
+	var meta: RunMeta = RunMeta.everything()
+	for row: PlaceRow in PlaceRow.rows_at(_registry, &"tome"):
+		var entry := row as MetaEntry
+		if entry != null:
+			meta.set_rank(entry.id, entry.ranks)
+	return meta
 
 
 ## The most rank cards a build of `builds` has (the Armory's ranks, every one built).
@@ -126,7 +143,11 @@ static func _top_rank(builds: Array[StarterBuild]) -> int:
 
 ## Every build of `builds` with its first `ranks` rank cards on (`StarterBuild.ranked`): its damage a
 ## second on the dummy held within SPREAD of the median, and with `fights`, its fights played and printed.
-func _measure(all: Array[StarterBuild], ranks: int, fights: bool) -> void:
+## With `meta`, every run and the hub take it (held on the frames service, as Progression holds the hub's).
+func _measure(all: Array[StarterBuild], ranks: int, fights: bool, meta: RunMeta = null) -> void:
+	var frames: Node = root.get_node("Frames")
+	frames.call(&"hold_meta", meta)
+	var tome: String = " and every tome rank" if meta != null else ""
 	var builds: Array[StarterBuild] = []
 	for build: StarterBuild in all:
 		builds.append(build.ranked(ranks))
@@ -143,7 +164,7 @@ func _measure(all: Array[StarterBuild], ranks: int, fights: bool) -> void:
 				for key: String in ["seconds", "taken", "friendly"]:
 					row[key] = float(row[key]) + float(one[key]) / float(RUN_SEEDS.size())
 			rows[build.id] = row
-			print("STARTER BALANCE: %s with %d rank cards at %d players: clear %.1f s, damage taken from foes %.0f (and %.0f from the party's own spells), %.1f damage a second on the dummy%s" % [build.id, ranks, count, float(row["seconds"]), float(row["taken"]), float(row["friendly"]), float(dps[build.id]), "" if bool(row["cleared"]) else " (NOT CLEARED)"])
+			print("STARTER BALANCE: %s with %d rank cards%s at %d players: clear %.1f s, damage taken from foes %.0f (and %.0f from the party's own spells), %.1f damage a second on the dummy%s" % [build.id, ranks, tome, count, float(row["seconds"]), float(row["taken"]), float(row["friendly"]), float(dps[build.id]), "" if bool(row["cleared"]) else " (NOT CLEARED)"])
 			check(float(row["seconds"]) > 0.0, "%s at %d players fought" % [build.id, count])
 			if HOLD_FIGHTS:
 				check(bool(row["cleared"]), "%s at %d players clears both waves within %d s" % [build.id, count, int(TIME_LIMIT)])
@@ -154,8 +175,9 @@ func _measure(all: Array[StarterBuild], ranks: int, fights: bool) -> void:
 	for build: StarterBuild in builds:
 		held[build.id] = {"dps": dps[build.id]}
 		if not fights:
-			print("STARTER BALANCE: %s with %d rank cards: %.1f damage a second on the dummy" % [build.id, ranks, float(dps[build.id])])
-	_hold(builds, held, "dps", "damage a second on the dummy with %d rank cards" % ranks, 1, true)
+			print("STARTER BALANCE: %s with %d rank cards%s: %.1f damage a second on the dummy" % [build.id, ranks, tome, float(dps[build.id])])
+	_hold(builds, held, "dps", "damage a second on the dummy with %d rank cards%s" % [ranks, tome], 1, true)
+	frames.call(&"hold_meta", null)
 
 
 ## Each build's number `key` of `rows` (by build id) within SPREAD of the set's median (of the builds

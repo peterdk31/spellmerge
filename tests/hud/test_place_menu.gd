@@ -306,3 +306,40 @@ func test_a_price_of_nothing_says_free() -> void:
 	view.price = -1
 	view.done = true
 	check_equal(tile.call(&"price_words"), "Built", "done: its word")
+
+
+## The blueprint table (meta progression MP9): its rows are the blueprints found and not yet built
+## (`PlaceRow.shown`); none found, it opens saying so; one built says "Built" and leaves the list.
+func test_the_blueprint_table_lists_the_blueprints_found_and_not_built() -> void:
+	var menu: PlaceMenuScript = _hud.get_place(0)
+	_bus.place_near_changed.emit(0, &"blueprint_table", KEEPER)
+	_tap(0, &"take")
+	_frame()
+	_settle(menu)
+	check(menu.is_open(), "a place with rows opens, though none is found")
+	check_equal(menu.title_text(), "Nothing here yet", "and says so")
+	var visible: int = 0
+	for row in menu.rows():
+		if row.visible:
+			visible += 1
+	check_equal(visible, 0, "no row shown")
+	var meta := RunMeta.new()
+	meta.set_runedust(50)
+	meta.add(RunMeta.BLUEPRINTS, &"frost")
+	meta.add(RunMeta.BLUEPRINTS, &"penta")
+	_bus.hub_meta_told.emit(meta)
+	var shown: Array[String] = []
+	for row in menu.rows():
+		if row.visible:
+			shown.append(row.words())
+	check_equal(shown.size(), 1, "the found one with a blueprint row (penta is a deed's, never built here): %s" % [shown])
+	check(menu.rows()[0].view.enabled and menu.rows()[0].view.id == &"frost", "it can be built")
+	_tap(0, &"accept")
+	_frame()
+	check_equal(_asked.back(), [0, &"blueprint_table", &"frost", 0], "the place command")
+	_bus.place_act_done.emit(0, &"blueprint_table", &"frost", "")
+	check(menu.title_text().begins_with("Built: "), "done: built (%s)" % menu.title_text())
+	var built: RunMeta = meta.copy()
+	built.set_rank(&"frost", 1)
+	_bus.hub_meta_told.emit(built)
+	check(not menu.rows()[0].visible, "built: it leaves the list")

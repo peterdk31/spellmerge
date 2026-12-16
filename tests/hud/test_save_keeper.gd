@@ -198,3 +198,18 @@ func test_a_folk_rescued_and_an_islet_raised_are_written_after_the_steps() -> vo
 	var meta: SaveMeta = _slots.open(0).meta()
 	check_equal(meta.ids(SaveMeta.FOLK), [&"wright"] as Array[StringName], "told again, kept once")
 	check(meta.has(SaveMeta.ISLETS, &"wright_islet"), "its islet raised is kept too")
+
+
+## A blueprint kept in a run (meta progression MP9, `blueprint_kept`, Progression's) is the slot's after
+## the steps, once, so the blueprint table lists it from the next landing.
+func test_a_blueprint_kept_is_written_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.blueprint_kept.emit(1, &"frost")
+	check(not _slots.open(0).meta().has(SaveMeta.BLUEPRINTS, &"frost"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	check(_slots.open(0).meta().has(SaveMeta.BLUEPRINTS, &"frost"), "after the steps the blueprint is the save's")
+	_bus.blueprint_kept.emit(0, &"frost")
+	check_equal(_slots.open(0).meta().ids(SaveMeta.BLUEPRINTS), [&"frost"] as Array[StringName], "told again, kept once")
+	check_equal(_slots.open(0).meta().rank_of(&"frost"), 0, "found, not built: built only at the table")

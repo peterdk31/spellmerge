@@ -107,6 +107,31 @@ def chunk(cx: float, cy: float, w: float, h: float, turn: float = 0.0, seed: int
     return shifted(poly(pts, bevel=0.6, surface="pores", seed=seed, **STONE), cx, cy, turn)  # type: ignore[arg-type]
 
 
+def ease_out(t: float) -> float:
+    """0 to 1, fast at first and slowing to rest (a thrown piece landing)."""
+    t = min(max(t, 0.0), 1.0)
+    return 1.0 - (1.0 - t) ** 3
+
+
+def lerp(a: float, b: float, t: float) -> float:
+    return a + (b - a) * t
+
+
+def lerp_point(a: Point, b: Point, t: float) -> Point:
+    return (lerp(a[0], b[0], t), lerp(a[1], b[1], t))
+
+
+def flying(start: Point, end: Point, t: float, rise: float) -> Point:
+    """A piece thrown from `start` to `end`: eased along, arcing `rise` units up on the way."""
+    at = lerp_point(start, end, ease_out(t))
+    return (at[0], at[1] - rise * math.sin(math.pi * min(max(t, 0.0), 1.0)))
+
+
+def scaled_about(parts: list[Part], pivot: Point, scale: float) -> list[Part]:
+    """`parts` scaled by `scale` about `pivot` (a body swelling from its feet)."""
+    return [sr.moved(part, pivot[0] * (1.0 - scale), pivot[1] * (1.0 - scale), scale) for part in parts]
+
+
 def mask_canvas(width: int, height: int, points: list[tuple[int, int]]) -> Canvas:
     """A 1x mote mask: `points` (whole world pixels) lit, every other clear."""
     canvas = Canvas(width, height)
@@ -150,28 +175,84 @@ def barrel_idle() -> list[Part]:
 
 
 def barrel_fusing() -> list[Part]:
-    return _barrel_body() + _fuse(True) + _ember(True)
+    """Lit: its rune burns hot; the spark on its fuse is a layer of its own (`barrel_spark`)."""
+    return _barrel_body() + _fuse(False) + _ember(True)
+
+
+SPARK_FRAMES = 6
+
+
+def barrel_spark(frame: int) -> list[Part]:
+    """The fuse's spark sputtering, a loop: its heart swells and shrinks, and bits of it fly off and
+    die round it, each a little further on every frame."""
+    phase = 2.0 * math.pi * frame / SPARK_FRAMES
+    size = 1.0 + 0.25 * math.sin(phase)
+    parts: list[Part] = [
+        ball((13.6, 5.2), size, size, material="Spark", glint=True, seam=False),
+        ball((13.6, 4.2 - 0.3 * math.sin(phase + 1.0)), 0.5 * size, 0.7 * size, material="Spark", colour=PALETTE["Spark"][2], seam=False),
+    ]
+    # Three bits thrown off in turn, each a third of a round behind the last.
+    for k, (dx, dy) in enumerate(((-3.2, -2.6), (3.0, -3.4), (0.6, -4.4))):
+        t = ((frame / SPARK_FRAMES) + k / 3.0) % 1.0
+        x, y = 13.6 + dx * t, 4.6 + dy * t + 2.0 * t * t
+        r = 0.55 * (1.0 - t) + 0.25
+        parts.append(box(x - r, y - r, x + r, y + r, bevel=0.0, material="Fire", colour=PALETTE["Fire" if t > 0.5 else "Spark"][2], seam=False))
+    return parts
+
+
+# Its staves, where each stands in the barrel and where it lands: [start a, start b, end a, end b,
+# radius, seed, how high it is thrown].
+BARREL_STAVES: list[tuple[Point, Point, Point, Point, float, int, float]] = [
+    ((6.0, 27.0), (5.4, 13.0), (6.0, 27.4), (6.6, 23.0), 1.1, 3, 4.0),
+    ((9.0, 28.0), (8.6, 12.0), (8.8, 27.6), (9.6, 24.2), 1.0, 4, 6.0),
+    ((13.0, 28.0), (13.4, 11.6), (13.6, 27.4), (13.6, 23.6), 1.0, 5, 7.0),
+    ((16.0, 28.0), (16.6, 12.2), (16.6, 27.6), (17.2, 22.6), 1.1, 6, 5.0),
+    ((18.4, 27.0), (18.8, 13.6), (18.6, 28.0), (18.4, 24.8), 0.9, 7, 3.0),
+]
+BURST_FRAMES = 7
+
+
+def _barrel_rest(t: float) -> list[Part]:
+    """Its staves `t` (0 to 1) of the way from standing to where they land, round its bottom; at 1
+    the rubble at rest."""
+    staves: list[Part] = []
+    for (a0, b0, a1, b1, r, seed, rise) in BARREL_STAVES:
+        a, b = flying(a0, a1, t, rise), flying(b0, b1, t, rise * 1.3)
+        # Side by side as the barrel's boards at first, thinning to splinters as they fly.
+        width = lerp(1.9, r, ease_out(t * 1.6))
+        staves.append(rod(a, b, width, lerp(width, 0.55, ease_out(t * 1.6)), material="Wood", surface="grain", seed=seed))
+    hoop_a, hoop_b = flying((6.0, 26.0), (3.4, 30.2), t, 2.0), flying((18.0, 26.0), (9.0, 30.6), t, 2.0)
+    ember = max(0.2, t)
+    # The blast's heart, bursting out of it and dying as the staves fly.
+    blast: list[Part] = []
+    if t < 0.6:
+        k = 1.0 - t / 0.6
+        blast = [ball((12.0, 20.0), 8.0 * k + 1.0, 7.0 * k + 1.0, material="Fire", surface="flame", seam=False),
+                 ball((12.0, 20.0), 5.0 * k + 0.5, 4.4 * k + 0.5, material="Spark", colour=PALETTE["Spark"][2], seam=False)]
+    return [
+        tilted(ball((12.0, 28.4), 8.0, 2.4, lean=0.3, material="Wood", surface="board", seed=8), 0.0, -0.5),
+        *blast,
+        *staves,
+        ball((11.2, 28.0), 3.0 * ember, 0.9, material="Fire", colour=PALETTE["Fire"][0], seam=False),
+        ball((10.0, 27.8), 0.7, 0.6, material="Fire", glint=True, seam=False),
+        ball((14.6, 28.2), 0.6, 0.5, material="Fire", glint=True, seam=False),
+        rod(hoop_a, hoop_b, 0.9, surface="rivets", **STONE),  # type: ignore[arg-type]
+    ]
 
 
 def barrel_broken() -> list[Part]:
     """Its staves burst into a low ring of splinters round a scorched bottom, a hoop's piece, embers."""
-    staves: list[Part] = []
-    for (a, b, r, seed) in (
-        ((6.0, 27.4), (6.6, 23.0), 1.1, 3),
-        ((8.8, 27.6), (9.6, 24.2), 1.0, 4),
-        ((13.6, 27.4), (13.6, 23.6), 1.0, 5),
-        ((16.6, 27.6), (17.2, 22.6), 1.1, 6),
-        ((18.6, 28.0), (18.4, 24.8), 0.9, 7),
-    ):
-        staves.append(rod(a, b, r, 0.55, material="Wood", surface="grain", seed=seed))
-    return [
-        tilted(ball((12.0, 28.4), 8.0, 2.4, lean=0.3, material="Wood", surface="board", seed=8), 0.0, -0.5),
-        *staves,
-        ball((11.2, 28.0), 3.0, 0.9, material="Fire", colour=PALETTE["Fire"][0], seam=False),
-        ball((10.0, 27.8), 0.7, 0.6, material="Fire", glint=True, seam=False),
-        ball((14.6, 28.2), 0.6, 0.5, material="Fire", glint=True, seam=False),
-        rod((3.4, 30.2), (9.0, 30.6), 0.9, surface="rivets", **STONE),  # type: ignore[arg-type]
-    ]
+    return _barrel_rest(1.0)
+
+
+def barrel_bursting(frame: int) -> list[Part]:
+    """Seven frames, the broken look's (played once, held on the last): the lit barrel swells, then its
+    staves are thrown out and fall round its scorched bottom, slowing as they land, to its rubble."""
+    if frame == 0:
+        return scaled_about(barrel_fusing(), (12.0, 30.0), 1.06)
+    if frame == BURST_FRAMES - 1:
+        return barrel_broken()
+    return _barrel_rest((0.12, 0.3, 0.52, 0.74, 0.9)[frame - 1])
 
 
 BARREL_MASK = [(11, 17), (12, 17), (11, 18), (12, 18), (10, 19), (11, 19), (12, 19), (13, 19), (10, 20), (13, 20), (11, 21), (12, 21)]
@@ -211,17 +292,52 @@ def crate_cracked() -> list[Part]:
     return _crate_parts(True)
 
 
+# Its planks: half their length and height in the crate and on the pile, and their middle and turn
+# in the crate and on the pile.
+CRATE_PLANKS: list[tuple[float, float, float, Point, float, Point, float, int]] = [
+    # half width (crate, pile), half height, middle (crate), turn, middle (pile), turn, seed
+    (9.6, 6.8, 1.2, (12.0, 19.6), 0.0, (11.6, 20.0), 0.0, 16),
+    (9.6, 7.0, 1.1, (12.0, 14.6), 0.0, (12.6, 17.4), -0.12, 17),
+    (9.6, 6.2, 1.1, (12.0, 9.6), 0.0, (14.4, 22.0), 0.05, 18),
+]
+BREAK_FRAMES = 6
+
+
+def _crate_falling(t: float) -> list[Part]:
+    """Its sides fallen `t` (0 to 1) of the way from standing to the pile: the planks drop and turn,
+    a post topples, the other leans and settles."""
+    plank = dict(material="Wood", surface="board")
+    e = ease_out(t)
+    parts: list[Part] = [
+        box(1.6, lerp(7.6, 12.6, e), lerp(3.4, 4.6, e), lerp(22.4, 21.6, e), bevel=0.5, material="Wood", surface="grain", seed=15),
+    ]
+    for (w0, w1, h, m0, turn0, m1, turn1, seed) in CRATE_PLANKS:
+        hw = lerp(w0, w1, e)
+        at = flying(m0, m1, t, 1.5)
+        parts.append(shifted(box(-hw, -h, hw, h, bevel=0.5, seed=seed, **plank), at[0], at[1], lerp(turn0, turn1, e)))  # type: ignore[arg-type]
+    post = flying((21.5, 15.0), (19.0, 17.8), t, 0.5)
+    parts.append(shifted(box(-1.1, lerp(-7.4, -3.6, e), 1.1, lerp(7.4, 3.6, e), bevel=0.5, material="Wood", surface="grain", seed=19), post[0], post[1], lerp(0.0, 0.15, e)))
+    if t < 0.6:
+        # Its lid, thrown up and back as the sides go, falling behind the pile.
+        k = 1.0 - t / 0.6
+        lid = (12.0 + 1.0 * t, 4.4 - 2.0 * math.sin(math.pi * t / 0.6) + 4.0 * t)
+        top = tilted(box(-10.4 * (0.5 + 0.5 * k), -2.9 * k - 0.6, 10.4 * (0.5 + 0.5 * k), 2.9 * k + 0.6, bevel=0.5, material="Wood", surface="grain", seed=11), 0.0, -0.9)
+        parts.insert(0, shifted(top, lid[0], lid[1], -0.25 * t))
+    parts.append(rod(flying((15.6, 4.0), (5.6, 18.4), t, 3.0), flying((19.4, 3.0), (9.4, 16.0), t, 3.0), 0.5, 0.3, material="Wood", colour=PALETTE["Wood"][2], seam=False))
+    return parts
+
+
 def crate_broken() -> list[Part]:
     """A low pile of loose, crossed planks and a corner post."""
-    plank = dict(material="Wood", surface="board")
-    return [
-        box(1.6, 12.6, 4.6, 21.6, bevel=0.5, material="Wood", surface="grain", seed=15),
-        shifted(box(-6.8, -1.2, 6.8, 1.2, bevel=0.5, seed=16, **plank), 11.6, 20.0, 0.0),  # type: ignore[arg-type]
-        shifted(box(-7.0, -1.1, 7.0, 1.1, bevel=0.5, seed=17, **plank), 12.6, 17.4, -0.12),  # type: ignore[arg-type]
-        shifted(box(-6.2, -1.1, 6.2, 1.1, bevel=0.5, seed=18, **plank), 14.4, 22.0, 0.05),  # type: ignore[arg-type]
-        shifted(box(-1.1, -3.6, 1.1, 3.6, bevel=0.5, material="Wood", surface="grain", seed=19), 19.0, 17.8, 0.15),
-        rod((5.6, 18.4), (9.4, 16.0), 0.5, 0.3, material="Wood", colour=PALETTE["Wood"][2], seam=False),
-    ]
+    return _crate_falling(1.0)
+
+
+def crate_breaking(frame: int) -> list[Part]:
+    """Six frames, the broken look's (played once, held on the last): the cracked crate bursts, its
+    planks drop and turn and its posts topple, slowing as they land, to its pile."""
+    if frame == 0:
+        return scaled_about(crate_cracked(), (12.0, 22.4), 1.04)
+    return _crate_falling((0.0, 0.25, 0.55, 0.82, 1.0)[frame - 1])
 
 
 # --- the burial jar -----------------------------------------------------------------------------
@@ -246,6 +362,53 @@ def jar_idle() -> list[Part]:
         ball((12.0, 1.8), 1.6, 1.4, glint=True, **bone),  # type: ignore[arg-type]
         *_jar_band(10.4, 3.8, 20.2),
     ]
+
+
+# Its shards: where each is on the jar and where it lands, and how high it is thrown.
+JAR_SHARDS: list[tuple[Point, Point, float]] = [
+    ((6.4, 8.0), (3.6, 21.0), 3.0), ((9.0, 5.0), (8.7, 22.0), 5.0), ((15.0, 5.6), (14.6, 22.0), 5.0), ((17.6, 8.4), (18.6, 21.4), 3.0),
+]
+SHATTER_FRAMES = 6
+
+
+def _jar_shards(t: float) -> list[Part]:
+    """The shards and the cord's end `t` (0 to 1) of the way from the jar to where they land."""
+    bone = dict(material="Bone", surface="pores")
+    (a, b, c, d) = [flying(s, e, t, rise) for s, e, rise in JAR_SHARDS]
+    return [
+        ball(a, 1.6, 1.1, **bone),  # type: ignore[arg-type]
+        poly([(a2[0] + b[0] - 8.7, a2[1] + b[1] - 22.0) for a2 in [(7.6, 22.8), (8.6, 21.0), (9.8, 22.8)]], bevel=0.4, **bone),  # type: ignore[arg-type]
+        poly([(a2[0] + c[0] - 14.6, a2[1] + c[1] - 22.0) for a2 in [(13.2, 21.4), (15.8, 21.2), (15.0, 23.0)]], bevel=0.4, **bone),  # type: ignore[arg-type]
+        ball(d, 1.5, 1.0, **bone),  # type: ignore[arg-type]
+    ]
+
+
+def jar_shattering(frame: int) -> list[Part]:
+    """Six frames, the shattered look's (played once, held on the last): the jar swells, then its top
+    bursts into shards that fly out and fall round the jagged half left standing."""
+    if frame == 0:
+        return scaled_about(jar_idle(), (12.0, 2.0), 1.04)
+    if frame == SHATTER_FRAMES - 1:
+        return jar_shattered()
+    t = (0.15, 0.4, 0.68, 0.88)[frame - 1]
+    whole = jar_shattered()
+    # The half left standing and its dark inside; the shards on their way; the cord's end.
+    parts = whole[:2] + _jar_shards(t) + whole[-1:]
+    if t < 0.5:
+        # Its dome and lid, thrown up and apart, breaking smaller as they go.
+        bone = dict(material="Bone", surface="pores")
+        k = 1.0 - t / 0.5
+        dome_left = [(4.0, 12.6), (5.0, 8.0), (8.0, 5.6), (12.0, 5.0), (12.2, 11.0), (10.4, 15.2), (8.6, 12.8), (7.4, 14.6), (5.8, 12.4)]
+        dome_right = [(12.0, 5.0), (16.0, 5.6), (19.0, 8.0), (20.0, 12.6), (18.0, 13.4), (16.6, 10.6), (14.4, 14.2), (12.2, 11.0)]
+        for points, (dx, dy), turn in ((dome_left, (-3.0, -3.0), -0.4), (dome_right, (3.0, -2.6), 0.4)):
+            cx = sum(x for x, _ in points) / len(points)
+            cy = sum(y for _, y in points) / len(points)
+            local = [((x - cx) * (0.4 + 0.6 * k), (y - cy) * (0.4 + 0.6 * k)) for x, y in points]
+            at = (cx + dx * ease_out(t * 2.0), cy + dy * math.sin(math.pi * t))
+            parts.append(shifted(poly(local, bevel=0.6, seed=21, **bone), at[0], at[1], turn * t * 2.0))  # type: ignore[arg-type]
+        lid = (12.0 + 2.0 * t * 2.0, 3.9 - 1.2 * math.sin(math.pi * t))
+        parts.append(shifted(box(-6.6 * (0.5 + 0.5 * k), -1.3, 6.6 * (0.5 + 0.5 * k), 1.3, corner=0.8, bevel=0.6, seed=22, **bone), lid[0], lid[1], 0.6 * t))  # type: ignore[arg-type]
+    return parts
 
 
 def jar_shattered() -> list[Part]:
@@ -386,19 +549,28 @@ def pit_lit() -> list[Part]:
     return _fire_pit(True)
 
 
+FLAME_FRAMES = 8
+
+
 def _flame(frame: int) -> list[Part]:
-    """One frame of the pit's fire: tongues of flame round a bright core, licking up in turn."""
-    tips = ((12.0, 3.0), (12.6, 4.2), (11.4, 3.6))[frame]
-    left = ((8.6, 9.6), (8.0, 9.0), (8.8, 8.6))[frame]
-    right = ((15.4, 8.0), (15.8, 9.6), (15.0, 9.2))[frame]
+    """One frame of the pit's fire, a loop of eight: tongues of flame round a bright core, licking up
+    in turn (each tongue on its own wave, so the fire never repeats a beat), sparks rising and dying."""
+    phase = 2.0 * math.pi * frame / FLAME_FRAMES
+    tips = (12.0 + 0.6 * math.sin(phase), 3.6 + 0.6 * math.cos(phase * 2.0))
+    left = (8.4 + 0.4 * math.sin(phase + 2.0), 9.0 + 0.6 * math.sin(phase * 2.0 + 1.0))
+    right = (15.4 + 0.4 * math.sin(phase + 4.0), 8.8 + 0.8 * math.cos(phase + 0.5))
     flame = dict(material="Fire", surface="flame", seam=False)
     parts: list[Part] = [
         poly([(7.6, 17.6), (left[0], left[1] + 3.0), left, (9.6, 12.0), tips, (14.4, 11.4), right, (right[0] + 0.6, right[1] + 3.6), (16.4, 17.6)], bevel=0.6, **flame),  # type: ignore[arg-type]
         poly([(9.4, 17.6), (10.0, 12.4), (tips[0], tips[1] + 4.2), (14.0, 12.8), (14.6, 17.6)], bevel=0.4, material="Spark", surface="flame", seam=False),
         ball((12.0, 15.8), 1.6, 1.8, material="Spark", colour=PALETTE["Spark"][2], seam=False),
     ]
-    sparks = (((8.6, 6.4),), ((13.6, 1.8),), ((15.2, 4.2), (9.4, 2.6)))[frame]
-    for x, y in sparks:
+    # Two sparks rising out of step, drifting as they go, gone at the top of their rise.
+    for k, (x0, drift) in enumerate(((9.6, -1.2), (14.2, 1.4))):
+        t = (frame / FLAME_FRAMES + k * 0.5) % 1.0
+        if t > 0.85:
+            continue
+        x, y = x0 + drift * t + 0.4 * math.sin(phase * 2.0 + k), 8.0 - 7.0 * t
         parts.append(box(x - 0.5, y - 0.5, x + 0.5, y + 0.5, bevel=0.0, material="Fire", colour=PALETTE["Fire"][2], seam=False))
     return parts
 
@@ -423,12 +595,8 @@ def _fountain(welling: bool) -> list[Part]:
     # Its trickle down the right side into the basin.
     parts.append(rod((20.4, 11.6), (20.4, 18.6), 0.5, material="Water", colour=PALETTE["Water"][2] if welling else PALETTE["Water"][1], seam=True))
     if welling:
-        # A spout of water up out of the bowl, white at its top, spilling down both sides.
-        parts.append(rod((16.0, 8.4), (16.0, 2.4), 2.2, 1.6, surface="streak", glint=True, material="Water", seed=64))
-        parts.append(ball((16.0, 2.2), 0.9, 0.9, material="Bone", colour=PALETTE["Bone"][2], seam=False))
+        # Spilling down its left side too; the spout over the bowl is a layer of its own (`fountain_spout`).
         parts.append(rod((11.6, 11.6), (11.6, 17.4), 0.5, material="Water", colour=PALETTE["Water"][2], seam=True))
-        parts.append(ball((6.6, 21.0), 0.8, 0.5, material="Bone", colour=PALETTE["Bone"][2], seam=False))
-        parts.append(ball((25.4, 21.0), 0.8, 0.5, material="Bone", colour=PALETTE["Bone"][2], seam=False))
     return parts
 
 
@@ -438,6 +606,48 @@ def fountain_still() -> list[Part]:
 
 def fountain_welling() -> list[Part]:
     return _fountain(True)
+
+
+WATER_FRAMES = 8
+
+
+def fountain_spout(frame: int) -> list[Part]:
+    """The spout welling up out of the bowl, a loop of eight: it rises and sinks a little, white foam
+    tumbling at its top, and drops spill from it down both sides into the basin."""
+    phase = 2.0 * math.pi * frame / WATER_FRAMES
+    top = 2.6 + 0.7 * math.sin(phase)
+    parts: list[Part] = [
+        rod((16.0, 8.4), (16.0, top), 2.2, 1.5 + 0.2 * math.cos(phase), surface="streak", glint=True, material="Water", seed=64 + frame % 2),
+        ball((16.0 + 0.3 * math.sin(phase * 2.0), top - 0.2), 0.9 + 0.15 * math.cos(phase), 0.9, material="Bone", colour=PALETTE["Bone"][2], seam=False),
+    ]
+    # Drops thrown from its top falling to the basin either side, out of step.
+    for k, (end_x, side) in enumerate(((6.6, -1.0), (25.4, 1.0))):
+        t = (frame / WATER_FRAMES + k * 0.5) % 1.0
+        x = 16.0 + (end_x - 16.0) * t
+        y = top + (21.0 - top) * t * t - 3.0 * math.sin(math.pi * t)
+        size = 0.55 if t < 0.85 else 0.8
+        parts.append(ball((x, y), size, size * (0.6 if t >= 0.85 else 1.0), material="Bone" if t >= 0.85 else "Water",
+                          colour=PALETTE["Bone"][2] if t >= 0.85 else PALETTE["Water"][2], seam=False))
+    return parts
+
+
+def fountain_ripples(frame: int) -> list[Part]:
+    """Light on the basin's water, a loop of eight: rings spreading from under the column, out of step,
+    thinning to nothing at the rim. Light, not a thing: no outline of its own (`LIGHTS`)."""
+    parts: list[Part] = []
+    for k in range(2):
+        t = (frame / WATER_FRAMES + k * 0.5) % 1.0
+        rx, ry = 5.0 + 6.0 * t, 1.6 + 2.0 * t
+        width = 0.3 * (1.0 - t) + 0.2
+        if t > 0.9:
+            continue
+        def ring_test(x: float, y: float, rx: float = rx, ry: float = ry, width: float = width) -> sr.Hit | None:
+            d = math.hypot((x - 15.4) / rx, (y - 20.8) / ry)
+            if abs(d - 1.0) * (rx + ry) * 0.5 > width or y < 19.4:
+                return None
+            return sr.Hit(unit(0.0, 0.0, 1.0), 0.0, 0.0)
+        parts.append(sr.Part(ring_test, "Water", None, PALETTE["Bone"][2], False))
+    return parts
 
 
 FOUNTAIN_STILL_MASK = [(15, 9), (16, 9)]
@@ -918,6 +1128,16 @@ def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int) -> Ca
     return lambda: sr.strip([frame(i) for i in range(count)], w, h)
 
 
+def _light_strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int) -> Callable[[], Canvas]:
+    """A strip of light (`LIGHTS`): its frames drawn with no outline of their own."""
+    def draw() -> Canvas:
+        out = Canvas(w * sr.DETAIL * count, h * sr.DETAIL)
+        for i in range(count):
+            out.blit(sr.draw(frame(i), w, h, outline=False), i * w * sr.DETAIL, 0)
+        return out
+    return draw
+
+
 def _mask(w: int, h: int, points: list[tuple[int, int]]) -> Callable[[], Canvas]:
     return lambda: mask_canvas(w, h, points)
 
@@ -943,7 +1163,7 @@ def _circle_files() -> dict[Path, Callable[[], Canvas]]:
 # their own (the rune circle's lit runes, its disc and its flares).
 LIGHTS = {PROPS / "rune_circle" / name for name in (
     "glyphs@2x.png", "runes@2x.png", "disc@2x.png", "wake_glyphs@2x.png", "wake_runes@2x.png", "wake_disc@2x.png",
-    "flare@2x.png", "flare_dim@2x.png")}
+    "flare@2x.png", "flare_dim@2x.png")} | {PROPS / "fountain" / "ripples@2x.svg"}
 
 
 def files() -> dict[Path, Callable[[], Canvas]]:
@@ -957,13 +1177,13 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         p / "arc_lodestone/idle_motes.svg": _mask(24, 32, LODESTONE_MASK),
         p / "arc_lodestone/charged_motes.svg": _mask(24, 32, LODESTONE_MASK),
         p / "burial_jar/idle@2x.svg": _one(jar_idle, 24, 24),
-        p / "burial_jar/shattered@2x.svg": _one(jar_shattered, 24, 24),
+        p / "burial_jar/shattered@2x.svg": _strip(jar_shattering, SHATTER_FRAMES, 24, 24),
         p / "cracked_pillar/intact@2x.svg": _one(pillar_intact, 24, 48),
         p / "cracked_pillar/cracked@2x.svg": _one(pillar_cracked, 24, 48),
         p / "cracked_pillar/rubble@2x.svg": _one(pillar_rubble, 24, 16),
         p / "crate/idle@2x.svg": _one(crate_idle, 24, 24),
         p / "crate/cracked@2x.svg": _one(crate_cracked, 24, 24),
-        p / "crate/broken@2x.svg": _one(crate_broken, 24, 24),
+        p / "crate/broken@2x.svg": _strip(crate_breaking, BREAK_FRAMES, 24, 24),
         p / "crypt_pillar/intact@2x.svg": _one(crypt_intact, 48, 64),
         p / "crypt_pillar/cracking@2x.png": _strip(crypt_cracking, 6, 48, 64),
         p / "crypt_pillar/splitting@2x.png": _strip(crypt_splitting, 7, 48, 64),
@@ -973,13 +1193,16 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         p / "dust_heap/burnt@2x.svg": _one(heap_burnt, 32, 16),
         p / "exploding_barrel/idle@2x.svg": _one(barrel_idle, 24, 32),
         p / "exploding_barrel/fusing@2x.svg": _one(barrel_fusing, 24, 32),
-        p / "exploding_barrel/broken@2x.svg": _one(barrel_broken, 24, 32),
+        p / "exploding_barrel/broken@2x.svg": _strip(barrel_bursting, BURST_FRAMES, 24, 32),
+        p / "exploding_barrel/spark@2x.svg": _strip(barrel_spark, SPARK_FRAMES, 24, 32),
         p / "exploding_barrel/idle_motes.svg": _mask(24, 32, BARREL_MASK),
         p / "fire_pit/unlit@2x.svg": _one(pit_unlit, 24, 24),
         p / "fire_pit/lit@2x.svg": _one(pit_lit, 24, 24),
-        p / "fire_pit/flames@2x.svg": _strip(_flame, 3, 24, 24),
+        p / "fire_pit/flames@2x.svg": _strip(_flame, FLAME_FRAMES, 24, 24),
         p / "fountain/still@2x.svg": _one(fountain_still, 32, 32),
         p / "fountain/welling@2x.svg": _one(fountain_welling, 32, 32),
+        p / "fountain/spout@2x.svg": _strip(fountain_spout, WATER_FRAMES, 32, 32),
+        p / "fountain/ripples@2x.svg": _light_strip(fountain_ripples, WATER_FRAMES, 32, 32),
         p / "fountain/still_motes.svg": _mask(32, 32, FOUNTAIN_STILL_MASK),
         p / "fountain/welling_motes.svg": _mask(32, 32, FOUNTAIN_WELLING_MASK),
         **{p / f"runekeeper/{state}@2x.png": _strip(frame, count, KEEPER_W, KEEPER_H) for state, frame, count in KEEPER_LOOKS + [KEEPER_TALK_LOOK]},

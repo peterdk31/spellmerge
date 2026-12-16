@@ -14,6 +14,11 @@ extends Control
 ## refused, the title says why. A row that cannot be acted on now says why in the title and sends
 ## nothing. `back` closes it; it closes by itself when the seat's wizard leaves the place.
 ##
+## It lists only the rows shown with the hub's meta now (`PlaceRow.shown`: a blueprint once found and
+## until built, MP9), those that can be acted on now first, filled again as the meta changes (the focus
+## kept on its row by its id); a place with rows but none shown opens saying so (EMPTY_TEXT). A done
+## act's title takes the row's own verb (`RowView.done_verb`: "Built" for a blueprint).
+##
 ## **A list for a gamepad**, as the merge menu's (`merge_menu.gd`; the owner, 2026-12-16): up and down
 ## move the focus (UIFocus on its VERTICAL axis), repeating while held, a fresh press at an end wrapping
 ## round and a held repeat stopping there; at most VISIBLE_ROWS show at once over a scrolled list
@@ -42,8 +47,10 @@ const TITLE_ROLE: UiText.Role = UiText.Role.SUB
 const BALANCE_ROLE: UiText.Role = UiText.Role.NUMBER
 ## The most rows it shows at once; the list scrolls past them.
 const VISIBLE_ROWS: int = 8
-## The title after a done act (the row's name).
-const DONE_TEXT: String = "Bought: %s"
+## The title after a done act (the row's verb, `RowView.done_verb`, and its name).
+const DONE_TEXT: String = "%s: %s"
+## Its title at a place with rows but none shown with the hub's meta now.
+const EMPTY_TEXT: String = "Nothing here yet"
 ## The action row's words, and its buttons: A acts, B closes, LT and RT page the list.
 const ACT_WORD: String = "Buy"
 const CLOSE_WORD: String = "Close"
@@ -104,6 +111,9 @@ var _open: bool = false
 ## meta as last told.
 var _place: StringName = &""
 var _offered: Array[PlaceRow] = []
+## The rows offered there shown with the hub's meta now (`PlaceRow.shown`), those that can be acted on
+## first (`_fill`): the list it shows.
+var _shown_rows: Array[PlaceRow] = []
 var _offered_at: StringName = &""
 var _meta: RunMeta = null
 var _title: String = ""
@@ -238,9 +248,10 @@ func open_menu() -> bool:
 	_ui_focus.set_navigator(index, _navigate)
 	_open = true
 	_pending = false
-	_say(_place_name(), false)
 	_shown_height = 0.0
-	_window.set_rows(_rows_of(_place).size(), _rows_fit())
+	_gather()
+	_say(_place_name() if not _shown_rows.is_empty() else EMPTY_TEXT, false)
+	_window.set_rows(_shown_rows.size(), _rows_fit())
 	_window.focus_to(maxi(_find(StringName(_remembered.get(_place, &""))), 0))
 	_window.snap()
 	_fill()
@@ -356,16 +367,33 @@ func _place_name() -> String:
 
 ## Where the row `id` is among the place's rows (-1: not there).
 func _find(id: StringName) -> int:
-	var offered: Array[PlaceRow] = _offered
+	var offered: Array[PlaceRow] = _shown_rows
 	for at in offered.size():
 		if offered[at].row_id() == id:
 			return at
 	return -1
 
 
-## The list's rows and height for the place's rows and the hub's meta now.
+## The rows offered at the place shown with the hub's meta now (`PlaceRow.shown`: a blueprint once
+## found and until built, MP9), those that can be acted on now first, in their order, then the rest.
+func _gather() -> void:
+	var meta: RunMeta = _meta if _meta != null else RunMeta.new()
+	_shown_rows.clear()
+	var later: Array[PlaceRow] = []
+	for row: PlaceRow in _rows_of(_place):
+		if not row.shown(meta):
+			continue
+		if row.view(meta).enabled:
+			_shown_rows.append(row)
+		else:
+			later.append(row)
+	_shown_rows.append_array(later)
+
+
+## The list's rows and height for the rows shown with the hub's meta now.
 func _fill() -> void:
-	_window.set_rows(_rows_of(_place).size(), _rows_fit())
+	_gather()
+	_window.set_rows(_shown_rows.size(), _rows_fit())
 	_first = -1
 	_place_rows()
 	_fill_height()
@@ -381,7 +409,7 @@ func _place_rows() -> void:
 	var pitch: float = _pitch()
 	if drawn.x != _first:
 		_first = drawn.x
-		var offered: Array[PlaceRow] = _offered
+		var offered: Array[PlaceRow] = _shown_rows
 		var meta: RunMeta = _meta if _meta != null else RunMeta.new()
 		for at in _rows.size():
 			var row: int = _first + at
@@ -518,7 +546,23 @@ func _on_place_near_changed(player: int, place: StringName, _at: Vector2) -> voi
 func _on_hub_meta_told(meta: RunMeta) -> void:
 	_meta = meta
 	if _open:
+		# The rows may reorder (one bought can no longer be acted on) or go (built): the focus stays on
+		# its row where it still is, else on its place in the list; a list that had none takes its first.
+		var at: int = _window.focus()
+		var id: StringName = _shown_rows[at].row_id() if at >= 0 and at < _shown_rows.size() else &""
 		_fill()
+		var again: int = _find(id)
+		if again >= 0:
+			_window.focus_to(again)
+			_first = -1
+			_place_rows()
+		if _window.focus() != roundi(_rim_to) and _window.focus() >= 0:
+			_slide_rim()
+		if _title == EMPTY_TEXT and not _shown_rows.is_empty():
+			_say(_place_name(), false)
+		elif _shown_rows.is_empty():
+			_say(EMPTY_TEXT, false)
+		_cursor.queue_redraw()
 		queue_redraw()
 
 
@@ -532,10 +576,13 @@ func _on_place_act_done(player: int, _place_id: StringName, row: StringName, why
 		_say(why, true)
 		return
 	var name_now: String = String(row).capitalize()
-	var at: int = _find(row)
-	if at >= 0:
-		name_now = _offered[at].view(_meta if _meta != null else RunMeta.new()).title
-	_say(DONE_TEXT % name_now, false)
+	var verb: String = RowView.new().done_verb
+	var found: PlaceRow = PlaceRow.find(_registry, _offered_at, row)
+	if found != null:
+		var view: RowView = found.view(_meta if _meta != null else RunMeta.new())
+		name_now = view.title
+		verb = view.done_verb
+	_say(DONE_TEXT % [verb, name_now], false)
 
 
 ## A run's start or end: the rows it remembers are forgotten (the owner, 2026-12-16).
@@ -558,12 +605,12 @@ func _on_closed(player: int) -> void:
 	if player != index or not _open:
 		return
 	_open = false
-	# The row focused on the list it was open on (`_offered`: the seat may stand at another place now).
+	# The row focused on the list it was open on (`_shown_rows`: the seat may stand at another place now).
 	var at: int = _window.focus()
 	if _forgotten:
 		_forgotten = false
-	elif at >= 0 and at < _offered.size():
-		_remembered[_offered_at] = _offered[at].row_id()
+	elif at >= 0 and at < _shown_rows.size():
+		_remembered[_offered_at] = _shown_rows[at].row_id()
 	_cursor.queue_redraw()
 
 
@@ -571,7 +618,7 @@ func _on_activated(player: int, control: Control) -> void:
 	if player != index or not _open or _pending or control != _list:
 		return
 	var at: int = _window.focus()
-	var offered: Array[PlaceRow] = _offered
+	var offered: Array[PlaceRow] = _shown_rows
 	if at < 0 or at >= offered.size():
 		return
 	var view: RowView = offered[at].view(_meta if _meta != null else RunMeta.new())

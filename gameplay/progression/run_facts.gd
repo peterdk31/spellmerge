@@ -18,6 +18,7 @@ extends RefCounted
 ## | `reactions_found` | distinct reactions the seats' spells fired (by the reaction's id) |
 ## | `seats_downed` | distinct seats downed at least once |
 ## | `pacts_on` | the pacts the run took on at its start |
+## | `distinct_builds` | 1 if two or more seats began the run and each on a starter build no other seat began on (MP9), else 0 |
 ##
 ## A new fact is a counter here, its name in FACTS (and in BY_ID if it counts by id), and the event it
 ## is counted from heard by Progression (a trade-off the plan names: "Architecture", "Trade-offs
@@ -36,8 +37,9 @@ const BOSSES_DOWN: StringName = &"bosses_down"
 const REACTIONS_FOUND: StringName = &"reactions_found"
 const SEATS_DOWNED: StringName = &"seats_downed"
 const PACTS_ON: StringName = &"pacts_on"
+const DISTINCT_BUILDS: StringName = &"distinct_builds"
 ## Every fact a deed's condition may name.
-const FACTS: Array[StringName] = [WON, PLAYERS, ROOMS, BOSSES_DOWN, REACTIONS_FOUND, SEATS_DOWNED, PACTS_ON]
+const FACTS: Array[StringName] = [WON, PLAYERS, ROOMS, BOSSES_DOWN, REACTIONS_FOUND, SEATS_DOWNED, PACTS_ON, DISTINCT_BUILDS]
 ## The facts counted by id: a condition's `id` narrows them to one (a boss, a reaction).
 const BY_ID: Array[StringName] = [BOSSES_DOWN, REACTIONS_FOUND]
 ## The seats there are.
@@ -63,6 +65,11 @@ var boss_counts: PackedInt32Array = PackedInt32Array()
 var reactions: Array[StringName] = []
 ## The Runedust the run took (the piles taken, MP5b).
 var runedust: int = 0
+## The blueprints the run kept (taken, MP9), in the order taken: the run's line's finds.
+var blueprints: Array[StringName] = []
+## Whether the seats' starter builds were counted (`builds_began`), and whether each was its own.
+var builds_counted: bool = false
+var distinct_builds: int = 0
 
 
 ## Whether `fact` is one a deed may name.
@@ -143,6 +150,27 @@ func seat_downed(seat: int) -> void:
 		downed_seats |= 1 << seat
 
 
+## The run's seats began on the starter builds `builds` (one a seat with a wizard; MP9): each its own
+## when two or more did and no two share one. Counted once a run.
+func builds_began(builds: Array[StringName]) -> void:
+	if not counting() or builds_counted:
+		return
+	builds_counted = true
+	distinct_builds = 0
+	if builds.size() < 2:
+		return
+	for at in builds.size():
+		if builds[at] == &"" or builds.find(builds[at]) != at:
+			return
+	distinct_builds = 1
+
+
+## The blueprint of `id` kept in the run (MP9), once.
+func keep_blueprint(id: StringName) -> void:
+	if counting() and id != &"" and not blueprints.has(id):
+		blueprints.append(id)
+
+
 ## `amount` of Runedust taken in the run (MP5b's piles).
 func take_dust(amount: int) -> void:
 	if counting() and amount > 0:
@@ -179,6 +207,8 @@ func value(fact: StringName, id: StringName = &"") -> int:
 			return seats
 		PACTS_ON:
 			return pacts_on
+		DISTINCT_BUILDS:
+			return distinct_builds
 	return 0
 
 

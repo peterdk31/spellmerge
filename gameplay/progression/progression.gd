@@ -24,6 +24,16 @@ extends Node
 ## to the save keeper as a change (`currency_changed(&"runedust", amount)`), so a run lost or quit keeps
 ## it (the owner's answers 17, 27); counted for the run's line. Never in a dev run.
 ##
+## **A blueprint kept** (MP9, "Blueprints"): a blueprint a seat took off the floor in a run of rooms
+## (`blueprint_taken`, Rewards') is the save's at once, run won, lost or quit: told as
+## `blueprint_kept(seat, id)` for the save keeper (the blueprint table lists it from the next landing),
+## and counted for the run's line (its finds). Never in a dev run (Rewards lays none there either).
+##
+## **The seats' builds** (MP9, the deed fact `distinct_builds`): each seat's starter pick heard in the
+## hub (`starter_picked`, Flow's; `picks`, kept through the run's start from the circle), and at a run's
+## first step the build each seat with a wizard began on (its pick, else the Armory's first, the build a
+## seat with no pick wears) counted once (`RunFacts.builds_began`).
+##
 ## **A folk rescued** (MP8, "Hub folk and islets"): a folk freed from its cage in a run of rooms
 ## (`folk_freed`, Run's: a seat's spell broke it) is the save's at once, run won, lost or quit: told
 ## as `folk_rescued(seat, id)` for the save keeper, so the next landing has its islet ready. Never in a
@@ -62,7 +72,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors", &"deeds", &"_meta_told"]
 ## Kept through a run's start (core/sim/sim_fresh.gd): the dev mark since the hub's landing, which the
 ## run from the circle takes; a run's start event (`STARTS`) ends it.
-const RUN_KEEPS: Array[StringName] = [&"dev_landing"]
+const RUN_KEEPS: Array[StringName] = [&"dev_landing", &"picks"]
 ## The commands that make a run a dev run (the owner's answer 18; the orchestrator's decision of
 ## 2026-12-16: the hub's cheats and the Y map's teleport too).
 const DEV_COMMANDS: Array[StringName] = [&"dev_give_requested", &"dev_spawn_requested", &"all_cards_requested", &"map_teleport_requested"]
@@ -86,6 +96,9 @@ var ledger: MetaLedger = MetaLedger.new()
 var facts: RunFacts = RunFacts.new()
 ## Whether a dev command was applied since the hub's landing (kept through a run's start).
 var dev_landing: bool = false
+## By seat: its starter pick as the hub last told it (`&""`: none, the default build; kept through a
+## run's start).
+var picks: Array[StringName] = [&"", &"", &"", &""]
 ## Whether the hub's meta was told to the view (`hub_meta_told`) since the run's start or a restore.
 var _meta_told: bool = false
 
@@ -113,6 +126,8 @@ func _ready() -> void:
 	events.player_downed.connect(_on_player_downed)
 	events.dust_taken.connect(_on_dust_taken)
 	events.folk_freed.connect(_on_folk_freed)
+	events.blueprint_taken.connect(_on_blueprint_taken)
+	events.starter_picked.connect(_on_starter_picked)
 	for start: StringName in STARTS:
 		events.connect(start, _on_run_start)
 	for command: StringName in DEV_COMMANDS:
@@ -141,8 +156,8 @@ static func deeds_of(from: RegistryScript) -> Array[DeedRule]:
 ## dev mark since the hub's landing kept). A run of rooms left unended (a quit) that took Runedust
 ## tells its line first.
 func begin_run() -> void:
-	if facts.counting() and _dust_counted() > 0 and events != null:
-		events.meta_told.emit(_dust_counted(), [] as Array[StringName], [] as Array[StringName])
+	if facts.counting() and (_dust_counted() > 0 or not _finds().is_empty()) and events != null:
+		events.meta_told.emit(_dust_counted(), [] as Array[StringName], _finds())
 	SimFresh.renew(self)
 	_meta_told = false
 
@@ -150,6 +165,8 @@ func begin_run() -> void:
 ## The tick's step: a change of the ledger this tick held for the next run, and the hub's meta told to
 ## the view when it changed or was not told yet.
 func step(_delta: float) -> void:
+	if facts.counting() and not facts.builds_counted:
+		facts.builds_began(_builds_now())
 	var changed: bool = ledger.due
 	ledger.hold_if_due(frames)
 	if changed or not _meta_told:
@@ -235,7 +252,7 @@ func _on_run_ended(victory: bool) -> void:
 	var done: Array[StringName] = deeds_done(facts, Sim.found(self).meta, deeds)
 	for id: StringName in done:
 		events.deed_done.emit(id)
-	events.meta_told.emit(_dust_counted(), done, [] as Array[StringName])
+	events.meta_told.emit(_dust_counted(), done, _finds())
 
 
 ## The deeds of `all` that `facts` did and `meta` has not done, in their order; none for a dev run.
@@ -308,6 +325,42 @@ func _on_folk_freed(seat: int, folk: StringName, _at: Vector2) -> void:
 	if folk == &"" or not facts.counting() or facts.dev:
 		return
 	events.folk_rescued.emit(seat, folk)
+
+
+## Seat `seat` took the blueprint of `id` in the run (`blueprint_taken`, MP9): kept at once
+## (`blueprint_kept`), counted for the run's line; never in a dev run nor out of a run of rooms.
+func _on_blueprint_taken(seat: int, id: StringName) -> void:
+	if id == &"" or not facts.counting() or facts.dev:
+		return
+	facts.keep_blueprint(id)
+	events.blueprint_kept.emit(seat, id)
+
+
+## Seat `seat` picked the starter build `build` in the hub (`&""`: none, the default).
+func _on_starter_picked(seat: int, build: StringName) -> void:
+	if seat >= 0 and seat < picks.size():
+		picks[seat] = build
+
+
+## The build each seat with a wizard is on now (its pick, else the Armory's first: the default), in
+## seat order.
+func _builds_now() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if actors == null:
+		return out
+	var first: StringName = &""
+	var all: Array[StarterBuild] = StarterBuild.all_of(registry) if registry != null else ([] as Array[StarterBuild])
+	if not all.is_empty():
+		first = all[0].id
+	for seat in RunFacts.SEATS:
+		if actors.home_of_seat(seat) != ActorsScript.NONE:
+			out.append(picks[seat] if picks[seat] != &"" else first)
+	return out
+
+
+## The run's finds for its line: the blueprints it kept (none for a dev run).
+func _finds() -> Array[StringName]:
+	return [] as Array[StringName] if facts.dev else facts.blueprints.duplicate()
 
 
 ## The Runedust the run counted (none for a dev run).

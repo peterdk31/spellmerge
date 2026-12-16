@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The meta's effects (core/base: `MetaEffect`, `RulingSection`, `MetaRuling`, `StatEffect`,
-## `RuleEffect`, `StarterCardEffect`, `MetaEffects.of`; meta progression MP3b, docs/milestones/meta-progression.md, "An
+## `RuleEffect`, `StarterCardEffect`, `WizardEffect`, `MetaEffects.of`; meta progression MP3b, docs/milestones/meta-progression.md, "An
 ## unlock or an upgrade is one folder"): each effect writes itself into its kind's section once per
 ## rank built, the sections made by the effects (none for the abstract base), so the ruling knows no
 ## kind; a meta of nothing rules nothing; a built id that is no entry holds nothing; the rules section
@@ -134,6 +134,10 @@ func test_each_effect_checks_itself() -> void:
 	none.cards = 0
 	check(not none.problems("X").is_empty(), "a starter card effect that adds nothing")
 	check(StarterCardEffect.new().problems("X").is_empty(), "one that adds a card is well")
+	check(not WizardEffect.new().problems("X").is_empty(), "a wizard effect naming no stat")
+	check(not _wizard(&"no_such_stat", 500).problems("X").is_empty(), "or one the wizard has not")
+	check(not _wizard(WizardSection.POWER, 0).problems("X").is_empty(), "or a share that adds nothing")
+	check(_wizard(WizardSection.POWER, 300).problems("X").is_empty(), "a stat's share is well")
 
 
 ## The Armory's ranks (MP11): a starter card effect writes the `starter` section, its cards a rank
@@ -155,6 +159,34 @@ func test_the_starter_section_counts_each_builds_rank_cards() -> void:
 	var kit: MetaEntry = content.entries[&"kit"]
 	check_equal([StarterSection.cards_at(kit.effects, 0), StarterSection.cards_at(kit.effects, 1), StarterSection.cards_at(kit.effects, 3)], [0, 1, 3], "an entry's share by rank")
 	check_equal(StarterSection.cards_at([_stat(&"start_coins", 1.0)] as Array[MetaEffect], 2), 0, "another kind's: none")
+
+
+func _wizard(stat: StringName, bp: int) -> WizardEffect:
+	var made := WizardEffect.new()
+	made.stat = stat
+	made.share_bp = bp
+	return made
+
+
+## The tome (MP10): a wizard effect writes the `wizard` section, its share a rank added by stat, two
+## entries of one stat together; an entry's shares at a rank are worked out alone (`shares_at`); a
+## share is a multiplier (`times`).
+func test_the_wizard_section_adds_each_stat_s_shares() -> void:
+	var content := Content.new()
+	content.entries[&"vigour"] = _entry(&"vigour", [_wizard(WizardSection.MOST_HEALTH, 500)] as Array[MetaEffect])
+	content.entries[&"heart"] = _entry(&"heart", [_wizard(WizardSection.MOST_HEALTH, 200), _wizard(WizardSection.MOVE_SPEED, 300)] as Array[MetaEffect])
+	var meta := RunMeta.new()
+	check_equal(WizardSection.shares_of(_ruled(meta, content)), {} as Dictionary[StringName, int], "none built: the wizards as they are")
+	meta.set_rank(&"vigour", 3)
+	check_equal(WizardSection.shares_of(_ruled(meta, content)), {WizardSection.MOST_HEALTH: 1500} as Dictionary[StringName, int], "a share a rank")
+	meta.set_rank(&"heart", 1)
+	check_equal(WizardSection.shares_of(_ruled(meta, content)), {WizardSection.MOST_HEALTH: 1700, WizardSection.MOVE_SPEED: 300} as Dictionary[StringName, int], "two entries' added, by stat")
+	check_equal(WizardSection.shares_of(null), {} as Dictionary[StringName, int], "no ruling: none")
+	var vigour: MetaEntry = content.entries[&"vigour"]
+	check_equal(WizardSection.shares_at(vigour.effects, 0), {} as Dictionary[StringName, int], "an entry's share at rank 0: none")
+	check_equal(WizardSection.shares_at(vigour.effects, 2), {WizardSection.MOST_HEALTH: 1000} as Dictionary[StringName, int], "and at rank 2")
+	check_equal(WizardSection.shares_at([_wizard(&"no_such_stat", 500)] as Array[MetaEffect], 1), {} as Dictionary[StringName, int], "a stat the wizard has not: nothing")
+	check_equal([WizardSection.times(0), WizardSection.times(1500)], [1.0, 1.15], "a share is a multiplier")
 
 
 func test_the_tick_rules_the_run_s_meta_at_its_start() -> void:

@@ -1,0 +1,13 @@
+{
+  "assets": [
+    {
+      "path": "content/props/tome/lectern@2x.svg",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn pixel by pixel from a character grid by a short script of its own, with an automatic one-pixel outline; meta progression MP10, 2026-12-16)",
+      "prompt": "The Scribe's tome on its islet: a heavy book lying open on a wooden lectern, seen from in front and a little above. The book's cover of Void, its two Bone pages lined with short Mana runes, a Spark glyph glowing in the left page; the lectern of Wood, a slanted top, one post with a Spark nail and a wide foot (22x19 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game: lit from the top-left in three shades of each material, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    }
+  ]
+}

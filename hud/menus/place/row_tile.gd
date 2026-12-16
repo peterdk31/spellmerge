@@ -86,7 +86,9 @@ func price_words() -> String:
 		return FREE_TEXT
 	if view.price > 0:
 		return str(view.price)
-	return BUILT_TEXT if view.done else LOCKED_TEXT
+	if view.done:
+		return BUILT_TEXT
+	return view.note if view.note != "" else LOCKED_TEXT
 
 
 func _draw() -> void:

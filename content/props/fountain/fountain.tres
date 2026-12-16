@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=26 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=31 format=3]
 
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
 [ext_resource type="Resource" path="res://content/props/fountain/fountain_states.tres" id="2"]
@@ -13,6 +13,8 @@
 [ext_resource type="Texture2D" path="res://content/props/fountain/welling_motes.svg" id="11"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="12"]
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="13"]
+[ext_resource type="Texture2D" path="res://content/props/fountain/ripples@2x.svg" id="14"]
+[ext_resource type="Texture2D" path="res://content/props/fountain/spout@2x.svg" id="15"]
 
 [sub_resource type="Resource" id="staff_1"]
 script = ExtResource("3")
@@ -67,10 +69,20 @@ texture = ExtResource("7")
 drawn = 3
 motes = Array[ExtResource("8")]([SubResource("still_1_motes_0")])
 
+[sub_resource type="Resource" id="still_ripples"]
+script = ExtResource("6")
+texture = ExtResource("14")
+frames = 8
+fps = 3.0
+blend = 1.0
+pulse = 0.4
+motion_seconds = 3.2
+
 [sub_resource type="Resource" id="still_look"]
 script = ExtResource("9")
 state_id = &"still"
-layers = Array[ExtResource("6")]([SubResource("still_layer_0"), SubResource("still_layer_1")])
+fade = 0.5
+layers = Array[ExtResource("6")]([SubResource("still_layer_0"), SubResource("still_ripples"), SubResource("still_layer_1")])
 
 [sub_resource type="Resource" id="welling_layer_0"]
 script = ExtResource("6")
@@ -91,10 +103,27 @@ texture = ExtResource("11")
 drawn = 3
 motes = Array[ExtResource("8")]([SubResource("welling_1_motes_0")])
 
+[sub_resource type="Resource" id="welling_ripples"]
+script = ExtResource("6")
+texture = ExtResource("14")
+frames = 8
+fps = 8.0
+blend = 1.0
+pulse = 0.25
+motion_seconds = 1.6
+
+[sub_resource type="Resource" id="welling_spout"]
+script = ExtResource("6")
+texture = ExtResource("15")
+frames = 8
+fps = 10.0
+blend = 0.8
+
 [sub_resource type="Resource" id="welling_look"]
 script = ExtResource("9")
 state_id = &"welling"
-layers = Array[ExtResource("6")]([SubResource("welling_layer_0"), SubResource("welling_layer_1")])
+fade = 0.35
+layers = Array[ExtResource("6")]([SubResource("welling_layer_0"), SubResource("welling_ripples"), SubResource("welling_spout"), SubResource("welling_layer_1")])
 
 [resource]
 script = ExtResource("12")

@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (procedural synthesis, generator 1)",
 			"prompt": "audio/sfx/islet_rise/islet_rise.sound.json",
-			"recipe_hash": "sha256:ac459f03b623197fdbecaa531195b3a161d159bda11291ec1fad0aab60ebe7f4",
-			"audio_hash": "sha256:6bc231704e0974f1ca4f3980c0aa38824dc2a0408828fe96ede3d1360e8b6198",
-			"loudness": -16.6,
-			"peak": -8.1
+			"recipe_hash": "sha256:9dccfe6ba31183987fe1dc836b28a2a9c6e8988511061e477d31c322fcea0f20",
+			"audio_hash": "sha256:cc56f244f8de699c53cffabae3db83b023a6fa0e3363435fdff34c322050b4b0",
+			"loudness": -17.2,
+			"peak": -5.8
 		},
 		{
 			"path": "audio/sfx/islet_rise/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (procedural synthesis, generator 1)",
 			"prompt": "audio/sfx/islet_rise/islet_rise.sound.json",
-			"recipe_hash": "sha256:ac459f03b623197fdbecaa531195b3a161d159bda11291ec1fad0aab60ebe7f4",
-			"audio_hash": "sha256:e29aba9300ab019770ce61ed171ff24a1dd66b0069754df07824acbbdee90c32",
-			"loudness": -16.5,
-			"peak": -7.6
+			"recipe_hash": "sha256:9dccfe6ba31183987fe1dc836b28a2a9c6e8988511061e477d31c322fcea0f20",
+			"audio_hash": "sha256:5f92cb01693467d5bc52b6158b08fe4c687d5d803e0b1af82fa4d5a85001c9d2",
+			"loudness": -17.2,
+			"peak": -6.1
 		},
 		{
 			"path": "audio/sfx/islet_rise/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (procedural synthesis, generator 1)",
 			"prompt": "audio/sfx/islet_rise/islet_rise.sound.json",
-			"recipe_hash": "sha256:ac459f03b623197fdbecaa531195b3a161d159bda11291ec1fad0aab60ebe7f4",
-			"audio_hash": "sha256:b11a20165b82126b67950137ea1cabf4f395de89d49a8affcc2f822fc9eef1b7",
-			"loudness": -17.9,
-			"peak": -7.0
+			"recipe_hash": "sha256:9dccfe6ba31183987fe1dc836b28a2a9c6e8988511061e477d31c322fcea0f20",
+			"audio_hash": "sha256:3052dcca1dd3b8bb9019e06a296139048910136d37b6dce1a7f25c20cd692701",
+			"loudness": -16.6,
+			"peak": -6.1
 		}
 	]
 }

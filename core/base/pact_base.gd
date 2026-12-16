@@ -29,6 +29,9 @@ const PLACE: StringName = &"pact_stone"
 ## What its row says in place of a price once unlocked: on or off.
 const ON_TEXT: String = "On"
 const OFF_TEXT: String = "Off"
+## What the menu's action row says A does to an unlocked pact.
+const TURN_ON_TEXT: String = "Turn on"
+const TURN_OFF_TEXT: String = "Turn off"
 ## Why a locked pact cannot be bought.
 const DEED_TEXT: String = "Unlocked by a deed"
 
@@ -134,6 +137,7 @@ func view(meta: RunMeta) -> RowView:
 		made.note = ON_TEXT if on else OFF_TEXT
 		# The menu's title after the act: the pact as it is then.
 		made.done_verb = OFF_TEXT if on else ON_TEXT
+		made.act_word = TURN_OFF_TEXT if on else TURN_ON_TEXT
 	elif cost > 0:
 		made.price = cost
 		made.short = meta != null and meta.runedust < cost

@@ -5,7 +5,8 @@ extends Node2D
 ## its top level (so `tools/ground_shape.py`, which keeps cracks clear of every node under a group,
 ## draws its ground as before), on the floor a few pixels inside the coast, and pick the way it faces:
 ## out of the island, the way the bridge leaves it. Its `number` is what an islet names (`IsletBase.
-## socket`); two islets on one socket are a problem the registry's checks name.
+## socket`); two islets on one socket, or one on a socket the hub has not, are problems
+## (`IsletBase.problems`, `IsletBase.socket_problems`; tests/gameplay/flow/test_hub_islets.gd fails on any).
 ##
 ## The game reads it (`RoomPlaces.coast_at`, `coast_facing`, by number) and never shows it: it is taken
 ## out before play as placements are (`RoomPlaces.strip`). A plain node, no editor script.

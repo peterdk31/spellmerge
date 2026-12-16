@@ -140,6 +140,7 @@ func test_every_islet_is_one_folder_at_its_own_socket_inside_the_hub() -> void:
 	check_equal(places.coast_number.size(), 6, "the first island offers six coast sockets")
 	var all: Array[IsletBase] = HubIslets.islets_of(registry)
 	check(all.size() >= 5, "the five islets of the plan are found: %d" % all.size())
+	check_equal(IsletBase.socket_problems(all), PackedStringArray(), "one islet a socket")
 	var sockets: Array[int] = []
 	var probe := HubIslets.new()
 	probe.read(places, registry)

@@ -21,6 +21,7 @@ extends Node2D
 ## rise; nothing in the game reads it.
 
 const EventsScript := preload("res://core/events/events.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 const HubFieldScript := preload("res://gameplay/feel/hub_field.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
@@ -56,7 +57,8 @@ const GLYPHS: PackedInt32Array = [
 	0b00100_11111_00100_01010_10001,
 ]
 
-## By islet id: [stage, ticks, socket, facing, bridge, area, found (bool)].
+## By islet id: [stage, ticks, socket, facing, bridge, area, the instance id of the ground found and
+## dressed (0: none yet; a new landing lays a new one)].
 var _islets: Dictionary[StringName, Array] = {}
 var _frame: int = 0
 var _field: HubFieldScript = null
@@ -83,6 +85,14 @@ func setup(field: HubFieldScript, registry: RegistryScript) -> void:
 func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.islet_shown, _on_islet_shown)
+		ViewLater.hear(events.guide_placed, _on_guide_placed)
+
+
+## The hub left (no guide): nothing of its islets is drawn any more.
+func _on_guide_placed(actor: int, _at: Vector2, _lines: GuideLines) -> void:
+	if actor == ActorsScript.NONE:
+		_islets.clear()
+		queue_redraw()
 
 
 ## The islets drawn now, by id, each [stage, ticks] (for tests).
@@ -97,7 +107,7 @@ func _on_islet_shown(id: StringName, stage: int, ticks: int, socket: Vector2, fa
 	if stage == IsletBase.Stage.HIDDEN:
 		_islets.erase(id)
 	else:
-		var found: bool = _islets.has(id) and bool(_islets[id][6])
+		var found: int = int(_islets[id][6]) if _islets.has(id) else 0
 		_islets[id] = [stage, ticks, socket, facing, bridge, area, found]
 	queue_redraw()
 
@@ -123,7 +133,7 @@ static func rise_tint(ticks: int) -> Color:
 
 ## How many of a bridge's glyphs are lit `ticks` into its raising.
 static func glyphs_lit(ticks: int, count: int) -> int:
-	return clampi(ticks - IsletBase.RISE_TICKS + 1, 0, count)
+	return clampi(ticks - IsletBase.RISE_TICKS, 0, count)
 
 
 func _process(_delta: float) -> void:
@@ -143,8 +153,8 @@ func _look(id: StringName, row: Array) -> void:
 	var ground := _ground_of(id)
 	if ground == null:
 		return
-	if not bool(row[6]):
-		row[6] = true
+	if int(row[6]) != ground.get_instance_id():
+		row[6] = ground.get_instance_id()
 		_put_art_on(id, ground)
 	var rising: bool = stage == IsletBase.Stage.RISING
 	var offset: Vector2 = rise_offset(row[1]) if rising else Vector2.ZERO
@@ -241,7 +251,7 @@ func _draw_glyphs(socket: Vector2, facing: int, count: int, lit: int, ticks: int
 	for i in count:
 		var at: Vector2 = CoastSocket.glyph_at(socket, facing, i)
 		if i < lit:
-			var age: int = ticks - (IsletBase.RISE_TICKS + i) if ticks >= 0 else 99
+			var age: int = ticks - (IsletBase.RISE_TICKS + i + 1) if ticks >= 0 else 99
 			var colour: Color
 			if age <= 0:
 				colour = Palette.WHITE_HOT

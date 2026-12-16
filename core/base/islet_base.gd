@@ -172,6 +172,18 @@ static func _in_hole(point: Vector2, holes: Array[Rect2]) -> bool:
 	return false
 
 
+## The islets of `islets` that share a socket, one line each (empty when each has its own).
+static func socket_problems(islets: Array[IsletBase]) -> PackedStringArray:
+	var found := PackedStringArray()
+	var taken: Dictionary[int, StringName] = {}
+	for islet: IsletBase in islets:
+		if taken.has(islet.socket):
+			found.append("%s and %s are both on coast socket %d: give one a free socket." % [taken[islet.socket], islet.id, islet.socket])
+		else:
+			taken[islet.socket] = islet.id
+	return found
+
+
 ## What is wrong with it, one line each (empty when nothing is): no id, no folk, no ground, a socket
 ## `coast` (the first island's `RoomPlaces.coast_number`) does not have.
 func problems(coast: PackedInt32Array) -> PackedStringArray:

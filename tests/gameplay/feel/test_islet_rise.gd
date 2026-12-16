@@ -45,10 +45,10 @@ func test_an_islet_fades_in_from_the_dark() -> void:
 func test_the_bridge_lights_a_glyph_a_tick_after_the_climb() -> void:
 	var count: int = CoastSocket.glyphs(WRIGHT.bridge)
 	check(count >= 4, "a bridge has glyphs (%d)" % count)
-	check_equal(IsletRiseScript.glyphs_lit(IsletBase.RISE_TICKS - 1, count), 0, "none during the climb")
+	check_equal(IsletRiseScript.glyphs_lit(IsletBase.RISE_TICKS, count), 0, "none during the climb")
 	for i in count:
-		check_equal(IsletRiseScript.glyphs_lit(IsletBase.RISE_TICKS + i, count), i + 1, "glyph %d lit at its tick" % i)
-	check_equal(WRIGHT.lit_at(), IsletBase.RISE_TICKS + count, "up the tick after the last glyph")
+		check_equal(IsletRiseScript.glyphs_lit(IsletBase.RISE_TICKS + i + 1, count), i + 1, "glyph %d lit at its tick" % i)
+	check_equal(WRIGHT.lit_at(), IsletBase.RISE_TICKS + count, "up the tick its last glyph is lit")
 	for i in count - 1:
 		check_equal(CoastSocket.glyph_at(Vector2.ZERO, RoomSocket.Facing.WEST, i + 1).distance_to(CoastSocket.glyph_at(Vector2.ZERO, RoomSocket.Facing.WEST, i)), CoastSocket.GLYPH, "glyphs a glyph apart")
 
@@ -110,8 +110,21 @@ func test_an_islet_up_is_drawn_whole_at_its_place_in_the_hub() -> void:
 	var field: HubFieldScript = (feel.call(&"hub_dark") as Node).call(&"field") as HubFieldScript
 	check(field.islet_sprites().has(WRIGHT.id), "its field joined the hub's")
 	flow.stop_run()
+	rise.call(&"_process", DT)
+	check(rise.shown().is_empty(), "the hub left: no islet drawn (regression: a left hub's bridge drawn over the run)")
+	check(field.islet_sprites().is_empty(), "the hub left: no islet field")
+	# A new landing lays a new ground: dressed again, its field joined again (regression).
+	EventBus.of(root).emit_signal("hub_requested", 0)
+	tick.run(DT)
+	rise.call(&"_process", DT)
+	var again: Node2D = null
+	for node: Node in root.get_tree().get_nodes_in_group(IsletBase.LOOK_GROUP):
+		if node.get_meta(IsletBase.ID_META, &"") == WRIGHT.id and node.is_inside_tree():
+			again = node as Node2D
+	check(again != null and (again.get_node(^"Detail") as Sprite2D).texture != null, "the new landing's ground dressed")
+	check(field.islet_sprites().has(WRIGHT.id), "its field joined again")
+	flow.stop_run()
 	flow.world_parent = null
 	frames.call(&"hold_meta", null)
 	input.leave(0)
 	await commands_applied()
-	check(field.islet_sprites().is_empty(), "the hub left: no islet field")

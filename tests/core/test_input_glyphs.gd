@@ -162,3 +162,24 @@ func test_a_bot_and_an_empty_slot_have_a_kind() -> void:
 	check_equal(manager.glyph_kind(1), GlyphsScript.Kind.GAMEPAD, "a bot draws as a plain pad")
 	check_equal(manager.glyph_kind(3), GlyphsScript.Kind.KEYBOARD, "an empty slot reads as the keyboard")
 	check_equal(manager.glyph_kind(9), GlyphsScript.Kind.KEYBOARD, "an invalid index does not crash")
+
+
+## The sticks and the moving d-pad (the owner, 2026-12-16: controller-friendly menus): every family
+## has a glyph for each, a stick drawn as a stick with its side's letter, the moving d-pad as the
+## whole d-pad on a pad and the move keys on the keyboard, and the right stick as the mouse there.
+func test_the_sticks_and_the_moving_dpad_have_a_glyph_for_every_family() -> void:
+	var hints: Array[StringName] = [GlyphsScript.LEFT_STICK, GlyphsScript.RIGHT_STICK, GlyphsScript.DPAD_MOVE]
+	for kind in FAMILIES:
+		for action in hints:
+			var glyph: Dictionary = GlyphsScript.glyph(kind, action)
+			check(glyph != GlyphsScript.NO_GLYPH, "kind %d has a glyph for %s" % [kind, action])
+			check(String(glyph["label"]) != "", "kind %d, %s has a label" % [kind, action])
+	for kind: int in [GlyphsScript.Kind.XBOX, GlyphsScript.Kind.PLAYSTATION, GlyphsScript.Kind.SWITCH, GlyphsScript.Kind.GAMEPAD]:
+		check_equal(GlyphsScript.glyph(kind, GlyphsScript.LEFT_STICK), {"shape": GlyphsScript.Shape.STICK, "label": "L", "color": GlyphsScript.PLAIN}, "kind %d: the left stick" % kind)
+		check_equal(GlyphsScript.glyph(kind, GlyphsScript.RIGHT_STICK), {"shape": GlyphsScript.Shape.STICK, "label": "R", "color": GlyphsScript.PLAIN}, "kind %d: the right stick" % kind)
+		check_equal(GlyphsScript.glyph(kind, GlyphsScript.DPAD_MOVE), GlyphsScript.glyph(kind, GlyphsScript.DPAD), "kind %d: the moving d-pad is the whole d-pad" % kind)
+	for kind: int in [GlyphsScript.Kind.KEYBOARD, GlyphsScript.Kind.KEYBOARD_MOUSE]:
+		check_equal(GlyphsScript.glyph(kind, GlyphsScript.LEFT_STICK)["label"], "WASD", "kind %d: the left stick is the move keys" % kind)
+		check_equal(GlyphsScript.glyph(kind, GlyphsScript.DPAD_MOVE)["label"], "WASD", "kind %d: and so is the moving d-pad" % kind)
+		check(GlyphsScript.glyph(kind, GlyphsScript.DPAD_MOVE)["label"] != GlyphsScript.glyph(kind, GlyphsScript.DPAD)["label"], "kind %d: not the quick slots' 1-4" % kind)
+		check_equal(GlyphsScript.glyph(kind, GlyphsScript.RIGHT_STICK), {"shape": GlyphsScript.Shape.MOUSE, "label": "aim", "color": GlyphsScript.PLAIN}, "kind %d: the right stick is the mouse" % kind)

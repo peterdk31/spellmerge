@@ -620,7 +620,8 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> 
 		_rolls[seat] += 1
 		_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat])
 		if pile > 0:
-			offer.add(MetaRules.PILE_KIND, MetaRules.PILE_KIND, pile)
+			# Always offered, in a slot of its own roll among the power choices (MP5d).
+			offer.insert(shrines.pile_slot(_sim(), seat, offer.size()), MetaRules.PILE_KIND, MetaRules.PILE_KIND, pile)
 		if offer.size() == 0:
 			continue
 		if first != &"" and offer.kinds.has(ItemKinds.SIGIL):
@@ -727,7 +728,7 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	var cards: RewardCards = _cards()
 	var odds: ChestOdds = _chest_odds(cards, ChestOdds.REROLL_TIER_PURPOSE, row.room)
 	odds.relic_lean = _ward_lean(1 << player)
-	# A shrine's pile of Runedust (MP5c) is no roll: it stays, after the choices rolled anew.
+	# A shrine's pile of Runedust (MP5c) is no roll: it stays, in its slot among the choices rolled anew.
 	var pile: int = row.pile_choice()
 	RewardRoll.fill(fresh, table, row.size() - (1 if pile >= 0 else 0), _sim(), player, _rerolls[player], cards, REROLL_PURPOSE, REROLL_CARD_PURPOSE, [], odds, row.first_kind)
 	_rerolls[player] += 1
@@ -738,7 +739,7 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	# here would shift the seat's next chest's staffs.
 	_staff_rerolls[player] = StaffLines.roll_into(fresh, 0, registry, _sim(), StaffLines.REROLL_PURPOSE, player, _staff_rerolls[player])
 	if pile >= 0:
-		fresh.add(MetaRules.PILE_KIND, MetaRules.PILE_KIND, row.counts[pile])
+		fresh.insert(pile, MetaRules.PILE_KIND, MetaRules.PILE_KIND, row.counts[pile])
 	row.kinds = fresh.kinds
 	row.ids = fresh.ids
 	row.counts = fresh.counts

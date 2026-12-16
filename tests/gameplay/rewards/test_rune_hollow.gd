@@ -93,6 +93,22 @@ func _numbers(seat: int) -> Array[int]:
 	return out
 
 
+## The pile in a row of [kind, count] choices ([] for none), and its index (-1: none).
+func _pile_in(row: Array) -> Array:
+	for choice: Array in row:
+		if choice[0] == PILE:
+			return choice
+	return []
+
+
+func _pile_index(seat: int) -> int:
+	var row: Array = _offers(seat)[0]
+	for at in row.size():
+		if row[at][0] == PILE:
+			return at
+	return -1
+
+
 func _pick(seat: int, offer: int, choice: int) -> void:
 	_world.bus.reward_pick_requested.emit(seat, offer, choice)
 	_tick()
@@ -108,13 +124,15 @@ func test_a_hollow_gives_each_seat_two_power_rewards_and_a_pile_at_one_shrine() 
 			continue
 		var row: Array = offers[0]
 		check_equal(row.size(), 3, "seat %d: two power rewards and a pile" % seat)
-		check_equal(row[2], [PILE, 20], "seat %d: the pile, 20 for each of two players (two piles' worth shared)" % seat)
-		for choice in 2:
-			check(row[choice][0] != PILE and [ItemKinds.CARD, ItemKinds.RELIC, ItemKinds.STAFF, ItemKinds.SIGIL].has(row[choice][0]), "seat %d: choice %d is power (%s)" % [seat, choice, row[choice][0]])
+		check_equal(_pile_in(row), [PILE, 20], "seat %d: the pile, 20 for each of two players (two piles' worth shared)" % seat)
+		for choice in 3:
+			if row[choice][0] == PILE:
+				continue
+			check([ItemKinds.CARD, ItemKinds.RELIC, ItemKinds.STAFF, ItemKinds.SIGIL].has(row[choice][0]), "seat %d: choice %d is power (%s)" % [seat, choice, row[choice][0]])
 	check_equal(_shrines, [[3, SHRINE_AT, 0b11, true]], "one shrine, where the reward spots meet, both seats' picks waiting at it")
 	check(_chests.is_empty(), "no chest is said: its look is the shrine's")
 	check_equal(_rewards.rewards_left()[3], 1, "the room holds rewards to take")
-	var view: Dictionary = (_rewards.waiting_of(0)[0]["choices"] as Array)[2]
+	var view: Dictionary = (_rewards.waiting_of(0)[0]["choices"] as Array)[_pile_index(0)]
 	check_equal(view["name"], "20 Runedust", "the pile's name")
 	check(String(view["description"]) != "", "the pile says what it is")
 
@@ -122,7 +140,7 @@ func test_a_hollow_gives_each_seat_two_power_rewards_and_a_pile_at_one_shrine() 
 func test_the_pile_grows_deeper_and_with_fewer_players() -> void:
 	_party(1)
 	_hollow(3, 1)
-	check_equal(_offers(0)[0][2], [PILE, 60], "alone a biome deeper: 20 grown to 30, then × 2")
+	check_equal(_pile_in(_offers(0)[0]), [PILE, 60], "alone a biome deeper: 20 grown to 30, then × 2")
 	var rules := MetaRules.new()
 	check_equal(RuneShrines.pile_for(rules, 30, 0, 4), 15, "four players: half each")
 	check_equal(RuneShrines.pile_for(rules, 20, 7500, 3), 23, "the pacts' scale, then the party's, each floored")
@@ -131,16 +149,16 @@ func test_the_pile_grows_deeper_and_with_fewer_players() -> void:
 func test_taking_the_pile_is_the_save_s_and_grows_the_seat_s_streak() -> void:
 	_party(2)
 	_hollow(3)
-	_pick(0, _numbers(0)[0], 2)
+	_pick(0, _numbers(0)[0], _pile_index(0))
 	check_equal(_taken, [[0, 20]], "the pile taken is told (Progression makes it the save's)")
 	check_equal(_shrines.back(), [3, SHRINE_AT, 0b10, true], "seat 0's pick gone from the shrine; seat 1's still waits")
-	_pick(1, _numbers(1)[0], 0)
+	_pick(1, _numbers(1)[0], 1 if _pile_index(1) == 0 else 0)
 	check_equal(_taken, [[0, 20]], "a power pick takes no dust")
 	check_equal(_shrines.back(), [3, SHRINE_AT, 0, true], "every pick taken: a spent shrine, still standing")
 	check_equal(_rewards.shrines.taken, PackedInt32Array([1, 0, 0, 0]), "only the pile grows a streak")
 	_hollow(5)
-	check_equal(_offers(0)[0][2], [PILE, 25], "seat 0's next pile is 25% bigger")
-	check_equal(_offers(1)[0][2], [PILE, 20], "seat 1's, which took power, is not")
+	check_equal(_pile_in(_offers(0)[0]), [PILE, 25], "seat 0's next pile is 25% bigger")
+	check_equal(_pile_in(_offers(1)[0]), [PILE, 20], "seat 1's, which took power, is not")
 
 
 func test_a_waiting_pile_grows_as_another_is_taken_and_the_streak_stops_at_double() -> void:
@@ -151,8 +169,8 @@ func test_a_waiting_pile_grows_as_another_is_taken_and_the_streak_stops_at_doubl
 	var amounts: Array = []
 	for i in 6:
 		var number: int = _numbers(0)[0]
-		amounts.append(_offers(0)[0][2][1])
-		_pick(0, number, 2)
+		amounts.append(_pile_in(_offers(0)[0])[1])
+		_pick(0, number, _pile_index(0))
 	check_equal(amounts, [40, 50, 60, 70, 80, 80], "each pile taken makes the next 25% bigger, even one rolled before; at most × 2")
 	check_equal(_taken.size(), 6, "each told")
 
@@ -167,8 +185,10 @@ func test_a_reroll_rolls_the_power_again_and_keeps_the_pile() -> void:
 	var after: Array = _offers(0)[0]
 	check_equal(bodies[0].inventory.count_of(RewardsScript.COIN_BAG, RerollBase.REWARD), 0, "the reroll spent")
 	check_equal(after.size(), 3, "still two power rewards and the pile")
-	check_equal(after[2], before[2], "the pile is no roll: it stays")
-	check(after[0][0] != PILE and after[1][0] != PILE, "the power rolled anew")
+	var slot: int = before.find(_pile_in(before))
+	check_equal(after[slot], before[slot], "the pile is no roll: it stays, in its slot")
+	for choice in 3:
+		check(choice == slot or after[choice][0] != PILE, "the power rolled anew")
 
 
 func test_a_dev_run_offers_only_power() -> void:
@@ -193,7 +213,7 @@ func test_its_world_going_leaves_the_picks_waiting() -> void:
 	check_equal(_rewards.shrines.rooms.size(), 0, "no shrine stands")
 	var waiting: Array[Dictionary] = _rewards.waiting_of(0)
 	check(waiting.size() == 1 and not bool(waiting[0]["lying"]), "the pick waits on the corner panel, lying nowhere (rule 4)")
-	_pick(0, _numbers(0)[0], 2)
+	_pick(0, _numbers(0)[0], _pile_index(0))
 	check_equal(_taken, [[0, 40]], "and is taken from there")
 
 
@@ -220,15 +240,18 @@ func test_the_shrines_and_streaks_go_through_a_snapshot() -> void:
 	var areas: Dictionary = {"Rewards": _rewards, "Actors": _world.table}
 	_hollow(3)
 	var snapshot: Snapshot = Snapshot.take(areas)
-	_pick(0, _numbers(0)[0], 2)
+	_pick(0, _numbers(0)[0], _pile_index(0))
 	check_equal(_rewards.shrines.taken[0], 1, "a pile taken")
+	_hollow(4)
+	check_equal(_rewards.shrines.slot_rolls[0], 2, "a second slot rolled")
 	var problems: PackedStringArray = snapshot.restore(areas)
 	check(problems.is_empty(), "restored: %s" % [problems])
 	_shrines.clear()
 	_rewards.rebuild_derived()
 	check_equal(_rewards.shrines.taken[0], 0, "the streak is state")
+	check_equal(_rewards.shrines.slot_rolls[0], 1, "the pile slots' count is state (MP5d)")
 	check(_shrines.has([3, SHRINE_AT, 0b1, true]), "the shrine is said again, its pick waiting")
-	_pick(0, _numbers(0)[0], 2)
+	_pick(0, _numbers(0)[0], _pile_index(0))
 	check_equal(_taken.back(), [0, 40], "the pick again, the same pile")
 
 
@@ -280,3 +303,36 @@ func test_a_pocket_closed_takes_its_shrine_and_keeps_the_pick() -> void:
 	check_equal(_shrines.back(), [3, Vector2.ZERO, 0, false], "the shrine goes")
 	var waiting: Array[Dictionary] = _rewards.waiting_of(0)
 	check(waiting.size() == 1 and not bool(waiting[0]["lying"]), "the pick waits")
+
+
+## MP5d (the owner, 2026-12-16: "I think this should inheritly just be random"): the pile is always
+## offered, in a slot rolled with the run's chance for each seat (counted), every slot coming up; the
+## same seed rolls the same slots.
+func test_the_pile_takes_a_rolled_slot_among_the_choices() -> void:
+	_party(2)
+	var slots: Array[int] = []
+	for room in range(3, 15):
+		_hollow(room)
+	for seat in 2:
+		for offer: Dictionary in _rewards.waiting_of(seat):
+			var choices: Array = offer["choices"]
+			var at: int = -1
+			for i in choices.size():
+				if choices[i]["kind"] == PILE:
+					check_equal(at, -1, "one pile an offer")
+					at = i
+			check(at >= 0, "the pile is always offered")
+			slots.append(at)
+	for slot in 3:
+		check(slots.has(slot), "slot %d comes up (%s)" % [slot, slots])
+	check_equal(_rewards.shrines.slot_rolls, PackedInt32Array([12, 12, 0, 0]), "a roll a seat's offer, counted")
+	var first := RuneShrines.new()
+	var again := RuneShrines.new()
+	var sim_a: Sim = Sim.seeded(5)
+	var sim_b: Sim = Sim.seeded(5)
+	var rolled_a: Array[int] = []
+	var rolled_b: Array[int] = []
+	for i in 8:
+		rolled_a.append(first.pile_slot(sim_a, 1, 2))
+		rolled_b.append(again.pile_slot(sim_b, 1, 2))
+	check_equal(rolled_a, rolled_b, "the same seed, the same slots")

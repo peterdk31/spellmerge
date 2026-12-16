@@ -80,6 +80,15 @@ func add(kind: StringName, id: StringName, count: int) -> void:
 	stacks.append(null)
 
 
+## Add a choice at index `at` (clamped to its choices: at the end past them).
+func insert(at: int, kind: StringName, id: StringName, count: int) -> void:
+	at = clampi(at, 0, kinds.size())
+	kinds.insert(at, kind)
+	ids.insert(at, id)
+	counts.insert(at, count)
+	stacks.insert(at, null)
+
+
 ## Choice `choice`'s stack: a rolled staff (RL5b) or a card of a higher level (RL6a, `RewardEntry.level`),
 ## or null for any other choice (given as its kind, id and count).
 func stack_of(choice: int) -> ItemStack:

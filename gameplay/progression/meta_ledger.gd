@@ -43,6 +43,15 @@ func changing(start: RunMeta) -> RunMeta:
 	return meta
 
 
+## The hub's meta is `changed` now (a row's act applied to a copy of `now`, MP6): kept, the change
+## held at the tick's step. Only Progression calls it, in the steps.
+func take(changed: RunMeta) -> void:
+	if changed == null:
+		return
+	meta = changed
+	due = true
+
+
 ## A change of this tick held on `frames` for the next run (Progression's step).
 func hold_if_due(frames: FramesScript) -> void:
 	if not due:

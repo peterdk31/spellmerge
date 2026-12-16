@@ -123,6 +123,11 @@ func wants_accept(player: int) -> bool:
 	return _line >= 0 or (_intro_ready() and _near & (1 << player) != 0)
 
 
+## True while the box shows a line (any seat's): A then reads on, before a place's menu opens.
+func is_talking() -> bool:
+	return _line >= 0
+
+
 ## Seat `player` pressed A, the box's (`wants_accept`): the next line, or the intro again.
 func press(player: int) -> void:
 	if not wants_accept(player):

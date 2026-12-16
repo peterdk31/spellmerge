@@ -250,3 +250,92 @@ func test_every_deed_of_the_content_asks_facts_the_run_counts() -> void:
 	check(broom != null and broom.shown_name() == "Down the Old Broom", "Down the Old Broom is one")
 	var bad := _deed(&"bad", [_condition(&"distinct_hats", &"", 1, -1), _condition(RunFacts.ROOMS, &"crypt", 1, -1)])
 	check_equal(RunFacts.problems_of(bad).size(), 2, "a fact that is not one and an id on a fact not counted by id are named")
+
+
+# --- The hub's places (MP6) --------------------------------------------------------------------
+
+## The hub's meta with `runedust` and Full Purse built to `rank`, the ledger's from now; the game's
+## registry (content/meta: the Runekeeper's boons) finds the rows.
+func _hub(runedust: int, rank: int = 0) -> void:
+	_progression.registry = root.get_node("Registry") as RegistryScript
+	var meta := RunMeta.new()
+	meta.set_runedust(runedust)
+	if rank > 0:
+		meta.set_rank(&"full_purse", rank)
+	_progression.ledger.take(meta)
+	_progression.ledger.due = false
+
+
+## Seat `seat` buys `row` at the Runekeeper (the one place command, applied as at its tick's start).
+func _buy(seat: int, row: StringName) -> void:
+	_bus.apply_command(&"place_act_requested", [seat, &"runekeeper", row, 0])
+
+
+func test_a_boon_is_bought_with_the_hub_s_runedust_and_told_for_the_save() -> void:
+	var built: Array = []
+	var done: Array = []
+	_bus.meta_built.connect(func(id: StringName, rank: int) -> void: built.append([id, rank]))
+	_bus.place_act_done.connect(func(seat: int, place: StringName, row: StringName, why: String) -> void: done.append([seat, place, row, why]))
+	var frames := own(FramesScript.new()) as FramesScript
+	_progression.frames = frames
+	_hub(25)
+	_buy(1, &"full_purse")
+	check_equal(built, [[&"full_purse", 1]], "built to rank 1 (meta_built)")
+	check_equal(_paid, [[&"runedust", -10]], "its cost paid, a change (currency_changed)")
+	check_equal(done, [[1, &"runekeeper", &"full_purse", ""]], "the seat told it was done")
+	check_equal([_progression.hub_meta().rank_of(&"full_purse"), _progression.hub_meta().runedust], [1, 15], "the hub's meta has it")
+	_progression.step(1.0 / 60.0)
+	check_equal(frames.next_run_meta().rank_of(&"full_purse"), 1, "held at the step for the next circle run")
+
+
+func test_a_purchase_is_refused_when_short_and_nothing_changes() -> void:
+	var done: Array = []
+	_bus.place_act_done.connect(func(_seat: int, _place: StringName, _row: StringName, why: String) -> void: done.append(why))
+	_bus.meta_built.connect(func(_id: StringName, _rank: int) -> void: done.append("built"))
+	_hub(9)
+	_buy(0, &"full_purse")
+	check_equal(done, ["Not enough Runedust"], "refused, and why")
+	check(_paid.is_empty(), "nothing paid")
+	check_equal([_progression.hub_meta().rank_of(&"full_purse"), _progression.hub_meta().runedust], [0, 9], "the hub's meta as it was")
+	check(not _progression.ledger.due, "no change to hold")
+	_buy(0, &"no_such_boon")
+	check_equal(done.back(), "Nothing to do here", "a row the place has not: refused")
+
+
+func test_two_seats_buying_the_last_rank_in_one_tick_the_lower_seat_s_first() -> void:
+	var done: Array = []
+	_bus.place_act_done.connect(func(seat: int, _place: StringName, _row: StringName, why: String) -> void: done.append([seat, why]))
+	_hub(100, 2)
+	# The frames service applies a tick's commands seat by seat.
+	_buy(0, &"full_purse")
+	_buy(2, &"full_purse")
+	check_equal(done, [[0, ""], [2, "Fully built"]], "seat 0's buys the last rank; seat 2's is refused")
+	check_equal(_paid, [[&"runedust", -30]], "paid once")
+	check_equal(_progression.hub_meta().runedust, 70, "70 left")
+
+
+func test_nothing_is_bought_in_a_run_of_rooms() -> void:
+	var done: Array = []
+	_bus.place_act_done.connect(func(_seat: int, _place: StringName, _row: StringName, why: String) -> void: done.append(why))
+	_hub(100)
+	_bus.run_begun.emit(&"crypt", 1)
+	_buy(0, &"full_purse")
+	check_equal(done, ["Only in the hub"], "refused in a run")
+	check(_paid.is_empty(), "nothing paid")
+
+
+func test_the_hub_s_meta_is_told_to_the_view_at_the_start_after_a_change_and_a_restore() -> void:
+	var told: Array = []
+	_bus.hub_meta_told.connect(func(meta: RunMeta) -> void: told.append(meta.runedust))
+	_progression.begin_run()
+	_hub(40)
+	_progression.step(1.0 / 60.0)
+	check_equal(told, [40], "told at the run's first step")
+	_progression.step(1.0 / 60.0)
+	check_equal(told, [40], "not again while unchanged")
+	_buy(0, &"full_purse")
+	_progression.step(1.0 / 60.0)
+	check_equal(told, [40, 30], "told again after a change")
+	_progression.rebuild_derived()
+	_progression.step(1.0 / 60.0)
+	check_equal(told, [40, 30, 30], "and after a restore")

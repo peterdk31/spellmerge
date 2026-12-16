@@ -177,6 +177,7 @@ const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
 const GroundItemsScript := preload("res://gameplay/feel/ground_items.gd")
 const CoinsScript := preload("res://gameplay/feel/coins.gd")
+const HealDropsScript := preload("res://gameplay/feel/heal_drops.gd")
 const DustPilesScript := preload("res://gameplay/feel/dust_piles.gd")
 const RuneShrinesScript := preload("res://gameplay/feel/rune_shrines.gd")
 const SpecialRoomLooksScript := preload("res://gameplay/feel/special_room_looks.gd")
@@ -724,6 +725,8 @@ var _gate_world_marks: GateWorldMarksScript = null
 var _ground_items: GroundItemsScript = null
 ## The coins on the floor (`coins.gd`, connected biomes CB10).
 var _coins: CoinsScript = null
+## The foes' healing drops on the floor (`heal_drops.gd`, meta progression MP6).
+var _heal_drops: HealDropsScript = null
 ## The piles of Runedust on the floor (`dust_piles.gd`, meta progression MP5b).
 var _dust_piles: DustPilesScript = null
 ## The Rune Hollows' shrines (`rune_shrines.gd`, meta progression MP5c).
@@ -1305,6 +1308,10 @@ func _ready() -> void:
 	_coins.name = "Coins"
 	add_child(_coins)
 	_coins.bind(events)
+	_heal_drops = HealDropsScript.new()
+	_heal_drops.name = "HealDrops"
+	add_child(_heal_drops)
+	_heal_drops.bind(events)
 	_dust_piles = DustPilesScript.new()
 	_dust_piles.name = "DustPiles"
 	add_child(_dust_piles)
@@ -1890,6 +1897,11 @@ func reward_items() -> RewardItemsScript:
 
 func coins() -> CoinsScript:
 	return _coins
+
+
+## The foes' healing drops' look (for tests).
+func heal_drops() -> HealDropsScript:
+	return _heal_drops
 
 
 ## The piles of Runedust on the floor's look (for tests).

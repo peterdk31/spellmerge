@@ -33,6 +33,13 @@ extends Resource
 ## under `content/story/`, checked by the story validator, `StoryValidator.check_guide`); null for a
 ## prop that never talks. Words only: the HUD's speech box shows them, nothing in the game reads them.
 @export var lines: GuideLines = null
+## The hub place it keeps (meta progression MP6, docs/milestones/meta-progression.md, "The hub's
+## places": `runekeeper`, and later a folk's place), its place zone `place_reach` round its feet: a
+## seat's wizard standing within it may open that place's menu (A there; the HUD's, per seat). Empty:
+## it keeps none. Read by the hub's rules (Flow's `HubRules`, `place_near_changed`); the menu's rows are
+## the place's own (`PlaceRow`), never the prop's.
+@export var place: StringName = &""
+@export_range(8.0, 256.0, 1.0) var place_reach: float = 40.0
 ## Where standing on it counts (props W8c), a box `area_size` across round `area_offset` from its
 ## feet, apart from the ground that blocks (`footprint_*`): the stone's slab is stood on. It is also
 ## where a body walking into it touches it (a `touched` trigger, boss plan OB5: a dust heap), so a

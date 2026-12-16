@@ -22,6 +22,12 @@ extends RefCounted
 ##   card falling to the next lower; then its card among that tier's by the build lean (CARD_PURPOSE,
 ##   `LootLean`, `loot_lean`), the floor on complexity rising with the fights begun before the room's.
 ##
+## - **A foe's coins and healing drop, by the run stats** (meta progression MP6, the Runekeeper's boons):
+##   the coins it drops times `coin_drop_scale` (`coins`: the whole part, and one more by the
+##   fraction's chance, COIN_MORE_PURPOSE; a scale of 1 rolls nothing), and a healing drop by the
+##   `heal_drop` chance (`heals`, HEAL_PURPOSE; a chance of 0 rolls nothing), each keyed by the foe and
+##   counted on its own, so the game as it was before a boon rolls exactly as before.
+##
 ## It reads no node: the run's chance, the cards, their tiers and what the party holds are handed in.
 
 ## The run's chance's purposes: whether a death drops one more card, a card's tier, which card. Each
@@ -29,6 +35,10 @@ extends RefCounted
 const DROP_PURPOSE: StringName = &"loot_drop"
 const TIER_PURPOSE: StringName = &"loot_tier"
 const CARD_PURPOSE: StringName = &"loot_card"
+## The run's chance's purposes of the boons (MP6): one more coin of a scaled drop's fraction, and
+## whether a foe drops a healing drop.
+const COIN_MORE_PURPOSE: StringName = &"coin_drop_more"
+const HEAL_PURPOSE: StringName = &"heal_drop"
 ## No fight begun in a room (`_due`).
 const NOT_BEGUN: int = -1
 
@@ -46,6 +56,35 @@ var _fights: int = 0
 var _drop_rolls: int = 0
 var _tier_rolls: int = 0
 var _card_rolls: int = 0
+var _coin_more_rolls: int = 0
+var _heal_rolls: int = 0
+
+
+## How many coins a foe keyed `key` drops of the `count` it carried, times `scale`
+## (`coin_drop_scale`): the whole part, and one more by the fraction's chance (one roll of `sim`, only
+## when there is a fraction). Never below 0.
+func coins(count: int, scale: float, key: int, sim: Sim) -> int:
+	if count <= 0 or scale == 1.0:
+		return maxi(count, 0)
+	var exact: float = float(count) * maxf(scale, 0.0)
+	var whole: int = floori(exact)
+	var part: float = exact - float(whole)
+	if part > 0.0:
+		var roll: float = sim.chance(COIN_MORE_PURPOSE, key, _coin_more_rolls)
+		_coin_more_rolls += 1
+		if roll < part:
+			whole += 1
+	return whole
+
+
+## Whether a foe keyed `key` drops a healing drop, by `chance` (`heal_drop`): one roll of `sim`, none
+## for a chance of 0.
+func heals(chance: float, key: int, sim: Sim) -> bool:
+	if chance <= 0.0:
+		return false
+	var roll: float = sim.chance(HEAL_PURPOSE, key, _heal_rolls)
+	_heal_rolls += 1
+	return roll < chance
 
 
 ## Room `room` was filled with `foes` foes that drop (bosses and adds left out), its drops `scale`

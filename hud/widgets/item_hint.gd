@@ -59,6 +59,10 @@ const MERGER: int = 1 << 30
 const TAKE_BUILD: String = "Take"
 const BUILD_PICKED: String = "%s picked"
 const ARMORY: int = MERGER + 1
+## At a hub place (meta progression MP6, the Runekeeper's): A opens the seat's place menu ("Visit
+## Runekeeper"). Shown as item PLACE (past any item's number, apart from the stone's and the stand's).
+const VISIT: String = "Visit"
+const PLACE: int = ARMORY + 1
 ## The item number a note is shown as (it names no item: A does nothing for it; never a real
 ## item's, so no other hint stacks with it).
 const NOTE: int = -2

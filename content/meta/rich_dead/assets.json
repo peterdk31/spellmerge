@@ -1,0 +1,12 @@
+{
+	"assets": [
+		{
+			"path": "content/meta/rich_dead/icon@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by a small script of filled discs and boxes with an automatic one-pixel outline; meta progression MP6, 2026-12-16)",
+			"prompt": "A Bone skull with dark eye holes and teeth, a gold Spark coin at its lower right, for the Runekeeper's boon of more coins from foes. 32x32 art pixels (16x16 world units at 2x detail), lit from the top-left in three shades of each palette material from docs/STYLE.md, a one-pixel #14121f outline, every pixel fully clear or fully opaque."
+		}
+	]
+}

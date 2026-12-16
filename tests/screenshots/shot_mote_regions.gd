@@ -16,8 +16,8 @@ const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const TINTS: Array[Color] = [Color("e0592f"), Color("4fd6dc"), Color("9be05a"), Color("e0c84f")]
 
 ## How far past each room's door the wizards stand. One picture holds a party whose box, with the
-## camera margin, fits the widest zoom (1280 px of world), so the party's box must be wider than
-## 1280 - 96 = 1184 px; 120 px past the doors left them 1072 px apart, and one picture held them.
+## camera margin, fits a picture at SplitCamera.SPLIT_FIT (800 px of world), so the party's box must
+## be wider than 800 - 96 = 704 px; 300 px past the doors leaves them about 1430 px apart.
 const FAR: float = 300.0
 
 

@@ -544,7 +544,11 @@ func test_a_rune_hollow_seals_its_elites_and_clears_to_its_shrine() -> void:
 	if mine.size() == 1:
 		var choices: Array = (mine[0] as Dictionary)["choices"]
 		check_equal(choices.size(), 3, "two power rewards and a pile")
-		check_equal([choices[2]["kind"], choices[2]["count"]], [MetaRules.PILE_KIND, 40], "the pile: 20, × 2 alone")
+		var pile: Array = []
+		for choice: Dictionary in choices:
+			if choice["kind"] == MetaRules.PILE_KIND:
+				pile = [choice["kind"], choice["count"]]
+		check_equal(pile, [MetaRules.PILE_KIND, 40], "the pile (in its rolled slot, MP5d): 20, × 2 alone")
 
 
 ## The owner's answers on #888: a secret room's symbol shows once it is found (its rock broken). Flow

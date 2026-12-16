@@ -268,3 +268,16 @@ func test_a_restore_says_the_piles_again() -> void:
 	_rewards.rebuild_derived()
 	check(_said.has([9, Vector2.ZERO, 0, false]), "one said that no longer lies: said gone")
 	check(copy == _rewards.dust, "the same piles")
+
+
+## MP5d (the owner, 2026-12-16: "they should simply have a bigger box"): every walk-over pickup takes
+## one shared reach (`PickupReach.WALK_OVER`, 18 px), and a wizard 16 px from a pile (past the old 12)
+## takes it.
+func test_every_walk_over_pickup_shares_the_bigger_reach() -> void:
+	check_equal([RewardsScript.COIN_REACH, DustPiles.REACH, PickupRule.WALK_REACH, LockDoors.KEY_REACH], [PickupReach.WALK_OVER, PickupReach.WALK_OVER, PickupReach.WALK_OVER, PickupReach.WALK_OVER], "coins, piles, ground coins and keys share the one reach")
+	check(PickupReach.WALK_OVER >= 18.0, "1.5 times a pile's old 12, 1.8 times a coin's old 10")
+	_world.wizard(0, Vector2(16, 0))
+	_world.frames.tick(Fixture.STEP)
+	_dies(&"old_broom", Vector2.ZERO)
+	_rewards.step(Fixture.STEP)
+	check_equal(_taken, [[0, 15]], "taken from 16 px away")

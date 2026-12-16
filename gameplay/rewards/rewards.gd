@@ -127,8 +127,9 @@ const DRAW_RATE: float = 40.0
 ## The relics bag and the currency bag (the coins', beside the keys) of an Inventory (`ItemKinds.BAGS`).
 const RELIC_BAG: StringName = &"relics"
 const COIN_BAG: StringName = &"currency"
-## How near a wizard's feet must come to a coin to take it, in pixels.
-const COIN_REACH: float = 10.0
+## How near a wizard's feet must come to a coin to take it, in pixels: every walk-over pickup's
+## (`PickupReach`, MP5d).
+const COIN_REACH: float = PickupReach.WALK_OVER
 ## Where an enemy's coins land round where it fell, in order (more than these: on its spot again).
 const COIN_SPREAD: Array[Vector2] = [
 	Vector2(0.0, 0.0), Vector2(6.0, 0.0), Vector2(-6.0, 0.0), Vector2(0.0, 6.0), Vector2(0.0, -6.0),

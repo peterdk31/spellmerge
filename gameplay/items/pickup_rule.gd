@@ -18,10 +18,10 @@ extends RefCounted
 
 ## How far from the feet an item can be taken, in pixels: about a body and a half.
 const REACH: float = 24.0
-## How near the feet a coin must come to be taken by walking over it, in pixels: as near as a
-## floor coin's (gameplay/rewards, `COIN_REACH`). A drop's first ring (Items' DROP_STEPS, 18 px) lies
-## past it; its second (9 px) and one at the feet inside, so its dropper waits (`GroundItem.waits_for`).
-const WALK_REACH: float = 10.0
+## How near the feet a coin must come to be taken by walking over it, in pixels: every walk-over
+## pickup's (`PickupReach`, MP5d), as a floor coin's. A drop lies within it (Items' DROP_STEPS, 18 and
+## 9 px, or at the feet), so its dropper waits till its feet leave it (`GroundItem.waits_for`).
+const WALK_REACH: float = PickupReach.WALK_OVER
 
 
 ## True when an item at `at` is in reach of feet at `feet`.

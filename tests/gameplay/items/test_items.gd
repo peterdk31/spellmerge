@@ -536,7 +536,10 @@ func test_a_dropped_coin_is_walked_over_by_one_player_only() -> void:
 	check_equal(third.inventory.count_of(CURRENCY, CoinBase.ID), 0, "nobody else gains one")
 	check_equal(_items.lying().size(), 1, "only the key is left")
 	check_equal(giver.inventory.count_of(CURRENCY, CoinBase.ID) + taker.inventory.count_of(CURRENCY, CoinBase.ID) + third.inventory.count_of(CURRENCY, CoinBase.ID), 2, "as many coins as there were")
-	# A drop at the feet (as when every way is blocked) waits for its dropper to step off it.
+	# A drop at the feet (as when every way is blocked) waits for its dropper to step off it; the
+	# others stand well away (a walk-over's reach is 18 px since MP5d).
+	Actor.set_local_place_of(taker, Vector2(100, 300))
+	Actor.set_local_place_of(third, Vector2(300, 300))
 	_items.lay(ItemStack.of(ItemKinds.COIN, CoinBase.ID, 1), giver.position)
 	_items._rows.back().waits_for = giver.id
 	_tick()
@@ -588,8 +591,15 @@ func test_a_possessed_foe_that_took_coins_dies_and_drops_them_as_plain_coins() -
 	check_equal(imp.inventory.count_of(CURRENCY, KeyBase.ID), 0, "the key left the body")
 	check_equal(imp.inventory.count_of(CURRENCY, CoinBase.ID), 2, "nothing more left the body")
 	imp.free()
-	Actor.set_local_place_of(body, _items.lying()[0].at)
+	var feet: Vector2 = _items.lying()[0].at
+	# The plain coins within a walk-over's reach (`PickupReach`, 18 px since MP5d: the drop's rings lie
+	# within it, so more than one may be).
+	var near: int = 0
+	for row: GroundItem in _items.lying():
+		if row.stack.kind == ItemKinds.COIN and feet.distance_to(row.at) <= PickupRule.WALK_REACH:
+			near += 1
+	Actor.set_local_place_of(body, feet)
 	_tick()
-	check_equal(body.inventory.count_of(CURRENCY, CoinBase.ID), 1, "a plain coin is walked over into one's own bag")
-	check_equal([rewards.coins_lying().size(), rewards.coins_of(0)], [2, 1], "the shared coins untouched (the stack is the same one)")
+	check(near >= 1 and body.inventory.count_of(CURRENCY, CoinBase.ID) == near, "the plain coins in reach are walked over into one's own bag (%d)" % near)
+	check_equal([rewards.coins_lying().size(), rewards.coins_of(0)], [2, near], "the shared coins untouched (the stack is the same one)")
 	rewards.free()

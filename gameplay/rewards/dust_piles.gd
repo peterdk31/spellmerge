@@ -28,8 +28,9 @@ extends RefCounted
 
 ## The run's chance's purpose for whether a drop of a chance below 1 drops.
 const PURPOSE: StringName = &"dust_drop"
-## How near a standing wizard's feet must come to a pile to take it, in pixels.
-const REACH: float = 12.0
+## How near a standing wizard's feet must come to a pile to take it, in pixels: every walk-over
+## pickup's (`PickupReach`, MP5d).
+const REACH: float = PickupReach.WALK_OVER
 
 ## The piles lying: each one's number, where it lies and how much, by the same index, in the order laid.
 var numbers: PackedInt32Array = PackedInt32Array()

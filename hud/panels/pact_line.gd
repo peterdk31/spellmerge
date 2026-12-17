@@ -5,7 +5,9 @@ extends Control
 ## consent (the owner's answer 12, the door rule). Shown while the stone stands (`start_stone_placed`)
 ## and any pact is on (`pacts_changed`, Progression's: the hub's meta's pacts on, their names the
 ## registry's `PactBase`s), under the stone's top edge, in a glass plate with the pact stone's word in
-## gold; none once the party rises or departs.
+## gold; none once the party rises or departs. Under the pacts, the perks the run takes (MP14, "Perks":
+## "Perks: Dowsing Rod", from `perks_changed`, their names the registry's `PerkBase`s, by group), a line
+## of their own in the same plate; either line alone when the other has none.
 ## Smooth (docs/STYLE.md): it fades in and out over FADE_SECONDS, never pops, on real time, and keeps
 ## its last words while fading out; new words while it shows cross over through a fade out and in. Display only: it reads no input, sends nothing and never touches
 ## the simulation.
@@ -16,8 +18,9 @@ extends Control
 const EventsScript := preload("res://core/events/events.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 
-## The words before the pacts' names.
+## The words before the pacts' names, and before the perks'.
 const LEAD: String = "Pacts:"
+const PERKS_LEAD: String = "Perks:"
 ## How long it takes to fade fully in or out, in seconds.
 const FADE_SECONDS: float = 0.25
 ## Its padding around the words, and how far under the stone's top middle its top stands (layout px).
@@ -29,8 +32,10 @@ const ROLE: UiText.Role = UiText.Role.BODY
 
 ## The registry the pacts' names are read from (anything that answers `get_resource(folder, id)`).
 var _registry: Object = null
-## The words now (empty: no pact on) and the words drawn (kept while it fades out).
+## The pacts' names now (empty: no pact on), the perks' (empty: none set), and the lines drawn (kept
+## while it fades out: `_lines_now`'s, each a lead and its names joined by a tab, a line a row).
 var _names: String = ""
+var _perks: String = ""
 var _drawn: String = ""
 ## Whether the stone stands and where (room pixels: the top middle of its area).
 var _stands: bool = false
@@ -52,14 +57,26 @@ func bind(events: EventsScript, registry: Object = null) -> void:
 	_registry = registry if registry != null else get_node_or_null(^"/root/Registry")
 	if events != null:
 		ViewLater.hear(events.pacts_changed, _on_pacts_changed)
+		ViewLater.hear(events.perks_changed, _on_perks_changed)
 		ViewLater.hear(events.start_stone_placed, _on_start_stone_placed)
 		ViewLater.hear(events.party_rising, _on_party_rising)
 		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
 
 
-## The words it says now ("" with no pact on; for tests): the lead and the names.
+## The words it says now ("" with no pact on and no perk set; for tests): each line's lead and names,
+## a line a row ("Pacts: Thin Veil\nPerks: Dowsing Rod").
 func words() -> String:
-	return "%s %s" % [LEAD, _names] if _names != "" else ""
+	return _lines_now().replace("\t", " ")
+
+
+## The lines now: each a lead and its names joined by a tab, a line a row; "" for none.
+func _lines_now() -> String:
+	var lines := PackedStringArray()
+	if _names != "":
+		lines.append("%s\t%s" % [LEAD, _names])
+	if _perks != "":
+		lines.append("%s\t%s" % [PERKS_LEAD, _perks])
+	return "\n".join(lines)
 
 
 ## How far it is faded in, 0 to 1 (for tests).
@@ -67,9 +84,10 @@ func shown() -> float:
 	return _shown
 
 
-## True while it is wanted: a pact on, the stone standing, the party not rising or departing.
+## True while it is wanted: a pact on or a perk set, the stone standing, the party not rising or
+## departing.
 func wants() -> bool:
-	return _names != "" and _stands and not _rising and not _departing
+	return (_names != "" or _perks != "") and _stands and not _rising and not _departing
 
 
 ## The pacts' names, in their stone's order, joined ("Thin Veil, Lean Purse"); an id the registry has
@@ -91,15 +109,38 @@ static func names_of(ids: Array[StringName], registry: Object) -> String:
 	return ", ".join(out)
 
 
+## The perks' names, by their group's id, then their satchel's order, joined ("Pocket Key, Dowsing
+## Rod"); an id the registry has no perk of is said in words, last.
+static func perk_names_of(ids: Array[StringName], registry: Object) -> String:
+	var perks: Array[PerkBase] = []
+	var unknown: PackedStringArray = PackedStringArray()
+	for id: StringName in ids:
+		var perk: PerkBase = registry.call(&"get_resource", PerkBase.FOLDER, id) as PerkBase if registry != null else null
+		if perk != null:
+			perks.append(perk)
+		else:
+			unknown.append(String(id).capitalize())
+	perks.sort_custom(func(a: PerkBase, b: PerkBase) -> bool:
+		if a.group != b.group:
+			return String(a.group) < String(b.group)
+		return a.order < b.order if a.order != b.order else String(a.id) < String(b.id))
+	var out: PackedStringArray = PackedStringArray()
+	for perk: PerkBase in perks:
+		out.append(perk.shown_name())
+	out.append_array(unknown)
+	return ", ".join(out)
+
+
 ## A frame: `to_screen` turns room pixels into this layer's (the camera now). While the screen is
 ## split (`views`) it stands where the first view showing the stone shows it (`layer`: the screen's
 ## pixels into this layer's), hidden while none does. Real time for the fade.
 func step(delta: float, to_screen: Transform2D, views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY) -> void:
 	var fade: float = delta / FADE_SECONDS if FADE_SECONDS > 0.0 else 1.0
 	# New words while old ones show: the old fade out first, then the new fade in (never a jump).
-	var swapping: bool = wants() and _drawn != _names and _drawn != ""
-	if wants() and _drawn != _names and (_drawn == "" or _shown <= 0.0):
-		_drawn = _names
+	var now: String = _lines_now()
+	var swapping: bool = wants() and _drawn != now and _drawn != ""
+	if wants() and _drawn != now and (_drawn == "" or _shown <= 0.0):
+		_drawn = now
 		_fit()
 		swapping = false
 	_shown = clampf(_shown + (fade if wants() and not swapping else -fade), 0.0, 1.0)
@@ -117,13 +158,18 @@ func step(delta: float, to_screen: Transform2D, views: ScreenViews = null, layer
 	position = Vector2(roundf(place.x - size.x * 0.5), roundf(place.y + DROP))
 
 
-## Its size for the words drawn.
+## Its size for the lines drawn: the widest line, a font's height a line.
 func _fit() -> void:
 	var font: Font = UiText.font()
 	var text_size: int = UiText.size_of(ROLE)
-	var lead: float = font.get_string_size(LEAD, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
-	var names: float = font.get_string_size(_drawn, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
-	size = Vector2(ceilf(lead + GAP + names + PAD.x * 2.0), ceilf(font.get_height(text_size) + PAD.y * 2.0))
+	var lines: PackedStringArray = _drawn.split("\n", false)
+	var widest: float = 0.0
+	for line: String in lines:
+		var parts: PackedStringArray = line.split("\t")
+		var lead: float = font.get_string_size(parts[0], HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+		var names: float = font.get_string_size(parts[1] if parts.size() > 1 else "", HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+		widest = maxf(widest, lead + GAP + names)
+	size = Vector2(ceilf(widest + PAD.x * 2.0), ceilf(font.get_height(text_size) * maxi(lines.size(), 1) + PAD.y * 2.0))
 	queue_redraw()
 
 
@@ -139,13 +185,22 @@ func _draw() -> void:
 	var font: Font = UiText.font()
 	var text_size: int = UiText.size_of(ROLE)
 	var base := Vector2(PAD.x, PAD.y + font.get_ascent(text_size)).round()
-	draw_string(font, base, LEAD, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, HudArt.GOLD)
-	var lead: float = font.get_string_size(LEAD, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
-	draw_string(font, base + Vector2(roundf(lead + GAP), 0.0), _drawn, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, HudArt.TEXT)
+	var height: float = roundf(font.get_height(text_size))
+	for line: String in _drawn.split("\n", false):
+		var parts: PackedStringArray = line.split("\t")
+		draw_string(font, base, parts[0], HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, HudArt.GOLD)
+		var lead: float = font.get_string_size(parts[0], HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+		if parts.size() > 1:
+			draw_string(font, base + Vector2(roundf(lead + GAP), 0.0), parts[1], HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, HudArt.TEXT)
+		base.y += height
 
 
 func _on_pacts_changed(pacts: Array[StringName]) -> void:
 	_names = names_of(pacts, _registry)
+
+
+func _on_perks_changed(perks: Array[StringName]) -> void:
+	_perks = perk_names_of(perks, _registry)
 
 
 func _on_start_stone_placed(standing: bool, at: Vector2) -> void:

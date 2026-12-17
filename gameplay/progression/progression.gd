@@ -69,6 +69,13 @@ extends Node
 ## player's consent. A landing's meta is the save's, which keeps no pact on, so each landing starts
 ## with none.
 ##
+## **Perks** (MP14; "Perks: unlocks in groups"): a perk is a row of the perk satchel (`PerkRow`, made by
+## `PerkSatchel` from content/perks), so buying one and setting it or taking it off are the one place
+## command like any other act (a perk bought is built at rank 1, told `meta_built`, and set; the perks
+## set are the hub's meta's `RunMeta.PERKS_ON`, one a group, the last change winning, two seats in one
+## tick in seat order). The perks set are told to the view (`perks_changed`, their ids) as the pacts are.
+## A landing's meta is the save's, which keeps no perk set, so each landing starts with none.
+##
 ## Areas never call each other: Progression knows the run by these events only, and nobody calls it.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -78,8 +85,9 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## Not state: the services, and the deeds the content has (`deeds`, by id; read from the registry once).
 ## `_meta_told`: whether the hub's meta was told to the view since the run's start or a restore;
-## `_pacts_told`: the pacts on told with it last (`pacts_changed`).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors", &"deeds", &"_meta_told", &"_pacts_told"]
+## `_pacts_told`: the pacts on told with it last (`pacts_changed`); `_perks_told`: the perks set told
+## with it last (`perks_changed`).
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors", &"deeds", &"_meta_told", &"_pacts_told", &"_perks_told"]
 ## Kept through a run's start (core/sim/sim_fresh.gd): the dev mark since the hub's landing, which the
 ## run from the circle takes; a run's start event (`STARTS`) ends it.
 const RUN_KEEPS: Array[StringName] = [&"dev_landing", &"picks"]
@@ -113,6 +121,8 @@ var picks: Array[StringName] = [&"", &"", &"", &""]
 var _meta_told: bool = false
 ## The pacts on as last told to the view (`pacts_changed`).
 var _pacts_told: Array[StringName] = []
+## The perks set as last told to the view (`perks_changed`).
+var _perks_told: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -199,8 +209,8 @@ func hub_meta() -> RunMeta:
 	return now if now != null else RunMeta.new()
 
 
-## The hub's meta told to the view (`hub_meta_told`), and its pacts on (`pacts_changed`) when they
-## changed or were not told since the run's start or a restore.
+## The hub's meta told to the view (`hub_meta_told`), and its pacts on (`pacts_changed`) and perks set
+## (`perks_changed`) each when they changed or were not told since the run's start or a restore.
 func _tell_meta() -> void:
 	var told: bool = _meta_told
 	_meta_told = true
@@ -212,6 +222,10 @@ func _tell_meta() -> void:
 	if not told or on != _pacts_told:
 		_pacts_told = on
 		events.pacts_changed.emit(on.duplicate())
+	var perks: Array[StringName] = meta.ids(RunMeta.PERKS_ON)
+	if not told or perks != _perks_told:
+		_perks_told = perks
+		events.perks_changed.emit(perks.duplicate())
 
 
 ## Seat `player` acts on row `row` of the hub place `place` with `arg` (the one place command): applied

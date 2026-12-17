@@ -212,6 +212,11 @@ signal hub_meta_told(meta: RunMeta)
 ## at the pact stone) and again after a restore. In the tick's steps. For the view only. Heard by hud
 ## (the circle's line: "Pacts: Thin Veil, Lean Purse", over the hub's teleporter stone).
 signal pacts_changed(pacts: Array[StringName])
+## Sender: progression (meta progression MP14, "Perks"). The perks set in the hub's meta now (`perks`:
+## their ids, sorted, one a group at most; empty: none), told at a run's first step, after a change of
+## them (a perk bought, set or taken off at the perk satchel) and again after a restore. In the tick's
+## steps. For the view only. Heard by hud (the circle's line, under the pacts: "Perks: Dowsing Rod").
+signal perks_changed(perks: Array[StringName])
 ## Sender: flow (meta progression MP6). Seat `player`'s wizard stands within the place zone of a prop
 ## that keeps the hub place `place` (`PropBase.place`, within `place_reach` of its feet; `&""`: of
 ## none), `at` the top middle of its hurt box in world pixels (where the hint sits). Sent when it

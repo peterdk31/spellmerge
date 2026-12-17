@@ -35,6 +35,7 @@ fill = &"puzzle"
 ends = &"solved"
 rewards = &"puzzle"
 puzzle = SubResource("Resource_puzzle")
+shown_by = &"special_reveal"
 light = &"ice"
 light_tint = 0.2
 air_motes = SubResource("Resource_air")

@@ -105,7 +105,8 @@ extends CanvasLayer
 ##   circle" line was a developer's text).
 ## - The circle's line (meta progression MP13, "Pacts"): while any pact is on (`pacts_changed`) and
 ##   the stone stands, "Pacts: Thin Veil, Lean Purse" in a glass plate under the stone's top edge
-##   (`pact_line.gd`, node Root/PactLine, made here), fading in and out: stepping in is consent.
+##   (`pact_line.gd`, node Root/PactLine, made here), fading in and out: stepping in is consent. Under
+##   it the perks set (MP14, `perks_changed`): "Perks: Dowsing Rod", a line of their own.
 ## - The boss's invitation (open-world OW12, decision 17): a seat offered to join a boss fight its
 ##   gate opened without it (`boss_join_offered`) is shown "<glyph> to join the boss" in its own view,
 ##   a bar draining to the seal under it (`boss_join_prompts.gd`, node Root/BossJoinPrompts, made

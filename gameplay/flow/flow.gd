@@ -243,7 +243,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -421,6 +421,9 @@ var party_map: PartyMap = PartyMap.new()
 ## `RunProps`, from the run area's `run_prop_placed`), each as its room is first entered.
 var run_props: RunProps = RunProps.new()
 var _biome_reveal: int = 0
+## The room kinds the party's map shows from a biome's start (their `RoomKind.shown_by` run stat above
+## 0 as the run began: the perks Cartographer and Dowsing Rod, meta progression MP14), sorted.
+var _biome_shown: Array[StringName] = []
 var _biome_start: BiomeMap = null
 var _biome_fights: Array[RoomFight] = []
 var _biome_given: bool = false
@@ -435,6 +438,7 @@ var _asking: bool = false
 var _chosen_map: BiomeMap = null
 var _chosen_fights: Array[RoomFight] = []
 var _chosen_reveal: int = 0
+var _chosen_shown: Array[StringName] = []
 var _chosen_props: RunProps = RunProps.new()
 ## The party a run from the stone takes back to the hub when its map could not be made after the hub
 ## went (`PartyLoadout` bytes; empty: none): what a run starting now takes along (`_party_now`) until
@@ -645,6 +649,7 @@ func _return_to_hub(starter: int, party: PartyLoadout = null) -> void:
 	_biome_fights.clear()
 	_biome_given = false
 	_biome_reveal = 0
+	_biome_shown.clear()
 	run_props.clear()
 	mode = MODE_HUB
 	if not start_run(starter, party):
@@ -881,6 +886,7 @@ func _begin_run_of_rooms(players: int) -> RoomBase:
 	_chosen_map = null
 	_chosen_fights.clear()
 	_chosen_reveal = 0
+	_chosen_shown.clear()
 	_chosen_props.clear()
 	if events != null:
 		_asking = true
@@ -895,6 +901,7 @@ func _begin_run_of_rooms(players: int) -> RoomBase:
 		return null
 	_biome_start = map
 	_biome_reveal = _chosen_reveal
+	_biome_shown = _chosen_shown.duplicate()
 	run_props.clear()
 	for at in _chosen_props.rooms.size():
 		run_props.add(_chosen_props.rooms[at], _chosen_props.props[at])
@@ -927,12 +934,42 @@ func _on_run_prop_placed(room: int, prop: StringName) -> void:
 		_chosen_props.add(room, prop)
 
 
-## The run's own changes of the run stats (`run_stats_ruled`): how far past a room entered the party's
-## map shows (`map_reveal`, connected biomes CB9; the map is the party's, and no player has relics yet).
-## Heard only while Flow asks (`_begin_run_of_rooms`).
+## The run's own changes of the run stats (`run_stats_ruled`), after the meta's (`StatsSection` of the
+## run's `Sim.meta_ruling`: the boons and the perks, meta progression MP14; a run of rooms', never the
+## hub's): how far past a room entered the party's map shows (`map_reveal`, connected biomes CB9; the
+## map is the party's, and no player has relics yet), and the room kinds it shows from a biome's start
+## (`_kinds_shown`). Heard only while Flow asks (`_begin_run_of_rooms`).
 func _on_run_stats_ruled(changes: Array[StatChange]) -> void:
-	if _asking:
-		_chosen_reveal = RunStats.whole_of(&"map_reveal", changes)
+	if not _asking:
+		return
+	var sim: Sim = Sim.found(self)
+	var all: Array[StatChange] = StatsSection.changes_of(sim.meta_ruling if sim != null else null) + changes
+	_chosen_reveal = RunStats.whole_of(&"map_reveal", all)
+	_chosen_shown = _kinds_shown(all)
+
+
+## The room kinds of the registry whose `shown_by` run stat is above 0 with `changes`, sorted.
+func _kinds_shown(changes: Array[StatChange]) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if registry == null:
+		return out
+	for found: Resource in registry.get_all(ROOM_KIND_FOLDER):
+		var kind := found as RoomKind
+		if kind != null and kind.shown_by != &"" and RunStats.has(kind.shown_by) and RunStats.value_of(kind.shown_by, changes) > 0.0:
+			out.append(kind.id)
+	out.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return out
+
+
+## The rooms of `map` whose kind the party's map shows from the biome's start (`_biome_shown`).
+func _shown_rooms(map: BiomeMap) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if map == null or _biome_shown.is_empty():
+		return out
+	for room in mini(map.rooms(), map.room_kinds.size()):
+		if _biome_shown.has(map.room_kinds[room]):
+			out.append(room)
+	return out
 
 
 ## The run area's biome map (`run_biome_chosen`; a `BiomeMap`), a copy kept. Heard only while Flow
@@ -1017,6 +1054,7 @@ func stop_run() -> void:
 	_biome_fights.clear()
 	_biome_given = false
 	_biome_reveal = 0
+	_biome_shown.clear()
 	run_props.clear()
 	state = State.IDLE
 	mode = MODE_RUN
@@ -2277,9 +2315,10 @@ func start_biome(requester: int, map: BiomeMap, fights: Array[RoomFight], party:
 	if map == null:
 		return false
 	# Kept, so a start refused before anything went leaves the run in progress as it was.
-	var kept: Array = [mode, _biome_start, _biome_fights.duplicate(), _biome_given, _biome_reveal]
+	var kept: Array = [mode, _biome_start, _biome_fights.duplicate(), _biome_given, _biome_reveal, _biome_shown.duplicate()]
 	_biome_start = map.copy()
 	_biome_reveal = 0
+	_biome_shown.clear()
 	_biome_fights.clear()
 	run_props.clear()
 	for fight: RoomFight in fights:
@@ -2297,8 +2336,10 @@ func start_biome(requester: int, map: BiomeMap, fights: Array[RoomFight], party:
 		_biome_fights.assign(kept[2])
 		_biome_given = kept[3]
 		_biome_reveal = kept[4]
+		_biome_shown.assign(kept[5])
 	else:
 		_biome_reveal = 0
+		_biome_shown.clear()
 		_biome_start = null
 		_biome_fights.clear()
 		_biome_given = false
@@ -2319,7 +2360,7 @@ func _lay_biome(into: Node2D) -> bool:
 	_places = biome.room_places(EventsScript.FIRST_ROOM)
 	_tell_biome_areas()
 	life.begin(biome.map.rooms(), biome.places(), _biome_fights)
-	party_map.begin(biome.map.rooms(), _biome_reveal)
+	party_map.begin(biome.map.rooms(), _biome_reveal, _shown_rooms(biome.map))
 	_begin_gates(biome.map)
 	_begin_locks(biome.map)
 	world_joins.begin(biome.map, _is_boss_room)

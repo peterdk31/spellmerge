@@ -21,6 +21,7 @@ ends = &"enemies_down"
 door = &"gather"
 rewards = &"rune_hollow"
 dust = 20
+shown_by = &"hollow_reveal"
 light = &"ice"
 light_tint = 0.3
 air_motes = SubResource("Resource_air")

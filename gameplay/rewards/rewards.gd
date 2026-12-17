@@ -87,7 +87,7 @@ extends Node
 ##   first wizard (seat order) whose feet come within `COIN_REACH` takes it, and every player's coin
 ##   stack gains one. As a seat's wizard first comes in a run its stack gains its player's
 ##   `start_coins`, and its `start_reward_rerolls` (`RerollBase`, into the same bag; the owner,
-##   2026-11-19) (nothing comes back from a run, and the hub has no coins to take along); a seat
+##   2026-11-19) and its `start_keys` (`KeyBase.START_STAT`, the perk Pocket Key, meta progression MP14) (nothing comes back from a run, and the hub has no coins to take along); a seat
 ##   that left and comes back has its coins in the inventory its wizard comes back with (Flow's
 ##   `LeftPlayers`; the owner, 2026-11-19), and no second `start_coins`. Spending is one's own (a shop's buy, `spend`).
 ##   The coins, shelves and pools are the world's: a new world (`room_entered` FIRST_ROOM) and a
@@ -365,6 +365,9 @@ func step(delta: float) -> void:
 				var count: int = int(stat_of(seat, RerollBase.START_STATS[id]))
 				if count > 0:
 					_give(seat, ItemKinds.REROLL, id, count)
+			var keys: int = int(stat_of(seat, KeyBase.START_STAT))
+			if keys > 0:
+				_give(seat, ItemKinds.KEY, KeyBase.ID, keys)
 			_say_stats(seat)
 			_say_shelf_near(seat)
 	var at: int = 0

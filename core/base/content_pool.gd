@@ -15,7 +15,8 @@ extends RefCounted
 ##   sigils (`relics`, `sigils`), whether an id may enter (`allows`), a list or a reward table with what
 ##   may not left out (`kept`, `table`: a line naming a locked item weighs as a tier with nothing in
 ##   it), the hub entries built (`entry`, for `MetaEffects.of`), the pacts the run plays with
-##   (`pacts_on`: on in its meta and unlocked there, MP13, for `MetaEffects.of`) and the blueprints still to find
+##   (`pacts_on`: on in its meta and unlocked there, MP13, for `MetaEffects.of`), the perks it plays
+##   with (`perks_on`: set and unlocked, one a group, MP14) and the blueprints still to find
 ##   (`blueprints_unfound` and each one's tier, `blueprint_tier`: the drops of MP9). With nothing locked, `kept` and `table` give back
 ##   what they were handed: the game before meta progression, roll for roll.
 ## - **Runedust's data** (MP5b), indexed once whatever the meta: the foes' drops (`MetaDrops`,
@@ -45,6 +46,9 @@ var _locked_count: int = 0
 var _entries: Dictionary[StringName, MetaEntry] = {}
 ## The pacts its meta has on and unlocked, in id order (MP13).
 var _pacts: Array[PactBase] = []
+## The perks its meta has set and unlocked, one a group (the first by id of a group named twice), in id
+## order (MP14).
+var _perks: Array[PerkBase] = []
 ## The locked items whose blueprint drops and is not found yet, in id order, and the tier of each
 ## (`tier_of`, by id: a blueprint is drawn in it, MP9).
 var _unfound: Array[StringName] = []
@@ -104,6 +108,14 @@ static func of(content: Object, meta: RunMeta) -> ContentPool:
 		var pact := content.call(&"get_resource", PactBase.FOLDER, id) as PactBase
 		if pact != null and pact.is_on(meta):
 			made._pacts.append(pact)
+	# The perks set (sorted ids), each only while unlocked, one a group: a header naming two of a group
+	# (which no act at the satchel makes) plays with the first.
+	var groups: Dictionary[StringName, bool] = {}
+	for id: StringName in meta.ids(RunMeta.PERKS_ON):
+		var perk := content.call(&"get_resource", PerkBase.FOLDER, id) as PerkBase
+		if perk != null and perk.is_set(meta) and not groups.has(perk.group):
+			groups[perk.group] = true
+			made._perks.append(perk)
 	if made._locked_count > 0:
 		# Every table of the content, kept whole or not, so a roll site's ask makes nothing.
 		for found: Resource in content.call(&"get_all", TABLE_FOLDER):
@@ -235,6 +247,11 @@ func entry(id: StringName) -> MetaEntry:
 ## The pacts the run plays with (on in its meta and unlocked there), in id order (MP13).
 func pacts_on() -> Array[PactBase]:
 	return _pacts
+
+
+## The perks the run plays with (set in its meta and unlocked there, one a group), in id order (MP14).
+func perks_on() -> Array[PerkBase]:
+	return _perks
 
 
 ## The drops of the foe of enemy id `enemy` (null: none of its own).

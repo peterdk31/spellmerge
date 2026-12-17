@@ -74,6 +74,9 @@ var _end: Vector2 = Vector2.INF
 var _end_want: Vector2 = Vector2.INF
 ## Its end in its own frame as last drawn.
 var _end_drawn: Vector2 = Vector2.INF
+## How many times what is drawn has changed (each `queue_redraw`): a drawer of its own lays it again
+## only when this moves (`changes`).
+var _changes: int = 0
 ## The curve's points, from the tip to its end (reused: drawn every frame it changes).
 var _points: PackedVector2Array = PackedVector2Array()
 var _thick: PackedVector2Array = PackedVector2Array()
@@ -113,6 +116,7 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash
 	_curl_way = way
 	_colour = shade
 	_glow = glow
+	_changes += 1
 	queue_redraw()
 
 
@@ -122,6 +126,7 @@ func fade(amount: float) -> void:
 		_forget_end()
 	elif amount != _amount:
 		_amount = amount
+		_changes += 1
 		queue_redraw()
 
 
@@ -169,6 +174,7 @@ func ease_end(delta: float) -> bool:
 	var there: bool = _end.distance_to(_end_want) <= EASE_NEAR
 	if there:
 		_end = _end_want
+	_changes += 1
 	queue_redraw()
 	return not there
 
@@ -213,6 +219,11 @@ func lay() -> bool:
 		# On the art's pixels (2 a world unit), crisp.
 		_points[i] = (_points[i] * 2.0).round() * 0.5
 	return true
+
+
+## How many times what is drawn has changed: the same number, the same lash.
+func changes() -> int:
+	return _changes
 
 
 ## The lash's points as last laid (`lay`), from the tip to its end, in its own frame.

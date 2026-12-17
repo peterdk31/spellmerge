@@ -152,7 +152,7 @@ func _draw_ghosts() -> void:
 			_ghosts.add_copy(copy.hat, place * copy.hat.transform, _tints[at], _alphas[at], _aparts[at], _glows[at], false)
 		var form: StringName = _form_names[at]
 		if form == &"whip":
-			if _whips[at].lay():
+			if _whips[at].amount() > 0.0:
 				_ghosts.add_lash(copy.sprite, at, _whips[at], _places[at] + _whips[at].position, _alphas[at])
 		elif form != &"" and _form_amounts[at] > 0.0:
 			_ghosts.fade_row(at, _form_amounts[at], _alphas[at])
@@ -385,8 +385,7 @@ func _show_form(at: int, form: StringName, sprite: Sprite2D, tip: Vector2, amoun
 		var whip: StaffWhip = _whip_of(at)
 		whip.reach = reach
 		whip.show_on(sprite, tip, amount, size, squash, colour, glow, infusions)
-		# Out of the tree, its end eases here, as its own `_process` would.
-		whip.ease_end(_delta)
+		_ease_whip(whip)
 		return
 	var made := Vector2(amount, size)
 	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
@@ -402,6 +401,12 @@ func _hide_form(at: int) -> void:
 		_whips[at].fade(0.0)
 	_form_names[at] = &""
 	_form_amounts[at] = 0.0
+
+
+## Out of the tree, a whip's end eases here, as its own `_process` would: while it is easing.
+func _ease_whip(whip: StaffWhip) -> void:
+	if whip.is_processing() and not whip.ease_end(_delta):
+		whip.set_process(false)
 
 
 ## Stand-in `at`'s whip, made the first time (out of the tree: drawn by the forms' batch).
@@ -423,7 +428,7 @@ func _show(at: int) -> void:
 			_form_amounts[at] = _formed[at] * (1.0 - gone)
 			if _form_names[at] == &"whip":
 				_whips[at].fade(_form_amounts[at])
-				_whips[at].ease_end(_delta)
+				_ease_whip(_whips[at])
 	# An echo fades in and out as a whole (its form with it); a stand-in falls apart pixel by pixel.
 	_alphas[at] = ECHO_ALPHA * here if _echoes[at] != 0 else 1.0
 	_heres[at] = here

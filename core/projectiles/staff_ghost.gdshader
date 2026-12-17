@@ -13,8 +13,8 @@ render_mode blend_premul_alpha;
 // is. Warmed as a batch (BATCH).
 //
 // An instance's transform puts the mesh's unit quad (0 to 1, its UV the same) where it is drawn: a
-// copy's sprite's rect, a form's square round the grip; a lash's is none, its quads placed from its
-// row. Its colour and custom data:
+// copy's sprite's rect, a form's square round the grip; a lash's is its grip, its quads placed from
+// its row. Its colour and custom data:
 //   a copy     COLOR the dissolve's colour (its caster's) and how opaque it is (an echo's fade);
 //              INSTANCE_CUSTOM x how far fallen apart, y its glow, z 1 for its own colours (an
 //              echo: no core colour), w its frame + 1 (negative: flipped across; never 0)
@@ -23,9 +23,9 @@ render_mode blend_premul_alpha;
 // A form's row (`StandInGhosts.write_row`, eight RGBA float texels): its amount, size, glow and
 // squash; its way (x, y), its reach and how many infusions; its glow's colour and how opaque it is;
 // the corner its hammer's smush keeps (x, y) and where a flail's ball is from the grip (x, y); its
-// infusions. A lash's (`StandInGhosts.add_lash`): its five strokes' widths (four, then the
-// cracker's with its thick segments' end, its cracker's first segment and how opaque it is); the
-// cracker's colour; its 33 points in the world, two a texel.
+// infusions. A lash's (`StandInGhosts.add_lash`; its fade its COLOR's alpha): its five strokes'
+// widths (four, then the cracker's with its thick segments' end and its cracker's first segment);
+// the cracker's colour; its 33 points from its grip, two a texel.
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_sprite.gdshaderinc"
@@ -85,8 +85,8 @@ void vertex() {
 	if (lash != lash_quad) {
 		VERTEX = vec2(0.0);
 	} else if (lash) {
-		// A segment of one of its strokes, in the world (its instance's transform is none), as its
-		// node's polyline draws it: the outline (whole, then the thick end), the leather (the same),
+		// A segment of one of its strokes, from its grip (its instance's transform puts it there), as
+		// its node's polyline draws it: the outline (whole, then the thick end), the leather (the same),
 		// the cracker, each its width across the segment and its colour.
 		int row = int(INSTANCE_CUSTOM.y + 0.5);
 		int k = int(VERTEX.x - LASH_QUADS + 0.5);
@@ -104,7 +104,7 @@ void vertex() {
 		float len = length(along);
 		vec2 across = len > 0.0 ? vec2(-along.y, along.x) / len : vec2(0.0);
 		VERTEX = drawn && len > 0.0 ? from + along * UV.x + across * width * (UV.y - 0.5) : vec2(0.0);
-		ghost_a = vec4(rgb, more.w);
+		ghost_a = vec4(rgb, COLOR.a);
 	} else if (INSTANCE_CUSTOM.w == 0.0) {
 		// A form: its pixel from the grip (the square's middle), in the world's axes (a stand-in's
 		// staff never turns).

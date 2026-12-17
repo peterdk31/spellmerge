@@ -58,6 +58,8 @@ var _rows: Image = null
 var _upload: TextureUpload = TextureUpload.new()
 var _rows_changed: bool = false
 var _rows_texture: Texture2D = null
+## For each row a lash was laid in: its lash's `changes` then, plus 1 (0: none laid).
+var _lash_changes: PackedInt64Array = PackedInt64Array()
 
 
 func _init() -> void:
@@ -105,6 +107,7 @@ func write_row(row: int, amount: float, size: float, glow: float, squash: float,
 	_room_for_row(row)
 	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
 	var count: int = mini(infusions.size(), ROW_INFUSIONS_MOST)
+	forget_lash(row)
 	_rows.set_pixel(0, row, Color(amount, size, glow, squash))
 	_rows.set_pixel(1, row, Color(dir.x, dir.y, tip.length(), float(count)))
 	_rows.set_pixel(2, row, Color(colour.r, colour.g, colour.b, alpha))
@@ -127,25 +130,34 @@ func fade_row(row: int, amount: float, alpha: float) -> void:
 	_rows_changed = true
 
 
-## The lash `whip` on the staff `on` (as `add_form`), as last laid (`StaffWhip.lay`), its points
-## from `at` in the world, `alpha` opaque: one instance, its numbers row `row` (its strokes' widths,
-## which segments are thick and which the cracker, the cracker's colour, and its points in the
-## world), whose quads in the mesh (`_mesh_of`) the shader puts on its strokes' segments as the
-## lash's node's polylines draw them, in their order.
+## The lash `whip` on the staff `on` (as `add_form`), its grip at `at` in the world, `alpha`
+## opaque: one instance, its numbers row `row` (its strokes' widths, which segments are thick and
+## which the cracker, the cracker's colour, and its points from the grip, laid again only when the
+## lash changed: `StaffWhip.changes`), whose quads in the mesh (`_unit_quad`) the shader puts on
+## its strokes' segments as the lash's node's polylines draw them, in their order.
 func add_lash(on: Sprite2D, row: int, whip: StaffWhip, at: Vector2, alpha: float) -> void:
 	_room_for_row(row)
-	var points: PackedVector2Array = whip.laid_points()
-	var hot: Color = whip.stroke_colour(StaffWhip.STROKES - 1)
-	_rows.set_pixel(0, row, Color(whip.stroke_width(0), whip.stroke_width(1), whip.stroke_width(2), whip.stroke_width(3)))
-	_rows.set_pixel(1, row, Color(whip.stroke_width(4), float(whip.stroke_to(1)), float(whip.stroke_from(StaffWhip.STROKES - 1)), alpha))
-	_rows.set_pixel(2, row, Color(hot.r, hot.g, hot.b, 0.0))
-	for n in range(0, StaffWhip.SEGMENTS + 1, 2):
-		var first: Vector2 = at + points[n]
-		var second: Vector2 = at + points[n + 1] if n < StaffWhip.SEGMENTS else first
-		_rows.set_pixel(LASH_POINTS_AT + n / 2, row, Color(first.x, first.y, second.x, second.y))
-	_rows_changed = true
-	_write(_sheet_of(on), Transform2D.IDENTITY, Color.WHITE, Color(float(GHOST_LASH), float(row), 0.0, 0.0))
+	if _lash_changes.size() <= row:
+		_lash_changes.resize(_rows.get_height())
+	if _lash_changes[row] != whip.changes() + 1 and whip.lay():
+		_lash_changes[row] = whip.changes() + 1
+		var points: PackedVector2Array = whip.laid_points()
+		var hot: Color = whip.stroke_colour(StaffWhip.STROKES - 1)
+		_rows.set_pixel(0, row, Color(whip.stroke_width(0), whip.stroke_width(1), whip.stroke_width(2), whip.stroke_width(3)))
+		_rows.set_pixel(1, row, Color(whip.stroke_width(4), float(whip.stroke_to(1)), float(whip.stroke_from(StaffWhip.STROKES - 1)), 0.0))
+		_rows.set_pixel(2, row, Color(hot.r, hot.g, hot.b, 0.0))
+		for n in range(0, StaffWhip.SEGMENTS + 1, 2):
+			var second: Vector2 = points[n + 1] if n < StaffWhip.SEGMENTS else points[n]
+			_rows.set_pixel(LASH_POINTS_AT + n / 2, row, Color(points[n].x, points[n].y, second.x, second.y))
+		_rows_changed = true
+	_write(_sheet_of(on), Transform2D(0.0, at), Color(1.0, 1.0, 1.0, alpha), Color(float(GHOST_LASH), float(row), 0.0, 0.0))
 	_forms_drawn += 1
+
+
+## Row `row` is another's now (a form's, or a lash laid anew): a lash there is laid again.
+func forget_lash(row: int) -> void:
+	if row < _lash_changes.size():
+		_lash_changes[row] = 0
 
 
 ## Hands each batch its instances, and the rows their texture when they changed.

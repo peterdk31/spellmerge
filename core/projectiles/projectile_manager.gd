@@ -758,7 +758,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_sweep", &"_kernel_search", &"_search_rows", &"_search_along", &"_search_points", &"_search_heads", &"_search_skip", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_saw", &"_kernel_sweep", &"_kernel_search", &"_search_rows", &"_search_along", &"_search_points", &"_search_heads", &"_search_skip", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1486,6 +1486,8 @@ var _refresh_counts: PackedInt32Array = PackedInt32Array([0, 0])
 var _kernel_rays: bool = false
 ## Whether `_kernel` has the wisps' first pass (`wisps_move`, the Wisp Swarm's carrier: `wisps_kernel`).
 var _kernel_wisps: bool = false
+## The kernel has the Saw disc's roll (`saw_roll`, `saw_check`).
+var _kernel_saw: bool = false
 ## Whether `_kernel` has `sweep` (`ProjectileRays.sweep` in C++, native/src/sweep.cpp).
 var _kernel_sweep: bool = false
 var _walk_skips: PackedInt32Array = PackedInt32Array()
@@ -1636,6 +1638,7 @@ func set_native(on: bool) -> void:
 	_kernel_refresh = kernel.has_method(&"refresh_targets")
 	_kernel_rays = kernel.has_method(&"ray_walks")
 	_kernel_wisps = kernel.has_method(&"wisps_move") and kernel.has_method(&"wisps_actors") and kernel.has_method(&"wisps_check")
+	_kernel_saw = kernel.has_method(&"saw_roll") and kernel.has_method(&"saw_check")
 	_kernel_sweep = kernel.has_method(&"sweep")
 	_kernel_search = kernel.has_method(&"ray_search")
 	if _kernel_search:
@@ -3891,6 +3894,11 @@ func ray_curve(caster: int, origin: Vector2, bend: Vector2, end: Vector2, pierce
 ## when the GDScript runs (no module, `native` off, or a library built before it).
 func wisps_kernel() -> Object:
 	return _kernel if _kernel != null and _kernel_wisps else null
+
+
+## The native kernel for the Saw disc's roll (`CarrierSaw._roll_by`), or null: the GDScript rolls it.
+func saw_kernel() -> Object:
+	return _kernel if _kernel != null and _kernel_saw else null
 
 
 ## See `ProjectileRays.touches_near`.

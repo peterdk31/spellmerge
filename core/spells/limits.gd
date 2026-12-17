@@ -285,12 +285,6 @@ const HOLE_SWALLOW_REACH: float = 0.5
 ## The most wells open at once (the projectile manager's `open_well`, H7): a seventeenth black hole
 ## collapses the oldest early.
 const WELLS_MOST: int = 16
-## What one black hole a trigger fires counts as in the fire pacing (FIRE_SHOTS_PER_STEP; the owner,
-## 2026-12-17: "Spread over ticks"): the pacing's shots over WELLS_MOST, so one budget's triggers open
-## about WELLS_MOST holes a step. A hole past the wells bursts the oldest at once (H7), and a burst
-## strikes every body in its reach: an on-hit Penta of holes in a crowd opened dozens in one step, and
-## as many burst in the next. Paced, nothing is dropped: the rest wait a step or two, oldest first.
-const HOLE_FIRE_WEIGHT: int = FIRE_SHOTS_PER_STEP / WELLS_MOST
 ## Pixels of slack on "a payload starts touching the body that fired it": a payload starts where
 ## the shot that hit was, whose centre may stand its own radius off the body, more than the
 ## payload's when that shot was bigger (a `bigger` bolt's 8 px against an atom's 1.5).

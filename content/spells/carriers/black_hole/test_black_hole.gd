@@ -1033,15 +1033,22 @@ func test_a_circling_hole_shot_ends_at_a_wall() -> void:
 
 
 ## H7's pacing (the owner, 2026-12-17: "Spread over ticks"): a hole a trigger fires counts as
-## SpellLimits.HOLE_FIRE_WEIGHT shots in the fire pacing, so a Penta of holes is weighed as five holes'.
+## the pacing's budget over WELLS_MOST shots, so a Penta of holes is weighed as five holes', at any tick
+## rate's budget (`Tick.per_step`).
 func test_a_triggers_hole_weighs_more_in_the_fire_pacing() -> void:
 	_arena = ArenaScript.new(root)
 	var holes: CompiledStaff = _arena.install_cards(0, 0, [&"on_hit", &"bolt", &"penta", &"black_hole"])
 	var bolts: CompiledStaff = _arena.install_cards(0, 1, [&"on_hit", &"bolt", &"penta", &"bolt"])
 	var hole_payload: CompiledGroup = holes.casts[0].group.spells[0].triggers[0].payload
 	var bolt_payload: CompiledGroup = bolts.casts[0].group.spells[0].triggers[0].payload
-	check_equal(_arena.spells._job_launches._shots_of(hole_payload), 5 * SpellLimits.HOLE_FIRE_WEIGHT, "five holes, each weighed")
+	var weight: int = SpellLimits.FIRE_SHOTS_PER_STEP / SpellLimits.WELLS_MOST
+	check_equal(_arena.spells._job_launches._shots_of(hole_payload), 5 * weight, "five holes, each weighed")
 	check_equal(_arena.spells._job_launches._shots_of(bolt_payload), 5, "five bolts, one each")
+	for per_step: int in [SpellLimits.FIRE_SHOTS_PER_STEP / 2, SpellLimits.FIRE_SHOTS_PER_STEP * 2]:
+		_arena.spells.fire_shots_per_step = per_step
+		check_equal(_arena.spells._job_launches._shots_of(hole_payload), 5 * (per_step / SpellLimits.WELLS_MOST), "a budget of %d: WELLS_MOST holes a step" % per_step)
+	_arena.spells.fire_shots_per_step = 1
+	check_equal(_arena.spells._job_launches._shots_of(hole_payload), 5, "never less than a shot each")
 
 
 ## The cascade paced (the owner, 2026-12-17: "Spread over ticks"): three +3s on an on-hit Penta of holes
@@ -1060,7 +1067,7 @@ func test_an_on_hit_penta_of_holes_opens_over_a_few_steps() -> void:
 			opened[0] += 1)
 	_arena.projectiles.set_anchor(0, _arena._casters[0])
 	check(_arena.spells.press_staff(0, 0, _arena._casters[0], Vector2.RIGHT, 1.0e9) != SpellRuntime.REFUSED, "cast")
-	var most: int = (SpellLimits.FIRE_SHOTS_PER_STEP / (5 * SpellLimits.HOLE_FIRE_WEIGHT)) * 5
+	var most: int = (SpellLimits.FIRE_SHOTS_PER_STEP / (5 * (SpellLimits.FIRE_SHOTS_PER_STEP / SpellLimits.WELLS_MOST))) * 5
 	var busiest: int = 0
 	var made: int = _arena.spells.fires_made
 	for step in 240:

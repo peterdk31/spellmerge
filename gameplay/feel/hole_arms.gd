@@ -318,9 +318,9 @@ func _throw(t: int, i: int, now: float) -> void:
 
 
 ## The motes each of `holes` holes drawn at once throws at most, `many` a hole on its own (the Effects
-## row's share of MOTES): all of `many` up to SHARED_HOLES holes, then SHARED_MOST's share of it shared
-## out evenly (the owner, 2026-12-17: "Shared budget"), so a storm of holes steps and draws about as
-## many arm motes as SHARED_HOLES holes.
+## row's share of MOTES): all of `many` up to SHARED_HOLES holes, then `many * SHARED_HOLES / holes`
+## each (the owner, 2026-12-17: "Shared budget"), so a storm of holes steps and draws about as many arm
+## motes as SHARED_HOLES holes. A hole's motes already falling go on falling: only its throws are fewer.
 static func share_of(many: int, holes: int) -> int:
 	if holes <= SHARED_HOLES:
 		return many

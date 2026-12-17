@@ -682,4 +682,4 @@ func test_a_storm_of_holes_draws_its_budget_of_arm_motes() -> void:
 		_place(HOLE, Vector2(40.0 + 36.0 * n, 180.0 + 30.0 * float(n % 3)))
 	_run(90)
 	check(holes.motes_placed > 0, "arms drawn")
-	check(holes.motes_placed <= HoleArmsScript.SHARED_MOST + HoleArmsScript.MOTES, "within the shared budget: %d" % holes.motes_placed)
+	check(holes.motes_placed <= HoleArmsScript.SHARED_MOST, "within the shared budget: %d" % holes.motes_placed)

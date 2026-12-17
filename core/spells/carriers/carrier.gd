@@ -54,9 +54,10 @@ func payload_outward() -> bool:
 	return false
 
 
-## What one of its shots counts as in the trigger fire pacing (`SpellLimits.FIRE_SHOTS_PER_STEP`,
+## What one of its shots counts as in the trigger fire pacing, whose budget is `per_step` shots a step
+## (`Spells.fire_shots_per_step`: SpellLimits.FIRE_SHOTS_PER_STEP at the run's tick rate;
 ## `SpellLaunches._shots_of`): one, unless a shot of it costs far more than a shot (a black hole).
-func fire_weight() -> int:
+func fire_weight(_per_step: int) -> int:
 	return 1
 
 

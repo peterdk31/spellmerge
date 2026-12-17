@@ -7,7 +7,8 @@ extends Node
 ## - **What is seen:** the slot in play's seen ids and milestones reached, in memory (`take`, from the
 ##   save keeper as a slot is chosen; nothing at the main menu).
 ## - **What it hears**, after the steps: each reaction that fires for a seat's spell
-##   (`reaction_triggered`) and each foe a seat downs (`enemy_died`), read as they are sent (a moment,
+##   (`reaction_triggered`), each foe a seat downs (`enemy_died`) and each combo a seat's staffs make
+##   (`combo_cast`, MP12b: told by Spells as a staff is built), read as they are sent (a moment,
 ##   `ViewLater.hear_at`: the seat driving the caster, the foe's enemy id), as a find of a kind
 ##   (`CodexSource.KINDS`) and an id (`find`). **In runs only:** from a run's start (`run_begun`) to
 ##   its end or the hub (`run_ended`, `hub_changed`), so the hub's training dummies and cheat code
@@ -95,6 +96,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Obj
 		return
 	ViewLater.hear_at(events.reaction_triggered, _on_reaction_triggered, _reaction_moment)
 	ViewLater.hear_at(events.enemy_died, _on_enemy_died, _foe_moment)
+	ViewLater.hear_at(events.combo_cast, _on_combo_cast, _combo_moment)
 	ViewLater.hear(events.run_begun, _on_run_begun)
 	ViewLater.hear(events.run_ended, _on_run_ended)
 	ViewLater.hear(events.hub_changed, _on_hub_changed)
@@ -270,6 +272,15 @@ func _foe_moment(args: Array) -> Variant:
 	var body: Node = args[1] as Node
 	var data: EnemyBase = body.get(&"data") as EnemyBase if is_instance_valid(body) else null
 	return [data.id] if data != null and data.id != &"" else null
+
+
+## The moment of a `combo_cast` (read as it is sent): only a seat's.
+func _combo_moment(args: Array) -> Variant:
+	return ViewLater.NOTHING if _seat_of(int(args[0])) != ActorsScript.NONE else null
+
+
+func _on_combo_cast(_caster: int, combo: StringName) -> void:
+	find(CodexSource.COMBO, combo)
 
 
 func _on_reaction_triggered(_caster: int, reaction_id: StringName, _position: Vector2, _shot: int) -> void:

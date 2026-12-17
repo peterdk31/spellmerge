@@ -83,6 +83,14 @@ var _data: Dictionary = {}
 var _plain: RegEx = RegEx.create_from_string("^[a-z0-9_]+$")
 ## The templates' shapes by biome (`piece_shapes`), kept until the content changes.
 var _piece_shapes: Dictionary = {}
+## Every combo of the cards' combo files (`combos`), read the first time asked, until the next scan.
+var _combos: Array[ComboRecipe] = []
+var _combos_read: bool = false
+
+## Where the cards' combo files are (meta progression MP12b, `combos`): a `.json` in a folder of this
+## name, at any depth below the spells' content folder.
+const SPELLS_FOLDER: StringName = &"spells"
+const COMBOS_FOLDER: String = "combos"
 
 ## The meta content's folder (hub entries and deeds, `content/meta/`) and the folk's, whose ids share
 ## its namespace and whose `place`s are the hub's places beside the first island's (`validate_meta`).
@@ -154,6 +162,8 @@ func scan(content_root: String = DEFAULT_CONTENT_ROOT, audio_root: String = DEFA
 	_order_at = 0
 	_warmed.clear()
 	_piece_shapes.clear()
+	_combos.clear()
+	_combos_read = false
 	_ids.clear()
 	_sound_paths.clear()
 	_sounds.clear()
@@ -609,6 +619,28 @@ func get_data(folder: StringName, id: StringName, file_name: String) -> Dictiona
 			return {}
 		_data[path] = found.data
 	return _data[path]
+
+
+## Every combo of the cards' combo files (meta progression MP12b; `content/spells/<kind>/<card>/combos/
+## <id>.json`, each a card's test scenario), as `ComboRecipe`s, in file-name order: read the first time
+## asked and kept until the next scan. A file that is no combo (no id, no cards) is left out with a
+## warning. Shared: read them, never change them.
+func combos() -> Array[ComboRecipe]:
+	if not _combos_read:
+		_combos_read = true
+		var paths: Array[String] = []
+		for path: String in _find_files(_content_root.path_join(String(SPELLS_FOLDER)), PackedStringArray(["json"]), SOUNDS_FOLDER):
+			if path.get_base_dir().get_file() == COMBOS_FOLDER:
+				paths.append(path)
+		paths.sort_custom(func(a: String, b: String) -> bool: return a.get_file() < b.get_file())
+		for path: String in paths:
+			var file: JSON = ResourceLoader.load(path) as JSON
+			var made: ComboRecipe = ComboRecipe.from_data(file.data) if file != null and file.data is Dictionary else null
+			if made == null:
+				push_warning("Registry: %s is no combo (no id, or no cards)." % path)
+				continue
+			_combos.append(made)
+	return _combos.duplicate()
 
 
 ## Register `resource` under its `id` in `folder`, as a scan would have found it there (tests: a

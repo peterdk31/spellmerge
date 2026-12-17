@@ -5,7 +5,7 @@ extends Node
 ## Feel, made once; it owns their settings ("Particles", "Particle amount", "Floor marks", "Dynamic
 ## lighting", "Shadows", "Ambient particles", "Fog" and "Environment interaction", each through its
 ## event; docs/milestones/atmosphere.md, "Settings") and the room they are in (`room_entered`: the walls' colours and
-## the mark layer's fit), and plays a cue's `motes`, `mark`, `light` and `stream` parts (`cue_parts`,
+## the mark layer's fit), and plays a cue's `motes`, `mark`, `light`, `stream` and `plume` parts (`cue_parts`,
 ## which Feel adds to its table of part players).
 ##
 ## Feel says when: its hit and wall handlers call `shed_hit` and `shed_on_wall` with what it
@@ -44,6 +44,7 @@ const BarriersScript := preload("res://gameplay/feel/barriers.gd")
 const StillMotesScript := preload("res://gameplay/feel/still_motes.gd")
 const HoleLooksScript := preload("res://gameplay/feel/hole_looks.gd")
 const WindSpiralsScript := preload("res://gameplay/feel/wind_spirals.gd")
+const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 const SourceMotesScript := preload("res://gameplay/feel/source_motes.gd")
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const CarriedLightsScript := preload("res://gameplay/feel/carried_lights.gd")
@@ -91,6 +92,10 @@ const LAYER_FADE_SECONDS: float = 0.25
 ## The folders of the mote kinds, the mark kinds and the rooms in the registry, and a mark part's
 ## radius with no size to go by.
 const MOTE_FOLDER: StringName = &"motes"
+const PLUME_FOLDER: StringName = &"plumes"
+## Smoke plumes are drawn among the world just under the spell light, so it darkens them as the
+## floor (`plumes.gd`), over the bodies and under the motes and shots.
+const PLUME_Z: int = LIGHT_Z - 1
 const MARK_FOLDER: StringName = &"marks"
 const ROOM_FOLDER: StringName = &"rooms"
 const MARK_RADIUS: float = 8.0
@@ -120,6 +125,9 @@ var registry: RegistryScript = null:
 			shadows.style_of = _spawn_style_of
 		if pool != null:
 			pool.set_infusions(InfusionTable.of_registry(value))
+		if plumes != null:
+			plumes.use_kinds(_plume_kinds())
+			_watch_still_bodies()
 ## The spell runtime, which a shot's tag gives its spell from (`profile`; null for none: every
 ## shot's motes by its look). Feel hands it down with the projectile manager (`attach`).
 var spells: Object = null:
@@ -153,6 +161,9 @@ var hole_looks: HoleLooksScript = null
 ## The motes spiralling into a staff tip while a cast winds up (`wind_spirals.gd`: a cue's `spiral`
 ## part, a Black Hole's wind-up look).
 var wind_spirals: WindSpiralsScript = null
+## The smoke plumes (`plumes.gd`, `PlumeKind`, content/plumes): a carrier's trail, a burning
+## body's smoke, a cue's `plume` part, a mote source's (a fire pit). Made in `_ready`.
+var plumes: PlumesScript = null
 ## The batches the manager's view had as the still cards' bodies were last watched (`_watch_still_bodies`).
 var _batches_watched: int = 0
 
@@ -430,6 +441,10 @@ func _ready() -> void:
 	wind_spirals = WindSpiralsScript.new()
 	wind_spirals.spells = spells
 	add_child(wind_spirals)
+	plumes = PlumesScript.new(PLUME_Z)
+	plumes.use_kinds(_plume_kinds())
+	add_child(plumes)
+	source_motes.plumes = plumes
 	source_motes.watch(get_tree())
 	ShaderWarmupScript.want(MarksScript.SHADER, ShaderWarmupScript.BATCH)
 	set_floor_marks(floor_marks)
@@ -480,6 +495,8 @@ func _wall_moment(args: Array) -> Variant:
 ## A watched card body's still shots were drawn: they give off their motes (`still_motes.gd`).
 func _on_still_shots_drawn(view: StillShotView) -> void:
 	still_motes.give_off(view, pool if motes_on() else null)
+	if plumes != null:
+		plumes.see(view)
 	if hole_looks != null:
 		hole_looks.see(view)
 
@@ -494,6 +511,8 @@ func _watch_still_bodies() -> void:
 	still_motes.attach(shots, spells as SpellRuntime)
 	if hole_looks != null:
 		hole_looks.attach(shots, spells as SpellRuntime)
+	if plumes != null:
+		plumes.attach(shots, spells as SpellRuntime)
 
 
 ## Once a frame, at Feel's clock `now`, before anything reads them: the world's stirs (atmosphere E)
@@ -547,6 +566,9 @@ func step(now: float, table: ActorsScript = null) -> void:
 		hole_looks.step(now, light, quality.hole_warps, pool if motes_on() else null, quality.hole_motes, projectiles.shot_view.draws() if projectiles != null else -1)
 	if wind_spirals != null:
 		wind_spirals.step(now, pool if motes_on() else null, quality.hole_motes)
+	if plumes != null:
+		plumes.share = plume_share()
+		plumes.step(now)
 	if pool != null:
 		var drawn: ShaderMaterial = pool.draw_material()
 		if drawn != _stirred_material or stirs.version != _stirred_version:
@@ -707,7 +729,7 @@ func shot_blocked(shot: int, at: Vector2, seq: int, left: int) -> void:
 ## The cue parts the spectacle plays (`CueBase.PART_TYPES`), for Feel's table: part type -> a
 ## Callable taking the part and the cue's `CueContext`.
 func cue_parts() -> Dictionary:
-	return {&"motes": [play_motes_part, prepare_motes_part, motes_need_spray], &"mark": [play_mark_part], &"light": [play_light_part], &"stream": [play_stream_part, prepare_stream_part]}
+	return {&"motes": [play_motes_part, prepare_motes_part, motes_need_spray], &"mark": [play_mark_part], &"light": [play_light_part], &"stream": [play_stream_part, prepare_stream_part], &"plume": [play_plume_part]}
 
 
 ## Whether the motes part `part` shows only for a hit whose motes spray (an `often` part, a hit's
@@ -1184,6 +1206,18 @@ func play_mark_part(part: Dictionary, cue: CueContextScript) -> void:
 		marks.stamp(k, cue.at, radius, turn, source, cue.tint, surface)
 
 
+## A cue's `plume` part (CueBase), played with `cue`: a plume of its `kind` left standing at the
+## cue's point for its `seconds`, born out to the cue's size times its `reach` (or its `radius`)
+## round it, thinning as its seconds run; as thick as the cue's power.
+func play_plume_part(part: Dictionary, cue: CueContextScript) -> void:
+	if plumes == null:
+		return
+	var reach: float = float(part.get("radius", 0.0))
+	if part.has("reach") and cue.size > 0.0:
+		reach = cue.size * float(part["reach"])
+	plumes.stand(plumes.kind_index(StringName(part.get("kind", ""))), cue.point_of(part), reach * cue.power, float(part.get("seconds", CueBase.PLUME_SECONDS)), cue.power)
+
+
 ## A cue's `light` part (CueBase; S6, item 4), played with `cue`: the room lit round the cue's point
 ## while Spell light is on, out to its `radius` pixels (or the cue's size times its `reach`; either
 ## times the cue's power), `strength` bright, fading over its `seconds`, in its exact `color`,
@@ -1294,6 +1328,30 @@ func ramp_table() -> RampTableScript:
 
 func _make_motes(cap: int) -> void:
 	use_motes(MotesScript.new(cap, MOTE_Z, _mote_kinds(), _ramp_table))
+
+
+## The plume kinds of the registry (content/plumes), in id order.
+func _plume_kinds() -> Array[PlumeKind]:
+	var kinds: Array[PlumeKind] = []
+	if registry != null:
+		for found: Resource in registry.get_all(PLUME_FOLDER):
+			if found is PlumeKind:
+				kinds.append(found as PlumeKind)
+	return kinds
+
+
+## The share of every plume's rate given off now: none with particles off, else the "Effects" row's
+## (`EffectsQuality.plume_share`: Low thins them) times the "Particle amount" and the split's share.
+func plume_share() -> float:
+	if not particles_enabled or not motes_on():
+		return 0.0
+	return quality.plume_share * mote_density * split_share
+
+
+## A body with status `status` at `at` gives off its plumes for `seconds` (Feel's statuses).
+func status_plumes(status: StringName, at: Vector2, seconds: float) -> void:
+	if plumes != null:
+		plumes.status(status, at, seconds)
 
 
 ## The mote kinds of the registry (content/motes), in id order.

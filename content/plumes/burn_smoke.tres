@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PlumeKind" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/plume_kind.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"burn_smoke"
+statuses = Array[StringName]([&"burn"])
+colours = PackedColorArray(0.3, 0.28, 0.27, 0.6, 0.42, 0.42, 0.43, 0.35, 0.52, 0.52, 0.54, 0)
+rate = 9.0
+size = Vector2(4, 16)
+life = Vector2(0.9, 1.5)
+eject = 4.0
+drag = 2.0
+rise = 16.0
+drift = 3.0
+spread = 3.0
+lift = 8.0
+billow = 0.5
+fade_in = 0.15

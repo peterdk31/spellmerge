@@ -158,6 +158,7 @@ func use_events(seat: int, events: EventBus) -> void:
 ## Forget everything (a new wizard: a new run numbers its items and rooms afresh).
 func reset() -> void:
 	_drop_errand()
+	_pickups.clear()
 	_waiting_on_drop = false
 	_waited.clear()
 	_tries.clear()

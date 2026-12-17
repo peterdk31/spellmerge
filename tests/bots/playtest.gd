@@ -245,9 +245,6 @@ func take() -> void:
 			print("BENCH stopped after %d runs: past %.0f minutes of wall time" % [played, _minutes])
 			break
 		_begin_run()
-		if index > 0 and not await _back_in_hub(frames, index):
-			print("BENCH stopped after %d runs: the hub did not stand again" % played)
-			break
 		if _bench:
 			await _spend_at_hub()
 			for bot in _bots:
@@ -256,12 +253,18 @@ func take() -> void:
 		await _play_run()
 		played += 1
 		_say_result()
-		if _bench:
-			print(_tally.run_line(index + 1, _outcome(), float(_ticks - _run_tick) / 60.0 if _run_started else 0.0, _cleared, _fights, _boss_times))
+		if not _bench:
+			continue
+		var seconds: float = float(_ticks - _run_tick) / 60.0 if _run_started else 0.0
+		# Back in the hub, the run's line is told (`meta_told`: at its end, or for a run left, at the
+		# hub's start) and the hub's meta is the one after it.
+		var back: bool = await _back_in_hub(frames, index + 1)
+		print(_tally.run_line(index + 1, _outcome(), seconds, _cleared, _fights, _boss_times))
+		if not back:
+			print("BENCH stopped after %d runs: the hub did not stand again" % played)
+			break
 	if _bench:
 		var registry: Node = root.get_node("Registry")
-		# The hub's meta after the last run (its Runedust, its finds) is the end's.
-		await _back_in_hub(frames, _runs)
 		for line: String in _tally.owned_lines(registry):
 			print(line)
 		for line: String in _tally.pace_lines(registry, float(Time.get_ticks_msec() - started_ms) / 1000.0):
@@ -339,7 +342,7 @@ func _begin_run() -> void:
 		_tally.begin_run()
 
 
-## After run `index`'s predecessor: the party back in the hub (the game goes back by itself, a run lost
+## After run `index` (from 1): the party back in the hub (the game goes back by itself, a run lost
 ## or won through the last gate; a run that ran out of time, or a world won with no last gate walked
 ## into, is left as a quit is: the hub asked again). The bots stand still as idlers meanwhile. False
 ## when the hub never stood.
@@ -349,12 +352,16 @@ func _back_in_hub(frames: Node, index: int) -> bool:
 	if _bench:
 		_tally.meta = null
 	var waited: int = 0
+	# A run out of time is left at once; one that ended is given RETURN_LIMIT to come back by itself.
+	var leave_at: int = 1 if _ended < 0 and _flow.get("mode") == _flow.get("MODE_RUN") else int(RETURN_LIMIT * 60.0)
 	while not _hub_stands():
 		await process_frame
 		_ticks += 1
 		waited += 1
-		if waited == int(RETURN_LIMIT * 60.0):
-			_say("not back in the hub after %.0f game s: the hub asked again" % RETURN_LIMIT)
+		if waited == leave_at:
+			# As a quit to the main menu and Play again: the run stopped, the hub asked for anew.
+			_say("not back in the hub after %.1f game s: the run left, the hub asked again" % (float(waited) / 60.0))
+			_flow.call("stop_run")
 			frames.call("record", &"hub_requested", 0, _seed + index)
 		elif waited >= int(RETURN_LIMIT * 120.0):
 			return false
@@ -586,7 +593,10 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		_boss_times.append("%.0f s" % (float(_ticks - _run_tick) / 60.0))
 		if joins == null or joins.joins() == 0:
 			_boss_cleared = true
-			_ended = 1
+			# The bench plays on to the run's end (`run_ended`): what the boss dropped is gathered and
+			# the run's line told.
+			if not _bench:
+				_ended = 1
 		elif joins.all_bosses_down(life):
 			# A world's run ends through the last gate (open-world OW12): the bots walk into it and
 			# the run's end (`run_ended`) ends the playtest.

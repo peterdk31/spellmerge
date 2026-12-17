@@ -98,7 +98,7 @@ func run_line(index: int, outcome: String, seconds: float, cleared: int, fights:
 		run_dust, run_finds.size(), (" (%s)" % ", ".join(run_finds)) if not run_finds.is_empty() else "",
 		", ".join(run_folk) if not run_folk.is_empty() else "none",
 		", ".join(run_deeds) if not run_deeds.is_empty() else "none",
-		_counts(bought), spent, "" if run_told else ", no run line told"] + ("; balance before it %d" % balance)
+		_counts(bought), spent, "" if run_told else ", no run line told"] + ("; Runedust in the save after it %d" % balance)
 
 
 ## The end's lines (`BENCH owned ...`): with the hub's meta now and `registry`, by place what is bought

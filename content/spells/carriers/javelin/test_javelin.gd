@@ -213,3 +213,19 @@ func test_a_javelin_that_casts_a_javelin_on_hit_still_drives_its_last_body() -> 
 	check(arena.lost(near) > 0 and arena.lost(last) > 0, "both on the line are struck")
 	check(last.global_position.x - 40.0 > near.global_position.x - 18.0, "and the last is driven harder: %s, %s" % [last.global_position, near.global_position])
 	arena.free_all()
+
+
+## Cast as fast as a staff allows (Faster Casting on a wand's 0.15 s cooldown, the button held), the
+## spear's whole animation plays before the next thrust: its after keys go faster rather than being
+## cut short (the owner, 2026-12-17: "the animation cuts short"). Its thrust keeps its card's pace.
+func test_cast_as_fast_as_it_can_its_spear_animates_fully_each_time() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["faster_casting", "javelin"], 0.15)
+	var poses: StaffPoses = arena.spells.poses()
+	for n in 3:
+		check(arena.cast(0, 0), "thrust %d is cast" % n)
+		arena.run(1.0 / 60.0)
+		check(arena.run_until_ready(0, 0), "its staff is ready again")
+		check(poses.staff_form(0) < 0.01 and absf(poses.staff_pose(0).z) < 0.05 and poses.staff_land(0) < 0.01, "thrust %d's spear is back on the staff, at its last key, as the next is cast: form %f, push %f" % [n, poses.staff_form(0), poses.staff_pose(0).z])
+	arena.free_all()
+

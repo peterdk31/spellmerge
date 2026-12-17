@@ -813,7 +813,8 @@ much faster (`StaffPoses.leave_rates`), so each ring is caught before the next w
 default, for none). The chakram's grows from the top of the head down as its ring grows round it, all
 of `StaffChakram.HEAD_CUT` gone once it is whole, a collar closing the cut end; the ring is drawn on the
 tip, or out where its carrier is (`StaffForm.reach`), and the head grows back as the form goes. Every
-look that draws a staff cuts its sprite by it (`StaffForms.cut_sprite`, the shots' sprite shader's
-`staff_cut`): the wizard's and a soul's through `ActorLook.cut_staff` (the body's material kept while it
-is cut), Feel's stand-ins and echoes on their copy's material.
+look that draws a staff cuts its sprite by it: the wizard's and a soul's through `ActorLook.cut_staff`
+(`StaffForms.cut_sprite`, the shots' sprite shader's `staff_cut`; the body's material kept while it is
+cut), Feel's stand-ins and echoes in their ghost batch (`StandInGhosts.add_copy`'s `cut`, the copy's
+staff cut along its column; its form's ring drawn by `staff_chakram.gdshaderinc`, the node's drawing).
 

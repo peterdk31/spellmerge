@@ -6,9 +6,9 @@ extends ActorLook
 ## look, 2026-10-27). A copy of a living staff (a head sheet of `StaffLook.DIRECTIONS` columns)
 ## turns to the way the decoy aims, as the staff it copies does.
 ##
-## The same copy, with no actor, is the stand-in of a swing or slam no staff holds (Feel's
-## `stand_ins.gd`): it is never set up or stepped there, and shows itself through `dissolve` and
-## `glow`.
+## The same copy, with no actor and out of the tree, is the stand-in of a swing or slam no staff
+## holds (Feel's `stand_ins.gd`): it is never set up or stepped there, only copied and placed, and
+## Feel's ghost batch draws it as this look's shader would.
 
 ## How far the copy has fallen apart (`shot_sprite.gdshader`'s dissolve) and how bright its glow is.
 const DISSOLVE: float = 0.3

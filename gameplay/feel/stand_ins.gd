@@ -19,15 +19,24 @@ extends Node2D
 ##
 ## An echo (`StandInView.echo`: a strike its cards made beside the one a staff plays, a Triple's
 ## others; the owner, 2026-12-17, "Draw each extra weapon") takes a stand-in too, drawn as a ghost
-## of the staff in its strike's own carrier's form (`StandInView.form`): its own art and colours with no hat (`DecoyLook.as_echo`), placed the same way,
+## of the staff in its strike's own carrier's form (`StandInView.form`): its own art and colours with no hat (as `DecoyLook.as_echo` would draw it), placed the same way,
 ## ECHO_ALPHA see-through, coming and going by a fade rather than falling apart, so it reads as
 ## "extra copies" of the weapon and never as a second wizard.
+##
+## Drawn as batches (the owner, 2026-12-17: "Batch those next (one shared ghost shader)";
+## `stand_in_ghosts.gd`, core/projectiles/staff_ghost.gdshader): no stand-in is a node. Each keeps
+## its copy (a `DecoyLook` out of the tree: what its caster's body looked like, placed by its
+## animation) and its form's numbers, and the frame hands them to the ghosts: its copy an instance
+## of its sheet's batch, its form one of the same batch over it (its numbers its row), a whip's
+## lash (a `StaffWhip` out of the tree, eased as on a staff) one over it too, its points its row. The look is the nodes' look:
+## the same shaders' drawing (their includes), the same numbers.
 ##
 ## Pooled: STAND_INS_START made at once, more when more stand at once (no limit). Nothing is
 ## allocated while playing, past a new stand-in when every one is busy.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const GhostsScript := preload("res://gameplay/feel/stand_in_ghosts.gd")
 ## Stand-ins made at once.
 const STAND_INS_START: int = 8
 ## Seconds a stand-in takes to come (from gone to a decoy's look) and to go (back to gone): three
@@ -42,13 +51,23 @@ const ECHO_ALPHA: float = 0.55
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
-## The stand-ins (each a node at its feet, holding its copy and its staff's forms), and for each: the swing
+## The stand-ins' drawing (every one's copy and form, as batches).
+var _ghosts: GhostsScript = null
+## The stand-ins: where each one's feet are (its copy's place), whether it is drawn (its caster's
+## body was found), its copy (out of the tree), the form on its staff (`&""` for none; a whip's lash
+## is its `StaffWhip`, made the first time, out of the tree), how far that form is formed now, and
+## the form's grip and square (from its feet; `StaffForms.square`); and for each: the swing
 ## or slam it stands in for (`StandInView.id`; -1 for none), whether that was live this frame, the
 ## seconds it has stood and (once its carrier is over, else -1) been going, and its caster's hand
 ## from its feet and its staff's reach.
-var _nodes: Array[Node2D] = []
+var _places: PackedVector2Array = PackedVector2Array()
+var _drawn: PackedByteArray = PackedByteArray()
 var _copies: Array[DecoyLook] = []
-var _forms: Array[StaffForms] = []
+var _form_names: Array[StringName] = []
+var _whips: Array[StaffWhip] = []
+var _form_amounts: PackedFloat32Array = PackedFloat32Array()
+var _grips: PackedVector2Array = PackedVector2Array()
+var _squares: PackedFloat32Array = PackedFloat32Array()
 var _ids: PackedInt64Array = PackedInt64Array()
 var _live: PackedByteArray = PackedByteArray()
 var _stood: PackedFloat32Array = PackedFloat32Array()
@@ -67,22 +86,27 @@ var _held_looks: Array[DecoyLook] = []
 ## how far apart the body it stands in for was last set (NaN: not yet; set only when it changes).
 var _heres: PackedFloat32Array = PackedFloat32Array()
 var _held_aparts: PackedFloat32Array = PackedFloat32Array()
-## How bright each copy's glow and how far fallen apart it was last set (NaN: not yet): set only
-## when it changes (each set is a call to the renderer).
+## Each copy's colour (its caster's, as a decoy's), how bright its glow is and how far fallen apart
+## it is.
+var _tints: PackedColorArray = PackedColorArray()
 var _glows: PackedFloat32Array = PackedFloat32Array()
 var _aparts: PackedFloat32Array = PackedFloat32Array()
-## 1 for a stand-in drawn as an echo of a staff (`StandInView.echo`), and how opaque it was last set.
+## 1 for a stand-in drawn as an echo of a staff (`StandInView.echo`), and how opaque it is.
 var _echoes: PackedByteArray = PackedByteArray()
 var _alphas: PackedFloat32Array = PackedFloat32Array()
 ## The view this frame's stand-ins were read from (`step`'s; the empty one for none).
 var _none: StandInView = StandInView.new()
 var _view: StandInView = _none
 var _clock: float = 0.0
+## The seconds this frame's step is on from the last.
+var _delta: float = 0.0
 
 
 func _init(z: int) -> void:
 	top_level = true
 	z_index = z
+	_ghosts = GhostsScript.new()
+	add_child(_ghosts)
 	for i in STAND_INS_START:
 		_add()
 
@@ -91,6 +115,7 @@ func _init(z: int) -> void:
 ## the view's clock on: `table` gives each caster's body and ramp.
 func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 	_clock += delta
+	_delta = delta
 	_view = view if view != null else _none
 	_live.fill(0)
 	for n in _view.count:
@@ -108,8 +133,33 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 		_show(at)
 		if _going[at] >= GO_SECONDS:
 			_ids[at] = -1
-			_nodes[at].visible = false
+			_drawn[at] = 0
 	_give_way()
+	_draw_ghosts()
+
+
+## Hands the ghosts every stand-in drawn now: its copy (and its hat, a decoy's look's), then its form.
+func _draw_ghosts() -> void:
+	_ghosts.begin()
+	for at in _ids.size():
+		if _ids[at] < 0 or _drawn[at] == 0:
+			continue
+		var copy: DecoyLook = _copies[at]
+		var place: Transform2D = Transform2D(0.0, _places[at]) * copy.sprite.transform
+		var echo: bool = _echoes[at] != 0
+		# A chakram's head become a ring is cut off the copy's staff (`StaffChakram.cut_length`).
+		var cut: float = StaffChakram.cut_length(_reaches[at], _form_amounts[at]) if _form_names[at] == &"chakram" else INF
+		_ghosts.add_copy(copy.sprite, place, _tints[at], _alphas[at], _aparts[at], _glows[at], echo, cut)
+		if not echo:
+			_ghosts.add_copy(copy.hat, place * copy.hat.transform, _tints[at], _alphas[at], _aparts[at], _glows[at], false)
+		var form: StringName = _form_names[at]
+		if form == &"whip":
+			if _whips[at].amount() > 0.0:
+				_ghosts.add_lash(copy.sprite, at, _whips[at], _places[at] + _whips[at].position, _alphas[at])
+		elif form != &"" and _form_amounts[at] > 0.0:
+			_ghosts.fade_row(at, _form_amounts[at], _alphas[at])
+			_ghosts.add_form(copy.sprite, form, at, _places[at] + _grips[at], _squares[at])
+	_ghosts.finish()
 
 
 ## The bodies stand-ins stand in for (a decoy's look) give way to them: each falls apart as far as
@@ -142,8 +192,7 @@ func _give_way() -> void:
 			_held_aparts[at] = NAN
 
 
-## How many stand-ins show now (coming, standing or going), and the node of the one for `id`
-## (null for none): for tests.
+## How many stand-ins show now (coming, standing or going): for tests.
 func shown() -> int:
 	var count: int = 0
 	for at in _ids.size():
@@ -151,9 +200,42 @@ func shown() -> int:
 	return count
 
 
-func node_of(id: int) -> Node2D:
+## For tests, of the one for `id`: whether it is drawn now, where its feet are, its copy (out of the
+## tree: its sprite, placed, and its hat), the form shown on its staff (`&""` for none) and how far
+## formed, how opaque it is and how far its copy has fallen apart.
+func is_drawn(id: int) -> bool:
 	var at: int = _ids.find(id)
-	return _nodes[at] if at >= 0 else null
+	return at >= 0 and _drawn[at] != 0
+
+
+func place_of(id: int) -> Vector2:
+	var at: int = _ids.find(id)
+	return _places[at] if at >= 0 else Vector2.INF
+
+
+func copy_of(id: int) -> DecoyLook:
+	var at: int = _ids.find(id)
+	return _copies[at] if at >= 0 else null
+
+
+func form_of(id: int) -> StringName:
+	var at: int = _ids.find(id)
+	return _form_names[at] if at >= 0 and _form_amounts[at] > 0.0 else &""
+
+
+func alpha_of(id: int) -> float:
+	var at: int = _ids.find(id)
+	return _alphas[at] if at >= 0 else 0.0
+
+
+func dissolve_of(id: int) -> float:
+	var at: int = _ids.find(id)
+	return _aparts[at] if at >= 0 else 1.0
+
+
+## The stand-ins' drawing (for tests and the benchmark).
+func ghosts() -> GhostsScript:
+	return _ghosts
 
 
 ## True when the one for `id` is drawn as an echo of a staff (for tests).
@@ -168,17 +250,16 @@ func view() -> StandInView:
 
 
 func _add() -> int:
-	var node := Node2D.new()
-	node.visible = false
 	var copy := DecoyLook.new()
 	copy.name = "Copy"
-	node.add_child(copy)
-	var forms := StaffForms.new()
-	node.add_child(forms)
-	add_child(node)
-	_nodes.append(node)
 	_copies.append(copy)
-	_forms.append(forms)
+	_places.append(Vector2.ZERO)
+	_drawn.append(0)
+	_form_names.append(&"")
+	_whips.append(null)
+	_form_amounts.append(0.0)
+	_grips.append(Vector2.ZERO)
+	_squares.append(0.0)
 	_ids.append(-1)
 	_live.append(0)
 	_stood.append(0.0)
@@ -188,14 +269,25 @@ func _add() -> int:
 	_rests.append(Vector2.ZERO)
 	_formed.append(0.0)
 	_ramps.append(ActorsScript.NONE)
-	_glows.append(NAN)
-	_aparts.append(NAN)
+	_tints.append(Color.WHITE)
+	_glows.append(DecoyLook.GLOW)
+	_aparts.append(1.0)
 	_echoes.append(0)
-	_alphas.append(NAN)
+	_alphas.append(0.0)
 	_held_looks.append(null)
 	_heres.append(0.0)
 	_held_aparts.append(NAN)
-	return _nodes.size() - 1
+	return _copies.size() - 1
+
+
+## The copies and whips are out of the tree: freed with the stand-ins.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for copy in _copies:
+			copy.free()
+		for whip in _whips:
+			if whip != null:
+				whip.free()
 
 
 ## A free stand-in (a new one when every one is busy) made the stand-in `id` of `actor`'s body: its
@@ -211,28 +303,25 @@ func _take(id: int, actor: int, holder: int, actor_table: ActorsScript, echo: bo
 	var ramp: int = table.ramp_of(actor) if table != null else ActorsScript.NONE
 	var copy: DecoyLook = _copies[at]
 	copy.copy_look(body)
-	copy.tint(ProjectilesScript.ramp_color(ramp).lerp(Color.WHITE, 0.4))
-	if echo or _echoes[at] != 0:
-		copy.as_echo(echo)
-		# What the copy's material had is not known now: set again as it is placed and shown.
-		_glows[at] = NAN
-		_aparts[at] = NAN
-		_alphas[at] = NAN
+	# An echo is its own art and colours, whole, with no glow (its faded pixels would draw as light);
+	# a stand-in a decoy's look in its caster's colour (`DecoyLook`), falling apart as it comes.
+	_tints[at] = ProjectilesScript.ramp_color(ramp).lerp(Color.WHITE, 0.4)
+	_glows[at] = 0.0 if echo else DecoyLook.GLOW
+	_aparts[at] = 0.0 if echo else 1.0
+	_alphas[at] = 0.0 if echo else 1.0
 	_echoes[at] = 1 if echo else 0
 	_ids[at] = id
 	_stood[at] = 0.0
 	_going[at] = -1.0
 	_ramps[at] = ramp
 	_formed[at] = 0.0
-	_forms[at].hide_form()
-	# A copy last used for a staff whose head a form cut (a chakram's) is drawn whole again.
-	StaffForms.cut_sprite(copy.sprite.material as ShaderMaterial, copy.sprite, Vector2.ZERO, INF)
+	_hide_form(at)
 	# A body's hand and its staff's reach; its sprite at rest is on its hand (a staff's grip) or
 	# where it was copied (a creature's).
 	_hands[at] = (body as Actor).hand_offset if body is Actor else Vector2.ZERO
 	_reaches[at] = (body as Actor).seen.reach() if body is Actor else 0.0
 	_rests[at] = _hands[at] if _is_staff(copy.sprite) else copy.sprite.position
-	_nodes[at].visible = body != null
+	_drawn[at] = 1 if body != null else 0
 	_held_looks[at] = DecoyLook.of(table.node_of(holder)) if table != null and holder >= 0 and body != null else null
 	return at
 
@@ -253,7 +342,7 @@ func _place(at: int, n: int) -> void:
 	var sprite: Sprite2D = _copies[at].sprite
 	var stretched: Vector2 = ActorLook.stretch_of(dir, stretch)
 	var place: Vector2 = _rests[at] + ActorLook.shift_of(dir, look[from + StaffPoses.Look.LIFT], look[from + StaffPoses.Look.PUSH], look[from + StaffPoses.Look.SHAKE], _clock)
-	_nodes[at].position = (_view.hand[n] - _hands[at]).round()
+	_places[at] = (_view.hand[n] - _hands[at]).round()
 	var amount: float = 0.0
 	if _is_staff(sprite):
 		var column: int = StaffLook.direction_of(dir.rotated(look[from + StaffPoses.Look.TURN]))
@@ -266,26 +355,76 @@ func _place(at: int, n: int) -> void:
 			place = place.lerp(_hands[at] + _view.land[n] - StaffForms.contact(_view.form[n], tip, Vector2(amount, size)), land).round()
 		if sprite.frame_coords.x != column:
 			sprite.frame_coords = Vector2i(column, sprite.frame_coords.y)
+		# Never turned: the ghosts draw its form and lash upright (`StandInGhosts.add_form`).
 		sprite.position = place
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
 		var tint: Color = Color(look[from + StaffPoses.Look.TINT_R], look[from + StaffPoses.Look.TINT_G], look[from + StaffPoses.Look.TINT_B], look[from + StaffPoses.Look.TINT_A])
 		var colour: Color = ProjectilesScript.ramp_light(_ramps[at]) if tint.is_equal_approx(Color.WHITE) else Color(tint.r, tint.g, tint.b, 1.0)
 		# A flail's head whirls out to the point its carrier strikes (`StaffForm.reach`).
-		_forms[at].reach_to(_hands[at] + _view.land[n])
-		_forms[at].show_form(_view.form[n], sprite, tip, amount, size, maxf(-stretch, 0.0) * land, colour, look[from + StaffPoses.Look.GLOW], _view.infusions[n])
-		# A form that takes the head's place (a chakram's ring) cuts the head off the copy's staff.
-		StaffForms.cut_sprite(sprite.material as ShaderMaterial, sprite, StaffLook.tip_of(column, _reaches[at]), _forms[at].cut_share())
+		_show_form(at, _view.form[n], sprite, tip, amount, size, maxf(-stretch, 0.0) * land, colour, look[from + StaffPoses.Look.GLOW], _view.infusions[n], _hands[at] + _view.land[n])
 	else:
 		sprite.position = place
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
 	_formed[at] = amount
-	var glow: float = DecoyLook.GLOW + look[from + StaffPoses.Look.GLOW] * POSE_GLOW
-	if _echoes[at] == 0 and glow != _glows[at]:
-		_glows[at] = glow
-		_copies[at].glow(glow)
+	if _echoes[at] == 0:
+		_glows[at] = DecoyLook.GLOW + look[from + StaffPoses.Look.GLOW] * POSE_GLOW
 	_show(at)
 
 
+## Shows the form `form` on stand-in `at`'s staff drawn by `sprite` (`StaffForm.show_on`'s numbers),
+## its head out at `reach` (from its feet; INF for none), as `StaffForms.show_form` shows it on a
+## staff's node: the forms' batch draws it from its row (written here), a whip's lash from its
+## `StaffWhip`; none for `&""`, a name with none or an `amount` of 0.
+func _show_form(at: int, form: StringName, sprite: Sprite2D, tip: Vector2, amount: float, size: float, squash: float, colour: Color, glow: float, infusions: PackedColorArray, reach: Vector2) -> void:
+	var showing: StringName = form if amount > 0.0 and (form == &"whip" or GhostsScript.GHOST_KINDS.has(form)) else &""
+	if showing != _form_names[at]:
+		_hide_form(at)
+	_form_names[at] = showing
+	_form_amounts[at] = amount if showing != &"" else 0.0
+	if showing == &"":
+		return
+	if showing == &"whip":
+		var whip: StaffWhip = _whip_of(at)
+		whip.reach = reach
+		whip.show_on(sprite, tip, amount, size, squash, colour, glow, infusions)
+		_ease_whip(whip)
+		return
+	var made := Vector2(amount, size)
+	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
+	var head: Vector2 = Vector2.INF
+	if showing == &"flail":
+		head = StaffFlail.head_at(tip, made, reach - sprite.position if reach.is_finite() else Vector2.INF)
+	elif showing == &"chakram":
+		head = StaffChakram.ring_at(tip, made, reach - sprite.position if reach.is_finite() else Vector2.INF)
+		# Its row's squash is where its staff is cut, along the drawn (stretched) tip.
+		squash = minf(StaffChakram.cut_length(tip.length(), amount), 1.0e4)
+	_grips[at] = sprite.position
+	_squares[at] = StaffForms.square(showing, made, head)
+	_ghosts.write_row(at, amount, size, glow, squash, tip, colour, _alphas[at], StaffHammer.down(dir), head, infusions)
+
+
+## Stand-in `at`'s form hidden (a whip's lash forgets where its end was, as a hidden node's does).
+func _hide_form(at: int) -> void:
+	if _form_names[at] == &"whip" and _whips[at] != null:
+		_whips[at].fade(0.0)
+	_form_names[at] = &""
+	_form_amounts[at] = 0.0
+
+
+## Out of the tree, a whip's end eases here, as its own `_process` would: while it is easing.
+func _ease_whip(whip: StaffWhip) -> void:
+	if whip.is_processing() and not whip.ease_end(_delta):
+		whip.set_process(false)
+
+
+## Stand-in `at`'s whip, made the first time (out of the tree: drawn by the forms' batch).
+func _whip_of(at: int) -> StaffWhip:
+	if _whips[at] == null:
+		_whips[at] = StaffForms.make(&"whip") as StaffWhip
+	return _whips[at]
+
+
+## (A live stand-in's whip eases in `_show_form`, a going one's here: never both in a frame.)
 ## How far stand-in `at` has come or gone: from gone to a decoy's look over COME_SECONDS, and back
 ## over GO_SECONDS once its carrier is over, its form shrinking back into the staff as it goes.
 func _show(at: int) -> void:
@@ -293,18 +432,13 @@ func _show(at: int) -> void:
 	if _going[at] >= 0.0:
 		var gone: float = clampf(_going[at] / GO_SECONDS, 0.0, 1.0)
 		here = minf(here, 1.0 - gone)
-		var form: StaffForm = _forms[at].shown()
-		if form != null and form.visible:
-			_forms[at].fade(_formed[at] * (1.0 - gone))
+		if _form_names[at] != &"" and _form_amounts[at] > 0.0:
+			_form_amounts[at] = _formed[at] * (1.0 - gone)
+			if _form_names[at] == &"whip":
+				_whips[at].fade(_form_amounts[at])
+				_ease_whip(_whips[at])
 	# An echo fades in and out as a whole (its form with it); a stand-in falls apart pixel by pixel.
-	var alpha: float = ECHO_ALPHA * here if _echoes[at] != 0 else 1.0
-	if alpha != _alphas[at]:
-		_alphas[at] = alpha
-		_nodes[at].modulate.a = alpha
+	_alphas[at] = ECHO_ALPHA * here if _echoes[at] != 0 else 1.0
 	_heres[at] = here
-	if _echoes[at] != 0:
-		return
-	var apart: float = lerpf(1.0, DecoyLook.DISSOLVE, here)
-	if apart != _aparts[at]:
-		_aparts[at] = apart
-		_copies[at].dissolve(apart)
+	if _echoes[at] == 0:
+		_aparts[at] = lerpf(1.0, DecoyLook.DISSOLVE, here)

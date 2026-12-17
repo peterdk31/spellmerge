@@ -68,7 +68,7 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash
 	rotation = sprite.rotation
 	var made := Vector2(amount, size)
 	var ring: Vector2 = ring_at(tip, made, (reach - position).rotated(-rotation) if reach.is_finite() else Vector2.INF)
-	var needed: float = ceilf((ring.length() + (RING_RADIUS + TOOTH_LONG + 8.0) * size) / EXTENT_STEP) * EXTENT_STEP
+	var needed: float = square(ring, size)
 	if needed > _extent or (needed < _extent and needed >= EXTENT and _extent - needed >= EXTENT_STEP * 2.0):
 		_extent = maxf(needed, EXTENT)
 		queue_redraw()
@@ -102,11 +102,23 @@ func cut_share() -> float:
 ## `amount` (0 to 1) of the way a ring: its head goes from the top down as the ring grows round it,
 ## all of HEAD_CUT gone once it is whole (GROW_RATE); INF for none.
 static func cut_of(tip_long: float, amount: float) -> float:
+	var length: float = cut_length(tip_long, amount)
+	return length / tip_long if is_finite(length) else INF
+
+
+## How far from the grip a staff whose tip is `tip_long` from it is cut, its head `amount` of the way
+## a ring: from just past the head's top (nothing cut) to the head's foot; INF for no cut.
+static func cut_length(tip_long: float, amount: float) -> float:
 	if amount <= 0.0 or tip_long <= HEAD_CUT:
 		return INF
 	var grow: float = clampf(amount * GROW_RATE, 0.0, 1.0)
-	# From just past the head's top (nothing cut) to the head's foot.
-	return (tip_long + RING_RADIUS - (HEAD_CUT + RING_RADIUS) * grow) / tip_long
+	return tip_long + RING_RADIUS - (HEAD_CUT + RING_RADIUS) * grow
+
+
+## The square its drawing needs each way round the grip, `made.y` big, its ring's middle at `ring`.
+static func square(ring: Vector2, size: float) -> float:
+	var needed: float = ceilf((ring.length() + (RING_RADIUS + TOOTH_LONG + 8.0) * size) / EXTENT_STEP) * EXTENT_STEP
+	return maxf(needed, EXTENT)
 
 
 ## Where the ring's middle is from the grip, for the drawn tip `tip` (from the grip, as stretched),

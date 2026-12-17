@@ -221,14 +221,15 @@ func _home(at: int) -> void:
 		_sd_dir[at] = _sd_at[at].direction_to(goal)
 
 
-## Rolls disc `at` on by `length` pixels (STEP at a time; `_roll`). Rolling free with no wall, hole
-## or room's edge anywhere within its reach of this whole roll (a square round it a pixel wider,
-## `square_clear`), every step would find its way free: it rolls them straight on, as `_roll` would,
-## without asking each (the owner, 2026-12-17: the asks were most of a disc's cost).
+## Rolls disc `at` on by `length` pixels (STEP at a time; `_roll`). A roll of more than one step
+## rolling free with no wall, hole or room's edge anywhere within its reach of this whole roll (a
+## square round it a pixel wider, `square_clear`) would find every step's way free: it rolls them
+## straight on, as `_roll` would, with one ask for them all (a fast disc's; one of a single step asks
+## as `_roll` does, no more).
 func _roll_by(at: int, length: float) -> void:
 	_sd_grind[at] = 0
 	var left: float = length
-	if _sd_side[at] == 0 and left > 0.0 and kit.projectiles != null and kit.projectiles.square_clear(_sd_at[at], _sd_spell[at].radius + left + 1.0, true):
+	if _sd_side[at] == 0 and left > STEP and kit.projectiles != null and kit.projectiles.square_clear(_sd_at[at], _sd_spell[at].radius + left + 1.0, true):
 		var dir: Vector2 = _sd_dir[at]
 		while left > 0.0:
 			var free_step: float = minf(left, STEP)
@@ -252,8 +253,10 @@ func _roll(at: int, length: float) -> void:
 	var from: Vector2 = _sd_at[at]
 	var dir: Vector2 = _sd_dir[at]
 	var side: int = _sd_side[at]
+	# The room grid asked straight (`circle_blocked` with holes, as `_blocked`): a step asks it often.
+	var grid: RoomGrid = kit.projectiles.grid() if kit.projectiles != null else null
 	if side == 0:
-		if not _blocked(from + dir * length, radius):
+		if not (grid != null and grid.circle_blocked(from + dir * length, radius, true)):
 			_sd_at[at] = from + dir * length
 			_sd_rolled[at] += length
 			return
@@ -263,7 +266,7 @@ func _roll(at: int, length: float) -> void:
 			for flip in 2:
 				var way: int = _sd_spin[at] if flip == 0 else -_sd_spin[at]
 				var turned: Vector2 = DMath.rotated(dir, TURN_STEP * float(k) * float(way))
-				if not _blocked(from + turned * length, radius):
+				if not (grid != null and grid.circle_blocked(from + turned * length, radius, true)):
 					_sd_side[at] = -way
 					_sd_free_turn[at] = 0.0
 					_sd_grind[at] = 1
@@ -277,11 +280,11 @@ func _roll(at: int, length: float) -> void:
 	var first: bool = true
 	while turn > -PI:
 		var turned: Vector2 = DMath.rotated(dir, turn * float(side))
-		if not _blocked(from + turned * length, radius):
+		if not (grid != null and grid.circle_blocked(from + turned * length, radius, true)):
 			if first:
 				# Free all the way toward the wall: it is rounding a corner, or its wall is gone.
 				_sd_free_turn[at] += turn
-				if _sd_free_turn[at] >= LOST_TURN and not _blocked(from + dir * length, radius):
+				if _sd_free_turn[at] >= LOST_TURN and not (grid != null and grid.circle_blocked(from + dir * length, radius, true)):
 					# Straight on is free: it lets the wall go (and with homing looks for a target).
 					_sd_side[at] = 0
 					_sd_free_turn[at] = 0.0

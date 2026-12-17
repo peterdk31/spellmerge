@@ -313,7 +313,7 @@ func test_a_free_roll_at_once_is_the_roll_step_by_step() -> void:
 				return
 			for length: float in [1.5, 4.0, 9.0, 23.0]:
 				var was: Array = [saws._sd_at[at], saws._sd_dir[at], saws._sd_side[at], saws._sd_free_turn[at], saws._sd_rolled[at], saws._sd_grind[at]]
-				var free: bool = saws._sd_side[at] == 0 and world.projectiles.square_clear(saws._sd_at[at], saws._sd_spell[at].radius + length + 1.0, true)
+				var free: bool = length > CarrierSaw.STEP and saws._sd_side[at] == 0 and world.projectiles.square_clear(saws._sd_at[at], saws._sd_spell[at].radius + length + 1.0, true)
 				saws._roll_by(at, length)
 				var fast: String = var_to_str([saws._sd_at[at], saws._sd_dir[at], saws._sd_side[at], saws._sd_free_turn[at], saws._sd_rolled[at], saws._sd_grind[at]])
 				saws._sd_at[at] = was[0]
@@ -336,7 +336,7 @@ func test_a_free_roll_at_once_is_the_roll_step_by_step() -> void:
 				saws._sd_rolled[at] = was[4]
 				saws._sd_grind[at] = was[5])
 	world.run(3.2, 3.2)
-	check(compared[0] > 50 and compared[1] > 50, "rolls compared free (%d) and near walls (%d)" % [compared[0], compared[1]])
+	check(compared[0] > 30 and compared[1] > 50, "rolls compared free (%d) and near walls (%d)" % [compared[0], compared[1]])
 	world.free_all()
 
 

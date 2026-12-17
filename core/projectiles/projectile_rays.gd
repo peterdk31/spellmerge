@@ -249,16 +249,12 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 	if not is_finite(reach) or reach <= 0.0 or not is_finite(from_angle) or not is_finite(to_angle) or to_angle < from_angle or _targets.is_empty():
 		return 0
 	_job_targets._query_ready()
-	if pm._kernel != null and pm._kernel_sweep:
-		return _native_sweep(caster, origin, direction, side, from_angle, to_angle, reach, layers, exclude, walls, inner, crosses)
-	return _gd_sweep(caster, origin, direction, side, from_angle, to_angle, reach, layers, exclude, walls, inner, crosses)
-
-
-## `sweep` in C++ (`ShotKernel.sweep`): the kernel writes the rows it finds and their points and
-## heads, in `_gd_sweep`'s order; here each row is its body, and a body freed since the grid was
-## filled is dropped (as `_gd_sweep`'s `is_instance_valid` drops it), the rest kept in order. The
-## arrays first hold a row for every target, so the kernel never has to grow them.
-func _native_sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int, exclude: Node, walls: bool, inner: float, crosses: bool) -> int:
+	if pm._kernel == null or not pm._kernel_sweep:
+		return _gd_sweep(caster, origin, direction, side, from_angle, to_angle, reach, layers, exclude, walls, inner, crosses)
+	# In C++ (`ShotKernel.sweep`): the kernel writes the rows it finds and their points and heads, in
+	# `_gd_sweep`'s order; here each row is its body, and a body freed since the grid was filled is
+	# dropped (as `_gd_sweep`'s `is_instance_valid` drops it), the rest kept in order. The arrays
+	# first hold a row for every target, so the kernel never has to grow them.
 	var room: int = _targets.size()
 	if sweep_rows.size() < room:
 		sweep_rows.resize(room)

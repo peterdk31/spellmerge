@@ -113,26 +113,15 @@ int64_t ShotKernel::sweep(Object *m, const Vector2 &origin, const Vector2 &direc
 		sweep_names = new SweepNames();
 	}
 	const SweepNames &k = *sweep_names;
-	Arr<PackedVector2Array> target_pos, target_half, target_offset;
-	Arr<PackedFloat32Array> target_radius;
-	Arr<PackedInt32Array> target_layer, target_owner, target_next, cell_head;
-	Arr<PackedInt64Array> target_id, target_key;
-	target_pos.load(m, k.target_pos);
-	target_half.load(m, k.target_half);
-	target_radius.load(m, k.target_radius);
-	target_layer.load(m, k.target_layer);
-	target_key.load(m, k.target_key);
-	target_owner.load(m, k.target_owner);
-	target_offset.load(m, k.target_offset);
-	target_next.load(m, k.target_next);
+	// The grid first: a sweep that reaches no target's cell reads nothing more (most of a crowd of
+	// small sweeps, a Saw's).
+	Arr<PackedInt32Array> cell_head;
 	cell_head.load(m, k.cell_head);
-	target_id.load(m, k.target_id);
 	const int64_t grid_w = m->get(k.grid_w);
 	const int64_t grid_h = m->get(k.grid_h);
 	const Rect2 bounds = m->get(k.bounds);
 	const double max_target_reach = m->get(k.max_target_reach);
-	const int64_t room = rows.size();
-	ERR_FAIL_COND_V(grid_w <= 0 || grid_h <= 0 || cell_head.n < grid_w * grid_h || points.size() < room || heads.size() < room || room < target_pos.n, 0);
+	ERR_FAIL_COND_V(grid_w <= 0 || grid_h <= 0 || cell_head.n < grid_w * grid_h, 0);
 	// The cells it reaches; `Vector2.ONE * (reach + _max_target_reach)` is a Vector2 (floats), the
 	// sums after it doubles.
 	const real_t pad = (real_t)(reach + max_target_reach);
@@ -153,6 +142,24 @@ int64_t ShotKernel::sweep(Object *m, const Vector2 &origin, const Vector2 &direc
 	if (!any) {
 		return 0;
 	}
+	Arr<PackedVector2Array> target_pos, target_half, target_offset;
+	Arr<PackedFloat32Array> target_radius;
+	Arr<PackedInt32Array> target_layer, target_owner, target_next;
+	Arr<PackedInt64Array> target_id, target_key;
+	target_pos.load(m, k.target_pos);
+	target_half.load(m, k.target_half);
+	target_radius.load(m, k.target_radius);
+	target_layer.load(m, k.target_layer);
+	target_key.load(m, k.target_key);
+	target_owner.load(m, k.target_owner);
+	target_offset.load(m, k.target_offset);
+	target_next.load(m, k.target_next);
+	target_id.load(m, k.target_id);
+	const int64_t room = rows.size();
+	ERR_FAIL_COND_V(points.size() < room || heads.size() < room || room < target_pos.n || target_next.n < target_pos.n || target_radius.n < target_pos.n ||
+					target_half.n < target_pos.n || target_layer.n < target_pos.n || target_key.n < target_pos.n || target_owner.n < target_pos.n ||
+					target_offset.n < target_pos.n,
+			0);
 	// The room grid's walls (`RoomGrid.shot_hit`, `cell_at`), read only when walls hide.
 	Arr<PackedByteArray> wall_cells;
 	int64_t wall_w = 0;

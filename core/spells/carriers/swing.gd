@@ -153,10 +153,11 @@ func tip_of(at: int, born: int) -> Vector2:
 	return swing_tip(at) if _sw_on[at] != 0 and _sw_born[at] == born else Vector2.INF
 
 
-## The way a payload of swing `at` leaves while it lasts: outward from the hand through its tip, so
-## a Scythe's never crosses its caster (the owner, 2026-12-17: "Outward from the head").
+## The way a payload of swing `at` leaves while it lasts: for a whole turn (a Scythe's), outward
+## from the hand through its tip, so it never crosses its caster (the owner, 2026-12-17: "Outward
+## from the head"); a wedge's its usual way (ZERO).
 func tip_way(at: int, born: int) -> Vector2:
-	if at < 0 or at >= _sw_on.size() or _sw_on[at] == 0 or _sw_born[at] != born:
+	if at < 0 or at >= _sw_on.size() or _sw_on[at] == 0 or _sw_born[at] != born or not _whole_turn(swing_arc(at)):
 		return Vector2.ZERO
 	return _sw_origin[at].direction_to(swing_tip(at))
 
@@ -352,8 +353,11 @@ func _end_swing(at: int, finished: bool) -> void:
 		end = kit.projectiles.grid().clip_to_walls(_sw_origin[at], end)
 		kit.land(spell, tag, actor, end)
 		if spell.fires_on(TriggerBase.Event.EXPIRE):
-			# Outward from the hand through the arc's end (behind its caster at a Scythe's).
-			var way: Vector2 = _sw_origin[at].direction_to(end) if not end.is_equal_approx(_sw_origin[at]) else _sw_dir[at]
+			# A whole turn's goes outward from the hand through where it ended (behind its caster),
+			# a wedge's along its aim.
+			var way: Vector2 = _sw_dir[at]
+			if _whole_turn(spell.arc) and not end.is_equal_approx(_sw_origin[at]):
+				way = _sw_origin[at].direction_to(end)
 			kit.fire_payloads(spell, TriggerBase.Event.EXPIRE, tag, actor, end, way, null)
 	kit.shot_ended(tag)
 

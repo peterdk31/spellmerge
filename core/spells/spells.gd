@@ -818,9 +818,9 @@ func _on_room_left(_room: int) -> void:
 	leave_room()
 
 
-## True when the card `card_id` does something on the carrier `carrier` (`CarrierCard.carrier`) on its
-## own: for the builder, a reward screen or a bot, before the card is placed
-## (`StaffCompiler.card_works`). False for an unknown card.
+## True when the card `card_id` does something on the carrier `carrier` (`CarrierCard.carrier`, or a
+## carrier card's id, answered for that card) on its own: for the builder, a reward screen or a bot,
+## before the card is placed (`StaffCompiler.card_works`). False for an unknown card.
 func card_works(card_id: StringName, carrier: StringName) -> bool:
 	return _job_views.card_works(card_id, carrier)
 

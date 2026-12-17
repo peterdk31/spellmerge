@@ -148,6 +148,19 @@ func test_its_payloads_leave_outward_from_the_blade() -> void:
 		arena.free_all()
 
 
+## A wedge's `on expire` payload still leaves along its aim: only a whole turn's goes outward.
+func test_a_wedge_s_expire_payload_goes_along_its_aim() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["on_expire", "swing", "bolt"])
+	arena.cast(0, 0)
+	var seen: Array = arena.run_watching_shots(1.5)
+	check(not seen.is_empty(), "its payload fires")
+	for pair: Array in seen:
+		var way: Vector2 = pair[1]
+		check(way.x > 0.99, "along its aim: %s" % way)
+	arena.free_all()
+
+
 ## Spread and speed do nothing on a whole turn (it starts on the aim and its pace is its life), so
 ## Sniper and Faster are wasted on it; Sniper still steadies a plain Swing.
 func test_sniper_and_faster_are_wasted_on_a_whole_turn() -> void:
@@ -157,4 +170,6 @@ func test_sniper_and_faster_are_wasted_on_a_whole_turn() -> void:
 		check_equal(staff.wasted.size(), 1, "%s: the card is wasted" % [cards])
 	var swing: CompiledStaff = arena.install_cards(0, 0, ["sniper", "swing"])
 	check(swing.wasted.is_empty(), "Sniper steadies a Swing's wedge")
+	check(not arena.spells.card_works(&"sniper", &"scythe"), "the builder says Sniper does nothing on a Scythe")
+	check(arena.spells.card_works(&"sniper", &"swing"), "and that it works on a Swing")
 	arena.free_all()

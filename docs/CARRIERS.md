@@ -705,9 +705,10 @@ turns a whole turn and both leans at the sweep's ease, so the drawn staff stays 
 card's own look, a comet chasing the tip); each body round it is struck once (the swing's struck
 list), knocked outward from the hand. Its shield and deflect guard all round it while it spins, and its
 `blast` and `on expire` happen where its turn ends, behind its caster (`swing_end_point`: half its arc
-round from the aim). Every payload of a swing (`on expire`, and those that fire while it sweeps:
+round from the aim). Every payload of a whole turn (`on expire`, and those that fire while it spins:
 timer, `on near`, `on hurt`, `on hit`) leaves outward from the hand through the blade (the owner,
-2026-12-17: "Outward from the head"; `tip_way`), so a Scythe's never crosses its caster. A whole
+2026-12-17: "Outward from the head"; `tip_way`), so a Scythe's never crosses its caster; a wedge's
+(a Swing's) go their usual way, its `on expire` along its aim. A whole
 turn has no aim: it starts on the aim, not scattered, so Sniper does nothing on it
 (`numbers_of`), and no swing has a speed (its sweep's pace is its life), so Faster does nothing on one.
 

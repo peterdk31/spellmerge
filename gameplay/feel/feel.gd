@@ -1110,6 +1110,8 @@ func _ready() -> void:
 	_last_usec = Time.get_ticks_usec()
 	_hit_flash_material = ShaderMaterial.new()
 	_hit_flash_material.shader = HIT_FLASH_SHADER
+	# A staff in a form draws its sprite itself: it flashes its weapon too (`StaffForms.HIT_FLASH`).
+	_hit_flash_material.set_meta(StaffForms.HIT_FLASH, true)
 	ShaderWarmupScript.want(HIT_FLASH_SHADER, ShaderWarmupScript.RECT)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())

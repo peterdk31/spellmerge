@@ -14,7 +14,9 @@ extends ActorLook
 ## the slam shows when they slam"): the card's `staff_pose` turns its head through the columns (a
 ## swing's sweep), lifts, pushes, shakes, stretches and glows it (`ActorLook.apply_pose`,
 ## `pose_offset`), lands its tip on the point its carrier strikes (`land`) and turns its head into a
-## slam's hammer or a javelin's spear (`StaffForms`, over the head), with the wizard's rules for each.
+## slam's hammer or a javelin's spear (`StaffForms`, over the head), with the wizard's rules for each:
+## its weapon as pale and see-through as its head (the owner, 2026-12-17: "Ghostly like the soul"; the
+## forms take the sprite's modulate).
 ##
 ## It reads its body's view row and draws; it changes nothing the game plays by. Nodes are only set
 ## where they changed, and nothing allocates per step.

@@ -797,8 +797,14 @@ animation has no `land`, so the staff itself is not moved.
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
 `STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
-script a form (a shader, or plain lines for a lash). A new melee carrier in this style names a form (a new one is its script,
-its shader, and a line in `StaffForms.make` and `contact`), never a look of its own. A form whose
+script a form (a shader, or plain lines for a lash). The whole staff morphs into it (the owner,
+2026-12-17: "it should morph the whole staff. This is how every morph animation should work";
+`StaffMorph`, core/projectiles/staff_morph.gdshaderinc): as `form` rises the staff's own art reshapes
+into the weapon's outline (to 0.5), then the weapon takes over pixel by pixel (0.5 to 0.9), so a whole
+form is the weapon alone from its grip to its end, and back the same way; the wizard's, a soul's and
+Feel's stand-ins and echoes alike. A new melee carrier in this style names a form (a new one is its script,
+its shader, its `outline` and `haft`, and a line in each of `StaffForms.make`, `contact`, `outline`
+and `haft`), never a look of its own. A form whose
 head leaves the staff (a flail's) is told where it is out at (`StaffForm.reach`, set by
 `StaffForms.reach_to` from the point the animation strikes, `StaffPoses.staff_land_point`), which
 its carrier moves as it goes (`StaffPoses.land_at`).

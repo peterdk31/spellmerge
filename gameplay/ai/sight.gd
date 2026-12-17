@@ -20,8 +20,9 @@ extends RefCounted
 ## walks out, and its core crushes anyone). **Hazards** (the lasting spells on the floor that would
 ## hurt a body: a rune, a pool, a wall; `ProjectileManager.hazards_hurting`) are seen by the walk
 ## alone: a body keeps out of each one's radius round its middle or a wall's row (`in_hazard`,
-## `hazard_along`; a brain asks only the ones near, `in_hazard_near`, `hazard_along_near`). Static,
-## nothing allocated per call.
+## `hazard_along`; a brain asks only the ones near, `in_hazard_near`, `hazard_along_near`: in C++ when
+## the module is loaded, `ShotKernel.hazard_in_near`, `hazard_along_near`). Static, nothing allocated
+## per call.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 
@@ -197,15 +198,40 @@ static func hazard_along(projectiles: ProjectilesScript, slots: PackedInt32Array
 
 ## `in_hazard` of the hazards that would hurt `hurts` (a registered target) near `at`: those that
 ## may reach a body of `radius` there (`ProjectileManager.hazards_hurting_in`, read into `scratch`),
-## so it answers as `in_hazard` of its whole `hazards_hurting` does, looking only at those near.
+## so it answers as `in_hazard` of its whole `hazards_hurting` does, looking only at those near. In
+## C++ when the module is loaded (`ShotKernel.hazard_in_near`, native/src/hazards_near.cpp; the owner,
+## 2026-12-17), which leaves `scratch` as it was; else, or when it refuses, `_gd_in_hazard_near`.
 static func in_hazard_near(projectiles: ProjectilesScript, hurts: Object, scratch: PackedInt32Array, at: Vector2, radius: float) -> int:
+	var kernel: Object = projectiles.hazard_kernel()
+	if kernel != null:
+		var found: int = kernel.call(&"hazard_in_near", projectiles, hurts, at, radius, HAZARD_MARGIN)
+		if found != ProjectilesScript.HAZARDS_REFUSED:
+			return found
+	return _gd_in_hazard_near(projectiles, hurts, scratch, at, radius)
+
+
+## `in_hazard_near` in GDScript: the reference `ShotKernel.hazard_in_near` mirrors line by line (with
+## `hazards_hurting_in`, its grid's `rows_in` and `_hazard_hurts`), and the fallback.
+static func _gd_in_hazard_near(projectiles: ProjectilesScript, hurts: Object, scratch: PackedInt32Array, at: Vector2, radius: float) -> int:
 	var count: int = projectiles.hazards_hurting_in(hurts, scratch, Rect2(at, Vector2.ZERO).grow(radius + HAZARD_MARGIN))
 	return in_hazard(projectiles, scratch, count, at, radius) if count > 0 else -1
 
 
 ## `hazard_along` of the hazards that would hurt `hurts` near the walk from `from` to `to`, as
-## `in_hazard_near` is of a spot.
+## `in_hazard_near` is of a spot; in C++ as it is (`ShotKernel.hazard_along_near`), else, or when it
+## refuses, `_gd_hazard_along_near`.
 static func hazard_along_near(projectiles: ProjectilesScript, hurts: Object, scratch: PackedInt32Array, from: Vector2, to: Vector2, radius: float) -> bool:
+	var kernel: Object = projectiles.hazard_kernel()
+	if kernel != null:
+		var along: int = kernel.call(&"hazard_along_near", projectiles, hurts, from, to, radius, HAZARD_MARGIN)
+		if along != ProjectilesScript.HAZARDS_REFUSED:
+			return along != 0
+	return _gd_hazard_along_near(projectiles, hurts, scratch, from, to, radius)
+
+
+## `hazard_along_near` in GDScript: the reference `ShotKernel.hazard_along_near` mirrors, and the
+## fallback.
+static func _gd_hazard_along_near(projectiles: ProjectilesScript, hurts: Object, scratch: PackedInt32Array, from: Vector2, to: Vector2, radius: float) -> bool:
 	var count: int = projectiles.hazards_hurting_in(hurts, scratch, Rect2(from, Vector2.ZERO).expand(to).grow(radius + HAZARD_MARGIN))
 	return count > 0 and hazard_along(projectiles, scratch, count, from, to, radius)
 

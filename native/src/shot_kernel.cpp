@@ -1460,6 +1460,7 @@ void ShotKernel::free_names() {
 	free_near_names();
 	free_wisp_names();
 	free_saw_names();
+	free_hazard_names();
 	free_refresh_names();
 	free_sweep_names();
 }
@@ -3693,6 +3694,9 @@ void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("wisps_check", "constants", "wisps", "manager"), &ShotKernel::wisps_check);
 	ClassDB::bind_method(D_METHOD("saw_roll", "manager", "saw", "at", "length", "whole", "homes", "radius"), &ShotKernel::saw_roll);
 	ClassDB::bind_method(D_METHOD("saw_check", "constants", "saw", "manager"), &ShotKernel::saw_check);
+	ClassDB::bind_method(D_METHOD("hazard_in_near", "manager", "hurts", "at", "radius", "margin"), &ShotKernel::hazard_in_near);
+	ClassDB::bind_method(D_METHOD("hazard_along_near", "manager", "hurts", "from", "to", "radius", "margin"), &ShotKernel::hazard_along_near);
+	ClassDB::bind_method(D_METHOD("hazards_check", "constants", "manager"), &ShotKernel::hazards_check);
 	ClassDB::bind_method(D_METHOD("sweep", "manager", "origin", "direction", "side", "from_angle", "to_angle", "reach", "inner", "layers", "skip_id", "walls", "crosses", "rows", "points", "heads"), &ShotKernel::sweep);
 	ClassDB::bind_method(D_METHOD("ray_search", "manager", "used", "wanted", "width", "skip", "layers", "targets", "rows", "alongs", "points", "heads", "skip_left"), &ShotKernel::ray_search);
 	ClassDB::bind_method(D_METHOD("ray_walks", "manager", "from", "rays", "actors", "points", "offsets", "counts", "lengths", "pierces", "widths", "ghosts", "skips", "layers", "targets", "stale", "got", "ends", "headings"), &ShotKernel::ray_walks);

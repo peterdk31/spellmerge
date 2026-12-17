@@ -15,7 +15,7 @@ extends "res://tests/support/suite.gd"
 ## casts it, from whatever host casts it: the wizard's body (a dash's timer), a decoy, a shot or a
 ## point. For the staff animation that holds for the carriers whose look it is
 ## (`Carrier.poses_itself`: swing, slam, javelin, whip, flail); another carrier's flick of the
-## staff is the wizard's own and is not asked of a payload (docs/CARRIERS.md, "Stand-ins").
+## staff is the wizard's own and is not asked of a payload (docs/CARRIERS.md, "A carrier no staff holds: its stand-in").
 ##
 ## A host whose `timer` is wasted there (`CompiledStaff.wasted`) is skipped, as is a host that
 ## casts the payload's own carrier (their parts could not be told apart). The full cross is

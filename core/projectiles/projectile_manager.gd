@@ -747,7 +747,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_sweep", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1356,6 +1356,8 @@ var gate_shot_gates: PackedInt32Array = PackedInt32Array()
 var sweep_nodes: Array = []
 var sweep_points: PackedVector2Array = PackedVector2Array()
 var sweep_heads: PackedVector2Array = PackedVector2Array()
+## The target rows the native sweep found (`ShotKernel.sweep`), before they are made bodies.
+var sweep_rows: PackedInt32Array = PackedInt32Array()
 ## The shots the last `shots_in_wedge` or `shots_on_segment` found (reused; grows). Read right
 ## after the call: deflecting or blocking them can start other queries.
 var guard_slots: PackedInt32Array = PackedInt32Array()
@@ -1473,6 +1475,8 @@ var _refresh_counts: PackedInt32Array = PackedInt32Array([0, 0])
 var _kernel_rays: bool = false
 ## Whether `_kernel` has the wisps' first pass (`wisps_move`, the Wisp Swarm's carrier: `wisps_kernel`).
 var _kernel_wisps: bool = false
+## Whether `_kernel` has `sweep` (`ProjectileRays.sweep` in C++, native/src/sweep.cpp).
+var _kernel_sweep: bool = false
 var _walk_skips: PackedInt32Array = PackedInt32Array()
 ## `shot_places`' scratch for the native kernel: 1 for each place it found a shot in.
 var _places_found: PackedByteArray = PackedByteArray()
@@ -1533,6 +1537,7 @@ func _init() -> void:
 	sweep_nodes.resize(SWEEP_START)
 	sweep_points.resize(SWEEP_START)
 	sweep_heads.resize(SWEEP_START)
+	sweep_rows.resize(SWEEP_START)
 	_anchors.resize(ACTORS)
 	_anchors.fill(Vector2.INF)
 	_group_count.resize(GROUPS)
@@ -1612,6 +1617,7 @@ func set_native(on: bool) -> void:
 	_kernel_refresh = kernel.has_method(&"refresh_targets")
 	_kernel_rays = kernel.has_method(&"ray_walks")
 	_kernel_wisps = kernel.has_method(&"wisps_move") and kernel.has_method(&"wisps_actors") and kernel.has_method(&"wisps_check")
+	_kernel_sweep = kernel.has_method(&"sweep")
 	set_native_threads(native_threads)
 	# The module's pool of threads is made here, by the main thread, before any loop is wide.
 	NativePoolScript.make()
@@ -2141,6 +2147,11 @@ func clear_run(from: Vector2, way: Vector2, most: float) -> float:
 ## As `RoomGrid.circle_blocked` (the room grid, `grid()`).
 func circle_blocked(center: Vector2, radius: float, holes: bool = false) -> bool:
 	return _room_grid.circle_blocked(center, radius, holes)
+
+
+## As `RoomGrid.square_clear` (the room grid, `grid()`).
+func square_clear(center: Vector2, half: float, holes: bool = false) -> bool:
+	return _room_grid.square_clear(center, half, holes)
 
 
 ## As `RoomGrid.nearest_ground` (the room grid, `grid()`).
@@ -3846,8 +3857,8 @@ func touches_near(origin: Vector2, reach: float) -> bool:
 
 
 ## See `ProjectileRays.sweep`.
-func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int = LAYER_ENEMY, exclude: Node = null, walls: bool = true) -> int:
-	return _job_rays.sweep(caster, origin, direction, side, from_angle, to_angle, reach, layers, exclude, walls)
+func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int = LAYER_ENEMY, exclude: Node = null, walls: bool = true, inner: float = 0.0) -> int:
+	return _job_rays.sweep(caster, origin, direction, side, from_angle, to_angle, reach, layers, exclude, walls, inner)
 
 
 ## See `ProjectileRays.strike`.
@@ -4083,6 +4094,14 @@ static func row_across(rows: PackedFloat32Array, n: int) -> Vector2:
 	var i: int = n * DRAW_STRIDE
 	var x_axis := Vector2(rows[i], rows[i + 4])
 	return x_axis.normalized() if x_axis.length_squared() > 0.0 else Vector2.RIGHT
+
+
+## A flying shot's way in head row `n` (as `ProjectileDraw._write_head` writes it: its way in the
+## basis's second column), a unit vector (RIGHT for none).
+static func row_way(rows: PackedFloat32Array, n: int) -> Vector2:
+	var i: int = n * DRAW_STRIDE
+	var way := Vector2(rows[i + 1], rows[i + 4])
+	return way.normalized() if way.length_squared() > 0.0 else Vector2.RIGHT
 
 
 static func row_reach(rows: PackedFloat32Array, n: int) -> float:

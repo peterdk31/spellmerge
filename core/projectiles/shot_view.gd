@@ -429,12 +429,13 @@ func body_of(shader: Shader, mesh: int = Manager.MESH_QUAD) -> int:
 	return 0
 
 
-## Hand out card body `body`'s still shots each frame its batches draw any
+## Hand out card body `body`'s shots each frame its batches draw any
 ## (`ProjectileManager.still_shots_drawn`, a `StillShotView` per batch of its pair), or stop with
-## `on` false. Only a still body's (MESH_QUAD) shots are read; a frame costs nothing more for a
-## body nobody watches. The frame's own: the drawing reads the list, no step does.
+## `on` false: a still body's (MESH_QUAD) or a flying one's (MESH_HEAD: its rows' place is its
+## shot's, `StillShotView.way` its way; Feel's smoke plumes, `gameplay/feel/plumes.gd`). A frame costs nothing
+## more for a body nobody watches. The frame's own: the drawing reads the list, no step does.
 func watch_body(body: int, on: bool) -> void:
-	if body < 1 or body > _body_shaders.size() or _body_meshes[body - 1] != Manager.MESH_QUAD:
+	if body < 1 or body > _body_shaders.size():
 		return
 	for enemy: bool in [false, true]:
 		var batch: int = Manager.body_batch(body, enemy)

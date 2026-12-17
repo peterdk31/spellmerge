@@ -124,6 +124,17 @@ public:
 	static PackedStringArray refresh_constants_wrong(const Dictionary &constants);
 	// At the module's end, from `free_names` (targets_refresh.cpp's names).
 	static void free_refresh_names();
+	// `ProjectileRays._gd_sweep`'s walk (sweep.cpp): the target rows whose shape reaches into the wedge
+	// (`side`, `from_angle` to `to_angle` off `direction`, out to `reach`; past `inner` for a ring's
+	// band) round `origin`, on `layers`, but the target of instance id `skip_id`, with no wall between
+	// unless `walls` is off (`crosses`: a Void Step wearer's), into `rows`, where and which way it meets
+	// each into `points` and `heads` (room for every target, made by the caller); how many. The grid
+	// must be ready (`_query_ready`).
+	int64_t sweep(Object *manager, const Vector2 &origin, const Vector2 &direction, int64_t side, double from_angle, double to_angle, double reach, double inner,
+			int64_t layers, int64_t skip_id, bool walls, bool crosses, const PackedInt32Array &rows, const PackedVector2Array &points,
+			const PackedVector2Array &heads);
+	// At the module's end, from `free_names` (sweep.cpp's names).
+	static void free_sweep_names();
 	// `ProjectileRays.ray_walks`: many beams' rays between their hits, each as `ray_points` walks it
 	// (no event), from ray `from` on; returns the first it hands back to GDScript, or `rays`.
 	int64_t ray_walks(Object *manager, int64_t from, int64_t rays, const PackedInt32Array &actors, const PackedVector2Array &points, const PackedInt32Array &offsets,

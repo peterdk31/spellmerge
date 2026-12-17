@@ -273,6 +273,9 @@ func _crack(at: int) -> void:
 		# Where it struck is where it ends for the looks: its card's crack cue, along its aim.
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, point, dir, spell.radius, spell.tint, spell.look)
 	for k in count:
+		# (A crack never cracks another at once, but never read past what is left.)
+		if k >= _line_nodes.size():
+			break
 		if not is_instance_valid(_line_nodes[k]):
 			continue
 		_hit_nodes[0] = _line_nodes[k]

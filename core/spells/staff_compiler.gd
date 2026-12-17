@@ -562,6 +562,8 @@ func _trigger_fires(trigger: TriggerBase, on: Carrier, elements: Array[ElementBa
 ## True when `card` does something on the carrier `carrier` when it is the only other card there:
 ## what the builder, a reward screen or a bot asks before a card is placed. The same rules as a
 ## compile of `[card, carrier]` (a trigger with a payload after it); a carrier card or a multicast always.
+## It knows the carrier, not its card: a number one of its cards does not use (`Carrier.numbers_of`:
+## spread on a Scythe) is answered for the carrier, and the compile marks it.
 static func card_works(card: SpellComponent, carrier: StringName) -> bool:
 	var on: Carrier = Carriers.of(carrier)
 	if card is ModifierBase:

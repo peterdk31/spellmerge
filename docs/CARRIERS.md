@@ -18,13 +18,13 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 
 | Tag | What it is | Carriers |
 | --- | --- | --- |
-| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole |
+| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole, rocket |
 | `RAY` | A line that is there at once. | beam |
-| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole |
+| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole, rocket |
 | `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, rocket |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
@@ -52,7 +52,7 @@ Two other things a carrier says are not tags, because no card's need names them:
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
   teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a slam, a javelin),
   `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin, a whip and a flail start their own staff
-  animation).
+  animation); and `own_blast`, the blast it carries of its own (0 but a rocket's burst).
 
 Each kind of card says, next to its own definition and once for every carrier, what it needs from a
 carrier (`ModifierBase.RULES` "needs" for modifier behaviours, `TriggerBase.NEEDS` for triggers; the flags
@@ -262,6 +262,34 @@ as the Lob's: no row of the projectile manager, so the shot loop and its native 
 - It is no `PROJECTILE` (bounce, return, spiral, sticky, linger, ghost, plow and `on wall` do nothing:
   it follows walls by itself, touching one all the time), no `OBJECT` (orbit, magnet, growth and zap
   do nothing) and no `GUARD` (shield, deflect and `on block` do nothing).
+
+## Rocket: slow off the tube, then fast, and a big burst
+
+The **Rocket** card (`content/spells/carriers/rocket/`; the owner, 2026-12-17: "Starts slow and
+speeds up hard, wobbling and leaving a smoke trail; a big burst where it hits. Rewards leading your
+shot from range") is its own carrier, `rocket` (`rocket.gd`, `CarrierRocket`), a flying shot of the
+projectile manager as the atom's: its tags and numbers are the atom's, so every card does on it what it
+does on a bolt, and the shot loop and its native kernel are untouched. Three things are its own, each
+done the engine's own way:
+
+- **Its flight:** its own speed curve (`speed_curve`, `START` 0.2, `END` 2.6, `EASE` 0.5) in place of
+  every shot's burst-and-drift: it leaves at a fifth of its speed and is past twice it as its life
+  runs out, so it goes as far as its speed x life says, most of it late. A card that shapes a flight
+  shapes it as it shapes every shot's (its share of every shot's curve).
+- **Its burst:** a blast of its own (`Carrier.own_blast`: `BURST`, 44 px round, a Blast card's is
+  40), where its shot ends (a body, a wall, its life's end), with its card's `end_cue`
+  (`rocket_burst`). It is a blast as a Blast card's: it hurts all near it, its caster too (the owner,
+  2026-11-06); a Blast card on it adds its own (a bigger burst), Bigger grows it, and its elements
+  spill there.
+- **Its look:** its card's head shader (`rocket.gdshader`, from a copy of the plain head's, keeping its light and
+  ramp but not its other look layers: no pierce line, homing weave or lightning flicker) draws a rocket
+  along its flight, a white-hot nose, fins and a flickering flame, wobbling about its way (drawing only:
+  where it hits is its shot's place); a mote kind of its card's (`content/motes/rocket_smoke.tres`) is
+  its smoke trail.
+
+**Its staff** turns into a bazooka while it fires (its card's `staff_form` "bazooka", `StaffBazooka`,
+`core/projectiles/staff_bazooka.gdshader`): its wind-up grows a fat iron tube round the staff (eased
+out), it recoils as the rocket leaves, and the tube eases back into the staff after (the Smooth rule).
 
 ## Pulse: a ring from the cast point
 

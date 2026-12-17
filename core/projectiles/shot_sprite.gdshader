@@ -9,6 +9,7 @@ render_mode blend_premul_alpha;
 // pixels are opaque, the glow round them is light added to what is below.
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
+#include "res://core/projectiles/shot_sprite.gdshaderinc"
 
 // The colour the warm pixels take (alpha above 0 turns it on; alpha 0 keeps the sprite's own colours:
 // a staff's body glowing with its animation, gameplay/player/staff_look.gd).
@@ -36,34 +37,10 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 t = texture(TEXTURE, UV);
-	vec3 rgb = t.rgb * body.rgb;
-	float warm = core_override.a > 0.0 ? smoothstep(0.1, 0.25, t.r - t.b) : 0.0;
-	float lum = dot(t.rgb, vec3(0.3, 0.59, 0.11));
-	float shade = clamp((lum - 0.5) / 0.45, 0.0, 1.0);
-	vec3 lit = mix(core * 0.55, mix(core, vec3(1.0), 0.55), shade);
-	float alpha = t.a * body.a;
-	vec3 shown = mix(rgb, lit, warm);
-	if (dissolve > 0.0) {
-		vec2 px = floor(UV / TEXTURE_PIXEL_SIZE);
-		if (t.a > 0.5 && hash_seeded(px.x, px.y, 81.0, 0.0) < dissolve * 1.2 - 0.1) {
-			alpha = 0.0;
-		} else if (t.a > 0.5) {
-			shown = mix(shown, dissolve_color.rgb, min(dissolve * 3.0, 1.0));
-			alpha = 1.0;
-		}
-	}
-	if (alpha < 0.5 && sprite_glow > 0.0) {
-		// The glow: how much of the sprite is near, 2 and 4 pixels away in eight directions.
-		float near = 0.0;
-		for (int k = 0; k < 8; k++) {
-			vec2 dir = vec2(cos(float(k) * 0.7854), sin(float(k) * 0.7854)) * TEXTURE_PIXEL_SIZE;
-			near += texture(TEXTURE, UV + dir * 2.0).a * 0.09 + texture(TEXTURE, UV + dir * 4.0).a * 0.035;
-		}
-		vec3 hue = glow_color.a > 0.0 ? glow_color.rgb : (dissolve > 0.0 ? dissolve_color.rgb : body.rgb);
-		COLOR = vec4(hue * near * sprite_glow * (1.0 - dissolve) * glow_strength, 0.0);
+	vec4 pixel = shot_sprite_pixel(texture(TEXTURE, UV), floor(UV / TEXTURE_PIXEL_SIZE), body, core_override.a > 0.0, core, dissolve, dissolve_color.rgb);
+	if (pixel.a < 0.5 && sprite_glow > 0.0) {
+		COLOR = shot_sprite_glow(SHOT_SPRITE_NEAR(TEXTURE, UV, TEXTURE_PIXEL_SIZE), body, dissolve, dissolve_color.rgb, sprite_glow, glow_color, glow_strength);
 	} else {
-		// Premultiplied, as the blend mode wants.
-		COLOR = vec4(shown * alpha, alpha);
+		COLOR = pixel;
 	}
 }

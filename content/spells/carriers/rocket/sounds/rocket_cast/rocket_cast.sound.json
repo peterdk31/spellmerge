@@ -1,0 +1,45 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.34,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 1217
+	},
+	"layers": [
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 95,
+				"to": 55
+			},
+			"length": 0.12,
+			"gain": -5,
+			"amp": {
+				"attack": 0.004,
+				"shape": "perc",
+				"power": 1.8
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 500,
+				"q": 0.7,
+				"to": 2200
+			},
+			"length": 0.3,
+			"gain": -6,
+			"amp": {
+				"attack": 0.03,
+				"shape": "perc",
+				"power": 1.4
+			}
+		}
+	],
+	"notes": "A rocket leaving its tube: a low thump from 95 down to 55 Hz under a hiss of noise rising from 500 Hz to 2.2 kHz as its motor takes. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
+	"gain": -8
+}

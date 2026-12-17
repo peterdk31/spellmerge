@@ -663,6 +663,11 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.node = _out.nodes.size()
 	_out.nodes.append(spell)
 	spell.behaviours.resize(ModifierBase.Behaviour.size())
+	# A carrier's own blast (a rocket's burst), under its cards': a blast card adds to it.
+	if on.own_blast() > 0.0:
+		spell.behaviours[ModifierBase.Behaviour.BLAST] = on.own_blast()
+		if carrier_card.end_cue != &"":
+			spell.behaviour_cues[ModifierBase.Behaviour.BLAST] = carrier_card.end_cue
 	# The staff's own damage factor (`StaffBase.damage_mult`), with the cards' below.
 	var damage: float = carrier_card.base_damage * _damage_mult
 	var mana: float = carrier_card.mana_cost

@@ -4,7 +4,7 @@ extends Resource
 ## "Adding something is a folder or a class"): abstract. A page holds one (`CodexPage.source`), so a
 ## new kind of entry is a new subclass and a page folder naming it, never a switch:
 ##
-## - `kind()`: the kind of find it records (KINDS: a reaction fired, a foe downed; MP12b's combos).
+## - `kind()`: the kind of find it records (KINDS: a reaction fired, a foe downed, a combo made).
 ##   The HUD's codex keeper hears each find as its kind and an id, and every page of that kind with
 ##   that id among its entries records it.
 ## - `entries(registry) -> Array[CodexEntry]`: everything it can record, in the order it lists them,
@@ -16,7 +16,8 @@ extends Resource
 ## the find the keeper hears for it).
 const REACTION: StringName = &"reaction"
 const FOE: StringName = &"foe"
-const KINDS: Array[StringName] = [REACTION, FOE]
+const COMBO: StringName = &"combo"
+const KINDS: Array[StringName] = [REACTION, FOE, COMBO]
 
 
 ## The kind of find it records. The base: none.

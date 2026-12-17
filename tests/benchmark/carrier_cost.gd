@@ -6,6 +6,7 @@ extends SceneTree
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script res://tests/benchmark/carrier_cost.gd
 ## ... -- --carriers=lob,saw   those carriers alone (the cards' ids; default: every carrier but wisps)
 ## ... -- --players=1          one wizard only (default: 1 and 4)
+## ... -- --with=bolt          each wizard's second staff casts this card (two carriers in one fight)
 
 const RunnerScript := preload("res://tests/benchmark/carrier_cost_runner.gd")
 

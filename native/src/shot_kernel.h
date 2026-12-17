@@ -141,6 +141,12 @@ public:
 			const PackedInt32Array &counts, const PackedFloat64Array &lengths, const PackedInt32Array &pierces, const PackedFloat64Array &widths,
 			const PackedByteArray &ghosts, const PackedInt32Array &skips, int64_t layers, int64_t targets, bool stale, const PackedFloat64Array &got,
 			const PackedVector2Array &ends, const PackedVector2Array &headings);
+	// `_ray_path`'s search of the targets' grid along the first `used` pieces of `_path`: the nearest
+	// `wanted` targets it touches, into `rows`, `alongs`, `points` and `heads`, and the row it spares
+	// at the end into `skip_left[0]`; how many.
+	int64_t ray_search(Object *manager, int64_t used, int64_t wanted, double width, int64_t skip, int64_t layers, int64_t targets,
+			const PackedInt32Array &rows, const PackedFloat64Array &alongs, const PackedVector2Array &points, const PackedVector2Array &heads,
+			const PackedInt32Array &skip_left);
 	// `shot_places`: which places hold a shot, from the room grid's whole squares (asks handed back).
 	int64_t shot_places(Object *manager, int64_t from);
 	// `_pass_trail`: the shots that trail and entered a new floor cell, handed back in `_trail_out`.

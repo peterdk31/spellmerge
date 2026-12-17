@@ -911,6 +911,116 @@ func test_shots_at_a_wall_hit_and_end_like_the_gdscript() -> void:
 	check(_mgrs[0]._alive[slots[0][3]] != 0 and (_mgrs[0]._flags[slots[0][3]] & ManagerScript.F_STUCK) != 0, "the sticky shot stuck to its body and met no wall")
 
 
+# --- Walls down ---------------------------------------------------------------
+# Solid shots standing (the Wall card's stones, `set_solid`, rules R4 F6) keep the native hit pass
+# on: it hands back each stone whole (`_step_solid`: lifted, moved, laid again, its hits along its
+# row) and each shot that meets a wall while they stand (`_past_own_solid`: a stone's own payload
+# walks out of it; `_solid_guard`: a guarding stone turns or stops it), and walks every other shot
+# itself.
+
+## Rows of stones across the room (one homing, so it moves and is laid again; one guarding with a
+## shield, one deflecting), payloads cast from them, and a stream of shots across them and past them
+## from the wizards and the imp: the same events in the same order and every array alike, step after
+## step, with the kernel walking most of the shots.
+func test_shots_with_walls_down_hit_like_the_gdscript() -> void:
+	if not _native_loaded():
+		return
+	const STONES: int = 6
+	var stones: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
+	for side in 2:
+		var table: ActorSeats.ActorsScript = ActorSeats.table()
+		_imp = ActorSeats.enemy(table)
+		var mgr: ManagerScript = _manager(side, 1, 900, table)
+		mgr.set_walls([Rect2(0, 0, 960, 24), Rect2(0, 516, 960, 24), Rect2(0, 0, 24, 540), Rect2(936, 0, 24, 540)] as Array[Rect2])
+		mgr.events.projectile_hit.connect(_on_grow_hit.bind(side))
+		mgr.events.projectile_expired.connect(func(caster: int, position: Vector2, tag: int, shot: int) -> void:
+			_events[side].append("expired %d %s %d %d on wall %s" % [caster, var_to_str(position), tag, shot, mgr.expired_on_wall]))
+		mgr.events.projectile_impact.connect(func(caster: int, target: Node, position: Vector2, way: Vector2) -> void:
+			_events[side].append("impact %d %s %s %s" % [caster, target.name if target != null else &"wall", var_to_str(position), var_to_str(way)]))
+		mgr.events.shot_blocked.connect(func(caster: int, position: Vector2, tag: int, shot: int) -> void:
+			_events[side].append("blocked %d %s %d %d" % [caster, var_to_str(position), tag, shot]))
+		mgr.wall_met.connect(func(caster: int, position: Vector2, way: Vector2, tag: int, shot: int) -> void:
+			_events[side].append("wall met %d %s %s %d %d" % [caster, var_to_str(position), var_to_str(way), tag, shot]))
+		for i in 30:
+			var at: Vector2 = Vector2(300.0 + float(i % 6) * 70.0, 120.0 + float(i / 6) * 60.0)
+			(_targets[side] as Array).append(_add_body(side, "enemy%d" % i, at, 6.0 + float(i % 3), ManagerScript.LAYER_ENEMY, EventsScript.NO_PLAYER, ENEMY_HALF if i % 5 == 2 else Vector2.ZERO))
+		for seat in 4:
+			(_wizards[side] as Array).append(_add_body(side, "wizard%d" % seat, Vector2(160.0 + float(seat) * 200.0, 470.0), 8.0, ManagerScript.LAYER_PLAYER, seat))
+		for n in STONES:
+			# Still shots made walls: a row of three stones each, some long-lived, across the shots' ways.
+			var caster: int = _imp if n % 3 == 2 else n % 4
+			var slot: int = mgr.spawn(caster, Vector2(220.0 + float(n) * 100.0, 300.0 + float(n % 2) * 60.0), Vector2.ZERO, 30.0, 8.0, ManagerScript.ACTOR_LAYERS, 1000, 100 + n, ManagerScript.MOTION_STILL)
+			check(mgr.set_solid(slot, Vector2.from_angle(0.4 * float(n)), 3, 16.0), "stone %d made a wall" % n)
+			if n == 1:
+				mgr.set_homing(slot, 2.0, 300.0)
+			elif n == 2:
+				mgr.set_shield(slot, 3)
+			elif n == 4:
+				mgr.set_deflect(slot, true)
+			elif n == 5:
+				# A ghost stone (no wall stops it): only its own turn hands it back. A body its row's end
+				# touches and its centre does not, so it is hit along its row or not at all.
+				mgr._flags[slot] |= ManagerScript.F_GHOST
+				(_targets[side] as Array).append(_add_body(side, "by the ghost stone", mgr._pos[slot] + Vector2.from_angle(2.0) * 16.0, 6.0, ManagerScript.LAYER_ENEMY, EventsScript.NO_PLAYER))
+			stones[side].append(slot)
+	check_equal(stones[1], stones[0], "the same stones")
+	check(_mgrs[1].is_native() and _mgrs[1]._any_solid, "the native manager has its walls down")
+	var shots: int = 0
+	var said: PackedStringArray = PackedStringArray()
+	for step in 90:
+		for side in 2:
+			var m: ManagerScript = _mgrs[side]
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 5000 + step
+			for i in 14:
+				var caster: int = _imp if i % 5 == 4 else i % 4
+				var from: Vector2 = Vector2(160.0 + float(i % 4) * 200.0, 450.0) if caster != _imp else Vector2(480.0, 60.0)
+				var velocity: Vector2 = Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(120.0, 600.0)
+				var slot: int = m.spawn(caster, from, velocity, rng.randf_range(0.5, 2.0), rng.randf_range(1.0, 6.0), ManagerScript.ACTOR_LAYERS, rng.randi() % 3, 1 + i)
+				if slot < 0:
+					continue
+				var kind: int = rng.randi() % 6
+				if kind == 0:
+					m.set_bounce(slot, 2)
+				elif kind == 1:
+					m.set_ghost(slot)
+				elif kind == 2:
+					# A payload of a stone, cast from inside its row: it walks out of its own wall.
+					var stone: int = stones[side][rng.randi() % STONES]
+					if m.is_alive(stone):
+						m._pos[slot] = m._pos[stone]
+						m._prev[slot] = m._pos[stone]
+						m.set_caster_shot(slot, stone)
+				elif kind == 3:
+					m.set_homing(slot, 3.0, 150.0)
+		for side in 2:
+			_events[side].clear()
+			if _mgrs[1].step_profile.is_empty():
+				_mgrs[1].step_profile.resize(ManagerScript.PROF_PARTS)
+				_mgrs[1].profile_clock = Time.get_ticks_usec
+			_mgrs[side].step(DT)
+		_handbacks += _mgrs[1].step_profile[ManagerScript.PROF_HANDBACKS]
+		shots += _mgrs[1].get_count()
+		if _events[0] != _events[1]:
+			_differ("step %d: the same events (%s)" % [step, _first_difference(_events[0], _events[1]) + " / " + _first_difference(_events[1], _events[0])])
+		_compare_arrays(step)
+		if _differences > 8:
+			return
+		for line: String in _events[0]:
+			said.append(line)
+	check(_differences == 0, "the two sides stayed alike")
+	check(_mgrs[1]._any_solid, "the walls stood to the end")
+	# A call of the kernel a step at least (each counts as a hand-back), and few shots handed back.
+	check(_handbacks >= 90 and _handbacks * 4 < shots, "the kernel walked most shots itself with the walls down (%d hand-backs, %d shots stepped)" % [_handbacks, shots])
+	# The scene met every case: shots ended on a stone and on the room's walls, bounced, were blocked
+	# by the guarding stone, and hit bodies.
+	var text: String = "\n".join(said)
+	check(text.contains("on wall true"), "shots ended on a wall")
+	check(text.contains("wall met"), "shots bounced off one")
+	check(text.contains("blocked"), "the guarding stone blocked shots")
+	check(text.contains("hit "), "shots hit bodies")
+	check(text.contains("by the ghost stone"), "the ghost stone hit the body at its row's end")
+
 func _on_grow_hit(caster: int, target: Node, position: Vector2, tag: int, shot: int, side: int) -> void:
 	_events[side].append("hit %d %s %s %d %d x%d" % [caster, (target as Node).name, var_to_str(position), tag, shot, _mgrs[side].impact_count])
 

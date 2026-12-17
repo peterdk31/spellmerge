@@ -316,6 +316,17 @@ def slam() -> list[Part]:
     ]
 
 
+def scattershot() -> list[Part]:
+    """A short burst of pellets blown out right from a muzzle flash in a widening cone."""
+    pellets = [(9.4, 3.6, 1.2), (11.8, 5.6, 1.0), (13.6, 8.0, 1.2), (12.0, 10.6, 1.0), (9.6, 12.6, 1.2),
+               (14.4, 3.4, 0.8), (14.6, 12.8, 0.8)]
+    return [
+        poly([(3.4, 6.6), (8.6, 2.4), (10.4, 8.0), (8.6, 13.6), (3.4, 9.4)], bevel=0.6, material="Fire", seam=False),
+        rod((2.6, 8.0), (4.6, 8.0), 1.4, material="Wood", surface="grain"),
+        ball((5.0, 8.0), 2.0, 2.0, material="Spark", glint=True),
+    ] + [ball((x, y), r, r, material="Bone", glint=(i == 2)) for i, (x, y, r) in enumerate(pellets)]
+
+
 def spray() -> list[Part]:
     """A fan of droplets thrown up and right from a nozzle."""
     return [
@@ -1167,6 +1178,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),
+    "scattershot": (SPELLS / "carriers/scattershot", scattershot),
     "slam": (SPELLS / "carriers/slam", slam),
     "spray": (SPELLS / "carriers/spray", spray), "swap": (SPELLS / "carriers/swap", swap),
     "swing": (SPELLS / "carriers/swing", swing), "teleport": (SPELLS / "carriers/teleport", teleport),

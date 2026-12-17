@@ -18,13 +18,13 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 
 | Tag | What it is | Carriers |
 | --- | --- | --- |
-| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole |
+| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole, scattershot |
 | `RAY` | A line that is there at once. | beam |
-| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole |
+| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole, scattershot |
 | `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, scattershot |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
@@ -45,7 +45,8 @@ Two other things a carrier says are not tags, because no card's need names them:
   reach card stretches is the carrier's too (`stretch_reach`: a flight's life, else its `ray_length`;
   a lob both, a saw its life).
   `SWARMS` says its shots come as whole swarms of its card's `shots`: a card that adds shots (+2, +3)
-  adds that many swarms (`CompiledSpell.swarm_shots`, a swarm's count; the wisps).
+  adds that many swarms (`CompiledSpell.swarm_shots`, a swarm's count; the wisps, and the
+  scattershot's blasts of pellets).
 - **What only the engine asks**, each a method that answers false unless the carrier says
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
@@ -221,6 +222,28 @@ as the Lob's: no row of the projectile manager, so the shot loop and its native 
 - It is no `PROJECTILE` (bounce, return, spiral, sticky, linger, ghost, plow and `on wall` do nothing:
   it follows walls by itself, touching one all the time), no `OBJECT` (orbit, magnet, growth and zap
   do nothing) and no `GUARD` (shield, deflect and `on block` do nothing).
+
+## Scattershot: a point-blank blast of pellets
+
+The **Scattershot** card (`content/spells/carriers/scattershot/`; the owner, 2026-12-17: "A point-blank
+blast of 7 pellets in a cone that fall off fast with range: huge up close, nothing far away") is its
+own carrier, `scattershot` (`scattershot.gd`, `CarrierScattershot`), an atom's (`CarrierAtom`): its
+pellets are plain rows of the projectile manager, made together in one `spawn_batch`, so the shot loop
+and its native kernel are untouched and every card meets a pellet as it meets a bolt.
+
+- **Its blast:** its card's 7 `shots` fanned evenly across its 40-degree `spread`, every third pellet's
+  neighbours a little slower (`STAGGER`), so a blast reads as a cloud, not one line. Its pellets
+  (340 px/s for 0.28 s, 3 px round) end about 90 pixels out: under three cells.
+- **Its falloff:** a pellet hits with `share(t)` of its spell's hit at its life's share `t` gone
+  (`1` as it leaves the staff, falling as the square of what is left to `FLOOR`, 10%, at its end):
+  damage, knockback, heal, slam and the rest scaled, elements and statuses kept. The hits are made
+  once, as it is compiled, in `BANDS` (8) steps (`Carrier.range_hits`, `CompiledSpell.range_hits`), and
+  `Spells.hit_profile` hands a pellet the one for its life gone (`CompiledSpell.range_hit`): nothing is
+  made as it hits. Point blank a blast lands about 14 (7 pellets of 2; a bolt's 5); half way, a quarter of it.
+  A pellet that hits with a profile of its own (an echo's, a relay's, an infusion's) keeps that one.
+- **Reach** stretches its flight, so its falloff with it. **Shots** (+2, +3) add whole blasts
+  (`SWARMS`: +2 is 21 pellets), fanned across the one cone, so it is denser, not wider.
+- Every other card works on it as on a bolt (it has the bolt's tags).
 
 ## Pulse: a ring from the cast point
 

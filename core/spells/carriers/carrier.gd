@@ -229,6 +229,12 @@ func stretch_reach(spell: CompiledSpell, mult: float) -> void:
 		spell.ray_length *= mult
 
 
+## Its hits by how far its shot has flown, for `CompiledSpell.range_hits` (made once, when it is
+## compiled): empty for one whose hit is the same all its way (all but a scattershot's pellets).
+func range_hits(_spell: CompiledSpell) -> Array[HitProfile]:
+	return []
+
+
 ## The push its blast throws with when its carrier hits with `hit`: that hit's own.
 func blast_knockback(_spell: CompiledSpell, hit: HitProfile) -> float:
 	return hit.knockback

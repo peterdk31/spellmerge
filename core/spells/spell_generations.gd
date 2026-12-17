@@ -168,6 +168,9 @@ func hit_profile(tag: int, shot: int = -1) -> HitProfile:
 	# one being sent carries (an echo's half, a zap's share, a jump's parent hit).
 	if rt._ray.hit != null and tag == rt._ray.tag:
 		return rt._ray.hit
+	# A shot whose hit falls off with range hits with the one for how far it has flown.
+	if slot >= 0 and not spell.range_hits.is_empty() and projectiles.get_tag_of(slot) == tag:
+		return spell.range_hit(projectiles.get_flown_of(slot))
 	return spell.hit
 
 

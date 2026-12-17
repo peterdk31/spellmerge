@@ -109,6 +109,9 @@ var hit: HitProfile = null
 ## What an echo's second firing does: the whole hit at ECHO_DAMAGE (heal, slam, every status
 ## and the kind kept). Null without an `echo` modifier.
 var echo_hit: HitProfile = null
+## Its shots' hits by how far each has flown, in equal steps of its life (`Carrier.range_hits`: a
+## scattershot's pellets fall off with range); empty when its hit is `hit` all its way.
+var range_hits: Array[HitProfile] = []
 ## What a `blast`'s strikes do: the carrier's hit (and its echo's), as `burst` (`StaffCompiler.blast_hit`),
 ## so an explosion feels like one whatever set it off. Null without a blast.
 var blast_hit: HitProfile = null
@@ -196,6 +199,13 @@ var echoes: int = 1
 ## The behaviours that make a hit not plain (`plain_hit`), and its answer once worked out (-1 not yet).
 const PLAIN_HIT_BEHAVIOURS: Array[int] = [ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.PLOW]
 var _plain_hit: int = -1
+
+
+## The hit of its shot when it has lived `flown` of its life (0 as it leaves, 1 at its end):
+## `range_hits`' step for it.
+func range_hit(flown: float) -> HitProfile:
+	var bands: int = range_hits.size()
+	return range_hits[clampi(int(flown * bands), 0, bands - 1)]
 
 
 ## The stacked strength of `behaviour` (a `ModifierBase.Behaviour`) on this spell, 0 for none.

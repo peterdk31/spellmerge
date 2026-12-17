@@ -1,6 +1,6 @@
 class_name StandInView
 extends RefCounted
-## What a viewer may know this frame of the swings and slams no staff holds (the owner,
+## What a viewer may know this frame of the melee carriers no staff holds (the owner,
 ## 2026-11-30): a carrier that plays its own staff animation (`Carrier.poses_itself`) and is cast by
 ## a point or a shot (a Penta copy on its ring, a payload), or by a body that is not the actor's
 ## own (a decoy, whose look is a copy with no staff: `Carrier.stood_in`), has no staff to play it,

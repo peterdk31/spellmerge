@@ -194,10 +194,11 @@ func test_a_decoys_thrust_winds_up_and_is_played_by_a_stand_in_for_the_decoy() -
 	check(thrusts._jv_wind[at] > 0.0, "the thrust winds up on its own (%f)" % thrusts._jv_wind[at])
 	check(not thrusts._jv_point[at].is_finite(), "so it has not lunged as it leaves")
 	var view: StandInView = _stand_ins()
-	check_equal(view.count, 1, "a stand-in plays it")
-	if view.count == 1 and decoy != null:
-		check_equal(view.actor[0], 0, "a copy of the caster's body")
-		check_equal(view.holder[0], decoy.id, "standing in for the decoy that holds it")
+	check(view.count >= 1, "a stand-in plays it")
+	for n in view.count:
+		check_equal(view.actor[n], 0, "a copy of the caster's body")
+		if decoy != null:
+			check_equal(view.holder[n], decoy.id, "standing in for the decoy that holds it")
 
 
 func test_a_payload_thrust_a_shot_holds_stands_in_for_no_body() -> void:

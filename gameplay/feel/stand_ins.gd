@@ -1,5 +1,5 @@
 extends Node2D
-## The stand-ins of swings and slams no staff holds (the owner, 2026-11-30: "emit from a fake
+## The stand-ins of melee carriers no staff holds (the owner, 2026-11-30: "emit from a fake
 ## decoy, so we still get an animation for them, when it is not cast directly by the player"),
 ## drawn by Feel. A swing or a slam cast by a point or a shot (a Penta copy on its ring, a payload:
 ## `on hit · bolt · penta · slam`) has no body to play its staff animation, so it winds up on its
@@ -55,8 +55,10 @@ var _ramps: PackedInt32Array = PackedInt32Array()
 ## The look of the body each stand-in stands in for (a decoy's copy; null for none), which gives way
 ## to it while it shows.
 var _held_looks: Array[DecoyLook] = []
-## How far each stand-in has come this frame (0 gone, 1 here), as `_show` last worked it out.
+## How far each stand-in has come this frame (0 gone, 1 here), as `_show` last worked it out, and
+## how far apart the body it stands in for was last set (NaN: not yet; set only when it changes).
 var _heres: PackedFloat32Array = PackedFloat32Array()
+var _held_aparts: PackedFloat32Array = PackedFloat32Array()
 ## How bright each copy's glow and how far fallen apart it was last set (NaN: not yet): set only
 ## when it changes (each set is a call to the renderer).
 var _glows: PackedFloat32Array = PackedFloat32Array()
@@ -119,11 +121,14 @@ func _give_way() -> void:
 				first = false
 				break
 			most = maxf(most, _heres[other] if _ids[other] >= 0 else 0.0)
-		if first:
-			held.dissolve(lerpf(DecoyLook.DISSOLVE, 1.0, most))
+		var apart: float = lerpf(DecoyLook.DISSOLVE, 1.0, most)
+		if first and apart != _held_aparts[at]:
+			_held_aparts[at] = apart
+			held.dissolve(apart)
 	for at in _held_looks.size():
 		if _ids[at] < 0:
 			_held_looks[at] = null
+			_held_aparts[at] = NAN
 
 
 ## How many stand-ins show now (coming, standing or going), and the node of the one for `id`
@@ -170,6 +175,7 @@ func _add() -> int:
 	_aparts.append(NAN)
 	_held_looks.append(null)
 	_heres.append(0.0)
+	_held_aparts.append(NAN)
 	return _nodes.size() - 1
 
 

@@ -25,8 +25,9 @@ class Asks extends RefCounted:
 var _asks: Asks = Asks.new()
 
 
-## The decoy look of `body` (a decoy actor), or null when it has none: what a stand-in of a swing or
-## slam its decoy holds fades while it plays the animation for it (Feel's `stand_ins.gd`).
+## The decoy look of `body` (a decoy actor), or null when it has none: what a stand-in of a carrier
+## that poses itself (a swing, a slam, a javelin, a whip, a flail) the decoy holds fades while it
+## plays the animation for it (Feel's `stand_ins.gd`).
 static func of(body: Node) -> DecoyLook:
 	if body == null or not is_instance_valid(body):
 		return null

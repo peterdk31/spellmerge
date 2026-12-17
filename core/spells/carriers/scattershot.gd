@@ -8,12 +8,14 @@ extends CarrierAtom
 ## A pellet's hit falls off with the way it has flown: at its life's share `t` gone it hits with
 ## `share(t)` of its spell's hit (damage, knockback, heal, slam all scaled; its elements and
 ## statuses kept), full as it leaves the staff and falling toward FLOOR of it at the end of its
-## flight. The hits are made once, when the spell is compiled, in BANDS steps (`range_hits`, each at
+## flight. The hits are made once, when the spell is compiled, in BANDS steps (`range_shares`, each at
 ## its step's start, and their blasts), and `Spells.hit_profile` hands a pellet the one for the
 ## share of its life it had flown when it hit (time, so its distance at its own speed): nothing is
 ## made as it hits. A chain jump from a pellet hits as that pellet did. A reach card stretches its
-## flight, so its falloff too. A pellet that hits with a profile of its own (an echo's, a relay's)
-## keeps that one, unscaled.
+## flight, so its falloff too. A pellet that hits with a profile of its own (an echo's, a relay's,
+## an infusion's) falls off as its own hit does (the owner, 2026-12-17), by that profile's steps,
+## made at its first hit (`CompiledSpell.range_hit`). Its look is its card's (`scattershot.gdshader`:
+## small square pellets behind their streaks; its cast cue, a muzzle flash).
 ##
 ## Its pellets come as whole blasts (`CarrierNumbers.SWARMS`): a card that adds shots (+2, +3) adds
 ## that many blasts (the owner, 2026-12-17: "+x cards make more of the thing"), all fanned across the
@@ -50,15 +52,12 @@ static func share(t: float) -> float:
 	return FLOOR + (1.0 - FLOOR) * left * left
 
 
-## Its pellets' hits by how far they have flown: band k at `share` of its hit at the band's start.
-func range_hits(spell: CompiledSpell) -> Array[HitProfile]:
-	var hits: Array[HitProfile] = []
-	if spell.hit == null:
-		return hits
+## Its pellets' shares of their hit by how far they have flown: band k's `share` at the band's start.
+func range_shares(_spell: CompiledSpell) -> PackedFloat32Array:
+	var shares := PackedFloat32Array()
 	for band in BANDS:
-		var at: float = share(float(band) / float(BANDS))
-		hits.append(spell.hit.scaled(at, at))
-	return hits
+		shares.append(share(float(band) / float(BANDS)))
+	return shares
 
 
 ## One pellet, `n` of a launch, as `spawn_rows` makes it (a launch made one at a time).

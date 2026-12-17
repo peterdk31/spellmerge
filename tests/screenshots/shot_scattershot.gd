@@ -4,7 +4,8 @@ extends "res://tests/support/screenshot.gd"
 ## the crypt's first arena: player 1 blasts at a foe close in front, a second foe further out and a
 ## third past its range.
 ## - `scattershot_blast`: the blast as a strip, every 2 or 3 frames from its cast until its pellets end;
-## - `scattershot_plus_two`: the same with +2 (three blasts' pellets in the one cone), as a strip.
+## - `scattershot_plus_two`: the same with +2 (three blasts' pellets in the one cone), as a strip;
+## - `<strip>_pellets`: each strip's fourth frame round its pellets half way out, at 3x.
 
 const STAFF := preload("res://content/wizard/staffs/dev/dev.tres")
 const MANA: float = 1000.0
@@ -12,7 +13,7 @@ const SLOT: int = 3
 ## How far ahead of the wizard its staff's tip is.
 const TIP: float = 14.0
 ## Where its foes stand from the wizard (along the aim, then aside).
-const FOES: Array[Vector2] = [Vector2(34.0, 0.0), Vector2(74.0, 22.0), Vector2(150.0, 8.0)]
+const FOES: Array[Vector2] = [Vector2(30.0, -16.0), Vector2(66.0, 26.0), Vector2(150.0, 0.0)]
 ## The floor clear ahead (along the aim) and either side for it.
 const AHEAD: float = 170.0
 const ASIDE: float = 40.0
@@ -80,6 +81,9 @@ func _strip(at: Vector2, cards: Array[StringName], name: String) -> bool:
 		if (_shots.call("get_count") as int) > 0:
 			seen = true
 		var image: Image = await grab()
+		if cell == 3:
+			# The pellets close up, half way out: small squares behind their streaks.
+			save_crop(image, on_screen(at + Vector2(48.0, 0.0)), name + "_pellets", Vector2i(90, 50), 3)
 		strip.blit_rect(_cell(image, middle), Rect2i(0, 0, CELL_W, CELL_H), Vector2i(CELL_W * cell, 0))
 	save(strip.duplicate() as Image, name)
 	if not seen:

@@ -296,14 +296,19 @@ and its native kernel are untouched and every card meets a pellet as it meets a 
 - **Its falloff:** a pellet hits with `share(t)` of its spell's hit at its life's share `t` gone
   (`1` as it leaves the staff, falling as the square of what is left toward `FLOOR`, 10%, at its end):
   damage, knockback, heal, slam and the rest scaled, elements and statuses kept. The hits are made
-  once, as it is compiled, in `BANDS` (8) steps, each at its step's start (`Carrier.range_hits`,
+  once, as it is compiled, in `BANDS` (8) steps, each at its step's start (`Carrier.range_shares`,
   `CompiledSpell.range_hits`, and their blasts' `range_blast_hits`), and `Spells.hit_profile` hands a
   pellet the one for the share of its life it had flown when it hit (`ProjectileManager.get_flown_of`,
   kept after the shot ended until its slot is reused, as hits land after it: `CompiledSpell.range_hit`):
   nothing is made as it hits. It counts time, so a slower pellet's falloff is by its own flight. Point
   blank a blast lands about 14 (7 pellets of 2; a bolt's 5); half way, about a third of it; at the end
   of its flight, about a ninth. A chain jump from a pellet hits as the pellet did. A pellet that hits
-  with a profile of its own (an echo's, a relay's, an infusion's) keeps that one, unscaled.
+  with a profile of its own (an echo's, a relay's, an infusion's) falls off as its own hit does (the
+  owner, 2026-12-17: always weak at range): that profile's steps, made at its first hit and kept
+  (`CompiledSpell.range_hit`'s `own`).
+- **Its look:** small square pellets behind every shot's streak, no rays (`scattershot.gdshader`, its
+  card's head shader, from the plain head's include; the owner, 2026-12-17: "small pellets"), and a
+  muzzle flash at the staff (its `cast_scattershot` cue: a flash, sparks and smoke, a kick back).
 - **Reach** stretches its flight, so its falloff with it. **Shots** (+2, +3) add whole blasts
   (`SWARMS`: +2 is 21 pellets), fanned across the one cone, so it is denser, not wider.
 - Every other card works on it as on a bolt (it has the bolt's tags).

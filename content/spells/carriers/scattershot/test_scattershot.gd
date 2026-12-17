@@ -201,3 +201,36 @@ func test_a_chain_from_a_pellet_hits_as_the_pellet_did() -> void:
 	# flight's life its jump would hit with a third of it or less.
 	check(least >= _card().base_damage * 0.75, "each jump from a point-blank pellet hits near whole (least %.2f of %s)" % [least, hits])
 	world.free_all()
+
+
+func test_a_hit_of_its_own_falls_off_too_made_once() -> void:
+	var spell: CompiledSpell = _compiled([&"scattershot"])
+	var own: HitProfile = spell.hit.scaled(0.55, 1.0)
+	var last: float = spell.range_shares[CarrierScattershot.BANDS - 1]
+	var far: HitProfile = spell.range_hit(1.0, own)
+	check(is_equal_approx(far.damage, own.damage * last), "an echo's or a relay's hit falls off as its own does (%.3f)" % far.damage)
+	check(spell.range_hit(0.0, own).damage == own.damage, "whole as it leaves")
+	check(spell.range_hit(1.0, own) == far, "made once, then kept")
+	check(spell.range_hit(0.0, far) == far, "a step already (a chain jump's) is not scaled again")
+	check(spell.range_hit(0.5, spell.hit) == spell.range_hit(0.5), "its own hit is its steps")
+
+
+func test_echoed_pellets_are_weak_at_range_too() -> void:
+	var made: Array = _world([&"echo", &"scattershot"], [Vector2(80.0, 0.0)])
+	var world: World = made[0]
+	var far: Node2D = made[1][0]
+	var hits: Array[float] = []
+	world.bus.hit_landed.connect(func(_caster: int, target: Node, amount: float, _at: Vector2, _kind: StringName, _shot: int, _card: StringName) -> void:
+		if target == far:
+			hits.append(amount))
+	world.run(1.5, 1.5)
+	check(hits.size() >= 2, "both the blast and its echo reached it: %s" % [hits])
+	for amount in hits:
+		check(amount < _card().base_damage * 0.5, "far off every pellet, echoed or not, is weak (%.2f)" % amount)
+	world.free_all()
+
+
+func test_its_pellets_have_a_look_of_their_own() -> void:
+	var card: CarrierCard = _card()
+	check(card.look_shader == preload("res://content/spells/carriers/scattershot/scattershot.gdshader"), "drawn by its folder's shader: small pellets")
+	check_equal(card.cast_cue, &"cast_scattershot", "a muzzle flash at the staff")

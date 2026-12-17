@@ -221,3 +221,13 @@ func test_the_echoes_of_lashes_are_one_instance_each_in_their_sheets_batch() -> 
 	check_equal(lashed, 2, "a lash on each of the two echoes")
 	check_equal(drawn_most, Vector3i(2, 2, 1), "two copies and two lashes in one batch")
 	check_equal(_ins.get_child_count(), 1, "no node a stand-in: only the ghosts")
+
+
+## Every staff form a card can name is drawn by the stand-ins' batch (the owner, 2026-12-17: a
+## rocket's bazooka came after the batch): a shader form is one of its kinds, the whip's lash its own.
+func test_every_staff_form_has_a_ghost() -> void:
+	for form: StringName in CarrierCard.STAFF_FORMS:
+		if form == &"" or form == &"whip":
+			continue
+		check(StandInsScript.GhostsScript.GHOST_KINDS.has(form), "%s is drawn by the ghost batch" % form)
+		check(StaffForms.square(form, Vector2(1.0, 1.0), Vector2.INF) > 0.0, "%s has a square to draw in" % form)

@@ -76,6 +76,8 @@ static func square(form: StringName, made: Vector2, head: Vector2) -> float:
 			return StaffScythe.EXTENT * made.y
 		&"flail":
 			return maxf(StaffFlail.square(head, made.y), StaffFlail.EXTENT)
+		&"bazooka":
+			return StaffBazooka.EXTENT * made.y
 	return 0.0
 
 

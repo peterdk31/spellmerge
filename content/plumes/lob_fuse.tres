@@ -6,9 +6,9 @@
 script = ExtResource("1_base")
 id = &"lob_fuse"
 carriers = Array[StringName]([&"lob"])
-colours = PackedColorArray(0.7, 0.66, 0.6, 0.6, 0.56, 0.55, 0.55, 0.35, 0.62, 0.62, 0.64, 0)
-rate = 36.0
-size = Vector2(3, 10)
+colours = PackedColorArray(0.74, 0.7, 0.64, 0.8, 0.6, 0.59, 0.59, 0.5, 0.66, 0.66, 0.68, 0)
+rate = 44.0
+size = Vector2(4, 13)
 life = Vector2(0.5, 0.9)
 eject = 6.0
 drag = 3.0

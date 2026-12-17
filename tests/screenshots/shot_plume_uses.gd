@@ -1,8 +1,10 @@
-extends "res://tests/support/screenshot.gd"
+extends "res://tests/support/empty_stage.gd"
 ## The smoke plume's uses past the Rocket's (gameplay/feel/plumes.gd, content/plumes; the owner,
 ## 2026-12-17: "Lob: fuse and burst", "Exploding barrel + Rocket back-blast", "Pale dust: Slam,
 ## crumbles", "Burning ground"), each a strip of frames side by side, left to right, every `step`
-## frames from its moment, cropped round where it smokes:
+## frames from its moment, cropped round where it smokes: a slam, a portal and a barrel on the empty
+## stage (no HUD, no enemies); a rocket, a lob, a wall and burning ground in the crypt's first arena
+## (they need a floor), the HUD hidden:
 ## - `plume_lob`: a Lob thrown at a bone husk, its fuse's thin smoke up its arc (`lob_fuse`) and its
 ##   burst's smoke (`lob_burst`, `burst_smoke`);
 ## - `plume_rocket_back`: a Rocket fired, its back-blast out behind the wizard (`cast_rocket`,
@@ -32,44 +34,63 @@ const SLICK_SIZE := Vector2(200.0, 120.0)
 const TOUCH_EVERY: float = 20.0
 const SPREAD_FRAMES: int = 90
 
+## Where the wizard stands on the empty stage (its screen is 640×360 at 1×).
+const STAGE_AT := Vector2(220.0, 190.0)
+
 var _wizard: Actor = null
 var _at: Vector2 = Vector2.ZERO
 
 
 func take() -> void:
-	change_scene_to_file("res://hud/menus/main_menu/main_menu.tscn")
-	await settle()
-	if not need(["PlayerInput", "Flow", "Spells", "Feel", "Projectiles", "Combat"]):
+	if not await open_stage():
 		return
-	var input: Node = root.get_node("PlayerInput")
-	var flow: Node = root.get_node("Flow")
-	var projectiles: Node = root.get_node("Projectiles")
+	if not need(["Spells", "Feel", "Flow", "PlayerInput", "Projectiles"]):
+		return
 	root.get_node("Feel").set("drive_engine", false)
-	input.call("add_virtual_device", 0)
-	flow.call("start_run", 0)
-	await settle(30)
-	_wizard = flow.call("get_wizard", 0) as Actor
-	if _wizard == null:
-		fail("there is no wizard for player 1")
-		return
+	_wizard = wizard
+	_wizard.visible = true
 	Downed.of(_wizard).protect(600.0)
-	var from: Vector2 = _wizard.global_position
-	var wall: Vector2 = (projectiles.call("grid") as Object).call("clip_to_walls", from, from + Vector2.RIGHT * 600.0)
-	_at = wall - Vector2(DUMMY_AHEAD + 60.0, 0.0)
-	input.call("send_virtual_aim", 0, Vector2.RIGHT)
-	await _cast_at_dummy([&"lob"] as Array[StringName], _at + Vector2(70.0, -30.0), WIDE, 9, "plume_lob")
-	await settle(120)
-	await _cast_at_dummy([&"rocket"] as Array[StringName], _at + Vector2(-6.0, -12.0), HALF, 4, "plume_rocket_back")
-	await settle(120)
-	await _cast_at_dummy([&"slam"] as Array[StringName], _at + Vector2(32.0, -14.0), HALF, 6, "plume_slam")
-	await settle(120)
-	await _wall()
+	_at = STAGE_AT
+	root.get_node("PlayerInput").call("send_virtual_aim", 0, Vector2.RIGHT)
+	await _cast_at_dummy([&"slam"] as Array[StringName], _at + Vector2(32.0, 24.0), HALF, 6, "plume_slam")
 	await settle(120)
 	await _portal()
 	await settle(120)
 	await _barrel()
-	await settle(150)
+	await close_stage()
+	# The flying ones need a floor (a lob lands, a rocket flies): the crypt's first arena.
+	if not await _arena():
+		return
+	await _cast_at_dummy([&"rocket"] as Array[StringName], _at + Vector2(-20.0, 0.0), HALF, 4, "plume_rocket_back")
+	await settle(60)
+	await _cast_at_dummy([&"lob"] as Array[StringName], _at + Vector2(70.0, -20.0), WIDE, 9, "plume_lob")
+	await settle(60)
+	await _wall()
+	await settle(60)
 	await _burning_ground()
+
+
+## A run in the crypt's first arena, the HUD out of the picture, the wizard at the picture's middle
+## height left of the far wall (`_at`). False (failed) when it could not.
+func _arena() -> bool:
+	var flow: Node = root.get_node("Flow")
+	if not flow.call("start_run", 0):
+		fail("the run did not start")
+		return false
+	await settle(30)
+	_wizard = flow.call("get_wizard", 0) as Actor
+	if _wizard == null:
+		fail("there is no wizard for player 1")
+		return false
+	Downed.of(_wizard).protect(600.0)
+	var hud: Node = root.get_node_or_null("Hud")
+	if hud != null:
+		hud.set("visible", false)
+	var from: Vector2 = _wizard.global_position
+	var wall: Vector2 = (root.get_node("Projectiles").call("grid") as Object).call("clip_to_walls", from, from + Vector2.RIGHT * 600.0)
+	_at = Vector2(wall.x - DUMMY_AHEAD - 60.0, (root.get_canvas_transform().affine_inverse() * (root.get_visible_rect().size * 0.5)).y)
+	root.get_node("PlayerInput").call("send_virtual_aim", 0, Vector2.RIGHT)
+	return true
 
 
 ## Casts a staff of `cards` from `_at` at a fresh dummy ahead; the strip round `middle`.
@@ -102,7 +123,7 @@ func _wall() -> void:
 func _portal() -> void:
 	var where: Vector2 = _at + Vector2(80.0, 0.0)
 	EventBus.of(root).emit_signal(&"cue_shown", 0, &"portal_close", where, Vector2.RIGHT, 14.0, Color.WHITE, 0)
-	await _record(where + Vector2(0.0, -8.0), HALF, 5, "plume_portal")
+	await _record(where + Vector2(0.0, 14.0), HALF, 5, "plume_portal")
 
 
 ## An exploding barrel lit: its fuse, its burst, its wreck smouldering.
@@ -112,8 +133,7 @@ func _barrel() -> void:
 		fail("the exploding barrel was not made")
 		return
 	Actor.set_place_of(_wizard, _at - Vector2(40.0, 0.0))
-	root.add_child(barrel)
-	barrel.set_place(_at + Vector2(90.0, 0.0))
+	stand(barrel, _at + Vector2(90.0, 0.0))
 	await settle(20)
 	if barrel.state_triggers == null:
 		fail("the exploding barrel has no states")
@@ -148,8 +168,11 @@ func _dummy(at: Vector2) -> Actor:
 	var mind: Node = dummy.get_node_or_null(^"AIController")
 	if mind != null:
 		mind.queue_free()
-	root.add_child(dummy)
-	dummy.set_place(at)
+	if world != null and is_instance_valid(world) and world.is_inside_tree():
+		stand(dummy, at)
+	else:
+		root.add_child(dummy)
+		dummy.set_place(at)
 	return dummy
 
 

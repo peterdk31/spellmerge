@@ -1,9 +1,9 @@
 extends "res://tests/support/suite.gd"
 ## The Taunt card (content/spells/modifiers/taunt/; the owner, 2026-12-17): what the next carrier
-## leaves behind draws the other teams' AIs to it. A body (a totem, a decoy) taunts itself; a thing
+## leaves behind draws the other teams' AIs to it. A body (a totem) taunts itself; a thing
 ## with no body (a rune, a pool, a wall, a field, a portal, a black hole) leaves a lure on it for as
 ## long as it lasts (Entities). On what leaves nothing behind (a shot, a swing, a dash) it is wasted.
-## `taunt, totem, bolt` is the decoy turret of old. Played in the card rules' small world.
+## `taunt, totem, bolt` is the turret the Decoy card once made. Played in the card rules' small world.
 const World := preload("res://tests/support/card_rules_world.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
@@ -40,7 +40,7 @@ func test_the_card_is_a_taunt_modifier() -> void:
 
 func test_it_works_only_on_what_stays_behind() -> void:
 	var arena := ArenaScript.new(root)
-	for carrier: StringName in [&"rune", &"pool", &"wall", &"field", &"portal", &"black_hole", &"decoy"]:
+	for carrier: StringName in [&"rune", &"pool", &"wall", &"field", &"portal", &"black_hole"]:
 		var kept: CompiledStaff = arena.install_cards(0, 0, [&"taunt", carrier])
 		check(not kept.wasted.has(0), "taunt works on a %s" % carrier)
 	for carrier: StringName in [&"bolt", &"beam", &"swing", &"dash", &"pulse", &"lob"]:

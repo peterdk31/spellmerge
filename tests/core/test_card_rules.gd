@@ -26,7 +26,7 @@ extends "res://tests/support/suite.gd"
 ## there is chosen by what the card does (its `ModifierBase.Behaviour` or `TriggerBase.Event`, read
 ## from the enums), never by the card's id or the carrier's: homing gets a target off the line,
 ## bounce a wall, ghost a wall with a target behind it, shield and deflect an enemy that shoots at
-## the wizard, on kill a target that dies, on hurt the wizard hurt or an enemy that shoots (a body of the carrier's own is hurt when it is: a decoy), orbit the open with what circles written down, on reaction a target with a
+## the wizard, on kill a target that dies, on hurt the wizard hurt or an enemy that shoots (a body of the carrier's own is hurt when it is), orbit the open with what circles written down, on reaction a target with a
 ## status the carrier's infusion reacts with (see `behaviour_scenes` and `event_scenes`). How far
 ## along the line things stand is the carrier's reach, chosen by its `CarrierCard.carrier` (`reach`). A
 ## card whose behaviour or event has no scene yet fails with "no probe for ...", and a carrier
@@ -50,7 +50,7 @@ extends "res://tests/support/suite.gd"
 ## pierces, so the shot that fired the payload flies on and the Pulse is round it (cast at once in
 ## the enemy shooter's scene: its shots end on the target, so none comes near the wizard). On its
 ## body: the payload of `on cast` on a shot (`_body_prefix`), which the wizard's body casts, so the
-## Pulse is round that body (as a decoy's or a dashing wizard's payload's is; owner, 2026-11-06).
+## Pulse is round that body (as a totem's or a dashing wizard's payload's is; owner, 2026-11-06).
 ## Only modifiers and infusions are played on the two payload columns, so the triggers' and
 ## multicasts' cells there are `–`. A Pulse round a bare point (a payload whose shot is gone) has no
 ## column: a shield or a recoil there has no one to guard or push, which the waste table does not
@@ -297,7 +297,7 @@ const OPEN_OTHER: Dictionary = {"name": "open, another staff casts", "other": [6
 const OPEN_AGAIN: Dictionary = {"name": "open, pressed again", "again": [6, 9, 14, 22, 40, 70], "stand_in": TriggerBase.Event.HURT}
 const SIDE_TARGET: Dictionary = {"name": "target off the line", "side": true}
 ## The same, and once its carrier is out the wizard walks back STEP_BACK_SECONDS (`step_back`): an
-## `on near` on a carrier it leaves in the world (a rune, a decoy) is armed only once its caster has
+## `on near` on a carrier it leaves in the world (a rune, a portal) is armed only once its caster has
 ## stepped away from it (the owner, 2026-12-14; `SpellLasting._lc_near`).
 const SIDE_STEP_BACK: Dictionary = {"name": "target off the line, the wizard steps back", "side": true, "step_back": true}
 ## The same, cast again while it lasts: a zap is a chance (50% a body a shot), so one shot may
@@ -385,7 +385,7 @@ static func event_scenes(event: int) -> Array[Dictionary]:
 		TriggerBase.Event.WALL:
 			return [WALL]
 		TriggerBase.Event.HURT:
-			# The wizard hurt, or a carrier that is a body of its own (a decoy) shot at.
+			# The wizard hurt, or a carrier that is a body of its own shot at.
 			return [HURT, SHOOTER]
 		TriggerBase.Event.REACTION:
 			return [REACTING]
@@ -475,10 +475,6 @@ static func reach(carrier_card: CarrierCard) -> float:
 		&"wisps":
 			# Where its swarm mills: half its `ray_length` ahead (its wisps sting what comes in).
 			return carrier_card.ray_length * 0.5
-		&"decoy":
-			# Its body stands a step ahead (twice its size) and turns the shots near it as it appears:
-			# a shot this near the wizard's hand when it is cast is near its body.
-			return 30.0
 		&"portal":
 			# Its exit: what stands there goes through to the mouth.
 			return carrier_card.ray_length

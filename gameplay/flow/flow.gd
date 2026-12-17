@@ -1070,7 +1070,7 @@ func _on_main_menu_requested(_player: int) -> void:
 	stop_run()
 	_hub_stands()
 	# Every service as a fresh game's (as a run's start makes them, after its bodies left with the
-	# world above): no shot, decoy or stop of the run goes on under the menu.
+	# world above): no shot, totem or stop of the run goes on under the menu.
 	var tick: TickScript = TickScript.of(self) as TickScript
 	if tick != null:
 		tick.begin_run()
@@ -2821,7 +2821,7 @@ func _tell_biome_areas() -> void:
 
 ## The party's bodies' places in the world (open-world OW10a, the laying's points): each body a seat
 ## drives or owns (a wizard, standing or downed; a possessed foe) and each of the wizards' side (a
-## decoy, a soul), in id order. Read from the actor table (state). A copy (a biome's start, a move).
+## totem, a soul), in id order. Read from the actor table (state). A copy (a biome's start, a move).
 func _party_places() -> PackedVector2Array:
 	var count: int = _gather_party()
 	return _party_points.slice(0, count)

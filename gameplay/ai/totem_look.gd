@@ -1,9 +1,9 @@
 class_name TotemLook
-extends DecoyLook
+extends CopyLook
 ## A totem's look (`Entities`, `Totem`; the owner, 2026-12-17: "A carved post with your staff"): a
 ## short post of carved wood, lit from the top-left in the palette's three Wood shades with an
 ## outline (docs/STYLE.md), its carved rune grooves glowing in its caster's colour, and on top of it a
-## copy of its caster's staff in its own art (the decoy's copy, `DecoyLook`, whole, with no hat),
+## copy of its caster's staff in its own art (the totem's copy, `CopyLook`, whole, with no hat),
 ## turning to the way the totem aims. Drawn at 2x detail: an art pixel is half a world unit (docs/STYLE.md, "The picture and
 ## the art's detail").
 ##
@@ -11,7 +11,7 @@ extends DecoyLook
 ## RISE_SECONDS as it is planted, and over its last CRUMBLE_SECONDS it crumbles back into them, pixel
 ## by pixel (`dissolve`), the post fading with it; broken early, its end cue covers it (`Totem.END_CUE`).
 ## A stand-in playing a swing or a slam the totem casts stands in for its staff copy (Feel's
-## `stand_ins.gd`: `DecoyLook.of` finds this look, and its copy gives way while the stand-in plays).
+## `stand_ins.gd`: `CopyLook.of` finds this look, and its copy gives way while the stand-in plays).
 ##
 ## Only drawing: Entities tells it how long its totem stands (`stand`); it counts down in its own
 ## step, as the looks are stepped.
@@ -71,11 +71,11 @@ func _show(apart: float) -> void:
 	if apart == _apart:
 		return
 	_apart = apart
-	dissolve(lerpf(DecoyLook.DISSOLVE, 1.0, apart))
+	dissolve(lerpf(CopyLook.DISSOLVE, 1.0, apart))
 	modulate.a = 1.0 - apart * apart
 
 
-## Its staff copy is the staff's own art, whole (an echo's, `DecoyLook.as_echo`), held at the post's
+## Its staff copy is the staff's own art, whole (an echo's, `CopyLook.as_echo`), held at the post's
 ## top (its body's hand, `Actor.hand_offset`, as the wizard's own staff is held), with no hat.
 func _copy_look(body: Node2D) -> void:
 	super(body)
@@ -83,10 +83,10 @@ func _copy_look(body: Node2D) -> void:
 	queue_redraw()
 
 
-## How far its staff copy has fallen apart, as a decoy's look counts it (DecoyLook.DISSOLVE as it
+## How far its staff copy has fallen apart, as a totem's look counts it (CopyLook.DISSOLVE as it
 ## stands, 1 gone: a stand-in's `_give_way`, its own rise and crumble): whole as it stands.
 func dissolve(amount: float) -> void:
-	super(clampf((amount - DecoyLook.DISSOLVE) / (1.0 - DecoyLook.DISSOLVE), 0.0, 1.0))
+	super(clampf((amount - CopyLook.DISSOLVE) / (1.0 - CopyLook.DISSOLVE), 0.0, 1.0))
 
 
 func _draw() -> void:

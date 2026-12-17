@@ -74,7 +74,7 @@ var combat: Node
 var projectiles: Node
 var registry: Node
 var spells: Node
-## The decoys the imps ask (`lure`); null leaves the "Entities" autoload, which has none.
+## The totems the imps ask (`lure`); null leaves the "Entities" autoload, which has none.
 var entities: EntitiesScript = null
 ## The team board every AI of this world shares, stepped with the world (`run`, `run_all`).
 var board: TeamBoard = TeamBoard.new()
@@ -169,7 +169,7 @@ func staffed_enemy(rows: Array, at: Vector2 = Vector2.ZERO, profile: AIProfile =
 	return body
 
 
-## This world's services on `body` (and its AI's decoys), so the autoloads are not used.
+## This world's services on `body` (and its AI's totems), so the autoloads are not used.
 func wire(body: Actor) -> void:
 	body.events = bus
 	body.combat = combat

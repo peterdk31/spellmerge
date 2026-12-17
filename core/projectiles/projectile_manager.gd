@@ -686,7 +686,7 @@ const GRID_CELL: float = 64.0
 const BOUNDS_MARGIN: float = 128.0
 ## Target layers (bit mask): the hurtboxes of wizards' and enemies' bodies, kept apart for now
 ## (actors G3a); every spell hits both (ACTOR_LAYERS). They say nothing about aim: teams do.
-## LAYER_PLAYER is a body of the wizards' team that is no seat's own (a decoy, a possessed foe); a
+## LAYER_PLAYER is a body of the wizards' team that is no seat's own (a totem, a possessed foe); a
 ## seat's own wizard is on its seat's layer (`seat_layer`, run loop RL7c), so the spells of a caster
 ## whose relics pass through it (`set_pass_through`) leave that layer out (`hits_of`): a mask, never a
 ## test of its own, so the native kernels pass it by as they pass any layer a shot does not hit.
@@ -2256,7 +2256,7 @@ func clear() -> void:
 func begin_run() -> void:
 	clear()
 	# The target table's nodes are kept (DERIVED) and its numbers renewed: a body still registered
-	# would lose its row. The last run's bodies have left by now (Flow's world, and Entities' decoys:
+	# would lose its row. The last run's bodies have left by now (Flow's world, and Entities' totems:
 	# Tick renews Entities first), so none is. A body freed since the last step (an enemy killed in
 	# the frame the run ended) has left too, though its row waits for the next step to drop it: it is
 	# dropped here, or the renewed rows would be shorter than the table and every later step would
@@ -2448,7 +2448,7 @@ func set_pass_actor(actor: int, spared: int) -> void:
 
 
 ## Caster `actor`'s spells pass through every body that belongs to it (a target whose owner is it,
-## `set_target_owner`: its souls, its decoys) but its own, whatever their layers, while `on`: a
+## `set_target_owner`: its souls, its totems) but its own, whatever their layers, while `on`: a
 ## summoner and its souls never hit each other (the owner, 2026-12-04). A caster that spares an actor
 ## (`set_pass_actor`) spares that one only. Its shots in the air keep what they hit as they were cast.
 func set_pass_owned(actor: int, on: bool) -> void:

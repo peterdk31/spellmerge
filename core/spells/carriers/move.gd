@@ -4,7 +4,7 @@ extends Carrier
 ## fixed, and its speed only says how long a dash takes (`CasterMoves.move_seconds`), so `faster`
 ## arrives sooner, not farther. What it moves is its caster (`CasterMoves.moved_by`): a body is
 ## asked through its owner (`caster_move_requested`: the wizard's for its own cast, whose player
-## picks its way, the way it walks, and answers where it stops, staffs A6a; a decoy's for a
+## picks its way, the way it walks, and answers where it stops, staffs A6a; a totem's for a
 ## payload its body fired, owner 2026-11-06); a shot that cast it is moved along `direction` itself,
 ## and its end point comes when the move is over (`CasterMoves.track`). A move the wizard casts
 ## itself takes the way its body walks in place of the aim (`Spells.cast_staff`'s `walk`), so a

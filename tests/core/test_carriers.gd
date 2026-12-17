@@ -22,9 +22,9 @@ func test_every_carrier_is_found_by_its_name() -> void:
 	check(not Carriers.of(&"fissure").works(BEHAVIOURS.NONE), "and no card works on it")
 	check(not Carriers.exists(&"fissure") and not Carriers.exists(&""), "and neither is a carrier")
 	check(Carriers.exists(&"atom"), "an atom is")
-	check_equal(Carriers.ids().size(), 28, "every carrier script in the folder is found, and none of the bases: %s" % [Carriers.ids()])
+	check_equal(Carriers.ids().size(), 27, "every carrier script in the folder is found, and none of the bases: %s" % [Carriers.ids()])
 	var ids: Array[StringName] = Carriers.ids()
-	check(ids.find(&"dash") < ids.find(&"beam") and ids.find(&"beam") < ids.find(&"decoy") and ids.find(&"decoy") < ids.find(&"swing") and ids.find(&"swing") < ids.find(&"slam"), "the runtime steps a dash's strikes, then beams, entities, swings and slams: %s" % [ids])
+	check(ids.find(&"dash") < ids.find(&"beam") and ids.find(&"beam") < ids.find(&"swing") and ids.find(&"swing") < ids.find(&"slam"), "the runtime steps a dash's strikes, then beams, swings and slams: %s" % [ids])
 
 
 func test_a_card_whose_carrier_is_unknown_casts_nothing() -> void:
@@ -81,11 +81,10 @@ func test_what_works_follows_the_traits() -> void:
 
 func test_a_blast_hits_for_a_carrier_that_hits_nothing() -> void:
 	# What a blast strikes is the carrier's hit (rules R4 F2), but a blast's hits move nothing.
-	var decoy: Carrier = Carriers.of(&"decoy")
-	check(not decoy.works(BEHAVIOURS.HEAVY), "heavy does nothing on a bare decoy")
-	check(decoy.works(BEHAVIOURS.HEAVY, true) and decoy.works(BEHAVIOURS.SIPHON, true), "a blast carries it, and siphon")
-	check(not decoy.works(BEHAVIOURS.PULL, true), "but not pull")
-	check(not decoy.takes_infusion(false) and decoy.takes_infusion(true), "nor an infusion without a blast")
+	var still: Carrier = Carriers.of(&"field")
+	check(not still.works(BEHAVIOURS.HEAVY), "heavy does nothing on a bare field (it hits nothing itself)")
+	check(still.works(BEHAVIOURS.HEAVY, true) and still.works(BEHAVIOURS.SIPHON, true), "a blast carries it, and siphon")
+	check(not still.works(BEHAVIOURS.PULL, true), "but not pull")
 	check(Carriers.of(&"atom").takes_infusion(false), "a bolt takes one on its own hits")
 
 
@@ -94,15 +93,15 @@ func test_what_a_trigger_needs_from_its_cards_is_in_its_need() -> void:
 	var shield: Dictionary = {BEHAVIOURS.SHIELD: true}
 	var blast: Dictionary = {BEHAVIOURS.BLAST: true}
 	var bolt: Carrier = Carriers.of(&"atom")
-	var decoy: Carrier = Carriers.of(&"decoy")
+	var still: Carrier = Carriers.of(&"field")
 	check(not bolt.fires_with(EVENTS.BLOCK, {}, false) and bolt.fires_with(EVENTS.BLOCK, shield, false), "on block needs a shield")
 	check(bolt.fires_with(EVENTS.BLOCK, {BEHAVIOURS.DEFLECT: true}, false), "or a deflect")
-	check(not decoy.fires_with(EVENTS.KILL, {}, false) and decoy.fires_with(EVENTS.KILL, blast, false), "on a kill on a carrier that hits nothing needs a blast")
-	check(decoy.fires(EVENTS.KILL), "so it can go off on a decoy")
+	check(not still.fires_with(EVENTS.KILL, {}, false) and still.fires_with(EVENTS.KILL, blast, false), "on a kill on a carrier that hits nothing needs a blast")
+	check(still.fires(EVENTS.KILL), "so it can go off on a field")
 	check(bolt.fires_with(EVENTS.KILL, {}, false), "a bolt hits on its own")
 	check(not bolt.fires_with(EVENTS.REACTION, {}, false), "on a reaction needs an infusion")
 	check(bolt.fires_with(EVENTS.REACTION, {}, true) and bolt.fires_with(EVENTS.REACTION, {BEHAVIOURS.RELAY: true}, false), "or relay")
-	check(not decoy.fires_with(EVENTS.REACTION, {}, true) and decoy.fires_with(EVENTS.REACTION, blast, true), "and a blast where it hits nothing")
+	check(not still.fires_with(EVENTS.REACTION, {}, true) and still.fires_with(EVENTS.REACTION, blast, true), "and a blast where it hits nothing")
 	check(bolt.fires_with(EVENTS.WALL, {}, false) and not bolt.fires_with(EVENTS.WALL, {BEHAVIOURS.GHOST: true}, false), "a ghost never meets a wall")
 	check(not Carriers.of(&"portal").fires_with(EVENTS.BLOCK, shield, false), "a shield on a carrier that meets no shots blocks nothing")
 

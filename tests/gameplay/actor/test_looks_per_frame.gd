@@ -142,7 +142,7 @@ func test_a_stop_met_in_a_ticks_step_is_marked_and_played_by_the_frames_pass() -
 	check_equal(look.steps, before + 1, "stepped by hand, the stop's pose is shown at once")
 
 
-## A stop marked in a step whose body's id closes before the tick's end (a pooled decoy ended in its
+## A stop marked in a step whose body's id closes before the tick's end (a pooled totem ended in its
 ## tick) is no stop of its next life: the mark and its count go with the id, so the body's next stop
 ## is counted, handed and played as any other (review of T4-11e: the count was zeroed by a hand-over
 ## that never met the mark, and the stale mark kept the next stop from being counted).

@@ -1,13 +1,13 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of the radial builder's tree view (owner, 2026-10-31, docs/milestones/
 ## M2-builder-tree.md, part T5), in the hub (the dev staffs, tests/support/dev_hub.gd) with the radial builder picked: one player with a
-## nested staff (a held decoy whose timer fires a fire bolt, whose on expire fires a frost nova,
+## nested staff (a held totem whose timer fires a fire bolt, whose on expire fires a frost nova,
 ## and whose on hurt fires a last bolt) and the marker on a card deep in it (radial_tree), then
 ## all four players with their trees open at once (radial_tree_four_players).
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
 
-const NESTED: Array[StringName] = [&"timer", &"on_hurt", &"hold", &"decoy", &"on_expire", &"fire", &"bolt", &"blast", &"frost", &"nova", &"bolt", &"bolt"]
+const NESTED: Array[StringName] = [&"timer", &"on_hurt", &"hold", &"rune", &"on_expire", &"fire", &"bolt", &"blast", &"frost", &"nova", &"bolt", &"bolt"]
 const OTHERS: Array = [
 	[&"on_hit", &"on_expire", &"bolt", &"fire", &"nova", &"bolt", &"frost", &"nova", &"bolt"],
 	[&"double", &"bolt", &"on_hit", &"orbit", &"lightning", &"nova", &"bolt"],

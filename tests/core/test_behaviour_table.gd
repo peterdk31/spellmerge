@@ -68,13 +68,13 @@ func test_a_bolt_runs_every_behaviour() -> void:
 
 func test_cards_that_did_nothing_silently_are_listed() -> void:
 	# Cells the audit found silent (M2-rules.md findings 4, 5, 6, 9), now wasted with a reason.
-	for cards: Array in [["spiral", "rune"], ["linger", "wall"], ["linger", "beam"], ["magnet", "swing"], ["growth", "slam"], ["siphon", "decoy"], ["pull", "decoy"], ["shield", "portal"], ["hold", "slam"], ["skyfall", "swing"], ["skyfall", "dash"]]:
+	for cards: Array in [["spiral", "rune"], ["linger", "wall"], ["linger", "beam"], ["magnet", "swing"], ["growth", "slam"], ["siphon", "field"], ["pull", "field"], ["shield", "portal"], ["hold", "slam"], ["skyfall", "swing"], ["skyfall", "dash"]]:
 		var staff: CompiledStaff = _staff(cards)
 		check(staff.wasted.has(0), "%s is listed as wasted: %s" % [cards, staff.wasted])
 
 
 func test_cards_that_work_are_not_listed() -> void:
-	for cards: Array in [["heavy", "bolt"], ["bounce", "beam"], ["chain", "swing"], ["shield", "beam"], ["mirror", "swing"], ["mirror", "dash"], ["mirror", "teleport"], ["growth", "swap"], ["growth", "rune"], ["magnet", "rune"], ["zap", "wall"], ["shield", "dash"], ["hold", "swing"], ["ghost", "beam"], ["magnet", "beam"], ["spiral", "beam"], ["growth", "beam"], ["relay", "swing"], ["mirror", "swap"], ["pull", "bolt"], ["pull", "swing"], ["pull", "beam"], ["mirror", "wall"], ["mirror", "decoy"], ["sniper", "rune"], ["sniper", "decoy"], ["shield", "decoy"], ["deflect", "decoy"], ["heavy", "dash"], ["chain", "teleport"], ["deflect", "dash"], ["nova", "dash"], ["nova", "teleport"], ["nova", "swing"], ["nova", "wall"], ["nova", "decoy"], ["skyfall", "bolt"], ["skyfall", "beam"], ["skyfall", "rune"], ["skyfall", "wall"], ["skyfall", "decoy"]]:
+	for cards: Array in [["heavy", "bolt"], ["bounce", "beam"], ["chain", "swing"], ["shield", "beam"], ["mirror", "swing"], ["mirror", "dash"], ["mirror", "teleport"], ["growth", "swap"], ["growth", "rune"], ["magnet", "rune"], ["zap", "wall"], ["shield", "dash"], ["hold", "swing"], ["ghost", "beam"], ["magnet", "beam"], ["spiral", "beam"], ["growth", "beam"], ["relay", "swing"], ["mirror", "swap"], ["pull", "bolt"], ["pull", "swing"], ["pull", "beam"], ["mirror", "wall"], ["mirror", "portal"], ["sniper", "rune"], ["heavy", "dash"], ["chain", "teleport"], ["deflect", "dash"], ["nova", "dash"], ["nova", "teleport"], ["nova", "swing"], ["nova", "wall"], ["nova", "portal"], ["skyfall", "bolt"], ["skyfall", "beam"], ["skyfall", "rune"], ["skyfall", "wall"], ["skyfall", "portal"]]:
 		var staff: CompiledStaff = _staff(cards)
 		check(not staff.wasted.has(0), "%s counts: %s" % [cards, staff.wasted])
 
@@ -87,44 +87,43 @@ func test_orbit_circles_what_flies_stays_or_is_a_line() -> void:
 		var staff: CompiledStaff = _staff(["orbit", carrier])
 		check(not staff.wasted.has(0), "orbit counts on a %s: %s" % [carrier, staff.wasted])
 		check(staff.casts[0].group.spells[0].behaviour(ModifierBase.Behaviour.ORBIT) > 0.0, "and rides on it")
-	for carrier: String in ["dash", "teleport", "swing", "slam", "decoy", "portal"]:
+	for carrier: String in ["dash", "teleport", "swing", "slam", "portal"]:
 		var staff: CompiledStaff = _staff(["orbit", carrier])
 		check(staff.wasted.has(0), "orbit on a %s is listed as wasted: %s" % [carrier, staff.wasted])
 	# A lone orbit lands on its caster and does nothing there.
 	check(_staff(["orbit"]).wasted.has(0), "a lone orbit is wasted")
 
 
-func test_a_decoy_hands_nothing_on() -> void:
-	# Rules R4 F3: a decoy has no payload of its own; its hit cards are wasted as on any body
+func test_a_carrier_that_hits_nothing_hands_nothing_on() -> void:
+	# Rules R4 F3: a field has no payload of its own; its hit cards are wasted as on any carrier
 	# that hits nothing, and the carrier after it is the next carrier, not its payload.
-	var staff: CompiledStaff = _staff(["heavy", "decoy", "bolt"])
-	check(staff.wasted.has(0), "heavy on a decoy is wasted: %s" % staff.wasted)
-	var decoy: CompiledSpell = staff.casts[0].group.spells[0]
-	check(decoy.payload == null, "it has no payload without a trigger")
+	var staff: CompiledStaff = _staff(["heavy", "field", "bolt"])
+	check(staff.wasted.has(0), "heavy on a field is wasted: %s" % staff.wasted)
+	var field: CompiledSpell = staff.casts[0].group.spells[0]
+	check(field.payload == null, "it has no payload without a trigger")
 	check(staff.casts.size() == 2, "the bolt is the next cast: %d casts" % staff.casts.size())
 
 
-func test_hit_cards_count_on_a_decoy_with_a_blast() -> void:
-	# What the blast strikes is the decoy's hit (rules R4 F2): every hit card rides on it.
-	var staff: CompiledStaff = _staff(["heavy", "blast", "decoy"])
+func test_hit_cards_count_on_a_field_with_a_blast() -> void:
+	# What the blast strikes is the field's hit (rules R4 F2): every hit card rides on it.
+	var staff: CompiledStaff = _staff(["heavy", "blast", "field"])
 	check(not staff.wasted.has(0), "heavy counts with a blast: %s" % staff.wasted)
-	check(staff.casts[0].group.spells[0].hit.slam > 0, "the blast slams")
 	for card: String in ["siphon", "chain", "possess", "relay"]:
-		check(not _staff([card, "blast", "decoy"]).wasted.has(0), "%s counts with a blast too" % card)
-	check(_staff(["siphon", "decoy"]).wasted.has(0), "and not without one")
+		check(not _staff([card, "blast", "field"]).wasted.has(0), "%s counts with a blast too" % card)
+	check(_staff(["siphon", "field"]).wasted.has(0), "and not without one")
 
 
 func test_a_wasted_card_changes_nothing_else() -> void:
-	# Heavy slows what it is on; wasted on a decoy, the decoy is as fast as a plain one.
-	var plain: CompiledSpell = _staff(["decoy"]).casts[0].group.spells[0]
-	var heavy: CompiledSpell = _staff(["heavy", "decoy"]).casts[0].group.spells[0]
+	# Heavy slows what it is on; wasted on a field, the field is as fast as a plain one.
+	var plain: CompiledSpell = _staff(["field"]).casts[0].group.spells[0]
+	var heavy: CompiledSpell = _staff(["heavy", "field"]).casts[0].group.spells[0]
 	check_equal(heavy.speed, plain.speed, "the same speed")
 	check_equal(heavy.behaviour(ModifierBase.Behaviour.HEAVY), 0.0, "no heavy strength")
 
 
 func test_infusions_and_numbers_that_mean_nothing_are_listed() -> void:
 	# Found by tests/core/test_card_rules.gd: silent on main before R2.
-	for cards: Array in [["fire", "decoy"], ["frost", "decoy"], ["overcharge", "decoy"], ["pierce", "dash"], ["plus_two", "dash"], ["slow", "teleport"], ["pierce", "swing"]]:
+	for cards: Array in [["pierce", "dash"], ["plus_two", "dash"], ["slow", "teleport"], ["pierce", "swing"]]:
 		var staff: CompiledStaff = _staff(cards)
 		check(staff.wasted.has(0), "%s is listed as wasted: %s" % [cards, staff.wasted])
 	for cards: Array in [["fire", "blast", "dash"], ["overcharge", "blast", "teleport"], ["fire", "dash"], ["overcharge", "teleport"], ["mend", "teleport"], ["sniper", "bolt"], ["pierce", "rune"], ["timer", "bolt", "nova", "bolt"], ["zap", "bolt"], ["slow", "bolt"], ["timer", "swap", "nova", "bolt"], ["zap", "nova", "bolt"]]:

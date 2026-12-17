@@ -1,7 +1,7 @@
 extends RefCounted
 ## What stands where nobody has seen yet is not drawn (the owner, 2026-11-21, on #899: hide what
 ## stands in an unvisited room one by one, so no cover need be drawn over it): each body (a foe, a
-## prop, a decoy: any open body of the actor table) whose feet are where the mask hides
+## prop, a totem: any open body of the actor table) whose feet are where the mask hides
 ## (`unseen_mask.gd`), and each room's floor mist (the spectacle's) whose room is. From the frame the
 ## room's reveal begins they are drawn again, as they stand, under its opening blocks. A body's
 ## shadow and its carried light go with it (both draw only a body drawn in its tree; Feel steps this

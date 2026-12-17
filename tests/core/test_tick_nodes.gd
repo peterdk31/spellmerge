@@ -33,7 +33,7 @@ const OFF_TREE: Dictionary[String, Array] = {
 	"res://gameplay/player/downed.gd": ["_among_children"],
 	# A wizard being made for the hub, lent the hub's bag before it enters play (`HubBag.inventory_of`).
 	"res://gameplay/flow/hub_bag.gd": ["_inventory_among_children"],
-	# A decoy, a totem, a lure or a soul built out of the tree (it enters play with `Actor.enter_play`).
+	# A totem, a lure or a soul built out of the tree (it enters play with `Actor.enter_play`).
 	"res://gameplay/ai/entities.gd": ["_make_body", "_make_lure"],
 	# A body entering play in the steps tells its controllers, its children, out of the tree.
 	"res://gameplay/actor/actor.gd": ["_tell_controllers_entering", "_tell_controllers_leaving", "_join_out_of_tree"],

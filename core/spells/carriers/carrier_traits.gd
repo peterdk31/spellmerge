@@ -25,7 +25,7 @@ const DURATION: int = 1 << 3
 ## the AI reads it as an area round its caster (`CastSense`). `on near` is armed on it at once: round
 ## its caster, it is over before they could step away from it (`SpellLasting.NEAR_ARMED_AT_ONCE`).
 const WAVE: int = 1 << 4
-## It hits things itself, under its own tag (not a decoy, a field or a portal): hit
+## It hits things itself, under its own tag (not a totem, a field or a portal): hit
 ## cards, infusions, `on hit` and `on kill` work on it.
 const HIT: int = 1 << 5
 ## Homing can steer it: turn it, bend it, place it on a target or creep it toward one.
@@ -53,7 +53,7 @@ const REPEATING: int = 1 << 11
 ## It grants its cards to the shots it lets go (a field, docs/milestones/field.md). A behaviour a
 ## field grants a shot names it in its need (`ModifierBase.RULES`); its own shot wears none of them.
 const GRANTS: int = 1 << 12
-## It makes a body of its own that stays and acts for its caster (a decoy). Read by the
+## It makes a body of its own that stays and acts for its caster (a totem). Read by the
 ## AI's summary (`CastSense.spawns`); a spill does nothing on it.
 const MINION: int = 1 << 13
 ## It opens a way through the world that shots and bodies take (a portal). Read by the AI's summary
@@ -72,7 +72,7 @@ const WELL: int = 1 << 16
 ## to its caster.
 const ARC: int = 1 << 17
 ## It leaves a thing of its own in the world, apart from its caster, that stays a while (a rune, a
-## pool, a wall, a field, a portal, a black hole, a decoy): Taunt draws the other teams to it
+## pool, a wall, a field, a portal, a black hole, a totem): Taunt draws the other teams to it
 ## (`ModifierBase.RULES`).
 const STAYS: int = 1 << 18
 

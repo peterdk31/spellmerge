@@ -1,7 +1,7 @@
 extends "res://tests/support/thread_guard_games.gd"
 ## R1 in the scenes the guard's two games never play (perf plan T4-11e,
 ## docs/milestones/perf-t4-11.md; tests/core/test_tick_thread_refused.gd is the guard): one scripted
-## run of the real game in which a wizard casts every carrier in turn (a decoy, which Entities
+## run of the real game in which a wizard casts every carrier in turn (a totem's, which Entities
 ## steps; a black hole; a slam's and a swing's local stops; a leap, a swap, a wall, a portal ...), a
 ## boss is stood and driven into its next phase (its staffs replaced, its face restyled, its adds
 ## called and stood in a step), bodies are possessed (a puppet for the second), the possessions
@@ -39,7 +39,7 @@ const BUILD_TICKS: int = 50
 const FIRST_BUILD_AT: int = 20
 ## What the wizard casts, in turn: every carrier, and a bolt that possesses what it hits.
 const BUILDS: Array[Array] = [
-	[&"decoy"], [&"black_hole"], [&"possess", &"bolt"], [&"slam"], [&"swing"], [&"teleport"],
+	[&"totem", &"bolt"], [&"black_hole"], [&"possess", &"bolt"], [&"slam"], [&"swing"], [&"teleport"],
 	[&"leap"], [&"swap"], [&"portal"], [&"pool"], [&"rune"], [&"beam"], [&"spray"], [&"pulse"],
 	[&"atom"], [&"dash"], [&"field"], [&"wall"],
 ]
@@ -110,7 +110,7 @@ func test_the_scenes_checked_refuse_nothing_and_compute_the_same() -> void:
 	check_equal(_seen, seen_plain, "both runs saw the same scenes")
 	print("TICK THREAD SCENES: %s" % _seen)
 	check_equal(int(_seen.get("builds", 0)), BUILDS.size(), "every build was taken onto the staff")
-	for scene: String in ["decoys", "boss phases", "adds", "possessions", "puppets", "possessed deaths", "local stops", "boss deaths"]:
+	for scene: String in ["totems", "boss phases", "adds", "possessions", "puppets", "possessed deaths", "local stops", "boss deaths"]:
 		check(int(_seen.get(scene, 0)) > 0, "the run played the scene: %s (%s)" % [scene, _seen])
 
 
@@ -245,7 +245,7 @@ func _script(i: int, events: EventBus) -> void:
 			print("TICK THREAD SCENES: build %s not taken (the staff holds %s)" % [BUILDS[build], wizard.caster.cards_of(_staff_of(build))])
 	# What is in play now.
 	var entities: EntitiesScript = root.get_node("Entities") as EntitiesScript
-	_note("decoys", entities.count(EntitiesScript.DECOY))
+	_note("totems", entities.count(Totem.KIND))
 	if _alive(_boss):
 		_note("boss phases", 1 if _boss.phases != null and _boss.phases.current >= 0 else 0)
 	for enemy: Actor in _foes(99):

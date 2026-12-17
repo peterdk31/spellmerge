@@ -10,7 +10,7 @@ extends "res://tests/support/suite.gd"
 const SimScenes := preload("res://tests/core/sim_scenes.gd")
 const ContentFight := preload("res://tests/core/content_fight.gd")
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
-const DecoyCard := preload("res://content/spells/carriers/decoy/decoy.tres")
+const TotemCard := preload("res://content/spells/modifiers/totem/totem.tres")
 const PoolCard := preload("res://content/spells/carriers/pool/pool.tres")
 const BoltCard := preload("res://content/spells/carriers/bolt/bolt.tres")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
@@ -30,8 +30,8 @@ const BEFORE: int = 70
 ## Ticks the leap scene plays before its snapshot: its wizard in the air, its presses made.
 const LEAP_BEFORE: int = 16
 const AFTER: int = 80
-## Ticks a decoy fight plays after its snapshot: past several decoys' ends and new ones.
-const DECOY_AFTER: int = 240
+## Ticks a totem fight plays after its snapshot: past several totems' ends and new ones.
+const TOTEM_AFTER: int = 240
 ## Between the storm's casts (at 0, 0.2 and 0.5 s).
 const STORM_EARLY: int = 20
 
@@ -312,80 +312,80 @@ func _check_problems(scene: StringName, problems: PackedStringArray) -> void:
 		check(false, "%s: %s" % [scene, problem])
 
 
-## A decoy restored is a whole decoy (online-ready N10b): Entities builds its decoys in code and
+## A totem restored is a whole totem (online-ready N10b): Entities builds its totems in code and
 ## pools them, so the snapshot asks it to make one again (`remake_body`): its components and mind,
 ## off the Tick (Entities steps it), its row's again, and its owner's look copied onto it.
-func test_a_decoy_restored_is_made_again_by_entities() -> void:
-	var played := ContentFight.new(root, ContentFight.CARD, DecoyCard)
+func test_a_totem_restored_is_made_again_by_entities() -> void:
+	var played := ContentFight.new(root, ContentFight.CARD, TotemCard)
 	var at: int = -1
 	for i in 240:
 		played.step()
-		if played.entities.count(EntitiesScript.DECOY) > 0:
+		if played.entities.count(EntitiesScript.TOTEM) > 0:
 			at = i
 			break
-	check(at >= 0, "the decoy card made a decoy")
+	check(at >= 0, "the totem card made a totem")
 	var snapshot := Snapshot.take(played.areas(), played.world)
-	_check_problems(&"decoy", snapshot.problems)
+	_check_problems(&"totem", snapshot.problems)
 	played.free_all()
-	var restored := ContentFight.new(root, ContentFight.CARD, DecoyCard)
-	_check_problems(&"decoy", restored.restore(snapshot, at))
-	var decoy: Actor = null
+	var restored := ContentFight.new(root, ContentFight.CARD, TotemCard)
+	_check_problems(&"totem", restored.restore(snapshot, at))
+	var totem: Actor = null
 	for child: Node in restored.entities.get_children():
 		if child is Actor:
-			decoy = child as Actor
-	check(decoy != null, "the decoy is made again under Entities")
-	if decoy == null:
+			totem = child as Actor
+	check(totem != null, "the totem is made again under Entities")
+	if totem == null:
 		restored.free_all()
 		return
-	check(restored.entities.decoy_of(decoy.belongs_to) == decoy, "its row holds it again")
-	check(decoy.health != null and decoy.get_node_or_null(^"Hurtbox") is Hurtbox and decoy.get_node_or_null(^"Mover") is Mover and decoy.get_node_or_null(^"Caster") is Caster, "it has its components")
-	check(decoy.get_node_or_null(^"Mind") is DecoyController and decoy.controller == decoy.get_node(^"Mind"), "its mind drives it")
-	check(not decoy.ticking, "Entities steps it, not the Tick")
-	var look: DecoyLook = decoy.get_node_or_null(^"Look") as DecoyLook
+	check(restored.entities.body_of_kind(&"totem", totem.belongs_to) == totem, "its row holds it again")
+	check(totem.health != null and totem.get_node_or_null(^"Hurtbox") is Hurtbox and totem.get_node_or_null(^"Mover") is Mover and totem.get_node_or_null(^"Caster") is Caster, "it has its components")
+	check(totem.get_node_or_null(^"Mind") is AimController and totem.controller == totem.get_node(^"Mind"), "its mind drives it")
+	check(not totem.ticking, "Entities steps it, not the Tick")
+	var look: CopyLook = totem.get_node_or_null(^"Look") as CopyLook
 	check(look != null and look.sprite.texture != null, "it looks like its owner again")
 	restored.free_all()
 
 
-## A decoy fight rolled back into the same world plays on as it did, twice from one snapshot
-## (online-ready N10b): after the snapshot decoys end and rows hold new ones, which may take the actor
-## ids of the snapshot's decoys (ids are handed out again), so a body built in code is matched by its
-## name (its row) as well as its id, and each decoy is made new, with nothing of an earlier one.
-func test_a_decoy_fight_rolled_back_plays_on_the_same() -> void:
-	var fight := ContentFight.new(root, ContentFight.CARD, DecoyCard)
+## A totem fight rolled back into the same world plays on as it did, twice from one snapshot
+## (online-ready N10b): after the snapshot totems end and rows hold new ones, which may take the actor
+## ids of the snapshot's totems (ids are handed out again), so a body built in code is matched by its
+## name (its row) as well as its id, and each totem is made new, with nothing of an earlier one.
+func test_a_totem_fight_rolled_back_plays_on_the_same() -> void:
+	var fight := ContentFight.new(root, ContentFight.CARD, TotemCard)
 	var at: int = -1
 	for i in 240:
 		fight.step()
-		if fight.entities.count(EntitiesScript.DECOY) > 0:
+		if fight.entities.count(EntitiesScript.TOTEM) > 0:
 			at = i
 			break
-	check(at >= 0, "the decoy card made a decoy")
+	check(at >= 0, "the totem card made a totem")
 	var snapshot := Snapshot.take(fight.areas(), fight.world)
-	_check_problems(&"decoy", snapshot.problems)
+	_check_problems(&"totem", snapshot.problems)
 	var first := Desync.new()
-	for i in DECOY_AFTER:
+	for i in TOTEM_AFTER:
 		fight.step()
 		first.capture(fight.areas())
 	for again in 2:
-		_check_problems(&"decoy", fight.restore(snapshot, at))
+		_check_problems(&"totem", fight.restore(snapshot, at))
 		var later := Desync.new()
-		for i in DECOY_AFTER:
+		for i in TOTEM_AFTER:
 			fight.step()
 			later.capture(fight.areas())
-		check_equal(Desync.first_parting(first, later), -1, "the decoy fight rolled back (%d) plays on as it did" % again)
+		check_equal(Desync.first_parting(first, later), -1, "the totem fight rolled back (%d) plays on as it did" % again)
 	fight.free_all()
 
 
-## A decoy whose actor id another row's decoy took after the snapshot (ids are handed out again)
+## A totem whose actor id another row's totem took after the snapshot (ids are handed out again)
 ## comes back as its own row's when the world is rolled back (online-ready N10b): a body built in
 ## code is matched by its name as well as its id, so the other row's is freed and this one made again.
-func test_a_rolled_back_decoy_is_its_rows_though_its_id_was_taken() -> void:
+func test_a_rolled_back_totem_is_its_rows_though_its_id_was_taken() -> void:
 	var fight := ContentFight.new(root, ContentFight.CARD, BoltCard)
 	var wizard: Actor = fight.fight.players[0]
 	var enemy: Actor = fight.fight.enemies[0]
 	var bus: EventBus = fight.fight.bus
-	bus.emit_signal(&"entity_spawn_requested", wizard.id, EntitiesScript.DECOY, Vector2(20.0, 0.0), 6.0, 1)
-	var own: Actor = fight.entities.decoy_of(wizard.id)
-	check(own != null, "the wizard's decoy is made")
+	bus.emit_signal(&"entity_spawn_requested", wizard.id, EntitiesScript.TOTEM, Vector2(20.0, 0.0), 6.0, 1)
+	var own: Actor = fight.entities.body_of_kind(&"totem", wizard.id)
+	check(own != null, "the wizard's totem is made")
 	if own == null:
 		fight.free_all()
 		return
@@ -393,14 +393,14 @@ func test_a_rolled_back_decoy_is_its_rows_though_its_id_was_taken() -> void:
 	var own_id: int = own.id
 	var snapshot := Snapshot.take(fight.areas(), fight.world)
 	bus.emit_signal(&"entity_end_requested", wizard.id, 1)
-	bus.emit_signal(&"entity_spawn_requested", enemy.id, EntitiesScript.DECOY, Vector2(150.0, 40.0), 6.0, 2)
-	var other: Actor = fight.entities.decoy_of(enemy.id)
-	check(other != null and other.id == own_id and other.name != own_name, "the enemy's decoy takes the ended decoy's id in another row")
-	_check_problems(&"decoy", fight.restore(snapshot, 0))
-	var back: Actor = fight.entities.decoy_of(wizard.id)
-	check(back != null and back.is_inside_tree() and back.name == own_name and back.id == own_id, "the wizard's decoy is back in its own row")
-	check(fight.entities.decoy_of(enemy.id) == null, "the enemy's decoy is gone")
-	check_equal(fight.entities.count(EntitiesScript.DECOY), 1, "one decoy")
+	bus.emit_signal(&"entity_spawn_requested", enemy.id, EntitiesScript.TOTEM, Vector2(150.0, 40.0), 6.0, 2)
+	var other: Actor = fight.entities.body_of_kind(&"totem", enemy.id)
+	check(other != null and other.id == own_id and other.name != own_name, "the enemy's totem takes the ended totem's id in another row")
+	_check_problems(&"totem", fight.restore(snapshot, 0))
+	var back: Actor = fight.entities.body_of_kind(&"totem", wizard.id)
+	check(back != null and back.is_inside_tree() and back.name == own_name and back.id == own_id, "the wizard's totem is back in its own row")
+	check(fight.entities.body_of_kind(&"totem", enemy.id) == null, "the enemy's totem is gone")
+	check_equal(fight.entities.count(EntitiesScript.TOTEM), 1, "one totem")
 	fight.free_all()
 
 

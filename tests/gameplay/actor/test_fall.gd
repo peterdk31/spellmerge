@@ -241,13 +241,13 @@ func test_a_boss_put_on_ground_has_the_room_it_stands_in() -> void:
 
 
 func test_a_body_something_ends_at_no_health_is_ended_by_its_fall() -> void:
-	# A decoy (Entities ends it at 0, `downable`) falls as any body.
-	var decoy: Actor = _enemy(Vector2(150.0, 100.0))
-	decoy.downable = true
+	# A totem (Entities ends it at 0, `downable`) falls as any body.
+	var totem: Actor = _enemy(Vector2(150.0, 100.0))
+	totem.downable = true
 	var emptied: Array[int] = []
-	decoy.health.depleted.connect(func(killer: int) -> void: emptied.append(killer))
+	totem.health.depleted.connect(func(killer: int) -> void: emptied.append(killer))
 	_run(1)
-	_ask(decoy, &"teleport", Vector2(66.0, 0.0), 0.0)
+	_ask(totem, &"teleport", Vector2(66.0, 0.0), 0.0)
 	_run(FALL_TICKS + 1)
 	check_equal(emptied.size(), 1, "its health is emptied, so what owns it ends it")
 

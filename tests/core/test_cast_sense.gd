@@ -80,7 +80,6 @@ func test_moves_blocks_spawns_heals() -> void:
 	check(_sense(["teleport"]).moves_caster, "a teleport too")
 	check(_sense(["wall"]).blocks, "a wall blocks shots")
 	check(_sense(["shield", "pulse"]).blocks, "a shield Pulse on the caster blocks")
-	check(_sense(["decoy"]).spawns, "a decoy is a body of its own")
 	var totem: CastSense = _sense(["totem", "dash"])
 	check(totem.spawns, "a totem is a body of its own")
 	check(not totem.moves_caster, "and the dash it casts moves the totem, not its caster")

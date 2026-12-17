@@ -119,7 +119,7 @@ static func body_height(body: Actor) -> float:
 
 ## The top of `body` from its body's centre and its hurt shape alone, in pixels from its feet: the
 ## part of `body_height` that, once it is in play, only its size moves (`Actor.set_size`; a prop's
-## or a decoy's are set before it is added). A motion keeps it while the body spawns in, so anything
+## or a totem's are set before it is added). A motion keeps it while the body spawns in, so anything
 ## that moved these mid-spawn without its size would have to be counted here (gameplay/feel/README.md).
 static func size_top(body: Actor) -> float:
 	# The hurt shape's top is its view row's (`BodyView.hurt_top`; -INF with no hurt shape).

@@ -23,7 +23,7 @@ extends "res://tests/support/thread_guard_games.gd"
 ## asked through the one wait (`TickThread.ask_main`) for the little that only it can read.
 ##
 ## **What it does not see:** a call these two games never make. tests/core/test_tick_thread_scenes.gd
-## plays the scenes they miss (a decoy, a local stop, a boss's phase, a possession's end) the same
+## plays the scenes they miss (a totem, a local stop, a boss's phase, a possession's end) the same
 ## way; a new kind of thing a step does to a node needs its scene there.
 ##
 ## **No look is set up in a step** (perf plan T4-11i): a creature's look reads its texture's pixels

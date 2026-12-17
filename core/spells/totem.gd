@@ -25,7 +25,7 @@ extends CarrierEntity
 ## It is no carrier a card names: the runtime makes it beside the carriers (`Spells._init`, under
 ## its `id`) so it is stepped, ended and cleared with them, and an entity of its kind that ends comes
 ## back to it (`Spells`' `entity_ended`). It counts as a live shot of its tag while it stands, as
-## a decoy does (`CarrierEntity`), so its build stays known; its rhythm is a row of the live
+## a totem does (`CarrierEntity`), so its build stays known; its rhythm is a row of the live
 ## carriers (`SpellLasting.TOTEM_ROW`) following its body, which leaves as it ends. It ends with no
 ## blast and no payload of its own: X's are X's, each time the totem casts it.
 ##

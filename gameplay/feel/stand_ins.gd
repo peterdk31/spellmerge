@@ -1,6 +1,6 @@
 extends Node2D
 ## The stand-ins of melee carriers no staff holds (the owner, 2026-11-30: "emit from a fake
-## decoy, so we still get an animation for them, when it is not cast directly by the player"),
+## totem, so we still get an animation for them, when it is not cast directly by the player"),
 ## drawn by Feel. A swing or a slam cast by a point or a shot (a Penta copy on its ring, a payload:
 ## `on hit · bolt · penta · slam`) has no body to play its staff animation, so it winds up on its
 ## own and a copy of its caster's body stands where it is held and plays it: the staff leaning back
@@ -8,24 +8,24 @@ extends Node2D
 ## hits or targets it, and the game plays the same without it.
 ##
 ## Feel calls `step` every frame with what the spell runtime's view says is live now
-## (`SpellsView.stand_ins`, a `StandInView`): a new one takes a free stand-in and copies its caster's body (a `DecoyLook`, the
-## decoy's own copy: part fallen apart in the caster's colour, so it never reads as a second
+## (`SpellsView.stand_ins`, a `StandInView`): a new one takes a free stand-in and copies its caster's body (a `CopyLook`, the
+## totem's own copy: part fallen apart in the caster's colour, so it never reads as a second
 ## wizard), a live one is placed by its animation's numbers as the wizard's own look places a staff
 ## (`ActorLook.shift_of`, `stretch_of`, `StaffLook.tip_of`, `StaffForms`), and one whose swing or
-## slam is over stays as it was and goes. It comes and goes pixel by pixel (`DecoyLook.dissolve`),
+## slam is over stays as it was and goes. It comes and goes pixel by pixel (`CopyLook.dissolve`),
 ## never in one jump (docs/STYLE.md, "Smooth"). One a body holds that is not its caster's own (a
-## decoy's: `StandInView.holder`) stands in for that body: the body's own copy falls apart as the
+## totem's: `StandInView.holder`) stands in for that body: the body's own copy falls apart as the
 ## stand-in comes and comes back as it goes, so one copy of it is seen, playing the animation.
 ##
 ## An echo (`StandInView.echo`: a strike its cards made beside the one a staff plays, a Triple's
 ## others; the owner, 2026-12-17, "Draw each extra weapon") takes a stand-in too, drawn as a ghost
-## of the staff in its strike's own carrier's form (`StandInView.form`): its own art and colours with no hat (as `DecoyLook.as_echo` would draw it), placed the same way,
+## of the staff in its strike's own carrier's form (`StandInView.form`): its own art and colours with no hat (as `CopyLook.as_echo` would draw it), placed the same way,
 ## ECHO_ALPHA see-through, coming and going by a fade rather than falling apart, so it reads as
 ## "extra copies" of the weapon and never as a second wizard.
 ##
 ## Drawn as batches (the owner, 2026-12-17: "Batch those next (one shared ghost shader)";
 ## `stand_in_ghosts.gd`, core/projectiles/staff_ghost.gdshader): no stand-in is a node. Each keeps
-## its copy (a `DecoyLook` out of the tree: what its caster's body looked like, placed by its
+## its copy (a `CopyLook` out of the tree: what its caster's body looked like, placed by its
 ## animation) and its form's numbers, and the frame hands them to the ghosts: its copy an instance
 ## of its sheet's batch, its form one of the same batch over it (its numbers its row), a whip's
 ## lash (a `StaffWhip` out of the tree, eased as on a staff) one over it too, its points its row. The look is the nodes' look:
@@ -39,11 +39,11 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const GhostsScript := preload("res://gameplay/feel/stand_in_ghosts.gd")
 ## Stand-ins made at once.
 const STAND_INS_START: int = 8
-## Seconds a stand-in takes to come (from gone to a decoy's look) and to go (back to gone): three
+## Seconds a stand-in takes to come (from gone to a totem's look) and to go (back to gone): three
 ## frames or more at 30 a second too.
 const COME_SECONDS: float = 0.1
 const GO_SECONDS: float = 0.2
-## How much brighter than a decoy's its glow is at its animation's full glow.
+## How much brighter than a totem's its glow is at its animation's full glow.
 const POSE_GLOW: float = 1.0
 ## How opaque an echo is once it has come (its form with it).
 const ECHO_ALPHA: float = 0.55
@@ -62,7 +62,7 @@ var _ghosts: GhostsScript = null
 ## from its feet and its staff's reach.
 var _places: PackedVector2Array = PackedVector2Array()
 var _drawn: PackedByteArray = PackedByteArray()
-var _copies: Array[DecoyLook] = []
+var _copies: Array[CopyLook] = []
 var _form_names: Array[StringName] = []
 var _whips: Array[StaffWhip] = []
 var _form_amounts: PackedFloat32Array = PackedFloat32Array()
@@ -79,14 +79,14 @@ var _reaches: PackedFloat32Array = PackedFloat32Array()
 var _rests: PackedVector2Array = PackedVector2Array()
 var _formed: PackedFloat32Array = PackedFloat32Array()
 var _ramps: PackedInt32Array = PackedInt32Array()
-## The look of the body each stand-in stands in for (a decoy's copy; null for none), which gives way
+## The look of the body each stand-in stands in for (a totem's copy; null for none), which gives way
 ## to it while it shows.
-var _held_looks: Array[DecoyLook] = []
+var _held_looks: Array[CopyLook] = []
 ## How far each stand-in has come this frame (0 gone, 1 here), as `_show` last worked it out, and
 ## how far apart the body it stands in for was last set (NaN: not yet; set only when it changes).
 var _heres: PackedFloat32Array = PackedFloat32Array()
 var _held_aparts: PackedFloat32Array = PackedFloat32Array()
-## Each copy's colour (its caster's, as a decoy's), how bright its glow is and how far fallen apart
+## Each copy's colour (its caster's, as a totem's), how bright its glow is and how far fallen apart
 ## it is.
 var _tints: PackedColorArray = PackedColorArray()
 var _glows: PackedFloat32Array = PackedFloat32Array()
@@ -138,13 +138,13 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 	_draw_ghosts()
 
 
-## Hands the ghosts every stand-in drawn now: its copy (and its hat, a decoy's look's), then its form.
+## Hands the ghosts every stand-in drawn now: its copy (and its hat, a totem's look's), then its form.
 func _draw_ghosts() -> void:
 	_ghosts.begin()
 	for at in _ids.size():
 		if _ids[at] < 0 or _drawn[at] == 0:
 			continue
-		var copy: DecoyLook = _copies[at]
+		var copy: CopyLook = _copies[at]
 		var place: Transform2D = Transform2D(0.0, _places[at]) * copy.sprite.transform
 		var echo: bool = _echoes[at] != 0
 		var form: StringName = _form_names[at]
@@ -164,12 +164,12 @@ func _draw_ghosts() -> void:
 	_ghosts.finish()
 
 
-## The bodies stand-ins stand in for (a decoy's look) give way to them: each falls apart as far as
-## the most come of its stand-ins has come, back to a decoy's look as the last goes. A stand-in gone
+## The bodies stand-ins stand in for (a totem's look) give way to them: each falls apart as far as
+## the most come of its stand-ins has come, back to a totem's look as the last goes. A stand-in gone
 ## lets its body go.
 func _give_way() -> void:
 	for at in _held_looks.size():
-		var held: DecoyLook = _held_looks[at]
+		var held: CopyLook = _held_looks[at]
 		if held == null:
 			continue
 		if not is_instance_valid(held):
@@ -184,7 +184,7 @@ func _give_way() -> void:
 				first = false
 				break
 			most = maxf(most, _heres[other] if _ids[other] >= 0 else 0.0)
-		var apart: float = lerpf(DecoyLook.DISSOLVE, 1.0, most)
+		var apart: float = lerpf(CopyLook.DISSOLVE, 1.0, most)
 		if first and apart != _held_aparts[at]:
 			_held_aparts[at] = apart
 			held.dissolve(apart)
@@ -215,7 +215,7 @@ func place_of(id: int) -> Vector2:
 	return _places[at] if at >= 0 else Vector2.INF
 
 
-func copy_of(id: int) -> DecoyLook:
+func copy_of(id: int) -> CopyLook:
 	var at: int = _ids.find(id)
 	return _copies[at] if at >= 0 else null
 
@@ -252,7 +252,7 @@ func view() -> StandInView:
 
 
 func _add() -> int:
-	var copy := DecoyLook.new()
+	var copy := CopyLook.new()
 	copy.name = "Copy"
 	_copies.append(copy)
 	_places.append(Vector2.ZERO)
@@ -272,7 +272,7 @@ func _add() -> int:
 	_formed.append(0.0)
 	_ramps.append(ActorsScript.NONE)
 	_tints.append(Color.WHITE)
-	_glows.append(DecoyLook.GLOW)
+	_glows.append(CopyLook.GLOW)
 	_aparts.append(1.0)
 	_echoes.append(0)
 	_alphas.append(0.0)
@@ -299,18 +299,18 @@ func _take(id: int, actor: int, holder: int, actor_table: ActorsScript, echo: bo
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	# A totem's staff is a staff with no body: its stand-in is the staff alone, as an echo's.
-	echo = echo or (table != null and holder >= 0 and DecoyLook.of(table.node_of(holder)) is TotemLook)
+	echo = echo or (table != null and holder >= 0 and CopyLook.of(table.node_of(holder)) is TotemLook)
 	var at: int = _ids.find(-1)
 	if at < 0:
 		at = _add()
 	var body: Node2D = table.node_of(actor) as Node2D if table != null else null
 	var ramp: int = table.ramp_of(actor) if table != null else ActorsScript.NONE
-	var copy: DecoyLook = _copies[at]
+	var copy: CopyLook = _copies[at]
 	copy.copy_look(body)
 	# An echo is its own art and colours, whole, with no glow (its faded pixels would draw as light);
-	# a stand-in a decoy's look in its caster's colour (`DecoyLook`), falling apart as it comes.
+	# a stand-in a totem's look in its caster's colour (`CopyLook`), falling apart as it comes.
 	_tints[at] = ProjectilesScript.ramp_color(ramp).lerp(Color.WHITE, 0.4)
-	_glows[at] = 0.0 if echo else DecoyLook.GLOW
+	_glows[at] = 0.0 if echo else CopyLook.GLOW
 	_aparts[at] = 0.0 if echo else 1.0
 	_alphas[at] = 0.0 if echo else 1.0
 	_echoes[at] = 1 if echo else 0
@@ -326,7 +326,7 @@ func _take(id: int, actor: int, holder: int, actor_table: ActorsScript, echo: bo
 	_reaches[at] = (body as Actor).seen.reach() if body is Actor else 0.0
 	_rests[at] = _hands[at] if _is_staff(copy.sprite) else copy.sprite.position
 	_drawn[at] = 1 if body != null else 0
-	_held_looks[at] = DecoyLook.of(table.node_of(holder)) if table != null and holder >= 0 and body != null else null
+	_held_looks[at] = CopyLook.of(table.node_of(holder)) if table != null and holder >= 0 and body != null else null
 	return at
 
 
@@ -371,7 +371,7 @@ func _place(at: int, n: int) -> void:
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
 	_formed[at] = amount
 	if _echoes[at] == 0:
-		_glows[at] = DecoyLook.GLOW + look[from + StaffPoses.Look.GLOW] * POSE_GLOW
+		_glows[at] = CopyLook.GLOW + look[from + StaffPoses.Look.GLOW] * POSE_GLOW
 	_show(at)
 
 
@@ -426,7 +426,7 @@ func _whip_of(at: int) -> StaffWhip:
 
 
 ## (A live stand-in's whip eases in `_show_form`, a going one's here: never both in a frame.)
-## How far stand-in `at` has come or gone: from gone to a decoy's look over COME_SECONDS, and back
+## How far stand-in `at` has come or gone: from gone to a totem's look over COME_SECONDS, and back
 ## over GO_SECONDS once its carrier is over, its form shrinking back into the staff as it goes.
 func _show(at: int) -> void:
 	var here: float = clampf(_stood[at] / COME_SECONDS, 0.0, 1.0)
@@ -442,4 +442,4 @@ func _show(at: int) -> void:
 	_alphas[at] = ECHO_ALPHA * here if _echoes[at] != 0 else 1.0
 	_heres[at] = here
 	if _echoes[at] == 0:
-		_aparts[at] = lerpf(1.0, DecoyLook.DISSOLVE, here)
+		_aparts[at] = lerpf(1.0, CopyLook.DISSOLVE, here)

@@ -8,7 +8,7 @@ The owner asked for Penta's swings and slams (and any payload's) to come from a 
 
 - **The rule:** `Carrier.stood_in` (cast by a point or a shot); such a swing or slam winds up for `StaffPoses.stand_in_wind` before it strikes (the owner: "Delay the strike").
 - **What the looks read:** `StandInView`, filled by `Spells.read_stand_ins` from `Carrier.add_stand_ins` (swing, slam). `StaffPoses._pose_at` works an animation out from its keys alone (an actor's pose calls it too), `read_stand_in` writes a stand-in's numbers.
-- **Feel:** `gameplay/feel/stand_ins.gd`, pooled copies (`DecoyLook`, the owner's pick) placed with the wizard's own maths, now shared: `ActorLook.shift_of` and `stretch_of`, `StaffLook.tip_of`, and the hammer as its own node (`StaffHammer`, out of `StaffLook`).
+- **Feel:** `gameplay/feel/stand_ins.gd`, pooled copies (`CopyLook`, the owner's pick) placed with the wizard's own maths, now shared: `ActorLook.shift_of` and `stretch_of`, `StaffLook.tip_of`, and the hammer as its own node (`StaffHammer`, out of `StaffLook`).
 - **Tests:** `tests/core/test_stand_ins.gd`, `tests/gameplay/feel/test_stand_ins.gd`; the sheet `shot_stand_ins`.
 
 ## 2026-11-30: Leap: a carrier that jumps its caster out of reach and slams down

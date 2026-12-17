@@ -317,12 +317,12 @@ var state_triggers: PropStateTriggers = null
 ## Its damage numbers (a look its scene holds, else one it added; see the class doc).
 var damage_numbers: DamageNumbers = null
 ## True when something else takes the actor's 0 health instead of letting it die: a Downed
-## component downs it (G7), Entities ends a decoy, a prop's `PropStateTriggers` runs its death triggers
+## component downs it (G7), Entities ends a totem, a prop's `PropStateTriggers` runs its death triggers
 ## (props W6). Combat then neither frees it nor tells its death.
 var downable: bool = false
 ## The possession holding this actor now (another controller possesses it), or null.
 var possessed_by: Possession = null
-## The actor whose body this one belongs to (a decoy belongs to its caster), or NONE: that actor's
+## The actor whose body this one belongs to (a totem belongs to its caster), or NONE: that actor's
 ## shots pass it as they pass its own body (its hurt circle is a projectile target owned by that
 ## actor: `Caster.own_hurtbox`, Combat). Set before adding the actor.
 var belongs_to: int = ActorsScript.NONE
@@ -427,7 +427,7 @@ var view_due: bool = true
 ## Scratch of `_touch`: the actors whose touch area it overlaps.
 var _touching: PackedInt32Array = PackedInt32Array()
 ## Whether the Tick steps this body (core/sim/tick.gd, by actor id): off for a body another
-## steps (a decoy: Entities) or a test steps by hand.
+## steps (a totem: Entities) or a test steps by hand.
 var ticking: bool = true
 var _is_ready: bool = false
 var _down: bool = false
@@ -575,7 +575,7 @@ func enter_play(parent: Node, services: ActorServices = null) -> void:
 		_join_out_of_tree(parent)
 		return
 	if _is_ready:
-		# Only a body never in play enters it in the steps (a body made there: a decoy, a spawn).
+		# Only a body never in play enters it in the steps (a body made there: a totem, a spawn).
 		push_error("Actor %s: a body set up before enters play again only outside the Tick's steps." % name)
 		TreeLater.add(parent, self)
 		return
@@ -2322,7 +2322,7 @@ func is_elite() -> bool:
 ## Which row of the stagger rules the body's meter takes (the owner's decision of 2026-12-07,
 ## gameplay/combat/README.md, "Stagger"), read by Combat as it registers the body: its enemy data's
 ## (`EnemyBase.stagger`; an elite's `enemy` is `elite`), `wizard` for a body a seat calls home, `soul`
-## for any other body (a soul, a decoy), and none (`&""`: no meter) for a prop or any body of the
+## for any other body (a soul, a totem), and none (`&""`: no meter) for a prop or any body of the
 ## world's team.
 func stagger_kind() -> StringName:
 	if data != null:
@@ -2427,7 +2427,7 @@ func _open_id() -> void:
 
 
 func _close_id() -> void:
-	# A stop not shown yet is no stop of its next life (a pooled decoy opens again).
+	# A stop not shown yet is no stop of its next life (a pooled totem opens again).
 	_unmark_stop()
 	# `_stop_due` is the frame's (its looks pass reads and clears it): not written by the tick's own
 	# thread, which may run beside that pass (perf plan T4-11j). There the pass clears it anyway, a

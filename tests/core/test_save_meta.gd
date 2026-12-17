@@ -326,3 +326,17 @@ func test_a_fully_unlocked_save_leaves_nothing_of_the_registry_locked() -> void:
 				check(read.has(kind, id), "'%s' is in %s" % [id, kind])
 	check(seen >= 2, "the meta content was walked (%d)" % seen)
 	check_equal(read.runedust, SaveMeta.UNLOCKED_RUNEDUST, "and 999 Runedust")
+
+
+func test_a_renamed_id_reads_as_its_new_name() -> void:
+	# The Decoy carrier card became the Totem modifier (the owner, 2026-12-17): a save that found its
+	# blueprint, ranked it or saw it holds the Totem's.
+	var save: SaveFile = SaveFile.new(SAVE_PATH)
+	check(save.add_meta_id(SaveMeta.BLUEPRINTS, &"decoy"), "the old id written")
+	check(save.add_meta_id(SaveMeta.CODEX_SEEN, &"decoy"), "and seen")
+	check(save.add_meta_id(SaveMeta.CODEX_SEEN, &"totem"), "the new one seen too")
+	check(save.raise_meta_rank(&"decoy", 1), "a rank under the old id")
+	var meta: SaveMeta = SaveFile.new(SAVE_PATH).meta()
+	check(meta.has(SaveMeta.BLUEPRINTS, &"totem") and not meta.has(SaveMeta.BLUEPRINTS, &"decoy"), "its blueprint is the Totem's")
+	check_equal(meta.ids(SaveMeta.CODEX_SEEN), [&"totem"] as Array[StringName], "seen once, as the Totem")
+	check_equal(meta.rank_of(&"totem"), 1, "its rank is the Totem's")

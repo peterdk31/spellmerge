@@ -1,5 +1,5 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of the entity kit (staffs B5): each of four wizards with two decoys beside it
+## Screenshots of the entity kit (staffs B5): each of four wizards with two totems beside it
 ## (`entities_four_players`), and the same crop at 4x (`entities_4x`). The
 ## entities are asked for with `entity_spawn_requested`, as core/spells asks for them.
 
@@ -31,8 +31,8 @@ func take() -> void:
 		var at: Vector2 = wizard.global_position
 		# Entities are owned by actor id: the actor this wizard opened (actors G3b).
 		var caster: int = int(wizard.get("id"))
-		events.call("emit_signal", "entity_spawn_requested", caster, &"decoy", at + Vector2(-14.0, 40.0), 30.0, TAG + index)
-		events.call("emit_signal", "entity_spawn_requested", caster, &"decoy", at + Vector2(14.0, 40.0), 30.0, TAG + index)
+		events.call("emit_signal", "entity_spawn_requested", caster, &"totem", at + Vector2(-14.0, 40.0), 30.0, TAG + index)
+		events.call("emit_signal", "entity_spawn_requested", caster, &"totem", at + Vector2(14.0, 40.0), 30.0, TAG + index)
 	await settle()
 	if int(entities.call("count")) != 8:
 		fail("there are %d entities, not 8, in entities_four_players" % int(entities.call("count")))

@@ -52,6 +52,10 @@ const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MI
 
 ## The Runedust of a fully unlocked save (`everything`): enough to test anything bought later.
 const UNLOCKED_RUNEDUST: int = 999
+## Ids a save may hold that the game now knows under another name, read as that one (`read`): the
+## Decoy carrier card became the Totem modifier (the owner, 2026-12-17), so a save that found the
+## Totem's blueprint, ranked it or saw it in the codex holds the Totem's.
+const RENAMED: Dictionary[StringName, StringName] = {&"decoy": &"totem"}
 
 ## The section's version as read (0: no section, a save from before MP1).
 var version: int = 0
@@ -79,11 +83,14 @@ static func read(config: ConfigFile) -> SaveMeta:
 		for id: Variant in (ranks as Dictionary):
 			var rank: Variant = (ranks as Dictionary)[id]
 			if (id is String or id is StringName) and rank is int and int(rank) > 0:
-				meta._ranks[StringName(id)] = int(rank)
+				var named: StringName = RENAMED.get(StringName(id), StringName(id))
+				meta._ranks[named] = maxi(meta.rank_of(named), int(rank))
 	for kind: StringName in SETS:
 		var into: Array = meta._sets[kind]
 		for id: String in _ids_at(config, kind):
-			into.append(StringName(id))
+			var named: StringName = RENAMED.get(StringName(id), StringName(id))
+			if not into.has(named):
+				into.append(named)
 	return meta
 
 

@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## unlocks in groups"): a save that rescued the Steward and the Binder, raised their islets and holds 200
 ## Runedust lands in the hub; seat 0 buys Pocket Key and then Dowsing Rod at the perk satchel (the one
 ## place command, as the menu sends it: bought is set, so Dowsing Rod takes Pocket Key's place, one a
-## group) and turns Thin Veil on at the pact stone; then its A at the satchel opens the satchel's menu:
+## group) and buys Thin Veil at the pact stone (bought is on); then its A at the satchel opens the satchel's menu:
 ## Pocket Key "Off", Dowsing Rod "Set", Cartographer priced 20 (a third Pathfinder). It walks into the
 ## rune circle, where the circle's line says the pact and, under it, the perk the run takes. The perks
 ## at work in a run: `shot_perk_runs.gd`.
@@ -54,7 +54,7 @@ func take() -> void:
 	Actor.set_local_place_of(wizard, islets.origin_of(steward) + steward.place_at + Vector2(4.0, 22.0))
 	await settle(30)
 	# Bought (and so set), as the menu's A sends each (the one place command); then a pact on.
-	for act: Array in [[PerkBase.PLACE, &"pocket_key"], [PerkBase.PLACE, &"dowsing_rod"], [PactBase.PLACE, &"thin_veil"], [PactBase.PLACE, &"thin_veil"]]:
+	for act: Array in [[PerkBase.PLACE, &"pocket_key"], [PerkBase.PLACE, &"dowsing_rod"], [PactBase.PLACE, &"thin_veil"]]:
 		events.emit_signal("place_act_requested", 0, act[0], act[1], 0)
 		await settle(3)
 	var meta: RunMeta = progression.call("hub_meta") as RunMeta

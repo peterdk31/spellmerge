@@ -13,6 +13,12 @@ extends Node2D
 ## `swing_turned`, ...) and keeps each trail on screen TRAIL_SECONDS past its sweep, after the
 ## swing itself is over.
 ##
+## The claws' rakes are trails too (their claw marks, the owner, 2026-12-17: "Add claw-mark trails"):
+## a second view of swing rows (`SpellsView.rakes`, a row a rake), drawn in the same batches by their
+## card's shader (`content/spells/carriers/claws/claws.gdshader`), giving off no motes (each rake's
+## `shown_cue` has its own), each on screen only RAKE_SECONDS past its rake (its marks fade fast).
+## A trail is known by its key: its row's `born` and which view it came from (`_key`).
+##
 ## Every trail of one shader is drawn in one batch (the owner, 2026-12-17: "melee trails in one
 ## batch"): a `MultiMeshInstance2D` a shader (made by `Batches.multimesh()` the first time a trail
 ## of it shows, so the plain trail's, the Swing card's and the Scythe's are three at most) of the
@@ -57,10 +63,17 @@ const SWING_Z: int = 18
 ## custom data (swing_row.gdshaderinc).
 const STRIDE: int = 16
 
+## The views a trail's swing comes from: the swings', the claws' rakes'.
+const FROM_SWINGS: int = 0
+const FROM_RAKES: int = 1
+## Seconds a claws' rake's trail stays after its rake ends (its marks' life, and a little:
+## LINE_LIFE in content/spells/carriers/claws/claws.gdshader).
+const RAKE_SECONDS: float = 0.22
+
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
-## The trail slots, and for each: the swing it shows (`CarrierSwing.swing_born`; -1 for none), the
+## The trail slots, and for each: the swing it shows (its key, `_key`: its `born` and its view; -1 for none), the
 ## batch it is drawn in (-1 for none: off), the clock time its sweep began and the time it goes (its
 ## sweep's end plus TRAIL_SECONDS; it is off once the clock is past it), and how far its swing had
 ## turned at the last step (`swing_turned`: the stretch since is what its tip passed this frame).
@@ -90,38 +103,15 @@ func _init(mesh: ArrayMesh) -> void:
 ## the motes of the stretch its tip passed into `births` (none when null: motes off), and a trail
 ## past its time goes off. `ramp_of` gives the shader's player for an actor (0-3 a hat ramp, -1
 ## the enemy ramp); `glow` is how strongly they glow; `shader_of` the shader a swing of a card id
-## trails with (its card's `look_shader`, or SHADER; none: SHADER for every swing).
-func step(swings: SwingView, now: float, ramp_of: Callable, glow: float, births: BirthsScript = null, shader_of: Callable = Callable()) -> void:
+## trails with (its card's `look_shader`, or SHADER; none: SHADER for every swing). `rakes` (the
+## claws' rakes, `SpellsView.rakes`; none when null) are drawn as swings are, giving off no motes.
+func step(swings: SwingView, now: float, ramp_of: Callable, glow: float, births: BirthsScript = null, shader_of: Callable = Callable(), rakes: SwingView = null) -> void:
 	if glow != _glow:
 		_glow = glow
 		for batch in _batches:
 			(batch.node.material as ShaderMaterial).set_shader_parameter(&"swing_glow", glow)
-	var count: int = 0
-	if swings != null:
-		count = swings.rows
-	for at in count:
-		if swings.on[at] == 0:
-			continue
-		var born: int = swings.born[at]
-		var slot: int = _born.find(born)
-		var fresh: bool = slot < 0
-		if fresh:
-			slot = _free_trail(now)
-			_born[slot] = born
-			# Drawn by its card's own shader (docs/milestones/card-looks.md, phase 2): in that
-			# shader's batch.
-			var shader: Shader = SHADER
-			if shader_of.is_valid():
-				shader = shader_of.call(swings.carrier_card(at)) as Shader
-			_put_in(slot, _batch_of(shader))
-		var sweep: float = swings.sweep(at)
-		_start[slot] = now - (swings.age[at] - swings.wind[at])
-		_until[slot] = _start[slot] + sweep + TRAIL_SECONDS
-		_write_row(slot, swings, at, int(ramp_of.call(swings.actor[at])))
-		var turned: float = swings.turned[at]
-		if births != null and not fresh:
-			_give_off(swings, at, _turned[slot], turned, int(ramp_of.call(swings.actor[at])), births)
-		_turned[slot] = turned
+	_show(swings, FROM_SWINGS, TRAIL_SECONDS, now, ramp_of, births, shader_of)
+	_show(rakes, FROM_RAKES, RAKE_SECONDS, now, ramp_of, null, shader_of)
 	for slot in _born.size():
 		var batch: int = _batch[slot]
 		if batch < 0:
@@ -135,6 +125,43 @@ func step(swings: SwingView, now: float, ramp_of: Callable, glow: float, births:
 		drawn.rows[slot * STRIDE + 15] = now - _start[slot]
 		drawn.dirty = true
 	_hand_over()
+
+
+## The live rows of `swings` (none when null), from the view `from` (FROM_*), at Feel's clock `now`:
+## a new one takes a free trail, a live one moves its trail to its hand and gives off the motes of
+## the stretch its tip passed into `births` (none when null); each stays `linger` seconds past its
+## sweep.
+func _show(swings: SwingView, from: int, linger: float, now: float, ramp_of: Callable, births: BirthsScript, shader_of: Callable) -> void:
+	if swings == null:
+		return
+	for at in swings.rows:
+		if swings.on[at] == 0:
+			continue
+		var key: int = _key(swings.born[at], from)
+		var slot: int = _born.find(key)
+		var fresh: bool = slot < 0
+		if fresh:
+			slot = _free_trail(now)
+			_born[slot] = key
+			# Drawn by its card's own shader (docs/milestones/card-looks.md, phase 2): in that
+			# shader's batch.
+			var shader: Shader = SHADER
+			if shader_of.is_valid():
+				shader = shader_of.call(swings.carrier_card(at)) as Shader
+			_put_in(slot, _batch_of(shader))
+		var sweep: float = swings.sweep(at)
+		_start[slot] = now - (swings.age[at] - swings.wind[at])
+		_until[slot] = _start[slot] + sweep + linger
+		_write_row(slot, swings, at, int(ramp_of.call(swings.actor[at])))
+		var turned: float = swings.turned[at]
+		if births != null and not fresh:
+			_give_off(swings, at, _turned[slot], turned, int(ramp_of.call(swings.actor[at])), births)
+		_turned[slot] = turned
+
+
+## The key of the trail of the swing `born` (0 up) of the view `from` (FROM_*): no two the same.
+static func _key(born: int, from: int) -> int:
+	return born * 2 + from
 
 
 ## Trails on screen (for tests).
@@ -158,9 +185,10 @@ func batches() -> Array[MultiMeshInstance2D]:
 ## row (for tests): its shader, where its hand is (`origin`), its locked aim (`dir`), its way
 ## (`side`), half its arc (`half`, radians), its `reach`, its `sweep` (seconds), the seconds since
 ## its sweep began (`since`), its `ramp` and `look` (its row's colour, `ProjectileManager.look_color`)
-## and its `core` colour; empty when none shows it.
-func trail_of(born: int) -> Dictionary:
-	var slot: int = _born.find(born)
+## and its `core` colour; empty when none shows it. `from` is the view it is of (FROM_*: a rake's,
+## FROM_RAKES).
+func trail_of(born: int, from: int = FROM_SWINGS) -> Dictionary:
+	var slot: int = _born.find(_key(born, from))
 	if slot < 0 or _batch[slot] < 0:
 		return {}
 	var drawn: TrailBatch = _batches[_batch[slot]]

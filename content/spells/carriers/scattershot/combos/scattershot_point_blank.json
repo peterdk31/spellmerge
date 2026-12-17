@@ -1,0 +1,9 @@
+{
+	"id": "scattershot_point_blank",
+	"name": "Point-blank",
+	"does": "One blast: the imp at the staff's tip takes most of the pellets at full strength, while the imp across the room is never reached.",
+	"casts": [{"staff": 0, "cards": ["scattershot"]}],
+	"imps": [[28, 0], [180, 0]],
+	"seconds": 0.5,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 6}, {"kind": "lost_at_most", "imps": [1], "max": 0}]
+}

@@ -1656,7 +1656,7 @@ func step(real_delta: float) -> void:
 	# What Feel draws of the spell runtime's live state, asked of its view (core/spells/spells_view.gd).
 	var seen: SpellsView = SpellsView.of(spells)
 	if _swing_trails != null:
-		_swing_trails.step(seen.swings() if seen != null else null, _clock, _job_beams._swing_ramp, preset.beam_alpha, _spectacle.births if _spectacle.motes_on() else null, _job_beams._swing_shader_of)
+		_swing_trails.step(seen.swings() if seen != null else null, _clock, _job_beams._swing_ramp, preset.beam_alpha, _spectacle.births if _spectacle.motes_on() else null, _job_beams._swing_shader_of, seen.rakes() if seen != null else null)
 	if _stand_ins != null:
 		_stand_ins.step(seen.stand_ins() if seen != null else null, _actor_table(), real_delta)
 	if _spectacle.motes_on():
@@ -1670,6 +1670,7 @@ func step(real_delta: float) -> void:
 	if _portal_look != null:
 		_job_view._step_portals()
 	_job_statuses._status_motes(real_delta)
+	_job_statuses._status_plumes(real_delta)
 	if not _fall_motes.is_valid():
 		_fall_motes = _job_statuses._throw_fall_motes
 	_fall_look.step(_actor_table(), real_delta, _fall_motes if _spectacle.motes_on() else Callable())

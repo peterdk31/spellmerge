@@ -305,6 +305,19 @@ func _status_motes(real_delta: float) -> void:
 			feel._spectacle.status_motes(card[ElementBase.STATUS_LOOK_CARD] as StringName, card[ElementBase.STATUS_LOOK_LAYER] as int, BodyView.drawn_of(enemy), 4.0 * FeelScript.STATUS_ZOOM, status_color(id), count, id)
 
 
+## The shown statuses' smoke plumes over `real_delta` seconds (`PlumeKind.statuses`: a burning
+## body's smoke), from where each character is drawn.
+func _status_plumes(real_delta: float) -> void:
+	if real_delta <= 0.0:
+		return
+	for at in _status_enemies.size():
+		if _status_effect[at] < 0:
+			continue
+		var enemy := instance_from_id(_status_enemies[at]) as Node2D
+		if enemy != null:
+			feel._spectacle.status_plumes(_status_shown[at], BodyView.drawn_of(enemy), real_delta)
+
+
 ## A falling body's motes (`FallLook`): `count` of them round `at`, the void's, drifting.
 func _throw_fall_motes(at: Vector2, count: int) -> void:
 	feel._spectacle.status_motes(&"", LookNames.layer_of(&"drift"), at, 6.0, FallLook.MOTE_COLOUR, count)

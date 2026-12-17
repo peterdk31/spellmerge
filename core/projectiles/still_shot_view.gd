@@ -61,6 +61,11 @@ func across(n: int) -> Vector2:
 	return ManagerScript.row_across(_rows, n)
 
 
+## The way flying shot `n` goes, a unit vector: a head body's row (`row_way`), never a still one's.
+func way(n: int) -> Vector2:
+	return ManagerScript.row_way(_rows, n)
+
+
 ## Shot `n`'s hit size as drawn, in pixels (`ProjectileManager.STILL_HIT` of its quad): the unit a
 ## still card's look is shaped in (`CarrierCard.look_shape`).
 func reach(n: int) -> float:

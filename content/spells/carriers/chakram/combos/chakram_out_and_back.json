@@ -1,0 +1,29 @@
+{
+	"id": "chakram_out_and_back",
+	"name": "Chakram out and back",
+	"does": "An imp on the chakram's way is cut as the ring flies out and again as it comes back: two hits.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"chakram"
+			]
+		}
+	],
+	"imps": [
+		[
+			44,
+			0
+		]
+	],
+	"seconds": 1.6,
+	"checks": [
+		{
+			"kind": "lost_at_least",
+			"imps": [
+				0
+			],
+			"min": 6
+		}
+	]
+}

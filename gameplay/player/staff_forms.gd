@@ -80,13 +80,15 @@ static func make(form: StringName) -> StaffForm:
 			return StaffBazooka.new()
 		&"claws":
 			return StaffClaws.new()
+		&"chakram":
+			return StaffChakram.new()
 	return null
 
 
 ## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
 ## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
 ## with no form, a hammer head's lowest corner, a spear's point, a scythe blade's front edge, a lash's
-## end, a flail's head on the tip, a bazooka's muzzle, the claws' middle talon's point.
+## end, a flail's head on the tip, a bazooka's muzzle, the claws' middle talon's point, a chakram's ring's rim.
 static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	match form:
 		&"hammer":
@@ -103,6 +105,8 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 			return StaffBazooka.contact(tip, made)
 		&"claws":
 			return StaffClaws.contact(tip, made)
+		&"chakram":
+			return StaffChakram.contact(tip, made)
 	return tip
 
 
@@ -125,6 +129,8 @@ static func outline(form: StringName, size: float, into: PackedVector4Array) -> 
 			StaffBazooka.outline(size, into)
 		&"claws":
 			StaffClaws.outline(size, into)
+		&"chakram":
+			StaffChakram.outline(size, into)
 		_:
 			return false
 	return true
@@ -149,12 +155,14 @@ static func haft(form: StringName, size: float) -> Vector4:
 			return StaffBazooka.haft(size)
 		&"claws":
 			return StaffClaws.haft(size)
+		&"chakram":
+			return StaffChakram.haft(size)
 	return Vector4.ZERO
 
 
 ## How far each way round the grip the square of the form `form` reaches, for a staff whose drawn
 ## tip is `tip` and which is `made.x` of the way into it, `made.y` times its size, its head out at
-## `head` (a flail's ball, from the grip): as its own node draws it (Feel's stand-ins' batch draws it
+## `head` (a flail's ball, a chakram's ring, from the grip): as its own node draws it (Feel's stand-ins' batch draws it
 ## in that square too, with the staff reshaping under it: never less than the staff's art,
 ## `StaffMorph.STAFF_EXTENT`).
 static func square(form: StringName, made: Vector2, head: Vector2) -> float:
@@ -172,6 +180,8 @@ static func square(form: StringName, made: Vector2, head: Vector2) -> float:
 			own = StaffBazooka.EXTENT * made.y
 		&"claws":
 			own = StaffClaws.EXTENT * made.y
+		&"chakram":
+			own = StaffChakram.square(head, made.y)
 	return maxf(own, StaffMorph.STAFF_EXTENT)
 
 

@@ -322,3 +322,30 @@ func test_each_rake_is_a_trail_of_its_own() -> void:
 	check_equal(seen.size(), CarrierClaws.RAKES, "a trail a rake: %s" % [seen])
 	check(arena.spells.view.rakes() != null, "the view hands them to Feel")
 	arena.free_all()
+
+
+## The casts of one step (a Plus Two's three) turn alike, and the next cast turns from where they
+## ended: they count as one cast for its turns, and a cleared runtime starts from its aim again.
+func test_one_steps_casts_turn_alike_and_count_as_one() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["plus_two", "claws"])
+	var claws: CarrierClaws = CarrierClaws.of(arena.spells)
+	var rounds: Array[Array] = []
+	for n in 2:
+		check(arena.cast(0, 0), "cast %d" % n)
+		var sides: Array[int] = []
+		for _f in 60:
+			arena.run(STEP)
+			if claws.rake_count() == 3:
+				for at in claws.rake_slots():
+					if claws.rake_on(at):
+						sides.append(claws.cast_side(at))
+				break
+		rounds.append(sides)
+		arena.run(1.5)
+	check_equal(rounds[0].size(), 3, "three casts the first time")
+	check(rounds[0].count(rounds[0][0]) == 3 and rounds[1].count(rounds[1][0]) == 3, "each step's casts turn alike: %s" % [rounds])
+	check_equal(rounds[1][0], -CarrierClaws.rake_side(rounds[0][0], CarrierClaws.RAKES - 1), "the next starts where they ended, flipped once")
+	arena.spells.clear()
+	check_equal(claws.pose_side(0, Vector2.LEFT), StaffPoses.up_side(Vector2.LEFT), "cleared: from its aim's side again")
+	arena.free_all()

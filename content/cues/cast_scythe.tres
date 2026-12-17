@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"cast_scythe"
+parts = Array[Dictionary]([{"flash": &"cast", "zoom": 1, "seconds": 0.1, "bare": true}, {"part": &"motes", "kind": &"spark", "count": 6, "radius": 10.0, "spread": 360.0, "way": &"aim", "life": 0.45, "bare": true, "often": true}])
+kick = 1.0
+kick_way = &"back"

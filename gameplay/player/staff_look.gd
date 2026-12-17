@@ -30,10 +30,10 @@ extends ActorLook
 ## drawn by the shots' sprite shader (the glow look, 2026-10-27), turned to the ramp's light colour and
 ## falling apart pixel by pixel, the older the more (GHOST_DISSOLVE), never see-through.
 ##
-## A slam turns the staff's head into a hammer (its `hammer` pose channel): a Hammer node made at
-## setup, over the sprite and under the face, follows the sprite and is drawn by its own shader
-## (`core/projectiles/staff_hammer.gdshader`) while the channel is above 0, as big as the slam's
-## cards grew it, its head smushing while the staff is squashed (its landing).
+## A slam turns the staff's head into a hammer, a javelin's into a spear (its `form` pose channel and
+## its card's `staff_form`): a Forms node made at setup (`StaffForms`), over the sprite and under the
+## face, shows the form its animation names on the sprite while the channel is above 0, as big as
+## the cards grew the spell, a hammer's head smushing while the staff is squashed (its landing).
 ##
 ## Drawn by this node: the aim reticle (a chevron), the closing ring while the actor cannot be hurt
 ## (`Health.protect`, with the body and face 55% opaque) and, while it is down, only the revive
@@ -89,7 +89,7 @@ const REVIVE_RING_RADIUS: float = 7.0
 const REVIVE_RING_HEIGHT: float = 24.0
 const REVIVE_RING_BACK: Color = Color("5a5a6e")
 const OUTLINE_COLOR: Color = Color("14121f")
-## The hammer a slam's staff turns into (its `hammer` pose channel, `Spells.poses().staff_hammer`):
+## The hammer a slam's staff turns into (its `form` pose channel with `staff_form` "hammer"):
 ## drawn by its own node over the staff and under the face (HAMMER_SHADER), a square HAMMER_EXTENT
 ## pixels each way round the grip at size 1; as many times its size as its cards grew the spell
 ## (`Spells.poses().staff_grown`: a bigger card's 1.6), never less than 1 and with no most (the
@@ -115,11 +115,12 @@ var _sprite: Sprite2D = null
 var _face: Face = null
 ## The shadow, drawn under the sprite.
 var _shadow: Node2D = null
-## The hammer, drawn over the sprite (made at setup; shown while its pose channel is above 0), and
-## how far the staff was a hammer and how big when last drawn (x, y: what `contact_position` reads,
-## as `tip_position` reads the sprite as last stepped).
-var _hammer: StaffHammer = null
-var _drawn_hammer: Vector2 = Vector2(0.0, 1.0)
+## The forms the staff takes, drawn over the sprite (made at setup; one shown while its pose channel
+## is above 0), and which form, how far the staff was in it and how big when last drawn (x, y: what
+## `contact_position` reads, as `tip_position` reads the sprite as last stepped).
+var _forms: StaffForms = null
+var _drawn_form_id: StringName = &""
+var _drawn_form: Vector2 = Vector2(0.0, 1.0)
 ## The staff whose head and personality show (-1 before the first step), and the time hovered.
 var _shown: int = -1
 var _time: float = 0.0
@@ -166,10 +167,10 @@ func setup(owner_actor: Actor) -> void:
 		_shadow.draw.connect(_draw_shadow)
 		actor.add_child(_shadow)
 		actor.move_child(_shadow, _sprite.get_index() if _sprite != null else 0)
-	if _hammer == null and _sprite != null:
-		_hammer = StaffHammer.new()
-		actor.add_child(_hammer)
-		actor.move_child(_hammer, _sprite.get_index() + 1)
+	if _forms == null and _sprite != null:
+		_forms = StaffForms.new()
+		actor.add_child(_forms)
+		actor.move_child(_forms, _sprite.get_index() + 1)
 	_shown = -1
 	_poof_age = -1.0
 	_target = seen.staff_current
@@ -195,7 +196,7 @@ func step(delta: float) -> void:
 	apply_pose(_sprite, _face, moving or _dash_look, dir)
 	if moving or _dash_look:
 		_apply_dash_look(moving)
-	_place_hammer(dir)
+	_place_form(dir)
 	_update_invulnerable_look(down)
 	var progress: float = seen.revive_progress()
 	if not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or progress != _drawn_progress:
@@ -373,7 +374,7 @@ static func tip_of(column: int, reach: float) -> Vector2:
 
 
 ## The body at `at`, moved its animation's `land` of the way to where the drawn point that strikes
-## (`StaffHammer.contact`: the tip, or the hammer head's lowest corner) lies on the point its carrier
+## (`StaffForms.contact`: the tip, the hammer head's lowest corner, the spear's point) lies on the point its carrier
 ## strikes (`Spells.poses().staff_land_point`, from the hand): a slam's hammer comes down on its impact
 ## whichever way it faces. `at` as it is while its carrier strikes no point.
 func _landed(at: Vector2) -> Vector2:
@@ -381,43 +382,46 @@ func _landed(at: Vector2) -> Vector2:
 	var land: float = poses.staff_land(actor.id) if poses != null else 0.0
 	if land <= 0.0:
 		return at
-	_drawn_hammer = Vector2(_hammer_amount(poses), _hammer_size(poses))
-	var onto: Vector2 = actor.hand_offset + poses.staff_land_point(actor.id) - StaffHammer.contact(_tip_from_grip(direction()) * pose_scale(), _drawn_hammer)
+	_drawn_form_id = poses.staff_form_id(actor.id)
+	_drawn_form = Vector2(_form_amount(poses), _form_size(poses))
+	var onto: Vector2 = actor.hand_offset + poses.staff_land_point(actor.id) - StaffForms.contact(_drawn_form_id, _tip_from_grip(direction()) * pose_scale(), _drawn_form)
 	return at.lerp(onto, land).round()
 
 
 ## Where the drawn point that strikes is, in the world: the tip (`tip_position`), or while the
-## staff is a hammer the hammer head's lowest corner on the screen (its bottom, which hits the
-## ground). What an animation's `land` puts on the point its carrier strikes, and what the
+## staff is in a form its point that strikes (`StaffForms.contact`: a hammer head's lowest corner on
+## the screen, which hits the ground; a spear's point). What an animation's `land` puts on the point its carrier strikes, and what the
 ## alignment checks measure (tests/gameplay/player/test_staff_alignment.gd).
 func contact_position() -> Vector2:
 	if _sprite == null:
 		return tip_position()
 	var tip: Vector2 = _tip_from_grip(_sprite.frame_coords.x) * _sprite_stretch()
-	return tip_position() + (StaffHammer.contact(tip, _drawn_hammer) - tip).rotated(_sprite.global_rotation)
+	return tip_position() + (StaffForms.contact(_drawn_form_id, tip, _drawn_form) - tip).rotated(_sprite.global_rotation)
 
 
-## How far (0 to 1) the staff is a hammer now: its animation's `hammer` channel, none while it plays
+## How far (0 to 1) the staff is in its form now: its animation's `form` channel, none while it plays
 ## none (or it is down).
-func _hammer_amount(poses: StaffPoses, dir: Vector2 = UNREAD) -> float:
+func _form_amount(poses: StaffPoses, dir: Vector2 = UNREAD) -> float:
 	if poses == null:
 		return 0.0
 	if dir == UNREAD:
 		dir = pose_dir()
-	return poses.staff_hammer(actor.id) if not dir.is_zero_approx() else 0.0
+	return poses.staff_form(actor.id) if not dir.is_zero_approx() else 0.0
 
 
-## The hammer on the staff while its animation turns its head into one: on the drawn tip (the
+## The form on the staff while its animation turns it into one (`StaffForms`): on the drawn tip (the
 ## column's, as the sprite is stretched and leaned), as far turned and as big as the animation's
-## spell says, smushed while the staff is squashed, in its glow's colour. `dir` as for `pose_offset`.
-func _place_hammer(dir: Vector2 = UNREAD) -> void:
-	if _hammer == null:
+## spell says, a hammer smushed while the staff is squashed, in its glow's colour. `dir` as for
+## `pose_offset`.
+func _place_form(dir: Vector2 = UNREAD) -> void:
+	if _forms == null:
 		return
 	var poses: StaffPoses = actor.spells.view.poses if actor.spells != null else null
-	var amount: float = _hammer_amount(poses, dir)
-	_drawn_hammer = Vector2(amount, _hammer_size(poses))
+	var amount: float = _form_amount(poses, dir)
+	_drawn_form_id = poses.staff_form_id(actor.id) if poses != null else &""
+	_drawn_form = Vector2(amount, _form_size(poses))
 	if amount <= 0.0:
-		_hammer.visible = false
+		_forms.hide_form()
 		return
 	# On the drawn tip as the staff is stretched, squashed and leaned.
 	var tip: Vector2 = _tip_from_grip(_direction(dir)) * _sprite_stretch()
@@ -426,27 +430,35 @@ func _place_hammer(dir: Vector2 = UNREAD) -> void:
 	# Its head smushes while the staff is squashed as it lands (a negative stretch with `land`: a
 	# slam's landing), not by a crouch while it is raised.
 	var squash: float = maxf(-poses.staff_stretch(actor.id), 0.0) * poses.staff_land(actor.id)
-	_hammer.show_on(_sprite, tip, amount, _drawn_hammer.y, squash, colour, poses.staff_glow(actor.id), poses.staff_infusions(actor.id))
+	# A flail's head whirls out to the point its carrier strikes (`StaffForm.reach`).
+	_forms.reach_to(actor.hand_offset + poses.staff_land_point(actor.id))
+	_forms.show_form(_drawn_form_id, _sprite, tip, amount, _drawn_form.y, squash, colour, poses.staff_glow(actor.id), poses.staff_infusions(actor.id))
 
 
-## How big the hammer is drawn now: as many times its size as its cards grew the spell, at least 1.
+## How big its form is drawn now: as many times its size as its cards grew the spell, at least 1.
 func hammer_size() -> float:
-	return _hammer_size(actor.spells.view.poses if actor.spells != null else null)
+	return _form_size(actor.spells.view.poses if actor.spells != null else null)
 
 
-func _hammer_size(poses: StaffPoses) -> float:
+func _form_size(poses: StaffPoses) -> float:
 	return maxf(poses.staff_grown(actor.id) if poses != null else 1.0, 1.0)
+
+
+## The node of the form `form` (made now if it was not), for tests (null without a sprite).
+func form_node(form: StringName) -> StaffForm:
+	return _forms.node_of(form) if _forms != null else null
 
 
 ## The hammer's node, for tests (null without a sprite).
 func hammer_node() -> Node2D:
-	return _hammer
+	return form_node(&"hammer")
 
 
 ## The size of the square the hammer is drawn in (`StaffHammer.extent`; for tests): HAMMER_EXTENT
 ## each way times this.
 func hammer_extent() -> float:
-	return _hammer.extent() if _hammer != null else 1.0
+	var hammer: StaffHammer = form_node(&"hammer") as StaffHammer
+	return hammer.extent() if hammer != null else 1.0
 
 
 ## Show or hide the invulnerable look when the state changes; while it shows, the closing ring is

@@ -227,3 +227,26 @@ func test_its_block_is_a_swings_and_a_chain_jumps_is_a_rays() -> void:
 		check_equal(told[0][0], arena.spells.RAY_CARD, "as a ray's block, not the swing's (no parry)")
 		check_equal(told[0][1], &"", "and the card's place is left alone")
 	arena.free_all()
+
+
+## Swung as fast as a staff allows (Faster Casting on a staff with no cooldown, the button held), its
+## follow-through does not fit alone before the next swing, so the sweep itself goes a little faster
+## (`StaffPoses.leave_rates`), never below `StaffPoses.STRIKE_LEAST` (still seen to move): the looks
+## read the same shorter sweep the simulation strikes by, so the trail keeps up with the blade.
+func test_swung_as_fast_as_it_can_its_sweep_and_its_trail_go_faster_together() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["faster_casting", "swing"])
+	var swings: CarrierSwing = CarrierSwing.of(arena.spells)
+	check(arena.cast(0, 0), "it is cast")
+	var row: int = -1
+	while row < 0 and arena.time < 10.0:
+		arena.run(1.0 / 60.0)
+		for at in swings.swing_slots():
+			if swings.swing_on(at) and swings.swing_age(at) >= swings.swing_wind(at):
+				row = at
+	check(row >= 0, "it sweeps")
+	if row >= 0:
+		var sweep: float = swings.swing_sweep(row)
+		check(sweep < _card().lifetime - 0.001 and sweep >= StaffPoses.STRIKE_LEAST - 0.0001, "its sweep is shorter than its card's, no shorter than the least: %f" % sweep)
+		check(is_equal_approx(arena.spells.view.swings().sweep(row), sweep), "the looks read the sweep it strikes by: %f, %f" % [arena.spells.view.swings().sweep(row), sweep])
+	arena.free_all()

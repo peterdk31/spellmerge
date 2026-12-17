@@ -18,6 +18,7 @@ id = &"fountain"
 display_name = "Fountain"
 fill = &"fountain"
 ends = &"enemies_down"
+shown_by = &"special_reveal"
 light = &"water"
 light_tint = 0.3
 air_motes = SubResource("Resource_air")

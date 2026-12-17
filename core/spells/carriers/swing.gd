@@ -32,6 +32,9 @@ var _sw_dir: PackedVector2Array = PackedVector2Array()
 var _sw_side: PackedInt32Array = PackedInt32Array()
 var _sw_age: PackedFloat32Array = PackedFloat32Array()
 var _sw_wind: PackedFloat32Array = PackedFloat32Array()
+## Seconds its sweep lasts: its `lifetime`, shorter when its staff casts again before its animation
+## is over (`StaffPoses.leave_rates`: its sweep faster only when its animation's after keys cannot fit alone).
+var _sw_life: PackedFloat32Array = PackedFloat32Array()
 var _sw_turned: PackedFloat32Array = PackedFloat32Array()
 var _sw_chain: PackedInt32Array = PackedInt32Array()
 var _sw_prev: PackedInt64Array = PackedInt64Array()
@@ -70,8 +73,20 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED
 
 
+## Its reach, its shots and their spread; never a speed (its sweep's pace is its `lifetime`).
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+
+
+## A whole turn (a Scythe's 360° arc) has no aim to spread: it starts on the aim (`shoot`), so a
+## card that narrows the spread does nothing there.
+func numbers_of(card: CarrierCard) -> int:
+	return numbers() & ~CarrierNumbers.SPREAD if _whole_turn(card.arc) else numbers()
+
+
+## True for an arc of a whole turn or more.
+static func _whole_turn(arc: float) -> bool:
+	return arc >= 360.0
 
 
 func shield_on_touch() -> bool:
@@ -138,6 +153,15 @@ func tip_of(at: int, born: int) -> Vector2:
 	return swing_tip(at) if _sw_on[at] != 0 and _sw_born[at] == born else Vector2.INF
 
 
+## The way a payload of swing `at` leaves while it lasts: for a whole turn (a Scythe's), outward
+## from the hand through its tip, so it never crosses its caster (the owner, 2026-12-17: "Outward
+## from the head"); a wedge's its usual way (ZERO).
+func tip_way(at: int, born: int) -> Vector2:
+	if at < 0 or at >= _sw_on.size() or _sw_on[at] == 0 or _sw_born[at] != born or not _whole_turn(swing_arc(at)):
+		return Vector2.ZERO
+	return _sw_origin[at].direction_to(swing_tip(at))
+
+
 ## A swing (`swing` carrier, melee I2; docs/milestones/M2-staffs.md, "Phase I: melee"): it leaves
 ## once its cast has wound up (the staff leaning back, `Spells._wind_pose`; docs/milestones/
 ## cast-timing.md; one no staff holds, a point's or a shot's, winds up on its own after it leaves,
@@ -186,6 +210,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_sw_side[at] = side
 	_sw_age[at] = 0.0
 	_sw_wind[at] = wind
+	_sw_life[at] = maxf(spell.lifetime, 0.001)
 	_sw_turned[at] = -(half + deg_to_rad(SpellLimits.SWING_LEAN))
 	_sw_chain[at] = chain
 	_sw_prev[at] = prev
@@ -197,14 +222,18 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		if mine and kit.aim_pivot(holder).is_finite():
 			_sw_origin[at] = kit.aim_pivot(holder)
 		# Only the actor's own body has a staff to swing (a decoy's has none).
-		if mine and first and holder == actor:
-			poses.start(actor, spell, tag, wind, maxf(spell.lifetime, 0.001), _sw_dir[at], side, true)
+		if mine and holder == actor:
+			# Every swing of its body's cast sweeps at its animation's pace (`StaffPoses.leave_rates`).
+			var rates: Vector2 = poses.leave_rates(actor, spell, _sw_life[at], true)
+			_sw_life[at] /= rates.x
+			if first:
+				poses.start(actor, spell, tag, wind, _sw_life[at], _sw_dir[at], side, true, rates.y)
 	elif kit.live_caster_shot(caster, caster_seq) < 0:
 		_sw_caster[at] = SpellRuntime.CASTER_POINT
 	kit.shot_started(tag)
 	_swing_step(at, 0.0)
 	if _sw_on[at] != 0:
-		kit.live_join(spell, tag, SpellRuntime.LC_ROW, at, _sw_born[at], true, wind + spell.lifetime, swing_tip(at), _sw_dir[at])
+		kit.live_join(spell, tag, SpellRuntime.LC_ROW, at, _sw_born[at], true, wind + _sw_life[at], swing_tip(at), _sw_dir[at])
 	return true
 
 
@@ -227,7 +256,7 @@ func _swing_step(at: int, delta: float) -> void:
 	if into < 0.0:
 		return
 	var tag: int = _sw_tag[at]
-	var sweep: float = maxf(spell.lifetime, 0.001)
+	var sweep: float = _sw_life[at]
 	var half: float = deg_to_rad(spell.arc) * 0.5
 	var lean: float = half + deg_to_rad(SpellLimits.SWING_LEAN)
 	var turned: float = lerpf(-lean, lean, swing_ease(clampf(into / sweep, 0.0, 1.0)))
@@ -324,7 +353,12 @@ func _end_swing(at: int, finished: bool) -> void:
 		end = kit.projectiles.grid().clip_to_walls(_sw_origin[at], end)
 		kit.land(spell, tag, actor, end)
 		if spell.fires_on(TriggerBase.Event.EXPIRE):
-			kit.fire_payloads(spell, TriggerBase.Event.EXPIRE, tag, actor, end, _sw_dir[at], null)
+			# A whole turn's goes outward from the hand through where it ended (behind its caster),
+			# a wedge's along its aim.
+			var way: Vector2 = _sw_dir[at]
+			if _whole_turn(spell.arc) and not end.is_equal_approx(_sw_origin[at]):
+				way = _sw_origin[at].direction_to(end)
+			kit.fire_payloads(spell, TriggerBase.Event.EXPIRE, tag, actor, end, way, null)
 	kit.shot_ended(tag)
 
 
@@ -346,9 +380,15 @@ func swing_tip(at: int) -> Vector2:
 ## through the swing's own wind-up and sweeping with it.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _sw_on.size():
-		if _sw_on[at] == 0 or not Carrier.stood_in(_sw_caster[at], _sw_actor[at]):
+		if _sw_on[at] == 0:
 			continue
-		view.fill(view.add(_sw_born[at]), poses, _sw_spell[at], _sw_age[at], _sw_wind[at], _sw_dir[at], _sw_side[at], _sw_actor[at], _sw_origin[at], Vector2.INF)
+		if Carrier.stood_in(_sw_caster[at], _sw_actor[at]):
+			view.fill(view.add(_sw_born[at]), poses, _sw_spell[at], _sw_age[at], _sw_wind[at], _sw_dir[at], _sw_side[at], _sw_actor[at], _sw_origin[at], Vector2.INF, SpellRuntime.body_of(_sw_caster[at], _sw_actor[at]))
+		else:
+			var rank: int = Carrier.echo_rank(poses, at, _sw_caster[at], _sw_on, _sw_born, _sw_tag, _sw_actor, _sw_age, _sw_dir)
+			if rank >= 0:
+				# The other sweeps of a cast its staff swings one of, each round its own aim.
+				Carrier.add_echo(view, poses, _sw_spell[at], _sw_actor[at], _sw_born[at], rank, _sw_age[at], _sw_wind[at], _sw_life[at], _sw_dir[at], _sw_dir[at], _sw_side[at], _sw_origin[at], Vector2.INF)
 
 
 ## Makes room for `size` swing rows (the new ones off, each with its own struck list).
@@ -367,6 +407,7 @@ func _grow_swings(size: int) -> void:
 	_sw_side.resize(size)
 	_sw_age.resize(size)
 	_sw_wind.resize(size)
+	_sw_life.resize(size)
 	_sw_turned.resize(size)
 	_sw_chain.resize(size)
 	_sw_prev.resize(size)
@@ -454,7 +495,7 @@ func swing_wind(at: int) -> float:
 
 
 func swing_sweep(at: int) -> float:
-	return maxf(_sw_spell[at].lifetime, 0.001) if _sw_spell[at] != null else 0.001
+	return _sw_life[at] if _sw_spell[at] != null else 0.001
 
 
 ## The tint and packed look kinds of swing `at` (`CompiledSpell.tint`, `look`), so it shows its cards.
@@ -489,6 +530,7 @@ func read_view(view: SwingView, own: bool) -> void:
 		view.turned = _sw_turned
 		view.age = _sw_age
 		view.wind = _sw_wind
+		view.life = _sw_life
 		view.spell = _sw_spell
 		return
 	view.on.clear()
@@ -511,6 +553,8 @@ func read_view(view: SwingView, own: bool) -> void:
 	view.age.append_array(_sw_age)
 	view.wind.clear()
 	view.wind.append_array(_sw_wind)
+	view.life.clear()
+	view.life.append_array(_sw_life)
 	view.spell.assign(_sw_spell)
 
 
@@ -520,7 +564,11 @@ func swing_count() -> int:
 
 
 ## A swing of its own along `heading`, cast by whoever casts this launch (`Spells._caster`).
-func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, source: Node, _lifetime: float, chain: int, prev: int) -> int:
+## A whole turn starts on its fan's line, not scattered off it: it has no aim to spread
+## (`numbers_of`).
+func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, heading: Vector2, n: int, count: int, source: Node, _lifetime: float, chain: int, prev: int) -> int:
+	if _whole_turn(spell.arc) and direction.is_finite() and not direction.is_zero_approx():
+		heading = DMath.from_angle(DMath.angle(direction) + kit.fan_angle(n, count, spell))
 	return 1 if start(spell, tag, actor, origin, heading, chain, prev, source, kit.caster(), kit.caster_seq(), kit.is_echo(spell)) else 0
 
 

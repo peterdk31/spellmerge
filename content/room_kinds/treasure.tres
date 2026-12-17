@@ -19,6 +19,7 @@ display_name = "Treasure"
 fill = &"none"
 ends = &"enemies_down"
 rewards = &"treasure"
+shown_by = &"special_reveal"
 light = &"spark"
 light_tint = 0.25
 air_motes = SubResource("Resource_air")

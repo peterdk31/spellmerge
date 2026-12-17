@@ -241,6 +241,23 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 	if not is_finite(reach) or reach <= 0.0 or not is_finite(from_angle) or not is_finite(to_angle) or to_angle < from_angle or _targets.is_empty():
 		return 0
 	_job_targets._query_ready()
+	var pad: Vector2 = Vector2.ONE * (reach + pm._max_target_reach)
+	var x0: int = clampi(floori((origin.x - pad.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
+	var x1: int = clampi(floori((origin.x + pad.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
+	var y0: int = clampi(floori((origin.y - pad.y - pm._bounds.position.y) / Manager.GRID_CELL), 0, pm._grid_h - 1)
+	var y1: int = clampi(floori((origin.y + pad.y - pm._bounds.position.y) / Manager.GRID_CELL), 0, pm._grid_h - 1)
+	# No target in any cell it reaches: nothing found, and nothing more worked out (a small sweep made
+	# often, a wisp's touch, mostly meets none).
+	var any: bool = false
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			if _cell_head[y * pm._grid_w + x] >= 0:
+				any = true
+				break
+		if any:
+			break
+	if not any:
+		return 0
 	# Less what its caster passes through (run loop RL7c).
 	layers = pm.hits_of(caster, layers)
 	var spare: int = (layers >> Manager.SPARE_SHIFT) - 1
@@ -248,20 +265,17 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 	var turn: float = 1.0 if side >= 0 else -1.0
 	var whole: bool = to_angle - from_angle >= TAU
 	var skip: int = pm._target_row(exclude)
-	var pad: Vector2 = Vector2.ONE * (reach + pm._max_target_reach)
-	var x0: int = clampi(floori((origin.x - pad.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
-	var x1: int = clampi(floori((origin.x + pad.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
-	var y0: int = clampi(floori((origin.y - pad.y - pm._bounds.position.y) / Manager.GRID_CELL), 0, pm._grid_h - 1)
-	var y1: int = clampi(floori((origin.y + pad.y - pm._bounds.position.y) / Manager.GRID_CELL), 0, pm._grid_h - 1)
 	var found: int = 0
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
 			var t: int = _cell_head[y * pm._grid_w + x]
 			while t >= 0:
-				if (_target_layer[t] & layers) != 0 and t != skip and not (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])) and is_instance_valid(_targets[t]):
-					var to: Vector2 = _target_pos[t] - origin
-					var radius: float = _target_radius[t]
-					var box: Vector2 = _target_half[t]
+				var to: Vector2 = _target_pos[t] - origin
+				var radius: float = _target_radius[t]
+				var box: Vector2 = _target_half[t]
+				# A pixel and more out of reach along either axis: out of reach (its shape's gap is at
+				# least that, whatever the rounding), with nothing more worked out.
+				if absf(to.x) - box.x <= reach + radius + 1.0 and absf(to.y) - box.y <= reach + radius + 1.0 and (_target_layer[t] & layers) != 0 and t != skip and not (spare >= 0 and Manager.spares(layers, _target_key[t], _target_owner[t])) and is_instance_valid(_targets[t]):
 					var distance: float = to.length()
 					# How far `origin` is from the shape's box (a circle's centre).
 					var off: float = HitShape.gap(to, box)
@@ -292,6 +306,32 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 							found += 1
 				t = _target_next[t]
 	return found
+
+
+## True when a target's hit shape may come within `reach` of `origin`: one linked in a cell of the
+## targets' grid a `sweep` of that reach round `origin` walks, no farther along either axis than
+## `reach` past its shape (whatever its layer, team or walls). With none, such a sweep finds none (a
+## wisp's touch looks only when one is near: `CarrierWisps._move_all`, mirrored to the bit by
+## `ShotKernel.wisps_move`). The grid as it is: made ready by the caller. Allocation-free.
+func touches_near(origin: Vector2, reach: float) -> bool:
+	if not origin.is_finite() or not is_finite(reach) or _targets.is_empty():
+		return false
+	var pad: Vector2 = Vector2.ONE * (reach + pm._max_target_reach)
+	var x0: int = clampi(floori((origin.x - pad.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
+	var x1: int = clampi(floori((origin.x + pad.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
+	var y0: int = clampi(floori((origin.y - pad.y - pm._bounds.position.y) / Manager.GRID_CELL), 0, pm._grid_h - 1)
+	var y1: int = clampi(floori((origin.y + pad.y - pm._bounds.position.y) / Manager.GRID_CELL), 0, pm._grid_h - 1)
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			var t: int = _cell_head[y * pm._grid_w + x]
+			while t >= 0:
+				var to: Vector2 = _target_pos[t] - origin
+				var radius: float = _target_radius[t]
+				var box: Vector2 = _target_half[t]
+				if absf(to.x) - box.x <= reach + radius and absf(to.y) - box.y <= reach + radius:
+					return true
+				t = _target_next[t]
+	return false
 
 
 ## One hit of an instant carrier on `target` (a swing's, `sweep`): `projectile_impact` with `carrier_card`

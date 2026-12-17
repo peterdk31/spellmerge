@@ -105,6 +105,15 @@ public:
 			const PackedFloat32Array &radii);
 	// At the module's end, from `free_names` (targets_near.cpp's names).
 	static void free_near_names();
+	// The Wisp Swarm's first pass (wisp_moves.cpp, `CarrierWisps._move_all`): the seeking wisps'
+	// actors listed into `out` (how many; -1 past its size), every wisp on before `first_new` moved
+	// by `delta` (0; -1 refused, nothing written), and the check of the carrier's constants and members
+	// and the room grid's.
+	int64_t wisps_actors(Object *wisps, int64_t first_new, const PackedInt32Array &out);
+	int64_t wisps_move(Object *manager, Object *wisps, int64_t first_new, double delta);
+	PackedStringArray wisps_check(const Dictionary &constants, Object *wisps, Object *manager) const;
+	// At the module's end, from `free_names` (wisp_moves.cpp's names).
+	static void free_wisp_names();
 	// `ProjectileTargets._refresh_targets`' pass from target `from` on (targets_refresh.cpp): each
 	// target's team, centre and chain and the grid's heads written in place, the world's and the
 	// over-wall rows written from `counts` (room made by the caller) and their counts left there; the

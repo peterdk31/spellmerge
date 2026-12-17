@@ -165,6 +165,9 @@ const ACTORS: int = ActorsScript.ACTORS
 const PLAYER_SLOTS: int = ActorsScript.SEATS
 ## A barrier given for less than this many seconds lasts this long (a dash is shorter).
 const SHIELD_MIN_TIME: float = 0.5
+## How long the barrier a world's start gives a wizard lasts (meta progression MP14, the perk Warded
+## Start: its charges, `start_barrier`, are taken by hits; this only ends one never hit).
+const START_BARRIER_SECONDS: float = 600.0
 ## An actor knocked at least this fast into a wall (one step ahead of it) takes the slam of a
 ## heavy hit, once.
 const SLAM_MIN_SPEED: float = 60.0
@@ -338,6 +341,12 @@ var _last_name: PackedStringArray = PackedStringArray()
 ## The share of a wizard's most health a fall costs in the room it is in (hub rework HR-H2: set as a
 ## room is entered, `room_entered`; 0 where the room's falls are free, `RoomBase.falls_free`).
 var fall_cost: float = HoleRules.FALL_COST
+## The barrier charges each seat's wizard is given as a world of the run begins (the run stat
+## `start_barrier`, the meta's and the run's own changes, `run_stats_ruled`: meta progression MP14, the
+## perk Warded Start; 0 in the hub), and the seats still to be given them in this world (a bit each, as
+## each seat's wizard stands).
+var _start_barrier: int = 0
+var _barrier_due: int = 0
 
 ## True while a discharge is being dealt, so nothing it causes can start another.
 var _discharging: bool = false
@@ -520,6 +529,8 @@ func setup() -> void:
 		events.health_gift_requested.connect(_on_health_gift_requested)
 	if not events.room_entered.is_connected(_on_room_entered):
 		events.room_entered.connect(_on_room_entered)
+	if not events.run_stats_ruled.is_connected(_on_run_stats_ruled):
+		events.run_stats_ruled.connect(_on_run_stats_ruled)
 	# The moments of other areas that hold bodies (online-ready N4, `hit_stop.gd`).
 	if not events.shot_blocked.is_connected(_on_shot_blocked):
 		events.shot_blocked.connect(_on_shot_blocked)
@@ -1465,8 +1476,33 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 	# A world's fall cost is its first room's (a biome's start room's; connected biomes CB3).
 	if number != EventsScript.FIRST_ROOM:
 		return
+	# A world of the run begun: every seat's wizard gets its start barrier as it stands (MP14).
+	_barrier_due = 0b1111 if _start_barrier > 0 else 0
 	var room: RoomBase = registry.get_resource(&"rooms", room_id) as RoomBase if registry != null else null
 	fall_cost = 0.0 if room != null and room.falls_free else HoleRules.FALL_COST
+
+
+## The run's stats ruled as a run of rooms begins (`run_stats_ruled`, Run's: the run's own changes),
+## after the meta's (`StatsSection` of `Sim.meta_ruling`): the start barrier's charges (MP14).
+func _on_run_stats_ruled(changes: Array[StatChange]) -> void:
+	var game: Sim = Sim.found(self)
+	var meta: Array[StatChange] = StatsSection.changes_of(game.meta_ruling if game != null else null)
+	_start_barrier = RunStats.whole_of(&"start_barrier", meta + changes)
+
+
+## Each seat still due its start barrier whose wizard stands now is given it (`give_shield`, its own:
+## it blocks every hit), once a world (MP14's Warded Start).
+func _give_start_barriers(table: ActorsScript) -> void:
+	if table == null:
+		return
+	for seat in 4:
+		if _barrier_due & (1 << seat) == 0:
+			continue
+		var id: int = table.home_of_seat(seat)
+		if id == ActorsScript.NONE or _row_of(id) == ActorsScript.NONE:
+			continue
+		_barrier_due &= ~(1 << seat)
+		give_shield(id, _start_barrier, START_BARRIER_SECONDS)
 
 
 ## A heal hit: `amount` health for the row `row` from `by`'s spell. A down or dead actor is not
@@ -1607,6 +1643,9 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 	var gust: float = _gust_power(row, profile)
 	if gust > 0.0:
 		strength *= 1.0 + gust / 100.0
+	if profile.knock_reach >= 0.0:
+		# Never thrown farther than its reach (a whip's pull): a push of v slides v² / (2 decay).
+		strength = minf(strength, sqrt(2.0 * KNOCKBACK_DECAY * profile.knock_reach) * _mass(row))
 	# (Read now: a body the hit kills has no row, and so no team, after it.)
 	var team: int = table.team_of(row) if table != null else ActorsScript.NONE
 	# The reaction is chosen from the statuses the target had when the hit arrived.
@@ -2131,6 +2170,8 @@ func step(delta: float) -> void:
 	hit_stop.step()
 	var table: ActorsScript = _table()
 	_follow_dormancy(table)
+	if _barrier_due != 0:
+		_give_start_barriers(table)
 	# Drop bodies freed from outside (backwards: a freed row takes the last one in play's place).
 	var n: int = _in_play - 1
 	while n >= 0:

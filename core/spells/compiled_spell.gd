@@ -41,6 +41,9 @@ var radius_scale: float = 1.0
 var card_scale: float = 1.0
 ## Shots one cast of this carrier makes, after split and the carrier card's own count.
 var shots: int = 1
+## The shots one swarm of it is, for a carrier whose shots come in swarms (`CarrierNumbers.SWARMS`:
+## its card's own `shots`, times any split); 0 for any other.
+var swarm_shots: int = 0
 ## Degrees the shots fan over.
 var spread: float = 0.0
 ## The id of its carrier (`CarrierCard.carrier`: the bolt card's is `atom`).
@@ -83,6 +86,8 @@ var wind_up: float = 0.0
 var pose_wind_up: float = 0.0
 ## The carrier's staff animation (`CarrierCard.packed_pose`, shared, never written).
 var staff_pose: PackedFloat32Array = PackedFloat32Array()
+## What its staff turns into while that animation's `form` channel is up (`CarrierCard.staff_form`).
+var staff_form: StringName = &""
 ## The shots the cards asked for (the same as `shots`; kept for the description).
 var shots_requested: int = 1
 

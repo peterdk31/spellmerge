@@ -14,6 +14,9 @@ var detail: String = ""
 ## of `look` it shows (an empty rect: the whole texture).
 var look: Texture2D = null
 var region: Rect2 = Rect2()
+## A look made of several (a combo's cards' icons, in order), drawn side by side in its tile in place
+## of `look`; empty: `look` alone.
+var looks: Array[Texture2D] = []
 
 
 ## An entry `of_id` titled `of_title`, saying `of_detail`.

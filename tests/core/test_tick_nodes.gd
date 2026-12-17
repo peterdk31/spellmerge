@@ -31,6 +31,8 @@ const LIFECYCLE: Array[String] = ["_ready", "_enter_tree", "_exit_tree", "_init"
 const OFF_TREE: Dictionary[String, Array] = {
 	"res://gameplay/player/player.gd": ["seat_wizard", "seat_loadout", "_among_children", "_inventory_among_children"],
 	"res://gameplay/player/downed.gd": ["_among_children"],
+	# A wizard being made for the hub, lent the hub's bag before it enters play (`HubBag.inventory_of`).
+	"res://gameplay/flow/hub_bag.gd": ["_inventory_among_children"],
 	# A decoy or a soul built out of the tree (it enters play with `Actor.enter_play`).
 	"res://gameplay/ai/entities.gd": ["_make_body"],
 	# A body entering play in the steps tells its controllers, its children, out of the tree.

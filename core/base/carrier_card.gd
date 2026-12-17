@@ -10,7 +10,7 @@ extends SpellComponent
 const POSE_PHASES: Dictionary = {"wind": 0, "strike": 1, "hold": 2, "after": 3}
 const POSE_EASES: Dictionary = {"inout": 0, "out": 1, "in": 2, "slam": 3}
 const POSE_MOODS: Array[StringName] = [&"raised", &"angry", &"furious", &"worried"]
-const POSE_CHANNELS: Array[String] = ["turn", "lift", "push", "glow", "stretch", "shake", "land", "hammer"]
+const POSE_CHANNELS: Array[String] = ["turn", "lift", "push", "glow", "stretch", "shake", "land", "form"]
 ## Where each number is in a packed key, and how many a key has.
 const PK_PHASE: int = 0
 const PK_AT: int = 1
@@ -18,13 +18,16 @@ const PK_CHANNELS: int = 2
 const PK_EASE: int = 10
 const PK_MOOD: int = 11
 const POSE_STRIDE: int = 12
+## The shapes a staff can turn into (`staff_form`): each is drawn by the looks' `StaffForms`, which
+## has one for every name here (tests/gameplay/player/test_staff_forms.gd).
+const STAFF_FORMS: Array[StringName] = [&"hammer", &"spear", &"scythe", &"whip", &"flail"]
 ## The ranges of the channels a key may set (`turn` in degrees, `lift`, `push` and `shake` in
-## pixels, `glow`, `land` and `hammer` 0 to 1, `stretch` as a share: 0.3 is 30% longer along the aim
+## pixels, `glow`, `land` and `form` 0 to 1, `stretch` as a share: 0.3 is 30% longer along the aim
 ## and thinner across).
 const POSE_RANGES: Dictionary = {
 	"turn": Vector2(-720.0, 720.0), "lift": Vector2(-6.0, 16.0), "push": Vector2(-12.0, 12.0),
 	"glow": Vector2(0.0, 1.0), "stretch": Vector2(-0.5, 1.0), "shake": Vector2(0.0, 4.0),
-	"land": Vector2(0.0, 1.0), "hammer": Vector2(0.0, 1.0),
+	"land": Vector2(0.0, 1.0), "form": Vector2(0.0, 1.0),
 }
 
 
@@ -80,14 +83,18 @@ const POSE_RANGES: Dictionary = {
 ## back), `glow` (0 to 1: light round the staff in its infusion's colour, else its player's),
 ## `stretch` (longer along the aim and thinner across, negative squashed), `shake` (pixels of
 ## jitter) and `land` (0 to 1: how far the staff is moved so its drawn tip lies on the point its
-## carrier strikes, a slam's impact; nothing for a carrier that names none), `hammer` (0 to 1: how far
-## the staff's head has turned into a hammer's, which grows out of it and goes back into it; a
-## wizard's staff only, `StaffLook`; as big as its cards grew the spell, so a bigger card grows it); the
+## carrier strikes, a slam's impact; nothing for a carrier that names none), `form` (0 to 1: how far
+## the staff has turned into its card's `staff_form`, a slam's hammer, a javelin's spear, a scythe's blade, which grows
+## out of it and goes back into it; as big as its cards grew the spell, so a bigger card grows it); the
 ## `ease` into it ("inout", "out" slowing into it, "in" speeding up into it, "slam" barely moving at
 ## first and then whipping into it: a heavy blow coming down) and a
 ## `mood` the face shows from then on (POSE_MOODS). Ranges in POSE_RANGES; the validator checks it.
 ## Example: [{"phase": "after", "at": 0.04, "push": -3, "ease": "out"}, {"phase": "after", "at": 0.2}].
 @export var staff_pose: Array[Dictionary] = []
+## What the staff turns into while its animation's `form` channel is above 0: one of STAFF_FORMS
+## (`&"hammer"` a slam's, `&"spear"` a javelin's, `&"scythe"` a scythe's, `&"whip"` a whip's, `&"flail"` a flail's), `&""` for none. One shape a form, shared by every
+## card that names it: a carrier names a form, it never draws one (the looks' `StaffForms`).
+@export var staff_form: StringName = &""
 
 ## `staff_pose` packed into numbers for playing (POSE_STRIDE a key), made once.
 var _packed_pose: PackedFloat32Array = PackedFloat32Array()

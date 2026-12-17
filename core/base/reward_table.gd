@@ -17,6 +17,10 @@ extends Resource
 ## How many choices a roll of it offers each seat (meta progression MP5c: the Rune Hollow's two power
 ## rewards beside its shrine's pile). 0: the seat's `reward_choices` run stat, as every chest.
 @export_range(0, 8) var choices: int = 0
+## The run stat (`RunStats`) that, above 0, gives each seat that many more offers at the run's first
+## clear rolled from this table (meta progression MP14: the treasure table's `first_treasure_bonus`,
+## the perk Lucky Start: one more chest each in the run's first treasure room). Empty: none.
+@export var first_bonus: StringName = &""
 
 
 ## The sum of its lines' weights (lines that weigh nothing or less count nothing).
@@ -38,6 +42,8 @@ func problems() -> PackedStringArray:
 		found.append("%s: no lines." % name)
 	if choices < 0:
 		found.append("%s: choices %d is below 0." % [name, choices])
+	if first_bonus != &"" and not RunStats.has(first_bonus):
+		found.append("%s: first_bonus '%s' is no run stat (RunStats.ROWS)." % [name, first_bonus])
 	for entry: RewardEntry in entries:
 		if entry == null:
 			found.append("%s: an empty line." % name)

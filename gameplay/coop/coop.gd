@@ -26,7 +26,10 @@ extends Node
 ## its own progress (by the wizard's seat, `Downed.seat`), so any number of revives run at
 ## once, for any seats 0-3, and
 ## nobody waits for another. `revive_progress(player, progress)` is sent when the
-## progress changes, for the ring the downed wizard draws. Reasoning: DECISIONS.md.
+## progress changes, for the ring the downed wizard draws. Reasoning: DECISIONS.md. The hold time is
+## REVIVE_HOLD_TIME times the run stat `revive_scale` of the game's meta ruling (meta progression MP14,
+## the perk Quick Hands: `StatsSection` of `Sim.meta_ruling`, made at the run's start; the party's, so
+## the hub's too, as the run will play), read as each step's revives are.
 ##
 ## Nothing here allocates per tick. Timing runs in `step_rules(delta)`, so tests drive it with
 ## fixed deltas.
@@ -203,6 +206,7 @@ func step_revive(delta: float) -> void:
 		return
 	if not _all_valid():
 		refresh_wizards()
+	var hold: float = hold_time(Sim.found(self))
 	for at in _wizards.size():
 		var body: Node2D = _wizards[at]
 		if not is_instance_valid(body) or not TreeLater.in_play(body):
@@ -216,15 +220,23 @@ func step_revive(delta: float) -> void:
 			continue
 		var reviver: int = _nearest_reviver(body)
 		if reviver < 0:
-			_set_revive(player, _revive[player] - delta * REVIVE_DRAIN_FACTOR / REVIVE_HOLD_TIME)
+			_set_revive(player, _revive[player] - delta * REVIVE_DRAIN_FACTOR / hold)
 			continue
-		var progress: float = _revive[player] + delta / REVIVE_HOLD_TIME
+		var progress: float = _revive[player] + delta / hold
 		if progress < 1.0:
 			_set_revive(player, progress)
 			continue
 		_set_revive(player, 0.0)
 		if wizard.revive(reviver):
 			wizard.protect(REVIVE_PROTECTION)
+
+
+## Seconds a revive takes in `game`: REVIVE_HOLD_TIME times the meta ruling's `revive_scale` (no game:
+## REVIVE_HOLD_TIME).
+static func hold_time(game: Sim) -> float:
+	if game == null:
+		return REVIVE_HOLD_TIME
+	return REVIVE_HOLD_TIME * RunStats.value_of(&"revive_scale", StatsSection.changes_of(game.meta_ruling))
 
 
 ## The seat of the standing wizard nearest to `body` within REVIVE_RANGE, or -1.

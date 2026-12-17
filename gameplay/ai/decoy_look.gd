@@ -25,6 +25,19 @@ class Asks extends RefCounted:
 var _asks: Asks = Asks.new()
 
 
+## The decoy look of `body` (a decoy actor), or null when it has none: what a stand-in of a carrier
+## that poses itself (a swing, a slam, a javelin, a whip, a flail) the decoy holds fades while it
+## plays the animation for it (Feel's `stand_ins.gd`).
+static func of(body: Node) -> DecoyLook:
+	if body == null or not is_instance_valid(body):
+		return null
+	for i in body.get_child_count():
+		var look := body.get_child(i) as DecoyLook
+		if look != null:
+			return look
+	return null
+
+
 func _init() -> void:
 	sprite = Sprite2D.new()
 	sprite.name = "Sprite"
@@ -65,6 +78,23 @@ func tint(colour: Color) -> void:
 func dissolve(amount: float) -> void:
 	(sprite.material as ShaderMaterial).set_shader_parameter(&"dissolve", amount)
 	(hat.material as ShaderMaterial).set_shader_parameter(&"dissolve", amount)
+
+
+## With `on`, the copy is an echo of a staff (Feel's stand-ins, `StandInView.echo`): its own art and
+## colours, whole, with no glow and no hat, so the look above it can make it see-through (a glow
+## would draw its faded pixels as light); off, a decoy's look again (`dissolve`, `glow` set after).
+func as_echo(on: bool) -> void:
+	_as_echo(sprite, on)
+	_as_echo(hat, on)
+	hat.visible = not on
+
+
+static func _as_echo(part: Sprite2D, on: bool) -> void:
+	var material: ShaderMaterial = part.material as ShaderMaterial
+	material.set_shader_parameter(&"core_override", Color(0.0, 0.0, 0.0, 0.0) if on else Color.WHITE)
+	if on:
+		material.set_shader_parameter(&"dissolve", 0.0)
+		material.set_shader_parameter(&"sprite_glow", 0.0)
 
 
 ## How bright the copy's glow is: GLOW as a decoy stands.

@@ -10,7 +10,7 @@ extends RefCounted
 ## Not state: memos of what the state says (the pose worked out last, `_pose_out*`, and which
 ## animations are over, `_pose_ended`), cleared wherever the state they follow is written and after a
 ## restore (`rebuild_derived`).
-const DERIVED: Array[StringName] = [&"_pose_out", &"_pose_out_mood", &"_pose_out_actor", &"_pose_out_clock", &"_pose_ended", &"look_rows", &"_look_state", &"_looks_open", &"_one_look", &"looks_native", &"_pose_edits"]
+const DERIVED: Array[StringName] = [&"_pose_out", &"_pose_out_mood", &"_pose_out_actor", &"_pose_out_clock", &"_pose_ended", &"look_rows", &"_look_state", &"_looks_open", &"_one_look", &"looks_native", &"_pose_edits", &"_leaving_actor", &"_leaving_gap"]
 
 ## actor -> its body's last staff animation (`staff_pose`): when it began (INF for none), the
 ## carrier's wind-up and strike in seconds (its strike ends early when its last shot does: the tag
@@ -30,7 +30,8 @@ var _pose_keys: Array[PackedFloat32Array] = []
 var _pose_tint: PackedColorArray = PackedColorArray()
 var _pose_from: PackedFloat32Array = PackedFloat32Array()
 ## Where the animation's carrier strikes, as an offset from the hand (`Carrier.strike_point`, short
-## of a wall; INF for nowhere): where its `land` channel puts the drawn tip. For an animation that
+## of a wall; INF for nowhere): where its `land` channel puts the drawn tip, and where a form drawn
+## out to it ends (a lash, a flail's head: `StaffForm.reach`). For an animation that
 ## turns with the live aim (a cast winding up) it is worked out again along that aim when read.
 var _pose_land: PackedVector2Array = PackedVector2Array()
 ## How far (radians) the carrier `actor` holds has turned its staff round the hand on top of its
@@ -67,18 +68,32 @@ var look_rows: PackedFloat32Array = PackedFloat32Array()
 var _look_state: PackedByteArray = PackedByteArray()
 var _looks_open: bool = false
 var _one_look: PackedFloat32Array = PackedFloat32Array()
-## Numbers a pose has: CarrierCard.POSE_CHANNELS (turn, lift, push, glow, stretch, shake, land, hammer).
+## Numbers a pose has: CarrierCard.POSE_CHANNELS (turn, lift, push, glow, stretch, shake, land, form).
 const POSE_CHANNELS: int = 8
 ## What `staff_infusions` answers with no spell (never written).
 const NO_INFUSIONS: PackedColorArray = []
 ## The "hold" phase's number (`CarrierCard.POSE_PHASES`), looked up once.
 const HOLD_PHASE: int = CarrierCard.POSE_PHASES["hold"]
-## Where `land` and `hammer` are among them.
+## Where `land` and `form` are among them.
 const LAND: int = 6
-const HAMMER: int = 7
+const FORM: int = 7
 
 ## The runtime this belongs to (`CarrierKit`): its clock and its actors' aims.
 var kit: CarrierKit = null
+
+## The cast leaving now (`leaving`, set only while its carriers launch; scratch, never across a
+## step): whose it is and the seconds after it before that staff may cast again (its
+## `CompiledCast.delay`; INF while none leaves).
+var _leaving_actor: int = -1
+var _leaving_gap: float = INF
+## The most times faster than their keys an animation's `after` keys play (`rates_for`): past it, its
+## strike is shortened too, where it follows the animation, else the rest is cut short (eased, as any
+## new cast does); and the most times faster a strike plays.
+const AFTER_MOST: float = 4.0
+const STRIKE_MOST: float = 8.0
+## A strike is never made shorter than this (seconds; three steps), so it is still seen to move: a
+## short one (a swing's 0.06 s sweep) is barely shortened at all.
+const STRIKE_LEAST: float = 0.05
 
 
 func _init(runtime_kit: CarrierKit) -> void:
@@ -160,10 +175,94 @@ static func strike_of(carrier: Carrier, lifetime: float) -> float:
 	return maxf(lifetime, 0.0) if carrier.holds_staff() else 0.0
 
 
+## The cast of `actor` leaving now is followed by `gap` seconds before its staff may cast again
+## (`SpellCasts`, round its carriers' launch; -1 and INF once they have): what `leave_rates` reads.
+## Returns what it was, to be put back (a cast made while another leaves).
+func leaving(actor: int, gap: float) -> Vector2:
+	var was: Vector2 = Vector2(float(_leaving_actor), _leaving_gap)
+	_leaving_actor = actor
+	_leaving_gap = gap
+	return was
+
+
+## The seconds after the cast leaving now before `actor`'s staff may cast again (`leaving`), INF
+## when no cast of its leaves now (a payload, a point's cast).
+func leaving_gap(actor: int) -> float:
+	return _leaving_gap if actor >= 0 and actor == _leaving_actor else INF
+
+
+## How many times faster than its keys `spell`'s animation plays on `actor`'s staff from its cast
+## leaving now (`rates_for` with `leaving_gap`): (1, 1) unless its staff may cast again before it is
+## over. `strike` is its strike in seconds at its card's pace, and `follows` whether that strike may
+## play faster too (a carrier whose hits follow its animation: a swing's sweep, a flail's whirl, which
+## then strikes for `strike` / x), else it is the carrier's own working time (a beam's).
+## Another carrier of the same cast whose spell's animation does not play (one began this step for
+## another spell) keeps its own pace: (1, 1).
+func leave_rates(actor: int, spell: CompiledSpell, strike: float, follows: bool) -> Vector2:
+	if actor >= 0 and actor < SpellRuntime.ACTORS and _pose_start[actor] == _now() and _pose_spell[actor] != spell:
+		return Vector2.ONE
+	return rates_for(spell.staff_pose, strike, leaving_gap(actor), follows)
+
+
+## How many times faster than its keys an animation of `keys` plays once its cast has left, so all
+## of it (its strike, then its `after` keys) is played before its staff may cast again `gap` seconds
+## on (the owner, 2026-12-17: "the animations should play faster, so they still animate fully"): x
+## for its strike, y for its `after` keys, never below 1. Its wind-up is not in it (the cast's own,
+## already as fast as its cards make it). The `after` keys go faster first, up to AFTER_MOST; only
+## then a strike that `follows` (`leave_rates`) is shortened, up to STRIKE_MOST and never below
+## STRIKE_LEAST, so a strike that fits
+## keeps its card's pace (its hits too). Past both, the next cast cuts the rest short, eased.
+static func rates_for(keys: PackedFloat32Array, strike: float, gap: float, follows: bool) -> Vector2:
+	var after: float = after_of(keys)
+	var work: float = maxf(strike, 0.0)
+	if not is_finite(gap) or after + work <= gap:
+		return Vector2.ONE
+	# A staff that may cast again at once: as fast as an animation goes.
+	gap = maxf(gap, 0.0)
+	if after > 0.0 and gap - work >= after / AFTER_MOST:
+		return Vector2(1.0, after / (gap - work))
+	if not follows and work >= gap:
+		# Its carrier still works when its staff may cast again (a held beam): nothing to fit.
+		return Vector2.ONE
+	if not follows or work <= 0.0:
+		return Vector2(1.0, AFTER_MOST if after > 0.0 else 1.0)
+	var room: float = gap - after / AFTER_MOST
+	var most: float = clampf(work / STRIKE_LEAST, 1.0, STRIKE_MOST)
+	var strike_rate: float = minf(work / room, most) if room > 0.0 else most
+	return Vector2(maxf(strike_rate, 1.0), AFTER_MOST if after > 0.0 else 1.0)
+
+
+## Seconds the `after` keys of `keys` take past the strike (the last one's `at`; 0 for none).
+static func after_of(keys: PackedFloat32Array) -> float:
+	var stride: int = CarrierCard.POSE_STRIDE
+	var after: int = CarrierCard.POSE_PHASES["after"]
+	var most: float = 0.0
+	for k in keys.size() / stride:
+		if roundi(keys[k * stride + CarrierCard.PK_PHASE]) == after:
+			most = maxf(most, keys[k * stride + CarrierCard.PK_AT])
+	return most
+
+
+## `keys` with their `after` keys `rate` times sooner (a copy; `keys` itself for a rate of 1 or
+## less). Its wind, strike and hold keys are fractions of, or rounds within, times given apart.
+static func faster(keys: PackedFloat32Array, rate: float) -> PackedFloat32Array:
+	if rate <= 1.0:
+		return keys
+	var out: PackedFloat32Array = keys.duplicate()
+	var stride: int = CarrierCard.POSE_STRIDE
+	var after: int = CarrierCard.POSE_PHASES["after"]
+	for k in out.size() / stride:
+		if roundi(out[k * stride + CarrierCard.PK_PHASE]) == after:
+			out[k * stride + CarrierCard.PK_AT] /= rate
+	return out
+
+
 ## Starts `actor`'s staff animation for `spell` (its `staff_pose`, cast with `tag`) now: `wind` and
 ## `strike` seconds of wind-up and strike, the aim `dir` locked now, turning `side` (1, or -1 for a
 ## backhand). It starts from where the last one has the staff now, so a new cast never jumps.
-func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: float, dir: Vector2, side: int, lock: bool = false) -> void:
+## `rate` (`leave_rates`' y) plays its `after` keys that many times faster (a strike that follows the
+## animation is passed already shortened), so it is over before its staff casts again.
+func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: float, dir: Vector2, side: int, lock: bool = false, rate: float = 1.0) -> void:
 	var at: int = actor * POSE_CHANNELS
 	var was: Vector2 = staff_pose_dir(actor)
 	if was.is_zero_approx():
@@ -188,7 +287,7 @@ func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: floa
 	_pose_dir[actor] = dir
 	_pose_lock[actor] = 1 if lock else 0
 	_pose_side[actor] = side
-	_pose_keys[actor] = spell.staff_pose
+	_pose_keys[actor] = faster(spell.staff_pose, rate)
 	_pose_tint[actor] = spell.tint
 	_pose_spell[actor] = spell
 	_pose_edits += 1
@@ -224,15 +323,9 @@ func _time_wind(actor: int, spell: CompiledSpell, wind: float) -> void:
 
 
 ## Where `spell`'s carrier strikes from `actor`'s hand along `dir` (`Carrier.strike_point`), stopped
-## at a wall, for the `land` keys of its animation; INF for none, or for an animation that never lands
-## (so no other cast looks for walls).
+## at a wall, for the `land` keys of its animation and a form drawn out to it (a whip's lash); INF for
+## a carrier that strikes no point (so no other cast looks for walls).
 func _land_point(actor: int, spell: CompiledSpell, dir: Vector2) -> Vector2:
-	var keys: PackedFloat32Array = spell.staff_pose
-	var lands: bool = false
-	for k in keys.size() / CarrierCard.POSE_STRIDE:
-		lands = lands or keys[k * CarrierCard.POSE_STRIDE + CarrierCard.PK_CHANNELS + LAND] > 0.0
-	if not lands:
-		return Vector2.INF
 	var offset: Vector2 = kit.carrier_of(spell).strike_point(spell, dir)
 	var pivot: Vector2 = kit.aim_pivot(actor)
 	if not offset.is_finite() or not pivot.is_finite() or kit.projectiles == null:
@@ -241,10 +334,14 @@ func _land_point(actor: int, spell: CompiledSpell, dir: Vector2) -> Vector2:
 
 
 ## The carrier with `tag` struck `offset` from the hand (a slam's impact, where its hand was then):
-## where the `land` channel of the animation it plays puts the staff's tip from now on.
-func land_at(tag: int, offset: Vector2) -> void:
+## where the `land` channel of the animation it plays puts the staff's tip from now on. With `along`,
+## the aim of the strike, only the strike the animation plays (along its aim) moves it: the others
+## of its cast (Plus Two's) are their echoes' (`Carrier.echo_rank`), never the staff's.
+func land_at(tag: int, offset: Vector2, along: Vector2 = Vector2.INF) -> void:
 	var actor: int = SpellTag.caster_of(tag)
 	if actor < 0 or actor >= SpellRuntime.ACTORS or not is_finite(_pose_start[actor]) or _pose_tag[actor] != tag:
+		return
+	if along.is_finite() and not along.is_equal_approx(_pose_dir[actor]):
 		return
 	_pose_land[actor] = offset
 
@@ -273,7 +370,7 @@ const SETTLE_KEYS: PackedFloat32Array = [3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 
 ## The cast with `tag` was broken while it wound up (a stagger past its mark, a daze:
 ## `SpellCasts.interrupt_winds`): the animation it plays stops where it is and the staff eases back to
-## rest from there over SETTLE_SECONDS (AGENTS.md, "Smooth": no jump), its glow, stretch, hammer and
+## rest from there over SETTLE_SECONDS (AGENTS.md, "Smooth": no jump), its glow, stretch, form and
 ## turn going with it, its face keeping the cast's mood until it is there. A body plays one animation,
 ## its last cast's: nothing changes when `tag`'s is not the one playing (another staff's took it).
 func settle(tag: int) -> void:
@@ -343,14 +440,23 @@ func staff_shake(actor: int) -> float:
 	return _pose_out[5] if _pose_now(actor) else 0.0
 
 
-## How far (0 to 1) `actor`'s staff head has turned into a hammer's now (a slam's), for its look.
-func staff_hammer(actor: int) -> float:
-	return _pose_out[HAMMER] if _pose_now(actor) else 0.0
+## How far (0 to 1) `actor`'s staff has turned into its spell's form now (`staff_form_id`: a slam's
+## hammer, a javelin's spear), for its look.
+func staff_form(actor: int) -> float:
+	return _pose_out[FORM] if _pose_now(actor) else 0.0
+
+
+## What `actor`'s staff turns into while its animation plays (`CarrierCard.staff_form`: `&"hammer"`,
+## `&"spear"`), `&""` for none or while it plays none.
+func staff_form_id(actor: int) -> StringName:
+	if actor < 0 or actor >= SpellRuntime.ACTORS or not _pose_now(actor) or _pose_spell[actor] == null:
+		return &""
+	return _pose_spell[actor].staff_form
 
 
 ## How many times its cards grew the spell `actor`'s staff animation plays for
 ## (`CompiledSpell.radius_scale`: 1.6 with a bigger card), for a look that draws it bigger as the
-## spell grows (a slam's hammer): 1 while it plays none.
+## spell grows (a slam's hammer, a javelin's spear): 1 while it plays none.
 func staff_grown(actor: int) -> float:
 	if actor < 0 or actor >= SpellRuntime.ACTORS or not _pose_now(actor) or _pose_spell[actor] == null:
 		return 1.0
@@ -600,7 +706,7 @@ static func stand_in_wind(spell: CompiledSpell) -> float:
 ## The animation of a carrier no staff holds (`stand_in_wind`), for its stand-in: `spell`'s keys
 ## `age` seconds in, with `wind` and `strike` seconds of wind-up and strike, aimed along `dir` and
 ## turning `side`, from a staff at rest, into `out` from `at` on (`StandInView.SIZE` numbers:
-## `Look`'s, each as `read_look` writes it, then the hammer, the land and how many times its cards
+## `Look`'s, each as `read_look` writes it, then its form, the land and how many times its cards
 ## grew it). False, and `out` left as it was, when it plays none. Allocation-free.
 func read_stand_in(spell: CompiledSpell, age: float, wind: float, strike: float, dir: Vector2, side: int, out: PackedFloat32Array, at: int) -> bool:
 	# The scratch is taken: an actor's pose is worked out again when asked.
@@ -620,9 +726,68 @@ func read_stand_in(spell: CompiledSpell, age: float, wind: float, strike: float,
 	out[at + Look.TINT_G] = spell.tint.g
 	out[at + Look.TINT_B] = spell.tint.b
 	out[at + Look.TINT_A] = spell.tint.a
-	out[at + StandInView.HAMMER] = _pose_out[HAMMER]
+	out[at + StandInView.FORM] = _pose_out[FORM]
 	out[at + StandInView.LAND] = _pose_out[LAND]
 	out[at + StandInView.GROWN] = spell.radius_scale
+	return true
+
+
+## The aim the animation `actor`'s staff plays now for a cast with `tag` was locked along (the
+## strike it plays of that cast: `Carrier.echo_rank` tells the others), INF when it plays none for
+## it. A cast's spells (a Double's two carriers) share a tag but for its node
+## (`SpellTag.generation_key`).
+func played_aim(actor: int, tag: int) -> Vector2:
+	if not _pose_now(actor) or SpellTag.generation_key(_pose_tag[actor]) != SpellTag.generation_key(tag):
+		return Vector2.INF
+	return _pose_dir[actor]
+
+
+## The tag of the spell `actor`'s staff plays its animation for now (`start`'s; the strike it plays
+## of its cast: `Carrier.echo_rank` tells the others), -1 when it plays none.
+func played_tag(actor: int) -> int:
+	if not _pose_now(actor):
+		return -1
+	return _pose_tag[actor]
+
+
+## How long (seconds) `actor`'s staff has played its animation now (since `start`), INF when it
+## plays none.
+func played_for(actor: int) -> float:
+	if not _pose_now(actor):
+		return INF
+	return _now() - _pose_start[actor]
+
+
+## The animation of an echo of `actor`'s staff (a strike its cards made beside the one its staff
+## plays: `Carrier.echo_rank`) for a strike of `spell`, `age` seconds old, of `wind` and `strike`
+## seconds of wind-up and strike, along `dir`, turning `side`, for its look (`StandInView.fill_echo`):
+## into `out` from `at` on, `read_stand_in`'s numbers. One of the carrier the staff plays plays the
+## staff's own keys at the same moment as the staff, so it strikes with it; one of another carrier (a
+## Javelin + Whip Double's lash) its own carrier's keys at its own age (`read_stand_in`), its own
+## weapon. False, and `out` left as it was, when the staff plays none, or its carrier has none.
+## Allocation-free.
+func read_echo(actor: int, spell: CompiledSpell, age: float, wind: float, strike: float, dir: Vector2, side: int, out: PackedFloat32Array, at: int) -> bool:
+	if not _pose_now(actor) or _pose_spell[actor] == null or spell == null:
+		return false
+	if spell.carrier_card_id != _pose_spell[actor].carrier_card_id:
+		return read_stand_in(spell, age, wind, strike, dir, side, out, at)
+	var tint: Color = _pose_tint[actor]
+	out[at + Look.DIR_X] = dir.x
+	out[at + Look.DIR_Y] = dir.y
+	out[at + Look.TURN] = deg_to_rad(_pose_out[0]) * side
+	out[at + Look.LIFT] = _pose_out[1]
+	out[at + Look.PUSH] = _pose_out[2]
+	out[at + Look.GLOW] = _pose_out[3]
+	out[at + Look.STRETCH] = _pose_out[4]
+	out[at + Look.SHAKE] = _pose_out[5]
+	out[at + Look.MOOD] = float(maxi(_pose_out_mood, 0))
+	out[at + Look.TINT_R] = tint.r
+	out[at + Look.TINT_G] = tint.g
+	out[at + Look.TINT_B] = tint.b
+	out[at + Look.TINT_A] = tint.a
+	out[at + StandInView.FORM] = _pose_out[FORM]
+	out[at + StandInView.LAND] = _pose_out[LAND]
+	out[at + StandInView.GROWN] = _pose_spell[actor].radius_scale
 	return true
 
 

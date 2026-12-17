@@ -1,0 +1,529 @@
+class_name CarrierSaw
+extends Carrier
+## The Saw Disc card's carrier (`&"saw"`; the owner, 2026-12-16: "A spinning disc that rolls along
+## the floor and hugs walls round corners, grinding anything it passes with quick repeated hits until
+## its life runs out").
+##
+## A disc that rolls along the floor from the staff's tip along the aim at its `speed`, `radius`
+## pixels round, for its life (a held one while it is held). It never bounces off a wall: the first
+## wall it meets turns it along the wall (the way of its spin when it meets one head-on), and from
+## then on it keeps that wall on that side, round every corner: into a corner it turns away, past a
+## corner it rolls round it at its own radius (each step it takes the way most toward its wall that is
+## free, `_roll`). A wall it loses (it turned LOST_TURN toward it and touched nothing) lets it go
+## straight on again, when straight on is free. A hole in the floor is a wall to it (it rolls on the floor). Each step every body
+## it touches (`Projectiles.sweep` round it, as wide as it is) is struck, outward from its middle,
+## unless that body was struck by this disc less than HIT_GAP seconds ago (`_grind`): a body it
+## passes takes a hit or two, one it pins or rolls along takes one every HIT_GAP. The body it was cast
+## from is spared until the disc has left it, as a shot spares its caster; after that it hits it as
+## any other (it can roll back round a room into its caster). Its elements pass over the floor
+## along its way (`CarrierKit.pass_floor`: a burning disc lights the oil it rolls through). When its
+## life is out it stops where it is: its `blast` and `on expire` go off there (with no blast its
+## elements spill there), and its card's `end_cue`.
+##
+## How the cards meet it is its tags alone (docs/CARRIERS.md):
+## - **Homing** (`CarrierTraits.STEERABLE`) rolls it at a target: one picked within its homing reach
+##   as it is cast, and again each time it lets go of a wall.
+## - **Chain** and every hit card (`CarrierTraits.HIT`) go with each of its hits.
+## - **Hold** keeps it rolling while it is held (`CarrierTraits.DURATION`); timers, `on hurt`,
+##   `on recast`, `on near` and `on any cast` fire from where it is now (`LC_ROW`, `tip_of`).
+## - Not a `CarrierTraits.PROJECTILE`: it follows walls instead of bouncing (bounce does nothing), and
+##   return, spiral, sticky, linger, ghost, plow and `on wall` (it touches a wall all the time) do
+##   nothing on it; not an `CarrierTraits.OBJECT` (orbit, magnet, growth and zap ride on none of it);
+##   not a `CarrierTraits.GUARD` (it turns no shot).
+##
+## Its rows: the discs rolling, which it keeps itself (`bind` makes them), starts (`shoot`), runs
+## (`step`) and ends (`end_of`, `end_actor`, `switch_off`, `clear`); the looks read them through one
+## typed view a frame (`read_view`, a `SawView`). Nothing of the projectile manager's shot loop runs
+## it, so its native kernel is untouched.
+
+## State as who they point at: other bodies, never entered (core/sim/README.md).
+const REFS: Array[StringName] = [&"_sd_source", &"_sd_struck"]
+
+## Disc rows made at once; more when every one is rolling.
+const ROWS_START: int = 16
+## The most pixels it rolls at once: a longer step is rolled in steps this long, so no corner is cut.
+const STEP: float = 4.0
+## A body it struck is struck again only after this many seconds of touching it: quick repeated
+## small hits (about eight a second), never one a frame. A disc passing through a body touches it
+## for about a fifth of a second (its width and the body's at its speed): two hits.
+const HIT_GAP: float = 0.12
+## How finely it tries ways round a wall, radians (6 degrees): each step it takes the way most toward
+## its wall that is free, the next try this much further from it. Its drift off a straight wall is
+## at most STEP times the sine of this (under half a pixel).
+const TURN_STEP: float = PI / 30.0
+## The most it turns toward its wall in one step is that step over its radius (round a corner at its
+## own radius), never more than this.
+const TURN_MOST: float = PI / 2.0
+## It has lost its wall once it turned this far toward it without touching it (radians): round a
+## corner is a quarter turn, round the end of a thin wall a half; past that the wall is gone.
+const LOST_TURN: float = PI * 1.1
+
+## The discs rolling: ROWS_START rows at first, more when every one is on. Each keeps its spell and
+## tag, the actor whose card it is, who casts it (`Spells._caster`, and its seq: what its hits are
+## cast by), the body it spares until it has left it, where it is and its way, the side its wall is
+## on (+1 or -1: the way it turns to go toward it; 0 rolling free), how far it turned toward its
+## wall without touching it, its spin (+1 or -1), how far it has rolled, its age and its life, its
+## chain and hit for its strikes, whether it touched a wall this step, and the bodies it struck with
+## the age it struck each at.
+var _sd_on: PackedByteArray = PackedByteArray()
+var _sd_born: PackedInt64Array = PackedInt64Array()
+var _sd_next_born: int = 0
+var _sd_spell: Array[CompiledSpell] = []
+var _sd_tag: PackedInt64Array = PackedInt64Array()
+var _sd_actor: PackedInt32Array = PackedInt32Array()
+var _sd_caster: PackedInt32Array = PackedInt32Array()
+var _sd_caster_seq: PackedInt64Array = PackedInt64Array()
+var _sd_source: Array[Node] = []
+var _sd_at: PackedVector2Array = PackedVector2Array()
+var _sd_dir: PackedVector2Array = PackedVector2Array()
+var _sd_side: PackedInt32Array = PackedInt32Array()
+var _sd_free_turn: PackedFloat32Array = PackedFloat32Array()
+var _sd_spin: PackedInt32Array = PackedInt32Array()
+var _sd_rolled: PackedFloat32Array = PackedFloat32Array()
+var _sd_age: PackedFloat32Array = PackedFloat32Array()
+var _sd_life: PackedFloat32Array = PackedFloat32Array()
+var _sd_chain: PackedInt32Array = PackedInt32Array()
+var _sd_prev: PackedInt64Array = PackedInt64Array()
+var _sd_hit: Array[HitProfile] = []
+var _sd_grind: PackedByteArray = PackedByteArray()
+var _sd_struck: Array[Array] = []
+var _sd_struck_age: Array[PackedFloat32Array] = []
+
+
+func id() -> StringName:
+	return &"saw"
+
+
+## What draws its look: Feel, from one typed read of its discs a frame (`read_view`).
+func look_drawer() -> int:
+	return LOOK_NONE
+
+
+## The discs of the runtime `spells` (its bound `saw` carrier, `Spells.carrier`), for what reads its
+## own getters (the tests).
+static func of(spells: SpellRuntime) -> CarrierSaw:
+	return spells.carrier(&"saw") as CarrierSaw
+
+
+func traits() -> int:
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE
+
+
+## Its speed, shots and spread, and its reach: a reach card rolls it longer (`stretch_reach`).
+func numbers() -> int:
+	return CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.REACH
+
+
+## A reach card rolls it farther: its life is longer, at its speed (it has no `ray_length` to reach).
+func stretch_reach(spell: CompiledSpell, mult: float) -> void:
+	spell.lifetime *= mult
+
+
+## After the lobs (7).
+func step_order() -> int:
+	return 8
+
+
+## Its hits feel like a blade's (`HitProfile.kind`).
+func hit_kind() -> StringName:
+	return &"swing"
+
+
+func required_fields() -> Dictionary:
+	return {
+		"speed": "A saw disc needs a `speed` (how fast it rolls) above 0.",
+		"radius": "A saw disc needs a `radius` (how wide it is) above 0.",
+	}
+
+
+## How far it rolls in its life (an AI's sense of it).
+func reach_of(spell: CompiledSpell) -> float:
+	return spell.speed * spell.lifetime
+
+
+## Makes this carrier's rows for `runtime`, which casts it.
+func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
+	super(runtime_kit, staff_poses)
+	_grow(ROWS_START)
+
+
+## One disc of a launch, rolling from `origin` along `heading` (with homing, at a target in reach)
+## for `lifetime` seconds, sparing `source` until it has left it. A fan's discs spin each their own
+## way (shot `n`), so two that meet a wall head-on part along it.
+func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, n: int, _count: int, source: Node, lifetime: float, chain: int, prev: int) -> int:
+	if not origin.is_finite() or not heading.is_finite() or heading.is_zero_approx():
+		return 0
+	var at: int = _sd_on.find(0)
+	if at < 0:
+		at = _sd_on.size()
+		_grow(at * 2)
+	_sd_on[at] = 1
+	_sd_born[at] = _sd_next_born
+	_sd_next_born += 1
+	_sd_spell[at] = spell
+	_sd_tag[at] = tag
+	_sd_actor[at] = actor
+	_sd_caster[at] = kit.caster()
+	_sd_caster_seq[at] = kit.caster_seq()
+	_sd_source[at] = source
+	_sd_at[at] = _floor_near(origin, spell.radius)
+	_sd_dir[at] = heading.normalized()
+	_sd_side[at] = 0
+	_sd_free_turn[at] = 0.0
+	_sd_spin[at] = 1 if n % 2 == 0 else -1
+	_sd_rolled[at] = 0.0
+	_sd_age[at] = 0.0
+	_sd_life[at] = lifetime
+	_sd_chain[at] = chain
+	_sd_prev[at] = prev
+	_sd_hit[at] = spell.echo_hit if kit.is_echo(spell) else null
+	_sd_grind[at] = 0
+	_sd_struck[at].clear()
+	_sd_struck_age[at].clear()
+	_home(at)
+	kit.shot_started(tag)
+	if kit.events != null:
+		kit.set_cue_tag(tag)
+		kit.events.carrier_shown.emit(actor, spell.carrier_card_id, _sd_at[at], _sd_dir[at], spell.radius, spell.tint, spell.look)
+		kit.set_cue_tag(0)
+	kit.live_join(spell, tag, SpellRuntime.LC_ROW, at, _sd_born[at], true, lifetime, _sd_at[at], _sd_dir[at])
+	return 1
+
+
+## Where a disc `radius` round cast at `origin` starts: there, or the nearest floor to it when that
+## is in a wall (a staff's tip against one).
+func _floor_near(origin: Vector2, radius: float) -> Vector2:
+	if kit.projectiles == null or not _blocked(origin, radius):
+		return origin
+	return kit.projectiles.nearest_ground(origin, radius)
+
+
+## True when a disc `radius` round at `at` would be in a wall, a hole or past the room.
+func _blocked(at: Vector2, radius: float) -> bool:
+	return kit.projectiles != null and kit.projectiles.circle_blocked(at, radius, true)
+
+
+## Disc `at` with homing turns its way at a target picked within its homing reach (none in reach:
+## it keeps its way).
+func _home(at: int) -> void:
+	var spell: CompiledSpell = _sd_spell[at]
+	if spell.homing_range <= 0.0:
+		return
+	var goal: Vector2 = kit.pick_target(_sd_actor[at], _sd_at[at], spell.homing_range)
+	if goal.is_finite() and not goal.is_equal_approx(_sd_at[at]):
+		_sd_dir[at] = _sd_at[at].direction_to(goal)
+
+
+## Rolls disc `at` on by `length` pixels (STEP at a time; `_roll`).
+func _roll_by(at: int, length: float) -> void:
+	_sd_grind[at] = 0
+	var left: float = length
+	while left > 0.0:
+		var step: float = minf(left, STEP)
+		_roll(at, step)
+		left -= step
+
+
+## One step of disc `at`, `length` pixels (at most STEP): the way it takes is the one most toward
+## its wall that is free (rolling free: straight on, or, when that is blocked, the nearest way round,
+## its spin's side first, which puts the wall on the other side from then on). Turning toward its
+## wall freely for LOST_TURN lets the wall go.
+func _roll(at: int, length: float) -> void:
+	var spell: CompiledSpell = _sd_spell[at]
+	var radius: float = spell.radius
+	var from: Vector2 = _sd_at[at]
+	var dir: Vector2 = _sd_dir[at]
+	var side: int = _sd_side[at]
+	if side == 0:
+		if not _blocked(from + dir * length, radius):
+			_sd_at[at] = from + dir * length
+			_sd_rolled[at] += length
+			return
+		# A wall ahead: the nearest way round it, its spin's side first; the wall is on the other.
+		var tries: int = ceili(PI / TURN_STEP)
+		for k in range(1, tries + 1):
+			for flip in 2:
+				var way: int = _sd_spin[at] if flip == 0 else -_sd_spin[at]
+				var turned: Vector2 = DMath.rotated(dir, TURN_STEP * float(k) * float(way))
+				if not _blocked(from + turned * length, radius):
+					_sd_side[at] = -way
+					_sd_free_turn[at] = 0.0
+					_sd_grind[at] = 1
+					_go(at, turned, length)
+					return
+		# Shut in on every side: it turns about and waits.
+		_sd_dir[at] = -dir
+		return
+	var most: float = minf(length / maxf(radius, 1.0), TURN_MOST)
+	var turn: float = most
+	var first: bool = true
+	while turn > -PI:
+		var turned: Vector2 = DMath.rotated(dir, turn * float(side))
+		if not _blocked(from + turned * length, radius):
+			if first:
+				# Free all the way toward the wall: it is rounding a corner, or its wall is gone.
+				_sd_free_turn[at] += turn
+				if _sd_free_turn[at] >= LOST_TURN and not _blocked(from + dir * length, radius):
+					# Straight on is free: it lets the wall go (and with homing looks for a target).
+					_sd_side[at] = 0
+					_sd_free_turn[at] = 0.0
+					_go(at, dir, length)
+					_home(at)
+					return
+				if _sd_free_turn[at] >= LOST_TURN:
+					# Straight on is a wall too: it keeps to this one.
+					_sd_free_turn[at] = 0.0
+			else:
+				_sd_free_turn[at] = 0.0
+				_sd_grind[at] = 1
+			_go(at, turned, length)
+			return
+		first = false
+		turn -= TURN_STEP
+	# A dead end narrower than it: it turns about, the wall on its other side.
+	_sd_dir[at] = -dir
+	_sd_side[at] = -side
+	_sd_grind[at] = 1
+
+
+## Disc `at` rolls `length` pixels along `way` (unit), its way from now on.
+func _go(at: int, way: Vector2, length: float) -> void:
+	# Kept a unit way however many turns it takes (no drift in its speed).
+	way = way.normalized()
+	_sd_dir[at] = way
+	_sd_at[at] += way * length
+	_sd_rolled[at] += length
+
+
+## Disc `at` strikes every body it touches now that it has not struck in the last HIT_GAP seconds,
+## outward from its middle; the body it was cast from not until it has left it.
+func _grind(at: int) -> void:
+	if kit.projectiles == null:
+		return
+	var spell: CompiledSpell = _sd_spell[at]
+	var age: float = _sd_age[at]
+	var struck: Array = _sd_struck[at]
+	var ages: PackedFloat32Array = _sd_struck_age[at]
+	# Those struck long enough ago may be struck again.
+	var kept: int = 0
+	# The two lists are one pair; never read past the shorter.
+	for i in mini(struck.size(), ages.size()):
+		if age - ages[i] < HIT_GAP and is_instance_valid(struck[i]):
+			struck[kept] = struck[i]
+			ages[kept] = ages[i]
+			kept += 1
+	struck.resize(kept)
+	ages.resize(kept)
+	var centre: Vector2 = _sd_at[at]
+	var source: Node = _sd_source[at]
+	if source != null and (not is_instance_valid(source) or _has_left(at, source)):
+		source = null
+		_sd_source[at] = null
+	var found: int = kit.projectiles.sweep(_sd_actor[at], centre, _sd_dir[at], 1, -PI, PI, spell.radius, SpellRuntime.HITS, source, true)
+	if found > 0:
+		var tag: int = _sd_tag[at]
+		# Its hits go its way (their `on hit` payloads too), not outward from its middle: once it has
+		# passed a body, outward would be back toward its caster.
+		var took: HitProfile = kit.strike(spell, tag, _sd_actor[at], found, struck, centre, _sd_chain[at], _sd_prev[at], _sd_hit[at], _sd_dir[at])
+		# What its hits set off may have ended it (a revoked build) or taken its row.
+		if _sd_on[at] == 0 or _sd_spell[at] != spell or _sd_tag[at] != tag:
+			return
+		_sd_hit[at] = took
+		for i in struck.size() - ages.size():
+			ages.append(age)
+	_sd_struck_age[at] = ages
+
+
+## True once disc `at` no longer touches `body` (the body it was cast from).
+func _has_left(at: int, body: Node) -> bool:
+	var to: Vector2 = kit.projectiles.target_centre(body) - _sd_at[at]
+	var near: float = HitShape.gap(-to, kit.projectiles.target_half(body)) - kit.projectiles.target_round(body)
+	return near > _sd_spell[at].radius
+
+
+## Runs disc `at` on by `delta`: it rolls, its elements pass over the floor it rolled, it grinds
+## what it touches, and it stops once its life is out.
+func _saw_step(at: int, delta: float) -> void:
+	var spell: CompiledSpell = _sd_spell[at]
+	var from: Vector2 = _sd_at[at]
+	_sd_age[at] += delta
+	_roll_by(at, spell.speed * delta)
+	kit.pass_floor(spell, _sd_tag[at], _sd_actor[at], from, _sd_at[at])
+	if _sd_on[at] == 0 or _sd_spell[at] != spell:
+		return
+	_grind(at)
+	if _sd_on[at] != 0 and _sd_spell[at] == spell and _sd_age[at] >= _sd_life[at]:
+		_end(at, true)
+
+
+## Disc `at` is over. With `finished` (its life ran out), its card's `end_cue` shows there and its
+## `blast` and `on expire` payload happen where it stopped, along its way (with no blast, its
+## elements spill there: `CarrierKit.land`); one ended early ends quietly. The row is off before
+## either, so what they set off may roll a disc in it.
+func _end(at: int, finished: bool) -> void:
+	if _sd_on[at] == 0:
+		return
+	_sd_on[at] = 0
+	var spell: CompiledSpell = _sd_spell[at]
+	var tag: int = _sd_tag[at]
+	var actor: int = _sd_actor[at]
+	var spot: Vector2 = _sd_at[at]
+	var way: Vector2 = _sd_dir[at]
+	_sd_spell[at] = null
+	_sd_hit[at] = null
+	_sd_source[at] = null
+	_sd_struck[at].clear()
+	_sd_struck_age[at].clear()
+	if finished and spell != null:
+		if kit.events != null:
+			kit.set_cue_tag(tag)
+			kit.events.carrier_ended.emit(actor, spell.carrier_card_id, spot, way, spell.radius, spell.tint, spell.look)
+			kit.set_cue_tag(0)
+		kit.land(spell, tag, actor, spot)
+		if spell.fires_on(TriggerBase.Event.EXPIRE):
+			kit.fire_payloads(spell, TriggerBase.Event.EXPIRE, tag, actor, spot, way, null)
+	kit.shot_ended(tag)
+
+
+## Makes room for `size` disc rows (the new ones off, each with its own struck lists).
+func _grow(size: int) -> void:
+	var was: int = _sd_struck.size()
+	_sd_on.resize(size)
+	_sd_born.resize(size)
+	_sd_spell.resize(size)
+	_sd_tag.resize(size)
+	_sd_actor.resize(size)
+	_sd_caster.resize(size)
+	_sd_caster_seq.resize(size)
+	_sd_source.resize(size)
+	_sd_at.resize(size)
+	_sd_dir.resize(size)
+	_sd_side.resize(size)
+	_sd_free_turn.resize(size)
+	_sd_spin.resize(size)
+	_sd_rolled.resize(size)
+	_sd_age.resize(size)
+	_sd_life.resize(size)
+	_sd_chain.resize(size)
+	_sd_prev.resize(size)
+	_sd_hit.resize(size)
+	_sd_grind.resize(size)
+	for n in range(was, size):
+		_sd_struck.append([])
+		_sd_struck_age.append(PackedFloat32Array())
+
+
+## Where disc `at` is while it is the disc born `born`: where its timer and `on hurt` payloads leave
+## from; INF once it has ended.
+func tip_of(at: int, born: int) -> Vector2:
+	return _sd_at[at] if at >= 0 and at < _sd_on.size() and _sd_on[at] != 0 and _sd_born[at] == born else Vector2.INF
+
+
+## Runs every disc on by `delta` (one rolled meanwhile, by a payload, waits for the next). Its hits
+## are cast by what cast it (a pull on its hit moves that); a shot that cast it and has ended leaves a
+## point.
+func step(delta: float) -> void:
+	var first_new: int = _sd_next_born
+	for at in _sd_on.size():
+		if _sd_on[at] != 0 and _sd_born[at] < first_new:
+			if _sd_caster[at] >= 0 and kit.live_caster_shot(_sd_caster[at], _sd_caster_seq[at]) < 0:
+				_sd_caster[at] = SpellRuntime.CASTER_POINT
+			kit.cast_as(_sd_caster[at], _sd_caster_seq[at])
+			_saw_step(at, delta)
+			kit.cast_done()
+
+
+## Ends the discs of `tag` quietly (a revoked build).
+func end_of(tag: int) -> void:
+	for at in _sd_on.size():
+		if _sd_on[at] != 0 and _sd_tag[at] == tag:
+			_end(at, false)
+
+
+## A held disc let go: it stops where it is, as when its life runs out.
+func switch_off(tag: int) -> void:
+	for at in _sd_on.size():
+		if _sd_on[at] != 0 and _sd_tag[at] == tag:
+			_end(at, true)
+
+
+## The discs of `actor` end quietly (its caster closed).
+func end_actor(actor: int) -> void:
+	for at in _sd_on.size():
+		if _sd_on[at] != 0 and _sd_actor[at] == actor:
+			_end(at, false)
+
+
+## Every disc gone at once, quietly (`Spells.clear`).
+func clear() -> void:
+	_sd_on.fill(0)
+	_sd_spell.fill(null)
+	_sd_hit.fill(null)
+	_sd_source.fill(null)
+	for at in _sd_struck.size():
+		_sd_struck[at].clear()
+		_sd_struck_age[at].clear()
+
+
+## What a viewer may know of the discs rolling now, into `view` (Feel's look: one typed read a
+## frame): each disc's id, where it is, its way, the side its wall is on and whether it grinds it
+## now, how far it has rolled and its spin, how far through its life it is, its caster, tag, look,
+## core colour and size. Allocates nothing once `view` has held as many.
+func read_view(view: SawView) -> void:
+	view.discs = 0
+	for at in _sd_on.size():
+		if _sd_on[at] == 0 or _sd_spell[at] == null:
+			continue
+		var r: int = view.discs
+		view.hold(r + 1)
+		var life: float = _sd_life[at]
+		view.id[r] = _sd_born[at]
+		view.at[r] = _sd_at[at]
+		view.dir[r] = _sd_dir[at]
+		view.side[r] = _sd_side[at]
+		view.grind[r] = _sd_grind[at]
+		view.turned[r] = _sd_rolled[at] / maxf(_sd_spell[at].radius, 1.0) * float(_sd_spin[at])
+		view.share[r] = clampf(_sd_age[at] / life, 0.0, 1.0) if life > 0.0 else 1.0
+		view.caster[r] = _sd_actor[at]
+		view.tag[r] = _sd_tag[at]
+		view.look[r] = _sd_spell[at].look
+		view.core[r] = _sd_spell[at].tint
+		view.radius[r] = _sd_spell[at].radius
+		view.discs = r + 1
+
+
+## Discs rolling over every caster, how many rows there are, and row `at`'s state, for the tests.
+func disc_count() -> int:
+	return _sd_on.count(1)
+
+
+func disc_rows() -> int:
+	return _sd_on.size()
+
+
+func disc_actor(at: int) -> int:
+	return _sd_actor[at]
+
+
+func disc_tag(at: int) -> int:
+	return _sd_tag[at]
+
+
+func disc_on(at: int) -> bool:
+	return at >= 0 and at < _sd_on.size() and _sd_on[at] != 0
+
+
+func disc_at(at: int) -> Vector2:
+	return _sd_at[at]
+
+
+func disc_dir(at: int) -> Vector2:
+	return _sd_dir[at]
+
+
+func disc_side(at: int) -> int:
+	return _sd_side[at]
+
+
+func disc_grinds(at: int) -> bool:
+	return _sd_grind[at] != 0

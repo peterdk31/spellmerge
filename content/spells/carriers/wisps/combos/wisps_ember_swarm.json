@@ -1,0 +1,10 @@
+{
+	"id": "wisps_ember_swarm",
+	"name": "Ember swarm",
+	"does": "Fire wisps drift into two imps and each sting sets them alight: both burn.",
+	"needs": "fire",
+	"casts": [{"staff": 0, "cards": ["fire", "wisps"]}],
+	"imps": [[80, -20], [80, 20]],
+	"seconds": 2.6,
+	"checks": [{"kind": "damaged", "imps": [0, 1]}, {"kind": "status", "imps": [0, 1], "status": "burn"}]
+}

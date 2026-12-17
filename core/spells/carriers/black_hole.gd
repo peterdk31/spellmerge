@@ -61,6 +61,9 @@ extends Carrier
 ##   freeze together, its end cue the burst.
 ## - **H7, at most `SpellLimits.WELLS_MOST` wells.** A hole cast past them collapses the oldest open
 ##   one early (its shot's life runs out at the next step, its well closed now).
+##   The holes a trigger fires are paced so (the owner, 2026-12-17: "Spread over ticks"): each counts
+##   as its budget's fire pacing over WELLS_MOST shots (`fire_weight`), so a cascade
+##   (an on-hit Penta of holes in a crowd) opens about WELLS_MOST a step, the rest a step or two later.
 ## - **H8, it swallows breakable props, and keeps a tally** (the owner, 2026-12-03: "it should
 ##   "swallow" props on it's way"). Every step it lives but its freeze it sends `Events.well_engulfed`:
 ##   every breakable prop (`PropBase.swallowable`: not invincible, no role) standing hittable with its
@@ -142,6 +145,8 @@ const ENDING_SUCK: int = 1
 const ENDING_FROZEN: int = 2
 ## How far round a merging hole spirals as it falls into the bigger one (radians, H10).
 const MERGE_SPIN: float = 4.7
+## Not state: the scratch of the passes over pairs of holes (`_read_rows`), read again each step.
+const DERIVED: Array[StringName] = [&"_row_live", &"_row_at", &"_row_core", &"_row_ending", &"_row_spelled", &"_row_born", &"_row_straight"]
 
 var _bh_slot: PackedInt32Array = PackedInt32Array()
 var _bh_seq: PackedInt64Array = PackedInt64Array()
@@ -183,6 +188,18 @@ var _bh_flew: PackedByteArray = PackedByteArray()
 ## The manager's step whose eaten shots were swallowed last (`step_count`), so each step's list is
 ## taken once, before a cast closes a well whose row a new hole would take (`_make_room`).
 var _bh_ate: int = -1
+## Scratch of a step's passes over pairs of holes (`_read_rows`; not state, DERIVED): each row's shot as
+## it is when the pairs are walked, read once a row so a pair costs no calls: whether it is still the
+## hole's (`_live`), where it is, its core, where it is in its ending (`hole_ending`), whether its spell
+## is known (`kit.spell_of`), whether it is being born (`_being_born`, by its spell; one of no spell is not) and whether its shot flies
+## straight (`motion_of`).
+var _row_live: PackedByteArray = PackedByteArray()
+var _row_at: PackedVector2Array = PackedVector2Array()
+var _row_core: PackedFloat64Array = PackedFloat64Array()
+var _row_ending: PackedInt32Array = PackedInt32Array()
+var _row_spelled: PackedByteArray = PackedByteArray()
+var _row_born: PackedByteArray = PackedByteArray()
+var _row_straight: PackedByteArray = PackedByteArray()
 ## How many launches of holes are under way (`launch`; 0 between steps).
 var _launching: int = 0
 
@@ -205,6 +222,15 @@ func traits() -> int:
 ## SPEED: how fast it drifts. Not REACH (it opens at its origin), not PIERCE (its hits never spend it).
 func numbers() -> int:
 	return CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+
+
+## A hole fired by a trigger counts as the pacing's budget `per_step` over SpellLimits.WELLS_MOST shots
+## (H7; the owner, 2026-12-17: "Spread over ticks"), so one budget's triggers open about WELLS_MOST
+## holes a step at any tick rate or budget: past the wells each one bursts the oldest at once, and a
+## burst strikes every body in its reach, so an on-hit Penta of holes in a crowd opened dozens in one
+## step and as many burst in the next. Paced, nothing is dropped: the rest wait a step or two.
+func fire_weight(per_step: int) -> int:
+	return maxi(per_step / SpellLimits.WELLS_MOST, 1)
 
 
 func payload_outward() -> bool:
@@ -397,6 +423,7 @@ func copy_through_gate(slot: int, spell: CompiledSpell, tag: int, actor: int, at
 func step(delta: float) -> void:
 	_eat()
 	_take_feeds()
+	_read_rows()
 	_merge_holes()
 	_attract(delta)
 	var i: int = 0
@@ -684,35 +711,68 @@ func _hold_still(i: int, slot: int) -> void:
 	kit.projectiles.set_still(slot)
 
 
-## True while row `i`'s hole flies on its own (H11): born, live, not merging, and its shot flying
-## (not halted at a wall, frozen or circling).
-func _flying(i: int) -> bool:
-	return _bh_flew[i] != 0 and _bh_into[i] < 0 and _live(i) and kit.projectiles.motion_of(_bh_slot[i]) == SpellRuntime.ProjectilesScript.MOTION_STRAIGHT
-
-
 ## Every pair of live holes pulls on each other for `delta` (H11, the owner, 2026-12-04: "Plain
 ## gravity"), each pair once, in the order they were cast, from where they are after the manager's
 ## last step, by one rule: each toward the other by the other's size and pull now (`gravity_pull`), at
 ## most HOLE_PULL_MOST, so the middle of the two flies on as their flights do. Only a flying hole takes
-## its share (`_flying`).
+## its share (`_flies`). The rows as `_read_rows` read them, so it runs after it.
 func _attract(delta: float) -> void:
-	var manager := kit.projectiles
 	var count: int = _bh_slot.size()
 	for i in count:
-		if _bh_into[i] >= 0 or not _live(i):
+		if _bh_into[i] >= 0 or _row_live[i] == 0:
 			continue
-		var flies_i: bool = _flying(i)
+		var flies_i: bool = _flies(i)
+		var at_i: Vector2 = _row_at[i]
 		for j in range(i + 1, count):
-			if _bh_into[j] >= 0 or not _live(j):
+			if _bh_into[j] >= 0 or _row_live[j] == 0:
 				continue
-			var flies_j: bool = _flying(j)
+			var flies_j: bool = _flies(j)
 			if not flies_i and not flies_j:
 				continue
-			var apart: Vector2 = manager.get_position_of(_bh_slot[j]) - manager.get_position_of(_bh_slot[i])
-			if flies_i and kit.spell_of(_bh_tag[j]) != null:
-				_bh_pull[i] += gravity_pull(apart, maxf(_bh_grown[j], 0.0) * pull_share(hole_ending(j))).limit_length(SpellLimits.HOLE_PULL_MOST) * delta
-			if flies_j and kit.spell_of(_bh_tag[i]) != null:
-				_bh_pull[j] += gravity_pull(-apart, maxf(_bh_grown[i], 0.0) * pull_share(hole_ending(i))).limit_length(SpellLimits.HOLE_PULL_MOST) * delta
+			var apart: Vector2 = _row_at[j] - at_i
+			if flies_i and _row_spelled[j] != 0:
+				_bh_pull[i] += gravity_pull(apart, maxf(_bh_grown[j], 0.0) * pull_share(_row_ending[j])).limit_length(SpellLimits.HOLE_PULL_MOST) * delta
+			if flies_j and _row_spelled[i] != 0:
+				_bh_pull[j] += gravity_pull(-apart, maxf(_bh_grown[i], 0.0) * pull_share(_row_ending[i])).limit_length(SpellLimits.HOLE_PULL_MOST) * delta
+
+
+## True while row `i`'s hole flies on its own (H11), as the step's pair passes read it (`_read_rows`):
+## born, live, not merging, and its shot flying (not halted at a wall, frozen or circling).
+func _flies(i: int) -> bool:
+	return _bh_flew[i] != 0 and _bh_into[i] < 0 and _row_live[i] != 0 and _row_straight[i] != 0
+
+
+## Each row's shot as the step's passes over pairs read it (`_merge_holes`, `_attract`): read once a
+## row here, after the last step's meals, so a pair is plain arithmetic (the holes' count squared, each
+## step: the pairs must be cheap). What a merge changes (the smaller's flight, `_bh_into`) is read from
+## the rows themselves; nothing else the passes read changes before the rows step.
+func _read_rows() -> void:
+	var manager := kit.projectiles
+	var count: int = _bh_slot.size()
+	_row_live.resize(count)
+	_row_at.resize(count)
+	_row_core.resize(count)
+	_row_ending.resize(count)
+	_row_spelled.resize(count)
+	_row_born.resize(count)
+	_row_straight.resize(count)
+	for i in count:
+		var slot: int = _bh_slot[i]
+		var live: bool = _live(i)
+		_row_live[i] = 1 if live else 0
+		var spell: CompiledSpell = kit.spell_of(_bh_tag[i])
+		_row_spelled[i] = 1 if spell != null else 0
+		_row_born[i] = 1 if spell != null and _being_born(i, spell) else 0
+		if not live:
+			_row_at[i] = Vector2.ZERO
+			_row_core[i] = 0.0
+			_row_ending[i] = ENDING_OPEN
+			_row_straight[i] = 0
+			continue
+		_row_at[i] = manager.get_position_of(slot)
+		_row_core[i] = manager.get_radius_of(slot)
+		_row_ending[i] = hole_ending(i)
+		_row_straight[i] = 1 if manager.motion_of(slot) == SpellRuntime.ProjectilesScript.MOTION_STRAIGHT else 0
 
 
 ## Row `row`'s new hole (of `spell`) and the holes cast with it along one aim (`_born_with`: a +2's, a
@@ -726,8 +786,9 @@ func _attract(delta: float) -> void:
 func _gather(row: int, spell: CompiledSpell) -> void:
 	var size: int = 0
 	var aim: Vector2 = Vector2.ZERO
+	var first: int = _first_cast_with(row)
 	for i in _bh_slot.size():
-		if _born_with(i, row):
+		if _born_with(i, row, first):
 			size += 1
 			aim += _bh_way[i]
 	var places: int = size
@@ -741,7 +802,7 @@ func _gather(row: int, spell: CompiledSpell) -> void:
 	var left: Vector2 = Vector2(aim.y, -aim.x)
 	var k: int = 0
 	for i in _bh_slot.size():
-		if not _born_with(i, row):
+		if not _born_with(i, row, first):
 			continue
 		var out: Vector2 = DMath.rotated(left, TAU * k / places)
 		var slot: int = _bh_slot[i]
@@ -763,17 +824,20 @@ func _cast_with(i: int, row: int) -> bool:
 	return _bh_cast[i] >= 0 and _bh_cast[i] == _bh_cast[row] and _bh_actor[i] == _bh_actor[row] and _bh_flew[i] == 0 and _bh_into[i] < 0 and _live(i)
 
 
-## True when row `i`'s hole was cast with row `row`'s (`_cast_with`) along one aim (H11): both aimed
-## within HOLE_BIRTH_AIM (a cosine) of the first hole cast with them, so a pack is the same whichever
-## hole asks. A Penta's ring, aimed all round, is no pack.
-func _born_with(i: int, row: int) -> bool:
-	if not _cast_with(i, row):
-		return false
-	var first: int = row
+## The first row cast with row `row` (`_cast_with`), or `row` itself when none was before it.
+func _first_cast_with(row: int) -> int:
 	for k in row:
 		if _cast_with(k, row):
-			first = k
-			break
+			return k
+	return row
+
+
+## True when row `i`'s hole was cast with row `row`'s (`_cast_with`) along one aim (H11): both aimed
+## within HOLE_BIRTH_AIM (a cosine) of `first`, the first hole cast with them (`_first_cast_with`), so a
+## pack is the same whichever hole asks. A Penta's ring, aimed all round, is no pack.
+func _born_with(i: int, row: int, first: int) -> bool:
+	if not _cast_with(i, row):
+		return false
 	return _bh_way[i].dot(_bh_way[first]) >= SpellLimits.HOLE_BIRTH_AIM and _bh_way[row].dot(_bh_way[first]) >= SpellLimits.HOLE_BIRTH_AIM
 
 
@@ -819,25 +883,27 @@ static func gravity_pull(apart: Vector2, mass: float) -> Vector2:
 ## merging already takes no part; in the order they were cast.
 func _merge_holes() -> void:
 	_part_kin()
-	var manager := kit.projectiles
 	var count: int = _bh_slot.size()
 	for i in count:
+		if _row_live[i] == 0 or _row_born[i] != 0:
+			continue
 		for j in range(i + 1, count):
-			if _bh_into[i] >= 0 or _bh_into[j] >= 0 or not _live(i) or not _live(j) or _kin(i, j):
-				continue
-			if _being_born_row(i) or _being_born_row(j):
+			# Row i may have begun to fall into another at an earlier j.
+			if _bh_into[i] >= 0:
+				break
+			if _bh_into[j] >= 0 or _row_live[j] == 0 or _row_born[j] != 0 or _kin(i, j):
 				continue
 			var big: int = i
 			var small: int = j
-			if manager.get_radius_of(_bh_slot[j]) > manager.get_radius_of(_bh_slot[i]):
+			if _row_core[j] > _row_core[i]:
 				big = j
 				small = i
 			# A frozen hole swallows none; one in its last suck or freeze is not swallowed (a dying one
 			# bursts as its own).
-			if hole_ending(big) == ENDING_FROZEN or hole_ending(small) != ENDING_OPEN:
+			if _row_ending[big] == ENDING_FROZEN or _row_ending[small] != ENDING_OPEN:
 				continue
-			var core: float = manager.get_radius_of(_bh_slot[big])
-			if manager.get_position_of(_bh_slot[small]).distance_squared_to(manager.get_position_of(_bh_slot[big])) <= core * core:
+			var core: float = _row_core[big]
+			if _row_at[small].distance_squared_to(_row_at[big]) <= core * core:
 				_begin_merge(small, big)
 
 
@@ -851,23 +917,16 @@ func _kin(i: int, j: int) -> bool:
 ## the bigger one's core: where they would not merge), or whose kin is gone, is kin no more (H10): from
 ## now on they merge as any two holes.
 func _part_kin() -> void:
-	var manager := kit.projectiles
 	for i in _bh_slot.size():
 		if _bh_kin[i] < 0:
 			continue
 		var source: int = _bh_seq.find(_bh_kin[i])
-		if source < 0 or not _live(source) or not _live(i):
+		if source < 0 or _row_live[source] == 0 or _row_live[i] == 0:
 			_bh_kin[i] = -1
 			continue
-		var core: float = maxf(manager.get_radius_of(_bh_slot[i]), manager.get_radius_of(_bh_slot[source]))
-		if manager.get_position_of(_bh_slot[i]).distance_squared_to(manager.get_position_of(_bh_slot[source])) > core * core:
+		var core: float = maxf(_row_core[i], _row_core[source])
+		if _row_at[i].distance_squared_to(_row_at[source]) > core * core:
 			_bh_kin[i] = -1
-
-
-## True while row `i`'s hole is being born (`_being_born`, by its spell; a hole of no spell is not).
-func _being_born_row(i: int) -> bool:
-	var spell: CompiledSpell = kit.spell_of(_bh_tag[i])
-	return spell != null and _being_born(i, spell)
 
 
 ## True while row `i`'s shot is still its hole's.

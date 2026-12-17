@@ -34,6 +34,19 @@ extends "res://tests/support/screenshot.gd"
 ## `--sturdy` heals the standing wizards every half second: a playtest looks for rough edges on the way
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
 ##
+## **The long bench** (meta progression MP15; docs/milestones/meta-progression.md, "Balance: a first
+## sketch"): `--runs=N` plays N runs one after another from a new save (a slot of its own,
+## BENCH_PREFIX), the game going back to the hub after each as it does for players. In each hub before
+## the errands the party spends the save's Runedust by a written strategy (bench/bots/bot_spend.gd, its
+## data bench/bots/bot_spend.tres: islets raised, then blueprints, tome ranks, Armory ranks, boons and
+## perks, cheapest first), P1 sending each act as the place menu does. Each run says its `BENCH run`
+## line (tests/bots/meta_bench.gd: Runedust taken, blueprints found, folk rescued, deeds done, what the
+## hub bought before it, its outcome and time) and the end how much of everything is owned
+## (`BENCH owned`) and the pace measured (`BENCH pace`). `--minutes=M` (25 unless told) starts no run
+## after M minutes of wall time (the lines say how many were played); `--farm` has the bots take the
+## pile of Runedust first at a Rune Hollow's shrine (a farming party, answer 32), where they otherwise
+## take an offer's first choice. Run it under the shared bench lock (tests/bots/README.md).
+##
 ## `--fail-on-errors` exits with 1 when an error was logged (`PLAYTEST error` lines) or a font drew a
 ## glyph in play that was not warmed (`PLAYTEST glyphs drawn in play`, core/base/glyph_warmup.gd: a
 ## glyph drawn in play writes the font's atlas as a separate render thread reads it), so a run, even
@@ -44,6 +57,10 @@ const BotScript := preload("res://bench/bots/bot.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const SpendScript := preload("res://bench/bots/bot_spend.gd")
+const MetaBenchScript := preload("res://tests/bots/meta_bench.gd")
+## The bench's spending strategy (`--runs`; bench/bots/bot_spend.gd says it).
+const SPEND: Resource = preload("res://bench/bots/bot_spend.tres")
 
 const STUCK_TICKS: int = 600
 const STUCK_MOVE: float = 24.0
@@ -51,6 +68,19 @@ const LONG_FIGHT: float = 90.0
 const DEFAULT_LIMIT: float = 1500.0
 ## Game seconds the bots are given in the hub to start the run.
 const HUB_LIMIT: float = 60.0
+## The bench's save slot (`--runs`): a slot of its own, never a player's.
+const BENCH_PREFIX: String = "user://bench_meta_slot_"
+const BENCH_SLOT: int = 0
+## The seat whose place commands spend at the hub (any seat may: answer 10), the acts one hub's
+## spending makes at most, and the frames an act is waited for.
+const SPEND_SEAT: int = 0
+const SPEND_MOST: int = 200
+const SPEND_WAIT: int = 120
+## Game seconds a run's end is given to bring the party back to the hub before the hub is asked again
+## (and as many again before the bench stops).
+const RETURN_LIMIT: float = 60.0
+## The bench's default wall-clock budget, minutes (`--minutes`): no run starts after it.
+const BENCH_MINUTES: float = 25.0
 
 var _players: int = 4
 var _seed: int = 11
@@ -112,6 +142,18 @@ var _heals: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## `--fail-on-errors`: the run fails (exit 1) when the engine logged an error on the way (the render
 ## thread's check, 2026-11-22: a whole biome played on a separate render thread logs none).
 var _fail_on_errors: bool = false
+## The long bench (`--runs=N`, meta progression MP15): N runs from a new save, spending between them.
+var _bench: bool = false
+var _runs: int = 1
+var _minutes: float = BENCH_MINUTES
+var _farm: bool = false
+var _slots: SaveSlots = null
+var _spend: SpendScript = null
+var _tally: MetaBenchScript = null
+## The last act the bench's spending sent, as it came back (`place_act_done`: place, row, why).
+var _act_back: Dictionary = {}
+## When the run's bosses fell, as the run's line says them ("412 s").
+var _boss_times: Array[String] = []
 
 
 func _init() -> void:
@@ -149,6 +191,13 @@ func take() -> void:
 				_picks.append(StringName(id))
 		elif arg == "--split=equal":
 			_split = SplitScreenSetting.EQUAL
+		elif arg.begins_with("--runs="):
+			_bench = true
+			_runs = maxi(arg.trim_prefix("--runs=").to_int(), 1)
+		elif arg.begins_with("--minutes="):
+			_minutes = arg.trim_prefix("--minutes=").to_float()
+		elif arg == "--farm":
+			_farm = true
 	_flow = root.get_node("Flow")
 	_events = EventBus.of(root)
 	var input: Node = root.get_node("PlayerInput")
@@ -160,11 +209,13 @@ func take() -> void:
 	for index in _players:
 		var bot := BotScript.new()
 		bot.direct = _direct
+		bot.dust_first = _farm
 		if not bot.join(index, BotScript.Mode.FIGHTER, input, _flow):
 			fail("bot %d could not join" % (index + 1))
 			return
-		# The hub's errand: a drawn build for the whole team (none with `--plain` or `--build`); P1 starts.
-		bot.plan_hub(0 if _plain or _build else _players, index == 0, _picks[index] if index < _picks.size() else &"")
+		if not _bench:
+			# The hub's errand, planned before the hub starts (the bench plans it after its spending).
+			_plan_errand(bot)
 		_bots.append(bot)
 		_last_at.append(Vector2.INF)
 		_last_tick.append(0)
@@ -180,14 +231,179 @@ func take() -> void:
 	_events.connect("boss_intro_opened", func(_a: int, _n: String, _l: String, _i: Resource, page: int, _f: bool) -> void: _intro_page = page; _intro_wait = 150; _queue_shot("boss_intro"))
 	_events.connect("boss_intro_paged", func(page: int) -> void: _intro_page = page; _intro_wait = 90)
 	_events.connect("boss_intro_closed", func(_a: int) -> void: _intro_page = -1)
-	if not _plain and not _build:
+	if not _plain and not _build and not _bench:
 		_bag_had = BuildsScript.stock(_flow)
+	if _bench and not _new_save():
+		return
 	var frames: Node = root.get_node("Frames")
 	frames.call("record", &"hub_requested", 0, _seed)
-	var tick: Node = root.get_node("Tick")
 	print("PLAYTEST start in the hub: %d players, replay seed %d, split %d" % [_players, _seed, _split])
+	var started_ms: int = Time.get_ticks_msec()
+	var played: int = 0
+	for index in _runs:
+		if index > 0 and float(Time.get_ticks_msec() - started_ms) / 60000.0 >= _minutes:
+			print("BENCH stopped after %d runs: past %.0f minutes of wall time" % [played, _minutes])
+			break
+		_begin_run()
+		if _bench:
+			await _spend_at_hub()
+			for bot in _bots:
+				_plan_errand(bot)
+		await _play_hub()
+		await _play_run()
+		played += 1
+		_say_result()
+		if not _bench:
+			continue
+		var seconds: float = float(_ticks - _run_tick) / 60.0 if _run_started else 0.0
+		# Back in the hub, the run's line is told (`meta_told`: at its end, or for a run left, at the
+		# hub's start) and the hub's meta is the one after it.
+		var back: bool = await _back_in_hub(frames, index + 1)
+		print(_tally.run_line(index + 1, _outcome(), seconds, _cleared, _fights, _boss_times))
+		if not back:
+			print("BENCH stopped after %d runs: the hub did not stand again" % played)
+			break
+	if _bench:
+		var registry: Node = root.get_node("Registry")
+		for line: String in _tally.owned_lines(registry):
+			print(line)
+		for line: String in _tally.pace_lines(registry, float(Time.get_ticks_msec() - started_ms) / 1000.0):
+			print(line)
+	_say_totals()
+	OS.remove_logger(_log)
+	for bot in _bots:
+		bot.leave()
+	if not _plain and not _build and not _bench:
+		_flow.set(&"play_bag", _bag_had)
+	if _bench:
+		_slots.delete(BENCH_SLOT)
+	var unwarmed: PackedStringArray = GlyphWarmup.drawn_since_warm()
+	for line: String in unwarmed:
+		print("PLAYTEST glyphs drawn in play: " + line)
+	var errors: int = _log.call("get_lines").size()
+	if _fail_on_errors and errors + unwarmed.size() > 0:
+		fail("%d engine errors logged (PLAYTEST error lines), %d font sizes drew glyphs in play (PLAYTEST glyphs lines: list them in GlyphWarmup)" % [errors, unwarmed.size()])
+
+
+## A bot's hub errand (bench/bots/bot_hub.gd): a drawn build for the whole team (none with `--plain`
+## or `--build`, nor in the bench: it plays the Armory's builds, with the rank cards it bought, as a
+## player can), its Armory pick, P1 starts; a fighter again (the bench holds it an idler in the hub
+## while it spends).
+func _plan_errand(bot: BotScript) -> void:
+	bot.mode = BotScript.Mode.FIGHTER
+	bot.plan_hub(0 if _plain or _build or _bench else _players, bot.player == 0, _picks[bot.player] if bot.player < _picks.size() else &"")
+
+
+## The bench's new save (`--runs`): a slot of its own made anew (BENCH_PREFIX, never a player's),
+## chosen for the save keeper (the one writer) and Run (which reads it at each hub's start), as the
+## save picker chooses one; its meta heard (`meta_bench.gd`). False (failed) without them.
+func _new_save() -> bool:
+	if not need(["Hud", "Run", "Registry"]):
+		return false
+	var keeper: Node = root.get_node("Hud").get("_save_keeper") as Node
+	if keeper == null:
+		fail("the HUD has no save keeper")
+		return false
+	_slots = SaveSlots.new(BENCH_PREFIX)
+	_slots.delete(BENCH_SLOT)
+	_slots.create(BENCH_SLOT)
+	keeper.set("slots", _slots)
+	root.get_node("Run").set("slots", _slots)
+	_spend = SPEND
+	_tally = MetaBenchScript.new()
+	_tally.hear(_events)
+	_events.connect("place_act_done", func(seat: int, place: StringName, row: StringName, why: String) -> void:
+		if seat == SPEND_SEAT:
+			_act_back = {"place": place, "row": row, "why": why})
+	_events.connect("dust_taken", func(seat: int, amount: int) -> void: _say("P%d took %d Runedust" % [seat + 1, amount]))
+	_events.connect("blueprint_kept", func(seat: int, id: StringName) -> void: _say("P%d kept the blueprint of %s" % [seat + 1, id]))
+	_events.connect("folk_rescued", func(seat: int, id: StringName) -> void: _say("P%d rescued %s" % [seat + 1, id]))
+	_events.connect("deed_done", func(id: StringName) -> void: _say("deed done: %s" % id))
+	_events.emit_signal("save_slot_chosen", BENCH_SLOT)
+	print("BENCH a new save, %d runs at most in %.0f minutes, %d players%s; spending at %s" % [_runs, _minutes, _players, ", farming (the pile first at a shrine)" if _farm else "", ", ".join(_spend.order)])
+	return true
+
+
+## A run's counts start again (the bench plays several in one go).
+func _begin_run() -> void:
+	_ended = -1
+	_run_started = false
+	_run_tick = _ticks
+	_cleared = 0
+	_fights = 0
+	_boss_cleared = false
+	_built = false
+	_pocket_used = false
+	_intro_page = -1
+	_started_at.clear()
+	_long_said.clear()
+	_boss_times.clear()
+	if _bench:
+		_tally.begin_run()
+
+
+## After run `index` (from 1): the party back in the hub (the game goes back by itself, a run lost
+## or won through the last gate; a run that ran out of time, or a world won with no last gate walked
+## into, is left as a quit is: the hub asked again). The bots stand still as idlers meanwhile. False
+## when the hub never stood.
+func _back_in_hub(frames: Node, index: int) -> bool:
+	for bot in _bots:
+		bot.mode = BotScript.Mode.IDLER
+	if _bench:
+		_tally.meta = null
+	var waited: int = 0
+	# A run out of time is left at once; one that ended is given RETURN_LIMIT to come back by itself.
+	var leave_at: int = 1 if _ended < 0 and _flow.get("mode") == _flow.get("MODE_RUN") else int(RETURN_LIMIT * 60.0)
+	while not _hub_stands():
+		await process_frame
+		_ticks += 1
+		waited += 1
+		if waited == leave_at:
+			# As a quit to the main menu and Play again: the run stopped, the hub asked for anew.
+			_say("not back in the hub after %.1f game s: the run left, the hub asked again" % (float(waited) / 60.0))
+			_flow.call("stop_run")
+			frames.call("record", &"hub_requested", 0, _seed + index)
+		elif waited >= int(RETURN_LIMIT * 120.0):
+			return false
+	return true
+
+
+## Whether the hub stands with P1's wizard in it, and (the bench) the hub's meta told.
+func _hub_stands() -> bool:
+	return _flow.get("mode") == _flow.get("MODE_HUB") and _flow.call("get_wizard", 0) != null and (not _bench or _tally.meta != null)
+
+
+## The bench's spending (`bot_spend.gd`, `bot_spend.tres`): while the policy names an act with the hub's
+## meta now, P1 sends it as the place menu does, and the next is asked once the act came back (and, done,
+## the hub's meta changed). Stops at a refusal (said at the end) or SPEND_MOST acts.
+func _spend_at_hub() -> void:
+	_tally.begin_hub()
+	var registry: Node = root.get_node("Registry")
+	for act in SPEND_MOST:
+		var next: Dictionary = _spend.pick(_tally.meta, registry)
+		if next.is_empty():
+			return
+		var before: RunMeta = _tally.meta
+		_act_back = {}
+		_events.emit_signal("place_act_requested", SPEND_SEAT, next["place"], next["row"], 0)
+		var waited: int = 0
+		while (_act_back.is_empty() or (_act_back["why"] == "" and _tally.meta == before)) and waited < SPEND_WAIT:
+			await process_frame
+			_ticks += 1
+			waited += 1
+		if _act_back.is_empty():
+			_tally.act_done(next["place"], next["row"], "no answer", 0)
+			return
+		_tally.act_done(next["place"], next["row"], _act_back["why"], int(next["price"]))
+		if _act_back["why"] != "":
+			return
+
+
+## The hub: each bot plays its errand and P1 starts the run from the stone, within HUB_LIMIT game s.
+func _play_hub() -> void:
 	var premade_shot: bool = false
-	while not _run_started and float(_ticks) / 60.0 < HUB_LIMIT:
+	var hub_from: int = _ticks
+	while not _run_started and float(_ticks - hub_from) / 60.0 < HUB_LIMIT:
 		await process_frame
 		_ticks += 1
 		# In the hub: a shot as a premade staff is put on a hand (the cheat code gave it) and one as the
@@ -203,15 +419,19 @@ func take() -> void:
 			_kinds_shot[&"rune_circle"] = true
 			_say("the party stands in the lit rune circle")
 			_queue_shot("hub_circle")
-		while not _shot_queue.is_empty():
-			var what: String = _shot_queue.pop_front()
-			save(await grab(), "playtest_%d_%d%s_%s" % [_seed, _players, "e" if _split == SplitScreenSetting.EQUAL else "", what])
+		await _take_shots()
+	var tick: Node = root.get_node("Tick")
 	if not _run_started:
 		_say("the run never started from the hub's stone")
 		_ended = 0
 	else:
 		_say("the run started from the hub's stone, run seed %d" % int(tick.get("sim").get("run_seed")))
-	# `--limit` counts the run's time, not the hub's.
+
+
+## The run, until its end, the party back in the hub, or `--limit` game s of it.
+func _play_run() -> void:
+	if not _run_started:
+		return
 	while _ended < 0 and float(_ticks - _run_tick) / 60.0 < _limit:
 		await process_frame
 		_ticks += 1
@@ -235,13 +455,37 @@ func take() -> void:
 				_intro_wait = 90
 		if _shots and _every > 0 and _ticks % _every == 0:
 			_queue_shot("t%04d" % (_ticks / 60))
-		while not _shot_queue.is_empty():
-			var what: String = _shot_queue.pop_front()
-			save(await grab(), "playtest_%d_%d%s_%s" % [_seed, _players, "e" if _split == SplitScreenSetting.EQUAL else "", what])
+		await _take_shots()
+
+
+## The screenshots queued (`--shots`), saved.
+func _take_shots() -> void:
+	while not _shot_queue.is_empty():
+		var what: String = _shot_queue.pop_front()
+		save(await grab(), "playtest_%d_%d%s_%s" % [_seed, _players, "e" if _split == SplitScreenSetting.EQUAL else "", what])
+
+
+## The run's outcome as the result line says it.
+func _outcome() -> String:
+	return "WON" if _ended == 1 else ("LOST" if _ended == 0 else "TIMEOUT")
+
+
+## The run's `PLAYTEST RESULT` line, its builds at the end, and the rooms left of a run out of time.
+func _say_result() -> void:
 	var world: BiomeWorld = _flow.get("biome") as BiomeWorld
 	var map: BiomeMap = world.map if world != null else null
 	print("PLAYTEST RESULT: %s, %d players, seed %d: %d of %d fights cleared, %d downs, %.0f game s, errors %d" % [
-		"WON" if _ended == 1 else ("LOST" if _ended == 0 else "TIMEOUT"), _players, _seed, _cleared, _fights, _downs, float(_ticks) / 60.0, _log.call("get_lines").size()])
+		_outcome(), _players, _seed, _cleared, _fights, _downs, float(_ticks) / 60.0, _log.call("get_lines").size()])
+	_say_builds("at the end")
+	if _ended < 0 and map != null and _flow.get("mode") == _flow.get("MODE_RUN"):
+		var life: RoomLife = _flow.get("life") as RoomLife
+		for room in map.rooms():
+			print("PLAYTEST left: room %d %s %s flags %d" % [room, map.room_templates[room], map.room_kinds[room], life.flags[room] if room < life.flags.size() else -1])
+
+
+## The lines over every run played: the sounds, the downs by bot, a body hit twice, a doubled sound,
+## the heals and every error logged.
+func _say_totals() -> void:
 	var counts: Array = []
 	for id: StringName in _sound_counts:
 		counts.append("%s %d" % [id, _sound_counts[id]])
@@ -257,24 +501,8 @@ func take() -> void:
 	for seat in _bots.size():
 		if _heals[seat] > 0:
 			print("PLAYTEST heals: P%d healed %d times, %.0f health to teammates, %.0f to props, %.0f to foes" % [seat + 1, _heals[seat], _healed_mates[seat], _healed_world[seat], _healed_foes[seat]])
-	_say_builds("at the end")
 	for line: String in _log.call("get_lines"):
 		print("PLAYTEST error: " + line)
-	if _ended < 0 and map != null:
-		var life: RoomLife = _flow.get("life") as RoomLife
-		for room in map.rooms():
-			print("PLAYTEST left: room %d %s %s flags %d" % [room, map.room_templates[room], map.room_kinds[room], life.flags[room] if room < life.flags.size() else -1])
-	OS.remove_logger(_log)
-	for bot in _bots:
-		bot.leave()
-	if not _plain and not _build:
-		_flow.set(&"play_bag", _bag_had)
-	var unwarmed: PackedStringArray = GlyphWarmup.drawn_since_warm()
-	for line: String in unwarmed:
-		print("PLAYTEST glyphs drawn in play: " + line)
-	var errors: int = _log.call("get_lines").size()
-	if _fail_on_errors and errors + unwarmed.size() > 0:
-		fail("%d engine errors logged (PLAYTEST error lines), %d font sizes drew glyphs in play (PLAYTEST glyphs lines: list them in GlyphWarmup)" % [errors, unwarmed.size()])
 
 
 ## A `PLAYTEST builds` line a bot (run loop RL9b): what its shopping did (`bot_shop.gd`: takes, buys,
@@ -285,7 +513,7 @@ func _say_builds(when: String) -> void:
 		var wizard := _flow.call("get_wizard", bot.player) as Actor
 		var grown: Dictionary = BotScript.ShopScript.growth_of(wizard)
 		var coins: int = int(rewards.call("coins_of", bot.player)) if rewards != null else 0
-		_say("builds %s: P%d took %d, bought %d, rerolled %d, merged %d, sold %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, int(grown["levels"]), int(grown["relics"]), coins])
+		_say("builds %s: P%d took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d; levels %d, relics %d, coins %d" % [when, bot.player + 1, bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, int(grown["levels"]), int(grown["relics"]), coins])
 
 
 ## `--pocket`: P1 uses a rift shard (as the player controller says it, `pocket_open_requested`) once it
@@ -362,9 +590,13 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		# A world of several biomes (open-world OW11b) is won once every biome's boss is down.
 		var joins: WorldJoins = _flow.get("world_joins") as WorldJoins
 		_say("boss of biome %d down at %.0f game s" % [map.biome_of(room), float(_ticks - _run_tick) / 60.0])
+		_boss_times.append("%.0f s" % (float(_ticks - _run_tick) / 60.0))
 		if joins == null or joins.joins() == 0:
 			_boss_cleared = true
-			_ended = 1
+			# The bench plays on to the run's end (`run_ended`): what the boss dropped is gathered and
+			# the run's line told.
+			if not _bench:
+				_ended = 1
 		elif joins.all_bosses_down(life):
 			# A world's run ends through the last gate (open-world OW12): the bots walk into it and
 			# the run's end (`run_ended`) ends the playtest.

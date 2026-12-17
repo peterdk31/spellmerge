@@ -197,21 +197,21 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_wp_shield[at] = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
-	if holder >= 0:
-		if mine and kit.aim_pivot(holder).is_finite():
-			_wp_origin[at] = kit.aim_pivot(holder)
-		# Only the actor's own body has a staff to become a lash (a decoy's has none).
-		if mine and holder == actor:
-			# Every one of its body's cast strikes at its animation's pace (`StaffPoses.leave_rates`).
-			var rates: Vector2 = poses.leave_rates(actor, spell, _wp_life[at], true)
-			_wp_life[at] /= rates.x
-			if poses.started_at(actor) != kit.clock():
-				poses.start(actor, spell, tag, _wp_wind[at], _wp_life[at], _wp_dir[at], StaffPoses.up_side(_wp_dir[at]), true, rates.y)
-	else:
-		# No staff winds it up (a point's or a shot's): it does on its own, and its stand-in plays it.
+	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
+		_wp_origin[at] = kit.aim_pivot(holder)
+	if Carrier.stood_in(caster, actor):
+		# No staff winds it up (a point's or a shot's: a Penta copy, a payload; or a body not the
+		# actor's own, a decoy's): it does on its own, and its stand-in plays it (`add_stand_ins`).
 		_wp_wind[at] = StaffPoses.stand_in_wind(spell)
-		if kit.live_caster_shot(caster, caster_seq) < 0:
+		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
 			_wp_caster[at] = SpellRuntime.CASTER_POINT
+	elif mine:
+		# The actor's own body plays it: every one of its cast strikes at its animation's pace
+		# (`StaffPoses.leave_rates`).
+		var rates: Vector2 = poses.leave_rates(actor, spell, _wp_life[at], true)
+		_wp_life[at] /= rates.x
+		if poses.started_at(actor) != kit.clock():
+			poses.start(actor, spell, tag, _wp_wind[at], _wp_life[at], _wp_dir[at], StaffPoses.up_side(_wp_dir[at]), true, rates.y)
 	kit.shot_started(tag)
 	_step_row(at, 0.0)
 	return true
@@ -299,7 +299,7 @@ func _crack(at: int) -> void:
 ## staff itself is not moved.
 func _show_reach(at: int, end: Vector2) -> void:
 	if poses != null and _wp_actor[at] >= 0 and _wp_actor[at] < SpellRuntime.ACTORS:
-		poses.land_at(_wp_tag[at], end - _wp_origin[at])
+		poses.land_at(_wp_tag[at], end - _wp_origin[at], _wp_dir[at])
 
 
 ## The bodies on lash `at`'s line, `length` pixels from its hand, that its crack strikes: the
@@ -460,14 +460,21 @@ func step(delta: float) -> void:
 ## the lash's own wind-up along its aim.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _wp_on.size():
-		if _wp_on[at] == 0 or not Carrier.stood_in(_wp_caster[at], _wp_actor[at]):
+		if _wp_on[at] == 0:
 			continue
 		var spell: CompiledSpell = _wp_spell[at]
 		var hand: Vector2 = _wp_origin[at]
 		var point: Vector2 = _wp_point[at]
 		if not point.is_finite():
 			point = kit.projectiles.grid().clip_to_walls(hand, hand + _wp_dir[at] * spell.ray_length)
-		view.fill(view.add(_wp_born[at]), poses, spell, _wp_age[at], _wp_wind[at], _wp_dir[at], StaffPoses.up_side(_wp_dir[at]), _wp_actor[at], hand, point - hand)
+		var side: int = StaffPoses.up_side(_wp_dir[at])
+		if Carrier.stood_in(_wp_caster[at], _wp_actor[at]):
+			view.fill(view.add(_wp_born[at]), poses, spell, _wp_age[at], _wp_wind[at], _wp_dir[at], side, _wp_actor[at], hand, point - hand, SpellRuntime.body_of(_wp_caster[at], _wp_actor[at]))
+		else:
+			var rank: int = Carrier.echo_rank(poses, at, _wp_caster[at], _wp_on, _wp_born, _wp_tag, _wp_actor, _wp_age, _wp_dir)
+			if rank >= 0:
+				# Its staff's lash, echoed for the others of its cast, to its own strike point.
+				Carrier.add_echo(view, poses, spell, _wp_actor[at], _wp_born[at], rank, _wp_dir[at], _wp_dir[at], side, hand, point - hand)
 
 
 ## Live lashes over every caster, and whether row `at` is one, for tests.

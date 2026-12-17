@@ -1,5 +1,5 @@
 extends Node2D
-## The stand-ins of swings and slams no staff holds (the owner, 2026-11-30: "emit from a fake
+## The stand-ins of melee carriers no staff holds (the owner, 2026-11-30: "emit from a fake
 ## decoy, so we still get an animation for them, when it is not cast directly by the player"),
 ## drawn by Feel. A swing or a slam cast by a point or a shot (a Penta copy on its ring, a payload:
 ## `on hit · bolt · penta · slam`) has no body to play its staff animation, so it winds up on its
@@ -13,7 +13,9 @@ extends Node2D
 ## wizard), a live one is placed by its animation's numbers as the wizard's own look places a staff
 ## (`ActorLook.shift_of`, `stretch_of`, `StaffLook.tip_of`, `StaffForms`), and one whose swing or
 ## slam is over stays as it was and goes. It comes and goes pixel by pixel (`DecoyLook.dissolve`),
-## never in one jump (docs/STYLE.md, "Smooth").
+## never in one jump (docs/STYLE.md, "Smooth"). One a body holds that is not its caster's own (a
+## decoy's: `StandInView.holder`) stands in for that body: the body's own copy falls apart as the
+## stand-in comes and comes back as it goes, so one copy of it is seen, playing the animation.
 ##
 ## Pooled: STAND_INS_START made at once, more when more stand at once (no limit). Nothing is
 ## allocated while playing, past a new stand-in when every one is busy.
@@ -50,6 +52,13 @@ var _reaches: PackedFloat32Array = PackedFloat32Array()
 var _rests: PackedVector2Array = PackedVector2Array()
 var _formed: PackedFloat32Array = PackedFloat32Array()
 var _ramps: PackedInt32Array = PackedInt32Array()
+## The look of the body each stand-in stands in for (a decoy's copy; null for none), which gives way
+## to it while it shows.
+var _held_looks: Array[DecoyLook] = []
+## How far each stand-in has come this frame (0 gone, 1 here), as `_show` last worked it out, and
+## how far apart the body it stands in for was last set (NaN: not yet; set only when it changes).
+var _heres: PackedFloat32Array = PackedFloat32Array()
+var _held_aparts: PackedFloat32Array = PackedFloat32Array()
 ## How bright each copy's glow and how far fallen apart it was last set (NaN: not yet): set only
 ## when it changes (each set is a call to the renderer).
 var _glows: PackedFloat32Array = PackedFloat32Array()
@@ -76,7 +85,7 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 	for n in _view.count:
 		var at: int = _ids.find(_view.id[n])
 		if at < 0:
-			at = _take(_view.id[n], _view.actor[n], table)
+			at = _take(_view.id[n], _view.actor[n], _view.holder[n], table)
 		_live[at] = 1
 		_going[at] = -1.0
 		_stood[at] += delta
@@ -89,6 +98,37 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 		if _going[at] >= GO_SECONDS:
 			_ids[at] = -1
 			_nodes[at].visible = false
+	_give_way()
+
+
+## The bodies stand-ins stand in for (a decoy's look) give way to them: each falls apart as far as
+## the most come of its stand-ins has come, back to a decoy's look as the last goes. A stand-in gone
+## lets its body go.
+func _give_way() -> void:
+	for at in _held_looks.size():
+		var held: DecoyLook = _held_looks[at]
+		if held == null:
+			continue
+		if not is_instance_valid(held):
+			_held_looks[at] = null
+			continue
+		var most: float = 0.0
+		var first: bool = true
+		for other in _held_looks.size():
+			if _held_looks[other] != held:
+				continue
+			if other < at:
+				first = false
+				break
+			most = maxf(most, _heres[other] if _ids[other] >= 0 else 0.0)
+		var apart: float = lerpf(DecoyLook.DISSOLVE, 1.0, most)
+		if first and apart != _held_aparts[at]:
+			_held_aparts[at] = apart
+			held.dissolve(apart)
+	for at in _held_looks.size():
+		if _ids[at] < 0:
+			_held_looks[at] = null
+			_held_aparts[at] = NAN
 
 
 ## How many stand-ins show now (coming, standing or going), and the node of the one for `id`
@@ -133,12 +173,15 @@ func _add() -> int:
 	_ramps.append(ActorsScript.NONE)
 	_glows.append(NAN)
 	_aparts.append(NAN)
+	_held_looks.append(null)
+	_heres.append(0.0)
+	_held_aparts.append(NAN)
 	return _nodes.size() - 1
 
 
 ## A free stand-in (a new one when every one is busy) made the stand-in `id` of `actor`'s body: its
-## copy, in its colour, gone until it comes.
-func _take(id: int, actor: int, actor_table: ActorsScript) -> int:
+## copy, in its colour, gone until it comes; standing in for the body `holder` (-1: none).
+func _take(id: int, actor: int, holder: int, actor_table: ActorsScript) -> int:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	var at: int = _ids.find(-1)
@@ -161,6 +204,7 @@ func _take(id: int, actor: int, actor_table: ActorsScript) -> int:
 	_reaches[at] = (body as Actor).seen.reach() if body is Actor else 0.0
 	_rests[at] = _hands[at] if _is_staff(copy.sprite) else copy.sprite.position
 	_nodes[at].visible = body != null
+	_held_looks[at] = DecoyLook.of(table.node_of(holder)) if table != null and holder >= 0 and body != null else null
 	return at
 
 
@@ -225,3 +269,4 @@ func _show(at: int) -> void:
 	if apart != _aparts[at]:
 		_aparts[at] = apart
 		_copies[at].dissolve(apart)
+	_heres[at] = here

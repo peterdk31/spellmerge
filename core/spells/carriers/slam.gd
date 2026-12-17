@@ -146,22 +146,21 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_sl_struck[at].clear()
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
-	if holder >= 0:
-		if mine and kit.aim_pivot(holder).is_finite():
-			_sl_origin[at] = kit.aim_pivot(holder)
-		# Only the actor's own body has a staff to slam with (a decoy's has none).
-		if mine and holder == actor:
-			# Every one of its body's cast strikes at its animation's pace (`StaffPoses.leave_rates`).
-			var rates: Vector2 = poses.leave_rates(actor, spell, _sl_life[at], true)
-			_sl_life[at] /= rates.x
-			if poses.started_at(actor) != kit.clock():
-				poses.start(actor, spell, tag, _sl_wind[at], _sl_life[at], _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), true, rates.y)
-	else:
-		# No staff winds it up (a point's or a shot's: a Penta copy, a payload): it does on its own, and
-		# its stand-in plays it (`add_stand_ins`; the owner, 2026-11-30).
+	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
+		_sl_origin[at] = kit.aim_pivot(holder)
+	if Carrier.stood_in(caster, actor):
+		# No staff winds it up (a point's or a shot's: a Penta copy, a payload; or a body not the
+		# actor's own, a decoy's): it does on its own, and its stand-in plays it (`add_stand_ins`).
 		_sl_wind[at] = StaffPoses.stand_in_wind(spell)
-		if kit.live_caster_shot(caster, caster_seq) < 0:
+		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
 			_sl_caster[at] = SpellRuntime.CASTER_POINT
+	elif mine:
+		# The actor's own body plays it: every one of its cast strikes at its animation's pace
+		# (`StaffPoses.leave_rates`).
+		var rates: Vector2 = poses.leave_rates(actor, spell, _sl_life[at], true)
+		_sl_life[at] /= rates.x
+		if poses.started_at(actor) != kit.clock():
+			poses.start(actor, spell, tag, _sl_wind[at], _sl_life[at], _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), true, rates.y)
 	kit.shot_started(tag)
 	_slam_step(at, 0.0)
 	return true
@@ -332,7 +331,7 @@ func add_stand_ins(view: StandInView) -> void:
 		var impact: Vector2 = _sl_impact[at]
 		if not impact.is_finite():
 			impact = kit.projectiles.grid().clip_to_walls(hand, hand + _sl_dir[at] * spell.ray_length)
-		view.fill(view.add(_sl_born[at]), poses, spell, _sl_age[at], _sl_wind[at], _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), _sl_actor[at], hand, impact - hand)
+		view.fill(view.add(_sl_born[at]), poses, spell, _sl_age[at], _sl_wind[at], _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), _sl_actor[at], hand, impact - hand, SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]))
 
 
 ## Live slams over every caster, and whether row `at` is one, for tests.

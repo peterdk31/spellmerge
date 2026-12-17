@@ -98,12 +98,16 @@ func add_stand_ins(_view: StandInView) -> void:
 	pass
 
 
-## True when the caster `caster` of a launch by `actor` is no body (a point or a shot: a Penta copy
-## on its ring, a payload), so a carrier that `poses_itself` has no staff to play its animation and a
-## stand-in does (`add_stand_ins`). A body that is not the actor's own (a decoy) holds it as it did:
-## it is drawn already and has no staff.
+## True when no staff holds a launch by `actor` cast by `caster`: the caster is no body (a point or
+## a shot: a Penta copy on its ring, a payload), or a body that is not the actor's own (a decoy, whose
+## look is a copy with no staff). A carrier that `poses_itself` then winds up on its own
+## (`StaffPoses.stand_in_wind`) and a stand-in plays its animation (`add_stand_ins`; one held by a
+## body stands in for that body, `StandInView.holder`), so it looks the same whatever cast it (the
+## owner, 2026-12-17: "timer, decoy, spear": the decoy did not animate). Only the actor's own body
+## has a staff that plays it.
 static func stood_in(caster: int, actor: int) -> bool:
-	return SpellRuntime.body_of(caster, actor) < 0
+	var holder: int = SpellRuntime.body_of(caster, actor)
+	return holder < 0 or holder != actor
 
 
 ## Where it runs among the carriers each step (`step`) and when they are ended or cleared: lower

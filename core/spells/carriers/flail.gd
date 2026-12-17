@@ -202,24 +202,24 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_fl_struck_at[at].clear()
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
-	if holder >= 0:
-		if mine and kit.aim_pivot(holder).is_finite():
-			_fl_origin[at] = kit.aim_pivot(holder)
-		# Only the actor's own body has a staff to whirl it, and only the first whirl of a cast (a
-		# split's others go round with it, turning no staff of their own).
-		if mine and holder == actor:
-			# Every whirl of its body's cast goes round at its animation's pace (`StaffPoses.leave_rates`).
-			var rates: Vector2 = poses.leave_rates(actor, spell, _fl_life[at], true)
-			_fl_life[at] /= rates.x
-			if poses.started_at(actor) != kit.clock():
-				poses.start(actor, spell, tag, _fl_wind[at], _fl_life[at], dir, _fl_side[at], true, rates.y)
-				_fl_drives[at] = 1
-				_fl_posed_at[at] = poses.started_at(actor)
-	else:
-		# No staff winds it up (a point's or a shot's): it does on its own, and its stand-in plays it.
+	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
+		_fl_origin[at] = kit.aim_pivot(holder)
+	if Carrier.stood_in(caster, actor):
+		# No staff winds it up (a point's or a shot's: a Penta copy, a payload; or a body not the
+		# actor's own, a decoy's): it does on its own, and its stand-in plays it (`add_stand_ins`).
 		_fl_wind[at] = StaffPoses.stand_in_wind(spell)
-		if kit.live_caster_shot(caster, caster_seq) < 0:
+		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
 			_fl_caster[at] = SpellRuntime.CASTER_POINT
+	elif mine:
+		# The actor's own body whirls its staff, only for the first whirl of a cast (a split's
+		# others go round with it, turning no staff of their own); every whirl of its cast goes
+		# round at its animation's pace (`StaffPoses.leave_rates`).
+		var rates: Vector2 = poses.leave_rates(actor, spell, _fl_life[at], true)
+		_fl_life[at] /= rates.x
+		if poses.started_at(actor) != kit.clock():
+			poses.start(actor, spell, tag, _fl_wind[at], _fl_life[at], dir, _fl_side[at], true, rates.y)
+			_fl_drives[at] = 1
+			_fl_posed_at[at] = poses.started_at(actor)
 	kit.shot_started(tag)
 	_step_row(at, 0.0)
 	if _fl_on[at] != 0:
@@ -491,7 +491,7 @@ func add_stand_ins(view: StandInView) -> void:
 		var hand: Vector2 = _fl_origin[at]
 		var out: bool = _fl_age[at] >= _fl_wind[at]
 		var way: Vector2 = DMath.rotated(_fl_dir[at], _fl_turned[at] * float(_fl_side[at]))
-		view.fill(view.add(_fl_born[at]), poses, _fl_spell[at], _fl_age[at], _fl_wind[at], way, _fl_side[at], _fl_actor[at], hand, head_of(at) - hand if out else Vector2.INF)
+		view.fill(view.add(_fl_born[at]), poses, _fl_spell[at], _fl_age[at], _fl_wind[at], way, _fl_side[at], _fl_actor[at], hand, head_of(at) - hand if out else Vector2.INF, SpellRuntime.body_of(_fl_caster[at], _fl_actor[at]))
 
 
 ## Live whirls over every caster, and whether row `at` is one, for tests.

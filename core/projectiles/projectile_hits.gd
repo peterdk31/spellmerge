@@ -94,8 +94,10 @@ func link(manager: Manager) -> void:
 ## Pass 3: every shot in turn (from `_resume`, see WORK_PER_STEP): its end if a pass marked one,
 ## then the bounds, the walls on its path and its hits (`_hit_slot`). The native kernel walks the
 ## shots that need nothing of GDScript (no end, no wall, no hit) and hands back each one that does,
-## in turn, so the events are sent in the same order (a pass with solid shots runs here). Of a shot
-## at a wall it hands back only the events: the cut and the search of its path are the kernel's.
+## in turn, so the events are sent in the same order. Of a shot at a wall it hands back only the
+## events: the cut and the search of its path are the kernel's. While solid shots stand (`_any_solid`)
+## it hands back each solid shot whole (`_step_solid`, its hits along its row) and each shot that meets
+## a wall (`_past_own_solid`, `_solid_guard`); the rest stay the kernel's.
 func _pass_hits(top: int, delta: float) -> void:
 	var _kernel: Object = pm._kernel
 	var _hit_batch: HitBatch = pm._hit_batch
@@ -105,7 +107,7 @@ func _pass_hits(top: int, delta: float) -> void:
 	var n: int = 0
 	pm._finding = true
 	_hit_batch.open(_targets.size(), top)
-	if _kernel != null and not pm._any_solid:
+	if _kernel != null:
 		n = _pass_hits_native(top, delta, limit, resume)
 	# Every shot the kernel did not reach (all of them without it).
 	while n < top:

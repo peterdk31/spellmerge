@@ -569,7 +569,17 @@ func _ray_path(caster: int, segments: int, pierce: int, layers: int, tag: int, w
 		# later piece of the path starts off it (as a shot's step does, `exclude`): a beam that
 		# bounces or bends back into it hits it.
 		var skip_at: int = pm._target_row(exclude)
-		for i in used:
+		# The pieces left to search here: none once the kernel searched them.
+		var search: int = used
+		if pm._kernel != null and pm._kernel_search and wanted <= Manager.RAY_SEARCH_KEEP:
+			# In C++ (`ShotKernel.ray_search`, line by line the loop below): the targets it keeps, then
+			# the row it spares at the end, for the bodies over a wall below.
+			var kept: int = pm._kernel.call(&"ray_search", pm, used, wanted, width, skip_at, layers, _targets.size(), pm._search_rows, pm._search_along, pm._search_points, pm._search_heads, pm._search_skip)
+			if kept >= 0:
+				found = _ray_kept(nodes, alongs, points, heads, kept)
+				skip_at = pm._search_skip[0]
+				search = 0
+		for i in search:
 			var a: Vector2 = _path[i]
 			var b: Vector2 = _path[i + 1]
 			if skip_at >= 0 and i > 0:
@@ -758,6 +768,24 @@ func _path_point(segments: int, distance: float) -> Vector2:
 			return a + pm._path_heading * minf(left, piece)
 		left -= piece
 	return _path[0]
+
+
+## The `kept` targets `ShotKernel.ray_search` kept (the manager's `_search_*`, nearest first) put into
+## a level's scratch of the best hits (`nodes`, `alongs`, `points`, `heads`) as `_ray_keep` would have
+## put them, growing it as that does; returns how many.
+func _ray_kept(nodes: Array, alongs: Array, points: Array, heads: Array, kept: int) -> int:
+	if kept > nodes.size():
+		var size: int = maxi(16, kept * 2)
+		nodes.resize(size)
+		alongs.resize(size)
+		points.resize(size)
+		heads.resize(size)
+	for i in kept:
+		nodes[i] = _targets[pm._search_rows[i]]
+		alongs[i] = pm._search_along[i]
+		points[i] = pm._search_points[i]
+		heads[i] = pm._search_heads[i]
+	return kept
 
 
 ## Put target `t` (at `along` pixels, nearest point `closest`, the beam heading `heading` there)

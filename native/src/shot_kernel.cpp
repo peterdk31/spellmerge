@@ -284,6 +284,8 @@ constexpr int64_t HANDED_ERROR = -2;
 	X(well_out, "_well_out", PACKED_INT32_ARRAY) \
 	X(well_out_well, "_well_out_well", PACKED_INT32_ARRAY) \
 	X(well_live, "_well_live", INT) \
+	X(any_solid, "_any_solid", BOOL) \
+	X(solids, "_solids", DICTIONARY) \
 	X(caster_seq, "_caster_seq", PACKED_INT64_ARRAY) \
 	X(floor_y, "_floor", PACKED_FLOAT32_ARRAY) \
 	X(draw_regions, "_draw_regions", OBJECT) \
@@ -612,6 +614,11 @@ struct HitPass {
 	int64_t wall_w = 0, wall_h = 0, grid_w = 0, grid_h = 0, grid_fill = 0, mem_step = 0;
 	int64_t work_left = 0, starved_at = 0, mark_stamp = 0, mem_free = 0;
 	bool has_walls = false;
+	// The solid shots (`set_solid`) by slot, read only while there are any (`_any_solid`): each takes
+	// its turn in GDScript (`_step_solid`), and so does any shot that meets a wall while they stand
+	// (`_past_own_solid`, `_solid_guard`).
+	bool any_solid = false;
+	Dictionary solids;
 	Rect2 bounds;
 	// Where the room grid's first cell starts (its `_bounds`, the same area as the manager's).
 	Vector2 wall_origin;
@@ -750,6 +757,10 @@ struct HitPass {
 		work_left = m->get(k.work_left);
 		starved_at = m->get(k.starved_at);
 		bounds = m->get(k.bounds);
+		any_solid = m->get(k.any_solid);
+		if (any_solid) {
+			solids = m->get(k.solids);
+		}
 		// The room grid's walls, read from the grid (hit batch B1), last: with no grid (which
 		// `check_fields` refuses before any pass) the pass sees no walls, its other arrays loaded.
 		Object *grid = m->get(k.room_grid);
@@ -1464,6 +1475,7 @@ const Constant CONSTANTS[] = {
 	{ "ACTORS", (double)ACTORS },
 	{ "SPARE_SHIFT", (double)SPARE_SHIFT },
 	{ "SPARE_OWNED", (double)SPARE_OWNED },
+	{ "RAY_SEARCH_KEEP", (double)RAY_WALK_KEEP },
 	{ "MOTION_STRAIGHT", (double)MOTION_STRAIGHT },
 	{ "MOTION_STILL", (double)MOTION_STILL },
 	{ "MOTION_ORBIT", (double)MOTION_ORBIT },
@@ -1745,13 +1757,20 @@ int64_t ShotKernel::hits(Object *m, int64_t n, int64_t top, int64_t resume, cons
 			st = h.state[slot];
 			h.state[slot] = S_DONE;
 		}
-		// A falling shot (Skyfall, `set_floor`) takes its turn in GDScript (`_hit_slot`, `_fall`).
-		if (st >= S_STUCK || !limit.has_point(h.pos[slot]) || (h.flags[slot] & F_FALLING) != 0) {
+		// A falling shot (Skyfall, `set_floor`) takes its turn in GDScript (`_hit_slot`, `_fall`), and so
+		// does a solid one (`_step_solid`, its hits along its row).
+		if (st >= S_STUCK || !limit.has_point(h.pos[slot]) || (h.flags[slot] & F_FALLING) != 0 || (h.any_solid && h.solids.has(slot))) {
 			h.save(m, 0, starved_before);
 			return n * YIELD_SHIFT + YIELD_WHOLE;
 		}
 		if (h.has_walls && (h.flags[slot] & F_GHOST) == 0) {
 			const double cut = h.shot_hit(h.prev[slot], h.pos[slot], (h.flags[slot] & F_VOID) != 0);
+			if (cut >= 0.0 && h.any_solid) {
+				// The wall may be the stone of the solid shot that cast it, which it passes
+				// (`_past_own_solid`), or a guarding one, which turns or stops it (`_solid_guard`): GDScript's.
+				h.save(m, 0, starved_before);
+				return n * YIELD_SHIFT + YIELD_WHOLE;
+			}
 			if (cut >= 0.0) {
 				// As `_hit_slot`: cut short at the wall, and tested as far whatever the budget (H2: no
 				// lost damage). Its hits and the wall's end are events: GDScript's.
@@ -2858,6 +2877,154 @@ int64_t ShotKernel::nearest_target(Object *m, const Vector2 &point, double radiu
 	return best;
 }
 
+namespace {
+
+// `_ray_path`'s search of the targets' grid along the first `used` pieces of a path: every target on
+// `layers` it touches (spared by the mask's spare, `Manager.spares`, and `skip_at` until a later
+// piece starts off it), `width` either side, the nearest `wanted` of them kept as `_ray_keep` keeps
+// them (by the target's instance id: its node), nearest first. Shared by `ray_walks` and
+// `ray_search`; the grid must be ready (`_query_ready`). Line by line `_ray_path`'s, float types kept.
+struct RaySearch {
+	Arr<PackedVector2Array> target_pos, target_half;
+	Arr<PackedFloat32Array> target_radius;
+	Arr<PackedInt32Array> target_layer, target_next, target_owner, cell_head;
+	Arr<PackedInt64Array> target_id, target_key;
+	int64_t grid_w = 0, grid_h = 0;
+	Rect2 bounds;
+	double max_target_reach = 0.0;
+	// The targets kept: their rows, ids, how far along the path, where and the heading there.
+	int64_t rows[RAY_WALK_KEEP];
+	int64_t ids[RAY_WALK_KEEP];
+	double along[RAY_WALK_KEEP];
+	Vector2 points[RAY_WALK_KEEP];
+	Vector2 heads[RAY_WALK_KEEP];
+
+	void load(Object *m) {
+		const Names &k = *names;
+		target_pos.load(m, k.target_pos);
+		target_half.load(m, k.target_half);
+		target_radius.load(m, k.target_radius);
+		target_layer.load(m, k.target_layer);
+		target_next.load(m, k.target_next);
+		target_owner.load(m, k.target_owner);
+		cell_head.load(m, k.cell_head);
+		target_id.load(m, k.target_id);
+		target_key.load(m, k.target_key);
+		grid_w = m->get(k.grid_w);
+		grid_h = m->get(k.grid_h);
+		bounds = m->get(k.bounds);
+		max_target_reach = m->get(k.max_target_reach);
+	}
+
+	// Whether every array holds `targets` rows and the grid its cells.
+	bool fits(int64_t targets) const {
+		return targets <= 0 || (grid_w > 0 && grid_h > 0 && cell_head.n >= grid_w * grid_h && target_next.n >= targets && target_pos.n >= targets &&
+									   target_half.n >= targets && target_radius.n >= targets && target_layer.n >= targets && target_id.n >= targets &&
+									   target_owner.n >= targets && target_key.n >= targets);
+	}
+
+	// The row it spared last (`skip_at` as the search left it: -1 once a piece started off it).
+	int64_t skip_left = -1;
+
+	// How many it keeps (`wanted` at most, no more than RAY_WALK_KEEP: the caller's to see).
+	int64_t search(const Vector2 *path, int64_t used, int64_t wanted, double width, int64_t skip_at, int64_t layers) {
+		int64_t found = 0;
+		const double wide = MAX(width, 0.0);
+		const Vector2 pad = vmul(Vector2(1, 1), wide + max_target_reach);
+		double start = 0.0;
+		for (int64_t i = 0; i < used; i++) {
+			const Vector2 a = path[i];
+			const Vector2 b = path[i + 1];
+			if (skip_at >= 0 && i > 0) {
+				const double on = wide + (double)target_radius[skip_at];
+				if (gap_sq(a - target_pos[skip_at], target_half[skip_at]) > on * on) {
+					skip_at = -1;
+				}
+			}
+			const double piece = (double)a.distance_to(b);
+			if (piece <= 0.0) {
+				continue;
+			}
+			const Vector2 heading = (b - a) / (real_t)piece;
+			const Vector2 low = vmin(a, b) - pad;
+			const Vector2 high = vmax(a, b) + pad;
+			const int64_t x0 = clampi(floori(((double)low.x - (double)bounds.position.x) / GRID_CELL), 0, grid_w - 1);
+			const int64_t x1 = clampi(floori(((double)high.x - (double)bounds.position.x) / GRID_CELL), 0, grid_w - 1);
+			const int64_t y0 = clampi(floori(((double)low.y - (double)bounds.position.y) / GRID_CELL), 0, grid_h - 1);
+			const int64_t y1 = clampi(floori(((double)high.y - (double)bounds.position.y) / GRID_CELL), 0, grid_h - 1);
+			for (int64_t y = y0; y <= y1; y++) {
+				for (int64_t x = x0; x <= x1; x++) {
+					int64_t t = cell_head[y * grid_w + x];
+					while (t >= 0) {
+						if ((target_layer[t] & layers) != 0 && t != skip_at && !spares_target(layers, target_key[t], target_owner[t]) &&
+								::godot::gdextension_interface::object_get_instance_from_id((GDObjectInstanceID)target_id[t]) != nullptr) {
+							const Vector2 box = target_half[t];
+							double here_along = 0.0;
+							if (box == Vector2()) {
+								here_along = clampf((double)(target_pos[t] - a).dot(heading), 0.0, piece);
+							} else {
+								const Vector2 span = b - a;
+								here_along = shape_along(a, span, (double)span.length_squared(), target_pos[t], box) * piece;
+							}
+							const Vector2 closest = a + vmul(heading, here_along);
+							const double touch = wide + (double)target_radius[t];
+							if (gap_sq(closest - target_pos[t], box) <= touch * touch) {
+								found = keep(found, wanted, t, start + here_along, closest, heading);
+							}
+						}
+						t = target_next[t];
+					}
+				}
+			}
+			start += piece;
+		}
+		skip_left = skip_at;
+		return found;
+	}
+
+	// `_ray_keep`.
+	int64_t keep(int64_t found, int64_t wanted, int64_t t, double here, const Vector2 &closest, const Vector2 &heading) {
+		const int64_t id = target_id[t];
+		for (int64_t j = 0; j < found; j++) {
+			if (ids[j] == id) {
+				if (here >= along[j]) {
+					return found;
+				}
+				// Nearer on this piece: take it out and insert it again below.
+				for (int64_t q = j; q < found - 1; q++) {
+					move(q + 1, q);
+				}
+				found -= 1;
+				break;
+			}
+		}
+		if (found == wanted && here >= along[found - 1]) {
+			return found;
+		}
+		int64_t to = mini(found, wanted - 1);
+		while (to > 0 && along[to - 1] > here) {
+			move(to - 1, to);
+			to -= 1;
+		}
+		along[to] = here;
+		points[to] = closest;
+		rows[to] = t;
+		ids[to] = id;
+		heads[to] = heading;
+		return mini(found + 1, wanted);
+	}
+
+	void move(int64_t from, int64_t to) {
+		along[to] = along[from];
+		points[to] = points[from];
+		rows[to] = rows[from];
+		ids[to] = ids[from];
+		heads[to] = heads[from];
+	}
+};
+
+} // namespace
+
 // `ProjectileRays.ray_walks`' rays from `from` on: each ray as `ray_points` (hit false, no bounce, no
 // steer) walks it after the beam carrier set `ray_gates` and `ray_wells`, with no gate open and no ray
 // caster set (the caller's to see): its path cut to its length into `_path`, cut at the first open
@@ -2880,31 +3047,19 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 			-1);
 	Object *grid = m->get(k.room_grid);
 	ERR_FAIL_NULL_V(grid, -1);
-	Arr<PackedVector2Array> path, walk, target_pos, target_half;
-	Arr<PackedFloat32Array> target_radius;
-	Arr<PackedInt32Array> target_layer, target_next, cell_head;
-	Arr<PackedInt64Array> target_id;
+	Arr<PackedVector2Array> path, walk;
 	Arr<PackedByteArray> wall_cells, well_on;
 	Arr<PackedVector2Array> well_pos;
 	Arr<PackedFloat32Array> well_core;
 	path.load(m, k.ray_scratch);
 	walk.load(m, k.ray_path);
-	target_pos.load(m, k.target_pos);
-	target_half.load(m, k.target_half);
-	target_radius.load(m, k.target_radius);
-	target_layer.load(m, k.target_layer);
-	target_next.load(m, k.target_next);
-	cell_head.load(m, k.cell_head);
-	target_id.load(m, k.target_id);
+	RaySearch search;
+	search.load(m);
 	wall_cells.load(grid, k.wall_cells);
 	const int64_t wall_w = grid->get(k.wall_w);
 	const int64_t wall_h = grid->get(k.wall_h);
 	const bool has_walls = grid->get(k.has_walls);
 	const Vector2 wall_origin = ((Rect2)grid->get(k.wall_bounds)).position;
-	const int64_t grid_w = m->get(k.grid_w);
-	const int64_t grid_h = m->get(k.grid_h);
-	const Rect2 bounds = m->get(k.bounds);
-	const double max_target_reach = m->get(k.max_target_reach);
 	const int64_t well_live = m->get(k.well_live);
 	int64_t wells = 0;
 	if (well_live > 0) {
@@ -2915,9 +3070,7 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 		ERR_FAIL_COND_V(well_pos.n < wells || well_core.n < wells, -1);
 	}
 	ERR_FAIL_COND_V(has_walls && wall_cells.n < wall_w * wall_h, -1);
-	ERR_FAIL_COND_V(targets > 0 && (grid_w <= 0 || grid_h <= 0 || cell_head.n < grid_w * grid_h || target_next.n < targets || target_pos.n < targets ||
-											target_half.n < targets || target_radius.n < targets || target_layer.n < targets || target_id.n < targets),
-			-1);
+	ERR_FAIL_COND_V(!search.fits(targets), -1);
 	const Vector2 *in = points.ptr();
 	const int64_t in_n = points.size();
 	double *out_got = const_cast<double *>(got.ptr());
@@ -2930,8 +3083,6 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 	Vector2 path_heading = m->get(k.path_heading);
 	int64_t path_piece = m->get(k.path_piece);
 	int64_t ray_well = m->get(k.ray_well);
-	int64_t kept_ids[RAY_WALK_KEEP];
-	double kept_along[RAY_WALK_KEEP];
 	int64_t n = from;
 	for (; n < rays; n++) {
 		// `ray_points`: a ray it would not cast (`_no_ray`) is GDScript's.
@@ -3038,88 +3189,11 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 			if (stale || wanted > RAY_WALK_KEEP) {
 				break;
 			}
-			const double wide = MAX(widths[n], 0.0);
-			const Vector2 pad = vmul(Vector2(1, 1), wide + max_target_reach);
-			double start = 0.0;
-			int64_t skip_at = skips[n];
-			for (int64_t i = 0; i < used; i++) {
-				const Vector2 a = path[i];
-				const Vector2 b = path[i + 1];
-				if (skip_at >= 0 && i > 0) {
-					const double on = wide + (double)target_radius[skip_at];
-					if (gap_sq(a - target_pos[skip_at], target_half[skip_at]) > on * on) {
-						skip_at = -1;
-					}
-				}
-				const double piece = (double)a.distance_to(b);
-				if (piece <= 0.0) {
-					continue;
-				}
-				const Vector2 heading = (b - a) / (real_t)piece;
-				const Vector2 low = vmin(a, b) - pad;
-				const Vector2 high = vmax(a, b) + pad;
-				const int64_t x0 = clampi(floori(((double)low.x - (double)bounds.position.x) / GRID_CELL), 0, grid_w - 1);
-				const int64_t x1 = clampi(floori(((double)high.x - (double)bounds.position.x) / GRID_CELL), 0, grid_w - 1);
-				const int64_t y0 = clampi(floori(((double)low.y - (double)bounds.position.y) / GRID_CELL), 0, grid_h - 1);
-				const int64_t y1 = clampi(floori(((double)high.y - (double)bounds.position.y) / GRID_CELL), 0, grid_h - 1);
-				for (int64_t y = y0; y <= y1; y++) {
-					for (int64_t x = x0; x <= x1; x++) {
-						int64_t t = cell_head[y * grid_w + x];
-						while (t >= 0) {
-							if ((target_layer[t] & layers) != 0 && t != skip_at &&
-									::godot::gdextension_interface::object_get_instance_from_id((GDObjectInstanceID)target_id[t]) != nullptr) {
-								const Vector2 box = target_half[t];
-								double along = 0.0;
-								if (box == Vector2()) {
-									along = clampf((double)(target_pos[t] - a).dot(heading), 0.0, piece);
-								} else {
-									const Vector2 span = b - a;
-									along = shape_along(a, span, (double)span.length_squared(), target_pos[t], box) * piece;
-								}
-								const Vector2 closest = a + vmul(heading, along);
-								const double touch = wide + (double)target_radius[t];
-								if (gap_sq(closest - target_pos[t], box) <= touch * touch) {
-									// `_ray_keep`, by the target's instance id (its node).
-									const int64_t id = target_id[t];
-									const double here = start + along;
-									bool keep = true;
-									for (int64_t j = 0; j < found; j++) {
-										if (kept_ids[j] == id) {
-											if (here >= kept_along[j]) {
-												keep = false;
-											} else {
-												for (int64_t q = j; q < found - 1; q++) {
-													kept_along[q] = kept_along[q + 1];
-													kept_ids[q] = kept_ids[q + 1];
-												}
-												found -= 1;
-											}
-											break;
-										}
-									}
-									if (keep && !(found == wanted && here >= kept_along[found - 1])) {
-										int64_t to = mini(found, wanted - 1);
-										while (to > 0 && kept_along[to - 1] > here) {
-											kept_along[to] = kept_along[to - 1];
-											kept_ids[to] = kept_ids[to - 1];
-											to -= 1;
-										}
-										kept_along[to] = here;
-										kept_ids[to] = id;
-										found = mini(found + 1, wanted);
-									}
-								}
-							}
-							t = target_next[t];
-						}
-					}
-				}
-				start += piece;
-			}
+			found = search.search(path.p, used, wanted, widths[n], skips[n], layers);
 		}
 		double reached = reach;
 		if (found > 0 && found == wanted) {
-			reached = kept_along[found - 1];
+			reached = search.along[found - 1];
 			if (reached < reach - 0.001) {
 				// Spent before the core: it never got there.
 				w_well = -1;
@@ -3180,6 +3254,45 @@ int64_t ShotKernel::ray_walks(Object *m, int64_t from, int64_t rays, const Packe
 		m->set(k.ray_caster, -1);
 	}
 	return n;
+}
+
+// `_ray_path`'s search of the targets' grid along the first `used` pieces of `_path` (cut at its walls,
+// wells and gates by then): the nearest `wanted` targets on `layers` (its caster's `hits_of`, the
+// spare among them) it touches `width` either side, sparing row `skip` until a later piece starts
+// off it, nearest first, into `rows`, `alongs`, `points` and `heads` (`_ray_keep`'s), and the row it
+// spares at the path's end (`skip_at` as the search leaves it, -1 for none) into `skip_left[0]`. Returns
+// how many, or -1 on bad sizes (`wanted` past RAY_WALK_KEEP or the rows, a path shorter than `used`).
+// The grid must be ready (`_query_ready`) and hold `targets` rows.
+int64_t ShotKernel::ray_search(Object *m, int64_t used, int64_t wanted, double width, int64_t skip, int64_t layers, int64_t targets,
+		const PackedInt32Array &rows, const PackedFloat64Array &alongs, const PackedVector2Array &points, const PackedVector2Array &heads,
+		const PackedInt32Array &skip_left) {
+	ERR_FAIL_COND_V(wanted < 1 || wanted > RAY_WALK_KEEP || rows.size() < wanted || alongs.size() < wanted || points.size() < wanted ||
+					heads.size() < wanted || skip_left.size() < 1 || used < 0 || skip >= targets,
+			-1);
+	Arr<PackedVector2Array> path;
+	path.load(m, names->ray_scratch);
+	ERR_FAIL_COND_V(path.n < used + 1, -1);
+	RaySearch search;
+	search.load(m);
+	ERR_FAIL_COND_V(!search.fits(targets), -1);
+	int32_t *out_skip = const_cast<int32_t *>(skip_left.ptr());
+	if (targets <= 0) {
+		out_skip[0] = (int32_t)skip;
+		return 0;
+	}
+	const int64_t found = search.search(path.p, used, wanted, width, skip, layers);
+	out_skip[0] = (int32_t)search.skip_left;
+	int32_t *out_rows = const_cast<int32_t *>(rows.ptr());
+	double *out_along = const_cast<double *>(alongs.ptr());
+	Vector2 *out_points = const_cast<Vector2 *>(points.ptr());
+	Vector2 *out_heads = const_cast<Vector2 *>(heads.ptr());
+	for (int64_t i = 0; i < found; i++) {
+		out_rows[i] = (int32_t)search.rows[i];
+		out_along[i] = search.along[i];
+		out_points[i] = search.points[i];
+		out_heads[i] = search.heads[i];
+	}
+	return found;
 }
 
 // `shot_places`' loop from slot `from`: each live shot in a square of the room grid's
@@ -3577,6 +3690,7 @@ void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("wisps_move", "manager", "wisps", "first_new", "delta"), &ShotKernel::wisps_move);
 	ClassDB::bind_method(D_METHOD("wisps_check", "constants", "wisps", "manager"), &ShotKernel::wisps_check);
 	ClassDB::bind_method(D_METHOD("sweep", "manager", "origin", "direction", "side", "from_angle", "to_angle", "reach", "inner", "layers", "skip_id", "walls", "crosses", "rows", "points", "heads"), &ShotKernel::sweep);
+	ClassDB::bind_method(D_METHOD("ray_search", "manager", "used", "wanted", "width", "skip", "layers", "targets", "rows", "alongs", "points", "heads", "skip_left"), &ShotKernel::ray_search);
 	ClassDB::bind_method(D_METHOD("ray_walks", "manager", "from", "rays", "actors", "points", "offsets", "counts", "lengths", "pierces", "widths", "ghosts", "skips", "layers", "targets", "stale", "got", "ends", "headings"), &ShotKernel::ray_walks);
 	ClassDB::bind_method(D_METHOD("check", "constants"), &ShotKernel::check);
 	ClassDB::bind_method(D_METHOD("set_threads", "threads"), &ShotKernel::set_threads);

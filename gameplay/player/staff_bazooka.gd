@@ -38,14 +38,20 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var made := ShaderMaterial.new()
 	made.shader = SHADER
-	made.set_shader_parameter(&"tube_back", TUBE_BACK)
-	made.set_shader_parameter(&"tube_half_wide", TUBE_HALF_WIDE)
-	made.set_shader_parameter(&"muzzle_long", MUZZLE_LONG)
-	made.set_shader_parameter(&"muzzle_half_wide", MUZZLE_HALF_WIDE)
-	made.set_shader_parameter(&"vent_long", VENT_LONG)
-	made.set_shader_parameter(&"vent_half_wide", VENT_HALF_WIDE)
+	shape(made)
 	material = made
 	visible = false
+
+
+## Its shape's numbers on `material` (its own, or the stand-ins' ghost batch's, which draws it by the
+## same include: gameplay/feel/stand_in_ghosts.gd).
+static func shape(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"tube_back", TUBE_BACK)
+	material.set_shader_parameter(&"tube_half_wide", TUBE_HALF_WIDE)
+	material.set_shader_parameter(&"muzzle_long", MUZZLE_LONG)
+	material.set_shader_parameter(&"muzzle_half_wide", MUZZLE_HALF_WIDE)
+	material.set_shader_parameter(&"vent_long", VENT_LONG)
+	material.set_shader_parameter(&"vent_half_wide", VENT_HALF_WIDE)
 
 
 ## The square its shader draws in, round the grip: EXTENT each way times its size.

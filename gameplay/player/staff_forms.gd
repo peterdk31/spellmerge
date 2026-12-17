@@ -38,13 +38,15 @@ static func make(form: StringName) -> StaffForm:
 			return StaffFlail.new()
 		&"bazooka":
 			return StaffBazooka.new()
+		&"claws":
+			return StaffClaws.new()
 	return null
 
 
 ## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
 ## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
 ## with no form, a hammer head's lowest corner, a spear's point, a scythe blade's front edge, a lash's
-## end, a flail's head on the tip, a bazooka's muzzle.
+## end, a flail's head on the tip, a bazooka's muzzle, the claws' middle talon's point.
 static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	match form:
 		&"hammer":
@@ -59,7 +61,30 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 			return StaffFlail.contact(tip, made)
 		&"bazooka":
 			return StaffBazooka.contact(tip, made)
+		&"claws":
+			return StaffClaws.contact(tip, made)
 	return tip
+
+
+## How far each way round the grip the square of the form `form` reaches, for a staff whose drawn
+## tip is `tip` and which is `made.x` of the way into it, `made.y` times its size, its head out at
+## `head` (a flail's ball, from the grip): as its own node draws it (Feel's stand-ins' batch draws it
+## in that square too).
+static func square(form: StringName, made: Vector2, head: Vector2) -> float:
+	match form:
+		&"hammer":
+			return StaffLook.HAMMER_EXTENT * made.y
+		&"spear":
+			return StaffSpear.EXTENT * made.y
+		&"scythe":
+			return StaffScythe.EXTENT * made.y
+		&"flail":
+			return maxf(StaffFlail.square(head, made.y), StaffFlail.EXTENT)
+		&"bazooka":
+			return StaffBazooka.EXTENT * made.y
+		&"claws":
+			return StaffClaws.EXTENT * made.y
+	return 0.0
 
 
 ## The node of the form `form`, made now if it was not (null for a name with none).

@@ -6,7 +6,8 @@ extends PlaceRow
 ## nothing else names it.
 ##
 ## - **What it records:** its `source` (a `CodexSource`: `CodexReactions`, every reaction;
-##   `CodexFoes`, every foe and boss a run can meet; MP12b's combos). An entry is seen once on a save,
+##   `CodexFoes`, every foe and boss a run can meet; `CodexCombos`, every combo of the cards' combo
+##   files). An entry is seen once on a save,
 ##   by its id in the save's codex set (`seen_id`: the source's kind and the entry's id, so two pages
 ##   of one kind share what was seen, and a page renamed keeps it).
 ## - **Its milestones** (answer 28, a little Runedust, never a blueprint): every `every` entries seen,
@@ -142,7 +143,7 @@ func problems(registry: Object) -> PackedStringArray:
 	if id == &"":
 		found.append("%s: a codex page with no id: set `id` to its folder's name." % resource_path)
 	if source == null:
-		found.append("%s: no source: give it a `CodexSource` (`CodexReactions`, `CodexFoes`)." % named_as)
+		found.append("%s: no source: give it a `CodexSource` (`CodexReactions`, `CodexFoes`, `CodexCombos`)." % named_as)
 		return found
 	if not CodexSource.KINDS.has(source.kind()):
 		found.append("%s: its source's kind '%s' is none the codex keeper hears (`CodexSource.KINDS`)." % [named_as, source.kind()])

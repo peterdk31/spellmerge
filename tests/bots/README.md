@@ -10,8 +10,9 @@ The bots that play headless runs for the smoke tests, the seed sweep and the pla
 - `bot_shop.gd`: a bot's shopping out of a fight: take, buy, merge, sell (below).
 - `bot_route.gd`: the walk over the wall grid between rooms (and in the hub).
 - `staff_fuzzer.gd`: seeded random staffs (`build_random`, the spell fuzz test).
+- `bot_spend.gd` and its strategy `bot_spend.tres` (bench/bots): how the long bench spends the save's Runedust at the hub between runs (below); `meta_bench.gd` (here): the long bench's tally and its `BENCH` lines.
 - `playtest.gd`: a whole crypt world played by 1-4 fighters, with a report; won once every biome's boss is down (open-world OW11b). `--direct` plays the direct way: the bots' goals are the bosses still standing alone (`bot.direct`), the fights on the way fought as walked into; without it they clear every fight they can reach. A join between biomes still sealed or hidden is no way for a bot (`WorldJoins.passable`). `--pocket` (open-world OW13) has P1 use a rift shard in the first calm, cleared room past the start: the bots take an open pocket world's portals as ways (its entrance from its host room, each way out back to it), clear it and come out, and its opening and close are logged with the game time; a pocket not open is neither a goal nor a fight left.
-- Tests: `test_bot.gd`, `test_bot_builds.gd`, `test_bot_hub.gd`, `test_bot_shop.gd` (the shopping's decisions), `test_bot_shop_run.gd` (the shopping played in a game: a buy, a merge, a take, never racing a nearer wizard, a sale, the same run twice), `test_bot_travel.gd`, `test_bot_reward.gd` (a bot beats a chest room's foe and takes its chest, as a player would: the walk and the pick end to end, since no fight room offers one now), `test_room_balance.gd`, `test_spell_fuzz.gd`.
+- Tests: `test_bot.gd`, `test_bot_builds.gd`, `test_bot_spend.gd` (the long bench's spending, its count of everything Runedust buys, a farmer's pick), `test_bot_hub.gd`, `test_bot_shop.gd` (the shopping's decisions), `test_bot_shop_run.gd` (the shopping played in a game: a buy, a merge, a take, never racing a nearer wizard, a sale, the same run twice), `test_bot_travel.gd`, `test_bot_reward.gd` (a bot beats a chest room's foe and takes its chest, as a player would: the walk and the pick end to end, since no fight room offers one now), `test_room_balance.gd`, `test_spell_fuzz.gd`.
 
 ## Rules
 
@@ -37,6 +38,8 @@ The bots' runs start in the hub, where each bot sets up its build as a player wo
 
 Run loop RL9b (the owner's answer O: bots keep up with the players' builds). Out of a fight a fighter shops (`bot_shop.gd`, `bot.shop`), each decision a pure function of what its seat sees (the static `pick_*`), one errand at a time, in this order:
 
+- **Gather** (`pick_pickup`; meta progression MP15): a pile of Runedust or a blueprint lying in its room (as `dust_pile_changed` and `blueprint_changed` show them), the nearest first: it walks over it, as a player does (the first wizard whose feet reach one takes it for the party, so there is no race). Before MP15 the bots walked past the Old Broom's pile and blueprints.
+
 - **Take** (`pick_drop`): a card lying in its room whose fit for its build (`fits_of`: `LootLean.weigh`'s fit over its own cards, no depth floor) is above `TAKE_FIT`, or any card while its bag has room to spare. Never a race: while another wizard stands nearer the drop it leaves it, and takes it only if it still lies there after `BOT_TAKE_WAIT` (5 s) of its waiting.
 - **Buy** (`pick_buy`): in a shop, the altar item of best fit per coin it can pay for keeping `BOT_RESERVE` (a merge's price), one buy a visit at each altar; a relic is worth `RELIC_FIT`, a staff, a sigil, a potion or a reroll nothing; no card with its card bag full.
 - **Reroll** (`pick_reroll`; the owner, on #1143): in a shop, an altar none of whose wares it would buy (fit above 0, payable keeping its reserve), with a reward reroll to spend (an altar's reroll costs one, no coins), at most once an altar a visit; restocked, the altar is weighed for a buy again.
@@ -45,7 +48,22 @@ Run loop RL9b (the owner's answer O: bots keep up with the players' builds). Out
 - **Ties** go to the lowest number or id; no dice. Every action is its seat's command, as the HUD sends it (`item_take_requested`, `shelf_buy_requested`, `card_merge_requested`, `card_sell_requested`), which the frames service puts in its seat's frame. A thing pressed `TRIES` times, or walked to for `GIVE_UP` seconds, is given up.
 - **Visiting** (`wants_visit`, `bot.gd`'s travel): while no fight is under way, a shop it has not visited (with `SHOP_COINS`) and a Spellmerger where it could merge something (`merge_key`) come before the fights still to come; with none it can reach, the fights. A room is done once it stood there `SETTLE` ticks with nothing to do; a Spellmerger is wanted again once what it could merge changed.
 - **Its memory** (the drops waited on, the altars bought at, the rooms visited, what it gave up) is the bot's, not the simulation's, forgotten with a new wizard.
-- The playtest says what it did and how each build grew (`PLAYTEST builds at the boss` and `at the end`: takes, buys, merges, sales; card levels above the first, relics, coins). `--pick=a,b,...` names each bot's Armory build.
+- The playtest says what it did and how each build grew (`PLAYTEST builds at the boss` and `at the end`: takes, buys, merges, sales, gathers; card levels above the first, relics, coins). `--pick=a,b,...` names each bot's Armory build.
+
+## The long bench
+
+Meta progression MP15 (docs/milestones/meta-progression.md, "Balance: a first sketch"): `playtest.gd --runs=N` plays N runs one after another from a new save, so the pace of the meta progression can be measured against the plan's.
+
+- **A new save of its own:** the slot `user://bench_meta_slot_1.cfg`, made anew at the start and deleted at the end, chosen for the save keeper and Run as the save picker chooses one; never a player's save. The game goes back to the hub after each run as it does for players (a run out of `--limit` time, or a world won with no last gate walked into, is left as a quit is: the hub asked again after `RETURN_LIMIT`).
+- **Builds:** the Armory's (no drawn build, no play bag, never the cheat code, which would make every run a dev run that pays nothing): what a player can take, with the Armory's rank cards once bought.
+- **Spending** (`bot_spend.gd`): in each hub, before the errands, P1 sends the place command (`place_act_requested`, as the place menu sends it; any seat may buy, answer 10) for what the strategy picks with the hub's meta now (`hub_meta_told`), one act at a time, until it picks nothing: an islet ready is raised; then the first place of `order` (`bot_spend.tres`: the blueprint table, the tome, the Armory, the Runekeeper, the perk satchel) with a row it can pay for gets the purchase, its cheapest row; `keep` Runedust is never spent. A place not in `order` is never bought at (the pact stone: a pact bought is on at once and makes every run harder), and an unlocked perk or pact is never toggled. The strategy is data: another is another `.tres`. It reads rows through `PlaceRow` and `RowView` only, so a new row or place is bought by naming its place.
+- **`--farm`:** each bot asks a Rune Hollow shrine's pile of Runedust first (`bot.dust_first`, `choice_order`), a farming party (answer 32); without it a bot takes an offer's first choice, wherever the shrine rolled the pile (answer 43).
+- **The lines** (`meta_bench.gd`): `BENCH run <n>`: its outcome and game seconds, the fights cleared, when its bosses fell, the Runedust taken, the blueprints found, the folk rescued, the deeds done (the run's line, `meta_told`) and what the hub bought before it (by place, and its Runedust). At the end `BENCH owned`: by place, what is bought of all it offers (counted by buying everything in a copy of the meta with every blueprint found, through the rows' own interface), the blueprints found and built, the islets, the deeds, and the Runedust taken, spent and left with what buys the rest; `BENCH pace`: the mean a run of Runedust and blueprints, and at that mean the runs a new save takes to find every blueprint, to take the Runedust for everything it buys, and the larger of the two.
+- **Time:** a run takes minutes of wall time. `--minutes=M` (25 unless told) starts no run after M minutes; the `BENCH stopped` line says how many were played, and the pace is extrapolated from them. Run it under the shared bench lock, as every benchmark:
+
+```sh
+flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 1700 godot --headless --fixed-fps 60 --path . --script res://tests/bots/playtest.gd -- --players=2 --seed=11 --runs=30
+```
 
 ## Starting builds
 

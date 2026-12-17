@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## holds 200 Runedust lands in the hub; seat 0's wizard walks to the Scribe's place, where the tome
 ## stands on its lectern, and its A opens the tome's menu (Vitality, Might, Focus and Stride, each with
 ## its icon, rank and price). Its health is shown on its panel before (100) and after A buys
-## Vitality's first rank (105, whole: most health +5%).
+## Vitality's first rank (110, whole: most health +10%).
 ##
 ## Shots: tome_place (the Scribe's islet, the tome on its lectern), tome_menu (the tome's menu),
 ## tome_menu_3x, tome_health_before (seat 0's panel, its health before), tome_health_after (after

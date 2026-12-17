@@ -456,11 +456,7 @@ func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
 	sprite.self_modulate.a = kept * shown_share
 	if blend != null:
 		blend.self_modulate.a = into * shown_share
-	if layer.is_moving():
-		# Leaning round its bottom middle (on the feet, moved by its offset), and risen.
-		var rest: Vector2 = layer.drawn_at().floor()
-		sprite.rotation = motion.x
-		sprite.position = layer.offset + (rest - layer.offset).rotated(motion.x) + Vector2(0.0, -motion.y)
+	layer.lean(sprite, motion)
 
 
 ## A hit landed on the body: the look's flare plays over it from its first frame (none: nothing).

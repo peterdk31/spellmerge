@@ -14,7 +14,7 @@ extends ActorLook
 ## the slam shows when they slam"): the card's `staff_pose` turns its head through the columns (a
 ## swing's sweep), lifts, pushes, shakes, stretches and glows it (`ActorLook.apply_pose`,
 ## `pose_offset`), lands its tip on the point its carrier strikes (`land`) and turns its head into a
-## slam's hammer (`StaffHammer`, over the head), with the wizard's rules for each.
+## slam's hammer or a javelin's spear (`StaffForms`, over the head), with the wizard's rules for each.
 ##
 ## It reads its body's view row and draws; it changes nothing the game plays by. Nodes are only set
 ## where they changed, and nothing allocates per step.
@@ -54,8 +54,9 @@ const JUMP: float = 96.0
 
 var sprite: Sprite2D = null
 var glow: Sprite2D = null
-## The hammer a slam turns its head into (shown only while its animation's `hammer` is above 0).
-var hammer: StaffHammer = null
+## The forms its head turns into (a slam's hammer, a javelin's spear; shown only while its
+## animation's `form` is above 0).
+var forms: StaffForms = null
 var _face: Face = null
 ## Seconds since it was placed (its look's own clock, drawing only).
 var _age: float = 0.0
@@ -80,8 +81,8 @@ func _init() -> void:
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.modulate = Color(PALE, 0.0)
 	add_child(sprite)
-	hammer = StaffHammer.new()
-	add_child(hammer)
+	forms = StaffForms.new()
+	add_child(forms)
 
 
 func setup(owner_actor: Actor) -> void:
@@ -92,7 +93,7 @@ func setup(owner_actor: Actor) -> void:
 	_shown_alpha = -1.0
 	_shown_size = -Vector2.ONE
 	_shown_stretch = Vector2.ONE
-	hammer.visible = false
+	forms.hide_form()
 	_draw_appearing()
 
 
@@ -102,7 +103,7 @@ func show_staff(staff: StaffBase) -> void:
 	_shown_alpha = -1.0
 	_shown_size = -Vector2.ONE
 	_shown_stretch = Vector2.ONE
-	hammer.visible = false
+	forms.hide_form()
 	if _face == null:
 		_face = _face_of(get_parent())
 	sprite.texture = staff.head if staff != null else null
@@ -137,7 +138,7 @@ func step(delta: float) -> void:
 		var frame := Vector2i(column, clampi(actor.ramp, 0, StaffLook.RAMPS - 1))
 		if sprite.frame_coords != frame:
 			sprite.frame_coords = frame
-	_place_hammer(column, dir)
+	_place_form(column, dir)
 	if _face != null:
 		_face.body_offset = at - actor.hand_offset
 	var breath: float = sin(_age * BREATH_RATE + float(maxi(actor.ramp, 0)) * 1.7)
@@ -157,11 +158,12 @@ func _tip(column: int) -> Vector2:
 	return StaffLook.tip_of(column, seen.reach()) * _shown_stretch * lerpf(APPEAR_SCALE, 1.0, appeared())
 
 
-## How far its staff is a hammer now and how big (`StaffLook`'s rule): none while it plays no animation.
-func _hammer_now(dir: Vector2) -> Vector2:
+## How far its staff is in its form now and how big (`StaffLook`'s rule): none while it plays no
+## animation.
+func _form_now(dir: Vector2) -> Vector2:
 	if dir.is_zero_approx():
 		return Vector2(0.0, 1.0)
-	return Vector2(shown_poses().staff_hammer(actor.id), maxf(shown_poses().staff_grown(actor.id), 1.0))
+	return Vector2(shown_poses().staff_form(actor.id), maxf(shown_poses().staff_grown(actor.id), 1.0))
 
 
 ## The head at `at`, moved its animation's `land` of the way to where its drawn point that strikes
@@ -173,21 +175,23 @@ func _landed(at: Vector2, column: int, dir: Vector2) -> Vector2:
 	var land: float = shown_poses().staff_land(actor.id)
 	if land <= 0.0:
 		return at
-	var onto: Vector2 = actor.hand_offset + shown_poses().staff_land_point(actor.id) - StaffHammer.contact(_tip(column), _hammer_now(dir))
+	var onto: Vector2 = actor.hand_offset + shown_poses().staff_land_point(actor.id) - StaffForms.contact(shown_poses().staff_form_id(actor.id), _tip(column), _form_now(dir))
 	return at.lerp(onto, land).round()
 
 
-## The hammer on its head while its animation turns it into one (as `StaffLook._place_hammer`), in
-## its glow's colour.
-func _place_hammer(column: int, dir: Vector2) -> void:
-	var made: Vector2 = _hammer_now(dir)
+## The form on its head while its animation turns it into one (as `StaffLook._place_form`), in its
+## glow's colour.
+func _place_form(column: int, dir: Vector2) -> void:
+	var made: Vector2 = _form_now(dir)
 	if made.x <= 0.0 or sprite.texture == null:
-		hammer.visible = false
+		forms.hide_form()
 		return
 	var tint: Color = shown_poses().staff_glow_tint(actor.id)
 	var colour: Color = ProjectilesScript.ramp_light(actor.ramp) if tint.is_equal_approx(Color.WHITE) else Color(tint.r, tint.g, tint.b, 1.0)
 	var squash: float = maxf(-shown_poses().staff_stretch(actor.id), 0.0) * shown_poses().staff_land(actor.id)
-	hammer.show_on(sprite, _tip(column), made.x, made.y, squash, colour, shown_poses().staff_glow(actor.id), shown_poses().staff_infusions(actor.id))
+	# A flail's head whirls out to the point its carrier strikes (`StaffForm.reach`).
+	forms.reach_to(actor.hand_offset + shown_poses().staff_land_point(actor.id))
+	forms.show_form(shown_poses().staff_form_id(actor.id), sprite, _tip(column), made.x, made.y, squash, colour, shown_poses().staff_glow(actor.id), shown_poses().staff_infusions(actor.id))
 
 
 ## The `Face` among `body`'s children, or null.

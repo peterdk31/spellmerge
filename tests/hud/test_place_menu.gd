@@ -343,3 +343,31 @@ func test_the_blueprint_table_lists_the_blueprints_found_and_not_built() -> void
 	built.set_rank(&"frost", 1)
 	_bus.hub_meta_told.emit(built)
 	check(not menu.rows()[0].visible, "built: it leaves the list")
+
+
+## Meta progression MP13: a row may say its own word for A (`RowView.act_word`): at the pact stone, a
+## pact unlocked says "Turn on", once on "Turn off", and a pact still for sale "Buy".
+func test_a_row_s_own_word_for_a_shows_on_the_action_row() -> void:
+	var meta := RunMeta.new()
+	meta.set_runedust(10)
+	meta.set_rank(&"thin_veil", 1)
+	_bus.hub_meta_told.emit(meta)
+	var menu: PlaceMenuScript = _hud.get_place(0)
+	_bus.place_near_changed.emit(0, PactBase.PLACE, KEEPER)
+	_tap(0, &"take")
+	_frame()
+	_settle(menu)
+	check(menu.is_open(), "the pact stone's menu opens")
+	check_equal(menu.act_word(), "Turn on", "Thin Veil, unlocked and off, first: A turns it on")
+	_settle(menu, 60)
+	check_equal(menu.actions().words(), "Turn on", "and the action row says so")
+	var on := meta.copy()
+	on.add(RunMeta.PACTS_ON, &"thin_veil")
+	_bus.hub_meta_told.emit(on)
+	check_equal(menu.act_word(), "Turn off", "once on: A turns it off")
+	_settle(menu, 60)
+	check_equal(menu.actions().words(), "Turn off", "the action row follows")
+	_tap(0, &"move_down")
+	_focus.poll()
+	_settle(menu, 60)
+	check_equal(menu.act_word(), "Buy", "a locked pact's row: the menu's own word")

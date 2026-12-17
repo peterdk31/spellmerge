@@ -174,6 +174,9 @@ const STAFFS: Array[Array] = [
 ## tree) for a short run.
 var warm_up: float = WARM_UP
 var measure: float = MEASURE
+## The builds the wizards hold, by seat (STAFFS here): a runner built on this one (the black holes',
+## tests/benchmark/black_holes_runner.gd) sets its own in `_init`.
+var staffs: Array[Array] = STAFFS
 ## The scenarios to run, in order (indexes into SCENARIOS); `_ready` keeps the ones for this
 ## build (`scenarios_for`).
 var scenarios: Array[int] = [0, 2, 3, 1]
@@ -479,7 +482,7 @@ func _start_measuring(scenario: Dictionary) -> void:
 			_finish(["a basic staff is missing from the registry"])
 			return
 		var rows: Array = [wizard.caster.cards_of(0)]
-		rows.append_array(STAFFS[index])
+		rows.append_array(staffs[index])
 		wizard.caster.replace_staffs(held, rows)
 		for at in 2:
 			if not wizard.caster.has_staff(at + 1):

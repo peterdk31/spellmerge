@@ -1,0 +1,150 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 431
+	},
+	"layers": [
+		{
+			"source": "partials",
+			"pitch": 1150,
+			"partials": [
+				{
+					"ratio": 1.0,
+					"gain": 0,
+					"decay": 0.05
+				},
+				{
+					"ratio": 2.76,
+					"gain": -6,
+					"decay": 0.03
+				},
+				{
+					"ratio": 5.4,
+					"gain": -10,
+					"decay": 0.02
+				}
+			],
+			"start": 0.0,
+			"length": 0.06,
+			"gain": -8,
+			"amp": {
+				"attack": 0.001,
+				"shape": "perc",
+				"power": 2.2
+			}
+		},
+		{
+			"source": "partials",
+			"pitch": 1350,
+			"partials": [
+				{
+					"ratio": 1.0,
+					"gain": 0,
+					"decay": 0.05
+				},
+				{
+					"ratio": 2.76,
+					"gain": -6,
+					"decay": 0.03
+				},
+				{
+					"ratio": 5.4,
+					"gain": -10,
+					"decay": 0.02
+				}
+			],
+			"start": 0.05,
+			"length": 0.06,
+			"gain": -10,
+			"amp": {
+				"attack": 0.001,
+				"shape": "perc",
+				"power": 2.2
+			}
+		},
+		{
+			"source": "partials",
+			"pitch": 1050,
+			"partials": [
+				{
+					"ratio": 1.0,
+					"gain": 0,
+					"decay": 0.05
+				},
+				{
+					"ratio": 2.76,
+					"gain": -6,
+					"decay": 0.03
+				},
+				{
+					"ratio": 5.4,
+					"gain": -10,
+					"decay": 0.02
+				}
+			],
+			"start": 0.11,
+			"length": 0.06,
+			"gain": -11,
+			"amp": {
+				"attack": 0.001,
+				"shape": "perc",
+				"power": 2.2
+			}
+		},
+		{
+			"source": "partials",
+			"pitch": 1250,
+			"partials": [
+				{
+					"ratio": 1.0,
+					"gain": 0,
+					"decay": 0.05
+				},
+				{
+					"ratio": 2.76,
+					"gain": -6,
+					"decay": 0.03
+				},
+				{
+					"ratio": 5.4,
+					"gain": -10,
+					"decay": 0.02
+				}
+			],
+			"start": 0.16,
+			"length": 0.06,
+			"gain": -13,
+			"amp": {
+				"attack": 0.001,
+				"shape": "perc",
+				"power": 2.2
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 300,
+				"q": 1.1,
+				"to": 700
+			},
+			"length": 0.28,
+			"gain": -4,
+			"amp": {
+				"attack": 0.08,
+				"shape": "arch",
+				"power": 1.6
+			}
+		}
+	],
+	"notes": "A flail's cast: the head breaking off the staff and the chain paying out, a run of four bright iron clinks (inharmonic partials, 1050 to 1350 Hz) falling quieter, over a slow band of air rising 300 to 700 Hz as the weight starts round. It sits under the family's level (gain -8): the whoosh is soft, the clinks carry.",
+	"gain": -8,
+	"fx": {
+		"lowpass": 2200
+	}
+}

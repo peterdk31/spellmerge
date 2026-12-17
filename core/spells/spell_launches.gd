@@ -78,7 +78,8 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 	# their side and strike. Its wind-up ran before it left (`_wind_pose`).
 	if not spell.staff_pose.is_empty() and not carrier.poses_itself():
 		if Runtime.body_of(rt._caster, actor) == actor and actor >= 0 and actor < Runtime.ACTORS and rt._poses.started_at(actor) != _clock and direction.is_finite() and not direction.is_zero_approx():
-			rt._poses.start(actor, spell, tag, 0.0, StaffPoses.strike_of(carrier, lifetime), direction.normalized(), StaffPoses.up_side(direction))
+			var strike: float = StaffPoses.strike_of(carrier, lifetime)
+			rt._poses.start(actor, spell, tag, 0.0, strike, direction.normalized(), StaffPoses.up_side(direction), false, rt._poses.leave_rates(actor, spell, strike, false).y)
 	return carrier.launch(spell, tag, actor, origin, direction, source, lifetime, carried, prev)
 
 
@@ -679,11 +680,12 @@ func _grow_records(size: int) -> void:
 
 
 ## The shots one firing of `group` makes, at least 1 for each carrier (a beam, a move, an area),
-## times the copies its cards cast of it (`copies_of`: mirror, nova, penta).
+## times the copies its cards cast of it (`copies_of`: mirror, nova, penta), each weighed as its carrier
+## says against the pacing's budget (`Carrier.fire_weight`: a black hole counts as a WELLS_MOST-th of it).
 func _shots_of(group: CompiledGroup) -> int:
 	var shots: int = 0
 	for spell in group.spells:
-		shots += maxi(spell.shots, 1) * rt.copies_of(spell)
+		shots += maxi(spell.shots, 1) * rt.copies_of(spell) * _carrier_of(spell).fire_weight(rt.fire_shots_per_step)
 	return maxi(shots, 1)
 
 

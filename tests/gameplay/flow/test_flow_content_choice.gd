@@ -152,10 +152,16 @@ func test_a_joiner_gets_the_wizard_scene_the_run_started_with() -> void:
 
 
 ## `wizard`'s card bag as card id to copies.
+## The cards `wizard` owns in its card bag, by id: its loadout's (`Inventory.loadout`), so the copies
+## the hub's bag lends a wizard there (meta progression MP9b, `HubBag`: every unlocked card, never
+## carried) are left out.
 func _card_counts(wizard: Actor) -> Dictionary:
 	var out: Dictionary = {}
-	for stack: ItemStack in wizard.inventory.stacks_in(ItemKinds.bag_of(ItemKinds.CARD)):
-		out[stack.id] = stack.count
+	var owned: PlayerLoadout = wizard.inventory.loadout()
+	var ids: Array = owned.stack_ids(&"cards")
+	var counts: Array = owned.stack_counts(&"cards")
+	for at in ids.size():
+		out[ids[at]] = int(out.get(ids[at], 0)) + int(counts[at])
 	return out
 
 

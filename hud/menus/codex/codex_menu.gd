@@ -327,15 +327,30 @@ func draw_text_at(font: Font, at: Vector2, words: String, font_size: int, color:
 
 
 ## Entry `entry`'s look fitted in `box` (whole steps of its size): itself once seen, its silhouette
-## while unknown; a look of none shows nothing more than its tile.
+## while unknown; a look of none shows nothing more than its tile. A look of several (`looks`, a
+## combo's cards) is drawn as a grid of them in the box, in order, a row at a time.
 func _draw_look(entry: CodexEntry, box: Rect2, seen: bool) -> void:
-	if entry.look == null:
+	if not entry.looks.is_empty():
+		var count: int = entry.looks.size()
+		var across: int = ceili(sqrt(float(count)))
+		var down: int = ceili(float(count) / float(across))
+		var cell: Vector2 = (box.size / Vector2(across, down)).floor()
+		var start: Vector2 = box.position + ((box.size - cell * Vector2(across, down)) * 0.5).floor()
+		for at in count:
+			_draw_texture_in(entry.looks[at], Rect2(), Rect2(start + cell * Vector2(at % across, floorf(float(at) / float(across))), cell), seen)
 		return
-	var region: Rect2 = entry.region if entry.region.has_area() else Rect2(Vector2.ZERO, Vector2(entry.look.get_size()))
-	var fit: float = minf(box.size.x / region.size.x, box.size.y / region.size.y)
-	var drawn: Vector2 = (region.size * fit).floor()
+	if entry.look != null:
+		_draw_texture_in(entry.look, entry.region, box, seen)
+
+
+## `texture`'s part `region` (an empty rect: all of it) fitted in `box`, centred: itself once seen, its
+## silhouette while unknown.
+func _draw_texture_in(texture: Texture2D, region: Rect2, box: Rect2, seen: bool) -> void:
+	var part: Rect2 = region if region.has_area() else Rect2(Vector2.ZERO, Vector2(texture.get_size()))
+	var fit: float = minf(box.size.x / part.size.x, box.size.y / part.size.y)
+	var drawn: Vector2 = (part.size * fit).floor()
 	var at: Vector2 = (box.position + (box.size - drawn) * 0.5).round()
-	_list.draw_texture_rect_region(entry.look, Rect2(at, drawn), region, Color.WHITE if seen else SILHOUETTE)
+	_list.draw_texture_rect_region(texture, Rect2(at, drawn), part, Color.WHITE if seen else SILHOUETTE)
 
 
 func _navigate(_control: Control, direction: Vector2i) -> Control:

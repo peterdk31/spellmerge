@@ -105,6 +105,9 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
 const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
+const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
+const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
+const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 const PortalLookScript := preload("res://gameplay/feel/portal_look.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const MarksScript := preload("res://gameplay/feel/marks.gd")
@@ -147,6 +150,7 @@ const EffectsAutoScript := preload("res://gameplay/feel/effects_auto.gd")
 const SplitBudgetScript := preload("res://gameplay/feel/split_budget.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
+const SeatSpotsScript := preload("res://core/display/seat_spots.gd")
 const AltarCodeScript := preload("res://gameplay/feel/altar_code.gd")
 const AltarSeatsScript := preload("res://gameplay/feel/altar_seats.gd")
 const GatherDoorLooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
@@ -588,6 +592,15 @@ var _stand_ins: StandInsScript = null
 var _pulse_rings: PulseRingsScript = PulseRingsScript.new()
 ## No rings: what the rings' look is stepped with while Feel has no spell runtime.
 var _no_rings: PulseView = PulseView.new()
+## The lobs in the air (`lob_looks.gd`, the Lob card): each ball up its arc, its shadow and where it
+## lands, every frame, from one typed read of them (`SpellsView.lobs`, a `LobView`).
+var _lob_looks: LobLooksScript = null
+## The saw discs rolling (`saw_looks.gd`, the Saw Disc card): each disc turning, its sparks where it
+## grinds a wall, every frame, from one typed read of them (`SpellsView.saws`, a `SawView`).
+var _saw_looks: SawLooksScript = null
+## The wisps (`wisp_looks.gd`, the Wisp Swarm card): each a soft flickering mote that fades in and
+## out, every frame, from one typed read of them (`SpellsView.wisps`, a `WispView`).
+var _wisp_looks: WispLooksScript = null
 ## The open portals' gates (`PortalLookScript`), drawn every frame from one typed read of them
 ## (`SpellsView.portals`, a `PortalView`).
 var _portal_look: PortalLookScript = null
@@ -683,6 +696,9 @@ var _one_view: ScreenViewsScript = ScreenViewsScript.new()
 ## This machine's views in layout pixels, for the markers' layer (`_marker_layer`, drawn at the
 ## picture's scale: core/display/picture_grid.gd).
 var _layout_views: ScreenViewsScript = ScreenViewsScript.new()
+## Where each seat's wizard is drawn, for the HUD's prompts over the wizard (`SeatSpots`, published on
+## the root viewport while Feel is in the tree, written every frame by `FeelView._write_seat_spots`).
+var _seat_spots: SeatSpotsScript = SeatSpotsScript.new()
 var _marker_layer: CanvasLayer = null
 ## The open room's code over the hub's altar (`altar_code.gd`).
 var _altar_code: AltarCodeScript = null
@@ -1069,10 +1085,12 @@ func _exit_tree() -> void:
 			audio.ears.heard = Callable()
 	if _held != null:
 		_held.clear()
+	SeatSpotsScript.withdraw(get_tree().root, _seat_spots)
 
 
 func _ready() -> void:
 	_rng.seed = 1
+	SeatSpotsScript.publish(get_tree().root, _seat_spots)
 	# The damage numbers' glyphs rasterized now, never in play (core/base/glyph_warmup.gd: safe with
 	# a separate render thread).
 	GlyphWarmup.warm_game()
@@ -1104,6 +1122,12 @@ func _ready() -> void:
 	add_child(_stand_ins)
 	_portal_look = PortalLookScript.new()
 	add_child(_portal_look)
+	_lob_looks = LobLooksScript.new()
+	add_child(_lob_looks)
+	_saw_looks = SawLooksScript.new()
+	add_child(_saw_looks)
+	_wisp_looks = WispLooksScript.new()
+	add_child(_wisp_looks)
 	# First of the parts that hear `room_built`: a new world drops the last one's waiting looks first.
 	_laid_looks = LaidLooksScript.new()
 	_laid_looks.name = "LaidLooks"
@@ -1615,6 +1639,7 @@ func step(real_delta: float) -> void:
 		_markers.step(_actor_table(), seats_here, views_now, _clock)
 		_foe_markers.step(real_delta, _actor_table(), grid_now, seats_here, views_now)
 		_loot_markers.step(real_delta, _actor_table(), seats_here, views_now, _ground_items, _reward_items)
+	_job_view._write_seat_spots()
 	if _away_bars != null:
 		_away_bars.step(_actor_table())
 	if _stagger_bars != null:
@@ -1636,6 +1661,12 @@ func step(real_delta: float) -> void:
 		_stand_ins.step(seen.stand_ins() if seen != null else null, _actor_table(), real_delta)
 	if _spectacle.motes_on():
 		_pulse_rings.step(seen.pulses() if seen != null else _no_rings, real_delta, _job_beams._swing_ramp, _spectacle.births)
+	if _lob_looks != null:
+		_lob_looks.step(seen.lobs() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null)
+	if _saw_looks != null:
+		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
+	if _wisp_looks != null:
+		_wisp_looks.step(seen.wisps() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null)
 	if _portal_look != null:
 		_job_view._step_portals()
 	_job_statuses._status_motes(real_delta)
@@ -1864,6 +1895,19 @@ func swing_trails() -> SwingTrailsScript:
 ## The stand-ins of swings and slams no staff holds (for tests).
 func stand_ins() -> StandInsScript:
 	return _stand_ins
+
+
+## The lobs' look (tests).
+func lob_looks() -> LobLooksScript:
+	return _lob_looks
+
+
+## The saw discs' look (tests).
+func saw_looks() -> SawLooksScript:
+	return _saw_looks
+## The wisps' look (tests).
+func wisp_looks() -> WispLooksScript:
+	return _wisp_looks
 
 
 ## The flash kind `id` (content/flashes), or null.

@@ -22,7 +22,7 @@ func test_every_carrier_is_found_by_its_name() -> void:
 	check(not Carriers.of(&"fissure").works(BEHAVIOURS.NONE), "and no card works on it")
 	check(not Carriers.exists(&"fissure") and not Carriers.exists(&""), "and neither is a carrier")
 	check(Carriers.exists(&"atom"), "an atom is")
-	check_equal(Carriers.ids().size(), 17, "every carrier script in the folder is found, and none of the bases: %s" % [Carriers.ids()])
+	check_equal(Carriers.ids().size(), 23, "every carrier script in the folder is found, and none of the bases: %s" % [Carriers.ids()])
 	var ids: Array[StringName] = Carriers.ids()
 	check(ids.find(&"dash") < ids.find(&"beam") and ids.find(&"beam") < ids.find(&"decoy") and ids.find(&"decoy") < ids.find(&"swing") and ids.find(&"swing") < ids.find(&"slam"), "the runtime steps a dash's strikes, then beams, entities, swings and slams: %s" % [ids])
 
@@ -56,10 +56,11 @@ func test_every_carrier_card_names_a_carrier_and_every_carrier_has_one() -> void
 ## Tags and number fields are two sets of flags that both start at bit 0: one read as the other
 ## would compile, so each carrier's answers stay inside their own set.
 func test_tags_and_numbers_are_their_own_flags() -> void:
-	var numbers: int = CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE | CarrierNumbers.REACH
+	# ALL is each field once: a field added past it (or a tag in its place) is caught here.
+	check_equal(CarrierNumbers.ALL, CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE | CarrierNumbers.REACH | CarrierNumbers.SWARMS, "CarrierNumbers.ALL is every number field")
 	for carrier in _carriers():
 		check_equal(carrier.traits() & ~CarrierTraits.ALL, 0, "%s names only tags in traits()" % carrier.id())
-		check_equal(carrier.numbers() & ~numbers, 0, "%s names only number fields in numbers()" % carrier.id())
+		check_equal(carrier.numbers() & ~CarrierNumbers.ALL, 0, "%s names only number fields in numbers()" % carrier.id())
 
 
 func test_what_works_follows_the_traits() -> void:
@@ -69,7 +70,7 @@ func test_what_works_follows_the_traits() -> void:
 		check(carrier.fires_with(EVENTS.HIT, {BEHAVIOURS.BLAST: true}, false), "and with a blast on a %s too: its strikes are its hits" % name)
 		check_equal(carrier.fires(EVENTS.TIMER), carrier.has(CarrierTraits.DURATION), "a timer ticks on a %s exactly when it lasts" % name)
 		check_equal(carrier.works(BEHAVIOURS.HOMING), carrier.has(CarrierTraits.STEERABLE) or carrier.has(CarrierTraits.GRANTS), "homing works on a %s exactly when it steers or gives it (a field)" % name)
-		check_equal(carrier.works(BEHAVIOURS.RETURN), carrier.has(CarrierTraits.PROJECTILE) or carrier.has(CarrierTraits.WAVE) or carrier.has(CarrierTraits.GRANTS), "return works on a %s exactly when it flies, goes out all round (a ring) or gives it (a field)" % name)
+		check_equal(carrier.works(BEHAVIOURS.RETURN), carrier.has(CarrierTraits.PROJECTILE) or carrier.has(CarrierTraits.WAVE) or carrier.has(CarrierTraits.ARC) or carrier.has(CarrierTraits.GRANTS), "return works on a %s exactly when it flies, goes out all round (a ring), is thrown in an arc (a lob) or gives it (a field)" % name)
 		for behaviour: int in [BEHAVIOURS.CHAIN, BEHAVIOURS.SIPHON, BEHAVIOURS.POSSESS, BEHAVIOURS.RELAY, BEHAVIOURS.HEAVY, BEHAVIOURS.PULL]:
 			check_equal(carrier.works(behaviour), carrier.has(CarrierTraits.HIT), "%s works on a %s exactly when it hits" % [BEHAVIOURS.keys()[behaviour], name])
 		check_equal(carrier.works(BEHAVIOURS.PENTA), not carrier.has(CarrierTraits.MOVEMENT), "penta works on a %s exactly when it does not move its caster" % name)

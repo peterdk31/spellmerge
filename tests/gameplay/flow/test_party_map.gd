@@ -127,3 +127,29 @@ func test_the_seen_rooms_are_hashed_and_survive_a_snapshot() -> void:
 	check(after.restore(tick.state_areas(), root).is_empty(), "restored the later one")
 	check_equal(flow.party_map.seen, PackedByteArray([2, 0, 2]), "the court seen again")
 	check_equal(SimHash.whole(SimHash.areas(tick.state_areas())), hash_after, "the same hash as before it was taken")
+
+
+func test_rooms_shown_from_the_start_are_on_the_map_before_any_is_entered() -> void:
+	# The kinds a run stat puts on the map (`RoomKind.shown_by`: the perks Cartographer and Dowsing Rod,
+	# meta progression MP14): SHOWN from the biome's start, entered as any other.
+	var map: BiomeMap = _line()
+	var party := PartyMap.new()
+	party.begin(map.rooms(), 0, PackedInt32Array([3, 9, -1]))
+	check_equal(party.seen, PackedByteArray([0, 0, 0, 1]), "room 3 shown; rooms past the map ignored")
+	check(party.enter(3, map), "entering it still changes the map")
+	check_equal(party.level_of(3), PartyMap.ENTERED, "entered")
+
+
+func test_the_special_kinds_name_a_run_stat_that_shows_them() -> void:
+	var shown: Dictionary[StringName, StringName] = {}
+	for found: Resource in registry.get_all(&"room_kinds"):
+		var kind := found as RoomKind
+		check_equal(kind.problems(), PackedStringArray(), "%s has no problems" % kind.id)
+		if kind.shown_by != &"":
+			shown[kind.id] = kind.shown_by
+			check(kind.door != RoomKind.DOOR_SECRET, "%s: a secret stays a secret" % kind.id)
+	check_equal(shown.get(&"rune_hollow"), &"hollow_reveal", "the Rune Hollow by Dowsing Rod's row")
+	for id: StringName in [&"shop", &"fountain", &"treasure", &"challenge", &"puzzle", &"rest", &"spellmerger"]:
+		check_equal(shown.get(id), &"special_reveal", "%s by Cartographer's row" % id)
+	for id: StringName in [&"fight", &"start", &"boss", &"secret", &"lair"]:
+		check(not shown.has(id), "%s is not special" % id)

@@ -16,6 +16,10 @@ const FROZEN: bool = true
 var damage: float = 1.0
 ## Knockback strength of one hit, in pixels per second.
 var knockback: float = 0.0
+## The farthest its push may throw what it hits, in pixels, after everything that adds to it (heavy,
+## a gust, the body's mass; Combat): below 0 for no limit. A whip's pull, so a body is never thrown
+## past its caster however hard it is struck (`CarrierWhip._pulling`).
+var knock_reach: float = -1.0
 ## Factor on the damage the hit puts on the stagger meter of what it hits (`CombatStagger.hit`;
 ## `ModifierBase.stagger_mult`, Jolt): 1 is the damage itself. An echo or a zap of it keeps it.
 var stagger: float = 1.0
@@ -79,6 +83,7 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.barrier = barrier if share == 1.0 else roundi(float(barrier) * share)
 	made.barrier_seconds = barrier_seconds
 	made.knockback = knockback * knock_share
+	made.knock_reach = knock_reach
 	made.stagger = stagger
 	made.element_id = element_id
 	made.element_ids = element_ids.duplicate()

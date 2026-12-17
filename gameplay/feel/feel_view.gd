@@ -21,6 +21,7 @@ const FramesScript := preload("res://core/sim/frames.gd")
 const SplitBudgetScript := preload("res://gameplay/feel/split_budget.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
+const SeatSpotsScript := preload("res://core/display/seat_spots.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const RoomsViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
@@ -259,6 +260,32 @@ func _views_shown() -> ScreenViewsScript:
 	var zoom: float = camera.zoom.x
 	_one_view.set_single(picture.size * zoom, Transform2D(0.0, Vector2(zoom, zoom), 0.0, -picture.position * zoom), _seats_here())
 	return _one_view
+
+
+## Write where each seat's wizard is drawn (`SeatSpots`, Feel's `_seat_spots`), once the camera and
+## the views are placed this frame: just over its head and staff, in its own view while the screen is
+## split, the camera's shake left out (a prompt over it never shakes).
+func _write_seat_spots() -> void:
+	var spots: SeatSpotsScript = feel._seat_spots
+	spots.clear()
+	var actor_table: ActorsScript = feel._actor_table()
+	var table: ActorsView = actor_table.view if actor_table != null else null
+	var views: ScreenViewsScript = _views_shown()
+	if table == null or views.count == 0:
+		return
+	var split: bool = views.is_split()
+	for seat in SeatSpotsScript.SEATS:
+		var body := table.node_of(table.shown_of_seat(seat)) as Node2D
+		if body == null or not body.is_inside_tree():
+			continue
+		var view: int = views.view_of_seat(seat) if split else 0
+		if view < 0:
+			continue
+		var feet: Vector2 = table.place_of(body)
+		# A split view's transform has the shake in it (the one picture's, from the camera's place and
+		# zoom alone, has none).
+		var shake: Vector2 = feel.shake_offset if split else Vector2.ZERO
+		spots.set_spot(seat, SeatSpotsScript.unshaken(views.to_screen[view], feet - Vector2(0.0, SeatSpotsScript.OVER_FEET), shake))
 
 
 ## The camera followed now, or null when it is gone (a freed world's).

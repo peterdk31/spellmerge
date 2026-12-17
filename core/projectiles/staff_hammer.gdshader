@@ -2,7 +2,7 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha;
 
-// A wizard's staff turning into a hammer (a slam's staff animation, its `hammer` channel; the owner,
+// A wizard's staff turning into a hammer (a slam's staff animation, its `form` channel with the card's `staff_form` "hammer"; the owner,
 // 2026-11-08: "make slam morph the staff into a hammer", "make it bigger"). Drawn by the staff's
 // own Hammer node (gameplay/player/staff_look.gd), a square round the staff's grip above the staff
 // and under its face, moved and stretched as the staff is: a hammer's head grows out of the
@@ -53,9 +53,13 @@ uniform float glow_strength = 1.0;
 
 // The pixel, from the grip.
 varying vec2 local;
+// The vertex colour's alpha: what the nodes above it fade it by (an echo of a staff, Feel's
+// stand-ins), since COLOR is written whole below.
+varying flat float fade;
 
 void vertex() {
 	local = VERTEX;
+	fade = COLOR.a;
 }
 
 void fragment() {
@@ -106,5 +110,6 @@ void fragment() {
 	} else {
 		colour = vec4(band * near * (0.25 + hammer_glow) * glow_strength, 0.0);
 	}
-	COLOR = colour;
+	// Premultiplied: faded as a whole.
+	COLOR = colour * fade;
 }

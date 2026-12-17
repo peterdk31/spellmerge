@@ -98,6 +98,15 @@ func test_a_return_bolt_hurts_its_caster() -> void:
 	check(_self_lost(["return", "bolt"]) > 0, "a bolt that comes back hits its caster")
 
 
+## A lob with Return is thrown home and bursts by its caster, hurting them as a returning bolt does
+## (the owner, 2026-12-17: "I thought that all returned shots hurt me?"), and its blast with it.
+func test_a_returning_lob_hurts_its_caster() -> void:
+	var lost: int = _self_lost(["return", "lob"], 3.0)
+	check(lost > 0, "a lob thrown home hits its caster (lost %d)" % lost)
+	check(_self_lost(["return", "blast", "lob"], 3.0) > lost, "and its blast there hurts them more")
+	check_equal(_self_lost(["lob"], 3.0), 0, "a lob that stays out does not")
+
+
 func test_a_bolt_back_off_a_wall_hurts_its_caster() -> void:
 	check(_self_lost(["bounce", "bolt"], 2.0, Rect2(40.0, -100.0, 16.0, 200.0)) > 0, "a bolt that bounces back hits its caster")
 
@@ -109,7 +118,7 @@ func test_melee_is_the_carriers_that_never_leave_their_body() -> void:
 		if Carriers.of(id).has(CarrierTraits.ATTACHED):
 			melee.append(String(id))
 	melee.sort()
-	check_equal(melee, ["dash", "leap", "slam", "spray", "swing", "teleport"] as Array[String], "the melee carriers")
+	check_equal(melee, ["dash", "flail", "javelin", "leap", "slam", "spray", "swing", "teleport", "whip"] as Array[String], "the melee carriers")
 
 
 ## Every melee carrier never hits the body that casts it, a move's (dash, teleport) as it goes.

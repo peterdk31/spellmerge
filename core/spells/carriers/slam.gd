@@ -30,6 +30,9 @@ var _sl_dir: PackedVector2Array = PackedVector2Array()
 var _sl_impact: PackedVector2Array = PackedVector2Array()
 var _sl_age: PackedFloat32Array = PackedFloat32Array()
 var _sl_wind: PackedFloat32Array = PackedFloat32Array()
+## Seconds its strike lasts: its `lifetime`, shorter when its staff casts again before its animation
+## is over (`StaffPoses.leave_rates`: its strike faster only when its animation's after keys cannot fit alone).
+var _sl_life: PackedFloat32Array = PackedFloat32Array()
 var _sl_chain: PackedInt32Array = PackedInt32Array()
 var _sl_prev: PackedInt64Array = PackedInt64Array()
 var _sl_hit: Array[HitProfile] = []
@@ -135,6 +138,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	# A staff's cast wound up before it left (docs/milestones/cast-timing.md): it strikes now. One no
 	# staff holds winds up here (below).
 	_sl_wind[at] = 0.0
+	_sl_life[at] = maxf(spell.lifetime, 0.001)
 	_sl_chain[at] = chain
 	_sl_prev[at] = prev
 	_sl_hit[at] = spell.echo_hit if echoed else null
@@ -142,18 +146,21 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_sl_struck[at].clear()
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
-	if holder >= 0:
-		if mine and kit.aim_pivot(holder).is_finite():
-			_sl_origin[at] = kit.aim_pivot(holder)
-		# Only the actor's own body has a staff to slam with (a decoy's has none).
-		if mine and holder == actor and poses.started_at(actor) != kit.clock():
-			poses.start(actor, spell, tag, _sl_wind[at], maxf(spell.lifetime, 0.001), _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), true)
-	else:
-		# No staff winds it up (a point's or a shot's: a Penta copy, a payload): it does on its own, and
-		# its stand-in plays it (`add_stand_ins`; the owner, 2026-11-30).
+	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
+		_sl_origin[at] = kit.aim_pivot(holder)
+	if Carrier.stood_in(caster, actor):
+		# No staff winds it up (a point's or a shot's: a Penta copy, a payload; or a body not the
+		# actor's own, a decoy's): it does on its own, and its stand-in plays it (`add_stand_ins`).
 		_sl_wind[at] = StaffPoses.stand_in_wind(spell)
-		if kit.live_caster_shot(caster, caster_seq) < 0:
+		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
 			_sl_caster[at] = SpellRuntime.CASTER_POINT
+	elif mine:
+		# The actor's own body plays it: every one of its cast strikes at its animation's pace
+		# (`StaffPoses.leave_rates`).
+		var rates: Vector2 = poses.leave_rates(actor, spell, _sl_life[at], true)
+		_sl_life[at] /= rates.x
+		if poses.started_at(actor) != kit.clock():
+			poses.start(actor, spell, tag, _sl_wind[at], _sl_life[at], _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), true, rates.y)
 	kit.shot_started(tag)
 	_slam_step(at, 0.0)
 	return true
@@ -171,13 +178,13 @@ func _slam_step(at: int, delta: float) -> void:
 		var impact: Vector2 = kit.projectiles.grid().clip_to_walls(_sl_origin[at], _sl_origin[at] + _sl_dir[at] * spell.ray_length)
 		_sl_impact[at] = impact
 		if SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]) == _sl_actor[at]:
-			poses.land_at(tag, impact - _sl_origin[at])
+			poses.land_at(tag, impact - _sl_origin[at], _sl_dir[at])
 		if kit.events != null:
 			kit.events.carrier_shown.emit(_sl_actor[at], &"slam", impact, _sl_dir[at], spell.radius, spell.tint, spell.look)
 			# Its strike is where it ends for the looks: its card's impact cue, as big as its ring.
 			kit.events.carrier_ended.emit(_sl_actor[at], spell.carrier_card_id, impact, _sl_dir[at], spell.radius, spell.tint, spell.look)
 	var into: float = _sl_age[at] - _sl_wind[at]
-	var life: float = maxf(spell.lifetime, 0.001)
+	var life: float = _sl_life[at]
 	var reach: float = spell.radius * clampf(into / (life * SpellLimits.SLAM_GROW), 0.0, 1.0)
 	_slam_guard(at, reach)
 	if _sl_on[at] == 0 or _sl_spell[at] != spell or _sl_tag[at] != tag:
@@ -270,6 +277,7 @@ func _grow_slams(size: int) -> void:
 	_sl_impact.resize(size)
 	_sl_age.resize(size)
 	_sl_wind.resize(size)
+	_sl_life.resize(size)
 	_sl_chain.resize(size)
 	_sl_prev.resize(size)
 	_sl_hit.resize(size)
@@ -316,14 +324,21 @@ func step(delta: float) -> void:
 ## would now, short of a wall).
 func add_stand_ins(view: StandInView) -> void:
 	for at in _sl_on.size():
-		if _sl_on[at] == 0 or not Carrier.stood_in(_sl_caster[at], _sl_actor[at]):
+		if _sl_on[at] == 0:
 			continue
 		var spell: CompiledSpell = _sl_spell[at]
 		var hand: Vector2 = _sl_origin[at]
 		var impact: Vector2 = _sl_impact[at]
 		if not impact.is_finite():
 			impact = kit.projectiles.grid().clip_to_walls(hand, hand + _sl_dir[at] * spell.ray_length)
-		view.fill(view.add(_sl_born[at]), poses, spell, _sl_age[at], _sl_wind[at], _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), _sl_actor[at], hand, impact - hand)
+		var side: int = StaffPoses.up_side(_sl_dir[at])
+		if Carrier.stood_in(_sl_caster[at], _sl_actor[at]):
+			view.fill(view.add(_sl_born[at]), poses, spell, _sl_age[at], _sl_wind[at], _sl_dir[at], side, _sl_actor[at], hand, impact - hand, SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]))
+		else:
+			var rank: int = Carrier.echo_rank(poses, at, _sl_caster[at], _sl_on, _sl_born, _sl_tag, _sl_actor, _sl_age, _sl_dir)
+			if rank >= 0:
+				# A hammer, echoed for each other of a cast its staff plays one of, on its own impact.
+				Carrier.add_echo(view, poses, spell, _sl_actor[at], _sl_born[at], rank, _sl_age[at], _sl_wind[at], _sl_life[at], _sl_dir[at], _sl_dir[at], side, hand, impact - hand)
 
 
 ## Live slams over every caster, and whether row `at` is one, for tests.

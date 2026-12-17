@@ -92,7 +92,10 @@ func take() -> void:
 	save_crop(image, (reader.get_global_rect().get_center() * 2.0).round(), "codex_foes_3x", Vector2i(110, 90), 3)
 	_focus_back(0)
 	await settle(20)
-	# A run: a fifth reaction found, its toast, then the page's first milestone.
+	# A run: a fifth reaction found, its toast, then the page's first milestone. The hub is left first
+	# (`stop_run`), so its bodies have gone before the run's world begins.
+	_flow.call("stop_run")
+	await settle(3)
 	var walk := WorldWalk.new(root)
 	if not walk.begin(1):
 		fail("the world did not start")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The card, sigil and relic icons drawn at 2x detail from their own shapes (ART2; the owner, 2026-11-26:
+"""The card, sigil, relic and reaction icons drawn at 2x detail from their own shapes (ART2; the owner, 2026-11-26:
 real new detail, hand-drawn per sprite, never a 2x upscale).
 
 Each icon below is its parts in world units on its 1x icon's 16 x 16 grid (so it keeps its idea and
@@ -11,7 +11,11 @@ one-art-pixel outline. The 1x `icon.svg` stays beside it for the HUD's small cel
 
     tools/icon_art.py           # writes every icon
     tools/icon_art.py --check   # fails when a file differs from what the rules draw
-    tools/icon_art.py fire bolt # only these (a card's, a sigil's or a relic's folder name)
+    tools/icon_art.py fire bolt # only these (a card's, a sigil's or a relic's folder name, a reaction's id)
+
+A reaction's icon (the codex's Reactions page, content/spells/README.md, "Reactions") is drawn the same
+way, at 2x only, as `content/spells/reactions/<id>@2x.svg`: the two elements that meet in it, in their
+icons' materials.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ SIZE = 16
 SPELLS = ROOT / "content/spells"
 SIGILS = ROOT / "content/sigils"
 RELICS = ROOT / "content/relics"
+REACTIONS = ROOT / "content/spells/reactions"
 
 
 def _star(c: tuple[float, float], outer: float, inner: float, points: int, turn: float = 0.0) -> list[tuple[float, float]]:
@@ -126,6 +131,55 @@ def field() -> list[Part]:
     ]
 
 
+def flail() -> list[Part]:
+    """A spiked ball whirled on a chain from a staff, the arc of its swing traced in light behind it."""
+    turn = [math.pi * (0.25 - 0.075 * i) for i in range(8)]
+    arc = [(5.6 + 7.8 * math.cos(a), 9.8 + 7.8 * math.sin(a)) for a in turn]
+    inner = [(5.6 + 6.6 * math.cos(a), 9.8 + 6.6 * math.sin(a)) for a in turn][::-1]
+    links = [ring((6.9 + 1.5 * i, 8.75 - 1.4 * i), 0.95, 0.35, material="Bone") for i in range(3)]
+    return [
+        poly(arc + inner, bevel=0.4, material="Spark", seam=False),
+        rod((2.0, 14.0), (5.0, 10.6), 0.85, material="Wood", surface="grain"),
+        rod((4.8, 10.8), (5.9, 9.7), 1.1, material="Spark", seam=True),
+        *links,
+        poly(_star((11.6, 4.6), 4.2, 2.0, 6, 0.25), bevel=0.4, material="Bone"),
+        ball((11.6, 4.6), 2.5, 2.5, material="Stone", glint=True),
+    ]
+
+
+def javelin() -> list[Part]:
+    """A spear thrust up and right, its leaf blade on a bound collar, the rush of the lunge behind it."""
+    return [
+        rod((1.6, 9.4), (4.2, 6.8), 0.35, material="Spark", seam=False),
+        rod((5.6, 14.4), (8.2, 11.8), 0.35, material="Spark", seam=False),
+        rod((1.9, 14.1), (9.6, 6.4), 0.8, material="Wood", surface="grain"),
+        rod((8.8, 7.2), (10.2, 5.8), 1.25, material="Spark", seam=True),
+        poly([(9.5, 5.1), (10.0, 3.3), (15.0, 1.0), (12.7, 6.0), (10.9, 6.5)], bevel=0.5, material="Bone", glint=True),
+    ]
+
+
+def whip() -> list[Part]:
+    """A handle low and left, its lash snaking out in an S to a bright crack at its end."""
+    p0, p1, p2, p3 = (5.0, 11.0), (14.2, 13.4), (3.0, 2.8), (11.8, 3.6)
+    lash = []
+    for i in range(13):
+        t = i / 12.0
+        u = 1.0 - t
+        lash.append((u ** 3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
+                     u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1]))
+    parts: list[Part] = []
+    for n, (a, b) in enumerate(zip(lash, lash[1:])):
+        parts.append(rod(a, b, 0.5 if n < 5 else 0.38, material="Wood", seam=False))
+    parts += [
+        rod((1.4, 14.6), (5.2, 10.8), 1.0, material="Wood", surface="grain"),
+        ball((1.6, 14.4), 1.1, 1.1, material="Stone"),
+        poly(_star((13.0, 3.2), 2.3, 0.7, 4, 0.0), bevel=0.3, material="Spark", glint=True),
+        rod((10.0, 1.4), (10.8, 2.0), 0.3, material="Spark", seam=False),
+        rod((14.4, 5.6), (14.0, 6.4), 0.3, material="Spark", seam=False),
+    ]
+    return parts
+
+
 def leap() -> list[Part]:
     """A figure at the top of its jump over a cracked floor, the arc it flies marked in light."""
     arc = [(2.2 + 11.6 * i / 8.0, 12.2 - 9.4 * math.sin(math.pi * i / 8.0)) for i in range(9)]
@@ -137,6 +191,60 @@ def leap() -> list[Part]:
         rod((12.2, 12.6), (14.6, 10.8), 0.45, material="Spark", seam=False),
         rod((11.4, 12.8), (11.0, 10.4), 0.45, material="Spark", seam=False),
     ]
+
+
+def lob() -> list[Part]:
+    """A ball thrown high over a wall, the arc it flies marked in light, coming down on a ring on the floor."""
+
+    def at(t: float) -> tuple[float, float]:
+        return (1.6 + 11.6 * t, 12.4 - 11.2 * 4.0 * t * (1.0 - t))
+
+    arc = [at(0.74 * i / 10.0) for i in range(11)]
+    inner = [(x, y + 1.1) for x, y in arc][::-1]
+    return [
+        box(1.0, 13.6, 15.0, 15.0, bevel=0.5, material="Stone", surface="speckle"),
+        box(5.6, 6.6, 8.6, 13.6, bevel=0.5, material="Stone", surface="speckle"),
+        ring((12.6, 12.8), 2.4, 1.5, material="Spark", seam=False),
+        poly(arc + inner, bevel=0.4, material="Spark", seam=False),
+        ball(at(0.83), 2.3, 2.3, material="Bone", glint=True),
+    ]
+
+
+def saw() -> list[Part]:
+    """A toothed saw disc rolling right along a wall's foot, sparks thrown back where it grinds."""
+    c = (9.4, 7.4)
+    teeth = []
+    for i in range(8):
+        a = 0.3 + math.tau * i / 8.0
+        teeth += [(c[0] + math.cos(a) * 4.5, c[1] + math.sin(a) * 4.5),
+                  (c[0] + math.cos(a + 0.62) * 6.4, c[1] + math.sin(a + 0.62) * 6.4)]
+    return [
+        box(1.0, 13.6, 15.0, 15.0, bevel=0.5, material="Stone", surface="speckle"),
+        rod((1.4, 12.8), (4.8, 12.0), 0.45, material="Spark", seam=False),
+        rod((1.8, 10.0), (4.6, 10.8), 0.4, material="Spark", seam=False),
+        rod((3.0, 7.6), (4.8, 9.2), 0.35, material="Spark", seam=False),
+        poly(teeth, bevel=0.4, material="Bone"),
+        ring(c, 3.4, 2.0, material="Stone", seam=False),
+        ball(c, 1.5, 1.5, material="Fire", glint=True),
+    ]
+def wisps() -> list[Part]:
+    """A loose swirl of little glowing wisps curling out from a bright middle, a curl of light behind them."""
+
+    def at(t: float) -> tuple[float, float]:
+        a = 0.4 + 5.2 * t
+        r = 1.2 + 5.6 * t
+        return (8.0 + math.cos(a) * r, 8.0 + math.sin(a) * r)
+
+    def out(t: float, d: float) -> tuple[float, float]:
+        x, y = at(t)
+        return (x + (x - 8.0) / max(math.hypot(x - 8.0, y - 8.0), 0.1) * d, y + (y - 8.0) / max(math.hypot(x - 8.0, y - 8.0), 0.1) * d)
+
+    ts = [0.05 + 0.85 * i / 14.0 for i in range(15)]
+    curl = [out(t, -0.6) for t in ts] + [out(t, 0.6) for t in ts][::-1]
+    motes = [(0.3, 1.1, "Bone"), (0.55, 1.4, "Spark"), (0.78, 1.7, "Bone"), (0.97, 2.1, "Spark")]
+    return [poly(curl, bevel=0.3, material="Spark", seam=False)] + [
+        ball(at(t), r, r, material=m, glint=(i == len(motes) - 1)) for i, (t, r, m) in enumerate(motes)
+    ] + [ball((8.0, 8.0), 1.6, 1.6, material="Bone", glint=True)]
 
 
 def pool() -> list[Part]:
@@ -169,6 +277,30 @@ def rune() -> list[Part]:
     return [
         poly([(8.0, 0.8), (15.2, 8.0), (8.0, 15.2), (0.8, 8.0)], bevel=1.2, material="Spark", glint=True),
         poly([(8.0, 5.0), (11.0, 8.0), (8.0, 11.0), (5.0, 8.0)], bevel=0.5, material="Spark", colour=sr.PALETTE["Spark"][0]),
+    ]
+
+
+def scythe() -> list[Part]:
+    """A staff spun full round, a crescent blade grown on its head, the ring of its spin round it."""
+    turns = [-1.3 - i * 0.25 for i in range(21)]
+    spin = [(8.0 + 7.2 * math.cos(t), 8.0 + 7.2 * math.sin(t)) for t in turns]
+    inner = [(8.0 + (6.4 - 0.6 * i / 20.0) * math.cos(t), 8.0 + (6.4 - 0.6 * i / 20.0) * math.sin(t)) for i, t in enumerate(turns)][::-1]
+    head = (9.6, 6.4)
+    d = (math.sqrt(0.5), -math.sqrt(0.5))
+    a = (math.sqrt(0.5), math.sqrt(0.5))
+
+    def at(back: float, radius: float, turn: float) -> tuple[float, float]:
+        along = -back + radius * math.cos(turn)
+        across = radius * math.sin(turn)
+        return (head[0] + d[0] * along + a[0] * across, head[1] + d[1] * along + a[1] * across)
+
+    outer = [at(0.8, 3.6, -2.1 + 4.2 * i / 12.0) for i in range(13)]
+    hollow = [at(1.7, 3.1, 2.3 - 4.6 * i / 12.0) for i in range(13)]
+    return [
+        poly(spin + inner, bevel=0.5, material="Spark", seam=False),
+        rod((3.8, 12.2), head, 0.85, material="Wood", surface="grain"),
+        rod((8.8, 7.2), (9.8, 6.2), 1.1, material="Spark", seam=True),
+        poly(outer + hollow, bevel=0.5, material="Bone", glint=True),
     ]
 
 
@@ -1027,10 +1159,15 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "black_hole": (SPELLS / "carriers/black_hole", black_hole),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
     "decoy": (SPELLS / "carriers/decoy", decoy),
-    "field": (SPELLS / "carriers/field", field), "leap": (SPELLS / "carriers/leap", leap),
-    "pool": (SPELLS / "carriers/pool", pool),
+    "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
+    "javelin": (SPELLS / "carriers/javelin", javelin),
+    "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),
+    "wisps": (SPELLS / "carriers/wisps", wisps),
+    "whip": (SPELLS / "carriers/whip", whip),
+    "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
-    "rune": (SPELLS / "carriers/rune", rune), "slam": (SPELLS / "carriers/slam", slam),
+    "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),
+    "slam": (SPELLS / "carriers/slam", slam),
     "spray": (SPELLS / "carriers/spray", spray), "swap": (SPELLS / "carriers/swap", swap),
     "swing": (SPELLS / "carriers/swing", swing), "teleport": (SPELLS / "carriers/teleport", teleport),
     "wall": (SPELLS / "carriers/wall", wall),
@@ -1119,6 +1256,146 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
 }
 
 
+# --- reactions (2x only: content/spells/reactions/<id>@2x.svg) -----------------------------------
+
+
+def _drop(c: tuple[float, float], h: float, w: float, material: str = "Water", **kw: object) -> Part:
+    """A drop `h` tall and `w` wide, its tip up, its middle at `c`."""
+    x, y = c
+    return poly([(x, y - h / 2), (x + w * 0.42, y), (x + w / 2, y + h * 0.22), (x + w * 0.3, y + h / 2),
+                 (x - w * 0.3, y + h / 2), (x - w / 2, y + h * 0.22), (x - w * 0.42, y)], bevel=0.9, material=material, **kw)
+
+
+def shatter() -> list[Part]:
+    """Cracked ice: a crystal split by a dark crack, two shards flying off."""
+    crack = ((7.0, 2.6), (8.4, 5.4), (6.0, 8.0), (8.2, 10.6), (7.2, 13.2))
+    parts: list[Part] = [poly([(7.4, 1.4), (12.8, 7.6), (7.4, 14.6), (2.0, 7.6)], bevel=1.4, material="Ice", surface="streak", glint=True)]
+    for a, b in zip(crack, crack[1:]):
+        parts.append(rod(a, b, 0.4, colour=OUTLINE, seam=False))
+    parts.append(rod((6.0, 8.0), (3.8, 7.6), 0.35, colour=OUTLINE, seam=False))
+    parts.append(poly([(13.0, 1.2), (15.2, 2.6), (13.8, 4.6)], bevel=0.4, material="Ice", seam=False))
+    parts.append(poly([(13.6, 10.4), (15.4, 12.2), (13.4, 13.4)], bevel=0.4, material="Ice", seam=False))
+    return parts
+
+
+def thaw() -> list[Part]:
+    """Melting ice: a block of ice dripping into a pool, a flame licking its side."""
+    return [
+        ball((7.4, 13.6), 6.4, 1.8, lean=0.5, material="Water"),
+        box(2.4, 1.6, 11.0, 9.0, bevel=1.0, corner=0.8, material="Ice", surface="streak", glint=True),
+        _drop((4.6, 10.8), 2.4, 1.8, seam=False),
+        _drop((8.6, 11.2), 2.0, 1.6, seam=False),
+        poly([(13.2, 4.6), (15.2, 9.4), (14.2, 12.2), (11.8, 12.2), (11.2, 9.6), (12.4, 8.4)], bevel=0.5, material="Fire", surface="flame"),
+    ]
+
+
+def flare() -> list[Part]:
+    """A burst: an eight-point flash of fire round a white-hot heart."""
+    return [
+        poly(_star((8.0, 8.0), 7.4, 3.2, 8, -math.pi / 2), bevel=0.9, material="Fire", surface="flame"),
+        poly(_star((8.0, 8.0), 4.2, 1.8, 4, -math.pi / 4), bevel=0.5, material="Spark", seam=False, glint=True),
+    ]
+
+
+def kindle() -> list[Part]:
+    """A dark flame: void fire with a hot core."""
+    return [
+        poly([(8.0, 0.8), (12.6, 7.0), (13.2, 11.0), (11.0, 14.6), (5.0, 14.6), (2.8, 11.0), (3.6, 7.6), (5.6, 9.0), (6.0, 5.0)], bevel=1.0, material="Void"),
+        poly([(8.4, 6.0), (10.6, 10.2), (9.6, 13.4), (6.4, 13.4), (5.6, 11.0), (7.0, 9.8)], bevel=0.6, material="Fire", surface="flame", seam=False),
+    ]
+
+
+def stillness() -> list[Part]:
+    """Time held: an hourglass of ice in a frame of void."""
+    return [
+        box(2.4, 0.8, 13.6, 2.8, bevel=0.5, material="Void"),
+        box(2.4, 13.2, 13.6, 15.2, bevel=0.5, material="Void"),
+        poly([(3.6, 2.8), (12.4, 2.8), (8.8, 8.0), (12.4, 13.2), (3.6, 13.2), (7.2, 8.0)], bevel=0.9, material="Ice", glint=True),
+    ]
+
+
+def rift() -> list[Part]:
+    """A tear in the air: a jagged slit of void, sparks at its lips."""
+    return [
+        poly([(9.6, 0.8), (12.4, 4.6), (10.4, 7.6), (12.8, 11.0), (7.0, 15.2), (4.0, 11.4), (6.2, 8.4), (3.6, 5.0)], bevel=1.2, material="Void", glint=True),
+        rod((9.0, 3.2), (7.4, 7.2), 0.65, colour=OUTLINE, seam=False),
+        rod((7.4, 7.2), (9.0, 9.8), 0.65, colour=OUTLINE, seam=False),
+        rod((9.0, 9.8), (6.8, 12.6), 0.65, colour=OUTLINE, seam=False),
+        ball((13.8, 2.0), 1.2, 1.2, material="Spark", seam=False),
+        ball((2.4, 13.4), 1.1, 1.1, material="Spark", seam=False),
+    ]
+
+
+def overload() -> list[Part]:
+    """A bolt bursting into fire: lightning over a flash of flame."""
+    return [
+        poly(_star((8.0, 8.4), 7.4, 3.4, 6, -math.pi / 2), bevel=0.9, material="Fire", surface="flame"),
+        poly(_bolt(0.0, 0.0, 0.78), bevel=0.6, material="Arc", glint=True),
+    ]
+
+
+def superconduct() -> list[Part]:
+    """Lightning through ice: a bolt over a crystal."""
+    return [
+        poly([(8.0, 0.8), (14.4, 8.0), (8.0, 15.2), (1.6, 8.0)], bevel=1.4, material="Ice", surface="streak"),
+        poly(_bolt(0.0, 0.0, 0.8), bevel=0.6, material="Arc", glint=True),
+    ]
+
+
+def douse() -> list[Part]:
+    """A flame put out: a drop of water over the smoke it leaves."""
+    return [
+        ball((4.2, 12.6), 2.6, 2.2, material="Stone", surface="speckle"),
+        ball((11.6, 12.4), 2.8, 2.4, material="Stone", surface="speckle", seed=1),
+        ball((8.0, 13.2), 3.0, 2.2, material="Stone", surface="speckle", seed=2),
+        _drop((8.0, 6.0), 10.4, 8.4, glint=True),
+    ]
+
+
+def rime() -> list[Part]:
+    """A frozen drop: a drop of water turned to ice."""
+    return [
+        _drop((8.0, 8.0), 14.4, 11.2, material="Ice", surface="streak", glint=True,
+              cracks=[[(5.6, 9.0), (8.0, 10.8), (10.4, 9.0)], [(8.0, 10.8), (8.0, 13.4)]]),
+    ]
+
+
+def current() -> list[Part]:
+    """Lightning through water: a bolt striking a pool."""
+    return [
+        ball((8.0, 12.4), 7.2, 2.8, lean=0.5, material="Water", glint=True),
+        poly(_bolt(0.4, -1.2, 0.74), bevel=0.6, material="Arc", glint=True),
+    ]
+
+
+def squall() -> list[Part]:
+    """A storm of rain: a dark cloud, rain slanting from it."""
+    parts: list[Part] = []
+    for x in (4.0, 7.6, 11.2):
+        parts.append(rod((x, 9.6), (x - 1.4, 14.4), 0.55, material="Water", seam=False))
+    parts.append(ball((8.0, 5.6), 6.8, 3.8, material="Stone", surface="speckle"))
+    parts.append(ball((10.4, 3.6), 3.4, 2.6, material="Stone", surface="speckle", seed=1))
+    return parts
+
+
+def drown() -> list[Part]:
+    """A whirlpool: water swirling round a void below."""
+    return [
+        ring((8.0, 8.0), 7.4, 4.6, material="Water", glint=True),
+        ring((8.0, 8.0), 4.6, 2.4, material="Water", seam=True),
+        ball((8.0, 8.0), 2.4, 2.4, colour=sr.PALETTE["Void"][0]),
+    ]
+
+
+## One a reaction id of content/spells/reactions.tres (tests/core/test_reaction_icons.gd names a
+## reaction with none).
+REACTION_ICONS: dict[str, Callable[[], list[Part]]] = {
+    "shatter": shatter, "thaw": thaw, "flare": flare, "kindle": kindle, "stillness": stillness,
+    "rift": rift, "overload": overload, "superconduct": superconduct, "douse": douse, "rime": rime,
+    "current": current, "squall": squall, "drown": drown,
+}
+
+
 ## Every icon's 1x `icon.svg` (the HUD's small one, `icon_small`) is drawn here too, from the same parts
 ## at one art pixel a world unit (`sprite_rules.draw_1x`), so a card looks the same in a small cell and
 ## a big one (the owner, 2026-11-26: "redraw the small 1x icons from the same parts").
@@ -1128,21 +1405,28 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     out: dict[Path, Callable[[], Canvas]] = {folder / "icon@2x.svg": (lambda p=parts: sr.draw(p(), SIZE, SIZE)) for folder, parts in ICONS.values()}
     for folder, parts in ICONS.values():
         out[folder / "icon.svg"] = lambda p=parts: sr.draw_1x(p(), SIZE, SIZE)
+    for name, parts in REACTION_ICONS.items():
+        out[REACTIONS / f"{name}@2x.svg"] = lambda p=parts: sr.draw(p(), SIZE, SIZE)
     return out
+
+
+def _name_of(path: Path) -> str:
+    """The name `main` picks a file by: a reaction's id, else its folder's name."""
+    return path.name.removesuffix("@2x.svg") if path.parent == REACTIONS else path.parent.name
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="write nothing; fail when a file differs")
-    parser.add_argument("names", nargs="*", help="only these (a card's or a sigil's folder name)")
+    parser.add_argument("names", nargs="*", help="only these (a card's, a sigil's or a relic's folder name, a reaction's id)")
     args = parser.parse_args(argv)
     every = files()
-    unknown = [n for n in args.names if n not in ICONS]
+    unknown = [n for n in args.names if n not in ICONS and n not in REACTION_ICONS]
     if unknown:
         parser.error(f"no such icon: {', '.join(unknown)}")
     status = 0
     for path, draw in every.items():
-        if args.names and path.parent.name not in args.names:
+        if args.names and _name_of(path) not in args.names:
             continue
         data = draw().svg().encode("utf-8")
         if args.check:

@@ -93,8 +93,9 @@ colours = Array[StringName]([&"fire"])
 [sub_resource type="Resource" id="smoulder_layer_0"]
 script = ExtResource("6")
 texture = ExtResource("10")
-frames = 2
-fps = 1.5
+frames = 8
+fps = 2.0
+blend = 0.6
 motes = Array[ExtResource("9")]([SubResource("smoulder_0_motes_0")])
 
 [sub_resource type="Resource" id="smoulder_look"]
@@ -127,6 +128,7 @@ motes = Array[ExtResource("9")]([SubResource("pulse_1_0_motes_0")])
 [sub_resource type="Resource" id="pulse_1_look"]
 script = ExtResource("7")
 state_id = &"pulse_1"
+fade = 0.12
 layers = Array[ExtResource("6")]([SubResource("pulse_1_layer_0")])
 light_reach = 48.0
 light_at = Vector2(3.5, -45)
@@ -148,8 +150,9 @@ colours = Array[StringName]([&"fire", &"spark"])
 [sub_resource type="Resource" id="stirred_layer_0"]
 script = ExtResource("6")
 texture = ExtResource("12")
-frames = 2
-fps = 2.0
+frames = 8
+fps = 2.5
+blend = 0.6
 motes = Array[ExtResource("9")]([SubResource("stirred_0_motes_0")])
 
 [sub_resource type="Resource" id="stirred_look"]
@@ -182,6 +185,7 @@ motes = Array[ExtResource("9")]([SubResource("pulse_2_0_motes_0")])
 [sub_resource type="Resource" id="pulse_2_look"]
 script = ExtResource("7")
 state_id = &"pulse_2"
+fade = 0.12
 layers = Array[ExtResource("6")]([SubResource("pulse_2_layer_0")])
 light_reach = 72.0
 light_at = Vector2(3.5, -45)
@@ -203,8 +207,9 @@ colours = Array[StringName]([&"spark", &"fire"])
 [sub_resource type="Resource" id="roused_layer_0"]
 script = ExtResource("6")
 texture = ExtResource("14")
-frames = 2
-fps = 2.5
+frames = 8
+fps = 3.0
+blend = 0.6
 motes = Array[ExtResource("9")]([SubResource("roused_0_motes_0")])
 
 [sub_resource type="Resource" id="roused_look"]
@@ -247,6 +252,7 @@ motes = Array[ExtResource("9")]([SubResource("pulse_3_0_motes_0"), SubResource("
 [sub_resource type="Resource" id="pulse_3_look"]
 script = ExtResource("7")
 state_id = &"pulse_3"
+fade = 0.12
 layers = Array[ExtResource("6")]([SubResource("pulse_3_layer_0")])
 light_reach = 128.0
 light_at = Vector2(3.5, -45)
@@ -269,6 +275,7 @@ script = ExtResource("6")
 texture = ExtResource("16")
 frames = 12
 fps = 5.0
+blend = 0.4
 motes = Array[ExtResource("9")]([SubResource("awake_0_motes_0")])
 
 [sub_resource type="Resource" id="awake_talk"]

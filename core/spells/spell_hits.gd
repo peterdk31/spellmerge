@@ -79,10 +79,6 @@ func _on_hit(actor: int, target: Node, position: Vector2, tag: int, shot: int) -
 		if from >= 0 and rt._same(from):
 			carried = _rec_relay[from]
 			carried_zap = _rec_zap[from]
-			if not by_ray and not spell.range_hits.is_empty():
-				# A shot whose hit falls off with range (a scattershot's pellet): its jump hits as it
-				# did where it jumped from (its step), not by its own flight's life.
-				carried = rt.hit_profile(tag, slot)
 		elif by_ray:
 			carried = rt._ray.hit
 	# The chain's last body, by its key (N5): what the next jump must not go back to (looked up only

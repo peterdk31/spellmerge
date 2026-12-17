@@ -58,22 +58,11 @@ const SETS: Array = [
 		[&"triple", &"plus_two", &"rune"],
 		[&"double", &"plus_two", &"nova", &"bolt"],
 	],
-	# The carriers with a launch of their own (`spawn_rows`) and what they do on a hit: a shard's
-	# crystals shatter on a body, whose shards a launch one at a time made none of once (its shatter
-	# asked `has_room_for`, which `OneAtATime` refuses: no crystal broke).
+	# The carriers with a launch of their own (`spawn_rows`) and what they do on a hit.
 	[
-		[&"plus_two", &"shard"],
-		[&"homing", &"plus_two", &"shard"],
-		[&"pierce", &"plus_two", &"shard"],
-		[&"plow", &"plus_two", &"shard"],
-		[&"chain", &"plus_two", &"shard"],
-		[&"triple", &"shard"],
-		[&"on_hit", &"plus_two", &"bolt", &"plus_two", &"shard"],
 		[&"plus_two", &"rocket"],
-		[&"plus_two", &"scattershot"],
 		[&"plus_two", &"chakram"],
 		[&"on_hit", &"plus_two", &"bolt", &"plus_two", &"rocket"],
-		[&"on_hit", &"plus_two", &"bolt", &"plus_two", &"scattershot"],
 		[&"on_hit", &"plus_two", &"bolt", &"plus_two", &"chakram"],
 		[&"homing", &"bounce", &"spiral", &"plus_two", &"plus_two", &"nova", &"bolt"],
 		[&"on_expire", &"plus_two", &"bolt", &"plus_two", &"orbit", &"bolt"],

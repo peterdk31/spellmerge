@@ -195,6 +195,27 @@ func test_a_double_of_two_carriers_echoes_each_ones_weapon() -> void:
 	_check_mixed([&"triple", "javelin", "whip", "javelin"], [&"javelin", &"whip"], 3)
 
 
+## A strike of another carrier older than the animation its staff plays is an earlier cast's (the
+## staff began another since): it shows no echo, and never follows the newer cast's staff.
+func test_an_older_casts_other_carrier_shows_no_echo() -> void:
+	var rows: Array = _cast_until_all([&"double", "javelin", "flail"], [&"javelin", &"flail"], 2)
+	check_equal(rows.size(), 2, "a thrust and a whirl")
+	if rows.size() != 2:
+		return
+	for _n in 6:
+		_arena.run(STEP)
+	check_equal(_rows(&"flail").size(), 1, "the whirl still out, older than a step")
+	_arena.spells.read_stand_ins(_view)
+	check_equal(_view.count, 1, "the whirl's echo")
+	for row: Array in rows:
+		if row[9] == &"javelin":
+			# The staff starts over now for the thrust's spell, as a new cast of it would.
+			var poses: StaffPoses = _arena.spells.poses()
+			poses.start(0, row[4], poses.played_tag(0), 0.0, row[7], row[2], StaffPoses.up_side(row[2]), true)
+	_arena.spells.read_stand_ins(_view)
+	check_equal(_view.count, 0, "the older whirl shows none")
+
+
 func test_a_single_strike_has_no_echo() -> void:
 	for carrier: StringName in [&"javelin", &"whip", &"flail"]:
 		var rows: Array = _cast_until([carrier], carrier, 1)

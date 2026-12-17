@@ -109,8 +109,10 @@ func add_stand_ins(_view: StandInView) -> void:
 ## along that aim. Else where its echo is set aside (`StandInView.aside`) so it is seen: how many rows
 ## of its own spell before it strike along its own aim, plus how many spells of the cast it is from
 ## the one the staff plays (a Double's second thrust or a Javelin + Whip's lash: 1; a Triple's third: 2),
-## so no two of one cast are drawn in one place, whichever carriers they are, and an echo keeps its
-## place while the others of its cast end. Allocation-free.
+## so the strikes of a Double or a Triple are drawn apart, whichever carriers they are (a Plus Two
+## inside a Double of two carriers may still share a place), and an echo keeps its place while the
+## others of its cast end. A strike older than the animation its staff plays is another cast's: none.
+## Allocation-free.
 static func echo_rank(poses: StaffPoses, at: int, caster: int, on: PackedByteArray, born: PackedInt64Array, tags: PackedInt64Array, actors: PackedInt32Array, ages: PackedFloat32Array, dirs: PackedVector2Array) -> int:
 	var actor: int = actors[at]
 	if actor < 0 or actor >= SpellRuntime.ACTORS or SpellRuntime.body_of(caster, actor) != actor:
@@ -136,9 +138,19 @@ static func echo_rank(poses: StaffPoses, at: int, caster: int, on: PackedByteArr
 			rank += 1
 	if holds and not played:
 		return -1
+	# A cast's strikes leave once its animation has begun (at its press or its release): an older one
+	# is an earlier cast's, still out, which this carrier cannot tell by the rows it holds.
+	if not holds and ages[at] > poses.played_for(actor) + AGE_SLACK:
+		return -1
 	if tags[at] == playing and rank == 0 and dirs[at].is_equal_approx(aim):
 		return -1
 	return rank + absi(SpellTag.node_of(tags[at]) - SpellTag.node_of(playing))
+
+
+## How much older (seconds) than its staff's animation a strike of its cast may be read (`echo_rank`):
+## a strike's row has aged a step by the time its staff's clock has (and a step at 30 fps is 0.033),
+## far less than the time between two casts.
+const AGE_SLACK: float = 0.05
 
 
 ## Adds to `view` an echo of `actor`'s staff (`StandInView.fill_echo`) for a strike of `spell` (its

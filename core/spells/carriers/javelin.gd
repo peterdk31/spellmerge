@@ -415,8 +415,8 @@ func step(delta: float) -> void:
 
 ## A stand-in for each live thrust no staff holds: its hand where the thrust is held, drawing its
 ## spear back through the thrust's own wind-up and lunging it to its point (before it lunges: where
-## it would now, short of a wall). An echo of its staff's spear for each other thrust of a cast its
-## staff plays one of (`Carrier.echo_rank`: Plus Two's others), on its own line.
+## it would now, short of a wall). An echo of a spear for each other thrust of a cast its staff plays
+## one of (`Carrier.echo_rank`: Plus Two's others, or a Double's beside another carrier), on its own line.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _jv_on.size():
 		if _jv_on[at] == 0:

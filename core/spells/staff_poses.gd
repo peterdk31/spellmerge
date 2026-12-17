@@ -750,6 +750,14 @@ func played_tag(actor: int) -> int:
 	return _pose_tag[actor]
 
 
+## How long (seconds) `actor`'s staff has played its animation now (since `start`), INF when it
+## plays none.
+func played_for(actor: int) -> float:
+	if not _pose_now(actor):
+		return INF
+	return _now() - _pose_start[actor]
+
+
 ## The animation of an echo of `actor`'s staff (a strike its cards made beside the one its staff
 ## plays: `Carrier.echo_rank`) for a strike of `spell`, `age` seconds old, of `wind` and `strike`
 ## seconds of wind-up and strike, along `dir`, turning `side`, for its look (`StandInView.fill_echo`):

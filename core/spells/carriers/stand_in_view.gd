@@ -16,10 +16,10 @@ extends RefCounted
 ## An echo is the other kind (the owner, 2026-12-17: "Draw each extra weapon"): a strike its cards
 ## made beside the one a staff plays (Double, Triple, Plus Two: N thrusts, lashes, heads, blows from
 ## one cast) has a body that holds it, but its staff plays only one of them. Each other is told here
-## too (`fill_echo`, `Carrier.echo_rank`), playing its staff's own animation at its own place, and
-## the looks draw its staff's form alone there, see-through, as a ghost of it (`echo`). An echo of
-## another carrier than the staff plays (a Javelin + Whip Double's lash) is its own carrier's weapon,
-## playing its own carrier's animation at its own age (the owner, 2026-12-17: "each echo shows its
+## too (`fill_echo`, `Carrier.echo_rank`), and the looks draw a ghost of the staff there, see-through,
+## in its strike's own carrier's form (`echo`): one of the carrier the staff plays plays the staff's
+## own animation at its own place; one of another carrier (a Javelin + Whip Double's lash) its own
+## carrier's animation at its own age (the owner, 2026-12-17: "each echo shows its
 ## own carrier's weapon").
 
 ## View only: the simulation never reads it (core/sim/README.md).

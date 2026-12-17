@@ -430,7 +430,7 @@ func add_stand_ins(view: StandInView) -> void:
 		else:
 			var rank: int = Carrier.echo_rank(poses, at, _wp_caster[at], _wp_on, _wp_born, _wp_tag, _wp_actor, _wp_age, _wp_dir)
 			if rank >= 0:
-				# Its staff's lash, echoed for the others of its cast, to its own strike point.
+				# A lash, echoed for each other of a cast its staff plays one of, to its own strike point.
 				Carrier.add_echo(view, poses, spell, _wp_actor[at], _wp_born[at], rank, _wp_age[at], _wp_wind[at], _wp_life[at], _wp_dir[at], _wp_dir[at], side, hand, point - hand)
 
 

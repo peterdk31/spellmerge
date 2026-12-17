@@ -17,11 +17,17 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var made := ShaderMaterial.new()
 	made.shader = StaffLook.HAMMER_SHADER
-	made.set_shader_parameter(&"hammer_half_thick", StaffLook.HAMMER_HALF_THICK)
-	made.set_shader_parameter(&"hammer_half_long", StaffLook.HAMMER_HALF_LONG)
-	made.set_shader_parameter(&"hammer_back", StaffLook.HAMMER_BACK)
+	shape(made)
 	material = made
 	visible = false
+
+
+## Its shape's numbers on `material` (its own, or the stand-ins' ghost batch's, which draws it by the
+## same include: gameplay/feel/stand_in_ghosts.gd).
+static func shape(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"hammer_half_thick", StaffLook.HAMMER_HALF_THICK)
+	material.set_shader_parameter(&"hammer_half_long", StaffLook.HAMMER_HALF_LONG)
+	material.set_shader_parameter(&"hammer_back", StaffLook.HAMMER_BACK)
 
 
 ## The square its shader draws in, round the grip: HAMMER_EXTENT each way times its size.

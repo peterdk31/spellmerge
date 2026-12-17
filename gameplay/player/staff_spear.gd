@@ -35,13 +35,19 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var made := ShaderMaterial.new()
 	made.shader = SHADER
-	made.set_shader_parameter(&"blade_long", BLADE_LONG)
-	made.set_shader_parameter(&"blade_half_wide", BLADE_HALF_WIDE)
-	made.set_shader_parameter(&"blade_widest", BLADE_WIDEST)
-	made.set_shader_parameter(&"collar_long", COLLAR_LONG)
-	made.set_shader_parameter(&"collar_half_wide", COLLAR_HALF_WIDE)
+	shape(made)
 	material = made
 	visible = false
+
+
+## Its shape's numbers on `material` (its own, or the stand-ins' ghost batch's, which draws it by the
+## same include: gameplay/feel/stand_in_ghosts.gd).
+static func shape(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"blade_long", BLADE_LONG)
+	material.set_shader_parameter(&"blade_half_wide", BLADE_HALF_WIDE)
+	material.set_shader_parameter(&"blade_widest", BLADE_WIDEST)
+	material.set_shader_parameter(&"spear_collar_long", COLLAR_LONG)
+	material.set_shader_parameter(&"spear_collar_half_wide", COLLAR_HALF_WIDE)
 
 
 ## The square its shader draws in, round the grip: EXTENT each way times its size.

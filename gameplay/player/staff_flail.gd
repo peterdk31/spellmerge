@@ -34,11 +34,17 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var made := ShaderMaterial.new()
 	made.shader = SHADER
-	made.set_shader_parameter(&"head_radius", HEAD_RADIUS)
-	made.set_shader_parameter(&"spike_long", SPIKE_LONG)
-	made.set_shader_parameter(&"link_long", LINK_LONG)
+	shape(made)
 	material = made
 	visible = false
+
+
+## Its shape's numbers on `material` (its own, or the stand-ins' ghost batch's, which draws it by the
+## same include: gameplay/feel/stand_in_ghosts.gd).
+static func shape(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"head_radius", HEAD_RADIUS)
+	material.set_shader_parameter(&"spike_long", SPIKE_LONG)
+	material.set_shader_parameter(&"link_long", LINK_LONG)
 
 
 ## The square its shader draws in, round the grip.
@@ -58,7 +64,7 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash
 	position = sprite.position
 	rotation = sprite.rotation
 	var head: Vector2 = head_at(tip, Vector2(amount, size), (reach - position).rotated(-rotation) if reach.is_finite() else Vector2.INF)
-	var needed: float = ceilf((head.length() + (HEAD_RADIUS + SPIKE_LONG + 8.0) * size) / EXTENT_STEP) * EXTENT_STEP
+	var needed: float = square(head, size)
 	if needed > _extent or (needed < _extent and needed >= EXTENT and _extent - needed >= EXTENT_STEP * 2.0):
 		_extent = maxf(needed, EXTENT)
 		queue_redraw()
@@ -77,6 +83,12 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash
 func fade(amount: float) -> void:
 	visible = amount > 0.0
 	(material as ShaderMaterial).set_shader_parameter(&"flail", amount)
+
+
+## How far each way round the grip a square must reach to hold the ball at `head` (from the grip)
+## of size `size`, its spikes and its light: in steps of EXTENT_STEP.
+static func square(head: Vector2, size: float) -> float:
+	return ceilf((head.length() + (HEAD_RADIUS + SPIKE_LONG + 8.0) * size) / EXTENT_STEP) * EXTENT_STEP
 
 
 ## Where the ball's middle is from the grip, for the drawn tip `tip` (from the grip, as stretched),

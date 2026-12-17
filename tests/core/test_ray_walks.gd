@@ -10,6 +10,7 @@ extends "res://tests/support/suite.gd"
 ## the GDScript is checked against `ray_points` alone (SPELLMERGE_NATIVE=required fails then).
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const NativeScript := preload("res://core/native/native.gd")
+const EventsScript := preload("res://core/events/events.gd")
 
 const BOUNDS: Rect2 = Rect2(-320.0, -240.0, 960.0, 640.0)
 const ROOMS: int = 24
@@ -305,3 +306,111 @@ func test_the_kernel_walks_plain_rays_itself() -> void:
 	check(gd.ray_well == 0 and absf(gd.ray_end.x - 50.0) < 0.01, "and from outside it ends at the core's edge (%s)" % gd.ray_end)
 	gd.ray_points(0, PackedVector2Array([Vector2.ZERO, Vector2(300.0, 0.0)]), 0, 2, 300.0, 0, ManagerScript.ACTOR_LAYERS, 0, 3.0, null, false)
 	check(gd.ray_well == -1, "a ray not asking (a zap, a jump) passes the well by")
+
+
+## A ray's search of the targets' grid (`ShotKernel.ray_search`, the search in `_ray_path`) gives the
+## bits of the GDScript for every ray cast, not only those walked together: rays that hit (their
+## impacts sent, in order) and rays that only look, rays turned at walls (`bounces`), rays of casters
+## that pass through a seat's body, spare an actor (`set_pass_actor`) or their own (`set_pass_owned`),
+## cast from a body, and rays cut at a wall's foot that go on to the bodies drawn over it: what each
+## ray hands back and leaves in the manager, every impact, and every member of the two managers after.
+func test_the_kernel_searches_a_rays_path_as_the_gdscript_does() -> void:
+	if not NativeScript.loaded():
+		check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "SPELLMERGE_NATIVE=required, but the native module is not loaded")
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261217
+	var hits: int = 0
+	var over_walls: int = 0
+	var turned: int = 0
+	var searched: int = 0
+	for room in ROOMS:
+		var managers: Array = [_manager(false), _manager(true)]
+		check(managers[1].is_native() and managers[1]._kernel_search, "the kernel has ray_search")
+		var said: Array = [PackedStringArray(), PackedStringArray()]
+		for side in 2:
+			var bus: EventsScript = own(EventsScript.new()) as EventsScript
+			managers[side].events = bus
+			bus.projectile_impact.connect(func(caster: int, target: Node, at: Vector2, way: Vector2) -> void:
+				said[side].append("%d %d %s %s" % [caster, target.get_instance_id() if target != null else 0, var_to_str(at), var_to_str(way)]))
+		var nodes: Array[Node2D] = _room(managers, rng)
+		# Bodies of actors 0-3 (their keys), some owned by another: what the casters spare.
+		for n in rng.randi_range(0, 6):
+			var body: Node2D = own(Node2D.new()) as Node2D
+			root.add_child(body)
+			body.global_position = Vector2(rng.randf_range(-60.0, 420.0), rng.randf_range(-120.0, 260.0))
+			var actor: int = rng.randi_range(0, 3)
+			var radius: float = rng.randf_range(4.0, 12.0)
+			for m: ManagerScript in managers:
+				m.add_target(body, radius, ManagerScript.LAYER_ENEMY, (actor + 1) % 4, Vector2.ZERO, ManagerScript.ACTORS + actor)
+			nodes.append(body)
+		var over: Array[int] = []
+		var over_bodies: Array[Node2D] = []
+		if room % 2 == 0:
+			# A long wall instead, with bodies in front of it drawn up over its face (their shapes'
+			# centres in it, their feet below it: `drawn_over_wall`), the rays aimed at its foot.
+			for m: ManagerScript in managers:
+				m.set_walls([Rect2(-80.0, -140.0, 560.0, 30.0)] as Array[Rect2])
+			for n in 5:
+				var body: Node2D = own(Node2D.new()) as Node2D
+				root.add_child(body)
+				# (The wall's cells end at y -104: its feet a cell below, its shape's centre in the wall.)
+				body.global_position = Vector2(rng.randf_range(-40.0, 420.0), -96.0)
+				for m: ManagerScript in managers:
+					m.add_target(body, 6.0, ManagerScript.LAYER_ENEMY, EventsScript.NO_PLAYER, Vector2(0.0, -20.0))
+				nodes.append(body)
+				over.append(body.get_instance_id())
+				over_bodies.append(body)
+		for m: ManagerScript in managers:
+			m.set_pass_through(1, true, rng.randf() < 0.5)
+			m.set_pass_actor(2, 0)
+			m.set_pass_owned(3, true)
+		for turn in 2:
+			var rays: Dictionary = _rays(rng, nodes, 32)
+			if not over.is_empty():
+				# Half the rays straight up into the long wall's foot.
+				for n in range(0, RAYS, 2):
+					var at: int = rays["offsets"][n]
+					rays["points"][at] = Vector2(rng.randf_range(-40.0, 420.0), rng.randf_range(-60.0, 200.0))
+					rays["points"][at + 1] = rays["points"][at] + Vector2(rng.randf_range(-40.0, 40.0), -400.0)
+					rays["counts"][n] = 2
+					rays["lengths"][n] = 500.0
+					if n % 8 == 0:
+						# Cast from a body drawn over the wall: the wall cuts it at once, and it never
+						# hits the body it is cast from past the wall's foot either.
+						var from: Node2D = over_bodies[rng.randi_range(0, over_bodies.size() - 1)]
+						rays["sources"][n] = from
+						rays["points"][at] = from.global_position
+						rays["points"][at + 1] = from.global_position + Vector2(0.0, -400.0)
+			for n in range(1, RAYS, 6):
+				# Deep pierce: the kept list grows past its first scratch and reaches the kernel's most.
+				if rays["pierces"][n] < 100:
+					rays["pierces"][n] = [20, ManagerScript.RAY_SEARCH_KEEP - 1, ManagerScript.RAY_SEARCH_KEEP][(n / 6) % 3]
+			for n in RAYS:
+				var hit: bool = rng.randf() < 0.6
+				var bounces: int = rng.randi_range(0, 2) if rng.randf() < 0.3 else 0
+				var outs: Array = []
+				# A mark the kernel overwrites when it searches (the row it spares at the end).
+				managers[1]._search_skip[0] = -7
+				for m: ManagerScript in managers:
+					m.ray_wells = true
+					var got: float = m.ray_points(rays["actors"][n], rays["points"], rays["offsets"][n], rays["counts"][n], rays["lengths"][n], rays["pierces"][n], ManagerScript.ACTOR_LAYERS, 7, rays["widths"][n], rays["sources"][n], hit, bounces, Callable(), rays["ghosts"][n] != 0)
+					outs.append(var_to_bytes([got, m.ray_end, m.ray_end_heading, m.ray_well, m.ray_path_count, m.ray_path.slice(0, m.ray_path_count)]))
+				check(outs[0] == outs[1], "room %d round %d: ray %d hands back and leaves the same" % [room, turn, n])
+				if managers[1]._search_skip[0] != -7:
+					searched += 1
+				if hit and managers[0].ray_path_count > 2:
+					turned += 1
+			for line: String in said[0]:
+				if int(line.get_slice(" ", 1)) in over:
+					over_walls += 1
+			check_equal(said[1], said[0], "room %d round %d: the same impacts in the same order" % [room, turn])
+			check_equal(_difference(managers[0], managers[1]), "", "room %d round %d: the native manager is left as the GDScript leaves it" % [room, turn])
+		hits += said[0].size()
+		for m: ManagerScript in managers:
+			m.queue_free()
+	# The rooms meet every case.
+	check(searched > ROOMS * 2 * RAYS / 2, "most rays were searched in C++ (%d)" % searched)
+	check(hits > 200, "rays hit bodies and walls (%d impacts)" % hits)
+	check(turned > 20, "rays turned at walls (%d)" % turned)
+	check(over_walls > 20, "rays cut at a wall's foot hit bodies drawn over it (%d)" % over_walls)

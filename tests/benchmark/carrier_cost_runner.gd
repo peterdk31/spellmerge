@@ -26,6 +26,9 @@ const COUNT_OF: Dictionary[StringName, StringName] = {
 	&"whip": &"lash_count",
 }
 
+## `--with=<card>`: each wizard's second staff casts this carrier card instead (two carriers in one
+## fight: a wall and a shot carrier, the hit pass with walls down); "" for both staffs alike.
+var _with: StringName = &""
 var _row_sum: int = 0
 var _row_peak: int = -1
 var _samples: int = 0
@@ -45,6 +48,8 @@ func _init() -> void:
 			cards.clear()
 			for id: String in arg.trim_prefix("--carriers=").split(","):
 				cards.append(StringName(id))
+		elif arg.begins_with("--with="):
+			_with = StringName(arg.trim_prefix("--with="))
 		elif arg.begins_with("--players="):
 			counts.clear()
 			for n: String in arg.trim_prefix("--players=").split(","):
@@ -54,7 +59,7 @@ func _init() -> void:
 	var table: Array[Dictionary] = [IDLE_ROW]
 	for card: StringName in cards:
 		for n: int in counts:
-			table.append({"label": "%dp %s" % [n, card], "players": n, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "carrier": card})
+			table.append({"label": "%dp %s" % [n, card] + ("+%s" % _with if _with != &"" else ""), "players": n, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "carrier": card})
 	rows = table
 	fixed_frames = true
 	warm_up = 2.0
@@ -70,7 +75,10 @@ func _init() -> void:
 func _stress_hands() -> Array[StaffBase]:
 	var card: StringName = rows[scenarios[_current]].get("carrier", &"")
 	var build: Array[StringName] = [&"nova", &"penta", card if card != &"" else &"bolt"]
-	var both: Array = [build, build]
+	var other: Array[StringName] = build
+	if _with != &"":
+		other = [&"nova", &"penta", _with]
+	var both: Array = [build, other]
 	staffs = [both, both, both, both]
 	var out: Array[StaffBase] = []
 	var registry: Node = get_tree().root.get_node_or_null("Registry")

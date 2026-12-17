@@ -390,6 +390,9 @@ const THREAT_SPAN_MAX: int = 16
 const THREAT_GRID_ASKS: int = 3
 ## The straight pieces a bent beam (`ray_curve`) is walked as.
 const RAY_SEGMENTS: int = 8
+## The most targets the native search of a ray's path keeps (`ShotKernel.ray_search`, its
+## RAY_WALK_KEEP): a ray that wants more (its pierce + 1) is searched in GDScript.
+const RAY_SEARCH_KEEP: int = 64
 ## The most points of its last step a swing's or beam's guard tests a shot at (`_guard_samples`).
 const GUARD_PATH_SAMPLES: int = 16
 ## Rows `sweep`'s results hold at first; they grow when a sweep finds more.
@@ -755,7 +758,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_sweep", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_sweep", &"_kernel_search", &"_search_rows", &"_search_along", &"_search_points", &"_search_heads", &"_search_skip", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1486,6 +1489,14 @@ var _kernel_wisps: bool = false
 ## Whether `_kernel` has `sweep` (`ProjectileRays.sweep` in C++, native/src/sweep.cpp).
 var _kernel_sweep: bool = false
 var _walk_skips: PackedInt32Array = PackedInt32Array()
+## Whether `_kernel` has `ray_search` (`ProjectileRays._ray_path`'s search of the targets' grid in
+## C++), and its scratch: the targets it keeps (RAY_SEARCH_KEEP at most) and the row it spares last.
+var _kernel_search: bool = false
+var _search_rows: PackedInt32Array = PackedInt32Array()
+var _search_along: PackedFloat64Array = PackedFloat64Array()
+var _search_points: PackedVector2Array = PackedVector2Array()
+var _search_heads: PackedVector2Array = PackedVector2Array()
+var _search_skip: PackedInt32Array = PackedInt32Array([-1])
 ## `shot_places`' scratch for the native kernel: 1 for each place it found a shot in.
 var _places_found: PackedByteArray = PackedByteArray()
 ## The threads the native kernel's loops run on: 0 for its own choice (the machine's cores less
@@ -1626,6 +1637,12 @@ func set_native(on: bool) -> void:
 	_kernel_rays = kernel.has_method(&"ray_walks")
 	_kernel_wisps = kernel.has_method(&"wisps_move") and kernel.has_method(&"wisps_actors") and kernel.has_method(&"wisps_check")
 	_kernel_sweep = kernel.has_method(&"sweep")
+	_kernel_search = kernel.has_method(&"ray_search")
+	if _kernel_search:
+		_search_rows.resize(RAY_SEARCH_KEEP)
+		_search_along.resize(RAY_SEARCH_KEEP)
+		_search_points.resize(RAY_SEARCH_KEEP)
+		_search_heads.resize(RAY_SEARCH_KEEP)
 	set_native_threads(native_threads)
 	# The module's pool of threads is made here, by the main thread, before any loop is wide.
 	NativePoolScript.make()

@@ -498,6 +498,7 @@ func read_view(view: SwingView, own: bool) -> void:
 		view.turned = _sw_turned
 		view.age = _sw_age
 		view.wind = _sw_wind
+		view.life = _sw_life
 		view.spell = _sw_spell
 		return
 	view.on.clear()
@@ -520,6 +521,8 @@ func read_view(view: SwingView, own: bool) -> void:
 	view.age.append_array(_sw_age)
 	view.wind.clear()
 	view.wind.append_array(_sw_wind)
+	view.life.clear()
+	view.life.append_array(_sw_life)
 	view.spell.assign(_sw_spell)
 
 

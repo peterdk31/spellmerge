@@ -91,6 +91,9 @@ var _leaving_gap: float = INF
 ## new cast does); and the most times faster a strike plays.
 const AFTER_MOST: float = 4.0
 const STRIKE_MOST: float = 8.0
+## A strike is never made shorter than this (seconds; three steps), so it is still seen to move: a
+## short one (a swing's 0.06 s sweep) is barely shortened at all.
+const STRIKE_LEAST: float = 0.05
 
 
 func _init(runtime_kit: CarrierKit) -> void:
@@ -193,7 +196,11 @@ func leaving_gap(actor: int) -> float:
 ## over. `strike` is its strike in seconds at its card's pace, and `follows` whether that strike may
 ## play faster too (a carrier whose hits follow its animation: a swing's sweep, a flail's whirl, which
 ## then strikes for `strike` / x), else it is the carrier's own working time (a beam's).
+## Another carrier of the same cast whose spell's animation does not play (one began this step for
+## another spell) keeps its own pace: (1, 1).
 func leave_rates(actor: int, spell: CompiledSpell, strike: float, follows: bool) -> Vector2:
+	if actor >= 0 and actor < SpellRuntime.ACTORS and _pose_start[actor] == _now() and _pose_spell[actor] != spell:
+		return Vector2.ONE
 	return rates_for(spell.staff_pose, strike, leaving_gap(actor), follows)
 
 
@@ -202,19 +209,26 @@ func leave_rates(actor: int, spell: CompiledSpell, strike: float, follows: bool)
 ## on (the owner, 2026-12-17: "the animations should play faster, so they still animate fully"): x
 ## for its strike, y for its `after` keys, never below 1. Its wind-up is not in it (the cast's own,
 ## already as fast as its cards make it). The `after` keys go faster first, up to AFTER_MOST; only
-## then a strike that `follows` (`leave_rates`) is shortened, up to STRIKE_MOST, so a strike that fits
+## then a strike that `follows` (`leave_rates`) is shortened, up to STRIKE_MOST and never below
+## STRIKE_LEAST, so a strike that fits
 ## keeps its card's pace (its hits too). Past both, the next cast cuts the rest short, eased.
 static func rates_for(keys: PackedFloat32Array, strike: float, gap: float, follows: bool) -> Vector2:
 	var after: float = after_of(keys)
 	var work: float = maxf(strike, 0.0)
-	if not is_finite(gap) or gap <= 0.0 or after + work <= gap:
+	if not is_finite(gap) or after + work <= gap:
 		return Vector2.ONE
+	# A staff that may cast again at once: as fast as an animation goes.
+	gap = maxf(gap, 0.0)
 	if after > 0.0 and gap - work >= after / AFTER_MOST:
 		return Vector2(1.0, after / (gap - work))
+	if not follows and work >= gap:
+		# Its carrier still works when its staff may cast again (a held beam): nothing to fit.
+		return Vector2.ONE
 	if not follows or work <= 0.0:
 		return Vector2(1.0, AFTER_MOST if after > 0.0 else 1.0)
 	var room: float = gap - after / AFTER_MOST
-	var strike_rate: float = minf(work / room, STRIKE_MOST) if room > 0.0 else STRIKE_MOST
+	var most: float = clampf(work / STRIKE_LEAST, 1.0, STRIKE_MOST)
+	var strike_rate: float = minf(work / room, most) if room > 0.0 else most
 	return Vector2(maxf(strike_rate, 1.0), AFTER_MOST if after > 0.0 else 1.0)
 
 

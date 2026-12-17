@@ -126,7 +126,9 @@ var _pose_packed: bool = false
 ## where its shots strike, on a body or a wall (`projectile_impact`: the flare in the shot's colours
 ## and cards; `impact` when not given), as big as its `radius`; and `end_cue` where a carrier with no
 ## shot ends (`carrier_ended`: a teleport or dash landing, a slam's strike, a decoy
-## going), as big as that event says; `wind_cue` while a cast of it winds up (`cast_winding`:
+## going), as big as that event says; `expire_cue` where one of its shots' life runs out (not on a
+## wall: `projectile_expired`; a wall crumbling; a bolt with none plays `expire`), as big as its
+## `radius`; `wind_cue` while a cast of it winds up (`cast_winding`:
 ## an enemy's telegraph, only for a caster not on the players' team; its `size` the wind-up's
 ## seconds; `wind`, a lane along the aim, when not given; docs/milestones/cast-timing.md, T6b);
 ## and `wind_look` on its caster's staff tip while a cast of it winds up, for any caster, wizards
@@ -153,6 +155,7 @@ var _pose_packed: bool = false
 @export var shown_cue: StringName = &""
 @export var impact_cue: StringName = &"impact"
 @export var end_cue: StringName = &""
+@export var expire_cue: StringName = &""
 @export var wind_cue: StringName = &"wind"
 ## The cue on its caster's staff tip while any caster winds it up (see the cues above; empty: none).
 @export var wind_look: StringName = &""
@@ -221,9 +224,10 @@ func _set(property: StringName, value: Variant) -> bool:
 
 
 ## Its cues and how big its impact cue plays, for looks (`gameplay/feel`, which reads no spell
-## field): [cast_cue, shown_cue, impact_cue, end_cue, radius, wind_cue, wind_look]. A new Array each call.
+## field): [cast_cue, shown_cue, impact_cue, end_cue, radius, wind_cue, wind_look, expire_cue]. A new
+## Array each call.
 func look_cues() -> Array:
-	return [cast_cue, shown_cue, impact_cue, end_cue, radius, wind_cue, wind_look]
+	return [cast_cue, shown_cue, impact_cue, end_cue, radius, wind_cue, wind_look, expire_cue]
 
 
 ## What is wrong with its looks, one line each (empty when nothing is): a look shader that is not

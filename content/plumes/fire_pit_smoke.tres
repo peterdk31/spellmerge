@@ -6,7 +6,7 @@
 script = ExtResource("1_base")
 id = &"fire_pit_smoke"
 colours = PackedColorArray(0.42, 0.4, 0.38, 0.5, 0.52, 0.52, 0.52, 0.3, 0.6, 0.6, 0.62, 0)
-rate = 6.0
+rate = 10.0
 size = Vector2(6, 22)
 life = Vector2(2.0, 3.2)
 eject = 3.0

@@ -4,9 +4,11 @@ extends "res://tests/support/screenshot.gd"
 ## cast: player 1 faces a bone husk DUMMY_AHEAD pixels to the right and fires.
 ## - `plume_rocket_burst`: a Rocket, its trail in flight, then its burst's smoke standing over the
 ##   dummy, billowing up, thinning and gone (its cue's `plume` part, `burst_smoke`);
-## - `plume_blast`: a Bolt with a Blast, its blast's smoke the same way.
-## The trail in flight alone is `shot_rocket.gd`'s `rocket_flight`; a burning body's smoke is
-## `shot_statuses.gd`'s, a lit fire pit's `shot_props.gd`'s.
+## - `plume_blast`: a Blast card's burst (its `fireball` cue, at a Blast's own 40 px) beside the
+##   wizard, its smoke the same way;
+## - `plume_burning`: a bone husk burning (status `burn`), its smoke rising off it.
+## The trail in flight alone is `shot_rocket.gd`'s `rocket_flight`; a lit fire pit's smoke is
+## `shot_props.gd`'s.
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 const DUMMY := preload("res://content/enemies/bone_husk/bone_husk.tres")
@@ -17,12 +19,14 @@ const DUMMY_AHEAD: float = 140.0
 ## where it is from the wizard.
 const HALF: Vector2i = Vector2i(120, 90)
 const OFFSET: Vector2 = Vector2(110.0, -24.0)
+## A Blast card's own reach (px), as its cue is made at.
+const BLAST_RADIUS: float = 40.0
 
 
 func take() -> void:
 	change_scene_to_file("res://hud/menus/main_menu/main_menu.tscn")
 	await settle()
-	if not need(["PlayerInput", "Flow", "Spells", "Feel", "Projectiles"]):
+	if not need(["PlayerInput", "Flow", "Spells", "Feel", "Projectiles", "Combat"]):
 		return
 	var input: Node = root.get_node("PlayerInput")
 	var flow: Node = root.get_node("Flow")
@@ -41,7 +45,32 @@ func take() -> void:
 	input.call("send_virtual_aim", 0, Vector2.RIGHT)
 	await _strip(wizard, at, [&"rocket"] as Array[StringName], "plume_rocket_burst")
 	await settle(120)
-	await _strip(wizard, at, [&"bolt", &"blast"] as Array[StringName], "plume_blast")
+	Actor.set_place_of(wizard, at)
+	await settle(40)
+	EventBus.of(root).emit_signal(&"cue_shown", 0, &"fireball", at + Vector2(DUMMY_AHEAD, 0.0), Vector2.RIGHT, BLAST_RADIUS, Color.WHITE, 0)
+	var strip := Image.create(HALF.x * 2 * FRAMES, HALF.y * 2, false, Image.FORMAT_RGBA8)
+	for frame in FRAME_STEP * FRAMES:
+		var image: Image = await grab()
+		if frame % FRAME_STEP == 0:
+			_frame_into(strip, image, at, frame / FRAME_STEP)
+	save(strip, "plume_blast")
+	await settle(150)
+	var dummy := DUMMY.scene.instantiate() as Actor
+	dummy.data = DUMMY
+	var mind: Node = dummy.get_node_or_null(^"AIController")
+	if mind != null:
+		mind.queue_free()
+	root.add_child(dummy)
+	dummy.set_place(at + Vector2(DUMMY_AHEAD, 0.0))
+	await settle(10)
+	root.get_node("Combat").call("apply_status", wizard.id, dummy, &"burn", 30.0, 1.0)
+	var burning := Image.create(HALF.x * 2 * FRAMES, HALF.y * 2, false, Image.FORMAT_RGBA8)
+	for frame in FRAME_STEP * FRAMES:
+		dummy.set_place(at + Vector2(DUMMY_AHEAD, 0.0))
+		var image: Image = await grab()
+		if frame % FRAME_STEP == 0:
+			_frame_into(burning, image, at, frame / FRAME_STEP)
+	save(burning, "plume_burning")
 
 
 ## Casts a staff of `cards` from `at` at a fresh dummy and saves the strip round the dummy as `shot_name`.
@@ -63,13 +92,17 @@ func _strip(wizard: Actor, at: Vector2, cards: Array[StringName], shot_name: Str
 	spells.call("cast_staff", wizard.id, 3, at, Vector2.RIGHT, 100.0)
 	for frame in FRAME_STEP * FRAMES:
 		var image: Image = await grab()
-		if frame % FRAME_STEP != 0:
-			continue
-		image.convert(Image.FORMAT_RGBA8)
-		var scale_to_image: Vector2 = Vector2(image.get_size()) / Vector2(root.get_visible_rect().size)
-		var middle := Vector2i(on_screen(at + OFFSET) * scale_to_image)
-		var corner: Vector2i = (middle - HALF).clamp(Vector2i.ZERO, image.get_size() - HALF * 2)
-		strip.blit_rect(image, Rect2i(corner, HALF * 2), Vector2i(HALF.x * 2 * (frame / FRAME_STEP), 0))
+		if frame % FRAME_STEP == 0:
+			_frame_into(strip, image, at, frame / FRAME_STEP)
 	save(strip, shot_name)
 	if is_instance_valid(dummy):
 		dummy.queue_free()
+
+
+## The crop of `image` round the dummy ahead of `at`, as frame `n` of `strip`.
+func _frame_into(strip: Image, image: Image, at: Vector2, n: int) -> void:
+	image.convert(Image.FORMAT_RGBA8)
+	var scale_to_image: Vector2 = Vector2(image.get_size()) / Vector2(root.get_visible_rect().size)
+	var middle := Vector2i(on_screen(at + OFFSET) * scale_to_image)
+	var corner: Vector2i = (middle - HALF).clamp(Vector2i.ZERO, image.get_size() - HALF * 2)
+	strip.blit_rect(image, Rect2i(corner, HALF * 2), Vector2i(HALF.x * 2 * n, 0))

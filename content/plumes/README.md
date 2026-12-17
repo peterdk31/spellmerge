@@ -15,7 +15,7 @@ A plume is a soft, billowing column of smoke that Feel raises where something sm
 
 ## Kinds
 
-`rocket_trail` (the Rocket's flight), `burst_smoke` (the Rocket's burst and a Blast's: their cues' `plume` parts), `burn_smoke` (a burning body, status `burn`), `fire_pit_smoke` (a lit fire pit, its `MoteSource`). Each file says what it is by its fields.
+`rocket_trail` (the Rocket's flight), `burst_smoke` (the Rocket's burst, `rocket_burst`, and a Blast card's, `fireball`: their cues' `plume` parts), `burn_smoke` (a burning body, status `burn`), `fire_pit_smoke` (a lit fire pit, its `MoteSource`). Each file says what it is by its fields.
 
 ## Allowed files
 

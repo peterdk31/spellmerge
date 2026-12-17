@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## Echoes of a staff's strikes (the owner, 2026-12-17, "Draw each extra weapon"): a cast whose cards
 ## make several strikes (Double, Triple, Plus Two) on a carrier that plays its own staff animation
 ## (the Javelin, the Whip, the Flail, the Slam, the Swing) strikes N times, but its staff plays one.
-## Each other strike is told to the looks as an echo (`StandInView.echo`, `Carrier.echoes`) at its
+## Each other strike is told to the looks as an echo (`StandInView.echo`, `Carrier.echo_rank`) at its
 ## own place: its hand where the strike is held and its point the one it strikes (a spear's on its
 ## thrust line, a lash's end, a flail's head on its own ring), playing the staff's animation.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
@@ -182,4 +182,15 @@ func test_the_staff_lands_on_the_strike_it_plays() -> void:
 		for row: Array in rows:
 			if (row[2] as Vector2).is_equal_approx(aim):
 				check(((row[1] as Vector2) + landed).distance_to(row[3]) < 0.01, "%s: the staff's lands on its own point (%s, %s)" % [carrier, (row[1] as Vector2) + landed, row[3]])
+		after_each()
+
+
+## A single strike's staff still lands on its point (the strike it plays is the one along its aim).
+func test_a_single_strike_still_lands_the_staff() -> void:
+	for carrier: StringName in [&"javelin", &"whip", &"slam"]:
+		var rows: Array = _cast_until([carrier], carrier, 1)
+		check_equal(rows.size(), 1, "%s strikes" % carrier)
+		if rows.size() == 1:
+			var landed: Vector2 = _arena.spells.poses().staff_land_point(0)
+			check(((rows[0][1] as Vector2) + landed).distance_to(rows[0][3]) < 0.01, "%s: the staff lands on its point (%s, %s)" % [carrier, (rows[0][1] as Vector2) + landed, rows[0][3]])
 		after_each()

@@ -15,7 +15,7 @@ extends RefCounted
 ## An echo is the other kind (the owner, 2026-12-17: "Draw each extra weapon"): a strike its cards
 ## made beside the one a staff plays (Double, Triple, Plus Two: N thrusts, lashes, heads, blows from
 ## one cast) has a body that holds it, but its staff plays only one of them. Each other is told here
-## too (`fill_echo`, `Carrier.echoes`), playing its staff's own animation along its own aim, and
+## too (`fill_echo`, `Carrier.echo_rank`), playing its staff's own animation at its own place, and
 ## the looks draw its staff's form alone there, see-through, as a ghost of it (`echo`).
 
 ## View only: the simulation never reads it (core/sim/README.md).

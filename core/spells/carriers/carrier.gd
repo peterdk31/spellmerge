@@ -118,6 +118,9 @@ static func echo_rank(poses: StaffPoses, at: int, caster: int, on: PackedByteArr
 	var cast: int = SpellTag.generation_key(tags[at])
 	var played: bool = false
 	var rank: int = 0
+	# One cast's strikes start in one step and age by the same steps, so their ages are equal to the
+	# bit; a strike that started later is another cast's (it shows no echo: safe). A cast's strikes
+	# share their lifetime and end together, so a rank does not change while its echo shows.
 	for other in on.size():
 		if on[other] == 0 or SpellTag.generation_key(tags[other]) != cast or actors[other] != actor or ages[other] != ages[at]:
 			continue

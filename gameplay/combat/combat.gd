@@ -1643,6 +1643,9 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 	var gust: float = _gust_power(row, profile)
 	if gust > 0.0:
 		strength *= 1.0 + gust / 100.0
+	if profile.knock_reach >= 0.0:
+		# Never thrown farther than its reach (a whip's pull): a push of v slides v² / (2 decay).
+		strength = minf(strength, sqrt(2.0 * KNOCKBACK_DECAY * profile.knock_reach) * _mass(row))
 	# (Read now: a body the hit kills has no row, and so no team, after it.)
 	var team: int = table.team_of(row) if table != null else ActorsScript.NONE
 	# The reaction is chosen from the statuses the target had when the hit arrived.

@@ -8,6 +8,6 @@ script = ExtResource("1_rows")
 id = &"perk_satchel"
 place = &"perk_satchel"
 look = ExtResource("2_look")
-look_foot = Vector2(20, 31)
+look_foot = Vector2(20, 37)
 look_at = Vector2(-28, 0)
 price_step = 5

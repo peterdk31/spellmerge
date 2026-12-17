@@ -388,3 +388,55 @@ func test_the_lash_is_drawn_out_to_its_reach_and_eases_to_a_new_one() -> void:
 	check(lash.end_point() == Vector2.INF, "forgotten once it is gone")
 	lash.free()
 	sprite.free()
+
+
+## However hard it is struck (Heavy's four times the pull, a Storm's gust on top), a pulled body
+## stops in front of its caster, never flung past them: the pull's reach is capped
+## (`HitProfile.knock_reach`). Before, Heavy threw an imp at 98 px out to 140 px behind its caster.
+func test_a_harder_pull_still_stops_in_front_of_the_caster() -> void:
+	for cards: Array in [["heavy", "whip"], ["storm", "whip"], ["heavy", "storm", "whip"]]:
+		for start: float in [98.0, 60.0]:
+			var arena := ArenaScript.new(root)
+			arena.pushable = true
+			var imp: Node2D = arena.add_imp(Vector2(start, 0.0))
+			arena.install_cards(0, 0, cards)
+			arena.cast(0, 0)
+			arena.run(1.5)
+			var now: float = imp.global_position.x
+			check(now < start - 8.0, "%s: an imp at %d is dragged in: now at %f" % [cards, start, now])
+			check(now > 10.0, "%s: and stops in front of the caster, not on or past them: %f" % [cards, now])
+			arena.free_all()
+
+
+## Its blast throws with the usual push, not its lash's pull: a body beside where it struck is
+## nudged, not flung (the lash's 440 would throw it about 80 px).
+func test_its_blast_pushes_as_a_blast_does() -> void:
+	var arena := ArenaScript.new(root)
+	arena.pushable = true
+	arena.add_imp(Vector2(60.0, 0.0))
+	var beside: Node2D = arena.add_imp(Vector2(64.0, 24.0))
+	arena.install_cards(0, 0, ["blast", "whip"])
+	arena.cast(0, 0)
+	arena.run(1.5)
+	check(arena.lost(beside) > 0, "the blast strikes the body beside where it struck")
+	var moved: float = beside.global_position.distance_to(Vector2(64.0, 24.0))
+	check(moved < 24.0, "and nudges it, as a blast does: %f px" % moved)
+	arena.free_all()
+
+
+## With Pierce its lash goes on through the first body it strikes and strikes one more behind it,
+## pulling each; with none, only the first (as before).
+func test_pierce_strikes_one_more_body_along_its_line() -> void:
+	check(StaffCompiler.card_works(load("res://content/spells/modifiers/pierce/pierce.tres") as SpellComponent, &"whip"), "Pierce is not wasted on it")
+	var arena := ArenaScript.new(root)
+	arena.pushable = true
+	var first: Node2D = arena.add_imp(Vector2(40.0, 0.0))
+	var second: Node2D = arena.add_imp(Vector2(70.0, 0.0))
+	var third: Node2D = arena.add_imp(Vector2(90.0, 0.0))
+	arena.install_cards(0, 0, ["pierce", "whip"])
+	arena.cast(0, 0)
+	arena.run(1.5)
+	check(arena.lost(first) > 0 and arena.lost(second) > 0, "the first two bodies on its line are struck")
+	check_equal(arena.lost(third), 0, "not a third: one pierce, one more body")
+	check(second.global_position.x < 70.0 - 8.0, "the second is pulled in too: %f" % second.global_position.x)
+	arena.free_all()

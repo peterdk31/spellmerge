@@ -229,3 +229,12 @@ func test_cast_as_fast_as_it_can_its_spear_animates_fully_each_time() -> void:
 		check(poses.staff_form(0) < 0.01 and absf(poses.staff_pose(0).z) < 0.05 and poses.staff_land(0) < 0.01, "thrust %d's spear is back on the staff, at its last key, as the next is cast: form %f, push %f" % [n, poses.staff_form(0), poses.staff_pose(0).z])
 	arena.free_all()
 
+
+
+## Its thrusts are scattered off their line by the staff's spread, so Sniper, which narrows it,
+## steadies them: it is not wasted on a javelin.
+func test_sniper_steadies_its_thrusts() -> void:
+	check(StaffCompiler.card_works(load("res://content/spells/modifiers/sniper/sniper.tres") as SpellComponent, &"javelin"), "Sniper is not wasted on it")
+	var arena := ArenaScript.new(root)
+	check(arena.install_cards(0, 0, ["sniper", "javelin"]).wasted.is_empty(), "nor when it is built")
+	arena.free_all()

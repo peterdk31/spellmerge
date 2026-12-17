@@ -109,8 +109,14 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE
 
 
+## Its speed, shots and spread, and its reach: a reach card rolls it longer (`stretch_reach`).
 func numbers() -> int:
-	return CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+	return CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.REACH
+
+
+## A reach card rolls it farther: its life is longer, at its speed (it has no `ray_length` to reach).
+func stretch_reach(spell: CompiledSpell, mult: float) -> void:
+	spell.lifetime *= mult
 
 
 ## After the lobs (7).
@@ -316,7 +322,9 @@ func _grind(at: int) -> void:
 	var found: int = kit.projectiles.sweep(_sd_actor[at], centre, _sd_dir[at], 1, -PI, PI, spell.radius, SpellRuntime.HITS, source, true)
 	if found > 0:
 		var tag: int = _sd_tag[at]
-		var took: HitProfile = kit.strike(spell, tag, _sd_actor[at], found, struck, centre, _sd_chain[at], _sd_prev[at], _sd_hit[at])
+		# Its hits go its way (their `on hit` payloads too), not outward from its middle: once it has
+		# passed a body, outward would be back toward its caster.
+		var took: HitProfile = kit.strike(spell, tag, _sd_actor[at], found, struck, centre, _sd_chain[at], _sd_prev[at], _sd_hit[at], _sd_dir[at])
 		# What its hits set off may have ended it (a revoked build) or taken its row.
 		if _sd_on[at] == 0 or _sd_spell[at] != spell or _sd_tag[at] != tag:
 			return

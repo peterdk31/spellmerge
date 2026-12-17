@@ -334,10 +334,14 @@ func _land_point(actor: int, spell: CompiledSpell, dir: Vector2) -> Vector2:
 
 
 ## The carrier with `tag` struck `offset` from the hand (a slam's impact, where its hand was then):
-## where the `land` channel of the animation it plays puts the staff's tip from now on.
-func land_at(tag: int, offset: Vector2) -> void:
+## where the `land` channel of the animation it plays puts the staff's tip from now on. With `along`,
+## the aim of the strike, only the strike the animation plays (along its aim) moves it: the others
+## of its cast (Plus Two's) are their echoes' (`Carrier.echo_rank`), never the staff's.
+func land_at(tag: int, offset: Vector2, along: Vector2 = Vector2.INF) -> void:
 	var actor: int = SpellTag.caster_of(tag)
 	if actor < 0 or actor >= SpellRuntime.ACTORS or not is_finite(_pose_start[actor]) or _pose_tag[actor] != tag:
+		return
+	if along.is_finite() and not along.is_equal_approx(_pose_dir[actor]):
 		return
 	_pose_land[actor] = offset
 
@@ -725,6 +729,65 @@ func read_stand_in(spell: CompiledSpell, age: float, wind: float, strike: float,
 	out[at + StandInView.FORM] = _pose_out[FORM]
 	out[at + StandInView.LAND] = _pose_out[LAND]
 	out[at + StandInView.GROWN] = spell.radius_scale
+	return true
+
+
+## The aim the animation `actor`'s staff plays now for a cast with `tag` was locked along (the
+## strike it plays of that cast: `Carrier.echo_rank` tells the others), INF when it plays none for
+## it. A cast's spells (a Double's two carriers) share a tag but for its node
+## (`SpellTag.generation_key`).
+func played_aim(actor: int, tag: int) -> Vector2:
+	if not _pose_now(actor) or SpellTag.generation_key(_pose_tag[actor]) != SpellTag.generation_key(tag):
+		return Vector2.INF
+	return _pose_dir[actor]
+
+
+## The tag of the spell `actor`'s staff plays its animation for now (`start`'s; the strike it plays
+## of its cast: `Carrier.echo_rank` tells the others), -1 when it plays none.
+func played_tag(actor: int) -> int:
+	if not _pose_now(actor):
+		return -1
+	return _pose_tag[actor]
+
+
+## How long (seconds) `actor`'s staff has played its animation now (since `start`), INF when it
+## plays none.
+func played_for(actor: int) -> float:
+	if not _pose_now(actor):
+		return INF
+	return _now() - _pose_start[actor]
+
+
+## The animation of an echo of `actor`'s staff (a strike its cards made beside the one its staff
+## plays: `Carrier.echo_rank`) for a strike of `spell`, `age` seconds old, of `wind` and `strike`
+## seconds of wind-up and strike, along `dir`, turning `side`, for its look (`StandInView.fill_echo`):
+## into `out` from `at` on, `read_stand_in`'s numbers. One of the carrier the staff plays plays the
+## staff's own keys at the same moment as the staff, so it strikes with it; one of another carrier (a
+## Javelin + Whip Double's lash) its own carrier's keys at its own age (`read_stand_in`), its own
+## weapon. False, and `out` left as it was, when the staff plays none, or its carrier has none.
+## Allocation-free.
+func read_echo(actor: int, spell: CompiledSpell, age: float, wind: float, strike: float, dir: Vector2, side: int, out: PackedFloat32Array, at: int) -> bool:
+	if not _pose_now(actor) or _pose_spell[actor] == null or spell == null:
+		return false
+	if spell.carrier_card_id != _pose_spell[actor].carrier_card_id:
+		return read_stand_in(spell, age, wind, strike, dir, side, out, at)
+	var tint: Color = _pose_tint[actor]
+	out[at + Look.DIR_X] = dir.x
+	out[at + Look.DIR_Y] = dir.y
+	out[at + Look.TURN] = deg_to_rad(_pose_out[0]) * side
+	out[at + Look.LIFT] = _pose_out[1]
+	out[at + Look.PUSH] = _pose_out[2]
+	out[at + Look.GLOW] = _pose_out[3]
+	out[at + Look.STRETCH] = _pose_out[4]
+	out[at + Look.SHAKE] = _pose_out[5]
+	out[at + Look.MOOD] = float(maxi(_pose_out_mood, 0))
+	out[at + Look.TINT_R] = tint.r
+	out[at + Look.TINT_G] = tint.g
+	out[at + Look.TINT_B] = tint.b
+	out[at + Look.TINT_A] = tint.a
+	out[at + StandInView.FORM] = _pose_out[FORM]
+	out[at + StandInView.LAND] = _pose_out[LAND]
+	out[at + StandInView.GROWN] = _pose_spell[actor].radius_scale
 	return true
 
 

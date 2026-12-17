@@ -5,8 +5,8 @@ extends RefCounted
 ## name, and the rule itself. What a guard looks for in a line is its own.
 ##
 ## The frame's code is every script of the view's folders (VIEWS), the looks in the simulation's
-## folders (a script that says `VIEW_ONLY` or extends `ActorLook`, under LOOK_FOLDERS) and the
-## frame's functions of the simulation's scripts (FRAME_FUNCTIONS).
+## folders (a script that says `VIEW_ONLY`, or extends `ActorLook` or `StaffForm`, a staff's drawn
+## form; under LOOK_FOLDERS) and the frame's functions of the simulation's scripts (FRAME_FUNCTIONS).
 ##
 ## **The rule** (T4-10g): the frame asks the views. A direct read of the simulation in the frame's
 ## code is an error, with its file, its line and the view to ask, unless it is one of a guard's
@@ -72,7 +72,7 @@ static func frame_scripts(exempt: Array[String] = []) -> Dictionary[String, Arra
 			if out.has(path) or FRAME_FUNCTIONS.has(path):
 				continue
 			var text: String = FileAccess.get_file_as_string(path)
-			if text.contains("const VIEW_ONLY: bool = true") or text.contains("\nextends ActorLook"):
+			if text.contains("const VIEW_ONLY: bool = true") or text.contains("\nextends ActorLook") or text.contains("\nextends StaffForm"):
 				out[path] = []
 	for path: String in FRAME_FUNCTIONS:
 		out[path] = FRAME_FUNCTIONS[path]

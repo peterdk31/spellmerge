@@ -65,7 +65,7 @@ func _ray_end() -> void:
 ## bodies are copied out first (onto `_strike_bodies`): what a hit sets off can sweep. Returns what
 ## it hit with at the end (relay may have taken an element on), for a carrier that strikes again
 ## to keep, as a live beam does.
-func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> HitProfile:
+func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> HitProfile:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var first: int = _strike_bodies.size()
 	for i in found:
@@ -75,7 +75,7 @@ func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Arr
 			_strike_bodies.append(node)
 			_strike_marks.append(projectiles.sweep_points[i])
 			_strike_marks.append(projectiles.sweep_heads[i])
-	return _strike_listed(spell, tag, actor, first, centre, chain, prev, hit)
+	return _strike_listed(spell, tag, actor, first, centre, chain, prev, hit, way)
 
 
 ## `_strike` of bodies a carrier picked itself (a Pulse's ring: those its segments reach): the
@@ -94,8 +94,8 @@ func _strike_bodies_at(spell: CompiledSpell, tag: int, actor: int, nodes: Array[
 
 
 ## Strikes the bodies `_strike_bodies[first..]` (and their marks), then drops them: the ray every
-## strike hits through.
-func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> HitProfile:
+## strike hits through, going `way` (ZERO: outward from `centre` to each, else along its mark's head).
+func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> HitProfile:
 	var last: int = _strike_bodies.size()
 	if last == first:
 		return hit
@@ -103,7 +103,10 @@ func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, cent
 	for n in range(first, last):
 		var point: Vector2 = _strike_marks[n * 2]
 		var head: Vector2 = _strike_marks[n * 2 + 1]
-		ray.dir = centre.direction_to(point) if not centre.is_equal_approx(point) else head
+		if not way.is_zero_approx():
+			ray.dir = way
+		else:
+			ray.dir = centre.direction_to(point) if not centre.is_equal_approx(point) else head
 		rt.projectiles.strike(actor, _strike_bodies[n], point, head, tag, spell.carrier_card_id)
 	var took: HitProfile = ray.hit
 	_ray_end()
@@ -381,4 +384,5 @@ func _blast_hit(spell: CompiledSpell, hit: HitProfile) -> HitProfile:
 		return spell.blast_hit
 	if hit == spell.echo_hit and spell.echo_blast_hit != null:
 		return spell.echo_blast_hit
-	return StaffCompiler.blast_hit(hit if hit != null else spell.hit)
+	var base: HitProfile = hit if hit != null else spell.hit
+	return StaffCompiler.blast_hit(base, rt._carrier_of(spell).blast_knockback(spell, base))

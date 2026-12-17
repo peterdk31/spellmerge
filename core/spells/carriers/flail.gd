@@ -103,10 +103,10 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED
 
 
-## Its `spread` counts: the scattered aim is where its whirl starts, where its head comes round to
-## first and where its end blow lands (whole turns: along the aim it began on).
+## Its reach and its heads, never a spread: it whirls from the true aim (the owner, 2026-12-17), so
+## a card that narrows the spread (Sniper) does nothing on it (`shoot`).
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS
 
 
 func shield_on_touch() -> bool:
@@ -417,6 +417,14 @@ func tip_of(at: int, born: int) -> Vector2:
 	return head_of(at) if at >= 0 and at < _fl_on.size() and _fl_on[at] != 0 and _fl_born[at] == born else Vector2.INF
 
 
+## The way a payload of whirl `at` leaves while it lasts: outward from the hand through its head, so
+## one never crosses its caster (the owner, 2026-12-17: "Outward from the head").
+func tip_way(at: int, born: int) -> Vector2:
+	if at < 0 or at >= _fl_on.size() or _fl_on[at] == 0 or _fl_born[at] != born:
+		return Vector2.ZERO
+	return DMath.rotated(_fl_dir[at], _fl_turned[at] * float(_fl_side[at]))
+
+
 ## Makes room for `size` rows (the new ones off, each with its own struck lists).
 func _grow(size: int) -> void:
 	var old: int = _fl_on.size()
@@ -486,12 +494,20 @@ func step(delta: float) -> void:
 ## swelling through the whirl's own wind-up, then turned with the head and striking where it is.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _fl_on.size():
-		if _fl_on[at] == 0 or not Carrier.stood_in(_fl_caster[at], _fl_actor[at]):
+		if _fl_on[at] == 0:
 			continue
 		var hand: Vector2 = _fl_origin[at]
 		var out: bool = _fl_age[at] >= _fl_wind[at]
 		var way: Vector2 = DMath.rotated(_fl_dir[at], _fl_turned[at] * float(_fl_side[at]))
-		view.fill(view.add(_fl_born[at]), poses, _fl_spell[at], _fl_age[at], _fl_wind[at], way, _fl_side[at], _fl_actor[at], hand, head_of(at) - hand if out else Vector2.INF, SpellRuntime.body_of(_fl_caster[at], _fl_actor[at]))
+		var head: Vector2 = head_of(at) - hand if out else Vector2.INF
+		if Carrier.stood_in(_fl_caster[at], _fl_actor[at]):
+			view.fill(view.add(_fl_born[at]), poses, _fl_spell[at], _fl_age[at], _fl_wind[at], way, _fl_side[at], _fl_actor[at], hand, head, SpellRuntime.body_of(_fl_caster[at], _fl_actor[at]))
+		else:
+			var rank: int = Carrier.echo_rank(poses, at, _fl_caster[at], _fl_on, _fl_born, _fl_tag, _fl_actor, _fl_age, _fl_dir)
+			if rank >= 0:
+				# A whirl its staff does not turn (a Double's other): an echo of a flail, turned as it
+				# goes round, its head on its own ring.
+				Carrier.add_echo(view, poses, _fl_spell[at], _fl_actor[at], _fl_born[at], rank, _fl_age[at], _fl_wind[at], _fl_life[at], _fl_dir[at], way, _fl_side[at], hand, head)
 
 
 ## Live whirls over every caster, and whether row `at` is one, for tests.
@@ -512,6 +528,9 @@ func whirl_reach_of(at: int) -> float:
 	return _fl_reach[at]
 
 
-## A whirl of its own along `heading`, cast by whoever casts this launch (`Spells._caster`).
-func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, source: Node, _lifetime: float, chain: int, prev: int) -> int:
+## A whirl of its own, cast by whoever casts this launch (`Spells._caster`): from the true aim on its
+## fan's line, never scattered off it by the staff's spread (`numbers`).
+func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, heading: Vector2, n: int, count: int, source: Node, _lifetime: float, chain: int, prev: int) -> int:
+	if direction.is_finite() and not direction.is_zero_approx():
+		heading = DMath.from_angle(DMath.angle(direction) + kit.fan_angle(n, count, spell))
 	return 1 if start(spell, tag, actor, origin, heading, chain, prev, source, kit.caster(), kit.caster_seq(), kit.is_echo(spell)) else 0

@@ -92,10 +92,74 @@ func poses_itself() -> bool:
 
 
 ## Adds to `view` a stand-in for each of its live rows no staff holds (`StandInView`: one that
-## `poses_itself`, cast by a point or a shot, which winds up on its own for `StaffPoses.stand_in_wind`).
-## The others keep none.
+## `poses_itself`, cast by a point or a shot, which winds up on its own for `StaffPoses.stand_in_wind`),
+## and an echo for each its staff holds but does not play (`echo_rank`, `add_echo`). The others keep none.
 func add_stand_ins(_view: StandInView) -> void:
 	pass
+
+
+## Whether row `at` of a carrier's rows (`on`, `born`, `tags`, `actors`, `ages`, `dirs`: whether each
+## is live, its birth, tag, actor, age and aim), cast by `caster`, is a strike its actor's own staff
+## holds but does not play: one its cards made beside the one it plays (Plus Two's others, a Double's
+## or a Triple's, of this carrier or another), which `add_echo` draws as an echo of the staff. -1 when
+## it is not: no body of its own casts it, or its staff plays no animation for its cast (its actor,
+## its age and its tag but for the node, `SpellTag.generation_key`: a Double's carriers are two spells
+## of one cast), or it is the strike the staff plays (the first along the aim the animation plays of
+## the spell it plays, `StaffPoses.played_tag`), or this carrier holds that spell and no row of it is
+## along that aim. Else where its echo is set aside (`StandInView.aside`) so it is seen: how many rows
+## of its own spell before it strike along its own aim, plus how many spells of the cast it is from
+## the one the staff plays (a Double's second thrust or a Javelin + Whip's lash: 1; a Triple's third: 2),
+## so the strikes of a Double or a Triple are drawn apart, whichever carriers they are (a Plus Two
+## inside a Double of two carriers may still share a place), and an echo keeps its place while the
+## others of its cast end. A strike older than the animation its staff plays is another cast's: none.
+## Allocation-free.
+static func echo_rank(poses: StaffPoses, at: int, caster: int, on: PackedByteArray, born: PackedInt64Array, tags: PackedInt64Array, actors: PackedInt32Array, ages: PackedFloat32Array, dirs: PackedVector2Array) -> int:
+	var actor: int = actors[at]
+	if actor < 0 or actor >= SpellRuntime.ACTORS or SpellRuntime.body_of(caster, actor) != actor:
+		return -1
+	var aim: Vector2 = poses.played_aim(actor, tags[at])
+	if not aim.is_finite():
+		return -1
+	var playing: int = poses.played_tag(actor)
+	var cast: int = SpellTag.generation_key(tags[at])
+	var holds: bool = false
+	var played: bool = false
+	var rank: int = 0
+	# One cast's strikes start in one step and age by the same steps, so their ages are equal to the
+	# bit; a strike that started later is another cast's (it shows no echo: safe). A spell's strikes
+	# share their lifetime and end together, so a rank does not change while its echo shows.
+	for other in on.size():
+		if on[other] == 0 or SpellTag.generation_key(tags[other]) != cast or actors[other] != actor or ages[other] != ages[at]:
+			continue
+		if tags[other] == playing:
+			holds = true
+			played = played or dirs[other].is_equal_approx(aim)
+		if tags[other] == tags[at] and born[other] < born[at] and dirs[other].is_equal_approx(dirs[at]):
+			rank += 1
+	if holds and not played:
+		return -1
+	# A cast's strikes leave once its animation has begun (at its press or its release): an older one
+	# is an earlier cast's, still out, which this carrier cannot tell by the rows it holds.
+	if not holds and ages[at] > poses.played_for(actor) + AGE_SLACK:
+		return -1
+	if tags[at] == playing and rank == 0 and dirs[at].is_equal_approx(aim):
+		return -1
+	return rank + absi(SpellTag.node_of(tags[at]) - SpellTag.node_of(playing))
+
+
+## How much older (seconds) than its staff's animation a strike of its cast may be read (`echo_rank`):
+## a strike's row has aged a step by the time its staff's clock has (and a step at 30 fps is 0.033),
+## far less than the time between two casts.
+const AGE_SLACK: float = 0.05
+
+
+## Adds to `view` an echo of `actor`'s staff (`StandInView.fill_echo`) for a strike of `spell` (its
+## row `born`, `age` seconds old, of `wind` and `strike` seconds of wind-up and strike) along `aim`
+## whose `echo_rank` is `rank` (0 or more): its animation along `dir` (`aim`, or where it has turned
+## since), turning `side`, its hand at `hand` (set aside for its rank, `StandInView.aside`), striking
+## `strikes` from it (INF for no point).
+static func add_echo(view: StandInView, poses: StaffPoses, spell: CompiledSpell, actor: int, born: int, rank: int, age: float, wind: float, strike: float, aim: Vector2, dir: Vector2, side: int, hand: Vector2, strikes: Vector2) -> void:
+	view.fill_echo(view.add(born), poses, spell, age, wind, strike, dir, side, actor, hand + StandInView.aside(aim, rank), strikes)
 
 
 ## True when no staff holds a launch by `actor` cast by `caster`: the caster is no body (a point or
@@ -148,6 +212,32 @@ func has(flag: int) -> bool:
 ## True when it uses the number field `number` (`CarrierNumbers`).
 func uses(number: int) -> bool:
 	return numbers() & number != 0
+
+
+## The number fields a cast of `card` (one of its carrier cards) uses: its `numbers`, but where a
+## card of it has no use for one (a 360° swing has no aim to spread).
+func numbers_of(_card: CarrierCard) -> int:
+	return numbers()
+
+
+## A reach card's `mult` on `spell`: it goes that much farther (a flight lives longer, the rest
+## reach further along their `ray_length`).
+func stretch_reach(spell: CompiledSpell, mult: float) -> void:
+	if has(CarrierTraits.PROJECTILE):
+		spell.lifetime *= mult
+	else:
+		spell.ray_length *= mult
+
+
+## The push its blast throws with when its carrier hits with `hit`: that hit's own.
+func blast_knockback(_spell: CompiledSpell, hit: HitProfile) -> float:
+	return hit.knockback
+
+
+## The way a payload of its row `row` (born `born`) leaves while it lasts (a timer's, `on near`'s,
+## `on hurt`'s): ZERO for its usual way (`SpellLasting._lc_fire`).
+func tip_way(_row: int, _born: int) -> Vector2:
+	return Vector2.ZERO
 
 
 ## True when `behaviour` does something on it (with a blast on it, when `blasts`; with an infusion

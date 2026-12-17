@@ -4,8 +4,11 @@ extends Node2D
 ## a slam's hammer, `StaffHammer`; a javelin's spear, `StaffSpear`; a scythe's blade,
 ## `StaffScythe`; a whip's lash, `StaffWhip`; the claws' talons, `StaffClaws`): a node drawn over the staff's sprite, placed and leaned as the sprite is. Each form is its own script on this base, and
 ## `StaffForms` makes the one a card names, so every look that draws a staff (the wizard's
-## `StaffLook`, a soul's `SoulLook`, Feel's stand-ins) draws every form the same way, and a new form
-## is its script (drawn by a shader, or by lines as the lash) and one line in `StaffForms`.
+## `StaffLook`, a soul's `SoulLook`) draws every form the same way, and a new form is its script
+## (drawn by a shader, its drawing in an include, or by lines as the lash) and one line in
+## `StaffForms`. Feel's stand-ins draw the forms in a batch of their own (gameplay/feel/stand_in_ghosts.gd:
+## a shader form's include, from its numbers; a lash's strokes, `StaffWhip.lay`): a new shader form
+## is a kind there too, and a branch in core/projectiles/staff_ghost.gdshader.
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true

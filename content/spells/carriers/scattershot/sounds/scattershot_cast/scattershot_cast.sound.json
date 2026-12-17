@@ -1,0 +1,45 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.32,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 71217
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 2600,
+				"q": 0.7,
+				"to": 300
+			},
+			"length": 0.26,
+			"gain": -3,
+			"amp": {
+				"attack": 0.004,
+				"shape": "perc",
+				"power": 2.2
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 140,
+				"to": 52
+			},
+			"length": 0.18,
+			"gain": -6,
+			"amp": {
+				"attack": 0.004,
+				"shape": "perc",
+				"power": 1.8
+			}
+		}
+	],
+	"notes": "A scattershot's blast: a short crack of noise falling from bright to dull over a low thump that drops from 140 to 52 Hz, a burst of pellets kicked out of the staff. It sits 6 dB under the family's level (gain -6): one blast every half second or so, louder than a bolt for its punch.",
+	"gain": -6
+}

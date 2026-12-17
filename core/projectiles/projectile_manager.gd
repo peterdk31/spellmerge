@@ -4335,6 +4335,16 @@ func get_tag_of(slot: int) -> int:
 	return _tag[slot] if slot >= 0 and slot < _cap else 0
 
 
+## The share of its whole life the shot in `slot` had lived when it was last stepped (0 as it
+## leaves, 1 at its end; kept after it ended, until the slot is reused, as its tag): how far a shot
+## whose hit falls off with range has flown when its hit lands (`CompiledSpell.range_hit`). 1 for a
+## slot out of range or a shot with no life.
+func get_flown_of(slot: int) -> float:
+	if slot < 0 or slot >= _cap or _span[slot] <= 0.0:
+		return 1.0
+	return clampf(1.0 - _life[slot] / _span[slot], 0.0, 1.0)
+
+
 ## The actor whose shot the shot in `slot` is now (a deflect changes it), -1 for none.
 func get_actor_of(slot: int) -> int:
 	return _actor[slot] if slot >= 0 and slot < _cap else -1

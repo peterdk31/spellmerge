@@ -9,7 +9,8 @@ extends RefCounted
 ## What it answers:
 ##
 ## - **The carriers a view draws**, each one typed thing: the beams' and the swings' rows
-##   (`beams`, a `BeamView`; `swings`, a `SwingView`), the Pulse's rings (`pulses`, a `PulseView`),
+##   (`beams`, a `BeamView`; `swings`, a `SwingView`), the claws' rakes as swing trails (`rakes`, a
+##   `SwingView` of their own, `CarrierClaws.read_view`), the Pulse's rings (`pulses`, a `PulseView`),
 ##   the lobs in the air (`lobs`, a `LobView`), the saw discs rolling (`saws`, a `SawView`),
 ##   the wisps (`wisps`, a `WispView`),
 ##   the open portals (`portals`, a `PortalView`) and the swings and slams no staff holds
@@ -91,6 +92,7 @@ var _profiles: Dictionary
 var _profiles_at: int = -1
 var _beams: BeamView = BeamView.new()
 var _swings: SwingView = SwingView.new()
+var _rakes: SwingView = SwingView.new()
 var _pulses: PulseView = PulseView.new()
 var _portals: PortalView = PortalView.new()
 var _lobs: LobView = LobView.new()
@@ -109,6 +111,7 @@ var _move_goal: PackedVector2Array = PackedVector2Array()
 ## The carriers read, found once (`link`): the runtime keeps the same ones for good.
 var _beam_rows: CarrierBeam = null
 var _swing_rows: CarrierSwing = null
+var _claw_rows: CarrierClaws = null
 var _pulse_rows: CarrierPulse = null
 var _portal_rows: CarrierPortal = null
 var _lob_rows: CarrierLob = null
@@ -156,6 +159,7 @@ func link() -> void:
 		return
 	_beam_rows = CarrierBeam.of(_rt)
 	_swing_rows = CarrierSwing.of(_rt)
+	_claw_rows = CarrierClaws.of(_rt)
 	_pulse_rows = CarrierPulse.of(_rt)
 	_portal_rows = CarrierPortal.of(_rt)
 	_lob_rows = CarrierLob.of(_rt)
@@ -192,6 +196,7 @@ func detach() -> void:
 	_wound = 0
 	_beams.hold_own()
 	_swings.hold_own()
+	_rakes.hold_own()
 	if _poses_seen == null:
 		_poses_seen = StaffPosesSeen.new()
 	poses = _poses_seen
@@ -234,6 +239,8 @@ func hand() -> void:
 		_beam_rows.read_view(_beams, true)
 	if _swing_rows != null:
 		_swing_rows.read_view(_swings, true)
+	if _claw_rows != null:
+		_claw_rows.read_view(_rakes)
 	if _pulse_rows != null:
 		_pulse_rows.read_view(_pulses)
 	if _portal_rows != null:
@@ -310,6 +317,9 @@ func trade() -> void:
 	var swings: SwingView = _swings
 	_swings = b._swings
 	b._swings = swings
+	var rakes: SwingView = _rakes
+	_rakes = b._rakes
+	b._rakes = rakes
 	var pulses: PulseView = _pulses
 	_pulses = b._pulses
 	b._pulses = pulses
@@ -395,6 +405,14 @@ func swings() -> SwingView:
 	if not detached and _swing_rows != null:
 		_swing_rows.read_view(_swings, false)
 	return _swings
+
+
+## The claws' rakes, a swing trail each (`CarrierClaws.read_view`): read now (attached), or as the
+## last hand-over held them.
+func rakes() -> SwingView:
+	if not detached and _claw_rows != null:
+		_claw_rows.read_view(_rakes)
+	return _rakes
 
 
 ## The Pulse's live rings: read now (attached), or as the last hand-over held them.

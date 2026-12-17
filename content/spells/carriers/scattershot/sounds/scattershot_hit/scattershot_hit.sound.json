@@ -1,0 +1,45 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.07,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.03,
+		"seed": 71218
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 1100,
+				"q": 0.7,
+				"to": 420
+			},
+			"length": 0.04,
+			"gain": -4,
+			"amp": {
+				"attack": 0.003,
+				"shape": "perc",
+				"power": 2.0
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 420,
+				"to": 220
+			},
+			"length": 0.035,
+			"gain": -8,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 2.0
+			}
+		}
+	],
+	"notes": "A pellet striking: a tiny dull tick of noise under 1.1 kHz over a short knock falling from 420 to 220 Hz. It sits 15 dB under the family's level (gain -15): a blast lands many at once, so each stays a soft patter.",
+	"gain": -15
+}

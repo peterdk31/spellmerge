@@ -196,12 +196,18 @@ static func _shot_mesh(drawer: int) -> int:
 	return Runtime.NO_SHOT_MESH
 
 
-## True when the card `card_id` does something on the carrier `carrier` (`CarrierCard.carrier`) on its
-## own: for the builder, a reward screen or a bot, before the card is placed
-## (`StaffCompiler.card_works`). False for an unknown card.
+## True when the card `card_id` does something on the carrier `carrier` (`CarrierCard.carrier`, or a
+## carrier card's id, answered for that card: Sniper on a Scythe does nothing) on its own: for the
+## builder, a reward screen or a bot, before the card is placed (`StaffCompiler.card_works`). False
+## for an unknown card.
 func card_works(card_id: StringName, carrier: StringName) -> bool:
 	var card: SpellComponent = _component(card_id)
-	return card != null and StaffCompiler.card_works(card, carrier)
+	if card == null:
+		return false
+	var carrier_card := _component(carrier) as CarrierCard
+	if carrier_card != null and carrier_card.carrier != &"":
+		return StaffCompiler.card_works(card, carrier_card.carrier, carrier_card)
+	return StaffCompiler.card_works(card, carrier)
 
 
 ## Compiles a staff's cards (ids by slot, `&""` for an empty slot) into its cycle, the casts it

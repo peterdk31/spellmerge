@@ -25,7 +25,7 @@ extends Carrier
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_wp_source"]
 ## Not state: scratch a strike fills and empties at once.
-const DERIVED: Array[StringName] = [&"_hit_nodes", &"_hit_points", &"_hit_heads", &"_struck"]
+const DERIVED: Array[StringName] = [&"_hit_nodes", &"_hit_points", &"_hit_heads", &"_struck", &"_line_nodes", &"_line_points", &"_line_along", &"_line_middle"]
 
 ## The rows it starts with; more when every one is on.
 const ROWS_START: int = 4
@@ -42,6 +42,10 @@ const TIP_DAMAGE: float = 2.0
 ## struck, measured to its hurt circle's middle, which may sit a few pixels off its hit shape's) is
 ## back toward the hand. A hexed body, whose push Combat turns round, is pushed away instead.
 const PULL_SIDE: float = 4.0
+## How far in front of the hand (pixels, to its middle) a pulled body stops at the nearest: about a
+## body's length. Its pull never throws it nearer, however hard it is struck (heavy, a gust: the
+## hit's `knock_reach`), so it is never flung past its caster.
+const PULL_STOP: float = 24.0
 
 ## The live lashes: for each, the hand it is held by and the aim locked at the cast, how long it has
 ## run and its wind-up, where it struck (INF before the crack), its shield charges for shots on its
@@ -75,8 +79,14 @@ var poses: StaffPoses = null
 var _hit_nodes: Array[Node] = [null]
 var _hit_points: PackedVector2Array = PackedVector2Array([Vector2.ZERO])
 var _hit_heads: PackedVector2Array = PackedVector2Array([Vector2.ZERO])
-## The bodies one crack has struck (its one), emptied after it.
+## The bodies one crack has struck, emptied after it.
 var _struck: Array = []
+## The bodies on one crack's line it strikes, nearest first (its first, and one more for each
+## pierce): each, where the lash met it, how far along the lash that is, and how far its middle is.
+var _line_nodes: Array[Node] = []
+var _line_points: PackedVector2Array = PackedVector2Array()
+var _line_along: PackedFloat32Array = PackedFloat32Array()
+var _line_middle: PackedVector2Array = PackedVector2Array()
 
 
 func id() -> StringName:
@@ -99,9 +109,15 @@ func traits() -> int:
 
 
 ## Its reach, its shots and their spread: a thin lash must be aimed, so a card that narrows the
-## staff's spread (Sniper) steadies it.
+## staff's spread (Sniper) steadies it; and its pierce: each strikes one more body along its line.
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE
+
+
+## Its blast throws with the usual push (more with heavy), not its lash's pull: a pull is no shove,
+## and would fling the crowd round where it struck.
+func blast_knockback(spell: CompiledSpell, _hit: HitProfile) -> float:
+	return SpellLimits.KNOCKBACK * maxf(spell.behaviour(ModifierBase.Behaviour.HEAVY), 1.0)
 
 
 func shield_on_touch() -> bool:
@@ -239,8 +255,9 @@ func _follow(at: int) -> void:
 
 
 ## The crack of lash `at`: it reaches `ray_length` along the aim (short of a wall) and strikes the
-## first body on that line, pulling it back toward the hand (`_pulling`), harder at the tip; where it
-## struck (its end, with no body) is its point, told to its looks (its card's crack cue).
+## first body on that line, and one more behind it for each pierce, pulling each back toward the
+## hand (`_pulling`), harder at the tip; where it struck last (its end, with no body) is its point,
+## told to its looks (its card's crack cue).
 func _crack(at: int) -> void:
 	var spell: CompiledSpell = _wp_spell[at]
 	var tag: int = _wp_tag[at]
@@ -248,29 +265,31 @@ func _crack(at: int) -> void:
 	var origin: Vector2 = _wp_origin[at]
 	var dir: Vector2 = _wp_dir[at]
 	var end: Vector2 = kit.projectiles.grid().clip_to_walls(origin, origin + dir * spell.ray_length)
-	var length: float = origin.distance_to(end)
-	var nearest: int = _find_first(at, length)
-	var point: Vector2 = end
-	var along: float = 0.0
-	if nearest >= 0:
-		point = kit.projectiles.sweep_points[nearest]
-		along = maxf((point - origin).dot(dir), 0.0)
-		_hit_nodes[0] = kit.projectiles.sweep_nodes[nearest]
-		# Struck from just past its middle, back along the lash: Combat pushes a body away from where
-		# it is struck, so its push is the pull toward the hand.
-		var centre: Vector2 = kit.projectiles.target_centre(_hit_nodes[0])
-		var far_side: float = maxf(kit.projectiles.target_round(_hit_nodes[0]) + kit.projectiles.target_half(_hit_nodes[0]).length(), PULL_SIDE)
-		_hit_points[0] = (centre if centre.is_finite() else point) + dir * far_side
-		_hit_heads[0] = -dir
+	var count: int = _find_line(at, origin.distance_to(end))
+	var point: Vector2 = _line_points[count - 1] if count > 0 else end
 	_wp_point[at] = point
 	_show_reach(at, point)
 	if kit.events != null:
 		# Where it struck is where it ends for the looks: its card's crack cue, along its aim.
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, point, dir, spell.radius, spell.tint, spell.look)
-	if nearest < 0 or not is_instance_valid(_hit_nodes[0]):
-		_clear_hit()
-		return
-	kit.strike_bodies(spell, tag, actor, _hit_nodes, _hit_points, _hit_heads, 1, _struck, origin, _wp_chain[at], _wp_prev[at], _pulling(spell, _wp_hit[at], along / spell.ray_length))
+	for k in count:
+		# (A crack never cracks another at once, but never read past what is left.)
+		if k >= _line_nodes.size():
+			break
+		if not is_instance_valid(_line_nodes[k]):
+			continue
+		_hit_nodes[0] = _line_nodes[k]
+		# Struck from just past its middle, back along the lash: Combat pushes a body away from where
+		# it is struck, so its push is the pull toward the hand.
+		var far_side: float = maxf(kit.projectiles.target_round(_hit_nodes[0]) + kit.projectiles.target_half(_hit_nodes[0]).length(), PULL_SIDE)
+		var middle: Vector2 = _line_middle[k]
+		_hit_points[0] = middle + dir * far_side
+		_hit_heads[0] = -dir
+		var stop: float = maxf((middle - origin).dot(dir) - PULL_STOP, 0.0)
+		kit.strike_bodies(spell, tag, actor, _hit_nodes, _hit_points, _hit_heads, 1, _struck, origin, _wp_chain[at], _wp_prev[at], _pulling(spell, _wp_hit[at], _line_along[k] / spell.ray_length, stop))
+		# What its hits set off may have ended it (a revoked build) or taken its row.
+		if _wp_on[at] == 0 or _wp_spell[at] != spell or _wp_tag[at] != tag:
+			break
 	_clear_hit()
 
 
@@ -283,37 +302,60 @@ func _show_reach(at: int, end: Vector2) -> void:
 		poses.land_at(_wp_tag[at], end - _wp_origin[at], _wp_dir[at])
 
 
-## The first body on lash `at`'s line, `length` pixels from its hand: the nearest along it in a
-## narrow wedge round the aim (its card's `radius` across at the end, at least LINE_HALF_MIN; a
-## body's hit shape reaching into it, with no wall between), as its index in the projectile
-## manager's sweep; -1 for none. The body that cracks it is spared (`CarrierKit.spared`).
-func _find_first(at: int, length: float) -> int:
+## The bodies on lash `at`'s line, `length` pixels from its hand, that its crack strikes: the
+## nearest along it in a narrow wedge round the aim (its card's `radius` across at the end, at least
+## LINE_HALF_MIN; a body's hit shape reaching into it, with no wall between), and one more behind it
+## for each pierce, nearest first, copied into the `_line_*` scratch (what a strike sets off may
+## sweep again). Returns how many. The body that cracks it is spared (`CarrierKit.spared`).
+func _find_line(at: int, length: float) -> int:
+	_line_nodes.clear()
+	_line_points.resize(0)
+	_line_along.resize(0)
+	_line_middle.resize(0)
 	if length <= 0.0:
-		return -1
+		return 0
 	var spell: CompiledSpell = _wp_spell[at]
+	var origin: Vector2 = _wp_origin[at]
+	var dir: Vector2 = _wp_dir[at]
+	var most: int = 1 + maxi(spell.pierce, 0)
 	var source: Node = kit.spared(spell, _wp_source[at] if is_instance_valid(_wp_source[at]) else null)
 	var half: float = DMath.atan2(maxf(spell.radius, LINE_HALF_MIN), length)
-	var found: int = kit.projectiles.sweep(_wp_actor[at], _wp_origin[at], _wp_dir[at], 1, -half, half, length, SpellRuntime.HITS, source)
-	var nearest: int = -1
-	var nearest_along: float = INF
+	var found: int = kit.projectiles.sweep(_wp_actor[at], origin, dir, 1, -half, half, length, SpellRuntime.HITS, source)
 	for i in found:
-		var along: float = (kit.projectiles.sweep_points[i] - _wp_origin[at]).dot(_wp_dir[at])
-		if along < nearest_along:
-			nearest_along = along
-			nearest = i
-	return nearest
+		var point: Vector2 = kit.projectiles.sweep_points[i]
+		var along: float = maxf((point - origin).dot(dir), 0.0)
+		# Kept nearest first, at most `most` (an insertion: a line holds a handful).
+		var k: int = _line_along.size()
+		while k > 0 and _line_along[k - 1] > along:
+			k -= 1
+		if k >= most:
+			continue
+		var node: Node = kit.projectiles.sweep_nodes[i]
+		var centre: Vector2 = kit.projectiles.target_centre(node)
+		_line_nodes.insert(k, node)
+		_line_points.insert(k, point)
+		_line_along.insert(k, along)
+		_line_middle.insert(k, centre if centre.is_finite() else point)
+		if _line_along.size() > most:
+			_line_nodes.resize(most)
+			_line_points.resize(most)
+			_line_along.resize(most)
+			_line_middle.resize(most)
+	return _line_along.size()
 
 
 ## The hit a lash strikes with `share` (0 to 1) of its reach out: `took` (its spell's own when null)
-## pulling as hard as `share` of its whole push, so a far body is dragged further, and TIP_DAMAGE
+## pulling as hard as `share` of its whole push, so a far body is dragged further, but never
+## farther than `stop` pixels (`HitProfile.knock_reach`: below 0 for no limit), and TIP_DAMAGE
 ## times the damage where it cracks (`share` at least TIP_FROM; its heal, statuses and the rest as
 ## they are). A copy: the shared one is never written.
-static func _pulling(spell: CompiledSpell, took: HitProfile, share: float) -> HitProfile:
+static func _pulling(spell: CompiledSpell, took: HitProfile, share: float, stop: float = -1.0) -> HitProfile:
 	var base: HitProfile = took if took != null else spell.hit
 	if base == null:
 		return null
 	var made: HitProfile = base.copy()
 	made.knockback = base.knockback * clampf(share, 0.0, 1.0)
+	made.knock_reach = stop
 	if share >= TIP_FROM:
 		made.damage = base.damage * TIP_DAMAGE
 	return made
@@ -323,6 +365,7 @@ static func _pulling(spell: CompiledSpell, took: HitProfile, share: float) -> Hi
 func _clear_hit() -> void:
 	_hit_nodes[0] = null
 	_struck.clear()
+	_line_nodes.clear()
 
 
 ## The shots of other teams on lash `at`'s line while it holds: deflected off it (`deflect`), else

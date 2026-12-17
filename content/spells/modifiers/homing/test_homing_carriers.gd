@@ -53,7 +53,7 @@ func _carrier_cards() -> Array[CarrierCard]:
 ## How far a carrier card gets: a beam, a dash or a teleport its length, a shot in flight its
 ## speed for its life, a rune as far as it creeps in its life, a wall a little past where it
 ## rises (it creeps as a rune does, rules R4 F6), a pool where it spreads and half as far again
-## as it creeps in its life.
+## as it creeps in its life, a saw within its homing reach (it seeks only at its cast and at a wall).
 static func _reach(carrier_card: CarrierCard) -> float:
 	if carrier_card.carrier == &"pool":
 		return carrier_card.ray_length + SpellLimits.HOMING_DRIFT * carrier_card.lifetime * 0.5
@@ -61,6 +61,10 @@ static func _reach(carrier_card: CarrierCard) -> float:
 		return SpellLimits.HOMING_DRIFT * carrier_card.lifetime
 	if carrier_card.carrier == &"wall":
 		return SpellLimits.WALL_REACH * 3.0
+	if carrier_card.carrier == &"saw":
+		# A saw seeks only as it is cast and when it lets a wall go, within its homing reach (the
+		# owner, 2026-12-17, keeping it so): its target stands inside that, not near the end of its roll.
+		return (load("res://content/spells/modifiers/homing/homing.tres") as ModifierBase).behaviour_reach * 0.9 / FAR
 	return carrier_card.ray_length if carrier_card.ray_length > 0.0 else carrier_card.speed * carrier_card.lifetime
 
 

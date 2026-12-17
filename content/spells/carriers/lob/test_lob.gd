@@ -6,6 +6,7 @@ const World := preload("res://tests/support/card_rules_world.gd")
 const ComboFiles := preload("res://tests/support/combo_files.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
+const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 
 const COMBOS: Array[String] = ["lob_over_cover", "lob_homing_drop", "lob_skipping_stone"]
 
@@ -353,3 +354,35 @@ func test_its_look_keeps_up_with_more_and_fewer_lobs() -> void:
 			view.radius[r] = 20.0
 		looks.call("step", view, ramp, null)
 		check_equal(int(looks.call("drawn")), count, "it draws the %d lobs in the air" % count)
+
+
+## Skyfall casts it from a hole up the screen: it comes down on the spot under the hole, its caster's
+## (where it bursts on whatever stands there), not its whole throw on down the screen from the hole.
+func test_a_falling_lob_lands_on_its_spot() -> void:
+	var made: Array = _world([&"skyfall", &"lob"], [Vector2(16.0, 0.0)])
+	var world: World = made[0]
+	var wizard: Actor = made[1]
+	var enemies: Array[Node2D] = made[2]
+	var spot: Vector2 = wizard.global_position
+	var landed: Array[Vector2] = []
+	world.bus.carrier_ended.connect(func(_caster: int, carrier_card: StringName, at: Vector2, _way: Vector2, _size: float, _tint: Color, _look: int) -> void:
+		if carrier_card == &"lob":
+			landed.append(at))
+	world.run(2.0, 2.0)
+	check_equal(landed.size(), 1, "it lands once")
+	if not landed.is_empty():
+		check(landed[0].distance_to(spot) < 16.0, "on its caster's spot under its hole %s, not %s" % [spot, landed[0]])
+	check(world.combat.health_of(enemies[0]) < World.HEALTH, "its burst strikes the foe beside the spot")
+	world.free_all()
+
+
+## Lumber says "reaches 3x farther": a reach card keeps it in the air as much longer, so its throw
+## is never cut short by its life.
+func test_a_reach_card_throws_it_its_whole_reach() -> void:
+	var arena := ArenaScript.new(root)
+	for card: String in ["lumber", "reach"]:
+		var mult: float = (load("res://content/spells/modifiers/%s/%s.tres" % [card, card]) as ModifierBase).reach_mult
+		var spell: CompiledSpell = arena.install_cards(0, 0, [card, "lob"]).nodes[0]
+		var reach: float = Carriers.of(&"lob").reach_of(spell)
+		check(absf(reach - _card().ray_length * mult) < 0.5, "%s throws it %s times its reach: %s" % [card, mult, reach])
+	arena.free_all()

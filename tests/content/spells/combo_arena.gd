@@ -331,6 +331,20 @@ func run(seconds: float) -> void:
 		_note_stagger()
 
 
+## Runs `seconds` on as `run` does and returns each shot that appeared meanwhile, once: where it was
+## first seen (a step after it left) and which way it went, as [place, unit way] pairs, in order.
+func run_watching_shots(seconds: float) -> Array:
+	var seen: Dictionary = {}
+	var shots: Array = []
+	for i in int(ceilf(seconds / STEP)):
+		run(STEP)
+		for slot in projectiles.get_count() + 64:
+			if projectiles.is_alive(slot) and not seen.has(Vector2i(slot, projectiles.get_seq_of(slot))):
+				seen[Vector2i(slot, projectiles.get_seq_of(slot))] = true
+				shots.append([projectiles.get_position_of(slot), projectiles.get_velocity_of(slot).normalized()])
+	return shots
+
+
 ## Each imp's interrupt part after a step, its highest kept in `stagger_peaks`.
 func _note_stagger() -> void:
 	for i in imps.size():

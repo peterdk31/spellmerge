@@ -229,8 +229,8 @@ func _lc_near(i: int, trigger: CompiledSpell.Trigger) -> void:
 	_lc_fire(i, trigger.payload, at, false, null, toward if not toward.is_zero_approx() else Vector2.ZERO)
 
 
-## Fires the payload of live carrier `i` from `from`, along `aim` when given (`on near`: toward
-## the foe), else its way where it is: a shot's own (`_heading`); on an actor's body (a dash, a decoy) the way that actor aims now; else outward from
+## Fires the payload of live carrier `i` from `from`, along its row's own way when its carrier
+## gives one (`Carrier.tip_way`), else `aim` when given (`on near`: toward the foe), else its way where it is: a shot's own (`_heading`); on an actor's body (a dash, a decoy) the way that actor aims now; else outward from
 ## its caster's body through it; else its `_lc_way`. Its shot casts the payload while it flies, an
 ## actor's body while it is there (owner, 2026-11-06), else the point does.
 func _lc_fire(i: int, payload: CompiledGroup, from: Vector2, wound: bool = false, source: Node = null, aim: Vector2 = Vector2.ZERO) -> void:
@@ -261,6 +261,11 @@ func _lc_fire(i: int, payload: CompiledGroup, from: Vector2, wound: bool = false
 			way = (at - body).normalized()
 	if not aim.is_zero_approx():
 		way = aim.normalized()
+	if _lc_kind[i] == Runtime.LC_ROW:
+		# A row may say its own way (a swing's or a flail's: outward from the hand through its head).
+		var own: Vector2 = _job_launches._carrier_of(spell).tip_way(_lc_ref[i], _lc_seq[i])
+		if own.is_finite() and not own.is_zero_approx():
+			way = own
 	_job_fires._fire_payload(payload, tag, actor, from, way, source, caster, wound)
 
 

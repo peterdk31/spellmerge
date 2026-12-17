@@ -466,7 +466,7 @@ func clear() -> void:
 
 
 ## What a viewer may know of the wisps now, into `view` (Feel's look: one typed read a frame): each
-## wisp's id, where it is, its way, its age, how far it has faded out (0 while live), its caster,
+## wisp's id and row, where it is, its way, its age, how far it has faded out (0 while live), its caster,
 ## tag, look, core colour and size. Allocates nothing once `view` has held as many.
 func read_view(view: WispView) -> void:
 	view.wisps = 0
@@ -476,6 +476,7 @@ func read_view(view: WispView) -> void:
 		var r: int = view.wisps
 		view.hold(r + 1)
 		view.id[r] = _wp_born[at]
+		view.row[r] = at
 		view.at[r] = _wp_at[at]
 		view.vel[r] = _wp_vel[at]
 		view.age[r] = _wp_age[at]

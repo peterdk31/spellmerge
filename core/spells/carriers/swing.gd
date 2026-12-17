@@ -354,9 +354,15 @@ func swing_tip(at: int) -> Vector2:
 ## through the swing's own wind-up and sweeping with it.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _sw_on.size():
-		if _sw_on[at] == 0 or not Carrier.stood_in(_sw_caster[at], _sw_actor[at]):
+		if _sw_on[at] == 0:
 			continue
-		view.fill(view.add(_sw_born[at]), poses, _sw_spell[at], _sw_age[at], _sw_wind[at], _sw_dir[at], _sw_side[at], _sw_actor[at], _sw_origin[at], Vector2.INF)
+		if Carrier.stood_in(_sw_caster[at], _sw_actor[at]):
+			view.fill(view.add(_sw_born[at]), poses, _sw_spell[at], _sw_age[at], _sw_wind[at], _sw_dir[at], _sw_side[at], _sw_actor[at], _sw_origin[at], Vector2.INF, SpellRuntime.body_of(_sw_caster[at], _sw_actor[at]))
+		else:
+			var rank: int = Carrier.echo_rank(poses, at, _sw_caster[at], _sw_on, _sw_born, _sw_tag, _sw_actor, _sw_age, _sw_dir)
+			if rank >= 0:
+				# The other sweeps of a cast its staff swings one of, each round its own aim.
+				Carrier.add_echo(view, poses, _sw_spell[at], _sw_actor[at], _sw_born[at], rank, _sw_dir[at], _sw_dir[at], _sw_side[at], _sw_origin[at], Vector2.INF)
 
 
 ## Makes room for `size` swing rows (the new ones off, each with its own struck list).

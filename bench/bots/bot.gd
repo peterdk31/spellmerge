@@ -155,8 +155,8 @@ var _route_map: BiomeMap = null
 var _ids: PackedInt32Array = PackedInt32Array()
 
 ## The offers waiting for its seat, as the Rewards area last told them (`rewards_waiting_changed`, as
-## the reward menu hears them), the offer it last asked for and the choice it asked, and the offers
-## it gave up on (every choice refused) since they last changed.
+## the reward menu hears them), the offer it last asked for and how many of its choices it asked (in
+## `choice_order`), and the offers it gave up on (every choice refused) since they last changed.
 var _waiting: Array[Dictionary] = []
 var _asked_offer: int = -1
 var _asked_choice: int = -1
@@ -193,6 +193,10 @@ var _door_rooms: PackedInt32Array = PackedInt32Array()
 ## the bosses still standing alone (the fights on the way to them fought as they are walked into),
 ## never the fights off the way.
 var direct: bool = false
+## A farming party's pick (meta progression MP15, tests/bots/playtest.gd `--farm`): at a Rune Hollow's
+## shrine it asks for the pile of Runedust first (`choice_order`), where it otherwise asks the offer's
+## first choice first (wherever the shrine rolled the pile, answer 43).
+var dust_first: bool = false
 var _items: Node = null
 var _rewards: Node = null
 var _registry: Node = null
@@ -564,16 +568,31 @@ func pick_reward() -> void:
 		var number: int = int(offer["offer"])
 		if _given_up.has(number):
 			continue
-		var choice: int = _asked_choice + 1 if number == _asked_offer else 0
-		if choice >= (offer["choices"] as Array).size():
+		var tried: int = _asked_choice + 1 if number == _asked_offer else 0
+		var order: PackedInt32Array = choice_order(offer["choices"] as Array, dust_first)
+		if tried >= order.size():
 			_given_up.append(number)
 			continue
 		_asked_offer = number
-		_asked_choice = choice
-		_events.emit_signal("reward_pick_requested", player, number, choice)
+		_asked_choice = tried
+		_events.emit_signal("reward_pick_requested", player, number, order[tried])
 		return
 	if not _waiting.is_empty() and _input != null and bool(_input.call("is_captured", player)):
 		tap_back()
+
+
+## The order a bot asks for an offer's `choices` (each a choice's view, its `kind`): as offered, or with
+## `dust_first` a pile of Runedust (`MetaRules.PILE_KIND`) before the rest.
+static func choice_order(choices: Array, piles_first: bool) -> PackedInt32Array:
+	var order := PackedInt32Array()
+	if piles_first:
+		for at in choices.size():
+			if (choices[at] as Dictionary).get("kind", &"") == MetaRules.PILE_KIND:
+				order.append(at)
+	for at in choices.size():
+		if not order.has(at):
+			order.append(at)
+	return order
 
 
 ## One step: the brain thinks for the wizard and the bot wants what it wants (`send`). An idler

@@ -49,9 +49,13 @@ uniform float glow_strength = 1.0;
 
 // The pixel, from the grip.
 varying vec2 local;
+// The vertex colour's alpha: what the nodes above it fade it by (an echo of a staff, Feel's
+// stand-ins), since COLOR is written whole below.
+varying flat float fade;
 
 void vertex() {
 	local = VERTEX;
+	fade = COLOR.a;
 }
 
 void fragment() {
@@ -108,5 +112,6 @@ void fragment() {
 		float near = falloff(off, 8.0) * scythe;
 		colour = vec4(band * near * (0.25 + scythe_glow) * glow_strength, 0.0);
 	}
-	COLOR = colour;
+	// Premultiplied: faded as a whole.
+	COLOR = colour * fade;
 }

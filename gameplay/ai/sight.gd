@@ -20,7 +20,8 @@ extends RefCounted
 ## walks out, and its core crushes anyone). **Hazards** (the lasting spells on the floor that would
 ## hurt a body: a rune, a pool, a wall; `ProjectileManager.hazards_hurting`) are seen by the walk
 ## alone: a body keeps out of each one's radius round its middle or a wall's row (`in_hazard`,
-## `hazard_along`). Static, nothing allocated per call.
+## `hazard_along`; a brain asks only the ones near, `in_hazard_near`, `hazard_along_near`). Static,
+## nothing allocated per call.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 
@@ -192,6 +193,21 @@ static func hazard_along(projectiles: ProjectilesScript, slots: PackedInt32Array
 		if _segments_distance_squared(middle - half, middle + half, from, to) < keep_squared:
 			return true
 	return false
+
+
+## `in_hazard` of the hazards that would hurt `hurts` (a registered target) near `at`: those that
+## may reach a body of `radius` there (`ProjectileManager.hazards_hurting_in`, read into `scratch`),
+## so it answers as `in_hazard` of its whole `hazards_hurting` does, looking only at those near.
+static func in_hazard_near(projectiles: ProjectilesScript, hurts: Object, scratch: PackedInt32Array, at: Vector2, radius: float) -> int:
+	var count: int = projectiles.hazards_hurting_in(hurts, scratch, Rect2(at, Vector2.ZERO).grow(radius + HAZARD_MARGIN))
+	return in_hazard(projectiles, scratch, count, at, radius) if count > 0 else -1
+
+
+## `hazard_along` of the hazards that would hurt `hurts` near the walk from `from` to `to`, as
+## `in_hazard_near` is of a spot.
+static func hazard_along_near(projectiles: ProjectilesScript, hurts: Object, scratch: PackedInt32Array, from: Vector2, to: Vector2, radius: float) -> bool:
+	var count: int = projectiles.hazards_hurting_in(hurts, scratch, Rect2(from, Vector2.ZERO).expand(to).grow(radius + HAZARD_MARGIN))
+	return count > 0 and hazard_along(projectiles, scratch, count, from, to, radius)
 
 
 ## The squared distance between the segment `a0`-`a1` and the segment `b0`-`b1` (0 where they cross).

@@ -1,0 +1,9 @@
+{
+	"id": "rocket_splash",
+	"name": "Splash",
+	"does": "The rocket strikes the imp on its way and its burst catches the imp standing beside it, off the rocket's way.",
+	"casts": [{"staff": 0, "cards": ["rocket"]}],
+	"imps": [[150, 0], [150, 30]],
+	"seconds": 1.6,
+	"checks": [{"kind": "damaged", "imps": [0, 1]}]
+}

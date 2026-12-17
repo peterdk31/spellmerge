@@ -747,7 +747,7 @@ signal still_shots_drawn(view: StillShotView)
 ## the shots' grid of a step (`_shot_head`, `_shot_next`, `_shot_reach`, `_scan_step`): filled again
 ## from the state before they are read (connected biomes CB3: they grow with a biome's area, about
 ## 190 KB for a full one), linked again by `rebuild_derived`.
-const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_sweep", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
+const DERIVED: Array[StringName] = [&"_signals", &"_body_asks", &"_view_cleared", &"_slots_used", &"_cell_head", &"_target_next", &"_cell_count", &"_cell_box", &"_cell_filled", &"_shot_head", &"_shot_next", &"_shot_reach", &"_scan_step", &"events", &"actors", &"_auto_actors", &"_services_found", &"_passes", &"_pass_through", &"_void_casters", &"_targets", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows", &"_kernel", &"native", &"_target_mark", &"_target_entry", &"_cand_target", &"_cand_along", &"_cand_point", &"_cand_found", &"_target_id", &"_head_mesh", &"doors_watched", &"step_profile", &"profile_clock", &"native_threads", &"_finding", &"_hit_batch", &"hit_table", &"hit_view", &"draw_log", &"shot_view", &"merged_turns", &"merged_opens", &"_freeing_now", &"_sent", &"_places_found", &"_one", &"_kernel_nearest", &"_kernel_near", &"_kernel_refresh", &"_refresh_counts", &"_kernel_rays", &"_kernel_wisps", &"_kernel_sweep", &"_walk_skips", &"_trail_out", &"_trail_count", &"_field_out", &"_field_out_field", &"_well_out", &"_well_out_well", &"_hazard_marked", &"_hazard_grid", &"_hazard_near", &"_well_count", &"well_hit", &"_job_rows", &"_job_targets", &"_job_moves", &"_job_hits", &"_job_walls", &"_job_guards", &"_job_places", &"_job_rays", &"_job_batches", &"_job_draw", &"_batch_nodes"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_stuck_to"]
 ## Not state: what only the drawing reads and writes, and the functions that draw (core/sim/README.md;
@@ -1314,6 +1314,12 @@ var _well_live: int = 0
 var _hazard_slot: PackedInt32Array = PackedInt32Array()
 var _hazard_seq: PackedInt64Array = PackedInt64Array()
 var _hazard_live: int = 0
+## Worked out from those (DERIVED, `_rebuild_hazards`): the birth each marked slot was marked at, so a
+## mark is one look (`mark_hazard`), and the rows by cell (`HazardGrid`), so an AI's question of a
+## spot or a walk looks at the hazards near it (`hazards_hurting_in`), built again as it goes stale.
+var _hazard_marked: Dictionary = {}
+var _hazard_grid: HazardGrid = HazardGrid.new()
+var _hazard_near: PackedInt32Array = PackedInt32Array()
 ## Scratch: what the last step's well pass found (`wells_eaten`): each shot that came into a core,
 ## in slot order, and the well it came into. Sized to the cap once; written in place.
 var _well_out: PackedInt32Array = PackedInt32Array()
@@ -1957,6 +1963,7 @@ func set_tailless_pool(pool: int) -> void:
 ## The area the projectiles live in. Also sizes the target grid.
 func set_bounds(rect: Rect2) -> void:
 	_bounds = rect
+	_hazard_grid.stale()
 	_room_size = 0.0
 	_threat_step = -1
 	_job_batches._fit_draw_bounds()
@@ -2084,6 +2091,7 @@ func get_facing_of(slot: int) -> Vector2:
 
 ## See `ProjectileWalls.set_solid`.
 func set_solid(slot: int, across: Vector2, stones: int, gap: float) -> bool:
+	_hazard_moved(slot)
 	return _job_walls.set_solid(slot, across, stones, gap)
 
 
@@ -2201,6 +2209,7 @@ func clear() -> void:
 	_hazard_slot.fill(0)
 	_hazard_seq.fill(0)
 	_hazard_live = 0
+	_rebuild_hazards()
 	_end_count = 0
 	_end_wanted = 0.0
 	draw_log.clear()
@@ -2322,6 +2331,7 @@ func rebuild_derived() -> void:
 	# No mark of another timeline may match a stamp to come (`_mark_stamp` is state; stamps start at 1).
 	_target_mark.fill(0)
 	_job_targets._relink_targets()
+	_rebuild_hazards()
 
 
 ## The team `caster` aims for (NONE for no actor).
@@ -2617,6 +2627,7 @@ func set_flying(slot: int, velocity: Vector2) -> bool:
 
 ## See `ProjectileMoves.set_still`.
 func set_still(slot: int) -> bool:
+	_hazard_moved(slot)
 	return _job_moves.set_still(slot)
 
 
@@ -2646,6 +2657,7 @@ func set_span(slot: int, span: float) -> bool:
 
 ## See `ProjectileMoves.move_shot`.
 func move_shot(slot: int, offset: Vector2, seconds: float, turn_rate: float = 0.0, within: float = 0.0, curve: Vector3 = MoveCurve.NONE) -> bool:
+	_hazard_moved(slot)
 	return _job_moves.move_shot(slot, offset, seconds, turn_rate, within, curve)
 
 
@@ -3542,15 +3554,17 @@ func well_reach(well: int) -> float:
 func mark_hazard(slot: int) -> void:
 	if not is_alive(slot) or _motion[slot] != MOTION_STILL:
 		return
-	for i in _hazard_live:
-		if _hazard_slot[i] == slot and _hazard_seq[i] == _seq[slot]:
-			return
+	if _hazard_marked.get(slot, -1) == _seq[slot]:
+		return
 	if _hazard_live == _hazard_slot.size():
 		var grown: int = maxi(_hazard_live * 2, 8)
 		_hazard_slot.resize(grown)
 		_hazard_seq.resize(grown)
 	_hazard_slot[_hazard_live] = slot
 	_hazard_seq[_hazard_live] = _seq[slot]
+	_hazard_marked[slot] = _seq[slot]
+	if not _hazard_grid.stale_at(_step_index):
+		_box_hazard(_hazard_live)
 	_hazard_live += 1
 
 
@@ -3571,20 +3585,102 @@ func hazards_hurting(node: Object, out: PackedInt32Array) -> int:
 	var row: int = _target_row(node)
 	if row < 0:
 		return 0
-	var layer: int = _target_layer[row]
 	var found: int = 0
 	for i in _hazard_live:
-		var slot: int = _hazard_slot[i]
-		if not _hazard_on(i):
-			continue
-		var layers: int = _layers[slot]
-		if (layers & layer) == 0 or ((layers >> SPARE_SHIFT) > 0 and spares(layers, _target_key[row], _target_owner[row])):
-			continue
-		if found == out.size():
-			out.resize(maxi(found * 2, 8))
-		out[found] = slot
-		found += 1
+		if _hazard_hurts(i, row):
+			found = _put_hazard(out, found, _hazard_slot[i])
 	return found
+
+
+## `hazards_hurting` of only the hazards that may reach into `area` (world pixels): every one whose
+## core (its middle, or a wall's row) grown by its radius meets `area`, in the order marked, so a
+## question asked of `area` grown by how far the asker keeps out past a hazard's radius
+## (`AISight.HAZARD_MARGIN` and its own reach) answers what the full list would. It reads the hazards
+## by cell (`HazardGrid`, built again once a step has run since), so it costs what is near, not the
+## room's every hazard (the owner, 2026-12-17).
+func hazards_hurting_in(node: Object, out: PackedInt32Array, area: Rect2) -> int:
+	if _hazard_live == 0:
+		return 0
+	var row: int = _target_row(node)
+	if row < 0:
+		return 0
+	if _hazard_grid.stale_at(_step_index):
+		_build_hazard_grid()
+	# A pixel more: no hazard is missed for a rounding of the boxes.
+	var near: int = _hazard_grid.rows_in(area.grow(1.0), _hazard_near)
+	var found: int = 0
+	for k in near:
+		var i: int = _hazard_near[k]
+		if _hazard_hurts(i, row):
+			found = _put_hazard(out, found, _hazard_slot[i])
+	return found
+
+
+## True when some hazard would hurt the registered target `node` (`hazards_hurting` is not 0): it
+## stops at the first.
+func hazard_hurts_any(node: Object) -> bool:
+	if _hazard_live == 0:
+		return false
+	var row: int = _target_row(node)
+	if row < 0:
+		return false
+	for i in _hazard_live:
+		if _hazard_hurts(i, row):
+			return true
+	return false
+
+
+## Whether hazard row `i` would hurt target row `row`: it is still one (`_hazard_on`), hits its layer
+## and does not spare it (the hit pass's own test, `ProjectileHits`).
+func _hazard_hurts(i: int, row: int) -> bool:
+	if not _hazard_on(i):
+		return false
+	var layers: int = _layers[_hazard_slot[i]]
+	return (layers & _target_layer[row]) != 0 and not ((layers >> SPARE_SHIFT) > 0 and spares(layers, _target_key[row], _target_owner[row]))
+
+
+## Writes `slot` to `out` at `found` (grown when needed): the count after.
+static func _put_hazard(out: PackedInt32Array, found: int, slot: int) -> int:
+	if found == out.size():
+		out.resize(maxi(found * 2, 8))
+	out[found] = slot
+	return found + 1
+
+
+## The marks and the grid worked out again from the list (a restore, a clear, a drop): the grid is
+## built at the next ask.
+func _rebuild_hazards() -> void:
+	_hazard_marked.clear()
+	for i in _hazard_live:
+		_hazard_marked[_hazard_slot[i]] = _hazard_seq[i]
+	_hazard_grid.stale()
+
+
+## The hazards by cell, for this step, over the room's bounds.
+func _build_hazard_grid() -> void:
+	_hazard_grid.begin(_bounds, _step_index)
+	for i in _hazard_live:
+		_box_hazard(i)
+	_hazard_grid.index()
+
+
+## Hazard row `i`'s box in the grid: its middle grown by its half row and its radius (nothing for a
+## row whose shot is dead: it is no hazard).
+func _box_hazard(i: int) -> void:
+	var slot: int = _hazard_slot[i]
+	if _alive[slot] == 0:
+		_hazard_grid.box(i, Vector2.ZERO, -Vector2.ONE)
+		return
+	var half: Vector2 = get_solid_half_of(slot)
+	var radius: float = _radius[slot]
+	_hazard_grid.box(i, _pos[slot], Vector2(absf(half.x) + radius, absf(half.y) + radius))
+
+
+## The shot in `slot` was moved, grown or turned outside a step: when it is a hazard, the grid is
+## built again at the next ask.
+func _hazard_moved(slot: int) -> void:
+	if _hazard_live > 0 and slot >= 0 and slot < _cap and _hazard_marked.get(slot, -1) == _seq[slot]:
+		_hazard_grid.stale()
 
 
 ## Hazard `slot`'s middle (INF for a dead slot). It hurts within its radius (`hazard_radius`) of the
@@ -3621,7 +3717,9 @@ func _drop_ended_hazards() -> void:
 	for i in range(kept, _hazard_live):
 		_hazard_slot[i] = 0
 		_hazard_seq[i] = 0
-	_hazard_live = kept
+	if kept != _hazard_live:
+		_hazard_live = kept
+		_rebuild_hazards()
 
 
 ## See `ProjectilePlaces._pass_wells`.
@@ -3691,6 +3789,7 @@ func set_radius(slot: int, radius: float) -> bool:
 	if slot < 0 or slot >= _cap or _alive[slot] == 0 or not (radius > 0.0) or not is_finite(radius):
 		return false
 	_radius[slot] = minf(radius, maxf(room_size(), _radius0[slot]))
+	_hazard_moved(slot)
 	return true
 
 
@@ -3717,6 +3816,7 @@ func shot_places(grid: RoomGrid, out: PackedByteArray, listed: PackedInt32Array 
 
 ## See `ProjectilePlaces.pass_shot`.
 func pass_shot(slot: int, at: Vector2, velocity: Vector2) -> bool:
+	_hazard_moved(slot)
 	return _job_places.pass_shot(slot, at, velocity)
 
 

@@ -357,7 +357,7 @@ func add_stand_ins(view: StandInView) -> void:
 		if _sw_on[at] == 0:
 			continue
 		if Carrier.stood_in(_sw_caster[at], _sw_actor[at]):
-			view.fill(view.add(_sw_born[at]), poses, _sw_spell[at], _sw_age[at], _sw_wind[at], _sw_dir[at], _sw_side[at], _sw_actor[at], _sw_origin[at], Vector2.INF)
+			view.fill(view.add(_sw_born[at]), poses, _sw_spell[at], _sw_age[at], _sw_wind[at], _sw_dir[at], _sw_side[at], _sw_actor[at], _sw_origin[at], Vector2.INF, SpellRuntime.body_of(_sw_caster[at], _sw_actor[at]))
 		else:
 			var rank: int = Carrier.echo_rank(poses, at, _sw_caster[at], _sw_on, _sw_born, _sw_tag, _sw_actor, _sw_age, _sw_dir)
 			if rank >= 0:

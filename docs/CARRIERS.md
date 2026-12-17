@@ -518,15 +518,22 @@ the hit, not the step before (`Actor.step`).
 
 ### A carrier no staff holds: its stand-in
 
-A carrier that plays its own staff animation (`poses_itself`: a swing, a slam) may be cast by no
-body: by a point or a shot (`Carrier.stood_in`: a Penta copy on its ring, a payload). Then it winds
-up on its own before it strikes, for the wind-up its animation is timed for
-(`StaffPoses.stand_in_wind`), and tells the looks of a stand-in (`add_stand_ins`, into a
-`StandInView`: where it is held, whose body, the animation's numbers now, the point it strikes).
-Feel draws it (`gameplay/feel/stand_ins.gd`): a copy of the caster's body as a decoy's, playing the
-animation with the same maths as the wizard's own look. It is only drawn: no body, no state. A new
+A carrier that plays its own staff animation (`poses_itself`: a swing, a slam, a javelin, a whip, a
+flail) may be cast by no staff: by a point or a shot (a Penta copy on its ring, a payload), or by a
+body that is not its actor's own (a decoy's timer: its look is a copy with no staff).
+`Carrier.stood_in` is that one rule. Then it winds up on its own before it strikes, for the wind-up
+its animation is timed for (`StaffPoses.stand_in_wind`), and tells the looks of a stand-in
+(`add_stand_ins`, into a `StandInView`: where it is held, whose body, the body that holds it if
+any, the animation's numbers now, the point it strikes). Feel draws it
+(`gameplay/feel/stand_ins.gd`): a copy of the caster's body as a decoy's, playing the animation with
+the same maths as the wizard's own look; one a decoy holds stands in for the decoy, whose own copy
+falls apart while it plays and comes back after, so one copy is seen (the owner, 2026-12-17:
+"timer, decoy, spear": the decoy did not animate). It is only drawn: no body, no state. A new
 carrier that poses itself does the same three things: its wind-up from `stand_in_wind` where
-`stood_in`, `add_stand_ins` from its rows, nothing else (the owner, 2026-11-30; docs/DECISIONS.md).
+`stood_in`, `add_stand_ins` from its rows (its holder `SpellRuntime.body_of(caster, actor)`),
+nothing else (the owner, 2026-11-30; docs/DECISIONS.md). `tests/core/test_payload_looks.gd` casts
+every carrier straight and as `timer`'s payload on every other carrier, and fails where a part of
+its look that animates cast straight does not as a payload.
 
 The same read tells the echoes of a staff's strikes (the owner, 2026-12-17: "Draw each extra
 weapon"). A cast whose cards make several strikes (Double, Triple, Plus Two) held by its actor's own

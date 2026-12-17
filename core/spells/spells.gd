@@ -211,9 +211,15 @@ const REFUSED: float = -1.0
 ## relics bag, which is the state: its Caster hands them over on every change of the bag and again after
 ## a snapshot (`Caster.rebuild_derived`), as a body hands its health over.
 var _relics: Dictionary = {}
+## Not state (DERIVED): every combo by its cards (`combo_index`), for `combo_cast` (MP12b).
+var _combo_index: ComboIndex = null
+## The registry it was made from (DERIVED): another registry handed in makes it again.
+var _combo_source: Node = null
+## A staff with no build's cards, for `_tell_combos` (read only).
+const _NO_CARDS: Array[StringName] = []
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_relics"]
+const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_relics", &"_combo_index", &"_combo_source"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -1014,7 +1020,41 @@ func hit_profile(tag: int, shot: int = -1) -> HitProfile:
 ## switches its sustained (`hold`) carriers off. Returns the tag of its first spell, or 0 for an
 ## empty staff (which leaves the staff with no build) or a bad actor or staff.
 func install_staff(actor: int, staff: int, compiled: CompiledStaff) -> int:
-	return _job_generations.install_staff(actor, staff, compiled)
+	var tag: int = _job_generations.install_staff(actor, staff, compiled)
+	if tag != 0:
+		_tell_combos(actor, staff)
+	return tag
+
+
+## Each combo the actor's staffs make with staff `staff` just built (meta progression MP12b,
+## `ComboIndex.made_with`: its runs of cards on its staffs, one on this one): `combo_cast` for each.
+## Read only: it changes no state, so a run plays the same whoever hears it.
+func _tell_combos(actor: int, staff: int) -> void:
+	var index: ComboIndex = combo_index()
+	if events == null or index == null or index.size() == 0:
+		return
+	var staffs: Array = []
+	for at in SpellLimits.STAFFS:
+		var compiled: CompiledStaff = _installed[actor * SpellLimits.STAFFS + at]
+		var cards: Array[StringName] = compiled.cards if compiled != null else _NO_CARDS
+		staffs.append(cards)
+	for combo: StringName in index.made_with(staffs, staff):
+		events.combo_cast.emit(actor, combo)
+
+
+## Every combo by its cards (`ComboIndex`, from the registry's `combos`), made the first time asked;
+## null with no registry.
+func combo_index() -> ComboIndex:
+	var found: Node = registry_node()
+	if _combo_index == null or _combo_source != found:
+		_combo_index = null
+		_combo_source = found
+		if found == null or not found.has_method(&"combos"):
+			return null
+		var recipes: Array[ComboRecipe] = []
+		recipes.assign(found.call(&"combos"))
+		_combo_index = ComboIndex.of(recipes)
+	return _combo_index
 
 
 ## How far the carrier of `tag` reaches along its aim (its flight, a beam's or swing's length;

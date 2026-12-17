@@ -1,6 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The codex keeper (hud/panels/codex_keeper.gd; meta progression MP12, docs/milestones/
-## meta-progression.md, "The codex"): a reaction a seat's spell fires and a foe a seat downs are
+## meta-progression.md, "The codex"): a reaction a seat's spell fires, a foe a seat downs and a combo a
+## seat's staffs make (MP12b, `combo_cast`) are
 ## recorded the first time on the save, in runs only (never in the hub, a dev run or while a replay
 ## plays), each with its toast; a page's milestones pay their Runedust once, handed to the save keeper,
 ## which writes the seen ids, the milestones and the Runedust as changes; a codex page read at its place
@@ -91,6 +92,24 @@ func test_only_a_run_records() -> void:
 	_bus.run_ended.emit(true)
 	_bus.reaction_triggered.emit(0, &"thaw", Vector2.ZERO, -1)
 	check(not _keeper.is_seen(CodexSource.REACTION, &"thaw"), "nothing after the run's end")
+
+
+func test_a_combo_is_recorded_once() -> void:
+	_bus.combo_cast.emit(0, &"burning_bolt")
+	check(_seen.is_empty(), "nothing in the hub")
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.combo_cast.emit(ActorsScript.NONE, &"burning_bolt")
+	check(_seen.is_empty(), "nobody's staff: nothing")
+	_bus.combo_cast.emit(0, &"burning_bolt")
+	check_equal(_seen, [&"combo:burning_bolt"] as Array[StringName], "a seat's combo in a run")
+	check_equal(_keeper.toast().showing(), "New in the codex: Burning bolt", "its toast")
+	_bus.combo_cast.emit(0, &"burning_bolt")
+	_bus.combo_cast.emit(1, &"burning_bolt")
+	check_equal(_seen.size(), 1, "told again (each staff built): recorded once")
+	_bus.combo_cast.emit(0, &"no_such_combo")
+	check_equal(_seen.size(), 1, "what no page lists is not kept")
+	var page := root.get_node("Registry").call(&"get_resource", CodexPage.FOLDER, &"combos") as CodexPage
+	check_equal(_keeper.seen_on(page), 1, "the combos page has one found")
 
 
 func test_a_dev_run_or_a_replay_records_nothing() -> void:

@@ -492,6 +492,8 @@ signal shot_blocked(caster: int, position: Vector2, tag: int, shot: int)
 signal shot_deflected(caster: int, position: Vector2, tag: int, shot: int)
 ## Sender: combat. The reaction `reaction_id` (for example &"shatter") fired for the actor `caster` (or NO_PLAYER) at `position`. `shot` is the projectile manager's row of the shot it is about (`Projectiles` slot), -1 for none (a ray, a strike, contact damage): read the shot from it while the event is sent.
 signal reaction_triggered(caster: int, reaction_id: StringName, position: Vector2, shot: int)
+## Sender: core/spells (meta progression MP12b). The staffs of the actor `caster` make the combo `combo` (a `ComboRecipe` id, `Registry.combos`: each of its runs of cards a contiguous run on one of its staffs), told as one of those staffs is built (`Spells.install_staff`), again each time. Heard by the HUD's codex keeper (a seat's: the codex's combos page).
+signal combo_cast(caster: int, combo: StringName)
 ## Sender: combat. A discharge of the actor `caster` jumped from `from` (the body struck) to `to` (a body zapped), both in world pixels; one is sent for each body zapped, next to its `reaction_triggered` `discharge`. Heard by feel, which draws the arc.
 signal discharge_arc(caster: int, from: Vector2, to: Vector2)
 ## Sender: combat. The actor `caster` (or NO_PLAYER) dealt `amount` damage to `target`.

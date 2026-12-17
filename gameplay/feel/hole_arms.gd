@@ -19,6 +19,10 @@ const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 ## about as many as fall in, so a hole holds about MOTES).
 const MOTES: int = 90
 const FALL_TIME: float = 1.0
+## The motes of every hole's arms together at most (the owner, 2026-12-17: "Shared budget"; one hole
+## looks the same): SHARED_HOLES holes have all their MOTES, more share them out (`share_of`).
+const SHARED_HOLES: int = 8
+const SHARED_MOST: int = SHARED_HOLES * MOTES
 ## Its spots: how many, the turns a second they go round it (the way its angle falls), how far out
 ## (pixels past EMIT_REACH hit sizes, `emit_of`), and how far a mote is born from its spot at most
 ## (pixels, each way).
@@ -311,6 +315,16 @@ func _throw(t: int, i: int, now: float) -> void:
 	_place[i] = _at[t] + offset
 	_velocity[i] = birth_velocity(offset, _emit[t])
 	_born[i] = now
+
+
+## The motes each of `holes` holes drawn at once throws at most, `many` a hole on its own (the Effects
+## row's share of MOTES): all of `many` up to SHARED_HOLES holes, then SHARED_MOST's share of it shared
+## out evenly (the owner, 2026-12-17: "Shared budget"), so a storm of holes steps and draws about as
+## many arm motes as SHARED_HOLES holes.
+static func share_of(many: int, holes: int) -> int:
+	if holes <= SHARED_HOLES:
+		return many
+	return mini(many, (many * SHARED_HOLES) / holes)
 
 
 ## How far out a hole of hit size `reach` (as drawn) has its spots.

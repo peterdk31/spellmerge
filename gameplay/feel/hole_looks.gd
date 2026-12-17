@@ -17,7 +17,8 @@ extends Node
 ##    where the hole is now (`fall`), faster as it nears, and is gone at its core; so a turning hole
 ##    trails curved arms, and a moving one leaves them behind it, by themselves. `HoleArms.MOTES` a hole at most
 ##    (each hole a ring of them, `hole_arms.gd`), the Effects row's share of them (`EffectsQuality.hole_motes`),
-##    in its caster's colours, white-hot as they near its rim.
+##    shared out past `HoleArms.SHARED_HOLES` holes drawn at once (`HoleArms.share_of`; the owner,
+##    2026-12-17: "Shared budget"), in its caster's colours, white-hot as they near its rim.
 ## Its look is its art's, by its still clock and its card's numbers (`CardLook.open`, its birth;
 ## `fade`, its implosion: the carrier's last suck and freeze, H6), smooth and eased, never in steps (the
 ## owner, 2026-12-04: "The collapse of the black hole should happen more smoothly"; `state_of`): born, a
@@ -334,7 +335,8 @@ func step(now: float, light: SpellLightScript, warps: int, pool: MotesScript, sh
 		if warps_drawn > 0:
 			_warp_turn = 1 - _warp_turn
 	motes_placed = 0
-	var many: int = clampi(roundi(HoleArmsScript.MOTES * share), 0, HoleArmsScript.MOTES)
+	# One hole's motes, shared out when many are drawn at once (`HoleArms.share_of`).
+	var many: int = HoleArmsScript.share_of(clampi(roundi(HoleArmsScript.MOTES * share), 0, HoleArmsScript.MOTES), _count)
 	_follow_arms(now, delta, many, pool != null)
 	if _placed.begin(pool, now):
 		_arms.step(now, delta, many)

@@ -1,7 +1,8 @@
 class_name StaffHammer
 extends StaffForm
-## The hammer a slam's staff turns into (its `form` pose channel, `staff_form` "hammer"): a node drawn over a staff's
-## sprite by its own shader (`StaffLook.HAMMER_SHADER`), a square `StaffLook.HAMMER_EXTENT` pixels
+## The hammer a slam's staff turns into (its `form` pose channel, `staff_form` "hammer"): the
+## staff reshapes into it (`StaffMorph`: its haft from the grip, its head swelling into a block of
+## stone, `outline`), and its head is drawn by this node's own shader (`StaffLook.HAMMER_SHADER`), a square `StaffLook.HAMMER_EXTENT` pixels
 ## each way round the grip at size 1, grown with the hammer so it is never cut off. Whoever draws a
 ## staff shows it each step through its `StaffForms` (`show_on`): the wizard's look (`StaffLook`), a
 ## soul's and the stand-in of a slam no staff holds (Feel's `stand_ins.gd`), so they are one hammer. Its shape
@@ -80,11 +81,29 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, squash:
 
 ## The drawn point that strikes from the grip, for the drawn tip `tip` (from the grip, as stretched)
 ## and the hammer `hammer` (`StaffForms`' `made`) (x how far the staff is one, y its size): the tip, moved toward the
-## hammer head's lowest corner as far as the staff is a hammer.
+## hammer head's lowest corner as far as the staff has reshaped into it (`StaffMorph.shaped`).
 static func contact(tip: Vector2, hammer: Vector2) -> Vector2:
 	if hammer.x <= 0.0:
 		return tip
-	return tip + bottom(tip, hammer.y) * hammer.x
+	return tip + bottom(tip, hammer.y) * StaffMorph.shaped(hammer.x)
+
+
+## The outline its staff reshapes into at size `size` (`StaffForms.outline`): the haft from the grip,
+## then the head across it, HAMMER_HALF_LONG each way, from its back face to its striking face.
+static func outline(size: float, into: PackedVector4Array) -> void:
+	StaffMorph.room(into)
+	var back: float = -StaffLook.HAMMER_BACK
+	var long: float = StaffLook.HAMMER_HALF_LONG * size
+	into[0] = StaffMorph.from_grip(StaffForms.HAFT_BUTT, StaffForms.HAFT_HALF)
+	into[1] = StaffMorph.past_tip(back - 0.5, StaffForms.HAFT_HALF)
+	into[2] = StaffMorph.past_tip(back, long)
+	into[3] = StaffMorph.past_tip(back + StaffLook.HAMMER_HALF_THICK * 2.0 * size, long)
+	StaffMorph.close(into, 4)
+
+
+## Its haft at size `size` (`StaffForms.haft`): from the butt to its head's back face.
+static func haft(_size: float) -> Vector4:
+	return Vector4(StaffForms.HAFT_BUTT, -StaffLook.HAMMER_BACK, StaffForms.HAFT_HALF, 0.0)
 
 
 ## From the drawn tip `tip` (from the grip) to the lowest corner on the screen of a whole hammer head

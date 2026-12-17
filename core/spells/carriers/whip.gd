@@ -128,6 +128,13 @@ func reach_of(spell: CompiledSpell) -> float:
 	return spell.ray_length
 
 
+## Its lash's end, `ray_length` along the aim: what its staff animation draws its lash out to while
+## it winds up (`StaffPoses.staff_land_point`, short of a wall), until its crack tells where it struck
+## (`_show_reach`). Its animation has no `land`, so its staff is not moved there.
+func strike_point(spell: CompiledSpell, aim: Vector2) -> Vector2:
+	return aim * spell.ray_length
+
+
 ## Makes this carrier's rows for `runtime`, which casts it.
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
@@ -248,6 +255,7 @@ func _crack(at: int) -> void:
 		_hit_points[0] = (centre if centre.is_finite() else point) + dir * far_side
 		_hit_heads[0] = -dir
 	_wp_point[at] = point
+	_show_reach(at, point)
 	if kit.events != null:
 		# Where it struck is where it ends for the looks: its card's crack cue, along its aim.
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, point, dir, spell.radius, spell.tint, spell.look)
@@ -256,6 +264,15 @@ func _crack(at: int) -> void:
 		return
 	kit.strike_bodies(spell, tag, actor, _hit_nodes, _hit_points, _hit_heads, 1, _struck, origin, _wp_chain[at], _wp_prev[at], _pulling(spell, _wp_hit[at], along / spell.ray_length))
 	_clear_hit()
+
+
+## Tells the staff animation lash `at` plays where its lash ends from its crack on: where it struck
+## (`StaffPoses.land_at`, from the hand; before, its reach, `strike_point`). Its look only: the lash
+## its staff draws ends there (`StaffWhip`, `StaffForm.reach`); its animation has no `land`, so the
+## staff itself is not moved.
+func _show_reach(at: int, end: Vector2) -> void:
+	if poses != null and _wp_actor[at] >= 0 and _wp_actor[at] < SpellRuntime.ACTORS:
+		poses.land_at(_wp_tag[at], end - _wp_origin[at])
 
 
 ## The first body on lash `at`'s line, `length` pixels from its hand: the nearest along it in a

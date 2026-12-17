@@ -30,7 +30,8 @@ var _pose_keys: Array[PackedFloat32Array] = []
 var _pose_tint: PackedColorArray = PackedColorArray()
 var _pose_from: PackedFloat32Array = PackedFloat32Array()
 ## Where the animation's carrier strikes, as an offset from the hand (`Carrier.strike_point`, short
-## of a wall; INF for nowhere): where its `land` channel puts the drawn tip. For an animation that
+## of a wall; INF for nowhere): where its `land` channel puts the drawn tip, and where a form drawn
+## out to it ends (a lash, a flail's head: `StaffForm.reach`). For an animation that
 ## turns with the live aim (a cast winding up) it is worked out again along that aim when read.
 var _pose_land: PackedVector2Array = PackedVector2Array()
 ## How far (radians) the carrier `actor` holds has turned its staff round the hand on top of its
@@ -224,15 +225,9 @@ func _time_wind(actor: int, spell: CompiledSpell, wind: float) -> void:
 
 
 ## Where `spell`'s carrier strikes from `actor`'s hand along `dir` (`Carrier.strike_point`), stopped
-## at a wall, for the `land` keys of its animation; INF for none, or for an animation that never lands
-## (so no other cast looks for walls).
+## at a wall, for the `land` keys of its animation and a form drawn out to it (a whip's lash); INF for
+## a carrier that strikes no point (so no other cast looks for walls).
 func _land_point(actor: int, spell: CompiledSpell, dir: Vector2) -> Vector2:
-	var keys: PackedFloat32Array = spell.staff_pose
-	var lands: bool = false
-	for k in keys.size() / CarrierCard.POSE_STRIDE:
-		lands = lands or keys[k * CarrierCard.POSE_STRIDE + CarrierCard.PK_CHANNELS + LAND] > 0.0
-	if not lands:
-		return Vector2.INF
 	var offset: Vector2 = kit.carrier_of(spell).strike_point(spell, dir)
 	var pivot: Vector2 = kit.aim_pivot(actor)
 	if not offset.is_finite() or not pivot.is_finite() or kit.projectiles == null:

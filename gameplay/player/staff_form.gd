@@ -12,7 +12,8 @@ const VIEW_ONLY: bool = true
 
 ## Where the form's head is out at, away from the staff, in its parent's frame (where the staff's
 ## sprite is placed): the point its staff's animation strikes (`StaffPoses.staff_land_point`, from
-## the hand), which a flail's head whirls out to on its chain (`StaffFlail`); INF for none. Set by
+## the hand), which a flail's head whirls out to on its chain (`StaffFlail`) and a whip's lash ends
+## on (`StaffWhip`: its reach, or the body it struck); INF for none. Set by
 ## `StaffForms.reach_to` before each show; a form whose head never leaves the staff ignores it.
 var reach: Vector2 = Vector2.INF
 

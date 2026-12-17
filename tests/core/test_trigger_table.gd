@@ -11,8 +11,14 @@ const E := TriggerBase.Event
 ## M2-rules.md ("Triggers" under "Card x carrier") and docs/DECISIONS.md.
 const SHOTS: Array = [&"atom", &"rune", &"swap", &"wall", &"pool"]
 ## What is over at once: no timer ticks, nothing hears a hurt on it (rules R4d) and nothing is left
-## for a recast or any cast.
-const AT_ONCE: Array = [&"slam", &"teleport", &"spray"]
+## for a recast or any cast. A javelin's thrust and a whip's crack strike once, as a slam does.
+const AT_ONCE: Array = [&"slam", &"teleport", &"spray", &"javelin", &"whip"]
+## What meets no shot (no `CarrierTraits.GUARD`), so no block fires on it: a portal passes every
+## shot on (owner, 2026-11-05); a spray's jet meets none; a field only gives its guards to the shots
+## it lets go (docs/milestones/field.md); a leap is out of reach in the air (owner, 2026-11-30); a
+## black hole eats what falls in (docs/milestones/black-hole-carrier.md); a lob is in the air while
+## it flies; a saw disc and a wisp turn no shot (docs/CARRIERS.md).
+const NO_GUARD: Array = [&"portal", &"spray", &"field", &"leap", &"black_hole", &"lob", &"saw", &"wisps"]
 
 var _items: Dictionary = {}
 var _compiler: StaffCompiler
@@ -68,13 +74,8 @@ func _expected(event: int, carrier: StringName) -> bool:
 		E.TIMER, E.RECAST, E.NEAR:
 			return not AT_ONCE.has(carrier)
 		E.BLOCK:
-			# Wherever a shield or deflect runs (a decoy has a barrier): not on a portal, which passes
-			# every shot on (owner, 2026-11-05).
-			# Nor a spray, whose jet meets no shot, nor a field, which only gives its guards to the shots it
-			# lets go (docs/milestones/field.md).
-			# Nor a leap, out of reach of every shot in the air (owner, 2026-11-30).
-			# Nor a black hole, which eats what falls in and blocks nothing (docs/milestones/black-hole-carrier.md).
-			return carrier != &"portal" and carrier != &"spray" and carrier != &"field" and carrier != &"leap" and carrier != &"black_hole"
+			# Wherever a shield or deflect runs (a decoy has a barrier).
+			return not NO_GUARD.has(carrier)
 		E.WALL:
 			# A dash too, stopped by a wall head on (boss plan OB12); a teleport is over at once. A black
 			# hole halts at one (docs/milestones/black-hole-carrier.md H1).

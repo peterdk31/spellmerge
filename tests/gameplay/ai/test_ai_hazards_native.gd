@@ -243,8 +243,21 @@ func test_hazards_that_spare_the_asker_answer_none_in_cpp_too() -> void:
 	_asks(fx, fx.players[0], 400, met, "passed")
 	_asks(fx, imp, 400, met, "spared")
 	var hurt: bool = mgr.hazard_hurts_any(fx.players[0]) or mgr.hazard_hurts_any(imp)
+	# A summoner's hazards (SPARE_OWNED) spare what belongs to it but its own body: the wizard, made
+	# the imp's, is spared; the imp itself is hurt, as the GDScript says.
+	mgr.set_pass_owned(imp.id, true)
+	for i in 30:
+		var slot: int = mgr.spawn(imp.id, Vector2(rng.randf_range(-300.0, 300.0), rng.randf_range(-200.0, 200.0)), Vector2.ZERO, 60.0, 50.0, Manager.ACTOR_LAYERS, 1 << 30, 0, Manager.MOTION_STILL)
+		mgr.mark_hazard(slot)
+	mgr.set_pass_owned(imp.id, false)
+	mgr.set_target_owner(fx.players[0], imp.id)
+	_asks(fx, fx.players[0], 400, met, "owned")
+	var owned: Dictionary = _met()
+	_asks(fx, imp, 400, owned, "owner")
+	_check_met(owned, "the owner", 400)
+	check(owned["in_pool"] > 0, "the owner's own body is hurt by them (%s)" % owned)
 	fx.free_all()
-	_check_met(met, "spared", 800)
+	_check_met(met, "spared", 1200)
 	check(not hurt, "no hazard hurts the wizard or the caster")
 	check_equal(met["in_pool"] + met["in_wall"] + met["along"], 0, "none answered")
 
@@ -272,10 +285,23 @@ func test_the_edges_of_the_keep_outs_answer_the_same_in_cpp_and_gdscript() -> vo
 			var way: Vector2 = Vector2.from_angle(rng.randf_range(0.0, TAU))
 			var middle: Vector2 = mgr.hazard_position(slot) + mgr.hazard_half(slot) * rng.randf_range(-1.0, 1.0)
 			var keep: float = AISight.hazard_keep(mgr, slot) + radius
+			var edge: Vector2 = middle + way * keep
 			for k in range(-4, 5):
-				var at: Vector2 = middle + way * (keep * (1.0 + float(k) * 1.0e-7))
+				# k float steps (ulps of the coordinates) in or out of the edge.
+				var at := Vector2(_ulps(edge.x, k * signi(int(signf(way.x)))), _ulps(edge.y, k * signi(int(signf(way.y)))))
 				_compare(mgr, fx.players[0], at, at + way * rng.randf_range(0.0, 3.0), radius, met, "edge of %d" % slot)
 				_compare(mgr, fx.players[0], at + way * 40.0, at, radius, met, "to the edge of %d" % slot)
 	fx.free_all()
 	_check_met(met, "edges", 10000)
 	check(met["in_pool"] > 0 and met["in_wall"] > 0 and met["clear"] > 0, "on both sides of the edges (%s)" % met)
+
+
+## `value` moved `steps` single-precision steps up (or down, below 0).
+static func _ulps(value: float, steps: int) -> float:
+	var bytes := PackedByteArray()
+	bytes.resize(4)
+	bytes.encode_float(0, value)
+	var bits: int = bytes.decode_s32(0)
+	bits += steps if value >= 0.0 else -steps
+	bytes.encode_s32(0, bits)
+	return bytes.decode_float(0)

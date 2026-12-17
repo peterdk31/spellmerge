@@ -308,6 +308,32 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 	return found
 
 
+## True when a target's hit shape may come within `reach` of `origin`: one linked in a cell of the
+## targets' grid a `sweep` of that reach round `origin` walks, no farther along either axis than
+## `reach` past its shape (whatever its layer, team or walls). With none, such a sweep finds none (a
+## wisp's touch looks only when one is near: `CarrierWisps._move_all`, mirrored to the bit by
+## `ShotKernel.wisps_move`). The grid as it is: made ready by the caller. Allocation-free.
+func touches_near(origin: Vector2, reach: float) -> bool:
+	if not origin.is_finite() or not is_finite(reach) or _targets.is_empty():
+		return false
+	var pad: Vector2 = Vector2.ONE * (reach + pm._max_target_reach)
+	var x0: int = clampi(floori((origin.x - pad.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
+	var x1: int = clampi(floori((origin.x + pad.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
+	var y0: int = clampi(floori((origin.y - pad.y - pm._bounds.position.y) / Manager.GRID_CELL), 0, pm._grid_h - 1)
+	var y1: int = clampi(floori((origin.y + pad.y - pm._bounds.position.y) / Manager.GRID_CELL), 0, pm._grid_h - 1)
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			var t: int = _cell_head[y * pm._grid_w + x]
+			while t >= 0:
+				var to: Vector2 = _target_pos[t] - origin
+				var radius: float = _target_radius[t]
+				var box: Vector2 = _target_half[t]
+				if absf(to.x) - box.x <= reach + radius and absf(to.y) - box.y <= reach + radius:
+					return true
+				t = _target_next[t]
+	return false
+
+
 ## One hit of an instant carrier on `target` (a swing's, `sweep`): `projectile_impact` with `carrier_card`
 ## for its look, then `projectile_hit(caster, target, point, tag)`, as a beam's hit sends them.
 ## Returns false when it sent nothing (no events, or a gone target). It nests one ray level, as a

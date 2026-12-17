@@ -668,6 +668,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	var speed: float = carrier_card.speed
 	var radius: float = carrier_card.radius
 	var shots: int = carrier_card.shots
+	# A swarm's shots, for a carrier whose shots come in swarms (each added shot a whole swarm).
+	var swarm: int = carrier_card.shots if on.uses(CarrierNumbers.SWARMS) else 0
 	var pierce: int = carrier_card.pierce
 	var homing_reach: float = 0.0
 	var heals: bool = false
@@ -737,7 +739,8 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		radius *= modifier.radius_mult
 		spell.radius_scale *= modifier.radius_mult
 		shots *= modifier.shot_mult
-		shots += modifier.shot_add
+		swarm *= modifier.shot_mult
+		shots += modifier.shot_add * (swarm if swarm > 0 else 1)
 		# Paid for only where they are shots (a carrier that fans: `CarrierNumbers.SHOTS`).
 		if carrier.uses(CarrierNumbers.SHOTS):
 			added += modifier.shot_add
@@ -800,6 +803,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		# The body's own size, after the cards' (boss plan OB7): as `bigger`'s radius, no damage or speed.
 		carrier.scale_size(spell, _spell_scale)
 	spell.shots = shots
+	spell.swarm_shots = swarm
 	spell.shots_requested = shots
 	spell.pierce = pierce
 	if carrier.has(CarrierTraits.PROJECTILE) and spell.behaviour(ModifierBase.Behaviour.PLOW) > 0.0:

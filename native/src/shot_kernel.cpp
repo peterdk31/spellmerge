@@ -1447,6 +1447,7 @@ void ShotKernel::free_names() {
 	delete names;
 	names = nullptr;
 	free_near_names();
+	free_wisp_names();
 	free_refresh_names();
 }
 
@@ -3571,6 +3572,9 @@ void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("nearest_target", "manager", "point", "radius", "layers", "skip", "skip_also", "team"), &ShotKernel::nearest_target);
 	ClassDB::bind_method(D_METHOD("refresh_targets", "manager", "from", "teams", "places", "flags", "nodes", "counts"), &ShotKernel::refresh_targets);
 	ClassDB::bind_method(D_METHOD("targets_near", "manager", "point", "radius", "layers", "team", "out", "centres", "radii"), &ShotKernel::targets_near);
+	ClassDB::bind_method(D_METHOD("wisps_actors", "wisps", "first_new", "out"), &ShotKernel::wisps_actors);
+	ClassDB::bind_method(D_METHOD("wisps_move", "manager", "wisps", "first_new", "delta"), &ShotKernel::wisps_move);
+	ClassDB::bind_method(D_METHOD("wisps_check", "constants", "wisps", "manager"), &ShotKernel::wisps_check);
 	ClassDB::bind_method(D_METHOD("ray_walks", "manager", "from", "rays", "actors", "points", "offsets", "counts", "lengths", "pierces", "widths", "ghosts", "skips", "layers", "targets", "stale", "got", "ends", "headings"), &ShotKernel::ray_walks);
 	ClassDB::bind_method(D_METHOD("check", "constants"), &ShotKernel::check);
 	ClassDB::bind_method(D_METHOD("set_threads", "threads"), &ShotKernel::set_threads);

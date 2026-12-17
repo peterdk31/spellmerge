@@ -24,7 +24,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
@@ -40,10 +40,12 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 Two other things a carrier says are not tags, because no card's need names them:
 
 - **The number fields it uses**, in `numbers()` (`CarrierNumbers`: `SPEED`, `SHOTS`, `SPREAD`,
-  `PIERCE`, `REACH`): where a number card's number counts (`StaffCompiler._numbers_count`); one of
+  `PIERCE`, `REACH`, `SWARMS`): where a number card's number counts (`StaffCompiler._numbers_count`); one of
   its carrier cards may use fewer (`numbers_of`: a Scythe's whole turn has no aim to spread). What a
   reach card stretches is the carrier's too (`stretch_reach`: a flight's life, else its `ray_length`;
   a lob both, a saw its life).
+  `SWARMS` says its shots come as whole swarms of its card's `shots`: a card that adds shots (+2, +3)
+  adds that many swarms (`CompiledSpell.swarm_shots`, a swarm's count; the wisps).
 - **What only the engine asks**, each a method that answers false unless the carrier says
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
@@ -105,37 +107,52 @@ carriers' are here.
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
 beam's `ray_length`); the spell validator checks them.
 
-## Wisp Swarm: a loose cloud that drifts into a crowd
+## Wisp Swarm: a loose cloud that mills ahead, and seeks with Homing
 
 The **Wisp Swarm** card (`content/spells/carriers/wisps/`; the owner, 2026-12-16: "a loose cloud of
-many tiny, weak motes that drift and flock toward nearby enemies: lots of small hits, spreading over
-a crowd") is its own carrier, `wisps` (`wisps.gd`, `CarrierWisps`), with rows of its own as the
-Lob's: no row of the projectile manager, so the shot loop and its native kernel are untouched.
+many tiny, weak motes"; 2026-12-17: "It should just be a swarm that moves around the spot it is
+created. If the homing card is used, the swarms wisps should home") is its own carrier, `wisps`
+(`wisps.gd`, `CarrierWisps`), with rows of its own as the Lob's: no row of the projectile manager.
 
-- **Its cloud:** each of its `shots` (eight) is one wisp, leaving the staff's tip in a wide fan (its
-  `spread`). A wisp is tiny (`radius` 3) and weak (1 damage): the cloud's whole is a bolt's and a
-  half, spread over whatever it finds.
-- **It never flies straight:** a wisp drifts out along its heading at its own pace (its `speed` times
-  a share of its own), slowing to a hover, swaying side to side and curling round (`SWAY`, `CURL`,
-  each wisp at its own phase and spin, from its id: integer arithmetic, `DMath.sin`, no dice).
-- **It seeks** after `DRIFT` seconds: a foe within its `ray_length` of where it is, picked at random
-  among those in reach (`ProjectileManager.homing_point`, its own seed a wisp) and kept while in
-  reach, so a cloud spreads over a crowd rather than piling onto one. With none it hovers on.
+- **Its swarms:** a launch lets go one swarm of its `shots` (eight) wisps, and a whole swarm more for
+  each shot a card adds (+2, +3: `CarrierNumbers.SWARMS`; the owner, 2026-12-17: "+x ... should add
+  additional whole swarms"). The swarms fan over its `spread` as a fan of shots does; each swarm's
+  wisps leave the staff's tip in a fan of their own. A wisp is tiny (`radius` 3) and weak (1 damage):
+  a swarm's whole is a bolt's and a half. Its blast, timers and `on expire` stay one a wisp, at full
+  strength (the owner, 2026-12-17: "Keep as it is").
+- **It mills:** each swarm mills round its own spot, `MILL_AHEAD` (half) of its `ray_length` ahead
+  of the staff's tip along its way (75 px; nearer where a wall is in the way: `_home_of`). A wisp
+  drifts out at its own pace for `DRIFT` seconds, then follows a point that circles the spot at its
+  own distance (`MILL_RING_LOW` to `+ MILL_RING_SPAN`: 8 to 34 px) and speed (`MILL_RATE`), drawn
+  toward it (`MILL_PULL`, at most `MILL_PACE` of its pace), swaying side to side (`SWAY`): a loose,
+  living cloud that stings what comes into it, its caster too if they walk in (the owner,
+  2026-12-17: "Only mill ahead").
+- **With Homing it seeks** (`STEERABLE`): after `DRIFT` seconds a foe within its `ray_length` of
+  where it is, picked at random among those in reach on the targets' grid
+  (`ProjectileManager.homing_point`, its own seed a wisp) and kept while in reach, so a cloud spreads
+  over a crowd; with none it hovers and curls (`HOVER`, `CURL`), looking again each step.
+- **Reach** widens its `ray_length`: how far a wisp looks for a foe, and so how far ahead its swarm
+  mills (`CarrierNumbers.REACH`).
 - **A wall** turns it along the wall, never through it (a hole is no wall to a thing that floats).
 - **It stings** each body it touches once (`Projectiles.sweep` round it), sparing the body it was cast
   from until it has left it; `pierce` lets it touch that many more. Spent (its last sting, or its life
   out), its card's `end_cue` (`wisp_wink`) shows there, then its `blast` and `on expire`, and it
   fades out over `FADE_OUT` seconds doing nothing more (its row `FADING`), so nothing pops
   (docs/STYLE.md, "Smooth"). Its look (`gameplay/feel/wisp_looks.gd`, from `SpellsView.wisps`, a
-  `WispView`) fades each wisp in as well: a soft flickering glow, a bright middle, a speck circling it
-  and its cards' tail motes.
-- **Its tags:** `HIT` (hit cards, infusions, chain, `on hit`, `on kill` go with each sting) and
-  `DURATION` (hold keeps the cloud seeking; timers, `on hurt`, `on recast`, `on near` and
-  `on any cast` fire from each wisp). It uses `speed`, `shots`, `spread` and `pierce`.
-- **Wasted on it** (the owner, 2026-12-16: leave out what would need custom mechanics): homing (it is
-  no `STEERABLE`: each wisp seeks a foe already), reach (it finds a foe near its cloud already), every
-  card a `PROJECTILE` takes (bounce, return, ghost, linger, spiral, sticky, plow, `on wall`), every
-  `OBJECT` card (orbit, magnet, growth, zap) and every `GUARD` card (shield, deflect, `on block`).
+  `WispView`; every wisp one row of one batch, `wisp.gdshader`) fades each wisp in as well: a soft
+  flickering glow, a bright middle, a speck circling it and its cards' tail motes.
+- **Its step, in two passes:** every wisp moves (drifts, mills or seeks, sways, slides along walls,
+  and notes whether a body is near enough to touch), then each in row order stings and is spent. The
+  first pass runs in C++ (`ShotKernel.wisps_move`, `native/src/wisp_moves.cpp`; the owner,
+  2026-12-17: "Just move it into native code!"), its GDScript the reference and the fallback, the
+  same to the bit (`tests/core/test_native_wisps.gd`).
+- **Its tags:** `HIT` (hit cards, infusions, chain, `on hit`, `on kill` go with each sting),
+  `DURATION` (hold keeps the swarms on; timers, `on hurt`, `on recast`, `on near` and `on any cast`
+  fire from each wisp) and `STEERABLE` (homing makes it seek). It uses `speed`, `shots` (as swarms),
+  `spread`, `pierce` and `reach`.
+- **Wasted on it** (the owner, 2026-12-16: leave out what would need custom mechanics): every card a
+  `PROJECTILE` takes (bounce, return, ghost, linger, spiral, sticky, plow, `on wall`), every `OBJECT`
+  card (orbit, magnet, growth, zap) and every `GUARD` card (shield, deflect, `on block`).
 
 ## Lob: thrown over everything, bursts where it lands
 

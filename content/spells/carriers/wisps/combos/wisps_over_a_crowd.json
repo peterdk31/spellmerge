@@ -1,9 +1,9 @@
 {
 	"id": "wisps_over_a_crowd",
 	"name": "Over a crowd",
-	"does": "One cast's cloud of wisps drifts out and spreads over a pack of imps: every one of them is stung.",
-	"casts": [{"staff": 0, "cards": ["wisps"]}],
-	"imps": [[70, -40], [90, 0], [70, 40], [110, 25]],
+	"does": "Three swarms (+2) fan out and each mills over a part of a pack of imps: every one of them is stung.",
+	"casts": [{"staff": 0, "cards": ["plus_two", "wisps"]}],
+	"imps": [[60, -40], [85, 0], [60, 40], [100, 20]],
 	"seconds": 2.6,
 	"checks": [{"kind": "damaged", "imps": [0, 1, 2, 3]}]
 }

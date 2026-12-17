@@ -21,14 +21,14 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole |
 | `RAY` | A line that is there at once. | beam |
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole |
-| `DURATION` | It lasts a while, not over at once. | all but slam, javelin, teleport, spray (a lob too: its time in the air) |
+| `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
 | `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
-| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, spray, dash, teleport, leap |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, spray, dash, teleport, leap |
 | `REPEATING` | Held, it is cast anew each time it is over. | swing, spray, pulse, lob |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | decoy |
@@ -45,7 +45,7 @@ Two other things a carrier says are not tags, because no card's need names them:
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
   teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a slam, a javelin),
-  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam and a javelin start their own staff
+  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin and a whip start their own staff
   animation).
 
 Each kind of card says, next to its own definition and once for every carrier, what it needs from a
@@ -566,10 +566,24 @@ strikes every body on it at once; the last of them, the farthest, is driven back
 2026-12-16, as it would need a mechanic of its own). Its `blast` and `on expire` happen at its point; it uses `reach` and `shots`
 (its shots fan by `spread`, which no card of its own narrows). Its numbers are its own, in its script.
 
+## Whip: a lash's crack
+
+The **Whip** card (`content/spells/carriers/whip/`, `whip.gd`, `CarrierWhip`; the owner, 2026-12-16:
+"The staff uncoils into a long lash: a thin, far-reaching crack that pulls the struck enemy toward
+you") is a melee carrier in the Javelin's style (`HIT`, `GUARD`, `ATTACHED`, over at once), found by
+a blueprint. It winds up (its staff uncoils into a lash: `staff_form` "whip", `StaffWhip`), then
+cracks: its thin line, `ray_length` ahead short of a wall, strikes only the first body on it, and
+pulls that body toward its caster. The pull is a plain push: the body is struck from its far edge,
+so Combat pushes it back along the lash, as hard as the card's `knockback` times how far out
+it was struck, so it ends up about a body's length in front of its caster wherever it was. A body
+struck in the lash's last 40% takes the crack, `CarrierWhip.TIP_DAMAGE` times the hit. Its `blast`
+and `on expire` happen where it struck; it uses `reach`, `shots` and `spread` (a thin lash is aimed,
+so Sniper steadies it). Its numbers are its own, in its script.
+
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
-script and shader a form. A new melee carrier in this style names a form (a new one is its script,
+script a form (a shader, or plain lines for a lash). A new melee carrier in this style names a form (a new one is its script,
 its shader, and a line in `StaffForms.make` and `contact`), never a look of its own.
 A plain pose with no change of shape (a ranged carrier's short thrust, flick, sweep, brace,
 raise or plant) is the same data without a form: its card's `staff_pose` keys and no

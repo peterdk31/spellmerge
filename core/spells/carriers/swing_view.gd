@@ -17,7 +17,7 @@ var rows: int = 0
 ## By row: live or not, the number no other swing had (`CarrierSwing.swing_born`), the actor whose
 ## card it is and its spell tag, the hand it turns round, the aim it was cast along, the way it
 ## sweeps (1 clockwise on screen, -1 back), how far it has turned (radians), the seconds it has run
-## and its wind-up's, and its spell (shared and never changed once compiled; null for none).
+## and its wind-up's, its sweep's (`CarrierSwing._sw_life`: shorter when its staff casts again soon), and its spell (shared and never changed once compiled; null for none).
 var on: PackedByteArray = PackedByteArray()
 var born: PackedInt64Array = PackedInt64Array()
 var actor: PackedInt32Array = PackedInt32Array()
@@ -28,6 +28,7 @@ var side: PackedInt32Array = PackedInt32Array()
 var turned: PackedFloat32Array = PackedFloat32Array()
 var age: PackedFloat32Array = PackedFloat32Array()
 var wind: PackedFloat32Array = PackedFloat32Array()
+var life: PackedFloat32Array = PackedFloat32Array()
 var spell: Array[CompiledSpell] = []
 
 
@@ -44,6 +45,7 @@ func hold_own() -> void:
 	turned = PackedFloat32Array()
 	age = PackedFloat32Array()
 	wind = PackedFloat32Array()
+	life = PackedFloat32Array()
 	spell = []
 
 
@@ -60,6 +62,7 @@ func hold(wanted: int) -> void:
 	turned.resize(wanted)
 	age.resize(wanted)
 	wind.resize(wanted)
+	life.resize(wanted)
 	spell.resize(wanted)
 
 
@@ -75,7 +78,7 @@ func reach(at: int) -> float:
 
 
 func sweep(at: int) -> float:
-	return maxf(spell[at].lifetime, 0.001) if spell[at] != null else 0.001
+	return life[at] if spell[at] != null else 0.001
 
 
 func tint(at: int) -> Color:

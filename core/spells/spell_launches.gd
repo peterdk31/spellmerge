@@ -78,7 +78,8 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 	# their side and strike. Its wind-up ran before it left (`_wind_pose`).
 	if not spell.staff_pose.is_empty() and not carrier.poses_itself():
 		if Runtime.body_of(rt._caster, actor) == actor and actor >= 0 and actor < Runtime.ACTORS and rt._poses.started_at(actor) != _clock and direction.is_finite() and not direction.is_zero_approx():
-			rt._poses.start(actor, spell, tag, 0.0, StaffPoses.strike_of(carrier, lifetime), direction.normalized(), StaffPoses.up_side(direction))
+			var strike: float = StaffPoses.strike_of(carrier, lifetime)
+			rt._poses.start(actor, spell, tag, 0.0, strike, direction.normalized(), StaffPoses.up_side(direction), false, rt._poses.leave_rates(actor, spell, strike, false).y)
 	return carrier.launch(spell, tag, actor, origin, direction, source, lifetime, carried, prev)
 
 

@@ -12,6 +12,10 @@ extends RefCounted
 ##
 ## Every decision is a pure function of what it sees (the static `pick_*` below), so the same run gives
 ## the same bot. In this order, one errand at a time:
+## - **Gather** (`pick_pickup`; meta progression MP15): a pile of Runedust or a blueprint lying in its
+##   room (`dust_pile_changed`, `blueprint_changed`, as the piles' and sheets' looks are shown), the
+##   nearest first: it walks over it, as a player does, and the first wizard whose feet reach it takes
+##   it for the party (no race: it is the party's, whoever walks over it).
 ## - **Take** (`pick_drop`): a card lying in its room whose fit for its own build (`fits_of`:
 ##   `LootLean`'s fit over its own cards) is above TAKE_FIT, or any card while its bag has room to
 ##   spare (its last free place kept for a card that fits). It never races a wizard: while another stands nearer the drop the bot leaves it, and takes
@@ -37,7 +41,7 @@ extends RefCounted
 ## counts a fight still to come; the room is done once it stood there SETTLE ticks with nothing left
 ## to do. A Spellmerger is wanted again only once what it could merge changed.
 
-enum Kind { NONE, TAKE, BUY, MERGE, SELL, REROLL }
+enum Kind { NONE, TAKE, BUY, MERGE, SELL, REROLL, GATHER }
 
 const AltarsScript := preload("res://gameplay/rewards/altars.gd")
 
@@ -91,6 +95,7 @@ var buys: int = 0
 var merges: int = 0
 var sales: int = 0
 var altar_rerolls: int = 0
+var gathers: int = 0
 
 var _seat: int = 0
 var _events: EventBus = null
@@ -123,6 +128,11 @@ var _walked: float = 0.0
 var _there: int = 0
 ## True while a drop it wants lies by a nearer wizard and its wait is not over (`_decide`).
 var _waiting_on_drop: bool = false
+## The walk-over pickups lying, as they are shown: by `pickup_key` (a pile's or a sheet's number),
+## where each lies.
+var _pickups: Dictionary[int, Vector2] = {}
+## Its room's rectangle this step (where it gathers).
+var _area: Rect2 = Rect2()
 ## The registry's room kinds' fills, read once a map (`fill_of`).
 var _fills: Dictionary = {}
 var _cards: RewardCards = null
@@ -141,6 +151,8 @@ func use_events(seat: int, events: EventBus) -> void:
 		events.connect(&"card_merged", _on_card_merged)
 		events.connect(&"card_sold", _on_card_sold)
 		events.connect(&"altar_reroll_refused", _on_altar_reroll_refused)
+		events.connect(&"dust_pile_changed", _on_dust_pile_changed)
+		events.connect(&"blueprint_changed", _on_blueprint_changed)
 
 
 ## Forget everything (a new wizard: a new run numbers its items and rooms afresh).
@@ -192,6 +204,42 @@ func _on_altar_reroll_refused(seat: int, _reason: StringName) -> void:
 		_rerolled_altars.remove_at(_rerolled_altars.size() - 1)
 
 
+func _on_dust_pile_changed(pile: int, at: Vector2, _amount: int, lying: bool) -> void:
+	_show_pickup(pickup_key(false, pile), at, lying)
+
+
+func _on_blueprint_changed(sheet: int, at: Vector2, _item_id: StringName, _tier: int, lying: bool) -> void:
+	_show_pickup(pickup_key(true, sheet), at, lying)
+
+
+func _show_pickup(key: int, at: Vector2, lying: bool) -> void:
+	if lying:
+		_pickups[key] = at
+	else:
+		_pickups.erase(key)
+
+
+## One key for a walk-over pickup: a pile of Runedust's number, or a blueprint's (`sheet`).
+static func pickup_key(sheet: bool, number: int) -> int:
+	return number * 2 + (1 if sheet else 0)
+
+
+## The key of the walk-over pickup of `lying` (by key, where each lies) to walk over from `feet`: the
+## nearest inside `area` not given up (ties: the lowest key); -1 for none.
+static func pick_pickup(lying: Dictionary[int, Vector2], area: Rect2, feet: Vector2, given_up: Dictionary) -> int:
+	var best: int = -1
+	var best_far: float = INF
+	for key: int in lying:
+		var at: Vector2 = lying[key]
+		if not area.has_point(at) or given_up.has(_key_of(Kind.GATHER, key, &"", CardLevels.FIRST)):
+			continue
+		var far: float = feet.distance_squared_to(at)
+		if far < best_far or (far == best_far and key < best):
+			best = key
+			best_far = far
+	return best
+
+
 func _forget_tries(key: String) -> void:
 	_tries.erase(key)
 	_given_up.erase(key)
@@ -208,6 +256,7 @@ func _on_shelf_near_changed(seat: int, item: int, _at: Vector2, view: Dictionary
 ## any command sent. `others` holds the feet of the other standing wizards; `items` and `rewards` are
 ## the Items and Rewards autoloads (null: nothing of theirs); `registry` the content registry.
 func step(wizard: Actor, room: int, area: Rect2, others: PackedVector2Array, items: Node, rewards: Node, registry: Node, delta: float) -> Vector2:
+	_area = area
 	if room != _room:
 		_room = room
 		_in_room = 0
@@ -229,6 +278,10 @@ func step(wizard: Actor, room: int, area: Rect2, others: PackedVector2Array, ite
 	var drops: Array[Dictionary] = _drops_in(items, area)
 	_count_waits(drops, feet, others, delta)
 	if errand == Kind.TAKE and not _still_wanted(drops, feet, others):
+		_drop_errand()
+	if errand == Kind.GATHER and not _pickups.has(target):
+		# Taken (by its feet or another's), or gone with its world.
+		gathers += 1
 		_drop_errand()
 	if errand != Kind.NONE:
 		_walked += delta
@@ -541,6 +594,11 @@ func _count_waits(drops: Array[Dictionary], feet: Vector2, others: PackedVector2
 
 ## Choose the next errand: take, buy, merge, sell, in that order.
 func _decide(wizard: Actor, room: int, drops: Array[Dictionary], feet: Vector2, others: PackedVector2Array, rewards: Node) -> void:
+	var pickup: int = pick_pickup(_pickups, _area, feet, _given_up)
+	if pickup >= 0:
+		_waiting_on_drop = false
+		_start(Kind.GATHER, pickup, _pickups[pickup])
+		return
 	var inventory: Inventory = wizard.inventory
 	var held: Array[StringName] = held_of(inventory)
 	var fits: Dictionary = fits_of(_cards, held)

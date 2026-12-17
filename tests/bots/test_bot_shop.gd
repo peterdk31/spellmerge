@@ -131,3 +131,20 @@ func test_a_bot_rerolls_an_altar_only_when_nothing_there_fits() -> void:
 	check_equal(ShopScript.pick_reroll(none_fit, PackedInt32Array([7, 1]), 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array(), {}), 1, "never an altar standing empty")
 	var relic: Array[Dictionary] = [_item(20, 1, 30, &"ember_ward", ItemKinds.RELIC)]
 	check_equal(ShopScript.pick_reroll(relic, PackedInt32Array([1]), 50, 15, fits, 1, 0, PackedInt32Array(), PackedInt32Array(), {}), -1, "a relic it can pay for fits")
+
+
+func test_a_bot_walks_over_runedust_and_blueprints() -> void:
+	var area := Rect2(Vector2.ZERO, Vector2(400.0, 300.0))
+	var lying: Dictionary[int, Vector2] = {}
+	check_equal(ShopScript.pick_pickup(lying, area, FEET, {}), -1, "nothing lying, nothing to gather")
+	var pile: int = ShopScript.pickup_key(false, 3)
+	var sheet: int = ShopScript.pickup_key(true, 3)
+	check(pile != sheet, "a pile and a sheet of one number are two pickups")
+	lying[pile] = FEET + Vector2(80.0, 0.0)
+	lying[sheet] = FEET + Vector2(20.0, 0.0)
+	lying[ShopScript.pickup_key(false, 9)] = Vector2(900.0, 100.0)
+	check_equal(ShopScript.pick_pickup(lying, area, FEET, {}), sheet, "the nearest in its room first")
+	lying.erase(sheet)
+	check_equal(ShopScript.pick_pickup(lying, area, FEET, {}), pile, "then the next; never one outside its room")
+	var given_up: Dictionary = {ShopScript._key_of(ShopScript.Kind.GATHER, pile, &"", CardLevels.FIRST): true}
+	check_equal(ShopScript.pick_pickup(lying, area, FEET, given_up), -1, "one it could not reach is given up")

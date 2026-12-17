@@ -57,6 +57,9 @@ const TURN_MOST: float = PI / 2.0
 ## It has lost its wall once it turned this far toward it without touching it (radians): round a
 ## corner is a quarter turn, round the end of a thin wall a half; past that the wall is gone.
 const LOST_TURN: float = PI * 1.1
+## The ages a disc row holds at first for the bodies it struck (`_sd_ages`); more for every row once
+## one disc has struck more within HIT_GAP.
+const AGES_START: int = 8
 
 ## The discs rolling: ROWS_START rows at first, more when every one is on. Each keeps its spell and
 ## tag, the actor whose card it is, who casts it (`Spells._caster`, and its seq: what its hits are
@@ -64,7 +67,9 @@ const LOST_TURN: float = PI * 1.1
 ## on (+1 or -1: the way it turns to go toward it; 0 rolling free), how far it turned toward its
 ## wall without touching it, its spin (+1 or -1), how far it has rolled, its age and its life, its
 ## chain and hit for its strikes, whether it touched a wall this step, and the bodies it struck with
-## the age it struck each at.
+## the age it struck each at: row `at`'s ages are `_sd_age_n[at]` of the `_sd_age_room` in
+## `_sd_ages` from `at * _sd_age_room`, one array for every row (no array of its own to copy or
+## grow each step).
 var _sd_on: PackedByteArray = PackedByteArray()
 var _sd_born: PackedInt64Array = PackedInt64Array()
 var _sd_next_born: int = 0
@@ -87,7 +92,9 @@ var _sd_prev: PackedInt64Array = PackedInt64Array()
 var _sd_hit: Array[HitProfile] = []
 var _sd_grind: PackedByteArray = PackedByteArray()
 var _sd_struck: Array[Array] = []
-var _sd_struck_age: Array[PackedFloat32Array] = []
+var _sd_ages: PackedFloat32Array = PackedFloat32Array()
+var _sd_age_n: PackedInt32Array = PackedInt32Array()
+var _sd_age_room: int = AGES_START
 
 
 func id() -> StringName:
@@ -179,7 +186,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	_sd_hit[at] = spell.echo_hit if kit.is_echo(spell) else null
 	_sd_grind[at] = 0
 	_sd_struck[at].clear()
-	_sd_struck_age[at].clear()
+	_sd_age_n[at] = 0
 	_home(at)
 	kit.shot_started(tag)
 	if kit.events != null:
@@ -214,10 +221,21 @@ func _home(at: int) -> void:
 		_sd_dir[at] = _sd_at[at].direction_to(goal)
 
 
-## Rolls disc `at` on by `length` pixels (STEP at a time; `_roll`).
+## Rolls disc `at` on by `length` pixels (STEP at a time; `_roll`). Rolling free with no wall, hole
+## or room's edge anywhere within its reach of this whole roll (a square round it a pixel wider,
+## `square_clear`), every step would find its way free: it rolls them straight on, as `_roll` would,
+## without asking each (the owner, 2026-12-17: the asks were most of a disc's cost).
 func _roll_by(at: int, length: float) -> void:
 	_sd_grind[at] = 0
 	var left: float = length
+	if _sd_side[at] == 0 and left > 0.0 and kit.projectiles != null and kit.projectiles.square_clear(_sd_at[at], _sd_spell[at].radius + left + 1.0, true):
+		var dir: Vector2 = _sd_dir[at]
+		while left > 0.0:
+			var free_step: float = minf(left, STEP)
+			_sd_at[at] = _sd_at[at] + dir * free_step
+			_sd_rolled[at] += free_step
+			left -= free_step
+		return
 	while left > 0.0:
 		var step: float = minf(left, STEP)
 		_roll(at, step)
@@ -303,17 +321,17 @@ func _grind(at: int) -> void:
 	var spell: CompiledSpell = _sd_spell[at]
 	var age: float = _sd_age[at]
 	var struck: Array = _sd_struck[at]
-	var ages: PackedFloat32Array = _sd_struck_age[at]
+	var base: int = at * _sd_age_room
 	# Those struck long enough ago may be struck again.
 	var kept: int = 0
 	# The two lists are one pair; never read past the shorter.
-	for i in mini(struck.size(), ages.size()):
-		if age - ages[i] < HIT_GAP and is_instance_valid(struck[i]):
+	for i in mini(struck.size(), _sd_age_n[at]):
+		if age - _sd_ages[base + i] < HIT_GAP and is_instance_valid(struck[i]):
 			struck[kept] = struck[i]
-			ages[kept] = ages[i]
+			_sd_ages[base + kept] = _sd_ages[base + i]
 			kept += 1
 	struck.resize(kept)
-	ages.resize(kept)
+	_sd_age_n[at] = kept
 	var centre: Vector2 = _sd_at[at]
 	var source: Node = _sd_source[at]
 	if source != null and (not is_instance_valid(source) or _has_left(at, source)):
@@ -329,9 +347,14 @@ func _grind(at: int) -> void:
 		if _sd_on[at] == 0 or _sd_spell[at] != spell or _sd_tag[at] != tag:
 			return
 		_sd_hit[at] = took
-		for i in struck.size() - ages.size():
-			ages.append(age)
-	_sd_struck_age[at] = ages
+		# The bodies it struck now, at its age now.
+		var have: int = struck.size()
+		if have > _sd_age_room:
+			_widen_ages(have)
+		base = at * _sd_age_room
+		for i in range(_sd_age_n[at], have):
+			_sd_ages[base + i] = age
+		_sd_age_n[at] = maxi(_sd_age_n[at], have)
 
 
 ## True once disc `at` no longer touches `body` (the body it was cast from).
@@ -373,7 +396,7 @@ func _end(at: int, finished: bool) -> void:
 	_sd_hit[at] = null
 	_sd_source[at] = null
 	_sd_struck[at].clear()
-	_sd_struck_age[at].clear()
+	_sd_age_n[at] = 0
 	if finished and spell != null:
 		if kit.events != null:
 			kit.set_cue_tag(tag)
@@ -408,9 +431,22 @@ func _grow(size: int) -> void:
 	_sd_prev.resize(size)
 	_sd_hit.resize(size)
 	_sd_grind.resize(size)
+	_sd_age_n.resize(size)
+	_sd_ages.resize(size * _sd_age_room)
 	for n in range(was, size):
 		_sd_struck.append([])
-		_sd_struck_age.append(PackedFloat32Array())
+
+
+## Room for `wanted` ages in every disc row (`_sd_ages`): each row's moved to its place in the wider
+## layout, last row first so none is written over before it is moved.
+func _widen_ages(wanted: int) -> void:
+	var room: int = maxi(wanted, _sd_age_room * 2)
+	var rows: int = _sd_on.size()
+	_sd_ages.resize(rows * room)
+	for at in range(rows - 1, -1, -1):
+		for i in range(_sd_age_n[at] - 1, -1, -1):
+			_sd_ages[at * room + i] = _sd_ages[at * _sd_age_room + i]
+	_sd_age_room = room
 
 
 ## Where disc `at` is while it is the disc born `born`: where its timer and `on hurt` payloads leave
@@ -462,7 +498,7 @@ func clear() -> void:
 	_sd_source.fill(null)
 	for at in _sd_struck.size():
 		_sd_struck[at].clear()
-		_sd_struck_age[at].clear()
+	_sd_age_n.fill(0)
 
 
 ## What a viewer may know of the discs rolling now, into `view` (Feel's look: one typed read a

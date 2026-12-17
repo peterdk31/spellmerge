@@ -30,6 +30,12 @@ extends RefCounted
 ##   Runekeeper's Rich Dead; `Loot.coins`: the whole part, and one more by the fraction's chance).
 ## - `heal_drop`: the chance a foe drops a small healing drop as it dies (MP6, the Runekeeper's Mending
 ##   Drops; 0: none, as before meta progression).
+## - `start_keys`: the keys put into a player's currency bag as a run starts (`KeyBase.START_STAT`;
+##   meta progression MP14, the perk Pocket Key; 0: none, as before).
+## - `special_reveal`: above 0, the rooms of a special kind (`RoomKind.shown_by`) are on the party's map
+##   from a biome's start (MP14, the perk Cartographer; read by Flow, as `map_reveal` is).
+## - `hollow_reveal`: above 0, every Rune Hollow is on the party's map from a biome's start (MP14, the
+##   perk Dowsing Rod; `RoomKind.shown_by` of `rune_hollow`).
 const ROWS: Dictionary = {
 	&"reward_choices": {"base": 3.0, "low": 1.0, "high": 4.0, "whole": true},
 	&"start_coins": {"base": 0.0, "low": 0.0, "high": 999.0, "whole": true},
@@ -43,6 +49,9 @@ const ROWS: Dictionary = {
 	&"loot_luck": {"base": 0.0, "low": -0.9, "high": 10.0, "whole": false},
 	&"coin_drop_scale": {"base": 1.0, "low": 0.0, "high": 10.0, "whole": false},
 	&"heal_drop": {"base": 0.0, "low": 0.0, "high": 1.0, "whole": false},
+	&"start_keys": {"base": 0.0, "low": 0.0, "high": 9.0, "whole": true},
+	&"special_reveal": {"base": 0.0, "low": 0.0, "high": 1.0, "whole": true},
+	&"hollow_reveal": {"base": 0.0, "low": 0.0, "high": 1.0, "whole": true},
 }
 
 

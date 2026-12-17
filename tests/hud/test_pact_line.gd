@@ -86,3 +86,26 @@ func test_new_words_cross_over_through_a_fade_never_a_jump() -> void:
 	check(is_equal_approx(_line.size.x, width) and _line.shown() < 1.0, "the old words fade out first, as they were")
 	_frames(30)
 	check(_line.size.x > width and is_equal_approx(_line.shown(), 1.0), "then the new fade in, wider")
+
+
+func test_the_perks_set_are_a_line_under_the_pacts() -> void:
+	_bus.start_stone_placed.emit(true, STONE_AT)
+	_bus.perks_changed.emit([&"dowsing_rod"] as Array[StringName])
+	check_equal(_line.words(), "Perks: Dowsing Rod", "perks alone: their line alone")
+	_frames(30)
+	check(_line.visible and is_equal_approx(_line.shown(), 1.0), "shown with no pact on")
+	var one_line: float = _line.size.y
+	_pacts([&"thin_veil"] as Array[StringName])
+	check_equal(_line.words(), "Pacts: Thin Veil\nPerks: Dowsing Rod", "the pacts first, the perks under them")
+	_frames(60)
+	var line_height: float = one_line - PactLineScript.PAD.y * 2.0
+	check(is_equal_approx(_line.size.y, one_line + line_height), "a line taller: two lines (%s, one %s)" % [_line.size.y, one_line])
+	_bus.perks_changed.emit([] as Array[StringName])
+	_pacts([] as Array[StringName])
+	_frames(30)
+	check(not _line.visible, "nothing on: gone")
+
+
+func test_perks_are_named_by_group() -> void:
+	check_equal(PactLineScript.perk_names_of([&"pocket_key", &"dowsing_rod"] as Array[StringName], root.get_node("Registry")), "Pocket Key, Dowsing Rod", "the satchel's order within a group")
+	check_equal(PactLineScript.perk_names_of([&"stray_perk"] as Array[StringName], null), "Stray Perk", "no registry: its id in words")

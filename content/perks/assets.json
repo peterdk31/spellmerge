@@ -1,0 +1,12 @@
+{
+	"assets": [
+		{
+			"path": "content/perks/perk_satchel@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn pixel by pixel by a short script of its own: shapes filled in three shades lit from the top-left, with an automatic one-pixel outline; meta progression MP14, 2026-12-16)",
+			"prompt": "The Steward's perk satchel: a brown leather satchel with a carrying strap, a gold buckle on its flap and three small pouches along its front (gold, red and ice blue, one a group of perks). 40x34 art pixels (20x17 world units at 2x detail), lit from the top-left in three shades of each palette material from docs/STYLE.md, a one-pixel #14121f outline, every pixel fully clear or fully opaque."
+		}
+	]
+}

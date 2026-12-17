@@ -33,7 +33,7 @@ const CRUMBLE_SECONDS: float = 0.45
 var _stands: float = INF
 var _stood: float = 0.0
 ## How far it has fallen apart (0 whole, 1 gone), as last drawn.
-var _apart: float = 1.0
+var _apart: float = NAN
 var _rune: Color = Color.WHITE
 
 
@@ -43,11 +43,13 @@ func _init() -> void:
 
 
 ## Its totem stands `seconds` from now (Entities, as it places it): it rises now and crumbles at the end.
-func stand(seconds: float) -> void:
+## `risen` (a totem standing again after a snapshot): it is whole at once, as it was.
+func stand(seconds: float, risen: bool = false) -> void:
 	_stands = seconds if seconds > 0.0 else INF
-	_stood = 0.0
-	_apart = 1.0
-	_show(1.0)
+	_stood = RISE_SECONDS if risen else 0.0
+	if is_finite(_stands):
+		_stands += _stood
+	_show(0.0 if risen else 1.0)
 
 
 func tint(colour: Color) -> void:
@@ -71,7 +73,6 @@ func _show(apart: float) -> void:
 	_apart = apart
 	dissolve(lerpf(DecoyLook.DISSOLVE, 1.0, apart))
 	modulate.a = 1.0 - apart * apart
-	queue_redraw()
 
 
 ## Its staff copy is the staff's own art, whole (an echo's, `DecoyLook.as_echo`), held at the post's

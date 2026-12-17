@@ -152,3 +152,21 @@ func test_own_spells_pass_and_three_foe_hits_break_it() -> void:
 	world.run(0.1, 0.1)
 	check_equal(world.entities.count(&"totem", wizard.id), 0, "the third broke it")
 	world.free_all()
+
+
+func test_an_echo_of_a_totems_cast_casts_and_plants_no_other() -> void:
+	# Regression: the echo of a totem's bolt came back through the cast and planted a totem of its own.
+	var made: Array = _world([&"totem", &"echo", &"bolt"], Vector2(200.0, 0.0))
+	var world: World = made[0]
+	var wizard: Actor = made[1]
+	var enemy: Node2D = made[2]
+	var hurt: Array[float] = _count_damage(world, enemy)
+	var planted: Array[int] = [0]
+	world.bus.entity_spawn_requested.connect(func(_actor: int, kind: StringName, _at: Vector2, _seconds: float, _tag: int) -> void:
+		if kind == &"totem":
+			planted[0] += 1)
+	world.run(2.0, 2.0)
+	check_equal(planted[0], 1, "the press planted one totem, and its echoed bolts none")
+	check_equal(world.entities.count(&"totem", wizard.id), 1, "one totem stands")
+	check(hurt[0] > 0.0, "its bolts and their echoes hit (%s)" % hurt[0])
+	world.free_all()

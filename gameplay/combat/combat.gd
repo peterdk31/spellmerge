@@ -145,6 +145,8 @@ const KIND_FALL: StringName = &"fall"
 const KIND_PULL: StringName = &"pull"
 ## The floor's strike (live water: `floor_strike_requested`, the floor's first slice).
 const KIND_FLOOR: StringName = &"floor"
+## The kinds of damage that are no foe's attack, for a body that counts hits (`Health.per_hit`).
+const NOT_HITS: Array[StringName] = [KIND_STATUS, KIND_FLOOR, KIND_FALL, KIND_PULL]
 
 ## What "downed by your own ..." calls a hit when its spell has no name of its own.
 const KIND_NAMES: Dictionary = {
@@ -1293,9 +1295,9 @@ func _take(row: int, by: int, amount: float, quiet: bool) -> float:
 			if kit.health == null:
 				return -1.0
 			if kit.health.per_hit > 0.0:
-				# A body that counts hits (a totem): each hit takes `per_hit`, whatever its damage, and
-				# a status's tick is no hit.
-				if _last_kind[row] == KIND_STATUS:
+				# A body that counts hits (a totem): each hit takes `per_hit`, whatever its damage; a
+				# status's tick, the floor's, a fall and a pull are no attack of a foe's.
+				if NOT_HITS.has(_last_kind[row]):
 					return kit.health.health
 				amount = kit.health.per_hit
 			kit.health.take(amount, by)

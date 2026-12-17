@@ -2089,8 +2089,7 @@ func _find_target() -> Node2D:
 ## looked for in the rings of LOOKS, nearest first. A decoy aims by it too (`DecoyController`).
 ## Ranked (`Actor.target_rank`; gameplay/ai/README.md, "Targets"): a body that taunts within
 ## `SpellLimits.TAUNT_REACH` comes first, and a shunned one (a totem) only when no other foe is found
-## past it; both are Entities' bodies (`lures`, `ranked_for`: the targets' grid counts a wizards'
-## totem on no team's side, `ProjectileManager.LAYER_POST`).
+## past it; both are Entities' bodies (`lures`: `ranked_for`, `nearest_unshunned`).
 static func nearest_foe(from_actor: Actor, lures: EntitiesScript = null) -> Node2D:
 	if from_actor.projectiles == null:
 		return null
@@ -2106,6 +2105,9 @@ static func nearest_foe(from_actor: Actor, lures: EntitiesScript = null) -> Node
 			# A totem: the nearest past it, if any, in this ring or a wider one.
 			shunned = found
 			found = _nearest_in(from_actor, from, ring, shunned)
+			if found != null and _is_shunned(found) and lures != null:
+				# Two totems or more: the nearest foe in the ring that is none (Entities' scan).
+				found = lures.nearest_unshunned(from_actor, from, ring)
 		if found != null and not _is_shunned(found):
 			return found if can_target(found) else null
 	if shunned == null and lures != null:

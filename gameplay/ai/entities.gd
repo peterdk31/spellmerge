@@ -144,7 +144,7 @@ const DRAW_Z: int = 40
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
 ## The decoy actors are a pool of nodes: each live one is a body of its own, which a snapshot keeps
 ## and Entities makes again (`remake_body`, `rebuild_derived`).
-const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_decoys", &"_minds", &"_healths", &"_looks", &"_casters", &"_found_actors", &"found"]
+const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_decoys", &"_minds", &"_healths", &"_looks", &"_casters", &"_found_actors", &"found", &"_near", &"_near_centres", &"_near_radii"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
@@ -180,6 +180,10 @@ var _key: PackedInt64Array = PackedInt64Array()
 ## A lure's shot it stands on (`Spells.entity_slot`, -1 for none) and that shot's birth.
 var _follow: PackedInt32Array = PackedInt32Array()
 var _follow_seq: PackedInt64Array = PackedInt64Array()
+## Scratch of `nearest_unshunned`'s scan (`Projectiles.targets_near`), reused.
+var _near: Array[Node2D] = []
+var _near_centres: PackedVector2Array = PackedVector2Array()
+var _near_radii: PackedFloat32Array = PackedFloat32Array()
 ## The enemy of each actor id (`set_enemy`), or null.
 var _enemies: Array[Node2D] = []
 ## The decoy or soul actor of each row (null before its first), in the tree while the row is a decoy
@@ -343,6 +347,26 @@ func positions_of(caster: int, tag: int) -> PackedVector2Array:
 		if _owner[row] == caster and _tag[row] == tag:
 			out.append(_position[row])
 	return out
+
+
+## The nearest target of another team than `from_actor`'s within `ring` of `from` that is no totem
+## (`Actor.RANK_SHUNNED`) and can be targeted, or null (`AIBrain.nearest_foe`, when two totems or more
+## stand nearer than every other foe).
+func nearest_unshunned(from_actor: Actor, from: Vector2, ring: float) -> Node2D:
+	if projectiles == null:
+		return null
+	var count: int = projectiles.targets_near(from, ring, ProjectileManagerScript.ACTOR_LAYERS, from_actor.team(), _near, _near_centres, _near_radii)
+	var best: Node2D = null
+	var best_d: float = INF
+	for i in count:
+		var node: Node2D = _near[i]
+		if node == from_actor or (node is Actor and (node as Actor).target_rank == Actor.RANK_SHUNNED) or not AIBrain.can_target(node):
+			continue
+		var d: float = _near_centres[i].distance_squared_to(from)
+		if d < best_d:
+			best_d = d
+			best = node
+	return best
 
 
 ## How many live bodies taunt (`Actor.RANK_TAUNTS`: a lure, a totem or decoy with Taunt).
@@ -834,7 +858,7 @@ func rebuild_derived() -> void:
 			look.copy_look(_body_of(_owner[row]))
 			look.tint(ProjectileManagerScript.ramp_color(_ramp[row]).lerp(Color.WHITE, 0.4))
 		if look is TotemLook:
-			(look as TotemLook).stand(_left[row])
+			(look as TotemLook).stand(_left[row], true)
 
 
 func _notification(what: int) -> void:

@@ -329,7 +329,7 @@ const TOTEM_LEAST_GAP: float = 0.25
 const TOTEM_AHEAD: float = 16.0
 const TOTEM_FAN: float = 30.0
 ## Taunt: how near a body that taunts must stand to an AI of another team for it to be that AI's
-## first pick (`AIBrain.nearest_foe`, Entities' `lure_for`), in pixels: past this, it picks as ever.
+## first pick (`AIBrain.nearest_foe`, Entities' `ranked_for`), in pixels: past this, it picks as ever.
 const TAUNT_REACH: float = 320.0
 
 ## The portal (docs/milestones/portal.md). Seconds a body that came through a portal waits before another takes it (P6).

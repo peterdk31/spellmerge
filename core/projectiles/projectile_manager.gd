@@ -698,9 +698,9 @@ const PLAYER_LAYERS: int = LAYER_PLAYER | SEAT_LAYERS
 ## A body every spell of its own side passes through, of the wizards' team and of the others (a
 ## totem: the owner, 2026-12-17, "Your own and allies' spells pass through it"): `hits_of` leaves its
 ## caster's own side's out, so only the other side's spells meet it. Neither is in PLAYER_LAYERS (the
-## native kernel's too), so the targets' grid counts both a team of their own apart from the wizards'
-## (`refresh_targets`): only a spell's mask meets them, and the AI finds a totem through Entities
-## (`AIBrain.nearest_foe`), never through a team's search.
+## native kernel's list stays as it is): a totem's team is its owner's (`_team_of_target`), so aim
+## and the AI find it as any body of that team; the AI ranks it last (`AIBrain.nearest_foe`), while
+## the other side's homing shots may still bend to it as to any foe.
 const LAYER_POST: int = LAYER_SEAT_FIRST << 4
 const LAYER_ENEMY_POST: int = LAYER_POST << 1
 ## What every shot and beam hits, added to the layers it was given (actors G3c), less the layers its

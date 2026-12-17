@@ -62,10 +62,6 @@ func _scene(cards: Array[StringName], foes: Array[Vector2], frames: int, shot_na
 		# It steps back once its cast has left (a scythe's after its wind-up).
 		_keep(at + BACK if frame > 20 else at)
 	var image: Image = await grab()
-	for body in _foes:
-		if is_instance_valid(body):
-			var post: Actor = _entities.call("body_of_kind", &"totem", _wizard.id) as Actor
-			print("%s: foe at %s, wizard at %s, totem at %s" % [shot_name, body.place() - at, _wizard.place() - at, post.place() - at if post != null else Vector2.INF])
 	save_crop(image, on_screen(at + look), shot_name, half, zoom)
 	# Let it run out before the next scene.
 	for frame in 300:

@@ -108,3 +108,14 @@ func test_a_plain_rune_leaves_no_lure() -> void:
 	world.run(0.1, 0.1)
 	check_equal(world.entities.count(&"lure"), 0, "no taunt, no lure")
 	world.free_all()
+
+
+func test_several_totems_are_all_passed_over_for_the_wizard() -> void:
+	# Regression: the brain looked past one totem only, so a second hid the wizard behind it.
+	var world: World = _world([&"totem", &"plus_two", &"bolt"])
+	var foe: Actor = world.add_enemy(&"F", Vector2(90.0, 0.0)) as Actor
+	world.press()
+	world.run(0.1, 0.1)
+	check_equal(world.entities.count(&"totem", world.wizard.id), 3, "three totems, all nearer the foe than the wizard")
+	check_equal(AIBrain.nearest_foe(foe, world.entities), world.wizard, "the foe still picks the wizard")
+	world.free_all()

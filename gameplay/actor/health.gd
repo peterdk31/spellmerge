@@ -45,8 +45,9 @@ var health: float = 100.0
 var protecting: bool = false
 
 ## What each hit takes when above 0, whatever its damage (a totem's 1, so it breaks after
-## `max_health` hits: the owner, 2026-12-17), and a status's tick takes nothing (Combat's `_take`
-## reads it); 0 for the hit's own damage.
+## `max_health` hits: the owner, 2026-12-17), and what is no foe's attack (a status's tick, the
+## floor's, a fall, a pull: Combat's `NOT_HITS`) takes nothing (Combat's `_take` reads it); 0 for the
+## hit's own damage.
 @export var per_hit: float = 0.0
 
 ## True while hits take nothing (a prop no hit hurts, `PropBase.invincible`). Unlike

@@ -37,8 +37,8 @@ const KIND: StringName = &"totem"
 ## The cue (`content/cues`) shown where a totem ends (its time out, broken): it crumbles away.
 const END_CUE: StringName = &"dismiss"
 
-## True while a totem casts (`cast`): what it casts plants no totem again.
-var _casting: bool = false
+## The tag of the spell a totem casts now (`cast`; 0 between): that spell plants no totem again.
+var _casting: int = 0
 
 
 func id() -> StringName:
@@ -55,10 +55,11 @@ func traits() -> int:
 	return CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.MINION | CarrierTraits.STAYS
 
 
-## True when a cast of `spell` plants totems instead of leaving: it has the card (a totem's own cast
-## plants none).
-func plants(spell: CompiledSpell) -> bool:
-	return not _casting and spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0
+## True when a cast of `spell` under `tag` plants totems instead of leaving: it has the card, and it
+## is no totem's own cast of it (`cast`) nor an echo of one (`echoed`: the planting itself never
+## echoes, so every echo of a totem's spell is of a totem's cast).
+func plants(spell: CompiledSpell, tag: int, echoed: bool) -> bool:
+	return not echoed and tag != _casting and spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0
 
 
 ## The seconds between two casts of a totem of `spell`: its staff's pace for it, its wind-up and
@@ -116,11 +117,12 @@ func _join_live(spell: CompiledSpell, tag: int, body: int, key: int, seconds: fl
 ## whole of it, its other cards with it (`SpellLaunches._fire_spell`), cast by the body as a
 ## payload a body fires is.
 func cast(spell: CompiledSpell, tag: int, body: int, at: Vector2, way: Vector2) -> void:
-	_casting = true
+	var outer: int = _casting
+	_casting = tag
 	kit.cast_as(SpellRuntime.body_caster(body), 0)
 	kit.fire_spell(spell, SpellTag.caster_of(tag), SpellTag.staff_of(tag), SpellTag.generation_of(tag), at, way)
 	kit.cast_done()
-	_casting = false
+	_casting = outer
 
 
 ## A totem of this actor ended where it stood (its time ran out, it broke, the cap): its rhythm

@@ -2050,9 +2050,6 @@ func _component(id: StringName) -> SpellComponent:
 # The carriers and the staff animations, for their looks (`gameplay/feel`, the actor's look), `ai`,
 # the actor's mover and the tests: each is read from the object that keeps it.
 
-## This runtime's carrier `id` (bound, with the rows it keeps), or the one that runs nothing for
-## an id no carrier has. A reader that wants one carrier's own getters asks that carrier's class
-## (`CarrierBeam.of(spells)`), so this runtime names none.
 ## True when the entity asked for with `tag` (a totem, a decoy) taunts: its spell has the Taunt card,
 ## which the compiler kept only where it works (Entities, as it places the body).
 func entity_taunts(tag: int) -> bool:
@@ -2060,6 +2057,9 @@ func entity_taunts(tag: int) -> bool:
 	return spell != null and spell.behaviour(ModifierBase.Behaviour.TAUNT) > 0.0
 
 
+## This runtime's carrier `id` (bound, with the rows it keeps), or the one that runs nothing for
+## an id no carrier has. A reader that wants one carrier's own getters asks that carrier's class
+## (`CarrierBeam.of(spells)`), so this runtime names none.
 func carrier(id: StringName) -> Carrier:
 	var found: Carrier = _carriers.get(id)
 	return found if found != null else _no_carrier

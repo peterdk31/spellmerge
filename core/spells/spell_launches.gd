@@ -321,7 +321,7 @@ func _fire_spell(spell: CompiledSpell, actor: int, staff: int, generation: int, 
 	var tag: int = SpellTag.make(actor, staff, spell.node, generation)
 	# Totem: the cast plants totems, which cast the whole of it (core/spells/totem.gd).
 	var totem: Totem = rt._carriers.get(Totem.KIND) as Totem
-	if totem.plants(spell):
+	if totem.plants(spell, tag, echoed):
 		return totem.plant(spell, tag, actor, origin, heading)
 	rt._echo_spell = spell if echoed else null
 	var share: float = _nova_share(spell, actor, staff)

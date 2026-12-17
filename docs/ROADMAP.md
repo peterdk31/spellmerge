@@ -59,7 +59,7 @@ A twenty-third, planned with the owner on 2026-12-15 ("let's begin designing a m
 | M2 | [Spell system: staffs](milestones/M2-staffs.md) (first design: [M2-spell-system.md](milestones/M2-spell-system.md)) | **In progress**: C2 (#264) answered with pivot on 2026-10-26; the staffs rework is being built | Every staffs part merged, every card in two combos, bots build staffs, the owner's playtest, then C2 again |
 | M3 | Run structure | Not started | A full run can be completed |
 | M4 | Polish and variety | Not started | Polished enough to show off |
-| M5 | [Meta-progression](milestones/meta-progression.md) | **Approved** on 2026-12-15 by the owner; MP1, MP2, MP3a, MP3b, MP4, MP4b, MP5, MP5b, MP5c, MP5d, MP6, MP6b, MP7, MP8, MP9, MP10, MP11 and MP12 done (2026-12-16; MP9 locked the 93 items outside the core set) | Runs give lasting progression |
+| M5 | [Meta-progression](milestones/meta-progression.md) | **Approved** on 2026-12-15 by the owner; MP1, MP2, MP3a, MP3b, MP4, MP4b, MP5, MP5b, MP5c, MP5d, MP6, MP6b, MP7, MP8, MP9, MP10, MP11, MP12, MP13 and MP13b done (2026-12-16; MP9 locked the 93 items outside the core set) | Runs give lasting progression |
 | M6 | Content expansion | Not started | 3 biomes, 3 bosses, Steam page |
 | M7 | Early Access ready | Not started | Ready to launch on Steam |
 

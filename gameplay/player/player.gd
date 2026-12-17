@@ -434,6 +434,9 @@ func _bind_home(actor: Actor) -> void:
 		# A tome rank built in the hub (Progression's, in the steps): raised at once.
 		if not bus.meta_built.is_connected(_on_meta_built):
 			bus.meta_built.connect(_on_meta_built)
+		# A pact turned on or off in the hub (MP13b): its wizard shares given or taken back at once.
+		if not bus.pact_turned.is_connected(_on_pact_turned):
+			bus.pact_turned.connect(_on_pact_turned)
 		# Commands, heard at the tick's start (core/events, online-ready N2).
 		bus.listen(&"staff_change_requested", _on_staff_change_requested)
 		bus.listen(&"staff_cards_requested", _on_staff_cards_requested)
@@ -452,6 +455,24 @@ func _bind_home(actor: Actor) -> void:
 func _boost_to(shares: Dictionary[StringName, int]) -> void:
 	WizardBoosts.apply(_home, wizard_shares, shares)
 	wizard_shares = shares
+
+
+## The pact `pact_id` was turned on (`on`) or off (`pact_turned`, Progression's, at the place command's
+## tick; only in the hub): its home body's stats changed by the pact's wizard shares (none for a pact with
+## none), given or taken back, so the hub's wizard stands as the run from the circle will start it.
+func _on_pact_turned(pact_id: StringName, on: bool) -> void:
+	if _home == null or not is_instance_valid(_home) or registry == null:
+		return
+	var pact := registry.get_resource(PactBase.FOLDER, pact_id) as PactBase
+	if pact == null:
+		return
+	var shares: Dictionary[StringName, int] = WizardSection.shares_at(pact.effects, 1)
+	if shares.is_empty():
+		return
+	var more: Dictionary[StringName, int] = {}
+	for stat: StringName in shares:
+		more[stat] = shares[stat] if on else -shares[stat]
+	_boost_to(WizardBoosts.added(wizard_shares, more))
 
 
 ## A rank of hub entry `entry_id` was built (`meta_built`, Progression's, at the place command's tick):
@@ -633,8 +654,8 @@ func _on_staff_built(at: int) -> void:
 		body.events.staff_changed.emit(seat, at, body.caster.plan_of(at) if body.caster != null else {})
 
 
-## Fill `inventory`'s card bag nobody gave (the hub's wizard): Inventory.DEV_COPIES of every card the
-## run's pool holds (`Sim.pool_of`: the cards this save has unlocked, meta progression MP9; the owner,
+## Fill `inventory`'s card bag nobody gave (a mode with no bag; in the hub a wizard wears a build and
+## is lent the hub's bag, Flow's `HubBag`): Inventory.DEV_COPIES of every card the run's pool holds (`Sim.pool_of`: the cards this save has unlocked, meta progression MP9; the owner,
 ## 2026-12-16, "Unlocked only"), never the save's file. A meta of everything (tests, bots, no save)
 ## holds every card; the hub's cheat code (`allcards`) still gives every card, locked or not.
 func _fill_cards(inventory: Inventory) -> void:

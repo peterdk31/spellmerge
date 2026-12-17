@@ -14,7 +14,8 @@ extends RefCounted
 ## - **What it gives:** the cards (`cards`, a `RewardCards` in the registry's order), the relics and
 ##   sigils (`relics`, `sigils`), whether an id may enter (`allows`), a list or a reward table with what
 ##   may not left out (`kept`, `table`: a line naming a locked item weighs as a tier with nothing in
-##   it), the hub entries built (`entry`, for `MetaEffects.of`) and the blueprints still to find
+##   it), the hub entries built (`entry`, for `MetaEffects.of`), the pacts the run plays with
+##   (`pacts_on`: on in its meta and unlocked there, MP13, for `MetaEffects.of`) and the blueprints still to find
 ##   (`blueprints_unfound` and each one's tier, `blueprint_tier`: the drops of MP9). With nothing locked, `kept` and `table` give back
 ##   what they were handed: the game before meta progression, roll for roll.
 ## - **Runedust's data** (MP5b), indexed once whatever the meta: the foes' drops (`MetaDrops`,
@@ -42,6 +43,8 @@ var _locked: Dictionary = {}
 var _locked_count: int = 0
 ## The hub entries its meta built, by id.
 var _entries: Dictionary[StringName, MetaEntry] = {}
+## The pacts its meta has on and unlocked, in id order (MP13).
+var _pacts: Array[PactBase] = []
 ## The locked items whose blueprint drops and is not found yet, in id order, and the tier of each
 ## (`tier_of`, by id: a blueprint is drawn in it, MP9).
 var _unfound: Array[StringName] = []
@@ -95,6 +98,12 @@ static func of(content: Object, meta: RunMeta) -> ContentPool:
 		var entry := content.call(&"get_resource", ENTRY_FOLDER, id) as MetaEntry
 		if entry != null:
 			made._entries[id] = entry
+	# The pacts on (sorted ids), each only while unlocked in the same meta (a header naming a locked one
+	# plays as if it were off).
+	for id: StringName in meta.ids(RunMeta.PACTS_ON):
+		var pact := content.call(&"get_resource", PactBase.FOLDER, id) as PactBase
+		if pact != null and pact.is_on(meta):
+			made._pacts.append(pact)
 	if made._locked_count > 0:
 		# Every table of the content, kept whole or not, so a roll site's ask makes nothing.
 		for found: Resource in content.call(&"get_all", TABLE_FOLDER):
@@ -221,6 +230,11 @@ func _without_locked(of: RewardTable) -> RewardTable:
 ## The hub entry `id` its meta built (null: none built, or no entry).
 func entry(id: StringName) -> MetaEntry:
 	return _entries.get(id) as MetaEntry
+
+
+## The pacts the run plays with (on in its meta and unlocked there), in id order (MP13).
+func pacts_on() -> Array[PactBase]:
+	return _pacts
 
 
 ## The drops of the foe of enemy id `enemy` (null: none of its own).

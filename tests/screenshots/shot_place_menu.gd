@@ -9,8 +9,12 @@ extends "res://tests/support/screenshot.gd"
 ## picture, so the equal split shows one view there).
 ##
 ## Shots: place_menu_one (one player's menu open), place_menu_one_3x (a 3x crop of it),
-## place_menu_bought_3x (just after a boon was bought), place_menu_two (two players' menus at once).
+## place_menu_bought_3x (just after a boon was bought), place_menu_two (two players' menus at once),
+## place_menu_scrolled and place_menu_scrolled_2x (a place of fourteen rows, its list scrolled down to
+## the twelfth, the scroll cue at its right and LT and RT paging on its action row).
 
+const PlaceMenuScript := preload("res://hud/menus/place/place_menu.gd")
+const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const PREFIX: String = "user://shot_place_slot_"
 const SLOT: int = 0
 const BALANCE: int = 45
@@ -90,7 +94,99 @@ func take() -> void:
 		return
 	await settle(20)
 	save(await grab(), "place_menu_two")
+	# A place offering more rows than fit (a menu of its own over a registry of fourteen rows, as a
+	# later place may offer): moved down to the twelfth, the list scrolled.
+	tap(0, &"back")
+	tap(1, &"back")
+	if not await wait_for(func() -> bool: return not menu.visible and not second.visible, 60):
+		fail("the menus did not close")
+		return
+	if not await _long_list(hud, events, feet):
+		return
 	slots.delete(SLOT)
+
+
+## A row of a place offering many (the long list's).
+class LongRow extends PlaceRow:
+	var at: int = 0
+
+	func row_place() -> StringName:
+		return &"long_place"
+
+	func row_id() -> StringName:
+		return StringName("blueprint_%02d" % at)
+
+	func row_order() -> int:
+		return at
+
+	func view(meta: RunMeta) -> RowView:
+		var made: RowView = RowView.make(row_id(), "Blueprint %d" % (at + 1))
+		made.detail = "A test row of a long place"
+		made.price = 5 * (at + 1)
+		made.enabled = meta.runedust >= made.price
+		made.short = not made.enabled
+		return made
+
+
+## A registry of `count` LongRows (anything with `get_folders` and `get_all`).
+class LongRegistry extends RefCounted:
+	var rows: Array = []
+
+	func _init(count: int) -> void:
+		for at in count:
+			var row := LongRow.new()
+			row.at = at
+			rows.append(row)
+
+	func get_folders() -> Array[StringName]:
+		return [&"rows"] as Array[StringName]
+
+	func get_all(_folder: StringName) -> Array:
+		return rows
+
+
+## Seat 0's own place menu over a place of fourteen rows, opened and moved down to the twelfth (the
+## shots place_menu_scrolled and place_menu_scrolled_2x); false (and failed) when it did not scroll.
+func _long_list(hud: Node, events: EventBus, feet: Vector2) -> bool:
+	var menu := PlaceMenuScript.new()
+	menu.name = "LongPlace"
+	menu.index = 0
+	var root_control: Node = hud.get_node("Root")
+	root_control.add_child(menu)
+	menu.bind(events, root.get_node("UIFocus") as UIFocusScript, LongRegistry.new(14))
+	events.emit_signal("place_near_changed", 0, &"long_place", feet)
+	menu.room = hud.call("reward_room", 0) as Rect2
+	await settle(2)
+	if not menu.open_menu():
+		fail("the long place's menu did not open")
+		return false
+	await _step(menu, 10)
+	for _at in 11:
+		tap(0, &"move_down")
+		await _step(menu, 4)
+	await _step(menu, 120)
+	if menu.is_moving():
+		fail("the long list did not settle")
+		return false
+	if menu.focused_row() != 11 or menu.first_shown() <= 0:
+		fail("the long list did not scroll to the twelfth row (focus %d, first shown %d)" % [menu.focused_row(), menu.first_shown()])
+		return false
+	var image: Image = await grab()
+	save(image, "place_menu_scrolled")
+	save_crop(image, (menu.get_global_rect().get_center() * 2.0).round(), "place_menu_scrolled_2x", Vector2i(270, 260), 2)
+	menu.close_menu()
+	await _step(menu, 10)
+	return true
+
+
+## Step `menu` a frame at a time (it is the shot's own: the panels step only theirs), at most `frames`
+## frames, until its looks rest.
+func _step(menu: PlaceMenuScript, frames: int) -> void:
+	for _frame in frames:
+		menu.step()
+		await settle(1)
+		if not menu.is_moving() and frames > 4:
+			return
 
 
 func _runekeeper(flow: Node) -> Actor:

@@ -3,7 +3,9 @@ extends RefCounted
 ## A save's meta progression (meta progression MP1, docs/milestones/meta-progression.md, "The
 ## model"): what a save slot keeps between runs in its `[meta]` section. The party's Runedust, the
 ## hub entries built and their ranks, and sets of ids: deeds done, blueprints found, folk rescued,
-## islets raised, the codex's seen entries and its milestones reached; and the section's version.
+## islets raised, the codex's seen entries and its milestones reached, the pacts on (MP13b, the owner's
+## "Stay on": the one set an id also leaves, `remove_id`, as a pact is turned off); and the section's
+## version.
 ##
 ## Two halves, one format. `read(config)` makes a value from a ConfigFile, a copy that never writes;
 ## the change functions (`add_runedust`, `raise_rank`, `add_id`) apply one change to a ConfigFile, so
@@ -40,7 +42,10 @@ const FOLK: StringName = &"folk"
 const ISLETS: StringName = &"islets"
 const CODEX_SEEN: StringName = &"codex_seen"
 const MILESTONES: StringName = &"milestones"
-const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MILESTONES]
+## The pacts on at the pact stone (MP13b): the same name as `RunMeta.PACTS_ON`, so a landing's meta
+## (`Run.meta_now`) has them on again.
+const PACTS_ON: StringName = &"pacts_on"
+const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MILESTONES, PACTS_ON]
 
 ## The Runedust of a fully unlocked save (`everything`): enough to test anything bought later.
 const UNLOCKED_RUNEDUST: int = 999
@@ -189,6 +194,23 @@ static func add_id(config: ConfigFile, kind: StringName, id: StringName) -> bool
 		kept.assign(value)
 	if not _ids_at(config, kind).has(String(id)):
 		kept.append(String(id))
+	config.set_value(SECTION, String(kind), kept)
+	_stamp(config)
+	return true
+
+
+## Take `id` out of the set `kind` (one of `SETS`) in `config` (a pact turned off, MP13b): every other
+## entry left as written. Returns false for a kind that is not one, an empty id, or an id not there,
+## which change nothing.
+static func remove_id(config: ConfigFile, kind: StringName, id: StringName) -> bool:
+	if not SETS.has(kind) or id == &"" or not _ids_at(config, kind).has(String(id)):
+		return false
+	var kept: Array = []
+	var value: Variant = config.get_value(SECTION, String(kind), [])
+	if value is Array or value is PackedStringArray:
+		for entry: Variant in value:
+			if not ((entry is String or entry is StringName) and String(entry) == String(id)):
+				kept.append(entry)
 	config.set_value(SECTION, String(kind), kept)
 	_stamp(config)
 	return true

@@ -10,12 +10,13 @@ extends RefCounted
 ##
 ## - **The carriers a view draws**, each one typed thing: the beams' and the swings' rows
 ##   (`beams`, a `BeamView`; `swings`, a `SwingView`), the Pulse's rings (`pulses`, a `PulseView`),
+##   the lobs in the air (`lobs`, a `LobView`),
 ##   the open portals (`portals`, a `PortalView`) and the swings and slams no staff holds
 ##   (`stand_ins`, a `StandInView`).
 ## - **The staffs' numbers**, by actor and staff, under the runtime's own names: `is_winding`,
 ##   `cooldown_left`, `cast_index`, `firing_cast`, `staff_of`; an actor's aim, `aim_origin_of` and
 ##   `aim_of`; and the body a seat's HUD is about, `shown_of_seat` (the actor table's view's).
-## - **The staff animations**, `poses` (a `StaffPoses`: a look's `look_row`, a staff's hammer).
+## - **The staff animations**, `poses` (a `StaffPoses`: a look's `look_row`, a staff's form).
 ## - **A spell by its tag**, `profile` and `cards_of` (what a hit's motes, marks and colours read),
 ##   and what a telegraph's lane asks of it alone: `carrier_reach`, `carrier_radius`,
 ##   `carrier_lane`, `carrier_pass_length` (perf plan T4-10f), `carrier_lands_on_target`; and of
@@ -91,6 +92,7 @@ var _beams: BeamView = BeamView.new()
 var _swings: SwingView = SwingView.new()
 var _pulses: PulseView = PulseView.new()
 var _portals: PortalView = PortalView.new()
+var _lobs: LobView = LobView.new()
 var _stand_ins: StandInView = StandInView.new()
 ## Detached, the staffs winding a cast with a pass or a landing as the last hand-over found them
 ## (the first `_wound` of each list): the cast's tag, its landing (`SpellRuntime.carrier_landing`)
@@ -106,6 +108,7 @@ var _beam_rows: CarrierBeam = null
 var _swing_rows: CarrierSwing = null
 var _pulse_rows: CarrierPulse = null
 var _portal_rows: CarrierPortal = null
+var _lob_rows: CarrierLob = null
 ## The copy `poses` is while detached (made once).
 var _poses_seen: StaffPosesSeen = null
 ## The back view (perf plan T4-11l, the Tick's threaded mode): a detached view of the same runtime that
@@ -150,6 +153,7 @@ func link() -> void:
 	_swing_rows = CarrierSwing.of(_rt)
 	_pulse_rows = CarrierPulse.of(_rt)
 	_portal_rows = CarrierPortal.of(_rt)
+	_lob_rows = CarrierLob.of(_rt)
 	# What the runtime holds may be other arrays and another dictionary now: the next hand-over
 	# copies the spells by tag whatever its count says, and the animations' lists whatever theirs.
 	_profiles_at = -1
@@ -227,6 +231,8 @@ func hand() -> void:
 		_pulse_rows.read_view(_pulses)
 	if _portal_rows != null:
 		_portal_rows.read_view(_portals)
+	if _lob_rows != null:
+		_lob_rows.read_view(_lobs)
 	_rt.read_stand_ins(_stand_ins)
 	_poses_seen.copy_from(_rt.poses(), _rt._clock, _rt._aim_dir)
 	_move_goal.clear()
@@ -299,6 +305,9 @@ func trade() -> void:
 	var portals: PortalView = _portals
 	_portals = b._portals
 	b._portals = portals
+	var lobs: LobView = _lobs
+	_lobs = b._lobs
+	b._lobs = lobs
 	var stand_ins: StandInView = _stand_ins
 	_stand_ins = b._stand_ins
 	b._stand_ins = stand_ins
@@ -383,6 +392,13 @@ func portals() -> PortalView:
 	if not detached and _portal_rows != null:
 		_portal_rows.read_view(_portals)
 	return _portals
+
+
+## The lobs in the air: read now (attached), or as the last hand-over held them.
+func lobs() -> LobView:
+	if not detached and _lob_rows != null:
+		_lob_rows.read_view(_lobs)
+	return _lobs
 
 
 ## The swings and slams no staff holds (`SpellRuntime.read_stand_ins`): read now (attached), or as

@@ -10,9 +10,10 @@ extends RefCounted
 ##   no pause menu, no boss intro) and the press was not spent elsewhere (`spoil`: on a pad Y also
 ##   steps an altar's action).
 ## - **While open** its seat's gameplay input is captured, as a menu's (`InputManager.set_captured`),
-##   so its wizard stands still and its sticks are the map's: a flick of the left stick (or the
-##   arrows and WASD, `InputManager.menu_move`) is one step (`flick`: past FLICK, then back inside
-##   REARM before the next). Nobody else stops and nothing waits.
+##   so its wizard stands still and its sticks are the map's: the d-pad, the left stick (or the arrows
+##   and WASD) step the pick by the seat's own menu stepper (`step`, `core/ui_focus/menu_stepper.gd`,
+##   primed as the map opens: one rule for every menu, a held push repeating, two arms at once one
+##   way). Nobody else stops and nothing waits.
 ## - **Closed** by B (`back`), by a tap or a hold of `map` begun while it is open (as it is let go, so
 ##   that press never shows the peek), by a teleport asked (A), and at the moments the seat's
 ##   inventory closes (`close`: its pause press, a boss's intro, the wizard down or said anew, the run
@@ -23,25 +24,23 @@ extends RefCounted
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
+const MenuStepperScript := preload("res://core/ui_focus/menu_stepper.gd")
 
 const SEATS: int = 4
 ## The map's action (project.godot: Y, M on the keyboard).
 const MAP_ACTION: StringName = &"map"
 ## The longest press that is still a tap, in seconds.
 const TAP_SECONDS: float = 0.25
-## How far the left stick must go for a step, and how far back before the next one.
-const FLICK: float = 0.6
-const REARM: float = 0.3
 
 var events: EventsScript = null
 var input: InputManagerScript = null
 ## By seat: open (1); how long the press of `map` under way has been held (-1: none); whether that
-## press may open the large map (1) and whether it began with the map open (1); the stick armed (1).
+## press may open the large map (1) and whether it began with the map open (1); its menu stepper.
 var _open: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 var _held_for: PackedFloat32Array = PackedFloat32Array([-1.0, -1.0, -1.0, -1.0])
 var _press_free: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 var _press_open: PackedByteArray = PackedByteArray([0, 0, 0, 0])
-var _armed: PackedByteArray = PackedByteArray([1, 1, 1, 1])
+var _steppers: Array[MenuStepperScript] = [MenuStepperScript.new(), MenuStepperScript.new(), MenuStepperScript.new(), MenuStepperScript.new()]
 
 
 func bind(bus: EventsScript, input_manager: InputManagerScript) -> void:
@@ -101,19 +100,12 @@ func close_all() -> void:
 		close(seat)
 
 
-## The step of seat `seat`'s left stick now at `stick` (Vector2.ZERO: none): one a flick, by the arm
-## it is nearest, as `map_picker.gd` reads a way.
-func flick(seat: int, stick: Vector2) -> Vector2:
-	if seat < 0 or seat >= SEATS:
-		return Vector2.ZERO
-	var length: float = stick.length()
-	if length < REARM:
-		_armed[seat] = 1
-		return Vector2.ZERO
-	if _armed[seat] == 0 or length < FLICK:
-		return Vector2.ZERO
-	_armed[seat] = 0
-	return stick / length
+## The step of seat `seat`'s open map this poll, `delta` real seconds on (Vector2i.ZERO: none): its
+## menu stepper's (the d-pad, the left stick, the move keys; one way a poll, a held push repeating).
+func step(seat: int, delta: float) -> Vector2i:
+	if seat < 0 or seat >= SEATS or input == null or _open[seat] == 0:
+		return Vector2i.ZERO
+	return _steppers[seat].poll(input, seat, delta)
 
 
 func _set_open(seat: int, open: bool) -> void:
@@ -121,9 +113,10 @@ func _set_open(seat: int, open: bool) -> void:
 	if not open:
 		# A press under way as it is closed (by B, a teleport, a boss's intro) opens nothing more.
 		_held_for[seat] = -1.0
-	# A stick already pushed as it opens steps nothing until it comes back.
-	_armed[seat] = 0
 	if input != null:
+		if open:
+			# A push already held as it opens steps nothing until it is let go.
+			_steppers[seat].prime(input, seat)
 		input.set_captured(seat, open)
 	if events != null:
 		events.map_full_shown.emit(seat, open)

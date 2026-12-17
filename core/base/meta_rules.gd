@@ -11,7 +11,7 @@ extends Resource
 ##
 ## 1. **The run's scale** (`pile`): `floor(base × scale_bp / 10000)`, where `scale_bp` is 10000 plus
 ##    the pacts' shares (`scale_bp(shares)`: their `DustEffect`s' basis points, added; the ruling's
-##    `dust` section, `DustSection.shares_of`, empty until MP13). Every pile takes it: a dropped one
+##    `dust` section, `DustSection.shares_of`: the pacts on, MP13). Every pile takes it: a dropped one
 ##    (a boss's, a mini boss's, an elite's: the party's, never scaled by seats) and a shrine's.
 ## 2. **The party's factor** (a shrine's pile only, each seat's own, MP5c): × `party_bp(players)`
 ##    (`dust_party_bp`: 1 player 20000, 2 10000, 3 6667, 4 5000: two piles' worth shared by the seats).

@@ -2,8 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The end panels (docs/milestones/run-loop.md, RL9, "The run's end"; hud/panels/end/end_panel.gd,
 ## hud/panels): the HUD keeps the run's summary (`run_summary_told`) and, once the hub stands and the
 ## departure's cover is gone, opens each joined player's panel (victory or defeat, the stats, the party's
-## best in words); it unrolls over several frames (Smooth); that player's A closes it and no other
-## player's; anyone stepping on the teleporter closes every one; it opens no menu and takes no focus;
+## best in words); it unrolls over several frames (Smooth); that player's A (`take`, never Space's
+## `accept`, which casts) or B closes it and no other player's, B opening nothing; anyone stepping on the teleporter closes every one; it opens no menu and takes no focus;
 ## a machine that never heard the summary shows none; going to the main menu forgets it.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -104,11 +104,11 @@ func test_that_player_s_a_closes_it_and_no_other_s() -> void:
 	_back_in_hub(true)
 	_hud.step_ends()
 	_settle(_hud.get_end_panel(0))
-	_tap(1, &"accept")
+	_tap(1, &"take")
 	_hud.poll()
 	check(_hud.get_end_panel(0).is_open(), "seat 1's A leaves seat 0's panel")
 	check(not _hud.get_end_panel(1).is_open(), "and closes its own")
-	_tap(0, &"accept")
+	_tap(0, &"take")
 	_hud.poll()
 	check(not _hud.get_end_panel(0).is_open(), "seat 0's A closes seat 0's")
 	var frames: int = _settle(_hud.get_end_panel(0))
@@ -148,10 +148,11 @@ func test_stepping_on_the_teleporter_closes_every_panel() -> void:
 func test_a_panel_stops_nothing() -> void:
 	_back_in_hub(true)
 	_hud.step_ends()
-	_tap(0, &"back")
+	check(not _input.is_captured(0) and not _focus.is_open(0), "it holds no input: the player walks and casts under it")
+	_tap(0, &"pause")
 	_hud.poll()
-	check(_hud.get_end_panel(0).is_open(), "the panel stays up")
-	check(_focus.is_open(0), "and the player's builder opened over it as ever")
+	check(_hud.get_pause_menu().is_open(), "Start opens the pause menu as ever")
+	check(not _hud.get_end_panel(0).is_open(), "and the panel rolls up under it (the pad routing pass, 2026-12-16)")
 
 
 func test_a_machine_that_never_heard_the_summary_shows_none() -> void:
@@ -252,3 +253,44 @@ func test_a_deed_done_is_a_line_under_the_stats() -> void:
 	_hud.step_ends()
 	_settle(panel)
 	check_equal(panel.meta_words(), "Runedust +8 · Blueprints +2", "a run's blueprints kept, counted")
+
+
+## Regression (the pad routing pass, 2026-12-16): only A closed it, and B opened the builder over it.
+## Space (`accept` alone, a cast on the keyboard) closes nothing.
+func test_b_closes_it_and_opens_nothing_and_a_cast_closes_nothing() -> void:
+	_back_in_hub(true)
+	_hud.step_ends()
+	_settle(_hud.get_end_panel(0))
+	_tap(0, &"accept")
+	_hud.poll()
+	check(_hud.get_end_panel(0).is_open(), "accept alone (Space casts) leaves it up")
+	_tap(0, &"back")
+	_hud.poll()
+	_focus.poll()
+	check(not _hud.get_end_panel(0).is_open(), "B closes it")
+	check(not _hud.get_radial(0).is_open(), "and opens no builder over it")
+	_hud.poll()
+	_tap(0, &"back")
+	_hud.poll()
+	check(_hud.get_radial(0).is_open(), "with it gone, B opens the builder again")
+
+
+## Regression (2026-12-16): its "Close" stood where the glyph of the device it opened with ended, so a
+## device of another width drew the words over the chip or far from it.
+func test_its_close_words_follow_the_glyph_of_a_new_device() -> void:
+	_back_in_hub(true)
+	_hud.step_ends()
+	var panel: EndPanelScript = _hud.get_end_panel(0)
+	_settle(panel)
+	var glyph: Control = panel.get_node(^"Close") as Control
+	check_equal(StringName(glyph.call(&"action")), EndPanelScript.CLOSE_ACTION, "its glyph is the pickup key's")
+	await process_frame
+	var redraws: Array[int] = [0]
+	panel.draw.connect(func() -> void: redraws[0] += 1)
+	_input.glyph_kind_changed.emit(1)
+	await process_frame
+	check_equal(redraws[0], 0, "another seat's device: nothing drawn again")
+	_input.glyph_kind_changed.emit(0)
+	await process_frame
+	check(redraws[0] > 0, "its seat's device: drawn again")
+	check_equal(panel.close_words_x(), EndPanelScript.EDGE + glyph.custom_minimum_size.x + 3.0, "right after the new chip")

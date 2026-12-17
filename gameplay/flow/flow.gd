@@ -330,8 +330,12 @@ var islets: HubIslets = HubIslets.new()
 ## The hub's Armory (run loop RL8, `armory.gd`): each seat's pick of a starter build, the stands, and
 ## what a run from the stone takes along (each seat's build, never the hub's own staffs or bag).
 var armory: Armory = Armory.new()
+## The hub's bag for trying builds (`hub_bag.gd`, meta progression MP9b): every wizard in the hub lent
+## copies of every unlocked card, and of each card built at the blueprint table since the hub began.
+var hub_bag: HubBag = HubBag.new()
 ## The tome's shares built in the hub since it began, by stat (meta progression MP10, `WizardSection`,
-## heard as `meta_built`): handed to a wizard stood in the hub after them (`PlayerController.hub_shares`),
+## heard as `meta_built`), and the wizard shares of the pacts turned on (less those turned off) there
+## since (MP13b, `pact_turned`): handed to a wizard stood in the hub after them (`PlayerController.hub_shares`),
 ## which the hub's start's ruling has not. Empty in a run (its ruling has every rank).
 var tome_built: Dictionary[StringName, int] = {}
 ## The party's departure (`departure.gd`): to a run from the hub's stone, to the hub at the run's end.
@@ -512,6 +516,7 @@ func _ready() -> void:
 	# Progression's, as it applies the place command that raised it (meta progression MP7).
 	events.islet_raised.connect(_on_islet_raised)
 	events.meta_built.connect(_on_meta_built)
+	events.pact_turned.connect(_on_pact_turned)
 	events.enemy_died.connect(_on_enemy_died)
 	events.player_downed.connect(_on_player_downed)
 	events.player_revived.connect(_on_player_revived)
@@ -758,6 +763,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	# run's builds); none without one.
 	var ruled: Sim = Sim.found(self)
 	armory.begin(party, registry, mode == MODE_RUN, StarterSection.cards_of(ruled.meta_ruling) if ruled != null else 0)
+	hub_bag.begin()
 	tome_built = {}
 	if mode == MODE_RUN and not _biome_given:
 		room = _begin_run_of_rooms(players.size())
@@ -1392,6 +1398,8 @@ func _on_starter_pick_requested(player: int, build: StringName) -> void:
 	var loadout: PlayerLoadout = armory.worn(player, registry)
 	if wizard != null and wizard.inventory != null and loadout != null:
 		wizard.inventory.wear_loadout(loadout, registry)
+		# The build in place of all it held, the hub's lent cards too: lent again beside it.
+		_lend_hub_bag(wizard)
 
 
 ## The hub's rules count the wizards on its stone and altar (none out of the hub), light the stone
@@ -1419,13 +1427,34 @@ func _step_islets() -> void:
 	islets.tell(events, meta)
 
 
+## The pact `pact_id` was turned on (`on`) or off in the hub (`pact_turned`, Progression's, MP13b): its
+## wizard shares kept for a wizard stood in the hub from now on, as a tome rank's (the wizards standing
+## now change themselves: Player hears it too).
+func _on_pact_turned(pact_id: StringName, on: bool) -> void:
+	if mode != MODE_HUB or state != State.RUNNING or registry == null:
+		return
+	var pact := registry.call(&"get_resource", PactBase.FOLDER, pact_id) as PactBase
+	if pact == null:
+		return
+	var shares: Dictionary[StringName, int] = WizardSection.shares_at(pact.effects, 1)
+	for stat: StringName in shares:
+		tome_built[stat] = tome_built.get(stat, 0) + (shares[stat] if on else -shares[stat])
+
+
 ## A rank of hub entry `entry_id` was built (`meta_built`, Progression's, at the place command's tick):
-## in the hub, the Armory's ranks it gives (meta progression MP11) are worn from now on.
+## in the hub, the Armory's ranks it gives (meta progression MP11) are worn from now on, and a card's
+## blueprint built is lent to every wizard there (`HubBag`, MP9b).
 func _on_meta_built(entry_id: StringName, rank: int) -> void:
 	# A rank of the Armory's (meta progression MP11): heard in the hub's steps, as Progression applies a
 	# seat's purchase. The entry's own share of rank cards (`StarterSection.cards_at`), never the hub's
 	# whole meta: Flow knows no owner of it.
 	if mode != MODE_HUB or state != State.RUNNING or registry == null:
+		return
+	# A card's blueprint built at the table (meta progression MP9b): lent at once to every wizard in the
+	# hub, so it is tried there; a seat away (parked) is lent it as it comes back (`_add_wizard`).
+	if hub_bag.card_built(entry_id, registry, _pool()):
+		for seat in PLAYER_SLOTS:
+			HubBag.lend_card(HubBag.inventory_of(get_wizard(seat)), entry_id)
 		return
 	var entry := registry.call(&"get_resource", ContentPool.ENTRY_FOLDER, entry_id) as MetaEntry
 	if entry == null:
@@ -1842,8 +1871,23 @@ func _add_wizard(parent: Node2D, room: RoomBase, index: int, at: Vector2 = Vecto
 		wizard.position = _places.player_spawns[index]
 	# In play at once (its hurtbox registers it with Combat); in the tick's steps its node joins
 	# `parent` after them (perf plan change 4).
+	if mode == MODE_HUB:
+		# Before it enters play (out of the tree it is set up later), so it starts with them.
+		_lend_hub_bag(wizard)
 	wizard.enter_play(parent, _actor_services())
 	_wizards.append(wizard)
+
+
+## In the hub, `wizard` is lent the hub's bag beside what it holds (`HubBag.lend_to`: every card of
+## the run's pool and every card built since the hub began; meta progression MP9b).
+func _lend_hub_bag(wizard: Actor) -> void:
+	hub_bag.lend_to(HubBag.inventory_of(wizard), _pool())
+
+
+## The run's pool of the registry (`Sim.pool_of`: the save's unlocks as the run or hub began).
+func _pool() -> ContentPool:
+	var sim: Sim = Sim.found(self)
+	return sim.pool_of(registry) if sim != null else ContentPool.whole(registry)
 
 
 ## Every enemy still waiting in the queue of a fight under way starts spawning now, as if each group

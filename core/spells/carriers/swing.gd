@@ -32,6 +32,9 @@ var _sw_dir: PackedVector2Array = PackedVector2Array()
 var _sw_side: PackedInt32Array = PackedInt32Array()
 var _sw_age: PackedFloat32Array = PackedFloat32Array()
 var _sw_wind: PackedFloat32Array = PackedFloat32Array()
+## Seconds its sweep lasts: its `lifetime`, shorter when its staff casts again before its animation
+## is over (`StaffPoses.leave_rates`: its sweep faster only when its animation's after keys cannot fit alone).
+var _sw_life: PackedFloat32Array = PackedFloat32Array()
 var _sw_turned: PackedFloat32Array = PackedFloat32Array()
 var _sw_chain: PackedInt32Array = PackedInt32Array()
 var _sw_prev: PackedInt64Array = PackedInt64Array()
@@ -186,6 +189,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_sw_side[at] = side
 	_sw_age[at] = 0.0
 	_sw_wind[at] = wind
+	_sw_life[at] = maxf(spell.lifetime, 0.001)
 	_sw_turned[at] = -(half + deg_to_rad(SpellLimits.SWING_LEAN))
 	_sw_chain[at] = chain
 	_sw_prev[at] = prev
@@ -197,14 +201,18 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		if mine and kit.aim_pivot(holder).is_finite():
 			_sw_origin[at] = kit.aim_pivot(holder)
 		# Only the actor's own body has a staff to swing (a decoy's has none).
-		if mine and first and holder == actor:
-			poses.start(actor, spell, tag, wind, maxf(spell.lifetime, 0.001), _sw_dir[at], side, true)
+		if mine and holder == actor:
+			# Every swing of its body's cast sweeps at its animation's pace (`StaffPoses.leave_rates`).
+			var rates: Vector2 = poses.leave_rates(actor, spell, _sw_life[at], true)
+			_sw_life[at] /= rates.x
+			if first:
+				poses.start(actor, spell, tag, wind, _sw_life[at], _sw_dir[at], side, true, rates.y)
 	elif kit.live_caster_shot(caster, caster_seq) < 0:
 		_sw_caster[at] = SpellRuntime.CASTER_POINT
 	kit.shot_started(tag)
 	_swing_step(at, 0.0)
 	if _sw_on[at] != 0:
-		kit.live_join(spell, tag, SpellRuntime.LC_ROW, at, _sw_born[at], true, wind + spell.lifetime, swing_tip(at), _sw_dir[at])
+		kit.live_join(spell, tag, SpellRuntime.LC_ROW, at, _sw_born[at], true, wind + _sw_life[at], swing_tip(at), _sw_dir[at])
 	return true
 
 
@@ -227,7 +235,7 @@ func _swing_step(at: int, delta: float) -> void:
 	if into < 0.0:
 		return
 	var tag: int = _sw_tag[at]
-	var sweep: float = maxf(spell.lifetime, 0.001)
+	var sweep: float = _sw_life[at]
 	var half: float = deg_to_rad(spell.arc) * 0.5
 	var lean: float = half + deg_to_rad(SpellLimits.SWING_LEAN)
 	var turned: float = lerpf(-lean, lean, swing_ease(clampf(into / sweep, 0.0, 1.0)))
@@ -367,6 +375,7 @@ func _grow_swings(size: int) -> void:
 	_sw_side.resize(size)
 	_sw_age.resize(size)
 	_sw_wind.resize(size)
+	_sw_life.resize(size)
 	_sw_turned.resize(size)
 	_sw_chain.resize(size)
 	_sw_prev.resize(size)
@@ -454,7 +463,7 @@ func swing_wind(at: int) -> float:
 
 
 func swing_sweep(at: int) -> float:
-	return maxf(_sw_spell[at].lifetime, 0.001) if _sw_spell[at] != null else 0.001
+	return _sw_life[at] if _sw_spell[at] != null else 0.001
 
 
 ## The tint and packed look kinds of swing `at` (`CompiledSpell.tint`, `look`), so it shows its cards.
@@ -489,6 +498,7 @@ func read_view(view: SwingView, own: bool) -> void:
 		view.turned = _sw_turned
 		view.age = _sw_age
 		view.wind = _sw_wind
+		view.life = _sw_life
 		view.spell = _sw_spell
 		return
 	view.on.clear()
@@ -511,6 +521,8 @@ func read_view(view: SwingView, own: bool) -> void:
 	view.age.append_array(_sw_age)
 	view.wind.clear()
 	view.wind.append_array(_sw_wind)
+	view.life.clear()
+	view.life.append_array(_sw_life)
 	view.spell.assign(_sw_spell)
 
 

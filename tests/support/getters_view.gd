@@ -76,6 +76,7 @@ static func fill_swings(view: SwingView, from: Object) -> void:
 		view.turned[at] = float(from.call(&"swing_turned", at))
 		view.age[at] = float(from.call(&"swing_age", at))
 		view.wind[at] = float(from.call(&"swing_wind", at))
+		view.life[at] = float(from.call(&"swing_sweep", at))
 		var spell := CompiledSpell.new()
 		spell.arc = float(from.call(&"swing_arc", at))
 		spell.ray_length = float(from.call(&"swing_reach", at))

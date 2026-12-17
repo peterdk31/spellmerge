@@ -51,6 +51,9 @@ var _jv_dir: PackedVector2Array = PackedVector2Array()
 var _jv_point: PackedVector2Array = PackedVector2Array()
 var _jv_age: PackedFloat32Array = PackedFloat32Array()
 var _jv_wind: PackedFloat32Array = PackedFloat32Array()
+## Seconds its strike lasts: its `lifetime`, shorter when its staff casts again before its animation
+## is over (`StaffPoses.leave_rates`: its strike faster only when its animation's after keys cannot fit alone).
+var _jv_life: PackedFloat32Array = PackedFloat32Array()
 var _jv_chain: PackedInt32Array = PackedInt32Array()
 var _jv_prev: PackedInt64Array = PackedInt64Array()
 var _jv_hit: Array[HitProfile] = []
@@ -162,6 +165,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_jv_age[at] = 0.0
 	# A staff's cast wound up before it left (docs/milestones/cast-timing.md): it lunges now.
 	_jv_wind[at] = 0.0
+	_jv_life[at] = maxf(spell.lifetime, 0.001)
 	_jv_chain[at] = chain
 	_jv_prev[at] = prev
 	_jv_hit[at] = spell.echo_hit if echoed else null
@@ -176,8 +180,13 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		_jv_wind[at] = StaffPoses.stand_in_wind(spell)
 		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
 			_jv_caster[at] = SpellRuntime.CASTER_POINT
-	elif mine and poses.started_at(actor) != kit.clock():
-		poses.start(actor, spell, tag, _jv_wind[at], maxf(spell.lifetime, 0.001), _jv_dir[at], StaffPoses.up_side(_jv_dir[at]), true)
+	elif mine:
+		# The actor's own body plays it: every one of its cast strikes at its animation's pace
+		# (`StaffPoses.leave_rates`).
+		var rates: Vector2 = poses.leave_rates(actor, spell, _jv_life[at], true)
+		_jv_life[at] /= rates.x
+		if poses.started_at(actor) != kit.clock():
+			poses.start(actor, spell, tag, _jv_wind[at], _jv_life[at], _jv_dir[at], StaffPoses.up_side(_jv_dir[at]), true, rates.y)
 	kit.shot_started(tag)
 	_step_row(at, 0.0)
 	return true
@@ -198,7 +207,7 @@ func _step_row(at: int, delta: float) -> void:
 	_guard(at)
 	if _jv_on[at] == 0 or _jv_spell[at] != spell or _jv_tag[at] != tag:
 		return
-	if _jv_age[at] - _jv_wind[at] >= maxf(spell.lifetime, 0.001):
+	if _jv_age[at] - _jv_wind[at] >= _jv_life[at]:
 		_end(at, true)
 
 
@@ -356,6 +365,7 @@ func _grow(size: int) -> void:
 	_jv_point.resize(size)
 	_jv_age.resize(size)
 	_jv_wind.resize(size)
+	_jv_life.resize(size)
 	_jv_chain.resize(size)
 	_jv_prev.resize(size)
 	_jv_hit.resize(size)

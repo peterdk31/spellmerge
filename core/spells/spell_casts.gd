@@ -183,7 +183,12 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 	_cast_turn[index] = fposmod(float(_cast_count[index]) * SpellLimits.RING_STEP, 1.0)
 	# The live carriers listed before this cast's own join: only they hear it (L3).
 	var heard: int = rt._lc_count
-	if _job_launches._launch_group(cast.group, actor, staff, _current[index], origin, aim, null, true) == 0:
+	# Its staff may cast again `delay` on: a staff animation its carriers start plays faster to be
+	# over by then (`StaffPoses.leave_rates`).
+	var outer_gap: Vector2 = rt._poses.leaving(actor, cast.delay)
+	var launched: int = _job_launches._launch_group(cast.group, actor, staff, _current[index], origin, aim, null, true)
+	rt._poses.leaving(int(outer_gap.x), outer_gap.y)
+	if launched == 0:
 		return false
 	# `on any cast` (L3): a cast that left (one whose every shot started in a wall is no cast) sets
 	# off every live carrier of this caster with it, listed before it, so none hears the cast that made it.

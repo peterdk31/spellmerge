@@ -64,6 +64,11 @@ var _fl_dir: PackedVector2Array = PackedVector2Array()
 var _fl_side: PackedInt32Array = PackedInt32Array()
 var _fl_age: PackedFloat32Array = PackedFloat32Array()
 var _fl_wind: PackedFloat32Array = PackedFloat32Array()
+## Seconds its whirl lasts: its `lifetime`, shorter when its staff casts again before its animation
+## is over (`StaffPoses.leave_rates`): it goes round its TURNS that much faster, paying out, hauling
+## back and coming round to strike again (REHIT_GAP) in step, so each body in its ring is struck as
+## many times, and the next whirl's wind-up never cuts it short.
+var _fl_life: PackedFloat32Array = PackedFloat32Array()
 var _fl_turned: PackedFloat32Array = PackedFloat32Array()
 var _fl_reach: PackedFloat32Array = PackedFloat32Array()
 var _fl_chain: PackedInt32Array = PackedInt32Array()
@@ -98,8 +103,10 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED
 
 
+## Its `spread` counts: the scattered aim is where its whirl starts, where its head comes round to
+## first and where its end blow lands (whole turns: along the aim it began on).
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
 
 
 func shield_on_touch() -> bool:
@@ -182,6 +189,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_fl_age[at] = 0.0
 	# A staff's cast wound up before it left (docs/milestones/cast-timing.md): it whirls now.
 	_fl_wind[at] = 0.0
+	_fl_life[at] = maxf(spell.lifetime, 0.001)
 	_fl_turned[at] = 0.0
 	_fl_reach[at] = HEAD_START
 	_fl_chain[at] = chain
@@ -202,16 +210,20 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		_fl_wind[at] = StaffPoses.stand_in_wind(spell)
 		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
 			_fl_caster[at] = SpellRuntime.CASTER_POINT
-	elif mine and poses.started_at(actor) != kit.clock():
+	elif mine:
 		# The actor's own body whirls its staff, only for the first whirl of a cast (a split's
-		# others go round with it, turning no staff of their own).
-		poses.start(actor, spell, tag, _fl_wind[at], maxf(spell.lifetime, 0.001), dir, _fl_side[at], true)
-		_fl_drives[at] = 1
-		_fl_posed_at[at] = poses.started_at(actor)
+		# others go round with it, turning no staff of their own); every whirl of its cast goes
+		# round at its animation's pace (`StaffPoses.leave_rates`).
+		var rates: Vector2 = poses.leave_rates(actor, spell, _fl_life[at], true)
+		_fl_life[at] /= rates.x
+		if poses.started_at(actor) != kit.clock():
+			poses.start(actor, spell, tag, _fl_wind[at], _fl_life[at], dir, _fl_side[at], true, rates.y)
+			_fl_drives[at] = 1
+			_fl_posed_at[at] = poses.started_at(actor)
 	kit.shot_started(tag)
 	_step_row(at, 0.0)
 	if _fl_on[at] != 0:
-		kit.live_join(spell, tag, SpellRuntime.LC_ROW, at, _fl_born[at], true, _fl_wind[at] + spell.lifetime, head_of(at), dir)
+		kit.live_join(spell, tag, SpellRuntime.LC_ROW, at, _fl_born[at], true, _fl_wind[at] + _fl_life[at], head_of(at), dir)
 	return true
 
 
@@ -256,11 +268,13 @@ func _step_row(at: int, delta: float) -> void:
 	if into < 0.0:
 		return
 	var tag: int = _fl_tag[at]
-	var life: float = maxf(spell.lifetime, 0.001)
+	var life: float = _fl_life[at]
 	var was: float = _fl_turned[at]
 	var head_was: Vector2 = head_of(at)
 	_fl_turned[at] = TURNS * TAU * whirl_share(into / life)
-	_fl_reach[at] = whirl_reach(into, life, spell.ray_length)
+	# Its chain pays out and is hauled back in step with the whirl, however fast it goes.
+	var card: float = maxf(spell.lifetime, 0.001)
+	_fl_reach[at] = whirl_reach(into / life * card, card, spell.ray_length)
 	_forget(at)
 	_drive_staff(at)
 	# Its head touches the floor along its way (the floor's first slice).
@@ -294,12 +308,14 @@ func _follow(at: int) -> void:
 			_fl_caster[at] = SpellRuntime.CASTER_POINT
 
 
-## The bodies whirl `at` struck REHIT_GAP ago or more may be struck again.
+## The bodies whirl `at` struck REHIT_GAP ago or more (as much less as its whirl is faster than its
+## card's, `_fl_life`) may be struck again.
 func _forget(at: int) -> void:
 	var struck: Array = _fl_struck[at]
 	var when: Array = _fl_struck_at[at]
+	var gap: float = REHIT_GAP * _fl_life[at] / maxf(_fl_spell[at].lifetime, 0.001)
 	for i in range(struck.size() - 1, -1, -1):
-		if _fl_age[at] - float(when[i]) >= REHIT_GAP:
+		if _fl_age[at] - float(when[i]) >= gap:
 			struck.remove_at(i)
 			when.remove_at(i)
 
@@ -417,6 +433,7 @@ func _grow(size: int) -> void:
 	_fl_side.resize(size)
 	_fl_age.resize(size)
 	_fl_wind.resize(size)
+	_fl_life.resize(size)
 	_fl_turned.resize(size)
 	_fl_reach.resize(size)
 	_fl_chain.resize(size)

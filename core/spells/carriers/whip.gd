@@ -60,6 +60,9 @@ var _wp_dir: PackedVector2Array = PackedVector2Array()
 var _wp_point: PackedVector2Array = PackedVector2Array()
 var _wp_age: PackedFloat32Array = PackedFloat32Array()
 var _wp_wind: PackedFloat32Array = PackedFloat32Array()
+## Seconds its strike lasts: its `lifetime`, shorter when its staff casts again before its animation
+## is over (`StaffPoses.leave_rates`: its strike faster only when its animation's after keys cannot fit alone).
+var _wp_life: PackedFloat32Array = PackedFloat32Array()
 var _wp_chain: PackedInt32Array = PackedInt32Array()
 var _wp_prev: PackedInt64Array = PackedInt64Array()
 var _wp_hit: Array[HitProfile] = []
@@ -171,6 +174,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_wp_age[at] = 0.0
 	# A staff's cast wound up before it left (docs/milestones/cast-timing.md): it cracks now.
 	_wp_wind[at] = 0.0
+	_wp_life[at] = maxf(spell.lifetime, 0.001)
 	_wp_chain[at] = chain
 	_wp_prev[at] = prev
 	_wp_hit[at] = spell.echo_hit if echoed else null
@@ -185,8 +189,13 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		_wp_wind[at] = StaffPoses.stand_in_wind(spell)
 		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
 			_wp_caster[at] = SpellRuntime.CASTER_POINT
-	elif mine and poses.started_at(actor) != kit.clock():
-		poses.start(actor, spell, tag, _wp_wind[at], maxf(spell.lifetime, 0.001), _wp_dir[at], StaffPoses.up_side(_wp_dir[at]), true)
+	elif mine:
+		# The actor's own body plays it: every one of its cast strikes at its animation's pace
+		# (`StaffPoses.leave_rates`).
+		var rates: Vector2 = poses.leave_rates(actor, spell, _wp_life[at], true)
+		_wp_life[at] /= rates.x
+		if poses.started_at(actor) != kit.clock():
+			poses.start(actor, spell, tag, _wp_wind[at], _wp_life[at], _wp_dir[at], StaffPoses.up_side(_wp_dir[at]), true, rates.y)
 	kit.shot_started(tag)
 	_step_row(at, 0.0)
 	return true
@@ -207,7 +216,7 @@ func _step_row(at: int, delta: float) -> void:
 	_guard(at)
 	if _wp_on[at] == 0 or _wp_spell[at] != spell or _wp_tag[at] != tag:
 		return
-	if _wp_age[at] - _wp_wind[at] >= maxf(spell.lifetime, 0.001):
+	if _wp_age[at] - _wp_wind[at] >= _wp_life[at]:
 		_end(at, true)
 
 
@@ -364,6 +373,7 @@ func _grow(size: int) -> void:
 	_wp_point.resize(size)
 	_wp_age.resize(size)
 	_wp_wind.resize(size)
+	_wp_life.resize(size)
 	_wp_chain.resize(size)
 	_wp_prev.resize(size)
 	_wp_hit.resize(size)

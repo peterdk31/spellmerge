@@ -268,13 +268,16 @@ func move_caster(player: int, at: Vector2) -> void:
 
 
 ## Builds `cards` (card ids, one per slot) into `player`'s staff `staff` on a plain staff with
-## no delay or recharge of its own (staffs A6b), and returns the compiled staff, so a test can
+## no delay or recharge of its own (staffs A6b; a `cooldown` after its cycle when asked: a staff slow
+## enough that a carrier's staff animation plays at its card's pace, `StaffPoses.leave_rates`), and returns the compiled staff, so a test can
 ## look at its casts and wasted cards. An empty staff is installed as no build.
-func install_cards(player: int, staff: int, cards: Array) -> CompiledStaff:
+func install_cards(player: int, staff: int, cards: Array, cooldown: float = 0.0) -> CompiledStaff:
 	var ids: Array[StringName] = []
 	for id: Variant in cards:
 		ids.append(StringName(str(id)))
-	var compiled: CompiledStaff = spells.compile_staff(ids, plain_staff(ids.size()))
+	var base: StaffBase = plain_staff(ids.size())
+	base.cooldown = cooldown
+	var compiled: CompiledStaff = spells.compile_staff(ids, base)
 	spells.install_staff(player, staff, compiled)
 	return compiled
 
@@ -295,6 +298,16 @@ func cast(player: int, staff: int, direction: Vector2 = Vector2.RIGHT) -> bool:
 	projectiles.set_anchor(player, _casters[player])
 	# A cast is a new press: it sets off the staff's live `on recast` carriers too, as a wizard's.
 	return spells.press_staff(player, staff, _casters[player], direction, MANA) != SpellsScript.REFUSED
+
+
+## Moves time on, a step at a time, until `player`'s staff `staff` may cast again (its wind-up and
+## its delay over: as a held button casts again), at most `most` seconds. True once it may.
+func run_until_ready(player: int, staff: int, most: float = 5.0) -> bool:
+	for i in int(ceilf(most / STEP)):
+		if spells.cooldown_left(player, staff) <= 0.0:
+			return true
+		run(STEP)
+	return spells.cooldown_left(player, staff) <= 0.0
 
 
 ## Moves time on by `seconds` in fixed steps.

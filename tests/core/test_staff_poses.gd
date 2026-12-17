@@ -18,8 +18,10 @@ func after_each() -> void:
 	arena.free_all()
 
 
-## A carrier card of the carrier `carrier` with `keys` as its staff animation, in the registry as `id`.
-func _card(id: StringName, carrier: StringName, keys: Array[Dictionary], lifetime: float = 0.3) -> CarrierCard:
+## A carrier card of the carrier `carrier` with `keys` as its staff animation, in the registry as `id`;
+## its staff waits `wind_down` after it (long enough by default that its keys play at their own pace:
+## `StaffPoses.leave_rate`).
+func _card(id: StringName, carrier: StringName, keys: Array[Dictionary], lifetime: float = 0.3, wind_down: float = 1.0) -> CarrierCard:
 	var carrier_card := CarrierCard.new()
 	carrier_card.id = id
 	carrier_card.display_name = String(id)
@@ -29,7 +31,7 @@ func _card(id: StringName, carrier: StringName, keys: Array[Dictionary], lifetim
 	carrier_card.speed = 100.0
 	carrier_card.ray_length = 100.0
 	carrier_card.lifetime = lifetime
-	carrier_card.wind_down = 0.05
+	carrier_card.wind_down = wind_down
 	carrier_card.staff_pose = keys
 	arena.registry.call("get_ids", &"spells")  # the spells loaded (a folder loads when first asked for)
 	(arena.registry.get("_resources")[&"spells"] as Dictionary)[id] = carrier_card
@@ -142,7 +144,7 @@ func test_a_broken_cast_eases_the_staff_back_to_rest() -> void:
 ## keys each step): a new cast plays again, and a snapshot that gives back an earlier clock plays it
 ## where that clock has it.
 func test_an_animation_known_over_plays_again_when_cast_again_and_after_a_restore() -> void:
-	_card(&"posed_again", &"atom", [{"phase": "after", "at": 0.1, "lift": 4}, {"phase": "after", "at": 0.3}] as Array[Dictionary])
+	_card(&"posed_again", &"atom", [{"phase": "after", "at": 0.1, "lift": 4}, {"phase": "after", "at": 0.3}] as Array[Dictionary], 0.3, 0.3)
 	_cast(&"posed_again")
 	arena.run(0.1)
 	var during: float = float(arena.spells.get("_clock"))
@@ -265,3 +267,49 @@ func test_the_looks_pass_reads_what_read_look_reads_native_and_twin_alike() -> v
 				if playing:
 					playing_seen += 1
 	check(compared > 1000 and playing_seen > 200, "compared %d rows, %d playing" % [compared, playing_seen])
+
+
+## A cast's staff animation is over by the time its staff may cast again (the owner, 2026-12-17:
+## "the animations should play faster, so they still animate fully"): a ranged carrier's short pose
+## whose `after` keys outlast its staff's delay plays them faster, reaching its last key as the next
+## cast comes, each time, never cut short.
+func test_cast_as_fast_as_it_can_a_ranged_pose_animates_fully_each_time() -> void:
+	_card(&"recoil", &"atom", [{"phase": "after", "at": 0.06, "lift": 10, "push": -6}, {"phase": "after", "at": 0.24}] as Array[Dictionary], 0.3, 0.1)
+	arena.install_cards(0, 0, [&"recoil"])
+	var poses: StaffPoses = arena.spells.poses()
+	for n in 3:
+		check(arena.cast(0, 0), "cast %d" % n)
+		arena.run(1.0 / 60.0)
+		check(poses.staff_pose(0).y > 1.0 or n > 0, "it lifts as it plays: %s" % poses.staff_pose(0))
+		check(arena.run_until_ready(0, 0), "its staff is ready again")
+		var pose: Vector3 = poses.staff_pose(0)
+		check(absf(pose.y) < 0.1 and absf(pose.z) < 0.1, "cast %d's pose is at its last key as the next is cast: %s" % [n, pose])
+
+
+## The rates (`StaffPoses.rates_for`): none while all of it fits before the next cast; then its
+## `after` keys faster first, its strike keeping its card's pace; then, up to their most, a strike
+## that follows the animation too (a flail's whirl); never a strike that is its carrier's own working
+## time (a beam's), and never slower than its keys.
+func test_the_rates_fit_the_animation_before_the_next_cast() -> void:
+	var keys: PackedFloat32Array = _packed([{"phase": "strike", "at": 1.0, "lift": 2}, {"phase": "after", "at": 0.4}] as Array[Dictionary])
+	check(is_equal_approx(StaffPoses.after_of(keys), 0.4), "its after keys take 0.4 s")
+	check_equal(StaffPoses.rates_for(keys, 0.1, 1.0, true), Vector2.ONE, "it fits: its own pace")
+	check_equal(StaffPoses.rates_for(keys, 0.1, INF, true), Vector2.ONE, "no next cast known: its own pace")
+	var after_only: Vector2 = StaffPoses.rates_for(keys, 0.1, 0.3, true)
+	check(is_equal_approx(after_only.x, 1.0) and is_equal_approx(after_only.y, 2.0), "its after keys twice as fast, its strike at its pace: %s" % after_only)
+	var both: Vector2 = StaffPoses.rates_for(keys, 1.0, 0.5, true)
+	check(is_equal_approx(both.y, StaffPoses.AFTER_MOST) and is_equal_approx(1.0 / both.x + 0.4 / both.y, 0.5), "a long strike that follows goes faster too, all of it in the gap: %s" % both)
+	var working: Vector2 = StaffPoses.rates_for(keys, 0.2, 0.25, false)
+	check(is_equal_approx(working.x, 1.0) and is_equal_approx(working.y, StaffPoses.AFTER_MOST), "a strike that is its carrier's working time keeps its time, its after keys as fast as they go: %s" % working)
+	check_equal(StaffPoses.rates_for(keys, 1.0, 0.5, false), Vector2.ONE, "a carrier still working when its staff casts again (a held beam): its own pace")
+	check(StaffPoses.rates_for(keys, 1.0, 0.0, true).y >= StaffPoses.rates_for(keys, 1.0, 0.01, true).y, "a staff that may cast again at once: as fast as it goes")
+	check(StaffPoses.rates_for(keys, 1.0, 0.0001, true).x <= StaffPoses.STRIKE_MOST, "at most STRIKE_MOST")
+	check_equal(StaffPoses.faster(keys, 1.0), keys, "a rate of 1 plays its keys as they are")
+	check(is_equal_approx(StaffPoses.after_of(StaffPoses.faster(keys, 2.0)), 0.2), "its after keys twice as soon")
+
+
+## `keys` packed as a card packs its `staff_pose`.
+func _packed(keys: Array[Dictionary]) -> PackedFloat32Array:
+	var carrier_card := CarrierCard.new()
+	carrier_card.staff_pose = keys
+	return carrier_card.packed_pose()

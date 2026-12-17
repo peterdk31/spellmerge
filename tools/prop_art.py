@@ -578,6 +578,7 @@ def lodestone_crackle(frame: int) -> list[Part]:
     parts += line(_bolt([tip, ends[frame]], frame, 7, 0.7), PALETTE["Arc"][2], 0.3)
     return parts
 
+
 def lodestone_spent() -> list[Part]:
     return _lodestone(None, None, False)
 

@@ -362,6 +362,12 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			return [DONOR]
 		ModifierBase.Behaviour.ORBIT:
 			return [CIRCLING]
+		ModifierBase.Behaviour.TOTEM:
+			# The totem is planted ahead and casts at what stands on the line.
+			return [LINE]
+		ModifierBase.Behaviour.TAUNT:
+			# What stays behind leaves a lure, or its body taunts (the entities' line counts them).
+			return [OPEN]
 	return []
 
 

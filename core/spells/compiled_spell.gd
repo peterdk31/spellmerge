@@ -90,6 +90,9 @@ var staff_pose: PackedFloat32Array = PackedFloat32Array()
 var staff_form: StringName = &""
 ## The shots the cards asked for (the same as `shots`; kept for the description).
 var shots_requested: int = 1
+## How many totems one cast plants when it has the Totem card (core/spells/totem.gd): one, and one
+## more for each shot a card adds (+2, +3), which go to the totems instead of its shots.
+var totems: int = 1
 
 ## Element: the status a hit applies (`&""` for plain arcane damage) and the shot tint.
 var status_id: StringName = &""

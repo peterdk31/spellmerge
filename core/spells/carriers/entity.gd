@@ -58,14 +58,26 @@ func _spawn(spell: CompiledSpell, tag: int, actor: int, at: Vector2, heading: Ve
 	# Where it is: the body Entities made (a decoy is an actor), which casts along its own aim; else
 	# (none could be made) the point where it was asked for.
 	var key: int = kit.request_entity(actor, kind, at, seconds, tag)
-	kit.events.carrier_shown.emit(actor, spell.carrier_card_id, at, heading, 0.0, spell.tint, spell.look)
+	_shown(spell, actor, at, heading)
 	var body: int = kit.entity_body()
+	_join_live(spell, tag, body, key, seconds, at, heading)
+	if body >= 0:
+		_body_made(spell, tag, actor, body, at, lifetime)
+	return 1
+
+
+## It shows itself at `at` as it is asked for: its carrier card's look (`carrier_shown`).
+func _shown(spell: CompiledSpell, actor: int, at: Vector2, heading: Vector2) -> void:
+	kit.events.carrier_shown.emit(actor, spell.carrier_card_id, at, heading, 0.0, spell.tint, spell.look)
+
+
+## Its triggers that last join the live carriers (`CarrierKit.live_join`) for the entity asked for
+## under `key`: on its body `body` (an actor id), or at the point `at` when none could be made (-1).
+func _join_live(spell: CompiledSpell, tag: int, body: int, key: int, seconds: float, at: Vector2, heading: Vector2) -> void:
 	if body >= 0:
 		kit.live_join(spell, tag, SpellRuntime.LC_ACTOR, body, key, false, seconds, at, heading)
-		_body_made(spell, tag, actor, body, at, lifetime)
 	else:
 		kit.live_join(spell, tag, SpellRuntime.LC_POINT, -1, key, false, seconds, at, heading)
-	return 1
 
 
 ## The entity is a body, the actor `body`, standing at `at` for `lifetime` seconds (a hold's is

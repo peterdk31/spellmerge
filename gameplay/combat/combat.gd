@@ -1292,6 +1292,12 @@ func _take(row: int, by: int, amount: float, quiet: bool) -> float:
 			var kit: Actor = _nodes[row] as Actor
 			if kit.health == null:
 				return -1.0
+			if kit.health.per_hit > 0.0:
+				# A body that counts hits (a totem): each hit takes `per_hit`, whatever its damage, and
+				# a status's tick is no hit.
+				if _last_kind[row] == KIND_STATUS:
+					return kit.health.health
+				amount = kit.health.per_hit
 			kit.health.take(amount, by)
 			return kit.health.health
 	_health[row] = maxf(_health[row] - amount, 0.0)
@@ -2559,6 +2565,9 @@ func _add_target(row: int) -> void:
 ## spells of a caster with a self or team ward pass it by, `ProjectileManager.passed_by`), another body
 ## of the wizards' team on LAYER_PLAYER, the rest on LAYER_ENEMY (the layers merge later).
 func _target_layer_of(row: int) -> int:
+	if _body[row] == BODY_ACTOR and (_nodes[row] as Actor).allies_pass:
+		# A totem: its own side's spells pass through it (`ProjectileManager.own_post`).
+		return ProjectileManagerScript.post_layer(_team(row))
 	if _body[row] != BODY_ACTOR or _team(row) != ActorsScript.TEAM_WIZARDS:
 		return ProjectileManagerScript.LAYER_ENEMY
 	var home: ActorController = (_nodes[row] as Actor).home_controller
@@ -2580,7 +2589,7 @@ func _passes(by: int, row: int) -> bool:
 		return false
 	if projectiles.spares_target(by, _nodes[row]):
 		return true
-	var passed: int = projectiles.passed_by(by)
+	var passed: int = projectiles.passed_by(by) | projectiles.own_post(by)
 	return passed != 0 and (_target_layer_of(row) & passed) != 0
 
 

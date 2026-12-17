@@ -212,7 +212,8 @@ func _release_generation(actor: int, staff: int, generation: int) -> void:
 ## build is still its staff's. A hold of an older build (the staff was edited, or its caster
 ## closed, while a shot that fires it was in the air) was switched off with it: it lives its own life.
 func _holds(spell: CompiledSpell, tag: int) -> bool:
-	return spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0 and _is_current(tag)
+	# Totem: a totem stands its time, and what it casts is not held (core/spells/totem.gd).
+	return spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0 and spell.behaviour(ModifierBase.Behaviour.TOTEM) <= 0.0 and _is_current(tag)
 
 
 ## True when a held `spell` is cast again rather than kept on: a swing is over at once, so while

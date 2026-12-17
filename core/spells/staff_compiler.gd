@@ -502,9 +502,11 @@ static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: 
 	var used: int = on.numbers() if numbers < 0 else numbers
 	var deflects: bool = false
 	var blasts: bool = false
+	var totems: bool = false
 	for modifier in modifiers:
 		deflects = deflects or (modifier.behaviour == ModifierBase.Behaviour.DEFLECT and on.works(modifier.behaviour))
 		blasts = blasts or (modifier.behaviour == ModifierBase.Behaviour.BLAST and on.works(modifier.behaviour))
+		totems = totems or (modifier.behaviour == ModifierBase.Behaviour.TOTEM and on.works(modifier.behaviour))
 	var winds_up: bool = wind_up > 0.0
 	for modifier in modifiers:
 		# A charge's wind-up is a cost: it is there when the charge is kept for what else it does.
@@ -513,11 +515,11 @@ static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: 
 	# its life: a cap on its life does nothing there.
 	var held: bool = false
 	for modifier in modifiers:
-		held = held or (modifier.behaviour == ModifierBase.Behaviour.HOLD and on.works(modifier.behaviour) and not on.has(CarrierTraits.REPEATING))
+		held = held or (modifier.behaviour == ModifierBase.Behaviour.HOLD and on.works(modifier.behaviour, false, true, totems) and not on.has(CarrierTraits.REPEATING))
 	var out: Array[ModifierBase] = []
 	for modifier in modifiers:
 		# A deflect turns every shot that touches it first, so a shield with it never blocks.
-		var works: bool = not (deflects and _shield_outrun(modifier, on)) and on.works(modifier.behaviour, blasts, infused) and _numbers_count(modifier, on, used, blasts, payload, winds_up, held)
+		var works: bool = not (deflects and _shield_outrun(modifier, on)) and on.works(modifier.behaviour, blasts, infused, totems) and _numbers_count(modifier, on, used, blasts, payload, winds_up, held)
 		if works or keep_wasted:
 			out.append(modifier)
 	return out
@@ -719,7 +721,12 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	var wind_down_add: float = 0.0
 	# Every `stagger_mult`, multiplied: the hit's share of its damage on the stagger meter (Jolt).
 	var stagger: float = 1.0
+	# Every `mana_add`, added after every `mana_mult` (a totem's own cost).
+	var mana_add: float = 0.0
+	# A totem on it (core/spells/totem.gd): each shot a card adds is one more totem, not a shot.
+	var totem: bool = false
 	for modifier in modifiers:
+		totem = totem or modifier.behaviour == ModifierBase.Behaviour.TOTEM
 		life_base = maxf(life_base, modifier.lifetime_base)
 		wind_down_add += modifier.wind_down_add
 		if modifier.lifetime_most > 0.0:
@@ -732,6 +739,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		stagger *= modifier.stagger_mult
 		if not _is_graft(modifier, grafts):
 			mana *= modifier.mana_mult
+			mana_add += modifier.mana_add
 		wind_down *= modifier.wind_down_mult
 		spell.wind_up += maxf(modifier.wind_up_add, 0.0)
 		wind_up_mult *= maxf(modifier.wind_up_mult, 0.0)
@@ -740,7 +748,10 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.radius_scale *= modifier.radius_mult
 		shots *= modifier.shot_mult
 		swarm *= modifier.shot_mult
-		shots += modifier.shot_add * (swarm if swarm > 0 else 1)
+		if totem and carrier.uses(CarrierNumbers.SHOTS):
+			spell.totems += modifier.shot_add
+		else:
+			shots += modifier.shot_add * (swarm if swarm > 0 else 1)
 		# Paid for only where they are shots (a carrier that fans: `CarrierNumbers.SHOTS`).
 		if carrier.uses(CarrierNumbers.SHOTS):
 			added += modifier.shot_add
@@ -780,7 +791,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	# with the shots, never by a factor a card.
 	if added > 0:
 		mana *= 1.0 + SpellLimits.SHOT_ADD_MANA * added
-	spell.mana_cost = mana
+	spell.mana_cost = mana + mana_add
 	# Below 0 allowed: the cast floors its sum (`_read_cast`).
 	spell.wind_down = maxf(wind_down, 0.0) + wind_down_add
 	spell.wind_up *= wind_up_mult

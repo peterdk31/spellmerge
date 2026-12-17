@@ -44,6 +44,11 @@ var health: float = 100.0
 ## True from a `protect` until its time has run out: the actor steps Health only then (read only).
 var protecting: bool = false
 
+## What each hit takes when above 0, whatever its damage (a totem's 1, so it breaks after
+## `max_health` hits: the owner, 2026-12-17), and a status's tick takes nothing (Combat's `_take`
+## reads it); 0 for the hit's own damage.
+@export var per_hit: float = 0.0
+
 ## True while hits take nothing (a prop no hit hurts, `PropBase.invincible`). Unlike
 ## `protect`, the hit still lands: Combat sends it, pushes and flashes the body; only the health
 ## stays as it was, so it is never depleted by a hit.

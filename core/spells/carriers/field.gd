@@ -75,7 +75,7 @@ func look_drawer() -> int:
 ## more of them, fanned; it hits nothing and does not travel. What it grants (`CarrierTraits.GRANTS`) is what a
 ## behaviour's need names it for (`ModifierBase.RULES`).
 func traits() -> int:
-	return CarrierTraits.OBJECT | CarrierTraits.DURATION | CarrierTraits.GRANTS
+	return CarrierTraits.OBJECT | CarrierTraits.DURATION | CarrierTraits.GRANTS | CarrierTraits.STAYS
 
 
 func numbers() -> int:

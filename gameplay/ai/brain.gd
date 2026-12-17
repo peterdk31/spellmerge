@@ -2082,22 +2082,50 @@ func _find_target() -> Node2D:
 		if can_target(_turn_to):
 			return _turn_to
 		_turn_to = null
-	return nearest_foe(actor)
+	return nearest_foe(actor, entities)
 
 
 ## The nearest standing actor of another team than `from_actor`'s (a decoy among them), or null:
 ## looked for in the rings of LOOKS, nearest first. A decoy aims by it too (`DecoyController`).
-static func nearest_foe(from_actor: Actor) -> Node2D:
+## Ranked (`Actor.target_rank`; gameplay/ai/README.md, "Targets"): a body that taunts within
+## `SpellLimits.TAUNT_REACH` comes first, and a shunned one (a totem) only when no other foe is found
+## past it; both are Entities' bodies (`lures`, `ranked_for`: the targets' grid counts a wizards'
+## totem on no team's side, `ProjectileManager.LAYER_POST`).
+static func nearest_foe(from_actor: Actor, lures: EntitiesScript = null) -> Node2D:
 	if from_actor.projectiles == null:
 		return null
+	if lures != null:
+		var lure: Node2D = lures.ranked_for(from_actor, Actor.RANK_TAUNTS, SpellLimits.TAUNT_REACH)
+		if lure != null:
+			return lure
 	var from: Vector2 = from_actor.place() + from_actor.body_offset
+	var shunned: Node2D = null
 	for ring: float in LOOKS:
-		var found: Node2D = from_actor.projectiles.nearest_target(from, ring, ProjectileManagerScript.ACTOR_LAYERS, from_actor, null, from_actor.team())
-		# Found with its centre inside the ring, nothing outside it is nearer; a big body only
-		# touching the ring is checked again in the next.
-		if found != null and (ring >= SIGHT or from_actor.projectiles.nearest_point.distance_squared_to(from) <= ring * ring):
+		var found: Node2D = _nearest_in(from_actor, from, ring, shunned)
+		if found != null and _is_shunned(found) and shunned == null:
+			# A totem: the nearest past it, if any, in this ring or a wider one.
+			shunned = found
+			found = _nearest_in(from_actor, from, ring, shunned)
+		if found != null and not _is_shunned(found):
 			return found if can_target(found) else null
+	if shunned == null and lures != null:
+		shunned = lures.ranked_for(from_actor, Actor.RANK_SHUNNED, SIGHT)
+	return shunned if can_target(shunned) else null
+
+
+## The nearest target of another team than `from_actor`'s within `ring` of `from` but `past`
+## (a shunned one looked past), or null. Found with its centre inside the ring, nothing outside it
+## is nearer; a big body only touching the ring is checked again in the next.
+static func _nearest_in(from_actor: Actor, from: Vector2, ring: float, past: Node2D) -> Node2D:
+	var found: Node2D = from_actor.projectiles.nearest_target(from, ring, ProjectileManagerScript.ACTOR_LAYERS, from_actor, past, from_actor.team())
+	if found != null and (ring >= SIGHT or from_actor.projectiles.nearest_point.distance_squared_to(from) <= ring * ring):
+		return found
 	return null
+
+
+## True for a body the other teams pick only when no other foe is found (a totem).
+static func _is_shunned(node: Node2D) -> bool:
+	return node is Actor and (node as Actor).target_rank == Actor.RANK_SHUNNED
 
 
 ## A freed node may still sit in `target` or `grudge`, hence the Variant. A downed wizard, a down

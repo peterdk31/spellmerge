@@ -317,6 +317,21 @@ const EXPIRE_BACKOFF: float = 2.0
 const SKYFALL_HEIGHT: float = 56.0
 const SKYFALL_SECONDS: float = 0.6
 
+## Totem (`core/spells/totem.gd`; the owner, 2026-12-17). How long a totem stands and casts ("4 s"),
+## how many of the other teams' hits break it, whatever their damage ("3 hits"), the least time
+## between two of its casts (its staff's pace, its carrier's wind-up and wind-down, is never
+## quicker), how far ahead of its caster it is planted (a decoy's step: twice a decoy's size), and
+## how far apart the totems of one cast stand in their fan (degrees between two, each shot a card
+## adds being one more totem).
+const TOTEM_SECONDS: float = 4.0
+const TOTEM_HITS: float = 3.0
+const TOTEM_LEAST_GAP: float = 0.25
+const TOTEM_AHEAD: float = 16.0
+const TOTEM_FAN: float = 30.0
+## Taunt: how near a body that taunts must stand to an AI of another team for it to be that AI's
+## first pick (`AIBrain.nearest_foe`, Entities' `lure_for`), in pixels: past this, it picks as ever.
+const TAUNT_REACH: float = 320.0
+
 ## The portal (docs/milestones/portal.md). Seconds a body that came through a portal waits before another takes it (P6).
 const PORTAL_REST: float = 0.4
 ## Exits a portal row has room for at first; it widens for a portal with more (no cap: owner,

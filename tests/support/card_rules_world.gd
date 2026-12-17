@@ -487,7 +487,8 @@ func _sample() -> void:
 		if _last_seen.get(label, "") != seen:
 			_last_seen[label] = seen
 			_put("%s %s" % [label, seen])
-	var live: int = entities.count()
+	# How many there are, and how many of them draw the other teams to them (Taunt).
+	var live: int = entities.count() * 1000 + entities.taunting()
 	if live != _last_entities:
 		_last_entities = live
-		_put("entities %d" % live)
+		_put("entities %d taunting %d" % [live / 1000, live % 1000])

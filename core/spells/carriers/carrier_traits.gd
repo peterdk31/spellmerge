@@ -71,6 +71,10 @@ const WELL: int = 1 << 16
 ## ground until it comes down, so bounce hops it on again where it lands and return throws it back
 ## to its caster.
 const ARC: int = 1 << 17
+## It leaves a thing of its own in the world, apart from its caster, that stays a while (a rune, a
+## pool, a wall, a field, a portal, a black hole, a decoy): Taunt draws the other teams to it
+## (`ModifierBase.RULES`).
+const STAYS: int = 1 << 18
 
 ## Every tag.
-const ALL: int = (1 << 18) - 1
+const ALL: int = (1 << 19) - 1

@@ -127,6 +127,22 @@ enum Behaviour {
 	## (`CarrierKit.land`). Its passing touches stay one cell each. It changes the floor only, never
 	## what it hits (docs/milestones/oil-spill.md). Nothing with no infusion: nothing then touches.
 	SPILL,
+	## The carrier is not cast by what casts it: a totem is planted a step ahead (a body of its
+	## caster's, made by `ai`: a carved post holding a copy of its staff), and the totem casts the
+	## carrier with the rest of the spell's cards from where it stands, at the nearest foe, every
+	## time its staff could cast it again (its wind-up and wind-down, `SpellLimits.TOTEM_LEAST_GAP`
+	## at least), for `SpellLimits.TOTEM_SECONDS`; then it crumbles (the owner, 2026-12-17: the Decoy
+	## carrier made a modifier). The other teams may target it but prefer a wizard; it breaks after
+	## `SpellLimits.TOTEM_HITS` of their hits whatever their damage, and its own side's spells pass
+	## through it. A carrier that moves its caster moves the totem. Each shot a card adds (+2, +3)
+	## is one more totem. All of it is `core/spells/totem.gd`. Strength unused (1).
+	TOTEM,
+	## What the carrier leaves behind draws the other teams' foes to it (the owner, 2026-12-17): a
+	## body (a totem, a decoy) is the target an enemy picks first within its look, and a thing with
+	## no body (a rune, a pool, a wall, a field, a portal, a black hole) leaves a lure there, a body
+	## no spell hits, for as long as it lasts (`ai`'s Entities). On what leaves nothing behind (a
+	## shot, a swing, a dash) it does nothing. Strength unused (1).
+	TAUNT,
 }
 
 
@@ -141,7 +157,8 @@ enum Stack { ADD, MULTIPLY, CHANCE }
 ##   carrier's tags (`CarrierTraits`): "any": at least one of these flags; "not": none of
 ##   these; "or_cards": a card with one of these behaviours on the carrier does instead (what a
 ##   blast strikes is the carrier's hit, rules R4 F2). None: it works on every carrier (numbers,
-##   blast, echo, mirror, nova: a move and its mirror add up to none, rules R4 F1).
+##   blast, echo, mirror, nova: a move and its mirror add up to none, rules R4 F1). "not_cards": a
+##   card with one of these behaviours on the carrier stops it (a totem stops a hold).
 ##   "infused": true: it does something only with an infusion on the carrier (a spill: an element is
 ##   what touches the floor).
 ## - "stacks": a `Stack` (ADD when missing).
@@ -156,7 +173,8 @@ const RULES: Dictionary = {
 	Behaviour.BLAST: {},
 	# Kept on: a carrier that lasts, or one cast anew while held (a spray pours on; the owner,
 	# 2026-11-16: "Hold should work like for a beam").
-	Behaviour.HOLD: {"needs": {"any": CarrierTraits.DURATION | CarrierTraits.REPEATING, "not": CarrierTraits.MOVEMENT}},
+	# A totem stands its own time and casts nothing held (core/spells/totem.gd).
+	Behaviour.HOLD: {"needs": {"any": CarrierTraits.DURATION | CarrierTraits.REPEATING, "not": CarrierTraits.MOVEMENT, "not_cards": [Behaviour.TOTEM]}},
 	# It pushes what casts the carrier back: a body or a shot (at runtime; a point has nothing to push).
 	Behaviour.RECOIL: {},
 	Behaviour.BOUNCE: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS | CarrierTraits.ARC}},
@@ -202,6 +220,11 @@ const RULES: Dictionary = {
 	# Its elements touch the floor wider where it lands: a carrier that makes a body or a gate lands
 	# nothing of its own (a decoy's, a portal's shots are their payloads' or others').
 	Behaviour.SPILL: {"needs": {"not": CarrierTraits.MINION | CarrierTraits.GATE | CarrierTraits.GRANTS, "infused": true}},
+	# Whatever the carrier, the totem casts it: a move moves the totem (the owner, 2026-12-17).
+	Behaviour.TOTEM: {},
+	# What stays in the world apart from its caster (`CarrierTraits.STAYS`: a rune, a pool, a wall, a
+	# field, a portal, a black hole, a decoy), or with a totem on the carrier, the totem.
+	Behaviour.TAUNT: {"needs": {"any": CarrierTraits.STAYS, "or_cards": [Behaviour.TOTEM]}},
 }
 
 ## The card's behaviour, by its name: a `Behaviour` key in lower case (`&"homing"`); empty for none.
@@ -257,6 +280,9 @@ static func stacks(behaviour: int) -> Stack:
 ## the slot order (faster casting; docs/milestones/cast-timing.md, T9).
 @export var wind_up_mult: float = 1.0
 @export var mana_mult: float = 1.0
+## Mana added to the spell's after every `mana_mult` (a totem's own cost: the owner, 2026-12-17).
+## Several add.
+@export var mana_add: float = 0.0
 ## Factor on how much of a hit's damage fills the stagger meter of what it hits (Jolt: the owner,
 ## 2026-12-07; gameplay/combat/README.md, "Stagger"): 4 puts four times the damage on the meter, the
 ## damage itself unchanged. Its push fills the meter as it would. Several multiply. Wasted where the
@@ -369,6 +395,7 @@ func ranges() -> Dictionary:
 		"wind_up_add": Vector2(0.0, 5.0),
 		"wind_up_mult": Vector2(0.1, 4.0),
 		"mana_mult": Vector2(0.1, 4.0),
+		"mana_add": Vector2(0.0, 100.0),
 		"stagger_mult": Vector2(1.0, 16.0),
 		"shot_mult": Vector2(1, 8),
 		"shot_add": Vector2(0, 16),

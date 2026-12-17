@@ -112,6 +112,11 @@ func _land_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag:
 	rt._skyfall.land_shots(slots, count)
 	var made: int = _register_shots(slots, count, tag, spell, chain, prev)
 	_mark_hazards(slots, count, spell)
+	# Taunt: a thing it leaves behind with no body of its own leaves a lure on it.
+	if rt._kit.lures(spell):
+		for n in count:
+			if slots[n] >= 0 and rt.projectiles.is_alive(slots[n]):
+				rt._kit.lure_at(spell, tag, rt.projectiles.get_position_of(slots[n]), 0.0, slots[n], rt.projectiles.get_seq_of(slots[n]))
 	if source != null:
 		for n in count:
 			if slots[n] >= 0:
@@ -314,6 +319,10 @@ func _fire_group(group: CompiledGroup, actor: int, staff: int, generation: int, 
 ## (`_repeats`): it echoes no more.
 func _fire_spell(spell: CompiledSpell, actor: int, staff: int, generation: int, origin: Vector2, heading: Vector2, source: Node, from_caster: bool, echoed: bool, again: bool = false) -> int:
 	var tag: int = SpellTag.make(actor, staff, spell.node, generation)
+	# Totem: the cast plants totems, which cast the whole of it (core/spells/totem.gd).
+	var totem: Totem = rt._carriers.get(Totem.KIND) as Totem
+	if totem.plants(spell):
+		return totem.plant(spell, tag, actor, origin, heading)
 	rt._echo_spell = spell if echoed else null
 	var share: float = _nova_share(spell, actor, staff)
 	var spin: float = share * TAU / float(spell.nova_ways()) if share > 0.0 else 0.0

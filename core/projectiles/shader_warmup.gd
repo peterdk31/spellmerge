@@ -25,7 +25,7 @@ const BATCH: int = 0
 const MESH: int = 1
 const RECT: int = 2
 ## The shot shaders by how they are drawn: batches of instances (TRANSFORM_2D, a colour and
-## custom data each; Feel's swing trails too, a batch a shader), one mesh each (`Feel`'s beams),
+## custom data each; Feel's swing trails too, a batch a shader; Feel's stand-ins' ghosts), one mesh each (`Feel`'s beams),
 ## sprites (deaths, ghosts, staffs).
 const BATCH_SHADERS: Array[Shader] = [
 	preload("res://core/projectiles/shot_head.gdshader"),
@@ -36,6 +36,7 @@ const BATCH_SHADERS: Array[Shader] = [
 	preload("res://core/projectiles/shot_blast.gdshader"),
 	preload("res://core/projectiles/shot_portal.gdshader"),
 	preload("res://core/projectiles/shot_swing.gdshader"),
+	preload("res://core/projectiles/staff_ghost.gdshader"),
 ]
 const MESH_SHADERS: Array[Shader] = [
 	preload("res://core/projectiles/shot_beam.gdshader"),
@@ -47,6 +48,7 @@ const RECT_SHADERS: Array[Shader] = [
 	preload("res://core/projectiles/staff_scythe.gdshader"),
 	preload("res://core/projectiles/staff_flail.gdshader"),
 	preload("res://core/projectiles/staff_bazooka.gdshader"),
+	preload("res://core/projectiles/staff_claws.gdshader"),
 ]
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 ## The world, as far as a draw needs to reach to never be culled.

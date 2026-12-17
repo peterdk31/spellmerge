@@ -173,8 +173,7 @@ func _shown() -> Array:
 	shown.append([feel._portal_look.gates_drawn if feel._portal_look != null else -1])
 	var ins: Array = [feel.stand_ins().shown()]
 	for n in feel.stand_ins().view().count:
-		var node: Node2D = feel.stand_ins().node_of(feel.stand_ins().view().id[n])
-		ins.append(node.position if node != null else Vector2.INF)
+		ins.append(feel.stand_ins().place_of(feel.stand_ins().view().id[n]))
 	shown.append(ins)
 	var rows: Array = []
 	for pair: Array in [[0, 0], [1, 1], [2, 2]]:

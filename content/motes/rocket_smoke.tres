@@ -5,7 +5,6 @@
 [resource]
 script = ExtResource("1_base")
 id = &"rocket_smoke"
-cards = Array[StringName]([&"rocket"])
 gravity = -10.0
 drag = 4.0
 bounce = 0.0

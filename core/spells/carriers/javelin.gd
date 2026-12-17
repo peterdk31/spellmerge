@@ -417,8 +417,8 @@ func step(delta: float) -> void:
 
 ## A stand-in for each live thrust no staff holds: its hand where the thrust is held, drawing its
 ## spear back through the thrust's own wind-up and lunging it to its point (before it lunges: where
-## it would now, short of a wall). An echo of its staff's spear for each other thrust of a cast its
-## staff plays one of (`Carrier.echo_rank`: Plus Two's others), on its own line.
+## it would now, short of a wall). An echo of a spear for each other thrust of a cast its staff plays
+## one of (`Carrier.echo_rank`: Plus Two's others, or a Double's beside another carrier), on its own line.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _jv_on.size():
 		if _jv_on[at] == 0:
@@ -434,7 +434,7 @@ func add_stand_ins(view: StandInView) -> void:
 		else:
 			var rank: int = Carrier.echo_rank(poses, at, _jv_caster[at], _jv_on, _jv_born, _jv_tag, _jv_actor, _jv_age, _jv_dir)
 			if rank >= 0:
-				Carrier.add_echo(view, poses, spell, _jv_actor[at], _jv_born[at], rank, _jv_dir[at], _jv_dir[at], side, hand, point - hand)
+				Carrier.add_echo(view, poses, spell, _jv_actor[at], _jv_born[at], rank, _jv_age[at], _jv_wind[at], _jv_life[at], _jv_dir[at], _jv_dir[at], side, hand, point - hand)
 
 
 ## Live thrusts over every caster, and whether row `at` is one, for tests.

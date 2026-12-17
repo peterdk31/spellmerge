@@ -50,6 +50,13 @@ static func withdraw(viewport: Viewport, spots: SeatSpots) -> void:
 		viewport.remove_meta(META)
 
 
+## Where the world point `world` is drawn on the screen without the camera's shake: `to_screen` the
+## view's world to screen transform, its camera's shake `shake` (world pixels, Camera2D's `offset`)
+## in it, so `to_screen * (world)` moved back by the shake (none: Vector2.ZERO).
+static func unshaken(to_screen: Transform2D, world: Vector2, shake: Vector2) -> Vector2:
+	return to_screen * world + to_screen.basis_xform(shake)
+
+
 ## No wizard drawn (the writer's, before a frame's spots).
 func clear() -> void:
 	drawn = 0

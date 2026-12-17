@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## A's note over the seat's own wizard (hud/panels/boss_join_prompts.gd `set_note`; the owner,
 ## 2026-12-17: "Over the wizard"): "Open reward" and "Play online" stand just over where Feel draws the
 ## seat's wizard (`SeatSpots`), follow it as it moves, stay inside the seat's view at the screen's edge
-## and in a split screen's cell, and fall back under the corner panel only while no wizard is drawn.
+## and in a split screen's cell, show nowhere before the wizard is first drawn, and stand under the corner panel only with no Feel.
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
@@ -118,19 +118,54 @@ func test_two_players_split_each_note_over_its_own_wizard_in_its_own_view() -> v
 	check(absf(_foot(1).x - (half + 300.0)) <= 1.0, "and follows its wizard back")
 
 
-func test_where_no_wizard_is_drawn_it_stays_under_the_corner_panel() -> void:
+func test_no_note_before_its_wizard_is_drawn_then_over_it_never_from_elsewhere() -> void:
 	_prompts.set_note(0, "Open", "reward")
 	_frames(30)
-	check(_prompts.prompt_of(0).visible, "the note still shows")
-	var rect: Rect2 = _prompts.prompt_of(0).get_rect()
-	check(absf(rect.get_center().x - CORNERS[0].x) <= 1.0, "under the seat's corner panel (%s)" % rect)
-	# A wizard drawn while it shows: it moves there; one lost meanwhile keeps its last place.
+	check(not _prompts.prompt_of(0).visible, "no wizard drawn yet: no note anywhere")
 	_spots.set_spot(0, Vector2(500, 500))
 	_frames(1)
+	check(_prompts.prompt_of(0).visible and absf(_foot(0).x - 500.0) <= 1.0, "it fades in over the wizard (%s)" % _foot(0))
+	_frames(20)
 	var foot: Vector2 = _foot(0)
 	_spots.clear()
 	_frames(5)
 	check_equal(_foot(0), foot, "a wizard no longer drawn: the note stays where it was")
+
+
+func test_with_no_feel_it_stands_under_the_corner_panel() -> void:
+	_prompts.set_note(0, "Open", "reward")
+	for i in 30:
+		_prompts.step(DT, NO_MENUS, null, Transform2D.IDENTITY, CORNERS, false, null)
+	var rect: Rect2 = _prompts.prompt_of(0).get_rect()
+	check(_prompts.prompt_of(0).visible and absf(rect.get_center().x - CORNERS[0].x) <= 1.0, "under the seat's corner panel (%s)" % rect)
+
+
+func test_split_at_a_layer_s_scale_each_note_over_its_wizard() -> void:
+	var views: ScreenViews = _split()
+	var half: float = _screen().x * 0.5
+	var layer := Transform2D.IDENTITY.scaled(Vector2(0.5, 0.5))
+	_spots.set_spot(0, Vector2(300, 400))
+	_spots.set_spot(1, Vector2(half + 6.0, 300))
+	_prompts.set_note(0, "Play", "online")
+	_prompts.set_note(1, "Open", "reward")
+	for i in 30:
+		_prompts.step(DT, NO_MENUS, views, layer, CORNERS, false, _spots)
+	var want: Vector2 = layer * _spots.at[0]
+	check(absf(_foot(0).x - want.x) <= 1.0 and _foot(0).y < want.y and _foot(0).y >= want.y - BossJoinPromptsScript.NOTE_GAP - 1.0, "P1's over its wizard in the layer's pixels (%s, wizard %s)" % [_foot(0), want])
+	var rect: Rect2 = _prompts.prompt_of(1).get_rect()
+	check(rect.position.x >= layer.x.x * half, "P2's by the divider stays in its view (%s)" % rect)
+
+
+func test_the_spot_leaves_the_camera_s_shake_out() -> void:
+	var zoom: float = 2.0
+	var centre := Vector2(100, 50)
+	var screen := Vector2(1280, 720)
+	var feet := Vector2(130, 70)
+	var still: Vector2 = SeatSpots.unshaken(Transform2D(0.0, Vector2(zoom, zoom), 0.0, screen * 0.5 - centre * zoom), feet, Vector2.ZERO)
+	for shake in [Vector2(3, -2), Vector2(-5, 4)]:
+		# A split view's transform as the split camera writes it, the shake (Camera2D's offset) in it.
+		var shaken := Transform2D(0.0, Vector2(zoom, zoom), 0.0, screen * 0.5 - (centre + shake) * zoom)
+		check(SeatSpots.unshaken(shaken, feet, shake).is_equal_approx(still), "the spot holds still while the camera shakes by %s" % shake)
 
 
 func test_the_invitation_stays_under_the_corner_panel() -> void:

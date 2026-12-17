@@ -18,8 +18,8 @@ extends Control
 ## A note stands over the seat's own wizard (the owner, 2026-12-17: "Over the wizard"), following it,
 ## where Feel says it is drawn (`SeatSpots`, core/display: just over its head and staff, the camera's
 ## shake left out), kept inside the seat's view (the screen, or its cell while the screen is split;
-## `EDGE` to spare); where the wizard was last drawn while it is not, and under the seat's corner panel
-## while no wizard has been drawn since it showed (no Feel).
+## `EDGE` to spare); where the wizard was last drawn while it is not, none before its wizard is first
+## drawn, and under the seat's corner panel only with no `SeatSpots` at all (no Feel: tests).
 ## Smooth (docs/STYLE.md): each fades in and out over FADE_SECONDS, never pops, on real time; the bar
 ## shrinks by whole pixels.
 ## Display only: it reads no input, sends nothing and never touches the simulation. Each seat's prompt
@@ -137,7 +137,8 @@ func showing(player: int) -> int:
 ## A frame: `menus` holds, by seat, whether a menu covers it. While the screen is split (`views`) each
 ## seat's invitation stands over its own view's anchor (`layer`: the screen's pixels into this layer's),
 ## else at `corners[seat]` (this layer's pixels: under the seat's corner panel; the screen's middle
-## with none); a note over the seat's wizard (`spots`: where Feel draws them; null: none drawn).
+## with none); a note over the seat's wizard (`spots`: where Feel draws them; null: no Feel, under
+## the corner panel).
 ## Real time for the fades and the bar; `paused`: the game is paused, so the bar holds.
 func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY, corners: PackedVector2Array = PackedVector2Array(), paused: bool = false, spots: SeatSpots = null) -> void:
 	var split: bool = views != null and views.is_split()
@@ -148,7 +149,10 @@ func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Tr
 			_left[player] = maxf(_left[player] - delta, 0.0)
 		var free: bool = not menus[player] and _input != null and _input.is_joined(player)
 		var want: bool = _offered[player] and free
-		var note: bool = not want and free and _note_words[player] != ""
+		# With Feel drawing (`spots`), a note waits for its wizard to be drawn: it never shows under the
+		# panel first and then jumps over the wizard.
+		var placed: bool = spots == null or spots.has(player) or _spot_known & (1 << player) != 0
+		var note: bool = not want and free and _note_words[player] != "" and placed
 		_wanted[player] = want
 		if not want and not note and _hints[player] == null:
 			continue

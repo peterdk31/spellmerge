@@ -282,12 +282,10 @@ func _write_seat_spots() -> void:
 		if view < 0:
 			continue
 		var feet: Vector2 = table.place_of(body)
-		var drawn: Transform2D = views.to_screen[view]
-		var point: Vector2 = drawn * (feet - Vector2(0.0, SeatSpotsScript.OVER_FEET))
-		# A split view's transform has the shake in it (the one picture's has none).
-		if split:
-			point += feel.shake_offset * drawn.x.x
-		spots.set_spot(seat, point)
+		# A split view's transform has the shake in it (the one picture's, from the camera's place and
+		# zoom alone, has none).
+		var shake: Vector2 = feel.shake_offset if split else Vector2.ZERO
+		spots.set_spot(seat, SeatSpotsScript.unshaken(views.to_screen[view], feet - Vector2(0.0, SeatSpotsScript.OVER_FEET), shake))
 
 
 ## The camera followed now, or null when it is gone (a freed world's).

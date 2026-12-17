@@ -261,3 +261,37 @@ func test_it_never_lets_a_wall_go_into_another_and_never_sticks() -> void:
 	check_equal(into, 0, "never in a wall")
 	check(rolled > card.speed * card.lifetime * 0.8, "it kept rolling all its life (%d px)" % roundi(rolled))
 	world.free_all()
+
+
+## A reach card rolls it farther (its card: "goes farther, whatever it is"): its life is longer.
+func test_a_reach_card_rolls_it_longer() -> void:
+	check(StaffCompiler.card_works(load("res://content/spells/modifiers/reach/reach.tres") as SpellComponent, &"saw"), "Reach is not wasted on it")
+	var lives: Array[float] = []
+	for reach: bool in [false, true]:
+		var cards: Array[StringName] = [&"saw"]
+		if reach:
+			cards.push_front(&"reach")
+		var world: World = _world(cards)[0]
+		var path: Array[Vector2] = _track(world, 600)
+		world.run(10.0, 10.0)
+		lives.append(float(path.size()) / 60.0)
+		world.free_all()
+	check(lives[1] > lives[0] * 1.4, "it rolls longer with Reach: %s s, not %s s" % [lives[1], lives[0]])
+
+
+## Its `on hit` payloads leave along its way, not outward from its middle: off to the side for a body
+## beside its path, and back toward its caster once it has passed one.
+func test_its_on_hit_payloads_go_its_way() -> void:
+	var made: Array = _world([&"on_hit", &"slow", &"saw", &"bolt"], [Vector2(48.0, 12.0)])
+	var world: World = made[0]
+	var seen: Dictionary = {}
+	for step in 150:
+		world._later(step, func() -> void:
+			for slot in world.projectiles.get_count() + 64:
+				if world.projectiles.is_alive(slot) and not seen.has(Vector2i(slot, world.projectiles.get_seq_of(slot))):
+					seen[Vector2i(slot, world.projectiles.get_seq_of(slot))] = world.projectiles.get_velocity_of(slot).normalized())
+	world.run(2.5, 2.5)
+	check(not seen.is_empty(), "its hit sends its payload")
+	for way: Vector2 in seen.values():
+		check(way.x > 0.9, "each payload goes its way, along +x: %s" % way)
+	world.free_all()

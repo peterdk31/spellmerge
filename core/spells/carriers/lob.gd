@@ -126,6 +126,13 @@ static func _most(spell: CompiledSpell) -> float:
 	return spell.speed * spell.lifetime if spell.speed > 0.0 and spell.lifetime > 0.0 else INF
 
 
+## A reach card throws it farther, and keeps it in the air as much longer, so it really reaches
+## that far (its throw is never farther than it flies in its life, `reach_of`).
+func stretch_reach(spell: CompiledSpell, mult: float) -> void:
+	spell.ray_length *= mult
+	spell.lifetime *= mult
+
+
 ## Makes this carrier's rows for `runtime`, which casts it.
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
@@ -133,7 +140,9 @@ func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 
 
 ## One lob of a launch, thrown from `origin` along `heading`: its landing is its throw along it,
-## or, with homing, a target in reach.
+## or, with homing, a target in reach. One that falls (Skyfall: cast from the hole up the screen)
+## lands on the floor line below where its throw would end (`CarrierKit.on_floor`): on the spot under
+## the hole, its fan's lobs beside it, never its whole throw on down the screen.
 func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, _source: Node, _lifetime: float, _chain: int, _prev: int) -> int:
 	if not origin.is_finite() or not heading.is_finite() or heading.is_zero_approx():
 		return 0
@@ -151,7 +160,11 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	_lb_caster_seq[at] = kit.caster_seq()
 	_lb_hit[at] = spell.echo_hit if kit.is_echo(spell) else null
 	_lb_hops[at] = kit.bounces(spell)
-	_throw(at, origin, heading.normalized(), reach_of(spell))
+	var way: Vector2 = heading.normalized()
+	var aimed: Vector2 = origin + way * reach_of(spell)
+	if is_finite(kit.floor_now()):
+		aimed = kit.on_floor(spell, aimed)
+	_throw(at, origin, way, aimed)
 	kit.shot_started(tag)
 	if kit.events != null:
 		kit.set_cue_tag(tag)
@@ -161,11 +174,12 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	return 1
 
 
-## Throws lob `at` from `from` along `way` for `distance` pixels (a homing one onto a target in its
-## reach instead), landing short of what is no floor, and starts its time in the air.
-func _throw(at: int, from: Vector2, way: Vector2, distance: float) -> void:
+## Throws lob `at` from `from` onto `to` (a homing one onto a target in its reach instead), landing
+## short of what is no floor, and starts its time in the air; `way` is its way when `to` is `from`.
+func _throw(at: int, from: Vector2, way: Vector2, to: Vector2) -> void:
 	var spell: CompiledSpell = _lb_spell[at]
-	var to: Vector2 = from + way * distance
+	if not to.is_equal_approx(from):
+		way = from.direction_to(to)
 	if spell.homing_range > 0.0:
 		var goal: Vector2 = kit.pick_target(_lb_actor[at], from, spell.homing_range)
 		if goal.is_finite() and not goal.is_equal_approx(from):
@@ -226,7 +240,7 @@ func _land(at: int) -> void:
 	if _lb_hops[at] > 0:
 		_lb_hops[at] -= 1
 		var hop: float = _lb_from[at].distance_to(spot) * HOP_SHARE
-		_throw(at, spot, way, hop)
+		_throw(at, spot, way, spot + way * hop)
 		if kit.events != null:
 			kit.set_cue_tag(tag)
 			kit.events.carrier_shown.emit(actor, spell.carrier_card_id, spot, _lb_dir[at], hop, spell.tint, spell.look)

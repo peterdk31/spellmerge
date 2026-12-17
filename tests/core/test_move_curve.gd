@@ -66,9 +66,9 @@ func test_the_cards_curve_is_compiled_and_wasted_where_nothing_moves_along_a_way
 		check(not carriers[id].has(CarrierTraits.TRAVEL), "%s does not" % id)
 	var curve_only := ModifierBase.new()
 	curve_only.move_start = 0.5
-	check(StaffCompiler._numbers_count(curve_only, carriers[&"dash"], false, false, false), "a curve counts on a dash")
-	check(not StaffCompiler._numbers_count(curve_only, carriers[&"atom"], false, false, false), "and is wasted on a bolt (an atom)")
-	check(not StaffCompiler._numbers_count(curve_only, carriers[&"teleport"], false, false, false), "and on a teleport, over at once")
+	check(StaffCompiler._numbers_count(curve_only, carriers[&"dash"], carriers[&"dash"].numbers(), false, false, false), "a curve counts on a dash")
+	check(not StaffCompiler._numbers_count(curve_only, carriers[&"atom"], carriers[&"atom"].numbers(), false, false, false), "and is wasted on a bolt (an atom)")
+	check(not StaffCompiler._numbers_count(curve_only, carriers[&"teleport"], carriers[&"teleport"].numbers(), false, false, false), "and on a teleport, over at once")
 
 
 func test_a_curved_move_carries_a_shot_its_whole_way() -> void:

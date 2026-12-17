@@ -818,9 +818,9 @@ func _on_room_left(_room: int) -> void:
 	leave_room()
 
 
-## True when the card `card_id` does something on the carrier `carrier` (`CarrierCard.carrier`) on its
-## own: for the builder, a reward screen or a bot, before the card is placed
-## (`StaffCompiler.card_works`). False for an unknown card.
+## True when the card `card_id` does something on the carrier `carrier` (`CarrierCard.carrier`, or a
+## carrier card's id, answered for that card) on its own: for the builder, a reward screen or a bot,
+## before the card is placed (`StaffCompiler.card_works`). False for an unknown card.
 func card_works(card_id: StringName, carrier: StringName) -> bool:
 	return _job_views.card_works(card_id, carrier)
 
@@ -1323,8 +1323,8 @@ func _ray_end() -> void:
 
 
 ## `SpellStrikes._strike` (_job_strikes), for the kit and the tests.
-func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> HitProfile:
-	return _job_strikes._strike(spell, tag, actor, found, struck, centre, chain, prev, hit)
+func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> HitProfile:
+	return _job_strikes._strike(spell, tag, actor, found, struck, centre, chain, prev, hit, way)
 
 
 ## `SpellStrikes._strike_bodies_at` (_job_strikes), for the kit and the tests.

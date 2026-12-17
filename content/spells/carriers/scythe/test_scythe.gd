@@ -126,3 +126,50 @@ func _turned_from_behind(cards: Array) -> int:
 	var turned: int = 1 if arena.projectiles.get_actor_of(shot) == 0 else 0
 	arena.free_all()
 	return turned
+
+
+## Its payloads leave outward from the hand through the blade (the owner, 2026-12-17: "Outward from
+## the head"), wherever round it the blade is, never back through its caster: before, `on near`
+## aimed at the foe from the blade and `on expire` along the aim from behind its caster.
+func test_its_payloads_leave_outward_from_the_blade() -> void:
+	for trigger: String in ["on_near", "timer", "on_expire", "on_hit"]:
+		var arena := ArenaScript.new(root)
+		# A foe on the far side of the caster from where the blade passes first, and one round it.
+		arena.add_imp(Vector2(-30.0, 0.0))
+		arena.add_imp(Vector2(0.0, 30.0))
+		arena.install_cards(0, 0, [trigger, "scythe", "bolt"])
+		arena.cast(0, 0)
+		var seen: Array = arena.run_watching_shots(2.0)
+		check(not seen.is_empty(), "%s: its payload fires" % trigger)
+		for pair: Array in seen:
+			var origin: Vector2 = pair[0]
+			var way: Vector2 = pair[1]
+			check(way.dot(origin.normalized()) > 0.7, "%s: a shot at %s leaves outward from the hand, not %s" % [trigger, origin, way])
+		arena.free_all()
+
+
+## A wedge's `on expire` payload still leaves along its aim: only a whole turn's goes outward.
+func test_a_wedge_s_expire_payload_goes_along_its_aim() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["on_expire", "swing", "bolt"])
+	arena.cast(0, 0)
+	var seen: Array = arena.run_watching_shots(1.5)
+	check(not seen.is_empty(), "its payload fires")
+	for pair: Array in seen:
+		var way: Vector2 = pair[1]
+		check(way.x > 0.99, "along its aim: %s" % way)
+	arena.free_all()
+
+
+## Spread and speed do nothing on a whole turn (it starts on the aim and its pace is its life), so
+## Sniper and Faster are wasted on it; Sniper still steadies a plain Swing.
+func test_sniper_and_faster_are_wasted_on_a_whole_turn() -> void:
+	var arena := ArenaScript.new(root)
+	for cards: Array in [["sniper", "scythe"], ["faster", "scythe"], ["faster", "swing"]]:
+		var staff: CompiledStaff = arena.install_cards(0, 0, cards)
+		check_equal(staff.wasted.size(), 1, "%s: the card is wasted" % [cards])
+	var swing: CompiledStaff = arena.install_cards(0, 0, ["sniper", "swing"])
+	check(swing.wasted.is_empty(), "Sniper steadies a Swing's wedge")
+	check(not arena.spells.card_works(&"sniper", &"scythe"), "the builder says Sniper does nothing on a Scythe")
+	check(arena.spells.card_works(&"sniper", &"swing"), "and that it works on a Swing")
+	arena.free_all()

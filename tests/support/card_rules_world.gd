@@ -433,6 +433,9 @@ func _listen() -> void:
 	# A carrier's shape as a player sees it (so a longer reach shows; its tint and look are left out).
 	bus.carrier_shown.connect(func(caster: int, carrier_card: StringName, origin: Vector2, direction: Vector2, length: float, _tint: Color, _look: int) -> void:
 		_put("shown %s %s at %s to %s %d" % [_who(caster), carrier_card, _at(origin), _at(direction * 100.0), roundi(length)]))
+	# And where it ends as a player sees it (a javelin's point, a lash's crack, a lob's burst).
+	bus.carrier_ended.connect(func(caster: int, carrier_card: StringName, at: Vector2, direction: Vector2, size: float, _tint: Color, _look: int) -> void:
+		_put("ended %s %s at %s to %s %d" % [_who(caster), carrier_card, _at(at), _at(direction * 100.0), roundi(size)]))
 	bus.enemy_died.connect(func(killer: int, enemy: Node, at: Vector2, _shot: int) -> void:
 		_put("died %s by %s at %s" % [_name_of(enemy), _who(killer), _at(at)]))
 

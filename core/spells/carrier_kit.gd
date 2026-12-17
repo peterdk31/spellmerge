@@ -315,8 +315,9 @@ func cast_jumps() -> void:
 ## last `Projectiles.sweep` round `centre` not in `struck` yet (and adds it), pushing it outward
 ## from `centre`. Returns what it hit with at the end (relay may have changed it). See
 ## `Spells._strike`.
-func strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> HitProfile:
-	return _rt._strike(spell, tag, actor, found, struck, centre, chain, prev, hit)
+## `way`: the way its hits go (their `on hit` payloads' way; ZERO: outward from `centre`).
+func strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> HitProfile:
+	return _rt._strike(spell, tag, actor, found, struck, centre, chain, prev, hit, way)
 
 
 ## `strike` of the bodies a carrier picked itself: the first `count` of `nodes`, each struck at its

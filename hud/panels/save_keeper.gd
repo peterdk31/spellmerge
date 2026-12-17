@@ -88,6 +88,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.deed_done, _on_deed_done)
 	ViewLater.hear(events.meta_built, _on_meta_built)
 	ViewLater.hear(events.islet_raised, _on_islet_raised)
+	ViewLater.hear(events.pact_turned, _on_pact_turned)
 	ViewLater.hear(events.folk_rescued, _on_folk_rescued)
 	ViewLater.hear(events.blueprint_kept, _on_blueprint_kept)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
@@ -199,6 +200,17 @@ func _on_meta_built(entry: StringName, rank: int) -> void:
 func _on_islet_raised(islet: StringName) -> void:
 	if _writes():
 		slots.open(slot).add_meta_id(SaveMeta.ISLETS, islet)
+
+
+## The pact `pact` was turned on or off (`pact_turned`, MP13b, the owner's "Stay on"): added to or taken
+## out of the slot's `[meta]` pacts on, so every later landing has it as it is now.
+func _on_pact_turned(pact: StringName, on: bool) -> void:
+	if not _writes():
+		return
+	if on:
+		slots.open(slot).add_meta_id(SaveMeta.PACTS_ON, pact)
+	else:
+		slots.open(slot).remove_meta_id(SaveMeta.PACTS_ON, pact)
 
 
 ## The folk `folk` was rescued (`folk_rescued`, MP8): added to the slot's `[meta]` folk (once).

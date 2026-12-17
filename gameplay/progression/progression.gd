@@ -8,8 +8,8 @@ extends Node
 ##   run after a tick that changed it (its step, `Tick.STEPS` "Progression"). From MP6, the hub's
 ##   places change it.
 ## - **The run's facts** (`facts`, `RunFacts`, run_facts.gd): what the run did that a deed asks, counted
-##   from the events it hears (`run_begun`, `room_cleared`, `enemy_died`, `reaction_triggered`,
-##   `player_downed`), and the Runedust it took (`dust_taken`, MP5b).
+##   from the events it hears (`run_begun`, `room_cleared`, `room_fight_begun`, `enemy_died`,
+##   `reaction_triggered`, `player_downed`, `actor_hurt`), and the Runedust it took (`dust_taken`, MP5b).
 ##
 ## **A dev run** (the owner's answer 18; the orchestrator's decision of 2026-12-16): any dev command
 ## since the hub's landing (`DEV_COMMANDS`: the developer menu's gifts and spawns, the hub's cheat code,
@@ -60,6 +60,18 @@ extends Node
 ## the same tick is refused). Never in a run of rooms (its facts counting). The hub's meta is told to
 ## the view (`hub_meta_told`, a copy) at a run's first step, after each change and after a restore.
 ##
+## **Pacts** (MP13; "Pacts"): a pact is a row of the pact stone (`PactBase`, content/pacts), so buying
+## one and turning it on or off are the one place command like any other act (a pact bought is built at
+## rank 1, told `meta_built`; the pacts on are the hub's meta's `RunMeta.PACTS_ON`, the last change
+## winning, two seats in one tick in seat order). The pacts on are told to the view (`pacts_changed`,
+## their ids) at a run's first step, whenever they change and after a restore, for the circle's line.
+## The run from the circle takes them with the hub's meta (`Frames.hold_meta`): stepping in is each
+## player's consent. Each pact turned on or off is told `pact_turned(id, on)` for the save keeper, which
+## keeps the pacts on in the save (MP13b, the owner's "Stay on"), so a landing's meta (the save's) has
+## them on again and the circle's line says so. The hub's wizards stand as the run will start them: a
+## pact on at the landing is in the hub's ruling, and one turned on or off there is applied at once by
+## Player (`pact_turned`), as a tome rank is.
+##
 ## Areas never call each other: Progression knows the run by these events only, and nobody calls it.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -68,8 +80,9 @@ const FramesScript := preload("res://core/sim/frames.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## Not state: the services, and the deeds the content has (`deeds`, by id; read from the registry once).
-## `_meta_told`: whether the hub's meta was told to the view since the run's start or a restore.
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors", &"deeds", &"_meta_told"]
+## `_meta_told`: whether the hub's meta was told to the view since the run's start or a restore;
+## `_pacts_told`: the pacts on told with it last (`pacts_changed`).
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"actors", &"deeds", &"_meta_told", &"_pacts_told"]
 ## Kept through a run's start (core/sim/sim_fresh.gd): the dev mark since the hub's landing, which the
 ## run from the circle takes; a run's start event (`STARTS`) ends it.
 const RUN_KEEPS: Array[StringName] = [&"dev_landing", &"picks"]
@@ -101,6 +114,8 @@ var dev_landing: bool = false
 var picks: Array[StringName] = [&"", &"", &"", &""]
 ## Whether the hub's meta was told to the view (`hub_meta_told`) since the run's start or a restore.
 var _meta_told: bool = false
+## The pacts on as last told to the view (`pacts_changed`).
+var _pacts_told: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -121,6 +136,8 @@ func _ready() -> void:
 	events.run_begun.connect(_on_run_begun)
 	events.run_ended.connect(_on_run_ended)
 	events.room_cleared.connect(_on_room_cleared)
+	events.room_fight_begun.connect(_on_room_fight_begun)
+	events.actor_hurt.connect(_on_actor_hurt)
 	events.enemy_died.connect(_on_enemy_died)
 	events.reaction_triggered.connect(_on_reaction_triggered)
 	events.player_downed.connect(_on_player_downed)
@@ -187,10 +204,19 @@ func hub_meta() -> RunMeta:
 	return now if now != null else RunMeta.new()
 
 
+## The hub's meta told to the view (`hub_meta_told`), and its pacts on (`pacts_changed`) when they
+## changed or were not told since the run's start or a restore.
 func _tell_meta() -> void:
+	var told: bool = _meta_told
 	_meta_told = true
-	if events != null:
-		events.hub_meta_told.emit(hub_meta().copy())
+	if events == null:
+		return
+	var meta: RunMeta = hub_meta()
+	events.hub_meta_told.emit(meta.copy())
+	var on: Array[StringName] = meta.ids(RunMeta.PACTS_ON)
+	if not told or on != _pacts_told:
+		_pacts_told = on
+		events.pacts_changed.emit(on.duplicate())
 
 
 ## Seat `player` acts on row `row` of the hub place `place` with `arg` (the one place command): applied
@@ -235,6 +261,13 @@ func _tell_changes(before: RunMeta, after: RunMeta) -> void:
 	for id: StringName in after.ids(RunMeta.ISLETS):
 		if not before.has(RunMeta.ISLETS, id):
 			events.islet_raised.emit(id)
+	# Each pact turned on or off (MP13b), in id order, for the save keeper: the save remembers them.
+	for id: StringName in after.ids(RunMeta.PACTS_ON):
+		if not before.has(RunMeta.PACTS_ON, id):
+			events.pact_turned.emit(id, true)
+	for id: StringName in before.ids(RunMeta.PACTS_ON):
+		if not after.has(RunMeta.PACTS_ON, id):
+			events.pact_turned.emit(id, false)
 
 
 ## A run of rooms begins (Flow) for `players` seats: its facts count from now.
@@ -272,11 +305,27 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 	facts.room_cleared(room)
 
 
-## A boss downed (its enemy data says `boss`), by its enemy id.
+## A boss downed (its enemy data says `boss`), by its enemy id, in its home room's fight.
 func _on_enemy_died(_killer: int, enemy: Node, _position: Vector2, _shot: int) -> void:
 	var body := enemy as Actor
 	if body != null and body.data != null and body.data.boss:
-		facts.boss_down(body.data.id)
+		facts.boss_down(body.data.id, body.home_room)
+
+
+## A room's fight began (Flow's): a hit a seat's wizard takes until it is cleared marks it (MP13b).
+func _on_room_fight_begun(room: int, _seats: PackedInt32Array) -> void:
+	facts.fight_begun(room)
+
+
+## An actor took a hit (Combat's): a seat's own wizard's marks every fight going on (MP13b, the owner's
+## "No damage vs boss"; a body a seat drives is not its wizard).
+func _on_actor_hurt(actor: int, amount: float, _position: Vector2, _tag: int, _kind: StringName) -> void:
+	if amount <= 0.0 or actors == null or actor == ActorsScript.NONE:
+		return
+	for seat in RunFacts.SEATS:
+		if actors.home_of_seat(seat) == actor:
+			facts.seat_hurt()
+			return
 
 
 ## A reaction fired by a seat's spell (its own wizard's, or a body it drives).

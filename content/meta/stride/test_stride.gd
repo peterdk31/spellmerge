@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## Stride (content/meta/stride/): the tome's move speed, three ranks at 15, 30 and 45 Runedust,
-## each +3% for every seat's wizard (docs/milestones/meta-progression.md, "Balance"; MP10).
+## each +10% for every seat's wizard (docs/milestones/meta-progression.md, "Balance"; MP10).
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ID: StringName = &"stride"
 
@@ -29,11 +29,12 @@ func test_the_tome_sells_it_in_three_ranks() -> void:
 	check(entry.deed == &"" and entry.needs.is_empty(), "nothing but Runedust unlocks it")
 
 
-func test_each_rank_adds_3_percent() -> void:
+func test_each_rank_adds_10_percent() -> void:
 	var entry: MetaEntry = _entry()
 	if entry == null:
 		check(false, "the registry finds it")
 		return
+	check_equal(entry.description, "+10% walking speed a rank, for every wizard.", "the menu says its step")
 	for rank in [1, 2, 3]:
 		var shares: Dictionary[StringName, int] = WizardSection.shares_at(entry.effects, rank)
-		check_equal(shares, {&"move_speed": 300 * rank} as Dictionary[StringName, int], "rank %d: +%d%% move speed" % [rank, 3 * rank])
+		check_equal(shares, {&"move_speed": 1000 * rank} as Dictionary[StringName, int], "rank %d: +%d%% move speed" % [rank, 10 * rank])

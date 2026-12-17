@@ -1,0 +1,48 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.16,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 412
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 380,
+				"q": 1.4,
+				"to": 1150
+			},
+			"length": 0.1,
+			"gain": 0,
+			"amp": {
+				"attack": 0.03,
+				"shape": "perc",
+				"power": 2.4
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 150,
+				"to": 260
+			},
+			"length": 0.06,
+			"gain": -6,
+			"amp": {
+				"attack": 0.01,
+				"shape": "perc",
+				"power": 2.0
+			}
+		}
+	],
+	"notes": "A javelin's cast: a quick rising rush of air (band noise sweeping 380 to 1150 Hz) over a short pop rising 150 to 260 Hz, the lunge leaving the hand; a slam's heave falls, a thrust rises. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
+	"gain": -8,
+	"fx": {
+		"lowpass": 1600
+	}
+}

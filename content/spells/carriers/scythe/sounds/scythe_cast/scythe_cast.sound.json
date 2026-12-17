@@ -1,0 +1,48 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 527
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 420,
+				"q": 1.2,
+				"to": 900
+			},
+			"length": 0.24,
+			"gain": 0,
+			"amp": {
+				"attack": 0.09,
+				"shape": "perc",
+				"power": 1.6
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 200,
+				"to": 120
+			},
+			"length": 0.07,
+			"gain": -7,
+			"amp": {
+				"attack": 0.01,
+				"shape": "perc",
+				"power": 2.0
+			}
+		}
+	],
+	"notes": "A scythe's cast: a whirling rush of air (band noise 420 to 900 Hz) that swells over 90 ms and dies away as the blade spins round, over a short low pop as it leaves the hand; longer and rounder than a swing's flick, a spin, not a cut. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
+	"gain": -8,
+	"fx": {
+		"lowpass": 1500
+	}
+}

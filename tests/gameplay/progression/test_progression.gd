@@ -408,3 +408,59 @@ func test_the_seats_builds_are_counted_once_a_run() -> void:
 	_bus.starter_picked.emit(1, &"striker")
 	check_equal(_progression.picks, [&"", &"striker", &"", &""] as Array[StringName], "a seat's pick heard in the hub")
 	check(ProgressionScript.RUN_KEEPS.has(&"picks"), "kept through the run's start from the circle")
+
+
+## An actor table in which seat `seat`'s wizard is actor `100 + seat`, for the hits a seat takes.
+class SeatActors extends "res://core/actors/actors.gd":
+	func home_of_seat(seat: int) -> int:
+		return 100 + seat if seat >= 0 and seat < 4 else NONE
+
+
+## A boss of enemy id `id` downed in room `room`'s fight, as Combat tells it.
+func _boss_down_in(id: StringName, room: int) -> void:
+	var body := Actor.new()
+	body.data = EnemyBase.new()
+	body.data.id = id
+	body.data.boss = true
+	body.home_room = room
+	_bus.enemy_died.emit(0, body, Vector2.ZERO, 0)
+	body.free()
+
+
+## MP13b (the owner's "No damage vs boss"): `bosses_unhurt` counts a boss downed in a fight in which no
+## seat's wizard took a hit (from its room's fight begun to its clear); a hit in another fight, a body
+## a seat does not own or a hit before the fight began leaves it unhurt; the deed Brittle Staff names
+## reads it.
+func test_a_boss_downed_with_no_wizard_hit_in_its_fight_is_unhurt() -> void:
+	_progression.actors = own(SeatActors.new()) as Node
+	_bus.run_begun.emit(&"crypt", 2)
+	_bus.actor_hurt.emit(101, 5.0, Vector2.ZERO, 0, &"shot")
+	_bus.room_fight_begun.emit(3, PackedInt32Array([0, 1]))
+	_bus.actor_hurt.emit(7, 5.0, Vector2.ZERO, 0, &"shot")
+	_bus.room_fight_begun.emit(4, PackedInt32Array([0]))
+	_bus.room_cleared.emit(&"r4", 4)
+	_boss_down_in(&"old_broom", 3)
+	check_equal(_progression.facts.value(RunFacts.BOSSES_UNHURT, &"old_broom"), 1, "a wizard's hit before its fight, a foe's hit in it, another room's fight: unhurt")
+	_bus.room_fight_begun.emit(5, PackedInt32Array([0]))
+	_bus.actor_hurt.emit(100, 2.0, Vector2.ZERO, 0, &"swing")
+	_boss_down_in(&"old_broom", 5)
+	check_equal(_progression.facts.value(RunFacts.BOSSES_DOWN, &"old_broom"), 2, "both downed")
+	check_equal(_progression.facts.value(RunFacts.BOSSES_UNHURT, &"old_broom"), 1, "the second's fight hurt a wizard: not unhurt")
+	_boss_down_in(&"old_broom", -1)
+	check_equal(_progression.facts.value(RunFacts.BOSSES_UNHURT, &"old_broom"), 1, "a boss of no room's fight: never unhurt")
+	var registry: RegistryScript = root.get_node("Registry") as RegistryScript
+	var deed: DeedRule = registry.get_resource(RegistryScript.META_FOLDER, &"old_broom_flawless") as DeedRule
+	var facts := RunFacts.new()
+	facts.begin(1, 0)
+	facts.fight_begun(2)
+	facts.seat_hurt()
+	facts.boss_down(&"old_broom", 2)
+	facts.finish(true)
+	check(deed != null and not facts.meets(deed), "hurt in its fight: Brittle Staff's deed not done")
+	facts = RunFacts.new()
+	facts.begin(1, 0)
+	facts.seat_hurt()
+	facts.fight_begun(2)
+	facts.boss_down(&"old_broom", 2)
+	facts.finish(false)
+	check(deed != null and facts.meets(deed), "unhurt in its fight, the run lost after: done")

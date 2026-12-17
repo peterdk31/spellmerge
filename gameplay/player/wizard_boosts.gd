@@ -1,13 +1,14 @@
 class_name WizardBoosts
 extends RefCounted
-## A seat's wizard's base stats raised by the meta (meta progression MP10, the tome;
+## A seat's wizard's base stats raised (or, by a pact, lowered: MP13) by the meta (meta progression MP10, the tome;
 ## docs/milestones/meta-progression.md, `WizardEffect`): the `wizard` section of the run's ruling
 ## (`WizardSection`, core/base), by stat, applied to the wizard's own body where each stat lives. Each
 ## stat is multiplied, never set, so what else changed it (a reward of more health) is kept: going from
 ## `from` basis points to `to` multiplies it by `times(to) / times(from)`.
 ##
-## - `most_health`: `Health.grow` by what the most grows, so its health grows by as much (a full
-##   wizard stays full).
+## - `most_health`: raised, `Health.grow` by what the most grows, so its health grows by as much (a
+##   full wizard stays full); lowered (a pact's, MP13), `Health.rescale` to the smaller most, its
+##   health keeping its share of it (a full wizard stays full, a hurt one as hurt).
 ## - `power`: `Stats.power`.
 ## - `move_speed`: `Mover.speed` (its walk).
 ## - `staff_regen`: `Caster.regen_scale` (every staff's pool, held now or later).
@@ -31,8 +32,12 @@ static func apply(body: Actor, from: Dictionary[StringName, int], to: Dictionary
 static func _scale(body: Actor, stat: StringName, by: float) -> void:
 	match stat:
 		WizardSection.MOST_HEALTH:
-			if body.health != null:
+			if body.health == null:
+				return
+			if by >= 1.0:
 				body.health.grow(body.health.max_health * by - body.health.max_health)
+			else:
+				body.health.rescale(body.health.max_health * by)
 		WizardSection.POWER:
 			if body.stats != null:
 				body.stats.power *= by

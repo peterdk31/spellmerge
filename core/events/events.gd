@@ -207,6 +207,18 @@ signal place_act_done(player: int, place: StringName, row: StringName, why: Stri
 ## change and again after a restore. For the view only, never changed by it. Heard by hud (the place
 ## menus make their rows' views from it, `PlaceRow.view`).
 signal hub_meta_told(meta: RunMeta)
+## Sender: progression (meta progression MP13, "Pacts"). The pacts on in the hub's meta now (`pacts`:
+## their ids, sorted; empty: none), told at a run's first step, after a change of them (a pact toggled
+## at the pact stone) and again after a restore. In the tick's steps. For the view only. Heard by hud
+## (the circle's line: "Pacts: Thin Veil, Lean Purse", over the hub's teleporter stone).
+signal pacts_changed(pacts: Array[StringName])
+## Sender: progression (meta progression MP13b, the owner's "Stay on"). The pact `pact_id` (a
+## `PactBase`) was turned on (`on`) or off at the pact stone (a seat's act, or its purchase, which turns
+## it on). In the tick's steps. Heard by the HUD's save keeper, which keeps the pacts on in the slot's
+## `[meta]` after the steps (never while a replay plays), so every later landing has them on; by player
+## and flow, which give the hub's wizards the pact's wizard shares (or take them back) at once, as a tome
+## rank's.
+signal pact_turned(pact_id: StringName, on: bool)
 ## Sender: flow (meta progression MP6). Seat `player`'s wizard stands within the place zone of a prop
 ## that keeps the hub place `place` (`PropBase.place`, within `place_reach` of its feet; `&""`: of
 ## none), `at` the top middle of its hurt box in world pixels (where the hint sits). Sent when it

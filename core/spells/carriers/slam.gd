@@ -30,6 +30,9 @@ var _sl_dir: PackedVector2Array = PackedVector2Array()
 var _sl_impact: PackedVector2Array = PackedVector2Array()
 var _sl_age: PackedFloat32Array = PackedFloat32Array()
 var _sl_wind: PackedFloat32Array = PackedFloat32Array()
+## Seconds its strike lasts: its `lifetime`, shorter when its staff casts again before its animation
+## is over (`StaffPoses.leave_rates`: its strike faster only when its animation's after keys cannot fit alone).
+var _sl_life: PackedFloat32Array = PackedFloat32Array()
 var _sl_chain: PackedInt32Array = PackedInt32Array()
 var _sl_prev: PackedInt64Array = PackedInt64Array()
 var _sl_hit: Array[HitProfile] = []
@@ -135,6 +138,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	# A staff's cast wound up before it left (docs/milestones/cast-timing.md): it strikes now. One no
 	# staff holds winds up here (below).
 	_sl_wind[at] = 0.0
+	_sl_life[at] = maxf(spell.lifetime, 0.001)
 	_sl_chain[at] = chain
 	_sl_prev[at] = prev
 	_sl_hit[at] = spell.echo_hit if echoed else null
@@ -146,8 +150,12 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		if mine and kit.aim_pivot(holder).is_finite():
 			_sl_origin[at] = kit.aim_pivot(holder)
 		# Only the actor's own body has a staff to slam with (a decoy's has none).
-		if mine and holder == actor and poses.started_at(actor) != kit.clock():
-			poses.start(actor, spell, tag, _sl_wind[at], maxf(spell.lifetime, 0.001), _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), true)
+		if mine and holder == actor:
+			# Every one of its body's cast strikes at its animation's pace (`StaffPoses.leave_rates`).
+			var rates: Vector2 = poses.leave_rates(actor, spell, _sl_life[at], true)
+			_sl_life[at] /= rates.x
+			if poses.started_at(actor) != kit.clock():
+				poses.start(actor, spell, tag, _sl_wind[at], _sl_life[at], _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), true, rates.y)
 	else:
 		# No staff winds it up (a point's or a shot's: a Penta copy, a payload): it does on its own, and
 		# its stand-in plays it (`add_stand_ins`; the owner, 2026-11-30).
@@ -177,7 +185,7 @@ func _slam_step(at: int, delta: float) -> void:
 			# Its strike is where it ends for the looks: its card's impact cue, as big as its ring.
 			kit.events.carrier_ended.emit(_sl_actor[at], spell.carrier_card_id, impact, _sl_dir[at], spell.radius, spell.tint, spell.look)
 	var into: float = _sl_age[at] - _sl_wind[at]
-	var life: float = maxf(spell.lifetime, 0.001)
+	var life: float = _sl_life[at]
 	var reach: float = spell.radius * clampf(into / (life * SpellLimits.SLAM_GROW), 0.0, 1.0)
 	_slam_guard(at, reach)
 	if _sl_on[at] == 0 or _sl_spell[at] != spell or _sl_tag[at] != tag:
@@ -270,6 +278,7 @@ func _grow_slams(size: int) -> void:
 	_sl_impact.resize(size)
 	_sl_age.resize(size)
 	_sl_wind.resize(size)
+	_sl_life.resize(size)
 	_sl_chain.resize(size)
 	_sl_prev.resize(size)
 	_sl_hit.resize(size)

@@ -10,7 +10,7 @@ extends RefCounted
 ## Not state: memos of what the state says (the pose worked out last, `_pose_out*`, and which
 ## animations are over, `_pose_ended`), cleared wherever the state they follow is written and after a
 ## restore (`rebuild_derived`).
-const DERIVED: Array[StringName] = [&"_pose_out", &"_pose_out_mood", &"_pose_out_actor", &"_pose_out_clock", &"_pose_ended", &"look_rows", &"_look_state", &"_looks_open", &"_one_look", &"looks_native", &"_pose_edits"]
+const DERIVED: Array[StringName] = [&"_pose_out", &"_pose_out_mood", &"_pose_out_actor", &"_pose_out_clock", &"_pose_ended", &"look_rows", &"_look_state", &"_looks_open", &"_one_look", &"looks_native", &"_pose_edits", &"_leaving_actor", &"_leaving_gap"]
 
 ## actor -> its body's last staff animation (`staff_pose`): when it began (INF for none), the
 ## carrier's wind-up and strike in seconds (its strike ends early when its last shot does: the tag
@@ -80,6 +80,17 @@ const FORM: int = 7
 
 ## The runtime this belongs to (`CarrierKit`): its clock and its actors' aims.
 var kit: CarrierKit = null
+
+## The cast leaving now (`leaving`, set only while its carriers launch; scratch, never across a
+## step): whose it is and the seconds after it before that staff may cast again (its
+## `CompiledCast.delay`; INF while none leaves).
+var _leaving_actor: int = -1
+var _leaving_gap: float = INF
+## The most times faster than their keys an animation's `after` keys play (`rates_for`): past it, its
+## strike is shortened too, where it follows the animation, else the rest is cut short (eased, as any
+## new cast does); and the most times faster a strike plays.
+const AFTER_MOST: float = 4.0
+const STRIKE_MOST: float = 8.0
 
 
 func _init(runtime_kit: CarrierKit) -> void:
@@ -161,10 +172,83 @@ static func strike_of(carrier: Carrier, lifetime: float) -> float:
 	return maxf(lifetime, 0.0) if carrier.holds_staff() else 0.0
 
 
+## The cast of `actor` leaving now is followed by `gap` seconds before its staff may cast again
+## (`SpellCasts`, round its carriers' launch; -1 and INF once they have): what `leave_rates` reads.
+## Returns what it was, to be put back (a cast made while another leaves).
+func leaving(actor: int, gap: float) -> Vector2:
+	var was: Vector2 = Vector2(float(_leaving_actor), _leaving_gap)
+	_leaving_actor = actor
+	_leaving_gap = gap
+	return was
+
+
+## The seconds after the cast leaving now before `actor`'s staff may cast again (`leaving`), INF
+## when no cast of its leaves now (a payload, a point's cast).
+func leaving_gap(actor: int) -> float:
+	return _leaving_gap if actor >= 0 and actor == _leaving_actor else INF
+
+
+## How many times faster than its keys `spell`'s animation plays on `actor`'s staff from its cast
+## leaving now (`rates_for` with `leaving_gap`): (1, 1) unless its staff may cast again before it is
+## over. `strike` is its strike in seconds at its card's pace, and `follows` whether that strike may
+## play faster too (a carrier whose hits follow its animation: a swing's sweep, a flail's whirl, which
+## then strikes for `strike` / x), else it is the carrier's own working time (a beam's).
+func leave_rates(actor: int, spell: CompiledSpell, strike: float, follows: bool) -> Vector2:
+	return rates_for(spell.staff_pose, strike, leaving_gap(actor), follows)
+
+
+## How many times faster than its keys an animation of `keys` plays once its cast has left, so all
+## of it (its strike, then its `after` keys) is played before its staff may cast again `gap` seconds
+## on (the owner, 2026-12-17: "the animations should play faster, so they still animate fully"): x
+## for its strike, y for its `after` keys, never below 1. Its wind-up is not in it (the cast's own,
+## already as fast as its cards make it). The `after` keys go faster first, up to AFTER_MOST; only
+## then a strike that `follows` (`leave_rates`) is shortened, up to STRIKE_MOST, so a strike that fits
+## keeps its card's pace (its hits too). Past both, the next cast cuts the rest short, eased.
+static func rates_for(keys: PackedFloat32Array, strike: float, gap: float, follows: bool) -> Vector2:
+	var after: float = after_of(keys)
+	var work: float = maxf(strike, 0.0)
+	if not is_finite(gap) or gap <= 0.0 or after + work <= gap:
+		return Vector2.ONE
+	if after > 0.0 and gap - work >= after / AFTER_MOST:
+		return Vector2(1.0, after / (gap - work))
+	if not follows or work <= 0.0:
+		return Vector2(1.0, AFTER_MOST if after > 0.0 else 1.0)
+	var room: float = gap - after / AFTER_MOST
+	var strike_rate: float = minf(work / room, STRIKE_MOST) if room > 0.0 else STRIKE_MOST
+	return Vector2(maxf(strike_rate, 1.0), AFTER_MOST if after > 0.0 else 1.0)
+
+
+## Seconds the `after` keys of `keys` take past the strike (the last one's `at`; 0 for none).
+static func after_of(keys: PackedFloat32Array) -> float:
+	var stride: int = CarrierCard.POSE_STRIDE
+	var after: int = CarrierCard.POSE_PHASES["after"]
+	var most: float = 0.0
+	for k in keys.size() / stride:
+		if roundi(keys[k * stride + CarrierCard.PK_PHASE]) == after:
+			most = maxf(most, keys[k * stride + CarrierCard.PK_AT])
+	return most
+
+
+## `keys` with their `after` keys `rate` times sooner (a copy; `keys` itself for a rate of 1 or
+## less). Its wind, strike and hold keys are fractions of, or rounds within, times given apart.
+static func faster(keys: PackedFloat32Array, rate: float) -> PackedFloat32Array:
+	if rate <= 1.0:
+		return keys
+	var out: PackedFloat32Array = keys.duplicate()
+	var stride: int = CarrierCard.POSE_STRIDE
+	var after: int = CarrierCard.POSE_PHASES["after"]
+	for k in out.size() / stride:
+		if roundi(out[k * stride + CarrierCard.PK_PHASE]) == after:
+			out[k * stride + CarrierCard.PK_AT] /= rate
+	return out
+
+
 ## Starts `actor`'s staff animation for `spell` (its `staff_pose`, cast with `tag`) now: `wind` and
 ## `strike` seconds of wind-up and strike, the aim `dir` locked now, turning `side` (1, or -1 for a
 ## backhand). It starts from where the last one has the staff now, so a new cast never jumps.
-func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: float, dir: Vector2, side: int, lock: bool = false) -> void:
+## `rate` (`leave_rates`' y) plays its `after` keys that many times faster (a strike that follows the
+## animation is passed already shortened), so it is over before its staff casts again.
+func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: float, dir: Vector2, side: int, lock: bool = false, rate: float = 1.0) -> void:
 	var at: int = actor * POSE_CHANNELS
 	var was: Vector2 = staff_pose_dir(actor)
 	if was.is_zero_approx():
@@ -189,7 +273,7 @@ func start(actor: int, spell: CompiledSpell, tag: int, wind: float, strike: floa
 	_pose_dir[actor] = dir
 	_pose_lock[actor] = 1 if lock else 0
 	_pose_side[actor] = side
-	_pose_keys[actor] = spell.staff_pose
+	_pose_keys[actor] = faster(spell.staff_pose, rate)
 	_pose_tint[actor] = spell.tint
 	_pose_spell[actor] = spell
 	_pose_edits += 1

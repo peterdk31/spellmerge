@@ -15,6 +15,11 @@ extends Control
 ## The same prompt says what A does where it does something lying nowhere in the world (`set_note`, by
 ## the panels' `take_owner`: "Open reward" for an offer rolled while away, "Play online" at the online
 ## altar), with no bar, while no invitation is offered to the seat (the invitation's A comes first).
+## A note stands over the seat's own wizard (the owner, 2026-12-17: "Over the wizard"), following it,
+## where Feel says it is drawn (`SeatSpots`, core/display: just over its head and staff, the camera's
+## shake left out), kept inside the seat's view (the screen, or its cell while the screen is split;
+## `EDGE` to spare); where the wizard was last drawn while it is not, and under the seat's corner panel
+## while no wizard has been drawn since it showed (no Feel).
 ## Smooth (docs/STYLE.md): each fades in and out over FADE_SECONDS, never pops, on real time; the bar
 ## shrinks by whole pixels.
 ## Display only: it reads no input, sends nothing and never touches the simulation. Each seat's prompt
@@ -22,7 +27,7 @@ extends Control
 ##
 ##     prompts.bind(events, input)
 ##     prompts.set_note(seat, verb, words)                    # each frame, by the panels
-##     prompts.step(delta, menus, views, layer, corners, paused)    # every frame
+##     prompts.step(delta, menus, views, layer, corners, paused, spots)    # every frame
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
@@ -42,6 +47,10 @@ const OVER: float = 28.0
 ## The draining bar: its height and gap under the prompt, in pixels.
 const BAR: float = 2.0
 const BAR_GAP: float = 2.0
+## A note over a wizard: how far its lower edge stands over the wizard's spot, and how far inside its
+## view's edge it is kept, in this layer's pixels.
+const NOTE_GAP: float = 2.0
+const EDGE: float = 4.0
 
 var _input: InputManagerScript = null
 ## By seat: its prompt, null until first wanted.
@@ -61,6 +70,10 @@ var _note_verb: PackedStringArray = PackedStringArray(["", "", "", ""])
 var _note_words: PackedStringArray = PackedStringArray(["", "", "", ""])
 var _showing: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 var _shown_note: PackedStringArray = PackedStringArray(["", "", "", ""])
+## By seat: where its wizard was last drawn while its note shows (`SeatSpots`, screen pixels), valid
+## while its bit is in `_spot_known` (forgotten as the prompt goes).
+var _spot: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _spot_known: int = 0
 ## By view (or one for the whole screen): how many prompts are stacked there this frame (scratch).
 var _stacked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 ## A prompt's bar was drawn at the last redraw: the next frame with none shown draws once more, to clear it.
@@ -122,10 +135,11 @@ func showing(player: int) -> int:
 
 
 ## A frame: `menus` holds, by seat, whether a menu covers it. While the screen is split (`views`) each
-## seat's prompt stands over its own view's anchor (`layer`: the screen's pixels into this layer's),
+## seat's invitation stands over its own view's anchor (`layer`: the screen's pixels into this layer's),
 ## else at `corners[seat]` (this layer's pixels: under the seat's corner panel; the screen's middle
-## with none). Real time for the fades and the bar; `paused`: the game is paused, so the bar holds.
-func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY, corners: PackedVector2Array = PackedVector2Array(), paused: bool = false) -> void:
+## with none); a note over the seat's wizard (`spots`: where Feel draws them; null: none drawn).
+## Real time for the fades and the bar; `paused`: the game is paused, so the bar holds.
+func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY, corners: PackedVector2Array = PackedVector2Array(), paused: bool = false, spots: SeatSpots = null) -> void:
 	var split: bool = views != null and views.is_split()
 	_stacked.fill(0)
 	var shown: bool = false
@@ -158,8 +172,17 @@ func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Tr
 		if not hint.visible:
 			if _shown[player] <= 0.0:
 				_showing[player] = -1
+				_spot_known &= ~(1 << player)
 			continue
 		shown = true
+		# Its row's cross-fade and its card's unrolling run on its own step (a new note's words too).
+		hint.step(delta)
+		if spots != null and spots.has(player):
+			_spot[player] = spots.at[player]
+			_spot_known |= 1 << player
+		if _showing[player] == NOTE and _spot_known & (1 << player) != 0:
+			_place_over_wizard(hint, player, views if split else null, layer)
+			continue
 		var place: Vector2 = corners[player] if player < corners.size() else layer * (get_viewport_rect().size * 0.5) - Vector2(0.0, OVER)
 		var stack: int = 0
 		var cell: int = _stacked.size() - 1
@@ -177,6 +200,28 @@ func step(delta: float, menus: Array[bool], views: ScreenViews = null, layer: Tr
 	if shown or _drew or every_frame:
 		queue_redraw()
 	_drew = shown
+
+
+## Seat `player`'s note `hint` with its lower middle NOTE_GAP over its wizard's spot (`_spot`), kept
+## EDGE inside the seat's view: the screen's rect, and its cell while the screen is split (`views`; the
+## hint's middle drawn back toward the view's anchor, as Feel's markers are). Whole pixels.
+func _place_over_wizard(hint: ItemHintScript, player: int, views: ScreenViews, layer: Transform2D) -> void:
+	# The hint's half size and the margins in screen pixels (`layer` takes the screen's into this layer's).
+	var scale: float = layer.x.x if layer.x.x > 0.0 else 1.0
+	var half: Vector2 = hint.size * 0.5 / scale
+	var edge: float = EDGE / scale
+	var middle: Vector2 = _spot[player] - Vector2(0.0, half.y + NOTE_GAP / scale)
+	var screen: Vector2 = get_viewport_rect().size
+	var low: Vector2 = half + Vector2(edge, edge)
+	var high: Vector2 = screen - low
+	middle = Vector2(clampf(middle.x, low.x, maxf(low.x, high.x)), clampf(middle.y, low.y, maxf(low.y, high.y)))
+	if views != null:
+		var view: int = views.view_of_seat(player)
+		if view >= 0:
+			var from: Vector2 = views.anchor[view]
+			middle = from + (middle - from) * views.reach_inside(view, from, middle - from, half.length() + edge)
+	# `place_over` stands a hint ItemHint.LIFT over its point: its lower middle is put on the spot's.
+	hint.place_over(layer * (middle + Vector2(0.0, half.y)) + Vector2(0.0, ItemHintScript.LIFT))
 
 
 ## How much of seat `player`'s bar is left, 0 to 1 (for tests).

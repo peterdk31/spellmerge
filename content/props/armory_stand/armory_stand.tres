@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="2_scene"]
@@ -7,13 +7,20 @@
 [ext_resource type="Script" path="res://core/base/prop_layer.gd" id="5_layer"]
 [ext_resource type="Texture2D" path="res://content/props/armory_stand/idle@2x.svg" id="6_stand"]
 
+[ext_resource type="Texture2D" path="res://content/props/armory_stand/runes@2x.svg" id="7_runes"]
 [sub_resource type="Resource" id="stand"]
 script = ExtResource("5_layer")
 texture = ExtResource("6_stand")
 
+[sub_resource type="Resource" id="runes"]
+script = ExtResource("5_layer")
+texture = ExtResource("7_runes")
+pulse = 0.8
+motion_seconds = 3.0
+
 [sub_resource type="Resource" id="look"]
 script = ExtResource("4_look")
-layers = Array[ExtResource("5_layer")]([SubResource("stand")])
+layers = Array[ExtResource("5_layer")]([SubResource("stand"), SubResource("runes")])
 
 [resource]
 script = ExtResource("1_base")

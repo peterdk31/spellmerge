@@ -8,8 +8,9 @@ render_mode blend_premul_alpha;
 // and under its face, moved and stretched as the staff is: a hammer's head grows out of the
 // staff's head, a block of stone across the staff over its tip, outlined, its striking face light,
 // its back in shadow, a dark socket where the staff goes through and its two ends bound in its
-// infusions' colours (`hammer_infusions`; the player's with none), with that light round it. As `hammer` rises from 0 to 1 its pixels come in from
-// the middle out, white-hot at first; as it falls they go back. `hammer_size` scales it (1 a plain
+// infusions' colours (`hammer_infusions`; the player's with none), with that light round it. As `hammer` rises from 0 to 1 the staff under it
+// reshapes into it and its pixels take over (staff_morph.gdshaderinc, `staff_morph_weapon`); as it
+// falls they hand back. `hammer_size` scales it (1 a plain
 // slam's; as many times as its cards grew the spell, a bigger card's 1.6). As it lands its head
 // smushes (`hammer_squash`, 0 to 0.5: the staff's squash), as a hammer's head does when its end
 // strikes: it shortens along its length and bulges thicker along the staff, its lowest corner (on
@@ -39,6 +40,7 @@ uniform float hammer_glow = 0.0;
 uniform float glow_strength = 1.0;
 
 #include "res://core/projectiles/staff_hammer.gdshaderinc"
+#include "res://core/projectiles/staff_morph.gdshaderinc"
 
 // The pixel, from the grip.
 varying vec2 local;
@@ -53,5 +55,5 @@ void vertex() {
 
 void fragment() {
 	// Premultiplied: faded as a whole.
-	COLOR = staff_hammer_colour(local, hammer, hammer_size, hammer_squash, hammer_dir, hammer_down, hammer_reach, glow_color.rgb, hammer_glow, glow_strength, hammer_infusions[0], hammer_infusions[1], hammer_infusions[2], hammer_infusions[3], hammer_infusion_count) * fade;
+	COLOR = staff_morph_weapon(staff_hammer_colour(local, hammer_size, hammer_squash, hammer_dir, hammer_down, hammer_reach, glow_color.rgb, hammer_glow, glow_strength, hammer_infusions[0], hammer_infusions[1], hammer_infusions[2], hammer_infusions[3], hammer_infusion_count), local, hammer) * fade;
 }

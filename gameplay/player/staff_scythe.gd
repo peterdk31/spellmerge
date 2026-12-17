@@ -1,8 +1,9 @@
 class_name StaffScythe
 extends StaffForm
-## The blade a scythe's staff grows (its `form` pose channel, `staff_form` "scythe"): a node drawn
-## over a staff's sprite by its own shader (`SHADER`), a square EXTENT pixels each way round the grip
-## at size 1, grown with the blade so it is never cut off. A crescent blade grows out of the staff's
+## The scythe a scythe's staff turns into (its `form` pose channel, `staff_form` "scythe"): the staff
+## reshapes into it (`StaffMorph`: a snath from the grip, its head swelling into the blade's span,
+## `outline`), and its blade is drawn by this node's own shader (`SHADER`), a square EXTENT pixels each way round the grip
+## at size 1, grown with the blade so it is never cut off. A crescent blade stands on the staff's
 ## head across it, its two horns swept back toward the grip (a scythe's spin turns either way by
 ## turns, `CarrierSwing.pose_side`, so the blade cuts both ways and always leads with an edge), on a
 ## collar bound in its infusions' colours (the player's with none). Its shape (`BLADE_*`) is here,
@@ -27,9 +28,6 @@ const BLADE_FRONT: float = BLADE_OUT_RADIUS - BLADE_OUT_BACK
 ## The collar's length back from the tip and half-width.
 const COLLAR_LONG: float = 2.5
 const COLLAR_HALF_WIDE: float = 1.5
-## How fast it forms with its channel: whole at 0.8 of the way (handed to its shader, `grow_rate`), so
-## the blade is all there for the last of the wind-up.
-const GROW_RATE: float = 1.25
 ## The most infusions its collar shows (its shader's `scythe_infusions[2]`).
 const INFUSIONS_MOST: int = 2
 
@@ -56,7 +54,6 @@ static func shape(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"in_radius", BLADE_IN_RADIUS)
 	material.set_shader_parameter(&"scythe_collar_long", COLLAR_LONG)
 	material.set_shader_parameter(&"scythe_collar_half_wide", COLLAR_HALF_WIDE)
-	material.set_shader_parameter(&"grow_rate", GROW_RATE)
 
 
 ## The square its shader draws in, round the grip: EXTENT each way times its size.
@@ -97,9 +94,32 @@ func fade(amount: float) -> void:
 
 ## The drawn point that strikes from the grip, for the drawn tip `tip` (from the grip, as stretched)
 ## and the blade `made` (x how far the staff is one, y its size): the middle of the blade's front
-## edge, as far past the tip as the blade has grown.
+## edge, as far past the tip as the staff has reshaped into it (`StaffMorph.shaped`).
 static func contact(tip: Vector2, made: Vector2) -> Vector2:
 	if made.x <= 0.0:
 		return tip
 	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
-	return tip + dir * BLADE_FRONT * made.y * clampf(made.x * GROW_RATE, 0.0, 1.0)
+	return tip + dir * BLADE_FRONT * made.y * StaffMorph.shaped(made.x)
+
+
+## The outline its staff reshapes into at size `size` (`StaffForms.outline`): the snath from the grip,
+## the collar, then the blade's span, from its horns (across the staff just behind the tip) round its
+## outer curve to its front edge.
+static func outline(size: float, into: PackedVector4Array) -> void:
+	StaffMorph.room(into)
+	into[0] = StaffMorph.from_grip(StaffForms.HAFT_BUTT, StaffForms.HAFT_HALF)
+	into[1] = StaffMorph.past_tip(-COLLAR_LONG * size, StaffForms.HAFT_HALF)
+	into[2] = StaffMorph.past_tip(-COLLAR_LONG * size, COLLAR_HALF_WIDE * size)
+	# Where its two circles meet: its horns' points.
+	var horns: float = -0.5 * (BLADE_IN_BACK - BLADE_OUT_BACK)
+	into[3] = StaffMorph.past_tip((horns - 0.25) * size, COLLAR_HALF_WIDE * size)
+	for i in 3:
+		var along: float = lerpf(horns, BLADE_FRONT - 1.0, float(i) / 2.0)
+		var from_middle: float = along + BLADE_OUT_BACK
+		into[4 + i] = StaffMorph.past_tip(along * size, sqrt(maxf(BLADE_OUT_RADIUS * BLADE_OUT_RADIUS - from_middle * from_middle, 0.0)) * size)
+	into[7] = StaffMorph.past_tip(BLADE_FRONT * size, 0.0)
+
+
+## Its haft at size `size` (`StaffForms.haft`): from the butt to its collar.
+static func haft(size: float) -> Vector4:
+	return Vector4(StaffForms.HAFT_BUTT, -COLLAR_LONG * size, StaffForms.HAFT_HALF, 0.0)

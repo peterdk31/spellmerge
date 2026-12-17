@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The forms a staff can take (`CarrierCard.STAFF_FORMS`, gameplay/player/staff_forms.gd): every
-## name has a node that draws it and a point that strikes, one is shown at a time, and a spear's
-## point is past the tip as far as its blade has grown.
+## name has a node that draws it, a point that strikes and an outline its staff reshapes into, one is
+## shown at a time with the staff's own sprite hidden under it (the whole staff morphs), and a spear's
+## point is past the tip as far as the staff has reshaped.
 
 
 func test_every_form_has_a_node_and_a_point_that_strikes() -> void:
@@ -63,4 +64,68 @@ func test_a_bazookas_muzzle_grows_out_of_the_tip() -> void:
 	check(half.x > tip.x and whole.x > half.x, "further out as it grows: %s, %s" % [half, whole])
 	check(is_equal_approx(whole.x - tip.x, StaffBazooka.MUZZLE_LONG), "its muzzle's mouth past the tip")
 	check(is_equal_approx(StaffBazooka.contact(tip, Vector2(1.0, 1.5)).x - tip.x, StaffBazooka.MUZZLE_LONG * 1.5), "longer as its cards grew it")
-	check(StaffBazooka.TUBE_HALF_WIDE * 2.0 > 4.0 and StaffBazooka.TUBE_BACK > StaffBazooka.MUZZLE_LONG, "a fat tube, most of it back along the staff")
+	check(StaffBazooka.TUBE_HALF_WIDE * 2.0 > 4.0 and StaffBazooka.TUBE_BUTT > 0.0, "a fat tube, the whole staff from behind the grip")
+
+
+func test_every_form_has_an_outline_its_staff_reshapes_into() -> void:
+	var into := PackedVector4Array()
+	var reach: float = 16.0
+	for form: StringName in CarrierCard.STAFF_FORMS:
+		for size: float in [1.0, 1.6]:
+			check(StaffForms.outline(form, size, into), "%s has an outline (StaffForms.outline and its form's `outline`)" % form)
+			check_equal(into.size(), StaffMorph.STATIONS, "%s: all its stations written" % form)
+			var last: float = -INF
+			var widest: float = 0.0
+			for station: Vector4 in into:
+				var along: float = StaffMorph.along(station, reach)
+				check(along >= last, "%s: its stations go from the grip out (%f after %f)" % [form, along, last])
+				check(station.z >= 0.0, "%s: no station less than none wide" % form)
+				last = along
+				widest = maxf(widest, station.z)
+			check(StaffMorph.along(into[0], reach) < 0.0, "%s: a whole weapon, from behind the grip" % form)
+			check(last >= reach, "%s: out to its tip at least" % form)
+			check(widest > 0.0, "%s: wide enough to be seen" % form)
+			var haft: Vector4 = StaffForms.haft(form, size)
+			check(haft.z >= 0.0 and (haft.z == 0.0 or haft.x < 0.0), "%s: a haft from behind the grip, or none" % form)
+	check(not StaffForms.outline(&"", 1.0, into), "no form, no outline")
+	check_equal(StaffForms.haft(&"", 1.0), Vector4.ZERO, "and no haft")
+
+
+func test_the_morph_reshapes_then_hands_over() -> void:
+	check_equal(StaffMorph.shaped(0.0), 0.0, "a staff at none")
+	check(StaffMorph.shaped(0.25) > 0.0 and StaffMorph.shaped(0.25) < 1.0, "reshaping part way")
+	check_equal(StaffMorph.shaped(StaffMorph.SHAPED_BY), 1.0, "reshaped by SHAPED_BY")
+	check_equal(StaffMorph.handed(StaffMorph.HAND_FROM), 0.0, "the weapon takes over from there")
+	check(StaffMorph.HAND_FROM >= StaffMorph.SHAPED_BY, "each stage ends where the next begins: no hand-over before the reshape is done")
+	check_equal(StaffMorph.handed(StaffMorph.HAND_TO), 1.0, "the weapon alone by HAND_TO")
+	check(StaffMorph.HAND_TO < 1.0, "a whole form is the weapon alone")
+	var tip := Vector2(16.0, 0.0)
+	for form: StringName in CarrierCard.STAFF_FORMS:
+		if form == &"whip":
+			continue
+		check(StaffForms.contact(form, tip, Vector2(StaffMorph.SHAPED_BY, 1.0)).is_equal_approx(StaffForms.contact(form, tip, Vector2(1.0, 1.0))), "%s: strikes with its whole point once reshaped" % form)
+
+
+func test_the_staffs_sprite_is_hidden_while_it_morphs() -> void:
+	var forms := StaffForms.new()
+	var sprite := Sprite2D.new()
+	sprite.texture = load("res://content/wizard/staffs/curl/head@2x.png") as Texture2D
+	sprite.hframes = StaffLook.DIRECTIONS
+	sprite.vframes = StaffLook.RAMPS
+	sprite.modulate = Color(1.0, 1.0, 1.0, 0.55)
+	root.add_child(forms)
+	root.add_child(sprite)
+	for form: StringName in CarrierCard.STAFF_FORMS:
+		forms.show_form(form, sprite, Vector2(16.0, 0.0), 0.3, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+		check(forms.hidden_sprite() == sprite and sprite.self_modulate.a == 0.0, "%s: the forms draw the staff, its sprite hidden" % form)
+		check(is_equal_approx(sprite.modulate.a, 0.55), "%s: its look's own fade kept (handed to the morph)" % form)
+		forms.show_form(form, sprite, Vector2(16.0, 0.0), 0.0, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+		check(forms.hidden_sprite() == null and sprite.self_modulate.a == 1.0, "%s: back to its sprite at none" % form)
+	forms.show_form(&"hammer", sprite, Vector2(16.0, 0.0), 1.0, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+	forms.hide_form()
+	check_equal(sprite.self_modulate.a, 1.0, "and when the form is hidden")
+	forms.show_form(&"spear", sprite, Vector2(16.0, 0.0), 1.0, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+	forms.fade(0.0)
+	check_equal(sprite.self_modulate.a, 1.0, "and when it fades to none")
+	forms.free()
+	sprite.free()

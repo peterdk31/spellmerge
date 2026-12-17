@@ -61,6 +61,9 @@ extends Carrier
 ##   freeze together, its end cue the burst.
 ## - **H7, at most `SpellLimits.WELLS_MOST` wells.** A hole cast past them collapses the oldest open
 ##   one early (its shot's life runs out at the next step, its well closed now).
+##   The holes a trigger fires are paced so (the owner, 2026-12-17: "Spread over ticks"): each counts
+##   as its budget's fire pacing over WELLS_MOST shots (`fire_weight`), so a cascade
+##   (an on-hit Penta of holes in a crowd) opens about WELLS_MOST a step, the rest a step or two later.
 ## - **H8, it swallows breakable props, and keeps a tally** (the owner, 2026-12-03: "it should
 ##   "swallow" props on it's way"). Every step it lives but its freeze it sends `Events.well_engulfed`:
 ##   every breakable prop (`PropBase.swallowable`: not invincible, no role) standing hittable with its
@@ -219,6 +222,15 @@ func traits() -> int:
 ## SPEED: how fast it drifts. Not REACH (it opens at its origin), not PIERCE (its hits never spend it).
 func numbers() -> int:
 	return CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+
+
+## A hole fired by a trigger counts as the pacing's budget `per_step` over SpellLimits.WELLS_MOST shots
+## (H7; the owner, 2026-12-17: "Spread over ticks"), so one budget's triggers open about WELLS_MOST
+## holes a step at any tick rate or budget: past the wells each one bursts the oldest at once, and a
+## burst strikes every body in its reach, so an on-hit Penta of holes in a crowd opened dozens in one
+## step and as many burst in the next. Paced, nothing is dropped: the rest wait a step or two.
+func fire_weight(per_step: int) -> int:
+	return maxi(per_step / SpellLimits.WELLS_MOST, 1)
 
 
 func payload_outward() -> bool:

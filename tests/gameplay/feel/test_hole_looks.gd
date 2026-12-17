@@ -661,3 +661,25 @@ func _check_twinkles(arms: HoleArmsScript, track: int) -> void:
 			check_equal(arms._twinkle[i], twinkle, "mote %d twinkles its own way" % m)
 			twinkled += 1
 	check(twinkled > 0, "motes were on to twinkle")
+
+
+## The arms' shared budget (the owner, 2026-12-17: "Shared budget"; one hole looks the same): up to
+## SHARED_HOLES holes each throw all their motes, more share SHARED_MOST between them evenly.
+func test_many_holes_share_their_arms_motes() -> void:
+	var many: int = HoleArmsScript.MOTES
+	for holes in range(1, HoleArmsScript.SHARED_HOLES + 1):
+		check_equal(HoleArmsScript.share_of(many, holes), many, "%d holes: each its own" % holes)
+	for holes in range(HoleArmsScript.SHARED_HOLES + 1, 33):
+		var each: int = HoleArmsScript.share_of(many, holes)
+		check(each < many and each > 0, "%d holes: each fewer (%d)" % [holes, each])
+		check(each * holes <= HoleArmsScript.SHARED_MOST, "%d holes: %d together, within the budget" % [holes, each * holes])
+	check_equal(HoleArmsScript.share_of(many / 2, 16), many / 4, "the Effects row's share, shared out too")
+
+
+## Sixteen holes drawn at once throw no more motes together than the shared budget.
+func test_a_storm_of_holes_draws_its_budget_of_arm_motes() -> void:
+	for n in 16:
+		_place(HOLE, Vector2(40.0 + 36.0 * n, 180.0 + 30.0 * float(n % 3)))
+	_run(90)
+	check(holes.motes_placed > 0, "arms drawn")
+	check(holes.motes_placed <= HoleArmsScript.SHARED_MOST, "within the shared budget: %d" % holes.motes_placed)

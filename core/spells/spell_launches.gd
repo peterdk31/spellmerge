@@ -679,11 +679,12 @@ func _grow_records(size: int) -> void:
 
 
 ## The shots one firing of `group` makes, at least 1 for each carrier (a beam, a move, an area),
-## times the copies its cards cast of it (`copies_of`: mirror, nova, penta).
+## times the copies its cards cast of it (`copies_of`: mirror, nova, penta), each weighed as its carrier
+## says against the pacing's budget (`Carrier.fire_weight`: a black hole counts as a WELLS_MOST-th of it).
 func _shots_of(group: CompiledGroup) -> int:
 	var shots: int = 0
 	for spell in group.spells:
-		shots += maxi(spell.shots, 1) * rt.copies_of(spell)
+		shots += maxi(spell.shots, 1) * rt.copies_of(spell) * _carrier_of(spell).fire_weight(rt.fire_shots_per_step)
 	return maxi(shots, 1)
 
 

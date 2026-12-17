@@ -405,7 +405,7 @@ static func reach(carrier_card: CarrierCard) -> float:
 		# On it: where the shot that fires it hits (its stand-in has that shot's numbers).
 		return minf(carrier_card.speed * carrier_card.lifetime * 0.5, 90.0)
 	match carrier_card.carrier:
-		&"atom", &"swap":
+		&"atom", &"swap", &"shard":
 			return minf(carrier_card.speed * carrier_card.lifetime * 0.5, 90.0)
 		&"pulse":
 			# On you: inside the ring it grows round the wizard (as far as `speed` x `lifetime`).

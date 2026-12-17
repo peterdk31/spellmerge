@@ -26,9 +26,9 @@ extends Carrier
 ##   the other way, as a bouncing shot turns at a wall.
 ## - **Return** (`CarrierTraits.ARC`) throws it home once it has landed for the last time (after its
 ##   bounces): an arc from where it came down to where its caster is then (a point that cast it: where
-##   it was thrown from), landing and bursting there. Its burst (and a blast with it) hurts its caster as any of
-##   their own spells does, as a returning bolt does (the owner, 2026-11-06 and 2026-12-17: "I thought
-##   that all returned shots hurt me?"). That landing is its end.
+##   it was thrown from), landing and bursting there. That burst (and a blast with it) hurts its
+##   caster as any of their own spells does, as a returning bolt does (the owner, 2026-12-17: "I
+##   thought that all returned shots hurt me?"). That landing is its end.
 ## - **Hold** casts it again each time it lands (`CarrierTraits.REPEATING`), as a held Pulse rings
 ##   out again: a held lob keeps throwing.
 ## - Its triggers that fire while it flies (Timer, On Hurt, On Recast, On Near) fire from its
@@ -51,7 +51,8 @@ const HOP_SHARE: float = 0.6
 ## steps it takes (past them it lands where it was thrown from).
 const SHORT_STEP: float = 4.0
 const SHORT_STEPS: int = 64
-## How a lob's Return stands: it has none, it goes home after its last landing, it is on its way home.
+## How a lob's Return stands: it has none, it goes home after its last landing, it has been thrown
+## home (so its next landing is its end).
 const BACK_NONE: int = 0
 const BACK_DUE: int = 1
 const BACK_HOMING: int = 2

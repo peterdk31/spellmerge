@@ -58,6 +58,7 @@ var _glow_set: float = NAN
 ## a ring; INF for none) and the tip it was cut along: the body's material is kept while it is cut.
 var _cut_share: float = INF
 var _cut_tip: Vector2 = Vector2.ZERO
+var _cut_texture: Texture2D = null
 ## Where the staff animation as `pose_dir` last read it starts in its poses' table
 ## (`StaffPoses.look_row`: `look_rows`, in `StaffPoses.Look`'s order). Read only after this step's
 ## `pose_dir()` was not zero: `dir` handed to the getters below is always that.
@@ -258,9 +259,11 @@ func cut_staff(sprite: Sprite2D, tip: Vector2, share: float) -> void:
 	if sprite.material != null and sprite.material != _glow_material:
 		return
 	_make_glow_material()
-	if share != _cut_share or tip != _cut_tip:
+	# Its sheet too: another staff shown (a different sheet) is cut by its own frames.
+	if share != _cut_share or tip != _cut_tip or sprite.texture != _cut_texture:
 		_cut_share = share
 		_cut_tip = tip
+		_cut_texture = sprite.texture
 		StaffForms.cut_sprite(_glow_material, sprite, tip, share)
 	if sprite.material != _glow_material:
 		sprite.material = _glow_material

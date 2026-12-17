@@ -225,6 +225,8 @@ func _take(id: int, actor: int, holder: int, actor_table: ActorsScript, echo: bo
 	_ramps[at] = ramp
 	_formed[at] = 0.0
 	_forms[at].hide_form()
+	# A copy last used for a staff whose head a form cut (a chakram's) is drawn whole again.
+	StaffForms.cut_sprite(copy.sprite.material as ShaderMaterial, copy.sprite, Vector2.ZERO, INF)
 	# A body's hand and its staff's reach; its sprite at rest is on its hand (a staff's grip) or
 	# where it was copied (a creature's).
 	_hands[at] = (body as Actor).hand_offset if body is Actor else Vector2.ZERO

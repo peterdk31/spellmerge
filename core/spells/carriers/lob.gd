@@ -22,7 +22,12 @@ extends Carrier
 ##   that target's middle; nothing in reach, it lands where it was aimed.
 ## - **Bounce** (`CarrierTraits.ARC`) hops it on where it lands, once a bounce, along the way it
 ##   flew, HOP_SHARE of its last throw each time (a homing one onto a target in reach of the spot);
-##   each landing bursts.
+##   each landing bursts. A spot that is no floor (a wall, past the room) turns it back: it hops
+##   the other way, as a bouncing shot turns at a wall.
+## - **Return** (`CarrierTraits.ARC`) throws it home once it has landed for the last time (after its
+##   bounces): an arc from where it came down to where its caster is then (a point that cast it: where
+##   it was thrown from), landing and bursting there, its caster spared (a returning shot is caught,
+##   never a hit on its caster). That landing is its end.
 ## - **Hold** casts it again each time it lands (`CarrierTraits.REPEATING`), as a held Pulse rings
 ##   out again: a held lob keeps throwing.
 ## - Its triggers that fire while it flies (Timer, On Hurt, On Recast, On Near) fire from its
@@ -30,7 +35,7 @@ extends Carrier
 ##   `blast` and `on expire` go off there after its burst, cast by the spot; with no blast its
 ##   elements touch the floor round it, as wide as it bursts.
 ## - Not a `CarrierTraits.PROJECTILE`: it never meets a wall, so ghost, `on wall` and the cards that
-##   change a path on the ground (return, linger, spiral, sticky, plow) do nothing on it; not a
+##   change a path on the ground (linger, spiral, sticky, plow) do nothing on it; not a
 ##   `CarrierTraits.GUARD` (nothing in the air meets a shot); not an `CarrierTraits.OBJECT` (nothing
 ##   rides on a thing in the air).
 ##
@@ -45,11 +50,16 @@ const HOP_SHARE: float = 0.6
 ## steps it takes (past them it lands where it was thrown from).
 const SHORT_STEP: float = 4.0
 const SHORT_STEPS: int = 64
+## How a lob's Return stands: it has none, it goes home after its last landing, it is on its way home.
+const BACK_NONE: int = 0
+const BACK_DUE: int = 1
+const BACK_HOMING: int = 2
 
 ## The lobs in the air: ROWS_START rows at first, more when every one is on. Each keeps its spell
 ## and tag, the actor whose card it is, who casts it (`Spells._caster`, and its seq: what its
 ## strikes are cast by), where it was thrown from and where it lands, its way, its age and its whole
-## time in the air, what it hits with, and the hops its bounces have left.
+## time in the air, what it hits with, the hops its bounces have left, where it was first thrown
+## from (a point caster's home) and how its Return stands (`BACK_*`).
 var _lb_on: PackedByteArray = PackedByteArray()
 var _lb_born: PackedInt64Array = PackedInt64Array()
 var _lb_next_born: int = 0
@@ -65,6 +75,8 @@ var _lb_age: PackedFloat32Array = PackedFloat32Array()
 var _lb_time: PackedFloat32Array = PackedFloat32Array()
 var _lb_hit: Array[HitProfile] = []
 var _lb_hops: PackedInt32Array = PackedInt32Array()
+var _lb_home: PackedVector2Array = PackedVector2Array()
+var _lb_back: PackedByteArray = PackedByteArray()
 
 
 func id() -> StringName:
@@ -160,11 +172,13 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	_lb_caster_seq[at] = kit.caster_seq()
 	_lb_hit[at] = spell.echo_hit if kit.is_echo(spell) else null
 	_lb_hops[at] = kit.bounces(spell)
+	_lb_home[at] = origin
+	_lb_back[at] = BACK_DUE if spell.behaviour(ModifierBase.Behaviour.RETURN) > 0.0 else BACK_NONE
 	var way: Vector2 = heading.normalized()
 	var aimed: Vector2 = origin + way * reach_of(spell)
 	if is_finite(kit.floor_now()):
 		aimed = kit.on_floor(spell, aimed)
-	_throw(at, origin, way, aimed)
+	_throw(at, origin, way, aimed, true)
 	kit.shot_started(tag)
 	if kit.events != null:
 		kit.set_cue_tag(tag)
@@ -174,13 +188,14 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	return 1
 
 
-## Throws lob `at` from `from` onto `to` (a homing one onto a target in its reach instead), landing
-## short of what is no floor, and starts its time in the air; `way` is its way when `to` is `from`.
-func _throw(at: int, from: Vector2, way: Vector2, to: Vector2) -> void:
+## Throws lob `at` from `from` onto `to` (with `seeks`, a homing one onto a target in its reach
+## instead), landing short of what is no floor, and starts its time in the air; `way` is its way
+## when `to` is `from`.
+func _throw(at: int, from: Vector2, way: Vector2, to: Vector2, seeks: bool) -> void:
 	var spell: CompiledSpell = _lb_spell[at]
 	if not to.is_equal_approx(from):
 		way = from.direction_to(to)
-	if spell.homing_range > 0.0:
+	if seeks and spell.homing_range > 0.0:
 		var goal: Vector2 = kit.pick_target(_lb_actor[at], from, spell.homing_range)
 		if goal.is_finite() and not goal.is_equal_approx(from):
 			way = from.direction_to(goal)
@@ -221,7 +236,8 @@ func _lob_step(at: int, delta: float) -> void:
 		_land(at)
 
 
-## Lob `at` lands: it bursts there; with a hop left it is thrown on from there, else it is over.
+## Lob `at` lands: it bursts there (on its way home, sparing its caster); with a hop left it is
+## thrown on from there, then, with a Return, home to its caster; else it is over.
 func _land(at: int) -> void:
 	var spell: CompiledSpell = _lb_spell[at]
 	var tag: int = _lb_tag[at]
@@ -233,20 +249,43 @@ func _land(at: int) -> void:
 		kit.set_cue_tag(tag)
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, spot, way, spell.radius, spell.tint, spell.look)
 		kit.set_cue_tag(0)
-	kit.strike_round(spell, tag, actor, spot, way, spell.radius, _lb_hit[at])
+	var spare: Node = kit.body_node(kit.caster_body(actor)) if _lb_back[at] == BACK_HOMING else null
+	kit.strike_round(spell, tag, actor, spot, way, spell.radius, _lb_hit[at], spare)
 	# What its burst set off may have ended it (a revoked build) or taken its row.
 	if _lb_on[at] == 0 or _lb_born[at] != born:
 		return
 	if _lb_hops[at] > 0:
 		_lb_hops[at] -= 1
 		var hop: float = _lb_from[at].distance_to(spot) * HOP_SHARE
-		_throw(at, spot, way, spot + way * hop)
-		if kit.events != null:
-			kit.set_cue_tag(tag)
-			kit.events.carrier_shown.emit(actor, spell.carrier_card_id, spot, _lb_dir[at], hop, spell.tint, spell.look)
-			kit.set_cue_tag(0)
+		_throw(at, spot, way, spot + _hop_way(spot, way, hop) * hop, true)
+		_shown(at)
+		return
+	if _lb_back[at] == BACK_DUE:
+		_lb_back[at] = BACK_HOMING
+		_throw(at, spot, way, kit.caster_place(actor, _lb_home[at]), false)
+		_shown(at)
 		return
 	_end(at, true)
+
+
+## The way a bounce's hop of `hop` pixels from `spot` goes: on along `way`, or, when that comes
+## down on no floor (a wall, past the room), back the other way, as a bouncing shot turns at a
+## wall.
+func _hop_way(spot: Vector2, way: Vector2, hop: float) -> Vector2:
+	var grid: RoomGrid = kit.projectiles.grid() if kit.projectiles != null else null
+	if grid == null or hop <= 0.0 or not grid.circle_blocked(spot + way * hop, 0.0):
+		return way
+	return -way
+
+
+## Lob `at` is thrown again from where it landed (a hop, or home): its look starts its new arc.
+func _shown(at: int) -> void:
+	if kit.events == null:
+		return
+	var spell: CompiledSpell = _lb_spell[at]
+	kit.set_cue_tag(_lb_tag[at])
+	kit.events.carrier_shown.emit(_lb_actor[at], spell.carrier_card_id, _lb_from[at], _lb_dir[at], _lb_from[at].distance_to(_lb_to[at]), spell.tint, spell.look)
+	kit.set_cue_tag(0)
 
 
 ## Lob `at` is over. With `finished` (it landed for the last time), its `blast` and `on expire`
@@ -287,6 +326,8 @@ func _grow(size: int) -> void:
 	_lb_time.resize(size)
 	_lb_hit.resize(size)
 	_lb_hops.resize(size)
+	_lb_home.resize(size)
+	_lb_back.resize(size)
 
 
 ## Where lob `at`'s shadow is on the floor now (its place under its arc).

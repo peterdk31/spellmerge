@@ -256,6 +256,14 @@ func stroke_colour(stroke: int) -> Color:
 	return _colour.lerp(Palette.WHITE_HOT, clampf(_glow * 0.5, 0.0, 0.5))
 
 
+## Its strokes' colours but the cracker's on `material` (the stand-ins' ghost batch's, which draws a
+## lash from its laid points: gameplay/feel/stand_in_ghosts.gd), as `stroke_colour` gives them.
+static func shape(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"whip_outline", Palette.OUTLINE)
+	material.set_shader_parameter(&"whip_leather", LEATHER)
+	material.set_shader_parameter(&"whip_leather_light", LEATHER_LIGHT)
+
+
 ## The lash of a staff whose drawn tip is `tip` (from the grip), `amount` (0 to 1) of the way
 ## uncoiled, `size` times its size, its coil curling `way` (1 or -1) round the tip's way, out to
 ## `end` (from the grip; INF for none: LASH_LONG times its size, along the tip): written into

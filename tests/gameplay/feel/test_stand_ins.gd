@@ -202,13 +202,13 @@ func test_a_decoys_own_copy_gives_way_to_its_stand_in_and_comes_back() -> void:
 
 
 ## Batched (the owner, 2026-12-17: "Batch those next (one shared ghost shader)"): no stand-in is a
-## node; a whip's echoes are their staffs' copies in their sheet's batch and their lashes' strokes
-## over them in the same batch, a segment an instance, as the lash's own node draws them.
-func test_the_echoes_of_lashes_are_strokes_in_their_sheets_batch() -> void:
+## node; a whip's echoes are their staffs' copies in their sheet's batch and each lash one instance
+## over its copy in the same batch, its laid points its row (as the lash's own node lays them).
+func test_the_echoes_of_lashes_are_one_instance_each_in_their_sheets_batch() -> void:
 	_arena.install_cards(0, 0, ["plus_two", "whip"])
 	check(_arena.cast(0, 0), "cast")
 	var lashed: int = 0
-	var strokes_most: int = 0
+	var drawn_most: Vector3i = Vector3i.ZERO
 	for _n in 120:
 		_frame()
 		var lashes: int = 0
@@ -217,12 +217,7 @@ func test_the_echoes_of_lashes_are_strokes_in_their_sheets_batch() -> void:
 		if lashes == 0:
 			continue
 		lashed = maxi(lashed, lashes)
-		strokes_most = maxi(strokes_most, _ins.ghosts().drawn().y)
-	var one: int = 0
-	for stroke in StaffWhip.STROKES:
-		var whip := StaffWhip.new()
-		one += whip.stroke_to(stroke) - whip.stroke_from(stroke)
-		whip.free()
+		drawn_most = drawn_most.max(_ins.ghosts().drawn())
 	check_equal(lashed, 2, "a lash on each of the two echoes")
-	check_equal(strokes_most, one * 2, "each lash's strokes, a segment an instance")
+	check_equal(drawn_most, Vector3i(2, 2, 1), "two copies and two lashes in one batch")
 	check_equal(_ins.get_child_count(), 1, "no node a stand-in: only the ghosts")

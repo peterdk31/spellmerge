@@ -5,7 +5,7 @@ extends Node2D
 ## each. There is a batch a sheet (a texture: a staff's head sheet), drawing the copies on that sheet
 ## and, each over its own copy, the forms on their staffs (a hammer, a spear, a scythe, a flail: each
 ## its row of numbers in `rows`, which the shader reads as its form's own shader reads its
-## uniforms) and a whip's lash as its strokes, in the order a stand-in node each drew them. So a
+## uniforms) and a whip's lash (its strokes and points its row), in the order a stand-in node each drew them. So a
 ## crowd of stand-ins is a draw a sheet.
 ##
 ## A frame: `begin`, then each copy (`add_copy`), form (`add_form`, its row written by
@@ -16,17 +16,22 @@ extends Node2D
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const SHADER: Shader = preload("res://core/projectiles/staff_ghost.gdshader")
 
-## The forms' batch's instance kinds (GHOST_* in the shader): a stroke of a lash, then each form.
-const GHOST_STROKE: int = 0
+## The kinds of a batch's forms (GHOST_* in the shader): each shader form, and a whip's lash.
 const GHOST_KINDS: Dictionary = {&"hammer": 1, &"spear": 2, &"scythe": 3, &"flail": 4}
+const GHOST_LASH: int = 5
 ## Floats an instance: its transform (2D: x, y and origin in two rows of four), its colour and its
 ## custom data.
 const STRIDE: int = 16
 ## RGBA float texels a form's row (the shader's `ghost_row`): its amount, size, glow and squash; its
 ## way, reach and count of infusions; its glow's colour and fade; its hammer's low corner and its
 ## flail's ball; its infusions (four at most).
-const ROW_TEXELS: int = 8
+## A lash's row instead (`add_lash`): its five strokes' widths, its thick and cracker segments, its
+## fade, the cracker's colour, then its points in the world, two a texel from LASH_POINTS_AT.
+const ROW_TEXELS: int = 20
 const ROW_INFUSIONS_MOST: int = 4
+const LASH_POINTS_AT: int = 3
+## Where the mesh's lash quads start (their VERTEX x; the shader's LASH_QUADS).
+const LASH_QUADS: float = 16.0
 ## Instances a batch has room for at first, and rows the forms' texture has.
 const ROOM_START: int = 16
 
@@ -45,7 +50,7 @@ class Batch extends RefCounted:
 ## The sheets' batches by texture.
 var _sheets: Dictionary = {}
 var _mesh: ArrayMesh = null
-## How many copies and forms (a stroke each) are written this frame.
+## How many copies and forms (a lash each) are written this frame.
 var _copies_drawn: int = 0
 var _forms_drawn: int = 0
 ## The forms' rows, and their texture (written through its own upload, as Feel's textures are).
@@ -123,29 +128,23 @@ func fade_row(row: int, amount: float, alpha: float) -> void:
 
 
 ## The lash `whip` on the staff `on` (as `add_form`), as last laid (`StaffWhip.lay`), its points
-## from `at` in the world, `alpha` opaque: its strokes in their order, one instance a segment.
-func add_lash(on: Sprite2D, whip: StaffWhip, at: Vector2, alpha: float) -> void:
-	var batch: Batch = _sheet_of(on)
+## from `at` in the world, `alpha` opaque: one instance, its numbers row `row` (its strokes' widths,
+## which segments are thick and which the cracker, the cracker's colour, and its points in the
+## world), whose quads in the mesh (`_mesh_of`) the shader puts on its strokes' segments as the
+## lash's node's polylines draw them, in their order.
+func add_lash(on: Sprite2D, row: int, whip: StaffWhip, at: Vector2, alpha: float) -> void:
+	_room_for_row(row)
 	var points: PackedVector2Array = whip.laid_points()
-	for stroke in StaffWhip.STROKES:
-		var colour: Color = whip.stroke_colour(stroke)
-		colour.a *= alpha
-		var width: float = whip.stroke_width(stroke)
-		for n in range(whip.stroke_from(stroke), whip.stroke_to(stroke)):
-			_add_segment(batch, at + points[n], at + points[n + 1], width, colour)
-
-
-## A segment of a line from `a` to `b`, `width` wide, butt-ended: the next meets it end to end, and
-## none is drawn over another (an echo's see-through lash would show each overlap darker).
-func _add_segment(batch: Batch, a: Vector2, b: Vector2, width: float, colour: Color) -> void:
-	var along: Vector2 = b - a
-	var length: float = along.length()
-	if length <= 0.0:
-		return
-	var dir: Vector2 = along / length
-	var across: Vector2 = Vector2(-dir.y, dir.x)
-	var drawn := Transform2D(along, across * width, a - across * width * 0.5)
-	_write(batch, drawn, colour, Color(float(GHOST_STROKE), 0.0, 0.0, 0.0))
+	var hot: Color = whip.stroke_colour(StaffWhip.STROKES - 1)
+	_rows.set_pixel(0, row, Color(whip.stroke_width(0), whip.stroke_width(1), whip.stroke_width(2), whip.stroke_width(3)))
+	_rows.set_pixel(1, row, Color(whip.stroke_width(4), float(whip.stroke_to(1)), float(whip.stroke_from(StaffWhip.STROKES - 1)), alpha))
+	_rows.set_pixel(2, row, Color(hot.r, hot.g, hot.b, 0.0))
+	for n in range(0, StaffWhip.SEGMENTS + 1, 2):
+		var first: Vector2 = at + points[n]
+		var second: Vector2 = at + points[n + 1] if n < StaffWhip.SEGMENTS else first
+		_rows.set_pixel(LASH_POINTS_AT + n / 2, row, Color(first.x, first.y, second.x, second.y))
+	_rows_changed = true
+	_write(_sheet_of(on), Transform2D.IDENTITY, Color.WHITE, Color(float(GHOST_LASH), float(row), 0.0, 0.0))
 	_forms_drawn += 1
 
 
@@ -278,15 +277,29 @@ static func _shape(material: ShaderMaterial) -> void:
 	StaffSpear.shape(material)
 	StaffScythe.shape(material)
 	StaffFlail.shape(material)
+	StaffWhip.shape(material)
 
 
-## A quad from 0 to 1, its UV the same.
+## The batches' mesh: a quad from 0 to 1, its UV the same (a copy, a form), then a lash's quads, a
+## segment of each stroke in the order they are drawn (VERTEX x LASH_QUADS plus its segment, y its
+## stroke; UV its corner), which the shader places from a lash's row (and folds away for the rest).
 static func _unit_quad() -> ArrayMesh:
-	var corners := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
+	var vertices := PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
+	var uvs := PackedVector2Array(vertices)
+	for stroke in StaffWhip.STROKES:
+		for k in StaffWhip.SEGMENTS:
+			for corner: Vector2 in [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)]:
+				vertices.append(Vector2(LASH_QUADS + k, stroke))
+				uvs.append(corner)
+	var indices := PackedInt32Array()
+	for quad in vertices.size() / 4:
+		var first: int = quad * 4
+		indices.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = corners
-	arrays[Mesh.ARRAY_TEX_UV] = corners
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh

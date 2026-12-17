@@ -28,7 +28,7 @@ extends Node2D
 ## its copy (a `DecoyLook` out of the tree: what its caster's body looked like, placed by its
 ## animation) and its form's numbers, and the frame hands them to the ghosts: its copy an instance
 ## of its sheet's batch, its form one of the same batch over it (its numbers its row), a whip's
-## lash (a `StaffWhip` out of the tree, eased as on a staff) its strokes. The look is the nodes' look:
+## lash (a `StaffWhip` out of the tree, eased as on a staff) one over it too, its points its row. The look is the nodes' look:
 ## the same shaders' drawing (their includes), the same numbers.
 ##
 ## Pooled: STAND_INS_START made at once, more when more stand at once (no limit). Nothing is
@@ -153,7 +153,7 @@ func _draw_ghosts() -> void:
 		var form: StringName = _form_names[at]
 		if form == &"whip":
 			if _whips[at].lay():
-				_ghosts.add_lash(copy.sprite, _whips[at], _places[at] + _whips[at].position, _alphas[at])
+				_ghosts.add_lash(copy.sprite, at, _whips[at], _places[at] + _whips[at].position, _alphas[at])
 		elif form != &"" and _form_amounts[at] > 0.0:
 			_ghosts.fade_row(at, _form_amounts[at], _alphas[at])
 			_ghosts.add_form(copy.sprite, form, at, _places[at] + _grips[at], _squares[at])

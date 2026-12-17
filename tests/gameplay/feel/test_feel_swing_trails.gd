@@ -168,6 +168,20 @@ func test_it_stays_past_the_swing_then_goes() -> void:
 	check_equal(_trails().live(), 0, "then it is gone")
 
 
+## A trail gone folds its row away (all zero: no reach, nothing drawn), and its batch draws no
+## further than its last trail left.
+func test_a_gone_trail_folds_its_row_away() -> void:
+	swings.age = 0.18
+	feel.step(0.016)
+	swings.on.clear()
+	feel.step(SwingTrailsScript.TRAIL_SECONDS + 0.1)
+	check_equal(_trails().live(), 0, "gone")
+	var batch: MultiMeshInstance2D = _trails().batches()[0]
+	check_equal(batch.multimesh.visible_instance_count, 0, "its batch draws nothing")
+	for at in SwingTrailsScript.STRIDE:
+		check_equal(_trails()._batches[0].rows[at], 0.0, "its row folded: float %d" % at)
+
+
 func test_a_new_swing_in_a_row_used_again_gets_a_trail_of_its_own() -> void:
 	swings.age = 0.18
 	feel.step(0.016)

@@ -60,6 +60,10 @@ func begin(bounds: Rect2, step: int) -> void:
 	_built_step = step
 	_count = 0
 	_indexed = 0
+	# The asks' stamps start over at each build, so none outgrows the rows' 32-bit stamps.
+	_stamp = 0
+	_seen.fill(0)
+	_met.fill(0)
 	_origin = bounds.position if bounds.position.is_finite() else Vector2.ZERO
 	var size: Vector2 = bounds.size if bounds.size.is_finite() and bounds.size.x > 0.0 and bounds.size.y > 0.0 else Vector2(CELL_MIN, CELL_MIN)
 	_cell = maxf(CELL_MIN, sqrt(size.x * size.y / float(MOST_CELLS)))

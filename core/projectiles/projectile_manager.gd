@@ -3703,8 +3703,9 @@ func _drop_ended_hazards() -> void:
 	for i in range(kept, _hazard_live):
 		_hazard_slot[i] = 0
 		_hazard_seq[i] = 0
-	_hazard_live = kept
-	_rebuild_hazards()
+	if kept != _hazard_live:
+		_hazard_live = kept
+		_rebuild_hazards()
 
 
 ## See `ProjectilePlaces._pass_wells`.

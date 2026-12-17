@@ -29,10 +29,16 @@ const SEGMENTS: int = 5
 ## The outline's width (an art pixel is 0.5 world units).
 const OUTLINE_WIDE: float = 1.0
 ## Their shades (Bone, docs/STYLE.md: the middle talon its base, the outer two its shadow), and the
-## least grown they are drawn at (a sliver smaller is no shape).
+## least grown they are drawn filled (smaller, each is a line from the tip to its point: too thin a
+## shape for the art's pixels).
 const BONE: Color = Color("d4d0e0")
 const BONE_DARK: Color = Color("a39fb8")
-const LEAST_GROWN: float = 0.1
+const LEAST_FILLED: float = 0.35
+## The middle talon, the straight one.
+const MIDDLE: int = 1
+
+## An empty array `contact` hands `talon_points`, which only reads it: none is made a call.
+static var _none: PackedVector2Array = PackedVector2Array()
 
 ## What it was last shown with: drawn again when any changes.
 var _tip: Vector2 = Vector2.RIGHT
@@ -116,8 +122,9 @@ static func talon_points(points: PackedVector2Array, tip: Vector2, amount: float
 
 
 func _draw() -> void:
-	if _amount <= 0.0 or grown(_amount) < LEAST_GROWN:
+	if _amount <= 0.0:
 		return
+	var filled: bool = grown(_amount) >= LEAST_FILLED
 	var hot: Color = _colour.lerp(Palette.WHITE_HOT, clampf(_glow * 0.5, 0.0, 0.5))
 	var wide: float = OUTLINE_WIDE * maxf(_size, 1.0)
 	for n in TALONS:
@@ -127,15 +134,18 @@ func _draw() -> void:
 			_shape[i] = (_shape[i] * 2.0).round() * 0.5
 			_ring[i] = _shape[i]
 		_ring[_shape.size()] = _shape[0]
+		if not filled:
+			draw_line(_shape[0].lerp(_shape[2 * SEGMENTS], 0.5), (point * 2.0).round() * 0.5, BONE_DARK, wide)
+			continue
 		draw_polyline(_ring, Palette.OUTLINE, wide)
-		draw_colored_polygon(_shape, BONE if n == (TALONS - 1) / 2 else BONE_DARK)
+		draw_colored_polygon(_shape, BONE if n == MIDDLE else BONE_DARK)
 		draw_line(_shape[SEGMENTS - 1], (point * 2.0).round() * 0.5, hot, wide)
 
 
 ## The drawn point that strikes from the grip, for the drawn tip `tip` (from the grip, as stretched)
 ## and the talons `made` (x how far the staff is one, y its size): the middle talon's point, as far
-## past the tip as they have grown. No array is made: an empty one is only read.
+## past the tip as they have grown. No array is made: an empty one (`_none`) is only read.
 static func contact(tip: Vector2, made: Vector2) -> Vector2:
 	if made.x <= 0.0:
 		return tip
-	return talon_points(PackedVector2Array(), tip, made.x, made.y, (TALONS - 1) / 2)
+	return talon_points(_none, tip, made.x, made.y, MIDDLE)

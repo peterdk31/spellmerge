@@ -15,12 +15,12 @@ extends "res://bench/stress_runner.gd"
 
 const IDLE_ROW: Dictionary = {"label": "1p idle", "players": 1, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "idle": true, "carrier": &""}
 ## Every carrier card but the wisps (measured in wisp_swarm_runner.gd); `--carriers=` takes these ids.
-const CARDS: Array[StringName] = [&"atom", &"beam", &"black_hole", &"bolt", &"dash", &"decoy", &"field", &"flail", &"javelin", &"leap", &"lob", &"pool", &"portal", &"pulse", &"rocket", &"rune", &"saw", &"scythe", &"shard", &"slam", &"spray", &"swap", &"swing", &"teleport", &"wall", &"whip"]
+const CARDS: Array[StringName] = [&"atom", &"beam", &"black_hole", &"bolt", &"claws", &"dash", &"decoy", &"field", &"flail", &"javelin", &"leap", &"lob", &"pool", &"portal", &"pulse", &"rocket", &"rune", &"saw", &"scythe", &"shard", &"slam", &"spray", &"swap", &"swing", &"teleport", &"wall", &"whip"]
 ## The cards whose carrier has another id (`Carrier.id()`, how `Spells._carriers` is keyed).
 const CARRIER_OF: Dictionary[StringName, StringName] = {&"bolt": &"atom", &"scythe": &"swing"}
 ## Each row carrier's count of its live things; a carrier not listed keeps no rows of its own.
 const COUNT_OF: Dictionary[StringName, StringName] = {
-	&"beam": &"beam_count", &"black_hole": &"hole_count", &"field": &"field_count", &"flail": &"whirl_count",
+	&"beam": &"beam_count", &"black_hole": &"hole_count", &"claws": &"rake_count", &"field": &"field_count", &"flail": &"whirl_count",
 	&"javelin": &"thrust_count", &"lob": &"lob_count", &"pool": &"pool_count", &"portal": &"portal_count",
 	&"pulse": &"pulse_count", &"saw": &"disc_count", &"slam": &"slam_count", &"swing": &"swing_count",
 	&"whip": &"lash_count",

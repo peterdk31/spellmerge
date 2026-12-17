@@ -31,7 +31,12 @@ func _play(card: Resource, as_the_tick: bool, keep: int = -1) -> Desync:
 			Sim.stepping = null
 			TreeLater.run()
 		else:
+			# A body that dies is freed at the frame's end outside the steps (`TreeLater.free_node`):
+			# here at the step's end, as a frame would, so a totem's bolt that kills its foe plays the same.
+			TreeLater.frees_owed = true
 			fight.step()
+			TreeLater.free_owed()
+			TreeLater.frees_owed = false
 		run.capture(fight.areas())
 	fight.free_all()
 	return run

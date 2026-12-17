@@ -587,3 +587,77 @@ func test_its_implosion_is_the_carriers_suck_and_freeze() -> void:
 	check(shader.contains("const float HOLD = 0.15 / 0.65;"), "the shader holds its share as 0.15 / 0.65")
 	check(shader.contains("const float OPEN_TIME = %s;" % HoleLooksScript.OPEN_TIME), "the shader opens over OPEN_TIME, as here")
 	check(is_equal_approx(SpellLimits.HOLE_FREEZE, 0.15) and is_equal_approx(SpellLimits.HOLE_SUCK + SpellLimits.HOLE_FREEZE, 0.65), "which is the freeze over the suck and freeze (change the shader's HOLD with them)")
+
+
+## A step moves each falling mote by `fall` (written out in the step, for its cost; the owner's storm of
+## holes, 2026-12-16): its speed is `fall`'s from where it was, and it goes on by that speed, steered and
+## drawn in hard alike.
+func test_a_step_falls_each_mote_as_fall_says() -> void:
+	for tight: bool in [false, true]:
+		var arms := HoleArmsScript.new(1)
+		var track: int = arms.open(0.0, 3.0)
+		var at := Vector2(100.0, 100.0)
+		var emit: float = HoleArmsScript.emit_of(10.0)
+		arms.see(track, at, 10.0, emit, true, false, 0, Color.WHITE, 0.0)
+		for frame in 30:
+			arms.step(frame / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+			arms.see(track, at + Vector2(frame, 0.0), 10.0, emit, true, false, 0, Color.WHITE, 1.0 / 60.0)
+		# Seen where it was (its speed kept), throwing no more, drawn in hard or not.
+		arms.see(track, at + Vector2(29.0, 0.0), 10.0, emit, false, tight, 0, Color.WHITE, 1.0 / 60.0)
+		var delta: float = 1.0 / 60.0
+		var steer: float = 1.0 - exp(-HoleArmsScript.STEER * delta * (HoleArmsScript.TIGHT if tight else 1.0))
+		var was: Array[Vector4] = []
+		for m in HoleArmsScript.MOTES:
+			was.append(arms.mote(track, m))
+		var place: Vector2 = arms._at[track]
+		var speed: Vector2 = arms._speed[track]
+		arms.step(0.5, delta, HoleArmsScript.MOTES)
+		var moved: int = 0
+		for m in HoleArmsScript.MOTES:
+			var now: Vector4 = arms.mote(track, m)
+			if was[m].x == INF or now.x == INF:
+				continue
+			var offset: Vector2 = Vector2(was[m].x, was[m].y) - place
+			var velocity: Vector2 = HoleArmsScript.fall(offset, Vector2(was[m].z, was[m].w), speed, 10.0, emit, steer, tight)
+			check_equal(Vector2(now.z, now.w), velocity, "mote %d's speed is fall's (tight %s)" % [m, tight])
+			check_equal(Vector2(now.x, now.y), Vector2(was[m].x, was[m].y) + velocity * delta, "mote %d goes on by it" % m)
+			moved += 1
+		check(moved > 10, "motes fell (%d, tight %s)" % [moved, tight])
+
+
+## Its count of motes alive is the count of its motes on, as they are thrown and fall in, and a track
+## opened again or its motes cleared starts with none; each mote is drawn with its own twinkle.
+func test_a_tracks_motes_alive_are_counted_as_they_come_and_go() -> void:
+	var arms := HoleArmsScript.new(2)
+	var track: int = arms.open(0.0, 1.0)
+	var at := Vector2(100.0, 100.0)
+	var emit: float = HoleArmsScript.emit_of(10.0)
+	arms.see(track, at, 10.0, emit, true, false, 0, Color.WHITE, 0.0)
+	var peak: int = 0
+	for frame in 240:
+		arms.step(frame / 60.0, 1.0 / 60.0, HoleArmsScript.MOTES)
+		arms.see(track, at, 10.0, emit, frame < 120, false, 0, Color.WHITE, 1.0 / 60.0)
+		var on: int = 0
+		for m in HoleArmsScript.MOTES:
+			on += 1 if arms.mote(track, m).x != INF else 0
+		check_equal(arms.alive_of(track), on, "frame %d: its count is its motes on" % frame)
+		peak = maxi(peak, on)
+		if frame == 60:
+			_check_twinkles(arms, track)
+	check(peak > HoleArmsScript.MOTES / 2, "it held about its motes: %d" % peak)
+	arms.clear_motes()
+	check_equal(arms.alive_of(track), 0, "cleared, none")
+	check_equal(arms.alive, 0, "and none of every track")
+
+
+## Each mote on in `track` of `arms` twinkles by its own seed (`_hash` of its ring place and its track's
+## turn), kept as a float of 32 bits, as a draw's row keeps it.
+func _check_twinkles(arms: HoleArmsScript, track: int) -> void:
+	var twinkled: int = 0
+	for m in HoleArmsScript.MOTES:
+		var i: int = track * HoleArmsScript.MOTES + m
+		if arms._on[i] == 1:
+			var seed: float = PackedFloat32Array([HoleArmsScript._hash(float(m), arms._phase[track], 3.0)])[0]
+			check_equal(arms._twinkle[i], seed, "mote %d twinkles its own way" % m)
+			twinkled += 1
+	check(twinkled > 0, "motes were on to twinkle")

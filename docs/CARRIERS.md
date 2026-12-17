@@ -35,7 +35,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
 | `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster, and its caster casts nothing until it lands. | leap |
 | `WELL` | It pulls foes in toward it and bends and eats the shots near it. Read only by the AI's summary (`CastSense.pulls`). | black hole |
-| `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands. | lob |
+| `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands and return throws it back to its caster. | lob |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -78,7 +78,7 @@ an infusion that counts on the carrier (Spill: an element is what touches the fl
 The compiler has no case per behaviour or trigger.
 
 From those two the compiler works out, every time a staff is built, whether a card does anything
-on a carrier: yes or no (Return needs a `PROJECTILE`, a `WAVE` or one that `GRANTS`; a decoy is none, so Return does nothing on a
+on a carrier: yes or no (Return needs a `PROJECTILE`, a `WAVE`, an `ARC` or one that `GRANTS`; a decoy is none, so Return does nothing on a
 decoy). A card that does nothing is marked in the builder; no text explains it (owner, 2026-10-30:
 the visuals are enough). A card not in `NEEDS` works on every carrier
 (numbers, blast, echo, recoil). On a carrier that hits nothing, a blast carries an infusion and
@@ -179,10 +179,13 @@ field, a gate) ever meets it in the air, and the shot loop and its native kernel
   `on expire` there (with no blast, its elements touch the floor as wide as it burst).
 - **Homing** (`STEERABLE`) throws it onto a target picked within its homing reach (at least its throw,
   `homes_at_once`); **Bounce** (`ARC`) hops it on where it lands, each hop `HOP_SHARE` of the last,
-  each landing a burst (a homing one hops onto a target in reach); **Hold** throws again each time it
+  each landing a burst (a homing one hops onto a target in reach; a hop that would come down in a wall or
+  past the room goes back the other way, as a bouncing shot turns at a wall); **Return** (`ARC`) throws
+  it home after its last landing (its bounces first), an arc to where its caster is then (a point that
+  cast it: where it was thrown from), bursting there, its end (its burst hurts its caster, as a returning bolt does); **Hold** throws again each time it
   lands (`REPEATING`). Shots, spread and multicasts throw more lobs; a Penta throws one from each
   point of its ring. Its triggers that fire while it flies leave from its shadow, cast by that point.
-- It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, return, linger, spiral, sticky and plow
+- It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, linger, spiral, sticky and plow
   do nothing on it), no `GUARD` (shield, deflect and `on block` do nothing) and no `OBJECT` (magnet,
   growth, zap and orbit do nothing).
 

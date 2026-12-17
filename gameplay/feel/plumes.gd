@@ -25,6 +25,7 @@ extends MultiMeshInstance2D
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const SHADER: Shader = preload("res://gameplay/feel/plume.gdshader")
 
 const VIEW_ONLY: bool = true
@@ -46,13 +47,24 @@ const ONE_TICK: float = 1.0 / 60.0
 const GAP: float = 4.0 / 60.0
 ## No kinds (a lookup's default, made once).
 const EMPTY: PackedInt32Array = []
+## The most puffs one plume gives off at once (a call of `give_off`: one source's frame), and the
+## most born in a frame all told: with the ring's CAP alive at most, a crowd of plumes costs no more
+## than a few.
+const PLUME_MOST: int = 6
+const FRAME_MOST: int = 160
+## How far past a view a plume still gives off (px): a puff drifts in from just outside it.
+const VIEW_MARGIN: float = 48.0
 ## The most plumes left standing by cues at once (the oldest gives way).
 const STANDING_MOST: int = 32
 
 ## The share of every kind's rate given off (Spectacle: effects, particle amount, split), 0 for none.
 var share: float = 1.0
-## Puffs born, all told (for tests).
+## The views seen this frame (Spectacle's `view_boxes`; null or empty: everywhere): a plume out of
+## every view gives off nothing.
+var seen: ViewBoxesScript = null
+## Puffs born, all told (for tests), and this frame.
 var given: int = 0
+var _frame_given: int = 0
 
 var _kinds: Array[PlumeKind] = []
 var _index: Dictionary[StringName, int] = {}
@@ -243,12 +255,18 @@ func _end_standing(n: int) -> void:
 
 ## Puffs of kind `k` given off from `at` for `seconds` (its rate's share of them, rolled), pushed
 ## off along `way` (zero: each its own way out), `strength` times its rate, born up to `reach`
-## pixels round it past its kind's own spread (and `lift` above it). How many were born.
+## pixels round it past its kind's own spread (and `lift` above it). None out of every view; at
+## most PLUME_MOST, and none past the frame's FRAME_MOST. How many were born.
 func give_off(k: int, at: Vector2, way: Vector2, seconds: float, strength: float = 1.0, reach: float = 0.0) -> int:
 	if k < 0 or k >= _kinds.size() or share <= 0.0:
 		return 0
 	var kind: PlumeKind = _kinds[k]
-	var born: int = floori(kind.rate * minf(seconds, LONGEST_FRAME) * share * strength + _rng.randf())
+	if seen != null and not seen.is_empty() and not seen.has_point(at, VIEW_MARGIN + reach + kind.streak + kind.behind):
+		return 0
+	var born: int = mini(floori(kind.rate * minf(seconds, LONGEST_FRAME) * share * strength + _rng.randf()), mini(PLUME_MOST, FRAME_MOST - _frame_given))
+	if born <= 0:
+		return 0
+	_frame_given += born
 	for i in born:
 		var out: Vector2 = way if not way.is_zero_approx() else Vector2.from_angle(_rng.randf() * TAU)
 		var place: Vector2 = at + Vector2(0.0, -kind.lift) + way * (kind.streak * _rng.randf()) + Vector2.from_angle(_rng.randf() * TAU) * ((kind.spread + reach) * sqrt(_rng.randf()))
@@ -283,6 +301,7 @@ func _write(k: int, place: Vector2, push: Vector2, life: float) -> void:
 func step(now: float) -> void:
 	var delta: float = clampf(now - _clock, 0.0, LONGEST_FRAME)
 	_clock = now
+	_frame_given = 0
 	var n: int = 0
 	while n < _stand_at.size():
 		var left: float = 1.0 - (now - _stand_from[n]) / _stand_seconds[n]

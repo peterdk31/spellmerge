@@ -12,6 +12,9 @@ const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
+const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
+const CueContextScript := preload("res://gameplay/feel/cue_context.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const ROCKET := preload("res://content/spells/carriers/rocket/rocket.tres")
 const BOLT := preload("res://content/spells/carriers/bolt/bolt.tres")
 const FIRE_PIT := preload("res://content/props/fire_pit/fire_pit.tres")
@@ -148,10 +151,12 @@ func test_low_effects_thin_it_and_no_particles_stop_it() -> void:
 	var full: int = 0
 	for n in 600:
 		full += plumes.give_off(k, Vector2.ZERO, Vector2.ZERO, 1.0 / 60.0)
+		plumes.step(plumes.clock() + 1.0 / 60.0)
 	plumes.share = 0.4
 	var thin: int = 0
 	for n in 600:
 		thin += plumes.give_off(k, Vector2.ZERO, Vector2.ZERO, 1.0 / 60.0)
+		plumes.step(plumes.clock() + 1.0 / 60.0)
 	check(thin < full * 0.6 and thin > full * 0.2, "0.4 of the share gives off about 0.4 of the puffs (%d of %d)" % [thin, full])
 	plumes.share = 0.0
 	check_equal(plumes.give_off(k, Vector2.ZERO, Vector2.ZERO, 1.0), 0, "none with no share")
@@ -187,8 +192,9 @@ func test_a_puff_grows_rises_and_is_never_bigger_than_its_kind() -> void:
 
 func test_the_ring_never_grows() -> void:
 	var k: int = plumes.kind_index(&"rocket_trail")
-	for n in 200:
+	for n in 400:
 		plumes.give_off(k, Vector2.ZERO, Vector2.RIGHT, 0.1)
+		plumes.step(plumes.clock() + 0.001)
 	check(plumes.given > PlumesScript.CAP, "more were born than the ring holds")
 	plumes.step(plumes.clock() + 0.01)
 	check_equal(plumes.multimesh.instance_count, PlumesScript.CAP, "")
@@ -204,3 +210,91 @@ func test_a_lit_fire_pit_names_its_smoke() -> void:
 					named.append(look.state_id)
 					check(plumes.kind_index(source.plume) >= 0, "its plume %s is a kind" % source.plume)
 	check_equal(named, [&"lit"] as Array[StringName], "only the lit pit smokes")
+
+
+func test_the_effects_row_particles_and_split_set_its_share() -> void:
+	var low := EffectsQualityScript.new(EffectsQualityScript.Level.LOW)
+	var medium := EffectsQualityScript.new(EffectsQualityScript.Level.MEDIUM)
+	var high := EffectsQualityScript.new(EffectsQualityScript.Level.HIGH)
+	check(is_equal_approx(SpectacleScript.plume_share_of(low, true, 1.0, 1.0), 0.4), "Low gives off 0.4")
+	check(is_equal_approx(SpectacleScript.plume_share_of(medium, true, 1.0, 1.0), 0.7), "Medium 0.7")
+	check(is_equal_approx(SpectacleScript.plume_share_of(high, true, 1.0, 1.0), 1.0), "High all")
+	check(is_equal_approx(SpectacleScript.plume_share_of(high, true, 0.5, 0.5), 0.25), "times the particle amount and the split's share")
+	check_equal(SpectacleScript.plume_share_of(high, false, 1.0, 1.0), 0.0, "particles off: none")
+	var spectacle := SpectacleScript.new()
+	spectacle.particles_enabled = false
+	check_equal(spectacle.plume_share(), 0.0, "a spectacle with particles off gives none")
+	spectacle.free()
+
+
+func test_a_cue_plume_part_stands_where_the_cue_played() -> void:
+	var spectacle := SpectacleScript.new()
+	spectacle.plumes = plumes
+	var cue := CueContextScript.new()
+	cue.at = Vector2(40.0, 30.0)
+	cue.aim = Vector2.RIGHT
+	cue.size = 40.0
+	spectacle.play_plume_part({"part": &"plume", "kind": &"burst_smoke", "reach": 0.5, "seconds": 1.0, "along": 0.5}, cue)
+	check_equal(plumes.standing(), 1, "the part leaves a plume standing")
+	spectacle.play_plume_part({"part": &"plume", "kind": &"no_such_kind"}, cue)
+	check_equal(plumes.standing(), 1, "an unknown kind stands nothing")
+	_steps(func() -> void: pass, 20)
+	check(plumes.given > 0, "it gives off")
+	var near: int = 0
+	var kind: PlumeKind = plumes.kind_of(plumes.kind_index(&"burst_smoke"))
+	for r in plumes.given:
+		if plumes.born_at(r).distance_to(Vector2(60.0, 30.0)) <= 20.0 + kind.spread + 0.01:
+			near += 1
+	check_equal(near, plumes.given, "born round its point along the cue's line, out to its size x reach")
+	spectacle.plumes = null
+	spectacle.free()
+
+
+func test_out_of_every_view_it_gives_off_nothing() -> void:
+	var views := ViewBoxesScript.new()
+	views.set_one(Rect2(0.0, 0.0, 320.0, 180.0))
+	plumes.seen = views
+	var k: int = plumes.kind_index(&"burst_smoke")
+	var far: int = 0
+	var near: int = 0
+	for n in 120:
+		far += plumes.give_off(k, Vector2(2000.0, 2000.0), Vector2.ZERO, 1.0 / 60.0)
+		near += plumes.give_off(k, Vector2(100.0, 100.0), Vector2.ZERO, 1.0 / 60.0)
+		plumes.step(plumes.clock() + 1.0 / 60.0)
+	check_equal(far, 0, "a plume out of every view gives off nothing")
+	check(near > 0, "one in view does")
+	plumes.seen = null
+
+
+func test_a_plume_and_a_frame_are_capped() -> void:
+	var k: int = plumes.kind_index(&"rocket_trail")
+	check_equal(plumes.give_off(k, Vector2.ZERO, Vector2.RIGHT, 10.0, 100.0), PlumesScript.PLUME_MOST, "one plume gives off at most PLUME_MOST at once")
+	var total: int = PlumesScript.PLUME_MOST
+	for n in 100:
+		total += plumes.give_off(k, Vector2(float(n), 0.0), Vector2.RIGHT, 10.0, 100.0)
+	check_equal(total, PlumesScript.FRAME_MOST, "a frame gives off at most FRAME_MOST however many plumes")
+	plumes.step(plumes.clock() + 0.01)
+	check(plumes.give_off(k, Vector2.ZERO, Vector2.RIGHT, 10.0, 100.0) > 0, "the next frame gives off again")
+
+
+func test_a_long_burn_allocates_nothing_and_stays_in_its_ring() -> void:
+	var k: int = plumes.kind_index(&"rocket_trail")
+	# Warm: the ring full and every path taken once.
+	for n in 120:
+		plumes.give_off(k, Vector2.ZERO, Vector2.RIGHT, 1.0 / 60.0)
+		plumes.status(&"burn", Vector2(10.0, 10.0), 1.0 / 60.0)
+		plumes.step(plumes.clock() + 1.0 / 60.0)
+	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	var memory: int = OS.get_static_memory_usage()
+	var rows: int = plumes.multimesh.instance_count
+	for n in 1200:
+		if n % 60 == 0:
+			plumes.stand(plumes.kind_index(&"burst_smoke"), Vector2(20.0, 20.0), 4.0, 0.8)
+		plumes.give_off(k, Vector2(float(n % 50), 0.0), Vector2.RIGHT, 1.0 / 60.0)
+		plumes.status(&"burn", Vector2(10.0, 10.0), 1.0 / 60.0)
+		plumes.step(plumes.clock() + 1.0 / 60.0)
+	check(plumes.given > PlumesScript.CAP, "more were born than the ring holds (%d)" % plumes.given)
+	check_equal(Performance.get_monitor(Performance.OBJECT_COUNT), objects, "no object is made in 20 s of plumes")
+	check(OS.get_static_memory_usage() - memory < 64 * 1024, "nor does its memory grow (%d bytes)" % (OS.get_static_memory_usage() - memory))
+	check_equal(plumes.multimesh.instance_count, rows, "the ring's rows never change")
+	check(plumes.drawn() <= PlumesScript.CAP, "and at most CAP are drawn")

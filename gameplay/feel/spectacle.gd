@@ -568,6 +568,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 		wind_spirals.step(now, pool if motes_on() else null, quality.hole_motes)
 	if plumes != null:
 		plumes.share = plume_share()
+		plumes.seen = seen
 		plumes.step(now)
 	if pool != null:
 		var drawn: ShaderMaterial = pool.draw_material()
@@ -1343,9 +1344,13 @@ func _plume_kinds() -> Array[PlumeKind]:
 ## The share of every plume's rate given off now: none with particles off, else the "Effects" row's
 ## (`EffectsQuality.plume_share`: Low thins them) times the "Particle amount" and the split's share.
 func plume_share() -> float:
-	if not particles_enabled or not motes_on():
-		return 0.0
-	return quality.plume_share * mote_density * split_share
+	return plume_share_of(quality, particles_enabled and motes_on(), mote_density, split_share)
+
+
+## The plumes' share at the "Effects" row `row`, particles `on`, the "Particle amount" `density` and
+## the split's share `split` (one rule, `plume_share`).
+static func plume_share_of(row: EffectsQualityScript, on: bool, density: float, split: float) -> float:
+	return row.plume_share * density * split if on else 0.0
 
 
 ## A body with status `status` at `at` gives off its plumes for `seconds` (Feel's statuses).

@@ -1703,7 +1703,8 @@ void ShotKernel::pass_common(Object *m, int64_t top, double delta) {
 // n x 4 + YIELD_ASK (its hits wait only for Combat's answers, hit batch A5: GDScript asks for the
 // batch's `ask_target` and calls again from n with `merge_first`, which takes up that shot's hits
 // where they waited). -1 when every shot is done, HANDED_ERROR - n on an error (the manager does
-// the rest). The manager calls again from n + 1 otherwise. Not for a pass with solid shots.
+// the rest). The manager calls again from n + 1 otherwise. While solid shots stand (`_any_solid`)
+// each solid shot and each shot that meets a wall is handed back whole (n x 4 + YIELD_WHOLE).
 int64_t ShotKernel::hits(Object *m, int64_t n, int64_t top, int64_t resume, const Rect2 &limit, double delta, bool merge_first) {
 	HitPass h;
 	h.load(m);

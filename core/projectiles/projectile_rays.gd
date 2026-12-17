@@ -772,7 +772,7 @@ func _path_point(segments: int, distance: float) -> Vector2:
 
 ## The `kept` targets `ShotKernel.ray_search` kept (the manager's `_search_*`, nearest first) put into
 ## a level's scratch of the best hits (`nodes`, `alongs`, `points`, `heads`) as `_ray_keep` would have
-## put them, growing it as that does; returns how many.
+## put them, growing it when they do not fit (scratch: its size is no state); returns how many.
 func _ray_kept(nodes: Array, alongs: Array, points: Array, heads: Array, kept: int) -> int:
 	if kept > nodes.size():
 		var size: int = maxi(16, kept * 2)

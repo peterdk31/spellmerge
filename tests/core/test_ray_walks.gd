@@ -323,6 +323,7 @@ func test_the_kernel_searches_a_rays_path_as_the_gdscript_does() -> void:
 	var hits: int = 0
 	var over_walls: int = 0
 	var turned: int = 0
+	var searched: int = 0
 	for room in ROOMS:
 		var managers: Array = [_manager(false), _manager(true)]
 		check(managers[1].is_native() and managers[1]._kernel_search, "the kernel has ray_search")
@@ -381,15 +382,23 @@ func test_the_kernel_searches_a_rays_path_as_the_gdscript_does() -> void:
 						rays["sources"][n] = from
 						rays["points"][at] = from.global_position
 						rays["points"][at + 1] = from.global_position + Vector2(0.0, -400.0)
+			for n in range(1, RAYS, 6):
+				# Deep pierce: the kept list grows past its first scratch and reaches the kernel's most.
+				if rays["pierces"][n] < 100:
+					rays["pierces"][n] = [20, ManagerScript.RAY_SEARCH_KEEP - 1, ManagerScript.RAY_SEARCH_KEEP][(n / 6) % 3]
 			for n in RAYS:
 				var hit: bool = rng.randf() < 0.6
 				var bounces: int = rng.randi_range(0, 2) if rng.randf() < 0.3 else 0
 				var outs: Array = []
+				# A mark the kernel overwrites when it searches (the row it spares at the end).
+				managers[1]._search_skip[0] = -7
 				for m: ManagerScript in managers:
 					m.ray_wells = true
 					var got: float = m.ray_points(rays["actors"][n], rays["points"], rays["offsets"][n], rays["counts"][n], rays["lengths"][n], rays["pierces"][n], ManagerScript.ACTOR_LAYERS, 7, rays["widths"][n], rays["sources"][n], hit, bounces, Callable(), rays["ghosts"][n] != 0)
 					outs.append(var_to_bytes([got, m.ray_end, m.ray_end_heading, m.ray_well, m.ray_path_count, m.ray_path.slice(0, m.ray_path_count)]))
 				check(outs[0] == outs[1], "room %d round %d: ray %d hands back and leaves the same" % [room, turn, n])
+				if managers[1]._search_skip[0] != -7:
+					searched += 1
 				if hit and managers[0].ray_path_count > 2:
 					turned += 1
 			for line: String in said[0]:
@@ -401,6 +410,7 @@ func test_the_kernel_searches_a_rays_path_as_the_gdscript_does() -> void:
 		for m: ManagerScript in managers:
 			m.queue_free()
 	# The rooms meet every case.
+	check(searched > ROOMS * 2 * RAYS / 2, "most rays were searched in C++ (%d)" % searched)
 	check(hits > 200, "rays hit bodies and walls (%d impacts)" % hits)
 	check(turned > 20, "rays turned at walls (%d)" % turned)
 	check(over_walls > 20, "rays cut at a wall's foot hit bodies drawn over it (%d)" % over_walls)

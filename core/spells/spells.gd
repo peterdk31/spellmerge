@@ -1318,6 +1318,11 @@ func _land_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag:
 	return _job_launches._land_shots(slots, count, spell, tag, source, chain, prev)
 
 
+## `SpellLaunches._fly_on` (_job_launches), for the kit and the tests.
+func _fly_on(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag: int, source: Node, hit: HitProfile) -> int:
+	return _job_launches._fly_on(slots, count, spell, tag, source, hit)
+
+
 ## `SpellStrikes._ray_begin` (_job_strikes), for the kit and the tests.
 func _ray_begin(tag: int, dir: Vector2, chain: int, prev: int, hit: HitProfile, zap_slot: int) -> RayHit:
 	return _job_strikes._ray_begin(tag, dir, chain, prev, hit, zap_slot)

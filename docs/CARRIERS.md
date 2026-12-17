@@ -18,13 +18,13 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 
 | Tag | What it is | Carriers |
 | --- | --- | --- |
-| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole, rocket |
+| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, shard, black hole, rocket |
 | `RAY` | A line that is there at once. | beam |
-| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole, rocket |
+| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, shard, rune, pool, wall, field, portal, black hole, rocket |
 | `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, rocket |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, shard, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, rocket |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
@@ -147,6 +147,36 @@ turret of old. A body (a totem, a decoy) taunts itself (`Actor.RANK_TAUNTS`); a 
 rune, a pool, a wall, a field, a black hole: each shot its launch lands; a portal: its mouth) leaves a
 lure on it for as long as it lasts (`CarrierKit.lure_at`, Entities' `lure`): a plain actor no spell
 hits. On a shot, a swing, a beam, a dash or a pulse it is wasted. With a totem only the totem taunts.
+## Shard: a crystal that shatters on its first hit
+
+The **Shard** card (`content/spells/carriers/shard/`; the owner, 2026-12-17: "A crystal that shatters
+on its first hit into a fan of small shards flying on, so it hits what stands behind. The shards are
+lesser shots that do not shatter again") is its own carrier, `shard` (`shard.gd`, `CarrierShard`): a
+row of the projectile manager a crystal, as the atom's, so every card a bolt takes runs on it through
+the shot path, and its look is its card's head shader (`shard.gdshader`, a long six-sided crystal), the
+shards' too at their smaller radius. The shot loop and its native kernel are untouched.
+
+- **Its shatter** (`on_hit`): the first body a crystal hits ends it there, and out of that body's
+  middle `SHARDS` (5) shards fly on in a fan (`SHARD_FAN`, 50°) round the way it flew, a little faster
+  (`SHARD_SPEED`), never hitting the body it broke on (they start on it and spare it until they have
+  left it): each `SHARD_RADIUS` of its size, for
+  `SHARD_LIFE` of its card's life (about 110 px), hitting with `SHARD_DAMAGE` (40%) of the crystal's own hit
+  (its echo's or relay's, if so: `HitProfile.scaled`, its elements and statuses kept). A shard
+  shatters no more, nor does a crystal a card keeps alive through its hit (its spawn number is kept,
+  `is_whole`). A wall or a shield ends a crystal whole: only a body breaks it.
+- **Its shards** are set up as a chain's jump is (`CarrierKit.fly_on`): its cards that fly (homing,
+  bounce, ghost, spiral, return...) but no orbit and no Skyfall, and no chain of their own: the
+  crystal's hit jumps on as a crystal, which breaks where it lands. Each shard's hit is a hit of the
+  spell (its infusions, `on hit`), and its blast and `on expire` go off where each of its shots ends,
+  as a Wisp Swarm's each wisp.
+- **Each crystal hits alone** (`set_hits_alone`), so two that break on one foe in one step each
+  shatter: the manager would merge their hits into one naming the first. A crystal with no room for
+  its shards (the shot cap) ends whole.
+- **Pierce** is its shards': a crystal never pierces (it breaks), each shard goes on through that
+  many more. With **Plow** a crystal is a battering ram as a bolt is: it rams on carrying the foe it
+  broke on (`crystal_pierce`), its shards bursting out of that first hit all the same. **Shots**, spread and multicasts throw more crystals. **Reach** lengthens its life, its
+  shards' with it.
+- **Its tags** are the atom's: `PROJECTILE`, `OBJECT`, `HIT`, `DURATION`, `STEERABLE`, `GUARD`.
 
 ## Wisp Swarm: a loose cloud that mills ahead, and seeks with Homing
 
@@ -505,7 +535,7 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 | --- | --- | --- |
 | `launch` | a fan (or ring) of `spell.shots`, each made by `shoot` | portal (a mouth and its exits, gates of the projectile manager), dash, teleport and leap (a move, `CarrierMove`), wall (one solid line) |
 | `shoot` | a shot flying along its heading | rune (still, placed ahead), pool (still, spread `ray_length` ahead, never spent), beam, swing, slam (a row of their own), spray (a cone struck at once from the hand, its blast and `on expire` where its jet ends), decoy (a body, `CarrierEntity`) |
-| `on_hit` | nothing | hook (pulls its caster), swap (trades places) |
+| `on_hit` | nothing | hook (pulls its caster), swap (trades places), shard (shatters into its shards, `CarrierKit.fly_on`) |
 | `on_move_end` | nothing | teleport and leap (strike where they land), dash (its pass strikes no longer than its grace: a dash a head-on wall stopped strikes no more there, boss plan OB10) |
 | `step` | nothing | dash (strikes what it passes), beam, swing, slam (their rows), pool (forgets what it touches every `POOL_TICK`, so it strikes it again), portal (moves what went into its gates) |
 | `end_of`, `end_actor`, `clear`, `reset_actor` | nothing | dash, teleport, beam, swing, slam, decoy (what they keep) |

@@ -261,6 +261,15 @@ func land_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag: 
 	return _rt._land_shots(slots, count, spell, tag, source, chain, prev)
 
 
+## The shots a hit lets fly on from where it struck, the first `count` in `slots` (as
+## `ProjectileManager.spawn_batch` wrote them; -1 for one not made), of `spell`: its cards that fly,
+## their records with no chain of their own, hitting with `hit` (null: the spell's own), never hitting
+## `source` (what was struck). As a chain's jump is set up: no orbit and no Skyfall (a shard's fan,
+## `CarrierShard`). How many were made.
+func fly_on(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag: int, source: Node, hit: HitProfile) -> int:
+	return _rt._fly_on(slots, count, spell, tag, source, hit)
+
+
 ## The shot in `slot` takes on the infusions of `donor` for its later hits (a portal's: it passed
 ## through one), its core `tint` when it had none.
 func infuse_shot(slot: int, donor: HitProfile, tint: Color) -> void:

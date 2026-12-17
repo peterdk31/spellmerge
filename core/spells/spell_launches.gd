@@ -124,6 +124,25 @@ func _land_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag:
 	return made
 
 
+## Shots a hit lets fly on from where it struck (a shard's fan, `CarrierShard`), the first `count` in
+## `slots` (-1 for one not made): their cards that fly (`_travel_shots`), then their records with no
+## chain (only the hit they came from jumps on), each hitting with `hit` when it is not null (a relay,
+## `Runtime._set_relay`) and never hitting `source`. No orbit and no Skyfall: they go on from the hit,
+## as a chain's jump does (`SpellHits._jump`). How many were made.
+func _fly_on(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag: int, source: Node, hit: HitProfile) -> int:
+	_travel_shots(slots, count, spell)
+	var made: int = _register_shots(slots, count, tag, spell, 0, 0)
+	for n in count:
+		var slot: int = slots[n]
+		if slot < 0:
+			continue
+		if hit != null:
+			rt._set_relay(slot, hit)
+		if source != null:
+			rt.projectiles.exclude(slot, source)
+	return made
+
+
 ## The still shots of a launch that does not heal (a rune, a pool, a wall: it lasts on the floor and
 ## hurts what stands in it) are hazards the AI keeps out of (`ProjectileManager.mark_hazard`;
 ## gameplay/ai/README.md, "Hazards"). One that heals is none: a mend spring is no harm.

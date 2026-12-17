@@ -18,6 +18,12 @@ uniform float claws_splay = 0.5;
 uniform float claws_curl = 0.6;
 uniform float claws_root_half = 2.2;
 uniform float claws_grow_rate = 1.25;
+// The arm the staff becomes, the talons' haft (world units at size 1): how far back from the tip it
+// reaches (about the staff's whole length, so the weapon stands in for the staff), its half-width,
+// and the knuckle's length at its front, bound in its colour, where the talons root.
+uniform float claws_arm_back = 15.0;
+uniform float claws_arm_half_wide = 1.75;
+uniform float claws_knuckle_long = 2.5;
 
 
 // Where the pixel `p` (art pixels from the tip, in the staff's frame along `dir`) is on talon `off`
@@ -63,6 +69,26 @@ vec4 staff_claws_colour(vec2 f_at, float f_amount, float f_size, vec2 f_dir, flo
 			rgb = mix(rgb, first, clamp(1.0 - f_amount * 1.6, 0.0, 1.0));
 			colour = vec4(rgb, 1.0);
 		}
+	}
+	// The arm under them, from about the grip to the tip: its length grows with it, its width swells
+	// from the staff's own to its whole.
+	float swell = max(g, 0.35);
+	float back = floor(claws_arm_back * size * STAFF_DETAIL * g + 0.5);
+	float arm_half = floor(claws_arm_half_wide * size * STAFF_DETAIL * swell + 0.5);
+	float knuckle = floor(claws_knuckle_long * size * STAFF_DETAIL * swell + 0.5);
+	float along = dot(p, f_dir);
+	float across = dot(p, vec2(-f_dir.y, f_dir.x));
+	float side = abs(across);
+	if (colour.a == 0.0 && back >= 1.0 && along >= -back && along <= 0.5 && side <= arm_half + 0.5) {
+		bool edge = side > arm_half - 0.5 || along < -back + 1.0 || along > -0.5;
+		bool in_knuckle = along > -knuckle;
+		// Lit from the top-left: the half whose side faces up the screen is light.
+		float up = dot(vec2(-f_dir.y, f_dir.x) * sign(across + 0.001), vec2(-0.7071, -0.7071));
+		vec3 bone = up > 0.0 ? BONE_BASE : BONE_SHADOW;
+		vec3 band = f_count > 1 ? f_inf1.rgb : first;
+		vec3 rgb = edge ? OUTLINE : (in_knuckle ? band : bone);
+		rgb = mix(rgb, first, clamp(1.0 - f_amount * 1.6, 0.0, 1.0));
+		colour = vec4(rgb, 1.0);
 	}
 	if (colour.a == 0.0) {
 		// Its light round the talons, the same few pixels at any size.

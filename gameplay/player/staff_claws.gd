@@ -2,8 +2,9 @@ class_name StaffClaws
 extends StaffForm
 ## The talons a claws staff splits into (its `form` pose channel, `staff_form` "claws"): a node drawn
 ## over a staff's sprite by its own shader (`SHADER`, its drawing in `staff_claws.gdshaderinc`, which
-## Feel's stand-ins' batch draws too), a square EXTENT pixels each way round the grip at size 1. Three
-## curved bone talons grow out of the staff's tip and splay open, each bending back toward the middle
+## Feel's stand-ins' batch draws too), a square EXTENT pixels each way round the grip at size 1. A
+## whole weapon in the staff's place: a bone arm from about the grip to the tip, its knuckle bound in
+## the glow's colour, and three curved bone talons grow out of the staff's tip and splay open, each bending back toward the middle
 ## by its point, outlined, the middle one lighter, their points in the glow's colour (its spell's
 ## first infusion's, the player's with none). As its `form` channel rises they grow out (whole at
 ## 1/GROW_RATE of the way) and splay; as it falls after the rakes they close and draw back in, the same
@@ -26,6 +27,13 @@ const CURL: float = 0.6
 const ROOT_HALF: float = 2.2
 ## How fast they form with the channel: whole at 0.8 of the way.
 const GROW_RATE: float = 1.25
+## The arm the staff becomes, the talons' haft (world units at size 1): how far back from the tip it
+## reaches (about the staff's whole length, so the claws are a whole weapon standing in for the staff,
+## not talons stuck on its head: the owner, 2026-12-17, every form morphs the whole staff), its
+## half-width, and the knuckle's length at its front, bound in its colour, where the talons root.
+const ARM_BACK: float = 15.0
+const ARM_HALF_WIDE: float = 1.75
+const KNUCKLE_LONG: float = 2.5
 ## The middle talon, the straight one.
 const MIDDLE: int = 1
 ## The most infusions it shows (its shader's `claws_infusions[2]`).
@@ -57,6 +65,9 @@ static func shape(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"claws_curl", CURL)
 	material.set_shader_parameter(&"claws_root_half", ROOT_HALF)
 	material.set_shader_parameter(&"claws_grow_rate", GROW_RATE)
+	material.set_shader_parameter(&"claws_arm_back", ARM_BACK)
+	material.set_shader_parameter(&"claws_arm_half_wide", ARM_HALF_WIDE)
+	material.set_shader_parameter(&"claws_knuckle_long", KNUCKLE_LONG)
 
 
 ## The square its shader draws in, round the grip: EXTENT each way times its size.

@@ -5,8 +5,9 @@ render_mode blend_premul_alpha;
 // A wizard's staff splitting into three talons (the claws' staff animation, its `form` channel with
 // the card's `staff_form` "claws"; the owner, 2026-12-17: "The staff splits into three talons").
 // Drawn by the staff's Claws node (gameplay/player/staff_claws.gd), a square round the staff's grip
-// above the staff and under its face, moved and leaned as the staff is: three curved bone talons grow
-// out of the staff's tip and splay open, outlined, the middle one lighter, their points in its
+// above the staff and under its face, moved and leaned as the staff is: a whole weapon in the staff's
+// place, a bone arm from about the grip to the tip, its knuckle bound in its colour, and three curved
+// bone talons grown out of its tip and splay open, outlined, the middle one lighter, their points in its
 // colour (its first infusion's, the player's with none), with that light round them. As `claws`
 // rises from 0 to 1 they grow out, hot in its colour at first; as it falls they go back in.
 // `claws_size` scales them. Drawn at the art's detail (2 art pixels a world unit, docs/STYLE.md).

@@ -26,8 +26,9 @@ extends Carrier
 ##   the other way, as a bouncing shot turns at a wall.
 ## - **Return** (`CarrierTraits.ARC`) throws it home once it has landed for the last time (after its
 ##   bounces): an arc from where it came down to where its caster is then (a point that cast it: where
-##   it was thrown from), landing and bursting there, its caster spared (a returning shot is caught,
-##   never a hit on its caster). That landing is its end.
+##   it was thrown from), landing and bursting there. Its burst (and a blast with it) hurts its caster as any of
+##   their own spells does, as a returning bolt does (the owner, 2026-11-06 and 2026-12-17: "I thought
+##   that all returned shots hurt me?"). That landing is its end.
 ## - **Hold** casts it again each time it lands (`CarrierTraits.REPEATING`), as a held Pulse rings
 ##   out again: a held lob keeps throwing.
 ## - Its triggers that fire while it flies (Timer, On Hurt, On Recast, On Near) fire from its
@@ -236,7 +237,7 @@ func _lob_step(at: int, delta: float) -> void:
 		_land(at)
 
 
-## Lob `at` lands: it bursts there (on its way home, sparing its caster); with a hop left it is
+## Lob `at` lands: it bursts there; with a hop left it is
 ## thrown on from there, then, with a Return, home to its caster; else it is over.
 func _land(at: int) -> void:
 	var spell: CompiledSpell = _lb_spell[at]
@@ -249,8 +250,7 @@ func _land(at: int) -> void:
 		kit.set_cue_tag(tag)
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, spot, way, spell.radius, spell.tint, spell.look)
 		kit.set_cue_tag(0)
-	var spare: Node = kit.body_node(kit.caster_body(actor)) if _lb_back[at] == BACK_HOMING else null
-	kit.strike_round(spell, tag, actor, spot, way, spell.radius, _lb_hit[at], spare)
+	kit.strike_round(spell, tag, actor, spot, way, spell.radius, _lb_hit[at])
 	# What its burst set off may have ended it (a revoked build) or taken its row.
 	if _lb_on[at] == 0 or _lb_born[at] != born:
 		return

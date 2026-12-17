@@ -7,6 +7,10 @@ extends Object
 
 const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
+## The native hit pass runs while solid shots stand only when they are fewer than one shot in this
+## many of the pass (`_pass_hits`).
+const SOLIDS_NATIVE_SHARE: int = 8
+
 ## What the native hit pass's hand-back says (`ShotKernel.hits`: the shot's n shifted up by
 ## KERNEL_YIELD_BITS, plus one of these): the whole shot is GDScript's, its hits found are, only
 ## Combat's answers for its hits' new entries are (hit batch A5), or, for a shot that met a wall
@@ -97,7 +101,8 @@ func link(manager: Manager) -> void:
 ## in turn, so the events are sent in the same order. Of a shot at a wall it hands back only the
 ## events: the cut and the search of its path are the kernel's. While solid shots stand (`_any_solid`)
 ## it hands back each solid shot whole (`_step_solid`, its hits along its row) and each shot that meets
-## a wall (`_past_own_solid`, `_solid_guard`); the rest stay the kernel's.
+## a wall (`_past_own_solid`, `_solid_guard`); the rest stay the kernel's. With stones a good share of
+## the shots (SOLIDS_NATIVE_SHARE) the pass runs here.
 func _pass_hits(top: int, delta: float) -> void:
 	var _kernel: Object = pm._kernel
 	var _hit_batch: HitBatch = pm._hit_batch
@@ -107,7 +112,10 @@ func _pass_hits(top: int, delta: float) -> void:
 	var n: int = 0
 	pm._finding = true
 	_hit_batch.open(_targets.size(), top)
-	if _kernel != null:
+	# The kernel pays a call for each run of stones and each shot at a wall it hands back: while the
+	# stones are a good share of the shots (a fight of walls and little else, the carrier benchmark's
+	# `4p wall+bolt`), the GDScript is the cheaper of the two, with the same results.
+	if _kernel != null and (not pm._any_solid or _solids.size() * SOLIDS_NATIVE_SHARE < top):
 		n = _pass_hits_native(top, delta, limit, resume)
 	# Every shot the kernel did not reach (all of them without it).
 	while n < top:

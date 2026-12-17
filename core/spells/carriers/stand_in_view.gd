@@ -12,6 +12,12 @@ extends RefCounted
 ## the views read and says when it is filled (`SpellsView.stand_ins`: as a frame asks, or at the
 ## tick's end when detached). A stand-in lasts as long as its
 ## carrier's row: the animation's keys after the strike are not played (it goes as it struck).
+##
+## An echo is the other kind (the owner, 2026-12-17: "Draw each extra weapon"): a strike its cards
+## made beside the one a staff plays (Double, Triple, Plus Two: N thrusts, lashes, heads, blows from
+## one cast) has a body that holds it, but its staff plays only one of them. Each other is told here
+## too (`fill_echo`, `Carrier.echo_rank`), playing its staff's own animation at its own place, and
+## the looks draw its staff's form alone there, see-through, as a ghost of it (`echo`).
 
 ## View only: the simulation never reads it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -22,6 +28,9 @@ const FORM: int = StaffPoses.Look.SIZE
 const LAND: int = StaffPoses.Look.SIZE + 1
 const GROWN: int = StaffPoses.Look.SIZE + 2
 const SIZE: int = StaffPoses.Look.SIZE + 3
+## How far (pixels) an echo along the same aim as one before it is set aside (`fill_echo`): enough to
+## be seen as another weapon, within what a thrust or a lash hits across.
+const ECHO_SHIFT: float = 7.0
 ## An id is its carrier's number (`kind`) times this, and its row's birth.
 const KIND_STEP: int = 1 << 40
 
@@ -44,6 +53,9 @@ var look: PackedFloat32Array = PackedFloat32Array()
 var infusions: Array[PackedColorArray] = []
 ## What its staff turns into (`CompiledSpell.staff_form`: `&"hammer"`, `&"spear"`, `&""` none).
 var form: Array[StringName] = []
+## 1 for an echo of a staff's strike (`fill_echo`: its staff alone, drawn as a ghost), 0 for a
+## stand-in (`fill`: a copy of its caster's body).
+var echo: PackedByteArray = PackedByteArray()
 
 
 ## Makes room for one more stand-in and returns its place: its numbers start at `place * SIZE` of
@@ -60,6 +72,7 @@ func add(born: int) -> int:
 		look.resize(room * SIZE)
 		infusions.resize(room)
 		form.resize(room)
+		echo.resize(room)
 	id[place] = kind * KIND_STEP + born
 	count += 1
 	return place
@@ -80,7 +93,38 @@ func fill(place: int, poses: StaffPoses, spell: CompiledSpell, age: float, wind:
 	holder[place] = held_by
 	infusions[place] = spell.infusion_looks
 	form[place] = spell.staff_form
+	echo[place] = 0
 	return true
+
+
+## Fills the echo at `place` (from `add`) of `of_actor`'s staff: the animation its staff plays now
+## (`StaffPoses.read_echo`, for `spell`), along `dir` and turning `side`, its hand at `at_hand`,
+## striking `strikes` from it (INF for no point). False, and the echo dropped, when it plays none.
+func fill_echo(place: int, poses: StaffPoses, spell: CompiledSpell, dir: Vector2, side: int, of_actor: int, at_hand: Vector2, strikes: Vector2) -> bool:
+	if not poses.read_echo(of_actor, dir, side, look, place * SIZE):
+		drop()
+		return false
+	actor[place] = of_actor
+	hand[place] = at_hand
+	land[place] = strikes
+	# Its staff's own body holds it, and its look plays on: no other body gives way.
+	holder[place] = -1
+	infusions[place] = spell.infusion_looks
+	form[place] = spell.staff_form
+	echo[place] = 1
+	return true
+
+
+## Where an echo is set aside from its strike's hand, the strike aimed along `aim`: `rank`
+## (`Carrier.echo_rank`) is how many strikes of its cast before it are along the same aim, and it is
+## set that many ECHO_SHIFT aside, alternately left and right of its line, so a Double's second
+## thrust is seen beside the staff's, not hidden under it, its point still beside its thrust's line,
+## within what it hits.
+static func aside(aim: Vector2, rank: int) -> Vector2:
+	if rank <= 0:
+		return Vector2.ZERO
+	var across: Vector2 = Vector2(-aim.y, aim.x).normalized()
+	return across * ECHO_SHIFT * ceilf(float(rank) * 0.5) * (1.0 if rank % 2 == 1 else -1.0)
 
 
 ## The stand-in just added is not shown after all (it plays no animation).

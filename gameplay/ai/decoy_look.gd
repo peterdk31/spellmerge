@@ -80,6 +80,23 @@ func dissolve(amount: float) -> void:
 	(hat.material as ShaderMaterial).set_shader_parameter(&"dissolve", amount)
 
 
+## With `on`, the copy is an echo of a staff (Feel's stand-ins, `StandInView.echo`): its own art and
+## colours, whole, with no glow and no hat, so the look above it can make it see-through (a glow
+## would draw its faded pixels as light); off, a decoy's look again (`dissolve`, `glow` set after).
+func as_echo(on: bool) -> void:
+	_as_echo(sprite, on)
+	_as_echo(hat, on)
+	hat.visible = not on
+
+
+static func _as_echo(part: Sprite2D, on: bool) -> void:
+	var material: ShaderMaterial = part.material as ShaderMaterial
+	material.set_shader_parameter(&"core_override", Color(0.0, 0.0, 0.0, 0.0) if on else Color.WHITE)
+	if on:
+		material.set_shader_parameter(&"dissolve", 0.0)
+		material.set_shader_parameter(&"sprite_glow", 0.0)
+
+
 ## How bright the copy's glow is: GLOW as a decoy stands.
 func glow(amount: float) -> void:
 	(sprite.material as ShaderMaterial).set_shader_parameter(&"sprite_glow", amount)

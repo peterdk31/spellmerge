@@ -69,8 +69,8 @@ func test_the_card() -> void:
 	var problems: Array[Dictionary] = SpellValidator.check_component(HOLE, SpellValidator.load_manifest())
 	check(problems.is_empty(), "the validator takes it: %s" % [problems])
 	var carrier: Carrier = Carriers.of(&"black_hole")
-	var traits: int = CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.WELL
-	check_equal(carrier.traits(), traits, "a rune's traits but GUARD: it eats, it does not block; it flies once born (H1); and it pulls (WELL, the AI's)")
+	var traits: int = CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.WELL | CarrierTraits.STAYS
+	check_equal(carrier.traits(), traits, "a rune's traits but GUARD: it eats, it does not block; it flies once born (H1); it pulls (WELL, the AI's); and it stays (Taunt's)")
 	check(carrier.uses(CarrierNumbers.SPEED) and carrier.uses(CarrierNumbers.SHOTS) and not carrier.uses(CarrierNumbers.REACH) and not carrier.uses(CarrierNumbers.PIERCE), "speed (its drift) and shots count, reach and pierce do not")
 	check(HOLE.grow_from > 0.0 and HOLE.grow_from < 1.0 and HOLE.birth_time > 0.0 and is_zero_approx(HOLE.grow_time), "it is born small, then grows over its life (no grow_time)")
 	for behaviour: int in [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT]:

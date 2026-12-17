@@ -456,6 +456,19 @@ func live_join(spell: CompiledSpell, tag: int, kind: int, ref: int, seq: int, ti
 	_rt._lc_join(spell, tag, kind, ref, seq, tied, life, at, way)
 
 
+## Lists a totem of `tag` standing on the actor `body` (asked for under `key`) for `life` seconds:
+## its rhythm, a cast every `gap` seconds (`SpellLasting.TOTEM_ROW`, `Totem`).
+func live_join_totem(tag: int, body: int, key: int, life: float, at: Vector2, way: Vector2, gap: float) -> void:
+	_rt._job_lasting._lc_join_totem(tag, body, key, life, at, way, gap)
+
+
+## Fires `spell` of `actor`'s staff `staff` (its generation `generation`) once from `at` along
+## `heading`, as its staff's cast fires it, every card of it with it (`SpellLaunches._fire_spell`),
+## cast by whoever casts now (`cast_as`): a totem's cast. Returns the shots made.
+func fire_spell(spell: CompiledSpell, actor: int, staff: int, generation: int, at: Vector2, heading: Vector2) -> int:
+	return _rt._job_launches._fire_spell(spell, actor, staff, generation, at, heading, null, SpellRuntime.body_of(_rt._caster, actor) >= 0, false)
+
+
 ## A live carrier of `tag` that is not tied to a row ended: one of its entries leaves, or with
 ## `every` all of them.
 func live_leave(tag: int, every: bool) -> void:
@@ -492,6 +505,26 @@ func request_entity(actor: int, kind: StringName, at: Vector2, seconds: float, t
 	_entity_body = _rt.entity_body
 	_rt.entity_body = -1
 	return _rt._entity_keys
+
+
+## True when what `spell`'s carrier leaves behind with no body of its own (a rune, a pool, a wall, a
+## field, a portal, a black hole: `CarrierTraits.STAYS`, not a decoy's body) leaves a lure on it (Taunt,
+## `ModifierBase.Behaviour.TAUNT`). With a totem on it, the totem taunts instead.
+func lures(spell: CompiledSpell) -> bool:
+	return spell.behaviour(ModifierBase.Behaviour.TAUNT) > 0.0 and spell.behaviour(ModifierBase.Behaviour.TOTEM) <= 0.0 and spell.has_trait(CarrierTraits.STAYS) and not spell.has_trait(CarrierTraits.MINION)
+
+
+## Asks `ai` for a lure of `spell` (`tag`) at `at` (Entities' `lure`): a body no spell hits that the
+## other teams' AIs pick first near it, for `seconds` (0: until it ends), standing on the shot in
+## `slot` (born `seq`) while that lives, else at `at`. Nothing when `spell` leaves none (`lures`).
+func lure_at(spell: CompiledSpell, tag: int, at: Vector2, seconds: float, slot: int = -1, seq: int = 0) -> void:
+	if not lures(spell) or _rt.events == null or not at.is_finite():
+		return
+	_rt.entity_slot = slot
+	_rt.entity_seq = seq
+	request_entity(SpellTag.caster_of(tag), &"lure", at, seconds, tag)
+	_rt.entity_slot = -1
+	_rt.entity_seq = 0
 
 
 ## The actor id of the body made for the last `request_entity` (a decoy), or -1 for none.

@@ -21,7 +21,7 @@ static func of(spells: SpellRuntime) -> CarrierDecoy:
 
 
 func traits() -> int:
-	return CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GUARD | CarrierTraits.MINION
+	return CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GUARD | CarrierTraits.MINION | CarrierTraits.STAYS
 
 
 func numbers() -> int:

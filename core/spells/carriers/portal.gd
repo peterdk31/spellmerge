@@ -73,7 +73,7 @@ static func of(spells: SpellRuntime) -> CarrierPortal:
 ## nothing itself and meets no shot (a shot that touches it goes through), so shield, deflect and
 ## the hit cards do nothing on it.
 func traits() -> int:
-	return CarrierTraits.OBJECT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GATE
+	return CarrierTraits.OBJECT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GATE | CarrierTraits.STAYS
 
 
 func numbers() -> int:
@@ -160,6 +160,8 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 				kit.live_join(spell, tag, SpellRuntime.LC_POINT, -1, born, false, lifetime, exit_at, face)
 	_pt_gates_used[at] = used
 	kit.shot_started(tag)
+	# Taunt: a lure at its mouth while it is open.
+	kit.lure_at(spell, tag, mouth_at, lifetime)
 	if kit.events != null:
 		for k in used:
 			var gate: int = _pt_gates[at * _pt_stride + k]

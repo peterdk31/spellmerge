@@ -36,8 +36,9 @@ const FOUR_ORIGINS: Array[Vector2] = [Vector2(0.0, -42.0), Vector2(0.0, -14.0), 
 const FOUR_PLAYER_CARDS: Array = [&"fire", &"frost", &"bigger", &"bolt"]
 const CROWD_CARDS: Array = [&"fire", &"frost", &"lightning", &"plus_two", &"nova", &"bolt"]
 ## A card that does something only with others round it has its own row: Spill splashes an
-## infusion wider where it lands, so its bolt carries Water (docs/milestones/oil-spill.md).
-const OWN_ROWS: Dictionary = {&"spill": [&"spill", &"water", &"bolt"]}
+## infusion wider where it lands, so its bolt carries Water (docs/milestones/oil-spill.md); Taunt draws
+## foes to what stays behind, so its bolt is a totem's.
+const OWN_ROWS: Dictionary = {&"spill": [&"spill", &"water", &"bolt"], &"taunt": [&"taunt", &"totem", &"bolt"]}
 ## The card a trigger's clip puts on its bolt, for a trigger whose event needs one (otherwise the
 ## compiler lists it as wasted, rules R2b).
 const TRIGGER_NEEDS: Dictionary = {&"on_block": &"shield", &"on_reaction": &"fire"}

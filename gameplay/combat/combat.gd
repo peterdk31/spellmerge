@@ -145,6 +145,8 @@ const KIND_FALL: StringName = &"fall"
 const KIND_PULL: StringName = &"pull"
 ## The floor's strike (live water: `floor_strike_requested`, the floor's first slice).
 const KIND_FLOOR: StringName = &"floor"
+## The kinds of damage that are no foe's attack, for a body that counts hits (`Health.per_hit`).
+const NOT_HITS: Array[StringName] = [KIND_STATUS, KIND_FLOOR, KIND_FALL, KIND_PULL]
 
 ## What "downed by your own ..." calls a hit when its spell has no name of its own.
 const KIND_NAMES: Dictionary = {
@@ -1292,6 +1294,12 @@ func _take(row: int, by: int, amount: float, quiet: bool) -> float:
 			var kit: Actor = _nodes[row] as Actor
 			if kit.health == null:
 				return -1.0
+			if kit.health.per_hit > 0.0:
+				# A body that counts hits (a totem): each hit takes `per_hit`, whatever its damage; a
+				# status's tick, the floor's, a fall and a pull are no attack of a foe's.
+				if NOT_HITS.has(_last_kind[row]):
+					return kit.health.health
+				amount = kit.health.per_hit
 			kit.health.take(amount, by)
 			return kit.health.health
 	_health[row] = maxf(_health[row] - amount, 0.0)
@@ -2559,6 +2567,9 @@ func _add_target(row: int) -> void:
 ## spells of a caster with a self or team ward pass it by, `ProjectileManager.passed_by`), another body
 ## of the wizards' team on LAYER_PLAYER, the rest on LAYER_ENEMY (the layers merge later).
 func _target_layer_of(row: int) -> int:
+	if _body[row] == BODY_ACTOR and (_nodes[row] as Actor).allies_pass:
+		# A totem: its own side's spells pass through it (`ProjectileManager.own_post`).
+		return ProjectileManagerScript.post_layer(_team(row))
 	if _body[row] != BODY_ACTOR or _team(row) != ActorsScript.TEAM_WIZARDS:
 		return ProjectileManagerScript.LAYER_ENEMY
 	var home: ActorController = (_nodes[row] as Actor).home_controller
@@ -2580,7 +2591,7 @@ func _passes(by: int, row: int) -> bool:
 		return false
 	if projectiles.spares_target(by, _nodes[row]):
 		return true
-	var passed: int = projectiles.passed_by(by)
+	var passed: int = projectiles.passed_by(by) | projectiles.own_post(by)
 	return passed != 0 and (_target_layer_of(row) & passed) != 0
 
 

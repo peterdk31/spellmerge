@@ -248,16 +248,17 @@ func tip_way(_row: int, _born: int) -> Vector2:
 
 
 ## True when `behaviour` does something on it (with a blast on it, when `blasts`; with an infusion
-## that counts on it, when `infused`): its traits, or the blast, meet what the behaviour needs
-## (`ModifierBase.needs`), and an infusion is there where it needs one ("infused"). The carrier that
-## runs nothing (id &"") runs no card.
-func works(behaviour: int, blasts: bool = false, infused: bool = true) -> bool:
+## that counts on it, when `infused`; with a totem on it, when `totems`): its traits, or the blast or
+## the totem, meet what the behaviour needs (`ModifierBase.needs`), and an infusion is there where it
+## needs one ("infused"). The carrier that runs nothing (id &"") runs no card.
+func works(behaviour: int, blasts: bool = false, infused: bool = true, totems: bool = false) -> bool:
 	if id() == &"":
 		return false
 	var need: Dictionary = ModifierBase.needs(behaviour)
 	if bool(need.get("infused", false)) and not infused:
 		return false
-	return _meets(need) or (blasts and (need.get("or_cards", []) as Array).has(ModifierBase.Behaviour.BLAST))
+	var instead: Array = need.get("or_cards", [])
+	return _meets(need) or (blasts and instead.has(ModifierBase.Behaviour.BLAST)) or (totems and instead.has(ModifierBase.Behaviour.TOTEM))
 
 
 ## True when a trigger of `event` can ever go off on it, given the cards it needs: its traits meet

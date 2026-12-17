@@ -969,6 +969,30 @@ def possess() -> list[Part]:
     ]
 
 
+def taunt() -> list[Part]:
+    """A glowing lure-mark on a short stake, three arrows drawn in to it."""
+    return [
+        box(7.2, 9.0, 8.8, 15.2, bevel=0.4, material="Wood", surface="board"),
+        ring((8.0, 6.6), 4.6, 2.8, material="Fire"),
+        _shot((8.0, 6.6), 1.6, "Spark"),
+        _arrow([(0.6, 2.0), (3.4, 3.0), (2.4, 3.8), (4.4, 5.6), (3.6, 6.4), (1.6, 4.6), (0.8, 5.6)], "Bone", 0.3),
+        _arrow([(15.4, 2.0), (12.6, 3.0), (13.6, 3.8), (11.6, 5.6), (12.4, 6.4), (14.4, 4.6), (15.2, 5.6)], "Bone", 0.3),
+        _arrow([(1.2, 13.6), (3.0, 11.4), (3.4, 12.6), (5.8, 11.8), (5.8, 13.0), (3.6, 13.8), (4.4, 14.8)], "Bone", 0.3),
+    ]
+
+
+def totem() -> list[Part]:
+    """A carved post, its rune grooves glowing, holding a staff's bright head on top."""
+    return [
+        box(4.6, 6.4, 11.4, 15.4, bevel=0.9, corner=0.6, material="Wood", surface="board"),
+        box(4.0, 5.2, 12.0, 7.0, bevel=0.5, material="Wood"),
+        box(6.8, 9.0, 7.6, 11.0, bevel=0.1, material="Spark", seam=False),
+        box(8.6, 12.2, 9.4, 14.2, bevel=0.1, material="Spark", seam=False),
+        rod((8.0, 5.6), (8.0, 3.4), 0.7, material="Wood"),
+        _shot((8.0, 3.4), 2.0, "Spark"),
+    ]
+
+
 def pull() -> list[Part]:
     """An anchor's hook, drawing things in."""
     return [
@@ -1290,6 +1314,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "point_blank": (SPELLS / "modifiers/point_blank", point_blank),
     "possess": (SPELLS / "modifiers/possess", possess),
     "pull": (SPELLS / "modifiers/pull", pull),
+    "taunt": (SPELLS / "modifiers/taunt", taunt),
+    "totem": (SPELLS / "modifiers/totem", totem),
     "quick_hand": (SPELLS / "modifiers/quick_hand", quick_hand),
     "reach": (SPELLS / "modifiers/reach", reach),
     "recoil": (SPELLS / "modifiers/recoil", recoil),

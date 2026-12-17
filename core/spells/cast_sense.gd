@@ -89,7 +89,7 @@ var drop_creep: float = 0.0
 var drop_walls: bool = false
 var place_reach: float = 0.0
 var creep_reach: float = 0.0
-## True when it makes a body of its own that stays (a decoy).
+## True when it makes a body of its own that stays (a decoy, a totem).
 var spawns: bool = false
 ## True when it opens a way through the world that shots and bodies take (a portal).
 var opens: bool = false
@@ -222,7 +222,8 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		_ward_caster(spell)
 	if spell.homing_range > 0.0:
 		homing = true
-	if spell.has_trait(CarrierTraits.MOVEMENT):
+	# Totem: a move it casts moves the totem, never its caster.
+	if spell.has_trait(CarrierTraits.MOVEMENT) and spell.behaviour(ModifierBase.Behaviour.TOTEM) <= 0.0:
 		moves_caster = true
 		# A dash runs its `ray_length` (or its flight), a teleport jumps it.
 		move_reach = maxf(move_reach, maxf(spell_reach, maxf(spell.ray_length, spell.speed * spell.lifetime)))
@@ -248,8 +249,11 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		place_walls = carrier.blocks_shots()
 	if carrier.blocks_shots() or (shield and carrier.shield_on_touch()):
 		blocks = true
-	if spell.has_trait(CarrierTraits.MINION):
+	# Totem: it plants a body that casts the rest for TOTEM_SECONDS, as a decoy's body stays.
+	if spell.has_trait(CarrierTraits.MINION) or spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0:
 		spawns = true
+	if spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0:
+		lasts = maxf(lasts, SpellLimits.TOTEM_SECONDS)
 	if spell.has_trait(CarrierTraits.GATE):
 		opens = true
 	if spell.has_trait(CarrierTraits.WELL):

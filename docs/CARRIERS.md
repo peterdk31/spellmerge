@@ -36,6 +36,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster, and its caster casts nothing until it lands. | leap |
 | `WELL` | It pulls foes in toward it and bends and eats the shots near it. Read only by the AI's summary (`CastSense.pulls`). | black hole |
 | `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands and return throws it back to its caster. | lob |
+| `STAYS` | It leaves a thing of its own in the world, apart from its caster, that stays a while: Taunt draws the other teams to it. | rune, pool, wall, field, portal, black hole, decoy |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -62,10 +63,11 @@ are `CarrierTraits`), as a support card names what it supports:
 B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
 B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC},
 B.CHAIN:  {"any": HIT},
-B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT},
+B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT, "or_cards": [B.TOTEM]},
 B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
 B.PLOW:   {"any": PROJECTILE | TRAVEL},
 B.SPILL:  {"not": MINION | GATE | GRANTS, "infused": true},
+B.TAUNT:  {"any": STAYS, "or_cards": [B.TOTEM]},
 E.HURT:   {"any": DURATION, "not": AIRBORNE},
 E.ANY_CAST: {"any": DURATION, "not": AIRBORNE},
 E.BLOCK:  {"any": GUARD, "cards": [B.SHIELD, B.DEFLECT]},
@@ -108,6 +110,45 @@ carriers' are here.
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
 beam's `ray_length`); the spell validator checks them.
 
+## Totem and Taunt: a carrier cast by a post, and what stays behind drawing foes
+
+**Totem** (`content/spells/modifiers/totem/`, `ModifierBase.Behaviour.TOTEM`, all of it in
+`core/spells/totem.gd`; the owner, 2026-12-17: "make the decoy carrier into a modifier instead, called
+totem") works on every carrier. `totem, X` does not cast X from the wizard: it plants a totem a step
+ahead (`SpellLimits.TOTEM_AHEAD`), a body of the caster's (`ai`'s Entities: a carved post holding a
+copy of its staff), and the totem casts X with every other card of the spell from where it stands, at
+the nearest foe (its controller aims it, a `DecoyController`), every `Totem.gap` seconds (X's wind-up
+and wind-down: the staff's pace for it, so Faster Casting speeds it; `SpellLimits.TOTEM_LEAST_GAP` at
+least) for `SpellLimits.TOTEM_SECONDS` (4 s), then crumbles. Its card costs mana of its own
+(`ModifierBase.mana_add`); its recasts are free.
+
+- It is no carrier a card names: the runtime makes it beside the carriers under its kind (`Totem.KIND`,
+  `Spells._init`), a `CarrierEntity`, so it counts as a live shot of its tag while it stands, is ended
+  with the room and its build, and its entity's end comes back to it. Its rhythm is a row of the live
+  carriers (`SpellLasting.TOTEM_ROW`) on its body; each cast is `SpellLaunches._fire_spell` cast by the
+  body, so X's own cards play there as anywhere: a nova of eight round the totem, a mirror, an echo
+  after each of its casts, a Penta ring round it, `on cast`.
+- A carrier that moves its caster moves the totem (a dash, a leap, a teleport, a swap: its body casts
+  it, and its Mover takes the move); one that plays its staff's animation (a swing, a scythe, a slam, a
+  javelin, a whip, a flail) is played on its staff copy by a stand-in drawn as the staff alone
+  (`Carrier.stood_in`, Feel's `stand_ins.gd`).
+- Each shot a card adds (+2, +3) is one more totem (`CompiledSpell.totems`), fanned
+  `SpellLimits.TOTEM_FAN` apart; each totem's X keeps its own card's shots. With Hold the totem is held (the
+  owner, 2026-12-17: "Yes, stays until pressed"): it stands until its staff is pressed again (a
+  hold's switch-off ends it) or it breaks, on every carrier (`ModifierBase.RULES` "or_cards"); what it
+  casts is never held (`SpellGenerations._holds_totem`). Homing steers
+  X and creeps the totem toward its target, as a homing decoy creeps.
+- The other teams may target it but pick a wizard first (`Actor.RANK_SHUNNED`; gameplay/ai/README.md,
+  "Targets"); it breaks after `SpellLimits.TOTEM_HITS` (3) of their hits whatever their damage, and
+  its own side's spells pass through it (`ProjectileManager.LAYER_POST`). It draws no one by itself.
+
+**Taunt** (`content/spells/modifiers/taunt/`, `ModifierBase.Behaviour.TAUNT`): what the next carrier
+leaves behind draws the other teams' AIs to it, first within `SpellLimits.TAUNT_REACH`. It needs a
+carrier that `STAYS`, or a totem on the carrier (`"or_cards"`): `taunt, totem, bolt` is the decoy
+turret of old. A body (a totem, a decoy) taunts itself (`Actor.RANK_TAUNTS`); a thing with no body (a
+rune, a pool, a wall, a field, a black hole: each shot its launch lands; a portal: its mouth) leaves a
+lure on it for as long as it lasts (`CarrierKit.lure_at`, Entities' `lure`): a plain actor no spell
+hits. On a shot, a swing, a beam, a dash or a pulse it is wasted. With a totem only the totem taunts.
 ## Shard: a crystal that shatters on its first hit
 
 The **Shard** card (`content/spells/carriers/shard/`; the owner, 2026-12-17: "A crystal that shatters

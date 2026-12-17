@@ -58,6 +58,22 @@ extends Node2D
 ## its holder's feet. It ends only when sent away (`entity_end_requested` with its hand: its staff left
 ## the hand, lost the sigil or was built again), its holder gone, or the room, the run or a new world.
 ##
+## A **totem** (`Totem`, core/spells/totem.gd; the owner, 2026-12-17) is placed as a decoy is, a body
+## of its own: a carved post holding a copy of its caster's staff (`TotemLook`), aiming itself at the
+## nearest foe (`DecoyController`, creeping when its card homes), so what its spell casts from it
+## goes at its foes. It has TOTEM_HITS of health that each of the other teams' hits takes one of,
+## whatever its damage (`Health.per_hit`; a status's tick takes none), and every spell of its own side
+## passes through it (`Actor.allies_pass`). The other teams target it only when no other foe is found
+## (`Actor.RANK_SHUNNED`, `AIBrain.nearest_foe`), and it does not draw them by itself.
+##
+## A **lure** (Taunt's, `ModifierBase.Behaviour.TAUNT`) is what a carrier that leaves a thing with no
+## body behind it (a rune, a pool, a wall, a field, a portal, a black hole) leaves there, asked for by
+## core/spells: an actor with no look, no health, no hurt circle and no ground (no spell hits it and
+## nothing walks into it), standing on that thing (the shot it follows, `Spells.entity_slot`, while it
+## lives; else where it was asked for) for as long as the thing lasts. A body that taunts (a lure, and
+## a totem or decoy whose card has Taunt) is the target the other teams' AIs pick first within
+## `SpellLimits.TAUNT_REACH` (`Actor.RANK_TAUNTS`, `ranked_for`).
+##
 ## Swap (`target_move_requested`) is heard by each enemy itself (`ai.gd`), not here.
 ##
 ## Nothing here allocates per frame; drawing is the actors' own and the souls' wisps. All timing runs
@@ -69,6 +85,10 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 
 const DECOY: StringName = &"decoy"
+const TOTEM: StringName = Totem.KIND
+const LURE: StringName = &"lure"
+## The kinds of body a card asks for (each a seated owner has up to PER_PLAYER of).
+const CARD_KINDS: int = 3
 const SOUL: StringName = SigilBase.SOUL
 const PLAYER_SLOTS: int = 4
 ## Live entities of one kind a seated owner, or another owner, may have (souls: per staff, below).
@@ -77,9 +97,9 @@ const PER_ENEMY: int = 2
 ## The most staffs of one holder that summon (every hand it has, `Caster.MAX_STAFFS`), each with up to
 ## `SigilBase.MOST_SOULS` souls (an unseated holder's, PER_ENEMY).
 const SOUL_STAFFS: int = Caster.MAX_STAFFS
-## Rows in the pool: every kind for every seat first (PER_PLAYER decoys, and the souls of SOUL_STAFFS
-## staffs: 4 seats × (4 + 4 × 4) = 80), then the rows all unseated owners share.
-const PLAYER_ROWS: int = PLAYER_SLOTS * (PER_PLAYER + SOUL_STAFFS * SigilBase.MOST_SOULS)
+## Rows in the pool: every kind for every seat first (PER_PLAYER decoys, totems and lures, and the souls
+## of SOUL_STAFFS staffs: 4 seats × (4 × 3 + 4 × 4) = 112), then the rows all unseated owners share.
+const PLAYER_ROWS: int = PLAYER_SLOTS * (PER_PLAYER * CARD_KINDS + SOUL_STAFFS * SigilBase.MOST_SOULS)
 const ENEMY_ROWS: int = 32
 const POOL_SIZE: int = PLAYER_ROWS + ENEMY_ROWS
 ## Every owner there is: the actor ids.
@@ -91,6 +111,9 @@ const DECOY_HEALTH: float = 15.0
 ## for a wizard, see flow.gd).
 const DECOY_RADIUS: float = 8.0
 const DECOY_OFFSET: Vector2 = Vector2(0.0, -12.0)
+## A totem's hit circle and where it sits from the feet: a post a little narrower than a wizard.
+const TOTEM_RADIUS: float = 7.0
+const TOTEM_OFFSET: Vector2 = Vector2(0.0, -12.0)
 
 ## A soul (gameplay/ai/README.md, "Souls"; open questions for the owner): its health (1: any hit pops it,
 ## the owner, 2026-12-04, "Let's try with 1hp"), its hit circle and where it sits from the feet, how fast it floats, the seconds a fallen one
@@ -121,7 +144,7 @@ const DRAW_Z: int = 40
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
 ## The decoy actors are a pool of nodes: each live one is a body of its own, which a snapshot keeps
 ## and Entities makes again (`remake_body`, `rebuild_derived`).
-const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_decoys", &"_minds", &"_healths", &"_looks", &"_casters", &"_found_actors", &"found"]
+const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_decoys", &"_minds", &"_healths", &"_looks", &"_casters", &"_found_actors", &"found", &"_near", &"_near_centres", &"_near_radii"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
@@ -154,6 +177,13 @@ var _born: PackedInt64Array = PackedInt64Array()
 ## An entity's key from Spells (`Spells.entity_key`, 0 for none): every entity names it again as it
 ## ends.
 var _key: PackedInt64Array = PackedInt64Array()
+## A lure's shot it stands on (`Spells.entity_slot`, -1 for none) and that shot's birth.
+var _follow: PackedInt32Array = PackedInt32Array()
+var _follow_seq: PackedInt64Array = PackedInt64Array()
+## Scratch of `nearest_unshunned`'s scan (`Projectiles.targets_near`), reused.
+var _near: Array[Node2D] = []
+var _near_centres: PackedVector2Array = PackedVector2Array()
+var _near_radii: PackedFloat32Array = PackedFloat32Array()
 ## The enemy of each actor id (`set_enemy`), or null.
 var _enemies: Array[Node2D] = []
 ## The decoy or soul actor of each row (null before its first), in the tree while the row is a decoy
@@ -218,6 +248,9 @@ func _init() -> void:
 	_spot.resize(POOL_SIZE)
 	_soul_id.resize(POOL_SIZE)
 	_soul_id.fill(-1)
+	_follow.resize(POOL_SIZE)
+	_follow.fill(-1)
+	_follow_seq.resize(POOL_SIZE)
 
 
 func _enter_tree() -> void:
@@ -272,6 +305,10 @@ func step(delta: float) -> void:
 				_end(row, true)
 			continue
 		var decoy: Actor = _decoys[row]
+		if _kind[row] == LURE and not _follow_shot(row):
+			# The thing it stood on is gone: it goes too.
+			_end(row, true)
+			continue
 		if _kind[row] == SOUL:
 			_pass_friends(row)
 		# In the Tick's steps its looks are left for the frame's looks pass, as a body's the Tick
@@ -310,6 +347,44 @@ func positions_of(caster: int, tag: int) -> PackedVector2Array:
 		if _owner[row] == caster and _tag[row] == tag:
 			out.append(_position[row])
 	return out
+
+
+## The nearest target of another team than `from_actor`'s within `ring` of `from` that is no totem
+## (`Actor.RANK_SHUNNED`) and can be targeted, or null (`AIBrain.nearest_foe`, when two totems or more
+## stand nearer than every other foe).
+func nearest_unshunned(from_actor: Actor, from: Vector2, ring: float) -> Node2D:
+	if projectiles == null:
+		return null
+	var count: int = projectiles.targets_near(from, ring, ProjectileManagerScript.ACTOR_LAYERS, from_actor.team(), _near, _near_centres, _near_radii)
+	var best: Node2D = null
+	var best_d: float = INF
+	for i in count:
+		var node: Node2D = _near[i]
+		if node == from_actor or (node is Actor and (node as Actor).target_rank == Actor.RANK_SHUNNED) or not AIBrain.can_target(node):
+			continue
+		var d: float = _near_centres[i].distance_squared_to(from)
+		if d < best_d:
+			best_d = d
+			best = node
+	return best
+
+
+## How many live bodies taunt (`Actor.RANK_TAUNTS`: a lure, a totem or decoy with Taunt).
+func taunting() -> int:
+	var found: int = 0
+	for row in POOL_SIZE:
+		if _kind[row] != &"" and _decoys[row] != null and _decoys[row].target_rank == Actor.RANK_TAUNTS:
+			found += 1
+	return found
+
+
+## The oldest live body of `kind` (a totem, a lure) of the owner actor `caster`, or null (tests).
+func body_of_kind(kind: StringName, caster: int) -> Actor:
+	var best: int = -1
+	for row in POOL_SIZE:
+		if _kind[row] == kind and _owner[row] == caster and (best < 0 or _born[row] < _born[best]):
+			best = row
+	return _decoys[best] if best >= 0 else null
 
 
 ## The oldest live decoy actor of the owner actor `caster`, or null (tests and the sheets).
@@ -388,7 +463,7 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 	var owner: int = _owner_of(caster, tag)
 	if owner < 0 or not at.is_finite() or is_nan(seconds):
 		return
-	if kind != DECOY and kind != SOUL:
+	if kind != DECOY and kind != SOUL and kind != TOTEM and kind != LURE:
 		push_warning("Entities: no entity of kind %s." % kind)
 		return
 	# The unseated owners' part of the pool (no seat drives the owner).
@@ -424,7 +499,9 @@ func _on_spawn_requested(caster: int, kind: StringName, at: Vector2, seconds: fl
 		if not _place_soul(row):
 			_end(row, false)
 		return
-	_place_decoy(row, owner, tag, at, _body_of(owner))
+	_follow[row] = spells.entity_slot if spells != null and kind == LURE else -1
+	_follow_seq[row] = spells.entity_seq if spells != null and kind == LURE else 0
+	_place_decoy(row, kind, owner, tag, at, _body_of(owner))
 
 
 ## Row `row`'s soul placed at its holder's feet, standing anew (a fresh body, full of health, coming
@@ -539,16 +616,25 @@ func _free_spot(owner: int, row: int) -> int:
 	return 0
 
 
-## Place row `row`'s decoy actor (made the first time) at `at` for `owner`: a copy of `body` on
-## `owner`'s team, belonging to it, full of health, aiming the way it was cast (from `body`), and
-## creeping toward its target when the card with `tag` homes. Spells hears its actor id
-## (`Spells.entity_body`), so its triggers cast from it along its aim.
-func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> void:
-	var decoy: Actor = _new_body(row, DECOY)
+## Place row `row`'s decoy, totem or lure actor (`kind`, made new) at `at` for `owner`: a copy of
+## `body` on `owner`'s team (a totem: a post with a copy of its staff; a lure: no look), belonging to
+## it, full of health, aiming the way it was cast (from `body`), and creeping toward its target when
+## the card with `tag` homes; it taunts when the card has Taunt (`Spells.entity_taunts`, a lure always).
+## Spells hears its actor id (`Spells.entity_body`), so its triggers cast from it along its aim.
+func _place_decoy(row: int, kind: StringName, owner: int, tag: int, at: Vector2, body: Node2D) -> void:
+	var decoy: Actor = _new_body(row, kind)
 	var mind := _minds[row] as DecoyController
 	mind.team = _team_of(owner)
-	mind.reach = CarrierDecoy.of(spells).homing_reach(tag) if spells != null else 0.0
+	mind.reach = 0.0
+	if spells != null and kind == DECOY:
+		mind.reach = CarrierDecoy.of(spells).homing_reach(tag)
+	elif spells != null and kind == TOTEM:
+		mind.reach = Totem.of(spells).homing_reach(tag)
 	mind.started(decoy)
+	decoy.target_rank = Actor.RANK_SHUNNED if kind == TOTEM else 0
+	if kind == LURE or (spells != null and spells.entity_taunts(tag)):
+		decoy.target_rank = Actor.RANK_TAUNTS
+	decoy.allies_pass = kind == TOTEM
 	decoy.belongs_to = owner
 	decoy.ramp = _ramp[row]
 	decoy.set_local_place(at)
@@ -557,10 +643,14 @@ func _place_decoy(row: int, owner: int, tag: int, at: Vector2, body: Node2D) -> 
 		var from: Vector2 = at - (Actor.place_of(body) if TreeLater.in_play(body) else body.position)
 		if not from.is_zero_approx():
 			decoy.aim = from.normalized()
-	_healths[row].reset(DECOY_HEALTH)
+	if _healths[row] != null:
+		_healths[row].reset(SpellLimits.TOTEM_HITS if kind == TOTEM else DECOY_HEALTH)
 	var look := _looks[row] as DecoyLook
-	look.copy_look(body)
-	look.tint(ProjectileManagerScript.ramp_color(_ramp[row]).lerp(Color.WHITE, 0.4))
+	if look != null:
+		look.copy_look(body)
+		look.tint(ProjectileManagerScript.ramp_color(_ramp[row]).lerp(Color.WHITE, 0.4))
+	if look is TotemLook:
+		(look as TotemLook).stand(_left[row])
 	# In play at once; its node joins Entities after the tick's steps (perf plan change 4, T4-7b).
 	decoy.enter_play(self)
 	# Entities steps it (`step`), not the Tick.
@@ -590,9 +680,12 @@ func _free_decoy(decoy: Actor) -> void:
 ## that creeps at the homing drift or, a soul's, floats at SOUL_SPEED; a Caster, for the decoy's
 ## triggers or the copy of a soul's holder's staff), its look (and a soul's face) and its controller.
 func _make_body(row: int, kind: StringName) -> Actor:
+	if kind == LURE:
+		return _make_lure(row)
 	var soul: bool = kind == SOUL
+	var totem: bool = kind == TOTEM
 	var body := Actor.new()
-	body.name = ("Soul%d" if soul else "Decoy%d") % row
+	body.name = _body_name(kind, row)
 	body.downable = true
 	body.events = events
 	body.projectiles = projectiles
@@ -602,13 +695,15 @@ func _make_body(row: int, kind: StringName) -> Actor:
 		body.combat = combat
 	var health := Health.new()
 	health.name = "Health"
-	health.max_health = SOUL_HEALTH if soul else DECOY_HEALTH
+	health.max_health = SOUL_HEALTH if soul else (SpellLimits.TOTEM_HITS if totem else DECOY_HEALTH)
+	# A totem breaks after so many hits, whatever their damage.
+	health.per_hit = 1.0 if totem else 0.0
 	body.add_child(health)
 	var hurtbox := Hurtbox.new()
 	# Named, as a snapshot finds a body's nodes by name (a body built in code: all of them).
 	hurtbox.name = "Hurtbox"
-	hurtbox.radius = SOUL_RADIUS if soul else DECOY_RADIUS
-	hurtbox.offset = SOUL_OFFSET if soul else DECOY_OFFSET
+	hurtbox.radius = SOUL_RADIUS if soul else (TOTEM_RADIUS if totem else DECOY_RADIUS)
+	hurtbox.offset = SOUL_OFFSET if soul else (TOTEM_OFFSET if totem else DECOY_OFFSET)
 	body.add_child(hurtbox)
 	var mover := Mover.new()
 	mover.name = "Mover"
@@ -616,12 +711,12 @@ func _make_body(row: int, kind: StringName) -> Actor:
 	body.add_child(mover)
 	var footprint := Footprint.new()
 	footprint.name = "Footprint"
-	footprint.radius = SOUL_RADIUS if soul else DECOY_RADIUS
+	footprint.radius = SOUL_RADIUS if soul else (TOTEM_RADIUS if totem else DECOY_RADIUS)
 	body.add_child(footprint)
 	var caster := Caster.new()
 	caster.name = "Caster"
 	body.add_child(caster)
-	var look: ActorLook = SoulLook.new() if soul else DecoyLook.new()
+	var look: ActorLook = SoulLook.new() if soul else (TotemLook.new() if totem else DecoyLook.new())
 	look.name = "Look"
 	body.add_child(look)
 	if soul:
@@ -647,15 +742,87 @@ func _make_body(row: int, kind: StringName) -> Actor:
 	return body
 
 
+## Row `row`'s lure (`LURE`): an actor with no look, health, hurt circle or ground, aiming itself (a
+## `DecoyController` that never walks), so the other teams' AIs may target it and nothing else meets it.
+func _make_lure(row: int) -> Actor:
+	var body := Actor.new()
+	body.name = _body_name(LURE, row)
+	body.downable = true
+	body.events = events
+	body.projectiles = projectiles
+	body.spells = spells
+	body.actors = _actor_table()
+	if combat != null:
+		body.combat = combat
+	var mind := DecoyController.new()
+	mind.name = "Mind"
+	body.add_child(mind)
+	_decoys[row] = body
+	_minds[row] = mind
+	_healths[row] = null
+	_looks[row] = null
+	_casters[row] = null
+	return body
+
+
+## The name of row `row`'s body of `kind` (a snapshot finds a pool's body by it, `remake_body`).
+static func _body_name(kind: StringName, row: int) -> String:
+	match kind:
+		SOUL:
+			return "Soul%d" % row
+		TOTEM:
+			return "Totem%d" % row
+		LURE:
+			return "Lure%d" % row
+	return "Decoy%d" % row
+
+
+## Row `row`'s lure stands on the shot it follows while that shot lives (`_follow`); false once it is
+## gone. A lure asked for at a point (none to follow) stands there.
+func _follow_shot(row: int) -> bool:
+	var slot: int = _follow[row]
+	if slot < 0 or projectiles == null:
+		return true
+	if not projectiles.is_alive(slot) or projectiles.get_seq_of(slot) != _follow_seq[row]:
+		return false
+	var at: Vector2 = projectiles.get_position_of(slot)
+	if at.is_finite():
+		_decoys[row].set_local_place(at)
+	return true
+
+
+## The nearest body of rank `rank` (`Actor.target_rank`: RANK_TAUNTS, a lure or a totem or decoy with
+## Taunt; RANK_SHUNNED, a totem) of another team than `from_actor`'s, standing within `reach` of it,
+## or null (`AIBrain.nearest_foe`).
+func ranked_for(from_actor: Actor, rank: int, reach: float) -> Node2D:
+	if _live == 0 or from_actor == null:
+		return null
+	var from: Vector2 = from_actor.place()
+	var best: Node2D = null
+	var best_d: float = reach * reach
+	for row in POOL_SIZE:
+		if _kind[row] == &"" or _kind[row] == SOUL:
+			continue
+		var body: Actor = _decoys[row]
+		if body == null or body.target_rank != rank or not TreeLater.in_play(body):
+			continue
+		if not ActorsScript.is_foe(from_actor.team(), body.team()):
+			continue
+		var d: float = body.place().distance_squared_to(from)
+		if d <= best_d:
+			best_d = d
+			best = body
+	return best
+
+
 ## A snapshot makes the decoy named `body_name` again (core/sim/snapshot.gd, "Bodies"; online-ready
 ## N10b): its row's actor made new, with its components and its mind, out of the tree, for the
 ## snapshot to write its state into and add here. Null for a name that is no row's.
 func remake_body(body_name: StringName) -> Node:
 	for row in POOL_SIZE:
-		if body_name == StringName("Decoy%d" % row):
-			return _new_body(row, DECOY)
-		if body_name == StringName("Soul%d" % row):
-			return _new_body(row, SOUL)
+		for kind: StringName in [DECOY, SOUL, TOTEM, LURE]:
+			if body_name == StringName(_body_name(kind, row)):
+				return _new_body(row, kind)
 	return null
 
 
@@ -664,9 +831,10 @@ func remake_body(body_name: StringName) -> Node:
 ## body (the look is drawing, outside the state).
 func rebuild_derived() -> void:
 	for row in POOL_SIZE:
-		var there: Actor = get_node_or_null(NodePath("Decoy%d" % row)) as Actor
-		if there == null:
-			there = get_node_or_null(NodePath("Soul%d" % row)) as Actor
+		var there: Actor = null
+		for kind: StringName in [DECOY, SOUL, TOTEM, LURE]:
+			if there == null:
+				there = get_node_or_null(NodePath(_body_name(kind, row))) as Actor
 		if there != null:
 			_decoys[row] = there
 			_minds[row] = there.get_node_or_null(^"Mind") as ActorController
@@ -683,12 +851,14 @@ func rebuild_derived() -> void:
 			if soul_look != null:
 				soul_look.show_staff(staff)
 			continue
-		if _kind[row] != DECOY or _decoys[row] == null:
+		if (_kind[row] != DECOY and _kind[row] != TOTEM) or _decoys[row] == null:
 			continue
 		var look: DecoyLook = _decoys[row].get_node_or_null(^"Look") as DecoyLook
 		if look != null:
 			look.copy_look(_body_of(_owner[row]))
 			look.tint(ProjectileManagerScript.ramp_color(_ramp[row]).lerp(Color.WHITE, 0.4))
+		if look is TotemLook:
+			(look as TotemLook).stand(_left[row], true)
 
 
 func _notification(what: int) -> void:

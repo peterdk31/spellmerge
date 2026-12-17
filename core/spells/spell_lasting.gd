@@ -13,6 +13,11 @@ const Runtime := preload("res://core/spells/spells.gd")
 ## it (the owner, 2026-12-14: "Arm at once on a pulse"; its bolt may hit a caster standing there).
 const NEAR_ARMED_AT_ONCE: int = CarrierTraits.ATTACHED | CarrierTraits.WAVE
 
+## The trigger a totem's row names (`_lc_trigger`; no trigger of its spell): its rhythm, which casts
+## the whole spell from the totem's body every `Totem.gap` seconds (worked out from the spell each
+## time, so the row keeps nothing more: `_lc_clock` is the seconds to its next cast).
+const TOTEM_ROW: int = -2
+
 ## Not state (core/sim/README.md): the runtime, the other jobs this one calls and the runtime's
 ## arrays it works on, each the runtime's own (shared, never a copy), linked by `link`.
 const DERIVED: Array[StringName] = [&"rt", &"_job_fires", &"_job_launches", &"_profiles", &"_lc_trigger", &"_lc_tag", &"_lc_kind", &"_lc_ref", &"_lc_seq", &"_lc_tied", &"_lc_left", &"_lc_clock", &"_lc_at", &"_lc_way", &"_lc_team", &"_lc_armed", &"_aim_dir", &"_aim_seen"]
@@ -63,6 +68,14 @@ func _lc_join(spell: CompiledSpell, tag: int, kind: int, ref: int, seq: int, tie
 				var row: int = rt._lc_count - 1
 				_lc_clock[row] = 0.0
 				_lc_armed[row] = 1 if spell.has_trait(NEAR_ARMED_AT_ONCE) else 0
+
+
+## Lists a totem of `tag` standing on the actor `body`, asked for under `key` (`Totem`): one row,
+## its rhythm (TOTEM_ROW), living `life` seconds or until its entity ends (`_lc_leave_key`), its first
+## cast `gap` seconds from now.
+func _lc_join_totem(tag: int, body: int, key: int, life: float, at: Vector2, way: Vector2, gap: float) -> void:
+	_lc_join_one(TOTEM_ROW, gap, tag, Runtime.LC_ACTOR, body, key, false, life, at, way)
+	_lc_clock[rt._lc_count - 1] = gap
 
 
 ## How many entries `_lc_join` lists for one carrier of `spell`: its triggers of
@@ -182,7 +195,13 @@ func _step_live(delta: float) -> void:
 		if at.is_finite():
 			_lc_at[i] = at
 		var trigger: CompiledSpell.Trigger = _lc_trigger_of(i, spell)
-		if trigger != null and trigger.event == TriggerBase.Event.TIMER:
+		if _lc_trigger[i] == TOTEM_ROW:
+			# Totem: it casts the whole spell from its body each time its gap runs out.
+			_lc_clock[i] -= delta
+			if _lc_clock[i] <= 0.0 and at.is_finite():
+				_lc_clock[i] += Totem.gap(spell)
+				_lc_totem(i, spell)
+		elif trigger != null and trigger.event == TriggerBase.Event.TIMER:
 			_lc_clock[i] -= delta
 			if _lc_clock[i] <= 0.0:
 				_lc_clock[i] += trigger.interval
@@ -267,6 +286,16 @@ func _lc_fire(i: int, payload: CompiledGroup, from: Vector2, wound: bool = false
 		if own.is_finite() and not own.is_zero_approx():
 			way = own
 	_job_fires._fire_payload(payload, tag, actor, from, way, source, caster, wound)
+
+
+## The totem of live carrier `i` (TOTEM_ROW) casts `spell` from its body along the way its body
+## aims now (its controller aims it at the nearest foe), else the way it was planted (`Totem.cast`).
+func _lc_totem(i: int, spell: CompiledSpell) -> void:
+	var body: int = _lc_ref[i]
+	var way: Vector2 = _lc_way[i]
+	if body >= 0 and body < Runtime.ACTORS and _aim_seen[body] != 0 and _aim_dir[body].is_finite():
+		way = _aim_dir[body]
+	(rt._carriers.get(Totem.KIND) as Totem).cast(spell, _lc_tag[i], body, _lc_at[i], way)
 
 
 ## The trigger live carrier `i` fires, or null.

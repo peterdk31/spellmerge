@@ -298,6 +298,8 @@ func _notification(what: int) -> void:
 func _take(id: int, actor: int, holder: int, actor_table: ActorsScript, echo: bool) -> int:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
+	# A totem's staff is a staff with no body: its stand-in is the staff alone, as an echo's.
+	echo = echo or (table != null and holder >= 0 and DecoyLook.of(table.node_of(holder)) is TotemLook)
 	var at: int = _ids.find(-1)
 	if at < 0:
 		at = _add()

@@ -32,7 +32,7 @@ func look_drawer() -> int:
 
 
 func traits() -> int:
-	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GUARD
+	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.GUARD | CarrierTraits.STAYS
 
 
 func numbers() -> int:

@@ -496,6 +496,10 @@ var entity_key: int = 0
 ## The actor id of the body Entities made for that request (a decoy is an actor), set by Entities
 ## while `entity_spawn_requested` is sent; -1 for none.
 var entity_body: int = -1
+## While `entity_spawn_requested` is sent for a lure (Taunt, `CarrierKit.lure_at`), the shot it stands
+## on and that shot's birth (-1 and 0 at other times): Entities keeps them.
+var entity_slot: int = -1
+var entity_seq: int = 0
 var _entity_keys: int = 0
 ## Beam jumps waiting to be cast. A jump is made in a hit handler, i.e. inside the previous
 ## beam's `ray()`, so casting it there would nest one `ray()` deeper per jump (a long chain
@@ -601,6 +605,8 @@ func _init() -> void:
 	_skyfall = Skyfall.new(_kit)
 	_orbit = Orbit.new(_kit)
 	_carriers = Carriers.make_all()
+	# Totem: no card names it, so it is made here, beside the carriers it steps, ends and clears with.
+	_carriers[Totem.KIND] = Totem.new()
 	_posing.clear()
 	for carrier: Carrier in _carriers.values():
 		carrier.bind(_kit, _poses)
@@ -2048,6 +2054,13 @@ func _component(id: StringName) -> SpellComponent:
 
 # The carriers and the staff animations, for their looks (`gameplay/feel`, the actor's look), `ai`,
 # the actor's mover and the tests: each is read from the object that keeps it.
+
+## True when the entity asked for with `tag` (a totem, a decoy) taunts: its spell has the Taunt card,
+## which the compiler kept only where it works (Entities, as it places the body).
+func entity_taunts(tag: int) -> bool:
+	var spell: CompiledSpell = _profiles.get(tag)
+	return spell != null and spell.behaviour(ModifierBase.Behaviour.TAUNT) > 0.0
+
 
 ## This runtime's carrier `id` (bound, with the rows it keeps), or the one that runs nothing for
 ## an id no carrier has. A reader that wants one carrier's own getters asks that carrier's class

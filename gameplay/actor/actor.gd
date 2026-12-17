@@ -326,6 +326,16 @@ var possessed_by: Possession = null
 ## shots pass it as they pass its own body (its hurt circle is a projectile target owned by that
 ## actor: `Caster.own_hurtbox`, Combat). Set before adding the actor.
 var belongs_to: int = ActorsScript.NONE
+## How the other teams' AIs rank it as a target (`AIBrain.nearest_foe`; gameplay/ai/README.md,
+## "Targets"): RANK_TAUNTS draws them first within `SpellLimits.TAUNT_REACH` (Taunt's), RANK_SHUNNED is
+## picked only when no other foe is found (a totem: the owner, 2026-12-17, "Enemies target it, but
+## prioritizes the players first"), 0 as any. Set by Entities as it places the body. State.
+var target_rank: int = 0
+const RANK_TAUNTS: int = 1
+const RANK_SHUNNED: int = -1
+## True for a body every spell of its own team passes through (a totem: `ProjectileManager.LAYER_POST`,
+## Combat's `_target_layer_of`). Set before it enters play. State.
+var allies_pass: bool = false
 ## True for an add another body called (boss plan OB13: its phase's burst or waves), set by Flow
 ## before it stands it (`Flow._stand_enemy`). An add carries no coins (decided as it comes) and drops
 ## none (decided as it dies, so one marked later carries its coins but never drops them; connected

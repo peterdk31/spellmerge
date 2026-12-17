@@ -2054,7 +2054,7 @@ func _component(id: StringName) -> SpellComponent:
 # The carriers and the staff animations, for their looks (`gameplay/feel`, the actor's look), `ai`,
 # the actor's mover and the tests: each is read from the object that keeps it.
 
-## True when the entity asked for with `tag` (a totem, a totem) taunts: its spell has the Taunt card,
+## True when the entity asked for with `tag` (a totem) taunts: its spell has the Taunt card,
 ## which the compiler kept only where it works (Entities, as it places the body).
 func entity_taunts(tag: int) -> bool:
 	var spell: CompiledSpell = _profiles.get(tag)

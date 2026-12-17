@@ -138,7 +138,7 @@ enum Behaviour {
 	## is one more totem. All of it is `core/spells/totem.gd`. Strength unused (1).
 	TOTEM,
 	## What the carrier leaves behind draws the other teams' foes to it (the owner, 2026-12-17): a
-	## body (a totem, a totem) is the target an enemy picks first within its look, and a thing with
+	## body (a totem) is the target an enemy picks first within its look, and a thing with
 	## no body (a rune, a pool, a wall, a field, a portal, a black hole) leaves a lure there, a body
 	## no spell hits, for as long as it lasts (`ai`'s Entities). On what leaves nothing behind (a
 	## shot, a swing, a dash) it does nothing. Strength unused (1).

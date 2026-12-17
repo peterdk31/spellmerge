@@ -1,6 +1,6 @@
 class_name AimController
 extends ActorController
-## A totem's controller (`Entities`): the totem aims itself. It aims at the nearest standing actor
+## A totem's or a lure's controller (`Entities`): the body aims itself. It aims at the nearest standing actor
 ## of another team it can see (`AIBrain.nearest_foe`, the AI's own look, then the nearest with a
 ## clear line, `AISight.line_clear`, among SIGHT_CHECKS of the nearer ones; the nearest when none is
 ## in view), again every `AIBrain.RETARGET_TIME` or at once when its target is gone, so what the

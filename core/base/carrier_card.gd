@@ -20,7 +20,7 @@ const PK_MOOD: int = 11
 const POSE_STRIDE: int = 12
 ## The shapes a staff can turn into (`staff_form`): each is drawn by the looks' `StaffForms`, which
 ## has one for every name here (tests/gameplay/player/test_staff_forms.gd).
-const STAFF_FORMS: Array[StringName] = [&"hammer", &"spear"]
+const STAFF_FORMS: Array[StringName] = [&"hammer", &"spear", &"scythe"]
 ## The ranges of the channels a key may set (`turn` in degrees, `lift`, `push` and `shake` in
 ## pixels, `glow`, `land` and `form` 0 to 1, `stretch` as a share: 0.3 is 30% longer along the aim
 ## and thinner across).
@@ -84,7 +84,7 @@ const POSE_RANGES: Dictionary = {
 ## `stretch` (longer along the aim and thinner across, negative squashed), `shake` (pixels of
 ## jitter) and `land` (0 to 1: how far the staff is moved so its drawn tip lies on the point its
 ## carrier strikes, a slam's impact; nothing for a carrier that names none), `form` (0 to 1: how far
-## the staff has turned into its card's `staff_form`, a slam's hammer, a javelin's spear, which grows
+## the staff has turned into its card's `staff_form`, a slam's hammer, a javelin's spear, a scythe's blade, which grows
 ## out of it and goes back into it; as big as its cards grew the spell, so a bigger card grows it); the
 ## `ease` into it ("inout", "out" slowing into it, "in" speeding up into it, "slam" barely moving at
 ## first and then whipping into it: a heavy blow coming down) and a
@@ -92,7 +92,7 @@ const POSE_RANGES: Dictionary = {
 ## Example: [{"phase": "after", "at": 0.04, "push": -3, "ease": "out"}, {"phase": "after", "at": 0.2}].
 @export var staff_pose: Array[Dictionary] = []
 ## What the staff turns into while its animation's `form` channel is above 0: one of STAFF_FORMS
-## (`&"hammer"` a slam's, `&"spear"` a javelin's), `&""` for none. One shape a form, shared by every
+## (`&"hammer"` a slam's, `&"spear"` a javelin's, `&"scythe"` a scythe's), `&""` for none. One shape a form, shared by every
 ## card that names it: a carrier names a form, it never draws one (the looks' `StaffForms`).
 @export var staff_form: StringName = &""
 

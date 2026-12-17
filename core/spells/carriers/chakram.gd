@@ -33,6 +33,9 @@ const HANG_SHARE: float = 0.22
 ## Where the ring sits from the hand while it is on the staff (pixels): about the staff's drawn tip,
 ## where it leaves from and is caught.
 const HEAD_START: float = 14.0
+## The speed its card's `lifetime` is timed for (its card's `speed`): a faster spell flies its
+## throw in as much less time (`flight_life`).
+const SPEED_AT: float = 100.0
 ## The most pieces one step's way is struck in (each about its ring's radius long, so nothing is
 ## leapt over when a fast cast throws it faster).
 const SWEEPS_MOST: int = 8
@@ -96,10 +99,22 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED
 
 
-## Its reach, its rings and its spread: it is thrown along an aim, which the staff's spread scatters
-## and Sniper steadies.
+## Its reach, its rings, its spread and its speed: it is thrown along an aim, which the staff's spread
+## scatters and Sniper steadies, and a speed card makes the whole throw quicker (`flight_life`; the
+## owner, 2026-12-17: "Faster speeds the throw").
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.SPEED
+
+
+## Its reach stretches how far it is thrown (its `ray_length`), never how long it flies.
+func stretch_reach(spell: CompiledSpell, mult: float) -> void:
+	spell.ray_length *= mult
+
+
+## Seconds a throw of `spell` flies, out, hanging and back: its `lifetime` at its card's speed
+## (SPEED_AT), as much shorter as its cards made it faster (Faster), longer as they made it slower.
+static func flight_life(spell: CompiledSpell) -> float:
+	return maxf(spell.lifetime, 0.001) * SPEED_AT / maxf(spell.speed, 1.0)
 
 
 func shield_on_touch() -> bool:
@@ -181,7 +196,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_ck_age[at] = 0.0
 	# A staff's cast wound up before it left (docs/milestones/cast-timing.md): it is thrown now.
 	_ck_wind[at] = 0.0
-	_ck_life[at] = maxf(spell.lifetime, 0.001)
+	_ck_life[at] = flight_life(spell)
 	_ck_back[at] = 0
 	_ck_chain[at] = chain
 	_ck_prev[at] = prev
@@ -274,7 +289,7 @@ func _step_row(at: int, delta: float) -> void:
 	var x: float = into / _ck_life[at]
 	var was: Vector2 = _ck_at[at]
 	_ck_at[at] = flight_at(x, _ck_from[at], _ck_far[at], catch_of(at))
-	_drive_staff(at)
+	_drive_staff(at, x)
 	# Its ring touches the floor along its way (the floor's first slice).
 	kit.pass_floor(spell, tag, _ck_actor[at], was, _ck_at[at])
 	if coming_back(x) and _ck_back[at] == 0:
@@ -310,9 +325,17 @@ func _follow(at: int) -> void:
 			_ck_caster[at] = SpellRuntime.CASTER_POINT
 
 
-## Where throw `at` is caught: its staff's tip on its hand now, along the aim it was thrown on.
+## Where throw `at` is caught: its staff's tip on its hand now, on the side the ring comes from, so
+## on its way back it flies straight to its caster's staff from wherever it is (the owner,
+## 2026-12-17: "Catch from any side"), cutting what stands behind or beside its caster on the way.
 func catch_of(at: int) -> Vector2:
-	return _ck_origin[at] + _ck_dir[at] * HEAD_START
+	return _ck_origin[at] + way_to_ring(at) * HEAD_START
+
+
+## The way from throw `at`'s hand to its ring (its aim while the ring is on the staff).
+func way_to_ring(at: int) -> Vector2:
+	var out: Vector2 = _ck_at[at] - _ck_origin[at]
+	return out.normalized() if out.length() > HEAD_START * 0.5 else _ck_dir[at]
 
 
 ## Throw `at` turns back where it hangs: its `blast` and `on expire` go off there, along its aim, and
@@ -329,11 +352,22 @@ func _turn_back(at: int) -> void:
 
 
 ## The animation of the throw that plays its staff strikes where the ring is (the chakram form draws
-## it there): while that animation is still the one this throw began.
-func _drive_staff(at: int) -> void:
+## it there), and on its way back, `x` of the way through its flight, its staff turns round the hand
+## to meet it (`CarrierKit.turn_staff`), so it is caught on the staff's tip from any side: while that
+## animation is still the one this throw began.
+func _drive_staff(at: int, x: float) -> void:
 	if _ck_drives[at] == 0 or poses.started_at(_ck_actor[at]) != _ck_posed_at[at]:
 		return
+	if coming_back(x):
+		kit.turn_staff(_ck_actor[at], turn_to_ring(at))
 	poses.land_at(_ck_tag[at], _ck_at[at] - _ck_origin[at])
+
+
+## How far (radians, on screen) throw `at`'s aim turns to point at its ring.
+func turn_to_ring(at: int) -> float:
+	var dir: Vector2 = _ck_dir[at]
+	var to: Vector2 = way_to_ring(at)
+	return DMath.atan2(dir.x * to.y - dir.y * to.x, dir.dot(to))
 
 
 ## Throw `at` went from `from` to where it is now: it strikes each body its ring passed that it has not
@@ -386,8 +420,11 @@ func _end(at: int, finished: bool) -> void:
 	# A new list, not a cleared one: a strike under way when a hit handler ended it (and maybe started
 	# another throw in this row) still holds the old one, and its late additions go there.
 	_ck_struck[at] = []
-	# The ring is back on the staff: its animation's form draws it on the tip again.
+	# The ring is back on the staff: its animation's form draws it on the tip again, the staff turned
+	# to where it was caught, settling from there.
 	if _ck_drives[at] != 0 and poses.started_at(actor) == _ck_posed_at[at]:
+		if _ck_back[at] != 0:
+			kit.turn_staff(actor, turn_to_ring(at))
 		poses.land_at(tag, Vector2.INF)
 	if finished and spell != null and kit.events != null:
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, _ck_at[at], _ck_dir[at], spell.radius, spell.tint, spell.look)

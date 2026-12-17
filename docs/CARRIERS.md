@@ -816,16 +816,19 @@ Flail's tags (`HIT`, `DURATION`, `REPEATING`, `GUARD`, `ATTACHED`), found by a b
 (its staff's head becomes a spinning ring blade: `staff_form` "chakram", `StaffChakram`), then the ring
 is thrown along the aim locked at the cast: out to `ray_length` (72; short of a wall by its `radius`),
 slowing to a stop over `CarrierChakram.OUT_SHARE` (38%) of its `lifetime` (0.9 s), hanging there
-spinning over `HANG_SHARE` (22%), then back to its caster's staff where it is now (its hand as it
-walked), speeding up into the catch, where its end cue rings. Each step it strikes every body its ring
+spinning over `HANG_SHARE` (22%), then straight back to its caster's staff where it is now, from
+whatever side (the owner, 2026-12-17: "Catch from any side"; its staff turns round the hand to meet it,
+`CarrierKit.turn_staff`), speeding up into the catch, where its end cue rings. Each step it strikes every body its ring
 passed (its card's `radius` round it, in pieces about that long so a fast ring leaps over nothing) that
 it has not struck on this leg: once on the way out (its hang is still the way out), once more on the
 way back, pushed along its way (`knockback` 90). Its `blast` and `on expire` go off where it hangs, as
 it turns back. Its payloads leave outward from the hand through the ring (`tip_way`). It is held by its
 caster all the while (`ATTACHED`): it never hits its caster, even as it is caught. It uses `reach`,
-`shots` and `spread` (each ring is thrown along its own aim, which Sniper steadies), never `speed`:
-its pace is its life, so Faster does nothing on it, and Return (it comes back of itself), Bounce and
-Homing are wasted on it. Thrown faster than its animation (Faster Casting), it flies out and back that
+`shots`, `spread` (each ring is thrown along its own aim, which Sniper steadies) and `speed`: its
+card's `lifetime` is timed for its card's `speed` (`CarrierChakram.SPEED_AT`, 100), and a faster spell
+flies its whole throw, out, hanging and back, in as much less time (`flight_life`; the owner,
+2026-12-17: "Faster speeds the throw"); a Reach card throws it further (`ray_length`), never longer.
+Return (it comes back of itself), Bounce and Homing are wasted on it. Thrown faster than its animation (Faster Casting), it flies out and back that
 much faster (`StaffPoses.leave_rates`), so each ring is caught before the next winds up (#1406).
 
 **The headless staff.** A form that takes the head's place says how much of the staff it cuts off

@@ -87,7 +87,7 @@ func test_it_comes_back_to_its_caster_where_it_walked() -> void:
 	check_equal(caught.size(), 1, "its catch is told once")
 	if caught.size() == 1:
 		var hand := Vector2(0.0, 60.0)
-		check(caught[0].distance_to(hand + Vector2.RIGHT * CarrierChakram.HEAD_START) < 1.0, "caught on its caster's staff where it walked to: %s, %s" % [caught[0], hand])
+		check(absf(caught[0].distance_to(hand) - CarrierChakram.HEAD_START) < 1.0, "caught on its caster's staff where it walked to: %s, %s" % [caught[0], hand])
 	arena.free_all()
 
 
@@ -257,3 +257,44 @@ func test_thrown_as_fast_as_it_can_each_throw_comes_back() -> void:
 func test_sniper_works_and_return_is_wasted() -> void:
 	check(StaffCompiler.card_works(load("res://content/spells/modifiers/sniper/sniper.tres") as SpellComponent, &"chakram"), "Sniper steadies its throw")
 	check(not StaffCompiler.card_works(load("res://content/spells/modifiers/return/return.tres") as SpellComponent, &"chakram"), "Return is wasted: it comes back already")
+
+
+## On its way back it flies straight to its caster's staff from wherever the caster walked (the owner,
+## 2026-12-17: "Catch from any side"), cutting a body on that way that its throw never passed.
+func test_it_comes_back_straight_from_any_side() -> void:
+	var arena := ArenaScript.new(root)
+	var hits: Array = []
+	arena.bus.projectile_hit.connect(func(_caster: int, target: Node, _at: Vector2, _tag: int, _shot: int) -> void: hits.append(target))
+	# On the straight way back from where it hangs (72, 0) to the hand at (0, 60): off its throw's line.
+	var aside: Node2D = arena.add_imp(Vector2(36.0, 30.0))
+	arena.install_cards(0, 0, ["chakram"], SLOW)
+	arena.cast(0, 0)
+	arena.run(_card().wind_up + 0.05)
+	arena.move_caster(0, Vector2(0.0, 60.0))
+	arena.spells.set_aim(0, Vector2(0.0, 60.0), Vector2.RIGHT, Vector2(0.0, 60.0))
+	arena.run(_card().lifetime + 0.3)
+	check_equal(hits.count(aside), 1, "the body beside its caster is cut once, on the way back")
+	arena.free_all()
+
+
+## Faster makes the whole throw quicker, out, hanging and back (the owner, 2026-12-17: "Faster speeds
+## the throw").
+func test_faster_speeds_the_whole_throw() -> void:
+	check(StaffCompiler.card_works(load("res://content/spells/modifiers/faster/faster.tres") as SpellComponent, &"chakram"), "Faster works on it")
+	var plain: float = -1.0
+	var faster: float = -1.0
+	for cards: Array in [["chakram"], ["faster", "chakram"]]:
+		var arena := ArenaScript.new(root)
+		arena.install_cards(0, 0, cards, SLOW)
+		arena.cast(0, 0)
+		var flew: float = 0.0
+		arena.run(_card().wind_up)
+		while CarrierChakram.of(arena.spells).throw_count() > 0 and flew < 5.0:
+			arena.run(1.0 / 60.0)
+			flew += 1.0 / 60.0
+		if cards.size() == 1:
+			plain = flew
+		else:
+			faster = flew
+		arena.free_all()
+	check(plain > 0.0 and faster > 0.0 and faster < plain * 0.8, "a faster throw is caught sooner: %f, %f" % [plain, faster])

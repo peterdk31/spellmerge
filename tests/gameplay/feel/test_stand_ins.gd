@@ -36,10 +36,6 @@ func _frame() -> void:
 	_ins.step(_arena.spells.view.stand_ins(), _arena.projectiles.actors, STEP)
 
 
-## How far the copy of the stand-in `node` has fallen apart.
-func _dissolve(node: Node2D) -> float:
-	var copy := node.get_node(^"Copy") as DecoyLook
-	return float((copy.sprite.material as ShaderMaterial).get_shader_parameter(&"dissolve"))
 
 
 func test_a_ring_of_slams_shows_a_copy_of_the_caster_at_each() -> void:
@@ -67,16 +63,20 @@ func test_a_stand_in_turns_its_staff_and_shows_the_hammer() -> void:
 	check(_arena.cast(0, 0), "cast")
 	var columns: Dictionary = {}
 	var hammered: bool = false
-	var node: Node2D = null
+	var id: int = -1
+	var batched: bool = false
 	for _n in 60:
 		_frame()
-		if node == null and _ins.view().count > 0:
-			node = _ins.node_of(_ins.view().id[0])
-		if node != null and node.visible:
-			columns[((node.get_node(^"Copy") as DecoyLook).sprite).frame_coords.x] = true
-			var shown: StaffForm = (node.get_node(^"Forms") as StaffForms).shown()
-			hammered = hammered or (shown is StaffHammer and shown.visible)
-	check(node != null, "a stand-in shows")
+		if id < 0 and _ins.view().count > 0:
+			id = _ins.view().id[0]
+		if id >= 0 and _ins.is_drawn(id):
+			columns[_ins.copy_of(id).sprite.frame_coords.x] = true
+			hammered = hammered or _ins.form_of(id) == &"hammer"
+			# Drawn as a batch: one draw for the copies' sheet and their hammers, however many.
+			var drawn: Vector3i = _ins.ghosts().drawn()
+			batched = batched or (drawn.x >= 5 and drawn.y >= 5 and drawn.z == 1)
+	check(id >= 0, "a stand-in shows")
+	check(batched, "every copy and hammer in one batch")
 	check(columns.size() >= 3, "its staff turns through its animation (%d columns)" % columns.size())
 	check(hammered, "with the slam's hammer on it")
 
@@ -84,24 +84,24 @@ func test_a_stand_in_turns_its_staff_and_shows_the_hammer() -> void:
 func test_a_stand_in_comes_and_goes_over_frames() -> void:
 	_arena.install_cards(0, 0, ["penta", "slam"])
 	check(_arena.cast(0, 0), "cast")
-	var node: Node2D = null
+	var id: int = -1
 	var was: float = 1.0
 	var steps: Dictionary = {}
 	var jump: float = 0.0
 	for _n in 120:
 		_frame()
-		if node == null and _ins.view().count > 0:
-			node = _ins.node_of(_ins.view().id[0])
-		if node == null:
+		if id < 0 and _ins.view().count > 0:
+			id = _ins.view().id[0]
+		if id < 0:
 			continue
-		if not node.visible:
+		if not _ins.is_drawn(id):
 			break
-		var now: float = _dissolve(node)
+		var now: float = _ins.dissolve_of(id)
 		jump = maxf(jump, absf(now - was))
 		steps[snappedf(now, 0.001)] = true
 		was = now
-	check(node != null, "a stand-in shows")
-	check(not node.visible and _ins.shown() == 0, "and is gone once its slam is over")
+	check(id >= 0, "a stand-in shows")
+	check(not _ins.is_drawn(id) and _ins.shown() == 0, "and is gone once its slam is over")
 	check(is_equal_approx(was, 1.0) or was > 0.9, "fallen apart to nothing (%f)" % was)
 	check(steps.size() >= 7, "through looks between: at least 3 coming and 3 going (%d)" % steps.size())
 	check(jump < 0.45, "never most of the way in one frame (%f)" % jump)
@@ -114,35 +114,34 @@ func test_the_other_thrusts_of_a_cast_show_see_through_echoes_of_the_staff() -> 
 	_arena.install_cards(0, 0, ["plus_two", "javelin"])
 	check(_arena.cast(0, 0), "cast")
 	var most: int = 0
-	var node: Node2D = null
 	var id: int = -1
 	var alphas: Dictionary = {}
 	var jump: float = 0.0
 	var was: float = 0.0
 	var speared: bool = false
+	var copies_most: int = 0
 	for _n in 120:
 		_frame()
 		most = maxi(most, _ins.shown())
-		if node == null and _ins.view().count > 0:
+		if id < 0 and _ins.view().count > 0:
 			id = _ins.view().id[0]
-			node = _ins.node_of(id)
 			check(_ins.is_echo(id), "an echo")
-		if node == null:
+		if id < 0:
 			continue
-		if not node.visible:
+		if not _ins.is_drawn(id):
 			break
-		var copy := node.get_node(^"Copy") as DecoyLook
-		check(not copy.hat.visible, "with no hat")
-		check_equal(float((copy.sprite.material as ShaderMaterial).get_shader_parameter(&"dissolve")), 0.0, "whole, not falling apart")
-		var shown: StaffForm = (node.get_node(^"Forms") as StaffForms).shown()
-		speared = speared or (shown is StaffSpear and shown.visible)
-		var now: float = node.modulate.a
+		check_equal(_ins.dissolve_of(id), 0.0, "whole, not falling apart")
+		# An echo's copy is its staff alone: one instance an echo, no hat.
+		copies_most = maxi(copies_most, _ins.ghosts().drawn().x)
+		speared = speared or _ins.form_of(id) == &"spear"
+		var now: float = _ins.alpha_of(id)
 		check(now <= StandInsScript.ECHO_ALPHA + 0.001, "see-through (%f)" % now)
 		jump = maxf(jump, absf(now - was))
 		alphas[snappedf(now, 0.001)] = true
 		was = now
 	check_equal(most, 2, "an echo for each of the two other thrusts")
-	check(node != null and not node.visible and _ins.shown() == 0, "gone once its thrust is over")
+	check_equal(copies_most, 2, "each drawn as its staff alone, with no hat")
+	check(id >= 0 and not _ins.is_drawn(id) and _ins.shown() == 0, "gone once its thrust is over")
 	check(speared, "its spear on it")
 	check(alphas.size() >= 5, "fading in and out over frames (%d looks)" % alphas.size())
 	check(jump < StandInsScript.ECHO_ALPHA * 0.6, "never most of the way in one frame (%f)" % jump)
@@ -159,14 +158,14 @@ func test_a_stand_in_taken_after_an_echo_is_a_copy_again() -> void:
 	_arena.add_guard(0, Vector2.ZERO)
 	_arena.install_cards(0, 0, ["penta", "slam"])
 	check(_arena.cast(0, 0), "cast")
-	var node: Node2D = null
+	var id: int = -1
 	for _n in 30:
 		_frame()
-		if node == null and _ins.view().count > 0:
-			node = _ins.node_of(_ins.view().id[0])
-	check(node != null and not _ins.is_echo(_ins.view().id[0]), "a stand-in")
-	check(node.modulate.a > 0.999, "drawn whole, as a decoy (%f)" % node.modulate.a)
-	check(_dissolve(node) > 0.0, "falling apart as it comes, never an echo's look")
+		if id < 0 and _ins.view().count > 0:
+			id = _ins.view().id[0]
+	check(id >= 0 and not _ins.is_echo(id), "a stand-in")
+	check(_ins.alpha_of(id) > 0.999, "drawn whole, as a decoy (%f)" % _ins.alpha_of(id))
+	check(_ins.dissolve_of(id) > 0.0, "falling apart as it comes, never an echo's look")
 
 
 ## A thrust a decoy holds (`timer · decoy · javelin`; the owner, 2026-12-17: the decoy did not
@@ -200,3 +199,30 @@ func test_a_decoys_own_copy_gives_way_to_its_stand_in_and_comes_back() -> void:
 	check(most > 0.99, "its copy gives way to the stand-in (%f)" % most)
 	check(absf(last - DecoyLook.DISSOLVE) < 0.001, "and comes back as it goes (%f)" % last)
 	check(biggest_step < 0.5, "over frames, never in one jump (%f)" % biggest_step)
+
+
+## Batched (the owner, 2026-12-17: "Batch those next (one shared ghost shader)"): no stand-in is a
+## node; a whip's echoes are their staffs' copies in their sheet's batch and their lashes' strokes
+## over them in the same batch, a segment an instance, as the lash's own node draws them.
+func test_the_echoes_of_lashes_are_strokes_in_their_sheets_batch() -> void:
+	_arena.install_cards(0, 0, ["plus_two", "whip"])
+	check(_arena.cast(0, 0), "cast")
+	var lashed: int = 0
+	var strokes_most: int = 0
+	for _n in 120:
+		_frame()
+		var lashes: int = 0
+		for n in _ins.view().count:
+			lashes += 1 if _ins.form_of(_ins.view().id[n]) == &"whip" else 0
+		if lashes == 0:
+			continue
+		lashed = maxi(lashed, lashes)
+		strokes_most = maxi(strokes_most, _ins.ghosts().drawn().y)
+	var one: int = 0
+	for stroke in StaffWhip.STROKES:
+		var whip := StaffWhip.new()
+		one += whip.stroke_to(stroke) - whip.stroke_from(stroke)
+		whip.free()
+	check_equal(lashed, 2, "a lash on each of the two echoes")
+	check_equal(strokes_most, one * 2, "each lash's strokes, a segment an instance")
+	check_equal(_ins.get_child_count(), 1, "no node a stand-in: only the ghosts")

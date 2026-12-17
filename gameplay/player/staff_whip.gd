@@ -35,6 +35,8 @@ const COIL_TURNS: float = 1.6
 ## The ripple that runs down it as it uncoils: its most bend (radians) and how many waves fit on it.
 const RIPPLE: float = 0.5
 const RIPPLE_WAVES: float = 1.5
+## Its strokes (`stroke_from`): the outline twice, the leather twice, the cracker.
+const STROKES: int = 5
 ## The share of its length that is thicker (the handle end) and the cracker's share at its end.
 const THICK_SHARE: float = 0.3
 const CRACKER_SHARE: float = 0.12
@@ -183,29 +185,75 @@ func _end_here() -> Vector2:
 
 
 func _draw() -> void:
-	if _amount <= 0.0:
+	if not lay():
 		return
+	var thick_end: int = stroke_to(1)
+	var cracker_from: int = stroke_from(STROKES - 1)
+	_thick.resize(thick_end + 1)
+	for i in thick_end + 1:
+		_thick[i] = _points[i]
+	_cracker.resize(_points.size() - cracker_from)
+	for i in _points.size() - cracker_from:
+		_cracker[i] = _points[cracker_from + i]
+	for stroke in STROKES:
+		var from: int = stroke_from(stroke)
+		draw_polyline(_points if from == 0 and stroke_to(stroke) == SEGMENTS else (_thick if from == 0 else _cracker), stroke_colour(stroke), stroke_width(stroke))
+
+
+## Lays the lash as last shown: its points (`laid_points`, on the art's pixels, from the tip to its
+## end) and its strokes (`stroke_*`); false when nothing is drawn. `_draw` draws it so, and a drawer
+## of its own (Feel's stand-ins' batch) can too.
+func lay() -> bool:
+	if _amount <= 0.0:
+		return false
 	var count: int = SEGMENTS + 1
 	_end_drawn = _end_here()
 	lash_points(_points, _tip, _amount, _size, _curl_way, _end_drawn)
 	for i in count:
 		# On the art's pixels (2 a world unit), crisp.
 		_points[i] = (_points[i] * 2.0).round() * 0.5
-	var thick_end: int = clampi(roundi(SEGMENTS * THICK_SHARE), 1, SEGMENTS)
-	var cracker_from: int = clampi(roundi(SEGMENTS * (1.0 - CRACKER_SHARE)), 0, SEGMENTS - 1)
-	_thick.resize(thick_end + 1)
-	for i in thick_end + 1:
-		_thick[i] = _points[i]
-	_cracker.resize(count - cracker_from)
-	for i in count - cracker_from:
-		_cracker[i] = _points[cracker_from + i]
-	var hot: Color = _colour.lerp(Palette.WHITE_HOT, clampf(_glow * 0.5, 0.0, 0.5))
-	# Outline under, leather over, the cracker at its end.
-	draw_polyline(_points, Palette.OUTLINE, OUTLINE_THIN * maxf(_size, 1.0))
-	draw_polyline(_thick, Palette.OUTLINE, OUTLINE_THICK * maxf(_size, 1.0))
-	draw_polyline(_points, LEATHER, CORE_THIN * maxf(_size, 1.0))
-	draw_polyline(_thick, LEATHER_LIGHT, CORE_THICK * maxf(_size, 1.0))
-	draw_polyline(_cracker, hot, CORE_THIN * maxf(_size, 1.0) + 0.5)
+	return true
+
+
+## The lash's points as last laid (`lay`), from the tip to its end, in its own frame.
+func laid_points() -> PackedVector2Array:
+	return _points
+
+
+## Its strokes, in the order drawn: the outline under (the whole lash, then the handle end thicker),
+## the leather over (the same two), the cracker at its end. Each is a polyline over the laid points
+## from `stroke_from` to `stroke_to`, `stroke_width` wide in `stroke_colour`.
+func stroke_from(stroke: int) -> int:
+	return clampi(roundi(SEGMENTS * (1.0 - CRACKER_SHARE)), 0, SEGMENTS - 1) if stroke == STROKES - 1 else 0
+
+
+func stroke_to(stroke: int) -> int:
+	return clampi(roundi(SEGMENTS * THICK_SHARE), 1, SEGMENTS) if stroke == 1 or stroke == 3 else SEGMENTS
+
+
+func stroke_width(stroke: int) -> float:
+	var scale: float = maxf(_size, 1.0)
+	match stroke:
+		0:
+			return OUTLINE_THIN * scale
+		1:
+			return OUTLINE_THICK * scale
+		2:
+			return CORE_THIN * scale
+		3:
+			return CORE_THICK * scale
+	return CORE_THIN * scale + 0.5
+
+
+func stroke_colour(stroke: int) -> Color:
+	match stroke:
+		0, 1:
+			return Palette.OUTLINE
+		2:
+			return LEATHER
+		3:
+			return LEATHER_LIGHT
+	return _colour.lerp(Palette.WHITE_HOT, clampf(_glow * 0.5, 0.0, 0.5))
 
 
 ## The lash of a staff whose drawn tip is `tip` (from the grip), `amount` (0 to 1) of the way

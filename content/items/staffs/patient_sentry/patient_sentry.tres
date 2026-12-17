@@ -8,4 +8,4 @@ script = ExtResource("1_item")
 id = &"patient_sentry"
 display_name = "Patient Sentry"
 staff = ExtResource("2_dev")
-cards = Array[StringName]([&"timer", &"on_hurt", &"decoy", &"triple", &"homing", &"fire", &"bolt", &"homing", &"frost", &"bolt", &"on_hit", &"homing", &"lightning", &"bolt", &"chain", &"lightning", &"atom", &"void", &"nova", &"bolt"])
+cards = Array[StringName]([&"triple", &"taunt", &"totem", &"homing", &"fire", &"bolt", &"totem", &"homing", &"frost", &"bolt", &"totem", &"on_hit", &"homing", &"lightning", &"bolt", &"chain", &"lightning", &"atom"])

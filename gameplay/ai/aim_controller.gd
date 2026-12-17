@@ -1,4 +1,4 @@
-class_name DecoyController
+class_name AimController
 extends ActorController
 ## A decoy's controller (`Entities`): the decoy aims itself. It aims at the nearest standing actor
 ## of another team it can see (`AIBrain.nearest_foe`, the AI's own look, then the nearest with a

@@ -214,7 +214,7 @@ func test_a_decoy_casts_nothing_of_its_own() -> void:
 
 
 func test_a_decoy_casts_what_its_timer_gives_it() -> void:
-	var tag: int = _build(0, [&"timer", &"decoy", &"bolt"])
+	var tag: int = _build(0, [&"totem", &"bolt"])
 	_cast()
 	_tick(31)
 	var found: Array[Vector2] = _positions()
@@ -246,7 +246,7 @@ func test_entity_events_for_another_player_are_ignored() -> void:
 
 
 func test_a_decoy_stops_casting_when_it_ends() -> void:
-	var tag: int = _build(0, [&"timer", &"decoy", &"bolt"])
+	var tag: int = _build(0, [&"totem", &"bolt"])
 	_cast()
 	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
 	_tick(60)
@@ -255,7 +255,7 @@ func test_a_decoy_stops_casting_when_it_ends() -> void:
 
 
 func test_a_decoy_outlives_a_rebuild_of_its_staff() -> void:
-	var tag: int = _build(0, [&"timer", &"decoy", &"bolt"])
+	var tag: int = _build(0, [&"totem", &"bolt"])
 	_cast()
 	_build(0, [&"bolt"])
 	_tick(31)

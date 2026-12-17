@@ -1,4 +1,4 @@
-class_name DecoyLook
+class_name CopyLook
 extends ActorLook
 ## A decoy's look (`Entities`): a copy of its caster's body, the `Sprite` and its `Hat` copied when
 ## it is placed (`copy_look`), drawn by the shots' sprite shader part fallen apart in its caster's
@@ -28,11 +28,11 @@ var _asks: Asks = Asks.new()
 ## The decoy look of `body` (a decoy actor), or null when it has none: what a stand-in of a carrier
 ## that poses itself (a swing, a slam, a javelin, a whip, a flail) the decoy holds fades while it
 ## plays the animation for it (Feel's `stand_ins.gd`).
-static func of(body: Node) -> DecoyLook:
+static func of(body: Node) -> CopyLook:
 	if body == null or not is_instance_valid(body):
 		return null
 	for i in body.get_child_count():
-		var look := body.get_child(i) as DecoyLook
+		var look := body.get_child(i) as CopyLook
 		if look != null:
 			return look
 	return null

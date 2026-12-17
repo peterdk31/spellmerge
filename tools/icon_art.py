@@ -134,16 +134,6 @@ def dash() -> list[Part]:
     ]
 
 
-def decoy() -> list[Part]:
-    """A pale stand-in: a round head on a sack of a body."""
-    return [
-        poly([(4.4, 15.0), (5.0, 8.4), (11.0, 8.4), (11.6, 15.0)], bevel=0.9, material="Bone", surface="pores"),
-        ball((8.0, 5.4), 3.4, 3.4, material="Bone", glint=True),
-        box(6.2, 4.6, 7.2, 6.0, bevel=0.1, colour=OUTLINE),
-        box(8.8, 4.6, 9.8, 6.0, bevel=0.1, colour=OUTLINE),
-    ]
-
-
 def field() -> list[Part]:
     """A trembling ring on the floor, seen at a slant, shots caught in it."""
     return [
@@ -1263,7 +1253,6 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "black_hole": (SPELLS / "carriers/black_hole", black_hole),
     "claws": (SPELLS / "carriers/claws", claws),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
-    "decoy": (SPELLS / "carriers/decoy", decoy),
     "chakram": (SPELLS / "carriers/chakram", chakram),
     "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
     "javelin": (SPELLS / "carriers/javelin", javelin),

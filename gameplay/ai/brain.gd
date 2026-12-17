@@ -2086,7 +2086,7 @@ func _find_target() -> Node2D:
 
 
 ## The nearest standing actor of another team than `from_actor`'s (a decoy among them), or null:
-## looked for in the rings of LOOKS, nearest first. A decoy aims by it too (`DecoyController`).
+## looked for in the rings of LOOKS, nearest first. A decoy aims by it too (`AimController`).
 ## Ranked (`Actor.target_rank`; gameplay/ai/README.md, "Targets"): a body that taunts within
 ## `SpellLimits.TAUNT_REACH` comes first, and a shunned one (a totem) only when no other foe is found
 ## past it; both are Entities' bodies (`lures`: `ranked_for`, `nearest_unshunned`).

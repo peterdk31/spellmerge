@@ -13,7 +13,7 @@ const CASTS: Array = [
 	[[&"penta", &"slam"], [18, 9, 5, 8]],
 	[[&"penta", &"swing"], [10, 4, 4, 6]],
 	# A thrust a decoy holds, played by a stand-in for the decoy.
-	[[&"timer", &"decoy", &"javelin"], [30, 8, 6, 8]],
+	[[&"totem", &"javelin"], [30, 8, 6, 8]],
 ]
 const MOMENTS: Array[String] = ["come", "wind", "strike", "go"]
 

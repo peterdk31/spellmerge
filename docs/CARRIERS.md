@@ -117,7 +117,7 @@ beam's `ray_length`); the spell validator checks them.
 totem") works on every carrier. `totem, X` does not cast X from the wizard: it plants a totem a step
 ahead (`SpellLimits.TOTEM_AHEAD`), a body of the caster's (`ai`'s Entities: a carved post holding a
 copy of its staff), and the totem casts X with every other card of the spell from where it stands, at
-the nearest foe (its controller aims it, a `DecoyController`), every `Totem.gap` seconds (X's wind-up
+the nearest foe (its controller aims it, a `AimController`), every `Totem.gap` seconds (X's wind-up
 and wind-down: the staff's pace for it, so Faster Casting speeds it; `SpellLimits.TOTEM_LEAST_GAP` at
 least) for `SpellLimits.TOTEM_SECONDS` (4 s), then crumbles. Its card costs mana of its own
 (`ModifierBase.mana_add`); its recasts are free.

@@ -45,7 +45,7 @@ func test_only_payloads_are_echoed_free_of_mana() -> void:
 ## decoy is gone, never leaves. Regression: cast as a point, it leapt the wizard (a move cast by a
 ## point moves the wizard, rules R4c), toward where the decoy had been.
 func test_a_gone_decoys_echoed_leap_never_moves_its_wizard() -> void:
-	var body: Actor = _wizard([&"timer", &"decoy", &"leap"] as Array[StringName], ID)
+	var body: Actor = _wizard([&"totem", &"leap"] as Array[StringName], ID)
 	var entities := EntitiesScript.new()
 	entities.events = _world.bus
 	entities.projectiles = _world.projectiles

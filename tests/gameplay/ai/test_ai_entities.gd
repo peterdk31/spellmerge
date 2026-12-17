@@ -161,7 +161,7 @@ func test_an_enemys_decoy_copies_it_aims_at_the_wizard_and_breaks() -> void:
 	_run(_ai(enemy).windup_time + 2.0 * STEP)
 	check_equal(_entities.count_owned(EntitiesScript.DECOY, enemy.id), 1, "its decoy card makes one decoy, the enemy's")
 	check_equal(_entities.count(EntitiesScript.DECOY, _wizard.id), 0, "not the wizard's")
-	var decoy: Actor = _entities.decoy_of(enemy.id)
+	var decoy: Actor = _entities.body_of_kind(&"totem", enemy.id)
 	if decoy == null:
 		check(false, "the enemy's decoy")
 		return
@@ -170,7 +170,7 @@ func test_an_enemys_decoy_copies_it_aims_at_the_wizard_and_breaks() -> void:
 	check(_projectiles.nearest_target(at, 16.0, ManagerScript.LAYER_PLAYER, _wizard) == null, "and not on the wizards' layer")
 	check_equal(_projectiles.target_owner_of(decoy), enemy.id, "it belongs to the enemy: its shots pass it")
 	check_equal(_actors.team_of(decoy.id), ActorsScript.TEAM_ENEMIES, "on the enemies' team")
-	var copied: Sprite2D = (decoy.get_node("Look") as DecoyLook).sprite
+	var copied: Sprite2D = (decoy.get_node("Look") as CopyLook).sprite
 	var fresh: Node = ImpData.scene.instantiate()
 	var looks: Array = [(fresh.get_node("Sprite") as Sprite2D).texture, _look(enemy).windup_texture, _look(enemy).hurt_texture]
 	fresh.free()
@@ -203,7 +203,7 @@ func test_an_enemys_entities_end_with_it() -> void:
 ## N3c's stress run).
 func test_a_wizards_decoy_leaves_before_the_services_are_renewed_at_a_runs_start() -> void:
 	_bus.entity_spawn_requested.emit(_wizard.id, EntitiesScript.DECOY, Vector2(40.0, 0.0), 30.0, 0)
-	var decoy: Actor = _entities.decoy_of(_wizard.id)
+	var decoy: Actor = _entities.body_of_kind(&"totem", _wizard.id)
 	check(decoy != null and decoy.is_inside_tree(), "the wizard's decoy is out")
 	if decoy == null:
 		return
@@ -227,7 +227,7 @@ func test_a_wizards_decoy_leaves_before_the_services_are_renewed_at_a_runs_start
 ## for the frame's looks pass, as a body's the Tick steps; stepped by hand its looks step at once.
 func test_a_decoy_stepped_in_the_ticks_steps_leaves_its_looks_for_the_frame() -> void:
 	_bus.entity_spawn_requested.emit(_wizard.id, EntitiesScript.DECOY, Vector2(40.0, 0.0), 30.0, 0)
-	var decoy: Actor = _entities.decoy_of(_wizard.id)
+	var decoy: Actor = _entities.body_of_kind(&"totem", _wizard.id)
 	check(decoy != null, "a decoy stands")
 	if decoy == null:
 		return

@@ -337,11 +337,11 @@ func test_a_decoy_restored_is_made_again_by_entities() -> void:
 	if decoy == null:
 		restored.free_all()
 		return
-	check(restored.entities.decoy_of(decoy.belongs_to) == decoy, "its row holds it again")
+	check(restored.entities.body_of_kind(&"totem", decoy.belongs_to) == decoy, "its row holds it again")
 	check(decoy.health != null and decoy.get_node_or_null(^"Hurtbox") is Hurtbox and decoy.get_node_or_null(^"Mover") is Mover and decoy.get_node_or_null(^"Caster") is Caster, "it has its components")
-	check(decoy.get_node_or_null(^"Mind") is DecoyController and decoy.controller == decoy.get_node(^"Mind"), "its mind drives it")
+	check(decoy.get_node_or_null(^"Mind") is AimController and decoy.controller == decoy.get_node(^"Mind"), "its mind drives it")
 	check(not decoy.ticking, "Entities steps it, not the Tick")
-	var look: DecoyLook = decoy.get_node_or_null(^"Look") as DecoyLook
+	var look: CopyLook = decoy.get_node_or_null(^"Look") as CopyLook
 	check(look != null and look.sprite.texture != null, "it looks like its owner again")
 	restored.free_all()
 
@@ -384,7 +384,7 @@ func test_a_rolled_back_decoy_is_its_rows_though_its_id_was_taken() -> void:
 	var enemy: Actor = fight.fight.enemies[0]
 	var bus: EventBus = fight.fight.bus
 	bus.emit_signal(&"entity_spawn_requested", wizard.id, EntitiesScript.DECOY, Vector2(20.0, 0.0), 6.0, 1)
-	var own: Actor = fight.entities.decoy_of(wizard.id)
+	var own: Actor = fight.entities.body_of_kind(&"totem", wizard.id)
 	check(own != null, "the wizard's decoy is made")
 	if own == null:
 		fight.free_all()
@@ -394,12 +394,12 @@ func test_a_rolled_back_decoy_is_its_rows_though_its_id_was_taken() -> void:
 	var snapshot := Snapshot.take(fight.areas(), fight.world)
 	bus.emit_signal(&"entity_end_requested", wizard.id, 1)
 	bus.emit_signal(&"entity_spawn_requested", enemy.id, EntitiesScript.DECOY, Vector2(150.0, 40.0), 6.0, 2)
-	var other: Actor = fight.entities.decoy_of(enemy.id)
+	var other: Actor = fight.entities.body_of_kind(&"totem", enemy.id)
 	check(other != null and other.id == own_id and other.name != own_name, "the enemy's decoy takes the ended decoy's id in another row")
 	_check_problems(&"decoy", fight.restore(snapshot, 0))
-	var back: Actor = fight.entities.decoy_of(wizard.id)
+	var back: Actor = fight.entities.body_of_kind(&"totem", wizard.id)
 	check(back != null and back.is_inside_tree() and back.name == own_name and back.id == own_id, "the wizard's decoy is back in its own row")
-	check(fight.entities.decoy_of(enemy.id) == null, "the enemy's decoy is gone")
+	check(fight.entities.body_of_kind(&"totem", enemy.id) == null, "the enemy's decoy is gone")
 	check_equal(fight.entities.count(EntitiesScript.DECOY), 1, "one decoy")
 	fight.free_all()
 

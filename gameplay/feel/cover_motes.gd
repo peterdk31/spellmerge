@@ -25,9 +25,10 @@ extends RefCounted
 ##
 ## A stream naming a smoke plume (`MoteSource.plume`: burning ground's smoke, `ground_smoke`) also
 ## raises it over its cells (`_give_off_plumes`), capped a room (the owner, 2026-12-17: "capped per
-## room so a room on fire stays cheap"): the room's cells in the state smoke as PLUME_CELLS_MOST
-## cells at most, given off from PLUME_PICKS of them a frame picked at random, so a room on fire
-## gives off at most PLUME_PICKS plumes' puffs a frame however much of it burns, and a cell out of
+## room so a room on fire stays cheap"): each such stream's cells in a room smoke as
+## PLUME_CELLS_MOST cells at most, given off from PLUME_PICKS of them in view a frame, picked at
+## random (PLUME_TRIES rolls at most), so a room on fire gives off at most PLUME_PICKS plumes' puffs a
+## frame a stream however much of it burns (only the floor's `burning` names one), and a cell out of
 ## the view none.
 ##
 ## Pure view: its dice are its own and it runs on Feel's clock; nothing here is read by the game.
@@ -47,6 +48,8 @@ const MOST_A_FRAME: int = 48
 ## this many at most, and a frame gives off from this many of them, picked at random.
 const PLUME_CELLS_MOST: int = 6
 const PLUME_PICKS: int = 3
+## The most cells rolled a frame for those picks (a fire mostly out of view smokes its seen cells).
+const PLUME_TRIES: int = 9
 
 
 ## One stream of one state: its source, where round a cell it leaves from, its ramps' rows.
@@ -254,8 +257,8 @@ func give_off(now: float, pool: MotesScript, view: Rect2 = Rect2()) -> void:
 
 
 ## The smoke plumes of the live streams that name one, over `dt` seconds: from PLUME_PICKS of its
-## cells at random, as if PLUME_CELLS_MOST at most smoked (the class doc), none from a cell out of
-## `near` (empty: everywhere). Rolls only its own dice, after the motes'.
+## cells in `near` (empty: everywhere) at random, as if PLUME_CELLS_MOST at most smoked (the class
+## doc), rolling PLUME_TRIES cells at most. Rolls only its own dice.
 func _give_off_plumes(dt: float, near: Rect2) -> void:
 	if dt <= 0.0:
 		return
@@ -270,10 +273,14 @@ func _give_off_plumes(dt: float, near: Rect2) -> void:
 		var smoking: int = mini(cells.size(), PLUME_CELLS_MOST)
 		var picks: int = mini(smoking, PLUME_PICKS)
 		var seconds: float = dt * float(smoking) / float(picks)
-		for n in picks:
+		var left: int = picks
+		for n in PLUME_TRIES:
+			if left <= 0:
+				break
 			var middle: Vector2 = _layout.cell_rect(cells[_plume_rng.randi() % cells.size()]).get_center()
 			if near.has_area() and not near.has_point(middle):
 				continue
+			left -= 1
 			plumes.give_off(k, middle, Vector2.ZERO, seconds)
 			plumes_given += 1
 

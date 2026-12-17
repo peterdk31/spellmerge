@@ -550,7 +550,7 @@ static func _wall_spot(at: Vector2) -> int:
 ## A shot whose life ran out goes off: its carrier card's `expire_cue` where it has one (a wall
 ## crumbling into dust, `wall_crumble`), else a bolt's the cue `expire` (a small pop of its own
 ## colours where it was and a puff of its cards' motes on along the way it flew, a share of their
-## count; S6), as big as its card's radius, with the shot's own look while the event is sent
+## count; S6; at its own size), an `expire_cue` as big as its card's radius, with the shot's own look while the event is sent
 ## (`_expired_moment`: the way it flew, its colour, its look bits, its spell's tag and the cue). One
 ## that ended on a wall already showed its impact, and a still one with no `expire_cue` (a rune) goes
 ## off its own way: their moment leaves them.
@@ -569,12 +569,15 @@ func _expired_moment(args: Array) -> Variant:
 		return null
 	var cues: Array = _job_cues._carrier_card_cues_of(projectiles.impact_carrier_card)
 	var cue: StringName = cues[FeelScript.CUE_EXPIRE] as StringName
+	var size: float = float(cues[FeelScript.CUE_RADIUS])
 	if cue == &"":
 		if projectiles.impact_body != ProjectileManagerScript.KIND_BOLT:
 			return null
+		# A bolt's own pop, at its own size, as ever.
 		cue = EXPIRE_CUE
+		size = 0.0
 	var tag: int = args[2] as int
-	return [projectiles.impact_heading, projectiles.impact_core, projectiles.impact_look, tag if tag != 0 else projectiles.get_tag_of(args[3] as int), cue, float(cues[FeelScript.CUE_RADIUS])]
+	return [projectiles.impact_heading, projectiles.impact_core, projectiles.impact_look, tag if tag != 0 else projectiles.get_tag_of(args[3] as int), cue, size]
 
 
 ## A shot was deflected (melee I5; docs/milestones/M2-staffs.md, "The look"): the cue `deflect`,

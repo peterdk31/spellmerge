@@ -10,7 +10,8 @@ extends RefCounted
 ## (`walk_line`); the steering (`AIBrain`) does the rest: the last stretch, crowding, dodging, wells.
 ##
 ## **Hazards** (the owner, 2026-12-12): the lasting spells on the floor that would hurt the body asking
-## (a rune, a pool, a wall: its brain's `ProjectileManager.hazards_hurting`) are closed cells for its
+## (a rune, a pool, a wall: its brain's `ProjectileManager.hazards_hurting`, only those that may
+## reach the ask's window: `hazard_area`, `hazards_hurting_in`) are closed cells for its
 ## ask, as a wall is: a cell whose middle is within a hazard's keep-out (`AISight.hazard_keep` and the
 ## body's reach round its middle) is written shut in the ask's memo of open cells before the search
 ## (`_close_hazards`), so the search itself, here and in the kernel, is untouched; and the point it
@@ -203,14 +204,7 @@ static func walk_line(projectiles: ProjectilesScript, from: Vector2, to: Vector2
 ## stands in, else the whole grid; cut round `from` and `goal` past MOST_WINDOW cells. The scratch is
 ## grown to hold it. False when `from` is outside it.
 func _window(grid: RoomGrid, bounds: Rect2, from: Vector2, goal: Vector2) -> bool:
-	var area: Rect2 = bounds
-	if grid.places() > 0:
-		var place: int = grid.place_at(from)
-		if place >= 0:
-			area = grid.place_rect(place).intersection(bounds)
-	if area.size.x * area.size.y > float(MOST_WINDOW) * CELL * CELL:
-		var round_both: Rect2 = Rect2(from, Vector2.ZERO).expand(goal).grow(WINDOW_MARGIN)
-		area = area.intersection(round_both)
+	var area: Rect2 = _window_area(grid, bounds, from, goal)
 	if not area.has_area():
 		return false
 	var corner: Vector2 = ((area.position - bounds.position) / CELL).floor()
@@ -297,6 +291,36 @@ func _goal_cell(grid: RoomGrid, cell: int) -> int:
 		if best >= 0:
 			return best
 	return -1
+
+
+## The area an ask from `from` to `goal` looks at (`_window`, before it is laid on cells): the place
+## the body stands in, or the bounds, cut round the body and the goal when wide.
+static func _window_area(grid: RoomGrid, bounds: Rect2, from: Vector2, goal: Vector2) -> Rect2:
+	var area: Rect2 = bounds
+	if grid.places() > 0:
+		var place: int = grid.place_at(from)
+		if place >= 0:
+			area = grid.place_rect(place).intersection(bounds)
+	if area.size.x * area.size.y > float(MOST_WINDOW) * CELL * CELL:
+		var round_both: Rect2 = Rect2(from, Vector2.ZERO).expand(goal).grow(WINDOW_MARGIN)
+		area = area.intersection(round_both)
+	return area
+
+
+## Where the hazards that may matter to `toward(projectiles, from, goal, radius, ..., hazard_round,
+## middle)` are (world pixels, round the body's middle): its window's cells, the body and the goal,
+## grown by how far a body keeps out past a hazard's radius. A brain hands `toward` only the hazards
+## that meet it (`ProjectileManager.hazards_hurting_in`); the way is the same as with all of them.
+static func hazard_area(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, radius: float, hazard_round: float, middle: Vector2) -> Rect2:
+	if projectiles == null or projectiles.grid() == null or not from.is_finite() or not goal.is_finite():
+		return Rect2()
+	var bounds: Rect2 = projectiles.bounds()
+	var area: Rect2 = _window_area(projectiles.grid(), bounds, from, goal)
+	# Laid on cells from the bounds' corner as `_window` lays it: its cells' middles are inside.
+	var low: Vector2 = bounds.position + ((area.position - bounds.position) / CELL).floor() * CELL
+	var cells: Rect2 = Rect2(low, Vector2.ZERO).expand(Vector2(low.x + maxi(ceili((area.end.x - low.x) / CELL), 1) * CELL, low.y + maxi(ceili((area.end.y - low.y) / CELL), 1) * CELL))
+	var reach: Rect2 = cells.expand(from).expand(goal)
+	return Rect2(reach.position + middle, reach.size).grow(maxf(radius, hazard_round) + AISight.HAZARD_MARGIN)
 
 
 ## `_search` in the native module's kernel, on this scratch in place; `_search` itself (logged by the

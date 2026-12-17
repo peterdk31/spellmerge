@@ -1863,8 +1863,9 @@ func _carrier_card_shader_of(carrier_card: StringName, drawer: int, plain: Shade
 	return _job_beams._carrier_card_shader_of(carrier_card, drawer, plain)
 
 
-## Warms the carrier cards' own shaders Feel draws (beams' and swing trails', one mesh each:
-## `Spells.look_shaders`) before the first room, as it warms its own; Spells knows nothing of how.
+## Warms the carrier cards' own shaders Feel draws (beams', one mesh each, and swing trails', a
+## batch each: `Spells.look_shaders`) before the first room, as it warms its own; Spells knows
+## nothing of how.
 func _warm_card_looks() -> void:
 	_job_beams._warm_card_looks()
 

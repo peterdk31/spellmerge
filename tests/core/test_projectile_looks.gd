@@ -658,9 +658,11 @@ func test_a_shot_is_drawn_as_its_core_told_its_way() -> void:
 func test_a_looks_int_is_split_by_its_channels_everywhere() -> void:
 	var palette: ShaderInclude = load("res://core/projectiles/shot_palette.gdshaderinc")
 	check(palette.code.contains("vec3 look_channels(int look)"), "the include splits a look int")
-	for path: String in ["res://core/projectiles/shot_swing.gdshaderinc", "res://content/spells/carriers/swing/swing.gdshader"]:
+	# The swing trails are a batch (gameplay/feel/swing_trails.gd): their look is their row's colour,
+	# split by the channels as every batch's is (`look_from_color`).
+	for path: String in ["res://core/projectiles/shot_swing.gdshaderinc", "res://content/spells/carriers/swing/swing.gdshader", "res://content/spells/carriers/scythe/scythe.gdshader"]:
 		var code: String = FileAccess.get_file_as_string(path)
-		check(code.contains("look_channels("), "%s splits its look by the channels" % path)
+		check(code.contains("look_from_color(COLOR"), "%s splits its look by the channels" % path)
 		check(not code.contains("_look & 255)"), "%s keeps no byte split" % path)
 	# The beams' looks come in their rows (a float texel holds a whole number to 2^24 only, a look 30
 	# bits): BeamUnion splits each by the channels, and the union reads the three as `look_of`'s bits.

@@ -165,7 +165,7 @@ func _shown() -> Array:
 	trails.append(feel.swing_trails().live())
 	for slot in feel.swing_trails()._born.size():
 		if feel.swing_trails()._born[slot] >= 0:
-			trails.append([feel.swing_trails()._born[slot], feel.swing_trails()._turned[slot], feel.swing_trails().parameter_of(feel.swing_trails()._born[slot], &"swing_origin")])
+			trails.append([feel.swing_trails()._born[slot], feel.swing_trails()._turned[slot], feel.swing_trails().trail_of(feel.swing_trails()._born[slot]).get(&"origin")])
 	shown.append(trails)
 	var lane: Sprite2D = feel.lanes().sprite_of(2)
 	shown.append([feel.lanes().count, lane.global_position if lane != null else Vector2.INF, (lane.material as ShaderMaterial).get_shader_parameter(&"telegraph_progress") if lane != null else -1.0])

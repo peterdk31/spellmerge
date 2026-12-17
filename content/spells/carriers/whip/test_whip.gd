@@ -363,6 +363,22 @@ func test_the_lash_is_drawn_out_to_its_reach_and_eases_to_a_new_one() -> void:
 	lash.ease_end(1.0 / 60.0)
 	var step: float = lash.end_point().distance_to(before)
 	check(step > 0.0 and step < far.distance_to(near), "a frame moves it part of the way: %f" % step)
+	# Its animation broken off (`StaffPoses.settle` lets go of its point as it coils back): it keeps
+	# its end, never jumping to LASH_LONG.
+	var kept: Vector2 = lash.end_point()
+	lash.reach = Vector2.INF
+	lash.show_on(sprite, tip, 0.8, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+	check(kept.is_finite() and lash.end_point() == kept, "its end kept with no reach while shown: %s" % lash.end_point())
+	# No step in its length as its end goes round past the side of the tip's way.
+	var last: float = -1.0
+	var biggest: float = 0.0
+	for i in 181:
+		var round_end: Vector2 = tip + Vector2.RIGHT.rotated(deg_to_rad(float(i))) * 30.0
+		var drawn: float = StaffWhip.lash_points(PackedVector2Array(), tip, 1.0, 1.0, -1.0, round_end).distance_to(tip)
+		if last >= 0.0:
+			biggest = maxf(biggest, absf(drawn - last))
+		last = drawn
+	check(biggest < 2.0, "its length never steps as its end goes round: at most %f a degree" % biggest)
 	# Hidden as its staff's forms hide one (by `visible`): the next lash starts at its own reach.
 	lash.visible = false
 	lash.reach = near

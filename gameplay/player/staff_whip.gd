@@ -54,6 +54,10 @@ const EASE_NEAR: float = 0.25
 ## Its shortest whole length (world units), where its end is at or behind the tip (a body touching
 ## the staff).
 const SHORTEST: float = 4.0
+## How far round from the tip's way (its cosine) its end may be and it still goes all the way there
+## (60°; its animation turns its staff 10° off the aim at the crack): past that it reaches less, and
+## behind the tip only SHORTEST.
+const FACING_ALL: float = 0.5
 
 ## What it was last shown with: drawn again when any changes.
 var _tip: Vector2 = Vector2.RIGHT
@@ -137,8 +141,9 @@ func drawn_end() -> Vector2:
 
 ## Sets where its end goes from its `reach`: there at once the first time it is shown, else eased there.
 func _aim_end() -> void:
+	# No reach while it is shown (its animation broken off: `StaffPoses.settle` lets go of its point
+	# while the lash coils back): it keeps the end it had, never jumping to LASH_LONG.
 	if not reach.is_finite():
-		_forget_end()
 		return
 	_end_want = reach
 	if not _end.is_finite():
@@ -208,7 +213,8 @@ func _draw() -> void:
 ## `end` (from the grip; INF for none: LASH_LONG times its size, along the tip): written into
 ## `points` (SEGMENTS + 1 of them, from the tip to its end) when it is that long, and its end
 ## returned. Toward `end` it is as long as from the tip to there, and turns from the tip's way to
-## there as it uncoils, so it lies on it at 1. The one curve both what is drawn and `contact` read.
+## there as it uncoils, so it lies on it at 1. The one curve what is drawn reads, and `contact`
+## (with no `end`: the lash as long as LASH_LONG, as a look with no point struck draws it).
 static func lash_points(points: PackedVector2Array, tip: Vector2, amount: float, size: float, way: float = -1.0, end: Vector2 = Vector2.INF) -> Vector2:
 	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
 	var out: float = clampf(amount / EMERGE_UNTIL, 0.0, 1.0)
@@ -219,10 +225,11 @@ static func lash_points(points: PackedVector2Array, tip: Vector2, amount: float,
 	var aim_turn: float = 0.0
 	if end.is_finite():
 		var off: Vector2 = end - tip
-		whole = SHORTEST
-		if off.dot(dir) > 0.0:
-			whole = maxf(off.length(), SHORTEST)
-			aim_turn = angle_difference(DMath.angle(dir), DMath.angle(off))
+		# Wholly toward it within FACING_ALL of the tip's way, less as it is more to the side, none
+		# behind: no step in its length or turn as the end goes round.
+		var facing: float = clampf(off.normalized().dot(dir) / FACING_ALL, 0.0, 1.0) if not off.is_zero_approx() else 0.0
+		whole = lerpf(SHORTEST, maxf(off.length(), SHORTEST), facing)
+		aim_turn = angle_difference(DMath.angle(dir), DMath.angle(off)) * facing if facing > 0.0 else 0.0
 	var length: float = whole * out * lerpf(COILED_SHARE, 1.0, uncoil)
 	var left: float = 1.0 - uncoil
 	var curl: float = way * COIL_TURNS * TAU * left * left

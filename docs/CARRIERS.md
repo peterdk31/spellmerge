@@ -642,7 +642,12 @@ so Combat pushes it back along the lash, as hard as the card's `knockback` times
 it was struck, so it ends up about a body's length in front of its caster wherever it was. A body
 struck in the lash's last 40% takes the crack, `CarrierWhip.TIP_DAMAGE` times the hit. Its `blast`
 and `on expire` happen where it struck; it uses `reach`, `shots` and `spread` (a thin lash is aimed,
-so Sniper steadies it). Its numbers are its own, in its script.
+so Sniper steadies it). Its numbers are its own, in its script. Its drawn lash ends where it
+strikes (the owner, 2026-12-17): its `strike_point` is its reach, which its staff animation's
+`staff_land_point` gives its form (`StaffForm.reach`) while it winds up, and its crack tells the
+animation where it struck (`StaffPoses.land_at`), so the lash uncoils out to its reach (longer with
+a Reach card, short of a wall) and stops on a near body it struck, eased there, never jumped. Its
+animation has no `land`, so the staff itself is not moved.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
 `STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's) and animated by the pose's `form` channel;

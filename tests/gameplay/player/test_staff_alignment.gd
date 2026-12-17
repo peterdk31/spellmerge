@@ -96,3 +96,31 @@ func test_every_landing_card_lands_on_a_wall_in_its_way() -> void:
 		check(_world.spells.poses().staff_land_point(body.id) == Vector2.INF, "and lets go after")
 		body.free()
 		_world.wizards.clear()
+
+
+func test_a_whips_drawn_lash_ends_on_the_point_it_strikes() -> void:
+	# The owner, 2026-12-17: "Make it end where it strikes." Its animation has no `land`, so its
+	# staff is not moved; its lash is drawn out to the point (`StaffWhip`, `StaffForm.reach`).
+	var body: Actor = _world.wizard(0, Vector2(100.0, 100.0), [[&"whip"], [], [], []])
+	var look: StaffLook = WizardFixture.look(body)
+	var poses: StaffPoses = _world.spells.poses()
+	for n in StaffLook.DIRECTIONS:
+		var aim: Vector2 = Vector2.RIGHT.rotated(n * TAU / StaffLook.DIRECTIONS)
+		_world.input.send_virtual_aim(0, aim)
+		_world.run(2, false)
+		_world.hold(0, &"staff_1")
+		var cracked: int = 0
+		for step in STEPS:
+			var point: Vector2 = poses.staff_land_point(body.id)
+			var hand: Vector2 = body.aim_pivot()
+			_world.run(1, false)
+			if step == 0:
+				_world.release(0, &"staff_1")
+			var lash := look.form_node(&"whip") as StaffWhip
+			if lash == null or not lash.visible or lash.amount() < 0.999 or not point.is_finite():
+				continue
+			cracked += 1
+			var drawn: Vector2 = lash.to_global(lash.drawn_end())
+			check(drawn.distance_to(hand + point) <= SLACK + 0.5, "aiming %s: its lash ends at %s, on the point struck %s" % [aim, drawn, hand + point])
+		check(cracked > 0, "aiming %s: its lash cracks" % aim)
+		_world.run(STEPS, false)

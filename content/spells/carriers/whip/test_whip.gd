@@ -296,3 +296,95 @@ func test_the_crack_starts_where_its_reach_says() -> void:
 	check_equal(arena.lost(short), int(_card().base_damage), "a plain hit just short of the crack")
 	check_equal(arena.lost(past), roundi(_card().base_damage * CarrierWhip.TIP_DAMAGE), "the crack just past it")
 	arena.free_all()
+
+
+func test_its_drawn_lash_ends_where_it_strikes() -> void:
+	# The owner, 2026-12-17: "Make it end where it strikes." The carrier tells the staff animation
+	# where its lash ends (`StaffPoses.staff_land_point`, from the hand), which its form draws out to.
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["whip"])
+	arena.place_caster(1, Vector2(0.0, 200.0))
+	arena.install_cards(1, 0, ["reach", "whip"])
+	arena.place_caster(2, Vector2(0.0, 400.0))
+	arena.add_imp(Vector2(40.0, 400.0))
+	arena.install_cards(2, 0, ["whip"])
+	arena.cast(0, 0)
+	arena.cast(1, 0)
+	arena.cast(2, 0)
+	var poses: StaffPoses = arena.spells.poses()
+	arena.run(_card().wind_up * 0.5)
+	var base: Vector2 = poses.staff_land_point(0)
+	check(is_equal_approx(base.x, _card().ray_length) and is_zero_approx(base.y), "it uncoils toward its whole reach: %s" % base)
+	var reached: float = poses.staff_land_point(1).x
+	check(reached > base.x + 8.0, "longer with a Reach card: %f" % reached)
+	check(is_equal_approx(poses.staff_land_point(2).x, _card().ray_length), "its reach while it winds up, the body not struck yet")
+	arena.run(_card().wind_up * 0.5 + 0.05)
+	var struck: float = poses.staff_land_point(2).x
+	check(struck > 20.0 and struck < 40.0, "it stops on the near imp it cracks: %f" % struck)
+	check(is_equal_approx(poses.staff_land_point(0).x, base.x), "and lies at its whole reach on none")
+	arena.free_all()
+
+
+func test_the_lash_is_drawn_out_to_its_reach_and_eases_to_a_new_one() -> void:
+	var tip := Vector2(16.0, 0.0)
+	var far := Vector2(140.0, 0.0)
+	var near := Vector2(40.0, 6.0)
+	check(StaffWhip.lash_points(PackedVector2Array(), tip, 1.0, 1.0, -1.0, far).is_equal_approx(far), "straight onto a far reach at the crack")
+	check(StaffWhip.lash_points(PackedVector2Array(), tip, 1.0, 1.0, -1.0, near).distance_to(near) < 0.01, "and onto a near one, turned to it")
+	check(StaffWhip.lash_points(PackedVector2Array(), tip, 1.0, 1.0, -1.0, Vector2(4.0, 0.0)).distance_to(tip) <= StaffWhip.SHORTEST + 0.01, "barely out with its end behind the tip")
+	check(StaffWhip.lash_points(PackedVector2Array(), tip, 0.2, 1.0, -1.0, far).distance_to(tip) < 0.3 * far.x, "still coiled near the tip early")
+	# No jump: its whole walk out to a reach moves its end a little a step (docs/STYLE.md, "Smooth").
+	var was: Vector2 = tip
+	var most: float = 0.0
+	for i in range(1, 101):
+		var now: Vector2 = StaffWhip.lash_points(PackedVector2Array(), tip, i / 100.0, 1.0, -1.0, far)
+		most = maxf(most, now.distance_to(was))
+		was = now
+	check(most < 8.0, "its end never jumps on the way out: at most %f a step" % most)
+	# The node: shown with a reach it is there at once; a new reach (the crack on a near body) is eased to.
+	var lash := StaffWhip.new()
+	var sprite := Sprite2D.new()
+	root.add_child(lash)
+	root.add_child(sprite)
+	lash.reach = far
+	lash.show_on(sprite, tip, 1.0, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+	check(lash.end_point() == far, "its end at its reach as it is first shown")
+	lash.reach = near
+	lash.show_on(sprite, tip, 1.0, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+	check(lash.end_point() == far, "not jumped to the new reach")
+	var frames: int = 0
+	while lash.ease_end(1.0 / 60.0) and frames < 120:
+		frames += 1
+	check(lash.end_point() == near, "eased onto it")
+	check(frames > 2 and frames < 20, "in a few frames: %d" % frames)
+	lash.reach = far
+	lash.show_on(sprite, tip, 1.0, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+	var before: Vector2 = lash.end_point()
+	lash.ease_end(1.0 / 60.0)
+	var step: float = lash.end_point().distance_to(before)
+	check(step > 0.0 and step < far.distance_to(near), "a frame moves it part of the way: %f" % step)
+	# Its animation broken off (`StaffPoses.settle` lets go of its point as it coils back): it keeps
+	# its end, never jumping to LASH_LONG.
+	var kept: Vector2 = lash.end_point()
+	lash.reach = Vector2.INF
+	lash.show_on(sprite, tip, 0.8, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+	check(kept.is_finite() and lash.end_point() == kept, "its end kept with no reach while shown: %s" % lash.end_point())
+	# No step in its length as its end goes round past the side of the tip's way.
+	var last: float = -1.0
+	var biggest: float = 0.0
+	for i in 181:
+		var round_end: Vector2 = tip + Vector2.RIGHT.rotated(deg_to_rad(float(i))) * 30.0
+		var drawn: float = StaffWhip.lash_points(PackedVector2Array(), tip, 1.0, 1.0, -1.0, round_end).distance_to(tip)
+		if last >= 0.0:
+			biggest = maxf(biggest, absf(drawn - last))
+		last = drawn
+	check(biggest < 2.0, "its length never steps as its end goes round: at most %f a degree" % biggest)
+	# Hidden as its staff's forms hide one (by `visible`): the next lash starts at its own reach.
+	lash.visible = false
+	lash.reach = near
+	lash.show_on(sprite, tip, 0.5, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+	check(lash.end_point() == near, "a new lash after it was hidden is not eased from the last one's end")
+	lash.fade(0.0)
+	check(lash.end_point() == Vector2.INF, "forgotten once it is gone")
+	lash.free()
+	sprite.free()

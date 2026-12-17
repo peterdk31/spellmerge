@@ -3,7 +3,7 @@ extends "res://bench/stress_runner.gd"
 ## "nova, Penta, wisp swarm" will slow the game down a lot!"): the stress fight (stress_runner.gd: the
 ## real game, the antechamber, bots casting through their seats' input, a crowd that never runs out)
 ## with every wizard holding two "nova, penta, wisp swarm" staffs (the dev staff: mana with no end) and
-## no filler shots, for one wizard and for four, on the fixed clock (one tick a drawn frame, so a run
+## no filler shots, for one wizard and for four, with Homing and with +3, on the fixed clock (one tick a drawn frame, so a run
 ## plays the same every time).
 ##
 ## Each scenario prints the stress run's `BENCH:` lines (the frame, its parts, the Tick's steps) and
@@ -17,11 +17,19 @@ const SWARM: Array[StringName] = [&"nova", &"penta", &"wisps"]
 const SWARM_STAFFS: Array[Array] = [
 	[SWARM, SWARM], [SWARM, SWARM], [SWARM, SWARM], [SWARM, SWARM],
 ]
-## One wizard standing (the frame the wisps are measured against), one wizard and four casting.
+## With Homing (its wisps seek), and with +3 (four whole swarms a launch: the owner, 2026-12-17).
+const HOMING: Array[StringName] = [&"homing", &"nova", &"penta", &"wisps"]
+const PLUS: Array[StringName] = [&"plus_three", &"nova", &"penta", &"wisps"]
+const HOMING_STAFFS: Array[Array] = [[HOMING, HOMING], [HOMING, HOMING], [HOMING, HOMING], [HOMING, HOMING]]
+const PLUS_STAFFS: Array[Array] = [[PLUS, PLUS], [PLUS, PLUS], [PLUS, PLUS], [PLUS, PLUS]]
+## One wizard standing (the frame the wisps are measured against), one wizard and four casting, and
+## one with Homing and one with +3 on both staffs (a row's "staffs", else SWARM_STAFFS).
 const SWARM_SCENARIOS: Array[Dictionary] = [
 	{"label": "1p idle", "players": 1, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "idle": true},
 	{"label": "1p wisps", "players": 1, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0},
 	{"label": "4p wisps", "players": 4, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0},
+	{"label": "4p homing wisps", "players": 4, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "staffs": HOMING_STAFFS},
+	{"label": "1p +3 wisps", "players": 1, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "staffs": PLUS_STAFFS},
 ]
 
 ## Over the measured window: the wisps (live and fading) summed and their peak, the frames sampled,
@@ -60,6 +68,12 @@ func _stress_hands() -> Array[StaffBase]:
 			return out
 		out.append(held)
 	return out
+
+
+## The scenario's staffs (its row's "staffs", else SWARM_STAFFS), then as the stress runner starts it.
+func _start_measuring(scenario: Dictionary) -> void:
+	staffs = scenario.get("staffs", SWARM_STAFFS)
+	super(scenario)
 
 
 func _measuring_started() -> void:

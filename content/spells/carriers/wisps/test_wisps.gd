@@ -9,6 +9,8 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 
 const COMBOS: Array[String] = ["wisps_over_a_crowd", "wisps_ember_swarm", "wisps_sparking_cloud"]
+## Where a swarm mills with no card on it: half its card's `ray_length` ahead of the wizard.
+const MILL_SPOT: Vector2 = Vector2(75.0, 0.0)
 
 
 func _card() -> CarrierCard:
@@ -81,11 +83,13 @@ func test_its_tags_say_how_the_cards_meet_it() -> void:
 	var wisps: Carrier = Carriers.of(&"wisps")
 	check(wisps.has(CarrierTraits.HIT) and wisps.has(CarrierTraits.DURATION), "it hits, and lasts a while")
 	check(not wisps.has(CarrierTraits.PROJECTILE), "not a shot: it slides along walls")
-	check(not wisps.has(CarrierTraits.STEERABLE), "it seeks a foe of its own: homing adds nothing")
-	check(not wisps.works(ModifierBase.Behaviour.HOMING), "so homing is wasted on it")
+	check(wisps.has(CarrierTraits.STEERABLE), "homing steers it: its wisps seek a foe")
+	check(wisps.works(ModifierBase.Behaviour.HOMING), "so homing works on it")
+	check(wisps.uses(CarrierNumbers.REACH), "reach widens its seek and how far ahead it mills")
+	check(wisps.uses(CarrierNumbers.SWARMS), "+2 and +3 add whole swarms")
 	check(not wisps.works(ModifierBase.Behaviour.BOUNCE), "bounce is wasted on it")
 	check(wisps.works(ModifierBase.Behaviour.CHAIN), "chain goes with each sting")
-	check(wisps.works(ModifierBase.Behaviour.HOLD), "hold keeps it seeking")
+	check(wisps.works(ModifierBase.Behaviour.HOLD), "hold keeps it on")
 	check(not wisps.fires(TriggerBase.Event.WALL), "it never meets a wall head-on")
 
 
@@ -269,4 +273,105 @@ func test_its_look_is_one_batch_a_row_a_wisp_seen() -> void:
 	check(most[0] >= _card().shots, "every wisp of a cloud drawn (%d)" % most[0])
 	check(rows_right[0], "a row a wisp seen, round where it is in its light, and its caster's ramp asked once a frame")
 	check(looks.multimesh.custom_aabb == WispLooksScript.BatchesScript.WORLD, "its batch is made by Batches.multimesh()")
+	world.free_all()
+
+
+## The wisps of `world` live now: [their places, their targets].
+func _live(world: World) -> Array:
+	var wisps: CarrierWisps = _wisps(world)
+	var places: Array[Vector2] = []
+	var targets: Array[int] = []
+	for at in wisps.wisp_rows():
+		if wisps.wisp_on(at):
+			places.append(wisps.wisp_at(at))
+			targets.append(wisps.wisp_target(at))
+	return [places, targets]
+
+
+## The owner, 2026-12-17: "It should just be a swarm that moves around the spot it is created." With
+## no Homing a swarm mills round a spot ahead of the wizard, never chasing the foe off to its side,
+## and stings what comes into it.
+func test_without_homing_the_cloud_mills_round_its_spot_and_chases_no_foe() -> void:
+	var made: Array = _world([&"wisps"], [Vector2(70.0, 110.0)])
+	var world: World = made[0]
+	var enemies: Array[Node2D] = made[2]
+	var farthest: Array[float] = [0.0]
+	var sought: Array[bool] = [false]
+	var middle: Array[Vector2] = [Vector2.ZERO]
+	for step in 130:
+		world._later(step, func() -> void:
+			var live: Array = _live(world)
+			var places: Array[Vector2] = live[0]
+			for target: int in live[1]:
+				sought[0] = sought[0] or target != 0
+			if step >= 40 and not places.is_empty():
+				var sum: Vector2 = Vector2.ZERO
+				for at: Vector2 in places:
+					sum += at
+					farthest[0] = maxf(farthest[0], at.distance_to(MILL_SPOT))
+				middle[0] = sum / float(places.size()))
+	world.run(2.2, 2.2)
+	check(not sought[0], "no wisp picks a foe")
+	check(farthest[0] < 70.0, "every wisp stays round its spot (%.1f px at most)" % farthest[0])
+	check(middle[0].distance_to(MILL_SPOT) < 25.0, "the cloud's middle is its spot ahead (%s)" % middle[0])
+	check_equal(world.combat.health_of(enemies[0]), World.HEALTH, "the foe off to the side is never stung")
+	world.free_all()
+
+
+## With Homing its wisps seek as they did before: the same foe off to the side is found and stung.
+func test_with_homing_its_wisps_seek_a_foe_in_reach() -> void:
+	var made: Array = _world([&"homing", &"wisps"], [Vector2(70.0, 110.0)])
+	var world: World = made[0]
+	var enemies: Array[Node2D] = made[2]
+	var sought: Array[bool] = [false]
+	for step in 100:
+		world._later(step, func() -> void:
+			for target: int in _live(world)[1]:
+				sought[0] = sought[0] or target != 0)
+	world.run(2.6, 2.6)
+	check(sought[0], "its wisps pick the foe")
+	check(world.combat.health_of(enemies[0]) < World.HEALTH, "and sting it")
+	world.free_all()
+
+
+## The owner, 2026-12-17: "+x ... should add additional whole swarms": +3 makes four swarms of the
+## card's eight, each milling round its own spot of the fan.
+func test_plus_three_makes_three_whole_swarms_more() -> void:
+	var card: CarrierCard = _card()
+	var made: Array = _world([&"plus_three", &"wisps"])
+	var world: World = made[0]
+	var most: Array[int] = [0]
+	var spread: Array[float] = [0.0]
+	for step in 60:
+		world._later(step, func() -> void:
+			var places: Array[Vector2] = _live(world)[0]
+			most[0] = maxi(most[0], places.size())
+			if step == 50:
+				var low: float = INF
+				var high: float = -INF
+				for at: Vector2 in places:
+					low = minf(low, at.y)
+					high = maxf(high, at.y)
+				spread[0] = high - low)
+	world.run(1.0, 1.0)
+	check_equal(most[0], card.shots * 4, "four whole swarms")
+	check(spread[0] > 60.0, "fanned over the spread, each round its own spot (%.1f px across)" % spread[0])
+	world.free_all()
+
+
+## Reach widens how far a wisp looks for a foe, and so how far ahead its swarm mills.
+func test_reach_mills_the_swarm_farther_ahead() -> void:
+	var made: Array = _world([&"reach", &"wisps"])
+	var world: World = made[0]
+	var middle: Array[Vector2] = [Vector2.ZERO]
+	for step in 80:
+		world._later(step, func() -> void:
+			var places: Array[Vector2] = _live(world)[0]
+			if step == 75 and not places.is_empty():
+				var sum: Vector2 = Vector2.ZERO
+				for at: Vector2 in places:
+					sum += at
+				middle[0] = sum / float(places.size()))
+	world.run(1.4, 1.4)
+	check(middle[0].x > MILL_SPOT.x + 20.0, "the cloud mills farther ahead with reach (%s)" % middle[0])
 	world.free_all()

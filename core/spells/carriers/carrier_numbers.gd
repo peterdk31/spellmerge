@@ -17,3 +17,7 @@ const SPREAD: int = 1 << 2
 const PIERCE: int = 1 << 3
 ## It goes a distance `reach` stretches (its flight or its `ray_length`).
 const REACH: int = 1 << 4
+## Its `shots` come as whole swarms of its card's own `shots` (a wisp swarm's eight): a card that adds
+## shots (+2, +3) adds that many swarms (the owner, 2026-12-17: "+x ... should add additional whole
+## swarms"). Its spell's `swarm_shots` is a swarm's count.
+const SWARMS: int = 1 << 5

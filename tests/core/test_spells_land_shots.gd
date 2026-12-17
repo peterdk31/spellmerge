@@ -58,10 +58,17 @@ const SETS: Array = [
 		[&"triple", &"plus_two", &"rune"],
 		[&"double", &"plus_two", &"nova", &"bolt"],
 	],
-	# The carriers with a launch of their own (`spawn_rows`) and what they do on a hit.
+	# The carriers with a launch of their own (`spawn_rows`) and what they do on a hit, with the
+	# first set's crowd that fills a small cap.
 	[
 		[&"plus_two", &"rocket"],
+		[&"homing", &"plus_two", &"rocket"],
+		[&"triple", &"rocket"],
 		[&"plus_two", &"chakram"],
+		[&"pierce", &"plus_two", &"chakram"],
+		[&"timer", &"ghost", &"linger", &"growth", &"plus_two", &"nova", &"bolt", &"fire", &"triple", &"bolt"],
+		[&"on_expire", &"sticky", &"shield", &"magnet", &"plus_two", &"nova", &"bolt", &"frost", &"deflect", &"return", &"plus_two", &"nova", &"bolt"],
+		[&"on_hit", &"zap", &"lightning", &"pierce", &"plus_two", &"nova", &"bolt", &"void", &"chain", &"plus_two", &"atom"],
 		[&"on_hit", &"plus_two", &"bolt", &"plus_two", &"rocket"],
 		[&"on_hit", &"plus_two", &"bolt", &"plus_two", &"chakram"],
 		[&"homing", &"bounce", &"spiral", &"plus_two", &"plus_two", &"nova", &"bolt"],

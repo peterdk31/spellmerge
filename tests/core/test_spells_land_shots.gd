@@ -121,7 +121,12 @@ func test_every_card_is_cast() -> void:
 		check(cast.has(id), "the card '%s' is cast by a staff" % id)
 
 
-## SETS, then the staffs for the cards SETS does not cast, 16 a set (the last filled up).
+## How many of the first set's staffs each set of the other cards' staffs is filled up with, so each
+## makes a crowd whatever cards it holds (a totem casts nothing from the hand).
+const CROWD_STAFFS: int = 4
+
+
+## SETS, then the staffs for the cards SETS does not cast, 12 a set, each filled up with a crowd.
 func _sets() -> Array:
 	var sets: Array = SETS.duplicate()
 	var cast: Dictionary = {}
@@ -133,18 +138,23 @@ func _sets() -> Array:
 	for id: StringName in _registry.call("get_ids", &"spells"):
 		if cast.has(id):
 			continue
-		if extra.size() == 4 * SpellLimits.STAFFS:
-			sets.append(extra)
+		if extra.size() == 4 * SpellLimits.STAFFS - CROWD_STAFFS:
+			sets.append(_crowded(extra))
 			extra = []
 		extra.append(_plain_staff(id))
 	if not extra.is_empty():
-		# The crowd the comparison needs (and that fills a small cap): the first set's staffs.
-		var at: int = 0
-		while extra.size() < 4 * SpellLimits.STAFFS:
-			extra.append(SETS[0][at % SETS[0].size()])
-			at += 1
-		sets.append(extra)
+		sets.append(_crowded(extra))
 	return sets
+
+
+## `extra` filled up to a set with the crowd the comparison needs (and that fills a small cap): the
+## first set's staffs, CROWD_STAFFS of them at least.
+func _crowded(extra: Array) -> Array:
+	var at: int = 0
+	while extra.size() < 4 * SpellLimits.STAFFS:
+		extra.append(SETS[0][at % SETS[0].size()])
+		at += 1
+	return extra
 
 
 ## A staff that casts the card `id` on shots that make a crowd, by its kind: a carrier split; a
@@ -159,6 +169,10 @@ func _plain_staff(id: StringName) -> Array:
 			return [id, &"plus_two", &"bolt", &"plus_two", &"nova", &"bolt"]
 		&"multicast":
 			return [id, &"plus_two", &"nova", &"bolt", &"bolt"]
+	if card is ModifierBase and (card as ModifierBase).behaviour == ModifierBase.Behaviour.TOTEM:
+		# A totem casts nothing from the hand (and no Entities stands here to plant it): the staff's
+		# other carrier makes the crowd.
+		return [&"plus_two", &"nova", &"bolt", id, &"bolt"]
 	return [id, &"plus_two", &"bolt"]
 
 

@@ -64,6 +64,7 @@ const NUMBERS: Dictionary = {
 	&"speed_mult": [UP, false, "speed", ""],
 	&"radius_mult": [UP, false, "size", ""],
 	&"mana_mult": [DOWN, false, "mana", ""],
+	&"mana_add": [DOWN, false, "mana", ""],
 	&"stagger_mult": [UP, false, "stagger", ""],
 	&"wind_up_mult": [DOWN, false, "wind-up", ""],
 	&"wind_down_mult": [DOWN, false, "delay", ""],

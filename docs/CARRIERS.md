@@ -728,6 +728,7 @@ body stays in its ring for the next turn. It is held by its caster's hand all th
 crowd. Its staff turns round the hand with the head (`CarrierKit.turn_staff`) and its animation
 strikes where the head is (`StaffPoses.land_at`), which its form draws the chain out to. Whole
 turns, so the staff ends on its aim and settles from there. It uses `reach` and `shots` (a split's heads
-go round together, fanned by the staff's spread, which no card of its own narrows: a whirl all
+go round together, fanned by its card's spread), never `spread`: it whirls from the true aim, not
+scattered by the staff's spread, so Sniper is wasted on it (the owner, 2026-12-17: a whirl all
 round has no aim to tighten); a body of a bigger spell scale whirls it further.
 It sits behind a blueprint.

@@ -298,3 +298,12 @@ func test_its_payloads_leave_outward_from_its_head() -> void:
 			var way: Vector2 = pair[1]
 			check(way.dot(origin.normalized()) > 0.7, "%s: a shot at %s leaves outward from the hand, not %s" % [trigger, origin, way])
 		arena.free_all()
+
+
+## It whirls from the true aim (the owner, 2026-12-17): the staff's spread never scatters it, so
+## Sniper is wasted on it.
+func test_it_whirls_from_the_true_aim_and_sniper_is_wasted() -> void:
+	var arena := ArenaScript.new(root)
+	check_equal(arena.install_cards(0, 0, ["sniper", "flail"]).wasted.size(), 1, "Sniper is wasted on it")
+	check(not StaffCompiler.card_works(load("res://content/spells/modifiers/sniper/sniper.tres") as SpellComponent, &"flail"), "and the builder says so")
+	arena.free_all()

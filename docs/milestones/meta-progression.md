@@ -321,8 +321,8 @@ Everything that changes the save's meta reaches it as an event heard after the s
 | | Merger's Thumb | Spellmerger merges cost less | `merge_price_scale` × 0.75 (Rewards' merger) |
 | | Fence's Eye | items sell for more | `sell_scale` × 1.5 (Rewards' altars) |
 | **Grit** | Quick Hands | a downed teammate is revived faster | `revive_scale` × 0.7 (gameplay/coop) |
-| | Second Wind | an extra health pickup each biome | `biome_heals` +1: a small healing potion lies in each biome's start room (Rewards) |
-| | Warded Start | a small shield at the start | `start_barrier` +2: two barrier charges as each biome begins (Combat's barrier) |
+| | Second Wind | an extra health pickup each biome | `biome_heals` +1: a small healing potion by the party as each world of a run begins (Rewards; MP14b reads "each biome" as each world) |
+| | Warded Start | a small shield at the start | `start_barrier` +2: two barrier charges as each world of a run begins (Combat's barrier) |
 | **Pathfinder** | Pocket Key | a key at the start | `start_keys` +1 (Rewards' keys) |
 | | Cartographer | special rooms seen on the map | `special_reveal` 1: special rooms' kinds on the Y map from the start (the map's reveal, as `map_reveal` is) |
 | | Lucky Start | a bonus chest in the first treasure room | `first_treasure_bonus` +1: one more chest, each player's, in the run's first treasure room (Rewards) |

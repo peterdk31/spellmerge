@@ -103,6 +103,28 @@ def bolt() -> list[Part]:
     ]
 
 
+def claws() -> list[Part]:
+    """A staff split at its head into three bone talons, splayed up and right, the three rake marks
+    they tore traced in light beside them, each a little further out."""
+    marks = [rod((8.4 + 1.9 * i, 1.0 + 0.2 * i), (14.8, 7.4 - 1.9 * i + 0.2 * i), 0.4, material="Spark", seam=False) for i in range(3)]
+    head = (7.0, 9.0)
+    talons = []
+    for turn in (-0.55, 0.0, 0.55):
+        a = -math.pi / 4.0 + turn
+        root = (head[0] + 0.6 * math.cos(a), head[1] + 0.6 * math.sin(a))
+        mid = (head[0] + 2.8 * math.cos(a + 0.15 * turn), head[1] + 2.8 * math.sin(a + 0.15 * turn))
+        point = (head[0] + 4.6 * math.cos(a - 0.35 * turn), head[1] + 4.6 * math.sin(a - 0.35 * turn))
+        side = (math.cos(a + math.pi / 2.0) * 0.8, math.sin(a + math.pi / 2.0) * 0.8)
+        talons.append(poly([(root[0] + side[0], root[1] + side[1]), (mid[0] + side[0] * 0.6, mid[1] + side[1] * 0.6), point,
+                            (mid[0] - side[0] * 0.6, mid[1] - side[1] * 0.6), (root[0] - side[0], root[1] - side[1])], bevel=0.3, material="Bone", glint=turn == 0.0))
+    return [
+        *marks,
+        rod((1.8, 14.2), head, 0.85, material="Wood", surface="grain"),
+        rod((6.2, 9.8), (7.4, 8.6), 1.15, material="Spark", seam=True),
+        *talons,
+    ]
+
+
 def dash() -> list[Part]:
     """An arrow leaping right with speed lines behind it."""
     return [
@@ -1192,6 +1214,7 @@ def timer() -> list[Part]:
 ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "atom": (SPELLS / "carriers/atom", atom), "beam": (SPELLS / "carriers/beam", beam),
     "black_hole": (SPELLS / "carriers/black_hole", black_hole),
+    "claws": (SPELLS / "carriers/claws", claws),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
     "decoy": (SPELLS / "carriers/decoy", decoy),
     "chakram": (SPELLS / "carriers/chakram", chakram),

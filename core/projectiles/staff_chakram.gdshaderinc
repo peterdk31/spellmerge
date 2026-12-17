@@ -73,6 +73,18 @@ vec4 staff_chakram_colour(vec2 c_at, float c_amount, float c_size, vec2 c_dir, f
 			bool edge = side > wide - 0.5 || along < -collar + 1.0 || along > -0.5;
 			colour = vec4(mix(edge ? OUTLINE : second, first, hot), 1.0);
 			drawn = true;
+		} else if (along <= -collar) {
+			// The haft, from the collar back to the grip, growing down it as the head becomes a ring: the
+			// whole weapon stands in for the staff (the owner, 2026-12-17: a form is a whole weapon).
+			float haft = floor(1.0 * STAFF_DETAIL + 0.5);
+			float from_grip = dot(p, dir);
+			float top = c_cut * STAFF_DETAIL - collar;
+			if (side <= haft + 0.5 && from_grip <= top && from_grip >= top * (1.0 - grow)) {
+				bool rim = side > haft - 0.5;
+				float lit = dot(across, vec2(-0.7071, -0.7071)) * sign(dot(p, across));
+				colour = vec4(mix(rim ? OUTLINE : (lit > 0.0 ? STONE_LIGHT : STONE_BASE), first, hot), 1.0);
+				drawn = true;
+			}
 		}
 	}
 	if (!drawn) {

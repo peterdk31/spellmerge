@@ -8,7 +8,7 @@ render_mode blend_premul_alpha;
 // material each. A batch a sheet (its texture a staff's head sheet, its frames `ghost_frames`)
 // draws the copies on that sheet, each as the shots' sprite does (`shot_sprite.gdshaderinc`), and
 // over each its staff's form as the form's own node's shader does (its include: a hammer, a spear,
-// a scythe, a flail, a bazooka, a chakram), its numbers its row of `ghost_rows`, or a whip's lash as its
+// a scythe, a flail, a bazooka, claws, a chakram), its numbers its row of `ghost_rows`, or a whip's lash as its
 // node's strokes draw it (`StaffWhip.lay`), its points its row. So a crowd of stand-ins is a draw a sheet. Blending is premultiplied, as theirs
 // is. Warmed as a batch (BATCH).
 //
@@ -40,6 +40,7 @@ uniform float glow_strength = 1.0;
 #include "res://core/projectiles/staff_flail.gdshaderinc"
 #include "res://core/projectiles/staff_bazooka.gdshaderinc"
 #include "res://core/projectiles/staff_chakram.gdshaderinc"
+#include "res://core/projectiles/staff_claws.gdshaderinc"
 
 // The kinds of a batch's forms and strokes (`StandInGhosts.GHOST_*`).
 const int GHOST_HAMMER = 1;
@@ -48,7 +49,8 @@ const int GHOST_SCYTHE = 3;
 const int GHOST_FLAIL = 4;
 const int GHOST_LASH = 5;
 const int GHOST_BAZOOKA = 6;
-const int GHOST_CHAKRAM = 7;
+const int GHOST_CLAWS = 7;
+const int GHOST_CHAKRAM = 8;
 // The texel a lash's points start at, and where the mesh's lash quads start (their VERTEX x: 16 plus
 // their segment; y their stroke; UV their corner).
 const int LASH_POINTS_AT = 3;
@@ -179,6 +181,8 @@ void fragment() {
 				colour = staff_chakram_colour(ghost_at, made.x, made.y, way.xy, way.z, more.zw, made.w, TIME, glow.rgb, made.z, glow_strength, i0, i1, count);
 			} else if (kind == GHOST_BAZOOKA) {
 				colour = staff_bazooka_colour(ghost_at, made.x, made.y, way.xy, way.z, glow.rgb, made.z, glow_strength, i0, i1, count);
+			} else if (kind == GHOST_CLAWS) {
+				colour = staff_claws_colour(ghost_at, made.x, made.y, way.xy, way.z, glow.rgb, made.z, glow_strength, i0, i1, count);
 			} else {
 				colour = staff_flail_colour(ghost_at, made.x, made.y, way.xy, way.z, more.zw, glow.rgb, made.z, glow_strength, i0, i1, count);
 			}

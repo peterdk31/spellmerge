@@ -1,0 +1,69 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.32,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.02,
+		"seed": 1217
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 1200,
+				"q": 1.6,
+				"to": 700
+			},
+			"start": 0.0,
+			"length": 0.07,
+			"gain": 0,
+			"amp": {
+				"attack": 0.006,
+				"shape": "perc",
+				"power": 2.2
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 1100,
+				"q": 1.6,
+				"to": 650
+			},
+			"start": 0.09,
+			"length": 0.07,
+			"gain": -1,
+			"amp": {
+				"attack": 0.006,
+				"shape": "perc",
+				"power": 2.2
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 1000,
+				"q": 1.6,
+				"to": 600
+			},
+			"start": 0.18,
+			"length": 0.07,
+			"gain": 0,
+			"amp": {
+				"attack": 0.006,
+				"shape": "perc",
+				"power": 2.2
+			}
+		}
+	],
+	"notes": "Claws' cast: three quick scratches of air, one a rake, 90 ms apart as its rakes are (a 0.27 s lifetime over three), each a narrow band of noise falling 1.2 to 0.6 kHz: tearing, thinner and quicker than a swing's single flick. It sits 9 dB under the family's level (gain -9): a cast comes every few tenths of a second, so it stays soft under the fight.",
+	"gain": -9,
+	"fx": {
+		"lowpass": 1700
+	}
+}

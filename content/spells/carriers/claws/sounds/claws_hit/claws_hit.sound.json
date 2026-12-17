@@ -1,0 +1,48 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.16,
+	"vary": {
+		"pitch": 0.07,
+		"time": 0.02,
+		"seed": 1218
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 1400,
+				"q": 2.0,
+				"to": 800
+			},
+			"length": 0.05,
+			"gain": 0,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 2.4
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 260,
+				"to": 120
+			},
+			"length": 0.08,
+			"gain": -6,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 2.0
+			}
+		}
+	],
+	"notes": "A rake's hit: a short bright tear (band noise 1.4 to 0.8 kHz over 50 ms) over a small low knock; lighter than a swing's hit, as each rake's blow is (three a cast).",
+	"gain": -8,
+	"fx": {
+		"lowpass": 2000
+	}
+}

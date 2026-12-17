@@ -36,6 +36,8 @@ static func make(form: StringName) -> StaffForm:
 			return StaffWhip.new()
 		&"flail":
 			return StaffFlail.new()
+		&"bazooka":
+			return StaffBazooka.new()
 		&"claws":
 			return StaffClaws.new()
 	return null
@@ -44,7 +46,7 @@ static func make(form: StringName) -> StaffForm:
 ## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
 ## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
 ## with no form, a hammer head's lowest corner, a spear's point, a scythe blade's front edge, a lash's
-## end, a flail's head on the tip, the claws' middle talon's point.
+## end, a flail's head on the tip, a bazooka's muzzle, the claws' middle talon's point.
 static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	match form:
 		&"hammer":
@@ -57,6 +59,8 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 			return StaffWhip.contact(tip, made)
 		&"flail":
 			return StaffFlail.contact(tip, made)
+		&"bazooka":
+			return StaffBazooka.contact(tip, made)
 		&"claws":
 			return StaffClaws.contact(tip, made)
 	return tip

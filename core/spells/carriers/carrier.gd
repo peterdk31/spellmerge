@@ -513,6 +513,14 @@ func speed_curve(spell: CompiledSpell) -> Vector3:
 	return Vector3(spell.speed_start, spell.speed_end, spell.speed_ease)
 
 
+## The blast it carries of its own (`ModifierBase.Behaviour.BLAST`'s strength: the pixels round where
+## it ends that it strikes; a rocket's burst where it hits), before its cards' (a blast card adds to
+## it, `StaffCompiler.stacked`), going off with its carrier card's `end_cue`, which wins over a blast
+## card's cue (the burst is the carrier's look). 0 for none, the default.
+func own_blast() -> float:
+	return 0.0
+
+
 ## Its flying shot in `slot` went into a gate and comes out of the first way out (a portal's, P5) at
 ## `at` going `velocity`; true when it was moved (`ProjectileManager.pass_shot`).
 func pass_gate(slot: int, at: Vector2, velocity: Vector2) -> bool:

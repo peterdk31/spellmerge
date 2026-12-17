@@ -53,3 +53,14 @@ func test_a_scythes_blade_grows_out_of_the_head() -> void:
 	check(is_equal_approx(whole.x - tip.x, StaffScythe.BLADE_FRONT), "its front edge past the tip")
 	check(StaffScythe.BLADE_IN_RADIUS - StaffScythe.BLADE_IN_BACK < StaffScythe.BLADE_FRONT, "a crescent: its hollow's front is behind its edge")
 	check(StaffScythe.BLADE_IN_RADIUS + StaffScythe.BLADE_IN_BACK > StaffScythe.BLADE_OUT_RADIUS + StaffScythe.BLADE_OUT_BACK, "and its hollow takes the back of the circle, so only the crescent is left")
+
+
+func test_a_bazookas_muzzle_grows_out_of_the_tip() -> void:
+	var tip := Vector2(16.0, 0.0)
+	check_equal(StaffBazooka.contact(tip, Vector2(0.0, 1.0)), tip, "no bazooka: the tip")
+	var half: Vector2 = StaffBazooka.contact(tip, Vector2(0.4, 1.0))
+	var whole: Vector2 = StaffBazooka.contact(tip, Vector2(1.0, 1.0))
+	check(half.x > tip.x and whole.x > half.x, "further out as it grows: %s, %s" % [half, whole])
+	check(is_equal_approx(whole.x - tip.x, StaffBazooka.MUZZLE_LONG), "its muzzle's mouth past the tip")
+	check(is_equal_approx(StaffBazooka.contact(tip, Vector2(1.0, 1.5)).x - tip.x, StaffBazooka.MUZZLE_LONG * 1.5), "longer as its cards grew it")
+	check(StaffBazooka.TUBE_HALF_WIDE * 2.0 > 4.0 and StaffBazooka.TUBE_BACK > StaffBazooka.MUZZLE_LONG, "a fat tube, most of it back along the staff")

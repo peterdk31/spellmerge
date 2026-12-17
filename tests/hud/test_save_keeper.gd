@@ -240,3 +240,28 @@ func test_the_pacts_on_are_kept_in_the_save_and_a_reload_has_them() -> void:
 			for id: StringName in reloaded.ids(kind):
 				landing.add(kind, id)
 	check_equal(landing.ids(RunMeta.PACTS_ON), [&"brittle_staff"] as Array[StringName], "a landing's meta has it on")
+
+
+## A perk set or taken off (meta progression MP14b, `perk_turned`, Progression's; the orchestrator's
+## answer of 2026-12-17: perks stay set as pacts stay on) is kept in the slot's `[meta]` perks set after
+## the steps, a change each; a landing's meta has them set.
+func test_the_perks_set_are_kept_in_the_save_and_a_reload_has_them() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.perk_turned.emit(&"dowsing_rod", true)
+	check(not _slots.open(0).meta().has(SaveMeta.PERKS_ON, &"dowsing_rod"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	_bus.perk_turned.emit(&"spare_rune", true)
+	var reloaded: SaveMeta = SaveSlots.new(PREFIX).open(0).meta()
+	check_equal(reloaded.ids(SaveMeta.PERKS_ON), [&"dowsing_rod", &"spare_rune"] as Array[StringName], "both set, read again from the file")
+	_bus.perk_turned.emit(&"dowsing_rod", false)
+	_bus.perk_turned.emit(&"pocket_key", true)
+	reloaded = SaveSlots.new(PREFIX).open(0).meta()
+	check_equal(reloaded.ids(SaveMeta.PERKS_ON), [&"spare_rune", &"pocket_key"] as Array[StringName], "one taken off for its rival")
+	var landing := RunMeta.new()
+	for kind: StringName in SaveMeta.SETS:
+		if RunMeta.SETS.has(kind):
+			for id: StringName in reloaded.ids(kind):
+				landing.add(kind, id)
+	check_equal(landing.ids(RunMeta.PERKS_ON), [&"pocket_key", &"spare_rune"] as Array[StringName], "a landing's meta has them set")

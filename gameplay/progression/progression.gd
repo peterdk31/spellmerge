@@ -77,7 +77,8 @@ extends Node
 ## command like any other act (a perk bought is built at rank 1, told `meta_built`, and set; the perks
 ## set are the hub's meta's `RunMeta.PERKS_ON`, one a group, the last change winning, two seats in one
 ## tick in seat order). The perks set are told to the view (`perks_changed`, their ids) as the pacts are.
-## A landing's meta is the save's, which keeps no perk set, so each landing starts with none.
+## Each perk set or taken off is told `perk_turned(id, on)` for the save keeper, which keeps the perks
+## set in the save (MP14b, as the pacts), so a landing's meta (the save's) has them set again.
 ##
 ## Areas never call each other: Progression knows the run by these events only, and nobody calls it.
 
@@ -287,6 +288,13 @@ func _tell_changes(before: RunMeta, after: RunMeta) -> void:
 	for id: StringName in before.ids(RunMeta.PACTS_ON):
 		if not after.has(RunMeta.PACTS_ON, id):
 			events.pact_turned.emit(id, false)
+	# Each perk set or taken off (MP14b), in id order, for the save keeper: the save remembers them.
+	for id: StringName in after.ids(RunMeta.PERKS_ON):
+		if not before.has(RunMeta.PERKS_ON, id):
+			events.perk_turned.emit(id, true)
+	for id: StringName in before.ids(RunMeta.PERKS_ON):
+		if not after.has(RunMeta.PERKS_ON, id):
+			events.perk_turned.emit(id, false)
 
 
 ## A run of rooms begins (Flow) for `players` seats: its facts count from now.

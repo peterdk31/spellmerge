@@ -8,7 +8,7 @@ extends "res://tests/support/screenshot.gd"
 ## rune circle, where the circle's line says the pact and, under it, the perk the run takes. The perks
 ## at work in a run: `shot_perk_runs.gd`.
 ##
-## Shots: perk_menu (the screen, the menu open), perk_menu_3x (the menu), perk_line (the circle, its
+## Shots: perk_menu (the screen, the menu open), perk_menu_2x (the menu), perk_line (the circle, its
 ## two lines and the prompt, 3x), perk_line_screen.
 
 const PREFIX: String = "user://shot_perks_slot_"
@@ -69,7 +69,7 @@ func take() -> void:
 	await settle(10)
 	var image: Image = await grab()
 	save(image, "perk_menu")
-	save_crop(image, (menu.get_global_rect().get_center() * 2.0).round(), "perk_menu_3x", Vector2i(132, 90), 3)
+	save_crop(image, (menu.get_global_rect().get_center() * 2.0).round(), "perk_menu_2x", Vector2i(250, 260), 2)
 	tap(0, &"back")
 	await settle(24)
 	var circle: Array[Node2D] = (flow.get("contents") as RoomContents).with_role(HubRules.ROLE_RUN_START)

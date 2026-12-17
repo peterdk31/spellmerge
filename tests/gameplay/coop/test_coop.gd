@@ -1154,3 +1154,21 @@ func test_the_pause_menus_stop_stands_apart_from_a_pad_wait() -> void:
 ## (core/display/picture_grid.gd), whatever the picture's size.
 func _zoom(camera: Camera2D) -> float:
 	return camera.zoom.x / float(PictureGrid.scale_in(camera.get_viewport() if camera.is_inside_tree() else null))
+
+
+func test_quick_hands_revives_in_seven_tenths_of_the_hold() -> void:
+	# Meta progression MP14b: the perk Quick Hands, the run stat `revive_scale` × 0.7 of the game's meta
+	# ruling, read by Coop as it steps the revives.
+	_one_down()
+	var game: Sim = Sim.found(coop)
+	var perk: PerkBase = root.get_node("Registry").call("get_resource", PerkBase.FOLDER, &"quick_hands") as PerkBase
+	var ruling := MetaRuling.new()
+	MetaEffects.apply_all(perk.effects, 1, ruling)
+	var was: MetaRuling = game.meta_ruling
+	game.meta_ruling = ruling
+	check(is_equal_approx(CoopScript.hold_time(game), CoopScript.REVIVE_HOLD_TIME * 0.7), "the hold is seven tenths")
+	_beside(1, 0, 20.0)
+	_hold(CoopScript.REVIVE_HOLD_TIME * 0.7 + 0.1)
+	check(not _wizard(0).is_down(), "revived in seven tenths of the time")
+	game.meta_ruling = was
+	check(is_equal_approx(CoopScript.hold_time(game), CoopScript.REVIVE_HOLD_TIME), "no perk: the whole hold")

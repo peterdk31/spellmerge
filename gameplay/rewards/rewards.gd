@@ -143,6 +143,12 @@ const COIN_RADIUS: float = 2.0
 ## keyed by its actor key, counted by `_drops`; and for whether the keys it carries do
 ## (`EnemyBase.key_drop_chance`), counted by `_key_drops`.
 const KEY_DROP_PURPOSE: StringName = &"key_drop"
+## How far below a seat's chest each of its bonus chests lies (world pixels; MP14's Lucky Start).
+const BONUS_STEP: Vector2 = Vector2(0.0, 28.0)
+## Where a world's start heals lie from the first wizard standing in it, the first, then each next a
+## step to its right (world pixels; MP14's Second Wind).
+const HEAL_SPOT: Vector2 = Vector2(-20.0, -36.0)
+const HEAL_STEP: Vector2 = Vector2(20.0, 0.0)
 const DROP_PURPOSE: StringName = &"coin_drop"
 ## The chance's purposes of a reward reroll (its lines and its cards of any card), apart from a clear's
 ## so a reroll never shifts the seat's later offers.
@@ -249,6 +255,14 @@ var _funded: int = 0
 var _drops: int = 0
 ## How many key drop rolls were made (`KEY_DROP_PURPOSE`'s counter): state.
 var _key_drops: int = 0
+## The reward tables whose run's first clear was rolled (meta progression MP14: a table's `first_bonus`
+## gives its extra offers at that clear only), in the order they were.
+var _bonus_tables: Array[StringName] = []
+## Whether a world was begun in this run and its start heals (`biome_heals`, MP14's Second Wind) are
+## still to lie, by the first seat's wizard to stand in it.
+var _heals_due: bool = false
+## Whether this run's stats were ruled (`run_stats_ruled`): a run of rooms, never the hub.
+var _stats_ruled: bool = false
 ## The coins of each body that burst into pieces (`Actor.bursting`), kept as it crumbled until the last
 ## of its pieces falls (`burst_paid`): the body's actor id and its coins, side by side.
 var _burst_lines: PackedInt32Array = PackedInt32Array()
@@ -371,6 +385,8 @@ func step(delta: float) -> void:
 				_give(seat, ItemKinds.KEY, KeyBase.ID, keys)
 			_say_stats(seat)
 			_say_shelf_near(seat)
+	if _heals_due:
+		_lay_start_heals()
 	var at: int = 0
 	var takers_found: bool = false
 	while at < _coin_numbers.size():
@@ -461,11 +477,12 @@ func price_for(seat: int, item: int) -> int:
 
 
 ## What seat `seat` gets for selling card `card` at `level` (its price at an altar to them, a fifth, 1 at
-## least; `Altars.sell_price`; run loop RL6a: by its level); -1 for no such card.
+## least; `Altars.sell_price`; run loop RL6a: by its level; times its `sell_scale`, MP14's Fence's Eye);
+## -1 for no such card.
 func sell_price_for(seat: int, card: StringName, level: int = CardLevels.FIRST) -> int:
 	var cards: RewardCards = _cards()
 	var at: int = cards.ids.find(card)
-	return Altars.sell_price(cards.complexities[at], stat_of(seat, &"price_scale"), level) if at >= 0 else -1
+	return Altars.sell_price(cards.complexities[at], stat_of(seat, &"price_scale"), level, stat_of(seat, &"sell_scale")) if at >= 0 else -1
 
 
 ## The shops' reroll signs: each one's view (`number`, `room`, `at`, `uses` and `price` as the run's
@@ -615,47 +632,58 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array) -> 
 		pile = 0
 	if pile > 0:
 		pile = RuneShrines.pile_for(_pool().meta_rules(), pile, DustSection.shares_of(_sim().meta_ruling), _players())
+	# Lucky Start (meta progression MP14): the run's first clear rolled from a table that names a
+	# `first_bonus` run stat gives each seat that many more offers (`first_treasure_bonus`: one more
+	# chest each in the first treasure room), each lying a step below the last.
+	var copies: int = 1
+	if table.first_bonus != &"" and pile < 0 and not _bonus_tables.has(table_id):
+		_bonus_tables.append(table_id)
+		copies += maxi(roundi(_party_stat(table.first_bonus)), 0)
 	for seat in SEATS:
 		var body: Actor = _wizard_of(seat)
 		if body == null:
 			continue
-		var first: StringName = ItemKinds.SIGIL if _sigil_given & (1 << seat) == 0 else &""
-		var offer := RewardOffer.new()
-		offer.number = _next_offer
-		offer.seat = seat
-		offer.room = room
-		offer.here = body.room == room or body.room == RoomGrid.NO_PLACE
-		offer.shrine = shrine_at.is_finite() or pile >= 0
-		var spot: Vector2 = shrine_at if offer.shrine else (spots[seat] if seat < spots.size() else Vector2.INF)
-		offer.lying = offer.here and spot.is_finite()
-		offer.at = spot if offer.lying else Vector2.ZERO
-		offer.table = table_id
-		offer.first_kind = first
-		# Its relic lines lean toward a ward of what its own casts can hit it with (RL7b).
-		odds.relic_lean = _ward_lean(1 << seat)
-		RewardRoll.fill(offer, table, _choices_of(seat, table), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], odds, first)
-		_rolls[seat] += 1
-		_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat])
-		if pile > 0:
-			# Always offered, in a slot of its own roll among the power choices (MP5d).
-			offer.insert(shrines.pile_slot(_sim(), seat, offer.size()), MetaRules.PILE_KIND, MetaRules.PILE_KIND, pile)
-		if offer.size() == 0:
-			continue
-		if first != &"" and offer.kinds.has(ItemKinds.SIGIL):
-			_sigil_given |= 1 << seat
-		_next_offer += 1
-		_offers.append(offer)
-		if events != null:
-			var view: Dictionary = _offer_view(offer)
-			var choices: Array[Dictionary] = []
-			choices.assign(view["choices"])
-			events.reward_rolled.emit(seat, offer.number, choices, offer.here)
-		if offer.lying:
-			if offer.shrine:
-				shrines.stand(room, offer.at)
-			else:
-				_say_reward_item(offer, true)
-		_say_waiting(seat)
+		for copy in copies:
+			var first: StringName = ItemKinds.SIGIL if _sigil_given & (1 << seat) == 0 else &""
+			var offer := RewardOffer.new()
+			offer.number = _next_offer
+			offer.seat = seat
+			offer.room = room
+			offer.here = body.room == room or body.room == RoomGrid.NO_PLACE
+			offer.shrine = shrine_at.is_finite() or pile >= 0
+			var spot: Vector2 = shrine_at if offer.shrine else (spots[seat] if seat < spots.size() else Vector2.INF)
+			if copy > 0 and spot.is_finite():
+				# A bonus chest lies a step below the seat's own.
+				spot += BONUS_STEP * float(copy)
+			offer.lying = offer.here and spot.is_finite()
+			offer.at = spot if offer.lying else Vector2.ZERO
+			offer.table = table_id
+			offer.first_kind = first
+			# Its relic lines lean toward a ward of what its own casts can hit it with (RL7b).
+			odds.relic_lean = _ward_lean(1 << seat)
+			RewardRoll.fill(offer, table, _choices_of(seat, table), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], odds, first)
+			_rolls[seat] += 1
+			_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat])
+			if pile > 0:
+				# Always offered, in a slot of its own roll among the power choices (MP5d).
+				offer.insert(shrines.pile_slot(_sim(), seat, offer.size()), MetaRules.PILE_KIND, MetaRules.PILE_KIND, pile)
+			if offer.size() == 0:
+				continue
+			if first != &"" and offer.kinds.has(ItemKinds.SIGIL):
+				_sigil_given |= 1 << seat
+			_next_offer += 1
+			_offers.append(offer)
+			if events != null:
+				var view: Dictionary = _offer_view(offer)
+				var choices: Array[Dictionary] = []
+				choices.assign(view["choices"])
+				events.reward_rolled.emit(seat, offer.number, choices, offer.here)
+			if offer.lying:
+				if offer.shrine:
+					shrines.stand(room, offer.at)
+				else:
+					_say_reward_item(offer, true)
+			_say_waiting(seat)
 	if shrines.index_of(room) >= 0:
 		_say_shrine(room)
 
@@ -791,6 +819,8 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 		# A clear of the world before not yet rolled: rolled now, waiting, never at the old spots.
 		for at in _due_spots.size():
 			_due_spots[at] = Vector2.INF
+		# A run's world begun (its stats ruled): its start heals lie once a wizard stands in it.
+		_heals_due = _stats_ruled
 
 
 ## Seat `player` asked to buy shelf item `item` (a command): sold if it still lies on its shelf, in
@@ -930,9 +960,9 @@ func _on_card_merge_requested(player: int, card: StringName, level: int) -> void
 
 
 ## What seat `seat` pays to merge two copies at `level` into one a level up (`Merger.price_for`, by its
-## `price_scale`; -1 at the top).
+## `price_scale` times its `merge_price_scale`, MP14's Merger's Thumb; -1 at the top).
 func merge_price_for(seat: int, level: int) -> int:
-	return Merger.price_for(level, stat_of(seat, &"price_scale"))
+	return Merger.price_for(level, stat_of(seat, &"price_scale") * stat_of(seat, &"merge_price_scale"))
 
 
 func _refuse_merge(player: int, reason: StringName) -> void:
@@ -1140,6 +1170,30 @@ func _drop_heal(body: Actor, position: Vector2) -> void:
 	var rules: MetaRules = _pool().meta_rules() if _pool() != null else null
 	var potion: StringName = rules.heal_drop_potion if rules != null else MetaRules.new().heal_drop_potion
 	events.walk_over_drop_requested.emit(ItemStack.of(ItemKinds.POTION, potion, 1), position, body.home_room)
+
+
+## A world's start heals (meta progression MP14, the perk Second Wind: the party's run stat
+## `biome_heals`): that many of `MetaRules.heal_drop_potion` laid as walk-over drops by the first seat's
+## wizard standing in the world (over a hole: at the nearest ground), once a world. None at 0.
+func _lay_start_heals() -> void:
+	var body: Actor = null
+	for seat in SEATS:
+		body = _wizard_of(seat)
+		if body != null:
+			break
+	if body == null:
+		return
+	_heals_due = false
+	var count: int = roundi(_party_stat(&"biome_heals"))
+	if count <= 0 or events == null:
+		return
+	var rules: MetaRules = _pool().meta_rules() if _pool() != null else null
+	var potion: StringName = rules.heal_drop_potion if rules != null else MetaRules.new().heal_drop_potion
+	for at in count:
+		var where: Vector2 = body.place() + HEAL_SPOT + HEAL_STEP * float(at)
+		if projectiles != null and projectiles.grid().touches_hole(where, COIN_RADIUS):
+			where = projectiles.grid().nearest_ground(where, COIN_RADIUS)
+		events.walk_over_drop_requested.emit(ItemStack.of(ItemKinds.POTION, potion, 1), where, body.room)
 
 
 ## A pile of `amount` laid at `where` (over a hole: at the nearest ground) and said.
@@ -1503,6 +1557,7 @@ func _meta_changes() -> Array[StatChange]:
 
 ## A run of rooms begins: the meta's changes of the run stats, then the run's own (the Run area's).
 func _on_run_stats_ruled(changes: Array[StatChange]) -> void:
+	_stats_ruled = true
 	_run_changes = _meta_changes() + changes
 	for seat in SEATS:
 		_say_stats(seat)

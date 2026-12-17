@@ -129,6 +129,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `pacts_changed` | `progression` (view only) | HUD (the circle's line, `pact_line.gd`) |
 | `perks_changed` | `progression` (view only) | HUD (the circle's line's perks, `pact_line.gd`) |
 | `pact_turned` | `progression` | HUD (the save keeper), `player` and `flow` (the hub's wizards' shares) |
+| `perk_turned` | `progression` | HUD (the save keeper) |
 | `place_near_changed` | `flow` (view only) | HUD (the item hints, the place menu) |
 | `meta_told` | `progression` | HUD (the end panels' meta line) |
 | `dust_taken` | `rewards` | `progression` |

@@ -19,7 +19,7 @@ save slots, and the machine's settings, shared by every slot (save slots, the ow
 - **`SaveMeta`** (`save_meta.gd`): the format of a save's `[meta]` section, the meta progression
   (docs/milestones/meta-progression.md, MP1): the party's `runedust`, hub entries' ranks (`rank_of`,
   `ranks`) and id sets (`SETS`: `DEEDS`, `BLUEPRINTS`, `FOLK`, `ISLETS`, `CODEX_SEEN`, `MILESTONES`,
-  `PACTS_ON`, MP13b; `has`, `ids`), and its `version`. `SaveMeta.read(config)` makes a read-only copy; `SaveFile.meta()`
+  `PACTS_ON`, MP13b; `PERKS_ON`, MP14b; `has`, `ids`), and its `version`. `SaveMeta.read(config)` makes a read-only copy; `SaveFile.meta()`
   reads it from the file again. It is **written as changes, never a total**, each one through
   `SaveFile` (`add_runedust(amount)`, never below 0; `raise_meta_rank(id, rank)`, never lowered;
   `add_meta_id(kind, id)`, once; `remove_meta_id(kind, id)`, a pact turned off, MP13b), so two writers never overwrite each other. A save with no section

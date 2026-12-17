@@ -22,6 +22,8 @@ var registry: Node
 ## Every `place_act_done` as [seat, why], and every `perks_changed`'s ids.
 var done: Array[Array] = []
 var told: Array[Array] = []
+## Every `perk_turned` as [id, on] (MP14b: for the save keeper).
+var turned: Array[Array] = []
 
 
 func before_each() -> void:
@@ -35,13 +37,16 @@ func before_each() -> void:
 	root.add_child(flow.world_parent)
 	done.clear()
 	told.clear()
+	turned.clear()
 	events.place_act_done.connect(_on_done)
 	events.perks_changed.connect(_on_perks)
+	events.perk_turned.connect(_on_turned)
 
 
 func after_each() -> void:
 	events.place_act_done.disconnect(_on_done)
 	events.perks_changed.disconnect(_on_perks)
+	events.perk_turned.disconnect(_on_turned)
 	flow.stop_run()
 	flow.world_parent = null
 	frames.call(&"hold_meta", null)
@@ -52,6 +57,10 @@ func after_each() -> void:
 
 func _on_done(seat: int, _place: StringName, _row: StringName, why: String) -> void:
 	done.append([seat, why])
+
+
+func _on_turned(id: StringName, on: bool) -> void:
+	turned.append([id, on])
 
 
 func _on_perks(perks: Array[StringName]) -> void:
@@ -131,6 +140,7 @@ func test_a_perk_bought_at_the_satchel_goes_into_the_run_from_the_circle() -> vo
 	_tick()
 	check_equal([done.back(), _hub_meta().runedust], [[1, ""], 75], "Cartographer bought by seat 1 for 15: a second Pathfinder")
 	check_equal(told.back(), [&"cartographer"], "it took Pocket Key's place: one a group")
+	check_equal(turned, [[&"pocket_key", true], [&"cartographer", true], [&"pocket_key", false]], "each set and taken off told for the save keeper")
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started from the circle")
 	var sim: Sim = tick.sim

@@ -4,8 +4,8 @@ extends RefCounted
 ## model"): what a save slot keeps between runs in its `[meta]` section. The party's Runedust, the
 ## hub entries built and their ranks, and sets of ids: deeds done, blueprints found, folk rescued,
 ## islets raised, the codex's seen entries and its milestones reached, the pacts on (MP13b, the owner's
-## "Stay on": the one set an id also leaves, `remove_id`, as a pact is turned off); and the section's
-## version.
+## "Stay on": a set an id also leaves, `remove_id`, as a pact is turned off) and the perks set (MP14b, the
+## same way); and the section's version.
 ##
 ## Two halves, one format. `read(config)` makes a value from a ConfigFile, a copy that never writes;
 ## the change functions (`add_runedust`, `raise_rank`, `add_id`) apply one change to a ConfigFile, so
@@ -45,7 +45,10 @@ const MILESTONES: StringName = &"milestones"
 ## The pacts on at the pact stone (MP13b): the same name as `RunMeta.PACTS_ON`, so a landing's meta
 ## (`Run.meta_now`) has them on again.
 const PACTS_ON: StringName = &"pacts_on"
-const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MILESTONES, PACTS_ON]
+## The perks set at the perk satchel (MP14b, the orchestrator's answer of 2026-12-17, as the pacts):
+## the same name as `RunMeta.PERKS_ON`, so a landing's meta has them set again.
+const PERKS_ON: StringName = &"perks_on"
+const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MILESTONES, PACTS_ON, PERKS_ON]
 
 ## The Runedust of a fully unlocked save (`everything`): enough to test anything bought later.
 const UNLOCKED_RUNEDUST: int = 999

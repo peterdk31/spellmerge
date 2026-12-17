@@ -25,7 +25,8 @@ extends RefCounted
 ##   kept beside the item (`item_stacks`). An altar's `first_kind` (the staff and sigil altar's sigil)
 ##   rolls its first spot among that kind's lines first, so every shop has a sigil.
 ## - **Selling** (`sell_price`): a fifth of what the card, at its level, would cost the seller at an
-##   altar, 1 at least (the owner's second answer D), so a sale never pays for a reroll by itself.
+##   altar, 1 at least (the owner's second answer D), so a sale never pays for a reroll by itself; times
+##   the seller's run stat `sell_scale` (the perk Fence's Eye, meta progression MP14).
 ## - **A reward reroll refreshes an altar** (`reroll_altar`): its spots stocked anew, apart from what it
 ##   held while its lines have other items (SHOP_PURPOSE, the same key, counted on; the rest under
 ##   FILL_PURPOSE; an element altar's element card first again), the first seat in a tick (`mark_rerolled`, `rerolled_now`, cleared each step).
@@ -372,10 +373,12 @@ static func _first_level_price(complexity: int) -> int:
 
 
 ## What a card of complexity `complexity` at `level` sells for to a seller whose `price_scale` is
-## `scale`: a fifth of its price to them, 1 at least.
-static func sell_price(complexity: int, scale: float, level: int = CardLevels.FIRST) -> int:
+## `scale`: a fifth of its price to them, 1 at least; then times the seller's `sell_scale` (`sell`; the
+## perk Fence's Eye, meta progression MP14), 1 at least.
+static func sell_price(complexity: int, scale: float, level: int = CardLevels.FIRST, sell: float = 1.0) -> int:
 	@warning_ignore("integer_division")
-	return maxi(scaled(card_price(complexity, level), scale) / SELL_SHARE, 1)
+	var price: int = maxi(scaled(card_price(complexity, level), scale) / SELL_SHARE, 1)
+	return price if sell == 1.0 else scaled(price, sell)
 
 
 ## A reroll sign's price after `uses` rerolls of its shelf, before a buyer's `price_scale`: 3, 5, 8,

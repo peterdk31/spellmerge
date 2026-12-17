@@ -562,19 +562,30 @@ def hub_altar() -> list[Part]:
     for x, y, r in gems:
         parts.append(ball((x, y), r + 1.0, r + 1.0, lean=0.2, material="Stone", colour=OUTLINE, seam=False))
         parts.append(ball((x, y), r, r, lean=0.9, material="Ice", glint=True))
-    # The plinth at its back and the crystal over it.
+    # The plinth at its back; the crystal floating over it is a layer of its own (`hub_altar_crystal`).
     parts += [
         box(43.0, 21.0, 53.0, 28.6, bevel=0.9, surface="worn", seed=293, **STONE),  # type: ignore[arg-type]
         pa.tilted(box(41.6, 17.4, 54.4, 21.4, bevel=0.8, corner=0.4, surface="worn", seed=294, **STONE), 0.0, -0.8),  # type: ignore[arg-type]
-        poly([(48.4, 2.4), (51.4, 6.6), (49.6, 13.0), (47.0, 13.0), (45.2, 6.6)], bevel=1.2, material="Ice", surface="streak", glint=True),
-        rod((47.2, 4.6), (46.6, 9.6), 0.3, material="Ice", colour=PALETTE["Ice"][2], seam=False),
     ]
     return parts
 
 
+def hub_altar_crystal() -> list[Part]:
+    """The crystal floating over the altar's plinth, a layer of its own so it can bob (`bob`)."""
+    return [
+        poly([(48.4, 2.4), (51.4, 6.6), (49.6, 13.0), (47.0, 13.0), (45.2, 6.6)], bevel=1.2, material="Ice", surface="streak", glint=True),
+        rod((47.2, 4.6), (46.6, 9.6), 0.3, material="Ice", colour=PALETTE["Ice"][2], seam=False),
+    ]
+
+
+def hub_altar_glow() -> list[Part]:
+    """Its five set stones alight, light over them (no outline): the layer breathes (`pulse`)."""
+    return [ball((x, y), r * 0.6, r * 0.6, material="Ice", colour=PALETTE["Ice"][2], seam=False) for x, y, r in ALTAR_GEMS]
+
+
 def hub_altar_motes() -> list[Part]:
     """The motes of light round the altar's crystal: small crosses of Ice and a gold one, lights with
-    no outline (drawn over the altar's)."""
+    no outline (a layer of their own, drifting with the crystal and twinkling)."""
     parts: list[Part] = []
     for x, y, c in ((39.4, 6.0, PALETTE["Ice"][1]), (58.0, 2.6, PALETTE["Spark"][2]), (58.4, 12.0, PALETTE["Ice"][1]), (37.6, 13.4, PALETTE["Ice"][0]), (56.6, 7.4, PALETTE["Ice"][2])):
         parts += [dot(x, y, c, 0.3), dot(x - 0.55, y, c, 0.25), dot(x + 0.55, y, c, 0.25), dot(x, y - 0.55, c, 0.25), dot(x, y + 0.55, c, 0.25)]
@@ -927,17 +938,6 @@ def _one(parts: Callable[[], list[Part]], w: int, h: int, outline: bool = True) 
     return lambda: sr.draw(parts(), w, h, outline)
 
 
-def _over(parts: Callable[[], list[Part]], lights: Callable[[], list[Part]], w: int, h: int) -> Callable[[], Canvas]:
-    """`parts` drawn with their outline, then `lights` over them with none (motes of light)."""
-
-    def draw() -> Canvas:
-        out = sr.draw(parts(), w, h)
-        out.blit(sr.draw(lights(), w, h, False), 0, 0)
-        return out
-
-    return draw
-
-
 # The ossuary's skulls a shade down (the owner, 2026-11-27, on #968: a background wall stays calm
 # behind a fight): Bone's light to its base, its base to its shadow, its shadow to Stone's light.
 DIM_BONE = {B2: B1, B1: B0, B0: S2}
@@ -965,11 +965,11 @@ def _strip(frame: Callable[[int], list[Part]], count: int, w: int, h: int, outli
 
 
 # Drawn with no outline: tiles (they fill their cell) and lights.
-UNOUTLINED = {"puzzle_tile", "puzzle_altar_lit", "puzzle_rune_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+UNOUTLINED = {"altar_glow", "altar_motes", "puzzle_tile", "puzzle_altar_lit", "puzzle_rune_lit", "stone_lit_motes", "floor", "wall", "wall_top", "door", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
 # Tiles: they repeat, so their edges must meet.
 TILES = {"floor", "wall", "wall_top", "door"}
 # Lights: flat colours added over the room, no outline to close.
-LIGHTS = {"puzzle_altar_lit", "puzzle_rune_lit", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
+LIGHTS = {"altar_glow", "altar_motes", "puzzle_altar_lit", "puzzle_rune_lit", "torch_glow", "torch_glow_core", "candle_flame", "stone_lit", "beam", "beam_pool"}
 
 
 def files() -> dict[Path, Callable[[], Canvas | Light]]:
@@ -993,7 +993,10 @@ def files() -> dict[Path, Callable[[], Canvas | Light]]:
         c / "sarcophagus@2x.svg": _one(sarcophagus, 64, 32),
         c / "fallen_column@2x.svg": _one(fallen_column, 64, 32),
         c / "ossuary_wall@2x.png": _dimmed(_one(ossuary_wall, 128, 32), DIM_BONE),
-        PROPS / "hub_altar/altar@2x.png": _over(hub_altar, hub_altar_motes, 96, 96),
+        PROPS / "hub_altar/altar@2x.png": _one(hub_altar, 96, 96),
+        PROPS / "hub_altar/altar_crystal@2x.png": _one(hub_altar_crystal, 96, 96),
+        PROPS / "hub_altar/altar_glow@2x.png": _one(hub_altar_glow, 96, 96, False),
+        PROPS / "hub_altar/altar_motes@2x.png": _one(hub_altar_motes, 96, 96, False),
         PUZZLE / "puzzle_tile@2x.svg": _one(puzzle_tile, 32, 32, False),
         PUZZLE / "puzzle_crystal@2x.svg": _one(puzzle_crystal, 32, 48),
         PUZZLE / "puzzle_mirror_base@2x.svg": _one(puzzle_mirror_base, 32, 32),

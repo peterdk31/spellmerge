@@ -24,6 +24,10 @@ var _focus: UIFocusScript
 var _hud: HudScript
 ## Every command the panels sent, by name: [seat, ...].
 var _sent: Dictionary = {}
+## Where the seats' wizards are drawn (`SeatSpots`, published on the HUD's viewport as Feel does), and
+## what was published there before.
+var _spots: SeatSpots
+var _spots_before: SeatSpots
 
 
 func before_each() -> void:
@@ -46,11 +50,23 @@ func before_each() -> void:
 	for seat in 2:
 		_bus.player_joined.emit(seat)
 	_bus.room_entered.emit(&"test_room", 0)
+	_spots_before = SeatSpots.on(_hud.get_viewport())
+	_spots = SeatSpots.new()
+	_spots.set_spot(0, Vector2(400, 400))
+	_spots.set_spot(1, Vector2(800, 380))
+	SeatSpots.publish(_hud.get_viewport(), _spots)
 	_sent.clear()
 	_bus.online_open_requested.connect(func(seat: int) -> void: _note(&"online", seat))
 	_bus.item_take_requested.connect(func(seat: int, _item: int) -> void: _note(&"take", seat))
 	_bus.boss_join_requested.connect(func(seat: int) -> void: _note(&"join", seat))
 	_bus.run_requested.connect(func(seat: int) -> void: _note(&"run", seat))
+
+
+func after_each() -> void:
+	var viewport: Viewport = root.get_viewport() if root.get_viewport() != null else root
+	SeatSpots.withdraw(viewport, _spots)
+	if _spots_before != null:
+		SeatSpots.publish(viewport, _spots_before)
 
 
 func _note(what: StringName, seat: int) -> void:
@@ -95,7 +111,7 @@ func test_a_cast_opens_nothing_and_the_pickup_key_does() -> void:
 
 
 ## Regression: A opened an offer rolled while away and the online room with nothing on screen saying
-## so. The prompt under the seat's panel says it, in the seat's own A glyph.
+## so. A prompt says it, in the seat's own A glyph.
 func test_a_lying_nowhere_has_its_prompt() -> void:
 	_bus.altar_changed.emit(0b01)
 	_away_offer(1)
@@ -112,6 +128,27 @@ func test_a_lying_nowhere_has_its_prompt() -> void:
 		_frame()
 	check_equal(_hud.take_owner(1), HudScript.Take.ITEM, "an item in reach comes first")
 	check(not prompts.prompt_of(1).visible, "and the note goes: one prompt for one A")
+
+
+## The owner, 2026-12-17 ("Over the wizard"): each seat's note stands over its own wizard where Feel
+## says it is drawn (`SeatSpots` on the viewport), and follows it; two seats' notes each over their own.
+func test_each_seat_s_note_follows_its_own_wizard() -> void:
+	var spots: SeatSpots = _spots
+	var layer: Transform2D = _hud.transform.affine_inverse()
+	var prompts: BossJoinPromptsScript = _hud.get_boss_join_prompts()
+	_bus.altar_changed.emit(0b01)
+	_away_offer(1)
+	for step in 3:
+		var walk := Vector2(30.0 * step, -10.0 * step)
+		spots.set_spot(0, Vector2(400, 400) + walk)
+		spots.set_spot(1, Vector2(800, 380) - walk)
+		for i in 20:
+			_frame()
+		for seat in 2:
+			var hint: Control = prompts.prompt_of(seat)
+			var foot: Vector2 = hint.position + Vector2(hint.size.x * 0.5, hint.size.y)
+			var want: Vector2 = layer * spots.at[seat]
+			check(hint.visible and absf(foot.x - want.x) <= 1.0 and foot.y < want.y and foot.y >= want.y - BossJoinPromptsScript.NOTE_GAP - 1.0, "seat %d's note over its wizard at step %d (%s, wizard %s)" % [seat, step, foot, want])
 
 
 ## Regression: an item hint showed "Take" while A joined the boss (or started the run at the lit stone),

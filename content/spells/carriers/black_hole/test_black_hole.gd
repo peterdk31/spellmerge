@@ -1030,3 +1030,52 @@ func test_a_circling_hole_shot_ends_at_a_wall() -> void:
 	check(manager.is_alive(flying) and manager.motion_of(flying) == ManagerScript.MOTION_STILL, "the flying one halted")
 	check(not manager.is_alive(circling) or manager.get_seq_of(circling) != seq, "the circling one ended at the wall")
 	check_equal(met[0], 1, "only the halt met the wall without ending")
+
+
+## H7's pacing (the owner, 2026-12-17: "Spread over ticks"): a hole a trigger fires counts as
+## the pacing's budget over WELLS_MOST shots, so a Penta of holes is weighed as five holes', at any tick
+## rate's budget (`Tick.per_step`).
+func test_a_triggers_hole_weighs_more_in_the_fire_pacing() -> void:
+	_arena = ArenaScript.new(root)
+	var holes: CompiledStaff = _arena.install_cards(0, 0, [&"on_hit", &"bolt", &"penta", &"black_hole"])
+	var bolts: CompiledStaff = _arena.install_cards(0, 1, [&"on_hit", &"bolt", &"penta", &"bolt"])
+	var hole_payload: CompiledGroup = holes.casts[0].group.spells[0].triggers[0].payload
+	var bolt_payload: CompiledGroup = bolts.casts[0].group.spells[0].triggers[0].payload
+	var weight: int = SpellLimits.FIRE_SHOTS_PER_STEP / SpellLimits.WELLS_MOST
+	check_equal(_arena.spells._job_launches._shots_of(hole_payload), 5 * weight, "five holes, each weighed")
+	check_equal(_arena.spells._job_launches._shots_of(bolt_payload), 5, "five bolts, one each")
+	for per_step: int in [SpellLimits.FIRE_SHOTS_PER_STEP / 2, SpellLimits.FIRE_SHOTS_PER_STEP * 2]:
+		_arena.spells.fire_shots_per_step = per_step
+		check_equal(_arena.spells._job_launches._shots_of(hole_payload), 5 * (per_step / SpellLimits.WELLS_MOST), "a budget of %d: WELLS_MOST holes a step" % per_step)
+	_arena.spells.fire_shots_per_step = 1
+	check_equal(_arena.spells._job_launches._shots_of(hole_payload), 5, "never less than a shot each")
+
+
+## The cascade paced (the owner, 2026-12-17: "Spread over ticks"): three +3s on an on-hit Penta of holes
+## cast into a crowd; every step after the cast opens no more payload holes than the pacing lets one
+## budget fire (whole Pentas within FIRE_SHOTS_PER_STEP), the rest wait, and none is dropped: every
+## Penta waited for is fired by the end.
+func test_an_on_hit_penta_of_holes_opens_over_a_few_steps() -> void:
+	_arena = ArenaScript.new(root)
+	for i in 40:
+		_arena.add_imp(Vector2(140.0 + (i % 8) * 24.0, 60.0 + (i / 8) * 40.0), 1.0e9)
+	_arena.place_caster(0, Vector2(100.0, 140.0))
+	_arena.install_cards(0, 0, [&"plus_three", &"plus_three", &"plus_three", &"on_hit", &"black_hole", &"penta", &"black_hole"])
+	var opened: Array[int] = [0]
+	_arena.bus.carrier_shown.connect(func(_caster: int, card: StringName, _at: Vector2, _way: Vector2, _length: float, _tint: Color, _look: int) -> void:
+		if card == &"black_hole":
+			opened[0] += 1)
+	_arena.projectiles.set_anchor(0, _arena._casters[0])
+	check(_arena.spells.press_staff(0, 0, _arena._casters[0], Vector2.RIGHT, 1.0e9) != SpellRuntime.REFUSED, "cast")
+	var most: int = (SpellLimits.FIRE_SHOTS_PER_STEP / (5 * (SpellLimits.FIRE_SHOTS_PER_STEP / SpellLimits.WELLS_MOST))) * 5
+	var busiest: int = 0
+	var made: int = _arena.spells.fires_made
+	for step in 240:
+		var before: int = opened[0]
+		_arena.run(STEP)
+		if step > 0:
+			busiest = maxi(busiest, opened[0] - before)
+			check(opened[0] - before <= most, "step %d opened %d holes, at most %d" % [step, opened[0] - before, most])
+	check(_arena.spells.fires_waited > 0, "the cascade waited for room (%d fires)" % _arena.spells.fires_waited)
+	check(busiest > 0, "payload holes opened")
+	check_equal(opened[0], 10 + 5 * (_arena.spells.fires_made - made), "every Penta fired: the cast's 10 holes, then each fire's five")

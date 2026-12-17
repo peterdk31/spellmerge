@@ -47,6 +47,15 @@ var _census_taken: bool = false
 var _census_frames: int = 0
 ## Feel's step by part (`Feel.profile_parts`), µs summed over the measured frames.
 var _feel_parts: PackedInt64Array = PackedInt64Array()
+## The worst frame's work over the measured window: the Tick's steps (all, and the spells' alone)
+## between two frames, and Feel's step; and the Tick's totals as last read.
+var _tick_worst: int = 0
+var _tick_worst_spells: int = 0
+var _feel_worst: int = 0
+var _tick_seen: int = -1
+## Each measured frame's Tick steps (µs), for their 99th percentile.
+var _ticks: PackedInt32Array = PackedInt32Array()
+var _spells_seen: int = 0
 var _hole_sum: int = 0
 var _hole_peak: int = 0
 var _well_sum: int = 0
@@ -111,6 +120,11 @@ func _measuring_started() -> void:
 	_casts_seen = 0
 	_bursts_seen = 0
 	_feel_parts = PackedInt64Array()
+	_tick_worst = 0
+	_tick_worst_spells = 0
+	_feel_worst = 0
+	_tick_seen = -1
+	_ticks.clear()
 	if _feel != null and _feel.has_method(&"profile_parts"):
 		_feel.call(&"profile_parts", Time.get_ticks_usec)
 	_census_taken = false
@@ -137,11 +151,15 @@ func _process(delta: float) -> void:
 	_well_sum += wells
 	_shot_count_sum += int(_projectiles.call("get_count"))
 	_samples += 1
+	_note_worst_tick()
 	if _feel != null:
 		var parts: PackedInt64Array = _feel.get(&"step_profile")
 		_feel_parts.resize(parts.size())
+		var frame_feel: int = 0
 		for n in parts.size():
 			_feel_parts[n] += parts[n]
+			frame_feel += parts[n]
+		_feel_worst = maxi(_feel_worst, frame_feel)
 		parts.fill(0)
 		_feel.set(&"step_profile", parts)
 	_census_frames += 1
@@ -156,10 +174,36 @@ func _process(delta: float) -> void:
 			probe.start(get_tree(), label)
 
 
+## The Tick's steps since the last frame (its step profile's sums, read each frame; on the fixed clock a
+## frame is a tick), the worst kept, with the spells' part of it.
+func _note_worst_tick() -> void:
+	var tick: TickScript = get_tree().root.get_node_or_null("Tick") as TickScript
+	if tick == null or tick.step_profile.is_empty():
+		return
+	var names: PackedStringArray = tick.step_names()
+	var total: int = 0
+	var spells: int = 0
+	for n in mini(names.size(), tick.step_profile.size()):
+		total += tick.step_profile[n]
+		if names[n].begins_with("Spells"):
+			spells += tick.step_profile[n]
+	if _tick_seen >= 0:
+		_ticks.append(total - _tick_seen)
+	if _tick_seen >= 0 and total - _tick_seen > _tick_worst:
+		_tick_worst = total - _tick_seen
+		_tick_worst_spells = spells - _spells_seen
+	_tick_seen = total
+	_spells_seen = spells
+
+
 func _report_more(label: String) -> void:
 	var n: float = maxf(1.0, float(_samples))
 	print("BENCH: black holes %s: holes alive mean %.1f peak %d, wells open mean %.1f, shots mean %.0f, holes cast %.2f and burst %.2f a frame (over %d frames)" % [
 		label, _hole_sum / n, _hole_peak, _well_sum / n, _shot_count_sum / n, _casts_seen / n, _bursts_seen / n, _samples])
+	var sorted: PackedInt32Array = _ticks.duplicate()
+	sorted.sort()
+	var p99: float = sorted[mini(sorted.size() - 1, int(sorted.size() * 0.99))] / 1000.0 if not sorted.is_empty() else 0.0
+	print("BENCH: black holes %s: a frame's ticks p99 %.3f ms, worst %.3f ms (the spells' %.3f ms), worst Feel step %.3f ms" % [label, p99, _tick_worst / 1000.0, _tick_worst_spells / 1000.0, _feel_worst / 1000.0])
 	if _feel != null and not _feel_parts.is_empty():
 		var names: PackedStringArray = _feel.get(&"PROFILE_PARTS")
 		var by_part := PackedStringArray()

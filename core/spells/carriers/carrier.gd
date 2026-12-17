@@ -54,6 +54,13 @@ func payload_outward() -> bool:
 	return false
 
 
+## What one of its shots counts as in the trigger fire pacing, whose budget is `per_step` shots a step
+## (`Spells.fire_shots_per_step`: SpellLimits.FIRE_SHOTS_PER_STEP at the run's tick rate;
+## `SpellLaunches._shots_of`): one, unless a shot of it costs far more than a shot (a black hole).
+func fire_weight(_per_step: int) -> int:
+	return 1
+
+
 ## True when it is over, or where it will be, at once (a beam, a teleport, a leap), so a homing one
 ## looks at least as far as it goes (`homing_range`).
 func homes_at_once() -> bool:

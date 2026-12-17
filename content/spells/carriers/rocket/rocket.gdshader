@@ -8,8 +8,8 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // its core: a body along its flight in the shot's colours, lit from the top-left, a white-hot nose,
 // fins at its back and a flickering flame behind them. It wobbles about its way, a world pixel and a
 // half either side and its nose swinging with it, a round about every half second (drawing only:
-// where it hits is its shot's place, `CarrierRocket`); its smoke is a mote kind of its card's
-// (content/motes/rocket_smoke.tres). Drawn at the art's detail as the head is (ART2), by its card's
+// where it hits is its shot's place, `CarrierRocket`); its smoke is a plume naming its card
+// (content/plumes/rocket_trail.tres, Feel's plumes). Drawn at the art's detail as the head is (ART2), by its card's
 // pair of head batches (`ProjectileManager.register_body(shader, MESH_HEAD)`), warmed before the
 // first room. Of the plain head's look layers it keeps only the light and the ramp: no speck, no
 // pierce line (L_STREAKS), no homing weave (its wobble instead), no lightning flicker and no void

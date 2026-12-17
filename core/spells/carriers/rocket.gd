@@ -12,8 +12,8 @@ extends CarrierAtom
 ##   (`own_blast`, `BURST` pixels round), which hurts all near it, its caster too (the owner,
 ##   2026-11-06), and goes off with its card's `end_cue`. A blast card adds to it.
 ## - **Its look**: its card's head shader draws a rocket that wobbles about its way (drawing only:
-##   where it hits is its shot's place), and a mote kind of its card's (`content/motes/rocket_smoke.tres`)
-##   is its smoke trail.
+##   where it hits is its shot's place), and a smoke plume naming its card
+##   (`content/plumes/rocket_trail.tres`, Feel's `plumes.gd`) is its smoke trail.
 ##
 ## While it fires its staff turns into a bazooka (its card's `staff_form`, `StaffBazooka`), by its
 ## card's staff animation.

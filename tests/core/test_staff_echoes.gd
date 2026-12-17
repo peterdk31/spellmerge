@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Echoes of a staff's strikes (the owner, 2026-12-17, "Draw each extra weapon"): a cast whose cards
 ## make several strikes (Double, Triple, Plus Two) on a carrier that plays its own staff animation
-## (the Javelin, the Whip, the Flail, the Slam, the Swing) strikes N times, but its staff plays one.
+## (the Javelin, the Whip, the Flail, the Chakram, the Slam, the Swing) strikes N times, but its staff plays one.
 ## Each other strike is told to the looks as an echo (`StandInView.echo`, `Carrier.echo_rank`) at its
 ## own place: its hand where the strike is held and its point the one it strikes (a spear's on its
 ## thrust line, a lash's end, a flail's head on its own ring), playing the staff's animation.
@@ -11,6 +11,7 @@ const STEP: float = 1.0 / 60.0
 const ROWS: Dictionary = {
 	&"javelin": ["_jv_on", "_jv_born", "_jv_origin", "_jv_dir", "_jv_spell", "_jv_age", "_jv_wind", "_jv_life"],
 	&"whip": ["_wp_on", "_wp_born", "_wp_origin", "_wp_dir", "_wp_spell", "_wp_age", "_wp_wind", "_wp_life"],
+	&"chakram": ["_ck_on", "_ck_born", "_ck_origin", "_ck_dir", "_ck_spell", "_ck_age", "_ck_wind", "_ck_life"],
 	&"flail": ["_fl_on", "_fl_born", "_fl_origin", "_fl_dir", "_fl_spell", "_fl_age", "_fl_wind", "_fl_life"],
 	&"slam": ["_sl_on", "_sl_born", "_sl_origin", "_sl_dir", "_sl_spell", "_sl_age", "_sl_wind", "_sl_life"],
 	&"swing": ["_sw_on", "_sw_born", "_sw_origin", "_sw_dir", "_sw_spell", "_sw_age", "_sw_wind", "_sw_life"],
@@ -46,6 +47,8 @@ func _rows(carrier: StringName) -> Array:
 				point = (made as CarrierWhip).lash_point(at)
 			&"flail":
 				point = (made as CarrierFlail).head_of(at)
+			&"chakram":
+				point = (made as CarrierChakram).head_of(at)
 			&"slam":
 				point = (made as CarrierSlam).slam_impact(at)
 		var dir: Vector2 = made.get(names[3])[at]
@@ -174,6 +177,12 @@ func test_the_flails_other_heads_have_echoes() -> void:
 		after_each()
 
 
+func test_the_chakrams_other_rings_have_echoes() -> void:
+	for multi: StringName in [&"double", &"triple", &"plus_two"]:
+		_check_echoes(_cards(multi, "chakram"), &"chakram", 2 if multi == &"double" else 3)
+		after_each()
+
+
 func test_the_slams_and_swings_other_blows_have_echoes() -> void:
 	_check_echoes(_cards(&"double", "slam"), &"slam", 2)
 	after_each()
@@ -217,7 +226,7 @@ func test_an_older_casts_other_carrier_shows_no_echo() -> void:
 
 
 func test_a_single_strike_has_no_echo() -> void:
-	for carrier: StringName in [&"javelin", &"whip", &"flail"]:
+	for carrier: StringName in [&"javelin", &"whip", &"flail", &"chakram"]:
 		var rows: Array = _cast_until([carrier], carrier, 1)
 		check_equal(rows.size(), 1, "%s strikes" % carrier)
 		_arena.spells.read_stand_ins(_view)

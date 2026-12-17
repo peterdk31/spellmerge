@@ -185,6 +185,7 @@ func _place_form(column: int, dir: Vector2) -> void:
 	var made: Vector2 = _form_now(dir)
 	if made.x <= 0.0 or sprite.texture == null:
 		forms.hide_form()
+		cut_staff(sprite, Vector2.ZERO, INF)
 		return
 	var tint: Color = shown_poses().staff_glow_tint(actor.id)
 	var colour: Color = ProjectilesScript.ramp_light(actor.ramp) if tint.is_equal_approx(Color.WHITE) else Color(tint.r, tint.g, tint.b, 1.0)
@@ -192,6 +193,8 @@ func _place_form(column: int, dir: Vector2) -> void:
 	# A flail's head whirls out to the point its carrier strikes (`StaffForm.reach`).
 	forms.reach_to(actor.hand_offset + shown_poses().staff_land_point(actor.id))
 	forms.show_form(shown_poses().staff_form_id(actor.id), sprite, _tip(column), made.x, made.y, squash, colour, shown_poses().staff_glow(actor.id), shown_poses().staff_infusions(actor.id))
+	# A form that takes the head's place (a chakram's ring) cuts the head off the staff's sprite.
+	cut_staff(sprite, StaffLook.tip_of(column, seen.reach()), forms.cut_share())
 
 
 ## The `Face` among `body`'s children, or null.

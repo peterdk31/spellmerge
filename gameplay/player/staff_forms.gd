@@ -36,13 +36,15 @@ static func make(form: StringName) -> StaffForm:
 			return StaffWhip.new()
 		&"flail":
 			return StaffFlail.new()
+		&"chakram":
+			return StaffChakram.new()
 	return null
 
 
 ## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
 ## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
 ## with no form, a hammer head's lowest corner, a spear's point, a scythe blade's front edge, a lash's
-## end, a flail's head on the tip.
+## end, a flail's head on the tip, a chakram's ring's rim.
 static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	match form:
 		&"hammer":
@@ -55,6 +57,8 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 			return StaffWhip.contact(tip, made)
 		&"flail":
 			return StaffFlail.contact(tip, made)
+		&"chakram":
+			return StaffChakram.contact(tip, made)
 	return tip
 
 
@@ -92,6 +96,28 @@ func show_form(form: StringName, sprite: Sprite2D, tip: Vector2, amount: float, 
 ## lash's end (`StaffForm.reach`).
 func reach_to(point: Vector2) -> void:
 	_reach = point
+
+
+## The share of the staff's drawn tip past which its sprite is not drawn now (`StaffForm.cut_share`:
+## the form on show's, INF for none).
+func cut_share() -> float:
+	return _shown.cut_share() if _shown != null and _shown.visible else INF
+
+
+## Cuts the staff drawn by `sprite` (by `material`, the shots' sprite shader on it) past `share` of its
+## tip `tip` (from the grip, in world units, before any stretch: its column's), or draws it whole
+## again for an INF `share`: what a look does with `cut_share` each time it shows a form.
+static func cut_sprite(material: ShaderMaterial, sprite: Sprite2D, tip: Vector2, share: float) -> void:
+	if material == null:
+		return
+	if not is_finite(share) or sprite.texture == null or tip.is_zero_approx():
+		material.set_shader_parameter(&"staff_cut", Vector4.ZERO)
+		return
+	var detail: float = float(ArtDetail.of(sprite.texture))
+	var frame: Vector2 = sprite.texture.get_size() / Vector2(sprite.hframes, sprite.vframes)
+	var grip: Vector2 = frame * 0.5 - sprite.offset
+	material.set_shader_parameter(&"staff_cut", Vector4(tip.x * detail, tip.y * detail, share, 1.0))
+	material.set_shader_parameter(&"staff_frame", Vector4(frame.x, frame.y, grip.x, grip.y))
 
 
 ## Hides the form on show.

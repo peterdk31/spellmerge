@@ -422,6 +422,7 @@ func _place_form(dir: Vector2 = UNREAD) -> void:
 	_drawn_form = Vector2(amount, _form_size(poses))
 	if amount <= 0.0:
 		_forms.hide_form()
+		cut_staff(_sprite, Vector2.ZERO, INF)
 		return
 	# On the drawn tip as the staff is stretched, squashed and leaned.
 	var tip: Vector2 = _tip_from_grip(_direction(dir)) * _sprite_stretch()
@@ -433,6 +434,8 @@ func _place_form(dir: Vector2 = UNREAD) -> void:
 	# A flail's head whirls out to the point its carrier strikes (`StaffForm.reach`).
 	_forms.reach_to(actor.hand_offset + poses.staff_land_point(actor.id))
 	_forms.show_form(_drawn_form_id, _sprite, tip, amount, _drawn_form.y, squash, colour, poses.staff_glow(actor.id), poses.staff_infusions(actor.id))
+	# A form that takes the head's place (a chakram's ring) cuts the head off the staff's sprite.
+	cut_staff(_sprite, _tip_from_grip(_direction(dir)), _forms.cut_share())
 
 
 ## How big its form is drawn now: as many times its size as its cards grew the spell, at least 1.

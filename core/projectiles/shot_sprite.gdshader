@@ -26,6 +26,11 @@ uniform vec4 dissolve_color = vec4(0.957, 0.945, 0.918, 1.0);
 // that has alpha above 0 (a staff's charge in its player's colour), else the tint's or the dissolve's.
 uniform float sprite_glow = 0.0;
 uniform vec4 glow_color = vec4(0.0);
+// A staff's head cut off (a chakram's head become a ring, `StaffForms.cut_sprite`): `staff_cut.xy` the
+// staff's tip from its grip in the sheet's pixels, `.z` the share of it past which nothing is drawn,
+// `.w` above 0 to cut; `staff_frame.xy` a frame's size and `.zw` the grip in it, in pixels.
+uniform vec4 staff_cut = vec4(0.0);
+uniform vec4 staff_frame = vec4(1.0);
 
 varying flat vec4 body;
 varying flat vec3 core;
@@ -35,8 +40,17 @@ void vertex() {
 	core = core_override.a > 0.0 ? core_override.rgb : vec3(1.0);
 }
 
+// 1 where the sheet's pixel at `uv` is drawn, 0 where the staff's head is cut off.
+float kept(vec2 uv, vec2 pixel) {
+	if (staff_cut.w <= 0.0) {
+		return 1.0;
+	}
+	vec2 p = mod(floor(uv / pixel) + 0.5, staff_frame.xy) - staff_frame.zw;
+	return dot(p, staff_cut.xy) > staff_cut.z * dot(staff_cut.xy, staff_cut.xy) ? 0.0 : 1.0;
+}
+
 void fragment() {
-	vec4 t = texture(TEXTURE, UV);
+	vec4 t = texture(TEXTURE, UV) * kept(UV, TEXTURE_PIXEL_SIZE);
 	vec3 rgb = t.rgb * body.rgb;
 	float warm = core_override.a > 0.0 ? smoothstep(0.1, 0.25, t.r - t.b) : 0.0;
 	float lum = dot(t.rgb, vec3(0.3, 0.59, 0.11));
@@ -58,7 +72,7 @@ void fragment() {
 		float near = 0.0;
 		for (int k = 0; k < 8; k++) {
 			vec2 dir = vec2(cos(float(k) * 0.7854), sin(float(k) * 0.7854)) * TEXTURE_PIXEL_SIZE;
-			near += texture(TEXTURE, UV + dir * 2.0).a * 0.09 + texture(TEXTURE, UV + dir * 4.0).a * 0.035;
+			near += texture(TEXTURE, UV + dir * 2.0).a * kept(UV + dir * 2.0, TEXTURE_PIXEL_SIZE) * 0.09 + texture(TEXTURE, UV + dir * 4.0).a * kept(UV + dir * 4.0, TEXTURE_PIXEL_SIZE) * 0.035;
 		}
 		vec3 hue = glow_color.a > 0.0 ? glow_color.rgb : (dissolve > 0.0 ? dissolve_color.rgb : body.rgb);
 		COLOR = vec4(hue * near * sprite_glow * (1.0 - dissolve) * glow_strength, 0.0);

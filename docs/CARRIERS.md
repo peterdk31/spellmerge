@@ -28,8 +28,8 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
-| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, spray, dash, teleport, leap |
-| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, spray, pulse, lob |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, chakram, spray, dash, teleport, leap |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, chakram, spray, pulse, lob |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | decoy |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
@@ -50,7 +50,7 @@ Two other things a carrier says are not tags, because no card's need names them:
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
   teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a slam, a javelin),
-  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin, a whip and a flail start their own staff
+  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin, a whip, a flail and a chakram start their own staff
   animation).
 
 Each kind of card says, next to its own definition and once for every carrier, what it needs from a
@@ -547,7 +547,7 @@ the hit, not the step before (`Actor.step`).
 ### A carrier no staff holds: its stand-in
 
 A carrier that plays its own staff animation (`poses_itself`: a swing, a slam, a javelin, a whip, a
-flail) may be cast by no staff: by a point or a shot (a Penta copy on its ring, a payload), or by a
+flail, a chakram) may be cast by no staff: by a point or a shot (a Penta copy on its ring, a payload), or by a
 body that is not its actor's own (a decoy's timer: its look is a copy with no staff).
 `Carrier.stood_in` is that one rule. Then it winds up on its own before it strikes, for the wind-up
 its animation is timed for (`StaffPoses.stand_in_wind`), and tells the looks of a stand-in
@@ -702,7 +702,7 @@ a Reach card, short of a wall) and stops on a near body it struck, eased there, 
 animation has no `land`, so the staff itself is not moved.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "chakram" a chakram's) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
 script a form (a shader, or plain lines for a lash). A new melee carrier in this style names a form (a new one is its script,
 its shader, and a line in `StaffForms.make` and `contact`), never a look of its own. A form whose
@@ -757,3 +757,35 @@ go round together, fanned by its card's spread), never `spread`: it whirls from 
 scattered by the staff's spread, so Sniper is wasted on it (the owner, 2026-12-17: a whirl all
 round has no aim to tighten); a body of a bigger spell scale whirls it further.
 It sits behind a blueprint.
+
+## Chakram: a ring blade thrown and caught
+
+The **Chakram** card (`content/spells/carriers/chakram/`, `chakram.gd`, `CarrierChakram`; the owner,
+2026-12-17: "The staff's head becomes a ring blade, thrown and caught: it flies out, hangs spinning for
+a moment, then cuts its way back to your hand. The staff shows without its head while the ring is out;
+the ring returns to it. It hits on the way out and on the way back") is a melee carrier with the
+Flail's tags (`HIT`, `DURATION`, `REPEATING`, `GUARD`, `ATTACHED`), found by a blueprint. It winds up
+(its staff's head becomes a spinning ring blade: `staff_form` "chakram", `StaffChakram`), then the ring
+is thrown along the aim locked at the cast: out to `ray_length` (72; short of a wall by its `radius`),
+slowing to a stop over `CarrierChakram.OUT_SHARE` (38%) of its `lifetime` (0.9 s), hanging there
+spinning over `HANG_SHARE` (22%), then back to its caster's staff where it is now (its hand as it
+walked), speeding up into the catch, where its end cue rings. Each step it strikes every body its ring
+passed (its card's `radius` round it, in pieces about that long so a fast ring leaps over nothing) that
+it has not struck on this leg: once on the way out (its hang is still the way out), once more on the
+way back, pushed along its way (`knockback` 90). Its `blast` and `on expire` go off where it hangs, as
+it turns back. Its payloads leave outward from the hand through the ring (`tip_way`). It is held by its
+caster all the while (`ATTACHED`): it never hits its caster, even as it is caught. It uses `reach`,
+`shots` and `spread` (each ring is thrown along its own aim, which Sniper steadies), never `speed`:
+its pace is its life, so Faster does nothing on it, and Return (it comes back of itself), Bounce and
+Homing are wasted on it. Thrown faster than its animation (Faster Casting), it flies out and back that
+much faster (`StaffPoses.leave_rates`), so each ring is caught before the next winds up (#1406).
+
+**The headless staff.** A form that takes the head's place says how much of the staff it cuts off
+(`StaffForm.cut_share`, the share of the drawn tip past which the staff's sprite is not drawn; INF, the
+default, for none). The chakram's grows from the top of the head down as its ring grows round it, all
+of `StaffChakram.HEAD_CUT` gone once it is whole, a collar closing the cut end; the ring is drawn on the
+tip, or out where its carrier is (`StaffForm.reach`), and the head grows back as the form goes. Every
+look that draws a staff cuts its sprite by it (`StaffForms.cut_sprite`, the shots' sprite shader's
+`staff_cut`): the wizard's and a soul's through `ActorLook.cut_staff` (the body's material kept while it
+is cut), Feel's stand-ins and echoes on their copy's material.
+

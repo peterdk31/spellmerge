@@ -26,6 +26,13 @@ func show_on(_sprite: Sprite2D, _tip: Vector2, _amount: float, _size: float, _sq
 	pass
 
 
+## The share of the staff's drawn tip (from the grip) past which the staff's own sprite is not drawn
+## while this form shows (a chakram's head become a ring: `StaffChakram`); INF, the default, for none.
+## Each look that draws a staff cuts its sprite by it (`StaffForms.cut_sprite`).
+func cut_share() -> float:
+	return INF
+
+
 ## Shows it `amount` of the way formed where it was last shown (a stand-in going: its form shrinking
 ## back into the staff), hidden at 0.
 func fade(amount: float) -> void:

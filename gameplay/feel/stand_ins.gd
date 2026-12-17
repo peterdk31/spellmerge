@@ -271,6 +271,8 @@ func _place(at: int, n: int) -> void:
 		# A flail's head whirls out to the point its carrier strikes (`StaffForm.reach`).
 		_forms[at].reach_to(_hands[at] + _view.land[n])
 		_forms[at].show_form(_view.form[n], sprite, tip, amount, size, maxf(-stretch, 0.0) * land, colour, look[from + StaffPoses.Look.GLOW], _view.infusions[n])
+		# A form that takes the head's place (a chakram's ring) cuts the head off the copy's staff.
+		StaffForms.cut_sprite(sprite.material as ShaderMaterial, sprite, StaffLook.tip_of(column, _reaches[at]), _forms[at].cut_share())
 	else:
 		sprite.position = place
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)

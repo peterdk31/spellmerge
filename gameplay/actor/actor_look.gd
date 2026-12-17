@@ -54,6 +54,10 @@ var _poses: StaffPoses = null
 ## The glow's colour and strength last set on `_glow_material` (NaN: none yet).
 var _glow_colour_set: Color = Color(NAN, NAN, NAN, NAN)
 var _glow_set: float = NAN
+## The share of its staff's tip past which its sprite is cut now (`cut_staff`: a chakram's head become
+## a ring; INF for none) and the tip it was cut along: the body's material is kept while it is cut.
+var _cut_share: float = INF
+var _cut_tip: Vector2 = Vector2.ZERO
 ## Where the staff animation as `pose_dir` last read it starts in its poses' table
 ## (`StaffPoses.look_row`: `look_rows`, in `StaffPoses.Look`'s order). Read only after this step's
 ## `pose_dir()` was not zero: `dir` handed to the getters below is always that.
@@ -201,14 +205,16 @@ func is_glowing(sprite: Sprite2D) -> bool:
 func _apply_glow(sprite: Sprite2D, glow: float) -> void:
 	if glow <= 0.0:
 		if _glow_material != null and sprite.material == _glow_material:
-			sprite.material = null
+			if not is_finite(_cut_share):
+				sprite.material = null
+			elif _glow_set != 0.0:
+				# Cut: the material stays, with no glow.
+				_glow_set = 0.0
+				_glow_material.set_shader_parameter(&"sprite_glow", 0.0)
 		return
 	if sprite.material != null and sprite.material != _glow_material:
 		return
-	if _glow_material == null:
-		_glow_material = ShaderMaterial.new()
-		_glow_material.shader = SPRITE_SHADER
-		_glow_material.set_shader_parameter(&"core_override", Color(0.0, 0.0, 0.0, 0.0))
+	_make_glow_material()
 	# The infusion's colour when it has one, else the actor's ramp's (read with the glow: `pose_dir`).
 	# Each set only when it changed (a glowing body is drawn every frame, each set a call to the
 	# renderer).
@@ -223,3 +229,38 @@ func _apply_glow(sprite: Sprite2D, glow: float) -> void:
 	if sprite.material != _glow_material:
 		sprite.material = _glow_material
 
+
+## Makes the body's material (the first time): the shots' sprite shader, keeping its own colours.
+func _make_glow_material() -> void:
+	if _glow_material == null:
+		_glow_material = ShaderMaterial.new()
+		_glow_material.shader = SPRITE_SHADER
+		_glow_material.set_shader_parameter(&"core_override", Color(0.0, 0.0, 0.0, 0.0))
+		_glow_material.set_shader_parameter(&"sprite_glow", 0.0)
+		_glow_set = 0.0
+
+
+## Cuts the staff drawn by `sprite` past `share` of its tip `tip` (from the grip, its column's, before
+## any stretch), or draws it whole again for an INF `share` (`StaffForms.cut_share`: a chakram's head
+## become a ring). Set only when it changed; the body's material is kept while it is cut.
+func cut_staff(sprite: Sprite2D, tip: Vector2, share: float) -> void:
+	if sprite == null:
+		return
+	if not is_finite(share):
+		if not is_finite(_cut_share):
+			return
+		_cut_share = INF
+		if _glow_material != null:
+			StaffForms.cut_sprite(_glow_material, sprite, tip, INF)
+			if sprite.material == _glow_material and not _glow_set > 0.0:
+				sprite.material = null
+		return
+	if sprite.material != null and sprite.material != _glow_material:
+		return
+	_make_glow_material()
+	if share != _cut_share or tip != _cut_tip:
+		_cut_share = share
+		_cut_tip = tip
+		StaffForms.cut_sprite(_glow_material, sprite, tip, share)
+	if sprite.material != _glow_material:
+		sprite.material = _glow_material

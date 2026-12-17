@@ -360,10 +360,16 @@ func test_a_shot_whose_card_names_an_expire_cue_goes_off_with_it() -> void:
 		moments.append(feel._job_hits._expired_moment([0, Vector2.ZERO, 0, slot]))
 	mgr.impact_carrier_card = &""
 	mgr.impact_body = 0
-	check_equal((moments[0] as Array)[4], &"wall_crumble", "a wall crumbles")
-	check_equal((moments[0] as Array)[5], (registry.get_resource(&"spells", &"wall") as CarrierCard).radius, "as big as its card's radius")
-	check_equal((moments[1] as Array)[4], &"expire", "a bolt goes off as ever")
-	check_equal((moments[1] as Array)[5], 0.0, "at its own size, as ever")
+	# The moment hands on the card and whether it is a bolt; the listener looks the cue up (a moment
+	# writes nothing of its view, and the lookup fills the cues' cache).
+	check_equal((moments[0] as Array).slice(4), [&"wall", false], "a wall's moment: its card, no bolt")
+	check_equal((moments[1] as Array).slice(4), [&"bolt", true], "a bolt's moment: its card, a bolt")
+	check_equal((moments[2] as Array).slice(4), [&"rune", false], "a rune's moment: its card, no bolt")
+	var hits: FeelHits = feel._job_hits
+	check_equal(hits._expire_cue(&"wall", false), &"wall_crumble", "a wall crumbles")
+	check_equal(hits._expire_size(&"wall"), (registry.get_resource(&"spells", &"wall") as CarrierCard).radius, "as big as its card's radius")
+	check_equal(hits._expire_cue(&"bolt", true), &"expire", "a bolt goes off as ever")
+	check_equal(hits._expire_size(&"bolt"), 0.0, "at its own size, as ever")
 	mgr.impact_carrier_card = &"wall"
 	mgr.impact_body = ManagerScript.KIND_RUNE
 	mgr.expired_on_wall = true
@@ -371,4 +377,4 @@ func test_a_shot_whose_card_names_an_expire_cue_goes_off_with_it() -> void:
 	mgr.expired_on_wall = false
 	mgr.impact_carrier_card = &""
 	mgr.impact_body = 0
-	check(moments[2] == null, "a rune with none shows nothing of it")
+	check_equal(hits._expire_cue(&"rune", false), &"", "a rune with none shows nothing of it")

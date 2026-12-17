@@ -179,6 +179,12 @@ func test_the_light_is_applied_above_the_bodies_and_under_every_spell() -> void:
 		if mist != null and item == mist:
 			check(_drawn_z(item) < at, "the mist (z %d) lies under the light, with the floor" % _drawn_z(item))
 			continue
+		# The smoke plumes lie just under the light (plumes.gd, Spectacle.PLUME_Z), so a dark room
+		# darkens its smoke as it darkens the floor.
+		var plumes: CanvasItem = feel.spectacle().plumes
+		if plumes != null and (item == plumes or plumes.is_ancestor_of(item)):
+			check(_drawn_z(item) < at, "the smoke plumes' %s (z %d) lie under the light, darkened as the floor" % [feel.get_path_to(item), _drawn_z(item)])
+			continue
 		# A prop a black hole swallowed falls in as its body's art (swallowed_props.gd), lit as a body.
 		if item == feel._swallowed or feel._swallowed.is_ancestor_of(item):
 			check(_drawn_z(item) < at, "a swallowed prop's %s (z %d) is under the light, as a body is" % [feel.get_path_to(item), _drawn_z(item)])

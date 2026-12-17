@@ -150,6 +150,8 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/ai/ways.gd:ways_on": [BEFORE, "a benchmark's switch (tests/benchmark/ai_ways.gd)", []],
 	"res://gameplay/ai/ways.gd:_kernel": [BEFORE, "the native module's kernel, taken as the script loads; a test's and the benchmark's switch", ["use_native"]],
 	"res://gameplay/player/staff_look.gd:_chevrons": [FRAME, "the reticle's shapes, baked at its first `_draw`"],
+	"res://gameplay/player/staff_morph.gd:_profiles": [FRAME, "each staff sheet's frames' outlines, scanned at a frame's first `StaffMorph.profile`: asked only as staffs are drawn: Feel's stand-ins (`StandIns._draw_ghosts`, `StandInGhosts.copy_row`) and a staff's form in the looks' pass (`StaffForms._morph`, from `StaffLook` and `SoulLook`)"],
+	"res://gameplay/player/staff_morph.gd:_images": [FRAME, "the sheets' images `_profiles` is scanned from, kept by the same scan"],
 }
 
 ## BEFORE statics filled at first use: full once the game's autoloads are ready, so no step and no

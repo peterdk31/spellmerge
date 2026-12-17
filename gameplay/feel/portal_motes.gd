@@ -159,8 +159,8 @@ func row_data(row: int) -> PackedFloat32Array:
 	return _buffer.slice(at, at + STRIDE)
 
 
-## The material it draws by (for tests).
-func material() -> ShaderMaterial:
+## The material it draws by (for tests; not `material`, which would hide the node's own `CanvasItem.material`).
+func draw_material() -> ShaderMaterial:
 	return _material
 
 

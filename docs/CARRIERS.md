@@ -24,7 +24,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
@@ -161,6 +161,38 @@ field, a gate) ever meets it in the air, and the shot loop and its native kernel
 - It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, return, linger, spiral, sticky and plow
   do nothing on it), no `GUARD` (shield, deflect and `on block` do nothing) and no `OBJECT` (magnet,
   growth, zap and orbit do nothing).
+
+## Saw Disc: rolls along the walls, grinding what it passes
+
+The **Saw Disc** card (`content/spells/carriers/saw/`; the owner, 2026-12-16: "A spinning disc that
+rolls along the floor and hugs walls round corners, grinding anything it passes with quick repeated
+hits until its life runs out") is its own carrier, `saw` (`saw.gd`, `CarrierSaw`), with rows of its own
+as the Lob's: no row of the projectile manager, so the shot loop and its native kernel are untouched.
+
+- **Its roll:** from the staff's tip along the aim at its `speed`, `radius` pixels round, for its
+  `lifetime` (a held one while it is held). Its numbers (150 px/s for 2.4 s, 8 px round) roll it about
+  360 pixels, about a room's width at a corner's pace, so it reads as rolling, not flying.
+- **Walls:** it never bounces. The first wall (or hole, or the room's edge) it meets turns it along the
+  wall, its spin's way when head-on (a fan's discs spin each their own way, so two part along it),
+  and it keeps that wall on that side round every corner: into a corner it turns away, past one it
+  rolls round it at its own radius. Each step of at most `STEP` pixels it takes the way most toward
+  its wall that is free (`TURN_STEP` apart), so it drifts under half a pixel off a straight wall.
+  Having turned `LOST_TURN` toward its wall without touching it, the wall is gone and it rolls
+  straight on (when straight on is free; else it keeps to that wall). Its look throws sparks where it grinds a wall (`gameplay/feel/saw_looks.gd`, from one
+  typed read a frame: `SpellsView.saws`, a `SawView`).
+- **Its hits:** each step it strikes every body it touches (`Projectiles.sweep` round it, outward from
+  its middle, a wall between hiding one) that it has not struck in the last `HIT_GAP` (0.12 s): a body
+  it passes takes about two hits of its small damage (2; a bolt's 5 in all), one it rolls along or
+  pins takes about eight a second. It spares the body it was cast from until it has left it, then hits it as any other.
+- **Its end:** its `end_cue` where its life ran out, then its `blast` and `on expire` there (with no
+  blast, its elements spill there). Its elements pass over the floor along its way.
+- **Homing** (`STEERABLE`) rolls it at a target picked within its homing reach as it is cast, and
+  again whenever it lets a wall go; **Chain** and the other hit cards ride each of its hits (`HIT`);
+  **Hold** keeps it rolling while held (`DURATION`), and its timers and `on near`, `on hurt`,
+  `on recast`, `on any cast` fire from where it is.
+- It is no `PROJECTILE` (bounce, return, spiral, sticky, linger, ghost, plow and `on wall` do nothing:
+  it follows walls by itself, touching one all the time), no `OBJECT` (orbit, magnet, growth and zap
+  do nothing) and no `GUARD` (shield, deflect and `on block` do nothing).
 
 ## Pulse: a ring from the cast point
 

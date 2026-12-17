@@ -1,0 +1,184 @@
+extends Node2D
+## The saw discs rolling (the Saw Disc card, content/spells/carriers/saw/; the owner, 2026-12-16: "A
+## spinning disc that rolls along the floor and hugs walls round corners, grinding anything it passes
+## with quick repeated hits"), drawn by Feel from one typed read of them a frame (`SpellsView.saws`, a
+## `SawView`): nothing here is simulated, and the game plays the same without it.
+##
+## Each disc is a toothed steel blade seen from above, turning as fast as it rolls (`SawView.turned`):
+## an outline, TEETH raked teeth in its core colour (its element's, else its caster's ramp's), a steel
+## face with a darker groove and a hub in its core colour, crisp, at whole art pixels. Where it grinds
+## a wall (`SawView.grind`) it throws sparks off the wall, back along the way it came (`births`, the
+## plain sparks), SPARK_RATE a second; and its cards' tail motes trail it as a shot's tail does. A disc
+## new this frame grows in over GROW seconds and one near the end of its life fades a little
+## (`FADE_FROM`), so neither jumps; its stop is its card's `end_cue`. Drawn with the shots, over the
+## bodies it grinds. Nothing is allocated once its lists are as long as the most discs seen.
+
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+const BirthsScript := preload("res://gameplay/feel/births.gd")
+
+const VIEW_ONLY: bool = true
+
+## Drawn with the shots.
+const DRAW_Z: int = ProjectilesScript.DRAW_Z - 1
+## Its teeth: how many, how far past its rim each tip stands (world pixels) and how far it is raked
+## round (radians, the way it turns).
+const TEETH: int = 8
+const TOOTH: float = 2.5
+const RAKE: float = 0.3
+## Its groove and hub, shares of its radius.
+const GROOVE: float = 0.6
+const HUB: float = 0.32
+## Sparks a second where it grinds a wall, and pixels of rolling for each tail mote of its trail.
+const SPARK_RATE: float = 70.0
+const TRAIL_STEP: float = 4.0
+## Seconds a new disc grows in over, from GROW_FROM of its size.
+const GROW: float = 0.08
+const GROW_FROM: float = 0.4
+## The share of its life past which it fades, and how faint it is at its end.
+const FADE_FROM: float = 0.85
+const FADE_TO: float = 0.45
+
+## The discs drawn this frame (the view read in `step`; the empty one for none).
+var _none: SawView = SawView.new()
+var _view: SawView = _none
+## The discs drawn last frame: how many, their ids, where each was and how long each has been drawn;
+## and this frame's.
+var _last_count: int = 0
+var _last_id: PackedInt64Array = PackedInt64Array()
+var _last_at: PackedVector2Array = PackedVector2Array()
+var _last_shown: PackedFloat32Array = PackedFloat32Array()
+var _next_id: PackedInt64Array = PackedInt64Array()
+var _next_at: PackedVector2Array = PackedVector2Array()
+var _next_shown: PackedFloat32Array = PackedFloat32Array()
+## Each disc's colour this frame: its element's, or its caster's ramp's when it has none.
+var _colour: PackedColorArray = PackedColorArray()
+## One tooth's points (scratch, reused).
+var _tooth: PackedVector2Array = PackedVector2Array()
+## Its steel: Bone's shades (shadow, base, light), read once.
+var _steel: PackedColorArray = Palette.shades_of(&"bone")
+
+
+func _init() -> void:
+	name = "SawLooks"
+	z_index = DRAW_Z
+	z_as_relative = false
+	_tooth.resize(3)
+
+
+## Draws the discs of `view` this frame, `real_delta` seconds after the last, their sparks and trails
+## into `births` (null: none), in the ramp `ramp_of` gives a disc's caster.
+func step(view: SawView, ramp_of: Callable, births: BirthsScript, real_delta: float) -> void:
+	_view = view if view != null else _none
+	if _next_id.size() < _view.discs:
+		_next_id.resize(_view.discs)
+		_next_at.resize(_view.discs)
+		_next_shown.resize(_view.discs)
+	if _colour.size() < _view.discs:
+		_colour.resize(_view.discs)
+	for r in _view.discs:
+		var ramp: int = int(ramp_of.call(_view.caster[r]))
+		_colour[r] = colour_of(_view.core[r], ramp)
+		var at: Vector2 = _view.at[r]
+		var last: int = _last_of(_view.id[r])
+		var was: Vector2 = _last_at[last] if last >= 0 else at
+		_next_id[r] = _view.id[r]
+		_next_at[r] = at
+		_next_shown[r] = (_last_shown[last] if last >= 0 else 0.0) + real_delta
+		if births != null:
+			_trail(r, was, at, ramp, births)
+			if _view.grind[r] != 0:
+				_sparks(r, ramp, births, real_delta)
+	var ids: PackedInt64Array = _last_id
+	var ats: PackedVector2Array = _last_at
+	var shown: PackedFloat32Array = _last_shown
+	_last_id = _next_id
+	_last_at = _next_at
+	_last_shown = _next_shown
+	_next_id = ids
+	_next_at = ats
+	_next_shown = shown
+	_last_count = _view.discs
+	queue_redraw()
+
+
+## The colour a disc tinted `tint` (white: no element) of a caster of `ramp` is drawn in: its
+## element's, else its caster's ramp's (a seat's hat colour, the enemies' Blight).
+static func colour_of(tint: Color, ramp: int) -> Color:
+	if not tint.is_equal_approx(Color.WHITE):
+		return Color(tint.r, tint.g, tint.b, 1.0)
+	return ProjectilesScript.ramp_color(ramp)
+
+
+## How big disc `shown` seconds old is drawn (a share of its size): it grows in over GROW.
+static func grown(shown: float) -> float:
+	return lerpf(GROW_FROM, 1.0, smoothstep(0.0, GROW, shown))
+
+
+## How strong a disc `share` through its life is drawn: whole, then fading toward FADE_TO at its end.
+static func strength(share: float) -> float:
+	return lerpf(1.0, FADE_TO, smoothstep(FADE_FROM, 1.0, share))
+
+
+## Row of last frame's lists that drew the disc `id`, or -1 for one new this frame.
+func _last_of(id: int) -> int:
+	for i in _last_count:
+		if _last_id[i] == id:
+			return i
+	return -1
+
+
+## Disc `r`'s trail since last frame: its cards' tail motes along the way it rolled.
+func _trail(r: int, was: Vector2, at: Vector2, ramp: int, births: BirthsScript) -> void:
+	var length: float = was.distance_to(at)
+	if not (length > 0.0):
+		return
+	var back: Vector2 = (was - at) / length
+	var code: int = ProjectilesScript.tail_code(_view.id[r])
+	for n in births.roll(length / TRAIL_STEP):
+		if not births.add(at.lerp(was, births.dice()), back, code, ramp, _view.look[r], _colour[r], _view.tag[r]):
+			return
+
+
+## Disc `r` grinds its wall: sparks where it touches it, thrown back along its way and off the wall.
+func _sparks(r: int, ramp: int, births: BirthsScript, real_delta: float) -> void:
+	var off: Vector2 = -_view.wall_way(r)
+	var back: Vector2 = -_view.dir[r]
+	var at: Vector2 = _view.contact(r)
+	for n in births.roll(SPARK_RATE * real_delta):
+		var way: Vector2 = (back + off * (0.3 + 0.9 * births.dice())).normalized()
+		if not births.add(at, way, 0, ramp, _view.look[r], _colour[r], _view.tag[r]):
+			return
+
+
+## Each disc: its teeth, its face, its groove and its hub, turned as far as it has rolled.
+func _draw() -> void:
+	for r in _view.discs:
+		var at: Vector2 = (_view.at[r] * 2.0).round() * 0.5
+		var size: float = _view.radius[r] * grown(_last_shown[r] if r < _last_shown.size() else 0.0)
+		var alpha: float = strength(_view.share[r])
+		var tint: Color = Color(_colour[r], alpha)
+		var turn: float = _view.turned[r]
+		_teeth(at, size, turn, TOOTH + 1.0, Color(Palette.OUTLINE, alpha))
+		draw_circle(at, size + 0.5, Color(Palette.OUTLINE, alpha), true, -1.0, false)
+		_teeth(at, size, turn, TOOTH, tint)
+		draw_circle(at, size - 0.5, Color(_steel[1], alpha), true, -1.0, false)
+		draw_arc(at, size * GROOVE, 0.0, TAU, 20, Color(_steel[0], alpha), 1.0, false)
+		draw_circle(at, size * HUB + 0.5, Color(Palette.OUTLINE, alpha), true, -1.0, false)
+		draw_circle(at, size * HUB, tint, true, -1.0, false)
+		draw_circle(at + Vector2(-0.5, -0.5) * size * 0.4, 1.0, Color(Palette.WHITE_HOT, alpha), true, -1.0, false)
+
+
+## TEETH raked teeth round `at` on a rim `size` round, turned by `turn`, each tip `reach` past it.
+func _teeth(at: Vector2, size: float, turn: float, reach: float, colour: Color) -> void:
+	var half: float = PI / float(TEETH)
+	for n in TEETH:
+		var angle: float = turn + TAU * float(n) / float(TEETH)
+		_tooth[0] = at + Vector2.from_angle(angle - half) * (size - 0.5)
+		_tooth[1] = at + Vector2.from_angle(angle + RAKE) * (size + reach)
+		_tooth[2] = at + Vector2.from_angle(angle + half) * (size - 0.5)
+		draw_colored_polygon(_tooth, colour)
+
+
+## How many discs it drew this frame (tests).
+func drawn() -> int:
+	return _view.discs

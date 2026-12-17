@@ -1,0 +1,51 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.12,
+	"vary": {
+		"pitch": 0.08,
+		"time": 0.03,
+		"seed": 523
+	},
+	"layers": [
+		{
+			"source": "saw",
+			"pitch": {
+				"from": 420,
+				"to": 260
+			},
+			"filter": {
+				"type": "band",
+				"from": 900,
+				"q": 1.2,
+				"to": 600
+			},
+			"length": 0.08,
+			"gain": -6,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 1.8
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 1200,
+				"q": 0.8,
+				"to": 900
+			},
+			"length": 0.06,
+			"gain": -16,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 2.0
+			}
+		}
+	],
+	"notes": "A saw disc's tooth biting a body: a short rasp, a buzz falling from 420 to 260 Hz through a band, over a scrape of noise. Kept short and soft (gain -9, 9 dB under the family's level): it comes four times a second for each body a disc grinds.",
+	"gain": -9
+}

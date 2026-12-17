@@ -10,7 +10,8 @@ extends RefCounted
 ##
 ## - **The carriers a view draws**, each one typed thing: the beams' and the swings' rows
 ##   (`beams`, a `BeamView`; `swings`, a `SwingView`), the Pulse's rings (`pulses`, a `PulseView`),
-##   the lobs in the air (`lobs`, a `LobView`), the wisps (`wisps`, a `WispView`),
+##   the lobs in the air (`lobs`, a `LobView`), the saw discs rolling (`saws`, a `SawView`),
+##   the wisps (`wisps`, a `WispView`),
 ##   the open portals (`portals`, a `PortalView`) and the swings and slams no staff holds
 ##   (`stand_ins`, a `StandInView`).
 ## - **The staffs' numbers**, by actor and staff, under the runtime's own names: `is_winding`,
@@ -93,6 +94,7 @@ var _swings: SwingView = SwingView.new()
 var _pulses: PulseView = PulseView.new()
 var _portals: PortalView = PortalView.new()
 var _lobs: LobView = LobView.new()
+var _saws: SawView = SawView.new()
 var _wisps: WispView = WispView.new()
 var _stand_ins: StandInView = StandInView.new()
 ## Detached, the staffs winding a cast with a pass or a landing as the last hand-over found them
@@ -110,6 +112,7 @@ var _swing_rows: CarrierSwing = null
 var _pulse_rows: CarrierPulse = null
 var _portal_rows: CarrierPortal = null
 var _lob_rows: CarrierLob = null
+var _saw_rows: CarrierSaw = null
 var _wisp_rows: CarrierWisps = null
 ## The copy `poses` is while detached (made once).
 var _poses_seen: StaffPosesSeen = null
@@ -156,6 +159,7 @@ func link() -> void:
 	_pulse_rows = CarrierPulse.of(_rt)
 	_portal_rows = CarrierPortal.of(_rt)
 	_lob_rows = CarrierLob.of(_rt)
+	_saw_rows = CarrierSaw.of(_rt)
 	_wisp_rows = CarrierWisps.of(_rt)
 	# What the runtime holds may be other arrays and another dictionary now: the next hand-over
 	# copies the spells by tag whatever its count says, and the animations' lists whatever theirs.
@@ -236,6 +240,8 @@ func hand() -> void:
 		_portal_rows.read_view(_portals)
 	if _lob_rows != null:
 		_lob_rows.read_view(_lobs)
+	if _saw_rows != null:
+		_saw_rows.read_view(_saws)
 	if _wisp_rows != null:
 		_wisp_rows.read_view(_wisps)
 	_rt.read_stand_ins(_stand_ins)
@@ -313,6 +319,9 @@ func trade() -> void:
 	var lobs: LobView = _lobs
 	_lobs = b._lobs
 	b._lobs = lobs
+	var saws: SawView = _saws
+	_saws = b._saws
+	b._saws = saws
 	var wisps: WispView = _wisps
 	_wisps = b._wisps
 	b._wisps = wisps
@@ -409,6 +418,11 @@ func lobs() -> LobView:
 	return _lobs
 
 
+## The saw discs rolling: read now (attached), or as the last hand-over held them.
+func saws() -> SawView:
+	if not detached and _saw_rows != null:
+		_saw_rows.read_view(_saws)
+	return _saws
 ## The wisps: read now (attached), or as the last hand-over held them.
 func wisps() -> WispView:
 	if not detached and _wisp_rows != null:

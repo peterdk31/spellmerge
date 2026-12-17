@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/saw/sounds/saw_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/saw/sounds/saw_cast/saw_cast.sound.json",
+			"recipe_hash": "sha256:5588b712dbc3875fcaf99ab0d677764c0748d21baae552e9738a90e87e7b4b9a",
+			"audio_hash": "sha256:a532ac96f5eda05e38c808aad2c816a7570cb61bcb3cfa01cd898971f3476273",
+			"loudness": -34.2,
+			"peak": -14.3
+		},
+		{
+			"path": "content/spells/carriers/saw/sounds/saw_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/saw/sounds/saw_cast/saw_cast.sound.json",
+			"recipe_hash": "sha256:5588b712dbc3875fcaf99ab0d677764c0748d21baae552e9738a90e87e7b4b9a",
+			"audio_hash": "sha256:c2dd129ec8032d87b3e83be93caafade8b8692fa69dc10b636523f8fc7be4693",
+			"loudness": -34.0,
+			"peak": -14.5
+		},
+		{
+			"path": "content/spells/carriers/saw/sounds/saw_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/saw/sounds/saw_cast/saw_cast.sound.json",
+			"recipe_hash": "sha256:5588b712dbc3875fcaf99ab0d677764c0748d21baae552e9738a90e87e7b4b9a",
+			"audio_hash": "sha256:f637c4baf1cd78fe5518741a03601c7a39b27cb17307567fc65d5ce5359729bc",
+			"loudness": -33.9,
+			"peak": -14.0
+		},
+		{
+			"path": "content/spells/carriers/saw/sounds/saw_cast/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/saw/sounds/saw_cast/saw_cast.sound.json",
+			"recipe_hash": "sha256:5588b712dbc3875fcaf99ab0d677764c0748d21baae552e9738a90e87e7b4b9a",
+			"audio_hash": "sha256:cd3be543898682450f0ad820fa35f562bca827957eda54ecfd8967cad58003d8",
+			"loudness": -34.0,
+			"peak": -14.2
+		}
+	]
+}

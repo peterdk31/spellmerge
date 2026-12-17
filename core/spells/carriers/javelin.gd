@@ -94,8 +94,10 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.GUARD | CarrierTraits.ATTACHED
 
 
+## Its reach, its thrusts and their spread: each thrust is scattered off its line by the staff's
+## spread, so a card that narrows it (Sniper) steadies them.
 func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS
+	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
 
 
 func shield_on_touch() -> bool:

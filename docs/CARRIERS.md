@@ -40,7 +40,10 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 Two other things a carrier says are not tags, because no card's need names them:
 
 - **The number fields it uses**, in `numbers()` (`CarrierNumbers`: `SPEED`, `SHOTS`, `SPREAD`,
-  `PIERCE`, `REACH`): where a number card's number counts (`StaffCompiler._numbers_count`).
+  `PIERCE`, `REACH`): where a number card's number counts (`StaffCompiler._numbers_count`); one of
+  its carrier cards may use fewer (`numbers_of`: a Scythe's whole turn has no aim to spread). What a
+  reach card stretches is the carrier's too (`stretch_reach`: a flight's life, else its `ray_length`;
+  a lob both, a saw its life).
 - **What only the engine asks**, each a method that answers false unless the carrier says
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
@@ -142,10 +145,14 @@ behind cover") is its own carrier, `lob` (`lob.gd`, `CarrierLob`), with rows of 
 it is no row of the projectile manager, so nothing there (a hit, a wall, a shield, a deflect, a well, a
 field, a gate) ever meets it in the air, and the shot loop and its native kernel are untouched.
 
-- **Its throw:** along the aim, `ray_length` from where it is cast (a reach card throws it farther),
-  in its distance at its `speed` (`CasterMoves.move_seconds`, as a leap's time in the air), never
-  farther than it flies in its `lifetime` (a Point Blank drops it at the staff's tip). A spot
+- **Its throw:** along the aim, `ray_length` from where it is cast, in its distance at its `speed`
+  (`CasterMoves.move_seconds`, as a leap's time in the air), never farther than it flies in its
+  `lifetime` (a Point Blank drops it at the staff's tip). A reach card throws it farther and keeps it
+  in the air as much longer (`stretch_reach`), so Lumber's "3x farther" is three times its throw. A spot
   in a wall or past the room is no floor: it lands short of it, back along its throw.
+- **Skyfall** casts it from the hole up the screen, and it comes down on the spot under the hole
+  (`CarrierKit.on_floor`: the floor line below where its throw would end), bursting there, never
+  its whole throw on down the screen.
 - **In the air** it touches nothing. Its height is drawn only (`AirRules.height_at`: a leap's one
   gravity, so a faster lob flies a lower arc), over its shadow on the floor, with a ring where it
   will land that closes in as it comes down (`gameplay/feel/lob_looks.gd`, from one typed read a
@@ -180,12 +187,13 @@ as the Lob's: no row of the projectile manager, so the shot loop and its native 
   Having turned `LOST_TURN` toward its wall without touching it, the wall is gone and it rolls
   straight on (when straight on is free; else it keeps to that wall). Its look throws sparks where it grinds a wall (`gameplay/feel/saw_looks.gd`, from one
   typed read a frame: `SpellsView.saws`, a `SawView`).
-- **Its hits:** each step it strikes every body it touches (`Projectiles.sweep` round it, outward from
-  its middle, a wall between hiding one) that it has not struck in the last `HIT_GAP` (0.12 s): a body
+- **Its hits:** each step it strikes every body it touches (`Projectiles.sweep` round it, pushed
+  outward from its middle, its `on hit` payloads along its way, a wall between hiding one) that it has not struck in the last `HIT_GAP` (0.12 s): a body
   it passes takes about two hits of its small damage (2; a bolt's 5 in all), one it rolls along or
   pins takes about eight a second. It spares the body it was cast from until it has left it, then hits it as any other.
 - **Its end:** its `end_cue` where its life ran out, then its `blast` and `on expire` there (with no
   blast, its elements spill there). Its elements pass over the floor along its way.
+- **Reach** rolls it longer (its life; it uses `REACH`, "goes farther, whatever it is").
 - **Homing** (`STEERABLE`) rolls it at a target picked within its homing reach as it is cast, and
   again whenever it lets a wall go; **Chain** and the other hit cards ride each of its hits (`HIT`);
   **Hold** keeps it rolling while held (`DURATION`), and its timers and `on near`, `on hurt`,
@@ -627,8 +635,8 @@ draws back and becomes a spear: its card's `staff_form` "spear", the pose's `for
 lunges: its line, `ray_length` ahead short of a wall and its card's `radius` across at the end,
 strikes every body on it at once; the last of them, the farthest, is driven back
 `CarrierJavelin.LAST_KNOCK` times as hard (a plain push: the owner left the wall pin out,
-2026-12-16, as it would need a mechanic of its own). Its `blast` and `on expire` happen at its point; it uses `reach` and `shots`
-(its shots fan by `spread`, which no card of its own narrows). Its numbers are its own, in its script.
+2026-12-16, as it would need a mechanic of its own). Its `blast` and `on expire` happen at its point; it uses `reach`, `shots` and `spread`
+(each thrust is scattered off its line by the staff's spread, which Sniper narrows). Its numbers are its own, in its script.
 
 ## Whip: a lash's crack
 
@@ -636,13 +644,16 @@ The **Whip** card (`content/spells/carriers/whip/`, `whip.gd`, `CarrierWhip`; th
 "The staff uncoils into a long lash: a thin, far-reaching crack that pulls the struck enemy toward
 you") is a melee carrier in the Javelin's style (`HIT`, `GUARD`, `ATTACHED`, over at once), found by
 a blueprint. It winds up (its staff uncoils into a lash: `staff_form` "whip", `StaffWhip`), then
-cracks: its thin line, `ray_length` ahead short of a wall, strikes only the first body on it, and
-pulls that body toward its caster. The pull is a plain push: the body is struck from its far edge,
-so Combat pushes it back along the lash, as hard as the card's `knockback` times how far out
-it was struck, so it ends up about a body's length in front of its caster wherever it was. A body
-struck in the lash's last 40% takes the crack, `CarrierWhip.TIP_DAMAGE` times the hit. Its `blast`
-and `on expire` happen where it struck; it uses `reach`, `shots` and `spread` (a thin lash is aimed,
-so Sniper steadies it). Its numbers are its own, in its script. Its drawn lash ends where it
+cracks: its thin line, `ray_length` ahead short of a wall, strikes only the first body on it (and
+one more behind it for each Pierce), and pulls each toward its caster. The pull is a plain push: the
+body is struck from its far edge, so Combat pushes it back along the lash, as hard as the card's
+`knockback` times how far out it was struck, so it ends up about a body's length in front of its
+caster wherever it was; and never nearer than `CarrierWhip.PULL_STOP` however hard it is struck
+(Heavy, a Storm's gust: the hit's `knock_reach`, which Combat keeps after every factor and the
+body's mass). A body struck in the lash's last 40% takes the crack, `CarrierWhip.TIP_DAMAGE` times
+the hit. Its `blast` and `on expire` happen where it struck last, its blast with the usual push
+(`blast_knockback`), not the lash's pull; it uses `reach`, `shots`, `spread` (a thin lash is aimed,
+so Sniper steadies it) and `pierce`. Its numbers are its own, in its script. Its drawn lash ends where it
 strikes (the owner, 2026-12-17): its `strike_point` is its reach, which its staff animation's
 `staff_land_point` gives its form (`StaffForm.reach`) while it winds up, and its crack tells the
 animation where it struck (`StaffPoses.land_at`), so the lash uncoils out to its reach (longer with
@@ -673,7 +684,11 @@ turns a whole turn and both leans at the sweep's ease, so the drawn staff stays 
 card's own look, a comet chasing the tip); each body round it is struck once (the swing's struck
 list), knocked outward from the hand. Its shield and deflect guard all round it while it spins, and its
 `blast` and `on expire` happen where its turn ends, behind its caster (`swing_end_point`: half its arc
-round from the aim).
+round from the aim). Every payload of a swing (`on expire`, and those that fire while it sweeps:
+timer, `on near`, `on hurt`, `on hit`) leaves outward from the hand through the blade (the owner,
+2026-12-17: "Outward from the head"; `tip_way`), so a Scythe's never crosses its caster. A whole
+turn has no aim: it starts on the aim, not scattered, so Sniper does nothing on it
+(`numbers_of`), and no swing has a speed (its sweep's pace is its life), so Faster does nothing on one.
 
 ## Flail: a head whirled on a chain
 
@@ -686,7 +701,8 @@ the head breaks off and goes round its caster's hand `CarrierFlail.TURNS` (2) ti
 `lifetime` (1 s), gathering speed through its first `SPIN_UP` (35%) and keeping it: a heavy
 weight. Its chain pays out from the staff's tip to `ray_length` (40) over `PAY_OUT` (0.12 s) and
 is hauled back over the last `SNAP` (0.1 s), where it ends with its end cue's click on the
-staff's tip; its `blast` and `on expire` happen where its whirl ended, out on its ring along the
+staff's tip; its payloads leave outward from the hand through its head (`tip_way`; `on near` too,
+not toward the foe across its caster); its `blast` and `on expire` happen where its whirl ended, out on its ring along the
 aim (whole turns end where they began), so they land where its caster aimed. Each step it strikes every body in the wedge its chain
 and head swept (out to the head's far side, its card's `radius`), a body again only after
 `REHIT_GAP` (0.3 s, under one turn at its top speed): a body in its ring is struck each time the

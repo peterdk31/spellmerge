@@ -269,7 +269,7 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 						with_grafts.append(graft.card as ModifierBase)
 			# An infusion that counts there (a blast's carries one too): what a spill needs.
 			var infused: bool = not _elements_on(on, elements, with_grafts).is_empty()
-			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused)
+			var kept_modifiers: Array[ModifierBase] = _modifiers_on(on, with_grafts, payload, carrier_card.wind_up, infused, on.numbers_of(carrier_card))
 			var kept_elements: Array[ElementBase] = _elements_on(on, elements, kept_modifiers)
 			var spell: CompiledSpell = _build(carrier_card, on, kept_elements, kept_modifiers, grafts)
 			spell.slot = slot if _graft_depth == 0 else -1
@@ -496,8 +496,10 @@ func _read_cards(cards: Array[SpellComponent], wind_up: float) -> CompiledGroup:
 ## every carrier. `payload`: the carrier is a payload's, which adds no
 ## wind-down to a staff. `wind_up`: its carrier card's wind-up; with a
 ## charge kept on it the carrier winds up too, so a shorter wind-up counts there. `infused`: an
-## infusion counts on it (what a spill needs, `Carrier.works`).
-static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: bool, wind_up: float = 0.0, infused: bool = false) -> Array[ModifierBase]:
+## infusion counts on it (what a spill needs, `Carrier.works`). `numbers`: the number fields its
+## carrier card uses (`Carrier.numbers_of`; -1 for its carrier's `numbers`).
+static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: bool, wind_up: float = 0.0, infused: bool = false, numbers: int = -1) -> Array[ModifierBase]:
+	var used: int = on.numbers() if numbers < 0 else numbers
 	var deflects: bool = false
 	var blasts: bool = false
 	for modifier in modifiers:
@@ -506,7 +508,7 @@ static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: 
 	var winds_up: bool = wind_up > 0.0
 	for modifier in modifiers:
 		# A charge's wind-up is a cost: it is there when the charge is kept for what else it does.
-		winds_up = winds_up or (modifier.wind_up_add > 0.0 and on.works(modifier.behaviour, blasts) and _numbers_count(modifier, on, blasts, payload, false))
+		winds_up = winds_up or (modifier.wind_up_add > 0.0 and on.works(modifier.behaviour, blasts) and _numbers_count(modifier, on, used, blasts, payload, false))
 	# A held carrier that lasts lives as long as it is held (`SpellLimits.HOLD_LIFETIME`), whatever
 	# its life: a cap on its life does nothing there.
 	var held: bool = false
@@ -515,7 +517,7 @@ static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: 
 	var out: Array[ModifierBase] = []
 	for modifier in modifiers:
 		# A deflect turns every shot that touches it first, so a shield with it never blocks.
-		var works: bool = not (deflects and _shield_outrun(modifier, on)) and on.works(modifier.behaviour, blasts, infused) and _numbers_count(modifier, on, blasts, payload, winds_up, held)
+		var works: bool = not (deflects and _shield_outrun(modifier, on)) and on.works(modifier.behaviour, blasts, infused) and _numbers_count(modifier, on, used, blasts, payload, winds_up, held)
 		if works or keep_wasted:
 			out.append(modifier)
 	return out
@@ -564,7 +566,7 @@ static func card_works(card: SpellComponent, carrier: StringName) -> bool:
 	var on: Carrier = Carriers.of(carrier)
 	if card is ModifierBase:
 		var modifier := card as ModifierBase
-		return on.works(modifier.behaviour, false, false) and _numbers_count(modifier, on, false, false, false)
+		return on.works(modifier.behaviour, false, false) and _numbers_count(modifier, on, on.numbers(), false, false, false)
 	if card is ElementBase:
 		return on.takes_element(card as ElementBase, false)
 	if card is TriggerBase:
@@ -577,9 +579,9 @@ static func card_works(card: SpellComponent, carrier: StringName) -> bool:
 ## uses that number: a shorter wind-down where it adds one to its staff (not a payload's carrier,
 ## `payload`), a shorter wind-up where the
 ## carrier winds up (`winds_up`), damage where it hits (or blasts), speed where it travels and lifetime where it moves or lasts, a move's curve where it moves its caster along a way,
-## shots, spread and pierce where it fires shots that use them. A behaviour card is judged by its
-## behaviour (`Carrier.works`), its numbers ride with it.
-static func _numbers_count(modifier: ModifierBase, on: Carrier, blasts: bool, payload: bool, winds_up: bool, held: bool = false) -> bool:
+## shots, spread and pierce where it fires shots that use them (`used`, the `CarrierNumbers` its
+## carrier card uses). A behaviour card is judged by its behaviour (`Carrier.works`), its numbers ride with it.
+static func _numbers_count(modifier: ModifierBase, on: Carrier, used: int, blasts: bool, payload: bool, winds_up: bool, held: bool = false) -> bool:
 	if modifier.behaviour != ModifierBase.Behaviour.NONE:
 		return true
 	var any: bool = false
@@ -599,21 +601,21 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, blasts: bool, pa
 			return true
 	if not is_equal_approx(modifier.speed_mult, 1.0):
 		any = true
-		if on.uses(CarrierNumbers.SPEED):
+		if used & CarrierNumbers.SPEED != 0:
 			return true
 	if not is_equal_approx(modifier.lifetime_mult, 1.0):
 		any = true
-		if on.uses(CarrierNumbers.SPEED) or on.has(CarrierTraits.DURATION):
+		if used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION):
 			return true
 	if modifier.lifetime_base > 0.0:
 		any = true
-		if on.uses(CarrierNumbers.SPEED) or on.has(CarrierTraits.DURATION):
+		if used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION):
 			return true
 	if modifier.lifetime_most > 0.0:
 		any = true
 		# A move's time is its distance over its speed, not its life (a dash; `MoveCurve`).
 		# Nor a carrier kept on while it is held (`held`), which lives as long as that.
-		if (on.uses(CarrierNumbers.SPEED) or on.has(CarrierTraits.DURATION)) and not on.has(CarrierTraits.MOVEMENT) and not held:
+		if (used & CarrierNumbers.SPEED != 0 or on.has(CarrierTraits.DURATION)) and not on.has(CarrierTraits.MOVEMENT) and not held:
 			return true
 	if modifier.wind_down_add < 0.0:
 		any = true
@@ -621,7 +623,7 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, blasts: bool, pa
 			return true
 	if modifier.shot_mult != 1 or modifier.shot_add != 0:
 		any = true
-		if on.uses(CarrierNumbers.SHOTS):
+		if used & CarrierNumbers.SHOTS != 0:
 			return true
 	if not is_equal_approx(modifier.speed_start, 1.0) or not is_equal_approx(modifier.speed_end, 1.0):
 		any = true
@@ -634,17 +636,17 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, blasts: bool, pa
 			return true
 	if not is_equal_approx(modifier.reach_mult, 1.0):
 		any = true
-		if on.uses(CarrierNumbers.REACH):
+		if used & CarrierNumbers.REACH != 0:
 			return true
 	if not is_equal_approx(modifier.spread_mult, 1.0):
 		any = true
 		# A placed carrier (rune, decoy) appears along its aim, so its spread moves it (rules R4 F3).
-		if on.uses(CarrierNumbers.SPREAD):
+		if used & CarrierNumbers.SPREAD != 0:
 			return true
 	if modifier.extra_pierce != 0:
 		any = true
 		# A wall stands through every hit (rules R4 F6).
-		if on.uses(CarrierNumbers.PIERCE):
+		if used & CarrierNumbers.PIERCE != 0:
 			return true
 	return not any
 
@@ -745,10 +747,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.move_end *= modifier.move_end
 		spell.move_ease *= modifier.move_ease
 		spell.lifetime *= modifier.lifetime_mult
-		if carrier.has(CarrierTraits.PROJECTILE):
-			spell.lifetime *= modifier.reach_mult
-		else:
-			spell.ray_length *= modifier.reach_mult
+		carrier.stretch_reach(spell, modifier.reach_mult)
 		if modifier.behaviour == ModifierBase.Behaviour.ZAP:
 			spell.zap_reach = maxf(spell.zap_reach, modifier.behaviour_reach)
 		elif modifier.behaviour == ModifierBase.Behaviour.ORBIT:
@@ -844,9 +843,9 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	if spell.behaviour(ModifierBase.Behaviour.ECHO) > 0.0:
 		spell.echo_hit = spell.hit.scaled(SpellLimits.ECHO_DAMAGE, 1.0)
 	if spell.behaviour(ModifierBase.Behaviour.BLAST) > 0.0:
-		spell.blast_hit = blast_hit(spell.hit)
+		spell.blast_hit = blast_hit(spell.hit, carrier.blast_knockback(spell, spell.hit))
 		if spell.echo_hit != null:
-			spell.echo_blast_hit = blast_hit(spell.echo_hit)
+			spell.echo_blast_hit = blast_hit(spell.echo_hit, carrier.blast_knockback(spell, spell.echo_hit))
 	var zap: float = spell.behaviour(ModifierBase.Behaviour.ZAP)
 	if zap > 0.0:
 		# The chance each body the shot passes is zapped, once (zap cards combine as chances,
@@ -882,8 +881,10 @@ static func zap_hit(hit: HitProfile) -> HitProfile:
 ## What a blast's strike of a carrier that hits with `hit` does: the same hit, kind `burst` (its
 ## hit-stop, shake and sound, "downed by your own Blast"): what it strikes is the carrier's hit
 ## (rules R4 F2), and it feels like an explosion. Spells asks it again for a hit that changed (`relay`).
-static func blast_hit(hit: HitProfile) -> HitProfile:
+## It throws with `knockback` (its carrier's `Carrier.blast_knockback`: the hit's own but a whip's).
+static func blast_hit(hit: HitProfile, knockback: float) -> HitProfile:
 	var blast: HitProfile = hit.copy()
+	blast.knockback = knockback
 	blast.kind = &"burst"
 	# The strike is the blast's, not its carrier's: it sounds as its kind (`HitProfile.card`).
 	blast.card = &""

@@ -146,6 +146,32 @@ func uses(number: int) -> bool:
 	return numbers() & number != 0
 
 
+## The number fields a cast of `card` (one of its carrier cards) uses: its `numbers`, but where a
+## card of it has no use for one (a 360° swing has no aim to spread).
+func numbers_of(_card: CarrierCard) -> int:
+	return numbers()
+
+
+## A reach card's `mult` on `spell`: it goes that much farther (a flight lives longer, the rest
+## reach further along their `ray_length`).
+func stretch_reach(spell: CompiledSpell, mult: float) -> void:
+	if has(CarrierTraits.PROJECTILE):
+		spell.lifetime *= mult
+	else:
+		spell.ray_length *= mult
+
+
+## The push its blast throws with when its carrier hits with `hit`: that hit's own.
+func blast_knockback(_spell: CompiledSpell, hit: HitProfile) -> float:
+	return hit.knockback
+
+
+## The way a payload of its row `row` (born `born`) leaves while it lasts (a timer's, `on near`'s,
+## `on hurt`'s): ZERO for its usual way (`SpellLasting._lc_fire`).
+func tip_way(_row: int, _born: int) -> Vector2:
+	return Vector2.ZERO
+
+
 ## True when `behaviour` does something on it (with a blast on it, when `blasts`; with an infusion
 ## that counts on it, when `infused`): its traits, or the blast, meet what the behaviour needs
 ## (`ModifierBase.needs`), and an infusion is there where it needs one ("infused"). The carrier that

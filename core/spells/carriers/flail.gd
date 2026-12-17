@@ -417,6 +417,14 @@ func tip_of(at: int, born: int) -> Vector2:
 	return head_of(at) if at >= 0 and at < _fl_on.size() and _fl_on[at] != 0 and _fl_born[at] == born else Vector2.INF
 
 
+## The way a payload of whirl `at` leaves while it lasts: outward from the hand through its head, so
+## one never crosses its caster (the owner, 2026-12-17: "Outward from the head").
+func tip_way(at: int, born: int) -> Vector2:
+	if at < 0 or at >= _fl_on.size() or _fl_on[at] == 0 or _fl_born[at] != born:
+		return Vector2.ZERO
+	return DMath.rotated(_fl_dir[at], _fl_turned[at] * float(_fl_side[at]))
+
+
 ## Makes room for `size` rows (the new ones off, each with its own struck lists).
 func _grow(size: int) -> void:
 	var old: int = _fl_on.size()

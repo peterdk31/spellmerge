@@ -1323,8 +1323,8 @@ func _ray_end() -> void:
 
 
 ## `SpellStrikes._strike` (_job_strikes), for the kit and the tests.
-func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile) -> HitProfile:
-	return _job_strikes._strike(spell, tag, actor, found, struck, centre, chain, prev, hit)
+func _strike(spell: CompiledSpell, tag: int, actor: int, found: int, struck: Array, centre: Vector2, chain: int, prev: int, hit: HitProfile, way: Vector2 = Vector2.ZERO) -> HitProfile:
+	return _job_strikes._strike(spell, tag, actor, found, struck, centre, chain, prev, hit, way)
 
 
 ## `SpellStrikes._strike_bodies_at` (_job_strikes), for the kit and the tests.

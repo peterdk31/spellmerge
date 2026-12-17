@@ -279,3 +279,22 @@ func test_whirled_as_fast_as_it_can_each_whirl_goes_all_the_way_round() -> void:
 	check(struck[0] > 0 and struck[0] == struck[1] and struck[1] == struck[2], "each whirl strikes the body in its ring as often: %s" % [struck])
 	arena.free_all()
 
+
+
+## Its payloads leave outward from the hand through its head (the owner, 2026-12-17: "Outward from
+## the head"), wherever round it the head is, never back through its caster: before, `on near`
+## aimed at the foe from the head, across its caster when the foe stood on its far side.
+func test_its_payloads_leave_outward_from_its_head() -> void:
+	for trigger: String in ["on_near", "timer", "on_hit"]:
+		var arena := ArenaScript.new(root)
+		arena.add_imp(Vector2(-30.0, 0.0))
+		arena.add_imp(Vector2(0.0, 36.0))
+		arena.install_cards(0, 0, [trigger, "flail", "bolt"])
+		arena.cast(0, 0)
+		var seen: Array = arena.run_watching_shots(_card().wind_up + _card().lifetime + 0.3)
+		check(not seen.is_empty(), "%s: its payload fires" % trigger)
+		for pair: Array in seen:
+			var origin: Vector2 = pair[0]
+			var way: Vector2 = pair[1]
+			check(way.dot(origin.normalized()) > 0.7, "%s: a shot at %s leaves outward from the hand, not %s" % [trigger, origin, way])
+		arena.free_all()

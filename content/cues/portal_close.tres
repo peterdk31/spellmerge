@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_base")
 id = &"portal_close"
-parts = Array[Dictionary]([{"flash": &"ring_in", "zoom": 1}, {"flash": &"puff", "zoom": 1}, {"part": &"motes", "kind": &"spell", "count": 6, "radius": 14.0, "spread": 360.0}])
+parts = Array[Dictionary]([{"flash": &"ring_in", "zoom": 1}, {"flash": &"puff", "zoom": 1}, {"part": &"motes", "kind": &"spell", "count": 6, "radius": 14.0, "spread": 360.0}, {"part": &"plume", "kind": &"pale_dust", "radius": 10.0, "seconds": 0.5}])

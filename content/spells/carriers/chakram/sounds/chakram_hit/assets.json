@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/chakram/sounds/chakram_hit/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/chakram/sounds/chakram_hit/chakram_hit.sound.json",
+			"recipe_hash": "sha256:54dba0d1132a6cef5c355789ae3b618a1f06cc2965bc4b1a0e7205006226ee1a",
+			"audio_hash": "sha256:f5a32042a252275283be5c94ba4ea34c68a4f057b6713a682a7a19ede54e7acb",
+			"loudness": -32.0,
+			"peak": -13.3
+		},
+		{
+			"path": "content/spells/carriers/chakram/sounds/chakram_hit/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/chakram/sounds/chakram_hit/chakram_hit.sound.json",
+			"recipe_hash": "sha256:54dba0d1132a6cef5c355789ae3b618a1f06cc2965bc4b1a0e7205006226ee1a",
+			"audio_hash": "sha256:e4c1b12bb923d3a451a3b091787f5a1c14954551aaf096bfaa8f048ddbcb7e8e",
+			"loudness": -32.0,
+			"peak": -13.1
+		},
+		{
+			"path": "content/spells/carriers/chakram/sounds/chakram_hit/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/chakram/sounds/chakram_hit/chakram_hit.sound.json",
+			"recipe_hash": "sha256:54dba0d1132a6cef5c355789ae3b618a1f06cc2965bc4b1a0e7205006226ee1a",
+			"audio_hash": "sha256:e42b84b6d21f1d37758a2e0f2b92c5bf946139c694a8acc53473d41be1b28905",
+			"loudness": -32.0,
+			"peak": -12.1
+		},
+		{
+			"path": "content/spells/carriers/chakram/sounds/chakram_hit/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/chakram/sounds/chakram_hit/chakram_hit.sound.json",
+			"recipe_hash": "sha256:54dba0d1132a6cef5c355789ae3b618a1f06cc2965bc4b1a0e7205006226ee1a",
+			"audio_hash": "sha256:95a7ca13714071ed5b4745a3a715b0c3cdcefd7dc9d1fc8604bdc54add252063",
+			"loudness": -32.0,
+			"peak": -12.5
+		}
+	]
+}

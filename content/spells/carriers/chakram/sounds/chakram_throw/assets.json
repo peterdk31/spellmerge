@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/chakram/sounds/chakram_throw/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/chakram/sounds/chakram_throw/chakram_throw.sound.json",
+			"recipe_hash": "sha256:5b03b22930962653551ea127262f827ec36cb6d55ea5748e658942a647b75a1a",
+			"audio_hash": "sha256:bddbd642c489db13297390b9dd8d67375787fbc1207400a974e3825066004aaa",
+			"loudness": -33.7,
+			"peak": -18.9
+		},
+		{
+			"path": "content/spells/carriers/chakram/sounds/chakram_throw/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/chakram/sounds/chakram_throw/chakram_throw.sound.json",
+			"recipe_hash": "sha256:5b03b22930962653551ea127262f827ec36cb6d55ea5748e658942a647b75a1a",
+			"audio_hash": "sha256:885073d7d1234bd0b9e1b13414f4a417876c7205ff24053a6226ba59702fdbf9",
+			"loudness": -34.2,
+			"peak": -19.3
+		},
+		{
+			"path": "content/spells/carriers/chakram/sounds/chakram_throw/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/chakram/sounds/chakram_throw/chakram_throw.sound.json",
+			"recipe_hash": "sha256:5b03b22930962653551ea127262f827ec36cb6d55ea5748e658942a647b75a1a",
+			"audio_hash": "sha256:a76c87d653d82c33c366cbe017965b01f5d2d490e950ba917bc20f66a1f1506e",
+			"loudness": -33.6,
+			"peak": -19.4
+		},
+		{
+			"path": "content/spells/carriers/chakram/sounds/chakram_throw/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/chakram/sounds/chakram_throw/chakram_throw.sound.json",
+			"recipe_hash": "sha256:5b03b22930962653551ea127262f827ec36cb6d55ea5748e658942a647b75a1a",
+			"audio_hash": "sha256:2eae8b07218033bb864ebf7adcbaaf428f4d6f9f9b54e5b254f25de864430e4a",
+			"loudness": -34.6,
+			"peak": -19.0
+		}
+	]
+}

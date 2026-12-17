@@ -13,6 +13,8 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const CardSoundsScript := preload("res://gameplay/feel/card_sounds.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+## A bolt's cue where its life runs out, when its carrier card names no `expire_cue`.
+const EXPIRE_CUE: StringName = &"expire"
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
@@ -545,28 +547,37 @@ static func _wall_spot(at: Vector2) -> int:
 	return -1 - (y * 65536 + x)
 
 
-## A bolt whose life ran out goes off: the cue `expire` (a small pop of its own
+## A shot whose life ran out goes off: its carrier card's `expire_cue` where it has one (a wall
+## crumbling into dust, `wall_crumble`), else a bolt's the cue `expire` (a small pop of its own
 ## colours where it was and a puff of its cards' motes on along the way it flew, a share of their
-## count; S6), with the shot's own look while the event is sent (`_expired_moment`: the way it
-## flew, its colour, its look bits and its spell's tag). One that ended on a wall already showed its
-## impact, and a still one (a rune, a wall's stone) goes off its own way: their moment leaves them.
-func _on_projectile_expired(caster: int, position: Vector2, _tag: int, shot: int, heading: Vector2, core: Color, look: int, tag: int) -> void:
+## count; S6; at its own size), an `expire_cue` as big as its card's radius, with the shot's own look while the event is sent
+## (`_expired_moment`: the way it flew, its colour, its look bits, its spell's tag and the cue). One
+## that ended on a wall already showed its impact, and a still one with no `expire_cue` (a rune) goes
+## off its own way: their moment leaves them.
+func _on_projectile_expired(caster: int, position: Vector2, _tag: int, shot: int, heading: Vector2, core: Color, look: int, tag: int, cue: StringName, size: float) -> void:
 	# The cue takes the tag read then, never the slot's now (a shot of no tag: none).
-	_job_cues.play_cue(&"expire", caster, position, heading, 0.0, core, look, ActorsScript.NONE, shot if tag != 0 else -1, -1, tag)
+	_job_cues.play_cue(cue, caster, position, heading, size, core, look, ActorsScript.NONE, shot if tag != 0 else -1, -1, tag)
 
 
 ## The moment of a `projectile_expired`: what the projectile manager tells of the shot while it is
-## sent (`impact_heading`, `impact_core`, `impact_look`) and its spell's tag (the event's, else its
-## slot's then). Null (left) for one that ended on a wall and for a body that is no bolt.
+## sent (`impact_heading`, `impact_core`, `impact_look`), its spell's tag (the event's, else its
+## slot's then) and the cue it goes off with and its size (`_on_projectile_expired`). Null (left) for
+## one that ended on a wall and for one with no cue.
 func _expired_moment(args: Array) -> Variant:
 	var projectiles: ProjectileManagerScript = feel.projectiles
 	if projectiles == null or projectiles.expired_on_wall:
 		return null
-	var body: int = projectiles.impact_body
-	if body != ProjectileManagerScript.KIND_BOLT:
-		return null
+	var cues: Array = _job_cues._carrier_card_cues_of(projectiles.impact_carrier_card)
+	var cue: StringName = cues[FeelScript.CUE_EXPIRE] as StringName
+	var size: float = float(cues[FeelScript.CUE_RADIUS])
+	if cue == &"":
+		if projectiles.impact_body != ProjectileManagerScript.KIND_BOLT:
+			return null
+		# A bolt's own pop, at its own size, as ever.
+		cue = EXPIRE_CUE
+		size = 0.0
 	var tag: int = args[2] as int
-	return [projectiles.impact_heading, projectiles.impact_core, projectiles.impact_look, tag if tag != 0 else projectiles.get_tag_of(args[3] as int)]
+	return [projectiles.impact_heading, projectiles.impact_core, projectiles.impact_look, tag if tag != 0 else projectiles.get_tag_of(args[3] as int), cue, size]
 
 
 ## A shot was deflected (melee I5; docs/milestones/M2-staffs.md, "The look"): the cue `deflect`,

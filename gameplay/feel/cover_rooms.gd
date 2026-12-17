@@ -44,6 +44,7 @@ const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
+const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 const CoverReachScript := preload("res://gameplay/feel/cover_reach.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
@@ -72,6 +73,8 @@ var _views: Array[CoverScript] = []
 var _z: int = 0
 ## The spectacle's ramps, which every view's motes cool through (GC8; null until Feel sets them).
 var _ramps: RampTableScript = null
+## The spectacle's smoke plumes, which burning cells raise (null until Feel sets them).
+var _plumes: PlumesScript = null
 ## The floor's lights of every shown room this frame (`step`; the spectacle hands them to the spell
 ## light). Read only.
 var lights: CoverLightsScript = CoverLightsScript.new()
@@ -161,6 +164,13 @@ func waiting() -> int:
 ## How many views there are (laid or empty).
 func count() -> int:
 	return _views.size()
+
+
+## The spectacle's smoke plumes, which every view's burning cells raise (`CoverMotes.plumes`).
+func set_plumes(made: PlumesScript) -> void:
+	_plumes = made
+	for view in _views:
+		view.motes.plumes = made
 
 
 ## The spectacle's ramps, for every view's motes (`CoverMotes.ramp_table`).
@@ -366,6 +376,7 @@ func _view(number: int) -> CoverScript:
 	made.registry = registry
 	if _ramps != null:
 		made.motes.ramp_table = _ramps
+	made.motes.plumes = _plumes
 	made.set_floor_quality(_floor_motes, _floor_shimmer)
 	made.on_laid = _on_view_laid.bind(number)
 	made.on_visibility = _on_view_visibility.bind(number)

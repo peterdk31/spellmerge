@@ -3,32 +3,44 @@ extends Node2D
 ## shared ghost shader)"): every copy of a body and every staff form they show is an instance of a
 ## batch drawn by one shader (core/projectiles/staff_ghost.gdshader), never a node and a material
 ## each. There is a batch a sheet (a texture: a staff's head sheet), drawing the copies on that sheet
-## and, each over its own copy, the forms on their staffs (a hammer, a spear, a scythe, a flail, a bazooka, claws: each
-## its row of numbers in `rows`, which the shader reads as its form's own shader reads its
-## uniforms) and a whip's lash (its strokes and points its row), in the order a stand-in node each drew them. So a
-## crowd of stand-ins is a draw a sheet.
+## and, each in place of its own copy, the forms on their staffs (a hammer, a spear, a scythe, a flail, a bazooka, a chakram,
+## claws, a whip's handle: each its row of numbers in `rows`, which the shader reads as its form's own shader
+## and its staff's forms' node read their uniforms: the copy reshaping into the form and handing over
+## to it, `StaffMorph`, so a copy in a form is drawn by its form alone, `copy_row`) and a whip's lash
+## (its strokes and points its row), in the order a stand-in node each drew them. So a crowd of
+## stand-ins is a draw a sheet.
 ##
-## A frame: `begin`, then each copy (`add_copy`), form (`add_form`, its row written by
-## `write_row` while it is placed, kept while it goes) and lash (`add_lash`) in the order they are
-## drawn, then `finish`, which hands the batches their instances and the rows their texture. Nothing
+## A frame: `begin`, then each copy (`add_copy`; a copy in a form instead its numbers, `copy_row`),
+## form (`add_form`, its row written by `write_row` while it is placed, kept while it goes) and lash
+## (`add_lash`) in the order they are drawn, then `finish`, which hands the batches their instances and the rows their texture. Nothing
 ## is allocated a frame but a batch's or the rows' room when more show than ever (pooled, kept).
 
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const SHADER: Shader = preload("res://core/projectiles/staff_ghost.gdshader")
 
 ## The kinds of a batch's forms (GHOST_* in the shader): each shader form, and a whip's lash.
-const GHOST_KINDS: Dictionary = {&"hammer": 1, &"spear": 2, &"scythe": 3, &"flail": 4, &"bazooka": 6, &"claws": 7}
+const GHOST_KINDS: Dictionary = {&"hammer": 1, &"spear": 2, &"scythe": 3, &"flail": 4, &"bazooka": 6, &"claws": 7, &"chakram": 8, &"whip": 9}
 const GHOST_LASH: int = 5
 ## Floats an instance: its transform (2D: x, y and origin in two rows of four), its colour and its
 ## custom data.
 const STRIDE: int = 16
 ## RGBA float texels a form's row (the shader's `ghost_row`): its amount, size, glow and squash; its
 ## way, reach and count of infusions; its glow's colour and fade; its hammer's low corner and its
-## flail's ball; its infusions (four at most).
-## A lash's row instead (`add_lash`): its five strokes' widths, its thick and cracker segments, its
-## fade, the cracker's colour, then its points in the world, two a texel from LASH_POINTS_AT.
-const ROW_TEXELS: int = 20
+## flail's ball; its infusions (four at most); from ROW_COPY its copy's look (tint and opacity; dissolve,
+## glow, own colours and frame code) and its sprite's rect, at ROW_HAFT its haft, from ROW_OUTLINE its
+## outline's stations, at ROW_SCALE its sprite's scale, from ROW_STAFF its staff's own outline
+## (`StaffMorph.profile`; the shader's).
+## A lash's from LASH_AT on (`add_lash`; a whip's form, its handle, is the row's start): its five
+## strokes' widths, its thick and cracker segments, its fade, the cracker's colour, then its points in
+## the world, two a texel from LASH_POINTS_AT.
+const ROW_TEXELS: int = 52
+const LASH_AT: int = 32
 const ROW_INFUSIONS_MOST: int = 4
+const ROW_COPY: int = 8
+const ROW_HAFT: int = 11
+const ROW_OUTLINE: int = 12
+const ROW_SCALE: int = 20
+const ROW_STAFF: int = 21
 const LASH_POINTS_AT: int = 3
 ## Where the mesh's lash quads start (their VERTEX x; the shader's LASH_QUADS).
 const LASH_QUADS: float = 16.0
@@ -60,6 +72,11 @@ var _rows_changed: bool = false
 var _rows_texture: Texture2D = null
 ## For each row a lash was laid in: its lash's `changes` then, plus 1 (0: none laid).
 var _lash_changes: PackedInt64Array = PackedInt64Array()
+## For each row the form and size its outline and haft were written for (written again on a change),
+## and the outline's room (reused).
+var _outline_forms: Array[StringName] = []
+var _outline_sizes: PackedFloat32Array = PackedFloat32Array()
+var _outline: PackedVector4Array = PackedVector4Array()
 
 
 func _init() -> void:
@@ -100,14 +117,23 @@ func add_form(on: Sprite2D, form: StringName, row: int, grip: Vector2, extent: f
 	_forms_drawn += 1
 
 
-## Row `row`'s numbers (the shader's `ghost_row`): a form `amount` formed, `size` big, glowing
+## Row `row`'s numbers (the shader's `ghost_row`): the form `form` `amount` formed, `size` big, glowing
 ## `glow` in `colour`, `alpha` opaque, its staff's tip `tip` from the grip, squashed `squash`; its
-## low corner `down` (a hammer's) and its ball at `head` (a flail's); its `infusions`.
-func write_row(row: int, amount: float, size: float, glow: float, squash: float, tip: Vector2, colour: Color, alpha: float, down: Vector2, head: Vector2, infusions: PackedColorArray) -> void:
+## low corner `down` (a hammer's) and its ball at `head` (a flail's; a chakram's ring); its `infusions`; its outline
+## and haft (a whip's lash keeps its own texels, from LASH_AT) (`StaffForms.outline`, `haft`), written when its form or size changed.
+func write_row(row: int, form: StringName, amount: float, size: float, glow: float, squash: float, tip: Vector2, colour: Color, alpha: float, down: Vector2, head: Vector2, infusions: PackedColorArray) -> void:
 	_room_for_row(row)
+	if _outline_forms[row] != form or _outline_sizes[row] != size:
+		_outline_forms[row] = form
+		_outline_sizes[row] = size
+		StaffForms.outline(form, size, _outline)
+		for n in StaffMorph.STATIONS:
+			var station: Vector4 = _outline[n]
+			_rows.set_pixel(ROW_OUTLINE + n, row, Color(station.x, station.y, station.z, station.w))
+		var haft: Vector4 = StaffForms.haft(form, size)
+		_rows.set_pixel(ROW_HAFT, row, Color(haft.x, haft.y, haft.z, haft.w))
 	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
 	var count: int = mini(infusions.size(), ROW_INFUSIONS_MOST)
-	forget_lash(row)
 	_rows.set_pixel(0, row, Color(amount, size, glow, squash))
 	_rows.set_pixel(1, row, Color(dir.x, dir.y, tip.length(), float(count)))
 	_rows.set_pixel(2, row, Color(colour.r, colour.g, colour.b, alpha))
@@ -115,6 +141,25 @@ func write_row(row: int, amount: float, size: float, glow: float, squash: float,
 	for n in count:
 		_rows.set_pixel(4 + n, row, infusions[n])
 	_rows_changed = true
+
+
+## Row `row`'s copy, drawn by its form reshaping (in place of `add_copy`, with its numbers): `sprite`,
+## its pixels turning `tint` as it falls `dissolve` apart, glowing `glow`, `alpha` opaque; with
+## `own_colours` its warm pixels keep their colours (an echo).
+func copy_row(row: int, sprite: Sprite2D, tint: Color, alpha: float, dissolve: float, glow: float, own_colours: bool) -> void:
+	_room_for_row(row)
+	var rect: Rect2 = sprite.get_rect()
+	var code: float = float(sprite.frame + 1) * (-1.0 if sprite.flip_h else 1.0)
+	_rows.set_pixel(ROW_COPY, row, Color(tint.r, tint.g, tint.b, alpha))
+	_rows.set_pixel(ROW_COPY + 1, row, Color(dissolve, glow, 1.0 if own_colours else 0.0, code))
+	_rows.set_pixel(ROW_COPY + 2, row, Color(rect.position.x, rect.position.y, rect.size.x, rect.size.y))
+	_rows.set_pixel(ROW_SCALE, row, Color(sprite.scale.x, sprite.scale.y, 0.0, 0.0))
+	var staff: PackedVector4Array = StaffMorph.profile(sprite)
+	for n in StaffMorph.PROFILE_TEXELS:
+		var pair: Vector4 = staff[n]
+		_rows.set_pixel(ROW_STAFF + n, row, Color(pair.x, pair.y, pair.z, pair.w))
+	_rows_changed = true
+	_copies_drawn += 1
 
 
 ## Row `row` drawn `amount` formed and `alpha` opaque, the rest as it was written (a form going).
@@ -143,12 +188,12 @@ func add_lash(on: Sprite2D, row: int, whip: StaffWhip, at: Vector2, alpha: float
 		_lash_changes[row] = whip.changes() + 1
 		var points: PackedVector2Array = whip.laid_points()
 		var hot: Color = whip.stroke_colour(StaffWhip.STROKES - 1)
-		_rows.set_pixel(0, row, Color(whip.stroke_width(0), whip.stroke_width(1), whip.stroke_width(2), whip.stroke_width(3)))
-		_rows.set_pixel(1, row, Color(whip.stroke_width(4), float(whip.stroke_to(1)), float(whip.stroke_from(StaffWhip.STROKES - 1)), 0.0))
-		_rows.set_pixel(2, row, Color(hot.r, hot.g, hot.b, 0.0))
+		_rows.set_pixel(LASH_AT + 0, row, Color(whip.stroke_width(0), whip.stroke_width(1), whip.stroke_width(2), whip.stroke_width(3)))
+		_rows.set_pixel(LASH_AT + 1, row, Color(whip.stroke_width(4), float(whip.stroke_to(1)), float(whip.stroke_from(StaffWhip.STROKES - 1)), 0.0))
+		_rows.set_pixel(LASH_AT + 2, row, Color(hot.r, hot.g, hot.b, 0.0))
 		for n in range(0, StaffWhip.SEGMENTS + 1, 2):
 			var second: Vector2 = points[n + 1] if n < StaffWhip.SEGMENTS else points[n]
-			_rows.set_pixel(LASH_POINTS_AT + n / 2, row, Color(points[n].x, points[n].y, second.x, second.y))
+			_rows.set_pixel(LASH_AT + LASH_POINTS_AT + n / 2, row, Color(points[n].x, points[n].y, second.x, second.y))
 		_rows_changed = true
 	_write(_sheet_of(on), Transform2D(0.0, at), Color(1.0, 1.0, 1.0, alpha), Color(float(GHOST_LASH), float(row), 0.0, 0.0))
 	_forms_drawn += 1
@@ -174,7 +219,7 @@ func finish() -> void:
 
 
 ## How many instances the sheets' batches and the forms' batch draw now (for tests and the
-## benchmark): [copies, forms and strokes, batches drawing].
+## benchmark): [copies (a copy its form draws too), forms and strokes, batches drawing].
 func drawn() -> Vector3i:
 	var batches: int = 0
 	for texture: Texture2D in _sheets:
@@ -235,6 +280,9 @@ func _grow(batch: Batch) -> void:
 ## Room for row `row` in the rows (twice as many when it has none).
 func _room_for_row(row: int) -> void:
 	var height: int = _rows.get_height()
+	if _outline_forms.size() < height:
+		_outline_forms.resize(height)
+		_outline_sizes.resize(height)
 	if row < height:
 		return
 	while height <= row:
@@ -242,6 +290,8 @@ func _room_for_row(row: int) -> void:
 	var grown: Image = Image.create_empty(ROW_TEXELS, height, false, Image.FORMAT_RGBAF)
 	grown.blit_rect(_rows, Rect2i(0, 0, ROW_TEXELS, _rows.get_height()), Vector2i.ZERO)
 	_rows = grown
+	_outline_forms.resize(height)
+	_outline_sizes.resize(height)
 
 
 ## The batch of `sprite`'s sheet, made the first time a copy on it shows.
@@ -291,6 +341,7 @@ static func _shape(material: ShaderMaterial) -> void:
 	StaffFlail.shape(material)
 	StaffBazooka.shape(material)
 	StaffClaws.shape(material)
+	StaffChakram.shape(material)
 	StaffWhip.shape(material)
 
 

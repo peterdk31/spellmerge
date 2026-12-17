@@ -128,7 +128,7 @@ A job reads the manager's arrays through members of its own of the same names, a
 ## The shot shaders
 
 - One shader per kind of thing drawn, each with its own batch or node; no mode switches between unrelated looks.
-  One exception (the owner, 2026-12-17: "one shared ghost shader"): `staff_ghost.gdshader` draws Feel's stand-ins and echoes, a body's copy and each staff form, as batches, by calling the same includes as their own shaders (`shot_sprite.gdshaderinc`, `staff_<form>.gdshaderinc`), so each looks the same either way; a staff form's drawing lives in its include, never in its `.gdshader`.
+  One exception (the owner, 2026-12-17: "one shared ghost shader"): `staff_ghost.gdshader` draws Feel's stand-ins and echoes, a body's copy and each staff form, as batches, by calling the same includes as their own shaders (`shot_sprite.gdshaderinc`, `staff_<form>.gdshaderinc`), so each looks the same either way; a staff form's drawing lives in its include, never in its `.gdshader`; the staff reshaping into any form is one include too (`staff_morph.gdshaderinc`: `staff_morph.gdshader`, drawn by `StaffForms`, and the ghost batch).
 - Shared code is in includes (`shot_palette`, `shot_look`, `shot_head`, ... `.gdshaderinc`) that card shaders start from.
 - A card's own look is `CarrierCard.look_shader` in its folder (copy `carriers/bolt/bolt.gdshader`); areas get it through `Spells.look_of`, never by reading the card.
 - No per-pixel loop over anything that grows; a pixel loops only over a small fixed number. Keep fragment stages small and branch-light; per-instance work in `vertex()`.

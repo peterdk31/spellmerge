@@ -1,8 +1,9 @@
 class_name StaffSpear
 extends StaffForm
-## The spear a javelin's staff turns into (its `form` pose channel, `staff_form` "spear"): a node
-## drawn over a staff's sprite by its own shader (`SHADER`), a square EXTENT pixels each way round
-## the grip at size 1, grown with the spear so it is never cut off. A leaf-shaped blade grows out of
+## The spear a javelin's staff turns into (its `form` pose channel, `staff_form` "spear"): the staff
+## reshapes into it (`StaffMorph`: a long haft from the grip, its head thinning into a leaf, `outline`),
+## and its blade is drawn by this node's own shader (`SHADER`), a square EXTENT pixels each way round
+## the grip at size 1, grown with the spear so it is never cut off. A leaf-shaped blade stands on
 ## the staff's tip on a collar bound in its infusions' colours (the player's with none). Its shape
 ## (`BLADE_*`) is here, handed to its shader, so where it strikes (`contact`) and what is drawn are
 ## one.
@@ -20,9 +21,6 @@ const BLADE_HALF_WIDE: float = 3.0
 const BLADE_WIDEST: float = 0.3
 const COLLAR_LONG: float = 2.5
 const COLLAR_HALF_WIDE: float = 1.5
-## How fast it forms with its channel: whole at 0.8 of the way (the shader's `grow`), so the blade is
-## all there for the last of the wind-up.
-const GROW_RATE: float = 1.25
 ## The most infusions its collar shows (its shader's `spear_infusions[2]`).
 const INFUSIONS_MOST: int = 2
 
@@ -88,9 +86,27 @@ func fade(amount: float) -> void:
 
 ## The drawn point that strikes from the grip, for the drawn tip `tip` (from the grip, as stretched)
 ## and the spear `made` (x how far the staff is one, y its size): the blade's point, as far past the
-## tip as the blade has grown.
+## tip as the staff has reshaped into it (`StaffMorph.shaped`).
 static func contact(tip: Vector2, made: Vector2) -> Vector2:
 	if made.x <= 0.0:
 		return tip
 	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
-	return tip + dir * BLADE_LONG * made.y * clampf(made.x * GROW_RATE, 0.0, 1.0)
+	return tip + dir * BLADE_LONG * made.y * StaffMorph.shaped(made.x)
+
+
+## The outline its staff reshapes into at size `size` (`StaffForms.outline`): the haft from the grip,
+## the collar, the leaf from the tip to its point.
+static func outline(size: float, into: PackedVector4Array) -> void:
+	StaffMorph.room(into)
+	into[0] = StaffMorph.from_grip(StaffForms.HAFT_BUTT, StaffForms.HAFT_HALF)
+	into[1] = StaffMorph.past_tip(-COLLAR_LONG * size, StaffForms.HAFT_HALF)
+	into[2] = StaffMorph.past_tip(-COLLAR_LONG * size, COLLAR_HALF_WIDE * size)
+	into[3] = StaffMorph.past_tip(0.0, BLADE_HALF_WIDE * 0.55 * size)
+	into[4] = StaffMorph.past_tip(BLADE_LONG * BLADE_WIDEST * size, BLADE_HALF_WIDE * size)
+	into[5] = StaffMorph.past_tip(BLADE_LONG * size, 0.0)
+	StaffMorph.close(into, 6)
+
+
+## Its haft at size `size` (`StaffForms.haft`): from the butt to its collar.
+static func haft(size: float) -> Vector4:
+	return Vector4(StaffForms.HAFT_BUTT, -COLLAR_LONG * size, StaffForms.HAFT_HALF, 0.0)

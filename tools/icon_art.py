@@ -153,6 +153,21 @@ def field() -> list[Part]:
     ]
 
 
+def chakram() -> list[Part]:
+    """A headless staff low and left, its head thrown as a toothed steel ring up and right, the curve of
+    its flight traced in sparks behind it."""
+    return [
+        ball((4.4, 7.0), 0.7, 0.7, material="Spark"),
+        ball((6.0, 4.6), 0.85, 0.85, material="Spark"),
+        ball((8.0, 2.6), 0.6, 0.6, material="Spark"),
+        rod((1.4, 14.6), (5.4, 10.6), 0.85, material="Wood", surface="grain"),
+        rod((5.0, 11.0), (6.1, 9.9), 1.1, material="Spark", seam=True),
+        poly(_star((11.4, 6.4), 4.3, 2.9, 7, 0.2), bevel=0.2, material="Bone"),
+        ring((11.4, 6.4), 3.2, 1.5, material="Bone", glint=True),
+        ring((11.4, 6.4), 1.9, 1.1, material="Spark"),
+    ]
+
+
 def flail() -> list[Part]:
     """A spiked ball whirled on a chain from a staff, the arc of its swing traced in light behind it."""
     turn = [math.pi * (0.25 - 0.075 * i) for i in range(8)]
@@ -1249,6 +1264,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "claws": (SPELLS / "carriers/claws", claws),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
     "decoy": (SPELLS / "carriers/decoy", decoy),
+    "chakram": (SPELLS / "carriers/chakram", chakram),
     "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
     "javelin": (SPELLS / "carriers/javelin", javelin),
     "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),

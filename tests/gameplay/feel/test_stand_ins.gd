@@ -219,7 +219,7 @@ func test_the_echoes_of_lashes_are_one_instance_each_in_their_sheets_batch() -> 
 		lashed = maxi(lashed, lashes)
 		drawn_most = drawn_most.max(_ins.ghosts().drawn())
 	check_equal(lashed, 2, "a lash on each of the two echoes")
-	check_equal(drawn_most, Vector3i(2, 2, 1), "two copies and two lashes in one batch")
+	check_equal(drawn_most, Vector3i(2, 4, 1), "two copies, each reshaping into its handle (a form) with its lash, in one batch")
 	check_equal(_ins.get_child_count(), 1, "no node a stand-in: only the ghosts")
 
 

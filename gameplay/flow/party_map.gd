@@ -11,7 +11,9 @@ extends RefCounted
 ## once the pocket closes for good (`forget`, open-world OW13).
 ##
 ## **Reveal** is the run stat `map_reveal` (`RunStats`, CB10): how many rooms past the entered ones the
-## map shows, worked out from the run's own changes as the run begins (`run_stats_ruled`). The map is
+## map shows, worked out from the meta's changes (`StatsSection`, meta progression MP14) and the run's own
+## as the run begins (`run_stats_ruled`); with the kinds put on it from the start (`begin`'s `shown`,
+## `RoomKind.shown_by`: the perks Cartographer and Dowsing Rod), Flow's from the same. The map is
 ## the party's, one for everyone, so a player's relics (none yet, decision 26) would raise it for the
 ## party when they come: the most of any player's.
 ##
@@ -33,11 +35,16 @@ var _queue: PackedInt32Array = PackedInt32Array()
 var _distance: PackedInt32Array = PackedInt32Array()
 
 
-## A biome's map begins: `rooms` rooms, none seen yet, `reveal_by` bridges shown past a room entered.
-func begin(rooms: int, reveal_by: int) -> void:
+## A biome's map begins: `rooms` rooms, none seen yet but those of `shown` (SHOWN from the start: the
+## kinds a run stat puts on the map, `RoomKind.shown_by`; meta progression MP14), `reveal_by` bridges
+## shown past a room entered.
+func begin(rooms: int, reveal_by: int, shown: PackedInt32Array = PackedInt32Array()) -> void:
 	seen.resize(rooms)
 	seen.fill(UNSEEN)
 	reveal = maxi(reveal_by, 0)
+	for room: int in shown:
+		if room >= 0 and room < rooms:
+			seen[room] = SHOWN
 
 
 ## Nothing: no biome.

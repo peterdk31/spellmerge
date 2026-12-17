@@ -114,6 +114,11 @@ const LAYOUT_META: StringName = &"room_kind"
 ## A puzzle room's difficulty (`FILL_PUZZLE`; open-world OW6): how its puzzles are rolled. Read for no
 ## other fill.
 @export var puzzle: PuzzleRules = null
+## The run stat (`RunStats`) that, above 0, puts every room of the kind on the party's map from a
+## biome's start (meta progression MP14: a special room's `special_reveal`, the perk Cartographer; the
+## Rune Hollow's `hollow_reveal`, the perk Dowsing Rod). Read by Flow as the biome is laid. Empty: the
+## kind is seen only as the map reveals rooms near those entered.
+@export var shown_by: StringName = &""
 
 @export_group("Look and sound")
 ## What a room of the kind brings to how it looks and sounds (connected biomes CB12, decision 30;
@@ -234,6 +239,8 @@ func problems() -> PackedStringArray:
 			found.append("%s: holds '%s', none of %s." % [id, held, SPECIAL_FILLS])
 		elif held == fill or holds.count(held) > 1:
 			found.append("%s: holds '%s' twice (its fill, or listed again)." % [id, held])
+	if shown_by != &"" and not RunStats.has(shown_by):
+		found.append("%s: shown_by '%s' is no run stat (RunStats.ROWS)." % [id, shown_by])
 	if dust < 0:
 		found.append("%s: dust %d is below 0." % [id, dust])
 	elif dust > 0 and rewards == &"":

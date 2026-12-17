@@ -212,6 +212,11 @@ signal hub_meta_told(meta: RunMeta)
 ## at the pact stone) and again after a restore. In the tick's steps. For the view only. Heard by hud
 ## (the circle's line: "Pacts: Thin Veil, Lean Purse", over the hub's teleporter stone).
 signal pacts_changed(pacts: Array[StringName])
+## Sender: progression (meta progression MP14, "Perks"). The perks set in the hub's meta now (`perks`:
+## their ids, sorted, one a group at most; empty: none), told at a run's first step, after a change of
+## them (a perk bought, set or taken off at the perk satchel) and again after a restore. In the tick's
+## steps. For the view only. Heard by hud (the circle's line, under the pacts: "Perks: Dowsing Rod").
+signal perks_changed(perks: Array[StringName])
 ## Sender: progression (meta progression MP13b, the owner's "Stay on"). The pact `pact_id` (a
 ## `PactBase`) was turned on (`on`) or off at the pact stone (a seat's act, or its purchase, which turns
 ## it on). In the tick's steps. Heard by the HUD's save keeper, which keeps the pacts on in the slot's

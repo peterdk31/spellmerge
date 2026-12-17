@@ -78,12 +78,30 @@ func test_it_starts_slow_and_speeds_up_hard() -> void:
 	check(early > 0.0, "but never still")
 
 
-## As far as its speed and life say: the same reach as a bolt of its numbers, most of it late.
+## As far as its speed and life say: flown into the open, it ends about speed x life from where it
+## left, as every shot does, most of the way late.
 func test_it_goes_as_far_as_its_speed_and_life_say() -> void:
-	var curve: Vector3 = Carriers.of(&"rocket").speed_curve(_compile_with(&"rocket", []))
-	var mean: float = curve.x + (curve.y - curve.x) * curve.z / (curve.z + 1.0)
-	check(absf(mean - 1.0) < 0.01, "its curve averages its speed: %.3f" % mean)
-	check(curve.x < 0.5 and curve.y > 2.0 and curve.z < 1.0, "slow at first, most of its speed late: %s" % curve)
+	var card: CarrierCard = _carrier_card(&"rocket")
+	var tag: int = _cast_carrier(&"rocket", 0, Vector2.ZERO)
+	_tick(WIND_STEPS)
+	var slots: Array[int] = _slots(tag)
+	check_equal(slots.size(), 1, "one rocket flies")
+	if slots.is_empty():
+		return
+	var start: Vector2 = _mgr.get_position_of(slots[0])
+	var half_way: float = 0.0
+	var last: Vector2 = start
+	var steps: int = 0
+	while _mgr.is_alive(slots[0]) and steps < ceili(card.lifetime / DT) + 10:
+		last = _mgr.get_position_of(slots[0])
+		_tick(1)
+		steps += 1
+		if steps == ceili(card.lifetime * 0.5 / DT):
+			half_way = last.distance_to(start)
+	var flown: float = last.distance_to(start)
+	var says: float = card.speed * card.lifetime
+	check(absf(flown - says) < says * 0.12, "it flew %.0f of the %.0f its speed and life say" % [flown, says])
+	check(half_way < flown * 0.35, "under a third of it in the first half of its life: %.0f" % half_way)
 
 
 func test_it_bursts_where_it_hits_and_catches_what_stands_near() -> void:

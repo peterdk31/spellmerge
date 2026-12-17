@@ -3,7 +3,7 @@ shader_type canvas_item;
 render_mode blend_premul_alpha, world_vertex_coords;
 
 // A rocket in flight (content/spells/carriers/rocket/: its card's own look, `CarrierCard.look_shader`;
-// docs/milestones/card-looks.md): a copy of the plain shot head (`core/projectiles/shot_head.gdshaderinc`:
+// docs/milestones/card-looks.md): drawn from a copy of the plain shot head (`core/projectiles/shot_head.gdshaderinc`:
 // read it for the instance, the quad kinds and why the fragment stage stays small) with a rocket for
 // its core: a body along its flight in the shot's colours, lit from the top-left, a white-hot nose,
 // fins at its back and a flickering flame behind them. It wobbles about its way, a world pixel and a
@@ -11,7 +11,9 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // where it hits is its shot's place, `CarrierRocket`); its smoke is a mote kind of its card's
 // (content/motes/rocket_smoke.tres). Drawn at the art's detail as the head is (ART2), by its card's
 // pair of head batches (`ProjectileManager.register_body(shader, MESH_HEAD)`), warmed before the
-// first room.
+// first room. Of the plain head's look layers it keeps only the light and the ramp: no speck, no
+// pierce line (L_STREAKS), no homing weave (its wobble instead), no lightning flicker and no void
+// colours; its infusions show in its ramp, its trail and its burst.
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
@@ -97,7 +99,8 @@ void vertex() {
 			q_lo = mid_world - half_size;
 			q_hi = mid_world + half_size;
 			a0 = vec4(px, long_half, wide);
-			// Its nose's way, and the flame's flicker (a new length 20 times a second).
+			// Its nose's way, and the flame's flicker (a new length every 20th of a second or so,
+			// re-rolled as its wobble's round turns).
 			a1 = vec4(nose, floor(hash_seeded(floor(sim_time * 20.0), floor(phase), 17.0, L.seed) * 3.0), 0.0);
 			k0 = vec4(L.hot, 1.0);
 			k1 = vec4(L.hi, 1.0);

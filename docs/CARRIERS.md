@@ -240,7 +240,8 @@ done the engine's own way:
   (`rocket_burst`). It is a blast as a Blast card's: it hurts all near it, its caster too (the owner,
   2026-11-06); a Blast card on it adds its own (a bigger burst), Bigger grows it, and its elements
   spill there.
-- **Its look:** its card's head shader (`rocket.gdshader`, a copy of the plain head's) draws a rocket
+- **Its look:** its card's head shader (`rocket.gdshader`, from a copy of the plain head's, keeping its light and
+  ramp but not its other look layers: no pierce line, homing weave or lightning flicker) draws a rocket
   along its flight, a white-hot nose, fins and a flickering flame, wobbling about its way (drawing only:
   where it hits is its shot's place); a mote kind of its card's (`content/motes/rocket_smoke.tres`) is
   its smoke trail.

@@ -95,7 +95,7 @@ void fragment() {
 		// The edge: one art pixel inside its outline, its ends included.
 		bool edge = side > half_here - 0.5 || along < -back + 1.0 || along > muzzle - 0.5;
 		// The bore: the muzzle's mouth, dark inside its rim.
-		bool bore = along > muzzle - 1.5 && side < half_here - 1.5;
+		bool bore = muzzle >= 1.0 && along > muzzle - 1.5 && side < half_here - 1.5;
 		// Lit from the top-left: the half whose side faces up the screen is light.
 		float up = dot(across_dir * sign(across + 0.001), vec2(-0.7071, -0.7071));
 		bool rim = side > half_here * 0.35;

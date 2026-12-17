@@ -515,8 +515,8 @@ func speed_curve(spell: CompiledSpell) -> Vector3:
 
 ## The blast it carries of its own (`ModifierBase.Behaviour.BLAST`'s strength: the pixels round where
 ## it ends that it strikes; a rocket's burst where it hits), before its cards' (a blast card adds to
-## it, `StaffCompiler.stacked`), and the cue it goes off with when no blast card names one: its
-## carrier card's `end_cue`. 0 for none, the default.
+## it, `StaffCompiler.stacked`), going off with its carrier card's `end_cue`, which wins over a blast
+## card's cue (the burst is the carrier's look). 0 for none, the default.
 func own_blast() -> float:
 	return 0.0
 

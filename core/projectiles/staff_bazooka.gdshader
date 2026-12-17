@@ -9,8 +9,8 @@ render_mode blend_premul_alpha;
 // is: a fat iron tube swells round the staff from its tip back, outlined and lit from the top-left
 // (its upper side light, its lower in shade), with a brass-ringed muzzle past the tip whose dark bore
 // faces along the aim, a flared brass vent at its back and a band in its infusions' colours (the
-// player's with none) with that light round the muzzle. As `bazooka` rises from 0 to 1 the tube
-// grows out of the staff, hot in its colour at first; as it falls it shrinks back into it.
+// player's with none) with that light round the muzzle. As `bazooka` rises from 0 to 1 the staff under it reshapes into it
+// and its pixels take over (staff_morph.gdshaderinc, `staff_morph_weapon`); as it falls they hand back.
 // `bazooka_size` scales it (1 a plain rocket's; as many times as its cards grew the spell). Drawn at
 // the art's detail (2 art pixels a world unit, docs/STYLE.md). Blending is premultiplied: its pixels
 // are opaque, its light added. Warmed as a rect (RECT) before the first room.
@@ -33,6 +33,7 @@ uniform float bazooka_glow = 0.0;
 uniform float glow_strength = 1.0;
 
 #include "res://core/projectiles/staff_bazooka.gdshaderinc"
+#include "res://core/projectiles/staff_morph.gdshaderinc"
 
 // The pixel, from the grip.
 varying vec2 local;
@@ -47,5 +48,5 @@ void vertex() {
 
 void fragment() {
 	// Premultiplied: faded as a whole.
-	COLOR = staff_bazooka_colour(local, bazooka, bazooka_size, bazooka_dir, bazooka_reach, glow_color.rgb, bazooka_glow, glow_strength, bazooka_infusions[0], bazooka_infusions[1], bazooka_infusion_count) * fade;
+	COLOR = staff_morph_weapon(staff_bazooka_colour(local, bazooka_size, bazooka_dir, bazooka_reach, glow_color.rgb, bazooka_glow, glow_strength, bazooka_infusions[0], bazooka_infusions[1], bazooka_infusion_count), local, bazooka) * fade;
 }

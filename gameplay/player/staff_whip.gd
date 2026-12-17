@@ -1,8 +1,8 @@
 class_name StaffWhip
 extends StaffForm
-## The lash a whip's staff uncoils into (its `form` pose channel, `staff_form` "whip"): a node drawn
-## over a staff's sprite, placed and leaned as the sprite is, that draws the lash as lines from the
-## staff's tip (no shader: a lash is a curve, which lines draw crisply on both renderers).
+## The whip a whip's staff turns into (its `form` pose channel, `staff_form` "whip"): the staff
+## reshapes into its handle (`StaffMorph`, `outline`), and from its tip the lash uncoils, drawn by this
+## node, placed and leaned as the staff's sprite is, as lines from the tip (no shader: a lash is a curve, which lines draw crisply on both renderers).
 ##
 ## Its shape is one curve (`lash_points`), shared by what is drawn and where it strikes (`contact`):
 ## a lash LASH_LONG long at size 1 whose way bends more toward its end, by `curl` (radians at its
@@ -324,3 +324,19 @@ static func contact(tip: Vector2, made: Vector2) -> Vector2:
 	if made.x <= 0.0:
 		return tip
 	return lash_points(PackedVector2Array(), tip, made.x, made.y)
+
+
+## The outline its staff reshapes into at size `size` (`StaffForms.outline`): its handle, from the
+## grip to the tip, where the lash comes out. The lash leaves it (`lash_points`).
+static func outline(_size: float, into: PackedVector4Array) -> void:
+	StaffMorph.room(into)
+	into[0] = StaffMorph.from_grip(StaffForms.HAFT_BUTT, StaffForms.HAFT_HALF + 0.5)
+	into[1] = StaffMorph.from_grip(StaffForms.HAFT_BUTT + 1.0, StaffForms.HAFT_HALF)
+	into[2] = StaffMorph.past_tip(0.0, StaffForms.HAFT_HALF)
+	into[3] = StaffMorph.past_tip(1.0, CORE_THICK)
+	StaffMorph.close(into, 4)
+
+
+## Its handle (`StaffForms.haft`): the whole of it, to the tip.
+static func haft(_size: float) -> Vector4:
+	return Vector4(StaffForms.HAFT_BUTT, 0.5, StaffForms.HAFT_HALF, 0.0)

@@ -19,16 +19,16 @@ uniform float link_long = 3.5;
 
 
 // The pixel `f_at` (world units from the grip, in the staff's frame) of the form: its colour,
-// premultiplied (its pixels opaque, its light added), before any fade.
-vec4 staff_flail_colour(vec2 f_at, float f_amount, float f_size, vec2 f_dir, float f_reach, vec2 f_head, vec3 f_glow_color, float f_glow, float f_strength, vec4 f_inf0, vec4 f_inf1, int f_count) {
+// premultiplied (its pixels opaque, its light added), whole (staff_morph.gdshaderinc hands it over),
+// before any fade.
+vec4 staff_flail_colour(vec2 f_at, float f_size, vec2 f_dir, float f_reach, vec2 f_head, vec3 f_glow_color, float f_glow, float f_strength, vec4 f_inf0, vec4 f_inf1, int f_count) {
 	// Art pixels, from the grip.
 	vec2 p = floor(f_at * STAFF_DETAIL) + 0.5;
 	vec2 dir = f_dir;
-	float grow = clamp(f_amount * 1.25, 0.0, 1.0);
 	vec2 tip = dir * f_reach * STAFF_DETAIL;
 	vec2 head = f_head * STAFF_DETAIL;
-	float radius = floor(head_radius * f_size * STAFF_DETAIL * grow + 0.5);
-	float spike = floor(spike_long * f_size * STAFF_DETAIL * grow + 0.5);
+	float radius = floor(head_radius * f_size * STAFF_DETAIL + 0.5);
+	float spike = floor(spike_long * f_size * STAFF_DETAIL + 0.5);
 	float link = max(floor(link_long * f_size * STAFF_DETAIL + 0.5), 4.0);
 	vec3 first = f_count > 0 ? f_inf0.rgb : f_glow_color;
 	vec3 second = f_count > 1 ? f_inf1.rgb : first;
@@ -62,14 +62,12 @@ vec4 staff_flail_colour(vec2 f_at, float f_amount, float f_size, vec2 f_dir, flo
 			if (!edge && !band && length(q - vec2(-0.4, -0.4) * radius) < max(radius * 0.22, 0.8)) {
 				rgb = BONE_LIGHT;
 			}
-			rgb = mix(rgb, first, clamp(1.0 - f_amount * 1.6, 0.0, 1.0));
 			colour = vec4(rgb, 1.0);
 			drawn = true;
 		} else if (in_spike) {
 			bool edge = side > mix(1.6, 0.4, out_t) * f_size - 0.9 || r > radius + spike - 0.5;
 			float lit = dot(q / max(r, 0.001), vec2(-0.7071, -0.7071));
 			vec3 rgb = edge ? OUTLINE : (lit > 0.0 ? BONE_LIGHT : BONE_SHADOW);
-			rgb = mix(rgb, first, clamp(1.0 - f_amount * 1.6, 0.0, 1.0));
 			colour = vec4(rgb, 1.0);
 			drawn = true;
 		}
@@ -78,8 +76,8 @@ vec4 staff_flail_colour(vec2 f_at, float f_amount, float f_size, vec2 f_dir, flo
 		// The collar on the staff's tip, where the chain is made fast.
 		float along_tip = dot(p, dir) - f_reach * STAFF_DETAIL;
 		float across_tip = abs(dot(p, vec2(-dir.y, dir.x)));
-		float collar = floor(2.5 * f_size * STAFF_DETAIL * grow + 0.5);
-		float collar_wide = floor(1.5 * f_size * STAFF_DETAIL * grow + 0.5);
+		float collar = floor(2.5 * f_size * STAFF_DETAIL + 0.5);
+		float collar_wide = floor(1.5 * f_size * STAFF_DETAIL + 0.5);
 		if (collar >= 1.0 && collar_wide >= 1.0 && along_tip > -collar && along_tip <= 1.5 && across_tip <= collar_wide + 0.5) {
 			bool edge = across_tip > collar_wide - 0.5 || along_tip < -collar + 1.0 || along_tip > 0.5;
 			colour = vec4(edge ? OUTLINE : (along_tip < -collar * 0.5 ? second : first), 1.0);
@@ -107,15 +105,12 @@ vec4 staff_flail_colour(vec2 f_at, float f_amount, float f_size, vec2 f_dir, flo
 				colour = vec4(abs(c) > 0.75 ? OUTLINE : STONE_BASE, 1.0);
 				drawn = true;
 			}
-			if (drawn) {
-				colour.rgb = mix(colour.rgb, first, clamp(1.0 - f_amount * 1.6, 0.0, 1.0));
-			}
 		}
 	}
 	if (!drawn) {
 		// Its light round the ball, the same few pixels at any size.
 		float off = max(r - radius - spike * 0.5, 0.0);
-		float near = falloff(off, 8.0) * f_amount * step(1.0, radius);
+		float near = falloff(off, 8.0) * step(1.0, radius);
 		colour = vec4(first * near * (0.25 + f_glow) * f_strength, 0.0);
 	}
 	return colour;

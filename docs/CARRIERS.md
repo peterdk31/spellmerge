@@ -120,7 +120,7 @@ shards' too at their smaller radius. The shot loop and its native kernel are unt
   middle `SHARDS` (5) shards fly on in a fan (`SHARD_FAN`, 50°) round the way it flew, a little faster
   (`SHARD_SPEED`), never hitting the body it broke on (they start on it and spare it until they have
   left it): each `SHARD_RADIUS` of its size, for
-  `SHARD_LIFE` of its life (about 100 px), hitting with `SHARD_DAMAGE` (40%) of the crystal's own hit
+  `SHARD_LIFE` of its card's life (about 110 px), hitting with `SHARD_DAMAGE` (40%) of the crystal's own hit
   (its echo's or relay's, if so: `HitProfile.scaled`, its elements and statuses kept). A shard
   shatters no more, nor does a crystal a card keeps alive through its hit (its spawn number is kept,
   `is_whole`). A wall or a shield ends a crystal whole: only a body breaks it.
@@ -129,6 +129,9 @@ shards' too at their smaller radius. The shot loop and its native kernel are unt
   crystal's hit jumps on as a crystal, which breaks where it lands. Each shard's hit is a hit of the
   spell (its infusions, `on hit`), and its blast and `on expire` go off where each of its shots ends,
   as a Wisp Swarm's each wisp.
+- **Each crystal hits alone** (`set_hits_alone`), so two that break on one foe in one step each
+  shatter: the manager would merge their hits into one naming the first. A crystal with no room for
+  its shards (the shot cap) ends whole.
 - **Pierce** is its shards': a crystal never pierces (it breaks), each shard goes on through that
   many more. With **Plow** a crystal is a battering ram as a bolt is: it rams on carrying the foe it
   broke on (`crystal_pierce`), its shards bursting out of that first hit all the same. **Shots**, spread and multicasts throw more crystals. **Reach** lengthens its life, its

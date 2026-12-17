@@ -90,11 +90,15 @@ func test_pierce_goes_to_its_shards() -> void:
 		check_equal(_mgr._pierce[slot], spell.pierce, "each shard pierces")
 
 
-## More shots are more crystals (+x makes more of the thing), each breaking on its own.
-func test_more_shots_are_more_crystals() -> void:
+## More shots are more crystals (+x makes more of the thing), each breaking on its own: two that break
+## on one foe in one step each shatter (each hits alone; merged, only the first would).
+func test_more_shots_are_more_crystals_each_shattering() -> void:
+	_target(Vector2(30.0, 0.0), 30.0)
 	var tag: int = _cast_with(&"shard", [&"plus_two"], 0, Vector2.ZERO)
-	check_equal(_mgr.get_count(), _compile_with(&"shard", [&"plus_two"]).shots, "a crystal a shot")
-	check(_slots(tag).size() > 1, "more than one")
+	var crystals: int = _compile_with(&"shard", [&"plus_two"]).shots
+	check(crystals > 1 and _mgr.get_count() == crystals, "a crystal a shot: %d" % _mgr.get_count())
+	_tick(20)
+	check_equal(_born(tag), crystals * (1 + CarrierShard.SHARDS), "every crystal broke into its own fan")
 
 
 ## A chain jumps on from the crystal's hit as a crystal (which breaks where it lands); its shards
@@ -176,3 +180,13 @@ func _real_world() -> World:
 	staff.slots = 16
 	staff.cooldown = 0.0
 	return World.new(root, shelf, staff)
+
+
+## A crystal that lives on through its hit (Plow) shatters once: the foe after the first breaks
+## nothing more.
+func test_a_ramming_crystal_shatters_once() -> void:
+	_target(Vector2(60.0, 0.0))
+	_target(Vector2(120.0, 0.0))
+	var tag: int = _cast_with(&"shard", [&"plow"], 0, Vector2.ZERO)
+	_tick(90)
+	check_equal(_born(tag), 1 + CarrierShard.SHARDS, "one crystal and one fan")

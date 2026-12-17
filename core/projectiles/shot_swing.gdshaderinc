@@ -6,6 +6,7 @@
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/swing_row.gdshaderinc"
 
 // The quad kinds (SWING_Q_* in swing_trails.gd), in UV.y.
 const float Q_LIGHT = 0.0;
@@ -20,19 +21,6 @@ const float LIGHT_LIFE = 0.3;
 const float LINE_IN = 2.0;
 const float MARGIN = 10.0;
 
-uniform vec4 core_override = vec4(1.0);
-uniform int swing_player = 0;
-uniform int swing_look = 0;
-uniform vec2 swing_origin = vec2(-100000.0);
-uniform vec2 swing_dir = vec2(1.0, 0.0);
-uniform float swing_side = 1.0;
-uniform float swing_half = 0.785;
-uniform float swing_lean = 1.178;
-uniform float swing_reach = 24.0;
-uniform float swing_start = 0.0;
-uniform float swing_sweep = 0.06;
-uniform float swing_glow = 1.0;
-uniform float swing_seed = 0.0;
 
 // The pixel in the world.
 varying vec2 world;
@@ -43,11 +31,12 @@ varying flat vec3 p_hi;
 varying flat vec3 p_mid;
 varying flat vec3 p_lo;
 
-// When the tip passed `a` radians off the aim (in the swing's turning): the sweep's ease undone.
+// When the tip passed `a` radians off the aim (in the swing's turning), in seconds since its sweep
+// began: the sweep's ease undone.
 float passed_at(float a) {
 	float y = clamp((a + swing_lean) / max(2.0 * swing_lean, 0.001), 0.0, 1.0);
 	float x = y < 0.5 ? sqrt(y * 0.5) : 1.0 - sqrt((1.0 - y) * 0.5);
-	return swing_start + swing_sweep * x;
+	return swing_sweep * x;
 }
 
 // `a` radians off the aim of the point `p` round the hand, in the swing's turning.
@@ -63,9 +52,10 @@ vec3 ramp4(vec3 h, vec3 l, vec3 m, vec3 s, float u) {
 }
 
 void vertex() {
-	vec3 b = look_channels(swing_look);
-	float who = swing_player < 0 ? ENEMY_PLAYER : float(min(swing_player, 3));
-	Look L = look_of(core_override.rgb, who, 1.0, b, swing_seed, true);
+	// Its swing, from its row in the batch (swing_row.gdshaderinc).
+	SwingRow S = swing_row(MODEL_MATRIX, INSTANCE_CUSTOM, INSTANCE_ID);
+	SWING_SET(S);
+	Look L = look_from_color(COLOR, INSTANCE_CUSTOM.rgb, S.seed, true);
 	SET_LOOK(L);
 	// The player's ramp, as `look_of` gives a plain shot's (the enemy ramp's for an enemy).
 	int pi = int(L.player);
@@ -77,9 +67,9 @@ void vertex() {
 	float quad = floor(UV.y);
 	vec2 corner = vec2(fract(UV.x) > 0.5 ? 1.0 : 0.0, fract(UV.y) > 0.5 ? 1.0 : 0.0);
 	// The square round the hand, out past the reach.
-	bool shown = slot == 0 && swing_reach > 0.0;
-	float h = swing_reach + MARGIN;
-	vec2 at = mix(swing_origin - vec2(h), swing_origin + vec2(h), corner);
+	bool shown = slot == 0 && S.reach > 0.0;
+	float h = S.reach + MARGIN;
+	vec2 at = mix(S.origin - vec2(h), S.origin + vec2(h), corner);
 	// Folded away when there is nothing to draw.
 	VERTEX = shown ? at : vec2(-1.0e6);
 	world = VERTEX;
@@ -94,7 +84,7 @@ void fragment() {
 	vec2 c = art_centre(world);
 	float r = length(c - swing_origin);
 	float a = angle_of(c);
-	float age = sim_time - passed_at(a);
+	float age = swing_now - passed_at(a);
 	bool on_arc = abs(a) <= swing_half;
 	float line_r = swing_reach - LINE_IN;
 	if (mode < M_LIGHT + 0.5) {

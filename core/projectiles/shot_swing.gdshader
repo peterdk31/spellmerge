@@ -10,15 +10,16 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // sparks it sheds outward as it passes and its card particles are motes (spell spectacle 2, S6
 // item 10: Feel's births, `gameplay/feel/births.gd`), not drawn here. Blending is premultiplied:
 // its pixels are opaque, its glow added light. The line is in its player's ramp with every fourth
-// pixel in its infusion's (`core_override`), so a fire swing reads as fire and as whose.
+// pixel in its infusion's (its core colour), so a fire swing reads as fire and as whose.
 //
 // The sweep: round `swing_origin` (the hand) from `swing_dir` (the aim locked at the cast),
 // turning `swing_side` (1 clockwise on screen, -1 back) from -`swing_lean` to +`swing_lean`
-// radians in `swing_sweep` seconds from `swing_start` (both in `sim_time`'s seconds), slow, fast,
-// slow (`Spells.swing_ease`); only -`swing_half` to +`swing_half` hits, and only that is drawn.
+// radians in `swing_sweep` seconds from when its sweep began (`swing_now` is the seconds since),
+// slow, fast, slow (`Spells.swing_ease`); only -`swing_half` to +`swing_half` hits, and only that is
+// drawn. Each is its trail's row in Feel's batch of this shader's trails (swing_row.gdshaderinc).
 //
-// A trail is a mesh of two quads (`SwingTrails.swing_mesh`), each told in its UV which QUAD KIND
-// (Q_*) it is:
+// A trail is a mesh of two quads (`SwingTrails.swing_mesh`), one instance a trail, each quad told
+// in its UV which QUAD KIND (Q_*) it is:
 //   Q_LIGHT     the line's glow, over the square round the hand (added; drawn first)
 //   Q_LINE      the line, over the square round the hand (drawn last, on top)
 // The line and its light are worked out per pixel from its angle round the hand (when the tip

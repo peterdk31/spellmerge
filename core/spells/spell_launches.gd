@@ -341,7 +341,12 @@ func _fire_spell(spell: CompiledSpell, actor: int, staff: int, generation: int, 
 	# Totem: the cast plants totems, which cast the whole of it (core/spells/totem.gd).
 	var totem: Totem = rt._carriers.get(Totem.KIND) as Totem
 	if totem.plants(spell, tag, echoed):
-		return totem.plant(spell, tag, actor, origin, heading)
+		# With Hold its totems stand until the staff is pressed again.
+		var held: bool = _job_generations._holds_totem(spell, tag)
+		var planted: int = totem.plant(spell, tag, actor, origin, heading, held)
+		if planted > 0 and held:
+			_job_generations._start_hold(tag)
+		return planted
 	rt._echo_spell = spell if echoed else null
 	var share: float = _nova_share(spell, actor, staff)
 	var spin: float = share * TAU / float(spell.nova_ways()) if share > 0.0 else 0.0

@@ -18,8 +18,9 @@ extends CarrierEntity
 ## (`Carrier.stood_in`, `StandInView.holder`). Each shot a card adds (+2, +3) is one more totem
 ## (`CompiledSpell.totems`), in a fan `SpellLimits.TOTEM_FAN` apart; the Entities pool's limits
 ## stand (an owner's oldest one more ends). Homing makes it creep toward its target (as a homing
-## rune creeps, `homing_reach`) as well as steer X. A hold keeps nothing on: the totem lasts its
-## time, and its casts are not held (`plants`, `SpellGenerations._holds`).
+## rune creeps, `homing_reach`) as well as steer X. With Hold the totem is held (the owner,
+## 2026-12-17: "Yes, stays until pressed"): it stands until its staff is pressed again, or until it
+## breaks; what it casts is never held (`SpellGenerations._holds`, `_holds_totem`).
 ##
 ## It is no carrier a card names: the runtime makes it beside the carriers (`Spells._init`, under
 ## its `id`) so it is stepped, ended and cleared with them, and an entity of its kind that ends comes
@@ -76,9 +77,10 @@ func homing_reach(tag: int) -> float:
 
 ## Plants the totems of one cast of `spell` (`tag`) by `actor` from `origin` along `heading`: one,
 ## and one more for each shot a card added (`CompiledSpell.totems`), in a fan. Each is an entity
-## (`CarrierEntity`) that stands `SpellLimits.TOTEM_SECONDS` and casts `spell` again and again
+## (`CarrierEntity`) that stands `SpellLimits.TOTEM_SECONDS` (`held`: until its staff is pressed
+## again, a hold's switch-off, `CarrierEntity.switch_off`) and casts `spell` again and again
 ## (`cast`). The card's cue shows where each stands. Returns how many were asked for.
-func plant(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading: Vector2) -> int:
+func plant(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading: Vector2, held: bool = false) -> int:
 	var count: int = maxi(spell.totems, 1)
 	var way: Vector2 = heading.normalized() if heading.is_finite() and not heading.is_zero_approx() else Vector2.RIGHT
 	var made: int = 0
@@ -87,7 +89,7 @@ func plant(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		var dir: Vector2 = DMath.rotated(way, turn) if turn != 0.0 else way
 		var ahead: Vector2 = origin + dir * SpellLimits.TOTEM_AHEAD
 		var at: Vector2 = ahead if kit.projectiles == null or kit.projectiles.grid().clip_to_walls(origin, ahead) == ahead else origin
-		made += _spawn(spell, tag, actor, at, dir, SpellLimits.TOTEM_SECONDS)
+		made += _spawn(spell, tag, actor, at, dir, SpellLimits.HOLD_LIFETIME if held else SpellLimits.TOTEM_SECONDS)
 	return made
 
 

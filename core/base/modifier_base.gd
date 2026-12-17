@@ -157,8 +157,7 @@ enum Stack { ADD, MULTIPLY, CHANCE }
 ##   carrier's tags (`CarrierTraits`): "any": at least one of these flags; "not": none of
 ##   these; "or_cards": a card with one of these behaviours on the carrier does instead (what a
 ##   blast strikes is the carrier's hit, rules R4 F2). None: it works on every carrier (numbers,
-##   blast, echo, mirror, nova: a move and its mirror add up to none, rules R4 F1). "not_cards": a
-##   card with one of these behaviours on the carrier stops it (a totem stops a hold).
+##   blast, echo, mirror, nova: a move and its mirror add up to none, rules R4 F1).
 ##   "infused": true: it does something only with an infusion on the carrier (a spill: an element is
 ##   what touches the floor).
 ## - "stacks": a `Stack` (ADD when missing).
@@ -173,8 +172,9 @@ const RULES: Dictionary = {
 	Behaviour.BLAST: {},
 	# Kept on: a carrier that lasts, or one cast anew while held (a spray pours on; the owner,
 	# 2026-11-16: "Hold should work like for a beam").
-	# A totem stands its own time and casts nothing held (core/spells/totem.gd).
-	Behaviour.HOLD: {"needs": {"any": CarrierTraits.DURATION | CarrierTraits.REPEATING, "not": CarrierTraits.MOVEMENT, "not_cards": [Behaviour.TOTEM]}},
+	# With a totem, the totem is held: it stands until its staff is pressed again, whatever it casts
+	# (the owner, 2026-12-17: "Yes, stays until pressed"; core/spells/totem.gd).
+	Behaviour.HOLD: {"needs": {"any": CarrierTraits.DURATION | CarrierTraits.REPEATING, "not": CarrierTraits.MOVEMENT, "or_cards": [Behaviour.TOTEM]}},
 	# It pushes what casts the carrier back: a body or a shot (at runtime; a point has nothing to push).
 	Behaviour.RECOIL: {},
 	Behaviour.BOUNCE: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS | CarrierTraits.ARC}},

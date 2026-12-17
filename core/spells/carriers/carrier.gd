@@ -250,15 +250,12 @@ func tip_way(_row: int, _born: int) -> Vector2:
 ## True when `behaviour` does something on it (with a blast on it, when `blasts`; with an infusion
 ## that counts on it, when `infused`; with a totem on it, when `totems`): its traits, or the blast or
 ## the totem, meet what the behaviour needs (`ModifierBase.needs`), and an infusion is there where it
-## needs one ("infused"); a totem it names in "not_cards" stops it. The carrier that runs nothing (id
-## &"") runs no card.
+## needs one ("infused"). The carrier that runs nothing (id &"") runs no card.
 func works(behaviour: int, blasts: bool = false, infused: bool = true, totems: bool = false) -> bool:
 	if id() == &"":
 		return false
 	var need: Dictionary = ModifierBase.needs(behaviour)
 	if bool(need.get("infused", false)) and not infused:
-		return false
-	if totems and (need.get("not_cards", []) as Array).has(ModifierBase.Behaviour.TOTEM):
 		return false
 	var instead: Array = need.get("or_cards", [])
 	return _meets(need) or (blasts and instead.has(ModifierBase.Behaviour.BLAST)) or (totems and instead.has(ModifierBase.Behaviour.TOTEM))

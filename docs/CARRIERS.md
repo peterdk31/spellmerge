@@ -63,12 +63,11 @@ are `CarrierTraits`), as a support card names what it supports:
 B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
 B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC},
 B.CHAIN:  {"any": HIT},
-B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT},
+B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT, "or_cards": [B.TOTEM]},
 B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
 B.PLOW:   {"any": PROJECTILE | TRAVEL},
 B.SPILL:  {"not": MINION | GATE | GRANTS, "infused": true},
 B.TAUNT:  {"any": STAYS, "or_cards": [B.TOTEM]},
-B.HOLD:   {..., "not_cards": [B.TOTEM]},
 E.HURT:   {"any": DURATION, "not": AIRBORNE},
 E.ANY_CAST: {"any": DURATION, "not": AIRBORNE},
 E.BLOCK:  {"any": GUARD, "cards": [B.SHIELD, B.DEFLECT]},
@@ -134,8 +133,10 @@ least) for `SpellLimits.TOTEM_SECONDS` (4 s), then crumbles. Its card costs mana
   javelin, a whip, a flail) is played on its staff copy by a stand-in drawn as the staff alone
   (`Carrier.stood_in`, Feel's `stand_ins.gd`).
 - Each shot a card adds (+2, +3) is one more totem (`CompiledSpell.totems`), fanned
-  `SpellLimits.TOTEM_FAN` apart; each totem's X keeps its own card's shots. A hold is wasted with it
-  (`ModifierBase.RULES` "not_cards": a totem stands its own time and casts nothing held). Homing steers
+  `SpellLimits.TOTEM_FAN` apart; each totem's X keeps its own card's shots. With Hold the totem is held (the
+  owner, 2026-12-17: "Yes, stays until pressed"): it stands until its staff is pressed again (a
+  hold's switch-off ends it) or it breaks, on every carrier (`ModifierBase.RULES` "or_cards"); what it
+  casts is never held (`SpellGenerations._holds_totem`). Homing steers
   X and creeps the totem toward its target, as a homing decoy creeps.
 - The other teams may target it but pick a wizard first (`Actor.RANK_SHUNNED`; gameplay/ai/README.md,
   "Targets"); it breaks after `SpellLimits.TOTEM_HITS` (3) of their hits whatever their damage, and

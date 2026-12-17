@@ -64,11 +64,21 @@ func test_it_costs_its_own_mana_and_the_added_shots_are_totems() -> void:
 	arena.free_all()
 
 
-func test_a_hold_does_nothing_with_a_totem() -> void:
+func test_a_hold_keeps_the_totem_until_its_staff_is_pressed_again() -> void:
+	# The owner, 2026-12-17: "Yes, stays until pressed".
 	var arena := ArenaScript.new(root)
-	var compiled: CompiledStaff = arena.install_cards(0, 0, [&"totem", &"hold", &"beam"])
-	check(compiled.wasted.has(1), "hold is wasted: a totem stands its own time (%s)" % [compiled.wasted])
+	var compiled: CompiledStaff = arena.install_cards(0, 0, [&"totem", &"hold", &"bolt"])
+	check(not compiled.wasted.has(1), "hold works with a totem (%s)" % [compiled.wasted])
 	arena.free_all()
+	var made: Array = _world([&"totem", &"hold", &"bolt"], Vector2(200.0, 0.0))
+	var world: World = made[0]
+	var wizard: Actor = made[1]
+	world.run(SpellLimits.TOTEM_SECONDS + 2.0, SpellLimits.TOTEM_SECONDS + 2.0)
+	check_equal(world.entities.count(&"totem", wizard.id), 1, "it still stands past its 4 s")
+	world.press()
+	world.run(0.5, 0.5)
+	check_equal(world.entities.count(&"totem", wizard.id), 0, "pressed again, it is gone")
+	world.free_all()
 
 
 func test_a_totem_is_planted_ahead_and_casts_at_its_foe_again_and_again() -> void:

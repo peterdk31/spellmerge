@@ -515,7 +515,8 @@ static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: 
 	# its life: a cap on its life does nothing there.
 	var held: bool = false
 	for modifier in modifiers:
-		held = held or (modifier.behaviour == ModifierBase.Behaviour.HOLD and on.works(modifier.behaviour, false, true, totems) and not on.has(CarrierTraits.REPEATING))
+		# With a totem the totem is held, never what it casts.
+		held = held or (modifier.behaviour == ModifierBase.Behaviour.HOLD and on.works(modifier.behaviour) and not totems and not on.has(CarrierTraits.REPEATING))
 	var out: Array[ModifierBase] = []
 	for modifier in modifiers:
 		# A deflect turns every shot that touches it first, so a shield with it never blocks.

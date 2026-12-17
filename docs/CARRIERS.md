@@ -182,7 +182,7 @@ field, a gate) ever meets it in the air, and the shot loop and its native kernel
   each landing a burst (a homing one hops onto a target in reach; a hop that would come down in a wall or
   past the room goes back the other way, as a bouncing shot turns at a wall); **Return** (`ARC`) throws
   it home after its last landing (its bounces first), an arc to where its caster is then (a point that
-  cast it: where it was thrown from), bursting there with its caster spared, its end; **Hold** throws again each time it
+  cast it: where it was thrown from), bursting there, its end (its burst hurts its caster, as a returning bolt does); **Hold** throws again each time it
   lands (`REPEATING`). Shots, spread and multicasts throw more lobs; a Penta throws one from each
   point of its ring. Its triggers that fire while it flies leave from its shadow, cast by that point.
 - It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, linger, spiral, sticky and plow

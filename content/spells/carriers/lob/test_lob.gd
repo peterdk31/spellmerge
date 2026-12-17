@@ -196,7 +196,8 @@ func _never_jumps(shadows: Array[Vector2], card: CarrierCard) -> bool:
 
 func test_return_throws_it_back_to_its_caster_and_it_bursts_there() -> void:
 	# The owner, 2026-12-17: "return, lob" does nothing. It lands, bursts, is thrown home and bursts
-	# again by its caster, the caster spared.
+	# again by its caster, hurting them too (the owner, 2026-12-17: "I thought that all returned shots
+	# hurt me?").
 	var card: CarrierCard = _card()
 	var made: Array = _world([&"return", &"lob"], [Vector2(card.ray_length, 6.0), Vector2(card.radius * 0.5, -card.radius * 0.5)])
 	var world: World = made[0]
@@ -211,7 +212,7 @@ func test_return_throws_it_back_to_its_caster_and_it_bursts_there() -> void:
 	check(_never_jumps(seen[1], card), "its shadow never jumps, its way home included")
 	check_equal(world.combat.health_of(enemies[0]), World.HEALTH - card.base_damage, "the foe where it first lands is struck once")
 	check_equal(world.combat.health_of(enemies[1]), World.HEALTH - card.base_damage, "the foe by its caster is struck by the burst home")
-	check_equal(world.combat.health_of(wizard), World.HEALTH, "its caster is spared")
+	check_equal(world.combat.health_of(wizard), World.HEALTH - card.base_damage, "its caster is struck by it too, as by a returning bolt")
 	check_equal(_lobs(world).lob_count(), 0, "and it is over")
 	world.free_all()
 
@@ -249,7 +250,7 @@ func test_return_after_bounce_hops_first_then_comes_home() -> void:
 		check(landed[landed.size() - 1].length() < 4.0, "the last by its caster (%s)" % landed[landed.size() - 1])
 	check(_never_jumps(seen[1], card), "its shadow never jumps")
 	check_equal(world.combat.health_of(enemy), World.HEALTH - card.base_damage, "a hop's landing bursts on the foe there")
-	check_equal(world.combat.health_of(wizard), World.HEALTH, "its caster is spared")
+	check(world.combat.health_of(wizard) < World.HEALTH, "its burst home hurts its caster")
 	world.free_all()
 
 

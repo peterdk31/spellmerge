@@ -190,6 +190,10 @@ func test_the_caster_is_skipped_and_a_teammate_is_hit() -> void:
 func test_swings_turn_clockwise_and_back_by_turns() -> void:
 	var upper: Node2D = _at(-30.0)
 	var lower: Node2D = _at(30.0)
+	# A staff that casts again only once its animation is over sweeps at its card's pace, a step at a
+	# time (`StaffPoses.rates_for`); a quicker one sweeps the arc in three steps and meets both bodies
+	# in one of them.
+	_swing.wind_down = 0.5
 	_build()
 	_cast()
 	_tick(WIND_STEPS)

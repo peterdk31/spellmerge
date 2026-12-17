@@ -69,9 +69,12 @@ static func inventory_of(body: Node) -> Inventory:
 	var actor := body as Actor
 	if actor == null:
 		return null
-	if actor.is_set_up():
-		return actor.inventory
-	for child in actor.get_children():
+	return actor.inventory if actor.is_set_up() else _inventory_among_children(actor)
+
+
+## The Inventory among the children of a body not set up yet (a wizard being made, out of the tree).
+static func _inventory_among_children(body: Node) -> Inventory:
+	for child in body.get_children():
 		if child is Inventory:
 			return child as Inventory
 	return null

@@ -154,10 +154,10 @@ func drawn_at() -> Vector2:
 	return offset + Vector2(0.0, -float(size.y / 2)) + Vector2(size.x % 2, size.y % 2) * 0.5
 
 
-## `sprite` showing this layer as the game shows it at rest (`rest_frame`, where `drawn_at` puts it, at
-## `z_index`, hidden when `HIDDEN`): what a prop's look (`PropLook`) and its stand-in in a room's
-## scene (the editor's, tools/prop_stand_in.gd) both draw with, so the editor shows what the game
-## draws.
+## `sprite` showing this layer as the game shows it at rest (`rest_frame`, where `drawn_at` puts it
+## and its idle motion starts, at `z_index`, hidden when `HIDDEN`): what a prop's look (`PropLook`)
+## and its stand-in in a room's scene (the editor's, tools/prop_stand_in.gd) both draw with, so the
+## editor shows what the game draws.
 func dress(sprite: Sprite2D) -> void:
 	# From the shared pages when it is on them (the same pixels; bodies of any kind batch), unless the
 	# sprite draws with a material of its own or its parent's (a shader may read its UVs).
@@ -176,6 +176,18 @@ func dress(sprite: Sprite2D) -> void:
 	sprite.offset = ArtDetail.to_art(texture, at - at.floor())
 	sprite.z_index = z_index()
 	sprite.visible = drawn != Drawn.HIDDEN
+	# Where its idle motion starts, as the game first draws it (a room's stand-in shows the same).
+	lean(sprite, motion_at(0.0))
+
+
+## Leans and raises `sprite`, dressed as `dress` does, by `motion` (`motion_at`): round its bottom
+## middle (on the feet, moved by its offset), and risen. Nothing when it does not move.
+func lean(sprite: Sprite2D, motion: Vector3) -> void:
+	if not is_moving():
+		return
+	var rest: Vector2 = drawn_at().floor()
+	sprite.rotation = motion.x
+	sprite.position = offset + (rest - offset).rotated(motion.x) + Vector2(0.0, -motion.y)
 
 
 ## The z its picture is drawn at, from its `drawn` (hidden: as among the bodies).

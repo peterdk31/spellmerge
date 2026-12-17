@@ -63,4 +63,4 @@ func test_a_bazookas_muzzle_grows_out_of_the_tip() -> void:
 	check(half.x > tip.x and whole.x > half.x, "further out as it grows: %s, %s" % [half, whole])
 	check(is_equal_approx(whole.x - tip.x, StaffBazooka.MUZZLE_LONG), "its muzzle's mouth past the tip")
 	check(is_equal_approx(StaffBazooka.contact(tip, Vector2(1.0, 1.5)).x - tip.x, StaffBazooka.MUZZLE_LONG * 1.5), "longer as its cards grew it")
-	check(StaffBazooka.TUBE_HALF_WIDE * 2.0 > 4.0 and StaffBazooka.TUBE_BACK > StaffBazooka.MUZZLE_LONG, "a fat tube, most of it back along the staff")
+	check(StaffBazooka.TUBE_HALF_WIDE * 2.0 > 4.0 and StaffBazooka.STOCK_LONG > 0.0, "a fat tube, the staff's whole length and a stock behind the grip")

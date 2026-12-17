@@ -6,11 +6,13 @@ render_mode blend_premul_alpha;
 // card's `staff_form` "bazooka"; the owner, 2026-12-17: "Can rocket also transform the staff into a
 // bazooka when fired?"). Drawn by the staff's Bazooka node (gameplay/player/staff_bazooka.gd), a
 // square round the staff's grip above the staff and under its face, moved and leaned as the staff
-// is: a fat iron tube swells round the staff from its tip back, outlined and lit from the top-left
+// is: a whole weapon standing in for the staff, a fat iron tube the staff's full length from a stock
+// behind the grip to its muzzle, outlined and lit from the top-left
 // (its upper side light, its lower in shade), with a brass-ringed muzzle past the tip whose dark bore
 // faces along the aim, a flared brass vent at its back and a band in its infusions' colours (the
 // player's with none) with that light round the muzzle. As `bazooka` rises from 0 to 1 the tube
-// grows out of the staff, hot in its colour at first; as it falls it shrinks back into it.
+// swells out of the staff along its whole length, hot in its colour at first; as it falls it shrinks
+// back into it.
 // `bazooka_size` scales it (1 a plain rocket's; as many times as its cards grew the spell). Drawn at
 // the art's detail (2 art pixels a world unit, docs/STYLE.md). Blending is premultiplied: its pixels
 // are opaque, its light added. Warmed as a rect (RECT) before the first room.
@@ -27,10 +29,10 @@ uniform float bazooka_size = 1.0;
 uniform vec2 bazooka_dir = vec2(1.0, 0.0);
 uniform float bazooka_reach = 16.0;
 // The tube at size 1 (StaffBazooka's TUBE_*, MUZZLE_*, VENT_*: its shape lives there, so where it
-// fires from and what is drawn are one), in world units: how far back from the tip the tube reaches
-// and its half-width, the muzzle's length past the tip and half-width, the vent's length at the back
-// and half-width.
-uniform float tube_back = 15.0;
+// fires from and what is drawn are one), in world units: how far past the grip the tube reaches (its
+// stock; it runs the staff's whole length from there) and its half-width, the muzzle's length past
+// the tip and half-width, the vent's length at the back and half-width.
+uniform float stock_long = 10.0;
 uniform float tube_half_wide = 2.5;
 uniform float muzzle_long = 4.0;
 uniform float muzzle_half_wide = 3.0;
@@ -64,9 +66,10 @@ void fragment() {
 	float grow = clamp(bazooka * 1.25, 0.0, 1.0);
 	float scale = bazooka_size * DETAIL;
 	float reach = bazooka_reach * DETAIL;
-	// Its lengths grow with it; its widths swell from the staff's own to their whole.
+	// The tube runs the staff's whole length, its stock growing out behind the grip and its muzzle
+	// past the tip; its widths swell from the staff's own to their whole.
 	float swell = max(grow, 0.35);
-	float back = floor(tube_back * scale * grow + 0.5);
+	float back = floor(reach + stock_long * scale * grow + 0.5);
 	float muzzle = floor(muzzle_long * scale * grow + 0.5);
 	float vent = floor(vent_long * scale * grow + 0.5);
 	float tube_half = floor(tube_half_wide * scale * swell + 0.5);

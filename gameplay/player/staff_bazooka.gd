@@ -3,9 +3,11 @@ extends StaffForm
 ## The bazooka a rocket's staff turns into while it fires (its `form` pose channel, `staff_form`
 ## "bazooka"; the owner, 2026-12-17: "Can rocket also transform the staff into a bazooka when
 ## fired?"): a node drawn over a staff's sprite by its own shader (`SHADER`), a square EXTENT pixels
-## each way round the grip at size 1, grown with the tube so it is never cut off. A wide iron tube
-## swells round the staff from its tip back, with a brass-ringed muzzle past the tip, a flared vent at
-## its back and a band in its infusions' colours (the player's with none). Its shape (`TUBE_*`,
+## each way round the grip at size 1, grown with the tube so it is never cut off. A whole weapon, not
+## a part added on top: a wide iron tube the staff's full length, from a stock behind the grip to a
+## brass-ringed muzzle past the tip, with a flared vent at its back and a band in its infusions' colours
+## (the player's with none), so it stands in for the staff (the owner, 2026-12-17: a form morphs the
+## whole staff; the shared whole-staff morph step will hide the staff under it). Its shape (`TUBE_*`,
 ## `MUZZLE_*`, `VENT_*`) is here, handed to its shader, so where it fires from (`contact`) and what is
 ## drawn are one.
 
@@ -13,11 +15,11 @@ const SHADER: Shader = preload("res://core/projectiles/staff_bazooka.gdshader")
 ## The square it is drawn in, each way round the grip at size 1: the staff's tip as pushed by its
 ## recoil, the tube and its light.
 const EXTENT: float = 44.0
-## The tube at size 1, in world units: how far back from the staff's tip it reaches and its
-## half-width; the muzzle's length past the tip and half-width; the vent's length at the tube's back
+## The tube at size 1, in world units: how far it reaches back past the grip (its stock: it runs the
+## staff's whole length from there to the tip) and its half-width; the muzzle's length past the tip and half-width; the vent's length at the tube's back
 ## and half-width. A fat, short tube: it reads as a launcher at a glance, its muzzle a clear point
 ## the rocket leaves from.
-const TUBE_BACK: float = 15.0
+const STOCK_LONG: float = 10.0
 const TUBE_HALF_WIDE: float = 2.5
 const MUZZLE_LONG: float = 4.0
 const MUZZLE_HALF_WIDE: float = 3.0
@@ -38,7 +40,7 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var made := ShaderMaterial.new()
 	made.shader = SHADER
-	made.set_shader_parameter(&"tube_back", TUBE_BACK)
+	made.set_shader_parameter(&"stock_long", STOCK_LONG)
 	made.set_shader_parameter(&"tube_half_wide", TUBE_HALF_WIDE)
 	made.set_shader_parameter(&"muzzle_long", MUZZLE_LONG)
 	made.set_shader_parameter(&"muzzle_half_wide", MUZZLE_HALF_WIDE)

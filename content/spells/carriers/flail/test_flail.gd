@@ -12,6 +12,11 @@ const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 
 
+## A staff's cooldown long enough that it casts again only once a whirl and its staff animation are
+## over, so they play at the card's own pace (`StaffPoses.leave_rates`).
+const SLOW: float = 2.0
+
+
 func _card() -> CarrierCard:
 	return load("res://content/spells/carriers/flail/flail.tres") as CarrierCard
 
@@ -143,7 +148,8 @@ func test_a_shield_blocks_and_a_deflect_turns_the_shots_it_passes() -> void:
 	var enemy: int = ActorSeats.enemy(arena.projectiles.actors)
 	var blocked: Array = []
 	arena.bus.shot_blocked.connect(func(_actor: int, _at: Vector2, _tag: int, _shot: int) -> void: blocked.append(1))
-	arena.install_cards(0, 0, ["shield", "flail"])
+	# A staff slow enough that its whirl lasts its card's whole `lifetime` (`StaffPoses.leave_rates`).
+	arena.install_cards(0, 0, ["shield", "flail"], SLOW)
 	arena.cast(0, 0)
 	arena.run(_card().wind_up + 0.2)
 	arena.projectiles.spawn(enemy, Vector2(-30.0, 90.0), Vector2(0.0, -120.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
@@ -154,7 +160,7 @@ func test_a_shield_blocks_and_a_deflect_turns_the_shots_it_passes() -> void:
 	enemy = ActorSeats.enemy(arena.projectiles.actors)
 	var deflected: Array = []
 	arena.bus.shot_deflected.connect(func(actor: int, _at: Vector2, _tag: int, _shot: int) -> void: deflected.append(actor))
-	arena.install_cards(0, 0, ["deflect", "flail"])
+	arena.install_cards(0, 0, ["deflect", "flail"], SLOW)
 	arena.cast(0, 0)
 	arena.run(_card().wind_up + 0.2)
 	arena.projectiles.spawn(enemy, Vector2(-30.0, 90.0), Vector2(0.0, -120.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
@@ -181,7 +187,7 @@ func test_four_players_whirl_at_once() -> void:
 
 func test_its_staff_becomes_a_flail_whirls_and_goes_back() -> void:
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["flail"])
+	arena.install_cards(0, 0, ["flail"], SLOW)
 	var poses: StaffPoses = arena.spells.poses()
 	check_equal(poses.staff_form(0), 0.0, "a staff before it whirls")
 	arena.cast(0, 0)
@@ -236,3 +242,40 @@ func test_the_flail_form_draws_its_head_out_on_its_chain() -> void:
 	var hauled: Vector2 = StaffFlail.head_at(tip, Vector2(1.0, 1.0), Vector2(4.0, 0.0))
 	check(is_equal_approx(hauled.length(), on_staff.length()), "hauled in, back on the tip, never inside the staff: %s" % hauled)
 	check(StaffFlail.contact(tip, Vector2(1.0, 1.0)).x > tip.x, "it strikes past the tip")
+
+
+## Whirled as fast as a staff allows (Faster Casting on a wand's 0.15 s cooldown, the button held),
+## each whirl goes all the way round, is hauled back and settles before the next one winds up, its
+## ball drawn where it strikes all along (the owner, 2026-12-17: "the flail is cut short when
+## continuously casting"): the whirl itself goes round faster, so its hits follow its look, and a body
+## in its ring is struck as many times a whirl as by a slow one.
+func test_whirled_as_fast_as_it_can_each_whirl_goes_all_the_way_round() -> void:
+	var arena := ArenaScript.new(root)
+	var imp: Node2D = arena.add_imp(Vector2(0.0, -_card().ray_length))
+	arena.install_cards(0, 0, ["faster_casting", "flail"], 0.15)
+	var poses: StaffPoses = arena.spells.poses()
+	var flails: CarrierFlail = CarrierFlail.of(arena.spells)
+	var struck: Array[int] = []
+	for n in 3:
+		var before: int = arena.lost(imp)
+		check(arena.cast(0, 0), "whirl %d is cast" % n)
+		arena.run(1.0 / 60.0)
+		var row: int = -1
+		var looked_on_head: bool = true
+		while arena.spells.cooldown_left(0, 0) > 0.0 and arena.time < 30.0:
+			arena.run(1.0 / 60.0)
+			for at in 16:
+				if flails.whirl_on(at):
+					row = at
+					var head: Vector2 = poses.staff_land_point(0)
+					looked_on_head = looked_on_head and head.is_finite() and head.distance_to(Vector2.RIGHT.rotated(flails.whirl_turned(at)) * flails.whirl_reach_of(at)) < 0.5
+		check_equal(flails.whirl_count(), 0, "whirl %d is over before the next is cast" % n)
+		# Its row keeps how far it went round once it is over.
+		var most: float = flails.whirl_turned(row) if row >= 0 else 0.0
+		check(absf(most - CarrierFlail.TURNS * TAU) < 0.001, "whirl %d went all the way round: %f" % [n, most])
+		check(looked_on_head, "whirl %d's ball is drawn where it strikes all along" % n)
+		check(poses.staff_form(0) < 0.01 and absf(poses.staff_pose(0).y) < 0.05, "its staff settled at its last key as the next is cast: form %f" % poses.staff_form(0))
+		struck.append(arena.lost(imp) - before)
+	check(struck[0] > 0 and struck[0] == struck[1] and struck[1] == struck[2], "each whirl strikes the body in its ring as often: %s" % [struck])
+	arena.free_all()
+

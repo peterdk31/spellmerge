@@ -10,3 +10,6 @@ extends ItemContent
 
 ## The key's id: the one key there is.
 const ID: StringName = &"key"
+## The run stat a player's keys at a run's start are (`RunStats`: 0, or 1 with the perk Pocket Key;
+## meta progression MP14), put into its currency bag by the Rewards area with its starting coins.
+const START_STAT: StringName = &"start_keys"

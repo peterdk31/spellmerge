@@ -19,6 +19,7 @@ display_name = "Shop"
 fill = &"shop"
 ends = &"enemies_down"
 shelf = &"shelf"
+shown_by = &"special_reveal"
 light = &"spark"
 light_tint = 0.15
 air_motes = SubResource("Resource_air")

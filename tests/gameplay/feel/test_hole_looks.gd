@@ -625,8 +625,8 @@ func test_a_step_falls_each_mote_as_fall_says() -> void:
 		check(moved > 10, "motes fell (%d, tight %s)" % [moved, tight])
 
 
-## Its count of motes alive is the count of its motes on, as they are thrown and fall in, and a track
-## opened again or its motes cleared starts with none; each mote is drawn with its own twinkle.
+## Its count of motes alive is the count of its motes on, as they are thrown and fall in, and once its
+## motes are cleared it has none; each mote keeps its own twinkle.
 func test_a_tracks_motes_alive_are_counted_as_they_come_and_go() -> void:
 	var arms := HoleArmsScript.new(2)
 	var track: int = arms.open(0.0, 1.0)
@@ -657,7 +657,7 @@ func _check_twinkles(arms: HoleArmsScript, track: int) -> void:
 	for m in HoleArmsScript.MOTES:
 		var i: int = track * HoleArmsScript.MOTES + m
 		if arms._on[i] == 1:
-			var seed: float = PackedFloat32Array([HoleArmsScript._hash(float(m), arms._phase[track], 3.0)])[0]
-			check_equal(arms._twinkle[i], seed, "mote %d twinkles its own way" % m)
+			var twinkle: float = PackedFloat32Array([HoleArmsScript._hash(float(m), arms._phase[track], 3.0)])[0]
+			check_equal(arms._twinkle[i], twinkle, "mote %d twinkles its own way" % m)
 			twinkled += 1
 	check(twinkled > 0, "motes were on to twinkle")

@@ -703,7 +703,7 @@ func _hold_still(i: int, slot: int) -> void:
 ## gravity"), each pair once, in the order they were cast, from where they are after the manager's
 ## last step, by one rule: each toward the other by the other's size and pull now (`gravity_pull`), at
 ## most HOLE_PULL_MOST, so the middle of the two flies on as their flights do. Only a flying hole takes
-## its share (`_flies`).
+## its share (`_flies`). The rows as `_read_rows` read them, so it runs after it.
 func _attract(delta: float) -> void:
 	var count: int = _bh_slot.size()
 	for i in count:

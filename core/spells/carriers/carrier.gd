@@ -229,6 +229,13 @@ func stretch_reach(spell: CompiledSpell, mult: float) -> void:
 		spell.ray_length *= mult
 
 
+## The share of its hit its shot hits with by how far it has flown, in equal steps of its life
+## (`CompiledSpell.range_shares`, its hits `range_hits` made from them once, when it is compiled):
+## empty for one whose hit is the same all its way (all but a scattershot's pellets).
+func range_shares(_spell: CompiledSpell) -> PackedFloat32Array:
+	return PackedFloat32Array()
+
+
 ## The push its blast throws with when its carrier hits with `hit`: that hit's own.
 func blast_knockback(_spell: CompiledSpell, hit: HitProfile) -> float:
 	return hit.knockback

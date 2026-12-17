@@ -1,0 +1,9 @@
+{
+	"id": "scattershot_fire_blast",
+	"name": "Dragon's breath",
+	"does": "A fire scattershot sprays a cone of burning pellets: both imps close in front are set alight.",
+	"casts": [{"staff": 0, "cards": ["fire", "scattershot"]}],
+	"imps": [[40, -14], [40, 14]],
+	"seconds": 0.6,
+	"checks": [{"kind": "status", "imps": [0, 1], "status": "burn"}]
+}

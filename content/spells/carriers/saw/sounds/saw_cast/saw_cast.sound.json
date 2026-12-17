@@ -1,0 +1,51 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 521
+	},
+	"layers": [
+		{
+			"source": "saw",
+			"pitch": {
+				"from": 150,
+				"to": 380
+			},
+			"filter": {
+				"type": "band",
+				"from": 600,
+				"q": 1.0,
+				"to": 1200
+			},
+			"length": 0.24,
+			"gain": -8,
+			"amp": {
+				"attack": 0.02,
+				"shape": "perc",
+				"power": 1.4
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 1000,
+				"q": 0.9,
+				"to": 1500
+			},
+			"length": 0.2,
+			"gain": -16,
+			"amp": {
+				"attack": 0.01,
+				"shape": "perc",
+				"power": 2.0
+			}
+		}
+	],
+	"notes": "A saw disc let go: a buzz spinning up from 150 to 380 Hz through a narrow band, over a soft hiss of steel, a blade bowled along the floor. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
+	"gain": -8
+}

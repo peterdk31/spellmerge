@@ -318,7 +318,7 @@ func _shot_within(distance: float) -> bool:
 
 
 func _is_quiet() -> bool:
-	if projectiles.get_count() > 0 or CarrierBeam.of(spells).beam_count() > 0 or CarrierSwing.of(spells).swing_count() > 0 or CarrierFlail.of(spells).whirl_count() > 0 or CarrierSlam.of(spells).slam_count() > 0 or CarrierPortal.of(spells).portal_count() > 0 or CarrierPulse.of(spells).pulse_count() > 0 or CarrierLob.of(spells).lob_count() > 0:
+	if projectiles.get_count() > 0 or CarrierBeam.of(spells).beam_count() > 0 or CarrierSwing.of(spells).swing_count() > 0 or CarrierFlail.of(spells).whirl_count() > 0 or CarrierSlam.of(spells).slam_count() > 0 or CarrierPortal.of(spells).portal_count() > 0 or CarrierPulse.of(spells).pulse_count() > 0 or CarrierLob.of(spells).lob_count() > 0 or CarrierSaw.of(spells).disc_count() > 0:
 		return false
 	# A cast still winding up (a slow cast's wind-up may be longer than QUIET_SECONDS) is busy too.
 	if not spells._pending.is_empty() or spells._moves.under_way() > 0 or spells._jq_count > 0 or spells._winding > 0:
@@ -465,6 +465,11 @@ func _sample() -> void:
 	for at in CarrierSwing.of(spells).swing_slots():
 		if CarrierSwing.of(spells).swing_on(at):
 			_put("swing %s %s at %s to %s side %d turned %d reach %d" % [_who(CarrierSwing.of(spells).swing_actor(at)), _node(CarrierSwing.of(spells).swing_tag(at)), _at(CarrierSwing.of(spells).swing_origin(at)), _at(CarrierSwing.of(spells).swing_dir(at) * 100.0), CarrierSwing.of(spells).swing_side(at), roundi(rad_to_deg(CarrierSwing.of(spells).swing_turned(at))), roundi(CarrierSwing.of(spells).swing_reach(at))])
+	var saws: CarrierSaw = CarrierSaw.of(spells)
+	for at in saws.disc_rows():
+		if saws.disc_on(at):
+			# Where each saw disc rolls and which way (a held one rolls on past its life).
+			_put("saw %s %s at %s way %s" % [_who(saws.disc_actor(at)), _node(saws.disc_tag(at)), _at(saws.disc_at(at)), _at(saws.disc_dir(at) * 100.0)])
 	for entry: Array in _traced:
 		var label: String = entry[0]
 		var body: Variant = entry[1]

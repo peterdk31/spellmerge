@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=27 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=31 format=3]
 
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
 [ext_resource type="Resource" path="res://content/props/arc_lodestone/arc_lodestone_states.tres" id="2"]
@@ -14,6 +14,8 @@
 [ext_resource type="Texture2D" path="res://content/props/arc_lodestone/spent@2x.svg" id="12"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="13"]
 
+[ext_resource type="Texture2D" path="res://content/props/arc_lodestone/veins@2x.svg" id="14"]
+[ext_resource type="Texture2D" path="res://content/props/arc_lodestone/crackle@2x.svg" id="15"]
 [sub_resource type="Resource" id="staff_1"]
 script = ExtResource("3")
 id = &"arc_lodestone"
@@ -49,11 +51,17 @@ texture = ExtResource("7")
 drawn = 3
 motes = Array[ExtResource("8")]([SubResource("idle_1_motes_0")])
 
+[sub_resource type="Resource" id="idle_layer_2"]
+script = ExtResource("6")
+texture = ExtResource("14")
+pulse = 0.85
+motion_seconds = 2.6
+
 [sub_resource type="Resource" id="idle_look"]
 script = ExtResource("9")
 state_id = &"idle"
 fade = 0.3
-layers = Array[ExtResource("6")]([SubResource("idle_layer_0"), SubResource("idle_layer_1")])
+layers = Array[ExtResource("6")]([SubResource("idle_layer_0"), SubResource("idle_layer_1"), SubResource("idle_layer_2")])
 light_reach = 22.0
 light_at = Vector2(-0.5, -14.5)
 light_strength = 0.35
@@ -89,11 +97,18 @@ texture = ExtResource("11")
 drawn = 3
 motes = Array[ExtResource("8")]([SubResource("charged_1_motes_0")])
 
+[sub_resource type="Resource" id="charged_layer_2"]
+script = ExtResource("6")
+texture = ExtResource("15")
+frames = 6
+fps = 14.0
+blend = 0.35
+
 [sub_resource type="Resource" id="charged_look"]
 script = ExtResource("9")
 state_id = &"charged"
 fade = 0.3
-layers = Array[ExtResource("6")]([SubResource("charged_layer_0"), SubResource("charged_layer_1")])
+layers = Array[ExtResource("6")]([SubResource("charged_layer_0"), SubResource("charged_layer_1"), SubResource("charged_layer_2")])
 light_reach = 56.0
 light_at = Vector2(-0.5, -14.5)
 light_flicker = 0.5

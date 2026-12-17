@@ -477,6 +477,35 @@ def heap_burnt() -> list[Part]:
     return parts
 
 
+PUFF_FRAMES = 7
+PUFF_W, PUFF_H = 32, 24
+# Its clouds of dust: which way each is thrown (x, y), how far, how big it swells, its seed.
+PUFF_CLOUDS: list[tuple[float, float, float, float, int]] = [
+    (-1.0, -0.3, 11.0, 3.2, 36), (1.0, -0.25, 11.0, 3.0, 37), (-0.4, -1.0, 8.0, 3.6, 38), (0.5, -1.0, 8.5, 3.4, 39),
+    (0.0, -1.0, 6.0, 4.0, 40), (-1.0, 0.15, 13.0, 2.4, 41), (1.0, 0.2, 13.0, 2.2, 42),
+]
+
+
+def heap_puff(frame: int) -> list[Part]:
+    """Seven frames over the scattered look (played once, its last clear): the heap where it stood
+    bursts into clouds of dust thrown out and up round it, swelling, then thinning to specks and
+    gone. Its frame is the scattered look's, 8 units taller for the clouds to rise into."""
+    if frame == 0:
+        # The heap as it stood (its look is 24 wide and stands a unit higher than the scattered one).
+        return [shifted(part, 4.0, 7.0) for part in heap_heap()]
+    if frame == PUFF_FRAMES - 1:
+        return []
+    t = (0.12, 0.32, 0.54, 0.74, 0.9)[frame - 1]
+    parts: list[Part] = []
+    for dx, dy, reach, swell, seed in PUFF_CLOUDS:
+        size = swell * (0.7 + 0.7 * t) * (1.0 - t * t)
+        if size < 0.45:
+            continue
+        x, y = 16.0 + dx * reach * ease_out(t), 17.0 + dy * reach * ease_out(t) - 2.0 * t
+        parts.append(ball((x, y), size, size * 0.85, lean=0.6, material="Bone", surface="pores", seam=False, seed=seed))
+    return parts
+
+
 # --- the arc lodestone --------------------------------------------------------------------------
 
 LODESTONE_VEIN: list[Point] = [(11.4, 12.4), (12.4, 14.0), (12.6, 15.4), (11.4, 17.0), (10.6, 18.6), (11.0, 20.2), (12.4, 21.4), (13.6, 22.6), (13.0, 24.4)]
@@ -508,8 +537,46 @@ def lodestone_idle() -> list[Part]:
 
 
 def lodestone_charged() -> list[Part]:
-    return _lodestone(PALETTE["Arc"][2], PALETTE["Arc"][2], True)
+    """Charged: its vein bright; its arcs a shade down, the crackle over them a layer of its own
+    (`lodestone_crackle`)."""
+    return _lodestone(PALETTE["Arc"][2], PALETTE["Arc"][1], True)
 
+
+def lodestone_veins() -> list[Part]:
+    """Its vein and its nodes alight, light over the idle stone's dim vein (`LIGHTS`): the layer
+    breathes (`pulse`), so the vein glows up and dims again."""
+    parts = line(LODESTONE_VEIN, PALETTE["Arc"][1], 0.42)
+    for x, y in (LODESTONE_VEIN[0], LODESTONE_VEIN[4], LODESTONE_VEIN[7]):
+        parts.append(ball((x, y), 0.8, 0.8, material="Arc", colour=PALETTE["Arc"][2], seam=False))
+    return parts
+
+
+CRACKLE_FRAMES = 6
+
+
+def _bolt(points: list[Point], frame: int, seed: int, reach: float) -> list[Point]:
+    """`points` broken into a jagged bolt, its kinks thrown `reach` across, new each frame."""
+    out: list[Point] = [points[0]]
+    for i, (a, b) in enumerate(zip(points, points[1:])):
+        kink = math.sin(frame * 2.3 + i * 1.7 + seed) * reach
+        mid = ((a[0] + b[0]) * 0.5 + kink, (a[1] + b[1]) * 0.5 + kink * 0.3)
+        out += [mid, b]
+    return out
+
+
+def lodestone_crackle(frame: int) -> list[Part]:
+    """The charged stone's arcs crackling, a loop of six (light, `LIGHTS`): a jagged bolt along each
+    side that jumps a little each frame, and a spark leaping off its top in turn."""
+    parts: list[Part] = []
+    for k, points in enumerate(LODESTONE_ARCS):
+        if (frame + k * 3) % CRACKLE_FRAMES == 5:
+            continue  # Each side's arc gone for a frame, in turn: a flicker.
+        parts += line(_bolt(points, frame, k * 4, 0.9), PALETTE["Arc"][2], 0.36)
+    # A spark leaping from its top to one side and back, a frame at a time.
+    tip = (11.8, 7.2)
+    ends = [(9.0, 4.4), (14.6, 3.8), (12.4, 3.0), (8.4, 5.6), (15.6, 5.2), (11.0, 3.6)]
+    parts += line(_bolt([tip, ends[frame]], frame, 7, 0.7), PALETTE["Arc"][2], 0.3)
+    return parts
 
 def lodestone_spent() -> list[Part]:
     return _lodestone(None, None, False)
@@ -682,14 +749,60 @@ def pillar_cracked() -> list[Part]:
     return _square_pillar([CRACK_DOWN, [(18.6, 2.6), (19.6, 4.6), (19.0, 6.6)], [(15.6, 44.6), (16.6, 46.0)]])
 
 
+CRACK_FRAMES = 5
+# The crack's points down it a frame, and whether its cap's and its foot's small cracks show yet.
+CRACK_GROWTH: list[tuple[int, bool, bool]] = [(0, False, False), (3, True, False), (5, True, False), (7, True, True), (9, True, True)]
+
+
+def pillar_cracking(frame: int) -> list[Part]:
+    """Five frames, the cracked look's (played once, held on the last): a crack runs down it from
+    under its cap, its cap's corner and its foot cracking as it goes, from whole to cracked."""
+    points, cap, foot = CRACK_GROWTH[frame]
+    cracks = [CRACK_DOWN[:points]] if points >= 2 else []
+    if cap:
+        cracks.append([(18.6, 2.6), (19.6, 4.6), (19.0, 6.6)])
+    if foot:
+        cracks.append([(15.6, 44.6), (16.6, 46.0)])
+    return _square_pillar(cracks)
+
+
+# Its pieces as it falls: where each stands in the pillar (middle, width, height) and the rubble's
+# chunk it lands as (middle, width, height, turn), with its seed and how high it is thrown. The
+# rubble lies at the foot of its 48 unit frame.
+PILLAR_PIECES: list[tuple[Point, float, float, Point, float, float, float, int, float]] = [
+    ((12.0, 4.4), 21.2, 6.0, (6.6, 39.0), 3.6, 2.8, -0.2, 77, 3.0),  # its cap, thrown off as it goes
+    ((12.0, 14.0), 15.2, 14.0, (18.6, 44.4), 8.0, 4.0, 0.0, 75, 2.0),
+    ((12.0, 26.0), 15.2, 10.0, (12.0, 42.8), 6.4, 7.0, 0.0, 76, 1.0),
+    ((12.0, 38.6), 19.2, 15.6, (5.0, 44.0), 7.0, 4.4, 0.0, 74, 0.0),  # its last block and its foot
+]
+COLLAPSE_FRAMES = 7
+
+
+def _pillar_falling(t: float) -> list[Part]:
+    """Its pieces `t` (0 to 1) of the way from standing to the rubble, each turning as it drops; at
+    1 the rubble at rest. The top falls furthest, so it is drawn first, under what lands after."""
+    parts: list[Part] = []
+    for (m0, w0, h0, m1, w1, h1, turn, seed, rise) in PILLAR_PIECES:
+        e = ease_out(t)
+        at = flying(m0, m1, t, rise)
+        spin = turn + (0.0 if t >= 1.0 else 0.5 * math.sin(math.pi * t) * (1.0 if m1[0] > 12.0 else -1.0))
+        parts.append(chunk(at[0], at[1], lerp(w0, w1, e), lerp(h0, h1, e), spin, seed))
+    return parts
+
+
 def pillar_rubble() -> list[Part]:
-    """What is left: three blocks fallen in a heap, a chip on top."""
-    return [
-        chunk(5.0, 12.0, 7.0, 4.4, 0.0, 74),
-        chunk(18.6, 12.4, 8.0, 4.0, 0.0, 75),
-        chunk(12.0, 10.8, 6.4, 7.0, 0.0, 76),
-        chunk(6.6, 7.0, 3.6, 2.8, -0.2, 77),
-    ]
+    """What is left: three blocks fallen in a heap, a chip on top, at the foot of its frame."""
+    return _pillar_falling(1.0)
+
+
+def pillar_collapsing(frame: int) -> list[Part]:
+    """Seven frames, the rubble look's (played once, held on the last): the cracked pillar shudders,
+    breaks along its joints, and its blocks fall and turn, slowing as they land, to its rubble."""
+    if frame == 0:
+        return pillar_cracked()
+    if frame == COLLAPSE_FRAMES - 1:
+        return pillar_rubble()
+    return _pillar_falling((0.04, 0.22, 0.48, 0.74, 0.92)[frame - 1])
 
 
 # --- the crypt pillar and its crumble -----------------------------------------------------------
@@ -844,6 +957,22 @@ def stand_idle() -> list[Part]:
     parts.append(top)
     parts += line([(2.2, 25.6), (29.8, 25.6)], OUTLINE, 0.34)
     parts += line([(16.0, 25.8), (16.0, 30.0)], OUTLINE, 0.3)
+    # Three runes carved along its front, dark in the stone: lit by `stand_runes`.
+    for at, glyph in STAND_RUNES:
+        parts += _glyph(KEEPER_GLYPHS[glyph], at, PALETTE["Stone"][0], 1.2, 0.32)
+    return parts
+
+
+# The runes along the stand's front: where, and which of the island's glyphs.
+STAND_RUNES: list[tuple[Point, int]] = [((8.6, 23.0), 1), ((16.0, 23.0), 4), ((23.4, 23.0), 3)]
+
+
+def stand_runes() -> list[Part]:
+    """Its runes alight, light over their carving (`LIGHTS`): the layer breathes (`pulse`), a slow
+    glow as the island's runes keep."""
+    parts: list[Part] = []
+    for at, glyph in STAND_RUNES:
+        parts += _glyph(KEEPER_GLYPHS[glyph], at, PALETTE["Ice"][1], 1.2, 0.32)
     return parts
 
 
@@ -1036,9 +1165,22 @@ def keeper(level: int, ember: int = 0, openness: int | None = None, lit_runes: i
     return parts
 
 
+# A level at rest, a loop of eight (ember, how much more shut its eyes are, brows' lift): its rune
+# breathes in slowly between its two shades and out, and once a round its eyes sink a step and its
+# brows settle, as an old thing dozing; it starts and ends where a pulse leaves it.
+KEEPER_REST: list[tuple[int, int, float]] = [
+    (0, 0, 0.0), (0, 0, 0.0), (1, 0, 0.0), (1, 0, 0.0), (1, 0, 0.0), (0, 0, 0.0), (0, 1, -0.25), (0, 0, 0.0),
+]
+
+
 def _keeper_rest(level: int) -> Callable[[int], list[Part]]:
-    """A level at rest: its rune breathing between its two shades."""
-    return lambda frame: keeper(level, frame)
+    """A level at rest (`KEEPER_REST`)."""
+
+    def frame(i: int) -> list[Part]:
+        ember, sink, lift = KEEPER_REST[i]
+        return keeper(level, ember, openness=max(0, KEEPER_OPEN[level] - sink), lift=lift)
+
+    return frame
 
 
 def _keeper_pulse(level: int) -> Callable[[int], list[Part]]:
@@ -1105,11 +1247,11 @@ def keeper_frame(state: str, frame: int) -> list[list[str | None]]:
 
 # Its looks by state: (state, its frames, how many).
 KEEPER_LOOKS: list[tuple[str, Callable[[int], list[Part]], int]] = [
-    ("smoulder", _keeper_rest(0), 2),
+    ("smoulder", _keeper_rest(0), len(KEEPER_REST)),
     ("pulse_1", _keeper_pulse(1), 5),
-    ("stirred", _keeper_rest(1), 2),
+    ("stirred", _keeper_rest(1), len(KEEPER_REST)),
     ("pulse_2", _keeper_pulse(2), 5),
-    ("roused", _keeper_rest(2), 2),
+    ("roused", _keeper_rest(2), len(KEEPER_REST)),
     ("pulse_3", _keeper_wake, 7),
     ("awake", _keeper_awake, len(KEEPER_AWAKE)),
 ]
@@ -1163,24 +1305,28 @@ def _circle_files() -> dict[Path, Callable[[], Canvas]]:
 # their own (the rune circle's lit runes, its disc and its flares).
 LIGHTS = {PROPS / "rune_circle" / name for name in (
     "glyphs@2x.png", "runes@2x.png", "disc@2x.png", "wake_glyphs@2x.png", "wake_runes@2x.png", "wake_disc@2x.png",
-    "flare@2x.png", "flare_dim@2x.png")} | {PROPS / "fountain" / "ripples@2x.svg"}
+    "flare@2x.png", "flare_dim@2x.png")} | {PROPS / name for name in (
+    "fountain/ripples@2x.svg", "arc_lodestone/veins@2x.svg", "arc_lodestone/crackle@2x.svg", "armory_stand/runes@2x.svg")}
 
 
 def files() -> dict[Path, Callable[[], Canvas]]:
     p = PROPS
     return {
         p / "armory_stand/idle@2x.svg": _one(stand_idle, 32, 32),
+        p / "armory_stand/runes@2x.svg": _light_strip(lambda _frame: stand_runes(), 1, 32, 32),
         **_circle_files(),
         p / "arc_lodestone/idle@2x.svg": _one(lodestone_idle, 24, 32),
         p / "arc_lodestone/charged@2x.svg": _one(lodestone_charged, 24, 32),
         p / "arc_lodestone/spent@2x.svg": _one(lodestone_spent, 24, 32),
+        p / "arc_lodestone/veins@2x.svg": _light_strip(lambda _frame: lodestone_veins(), 1, 24, 32),
+        p / "arc_lodestone/crackle@2x.svg": _light_strip(lodestone_crackle, CRACKLE_FRAMES, 24, 32),
         p / "arc_lodestone/idle_motes.svg": _mask(24, 32, LODESTONE_MASK),
         p / "arc_lodestone/charged_motes.svg": _mask(24, 32, LODESTONE_MASK),
         p / "burial_jar/idle@2x.svg": _one(jar_idle, 24, 24),
         p / "burial_jar/shattered@2x.svg": _strip(jar_shattering, SHATTER_FRAMES, 24, 24),
         p / "cracked_pillar/intact@2x.svg": _one(pillar_intact, 24, 48),
-        p / "cracked_pillar/cracked@2x.svg": _one(pillar_cracked, 24, 48),
-        p / "cracked_pillar/rubble@2x.svg": _one(pillar_rubble, 24, 16),
+        p / "cracked_pillar/cracked@2x.svg": _strip(pillar_cracking, CRACK_FRAMES, 24, 48),
+        p / "cracked_pillar/rubble@2x.svg": _strip(pillar_collapsing, COLLAPSE_FRAMES, 24, 48),
         p / "crate/idle@2x.svg": _one(crate_idle, 24, 24),
         p / "crate/cracked@2x.svg": _one(crate_cracked, 24, 24),
         p / "crate/broken@2x.svg": _strip(crate_breaking, BREAK_FRAMES, 24, 24),
@@ -1191,6 +1337,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         p / "dust_heap/heap@2x.svg": _one(heap_heap, 24, 16),
         p / "dust_heap/scattered@2x.svg": _one(heap_scattered, 32, 16),
         p / "dust_heap/burnt@2x.svg": _one(heap_burnt, 32, 16),
+        p / "dust_heap/puff@2x.svg": _strip(heap_puff, PUFF_FRAMES, PUFF_W, PUFF_H),
         p / "exploding_barrel/idle@2x.svg": _one(barrel_idle, 24, 32),
         p / "exploding_barrel/fusing@2x.svg": _one(barrel_fusing, 24, 32),
         p / "exploding_barrel/broken@2x.svg": _strip(barrel_bursting, BURST_FRAMES, 24, 32),

@@ -19,6 +19,15 @@
 			"tier": "good"
 		},
 		{
+			"path": "content/props/dust_heap/puff@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; prop animation pass, 2026-12-17)",
+			"prompt": "Seven 32x24 frames over the scattered dust, played once (its last clear): the heap of bone dust where it stood bursts into pale clouds thrown out and up round it, swelling, then thinning to specks and gone. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
 			"path": "content/props/dust_heap/scattered@2x.svg",
 			"origin": "ai",
 			"author": "Claude",

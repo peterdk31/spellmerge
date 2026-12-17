@@ -19,10 +19,12 @@ BLIGHT = set(sr.PALETTE["Blight"])
 SIZES = {
     "arc_lodestone": (24, 32, 1), "burial_jar": (24, 24, 1), "crate": (24, 24, 1), "exploding_barrel": (24, 32, 1),
     "fountain": (32, 32, 1), "fire_pit": (24, 24, 1), "rune_circle": (136, 136, 1), "runekeeper": (32, 56, 1),
+    "cracked_pillar": (24, 48, 1), "armory_stand": (32, 32, 1),
 }
 FRAMES = {"cracking": 6, "splitting": 7, "collapsing": 9, "flames": 8, "spark": 6, "spout": 8, "ripples": 8,
           "crate/broken": 6, "exploding_barrel/broken": 7, "burial_jar/shattered": 6,
-          "smoulder": 2, "pulse_1": 5, "stirred": 2, "pulse_2": 5, "roused": 2, "pulse_3": 7, "awake": 12, "talk": 8,
+          "cracked_pillar/cracked": 5, "armory_stand/runes": 1, "cracked_pillar/rubble": 7, "puff": 7, "crackle": 6,
+          "smoulder": 8, "pulse_1": 5, "stirred": 8, "pulse_2": 5, "roused": 8, "pulse_3": 7, "awake": 12, "talk": 8,
           "runes": 12, "disc": 12, "wake_glyphs": 16, "wake_runes": 16, "wake_disc": 16, "flare": 6,
           "flare_dim": 6}
 
@@ -82,6 +84,30 @@ class PropArtTest(unittest.TestCase):
             for i in range(1, count - 1):
                 kept = sum(a == b for ra, rb in zip(frames[i - 1], frames[i]) for a, b in zip(ra, rb))
                 self.assertGreater(kept, 0.75 * 96 * 128, f"{name} {i}: most pixels kept")
+
+    def test_the_cracked_pillar_cracks_and_falls_from_where_it_rests(self) -> None:
+        """docs/STYLE.md, "Smooth": its crack starts from the whole pillar and ends cracked; its fall
+        starts cracked and ends as its rubble, a little changed each frame."""
+        cracking = [sr.draw(prop_art.pillar_cracking(i), 24, 48).pixels for i in range(prop_art.CRACK_FRAMES)]
+        falling = [sr.draw(prop_art.pillar_collapsing(i), 24, 48).pixels for i in range(prop_art.COLLAPSE_FRAMES)]
+        self.assertEqual(cracking[0], sr.draw(prop_art.pillar_intact(), 24, 48).pixels)
+        self.assertEqual(cracking[-1], sr.draw(prop_art.pillar_cracked(), 24, 48).pixels)
+        self.assertEqual(falling[0], cracking[-1])
+        self.assertEqual(falling[-1], sr.draw(prop_art.pillar_rubble(), 24, 48).pixels)
+        for strip in (cracking, falling):
+            for a, b in zip(strip, strip[1:]):
+                self.assertNotEqual(a, b, "each frame moves on")
+
+    def test_the_dust_heaps_puff_starts_on_the_heap_and_ends_clear(self) -> None:
+        first = sr.draw(prop_art.heap_puff(0), prop_art.PUFF_W, prop_art.PUFF_H).pixels
+        heap = sr.draw(prop_art.heap_heap(), 24, 16).pixels
+        # The heap's shape, 4 units in and 7 down in the puff's frame (its 24 wide look on the scattered
+        # one's feet); its grit's speckle is drawn where it lies, so only the shape is the same.
+        for y, row in enumerate(heap):
+            for x, c in enumerate(row):
+                self.assertEqual(first[y + 7 * sr.DETAIL][x + 4 * sr.DETAIL] is None, c is None, f"({x}, {y})")
+        last = sr.draw(prop_art.heap_puff(prop_art.PUFF_FRAMES - 1), prop_art.PUFF_W, prop_art.PUFF_H).pixels
+        self.assertTrue(all(c is None for row in last for c in row), "its last frame clear")
 
     def test_the_runekeepers_looks_hand_over_frame_to_frame(self) -> None:
         """docs/STYLE.md, "Smooth": each pulse starts where the state before it rests and ends where

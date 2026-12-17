@@ -1,12 +1,12 @@
 class_name AimController
 extends ActorController
-## A decoy's controller (`Entities`): the decoy aims itself. It aims at the nearest standing actor
+## A totem's controller (`Entities`): the totem aims itself. It aims at the nearest standing actor
 ## of another team it can see (`AIBrain.nearest_foe`, the AI's own look, then the nearest with a
 ## clear line, `AISight.line_clear`, among SIGHT_CHECKS of the nearer ones; the nearest when none is
 ## in view), again every `AIBrain.RETARGET_TIME` or at once when its target is gone, so what the
-## decoy's triggers fire goes at its foes (a payload fired from an actor's body goes along that
+## totem's triggers fire goes at its foes (a payload fired from an actor's body goes along that
 ## actor's aim). It walks only when its card homes (`reach` above 0): toward its target while the
-## target is within `reach`, at its Mover's speed (`SpellLimits.HOMING_DRIFT`: a homing decoy
+## target is within `reach`, at its Mover's speed (`SpellLimits.HOMING_DRIFT`: a homing totem
 ## creeps as a homing rune does). It casts nothing of its own, so it winds up nothing: only the
 ## casts an AI presses are telegraphed (owner, 2026-11-02), and what its triggers fire is the
 ## card's, on the card's clock. Nothing here allocates per step.

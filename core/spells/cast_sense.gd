@@ -15,7 +15,7 @@ extends RefCounted
 const FROZEN: bool = true
 
 ## How far it goes along the aim (the carriers' `reach_of`, as the telegraph shows it); 0 when it
-## is not aimed (a nova, an orbit, a decoy) or does nothing.
+## is not aimed (a nova, an orbit, a totem) or does nothing.
 var reach: float = 0.0
 ## How near the target must be for a cast that is not aimed to touch it (a nova's ring, an orbit,
 ## a swing or slam's length); for an aimed cast its `reach`.
@@ -89,7 +89,7 @@ var drop_creep: float = 0.0
 var drop_walls: bool = false
 var place_reach: float = 0.0
 var creep_reach: float = 0.0
-## True when it makes a body of its own that stays (a decoy, a totem).
+## True when it makes a body of its own that stays (a totem, a totem).
 var spawns: bool = false
 ## True when it opens a way through the world that shots and bodies take (a portal).
 var opens: bool = false
@@ -249,7 +249,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		place_walls = carrier.blocks_shots()
 	if carrier.blocks_shots() or (shield and carrier.shield_on_touch()):
 		blocks = true
-	# Totem: it plants a body that casts the rest for TOTEM_SECONDS, as a decoy's body stays.
+	# Totem: it plants a body that casts the rest for TOTEM_SECONDS, as a totem's body stays.
 	if spell.has_trait(CarrierTraits.MINION) or spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0:
 		spawns = true
 	if spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0:

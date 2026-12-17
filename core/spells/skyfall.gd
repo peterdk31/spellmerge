@@ -4,7 +4,7 @@ extends RefCounted
 ## hole opens a little up the screen from where it is cast and, after a moment, the carrier is cast from
 ## it straight down the screen, onto the floor line through the spot. Its shots are in the air until
 ## they near that line (`Projectiles.set_floor`: they touch nothing up there) and end at it; a placed
-## carrier (a rune, a pool, a wall, a decoy...) lands on the line after a streak from the sky; and
+## carrier (a rune, a pool, a wall, a totem...) lands on the line after a streak from the sky; and
 ## whatever a falling shot casts falls to the same line.
 ##
 ## All of the modifier is here. The runtime calls it at the places marked "Skyfall": `_cast_once`

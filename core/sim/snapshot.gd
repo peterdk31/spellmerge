@@ -35,7 +35,7 @@ extends RefCounted
 ##    one on its way out, queued for deletion) is freed, one missing is made (its scene or script,
 ##    its nodes added in play, its state, then `prepare(body)` and into its parent), so each body's
 ##    own `_ready` wires it as when it was first made. A body built in code by the node it lives
-##    under (a pool: Entities' decoys) is made by that node, `remake_body(name)`, out of the tree.
+##    under (a pool: Entities' totems) is made by that node, `remake_body(name)`, out of the tree.
 ## 2. **State:** every area's and body's members are written back. An object of the same script
 ##    already there is written in place (what outside holds on to it still does), else one is made
 ##    (`new()`, no arguments).
@@ -517,7 +517,7 @@ class Restorer:
 			var body: Body = wanted.get(String(name)) as Body
 			# A body on its way out (it died this frame: `queue_free`) is gone already.
 			var going: bool = TreeLater.is_freeing(node as Node)
-			# A body built in code is known by its name too (a pool's row: Entities' decoys), since
+			# A body built in code is known by its name too (a pool's row: Entities' totems), since
 			# actor ids are handed out again: another row's body may hold the id now.
 			var same_name: bool = body != null and (body.scene != "" or (node as Node).name == body.name)
 			if body != null and not going and same_name and (node as Node).scene_file_path == body.scene and (node as Node).get_script() == body.of:
@@ -540,7 +540,7 @@ class Restorer:
 			return null
 		var node: Node = null
 		if body.scene == "" and parent.has_method(&"remake_body"):
-			# A body its parent builds in code and pools (Entities' decoys): its parent makes it.
+			# A body its parent builds in code and pools (Entities' totems): its parent makes it.
 			node = parent.call(&"remake_body", body.name) as Node
 		elif body.scene != "":
 			if not body.scene.begins_with("res://") or not (body.scene.ends_with(".tscn") or body.scene.ends_with(".scn")):
@@ -592,7 +592,7 @@ class Restorer:
 				child.free()
 
 	## An area (or a body): `target` takes `record`'s members. A body first met inside another area
-	## (a decoy, which Entities holds) was written there.
+	## (a totem, which Entities holds) was written there.
 	func _root(record: Variant, target: Object) -> void:
 		if record is Seen:
 			return

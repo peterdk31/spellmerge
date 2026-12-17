@@ -90,7 +90,7 @@ func test_a_beam_passes_the_spared_body_to_the_foe_behind() -> void:
 
 
 func test_a_body_that_belongs_to_the_spared_actor_is_still_hit() -> void:
-	# Its other souls and decoys name it as their owner (`set_target_owner`): only its own body is
+	# Its other souls and totems name it as their owner (`set_target_owner`): only its own body is
 	# spared, so a bolt through it stops at the body of its behind it.
 	for native: bool in [true, false]:
 		_world.projectiles.set_native(native)

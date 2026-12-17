@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
-## Tests for the entity and line carriers of the staffs (B2c): decoy asks for entities a step
-## ahead and ends through the events (with no Entities here, it casts what its triggers give it from
-## where it was made, rules R4 F3); wall is one solid still shot (a short-lived wall across the aim, rules R4 F6). It runs a
+## Tests for the entity and line carriers of the staffs (B2c): a totem (core/spells/totem.gd) asks
+## for an entity a step ahead and ends through the events (with no Entities here no body stands, so
+## it casts nothing; test_totem.gd plays it with one); wall is one solid still shot (a short-lived wall across the aim, rules R4 F6). It runs a
 ## real projectile manager and event bus, stepped by hand, with cards built in code.
 const StaffKit := preload("res://tests/support/staff_kit.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -68,9 +68,6 @@ func before_each() -> void:
 	# better to test the real cards?").
 	_fake.items[&"pulse"] = load("res://content/spells/carriers/pulse/pulse.tres")
 	bolt.base_damage = 10
-	var decoy: CarrierCard = _carrier_card(&"decoy", 0.0, 4.0)
-	decoy.carrier = &"decoy"
-	decoy.radius = 8.0
 	var rune: CarrierCard = _carrier_card(&"rune", 0.0, 3.0)
 	rune.carrier = &"rune"
 	rune.radius = 7.0
@@ -84,6 +81,8 @@ func before_each() -> void:
 	beam.ray_length = 300.0
 	beam.radius = 6.0
 	_modifier(&"hold", ModifierBase.Behaviour.HOLD, 1.0)
+	_modifier(&"totem", ModifierBase.Behaviour.TOTEM, 1.0)
+	_modifier(&"plus_two", ModifierBase.Behaviour.NONE, 0.0).shot_add = 2
 	_modifier(&"shield", ModifierBase.Behaviour.SHIELD, 2.0)
 	_modifier(&"blast", ModifierBase.Behaviour.BLAST, 30.0).cue = &"blast"
 	# A barrel's blast: the same behaviour, naming another cue.
@@ -176,19 +175,19 @@ func test_a_mirrored_wall_stands_behind() -> void:
 	check(_blocked(Vector2(0.0, 5.0), Vector2(60.0, 5.0)) and _blocked(Vector2(0.0, 5.0), Vector2(-60.0, 5.0)), "both are solid")
 
 
-func test_a_mirrored_decoy_is_a_second_decoy() -> void:
-	_build(0, [&"mirror", &"decoy"])
+func test_more_shots_plant_more_totems_in_a_fan() -> void:
+	# Each shot a card adds is one more totem (`CompiledSpell.totems`), a fan of them ahead.
+	_build(0, [&"plus_two", &"totem", &"bolt"])
 	_cast()
-	check_equal(_spawns.size(), 2, "two decoys")
+	check_equal(_spawns.size(), 3, "three totems")
+	for spawn: Array in _spawns:
+		check(is_equal_approx((spawn[2] as Vector2).length(), SpellLimits.TOTEM_AHEAD), "each a step ahead: %s" % [spawn])
 
 
-func test_a_decoy_appears_a_step_ahead_and_a_mirror_puts_its_copy_behind() -> void:
-	# Rules R4 F3: what a caster places appears twice its size ahead along the aim.
-	_build(0, [&"mirror", &"decoy"])
+func test_a_totem_appears_a_step_ahead() -> void:
+	_build(0, [&"totem", &"bolt"])
 	_cast()
-	var step: float = (_fake.items[&"decoy"] as CarrierCard).radius * 2.0
-	check(_spawns.size() == 2 and (_spawns[0][2] as Vector2).is_equal_approx(Vector2(step, 0.0)), "the decoy ahead: %s" % [_spawns])
-	check(_spawns.size() == 2 and (_spawns[1][2] as Vector2).is_equal_approx(Vector2(-step, 0.0)), "its mirror's behind: %s" % [_spawns])
+	check(_spawns.size() == 1 and (_spawns[0][2] as Vector2).is_equal_approx(Vector2(SpellLimits.TOTEM_AHEAD, 0.0)), "the totem ahead: %s" % [_spawns])
 
 
 func test_a_lone_rune_appears_a_step_ahead() -> void:
@@ -205,137 +204,109 @@ func test_a_mirrored_rune_is_placed_behind() -> void:
 	check(found.size() == 2 and found[0].distance_to(-found[1]) < 0.01 and absf(absf(found[0].x) - 14.0) < 0.01, "one ahead, one behind: %s" % [found])
 
 
-func test_a_decoy_casts_nothing_of_its_own() -> void:
-	# Rules R4 F3: no built-in payload; the bolt after it is the staff's next cast.
-	_build(0, [&"decoy", &"bolt"])
+func test_a_totem_casts_nothing_with_no_body() -> void:
+	# With no Entities here no body stands, so nothing casts: the bolt is the totem's, never the hand's.
+	_build(0, [&"totem", &"bolt"])
 	_cast()
 	_tick(120)
-	check_equal(_mgr.get_count(), 0, "a decoy with no trigger casts nothing")
+	check_equal(_mgr.get_count(), 0, "no bolt leaves the hand")
 
 
-func test_a_decoy_casts_what_its_timer_gives_it() -> void:
+func test_a_totem_crumbles_where_it_ends() -> void:
 	var tag: int = _build(0, [&"totem", &"bolt"])
 	_cast()
-	_tick(31)
-	var found: Array[Vector2] = _positions()
-	check_equal(found.size(), 1, "its timer cast a bolt after the interval")
-	for slot in _mgr.get_cap():
-		if _mgr.is_alive(slot):
-			check(_mgr.get_velocity_of(slot).normalized().is_equal_approx(Vector2.RIGHT), "along the aim it was cast with")
-			check_equal(SpellTag.node_of(_mgr.get_tag_of(slot)), SpellTag.node_of(tag) + 1, "the timer's payload, under its own node")
-	_tick(30)
-	check_equal(_mgr.get_count(), 2, "and again every tick")
-
-
-func test_a_decoy_shows_where_it_appears_and_ends_where_it_goes() -> void:
-	var tag: int = _build(0, [&"decoy", &"bolt"])
-	var ended: Array = []
-	_bus.carrier_ended.connect(func(player: int, carrier_card: StringName, at: Vector2, _direction: Vector2, size: float, _tint: Color, _look: int) -> void:
-		ended.append([player, carrier_card, at, size]))
-	_cast()
-	check(_shown.size() == 1 and _shown[0][1] == &"decoy" and _shown[0][2].is_equal_approx(_spawns[0][2]), "it shows where it is made: %s" % [_shown])
-	_bus.entity_ended.emit(0, &"decoy", Vector2(30, 40), tag)
-	check(ended.size() == 1 and ended[0][1] == &"decoy" and ended[0][2].is_equal_approx(Vector2(30, 40)), "and ends where it went: %s" % [ended])
+	_bus.entity_ended.emit(0, &"totem", Vector2(30, 40), tag)
+	var crumbles: Array = _explosions.filter(func(row: Array) -> bool: return row[3] == Totem.END_CUE)
+	check(crumbles.size() == 1 and (crumbles[0][1] as Vector2).is_equal_approx(Vector2(30, 40)), "its end cue where it went: %s" % [_explosions])
 
 
 func test_entity_events_for_another_player_are_ignored() -> void:
-	var tag: int = _build(0, [&"decoy", &"bolt"])
-	_cast()
-	_bus.entity_ended.emit(1, &"decoy", Vector2.ZERO, tag)
-	check_equal(_spells.live_shots(tag), 1, "player 1 cannot end player 0's decoy")
-
-
-func test_a_decoy_stops_casting_when_it_ends() -> void:
 	var tag: int = _build(0, [&"totem", &"bolt"])
 	_cast()
-	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
+	_bus.entity_ended.emit(1, &"totem", Vector2.ZERO, tag)
+	check_equal(_spells.live_shots(tag), 1, "player 1 cannot end player 0's totem")
+
+
+func test_a_totem_stops_counting_when_it_ends() -> void:
+	var tag: int = _build(0, [&"totem", &"bolt"])
+	_cast()
+	_bus.entity_ended.emit(0, &"totem", Vector2.ZERO, tag)
 	_tick(60)
 	check_equal(_mgr.get_count(), 0, "it is gone")
 	check_equal(_spells.live_shots(tag), 0, "and no longer counted")
 
 
-func test_a_decoy_outlives_a_rebuild_of_its_staff() -> void:
+func test_a_totem_outlives_a_rebuild_of_its_staff() -> void:
 	var tag: int = _build(0, [&"totem", &"bolt"])
 	_cast()
 	_build(0, [&"bolt"])
-	_tick(31)
-	check_equal(_mgr.get_count(), 1, "the old decoy still casts what it was built with")
-	_mgr.clear()
-	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
-	check(_spells.profile(tag) == null, "the old build is forgotten once its decoy is gone")
+	check(_spells.profile(tag) != null, "the old build is known while its totem stands")
+	_bus.entity_ended.emit(0, &"totem", Vector2.ZERO, tag)
+	check(_spells.profile(tag) == null, "and forgotten once it is gone")
 
 
-func test_a_held_decoy_stays_until_the_staff_is_cast_again() -> void:
-	var tag: int = _build(0, [&"hold", &"decoy", &"bolt"])
+func test_a_held_totem_stays_until_the_staff_is_cast_again() -> void:
+	var tag: int = _build(0, [&"hold", &"totem", &"bolt"])
 	_cast()
 	check(_spawns.size() == 1 and is_inf(_spawns[0][3]), "it lasts until it is ended")
 	check(_spells.is_holding(0, 0), "the staff is holding")
 	_tick(90)
 	check_equal(_cast(), 0.0, "the next press switches it off")
-	check_equal(_end_requests, [[0, tag]], "and asks ai to end the decoy")
-	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
+	check_equal(_end_requests, [[0, tag]], "and asks ai to end the totem")
+	_bus.entity_ended.emit(0, &"totem", Vector2.ZERO, tag)
 	check(not _spells.is_holding(0, 0), "no longer holding once it has ended")
 
 
-func test_a_rebuild_ends_a_held_decoy() -> void:
-	var tag: int = _build(0, [&"hold", &"decoy", &"bolt"])
+func test_a_rebuild_ends_a_held_totem() -> void:
+	var tag: int = _build(0, [&"hold", &"totem", &"bolt"])
 	_cast()
 	_build(0, [&"bolt"])
 	check_equal(_end_requests, [[0, tag]], "editing the staff ends it")
 
 
-func test_a_revoked_build_ends_its_decoys() -> void:
-	var tag: int = _build(0, [&"decoy", &"bolt"])
+func test_a_revoked_build_ends_its_totems() -> void:
+	var tag: int = _build(0, [&"totem", &"bolt"])
 	_cast()
 	for i in SpellLimits.GENERATIONS:
 		_build(0, [&"bolt"])
-	check_equal(_end_requests, [[0, tag]], "the revoked build's decoy is told to end")
-	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
+	check_equal(_end_requests, [[0, tag]], "the revoked build's totem is told to end")
+	_bus.entity_ended.emit(0, &"totem", Vector2.ZERO, tag)
 	check_equal(_spells.live_shots(tag), 0, "and its late answer changes nothing")
 
 
-func test_decoy_asks_for_an_entity() -> void:
-	var tag: int = _build(0, [&"decoy"])
+func test_a_totem_asks_for_an_entity() -> void:
+	var tag: int = _build(0, [&"totem", &"bolt"])
 	_cast()
-	check(_spawns.size() == 1 and _spawns[0][1] == &"decoy" and is_equal_approx(_spawns[0][3], 4.0) and _spawns[0][4] == tag, "a decoy for its lifetime, under the carrier's tag: %s" % [_spawns])
+	check(_spawns.size() == 1 and _spawns[0][1] == &"totem" and is_equal_approx(_spawns[0][3], SpellLimits.TOTEM_SECONDS) and _spawns[0][4] == tag, "a totem for its time, under the spell's tag: %s" % [_spawns])
 	check_equal(_mgr.get_count(), 0, "no shot leaves the caster")
 	check_equal(_spells.live_shots(tag), 1, "the entity keeps its build alive")
 
 
-func test_a_decoy_fires_its_on_expire_payload_where_it_ends() -> void:
-	var tag: int = _build(0, [&"on_expire", &"decoy", &"bolt"])
+func test_a_blast_rune_explodes_where_it_ends() -> void:
+	_build(0, [&"blast", &"rune"])
 	_cast()
-	check_equal(_mgr.get_count(), 0, "nothing while it stands")
-	_bus.entity_ended.emit(0, &"decoy", Vector2(50, 20), tag)
-	var found: Array[Vector2] = _positions()
-	check(found.size() == 1 and found[0].is_equal_approx(Vector2(50, 20)), "the payload starts at its end point: %s" % [found])
-
-
-func test_a_blast_decoy_explodes_where_it_ends() -> void:
-	var tag: int = _build(0, [&"blast", &"decoy"])
-	_cast()
-	_bus.entity_ended.emit(0, &"decoy", Vector2(50, 20), tag)
+	_tick(260)
 	check_equal(_areas.size(), 1, "one area hit")
-	check(_areas.size() == 1 and _areas[0][1].is_equal_approx(Vector2(50, 20)) and is_equal_approx(_areas[0][2], 30.0), "at the end point, as wide as the blast: %s" % [_areas])
+	check(_areas.size() == 1 and _areas[0][1].is_equal_approx(Vector2(14.0, 0.0)) and is_equal_approx(_areas[0][2], 30.0), "at the end point, as wide as the blast: %s" % [_areas])
 
 
 func test_a_blast_shows_its_explosion_where_it_goes_off() -> void:
-	var tag: int = _build(0, [&"blast", &"decoy"])
+	_build(0, [&"blast", &"rune"])
 	_cast()
-	_bus.entity_ended.emit(0, &"decoy", Vector2(50, 20), tag)
-	check(_explosions.size() == 1 and _explosions[0][1].is_equal_approx(Vector2(50, 20)) and is_equal_approx(_explosions[0][2], 30.0), "one explosion at the area hit, as wide: %s" % [_explosions])
+	_tick(260)
+	check(_explosions.size() == 1 and _explosions[0][1].is_equal_approx(Vector2(14.0, 0.0)) and is_equal_approx(_explosions[0][2], 30.0), "one explosion at the area hit, as wide: %s" % [_explosions])
 	check(_explosions.size() == 1 and _explosions[0][0] == 0 and _explosions[0][3] == &"blast", "of its caster, in blast's style")
 
 
 func test_a_blast_plays_the_cue_its_card_names_the_first_in_slot_order() -> void:
-	var tag: int = _build(0, [&"barrel", &"decoy"])
+	_build(0, [&"barrel", &"rune"])
 	_cast()
-	_bus.entity_ended.emit(0, &"decoy", Vector2(50, 20), tag)
+	_tick(260)
 	check(_explosions.size() == 1 and _explosions[0][3] == &"fireball", "the barrel card's cue: %s" % [_explosions])
 	_explosions.clear()
-	tag = _build(1, [&"barrel", &"blast", &"decoy"])
+	_build(1, [&"barrel", &"blast", &"rune"])
 	_cast(1)
-	_bus.entity_ended.emit(1, &"decoy", Vector2(50, 20), tag)
+	_tick(260)
 	check(_explosions.size() == 1 and _explosions[0][3] == &"fireball", "two blast cards: the first's cue: %s" % [_explosions])
 	_explosions.clear()
 	_build(2, [&"blast", &"barrel", &"pulse"])
@@ -350,7 +321,7 @@ func test_the_shipped_blast_card_names_the_fireball_cue() -> void:
 	check_equal(card.cue, &"fireball", "blast.tres says which cue it plays")
 
 
-func test_a_blast_pulse_explodes_round_its_caster_and_a_decoy_without_one_does_not() -> void:
+func test_a_blast_pulse_explodes_round_its_caster_and_a_rune_without_one_does_not() -> void:
 	_build(0, [&"blast", &"pulse"])
 	_cast()
 	# As its ring ends, at its centre.
@@ -358,18 +329,20 @@ func test_a_blast_pulse_explodes_round_its_caster_and_a_decoy_without_one_does_n
 	check_equal(_explosions.size(), 1, "a blast Pulse explodes round the caster")
 	check(_areas.size() == 1 and _explosions.size() == 1 and _explosions[0][1].is_equal_approx(_areas[0][1]), "where its area hit is")
 	_explosions.clear()
-	var tag: int = _build(0, [&"decoy"])
+	_build(0, [&"rune"])
 	_cast()
-	_bus.entity_ended.emit(0, &"decoy", Vector2(50, 20), tag)
+	_tick(260)
 	check_equal(_explosions.size(), 0, "nothing explodes without a blast")
 
 
-func test_a_decoy_ending_twice_counts_once() -> void:
-	var tag: int = _build(0, [&"blast", &"decoy"])
+func test_a_totem_ending_twice_counts_once() -> void:
+	var tag: int = _build(0, [&"totem", &"bolt"])
 	_cast()
-	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
-	_bus.entity_ended.emit(0, &"decoy", Vector2.ZERO, tag)
-	check_equal(_areas.size(), 1, "the second answer is ignored")
+	_bus.entity_ended.emit(0, &"totem", Vector2.ZERO, tag)
+	_bus.entity_ended.emit(0, &"totem", Vector2.ZERO, tag)
+	var crumbles: Array = _explosions.filter(func(row: Array) -> bool: return row[3] == Totem.END_CUE)
+	check_equal(crumbles.size(), 1, "the second answer is ignored")
+	check_equal(_spells.live_shots(tag), 0, "and counts no shot twice")
 
 
 ## True when the segment `from`-`to` meets a wall.
@@ -469,19 +442,19 @@ func test_a_beam_with_no_pierce_hits_only_the_first() -> void:
 
 ## Run generation RG4: the party leaves a room (`room_left`): what was cast in it ends quietly with it
 ## (no blast, no payload, no request), the staff's build stays, and it casts again in the next room.
-func test_leaving_the_room_ends_its_decoys_quietly_and_keeps_the_build() -> void:
-	var held: int = _build(0, [&"hold", &"timer", &"blast", &"decoy", &"bolt"])
+func test_leaving_the_room_ends_its_totems_quietly_and_keeps_the_build() -> void:
+	var held: int = _build(0, [&"hold", &"totem", &"bolt"])
 	_cast()
-	check(_spells.is_holding(0, 0) and _spells.live_shots(held) == 1, "a held decoy casting on a timer")
+	check(_spells.is_holding(0, 0) and _spells.live_shots(held) == 1, "a held totem")
 	_explosions.clear()
 	_bus.room_left.emit(0)
 	check_equal(_spells.live_shots(held), 0, "it no longer counts as a live shot")
 	check(not _spells.is_holding(0, 0), "the staff holds nothing")
 	check(_end_requests.is_empty(), "nobody is asked to end it: its room went")
-	check(_explosions.is_empty(), "no blast where it was")
+	check(_explosions.is_empty(), "no cue where it was")
 	_tick(90)
-	check_equal(_mgr.get_count(), 0, "its timer fires no more")
-	_bus.entity_ended.emit(0, &"decoy", Vector2(10, 10), held)
+	check_equal(_mgr.get_count(), 0, "it casts no more")
+	_bus.entity_ended.emit(0, &"totem", Vector2(10, 10), held)
 	check(_explosions.is_empty() and _spells.live_shots(held) == 0, "an end heard later is ignored")
 	check_equal(_spells.current_tag(0, 0, 0), held, "the build stays")
 	_spawns.clear()

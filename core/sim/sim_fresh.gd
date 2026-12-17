@@ -26,7 +26,7 @@ extends RefCounted
 ##   array gets a buffer of its own: the native kernels write into the areas' arrays in place, past
 ##   copy-on-write.
 ## - **A node** is never taken from the blank (it is freed with it). One the area holds out of the
-##   tree (a pool of bodies, as Entities' decoys) would be dropped and leak: `renew` fails with an
+##   tree (a pool of bodies, as Entities' totems) would be dropped and leak: `renew` fails with an
 ##   error naming it, and the area frees it first.
 ##
 ## DERIVED and VIEW are left alone: a cache that follows the state must be emptied by the area's

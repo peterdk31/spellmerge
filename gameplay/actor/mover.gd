@@ -36,8 +36,8 @@ extends ActorComponent
 ## last, once the body has walked it (the last step is shortened, so a move goes exactly its
 ## distance). A card's move is the actor's own when the card's tag names the actor's caster
 ## number (`Actor.caster_number`, its actor id), which is also the event's `caster`, unless the
-## event names a body that belongs to the actor (its decoy). A body that belongs to an actor (a
-## decoy, `Actor.belongs_to`) takes its owner's card's move when the event names it: a payload its
+## event names a body that belongs to the actor (its totem). A body that belongs to an actor (a
+## totem, `Actor.belongs_to`) takes its owner's card's move when the event names it: a payload its
 ## body fired is cast by that body (owner, 2026-11-06), so its dash or teleport moves it.
 ##
 ## A dash is the actor's own legs: it walks instead of the intent while it runs, and statuses
@@ -332,14 +332,14 @@ func move_direction() -> Vector2:
 	return _moved.normalized()
 
 
-## End every move now and answer each where the actor is (an overlay opened, a decoy ended).
+## End every move now and answer each where the actor is (an overlay opened, a totem ended).
 func stop() -> void:
 	for at in _count:
 		_lefts[at] = 0.0
 	_answer()
 
 
-## End every move now, quietly, with no answer (a decoy cleared with its room): a body placed again
+## End every move now, quietly, with no answer (a totem cleared with its room): a body placed again
 ## starts with none.
 func drop() -> void:
 	var flew: bool = is_airborne()
@@ -405,7 +405,7 @@ func _owns(player: int, tag: int) -> bool:
 	return player == number and card == actor.belongs_to
 
 
-## The actor the body of the actor `id` belongs to (its owner: a decoy's wizard), or Actors.NONE.
+## The actor the body of the actor `id` belongs to (its owner: a totem's wizard), or Actors.NONE.
 func _owner_of(id: int) -> int:
 	var body: Actor = actor.actors.node_of(id) as Actor if actor.actors != null else null
 	return body.belongs_to if body != null else ActorsScript.NONE

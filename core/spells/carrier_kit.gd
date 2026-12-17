@@ -81,7 +81,7 @@ func caster_seq() -> int:
 
 
 ## The actor whose body casts the launch being fired by `actor`: `actor` itself for its own cast,
-## the body that fired a payload (a decoy, the wizard dashing), or -1 for a shot or a point: what a
+## the body that fired a payload (a totem, the wizard dashing), or -1 for a shot or a point: what a
 ## move moves, an orbit circles, a held carrier follows and a payload's left-over cards land on.
 func caster_body(actor: int) -> int:
 	return SpellRuntime.body_of(_rt._caster, actor)
@@ -212,7 +212,7 @@ func staff_spread(tag: int, spell: CompiledSpell) -> float:
 	return _rt._staff_spread(tag, spell)
 
 
-## Where a carrier its caster places (a rune, a decoy) appears: a step ahead of
+## Where a carrier its caster places (a rune, a totem) appears: a step ahead of
 ## `origin` along `heading`, never in a wall.
 func placed_at(spell: CompiledSpell, origin: Vector2, heading: Vector2) -> Vector2:
 	return _rt._placed_at(spell, origin, heading)
@@ -369,7 +369,7 @@ func guard_shots(slots: PackedInt32Array, actor: int, tag: int, deflects: bool, 
 
 ## Turns the shots of other teams than `actor`'s within `reach` of `at` (MOVE_GUARD_REACH at
 ## least) outward from it, once, for the carrier with `tag` (`guard` with a deflect, as the carrier
-## `carrier`, its `id()`): a deflect on the caster as it is cast, a teleport's landing, a decoy as it
+## `carrier`, its `id()`): a deflect on the caster as it is cast, a teleport's landing, a totem as it
 ## appears, a payload's deflect landing on the body that fired it.
 func turn_shots_round(actor: int, tag: int, at: Vector2, reach: float, carrier: StringName) -> void:
 	if _rt.projectiles == null or not at.is_finite():
@@ -508,7 +508,7 @@ func request_entity(actor: int, kind: StringName, at: Vector2, seconds: float, t
 
 
 ## True when what `spell`'s carrier leaves behind with no body of its own (a rune, a pool, a wall, a
-## field, a portal, a black hole: `CarrierTraits.STAYS`, not a decoy's body) leaves a lure on it (Taunt,
+## field, a portal, a black hole: `CarrierTraits.STAYS`, not a totem's body) leaves a lure on it (Taunt,
 ## `ModifierBase.Behaviour.TAUNT`). With a totem on it, the totem taunts instead.
 func lures(spell: CompiledSpell) -> bool:
 	return spell.behaviour(ModifierBase.Behaviour.TAUNT) > 0.0 and spell.behaviour(ModifierBase.Behaviour.TOTEM) <= 0.0 and spell.has_trait(CarrierTraits.STAYS) and not spell.has_trait(CarrierTraits.MINION)
@@ -527,6 +527,6 @@ func lure_at(spell: CompiledSpell, tag: int, at: Vector2, seconds: float, slot: 
 	_rt.entity_seq = 0
 
 
-## The actor id of the body made for the last `request_entity` (a decoy), or -1 for none.
+## The actor id of the body made for the last `request_entity` (a totem), or -1 for none.
 func entity_body() -> int:
 	return _entity_body

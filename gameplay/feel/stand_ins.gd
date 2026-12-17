@@ -1,6 +1,6 @@
 extends Node2D
 ## The stand-ins of melee carriers no staff holds (the owner, 2026-11-30: "emit from a fake
-## decoy, so we still get an animation for them, when it is not cast directly by the player"),
+## totem, so we still get an animation for them, when it is not cast directly by the player"),
 ## drawn by Feel. A swing or a slam cast by a point or a shot (a Penta copy on its ring, a payload:
 ## `on hit · bolt · penta · slam`) has no body to play its staff animation, so it winds up on its
 ## own and a copy of its caster's body stands where it is held and plays it: the staff leaning back
@@ -9,12 +9,12 @@ extends Node2D
 ##
 ## Feel calls `step` every frame with what the spell runtime's view says is live now
 ## (`SpellsView.stand_ins`, a `StandInView`): a new one takes a free stand-in and copies its caster's body (a `CopyLook`, the
-## decoy's own copy: part fallen apart in the caster's colour, so it never reads as a second
+## totem's own copy: part fallen apart in the caster's colour, so it never reads as a second
 ## wizard), a live one is placed by its animation's numbers as the wizard's own look places a staff
 ## (`ActorLook.shift_of`, `stretch_of`, `StaffLook.tip_of`, `StaffForms`), and one whose swing or
 ## slam is over stays as it was and goes. It comes and goes pixel by pixel (`CopyLook.dissolve`),
 ## never in one jump (docs/STYLE.md, "Smooth"). One a body holds that is not its caster's own (a
-## decoy's: `StandInView.holder`) stands in for that body: the body's own copy falls apart as the
+## totem's: `StandInView.holder`) stands in for that body: the body's own copy falls apart as the
 ## stand-in comes and comes back as it goes, so one copy of it is seen, playing the animation.
 ##
 ## An echo (`StandInView.echo`: a strike its cards made beside the one a staff plays, a Triple's
@@ -39,11 +39,11 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const GhostsScript := preload("res://gameplay/feel/stand_in_ghosts.gd")
 ## Stand-ins made at once.
 const STAND_INS_START: int = 8
-## Seconds a stand-in takes to come (from gone to a decoy's look) and to go (back to gone): three
+## Seconds a stand-in takes to come (from gone to a totem's look) and to go (back to gone): three
 ## frames or more at 30 a second too.
 const COME_SECONDS: float = 0.1
 const GO_SECONDS: float = 0.2
-## How much brighter than a decoy's its glow is at its animation's full glow.
+## How much brighter than a totem's its glow is at its animation's full glow.
 const POSE_GLOW: float = 1.0
 ## How opaque an echo is once it has come (its form with it).
 const ECHO_ALPHA: float = 0.55
@@ -79,14 +79,14 @@ var _reaches: PackedFloat32Array = PackedFloat32Array()
 var _rests: PackedVector2Array = PackedVector2Array()
 var _formed: PackedFloat32Array = PackedFloat32Array()
 var _ramps: PackedInt32Array = PackedInt32Array()
-## The look of the body each stand-in stands in for (a decoy's copy; null for none), which gives way
+## The look of the body each stand-in stands in for (a totem's copy; null for none), which gives way
 ## to it while it shows.
 var _held_looks: Array[CopyLook] = []
 ## How far each stand-in has come this frame (0 gone, 1 here), as `_show` last worked it out, and
 ## how far apart the body it stands in for was last set (NaN: not yet; set only when it changes).
 var _heres: PackedFloat32Array = PackedFloat32Array()
 var _held_aparts: PackedFloat32Array = PackedFloat32Array()
-## Each copy's colour (its caster's, as a decoy's), how bright its glow is and how far fallen apart
+## Each copy's colour (its caster's, as a totem's), how bright its glow is and how far fallen apart
 ## it is.
 var _tints: PackedColorArray = PackedColorArray()
 var _glows: PackedFloat32Array = PackedFloat32Array()
@@ -138,7 +138,7 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 	_draw_ghosts()
 
 
-## Hands the ghosts every stand-in drawn now: its copy (and its hat, a decoy's look's), then its form.
+## Hands the ghosts every stand-in drawn now: its copy (and its hat, a totem's look's), then its form.
 func _draw_ghosts() -> void:
 	_ghosts.begin()
 	for at in _ids.size():
@@ -164,8 +164,8 @@ func _draw_ghosts() -> void:
 	_ghosts.finish()
 
 
-## The bodies stand-ins stand in for (a decoy's look) give way to them: each falls apart as far as
-## the most come of its stand-ins has come, back to a decoy's look as the last goes. A stand-in gone
+## The bodies stand-ins stand in for (a totem's look) give way to them: each falls apart as far as
+## the most come of its stand-ins has come, back to a totem's look as the last goes. A stand-in gone
 ## lets its body go.
 func _give_way() -> void:
 	for at in _held_looks.size():
@@ -308,7 +308,7 @@ func _take(id: int, actor: int, holder: int, actor_table: ActorsScript, echo: bo
 	var copy: CopyLook = _copies[at]
 	copy.copy_look(body)
 	# An echo is its own art and colours, whole, with no glow (its faded pixels would draw as light);
-	# a stand-in a decoy's look in its caster's colour (`CopyLook`), falling apart as it comes.
+	# a stand-in a totem's look in its caster's colour (`CopyLook`), falling apart as it comes.
 	_tints[at] = ProjectilesScript.ramp_color(ramp).lerp(Color.WHITE, 0.4)
 	_glows[at] = 0.0 if echo else CopyLook.GLOW
 	_aparts[at] = 0.0 if echo else 1.0
@@ -426,7 +426,7 @@ func _whip_of(at: int) -> StaffWhip:
 
 
 ## (A live stand-in's whip eases in `_show_form`, a going one's here: never both in a frame.)
-## How far stand-in `at` has come or gone: from gone to a decoy's look over COME_SECONDS, and back
+## How far stand-in `at` has come or gone: from gone to a totem's look over COME_SECONDS, and back
 ## over GO_SECONDS once its carrier is over, its form shrinking back into the staff as it goes.
 func _show(at: int) -> void:
 	var here: float = clampf(_stood[at] / COME_SECONDS, 0.0, 1.0)

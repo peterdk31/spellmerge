@@ -165,7 +165,7 @@ void vertex() {
 void fragment() {
 	if (ghost_b.w != 0.0) {
 		// A copy: white-bodied, faded by its colour's alpha; its own colours (an echo's) or its
-		// warm pixels white (a decoy's look).
+		// warm pixels white (a totem's look).
 		vec4 body = vec4(1.0, 1.0, 1.0, ghost_a.a);
 		vec4 pixel = shot_sprite_pixel(texture(TEXTURE, UV), floor(UV / TEXTURE_PIXEL_SIZE), body, ghost_b.z < 0.5, vec3(1.0), ghost_b.x, ghost_a.rgb);
 		if (pixel.a < 0.5 && ghost_b.y > 0.0) {

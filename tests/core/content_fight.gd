@@ -1,7 +1,7 @@
 extends RefCounted
 ## One piece of content in a short scripted fight (online-ready N12, docs/milestones/online-ready.md):
 ## the enemy tests' world (tests/gameplay/ai/ai_fixture.gd: its own bus, actor table, projectile
-## manager, Spells, Combat and team board) with Entities (decoys, souls) and a frames service of
+## manager, Spells, Combat and team board) with Entities (totems, lures, souls) and a frames service of
 ## its own, stepped by hand in the Tick's order (core/sim/tick.gd, STEPS): the seats' frames, the
 ## projectiles, Spells, Combat, Entities (and the team board the brains share), then every body by
 ## actor id.
@@ -138,7 +138,7 @@ static func staff_for(card: SpellComponent) -> Array[StringName]:
 ## over them and fall in.
 func _init(root: Node, fight_kind: StringName, resource: Resource, wizards: int = 2, holes: Array[Rect2] = []) -> void:
 	# Everything under a world of its own, named as in every fight, so a snapshot's parents (by path
-	# under the world: Entities, for the decoys) are found again in a fresh one.
+	# under the world: Entities, for the totems) are found again in a fresh one.
 	world = Node2D.new()
 	world.name = "ContentFight"
 	root.add_child(world)
@@ -285,7 +285,7 @@ func _tick() -> void:
 	fight.spells.call("step", DT)
 	fight.combat.step(DT)
 	entities.step(DT)
-	# Every body by actor id but the decoys, which Entities steps (the fixture's bodies are kept off
+	# Every body by actor id but the totems, lures and souls, which Entities steps (the fixture's bodies are kept off
 	# the game's Tick, so `ticking` says nothing here): the ids open as the bodies' turn starts, each
 	# looked up as its turn comes, as the Tick does (one may end before its turn).
 	var n: int = fight.actors.open_ids(_ids)

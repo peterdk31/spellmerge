@@ -320,7 +320,7 @@ const SKYFALL_SECONDS: float = 0.6
 ## Totem (`core/spells/totem.gd`; the owner, 2026-12-17). How long a totem stands and casts ("4 s"),
 ## how many of the other teams' hits break it, whatever their damage ("3 hits"), the least time
 ## between two of its casts (its staff's pace, its carrier's wind-up and wind-down, is never
-## quicker), how far ahead of its caster it is planted (a decoy's step: twice a decoy's size), and
+## quicker), how far ahead of its caster it is planted (a totem's step: twice a totem's size), and
 ## how far apart the totems of one cast stand in their fan (degrees between two, each shot a card
 ## adds being one more totem).
 const TOTEM_SECONDS: float = 4.0

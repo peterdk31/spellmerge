@@ -156,7 +156,7 @@ func _lc_leave(tag: int, every: bool) -> void:
 
 
 ## The entity with `key` (`entity_key`) of `tag` ended: its entries leave, and no other entity's
-## of that tag (each decoy is its own body).
+## of that tag (each totem is its own body).
 func _lc_leave_key(tag: int, key: int) -> void:
 	var i: int = rt._lc_count - 1
 	while i >= 0:
@@ -249,7 +249,7 @@ func _lc_near(i: int, trigger: CompiledSpell.Trigger) -> void:
 
 
 ## Fires the payload of live carrier `i` from `from`, along its row's own way when its carrier
-## gives one (`Carrier.tip_way`), else `aim` when given (`on near`: toward the foe), else its way where it is: a shot's own (`_heading`); on an actor's body (a dash, a decoy) the way that actor aims now; else outward from
+## gives one (`Carrier.tip_way`), else `aim` when given (`on near`: toward the foe), else its way where it is: a shot's own (`_heading`); on an actor's body (a dash, a totem) the way that actor aims now; else outward from
 ## its caster's body through it; else its `_lc_way`. Its shot casts the payload while it flies, an
 ## actor's body while it is there (owner, 2026-11-06), else the point does.
 func _lc_fire(i: int, payload: CompiledGroup, from: Vector2, wound: bool = false, source: Node = null, aim: Vector2 = Vector2.ZERO) -> void:
@@ -268,7 +268,7 @@ func _lc_fire(i: int, payload: CompiledGroup, from: Vector2, wound: bool = false
 	if slot >= 0:
 		way = _job_launches._heading(spell, slot, at, actor)
 	elif _lc_kind[i] == Runtime.LC_ACTOR:
-		# An actor's body (a wizard's dash, a decoy): the way that actor aims now.
+		# An actor's body (a wizard's dash, a totem): the way that actor aims now.
 		var body: int = _lc_ref[i]
 		caster = Runtime.body_caster(body)
 		# A body that went down has its aim cleared (INF, `clear_aim`): its way stays as it was.

@@ -6,7 +6,7 @@ extends RefCounted
 ## owner (`caster_move_requested`, the way and the distance) and answers where it stopped
 ## (`caster_move_finished`, `finished`); a shot is moved by the projectile manager and its end comes
 ## when the move is over (`track`, `step`). The body is the caster's: the wizard's for its own cast,
-## or the body that fired a payload (a decoy's; `CarrierKit.caster_body`), whose actor is not the
+## or the body that fired a payload (a totem's; `CarrierKit.caster_body`), whose actor is not the
 ## card's (`asked`). Where a move ends is its carrier's end point (`end`): the carrier's own part
 ## there (`Carrier.on_move_end`: a teleport's landing strike), its blast and its `on expire` payload,
 ## cast by what moved. A move's shield guards what it moves (`shield`).
@@ -32,7 +32,7 @@ var _goals_out: PackedInt32Array = PackedInt32Array()
 ## tag -> the pulls of the wizard under way whose hit spent their shot, so the arrival is the
 ## carrier's end point; a shot that flies on ends by itself (rules R4a).
 var pull_ends: Dictionary = {}
-## Vector2i(body, tag) -> the moves under way of a body that is not the card's caster's (a decoy's
+## Vector2i(body, tag) -> the moves under way of a body that is not the card's caster's (a totem's
 ## dash), so its answer (`finished`) is the card's end point too.
 var _others: Dictionary = {}
 ## Moves of shots whose end point is still to come (a dash whose caster is a shot): the shot, its
@@ -274,7 +274,7 @@ func shield(spell: CompiledSpell, tag: int, body: int, shot: int, seconds: float
 
 ## `shield` on a body: a barrier on the actor `actor` with the card's charges, for as long as the
 ## carrier lasts (a move's own time at least). It comes with every move of the wizard (`shield`)
-## and a decoy's body (`CarrierDecoy`). Combat gives it a minimum time; its block is the card `tag`'s.
+## and the body a payload moves (a totem's, as it dashes). Combat gives it a minimum time; its block is the card `tag`'s.
 func shield_caster(spell: CompiledSpell, tag: int, actor: int, move_seconds: float) -> void:
 	var charges: int = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
 	if charges > 0 and kit.events != null:

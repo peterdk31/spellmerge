@@ -932,7 +932,7 @@ func chill_stacks(actor: Variant) -> int:
 
 # --- Barriers, pulls, notes --------------------------------------------------
 
-## A barrier on `actor` (an id or its node) from its own shield (a move's, a decoy's): `charges`
+## A barrier on `actor` (an id or its node) from its own shield (a move's, a totem's): `charges`
 ## more blocked hits for `seconds` (at least SHIELD_MIN_TIME). Charges add up; the longer time is
 ## kept. It is the card `tag`'s now (its blocks set off that card's `on block`), and it blocks
 ## every hit. A down actor gets none.
@@ -1448,7 +1448,7 @@ func take_fall(target: Variant) -> void:
 ## The body `target` does not come back from its fall: it dies of it, killed by `by` (its
 ## `fall_blame`), told as any death (`enemy_died` for a foe of the wizards, so a room can be cleared
 ## by sweeping strays into a crack), with no hit; protection and `invincible` do not keep it. A body
-## something else ends at 0 health (`downable`: a decoy, a prop's death triggers) is emptied
+## something else ends at 0 health (`downable`: a totem, a prop's death triggers) is emptied
 ## (`Health.empty`) and ended that way. A kit Actor with no row (no hurt shape, or one switched off) is
 ## registered for its death, so a foe's is still told. Returns true if it died or was ended; false for
 ## a body that is no kit Actor or is dying already.
@@ -1580,7 +1580,7 @@ func apply_hit_row(table: HitTable, row: int) -> void:
 
 ## A spell's `count` hits landed (a merged hit's; 1 for any other). Every shot is a spell's,
 ## described by `Spells.hit_profile(tag)` (damage, knockback, status); a shot with no profile, or on
-## a body Combat does not know (a decoy), does nothing.
+## a body Combat does not know (a totem), does nothing.
 func _apply_hit(caster: int, target: Node, position: Vector2, tag: int, shot: int, count: int) -> void:
 	if target == null or not is_instance_valid(target):
 		return
@@ -2547,7 +2547,7 @@ func rebuild_derived() -> void:
 
 
 ## The row's body as a projectile target, unless it is down: on its layer (`_target_layer_of`), owned
-## by the actor it casts as (or the actor it belongs to: `Actor.belongs_to`, a decoy's caster), so
+## by the actor it casts as (or the actor it belongs to: `Actor.belongs_to`, a totem's caster), so
 ## those shots skip it.
 func _add_target(row: int) -> void:
 	if projectiles == null or _is_down(row) or _air[row] != 0 or _live_at[row] >= _in_play:

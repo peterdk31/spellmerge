@@ -153,9 +153,9 @@ func _held(launch: Runtime.PendingLaunch) -> bool:
 
 ## True when the waiting `launch` ends unfired because the body that casts it is in play no more:
 ## what waited for its landing (`_body_gone`), and what a body fired as a payload's caster (a
-## decoy's payload, its echo, a later firing; `_body_left`; the owner, 2026-12-04), as it would have
+## totem's payload, its echo, a later firing; `_body_left`; the owner, 2026-12-04), as it would have
 ## been that body's to cast. Cast as a point instead, a move in it would move the wizard (rules R4c):
-## a decoy's echoed Leap leapt its wizard once the decoy was gone. An actor's own cast (CASTER_BODY)
+## a totem's echoed Leap leapt its wizard once the totem was gone. An actor's own cast (CASTER_BODY)
 ## not waiting for a landing goes with its staff (`_delay`), and a fall whose hole is open (Skyfall)
 ## is in the world already and falls on.
 func _ends_with_body(launch: Runtime.PendingLaunch) -> bool:
@@ -166,7 +166,7 @@ func _ends_with_body(launch: Runtime.PendingLaunch) -> bool:
 	return launch.caster <= Runtime.CASTER_BODIES and _body_left(Runtime.body_of(launch.caster, launch.actor))
 
 
-## True when the body `body` left play or is down or dying: its id closed (a decoy that ended), or
+## True when the body `body` left play or is down or dying: its id closed (a totem that ended), or
 ## its row says so. A row with no body written (a rig's seated wizard that no Actor drives) is no
 ## body gone.
 func _body_left(body: int) -> bool:

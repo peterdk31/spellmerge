@@ -80,13 +80,12 @@ func before_each() -> void:
 	var dash: CarrierCard = _carrier_card(&"dash", 400.0, 0.2)
 	dash.carrier = &"dash"
 	dash.ray_length = 80.0
-	var decoy: CarrierCard = _carrier_card(&"decoy", 0.0, 4.0)
-	decoy.carrier = &"decoy"
 	_modifier(&"chain", ModifierBase.Behaviour.CHAIN, 1.0)
 	_modifier(&"echo", ModifierBase.Behaviour.ECHO, 1.0)
 	_modifier(&"siphon", ModifierBase.Behaviour.SIPHON, 2.0)
 	_modifier(&"blast", ModifierBase.Behaviour.BLAST, 24.0)
 	_modifier(&"hold", ModifierBase.Behaviour.HOLD, 1.0)
+	_modifier(&"totem", ModifierBase.Behaviour.TOTEM, 1.0)
 	_modifier(&"zap", ModifierBase.Behaviour.ZAP, 2.0).behaviour_reach = 60.0
 	_modifier(&"nova", ModifierBase.Behaviour.NOVA, 8.0).cue = &"nova"
 	# Orbit (docs/milestones/carrier-modifiers.md Part 5): what it carries circles its caster 30 px out.
@@ -394,9 +393,9 @@ func test_an_enemys_hit_names_its_actor_id() -> void:
 
 func test_carrier_shown_names_the_actor_id() -> void:
 	var imp: int = ActorSeats.enemy(_table)
-	_build(imp, [&"decoy"])
+	_build(imp, [&"dash"])
 	_cast(imp)
-	check_equal(_shown, [imp] as Array[int], "a decoy's showing names its caster")
+	check(not _shown.is_empty() and _shown.count(imp) == _shown.size(), "a dash's showing names its caster: %s" % [_shown])
 
 
 func test_a_novas_cue_names_the_actor_id() -> void:
@@ -410,9 +409,9 @@ func test_a_novas_cue_names_the_actor_id() -> void:
 
 func test_entity_spawn_names_the_actor_id() -> void:
 	var imp: int = ActorSeats.enemy(_table)
-	_build(imp, [&"decoy"])
+	_build(imp, [&"totem", &"bolt"])
 	_cast(imp)
-	check_equal(_spawns, [imp] as Array[int], "a decoy is asked for by its caster")
+	check_equal(_spawns, [imp] as Array[int], "a totem is asked for by its caster")
 
 
 func test_a_dash_is_asked_for_by_the_actor_and_ends_with_its_blast() -> void:

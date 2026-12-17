@@ -14,7 +14,7 @@ extends RefCounted
 ## The staff on every hand, by id under `wizard`.
 const DEV_STAFF: StringName = &"dev"
 ## The premade builds (content/items/staffs/) on the third and fourth hands when no cards are given:
-## the most shots, and a decoy turret.
+## the most shots, and a totem turret.
 const SHOWCASE_ITEMS: Array[StringName] = [&"frostfire_cascade", &"patient_sentry"]
 
 

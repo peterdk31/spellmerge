@@ -221,7 +221,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	if holder >= 0:
 		if mine and kit.aim_pivot(holder).is_finite():
 			_sw_origin[at] = kit.aim_pivot(holder)
-		# Only the actor's own body has a staff to swing (a decoy's has none).
+		# Only the actor's own body has a staff to swing (a totem's has none).
 		if mine and holder == actor:
 			# Every swing of its body's cast sweeps at its animation's pace (`StaffPoses.leave_rates`).
 			var rates: Vector2 = poses.leave_rates(actor, spell, _sw_life[at], true)

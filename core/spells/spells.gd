@@ -33,7 +33,7 @@ extends Node
 ## it), as long as it starts touching it (`_launch`; owner, 2026-11-05): one that starts outside it,
 ## a Penta copy on its ring, hits it as it hits anything. A rune is the exception: it arms
 ## (`SpellLimits.RUNE_ARM`) and then hits whatever is on it, its source too. A payload is cast by the
-## shot that fired it while that shot flies, by the body that fired it (a decoy's, a dashing wizard's
+## shot that fired it while that shot flies, by the body that fired it (a totem's, a dashing wizard's
 ## timer, `on hurt` or end, a barrier's block: `body_caster`; owner, 2026-11-06), else by the point
 ## (`_caster`): dash, teleport, pull, swap and recoil move that shot or body, orbit and
 ## return circle it, a beam, swing or slam is held by it. A payload's Pulse is round it too
@@ -84,11 +84,10 @@ extends Node
 ## with its aim reversed (a move back the other way: the two add up to none, rules R4 F1); an echo
 ## hits at half damage.
 ##
-## Entities and walls (B2c): `decoy` asks `ai` for an entity
-## (`entity_spawn_requested`) a step ahead along the aim, as a rune is placed (`_placed_at`),
-## counts it as a live shot of its tag until `entity_ended`, gives a decoy's body its shield as a
-## barrier and turns the shots round it with its deflect as it appears (`CarrierDecoy`), and fires an
-## entity's `on expire` payload and `blast` at its end point. `hold` keeps an entity until its staff is cast again (`entity_end_requested`). `wall`
+## Entities and walls (B2c): a totem (`Totem`, core/spells/totem.gd) asks `ai` for an entity
+## (`entity_spawn_requested`) a step ahead along the aim and counts it as a live shot of its tag until
+## `entity_ended` (`CarrierEntity`); `hold` keeps it until its staff is cast again
+## (`entity_end_requested`). `wall`
 ## is one solid still shot across the aim, a short-lived wall (`CarrierWall.launch`).
 ##
 ## Moves, areas and refunds (B2d): a `dash` or `teleport` asks the caster's body to move along
@@ -336,7 +335,7 @@ var _rec_prev: PackedInt64Array = PackedInt64Array()
 ## The live carriers with a trigger of `TriggerBase.LIVE` (timer, on hurt, on recast, on near), `_lc_count` of them (rules R4d): every
 ## carrier that lasts joins as it starts (`_lc_join`), whatever it is, and `_lc_where` says where
 ## it is now: the shot in a slot (`LC_SLOT`; also the shot a dash moves), a row of its carrier
-## (`LC_ROW`: a beam's or a swing's tip, `Carrier.tip_of`), an actor's body (a wizard's dash, a decoy) or a point (a portal's exit).
+## (`LC_ROW`: a beam's or a swing's tip, `Carrier.tip_of`), an actor's body (a wizard's dash, a totem) or a point (a portal's exit).
 ## One `_lc_tied` to its row ends with
 ## it (a shot, a beam, a swing); the others
 ## live `_lc_left` seconds (a dash, an entity) or until they leave (`_lc_leave`: an
@@ -430,7 +429,7 @@ var _one_slot: PackedInt32Array = PackedInt32Array([-1])
 
 ## Who casts the launch being fired, one value (`_caster`): the actor's own body for its own cast
 ## (CASTER_BODY, a staff's cast, by any actor: a player's wizard or an enemy); the body of an actor
-## that fired a payload (`body_caster(id)`, CASTER_BODIES and below: a decoy's, or the wizard's for a
+## that fired a payload (`body_caster(id)`, CASTER_BODIES and below: a totem's, or the wizard's for a
 ## dash's timer or end, a barrier's block; owner, 2026-11-06); the point it starts from
 ## (CASTER_POINT: a payload whose shot is gone, or one a beam fired); or the
 ## slot of the shot that fired the payload, while it is the shot with `_caster_seq`. One rule for
@@ -456,7 +455,7 @@ var _fl_seq: PackedInt64Array = PackedInt64Array()
 var _fl_body: PackedInt32Array = PackedInt32Array()
 var _fl_count: int = 0
 ## The tags of the `on hurt` carriers whose payload is being fired now (`_on_hurt`): a hurt that
-## payload deals at once to the same body (its strike round a decoy) does not fire it again inside
+## payload deals at once to the same body (its strike round a totem) does not fire it again inside
 ## itself. Empty between calls.
 var _hurt_firing: PackedInt64Array = PackedInt64Array()
 ## The turning ring the copy being cast now stands on (`_penta`): its centre, its radius (0 when
@@ -493,7 +492,7 @@ var _walk_turn: PackedFloat32Array = PackedFloat32Array()
 ## that entity's `entity_ended`, so the entity that ended leaves, not another of its tag.
 ## `_entity_keys` counts them out.
 var entity_key: int = 0
-## The actor id of the body Entities made for that request (a decoy is an actor), set by Entities
+## The actor id of the body Entities made for that request (a totem is an actor), set by Entities
 ## while `entity_spawn_requested` is sent; -1 for none.
 var entity_body: int = -1
 ## While `entity_spawn_requested` is sent for a lure (Taunt, `CarrierKit.lure_at`), the shot it stands
@@ -1934,7 +1933,7 @@ func cast_ready(actor: int, staff: int, within: float, mana: float) -> bool:
 
 ## How far the next cast of this caster's staff reaches along its aim, for an enemy's telegraph:
 ## its first carrier's flight (speed x life), a beam's or swing's length;
-## 0 for one that is not aimed (a nova, an orbit, a still shot, a decoy...) or no build.
+## 0 for one that is not aimed (a nova, an orbit, a still shot, a totem...) or no build.
 func next_cast_reach(actor: int, staff: int, mana: float = INF) -> float:
 	return _job_casts.next_cast_reach(actor, staff, mana)
 
@@ -2030,7 +2029,7 @@ func _budget(actor: int) -> int:
 ## The party left the room for the next of the run (`room_left`, run generation RG4): what every
 ## caster's spells left in it ends quietly with it, as the room goes (no blast, no payload, no end
 ## point): its casts winding up, its waiting launches, its held carriers, every carrier's own rows
-## (beams, portals, rings, swings, slams and decoys) and its moves. The shots in the air are the projectile
+## (beams, portals, rings, swings, slams and totems) and its moves. The shots in the air are the projectile
 ## manager's to end (each `shot_ended`). Every caster keeps its builds, delays and mana: the party
 ## goes on as it is.
 func leave_room() -> void:
@@ -2055,7 +2054,7 @@ func _component(id: StringName) -> SpellComponent:
 # The carriers and the staff animations, for their looks (`gameplay/feel`, the actor's look), `ai`,
 # the actor's mover and the tests: each is read from the object that keeps it.
 
-## True when the entity asked for with `tag` (a totem, a decoy) taunts: its spell has the Taunt card,
+## True when the entity asked for with `tag` (a totem, a totem) taunts: its spell has the Taunt card,
 ## which the compiler kept only where it works (Entities, as it places the body).
 func entity_taunts(tag: int) -> bool:
 	var spell: CompiledSpell = _profiles.get(tag)

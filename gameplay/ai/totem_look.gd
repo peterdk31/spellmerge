@@ -3,7 +3,7 @@ extends CopyLook
 ## A totem's look (`Entities`, `Totem`; the owner, 2026-12-17: "A carved post with your staff"): a
 ## short post of carved wood, lit from the top-left in the palette's three Wood shades with an
 ## outline (docs/STYLE.md), its carved rune grooves glowing in its caster's colour, and on top of it a
-## copy of its caster's staff in its own art (the decoy's copy, `CopyLook`, whole, with no hat),
+## copy of its caster's staff in its own art (the totem's copy, `CopyLook`, whole, with no hat),
 ## turning to the way the totem aims. Drawn at 2x detail: an art pixel is half a world unit (docs/STYLE.md, "The picture and
 ## the art's detail").
 ##
@@ -83,7 +83,7 @@ func _copy_look(body: Node2D) -> void:
 	queue_redraw()
 
 
-## How far its staff copy has fallen apart, as a decoy's look counts it (CopyLook.DISSOLVE as it
+## How far its staff copy has fallen apart, as a totem's look counts it (CopyLook.DISSOLVE as it
 ## stands, 1 gone: a stand-in's `_give_way`, its own rise and crumble): whole as it stands.
 func dissolve(amount: float) -> void:
 	super(clampf((amount - CopyLook.DISSOLVE) / (1.0 - CopyLook.DISSOLVE), 0.0, 1.0))

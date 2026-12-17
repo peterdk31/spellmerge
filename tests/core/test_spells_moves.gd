@@ -241,7 +241,7 @@ func test_swap_trades_places_with_the_target() -> void:
 
 
 ## Regression: an actor's mover puts the target where it is asked at once, and the swap read the
-## target's place after that, so the caster was asked to move nowhere (a decoy only landed on it).
+## target's place after that, so the caster was asked to move nowhere (a totem only landed on it).
 func test_a_swap_reads_the_targets_place_before_it_moves() -> void:
 	_mgr.set_anchor(0, Vector2(-10, 4))
 	_build(0, [&"swap"])

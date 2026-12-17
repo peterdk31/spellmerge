@@ -1,9 +1,9 @@
 extends "res://tests/support/suite.gd"
-## The entity kit (staffs B5, gameplay/ai/entities.gd and its use in ai.gd): decoys (actors that
-## aim themselves) that enemies chase when nearest and shoot down, the per-player cap, ending by tag, quiet clears, swap moves, and four players at once. Each test
+## The entity kit (staffs B5, gameplay/ai/entities.gd and its use in ai.gd): totems (actors that
+## aim themselves) that enemies chase only when no other foe is found and shoot down, the per-player cap, ending by tag, quiet clears, swap moves, and four players at once. Each test
 ## builds its own small world (ai_fixture.gd, with as many wizards as it needs) and an Entities on
-## it, in the tree so the decoys are projectile targets at their real positions; `after_each` frees
-## both. Time moves by fixed binary-fraction steps. Enemies' own decoys are
+## it, in the tree so the totems are projectile targets at their real positions; `after_each` frees
+## both. Time moves by fixed binary-fraction steps. Enemies' own totems are
 ## test_ai_entities.gd's.
 
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
@@ -38,13 +38,13 @@ func _setup(player_count: int = 1) -> void:
 	entities.spells = world.spells
 	entities.actors = world.actors
 	entities.combat = world.combat
-	# In the tree, so the decoys are projectile targets at their real positions.
+	# In the tree, so the totems are projectile targets at their real positions.
 	root.add_child(entities)
 	world.bus.entity_ended.connect(func(player: int, kind: StringName, at: Vector2, tag: int) -> void:
 		ended.append([player, kind, at, tag]))
 
 
-## An imp of the fixture (an actor) whose AI asks these Entities for decoys.
+## An imp of the fixture (an actor) whose AI asks these Entities for totems.
 func _imp(at: Vector2) -> Actor:
 	world.entities = entities
 	return world.imp(at)
@@ -68,239 +68,233 @@ func _run(count: int) -> void:
 		entities.step(STEP)
 
 
-## The first wizard's decoy at the origin, its wizard far off; null (a failure) if none was made.
-func _decoy() -> Actor:
+## The first wizard's totem at the origin, its wizard far off; null (a failure) if none was made.
+func _totem() -> Actor:
 	_setup(1)
 	world.players[0].set_local_place(Vector2(-400.0, 0.0))
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
-	var decoy: Actor = entities.body_of_kind(&"totem", 0)
-	check(decoy != null, "a decoy is made")
-	return decoy
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO)
+	var totem: Actor = entities.body_of_kind(&"totem", 0)
+	check(totem != null, "a totem is made")
+	return totem
 
 
-# --- Decoys as targets -----------------------------------------------------------------------
+# --- Totems as targets -----------------------------------------------------------------------
 
-## No lure (owner, 2026-11-02): a decoy is an actor of its owner's team, chased when it is the
-## nearest, as any.
-func test_an_imp_nearer_the_decoy_chases_the_decoy() -> void:
+## No lure (owner, 2026-12-17: "Enemies target it, but prioritizes the players first"): an imp
+## nearer a totem still chases the wizard, and the totem only when no other foe is found.
+func test_an_imp_nearer_a_totem_still_chases_the_wizard() -> void:
 	_setup(1)
 	world.players[0].set_local_place(Vector2(60.0, 0.0))
-	_spawn(0, EntitiesScript.DECOY, Vector2(-30.0, 0.0))
+	_spawn(0, EntitiesScript.TOTEM, Vector2(-30.0, 0.0))
 	var imp: Actor = _imp(Vector2.ZERO)
 	_run(1)
-	check(AiFixture.ai(imp).target == entities.body_of_kind(&"totem", 0), "an imp nearer the decoy chases the decoy")
-	check(imp.aim.x < 0.0, "it turns on the decoy")
+	check(AiFixture.ai(imp).target == world.players[0], "an imp nearer the totem chases the wizard")
+	check(imp.aim.x > 0.0, "it turns on the wizard")
 
 
-func test_a_nearer_wizard_is_chased_before_a_decoy_farther_off() -> void:
+func test_an_imp_with_no_other_foe_chases_a_totem() -> void:
+	_setup(1)
+	_spawn(0, EntitiesScript.TOTEM, Vector2(-30.0, 0.0))
+	world.players[0].leave_play()
+	var imp: Actor = _imp(Vector2.ZERO)
+	_run(1)
+	check(AiFixture.ai(imp).target == entities.body_of_kind(&"totem", 0), "with no wizard to chase it chases the totem")
+	check(imp.aim.x < 0.0, "it turns on the totem")
+
+
+func test_a_nearer_wizard_is_chased_before_a_totem_farther_off() -> void:
 	_setup(1)
 	world.players[0].set_local_place(Vector2(60.0, 0.0))
-	_spawn(0, EntitiesScript.DECOY, Vector2(-150.0, 0.0))
+	_spawn(0, EntitiesScript.TOTEM, Vector2(-150.0, 0.0))
 	var imp: Actor = _imp(Vector2(10.0, 0.0))
 	_run(1)
-	check(AiFixture.ai(imp).target == world.players[0], "a nearer wizard is chased before a decoy farther off")
+	check(AiFixture.ai(imp).target == world.players[0], "a nearer wizard is chased before a totem farther off")
 
 
-func test_a_decoy_is_an_unseated_actor_of_its_owners_team() -> void:
-	var decoy: Actor = _decoy()
-	if decoy == null:
+func test_a_totem_is_an_unseated_actor_of_its_owners_team() -> void:
+	var totem: Actor = _totem()
+	if totem == null:
 		return
-	check(decoy.is_inside_tree(), "a decoy is an actor in the world")
-	check(decoy.home_controller is AimController, "driven by its own controller")
-	check_equal(world.actors.team_of(decoy.id), world.actors.team_of(0), "on its owner's team")
-	check_equal(world.actors.seat_of(decoy.id), -1, "no seat drives it")
+	check(totem.is_inside_tree(), "a totem is an actor in the world")
+	check(totem.home_controller is AimController, "driven by its own controller")
+	check_equal(world.actors.team_of(totem.id), world.actors.team_of(0), "on its owner's team")
+	check_equal(world.actors.seat_of(totem.id), -1, "no seat drives it")
 
 
-## The decoy aims itself at the nearest actor of another team, and turns when another comes nearer.
-func test_a_decoy_aims_at_the_nearest_foe() -> void:
-	var decoy: Actor = _decoy()
-	if decoy == null:
+## The totem aims itself at the nearest actor of another team, and turns when another comes nearer.
+func test_a_totem_aims_at_the_nearest_foe() -> void:
+	var totem: Actor = _totem()
+	if totem == null:
 		return
 	_imp(Vector2(0.0, 120.0))
 	_run(1)
-	check(decoy.aim.dot(Vector2.DOWN) > 0.99, "it aims at the imp below it (%s)" % decoy.aim)
+	check(totem.aim.dot(Vector2.DOWN) > 0.99, "it aims at the imp below it (%s)" % totem.aim)
 
 
-func test_a_decoy_turns_to_a_nearer_foe_once_it_looks_again() -> void:
-	var decoy: Actor = _decoy()
-	if decoy == null:
+func test_a_totem_turns_to_a_nearer_foe_once_it_looks_again() -> void:
+	var totem: Actor = _totem()
+	if totem == null:
 		return
 	_imp(Vector2(0.0, 120.0))
 	_run(1)
 	_imp(Vector2(-60.0, 0.0))
 	_run(int(AIBrain.RETARGET_TIME / STEP) + 1)
-	check(decoy.aim.dot(Vector2.LEFT) > 0.99, "it aims at a nearer one once it looks again (%s)" % decoy.aim)
+	check(totem.aim.dot(Vector2.LEFT) > 0.99, "it aims at a nearer one once it looks again (%s)" % totem.aim)
 
 
-func test_a_decoy_whose_card_does_not_home_stands() -> void:
-	var decoy: Actor = _decoy()
-	if decoy == null:
+func test_a_totem_whose_card_does_not_home_stands() -> void:
+	var totem: Actor = _totem()
+	if totem == null:
 		return
 	_imp(Vector2(0.0, 120.0))
 	_run(int(AIBrain.RETARGET_TIME / STEP) + 2)
-	check(decoy.global_position.is_equal_approx(Vector2.ZERO), "the decoy stands where it was put")
+	check(totem.global_position.is_equal_approx(Vector2.ZERO), "the totem stands where it was put")
 
 
-# --- Decoys break ----------------------------------------------------------------------------
+# --- Totems break ----------------------------------------------------------------------------
 
-## A decoy 80 px from an imp, its wizard far off, shot at for 30 seconds; the decoy and the imp.
+## A totem 80 px from an imp, its wizard out of play (so the totem is the imp's only foe), shot at
+## for 30 seconds; the totem and the imp.
 func _shot_down() -> Array[Actor]:
 	_setup(1)
-	world.players[0].set_local_place(Vector2(5000.0, 0.0))
-	_spawn(0, EntitiesScript.DECOY, Vector2(80.0, 0.0), 60.0)
-	var decoy: Actor = entities.body_of_kind(&"totem", 0)
+	_spawn(0, EntitiesScript.TOTEM, Vector2(80.0, 0.0), 60.0)
+	var totem: Actor = entities.body_of_kind(&"totem", 0)
+	world.players[0].leave_play()
 	var imp: Actor = _imp(Vector2.ZERO)
 	_run(int(30.0 / STEP))
-	return [decoy, imp]
+	return [totem, imp]
 
 
-func test_enemy_shots_break_a_decoy_once() -> void:
+func test_enemy_shots_break_a_totem_once() -> void:
 	_shot_down()
-	check_equal(ended.size(), 1, "the decoy breaks once after enemy shots")
-	check_equal(entities.count(), 0, "the broken decoy is gone")
+	check_equal(ended.size(), 1, "the totem breaks once after enemy shots")
+	check_equal(entities.count(), 0, "the broken totem is gone")
 
 
-func test_a_decoy_broken_by_shots_ends_naming_its_owner_kind_tag_and_place() -> void:
-	var decoy: Actor = _shot_down()[0]
+func test_a_totem_broken_by_shots_ends_naming_its_owner_kind_tag_and_place() -> void:
+	var totem: Actor = _shot_down()[0]
 	check_equal(ended.size(), 1, "one end")
 	if ended.size() != 1:
 		return
-	check(ended[0][0] == 0 and ended[0][1] == EntitiesScript.DECOY and ended[0][3] == TAG, "entity_ended names the player, the kind and the tag")
+	check(ended[0][0] == 0 and ended[0][1] == EntitiesScript.TOTEM and ended[0][3] == TAG, "entity_ended names the player, the kind and the tag")
 	# A body like any: the hits push it (its Mover), so it ends where the last one left it.
-	check(decoy != null and (ended[0][2] as Vector2).is_equal_approx(decoy.global_position), "a decoy ends where it stood when it broke (%s)" % ended[0][2])
-
-
-func test_the_imp_goes_back_to_the_wizard_once_the_decoy_breaks() -> void:
-	var imp: Actor = _shot_down()[1]
-	_run(2)
-	check(AiFixture.ai(imp).target == world.players[0], "the imp goes back to the wizard once the decoy breaks")
+	check(totem != null and (ended[0][2] as Vector2).is_equal_approx(totem.global_position), "a totem ends where it stood when it broke (%s)" % ended[0][2])
 
 
 ## It belongs to its owner: the owner's shots pass it (its hurt circle is the owner's target), every
 ## other actor's hurt it (actors G3c).
-func test_a_decoys_hurt_circle_is_its_owners() -> void:
+func test_a_totems_hurt_circle_is_its_owners() -> void:
 	_setup(2)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
-	var decoy: Actor = entities.body_of_kind(&"totem", 0)
-	check(decoy != null and world.projectiles.target_owner_of(decoy) == 0, "its hurt circle is owned by its owner, whose shots pass it")
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO)
+	var totem: Actor = entities.body_of_kind(&"totem", 0)
+	check(totem != null and world.projectiles.target_owner_of(totem) == 0, "its hurt circle is owned by its owner, whose shots pass it")
 
 
-func test_combat_knows_a_decoy_with_its_health() -> void:
+func test_combat_knows_a_totem_with_its_health() -> void:
 	_setup(2)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
-	var decoy: Actor = entities.body_of_kind(&"totem", 0)
-	check(decoy != null and is_equal_approx(world.combat.health_of(decoy), EntitiesScript.DECOY_HEALTH), "Combat knows it with DECOY_HEALTH")
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO)
+	var totem: Actor = entities.body_of_kind(&"totem", 0)
+	check(totem != null and is_equal_approx(world.combat.health_of(totem), SpellLimits.TOTEM_HITS), "Combat knows it with TOTEM_HITS")
 
 
-func test_a_decoy_holds_until_its_health_is_gone() -> void:
+func test_a_totem_holds_until_its_health_is_gone() -> void:
 	_setup(2)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
-	var decoy: Actor = entities.body_of_kind(&"totem", 0)
-	if decoy == null:
-		check(false, "a decoy")
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO)
+	var totem: Actor = entities.body_of_kind(&"totem", 0)
+	if totem == null:
+		check(false, "a totem")
 		return
-	decoy.health.take(EntitiesScript.DECOY_HEALTH - 1.0, 1)
+	totem.health.take(SpellLimits.TOTEM_HITS - 1.0, 1)
 	_run(1)
-	check(entities.count(EntitiesScript.DECOY) == 1 and ended.is_empty(), "it holds with health left")
-	decoy.health.take(1.0, 1)
+	check(entities.count(EntitiesScript.TOTEM) == 1 and ended.is_empty(), "it holds with health left")
+	totem.health.take(1.0, 1)
 	_run(1)
 	check(entities.count() == 0 and ended.size() == 1, "then it breaks, once")
-	check(not decoy.is_inside_tree() and not world.combat.is_registered(decoy), "out of the world: nothing hits or chases it")
+	check(not totem.is_inside_tree() and not world.combat.is_registered(totem), "out of the world: nothing hits or chases it")
 
 
 ## It breaks quietly for Combat: no kill.
-func test_a_broken_decoy_is_no_kill() -> void:
+func test_a_broken_totem_is_no_kill() -> void:
 	_setup(2)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
-	var decoy: Actor = entities.body_of_kind(&"totem", 0)
-	if decoy == null:
-		check(false, "a decoy")
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO)
+	var totem: Actor = entities.body_of_kind(&"totem", 0)
+	if totem == null:
+		check(false, "a totem")
 		return
 	var kills: Array[int] = [0]
 	world.bus.kill_landed.connect(func(_by: int, _node: Node, _at: Vector2, _tag: int, _shot: int) -> void: kills[0] += 1)
 	world.bus.enemy_died.connect(func(_by: int, _node: Node, _at: Vector2, _shot: int) -> void: kills[0] += 1)
-	decoy.health.take(EntitiesScript.DECOY_HEALTH, 1)
+	totem.health.take(SpellLimits.TOTEM_HITS, 1)
 	_run(1)
 	check_equal(ended.size(), 1, "it broke")
-	check_equal(kills[0], 0, "a broken decoy is no kill")
+	check_equal(kills[0], 0, "a broken totem is no kill")
 
 
-func test_a_decoy_lasts_its_seconds_then_ends_once() -> void:
+func test_a_totem_lasts_its_seconds_then_ends_once() -> void:
 	_setup(1)
-	_spawn(0, EntitiesScript.DECOY, Vector2(30.0, 40.0), 1.0)
+	_spawn(0, EntitiesScript.TOTEM, Vector2(30.0, 40.0), 1.0)
 	_run(int(0.9 / STEP))
-	check_equal(entities.count(), 1, "a decoy lasts its seconds")
+	check_equal(entities.count(), 1, "a totem lasts its seconds")
 	_run(int(0.2 / STEP))
 	check(entities.count() == 0 and ended.size() == 1, "then ends, once")
 
 
-func test_a_decoy_that_ran_out_is_no_target() -> void:
+func test_a_totem_that_ran_out_is_no_target() -> void:
 	_setup(1)
-	_spawn(0, EntitiesScript.DECOY, Vector2(30.0, 40.0), 1.0)
-	var decoy: Actor = entities.body_of_kind(&"totem", 0)
+	_spawn(0, EntitiesScript.TOTEM, Vector2(30.0, 40.0), 1.0)
+	var totem: Actor = entities.body_of_kind(&"totem", 0)
 	_run(int(1.1 / STEP))
-	check(decoy != null and not AIBrain.can_target(decoy), "an ended decoy is no target")
+	check(totem != null and not AIBrain.can_target(totem), "an ended totem is no target")
 
 
-# --- Decoys look like their wizard -----------------------------------------------------------
+# --- Totems hold a copy of their wizard's staff -----------------------------------------------
 
 ## The first wizard's Sprite turned to another frame of its head sheet (the real scene, living
-## staffs H3), and its decoy at (10, 10).
+## staffs H3), and its totem at (10, 10).
 func _copied() -> Array:
 	_setup(1)
 	var sprite := world.players[0].get_node("Sprite") as Sprite2D
 	sprite.frame_coords = Vector2i(9, 0)
-	_spawn(0, EntitiesScript.DECOY, Vector2(10.0, 10.0))
+	_spawn(0, EntitiesScript.TOTEM, Vector2(10.0, 10.0))
 	return [sprite, entities.body_of_kind(&"totem", 0)]
 
 
-func test_a_decoy_copies_its_wizards_sprite_and_the_way_it_points() -> void:
+func test_a_totem_copies_its_wizards_sprite_and_the_way_it_points() -> void:
 	var made: Array = _copied()
 	var sprite: Sprite2D = made[0]
-	var decoy: Actor = made[1]
-	check(decoy != null and decoy.visible, "the decoy shows")
-	if decoy == null:
+	var totem: Actor = made[1]
+	check(totem != null and totem.visible, "the totem shows")
+	if totem == null:
 		return
-	var look := decoy.get_node("Look") as CopyLook
-	check(look.sprite.texture == sprite.texture and look.sprite.frame == sprite.frame, "it copies the wizard's sprite and the way it points")
+	var look := totem.get_node("Look") as CopyLook
+	check(look.sprite.texture == sprite.texture and look.sprite.frame == sprite.frame, "it copies the wizard's sprite (its staff) and the way it points")
 
 
-## Never see-through (the glow look) and part fallen apart, so it never reads as a second wizard.
-func test_a_decoy_is_drawn_opaque_by_the_shot_shader_part_dissolved() -> void:
-	var decoy: Actor = _copied()[1]
-	if decoy == null:
-		check(false, "a decoy")
-		return
-	var material := (decoy.get_node("Look") as CopyLook).sprite.material as ShaderMaterial
-	check(decoy.modulate.a == 1.0 and material != null, "never see-through: drawn by the shot shader")
-	check(material != null and (material.get_shader_parameter(&"dissolve") as float) > 0.0, "part fallen apart, so it never reads as a second wizard")
+func test_a_totem_stands_where_the_card_put_it() -> void:
+	var totem: Actor = _copied()[1]
+	check(totem != null and totem.position.is_equal_approx(Vector2(10.0, 10.0)), "it stands where the card put it")
 
 
-func test_a_decoy_stands_where_the_card_put_it() -> void:
-	var decoy: Actor = _copied()[1]
-	check(decoy != null and decoy.position.is_equal_approx(Vector2(10.0, 10.0)), "it stands where the card put it")
+# --- Totems placed again ---------------------------------------------------------------------
 
-
-# --- Decoys placed again ---------------------------------------------------------------------
-
-## A row's decoy is made new each time (online-ready N10b: nothing of an earlier decoy carries over,
+## A row's totem is made new each time (online-ready N10b: nothing of an earlier totem carries over,
 ## which no snapshot holds): the ended one is freed as its row holds the next, which is full, under a
-## fresh id. The first decoy (hurt, then run out) and the next.
+## fresh id. The first totem (hurt, then run out) and the next.
 func _placed_again() -> Array:
 	_setup(1)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO, 1.0)
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO, 1.0)
 	var first: Actor = entities.body_of_kind(&"totem", 0)
 	if first == null:
-		check(false, "a decoy")
+		check(false, "a totem")
 		return [null, null]
-	first.health.take(5.0, 1)
+	first.health.take(1.0, 1)
 	_run(int(1.5 / STEP))
 	check_equal(entities.count(), 0, "it ran out")
-	_spawn(0, EntitiesScript.DECOY, Vector2(50.0, 0.0))
+	_spawn(0, EntitiesScript.TOTEM, Vector2(50.0, 0.0))
 	return [first, entities.body_of_kind(&"totem", 0)]
 
 
-func test_a_decoy_placed_again_is_a_new_actor_in_place_of_the_freed_one() -> void:
+func test_a_totem_placed_again_is_a_new_actor_in_place_of_the_freed_one() -> void:
 	var made: Array = _placed_again()
 	var first: Variant = made[0]
 	var again: Actor = made[1] as Actor
@@ -308,67 +302,67 @@ func test_a_decoy_placed_again_is_a_new_actor_in_place_of_the_freed_one() -> voi
 	check(not is_instance_valid(first), "the ended one is freed")
 
 
-func test_a_decoy_placed_again_is_whole_in_the_world_and_hurtable() -> void:
+func test_a_totem_placed_again_is_whole_in_the_world_and_hurtable() -> void:
 	var again: Actor = _placed_again()[1] as Actor
 	if again == null:
-		check(false, "the row's next decoy")
+		check(false, "the row's next totem")
 		return
 	check(again.is_inside_tree() and again.id >= 0, "in the world with an id")
-	check(is_equal_approx(again.health.health, EntitiesScript.DECOY_HEALTH), "with full health")
+	check(is_equal_approx(again.health.health, SpellLimits.TOTEM_HITS), "with full health")
 	check(world.combat.is_registered(again), "hurtable again")
 
 
-## A decoy placed again with no foe about aims the way it was placed, not where its row's last
-## decoy aimed. Regression: the controller's last aim stayed in the actor's intent.
-func test_a_decoy_placed_again_aims_the_way_it_was_placed() -> void:
-	var decoy: Actor = _decoy()
-	if decoy == null:
+## A totem placed again with no foe about aims the way it was placed, not where its row's last
+## totem aimed. Regression: the controller's last aim stayed in the actor's intent.
+func test_a_totem_placed_again_aims_the_way_it_was_placed() -> void:
+	var totem: Actor = _totem()
+	if totem == null:
 		return
 	var imp: Actor = _imp(Vector2(0.0, 120.0))
 	_run(1)
-	check(decoy.aim.dot(Vector2.DOWN) > 0.99, "it aims at the imp below it (%s)" % decoy.aim)
+	check(totem.aim.dot(Vector2.DOWN) > 0.99, "it aims at the imp below it (%s)" % totem.aim)
 	world.bus.entity_end_requested.emit(0, TAG)
 	world.enemies.erase(imp)
 	imp.free()
 	world.players[0].set_local_place(Vector2(400.0, 0.0))
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO)
 	_run(2)
-	decoy = entities.body_of_kind(&"totem", 0)
-	check(decoy != null, "the row's next decoy")
-	if decoy == null:
+	totem = entities.body_of_kind(&"totem", 0)
+	check(totem != null, "the row's next totem")
+	if totem == null:
 		return
-	check(decoy.aim.dot(Vector2.LEFT) > 0.99, "with no foe it aims the way it was placed, away from its wizard (%s)" % decoy.aim)
+	check(totem.aim.dot(Vector2.LEFT) > 0.99, "with no foe it aims the way it was placed, away from its wizard (%s)" % totem.aim)
 
 
 # --- The cap, ends and clears ----------------------------------------------------------------
 
-## PER_PLAYER decoys (tags TAG and on) for the first wizard.
+## PER_PLAYER totems (tags TAG and on) for the first wizard.
 func _full_row() -> void:
 	_setup(1)
 	for i in EntitiesScript.PER_PLAYER:
-		_spawn(0, EntitiesScript.DECOY, Vector2(float(i) * 10.0, 0.0), 5.0, TAG + i)
+		_spawn(0, EntitiesScript.TOTEM, Vector2(float(i) * 10.0, 0.0), 5.0, TAG + i)
 
 
-func test_per_player_decoys_fit() -> void:
+func test_per_player_totems_fit() -> void:
 	_full_row()
-	check(ended.is_empty(), "PER_PLAYER decoys fit")
+	check(ended.is_empty(), "PER_PLAYER totems fit")
 
 
-func test_one_decoy_more_ends_the_players_oldest_decoy() -> void:
+func test_one_totem_more_ends_the_players_oldest_totem() -> void:
 	_full_row()
-	_spawn(0, EntitiesScript.DECOY, Vector2(99.0, 0.0), 5.0, TAG + 9)
-	check(ended.size() == 1 and ended[0][3] == TAG, "one more decoy ends the player's oldest decoy")
-	check_equal(entities.count(EntitiesScript.DECOY, 0), EntitiesScript.PER_PLAYER, "the player keeps PER_PLAYER decoys")
+	_spawn(0, EntitiesScript.TOTEM, Vector2(99.0, 0.0), 5.0, TAG + 9)
+	check(ended.size() == 1 and ended[0][3] == TAG, "one more totem ends the player's oldest totem")
+	check_equal(entities.count(EntitiesScript.TOTEM, 0), EntitiesScript.PER_PLAYER, "the player keeps PER_PLAYER totems")
 
 
 ## Entities of tags TAG and TAG + 1 for player 0, and of TAG for player 1, then an end of player
 ## 0's TAG asked.
 func _end_by_tag() -> void:
 	_setup(2)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO, INF, TAG)
-	_spawn(0, EntitiesScript.DECOY, Vector2(10.0, 0.0), INF, TAG)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO, INF, TAG + 1)
-	_spawn(1, EntitiesScript.DECOY, Vector2.ZERO, INF, TAG)
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO, INF, TAG)
+	_spawn(0, EntitiesScript.TOTEM, Vector2(10.0, 0.0), INF, TAG)
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO, INF, TAG + 1)
+	_spawn(1, EntitiesScript.TOTEM, Vector2.ZERO, INF, TAG)
 	world.bus.entity_end_requested.emit(0, TAG)
 
 
@@ -384,57 +378,57 @@ func test_an_end_asked_by_tag_leaves_other_tags_and_players() -> void:
 
 func test_inf_or_zero_seconds_last_until_asked_to_end() -> void:
 	_setup(1)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO, INF)
-	_spawn(0, EntitiesScript.DECOY, Vector2(10.0, 0.0), 0.0)
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO, INF)
+	_spawn(0, EntitiesScript.TOTEM, Vector2(10.0, 0.0), 0.0)
 	_run(int(30.0 / STEP))
 	check(entities.count() == 2 and ended.is_empty(), "INF or 0 seconds last until asked to end")
 
 
 func test_a_new_room_clears_every_entity_quietly() -> void:
 	_setup(1)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
-	_spawn(0, EntitiesScript.DECOY, Vector2(5.0, 0.0))
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO)
+	_spawn(0, EntitiesScript.TOTEM, Vector2(5.0, 0.0))
 	world.bus.room_entered.emit(&"next", 0)
 	check(entities.count() == 0 and ended.is_empty(), "a new room clears every entity without entity_ended")
-	check(entities.body_of_kind(&"totem", 0) == null, "its decoys are gone")
+	check(entities.body_of_kind(&"totem", 0) == null, "its totems are gone")
 
 
 func test_the_end_of_the_run_clears_every_entity_quietly() -> void:
 	_setup(1)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO)
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO)
 	world.bus.run_ended.emit(false)
 	check(entities.count() == 0 and ended.is_empty(), "the end of the run clears every entity without entity_ended")
 
 
-## Four players, each with a full row of decoys.
+## Four players, each with a full row of totems.
 func _four_full() -> void:
 	_setup(4)
 	for player in 4:
 		for i in EntitiesScript.PER_PLAYER:
-			_spawn(player, EntitiesScript.DECOY, Vector2(float(player) * 100.0, float(i)), 5.0, TAG + player)
+			_spawn(player, EntitiesScript.TOTEM, Vector2(float(player) * 100.0, float(i)), 5.0, TAG + player)
 
 
 func test_four_players_fill_their_rows_without_ending_each_others() -> void:
 	_four_full()
-	# Decoys: one of the two kinds the players' rows hold room for (souls the other).
+	# Totems: one of the two kinds the players' rows hold room for (souls the other).
 	check(entities.count() == EntitiesScript.PLAYER_SLOTS * EntitiesScript.PER_PLAYER and ended.is_empty(), "four players fill their rows without ending each other's")
 
 
 func test_a_full_pool_ends_only_the_asking_players_oldest() -> void:
 	_four_full()
-	_spawn(2, EntitiesScript.DECOY, Vector2.ZERO, 5.0, TAG + 2)
+	_spawn(2, EntitiesScript.TOTEM, Vector2.ZERO, 5.0, TAG + 2)
 	check(ended.size() == 1 and ended[0][0] == 2, "a full pool ends only the asking player's oldest")
 	for player in 4:
-		check_equal(entities.count(EntitiesScript.DECOY, player), EntitiesScript.PER_PLAYER, "player %d keeps their decoys" % (player + 1))
+		check_equal(entities.count(EntitiesScript.TOTEM, player), EntitiesScript.PER_PLAYER, "player %d keeps their totems" % (player + 1))
 
 
 func test_bad_requests_make_nothing() -> void:
 	_setup(1)
-	_spawn(EntitiesScript.ACTORS, EntitiesScript.DECOY, Vector2.ZERO)
-	_spawn(-1, EntitiesScript.DECOY, Vector2.ZERO)
-	_spawn(0, EntitiesScript.DECOY, Vector2(NAN, 0.0))
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO, NAN)
-	_spawn(0, EntitiesScript.DECOY, Vector2.ZERO, 5.0, SpellTag.make(1, 0, 0, 1))
+	_spawn(EntitiesScript.ACTORS, EntitiesScript.TOTEM, Vector2.ZERO)
+	_spawn(-1, EntitiesScript.TOTEM, Vector2.ZERO)
+	_spawn(0, EntitiesScript.TOTEM, Vector2(NAN, 0.0))
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO, NAN)
+	_spawn(0, EntitiesScript.TOTEM, Vector2.ZERO, 5.0, SpellTag.make(1, 0, 0, 1))
 	check_equal(entities.count(), 0, "bad actor ids, positions and times make nothing, nor a spell tag of another caster")
 
 

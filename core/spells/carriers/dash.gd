@@ -14,7 +14,7 @@ class MovePass:
 	var tag: int = 0
 	var spell: CompiledSpell = null
 	var actor: int = 0
-	## The body it moves (the card's actor's own, or one that fired its payload: a decoy), or -1 for
+	## The body it moves (the card's actor's own, or one that fired its payload: a totem), or -1 for
 	## a shot: the shot it moves and that shot's seq.
 	var body: int = -1
 	var shot: int = -1

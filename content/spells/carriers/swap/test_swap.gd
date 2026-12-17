@@ -73,7 +73,7 @@ func test_a_hit_trades_places() -> void:
 
 
 ## Regression: the target was moved before its place was read, so with a target that moves at once
-## (a decoy, an enemy: every actor's mover) the caster's move came out zero and the target only
+## (a totem, an enemy: every actor's mover) the caster's move came out zero and the target only
 ## landed on the caster.
 func test_a_target_that_moves_at_once_still_trades_places() -> void:
 	var target_moves: Array = []

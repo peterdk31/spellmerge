@@ -25,7 +25,7 @@ Since 2026-10-30 a carrier answers yes/no questions about itself (`CarrierTraits
 For later milestones; see `docs/milestones/M2-staffs.md`, "Later".
 
 
-- **Card visuals on two carriers (found 2026-10-30).** A teleport and a decoy show none of their cards' visual styles (`look_layer`: fire's embers, frost's sparkles...): a teleport draws nothing of its own, a decoy looks like its caster. Their blasts still show. Every other carrier draws its cards' styles.
+- **Card visuals on a teleport (found 2026-10-30).** A teleport shows none of its cards' visual styles (`look_layer`: fire's embers, frost's sparkles...): it draws nothing of its own (the decoy, which looked like its caster, is gone, 2026-12-17). Their blasts still show. Every other carrier draws its cards' styles.
 - **More melee carriers (owner 2026-10-29, after `swing` has been played).** `lunge` (a short step forward with a hit at its end), `whirl` (a 360° sweep round the caster) and `saw` (tiny repeated hits at the tip, close to 0 mana and delay; `hold · saw`, `siphon · saw`). See M2-staffs.md, "Phase I".
 - **Staff types (M3).** An always-cast slot, a shuffle staff (random order), built-in recoil, cheaper `hold`; staffs found in runs with other slot counts, delays and recharges.
 - **Arc zaps and `on hit` (M3 staffs or relics, owner 2026-10-27).** For now an `arc` zap is a hit like any other, so it sets off `on hit` payloads and chains. Later that should not be the card's default but something a build earns: either an implicit mod on a staff type ("zaps count as hits") or a relic. Then the plain arc zap stops setting off `on hit`.

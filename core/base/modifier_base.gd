@@ -131,14 +131,14 @@ enum Behaviour {
 	## caster's, made by `ai`: a carved post holding a copy of its staff), and the totem casts the
 	## carrier with the rest of the spell's cards from where it stands, at the nearest foe, every
 	## time its staff could cast it again (its wind-up and wind-down, `SpellLimits.TOTEM_LEAST_GAP`
-	## at least), for `SpellLimits.TOTEM_SECONDS`; then it crumbles (the owner, 2026-12-17: the Decoy
+	## at least), for `SpellLimits.TOTEM_SECONDS`; then it crumbles (the owner, 2026-12-17: the Totem
 	## carrier made a modifier). The other teams may target it but prefer a wizard; it breaks after
 	## `SpellLimits.TOTEM_HITS` of their hits whatever their damage, and its own side's spells pass
 	## through it. A carrier that moves its caster moves the totem. Each shot a card adds (+2, +3)
 	## is one more totem. All of it is `core/spells/totem.gd`. Strength unused (1).
 	TOTEM,
 	## What the carrier leaves behind draws the other teams' foes to it (the owner, 2026-12-17): a
-	## body (a totem, a decoy) is the target an enemy picks first within its look, and a thing with
+	## body (a totem, a totem) is the target an enemy picks first within its look, and a thing with
 	## no body (a rune, a pool, a wall, a field, a portal, a black hole) leaves a lure there, a body
 	## no spell hits, for as long as it lasts (`ai`'s Entities). On what leaves nothing behind (a
 	## shot, a swing, a dash) it does nothing. Strength unused (1).
@@ -209,7 +209,7 @@ const RULES: Dictionary = {
 	# Nothing of a swing, slam, dash or teleport leaves the body to fall.
 	Behaviour.SKYFALL: {"needs": {"not": CarrierTraits.ATTACHED}},
 	# A row that flies or stays (a rune, a pool, a wall) or a beam goes round; nothing of a dash,
-	# teleport, swing or slam leaves the body to circle and a decoy makes a body (none is one of
+	# teleport, swing or slam leaves the body to circle and a totem makes a body (none is one of
 	# the three), and a portal is an object that makes a gate, not a row (carrier-modifiers 5B).
 	Behaviour.ORBIT: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.GATE}},
 	# Part of the hit, as a heal is: a blast strikes with it too.
@@ -218,12 +218,12 @@ const RULES: Dictionary = {
 	# (`CarrierTraits.TRAVEL`: not a teleport, over at once). A blast's hits move nothing (rules R4 F2).
 	Behaviour.PLOW: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.TRAVEL}},
 	# Its elements touch the floor wider where it lands: a carrier that makes a body or a gate lands
-	# nothing of its own (a decoy's, a portal's shots are their payloads' or others').
+	# nothing of its own (a totem's, a portal's shots are their payloads' or others').
 	Behaviour.SPILL: {"needs": {"not": CarrierTraits.MINION | CarrierTraits.GATE | CarrierTraits.GRANTS, "infused": true}},
 	# Whatever the carrier, the totem casts it: a move moves the totem (the owner, 2026-12-17).
 	Behaviour.TOTEM: {},
 	# What stays in the world apart from its caster (`CarrierTraits.STAYS`: a rune, a pool, a wall, a
-	# field, a portal, a black hole, a decoy), or with a totem on the carrier, the totem.
+	# field, a portal, a black hole, a totem), or with a totem on the carrier, the totem.
 	Behaviour.TAUNT: {"needs": {"any": CarrierTraits.STAYS, "or_cards": [Behaviour.TOTEM]}},
 }
 

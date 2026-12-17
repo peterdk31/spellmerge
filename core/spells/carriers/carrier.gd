@@ -163,7 +163,7 @@ static func add_echo(view: StandInView, poses: StaffPoses, spell: CompiledSpell,
 
 
 ## True when no staff holds a launch by `actor` cast by `caster`: the caster is no body (a point or
-## a shot: a Penta copy on its ring, a payload), or a body that is not the actor's own (a decoy, whose
+## a shot: a Penta copy on its ring, a payload), or a body that is not the actor's own (a totem, whose
 ## look is a copy with no staff). A carrier that `poses_itself` then winds up on its own
 ## (`StaffPoses.stand_in_wind`) and a stand-in plays its animation (`add_stand_ins`; one held by a
 ## body stands in for that body, `StandInView.holder`), so it looks the same whatever cast it (the

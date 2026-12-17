@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## **Perceiving and deciding** run on the profile's `reaction` timer (staggered per brain), and at
 ## once when an attack is over or the target was lost, never every step. Targeting is as before:
-## the nearest actor of another team that can be hit now (`Projectiles.nearest_target`; a decoy
+## the nearest actor of another team that can be hit now (`Projectiles.nearest_target`; a totem
 ## is one, chased when it is the nearest), a teammate that hurt it for GRUDGE_TIME (infighting).
 ##
 ## **The steps of the executor** (`state`): CHASE (walk as planned, aim at the target, wind up the
@@ -221,7 +221,7 @@ var dice: int = 0
 var rolls: int = 0
 
 # What it perceived at its last decision.
-## What it chases (an actor, a decoy), or null.
+## What it chases (an actor, a totem), or null.
 var target: Node2D = null
 ## The teammate that hurt it last, chased while `grudge_left()` > 0, or null.
 var grudge: Node2D = null
@@ -931,7 +931,7 @@ func downed_mate() -> Actor:
 
 
 ## Behaviours ask: how many foes it may target (open actors of another team, `Actors.is_foe`, that
-## `can_target`; a decoy among them) stand within `radius` of `point` (their place, the body table's
+## `can_target`; a totem among them) stand within `radius` of `point` (their place, the body table's
 ## row), its target among them: how many a pull round there would drag (a fight's `pulls`). The
 ## table's ids are walked lowest first.
 func foes_round(point: Vector2, radius: float) -> int:
@@ -2085,8 +2085,8 @@ func _find_target() -> Node2D:
 	return nearest_foe(actor, entities)
 
 
-## The nearest standing actor of another team than `from_actor`'s (a decoy among them), or null:
-## looked for in the rings of LOOKS, nearest first. A decoy aims by it too (`AimController`).
+## The nearest standing actor of another team than `from_actor`'s (a totem among them), or null:
+## looked for in the rings of LOOKS, nearest first. A totem aims by it too (`AimController`).
 ## Ranked (`Actor.target_rank`; gameplay/ai/README.md, "Targets"): a body that taunts within
 ## `SpellLimits.TAUNT_REACH` comes first, and a shunned one (a totem) only when no other foe is found
 ## past it; both are Entities' bodies (`lures`: `ranked_for`, `nearest_unshunned`).
@@ -2131,7 +2131,7 @@ static func _is_shunned(node: Node2D) -> bool:
 
 
 ## A freed node may still sit in `target` or `grudge`, hence the Variant. A downed wizard, a down
-## actor, one that is dying and one out of the world (a decoy that ended) are no targets.
+## actor, one that is dying and one out of the world (a totem that ended) are no targets.
 static func can_target(node: Variant) -> bool:
 	if TreeLater.is_gone(node):
 		return false

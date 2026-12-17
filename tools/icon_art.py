@@ -131,6 +131,22 @@ def field() -> list[Part]:
     ]
 
 
+def flail() -> list[Part]:
+    """A spiked ball whirled on a chain from a staff, the arc of its swing traced in light behind it."""
+    turn = [math.pi * (0.25 - 0.075 * i) for i in range(8)]
+    arc = [(5.6 + 7.8 * math.cos(a), 9.8 + 7.8 * math.sin(a)) for a in turn]
+    inner = [(5.6 + 6.6 * math.cos(a), 9.8 + 6.6 * math.sin(a)) for a in turn][::-1]
+    links = [ring((6.9 + 1.5 * i, 8.75 - 1.4 * i), 0.95, 0.35, material="Bone") for i in range(3)]
+    return [
+        poly(arc + inner, bevel=0.4, material="Spark", seam=False),
+        rod((2.0, 14.0), (5.0, 10.6), 0.85, material="Wood", surface="grain"),
+        rod((4.8, 10.8), (5.9, 9.7), 1.1, material="Spark", seam=True),
+        *links,
+        poly(_star((11.6, 4.6), 4.2, 2.0, 6, 0.25), bevel=0.4, material="Bone"),
+        ball((11.6, 4.6), 2.5, 2.5, material="Stone", glint=True),
+    ]
+
+
 def javelin() -> list[Part]:
     """A spear thrust up and right, its leaf blade on a bound collar, the rush of the lunge behind it."""
     return [
@@ -1125,7 +1141,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "black_hole": (SPELLS / "carriers/black_hole", black_hole),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
     "decoy": (SPELLS / "carriers/decoy", decoy),
-    "field": (SPELLS / "carriers/field", field), "javelin": (SPELLS / "carriers/javelin", javelin),
+    "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
+    "javelin": (SPELLS / "carriers/javelin", javelin),
     "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),
     "whip": (SPELLS / "carriers/whip", whip),
     "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),

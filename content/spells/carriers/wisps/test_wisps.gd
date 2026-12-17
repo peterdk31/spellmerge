@@ -160,7 +160,7 @@ func test_a_spent_wisp_fades_out_and_hits_nothing_more() -> void:
 			faded[0] = maxi(faded[0], _wisps(world).fading_count())
 			_wisps(world).read_view(view)
 			for r in view.wisps:
-				var power: float = WispLooksScript.strength(view, r)
+				var power: float = WispLooksScript.strength(view, r) * WispLooksScript.flicker(view, r)
 				var was: float = float(seen.get(view.id[r], 0.0))
 				# Nothing pops: each wisp's light changes a little a step.
 				if absf(power - was) > 0.35:
@@ -204,6 +204,20 @@ func test_with_no_foe_it_hovers_and_its_life_ends() -> void:
 	check_equal(ended[0], card.shots, "each wisp ends where its life runs out")
 	check(far[0] < card.speed * card.lifetime * 0.6, "hovering, it drifts far less than its speed would take it (%s)" % far[0])
 	check_equal(_wisps(world).wisp_count(), 0, "and none is left")
+	world.free_all()
+
+
+func test_in_a_tight_crowd_each_wisp_still_stings_one_body() -> void:
+	var card: CarrierCard = _card()
+	var foes: Array[Vector2] = [Vector2(70.0, -6.0), Vector2(70.0, 6.0), Vector2(80.0, 0.0), Vector2(62.0, 0.0)]
+	var made: Array = _world([&"wisps"], foes)
+	var world: World = made[0]
+	var enemies: Array[Node2D] = made[2]
+	world.run(3.0, 3.0)
+	var lost: float = 0.0
+	for enemy in enemies:
+		lost += World.HEALTH - world.combat.health_of(enemy)
+	check(lost <= card.base_damage * float(card.shots) + 0.01, "bodies pressed together take a sting a wisp, no more (%s)" % lost)
 	world.free_all()
 
 

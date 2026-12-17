@@ -265,7 +265,8 @@ func _move(at: int, delta: float, sway: bool) -> void:
 	var radius: float = _wp_spell[at].radius if _wp_spell[at] != null else 1.0
 	var from: Vector2 = _wp_at[at]
 	var to: Vector2 = from + way * delta
-	if not _blocked(to, radius):
+	# Free, or already in a wall (no floor near where it was cast): it goes on, out of it.
+	if not _blocked(to, radius) or _blocked(from, radius):
 		_wp_at[at] = to
 		return
 	# Along the wall: the part of its way into it dropped, one axis then the other.
@@ -273,11 +274,12 @@ func _move(at: int, delta: float, sway: bool) -> void:
 	var down: Vector2 = Vector2(from.x, to.y)
 	if not _blocked(across, radius):
 		_wp_at[at] = across
-		_wp_vel[at] = Vector2(vel.x, -vel.y * 0.5)
+		_wp_vel[at] = Vector2(vel.x, 0.0)
 	elif not _blocked(down, radius):
 		_wp_at[at] = down
-		_wp_vel[at] = Vector2(-vel.x * 0.5, vel.y)
+		_wp_vel[at] = Vector2(0.0, vel.y)
 	else:
+		# Into a corner: it stops and turns back out, slowly.
 		_wp_vel[at] = -vel * 0.5
 
 
@@ -300,6 +302,9 @@ func _touch(at: int) -> void:
 	var before: int = struck.size()
 	var tag: int = _wp_tag[at]
 	var born: int = _wp_born[at]
+	# No more bodies than its pierce allows at once (in a tight crowd it touches several): the
+	# first that many found, with room for those it struck already (the strike skips them).
+	found = mini(found, _wp_pierce[at] + 1 + before)
 	var took: HitProfile = kit.strike(spell, tag, _wp_actor[at], found, struck, centre, _wp_chain[at], _wp_prev[at], _wp_hit[at])
 	# What its hits set off may have ended it (a revoked build) or taken its row.
 	if _wp_on[at] != LIVE or _wp_born[at] != born:

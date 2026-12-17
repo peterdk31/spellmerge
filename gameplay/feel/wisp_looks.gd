@@ -47,6 +47,8 @@ const TRAIL_STEP: float = 4.0
 ## The wisps drawn this frame (the view read in `step`; the empty one for none).
 var _none: WispView = WispView.new()
 var _view: WispView = _none
+## How many wisps `step` made ready to draw (what `_draw` draws, whatever the view holds by then).
+var _count: int = 0
 ## The wisps drawn last frame: how many, their ids and where each was; and this frame's.
 var _last_count: int = 0
 var _last_id: PackedInt64Array = PackedInt64Array()
@@ -76,7 +78,7 @@ func step(view: WispView, ramp_of: Callable, births: BirthsScript) -> void:
 		var ramp: int = int(ramp_of.call(_view.caster[r]))
 		_colour[r] = colour_of(_view.core[r], ramp)
 		var at: Vector2 = _view.at[r]
-		var was: Vector2 = _drawn_at(_view.id[r], at)
+		var was: Vector2 = _drawn_at(r, _view.id[r], at)
 		_next_id[r] = _view.id[r]
 		_next_at[r] = at
 		if births != null and _view.fade[r] <= 0.0:
@@ -88,6 +90,7 @@ func step(view: WispView, ramp_of: Callable, births: BirthsScript) -> void:
 	_next_id = ids
 	_next_at = ats
 	_last_count = _view.wisps
+	_count = _view.wisps
 	queue_redraw()
 
 
@@ -111,8 +114,11 @@ static func flicker(view: WispView, r: int) -> float:
 	return 1.0 - FLICKER * (0.5 + 0.25 * sin(t * FLICKER_RATE + phase) + 0.25 * sin(t * FLICKER_RATE_2 + phase * 2.1))
 
 
-## Where the wisp `id` was drawn last frame, or `now` for one new this frame.
-func _drawn_at(id: int, now: Vector2) -> Vector2:
+## Where the wisp `id` (row `r` this frame) was drawn last frame, or `now` for one new this frame.
+## Its row last frame first: the view lists them in the same order while none starts or ends.
+func _drawn_at(r: int, id: int, now: Vector2) -> Vector2:
+	if r < _last_count and _last_id[r] == id:
+		return _last_at[r]
 	for i in _last_count:
 		if _last_id[i] == id:
 			return _last_at[i]
@@ -132,7 +138,7 @@ func _trail(r: int, was: Vector2, at: Vector2, ramp: int, births: BirthsScript) 
 
 
 func _draw() -> void:
-	for r in _view.wisps:
+	for r in mini(_count, _view.wisps):
 		var power: float = strength(_view, r)
 		if power <= 0.0:
 			continue

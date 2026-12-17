@@ -2,7 +2,7 @@ class_name CarrierTraits
 extends RefCounted
 ## A carrier's tags: what kind of thing it is (`Carrier.traits`, a set of these flags), in the words
 ## a card's needs are written in (`ModifierBase.RULES` "needs", `TriggerBase.NEEDS`): Return
-## supports a PROJECTILE, a WAVE or one that GRANTS; Skyfall does not support an ATTACHED one. A tag
+## supports a PROJECTILE, a WAVE, an ARC or one that GRANTS; Skyfall does not support an ATTACHED one. A tag
 ## is here only because a card (or the AI's summary of a cast, `CastSense`) asks about it. What only
 ## the engine asks of a carrier is a method of `Carrier` (`shield_on_touch`, `holds_staff`...), and
 ## which number cards count on it is `CarrierNumbers` (`Carrier.numbers`). Declared once, here:
@@ -68,7 +68,8 @@ const AIRBORNE: int = 1 << 15
 ## casts it into a crowd; no card's need names it (docs/milestones/black-hole-carrier.md, BH6).
 const WELL: int = 1 << 16
 ## It is thrown in an arc and lands (a lob): over everything while it flies, it meets nothing on the
-## ground until it comes down, so bounce hops it on again where it lands.
+## ground until it comes down, so bounce hops it on again where it lands and return throws it back
+## to its caster.
 const ARC: int = 1 << 17
 
 ## Every tag.

@@ -318,7 +318,7 @@ func _shot_within(distance: float) -> bool:
 
 
 func _is_quiet() -> bool:
-	if projectiles.get_count() > 0 or CarrierBeam.of(spells).beam_count() > 0 or CarrierSwing.of(spells).swing_count() > 0 or CarrierFlail.of(spells).whirl_count() > 0 or CarrierSlam.of(spells).slam_count() > 0 or CarrierPortal.of(spells).portal_count() > 0 or CarrierPulse.of(spells).pulse_count() > 0 or CarrierLob.of(spells).lob_count() > 0 or CarrierSaw.of(spells).disc_count() > 0 or CarrierWisps.of(spells).wisp_count() > 0:
+	if projectiles.get_count() > 0 or CarrierBeam.of(spells).beam_count() > 0 or CarrierSwing.of(spells).swing_count() > 0 or CarrierFlail.of(spells).whirl_count() > 0 or CarrierClaws.of(spells).rake_count() > 0 or CarrierSlam.of(spells).slam_count() > 0 or CarrierPortal.of(spells).portal_count() > 0 or CarrierPulse.of(spells).pulse_count() > 0 or CarrierLob.of(spells).lob_count() > 0 or CarrierSaw.of(spells).disc_count() > 0 or CarrierWisps.of(spells).wisp_count() > 0:
 		return false
 	# A cast still winding up (a slow cast's wind-up may be longer than QUIET_SECONDS) is busy too.
 	if not spells._pending.is_empty() or spells._moves.under_way() > 0 or spells._jq_count > 0 or spells._winding > 0:

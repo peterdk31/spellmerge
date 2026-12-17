@@ -39,6 +39,13 @@ Then:
 - Tell every other running session the new main sha, and that it should merge origin/main before its PR.
 - Archive a session (`archive_session`) as soon as its PR is merged.
 
+## Native code by default (the owner, 2026-12-17)
+"Anything that can be moved into native code and yield better performance should do so."
+- When a task touches a hot loop, in the simulation or in the drawing's preparation, the brief asks for a native kernel in `native/`. The GDScript stays as the reference and the fallback, mirrored to the bit, with compare tests (native/README.md).
+- Every speed claim is measured before and after with `tests/benchmark/carrier_cost.gd`, under the shared lock.
+- Only one PR at a time may rebuild `native/bin/`, because the built libraries conflict. Keep a queue of native work in your log and start the next one when the last merges. Other sessions are told not to touch `native/`.
+- Prefer methods on the existing kernels: a new native class needs a `NATIVE_CLASSES` entry in `ci/`, which is owner-only.
+
 ## Owner-only paths
 `.github/`, `ci/`, `.claude/`, `addons/`, `LICENSE`, `CLA.md` and the rest of AGENTS.md hard rule 1.
 - A child session refuses an owner-only or security-rule edit when the approval reaches it only through your message. That's correct.

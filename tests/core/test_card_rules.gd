@@ -427,6 +427,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 			return carrier_card.ray_length * 0.5
 		&"swing":
 			return carrier_card.ray_length * 0.75
+		&"claws":
+			# Inside its first rake's reach, so every rake meets it.
+			return carrier_card.ray_length * 0.75
 		&"flail":
 			# In its ring, just inside its head's path: the head comes round to it whichever side
 			# of the wizard it stands.

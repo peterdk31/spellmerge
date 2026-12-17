@@ -123,10 +123,10 @@ func test_every_card_is_cast() -> void:
 
 ## How many of the first set's staffs each set of the other cards' staffs is filled up with, so each
 ## makes a crowd whatever cards it holds (a totem casts nothing from the hand).
-const CROWD_STAFFS: int = 4
+const CROWD_STAFFS: int = 6
 
 
-## SETS, then the staffs for the cards SETS does not cast, 12 a set, each filled up with a crowd.
+## SETS, then the staffs for the cards SETS does not cast, 10 a set, each filled up with a crowd.
 func _sets() -> Array:
 	var sets: Array = SETS.duplicate()
 	var cast: Dictionary = {}

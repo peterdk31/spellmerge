@@ -1,9 +1,0 @@
-{
-	"id": "shard_shatters_behind",
-	"name": "Shards fly on",
-	"does": "The crystal breaks on the first imp and its shards fly on to the imp standing behind it.",
-	"casts": [{"staff": 0, "cards": ["shard"]}],
-	"imps": [[80, 0], [130, 0]],
-	"seconds": 1.6,
-	"checks": [{"kind": "damaged", "imps": [0, 1]}]
-}

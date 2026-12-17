@@ -26,7 +26,8 @@ save slots, and the machine's settings, shared by every slot (save slots, the ow
   (one from before MP1) reads as a new one's, its flags and stats kept (answer 8: no grant); a later
   version only adds keys, and its version is never lowered; an id the registry no longer has is kept
   as written, for its readers to ignore, but for one renamed (`RENAMED`: the Decoy's `decoy`, read as
-  the Totem's `totem`, the owner's 2026-12-17); a value of the wrong type reads as nothing. A new kind of id
+  the Totem's `totem`, and the removed Shard's `shard` and Scattershot's `scattershot`, read as the
+  Bolt's `bolt` and the Spray's `spray`, the owner's 2026-12-17); a value of the wrong type reads as nothing. A new kind of id
   set is one more name in `SETS`.
   **`SaveMeta.everything(registry)`** (MP4b, answer 29) is the meta of a fully unlocked save: every
   registry resource that is `MetaContent` (core/base) built to its top rank and held in its sets, and

@@ -1,9 +1,0 @@
-{
-	"id": "shard_fan",
-	"name": "Shard fan",
-	"does": "The crystal breaks on the imp in front and its fan of shards reaches the imps to either side, off the crystal's way.",
-	"casts": [{"staff": 0, "cards": ["shard"]}],
-	"imps": [[80, 0], [130, 20], [130, -20]],
-	"seconds": 1.6,
-	"checks": [{"kind": "damaged", "imps": [0, 1, 2]}]
-}

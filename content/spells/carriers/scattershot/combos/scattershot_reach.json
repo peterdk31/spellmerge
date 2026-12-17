@@ -1,9 +1,0 @@
-{
-	"id": "scattershot_reach",
-	"name": "Long barrel",
-	"does": "Reach stretches the pellets' flight and their falloff with it: an imp at the edge of a plain blast's range, which it would barely scratch, takes a real hit.",
-	"casts": [{"staff": 0, "cards": ["reach", "scattershot"]}],
-	"imps": [[72, 0]],
-	"seconds": 0.8,
-	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 2}]
-}

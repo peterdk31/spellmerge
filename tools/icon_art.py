@@ -294,18 +294,6 @@ def wisps() -> list[Part]:
     ] + [ball((8.0, 8.0), 1.6, 1.6, material="Bone", glint=True)]
 
 
-def shard() -> list[Part]:
-    """A long crystal flying right, burst on a foe's edge into a fan of small shards flying on."""
-    return [
-        poly([(1.0, 8.0), (3.6, 5.6), (8.4, 6.4), (9.6, 8.0), (8.4, 9.6), (3.6, 10.4)], bevel=0.5, material="Ice"),
-        box(10.2, 4.0, 11.2, 12.0, bevel=0.3, material="Stone", seam=False),
-        poly([(12.0, 3.0), (14.8, 1.6), (13.6, 4.4)], bevel=0.3, material="Ice", seam=False),
-        poly([(12.4, 6.6), (15.4, 7.2), (12.6, 8.4)], bevel=0.3, material="Ice", seam=False),
-        poly([(12.6, 9.4), (15.0, 11.4), (12.2, 11.0)], bevel=0.3, material="Ice", seam=False),
-        poly([(11.8, 12.6), (14.0, 15.0), (11.4, 14.0)], bevel=0.3, material="Ice", seam=False),
-    ]
-
-
 def pool() -> list[Part]:
     """A puddle of light on the floor, its rim lifted, a ripple in it."""
     return [
@@ -373,17 +361,6 @@ def slam() -> list[Part]:
         rod((2.6, 11.6), (1.2, 9.4), 0.45, material="Spark", seam=False),
         rod((13.4, 11.6), (14.8, 9.4), 0.45, material="Spark", seam=False),
     ]
-
-
-def scattershot() -> list[Part]:
-    """A short burst of pellets blown out right from a muzzle flash in a widening cone."""
-    pellets = [(9.4, 3.6, 1.2), (11.8, 5.6, 1.0), (13.6, 8.0, 1.2), (12.0, 10.6, 1.0), (9.6, 12.6, 1.2),
-               (14.4, 3.4, 0.8), (14.6, 12.8, 0.8)]
-    return [
-        poly([(3.4, 6.6), (8.6, 2.4), (10.4, 8.0), (8.6, 13.6), (3.4, 9.4)], bevel=0.6, material="Fire", seam=False),
-        rod((2.6, 8.0), (4.6, 8.0), 1.4, material="Wood", surface="grain"),
-        ball((5.0, 8.0), 2.0, 2.0, material="Spark", glint=True),
-    ] + [ball((x, y), r, r, material="Bone", glint=(i == 2)) for i, (x, y, r) in enumerate(pellets)]
 
 
 def spray() -> list[Part]:
@@ -1260,11 +1237,9 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "wisps": (SPELLS / "carriers/wisps", wisps),
     "whip": (SPELLS / "carriers/whip", whip),
     "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),
-    "shard": (SPELLS / "carriers/shard", shard),
     "rocket": (SPELLS / "carriers/rocket", rocket),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),
-    "scattershot": (SPELLS / "carriers/scattershot", scattershot),
     "slam": (SPELLS / "carriers/slam", slam),
     "spray": (SPELLS / "carriers/spray", spray), "swap": (SPELLS / "carriers/swap", swap),
     "swing": (SPELLS / "carriers/swing", swing), "teleport": (SPELLS / "carriers/teleport", teleport),

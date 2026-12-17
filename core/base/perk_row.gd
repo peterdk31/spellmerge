@@ -29,20 +29,20 @@ const DEED_TEXT: String = "Unlocked by a deed"
 
 ## The place that lists it (the satchel's).
 var place: StringName = &""
-## The perk, its group's other perks' ids (sorted) and the Runedust each unlocked one adds to its price.
+## The perk, its group's other perks (in id order) and the Runedust each unlocked one adds to its price.
 var perk: PerkBase = null
-var rivals: Array[StringName] = []
+var rivals: Array[PerkBase] = []
 var step: int = 0
 
 
 ## The row of `of_perk` at `of_place`, its group's other perks `of_rivals`, `of_step` Runedust more for
 ## each of them unlocked.
-static func of_perk(of_perk_data: PerkBase, of_place: StringName, of_rivals: Array[StringName], of_step: int) -> PerkRow:
+static func of_perk(of_perk_data: PerkBase, of_place: StringName, of_rivals: Array[PerkBase], of_step: int) -> PerkRow:
 	var made := PerkRow.new()
 	made.perk = of_perk_data
 	made.place = of_place
 	made.rivals = of_rivals.duplicate()
-	made.rivals.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	made.rivals.sort_custom(func(a: PerkBase, b: PerkBase) -> bool: return String(a.id) < String(b.id))
 	made.step = maxi(of_step, 0)
 	return made
 
@@ -59,13 +59,14 @@ func row_order() -> int:
 	return perk.order if perk != null else 0
 
 
-## Its price in Runedust with `meta`: the perk's cost and `step` for each rival unlocked there.
+## Its price in Runedust with `meta`: the perk's cost and `step` for each rival unlocked there (bought,
+## or free by its deed).
 func price(meta: RunMeta) -> int:
 	if perk == null:
 		return 0
 	var owned: int = 0
-	for id: StringName in rivals:
-		if meta != null and (meta.rank_of(id) > 0):
+	for rival: PerkBase in rivals:
+		if rival.is_unlocked(meta):
 			owned += 1
 	return perk.cost + step * owned
 
@@ -121,8 +122,8 @@ func apply(meta: RunMeta, _arg: int) -> String:
 		paid = price(meta)
 		if not meta.set_rank(perk.id, 1):
 			return "Cannot be bought"
-	for id: StringName in rivals:
-		meta.remove(RunMeta.PERKS_ON, id)
+	for rival: PerkBase in rivals:
+		meta.remove(RunMeta.PERKS_ON, rival.id)
 	if not meta.add(RunMeta.PERKS_ON, perk.id):
 		return "Cannot be chosen"
 	if paid > 0:

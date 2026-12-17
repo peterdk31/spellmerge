@@ -2317,6 +2317,7 @@ func start_biome(requester: int, map: BiomeMap, fights: Array[RoomFight], party:
 	# Kept, so a start refused before anything went leaves the run in progress as it was.
 	var kept: Array = [mode, _biome_start, _biome_fights.duplicate(), _biome_given, _biome_reveal, _biome_shown.duplicate()]
 	_biome_start = map.copy()
+	# A test's own biome: no run stats, so no reveal and no kinds shown (a run's are `_begin_run_of_rooms`'s).
 	_biome_reveal = 0
 	_biome_shown.clear()
 	_biome_fights.clear()

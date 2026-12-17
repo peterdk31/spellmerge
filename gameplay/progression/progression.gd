@@ -222,7 +222,12 @@ func _tell_meta() -> void:
 	if not told or on != _pacts_told:
 		_pacts_told = on
 		events.pacts_changed.emit(on.duplicate())
-	var perks: Array[StringName] = meta.ids(RunMeta.PERKS_ON)
+	# Only the perks in force (the registry's, set and unlocked), as the run's pool plays them.
+	var perks: Array[StringName] = []
+	for id: StringName in meta.ids(RunMeta.PERKS_ON):
+		var perk := registry.get_resource(PerkBase.FOLDER, id) as PerkBase if registry != null else null
+		if perk != null and perk.is_set(meta):
+			perks.append(id)
 	if not told or perks != _perks_told:
 		_perks_told = perks
 		events.perks_changed.emit(perks.duplicate())

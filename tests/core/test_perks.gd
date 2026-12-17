@@ -94,6 +94,14 @@ func test_a_group_s_price_grows_with_each_perk_of_it_unlocked() -> void:
 	check_equal(paid, [10, 15, 20, 25, 10] as Array[int], "10, 15, 20, 25 in a group, whichever comes first; another group's from 10")
 
 
+func test_a_rival_unlocked_by_its_deed_counts_for_the_price() -> void:
+	var rows: Dictionary[StringName, PlaceRow] = _rows([_made(&"perk_a", &"grit", 0, &"run_won"), _made(&"perk_b", &"grit")] as Array[PerkBase])
+	var meta := RunMeta.new()
+	check_equal(rows[&"perk_b"].view(meta).price, 10, "no rival unlocked: its cost")
+	meta.add(RunMeta.DEEDS, &"run_won")
+	check_equal(rows[&"perk_b"].view(meta).price, 15, "a rival unlocked free by its deed: one step more")
+
+
 func test_a_deed_s_perk_is_unlocked_by_its_deed_alone() -> void:
 	var rows: Dictionary[StringName, PlaceRow] = _rows([_made(&"perk_a", &"grit", 0, &"run_won")] as Array[PerkBase])
 	var perk: PerkBase = (rows[&"perk_a"] as PerkRow).perk

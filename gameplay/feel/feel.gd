@@ -106,6 +106,8 @@ const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
 const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
+const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
+const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 const PortalLookScript := preload("res://gameplay/feel/portal_look.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const MarksScript := preload("res://gameplay/feel/marks.gd")
@@ -592,6 +594,12 @@ var _no_rings: PulseView = PulseView.new()
 ## The lobs in the air (`lob_looks.gd`, the Lob card): each ball up its arc, its shadow and where it
 ## lands, every frame, from one typed read of them (`SpellsView.lobs`, a `LobView`).
 var _lob_looks: LobLooksScript = null
+## The saw discs rolling (`saw_looks.gd`, the Saw Disc card): each disc turning, its sparks where it
+## grinds a wall, every frame, from one typed read of them (`SpellsView.saws`, a `SawView`).
+var _saw_looks: SawLooksScript = null
+## The wisps (`wisp_looks.gd`, the Wisp Swarm card): each a soft flickering mote that fades in and
+## out, every frame, from one typed read of them (`SpellsView.wisps`, a `WispView`).
+var _wisp_looks: WispLooksScript = null
 ## The open portals' gates (`PortalLookScript`), drawn every frame from one typed read of them
 ## (`SpellsView.portals`, a `PortalView`).
 var _portal_look: PortalLookScript = null
@@ -1110,6 +1118,10 @@ func _ready() -> void:
 	add_child(_portal_look)
 	_lob_looks = LobLooksScript.new()
 	add_child(_lob_looks)
+	_saw_looks = SawLooksScript.new()
+	add_child(_saw_looks)
+	_wisp_looks = WispLooksScript.new()
+	add_child(_wisp_looks)
 	# First of the parts that hear `room_built`: a new world drops the last one's waiting looks first.
 	_laid_looks = LaidLooksScript.new()
 	_laid_looks.name = "LaidLooks"
@@ -1644,6 +1656,10 @@ func step(real_delta: float) -> void:
 		_pulse_rings.step(seen.pulses() if seen != null else _no_rings, real_delta, _job_beams._swing_ramp, _spectacle.births)
 	if _lob_looks != null:
 		_lob_looks.step(seen.lobs() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null)
+	if _saw_looks != null:
+		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
+	if _wisp_looks != null:
+		_wisp_looks.step(seen.wisps() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null)
 	if _portal_look != null:
 		_job_view._step_portals()
 	_job_statuses._status_motes(real_delta)
@@ -1877,6 +1893,14 @@ func stand_ins() -> StandInsScript:
 ## The lobs' look (tests).
 func lob_looks() -> LobLooksScript:
 	return _lob_looks
+
+
+## The saw discs' look (tests).
+func saw_looks() -> SawLooksScript:
+	return _saw_looks
+## The wisps' look (tests).
+func wisp_looks() -> WispLooksScript:
+	return _wisp_looks
 
 
 ## The flash kind `id` (content/flashes), or null.

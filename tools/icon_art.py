@@ -131,6 +131,22 @@ def field() -> list[Part]:
     ]
 
 
+def flail() -> list[Part]:
+    """A spiked ball whirled on a chain from a staff, the arc of its swing traced in light behind it."""
+    turn = [math.pi * (0.25 - 0.075 * i) for i in range(8)]
+    arc = [(5.6 + 7.8 * math.cos(a), 9.8 + 7.8 * math.sin(a)) for a in turn]
+    inner = [(5.6 + 6.6 * math.cos(a), 9.8 + 6.6 * math.sin(a)) for a in turn][::-1]
+    links = [ring((6.9 + 1.5 * i, 8.75 - 1.4 * i), 0.95, 0.35, material="Bone") for i in range(3)]
+    return [
+        poly(arc + inner, bevel=0.4, material="Spark", seam=False),
+        rod((2.0, 14.0), (5.0, 10.6), 0.85, material="Wood", surface="grain"),
+        rod((4.8, 10.8), (5.9, 9.7), 1.1, material="Spark", seam=True),
+        *links,
+        poly(_star((11.6, 4.6), 4.2, 2.0, 6, 0.25), bevel=0.4, material="Bone"),
+        ball((11.6, 4.6), 2.5, 2.5, material="Stone", glint=True),
+    ]
+
+
 def javelin() -> list[Part]:
     """A spear thrust up and right, its leaf blade on a bound collar, the rush of the lunge behind it."""
     return [
@@ -192,6 +208,43 @@ def lob() -> list[Part]:
         poly(arc + inner, bevel=0.4, material="Spark", seam=False),
         ball(at(0.83), 2.3, 2.3, material="Bone", glint=True),
     ]
+
+
+def saw() -> list[Part]:
+    """A toothed saw disc rolling right along a wall's foot, sparks thrown back where it grinds."""
+    c = (9.4, 7.4)
+    teeth = []
+    for i in range(8):
+        a = 0.3 + math.tau * i / 8.0
+        teeth += [(c[0] + math.cos(a) * 4.5, c[1] + math.sin(a) * 4.5),
+                  (c[0] + math.cos(a + 0.62) * 6.4, c[1] + math.sin(a + 0.62) * 6.4)]
+    return [
+        box(1.0, 13.6, 15.0, 15.0, bevel=0.5, material="Stone", surface="speckle"),
+        rod((1.4, 12.8), (4.8, 12.0), 0.45, material="Spark", seam=False),
+        rod((1.8, 10.0), (4.6, 10.8), 0.4, material="Spark", seam=False),
+        rod((3.0, 7.6), (4.8, 9.2), 0.35, material="Spark", seam=False),
+        poly(teeth, bevel=0.4, material="Bone"),
+        ring(c, 3.4, 2.0, material="Stone", seam=False),
+        ball(c, 1.5, 1.5, material="Fire", glint=True),
+    ]
+def wisps() -> list[Part]:
+    """A loose swirl of little glowing wisps curling out from a bright middle, a curl of light behind them."""
+
+    def at(t: float) -> tuple[float, float]:
+        a = 0.4 + 5.2 * t
+        r = 1.2 + 5.6 * t
+        return (8.0 + math.cos(a) * r, 8.0 + math.sin(a) * r)
+
+    def out(t: float, d: float) -> tuple[float, float]:
+        x, y = at(t)
+        return (x + (x - 8.0) / max(math.hypot(x - 8.0, y - 8.0), 0.1) * d, y + (y - 8.0) / max(math.hypot(x - 8.0, y - 8.0), 0.1) * d)
+
+    ts = [0.05 + 0.85 * i / 14.0 for i in range(15)]
+    curl = [out(t, -0.6) for t in ts] + [out(t, 0.6) for t in ts][::-1]
+    motes = [(0.3, 1.1, "Bone"), (0.55, 1.4, "Spark"), (0.78, 1.7, "Bone"), (0.97, 2.1, "Spark")]
+    return [poly(curl, bevel=0.3, material="Spark", seam=False)] + [
+        ball(at(t), r, r, material=m, glint=(i == len(motes) - 1)) for i, (t, r, m) in enumerate(motes)
+    ] + [ball((8.0, 8.0), 1.6, 1.6, material="Bone", glint=True)]
 
 
 def pool() -> list[Part]:
@@ -1106,10 +1159,12 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "black_hole": (SPELLS / "carriers/black_hole", black_hole),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
     "decoy": (SPELLS / "carriers/decoy", decoy),
-    "field": (SPELLS / "carriers/field", field), "javelin": (SPELLS / "carriers/javelin", javelin),
+    "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
+    "javelin": (SPELLS / "carriers/javelin", javelin),
     "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),
+    "wisps": (SPELLS / "carriers/wisps", wisps),
     "whip": (SPELLS / "carriers/whip", whip),
-    "pool": (SPELLS / "carriers/pool", pool),
+    "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),
     "slam": (SPELLS / "carriers/slam", slam),

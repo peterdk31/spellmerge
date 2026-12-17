@@ -430,6 +430,8 @@ func _place_form(dir: Vector2 = UNREAD) -> void:
 	# Its head smushes while the staff is squashed as it lands (a negative stretch with `land`: a
 	# slam's landing), not by a crouch while it is raised.
 	var squash: float = maxf(-poses.staff_stretch(actor.id), 0.0) * poses.staff_land(actor.id)
+	# A flail's head whirls out to the point its carrier strikes (`StaffForm.reach`).
+	_forms.reach_to(actor.hand_offset + poses.staff_land_point(actor.id))
 	_forms.show_form(_drawn_form_id, _sprite, tip, amount, _drawn_form.y, squash, colour, poses.staff_glow(actor.id), poses.staff_infusions(actor.id))
 
 

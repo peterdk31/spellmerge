@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"wisp_wink"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"spell", "count": 4, "reach": 1.4, "spread": 360.0, "ring": true, "often": true}, {"part": &"light", "reach": 2.5, "strength": 0.35, "seconds": 0.25}])

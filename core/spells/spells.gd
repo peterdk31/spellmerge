@@ -213,11 +213,13 @@ const REFUSED: float = -1.0
 var _relics: Dictionary = {}
 ## Not state (DERIVED): every combo by its cards (`combo_index`), for `combo_cast` (MP12b).
 var _combo_index: ComboIndex = null
+## The registry it was made from (DERIVED): another registry handed in makes it again.
+var _combo_source: Node = null
 ## A staff with no build's cards, for `_tell_combos` (read only).
 const _NO_CARDS: Array[StringName] = []
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_relics", &"_combo_index"]
+const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_relics", &"_combo_index", &"_combo_source"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -1043,8 +1045,10 @@ func _tell_combos(actor: int, staff: int) -> void:
 ## Every combo by its cards (`ComboIndex`, from the registry's `combos`), made the first time asked;
 ## null with no registry.
 func combo_index() -> ComboIndex:
-	if _combo_index == null:
-		var found: Node = registry_node()
+	var found: Node = registry_node()
+	if _combo_index == null or _combo_source != found:
+		_combo_index = null
+		_combo_source = found
 		if found == null or not found.has_method(&"combos"):
 			return null
 		var recipes: Array[ComboRecipe] = []

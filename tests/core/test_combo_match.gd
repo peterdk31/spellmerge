@@ -108,3 +108,10 @@ func test_spells_tell_a_combo_as_a_staff_is_built() -> void:
 	told.clear()
 	spells.install_staff(actor, 2, spells.compile_staff(_staff([]), staff))
 	check(told.is_empty(), "an empty staff tells nothing")
+
+
+func test_every_combo_names_cards_there_are() -> void:
+	var registry := root.get_node("Registry") as RegistryScript
+	for combo: ComboRecipe in registry.combos():
+		for card: StringName in combo.cards():
+			check(registry.get_resource(CodexCombos.CARDS_FOLDER, card) is SpellComponent, "%s: its card '%s' is a card" % [combo.id, card])

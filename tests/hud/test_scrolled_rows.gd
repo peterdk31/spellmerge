@@ -21,7 +21,8 @@ func _fill(row: Control, at: int) -> void:
 func _list(count: int) -> ScrolledRows:
 	_shows = {}
 	_fills = 0
-	var list := ScrolledRows.new()
+	# Owned: freed (with its rows, its children) after the test, so nothing is left at exit.
+	var list := own(ScrolledRows.new()) as ScrolledRows
 	var rows: Array[Control] = []
 	for at in SHOWN + 1:
 		rows.append(Control.new())
@@ -128,12 +129,12 @@ func test_the_cue_sits_beside_the_clip_while_the_list_scrolls() -> void:
 	var list: ScrolledRows = _list(10)
 	list.position = Vector2(5.0, 7.0)
 	list.size = Vector2(40.0, 39.0)
-	var canvas := CueCanvas.new()
+	var canvas := own(CueCanvas.new()) as CueCanvas
 	list.draw_cue(canvas, 3.0)
 	check_equal(canvas.rects.size(), 2, "trough and thumb")
 	check_equal(canvas.rects[0], Rect2(48.0, 7.0, ScrolledRows.ListWindow.CUE_WIDTH, 39.0), "beside the clip")
 	var fits: ScrolledRows = _list(2)
-	var empty := CueCanvas.new()
+	var empty := own(CueCanvas.new()) as CueCanvas
 	fits.draw_cue(empty, 3.0)
 	check(empty.rects.is_empty(), "no cue when the list fits")
 

@@ -26,6 +26,7 @@
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 
 #include <vector>
 
@@ -123,6 +124,16 @@ public:
 	PackedStringArray saw_check(const Dictionary &constants, Object *saw, Object *manager) const;
 	// At the module's end, from `free_names` (saw_roll.cpp's names).
 	static void free_saw_names();
+	// An AI's questions of the hazards near a spot or a walk (hazards_near.cpp, `AISight._gd_in_hazard_near`
+	// and `_gd_hazard_along_near`): the hazard `hurts` (a registered target) of `radius` at `at` stands in
+	// (its slot, -1 for none), or whether walking from `from` to `to` comes into one it is not in (1 or 0);
+	// -2 refused (the hazard grid not built this step: GDScript asks). `margin` is AISight.HAZARD_MARGIN.
+	// And the check of the manager's constants and members and its hazard grid's.
+	int64_t hazard_in_near(Object *manager, Object *hurts, const Vector2 &at, double radius, double margin);
+	int64_t hazard_along_near(Object *manager, Object *hurts, const Vector2 &from, const Vector2 &to, double radius, double margin);
+	PackedStringArray hazards_check(const Dictionary &constants, Object *manager) const;
+	// At the module's end, from `free_names` (hazards_near.cpp's names).
+	static void free_hazard_names();
 	// `ProjectileTargets._refresh_targets`' pass from target `from` on (targets_refresh.cpp): each
 	// target's team, centre and chain and the grid's heads written in place, the world's and the
 	// over-wall rows written from `counts` (room made by the caller) and their counts left there; the
@@ -192,6 +203,8 @@ private:
 	// The draw batches' instance data (BATCH_* of the manager, `_batch_total` of them, growing with
 	// its card bodies), handed to the MultiMeshes.
 	std::vector<PackedFloat32Array> _buffers;
+	// The hazard rows a question met (hazards_near.cpp): scratch, filled and read within one call.
+	std::vector<int32_t> _hazard_rows;
 	SparkRoll _sparks;
 };
 

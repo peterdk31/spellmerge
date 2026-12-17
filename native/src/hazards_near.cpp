@@ -1,0 +1,442 @@
+// SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// `ShotKernel.hazard_in_near` and `hazard_along_near`: an AI's questions of the hazards near a spot or
+// a walk (`AISight._gd_in_hazard_near` and `_gd_hazard_along_near`, gameplay/ai/sight.gd, and the
+// `ProjectileManager.hazards_hurting_in` they ask, with its `HazardGrid.rows_in` and `_hazard_hurts`),
+// line by line, to the bit (the owner, 2026-12-17: "Anything that can be moved into native code and
+// yield better performance should do so"). Each brain asks them every step to keep out of the runes,
+// pools and walls that would hurt it (`Brain._steer_off_keep_outs`, `move_clear`, its way).
+//
+// It reads the manager's arrays and its hazard grid's in place and writes nothing of theirs: the rows
+// the grid's cells and tail hold whose box meets the asked area are gathered here (sorted and each
+// once, as `rows_in` answers them; its stamps are its own scratch), then each that hurts the asker,
+// in that order, is measured as `AISight.in_hazard` and `hazard_along` measure it. It refuses
+// (HAZARDS_REFUSED, nothing done) while the grid is not built for this step (GDScript asks, which
+// builds it) or an array is not as it expects; tests/gameplay/ai/test_ai_hazards_native.gd compares
+// the two.
+
+#include "shot_kernel.h"
+#include "packed.h"
+
+#include <algorithm>
+
+#include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/rect2.hpp>
+
+namespace {
+
+using namespace godot;
+
+// ProjectileManager's (checked with the rest of its constants by `check`).
+constexpr int64_t HN_MOTION_STILL = 1;
+constexpr int64_t HN_F_SPENT = 2048;
+constexpr int64_t HN_F_FIELD = 4096;
+constexpr int64_t HN_F_HOLE = 8192;
+// What a question answers when it refuses (AISight.HAZARDS_REFUSED).
+constexpr int64_t HAZARDS_REFUSED = -2;
+
+// Every member it reads: of the manager, its hazard grid and a wall's Solid, with their types
+// (checked by `hazards_check`; a Solid's at each read).
+#define HN_FIELDS(X) \
+	X(hazard_live, "_hazard_live", INT) \
+	X(hazard_slot, "_hazard_slot", PACKED_INT32_ARRAY) \
+	X(hazard_seq, "_hazard_seq", PACKED_INT64_ARRAY) \
+	X(step_index, "_step_index", INT) \
+	X(hazard_grid, "_hazard_grid", OBJECT) \
+	X(alive, "_alive", PACKED_BYTE_ARRAY) \
+	X(seq, "_seq", PACKED_INT64_ARRAY) \
+	X(motion, "_motion", PACKED_BYTE_ARRAY) \
+	X(flags, "_flags", PACKED_INT32_ARRAY) \
+	X(layers, "_layers", PACKED_INT32_ARRAY) \
+	X(pos, "_pos", PACKED_VECTOR2_ARRAY) \
+	X(radius, "_radius", PACKED_FLOAT32_ARRAY) \
+	X(solids, "_solids", DICTIONARY) \
+	X(target_id, "_target_id", PACKED_INT64_ARRAY) \
+	X(target_layer, "_target_layer", PACKED_INT32_ARRAY) \
+	X(target_key, "_target_key", PACKED_INT64_ARRAY) \
+	X(target_owner, "_target_owner", PACKED_INT32_ARRAY)
+
+#define HN_GRID_FIELDS(X) \
+	X(g_built_step, "_built_step", INT) \
+	X(g_origin, "_origin", VECTOR2) \
+	X(g_cell, "_cell", FLOAT) \
+	X(g_columns, "_columns", INT) \
+	X(g_rows, "_rows", INT) \
+	X(g_count, "_count", INT) \
+	X(g_indexed, "_indexed", INT) \
+	X(g_low, "_low", PACKED_VECTOR2_ARRAY) \
+	X(g_high, "_high", PACKED_VECTOR2_ARRAY) \
+	X(g_start, "_start", PACKED_INT32_ARRAY) \
+	X(g_list, "_list", PACKED_INT32_ARRAY)
+
+#define HN_SOLID_FIELDS(X) \
+	X(s_across, "across", VECTOR2) \
+	X(s_stones, "stones", INT) \
+	X(s_gap, "gap", FLOAT)
+
+struct HazardNames {
+#define HN_DECLARE(id, gd, type) StringName id = StringName(gd);
+	HN_FIELDS(HN_DECLARE)
+	HN_GRID_FIELDS(HN_DECLARE)
+	HN_SOLID_FIELDS(HN_DECLARE)
+#undef HN_DECLARE
+};
+
+HazardNames *hazard_names = nullptr;
+
+const HazardNames &hnames() {
+	if (hazard_names == nullptr) {
+		hazard_names = new HazardNames();
+	}
+	return *hazard_names;
+}
+
+// `AISight._segment_distance_squared`.
+double segment_distance_squared(const Vector2 &point, const Vector2 &from, const Vector2 &to) {
+	const Vector2 way = to - from;
+	const double length_squared = way.length_squared();
+	if (length_squared <= 0.0) {
+		return point.distance_squared_to(from);
+	}
+	const double along = clampf((double)(point - from).dot(way) / length_squared, 0.0, 1.0);
+	return point.distance_squared_to(from + vmul(way, along));
+}
+
+// `AISight._segments_distance_squared`.
+double segments_distance_squared(const Vector2 &a0, const Vector2 &a1, const Vector2 &b0, const Vector2 &b1) {
+	const Vector2 a = a1 - a0;
+	const Vector2 b = b1 - b0;
+	const double d0 = a.cross(b0 - a0);
+	const double d1 = a.cross(b1 - a0);
+	const double d2 = b.cross(a0 - b0);
+	const double d3 = b.cross(a1 - b0);
+	if (((d0 > 0.0 && d1 < 0.0) || (d0 < 0.0 && d1 > 0.0)) && ((d2 > 0.0 && d3 < 0.0) || (d2 < 0.0 && d3 > 0.0))) {
+		return 0.0;
+	}
+	return minf(minf(segment_distance_squared(a0, b0, b1), segment_distance_squared(a1, b0, b1)),
+			minf(segment_distance_squared(b0, a0, a1), segment_distance_squared(b1, a0, a1)));
+}
+
+// `AISight._core_point`.
+Vector2 core_point(const Vector2 &middle, const Vector2 &half, const Vector2 &at) {
+	if (half == Vector2()) {
+		return middle;
+	}
+	const Vector2 way = vmul(half, 2.0);
+	const double along = clampf((double)(at - (middle - half)).dot(way) / (double)way.length_squared(), 0.0, 1.0);
+	return middle - half + vmul(way, along);
+}
+
+// One question's reads: the arrays loaded as it needs them (the hazards' rows only once a row is met).
+struct HazardsNear {
+	Object *m = nullptr;
+	std::vector<int32_t> &met;
+	int64_t live = 0;
+	int64_t target = -1;
+	Arr<PackedInt32Array> hazard_slot, flags, layers, target_layer, target_owner;
+	Arr<PackedInt64Array> hazard_seq, seq, target_id, target_key;
+	Arr<PackedByteArray> alive, motion;
+	Arr<PackedVector2Array> pos;
+	Arr<PackedFloat32Array> radius;
+	Dictionary solids;
+
+	HazardsNear(Object *manager, std::vector<int32_t> &scratch) :
+			m(manager), met(scratch) {}
+
+	// `hazards_hurting_in`'s start: its live count and the asker's target row (`_target_row`); false
+	// when it finds none (0 hazards for it, as the GDScript answers).
+	bool begin(Object *asker) {
+		const HazardNames &k = hnames();
+		live = m->get(k.hazard_live);
+		if (live == 0) {
+			return false;
+		}
+		if (asker == nullptr) {
+			return false;
+		}
+		target_id.load(m, k.target_id);
+		const int64_t id = (int64_t)asker->get_instance_id();
+		for (int64_t t = 0; t < target_id.n; t++) {
+			if (target_id[t] == id) {
+				target = t;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// `HazardGrid.rows_in(area)` into `met`, in row order: false to refuse (the grid not built for this
+	// step, or its arrays not as it expects).
+	bool rows_in(const Rect2 &area) {
+		const HazardNames &k = hnames();
+		Object *grid = m->get(k.hazard_grid);
+		if (grid == nullptr || (int64_t)grid->get(k.g_built_step) != (int64_t)m->get(k.step_index)) {
+			return false;
+		}
+		const Vector2 origin = grid->get(k.g_origin);
+		const double cell = grid->get(k.g_cell);
+		const int64_t columns = grid->get(k.g_columns);
+		const int64_t rows = grid->get(k.g_rows);
+		const int64_t count = grid->get(k.g_count);
+		const int64_t indexed = grid->get(k.g_indexed);
+		Arr<PackedVector2Array> low_of, high_of;
+		Arr<PackedInt32Array> start, list;
+		low_of.load(grid, k.g_low);
+		high_of.load(grid, k.g_high);
+		start.load(grid, k.g_start);
+		list.load(grid, k.g_list);
+		if (count < 0 || indexed < 0 || indexed > count || low_of.n < count || high_of.n < count || columns < 1 || rows < 1 ||
+				(indexed > 0 && start.n < columns * rows + 1)) {
+			return false;
+		}
+		const Vector2 low = area.position;
+		const Vector2 high = area.get_end();
+		const auto meets = [&](int64_t row) {
+			const Vector2 a = low_of[row];
+			const Vector2 b = high_of[row];
+			return a.x <= high.x && b.x >= low.x && a.y <= high.y && b.y >= low.y;
+		};
+		const auto column_of = [&](double x) { return clampi(floori((x - (double)origin.x) / cell), 0, columns - 1); };
+		const auto row_of = [&](double y) { return clampi(floori((y - (double)origin.y) / cell), 0, rows - 1); };
+		met.clear();
+		if (indexed > 0) {
+			const int64_t y0 = row_of(low.y), y1 = row_of(high.y);
+			const int64_t x0 = column_of(low.x), x1 = column_of(high.x);
+			for (int64_t y = y0; y <= y1; y++) {
+				for (int64_t x = x0; x <= x1; x++) {
+					const int64_t c = y * columns + x;
+					const int64_t to = start[c + 1];
+					if (start[c] < 0 || to > list.n) {
+						return false;
+					}
+					for (int64_t at = start[c]; at < to; at++) {
+						const int64_t row = list[at];
+						if (row < 0 || row >= count) {
+							return false;
+						}
+						if (meets(row)) {
+							met.push_back((int32_t)row);
+						}
+					}
+				}
+			}
+			// A row in several cells is met once.
+			std::sort(met.begin(), met.end());
+			met.erase(std::unique(met.begin(), met.end()), met.end());
+		}
+		for (int64_t row = indexed; row < count; row++) {
+			if (meets(row)) {
+				met.push_back((int32_t)row);
+			}
+		}
+		return true;
+	}
+
+	// The hazards' and the targets' rows, read once a row is met: false to refuse.
+	bool load_rows() {
+		const HazardNames &k = hnames();
+		hazard_slot.load(m, k.hazard_slot);
+		hazard_seq.load(m, k.hazard_seq);
+		alive.load(m, k.alive);
+		seq.load(m, k.seq);
+		motion.load(m, k.motion);
+		flags.load(m, k.flags);
+		layers.load(m, k.layers);
+		pos.load(m, k.pos);
+		radius.load(m, k.radius);
+		target_layer.load(m, k.target_layer);
+		target_key.load(m, k.target_key);
+		target_owner.load(m, k.target_owner);
+		solids = m->get(k.solids);
+		const int64_t cap = alive.n;
+		if (target >= target_layer.n || target >= target_key.n || target >= target_owner.n || seq.n < cap || motion.n < cap ||
+				flags.n < cap || layers.n < cap || pos.n < cap || radius.n < cap) {
+			return false;
+		}
+		for (const int32_t row : met) {
+			if (row >= hazard_slot.n || row >= hazard_seq.n || hazard_slot[row] < 0 || hazard_slot[row] >= cap) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	// `_hazard_hurts(i, target)`.
+	bool hurts(int64_t i) {
+		const int64_t slot = hazard_slot[i];
+		if (!(alive[slot] != 0 && seq[slot] == hazard_seq[i] && motion[slot] == HN_MOTION_STILL &&
+					(flags[slot] & (HN_F_SPENT | HN_F_FIELD | HN_F_HOLE)) == 0)) {
+			return false;
+		}
+		const int64_t lay = layers[slot];
+		return (lay & target_layer[target]) != 0 && !((lay >> SPARE_SHIFT) > 0 && spares_target(lay, target_key[target], target_owner[target]));
+	}
+
+	// `get_solid_half_of(slot)` of a live slot (`ProjectileWalls.solid_half`): false to refuse (a Solid
+	// not as it expects).
+	bool half_of(int64_t slot, Vector2 &half) {
+		const Variant found = solids.get(slot, Variant());
+		if (found.get_type() == Variant::NIL) {
+			half = Vector2();
+			return true;
+		}
+		Object *solid = found;
+		if (solid == nullptr) {
+			return false;
+		}
+		const HazardNames &k = hnames();
+		const Variant across = solid->get(k.s_across);
+		const Variant stones = solid->get(k.s_stones);
+		const Variant gap = solid->get(k.s_gap);
+		if (across.get_type() != Variant::VECTOR2 || stones.get_type() != Variant::INT || gap.get_type() != Variant::FLOAT) {
+			return false;
+		}
+		// `solid.across * (solid.stones - 1) * 0.5 * solid.gap * radius`: each factor a single first.
+		half = (Vector2)across * (real_t)((int64_t)stones - 1) * (real_t)0.5 * (real_t)(double)gap * (real_t)(double)radius[slot];
+		return true;
+	}
+
+	// `AISight.in_hazard` of the hazards met that hurt the asker: the slot, -1 for none, or refused.
+	int64_t in_hazard(const Vector2 &at, double body, double margin) {
+		int64_t best = -1;
+		double best_far = INFINITY;
+		for (const int32_t i : met) {
+			if (!hurts(i)) {
+				continue;
+			}
+			const int64_t slot = hazard_slot[i];
+			Vector2 half;
+			if (!half_of(slot, half)) {
+				return HAZARDS_REFUSED;
+			}
+			const double keep = ((double)radius[slot] + margin) + body;
+			const double far = core_point(pos[slot], half, at).distance_squared_to(at);
+			if (far < keep * keep && far < best_far) {
+				best_far = far;
+				best = slot;
+			}
+		}
+		return best;
+	}
+
+	// `AISight.hazard_along` of the hazards met that hurt the asker: 1, 0, or refused.
+	int64_t hazard_along(const Vector2 &from, const Vector2 &to, double body, double margin) {
+		for (const int32_t i : met) {
+			if (!hurts(i)) {
+				continue;
+			}
+			const int64_t slot = hazard_slot[i];
+			Vector2 half;
+			if (!half_of(slot, half)) {
+				return HAZARDS_REFUSED;
+			}
+			const double keep = ((double)radius[slot] + margin) + body;
+			const double keep_squared = keep * keep;
+			const Vector2 middle = pos[slot];
+			const double far = keep + std::abs((double)half.x) + std::abs((double)half.y) + (double)from.distance_to(to);
+			if ((double)middle.distance_squared_to(from) > far * far) {
+				continue;
+			}
+			if ((double)core_point(middle, half, from).distance_squared_to(from) < keep_squared) {
+				continue;
+			}
+			if (segments_distance_squared(middle - half, middle + half, from, to) < keep_squared) {
+				return 1;
+			}
+		}
+		return 0;
+	}
+};
+
+} // namespace
+
+namespace godot {
+
+int64_t ShotKernel::hazard_in_near(Object *manager, Object *hurts, const Vector2 &at, double body, double margin) {
+	ERR_FAIL_NULL_V(manager, HAZARDS_REFUSED);
+	HazardsNear q(manager, _hazard_rows);
+	if (!q.begin(hurts)) {
+		return -1;
+	}
+	// `Rect2(at, Vector2.ZERO).grow(radius + HAZARD_MARGIN)`, and the pixel more `hazards_hurting_in` adds.
+	if (!q.rows_in(Rect2(at, Vector2()).grow((real_t)(body + margin)).grow((real_t)1.0))) {
+		return HAZARDS_REFUSED;
+	}
+	if (q.met.empty()) {
+		return -1;
+	}
+	if (!q.load_rows()) {
+		return HAZARDS_REFUSED;
+	}
+	return q.in_hazard(at, body, margin);
+}
+
+int64_t ShotKernel::hazard_along_near(Object *manager, Object *hurts, const Vector2 &from, const Vector2 &to, double body, double margin) {
+	ERR_FAIL_NULL_V(manager, HAZARDS_REFUSED);
+	HazardsNear q(manager, _hazard_rows);
+	if (!q.begin(hurts)) {
+		return 0;
+	}
+	if (!q.rows_in(Rect2(from, Vector2()).expand(to).grow((real_t)(body + margin)).grow((real_t)1.0))) {
+		return HAZARDS_REFUSED;
+	}
+	if (q.met.empty()) {
+		return 0;
+	}
+	if (!q.load_rows()) {
+		return HAZARDS_REFUSED;
+	}
+	return q.hazard_along(from, to, body, margin);
+}
+
+PackedStringArray ShotKernel::hazards_check(const Dictionary &constants, Object *manager) const {
+	PackedStringArray wrong;
+	const struct {
+		const char *name;
+		int64_t value;
+	} wanted[] = {
+		{ "MOTION_STILL", HN_MOTION_STILL },
+		{ "F_SPENT", HN_F_SPENT },
+		{ "F_FIELD", HN_F_FIELD },
+		{ "F_HOLE", HN_F_HOLE },
+		{ "SPARE_SHIFT", SPARE_SHIFT },
+		{ "SPARE_OWNED", SPARE_OWNED },
+		{ "ACTORS", SPARE_ACTORS },
+		{ "HAZARDS_REFUSED", HAZARDS_REFUSED },
+	};
+	for (const auto &c : wanted) {
+		if (!constants.has(c.name)) {
+			wrong.push_back(String("no constant ") + c.name);
+		} else if ((int64_t)constants[c.name] != c.value) {
+			wrong.push_back(String(c.name) + " is " + String(constants[c.name]) + ", the kernel's " + String::num_int64(c.value));
+		}
+	}
+	ERR_FAIL_NULL_V(manager, wrong);
+	const HazardNames &k = hnames();
+#define HN_CHECK(id, gd, type)                                          \
+	if (manager->get(k.id).get_type() != Variant::type) {               \
+		wrong.push_back(String("member ") + gd + " missing or not " #type); \
+	}
+	HN_FIELDS(HN_CHECK)
+#undef HN_CHECK
+	Object *grid = manager->get(k.hazard_grid);
+	if (grid == nullptr) {
+		wrong.push_back(String("member _hazard_grid empty"));
+		return wrong;
+	}
+#define HN_GRID_CHECK(id, gd, type)                                       \
+	if (grid->get(k.id).get_type() != Variant::type) {                    \
+		wrong.push_back(String("hazard grid member ") + gd + " missing or not " #type); \
+	}
+	HN_GRID_FIELDS(HN_GRID_CHECK)
+#undef HN_GRID_CHECK
+	return wrong;
+}
+
+void ShotKernel::free_hazard_names() {
+	delete hazard_names;
+	hazard_names = nullptr;
+}
+
+} // namespace godot

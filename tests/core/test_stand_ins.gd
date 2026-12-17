@@ -167,3 +167,48 @@ func test_a_payload_swing_stands_in_where_its_bolt_hit() -> void:
 	_arena.run(1.0)
 	check(_arena.lost(behind) > 0, "then it sweeps and strikes")
 	check_equal(_stand_ins().count, 0, "and its stand-in is over with it")
+
+
+## The owner, 2026-12-17 ("timer, decoy, spear": the decoy did not animate): a thrust a decoy's
+## timer casts is held by the decoy's body, which is not its actor's own and has no staff, so it
+## winds up on its own and a stand-in plays it for that body (`StandInView.holder`), as a point's.
+func test_a_decoys_thrust_winds_up_and_is_played_by_a_stand_in_for_the_decoy() -> void:
+	_arena = ArenaScript.new(root)
+	_arena.add_entities()
+	_arena.install_cards(0, 0, ["timer", "decoy", "javelin"])
+	check(_arena.cast(0, 0), "cast")
+	var thrusts: CarrierJavelin = CarrierJavelin.of(_arena.spells)
+	var at: int = -1
+	for _n in 240:
+		_arena.run(STEP)
+		for row in thrusts._jv_on.size():
+			if thrusts.thrust_on(row):
+				at = row
+		if at >= 0:
+			break
+	check(at >= 0, "the decoy's timer thrusts")
+	if at < 0:
+		return
+	var decoy: Actor = _arena.entities.decoy_of(0)
+	check(decoy != null, "a decoy stands")
+	check(thrusts._jv_wind[at] > 0.0, "the thrust winds up on its own (%f)" % thrusts._jv_wind[at])
+	check(not thrusts._jv_point[at].is_finite(), "so it has not lunged as it leaves")
+	var view: StandInView = _stand_ins()
+	check_equal(view.count, 1, "a stand-in plays it")
+	if view.count == 1 and decoy != null:
+		check_equal(view.actor[0], 0, "a copy of the caster's body")
+		check_equal(view.holder[0], decoy.id, "standing in for the decoy that holds it")
+
+
+func test_a_payload_thrust_a_shot_holds_stands_in_for_no_body() -> void:
+	_arena = ArenaScript.new(root)
+	_arena.install_cards(0, 0, ["timer", "bolt", "javelin"])
+	check(_arena.cast(0, 0), "cast")
+	var seen: int = 0
+	for _n in 120:
+		_arena.run(STEP)
+		var view: StandInView = _stand_ins()
+		for n in view.count:
+			seen += 1
+			check_equal(view.holder[n], -1, "a shot or a point is no body it stands in for")
+	check(seen > 0, "its thrust is stood in for")

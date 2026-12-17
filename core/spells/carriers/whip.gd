@@ -177,17 +177,16 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_wp_shield[at] = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
-	if holder >= 0:
-		if mine and kit.aim_pivot(holder).is_finite():
-			_wp_origin[at] = kit.aim_pivot(holder)
-		# Only the actor's own body has a staff to become a lash (a decoy's has none).
-		if mine and holder == actor and poses.started_at(actor) != kit.clock():
-			poses.start(actor, spell, tag, _wp_wind[at], maxf(spell.lifetime, 0.001), _wp_dir[at], StaffPoses.up_side(_wp_dir[at]), true)
-	else:
-		# No staff winds it up (a point's or a shot's): it does on its own, and its stand-in plays it.
+	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
+		_wp_origin[at] = kit.aim_pivot(holder)
+	if Carrier.stood_in(caster, actor):
+		# No staff winds it up (a point's or a shot's: a Penta copy, a payload; or a body not the
+		# actor's own, a decoy's): it does on its own, and its stand-in plays it (`add_stand_ins`).
 		_wp_wind[at] = StaffPoses.stand_in_wind(spell)
-		if kit.live_caster_shot(caster, caster_seq) < 0:
+		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
 			_wp_caster[at] = SpellRuntime.CASTER_POINT
+	elif mine and poses.started_at(actor) != kit.clock():
+		poses.start(actor, spell, tag, _wp_wind[at], maxf(spell.lifetime, 0.001), _wp_dir[at], StaffPoses.up_side(_wp_dir[at]), true)
 	kit.shot_started(tag)
 	_step_row(at, 0.0)
 	return true
@@ -415,7 +414,7 @@ func add_stand_ins(view: StandInView) -> void:
 		var point: Vector2 = _wp_point[at]
 		if not point.is_finite():
 			point = kit.projectiles.grid().clip_to_walls(hand, hand + _wp_dir[at] * spell.ray_length)
-		view.fill(view.add(_wp_born[at]), poses, spell, _wp_age[at], _wp_wind[at], _wp_dir[at], StaffPoses.up_side(_wp_dir[at]), _wp_actor[at], hand, point - hand)
+		view.fill(view.add(_wp_born[at]), poses, spell, _wp_age[at], _wp_wind[at], _wp_dir[at], StaffPoses.up_side(_wp_dir[at]), _wp_actor[at], hand, point - hand, SpellRuntime.body_of(_wp_caster[at], _wp_actor[at]))
 
 
 ## Live lashes over every caster, and whether row `at` is one, for tests.

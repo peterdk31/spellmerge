@@ -168,17 +168,16 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_jv_shield[at] = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
-	if holder >= 0:
-		if mine and kit.aim_pivot(holder).is_finite():
-			_jv_origin[at] = kit.aim_pivot(holder)
-		# Only the actor's own body has a staff to become a spear (a decoy's has none).
-		if mine and holder == actor and poses.started_at(actor) != kit.clock():
-			poses.start(actor, spell, tag, _jv_wind[at], maxf(spell.lifetime, 0.001), _jv_dir[at], StaffPoses.up_side(_jv_dir[at]), true)
-	else:
-		# No staff winds it up (a point's or a shot's): it does on its own, and its stand-in plays it.
+	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
+		_jv_origin[at] = kit.aim_pivot(holder)
+	if Carrier.stood_in(caster, actor):
+		# No staff winds it up (a point's or a shot's: a Penta copy, a payload; or a body not the
+		# actor's own, a decoy's): it does on its own, and its stand-in plays it (`add_stand_ins`).
 		_jv_wind[at] = StaffPoses.stand_in_wind(spell)
-		if kit.live_caster_shot(caster, caster_seq) < 0:
+		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
 			_jv_caster[at] = SpellRuntime.CASTER_POINT
+	elif mine and poses.started_at(actor) != kit.clock():
+		poses.start(actor, spell, tag, _jv_wind[at], maxf(spell.lifetime, 0.001), _jv_dir[at], StaffPoses.up_side(_jv_dir[at]), true)
 	kit.shot_started(tag)
 	_step_row(at, 0.0)
 	return true
@@ -416,7 +415,7 @@ func add_stand_ins(view: StandInView) -> void:
 		var point: Vector2 = _jv_point[at]
 		if not point.is_finite():
 			point = kit.projectiles.grid().clip_to_walls(hand, hand + _jv_dir[at] * spell.ray_length)
-		view.fill(view.add(_jv_born[at]), poses, spell, _jv_age[at], _jv_wind[at], _jv_dir[at], StaffPoses.up_side(_jv_dir[at]), _jv_actor[at], hand, point - hand)
+		view.fill(view.add(_jv_born[at]), poses, spell, _jv_age[at], _jv_wind[at], _jv_dir[at], StaffPoses.up_side(_jv_dir[at]), _jv_actor[at], hand, point - hand, SpellRuntime.body_of(_jv_caster[at], _jv_actor[at]))
 
 
 ## Live thrusts over every caster, and whether row `at` is one, for tests.

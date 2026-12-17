@@ -348,7 +348,7 @@ func add_stand_ins(view: StandInView) -> void:
 	for at in _sw_on.size():
 		if _sw_on[at] == 0 or not Carrier.stood_in(_sw_caster[at], _sw_actor[at]):
 			continue
-		view.fill(view.add(_sw_born[at]), poses, _sw_spell[at], _sw_age[at], _sw_wind[at], _sw_dir[at], _sw_side[at], _sw_actor[at], _sw_origin[at], Vector2.INF)
+		view.fill(view.add(_sw_born[at]), poses, _sw_spell[at], _sw_age[at], _sw_wind[at], _sw_dir[at], _sw_side[at], _sw_actor[at], _sw_origin[at], Vector2.INF, SpellRuntime.body_of(_sw_caster[at], _sw_actor[at]))
 
 
 ## Makes room for `size` swing rows (the new ones off, each with its own struck list).

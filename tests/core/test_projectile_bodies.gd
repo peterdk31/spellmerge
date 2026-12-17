@@ -253,10 +253,10 @@ func test_a_watched_body_hands_out_its_still_shots_drawn() -> void:
 	check(views.is_empty() and not mgr.shot_view.body_watched(pool), "unwatched, nothing is handed out")
 
 
-func test_a_head_body_is_never_watched() -> void:
+func test_a_head_body_is_watched_but_never_one_unnumbered() -> void:
 	var head: int = mgr.register_body(BOLT, ManagerScript.MESH_HEAD)
 	mgr.shot_view.watch_body(head, true)
-	check(not mgr.shot_view.body_watched(head), "only still bodies' shots are read back")
+	check(mgr.shot_view.body_watched(head), "a flying body's shots are read back too (Feel's plumes)")
 	mgr.shot_view.watch_body(99, true)
 	check(not mgr.shot_view.body_watched(99), "nor a body never numbered")
 

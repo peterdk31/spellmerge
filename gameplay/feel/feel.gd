@@ -1670,6 +1670,7 @@ func step(real_delta: float) -> void:
 	if _portal_look != null:
 		_job_view._step_portals()
 	_job_statuses._status_motes(real_delta)
+	_job_statuses._status_plumes(real_delta)
 	if not _fall_motes.is_valid():
 		_fall_motes = _job_statuses._throw_fall_motes
 	_fall_look.step(_actor_table(), real_delta, _fall_motes if _spectacle.motes_on() else Callable())

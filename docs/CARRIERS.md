@@ -275,7 +275,7 @@ done the engine's own way:
 - **Its look:** its card's head shader (`rocket.gdshader`, from a copy of the plain head's, keeping its light and
   ramp but not its other look layers: no pierce line, homing weave or lightning flicker) draws a rocket
   along its flight, a white-hot nose, fins and a flickering flame, wobbling about its way (drawing only:
-  where it hits is its shot's place); a mote kind of its card's (`content/motes/rocket_smoke.tres`) is
+  where it hits is its shot's place); a smoke plume naming its card (`content/plumes/rocket_trail.tres`) is
   its smoke trail.
 
 **Its staff** turns into a bazooka while it fires (its card's `staff_form` "bazooka", `StaffBazooka`,

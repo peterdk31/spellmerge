@@ -24,6 +24,7 @@ const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const RectBuckets := preload("res://core/base/rect_buckets.gd")
+const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 
 ## The longest frame it gives off for (s): a frame after a stall gives off no more.
 const LONGEST_FRAME: float = 0.1
@@ -93,6 +94,9 @@ var _art_colours: Dictionary = {}
 ## front passes (`hub_dark.gd`, hub awakening HA5). View only.
 var lit_at: Vector2 = Vector2.ZERO
 var lit_reach: float = INF
+## The smoke plumes a source naming one raises (`MoteSource.plume`), from the middle of where its
+## motes leave, while it gives off (null: none).
+var plumes: PlumesScript = null
 ## Motes given off and placed, all told (for tests).
 var given: int = 0
 var placed: int = 0
@@ -246,6 +250,8 @@ func _give_off_from(source: Source, now: float, dt: float, pool: MotesScript, se
 	if since < look.start or (look.stop > 0.0 and since >= look.stop):
 		source.owed = 0.0
 		return
+	if look.plume != &"" and plumes != null:
+		plumes.give_off(plumes.kind_index(look.plume), source.place.bounds.get_center() + source.moved, Vector2.ZERO, dt)
 	var k: int = pool.kind_index(look.kind)
 	if k < 0:
 		if not source.warned:

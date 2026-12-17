@@ -8,5 +8,5 @@ script = ExtResource("1_rows")
 id = &"tome"
 place = &"tome"
 look = ExtResource("2_look")
-look_foot = Vector2(22, 36)
+look_foot = Vector2(24, 38)
 look_at = Vector2(-28, 0)

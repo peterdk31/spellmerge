@@ -599,10 +599,24 @@ strikes every body on it at once; the last of them, the farthest, is driven back
 (its shots fan by `spread`, which no card of its own narrows). Its numbers are its own, in its script.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
 script and shader a form. A new melee carrier in this style names a form (a new one is its script,
 its shader, and a line in `StaffForms.make` and `contact`), never a look of its own.
 A plain pose with no change of shape (a ranged carrier's short thrust, flick, sweep, brace,
 raise or plant) is the same data without a form: its card's `staff_pose` keys and no
 `staff_form` (any carrier's pose plays on the body that casts it, `SpellLaunches`).
+
+## Scythe: a swing all the way round
+
+The **Scythe** card (`content/spells/carriers/scythe/`; the owner, 2026-12-16: "The staff grows a
+blade: a full 360° spin round the wizard, hitting everyone around (unlike Swing's wedge)") is a card
+on the swing carrier, as the Bolt is on the atom: `carrier = &"swing"` with an `arc` of 360, so it is
+the Swing's `HIT`, `DURATION`, `REPEATING`, `GUARD` and `ATTACHED` and every card does on it what it
+does on a swing, with no code of its own. Its staff grows a crescent blade for the wind-up (its
+`staff_form` "scythe") and its pose winds round the spin's own way to where the sweep starts, then
+turns a whole turn and both leans at the sweep's ease, so the drawn staff stays on its trail (its
+card's own look, a comet chasing the tip); each body round it is struck once (the swing's struck
+list), knocked outward from the hand. Its shield and deflect guard all round it while it spins, and its
+`blast` and `on expire` happen where its turn ends, behind its caster (`swing_end_point`: half its arc
+round from the aim).

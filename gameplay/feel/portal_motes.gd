@@ -30,8 +30,9 @@ const LINE: int = 2
 const MOUTH: int = 4
 const RIGHT: int = 8
 const FLIP: int = 16
-## A gate's key is kept below this (the shader's hash reads small numbers best).
-const KEY_SPAN: int = 1024
+## A gate's key is kept below this: the shader's hash is a sine, which a GPU keeps precise only for
+## small numbers (its largest argument about 1e5 here).
+const KEY_SPAN: int = 256
 ## The motes' material's uniforms this batch draws by too.
 const SHARED: Array[StringName] = [&"kind_table", &"ramp_table", &"shape_atlas", &"glow_strength"]
 

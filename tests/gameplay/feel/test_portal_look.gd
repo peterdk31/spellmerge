@@ -110,6 +110,29 @@ func test_its_lips_are_motes_an_infusion_each() -> void:
 	check_equal(look._motes.rows, 2 * 2 + 2 * 2 + 1, "a row a lip, a row of loose motes an infusion a gate, and a row of the line")
 
 
+func test_a_gate_facing_down_turns_its_up() -> void:
+	_one_portal(PackedColorArray([FIRE]), 2.0, 2.0)
+	view.face[0] = Vector2.DOWN
+	look.step(view, null, motes, 2.0)
+	var data: Array = _motes_row(0)
+	check_equal(data[0], PortalMotesScript.LIP, "its first row a lip")
+	check(is_equal_approx(data[4].x, PI / 2.0), "the way through runs down (angle %s)" % data[4].x)
+	# Across (0, 1): a quarter turn is (-1, 0), whose y is not above 0, so the look keeps it: no FLIP.
+	check_equal(data[1] & PortalMotesScript.FLIP, 0, "up as the shader turns it")
+	view.face[0] = Vector2.UP
+	look.step(view, null, motes, 2.1)
+	check(is_equal_approx(_motes_row(0)[4].x, -PI / 2.0), "the way through runs up")
+	# Across (0, -1): a quarter turn is (1, 0); kept too.
+	check_equal(_motes_row(0)[1] & PortalMotesScript.FLIP, 0, "kept")
+	view.face[0] = Vector2.LEFT
+	look.step(view, null, motes, 2.2)
+	# Across (-1, 0): a quarter turn is (0, -1), up already: no flip. Right (1, 0) turns to (0, 1): flipped.
+	check_equal(_motes_row(0)[1] & PortalMotesScript.FLIP, 0, "facing left, up is the quarter turn")
+	view.face[0] = Vector2.RIGHT
+	look.step(view, null, motes, 2.3)
+	check_equal(_motes_row(0)[1] & PortalMotesScript.FLIP, PortalMotesScript.FLIP, "facing right, the look turned its up the other way")
+
+
 func test_its_loose_motes_take_each_infusion_in_turn() -> void:
 	_one_portal(PackedColorArray([FIRE, FROST, Color.WHITE]), 2.0, 2.0)
 	look.step(view, null, motes, 2.0)
@@ -184,6 +207,7 @@ func test_the_motes_take_the_motes_tables() -> void:
 	_one_portal(PackedColorArray([FIRE]), 2.0, 2.0)
 	look.step(view, null, motes, 2.0)
 	var mine: ShaderMaterial = look._motes.material()
+	check(mine.get_shader_parameter(&"kind_table") != null and mine.get_shader_parameter(&"shape_atlas") != null, "the kinds' table and shapes handed over")
 	for uniform: StringName in PortalMotesScript.SHARED:
 		check(mine.get_shader_parameter(uniform) == motes.draw_material().get_shader_parameter(uniform), "the motes' %s" % uniform)
 	check(is_equal_approx(float(mine.get_shader_parameter(&"sim_time")), 2.0), "Feel's clock")

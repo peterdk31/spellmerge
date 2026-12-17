@@ -1,7 +1,7 @@
 extends Node2D
 ## Motes placed every frame: a batch of mote rows that its owner rewrites each frame where its motes
 ## are now, drawn by the motes' own shader and material (`Motes.draw_material`), so a shape made of
-## motes (a shield's shell, `barriers.gd`; a portal's lips, `portal_look.gd`) is real motes, the
+## motes (a shield's shell, `barriers.gd`) is real motes, the
 ## world's magic building blocks (the owner, 2026-11-09), without each owner writing rows of its own.
 ## Each row is a mote just born there, standing still, its age (so its shade, white-hot to the base
 ## colour, and a ward's twinkle) the owner's. What flies off goes into the mote pool as ordinary

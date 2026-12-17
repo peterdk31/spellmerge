@@ -79,16 +79,18 @@ func _carrier_card_shader_of(carrier_card: StringName, drawer: int, plain: Shade
 	return shader if shader != null else plain
 
 
-## Warms the carrier cards' own shaders Feel draws (beams' and swing trails', one mesh each:
-## `Spells.look_shaders`) before the first room, as it warms its own; Spells knows nothing of how.
+## Warms the carrier cards' own shaders Feel draws (beams', one mesh each, and swing trails', a
+## batch each: `Spells.look_shaders`) before the first room, as it warms its own; Spells knows
+## nothing of how.
 func _warm_card_looks() -> void:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	var spells: Node = feel.spells
 	if spells == null or not spells.has_method(&"look_shaders"):
 		return
-	for drawer: int in [Carrier.LOOK_BEAM, Carrier.LOOK_SWING]:
-		for shader: Shader in spells.call(&"look_shaders", drawer):
-			ShaderWarmupScript.want(shader, ShaderWarmupScript.MESH)
+	for shader: Shader in spells.call(&"look_shaders", Carrier.LOOK_BEAM):
+		ShaderWarmupScript.want(shader, ShaderWarmupScript.MESH)
+	for shader: Shader in spells.call(&"look_shaders", Carrier.LOOK_SWING):
+		ShaderWarmupScript.want(shader, ShaderWarmupScript.BATCH)
 	# The portals' lenses are a batch of quads (`portal_look.gd`).
 	for shader: Shader in spells.call(&"look_shaders", Carrier.LOOK_PORTAL):
 		ShaderWarmupScript.want(shader, ShaderWarmupScript.BATCH)

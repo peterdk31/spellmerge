@@ -7,15 +7,18 @@ extends CarrierAtom
 ##
 ## A pellet's hit falls off with the way it has flown: at its life's share `t` gone it hits with
 ## `share(t)` of its spell's hit (damage, knockback, heal, slam all scaled; its elements and
-## statuses kept), full as it leaves the staff and FLOOR of it at the end of its flight. The hits are
-## made once, when the spell is compiled, in BANDS steps (`range_hits`), and `Spells.hit_profile`
-## hands a pellet the one for how far it has flown: nothing is made as it hits. A reach card
-## stretches its flight, so its falloff too.
+## statuses kept), full as it leaves the staff and falling toward FLOOR of it at the end of its
+## flight. The hits are made once, when the spell is compiled, in BANDS steps (`range_hits`, each at
+## its step's start, and their blasts), and `Spells.hit_profile` hands a pellet the one for the
+## share of its life it had flown when it hit (time, so its distance at its own speed): nothing is
+## made as it hits. A chain jump from a pellet hits as that pellet did. A reach card stretches its
+## flight, so its falloff too. A pellet that hits with a profile of its own (an echo's, a relay's)
+## keeps that one, unscaled.
 ##
 ## Its pellets come as whole blasts (`CarrierNumbers.SWARMS`): a card that adds shots (+2, +3) adds
 ## that many blasts (the owner, 2026-12-17: "+x cards make more of the thing"), all fanned across the
-## one cone, so it is a denser blast. Alternate pellets fly a little slower (STAGGER), so a blast
-## reads as a cloud of pellets, not one line.
+## one cone, so it is a denser blast. Its pellets fly at three speeds in turn (1, 1 - STAGGER / 2,
+## 1 - STAGGER), so a blast reads as a cloud of pellets, not one line.
 
 ## The steps of a pellet's falloff over its flight (its hits, made at compile time).
 const BANDS: int = 8
@@ -69,7 +72,7 @@ static func _slow(n: int) -> float:
 
 
 ## A launch's pellets in one `ProjectileManager.spawn_batch`, as an atom's, fanned across its cone,
-## every other one a little slower.
+## at their three speeds in turn (`_slow`).
 func spawn_rows(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, count: int, lifetime: float, slots: PackedInt32Array) -> void:
 	_velocities.resize(count)
 	var base: float = DMath.angle(direction)

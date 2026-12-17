@@ -152,3 +152,52 @@ func test_its_pellets_fan_and_end_soon() -> void:
 	check_equal(most[0], 7, "a blast is seven pellets")
 	check_equal(world.projectiles.get_count(), 0, "all gone well inside a second")
 	world.free_all()
+
+
+func test_its_blast_falls_off_with_its_hit_made_once() -> void:
+	var spell: CompiledSpell = _compiled([&"blast", &"scattershot"])
+	check(spell != null and spell.blast_hit != null, "it blasts")
+	if spell == null or spell.blast_hit == null:
+		return
+	check_equal(spell.range_blast_hits.size(), CarrierScattershot.BANDS, "a blast for each step of its flight, made as it compiles")
+	check(spell.range_blast_hits[CarrierScattershot.BANDS - 1].damage < spell.range_blast_hits[0].damage * 0.2, "a far pellet's blast is a scrap of a near one's")
+	check(_compiled([&"scattershot"]).range_blast_hits.is_empty(), "none without a blast")
+
+
+func test_a_pellet_hits_by_the_share_of_its_life_it_flew_and_a_reused_slot_does_not() -> void:
+	var made: Array = _world([&"scattershot"])
+	var world: World = made[0]
+	world.run(0.05, 0.05)
+	var slot: int = -1
+	for at in world.projectiles.get_cap():
+		if world.projectiles.is_alive(at):
+			slot = at
+			break
+	check(slot >= 0, "a pellet flies")
+	if slot >= 0:
+		var tag: int = world.projectiles.get_tag_of(slot)
+		var spell: CompiledSpell = world.spells._profiles.get(tag)
+		check_equal(world.spells.hit_profile(tag, slot), spell.range_hit(world.projectiles.get_flown_of(slot)), "its band for its flight")
+		check(world.spells.hit_profile(tag, slot) != spell.hit, "past its first step, not its whole hit")
+		check_equal(world.spells.hit_profile(tag + 1, slot), null if not world.spells._profiles.has(tag + 1) else world.spells.hit_profile(tag + 1, -1), "another spell's tag on its slot is not its band")
+	world.free_all()
+
+
+func test_a_chain_from_a_pellet_hits_as_the_pellet_did() -> void:
+	# Two foes: the chain jumps from the first, struck point blank, to the second further off.
+	var made: Array = _world([&"chain", &"scattershot"], [Vector2(24.0, 0.0), Vector2(24.0, 70.0)])
+	var world: World = made[0]
+	var far: Node2D = made[1][1]
+	var hits: Array[float] = []
+	world.bus.hit_landed.connect(func(_caster: int, target: Node, amount: float, _at: Vector2, _kind: StringName, _shot: int, _card: StringName) -> void:
+		if target == far:
+			hits.append(amount))
+	world.run(1.2, 1.2)
+	check(not hits.is_empty(), "the chain reached the far foe")
+	var least: float = INF
+	for amount in hits:
+		least = minf(least, amount)
+	# Point blank a pellet hits in its first steps (over three quarters of its hit); by its own
+	# flight's life its jump would hit with a third of it or less.
+	check(least >= _card().base_damage * 0.75, "each jump from a point-blank pellet hits near whole (least %.2f of %s)" % [least, hits])
+	world.free_all()

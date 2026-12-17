@@ -853,8 +853,12 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 		spell.blast_hit = blast_hit(spell.hit, carrier.blast_knockback(spell, spell.hit))
 		if spell.echo_hit != null:
 			spell.echo_blast_hit = blast_hit(spell.echo_hit, carrier.blast_knockback(spell, spell.echo_hit))
-	# A shot whose hit falls off with range (a scattershot's pellet) hits with one of these.
+	# A shot whose hit falls off with range (a scattershot's pellet) hits with one of these, and
+	# blasts with the `burst` copy of it.
 	spell.range_hits = carrier.range_hits(spell)
+	if spell.blast_hit != null:
+		for hit: HitProfile in spell.range_hits:
+			spell.range_blast_hits.append(blast_hit(hit, carrier.blast_knockback(spell, hit)))
 	var zap: float = spell.behaviour(ModifierBase.Behaviour.ZAP)
 	if zap > 0.0:
 		# The chance each body the shot passes is zapped, once (zap cards combine as chances,

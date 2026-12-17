@@ -231,16 +231,20 @@ own carrier, `scattershot` (`scattershot.gd`, `CarrierScattershot`), an atom's (
 pellets are plain rows of the projectile manager, made together in one `spawn_batch`, so the shot loop
 and its native kernel are untouched and every card meets a pellet as it meets a bolt.
 
-- **Its blast:** its card's 7 `shots` fanned evenly across its 40-degree `spread`, every third pellet's
-  neighbours a little slower (`STAGGER`), so a blast reads as a cloud, not one line. Its pellets
+- **Its blast:** its card's 7 `shots` fanned evenly across its 40-degree `spread`, flying at three
+  speeds in turn (full, 6% and 12% slower: `STAGGER`), so a blast reads as a cloud, not one line. Its pellets
   (340 px/s for 0.28 s, 3 px round) end about 90 pixels out: under three cells.
 - **Its falloff:** a pellet hits with `share(t)` of its spell's hit at its life's share `t` gone
-  (`1` as it leaves the staff, falling as the square of what is left to `FLOOR`, 10%, at its end):
+  (`1` as it leaves the staff, falling as the square of what is left toward `FLOOR`, 10%, at its end):
   damage, knockback, heal, slam and the rest scaled, elements and statuses kept. The hits are made
-  once, as it is compiled, in `BANDS` (8) steps (`Carrier.range_hits`, `CompiledSpell.range_hits`), and
-  `Spells.hit_profile` hands a pellet the one for its life gone (`CompiledSpell.range_hit`): nothing is
-  made as it hits. Point blank a blast lands about 14 (7 pellets of 2; a bolt's 5); half way, a quarter of it.
-  A pellet that hits with a profile of its own (an echo's, a relay's, an infusion's) keeps that one.
+  once, as it is compiled, in `BANDS` (8) steps, each at its step's start (`Carrier.range_hits`,
+  `CompiledSpell.range_hits`, and their blasts' `range_blast_hits`), and `Spells.hit_profile` hands a
+  pellet the one for the share of its life it had flown when it hit (`ProjectileManager.get_flown_of`,
+  kept after the shot ended until its slot is reused, as hits land after it: `CompiledSpell.range_hit`):
+  nothing is made as it hits. It counts time, so a slower pellet's falloff is by its own flight. Point
+  blank a blast lands about 14 (7 pellets of 2; a bolt's 5); half way, about a third of it; at the end
+  of its flight, about a ninth. A chain jump from a pellet hits as the pellet did. A pellet that hits
+  with a profile of its own (an echo's, a relay's, an infusion's) keeps that one, unscaled.
 - **Reach** stretches its flight, so its falloff with it. **Shots** (+2, +3) add whole blasts
   (`SWARMS`: +2 is 21 pellets), fanned across the one cone, so it is denser, not wider.
 - Every other card works on it as on a bolt (it has the bolt's tags).

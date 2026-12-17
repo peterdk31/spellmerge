@@ -384,5 +384,9 @@ func _blast_hit(spell: CompiledSpell, hit: HitProfile) -> HitProfile:
 		return spell.blast_hit
 	if hit == spell.echo_hit and spell.echo_blast_hit != null:
 		return spell.echo_blast_hit
+	if not spell.range_blast_hits.is_empty():
+		var band: int = spell.range_hits.find(hit)
+		if band >= 0:
+			return spell.range_blast_hits[band]
 	var base: HitProfile = hit if hit != null else spell.hit
 	return StaffCompiler.blast_hit(base, rt._carrier_of(spell).blast_knockback(spell, base))

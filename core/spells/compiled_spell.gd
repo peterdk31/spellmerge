@@ -112,6 +112,9 @@ var echo_hit: HitProfile = null
 ## Its shots' hits by how far each has flown, in equal steps of its life (`Carrier.range_hits`: a
 ## scattershot's pellets fall off with range); empty when its hit is `hit` all its way.
 var range_hits: Array[HitProfile] = []
+## What a `blast` strikes with from each of `range_hits` (its `burst` copy), made with them; empty
+## without a blast.
+var range_blast_hits: Array[HitProfile] = []
 ## What a `blast`'s strikes do: the carrier's hit (and its echo's), as `burst` (`StaffCompiler.blast_hit`),
 ## so an explosion feels like one whatever set it off. Null without a blast.
 var blast_hit: HitProfile = null

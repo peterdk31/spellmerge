@@ -134,7 +134,8 @@ func _mask_looks() -> void:
 ## the spectacle's pool while motes are on.
 func _step_portals() -> void:
 	var seen: SpellsView = SpellsView.of(feel.spells)
-	feel._portal_look.step(seen.portals() if seen != null else null, feel._actor_table(), feel._spectacle.pool if feel._spectacle.motes_on() else null, feel._clock)
+	# Only the gates in a view are drawn (the parts of the world drawn this frame, `_rooms_seen`).
+	feel._portal_look.step(seen.portals() if seen != null else null, feel._actor_table(), feel._spectacle.pool if feel._spectacle.motes_on() else null, feel._clock, _rooms_seen())
 
 
 ## A run starts (`room_entered`): no reaction was heard and no hit was juiced, so the first ones

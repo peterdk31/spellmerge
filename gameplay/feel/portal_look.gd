@@ -8,12 +8,15 @@ extends Node2D
 ##    (`CarrierCard.look_shader`, `content/spells/carriers/portal/portal.gdshader`: a dark lens, its stars
 ##    drifting through it), or the plain one (`core/projectiles/shot_portal.gdshader`), the quad
 ##    sized by how open it is (`shot_portal.gdshaderinc` says what a quad carries);
-##  - its lips are two streams of real `ward` motes (placed each frame, `placed_motes.gd`, as a
-##    shield's shell is), up one side and down the other, two deep: the first lip in its first
-##    infusion, the second in its second (the first's with one);
+##  - its lips are two streams of real `ward` motes, up one side and down the other, two deep: the
+##    first lip in its first infusion, the second in its second (the first's with one);
 ##  - loose motes spiral into a mouth and are thrown out of an exit, each infusion in turn;
 ##  - a faint dotted line of motes joins a mouth to each of its exits, so anybody can read where a
 ##    shot will come out (pillar 4).
+## The motes are placed on the GPU (the owner, 2026-12-17: "Portal look on the GPU"): the look hands
+## `portal_motes.gd` a row a stream (a lip, a gate's loose motes of one infusion, a stretch of a line:
+## where the gate is, how open, its key, its colours) and `portal_motes.gdshader` places and draws
+## each mote, as the motes draw one. A gate out of every view (`ViewBoxes`) is not drawn at all.
 ## It opens tall, then wide, and closes the other way (`opening`): the lens's quad and the lips are
 ## placed by the same numbers. With no infusion, everything is in its caster's colours (the core
 ## colour and the caster's ramp, as any of its spells' motes). Its opening and closing are its
@@ -23,7 +26,8 @@ const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
-const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
+const PortalMotesScript := preload("res://gameplay/feel/portal_motes.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## The lens of a portal whose card names no shader of its own.
@@ -57,25 +61,31 @@ const LOOSE_REACH: float = 12.0
 const LINE_STEP: float = 6.0
 ## A placed mote's life (s), the ages it twinkles between (its shade by its age: white-hot or light
 ## while it twinkles), and a back row's or a loose mote's age (dimmer), and the line's (its base).
+## The shader places the motes by these (`portal_motes.gdshader`; test_portal_look compares them).
 const ROW_LIFE: float = 1.0
 const TWINKLE_FROM: float = 0.06
 const TWINKLE_SPAN: float = 0.4
 const DIM_AGE: float = 0.35
 const LINE_AGE: float = 0.6
+## Pixels round a gate its motes and their glow may reach past its loose motes' reach: a gate this
+## far out of every view is not drawn.
+const SEEN_MARGIN: float = 12.0
 ## Portals draw where beams do: above the room, under the shots and the flashes; the motes on them.
 const PORTAL_Z: int = 17
 ## The lens quads room is made for at first (it doubles).
 const FIRST_ROOM: int = 8
 const SIDES: Array[int] = [-1, 1]
 
-## Gates drawn last frame and motes placed (for tests).
+## Gates drawn last frame, and the motes the shader placed for them (for tests).
 var gates_drawn: int = 0
 var motes_placed: int = 0
+## Gates left out last frame, out of every view (for tests).
+var gates_unseen: int = 0
 
 var _lens: MultiMeshInstance2D = null
 var _rows: PackedFloat32Array = PackedFloat32Array()
 var _room: int = 0
-var _placed: PlacedMotesScript = null
+var _motes: PortalMotesScript = null
 
 
 func _init() -> void:
@@ -97,8 +107,8 @@ func _init() -> void:
 	_lens.visible = false
 	add_child(_lens)
 	_fit(FIRST_ROOM)
-	_placed = PlacedMotesScript.new(PORTAL_Z, "PortalMotes", FIRST_ROOM * LIP_MOTES * LIP_ROWS * 2)
-	add_child(_placed)
+	_motes = PortalMotesScript.new(PORTAL_Z, FIRST_ROOM * 4)
+	add_child(_motes)
 
 
 ## Draws every lens by the shader of the card whose carrier opens portals, if it names one
@@ -121,19 +131,21 @@ func lens_shader() -> Shader:
 
 
 ## Feel's step: draw the open portals of `view` (filled this frame; null for none) at Feel's `clock`,
-## their ramps from the actor `table`, their motes into `pool` (null: particles off, no motes).
-func step(view: PortalView, table: ActorsScript, pool: MotesScript, clock: float) -> void:
+## their ramps from the actor `table`, their motes in `pool`'s look (null: particles off, no motes),
+## only the gates in one of the views `seen` (null or empty: every gate).
+func step(view: PortalView, table: ActorsScript, pool: MotesScript, clock: float, seen: ViewBoxesScript = null) -> void:
 	gates_drawn = 0
-	motes_placed = 0
+	gates_unseen = 0
 	(_lens.material as ShaderMaterial).set_shader_parameter(&"sim_time", clock)
-	var placing: bool = _placed.begin(pool, clock)
+	var placing: bool = _motes.begin(pool, clock)
 	var kind: int = pool.kind_index(KIND) if placing else -1
+	var boxes: ViewBoxesScript = seen if seen != null and not seen.is_empty() else null
 	if view != null:
 		_fit(view.gates)
 		for p in view.portals:
-			_portal(view, p, table, kind, clock)
-	_placed.finish()
-	motes_placed = _placed.rows
+			_portal(view, p, table, kind, boxes)
+	_motes.finish()
+	motes_placed = _motes.motes
 	_lens.multimesh.visible_instance_count = gates_drawn
 	if gates_drawn > 0:
 		_lens.multimesh.buffer = _rows
@@ -158,14 +170,9 @@ static func lens_width(n: float, wide: float) -> float:
 	return wide * sqrt(maxf(0.0, 1.0 - n * n))
 
 
-## A number in [0, 1) from three numbers: the same every frame for the same ones.
-static func _hash(a: float, b: float, c: float) -> float:
-	var s: float = sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453
-	return s - floorf(s)
-
-
-## Portal `p` of `view`: its gates' lenses, lips, loose motes and lines.
-func _portal(view: PortalView, p: int, actor_table: ActorsScript, kind: int, clock: float) -> void:
+## Portal `p` of `view`: its gates' lenses, lips, loose motes and lines, those in a box of `boxes`
+## (null: all).
+func _portal(view: PortalView, p: int, actor_table: ActorsScript, kind: int, boxes: ViewBoxesScript) -> void:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	var count: int = view.gate_count[p]
@@ -191,19 +198,34 @@ func _portal(view: PortalView, p: int, actor_table: ActorsScript, kind: int, clo
 		var wide: float = HALF_WIDE * size * open.y
 		if tall < 0.5:
 			continue
+		var reach: float = maxf(tall, LOOSE_REACH * size + 2.0) + SEEN_MARGIN
+		var gate_seen: bool = boxes == null or boxes.intersects(Rect2(view.centre[g] - Vector2(reach, reach), Vector2(reach, reach) * 2.0))
+		var line_seen: bool = not is_mouth and mouth.is_finite() and (boxes == null or boxes.intersects(Rect2(mouth, Vector2.ZERO).expand(view.centre[g]).grow(SEEN_MARGIN)))
+		if not gate_seen and not line_seen:
+			gates_unseen += 1
+			continue
 		var across: Vector2 = view.face[g].normalized() if view.face[g].length_squared() > 0.0001 else Vector2.RIGHT
 		var up := Vector2(-across.y, across.x)
 		if up.y > 0.0:
 			up = -up
-		var seed: float = fposmod(float(key * 13 + n * 7) * 0.618, 1.0)
-		_write_lens(view.centre[g], across, up, tall, wide, colour, view.core[p], is_mouth, seed)
+		if gate_seen:
+			var seed: float = fposmod(float(key * 13 + n * 7) * 0.618, 1.0)
+			_write_lens(view.centre[g], across, up, tall, wide, colour, view.core[p], is_mouth, seed)
 		if kind < 0:
 			continue
-		if not is_mouth and mouth.is_finite():
+		if line_seen:
 			_line(mouth, view.centre[g], kind, source, _core_of(infusions, 0, view.core[p]), open.y)
-		_lips(view.centre[g], across, up, tall, wide, is_mouth, kind, source, infusions, view.core[p], key * 97 + n * 13, clock)
+		if not gate_seen:
+			continue
+		var gate_key: float = PortalMotesScript.gate_key(key, n)
+		for side: int in SIDES:
+			var lip: Color = _core_of(infusions, 0 if side < 0 else 1, view.core[p])
+			_motes.lips(view.centre[g], across, up, tall, wide, side > 0, is_mouth, kind, source, lip, gate_key)
 		if open.y > 0.5:
-			_loose(view.centre[g], across, up, size, is_mouth, kind, source, infusions, view.core[p], key * 97 + n * 13, clock)
+			# Each infusion's loose motes a row (every that-many-th of them; the spell's colour with none).
+			var turns: int = mini(maxi(infusions.size(), 1), LOOSE)
+			for slot in turns:
+				_motes.loose(view.centre[g], across, up, size, is_mouth, slot, turns, kind, source, _core_of(infusions, slot, view.core[p]), gate_key)
 
 
 ## Gate quad: one row of the lens batch (`shot_portal.gdshaderinc` says what it carries).
@@ -239,50 +261,13 @@ static func _core_of(infusions: PackedColorArray, slot: int, core: Color) -> Col
 	return Color(tint.r, tint.g, tint.b)
 
 
-## A twinkling mote's age now (its shade: white-hot or light while it twinkles), by its `key`.
-static func _twinkle(clock: float, key: float, dim: bool) -> float:
-	var tw: float = fposmod(clock * (1.3 + _hash(key, 1.0, 0.0)) + _hash(key, 2.0, 0.0), 1.0)
-	return (DIM_AGE if dim else 0.0) + TWINKLE_FROM + TWINKLE_SPAN * tw
-
-
-## The lips: streams of motes up one side and down the other, two deep; the first lip in the first
-## infusion, the second in the second.
-func _lips(centre: Vector2, across: Vector2, up: Vector2, tall: float, wide: float, is_mouth: bool, kind: int, source: int, infusions: PackedColorArray, core: Color, key: int, clock: float) -> void:
-	var dir: float = 1.0 if is_mouth else -1.0
-	for side: int in SIDES:
-		var lip: Color = _core_of(infusions, 0 if side < 0 else 1, core)
-		for r in LIP_ROWS:
-			for k in LIP_MOTES:
-				var s: float = fposmod(float(k) / LIP_MOTES + clock * (LIP_RUN + r * 0.2) * side * dir + r * 0.5 / LIP_MOTES, 1.0)
-				var n: float = s * 2.0 - 1.0
-				var at: Vector2 = centre + across * (side * (lens_width(n, wide) + 0.6 + r * 1.3)) + up * (n * tall)
-				var mote_key: float = float(k + r * 50 + (200 if side > 0 else 0) + key)
-				_placed.put(at, kind, source, lip, _twinkle(clock, mote_key, r > 0), _hash(mote_key, 3.0, 0.0), ROW_LIFE)
-
-
-## Loose motes: spiralling into a mouth, thrown out of an exit; each infusion in turn.
-func _loose(centre: Vector2, across: Vector2, up: Vector2, size: float, is_mouth: bool, kind: int, source: int, infusions: PackedColorArray, core: Color, key: int, clock: float) -> void:
-	var dir: float = 1.0 if is_mouth else -1.0
-	for k in LOOSE:
-		var v: float = clock * 0.7 + _hash(float(k), float(key), 0.0)
-		var p: float = fposmod(v, 1.0)
-		if not is_mouth and p > 0.85:
-			continue
-		var ang: float = _hash(float(k), floorf(v), float(key) + 1.0) * TAU + p * 1.5 * dir
-		var d: float = (LOOSE_REACH * (1.0 - p) + 2.0 if is_mouth else 2.0 + LOOSE_REACH * p) * size
-		var at: Vector2 = centre + across * (cos(ang) * d * 0.7) + up * (sin(ang) * d)
-		_placed.put(at, kind, source, _core_of(infusions, k, core), _twinkle(clock, float(k + key), true), _hash(float(k), float(key), 5.0), ROW_LIFE)
-
-
 ## A dotted line of motes from `a` to `b`, its ends left clear of the gates, as it opens (`wide`).
 func _line(a: Vector2, b: Vector2, kind: int, source: int, core: Color, wide: float) -> void:
 	var length: float = a.distance_to(b)
 	if length < 8.0 or wide < 0.5:
 		return
-	var way: Vector2 = (b - a) / length
 	var dots: int = int(length / LINE_STEP)
-	for k in range(2, dots - 1):
-		_placed.put(a + way * (k * LINE_STEP), kind, source, core, LINE_AGE, 0.5, ROW_LIFE)
+	_motes.line(a, (b - a) / length * LINE_STEP, 2, dots - 1, kind, source, core)
 
 
 ## Room for `wanted` lenses: doubles, never shrinks.

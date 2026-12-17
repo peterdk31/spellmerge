@@ -80,7 +80,7 @@ func test_its_tags_say_how_the_cards_meet_it() -> void:
 	check(lob.works(ModifierBase.Behaviour.BOUNCE), "bounce hops it on")
 	check(lob.works(ModifierBase.Behaviour.HOMING), "homing throws it onto a target")
 	check(not lob.works(ModifierBase.Behaviour.GHOST), "ghost does nothing: it flies over walls already")
-	check(not lob.works(ModifierBase.Behaviour.RETURN), "return does nothing on it")
+	check(lob.works(ModifierBase.Behaviour.RETURN), "return throws it back to its caster")
 	check(not lob.fires(TriggerBase.Event.WALL), "it never meets a wall")
 
 
@@ -165,6 +165,106 @@ func test_bounce_hops_it_on_and_each_landing_bursts() -> void:
 		hop *= CarrierLob.HOP_SHARE
 		check(absf(landed[n - 1].distance_to(landed[n]) - hop) < 1.0, "each hop is a share of the one before (%s)" % landed[n - 1].distance_to(landed[n]))
 		check(landed[n].x > landed[n - 1].x, "on the way it flew")
+	world.free_all()
+
+
+## Runs `world` for `seconds`, keeping where each lob came down (`carrier_ended`) and its shadow
+## each step while one is in the air: [landings, shadows].
+func _watch(world: World, seconds: float) -> Array:
+	var landed: Array[Vector2] = []
+	var shadows: Array[Vector2] = []
+	world.bus.carrier_ended.connect(func(_caster: int, carrier_card: StringName, at: Vector2, _way: Vector2, _size: float, _tint: Color, _look: int) -> void:
+		if carrier_card == &"lob":
+			landed.append(at))
+	for step in roundi(seconds * 60.0):
+		world._later(step, func() -> void:
+			var at: int = _first(world)
+			if at >= 0:
+				shadows.append(_lobs(world).lob_ground(at)))
+	world.run(seconds, seconds)
+	return [landed, shadows]
+
+
+## True when no step of `shadows` moves farther than a lob of `card` flies in a step (and a little):
+## its arc never jumps, a landing and the throw on from it included.
+func _never_jumps(shadows: Array[Vector2], card: CarrierCard) -> bool:
+	for n in range(1, shadows.size()):
+		if shadows[n - 1].distance_to(shadows[n]) > card.speed / 60.0 + 1.0:
+			return false
+	return true
+
+
+func test_return_throws_it_back_to_its_caster_and_it_bursts_there() -> void:
+	# The owner, 2026-12-17: "return, lob" does nothing. It lands, bursts, is thrown home and bursts
+	# again by its caster, hurting them too (the owner, 2026-12-17: "I thought that all returned shots
+	# hurt me?").
+	var card: CarrierCard = _card()
+	var made: Array = _world([&"return", &"lob"], [Vector2(card.ray_length, 6.0), Vector2(card.radius * 0.5, -card.radius * 0.5)])
+	var world: World = made[0]
+	var wizard: Actor = made[1]
+	var enemies: Array[Node2D] = made[2]
+	var seen: Array = _watch(world, 3.0)
+	var landed: Array[Vector2] = seen[0]
+	check_equal(landed.size(), 2, "it lands twice: out, then home (%s)" % [landed])
+	if landed.size() == 2:
+		check(absf(landed[0].x - card.ray_length) < 4.0, "first at its throw's length (%s)" % landed[0])
+		check(landed[1].length() < 4.0, "then by its caster (%s)" % landed[1])
+	check(_never_jumps(seen[1], card), "its shadow never jumps, its way home included")
+	check_equal(world.combat.health_of(enemies[0]), World.HEALTH - card.base_damage, "the foe where it first lands is struck once")
+	check_equal(world.combat.health_of(enemies[1]), World.HEALTH - card.base_damage, "the foe by its caster is struck by the burst home")
+	check_equal(world.combat.health_of(wizard), World.HEALTH - card.base_damage, "its caster is struck by it too, as by a returning bolt")
+	check_equal(_lobs(world).lob_count(), 0, "and it is over")
+	world.free_all()
+
+
+func test_return_follows_its_caster_where_it_is_then() -> void:
+	var made: Array = _world([&"return", &"lob"])
+	var world: World = made[0]
+	var wizard: Actor = made[1]
+	var moved := Vector2(-40.0, 30.0)
+	# Before it lands the first time (wind up and 112 px at 180 px/s: about 43 steps).
+	world._later(20, func() -> void: wizard.set_local_place(wizard.position + moved))
+	var landed: Array[Vector2] = _watch(world, 3.0)[0]
+	check_equal(landed.size(), 2, "it lands out and home")
+	if landed.size() == 2:
+		check(landed[1].distance_to(moved) < 4.0, "home where its caster stands then (%s)" % landed[1])
+	world.free_all()
+
+
+func test_return_after_bounce_hops_first_then_comes_home() -> void:
+	# The owner, 2026-12-17: "return, bounce, lob" should work too.
+	var card: CarrierCard = _card()
+	var bounce: SpellComponent = load("res://content/spells/modifiers/bounce/bounce.tres") as SpellComponent
+	var hops: int = roundi(bounce.behaviour_strength)
+	var past: float = card.ray_length * (1.0 + CarrierLob.HOP_SHARE)
+	var made: Array = _world([&"return", &"bounce", &"lob"], [Vector2(past, 0.0)])
+	var world: World = made[0]
+	var wizard: Actor = made[1]
+	var enemy: Node2D = (made[2] as Array[Node2D])[0]
+	var seen: Array = _watch(world, 4.0)
+	var landed: Array[Vector2] = seen[0]
+	check_equal(landed.size(), 1 + hops + 1, "it lands, hops once a bounce, then lands home (%s)" % [landed])
+	if landed.size() == 2 + hops:
+		for n in range(1, hops + 1):
+			check(landed[n].x > landed[n - 1].x, "each hop on the way it flew (%s)" % [landed])
+		check(landed[landed.size() - 1].length() < 4.0, "the last by its caster (%s)" % landed[landed.size() - 1])
+	check(_never_jumps(seen[1], card), "its shadow never jumps")
+	check_equal(world.combat.health_of(enemy), World.HEALTH - card.base_damage, "a hop's landing bursts on the foe there")
+	check(world.combat.health_of(wizard) < World.HEALTH, "its burst home hurts its caster")
+	world.free_all()
+
+
+func test_a_hop_that_would_come_down_in_a_wall_turns_back() -> void:
+	var card: CarrierCard = _card()
+	var hop: float = card.ray_length * CarrierLob.HOP_SHARE
+	# A thick wall where the first hop would come down.
+	var made: Array = _world([&"bounce", &"lob"], [], [Rect2(card.ray_length + hop * 0.5, -80.0, hop, 160.0)])
+	var world: World = made[0]
+	var landed: Array[Vector2] = _watch(world, 3.0)[0]
+	check(landed.size() >= 2, "it lands and hops (%s)" % [landed])
+	if landed.size() >= 2:
+		check(landed[1].x < landed[0].x, "back the way it came (%s)" % [landed])
+		check(absf(landed[0].distance_to(landed[1]) - hop) < 1.0, "its hop's length (%s)" % landed[0].distance_to(landed[1]))
 	world.free_all()
 
 

@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## A swing's trail in gameplay/feel (melee I4; docs/milestones/M2-staffs.md, "Phase I: melee", "The
 ## look"): Feel draws every live swing of core/spells as a mesh of small quads by
-## `shot_swing.gdshader`, round the swing's hand, in its caster's ramp and its cards, kept in step
+## `shot_swing.gdshader`, one row of that shader's batch a trail (the owner, 2026-12-17: "melee
+## trails in one batch"), round the swing's hand, in its caster's ramp and its cards, kept in step
 ## with the sweep, and keeps it TRAIL_SECONDS past the sweep's end, after the swing itself is over.
 ## Its sparks and card particles are motes given off as its tip passes (spell spectacle 2, S6 item
 ## 10): births of its spell (`gameplay/feel/births.gd`).
@@ -123,33 +124,38 @@ func _trails() -> SwingTrailsScript:
 func test_a_live_swing_gets_a_trail_round_its_hand_in_its_look() -> void:
 	feel.step(0.016)
 	check_equal(_trails().live(), 1, "one trail on screen")
-	check_equal(_trails().parameter_of(1, &"swing_origin"), Vector2(40.0, 20.0), "round the swing's hand")
-	check_equal(_trails().parameter_of(1, &"swing_dir"), Vector2.DOWN, "from its locked aim")
-	check_equal(_trails().parameter_of(1, &"swing_side"), -1.0, "turning its way")
-	check(is_equal_approx(_trails().parameter_of(1, &"swing_half") as float, deg_to_rad(45.0)), "over half its arc each side")
-	check(is_equal_approx(_trails().parameter_of(1, &"swing_lean") as float, deg_to_rad(45.0 + SpellLimits.SWING_LEAN)), "the tip leans past the arc, as the swing turns")
-	check_equal(_trails().parameter_of(1, &"swing_reach"), 24.0, "at its reach")
-	check_equal(_trails().parameter_of(1, &"swing_player"), 1, "in its caster's ramp")
-	check_equal(_trails().parameter_of(1, &"swing_look"), 1, "with its cards")
-	var core: Color = _trails().parameter_of(1, &"core_override")
+	var trail: Dictionary = _trails().trail_of(1)
+	check_equal(trail[&"origin"], Vector2(40.0, 20.0), "round the swing's hand")
+	check(Vector2.DOWN.is_equal_approx(trail[&"dir"]), "from its locked aim")
+	check_equal(trail[&"side"], -1.0, "turning its way")
+	check(is_equal_approx(trail[&"half"] as float, deg_to_rad(45.0)), "over half its arc each side")
+	check(is_equal_approx(trail[&"reach"] as float, 24.0), "at its reach")
+	check(is_equal_approx(trail[&"sweep"] as float, 0.06), "over its sweep")
+	check_equal(trail[&"ramp"], 1, "in its caster's ramp")
+	check_equal(trail[&"look"], 1, "with its cards")
+	var core: Color = trail[&"core"]
 	check(core.is_equal_approx(Color(FIRE.r, FIRE.g, FIRE.b, 1.0)), "and its infusion's colour")
+	check(is_equal_approx((_trails().batches()[0].material as ShaderMaterial).get_shader_parameter(&"swing_lean_past") as float, deg_to_rad(SpellLimits.SWING_LEAN)), "the tip leans past the arc, as the swing turns")
 
 
 func test_its_sweep_starts_on_feels_clock_where_the_swings_does() -> void:
 	feel.step(0.016)
 	# 0.05 s into a 0.12 s wind-up: the sweep starts 0.07 s from now.
-	check(is_equal_approx(_trails().parameter_of(1, &"swing_start") as float, feel._clock + 0.07), "the sweep's start")
-	check(is_equal_approx(_trails().parameter_of(1, &"sim_time") as float, feel._clock), "animated by Feel's clock")
+	check(is_equal_approx(_trails().trail_of(1)[&"since"] as float, -0.07), "the sweep starts 0.07 s from now")
 	# A local stop holds the swing while Feel's clock runs on: the start moves with it.
 	feel.step(0.05)
-	check(is_equal_approx(_trails().parameter_of(1, &"swing_start") as float, feel._clock + 0.07), "kept in step with the swing")
+	check(is_equal_approx(_trails().trail_of(1)[&"since"] as float, -0.07), "kept in step with the swing")
+	# Once the swing is over, its trail's time runs on with Feel's clock.
+	swings.on.clear()
+	feel.step(0.1)
+	check(is_equal_approx(_trails().trail_of(1)[&"since"] as float, 0.03), "animated by Feel's clock: %.3f" % (_trails().trail_of(1)[&"since"] as float))
 
 
 func test_it_follows_the_hand_while_the_swing_lives() -> void:
 	feel.step(0.016)
 	swings.origin = Vector2(50.0, 20.0)
 	feel.step(0.016)
-	check_equal(_trails().parameter_of(1, &"swing_origin"), Vector2(50.0, 20.0), "moved with the hand")
+	check_equal(_trails().trail_of(1)[&"origin"], Vector2(50.0, 20.0), "moved with the hand")
 
 
 func test_it_stays_past_the_swing_then_goes() -> void:
@@ -160,6 +166,20 @@ func test_it_stays_past_the_swing_then_goes() -> void:
 	check_equal(_trails().live(), 1, "the sparks still fly after the swing is over")
 	feel.step(0.2)
 	check_equal(_trails().live(), 0, "then it is gone")
+
+
+## A trail gone folds its row away (all zero: no reach, nothing drawn), and its batch draws no
+## further than its last trail left.
+func test_a_gone_trail_folds_its_row_away() -> void:
+	swings.age = 0.18
+	feel.step(0.016)
+	swings.on.clear()
+	feel.step(SwingTrailsScript.TRAIL_SECONDS + 0.1)
+	check_equal(_trails().live(), 0, "gone")
+	var batch: MultiMeshInstance2D = _trails().batches()[0]
+	check_equal(batch.multimesh.visible_instance_count, 0, "its batch draws nothing")
+	for at in SwingTrailsScript.STRIDE:
+		check_equal(_trails()._batches[0].rows[at], 0.0, "its row folded: float %d" % at)
 
 
 func test_a_new_swing_in_a_row_used_again_gets_a_trail_of_its_own() -> void:
@@ -178,6 +198,11 @@ func test_many_swings_at_once_all_show() -> void:
 		swings.on.append(at)
 	feel.step(0.016)
 	check_equal(_trails().live(), swings.rows, "no swing goes without its trail")
+	check_equal(_trails().batches().size(), 1, "all in one batch")
+	var multimesh: MultiMesh = _trails().batches()[0].multimesh
+	check(multimesh.instance_count >= swings.rows and multimesh.visible_instance_count == swings.rows, "a row a trail: %d of %d" % [multimesh.visible_instance_count, multimesh.instance_count])
+	for at in swings.rows:
+		check_equal(_trails().trail_of(at)[&"origin"], swings.origin, "each with its swing")
 
 
 func test_a_trail_is_one_mesh_of_small_quads_never_culled() -> void:
@@ -262,24 +287,21 @@ func test_the_shader_draws_only_the_line_and_its_light() -> void:
 
 
 ## A swing card's own look (docs/milestones/card-looks.md, phase 2): its trail is drawn by the shader
-## Spells answers for its card (`look_of`, as a swing trail), on the trail's own material;
-## a card that names none, or that another area draws, trails with the plain shader.
+## Spells answers for its card (`look_of`, as a swing trail), in that shader's batch; a card that
+## names none, or that another area draws, trails with the plain shader, in the plain batch.
 func test_a_swing_trails_with_its_cards_own_shader() -> void:
 	var own_look: Shader = preload("res://content/spells/carriers/swing/swing.gdshader")
 	swings.trail_shaders[&"swing"] = own_look
 	feel.step(0.016)
-	var trail: MeshInstance2D = null
-	for node: MeshInstance2D in _trails()._nodes:
-		if node.visible:
-			trail = node
-	check(trail != null and (trail.material as ShaderMaterial).shader == own_look, "drawn by its card's shader")
-	check_equal(_trails().parameter_of(1, &"swing_reach"), 24.0, "with its own uniforms, as before")
+	check_equal(_trails().trail_of(1)[&"shader"], own_look, "drawn by its card's shader")
+	check(is_equal_approx(_trails().trail_of(1)[&"reach"] as float, 24.0), "with its own row, as a plain trail's")
 	# A new swing of a card with no look of its own takes a trail drawn plain.
 	swings.carrier_card = &"bolt"
 	swings.generation = 1
 	feel.step(0.016)
-	var plain: int = 0
-	for node: MeshInstance2D in _trails()._nodes:
-		if node.visible and (node.material as ShaderMaterial).shader == SwingTrailsScript.SHADER:
-			plain += 1
-	check_equal(plain, 1, "the other swing's trail is plain")
+	check_equal(_trails().trail_of(11)[&"shader"], SwingTrailsScript.SHADER, "the other swing's trail is plain")
+	var batches: Array[MultiMeshInstance2D] = _trails().batches()
+	check_equal(batches.size(), 2, "a batch a shader")
+	for batch in batches:
+		check_equal(batch.multimesh.visible_instance_count, 1 if (batch.material as ShaderMaterial).shader == own_look else 2, "each draws as far as its last trail (the other's row folded away)")
+		check(batch.multimesh.custom_aabb.size.x >= 100000.0, "never culled (Batches.multimesh)")

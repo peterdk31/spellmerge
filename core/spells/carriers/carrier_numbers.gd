@@ -21,3 +21,6 @@ const REACH: int = 1 << 4
 ## shots (+2, +3) adds that many swarms (the owner, 2026-12-17: "+x ... should add additional whole
 ## swarms"). Its spell's `swarm_shots` is a swarm's count.
 const SWARMS: int = 1 << 5
+
+## Every number field.
+const ALL: int = (1 << 6) - 1

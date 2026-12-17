@@ -88,8 +88,8 @@ func show_form(form: StringName, sprite: Sprite2D, tip: Vector2, amount: float, 
 
 
 ## Where the forms shown from now on have their head out at, in this node's parent's frame (the
-## hand plus `StaffPoses.staff_land_point`; INF for none): a flail's head on its chain
-## (`StaffForm.reach`).
+## hand plus `StaffPoses.staff_land_point`; INF for none): a flail's head on its chain, a whip's
+## lash's end (`StaffForm.reach`).
 func reach_to(point: Vector2) -> void:
 	_reach = point
 

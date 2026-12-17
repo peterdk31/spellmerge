@@ -13,9 +13,15 @@ extends StaffForm
 ## "Smooth": no jump). Its body is leather (Wood), outlined, thicker near the handle; its last
 ## stretch, the cracker, is in the glow's colour (its spell's first infusion's, the player's with
 ## none), brighter as it glows.
+##
+## Its length fits its strike: where its carrier tells the staff animation its lash ends (`reach`,
+## `StaffForms.reach_to`: its reach short of a wall in the wind-up, the body it struck from the crack
+## on) it uncoils to there, turning toward that point as it straightens, and lies on it at the crack,
+## so a Reach card's longer lash is drawn longer and one that strikes a near body stops on it. That
+## end is eased (EASE_RATE), never jumped to; with no `reach` it is LASH_LONG times its size.
 
-## The lash at size 1, in world units past the staff's tip: with the tip (about 16 from the grip)
-## and the arm, it reaches the whip card's 96 px.
+## The lash at size 1, in world units past the staff's tip, with no `reach` to fit: with the tip
+## (about 16 from the grip) and the arm, about the whip card's 96 px.
 const LASH_LONG: float = 76.0
 ## The segments it is drawn in (enough for a smooth coil at its tightest).
 const SEGMENTS: int = 32
@@ -41,6 +47,13 @@ const CORE_THIN: float = 0.5
 ## Its leather's shades (Wood, docs/STYLE.md) and its outline.
 const LEATHER: Color = Color("7a4a35")
 const LEATHER_LIGHT: Color = Color("b27a4a")
+## How fast its end eases to a new `reach` (per second: the share of the way left it closes is
+## 1 - e^(-EASE_RATE * seconds)), and how near counts as there.
+const EASE_RATE: float = 60.0
+const EASE_NEAR: float = 0.25
+## Its shortest whole length (world units), where its end is at or behind the tip (a body touching
+## the staff).
+const SHORTEST: float = 4.0
 
 ## What it was last shown with: drawn again when any changes.
 var _tip: Vector2 = Vector2.RIGHT
@@ -49,6 +62,12 @@ var _size: float = 1.0
 var _curl_way: float = -1.0
 var _colour: Color = Color.WHITE
 var _glow: float = 0.0
+## Where its end is drawn out to (`reach`, eased toward `_end_want`), in its parent's frame; INF for
+## none (LASH_LONG long).
+var _end: Vector2 = Vector2.INF
+var _end_want: Vector2 = Vector2.INF
+## Its end in its own frame as last drawn.
+var _end_drawn: Vector2 = Vector2.INF
 ## The curve's points, from the tip to its end (reused: drawn every frame it changes).
 var _points: PackedVector2Array = PackedVector2Array()
 var _thick: PackedVector2Array = PackedVector2Array()
@@ -60,20 +79,27 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_points.resize(SEGMENTS + 1)
 	visible = false
+	set_process(false)
 
 
 func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash: float, colour: Color, glow: float, infusions: PackedColorArray) -> void:
+	# Hidden since it was last shown (`StaffForms` hides a form by its `visible`): a new lash, whose
+	# end starts where its own reach is, never eased from the last one's.
+	if not visible:
+		_forget_end()
 	visible = amount > 0.0
 	if amount <= 0.0:
+		_forget_end()
 		return
 	position = sprite.position
 	rotation = sprite.rotation
+	_aim_end()
 	# Its coil curls toward the top of the screen, whichever way the staff points.
 	var up_here: Vector2 = DMath.rotated(Vector2.UP, -rotation)
 	var way: float = -1.0 if tip.cross(up_here) < 0.0 else 1.0
 	var shade: Color = infusions[0] if infusions.size() > 0 else colour
 	shade.a = 1.0
-	if tip == _tip and amount == _amount and size == _size and way == _curl_way and shade == _colour and glow == _glow:
+	if _end_here() == _end_drawn and tip == _tip and amount == _amount and size == _size and way == _curl_way and shade == _colour and glow == _glow:
 		return
 	_tip = tip
 	_amount = amount
@@ -86,7 +112,9 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash
 
 func fade(amount: float) -> void:
 	visible = amount > 0.0
-	if amount > 0.0 and amount != _amount:
+	if amount <= 0.0:
+		_forget_end()
+	elif amount != _amount:
 		_amount = amount
 		queue_redraw()
 
@@ -96,11 +124,65 @@ func amount() -> float:
 	return _amount
 
 
+## Where its end is drawn out to now, in its parent's frame (INF for none: LASH_LONG long), for tests.
+func end_point() -> Vector2:
+	return _end
+
+
+## Where its lash ends as it was last shown, in its own frame (`to_global` puts it in the world), for
+## tests.
+func drawn_end() -> Vector2:
+	return lash_points(PackedVector2Array(), _tip, _amount, _size, _curl_way, _end_here())
+
+
+## Sets where its end goes from its `reach`: there at once the first time it is shown, else eased there.
+func _aim_end() -> void:
+	if not reach.is_finite():
+		_forget_end()
+		return
+	_end_want = reach
+	if not _end.is_finite():
+		_end = reach
+	elif _end != reach:
+		set_process(true)
+
+
+## Its end from nothing: the next `reach` it is shown with is where it is at once.
+func _forget_end() -> void:
+	_end = Vector2.INF
+	_end_want = Vector2.INF
+	set_process(false)
+
+
+## Eases its end `delta` seconds on toward where it goes (EASE_RATE); false once it is there.
+func ease_end(delta: float) -> bool:
+	if not _end.is_finite() or not _end_want.is_finite():
+		return false
+	_end = _end.lerp(_end_want, 1.0 - DMath.exp(-EASE_RATE * delta))
+	var there: bool = _end.distance_to(_end_want) <= EASE_NEAR
+	if there:
+		_end = _end_want
+	queue_redraw()
+	return not there
+
+
+func _process(delta: float) -> void:
+	if not ease_end(delta):
+		set_process(false)
+
+
+## Its end in its own frame (the grip's, the staff along its tip): `_end` as it is placed and leaned
+## now; INF for none.
+func _end_here() -> Vector2:
+	return DMath.rotated(_end - position, -rotation) if _end.is_finite() else Vector2.INF
+
+
 func _draw() -> void:
 	if _amount <= 0.0:
 		return
 	var count: int = SEGMENTS + 1
-	lash_points(_points, _tip, _amount, _size, _curl_way)
+	_end_drawn = _end_here()
+	lash_points(_points, _tip, _amount, _size, _curl_way, _end_drawn)
 	for i in count:
 		# On the art's pixels (2 a world unit), crisp.
 		_points[i] = (_points[i] * 2.0).round() * 0.5
@@ -122,14 +204,26 @@ func _draw() -> void:
 
 
 ## The lash of a staff whose drawn tip is `tip` (from the grip), `amount` (0 to 1) of the way
-## uncoiled, `size` times its size, its coil curling `way` (1 or -1) round the tip's way: written into
+## uncoiled, `size` times its size, its coil curling `way` (1 or -1) round the tip's way, out to
+## `end` (from the grip; INF for none: LASH_LONG times its size, along the tip): written into
 ## `points` (SEGMENTS + 1 of them, from the tip to its end) when it is that long, and its end
-## returned. The one curve both what is drawn and `contact` read.
-static func lash_points(points: PackedVector2Array, tip: Vector2, amount: float, size: float, way: float = -1.0) -> Vector2:
+## returned. Toward `end` it is as long as from the tip to there, and turns from the tip's way to
+## there as it uncoils, so it lies on it at 1. The one curve both what is drawn and `contact` read.
+static func lash_points(points: PackedVector2Array, tip: Vector2, amount: float, size: float, way: float = -1.0, end: Vector2 = Vector2.INF) -> Vector2:
 	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
 	var out: float = clampf(amount / EMERGE_UNTIL, 0.0, 1.0)
 	var uncoil: float = clampf((amount - EMERGE_UNTIL) / (1.0 - EMERGE_UNTIL), 0.0, 1.0)
-	var length: float = LASH_LONG * maxf(size, 1.0) * out * lerpf(COILED_SHARE, 1.0, uncoil)
+	var whole: float = LASH_LONG * maxf(size, 1.0)
+	# Toward its end: as long as to there, turned there as it straightens (none for an end behind the
+	# tip: a body touching the staff, which it barely leaves).
+	var aim_turn: float = 0.0
+	if end.is_finite():
+		var off: Vector2 = end - tip
+		whole = SHORTEST
+		if off.dot(dir) > 0.0:
+			whole = maxf(off.length(), SHORTEST)
+			aim_turn = angle_difference(DMath.angle(dir), DMath.angle(off))
+	var length: float = whole * out * lerpf(COILED_SHARE, 1.0, uncoil)
 	var left: float = 1.0 - uncoil
 	var curl: float = way * COIL_TURNS * TAU * left * left
 	var ripple: float = way * RIPPLE * 4.0 * uncoil * left
@@ -141,7 +235,7 @@ static func lash_points(points: PackedVector2Array, tip: Vector2, amount: float,
 		points[0] = at
 	for i in SEGMENTS:
 		var s: float = (float(i) + 0.5) / SEGMENTS
-		var bend: float = curl * s * s + ripple * DMath.sin(TAU * (RIPPLE_WAVES * s - 2.0 * uncoil))
+		var bend: float = aim_turn * uncoil + curl * s * s + ripple * DMath.sin(TAU * (RIPPLE_WAVES * s - 2.0 * uncoil))
 		at += DMath.rotated(dir, bend) * piece
 		if writes:
 			points[i + 1] = at

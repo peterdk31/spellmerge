@@ -36,6 +36,18 @@ extends RefCounted
 ##   from a biome's start (MP14, the perk Cartographer; read by Flow, as `map_reveal` is).
 ## - `hollow_reveal`: above 0, every Rune Hollow is on the party's map from a biome's start (MP14, the
 ##   perk Dowsing Rod; `RoomKind.shown_by` of `rune_hollow`).
+## - `merge_price_scale`: what a Spellmerger merge's price is multiplied by, after `price_scale` (MP14,
+##   the perk Merger's Thumb; Rewards' merger).
+## - `sell_scale`: what a card sold at an altar pays is multiplied by (MP14, the perk Fence's Eye;
+##   Rewards' altars).
+## - `revive_scale`: what the time a downed wizard takes to revive is multiplied by (MP14, the perk
+##   Quick Hands; Coop's revive, from the run's meta ruling).
+## - `biome_heals`: the small healing potions lying by the party as each world of a run begins (MP14,
+##   the perk Second Wind; Rewards).
+## - `start_barrier`: the barrier charges each wizard is given as each world of a run begins (MP14, the
+##   perk Warded Start; Combat's barrier).
+## - `first_treasure_bonus`: the more chests each player finds at the run's first clear of a table
+##   that names it (`RewardTable.first_bonus`: the first treasure room; MP14, the perk Lucky Start).
 const ROWS: Dictionary = {
 	&"reward_choices": {"base": 3.0, "low": 1.0, "high": 4.0, "whole": true},
 	&"start_coins": {"base": 0.0, "low": 0.0, "high": 999.0, "whole": true},
@@ -52,6 +64,12 @@ const ROWS: Dictionary = {
 	&"start_keys": {"base": 0.0, "low": 0.0, "high": 9.0, "whole": true},
 	&"special_reveal": {"base": 0.0, "low": 0.0, "high": 1.0, "whole": true},
 	&"hollow_reveal": {"base": 0.0, "low": 0.0, "high": 1.0, "whole": true},
+	&"merge_price_scale": {"base": 1.0, "low": 0.1, "high": 10.0, "whole": false},
+	&"sell_scale": {"base": 1.0, "low": 0.1, "high": 10.0, "whole": false},
+	&"revive_scale": {"base": 1.0, "low": 0.1, "high": 10.0, "whole": false},
+	&"biome_heals": {"base": 0.0, "low": 0.0, "high": 9.0, "whole": true},
+	&"start_barrier": {"base": 0.0, "low": 0.0, "high": 9.0, "whole": true},
+	&"first_treasure_bonus": {"base": 0.0, "low": 0.0, "high": 4.0, "whole": true},
 }
 
 

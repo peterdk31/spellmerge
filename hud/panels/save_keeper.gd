@@ -89,6 +89,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.meta_built, _on_meta_built)
 	ViewLater.hear(events.islet_raised, _on_islet_raised)
 	ViewLater.hear(events.pact_turned, _on_pact_turned)
+	ViewLater.hear(events.perk_turned, _on_perk_turned)
 	ViewLater.hear(events.folk_rescued, _on_folk_rescued)
 	ViewLater.hear(events.blueprint_kept, _on_blueprint_kept)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
@@ -211,6 +212,17 @@ func _on_pact_turned(pact: StringName, on: bool) -> void:
 		slots.open(slot).add_meta_id(SaveMeta.PACTS_ON, pact)
 	else:
 		slots.open(slot).remove_meta_id(SaveMeta.PACTS_ON, pact)
+
+
+## The perk `perk` was set or taken off (`perk_turned`, MP14b, as the pacts): added to or taken out of
+## the slot's `[meta]` perks set, so every later landing has it as it is now.
+func _on_perk_turned(perk: StringName, on: bool) -> void:
+	if not _writes():
+		return
+	if on:
+		slots.open(slot).add_meta_id(SaveMeta.PERKS_ON, perk)
+	else:
+		slots.open(slot).remove_meta_id(SaveMeta.PERKS_ON, perk)
 
 
 ## The folk `folk` was rescued (`folk_rescued`, MP8): added to the slot's `[meta]` folk (once).

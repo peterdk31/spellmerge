@@ -224,6 +224,12 @@ signal perks_changed(perks: Array[StringName])
 ## and flow, which give the hub's wizards the pact's wizard shares (or take them back) at once, as a tome
 ## rank's.
 signal pact_turned(pact_id: StringName, on: bool)
+## Sender: progression (meta progression MP14b, the orchestrator's answer of 2026-12-17: perks stay set
+## as pacts stay on). The perk `perk_id` (a `PerkBase`) was set (`on`) or taken off at the perk satchel
+## (a seat's act, its purchase, which sets it, or another perk of its group set, which takes it off). In
+## the tick's steps. Heard by the HUD's save keeper, which keeps the perks set in the slot's `[meta]`
+## after the steps (never while a replay plays), so every later landing has them set.
+signal perk_turned(perk_id: StringName, on: bool)
 ## Sender: flow (meta progression MP6). Seat `player`'s wizard stands within the place zone of a prop
 ## that keeps the hub place `place` (`PropBase.place`, within `place_reach` of its feet; `&""`: of
 ## none), `at` the top middle of its hurt box in world pixels (where the hint sits). Sent when it

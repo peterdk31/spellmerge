@@ -168,7 +168,11 @@ func test_every_perk_of_the_content_is_valid_and_its_id_is_its_own() -> void:
 	var ids: Array[StringName] = []
 	for perk: PerkBase in perks:
 		ids.append(perk.id)
-	check_equal(ids, [&"cartographer", &"dowsing_rod", &"pocket_key"] as Array[StringName], "the Pathfinders, found under perks")
+	check_equal(ids, [&"cartographer", &"dowsing_rod", &"fences_eye", &"lucky_start", &"mergers_thumb", &"pocket_key", &"quick_hands", &"second_wind", &"spare_rune", &"warded_start"] as Array[StringName], "the first ten, found under perks")
+	var groups: Dictionary[StringName, int] = {}
+	for perk: PerkBase in perks:
+		groups[perk.group] = int(groups.get(perk.group, 0)) + 1
+	check_equal(groups, {&"pathfinder": 4, &"greed": 3, &"grit": 3} as Dictionary[StringName, int], "three groups: four Pathfinders, three each of Greed and Grit")
 	var elsewhere: Dictionary[StringName, StringName] = {}
 	for folder: StringName in registry.get_folders():
 		if folder == PerkBase.FOLDER:

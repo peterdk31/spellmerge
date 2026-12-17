@@ -44,6 +44,7 @@ const RECT_SHADERS: Array[Shader] = [
 	preload("res://core/projectiles/staff_hammer.gdshader"),
 	preload("res://core/projectiles/staff_spear.gdshader"),
 	preload("res://core/projectiles/staff_scythe.gdshader"),
+	preload("res://core/projectiles/staff_flail.gdshader"),
 ]
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 ## The world, as far as a draw needs to reach to never be culled.

@@ -197,6 +197,8 @@ func _place(at: int, n: int) -> void:
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
 		var tint: Color = Color(look[from + StaffPoses.Look.TINT_R], look[from + StaffPoses.Look.TINT_G], look[from + StaffPoses.Look.TINT_B], look[from + StaffPoses.Look.TINT_A])
 		var colour: Color = ProjectilesScript.ramp_light(_ramps[at]) if tint.is_equal_approx(Color.WHITE) else Color(tint.r, tint.g, tint.b, 1.0)
+		# A flail's head whirls out to the point its carrier strikes (`StaffForm.reach`).
+		_forms[at].reach_to(_hands[at] + _view.land[n])
 		_forms[at].show_form(_view.form[n], sprite, tip, amount, size, maxf(-stretch, 0.0) * land, colour, look[from + StaffPoses.Look.GLOW], _view.infusions[n])
 	else:
 		sprite.position = place

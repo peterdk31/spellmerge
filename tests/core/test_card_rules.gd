@@ -417,6 +417,10 @@ static func reach(carrier_card: CarrierCard) -> float:
 			return carrier_card.ray_length * 0.5
 		&"swing":
 			return carrier_card.ray_length * 0.75
+		&"flail":
+			# In its ring, just inside its head's path: the head comes round to it whichever side
+			# of the wizard it stands.
+			return carrier_card.ray_length * 0.85
 		&"slam":
 			# The ring's middle: it strikes `ray_length` ahead and grows to `radius`.
 			return carrier_card.ray_length
@@ -424,6 +428,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 			# On its line, past half way: its thrust pierces the target and the crowd's one behind
 			# it at once, driving that one on past its reach, where a longer reach finds it again.
 			return carrier_card.ray_length * 0.6
+		&"whip":
+			# Far out on its lash, where it cracks: the first body on its line is the target, pulled in.
+			return carrier_card.ray_length * 0.75
 		&"rune":
 			return carrier_card.radius
 		&"pool":
@@ -443,6 +450,12 @@ static func reach(carrier_card: CarrierCard) -> float:
 		&"lob":
 			# Where it lands: it bursts round there, as wide as its `radius`.
 			return carrier_card.ray_length
+		&"saw":
+			# On its way: it rolls along the aim and grinds what it passes, well inside its life.
+			return minf(carrier_card.speed * carrier_card.lifetime * 0.3, 90.0)
+		&"wisps":
+			# Well inside where its wisps look for a foe: they drift out and seek it there.
+			return carrier_card.ray_length * 0.5
 		&"decoy":
 			# Its body stands a step ahead (twice its size) and turns the shots near it as it appears:
 			# a shot this near the wizard's hand when it is cast is near its body.

@@ -21,15 +21,15 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole |
 | `RAY` | A line that is there at once. | beam |
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole |
-| `DURATION` | It lasts a while, not over at once. | all but slam, javelin, teleport, spray (a lob too: its time in the air) |
+| `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob |
-| `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw |
+| `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
-| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, spray, dash, teleport, leap |
-| `REPEATING` | Held, it is cast anew each time it is over. | swing, spray, pulse, lob |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, spray, dash, teleport, leap |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, spray, pulse, lob |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | decoy |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
@@ -45,7 +45,7 @@ Two other things a carrier says are not tags, because no card's need names them:
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
   teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a slam, a javelin),
-  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam and a javelin start their own staff
+  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin, a whip and a flail start their own staff
   animation).
 
 Each kind of card says, next to its own definition and once for every carrier, what it needs from a
@@ -102,6 +102,38 @@ carriers' are here.
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
 beam's `ray_length`); the spell validator checks them.
 
+## Wisp Swarm: a loose cloud that drifts into a crowd
+
+The **Wisp Swarm** card (`content/spells/carriers/wisps/`; the owner, 2026-12-16: "a loose cloud of
+many tiny, weak motes that drift and flock toward nearby enemies: lots of small hits, spreading over
+a crowd") is its own carrier, `wisps` (`wisps.gd`, `CarrierWisps`), with rows of its own as the
+Lob's: no row of the projectile manager, so the shot loop and its native kernel are untouched.
+
+- **Its cloud:** each of its `shots` (eight) is one wisp, leaving the staff's tip in a wide fan (its
+  `spread`). A wisp is tiny (`radius` 3) and weak (1 damage): the cloud's whole is a bolt's and a
+  half, spread over whatever it finds.
+- **It never flies straight:** a wisp drifts out along its heading at its own pace (its `speed` times
+  a share of its own), slowing to a hover, swaying side to side and curling round (`SWAY`, `CURL`,
+  each wisp at its own phase and spin, from its id: integer arithmetic, `DMath.sin`, no dice).
+- **It seeks** after `DRIFT` seconds: a foe within its `ray_length` of where it is, picked at random
+  among those in reach (`ProjectileManager.homing_point`, its own seed a wisp) and kept while in
+  reach, so a cloud spreads over a crowd rather than piling onto one. With none it hovers on.
+- **A wall** turns it along the wall, never through it (a hole is no wall to a thing that floats).
+- **It stings** each body it touches once (`Projectiles.sweep` round it), sparing the body it was cast
+  from until it has left it; `pierce` lets it touch that many more. Spent (its last sting, or its life
+  out), its card's `end_cue` (`wisp_wink`) shows there, then its `blast` and `on expire`, and it
+  fades out over `FADE_OUT` seconds doing nothing more (its row `FADING`), so nothing pops
+  (docs/STYLE.md, "Smooth"). Its look (`gameplay/feel/wisp_looks.gd`, from `SpellsView.wisps`, a
+  `WispView`) fades each wisp in as well: a soft flickering glow, a bright middle, a speck circling it
+  and its cards' tail motes.
+- **Its tags:** `HIT` (hit cards, infusions, chain, `on hit`, `on kill` go with each sting) and
+  `DURATION` (hold keeps the cloud seeking; timers, `on hurt`, `on recast`, `on near` and
+  `on any cast` fire from each wisp). It uses `speed`, `shots`, `spread` and `pierce`.
+- **Wasted on it** (the owner, 2026-12-16: leave out what would need custom mechanics): homing (it is
+  no `STEERABLE`: each wisp seeks a foe already), reach (it finds a foe near its cloud already), every
+  card a `PROJECTILE` takes (bounce, return, ghost, linger, spiral, sticky, plow, `on wall`), every
+  `OBJECT` card (orbit, magnet, growth, zap) and every `GUARD` card (shield, deflect, `on block`).
+
 ## Lob: thrown over everything, bursts where it lands
 
 The **Lob** card (`content/spells/carriers/lob/`; the owner, 2026-12-16: "An arcing shot thrown over
@@ -129,6 +161,38 @@ field, a gate) ever meets it in the air, and the shot loop and its native kernel
 - It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, return, linger, spiral, sticky and plow
   do nothing on it), no `GUARD` (shield, deflect and `on block` do nothing) and no `OBJECT` (magnet,
   growth, zap and orbit do nothing).
+
+## Saw Disc: rolls along the walls, grinding what it passes
+
+The **Saw Disc** card (`content/spells/carriers/saw/`; the owner, 2026-12-16: "A spinning disc that
+rolls along the floor and hugs walls round corners, grinding anything it passes with quick repeated
+hits until its life runs out") is its own carrier, `saw` (`saw.gd`, `CarrierSaw`), with rows of its own
+as the Lob's: no row of the projectile manager, so the shot loop and its native kernel are untouched.
+
+- **Its roll:** from the staff's tip along the aim at its `speed`, `radius` pixels round, for its
+  `lifetime` (a held one while it is held). Its numbers (150 px/s for 2.4 s, 8 px round) roll it about
+  360 pixels, about a room's width at a corner's pace, so it reads as rolling, not flying.
+- **Walls:** it never bounces. The first wall (or hole, or the room's edge) it meets turns it along the
+  wall, its spin's way when head-on (a fan's discs spin each their own way, so two part along it),
+  and it keeps that wall on that side round every corner: into a corner it turns away, past one it
+  rolls round it at its own radius. Each step of at most `STEP` pixels it takes the way most toward
+  its wall that is free (`TURN_STEP` apart), so it drifts under half a pixel off a straight wall.
+  Having turned `LOST_TURN` toward its wall without touching it, the wall is gone and it rolls
+  straight on (when straight on is free; else it keeps to that wall). Its look throws sparks where it grinds a wall (`gameplay/feel/saw_looks.gd`, from one
+  typed read a frame: `SpellsView.saws`, a `SawView`).
+- **Its hits:** each step it strikes every body it touches (`Projectiles.sweep` round it, outward from
+  its middle, a wall between hiding one) that it has not struck in the last `HIT_GAP` (0.12 s): a body
+  it passes takes about two hits of its small damage (2; a bolt's 5 in all), one it rolls along or
+  pins takes about eight a second. It spares the body it was cast from until it has left it, then hits it as any other.
+- **Its end:** its `end_cue` where its life ran out, then its `blast` and `on expire` there (with no
+  blast, its elements spill there). Its elements pass over the floor along its way.
+- **Homing** (`STEERABLE`) rolls it at a target picked within its homing reach as it is cast, and
+  again whenever it lets a wall go; **Chain** and the other hit cards ride each of its hits (`HIT`);
+  **Hold** keeps it rolling while held (`DURATION`), and its timers and `on near`, `on hurt`,
+  `on recast`, `on any cast` fire from where it is.
+- It is no `PROJECTILE` (bounce, return, spiral, sticky, linger, ghost, plow and `on wall` do nothing:
+  it follows walls by itself, touching one all the time), no `OBJECT` (orbit, magnet, growth and zap
+  do nothing) and no `GUARD` (shield, deflect and `on block` do nothing).
 
 ## Pulse: a ring from the cast point
 
@@ -566,11 +630,28 @@ strikes every body on it at once; the last of them, the farthest, is driven back
 2026-12-16, as it would need a mechanic of its own). Its `blast` and `on expire` happen at its point; it uses `reach` and `shots`
 (its shots fan by `spread`, which no card of its own narrows). Its numbers are its own, in its script.
 
+## Whip: a lash's crack
+
+The **Whip** card (`content/spells/carriers/whip/`, `whip.gd`, `CarrierWhip`; the owner, 2026-12-16:
+"The staff uncoils into a long lash: a thin, far-reaching crack that pulls the struck enemy toward
+you") is a melee carrier in the Javelin's style (`HIT`, `GUARD`, `ATTACHED`, over at once), found by
+a blueprint. It winds up (its staff uncoils into a lash: `staff_form` "whip", `StaffWhip`), then
+cracks: its thin line, `ray_length` ahead short of a wall, strikes only the first body on it, and
+pulls that body toward its caster. The pull is a plain push: the body is struck from its far edge,
+so Combat pushes it back along the lash, as hard as the card's `knockback` times how far out
+it was struck, so it ends up about a body's length in front of its caster wherever it was. A body
+struck in the lash's last 40% takes the crack, `CarrierWhip.TIP_DAMAGE` times the hit. Its `blast`
+and `on expire` happen where it struck; it uses `reach`, `shots` and `spread` (a thin lash is aimed,
+so Sniper steadies it). Its numbers are its own, in its script.
+
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
-script and shader a form. A new melee carrier in this style names a form (a new one is its script,
-its shader, and a line in `StaffForms.make` and `contact`), never a look of its own.
+script a form (a shader, or plain lines for a lash). A new melee carrier in this style names a form (a new one is its script,
+its shader, and a line in `StaffForms.make` and `contact`), never a look of its own. A form whose
+head leaves the staff (a flail's) is told where it is out at (`StaffForm.reach`, set by
+`StaffForms.reach_to` from the point the animation strikes, `StaffPoses.staff_land_point`), which
+its carrier moves as it goes (`StaffPoses.land_at`).
 A plain pose with no change of shape (a ranged carrier's short thrust, flick, sweep, brace,
 raise or plant) is the same data without a form: its card's `staff_pose` keys and no
 `staff_form` (any carrier's pose plays on the body that casts it, `SpellLaunches`).
@@ -588,3 +669,27 @@ card's own look, a comet chasing the tip); each body round it is struck once (th
 list), knocked outward from the hand. Its shield and deflect guard all round it while it spins, and its
 `blast` and `on expire` happen where its turn ends, behind its caster (`swing_end_point`: half its arc
 round from the aim).
+
+## Flail: a head whirled on a chain
+
+The **Flail** card (`content/spells/carriers/flail/`, `flail.gd`, `CarrierFlail`; the owner,
+2026-12-16: "The staff's head breaks off on a chain and whirls round you for a moment, hitting
+whatever it passes, then snaps back") is a melee carrier with the Swing's tags (`HIT`, `DURATION`,
+`REPEATING`, `GUARD`, `ATTACHED`), and it differs from a swing in what it is: not a blow, a weight
+that lasts. It winds up (its staff's head swells into a spiked ball: `staff_form` "flail"), then
+the head breaks off and goes round its caster's hand `CarrierFlail.TURNS` (2) times over its
+`lifetime` (1 s), gathering speed through its first `SPIN_UP` (35%) and keeping it: a heavy
+weight. Its chain pays out from the staff's tip to `ray_length` (40) over `PAY_OUT` (0.12 s) and
+is hauled back over the last `SNAP` (0.1 s), where it ends with its end cue's click on the
+staff's tip; its `blast` and `on expire` happen where its whirl ended, out on its ring along the
+aim (whole turns end where they began), so they land where its caster aimed. Each step it strikes every body in the wedge its chain
+and head swept (out to the head's far side, its card's `radius`), a body again only after
+`REHIT_GAP` (0.3 s, under one turn at its top speed): a body in its ring is struck each time the
+head comes round; its push (`knockback` 110, outward from the hand) is light, a few pixels, so a
+body stays in its ring for the next turn. It is held by its caster's hand all the while, so its caster walks it into a
+crowd. Its staff turns round the hand with the head (`CarrierKit.turn_staff`) and its animation
+strikes where the head is (`StaffPoses.land_at`), which its form draws the chain out to. Whole
+turns, so the staff ends on its aim and settles from there. It uses `reach` and `shots` (a split's heads
+go round together, fanned by the staff's spread, which no card of its own narrows: a whirl all
+round has no aim to tighten); a body of a bigger spell scale whirls it further.
+It sits behind a blueprint.

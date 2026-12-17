@@ -15,6 +15,8 @@ const VIEW_ONLY: bool = true
 ## The forms made so far, by name, and the one on show (null for none).
 var _made: Dictionary = {}
 var _shown: StaffForm = null
+## Where the next form shown has its head out at (`reach_to`).
+var _reach: Vector2 = Vector2.INF
 
 
 func _init() -> void:
@@ -30,12 +32,17 @@ static func make(form: StringName) -> StaffForm:
 			return StaffSpear.new()
 		&"scythe":
 			return StaffScythe.new()
+		&"whip":
+			return StaffWhip.new()
+		&"flail":
+			return StaffFlail.new()
 	return null
 
 
 ## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
 ## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
-## with no form, a hammer head's lowest corner, a spear's point, a scythe blade's front edge.
+## with no form, a hammer head's lowest corner, a spear's point, a scythe blade's front edge, a lash's
+## end, a flail's head on the tip.
 static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	match form:
 		&"hammer":
@@ -44,6 +51,10 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 			return StaffSpear.contact(tip, made)
 		&"scythe":
 			return StaffScythe.contact(tip, made)
+		&"whip":
+			return StaffWhip.contact(tip, made)
+		&"flail":
+			return StaffFlail.contact(tip, made)
 	return tip
 
 
@@ -72,7 +83,15 @@ func show_form(form: StringName, sprite: Sprite2D, tip: Vector2, amount: float, 
 		_shown.visible = false
 	_shown = showing
 	if showing != null:
+		showing.reach = _reach
 		showing.show_on(sprite, tip, amount, size, squash, colour, glow, infusions)
+
+
+## Where the forms shown from now on have their head out at, in this node's parent's frame (the
+## hand plus `StaffPoses.staff_land_point`; INF for none): a flail's head on its chain
+## (`StaffForm.reach`).
+func reach_to(point: Vector2) -> void:
+	_reach = point
 
 
 ## Hides the form on show.

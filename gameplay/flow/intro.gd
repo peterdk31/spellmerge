@@ -95,14 +95,15 @@ const DARK_BAND: float = 4.0
 const GLANCE_SECONDS: float = 1.0
 ## Over the dark: the staffs' eyes, and the Runekeeper's slits and rune.
 const OVER_DARK_Z: int = 2
-## The Runekeeper asleep (its `smoulder` look: two frames at KEEPER_FPS, each KEEPER_FRAME world
+## The Runekeeper asleep (its `smoulder` look: KEEPER_FRAMES frames at KEEPER_FPS, each KEEPER_FRAME world
 ## units, drawn from its feet at the bottom middle), in the landing's corner. Its slits, their
 ## colour and height, and its rune's breath are the hub's dark's (hub_dark.gd's GUIDE_EYES,
 ## GUIDE_EYE_COLOUR, EYE_OPEN, RUNE_*; `tests/gameplay/flow/test_intro.gd` holds them equal), and
 ## its rune is its look's `light_at`.
 const KEEPER_FEET: Vector2 = Vector2(30.0, FLOOR + 2.0)
 const KEEPER_FRAME: Vector2 = Vector2(32.0, 56.0)
-const KEEPER_FPS: float = 1.5
+const KEEPER_FRAMES: int = 8
+const KEEPER_FPS: float = 2.0
 const KEEPER_EYES: Array[Rect2] = [Rect2(-4.5, -33.5, 3.0, 1.0), Rect2(1.0, -33.5, 3.0, 1.0)]
 const KEEPER_EYE_COLOUR := Color("a39fb8")
 const KEEPER_RUNE: Vector2 = Vector2(3.5, -45.0)
@@ -312,7 +313,7 @@ func _build() -> void:
 	_wizard = _sprite(WIZARD_IDLE, 4, 1)
 	_hat = _sprite(WIZARD_HAT, 1, 1)
 	_favourite = _sprite(FAVOURITE, 1, 1)
-	_keeper = _sprite(KEEPER_ASLEEP, 2, 1)
+	_keeper = _sprite(KEEPER_ASLEEP, KEEPER_FRAMES, 1)
 	_keeper.position = KEEPER_FEET - Vector2(KEEPER_FRAME.x * 0.5, KEEPER_FRAME.y)
 	for i in _seats.size():
 		_staffs.append(_sprite(STAFF_HEAD, 16, 4))
@@ -413,7 +414,7 @@ func _pose() -> void:
 		_pose_staff(i, hand, next_held)
 	_camera = roundf(minf(_camera, WORLD_H - VIEW_H))
 	_world.position = Vector2(_shake.x, -_camera + _shake.y)
-	_keeper.frame = int(time * KEEPER_FPS) % 2
+	_keeper.frame = int(time * KEEPER_FPS) % KEEPER_FRAMES
 	_caption.text = caption()
 	_world.queue_redraw()
 	_veil.queue_redraw()

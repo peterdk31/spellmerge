@@ -247,12 +247,12 @@ func test_the_runekeeper_in_the_dark_is_the_hubs() -> void:
 	for look: PropStateLook in keeper.looks:
 		if look != null and look.state_id == &"smoulder":
 			light = look.light_at
-			check_equal(look.layers[0].frames, 2, "two sleeping frames")
+			check_equal(look.layers[0].frames, IntroScript.KEEPER_FRAMES, "its sleeping frames")
 			check_equal(look.layers[0].fps, IntroScript.KEEPER_FPS, "at its speed")
 			check_equal(look.layers[0].offset, Vector2.ZERO, "drawn from its feet")
 	check_equal(IntroScript.KEEPER_RUNE, light, "the rune at its sleeping look's light")
 	var texture: Texture2D = IntroScript.KEEPER_ASLEEP
-	check_equal(ArtDetail.size_of(texture) / Vector2(2.0, 1.0), IntroScript.KEEPER_FRAME, "its frame's size")
+	check_equal(ArtDetail.size_of(texture) / Vector2(float(IntroScript.KEEPER_FRAMES), 1.0), IntroScript.KEEPER_FRAME, "its frame's size")
 
 
 ## Every caption is a line players read, held to the story validator's rule (docs/STORY.md), to its

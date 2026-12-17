@@ -1,11 +1,13 @@
 extends "res://tests/support/suite.gd"
 ## The codex's pages (core/base `CodexPage`, `CodexSource`; meta progression MP12, docs/milestones/
 ## meta-progression.md, "The codex"): every page folder of content/codex is sound; the reactions page
-## lists each reaction once and the foes page every foe a run can meet (no hub dummy); a page's
+## lists each reaction once and the foes page every foe a run can meet (no hub dummy); the combos page
+## (MP12b) every combo of the cards' combo files, named with its cards and drawn as their icons; a page's
 ## milestones are every N found and the full page, with their ids; a page is a row of the codex place
 ## that is read, never bought (its act changes nothing).
 
 const RegistryScript := preload("res://core/registry/registry.gd")
+const ComboFiles := preload("res://tests/support/combo_files.gd")
 
 
 func _registry() -> RegistryScript:
@@ -29,7 +31,7 @@ func test_every_page_is_sound() -> void:
 		for problem: String in page.problems(_registry()):
 			check(false, problem)
 		check(page.resource_path.get_file() == "%s.tres" % page.id, "%s: named after its folder" % page.id)
-	check_equal(ids, [&"reactions", &"foes"] as Array[StringName], "the pages, in order")
+	check_equal(ids, [&"reactions", &"foes", &"combos"] as Array[StringName], "the pages, in order")
 	var rows: Array[StringName] = []
 	for row: PlaceRow in PlaceRow.rows_at(_registry(), CodexPage.PLACE):
 		rows.append(row.row_id())
@@ -68,6 +70,35 @@ func test_the_foes_page_lists_what_runs_meet() -> void:
 		if entry.look != null and entry.region.has_area():
 			with_look += 1
 	check(with_look > 0, "foes show their look (a silhouette while unknown)")
+
+
+func test_the_combos_page_lists_every_combo_file() -> void:
+	var page := _registry().get_resource(CodexPage.FOLDER, &"combos") as CodexPage
+	check(page != null, "a combos page")
+	if page == null:
+		return
+	check_equal(page.kind(), CodexSource.COMBO, "it records combos")
+	var files := PackedStringArray(ComboFiles.file_ids())
+	var entries: Array[CodexEntry] = page.entries(_registry())
+	check_equal(entries.size(), files.size(), "one entry a combo file")
+	var burning: CodexEntry = null
+	var superconduct: CodexEntry = null
+	var titles: Array[String] = []
+	for entry: CodexEntry in entries:
+		titles.append(entry.title)
+		check(files.has(String(entry.id)), "%s: a combo file's id" % entry.id)
+		check(not entry.looks.is_empty() and entry.looks.size() <= CodexCombos.MOST_LOOKS, "%s: drawn as its cards' icons" % entry.id)
+		if entry.id == &"burning_bolt":
+			burning = entry
+		if entry.id == &"superconduct":
+			superconduct = entry
+	var sorted: Array[String] = titles.duplicate()
+	sorted.sort()
+	check_equal(titles, sorted, "by name")
+	check(burning != null and burning.title == "Burning bolt" and burning.detail == "Fire + Bolt" and burning.looks.size() == 2, "a combo named with its cards: %s" % (burning.detail if burning != null else "none"))
+	check(superconduct != null and superconduct.detail == "Frost + Bolt / Lightning + Bolt", "two runs, each its cards: %s" % (superconduct.detail if superconduct != null else "none"))
+	var milestones: Array[Dictionary] = page.milestones_at(5, entries.size())
+	check_equal(milestones, [{"id": &"codex_combos_5", "runedust": 10}], "its milestones as the others'")
 
 
 func test_milestones_every_n_and_the_full_page() -> void:

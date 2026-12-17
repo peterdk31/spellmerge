@@ -2,13 +2,19 @@ class_name StaffForm
 extends Node2D
 ## What a staff turns into while its animation's `form` channel is above 0 (`CarrierCard.staff_form`:
 ## a slam's hammer, `StaffHammer`; a javelin's spear, `StaffSpear`; a scythe's blade,
-## `StaffScythe`): a node drawn over the staff's sprite, placed and leaned as the sprite is. Each form is its own script on this base, and
+## `StaffScythe`; a whip's lash, `StaffWhip`): a node drawn over the staff's sprite, placed and leaned as the sprite is. Each form is its own script on this base, and
 ## `StaffForms` makes the one a card names, so every look that draws a staff (the wizard's
 ## `StaffLook`, a soul's `SoulLook`, Feel's stand-ins) draws every form the same way, and a new form
-## is its script, its shader and one line in `StaffForms`.
+## is its script (drawn by a shader, or by lines as the lash) and one line in `StaffForms`.
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
+
+## Where the form's head is out at, away from the staff, in its parent's frame (where the staff's
+## sprite is placed): the point its staff's animation strikes (`StaffPoses.staff_land_point`, from
+## the hand), which a flail's head whirls out to on its chain (`StaffFlail`); INF for none. Set by
+## `StaffForms.reach_to` before each show; a form whose head never leaves the staff ignores it.
+var reach: Vector2 = Vector2.INF
 
 
 ## Shows the form on the staff drawn by `sprite` (placed and leaned as it is, never scaled with it),

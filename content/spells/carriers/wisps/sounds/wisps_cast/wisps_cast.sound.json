@@ -1,0 +1,59 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.34,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 521
+	},
+	"layers": [
+		{
+			"source": "triangle",
+			"pitch": {
+				"from": 680,
+				"to": 920
+			},
+			"length": 0.26,
+			"gain": -9,
+			"amp": {
+				"attack": 0.04,
+				"shape": "perc",
+				"power": 1.4
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 1020,
+				"to": 1240
+			},
+			"length": 0.2,
+			"gain": -13,
+			"amp": {
+				"attack": 0.06,
+				"shape": "perc",
+				"power": 1.6
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 1300,
+				"q": 1.2,
+				"to": 1800
+			},
+			"length": 0.3,
+			"gain": -11,
+			"amp": {
+				"attack": 0.08,
+				"shape": "perc",
+				"power": 1.5
+			}
+		}
+	],
+	"notes": "A wisp swarm let go: a soft airy shimmer, two faint tones rising (680 to 920 Hz, and a fifth above) over a breath of band noise, eased in so nothing clicks. It sits 9 dB under the family's level (gain -9): a cloud of small things, never a bang.",
+	"gain": -9
+}

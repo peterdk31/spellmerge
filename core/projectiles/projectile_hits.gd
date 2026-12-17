@@ -239,8 +239,11 @@ func _fit_hit_scratch() -> void:
 
 
 ## Whether the native hit pass would hand the shot in `slot` straight back for its state: one to
-## end, or waiting for passes other than its homing search alone (the kernel catches that up).
+## end, or waiting for passes other than its homing search alone (the kernel catches that up); and a
+## solid shot (its turn is GDScript's whatever its state: a run of stones costs no call a stone).
 func _kernel_hands_back(slot: int) -> bool:
+	if pm._any_solid and _solids.has(slot):
+		return true
 	var state: int = _state[slot]
 	if state < Manager.S_STUCK:
 		return false

@@ -105,3 +105,65 @@ func test_a_stand_in_comes_and_goes_over_frames() -> void:
 	check(is_equal_approx(was, 1.0) or was > 0.9, "fallen apart to nothing (%f)" % was)
 	check(steps.size() >= 7, "through looks between: at least 3 coming and 3 going (%d)" % steps.size())
 	check(jump < 0.45, "never most of the way in one frame (%f)" % jump)
+
+
+## The owner, 2026-12-17 ("Draw each extra weapon"): Plus Two's other thrusts are drawn as echoes of
+## the staff, its own art with no hat (so never a second wizard), its spear on it, see-through, fading
+## in and out over frames.
+func test_the_other_thrusts_of_a_cast_show_see_through_echoes_of_the_staff() -> void:
+	_arena.install_cards(0, 0, ["plus_two", "javelin"])
+	check(_arena.cast(0, 0), "cast")
+	var most: int = 0
+	var node: Node2D = null
+	var id: int = -1
+	var alphas: Dictionary = {}
+	var jump: float = 0.0
+	var was: float = 0.0
+	var speared: bool = false
+	for _n in 120:
+		_frame()
+		most = maxi(most, _ins.shown())
+		if node == null and _ins.view().count > 0:
+			id = _ins.view().id[0]
+			node = _ins.node_of(id)
+			check(_ins.is_echo(id), "an echo")
+		if node == null:
+			continue
+		if not node.visible:
+			break
+		var copy := node.get_node(^"Copy") as DecoyLook
+		check(not copy.hat.visible, "with no hat")
+		check_equal(float((copy.sprite.material as ShaderMaterial).get_shader_parameter(&"dissolve")), 0.0, "whole, not falling apart")
+		var shown: StaffForm = (node.get_node(^"Forms") as StaffForms).shown()
+		speared = speared or (shown is StaffSpear and shown.visible)
+		var now: float = node.modulate.a
+		check(now <= StandInsScript.ECHO_ALPHA + 0.001, "see-through (%f)" % now)
+		jump = maxf(jump, absf(now - was))
+		alphas[snappedf(now, 0.001)] = true
+		was = now
+	check_equal(most, 2, "an echo for each of the two other thrusts")
+	check(node != null and not node.visible and _ins.shown() == 0, "gone once its thrust is over")
+	check(speared, "its spear on it")
+	check(alphas.size() >= 5, "fading in and out over frames (%d looks)" % alphas.size())
+	check(jump < StandInsScript.ECHO_ALPHA * 0.6, "never most of the way in one frame (%f)" % jump)
+
+
+func test_a_stand_in_taken_after_an_echo_is_a_copy_again() -> void:
+	_arena.install_cards(0, 0, ["plus_two", "javelin"])
+	check(_arena.cast(0, 0), "cast")
+	for _n in 120:
+		_frame()
+	check_equal(_ins.shown(), 0, "the echoes are gone")
+	_arena.free_all()
+	_arena = ArenaScript.new(root)
+	_arena.add_guard(0, Vector2.ZERO)
+	_arena.install_cards(0, 0, ["penta", "slam"])
+	check(_arena.cast(0, 0), "cast")
+	var node: Node2D = null
+	for _n in 30:
+		_frame()
+		if node == null and _ins.view().count > 0:
+			node = _ins.node_of(_ins.view().id[0])
+	check(node != null and not _ins.is_echo(_ins.view().id[0]), "a stand-in")
+	check(node.modulate.a > 0.999, "drawn whole, as a decoy (%f)" % node.modulate.a)
+	check(_dissolve(node) > 0.0, "falling apart as it comes, never an echo's look")

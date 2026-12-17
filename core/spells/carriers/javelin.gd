@@ -241,7 +241,7 @@ func _lunge(at: int) -> void:
 	var point: Vector2 = kit.projectiles.grid().clip_to_walls(origin, origin + dir * spell.ray_length)
 	_jv_point[at] = point
 	if SpellRuntime.body_of(_jv_caster[at], actor) == actor:
-		poses.land_at(tag, point - origin)
+		poses.land_at(tag, point - origin, dir)
 	if kit.events != null:
 		# Its point is where it ends for the looks: its card's end cue, along its aim.
 		kit.events.carrier_ended.emit(actor, spell.carrier_card_id, point, dir, spell.radius, spell.tint, spell.look)
@@ -415,17 +415,24 @@ func step(delta: float) -> void:
 
 ## A stand-in for each live thrust no staff holds: its hand where the thrust is held, drawing its
 ## spear back through the thrust's own wind-up and lunging it to its point (before it lunges: where
-## it would now, short of a wall).
+## it would now, short of a wall). An echo of its staff's spear for each other thrust of a cast its
+## staff plays one of (`Carrier.echo_rank`: Plus Two's others), on its own line.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _jv_on.size():
-		if _jv_on[at] == 0 or not Carrier.stood_in(_jv_caster[at], _jv_actor[at]):
+		if _jv_on[at] == 0:
 			continue
 		var spell: CompiledSpell = _jv_spell[at]
 		var hand: Vector2 = _jv_origin[at]
 		var point: Vector2 = _jv_point[at]
 		if not point.is_finite():
 			point = kit.projectiles.grid().clip_to_walls(hand, hand + _jv_dir[at] * spell.ray_length)
-		view.fill(view.add(_jv_born[at]), poses, spell, _jv_age[at], _jv_wind[at], _jv_dir[at], StaffPoses.up_side(_jv_dir[at]), _jv_actor[at], hand, point - hand)
+		var side: int = StaffPoses.up_side(_jv_dir[at])
+		if Carrier.stood_in(_jv_caster[at], _jv_actor[at]):
+			view.fill(view.add(_jv_born[at]), poses, spell, _jv_age[at], _jv_wind[at], _jv_dir[at], side, _jv_actor[at], hand, point - hand)
+		else:
+			var rank: int = Carrier.echo_rank(poses, at, _jv_caster[at], _jv_on, _jv_born, _jv_tag, _jv_actor, _jv_age, _jv_dir)
+			if rank >= 0:
+				Carrier.add_echo(view, poses, spell, _jv_actor[at], _jv_born[at], rank, _jv_dir[at], _jv_dir[at], side, hand, point - hand)
 
 
 ## Live thrusts over every caster, and whether row `at` is one, for tests.

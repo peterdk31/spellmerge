@@ -15,6 +15,12 @@ extends Node2D
 ## slam is over stays as it was and goes. It comes and goes pixel by pixel (`DecoyLook.dissolve`),
 ## never in one jump (docs/STYLE.md, "Smooth").
 ##
+## An echo (`StandInView.echo`: a strike its cards made beside the one a staff plays, a Triple's
+## others; the owner, 2026-12-17, "Draw each extra weapon") takes a stand-in too, drawn as a ghost
+## of the staff: its own art and colours with no hat (`DecoyLook.as_echo`), placed the same way,
+## ECHO_ALPHA see-through, coming and going by a fade rather than falling apart, so it reads as
+## "extra copies" of the weapon and never as a second wizard.
+##
 ## Pooled: STAND_INS_START made at once, more when more stand at once (no limit). Nothing is
 ## allocated while playing, past a new stand-in when every one is busy.
 
@@ -28,6 +34,8 @@ const COME_SECONDS: float = 0.1
 const GO_SECONDS: float = 0.2
 ## How much brighter than a decoy's its glow is at its animation's full glow.
 const POSE_GLOW: float = 1.0
+## How opaque an echo is once it has come (its staff's form with it).
+const ECHO_ALPHA: float = 0.55
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -54,6 +62,9 @@ var _ramps: PackedInt32Array = PackedInt32Array()
 ## when it changes (each set is a call to the renderer).
 var _glows: PackedFloat32Array = PackedFloat32Array()
 var _aparts: PackedFloat32Array = PackedFloat32Array()
+## 1 for a stand-in drawn as an echo of a staff (`StandInView.echo`), and how opaque it was last set.
+var _echoes: PackedByteArray = PackedByteArray()
+var _alphas: PackedFloat32Array = PackedFloat32Array()
 ## The view this frame's stand-ins were read from (`step`'s; the empty one for none).
 var _none: StandInView = StandInView.new()
 var _view: StandInView = _none
@@ -76,7 +87,7 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 	for n in _view.count:
 		var at: int = _ids.find(_view.id[n])
 		if at < 0:
-			at = _take(_view.id[n], _view.actor[n], table)
+			at = _take(_view.id[n], _view.actor[n], table, _view.echo[n] != 0)
 		_live[at] = 1
 		_going[at] = -1.0
 		_stood[at] += delta
@@ -103,6 +114,12 @@ func shown() -> int:
 func node_of(id: int) -> Node2D:
 	var at: int = _ids.find(id)
 	return _nodes[at] if at >= 0 else null
+
+
+## True when the one for `id` is drawn as an echo of a staff (for tests).
+func is_echo(id: int) -> bool:
+	var at: int = _ids.find(id)
+	return at >= 0 and _echoes[at] != 0
 
 
 ## The ids the last frame's view held (for tests).
@@ -133,12 +150,14 @@ func _add() -> int:
 	_ramps.append(ActorsScript.NONE)
 	_glows.append(NAN)
 	_aparts.append(NAN)
+	_echoes.append(0)
+	_alphas.append(NAN)
 	return _nodes.size() - 1
 
 
 ## A free stand-in (a new one when every one is busy) made the stand-in `id` of `actor`'s body: its
-## copy, in its colour, gone until it comes.
-func _take(id: int, actor: int, actor_table: ActorsScript) -> int:
+## copy, in its colour, gone until it comes; with `echo`, its staff alone as a ghost of it.
+func _take(id: int, actor: int, actor_table: ActorsScript, echo: bool) -> int:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	var at: int = _ids.find(-1)
@@ -149,6 +168,13 @@ func _take(id: int, actor: int, actor_table: ActorsScript) -> int:
 	var copy: DecoyLook = _copies[at]
 	copy.copy_look(body)
 	copy.tint(ProjectilesScript.ramp_color(ramp).lerp(Color.WHITE, 0.4))
+	if echo or _echoes[at] != 0:
+		copy.as_echo(echo)
+		# What the copy's material had is not known now: set again as it is placed and shown.
+		_glows[at] = NAN
+		_aparts[at] = NAN
+		_alphas[at] = NAN
+	_echoes[at] = 1 if echo else 0
 	_ids[at] = id
 	_stood[at] = 0.0
 	_going[at] = -1.0
@@ -205,7 +231,7 @@ func _place(at: int, n: int) -> void:
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
 	_formed[at] = amount
 	var glow: float = DecoyLook.GLOW + look[from + StaffPoses.Look.GLOW] * POSE_GLOW
-	if glow != _glows[at]:
+	if _echoes[at] == 0 and glow != _glows[at]:
 		_glows[at] = glow
 		_copies[at].glow(glow)
 	_show(at)
@@ -221,6 +247,13 @@ func _show(at: int) -> void:
 		var form: StaffForm = _forms[at].shown()
 		if form != null and form.visible:
 			_forms[at].fade(_formed[at] * (1.0 - gone))
+	# An echo fades in and out as a whole (its form with it); a stand-in falls apart pixel by pixel.
+	var alpha: float = ECHO_ALPHA * here if _echoes[at] != 0 else 1.0
+	if alpha != _alphas[at]:
+		_alphas[at] = alpha
+		_nodes[at].modulate.a = alpha
+	if _echoes[at] != 0:
+		return
 	var apart: float = lerpf(1.0, DecoyLook.DISSOLVE, here)
 	if apart != _aparts[at]:
 		_aparts[at] = apart

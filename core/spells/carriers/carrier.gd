@@ -92,10 +92,49 @@ func poses_itself() -> bool:
 
 
 ## Adds to `view` a stand-in for each of its live rows no staff holds (`StandInView`: one that
-## `poses_itself`, cast by a point or a shot, which winds up on its own for `StaffPoses.stand_in_wind`).
-## The others keep none.
+## `poses_itself`, cast by a point or a shot, which winds up on its own for `StaffPoses.stand_in_wind`),
+## and an echo for each its staff holds but does not play (`echo_rank`, `add_echo`). The others keep none.
 func add_stand_ins(_view: StandInView) -> void:
 	pass
+
+
+## Whether row `at` of a carrier's rows (`on`, `born`, `tags`, `actors`, `ages`, `dirs`: whether each
+## is live, its birth, tag, actor, age and aim), cast by `caster`, is a strike its actor's own staff
+## holds but does not play: one its cards made beside the one it plays (Plus Two's others, a Double's
+## or a Triple's), which `add_echo` draws as an echo of the staff. -1 when it is not: no body of its
+## own casts it, or its staff plays no animation for its cast (its actor, its age and its tag but
+## for the node, `SpellTag.generation_key`: a Double's carriers are two spells of one cast; no row of
+## it is along the aim the animation plays, `StaffPoses.played_aim`), or it is the first of its cast
+## along that aim, the strike the staff plays. Else how many of its cast before it strike along its
+## own aim (a Double's two thrusts both along the staff's: 1 for the second), which its echo is set
+## aside by so it is seen (`StandInView.fill_echo`). Allocation-free.
+static func echo_rank(poses: StaffPoses, at: int, caster: int, on: PackedByteArray, born: PackedInt64Array, tags: PackedInt64Array, actors: PackedInt32Array, ages: PackedFloat32Array, dirs: PackedVector2Array) -> int:
+	var actor: int = actors[at]
+	if actor < 0 or actor >= SpellRuntime.ACTORS or SpellRuntime.body_of(caster, actor) != actor:
+		return -1
+	var aim: Vector2 = poses.played_aim(actor, tags[at])
+	if not aim.is_finite():
+		return -1
+	var cast: int = SpellTag.generation_key(tags[at])
+	var played: bool = false
+	var rank: int = 0
+	for other in on.size():
+		if on[other] == 0 or SpellTag.generation_key(tags[other]) != cast or actors[other] != actor or ages[other] != ages[at]:
+			continue
+		played = played or dirs[other].is_equal_approx(aim)
+		if born[other] < born[at] and dirs[other].is_equal_approx(dirs[at]):
+			rank += 1
+	if not played or (rank == 0 and dirs[at].is_equal_approx(aim)):
+		return -1
+	return rank
+
+
+## Adds to `view` an echo of `actor`'s staff (`StandInView.fill_echo`) for a strike of `spell` (its
+## row `born`) along `aim` whose `echo_rank` is `rank` (0 or more): the staff's animation along `dir`
+## (`aim`, or where it has turned since), turning `side`, its hand at `hand` (set aside for its rank,
+## `StandInView.aside`), striking `strikes` from it (INF for no point).
+static func add_echo(view: StandInView, poses: StaffPoses, spell: CompiledSpell, actor: int, born: int, rank: int, aim: Vector2, dir: Vector2, side: int, hand: Vector2, strikes: Vector2) -> void:
+	view.fill_echo(view.add(born), poses, spell, dir, side, actor, hand + StandInView.aside(aim, rank), strikes)
 
 
 ## True when the caster `caster` of a launch by `actor` is no body (a point or a shot: a Penta copy

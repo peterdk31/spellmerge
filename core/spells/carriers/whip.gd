@@ -280,7 +280,7 @@ func _crack(at: int) -> void:
 ## staff itself is not moved.
 func _show_reach(at: int, end: Vector2) -> void:
 	if poses != null and _wp_actor[at] >= 0 and _wp_actor[at] < SpellRuntime.ACTORS:
-		poses.land_at(_wp_tag[at], end - _wp_origin[at])
+		poses.land_at(_wp_tag[at], end - _wp_origin[at], _wp_dir[at])
 
 
 ## The first body on lash `at`'s line, `length` pixels from its hand: the nearest along it in a
@@ -417,14 +417,21 @@ func step(delta: float) -> void:
 ## the lash's own wind-up along its aim.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _wp_on.size():
-		if _wp_on[at] == 0 or not Carrier.stood_in(_wp_caster[at], _wp_actor[at]):
+		if _wp_on[at] == 0:
 			continue
 		var spell: CompiledSpell = _wp_spell[at]
 		var hand: Vector2 = _wp_origin[at]
 		var point: Vector2 = _wp_point[at]
 		if not point.is_finite():
 			point = kit.projectiles.grid().clip_to_walls(hand, hand + _wp_dir[at] * spell.ray_length)
-		view.fill(view.add(_wp_born[at]), poses, spell, _wp_age[at], _wp_wind[at], _wp_dir[at], StaffPoses.up_side(_wp_dir[at]), _wp_actor[at], hand, point - hand)
+		var side: int = StaffPoses.up_side(_wp_dir[at])
+		if Carrier.stood_in(_wp_caster[at], _wp_actor[at]):
+			view.fill(view.add(_wp_born[at]), poses, spell, _wp_age[at], _wp_wind[at], _wp_dir[at], side, _wp_actor[at], hand, point - hand)
+		else:
+			var rank: int = Carrier.echo_rank(poses, at, _wp_caster[at], _wp_on, _wp_born, _wp_tag, _wp_actor, _wp_age, _wp_dir)
+			if rank >= 0:
+				# Its staff's lash, echoed for the others of its cast, to its own strike point.
+				Carrier.add_echo(view, poses, spell, _wp_actor[at], _wp_born[at], rank, _wp_dir[at], _wp_dir[at], side, hand, point - hand)
 
 
 ## Live lashes over every caster, and whether row `at` is one, for tests.

@@ -179,7 +179,7 @@ func _slam_step(at: int, delta: float) -> void:
 		var impact: Vector2 = kit.projectiles.grid().clip_to_walls(_sl_origin[at], _sl_origin[at] + _sl_dir[at] * spell.ray_length)
 		_sl_impact[at] = impact
 		if SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]) == _sl_actor[at]:
-			poses.land_at(tag, impact - _sl_origin[at])
+			poses.land_at(tag, impact - _sl_origin[at], _sl_dir[at])
 		if kit.events != null:
 			kit.events.carrier_shown.emit(_sl_actor[at], &"slam", impact, _sl_dir[at], spell.radius, spell.tint, spell.look)
 			# Its strike is where it ends for the looks: its card's impact cue, as big as its ring.
@@ -325,14 +325,21 @@ func step(delta: float) -> void:
 ## would now, short of a wall).
 func add_stand_ins(view: StandInView) -> void:
 	for at in _sl_on.size():
-		if _sl_on[at] == 0 or not Carrier.stood_in(_sl_caster[at], _sl_actor[at]):
+		if _sl_on[at] == 0:
 			continue
 		var spell: CompiledSpell = _sl_spell[at]
 		var hand: Vector2 = _sl_origin[at]
 		var impact: Vector2 = _sl_impact[at]
 		if not impact.is_finite():
 			impact = kit.projectiles.grid().clip_to_walls(hand, hand + _sl_dir[at] * spell.ray_length)
-		view.fill(view.add(_sl_born[at]), poses, spell, _sl_age[at], _sl_wind[at], _sl_dir[at], StaffPoses.up_side(_sl_dir[at]), _sl_actor[at], hand, impact - hand)
+		var side: int = StaffPoses.up_side(_sl_dir[at])
+		if Carrier.stood_in(_sl_caster[at], _sl_actor[at]):
+			view.fill(view.add(_sl_born[at]), poses, spell, _sl_age[at], _sl_wind[at], _sl_dir[at], side, _sl_actor[at], hand, impact - hand)
+		else:
+			var rank: int = Carrier.echo_rank(poses, at, _sl_caster[at], _sl_on, _sl_born, _sl_tag, _sl_actor, _sl_age, _sl_dir)
+			if rank >= 0:
+				# Its staff's hammer, echoed for the others of its cast, on its own impact.
+				Carrier.add_echo(view, poses, spell, _sl_actor[at], _sl_born[at], rank, _sl_dir[at], _sl_dir[at], side, hand, impact - hand)
 
 
 ## Live slams over every caster, and whether row `at` is one, for tests.

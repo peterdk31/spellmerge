@@ -486,12 +486,20 @@ func step(delta: float) -> void:
 ## swelling through the whirl's own wind-up, then turned with the head and striking where it is.
 func add_stand_ins(view: StandInView) -> void:
 	for at in _fl_on.size():
-		if _fl_on[at] == 0 or not Carrier.stood_in(_fl_caster[at], _fl_actor[at]):
+		if _fl_on[at] == 0:
 			continue
 		var hand: Vector2 = _fl_origin[at]
 		var out: bool = _fl_age[at] >= _fl_wind[at]
 		var way: Vector2 = DMath.rotated(_fl_dir[at], _fl_turned[at] * float(_fl_side[at]))
-		view.fill(view.add(_fl_born[at]), poses, _fl_spell[at], _fl_age[at], _fl_wind[at], way, _fl_side[at], _fl_actor[at], hand, head_of(at) - hand if out else Vector2.INF)
+		var head: Vector2 = head_of(at) - hand if out else Vector2.INF
+		if Carrier.stood_in(_fl_caster[at], _fl_actor[at]):
+			view.fill(view.add(_fl_born[at]), poses, _fl_spell[at], _fl_age[at], _fl_wind[at], way, _fl_side[at], _fl_actor[at], hand, head)
+		else:
+			var rank: int = Carrier.echo_rank(poses, at, _fl_caster[at], _fl_on, _fl_born, _fl_tag, _fl_actor, _fl_age, _fl_dir)
+			if rank >= 0:
+				# A whirl its staff does not turn (a Double's other): an echo of its staff, turned as it
+				# goes round, its head on its own ring.
+				Carrier.add_echo(view, poses, _fl_spell[at], _fl_actor[at], _fl_born[at], rank, _fl_dir[at], way, _fl_side[at], hand, head)
 
 
 ## Live whirls over every caster, and whether row `at` is one, for tests.

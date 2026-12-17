@@ -528,6 +528,16 @@ animation with the same maths as the wizard's own look. It is only drawn: no bod
 carrier that poses itself does the same three things: its wind-up from `stand_in_wind` where
 `stood_in`, `add_stand_ins` from its rows, nothing else (the owner, 2026-11-30; docs/DECISIONS.md).
 
+The same read tells the echoes of a staff's strikes (the owner, 2026-12-17: "Draw each extra
+weapon"). A cast whose cards make several strikes (Double, Triple, Plus Two) held by its actor's own
+body strikes N times, but its staff plays one: the first of the cast along the aim its animation
+plays. Each other (`Carrier.echo_rank`: same actor, age and tag but for the node) is added with
+`Carrier.add_echo` (`StandInView.fill_echo`: the staff's own animation now, `StaffPoses.read_echo`,
+along that strike's aim, its hand and the point it strikes its own; one along an aim a strike before
+it has is set `StandInView.ECHO_SHIFT` aside, so it is seen). Feel draws it as a see-through ghost of
+the staff in its form, fading in and out, never a second wizard. The staff's own `land` takes only
+the strike it plays (`StaffPoses.land_at`'s `along`). Only drawn, as a stand-in is.
+
 ### Fields: circles that catch shots and let them go
 
 A field (`field.gd`, docs/milestones/field.md) is a still shot of the projectile manager that hits

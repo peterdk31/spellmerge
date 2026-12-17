@@ -304,8 +304,9 @@ and its native kernel are untouched and every card meets a pellet as it meets a 
   blank a blast lands about 14 (7 pellets of 2; a bolt's 5); half way, about a third of it; at the end
   of its flight, about a ninth. A chain jump from a pellet hits as the pellet did. A pellet that hits
   with a profile of its own (an echo's, a relay's, an infusion's) falls off as its own hit does (the
-  owner, 2026-12-17: always weak at range): that profile's steps, made at its first hit and kept
-  (`CompiledSpell.range_hit`'s `own`).
+  owner, 2026-12-17: always weak at range): an echo's by its steps made as it is compiled
+  (`echo_range_hits`), a relay's or an infusion's (a new profile each merge) by a copy at its step's
+  share made as it hits, as its merge was (`CompiledSpell.range_hit`'s `own`).
 - **Its look:** small square pellets behind every shot's streak, no rays (`scattershot.gdshader`, its
   card's head shader, from the plain head's include; the owner, 2026-12-17: "small pellets"), and a
   muzzle flash at the staff (its `cast_scattershot` cue: a flash, sparks and smoke, a kick back).

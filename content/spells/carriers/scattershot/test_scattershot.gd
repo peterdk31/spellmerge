@@ -203,31 +203,39 @@ func test_a_chain_from_a_pellet_hits_as_the_pellet_did() -> void:
 	world.free_all()
 
 
-func test_a_hit_of_its_own_falls_off_too_made_once() -> void:
+func test_a_hit_of_its_own_falls_off_too() -> void:
 	var spell: CompiledSpell = _compiled([&"scattershot"])
 	var own: HitProfile = spell.hit.scaled(0.55, 1.0)
 	var last: float = spell.range_shares[CarrierScattershot.BANDS - 1]
-	var far: HitProfile = spell.range_hit(1.0, own)
-	check(is_equal_approx(far.damage, own.damage * last), "an echo's or a relay's hit falls off as its own does (%.3f)" % far.damage)
-	check(spell.range_hit(0.0, own).damage == own.damage, "whole as it leaves")
-	check(spell.range_hit(1.0, own) == far, "made once, then kept")
-	check(spell.range_hit(0.0, far) == far, "a step already (a chain jump's) is not scaled again")
+	check(is_equal_approx(spell.range_hit(1.0, own).damage, own.damage * last), "a relay's hit falls off as its own does")
+	check(is_equal_approx(spell.range_hit(0.0, own).damage, own.damage), "whole as it leaves")
 	check(spell.range_hit(0.5, spell.hit) == spell.range_hit(0.5), "its own hit is its steps")
+	var echoed: CompiledSpell = _compiled([&"echo", &"scattershot"])
+	check_equal(echoed.echo_range_hits.size(), CarrierScattershot.BANDS, "an echo's steps are made as it compiles")
+	check(echoed.range_hit(1.0, echoed.echo_hit) == echoed.echo_range_hits[CarrierScattershot.BANDS - 1], "and an echoed pellet hits with them, nothing made")
+	var both: CompiledSpell = _compiled([&"echo", &"blast", &"scattershot"])
+	check_equal(both.echo_range_blast_hits.size(), CarrierScattershot.BANDS, "with their blasts")
 
 
 func test_echoed_pellets_are_weak_at_range_too() -> void:
-	var made: Array = _world([&"echo", &"scattershot"], [Vector2(80.0, 0.0)])
+	# Far off, the echo's pellets fall off as the blast's do: its blast and its echo (at
+	# ECHO_DAMAGE of it) take about 1.55 of the blast alone; unscaled, the echo alone would be
+	# twice the blast (its whole half against the blast's step there, under a quarter).
+	var plain: float = _lost_with([&"scattershot"], Vector2(80.0, 0.0))
+	var echoed: float = _lost_with([&"echo", &"scattershot"], Vector2(80.0, 0.0))
+	check(plain > 0.0 and echoed > plain, "the echo reached it too (%.2f against %.2f)" % [echoed, plain])
+	check(echoed < plain * 1.8, "far off an echoed blast is as weak as its own falloff (%.2f against %.2f)" % [echoed, plain])
+
+
+## What `cards` cast once take off an enemy at `at`, all said and done.
+func _lost_with(cards: Array[StringName], at: Vector2) -> float:
+	var made: Array = _world(cards, [at])
 	var world: World = made[0]
-	var far: Node2D = made[1][0]
-	var hits: Array[float] = []
-	world.bus.hit_landed.connect(func(_caster: int, target: Node, amount: float, _at: Vector2, _kind: StringName, _shot: int, _card: StringName) -> void:
-		if target == far:
-			hits.append(amount))
+	var enemy: Node2D = made[1][0]
 	world.run(1.5, 1.5)
-	check(hits.size() >= 2, "both the blast and its echo reached it: %s" % [hits])
-	for amount in hits:
-		check(amount < _card().base_damage * 0.5, "far off every pellet, echoed or not, is weak (%.2f)" % amount)
+	var lost: float = World.HEALTH - world.combat.health_of(enemy)
 	world.free_all()
+	return lost
 
 
 func test_its_pellets_have_a_look_of_their_own() -> void:

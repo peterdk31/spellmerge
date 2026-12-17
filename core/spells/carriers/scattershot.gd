@@ -13,8 +13,7 @@ extends CarrierAtom
 ## share of its life it had flown when it hit (time, so its distance at its own speed): nothing is
 ## made as it hits. A chain jump from a pellet hits as that pellet did. A reach card stretches its
 ## flight, so its falloff too. A pellet that hits with a profile of its own (an echo's, a relay's,
-## an infusion's) falls off as its own hit does (the owner, 2026-12-17), by that profile's steps,
-## made at its first hit (`CompiledSpell.range_hit`). Its look is its card's (`scattershot.gdshader`:
+## an infusion's) falls off as its own hit does (the owner, 2026-12-17; `CompiledSpell.range_hit`). Its look is its card's (`scattershot.gdshader`:
 ## small square pellets behind their streaks; its cast cue, a muzzle flash).
 ##
 ## Its pellets come as whole blasts (`CarrierNumbers.SWARMS`): a card that adds shots (+2, +3) adds

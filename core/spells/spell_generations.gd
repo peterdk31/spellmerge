@@ -163,8 +163,10 @@ func hit_profile(tag: int, shot: int = -1) -> HitProfile:
 	# A relay shot hits with what it took on (the hit names its shot).
 	var slot: int = shot if projectiles != null else -1
 	if slot >= 0 and slot < _rec_relay.size() and _rec_relay[slot] != null and rt._same(slot) and projectiles.get_tag_of(slot) == tag:
-		if not spell.range_hits.is_empty():
-			# A shot whose hit falls off with range: what it took on falls off as its own hit does.
+		if not spell.range_hits.is_empty() and rt._rec_chain[slot] >= spell.chain_jumps:
+			# A shot whose hit falls off with range: what it took on falls off as its own hit does
+			# (not a chain's jump, fewer jumps left than its spell's: it carries the step of the
+			# shot it jumped from, `SpellHits._on_hit`).
 			return spell.range_hit(projectiles.get_flown_of(slot), _rec_relay[slot])
 		return _rec_relay[slot]
 	# A ray (a beam, a swing, a zap, a jump of any) has no slot: it hits with what the

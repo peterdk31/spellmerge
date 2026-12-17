@@ -10,10 +10,9 @@ extends RefCounted
 const FROZEN: bool = true
 
 ## Not state (core/sim/README.md): `plain_hit`'s answer, worked out from the spell's own numbers the
-## first time a hit asks; `range_hit`'s steps of the hits its shots took on (each the same whenever
-## it is made). A compiled staff outlives a run (the compile cache), so it would carry
+## first time a hit asks. A compiled staff outlives a run (the compile cache), so it would carry
 ## from one run into the next (online-ready N3b).
-const DERIVED: Array[StringName] = [&"_plain_hit", &"_range_of", &"_range_made"]
+const DERIVED: Array[StringName] = [&"_plain_hit"]
 
 var carrier_card_id: StringName = &""
 var element_id: StringName = &""
@@ -110,11 +109,15 @@ var hit: HitProfile = null
 ## What an echo's second firing does: the whole hit at ECHO_DAMAGE (heal, slam, every status
 ## and the kind kept). Null without an `echo` modifier.
 var echo_hit: HitProfile = null
-## Its shots' hits by how far each has flown, in equal steps of its life (`Carrier.range_hits`: a
-## scattershot's pellets fall off with range); empty when its hit is `hit` all its way.
+## Its shots' hits by how far each has flown, in equal steps of its life (`hit` at each of
+## `range_shares`, `Carrier.range_shares`: a scattershot's pellets fall off with range); empty when
+## its hit is `hit` all its way.
 var range_hits: Array[HitProfile] = []
 ## The share of `hit` each of `range_hits` is (`Carrier.range_shares`).
 var range_shares: PackedFloat32Array = PackedFloat32Array()
+## `echo_hit` at each of `range_shares`, and their blasts: an echo's shots fall off as its own do.
+var echo_range_hits: Array[HitProfile] = []
+var echo_range_blast_hits: Array[HitProfile] = []
 ## What a `blast` strikes with from each of `range_hits` (its `burst` copy), made with them; empty
 ## without a blast.
 var range_blast_hits: Array[HitProfile] = []
@@ -207,38 +210,19 @@ const PLAIN_HIT_BEHAVIOURS: Array[int] = [ModifierBase.Behaviour.SIPHON, Modifie
 var _plain_hit: int = -1
 
 
-## Not state: the steps of each hit of its own a shot of it took on (an echo's, a relay's, an
-## infusion's: `range_hit`'s `own`), made at the first hit of each and kept while it is (each hit
-## of a profile is that profile's alone, never written after), and the set of every step it made
-## (`own` already a step). Read only through `range_hit`; MOST_OWN at most, then made anew.
-var _range_of: Dictionary = {}
-var _range_made: Dictionary = {}
-const MOST_OWN: int = 64
-
-
 ## The hit of its shot when it has lived `flown` of its life (0 as it leaves, 1 at its end):
-## `range_hits`' step for it. With `own`, the hit the shot took on of its own (an echo's, a relay's,
-## an infusion's), it falls off as its own hit does (the owner, 2026-12-17: weak at range whatever
-## it carries): that hit's step, made once (`_range_of`), or `own` itself when it is a step already
-## (a chain jump's, which hits as the shot it jumped from did).
+## `range_hits`' step for it. With `own`, the hit the shot took on of its own, it falls off as its
+## own hit does (the owner, 2026-12-17: weak at range whatever it carries): an echo's by its
+## `echo_range_hits` step, made as it was compiled; a relay's or an infusion's (made at a merge, a
+## new one each) by a copy at its step's share, made now, as its merge was.
 func range_hit(flown: float, own: HitProfile = null) -> HitProfile:
 	var bands: int = range_hits.size()
 	var band: int = clampi(int(flown * bands), 0, bands - 1)
 	if own == null or own == hit:
 		return range_hits[band]
-	if _range_made.has(own) or range_hits.has(own):
-		return own
-	var steps: Array = _range_of.get(own, [])
-	if steps.is_empty():
-		if _range_of.size() >= MOST_OWN:
-			_range_of.clear()
-			_range_made.clear()
-		for share: float in range_shares:
-			var made: HitProfile = own.scaled(share, share)
-			steps.append(made)
-			_range_made[made] = true
-		_range_of[own] = steps
-	return steps[band] as HitProfile
+	if own == echo_hit and not echo_range_hits.is_empty():
+		return echo_range_hits[band]
+	return own.scaled(range_shares[band], range_shares[band])
 
 
 ## The stacked strength of `behaviour` (a `ModifierBase.Behaviour`) on this spell, 0 for none.

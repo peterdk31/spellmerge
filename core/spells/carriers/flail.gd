@@ -499,7 +499,7 @@ func add_stand_ins(view: StandInView) -> void:
 			if rank >= 0:
 				# A whirl its staff does not turn (a Double's other): an echo of its staff, turned as it
 				# goes round, its head on its own ring.
-				Carrier.add_echo(view, poses, _fl_spell[at], _fl_actor[at], _fl_born[at], rank, _fl_dir[at], way, _fl_side[at], hand, head)
+				Carrier.add_echo(view, poses, _fl_spell[at], _fl_actor[at], _fl_born[at], rank, _fl_age[at], _fl_wind[at], _fl_life[at], _fl_dir[at], way, _fl_side[at], hand, head)
 
 
 ## Live whirls over every caster, and whether row `at` is one, for tests.

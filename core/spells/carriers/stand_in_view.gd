@@ -17,7 +17,10 @@ extends RefCounted
 ## made beside the one a staff plays (Double, Triple, Plus Two: N thrusts, lashes, heads, blows from
 ## one cast) has a body that holds it, but its staff plays only one of them. Each other is told here
 ## too (`fill_echo`, `Carrier.echo_rank`), playing its staff's own animation at its own place, and
-## the looks draw its staff's form alone there, see-through, as a ghost of it (`echo`).
+## the looks draw its staff's form alone there, see-through, as a ghost of it (`echo`). An echo of
+## another carrier than the staff plays (a Javelin + Whip Double's lash) is its own carrier's weapon,
+## playing its own carrier's animation at its own age (the owner, 2026-12-17: "each echo shows its
+## own carrier's weapon").
 
 ## View only: the simulation never reads it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -97,11 +100,13 @@ func fill(place: int, poses: StaffPoses, spell: CompiledSpell, age: float, wind:
 	return true
 
 
-## Fills the echo at `place` (from `add`) of `of_actor`'s staff: the animation its staff plays now
-## (`StaffPoses.read_echo`, for `spell`), along `dir` and turning `side`, its hand at `at_hand`,
-## striking `strikes` from it (INF for no point). False, and the echo dropped, when it plays none.
-func fill_echo(place: int, poses: StaffPoses, spell: CompiledSpell, dir: Vector2, side: int, of_actor: int, at_hand: Vector2, strikes: Vector2) -> bool:
-	if not poses.read_echo(of_actor, dir, side, look, place * SIZE):
+## Fills the echo at `place` (from `add`) of `of_actor`'s staff for a strike of `spell`, `age`
+## seconds old, of `wind` and `strike` seconds of wind-up and strike: its animation now
+## (`StaffPoses.read_echo`: the staff's own for a strike of the carrier it plays, else its own
+## carrier's), along `dir` and turning `side`, its hand at `at_hand`, striking `strikes` from it (INF
+## for no point). False, and the echo dropped, when it plays none.
+func fill_echo(place: int, poses: StaffPoses, spell: CompiledSpell, age: float, wind: float, strike: float, dir: Vector2, side: int, of_actor: int, at_hand: Vector2, strikes: Vector2) -> bool:
+	if not poses.read_echo(of_actor, spell, age, wind, strike, dir, side, look, place * SIZE):
 		drop()
 		return false
 	actor[place] = of_actor
@@ -116,7 +121,7 @@ func fill_echo(place: int, poses: StaffPoses, spell: CompiledSpell, dir: Vector2
 
 
 ## Where an echo is set aside from its strike's hand, the strike aimed along `aim`: `rank`
-## (`Carrier.echo_rank`) is how many strikes of its cast before it are along the same aim, and it is
+## (`Carrier.echo_rank`) is where it is among the strikes of its cast along the same aim, and it is
 ## set that many ECHO_SHIFT aside, alternately left and right of its line, so a Double's second
 ## thrust is seen beside the staff's, not hidden under it, its point still beside its thrust's line,
 ## within what it hits.

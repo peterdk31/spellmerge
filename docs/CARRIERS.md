@@ -537,11 +537,15 @@ its look that animates cast straight does not as a payload.
 
 The same read tells the echoes of a staff's strikes (the owner, 2026-12-17: "Draw each extra
 weapon"). A cast whose cards make several strikes (Double, Triple, Plus Two) held by its actor's own
-body strikes N times, but its staff plays one: the first of the cast along the aim its animation
-plays. Each other (`Carrier.echo_rank`: same actor, age and tag but for the node) is added with
-`Carrier.add_echo` (`StandInView.fill_echo`: the staff's own animation now, `StaffPoses.read_echo`,
-along that strike's aim, its hand and the point it strikes its own; one along an aim a strike before
-it has is set `StandInView.ECHO_SHIFT` aside, so it is seen). Feel draws it as a see-through ghost of
+body strikes N times, but its staff plays one: the first along the aim its animation plays of the
+spell it plays (`StaffPoses.played_tag`). Each other (`Carrier.echo_rank`: same actor, age and tag
+but for the node) is added with `Carrier.add_echo` (`StandInView.fill_echo`, `StaffPoses.read_echo`:
+the staff's own animation now for a strike of the carrier the staff plays, else its own carrier's
+animation at its own age, so a Javelin + Whip Double's echo is a whip; the owner, 2026-12-17, "each
+echo shows its own carrier's weapon"; along that strike's aim, its hand and the point it strikes its
+own). Its rank sets it `StandInView.ECHO_SHIFT` aside so it is seen: the strikes of its own spell
+before it along its aim, plus how many spells of the cast it is from the one the staff plays, so no
+two of a cast are drawn in one place, of one carrier or several. Feel draws it as a see-through ghost of
 the staff in its form, fading in and out, never a second wizard. The staff's own `land` takes only
 the strike it plays (`StaffPoses.land_at`'s `along`). Only drawn, as a stand-in is.
 

@@ -1,8 +1,9 @@
 extends "res://tests/support/screenshot.gd"
 ## Echoes of a staff's strikes (gameplay/feel/stand_ins.gd; the owner, 2026-12-17, "Draw each extra
 ## weapon"): a real wizard in a run casts a spear with Triple, a whip with Plus Two and a flail with
-## Double, and each strike its staff does not play itself is drawn as a see-through echo of the
-## staff in its form, at that strike's place. Shot as they strike and as they go:
+## Double, a Double of a spear and a whip and one of a flail and a hammer, and each strike its staff
+## does not play itself is drawn as a see-through echo of the staff in its own carrier's form, at
+## that strike's place. Shot as they strike and as they go:
 ## `staff_echoes_<cards>_<moment>`, a 3x crop round the wizard.
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
@@ -12,6 +13,9 @@ const CASTS: Array = [
 	[[&"triple", &"javelin", &"javelin", &"javelin"], [1, 3, 6]],
 	[[&"plus_two", &"whip"], [1, 3, 6]],
 	[[&"double", &"flail", &"flail"], [6, 20, 40]],
+	# Two carriers: each echo its own carrier's weapon (the owner, 2026-12-17).
+	[[&"double", &"javelin", &"whip"], [1, 3, 6]],
+	[[&"double", &"flail", &"slam"], [6, 20, 40]],
 ]
 const MOMENTS: Array[String] = ["strike", "hold", "go"]
 

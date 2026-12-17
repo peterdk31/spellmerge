@@ -742,14 +742,27 @@ func played_aim(actor: int, tag: int) -> Vector2:
 	return _pose_dir[actor]
 
 
-## `actor`'s staff animation now as an echo of it along `dir`, turning `side`, plays it (a strike
-## its cards made beside the one its staff plays: `Carrier.echo_rank`),
-## for its look (`StandInView.fill_echo`): into `out` from `at` on, `read_stand_in`'s numbers. The
-## same keys at the same moment as the staff's own, so it strikes with it. False, and `out` left as
-## it was, when the staff plays none. Allocation-free.
-func read_echo(actor: int, dir: Vector2, side: int, out: PackedFloat32Array, at: int) -> bool:
-	if not _pose_now(actor) or _pose_spell[actor] == null:
+## The tag of the spell `actor`'s staff plays its animation for now (`start`'s; the strike it plays
+## of its cast: `Carrier.echo_rank` tells the others), -1 when it plays none.
+func played_tag(actor: int) -> int:
+	if not _pose_now(actor):
+		return -1
+	return _pose_tag[actor]
+
+
+## The animation of an echo of `actor`'s staff (a strike its cards made beside the one its staff
+## plays: `Carrier.echo_rank`) for a strike of `spell`, `age` seconds old, of `wind` and `strike`
+## seconds of wind-up and strike, along `dir`, turning `side`, for its look (`StandInView.fill_echo`):
+## into `out` from `at` on, `read_stand_in`'s numbers. One of the carrier the staff plays plays the
+## staff's own keys at the same moment as the staff, so it strikes with it; one of another carrier (a
+## Javelin + Whip Double's lash) its own carrier's keys at its own age (`read_stand_in`), its own
+## weapon. False, and `out` left as it was, when the staff plays none, or its carrier has none.
+## Allocation-free.
+func read_echo(actor: int, spell: CompiledSpell, age: float, wind: float, strike: float, dir: Vector2, side: int, out: PackedFloat32Array, at: int) -> bool:
+	if not _pose_now(actor) or _pose_spell[actor] == null or spell == null:
 		return false
+	if spell.carrier_card_id != _pose_spell[actor].carrier_card_id:
+		return read_stand_in(spell, age, wind, strike, dir, side, out, at)
 	var tint: Color = _pose_tint[actor]
 	out[at + Look.DIR_X] = dir.x
 	out[at + Look.DIR_Y] = dir.y

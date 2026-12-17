@@ -1,0 +1,29 @@
+{
+	"id": "claws_three_rakes",
+	"name": "Claws rake three times",
+	"does": "An imp right in front is torn by each of the claws' three rakes: one cast, three hits.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"claws"
+			]
+		}
+	],
+	"imps": [
+		[
+			30,
+			0
+		]
+	],
+	"seconds": 1.0,
+	"checks": [
+		{
+			"kind": "lost_at_least",
+			"imps": [
+				0
+			],
+			"min": 3
+		}
+	]
+}

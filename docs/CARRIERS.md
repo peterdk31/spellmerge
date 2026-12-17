@@ -869,3 +869,12 @@ shield and deflect guard each rake's arc as a swing's parry does; its `blast` an
 where its last rake ends (its `on expire` along the aim), once a cast. It uses `reach`, `shots` and
 `spread` as a swing does (each cast is scattered off its line by the staff's spread, which Sniper
 narrows); no speed (its rakes' pace is its life), so Faster does nothing on it.
+
+Its casts take turns as a swing's do (the owner, 2026-12-17: "Alternate sides like Swing"): each
+starts from the side the last one ended on, so its first rake turns the other way from the last
+cast's last rake (`CarrierClaws.pose_side`, by actor, as the Swing's `_sw_last_side`); the casts of
+one step (a split, a mirror) turn as the first, and its stand-ins and echoes show the cast's way. The
+first cast of an actor turns from its aim's up side. Each rake leaves its claw marks (the owner,
+2026-12-17: "Add claw-mark trails"): three thin parallel slashes along its arc that fade fast, drawn
+by its card's `look_shader` (`claws.gdshader`) as a swing trail is, a row a rake in that shader's
+batch (`CarrierClaws.read_view`, through `SpellsView.rakes`, into Feel's `swing_trails.gd`).

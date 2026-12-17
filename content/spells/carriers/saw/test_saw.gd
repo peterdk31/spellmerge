@@ -295,3 +295,73 @@ func test_its_on_hit_payloads_go_its_way() -> void:
 	for way: Vector2 in seen.values():
 		check(way.x > 0.9, "each payload goes its way, along +x: %s" % way)
 	world.free_all()
+
+
+## A whole roll at once with nothing in reach (`_roll_by`'s free roll, `RoomGrid.square_clear`) ends
+## exactly where rolling it step by step (`_roll`) ends: at every step of discs rolling free past and
+## into walls, the disc's state after `_roll_by` is the same, to the bit, as after `_roll` STEP at a
+## time from the same state.
+func test_a_free_roll_at_once_is_the_roll_step_by_step() -> void:
+	var made: Array = _world([&"saw"], [], [Rect2(90.0, -60.0, 30.0, 50.0), Rect2(150.0, 4.0, 40.0, 30.0), Rect2(240.0, -200.0, 20.0, 400.0)])
+	var world: World = made[0]
+	var saws: CarrierSaw = _saws(world)
+	var compared: Array[int] = [0, 0]
+	for step in 200:
+		world._later(step, func() -> void:
+			var at: int = _first(world)
+			if at < 0:
+				return
+			for length: float in [1.5, 4.0, 9.0, 23.0]:
+				var was: Array = [saws._sd_at[at], saws._sd_dir[at], saws._sd_side[at], saws._sd_free_turn[at], saws._sd_rolled[at], saws._sd_grind[at]]
+				var free: bool = length > CarrierSaw.STEP and saws._sd_side[at] == 0 and world.projectiles.square_clear(saws._sd_at[at], saws._sd_spell[at].radius + length + 1.0, true)
+				saws._roll_by(at, length)
+				var fast: String = var_to_str([saws._sd_at[at], saws._sd_dir[at], saws._sd_side[at], saws._sd_free_turn[at], saws._sd_rolled[at], saws._sd_grind[at]])
+				saws._sd_at[at] = was[0]
+				saws._sd_dir[at] = was[1]
+				saws._sd_side[at] = was[2]
+				saws._sd_free_turn[at] = was[3]
+				saws._sd_rolled[at] = was[4]
+				saws._sd_grind[at] = 0
+				var left: float = length
+				while left > 0.0:
+					saws._roll(at, minf(left, CarrierSaw.STEP))
+					left -= minf(left, CarrierSaw.STEP)
+				var slow: String = var_to_str([saws._sd_at[at], saws._sd_dir[at], saws._sd_side[at], saws._sd_free_turn[at], saws._sd_rolled[at], saws._sd_grind[at]])
+				check(fast == slow, "step %d, %s px: at once %s, step by step %s" % [step, length, fast, slow])
+				compared[0 if free else 1] += 1
+				saws._sd_at[at] = was[0]
+				saws._sd_dir[at] = was[1]
+				saws._sd_side[at] = was[2]
+				saws._sd_free_turn[at] = was[3]
+				saws._sd_rolled[at] = was[4]
+				saws._sd_grind[at] = was[5])
+	world.run(3.2, 3.2)
+	check(compared[0] > 30 and compared[1] > 50, "rolls compared free (%d) and near walls (%d)" % [compared[0], compared[1]])
+	world.free_all()
+
+
+## A disc grinding through a crowd keeps the age of every body it struck (more than a row holds at
+## first: the rows widen, `_widen_ages`), and strikes each again only after HIT_GAP.
+func test_a_crowd_widens_its_struck_ages_and_keeps_the_gap() -> void:
+	var foes: Array[Vector2] = []
+	for i in 16:
+		foes.append(Vector2(40.0 + float(i % 4) * 6.0, -9.0 + float(i / 4) * 6.0))
+	var made: Array = _world([&"saw"], foes)
+	var world: World = made[0]
+	var hits: Dictionary = {}
+	var gaps: Array[float] = [INF]
+	var time: Array[float] = [0.0]
+	world.bus.projectile_hit.connect(func(_caster: int, target: Node, _at: Vector2, _tag: int, _shot: int) -> void:
+		var id: int = target.get_instance_id()
+		if hits.has(id):
+			gaps[0] = minf(gaps[0], time[0] - float(hits[id]))
+		hits[id] = time[0])
+	for step in 120:
+		world._later(step, func() -> void:
+			time[0] = float(step + 1) / 60.0)
+	world.run(2.0, 2.0)
+	var saws: CarrierSaw = _saws(world)
+	check(hits.size() > CarrierSaw.AGES_START, "it struck more bodies (%d) than a row holds at first" % hits.size())
+	check(saws._sd_age_room > CarrierSaw.AGES_START, "and its rows widened (%d)" % saws._sd_age_room)
+	check(gaps[0] >= CarrierSaw.HIT_GAP - 0.02, "a body is struck again only after the gap (%s s)" % gaps[0])
+	world.free_all()

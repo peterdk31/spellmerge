@@ -253,8 +253,9 @@ func _pulse_strike(at: int) -> void:
 	var tag: int = _pu_tag[at]
 	var centre: Vector2 = _pu_centre[at]
 	var source: Node = _pu_source[at] if is_instance_valid(_pu_source[at]) else null
-	# Every body inside its edge, walls or not: the band and its segments judge them.
-	var found: int = kit.projectiles.sweep(_pu_actor[at], centre, _pu_dir[at], 1, -PI, PI, band.y, SpellRuntime.HITS, source, false)
+	# Every body its band reaches, walls or not (the sweep leaves out what is wholly inside the band's
+	# inner side, by the targets' grid: `inner`): the band and its segments judge them.
+	var found: int = kit.projectiles.sweep(_pu_actor[at], centre, _pu_dir[at], 1, -PI, PI, band.y, SpellRuntime.HITS, source, false, band.x)
 	_hit_nodes.clear()
 	_hit_near.clear()
 	for i in found:

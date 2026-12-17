@@ -8,7 +8,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_places", &"_job_targets", &"_job_walls", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_key", &"_target_owner", &"_target_pos", &"_over_rows", &"_cell_head", &"_target_next", &"_room_grid", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"_path", &"ray_path", &"_walk_skips", &"sweep_nodes", &"sweep_points", &"sweep_heads"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_places", &"_job_targets", &"_job_walls", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_key", &"_target_owner", &"_target_pos", &"_over_rows", &"_cell_head", &"_target_next", &"_room_grid", &"_ray_nodes", &"_ray_along", &"_ray_points", &"_ray_heads", &"_ray_walks", &"_ray_turns", &"_path", &"ray_path", &"_walk_skips", &"sweep_nodes", &"sweep_points", &"sweep_heads", &"sweep_rows"]
 
 var pm: Manager = null
 var _job_places: ProjectilePlaces = null
@@ -37,6 +37,7 @@ var _walk_skips: PackedInt32Array
 var sweep_nodes: Array
 var sweep_points: PackedVector2Array
 var sweep_heads: PackedVector2Array
+var sweep_rows: PackedInt32Array
 
 
 ## Takes the manager's arrays and jobs, by the names in DERIVED: again whenever the manager's arrays
@@ -232,8 +233,15 @@ func _ray_level(level: int) -> void:
 ## `origin`; for a whole circle `origin` itself, what strikes from there) and `sweep_heads` (the
 ## way the sweep moves there: round `origin`, or outward for a whole circle) and returns how many (every one: the results grow). Each step of a swing asks for
 ## the wedge it turned through since the last, so a fast sweep misses nothing between two steps.
-## Without `walls` a wall between hides nothing (an explosion). Allocation-free.
-func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int = Manager.LAYER_ENEMY, exclude: Node = null, walls: bool = true) -> int:
+## Without `walls` a wall between hides nothing (an explosion). With an `inner` above 0 it finds only
+## the bodies whose shape reaches out to `inner` pixels from `origin` (by its centre's distance and
+## its outer radius, `HitShape.outer_radius`): a ring's band (`CarrierPulse`), whatever is wholly
+## inside it left out. Allocation-free.
+##
+## In C++ when the module is loaded (`ShotKernel.sweep`, native/src/sweep.cpp: the grid walk, the
+## wedge and the wall test, behind every melee carrier's and ring's hits); `_gd_sweep` stays the
+## reference and the fallback (tests/core/test_native_sweep.gd compares them byte for byte).
+func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int = Manager.LAYER_ENEMY, exclude: Node = null, walls: bool = true, inner: float = 0.0) -> int:
 	# A Void Step wearer's swing reaches across the void (`RoomGrid.shot_hit`).
 	var crosses: bool = pm.crosses_void(caster)
 	if not Manager.is_caster(caster) or not origin.is_finite() or not direction.is_finite() or direction.is_zero_approx():
@@ -241,6 +249,36 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 	if not is_finite(reach) or reach <= 0.0 or not is_finite(from_angle) or not is_finite(to_angle) or to_angle < from_angle or _targets.is_empty():
 		return 0
 	_job_targets._query_ready()
+	if pm._kernel == null or not pm._kernel_sweep:
+		return _gd_sweep(caster, origin, direction, side, from_angle, to_angle, reach, layers, exclude, walls, inner, crosses)
+	# In C++ (`ShotKernel.sweep`): the kernel writes the rows it finds and their points and heads, in
+	# `_gd_sweep`'s order; here each row is its body, and a body freed since the grid was filled is
+	# dropped (as `_gd_sweep`'s `is_instance_valid` drops it), the rest kept in order. The arrays
+	# first hold a row for every target, so the kernel never has to grow them.
+	var room: int = _targets.size()
+	if sweep_rows.size() < room:
+		sweep_rows.resize(room)
+	if sweep_points.size() < room:
+		sweep_nodes.resize(room)
+		sweep_points.resize(room)
+		sweep_heads.resize(room)
+	var skip_id: int = exclude.get_instance_id() if exclude != null else 0
+	var found: int = pm._kernel.call(&"sweep", pm, origin, direction, side, from_angle, to_angle, reach, inner, pm.hits_of(caster, layers), skip_id, walls, crosses, sweep_rows, sweep_points, sweep_heads)
+	var kept: int = 0
+	for i in found:
+		var row: int = sweep_rows[i]
+		if not is_instance_valid(_targets[row]):
+			continue
+		sweep_nodes[kept] = _targets[row]
+		sweep_points[kept] = sweep_points[i]
+		sweep_heads[kept] = sweep_heads[i]
+		kept += 1
+	return kept
+
+
+## `sweep`'s walk in GDScript, past its checks (`crosses`: its caster's swing reaches across the
+## void): the native kernel's reference (`ShotKernel.sweep`, line by line this one) and its fallback.
+func _gd_sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_angle: float, to_angle: float, reach: float, layers: int, exclude: Node, walls: bool, inner: float, crosses: bool) -> int:
 	var pad: Vector2 = Vector2.ONE * (reach + pm._max_target_reach)
 	var x0: int = clampi(floori((origin.x - pad.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
 	var x1: int = clampi(floori((origin.x + pad.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
@@ -279,7 +317,8 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 					var distance: float = to.length()
 					# How far `origin` is from the shape's box (a circle's centre).
 					var off: float = HitShape.gap(to, box)
-					if off <= reach + radius:
+					# Within `inner` all of it: not in a ring's band.
+					if off <= reach + radius and not (inner > 0.0 and distance + HitShape.outer_radius(box, radius) < inner):
 						# How far either side of its centre line the body's shape reaches, counted the
 						# sweep's way round: a circle's the same both ways (in doubles), a box's
 						# `HitShape.sides`; all round from on it.

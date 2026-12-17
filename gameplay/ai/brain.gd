@@ -198,7 +198,7 @@ const SKIP_AFTER: float = 2.0
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the team board is
 ## Entities' (hashed there), handed over by the controller.
-const DERIVED: Array[StringName] = [&"entities", &"board", &"_face", &"_ground", &"_open_ids", &"_cover", &"_hazards", &"_hazard_count", &"_hazard_round", &"aim_tuning", &"_attack_lead"]
+const DERIVED: Array[StringName] = [&"entities", &"board", &"_face", &"_ground", &"_open_ids", &"_cover", &"_hazards", &"_hazard_any", &"_hazard_round", &"aim_tuning", &"_attack_lead"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"actor", &"target", &"grudge", &"plan_target", &"_target_actor", &"_turn_to", &"ward"]
 
@@ -374,11 +374,13 @@ var _steer_side: float = 0.0
 ## The same for the wells and hazards it last turned round (`_steer_off_keep_outs`), 0 once its way
 ## is clear of them.
 var _keep_side: float = 0.0
-## The hazards that would hurt it (`ProjectileManager.hazards_hurting`: their slots, the first
-## `_hazard_count`), looked at once a step at its start (`_look_hazards`), and how far round its
-## middle a hit takes it (`_hazard_round`: its hurt shape's, at least its footprint's): scratch, grown once.
+## Whether a hazard would hurt it (`ProjectileManager.hazard_hurts_any`), looked at once a step at
+## its start (`_look_hazards`), and how far round its middle a hit takes it (`_hazard_round`: its hurt
+## shape's, at least its footprint's). Each question then reads only the hazards near what it asks
+## (`AISight.in_hazard_near`, `hazard_along_near`, `AIWays.hazard_area`; the owner, 2026-12-17) into
+## `_hazards`: scratch, grown once.
 var _hazards: PackedInt32Array = PackedInt32Array()
-var _hazard_count: int = 0
+var _hazard_any: bool = false
 var _hazard_round: float = 0.0
 ## The last call of its team it has heard (`TeamBoard.called_at`).
 var _heard_call: float = -INF
@@ -1375,7 +1377,10 @@ func walk_round(goal: Vector2) -> void:
 	plan_move = Move.WAY
 	var from: Vector2 = actor.place()
 	if not _way_serves(from, goal):
-		_way_via = AIWays.toward(actor.projectiles, from, goal, actor.wall_radius(), _hazards, _hazard_count, _hazard_round, actor.body_offset)
+		var count: int = 0
+		if _hazard_any:
+			count = actor.projectiles.hazards_hurting_in(actor, _hazards, AIWays.hazard_area(actor.projectiles, from, goal, actor.wall_radius(), _hazard_round, actor.body_offset))
+		_way_via = AIWays.toward(actor.projectiles, from, goal, actor.wall_radius(), _hazards, count, _hazard_round, actor.body_offset)
 		_way_goal = goal
 		if _way_via == Vector2.INF:
 			_way_missed_at = clock
@@ -1400,7 +1405,7 @@ func _way_serves(from: Vector2, goal: Vector2) -> bool:
 		return clock - _way_missed_at < WAY_RETRY
 	if from.distance_squared_to(_way_via) <= WAY_REACHED * WAY_REACHED:
 		return false
-	if _hazard_count > 0 and AISight.hazard_along(actor.projectiles, _hazards, _hazard_count, from + actor.body_offset, _way_via + actor.body_offset, maxf(actor.wall_radius(), _hazard_round)):
+	if _hazard_any and AISight.hazard_along_near(actor.projectiles, actor, _hazards, from + actor.body_offset, _way_via + actor.body_offset, maxf(actor.wall_radius(), _hazard_round)):
 		# A hazard has come to lie across it since: looked for again, round it.
 		return false
 	return AIWays.walk_line(actor.projectiles, from, _way_via, actor.wall_radius())
@@ -1658,7 +1663,7 @@ func _steer_off_harm(intent: ActorIntent) -> void:
 ## walks on). Not in a phase's turn (TRANSITION). Costs two counts while no well or hazard is open.
 func _steer_off_keep_outs(intent: ActorIntent) -> void:
 	var projectiles: ProjectileManagerScript = actor.projectiles
-	if projectiles == null or (projectiles.well_count() == 0 and _hazard_count == 0) or state == State.TRANSITION:
+	if projectiles == null or (projectiles.well_count() == 0 and not _hazard_any) or state == State.TRANSITION:
 		# A phase's turn (a boss's) stands where it is put.
 		_keep_side = 0.0
 		return
@@ -1705,8 +1710,8 @@ func _keep_out_way(middle: Vector2, radius: float) -> Vector2:
 	var well: int = AISight.in_well(projectiles, middle, radius)
 	if well >= 0:
 		from = projectiles.well_position(well)
-	elif _hazard_count > 0:
-		var hazard: int = AISight.in_hazard(projectiles, _hazards, _hazard_count, middle, maxf(radius, _hazard_round))
+	elif _hazard_any:
+		var hazard: int = AISight.in_hazard_near(projectiles, actor, _hazards, middle, maxf(radius, _hazard_round))
 		if hazard >= 0:
 			from = AISight.hazard_core(projectiles, hazard, middle)
 	if from == Vector2.INF:
@@ -1719,7 +1724,7 @@ func _keep_out_way(middle: Vector2, radius: float) -> Vector2:
 ## circle (`AISight.well_along`) or a hazard's that would hurt it (`AISight.hazard_along`).
 func _kept_out_along(from: Vector2, to: Vector2, radius: float) -> bool:
 	var projectiles: ProjectileManagerScript = actor.projectiles
-	return AISight.well_along(projectiles, from, to, radius) or (_hazard_count > 0 and AISight.hazard_along(projectiles, _hazards, _hazard_count, from, to, maxf(radius, _hazard_round)))
+	return AISight.well_along(projectiles, from, to, radius) or (_hazard_any and AISight.hazard_along_near(projectiles, actor, _hazards, from, to, maxf(radius, _hazard_round)))
 
 
 ## The way out of a well or a hazard along `out` (a unit way from its middle): `out` when a walk of
@@ -1897,7 +1902,7 @@ func move_ends_well(at: int, way: Vector2) -> bool:
 		return true
 	var projectiles: ProjectileManagerScript = actor.projectiles
 	var holes: bool = projectiles != null and projectiles.grid().has_holes()
-	if not holes and ward_body() == null and _hazard_count == 0:
+	if not holes and ward_body() == null and not _hazard_any:
 		return true
 	var sense: CastSense = _sense_of(at)
 	if sense == null or not sense.moves_caster:
@@ -1930,26 +1935,26 @@ func move_end(sense: CastSense, way: Vector2) -> Vector2:
 ## its way comes into one it does not stand in (`AISight.hazard_along`; a dash out of one it stands in
 ## is how it gets out). A jump or a teleport is out of reach on its way: only where it ends counts.
 func move_clear(sense: CastSense, from: Vector2, end: Vector2) -> bool:
-	if _hazard_count == 0 or sense == null:
+	if not _hazard_any or sense == null:
 		return true
 	var projectiles: ProjectileManagerScript = actor.projectiles
 	var round_it: float = maxf(actor.wall_radius(), _hazard_round)
 	var end_middle: Vector2 = end + actor.body_offset
-	if AISight.in_hazard(projectiles, _hazards, _hazard_count, end_middle, round_it) >= 0:
+	if AISight.in_hazard_near(projectiles, actor, _hazards, end_middle, round_it) >= 0:
 		return false
-	return not sense.moves_along or not AISight.hazard_along(projectiles, _hazards, _hazard_count, from + actor.body_offset, end_middle, round_it)
+	return not sense.moves_along or not AISight.hazard_along_near(projectiles, actor, _hazards, from + actor.body_offset, end_middle, round_it)
 
 
-## The hazards that would hurt it now (`_hazards`, `_hazard_count`) and how far round its middle a
-## hit takes it (`_hazard_round`), read once a step before it thinks: its steering, its moves and its
-## way search ask them. Costs one count while no hazard is marked.
+## Whether a hazard would hurt it now (`_hazard_any`) and how far round its middle a hit takes it
+## (`_hazard_round`), read once a step before it thinks: its steering, its moves and its way search
+## then ask the hazards near what they ask. Costs one count while no hazard is marked.
 func _look_hazards() -> void:
-	_hazard_count = 0
+	_hazard_any = false
 	var projectiles: ProjectileManagerScript = actor.projectiles
 	if projectiles == null or projectiles.hazard_count() == 0:
 		return
-	_hazard_count = projectiles.hazards_hurting(actor, _hazards)
-	if _hazard_count > 0:
+	_hazard_any = projectiles.hazard_hurts_any(actor)
+	if _hazard_any:
 		# A hazard hits its hurt shape, which may be wider than its footprint (a boss's).
 		_hazard_round = maxf(actor.wall_radius(), projectiles.target_round(actor) + projectiles.target_half(actor).length())
 

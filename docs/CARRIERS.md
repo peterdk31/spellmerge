@@ -25,7 +25,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
 | `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw |
-| `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole |
+| `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
 | `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, spray, dash, teleport, leap |
@@ -101,6 +101,38 @@ carriers' are here.
 
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
 beam's `ray_length`); the spell validator checks them.
+
+## Wisp Swarm: a loose cloud that drifts into a crowd
+
+The **Wisp Swarm** card (`content/spells/carriers/wisps/`; the owner, 2026-12-16: "a loose cloud of
+many tiny, weak motes that drift and flock toward nearby enemies: lots of small hits, spreading over
+a crowd") is its own carrier, `wisps` (`wisps.gd`, `CarrierWisps`), with rows of its own as the
+Lob's: no row of the projectile manager, so the shot loop and its native kernel are untouched.
+
+- **Its cloud:** each of its `shots` (eight) is one wisp, leaving the staff's tip in a wide fan (its
+  `spread`). A wisp is tiny (`radius` 3) and weak (1 damage): the cloud's whole is a bolt's and a
+  half, spread over whatever it finds.
+- **It never flies straight:** a wisp drifts out along its heading at its own pace (its `speed` times
+  a share of its own), slowing to a hover, swaying side to side and curling round (`SWAY`, `CURL`,
+  each wisp at its own phase and spin, from its id: integer arithmetic, `DMath.sin`, no dice).
+- **It seeks** after `DRIFT` seconds: a foe within its `ray_length` of where it is, picked at random
+  among those in reach (`ProjectileManager.homing_point`, its own seed a wisp) and kept while in
+  reach, so a cloud spreads over a crowd rather than piling onto one. With none it hovers on.
+- **A wall** turns it along the wall, never through it (a hole is no wall to a thing that floats).
+- **It stings** each body it touches once (`Projectiles.sweep` round it), sparing the body it was cast
+  from until it has left it; `pierce` lets it touch that many more. Spent (its last sting, or its life
+  out), its card's `end_cue` (`wisp_wink`) shows there, then its `blast` and `on expire`, and it
+  fades out over `FADE_OUT` seconds doing nothing more (its row `FADING`), so nothing pops
+  (docs/STYLE.md, "Smooth"). Its look (`gameplay/feel/wisp_looks.gd`, from `SpellsView.wisps`, a
+  `WispView`) fades each wisp in as well: a soft flickering glow, a bright middle, a speck circling it
+  and its cards' tail motes.
+- **Its tags:** `HIT` (hit cards, infusions, chain, `on hit`, `on kill` go with each sting) and
+  `DURATION` (hold keeps the cloud seeking; timers, `on hurt`, `on recast`, `on near` and
+  `on any cast` fire from each wisp). It uses `speed`, `shots`, `spread` and `pierce`.
+- **Wasted on it** (the owner, 2026-12-16: leave out what would need custom mechanics): homing (it is
+  no `STEERABLE`: each wisp seeks a foe already), reach (it finds a foe near its cloud already), every
+  card a `PROJECTILE` takes (bounce, return, ghost, linger, spiral, sticky, plow, `on wall`), every
+  `OBJECT` card (orbit, magnet, growth, zap) and every `GUARD` card (shield, deflect, `on block`).
 
 ## Lob: thrown over everything, bursts where it lands
 

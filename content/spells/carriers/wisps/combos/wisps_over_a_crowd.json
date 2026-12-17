@@ -1,0 +1,9 @@
+{
+	"id": "wisps_over_a_crowd",
+	"name": "Over a crowd",
+	"does": "One cast's cloud of wisps drifts out and spreads over a pack of imps: every one of them is stung.",
+	"casts": [{"staff": 0, "cards": ["wisps"]}],
+	"imps": [[70, -40], [90, 0], [70, 40], [110, 25]],
+	"seconds": 2.6,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2, 3]}]
+}

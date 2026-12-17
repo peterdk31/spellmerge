@@ -453,6 +453,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 		&"saw":
 			# On its way: it rolls along the aim and grinds what it passes, well inside its life.
 			return minf(carrier_card.speed * carrier_card.lifetime * 0.3, 90.0)
+		&"wisps":
+			# Well inside where its wisps look for a foe: they drift out and seek it there.
+			return carrier_card.ray_length * 0.5
 		&"decoy":
 			# Its body stands a step ahead (twice its size) and turns the shots near it as it appears:
 			# a shot this near the wizard's hand when it is cast is near its body.

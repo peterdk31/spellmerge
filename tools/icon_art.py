@@ -227,6 +227,24 @@ def saw() -> list[Part]:
         ring(c, 3.4, 2.0, material="Stone", seam=False),
         ball(c, 1.5, 1.5, material="Fire", glint=True),
     ]
+def wisps() -> list[Part]:
+    """A loose swirl of little glowing wisps curling out from a bright middle, a curl of light behind them."""
+
+    def at(t: float) -> tuple[float, float]:
+        a = 0.4 + 5.2 * t
+        r = 1.2 + 5.6 * t
+        return (8.0 + math.cos(a) * r, 8.0 + math.sin(a) * r)
+
+    def out(t: float, d: float) -> tuple[float, float]:
+        x, y = at(t)
+        return (x + (x - 8.0) / max(math.hypot(x - 8.0, y - 8.0), 0.1) * d, y + (y - 8.0) / max(math.hypot(x - 8.0, y - 8.0), 0.1) * d)
+
+    ts = [0.05 + 0.85 * i / 14.0 for i in range(15)]
+    curl = [out(t, -0.6) for t in ts] + [out(t, 0.6) for t in ts][::-1]
+    motes = [(0.3, 1.1, "Bone"), (0.55, 1.4, "Spark"), (0.78, 1.7, "Bone"), (0.97, 2.1, "Spark")]
+    return [poly(curl, bevel=0.3, material="Spark", seam=False)] + [
+        ball(at(t), r, r, material=m, glint=(i == len(motes) - 1)) for i, (t, r, m) in enumerate(motes)
+    ] + [ball((8.0, 8.0), 1.6, 1.6, material="Bone", glint=True)]
 
 
 def pool() -> list[Part]:
@@ -1144,6 +1162,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
     "javelin": (SPELLS / "carriers/javelin", javelin),
     "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),
+    "wisps": (SPELLS / "carriers/wisps", wisps),
     "whip": (SPELLS / "carriers/whip", whip),
     "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),

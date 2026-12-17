@@ -4,7 +4,7 @@ extends Node2D
 ## batch drawn by one shader (core/projectiles/staff_ghost.gdshader), never a node and a material
 ## each. There is a batch a sheet (a texture: a staff's head sheet), drawing the copies on that sheet
 ## and, each in place of its own copy, the forms on their staffs (a hammer, a spear, a scythe, a flail, a bazooka,
-## a whip's handle: each its row of numbers in `rows`, which the shader reads as its form's own shader
+## claws, a whip's handle: each its row of numbers in `rows`, which the shader reads as its form's own shader
 ## and its staff's forms' node read their uniforms: the copy reshaping into the form and handing over
 ## to it, `StaffMorph`, so a copy in a form is drawn by its form alone, `copy_row`) and a whip's lash
 ## (its strokes and points its row), in the order a stand-in node each drew them. So a crowd of
@@ -19,7 +19,7 @@ const BatchesScript := preload("res://core/projectiles/batches.gd")
 const SHADER: Shader = preload("res://core/projectiles/staff_ghost.gdshader")
 
 ## The kinds of a batch's forms (GHOST_* in the shader): each shader form, and a whip's lash.
-const GHOST_KINDS: Dictionary = {&"hammer": 1, &"spear": 2, &"scythe": 3, &"flail": 4, &"bazooka": 6, &"whip": 7}
+const GHOST_KINDS: Dictionary = {&"hammer": 1, &"spear": 2, &"scythe": 3, &"flail": 4, &"bazooka": 6, &"claws": 7, &"whip": 9}
 const GHOST_LASH: int = 5
 ## Floats an instance: its transform (2D: x, y and origin in two rows of four), its colour and its
 ## custom data.
@@ -340,6 +340,7 @@ static func _shape(material: ShaderMaterial) -> void:
 	StaffScythe.shape(material)
 	StaffFlail.shape(material)
 	StaffBazooka.shape(material)
+	StaffClaws.shape(material)
 	StaffWhip.shape(material)
 
 

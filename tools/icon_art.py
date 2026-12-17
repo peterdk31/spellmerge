@@ -103,6 +103,28 @@ def bolt() -> list[Part]:
     ]
 
 
+def claws() -> list[Part]:
+    """A staff split at its head into three bone talons, splayed up and right, the three rake marks
+    they tore traced in light beside them, each a little further out."""
+    marks = [rod((8.4 + 1.9 * i, 1.0 + 0.2 * i), (14.8, 7.4 - 1.9 * i + 0.2 * i), 0.4, material="Spark", seam=False) for i in range(3)]
+    head = (7.0, 9.0)
+    talons = []
+    for turn in (-0.55, 0.0, 0.55):
+        a = -math.pi / 4.0 + turn
+        root = (head[0] + 0.6 * math.cos(a), head[1] + 0.6 * math.sin(a))
+        mid = (head[0] + 2.8 * math.cos(a + 0.15 * turn), head[1] + 2.8 * math.sin(a + 0.15 * turn))
+        point = (head[0] + 4.6 * math.cos(a - 0.35 * turn), head[1] + 4.6 * math.sin(a - 0.35 * turn))
+        side = (math.cos(a + math.pi / 2.0) * 0.8, math.sin(a + math.pi / 2.0) * 0.8)
+        talons.append(poly([(root[0] + side[0], root[1] + side[1]), (mid[0] + side[0] * 0.6, mid[1] + side[1] * 0.6), point,
+                            (mid[0] - side[0] * 0.6, mid[1] - side[1] * 0.6), (root[0] - side[0], root[1] - side[1])], bevel=0.3, material="Bone", glint=turn == 0.0))
+    return [
+        *marks,
+        rod((1.8, 14.2), head, 0.85, material="Wood", surface="grain"),
+        rod((6.2, 9.8), (7.4, 8.6), 1.15, material="Spark", seam=True),
+        *talons,
+    ]
+
+
 def dash() -> list[Part]:
     """An arrow leaping right with speed lines behind it."""
     return [
@@ -265,6 +287,18 @@ def wisps() -> list[Part]:
     return [poly(curl, bevel=0.3, material="Spark", seam=False)] + [
         ball(at(t), r, r, material=m, glint=(i == len(motes) - 1)) for i, (t, r, m) in enumerate(motes)
     ] + [ball((8.0, 8.0), 1.6, 1.6, material="Bone", glint=True)]
+
+
+def shard() -> list[Part]:
+    """A long crystal flying right, burst on a foe's edge into a fan of small shards flying on."""
+    return [
+        poly([(1.0, 8.0), (3.6, 5.6), (8.4, 6.4), (9.6, 8.0), (8.4, 9.6), (3.6, 10.4)], bevel=0.5, material="Ice"),
+        box(10.2, 4.0, 11.2, 12.0, bevel=0.3, material="Stone", seam=False),
+        poly([(12.0, 3.0), (14.8, 1.6), (13.6, 4.4)], bevel=0.3, material="Ice", seam=False),
+        poly([(12.4, 6.6), (15.4, 7.2), (12.6, 8.4)], bevel=0.3, material="Ice", seam=False),
+        poly([(12.6, 9.4), (15.0, 11.4), (12.2, 11.0)], bevel=0.3, material="Ice", seam=False),
+        poly([(11.8, 12.6), (14.0, 15.0), (11.4, 14.0)], bevel=0.3, material="Ice", seam=False),
+    ]
 
 
 def pool() -> list[Part]:
@@ -1177,6 +1211,7 @@ def timer() -> list[Part]:
 ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "atom": (SPELLS / "carriers/atom", atom), "beam": (SPELLS / "carriers/beam", beam),
     "black_hole": (SPELLS / "carriers/black_hole", black_hole),
+    "claws": (SPELLS / "carriers/claws", claws),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
     "decoy": (SPELLS / "carriers/decoy", decoy),
     "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
@@ -1185,6 +1220,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "wisps": (SPELLS / "carriers/wisps", wisps),
     "whip": (SPELLS / "carriers/whip", whip),
     "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),
+    "shard": (SPELLS / "carriers/shard", shard),
     "rocket": (SPELLS / "carriers/rocket", rocket),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),

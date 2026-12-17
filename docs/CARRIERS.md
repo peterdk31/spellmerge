@@ -18,18 +18,18 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 
 | Tag | What it is | Carriers |
 | --- | --- | --- |
-| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole, rocket |
+| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, shard, black hole, rocket |
 | `RAY` | A line that is there at once. | beam |
-| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole, rocket |
+| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, shard, rune, pool, wall, field, portal, black hole, rocket |
 | `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, rocket |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, shard, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, rocket |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
-| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, spray, dash, teleport, leap |
-| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, spray, pulse, lob |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, claws, spray, dash, teleport, leap |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, claws, spray, pulse, lob |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | decoy |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
@@ -50,7 +50,7 @@ Two other things a carrier says are not tags, because no card's need names them:
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
   teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a slam, a javelin),
-  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin, a whip and a flail start their own staff
+  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin, a whip, a flail and claws start their own staff
   animation); and `own_blast`, the blast it carries of its own (0 but a rocket's burst).
 
 Each kind of card says, next to its own definition and once for every carrier, what it needs from a
@@ -106,6 +106,37 @@ carriers' are here.
 
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
 beam's `ray_length`); the spell validator checks them.
+
+## Shard: a crystal that shatters on its first hit
+
+The **Shard** card (`content/spells/carriers/shard/`; the owner, 2026-12-17: "A crystal that shatters
+on its first hit into a fan of small shards flying on, so it hits what stands behind. The shards are
+lesser shots that do not shatter again") is its own carrier, `shard` (`shard.gd`, `CarrierShard`): a
+row of the projectile manager a crystal, as the atom's, so every card a bolt takes runs on it through
+the shot path, and its look is its card's head shader (`shard.gdshader`, a long six-sided crystal), the
+shards' too at their smaller radius. The shot loop and its native kernel are untouched.
+
+- **Its shatter** (`on_hit`): the first body a crystal hits ends it there, and out of that body's
+  middle `SHARDS` (5) shards fly on in a fan (`SHARD_FAN`, 50°) round the way it flew, a little faster
+  (`SHARD_SPEED`), never hitting the body it broke on (they start on it and spare it until they have
+  left it): each `SHARD_RADIUS` of its size, for
+  `SHARD_LIFE` of its card's life (about 110 px), hitting with `SHARD_DAMAGE` (40%) of the crystal's own hit
+  (its echo's or relay's, if so: `HitProfile.scaled`, its elements and statuses kept). A shard
+  shatters no more, nor does a crystal a card keeps alive through its hit (its spawn number is kept,
+  `is_whole`). A wall or a shield ends a crystal whole: only a body breaks it.
+- **Its shards** are set up as a chain's jump is (`CarrierKit.fly_on`): its cards that fly (homing,
+  bounce, ghost, spiral, return...) but no orbit and no Skyfall, and no chain of their own: the
+  crystal's hit jumps on as a crystal, which breaks where it lands. Each shard's hit is a hit of the
+  spell (its infusions, `on hit`), and its blast and `on expire` go off where each of its shots ends,
+  as a Wisp Swarm's each wisp.
+- **Each crystal hits alone** (`set_hits_alone`), so two that break on one foe in one step each
+  shatter: the manager would merge their hits into one naming the first. A crystal with no room for
+  its shards (the shot cap) ends whole.
+- **Pierce** is its shards': a crystal never pierces (it breaks), each shard goes on through that
+  many more. With **Plow** a crystal is a battering ram as a bolt is: it rams on carrying the foe it
+  broke on (`crystal_pierce`), its shards bursting out of that first hit all the same. **Shots**, spread and multicasts throw more crystals. **Reach** lengthens its life, its
+  shards' with it.
+- **Its tags** are the atom's: `PROJECTILE`, `OBJECT`, `HIT`, `DURATION`, `STEERABLE`, `GUARD`.
 
 ## Wisp Swarm: a loose cloud that mills ahead, and seeks with Homing
 
@@ -464,7 +495,7 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 | --- | --- | --- |
 | `launch` | a fan (or ring) of `spell.shots`, each made by `shoot` | portal (a mouth and its exits, gates of the projectile manager), dash, teleport and leap (a move, `CarrierMove`), wall (one solid line) |
 | `shoot` | a shot flying along its heading | rune (still, placed ahead), pool (still, spread `ray_length` ahead, never spent), beam, swing, slam (a row of their own), spray (a cone struck at once from the hand, its blast and `on expire` where its jet ends), decoy (a body, `CarrierEntity`) |
-| `on_hit` | nothing | hook (pulls its caster), swap (trades places) |
+| `on_hit` | nothing | hook (pulls its caster), swap (trades places), shard (shatters into its shards, `CarrierKit.fly_on`) |
 | `on_move_end` | nothing | teleport and leap (strike where they land), dash (its pass strikes no longer than its grace: a dash a head-on wall stopped strikes no more there, boss plan OB10) |
 | `step` | nothing | dash (strikes what it passes), beam, swing, slam (their rows), pool (forgets what it touches every `POOL_TICK`, so it strikes it again), portal (moves what went into its gates) |
 | `end_of`, `end_actor`, `clear`, `reset_actor` | nothing | dash, teleport, beam, swing, slam, decoy (what they keep) |
@@ -575,7 +606,7 @@ the hit, not the step before (`Actor.step`).
 ### A carrier no staff holds: its stand-in
 
 A carrier that plays its own staff animation (`poses_itself`: a swing, a slam, a javelin, a whip, a
-flail) may be cast by no staff: by a point or a shot (a Penta copy on its ring, a payload), or by a
+flail, claws) may be cast by no staff: by a point or a shot (a Penta copy on its ring, a payload), or by a
 body that is not its actor's own (a decoy's timer: its look is a copy with no staff).
 `Carrier.stood_in` is that one rule. Then it winds up on its own before it strikes, for the wind-up
 its animation is timed for (`StaffPoses.stand_in_wind`), and tells the looks of a stand-in
@@ -730,7 +761,7 @@ a Reach card, short of a wall) and stops on a near body it struck, eased there, 
 animation has no `land`, so the staff itself is not moved.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
 script a form (a shader, or plain lines for a lash). The whole staff morphs into it (the owner,
 2026-12-17: "it should morph the whole staff. This is how every morph animation should work";
@@ -791,3 +822,23 @@ go round together, fanned by its card's spread), never `spread`: it whirls from 
 scattered by the staff's spread, so Sniper is wasted on it (the owner, 2026-12-17: a whirl all
 round has no aim to tighten); a body of a bigger spell scale whirls it further.
 It sits behind a blueprint.
+
+## Claws: three rakes in a row
+
+The **Claws** card (`content/spells/carriers/claws/`, `claws.gd`, `CarrierClaws`; the owner,
+2026-12-17: "The staff splits into three talons: three quick rakes in a row, each a narrow arc a
+little further out. A fast combo, unlike Swing's single sweep") is a melee carrier with the Swing's
+tags (`HIT`, `DURATION`, `REPEATING`, `GUARD`, `ATTACHED`), found by a blueprint. It winds up quickly
+(its staff splits into three talons: `staff_form` "claws", `StaffClaws`, drawn by its shader, whose
+include Feel's stand-ins' ghost batch draws too, so its echoes show talons),
+then rakes `CarrierClaws.RAKES` (3) times over its `lifetime`, a third each: each rake sweeps its
+card's narrow `arc` (70°) round the hand at a swing's ease, the other way from the last, and reaches
+`RAKE_OUT` (20%) of its `ray_length` further out than the last (34, 41, 48). One cast is one row; each
+rake is its own hit (a new struck list a rake), so a body in reach of all three is struck three
+times (`hits_per_target`, the builder's numbers). Its staff animation's strike keys rake as its rows
+do (a third of the strike each, pushing further out), and each rake tells its look
+(`carrier_shown`, its card's `shown_cue`, from the hand along the aim as far as it reaches). Its
+shield and deflect guard each rake's arc as a swing's parry does; its `blast` and `on expire` happen
+where its last rake ends (its `on expire` along the aim), once a cast. It uses `reach`, `shots` and
+`spread` as a swing does (each cast is scattered off its line by the staff's spread, which Sniper
+narrows); no speed (its rakes' pace is its life), so Faster does nothing on it.

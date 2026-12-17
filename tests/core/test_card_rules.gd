@@ -405,7 +405,7 @@ static func reach(carrier_card: CarrierCard) -> float:
 		# On it: where the shot that fires it hits (its stand-in has that shot's numbers).
 		return minf(carrier_card.speed * carrier_card.lifetime * 0.5, 90.0)
 	match carrier_card.carrier:
-		&"atom", &"swap":
+		&"atom", &"swap", &"shard":
 			return minf(carrier_card.speed * carrier_card.lifetime * 0.5, 90.0)
 		&"rocket":
 			# On its way, near enough that it gets there slow, well inside its life (it flies most of
@@ -420,6 +420,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 			# In its cone, half way out.
 			return carrier_card.ray_length * 0.5
 		&"swing":
+			return carrier_card.ray_length * 0.75
+		&"claws":
+			# Inside its first rake's reach, so every rake meets it.
 			return carrier_card.ray_length * 0.75
 		&"flail":
 			# In its ring, just inside its head's path: the head comes round to it whichever side

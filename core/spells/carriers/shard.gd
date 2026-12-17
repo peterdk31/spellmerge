@@ -155,7 +155,8 @@ func _shatter(spell: CompiledSpell, tag: int, actor: int, target: Node, position
 	var speed: float = maxf(velocity.length(), spell.speed) * SHARD_SPEED
 	var base: float = DMath.angle(velocity) if not velocity.is_zero_approx() else 0.0
 	var life: float = spell.lifetime * SHARD_LIFE
-	if not (speed > 0.0) or not (life > 0.0) or not projectiles.has_room_for(SHARDS):
+	# No room for all its shards is `spawn_batch`'s refusal below: it makes none then.
+	if not (speed > 0.0) or not (life > 0.0):
 		return false
 	_velocities.resize(SHARDS)
 	_fan.resize(SHARDS)

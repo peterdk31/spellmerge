@@ -1209,14 +1209,16 @@ func play_mark_part(part: Dictionary, cue: CueContextScript) -> void:
 
 ## A cue's `plume` part (CueBase), played with `cue`: a plume of its `kind` left standing at the
 ## cue's point for its `seconds`, born out to the cue's size times its `reach` (or its `radius`)
-## round it, thinning as its seconds run; as thick as the cue's power.
+## round it, thinning as its seconds run; as thick as the cue's power, its puffs pushed off its
+## `way` (`CueContext.way_of`: `back` behind a cast) or, with none, each its own way out.
 func play_plume_part(part: Dictionary, cue: CueContextScript) -> void:
 	if plumes == null:
 		return
 	var reach: float = float(part.get("radius", 0.0))
 	if part.has("reach") and cue.size > 0.0:
 		reach = cue.size * float(part["reach"])
-	plumes.stand(plumes.kind_index(StringName(part.get("kind", ""))), cue.point_of(part), reach * cue.power, float(part.get("seconds", CueBase.PLUME_SECONDS)), cue.power)
+	var way: Vector2 = cue.way_of(part) if part.has("way") else Vector2.ZERO
+	plumes.stand(plumes.kind_index(StringName(part.get("kind", ""))), cue.point_of(part), reach * cue.power, float(part.get("seconds", CueBase.PLUME_SECONDS)), cue.power, way)
 
 
 ## A cue's `light` part (CueBase; S6, item 4), played with `cue`: the room lit round the cue's point

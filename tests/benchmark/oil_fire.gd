@@ -5,7 +5,7 @@ extends "res://tests/support/screenshot.gd"
 ## timed for MEASURE frames, with one player and with four (the screen split). It prints one `BENCH:
 ## oil fire` line each: the frame time (average and p95, the whole frame as drawn on this machine:
 ## compare runs on one machine only), the motes born a second (the pool's rows written), the mote
-## chunks drawn and the floor's burning cells. Not a unit test; it gates nothing.
+## chunks drawn, the floor's burning cells, the draw calls and the smoke plumes' ring rows drawn. Not a unit test; it gates nothing.
 ##
 ## xvfb-run -a godot --path . --fixed-fps 60 --script res://tests/benchmark/oil_fire.gd
 
@@ -68,6 +68,9 @@ func _measure(seats: int) -> bool:
 	var born: int = 0
 	var times := PackedFloat64Array()
 	var chunks: int = 0
+	var calls: float = 0.0
+	var puffs: int = 0
+	var plumes: Object = (feel.call("spectacle") as Object).get("plumes") as Object
 	var last: int = Time.get_ticks_usec()
 	for frame in MEASURE:
 		await process_frame
@@ -78,12 +81,14 @@ func _measure(seats: int) -> bool:
 		born += posmod(next - row, cap)
 		row = next
 		chunks = maxi(chunks, int(pool.call("chunks_shown")))
+		calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		puffs = maxi(puffs, int(plumes.call("drawn")) if plumes != null else 0)
 	times.sort()
 	var total: float = 0.0
 	for t in times:
 		total += t
 	var burning: int = _burning_cells()
-	print("BENCH: oil fire %dp: frame avg %.2f ms, p95 %.2f ms; motes born %.0f/s; chunks drawn %d; burning cells %d" % [seats, total / times.size(), times[int(times.size() * 0.95)], float(born) / (float(MEASURE) / 60.0), chunks, burning])
+	print("BENCH: oil fire %dp: frame avg %.2f ms, p95 %.2f ms; motes born %.0f/s; chunks drawn %d; burning cells %d; draw calls avg %.0f; smoke ring rows drawn (most, of Plumes.CAP) %d" % [seats, total / times.size(), times[int(times.size() * 0.95)], float(born) / (float(MEASURE) / 60.0), chunks, burning, calls / float(MEASURE), puffs])
 	await shot("oil_fire_bench_%dp" % seats)
 	return true
 

@@ -23,7 +23,7 @@ func _carrier_cards() -> Array[CarrierCard]:
 
 ## The cues `carrier_card` names, by moment.
 func _cues_of(carrier_card: CarrierCard) -> Dictionary:
-	return {&"cast": carrier_card.cast_cue, &"shown": carrier_card.shown_cue, &"impact": carrier_card.impact_cue, &"end": carrier_card.end_cue, &"wind_look": carrier_card.wind_look}
+	return {&"cast": carrier_card.cast_cue, &"shown": carrier_card.shown_cue, &"impact": carrier_card.impact_cue, &"end": carrier_card.end_cue, &"expire": carrier_card.expire_cue, &"wind_look": carrier_card.wind_look}
 
 
 func test_every_carrier_card_casts_and_lands_in_a_cue() -> void:

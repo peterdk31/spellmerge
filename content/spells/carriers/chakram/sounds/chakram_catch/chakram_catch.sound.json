@@ -1,0 +1,81 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.16,
+	"vary": {
+		"pitch": 0.04,
+		"time": 0.02,
+		"seed": 613
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": {
+				"from": 1600,
+				"to": 1000
+			},
+			"filter": {
+				"type": "high",
+				"from": 500,
+				"q": 0.8
+			},
+			"length": 0.02,
+			"gain": -5,
+			"amp": {
+				"attack": 0.0,
+				"shape": "perc",
+				"power": 3.0
+			}
+		},
+		{
+			"source": "partials",
+			"pitch": 1350,
+			"partials": [
+				{
+					"ratio": 1.0,
+					"gain": 0,
+					"decay": 0.08
+				},
+				{
+					"ratio": 2.76,
+					"gain": -6,
+					"decay": 0.05
+				},
+				{
+					"ratio": 5.4,
+					"gain": -10,
+					"decay": 0.03
+				}
+			],
+			"start": 0.01,
+			"length": 0.09,
+			"gain": -6,
+			"amp": {
+				"attack": 0.001,
+				"shape": "perc",
+				"power": 2.0
+			}
+		},
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 380,
+				"to": 240
+			},
+			"length": 0.05,
+			"gain": -11,
+			"amp": {
+				"attack": 0.001,
+				"shape": "perc",
+				"power": 2.4
+			}
+		}
+	],
+	"notes": "A chakram caught back on its staff: a dry click (stepped noise, 1600 to 1000 Hz) and a lingering ring of steel (partials at 1350 Hz) as the blade seats on the staff, over a small knock.",
+	"gain": -7,
+	"fx": {
+		"lowpass": 1700
+	}
+}

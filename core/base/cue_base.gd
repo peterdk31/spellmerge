@@ -41,6 +41,8 @@ extends Resource
 ##                pixels; 0 when neither is given: its kind's own spread)
 ##   `seconds`    how long it stands (PLUME_SECONDS when not given; at most PLUME_SECONDS_MOST)
 ##   `along`      where on the cue's line it stands, as every part's
+##   `way`        the way its puffs are pushed off (`WAYS`: `back` out behind a cast, a rocket's
+##                back-blast); each its own way out when not given
 ##
 ## A `held` part (boss plan OB15) is a sound that lasts while its moment lasts, the `stream` part's
 ## counterpart: looping from its caster's body as it goes (or where it was played, with none) until
@@ -224,7 +226,7 @@ const STREAM_KEYS: Array[String] = ["part", "kind", "rate", "side", "ahead", "fe
 const LANE_KEYS: Array[String] = ["part", "reach"]
 const HELD_KEYS: Array[String] = ["part", "sound", "seconds", "volume", "with_carrier"]
 const SPIRAL_KEYS: Array[String] = ["part", "reach", "pace"]
-const PLUME_KEYS: Array[String] = ["part", "kind", "reach", "radius", "seconds", "along"]
+const PLUME_KEYS: Array[String] = ["part", "kind", "reach", "radius", "seconds", "along", "way"]
 ## A `plume` part's seconds when not given, and the most it stands.
 const PLUME_SECONDS: float = 1.5
 const PLUME_SECONDS_MOST: float = 8.0

@@ -98,17 +98,23 @@ func test_the_rocket_trails_its_plume_behind_it_and_a_bolt_none() -> void:
 	mgr.set_carrier_card(bolt, BOLT.id)
 	_run(mgr, 30)
 	check_equal(plumes.given, 0, "a bolt raises no plume")
-	var slot: int = mgr.spawn(0, Vector2(100.0, 200.0), Vector2(300.0, 0.0), 5.0, ROCKET.radius)
-	mgr.set_carrier_card(slot, ROCKET.id, body)
-	_run(mgr, 60)
-	check(plumes.given > 20, "a second of a rocket's flight gives off its plume (%d)" % plumes.given)
-	var at: Vector2 = mgr.shot_view.get_position_of(slot)
-	var behind: int = 0
-	for r in plumes.given:
-		var puff: Vector3 = plumes.puff_at(r, plumes.clock())
-		if absf(puff.y - 200.0) < 30.0 and puff.x < at.x:
-			behind += 1
-	check_equal(behind, plumes.given, "every puff is behind the rocket along its way")
+	# Fired right, left, up and down a diagonal: the plume is always behind it.
+	for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2(1.0, 1.0).normalized()]:
+		var start: Vector2 = Vector2(1000.0, 200.0)
+		var before: int = plumes.given
+		var slot: int = mgr.spawn(0, start, way * 150.0, 5.0, ROCKET.radius)
+		mgr.set_carrier_card(slot, ROCKET.id, body)
+		_run(mgr, 40)
+		var at: Vector2 = mgr.shot_view.get_position_of(slot)
+		check(plumes.given - before > 15, "its flight gives off its plume (%d), way %s" % [plumes.given - before, way])
+		var behind: int = 0
+		for r in range(before, plumes.given):
+			var born: Vector2 = plumes.born_at(r)
+			if (born - at).dot(way) < 0.0 and absf((born - start).cross(way)) < 8.0:
+				behind += 1
+		check_equal(behind, plumes.given - before, "every puff is born behind it along its way %s" % way)
+		mgr.end_life(slot)
+		_run(mgr, 2)
 	check(plumes.drawn() > 0, "the ring is drawn")
 
 

@@ -40,6 +40,12 @@ const KIND_COLUMNS: int = 5
 const KIND_CODE: float = 255.0
 ## The longest frame it gives off for (s): a frame after a stall gives off no more.
 const LONGEST_FRAME: float = 0.1
+## The seconds of a tick, and the longest step between two drawings of the shots that still counts
+## as one (past it, a first sight after a gap, one tick's share is given off).
+const ONE_TICK: float = 1.0 / 60.0
+const GAP: float = 4.0 / 60.0
+## No kinds (a lookup's default, made once).
+const EMPTY: PackedInt32Array = []
 ## The most plumes left standing by cues at once (the oldest gives way).
 const STANDING_MOST: int = 32
 
@@ -66,6 +72,8 @@ var _gone_by: float = -INF
 ## The manager's clock of the shots seen last (`see`), and the seconds since the frame before it.
 var _seen_time: float = -1.0
 var _seen_delta: float = 0.0
+## The process frame the manager's clock last stepped in (`see`).
+var _seen_frame: int = -1
 ## The plumes cues left standing: where, how far round, their kind, Feel's clock when they began and
 ## their seconds, their strength.
 var _stand_at: PackedVector2Array = PackedVector2Array()
@@ -148,7 +156,7 @@ func kind_of(k: int) -> PlumeKind:
 
 ## The kinds a body with status `status` gives off (empty for none).
 func kinds_of_status(status: StringName) -> PackedInt32Array:
-	return _by_status.get(status, PackedInt32Array())
+	return _by_status.get(status, EMPTY)
 
 
 ## Watch the body of every carrier card a kind names (`spells` gives its look; `shots` the view of
@@ -175,19 +183,23 @@ func watches(body: int) -> bool:
 
 
 ## A watched body's shots were drawn (`view`; read now, never kept): each trails its kinds, born
-## `behind` its place back along its way.
+## `behind` its place back along its way. Only a frame whose drawing stepped the manager's clock gives
+## off (a frame drawn again with no tick, or a pause, gives off none), and the first after a gap
+## gives off one tick's share, never a burst.
 func see(view: StillShotView) -> void:
-	var kinds: PackedInt32Array = _by_body.get(view.body, PackedInt32Array())
+	var kinds: PackedInt32Array = _by_body.get(view.body, EMPTY)
 	if kinds.is_empty():
 		return
+	var frame: int = Engine.get_process_frames()
 	if view.time != _seen_time:
-		_seen_delta = clampf(view.time - _seen_time, 0.0, LONGEST_FRAME) if _seen_time >= 0.0 else 0.0
+		var since: float = view.time - _seen_time
+		_seen_delta = since if _seen_time >= 0.0 and since > 0.0 and since <= GAP else ONE_TICK
 		_seen_time = view.time
-	if _seen_delta <= 0.0:
+		_seen_frame = frame
+	elif frame != _seen_frame:
 		return
 	for n in view.count:
-		# A flying body's quad runs back along its way (its +x the way its tail goes).
-		var back: Vector2 = view.across(n)
+		var back: Vector2 = -view.way(n)
 		var at: Vector2 = view.at(n)
 		for k in kinds:
 			give_off(k, at + back * _kinds[k].behind, back, _seen_delta)
@@ -195,7 +207,7 @@ func see(view: StillShotView) -> void:
 
 ## A body with status `status` at `at` gives off its kinds for `seconds`.
 func status(status: StringName, at: Vector2, seconds: float) -> void:
-	var kinds: PackedInt32Array = _by_status.get(status, PackedInt32Array())
+	var kinds: PackedInt32Array = _by_status.get(status, EMPTY)
 	for k in kinds:
 		give_off(k, at, Vector2.ZERO, seconds)
 
@@ -297,6 +309,11 @@ func clock() -> float:
 ## How many rows it draws now (0 with nothing alive).
 func drawn() -> int:
 	return multimesh.visible_instance_count
+
+
+## Where puff row `r` was born (tests).
+func born_at(r: int) -> Vector2:
+	return Vector2(_rows[r * STRIDE + 3], _rows[r * STRIDE + 7])
 
 
 ## Where puff row `r` is at Feel's clock `now`, and its size across (z), as the shader works them out

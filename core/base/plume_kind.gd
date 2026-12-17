@@ -83,7 +83,7 @@ func problems() -> PackedStringArray:
 	if colours.is_empty() or colours.size() > COLOURS_MOST:
 		found.append("%s: it has 1 to %d colours, not %d" % [id, COLOURS_MOST, colours.size()])
 	elif colours[colours.size() - 1].a > 0.0:
-		found.append("%s: its last colour's alpha is 0, so a puff thins to nothing (nothing pops)" % id)
+		found.append("%s: its last colour's alpha must be 0, so a puff thins to nothing (nothing pops)" % id)
 	if life.x <= 0.0 or life.x > life.y or life.y > LIFE_MOST:
 		found.append("%s: life goes from the least (x, above 0) to the most (y, at most %s s)" % [id, LIFE_MOST])
 	if size.x <= 0.0 or size.y <= 0.0 or size.x > SIZE_MOST or size.y > SIZE_MOST:

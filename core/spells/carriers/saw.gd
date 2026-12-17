@@ -34,10 +34,15 @@ extends Carrier
 ## Its rows: the discs rolling, which it keeps itself (`bind` makes them), starts (`shoot`), runs
 ## (`step`) and ends (`end_of`, `end_actor`, `switch_off`, `clear`); the looks read them through one
 ## typed view a frame (`read_view`, a `SawView`). Nothing of the projectile manager's shot loop runs
-## it, so its native kernel is untouched.
+## it; its roll runs in C++ when the module is loaded (`ShotKernel.saw_roll`, the owner, 2026-12-17:
+## "Anything that can be moved into native code and yield better performance should do so"), the
+## GDScript here (`_gd_roll_by`) its reference and its fallback, the same to the bit
+## (tests/core/test_native_saw.gd compares them byte for byte).
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_sd_source", &"_sd_struck"]
+## Worked out for a call: the native kernel for the roll, and whether it was checked.
+const DERIVED: Array[StringName] = [&"native", &"_kernel", &"_kernel_checked"]
 
 ## Disc rows made at once; more when every one is rolling.
 const ROWS_START: int = 16
@@ -60,6 +65,11 @@ const LOST_TURN: float = PI * 1.1
 ## The ages a disc row holds at first for the bodies it struck (`_sd_ages`); more for every row once
 ## one disc has struck more within HIT_GAP.
 const AGES_START: int = 8
+## What the native roll (`ShotKernel.saw_roll`) answers when the disc is rolled, and when it refuses
+## (nothing written: the GDScript rolls it); else, with homing, what is left of the roll when the disc
+## let go of its wall.
+const ROLL_DONE: float = -1.0
+const ROLL_REFUSED: float = -2.0
 
 ## The discs rolling: ROWS_START rows at first, more when every one is on. Each keeps its spell and
 ## tag, the actor whose card it is, who casts it (`Spells._caster`, and its seq: what its hits are
@@ -95,6 +105,10 @@ var _sd_struck: Array[Array] = []
 var _sd_ages: PackedFloat32Array = PackedFloat32Array()
 var _sd_age_n: PackedInt32Array = PackedInt32Array()
 var _sd_age_room: int = AGES_START
+## Roll the discs in C++ when the module is loaded (off: the GDScript, `_gd_roll_by`; the tests).
+var native: bool = true
+var _kernel: Object = null
+var _kernel_checked: bool = false
 
 
 func id() -> StringName:
@@ -221,15 +235,66 @@ func _home(at: int) -> void:
 		_sd_dir[at] = _sd_at[at].direction_to(goal)
 
 
-## Rolls disc `at` on by `length` pixels (STEP at a time; `_roll`). A roll of more than one step
-## rolling free with no wall, hole or room's edge anywhere within its reach of this whole roll (a
-## square round it a pixel wider, `square_clear`) would find every step's way free: it rolls them
-## straight on, as `_roll` would, with one ask for them all (a fast disc's; one of a single step asks
-## as `_roll` does, no more).
+## Rolls disc `at` on by `length` pixels (STEP at a time; `_roll`): in C++ when the module is loaded
+## (`ShotKernel.saw_roll`, which hands back a disc that let go of its wall with homing: it homes here
+## and rolls the rest there), else `_gd_roll_by`, the reference the kernel mirrors.
 func _roll_by(at: int, length: float) -> void:
 	_sd_grind[at] = 0
 	var left: float = length
-	if _sd_side[at] == 0 and left > STEP and kit.projectiles != null and kit.projectiles.square_clear(_sd_at[at], _sd_spell[at].radius + left + 1.0, true):
+	var whole: bool = true
+	var kernel: Object = _native_kernel()
+	if kernel != null:
+		var radius: float = _sd_spell[at].radius
+		var homes: bool = _sd_spell[at].homing_range > 0.0
+		while true:
+			var rest: float = kernel.call(&"saw_roll", kit.projectiles, self, at, left, whole, homes, radius)
+			if rest == ROLL_DONE:
+				return
+			if rest < 0.0:
+				# Refused, nothing written: the GDScript rolls what is left.
+				break
+			_home(at)
+			left = rest
+			whole = false
+	_gd_roll_by(at, left, whole)
+
+
+## The native kernel for the roll, once it has checked this script's constants and members (null:
+## the GDScript rolls, also when `native` is off, there is no projectile manager or the module has no
+## roll).
+func _native_kernel() -> Object:
+	if not native or kit.projectiles == null:
+		return null
+	var kernel: Object = kit.projectiles.saw_kernel()
+	if kernel == null:
+		return null
+	if not _kernel_checked:
+		_kernel_checked = true
+		var wrong: PackedStringArray = kernel.call(&"saw_check", native_constants(), self, kit.projectiles)
+		if wrong.is_empty():
+			_kernel = kernel
+		else:
+			push_error("Saw: the native ShotKernel does not match this script (%s); running the GDScript" % ", ".join(wrong))
+	return _kernel
+
+
+## The constants the kernel checks its own copies against: this script's, and the few it takes from
+## other scripts.
+static func native_constants() -> Dictionary:
+	var constants: Dictionary = (CarrierSaw as Script).get_script_constant_map().duplicate()
+	constants.merge({"PI": PI, "TAU": TAU, "WALL_CELL": RoomGrid.WALL_CELL})
+	return constants
+
+
+## `_roll_by` in GDScript, from `length` pixels left (`whole`: the roll's start): the reference
+## `ShotKernel.saw_roll` (native/src/saw_roll.cpp) mirrors line by line, and the fallback. A roll of
+## more than one step rolling free with no wall, hole or room's edge anywhere within its reach of this
+## whole roll (a square round it a pixel wider, `square_clear`) would find every step's way free: it
+## rolls them straight on, as `_roll` would, with one ask for them all (a fast disc's; one of a single
+## step asks as `_roll` does, no more).
+func _gd_roll_by(at: int, length: float, whole: bool) -> void:
+	var left: float = length
+	if whole and _sd_side[at] == 0 and left > STEP and kit.projectiles != null and kit.projectiles.square_clear(_sd_at[at], _sd_spell[at].radius + left + 1.0, true):
 		var dir: Vector2 = _sd_dir[at]
 		while left > 0.0:
 			var free_step: float = minf(left, STEP)

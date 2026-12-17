@@ -114,6 +114,15 @@ public:
 	PackedStringArray wisps_check(const Dictionary &constants, Object *wisps, Object *manager) const;
 	// At the module's end, from `free_names` (wisp_moves.cpp's names).
 	static void free_wisp_names();
+	// A Saw disc's roll (saw_roll.cpp, `CarrierSaw._gd_roll_by`): disc `at` of `saw` rolls `length`
+	// pixels round `radius` on the manager's room grid (`whole`: the roll's start, which may roll free
+	// at once); -1 when it is rolled, -2 refused (nothing written: GDScript rolls it), or, with `homes`,
+	// what is left of the roll when it let go of its wall (GDScript homes it and hands the rest back,
+	// not `whole`). And the check of the carrier's constants and members and the room grid's.
+	double saw_roll(Object *manager, Object *saw, int64_t at, double length, bool whole, bool homes, double radius);
+	PackedStringArray saw_check(const Dictionary &constants, Object *saw, Object *manager) const;
+	// At the module's end, from `free_names` (saw_roll.cpp's names).
+	static void free_saw_names();
 	// `ProjectileTargets._refresh_targets`' pass from target `from` on (targets_refresh.cpp): each
 	// target's team, centre and chain and the grid's heads written in place, the world's and the
 	// over-wall rows written from `counts` (room made by the caller) and their counts left there; the

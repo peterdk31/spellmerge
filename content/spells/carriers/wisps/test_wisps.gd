@@ -232,3 +232,41 @@ func test_pierce_lets_a_wisp_sting_more_than_one() -> void:
 	var card: CarrierCard = _card()
 	check(lost > card.base_damage * float(card.shots) + 0.01, "with pierce the cloud stings more than once a wisp (%s)" % lost)
 	world.free_all()
+
+
+## Its look draws every wisp in one batch (the owner, 2026-12-17: a sky of them was thousands of
+## draws a frame): a row for each wisp seen, and a wisp's trail laid from where it was drawn last
+## frame, found by its row.
+func test_its_look_is_one_batch_a_row_a_wisp_seen() -> void:
+	var made: Array = _world([&"wisps"], [Vector2(80.0, 0.0)])
+	var world: World = made[0]
+	var looks: WispLooksScript = own(WispLooksScript.new()) as WispLooksScript
+	var view := WispView.new()
+	var rows_right: Array[bool] = [true]
+	var most: Array[int] = [0]
+	var ramp_asks: Array[int] = [0]
+	var ramp_of: Callable = func(_caster: int) -> int:
+		ramp_asks[0] += 1
+		return 0
+	for step in 60:
+		world._later(step, func() -> void:
+			_wisps(world).read_view(view)
+			var asked: int = ramp_asks[0]
+			looks.step(view, ramp_of, null)
+			var seen: int = 0
+			for r in view.wisps:
+				if WispLooksScript.strength(view, r) > 0.0:
+					# Its row: a square round where it is, its colour and light, its swell.
+					var i: int = seen * WispLooksScript.STRIDE
+					var light: float = WispLooksScript.strength(view, r) * WispLooksScript.flicker(view, r)
+					if looks._rows[i] != WispLooksScript.QUAD or looks._rows[i + 3] != view.at[r].x or looks._rows[i + 7] != view.at[r].y or not is_equal_approx(looks._rows[i + 11], clampf(light, 0.0, 1.0)) or looks._rows[i + 12] != view.fade[r]:
+						rows_right[0] = false
+					seen += 1
+			if looks.multimesh.visible_instance_count != seen or (view.wisps > 0 and ramp_asks[0] - asked != 1):
+				rows_right[0] = false
+			most[0] = maxi(most[0], seen))
+	world.run(1.0, 1.0)
+	check(most[0] >= _card().shots, "every wisp of a cloud drawn (%d)" % most[0])
+	check(rows_right[0], "a row a wisp seen, round where it is in its light, and its caster's ramp asked once a frame")
+	check(looks.multimesh.custom_aabb == WispLooksScript.BatchesScript.WORLD, "its batch is made by Batches.multimesh()")
+	world.free_all()

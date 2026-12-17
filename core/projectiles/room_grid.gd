@@ -135,7 +135,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_awake", &"places_laid", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_window", &"_inside", &"_taken", &"_relay_kernel"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_awake", &"places_laid", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_window", &"_inside", &"_taken", &"_relay_kernel", &"_rim"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -250,6 +250,10 @@ const LAID_HOLES: int = 4
 ## machine's choice, never a result's. The GDScript is the reference it mirrors to the bit
 ## (tests/core/test_native_relay.gd).
 static var _relay_kernel: Object = _native_relay()
+## The eight ways round a circle `circle_blocked` looks along (`DMath.from_angle` of each eighth of a
+## turn), worked out once (when the script loads, so no thread meets it half made): a wisp swarm asks
+## it hundreds of times a step.
+static var _rim: PackedVector2Array = _rim_points()
 
 ## Whether the layers' writers run in the native module's kernel.
 static func native_relay_on() -> bool:
@@ -1344,10 +1348,32 @@ func circle_blocked(center: Vector2, radius: float, holes: bool = false, void_wa
 	var ground: PackedByteArray = _walk_cells if with_holes else _ground_cells
 	# A Void Step wearer stands on the void and over holes (`walk_mask`): only what else is in a cell blocks it.
 	var walls: int = 255 & ~ROOM_CELL if void_walk else 255
+	# At once when the square round the circle is in the bounds and no cell it touches blocks: each of
+	# the nine points lies in that square (a wisp swarm asks it hundreds of times a step).
+	if radius >= 0.0:
+		var low: Vector2 = center - Vector2(radius, radius)
+		var high: Vector2 = center + Vector2(radius, radius)
+		if _bounds.has_point(low) and _bounds.has_point(high):
+			if not _has_walls and _footprints_laid == 0 and not with_holes:
+				return false
+			var x0: int = maxi(floori((low.x - _bounds.position.x) / WALL_CELL), 0)
+			var y0: int = maxi(floori((low.y - _bounds.position.y) / WALL_CELL), 0)
+			var x1: int = mini(floori((high.x - _bounds.position.x) / WALL_CELL), _wall_w - 1)
+			var y1: int = mini(floori((high.y - _bounds.position.y) / WALL_CELL), _wall_h - 1)
+			var clear: bool = true
+			for cy in range(y0, y1 + 1):
+				for cx in range(x0, x1 + 1):
+					if (_wall_cells[cy * _wall_w + cx] & walls) != 0 or ground[cy * _wall_w + cx] != 0:
+						clear = false
+						break
+				if not clear:
+					break
+			if clear:
+				return false
 	for n in 9:
 		var point: Vector2 = center
 		if n > 0:
-			point += DMath.from_angle(float(n - 1) * TAU / 8.0) * radius
+			point += _rim[n - 1] * radius
 		if not _bounds.has_point(point):
 			return true
 		if not _has_walls and _footprints_laid == 0 and not with_holes:
@@ -1357,6 +1383,15 @@ func circle_blocked(center: Vector2, radius: float, holes: bool = false, void_wa
 		if cx >= 0 and cx < _wall_w and cy >= 0 and cy < _wall_h and ((_wall_cells[cy * _wall_w + cx] & walls) != 0 or ground[cy * _wall_w + cx] != 0):
 			return true
 	return false
+
+
+## The eight ways round a circle (`_rim`).
+static func _rim_points() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(8)
+	for n in 8:
+		out[n] = DMath.from_angle(float(n) * TAU / 8.0)
+	return out
 
 
 ## The nearest place to `point` where a circle of `radius` stands on the ground (hub rework HR-H2):

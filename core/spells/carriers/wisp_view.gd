@@ -13,8 +13,10 @@ const VIEW_ONLY: bool = true
 var wisps: int = 0
 ## Each wisp's id (the same while it lasts, never a later wisp's), where it is and its velocity, its
 ## age (seconds: it fades in), how far it has faded out once spent (0 while live, 1 gone), its caster
-## (its ramp), its spell's tag (its cards' motes), look bits, core colour and size.
+## (its ramp), its spell's tag (its cards' motes), look bits, core colour and size; and its row of
+## the carrier (the same while it lasts: a look keeps what it drew of it there).
 var id: PackedInt64Array = PackedInt64Array()
+var row: PackedInt32Array = PackedInt32Array()
 var at: PackedVector2Array = PackedVector2Array()
 var vel: PackedVector2Array = PackedVector2Array()
 var age: PackedFloat32Array = PackedFloat32Array()
@@ -32,6 +34,7 @@ func hold(wanted: int) -> void:
 		return
 	var room: int = maxi(wanted, at.size() * 2)
 	id.resize(room)
+	row.resize(room)
 	at.resize(room)
 	vel.resize(room)
 	age.resize(room)

@@ -49,6 +49,10 @@ var _glow: float = 0.0
 ## One talon's outline, reused each draw (2 * SEGMENTS + 1 points).
 var _shape: PackedVector2Array = PackedVector2Array()
 var _ring: PackedVector2Array = PackedVector2Array()
+## One triangle of a fill, its colour, and no UVs (reused each draw).
+var _tri: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _tri_colour: PackedColorArray = PackedColorArray([Color.WHITE])
+var _no_uvs: PackedVector2Array = PackedVector2Array()
 
 
 func _init() -> void:
@@ -138,8 +142,23 @@ func _draw() -> void:
 			draw_line(_shape[0].lerp(_shape[2 * SEGMENTS], 0.5), (point * 2.0).round() * 0.5, BONE_DARK, wide)
 			continue
 		draw_polyline(_ring, Palette.OUTLINE, wide)
-		draw_colored_polygon(_shape, BONE if n == MIDDLE else BONE_DARK)
+		_fill(BONE if n == MIDDLE else BONE_DARK)
 		draw_line(_shape[SEGMENTS - 1], (point * 2.0).round() * 0.5, hot, wide)
+
+
+## Fills the talon in `_shape` with `colour`, a pair of triangles a segment (side to side, root to
+## point), never as one polygon: snapped to the art's pixels a small or curled talon's outline may
+## touch itself, which a polygon cannot be triangulated from.
+func _fill(colour: Color) -> void:
+	_tri_colour[0] = colour
+	var last: int = 2 * SEGMENTS
+	for i in SEGMENTS:
+		_tri[0] = _shape[i]
+		_tri[1] = _shape[i + 1]
+		_tri[2] = _shape[last - i]
+		draw_primitive(_tri, _tri_colour, _no_uvs)
+		_tri[0] = _shape[last - i - 1]
+		draw_primitive(_tri, _tri_colour, _no_uvs)
 
 
 ## The drawn point that strikes from the grip, for the drawn tip `tip` (from the grip, as stretched)

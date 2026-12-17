@@ -337,8 +337,8 @@ func add_stand_ins(view: StandInView) -> void:
 		else:
 			var rank: int = Carrier.echo_rank(poses, at, _sl_caster[at], _sl_on, _sl_born, _sl_tag, _sl_actor, _sl_age, _sl_dir)
 			if rank >= 0:
-				# Its staff's hammer, echoed for the others of its cast, on its own impact.
-				Carrier.add_echo(view, poses, spell, _sl_actor[at], _sl_born[at], rank, _sl_dir[at], _sl_dir[at], side, hand, impact - hand)
+				# A hammer, echoed for each other of a cast its staff plays one of, on its own impact.
+				Carrier.add_echo(view, poses, spell, _sl_actor[at], _sl_born[at], rank, _sl_age[at], _sl_wind[at], _sl_life[at], _sl_dir[at], _sl_dir[at], side, hand, impact - hand)
 
 
 ## Live slams over every caster, and whether row `at` is one, for tests.

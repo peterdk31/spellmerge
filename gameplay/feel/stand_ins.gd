@@ -19,7 +19,7 @@ extends Node2D
 ##
 ## An echo (`StandInView.echo`: a strike its cards made beside the one a staff plays, a Triple's
 ## others; the owner, 2026-12-17, "Draw each extra weapon") takes a stand-in too, drawn as a ghost
-## of the staff: its own art and colours with no hat (`DecoyLook.as_echo`), placed the same way,
+## of the staff in its strike's own carrier's form (`StandInView.form`): its own art and colours with no hat (`DecoyLook.as_echo`), placed the same way,
 ## ECHO_ALPHA see-through, coming and going by a fade rather than falling apart, so it reads as
 ## "extra copies" of the weapon and never as a second wizard.
 ##
@@ -36,7 +36,7 @@ const COME_SECONDS: float = 0.1
 const GO_SECONDS: float = 0.2
 ## How much brighter than a decoy's its glow is at its animation's full glow.
 const POSE_GLOW: float = 1.0
-## How opaque an echo is once it has come (its staff's form with it).
+## How opaque an echo is once it has come (its form with it).
 const ECHO_ALPHA: float = 0.55
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).

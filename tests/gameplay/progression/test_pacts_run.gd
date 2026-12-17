@@ -1,8 +1,10 @@
 extends "res://tests/support/suite.gd"
-## Pacts in play (meta progression MP13, docs/milestones/meta-progression.md, "Pacts"): in the hub any
-## seat buys a pact or turns one on at the pact stone (the one place command), the pacts on told to the
-## view (`pacts_changed`); two seats toggling one pact in a tick leave it as it was (seat order, the last
-## change wins); the hub's wizards stand as they are; the run from the circle takes the pacts on with the
+## Pacts in play (meta progression MP13 and MP13b, docs/milestones/meta-progression.md, "Pacts"): in
+## the hub any seat buys a pact (on at once) or turns one on or off at the pact stone (the one place
+## command), the pacts on told to the view (`pacts_changed`); two seats toggling one pact in a tick leave
+## it as it was (seat order, the last change wins); the hub's wizards stand as the run will start them, a
+## pact turned on or off changing them at once, a seat joining later too; a landing with pacts on (the
+## save's) tells them and stands its wizards with them; the run from the circle takes the pacts on with the
 ## hub's meta (stepping in is consent): its `Sim.meta` has them, its ruling stacks their effects (the
 ## depth scaling, the coins, the dust shares added) and its wizards stand with three quarters of their
 ## most health under Brittle Staff.
@@ -116,13 +118,13 @@ func test_pacts_chosen_at_the_stone_go_into_the_run_from_the_circle() -> void:
 	_act(0, &"thin_veil")
 	_tick()
 	check_equal([done.back(), _hub_meta().runedust, _hub_meta().rank_of(&"thin_veil")], [[0, ""], 15, 1], "Thin Veil bought for 25")
-	check_equal(told.size(), 1, "bought is not on: no line yet")
-	_act(0, &"thin_veil")
+	check_equal(told.back(), [&"thin_veil"], "bought is on (MP13b): told")
 	_act(1, &"brittle_staff")
 	_tick()
-	check_equal(told.back(), [&"brittle_staff", &"thin_veil"], "both on, told once for the tick")
-	var wizard := flow.get_wizard(0) as Actor
-	check(is_equal_approx(wizard.health.max_health, base_health), "the hub's wizards stand as they are")
+	check_equal(told.back(), [&"brittle_staff", &"thin_veil"], "both on")
+	for seat in 2:
+		var wizard := flow.get_wizard(seat) as Actor
+		check(is_equal_approx(wizard.health.max_health, base_health * 0.75), "seat %d's hub wizard stands as the run will start it (× 0.75) at once" % seat)
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started from the circle")
 	var sim: Sim = tick.sim
@@ -152,13 +154,45 @@ func test_two_seats_toggling_one_pact_in_a_tick_leave_it_as_it_was() -> void:
 	check_equal(done.back(), [0, "Not enough Runedust"], "a pact for sale is not toggled before it is bought")
 
 
+func test_a_pact_turned_off_in_the_hub_gives_its_wizards_back_their_health() -> void:
+	_land(_meta(0))
+	_act(0, &"brittle_staff")
+	_tick()
+	var wizard := flow.get_wizard(0) as Actor
+	check(is_equal_approx(wizard.health.max_health, base_health * 0.75), "on: × 0.75")
+	_act(0, &"brittle_staff")
+	_tick()
+	check(is_equal_approx(wizard.health.max_health, base_health), "off: whole again")
+	_act(0, &"brittle_staff")
+	_tick()
+	input.add_virtual_device(1)
+	await commands_applied()
+	_tick(2)
+	var late := flow.get_wizard(1) as Actor
+	check(late != null and is_equal_approx(late.health.max_health, base_health * 0.75), "a seat joining after stands as the others (× 0.75)")
+
+
+func test_a_landing_has_the_pacts_on_it_had_and_shows_them() -> void:
+	var meta: RunMeta = _meta(40)
+	meta.add(RunMeta.PACTS_ON, &"brittle_staff")
+	meta.add(RunMeta.PACTS_ON, &"lean_purse")
+	_land(meta)
+	check_equal(told, [[&"brittle_staff", &"lean_purse"]], "the landing tells the pacts on, for the circle's line")
+	var wizard := flow.get_wizard(0) as Actor
+	check(is_equal_approx(wizard.health.max_health, base_health * 0.75), "the hub's wizard stands with Brittle Staff on")
+	_run_from_stone()
+	check_equal(tick.sim.meta.ids(RunMeta.PACTS_ON), [&"brittle_staff", &"lean_purse"] as Array[StringName], "the run takes them")
+	check(is_equal_approx((flow.get_wizard(0) as Actor).health.max_health, base_health * 0.75), "the run's wizard × 0.75, once")
+
+
 func test_a_run_with_no_pact_on_is_ruled_by_none() -> void:
 	_land(_meta(40))
+	_act(0, &"thin_veil")
 	_act(0, &"thin_veil")
 	_tick()
 	_run_from_stone()
 	check_equal(flow.mode, FlowScript.MODE_RUN, "the run started")
-	check(tick.sim.meta.ids(RunMeta.PACTS_ON).is_empty(), "bought, never turned on: none")
+	check(tick.sim.meta.ids(RunMeta.PACTS_ON).is_empty(), "bought, then turned off: none")
 	check_equal(DustSection.shares_of(tick.sim.meta_ruling), 0, "no dust bonus")
 	var wizard := flow.get_wizard(0) as Actor
 	check(is_equal_approx(wizard.health.max_health, base_health), "the wizard as it is")

@@ -81,6 +81,13 @@ var _on: PackedByteArray = PackedByteArray()
 var _place: PackedVector2Array = PackedVector2Array()
 var _velocity: PackedVector2Array = PackedVector2Array()
 var _born: PackedFloat32Array = PackedFloat32Array()
+## Each mote's twinkle seed (`_hash` of its ring place and its track's turn), made as it is thrown.
+var _twinkle: PackedFloat32Array = PackedFloat32Array()
+## Each track's motes alive, and the ring places thrown into since it opened (its first `_high`: none
+## past them is alive), so a step and a draw walk only those (many holes, each opened with its warm-up,
+## are many motes a frame).
+var _alive: PackedInt32Array = PackedInt32Array()
+var _high: PackedInt32Array = PackedInt32Array()
 ## Motes alive now, of every track.
 var alive: int = 0
 
@@ -104,10 +111,13 @@ func _init(count: int) -> void:
 	_thrown.resize(count)
 	_since.resize(count)
 	_ring.resize(count)
+	_alive.resize(count)
+	_high.resize(count)
 	_on.resize(count * MOTES)
 	_place.resize(count * MOTES)
 	_velocity.resize(count * MOTES)
 	_born.resize(count * MOTES)
+	_twinkle.resize(count * MOTES)
 
 
 ## A new track for a hole first seen at Feel's clock `now` (its spots' turn starting by `key`), or -1
@@ -127,6 +137,8 @@ func open(now: float, key: float) -> int:
 			_phase[t] = _hash(now + float(t), key, 4.0) * TAU
 			for m in MOTES:
 				_on[t * MOTES + m] = 0
+			_alive[t] = 0
+			_high[t] = 0
 			return t
 	return -1
 
@@ -194,15 +206,14 @@ func step(now: float, delta: float, many: int) -> void:
 ## Every mote gone (particles off): the tracks stay, their rings empty.
 func clear_motes() -> void:
 	_on.fill(0)
+	_alive.fill(0)
+	_high.fill(0)
 	alive = 0
 
 
 ## Track `track`'s motes alive.
 func alive_of(track: int) -> int:
-	var count: int = 0
-	for m in MOTES:
-		count += _on[track * MOTES + m]
-	return count
+	return _alive[track]
 
 
 ## Every mote alive drawn into `placed` (begun this frame) as kind `kind`, its shade by how near its
@@ -210,16 +221,21 @@ func alive_of(track: int) -> int:
 func draw(placed: PlacedMotesScript, kind: int) -> void:
 	placed.hold(alive)
 	for t in tracks:
-		if _used[t] == 0:
+		if _used[t] == 0 or _alive[t] == 0:
 			continue
 		var inner: float = _inner[t]
 		var span: float = maxf(_emit[t] - inner, 1.0)
-		for m in MOTES:
-			var i: int = t * MOTES + m
+		var at: Vector2 = _at[t]
+		var source: int = _source[t]
+		var core: Color = _core[t]
+		var first: int = t * MOTES
+		for m in _high[t]:
+			var i: int = first + m
 			if _on[i] == 0:
 				continue
-			var out: float = clampf((_place[i].distance_to(_at[t]) - inner) / span, 0.0, 1.0)
-			placed.put(_place[i], kind, _source[t], _core[t], FAR_AGE * out, _hash(float(m), _phase[t], 3.0), LIFE, true)
+			var place: Vector2 = _place[i]
+			var out: float = clampf((place.distance_to(at) - inner) / span, 0.0, 1.0)
+			placed.put(place, kind, source, core, FAR_AGE * out, _twinkle[i], LIFE, true)
 
 
 ## Mote `m` of track `track`: whether alive, where and its speed (for tests).
@@ -249,20 +265,36 @@ func _step_track(t: int, now: float, delta: float, many: int) -> void:
 			_throw(t, i, now)
 	else:
 		_owed[t] = 0.0
+	if _alive[t] == 0:
+		return
 	var steer: float = 1.0 - exp(-STEER * delta * (TIGHT if _tight[t] == 1 else 1.0))
 	var tight: bool = _tight[t] == 1
-	for m in MOTES:
-		var i: int = t * MOTES + m
+	var at: Vector2 = _at[t]
+	var speed: Vector2 = _speed[t]
+	var inner: float = _inner[t]
+	var emit: float = _emit[t]
+	var first: int = t * MOTES
+	var reach: float = maxf(emit - inner, 1.0)
+	for m in _high[t]:
+		var i: int = first + m
 		if _on[i] == 0:
 			continue
-		var offset: Vector2 = _place[i] - _at[t]
-		_velocity[i] = fall(offset, _velocity[i], _speed[t], _inner[t], _emit[t], steer, tight)
-		var next: Vector2 = offset + _velocity[i] * delta
+		var offset: Vector2 = _place[i] - at
+		# `fall`, written out here: a call a mote a frame was much of a hole's cost (the owner's
+		# 2026-12-16 storm of holes); tests/gameplay/feel/test_hole_looks.gd holds the two together.
+		var distance: float = maxf(offset.length(), 0.001)
+		var falling: float = lerpf(FALL_NEAR, FALL_FAR, clampf((distance - inner) / reach, 0.0, 1.0))
+		var inward: Vector2 = -offset / distance
+		var wanted: Vector2 = inward * falling * TIGHT if tight else (inward + Vector2(offset.y, -offset.x) / distance * SWIRL) * falling
+		var velocity: Vector2 = _velocity[i].lerp(wanted + speed, steer)
+		_velocity[i] = velocity
+		var next: Vector2 = offset + velocity * delta
 		# In at its core, through its middle in one step, or too old: gone.
-		if next.length() <= _inner[t] or next.dot(offset) <= 0.0 or now - _born[i] > MOTE_LIFE:
+		if next.length() <= inner or next.dot(offset) <= 0.0 or now - _born[i] > MOTE_LIFE:
 			_on[i] = 0
+			_alive[t] -= 1
 			continue
-		_place[i] += _velocity[i] * delta
+		_place[i] += velocity * delta
 
 
 ## A mote thrown into ring place `i` of track `t` at `now`: at the next spot in turn, jittered.
@@ -273,6 +305,9 @@ func _throw(t: int, i: int, now: float) -> void:
 	var jitter := Vector2(_hash(float(n), _phase[t], 5.0) - 0.5, _hash(float(n), _phase[t], 6.0) - 0.5) * 2.0 * JITTER
 	var offset: Vector2 = Vector2(cos(angle), sin(angle)) * _emit[t] + jitter
 	_on[i] = 1
+	_alive[t] += 1
+	_high[t] = maxi(_high[t], i - t * MOTES + 1)
+	_twinkle[i] = _hash(float(i - t * MOTES), _phase[t], 3.0)
 	_place[i] = _at[t] + offset
 	_velocity[i] = birth_velocity(offset, _emit[t])
 	_born[i] = now

@@ -926,6 +926,7 @@ func test_every_pair_pulls_by_the_one_gravity() -> void:
 	var holes: CarrierBlackHole = _holes()
 	var count: int = holes.hole_count()
 	var before: PackedVector2Array = holes._bh_pull.duplicate()
+	holes._read_rows()
 	holes._attract(STEP)
 	for i in count:
 		var want: Vector2 = before[i]

@@ -96,6 +96,9 @@ const MOST_LIFE: float = 4.0
 @export var stand: bool = false
 ## A standing mote's round, white-hot to its last shade, in seconds.
 @export_range(0.1, 4.0, 0.05) var life: float = 1.2
+## A smoke plume (`PlumeKind`'s id, content/plumes/) raised from where its motes leave while it gives
+## off (`gameplay/feel/plumes.gd`, at its kind's own rate); empty for none.
+@export var plume: StringName = &""
 
 
 ## Make `node` give off `source` (in the group, as its META), its art (a mask's; else its colours

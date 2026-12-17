@@ -39,6 +39,7 @@ from = 2
 at = Vector2(0.5, -17)
 size = Vector2(4, 5)
 colours = Array[StringName]([&"fire", &"spark"])
+plume = &"fire_pit_smoke"
 
 [sub_resource type="Resource" id="lit_layer_0"]
 script = ExtResource("5")

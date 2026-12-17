@@ -13,6 +13,7 @@ const FeelScript := preload("res://gameplay/feel/feel.gd")
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## A drawn frame short enough that nothing shown in it ends.
 const FRAME: float = 0.001
@@ -343,3 +344,22 @@ func test_a_moment_reads_its_shot_s_tag_before_its_slot_is_another_s() -> void:
 	check_equal(ended[3], 7, "a shot's end: its tag then")
 	check_equal([died[3], died[5]], [3, 7], "a death: its killing shot's look and tag then")
 	check_equal(reacted, [7, 3], "a reaction: its shot's tag and look then")
+
+
+func test_a_shot_whose_card_names_an_expire_cue_goes_off_with_it() -> void:
+	# A wall's life running out crumbles it into pale dust (`CarrierCard.expire_cue`, `wall_crumble`;
+	# the owner, 2026-12-17); a bolt with none goes off as `expire`, a rune with none shows nothing.
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	feel.registry = registry
+	var slot: int = mgr.spawn(0, Vector2(90.0, 50.0), Vector2.ZERO, 5.0, 4.0, ManagerScript.LAYER_ENEMY, 0, 7)
+	var moments: Array = []
+	for told: Array in [[&"wall", ManagerScript.KIND_RUNE], [&"bolt", ManagerScript.KIND_BOLT], [&"rune", ManagerScript.KIND_RUNE]]:
+		mgr.impact_carrier_card = told[0] as StringName
+		mgr.impact_body = told[1] as int
+		moments.append(feel._job_hits._expired_moment([0, Vector2.ZERO, 0, slot]))
+	mgr.impact_carrier_card = &""
+	mgr.impact_body = 0
+	check_equal((moments[0] as Array)[4], &"wall_crumble", "a wall crumbles")
+	check_equal((moments[1] as Array)[4], &"expire", "a bolt goes off as ever")
+	check(moments[2] == null, "a rune with none shows nothing of it")

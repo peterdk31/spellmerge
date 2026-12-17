@@ -9,7 +9,8 @@ extends Node2D
 ##   a leap's arc: a longer throw rises higher), drawn above the bodies and the walls it flies over
 ##   (`_balls`, at the shots' draw order): an outline, its core colour and a white-hot middle, crisp,
 ##   at whole art pixels, and a trail of its cards' tail motes behind it (`births`), laid by distance
-##   as a shot lays its tail;
+##   as a shot lays its tail, and its fuse's thin smoke (the smoke plumes naming the `lob` carrier,
+##   `PlumeKind.carriers`, `content/plumes/lob_fuse.tres`; `plumes`);
 ## - **its shadow** on the floor under it, smaller and fainter the higher it is (`AirRules.shadow_share`);
 ## - **its landing**, a ring on the floor as wide as it bursts, in its core colour, that fades in as
 ##   it is thrown and closes in on the spot as it comes down, so a foe (and its caster) sees where it
@@ -21,6 +22,7 @@ extends Node2D
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
+const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 
 const VIEW_ONLY: bool = true
 
@@ -42,6 +44,11 @@ const MARK_FROM: float = 1.35
 ## Pixels of flight for each tail mote of its trail.
 const TRAIL_STEP: float = 3.0
 
+## The carrier its balls are, to the smoke plumes (`PlumeKind.carriers`).
+const CARRIER: StringName = &"lob"
+
+## The smoke plumes its balls trail (Feel's spectacle's; null: none).
+var plumes: PlumesScript = null
 ## The lobs drawn this frame (the view read in `step`; the empty one for none).
 var _none: LobView = LobView.new()
 var _view: LobView = _none
@@ -69,8 +76,8 @@ func _init() -> void:
 
 
 ## Draws the lobs of `view` this frame, their trails into `births` (null: none), in the ramp
-## `ramp_of` gives a lob's caster.
-func step(view: LobView, ramp_of: Callable, births: BirthsScript) -> void:
+## `ramp_of` gives a lob's caster; each ball that moved trails its smoke (`plumes`) for `seconds`.
+func step(view: LobView, ramp_of: Callable, births: BirthsScript, seconds: float = 0.0) -> void:
 	_view = view if view != null else _none
 	if _next_id.size() < _view.lobs:
 		_next_id.resize(_view.lobs)
@@ -86,6 +93,8 @@ func step(view: LobView, ramp_of: Callable, births: BirthsScript) -> void:
 		_next_at[r] = at
 		if births != null:
 			_trail(r, was, at, ramp, births)
+		if plumes != null and was != at:
+			plumes.trail(CARRIER, at, (was - at).normalized(), seconds)
 	var ids: PackedInt64Array = _last_id
 	var ats: PackedVector2Array = _last_at
 	_last_id = _next_id

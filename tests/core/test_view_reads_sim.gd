@@ -142,7 +142,7 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			"res://gameplay/feel/feel_cues.gd": {"anchor_of": 1},
 			# Each read as its event is sent: the tick's hit table's `told` (the moments' helper
 			# `_told`), the `impact_*` of the hit being told, and the shot's own numbers.
-			"res://gameplay/feel/feel_hits.gd": {"_told": 1, "_impact_moment": 4, "_expired_moment": 6, "_deflected_moment": 1, "_blocked_moment": 4, "_death_moment": 6},
+			"res://gameplay/feel/feel_hits.gd": {"_told": 1, "_impact_moment": 4, "_expired_moment": 7, "_deflected_moment": 1, "_blocked_moment": 4, "_death_moment": 6},
 			# The shot's tag and look.
 			"res://gameplay/feel/feel_statuses.gd": {"_reaction_moment": 2},
 			# `sim_time`.

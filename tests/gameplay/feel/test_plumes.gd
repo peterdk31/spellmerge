@@ -4,6 +4,9 @@ extends "res://tests/support/suite.gd"
 ## of its card body's drawn shots), a status (a burning body), a cue's `plume` part (a burst's
 ## smoke, standing and thinning) and a `MoteSource` naming one (a lit fire pit). Drawing only: it
 ## thins with the "Effects" row and stops with particles off, and every puff is a row of one ring.
+## Its uses (the owner, 2026-12-17): a Lob's fuse and burst, the Rocket's back-blast, an exploding
+## barrel's wreck, a Slam's crater, a portal closing and a wall crumbling in pale dust, and burning
+## ground (its per-room cap: tests/gameplay/feel/test_cover_motes.gd).
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
@@ -15,9 +18,13 @@ const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const CueContextScript := preload("res://gameplay/feel/cue_context.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const ROCKET := preload("res://content/spells/carriers/rocket/rocket.tres")
 const BOLT := preload("res://content/spells/carriers/bolt/bolt.tres")
 const FIRE_PIT := preload("res://content/props/fire_pit/fire_pit.tres")
+const BARREL := preload("res://content/props/exploding_barrel/exploding_barrel.tres")
+const FLOOR := preload("res://content/cover/floor/floor.tres")
+const WALL := preload("res://content/spells/carriers/wall/wall.tres")
 
 var registry: RegistryScript
 var plumes: PlumesScript
@@ -55,7 +62,8 @@ func test_every_kind_is_sound_and_raised_by_something_real() -> void:
 		check(plumes.kind_index(kind.id) >= 0, "%s is in the table" % kind.id)
 		for carrier: StringName in kind.carriers:
 			var card := registry.get_resource(&"spells", carrier) as CarrierCard
-			check(card != null and card.look_shader != null, "%s's carrier %s draws with its own shader" % [kind.id, carrier])
+			# Its shots found by their own shader, or a ball Feel draws and trails itself (a Lob's).
+			check(card != null and (card.look_shader != null or carrier == LobLooksScript.CARRIER), "%s's carrier %s draws with its own shader, or Feel trails it" % [kind.id, carrier])
 	for named: StringName in cues:
 		check(plumes.kind_index(named) >= 0, "a cue's plume part names the kind %s" % named)
 	check(cues.has(&"burst_smoke"), "the bursts' cues raise burst smoke")
@@ -298,3 +306,124 @@ func test_a_long_burn_allocates_nothing_and_stays_in_its_ring() -> void:
 	check(OS.get_static_memory_usage() - memory < 64 * 1024, "nor does its memory grow (%d bytes)" % (OS.get_static_memory_usage() - memory))
 	check_equal(plumes.multimesh.instance_count, rows, "the ring's rows never change")
 	check(plumes.drawn() <= PlumesScript.CAP, "and at most CAP are drawn")
+
+
+## The plume kinds the cue `id`'s plume parts name, in order.
+func _cue_plumes(id: StringName) -> Array[StringName]:
+	var named: Array[StringName] = []
+	var cue := registry.get_resource(&"cues", id) as CueBase
+	if cue == null:
+		return named
+	for part: Dictionary in cue.parts:
+		if StringName(part.get("part", "")) == &"plume":
+			named.append(StringName(part.get("kind", "")))
+	return named
+
+
+func test_each_use_names_its_plume() -> void:
+	check_equal(_cue_plumes(&"lob_burst"), [&"burst_smoke"] as Array[StringName], "a lob's burst smokes")
+	check_equal(_cue_plumes(&"cast_rocket"), [&"back_blast"] as Array[StringName], "a rocket's cast blasts out the back")
+	check_equal(_cue_plumes(&"slam"), [&"pale_dust"] as Array[StringName], "a slam's crater raises pale dust")
+	check_equal(_cue_plumes(&"portal_close"), [&"pale_dust"] as Array[StringName], "a portal closing crumbles to pale dust")
+	check_equal(_cue_plumes(&"wall_crumble"), [&"pale_dust"] as Array[StringName], "a wall crumbling raises pale dust")
+	check_equal(WALL.expire_cue, &"wall_crumble", "a wall's life running out plays its crumble")
+	check(plumes.kind_of(plumes.kind_index(&"lob_fuse")).carriers.has(&"lob"), "a lob trails its fuse")
+	check_equal(plumes.kinds_of_carrier(&"lob").size(), 1, "and only its fuse")
+	var wreck: Array[StringName] = []
+	for look: PropStateLook in BARREL.looks:
+		for layer: PropLayer in look.layers:
+			for source: MoteSource in layer.motes:
+				if source.plume != &"":
+					wreck.append(look.state_id)
+					check_equal(source.plume, &"wreck_smoke", "a burst barrel's wreck smokes")
+	check_equal(wreck, [&"broken"] as Array[StringName], "only the burst barrel smokes")
+	var burning: Array[StringName] = []
+	for state: CoverState in FLOOR.states:
+		for source: MoteSource in state.motes:
+			if source.plume != &"":
+				burning.append(state.state_id)
+				check_equal(source.plume, &"ground_smoke", "burning floor smokes")
+	check_equal(burning, [&"burning"] as Array[StringName], "only burning floor smokes")
+
+
+func test_each_new_use_s_cue_raises_its_plume() -> void:
+	var spectacle := SpectacleScript.new()
+	spectacle.plumes = plumes
+	var cue := CueContextScript.new()
+	cue.at = Vector2(200.0, 200.0)
+	cue.aim = Vector2.RIGHT
+	cue.size = 30.0
+	for id: StringName in [&"lob_burst", &"cast_rocket", &"slam", &"portal_close", &"wall_crumble"]:
+		var before: int = plumes.standing()
+		for part: Dictionary in (registry.get_resource(&"cues", id) as CueBase).parts:
+			if StringName(part.get("part", "")) == &"plume":
+				spectacle.play_plume_part(part, cue)
+		check_equal(plumes.standing(), before + 1, "%s leaves its plume standing" % id)
+	var given: int = plumes.given
+	_steps(func() -> void: pass, 10)
+	check(plumes.given - given > 20, "and they give off (%d)" % (plumes.given - given))
+	spectacle.plumes = null
+	spectacle.free()
+
+
+func test_a_back_blast_pushes_its_puffs_out_behind_the_aim() -> void:
+	var spectacle := SpectacleScript.new()
+	spectacle.plumes = plumes
+	var cue := CueContextScript.new()
+	cue.at = Vector2(200.0, 200.0)
+	cue.aim = Vector2.RIGHT
+	for part: Dictionary in (registry.get_resource(&"cues", &"cast_rocket") as CueBase).parts:
+		if StringName(part.get("part", "")) == &"plume":
+			spectacle.play_plume_part(part, cue)
+	_steps(func() -> void: pass, 12)
+	check(plumes.given > 5, "it gives off (%d)" % plumes.given)
+	var behind: int = 0
+	for r in plumes.given:
+		if plumes.puff_at(r, plumes.clock() + 0.3).x < cue.at.x - 4.0:
+			behind += 1
+	check_equal(behind, plumes.given, "every puff is pushed out behind the aim")
+	spectacle.plumes = null
+	spectacle.free()
+
+
+func test_a_lob_trails_its_fuse_behind_its_ball() -> void:
+	var at := Vector2(300.0, 200.0)
+	var back := Vector2(-1.0, 0.0)
+	for n in 60:
+		at -= back * 3.0
+		plumes.trail(&"lob", at, back, 1.0 / 60.0)
+		plumes.step(plumes.clock() + 1.0 / 60.0)
+	check(plumes.given > 10, "a second's flight lays its fuse's smoke (%d)" % plumes.given)
+	var ahead: int = 0
+	for r in plumes.given:
+		if plumes.born_at(r).x > at.x:
+			ahead += 1
+	check_equal(ahead, 0, "none is born ahead of the ball")
+	var before: int = plumes.given
+	for n in 30:
+		plumes.trail(&"bolt", at, back, 1.0 / 60.0)
+		plumes.step(plumes.clock() + 1.0 / 60.0)
+	check_equal(plumes.given, before, "a carrier no kind names trails nothing")
+
+
+func test_the_lob_looks_trail_the_fuse_from_a_moving_ball() -> void:
+	var looks := LobLooksScript.new()
+	looks.plumes = plumes
+	root.add_child(looks)
+	var view := LobView.new()
+	view.hold(1)
+	view.lobs = 1
+	view.id[0] = 1
+	view.from[0] = Vector2(100.0, 200.0)
+	view.to[0] = Vector2(300.0, 200.0)
+	view.seconds[0] = 1.0
+	view.core[0] = Color.WHITE
+	var ramp := func(_caster: int) -> int: return 0
+	looks.step(view, ramp, null, 1.0 / 60.0)
+	check_equal(plumes.given, 0, "a ball first seen has not moved yet")
+	for n in 40:
+		view.share[0] = float(n + 1) / 60.0
+		looks.step(view, ramp, null, 1.0 / 60.0)
+		plumes.step(plumes.clock() + 1.0 / 60.0)
+	check(plumes.given > 5, "a ball moving trails its fuse (%d)" % plumes.given)
+	looks.free()

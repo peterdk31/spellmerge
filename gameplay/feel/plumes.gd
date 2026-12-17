@@ -6,11 +6,16 @@ extends MultiMeshInstance2D
 ##
 ## What raises one, each through the one writer `give_off`:
 ## - a carrier's flying shots (`PlumeKind.carriers`): the card's own shader's body is watched
-##   (`ShotView.watch_body`) and each of its shots drawn trails its kinds behind it (`see`);
+##   (`ShotView.watch_body`) and each of its shots drawn trails its kinds behind it (`see`); a
+##   carrier Feel draws itself (a Lob's ball up its arc, `lob_looks.gd`) is trailed by its drawer
+##   (`trail`);
 ## - a body with a status (`PlumeKind.statuses`; `status`, from Feel's statuses);
 ## - a cue's `plume` part (`stand`: a plume left standing where it played for its seconds, thinning
-##   as they run out: a burst's smoke);
-## - a `MoteSource` naming one (`MoteSource.plume`; `gameplay/feel/source_motes.gd`): a fire pit.
+##   as they run out, pushed off one way or each its own: a burst's smoke, a rocket's back-blast, a
+##   slam's dust);
+## - a `MoteSource` naming one (`MoteSource.plume`): a fire pit, a burst barrel's wreck
+##   (`gameplay/feel/source_motes.gd`), burning ground (a cover state's stream, `cover_motes.gd`,
+##   a few cells a room).
 ##
 ## Every puff is one row of a ring of CAP rows in one batch (`Batches.multimesh()`, drawn by
 ## `plume.gdshader`, which works its flight, size and colour out from its birth): a puff is written
@@ -87,8 +92,9 @@ var _seen_delta: float = 0.0
 ## The process frame the manager's clock last stepped in (`see`).
 var _seen_frame: int = -1
 ## The plumes cues left standing: where, how far round, their kind, Feel's clock when they began and
-## their seconds, their strength.
+## their seconds, their strength, the way they push their puffs off (zero: each its own way).
 var _stand_at: PackedVector2Array = PackedVector2Array()
+var _stand_way: PackedVector2Array = PackedVector2Array()
 var _stand_reach: PackedFloat32Array = PackedFloat32Array()
 var _stand_kind: PackedInt32Array = PackedInt32Array()
 var _stand_from: PackedFloat32Array = PackedFloat32Array()
@@ -166,6 +172,11 @@ func kind_of(k: int) -> PlumeKind:
 	return _kinds[k] if k >= 0 and k < _kinds.size() else null
 
 
+## The kinds the flying shots of carrier `carrier` trail (empty for none).
+func kinds_of_carrier(carrier: StringName) -> PackedInt32Array:
+	return _by_carrier.get(carrier, EMPTY)
+
+
 ## The kinds a body with status `status` gives off (empty for none).
 func kinds_of_status(status: StringName) -> PackedInt32Array:
 	return _by_status.get(status, EMPTY)
@@ -217,6 +228,15 @@ func see(view: StillShotView) -> void:
 			give_off(k, at + back * _kinds[k].behind, back, _seen_delta)
 
 
+## A shot of carrier `carrier` that Feel draws itself (no watched body: a Lob's ball, `lob_looks.gd`)
+## is drawn at `at` going back along `back` (a unit way, or zero): it trails its kinds for `seconds`,
+## born `behind` it back along that way, as a watched shot's (`see`).
+func trail(carrier: StringName, at: Vector2, back: Vector2, seconds: float) -> void:
+	var kinds: PackedInt32Array = _by_carrier.get(carrier, EMPTY)
+	for k in kinds:
+		give_off(k, at + back * _kinds[k].behind, back, seconds)
+
+
 ## A body with status `status` at `at` gives off its kinds for `seconds`.
 func status(status: StringName, at: Vector2, seconds: float) -> void:
 	var kinds: PackedInt32Array = _by_status.get(status, EMPTY)
@@ -225,13 +245,15 @@ func status(status: StringName, at: Vector2, seconds: float) -> void:
 
 
 ## A plume of kind `k` left standing at `at` for `seconds` (a cue's), born up to `reach` pixels round
-## it, `power` times as thick; it thins out as its seconds run.
-func stand(k: int, at: Vector2, reach: float, seconds: float, power: float = 1.0) -> void:
+## it, `power` times as thick, its puffs pushed off along `way` (zero: each its own way out); it thins
+## out as its seconds run.
+func stand(k: int, at: Vector2, reach: float, seconds: float, power: float = 1.0, way: Vector2 = Vector2.ZERO) -> void:
 	if k < 0 or k >= _kinds.size() or seconds <= 0.0:
 		return
 	if _stand_at.size() >= STANDING_MOST:
 		_end_standing(0)
 	_stand_at.append(at)
+	_stand_way.append(way)
 	_stand_reach.append(reach)
 	_stand_kind.append(k)
 	_stand_from.append(_clock)
@@ -246,6 +268,7 @@ func standing() -> int:
 
 func _end_standing(n: int) -> void:
 	_stand_at.remove_at(n)
+	_stand_way.remove_at(n)
 	_stand_reach.remove_at(n)
 	_stand_kind.remove_at(n)
 	_stand_from.remove_at(n)
@@ -308,7 +331,7 @@ func step(now: float) -> void:
 		if left <= 0.0:
 			_end_standing(n)
 			continue
-		give_off(_stand_kind[n], _stand_at[n], Vector2.ZERO, delta, _stand_power[n] * left, _stand_reach[n])
+		give_off(_stand_kind[n], _stand_at[n], _stand_way[n], delta, _stand_power[n] * left, _stand_reach[n])
 		n += 1
 	if _dirty:
 		_dirty = false

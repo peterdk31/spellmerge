@@ -122,6 +122,7 @@ spread = 360.0
 reach = 5.0
 stop = 3.0
 colours = Array[StringName]([&"stone"])
+plume = &"wreck_smoke"
 
 [sub_resource type="Resource" id="broken_0_motes_1"]
 script = ExtResource("8")

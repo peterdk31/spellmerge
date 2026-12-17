@@ -262,6 +262,7 @@ spread = 40.0
 reach = 2.0
 height = 8.0
 colours = Array[StringName]([&"stone"])
+plume = &"ground_smoke"
 
 [sub_resource type="Resource" id="burning_cinders"]
 script = ExtResource("4_motes")

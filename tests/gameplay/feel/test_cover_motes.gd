@@ -9,6 +9,8 @@ const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverMotesScript := preload("res://gameplay/feel/cover_motes.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
+const PlumesScript := preload("res://gameplay/feel/plumes.gd")
+const GROUND_SMOKE := preload("res://content/plumes/ground_smoke.tres")
 var fixture_grass: CoverKind = preload("res://tests/core/fixtures/cover_content/cover/test_grass/test_grass.tres")
 
 const STEP: float = 1.0 / 60.0
@@ -282,3 +284,38 @@ func test_walking_only_the_live_streams_gives_off_the_same() -> void:
 	check_equal(live._rng.state, every._rng.state, "and the same dice rolled")
 	for s in live._streams.size():
 		check_equal(live._streams[s].owed, every._streams[s].owed, "stream %d owes the same" % s)
+
+
+## A smoke plume over a patch of `burning` burning cells for `frames` frames (a stream naming
+## `ground_smoke`); the puffs born.
+func _smoke_over(burning: int, frames: int, view: Rect2 = Rect2()) -> int:
+	var kind: CoverKind = _grass(1.0)
+	kind.states[BURNING].motes[0].plume = &"ground_smoke"
+	var motes: CoverMotesScript = _motes(kind)
+	var plumes: PlumesScript = PlumesScript.new()
+	root.add_child(plumes)
+	plumes.use_kinds([GROUND_SMOKE] as Array[PlumeKind])
+	motes.plumes = plumes
+	for n in burning:
+		motes.show(_cell(12 + n % 4, 12 + n / 4), BURNING)
+	for i in frames + 1:
+		motes.give_off(1.0 + i * STEP, null, view)
+		plumes.step(1.0 + i * STEP)
+	var given: int = plumes.given
+	check(motes.plumes_given <= CoverMotesScript.PLUME_PICKS * frames, "at most PLUME_PICKS plumes a frame (%d)" % motes.plumes_given)
+	plumes.free()
+	return given
+
+
+func test_burning_ground_smokes_capped_a_room() -> void:
+	# The owner, 2026-12-17: "smoke over burning floor cover, capped per room so a room on fire stays
+	# cheap". A room's burning cells smoke as PLUME_CELLS_MOST at most, from PLUME_PICKS a frame.
+	check_equal(_smoke_over(0, 120), 0, "no fire, no smoke")
+	var one: int = _smoke_over(1, 600)
+	var capped: int = _smoke_over(CoverMotesScript.PLUME_CELLS_MOST, 600)
+	var whole: int = _smoke_over(16, 600)
+	var rate: float = GROUND_SMOKE.rate * 10.0
+	check(one > rate * 0.7 and one < rate * 1.3, "one burning cell smokes at its kind's rate (%d in 10 s, about %d)" % [one, rate])
+	check(capped > one * 4, "more cells, more smoke (%d, one's %d)" % [capped, one])
+	check(whole < capped * 1.25, "a whole field on fire smokes no more than the cap's cells (%d, cap's %d)" % [whole, capped])
+	check_equal(_smoke_over(16, 120, Rect2(2000, 2000, 320, 180)), 0, "out of view, none")

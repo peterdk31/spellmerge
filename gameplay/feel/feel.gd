@@ -150,6 +150,7 @@ const EffectsAutoScript := preload("res://gameplay/feel/effects_auto.gd")
 const SplitBudgetScript := preload("res://gameplay/feel/split_budget.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
+const SeatSpotsScript := preload("res://core/display/seat_spots.gd")
 const AltarCodeScript := preload("res://gameplay/feel/altar_code.gd")
 const AltarSeatsScript := preload("res://gameplay/feel/altar_seats.gd")
 const GatherDoorLooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
@@ -695,6 +696,9 @@ var _one_view: ScreenViewsScript = ScreenViewsScript.new()
 ## This machine's views in layout pixels, for the markers' layer (`_marker_layer`, drawn at the
 ## picture's scale: core/display/picture_grid.gd).
 var _layout_views: ScreenViewsScript = ScreenViewsScript.new()
+## Where each seat's wizard is drawn, for the HUD's prompts over the wizard (`SeatSpots`, published on
+## the root viewport while Feel is in the tree, written every frame by `FeelView._write_seat_spots`).
+var _seat_spots: SeatSpotsScript = SeatSpotsScript.new()
 var _marker_layer: CanvasLayer = null
 ## The open room's code over the hub's altar (`altar_code.gd`).
 var _altar_code: AltarCodeScript = null
@@ -1081,10 +1085,12 @@ func _exit_tree() -> void:
 			audio.ears.heard = Callable()
 	if _held != null:
 		_held.clear()
+	SeatSpotsScript.withdraw(get_tree().root, _seat_spots)
 
 
 func _ready() -> void:
 	_rng.seed = 1
+	SeatSpotsScript.publish(get_tree().root, _seat_spots)
 	# The damage numbers' glyphs rasterized now, never in play (core/base/glyph_warmup.gd: safe with
 	# a separate render thread).
 	GlyphWarmup.warm_game()
@@ -1633,6 +1639,7 @@ func step(real_delta: float) -> void:
 		_markers.step(_actor_table(), seats_here, views_now, _clock)
 		_foe_markers.step(real_delta, _actor_table(), grid_now, seats_here, views_now)
 		_loot_markers.step(real_delta, _actor_table(), seats_here, views_now, _ground_items, _reward_items)
+	_job_view._write_seat_spots()
 	if _away_bars != null:
 		_away_bars.step(_actor_table())
 	if _stagger_bars != null:

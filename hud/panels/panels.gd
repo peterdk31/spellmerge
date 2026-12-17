@@ -117,8 +117,8 @@ extends CanvasLayer
 ##   (the owner, 2026-11-19): a present seat's reward lies as an item in the cleared room, and A at
 ##   it (the item hints' `reward_of`) opens that offer; a seat with an offer lying nowhere (rolled
 ##   while away) opens its oldest such on `take` with no menu open and nothing
-##   else for A (no lit stone, no item in reach, no altar; `take_owner`), "Open reward" said under its
-##   panel meanwhile (`BossJoinPrompts.set_note`). A refused pick opens it again on that
+##   else for A (no lit stone, no item in reach, no altar; `take_owner`), "Open reward" said over its
+##   wizard meanwhile (`BossJoinPrompts.set_note`). A refused pick opens it again on that
 ##   offer once the seat may open a menu (`RewardMenu.wants_open`). Its pick is the command
 ##   `reward_pick_requested`; `back`, `pause` and a boss's intro close it, the offer left unspent.
 ##   Each corner panel says the seat's coins and its unspent rewards (the coin stack in the coins
@@ -240,7 +240,7 @@ const EXTRA_ACTION: StringName = &"extra"
 const MAP_ACTION: StringName = &"map"
 ## What a seat's A does in play (`take_owner`), first to last.
 enum Take { NONE, STONE, BOSS_JOIN, ITEM, SHELF, REWARD, MERGER, ARMORY, PLACE, ALTAR, AWAY, SPEECH }
-## The words of A's prompt under a seat's panel where A does something lying nowhere in the world: an
+## The words of A's prompt over a seat's wizard where A does something lying nowhere in the world: an
 ## offer rolled while away, the online altar (`BossJoinPrompts.set_note`).
 const AWAY_VERB: String = "Open"
 const AWAY_NAME: String = "reward"
@@ -763,7 +763,7 @@ func step_hints(delta: float) -> void:
 	var viewport: Viewport = get_viewport()
 	var to_screen: Transform2D = viewport.get_canvas_transform() if viewport != null else Transform2D.IDENTITY
 	# The invitation first: whether it wants a seat's A hides that seat's item hint, which A would not take.
-	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels(), is_inside_tree() and get_tree().paused)
+	_boss_join_prompts.step(delta, menus, ScreenViews.on(viewport), transform.affine_inverse(), _under_panels(), is_inside_tree() and get_tree().paused, SeatSpots.on(viewport))
 	var hidden: Array[bool] = _hints_hidden
 	for player in PLAYER_COUNT:
 		# A before the item hints' (`take_owner`): the lit stone's or the invitation's, never two prompts for one A.
@@ -773,7 +773,7 @@ func step_hints(delta: float) -> void:
 	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_pact_line.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	for player in PLAYER_COUNT:
-		# A that does something lying nowhere in the world is said under the seat's panel.
+		# A that does something lying nowhere in the world is said over the seat's wizard.
 		var does: Take = take_owner(player) if not menus[player] else Take.NONE
 		if does == Take.AWAY:
 			_boss_join_prompts.set_note(player, AWAY_VERB, AWAY_NAME)

@@ -6,6 +6,9 @@ extends "res://tests/support/screenshot.gd"
 ## splitting into talons, the three rakes back and forth (each pushing further out) and the talons
 ## closing back into the staff. `claws_rakes` is the strip as drawn (the 2x picture); `claws_talons_6x`
 ## the talons whole mid-rake; `claws_echoes_6x` a Plus Two's, its two echoes beside the staff.
+## `claws_marks_three` three casts in a row, a row each (the owner, 2026-12-17: "Add claw-mark
+## trails", "Alternate sides like Swing"): each rake's three thin slashes fading behind it, and each
+## cast starting from the side the last one ended on.
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 const DUMMY := preload("res://content/enemies/bone_husk/bone_husk.tres")
@@ -15,6 +18,11 @@ const FRAMES: int = 12
 const ROW: int = 6
 ## The frame mid-rake (the second), for the close shot.
 const WHIRL_FRAME: int = 9
+## The three casts' strip: a row a cast, MARK_FRAMES frames each, MARK_STEP frames apart from just
+## before its first rake, the casts CAST_GAP frames apart.
+const MARK_STEP: int = 3
+const MARK_FRAMES: int = 8
+const CAST_GAP: int = 60
 ## Where the husks stand round the wizard (pixels).
 const HUSKS: Array[Vector2] = [Vector2(28.0, 6.0), Vector2(44.0, -12.0), Vector2(20.0, 26.0)]
 ## The crop round the wizard, half its size each way in the picture's pixels (two a world unit).
@@ -85,6 +93,29 @@ func take() -> void:
 	for frame in WHIRL_FRAME:
 		await physics_frame
 	await snap(at + OFFSET, "claws_echoes_6x", Vector2i(56, 52), 4)
+	# Three casts in a row, with no husks to hide the marks: a row each.
+	for husk in husks:
+		if is_instance_valid(husk):
+			husk.queue_free()
+	husks.clear()
+	spells.call("install_staff", wizard.id, 3, spells.call("compile_staff", cards, STAFF))
+	# The echoes' casts and the husks' ends long over.
+	await settle(180)
+	var marks := Image.create(HALF.x * 2 * MARK_FRAMES, HALF.y * 2 * 3, false, Image.FORMAT_RGBA8)
+	for cast in 3:
+		_place(wizard, at, husks)
+		spells.call("cast_staff", wizard.id, 3, at, Vector2.RIGHT, 100.0)
+		for frame in MARK_STEP * MARK_FRAMES + 3:
+			var image: Image = await grab()
+			if frame < 3 or (frame - 3) % MARK_STEP != 0:
+				continue
+			image.convert(Image.FORMAT_RGBA8)
+			var scale_to_image: Vector2 = Vector2(image.get_size()) / Vector2(root.get_visible_rect().size)
+			var middle := Vector2i(on_screen(at + OFFSET) * scale_to_image)
+			var corner: Vector2i = (middle - HALF).clamp(Vector2i.ZERO, image.get_size() - HALF * 2)
+			marks.blit_rect(image, Rect2i(corner, HALF * 2), Vector2i(HALF.x * 2 * ((frame - 3) / MARK_STEP), HALF.y * 2 * cast))
+		await settle(CAST_GAP)
+	save(marks, "claws_marks_three")
 
 
 ## The wizard and the husks back where they stood (the rakes push them out).

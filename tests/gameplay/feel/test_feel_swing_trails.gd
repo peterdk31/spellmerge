@@ -305,3 +305,69 @@ func test_a_swing_trails_with_its_cards_own_shader() -> void:
 	for batch in batches:
 		check_equal(batch.multimesh.visible_instance_count, 1 if (batch.material as ShaderMaterial).shader == own_look else 2, "each draws as far as its last trail (the other's row folded away)")
 		check(batch.multimesh.custom_aabb.size.x >= 100000.0, "never culled (Batches.multimesh)")
+
+
+## The claws' rakes are trails too (their claw marks, the owner, 2026-12-17): a second view of swing
+## rows (`SpellsView.rakes`), drawn in the same batch as a swing of the same shader, each rake a trail
+## of its own at its own reach (`SwingView.far`), known apart from a swing of the same `born`, and
+## giving off no motes.
+func test_a_claws_rake_trails_beside_a_swing_in_its_shaders_batch() -> void:
+	var marks: Shader = preload("res://content/spells/carriers/claws/claws.gdshader")
+	var trails: SwingTrailsScript = own(SwingTrailsScript.new(FeelScript.swing_mesh())) as SwingTrailsScript
+	root.add_child(trails)
+	var births := BirthsScript.new()
+	var rakes := SwingView.new()
+	rakes.hold_own()
+	rakes.hold(1)
+	var spell := CompiledSpell.new()
+	spell.arc = 70.0
+	spell.ray_length = 30.0
+	spell.lifetime = 0.27
+	spell.carrier_card_id = &"claws"
+	rakes.on[0] = 1
+	rakes.born[0] = 1
+	rakes.actor[0] = 1
+	rakes.origin[0] = Vector2(40.0, 20.0)
+	rakes.dir[0] = Vector2.RIGHT
+	rakes.side[0] = -1
+	rakes.age[0] = 0.15
+	rakes.wind[0] = 0.09
+	rakes.life[0] = 0.09
+	rakes.spell[0] = spell
+	rakes.far.append(1.2)
+	var swing_rows := SwingView.new()
+	swing_rows.hold_own()
+	GettersView.fill_swings(swing_rows, swings)
+	var shader_of: Callable = func(card: StringName) -> Shader: return marks if card == &"claws" else SwingTrailsScript.SHADER
+	trails.step(swing_rows, 1.0, func(_actor: int) -> int: return 1, 1.0, births, shader_of, rakes)
+	check_equal(trails.live(), 2, "the swing's trail and the rake's")
+	var mark: Dictionary = trails.trail_of(1, SwingTrailsScript.FROM_RAKES)
+	check_equal(mark[&"shader"], marks, "the rake drawn by the claws' marks")
+	check(is_equal_approx(mark[&"reach"] as float, 36.0), "at its own rake's reach: %s" % mark[&"reach"])
+	check_equal(mark[&"side"], -1.0, "turning its rake's way")
+	check(is_equal_approx(mark[&"since"] as float, 0.06), "its rake 0.06 s in")
+	check_equal(trails.trail_of(1)[&"shader"], SwingTrailsScript.SHADER, "the swing of the same born its own trail")
+	# Its tip turns through its arc: no motes given off for it.
+	rakes.turned[0] = 0.5
+	trails.step(swing_rows, 1.008, func(_actor: int) -> int: return 1, 1.0, births, shader_of, rakes)
+	check_equal(births.count, 0, "no motes from a rake's marks (its cue has its own)")
+	# The next rake is a trail of its own; the last stays on its time.
+	rakes.born[0] = 2
+	rakes.wind[0] = 0.18
+	rakes.age[0] = 0.19
+	trails.step(swing_rows, 1.016, func(_actor: int) -> int: return 1, 1.0, births, shader_of, rakes)
+	check_equal(trails.live(), 3, "the last rake's marks stay as the next is made")
+	check_equal(trails.batches().size(), 2, "a batch a shader, not a node a trail")
+	# Its marks fade fast: a rake's trail goes RAKE_SECONDS past its rake, a swing's stays on.
+	rakes.on[0] = 0
+	trails.step(swing_rows, 1.016 + 0.09 + SwingTrailsScript.RAKE_SECONDS + 0.05, func(_actor: int) -> int: return 1, 1.0, births, shader_of, rakes)
+	check(trails.trail_of(2, SwingTrailsScript.FROM_RAKES).is_empty(), "the rake's marks gone")
+	check(not trails.trail_of(1).is_empty(), "the swing's trail still on")
+
+
+## The claws' marks are thin slashes that fade (Smooth): they fade in and out, never pop.
+func test_the_claws_marks_fade_and_are_three_slashes() -> void:
+	var code: String = ShaderSource.of(preload("res://content/spells/carriers/claws/claws.gdshader"))
+	check(code.contains("FADE_IN") and code.contains("smoothstep(0.55, 1.0, u)"), "fades in and out")
+	check(code.contains("swing_row.gdshaderinc"), "reads its rake from its row in the batch")
+	check(code.contains("clamp(floor((line_r - r) / GAP + 0.5), 0.0, 2.0)"), "three slashes, GAP apart")

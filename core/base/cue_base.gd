@@ -34,6 +34,14 @@ extends Resource
 ##                not given; 1 keeps its pace)
 ## `gameplay/feel/wind_spirals.gd` draws it, as a black hole's arms (`hole_arms.gd`).
 ##
+## A `plume` part (the owner, 2026-12-17) leaves a smoke plume standing where the cue played: a
+## burst's smoke, thinning as its seconds run (`gameplay/feel/plumes.gd`). Its keys:
+##   `kind`       a plume kind's id (content/plumes; required)
+##   `reach`      how far round the point its puffs are born, times the cue's size (or `radius`
+##                pixels; 0 when neither is given: its kind's own spread)
+##   `seconds`    how long it stands (PLUME_SECONDS when not given; at most PLUME_SECONDS_MOST)
+##   `along`      where on the cue's line it stands, as every part's
+##
 ## A `held` part (boss plan OB15) is a sound that lasts while its moment lasts, the `stream` part's
 ## counterpart: looping from its caster's body as it goes (or where it was played, with none) until
 ## the moment ends: a wind-up cue's until the cast leaves or is cancelled (`Spells.is_winding`), a
@@ -216,6 +224,10 @@ const STREAM_KEYS: Array[String] = ["part", "kind", "rate", "side", "ahead", "fe
 const LANE_KEYS: Array[String] = ["part", "reach"]
 const HELD_KEYS: Array[String] = ["part", "sound", "seconds", "volume", "with_carrier"]
 const SPIRAL_KEYS: Array[String] = ["part", "reach", "pace"]
+const PLUME_KEYS: Array[String] = ["part", "kind", "reach", "radius", "seconds", "along"]
+## A `plume` part's seconds when not given, and the most it stands.
+const PLUME_SECONDS: float = 1.5
+const PLUME_SECONDS_MOST: float = 8.0
 ## A `spiral` part's reach (pixels) and pace when not given, and their ranges.
 const SPIRAL_REACH: float = 18.0
 const SPIRAL_PACE: float = 3.0
@@ -227,7 +239,7 @@ const HELD_VOLUME: float = 24.0
 ## The deepest `duck` (decibels; core/audio's buses hold the same).
 const DUCK_MOST: float = -24.0
 ## The part types a cue may have (a part's `part`; none is `flash`), each with the keys it may have.
-const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark": MARK_KEYS, &"light": LIGHT_KEYS, &"stream": STREAM_KEYS, &"lane": LANE_KEYS, &"held": HELD_KEYS, &"spiral": SPIRAL_KEYS}
+const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark": MARK_KEYS, &"light": LIGHT_KEYS, &"stream": STREAM_KEYS, &"lane": LANE_KEYS, &"held": HELD_KEYS, &"spiral": SPIRAL_KEYS, &"plume": PLUME_KEYS}
 ## What a `stream` part gives off (its `kind`).
 const STREAM_KINDS: Array[StringName] = [&"dash_path", &"spell"]
 ## The kinds a `motes` part names besides a kind's id, and a mark part's turns.
@@ -327,7 +339,21 @@ func _type_problems(type: StringName, i: int, part: Dictionary) -> PackedStringA
 			return _held_problems(i, part)
 		&"spiral":
 			return _spiral_problems(i, part)
+		&"plume":
+			return _plume_problems(i, part)
 	return PackedStringArray()
+
+
+## What is wrong with the `plume` part `i` (`part`): no kind, or its seconds out of range. Whether
+## its kind exists is the cues' test's (content/plumes).
+func _plume_problems(i: int, part: Dictionary) -> PackedStringArray:
+	var found := PackedStringArray()
+	if StringName(part.get("kind", "")) == &"":
+		found.append("%s: plume part %d names no kind (content/plumes)" % [id, i])
+	var seconds: float = float(part.get("seconds", PLUME_SECONDS))
+	if seconds <= 0.0 or seconds > PLUME_SECONDS_MOST:
+		found.append("%s: plume part %d's seconds are not over 0 and at most %s" % [id, i, PLUME_SECONDS_MOST])
+	return found
 
 
 ## What is wrong with the `spiral` part `i` (`part`): its reach or pace out of range.

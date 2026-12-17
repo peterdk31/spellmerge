@@ -4096,6 +4096,14 @@ static func row_across(rows: PackedFloat32Array, n: int) -> Vector2:
 	return x_axis.normalized() if x_axis.length_squared() > 0.0 else Vector2.RIGHT
 
 
+## A flying shot's way in head row `n` (as `ProjectileDraw._write_head` writes it: its way in the
+## basis's second column), a unit vector (RIGHT for none).
+static func row_way(rows: PackedFloat32Array, n: int) -> Vector2:
+	var i: int = n * DRAW_STRIDE
+	var way := Vector2(rows[i + 1], rows[i + 4])
+	return way.normalized() if way.length_squared() > 0.0 else Vector2.RIGHT
+
+
 static func row_reach(rows: PackedFloat32Array, n: int) -> float:
 	var i: int = n * DRAW_STRIDE
 	return Vector2(rows[i], rows[i + 4]).length() * STILL_HIT

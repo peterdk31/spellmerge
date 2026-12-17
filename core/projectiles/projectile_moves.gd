@@ -801,12 +801,56 @@ func homing_point(caster: int, origin: Vector2, direction: Vector2, max_angle: f
 		return Vector2.INF
 	_job_targets._query_ready()
 	# Never a body its caster's spells pass through (run loop RL7c).
-	var t: int = _home_pick(caster, pm._team_of(caster), origin, direction, max_angle, pm.hits_of(caster, layers), within, keep, pick_seed, -1)
+	var team: int = pm._team_of(caster)
+	var hits: int = pm.hits_of(caster, layers)
+	# The target it keeps, when it still may: what the search would give, found without it.
+	var t: int = _kept(caster, team, origin, direction, max_angle, hits, within, keep)
+	if t < 0:
+		t = _home_pick(caster, team, origin, direction, max_angle, hits, within, keep, pick_seed, -1)
 	if t < 0:
 		return Vector2.INF
 	pm.homing_target = _target_key[t]
 	pm.homing_target_reach = HitShape.reach_toward(_target_half[t], _target_radius[t], _target_pos[t].direction_to(origin))
 	return _target_pos[t]
+
+
+## The target whose key is `keep` when `_home_pick` (no shot: `slot` -1) would hand it back, else -1
+## (then the search is made): the one target of that key, linked in the targets' grid in a cell the
+## search walks, and one it takes (`_home_takes`). The search returns such a target as soon as it
+## meets it, whatever else is in reach, so this is the same pick for none of its walk: a seeker that
+## keeps its foe (a wisp, a dash) skips the cells round it (the owner, 2026-12-17: the wisp swarm's
+## cost). Allocation-free.
+func _kept(caster: int, team: int, origin: Vector2, direction: Vector2, max_angle: float, layers: int, within: float, keep: int) -> int:
+	if keep == 0:
+		return -1
+	var t: int = _target_key.find(keep)
+	if t < 0 or _target_key.find(keep, t + 1) >= 0 or not _home_takes(t, caster, team, origin, direction, max_angle, layers, within):
+		return -1
+	# Linked where the search walks: its cell from its centre, as the grid was filled, among the
+	# search's cells, and the target in that cell's list.
+	var centre: Vector2 = _target_pos[t]
+	var cx: int = clampi(floori((centre.x - pm._grid_x) / Manager.GRID_CELL), 0, pm._grid_w - 1)
+	var cy: int = clampi(floori((centre.y - pm._grid_y) / Manager.GRID_CELL), 0, pm._grid_h - 1)
+	var cells: Vector4i = _job_targets._query_cells(origin, within)
+	if cx < cells.x or cx > cells.z or cy < cells.y or cy > cells.w:
+		return -1
+	var n: int = _cell_head[cy * pm._grid_w + cx]
+	while n >= 0:
+		if n == t:
+			return t
+		n = _target_next[n]
+	return -1
+
+
+## True when target `t` is one `_home_pick` takes for `caster` of `team` at `origin` (no shot): the
+## same test as that walk's (change one, change the other).
+func _home_takes(t: int, caster: int, team: int, origin: Vector2, direction: Vector2, max_angle: float, layers: int, within: float) -> bool:
+	if not ((_target_layer[t] & layers) != 0 and (caster < 0 or _target_owner[t] != caster) and not Manager.spares(layers, _target_key[t], _target_owner[t]) and _target_team[t] != Manager.ActorsScript.TEAM_WORLD and (team == Manager.ActorsScript.NONE or _target_team[t] != team) and is_instance_valid(_targets[t])):
+		return false
+	var to_target: Vector2 = _target_pos[t] - origin
+	var reach: float = within + _target_radius[t]
+	var box: Vector2 = _target_half[t]
+	return (to_target.length_squared() if box == Vector2.ZERO else HitShape.gap_sq(to_target, box)) <= reach * reach and (max_angle >= PI or (not to_target.is_zero_approx() and absf(DMath.angle_to(direction, to_target)) <= max_angle))
 
 
 ## The one homing search: the target (an index, or -1) `homing_point` describes, for `caster`

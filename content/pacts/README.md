@@ -7,14 +7,14 @@ The pacts (meta progression MP13, docs/milestones/meta-progression.md, "Pacts"; 
 - **A pact is one folder**, `<id>/`: `<id>.tres` (a `PactBase`, `core/base/pact_base.gd`), its icon `icon@2x.svg` (32×32 art pixels, 16×16 world units), its `assets.json` and its own test `test_<id>.gd`.
 - **`PactBase`:** `id` (its folder's name, unique among every id of the content: a save keeps it; never reuse a deleted pact's), `display_name`, `description` (what it changes and what it pays, plainly), `icon`, `cost` (Runedust at the pact stone) or `deed` (a deed's id in `content/meta/deeds/`, done: unlocked free; a pact with no cost is its deed's alone), `effects` and `order` (its place in the stone's menu).
 - **What it does** is its `effects`, `MetaEffect`s applied once while it is on, after the hub entries' (`MetaEffects.of`): any kind there is (`RuleEffect` for the run's rules, `StatEffect` for a run stat, `WizardEffect` for a wizard's base stat, below 0 to lower it). **What it pays** is a `DustEffect` among them (every Runedust pile of the run that much richer: a shrine's, a boss's, a mini boss's, an elite's; answer 25), and a pact with none is a problem. A new kind of price is a new `MetaEffect` class in core/base, never a line here.
-- **In play:** any seat buys a pact for sale or turns an unlocked one on or off at the pact stone (the one place command; the last change wins). Pacts stack: every pact on applies, their dust bonuses added (answer 22). Stepping into the circle is each player's consent (answer 12): the run from the circle takes the pacts on with the hub's meta, and the circle's line says which ("Pacts: Thin Veil, Lean Purse"). A landing starts with none on.
+- **In play:** any seat buys a pact for sale (on at once: the owner's answer of 2026-12-16, "Buying turns it on") or turns an unlocked one on or off at the pact stone (the one place command; the last change wins). Pacts stack: every pact on applies, their dust bonuses added (answer 22). Stepping into the circle is each player's consent (answer 12): the run from the circle takes the pacts on with the hub's meta, and the circle's line says which ("Pacts: Thin Veil, Lean Purse"). The pacts on stay on: the save keeps them (the owner, 2026-12-16, "Stay on"), so every landing has them on, its wizards standing with them.
 - **Meta content:** a pact for sale is `MetaContent` built at rank 1 when owned (as a blueprint built), so the Unlocked save has it; a deed's pact is unlocked there by its deed.
 
 | Pact | Changes | Dust bonus | Unlocked by |
 | --- | --- | --- | --- |
 | `thin_veil` | the depth scaling's start and end × 1.25 (foes' health, the room budget) | +25% | 25 Runedust |
 | `lean_purse` | `coin_drop_scale` × 0.7 | +20% | the deed `run_won` |
-| `brittle_staff` | every wizard's most health × 0.75 | +30% | the deed `old_broom_flawless` |
+| `brittle_staff` | every wizard's most health × 0.75 | +30% | the deed `old_broom_flawless` (the Old Broom downed, no wizard hit in its fight) |
 
 ## Adding one
 

@@ -8,8 +8,8 @@ extends Node
 ##   run after a tick that changed it (its step, `Tick.STEPS` "Progression"). From MP6, the hub's
 ##   places change it.
 ## - **The run's facts** (`facts`, `RunFacts`, run_facts.gd): what the run did that a deed asks, counted
-##   from the events it hears (`run_begun`, `room_cleared`, `enemy_died`, `reaction_triggered`,
-##   `player_downed`), and the Runedust it took (`dust_taken`, MP5b).
+##   from the events it hears (`run_begun`, `room_cleared`, `room_fight_begun`, `enemy_died`,
+##   `reaction_triggered`, `player_downed`, `actor_hurt`), and the Runedust it took (`dust_taken`, MP5b).
 ##
 ## **A dev run** (the owner's answer 18; the orchestrator's decision of 2026-12-16): any dev command
 ## since the hub's landing (`DEV_COMMANDS`: the developer menu's gifts and spawns, the hub's cheat code,
@@ -66,8 +66,11 @@ extends Node
 ## winning, two seats in one tick in seat order). The pacts on are told to the view (`pacts_changed`,
 ## their ids) at a run's first step, whenever they change and after a restore, for the circle's line.
 ## The run from the circle takes them with the hub's meta (`Frames.hold_meta`): stepping in is each
-## player's consent. A landing's meta is the save's, which keeps no pact on, so each landing starts
-## with none.
+## player's consent. Each pact turned on or off is told `pact_turned(id, on)` for the save keeper, which
+## keeps the pacts on in the save (MP13b, the owner's "Stay on"), so a landing's meta (the save's) has
+## them on again and the circle's line says so. The hub's wizards stand as the run will start them: a
+## pact on at the landing is in the hub's ruling, and one turned on or off there is applied at once by
+## Player (`pact_turned`), as a tome rank is.
 ##
 ## **Perks** (MP14; "Perks: unlocks in groups"): a perk is a row of the perk satchel (`PerkRow`, made by
 ## `PerkSatchel` from content/perks), so buying one and setting it or taking it off are the one place
@@ -143,6 +146,8 @@ func _ready() -> void:
 	events.run_begun.connect(_on_run_begun)
 	events.run_ended.connect(_on_run_ended)
 	events.room_cleared.connect(_on_room_cleared)
+	events.room_fight_begun.connect(_on_room_fight_begun)
+	events.actor_hurt.connect(_on_actor_hurt)
 	events.enemy_died.connect(_on_enemy_died)
 	events.reaction_triggered.connect(_on_reaction_triggered)
 	events.player_downed.connect(_on_player_downed)
@@ -275,6 +280,13 @@ func _tell_changes(before: RunMeta, after: RunMeta) -> void:
 	for id: StringName in after.ids(RunMeta.ISLETS):
 		if not before.has(RunMeta.ISLETS, id):
 			events.islet_raised.emit(id)
+	# Each pact turned on or off (MP13b), in id order, for the save keeper: the save remembers them.
+	for id: StringName in after.ids(RunMeta.PACTS_ON):
+		if not before.has(RunMeta.PACTS_ON, id):
+			events.pact_turned.emit(id, true)
+	for id: StringName in before.ids(RunMeta.PACTS_ON):
+		if not after.has(RunMeta.PACTS_ON, id):
+			events.pact_turned.emit(id, false)
 
 
 ## A run of rooms begins (Flow) for `players` seats: its facts count from now.
@@ -312,11 +324,27 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 	facts.room_cleared(room)
 
 
-## A boss downed (its enemy data says `boss`), by its enemy id.
+## A boss downed (its enemy data says `boss`), by its enemy id, in its home room's fight.
 func _on_enemy_died(_killer: int, enemy: Node, _position: Vector2, _shot: int) -> void:
 	var body := enemy as Actor
 	if body != null and body.data != null and body.data.boss:
-		facts.boss_down(body.data.id)
+		facts.boss_down(body.data.id, body.home_room)
+
+
+## A room's fight began (Flow's): a hit a seat's wizard takes until it is cleared marks it (MP13b).
+func _on_room_fight_begun(room: int, _seats: PackedInt32Array) -> void:
+	facts.fight_begun(room)
+
+
+## An actor took a hit (Combat's): a seat's own wizard's marks every fight going on (MP13b, the owner's
+## "No damage vs boss"; a body a seat drives is not its wizard).
+func _on_actor_hurt(actor: int, amount: float, _position: Vector2, _tag: int, _kind: StringName) -> void:
+	if amount <= 0.0 or actors == null or actor == ActorsScript.NONE:
+		return
+	for seat in RunFacts.SEATS:
+		if actors.home_of_seat(seat) == actor:
+			facts.seat_hurt()
+			return
 
 
 ## A reaction fired by a seat's spell (its own wizard's, or a body it drives).

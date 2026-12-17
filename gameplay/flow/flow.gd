@@ -334,7 +334,8 @@ var armory: Armory = Armory.new()
 ## copies of every unlocked card, and of each card built at the blueprint table since the hub began.
 var hub_bag: HubBag = HubBag.new()
 ## The tome's shares built in the hub since it began, by stat (meta progression MP10, `WizardSection`,
-## heard as `meta_built`): handed to a wizard stood in the hub after them (`PlayerController.hub_shares`),
+## heard as `meta_built`), and the wizard shares of the pacts turned on (less those turned off) there
+## since (MP13b, `pact_turned`): handed to a wizard stood in the hub after them (`PlayerController.hub_shares`),
 ## which the hub's start's ruling has not. Empty in a run (its ruling has every rank).
 var tome_built: Dictionary[StringName, int] = {}
 ## The party's departure (`departure.gd`): to a run from the hub's stone, to the hub at the run's end.
@@ -519,6 +520,7 @@ func _ready() -> void:
 	# Progression's, as it applies the place command that raised it (meta progression MP7).
 	events.islet_raised.connect(_on_islet_raised)
 	events.meta_built.connect(_on_meta_built)
+	events.pact_turned.connect(_on_pact_turned)
 	events.enemy_died.connect(_on_enemy_died)
 	events.player_downed.connect(_on_player_downed)
 	events.player_revived.connect(_on_player_revived)
@@ -1461,6 +1463,20 @@ func _step_islets() -> void:
 		TreeLater.lay(_lay_pieces)
 	islets.spots(meta)
 	islets.tell(events, meta)
+
+
+## The pact `pact_id` was turned on (`on`) or off in the hub (`pact_turned`, Progression's, MP13b): its
+## wizard shares kept for a wizard stood in the hub from now on, as a tome rank's (the wizards standing
+## now change themselves: Player hears it too).
+func _on_pact_turned(pact_id: StringName, on: bool) -> void:
+	if mode != MODE_HUB or state != State.RUNNING or registry == null:
+		return
+	var pact := registry.call(&"get_resource", PactBase.FOLDER, pact_id) as PactBase
+	if pact == null:
+		return
+	var shares: Dictionary[StringName, int] = WizardSection.shares_at(pact.effects, 1)
+	for stat: StringName in shares:
+		tome_built[stat] = tome_built.get(stat, 0) + (shares[stat] if on else -shares[stat])
 
 
 ## A rank of hub entry `entry_id` was built (`meta_built`, Progression's, at the place command's tick):

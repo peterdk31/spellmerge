@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Pacts (meta progression MP13, docs/milestones/meta-progression.md, "Pacts"; core/base `PactBase`,
 ## `DustEffect`, `WizardEffect` below 0): a pact is a row of the pact stone that a seat buys (its cost,
-## kept as built) or that a deed unlocks, then turns on and off; the pacts on and unlocked are the run's
+## kept as built, and on at once: MP13b) or that a deed unlocks, then turns on and off; the pacts on and unlocked are the run's
 ## (`ContentPool.pacts_on`) and their effects join the ruling after the entries', stacking: their dust
 ## shares added, a wizard's stat lowered as the tome raises it; a pact on but locked plays as off; every
 ## pact of the content is valid, its deed exists and its id is no other content's.
@@ -48,14 +48,14 @@ func test_a_pact_for_sale_is_bought_then_toggled() -> void:
 	check_equal([meta.runedust, meta.rank_of(&"veil")], [20, 0], "nothing changed")
 	meta.set_runedust(30)
 	check_equal(pact.apply(meta, 0), "", "bought")
-	check_equal([meta.runedust, meta.rank_of(&"veil"), pact.is_unlocked(meta), pact.is_on(meta)], [5, 1, true, false], "paid, kept as built, not on yet")
+	check_equal([meta.runedust, meta.rank_of(&"veil"), pact.is_unlocked(meta), pact.is_on(meta)], [5, 1, true, true], "paid, kept as built, and on: buying turns it on (MP13b)")
 	view = pact.view(meta)
-	check_equal([view.price, view.note, view.enabled, view.done_verb], [-1, PactBase.OFF_TEXT, true, PactBase.ON_TEXT], "unlocked: off, and A turns it on")
-	check_equal(pact.apply(meta, 0), "", "turned on")
-	check(pact.is_on(meta) and meta.has(RunMeta.PACTS_ON, &"veil"), "on in the meta's pacts on")
-	check_equal([pact.view(meta).note, pact.view(meta).done_verb, meta.runedust], [PactBase.ON_TEXT, PactBase.OFF_TEXT, 5], "on, free to toggle")
-	check_equal(pact.apply(meta, 0), "", "turned off")
-	check(not pact.is_on(meta) and meta.ids(RunMeta.PACTS_ON).is_empty(), "off again: the last change wins")
+	check_equal([view.price, view.note, view.enabled, view.done_verb, view.act_word], [-1, PactBase.ON_TEXT, true, PactBase.OFF_TEXT, PactBase.TURN_OFF_TEXT], "unlocked and on: A turns it off")
+	check_equal(pact.apply(meta, 0), "", "turned off: the second press")
+	check(not pact.is_on(meta) and meta.ids(RunMeta.PACTS_ON).is_empty(), "off")
+	check_equal([pact.view(meta).note, pact.view(meta).act_word, meta.runedust], [PactBase.OFF_TEXT, PactBase.TURN_ON_TEXT, 5], "off, free to toggle")
+	check_equal(pact.apply(meta, 0), "", "turned on again")
+	check(pact.is_on(meta), "on: the last change wins")
 
 
 func test_a_deed_s_pact_is_unlocked_by_its_deed_alone() -> void:

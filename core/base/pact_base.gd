@@ -14,8 +14,9 @@ extends PlaceRow
 ##   built at rank 1, as a blueprint built is: `RunMeta.rank_of`, written by the save keeper from
 ##   `meta_built`), or free by its `deed` done (`RunMeta.DEEDS`; a deed named and no cost: the deed's
 ##   alone).
-## - **On or off** (`is_on`): the hub's meta's `RunMeta.PACTS_ON`, toggled by any seat at the pact stone
-##   (a row of its place: `apply` buys a locked one, else toggles it; the last change wins, two seats in
+## - **On or off** (`is_on`): the hub's meta's `RunMeta.PACTS_ON` (kept in the save, so a landing has
+##   them on again: MP13b, the owner's "Stay on"), toggled by any seat at the pact stone
+##   (a row of its place: `apply` buys a locked one and turns it on, else toggles it; the last change wins, two seats in
 ##   one tick in seat order). Stepping into the circle is each player's consent (the door rule, answer
 ##   12): the run from the circle takes the hub's meta with the pacts on (`Frames.hold_meta`), and its
 ##   ruling applies their effects (`MetaEffects.of`, through `ContentPool.pacts_on`).
@@ -144,8 +145,8 @@ func view(meta: RunMeta) -> RowView:
 	return made
 
 
-## Act on it in `meta` (`_arg` none): a locked pact bought (its cost paid, kept as built), an unlocked
-## one turned on or off. "" when done, else why not (`meta` unchanged).
+## Act on it in `meta` (`_arg` none): a locked pact bought (its cost paid, kept as built) and turned on
+## (MP13b), an unlocked one turned on or off. "" when done, else why not (`meta` unchanged).
 func apply(meta: RunMeta, _arg: int) -> String:
 	var why: String = why_not(meta)
 	if why != "":
@@ -156,8 +157,9 @@ func apply(meta: RunMeta, _arg: int) -> String:
 		elif not meta.add(RunMeta.PACTS_ON, id):
 			return "Cannot be chosen"
 		return ""
-	if not meta.set_rank(id, 1):
+	if not meta.set_rank(id, 1) or not meta.add(RunMeta.PACTS_ON, id):
 		return "Cannot be bought"
+	# Bought is on (MP13b, the owner's "Buying turns it on"); a second press turns it off.
 	meta.set_runedust(meta.runedust - cost)
 	return ""
 

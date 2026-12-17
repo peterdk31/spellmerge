@@ -83,11 +83,13 @@ func add_copy(sprite: Sprite2D, place: Transform2D, tint: Color, alpha: float, d
 	_copies_drawn += 1
 
 
-## A form of the kind `form` (GHOST_KINDS) on the staff `on` (its copy's sprite: drawn in its sheet's
+## A form of the kind `form` (one of GHOST_KINDS) on the staff `on` (its copy's sprite: drawn in its sheet's
 ## batch, over it), drawn from row `row`, in a square `extent` each way round the grip at `grip`.
 func add_form(on: Sprite2D, form: StringName, row: int, grip: Vector2, extent: float) -> void:
+	# Upright: a stand-in's staff is never turned (`StandIns._place`), so the shader's square is in the
+	# world's axes. A turned one would need its turn here and in the shader.
 	var drawn := Transform2D(0.0, Vector2.ONE * extent * 2.0, 0.0, grip - Vector2.ONE * extent)
-	_write(_sheet_of(on), drawn, Color.WHITE, Color(float(GHOST_KINDS.get(form, 1)), float(row), 0.0, 0.0))
+	_write(_sheet_of(on), drawn, Color.WHITE, Color(float(GHOST_KINDS[form]), float(row), 0.0, 0.0))
 	_forms_drawn += 1
 
 

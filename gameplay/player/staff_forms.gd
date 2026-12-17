@@ -60,8 +60,8 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 
 ## How far each way round the grip the square of the form `form` reaches, for a staff whose drawn
 ## tip is `tip` and which is `made.x` of the way into it, `made.y` times its size, its head out at
-## `head` (a flail's ball, from the grip): as its own node draws it (a drawer of its own, Feel's
-## stand-ins' batch, draws it in that square too).
+## `head` (a flail's ball, from the grip): as its own node draws it (Feel's stand-ins' batch draws it
+## in that square too).
 static func square(form: StringName, made: Vector2, head: Vector2) -> float:
 	match form:
 		&"hammer":

@@ -190,8 +190,7 @@ func _give_way() -> void:
 			_held_aparts[at] = NAN
 
 
-## How many stand-ins show now (coming, standing or going), and the node of the one for `id`
-## (null for none): for tests.
+## How many stand-ins show now (coming, standing or going): for tests.
 func shown() -> int:
 	var count: int = 0
 	for at in _ids.size():
@@ -354,6 +353,7 @@ func _place(at: int, n: int) -> void:
 			place = place.lerp(_hands[at] + _view.land[n] - StaffForms.contact(_view.form[n], tip, Vector2(amount, size)), land).round()
 		if sprite.frame_coords.x != column:
 			sprite.frame_coords = Vector2i(column, sprite.frame_coords.y)
+		# Never turned: the ghosts draw its form and lash upright (`StandInGhosts.add_form`).
 		sprite.position = place
 		sprite.scale = stretched * ArtDetail.draw_scale(sprite.texture)
 		var tint: Color = Color(look[from + StaffPoses.Look.TINT_R], look[from + StaffPoses.Look.TINT_G], look[from + StaffPoses.Look.TINT_B], look[from + StaffPoses.Look.TINT_A])
@@ -411,6 +411,7 @@ func _whip_of(at: int) -> StaffWhip:
 	return _whips[at]
 
 
+## (A live stand-in's whip eases in `_show_form`, a going one's here: never both in a frame.)
 ## How far stand-in `at` has come or gone: from gone to a decoy's look over COME_SECONDS, and back
 ## over GO_SECONDS once its carrier is over, its form shrinking back into the staff as it goes.
 func _show(at: int) -> void:

@@ -45,6 +45,20 @@ const float MORPH_LOOSE = 12.0;
 // The hand-over's seed (one for every form, so a form's include and the staff under it agree).
 const float MORPH_SEED = 57.0;
 
+// What the staff's sprite looks like now, for the weapon too (`StaffForms`): its tint (its modulates:
+// a soul's pale wash, see-through), and 1 while it flashes white from a hit (its look's own flash).
+uniform vec4 morph_weapon_tint = vec4(1.0);
+uniform float morph_flash = 0.0;
+
+// The premultiplied colour `m_colour` tinted `m_tint` (alpha its opacity) and, at `m_flash` 1, its
+// opaque pixels white, as the sprite's own flash draws it. (An opaque pixel's colour clamps at 1; a
+// light's, alpha 0, at 1 too.)
+vec4 staff_morph_lit(vec4 m_colour, vec4 m_tint, float m_flash) {
+	// Clamped as a sprite's colour is before it blends (a tint past 1 pales toward white, no further).
+	vec3 rgb = m_flash > 0.5 && m_colour.a > 0.0 ? vec3(m_colour.a) : min(m_colour.rgb * m_tint.rgb, vec3(max(m_colour.a, 1.0)));
+	return vec4(rgb, m_colour.a) * m_tint.a;
+}
+
 float staff_morph_shaped(float m_amount) {
 	return smoothstep(0.0, MORPH_SHAPED_BY, m_amount);
 }
@@ -65,13 +79,14 @@ bool staff_morph_taken(vec2 m_px, float m_handed) {
 
 // A form's colour `m_colour` (its include's, premultiplied: opaque pixels, added light) at `m_at`
 // (world units from the grip) as far as it has taken over at `m_amount`: its pixels where it has
-// taken over, its light as strong as it has.
+// taken over, its light as strong as it has; tinted and flashing as its staff's sprite is
+// (`morph_weapon_tint`, `morph_flash`).
 vec4 staff_morph_weapon(vec4 m_colour, vec2 m_at, float m_amount) {
 	float handed = staff_morph_handed(m_amount);
 	if (m_colour.a > 0.5) {
-		return staff_morph_taken(staff_morph_pixel(m_at), handed) ? m_colour : vec4(0.0);
+		return staff_morph_taken(staff_morph_pixel(m_at), handed) ? staff_morph_lit(m_colour, morph_weapon_tint, morph_flash) : vec4(0.0);
 	}
-	return m_colour * handed;
+	return staff_morph_lit(m_colour * handed, morph_weapon_tint, 0.0);
 }
 
 #ifdef MORPH_STATION

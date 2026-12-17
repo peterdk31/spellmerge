@@ -3,7 +3,8 @@ extends "res://tests/support/screenshot.gd"
 ## This is how every morph animation should work"; `StaffMorph`): for each form a strip of its morph in
 ## and out (AMOUNTS: staff, reshaping, handing over, the weapon, and back), a wizard's staff (its
 ## `StaffForms` drawing its sprite reshaping, the form's node over it) above an echo of it (Feel's
-## ghost batch, `stand_in_ghosts.gd`: its copy reshaping in its own colours, see-through). One picture a
+## ghost batch, `stand_in_ghosts.gd`: its copy reshaping in its own colours, see-through), above a
+## soul's (pale and see-through, its weapon too: the owner, 2026-12-17, "Ghostly like the soul"). One picture a
 ## form, `staff_morph_<form>`, at 6 times the world's size (3 times the screen's).
 
 const SHEET: Texture2D = preload("res://content/wizard/staffs/curl/head@2x.png")
@@ -26,7 +27,7 @@ func take() -> void:
 	await settle(2)
 	var camera := Camera2D.new()
 	camera.zoom = Vector2(2.0, 2.0)
-	camera.position = Vector2(SPACING * (AMOUNTS.size() - 1) * 0.5, ROW * 0.5)
+	camera.position = Vector2(SPACING * (AMOUNTS.size() - 1) * 0.5, ROW)
 	stage.add_child(camera)
 	camera.make_current()
 	var colour: Color = ProjectilesScript.ramp_light(0)
@@ -52,6 +53,16 @@ func take() -> void:
 			# A lash ends a short way out, so the strip's pictures stay apart.
 			forms.reach_to(grip + tip * 2.0 if form == &"whip" else Vector2.INF)
 			forms.show_form(form, sprite, tip, amount, 1.0, 0.0, colour, 0.3, PackedColorArray())
+			# A soul's, two rows lower: pale and see-through, its weapon too (`SoulLook`).
+			var soul: Sprite2D = _staff(stage)
+			soul.position = grip + Vector2(0.0, ROW * 2.0)
+			soul.modulate = Color(SoulLook.PALE, SoulLook.ALPHA)
+			made.append(soul)
+			var soul_forms := StaffForms.new()
+			stage.add_child(soul_forms)
+			made.append(soul_forms)
+			soul_forms.reach_to(soul.position + tip * 2.0 if form == &"whip" else Vector2.INF)
+			soul_forms.show_form(form, soul, tip, amount, 1.0, 0.0, colour, 0.3, PackedColorArray())
 			# Its echo, a row lower: a copy in its own colours, reshaping in the ghost batch.
 			var at := Vector2(grip.x, grip.y + ROW)
 			copy.position = at
@@ -72,7 +83,7 @@ func take() -> void:
 				ghosts.add_lash(copy, i, whip, at, ECHO_ALPHA)
 		ghosts.finish()
 		await settle(3)
-		await snap(Vector2(SPACING * (AMOUNTS.size() - 1) * 0.5, ROW * 0.5 - 4.0), "staff_morph_%s" % form, Vector2i(int(SPACING * AMOUNTS.size() * 0.5), int(ROW) - 4), 3)
+		await snap(Vector2(SPACING * (AMOUNTS.size() - 1) * 0.5, ROW - 4.0), "staff_morph_%s" % form, Vector2i(int(SPACING * AMOUNTS.size() * 0.5), int(ROW * 1.5) - 4), 3)
 		for node in made:
 			node.queue_free()
 		for whip in whips:

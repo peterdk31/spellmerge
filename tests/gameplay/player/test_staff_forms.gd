@@ -129,3 +129,40 @@ func test_the_staffs_sprite_is_hidden_while_it_morphs() -> void:
 	check_equal(sprite.self_modulate.a, 1.0, "and when it fades to none")
 	forms.free()
 	sprite.free()
+
+
+func test_the_weapon_is_tinted_and_flashes_as_its_staff_is() -> void:
+	var forms := StaffForms.new()
+	var sprite := Sprite2D.new()
+	sprite.texture = load("res://content/wizard/staffs/curl/head@2x.png") as Texture2D
+	sprite.hframes = StaffLook.DIRECTIONS
+	sprite.vframes = StaffLook.RAMPS
+	root.add_child(forms)
+	root.add_child(sprite)
+	# A soul's look: pale and see-through (the owner, 2026-12-17: "Ghostly like the soul").
+	var ghostly := Color(1.55, 1.9, 2.6, 0.36)
+	sprite.modulate = ghostly
+	for form: StringName in CarrierCard.STAFF_FORMS:
+		forms.show_form(form, sprite, Vector2(16.0, 0.0), 1.0, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+		var drawn := forms.shown().material as ShaderMaterial
+		if drawn != null:
+			check((drawn.get_shader_parameter(&"morph_weapon_tint") as Color).is_equal_approx(ghostly), "%s: its weapon as ghostly as its staff" % form)
+			check_equal(drawn.get_shader_parameter(&"morph_flash"), 0.0, "%s: no flash unhit" % form)
+		else:
+			check(forms.shown().modulate.is_equal_approx(ghostly), "%s: its lines as ghostly as its staff" % form)
+		check((((forms.material as ShaderMaterial).get_shader_parameter(&"morph_tint")) as Color).is_equal_approx(ghostly), "%s: its staff reshaping as ghostly as its sprite" % form)
+	# A hit's flash on the sprite (Feel's material, marked `HIT_FLASH`) flashes the weapon too.
+	var flash := ShaderMaterial.new()
+	flash.set_meta(StaffForms.HIT_FLASH, true)
+	sprite.material = flash
+	sprite.modulate = Color.WHITE
+	for form: StringName in CarrierCard.STAFF_FORMS:
+		forms.show_form(form, sprite, Vector2(16.0, 0.0), 1.0, 1.0, 0.0, Color.WHITE, 0.5, PackedColorArray())
+		var drawn := forms.shown().material as ShaderMaterial
+		if drawn != null:
+			check_equal(drawn.get_shader_parameter(&"morph_flash"), 1.0, "%s: its weapon flashes with its staff" % form)
+		else:
+			check(forms.shown().modulate.r > 1.0, "%s: its lines flash white" % form)
+		check_equal((forms.material as ShaderMaterial).get_shader_parameter(&"morph_flash"), 1.0, "%s: and the staff under it" % form)
+	forms.free()
+	sprite.free()

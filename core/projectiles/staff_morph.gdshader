@@ -55,14 +55,14 @@ void fragment() {
 	vec4 colour = vec4(0.0);
 	bool taken = staff_morph_taken(staff_morph_pixel(local), staff_morph_handed(morph));
 	if (taken) {
-		colour = staff_morph_haft(local, morph_dir, morph_reach, morph_haft, morph_band.rgb);
+		colour = staff_morph_lit(staff_morph_haft(local, morph_dir, morph_reach, morph_haft, morph_band.rgb), morph_tint, morph_flash);
 	} else {
 		vec2 from = staff_morph_source(local, morph_dir, morph_reach, staff_morph_shaped(morph), m_row);
 		vec2 in_frame = (from / morph_scale - morph_rect.xy) / morph_rect.zw;
 		if (all(greaterThanEqual(in_frame, vec2(0.0))) && all(lessThan(in_frame, vec2(1.0)))) {
 			in_frame.x = morph_flip > 0.5 ? 1.0 - in_frame.x : in_frame.x;
-			vec4 art = texture(morph_sheet, morph_frame.xy + in_frame * morph_frame.zw) * morph_tint;
-			colour = vec4(art.rgb * art.a, art.a);
+			vec4 art = texture(morph_sheet, morph_frame.xy + in_frame * morph_frame.zw);
+			colour = staff_morph_lit(vec4(art.rgb * art.a, art.a), morph_tint, morph_flash);
 		}
 	}
 	COLOR = colour * fade;

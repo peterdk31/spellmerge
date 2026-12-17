@@ -27,6 +27,12 @@ const HAFT_BUTT: float = -9.0
 const HAFT_HALF: float = 1.0
 ## The square it draws in grows in steps of this many world units (redrawn only now and then).
 const EXTENT_STEP: float = 16.0
+## The meta a material carries when it is a hit's white flash (Feel's, put on a body's sprite while
+## it flashes): a staff in a form flashes its reshaping art and its weapon white with it (the owner,
+## 2026-12-17: "Fix it").
+const HIT_FLASH: StringName = &"hit_flash"
+## How far past white a lash's lines are lifted to flash (their modulate: they draw clamped white).
+const LASH_FLASH: float = 16.0
 
 ## The forms made so far, by name, and the one on show (null for none).
 var _made: Dictionary = {}
@@ -268,7 +274,14 @@ func _morph(form: StringName, sprite: Sprite2D, tip: Vector2, amount: float, siz
 	shown.set_shader_parameter(&"morph_flip", 1.0 if sprite.flip_h else 0.0)
 	shown.set_shader_parameter(&"morph_grip", sprite.position)
 	shown.set_shader_parameter(&"morph_turn", Vector2(cos(sprite.rotation), sin(sprite.rotation)))
-	shown.set_shader_parameter(&"morph_tint", sprite.modulate * Color(sprite.self_modulate.r, sprite.self_modulate.g, sprite.self_modulate.b, _hidden_alpha))
+	# The sprite's look (its modulates: a soul's pale see-through wash; a hit's white flash) on the
+	# staff reshaping and on its weapon alike (the owner, 2026-12-17: a soul's weapon "Ghostly like
+	# the soul", and the weapon flashes when hit as the staff does).
+	var tint: Color = sprite.modulate * Color(sprite.self_modulate.r, sprite.self_modulate.g, sprite.self_modulate.b, _hidden_alpha)
+	var flash: float = 1.0 if sprite.material != null and sprite.material.has_meta(HIT_FLASH) else 0.0
+	shown.set_shader_parameter(&"morph_tint", tint)
+	shown.set_shader_parameter(&"morph_flash", flash)
+	_light_form(tint, flash)
 	shown.set_shader_parameter(&"morph", amount)
 	shown.set_shader_parameter(&"morph_dir", tip / reach if reach > 0.0 else Vector2.RIGHT)
 	shown.set_shader_parameter(&"morph_reach", reach)
@@ -289,6 +302,21 @@ func _morph(form: StringName, sprite: Sprite2D, tip: Vector2, amount: float, siz
 ## Leaving the tree (its look gone, or remade) puts its staff's sprite back.
 func _exit_tree() -> void:
 	_unmorph()
+
+
+## The form on show tinted `tint` and flashing at `flash` 1 as its staff's sprite is: a shader form by
+## its shader (`morph_weapon_tint`, `morph_flash`), a lash's lines by its modulate.
+func _light_form(tint: Color, flash: float) -> void:
+	if _shown == null:
+		return
+	var drawn := _shown.material as ShaderMaterial
+	if drawn != null:
+		drawn.set_shader_parameter(&"morph_weapon_tint", tint)
+		drawn.set_shader_parameter(&"morph_flash", flash)
+		return
+	var lit: Color = Color(LASH_FLASH, LASH_FLASH, LASH_FLASH, tint.a) if flash > 0.0 else tint
+	if _shown.modulate != lit:
+		_shown.modulate = lit
 
 
 ## The staff's sprite shown again and nothing drawn here (no form on show).

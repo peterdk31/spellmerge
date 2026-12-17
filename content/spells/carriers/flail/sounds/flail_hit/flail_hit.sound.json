@@ -1,0 +1,77 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.22,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.03,
+		"seed": 432
+	},
+	"layers": [
+		{
+			"source": "sine",
+			"pitch": {
+				"from": 150,
+				"to": 58
+			},
+			"length": 0.16,
+			"gain": -3,
+			"amp": {
+				"attack": 0.003,
+				"shape": "perc",
+				"power": 1.8
+			}
+		},
+		{
+			"source": "noise",
+			"filter": {
+				"type": "low",
+				"from": 900,
+				"q": 0.7,
+				"to": 250
+			},
+			"length": 0.12,
+			"gain": -5,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 2.2
+			}
+		},
+		{
+			"source": "partials",
+			"pitch": 850,
+			"partials": [
+				{
+					"ratio": 1.0,
+					"gain": 0,
+					"decay": 0.05
+				},
+				{
+					"ratio": 2.76,
+					"gain": -6,
+					"decay": 0.03
+				},
+				{
+					"ratio": 5.4,
+					"gain": -10,
+					"decay": 0.02
+				}
+			],
+			"start": 0.0,
+			"length": 0.06,
+			"gain": -9,
+			"amp": {
+				"attack": 0.001,
+				"shape": "perc",
+				"power": 2.2
+			}
+		}
+	],
+	"notes": "A flail's hit: a heavy iron weight landing, a deep thud falling 150 to 58 Hz on a dull crunch of low noise, with one short clank (inharmonic partials at 850 Hz) of the spikes: rounder and heavier than a javelin's stab, a weight rather than a point.",
+	"gain": -6,
+	"fx": {
+		"lowpass": 2000
+	}
+}

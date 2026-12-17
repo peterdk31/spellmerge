@@ -28,8 +28,8 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
-| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, spray, dash, teleport, leap |
-| `REPEATING` | Held, it is cast anew each time it is over. | swing, spray, pulse, lob |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, spray, dash, teleport, leap |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, spray, pulse, lob |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | decoy |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
@@ -45,7 +45,7 @@ Two other things a carrier says are not tags, because no card's need names them:
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
   teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a slam, a javelin),
-  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin and a whip start their own staff
+  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin, a whip and a flail start their own staff
   animation).
 
 Each kind of card says, next to its own definition and once for every carrier, what it needs from a
@@ -581,10 +581,13 @@ and `on expire` happen where it struck; it uses `reach`, `shots` and `spread` (a
 so Sniper steadies it). Its numbers are its own, in its script.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
 script a form (a shader, or plain lines for a lash). A new melee carrier in this style names a form (a new one is its script,
-its shader, and a line in `StaffForms.make` and `contact`), never a look of its own.
+its shader, and a line in `StaffForms.make` and `contact`), never a look of its own. A form whose
+head leaves the staff (a flail's) is told where it is out at (`StaffForm.reach`, set by
+`StaffForms.reach_to` from the point the animation strikes, `StaffPoses.staff_land_point`), which
+its carrier moves as it goes (`StaffPoses.land_at`).
 A plain pose with no change of shape (a ranged carrier's short thrust, flick, sweep, brace,
 raise or plant) is the same data without a form: its card's `staff_pose` keys and no
 `staff_form` (any carrier's pose plays on the body that casts it, `SpellLaunches`).
@@ -602,3 +605,27 @@ card's own look, a comet chasing the tip); each body round it is struck once (th
 list), knocked outward from the hand. Its shield and deflect guard all round it while it spins, and its
 `blast` and `on expire` happen where its turn ends, behind its caster (`swing_end_point`: half its arc
 round from the aim).
+
+## Flail: a head whirled on a chain
+
+The **Flail** card (`content/spells/carriers/flail/`, `flail.gd`, `CarrierFlail`; the owner,
+2026-12-16: "The staff's head breaks off on a chain and whirls round you for a moment, hitting
+whatever it passes, then snaps back") is a melee carrier with the Swing's tags (`HIT`, `DURATION`,
+`REPEATING`, `GUARD`, `ATTACHED`), and it differs from a swing in what it is: not a blow, a weight
+that lasts. It winds up (its staff's head swells into a spiked ball: `staff_form` "flail"), then
+the head breaks off and goes round its caster's hand `CarrierFlail.TURNS` (2) times over its
+`lifetime` (1 s), gathering speed through its first `SPIN_UP` (35%) and keeping it: a heavy
+weight. Its chain pays out from the staff's tip to `ray_length` (40) over `PAY_OUT` (0.12 s) and
+is hauled back over the last `SNAP` (0.1 s), where it ends with its end cue's click on the
+staff's tip; its `blast` and `on expire` happen where its whirl ended, out on its ring along the
+aim (whole turns end where they began), so they land where its caster aimed. Each step it strikes every body in the wedge its chain
+and head swept (out to the head's far side, its card's `radius`), a body again only after
+`REHIT_GAP` (0.3 s, under one turn at its top speed): a body in its ring is struck each time the
+head comes round; its push (`knockback` 110, outward from the hand) is light, a few pixels, so a
+body stays in its ring for the next turn. It is held by its caster's hand all the while, so its caster walks it into a
+crowd. Its staff turns round the hand with the head (`CarrierKit.turn_staff`) and its animation
+strikes where the head is (`StaffPoses.land_at`), which its form draws the chain out to. Whole
+turns, so the staff ends on its aim and settles from there. It uses `reach` and `shots` (a split's heads
+go round together, fanned by the staff's spread, which no card of its own narrows: a whirl all
+round has no aim to tighten); a body of a bigger spell scale whirls it further.
+It sits behind a blueprint.

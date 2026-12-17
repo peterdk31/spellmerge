@@ -150,7 +150,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 		_sl_origin[at] = kit.aim_pivot(holder)
 	if Carrier.stood_in(caster, actor):
 		# No staff winds it up (a point's or a shot's: a Penta copy, a payload; or a body not the
-		# actor's own, a decoy's): it does on its own, and its stand-in plays it (`add_stand_ins`).
+		# actor's own, a totem's): it does on its own, and its stand-in plays it (`add_stand_ins`).
 		_sl_wind[at] = StaffPoses.stand_in_wind(spell)
 		if holder < 0 and kit.live_caster_shot(caster, caster_seq) < 0:
 			_sl_caster[at] = SpellRuntime.CASTER_POINT

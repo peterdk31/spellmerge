@@ -164,29 +164,30 @@ func test_a_stand_in_taken_after_an_echo_is_a_copy_again() -> void:
 		if id < 0 and _ins.view().count > 0:
 			id = _ins.view().id[0]
 	check(id >= 0 and not _ins.is_echo(id), "a stand-in")
-	check(_ins.alpha_of(id) > 0.999, "drawn whole, as a decoy (%f)" % _ins.alpha_of(id))
+	check(_ins.alpha_of(id) > 0.999, "drawn whole, as a body's copy (%f)" % _ins.alpha_of(id))
 	check(_ins.dissolve_of(id) > 0.0, "falling apart as it comes, never an echo's look")
 
 
-## A thrust a decoy holds (`timer · decoy · javelin`; the owner, 2026-12-17: the decoy did not
-## animate) is played by a stand-in for the decoy: the decoy's own copy falls apart as the stand-in
+## A thrust a totem casts (`totem · javelin`; the owner, 2026-12-17: a body's thrust did not
+## animate) is played by a stand-in for the totem's staff: its own copy falls apart as the stand-in
 ## comes and comes back as it goes, step by step, never in one jump, so one copy of it is seen.
-func test_a_decoys_own_copy_gives_way_to_its_stand_in_and_comes_back() -> void:
+func test_a_totems_own_copy_gives_way_to_its_stand_in_and_comes_back() -> void:
 	_arena.add_entities()
-	_arena.install_cards(0, 0, ["timer", "decoy", "javelin"])
+	_arena.install_cards(0, 0, ["totem", "javelin"])
 	check(_arena.cast(0, 0), "cast")
-	var look: DecoyLook = null
+	var look: CopyLook = null
 	var most: float = 0.0
-	var last: float = DecoyLook.DISSOLVE
+	var last: float = 0.0
 	var biggest_step: float = 0.0
 	var shown: int = 0
 	for _n in 240:
 		_frame()
 		shown = maxi(shown, _ins.shown())
-		var decoy: Actor = _arena.entities.decoy_of(0)
-		if look == null and decoy != null:
-			look = DecoyLook.of(decoy)
-		if look == null or not is_instance_valid(look):
+		var totem: Actor = _arena.entities.body_of_kind(&"totem", 0)
+		if look == null and totem != null:
+			look = CopyLook.of(totem)
+		# Counted from the stand-in's coming (the totem rises out of its pieces as it is planted).
+		if look == null or not is_instance_valid(look) or shown == 0:
 			continue
 		var apart: float = float((look.sprite.material as ShaderMaterial).get_shader_parameter(&"dissolve"))
 		biggest_step = maxf(biggest_step, absf(apart - last))
@@ -194,10 +195,10 @@ func test_a_decoys_own_copy_gives_way_to_its_stand_in_and_comes_back() -> void:
 		most = maxf(most, apart)
 		if most > 0.99 and _ins.shown() == 0:
 			break
-	check(look != null, "a decoy stands, with its copy")
+	check(look != null, "a totem stands, with its copy")
 	check(shown > 0, "a stand-in plays its thrust")
 	check(most > 0.99, "its copy gives way to the stand-in (%f)" % most)
-	check(absf(last - DecoyLook.DISSOLVE) < 0.001, "and comes back as it goes (%f)" % last)
+	check(last < 0.001, "and comes back whole as it goes (%f)" % last)
 	check(biggest_step < 0.5, "over frames, never in one jump (%f)" % biggest_step)
 
 

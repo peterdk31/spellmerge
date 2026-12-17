@@ -47,7 +47,7 @@ var bus: EventsScript
 var projectiles: ManagerScript
 var spells: SpellsScript
 var combat: CombatScript
-## The decoys cards make, once `add_entities` made them (null before: a decoy is then only asked
+## The totems cards make, once `add_entities` made them (null before: a totem is then only asked
 ## for, `spawns`).
 var entities: EntitiesScript = null
 ## Every imp added, in order.
@@ -75,7 +75,7 @@ var peak_shots: int = 0
 var blocks: Array = []
 ## Every enemy shot a deflect turned (`shot_deflected`), as the deflecting actor.
 var deflects: Array = []
-## Every entity a cast asked for (decoys), as [actor, kind].
+## Every entity a cast asked for (totems), as [actor, kind].
 var spawns: Array = []
 ## When true, `run` moves the imps by the push combat keeps for them (a pull or a knockback); off,
 ## imps stand where they are put.
@@ -222,7 +222,7 @@ func answer_moves() -> void:
 		bus.caster_move_finished.emit(player, mode, _casters[player], tag, walled and mode == &"dash"))
 
 
-## Makes the decoys cards ask for (`Entities`, stepped by `run`): a decoy is an actor
+## Makes the totems cards ask for (`Entities`, stepped by `run`): a totem is an actor
 ## that is hurt, guarded and fires its payloads from its body.
 func add_entities() -> void:
 	entities = EntitiesScript.new()

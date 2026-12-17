@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Tests for the live-carrier clock (rules R4d, owner 2026-10-29): every carrier that lasts keeps
 ## a timer and hears `on hurt` while it lives, and fires from where it is now (a shot, a beam's
-## tip, a decoy, the caster's body during a dash; from a body, along its aim now); the first timer tick and the
+## tip, a body, the caster's body during a dash; from a body, along its aim now); the first timer tick and the
 ## first arc zap come after the interval or half the carrier's life, whichever is shorter. It
 ## runs a real projectile manager and event bus, stepped by hand, with cards built in code.
 const StaffKit := preload("res://tests/support/staff_kit.gd")
@@ -51,8 +51,10 @@ func before_each() -> void:
 	var beam: CarrierCard = _carrier_card(&"beam", 0.0, 0.4)
 	beam.carrier = &"beam"
 	beam.ray_length = 200.0
-	var decoy: CarrierCard = _carrier_card(&"decoy", 0.0, 4.0)
-	decoy.carrier = &"decoy"
+	var totem := ModifierBase.new()
+	totem.behaviour = ModifierBase.Behaviour.TOTEM
+	totem.behaviour_strength = 1.0
+	_put(totem, &"totem")
 	var dash: CarrierCard = _carrier_card(&"dash", 100.0, 0.4)
 	dash.carrier = &"dash"
 	dash.ray_length = 40.0
@@ -170,57 +172,58 @@ func test_on_hurt_on_a_beam_fires_while_it_is_on() -> void:
 	check_equal(_runes().size(), 1, "an ended beam hears nothing")
 
 
-func test_a_timer_on_a_decoy_fires_from_it_until_it_ends() -> void:
-	_build([&"on_timer", &"decoy", &"rune"])
+## Stands in for Entities: each entity asked for is the body `first + n` (n its order), its anchor
+## where it was asked for, as Entities names the actor it made (`Spells.entity_body`). Returns the
+## keys it was asked under (`Spells.entity_key`), filled as they come.
+func _bodies_for_entities(first: int) -> Array[int]:
+	var keys: Array[int] = []
+	_bus.entity_spawn_requested.connect(func(_caster: int, _kind: StringName, at: Vector2, _seconds: float, _tag: int) -> void:
+		var body: int = first + keys.size()
+		keys.append(_spells.entity_key)
+		_mgr.set_anchor(body, at)
+		_spells.entity_body = body)
+	return keys
+
+
+func test_a_totem_casts_from_its_body_until_it_ends() -> void:
+	_build([&"totem", &"rune"])
+	_bodies_for_entities(5)
 	var tag: int = _spells.current_tag(0, 0, 0)
 	_spells.cast_staff(0, 0, Vector2(30, 40), Vector2.RIGHT, 10.0)
 	_tick(31)
 	var runes: Array[Vector2] = _runes()
-	check_equal(runes.size(), 1, "a decoy ticks every 0.5 s")
-	# It stands a step ahead of where it was cast (rules R4 F3).
-	var stands: Vector2 = Vector2(30.0 + (_fake.items[&"decoy"] as CarrierCard).radius * 2.0, 40.0)
-	check(runes.size() == 1 and runes[0].is_equal_approx(stands), "where it stands (%s)" % [runes])
-	_bus.entity_ended.emit(0, &"decoy", Vector2(30, 40), tag)
+	check_equal(runes.size(), 1, "a totem casts at its staff's pace (0.5 s here)")
+	# It stands a step ahead of where it was cast.
+	var stands: Vector2 = Vector2(30.0 + SpellLimits.TOTEM_AHEAD, 40.0)
+	check(runes.size() == 1 and runes[0].is_equal_approx(stands), "from its body (%s)" % [runes])
+	_bus.entity_ended.emit(0, &"totem", Vector2(30, 40), tag)
 	_tick(60)
-	check_equal(_runes().size(), 1, "an ended decoy ticks no more")
+	check_equal(_runes().size(), 1, "an ended totem casts no more")
 
 
-## Two decoys of one staff share a tag: the one that ends takes its own timer with it, not the
-## other's (Entities names its key, `Spells.entity_key`, as it sends the end). Regression: the
-## last entry of the tag left, so the decoy still standing went quiet and the ended one ticked on.
-func test_an_ended_decoy_takes_only_its_own_timer() -> void:
-	_build([&"on_timer", &"decoy", &"rune"])
+## Two totems of one staff share a tag: the one that ends takes its own rhythm with it, not the
+## other's (Entities names its key, `Spells.entity_key`, as it sends the end).
+func test_an_ended_totem_takes_only_its_own_rhythm() -> void:
+	_build([&"totem", &"rune"])
+	var keys: Array[int] = _bodies_for_entities(5)
 	var tag: int = _spells.current_tag(0, 0, 0)
-	var keys: Array[int] = []
-	_bus.entity_spawn_requested.connect(func(_caster: int, _kind: StringName, _at: Vector2, _seconds: float, _tag: int) -> void: keys.append(_spells.entity_key))
 	_spells.cast_staff(0, 0, Vector2(30, 40), Vector2.RIGHT, 10.0)
-	# Past the cast's delay (both cards' cooldowns, 1 s); the first has ticked twice by then.
+	# Past the cast's delay; the first has cast twice by then.
 	_tick(61)
 	_spells.cast_staff(0, 0, Vector2(30, 140), Vector2.RIGHT, 10.0)
-	check_equal(keys.size(), 2, "two decoys asked for")
+	check_equal(keys.size(), 2, "two totems asked for")
 	if keys.size() != 2:
 		return
 	_spells.entity_key = keys[0]
-	_bus.entity_ended.emit(0, &"decoy", Vector2(30, 40), tag)
+	_bus.entity_ended.emit(0, &"totem", Vector2(30, 40), tag)
 	_spells.entity_key = 0
 	_tick(31)
 	var later: Array[Vector2] = []
 	for at in _runes():
 		if at.y > 100.0:
 			later.append(at)
-	check_equal(_runes().size(), 3, "two ticks of the first before it ended, then one of the second's")
-	check_equal(later.size(), 1, "the decoy still standing ticks from where it stands (%s)" % [_runes()])
-
-
-func test_two_timers_on_a_decoy_each_fire_their_own_payload() -> void:
-	_build([&"on_timer", &"on_timer_2", &"decoy", &"rune", &"rune"])
-	var tag: int = _spells.current_tag(0, 0, 0)
-	_spells.cast_staff(0, 0, Vector2(30, 40), Vector2.RIGHT, 10.0)
-	_tick(31)
-	check_equal(_runes().size(), 2, "each timer fired its own rune every 0.5 s")
-	_bus.entity_ended.emit(0, &"decoy", Vector2(30, 40), tag)
-	_tick(60)
-	check_equal(_runes().size(), 2, "an ended decoy ticks no more: both its timers leave with it")
+	check_equal(_runes().size(), 3, "two of the first's before it ended, then one of the second's")
+	check_equal(later.size(), 1, "the totem still standing casts from where it stands (%s)" % [_runes()])
 
 
 func test_a_timer_on_a_dash_fires_from_the_caster_as_it_moves() -> void:

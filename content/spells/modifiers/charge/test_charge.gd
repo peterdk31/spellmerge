@@ -52,6 +52,6 @@ func test_a_charged_bolt_leaves_after_its_wind_up_and_hits_harder() -> void:
 
 func test_on_a_carrier_that_hits_nothing_it_is_wasted() -> void:
 	var arena := ArenaScript.new(root)
-	var cast: CompiledCast = arena.install_cards(0, 0, ["charge", "decoy"]).casts[0]
-	check(cast.wasted.has(0), "a decoy hits nothing itself: the charge is wasted")
+	var cast: CompiledCast = arena.install_cards(0, 0, ["charge", "field"]).casts[0]
+	check(cast.wasted.has(0), "a field hits nothing itself: the charge is wasted")
 	arena.free_all()

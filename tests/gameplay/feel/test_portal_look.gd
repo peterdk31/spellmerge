@@ -206,7 +206,7 @@ func test_a_gate_out_of_every_view_is_not_drawn() -> void:
 func test_the_motes_take_the_motes_tables() -> void:
 	_one_portal(PackedColorArray([FIRE]), 2.0, 2.0)
 	look.step(view, null, motes, 2.0)
-	var mine: ShaderMaterial = look._motes.material()
+	var mine: ShaderMaterial = look._motes.draw_material()
 	check(mine.get_shader_parameter(&"kind_table") != null and mine.get_shader_parameter(&"shape_atlas") != null, "the kinds' table and shapes handed over")
 	for uniform: StringName in PortalMotesScript.SHARED:
 		check(mine.get_shader_parameter(uniform) == motes.draw_material().get_shader_parameter(uniform), "the motes' %s" % uniform)

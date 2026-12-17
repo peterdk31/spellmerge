@@ -300,15 +300,15 @@ func test_a_payloads_pulse_strikes_round_where_its_spent_bolt_hit() -> void:
 	arena.free_all()
 
 
-func test_an_on_expire_that_makes_room_in_a_full_decoy_pool_ends_only_the_oldest_decoys_entry() -> void:
+func test_an_on_expire_that_makes_room_in_a_full_totem_pool_ends_only_the_oldest_totems_entry() -> void:
 	# Regression (review, 2026-11-12): a Pulse's entry left the live carriers after its `on expire`
-	# fired; when that payload's decoy ended the oldest of a full pool, the oldest's entry left the
-	# list first and moved it about, so the wrong entry was removed.
+	# fired; when that payload's entity ended the oldest of a full pool, the oldest's entry left the
+	# list first and moved it about, so the wrong entry was removed. (Then a decoy's `on hurt`; now
+	# each totem's own rhythm is its entry.)
 	var arena := ArenaScript.new(root)
 	arena.add_entities()
 	arena.add_guard(0, Vector2.ZERO)
-	# `on hurt`: listed while each decoy lives, and quiet (no bolts for the stacked decoys to trade).
-	arena.install_cards(0, 0, ["on_hurt", "decoy", "bolt"])
+	arena.install_cards(0, 0, ["totem", "bolt"])
 	var pool: int = (preload("res://gameplay/ai/entities.gd")).PER_PLAYER
 	var cast: int = 0
 	for step in 600:
@@ -317,17 +317,18 @@ func test_an_on_expire_that_makes_room_in_a_full_decoy_pool_ends_only_the_oldest
 		if arena.cast(0, 0):
 			cast += 1
 		arena.run(1.0 / 60.0)
-	check_equal(cast, pool, "the decoy staff was cast %d times" % pool)
-	check_equal(arena.spells._lc_count, pool, "each decoy's `on hurt` is listed")
-	arena.install_cards(0, 1, ["on_expire", "pulse", "decoy"])
-	# Cast away from the decoys, so the Pulse's strike does not end one of them first.
+	check_equal(cast, pool, "the totem staff was cast %d times" % pool)
+	check_equal(arena.spells._lc_count, pool, "each totem's rhythm is listed")
+	arena.install_cards(0, 1, ["on_expire", "pulse", "totem", "bolt"])
+	# Cast away from the totems, so the Pulse's strike does not end one of them first.
 	arena.place_caster(0, Vector2(-300.0, 0.0))
 	arena.cast(0, 1)
 	arena.run(1.0)
 	var staffs: Array[int] = []
 	for i in arena.spells._lc_count:
 		staffs.append(SpellTag.staff_of(arena.spells._lc_tag[i]))
-	check_equal(staffs, [0, 0, 0] as Array[int], "the Pulse's end and the oldest decoy's `on hurt` left; the other decoys' stay")
+	staffs.sort()
+	check_equal(staffs, [0, 0, 0, 1] as Array[int], "the Pulse's end and the oldest totem's rhythm left; the other totems' stay, and the new one's joined")
 	arena.free_all()
 
 

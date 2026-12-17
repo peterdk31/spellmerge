@@ -198,10 +198,10 @@ func test_copies_of_a_relic_stack_and_stay_bounded() -> void:
 
 
 func test_a_trigger_graft_that_never_fires_there_is_not_there() -> void:
-	# On hit on a decoy never fires (it hits nothing itself).
+	# On hit on a portal never fires (it hits nothing itself).
 	var graft: RelicBase = _graft_relic(&"on_hit", 0, CardGraft.Where.EVERY, 1)
 	var relics: Array[RelicBase] = [graft]
-	check(_first([&"decoy"], relics).triggers.is_empty(), "wasted on a decoy")
+	check(_first([&"portal"], relics).triggers.is_empty(), "wasted on a portal")
 	check_equal(_first([&"bolt"], relics).triggers.size(), 1, "kept on a bolt")
 
 

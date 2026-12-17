@@ -74,7 +74,7 @@ func _expected(event: int, carrier: StringName) -> bool:
 		E.TIMER, E.RECAST, E.NEAR:
 			return not AT_ONCE.has(carrier)
 		E.BLOCK:
-			# Wherever a shield or deflect runs (a decoy has a barrier).
+			# Wherever a shield or deflect runs (a dash has a barrier).
 			return not NO_GUARD.has(carrier)
 		E.WALL:
 			# A dash too, stopped by a wall head on (boss plan OB12); a teleport is over at once. A black
@@ -107,17 +107,17 @@ func test_a_timer_on_a_slam_is_wasted_with_its_payload() -> void:
 
 func test_the_same_cards_read_alike_whether_the_trigger_fires_or_not() -> void:
 	var fires: CompiledStaff = _compile([&"on_hit", &"atom", &"atom", &"atom"])
-	var never: CompiledStaff = _compile([&"on_hit", &"decoy", &"atom", &"atom"])
+	var never: CompiledStaff = _compile([&"on_hit", &"field", &"atom", &"atom"])
 	check_equal(fires.casts.size(), never.casts.size(), "as many casts")
 	for n in fires.casts.size():
 		check_equal(never.casts[n].slots, fires.casts[n].slots, "cast %d reads the same slots" % n)
-	check(never.wasted.has(0), "on hit on a decoy is wasted: %s" % never.wasted)
+	check(never.wasted.has(0), "on hit on a field is wasted: %s" % never.wasted)
 	check(never.wasted.has(2) and not never.wasted.has(3), "the payload is wasted, the next cast is not")
 
 
 func test_triggers_that_never_fire_are_wasted() -> void:
 	var cells: Array = [
-		[&"on_hit", &"decoy"],
+		[&"on_hit", &"field"],
 		[&"on_wall", &"teleport"],
 		[&"on_wall", &"rune"],
 		[&"on_wall", &"swing"],
@@ -126,8 +126,8 @@ func test_triggers_that_never_fire_are_wasted() -> void:
 		[&"on_timer", &"slam"],
 		[&"on_timer", &"teleport"],
 		[&"on_block", &"portal"],
-		[&"on_kill", &"decoy"],
-		[&"on_reaction", &"decoy"],
+		[&"on_kill", &"field"],
+		[&"on_reaction", &"field"],
 	]
 	for cell: Array in cells:
 		var cards: Array[StringName] = [cell[0], cell[1], &"atom"]
@@ -139,9 +139,9 @@ func test_triggers_that_fire_are_not_wasted() -> void:
 	var cells: Array = [
 		[&"on_hit", &"atom"], [&"on_timer", &"atom"], [&"on_hurt", &"rune"], [&"on_timer", &"wall"],
 		[&"on_hit", &"beam"], [&"on_hit", &"swing"], [&"on_wall", &"beam"], [&"on_wall", &"swap"], [&"on_wall", &"dash"],
-		[&"on_expire", &"decoy"], [&"on_cast", &"dash"], [&"on_kill", &"slam"],
+		[&"on_expire", &"field"], [&"on_cast", &"dash"], [&"on_kill", &"slam"],
 		[&"on_timer", &"beam"], [&"on_timer", &"dash"], [&"on_timer", &"swing"],
-		[&"on_hurt", &"beam"], [&"on_hurt", &"decoy"], [&"on_hurt", &"dash"],
+		[&"on_hurt", &"beam"], [&"on_hurt", &"field"], [&"on_hurt", &"dash"],
 	]
 	for cell: Array in cells:
 		var cards: Array[StringName] = [cell[0], cell[1], &"atom"]
@@ -158,9 +158,9 @@ func test_the_cards_an_event_needs() -> void:
 	check(_compile([&"on_block", &"deflect", &"swing", &"atom"]).wasted.is_empty(), "with a deflect on a swing it fires")
 	check(_compile([&"on_block", &"shield", &"dash", &"atom"]).wasted.is_empty(), "a dash's barrier blocks")
 	# A hit, kill or reaction of a carrier that hits nothing itself comes from its blast (rules R4 F2).
-	check(_compile([&"on_hit", &"blast", &"decoy", &"atom"]).wasted.is_empty(), "a decoy with a blast hits")
-	check(_compile([&"on_hit", &"decoy", &"atom", &"atom"]).wasted.has(0), "without one it does not")
-	check(_compile([&"on_kill", &"blast", &"decoy", &"atom"]).wasted.is_empty(), "a decoy with a blast can kill")
+	check(_compile([&"on_hit", &"blast", &"field", &"atom"]).wasted.is_empty(), "a field with a blast hits")
+	check(_compile([&"on_hit", &"field", &"atom", &"atom"]).wasted.has(0), "without one it does not")
+	check(_compile([&"on_kill", &"blast", &"field", &"atom"]).wasted.is_empty(), "a field with a blast can kill")
 	check(_compile([&"on_kill", &"blast", &"dash", &"atom"]).wasted.is_empty(), "so can a dash with a blast")
 	# A reaction needs an element on the hit.
 	check(_compile([&"on_reaction", &"atom", &"atom"]).wasted.has(0), "on reaction on a bare bolt is wasted")

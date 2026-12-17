@@ -44,7 +44,7 @@ class Area:
 	var current: Item = null
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	var target: Node = null
-	## Bodies it keeps out of the tree between uses (as Entities' decoys).
+	## Bodies it keeps out of the tree between uses (as Entities' totems).
 	var bodies: Array[Node2D] = []
 	var cache: Dictionary = {}
 	var drawn: int = 0

@@ -262,7 +262,10 @@ func sweep(caster: int, origin: Vector2, direction: Vector2, side: int, from_ang
 		sweep_nodes.resize(room)
 		sweep_points.resize(room)
 		sweep_heads.resize(room)
-	var skip_id: int = exclude.get_instance_id() if exclude != null else 0
+	# The body skipped, as the kernel knows it: its row's id in the targets' table (`_gd_sweep`'s
+	# `_target_row`), none (0) for one not in it.
+	var skip_row: int = pm._target_row(exclude)
+	var skip_id: int = pm._target_id[skip_row] if skip_row >= 0 else 0
 	var found: int = pm._kernel.call(&"sweep", pm, origin, direction, side, from_angle, to_angle, reach, inner, pm.hits_of(caster, layers), skip_id, walls, crosses, sweep_rows, sweep_points, sweep_heads)
 	var kept: int = 0
 	for i in found:

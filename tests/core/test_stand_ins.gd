@@ -169,13 +169,13 @@ func test_a_payload_swing_stands_in_where_its_bolt_hit() -> void:
 	check_equal(_stand_ins().count, 0, "and its stand-in is over with it")
 
 
-## The owner, 2026-12-17 ("timer, decoy, spear": the decoy did not animate): a thrust a decoy's
-## timer casts is held by the decoy's body, which is not its actor's own and has no staff, so it
+## The owner, 2026-12-17 ("timer, decoy, spear": the decoy did not animate; now a totem's): a thrust
+## a totem casts is held by the totem's body, which is not its actor's own and has no staff, so it
 ## winds up on its own and a stand-in plays it for that body (`StandInView.holder`), as a point's.
-func test_a_decoys_thrust_winds_up_and_is_played_by_a_stand_in_for_the_decoy() -> void:
+func test_a_totems_thrust_winds_up_and_is_played_by_a_stand_in_for_the_totem() -> void:
 	_arena = ArenaScript.new(root)
 	_arena.add_entities()
-	_arena.install_cards(0, 0, ["timer", "decoy", "javelin"])
+	_arena.install_cards(0, 0, ["totem", "javelin"])
 	check(_arena.cast(0, 0), "cast")
 	var thrusts: CarrierJavelin = CarrierJavelin.of(_arena.spells)
 	var at: int = -1
@@ -186,19 +186,19 @@ func test_a_decoys_thrust_winds_up_and_is_played_by_a_stand_in_for_the_decoy() -
 				at = row
 		if at >= 0:
 			break
-	check(at >= 0, "the decoy's timer thrusts")
+	check(at >= 0, "the totem thrusts")
 	if at < 0:
 		return
-	var decoy: Actor = _arena.entities.decoy_of(0)
-	check(decoy != null, "a decoy stands")
+	var totem: Actor = _arena.entities.body_of_kind(&"totem", 0)
+	check(totem != null, "a totem stands")
 	check(thrusts._jv_wind[at] > 0.0, "the thrust winds up on its own (%f)" % thrusts._jv_wind[at])
 	check(not thrusts._jv_point[at].is_finite(), "so it has not lunged as it leaves")
 	var view: StandInView = _stand_ins()
 	check(view.count >= 1, "a stand-in plays it")
 	for n in view.count:
 		check_equal(view.actor[n], 0, "a copy of the caster's body")
-		if decoy != null:
-			check_equal(view.holder[n], decoy.id, "standing in for the decoy that holds it")
+		if totem != null:
+			check_equal(view.holder[n], totem.id, "standing in for the totem that holds it")
 
 
 func test_a_payload_thrust_a_shot_holds_stands_in_for_no_body() -> void:

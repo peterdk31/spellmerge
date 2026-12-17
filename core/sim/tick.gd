@@ -60,7 +60,7 @@ extends Node
 ##
 ## **What the tick steps:** an area while it is `ticking` and its node may process
 ## (`SimArea.is_stepped`; the node's half, `SimArea.may_step`, is asked at the open and again after
-## an `on_main`'s work, `TreeLater.after_main`, and the steps read that list); a body while its own `ticking` is on (an Actor's; a decoy, which
+## an `on_main`'s work, `TreeLater.after_main`, and the steps read that list); a body while its own `ticking` is on (an Actor's; a totem, which
 ## Entities steps, is off). `set_ticking` turns an area off, so a test steps it by hand.
 ##
 ## **Stops are the game's state** (online-ready N4; `sim.gd`): while the sim is stopped
@@ -122,7 +122,7 @@ const BODIES: StringName = &"bodies"
 ## tick held for the next run, meta progression MP5).
 const STEPS: Array[StringName] = [&"Projectiles", &"Spells", &"Combat", &"Entities", BODIES, &"Cover", &"Items", &"Rewards", &"Flow", &"Coop", &"Progression"]
 ## The order areas are renewed in at a run's start (`SimArea.renewed_by`): Entities first, whose
-## `begin_run` frees the last run's decoys (bodies outside Flow's world, still registered in the
+## `begin_run` frees the last run's totems (bodies outside Flow's world, still registered in the
 ## manager and Combat), so no area is renewed under a body that leaves after; then the services in
 ## the tick's order. The actor table goes last, once every area has let its bodies go: its births
 ## count from 0 again (the keys, N5).

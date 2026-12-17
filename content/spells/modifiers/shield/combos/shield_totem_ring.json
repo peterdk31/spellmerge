@@ -1,0 +1,12 @@
+{
+	"id": "shield_totem_ring",
+	"name": "Ever-shielded totem",
+	"does": "A totem sends a shield ring out round itself again and again, which stops the enemy bolt that reaches it.",
+	"needs": "shield",
+	"entities": true,
+	"casts": [{"staff": 0, "cards": ["totem", "shield", "pulse"]}],
+	"imps": [],
+	"foes": [[260, -12]],
+	"seconds": 1.5,
+	"checks": [{"kind": "spawned", "entity": "totem", "min": 1}, {"kind": "blocked", "min": 1}]
+}

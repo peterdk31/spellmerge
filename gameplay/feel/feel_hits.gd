@@ -551,33 +551,43 @@ static func _wall_spot(at: Vector2) -> int:
 ## crumbling into dust, `wall_crumble`), else a bolt's the cue `expire` (a small pop of its own
 ## colours where it was and a puff of its cards' motes on along the way it flew, a share of their
 ## count; S6; at its own size), an `expire_cue` as big as its card's radius, with the shot's own look while the event is sent
-## (`_expired_moment`: the way it flew, its colour, its look bits, its spell's tag and the cue). One
-## that ended on a wall already showed its impact, and a still one with no `expire_cue` (a rune) goes
-## off its own way: their moment leaves them.
-func _on_projectile_expired(caster: int, position: Vector2, _tag: int, shot: int, heading: Vector2, core: Color, look: int, tag: int, cue: StringName, size: float) -> void:
+## (`_expired_moment`: the way it flew, its colour, its look bits, its spell's tag, its carrier card
+## and whether it is a bolt). One that ended on a wall already showed its impact (its moment leaves
+## it), and a still one with no `expire_cue` (a rune) goes off its own way (nothing played here).
+func _on_projectile_expired(caster: int, position: Vector2, _tag: int, shot: int, heading: Vector2, core: Color, look: int, tag: int, carrier_card: StringName, bolt: bool) -> void:
+	# The card's cue is looked up here, in the frame: a moment writes nothing of its view, and the
+	# cues' lookup fills a cache.
+	var cue: StringName = _expire_cue(carrier_card, bolt)
+	if cue == &"":
+		return
 	# The cue takes the tag read then, never the slot's now (a shot of no tag: none).
-	_job_cues.play_cue(cue, caster, position, heading, size, core, look, ActorsScript.NONE, shot if tag != 0 else -1, -1, tag)
+	_job_cues.play_cue(cue, caster, position, heading, _expire_size(carrier_card), core, look, ActorsScript.NONE, shot if tag != 0 else -1, -1, tag)
+
+
+## The cue a shot of `carrier_card` goes off with as its life runs out: its card's `expire_cue`, else
+## a bolt's (`bolt`) `expire`; none (&"") for any other.
+func _expire_cue(carrier_card: StringName, bolt: bool) -> StringName:
+	var cue: StringName = _job_cues._carrier_card_cues_of(carrier_card)[FeelScript.CUE_EXPIRE] as StringName
+	return cue if cue != &"" or not bolt else EXPIRE_CUE
+
+
+## The size its `_expire_cue` plays at: an `expire_cue` as big as its card's radius, a bolt's own pop
+## at its own size (0), as ever.
+func _expire_size(carrier_card: StringName) -> float:
+	var cues: Array = _job_cues._carrier_card_cues_of(carrier_card)
+	return float(cues[FeelScript.CUE_RADIUS]) if (cues[FeelScript.CUE_EXPIRE] as StringName) != &"" else 0.0
 
 
 ## The moment of a `projectile_expired`: what the projectile manager tells of the shot while it is
 ## sent (`impact_heading`, `impact_core`, `impact_look`), its spell's tag (the event's, else its
-## slot's then) and the cue it goes off with and its size (`_on_projectile_expired`). Null (left) for
-## one that ended on a wall and for one with no cue.
+## slot's then), its carrier card and whether it is a bolt (`_on_projectile_expired` looks its cue
+## up). Null (left) for one that ended on a wall.
 func _expired_moment(args: Array) -> Variant:
 	var projectiles: ProjectileManagerScript = feel.projectiles
 	if projectiles == null or projectiles.expired_on_wall:
 		return null
-	var cues: Array = _job_cues._carrier_card_cues_of(projectiles.impact_carrier_card)
-	var cue: StringName = cues[FeelScript.CUE_EXPIRE] as StringName
-	var size: float = float(cues[FeelScript.CUE_RADIUS])
-	if cue == &"":
-		if projectiles.impact_body != ProjectileManagerScript.KIND_BOLT:
-			return null
-		# A bolt's own pop, at its own size, as ever.
-		cue = EXPIRE_CUE
-		size = 0.0
 	var tag: int = args[2] as int
-	return [projectiles.impact_heading, projectiles.impact_core, projectiles.impact_look, tag if tag != 0 else projectiles.get_tag_of(args[3] as int), cue, size]
+	return [projectiles.impact_heading, projectiles.impact_core, projectiles.impact_look, tag if tag != 0 else projectiles.get_tag_of(args[3] as int), projectiles.impact_carrier_card, projectiles.impact_body == ProjectileManagerScript.KIND_BOLT]
 
 
 ## A shot was deflected (melee I5; docs/milestones/M2-staffs.md, "The look"): the cue `deflect`,

@@ -3,7 +3,7 @@ extends RefCounted
 ## What a viewer may know this frame of the melee carriers no staff holds (the owner,
 ## 2026-11-30): a carrier that plays its own staff animation (`Carrier.poses_itself`) and is cast by
 ## a point or a shot (a Penta copy on its ring, a payload), or by a body that is not the actor's
-## own (a decoy, whose look is a copy with no staff: `Carrier.stood_in`), has no staff to play it,
+## own (a totem, whose staff copy plays no animation: `Carrier.stood_in`), has no staff to play it,
 ## so it winds up on its own (`StaffPoses.stand_in_wind`) and the looks draw a stand-in of its
 ## caster's body there, playing it (Feel's `stand_ins.gd`). `Spells.read_stand_ins` fills one from every carrier
 ## (`Carrier.add_stand_ins`), so the area that draws them reads one typed thing, as the Pulse's
@@ -47,7 +47,7 @@ var id: PackedInt64Array = PackedInt64Array()
 var actor: PackedInt32Array = PackedInt32Array()
 var hand: PackedVector2Array = PackedVector2Array()
 var land: PackedVector2Array = PackedVector2Array()
-## The body that holds it when that is not the actor's own (a decoy's: the stand-in plays the
+## The body that holds it when that is not the actor's own (a totem's: the stand-in plays the
 ## animation for it, and its look gives way while it does), else -1 (a point or a shot holds it).
 var holder: PackedInt32Array = PackedInt32Array()
 ## Its animation now: SIZE numbers each, stand-in `n`'s from `n * SIZE`.

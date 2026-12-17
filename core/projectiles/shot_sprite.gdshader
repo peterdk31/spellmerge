@@ -3,7 +3,7 @@ shader_type canvas_item;
 render_mode blend_premul_alpha;
 
 // A sprite in the shots' style (core/README.md, "The shot shaders"): Feel's afterimages and
-// deaths, a wizard's dash ghosts (gameplay/player/staff_look.gd), Entities' decoys. A neutral
+// deaths, a wizard's dash ghosts (gameplay/player/staff_look.gd), Entities' totems. A neutral
 // bone sprite whose Spark-coloured (warm) pixels take `core_override`'s colour, that can fall
 // apart pixel by pixel and glow round its own pixels. Blending is premultiplied: the sprite's
 // pixels are opaque, the glow round them is light added to what is below.

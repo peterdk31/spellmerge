@@ -147,7 +147,7 @@ func test_a_ray_inside_a_handler_does_not_inherit_its_slot() -> void:
 
 
 func test_a_block_by_no_shot_inside_a_handler_does_not_name_the_handlers_shot() -> void:
-	# A swing, beam or decoy blocks with `block_shot` (an on-hit beam with shield, say): the blocker
+	# A swing, beam or totem blocks with `block_shot` (an on-hit beam with shield, say): the blocker
 	# is no shot, so its `shot_blocked` names none, not the shot whose hit is being sent.
 	_target(Vector2(30, 0))
 	var blocked: Array[int] = []

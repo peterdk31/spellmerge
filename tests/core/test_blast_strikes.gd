@@ -60,8 +60,6 @@ func before_each() -> void:
 	_bus.mana_refund_requested.connect(func(_caster: int, _at: int, amount: float) -> void:
 		_refunds.append(amount))
 	_carrier_card(&"bolt", 300.0, 1.0)
-	var decoy: CarrierCard = _carrier_card(&"decoy", 0.0, 2.0)
-	decoy.carrier = &"decoy"
 	_carrier_card(&"barb", 300.0, 1.0)
 	# The real Pulse card, not a stand-in that could drift from it (owner, 2026-11-12: "Is it not
 	# better to test the real cards?").
@@ -197,20 +195,6 @@ func test_a_blast_pulse_goes_off_where_its_ring_ends_and_hits_its_caster_too() -
 	_tick(40)
 	check_equal(_hits_on(body, tag), 1, "its blast hits the caster still at its centre")
 	check(_hits_on(enemy, tag) >= 1, "and the enemy next to them")
-
-
-func test_on_hit_and_siphon_work_on_a_decoy_through_its_blast() -> void:
-	var cards: Array[StringName] = [&"siphon", &"on_hit", &"blast", &"decoy", &"bolt"]
-	var staff: CompiledStaff = StaffKit.compile(_spells, cards)
-	check(staff.wasted.is_empty(), "nothing on a blasting decoy is wasted: %s" % staff.wasted)
-	var tag: int = _build(cards)
-	var one: Node2D = _target(Vector2(50.0, 20.0))
-	var two: Node2D = _target(Vector2(60.0, 30.0))
-	_cast()
-	_bus.entity_ended.emit(0, &"decoy", Vector2(50.0, 25.0), tag)
-	check_equal(_hits_on(one, tag) + _hits_on(two, tag), 2, "both bodies are hits of the decoy")
-	check_equal(_refunds.size(), 2, "siphon refunds on each")
-	check_equal(_mgr.get_count(), 2, "and on hit fires a bolt from each")
 
 
 func test_a_hit_of_a_blast_does_not_blast_again_and_a_chain_runs_out() -> void:

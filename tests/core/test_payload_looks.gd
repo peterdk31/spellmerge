@@ -1,9 +1,9 @@
 extends "res://tests/support/suite.gd"
-## A carrier made by a trigger looks as it does cast straight from a staff (the owner, 2026-12-17:
-## "I tested "timer, decoy, spear" and the decoy did not animate. ... This should be fixed
-## generally so it doesn't happen again"). A decoy's timer cast a thrust that lunged with no
-## animation at all: no staff held it (a decoy's look is a copy with no staff) and no stand-in
-## played it (`Carrier.stood_in` counted only a point or a shot as holding nothing).
+## A carrier made by a trigger looks as it does cast straight from a staff (the owner, 2026-12-17, of
+## a spear a body's timer cast that did not animate: "This should be fixed generally so it doesn't
+## happen again"). The body's timer (a card's body then, since gone) cast a
+## thrust that lunged with no animation at all: no staff held it (the body's look held no staff of
+## its own) and no stand-in played it (`Carrier.stood_in` counted only a point or a shot as holding nothing).
 ##
 ## It keeps no list of carriers: every carrier card of the registry is cast straight from a staff,
 ## then as the payload of `timer` on every other carrier (`timer · host · payload`). What a player
@@ -12,7 +12,7 @@ extends "res://tests/support/suite.gd"
 ## wisps), and its staff animation (the wizard's, `StaffPoses`, while the carrier's own spell plays
 ## it, or a stand-in's, `StandInView`). A part *animates* when it shows more than one state over the
 ## run. Every part that animates when the carrier is cast straight must animate when a trigger
-## casts it, from whatever host casts it: the wizard's body (a dash's timer), a decoy, a shot or a
+## casts it, from whatever host casts it: the wizard's body (a dash's timer), a shot or a
 ## point. For the staff animation that holds for the carriers whose look it is
 ## (`Carrier.poses_itself`: swing, slam, javelin, whip, flail); another carrier's flick of the
 ## staff is the wizard's own and is not asked of a payload (docs/CARRIERS.md, "A carrier no staff holds: its stand-in").

@@ -96,7 +96,7 @@ func _team_of_target(owner: int, layer: int) -> int:
 
 ## Register a Node2D as something projectiles can hit (`layer` is a non-zero
 ## bit mask). Registering twice only updates the shape, layer and owner. A freed target is dropped by itself.
-## `owner` is the actor whose body it is (or whose decoy), or Events.NO_PLAYER: aim reads it
+## `owner` is the actor whose body it is (or whose totem), or Events.NO_PLAYER: aim reads it
 ## (homing never picks its own actor's body) and its team (see `_team_of_target`); a hit never
 ## asks it. Its hit shape (`HitShape`) is a circle of `radius`, or with a `half` a box that far
 ## either way of its centre (rounded by `radius`); `offset` moves its centre from the

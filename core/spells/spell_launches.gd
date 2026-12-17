@@ -74,7 +74,7 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 	if source == null:
 		source = rt._body_node(Runtime.body_of(rt._caster, actor))
 	# Any carrier may move the staff (its card's `staff_pose`) of the body that casts it, when that is
-	# the actor's own (another body, a decoy, has no staff); a swing's and a slam's start theirs with
+	# the actor's own (another body, a totem, has no staff); a swing's and a slam's start theirs with
 	# their side and strike. Its wind-up ran before it left (`_wind_pose`).
 	if not spell.staff_pose.is_empty() and not carrier.poses_itself():
 		if Runtime.body_of(rt._caster, actor) == actor and actor >= 0 and actor < Runtime.ACTORS and rt._poses.started_at(actor) != _clock and direction.is_finite() and not direction.is_zero_approx():
@@ -220,7 +220,7 @@ func _launch_as(group: CompiledGroup, actor: int, staff: int, generation: int, o
 	return made
 
 
-## Where a carrier its caster places (a rune, a decoy) appears: a step ahead of
+## Where a carrier its caster places (a rune, a totem) appears: a step ahead of
 ## `origin` along `heading`, twice its size (rules R4 F3), so a mirror's copy is placed behind;
 ## with a wall in the way, at `origin` (never in the wall).
 func _placed_at(spell: CompiledSpell, origin: Vector2, heading: Vector2) -> Vector2:

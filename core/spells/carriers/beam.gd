@@ -621,7 +621,7 @@ func _flush_walks() -> void:
 
 
 ## Puts live beam `at` where its caster holds it now: a body (the wizard's, or one that fired its
-## payload, a decoy's) at its staff along its aim, a shot as it flies. A beam whose body has no aim
+## payload, a totem's) at its staff along its aim, a shot as it flies. A beam whose body has no aim
 ## any more (down, gone) ends quietly; one whose shot is gone stays where the shot last was. Orbit: a
 ## beam that circles sweeps round its caster by `delta`'s share of its sweep (`Orbit.sweep_of`),
 ## turning further off whatever aim it follows (a point's beam turns on its own).

@@ -62,14 +62,14 @@ func test_each_trigger_has_a_row_with_its_own_payload() -> void:
 
 
 func test_payloads_nest_depth_first() -> void:
-	# The decoy's timer fires a fire bolt whose on expire fires the frost atom (the blast joins
+	# The rune's timer fires a fire bolt whose on expire fires the frost atom (the blast joins
 	# it); on hurt takes the group after that: the last bolt.
-	var rows: Array = _tree("timer on_hurt hold decoy on_expire fire bolt blast frost atom bolt")
+	var rows: Array = _tree("timer on_hurt hold rune on_expire fire bolt blast frost atom bolt")
 	var shape: Array = _shape(rows)
-	check_equal(shape.size(), 4, "decoy, timer, on expire, on hurt: %s" % [shape])
+	check_equal(shape.size(), 4, "rune, timer, on expire, on hurt: %s" % [shape])
 	if shape.size() != 4:
 		return
-	check_equal(shape[0], [0, -1, [2, 3]], "the held decoy")
+	check_equal(shape[0], [0, -1, [2, 3]], "the held rune")
 	check_equal(shape[1], [1, 0, [5, 6]], "the timer fires the fire bolt")
 	check_equal(shape[2], [2, 4, [7, 8, 9]], "whose on expire fires the blast frost atom, one level in")
 	check_equal(shape[3], [1, 1, [10]], "on hurt fires the last bolt")

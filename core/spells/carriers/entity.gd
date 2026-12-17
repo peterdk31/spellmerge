@@ -1,13 +1,13 @@
 class_name CarrierEntity
 extends Carrier
-## A carrier that is a body `ai` makes (a decoy: `entity_spawn_requested`), a step ahead
-## along the aim (`Spells._placed_at`). A decoy is an actor: what its triggers cast leaves its body
+## A carrier that is a body `ai` makes (a totem: `entity_spawn_requested`), a step ahead
+## along the aim (`Spells._placed_at`). A totem is an actor: what its triggers cast leaves its body
 ## along the way it aims (it aims itself at its foes). It counts as a live shot of its tag until `ai` says it
 ## ended (`entity_ended`, which `Spells` hands to the carrier the entity's kind names), so its
 ## build stays known while it lives; its `blast` and `on expire` payload happen where it ended. A
 ## `hold` keeps it until its staff is cast again (`switch_off`).
 
-## tag -> entities (decoys) alive that came from it; each counts as a live shot
+## tag -> entities (totems) alive that came from it; each counts as a live shot
 var _entities: Dictionary = {}
 
 
@@ -55,7 +55,7 @@ func _spawn(spell: CompiledSpell, tag: int, actor: int, at: Vector2, heading: Ve
 	var seconds: float = INF if lifetime >= SpellLimits.HOLD_LIFETIME else lifetime
 	_entities[tag] = _entities.get(tag, 0) + 1
 	kit.shot_started(tag)
-	# Where it is: the body Entities made (a decoy is an actor), which casts along its own aim; else
+	# Where it is: the body Entities made (a totem is an actor), which casts along its own aim; else
 	# (none could be made) the point where it was asked for.
 	var key: int = kit.request_entity(actor, kind, at, seconds, tag)
 	_shown(spell, actor, at, heading)
@@ -82,7 +82,7 @@ func _join_live(spell: CompiledSpell, tag: int, body: int, key: int, seconds: fl
 
 ## The entity is a body, the actor `body`, standing at `at` for `lifetime` seconds (a hold's is
 ## SpellLimits.HOLD_LIFETIME): Combat knows it by now (Entities put it in the world). What the
-## carrier does to it as it appears (a decoy's shield and deflect, `CarrierDecoy`).
+## carrier does to it as it appears (a totem's look cue, `Totem`).
 func _body_made(_spell: CompiledSpell, _tag: int, _actor: int, _body: int, _at: Vector2, _lifetime: float) -> void:
 	pass
 

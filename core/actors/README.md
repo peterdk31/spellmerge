@@ -27,7 +27,7 @@ The actor table: the one place an actor's id, team, look and seat are known (act
 
 | What | Written | So it is current |
 |---|---|---|
-| place | when its id opens (where its node stands: where it was made, or put while it had no id); every move of it, by itself or anyone else, through `Actor.set_place` / `set_local_place` (its walk, a teleport, a swap, a boss put on ground, a fall's return, Flow's placements, the map's teleport, Entities' decoys); after a restore (`set_state_position`, `rebuild_derived`) | always: it is the state |
+| place | when its id opens (where its node stands: where it was made, or put while it had no id); every move of it, by itself or anyone else, through `Actor.set_place` / `set_local_place` (its walk, a teleport, a swap, a boss put on ground, a fall's return, Flow's placements, the map's teleport, Entities' totems); after a restore (`set_state_position`, `rebuild_derived`) | always: it is the state |
 | flags, radius | the whole row when its id opens; after a restore (`Actor.rebuild_derived`); wherever they change (a spawn and its landing, a down, a fall and its end, a death, a new size, `placed`) | always |
 | velocity | every set of `Actor.velocity` while its id is open (the property writes the row); as its id opens (the velocity it kept with none, `_velocity`); after a restore (`rebuild_derived`) | always: it is the state |
 

@@ -11,7 +11,7 @@ const RectBuckets := preload("res://core/base/rect_buckets.gd")
 ## layout, its cells and its look; it may sleep) and awake (laid and stepping: room life's `wake`).
 ##
 ## **One rule, by distance** (the owner, 2026-12-09): a piece is wanted while a body the party has
-## (`points`: a body a seat drives or owns, standing or downed, and the wizards' side's, a decoy
+## (`points`: a body a seat drives or owns, standing or downed, and the wizards' side's, a totem
 ## among them) is within LAY_DISTANCE of its box (its rect in the world). Plain arithmetic on the
 ## positions (a point against a rect, no trig), with a coarse bucket of the boxes (`BUCKET`), so
 ## every machine gets the same set. A bridge wanted wants both its rooms (a bridge never ends in

@@ -41,11 +41,11 @@ func test_only_payloads_are_echoed_free_of_mana() -> void:
 	check(_installed(lone).casts[0].group.spells[0].grafts.is_empty(), "a staff with no payload is as it was")
 
 
-## What a decoy queued ends with it (the owner, 2026-12-04): the echo of its last Leap, due after the
-## decoy is gone, never leaves. Regression: cast as a point, it leapt the wizard (a move cast by a
-## point moves the wizard, rules R4c), toward where the decoy had been.
-func test_a_gone_decoys_echoed_leap_never_moves_its_wizard() -> void:
-	var body: Actor = _wizard([&"timer", &"decoy", &"leap"] as Array[StringName], ID)
+## What a totem queued ends with it (the owner, 2026-12-04): the echo of its last Leap, due after the
+## totem is gone, never leaves. Regression: cast as a point, it leapt the wizard (a move cast by a
+## point moves the wizard, rules R4c), toward where the totem had been.
+func test_a_gone_totems_echoed_leap_never_moves_its_wizard() -> void:
+	var body: Actor = _wizard([&"totem", &"leap"] as Array[StringName], ID)
 	var entities := EntitiesScript.new()
 	entities.events = _world.bus
 	entities.projectiles = _world.projectiles
@@ -53,17 +53,17 @@ func test_a_gone_decoys_echoed_leap_never_moves_its_wizard() -> void:
 	entities.actors = _world.table
 	entities.combat = _world.combat
 	root.add_child(entities)
-	var decoy_leaps: Array[int] = [0]
+	var totem_leaps: Array[int] = [0]
 	var wizard_moves: Array[int] = [0]
 	_world.bus.caster_move_requested.connect(func(moved: int, _mode: StringName, _move: Vector2, _seconds: float, _tag: int) -> void:
 		if moved == body.id:
 			wizard_moves[0] += 1
 		else:
-			decoy_leaps[0] += 1)
+			totem_leaps[0] += 1)
 	var ended: Array[int] = [-1]
 	_world.bus.entity_ended.connect(func(_owner: int, kind: StringName, _at: Vector2, _tag: int) -> void:
-		if kind == &"decoy":
-			ended[0] = decoy_leaps[0])
+		if kind == &"totem":
+			ended[0] = totem_leaps[0])
 	var start: Vector2 = body.place()
 	check(body.caster.cast(0), "it casts")
 	var airborne: bool = false
@@ -72,7 +72,7 @@ func test_a_gone_decoys_echoed_leap_never_moves_its_wizard() -> void:
 		entities.step(Fixture.STEP)
 		airborne = airborne or body.is_airborne()
 	entities.free()
-	check(ended[0] > 0, "the decoy leapt before it ended (%d leaps)" % ended[0])
+	check(ended[0] > 0, "the totem leapt before it ended (%d leaps)" % ended[0])
 	check_equal(wizard_moves[0], 0, "nothing asked the wizard to move")
 	check(not airborne, "the wizard never left the floor")
 	check(body.place().is_equal_approx(start), "the wizard stands where it cast (%s)" % [body.place()])

@@ -112,7 +112,7 @@ func test_a_homing_carrier_card_reaches_a_target_off_its_line_near_the_end_of_it
 			_check_move(carrier_card, at)
 			continue
 		if not Carriers.of(carrier_card.carrier).has(CarrierTraits.HIT):
-			# A decoy hits nothing: homing makes it creep toward its target (test_decoy.gd).
+			# A totem hits nothing: homing makes it creep toward its target (test_totem.gd).
 			continue
 		# A lone shot on its line misses it, so a hit below is the homing's doing.
 		if carrier_card.shots == 1 and carrier_card.spread <= 0.0:

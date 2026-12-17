@@ -646,7 +646,7 @@ static func _numbers_count(modifier: ModifierBase, on: Carrier, used: int, blast
 			return true
 	if not is_equal_approx(modifier.spread_mult, 1.0):
 		any = true
-		# A placed carrier (rune, decoy) appears along its aim, so its spread moves it (rules R4 F3).
+		# A placed carrier (rune, totem) appears along its aim, so its spread moves it (rules R4 F3).
 		if used & CarrierNumbers.SPREAD != 0:
 			return true
 	if modifier.extra_pierce != 0:

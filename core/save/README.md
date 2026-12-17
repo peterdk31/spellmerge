@@ -25,7 +25,8 @@ save slots, and the machine's settings, shared by every slot (save slots, the ow
   `add_meta_id(kind, id)`, once; `remove_meta_id(kind, id)`, a pact turned off, MP13b), so two writers never overwrite each other. A save with no section
   (one from before MP1) reads as a new one's, its flags and stats kept (answer 8: no grant); a later
   version only adds keys, and its version is never lowered; an id the registry no longer has is kept
-  as written, for its readers to ignore; a value of the wrong type reads as nothing. A new kind of id
+  as written, for its readers to ignore, but for one renamed (`RENAMED`: the Decoy's `decoy`, read as
+  the Totem's `totem`, the owner's 2026-12-17); a value of the wrong type reads as nothing. A new kind of id
   set is one more name in `SETS`.
   **`SaveMeta.everything(registry)`** (MP4b, answer 29) is the meta of a fully unlocked save: every
   registry resource that is `MetaContent` (core/base) built to its top rank and held in its sets, and

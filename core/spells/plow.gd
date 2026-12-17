@@ -5,7 +5,7 @@ extends RefCounted
 ## (`carry`); each step it works out how far every carrier moved since the last (`step`), and the
 ## carried body's own mover moves it that far (`velocity_of`, gameplay/actor/mover.gd), sliding on
 ## the walls as any move does. What moves a carry is a body a dash moves (the dash's mover, a
-## decoy's body too) or a shot: one a dash moves, or a flying shot with Plow, which passes on through
+## totem's body too) or a shot: one a dash moves, or a flying shot with Plow, which passes on through
 ## what it carries (`SpellLimits.PLOW_MOST` more pierce, the compiler).
 ##
 ## A carry ends, and `carry_ended` tells Combat and the carrier's mover:

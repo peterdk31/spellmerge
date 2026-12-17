@@ -574,7 +574,7 @@ func cast_ready(actor: int, staff: int, within: float, mana: float) -> bool:
 
 ## How far the next cast of this caster's staff reaches along its aim, for an enemy's telegraph:
 ## its first carrier's flight (speed x life), a beam's or swing's length;
-## 0 for one that is not aimed (a nova, an orbit, a still shot, a decoy...) or no build.
+## 0 for one that is not aimed (a nova, an orbit, a still shot, a totem...) or no build.
 func next_cast_reach(actor: int, staff: int, mana: float = INF) -> float:
 	var first: CompiledSpell = _next_carrier(actor, staff, mana)
 	if first == null or first.nova_ways() > 1:
@@ -628,7 +628,7 @@ func _next_carrier(actor: int, staff: int, mana: float = INF) -> CompiledSpell:
 ## The party left the room for the next of the run (`room_left`, run generation RG4): what every
 ## caster's spells left in it ends quietly with it, as the room goes (no blast, no payload, no end
 ## point): its casts winding up, its waiting launches, its held carriers, every carrier's own rows
-## (beams, portals, rings, swings, slams and decoys) and its moves. The shots in the air are the projectile
+## (beams, portals, rings, swings, slams and totems) and its moves. The shots in the air are the projectile
 ## manager's to end (each `shot_ended`). Every caster keeps its builds, delays and mana: the party
 ## goes on as it is.
 func leave_room() -> void:

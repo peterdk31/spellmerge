@@ -1,12 +1,12 @@
 # Carriers
 
-A carrier is what a carrier card fires: an atom (the Atom and Bolt cards), a rune, a beam, a dash, a decoy and so on. The carrier
+A carrier is what a carrier card fires: an atom (the Atom and Bolt cards), a rune, a beam, a dash, a portal and so on. The carrier
 is the important part of a cast. **Each carrier decides for itself what it does with every other
 card on it, both in what the card does and in how it looks**, and it has to decide every one:
 there is no default.
 
 The code is in `core/spells/carriers/`: one script per carrier (`atom.gd`, `beam.gd`,
-`decoy.gd`...) on the base `Carrier` (`carrier.gd`). A carrier is known by its name: a carrier card
+`dash.gd`...) on the base `Carrier` (`carrier.gd`). A carrier is known by its name: a carrier card
 says `carrier = &"beam"`, and `Carriers.of(&"beam")` (`carriers.gd`) finds it. Carriers are never
 numbered, so adding or removing one never touches another card's file.
 
@@ -23,20 +23,20 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, shard, rune, pool, wall, field, portal, black hole, rocket, scattershot |
 | `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
-| `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, shard, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, rocket, scattershot |
+| `HIT` | It hits things itself. | all but field, portal (a lob: its burst where it lands) |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, shard, rune, pool, wall, beam, dash, teleport, leap, portal, black hole, lob, saw, wisps, rocket, scattershot |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
 | `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, claws, chakram, spray, dash, teleport, leap |
 | `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, claws, chakram, spray, pulse, lob |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
-| `MINION` | It makes a body of its own that stays and acts for its caster. | decoy |
+| `MINION` | It makes a body of its own that stays and acts for its caster. | none of the carrier cards: the Totem's (`Totem`, which the runtime makes beside them) |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
 | `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster, and its caster casts nothing until it lands. | leap |
 | `WELL` | It pulls foes in toward it and bends and eats the shots near it. Read only by the AI's summary (`CastSense.pulls`). | black hole |
 | `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands and return throws it back to its caster. | lob |
-| `STAYS` | It leaves a thing of its own in the world, apart from its caster, that stays a while: Taunt draws the other teams to it. | rune, pool, wall, field, portal, black hole, decoy |
+| `STAYS` | It leaves a thing of its own in the world, apart from its caster, that stays a while: Taunt draws the other teams to it. | rune, pool, wall, field, portal, black hole (and the Totem's) |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -81,8 +81,8 @@ an infusion that counts on the carrier (Spill: an element is what touches the fl
 The compiler has no case per behaviour or trigger.
 
 From those two the compiler works out, every time a staff is built, whether a card does anything
-on a carrier: yes or no (Return needs a `PROJECTILE`, a `WAVE`, an `ARC` or one that `GRANTS`; a decoy is none, so Return does nothing on a
-decoy). A card that does nothing is marked in the builder; no text explains it (owner, 2026-10-30:
+on a carrier: yes or no (Return needs a `PROJECTILE`, a `WAVE`, an `ARC` or one that `GRANTS`; a portal is none, so Return does nothing on a
+portal). A card that does nothing is marked in the builder; no text explains it (owner, 2026-10-30:
 the visuals are enough). A card not in `NEEDS` works on every carrier
 (numbers, blast, echo, recoil). On a carrier that hits nothing, a blast carries an infusion and
 heavy (`takes_infusion`, and heavy's `"or_cards"` in `ModifierBase.RULES` "needs"). A carrier that
@@ -114,10 +114,11 @@ beam's `ray_length`); the spell validator checks them.
 
 **Totem** (`content/spells/modifiers/totem/`, `ModifierBase.Behaviour.TOTEM`, all of it in
 `core/spells/totem.gd`; the owner, 2026-12-17: "make the decoy carrier into a modifier instead, called
-totem") works on every carrier. `totem, X` does not cast X from the wizard: it plants a totem a step
+totem"; the Decoy carrier card is gone, and a save's `decoy` reads as `totem`, `SaveMeta.RENAMED`) works
+on every carrier. `totem, X` does not cast X from the wizard: it plants a totem a step
 ahead (`SpellLimits.TOTEM_AHEAD`), a body of the caster's (`ai`'s Entities: a carved post holding a
 copy of its staff), and the totem casts X with every other card of the spell from where it stands, at
-the nearest foe (its controller aims it, a `DecoyController`), every `Totem.gap` seconds (X's wind-up
+the nearest foe (its controller aims it, a `AimController`), every `Totem.gap` seconds (X's wind-up
 and wind-down: the staff's pace for it, so Faster Casting speeds it; `SpellLimits.TOTEM_LEAST_GAP` at
 least) for `SpellLimits.TOTEM_SECONDS` (4 s), then crumbles. Its card costs mana of its own
 (`ModifierBase.mana_add`); its recasts are free.
@@ -137,7 +138,7 @@ least) for `SpellLimits.TOTEM_SECONDS` (4 s), then crumbles. Its card costs mana
   owner, 2026-12-17: "Yes, stays until pressed"): it stands until its staff is pressed again (a
   hold's switch-off ends it) or it breaks, on every carrier (`ModifierBase.RULES` "or_cards"); what it
   casts is never held (`SpellGenerations._holds_totem`). Homing steers
-  X and creeps the totem toward its target, as a homing decoy creeps.
+  X and creeps the totem toward its target, as a homing rune creeps.
 - The other teams may target it but pick a wizard first (`Actor.RANK_SHUNNED`; gameplay/ai/README.md,
   "Targets"); it breaks after `SpellLimits.TOTEM_HITS` (3) of their hits whatever their damage, and
   its own side's spells pass through it (`ProjectileManager.LAYER_POST`). It draws no one by itself.
@@ -145,7 +146,7 @@ least) for `SpellLimits.TOTEM_SECONDS` (4 s), then crumbles. Its card costs mana
 **Taunt** (`content/spells/modifiers/taunt/`, `ModifierBase.Behaviour.TAUNT`): what the next carrier
 leaves behind draws the other teams' AIs to it, first within `SpellLimits.TAUNT_REACH`. It needs a
 carrier that `STAYS`, or a totem on the carrier (`"or_cards"`): `taunt, totem, bolt` is the decoy
-turret of old. A body (a totem, a decoy) taunts itself (`Actor.RANK_TAUNTS`); a thing with no body (a
+turret of old. A body (a totem) taunts itself (`Actor.RANK_TAUNTS`); a thing with no body (a
 rune, a pool, a wall, a field, a black hole: each shot its launch lands; a portal: its mouth) leaves a
 lure on it for as long as it lasts (`CarrierKit.lure_at`, Entities' `lure`): a plain actor no spell
 hits. On a shot, a swing, a beam, a dash or a pulse it is wasted. With a totem only the totem taunts.
@@ -428,14 +429,14 @@ runs it, and the looks read the `pulse_*` getters.
 | Trigger | The payload is cast by |
 | --- | --- |
 | `on cast` | whoever cast the carrier |
-| `timer`, `on hurt`, `on recast`, `on near` (toward the foe that set it off) | its own shot, its own body (a decoy), or what it moves (the shot that cast it, else the wizard's body); a beam's or swing's tip, a portal: a point; a Pulse: what it is round |
+| `timer`, `on hurt`, `on recast`, `on near` (toward the foe that set it off) | its own shot, its own body (a totem's), or what it moves (the shot that cast it, else the wizard's body); a beam's or swing's tip, a portal: a point; a Pulse: what it is round |
 | `on expire` | a move's end: what it moved (the wizard's body, or the shot); a shot with `pull`: what it pulled there; a Pulse: what it is round; anything else: a point |
 | `on hit`, `on kill`, `on reaction` | a shot that flies on after its hit (it pierces, sticks, or its hits never spend it: a wall), what a move moves (a dash's pass and a teleport's landing are that body's or shot's strikes: `Carrier.hit_caster`), else a point |
 | `on wall` | a shot that bounces on; a dash a wall stopped head on, or whose carried body was pinned (Plow): what it moved, at its end point (boss plan OB12); else a point |
-| `on block` | the shot whose shield stopped one, or the body its barrier is on (a decoy, a dashing or teleporting wizard); a deflect's block is a point's |
+| `on block` | the shot whose shield stopped one, or the body its barrier is on (a totem, a dashing or teleporting wizard); a deflect's block is a point's |
 
 **What fires a payload casts all of it**, every carrier in it (owner, 2026-11-06): a
-payload fired from an actor's body (a decoy's own, or the wizard's for a dash's timer, `on hurt`
+payload fired from an actor's body (a totem's own, or the wizard's for a dash's timer, `on hurt`
 or end, a barrier's block) is cast by that body, the way a staff's own cast is cast by the
 wizard's: a dash, teleport, pull or swap in it moves that body, a circling carrier (Orbit) circles
 and follows it, a returning shot comes back to it, a beam, swing or slam is held by it, recoil pushes
@@ -443,7 +444,7 @@ it. A shot casts its payload the same way, as before. Only a point moves nothing
 one moves the wizard, rules R4c). The payload's actor stays the wizard: kill credit, budgets,
 colours and tag. What such a body queued and has not cast yet (a payload waiting out its wind-up
 or the budget, an echo) ends with it once it is gone, down or dying (the owner, 2026-12-04): it is
-never cast as a point, so a gone decoy's echoed Leap moves nobody.
+never cast as a point, so a gone totem's echoed Leap moves nobody.
 
 **The caster is one value**, the kit's `caster()`, for every carrier: the actor's own body
 (`SpellRuntime.CASTER_BODY`), another actor's body (`SpellRuntime.body_caster(id)`), a live shot's
@@ -568,14 +569,14 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 | Hook | Default | Overridden by |
 | --- | --- | --- |
 | `launch` | a fan (or ring) of `spell.shots`, each made by `shoot` | portal (a mouth and its exits, gates of the projectile manager), dash, teleport and leap (a move, `CarrierMove`), wall (one solid line) |
-| `shoot` | a shot flying along its heading | rune (still, placed ahead), pool (still, spread `ray_length` ahead, never spent), beam, swing, slam (a row of their own), spray (a cone struck at once from the hand, its blast and `on expire` where its jet ends), decoy (a body, `CarrierEntity`) |
+| `shoot` | a shot flying along its heading | rune (still, placed ahead), pool (still, spread `ray_length` ahead, never spent), beam, swing, slam (a row of their own), spray (a cone struck at once from the hand, its blast and `on expire` where its jet ends), the Totem (a body, `CarrierEntity`) |
 | `on_hit` | nothing | hook (pulls its caster), swap (trades places), shard (shatters into its shards, `CarrierKit.fly_on`) |
 | `on_move_end` | nothing | teleport and leap (strike where they land), dash (its pass strikes no longer than its grace: a dash a head-on wall stopped strikes no more there, boss plan OB10) |
 | `step` | nothing | dash (strikes what it passes), beam, swing, slam (their rows), pool (forgets what it touches every `POOL_TICK`, so it strikes it again), portal (moves what went into its gates) |
-| `end_of`, `end_actor`, `clear`, `reset_actor` | nothing | dash, teleport, beam, swing, slam, decoy (what they keep) |
+| `end_of`, `end_actor`, `clear`, `reset_actor` | nothing | dash, teleport, beam, swing, slam, the Totem (what they keep) |
 | `carry_reach` | a shot's hit radius | dash (its pass's reach): how far round what it moves a body it struck may ride, for Plow (`Plow.carry`, boss plan OB11) |
 | `hit_caster` | the point | dash, teleport and leap (`CarrierMove`): what they move casts their hits' payloads |
-| `switch_off` | nothing | beam, swing (end), decoy (asked to end): a held carrier switched off |
+| `switch_off` | nothing | beam, swing (end), the Totem (asked to end): a held carrier switched off |
 | `reach_of` | 0 | atom, beam, swing, slam, spray (for an enemy's telegraph) |
 | `lane_radius` | its hit radius | spray (its cone's half-width at its reach): how wide it strikes either side of its aim, for an enemy's AI (`CastSense.radius`) and its telegraph lane's far end (`Spells.carrier_lane`: the lane widens into the cone) |
 | `pass_radius` | 0 | dash (its pass's reach for the body that casts it): how wide a move strikes either side of its way when that is its body's width, for its telegraph lane (`Spells.carrier_pass`: as wide as the pass all along, and that much longer than its way) |
@@ -590,7 +591,7 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 
 Carriers that share a mechanism share a base or a kit: dash, teleport and leap extend `CarrierMove` (the
 launch they all make, with `_aim_move`, `_move_body` and `_moved_shot` for their own part, and
-`_aim_at_target` for the two that homing sets down on a target), decoy
+`_aim_at_target` for the two that homing sets down on a target), the Totem
 extends `CarrierEntity` (a body `ai` makes, ended by `entity_ended`), and every move of a
 caster or of the shot that cast it (dash, teleport, hook, swap, recoil) goes through `CasterMoves`
 (`core/spells/caster_moves.gd`), whose end point runs the carrier's `on_move_end`.
@@ -621,7 +622,7 @@ every carrier), never a back door into `Spells`.
 
 The looks, `ai` and the tests read a carrier's own getters from that carrier's class:
 `CarrierBeam.of(spells)`, `CarrierSwing.of(spells)`, `CarrierSlam.of(spells)`,
-`CarrierDash.of(spells)`, `CarrierDecoy.of(spells)` (each is `Spells.carrier(id)`, typed). A new
+`CarrierDash.of(spells)`, `Totem.of(spells)` (each is `Spells.carrier(id)`, typed). A new
 carrier with rows others read adds the same `static func of`.
 
 ### Its end: when a carrier is going
@@ -682,13 +683,13 @@ the hit, not the step before (`Actor.step`).
 
 A carrier that plays its own staff animation (`poses_itself`: a swing, a slam, a javelin, a whip, a
 flail, claws, a chakram) may be cast by no staff: by a point or a shot (a Penta copy on its ring, a payload), or by a
-body that is not its actor's own (a decoy's timer: its look is a copy with no staff).
+body that is not its actor's own (a totem's: its look holds a copy of the staff, which no staff animation plays).
 `Carrier.stood_in` is that one rule. Then it winds up on its own before it strikes, for the wind-up
 its animation is timed for (`StaffPoses.stand_in_wind`), and tells the looks of a stand-in
 (`add_stand_ins`, into a `StandInView`: where it is held, whose body, the body that holds it if
 any, the animation's numbers now, the point it strikes). Feel draws it
-(`gameplay/feel/stand_ins.gd`): a copy of the caster's body as a decoy's, playing the animation with
-the same maths as the wizard's own look; one a decoy holds stands in for the decoy, whose own copy
+(`gameplay/feel/stand_ins.gd`): a copy of the caster's body (a `CopyLook`), playing the animation with
+the same maths as the wizard's own look; one a totem holds stands in for the totem's staff, whose own copy
 falls apart while it plays and comes back after, so one copy is seen (the owner, 2026-12-17:
 "timer, decoy, spear": the decoy did not animate). It is only drawn: no body, no state. A new
 carrier that poses itself does the same three things: its wind-up from `stand_in_wind` where

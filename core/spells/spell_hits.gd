@@ -225,7 +225,7 @@ func _on_shot_blocked(actor: int, position: Vector2, tag: int, shot: int) -> voi
 
 
 ## A barrier blocks (combat's `shield_blocked`): on `actor`, the wizard that cast it or a body of
-## its card's own (a decoy). No shot of the carrier is part of it: its payload is cast by that body
+## its card's own (a totem). No shot of the carrier is part of it: its payload is cast by that body
 ## (`body_caster`), in the name of the card's caster.
 func _on_shield_blocked(actor: int, position: Vector2, tag: int) -> void:
 	if not SpellTag.is_spell_tag(tag):
@@ -248,7 +248,7 @@ func _on_reaction(actor: int, _reaction_id: StringName, target: Node, position: 
 
 ## `on hurt`: every live carrier of the hurt actor with that trigger fires its payload from where
 ## the actor was hurt (a wizard or an enemy alike, actors G3b), whatever the carrier is (a shot, a
-## beam, a dash, an entity...; `_lc_tag`). A carrier that is a body of its own (a decoy, an actor:
+## beam, a dash, an entity...; `_lc_tag`). A carrier that is a body of its own (a totem, an actor:
 ## `LC_ACTOR`) is hurt when that body is (owner, 2026-11-02); a dash's body is its caster's. A
 ## payload does not set its own carrier's `on hurt` off again while it is fired (`_hurt_firing`):
 ## its strike round the body that fired it (the cards it left landing there) hurts that body, and
@@ -390,7 +390,7 @@ func _show_siphon(spell: CompiledSpell, actor: int, at: Vector2) -> void:
 	rt.events.carrier_shown.emit(actor, Runtime.SIPHON_CARD, at, at.direction_to(tip), at.distance_to(tip), spell.tint, spell.look)
 
 
-## An entity `ai` made for a carrier ended where it stood: the carrier its kind names (a decoy)
+## An entity `ai` made for a carrier ended where it stood: the carrier its kind names (a totem)
 ## runs its end (`CarrierEntity.entity_ended`).
 func _on_entity_ended(actor: int, kind: StringName, position: Vector2, tag: int) -> void:
 	var carrier: CarrierEntity = rt._carriers.get(kind) as CarrierEntity

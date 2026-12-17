@@ -1,8 +1,8 @@
 extends "res://tests/support/screenshot.gd"
 ## The stand-ins of swings and slams no staff holds (gameplay/feel/stand_ins.gd; the owner,
 ## 2026-11-30): a real wizard in a run casts `penta · slam` and `penta · swing`, and each copy on the
-## ring is played by a copy of the wizard's staff, fallen apart in its colour as a decoy is, and
-## a decoy's thrust (`timer · decoy · javelin`) by a stand-in for the decoy. Shot as
+## ring is played by a copy of the wizard's staff, fallen apart in its colour as a totem is, and
+## a totem's thrust (`timer · totem · javelin`) by a stand-in for the totem. Shot as
 ## they come and wind up, as they strike and as they go: `stand_ins_<cards>_<moment>`, a 3x crop
 ## round the wizard.
 
@@ -12,8 +12,8 @@ const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 const CASTS: Array = [
 	[[&"penta", &"slam"], [18, 9, 5, 8]],
 	[[&"penta", &"swing"], [10, 4, 4, 6]],
-	# A thrust a decoy holds, played by a stand-in for the decoy.
-	[[&"timer", &"decoy", &"javelin"], [30, 8, 6, 8]],
+	# A thrust a totem holds, played by a stand-in for the totem.
+	[[&"totem", &"javelin"], [30, 8, 6, 8]],
 ]
 const MOMENTS: Array[String] = ["come", "wind", "strike", "go"]
 

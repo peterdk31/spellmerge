@@ -8,7 +8,7 @@ const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 ## The carriers shown, one row each.
 const CARRIERS: Array[StringName] = [
 	&"bolt", &"atom", &"spray", &"beam", &"black_hole", &"pulse", &"rune", &"pool",
-	&"field", &"portal", &"wall", &"swap", &"decoy", &"teleport",
+	&"field", &"portal", &"wall", &"swap", &"teleport",
 ]
 ## The frames after the strike each column shows.
 const SAMPLES: Array[int] = [0, 2, 4, 6, 9, 12, 16, 22]

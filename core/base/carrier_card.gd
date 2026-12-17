@@ -20,7 +20,7 @@ const PK_MOOD: int = 11
 const POSE_STRIDE: int = 12
 ## The shapes a staff can turn into (`staff_form`): each is drawn by the looks' `StaffForms`, which
 ## has one for every name here (tests/gameplay/player/test_staff_forms.gd).
-const STAFF_FORMS: Array[StringName] = [&"hammer", &"spear", &"scythe", &"whip", &"flail"]
+const STAFF_FORMS: Array[StringName] = [&"hammer", &"spear", &"scythe", &"whip", &"flail", &"bazooka"]
 ## The ranges of the channels a key may set (`turn` in degrees, `lift`, `push` and `shake` in
 ## pixels, `glow`, `land` and `form` 0 to 1, `stretch` as a share: 0.3 is 30% longer along the aim
 ## and thinner across).
@@ -92,7 +92,7 @@ const POSE_RANGES: Dictionary = {
 ## Example: [{"phase": "after", "at": 0.04, "push": -3, "ease": "out"}, {"phase": "after", "at": 0.2}].
 @export var staff_pose: Array[Dictionary] = []
 ## What the staff turns into while its animation's `form` channel is above 0: one of STAFF_FORMS
-## (`&"hammer"` a slam's, `&"spear"` a javelin's, `&"scythe"` a scythe's, `&"whip"` a whip's, `&"flail"` a flail's), `&""` for none. One shape a form, shared by every
+## (`&"hammer"` a slam's, `&"spear"` a javelin's, `&"scythe"` a scythe's, `&"whip"` a whip's, `&"flail"` a flail's, `&"bazooka"` a rocket's), `&""` for none. One shape a form, shared by every
 ## card that names it: a carrier names a form, it never draws one (the looks' `StaffForms`).
 @export var staff_form: StringName = &""
 

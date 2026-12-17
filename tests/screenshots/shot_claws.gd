@@ -5,7 +5,7 @@ extends "res://tests/support/screenshot.gd"
 ## the wizard is taken every FRAME_STEP frames from the cast, in two rows, left to right: the staff
 ## splitting into talons, the three rakes back and forth (each pushing further out) and the talons
 ## closing back into the staff. `claws_rakes` is the strip as drawn (the 2x picture); `claws_talons_6x`
-## the talons whole mid-rake.
+## the talons whole mid-rake; `claws_echoes_6x` a Plus Two's, its two echoes beside the staff.
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 const DUMMY := preload("res://content/enemies/bone_husk/bone_husk.tres")
@@ -75,6 +75,16 @@ func take() -> void:
 	for frame in WHIRL_FRAME:
 		await physics_frame
 	await snap(at + OFFSET, "claws_talons_6x", Vector2i(56, 52), 4)
+	# And a Plus Two's three casts: the staff rakes one, its two echoes (the stand-ins' ghost batch)
+	# the others beside it, talons and all.
+	var three: Array[StringName] = [&"plus_two", &"claws"]
+	spells.call("install_staff", wizard.id, 3, spells.call("compile_staff", three, STAFF))
+	await settle(60)
+	_place(wizard, at, husks)
+	spells.call("cast_staff", wizard.id, 3, at, Vector2.RIGHT, 100.0)
+	for frame in WHIRL_FRAME:
+		await physics_frame
+	await snap(at + OFFSET, "claws_echoes_6x", Vector2i(56, 52), 4)
 
 
 ## The wizard and the husks back where they stood (the rakes push them out).

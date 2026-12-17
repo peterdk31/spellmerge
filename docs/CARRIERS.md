@@ -792,7 +792,8 @@ The **Claws** card (`content/spells/carriers/claws/`, `claws.gd`, `CarrierClaws`
 2026-12-17: "The staff splits into three talons: three quick rakes in a row, each a narrow arc a
 little further out. A fast combo, unlike Swing's single sweep") is a melee carrier with the Swing's
 tags (`HIT`, `DURATION`, `REPEATING`, `GUARD`, `ATTACHED`), found by a blueprint. It winds up quickly
-(its staff splits into three talons: `staff_form` "claws", `StaffClaws`, drawn as filled shapes),
+(its staff splits into three talons: `staff_form` "claws", `StaffClaws`, drawn by its shader, whose
+include Feel's stand-ins' ghost batch draws too, so its echoes show talons),
 then rakes `CarrierClaws.RAKES` (3) times over its `lifetime`, a third each: each rake sweeps its
 card's narrow `arc` (70°) round the hand at a swing's ease, the other way from the last, and reaches
 `RAKE_OUT` (20%) of its `ray_length` further out than the last (34, 41, 48). One cast is one row; each

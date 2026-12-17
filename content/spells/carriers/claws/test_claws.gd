@@ -258,7 +258,7 @@ func test_the_claws_form_grows_three_talons_out_of_the_tip() -> void:
 	check(half.x > tip.x and whole.x > half.x, "they grow out of the tip: %s, %s" % [half, whole])
 	check(is_equal_approx(whole.x - tip.x, StaffClaws.TALON_LONG), "the middle one straight out, its whole length: %s" % whole)
 	var points := PackedVector2Array()
-	points.resize(2 * StaffClaws.SEGMENTS + 1)
+	points.resize(StaffClaws.SEGMENTS + 1)
 	var top: Vector2 = StaffClaws.talon_points(points, tip, 1.0, 1.0, 0)
 	var bottom: Vector2 = StaffClaws.talon_points(points, tip, 1.0, 1.0, StaffClaws.TALONS - 1)
 	check(top.y < -1.0 and bottom.y > 1.0, "the outer two splay either side: %s, %s" % [top, bottom])

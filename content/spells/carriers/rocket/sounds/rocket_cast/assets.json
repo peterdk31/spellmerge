@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/rocket/sounds/rocket_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/rocket/sounds/rocket_cast/rocket_cast.sound.json",
+			"recipe_hash": "sha256:30846d6be46722002573f820c73ec9964857b9bd2f927d08994e714a0995baf2",
+			"audio_hash": "sha256:69f128b2ae9826f3b3e6d7aa45d875ce78a82d7a802971ef40c6c659e891cc14",
+			"loudness": -34.1,
+			"peak": -18.2
+		},
+		{
+			"path": "content/spells/carriers/rocket/sounds/rocket_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/rocket/sounds/rocket_cast/rocket_cast.sound.json",
+			"recipe_hash": "sha256:30846d6be46722002573f820c73ec9964857b9bd2f927d08994e714a0995baf2",
+			"audio_hash": "sha256:ed66ceb6b3705769e99e8e10a9f374715e3e19befac375ef5ff6d19816b9b9bd",
+			"loudness": -34.0,
+			"peak": -18.0
+		},
+		{
+			"path": "content/spells/carriers/rocket/sounds/rocket_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/rocket/sounds/rocket_cast/rocket_cast.sound.json",
+			"recipe_hash": "sha256:30846d6be46722002573f820c73ec9964857b9bd2f927d08994e714a0995baf2",
+			"audio_hash": "sha256:7fb43e0aa7c02b2ae237d3e6b5d448c71becb34b46a4e9b2ca2a7da4b2b8e082",
+			"loudness": -33.9,
+			"peak": -18.2
+		},
+		{
+			"path": "content/spells/carriers/rocket/sounds/rocket_cast/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"prompt": "content/spells/carriers/rocket/sounds/rocket_cast/rocket_cast.sound.json",
+			"recipe_hash": "sha256:30846d6be46722002573f820c73ec9964857b9bd2f927d08994e714a0995baf2",
+			"audio_hash": "sha256:ff378ef21e6b7ed9c7acd780adaecbb4fc4985094bbc03f7ecc2ae05164aeb54",
+			"loudness": -34.0,
+			"peak": -18.2
+		}
+	]
+}

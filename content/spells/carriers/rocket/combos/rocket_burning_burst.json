@@ -1,0 +1,9 @@
+{
+	"id": "rocket_burning_burst",
+	"name": "Firestorm",
+	"does": "A fire rocket bursts on the first imp of a pair and sets both alight.",
+	"casts": [{"staff": 0, "cards": ["fire", "rocket"]}],
+	"imps": [[150, 0], [170, 20]],
+	"seconds": 1.6,
+	"checks": [{"kind": "status", "imps": [0, 1], "status": "burn"}]
+}

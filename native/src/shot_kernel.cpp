@@ -1449,6 +1449,7 @@ void ShotKernel::free_names() {
 	free_near_names();
 	free_wisp_names();
 	free_refresh_names();
+	free_sweep_names();
 }
 
 // Every constant above that the GDScript also holds, by its GDScript name (PI and TAU are
@@ -3575,6 +3576,7 @@ void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("wisps_actors", "wisps", "first_new", "out"), &ShotKernel::wisps_actors);
 	ClassDB::bind_method(D_METHOD("wisps_move", "manager", "wisps", "first_new", "delta"), &ShotKernel::wisps_move);
 	ClassDB::bind_method(D_METHOD("wisps_check", "constants", "wisps", "manager"), &ShotKernel::wisps_check);
+	ClassDB::bind_method(D_METHOD("sweep", "manager", "origin", "direction", "side", "from_angle", "to_angle", "reach", "inner", "layers", "skip_id", "walls", "crosses", "rows", "points", "heads"), &ShotKernel::sweep);
 	ClassDB::bind_method(D_METHOD("ray_walks", "manager", "from", "rays", "actors", "points", "offsets", "counts", "lengths", "pierces", "widths", "ghosts", "skips", "layers", "targets", "stale", "got", "ends", "headings"), &ShotKernel::ray_walks);
 	ClassDB::bind_method(D_METHOD("check", "constants"), &ShotKernel::check);
 	ClassDB::bind_method(D_METHOD("set_threads", "threads"), &ShotKernel::set_threads);

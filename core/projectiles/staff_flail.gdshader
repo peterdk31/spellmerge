@@ -9,8 +9,8 @@ render_mode blend_premul_alpha;
 // under its face, moved and leaned as the staff is: the staff's head swells into a spiked iron ball
 // on a collar bound in its infusions' colours (the player's with none), with that light round it.
 // While its carrier whirls it the ball is out at `flail_head`, hung from the staff's tip by a chain
-// of links, flat and edge-on by turns; hauled in, it sits on the tip again. As `flail` rises from 0
-// to 1 the ball grows out of the tip, hot in its colour at first; as it falls it goes back in.
+// of links, flat and edge-on by turns; hauled in, it sits on the tip again. As `flail` rises from 0 to 1 the staff under it reshapes into it
+// and its pixels take over (staff_morph.gdshaderinc, `staff_morph_weapon`); as it falls they hand back.
 // `flail_size` scales it (1 a plain flail's; as many times as its cards grew the spell). Drawn at
 // the art's detail (2 art pixels a world unit, docs/STYLE.md). Blending is premultiplied: its
 // pixels are opaque, its light added. Warmed as a rect (RECT) before the first room.
@@ -35,6 +35,7 @@ uniform float flail_glow = 0.0;
 uniform float glow_strength = 1.0;
 
 #include "res://core/projectiles/staff_flail.gdshaderinc"
+#include "res://core/projectiles/staff_morph.gdshaderinc"
 
 // The pixel, from the grip.
 varying vec2 local;
@@ -49,5 +50,5 @@ void vertex() {
 
 void fragment() {
 	// Premultiplied: faded as a whole.
-	COLOR = staff_flail_colour(local, flail, flail_size, flail_dir, flail_reach, flail_head, glow_color.rgb, flail_glow, glow_strength, flail_infusions[0], flail_infusions[1], flail_infusion_count) * fade;
+	COLOR = staff_morph_weapon(staff_flail_colour(local, flail_size, flail_dir, flail_reach, flail_head, glow_color.rgb, flail_glow, glow_strength, flail_infusions[0], flail_infusions[1], flail_infusion_count), local, flail) * fade;
 }

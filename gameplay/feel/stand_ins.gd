@@ -147,18 +147,20 @@ func _draw_ghosts() -> void:
 		var copy: DecoyLook = _copies[at]
 		var place: Transform2D = Transform2D(0.0, _places[at]) * copy.sprite.transform
 		var echo: bool = _echoes[at] != 0
-		# A chakram's head become a ring is cut off the copy's staff (`StaffChakram.cut_length`).
-		var cut: float = StaffChakram.cut_length(_reaches[at], _form_amounts[at]) if _form_names[at] == &"chakram" else INF
-		_ghosts.add_copy(copy.sprite, place, _tints[at], _alphas[at], _aparts[at], _glows[at], echo, cut)
+		var form: StringName = _form_names[at]
+		# A copy whose staff is in a form is drawn by its form, reshaping into it (`StaffMorph`).
+		var morphing: bool = form != &"" and _form_amounts[at] > 0.0
+		if morphing:
+			_ghosts.copy_row(at, copy.sprite, _tints[at], _alphas[at], _aparts[at], _glows[at], echo)
+		else:
+			_ghosts.add_copy(copy.sprite, place, _tints[at], _alphas[at], _aparts[at], _glows[at], echo)
 		if not echo:
 			_ghosts.add_copy(copy.hat, place * copy.hat.transform, _tints[at], _alphas[at], _aparts[at], _glows[at], false)
-		var form: StringName = _form_names[at]
-		if form == &"whip":
-			if _whips[at].amount() > 0.0:
-				_ghosts.add_lash(copy.sprite, at, _whips[at], _places[at] + _whips[at].position, _alphas[at])
-		elif form != &"" and _form_amounts[at] > 0.0:
+		if morphing:
 			_ghosts.fade_row(at, _form_amounts[at], _alphas[at])
 			_ghosts.add_form(copy.sprite, form, at, _places[at] + _grips[at], _squares[at])
+		if form == &"whip" and _whips[at].amount() > 0.0:
+			_ghosts.add_lash(copy.sprite, at, _whips[at], _places[at] + _whips[at].position, _alphas[at])
 	_ghosts.finish()
 
 
@@ -376,7 +378,7 @@ func _place(at: int, n: int) -> void:
 ## staff's node: the forms' batch draws it from its row (written here), a whip's lash from its
 ## `StaffWhip`; none for `&""`, a name with none or an `amount` of 0.
 func _show_form(at: int, form: StringName, sprite: Sprite2D, tip: Vector2, amount: float, size: float, squash: float, colour: Color, glow: float, infusions: PackedColorArray, reach: Vector2) -> void:
-	var showing: StringName = form if amount > 0.0 and (form == &"whip" or GhostsScript.GHOST_KINDS.has(form)) else &""
+	var showing: StringName = form if amount > 0.0 and GhostsScript.GHOST_KINDS.has(form) else &""
 	if showing != _form_names[at]:
 		_hide_form(at)
 	_form_names[at] = showing
@@ -388,7 +390,6 @@ func _show_form(at: int, form: StringName, sprite: Sprite2D, tip: Vector2, amoun
 		whip.reach = reach
 		whip.show_on(sprite, tip, amount, size, squash, colour, glow, infusions)
 		_ease_whip(whip)
-		return
 	var made := Vector2(amount, size)
 	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
 	var head: Vector2 = Vector2.INF
@@ -396,11 +397,9 @@ func _show_form(at: int, form: StringName, sprite: Sprite2D, tip: Vector2, amoun
 		head = StaffFlail.head_at(tip, made, reach - sprite.position if reach.is_finite() else Vector2.INF)
 	elif showing == &"chakram":
 		head = StaffChakram.ring_at(tip, made, reach - sprite.position if reach.is_finite() else Vector2.INF)
-		# Its row's squash is where its staff is cut, along the drawn (stretched) tip.
-		squash = minf(StaffChakram.cut_length(tip.length(), amount), 1.0e4)
 	_grips[at] = sprite.position
 	_squares[at] = StaffForms.square(showing, made, head)
-	_ghosts.write_row(at, amount, size, glow, squash, tip, colour, _alphas[at], StaffHammer.down(dir), head, infusions)
+	_ghosts.write_row(at, showing, amount, size, glow, squash, tip, colour, _alphas[at], StaffHammer.down(dir), head, infusions)
 
 
 ## Stand-in `at`'s form hidden (a whip's lash forgets where its end was, as a hidden node's does).

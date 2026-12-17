@@ -8,9 +8,9 @@ render_mode blend_premul_alpha;
 // returns to it"). Drawn by the staff's Chakram node (gameplay/player/staff_chakram.gd), a square
 // round the staff's grip above the staff and under its face, moved and leaned as the staff is: a
 // steel ring with hooked teeth round it, spinning, its inner edge wrapped in its infusions' colours
-// (the player's with none), with that light round it. As `chakram` rises from 0 to 1 the ring grows
-// round the staff's head (whose pixels the staff's own sprite stops drawing, `StaffForm.cut_share`),
-// hot in its colour at first, and a collar closes the cut end of the staff; while its carrier throws
+// (the player's with none), with that light round it. As `chakram` rises from 0 to 1 the staff
+// reshapes into the weapon, a haft with a collar and the ring on its tip (`StaffMorph`,
+// `staff_morph_weapon`), and the weapon takes over from it; while its carrier throws
 // it the ring is out at `chakram_ring`, and back on the tip when caught. `chakram_size` scales it (1 a
 // plain chakram's; as many times as its cards grew the spell). Drawn at the art's detail (2 art
 // pixels a world unit, docs/STYLE.md). Blending is premultiplied: its pixels are opaque, its light
@@ -21,14 +21,12 @@ render_mode blend_premul_alpha;
 
 // How far the staff's head is a ring (0 the staff, 1 the ring), how big, the way the drawn staff
 // points and its tip's distance from the grip, where the ring's middle is from the grip (world units;
-// StaffChakram.ring_at: on the tip, or out where it was thrown), and where the staff is cut (its
-// distance from the grip; StaffChakram.cut_length).
+// StaffChakram.ring_at: on the tip, or out where it was thrown).
 uniform float chakram = 0.0;
 uniform float chakram_size = 1.0;
 uniform vec2 chakram_dir = vec2(1.0, 0.0);
 uniform float chakram_reach = 16.0;
 uniform vec2 chakram_ring = vec2(16.0, 0.0);
-uniform float chakram_cut = 16.0;
 // Its wrap's and light's colour with no infusion (the player's), how bright its light is, and every
 // different infusion on its spell (`StaffPoses.staff_infusions`): the first wraps the ring's inner
 // edge, the second the collar (one wraps both).
@@ -39,6 +37,7 @@ uniform float chakram_glow = 0.0;
 uniform float glow_strength = 1.0;
 
 #include "res://core/projectiles/staff_chakram.gdshaderinc"
+#include "res://core/projectiles/staff_morph.gdshaderinc"
 
 // The pixel, from the grip.
 varying vec2 local;
@@ -52,5 +51,5 @@ void vertex() {
 
 void fragment() {
 	// Premultiplied: faded as a whole.
-	COLOR = staff_chakram_colour(local, chakram, chakram_size, chakram_dir, chakram_reach, chakram_ring, chakram_cut, TIME, glow_color.rgb, chakram_glow, glow_strength, chakram_infusions[0], chakram_infusions[1], chakram_infusion_count) * fade;
+	COLOR = staff_morph_weapon(staff_chakram_colour(local, chakram_size, chakram_dir, chakram_reach, chakram_ring, TIME, glow_color.rgb, chakram_glow, glow_strength, chakram_infusions[0], chakram_infusions[1], chakram_infusion_count), local, chakram) * fade;
 }

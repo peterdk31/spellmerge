@@ -27,11 +27,6 @@ uniform vec4 dissolve_color = vec4(0.957, 0.945, 0.918, 1.0);
 // that has alpha above 0 (a staff's charge in its player's colour), else the tint's or the dissolve's.
 uniform float sprite_glow = 0.0;
 uniform vec4 glow_color = vec4(0.0);
-// A staff's head cut off (a chakram's head become a ring, `StaffForms.cut_sprite`): `staff_cut.xy` the
-// staff's tip from its grip in the sheet's pixels, `.z` the share of it past which nothing is drawn,
-// `.w` above 0 to cut; `staff_frame.xy` a frame's size and `.zw` the grip in it, in pixels.
-uniform vec4 staff_cut = vec4(0.0);
-uniform vec4 staff_frame = vec4(1.0);
 
 varying flat vec4 body;
 varying flat vec3 core;
@@ -41,17 +36,8 @@ void vertex() {
 	core = core_override.a > 0.0 ? core_override.rgb : vec3(1.0);
 }
 
-// 1 where the sheet's pixel at `uv` is drawn, 0 where the staff's head is cut off.
-float kept(vec2 uv, vec2 pixel) {
-	if (staff_cut.w <= 0.0) {
-		return 1.0;
-	}
-	vec2 p = mod(floor(uv / pixel) + 0.5, staff_frame.xy) - staff_frame.zw;
-	return dot(p, staff_cut.xy) > staff_cut.z * dot(staff_cut.xy, staff_cut.xy) ? 0.0 : 1.0;
-}
-
 void fragment() {
-	vec4 pixel = shot_sprite_pixel(texture(TEXTURE, UV) * kept(UV, TEXTURE_PIXEL_SIZE), floor(UV / TEXTURE_PIXEL_SIZE), body, core_override.a > 0.0, core, dissolve, dissolve_color.rgb);
+	vec4 pixel = shot_sprite_pixel(texture(TEXTURE, UV), floor(UV / TEXTURE_PIXEL_SIZE), body, core_override.a > 0.0, core, dissolve, dissolve_color.rgb);
 	if (pixel.a < 0.5 && sprite_glow > 0.0) {
 		COLOR = shot_sprite_glow(SHOT_SPRITE_NEAR(TEXTURE, UV, TEXTURE_PIXEL_SIZE), body, dissolve, dissolve_color.rgb, sprite_glow, glow_color, glow_strength);
 	} else {

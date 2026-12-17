@@ -796,8 +796,14 @@ animation has no `land`, so the staff itself is not moved.
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
 `STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
-script a form (a shader, or plain lines for a lash). A new melee carrier in this style names a form (a new one is its script,
-its shader, and a line in `StaffForms.make` and `contact`), never a look of its own. A form whose
+script a form (a shader, or plain lines for a lash). The whole staff morphs into it (the owner,
+2026-12-17: "it should morph the whole staff. This is how every morph animation should work";
+`StaffMorph`, core/projectiles/staff_morph.gdshaderinc): as `form` rises the staff's own art reshapes
+into the weapon's outline (to 0.5), then the weapon takes over pixel by pixel (0.5 to 0.9), so a whole
+form is the weapon alone from its grip to its end, and back the same way; the wizard's, a soul's and
+Feel's stand-ins and echoes alike. A new melee carrier in this style names a form (a new one is its script,
+its shader, its `outline` and `haft`, and a line in each of `StaffForms.make`, `contact`, `outline`
+and `haft`), never a look of its own. A form whose
 head leaves the staff (a flail's) is told where it is out at (`StaffForm.reach`, set by
 `StaffForms.reach_to` from the point the animation strikes, `StaffPoses.staff_land_point`), which
 its carrier moves as it goes (`StaffPoses.land_at`).
@@ -904,13 +910,8 @@ flies its whole throw, out, hanging and back, in as much less time (`flight_life
 Return (it comes back of itself), Bounce and Homing are wasted on it. Thrown faster than its animation (Faster Casting), it flies out and back that
 much faster (`StaffPoses.leave_rates`), so each ring is caught before the next winds up (#1406).
 
-**The headless staff.** A form that takes the head's place says how much of the staff it cuts off
-(`StaffForm.cut_share`, the share of the drawn tip past which the staff's sprite is not drawn; INF, the
-default, for none). The chakram's grows from the top of the head down as its ring grows round it, all
-of `StaffChakram.HEAD_CUT` gone once it is whole, a collar closing the cut end and a steel haft growing
-from it down to the grip, so the form is a whole weapon standing in for the staff; the ring is drawn on the
-tip, or out where its carrier is (`StaffForm.reach`), and the head grows back as the form goes. Every
-look that draws a staff cuts its sprite by it: the wizard's and a soul's through `ActorLook.cut_staff`
-(`StaffForms.cut_sprite`, the shots' sprite shader's `staff_cut`; the body's material kept while it is
-cut), Feel's stand-ins and echoes in their ghost batch (`StandInGhosts.add_copy`'s `cut`, the copy's
-staff cut along its column; its form's ring drawn by `staff_chakram.gdshaderinc`, the node's drawing).
+**Its staff form.** The staff reshapes into the whole weapon (`StaffMorph`): a haft from the grip, a
+collar, and the spinning ring blade round its tip (`StaffChakram.outline`, `haft`), its ring and
+collar drawn by `staff_chakram.gdshaderinc` (its node's shader and the stand-ins' ghost batch, ghost
+kind 8). Thrown, the ring is drawn where its carrier is (`StaffForm.reach`), the haft left headless,
+and back on the tip when caught.

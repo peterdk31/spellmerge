@@ -1,13 +1,14 @@
 class_name StaffClaws
 extends StaffForm
-## The talons a claws staff splits into (its `form` pose channel, `staff_form` "claws"): a node drawn
-## over a staff's sprite by its own shader (`SHADER`, its drawing in `staff_claws.gdshaderinc`, which
+## The claws a claws staff turns into (its `form` pose channel, `staff_form` "claws"): the staff
+## reshapes into them (`StaffMorph`: a haft from the grip, its head fanning out into three talons,
+## `outline`), and the talons are drawn by this node's own shader (`SHADER`, its drawing in `staff_claws.gdshaderinc`, which
 ## Feel's stand-ins' batch draws too), a square EXTENT pixels each way round the grip at size 1. Three
 ## curved bone talons grow out of the staff's tip and splay open, each bending back toward the middle
 ## by its point, outlined, the middle one lighter, their points in the glow's colour (its spell's
-## first infusion's, the player's with none). As its `form` channel rises they grow out (whole at
-## 1/GROW_RATE of the way) and splay; as it falls after the rakes they close and draw back in, the same
-## way back (docs/STYLE.md, "Smooth": no jump). Its shape (TALON_LONG, SPLAY, CURL, ROOT_HALF) is here,
+## first infusion's, the player's with none). As its `form` channel rises the staff's head fans out
+## into them (whole once reshaped, `StaffMorph.shaped`) and they take over; as it falls after the rakes
+## they hand back and close, the same way back (docs/STYLE.md, "Smooth": no jump). Its shape (TALON_LONG, SPLAY, CURL, ROOT_HALF) is here,
 ## handed to its shader (`shape`), so where it strikes (`contact`, `talon_points`) and what is drawn
 ## are one.
 
@@ -24,8 +25,6 @@ const SPLAY: float = 0.5
 const CURL: float = 0.6
 ## Their half-width at the root (world units), narrowing to a point.
 const ROOT_HALF: float = 2.2
-## How fast they form with the channel: whole at 0.8 of the way.
-const GROW_RATE: float = 1.25
 ## The middle talon, the straight one.
 const MIDDLE: int = 1
 ## The most infusions it shows (its shader's `claws_infusions[2]`).
@@ -56,7 +55,6 @@ static func shape(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"claws_splay", SPLAY)
 	material.set_shader_parameter(&"claws_curl", CURL)
 	material.set_shader_parameter(&"claws_root_half", ROOT_HALF)
-	material.set_shader_parameter(&"claws_grow_rate", GROW_RATE)
 
 
 ## The square its shader draws in, round the grip: EXTENT each way times its size.
@@ -95,9 +93,10 @@ func fade(amount: float) -> void:
 	(material as ShaderMaterial).set_shader_parameter(&"claws", amount)
 
 
-## How far grown its talons are, `amount` of the way formed: 0 to 1.
+## How far grown its talons are, `amount` of the way formed: 0 to 1, as far as the staff has
+## reshaped into them (`StaffMorph.shaped`).
 static func grown(amount: float) -> float:
-	return clampf(amount * GROW_RATE, 0.0, 1.0)
+	return StaffMorph.shaped(amount)
 
 
 ## Talon `n` (0 to TALONS - 1, MIDDLE straight) of a staff whose drawn tip is `tip` (from the grip),
@@ -129,3 +128,25 @@ static func contact(tip: Vector2, made: Vector2) -> Vector2:
 	if made.x <= 0.0:
 		return tip
 	return talon_points(_none, tip, made.x, made.y, MIDDLE)
+
+
+## The outline its staff reshapes into at size `size` (`StaffForms.outline`): the haft from the grip,
+## then the talons' fan from the tip, as wide as their splay holds them apart, to their points.
+static func outline(size: float, into: PackedVector4Array) -> void:
+	StaffMorph.room(into)
+	var big: float = maxf(size, 1.0)
+	var long: float = TALON_LONG * big
+	into[0] = StaffMorph.from_grip(StaffForms.HAFT_BUTT, StaffForms.HAFT_HALF)
+	into[1] = StaffMorph.past_tip(-0.5, StaffForms.HAFT_HALF)
+	into[2] = StaffMorph.past_tip(0.0, ROOT_HALF * big)
+	for i in 4:
+		var s: float = float(i + 1) / 4.0
+		# The outer talons' middle lines this far out (their bend back taken off), and their width there.
+		var spread: float = absf(sin(SPLAY - CURL * s * s / 3.0)) * long * s + ROOT_HALF * big * (1.0 - s)
+		into[3 + i] = StaffMorph.past_tip(long * s * cos(SPLAY), maxf(spread, ROOT_HALF * big * 0.5))
+	into[7] = StaffMorph.past_tip(long + 0.5, 0.0)
+
+
+## Its haft at size `size` (`StaffForms.haft`): from the butt to its tip.
+static func haft(_size: float) -> Vector4:
+	return Vector4(StaffForms.HAFT_BUTT, 0.0, StaffForms.HAFT_HALF, 0.0)

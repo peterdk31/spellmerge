@@ -194,17 +194,17 @@ func test_its_staff_head_becomes_a_ring_thrown_and_caught() -> void:
 	arena.free_all()
 
 
-func test_the_form_cuts_the_staffs_head_as_its_ring_grows() -> void:
+func test_the_form_is_a_whole_weapon_its_ring_out_or_on_its_tip() -> void:
 	var tip: float = 14.0
-	check(not is_finite(StaffChakram.cut_of(tip, 0.0)), "a staff with no ring is drawn whole")
-	var forming: float = StaffChakram.cut_of(tip, 0.3)
-	var whole: float = StaffChakram.cut_of(tip, 1.0)
-	check(forming > whole, "its head goes from the top down as the ring grows: %f, %f" % [forming, whole])
-	check(is_equal_approx(whole * tip, tip - StaffChakram.HEAD_CUT), "all of its head gone once it is a ring: %f" % (whole * tip))
-	check(StaffChakram.cut_of(tip, 0.01) * tip > tip, "nothing cut the moment it begins, so nothing jumps")
 	check(StaffChakram.ring_at(Vector2(tip, 0.0), Vector2(1.0, 1.0), Vector2.INF).is_equal_approx(Vector2(tip, 0.0)), "on the tip while on the staff")
 	check(StaffChakram.ring_at(Vector2(tip, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 50.0)).is_equal_approx(Vector2(0.0, 50.0)), "out where it was thrown")
 	check(StaffChakram.contact(Vector2(tip, 0.0), Vector2(1.0, 1.0)).x > tip, "it strikes past the tip")
+	check(is_equal_approx(StaffChakram.contact(Vector2(tip, 0.0), Vector2(0.0, 1.0)).x, tip), "a staff with no ring strikes at its tip")
+	var into := PackedVector4Array()
+	check(StaffForms.outline(&"chakram", 1.0, into), "its staff reshapes into it (an outline)")
+	check_equal(into.size(), StaffMorph.STATIONS, "every station written")
+	var haft: Vector4 = StaffForms.haft(&"chakram", 1.0)
+	check(haft.z > 0.0 and haft.y < 0.0, "a haft from the grip up to its collar, below the ring: %s" % haft)
 
 
 func test_clearing_the_runtime_ends_a_throw() -> void:

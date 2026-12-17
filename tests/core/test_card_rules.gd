@@ -362,6 +362,12 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			return [DONOR]
 		ModifierBase.Behaviour.ORBIT:
 			return [CIRCLING]
+		ModifierBase.Behaviour.TOTEM:
+			# The totem is planted ahead and casts at what stands on the line.
+			return [LINE]
+		ModifierBase.Behaviour.TAUNT:
+			# What stays behind leaves a lure, or its body taunts (the entities' line counts them).
+			return [OPEN]
 	return []
 
 
@@ -428,6 +434,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 			# In its ring, just inside its head's path: the head comes round to it whichever side
 			# of the wizard it stands.
 			return carrier_card.ray_length * 0.85
+		&"chakram":
+			# On its way out, past half way: the ring cuts it going out and again coming back.
+			return carrier_card.ray_length * 0.6
 		&"slam":
 			# The ring's middle: it strikes `ray_length` ahead and grows to `radius`.
 			return carrier_card.ray_length
@@ -457,6 +466,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 		&"lob":
 			# Where it lands: it bursts round there, as wide as its `radius`.
 			return carrier_card.ray_length
+		&"scattershot":
+			# Close in front: its middle pellet hits there near whole, well inside its short flight.
+			return carrier_card.speed * carrier_card.lifetime * 0.3
 		&"saw":
 			# On its way: it rolls along the aim and grinds what it passes, well inside its life.
 			return minf(carrier_card.speed * carrier_card.lifetime * 0.3, 90.0)

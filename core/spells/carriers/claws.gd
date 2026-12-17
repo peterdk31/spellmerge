@@ -12,8 +12,14 @@ extends Carrier
 ## cast: its `lifetime` is shared by its rakes, each sweeping at a swing's ease
 ## (`CarrierSwing.swing_ease`). Its strikes go through the runtime as a swing's (`CarrierKit.strike`),
 ## so its cards, payloads and chains work as a shot's do. Its look is the staff's (its talons and its
-## animation, whose strike keys rake as its rows do) and its card's cues: `carrier_shown` at the start
-## of each rake plays its `shown_cue`.
+## animation, whose strike keys rake as its rows do), its card's cues (`carrier_shown` at the start
+## of each rake plays its `shown_cue`) and its claw marks: each rake a row of Feel's swing trails
+## (`read_view`, through `SpellsView.rakes`), drawn by its card's `look_shader` in that shader's
+## batch.
+##
+## Its casts take turns as a swing's do (the owner, 2026-12-17: "Alternate sides like Swing"): each
+## starts from the side the last one ended on, so its first rake turns the other way from the last
+## cast's last rake (`pose_side`); the others of one cast (a split, a mirror) turn as the first.
 
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
@@ -60,6 +66,10 @@ var _cl_prev: PackedInt64Array = PackedInt64Array()
 var _cl_hit: Array[HitProfile] = []
 var _cl_shield: PackedInt32Array = PackedInt32Array()
 var _cl_struck: Array[Array] = []
+## actor -> which way the first rake of its last cast turned (0: it has not raked), and when that
+## cast started: the casts of one step (a split, a mirror) turn the same way.
+var _cl_last_side: PackedInt32Array = PackedInt32Array()
+var _cl_last_start: PackedFloat64Array = PackedFloat64Array()
 
 ## The staff animations its carrier plays on the caster's body.
 var poses: StaffPoses = null
@@ -69,9 +79,9 @@ func id() -> StringName:
 	return &"claws"
 
 
-## What draws its look: no look of its own (the staff's talons and its card's cues).
+## What draws its look: Feel's swing trails draw its claw marks, a trail a rake (`read_view`).
 func look_drawer() -> int:
-	return LOOK_NONE
+	return LOOK_SWING
 
 
 ## The rakes of the runtime `spells` (its bound `claws` carrier, `Spells.carrier`), for what reads
@@ -138,7 +148,10 @@ func switch_off(tag: int) -> void:
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
 	poses = staff_poses
+	_cl_last_side.resize(SpellRuntime.ACTORS)
+	_cl_last_start.resize(SpellRuntime.ACTORS)
 	_grow(ROWS_START)
+	clear()
 
 
 ## How far out rake `rake` (from 0) of claws of reach `reach` strikes.
@@ -149,6 +162,23 @@ static func rake_reach(reach: float, rake: int) -> float:
 ## The way rake `rake` turns, for claws whose first turns `side`: each the other way from the last.
 static func rake_side(side: int, rake: int) -> int:
 	return side if rake % 2 == 0 else -side
+
+
+## The way the first rake of the next cast of `actor` along `dir` turns: from the side its last cast
+## ended on (the other way from that cast's last rake), the same as the first within one step (a
+## split, a mirror), and its aim's up side (`StaffPoses.up_side`) for its first cast.
+func pose_side(actor: int, dir: Vector2) -> int:
+	if actor < 0 or actor >= SpellRuntime.ACTORS or _cl_last_side[actor] == 0:
+		return StaffPoses.up_side(dir)
+	if _cl_last_start[actor] == kit.clock():
+		return _cl_last_side[actor]
+	return -rake_side(_cl_last_side[actor], RAKES - 1)
+
+
+## `actor` has not raked (a caster opened or closed under its id).
+func reset_actor(actor: int) -> void:
+	_cl_last_side[actor] = 0
+	_cl_last_start[actor] = -INF
 
 
 ## A cast of claws: it leaves once its cast has wound up (the staff splitting into talons,
@@ -177,6 +207,12 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_cl_origin[at] = origin
 	_cl_dir[at] = dir
 	_cl_side[at] = StaffPoses.up_side(dir)
+	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
+	if mine:
+		# Its actor's casts take turns (`pose_side`): a stand-in's and an echo's too, which show it.
+		_cl_side[at] = pose_side(actor, dir)
+		_cl_last_side[actor] = _cl_side[at]
+		_cl_last_start[actor] = kit.clock()
 	_cl_age[at] = 0.0
 	# A staff's cast wound up before it left (docs/milestones/cast-timing.md): it rakes now.
 	_cl_wind[at] = 0.0
@@ -188,7 +224,6 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_cl_hit[at] = spell.echo_hit if echoed else null
 	_cl_shield[at] = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
 	_cl_struck[at] = []
-	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
 	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
 		_cl_origin[at] = kit.aim_pivot(holder)
@@ -413,6 +448,8 @@ func clear() -> void:
 	_cl_hit.fill(null)
 	for at in _cl_struck.size():
 		_cl_struck[at] = []
+	_cl_last_side.fill(0)
+	_cl_last_start.fill(-INF)
 
 
 ## The casts of `actor` end quietly (its caster closed).
@@ -447,6 +484,40 @@ func add_stand_ins(view: StandInView) -> void:
 				Carrier.add_echo(view, poses, _cl_spell[at], _cl_actor[at], _cl_born[at], rank, _cl_age[at], _cl_wind[at], _cl_life[at], _cl_dir[at], _cl_dir[at], _cl_side[at], _cl_origin[at], Vector2.INF)
 
 
+## What a viewer may know of its rakes now, into `view` (Feel's claw marks, through
+## `SpellsView.rakes`), its own columns cleared and filled (`SwingView.hold_own` first): a row for the
+## rake each live cast is on, as a swing of that rake's reach (`far`), way and share of the cast's
+## time (its `life`, from its `wind` on: the rakes before it), its `born` the cast's times RAKES
+## plus the rake, so each rake is a trail of its own. A cast still winding up has none.
+func read_view(view: SwingView) -> void:
+	view.rows = 0
+	for at in _cl_on.size():
+		if _cl_on[at] == 0 or _cl_rake[at] < 0:
+			continue
+		var rake: int = _cl_rake[at]
+		var per: float = _cl_life[at] / float(RAKES)
+		var row: int = view.rows
+		view.rows += 1
+		if view.on.size() < view.rows:
+			view.hold(maxi(view.rows, view.on.size() * 2))
+			view.rows = row + 1
+		if view.far.size() < view.on.size():
+			view.far.resize(view.on.size())
+		view.on[row] = 1
+		view.born[row] = _cl_born[at] * RAKES + rake
+		view.actor[row] = _cl_actor[at]
+		view.tag[row] = _cl_tag[at]
+		view.origin[row] = _cl_origin[at]
+		view.dir[row] = _cl_dir[at]
+		view.side[row] = rake_side(_cl_side[at], rake)
+		view.turned[row] = _cl_turned[at]
+		view.age[row] = _cl_age[at]
+		view.wind[row] = _cl_wind[at] + per * float(rake)
+		view.life[row] = per
+		view.spell[row] = _cl_spell[at]
+		view.far[row] = rake_reach(1.0, rake)
+
+
 ## Live casts over every caster, and of row `at`: whether it is on, the rake it is on (-1 before
 ## the first) and how far that has turned, for tests.
 func rake_count() -> int:
@@ -463,6 +534,11 @@ func rake_of(at: int) -> int:
 
 func rake_turned(at: int) -> float:
 	return _cl_turned[at]
+
+
+## The way the first rake of cast `at` turns (1 clockwise on screen, -1 back), for tests.
+func cast_side(at: int) -> int:
+	return _cl_side[at]
 
 
 func rake_slots() -> int:

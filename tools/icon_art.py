@@ -153,6 +153,21 @@ def field() -> list[Part]:
     ]
 
 
+def chakram() -> list[Part]:
+    """A headless staff low and left, its head thrown as a toothed steel ring up and right, the curve of
+    its flight traced in sparks behind it."""
+    return [
+        ball((4.4, 7.0), 0.7, 0.7, material="Spark"),
+        ball((6.0, 4.6), 0.85, 0.85, material="Spark"),
+        ball((8.0, 2.6), 0.6, 0.6, material="Spark"),
+        rod((1.4, 14.6), (5.4, 10.6), 0.85, material="Wood", surface="grain"),
+        rod((5.0, 11.0), (6.1, 9.9), 1.1, material="Spark", seam=True),
+        poly(_star((11.4, 6.4), 4.3, 2.9, 7, 0.2), bevel=0.2, material="Bone"),
+        ring((11.4, 6.4), 3.2, 1.5, material="Bone", glint=True),
+        ring((11.4, 6.4), 1.9, 1.1, material="Spark"),
+    ]
+
+
 def flail() -> list[Part]:
     """A spiked ball whirled on a chain from a staff, the arc of its swing traced in light behind it."""
     turn = [math.pi * (0.25 - 0.075 * i) for i in range(8)]
@@ -368,6 +383,17 @@ def slam() -> list[Part]:
         rod((2.6, 11.6), (1.2, 9.4), 0.45, material="Spark", seam=False),
         rod((13.4, 11.6), (14.8, 9.4), 0.45, material="Spark", seam=False),
     ]
+
+
+def scattershot() -> list[Part]:
+    """A short burst of pellets blown out right from a muzzle flash in a widening cone."""
+    pellets = [(9.4, 3.6, 1.2), (11.8, 5.6, 1.0), (13.6, 8.0, 1.2), (12.0, 10.6, 1.0), (9.6, 12.6, 1.2),
+               (14.4, 3.4, 0.8), (14.6, 12.8, 0.8)]
+    return [
+        poly([(3.4, 6.6), (8.6, 2.4), (10.4, 8.0), (8.6, 13.6), (3.4, 9.4)], bevel=0.6, material="Fire", seam=False),
+        rod((2.6, 8.0), (4.6, 8.0), 1.4, material="Wood", surface="grain"),
+        ball((5.0, 8.0), 2.0, 2.0, material="Spark", glint=True),
+    ] + [ball((x, y), r, r, material="Bone", glint=(i == 2)) for i, (x, y, r) in enumerate(pellets)]
 
 
 def spray() -> list[Part]:
@@ -943,6 +969,30 @@ def possess() -> list[Part]:
     ]
 
 
+def taunt() -> list[Part]:
+    """A glowing lure-mark on a short stake, three arrows drawn in to it."""
+    return [
+        box(7.2, 9.0, 8.8, 15.2, bevel=0.4, material="Wood", surface="board"),
+        ring((8.0, 6.6), 4.6, 2.8, material="Fire"),
+        _shot((8.0, 6.6), 1.6, "Spark"),
+        _arrow([(0.6, 2.0), (3.4, 3.0), (2.4, 3.8), (4.4, 5.6), (3.6, 6.4), (1.6, 4.6), (0.8, 5.6)], "Bone", 0.3),
+        _arrow([(15.4, 2.0), (12.6, 3.0), (13.6, 3.8), (11.6, 5.6), (12.4, 6.4), (14.4, 4.6), (15.2, 5.6)], "Bone", 0.3),
+        _arrow([(1.2, 13.6), (3.0, 11.4), (3.4, 12.6), (5.8, 11.8), (5.8, 13.0), (3.6, 13.8), (4.4, 14.8)], "Bone", 0.3),
+    ]
+
+
+def totem() -> list[Part]:
+    """A carved post, its rune grooves glowing, holding a staff's bright head on top."""
+    return [
+        box(4.6, 6.4, 11.4, 15.4, bevel=0.9, corner=0.6, material="Wood", surface="board"),
+        box(4.0, 5.2, 12.0, 7.0, bevel=0.5, material="Wood"),
+        box(6.8, 9.0, 7.6, 11.0, bevel=0.1, material="Spark", seam=False),
+        box(8.6, 12.2, 9.4, 14.2, bevel=0.1, material="Spark", seam=False),
+        rod((8.0, 5.6), (8.0, 3.4), 0.7, material="Wood"),
+        _shot((8.0, 3.4), 2.0, "Spark"),
+    ]
+
+
 def pull() -> list[Part]:
     """An anchor's hook, drawing things in."""
     return [
@@ -1214,6 +1264,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "claws": (SPELLS / "carriers/claws", claws),
     "bolt": (SPELLS / "carriers/bolt", bolt), "dash": (SPELLS / "carriers/dash", dash),
     "decoy": (SPELLS / "carriers/decoy", decoy),
+    "chakram": (SPELLS / "carriers/chakram", chakram),
     "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
     "javelin": (SPELLS / "carriers/javelin", javelin),
     "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),
@@ -1224,6 +1275,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "rocket": (SPELLS / "carriers/rocket", rocket),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),
+    "scattershot": (SPELLS / "carriers/scattershot", scattershot),
     "slam": (SPELLS / "carriers/slam", slam),
     "spray": (SPELLS / "carriers/spray", spray), "swap": (SPELLS / "carriers/swap", swap),
     "swing": (SPELLS / "carriers/swing", swing), "teleport": (SPELLS / "carriers/teleport", teleport),
@@ -1262,6 +1314,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "point_blank": (SPELLS / "modifiers/point_blank", point_blank),
     "possess": (SPELLS / "modifiers/possess", possess),
     "pull": (SPELLS / "modifiers/pull", pull),
+    "taunt": (SPELLS / "modifiers/taunt", taunt),
+    "totem": (SPELLS / "modifiers/totem", totem),
     "quick_hand": (SPELLS / "modifiers/quick_hand", quick_hand),
     "reach": (SPELLS / "modifiers/reach", reach),
     "recoil": (SPELLS / "modifiers/recoil", recoil),

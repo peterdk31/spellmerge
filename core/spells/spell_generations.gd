@@ -163,11 +163,19 @@ func hit_profile(tag: int, shot: int = -1) -> HitProfile:
 	# A relay shot hits with what it took on (the hit names its shot).
 	var slot: int = shot if projectiles != null else -1
 	if slot >= 0 and slot < _rec_relay.size() and _rec_relay[slot] != null and rt._same(slot) and projectiles.get_tag_of(slot) == tag:
+		if not spell.range_hits.is_empty() and rt._rec_chain[slot] >= spell.chain_jumps:
+			# A shot whose hit falls off with range: what it took on falls off as its own hit does
+			# (not a chain's jump, fewer jumps left than its spell's: it carries the step of the
+			# shot it jumped from, `SpellHits._on_hit`).
+			return spell.range_hit(projectiles.get_flown_of(slot), _rec_relay[slot])
 		return _rec_relay[slot]
 	# A ray (a beam, a swing, a zap, a jump of any) has no slot: it hits with what the
 	# one being sent carries (an echo's half, a zap's share, a jump's parent hit).
 	if rt._ray.hit != null and tag == rt._ray.tag:
 		return rt._ray.hit
+	# A shot whose hit falls off with range hits with the one for how far it has flown.
+	if slot >= 0 and not spell.range_hits.is_empty() and projectiles.get_tag_of(slot) == tag:
+		return spell.range_hit(projectiles.get_flown_of(slot))
 	return spell.hit
 
 
@@ -212,7 +220,15 @@ func _release_generation(actor: int, staff: int, generation: int) -> void:
 ## build is still its staff's. A hold of an older build (the staff was edited, or its caster
 ## closed, while a shot that fires it was in the air) was switched off with it: it lives its own life.
 func _holds(spell: CompiledSpell, tag: int) -> bool:
-	return spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0 and _is_current(tag)
+	# Totem: what a totem casts is never held; the totem is (`_holds_totem`, core/spells/totem.gd).
+	return spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0 and spell.behaviour(ModifierBase.Behaviour.TOTEM) <= 0.0 and _is_current(tag)
+
+
+## True when the totems a cast of `spell` (fired under `tag`) plants are held (Totem with Hold; the
+## owner, 2026-12-17, "Yes, stays until pressed"): they stand until the staff is pressed again (a
+## hold's switch-off ends them, `CarrierEntity.switch_off`), or until they break.
+func _holds_totem(spell: CompiledSpell, tag: int) -> bool:
+	return spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0 and spell.behaviour(ModifierBase.Behaviour.TOTEM) > 0.0 and _is_current(tag)
 
 
 ## True when a held `spell` is cast again rather than kept on: a swing is over at once, so while

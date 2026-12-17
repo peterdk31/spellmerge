@@ -216,7 +216,7 @@ func look_drawer() -> int:
 ## A rune's minus GUARD: it eats what falls in, it blocks nothing. PROJECTILE: once born it flies along
 ## a path through the world (H1), so what changes a flight changes it. WELL: it pulls (the AI's summary).
 func traits() -> int:
-	return CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.WELL
+	return CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.WELL | CarrierTraits.STAYS
 
 
 ## SPEED: how fast it drifts. Not REACH (it opens at its origin), not PIERCE (its hits never spend it).

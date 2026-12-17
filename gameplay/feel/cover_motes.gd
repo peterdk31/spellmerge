@@ -23,9 +23,18 @@ extends RefCounted
 ## so each time a room is laid, naming its kind and state, and the others go on. A box's `spacing`
 ## snaps round the cell's middle, not the world's grid.
 ##
+## A stream naming a smoke plume (`MoteSource.plume`: burning ground's smoke, `ground_smoke`) also
+## raises it over its cells (`_give_off_plumes`), capped a room (the owner, 2026-12-17: "capped per
+## room so a room on fire stays cheap"): each such stream's cells in a room smoke as
+## PLUME_CELLS_MOST cells at most, given off from PLUME_PICKS of them in view a frame, picked at
+## random (PLUME_TRIES rolls at most), so a room on fire gives off at most PLUME_PICKS plumes' puffs a
+## frame a stream however much of it burns (only the floor's `burning` names one), and a cell out of
+## the view none.
+##
 ## Pure view: its dice are its own and it runs on Feel's clock; nothing here is read by the game.
 
 const MotesScript := preload("res://gameplay/feel/mote.gd")
+const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 const MotePlaces := preload("res://gameplay/feel/mote_places.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 
@@ -35,6 +44,12 @@ const LONGEST_FRAME: float = 0.1
 const VIEW_MARGIN: float = 64.0
 ## The most motes all the cover gives off in one frame (a whole room catching at once).
 const MOST_A_FRAME: int = 48
+## A room's smoke plumes over its cells (`_give_off_plumes`): its cells in a smoking state smoke as
+## this many at most, and a frame gives off from this many of them, picked at random.
+const PLUME_CELLS_MOST: int = 6
+const PLUME_PICKS: int = 3
+## The most cells rolled a frame for those picks (a fire mostly out of view smokes its seen cells).
+const PLUME_TRIES: int = 9
 
 
 ## One stream of one state: its source, where round a cell it leaves from, its ramps' rows.
@@ -60,6 +75,10 @@ var ramp_table: RampTableScript = null
 var flat_share: float = 1.0
 ## Motes given off, all told (for tests).
 var given: int = 0
+## The smoke plumes its streams naming one raise (Feel's spectacle's; null: none).
+var plumes: PlumesScript = null
+## Plumes given off over its cells, all told (calls of `Plumes.give_off`; for tests).
+var plumes_given: int = 0
 
 var _layout: CoverLayout = null
 var _streams: Array[Stream] = []
@@ -78,6 +97,9 @@ var _dropped: PackedInt32Array = PackedInt32Array()
 ## one made takes it with its count (`FeelDice.made`).
 const DICE_SEED: int = 0xC0E1
 var _rng := FeelDice.made(DICE_SEED)
+## The plumes' cells' dice, apart, so the motes' picture is the same with or without them.
+const PLUME_DICE_SEED: int = 0xC0E2
+var _plume_rng := FeelDice.made(PLUME_DICE_SEED)
 var _last: float = -1.0
 
 
@@ -205,6 +227,8 @@ func give_off(now: float, pool: MotesScript, view: Rect2 = Rect2()) -> void:
 	if near.has_area() and _layout != null and not near.intersects(_layout.rect(), true):
 		_owe_far(dt, pool)
 		return
+	if plumes != null:
+		_give_off_plumes(dt, near)
 	for index in _live:
 		var stream: Stream = _streams[index]
 		var cells: PackedInt32Array = _cells[stream.group]
@@ -230,6 +254,35 @@ func give_off(now: float, pool: MotesScript, view: Rect2 = Rect2()) -> void:
 				continue
 			budget -= 1
 			_throw(stream, k, middle, pool)
+
+
+## The smoke plumes of the live streams that name one, over `dt` seconds: from PLUME_PICKS of its
+## cells in `near` (empty: everywhere) at random, as if PLUME_CELLS_MOST at most smoked (the class
+## doc), rolling PLUME_TRIES cells at most. Rolls only its own dice.
+func _give_off_plumes(dt: float, near: Rect2) -> void:
+	if dt <= 0.0:
+		return
+	for index in _live:
+		var stream: Stream = _streams[index]
+		if stream.look.plume == &"":
+			continue
+		var k: int = plumes.kind_index(stream.look.plume)
+		var cells: PackedInt32Array = _cells[stream.group]
+		if k < 0 or cells.is_empty():
+			continue
+		var smoking: int = mini(cells.size(), PLUME_CELLS_MOST)
+		var picks: int = mini(smoking, PLUME_PICKS)
+		var seconds: float = dt * float(smoking) / float(picks)
+		var left: int = picks
+		for n in PLUME_TRIES:
+			if left <= 0:
+				break
+			var middle: Vector2 = _layout.cell_rect(cells[_plume_rng.randi() % cells.size()]).get_center()
+			if near.has_area() and not near.has_point(middle):
+				continue
+			left -= 1
+			plumes.give_off(k, middle, Vector2.ZERO, seconds)
+			plumes_given += 1
 
 
 ## A frame with every cell farther than VIEW_MARGIN from the view (`give_off`): no mote is given

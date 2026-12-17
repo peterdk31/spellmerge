@@ -1,0 +1,14 @@
+{
+	"id": "totem_three_posts",
+	"name": "Three posts",
+	"does": "+2 on a totem plants three totems in a fan, each casting frost bolts at its nearest imp: the imp is chilled, and frozen by so many.",
+	"needs": "totem",
+	"entities": true,
+	"casts": [{"staff": 0, "cards": ["totem", "plus_two", "frost", "bolt"]}],
+	"imps": [[100, 0]],
+	"seconds": 3.0,
+	"checks": [
+		{"kind": "spawned", "entity": "totem", "min": 3},
+		{"kind": "status", "imps": [0], "status": "freeze"}
+	]
+}

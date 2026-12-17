@@ -318,7 +318,7 @@ func _shot_within(distance: float) -> bool:
 
 
 func _is_quiet() -> bool:
-	if projectiles.get_count() > 0 or CarrierBeam.of(spells).beam_count() > 0 or CarrierSwing.of(spells).swing_count() > 0 or CarrierFlail.of(spells).whirl_count() > 0 or CarrierClaws.of(spells).rake_count() > 0 or CarrierSlam.of(spells).slam_count() > 0 or CarrierPortal.of(spells).portal_count() > 0 or CarrierPulse.of(spells).pulse_count() > 0 or CarrierLob.of(spells).lob_count() > 0 or CarrierSaw.of(spells).disc_count() > 0 or CarrierWisps.of(spells).wisp_count() > 0:
+	if projectiles.get_count() > 0 or CarrierBeam.of(spells).beam_count() > 0 or CarrierSwing.of(spells).swing_count() > 0 or CarrierFlail.of(spells).whirl_count() > 0 or CarrierClaws.of(spells).rake_count() > 0 or CarrierChakram.of(spells).throw_count() > 0 or CarrierSlam.of(spells).slam_count() > 0 or CarrierPortal.of(spells).portal_count() > 0 or CarrierPulse.of(spells).pulse_count() > 0 or CarrierLob.of(spells).lob_count() > 0 or CarrierSaw.of(spells).disc_count() > 0 or CarrierWisps.of(spells).wisp_count() > 0:
 		return false
 	# A cast still winding up (a slow cast's wind-up may be longer than QUIET_SECONDS) is busy too.
 	if not spells._pending.is_empty() or spells._moves.under_way() > 0 or spells._jq_count > 0 or spells._winding > 0:
@@ -487,7 +487,8 @@ func _sample() -> void:
 		if _last_seen.get(label, "") != seen:
 			_last_seen[label] = seen
 			_put("%s %s" % [label, seen])
-	var live: int = entities.count()
+	# How many there are, and how many of them draw the other teams to them (Taunt).
+	var live: int = entities.count() * 1000 + entities.taunting()
 	if live != _last_entities:
 		_last_entities = live
-		_put("entities %d" % live)
+		_put("entities %d taunting %d" % [live / 1000, live % 1000])

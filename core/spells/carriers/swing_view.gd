@@ -30,6 +30,10 @@ var age: PackedFloat32Array = PackedFloat32Array()
 var wind: PackedFloat32Array = PackedFloat32Array()
 var life: PackedFloat32Array = PackedFloat32Array()
 var spell: Array[CompiledSpell] = []
+## By row, how far out it reaches as a share of its spell's `ray_length` (a claw's rake further out,
+## `CarrierClaws.read_view`): 1 for a row past its end (a swing's view leaves it empty; `hold` never
+## sizes it).
+var far: PackedFloat32Array = PackedFloat32Array()
 
 
 ## The columns are this view's own from now on (new arrays, empty): before a copy is filled into
@@ -47,6 +51,7 @@ func hold_own() -> void:
 	wind = PackedFloat32Array()
 	life = PackedFloat32Array()
 	spell = []
+	far = PackedFloat32Array()
 
 
 ## Room for `wanted` rows in this view's own columns (a test's, after `hold_own`): the new rows off.
@@ -74,7 +79,9 @@ func arc(at: int) -> float:
 
 
 func reach(at: int) -> float:
-	return spell[at].ray_length if spell[at] != null else 0.0
+	if spell[at] == null:
+		return 0.0
+	return spell[at].ray_length * (far[at] if at < far.size() else 1.0)
 
 
 func sweep(at: int) -> float:

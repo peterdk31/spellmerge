@@ -18,24 +18,25 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 
 | Tag | What it is | Carriers |
 | --- | --- | --- |
-| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, shard, black hole, rocket |
+| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, shard, black hole, rocket, scattershot |
 | `RAY` | A line that is there at once. | beam |
-| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, shard, rune, pool, wall, field, portal, black hole, rocket |
+| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, shard, rune, pool, wall, field, portal, black hole, rocket, scattershot |
 | `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, shard, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, rocket |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, shard, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, rocket, scattershot |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
-| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, claws, spray, dash, teleport, leap |
-| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, claws, spray, pulse, lob |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, claws, chakram, spray, dash, teleport, leap |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, claws, chakram, spray, pulse, lob |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | decoy |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
 | `AIRBORNE` | What it moves is in the air while it lasts: nothing hurts or meets its caster, and its caster casts nothing until it lands. | leap |
 | `WELL` | It pulls foes in toward it and bends and eats the shots near it. Read only by the AI's summary (`CastSense.pulls`). | black hole |
 | `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands and return throws it back to its caster. | lob |
+| `STAYS` | It leaves a thing of its own in the world, apart from its caster, that stays a while: Taunt draws the other teams to it. | rune, pool, wall, field, portal, black hole, decoy |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -45,12 +46,13 @@ Two other things a carrier says are not tags, because no card's need names them:
   reach card stretches is the carrier's too (`stretch_reach`: a flight's life, else its `ray_length`;
   a lob both, a saw its life).
   `SWARMS` says its shots come as whole swarms of its card's `shots`: a card that adds shots (+2, +3)
-  adds that many swarms (`CompiledSpell.swarm_shots`, a swarm's count; the wisps).
+  adds that many swarms (`CompiledSpell.swarm_shots`, a swarm's count; the wisps, and the
+  scattershot's blasts of pellets).
 - **What only the engine asks**, each a method that answers false unless the carrier says
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
   teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a slam, a javelin),
-  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin, a whip, a flail and claws start their own staff
+  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin, a whip, a flail, claws and a chakram start their own staff
   animation); and `own_blast`, the blast it carries of its own (0 but a rocket's burst).
 
 Each kind of card says, next to its own definition and once for every carrier, what it needs from a
@@ -61,10 +63,11 @@ are `CarrierTraits`), as a support card names what it supports:
 B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
 B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC},
 B.CHAIN:  {"any": HIT},
-B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT},
+B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT, "or_cards": [B.TOTEM]},
 B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
 B.PLOW:   {"any": PROJECTILE | TRAVEL},
 B.SPILL:  {"not": MINION | GATE | GRANTS, "infused": true},
+B.TAUNT:  {"any": STAYS, "or_cards": [B.TOTEM]},
 E.HURT:   {"any": DURATION, "not": AIRBORNE},
 E.ANY_CAST: {"any": DURATION, "not": AIRBORNE},
 E.BLOCK:  {"any": GUARD, "cards": [B.SHIELD, B.DEFLECT]},
@@ -107,6 +110,45 @@ carriers' are here.
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
 beam's `ray_length`); the spell validator checks them.
 
+## Totem and Taunt: a carrier cast by a post, and what stays behind drawing foes
+
+**Totem** (`content/spells/modifiers/totem/`, `ModifierBase.Behaviour.TOTEM`, all of it in
+`core/spells/totem.gd`; the owner, 2026-12-17: "make the decoy carrier into a modifier instead, called
+totem") works on every carrier. `totem, X` does not cast X from the wizard: it plants a totem a step
+ahead (`SpellLimits.TOTEM_AHEAD`), a body of the caster's (`ai`'s Entities: a carved post holding a
+copy of its staff), and the totem casts X with every other card of the spell from where it stands, at
+the nearest foe (its controller aims it, a `DecoyController`), every `Totem.gap` seconds (X's wind-up
+and wind-down: the staff's pace for it, so Faster Casting speeds it; `SpellLimits.TOTEM_LEAST_GAP` at
+least) for `SpellLimits.TOTEM_SECONDS` (4 s), then crumbles. Its card costs mana of its own
+(`ModifierBase.mana_add`); its recasts are free.
+
+- It is no carrier a card names: the runtime makes it beside the carriers under its kind (`Totem.KIND`,
+  `Spells._init`), a `CarrierEntity`, so it counts as a live shot of its tag while it stands, is ended
+  with the room and its build, and its entity's end comes back to it. Its rhythm is a row of the live
+  carriers (`SpellLasting.TOTEM_ROW`) on its body; each cast is `SpellLaunches._fire_spell` cast by the
+  body, so X's own cards play there as anywhere: a nova of eight round the totem, a mirror, an echo
+  after each of its casts, a Penta ring round it, `on cast`.
+- A carrier that moves its caster moves the totem (a dash, a leap, a teleport, a swap: its body casts
+  it, and its Mover takes the move); one that plays its staff's animation (a swing, a scythe, a slam, a
+  javelin, a whip, a flail) is played on its staff copy by a stand-in drawn as the staff alone
+  (`Carrier.stood_in`, Feel's `stand_ins.gd`).
+- Each shot a card adds (+2, +3) is one more totem (`CompiledSpell.totems`), fanned
+  `SpellLimits.TOTEM_FAN` apart; each totem's X keeps its own card's shots. With Hold the totem is held (the
+  owner, 2026-12-17: "Yes, stays until pressed"): it stands until its staff is pressed again (a
+  hold's switch-off ends it) or it breaks, on every carrier (`ModifierBase.RULES` "or_cards"); what it
+  casts is never held (`SpellGenerations._holds_totem`). Homing steers
+  X and creeps the totem toward its target, as a homing decoy creeps.
+- The other teams may target it but pick a wizard first (`Actor.RANK_SHUNNED`; gameplay/ai/README.md,
+  "Targets"); it breaks after `SpellLimits.TOTEM_HITS` (3) of their hits whatever their damage, and
+  its own side's spells pass through it (`ProjectileManager.LAYER_POST`). It draws no one by itself.
+
+**Taunt** (`content/spells/modifiers/taunt/`, `ModifierBase.Behaviour.TAUNT`): what the next carrier
+leaves behind draws the other teams' AIs to it, first within `SpellLimits.TAUNT_REACH`. It needs a
+carrier that `STAYS`, or a totem on the carrier (`"or_cards"`): `taunt, totem, bolt` is the decoy
+turret of old. A body (a totem, a decoy) taunts itself (`Actor.RANK_TAUNTS`); a thing with no body (a
+rune, a pool, a wall, a field, a black hole: each shot its launch lands; a portal: its mouth) leaves a
+lure on it for as long as it lasts (`CarrierKit.lure_at`, Entities' `lure`): a plain actor no spell
+hits. On a shot, a swing, a beam, a dash or a pulse it is wasted. With a totem only the totem taunts.
 ## Shard: a crystal that shatters on its first hit
 
 The **Shard** card (`content/spells/carriers/shard/`; the owner, 2026-12-17: "A crystal that shatters
@@ -280,6 +322,38 @@ done the engine's own way:
 **Its staff** turns into a bazooka while it fires (its card's `staff_form` "bazooka", `StaffBazooka`,
 `core/projectiles/staff_bazooka.gdshader`): its wind-up grows a fat iron tube round the staff (eased
 out), it recoils as the rocket leaves, and the tube eases back into the staff after (the Smooth rule).
+
+## Scattershot: a point-blank blast of pellets
+
+The **Scattershot** card (`content/spells/carriers/scattershot/`; the owner, 2026-12-17: "A point-blank
+blast of 7 pellets in a cone that fall off fast with range: huge up close, nothing far away") is its
+own carrier, `scattershot` (`scattershot.gd`, `CarrierScattershot`), an atom's (`CarrierAtom`): its
+pellets are plain rows of the projectile manager, made together in one `spawn_batch`, so the shot loop
+and its native kernel are untouched and every card meets a pellet as it meets a bolt.
+
+- **Its blast:** its card's 7 `shots` fanned evenly across its 40-degree `spread`, flying at three
+  speeds in turn (full, 6% and 12% slower: `STAGGER`), so a blast reads as a cloud, not one line. Its pellets
+  (340 px/s for 0.28 s, 3 px round) end about 90 pixels out: under three cells.
+- **Its falloff:** a pellet hits with `share(t)` of its spell's hit at its life's share `t` gone
+  (`1` as it leaves the staff, falling as the square of what is left toward `FLOOR`, 10%, at its end):
+  damage, knockback, heal, slam and the rest scaled, elements and statuses kept. The hits are made
+  once, as it is compiled, in `BANDS` (8) steps, each at its step's start (`Carrier.range_shares`,
+  `CompiledSpell.range_hits`, and their blasts' `range_blast_hits`), and `Spells.hit_profile` hands a
+  pellet the one for the share of its life it had flown when it hit (`ProjectileManager.get_flown_of`,
+  kept after the shot ended until its slot is reused, as hits land after it: `CompiledSpell.range_hit`):
+  nothing is made as it hits. It counts time, so a slower pellet's falloff is by its own flight. Point
+  blank a blast lands about 14 (7 pellets of 2; a bolt's 5); half way, about a third of it; at the end
+  of its flight, about a ninth. A chain jump from a pellet hits as the pellet did. A pellet that hits
+  with a profile of its own (an echo's, a relay's, an infusion's) falls off as its own hit does (the
+  owner, 2026-12-17: always weak at range): an echo's by its steps made as it is compiled
+  (`echo_range_hits`), a relay's or an infusion's (a new profile each merge) by a copy at its step's
+  share made as it hits, as its merge was (`CompiledSpell.range_hit`'s `own`).
+- **Its look:** small square pellets behind every shot's streak, no rays (`scattershot.gdshader`, its
+  card's head shader, from the plain head's include; the owner, 2026-12-17: "small pellets"), and a
+  muzzle flash at the staff (its `cast_scattershot` cue: a flash, sparks and smoke, a kick back).
+- **Reach** stretches its flight, so its falloff with it. **Shots** (+2, +3) add whole blasts
+  (`SWARMS`: +2 is 21 pellets), fanned across the one cone, so it is denser, not wider.
+- Every other card works on it as on a bolt (it has the bolt's tags).
 
 ## Pulse: a ring from the cast point
 
@@ -579,7 +653,8 @@ To give a carrier a fade, override `fade()`, and draw its look from `fade_left`.
    data on the card (`CarrierCard`): a `staff_pose` (`tests/core/test_staff_poses.gd` fails without
    one), its cues (`cast_cue`, the flash on the staff, `cast` by default; `shown_cue`, where it
    shows itself; `impact_cue`, where its shots strike, `impact` by default; `end_cue`, where a
-   carrier with no shot ends; `tests/content/spells/test_carrier_looks.gd` fails for a cue that is
+   carrier with no shot ends; `expire_cue`, where one of its shots' life runs out, a wall's crumble,
+   `expire` for a bolt by default; `tests/content/spells/test_carrier_looks.gd` fails for a cue that is
    not in `content/cues/`: one file per moment, flashes from `content/flashes/`), and a `look_shader`
    (a shader in its folder, `CarrierCard.look_shader`) if its shots are not drawn plain (a carrier says what draws its
    look, `Carrier.look_drawer`). A carrier with no shot to draw tells its moments for them:
@@ -606,7 +681,7 @@ the hit, not the step before (`Actor.step`).
 ### A carrier no staff holds: its stand-in
 
 A carrier that plays its own staff animation (`poses_itself`: a swing, a slam, a javelin, a whip, a
-flail, claws) may be cast by no staff: by a point or a shot (a Penta copy on its ring, a payload), or by a
+flail, claws, a chakram) may be cast by no staff: by a point or a shot (a Penta copy on its ring, a payload), or by a
 body that is not its actor's own (a decoy's timer: its look is a copy with no staff).
 `Carrier.stood_in` is that one rule. Then it winds up on its own before it strikes, for the wind-up
 its animation is timed for (`StaffPoses.stand_in_wind`), and tells the looks of a stand-in
@@ -761,10 +836,16 @@ a Reach card, short of a wall) and stops on a near body it struck, eased there, 
 animation has no `land`, so the staff itself is not moved.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
-script a form (a shader, or plain lines for a lash). A new melee carrier in this style names a form (a new one is its script,
-its shader, and a line in `StaffForms.make` and `contact`), never a look of its own. A form whose
+script a form (a shader, or plain lines for a lash). The whole staff morphs into it (the owner,
+2026-12-17: "it should morph the whole staff. This is how every morph animation should work";
+`StaffMorph`, core/projectiles/staff_morph.gdshaderinc): as `form` rises the staff's own art reshapes
+into the weapon's outline (to 0.5), then the weapon takes over pixel by pixel (0.5 to 0.9), so a whole
+form is the weapon alone from its grip to its end, and back the same way; the wizard's, a soul's and
+Feel's stand-ins and echoes alike. A new melee carrier in this style names a form (a new one is its script,
+its shader, its `outline` and `haft`, and a line in each of `StaffForms.make`, `contact`, `outline`
+and `haft`), never a look of its own. A form whose
 head leaves the staff (a flail's) is told where it is out at (`StaffForm.reach`, set by
 `StaffForms.reach_to` from the point the animation strikes, `StaffPoses.staff_land_point`), which
 its carrier moves as it goes (`StaffPoses.land_at`).
@@ -836,3 +917,43 @@ shield and deflect guard each rake's arc as a swing's parry does; its `blast` an
 where its last rake ends (its `on expire` along the aim), once a cast. It uses `reach`, `shots` and
 `spread` as a swing does (each cast is scattered off its line by the staff's spread, which Sniper
 narrows); no speed (its rakes' pace is its life), so Faster does nothing on it.
+
+Its casts take turns as a swing's do (the owner, 2026-12-17: "Alternate sides like Swing"): each
+starts from the side the last one ended on, so its first rake turns the other way from the last
+cast's last rake (`CarrierClaws.pose_side`, by actor, as the Swing's `_sw_last_side`); the casts of
+one step (a split, a mirror) turn as the first, and its stand-ins and echoes show the cast's way. The
+first cast of an actor turns from its aim's up side. Each rake leaves its claw marks (the owner,
+2026-12-17: "Add claw-mark trails"): three thin parallel slashes along its arc that fade fast, drawn
+by its card's `look_shader` (`claws.gdshader`) as a swing trail is, a row a rake in that shader's
+batch (`CarrierClaws.read_view`, through `SpellsView.rakes`, into Feel's `swing_trails.gd`).
+
+## Chakram: a ring blade thrown and caught
+
+The **Chakram** card (`content/spells/carriers/chakram/`, `chakram.gd`, `CarrierChakram`; the owner,
+2026-12-17: "The staff's head becomes a ring blade, thrown and caught: it flies out, hangs spinning for
+a moment, then cuts its way back to your hand. The staff shows without its head while the ring is out;
+the ring returns to it. It hits on the way out and on the way back") is a melee carrier with the
+Flail's tags (`HIT`, `DURATION`, `REPEATING`, `GUARD`, `ATTACHED`), found by a blueprint. It winds up
+(its staff's head becomes a spinning ring blade: `staff_form` "chakram", `StaffChakram`), then the ring
+is thrown along the aim locked at the cast: out to `ray_length` (72; short of a wall by its `radius`),
+slowing to a stop over `CarrierChakram.OUT_SHARE` (38%) of its `lifetime` (0.9 s), hanging there
+spinning over `HANG_SHARE` (22%), then straight back to its caster's staff where it is now, from
+whatever side (the owner, 2026-12-17: "Catch from any side"; its staff turns round the hand to meet it,
+`CarrierKit.turn_staff`), speeding up into the catch, where its end cue rings. Each step it strikes every body its ring
+passed (its card's `radius` round it, in pieces about that long so a fast ring leaps over nothing) that
+it has not struck on this leg: once on the way out (its hang is still the way out), once more on the
+way back, pushed along its way (`knockback` 90). Its `blast` and `on expire` go off where it hangs, as
+it turns back. Its payloads leave outward from the hand through the ring (`tip_way`). It is held by its
+caster all the while (`ATTACHED`): it never hits its caster, even as it is caught. It uses `reach`,
+`shots`, `spread` (each ring is thrown along its own aim, which Sniper steadies) and `speed`: its
+card's `lifetime` is timed for its card's `speed` (`CarrierChakram.SPEED_AT`, 100), and a faster spell
+flies its whole throw, out, hanging and back, in as much less time (`flight_life`; the owner,
+2026-12-17: "Faster speeds the throw"); a Reach card throws it further (`ray_length`), never longer.
+Return (it comes back of itself), Bounce and Homing are wasted on it. Thrown faster than its animation (Faster Casting), it flies out and back that
+much faster (`StaffPoses.leave_rates`), so each ring is caught before the next winds up (#1406).
+
+**Its staff form.** The staff reshapes into the whole weapon (`StaffMorph`): a haft from the grip, a
+collar, and the spinning ring blade round its tip (`StaffChakram.outline`, `haft`), its ring and
+collar drawn by `staff_chakram.gdshaderinc` (its node's shader and the stand-ins' ghost batch, ghost
+kind 8). Thrown, the ring is drawn where its carrier is (`StaffForm.reach`), the haft left headless,
+and back on the tip when caught.

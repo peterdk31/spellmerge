@@ -317,9 +317,10 @@ const CUE_END: int = 3
 const CUE_RADIUS: int = 4
 const CUE_WIND: int = 5
 const CUE_WIND_LOOK: int = 6
+const CUE_EXPIRE: int = 7
 ## No window of a wind-up (`_cue_span`).
 const NO_SPAN: Vector3 = Vector3(-1.0, -1.0, -1.0)
-const NO_CARRIER_CARD_CUES: Array = [&"cast", &"", &"impact", &"", 0.0, &"wind", &""]
+const NO_CARRIER_CARD_CUES: Array = [&"cast", &"", &"impact", &"", 0.0, &"wind", &"", &""]
 ## The cue of a shield's block (combat plays it for a barrier's, Feel for a shot's own shield).
 const SHIELD_BLOCK_CUE: StringName = &"shield_block"
 ## The pixels a step of a hit's spray or puff is (its cue's size is its steps times this: the
@@ -1109,6 +1110,8 @@ func _ready() -> void:
 	_last_usec = Time.get_ticks_usec()
 	_hit_flash_material = ShaderMaterial.new()
 	_hit_flash_material.shader = HIT_FLASH_SHADER
+	# A staff in a form draws its sprite itself: it flashes its weapon too (`StaffForms.HIT_FLASH`).
+	_hit_flash_material.set_meta(StaffForms.HIT_FLASH, true)
 	ShaderWarmupScript.want(HIT_FLASH_SHADER, ShaderWarmupScript.RECT)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
@@ -1160,6 +1163,9 @@ func _ready() -> void:
 	add_child(_spectacle)
 	# Burning cover's embers and smoke cool through the spectacle's ramps (GC8).
 	_cover_rooms.set_ramp_table(_spectacle.ramp_table())
+	# Burning cover's smoke, and a lob's fuse, are the spectacle's smoke plumes (`plumes.gd`).
+	_cover_rooms.set_plumes(_spectacle.plumes)
+	_lob_looks.plumes = _spectacle.plumes
 	# The floor flashes (a slam's burst and star) share the floor marks' z; at one z the later node
 	# draws on top, so they come after the spectacle, whose mark layer (made whenever the setting
 	# turns on) is inside it: a new strike shows over the marks earlier ones left.
@@ -1656,13 +1662,13 @@ func step(real_delta: float) -> void:
 	# What Feel draws of the spell runtime's live state, asked of its view (core/spells/spells_view.gd).
 	var seen: SpellsView = SpellsView.of(spells)
 	if _swing_trails != null:
-		_swing_trails.step(seen.swings() if seen != null else null, _clock, _job_beams._swing_ramp, preset.beam_alpha, _spectacle.births if _spectacle.motes_on() else null, _job_beams._swing_shader_of)
+		_swing_trails.step(seen.swings() if seen != null else null, _clock, _job_beams._swing_ramp, preset.beam_alpha, _spectacle.births if _spectacle.motes_on() else null, _job_beams._swing_shader_of, seen.rakes() if seen != null else null)
 	if _stand_ins != null:
 		_stand_ins.step(seen.stand_ins() if seen != null else null, _actor_table(), real_delta)
 	if _spectacle.motes_on():
 		_pulse_rings.step(seen.pulses() if seen != null else _no_rings, real_delta, _job_beams._swing_ramp, _spectacle.births)
 	if _lob_looks != null:
-		_lob_looks.step(seen.lobs() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null)
+		_lob_looks.step(seen.lobs() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _saw_looks != null:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:
@@ -2503,7 +2509,7 @@ func swallowed_props() -> SwallowedPropsScript:
 
 
 ## The cues the carrier card `carrier_card` names and its radius (`CarrierCard.look_cues`: [cast_cue,
-## shown_cue, impact_cue, end_cue, radius, wind_cue, wind_look], CUE_CAST to CUE_WIND_LOOK), the defaults (`cast` and `impact`, radius
+## shown_cue, impact_cue, end_cue, radius, wind_cue, wind_look, expire_cue], CUE_CAST to CUE_EXPIRE), the defaults (`cast` and `impact`, radius
 ## 0) for an id that is no carrier card; a modifier that shows itself (`carrier_shown` `zap`, `siphon`) brings its
 ## own `cue` as its shown cue. Read once per card id, then kept: a cast or a hit allocates nothing.
 ## With no registry yet, or no carrier card id, the defaults are answered but not kept.

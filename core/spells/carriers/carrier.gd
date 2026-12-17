@@ -229,6 +229,13 @@ func stretch_reach(spell: CompiledSpell, mult: float) -> void:
 		spell.ray_length *= mult
 
 
+## The share of its hit its shot hits with by how far it has flown, in equal steps of its life
+## (`CompiledSpell.range_shares`, its hits `range_hits` made from them once, when it is compiled):
+## empty for one whose hit is the same all its way (all but a scattershot's pellets).
+func range_shares(_spell: CompiledSpell) -> PackedFloat32Array:
+	return PackedFloat32Array()
+
+
 ## The push its blast throws with when its carrier hits with `hit`: that hit's own.
 func blast_knockback(_spell: CompiledSpell, hit: HitProfile) -> float:
 	return hit.knockback
@@ -241,16 +248,17 @@ func tip_way(_row: int, _born: int) -> Vector2:
 
 
 ## True when `behaviour` does something on it (with a blast on it, when `blasts`; with an infusion
-## that counts on it, when `infused`): its traits, or the blast, meet what the behaviour needs
-## (`ModifierBase.needs`), and an infusion is there where it needs one ("infused"). The carrier that
-## runs nothing (id &"") runs no card.
-func works(behaviour: int, blasts: bool = false, infused: bool = true) -> bool:
+## that counts on it, when `infused`; with a totem on it, when `totems`): its traits, or the blast or
+## the totem, meet what the behaviour needs (`ModifierBase.needs`), and an infusion is there where it
+## needs one ("infused"). The carrier that runs nothing (id &"") runs no card.
+func works(behaviour: int, blasts: bool = false, infused: bool = true, totems: bool = false) -> bool:
 	if id() == &"":
 		return false
 	var need: Dictionary = ModifierBase.needs(behaviour)
 	if bool(need.get("infused", false)) and not infused:
 		return false
-	return _meets(need) or (blasts and (need.get("or_cards", []) as Array).has(ModifierBase.Behaviour.BLAST))
+	var instead: Array = need.get("or_cards", [])
+	return _meets(need) or (blasts and instead.has(ModifierBase.Behaviour.BLAST)) or (totems and instead.has(ModifierBase.Behaviour.TOTEM))
 
 
 ## True when a trigger of `event` can ever go off on it, given the cards it needs: its traits meet

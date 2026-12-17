@@ -114,7 +114,10 @@ func test_the_mask_and_its_end() -> void:
 	check_equal(pm.spared_by(body.id), spared.id, "it spares seat 1's wizard")
 	check_equal(pm.spared_by(spared.id), -1, "the spared one spares nobody")
 	var mask: int = pm.hits_of(body.id)
-	check_equal(mask & ((1 << ManagerScript.SPARE_SHIFT) - 1), ManagerScript.ACTOR_LAYERS, "its layers are untouched")
+	# Every layer but its own side's posts (a totem's: `own_post`), which its side's spells pass.
+	var plain: int = ManagerScript.ACTOR_LAYERS & ~pm.own_post(body.id)
+	check_equal(pm.own_post(body.id), ManagerScript.LAYER_POST, "a wizard's side's posts")
+	check_equal(mask & ((1 << ManagerScript.SPARE_SHIFT) - 1), plain, "its layers are untouched")
 	check_equal(mask & ManagerScript.SPARE_OWNED, 0, "its own body, not what belongs to it")
 	check(ManagerScript.spares(mask, _world.table.key_of(spared.id), spared.id), "the mask spares its body (by its key)")
 	check(not ManagerScript.spares(mask, _world.table.key_of(body.id), body.id), "and nobody else")
@@ -123,7 +126,7 @@ func test_the_mask_and_its_end() -> void:
 	check(pm.passes_target(body.id, spared), "passes_target says so")
 	pm.set_pass_actor(body.id, -1)
 	check_equal(pm.spared_by(body.id), -1, "ended")
-	check_equal(pm.hits_of(body.id), ManagerScript.ACTOR_LAYERS, "its mask is the plain one again")
+	check_equal(pm.hits_of(body.id), plain, "its mask is the plain one again")
 
 
 func test_the_spared_actor_is_state_hashed_and_kept_through_a_snapshot() -> void:

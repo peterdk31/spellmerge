@@ -47,9 +47,11 @@ Its code is split by job, as the projectile manager's is; its state is not. `spe
 | launches | `spell_launches.gd` | a group fired, fan, nova, Penta, scatter, `_launch`, shots landed, travel, records, who casts a payload |
 | fires | `spell_fires.gd` | waiting launches, a trigger's fires and their pacing, an event's payloads, the jump ring |
 | strikes | `spell_strikes.gd` | the ray hit path, strikes, blasts, `_shoot_ray` and its guard, floor and passed elements |
-| lasting | `spell_lasting.gd` | the carriers that last (`_lc_*`) and their timers |
+| lasting | `spell_lasting.gd` | the carriers that last (`_lc_*`) and their timers, a totem's rhythm (`TOTEM_ROW`) |
 | zaps | `spell_zaps.gd` | zaps, sparks and magnets |
 | hits | `spell_hits.gd` | the event handlers (`_on_hit`, `_on_expired`, ...), a hit's cards, relay and infusion |
+
+**A modifier with a runtime of its own** keeps it in one file beside the jobs, called at places marked with its name: Skyfall (`skyfall.gd`), Orbit (`orbit.gd`), Plow (`plow.gd`) and Totem (`totem.gd`, docs/CARRIERS.md, "Totem and Taunt": a `CarrierEntity` the runtime makes beside the carriers under `Totem.KIND`, so the carriers' loops step, end and clear it).
 
 **A body in the air casts nothing** (the owner, 2026-12-01; docs/CARRIERS.md): `body_in_air(body)` reads the body table's `Actors.FLAG_AIR`, and the casts job refuses a cast, says the staff is not ready and holds a wound-up cast while it is set; the fires job keeps what the body would launch itself in the waiting launches until it is down again (`_held`), and ends a payload marked `landing` whose body went down or left. **What a body queued ends with it** (the owner, 2026-12-04): a waiting launch a body casts (a decoy's payload waiting out its wind-up or the budget, its echo) ends unfired once that body's id is closed or it is down or dying (`SpellFires._ends_with_body`), never cast as a point, which would move the wizard.
 
@@ -126,7 +128,7 @@ A job reads the manager's arrays through members of its own of the same names, a
 ## The shot shaders
 
 - One shader per kind of thing drawn, each with its own batch or node; no mode switches between unrelated looks.
-  One exception (the owner, 2026-12-17: "one shared ghost shader"): `staff_ghost.gdshader` draws Feel's stand-ins and echoes, a body's copy and each staff form, as batches, by calling the same includes as their own shaders (`shot_sprite.gdshaderinc`, `staff_<form>.gdshaderinc`), so each looks the same either way; a staff form's drawing lives in its include, never in its `.gdshader`.
+  One exception (the owner, 2026-12-17: "one shared ghost shader"): `staff_ghost.gdshader` draws Feel's stand-ins and echoes, a body's copy and each staff form, as batches, by calling the same includes as their own shaders (`shot_sprite.gdshaderinc`, `staff_<form>.gdshaderinc`), so each looks the same either way; a staff form's drawing lives in its include, never in its `.gdshader`; the staff reshaping into any form is one include too (`staff_morph.gdshaderinc`: `staff_morph.gdshader`, drawn by `StaffForms`, and the ghost batch).
 - Shared code is in includes (`shot_palette`, `shot_look`, `shot_head`, ... `.gdshaderinc`) that card shaders start from.
 - A card's own look is `CarrierCard.look_shader` in its folder (copy `carriers/bolt/bolt.gdshader`); areas get it through `Spells.look_of`, never by reading the card.
 - No per-pixel loop over anything that grows; a pixel loops only over a small fixed number. Keep fragment stages small and branch-light; per-instance work in `vertex()`.

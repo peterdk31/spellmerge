@@ -33,18 +33,18 @@ float spear_blade_half(float t, float len, float wide) {
 }
 
 // The pixel `f_at` (world units from the grip, in the staff's frame) of the form: its colour,
-// premultiplied (its pixels opaque, its light added), before any fade.
-vec4 staff_spear_colour(vec2 f_at, float f_amount, float f_size, vec2 f_dir, float f_reach, vec3 f_glow_color, float f_glow, float f_strength, vec4 f_inf0, vec4 f_inf1, int f_count) {
+// premultiplied (its pixels opaque, its light added), whole (staff_morph.gdshaderinc hands it over),
+// before any fade.
+vec4 staff_spear_colour(vec2 f_at, float f_size, vec2 f_dir, float f_reach, vec3 f_glow_color, float f_glow, float f_strength, vec4 f_inf0, vec4 f_inf1, int f_count) {
 	// Art pixels, from the grip.
 	vec2 p = floor(f_at * STAFF_DETAIL) + 0.5;
 	vec2 dir = f_dir;
 	vec2 across_dir = vec2(-dir.y, dir.x);
-	float grow = clamp(f_amount * 1.25, 0.0, 1.0);
 	float reach = f_reach * STAFF_DETAIL;
-	float len = floor(blade_long * f_size * STAFF_DETAIL * grow + 0.5);
-	float wide = floor(blade_half_wide * f_size * STAFF_DETAIL * max(grow, 0.4) + 0.5);
+	float len = floor(blade_long * f_size * STAFF_DETAIL + 0.5);
+	float wide = floor(blade_half_wide * f_size * STAFF_DETAIL + 0.5);
 	float collar = floor(spear_collar_long * f_size * STAFF_DETAIL + 0.5);
-	float collar_wide = floor(spear_collar_half_wide * f_size * STAFF_DETAIL + 0.5) * max(grow, 0.5);
+	float collar_wide = floor(spear_collar_half_wide * f_size * STAFF_DETAIL + 0.5);
 	float along = dot(p, dir) - reach;
 	float across = dot(p, across_dir);
 	float side = abs(across);
@@ -62,8 +62,6 @@ vec4 staff_spear_colour(vec2 f_at, float f_amount, float f_size, vec2 f_dir, flo
 		float up = dot(across_dir * sign(across + 0.001), vec2(-0.7071, -0.7071));
 		vec3 metal = side < 0.75 ? BONE_SHADOW : (up > 0.0 ? BONE_LIGHT : BONE_BASE);
 		vec3 rgb = edge ? OUTLINE : metal;
-		// Hot in its colour as it forms.
-		rgb = mix(rgb, band, clamp(1.0 - f_amount * 1.6, 0.0, 1.0));
 		colour = vec4(rgb, 1.0);
 	} else if (in_collar && collar_wide >= 1.0) {
 		bool edge = side > collar_wide - 0.5 || along < -collar + 1.0;
@@ -73,7 +71,7 @@ vec4 staff_spear_colour(vec2 f_at, float f_amount, float f_size, vec2 f_dir, flo
 		float t = clamp(along, 0.0, max(len, 0.0));
 		float near_half = max(spear_blade_half(t, len, wide), 0.0);
 		float off = length(vec2(along - t, max(side - near_half, 0.0)));
-		float near = falloff(off, 8.0) * f_amount * step(1.0, len);
+		float near = falloff(off, 8.0) * step(1.0, len);
 		colour = vec4(band * near * (0.25 + f_glow) * f_strength, 0.0);
 	}
 	return colour;

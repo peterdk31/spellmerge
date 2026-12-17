@@ -698,9 +698,17 @@ const LAYER_SEAT_FIRST: int = 4
 const SEAT_LAYERS: int = LAYER_SEAT_FIRST * 15
 ## Every layer of the wizards' team.
 const PLAYER_LAYERS: int = LAYER_PLAYER | SEAT_LAYERS
+## A body every spell of its own side passes through, of the wizards' team and of the others (a
+## totem: the owner, 2026-12-17, "Your own and allies' spells pass through it"): `hits_of` leaves its
+## caster's own side's out, so only the other side's spells meet it. Neither is in PLAYER_LAYERS (the
+## native kernel's list stays as it is): a totem's team is its owner's (`_team_of_target`), so aim
+## and the AI find it as any body of that team; the AI ranks it last (`AIBrain.nearest_foe`), while
+## the other side's homing shots may still bend to it as to any foe.
+const LAYER_POST: int = LAYER_SEAT_FIRST << 4
+const LAYER_ENEMY_POST: int = LAYER_POST << 1
 ## What every shot and beam hits, added to the layers it was given (actors G3c), less the layers its
 ## caster passes through (`hits_of`).
-const ACTOR_LAYERS: int = LAYER_ENEMY | PLAYER_LAYERS
+const ACTOR_LAYERS: int = LAYER_ENEMY | LAYER_POST | LAYER_ENEMY_POST | PLAYER_LAYERS
 ## What a caster's spells pass through (`set_pass_through`, run loop RL7c, a relic's): its own seat's
 ## wizard, and every other seat's.
 ## A hit mask (`hits_of`) holds its target layers in its low bits and, from bit SPARE_SHIFT up, one
@@ -2500,10 +2508,10 @@ func passed_by(actor: int) -> int:
 
 
 ## What a spell of caster `actor` given `layers` hits: those and ACTOR_LAYERS, less what it passes
-## through (`passed_by`), with the actor it spares above them (`set_pass_actor`, `set_pass_owned`,
+## through (`passed_by`) and its own side's posts (`own_post`: a totem), with the actor it spares above them (`set_pass_actor`, `set_pass_owned`,
 ## SPARE_SHIFT). Every shot, beam, sweep and homing pick of the manager is masked by it.
 func hits_of(actor: int, layers: int = ACTOR_LAYERS) -> int:
-	var mask: int = (layers | ACTOR_LAYERS) & ~passed_by(actor) & (SPARE_OWNED - 1)
+	var mask: int = (layers | ACTOR_LAYERS) & ~passed_by(actor) & ~own_post(actor) & (SPARE_OWNED - 1)
 	# The actor it spares, above the layers (SPARE_SHIFT); none on a mask that hits nothing.
 	if mask == 0:
 		return mask
@@ -2513,6 +2521,23 @@ func hits_of(actor: int, layers: int = ACTOR_LAYERS) -> int:
 	if passes_owned(actor):
 		return mask | ((actor + 1) << SPARE_SHIFT) | SPARE_OWNED
 	return mask
+
+
+## The layer of the bodies every spell of caster `actor`'s side passes through (LAYER_POST for the
+## wizards' team, LAYER_ENEMY_POST for any other; 0 for no actor or one closed).
+func own_post(actor: int) -> int:
+	var table: ActorsScript = actor_table()
+	if table == null or actor < 0 or actor >= ActorsScript.ACTORS:
+		return 0
+	var team: int = table.team_of(actor)
+	if team == ActorsScript.NONE:
+		return 0
+	return LAYER_POST if team == ActorsScript.TEAM_WIZARDS else LAYER_ENEMY_POST
+
+
+## The target layer of a body every spell of its own side, team `team`, passes through (a totem).
+static func post_layer(team: int) -> int:
+	return LAYER_POST if team == ActorsScript.TEAM_WIZARDS else LAYER_ENEMY_POST
 
 
 ## Whether a spell of caster `actor` passes through a body on target layer `layer` (`passed_by`).
@@ -4350,6 +4375,16 @@ func get_seq_of(slot: int) -> int:
 ## The tag of the shot in `slot` (kept after it ended, until the slot is reused).
 func get_tag_of(slot: int) -> int:
 	return _tag[slot] if slot >= 0 and slot < _cap else 0
+
+
+## The share of its whole life the shot in `slot` had lived when it was last stepped (0 as it
+## leaves, 1 at its end; kept after it ended, until the slot is reused, as its tag): how far a shot
+## whose hit falls off with range has flown when its hit lands (`CompiledSpell.range_hit`). 1 for a
+## slot out of range or a shot with no life.
+func get_flown_of(slot: int) -> float:
+	if slot < 0 or slot >= _cap or _span[slot] <= 0.0:
+		return 1.0
+	return clampf(1.0 - _life[slot] / _span[slot], 0.0, 1.0)
 
 
 ## The actor whose shot the shot in `slot` is now (a deflect changes it), -1 for none.

@@ -75,7 +75,9 @@ func _init() -> void:
 func _stress_hands() -> Array[StaffBase]:
 	var card: StringName = rows[scenarios[_current]].get("carrier", &"")
 	var build: Array[StringName] = [&"nova", &"penta", card if card != &"" else &"bolt"]
-	var other: Array[StringName] = [&"nova", &"penta", _with] if _with != &"" else build
+	var other: Array[StringName] = build
+	if _with != &"":
+		other = [&"nova", &"penta", _with]
 	var both: Array = [build, other]
 	staffs = [both, both, both, both]
 	var out: Array[StaffBase] = []

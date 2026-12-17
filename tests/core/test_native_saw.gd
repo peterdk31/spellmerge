@@ -90,6 +90,9 @@ func _compare_roll(saws: CarrierSaw, at: int, length: float, met: Dictionary, la
 	saws._roll_by(at, length)
 	var kernel_picks: int = saws.kit._rt._picks
 	met["kernel"] = met["kernel"] or saws._kernel != null
+	# A refused roll (nothing written) would leave the GDScript to roll both: none may be refused.
+	if saws._kernel != null and float(saws._kernel.call(&"saw_roll", saws.kit.projectiles, saws, at, 0.0, false, false, saws._sd_spell[at].radius)) != CarrierSaw.ROLL_DONE:
+		met["refused"] += 1
 	var by_kernel: Array[PackedByteArray] = _rows_of(saws)
 	_put_back(saws, saved)
 	saws.kit._rt._picks = picks
@@ -127,7 +130,7 @@ func _compare_roll(saws: CarrierSaw, at: int, length: float, met: Dictionary, la
 
 
 func _met() -> Dictionary:
-	return {"compared": 0, "differ": 0, "first": "", "kernel": false, "free": 0, "met_wall": 0, "let_go": 0, "homed": 0, "dead_end": 0, "shut_in": 0, "along": 0}
+	return {"compared": 0, "refused": 0, "differ": 0, "first": "", "kernel": false, "free": 0, "met_wall": 0, "let_go": 0, "homed": 0, "dead_end": 0, "shut_in": 0, "along": 0}
 
 
 ## Runs the fight of `cards` for `steps` steps, comparing every disc's roll at each; what they met.
@@ -157,6 +160,7 @@ func test_discs_in_a_fight_roll_the_same_in_cpp_and_gdscript() -> void:
 	check(met["kernel"], "the kernel ran the roll")
 	check(met["compared"] > 500, "many rolls compared (%d)" % met["compared"])
 	check_equal(met["differ"], 0, "every row the same, byte for byte (first: %s)" % met["first"])
+	check_equal(met["refused"], 0, "the kernel refused no roll")
 	check(met["free"] > 0 and met["met_wall"] > 0 and met["along"] > 0, "rolled free, met walls and ran along them (%s)" % met)
 
 
@@ -166,6 +170,7 @@ func test_homing_discs_in_a_fight_roll_the_same_in_cpp_and_gdscript() -> void:
 	var met: Dictionary = _compare_fight([&"plus_two", &"homing", &"saw"], 240)
 	check(met["kernel"], "the kernel ran the roll")
 	check_equal(met["differ"], 0, "every row the same, byte for byte (first: %s)" % met["first"])
+	check_equal(met["refused"], 0, "the kernel refused no roll")
 	check(met["compared"] > 500 and met["met_wall"] > 0, "many rolls compared, walls met (%s)" % met)
 
 
@@ -197,6 +202,7 @@ func test_every_place_and_way_rolls_the_same_in_cpp_and_gdscript() -> void:
 		check(met["kernel"], "the kernel ran the roll (%s)" % [cards])
 		check(met["compared"] > 10000, "many rolls compared (%d)" % met["compared"])
 		check_equal(met["differ"], 0, "every row the same, byte for byte (%s; first: %s)" % [cards, met["first"]])
+		check_equal(met["refused"], 0, "the kernel refused no roll (%s)" % [cards])
 		check(met["free"] > 0 and met["met_wall"] > 0 and met["let_go"] > 0 and met["dead_end"] > 0 and met["shut_in"] > 0 and met["along"] > 0, "every branch reached (%s)" % met)
 		if cards.has(&"homing"):
 			check(met["homed"] > 0, "let go with homing: handed back and homed (%s)" % met)

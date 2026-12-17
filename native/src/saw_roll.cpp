@@ -345,7 +345,7 @@ double ShotKernel::saw_roll(Object *m, Object *saw, int64_t at, double length, b
 	p.footprints = grid->get(k.g_footprints);
 	p.bounds = grid->get(k.g_bounds);
 	const int64_t cells = p.wall_w * p.wall_h;
-	if (p.wall_w < 0 || p.wall_h < 0 || p.wall_cells.n < cells || p.ground_cells.n < cells || (p.has_holes && p.walk_cells.n < cells)) {
+	if (p.wall_w < 0 || p.wall_h < 0 || p.wall_cells.n < cells || (!p.has_holes && p.ground_cells.n < cells) || (p.has_holes && p.walk_cells.n < cells)) {
 		return S_ROLL_REFUSED;
 	}
 	p.ground = p.has_holes ? p.walk_cells.p : p.ground_cells.p;

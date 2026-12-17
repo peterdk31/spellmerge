@@ -1,0 +1,48 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.22,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 431
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "band",
+				"from": 260,
+				"q": 2.2,
+				"to": 1400
+			},
+			"length": 0.18,
+			"gain": 0,
+			"amp": {
+				"attack": 0.1,
+				"shape": "perc",
+				"power": 2.0
+			}
+		},
+		{
+			"source": "triangle",
+			"pitch": {
+				"from": 220,
+				"to": 520
+			},
+			"length": 0.14,
+			"gain": -12,
+			"amp": {
+				"attack": 0.08,
+				"shape": "perc",
+				"power": 2.4
+			}
+		}
+	],
+	"notes": "A whip's cast: the lash uncoiling, a whistle of air rising as it speeds out (band noise sweeping 260 to 1400 Hz with a slow attack, so it swells into the crack rather than starting with a hit) and a faint rising tone (220 to 520 Hz) under it. It sits 8 dB under the family's level (gain -8), as every melee cast, so it stays soft under the fight.",
+	"gain": -8,
+	"fx": {
+		"lowpass": 1800
+	}
+}

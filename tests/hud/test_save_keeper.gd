@@ -213,3 +213,30 @@ func test_a_blueprint_kept_is_written_after_the_steps() -> void:
 	_bus.blueprint_kept.emit(0, &"frost")
 	check_equal(_slots.open(0).meta().ids(SaveMeta.BLUEPRINTS), [&"frost"] as Array[StringName], "told again, kept once")
 	check_equal(_slots.open(0).meta().rank_of(&"frost"), 0, "found, not built: built only at the table")
+
+
+## A pact turned on or off (meta progression MP13b, `pact_turned`, Progression's; the owner's "Stay
+## on") is kept in the slot's `[meta]` pacts on after the steps, a change each: on added once, off taken
+## out, the rest left; a save read again has them, and a landing's meta (as `Run.meta_now` copies the
+## save's sets a run carries) has them on.
+func test_the_pacts_on_are_kept_in_the_save_and_a_reload_has_them() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.pact_turned.emit(&"thin_veil", true)
+	check(not _slots.open(0).meta().has(SaveMeta.PACTS_ON, &"thin_veil"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	_bus.pact_turned.emit(&"brittle_staff", true)
+	_bus.pact_turned.emit(&"thin_veil", true)
+	var reloaded: SaveMeta = SaveSlots.new(PREFIX).open(0).meta()
+	check_equal(reloaded.ids(SaveMeta.PACTS_ON), [&"thin_veil", &"brittle_staff"] as Array[StringName], "both on, kept once, read again from the file")
+	_bus.pact_turned.emit(&"thin_veil", false)
+	_bus.pact_turned.emit(&"lean_purse", false)
+	reloaded = SaveSlots.new(PREFIX).open(0).meta()
+	check_equal(reloaded.ids(SaveMeta.PACTS_ON), [&"brittle_staff"] as Array[StringName], "one turned off taken out; one never on changes nothing")
+	var landing := RunMeta.new()
+	for kind: StringName in SaveMeta.SETS:
+		if RunMeta.SETS.has(kind):
+			for id: StringName in reloaded.ids(kind):
+				landing.add(kind, id)
+	check_equal(landing.ids(RunMeta.PACTS_ON), [&"brittle_staff"] as Array[StringName], "a landing's meta has it on")

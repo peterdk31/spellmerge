@@ -102,6 +102,13 @@ func add_meta_id(kind: StringName, id: StringName) -> bool:
 	return SaveMeta.add_id(_config, kind, id) and _write()
 
 
+## `id` taken out of the set `kind` of `[meta]` (`SaveMeta.remove_id`: a pact turned off, MP13b) and
+## written at once. False when it was not there, or could not be written.
+func remove_meta_id(kind: StringName, id: StringName) -> bool:
+	_reload()
+	return SaveMeta.remove_id(_config, kind, id) and _write()
+
+
 ## Every part of `meta` added to this save's, as changes (`SaveMeta.add_to`: the Runedust added, ranks
 ## never lowered, ids once), written at once in one write: a fully unlocked save's (`SaveSlots.
 ## create_unlocked`). Returns false if it could not be written.

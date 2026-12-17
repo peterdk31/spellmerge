@@ -142,6 +142,28 @@ def javelin() -> list[Part]:
     ]
 
 
+def whip() -> list[Part]:
+    """A handle low and left, its lash snaking out in an S to a bright crack at its end."""
+    p0, p1, p2, p3 = (5.0, 11.0), (14.2, 13.4), (3.0, 2.8), (11.8, 3.6)
+    lash = []
+    for i in range(13):
+        t = i / 12.0
+        u = 1.0 - t
+        lash.append((u ** 3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
+                     u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1]))
+    parts: list[Part] = []
+    for n, (a, b) in enumerate(zip(lash, lash[1:])):
+        parts.append(rod(a, b, 0.5 if n < 5 else 0.38, material="Wood", seam=False))
+    parts += [
+        rod((1.4, 14.6), (5.2, 10.8), 1.0, material="Wood", surface="grain"),
+        ball((1.6, 14.4), 1.1, 1.1, material="Stone"),
+        poly(_star((13.0, 3.2), 2.3, 0.7, 4, 0.0), bevel=0.3, material="Spark", glint=True),
+        rod((10.0, 1.4), (10.8, 2.0), 0.3, material="Spark", seam=False),
+        rod((14.4, 5.6), (14.0, 6.4), 0.3, material="Spark", seam=False),
+    ]
+    return parts
+
+
 def leap() -> list[Part]:
     """A figure at the top of its jump over a cracked floor, the arc it flies marked in light."""
     arc = [(2.2 + 11.6 * i / 8.0, 12.2 - 9.4 * math.sin(math.pi * i / 8.0)) for i in range(9)]
@@ -1105,6 +1127,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "decoy": (SPELLS / "carriers/decoy", decoy),
     "field": (SPELLS / "carriers/field", field), "javelin": (SPELLS / "carriers/javelin", javelin),
     "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),
+    "whip": (SPELLS / "carriers/whip", whip),
     "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),

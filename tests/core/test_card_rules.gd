@@ -407,6 +407,10 @@ static func reach(carrier_card: CarrierCard) -> float:
 	match carrier_card.carrier:
 		&"atom", &"swap":
 			return minf(carrier_card.speed * carrier_card.lifetime * 0.5, 90.0)
+		&"rocket":
+			# On its way, near enough that it gets there slow, well inside its life (it flies most of
+			# its way late).
+			return minf(carrier_card.speed * carrier_card.lifetime * 0.2, 60.0)
 		&"pulse":
 			# On you: inside the ring it grows round the wizard (as far as `speed` x `lifetime`).
 			return carrier_card.speed * carrier_card.lifetime * 0.75

@@ -225,6 +225,26 @@ def lob() -> list[Part]:
     ]
 
 
+def rocket() -> list[Part]:
+    """A rocket flying up and right on a flame, its fins at its back, puffs of smoke behind it."""
+    d = (math.sqrt(0.5), -math.sqrt(0.5))
+    n = (-d[1], d[0])
+
+    def at(along: float, across: float) -> tuple[float, float]:
+        return (7.0 + d[0] * along + n[0] * across, 9.0 + d[1] * along + n[1] * across)
+
+    return [
+        ball((2.4, 13.6), 1.7, 1.5, material="Stone", seam=False),
+        ball((4.6, 13.9), 1.2, 1.1, material="Stone", seam=False),
+        ball((2.2, 11.2), 1.1, 1.0, material="Stone", seam=False),
+        poly([at(-1.6, -1.1), at(-5.2, 0.0), at(-1.6, 1.1)], bevel=0.3, material="Fire", seam=False),
+        poly([at(-1.2, -1.4), at(1.4, -1.4), at(-0.6, -3.6), at(-2.0, -3.6)], bevel=0.3, material="Fire"),
+        poly([at(-1.2, 1.4), at(1.4, 1.4), at(-0.6, 3.6), at(-2.0, 3.6)], bevel=0.3, material="Fire"),
+        rod(at(-1.4, 0.0), at(5.4, 0.0), 1.6, material="Bone", surface="grain"),
+        poly([at(5.0, -1.7), at(8.8, 0.0), at(5.0, 1.7)], bevel=0.4, material="Fire", glint=True),
+    ]
+
+
 def saw() -> list[Part]:
     """A toothed saw disc rolling right along a wall's foot, sparks thrown back where it grinds."""
     c = (9.4, 7.4)
@@ -1181,6 +1201,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "wisps": (SPELLS / "carriers/wisps", wisps),
     "whip": (SPELLS / "carriers/whip", whip),
     "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),
+    "rocket": (SPELLS / "carriers/rocket", rocket),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),
     "slam": (SPELLS / "carriers/slam", slam),

@@ -1,4 +1,4 @@
-extends Node2D
+extends MultiMeshInstance2D
 ## The saw discs rolling (the Saw Disc card, content/spells/carriers/saw/; the owner, 2026-12-16: "A
 ## spinning disc that rolls along the floor and hugs walls round corners, grinding anything it passes
 ## with quick repeated hits"), drawn by Feel from one typed read of them a frame (`SpellsView.saws`, a
@@ -12,9 +12,16 @@ extends Node2D
 ## new this frame grows in over GROW seconds and one near the end of its life fades a little
 ## (`FADE_FROM`), so neither jumps; its stop is its card's `end_cue`. Drawn with the shots, over the
 ## bodies it grinds. Nothing is allocated once its lists are as long as the most discs seen.
+##
+## Every disc is one row of one batch (`Batches.multimesh()`, drawn by `saw.gdshader`), so a floor
+## full of them is one draw (drawn a call a tooth and a circle, 490 discs were thousands of draws a
+## frame).
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
+const BatchesScript := preload("res://core/projectiles/batches.gd")
+const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const SHADER: Shader = preload("res://gameplay/feel/saw.gdshader")
 
 const VIEW_ONLY: bool = true
 
@@ -37,6 +44,11 @@ const GROW_FROM: float = 0.4
 ## The share of its life past which it fades, and how faint it is at its end.
 const FADE_FROM: float = 0.85
 const FADE_TO: float = 0.45
+## How far past its rim a disc's square in the batch reaches (world pixels): its outlined teeth's
+## tips, and a pixel more.
+const PAD: float = TOOTH + 2.0
+## Floats a row holds: its transform (8), its colour (4) and its custom data (4).
+const STRIDE: int = 16
 
 ## The discs drawn this frame (the view read in `step`; the empty one for none).
 var _none: SawView = SawView.new()
@@ -52,17 +64,42 @@ var _next_at: PackedVector2Array = PackedVector2Array()
 var _next_shown: PackedFloat32Array = PackedFloat32Array()
 ## Each disc's colour this frame: its element's, or its caster's ramp's when it has none.
 var _colour: PackedColorArray = PackedColorArray()
-## One tooth's points (scratch, reused).
-var _tooth: PackedVector2Array = PackedVector2Array()
-## Its steel: Bone's shades (shadow, base, light), read once.
-var _steel: PackedColorArray = Palette.shades_of(&"bone")
+## The batch's rows (STRIDE floats a disc; grown, never shrunk).
+var _rows: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init() -> void:
 	name = "SawLooks"
 	z_index = DRAW_Z
 	z_as_relative = false
-	_tooth.resize(3)
+	var square := QuadMesh.new()
+	square.size = Vector2.ONE
+	var made: MultiMesh = BatchesScript.multimesh()
+	made.use_colors = true
+	made.use_custom_data = true
+	made.mesh = square
+	made.instance_count = 0
+	made.visible_instance_count = 0
+	multimesh = made
+	# Its steel: Bone's shades (shadow, base, light).
+	var steel: PackedColorArray = Palette.shades_of(&"bone")
+	var shading := ShaderMaterial.new()
+	shading.shader = SHADER
+	shading.set_shader_parameter(&"pad", PAD)
+	shading.set_shader_parameter(&"teeth", float(TEETH))
+	shading.set_shader_parameter(&"tooth", TOOTH)
+	shading.set_shader_parameter(&"rake", RAKE)
+	shading.set_shader_parameter(&"groove", GROOVE)
+	shading.set_shader_parameter(&"hub", HUB)
+	shading.set_shader_parameter(&"outline", _rgb(Palette.OUTLINE))
+	shading.set_shader_parameter(&"face", _rgb(steel[1]))
+	shading.set_shader_parameter(&"shadow", _rgb(steel[0]))
+	shading.set_shader_parameter(&"white_hot", _rgb(Palette.WHITE_HOT))
+	material = shading
+
+
+func _ready() -> void:
+	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.BATCH)
 
 
 ## Draws the discs of `view` this frame, `real_delta` seconds after the last, their sparks and trails
@@ -84,6 +121,7 @@ func step(view: SawView, ramp_of: Callable, births: BirthsScript, real_delta: fl
 		_next_id[r] = _view.id[r]
 		_next_at[r] = at
 		_next_shown[r] = (_last_shown[last] if last >= 0 else 0.0) + real_delta
+		_write_row(r, _next_shown[r])
 		if births != null:
 			_trail(r, was, at, ramp, births)
 			if _view.grind[r] != 0:
@@ -98,7 +136,9 @@ func step(view: SawView, ramp_of: Callable, births: BirthsScript, real_delta: fl
 	_next_at = ats
 	_next_shown = shown
 	_last_count = _view.discs
-	queue_redraw()
+	multimesh.visible_instance_count = _view.discs
+	if _view.discs > 0:
+		multimesh.buffer = _rows
 
 
 ## The colour a disc tinted `tint` (white: no element) of a caster of `ramp` is drawn in: its
@@ -117,6 +157,42 @@ static func grown(shown: float) -> float:
 ## How strong a disc `share` through its life is drawn: whole, then fading toward FADE_TO at its end.
 static func strength(share: float) -> float:
 	return lerpf(1.0, FADE_TO, smoothstep(FADE_FROM, 1.0, share))
+
+
+## Writes disc `r` of the view, `shown` seconds old, as batch row `r` (room made for it): at its
+## place snapped to half pixels, its square round its size grown in, its colour and strength, and
+## how far it has turned.
+func _write_row(r: int, shown: float) -> void:
+	if multimesh.instance_count <= r:
+		var room: int = maxi(maxi(r + 1, multimesh.instance_count * 2), 16)
+		multimesh.instance_count = room
+		_rows.resize(room * STRIDE)
+	var at: Vector2 = (_view.at[r] * 2.0).round() * 0.5
+	var size: float = _view.radius[r] * grown(shown)
+	var side: float = 2.0 * (size + PAD)
+	var tint: Color = _colour[r]
+	var i: int = r * STRIDE
+	_rows[i] = side
+	_rows[i + 1] = 0.0
+	_rows[i + 2] = 0.0
+	_rows[i + 3] = at.x
+	_rows[i + 4] = 0.0
+	_rows[i + 5] = side
+	_rows[i + 6] = 0.0
+	_rows[i + 7] = at.y
+	_rows[i + 8] = tint.r
+	_rows[i + 9] = tint.g
+	_rows[i + 10] = tint.b
+	_rows[i + 11] = clampf(strength(_view.share[r]), 0.0, 1.0)
+	_rows[i + 12] = size
+	_rows[i + 13] = fposmod(_view.turned[r], TAU) / TAU
+	_rows[i + 14] = 0.0
+	_rows[i + 15] = 0.0
+
+
+## A colour's red, green and blue, for the shader.
+static func _rgb(colour: Color) -> Vector3:
+	return Vector3(colour.r, colour.g, colour.b)
 
 
 ## Row of last frame's lists that drew the disc `id`, or -1 for one new this frame.
@@ -148,35 +224,6 @@ func _sparks(r: int, ramp: int, births: BirthsScript, real_delta: float) -> void
 		var way: Vector2 = (back + off * (0.3 + 0.9 * births.dice())).normalized()
 		if not births.add(at, way, 0, ramp, _view.look[r], _colour[r], _view.tag[r]):
 			return
-
-
-## Each disc: its teeth, its face, its groove and its hub, turned as far as it has rolled.
-func _draw() -> void:
-	for r in _view.discs:
-		var at: Vector2 = (_view.at[r] * 2.0).round() * 0.5
-		var size: float = _view.radius[r] * grown(_last_shown[r] if r < _last_shown.size() else 0.0)
-		var alpha: float = strength(_view.share[r])
-		var tint: Color = Color(_colour[r], alpha)
-		var turn: float = _view.turned[r]
-		_teeth(at, size, turn, TOOTH + 1.0, Color(Palette.OUTLINE, alpha))
-		draw_circle(at, size + 0.5, Color(Palette.OUTLINE, alpha), true, -1.0, false)
-		_teeth(at, size, turn, TOOTH, tint)
-		draw_circle(at, size - 0.5, Color(_steel[1], alpha), true, -1.0, false)
-		draw_arc(at, size * GROOVE, 0.0, TAU, 20, Color(_steel[0], alpha), 1.0, false)
-		draw_circle(at, size * HUB + 0.5, Color(Palette.OUTLINE, alpha), true, -1.0, false)
-		draw_circle(at, size * HUB, tint, true, -1.0, false)
-		draw_circle(at + Vector2(-0.5, -0.5) * size * 0.4, 1.0, Color(Palette.WHITE_HOT, alpha), true, -1.0, false)
-
-
-## TEETH raked teeth round `at` on a rim `size` round, turned by `turn`, each tip `reach` past it.
-func _teeth(at: Vector2, size: float, turn: float, reach: float, colour: Color) -> void:
-	var half: float = PI / float(TEETH)
-	for n in TEETH:
-		var angle: float = turn + TAU * float(n) / float(TEETH)
-		_tooth[0] = at + Vector2.from_angle(angle - half) * (size - 0.5)
-		_tooth[1] = at + Vector2.from_angle(angle + RAKE) * (size + reach)
-		_tooth[2] = at + Vector2.from_angle(angle + half) * (size - 0.5)
-		draw_colored_polygon(_tooth, colour)
 
 
 ## How many discs it drew this frame (tests).

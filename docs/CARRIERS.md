@@ -18,13 +18,13 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 
 | Tag | What it is | Carriers |
 | --- | --- | --- |
-| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, shard, black hole, rocket |
+| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, shard, black hole, rocket, scattershot |
 | `RAY` | A line that is there at once. | beam |
-| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, shard, rune, pool, wall, field, portal, black hole, rocket |
+| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, shard, rune, pool, wall, field, portal, black hole, rocket, scattershot |
 | `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but decoy, field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, shard, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, rocket |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, shard, rune, pool, wall, beam, dash, teleport, leap, decoy, portal, black hole, lob, saw, wisps, rocket, scattershot |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
@@ -45,7 +45,8 @@ Two other things a carrier says are not tags, because no card's need names them:
   reach card stretches is the carrier's too (`stretch_reach`: a flight's life, else its `ray_length`;
   a lob both, a saw its life).
   `SWARMS` says its shots come as whole swarms of its card's `shots`: a card that adds shots (+2, +3)
-  adds that many swarms (`CompiledSpell.swarm_shots`, a swarm's count; the wisps).
+  adds that many swarms (`CompiledSpell.swarm_shots`, a swarm's count; the wisps, and the
+  scattershot's blasts of pellets).
 - **What only the engine asks**, each a method that answers false unless the carrier says
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
@@ -280,6 +281,38 @@ done the engine's own way:
 **Its staff** turns into a bazooka while it fires (its card's `staff_form` "bazooka", `StaffBazooka`,
 `core/projectiles/staff_bazooka.gdshader`): its wind-up grows a fat iron tube round the staff (eased
 out), it recoils as the rocket leaves, and the tube eases back into the staff after (the Smooth rule).
+
+## Scattershot: a point-blank blast of pellets
+
+The **Scattershot** card (`content/spells/carriers/scattershot/`; the owner, 2026-12-17: "A point-blank
+blast of 7 pellets in a cone that fall off fast with range: huge up close, nothing far away") is its
+own carrier, `scattershot` (`scattershot.gd`, `CarrierScattershot`), an atom's (`CarrierAtom`): its
+pellets are plain rows of the projectile manager, made together in one `spawn_batch`, so the shot loop
+and its native kernel are untouched and every card meets a pellet as it meets a bolt.
+
+- **Its blast:** its card's 7 `shots` fanned evenly across its 40-degree `spread`, flying at three
+  speeds in turn (full, 6% and 12% slower: `STAGGER`), so a blast reads as a cloud, not one line. Its pellets
+  (340 px/s for 0.28 s, 3 px round) end about 90 pixels out: under three cells.
+- **Its falloff:** a pellet hits with `share(t)` of its spell's hit at its life's share `t` gone
+  (`1` as it leaves the staff, falling as the square of what is left toward `FLOOR`, 10%, at its end):
+  damage, knockback, heal, slam and the rest scaled, elements and statuses kept. The hits are made
+  once, as it is compiled, in `BANDS` (8) steps, each at its step's start (`Carrier.range_shares`,
+  `CompiledSpell.range_hits`, and their blasts' `range_blast_hits`), and `Spells.hit_profile` hands a
+  pellet the one for the share of its life it had flown when it hit (`ProjectileManager.get_flown_of`,
+  kept after the shot ended until its slot is reused, as hits land after it: `CompiledSpell.range_hit`):
+  nothing is made as it hits. It counts time, so a slower pellet's falloff is by its own flight. Point
+  blank a blast lands about 14 (7 pellets of 2; a bolt's 5); half way, about a third of it; at the end
+  of its flight, about a ninth. A chain jump from a pellet hits as the pellet did. A pellet that hits
+  with a profile of its own (an echo's, a relay's, an infusion's) falls off as its own hit does (the
+  owner, 2026-12-17: always weak at range): an echo's by its steps made as it is compiled
+  (`echo_range_hits`), a relay's or an infusion's (a new profile each merge) by a copy at its step's
+  share made as it hits, as its merge was (`CompiledSpell.range_hit`'s `own`).
+- **Its look:** small square pellets behind every shot's streak, no rays (`scattershot.gdshader`, its
+  card's head shader, from the plain head's include; the owner, 2026-12-17: "small pellets"), and a
+  muzzle flash at the staff (its `cast_scattershot` cue: a flash, sparks and smoke, a kick back).
+- **Reach** stretches its flight, so its falloff with it. **Shots** (+2, +3) add whole blasts
+  (`SWARMS`: +2 is 21 pellets), fanned across the one cone, so it is denser, not wider.
+- Every other card works on it as on a bolt (it has the bolt's tags).
 
 ## Pulse: a ring from the cast point
 
@@ -837,3 +870,12 @@ shield and deflect guard each rake's arc as a swing's parry does; its `blast` an
 where its last rake ends (its `on expire` along the aim), once a cast. It uses `reach`, `shots` and
 `spread` as a swing does (each cast is scattered off its line by the staff's spread, which Sniper
 narrows); no speed (its rakes' pace is its life), so Faster does nothing on it.
+
+Its casts take turns as a swing's do (the owner, 2026-12-17: "Alternate sides like Swing"): each
+starts from the side the last one ended on, so its first rake turns the other way from the last
+cast's last rake (`CarrierClaws.pose_side`, by actor, as the Swing's `_sw_last_side`); the casts of
+one step (a split, a mirror) turn as the first, and its stand-ins and echoes show the cast's way. The
+first cast of an actor turns from its aim's up side. Each rake leaves its claw marks (the owner,
+2026-12-17: "Add claw-mark trails"): three thin parallel slashes along its arc that fade fast, drawn
+by its card's `look_shader` (`claws.gdshader`) as a swing trail is, a row a rake in that shader's
+batch (`CarrierClaws.read_view`, through `SpellsView.rakes`, into Feel's `swing_trails.gd`).

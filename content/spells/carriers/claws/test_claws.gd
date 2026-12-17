@@ -263,3 +263,89 @@ func test_the_claws_form_grows_three_talons_out_of_the_tip() -> void:
 	var bottom: Vector2 = StaffClaws.talon_points(points, tip, 1.0, 1.0, StaffClaws.TALONS - 1)
 	check(top.y < -1.0 and bottom.y > 1.0, "the outer two splay either side: %s, %s" % [top, bottom])
 	check(is_equal_approx(top.y, -bottom.y), "evenly")
+
+
+## Its casts take turns as a swing's do (the owner, 2026-12-17: "Alternate sides like Swing"): each
+## starts from the side the last ended on, so its first rake turns the other way from the last cast's
+## last rake, whatever its aim; the staff's animation turns with it.
+func test_each_cast_starts_from_the_side_the_last_ended_on() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["claws"])
+	var claws: CarrierClaws = CarrierClaws.of(arena.spells)
+	var sides: Array[int] = []
+	for n in 3:
+		check(arena.cast(0, 0), "cast %d" % n)
+		for _f in 60:
+			arena.run(STEP)
+			if claws.rake_count() > 0:
+				break
+		for at in claws.rake_slots():
+			if claws.rake_on(at):
+				sides.append(claws.cast_side(at))
+		arena.run(1.5)
+	check_equal(sides.size(), 3, "three casts seen")
+	check_equal(sides[0], StaffPoses.up_side(Vector2.RIGHT), "the first from its aim's side")
+	for n in range(1, sides.size()):
+		check_equal(sides[n], -CarrierClaws.rake_side(sides[n - 1], CarrierClaws.RAKES - 1), "cast %d starts where cast %d ended" % [n, n - 1])
+	check(sides[1] != sides[0], "so, with three rakes, the casts turn by turns")
+	arena.free_all()
+
+
+## Each rake is a claw-mark trail of its own (`read_view`, Feel's swing trails): at its rake's reach,
+## its way, its share of the cast's time; a cast winding up has none.
+func test_each_rake_is_a_trail_of_its_own() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["claws"], SLOW)
+	var claws: CarrierClaws = CarrierClaws.of(arena.spells)
+	var view := SwingView.new()
+	view.hold_own()
+	arena.cast(0, 0)
+	arena.run(0.01)
+	claws.read_view(view)
+	check_equal(view.rows, 0, "no mark while it winds up")
+	var seen: Dictionary = {}
+	for _f in 60:
+		arena.run(STEP)
+		claws.read_view(view)
+		if view.rows == 0:
+			continue
+		check_equal(view.rows, 1, "a row: the rake it is on")
+		var rake: int = _rake_now(claws)
+		seen[view.born[0]] = rake
+		check(is_equal_approx(view.reach(0), CarrierClaws.rake_reach(_card().ray_length, rake)), "rake %d at its own reach" % rake)
+		var at: int = 0
+		for row in claws.rake_slots():
+			if claws.rake_on(row):
+				at = row
+		check_equal(view.side[0], CarrierClaws.rake_side(claws.cast_side(at), rake), "turning its rake's way")
+		check(view.age[0] >= view.wind[0] - 0.0001, "its rake under way")
+	check_equal(seen.size(), CarrierClaws.RAKES, "a trail a rake: %s" % [seen])
+	check(arena.spells.view.rakes() != null, "the view hands them to Feel")
+	arena.free_all()
+
+
+## The casts of one step (a Plus Two's three) turn alike, and the next cast turns from where they
+## ended: they count as one cast for its turns, and a cleared runtime starts from its aim again.
+func test_one_steps_casts_turn_alike_and_count_as_one() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["plus_two", "claws"])
+	var claws: CarrierClaws = CarrierClaws.of(arena.spells)
+	var rounds: Array[Array] = []
+	for n in 2:
+		check(arena.cast(0, 0), "cast %d" % n)
+		var sides: Array[int] = []
+		for _f in 60:
+			arena.run(STEP)
+			if claws.rake_count() == 3:
+				for at in claws.rake_slots():
+					if claws.rake_on(at):
+						sides.append(claws.cast_side(at))
+				break
+		rounds.append(sides)
+		arena.run(1.5)
+	check_equal(rounds[0].size(), 3, "three casts the first time")
+	check(rounds[0].count(rounds[0][0]) == 3 and rounds[1].count(rounds[1][0]) == 3, "each step's casts turn alike: %s" % [rounds])
+	check_equal(rounds[1][0], -CarrierClaws.rake_side(rounds[0][0], CarrierClaws.RAKES - 1), "the next starts where they ended, flipped once")
+	arena.spells.clear()
+	check_equal(claws.pose_side(0, Vector2.LEFT), StaffPoses.up_side(Vector2.LEFT), "cleared: from its aim's side again")
+	arena.free_all()

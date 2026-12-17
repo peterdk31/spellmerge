@@ -1350,26 +1350,8 @@ func circle_blocked(center: Vector2, radius: float, holes: bool = false, void_wa
 	var walls: int = 255 & ~ROOM_CELL if void_walk else 255
 	# At once when the square round the circle is in the bounds and no cell it touches blocks: each of
 	# the nine points lies in that square (a wisp swarm asks it hundreds of times a step).
-	if radius >= 0.0:
-		var low: Vector2 = center - Vector2(radius, radius)
-		var high: Vector2 = center + Vector2(radius, radius)
-		if _bounds.has_point(low) and _bounds.has_point(high):
-			if not _has_walls and _footprints_laid == 0 and not with_holes:
-				return false
-			var x0: int = maxi(floori((low.x - _bounds.position.x) / WALL_CELL), 0)
-			var y0: int = maxi(floori((low.y - _bounds.position.y) / WALL_CELL), 0)
-			var x1: int = mini(floori((high.x - _bounds.position.x) / WALL_CELL), _wall_w - 1)
-			var y1: int = mini(floori((high.y - _bounds.position.y) / WALL_CELL), _wall_h - 1)
-			var clear: bool = true
-			for cy in range(y0, y1 + 1):
-				for cx in range(x0, x1 + 1):
-					if (_wall_cells[cy * _wall_w + cx] & walls) != 0 or ground[cy * _wall_w + cx] != 0:
-						clear = false
-						break
-				if not clear:
-					break
-			if clear:
-				return false
+	if radius >= 0.0 and _square_clear(center, radius, walls, ground, with_holes):
+		return false
 	for n in 9:
 		var point: Vector2 = center
 		if n > 0:
@@ -1383,6 +1365,38 @@ func circle_blocked(center: Vector2, radius: float, holes: bool = false, void_wa
 		if cx >= 0 and cx < _wall_w and cy >= 0 and cy < _wall_h and ((_wall_cells[cy * _wall_w + cx] & walls) != 0 or ground[cy * _wall_w + cx] != 0):
 			return true
 	return false
+
+
+## True when the square `half` pixels either side of `center` is in the bounds and no cell it
+## touches blocks a walk (as `circle_blocked` with `holes` minds: a wall of any kind, a blocking
+## body's ground, a hole). Then `circle_blocked` is false for every circle wholly in that square: a
+## circle of radius r is, wherever its centre is within `half` - r of `center` along either axis (a
+## Saw disc's whole step rolled free at once, `CarrierSaw._roll_by`).
+func square_clear(center: Vector2, half: float, holes: bool = false) -> bool:
+	if not (half >= 0.0):
+		return false
+	var with_holes: bool = holes and _has_holes
+	return _square_clear(center, half, 255, _walk_cells if with_holes else _ground_cells, with_holes)
+
+
+## `square_clear` with its cells (`walls`, the bits that block; `ground`, the grid of bodies' ground
+## and, `with_holes`, holes), as `circle_blocked` asks it.
+func _square_clear(center: Vector2, half: float, walls: int, ground: PackedByteArray, with_holes: bool) -> bool:
+	var low: Vector2 = center - Vector2(half, half)
+	var high: Vector2 = center + Vector2(half, half)
+	if not (_bounds.has_point(low) and _bounds.has_point(high)):
+		return false
+	if not _has_walls and _footprints_laid == 0 and not with_holes:
+		return true
+	var x0: int = maxi(floori((low.x - _bounds.position.x) / WALL_CELL), 0)
+	var y0: int = maxi(floori((low.y - _bounds.position.y) / WALL_CELL), 0)
+	var x1: int = mini(floori((high.x - _bounds.position.x) / WALL_CELL), _wall_w - 1)
+	var y1: int = mini(floori((high.y - _bounds.position.y) / WALL_CELL), _wall_h - 1)
+	for cy in range(y0, y1 + 1):
+		for cx in range(x0, x1 + 1):
+			if (_wall_cells[cy * _wall_w + cx] & walls) != 0 or ground[cy * _wall_w + cx] != 0:
+				return false
+	return true
 
 
 ## The eight ways round a circle (`_rim`).

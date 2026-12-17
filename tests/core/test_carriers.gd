@@ -56,10 +56,11 @@ func test_every_carrier_card_names_a_carrier_and_every_carrier_has_one() -> void
 ## Tags and number fields are two sets of flags that both start at bit 0: one read as the other
 ## would compile, so each carrier's answers stay inside their own set.
 func test_tags_and_numbers_are_their_own_flags() -> void:
-	var numbers: int = CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE | CarrierNumbers.REACH
+	# ALL is each field once: a field added past it (or a tag in its place) is caught here.
+	check_equal(CarrierNumbers.ALL, CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE | CarrierNumbers.REACH | CarrierNumbers.SWARMS, "CarrierNumbers.ALL is every number field")
 	for carrier in _carriers():
 		check_equal(carrier.traits() & ~CarrierTraits.ALL, 0, "%s names only tags in traits()" % carrier.id())
-		check_equal(carrier.numbers() & ~numbers, 0, "%s names only number fields in numbers()" % carrier.id())
+		check_equal(carrier.numbers() & ~CarrierNumbers.ALL, 0, "%s names only number fields in numbers()" % carrier.id())
 
 
 func test_what_works_follows_the_traits() -> void:

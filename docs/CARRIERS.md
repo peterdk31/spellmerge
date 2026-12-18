@@ -780,8 +780,8 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 | Carrier | Drawn bigger by | Hits bigger by | Before (2026-12-18) |
 |---|---|---|---|
 | Katana, Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
-| Hammer | hammer (`radius_scale`), its impact cue (`radius`) | impact `ray_length` out, ring `radius` | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand) |
-| Javelin | spear (`radius_scale`), its point landed on the strike point | thrust `ray_length`, line half-width `radius` | reach not scaled. Fixed: `scale_reach` |
+| Hammer | hammer (`radius_scale`), its handle as much longer as it strikes further out, its impact cue (`radius`) | impact `ray_length` out, ring `radius` | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand); then the caster was moved out to it, now the handle grows (below) |
+| Javelin | spear (`radius_scale`) as much longer, its point on the strike point | thrust `ray_length`, line half-width `radius` | reach not scaled. Fixed: `scale_reach`; then the caster lunged out to it, now the spear grows (below) |
 | Whip | lash drawn out to its strike point (`ray_length`) | lash `ray_length`, line `radius` | reach not scaled (the lash grew no longer). Fixed: `scale_reach` |
 | Flail | ball on its chain out to its reach | whirl reach `ray_length` + `radius` | reach not scaled. Fixed: `scale_reach` |
 | Claws | talons (`radius_scale`), rakes at their reach | rake reach `ray_length` | reach not scaled. Fixed: `scale_reach` |
@@ -800,6 +800,25 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 | Leap | land cue `radius` | landing strike `radius` | matched |
 | Teleport | land cue `radius` | landing strike `LAND_REACH` x `radius_scale` | struck `LAND_REACH` whatever its size. Fixed: `landing_strike` |
 | Totem | its post keeps its size | the spells it casts grow as their own cards say | no size of its own |
+
+**A bigger weapon is longer, its caster stays** (the owner, 2026-12-18: "the caster stays in the
+same location but the weapons get longer/bigger like the rest of the weapons"). The Hammer and the
+Javelin land their staff on the point they strike (their animation's `land`), and a size card puts
+that point further out; their caster's body is moved only as far as a plain weapon's would be, to the
+point it would strike were it not grown (`StaffPoses.plain_point`: `ray_length` over
+`radius_scale`), and the weapon reaches the rest: its haft (a hammer's handle, a spear's shaft, as
+many times as thick) is drawn longer by what the strike reaches further out, less what its grown head
+reaches itself, and turned the little it takes to point there (`StaffForms.weapon_tip`, `landed_at`,
+`drawn_tip`, for the wizard's look, a soul's and the stand-ins and echoes alike). The haft's pixels
+and the head's detail are drawn as they are, only longer, and it grows as the staff lands (Smooth).
+Against a wall, where a grown head reaches past the point, the haft is never shorter than the staff
+and the body is moved back for the rest. Hits are unchanged: the thrust's line is the spear drawn. A hammer of any size strikes with the middle of its head's
+striking face, so its head comes down squarely in the middle of its ring (the owner, 2026-12-18:
+"Face centred on the ring", in place of 2026-11-08's lowest corner; `StaffHammer.face`, `KEPT`).
+The other melee carriers (the Katana, Scythe, Whip, Flail, Claws, Chakram) never move their caster
+(their animations have no `land`; their `push` is the same at any size): only their reach and look
+grow. `tests/core/test_size_cards.gd` checks a four-Bigger Hammer and Javelin leave their caster
+where a plain one does.
 
 Caps kept: a card's `radius_mult` is 0.25 to 4 (`ModifierBase.ranges`); a growing shot, a beam's
 width and a hole's pull stop at the room's size; a shot is drawn at most `LOOK_ZOOM_MAX` times its

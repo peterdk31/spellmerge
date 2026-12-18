@@ -131,7 +131,9 @@ func reach_of(spell: CompiledSpell) -> float:
 
 
 ## A javelin's size is its thrust's reach too: a bigger spear (drawn as many times its size,
-## `StaffSpear`) lands its point as many times further out, where its line strikes to.
+## `StaffSpear`) lands its point as many times further out, where its line strikes to. Its caster
+## lunges no further than a plain one's: the spear is drawn longer to reach there
+## (`StaffForms.weapon_tip`; the owner, 2026-12-18), so its line is the spear drawn.
 func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.ray_length *= factor
 

@@ -505,6 +505,29 @@ func staff_land_point(actor: int) -> Vector2:
 	return _pose_land[actor]
 
 
+## Where `actor`'s staff would land had its cards and its caster not grown its spell
+## (`plain_point` of `staff_land_point`): where its body is moved to while its weapon is drawn
+## longer to the point it strikes (`StaffForms.landed_at`, `longer`). INF while it lands nowhere.
+func staff_land_plain(actor: int) -> Vector2:
+	var point: Vector2 = staff_land_point(actor)
+	if not point.is_finite():
+		return point
+	return plain_point(_pose_spell[actor], point)
+
+
+## Where a cast of `spell` striking `point` from the hand (short of a wall) would strike were it
+## not grown: along the same way, no further than its `ray_length` (where a carrier whose animation
+## lands strikes: `Carrier.strike_point`) over how many times its cards and its caster grew it
+## (`radius_scale`, never under 1). A bigger weapon strikes further out by being longer, never by
+## moving its caster further (the owner, 2026-12-18: "the caster stays in the same location but the
+## weapons get longer/bigger like the rest of the weapons"), so a staff's body lands here and its
+## weapon reaches the rest (`StaffForms.longer`). Static: a stand-in's look asks it too.
+static func plain_point(spell: CompiledSpell, point: Vector2) -> Vector2:
+	if spell == null or not point.is_finite():
+		return point
+	return point.limit_length(spell.ray_length / maxf(spell.radius_scale, 1.0))
+
+
 ## The mood `actor`'s staff animation shows on its face now (`CarrierCard.POSE_MOODS`), or empty.
 func staff_mood(actor: int) -> StringName:
 	if not _pose_now(actor) or _pose_out_mood <= 0:

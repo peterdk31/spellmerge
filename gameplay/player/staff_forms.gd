@@ -33,6 +33,12 @@ const EXTENT_STEP: float = 16.0
 const HIT_FLASH: StringName = &"hit_flash"
 ## How far past white a lash's lines are lifted to flash (their modulate: they draw clamped white).
 const LASH_FLASH: float = 16.0
+## The longest drawn tip (world units from the grip) a form's square at its size is made for: a
+## weapon drawn longer (`weapon_tip`) is drawn in one bigger by the rest (`far`).
+const SQUARE_TIP: float = 24.0
+## The forms drawn longer to reach a grown strike point (`weapon_tip`): the ones whose animations land
+## (a slam's hammer, a javelin's spear); every other keeps its length.
+const LONGER_FORMS: Array[StringName] = [&"hammer", &"spear"]
 
 ## The forms made so far, by name, and the one on show (null for none).
 var _made: Dictionary = {}
@@ -89,7 +95,7 @@ static func make(form: StringName) -> StaffForm:
 
 ## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
 ## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
-## with no form, a hammer head's lowest corner, a spear's point, a scythe blade's front edge, a lash's
+## with no form, the middle of a hammer head's striking face, a spear's point, a scythe blade's front edge, a lash's
 ## end, a flail's head on the tip, a bazooka's muzzle, the claws' middle talon's point, a chakram's ring's rim, a katana's point.
 static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	match form:
@@ -112,6 +118,73 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 		&"katana":
 			return StaffKatana.contact(tip, made)
 	return tip
+
+
+## The drawn tip (from the grip) of the weapon of a staff whose animation lands it fully, so its
+## drawn point that strikes comes down on `point`, the point its carrier strikes (from the hand), while
+## its body lands where a plain weapon's would on `plain`, the point it would strike were its spell not
+## grown (`StaffPoses.plain_point`). Its staff's own drawn tip is `tip` (from the grip, as stretched),
+## and it is `made.x` of the way into the form `form`, `made.y` times its size. A bigger weapon moves
+## its caster exactly as far as a plain one (the owner, 2026-12-18: "the caster stays in the same
+## location but the weapons get longer/bigger like the rest of the weapons"): its haft is drawn longer
+## by what the grown strike reaches further out, less what its grown head reaches itself (a hammer's
+## thicker, longer head; a spear's longer blade), and turned the little it takes to point there (its
+## shaders draw it along any way, its pixels and its head's detail as they are: `StaffMorph`). Never
+## shorter than the staff (a grown head against a wall): then its body is moved back for the rest
+## (`landed_at`). `tip` itself for a plain weapon, and for a staff in no form.
+static func weapon_tip(point: Vector2, plain: Vector2, form: StringName, tip: Vector2, made: Vector2) -> Vector2:
+	if not LONGER_FORMS.has(form) or made.x <= 0.0 or made.y <= 1.0 or not point.is_finite() or not plain.is_finite() or tip.is_zero_approx():
+		return tip
+	var want: Vector2 = point - plain + contact(form, tip, Vector2(made.x, 1.0))
+	# The head's point that strikes in the haft's own frame (along it, across it), as on the staff's
+	# own tip (`weapon_contact`): the haft is as long and turned as far as puts it on `want`.
+	var least: float = tip.length()
+	var way: Vector2 = tip / least
+	var off: Vector2 = contact(form, tip, made) - tip
+	var along: float = off.dot(way)
+	var across: float = off.dot(Vector2(-way.y, way.x))
+	var out: float = want.length_squared() - across * across
+	if out <= 0.0:
+		return tip
+	var reach: float = sqrt(out)
+	var drawn: Vector2 = DMath.rotated(want.normalized(), -DMath.atan2(across, reach)) * maxf(reach - along, least)
+	# Only a weapon is drawn longer: a staff not yet reshaped into it is its own length (its body
+	# moved the rest, as ever), and one reshaping as far as it has (`StaffMorph.shaped`).
+	return tip.lerp(drawn, StaffMorph.shaped(made.x))
+
+
+## The drawn point that strikes (from the grip) of the weapon whose tip is `weapon` (`weapon_tip`)
+## on a staff whose own drawn tip is `tip`, `made` as for `contact`: its head's point as `contact`
+## puts it on the staff's own tip, turned with the haft. `contact` itself for a weapon no longer than
+## its staff.
+static func weapon_contact(form: StringName, tip: Vector2, weapon: Vector2, made: Vector2) -> Vector2:
+	var at_tip: Vector2 = contact(form, tip, made)
+	if weapon == tip or tip.is_zero_approx() or weapon.is_zero_approx():
+		return at_tip - tip + weapon
+	var off: Vector2 = at_tip - tip
+	var from: Vector2 = tip.normalized()
+	var way: Vector2 = weapon.normalized()
+	var side: Vector2 = Vector2(-way.y, way.x)
+	return weapon + way * off.dot(from) + side * off.dot(Vector2(-from.y, from.x))
+
+
+## Where a staff's grip is put while its animation lands it (`land`, 0 to 1): `at`, moved `land` of
+## the way to where the drawn point that strikes of its weapon (`weapon_contact`: its tip `weapon`
+## from the grip, `weapon_tip`, on a staff whose own tip is `tip`) lies on `point`, the point its
+## carrier strikes (from `hand`). With a grown weapon that is where a plain one's body lands
+## (`weapon_tip`). In whole pixels.
+static func landed_at(at: Vector2, hand: Vector2, land: float, point: Vector2, form: StringName, tip: Vector2, weapon: Vector2, made: Vector2) -> Vector2:
+	if land <= 0.0 or not point.is_finite():
+		return at
+	return at.lerp(hand + point - weapon_contact(form, tip, weapon, made), land).round()
+
+
+## The drawn tip `land` of the way from the staff's own, `tip`, to its landed weapon's, `weapon`
+## (`weapon_tip`): it grows as the staff lands, never in a jump (docs/STYLE.md, "Smooth").
+static func drawn_tip(tip: Vector2, weapon: Vector2, land: float) -> Vector2:
+	if land <= 0.0 or weapon == tip:
+		return tip
+	return tip.lerp(weapon, minf(land, 1.0))
 
 
 ## The outline a staff reshapes into to become the form `form` at size `size` (its stations: where
@@ -173,13 +246,15 @@ static func haft(form: StringName, size: float) -> Vector4:
 ## `head` (a flail's ball, a chakram's ring, from the grip): as its own node draws it (Feel's stand-ins' batch draws it
 ## in that square too, with the staff reshaping under it: never less than the staff's art,
 ## `StaffMorph.STAFF_EXTENT`).
-static func square(form: StringName, made: Vector2, head: Vector2) -> float:
+## A weapon drawn longer than its staff (`weapon_tip`), its drawn tip `tip_length` out, reaches as
+## much further past SQUARE_TIP (`far`).
+static func square(form: StringName, made: Vector2, head: Vector2, tip_length: float = 0.0) -> float:
 	var own: float = 0.0
 	match form:
 		&"hammer":
-			own = StaffLook.HAMMER_EXTENT * made.y
+			own = StaffLook.HAMMER_EXTENT * made.y + far(tip_length)
 		&"spear":
-			own = StaffSpear.EXTENT * made.y
+			own = StaffSpear.EXTENT * made.y + far(tip_length)
 		&"scythe":
 			own = StaffScythe.EXTENT * made.y
 		&"flail":
@@ -193,6 +268,13 @@ static func square(form: StringName, made: Vector2, head: Vector2) -> float:
 		&"katana":
 			own = StaffKatana.EXTENT * made.y
 	return maxf(own, StaffMorph.STAFF_EXTENT)
+
+
+## How much further than its square at its size a weapon whose drawn tip is `tip_length` out reaches
+## (`weapon_tip`: a grown hammer's or spear's haft), in steps of EXTENT_STEP (so a square is drawn
+## again only now and then): 0 for one no longer than SQUARE_TIP.
+static func far(tip_length: float) -> float:
+	return ceilf(maxf(tip_length - SQUARE_TIP, 0.0) / EXTENT_STEP) * EXTENT_STEP
 
 
 ## The node of the form `form`, made now if it was not (null for a name with none).

@@ -24,8 +24,10 @@ const COLLAR_HALF_WIDE: float = 1.5
 ## The most infusions its collar shows (its shader's `spear_infusions[2]`).
 const INFUSIONS_MOST: int = 2
 
-## The size its square was last drawn for: drawn again when it changes.
+## The size its square was last drawn for, and how much further its haft reached (`StaffForms.far`:
+## a grown weapon drawn longer): drawn again when either changes.
 var _extent: float = 1.0
+var _far: float = 0.0
 
 
 func _init() -> void:
@@ -48,9 +50,10 @@ static func shape(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"spear_collar_half_wide", COLLAR_HALF_WIDE)
 
 
-## The square its shader draws in, round the grip: EXTENT each way times its size.
+## The square its shader draws in, round the grip: EXTENT each way times its size, and as much
+## further as its haft is drawn longer (`StaffForms.far`).
 func _draw() -> void:
-	var extent: float = EXTENT * _extent
+	var extent: float = EXTENT * _extent + _far
 	draw_rect(Rect2(-Vector2.ONE * extent, Vector2.ONE * extent * 2.0), Color.WHITE)
 
 
@@ -63,8 +66,10 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, _squash
 	visible = amount > 0.0
 	if amount <= 0.0:
 		return
-	if size != _extent:
+	var far: float = StaffForms.far(tip.length())
+	if size != _extent or far != _far:
 		_extent = size
+		_far = far
 		queue_redraw()
 	position = sprite.position
 	rotation = sprite.rotation
@@ -98,8 +103,8 @@ static func contact(tip: Vector2, made: Vector2) -> Vector2:
 ## the collar, the leaf from the tip to its point.
 static func outline(size: float, into: PackedVector4Array) -> void:
 	StaffMorph.room(into)
-	into[0] = StaffMorph.from_grip(StaffForms.HAFT_BUTT, StaffForms.HAFT_HALF)
-	into[1] = StaffMorph.past_tip(-COLLAR_LONG * size, StaffForms.HAFT_HALF)
+	into[0] = StaffMorph.from_grip(StaffForms.HAFT_BUTT, StaffForms.HAFT_HALF * size)
+	into[1] = StaffMorph.past_tip(-COLLAR_LONG * size, StaffForms.HAFT_HALF * size)
 	into[2] = StaffMorph.past_tip(-COLLAR_LONG * size, COLLAR_HALF_WIDE * size)
 	into[3] = StaffMorph.past_tip(0.0, BLADE_HALF_WIDE * 0.55 * size)
 	into[4] = StaffMorph.past_tip(BLADE_LONG * BLADE_WIDEST * size, BLADE_HALF_WIDE * size)
@@ -107,6 +112,8 @@ static func outline(size: float, into: PackedVector4Array) -> void:
 	StaffMorph.close(into, 6)
 
 
-## Its haft at size `size` (`StaffForms.haft`): from the butt to its collar.
+## Its haft at size `size` (`StaffForms.haft`): from the butt to its collar, as many times as thick as
+## its blade is big (the owner, 2026-12-18: the spear grows "like the rest of the weapons"), its
+## outline a pixel as ever.
 static func haft(size: float) -> Vector4:
-	return Vector4(StaffForms.HAFT_BUTT, -COLLAR_LONG * size, StaffForms.HAFT_HALF, 0.0)
+	return Vector4(StaffForms.HAFT_BUTT, -COLLAR_LONG * size, StaffForms.HAFT_HALF * size, 0.0)

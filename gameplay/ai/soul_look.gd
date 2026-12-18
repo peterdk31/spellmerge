@@ -69,6 +69,8 @@ var _shown_alpha: float = -1.0
 var _shown_size: Vector2 = -Vector2.ONE
 ## Its animation's stretch as last drawn (one while it plays none).
 var _shown_stretch: Vector2 = Vector2.ONE
+## How far its weapon's drawn tip is past its staff's own while it lands a grown one (`_landed`).
+var _longer: Vector2 = Vector2.ZERO
 
 
 func _init() -> void:
@@ -170,15 +172,21 @@ func _form_now(dir: Vector2) -> Vector2:
 
 ## The head at `at`, moved its animation's `land` of the way to where its drawn point that strikes
 ## lies on the point its carrier strikes (as `StaffLook._landed`: a slam's hammer comes down on its
-## impact).
+## impact; a grown weapon by its longer haft, `_longer`).
 func _landed(at: Vector2, column: int, dir: Vector2) -> Vector2:
+	_longer = Vector2.ZERO
 	if dir.is_zero_approx():
 		return at
 	var land: float = shown_poses().staff_land(actor.id)
 	if land <= 0.0:
 		return at
-	var onto: Vector2 = actor.hand_offset + shown_poses().staff_land_point(actor.id) - StaffForms.contact(shown_poses().staff_form_id(actor.id), _tip(column), _form_now(dir))
-	return at.lerp(onto, land).round()
+	var form: StringName = shown_poses().staff_form_id(actor.id)
+	var point: Vector2 = shown_poses().staff_land_point(actor.id)
+	var tip: Vector2 = _tip(column)
+	var made: Vector2 = _form_now(dir)
+	var weapon: Vector2 = StaffForms.weapon_tip(point, shown_poses().staff_land_plain(actor.id), form, tip, made)
+	_longer = StaffForms.drawn_tip(tip, weapon, land) - tip
+	return StaffForms.landed_at(at, actor.hand_offset, land, point, form, tip, weapon, made)
 
 
 ## The form on its head while its animation turns it into one (as `StaffLook._place_form`), in its
@@ -193,7 +201,7 @@ func _place_form(column: int, dir: Vector2) -> void:
 	var squash: float = maxf(-shown_poses().staff_stretch(actor.id), 0.0) * shown_poses().staff_land(actor.id)
 	# A flail's head whirls out to the point its carrier strikes (`StaffForm.reach`).
 	forms.reach_to(actor.hand_offset + shown_poses().staff_land_point(actor.id))
-	forms.show_form(shown_poses().staff_form_id(actor.id), sprite, _tip(column), made.x, made.y, squash, colour, shown_poses().staff_glow(actor.id), shown_poses().staff_infusions(actor.id))
+	forms.show_form(shown_poses().staff_form_id(actor.id), sprite, _tip(column) + _longer, made.x, made.y, squash, colour, shown_poses().staff_glow(actor.id), shown_poses().staff_infusions(actor.id))
 
 
 ## The `Face` among `body`'s children, or null.

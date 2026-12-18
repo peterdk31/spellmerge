@@ -11,6 +11,7 @@ const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
+const WizardFixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const BeamLooksScript := preload("res://gameplay/feel/beam_looks.gd")
 const BeamUnionScript := preload("res://gameplay/feel/beam_union.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
@@ -23,6 +24,11 @@ const SIZE_CARDS: int = 4
 const MARGIN: float = 15.0
 ## Seconds a cast is played for: its wind-up, its blow, a chakram's flight there and back.
 const PLAY: float = 4.0
+## The carriers whose staff lands on the point they strike (their animation's `land`): a bigger one
+## is a longer weapon, its caster where a plain one's is (the owner, 2026-12-18).
+const LANDING: Array[StringName] = [&"hammer", &"javelin"]
+## Steps a wizard's cast is watched for: its wind-up, its blow, back to rest.
+const LAND_STEPS: int = 40
 ## Carriers whose size is also their reach (`ray_length`): a melee carrier's arc, lash, thrust, whirl,
 ## rakes, throw or impact, a spray's cone.
 const REACH_IS_SIZE: Array[StringName] = [&"swing", &"claws", &"flail", &"chakram", &"javelin", &"whip", &"hammer", &"spray"]
@@ -336,3 +342,53 @@ func test_bigger_wisps_mill_on_a_wider_ring_and_are_drawn_bigger() -> void:
 	look.step(drawn, func(_caster: int) -> int: return 0, null)
 	var rows: PackedFloat32Array = look.get(&"_rows")
 	check(_near(rows[WispLooksScript.STRIDE] / rows[0], s), "its square is %.3f times as wide (%.2f, %.2f)" % [s, rows[0], rows[WispLooksScript.STRIDE]])
+
+
+## The owner, 2026-12-18: "With bigger (x times) The hammer and the javelin moves the caster to the
+## strike point. Instead the javelin should be longer and the hammers handle should grow to match its
+## head. So the caster stays in the same location but the weapons get longer/bigger". A real wizard
+## (its `StaffLook`) casts each plainly and with four Bigger along several aims: fully landed, its
+## body is drawn where the plain one's is (within a pixel), its strike point is as many times further
+## out, and its weapon's drawn point that strikes is on it (`StaffLook.contact_position`): the weapon
+## reaches it, not the caster. Hits growing with it: `test_a_bigger_melee_carrier_strikes_...`.
+func test_a_bigger_hammer_and_javelin_leave_their_caster_where_a_plain_one_does() -> void:
+	var s: float = _factor()
+	for card: StringName in LANDING:
+		for aim: Vector2 in [Vector2.RIGHT, Vector2(1.0, 1.0).normalized(), Vector2.LEFT, Vector2(0.3, -1.0).normalized(), Vector2.DOWN]:
+			var plain: Array = _landed_cast(card, false, aim)
+			var big: Array = _landed_cast(card, true, aim)
+			check(plain.size() == 3 and big.size() == 3, "%s aiming %s lands, plain and with four Bigger" % [card, aim])
+			if plain.size() != 3 or big.size() != 3:
+				continue
+			var what: String = "%s aiming %s with four Bigger" % [card, aim]
+			check((big[0] as Vector2).distance_to(plain[0]) <= 1.0, "%s: its caster is drawn at %s, where a plain one's is (%s)" % [what, big[0], plain[0]])
+			check(_near((big[1] as Vector2).length() / (plain[1] as Vector2).length(), s), "%s strikes %.0f px out, %.2f times a plain one's %.0f" % [what, (big[1] as Vector2).length(), s, (plain[1] as Vector2).length()])
+			check((big[2] as Vector2).distance_to(big[1]) <= 1.5, "%s: its weapon's point is drawn on the point it strikes (%s, struck %s)" % [what, big[2], big[1]])
+			check((plain[2] as Vector2).distance_to(plain[1]) <= 1.5, "%s plain: its point on the point it strikes" % [card])
+
+
+## A wizard of `card` (with four Bigger when `sized`), far from any wall, casting it along `aim`:
+## at its first fully landed step, its body (its sprite's place from the hand), the point it strikes
+## and its drawn point that strikes, both from the hand. Empty when it never lands.
+func _landed_cast(card: StringName, sized: bool, aim: Vector2) -> Array:
+	var world := WizardFixture.new(root)
+	var body: Actor = world.wizard(0, Vector2(600.0, 600.0), [_cards(card, sized), [], [], []], ArenaScript.plain_staff(SIZE_CARDS + 1))
+	var look: StaffLook = WizardFixture.look(body)
+	var poses: StaffPoses = world.spells.poses()
+	world.input.send_virtual_aim(0, aim)
+	world.run(2, false)
+	world.hold(0, &"staff_1")
+	var found: Array = []
+	for n in LAND_STEPS:
+		var land: float = poses.staff_land(body.id)
+		var point: Vector2 = poses.staff_land_point(body.id)
+		var hand: Vector2 = body.aim_pivot()
+		world.run(1, false)
+		if n == 0:
+			world.release(0, &"staff_1")
+		if land >= 0.999 and point.is_finite():
+			var sprite: Sprite2D = body.get_node(^"Sprite") as Sprite2D
+			found = [sprite.position - body.hand_offset, point, look.contact_position() - hand]
+			break
+	world.free_all()
+	return found

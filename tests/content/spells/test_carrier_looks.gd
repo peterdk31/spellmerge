@@ -116,7 +116,7 @@ func test_spells_answers_a_cards_look_for_its_own_area() -> void:
 	check(look.call(&"beam", Carrier.LOOK_SWING) == CardLook.PLAIN, "not to the swing trails")
 	check(look.call(&"bolt", Carrier.LOOK_BEAM) == CardLook.PLAIN, "a bolt's ray is no beam card's: plain")
 	check(look.call(&"no_such_card", Carrier.LOOK_BEAM) == CardLook.PLAIN, "no card: plain")
-	check(look.call(&"swing", Carrier.LOOK_SWING).shader == preload("res://content/spells/carriers/swing/swing.gdshader"), "the swing card's, to the trails")
+	check(look.call(&"katana", Carrier.LOOK_SWING).shader == preload("res://content/spells/carriers/katana/katana.gdshader"), "the swing card's, to the trails")
 	check(look.call(&"atom", Carrier.LOOK_SHOT) == look.call(&"atom", Carrier.LOOK_SHOT), "one look a card, shared: nothing made per ask")
 	var beams: Array[Shader] = spells.call(&"look_shaders", Carrier.LOOK_BEAM)
 	check(beams.size() == 1 and beams[0] == beam, "the shaders Feel's beams draw, for it to warm: %s" % [beams])

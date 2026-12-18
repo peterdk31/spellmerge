@@ -11,7 +11,7 @@ const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 ## wind-up first, then the stand-ins': come, wind, strike, go).
 const CASTS: Array = [
 	[[&"penta", &"hammer"], [18, 9, 5, 8]],
-	[[&"penta", &"swing"], [10, 4, 4, 6]],
+	[[&"penta", &"katana"], [10, 4, 4, 6]],
 	# A thrust a totem holds, played by a stand-in for the totem.
 	[[&"totem", &"javelin"], [30, 8, 6, 8]],
 ]

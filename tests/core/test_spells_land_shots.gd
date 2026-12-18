@@ -32,7 +32,7 @@ const SETS: Array = [
 		[&"on_expire", &"plus_two", &"bolt", &"plus_two", &"orbit", &"bolt"],
 		[&"on_expire", &"triple", &"bolt", &"homing", &"plus_two", &"rune"],
 		[&"plus_two", &"beam"],
-		[&"plus_two", &"swing"],
+		[&"plus_two", &"katana"],
 		[&"plus_two", &"hammer"],
 		[&"plus_two", &"wall"],
 		[&"skyfall", &"plus_two", &"bolt"],
@@ -42,7 +42,7 @@ const SETS: Array = [
 	],
 	[
 		[&"on_expire", &"plus_two", &"bolt", &"plus_two", &"beam"],
-		[&"on_expire", &"plus_two", &"bolt", &"plus_two", &"swing"],
+		[&"on_expire", &"plus_two", &"bolt", &"plus_two", &"katana"],
 		[&"on_expire", &"plus_two", &"bolt", &"hammer"],
 		[&"on_expire", &"plus_two", &"bolt", &"wall"],
 		[&"on_expire", &"plus_two", &"bolt", &"skyfall", &"bolt"],

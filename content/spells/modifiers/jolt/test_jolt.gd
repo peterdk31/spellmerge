@@ -77,7 +77,7 @@ func test_the_card_is_a_valid_modifier() -> void:
 
 
 func test_its_hit_carries_the_factor_on_every_hitting_carrier() -> void:
-	for carrier: StringName in [&"bolt", &"swing", &"pulse"]:
+	for carrier: StringName in [&"bolt", &"katana", &"pulse"]:
 		var plain: CompiledSpell = _first([carrier])
 		var jolted: CompiledSpell = _first([&"jolt", carrier])
 		check(plain != null and jolted != null, "%s compiles" % carrier)
@@ -102,7 +102,7 @@ func test_two_cards_multiply_and_an_echo_or_blast_keeps_it() -> void:
 ## The meter: a jolted shot's hit fills it by four times its damage (and the same shove as a plain
 ## one's), on a bolt, a swing and a pulse.
 func test_a_jolted_hit_fills_the_meter_four_times_its_damage() -> void:
-	for row: Array in [[&"bolt", 60.0], [&"swing", 18.0], [&"pulse", 20.0]]:
+	for row: Array in [[&"bolt", 60.0], [&"katana", 18.0], [&"pulse", 20.0]]:
 		var carrier: StringName = row[0]
 		var plain: Array[float] = _first_hit([carrier], float(row[1]))
 		var jolted: Array[float] = _first_hit([&"jolt", carrier], float(row[1]))

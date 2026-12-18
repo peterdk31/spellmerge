@@ -35,7 +35,7 @@ func _play() -> void:
 	_arena.place_caster(3, Vector2(300.0, -60.0))
 	_arena.install_cards(0, 0, ["hold", "beam"])
 	_arena.install_cards(0, 1, ["portal"])
-	_arena.install_cards(1, 0, ["swing"])
+	_arena.install_cards(1, 0, ["katana"])
 	_arena.install_cards(1, 1, ["bolt", "bolt", "bolt"])
 	_arena.install_cards(2, 0, ["pulse"])
 	_arena.install_cards(2, 2, ["charge", "bolt"])

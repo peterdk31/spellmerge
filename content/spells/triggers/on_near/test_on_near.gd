@@ -249,7 +249,7 @@ func test_on_a_swing_it_fires() -> void:
 	var arena := ArenaScript.new(root)
 	# Past the swing's own sweep (a swing alone never touches it here), within its bolt's reach.
 	var imp: Node2D = arena.add_imp(Vector2(40.0, 70.0), BIG)
-	arena.install_cards(0, 0, ["on_near", "swing", "bolt"])
+	arena.install_cards(0, 0, ["on_near", "katana", "bolt"])
 	arena.cast(0, 0)
 	var most: int = 0
 	for i in 60:
@@ -260,7 +260,7 @@ func test_on_a_swing_it_fires() -> void:
 	arena.free_all()
 	arena = ArenaScript.new(root)
 	imp = arena.add_imp(Vector2(40.0, 70.0), BIG)
-	arena.install_cards(0, 0, ["swing"])
+	arena.install_cards(0, 0, ["katana"])
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check_equal(arena.lost(imp), 0, "a swing alone never reaches it")

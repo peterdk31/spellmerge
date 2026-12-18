@@ -85,7 +85,7 @@ func _row_for(card: StringName) -> Array[StringName]:
 	if kind == &"multicast":
 		return [card, &"bolt", &"bolt"]
 	for between: Array in [[], [&"fire"], [&"shield"]]:
-		for carrier: StringName in [&"bolt", &"beam", &"pulse", &"swing", &"rune", &"pool", &"dash"]:
+		for carrier: StringName in [&"bolt", &"beam", &"pulse", &"katana", &"rune", &"pool", &"dash"]:
 			var row: Array[StringName] = [card]
 			row.append_array(between)
 			row.append(carrier)

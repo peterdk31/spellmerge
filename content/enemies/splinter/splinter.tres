@@ -26,7 +26,7 @@ cards = Array[StringName]([&"dash"])
 [sub_resource type="Resource" id="Resource_swing_staff"]
 script = ExtResource("3_staff")
 id = &"splinter"
-display_name = "Splinter's swing"
+display_name = "Splinter's katana"
 slots = 1
 draw = 1
 wind_up = 0.5
@@ -38,7 +38,7 @@ mana_regen = 5.0
 [sub_resource type="Resource" id="Resource_swing_entry"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_swing_staff")
-cards = Array[StringName]([&"swing"])
+cards = Array[StringName]([&"katana"])
 
 [resource]
 script = ExtResource("1_base")

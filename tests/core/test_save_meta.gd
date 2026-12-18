@@ -372,3 +372,16 @@ func test_a_removed_carrier_card_reads_as_the_card_it_was_made_of() -> void:
 	check_equal(meta.rank_of(&"bolt"), 2, "the Shard's rank is the Bolt's")
 	check_equal(meta.rank_of(&"spray"), 1, "the Scattershot's the Spray's")
 	check_equal(meta.rank_of(&"shard") + meta.rank_of(&"scattershot"), 0, "the old ids hold none")
+
+
+func test_the_swing_reads_as_the_katana() -> void:
+	# The Swing card became the Katana (the owner, 2026-12-18: "Rename swing into katana"): a save
+	# that found its blueprint, ranked it or saw it holds the Katana's.
+	var save: SaveFile = SaveFile.new(SAVE_PATH)
+	check(save.add_meta_id(SaveMeta.BLUEPRINTS, &"swing"), "the old id written")
+	check(save.add_meta_id(SaveMeta.CODEX_SEEN, &"swing"), "and seen")
+	check(save.raise_meta_rank(&"swing", 2), "a rank under the old id")
+	var meta: SaveMeta = SaveFile.new(SAVE_PATH).meta()
+	check(meta.has(SaveMeta.BLUEPRINTS, &"katana") and not meta.has(SaveMeta.BLUEPRINTS, &"swing"), "its blueprint is the Katana's")
+	check_equal(meta.ids(SaveMeta.CODEX_SEEN), [&"katana"] as Array[StringName], "seen as the Katana")
+	check_equal(meta.rank_of(&"katana"), 2, "its rank is the Katana's")

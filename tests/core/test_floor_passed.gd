@@ -140,7 +140,7 @@ func test_a_spray_pours_along_its_middle_and_over_its_end() -> void:
 
 
 func test_a_swing_touches_along_its_tip() -> void:
-	_cast([&"fire", &"swing"])
+	_cast([&"fire", &"katana"])
 	_world.run(40)
 	check(_cells_of(&"fire").size() >= 2, "the cells its tip swept (%d)" % _cells_of(&"fire").size())
 	check(_passed.size() >= 3, "along its sweep, not only at its end (%d)" % _passed.size())

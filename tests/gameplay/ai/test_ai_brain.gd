@@ -33,7 +33,7 @@ func _profile() -> AIProfile:
 
 func test_it_casts_the_staff_that_reaches() -> void:
 	fx.players[0].set_local_place(Vector2(200.0, 0.0))
-	var imp: Actor = _enemy([["nova", "swing"], ["fire", "bolt"]])
+	var imp: Actor = _enemy([["nova", "katana"], ["fire", "bolt"]])
 	fx.run(imp, 40)
 	check(casts[1] > 0, "far off it casts the bolt: %s" % casts)
 	check_equal(casts[0], 0, "never the nova of swings, which cannot reach")
@@ -53,7 +53,7 @@ func test_the_range_band_follows_its_staffs() -> void:
 	fx.run(imp, 80)
 	check(imp.position.distance_to(fx.players[0].position) > 55.0, "so it steps back from a wizard too close: %.0f" % imp.position.distance_to(fx.players[0].position))
 	# The same body handed a swing: now a rusher.
-	imp.caster.set_staff(0, [&"swing"] as Array[StringName])
+	imp.caster.set_staff(0, [&"katana"] as Array[StringName])
 	fx.players[0].set_local_place(imp.position + Vector2(200.0, 0.0))
 	fx.run(imp, 30)
 	check(brain.band_max < 60.0, "a swing gives a short range: %.0f" % brain.band_max)
@@ -64,7 +64,7 @@ func test_the_range_band_follows_its_staffs() -> void:
 
 func test_it_closes_in_with_a_move() -> void:
 	fx.players[0].set_local_place(Vector2(300.0, 0.0))
-	var imp: Actor = _enemy([["swing"], ["dash"]])
+	var imp: Actor = _enemy([["katana"], ["dash"]])
 	fx.run(imp, 20)
 	check(casts[1] > 0, "far off it dashes in: %s" % casts)
 

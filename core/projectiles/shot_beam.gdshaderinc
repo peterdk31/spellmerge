@@ -67,7 +67,7 @@ vec4 beam_pixel(Union u, Piece me, vec2 P) {
 		} else if (u.e <= 0.0 && sin(me.along * 0.23 - sim_time * 27.0) > -0.25) {
 			// The rim breathes along it.
 			colour = vec4(union_colour(u, hi), 1.0);
-		} else if (u.e > 0.0 && u.e <= u.size / ART_DETAIL && me.e < OUTSIDE && me.xs * (mod(at, 2.0) - 0.5) > 0.0 && mod(at * 7.0 + floor(sim_time * 30.0) * 13.0, 11.0) < 2.0) {
+		} else if (u.e > 0.0 && u.e <= 1.0 / ART_DETAIL && me.e < OUTSIDE && me.xs * (mod(at, 2.0) - 0.5) > 0.0 && mod(at * 7.0 + floor(sim_time * 30.0) * 13.0, 11.0) < 2.0) {
 			// Sparkles a pixel out, re-rolled every other frame.
 			colour = vec4(mid, 1.0);
 		}

@@ -8,7 +8,10 @@ extends SceneTree
 ## not compile among them (the mote shader's 33 varyings did not on Vulkan, which has 32), or the
 ## light grid not on the GPU with the Mobile renderer (its compute shader did not compile) or on it
 ## with Compatibility; else
-## `RENDERER SHADERS OK`. Needs a display (a headless run compiles nothing):
+## `RENDERER SHADERS OK`. The beams' sizes too (`_check_beams`): a beam card's beam drawn plain and
+## grown by four Bigger, the grown one as many times wider as its size, its edge's ripple the same
+## whole pixels as the plain one's (the owner, 2026-12-18: "Draw it as wide as it hits", "Keep fine
+## details 1 px"). Needs a display (a headless run compiles nothing):
 ##
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile --script res://tests/smoke/renderer_shaders.gd -- --expect=mobile
 ##   ... --rendering-method gl_compatibility ... -- --expect=gl_compatibility   the web's renderer
@@ -37,6 +40,19 @@ const SHOCK_LIT: int = 40
 ## The shockwave's ring: its centre this far left of FIELD_AT, its front this far right of it.
 const SHOCK_FROM: float = 150.0
 const SHOCK_PAST: float = 12.0
+## The beams' sizes (`_check_beams`): a beam card's look (BeamUnion), a plain beam and one BEAM_SIZE
+## times its look at rest (four Bigger), drawn BEAM_LENGTH long at zoom 2 (an art pixel a picture
+## pixel) with no light. Measured across the beams' middle stretch: the grown one's body (its bands
+## each side of its core pixel) within BEAM_WIDTH_SLACK of BEAM_SIZE times the plain one's, and how far its edge steps (its ripple, a
+## pulse's bulge, its sparkles) at most BEAM_STEP_SLACK art pixels more than the plain one's.
+const BeamUnionScript := preload("res://gameplay/feel/beam_union.gd")
+const BEAM_SHADER: Shader = preload("res://content/spells/carriers/beam/beam.gdshader")
+const BEAM_VIEW := Vector2i(512, 384)
+const BEAM_LENGTH: float = 200.0
+const BEAM_SIZE: float = 6.5536
+const BEAM_REST_WIDTH: float = 16.0
+const BEAM_WIDTH_SLACK: float = 0.06
+const BEAM_STEP_SLACK: int = 2
 
 
 func _initialize() -> void:
@@ -59,6 +75,7 @@ func _initialize() -> void:
 		failed.append("the warm-up did not finish")
 	await _check_field(failed, method)
 	await _check_field(failed, method, true)
+	await _check_beams(failed, method)
 	var feel_node: Node = root.get_node_or_null("Feel")
 	if feel_node != null:
 		# The light made before this was set picks the GPU again.
@@ -163,6 +180,71 @@ func _check_field(failed: Array[String], method: String, shockwave: bool = false
 	if float(misses) > FIELD_MISSES * float(FIELD_VIEW * FIELD_VIEW):
 		failed.append("%s's shader differs from its reference at %d pixels with %s" % [what, misses, method])
 	view.queue_free()
+
+
+## The beams' sizes (see BEAM_VIEW): a plain beam above and a grown one below, drawn by the beam card's
+## look with no light, each measured column by column along its middle stretch.
+func _check_beams(failed: Array[String], method: String) -> void:
+	var view := SubViewport.new()
+	view.size = BEAM_VIEW
+	view.transparent_bg = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var camera := Camera2D.new()
+	camera.zoom = Vector2(2.0, 2.0)
+	view.add_child(camera)
+	var union: BeamUnion = BeamUnionScript.new(BEAM_SHADER, 0, 8.0)
+	view.add_child(union.node)
+	root.add_child(view)
+	camera.make_current()
+	var ys: PackedFloat32Array = [-48.0, 40.0]
+	union.begin()
+	for n in 2:
+		var size: float = 1.0 if n == 0 else BEAM_SIZE
+		var from := Vector2(-BEAM_LENGTH * 0.5, ys[n])
+		var to := Vector2(BEAM_LENGTH * 0.5, ys[n])
+		var path := PackedVector3Array([Vector3(from.x, from.y, 0.0), Vector3(to.x, to.y, BEAM_LENGTH)])
+		union.add(path, 2, from, to, BEAM_LENGTH, Color.WHITE, 0, 0, PackedColorArray(), 1.0, 1.0, BEAM_REST_WIDTH * size, 0.0, size)
+	union.publish(0.25)
+	for i in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var drawn: Image = view.get_texture().get_image()
+	drawn.convert(Image.FORMAT_RGBA8)
+	DirAccess.make_dir_recursive_absolute("user://screenshots")
+	drawn.save_png("user://screenshots/renderer_beams_%s.png" % method)
+	view.queue_free()
+	# Each beam's columns over its middle half (clear of its flares): its top and bottom drawn pixels.
+	var widths: Array[float] = []
+	var steps: Array[int] = []
+	var middle_y: Array[int] = []
+	for n in 2:
+		middle_y.append(BEAM_VIEW.y / 2 + int(ys[n] * 2.0))
+	for n in 2:
+		var lo: int = 0 if n == 0 else (middle_y[0] + middle_y[1]) / 2
+		var hi: int = (middle_y[0] + middle_y[1]) / 2 if n == 0 else BEAM_VIEW.y
+		var tops: Array[int] = []
+		var spans: Array[int] = []
+		for x in range(BEAM_VIEW.x / 2 - int(BEAM_LENGTH * 0.5), BEAM_VIEW.x / 2 + int(BEAM_LENGTH * 0.5)):
+			var top: int = -1
+			var bottom: int = -1
+			for y in range(lo, hi):
+				if drawn.get_pixel(x, y).a > 0.5:
+					top = y if top < 0 else top
+					bottom = y
+			if top >= 0:
+				tops.append(top)
+				spans.append(bottom - top + 1)
+		if tops.is_empty():
+			failed.append("the %s beam drew nothing with %s" % ["plain" if n == 0 else "grown", method])
+			return
+		# Its body: the narrowest column (no ripple or bulge out on either side) less its one core pixel.
+		widths.append(float(spans.min() - 1))
+		steps.append(tops.max() - tops.min())
+	print("RENDERER SHADERS: the beams' sizes: widths %s, edge steps %s (art pixels)" % [widths, steps])
+	if absf(widths[1] / widths[0] / BEAM_SIZE - 1.0) > BEAM_WIDTH_SLACK:
+		failed.append("a beam %.2f times its look at rest is drawn %.2f times as wide with %s" % [BEAM_SIZE, widths[1] / widths[0], method])
+	if steps[1] > steps[0] + BEAM_STEP_SLACK:
+		failed.append("a grown beam's edge steps %d art pixels, a plain one's %d, with %s (its ripple is not 1 px)" % [steps[1], steps[0], method])
 
 
 ## The woken island: a staff walking over the circle's rings, a fire bolt's trail beside it and a

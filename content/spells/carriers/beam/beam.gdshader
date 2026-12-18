@@ -241,7 +241,7 @@ vec4 beam_pixel(Union u, Piece me, vec2 P, float pulse_e) {
 		if (u.e <= 0.0) {
 			// Where beams meet, its colour from every beam near (the rule at a junction).
 			colour = vec4(union_colour(u, inner), 1.0);
-		} else if (u.e <= size / ART_DETAIL && me.e < OUTSIDE && mod(at * 7.0 + side * 5.0 + floor(sim_time * 30.0) * 13.0, 11.0) < 1.5) {
+		} else if (u.e <= 1.0 / ART_DETAIL && me.e < OUTSIDE && mod(at * 7.0 + side * 5.0 + floor(sim_time * 30.0) * 13.0, 11.0) < 1.5) {
 			// Sparkles a pixel past the edge, re-rolled every other frame, in the pulse's colours.
 			colour = vec4(pulse_e >= 0.0 ? infusion_shade(pe, 2) : mix(hi, VOID_LIGHT, rift), 1.0);
 		}

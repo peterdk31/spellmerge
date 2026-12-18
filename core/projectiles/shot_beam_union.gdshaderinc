@@ -31,9 +31,11 @@
 // ITS SIZE: a beam grown (a size card, a bigger body, Growth: BeamUnion's `size`) is its look at
 // rest scaled across by its size, so it is drawn as many times wider as it hits (the owner,
 // 2026-12-18: "Draw it as wide as it hits"). The hooks are asked for the look at rest (`look_bands`
-// at its width over its size); the union scales their bands and ripple, and the look scales what
-// it counts in from the edge by `size` (a Piece's and the Union's: its band is floor(-e / size)).
-// Its sway (`look_off`), its flares and their lights are not scaled: they move it or mark its ends,
+// at its width over its size); the union scales their bands, and the look scales what it counts
+// in from the edge by `size` (a Piece's and the Union's: its band is floor(-e / size)). Its fine
+// details stay whole pixels at any size, small and crisp (the owner, 2026-12-18: "Keep fine details
+// 1 px"): its edge's ripple and a pulse's bulge (`look_ripple`) and its sparkles. Its sway
+// (`look_off`), its flares and their lights are not scaled either: they move it or mark its ends,
 // they do not widen it; nor is how soft the union is (SOFT, SOFT_COLOUR, COLOUR_REACH: how beams
 // meet, in pixels). A neighbour's colour is its look at rest at the union's distance over its own
 // size (`o1_size`, `o2_size`), and stacked beams deepen it at most STACK_DEEPEST of its bands.
@@ -332,7 +334,9 @@ Piece piece_at(int s, vec2 P, bool own_piece) {
 	p.x = over > 0.0 ? length(vec2(p.x, over)) : p.x;
 	p.bands = sized_bands(p.swell, wide);
 	// Another beam's ripple shows only on its own edge, which its own pieces draw: not worked out here.
-	p.ripple = own_piece ? look_ripple(p.along, p.len, p.side) * p.size : 0.0;
+	// Its ripple stays in whole pixels at any size, small and crisp (the owner, 2026-12-18: "Keep fine
+	// details 1 px").
+	p.ripple = own_piece ? look_ripple(p.along, p.len, p.side) : 0.0;
 	p.edge = p.bands + p.ripple;
 	bool cut = (first && t < 0.0) || (last && t > span);
 	p.e = cut ? OUTSIDE + p.x : p.x - p.bands;

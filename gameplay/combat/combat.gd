@@ -378,7 +378,7 @@ var _merged_one: float = 1.0
 var _due_node: Array[Node2D] = []
 var _due_by: PackedInt32Array = PackedInt32Array()
 var _due_amount: PackedInt32Array = PackedInt32Array()
-# Slams due this step, the same way.
+# Hammers due this step, the same way.
 var _slam_due_node: Array[Node2D] = []
 var _slam_due_by: PackedInt32Array = PackedInt32Array()
 var _slam_due_amount: PackedInt32Array = PackedInt32Array()

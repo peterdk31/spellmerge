@@ -26,7 +26,7 @@ const SELF_HITS: Array = [
 	[&"fire", &"blast", &"pulse"],
 	[&"frost", &"blast", &"pulse"],
 	[&"lightning", &"blast", &"pulse"],
-	[&"fire", &"blast", &"slam"],
+	[&"fire", &"blast", &"hammer"],
 	[&"fire", &"blast", &"leap"],
 	[&"fire", &"blast", &"point_blank", &"bolt"],
 	[&"lightning", &"chain", &"return", &"bolt"],

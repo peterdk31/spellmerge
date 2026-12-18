@@ -65,8 +65,8 @@ func before_each() -> void:
 	# better to test the real cards?").
 	_fake.items[&"pulse"] = load("res://content/spells/carriers/pulse/pulse.tres")
 	_modifier(&"pull", ModifierBase.Behaviour.PULL, 1.0)
-	var slam: CarrierCard = _carrier_card(&"slam", 0.0, 0.12)
-	slam.carrier = &"slam"
+	var slam: CarrierCard = _carrier_card(&"hammer", 0.0, 0.12)
+	slam.carrier = &"hammer"
 	slam.ray_length = 20.0
 	slam.radius = 16.0
 	_modifier(&"blast", ModifierBase.Behaviour.BLAST, 30.0)
@@ -223,7 +223,7 @@ func test_a_pulling_shots_blast_moves_nothing_more() -> void:
 # --- What a strike hits with ---------------------------------------------------------------
 
 func test_an_echoed_slam_strikes_at_the_echos_half() -> void:
-	var tag: int = _build([&"echo", &"slam"])
+	var tag: int = _build([&"echo", &"hammer"])
 	_target(Vector2(20.0, 0.0))
 	_cast()
 	_tick(60)

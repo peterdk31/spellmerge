@@ -9,8 +9,8 @@ extends "res://tests/support/screenshot.gd"
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 ## The carriers shown, and the frames after their wind-up each is taken (mid-blow).
-const CARDS: Array[StringName] = [&"swing", &"scythe", &"slam", &"claws", &"javelin", &"wisps", &"lob", &"saw", &"beam"]
-const AFTER: Dictionary = {&"swing": 2, &"scythe": 5, &"slam": 4, &"claws": 6, &"javelin": 3, &"wisps": 40, &"lob": 30, &"saw": 30, &"beam": 10}
+const CARDS: Array[StringName] = [&"swing", &"scythe", &"hammer", &"claws", &"javelin", &"wisps", &"lob", &"saw", &"beam"]
+const AFTER: Dictionary = {&"swing": 2, &"scythe": 5, &"hammer": 4, &"claws": 6, &"javelin": 3, &"wisps": 40, &"lob": 30, &"saw": 30, &"beam": 10}
 const SIZE_CARDS: int = 4
 const OUTLINE: Color = Color(1.0, 1.0, 1.0, 0.9)
 
@@ -89,7 +89,7 @@ func take() -> void:
 func _outline(outline: HitOutline, spells: Node, wizard: Actor, spell: CompiledSpell) -> void:
 	var hand: Vector2 = wizard.aim_pivot()
 	match spell.carrier:
-		&"slam":
+		&"hammer":
 			outline.circles.append(Vector3(hand.x + spell.ray_length, hand.y, spell.radius))
 		&"claws":
 			outline.circles.append(Vector3(hand.x, hand.y, CarrierClaws.rake_reach(spell.ray_length, CarrierClaws.RAKES - 1)))

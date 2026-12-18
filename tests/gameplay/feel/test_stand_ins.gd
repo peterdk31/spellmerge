@@ -39,7 +39,7 @@ func _frame() -> void:
 
 
 func test_a_ring_of_slams_shows_a_copy_of_the_caster_at_each() -> void:
-	_arena.install_cards(0, 0, ["penta", "slam"])
+	_arena.install_cards(0, 0, ["penta", "hammer"])
 	check(_arena.cast(0, 0), "cast")
 	var most: int = 0
 	for _n in 60:
@@ -49,7 +49,7 @@ func test_a_ring_of_slams_shows_a_copy_of_the_caster_at_each() -> void:
 
 
 func test_a_staffs_own_slam_shows_none() -> void:
-	_arena.install_cards(0, 0, ["slam"])
+	_arena.install_cards(0, 0, ["hammer"])
 	check(_arena.cast(0, 0), "cast")
 	var most: int = 0
 	for _n in 60:
@@ -59,7 +59,7 @@ func test_a_staffs_own_slam_shows_none() -> void:
 
 
 func test_a_stand_in_turns_its_staff_and_shows_the_hammer() -> void:
-	_arena.install_cards(0, 0, ["penta", "slam"])
+	_arena.install_cards(0, 0, ["penta", "hammer"])
 	check(_arena.cast(0, 0), "cast")
 	var columns: Dictionary = {}
 	var hammered: bool = false
@@ -82,7 +82,7 @@ func test_a_stand_in_turns_its_staff_and_shows_the_hammer() -> void:
 
 
 func test_a_stand_in_comes_and_goes_over_frames() -> void:
-	_arena.install_cards(0, 0, ["penta", "slam"])
+	_arena.install_cards(0, 0, ["penta", "hammer"])
 	check(_arena.cast(0, 0), "cast")
 	var id: int = -1
 	var was: float = 1.0
@@ -156,7 +156,7 @@ func test_a_stand_in_taken_after_an_echo_is_a_copy_again() -> void:
 	_arena.free_all()
 	_arena = ArenaScript.new(root)
 	_arena.add_guard(0, Vector2.ZERO)
-	_arena.install_cards(0, 0, ["penta", "slam"])
+	_arena.install_cards(0, 0, ["penta", "hammer"])
 	check(_arena.cast(0, 0), "cast")
 	var id: int = -1
 	for _n in 30:

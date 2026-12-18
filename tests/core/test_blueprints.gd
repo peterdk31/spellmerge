@@ -10,7 +10,7 @@ extends "res://tests/support/suite.gd"
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 
-const CORE: Array[StringName] = [&"bolt", &"cast_when_hurt", &"dash", &"ember_ward", &"fire", &"rune", &"shield", &"slam", &"splitting_seed", &"staff_souls", &"swing", &"zap"]
+const CORE: Array[StringName] = [&"bolt", &"cast_when_hurt", &"dash", &"ember_ward", &"fire", &"hammer", &"rune", &"shield", &"splitting_seed", &"staff_souls", &"swing", &"zap"]
 ## The plan's deeds ("Balance": the first set) and what each unlocks.
 const DEEDS: Dictionary = {&"big_bang": &"old_broom_downed", &"penta": &"four_wizards_won", &"possess": &"ten_reactions", &"portal": &"every_build_won"}
 const PLACE: StringName = &"blueprint_table"

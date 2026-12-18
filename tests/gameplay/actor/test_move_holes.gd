@@ -175,7 +175,7 @@ func test_a_push_carries_a_body_walking_away_into_the_crack() -> void:
 
 
 func test_a_slow_push_carries_a_walking_body_in_at_the_games_tick() -> void:
-	# Regression (review of HR-H1): a push of a Slam's size moves a body 4 px a tick at 60 ticks a
+	# Regression (review of HR-H1): a push of a Hammer's size moves a body 4 px a tick at 60 ticks a
 	# second, less than its radius; the walk's slide once pushed it back out of the lip every tick.
 	for walk: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2.RIGHT]:
 		_world.free_all()

@@ -4,13 +4,13 @@ extends "res://tests/screenshots/shot_black_hole_arms.gd"
 ## the crypt's first arena casting to the right, the foes away; a cell every 2 frames from the press,
 ## through its wind-up, to the hole's birth (3x):
 ## - `black_hole_wind_strip`: a Black Hole alone (its 0.35 s wind-up);
-## - `black_hole_wind_multicast`: a Triple of a Black Hole, a Slam and a Bolt (their wind-ups added
+## - `black_hole_wind_multicast`: a Triple of a Black Hole, a Hammer and a Bolt (their wind-ups added
 ##   up, each card's look in turn: the hole's spiral for its 0.35 s, then the slam's quiet 0.25 s);
 ## - `black_hole_wind_turns`: a Triple of two Black Holes and a Bolt (the two holes' shares as one
 ##   spiral handed over, no pop; the bolt winds up none).
 
 ## {name: [its cards, its cells]} (a cell every EVERY frames from the press).
-const CASES: Dictionary = {"strip": [[&"black_hole"], 24], "multicast": [[&"triple", &"black_hole", &"slam", &"bolt"], 24], "turns": [[&"triple", &"black_hole", &"black_hole", &"bolt"], 28]}
+const CASES: Dictionary = {"strip": [[&"black_hole"], 24], "multicast": [[&"triple", &"black_hole", &"hammer", &"bolt"], 24], "turns": [[&"triple", &"black_hole", &"black_hole", &"bolt"], 28]}
 const EVERY: int = 2
 const WIND_CELL: int = 64
 

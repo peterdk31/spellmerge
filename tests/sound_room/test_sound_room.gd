@@ -34,8 +34,8 @@ func _open(game: Node = null) -> SoundRoomScript:
 func _game() -> StandInGame:
 	var game := own(StandInGame.new()) as StandInGame
 	var cue := CueBase.new()
-	cue.id = &"slam"
-	cue.sound = &"slam_hit"
+	cue.id = &"hammer"
+	cue.sound = &"hammer_hit"
 	cue.parts = [{"part": "held", "sound": "slam_scrape", "seconds": 1.0}] as Array[Dictionary]
 	game.put(&"cues", cue)
 	var enemy := EnemyBase.new()
@@ -60,7 +60,7 @@ func _game() -> StandInGame:
 		place.id = room_id
 		place.ambience = bed
 		game.put(&"rooms", place)
-	game.file(&"slam_hit")
+	game.file(&"hammer_hit")
 	game.file(&"slam_scrape", true)
 	game.file(&"cave_air", true)
 	game.file(&"cave_drip")
@@ -74,7 +74,7 @@ func _game() -> StandInGame:
 func test_every_id_the_data_names_is_a_row_of_its_kind() -> void:
 	_open(_game())
 	var want: Dictionary = {
-		&"slam_hit": SoundNames.Kind.ONE_SHOT, &"slam_scrape": SoundNames.Kind.HELD,
+		&"hammer_hit": SoundNames.Kind.ONE_SHOT, &"slam_scrape": SoundNames.Kind.HELD,
 		&"brute_death": SoundNames.Kind.ONE_SHOT, &"brute_burning": SoundNames.Kind.HELD,
 		&"brute_calm": SoundNames.Kind.MUSIC, &"brute_drums": SoundNames.Kind.MUSIC,
 		&"cave_air": SoundNames.Kind.BED, &"cave_drip": SoundNames.Kind.ACCENT,
@@ -92,7 +92,7 @@ func test_a_named_id_with_no_file_is_missing_and_cannot_be_played() -> void:
 	var row: SoundRoomScript.Row = room.row_of[&"brute_death"]
 	check_equal(row.state, SoundRoomScript.State.MISSING, "named, no file: missing (red)")
 	check(row.button.disabled, "its button is off")
-	check_equal(room.row_of[&"slam_hit"].state, SoundRoomScript.State.HEARD, "named with a file: heard")
+	check_equal(room.row_of[&"hammer_hit"].state, SoundRoomScript.State.HEARD, "named with a file: heard")
 
 
 func test_a_file_nothing_names_is_unnamed() -> void:

@@ -257,7 +257,7 @@ func test_its_caster_is_hit_if_still_under_it() -> void:
 
 
 func test_wasted_on_what_never_leaves_the_body() -> void:
-	for carrier: StringName in [&"swing", &"slam", &"dash", &"teleport"]:
+	for carrier: StringName in [&"swing", &"hammer", &"dash", &"teleport"]:
 		var staff: CompiledStaff = StaffKit.compile(_spells, [&"skyfall", carrier] as Array[StringName])
 		check(staff != null and staff.wasted.has(0), "skyfall is wasted on %s" % carrier)
 	var bolt: CompiledStaff = StaffKit.compile(_spells, [&"skyfall", &"bolt"] as Array[StringName])

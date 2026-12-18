@@ -101,7 +101,7 @@ func test_every_mark_kind_is_valid_and_every_cue_names_one() -> void:
 					continue
 				check(ids.has(StringName(part["mark"])), "%s names the mark '%s', which exists" % [cue_id, part["mark"]])
 	check(named >= 3, "the blast, fireball, slam and quake cues leave marks (%d parts)" % named)
-	for cue_id: StringName in [&"blast", &"slam", &"nova", &"rune_burst", &"enemy_death", &"boss_death"]:
+	for cue_id: StringName in [&"blast", &"hammer", &"nova", &"rune_burst", &"enemy_death", &"boss_death"]:
 		var parts: Array[Dictionary] = (registry.get_resource(&"cues", cue_id) as CueBase).parts
 		check(parts.any(func(p: Dictionary) -> bool: return StringName(p.get("part", "")) == &"mark"), "%s leaves a mark" % cue_id)
 	var settling: int = 0
@@ -312,7 +312,7 @@ func test_a_cue_stamps_its_mark_as_big_as_its_reach() -> void:
 	check_equal(roundi(marks.pending_row(0)[8] * MarksScript.KIND_CODE), marks.kind_index(&"frost"), "a frost blast leaves frost (its cards' mark)")
 	feel.play_cue(&"blast", 0, Vector2(200.0, 150.0), Vector2.RIGHT, 40.0, Color("e0592f"), FIRE_LOOK)
 	check_equal(roundi(marks.pending_row(1)[8] * MarksScript.KIND_CODE), marks.kind_index(&"scorch"), "a fire blast: fire has no mark, so the scorch")
-	feel.play_cue(&"slam", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0, Color("4fd6dc"), FROST_LOOK)
+	feel.play_cue(&"hammer", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0, Color("4fd6dc"), FROST_LOOK)
 	check_equal(roundi(marks.pending_row(2)[8] * MarksScript.KIND_CODE), marks.kind_index(&"crack"), "a slam cracks the floor whatever its cards")
 	check_equal(marks.pending(), 3, "one stamp a cue")
 	feel.play_cue(&"heal", 0, Vector2(300.0, 150.0))
@@ -450,14 +450,14 @@ func test_feel_links_settled_motes_to_the_settings() -> void:
 	check_equal(feel.motes().settle_mark(chip), feel.marks().kind_index(&"speck"), "Feel's chips settle into its layer")
 	feel.step(0.016)
 	feel.step(0.016)
-	feel.play_cue(&"slam", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
+	feel.play_cue(&"hammer", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
 	check(feel.marks().settling() > 0, "a slam's chips wait to settle: %d" % feel.marks().settling())
 	for i in 300:
 		feel.step(0.016)
 	check_equal(feel.marks().settling(), 0, "and are stamped as Feel's clock passes")
 	bus.floor_marks_changed.emit(false)
 	check_equal(feel.motes().settle_mark(chip), -1, "floor marks off: nothing settles")
-	feel.play_cue(&"slam", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
+	feel.play_cue(&"hammer", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
 	bus.floor_marks_changed.emit(true)
 	check_equal(feel.motes().settle_mark(chip), feel.marks().kind_index(&"speck"), "on again: linked again")
 	feel.set_mote_cap(MoteCap.STOPS[0])
@@ -468,9 +468,9 @@ func test_a_new_room_and_the_setting() -> void:
 	var pair: Array = _feel()
 	var bus: EventsScript = pair[0]
 	var feel: FeelScript = pair[1]
-	feel.play_cue(&"slam", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
+	feel.play_cue(&"hammer", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
 	feel.step(0.016)
-	feel.play_cue(&"slam", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
+	feel.play_cue(&"hammer", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
 	bus.room_entered.emit(ARENA, 0)
 	check_equal(feel.marks().pending(), 0, "a new room: the marks so far go")
 	var tiles: Array[SubViewport] = feel.marks().tile_viewports()
@@ -480,7 +480,7 @@ func test_a_new_room_and_the_setting() -> void:
 	# Only the mark layer's nodes: spell light has a viewport of its own under Feel, and the damage
 	# numbers their glyph sheets.
 	check(feel.find_child("Marks", true, false) == null and feel.find_children("*", "SubViewport", true, false).all(func(n: Node) -> bool: return (feel.light() != null and feel.light().is_ancestor_of(n)) or feel.damage_numbers().is_ancestor_of(n)), "and no nodes")
-	feel.play_cue(&"slam", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
+	feel.play_cue(&"hammer", 0, Vector2(300.0, 150.0), Vector2.RIGHT, 30.0)
 	feel.step(0.016)
 	bus.floor_marks_changed.emit(true)
 	check(feel.marks() != null and feel.marks().layer_size() == Vector2i(704, 448), "on again: a layer fitted to the room")

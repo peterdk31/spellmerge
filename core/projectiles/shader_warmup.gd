@@ -25,7 +25,7 @@ const BATCH: int = 0
 const MESH: int = 1
 const RECT: int = 2
 ## The shot shaders by how they are drawn: batches of instances (TRANSFORM_2D, a colour and
-## custom data each; Feel's swing trails too, a batch a shader; Feel's stand-ins' ghosts), one mesh each (`Feel`'s beams),
+## custom data each; Feel's swing trails too, a batch a shader; Feel's stand-ins' ghosts and loose rings), one mesh each (`Feel`'s beams),
 ## sprites (deaths, ghosts, staffs).
 const BATCH_SHADERS: Array[Shader] = [
 	preload("res://core/projectiles/shot_head.gdshader"),
@@ -37,6 +37,7 @@ const BATCH_SHADERS: Array[Shader] = [
 	preload("res://core/projectiles/shot_portal.gdshader"),
 	preload("res://core/projectiles/shot_swing.gdshader"),
 	preload("res://core/projectiles/staff_ghost.gdshader"),
+	preload("res://core/projectiles/chakram_rings.gdshader"),
 ]
 const MESH_SHADERS: Array[Shader] = [
 	preload("res://core/projectiles/shot_beam.gdshader"),

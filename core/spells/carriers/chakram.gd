@@ -18,7 +18,9 @@ extends Carrier
 ## through the runtime as a flail's (`CarrierKit.strike`), so its cards, payloads and chains work as
 ## a shot's do, but Chain: a ring that chains flies on to the next foe itself (`_chain_on`). Its look is the staff's: where the ring is, from the hand, is the point its animation
 ## strikes (`StaffPoses.land_at`), which the chakram form draws the ring at (`StaffChakram`), the staff
-## drawn without its head the while.
+## drawn without its head the while. A ring
+## whose staff a newer cast took over while it flies (several thrown in a row, the owner, 2026-12-18)
+## is drawn on its own until it is caught (`on_staff`, `StandInView.add_ring`).
 
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
@@ -367,7 +369,7 @@ func _turn_back(at: int) -> void:
 ## to meet it (`CarrierKit.turn_staff`), so it is caught on the staff's tip from any side: while that
 ## animation is still the one this throw began.
 func _drive_staff(at: int, x: float) -> void:
-	if _ck_drives[at] == 0 or poses.started_at(_ck_actor[at]) != _ck_posed_at[at]:
+	if not on_staff(at):
 		return
 	if coming_back(x):
 		kit.turn_staff(_ck_actor[at], turn_to_ring(at))
@@ -481,7 +483,7 @@ func _end_chase(at: int) -> void:
 ## as long as it flies.
 func _pause(at: int, seconds: float) -> void:
 	_ck_paused[at] += seconds
-	if _ck_drives[at] != 0 and poses.started_at(_ck_actor[at]) == _ck_posed_at[at]:
+	if on_staff(at):
 		poses.stretch_strike(_ck_tag[at], seconds)
 
 
@@ -513,7 +515,7 @@ func _end(at: int, finished: bool) -> void:
 	_ck_struck[at] = []
 	# The ring is back on the staff: its animation's form draws it on the tip again, the staff turned
 	# to where it was caught, settling from there.
-	if _ck_drives[at] != 0 and poses.started_at(actor) == _ck_posed_at[at]:
+	if on_staff(at):
 		if _ck_back[at] != 0:
 			kit.turn_staff(actor, turn_to_ring(at))
 		poses.land_at(tag, Vector2.INF)
@@ -628,6 +630,18 @@ func add_stand_ins(view: StandInView) -> void:
 				# A ring its staff does not throw (a Double's other): an echo of a chakram's staff, its
 				# ring on its own way.
 				Carrier.add_echo(view, poses, _ck_spell[at], _ck_actor[at], _ck_born[at], rank, age, _ck_wind[at], _ck_life[at], _ck_dir[at], _ck_dir[at], _ck_side[at], hand, ring)
+			elif out and not on_staff(at):
+				# A ring in flight whose staff plays another cast now (a newer throw took the staff
+				# while it chases foes or flies home): drawn on its own until it is caught. One its
+				# staff never threw (a Double's other) was its echo until then: see-through still.
+				view.add_ring(_ck_born[at], poses, _ck_spell[at], age, _ck_wind[at], _ck_life[at], _ck_actor[at], _ck_at[at], _ck_drives[at] == 0)
+
+
+## True while throw `at`'s ring is drawn by its staff: it is the throw that plays its caster's staff
+## and that animation is still the one it began (a newer cast's takes the staff, never the ring: the
+## ring is then drawn on its own, `StandInView.add_ring`).
+func on_staff(at: int) -> bool:
+	return _ck_drives[at] != 0 and poses.started_at(_ck_actor[at]) == _ck_posed_at[at]
 
 
 ## Live throws over every caster, and whether row `at` is one, for tests.

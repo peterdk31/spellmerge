@@ -32,6 +32,7 @@ const FIRE_LOOK: int = 1 << 0
 const FROST_LOOK: int = 1 << 1
 const LIGHTNING_LOOK: int = 1 << 4
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
+const CrackTreeScript := preload("res://core/projectiles/crack_tree.gd")
 
 var registry: RegistryScript
 
@@ -959,3 +960,56 @@ func test_a_tile_holds_only_where_something_is_marked() -> void:
 	check(not marks.tile_sprite(0, 34).visible, "and shows none of them until marked again")
 	marks.enter(Rect2(0.0, 0.0, 704.0, 448.0), null, 8.0)
 	check_equal([marks.tiles_made(), marks.tile_count(0)], [0, 6], "another size frees them and cuts the layer again")
+
+
+## The owner's orchestrator, 2026-12-18 (docs/STYLE.md "Smooth": nothing changes its look in one jump):
+## a quake's glowing cracks cool into the crack mark they leave, so for one impact the two draw the same
+## crack (core/projectiles/crack_tree.gdshaderinc): the same reach, place, turn and seed (its place's,
+## `CrackTree.seed_at`, which the flash shader works out from its place), and the crack kind's main
+## cracks and roughness the quake's. Every cue with both, at every size.
+func test_a_quake_and_the_crack_it_leaves_draw_one_crack() -> void:
+	var pair: Array = _feel()
+	var feel: FeelScript = pair[1]
+	var marks: MarksScript = feel.marks()
+	if marks == null:
+		check(false, "Feel has a mark layer")
+		return
+	var crack: MarkKind = registry.get_resource(&"marks", &"crack") as MarkKind
+	var code: String = FileAccess.get_file_as_string("res://core/projectiles/shot_flash.gdshader")
+	check(code.contains("const float QUAKE_CRACKS = %.1f;" % float(crack.lines)), "the quake's main cracks are the crack mark's lines (%d)" % crack.lines)
+	check(code.contains("const float QUAKE_ROUGH = %.1f;" % crack.rough), "and its roughness the mark's (%.1f)" % crack.rough)
+	var reach_per_zoom: float = feel.flash_kind(&"quake").step
+	check(code.contains("const float QUAKE_REACH = %.1f;" % reach_per_zoom), "its reach a zoom step is its kind's step")
+	var tree: String = FileAccess.get_file_as_string("res://core/projectiles/crack_tree.gdshaderinc")
+	for name: String in ["SEED_STEPS", "SEED_X", "SEED_Y"]:
+		check(tree.contains("const int CRACK_%s = %d;" % [name, int((CrackTreeScript as GDScript).get_script_constant_map()[name])]), "the shader's CRACK_%s is crack_tree.gd's" % name)
+	var cues: Array[StringName] = []
+	for cue_id: StringName in registry.get_ids(&"cues"):
+		var has_quake: bool = false
+		var has_crack: bool = false
+		for part: Dictionary in feel.cue_of(cue_id).parts:
+			has_quake = has_quake or StringName(part.get("flash", "")) == &"quake"
+			has_crack = has_crack or (StringName(part.get("part", "")) == &"mark" and StringName(part.get("mark", "")) == &"crack")
+		if has_crack:
+			check(has_quake, "%s leaves a crack only under its quake" % cue_id)
+			cues.append(cue_id)
+	check(cues.has(&"hammer") and cues.has(&"leap_land") and cues.has(&"quake"), "the hammer's, a leap's landing and the quake: %s" % [cues])
+	var at := Vector2(260.3, 170.6)
+	var aim := Vector2(1.0, 0.5).normalized()
+	for cue_id: StringName in cues:
+		for size: float in [6.0, 14.0, 36.0]:
+			var stamped: int = marks.pending()
+			feel.play_cue(cue_id, 0, at, aim, size)
+			var info: Dictionary = feel.flash_info(&"quake")
+			if marks.pending() != stamped + 1 or info.is_empty():
+				check(false, "%s at size %.0f shows a quake and stamps a crack" % [cue_id, size])
+				continue
+			var row: PackedFloat32Array = marks.pending_row(stamped)
+			var place: Vector2 = info["at"]
+			check_equal(row[0], reach_per_zoom * float(info["zoom"]), "%s at size %.0f: the mark as big as its quake" % [cue_id, size])
+			check_equal(Vector2(row[3], row[7]), place - BOUNDS.position, "%s at size %.0f: where its quake is" % [cue_id, size])
+			check(is_equal_approx(row[4], (info["dir"] as Vector2).angle()), "%s at size %.0f: turned as its quake: %.3f, %.3f" % [cue_id, size, row[4], (info["dir"] as Vector2).angle()])
+			# Kept as a 32-bit float in the row; the shader takes it back to its whole step.
+			var steps: float = float(CrackTreeScript.SEED_STEPS)
+			check_equal(roundi(row[1] * steps), roundi(CrackTreeScript.seed_at(place) * steps), "%s at size %.0f: its place's seed, as its quake's" % [cue_id, size])
+		feel.step(2.0)

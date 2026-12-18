@@ -40,6 +40,20 @@ const float CRACK_JOIN = 1.5;
 // The crushed middle: an eighth of the reach, this many world pixels at most.
 const float CRACK_CRUSH = 5.0;
 
+// A crack's seed is one of CRACK_SEED_STEPS whole steps (core/projectiles/crack_tree.gd, `seed_at`, the
+// same numbers): a crack's pattern is its place's, so the quake flash and the crack mark of one impact
+// draw the same lines, and the glow cools into its mark.
+const int CRACK_SEED_STEPS = 1009;
+const int CRACK_SEED_X = 37;
+const int CRACK_SEED_Y = 101;
+
+// The seed (0-1) of a crack at `at` (world pixels, a whole pixel), in whole numbers.
+float crack_seed_at(vec2 at) {
+	ivec2 whole = ivec2(floor(at + 0.5));
+	int m = (whole.x * CRACK_SEED_X + whole.y * CRACK_SEED_Y) % CRACK_SEED_STEPS;
+	return float(m < 0 ? m + CRACK_SEED_STEPS : m) / float(CRACK_SEED_STEPS);
+}
+
 // A pixel of a crack: `part` 1 its dark line, 2 its lit lip, 0 none; how far out it is (0-1 of the
 // reach) and the level of its branch (0 a main crack).
 struct CrackHit {
@@ -162,7 +176,8 @@ CrackHit crack_tree(vec2 q, float reach, float base, float rough, float crack_se
 	}
 	hit.out_of = r / reach;
 	float reach_w = reach / ART_DETAIL;
-	float s = crack_seed * 97.0;
+	// Its seed's whole step, so a seed worked out anywhere (a mark's row, a flash's place) is the same one.
+	float s = floor(crack_seed * float(CRACK_SEED_STEPS) + 0.5) * 0.0961;
 	int bands = crack_bands(reach_w);
 	int mains = crack_mains(base, reach_w);
 	float crush = min(reach * 0.12, CRACK_CRUSH * ART_DETAIL);

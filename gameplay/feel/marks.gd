@@ -70,6 +70,7 @@ extends Node2D
 ## the ramp table's that the motes use (`set_ramp_table`).
 
 const SHADER: Shader = preload("res://gameplay/feel/mark.gdshader")
+const CrackTreeScript := preload("res://core/projectiles/crack_tree.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const RectBuckets := preload("res://core/base/rect_buckets.gd")
 
@@ -614,7 +615,9 @@ func stamp(k: int, at: Vector2, radius: float, turn: float, source: int, core: C
 	var middle: Vector2 = (at - _origin).round()
 	# As big as it is asked to be (the owner, 2026-11-09: no cue is capped in size).
 	_pending[i] = roundf(radius)
-	_pending[i + 1] = _rng.randf()
+	# A crack's pattern is its place's (core/projectiles/crack_tree.gd): the quake flash over it draws
+	# the same lines, cooling into it.
+	_pending[i + 1] = CrackTreeScript.seed_at(at) if _kinds[k].form == "crack" else _rng.randf()
 	_pending[i + 3] = middle.x
 	_pending[i + 4] = turn
 	_pending[i + 7] = middle.y

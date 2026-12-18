@@ -139,7 +139,11 @@ extends Resource
 ##   `mark`       the mark kind's id (`MarkKind`, content/marks; required, unless `cards`)
 ##   `reach`      its radius from the cue's: `size` x reach pixels
 ##   `radius`     its radius in pixels, when the cue has no size (or with no `reach`; 8 when neither)
-##   `rot`        `random` (the default) or `aim`: turned the cue's way
+##   `rot`        `random` (the default), `aim` (turned the cue's way) or `right` (not turned): a
+##                crack under a quake is turned as the quake is (its `way`), so the two draw one crack
+##   `step`       its radius in whole steps of this many pixels, as a flash's zoom is (a crack under a
+##                quake: the quake's `step` and `reach`, so the glow cools into its own mark; the
+##                owner's orchestrator, 2026-12-18, docs/STYLE.md "Smooth")
 ##   `cards`      true: the marks of the cue's cards instead when they have any (a frost blast
 ##                leaves frost where a plain one leaves its scorch); with no `mark`, only theirs
 ##                (a frost dash's landing leaves frost, a plain one nothing)
@@ -220,7 +224,7 @@ const PART_KEYS: Array[String] = ["part", "flash", "zoom", "reach", "seconds", "
 const MOTE_KEYS: Array[String] = ["part", "kind", "colours", "count", "reach", "radius", "spread", "up", "ring", "way", "below", "color", "bare", "often", "share", "body", "along", "line", "life", "for", "gather"]
 ## The longest a `motes` part throws for (its `for`, seconds).
 const MOTES_FOR_MOST: float = 4.0
-const MARK_KEYS: Array[String] = ["part", "mark", "reach", "radius", "rot", "cards"]
+const MARK_KEYS: Array[String] = ["part", "mark", "reach", "radius", "rot", "step", "cards"]
 const LIGHT_KEYS: Array[String] = ["part", "strength", "reach", "radius", "seconds", "color", "plain", "bare", "along"]
 const STREAM_KEYS: Array[String] = ["part", "kind", "rate", "side", "ahead", "feet_layers", "below", "seconds"]
 const LANE_KEYS: Array[String] = ["part", "reach"]
@@ -246,7 +250,7 @@ const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark
 const STREAM_KINDS: Array[StringName] = [&"dash_path", &"spell"]
 ## The kinds a `motes` part names besides a kind's id, and a mark part's turns.
 const MOTE_GROUPS: Array[StringName] = [&"spell", &"surface"]
-const MARK_ROTS: Array[StringName] = [&"random", &"aim"]
+const MARK_ROTS: Array[StringName] = [&"random", &"aim", &"right"]
 
 ## Its name; the registry finds it by this under `cues`, and the file is `<id>.tres`.
 @export var id: StringName = &""
@@ -475,6 +479,8 @@ func _mark_problems(i: int, part: Dictionary) -> PackedStringArray:
 		found.append("%s: mark part %d's rot '%s' is not one of %s" % [id, i, part["rot"], MARK_ROTS])
 	if float(part.get("reach", 1.0)) <= 0.0 or float(part.get("radius", 1.0)) <= 0.0:
 		found.append("%s: mark part %d has a reach or radius of 0 or less" % [id, i])
+	if float(part.get("step", 1.0)) <= 0.0:
+		found.append("%s: mark part %d's step is 0 or less" % [id, i])
 	return found
 
 

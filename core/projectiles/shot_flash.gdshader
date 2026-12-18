@@ -81,7 +81,8 @@ const int SEGMENTS = 4;
 // and spiral arms; the mask of the curves it gives, bit C_*), before its curves.
 const int HEADS = 3;
 // A quake's reach per zoom in pixels, its main cracks at its least and how jagged they are
-// (crack_tree.gdshaderinc: drawn round, as everything flat on the floor is, docs/STYLE.md), and how flat
+// (crack_tree.gdshaderinc: drawn round, as everything flat on the floor is, docs/STYLE.md; the crack
+// mark's own, content/marks/crack.tres, so the glow cools into the mark it leaves), and how flat
 // the floor is seen (y over x) by a ring of metric 2.
 const float QUAKE_REACH = 8.0;
 const float QUAKE_CRACKS = 7.0;
@@ -226,12 +227,13 @@ void vertex() {
 			a2 = column;
 			k0 = vec4(L.glow, 1.0);
 		} else if (quake) {
-			// The cracks: their reach, the age and seed, the way of its aim (its pixels turn with it: the
+			// The cracks: their reach, the age, the seed of their place (crack_tree.gdshaderinc: the crack
+			// mark left there draws the same lines), the way of its aim (its pixels turn with it: the
 			// light stays at the picture's top-left), and the ramp they cool down.
 			reach = QUAKE_REACH * z * ART_DETAIL;
 			shown = true;
 			m = M_CRACK;
-			a0 = vec4(QUAKE_REACH * z * ART_DETAIL, a, s, atan(MODEL_MATRIX[0].y, MODEL_MATRIX[0].x));
+			a0 = vec4(QUAKE_REACH * z * ART_DETAIL, a, crack_seed_at(MODEL_MATRIX[3].xy), atan(MODEL_MATRIX[0].y, MODEL_MATRIX[0].x));
 			a2 = vec4(L.lo, 0.0);
 			k0 = vec4(L.hot, 1.0);
 			k1 = vec4(L.hi, 1.0);
@@ -442,8 +444,7 @@ void fragment() {
 		float a = v0.y;
 		// The light from the picture's top-left, turned into the flash's pixels (they turn with its aim).
 		vec2 lit = vec2(-cos(v0.w) - sin(v0.w), sin(v0.w) - cos(v0.w));
-		// Its seed in 0-1 (the look's runs to about 97), so the tree's hashes stay precise.
-		CrackHit hit = crack_tree(d + 0.5, v0.x, QUAKE_CRACKS, QUAKE_ROUGH, fract(s * 0.0103), lit);
+		CrackHit hit = crack_tree(d + 0.5, v0.x, QUAKE_CRACKS, QUAKE_ROUGH, s, lit);
 		float opened = min(a / 0.05, 1.0);
 		if (hit.part > 0 && hit.out_of <= opened) {
 			float heat = a * 1.5 + hit.out_of * 0.4 + hit.level * 0.06;

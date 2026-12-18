@@ -437,7 +437,7 @@ func test_a_trigger_that_never_fires_keeps_its_place_and_the_next_still_reads() 
 	_carrier_card(&"hammer", 1, 1).carrier = &"hammer"
 	_trigger(&"timer", TriggerBase.Event.TIMER).wind_up = 0.5
 	# A slam is over at once: its timer never fires, but it still reads the halo, so on hit gets the bolt.
-	var staff: CompiledStaff = _compile("timer on_hit slam halo bolt")
+	var staff: CompiledStaff = _compile("timer on_hit hammer halo bolt")
 	var slam: CompiledSpell = staff.casts[0].group.spells[0]
 	check(staff.wasted.has(0) and staff.wasted.has(3), "the timer and its halo are wasted: %s" % staff.wasted)
 	check_equal(slam.triggers.size(), 1, "only on hit is left")

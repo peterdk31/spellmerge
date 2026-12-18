@@ -28,6 +28,13 @@
 // the pixel draws it (of two as near, the first), so no pixel is drawn twice: no doubled light or
 // alpha where beams overlap.
 //
+// ITS SIZE: a beam grown (a size card, a bigger body, Growth: BeamUnion's `size`) is its look at
+// rest scaled across by its size, so it is drawn as many times wider as it hits (the owner,
+// 2026-12-18: "Draw it as wide as it hits"). The hooks are asked for the look at rest (`look_bands`
+// at its width over its size); the union scales their bands and ripple, and the look scales what
+// it counts in from the edge by `size` (a Piece's and the Union's: its band is floor(-e / size)).
+// Its sway (`look_off`) and its flares are not scaled: they move it, they do not widen it.
+//
 // THE COLOURS AT A JUNCTION: each beam near weighs exp(-(its e - the nearest's) / SOFT_COLOUR),
 // and the pixel takes its colour from them by the rule `beam_mix` (MIX_*): an ordered dither between
 // their colours, the blend of their colours snapped to the nearest palette shade, or the nearest
@@ -37,7 +44,7 @@
 // The including file has `shader_type` and `render_mode`, includes `shot_palette.gdshaderinc`,
 // `shot_look.gdshaderinc` and `shot_beam_data.gdshaderinc`, then defines its hooks:
 //   float look_bands(float swell, float width)   how many pixels each side of its middle its body
-//                                                reaches, at `swell` (1 at rest)
+//                                                reaches, at `swell` (1 at rest), `width` wide
 //   float look_ripple(float along, float len, float side)   how far past its bands its edge reaches
 //                                                `along` it (a ripple, a pulse's bulge), on its `side`
 //   float look_off(float kind, float along, float len)   where its middle runs, pushed across (a
@@ -45,7 +52,8 @@
 // and, for flat varyings of its own, a macro LOOK_VERTEX(L, b) (a varying is set in vertex() only)
 // that sets them for its beam `b` of look `L`;
 //   vec3 look_neighbour(float ramp, float kind, int b, float e)   another beam's colour at the
-//                                                union's distance `e` (inside: below 0)
+//                                                union's distance `e` over its size (inside: below
+//                                                0; as at rest)
 //   vec3 look_neighbour_glow(float ramp, float kind, int b)        and its light's colour
 // and then includes this, and writes its fragment() from `union_at`.
 
@@ -219,7 +227,7 @@ void vertex() {
 // how far inside its beam's bands it is (`e`, below 0 inside; OUTSIDE and more past its beam's
 // ends), the same less its fade's share (`ord`: which piece draws the pixel), and the beam's numbers
 // there: along it, across it (in art pixels, `xs`; `x` in world pixels from its middle), its side,
-// edge (its bands and its ripple there), bands, ripple, length, fade, swell, the beam, its flags,
+// edge (its bands and its ripple there), bands, ripple, length, fade, swell, size, the beam, its flags,
 // ramp and kind, the piece's ends and the longer axis's share of its way (`cheb`).
 struct Piece {
 	bool reaches;
@@ -236,6 +244,7 @@ struct Piece {
 	float len;
 	float fade;
 	float swell;
+	float size;
 	float beam;
 	float flags;
 	float ramp;
@@ -244,6 +253,14 @@ struct Piece {
 	vec2 a;
 	vec2 b;
 };
+
+// How many pixels each side of its middle a piece's beam reaches at `swell`, its width and size
+// in `wide` (its S_WIDTH texel): its look at rest (`look_bands` at its width over its size), scaled
+// across by its size.
+float sized_bands(float swell, vec4 wide) {
+	float size = max(wide.w, 0.001);
+	return look_bands(swell, wide.x / size) * size;
+}
 
 // A quick look at piece `s` at the pixel `P` (four texels, no look hooks): its order (`ord`) give
 // or take its sway, or OUTSIDE where it is past its beam's ends or its quad does not reach.
@@ -263,7 +280,7 @@ float quick_ord(int s, vec2 P) {
 	vec4 who = seg_texel(s, S_WHO);
 	bool cut = (t < 0.0 && flag_set(who.y, F_FIRST)) || (t > span && flag_set(who.y, F_LAST));
 	bool reaches = x <= wide.x * 0.5 + UNION_ROOM + beam_lead + 2.0;
-	return reaches && !cut ? x - look_bands(shape.z, wide.x) + shape.w : OUTSIDE;
+	return reaches && !cut ? x - sized_bands(shape.z, wide) + shape.w : OUTSIDE;
 }
 
 Piece piece_at(int s, vec2 P, bool own_piece) {
@@ -301,6 +318,7 @@ Piece piece_at(int s, vec2 P, bool own_piece) {
 	p.len = max(shape.y, 1.0);
 	p.swell = shape.z;
 	p.fade = wide.z;
+	p.size = max(wide.w, 0.001);
 	p.cheb = max(abs(way.x), abs(way.y));
 	float off = look_off(p.kind, p.along, p.len);
 	// Its lane across in art pixels: a line an art pixel fine, one a step of the longer axis.
@@ -309,9 +327,9 @@ Piece piece_at(int s, vec2 P, bool own_piece) {
 	p.x = abs(p.xs) / ART_DETAIL;
 	// Round past a bend: as far as the bend's point.
 	p.x = over > 0.0 ? length(vec2(p.x, over)) : p.x;
-	p.bands = look_bands(p.swell, width);
+	p.bands = sized_bands(p.swell, wide);
 	// Another beam's ripple shows only on its own edge, which its own pieces draw: not worked out here.
-	p.ripple = own_piece ? look_ripple(p.along, p.len, p.side) : 0.0;
+	p.ripple = own_piece ? look_ripple(p.along, p.len, p.side) * p.size : 0.0;
 	p.edge = p.bands + p.ripple;
 	bool cut = (first && t < 0.0) || (last && t > span);
 	p.e = cut ? OUTSIDE + p.x : p.x - p.bands;
@@ -323,7 +341,8 @@ Piece piece_at(int s, vec2 P, bool own_piece) {
 
 // The merged shape at a pixel: its distance (`e`, below 0 inside; no deeper than STACK_DEEPEST past
 // the deepest beam's own depth there, `deepest`), whether this quad's piece draws
-// the pixel (`mine`), how wide its bands are there (weighed by nearness), this beam's share of the
+// the pixel (`mine`), how wide its bands are there and how many times its look at rest it is
+// (`size`; both weighed by nearness), this beam's share of the
 // colour (`own_w`), the two other beams nearest (`o1_*`, `o2_*`: the beam, -1 for none, its ramp,
 // kind and share) and the dither's pick among them and this beam (`pick`: 0 this beam, 1 or 2); the
 // nearest beam start and end (their flares): how far (in whole world pixels), the beam (-1 when none
@@ -333,6 +352,7 @@ struct Union {
 	float deepest;
 	bool mine;
 	float bands;
+	float size;
 	float own_w;
 	float o1_beam;
 	float o1_ramp;
@@ -357,12 +377,13 @@ struct Union {
 };
 
 // A beam's nearest piece at the pixel, as `union_at` gathers it: its beam, distance, order,
-// bands, ripple, ramp and kind.
+// bands, size, ripple, ramp and kind.
 struct Near {
 	float beam;
 	float e;
 	float ord;
 	float bands;
+	float size;
 	float ripple;
 	float ramp;
 	float kind;
@@ -374,6 +395,7 @@ struct Sums {
 	float soft;
 	float w;
 	float bands;
+	float size;
 	float ripple;
 };
 
@@ -383,6 +405,7 @@ Near near_of(Piece q) {
 	g.e = q.e;
 	g.ord = q.ord;
 	g.bands = q.bands;
+	g.size = q.size;
 	g.ripple = q.ripple;
 	g.ramp = q.ramp;
 	g.kind = q.kind;
@@ -398,6 +421,7 @@ void count_beam(Near g, float own_beam_id, inout Sums sums, inout Union u) {
 		float w = exp(-g.ord / SOFT_COLOUR);
 		sums.w += w;
 		sums.bands += w * g.bands;
+		sums.size += w * g.size;
 		sums.ripple += w * g.ripple;
 		if (g.beam == own_beam_id) {
 			u.own_w += w;
@@ -427,6 +451,7 @@ Union union_at(vec2 P, out Piece me) {
 	u.e = OUTSIDE;
 	u.mine = me.reaches && !me.beyond;
 	u.bands = me.bands;
+	u.size = me.size;
 	u.own_w = 0.0;
 	u.o1_beam = -1.0;
 	u.o1_ramp = 0.0;
@@ -456,6 +481,7 @@ Union union_at(vec2 P, out Piece me) {
 	sums.soft = 0.0;
 	sums.w = 0.0;
 	sums.bands = 0.0;
+	sums.size = 0.0;
 	sums.ripple = 0.0;
 	// This quad's beam (its other pieces only bring it nearer), and the other beam gathered now (a
 	// beam's pieces come one after another in the list).
@@ -548,6 +574,7 @@ Union union_at(vec2 P, out Piece me) {
 	// The soft union of the beams (each weighed by its fade), less the beams' ripples by their shares.
 	float union_e = sums.soft > 0.0 ? -SOFT * log(sums.soft) : OUTSIDE;
 	u.bands = sums.w > 0.0 ? sums.bands / sums.w : me.bands;
+	u.size = sums.w > 0.0 ? sums.size / sums.w : me.size;
 	u.e = union_e - (sums.w > 0.0 ? sums.ripple / sums.w : me.ripple);
 	// Beams stacked deepen the shape only to the ramp's brightest colour (the light), so the colour
 	// reads where they meet (the owner, 2026-11-27); only a beam's own depth there makes it white-hot.
@@ -574,13 +601,13 @@ Union union_at(vec2 P, out Piece me) {
 vec3 union_colour(Union u, vec3 own_colour) {
 	vec3 c = own_colour;
 	if (beam_mix == MIX_DITHER && u.pick == 1) {
-		c = look_neighbour(u.o1_ramp, u.o1_kind, int(u.o1_beam + 0.5), u.e);
+		c = look_neighbour(u.o1_ramp, u.o1_kind, int(u.o1_beam + 0.5), u.e / u.size);
 	} else if (beam_mix == MIX_DITHER && u.pick == 2) {
-		c = look_neighbour(u.o2_ramp, u.o2_kind, int(u.o2_beam + 0.5), u.e);
+		c = look_neighbour(u.o2_ramp, u.o2_kind, int(u.o2_beam + 0.5), u.e / u.size);
 	} else if (beam_mix == MIX_SNAP && u.own_w < 0.999) {
 		vec3 blend = own_colour * u.own_w;
-		blend += u.o1_w > 0.0 ? u.o1_w * look_neighbour(u.o1_ramp, u.o1_kind, int(u.o1_beam + 0.5), u.e) : vec3(0.0);
-		blend += u.o2_w > 0.0 ? u.o2_w * look_neighbour(u.o2_ramp, u.o2_kind, int(u.o2_beam + 0.5), u.e) : vec3(0.0);
+		blend += u.o1_w > 0.0 ? u.o1_w * look_neighbour(u.o1_ramp, u.o1_kind, int(u.o1_beam + 0.5), u.e / u.size) : vec3(0.0);
+		blend += u.o2_w > 0.0 ? u.o2_w * look_neighbour(u.o2_ramp, u.o2_kind, int(u.o2_beam + 0.5), u.e / u.size) : vec3(0.0);
 		c = palette_snap(blend);
 	}
 	return c;

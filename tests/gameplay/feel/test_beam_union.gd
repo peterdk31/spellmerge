@@ -29,7 +29,7 @@ func _path(from: Vector2, to: Vector2) -> PackedVector3Array:
 
 
 func _add(from: Vector2, to: Vector2, core: Color = Color.WHITE, fade: float = 1.0) -> int:
-	return union.add(_path(from, to), 2, from, to, from.distance_to(to), core, 0, 0, PackedColorArray(), fade, 1.0, 16.0, 0.6)
+	return union.add(_path(from, to), 2, from, to, from.distance_to(to), core, 0, 0, PackedColorArray(), fade, 1.0, 16.0, 0.6, 1.0)
 
 
 ## Piece `s`'s texel `k` in the data texture.
@@ -70,7 +70,7 @@ func test_a_path_is_cut_into_short_pieces_with_its_ends_and_cuts_marked() -> voi
 func test_a_bend_is_no_cut() -> void:
 	union.begin()
 	var path := PackedVector3Array([Vector3(0, 0, 0), Vector3(20, 0, 20), Vector3(20, 20, 40)])
-	union.add(path, 3, Vector2.ZERO, Vector2(20, 20), 40.0, Color.WHITE, 0, 0, PackedColorArray(), 1.0, 1.0, 16.0, 0.6)
+	union.add(path, 3, Vector2.ZERO, Vector2(20, 20), 40.0, Color.WHITE, 0, 0, PackedColorArray(), 1.0, 1.0, 16.0, 0.6, 1.0)
 	check_equal(union.segments, 2, "a piece each side of the bend")
 	check_equal(int(_piece(0, BeamUnion.S_WHO).g), BeamUnion.F_FIRST, "the first, no cut after it: its pixels round the bend look at the next")
 	check_equal(int(_piece(1, BeamUnion.S_WHO).g), BeamUnion.F_LAST, "the last, no cut before it")

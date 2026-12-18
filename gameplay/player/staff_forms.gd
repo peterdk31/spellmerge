@@ -36,6 +36,9 @@ const LASH_FLASH: float = 16.0
 ## The longest drawn tip (world units from the grip) a form's square at its size is made for: a
 ## weapon drawn longer (`weapon_tip`) is drawn in one bigger by the rest (`far`).
 const SQUARE_TIP: float = 24.0
+## The forms drawn longer to reach a grown strike point (`weapon_tip`): the ones whose animations land
+## (a slam's hammer, a javelin's spear); every other keeps its length.
+const LONGER_FORMS: Array[StringName] = [&"hammer", &"spear"]
 
 ## The forms made so far, by name, and the one on show (null for none).
 var _made: Dictionary = {}
@@ -126,7 +129,7 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 ## shorter than the staff (a grown head against a wall): then its body is moved back for the rest
 ## (`landed_at`). `tip` itself for a plain weapon, and for a staff in no form.
 static func weapon_tip(point: Vector2, plain: Vector2, form: StringName, tip: Vector2, made: Vector2) -> Vector2:
-	if form == &"" or made.x <= 0.0 or made.y <= 1.0 or not point.is_finite() or not plain.is_finite() or tip.is_zero_approx():
+	if not LONGER_FORMS.has(form) or made.x <= 0.0 or made.y <= 1.0 or not point.is_finite() or not plain.is_finite() or tip.is_zero_approx():
 		return tip
 	var want: Vector2 = point - plain + contact(form, tip, Vector2(made.x, 1.0))
 	# The head's point that strikes in the haft's own frame (along it, across it), as on the staff's

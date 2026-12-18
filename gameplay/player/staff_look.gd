@@ -341,6 +341,8 @@ func _place_body(time: float, dir: Vector2 = UNREAD) -> void:
 	elif seen.aim.x > 0.01:
 		_faces_left = false
 	var at: Vector2 = Vector2(0.0, -DOWN_LIFT)
+	# Down, nothing is landed: its weapon is its own length (`_landed` sets it while it stands).
+	_drawn_longer = Vector2.ZERO
 	if not seen.is_downed():
 		var phase: float = time * HOVER_RATE + float(maxi(actor.ramp, 0)) * HOVER_PHASE
 		at = _landed(actor.hand_offset + Vector2(0.0, roundf(sin(phase) * HOVER_BOB)) + pose_offset(_time, dir))

@@ -16,9 +16,9 @@
 // look's lists (they grow in GDScript) is handed back: the call returns its index, GDScript draws
 // that one wisp and calls again from the next. A frame hands back about one wisp a caster.
 
+#include "birth_rows.h"
 #include "mote_kernel.h"
 #include "packed.h"
-#include "tail_hash.h"
 
 #include <godot_cpp/classes/random_number_generator.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -32,6 +32,8 @@
 #include <cmath>
 
 using namespace godot;
+using spellmerge::take_number;
+using spellmerge::take_whole;
 
 namespace {
 
@@ -101,38 +103,6 @@ const WispNames &wn() {
 	return *wisp_names;
 }
 
-bool take_number(const Dictionary &config, const char *key, double &out) {
-	if (!config.has(key)) {
-		return false;
-	}
-	out = config[key];
-	return true;
-}
-
-bool take_whole(const Dictionary &config, const char *key, int64_t &out) {
-	if (!config.has(key)) {
-		return false;
-	}
-	out = config[key];
-	return true;
-}
-
-// GDScript's `smoothstep(from, to, s)` on doubles, for `from` below `to` (the engine's Math::smoothstep).
-inline double smooth(double from, double to, double s) {
-	const double t = clampf((s - from) / (to - from), 0.0, 1.0);
-	return t * t * (3.0 - 2.0 * t);
-}
-
-// GDScript's `fposmod(x, y)` on doubles (the engine's Math::fposmod).
-inline double fposmod_d(double x, double y) {
-	double value = std::fmod(x, y);
-	if ((value < 0.0 && y > 0.0) || (value > 0.0 && y < 0.0)) {
-		value += y;
-	}
-	value += 0.0;
-	return value;
-}
-
 constexpr double TAU_D = 6.28318530717958647692;
 
 } // namespace
@@ -151,22 +121,7 @@ bool MoteKernel::configure_wisps(const Dictionary &c) {
 			take_whole(c, "STRIDE", _w_stride) && take_number(c, "FLICKER", _w_flicker) &&
 			take_number(c, "FLICKER_RATE", _w_flicker_rate) && take_number(c, "FLICKER_RATE_2", _w_flicker_rate_2) &&
 			take_number(c, "SPARK_RATE", _w_spark_rate) && take_number(c, "TRAIL_STEP", _w_trail_step) &&
-			take_whole(c, "BIRTH_STRIDE", _w_birth_stride) && take_whole(c, "BIRTHS_MAX", _w_births_max) &&
-			take_whole(c, "SPARK_X", _w_x) && take_whole(c, "SPARK_Y", _w_y) &&
-			take_whole(c, "SPARK_BACK_X", _w_back_x) && take_whole(c, "SPARK_BACK_Y", _w_back_y) &&
-			take_whole(c, "SPARK_KIND", _w_kind) && take_whole(c, "SPARK_RAMP", _w_ramp) &&
-			take_whole(c, "SPARK_LOOK", _w_look) && take_whole(c, "SPARK_CORE", _w_core) &&
-			take_whole(c, "SPARK_TAG", _w_tag) && take_whole(c, "SPARK_TAG_BITS", _w_tag_bits) &&
-			take_whole(c, "SPARK_FLAG_STEP", _w_flag_step) && take_whole(c, "SPARK_FLAG_SHIFT", _w_flag_shift) &&
-			take_whole(c, "SPARK_LAYER_MASK", _w_layer_mask) && take_whole(c, "SPARK_TAIL", _w_tail) &&
-			take_whole(c, "TAIL_KINDS", _w_tail_kinds) && _w_stride == 16 && _w_tail_kinds > 0 &&
-			_w_trail_step > 0.0 && _w_fade_in > 0.0 && _w_births_max > 0 && _w_tag_bits > 0 && _w_tag_bits < 62 &&
-			_w_flag_shift >= 0 && _w_flag_shift < 62 && _w_flag_step >= 0;
-	// Every birth's number within its row.
-	const int64_t offsets[] = { _w_x, _w_y, _w_back_x, _w_back_y, _w_kind, _w_ramp, _w_look, _w_core + 2, _w_tag + 1 };
-	for (const int64_t at : offsets) {
-		_wisps_ready = _wisps_ready && at >= 0 && at < _w_birth_stride && _w_core >= 0 && _w_tag >= 0;
-	}
+			_w_births.take(c) && _w_stride == 16 && _w_trail_step > 0.0 && _w_fade_in > 0.0;
 	return _wisps_ready;
 }
 
@@ -248,10 +203,9 @@ int64_t MoteKernel::wisp_rows(Object *looks, Object *view, Object *births, int64
 		dropped = births->get(k.birth_dropped);
 		rng = Object::cast_to<RandomNumberGenerator>((Object *)births->get(k.birth_rng));
 		ERR_FAIL_NULL_V(rng, from);
-		ERR_FAIL_COND_V(birth_rows.n < _w_births_max * _w_birth_stride, from);
+		ERR_FAIL_COND_V(birth_rows.n < _w_births.most * _w_births.stride, from);
 	}
 	const Color white(1.0f, 1.0f, 1.0f, 1.0f);
-	const int64_t tag_mask = ((int64_t)1 << _w_tag_bits) - 1;
 
 	int64_t r = from;
 	for (; r < wisps; r++) {
@@ -284,43 +238,21 @@ int64_t MoteKernel::wisp_rows(Object *looks, Object *view, Object *births, int64
 			const real_t length = was.distance_to(now);
 			if (length > 0.0 && std::isfinite(length)) {
 				const Vector2 back = (was - now) / length;
-				const int64_t hashed = floori(tail_hash(wisp_id, -1) * (double)_w_tail_kinds);
-				const int64_t code = _w_tail + mini(hashed, _w_tail_kinds - 1);
+				const int64_t code = tail_code(_w_births, wisp_id);
 				const int64_t look_r = look[r];
-				// `Births.roll`.
-				const double expected = (double)length / _w_trail_step;
-				const int64_t rolls = expected > 0.0 ? floori(expected + rng->randf()) : 0;
+				const int64_t tag_r = tag[r];
+				const int64_t rolls = births_roll(rng, (double)length / _w_trail_step);
 				for (int64_t n = 0; n < rolls; n++) {
 					const Vector2 place = now.lerp(was, (real_t)rng->randf());
-					// `Births.add`.
-					if (birth_count >= _w_births_max) {
-						dropped += 1;
+					if (!_w_births.add(birth_rows.p, birth_count, dropped, place, back, code, ramp_r, look_r, colour, tag_r)) {
 						break;
 					}
-					if (!place.is_finite()) {
-						continue;
-					}
-					float *b = birth_rows.p + birth_count * _w_birth_stride;
-					b[_w_x] = place.x;
-					b[_w_y] = place.y;
-					b[_w_back_x] = back.x;
-					b[_w_back_y] = back.y;
-					b[_w_kind] = (float)(double)code;
-					b[_w_ramp] = (float)(double)(ramp_r + _w_flag_step * (look_r >> _w_flag_shift));
-					b[_w_look] = (float)(double)(look_r & _w_layer_mask);
-					b[_w_core] = colour.r;
-					b[_w_core + 1] = colour.g;
-					b[_w_core + 2] = colour.b;
-					const int64_t tag_r = tag[r];
-					b[_w_tag] = (float)(double)(tag_r & tag_mask);
-					b[_w_tag + 1] = (float)(double)(tag_r >> _w_tag_bits);
-					birth_count += 1;
 				}
 			}
 		}
 		// `_write_row`: `strength`, unless it is not seen now.
 		const double age_r = (double)age[r];
-		const double power = smooth(0.0, _w_fade_in, age_r) * (1.0 - smooth(0.0, 1.0, fade_r));
+		const double power = smoothstepf(0.0, _w_fade_in, age_r) * (1.0 - smoothstepf(0.0, 1.0, fade_r));
 		if (power <= 0.0) {
 			continue;
 		}
@@ -343,7 +275,7 @@ int64_t MoteKernel::wisp_rows(Object *looks, Object *view, Object *births, int64
 		w[10] = colour.b;
 		w[11] = (float)clampf(light, 0.0, 1.0);
 		w[12] = (float)clampf(fade_r, 0.0, 1.0);
-		w[13] = (float)(fposmod_d(turn, TAU_D) / TAU_D);
+		w[13] = (float)(fposmodf(turn, TAU_D) / TAU_D);
 		w[14] = 0.0f;
 		w[15] = 0.0f;
 		out += 1;

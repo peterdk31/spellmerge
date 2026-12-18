@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The projectile manager's `tail_hash` (core/projectiles/projectile_draw.gd), shared by the kernels
-// that lay tails: the shots' (shot_kernel.cpp) and the wisps' look (wisp_looks.cpp).
+// that lay tails: the shots' (shot_kernel.cpp) and the looks' births (birth_rows.h: the wisps' and
+// the saw discs' looks).
 
 #pragma once
 

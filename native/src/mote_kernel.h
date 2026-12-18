@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "birth_rows.h"
+
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
@@ -92,6 +94,18 @@ public:
 	// (its caster's ramp not asked this frame, or its row past the look's lists), or `view.wisps`.
 	int64_t wisp_rows(Object *looks, Object *view, Object *births, int64_t from);
 
+	// The saw discs' look (the owner, 2026-12-17), in saw_looks.cpp: `SawLooks.step`'s loop.
+	// Its numbers (`SawLooks.native_numbers()`); false when one is missing.
+	bool configure_saws(const Dictionary &config);
+	// One line for each member of the look, its view and its births (null: not checked) that
+	// `saw_rows` reads and is missing or of another type.
+	PackedStringArray check_saw_fields(Object *looks, Object *view, Object *births) const;
+	// `SawLooks.step`'s loop from disc `from` of `view`, `real_delta` seconds after the last frame:
+	// its rows into the look's `_rows` and this frame's lists, its trails and sparks into `births`
+	// (null: none). Returns the disc it hands back to GDScript (its caster's ramp not asked this
+	// frame), or `view.discs`; `from` when it cannot run (logged), and GDScript draws that disc.
+	int64_t saw_rows(Object *looks, Object *view, Object *births, int64_t from, double real_delta);
+
 protected:
 	static void _bind_feel_methods();
 	static void _make_feel_names();
@@ -99,6 +113,9 @@ protected:
 	static void _bind_wisp_methods();
 	static void _make_wisp_names();
 	static void _free_wisp_names();
+	static void _bind_saw_methods();
+	static void _make_saw_names();
+	static void _free_saw_names();
 
 
 protected:
@@ -131,9 +148,14 @@ private:
 	bool _wisps_ready = false;
 	double _w_fade_in = 0.0, _w_quad = 0.0, _w_flicker = 0.0, _w_flicker_rate = 0.0, _w_flicker_rate_2 = 0.0;
 	double _w_spark_rate = 0.0, _w_trail_step = 0.0;
-	int64_t _w_stride = 0, _w_birth_stride = 0, _w_births_max = 0, _w_x = 0, _w_y = 0, _w_back_x = 0, _w_back_y = 0;
-	int64_t _w_kind = 0, _w_ramp = 0, _w_look = 0, _w_core = 0, _w_tag = 0, _w_tag_bits = 0;
-	int64_t _w_flag_step = 0, _w_flag_shift = 0, _w_layer_mask = 0, _w_tail = 0, _w_tail_kinds = 0;
+	int64_t _w_stride = 0;
+	spellmerge::BirthLayout _w_births;
+	// saw_looks.cpp's numbers.
+	bool _saws_ready = false;
+	double _s_pad = 0.0, _s_grow = 0.0, _s_grow_from = 0.0, _s_fade_from = 0.0, _s_fade_to = 0.0;
+	double _s_spark_rate = 0.0, _s_trail_step = 0.0;
+	int64_t _s_stride = 0;
+	spellmerge::BirthLayout _s_births;
 };
 
 } // namespace godot

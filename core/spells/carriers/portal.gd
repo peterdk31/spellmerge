@@ -17,10 +17,30 @@ extends Carrier
 ## infusion goes to everything that comes out of it (owner, 2026-11-05). Its end points are every
 ## gate: its blast, its `on expire` payload and its end look happen at each when it closes.
 
-## Not state: scratch, refilled before every use (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_outs", &"_near", &"_near_centres", &"_near_radii"]
+## Which gates a body goes into each step is found in C++ when the module is loaded
+## (`ShotKernel.portal_bodies`, the owner, 2026-12-17: "Anything that can be moved into native code
+## and yield better performance should do so"): it walks the gates in order and hands back each one a
+## body may pass through, which passes here (`_pass_gate`) as ever, so every move, status and look
+## goes out in the same order; `_gd_pass_bodies` stays the reference and the fallback
+## (tests/core/test_native_portal.gd plays fights both ways and compares them).
+
+## Not state: scratch, refilled before every use, and the native kernel, whether it was checked, its
+## hand-back and its counts (`handed`, the tests') (core/sim/README.md).
+const DERIVED: Array[StringName] = [&"_outs", &"_near", &"_near_centres", &"_near_radii", &"native", &"_kernel", &"_kernel_checked", &"_hand", &"handed"]
 ## State as who they point at: the bodies resting after a pass (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rest_body"]
+
+## What the native gate walk (`ShotKernel.portal_bodies`) answers: every gate walked, or refused
+## (nothing done: the GDScript walks on from where it was asked); else a gate handed back, with `_hand`
+## [its portal's row, its place among that portal's gates, how many gates that portal had when it was
+## entered].
+const BODIES_DONE: int = -1
+const BODIES_REFUSED: int = -2
+const BODIES_HANDED: int = 0
+const HAND_SIZE: int = 3
+## `handed`'s counts: gates handed back, and refusals.
+const HANDED_GATES: int = 0
+const HANDED_REFUSED: int = 1
 
 ## The live portals, rows that double when every one is on: on, its birth (its gates' group), its
 ## spell and tag, its caster, its life left and whole span, its gates (the mouth first, then the
@@ -49,6 +69,13 @@ var _outs: PackedInt32Array = PackedInt32Array()
 var _near: Array[Node2D] = []
 var _near_centres: PackedVector2Array = PackedVector2Array()
 var _near_radii: PackedFloat32Array = PackedFloat32Array()
+## The native kernel for the gate walk (off: the GDScript walks every gate), whether it was checked,
+## its hand-back, and how many gates it handed back and how often it refused (`HANDED_*`).
+var native: bool = true
+var _kernel: Object = null
+var _kernel_checked: bool = false
+var _hand: PackedInt32Array = PackedInt32Array()
+var handed: PackedInt32Array = PackedInt32Array()
 
 
 func id() -> StringName:
@@ -307,44 +334,128 @@ func _out_point(to: int, way: Vector2, radius: float) -> Vector2:
 ## The bodies whose middle went into a gate come out of where it leads (P6): from a mouth, its
 ## exits in turn; small enough bodies only (the gate's size or less), and not again within
 ## SpellLimits.PORTAL_REST. A body is moved, not hit; the portal's infusion gives it its status.
+## The gates no body goes into are walked in C++ when the module is loaded (`ShotKernel.portal_bodies`):
+## it hands back, in order, each gate a body may go into, which passes here (`_pass_gate`), and is
+## asked again from the next; `_gd_pass_bodies` is the walk it stands for.
 func _pass_bodies() -> void:
 	var now: float = kit.clock()
-	for at in _pt_on.size():
-		if _pt_on[at] == 0:
+	var end: int = _pt_on.size()
+	var kernel: Object = _bodies_kernel()
+	if kernel == null:
+		_gd_pass_bodies(now, end, 0, 0, -1)
+		return
+	var at: int = 0
+	var k: int = 0
+	var k_end: int = -1
+	while true:
+		var got: int = kernel.call(&"portal_bodies", kit.projectiles, self, at, k, k_end, end, now, SpellRuntime.ProjectilesScript.ACTOR_LAYERS, _hand)
+		if got == BODIES_DONE:
+			return
+		if got != BODIES_HANDED:
+			# Nothing done: the GDScript walks on from here.
+			handed[HANDED_REFUSED] += 1
+			_gd_pass_bodies(now, end, at, k, k_end)
+			return
+		handed[HANDED_GATES] += 1
+		at = _hand[0]
+		k = _hand[1]
+		k_end = _hand[2]
+		_pass_gate(at, k, now)
+		k += 1
+
+
+## The gate walk from portal `at`'s gate `k` (`k_end` how many gates it had when the walk came to it;
+## -1: not come to yet) to the last of the first `end` portals: each portal's gates as it had them
+## when the walk came to it, each passed (`_pass_gate`). The native kernel's reference.
+func _gd_pass_bodies(now: float, end: int, at: int, k: int, k_end: int) -> void:
+	while at < end:
+		if k_end < 0:
+			if _pt_on[at] == 0:
+				at += 1
+				continue
+			k = 0
+			k_end = _pt_gates_used[at]
+		while k < k_end:
+			_pass_gate(at, k, now)
+			k += 1
+		at += 1
+		k_end = -1
+
+
+## The bodies in portal `at`'s gate `k` go through it.
+func _pass_gate(at: int, k: int, now: float) -> void:
+	var gate: int = _pt_gates[at * _pt_stride + k]
+	if not kit.projectiles.gate_open(gate):
+		return
+	var centre: Vector2 = kit.projectiles.gate_position(gate)
+	var radius: float = kit.projectiles.gate_radius(gate)
+	var found: int = kit.projectiles.targets_near(centre, radius, SpellRuntime.ProjectilesScript.ACTOR_LAYERS, SpellRuntime.ActorsScript.NONE, _near, _near_centres, _near_radii)
+	if found == 0:
+		return
+	# Copied: a move below may change what the next query finds.
+	var bodies: Array[Node2D] = _near.duplicate()
+	var centres: PackedVector2Array = _near_centres.slice(0, found)
+	var radii: PackedFloat32Array = _near_radii.slice(0, found)
+	for n in found:
+		var body: Node2D = bodies[n]
+		if not _may_pass(body, centres[n], radii[n], centre, radius, now):
 			continue
-		for k in _pt_gates_used[at]:
-			var gate: int = _pt_gates[at * _pt_stride + k]
-			if not kit.projectiles.gate_open(gate):
-				continue
-			var centre: Vector2 = kit.projectiles.gate_position(gate)
-			var radius: float = kit.projectiles.gate_radius(gate)
-			var found: int = kit.projectiles.targets_near(centre, radius, SpellRuntime.ProjectilesScript.ACTOR_LAYERS, SpellRuntime.ActorsScript.NONE, _near, _near_centres, _near_radii)
-			if found == 0:
-				continue
-			# Copied: a move below may change what the next query finds.
-			var bodies: Array[Node2D] = _near.duplicate()
-			var centres: PackedVector2Array = _near_centres.slice(0, found)
-			var radii: PackedFloat32Array = _near_radii.slice(0, found)
-			for n in found:
-				var body: Node2D = bodies[n]
-				if not is_instance_valid(body) or radii[n] > radius or centres[n].distance_to(centre) > radius or _resting(body, now):
-					continue
-				var outs: int = kit.projectiles.gate_outs(gate, _outs)
-				if outs == 0:
-					continue
-				var to: int = _outs[_pt_turn[at] % outs] if kit.projectiles.gate_is_mouth(gate) else _outs[0]
-				if kit.projectiles.gate_is_mouth(gate):
-					_pt_turn[at] += 1
-				var going: Vector2 = centres[n].direction_to(centre) if not centres[n].is_equal_approx(centre) else kit.projectiles.gate_face(gate)
-				var way: Vector2 = kit.projectiles.gate_turn(gate, to, going)
-				var out_at: Vector2 = _out_point(to, way, radii[n] + 1.0)
-				var moved_by: Vector2 = out_at - centres[n]
-				_rest(body, now + SpellLimits.PORTAL_REST)
-				_shown(gate, centres[n], going)
-				if kit.events != null:
-					kit.events.target_move_requested.emit(_pt_actor[at], body, kit.projectiles.place_of(body) + moved_by)
-				_shown(to, out_at, way)
-				_infuse_body(_pt_spell[at], _pt_actor[at], body)
+		var outs: int = kit.projectiles.gate_outs(gate, _outs)
+		if outs == 0:
+			continue
+		var to: int = _outs[_pt_turn[at] % outs] if kit.projectiles.gate_is_mouth(gate) else _outs[0]
+		if kit.projectiles.gate_is_mouth(gate):
+			_pt_turn[at] += 1
+		var going: Vector2 = centres[n].direction_to(centre) if not centres[n].is_equal_approx(centre) else kit.projectiles.gate_face(gate)
+		var way: Vector2 = kit.projectiles.gate_turn(gate, to, going)
+		var out_at: Vector2 = _out_point(to, way, radii[n] + 1.0)
+		var moved_by: Vector2 = out_at - centres[n]
+		_rest(body, now + SpellLimits.PORTAL_REST)
+		_shown(gate, centres[n], going)
+		if kit.events != null:
+			kit.events.target_move_requested.emit(_pt_actor[at], body, kit.projectiles.place_of(body) + moved_by)
+		_shown(to, out_at, way)
+		_infuse_body(_pt_spell[at], _pt_actor[at], body)
+
+
+## Whether `body`, found by a gate's search (its middle at `body_centre`, `body_radius` round), may go
+## through the gate round `centre`, `radius` round, now: its middle in the gate, no bigger than it, and
+## not resting. What the native gate walk tests too.
+func _may_pass(body: Node2D, body_centre: Vector2, body_radius: float, centre: Vector2, radius: float, now: float) -> bool:
+	if not is_instance_valid(body) or body_radius > radius or body_centre.distance_to(centre) > radius or _resting(body, now):
+		return false
+	return true
+
+
+## The native gate walk (`ShotKernel.portal_bodies`), or null: the GDScript walks every gate.
+func _bodies_kernel() -> Object:
+	if not native or kit.projectiles == null:
+		return null
+	var kernel: Object = kit.projectiles.portal_kernel()
+	if kernel == null:
+		return null
+	if not _kernel_checked:
+		_kernel_checked = true
+		var wrong: PackedStringArray = kernel.call(&"portal_check", native_constants(), self, kit.projectiles)
+		if wrong.is_empty():
+			_kernel = kernel
+		else:
+			push_error("Portal: the native ShotKernel does not match this script (%s); running the GDScript" % ", ".join(wrong))
+	if _kernel == null:
+		return null
+	if _hand.size() != HAND_SIZE:
+		_hand.resize(HAND_SIZE)
+	if handed.size() != HANDED_REFUSED + 1:
+		handed.resize(HANDED_REFUSED + 1)
+	return _kernel
+
+
+## The constants the kernel checks its own copies against: this script's, and the few it takes from
+## other scripts.
+static func native_constants() -> Dictionary:
+	var constants: Dictionary = (CarrierPortal as Script).get_script_constant_map().duplicate()
+	constants.merge({"ACTORS_NONE": SpellRuntime.ActorsScript.NONE, "TEAM_WORLD": SpellRuntime.ActorsScript.TEAM_WORLD, "GRID_CELL": SpellRuntime.ProjectilesScript.GRID_CELL})
+	return constants
 
 
 ## The portal's infusions put their statuses on `body`, which came through it.

@@ -1461,6 +1461,7 @@ void ShotKernel::free_names() {
 	free_near_names();
 	free_wisp_names();
 	free_saw_names();
+	free_portal_names();
 	free_hazard_names();
 	free_refresh_names();
 	free_sweep_names();
@@ -3686,6 +3687,8 @@ void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("saw_roll", "manager", "saw", "at", "length", "whole", "homes", "radius"), &ShotKernel::saw_roll);
 	ClassDB::bind_method(D_METHOD("saw_check", "constants", "saw", "manager"), &ShotKernel::saw_check);
 	ClassDB::bind_method(D_METHOD("saw_steps", "manager", "saw", "from", "end", "first_new", "delta", "masks", "known", "hand"), &ShotKernel::saw_steps);
+	ClassDB::bind_method(D_METHOD("portal_bodies", "manager", "portal", "at", "k", "k_end", "end", "now", "layers", "hand"), &ShotKernel::portal_bodies);
+	ClassDB::bind_method(D_METHOD("portal_check", "constants", "portal", "manager"), &ShotKernel::portal_check);
 	ClassDB::bind_method(D_METHOD("hazard_in_near", "manager", "hurts", "at", "radius", "margin"), &ShotKernel::hazard_in_near);
 	ClassDB::bind_method(D_METHOD("hazard_along_near", "manager", "hurts", "from", "to", "radius", "margin"), &ShotKernel::hazard_along_near);
 	ClassDB::bind_method(D_METHOD("hazards_check", "constants", "manager"), &ShotKernel::hazards_check);

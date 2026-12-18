@@ -132,6 +132,17 @@ public:
 			const PackedByteArray &known, const PackedFloat64Array &hand);
 	// At the module's end, from `free_names` (saw_roll.cpp's names).
 	static void free_saw_names();
+	// The portals' gate walk (portal_gates.cpp, `CarrierPortal._gd_pass_bodies`): from portal `at`'s
+	// gate `k` (`k_end` its gates when the walk came to it; -1: not yet) to the last of the first `end`
+	// portals of `portal`, the first gate a body may go through (or whose search GDScript must run)
+	// handed back, in `hand` [its portal, its place, its portal's gates]: 0; -1 when there is none,
+	// -2 refused (nothing written). And the check of the carrier's constants and members and the
+	// manager's.
+	int64_t portal_bodies(Object *manager, Object *portal, int64_t at, int64_t k, int64_t k_end, int64_t end, double now, int64_t layers,
+			const PackedInt32Array &hand);
+	PackedStringArray portal_check(const Dictionary &constants, Object *portal, Object *manager) const;
+	// At the module's end, from `free_names` (portal_gates.cpp's names).
+	static void free_portal_names();
 	// An AI's questions of the hazards near a spot or a walk (hazards_near.cpp, `AISight._gd_in_hazard_near`
 	// and `_gd_hazard_along_near`): the hazard `hurts` (a registered target) of `radius` at `at` stands in
 	// (its slot, -1 for none), or whether walking from `from` to `to` comes into one it is not in (1 or 0);

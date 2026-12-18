@@ -33,10 +33,17 @@ extends SceneTree
 ## is not under its `XDG_DATA_HOME` (`user_dir_shared`) fails the run at once, before any file and
 ## before clearing anything, so it never deletes what another process is using and the runner's
 ## mistake is seen (the owner, 2026-11-19: "a shared user:// should be an error, not a warning").
+##
+## **Kept members checked:** with the native module loaded, every file runs with the kernels' kept
+## members checked at each use (`ShotKernel.set_bind_checked`, native/README.md, "Kept members"): a
+## member a kernel kept between its calls that no longer reads as the object's own (an array assigned
+## anew without the object's stamp turned) is read again and counted, and a file that counted any
+## fails, whatever its tests said.
 
 const FreshGame := preload("res://tests/support/fresh_game.gd")
 const DetachedViews := preload("res://tests/support/detached_views.gd")
 const SuiteScript := preload("res://tests/support/suite.gd")
+const NativeScript := preload("res://core/native/native.gd")
 
 ## The environment's word for the threaded mode in every file (see the top).
 const SIM_THREAD_ENVIRONMENT: String = "SPELLMERGE_SIM_THREAD"
@@ -102,9 +109,20 @@ func _run_file(path: String) -> bool:
 	if not _is_suite(script):
 		printerr("TEST FAILED: %s is not a suite (it must extend res://tests/support/suite.gd)" % path)
 		return false
+	var kernel: Object = NativeScript.shot_kernel() if NativeScript.loaded() else null
+	if kernel != null and not kernel.has_method(&"set_bind_checked"):
+		kernel = null
+	if kernel != null:
+		kernel.call(&"set_bind_checked", true)
 	var suite: SuiteScript = script.new() as SuiteScript
 	var failures: Array[String] = await suite.run_in(self)
 	suite.free()
+	if kernel != null:
+		var misses: int = kernel.call(&"bind_misses")
+		kernel.call(&"set_bind_checked", false)
+		if misses > 0:
+			printerr("TEST FAILED: %s: a kernel read %d kept members that were not the object's own any more (an array assigned anew with no stamp turned; native/README.md, \"Kept members\")" % [path, misses])
+			return false
 	return failures.is_empty()
 
 

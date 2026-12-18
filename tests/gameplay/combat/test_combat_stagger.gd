@@ -274,7 +274,7 @@ func test_one_brawler_swing_breaks_a_first_room_imp_s_wind_up() -> void:
 	check_equal(_world.combat.stagger.mark_of(imp.id), 2.5, "its mark is a quarter of its health")
 	var build: StarterBuild = load("res://content/starter_builds/brawler/brawler.tres") as StarterBuild
 	var maul: StaffItem = build.staffs[1]
-	check_equal(maul.cards[0], &"swing", "the maul's first card is its swing")
+	check_equal(maul.cards[0], &"katana", "the maul's first card is its swing")
 	var controller := Fixture.Scripted.new()
 	controller.team = ActorsScript.TEAM_WIZARDS
 	controller.seat = 0

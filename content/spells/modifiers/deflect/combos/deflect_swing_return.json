@@ -3,7 +3,7 @@
 	"name": "Return to sender",
 	"does": "An enemy bolt flies at the caster; the deflecting swing bats it back, faster and the caster's now, and it hits the imp standing behind where it was shot from.",
 	"needs": "deflect",
-	"casts": [{"staff": 0, "cards": ["deflect", "swing"]}],
+	"casts": [{"staff": 0, "cards": ["deflect", "katana"]}],
 	"imps": [[150, 0]],
 	"guard": true,
 	"foes": [[100, 0]],

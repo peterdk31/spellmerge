@@ -290,7 +290,7 @@ func test_the_shader_draws_only_the_line_and_its_light() -> void:
 ## Spells answers for its card (`look_of`, as a swing trail), in that shader's batch; a card that
 ## names none, or that another area draws, trails with the plain shader, in the plain batch.
 func test_a_swing_trails_with_its_cards_own_shader() -> void:
-	var own_look: Shader = preload("res://content/spells/carriers/swing/swing.gdshader")
+	var own_look: Shader = preload("res://content/spells/carriers/katana/katana.gdshader")
 	swings.trail_shaders[&"swing"] = own_look
 	feel.step(0.016)
 	check_equal(_trails().trail_of(1)[&"shader"], own_look, "drawn by its card's shader")

@@ -11,12 +11,12 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const STARTER := preload("res://content/wizard/staffs/curl/curl.tres")
 ## Each row: the cards and the ramp of its casters.
 const ROWS: Array = [
-	[[&"swing"], 0],
-	[[&"fire", &"swing"], 0],
-	[[&"frost", &"swing"], 0],
-	[[&"lightning", &"swing"], 0],
-	[[&"swing"], 1],
-	[[&"swing"], ActorsScript.RAMP_ENEMY],
+	[[&"katana"], 0],
+	[[&"fire", &"katana"], 0],
+	[[&"frost", &"katana"], 0],
+	[[&"lightning", &"katana"], 0],
+	[[&"katana"], 1],
+	[[&"katana"], ActorsScript.RAMP_ENEMY],
 ]
 ## Frames from each column's cast to the shot (60 a second; a 0.12 s wind-up, a 0.06 s sweep).
 const PHASES: Array[int] = [9, 11, 17, 26]

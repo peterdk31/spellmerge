@@ -61,14 +61,14 @@ func test_a_beam_hits_a_foe_in_front_of_a_wall() -> void:
 
 func test_a_swing_hits_a_foe_in_front_of_a_wall_from_beside_it() -> void:
 	for degrees: float in [0.0, 45.0, 70.0, 135.0, 180.0]:
-		check(_lost(&"swing", IN_FRONT, _round_foe(degrees, 20.0), IN_FRONT + OFFSET) > 0, "a swing from %d degrees hits a foe in front of the ossuary" % degrees)
+		check(_lost(&"katana", IN_FRONT, _round_foe(degrees, 20.0), IN_FRONT + OFFSET) > 0, "a swing from %d degrees hits a foe in front of the ossuary" % degrees)
 
 
 func test_a_foe_behind_a_wall_is_still_hidden_by_it() -> void:
 	var below: Vector2 = Vector2(0.0, 60.0)
 	for card: StringName in [&"bolt", &"beam"]:
 		check(_lost(card, BEHIND, below, BEHIND + OFFSET) == 0, "a %s from in front of the ossuary does not hit a foe behind it" % card)
-	check(_lost(&"swing", BEHIND, Vector2(0.0, 6.0), BEHIND + OFFSET) == 0, "a swing from in front of the ossuary does not hit a foe behind it")
+	check(_lost(&"katana", BEHIND, Vector2(0.0, 6.0), BEHIND + OFFSET) == 0, "a swing from in front of the ossuary does not hit a foe behind it")
 
 
 func test_a_foe_behind_a_wall_drawn_over_another_is_still_hidden() -> void:
@@ -77,7 +77,7 @@ func test_a_foe_behind_a_wall_drawn_over_another_is_still_hidden() -> void:
 	for card: StringName in [&"bolt", &"beam"]:
 		check(_lost(card, BEHIND, below, BEHIND + OFFSET, both) == 0, "a %s from in front of the ossuary does not hit a foe behind it, drawn over the next wall" % card)
 		check(_lost(card, BEHIND, below + Vector2(40.0, 0.0), BEHIND + OFFSET, both) == 0, "a %s from aside does not hit a foe behind the ossuary, drawn over the next wall" % card)
-	check(_lost(&"swing", BEHIND, Vector2(0.0, 6.0), BEHIND + OFFSET, both) == 0, "a swing from in front of the ossuary does not hit a foe behind it, drawn over the next wall")
+	check(_lost(&"katana", BEHIND, Vector2(0.0, 6.0), BEHIND + OFFSET, both) == 0, "a swing from in front of the ossuary does not hit a foe behind it, drawn over the next wall")
 
 
 func test_a_foe_in_front_of_a_wall_is_not_hit_through_it_from_behind() -> void:

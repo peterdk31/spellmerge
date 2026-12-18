@@ -51,7 +51,7 @@ func _cards(card: StringName, sized: bool) -> Array:
 func test_a_bigger_body_grows_its_carriers_reach_as_its_size() -> void:
 	var arena := ArenaScript.new(root)
 	var staff: StaffBase = ArenaScript.plain_staff(1)
-	for id: StringName in [&"swing", &"whip", &"pulse", &"black_hole"]:
+	for id: StringName in [&"katana", &"whip", &"pulse", &"black_hole"]:
 		var cards: Array[StringName] = [id]
 		var plain: CompiledSpell = arena.spells.compile_staff(cards, staff).nodes[0]
 		var big: CompiledSpell = arena.spells.compile_staff(cards, staff, 2.0).nodes[0]

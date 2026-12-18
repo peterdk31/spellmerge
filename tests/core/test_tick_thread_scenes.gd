@@ -39,7 +39,7 @@ const BUILD_TICKS: int = 50
 const FIRST_BUILD_AT: int = 20
 ## What the wizard casts, in turn: every carrier, and a bolt that possesses what it hits.
 const BUILDS: Array[Array] = [
-	[&"totem", &"bolt"], [&"black_hole"], [&"possess", &"bolt"], [&"hammer"], [&"swing"], [&"teleport"],
+	[&"totem", &"bolt"], [&"black_hole"], [&"possess", &"bolt"], [&"hammer"], [&"katana"], [&"teleport"],
 	[&"leap"], [&"swap"], [&"portal"], [&"pool"], [&"rune"], [&"beam"], [&"spray"], [&"pulse"],
 	[&"atom"], [&"dash"], [&"field"], [&"wall"],
 ]

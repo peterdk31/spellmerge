@@ -89,7 +89,7 @@ func _play() -> void:
 	_arena.place_caster(3, Vector2(300.0, -60.0))
 	_build(0, 0, ["hold", "beam"])
 	_build(0, 1, ["portal"])
-	_build(1, 0, ["swing"])
+	_build(1, 0, ["katana"])
 	_build(1, 1, ["bolt", "bolt", "bolt"])
 	_build(2, 0, ["pulse"])
 	_build(2, 2, ["charge", "bolt"])

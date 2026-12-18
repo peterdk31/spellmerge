@@ -779,7 +779,7 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 
 | Carrier | Drawn bigger by | Hits bigger by | Before (2026-12-18) |
 |---|---|---|---|
-| Swing, Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
+| Katana, Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
 | Hammer | hammer (`radius_scale`), its impact cue (`radius`) | impact `ray_length` out, ring `radius` | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand) |
 | Javelin | spear (`radius_scale`), its point landed on the strike point | thrust `ray_length`, line half-width `radius` | reach not scaled. Fixed: `scale_reach` |
 | Whip | lash drawn out to its strike point (`ray_length`) | lash `ray_length`, line `radius` | reach not scaled (the lash grew no longer). Fixed: `scale_reach` |
@@ -849,7 +849,7 @@ a Reach card, short of a wall) and stops on a near body it struck, eased there, 
 animation has no `land`, so the staff itself is not moved.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a hammer's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a hammer's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's, "bazooka" a rocket's, "katana" the Katana card's (the Swing card until the owner, 2026-12-18: "Rename swing into katana"): the owner, 2026-12-18, "Swing needs a morph. It shoud be a katana", `StaffKatana`, a wrapped grip, a round guard and a long curved single-edged blade past the tip) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
 script a form (a shader, or plain lines for a lash). The whole staff morphs into it (the owner,
 2026-12-17: "it should morph the whole staff. This is how every morph animation should work";
@@ -869,9 +869,9 @@ raise or plant) is the same data without a form: its card's `staff_pose` keys an
 ## Scythe: a swing all the way round
 
 The **Scythe** card (`content/spells/carriers/scythe/`; the owner, 2026-12-16: "The staff grows a
-blade: a full 360° spin round the wizard, hitting everyone around (unlike Swing's wedge)") is a card
+blade: a full 360° spin round the wizard, hitting everyone around (unlike Swing's wedge)"; the Swing card is the Katana now) is a card
 on the swing carrier, as the Bolt is on the atom: `carrier = &"swing"` with an `arc` of 360, so it is
-the Swing's `HIT`, `DURATION`, `REPEATING`, `GUARD` and `ATTACHED` and every card does on it what it
+the Katana's `HIT`, `DURATION`, `REPEATING`, `GUARD` and `ATTACHED` and every card does on it what it
 does on a swing, with no code of its own. Its staff grows a crescent blade for the wind-up (its
 `staff_form` "scythe") and its pose winds round the spin's own way to where the sweep starts, then
 turns a whole turn and both leans at the sweep's ease, so the drawn staff stays on its trail (its
@@ -881,7 +881,7 @@ list), knocked outward from the hand. Its shield and deflect guard all round it 
 round from the aim). Every payload of a whole turn (`on expire`, and those that fire while it spins:
 timer, `on near`, `on hurt`, `on hit`) leaves outward from the hand through the blade (the owner,
 2026-12-17: "Outward from the head"; `tip_way`), so a Scythe's never crosses its caster; a wedge's
-(a Swing's) go their usual way, its `on expire` along its aim. A whole
+(a Katana's) go their usual way, its `on expire` along its aim. A whole
 turn has no aim: it starts on the aim, not scattered, so Sniper does nothing on it
 (`numbers_of`), and no swing has a speed (its sweep's pace is its life), so Faster does nothing on one.
 
@@ -889,7 +889,7 @@ turn has no aim: it starts on the aim, not scattered, so Sniper does nothing on 
 
 The **Flail** card (`content/spells/carriers/flail/`, `flail.gd`, `CarrierFlail`; the owner,
 2026-12-16: "The staff's head breaks off on a chain and whirls round you for a moment, hitting
-whatever it passes, then snaps back") is a melee carrier with the Swing's tags (`HIT`, `DURATION`,
+whatever it passes, then snaps back") is a melee carrier with the Katana's tags (`HIT`, `DURATION`,
 `REPEATING`, `GUARD`, `ATTACHED`), and it differs from a swing in what it is: not a blow, a weight
 that lasts. It winds up (its staff's head swells into a spiked ball: `staff_form` "flail"), then
 the head breaks off and goes round its caster's hand `CarrierFlail.TURNS` (2) times over its
@@ -915,7 +915,7 @@ It sits behind a blueprint.
 
 The **Claws** card (`content/spells/carriers/claws/`, `claws.gd`, `CarrierClaws`; the owner,
 2026-12-17: "The staff splits into three talons: three quick rakes in a row, each a narrow arc a
-little further out. A fast combo, unlike Swing's single sweep") is a melee carrier with the Swing's
+little further out. A fast combo, unlike Swing's single sweep") is a melee carrier with the Katana's
 tags (`HIT`, `DURATION`, `REPEATING`, `GUARD`, `ATTACHED`), found by a blueprint. It winds up quickly
 (its staff splits into three talons: `staff_form` "claws", `StaffClaws`, drawn by its shader, whose
 include Feel's stand-ins' ghost batch draws too, so its echoes show talons),
@@ -933,7 +933,7 @@ narrows); no speed (its rakes' pace is its life), so Faster does nothing on it.
 
 Its casts take turns as a swing's do (the owner, 2026-12-17: "Alternate sides like Swing"): each
 starts from the side the last one ended on, so its first rake turns the other way from the last
-cast's last rake (`CarrierClaws.pose_side`, by actor, as the Swing's `_sw_last_side`); the casts of
+cast's last rake (`CarrierClaws.pose_side`, by actor, as the Katana's swing, `_sw_last_side`); the casts of
 one step (a split, a mirror) turn as the first, and its stand-ins and echoes show the cast's way. The
 first cast of an actor turns from its aim's up side. Each rake leaves its claw marks (the owner,
 2026-12-17: "Add claw-mark trails"): three thin parallel slashes along its arc that fade fast, drawn

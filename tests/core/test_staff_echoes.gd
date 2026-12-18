@@ -193,7 +193,7 @@ func test_the_chakrams_other_rings_have_echoes() -> void:
 func test_the_slams_and_swings_other_blows_have_echoes() -> void:
 	_check_echoes(_cards(&"double", "hammer"), &"hammer", 2)
 	after_each()
-	_check_echoes(_cards(&"triple", "swing"), &"swing", 3)
+	_check_echoes(_cards(&"triple", "katana"), &"swing", 3)
 	after_each()
 	_check_echoes(_cards(&"plus_two", "scythe"), &"swing", 3)
 
@@ -206,7 +206,7 @@ func test_a_double_of_two_carriers_echoes_each_ones_weapon() -> void:
 	after_each()
 	_check_mixed([&"double", "flail", "hammer"], [&"flail", &"hammer"], 2)
 	after_each()
-	_check_mixed([&"double", "swing", "javelin"], [&"swing", &"javelin"], 2)
+	_check_mixed([&"double", "katana", "javelin"], [&"swing", &"javelin"], 2)
 	after_each()
 	_check_mixed([&"triple", "javelin", "whip", "javelin"], [&"javelin", &"whip"], 3)
 

@@ -10,8 +10,8 @@ extends "res://tests/support/screenshot.gd"
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 ## The carriers shown, and the frames after their wind-up each is taken (mid-blow).
-const CARDS: Array[StringName] = [&"swing", &"scythe", &"hammer", &"claws", &"javelin", &"wisps", &"lob", &"saw", &"beam", &"growth_beam"]
-const AFTER: Dictionary = {&"swing": 2, &"scythe": 5, &"hammer": 4, &"claws": 6, &"javelin": 3, &"wisps": 40, &"lob": 30, &"saw": 30, &"beam": 10, &"growth_beam": 15}
+const CARDS: Array[StringName] = [&"katana", &"scythe", &"hammer", &"claws", &"javelin", &"wisps", &"lob", &"saw", &"beam", &"growth_beam"]
+const AFTER: Dictionary = {&"katana": 2, &"scythe": 5, &"hammer": 4, &"claws": 6, &"javelin": 3, &"wisps": 40, &"lob": 30, &"saw": 30, &"beam": 10, &"growth_beam": 15}
 ## The cards cast before the carrier, by entry (a beam with Growth).
 const BEFORE: Dictionary = {&"growth_beam": [&"growth"]}
 ## The carrier card of an entry that is not one itself.

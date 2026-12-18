@@ -58,7 +58,9 @@ const UNLOCKED_RUNEDUST: int = 999
 ## carrier cards were taken out (the owner, 2026-12-17: "They can literally be made from existing
 ## cards"), so a save that held them holds the cards they were made of instead: the Bolt's, the Spray's.
 ## The Slam carrier card was renamed the Hammer (the owner, 2026-12-18), so its `slam` reads as `hammer`.
-const RENAMED: Dictionary[StringName, StringName] = {&"decoy": &"totem", &"shard": &"bolt", &"scattershot": &"spray", &"slam": &"hammer"}
+## The Swing card became the Katana (the owner, 2026-12-18: "Rename swing into katana"), so a
+## save that held the Swing holds the Katana.
+const RENAMED: Dictionary[StringName, StringName] = {&"decoy": &"totem", &"shard": &"bolt", &"scattershot": &"spray", &"slam": &"hammer", &"swing": &"katana"}
 
 ## The section's version as read (0: no section, a save from before MP1).
 var version: int = 0

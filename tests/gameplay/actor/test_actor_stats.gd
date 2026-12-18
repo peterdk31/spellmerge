@@ -252,8 +252,8 @@ func test_spell_scale_grows_the_body_s_spells() -> void:
 	check(radius > 0.0, "a bolt has a size")
 	check(is_equal_approx(_world.spells.carrier_radius(_tag(big)), radius * 2.0), "spell scale 2: twice the radius")
 	check(is_equal_approx(_world.spells.hit_profile(_tag(big)).damage, _world.spells.hit_profile(_tag(plain)).damage), "no more damage")
-	var swing: Actor = _caster([&"swing"], _stats(1.0, 1.0, 1.5), Vector2(0.0, 200.0))
-	var plain_swing: Actor = _caster([&"swing"], null, Vector2(0.0, 300.0))
+	var swing: Actor = _caster([&"katana"], _stats(1.0, 1.0, 1.5), Vector2(0.0, 200.0))
+	var plain_swing: Actor = _caster([&"katana"], null, Vector2(0.0, 300.0))
 	check(is_equal_approx(_world.spells.carrier_reach(_tag(swing)), _world.spells.carrier_reach(_tag(plain_swing)) * 1.5), "a swing's reach is its size")
 	big.stats.spell_scale = 1.0
 	big.caster.rebuild()

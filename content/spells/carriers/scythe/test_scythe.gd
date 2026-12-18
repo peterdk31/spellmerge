@@ -15,7 +15,7 @@ func _card() -> CarrierCard:
 
 
 func _swing() -> CarrierCard:
-	return load("res://content/spells/carriers/swing/swing.tres") as CarrierCard
+	return load("res://content/spells/carriers/katana/katana.tres") as CarrierCard
 
 
 func test_the_card_is_a_valid_carrier() -> void:
@@ -110,7 +110,7 @@ func test_its_staff_spins_with_its_blade() -> void:
 ## the other way, never meets.
 func test_a_deflecting_scythe_turns_a_shot_from_behind() -> void:
 	check_equal(_turned_from_behind(["deflect", "scythe"]), 1, "the scythe turns it")
-	check_equal(_turned_from_behind(["deflect", "swing"]), 0, "a swing's wedge does not")
+	check_equal(_turned_from_behind(["deflect", "katana"]), 0, "a swing's wedge does not")
 	check_equal(_turned_from_behind(["scythe"]), 0, "nor a plain scythe")
 
 
@@ -151,7 +151,7 @@ func test_its_payloads_leave_outward_from_the_blade() -> void:
 ## A wedge's `on expire` payload still leaves along its aim: only a whole turn's goes outward.
 func test_a_wedge_s_expire_payload_goes_along_its_aim() -> void:
 	var arena := ArenaScript.new(root)
-	arena.install_cards(0, 0, ["on_expire", "swing", "bolt"])
+	arena.install_cards(0, 0, ["on_expire", "katana", "bolt"])
 	arena.cast(0, 0)
 	var seen: Array = arena.run_watching_shots(1.5)
 	check(not seen.is_empty(), "its payload fires")
@@ -165,11 +165,11 @@ func test_a_wedge_s_expire_payload_goes_along_its_aim() -> void:
 ## Sniper and Faster are wasted on it; Sniper still steadies a plain Swing.
 func test_sniper_and_faster_are_wasted_on_a_whole_turn() -> void:
 	var arena := ArenaScript.new(root)
-	for cards: Array in [["sniper", "scythe"], ["faster", "scythe"], ["faster", "swing"]]:
+	for cards: Array in [["sniper", "scythe"], ["faster", "scythe"], ["faster", "katana"]]:
 		var staff: CompiledStaff = arena.install_cards(0, 0, cards)
 		check_equal(staff.wasted.size(), 1, "%s: the card is wasted" % [cards])
-	var swing: CompiledStaff = arena.install_cards(0, 0, ["sniper", "swing"])
+	var swing: CompiledStaff = arena.install_cards(0, 0, ["sniper", "katana"])
 	check(swing.wasted.is_empty(), "Sniper steadies a Swing's wedge")
 	check(not arena.spells.card_works(&"sniper", &"scythe"), "the builder says Sniper does nothing on a Scythe")
-	check(arena.spells.card_works(&"sniper", &"swing"), "and that it works on a Swing")
+	check(arena.spells.card_works(&"sniper", &"katana"), "and that it works on a Swing")
 	arena.free_all()

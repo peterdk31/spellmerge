@@ -153,7 +153,7 @@ func test_an_enemy_walks_round_its_own_pool_rather_than_through_it() -> void:
 	# The wizard beyond the imp's own pool, a melee imp closing in: it walks round the pool.
 	var middle := Vector2(120.0, 0.0)
 	fx.players[0].set_local_place(Vector2(260.0, 0.0))
-	var imp: Actor = fx.staffed_enemy([["fire", "swing"]], Vector2(0.0, 0.0))
+	var imp: Actor = fx.staffed_enemy([["fire", "katana"]], Vector2(0.0, 0.0))
 	_run(imp, 1)
 	var slot: int = _hazard(imp.id, middle)
 	var keep: float = AISight.hazard_keep(fx.projectiles, slot) + imp.wall_radius()

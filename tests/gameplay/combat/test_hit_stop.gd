@@ -260,8 +260,8 @@ func test_a_parry_and_a_slams_strike_hold_their_caster() -> void:
 	_world.bus.shot_blocked.emit(parrier.id, Vector2.ZERO, 0, -1)
 	_world.projectiles.impact_carrier = &""
 	check(_world.table.held_left(parrier.id) >= _cue(&"parry").hold - 0.0001, "a swing's block holds the parrier")
-	_world.bus.carrier_ended.emit(slammer.id, &"slam", Vector2.ZERO, Vector2.RIGHT, 20.0, Color.WHITE, 0)
-	check(_world.table.held_left(slammer.id) >= _cue(&"slam").hold - 0.0001, "a slam's strike holds the slammer")
+	_world.bus.carrier_ended.emit(slammer.id, &"hammer", Vector2.ZERO, Vector2.RIGHT, 20.0, Color.WHITE, 0)
+	check(_world.table.held_left(slammer.id) >= _cue(&"hammer").hold - 0.0001, "a slam's strike holds the slammer")
 
 
 func test_a_cues_holds_and_game_stop_are_its_numbers() -> void:

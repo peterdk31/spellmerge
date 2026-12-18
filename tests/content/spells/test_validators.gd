@@ -218,7 +218,7 @@ func test_a_staff_pose_must_be_known_keys_in_order_and_in_range() -> void:
 	check(_has_rule(SpellValidator.check_component(carrier_card, _listed()), "pose"), "an unknown mood is reported")
 	carrier_card.staff_pose = [{"phase": "wind", "at": 1.0, "land": 1.0}] as Array[Dictionary]
 	check(_has_rule(SpellValidator.check_component(carrier_card, _listed()), "pose"), "a rune strikes no point, so it has nowhere to land")
-	carrier_card.carrier = &"slam"
+	carrier_card.carrier = &"hammer"
 	carrier_card.ray_length = 20.0
 	check_equal(SpellValidator.check_component(carrier_card, _listed()).size(), 0, "a slam strikes one: land is fine")
 

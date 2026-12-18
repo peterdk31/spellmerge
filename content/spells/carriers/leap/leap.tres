@@ -35,5 +35,5 @@ shown_cue = &"leap_start"
 impact_cue = &"impact_ring"
 end_cue = &"leap_land"
 cast_sound = &"dash_cast"
-hit_sound = &"slam_hit"
+hit_sound = &"hammer_hit"
 blueprint = SubResource("Resource_blueprint")

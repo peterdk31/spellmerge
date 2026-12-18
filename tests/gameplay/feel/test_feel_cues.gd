@@ -184,13 +184,13 @@ func test_the_nova_is_a_ring_120_px_across_for_a_quarter_second() -> void:
 
 
 func test_the_slam_is_a_star_and_the_ground_struck() -> void:
-	_cue(&"slam", Vector2(20.0, 0.0), 16.0)
+	_cue(&"hammer", Vector2(20.0, 0.0), 16.0)
 	check_equal(feel.flashes_of(&"burst"), 1, "a white-hot star")
 	check_equal(feel.flash_info(&"burst").get("zoom"), 3, "3 steps big")
 	check_equal(feel.flashes_of(&"quake"), 1, "cracks in the floor")
 	check_equal(feel.flash_info(&"quake").get("zoom"), roundi(16.0 * 1.5 / feel.flash_kind(&"quake").step), "out past its reach")
 	var quake: CueBase = feel.cue_of(&"quake")
-	var slam: CueBase = feel.cue_of(&"slam")
+	var slam: CueBase = feel.cue_of(&"hammer")
 	# A slam hits harder than the ground merely shaking (the owner, 2026-11-08: "it should really
 	# look like it hits hard"): at least the quake's weight, punched the same way.
 	check(slam.shake >= quake.shake and slam.kick >= quake.kick and slam.hold >= quake.hold and slam.kick_way == quake.kick_way, "at least the quake's weight")

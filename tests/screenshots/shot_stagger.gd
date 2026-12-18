@@ -74,7 +74,7 @@ func _settle_staff(wizard: Actor) -> void:
 	var data: EnemyBase = ROD.duplicate() as EnemyBase
 	var entry := StaffCards.new()
 	entry.staff = ROD.staffs[0].staff
-	entry.cards = [&"slam"] as Array[StringName]
+	entry.cards = [&"hammer"] as Array[StringName]
 	data.staffs = [entry] as Array[StaffCards]
 	var body: Actor = _stray(data, wizard.global_position - Vector2(70.0, 0.0))
 	await settle(4)

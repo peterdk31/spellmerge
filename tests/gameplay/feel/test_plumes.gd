@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## smoke, standing and thinning) and a `MoteSource` naming one (a lit fire pit). Drawing only: it
 ## thins with the "Effects" row and stops with particles off, and every puff is a row of one ring.
 ## Its uses (the owner, 2026-12-17): a Lob's fuse and burst, the Rocket's back-blast, an exploding
-## barrel's wreck, a Slam's crater, a portal closing and a wall crumbling in pale dust, and burning
+## barrel's wreck, a Hammer's crater, a portal closing and a wall crumbling in pale dust, and burning
 ## ground (its per-room cap: tests/gameplay/feel/test_cover_motes.gd).
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const EventsScript := preload("res://core/events/events.gd")
@@ -323,7 +323,7 @@ func _cue_plumes(id: StringName) -> Array[StringName]:
 func test_each_use_names_its_plume() -> void:
 	check_equal(_cue_plumes(&"lob_burst"), [&"burst_smoke"] as Array[StringName], "a lob's burst smokes")
 	check_equal(_cue_plumes(&"cast_rocket"), [&"back_blast"] as Array[StringName], "a rocket's cast blasts out the back")
-	check_equal(_cue_plumes(&"slam"), [&"pale_dust"] as Array[StringName], "a slam's crater raises pale dust")
+	check_equal(_cue_plumes(&"hammer"), [&"pale_dust"] as Array[StringName], "a slam's crater raises pale dust")
 	check_equal(_cue_plumes(&"portal_close"), [&"pale_dust"] as Array[StringName], "a portal closing crumbles to pale dust")
 	check_equal(_cue_plumes(&"wall_crumble"), [&"pale_dust"] as Array[StringName], "a wall crumbling raises pale dust")
 	check_equal(WALL.expire_cue, &"wall_crumble", "a wall's life running out plays its crumble")
@@ -353,7 +353,7 @@ func test_each_new_use_s_cue_raises_its_plume() -> void:
 	cue.at = Vector2(200.0, 200.0)
 	cue.aim = Vector2.RIGHT
 	cue.size = 30.0
-	for id: StringName in [&"lob_burst", &"cast_rocket", &"slam", &"portal_close", &"wall_crumble"]:
+	for id: StringName in [&"lob_burst", &"cast_rocket", &"hammer", &"portal_close", &"wall_crumble"]:
 		var before: int = plumes.standing()
 		for part: Dictionary in (registry.get_resource(&"cues", id) as CueBase).parts:
 			if StringName(part.get("part", "")) == &"plume":

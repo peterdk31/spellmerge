@@ -832,11 +832,11 @@ func test_two_sigil_staffs_keep_two_pools() -> void:
 ## card's `staff_pose` as a wizard's staff does: the hammer on its head while it slams, landed on the
 ## impact, and the head turning through the columns while it swings.
 func test_a_souls_slam_shows_its_hammer_and_its_swing_sweeps() -> void:
-	_setup([&"slam"])
+	_setup([&"hammer"])
 	_still_imp(Vector2(60.0, 0.0))
 	var slammed: Array[int] = []
 	world.bus.carrier_shown.connect(func(caster: int, card: StringName, _o: Vector2, _d: Vector2, _l: float, _t: Color, _k: int) -> void:
-		if card == &"slam":
+		if card == &"hammer":
 			slammed.append(caster))
 	var hammered: Dictionary = {}
 	for i in roundi(8.0 / STEP):

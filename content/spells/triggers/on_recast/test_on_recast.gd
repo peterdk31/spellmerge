@@ -60,7 +60,7 @@ func test_the_card_is_a_valid_trigger() -> void:
 
 func test_it_needs_a_carrier_that_lasts() -> void:
 	check(_card_works(&"on_recast", &"rune"), "a rune lasts, so a recast can find it")
-	check(not _card_works(&"on_recast", &"slam"), "a slam is over at once: nothing is left to recast")
+	check(not _card_works(&"on_recast", &"hammer"), "a slam is over at once: nothing is left to recast")
 
 
 func _card_works(card: StringName, carrier: StringName) -> bool:

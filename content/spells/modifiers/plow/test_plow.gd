@@ -55,5 +55,5 @@ func test_it_works_on_what_moves_along_a_way() -> void:
 	var carriers: Dictionary = Carriers.make_all()
 	for id: StringName in [&"dash", &"atom"]:
 		check((carriers[id] as Carrier).works(ModifierBase.Behaviour.PLOW), "%s carries" % id)
-	for id: StringName in [&"teleport", &"swing", &"slam", &"beam", &"pulse", &"rune", &"pool", &"wall"]:
+	for id: StringName in [&"teleport", &"swing", &"hammer", &"beam", &"pulse", &"rune", &"pool", &"wall"]:
 		check(not (carriers[id] as Carrier).works(ModifierBase.Behaviour.PLOW), "%s carries nothing" % id)

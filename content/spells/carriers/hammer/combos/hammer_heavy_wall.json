@@ -1,0 +1,10 @@
+{
+	"id": "hammer_heavy_wall",
+	"name": "Heavy hammer into the wall",
+	"does": "A heavy hammer blow throws the imp beside the impact outward into the wall behind it, and the imp takes the wall's knock on top of the slam.",
+	"casts": [{"staff": 0, "cards": ["heavy", "hammer"]}],
+	"imps": [[34, 0]],
+	"walls": [[46, -200, 16, 400]],
+	"seconds": 1.5,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 4}]
+}

@@ -27,7 +27,7 @@ const FieldGlow := preload("res://gameplay/feel/field_glow.gd")
 const BLAST: float = -1.0
 const RIPPLE_CUES: Dictionary[StringName, float] = {
 	&"blast": BLAST, &"fireball": BLAST, &"nova": BLAST, &"field_burst": BLAST, &"rune_burst": BLAST,
-	&"impact_ring": BLAST, &"quake": BLAST, &"slam": BLAST, &"skyfall": BLAST,
+	&"impact_ring": BLAST, &"quake": BLAST, &"hammer": BLAST, &"skyfall": BLAST,
 	&"hit": 16.0, &"impact": 16.0,
 }
 const BLAST_TIMES: float = 1.5

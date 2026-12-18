@@ -162,6 +162,7 @@ MoteKernel::MoteKernel() {
 	_make_feel_names();
 	_make_wisp_names();
 	_make_saw_names();
+	_make_portal_names();
 }
 
 void MoteKernel::free_names() {
@@ -172,6 +173,7 @@ void MoteKernel::free_names() {
 	_free_feel_names();
 	_free_wisp_names();
 	_free_saw_names();
+	_free_portal_names();
 }
 
 bool MoteKernel::configure(const Dictionary &c) {
@@ -842,4 +844,5 @@ void MoteKernel::_bind_methods() {
 	_bind_feel_methods();
 	_bind_wisp_methods();
 	_bind_saw_methods();
+	_bind_portal_methods();
 }

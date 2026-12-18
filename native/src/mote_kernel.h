@@ -106,6 +106,19 @@ public:
 	// frame), or `view.discs`; `from` when it cannot run (logged), and GDScript draws that disc.
 	int64_t saw_rows(Object *looks, Object *view, Object *births, int64_t from, double real_delta);
 
+	// The portals' look (the owner, 2026-12-17), in portal_looks.cpp: `PortalLook.step`'s loop.
+	// Its numbers (`PortalLook.native_numbers()`); false when one is missing.
+	bool configure_portals(const Dictionary &config);
+	// One line for each member of the look, its motes, the view and the views' boxes (null: not
+	// checked) that `portal_rows` reads and is missing or of another type.
+	PackedStringArray check_portal_fields(Object *looks, Object *motes, Object *view, Object *boxes) const;
+	// `PortalLook.step`'s loop from portal `from` of `view`: its lenses into the look's `_rows` from
+	// its `gates_drawn`, its motes' rows into `motes`' `_buffer` from its `rows` (`kind` -1: none),
+	// only the gates in a box of `boxes` (null: all). Returns the portal it hands back to GDScript
+	// (its caster and look's colours not asked this frame, or its rows past the room), or
+	// `view.portals`; `from` when it cannot run (logged), and GDScript draws that portal.
+	int64_t portal_rows(Object *looks, Object *motes, Object *view, Object *boxes, int64_t kind, int64_t from);
+
 protected:
 	static void _bind_feel_methods();
 	static void _make_feel_names();
@@ -116,6 +129,9 @@ protected:
 	static void _bind_saw_methods();
 	static void _make_saw_names();
 	static void _free_saw_names();
+	static void _bind_portal_methods();
+	static void _make_portal_names();
+	static void _free_portal_names();
 
 
 protected:
@@ -156,6 +172,13 @@ private:
 	double _s_spark_rate = 0.0, _s_trail_step = 0.0;
 	int64_t _s_stride = 0;
 	spellmerge::BirthLayout _s_births;
+	// portal_looks.cpp's numbers.
+	bool _portals_ready = false;
+	int64_t _p_stride = 0, _p_loose = 0, _p_mote_stride = 0, _p_quads = 0, _p_loose_motes = 0, _p_key_span = 0;
+	int64_t _p_row_lip = 0, _p_row_loose = 0, _p_row_line = 0, _p_row_mouth = 0, _p_row_right = 0, _p_row_flip = 0;
+	double _p_open_tall = 0.0, _p_open_wide_from = 0.0, _p_open_wide = 0.0, _p_close = 0.0, _p_close_wide = 0.0;
+	double _p_close_tall = 0.0, _p_radius = 0.0, _p_half_tall = 0.0, _p_half_wide = 0.0, _p_gate_pad = 0.0;
+	double _p_loose_reach = 0.0, _p_line_step = 0.0, _p_seen_margin = 0.0, _p_source_code = 0.0, _p_kind_code = 0.0;
 };
 
 } // namespace godot

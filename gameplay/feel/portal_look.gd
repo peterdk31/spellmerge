@@ -21,6 +21,14 @@ extends Node2D
 ## placed by the same numbers. With no infusion, everything is in its caster's colours (the core
 ## colour and the caster's ramp, as any of its spells' motes). Its opening and closing are its
 ## card's cues too (`portal_open`, `portal_close`). Drawn only: nothing here feeds back into the game.
+##
+## The loop of `step` runs in the native module where it is built (`MoteKernel.portal_rows`,
+## native/src/portal_looks.cpp; the owner, 2026-12-17: "Anything that can be moved into native code
+## and yield better performance should do so"): it writes the lenses' rows and the motes' rows
+## (`portal_motes.gd`'s) of each portal, and hands back each portal that needs this script (its
+## caster's colours not yet asked this frame, or more motes' rows than there is room for), drawn
+## here by `_portal`, about one a caster and look a frame. The GDScript stays the reference and the
+## fallback (`native`; tests/gameplay/feel/test_native_portal_looks.gd compares the two).
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
@@ -29,6 +37,7 @@ const MotesScript := preload("res://gameplay/feel/mote.gd")
 const PortalMotesScript := preload("res://gameplay/feel/portal_motes.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const NativeScript := preload("res://core/native/native.gd")
 
 ## The lens of a portal whose card names no shader of its own.
 const PLAIN_SHADER: Shader = preload("res://core/projectiles/shot_portal.gdshader")
@@ -86,6 +95,19 @@ var _lens: MultiMeshInstance2D = null
 var _rows: PackedFloat32Array = PackedFloat32Array()
 var _room: int = 0
 var _motes: PortalMotesScript = null
+## Each (caster, look) pair's colours this frame, asked once a frame (`_pair_of`): the first `_pairs`
+## of the lists (grown, never shrunk), the lens's colour and the motes' source.
+var _pairs: int = 0
+var _pair_caster: PackedInt32Array = PackedInt32Array()
+var _pair_look: PackedInt32Array = PackedInt32Array()
+var _pair_colour: PackedColorArray = PackedColorArray()
+var _pair_source: PackedInt32Array = PackedInt32Array()
+## Whether the loop runs in the native module when it is loaded (`set_native`); the kernel (a
+## `MoteKernel`), or null for the GDScript.
+var native: bool = true
+var _kernel: Object = null
+## The portals the kernel handed back to `_portal` last frame (tests).
+var handed: int = 0
 
 
 func _init() -> void:
@@ -109,6 +131,43 @@ func _init() -> void:
 	_fit(FIRST_ROOM)
 	_motes = PortalMotesScript.new(PORTAL_Z, FIRST_ROOM * 4)
 	add_child(_motes)
+
+
+func _ready() -> void:
+	set_native(native)
+
+
+## Runs the loop in the native kernel when `on` and the module is loaded, else in GDScript. The
+## kernel is handed the numbers it needs and checks the members it reads.
+func set_native(on: bool) -> void:
+	native = on
+	_kernel = null
+	var kernel: Object = NativeScript.mote_kernel() if on else null
+	if kernel == null:
+		return
+	var wrong: PackedStringArray = kernel.call(&"check_portal_fields", self, _motes, PortalView.new(), ViewBoxesScript.new())
+	if not kernel.call(&"configure_portals", native_numbers()):
+		wrong.append("its numbers")
+	if not wrong.is_empty():
+		push_error("PortalLook: the native MoteKernel does not match this script (%s); running the GDScript" % ", ".join(wrong))
+		return
+	_kernel = kernel
+
+
+## The numbers the native loop is handed (`MoteKernel.configure_portals`).
+static func native_numbers() -> Dictionary:
+	return {
+		"STRIDE": ProjectilesScript.DRAW_STRIDE, "OPEN_TALL": OPEN_TALL, "OPEN_WIDE_FROM": OPEN_WIDE_FROM,
+		"OPEN_WIDE": OPEN_WIDE, "CLOSE": CLOSE, "CLOSE_WIDE": CLOSE_WIDE, "CLOSE_TALL": CLOSE_TALL,
+		"RADIUS": RADIUS, "HALF_TALL": HALF_TALL, "HALF_WIDE": HALF_WIDE, "GATE_PAD": GATE_PAD,
+		"LOOSE": LOOSE, "LOOSE_REACH": LOOSE_REACH, "LINE_STEP": LINE_STEP, "SEEN_MARGIN": SEEN_MARGIN,
+		"MOTE_STRIDE": PortalMotesScript.STRIDE, "QUADS": PortalMotesScript.QUADS,
+		"LOOSE_MOTES": PortalMotesScript.LOOSE_MOTES, "ROW_LIP": PortalMotesScript.LIP,
+		"ROW_LOOSE": PortalMotesScript.LOOSE, "ROW_LINE": PortalMotesScript.LINE,
+		"ROW_MOUTH": PortalMotesScript.MOUTH, "ROW_RIGHT": PortalMotesScript.RIGHT,
+		"ROW_FLIP": PortalMotesScript.FLIP, "KEY_SPAN": PortalMotesScript.KEY_SPAN,
+		"SOURCE_CODE": MotesScript.SOURCE_CODE, "KIND_CODE": MotesScript.KIND_CODE,
+	}
 
 
 ## Draws every lens by the shader of the card whose carrier opens portals, if it names one
@@ -136,14 +195,25 @@ func lens_shader() -> Shader:
 func step(view: PortalView, table: ActorsScript, pool: MotesScript, clock: float, seen: ViewBoxesScript = null) -> void:
 	gates_drawn = 0
 	gates_unseen = 0
+	handed = 0
+	_pairs = 0
 	(_lens.material as ShaderMaterial).set_shader_parameter(&"sim_time", clock)
 	var placing: bool = _motes.begin(pool, clock)
 	var kind: int = pool.kind_index(KIND) if placing else -1
 	var boxes: ViewBoxesScript = seen if seen != null and not seen.is_empty() else null
+	# The frame reads the table's view, never the table (perf plan T4-10c).
+	var actors: ActorsView = table.view if table != null else null
 	if view != null:
 		_fit(view.gates)
-		for p in view.portals:
-			_portal(view, p, table, kind, boxes)
+		var p: int = 0
+		while p < view.portals:
+			if _kernel != null:
+				p = int(_kernel.call(&"portal_rows", self, _motes, view, boxes, kind, p))
+				if p >= view.portals:
+					break
+				handed += 1
+			_portal(view, p, actors, kind, boxes)
+			p += 1
 	_motes.finish()
 	motes_placed = _motes.motes
 	_lens.multimesh.visible_instance_count = gates_drawn
@@ -172,17 +242,14 @@ static func lens_width(n: float, wide: float) -> float:
 
 ## Portal `p` of `view`: its gates' lenses, lips, loose motes and lines, those in a box of `boxes`
 ## (null: all).
-func _portal(view: PortalView, p: int, actor_table: ActorsScript, kind: int, boxes: ViewBoxesScript) -> void:
-	# The frame reads the table's view, never the table (perf plan T4-10c).
-	var table: ActorsView = actor_table.view if actor_table != null else null
+func _portal(view: PortalView, p: int, table: ActorsView, kind: int, boxes: ViewBoxesScript) -> void:
 	var count: int = view.gate_count[p]
 	if count == 0:
 		return
 	var first: int = view.first_gate[p]
-	var ramp: int = table.ramp_of(view.caster[p]) if table != null else 0
-	var look: int = view.look[p]
-	var colour: Color = ProjectilesScript.look_color(ramp, 1, look)
-	var source: int = MotesScript.spell_source(ramp, look)
+	var pair: int = _pair_of(view.caster[p], view.look[p], table)
+	var colour: Color = _pair_colour[pair]
+	var source: int = _pair_source[pair]
 	var infusions: PackedColorArray = view.infusions[p]
 	var open: Vector2 = opening(view.since[p], view.left[p])
 	var key: int = int(view.key[p] % 4096)
@@ -226,6 +293,32 @@ func _portal(view: PortalView, p: int, actor_table: ActorsScript, kind: int, box
 			var turns: int = mini(maxi(infusions.size(), 1), LOOSE)
 			for slot in turns:
 				_motes.loose(view.centre[g], across, up, size, is_mouth, slot, turns, kind, source, _core_of(infusions, slot, view.core[p]), gate_key)
+
+
+## The pair of `caster` and `look` in this frame's pairs (`_pairs`), its colours asked of `table`'s
+## ramp of the caster (null: ramp 0) the first time this frame.
+func _pair_of(caster: int, look: int, table: ActorsView) -> int:
+	for i in _pairs:
+		if _pair_caster[i] == caster and _pair_look[i] == look:
+			return i
+	if _pairs >= _pair_caster.size():
+		var room: int = maxi(8, _pairs * 2)
+		_pair_caster.resize(room)
+		_pair_look.resize(room)
+		_pair_colour.resize(room)
+		_pair_source.resize(room)
+	var ramp: int = _ramp_of(caster, table)
+	_pair_caster[_pairs] = caster
+	_pair_look[_pairs] = look
+	_pair_colour[_pairs] = ProjectilesScript.look_color(ramp, 1, look)
+	_pair_source[_pairs] = MotesScript.spell_source(ramp, look)
+	_pairs += 1
+	return _pairs - 1
+
+
+## The ramp of `caster` in `table` (null: ramp 0).
+func _ramp_of(caster: int, table: ActorsView) -> int:
+	return table.ramp_of(caster) if table != null else 0
 
 
 ## Gate quad: one row of the lens batch (`shot_portal.gdshaderinc` says what it carries).

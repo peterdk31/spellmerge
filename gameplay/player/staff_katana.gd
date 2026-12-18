@@ -22,7 +22,7 @@ const GRIP_HALF_WIDE: float = 1.25
 ## The guard: its middle this far past the hand, half as thick along the blade, and its half width
 ## across (grown with the blade).
 const GUARD_AT: float = 3.0
-const GUARD_HALF_THICK: float = 0.75
+const GUARD_HALF_THICK: float = 1.0
 const GUARD_HALF_WIDE: float = 2.5
 ## The blade: how far past the staff's tip its point is, its half width, how far its point curves
 ## back toward its spine (the sweep of its curve, across), and how long its cut point is; all grown
@@ -133,9 +133,9 @@ static func outline(size: float, into: PackedVector4Array) -> void:
 	into[7] = StaffMorph.past_tip(BLADE_PAST * size, 0.0, -curve - blade)
 
 
-
 ## How far (0 to 1) along its curve the blade is `past` world units past the tip (its shader's
-## t * t, t the share of the blade from its collar to its point), for a staff STAFF_TIP long.
+## t * t, t the share of the blade from its collar to its point), for a staff STAFF_TIP long: an
+## outline to reshape into, so near enough for a staff a swing stretches a little.
 static func _curve_at(past: float, size: float) -> float:
 	var from: float = GUARD_AT + GUARD_HALF_THICK
 	var to: float = STAFF_TIP + BLADE_PAST * size

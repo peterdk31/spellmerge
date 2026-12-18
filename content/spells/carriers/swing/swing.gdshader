@@ -35,15 +35,17 @@ const float M_LINE = 1.0;
 const float SLASH_LIFE = 0.18;
 const float LIGHT_LIFE = 0.24;
 // How thick the slash is at the middle of its arc, fresh: a share of its reach; and how sharply it
-// tapers to its points (the power of its sine across the arc: under 1 keeps its body full).
+// tapers to its points (the power of its sine across the arc: 1 comes to a true point at each end).
 const float FULL = 0.3;
-const float TAPER = 0.7;
+const float TAPER = 1.0;
 // Its rim: a share of its thickness, at least an art pixel; and how long (seconds) a pixel stays
 // white-hot after the point passed it.
 const float RIM = 0.12;
 const float HOT_AGE = 0.035;
-// The square round the hand this far outside the reach (its glow).
+// The square round the hand this far outside the reach, and a share of the reach more (its glow,
+// which grows with its thickness: never cut off by the square).
 const float MARGIN = 10.0;
+const float MARGIN_GROW = 0.15;
 
 
 // The pixel in the world.
@@ -92,7 +94,7 @@ void vertex() {
 	vec2 corner = vec2(fract(UV.x) > 0.5 ? 1.0 : 0.0, fract(UV.y) > 0.5 ? 1.0 : 0.0);
 	// The square round the hand, out past the reach.
 	bool shown = slot == 0 && S.reach > 0.0;
-	float h = S.reach + MARGIN;
+	float h = S.reach * (1.0 + MARGIN_GROW) + MARGIN;
 	vec2 at = mix(S.origin - vec2(h), S.origin + vec2(h), corner);
 	// Folded away when there is nothing to draw.
 	VERTEX = shown ? at : vec2(-1.0e6);
@@ -125,7 +127,7 @@ void fragment() {
 	// Across its arc (0 where the swing began, 1 where it ends): thickest in the middle, to a point at
 	// both ends.
 	float along = clamp((a / max(swing_half, 0.001) + 1.0) * 0.5, 0.0, 1.0);
-	float body = pow(max(sin(along * PI), 0.0), TAPER);
+	float body = pow(max(sin(along * 3.14159265), 0.0), TAPER);
 	float thick = FULL * swing_reach * body;
 	float u = age / SLASH_LIFE;
 	// Pixels in from its outer edge (the reach), in world units.

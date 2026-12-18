@@ -817,7 +817,7 @@ a Reach card, short of a wall) and stops on a near body it struck, eased there, 
 animation has no `land`, so the staff itself is not moved.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's, "bazooka" a rocket's, "katana" a swing's: the owner, 2026-12-18, "Swing needs a morph. It shoud be a katana", `StaffKatana`, a wrapped grip, a round guard and a long curved single-edged blade past the tip) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
 script a form (a shader, or plain lines for a lash). The whole staff morphs into it (the owner,
 2026-12-17: "it should morph the whole staff. This is how every morph animation should work";

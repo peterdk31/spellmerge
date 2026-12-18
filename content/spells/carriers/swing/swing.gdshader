@@ -3,18 +3,23 @@ shader_type canvas_item;
 render_mode blend_premul_alpha, world_vertex_coords;
 
 // A swing card's own look (content/spells/carriers/swing/: `CarrierCard.look_shader`; docs/milestones/card-looks.md;
-// the owner, 2026-11-08: rework the carriers' looks). A copy of the plain trail
-// (`core/projectiles/shot_swing.gdshaderinc`, the fallback) drawing a crescent slash instead of a
-// line: white-hot along its line at the reach where the tip just passed, cooling inward through
-// its ramp and with age, a stroke the way it swung (a hairline where it began, its head near where
-// it ended, pointed at the end; each swing turns the other way, so its stroke does too), a pixel of
-// light outside it while fresh and two broken smears inside it behind the tip, over a soft glow of
-// the wedge it swept that fades fast (an effect's softness: the owner, 2026-12-08, "a strong, weighty
-// sweep"). The slash is as thick as its reach is long (THICK at REACH_AT, more for a longer swing),
-// so a longer staff's crescent reads as heavy as a short one's. An infused slash is
-// in its infusion's ramp with its player's colour along its inner edge; a plain one in its
-// player's. Its vertices, quads and rows are the plain trail's (Feel's swing trails draw every trail
-// of this card in one batch with it: swing_row.gdshaderinc); warmed as a batch before the first room.
+// the owner, 2026-12-18: "its effect should also look more like a katana slash ... The effect should
+// look \"fuller\""). A copy of the plain trail (`core/projectiles/shot_swing.gdshaderinc`, the
+// fallback) drawing a sword's slash: a solid, filled crescent along the arc the blade sweeps, its
+// outer edge the reach (where the blade's point passes), thickest in the middle of the arc and
+// tapering to sharp points at both of its ends, so it covers exactly the arc that strikes. It is laid
+// down behind the blade as the point passes: white-hot where the point has just been and along its
+// outer edge (its leading edge, a bright near-white rim), the card's colour through its body (its
+// infusion's ramp, its player's when plain) cooling inward to its inner edge, and the stretch the
+// point passed longer ago already thinning and fading, a short tail behind the blade. Each art pixel
+// of it lasts SLASH_LIFE after the point passed it, thinning from its inner edge toward its rim and
+// fading as it goes (docs/STYLE.md, "Smooth": no jump in its look; its pixels crisp on the art grid),
+// over a soft glow round it that fades a little slower (an effect's softness). Its thickness is a
+// share of its reach (FULL), so a longer reach (a size card) draws a bigger slash where it strikes
+// further. Each swing turns the other way, so its slash does too. An infused slash keeps its
+// player's colour along its inner edge, so it reads as whose. Its vertices, quads and rows are the
+// plain trail's (Feel's swing trails draw every trail of this card in one batch with it:
+// swing_row.gdshaderinc); warmed as a batch before the first room.
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
@@ -26,28 +31,18 @@ const float Q_LINE = 1.0;
 // The fragment's modes.
 const float M_LIGHT = 0.0;
 const float M_LINE = 1.0;
-// Seconds a pixel of the slash stays after the tip passed it, and its light.
-const float LINE_LIFE = 0.2;
-const float LIGHT_LIFE = 0.3;
-// How many pixels thick the slash is inside its line at the middle of its arc, fresh, and how far
-// inside it the two smears run.
-const float THICK = 4.0;
-const float SMEAR_A = 2.0;
-const float SMEAR_B = 4.0;
-// The reach THICK and the smears are for, and the most they grow by for a longer one.
-const float REACH_AT = 32.0;
-const float GROW_MOST = 2.0;
-// The swept wedge's glow: seconds it lasts after the tip passed, how strong, and how far in from
-// the line it reaches (a share of the reach).
-const float WEDGE_LIFE = 0.12;
-const float WEDGE_LIT = 0.22;
-const float WEDGE_IN = 0.55;
-// How sharply its head comes to a point at the end (it tapers over the last 1 / HEAD of its arc),
-// and the stroke's thickest share, so its head is THICK.
-const float HEAD = 6.0;
-const float HEAD_PEAK = 0.75;
-// The line runs this far inside the reach, and the square round the hand this far outside it.
-const float LINE_IN = 2.0;
+// Seconds a pixel of the slash stays after the point passed it, and its glow.
+const float SLASH_LIFE = 0.18;
+const float LIGHT_LIFE = 0.24;
+// How thick the slash is at the middle of its arc, fresh: a share of its reach; and how sharply it
+// tapers to its points (the power of its sine across the arc: under 1 keeps its body full).
+const float FULL = 0.3;
+const float TAPER = 0.7;
+// Its rim: a share of its thickness, at least an art pixel; and how long (seconds) a pixel stays
+// white-hot after the point passed it.
+const float RIM = 0.12;
+const float HOT_AGE = 0.035;
+// The square round the hand this far outside the reach (its glow).
 const float MARGIN = 10.0;
 
 
@@ -115,6 +110,11 @@ vec3 slash_shade(float k) {
 	return plain > 0.5 ? theirs : own;
 }
 
+// Rounded to whole art pixels (ART_DETAIL a world unit).
+float art_round(float x) {
+	return floor(x * ART_DETAIL + 0.5) / ART_DETAIL;
+}
+
 void fragment() {
 	vec4 colour = vec4(0.0);
 	vec2 c = art_centre(world);
@@ -122,48 +122,38 @@ void fragment() {
 	float a = angle_of(c);
 	float age = swing_now - passed_at(a);
 	bool on_arc = abs(a) <= swing_half;
-	float line_r = swing_reach - LINE_IN;
-	float u = age / LINE_LIFE;
-	// A stroke the way it swung (`a` grows the way it turns, so the side it swung from is -half):
-	// a hairline where it began, swelling to its head near where it ended, to a point at the end;
-	// thinning as it ages. Each swing turns the other way, so its stroke does too.
+	// Across its arc (0 where the swing began, 1 where it ends): thickest in the middle, to a point at
+	// both ends.
 	float along = clamp((a / max(swing_half, 0.001) + 1.0) * 0.5, 0.0, 1.0);
-	float taper = clamp(pow(along, 1.6) * min((1.0 - along) * HEAD, 1.0) / HEAD_PEAK, 0.0, 1.0);
-	float grow = clamp(swing_reach / REACH_AT, 1.0, GROW_MOST);
-	float thick = floor(THICK * grow * taper * pow(max(1.0 - u, 0.0), 0.7) + 0.5);
-	float smear_a = floor(SMEAR_A * grow + 0.5);
-	float smear_b = floor(SMEAR_B * grow + 0.5);
-	// Pixels inside its line (0 on it), and from its inner edge.
-	float dr = floor(line_r - r + 0.5);
-	float from_edge = thick - dr;
+	float body = pow(max(sin(along * PI), 0.0), TAPER);
+	float thick = FULL * swing_reach * body;
+	float u = age / SLASH_LIFE;
+	// Pixels in from its outer edge (the reach), in world units.
+	float d = swing_reach - r;
 	if (mode < M_LIGHT + 0.5) {
 		if (on_arc && age >= 0.0 && age < LIGHT_LIFE) {
+			// A soft glow round the slash and through it, fading fast.
 			float k = 1.0 - age / LIGHT_LIFE;
-			float lit = 0.6 * k * k * falloff(abs(line_r - thick * 0.5 - r), 4.0 + thick);
-			// The wedge it swept, glowing softly behind the blade and fading fast.
-			float w = age / WEDGE_LIFE;
-			float inside = clamp((r - line_r * (1.0 - WEDGE_IN)) / max(line_r * WEDGE_IN, 1.0), 0.0, 1.0);
-			lit += w < 1.0 ? WEDGE_LIT * (1.0 - w) * (1.0 - w) * inside * inside * smoothstep(line_r + 2.0, line_r - 2.0, r) : 0.0;
+			float off = d < 0.0 ? -d : max(d - thick, 0.0);
+			float lit = 0.55 * k * k * falloff(off, 4.0 + thick * 0.4) * (0.4 + 0.6 * body);
 			colour = vec4(glow * lit * swing_glow * glow_strength, 0.0);
 		}
 	} else if (on_arc && age >= 0.0 && u < 1.0) {
-		// Its shade: white-hot at its line where the tip just passed, cooling inward and with age.
-		float by_age = u < 0.2 ? 0.0 : (u < 0.45 ? 1.0 : (u < 0.7 ? 2.0 : 3.0));
-		float by_edge = 3.0 - min(from_edge, 3.0);
-		if (dr >= 0.0 && from_edge >= 0.0) {
-			vec3 rgb = slash_shade(max(by_age, by_edge));
-			// An infused slash keeps its player's colour along its inner edge, so it reads as whose.
-			rgb = plain < 0.5 && from_edge < 0.5 && dr > 0.5 ? p_mid : rgb;
-			colour = vec4(rgb, 1.0);
-		} else if (dr == -1.0 && u < 0.45 && taper > 0.3) {
-			// A pixel of light outside its line, fresh.
-			colour = vec4(slash_shade(1.0), 1.0);
-		} else if (u < 0.55 && (dr == thick + smear_a || dr == thick + smear_b) && taper > 0.2) {
-			// Two broken smears inside it, shorter, where the tip has just been.
-			float gap = mod(floor(a * r) + floor(swing_seed) + dr, 5.0);
-			if (gap < (dr == thick + smear_a ? 3.0 : 2.0)) {
-				colour = vec4(slash_shade(dr == thick + smear_a ? 2.0 : 3.0), 1.0);
-			}
+		// Thinning from its inner edge toward its rim as it ages, and fading out (an effect's fade:
+		// whole art pixels throughout).
+		float now_thick = art_round(thick * (1.0 - u * u));
+		float rim = max(art_round(now_thick * RIM), 1.0 / ART_DETAIL);
+		float fade = 1.0 - smoothstep(0.35, 1.0, u);
+		if (d >= 0.0 && d < now_thick) {
+			float f = d / max(now_thick, 0.001);
+			// Its rim white-hot; then the card's colour cooling inward: light, base, shadow at its
+			// inner edge; a step brighter where the point has just been.
+			float k = d < rim ? 0.0 : (f < 0.4 ? 1.0 : (f < 0.8 ? 2.0 : 3.0));
+			k = age < HOT_AGE ? max(k - 1.0, 0.0) : k;
+			vec3 rgb = slash_shade(k);
+			// An infused slash keeps its player's colour along its inner edge.
+			rgb = plain < 0.5 && d >= now_thick - 1.0 / ART_DETAIL && d >= rim ? p_mid : rgb;
+			colour = vec4(rgb, 1.0) * fade;
 		}
 	}
 	COLOR = colour;

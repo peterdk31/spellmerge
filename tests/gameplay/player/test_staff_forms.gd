@@ -67,6 +67,23 @@ func test_a_bazookas_muzzle_grows_out_of_the_tip() -> void:
 	check(StaffBazooka.TUBE_HALF_WIDE * 2.0 > 4.0 and StaffBazooka.TUBE_BUTT > 0.0, "a fat tube, the whole staff from behind the grip")
 
 
+func test_a_katanas_point_grows_out_of_the_tip() -> void:
+	var tip := Vector2(16.0, 0.0)
+	check_equal(StaffKatana.contact(tip, Vector2(0.0, 1.0)), tip, "no katana: the tip")
+	var half: Vector2 = StaffKatana.contact(tip, Vector2(0.4, 1.0))
+	var whole: Vector2 = StaffKatana.contact(tip, Vector2(1.0, 1.0))
+	check(half.x > tip.x and whole.x > half.x, "further out as it grows: %s, %s" % [half, whole])
+	check(is_equal_approx(whole.x - tip.x, StaffKatana.BLADE_PAST), "its point a whole blade past the tip")
+	check(whole.y < 0.0 and is_equal_approx(-whole.y, StaffKatana.BLADE_CURVE + StaffKatana.BLADE_HALF_WIDE), "curved back to its spine's side, against `across` (%s)" % whole.y)
+	check(is_equal_approx(StaffKatana.contact(tip, Vector2(1.0, 2.0)).x - tip.x, StaffKatana.BLADE_PAST * 2.0), "longer as its cards grew it")
+	var outline := PackedVector4Array()
+	StaffKatana.outline(1.0, outline)
+	check(is_equal_approx(outline[StaffMorph.STATIONS - 1].x, StaffKatana.BLADE_PAST) and outline[StaffMorph.STATIONS - 1].z == 0.0, "its outline ends on its point")
+	check(is_equal_approx(outline[StaffMorph.STATIONS - 1].y, whole.y), "where its point strikes")
+	check(StaffKatana.GUARD_HALF_WIDE > StaffKatana.GRIP_HALF_WIDE and StaffKatana.GUARD_HALF_WIDE > StaffKatana.BLADE_HALF_WIDE, "a guard wider than its grip and its blade")
+	check_equal(StaffForms.haft(&"katana", 1.0), Vector4.ZERO, "its grip its own: no haft")
+
+
 func test_every_form_has_an_outline_its_staff_reshapes_into() -> void:
 	var into := PackedVector4Array()
 	var reach: float = 16.0

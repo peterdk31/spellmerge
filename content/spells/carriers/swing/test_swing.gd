@@ -46,6 +46,26 @@ func test_it_has_the_playgrounds_numbers() -> void:
 	check_equal(card.knockback, 140.0, "140 px/s of knockback: a foe pushed about 8 px, still in reach (240 until 2026-12-08)")
 
 
+## Its staff turns into a katana for the swing (the owner, 2026-12-18: "Swing needs a morph. It shoud
+## be a katana"; `staff_form` "katana", `StaffKatana`): the whole staff reshapes into it as it winds
+## up, it is whole for the strike, and it goes back into the staff by the end of the follow-through.
+func test_its_staff_becomes_a_katana_for_the_swing_and_back() -> void:
+	var card: CarrierCard = _card()
+	check_equal(card.staff_form, &"katana", "its staff turns into a katana")
+	var forms: Array[float] = []
+	var last_wind: Dictionary = {}
+	var strike: Dictionary = {}
+	for key: Dictionary in card.staff_pose:
+		forms.append(float(key.get("form", 0.0)))
+		if key.get("phase") == "wind":
+			last_wind = key
+		elif key.get("phase") == "strike":
+			strike = key
+	check(forms[0] > 0.0 and forms[0] < 1.0, "reshaping already as it winds up (%s)" % forms[0])
+	check(float(last_wind.get("form", 0.0)) == 1.0 and float(strike.get("form", 0.0)) == 1.0, "the katana whole for the strike")
+	check_equal(forms[forms.size() - 1], 0.0, "and gone back into the staff at the end")
+
+
 ## Its staff's sweep (`staff_pose`) turns as far as the swing itself does (`CarrierSwing._swing_step`:
 ## from half its arc and SWING_LEAN back to as far past), at the sweep's own ease, so the drawn staff's
 ## tip stays on its trail; the keys before and after (the wind-up, the follow-through) may pass it.

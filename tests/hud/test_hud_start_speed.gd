@@ -9,7 +9,9 @@ extends "res://tests/support/suite.gd"
 ## nodes, each action glyph measured some three times as it started); since then the builders, the
 ## Equipment and Inventory screens build their parts when first opened, the stone's prompts when first
 ## wanted, a glyph measures again only when its font or size changed and a pause menu's row only once
-## it is ready: 5.6 to 5.8 on a quiet 4-core container (2026-12-08).
+## it is ready: 5.6 to 5.8 on a quiet 4-core container (2026-12-08). By 2026-12-18 it had grown to
+## 6.5 to 9.9 for a cause not found; the owner accepted the slower start that day ("Raise the limit")
+## instead of hunting the cause, and `USUAL` was raised to match.
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 # unit-test-alone
@@ -20,9 +22,10 @@ const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const SAVE_PATH: String = "user://test_hud_start_speed_save.cfg"
 
-## A HUD's start in GDScript references (measured on a quiet 4-core container, 2026-11-27: 5.3 to
-## 5.5; before #972, 76 to 95), and the slack.
-const USUAL: float = 5.5
+## A HUD's start in GDScript references (measured on a 4-core container, 2026-12-18: 6.5 to 8.8 in
+## ten runs, the slower start the owner accepted that day; 2026-11-27: 5.3 to 5.5; before #972, 76 to
+## 95), and the slack.
+const USUAL: float = 8.8
 const SLACK: float = 1.5
 const RUNS: int = 3
 

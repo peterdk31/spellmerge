@@ -3685,6 +3685,7 @@ void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("wisps_check", "constants", "wisps", "manager"), &ShotKernel::wisps_check);
 	ClassDB::bind_method(D_METHOD("saw_roll", "manager", "saw", "at", "length", "whole", "homes", "radius"), &ShotKernel::saw_roll);
 	ClassDB::bind_method(D_METHOD("saw_check", "constants", "saw", "manager"), &ShotKernel::saw_check);
+	ClassDB::bind_method(D_METHOD("saw_steps", "manager", "saw", "from", "end", "first_new", "delta", "masks", "known", "hand"), &ShotKernel::saw_steps);
 	ClassDB::bind_method(D_METHOD("hazard_in_near", "manager", "hurts", "at", "radius", "margin"), &ShotKernel::hazard_in_near);
 	ClassDB::bind_method(D_METHOD("hazard_along_near", "manager", "hurts", "from", "to", "radius", "margin"), &ShotKernel::hazard_along_near);
 	ClassDB::bind_method(D_METHOD("hazards_check", "constants", "manager"), &ShotKernel::hazards_check);

@@ -248,7 +248,7 @@ as the Lob's: no row of the projectile manager, so the shot loop and its native 
   rolls round it at its own radius. Each step of at most `STEP` pixels it takes the way most toward
   its wall that is free (`TURN_STEP` apart), so it drifts under half a pixel off a straight wall.
   Having turned `LOST_TURN` toward its wall without touching it, the wall is gone and it rolls
-  straight on (when straight on is free; else it keeps to that wall). Its look throws sparks where it grinds a wall (`gameplay/feel/saw_looks.gd`, from one
+  straight on (when straight on is free; else it keeps to that wall). Its look throws sparks where it grinds a wall (`gameplay/feel/saw_looks.gd`, its loop in C++ where the module is built, `MoteKernel.saw_rows`; from one
   typed read a frame: `SpellsView.saws`, a `SawView`).
 - **Its hits:** each step it strikes every body it touches (`Projectiles.sweep` round it, pushed
   outward from its middle, its `on hit` payloads along its way, a wall between hiding one) that it has not struck in the last `HIT_GAP` (0.12 s): a body

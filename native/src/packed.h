@@ -49,5 +49,21 @@ inline Vector2 vmin(const Vector2 &a, const Vector2 &b) { return Vector2(MIN(a.x
 inline Vector2 vmax(const Vector2 &a, const Vector2 &b) { return Vector2(MAX(a.x, b.x), MAX(a.y, b.y)); }
 // Vector2 * float in GDScript: the float is rounded to single precision first.
 inline Vector2 vmul(const Vector2 &v, double f) { return v * (real_t)f; }
+// GDScript's `lerpf(from, to, weight)` (the engine's Math::lerp).
+inline double lerpf(double from, double to, double weight) { return from + (to - from) * weight; }
+// GDScript's `smoothstep(from, to, s)` for `from` below `to` (the engine's Math::smoothstep).
+inline double smoothstepf(double from, double to, double s) {
+	const double t = clampf((s - from) / (to - from), 0.0, 1.0);
+	return t * t * (3.0 - 2.0 * t);
+}
+// GDScript's `fposmod(x, y)` on floats (the engine's Math::fposmod).
+inline double fposmodf(double x, double y) {
+	double value = std::fmod(x, y);
+	if ((value < 0.0 && y > 0.0) || (value > 0.0 && y < 0.0)) {
+		value += y;
+	}
+	value += 0.0;
+	return value;
+}
 
 } // namespace

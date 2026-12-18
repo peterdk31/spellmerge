@@ -161,6 +161,7 @@ MoteKernel::MoteKernel() {
 	mn();
 	_make_feel_names();
 	_make_wisp_names();
+	_make_saw_names();
 }
 
 void MoteKernel::free_names() {
@@ -170,6 +171,7 @@ void MoteKernel::free_names() {
 	region_names = nullptr;
 	_free_feel_names();
 	_free_wisp_names();
+	_free_saw_names();
 }
 
 bool MoteKernel::configure(const Dictionary &c) {
@@ -839,4 +841,5 @@ void MoteKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("squeeze_chunks", "regions", "now"), &MoteKernel::squeeze_chunks);
 	_bind_feel_methods();
 	_bind_wisp_methods();
+	_bind_saw_methods();
 }

@@ -459,10 +459,9 @@ func step(delta: float) -> void:
 			kit.cast_done()
 
 
-## A pulse's size is its ring: a bigger body's ring grows faster, so it reaches as many times further
-## in the same time.
-func scale_size(spell: CompiledSpell, factor: float) -> void:
-	super.scale_size(spell, factor)
+## A pulse's size is its ring: a bigger one grows faster, so it reaches as many times further in
+## the same time.
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.speed *= factor
 
 

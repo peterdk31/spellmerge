@@ -434,6 +434,7 @@ func read_view(view: LobView) -> void:
 		view.look[r] = _lb_spell[at].look
 		view.core[r] = _lb_spell[at].tint
 		view.radius[r] = _lb_spell[at].radius
+		view.grown[r] = _lb_spell[at].radius_scale
 		view.lobs = r + 1
 
 

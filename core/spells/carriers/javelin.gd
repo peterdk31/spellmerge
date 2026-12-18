@@ -130,6 +130,12 @@ func reach_of(spell: CompiledSpell) -> float:
 	return spell.ray_length
 
 
+## A javelin's size is its thrust's reach too: a bigger spear (drawn as many times its size,
+## `StaffSpear`) lands its point as many times further out, where its line strikes to.
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
+	spell.ray_length *= factor
+
+
 ## Makes this carrier's rows for `runtime`, which casts it.
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)

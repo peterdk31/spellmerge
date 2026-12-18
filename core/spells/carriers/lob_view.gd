@@ -16,7 +16,9 @@ var lobs: int = 0
 ## and where it lands (its throw now: a bounce's hop is a new throw), how far through its time in the
 ## air it is (0 as it leaves, 1 as it lands) and that time (seconds: its arc's height,
 ## `AirRules.height_at`), its caster (its ramp), its spell's tag (its cards' motes), look bits, core
-## colour and how wide it bursts.
+## colour, how wide it bursts, and how many times its cards and its caster grew it (`grown`:
+## `CompiledSpell.radius_scale`, which its ball and shadow are drawn as many times as big by, as its
+## burst is).
 var id: PackedInt64Array = PackedInt64Array()
 var from: PackedVector2Array = PackedVector2Array()
 var to: PackedVector2Array = PackedVector2Array()
@@ -27,6 +29,7 @@ var tag: PackedInt64Array = PackedInt64Array()
 var look: PackedInt32Array = PackedInt32Array()
 var core: PackedColorArray = PackedColorArray()
 var radius: PackedFloat32Array = PackedFloat32Array()
+var grown: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Room for `wanted` lobs: grows, never shrinks.
@@ -43,6 +46,7 @@ func hold(wanted: int) -> void:
 	tag.resize(room)
 	look.resize(room)
 	core.resize(room)
+	grown.resize(room)
 	radius.resize(room)
 
 

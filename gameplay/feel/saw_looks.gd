@@ -36,7 +36,8 @@ const VIEW_ONLY: bool = true
 ## Drawn with the shots.
 const DRAW_Z: int = ProjectilesScript.DRAW_Z - 1
 ## Its teeth: how many, how far past its rim each tip stands (world pixels) and how far it is raked
-## round (radians, the way it turns).
+## round (radians, the way it turns), at size 1: as many times as long as its spell grew
+## (`SawView.grown`), as its radius is.
 const TEETH: int = 8
 const TOOTH: float = 2.5
 const RAKE: float = 0.3
@@ -52,8 +53,8 @@ const GROW_FROM: float = 0.4
 ## The share of its life past which it fades, and how faint it is at its end.
 const FADE_FROM: float = 0.85
 const FADE_TO: float = 0.45
-## How far past its rim a disc's square in the batch reaches (world pixels): its outlined teeth's
-## tips, and a pixel more.
+## How far past its rim a disc's square in the batch reaches (world pixels) at size 1: its outlined
+## teeth's tips, and a pixel more (times its size, `SawView.grown`).
 const PAD: float = TOOTH + 2.0
 ## Floats a row holds: its transform (8), its colour (4) and its custom data (4).
 const STRIDE: int = 16
@@ -267,7 +268,8 @@ static func strength(share: float) -> float:
 func _write_row(r: int, shown: float, tint: Color) -> void:
 	var at: Vector2 = (_view.at[r] * 2.0).round() * 0.5
 	var size: float = _view.radius[r] * grown(shown)
-	var side: float = 2.0 * (size + PAD)
+	var big: float = _view.grown[r]
+	var side: float = 2.0 * (size + PAD * big)
 	var i: int = r * STRIDE
 	_rows[i] = side
 	_rows[i + 1] = 0.0
@@ -283,7 +285,7 @@ func _write_row(r: int, shown: float, tint: Color) -> void:
 	_rows[i + 11] = clampf(strength(_view.share[r]), 0.0, 1.0)
 	_rows[i + 12] = size
 	_rows[i + 13] = fposmod(_view.turned[r], TAU) / TAU
-	_rows[i + 14] = 0.0
+	_rows[i + 14] = big
 	_rows[i + 15] = 0.0
 
 

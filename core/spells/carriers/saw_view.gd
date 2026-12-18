@@ -16,7 +16,8 @@ var discs: int = 0
 ## the side its wall is on (+1 or -1, the way it turns toward it; 0 rolling free) and whether it
 ## ground along it this step (1), how far it has turned on itself (radians: its spin), how far through
 ## its life it is (0 to 1), its caster (its ramp), its spell's tag (its cards' motes), look bits, core
-## colour and its radius.
+## colour and its radius, and how many times its cards and its caster grew it (`grown`:
+## `CompiledSpell.radius_scale`, which its teeth are drawn as many times as long by, as its radius is).
 var id: PackedInt64Array = PackedInt64Array()
 var at: PackedVector2Array = PackedVector2Array()
 var dir: PackedVector2Array = PackedVector2Array()
@@ -29,6 +30,7 @@ var tag: PackedInt64Array = PackedInt64Array()
 var look: PackedInt32Array = PackedInt32Array()
 var core: PackedColorArray = PackedColorArray()
 var radius: PackedFloat32Array = PackedFloat32Array()
+var grown: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Room for `wanted` discs: grows, never shrinks.
@@ -48,6 +50,7 @@ func hold(wanted: int) -> void:
 	look.resize(room)
 	core.resize(room)
 	radius.resize(room)
+	grown.resize(room)
 
 
 ## The way from disc `r`'s middle to the wall it rolls along (unit; zero rolling free).

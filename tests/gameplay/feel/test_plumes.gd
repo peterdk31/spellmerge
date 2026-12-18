@@ -418,6 +418,7 @@ func test_the_lob_looks_trail_the_fuse_from_a_moving_ball() -> void:
 	view.to[0] = Vector2(300.0, 200.0)
 	view.seconds[0] = 1.0
 	view.core[0] = Color.WHITE
+	view.grown[0] = 1.0
 	var ramp := func(_caster: int) -> int: return 0
 	looks.step(view, ramp, null, 1.0 / 60.0)
 	check_equal(plumes.given, 0, "a ball first seen has not moved yet")

@@ -30,7 +30,7 @@ const MANY_FROM: int = 30
 const CARDS: int = 3
 const MANY_CARDS: int = 10
 ## The look's members compared after every frame.
-const PAIR_LISTS: Array[StringName] = [&"_pairs", &"_pair_caster", &"_pair_ramp", &"_pair_tint", &"_pair_look", &"_pair_infusions", &"_pair_radius", &"_pair_growth", &"_pair_mix", &"_pair_kind"]
+const PAIR_LISTS: Array[StringName] = [&"_pairs", &"_pair_caster", &"_pair_ramp", &"_pair_tint", &"_pair_look", &"_pair_infusions", &"_pair_radius", &"_pair_growth", &"_pair_size", &"_pair_mix", &"_pair_kind"]
 ## A union's members compared after every frame (its image's bytes, below).
 const UNION_LISTS: Array[StringName] = [&"beams", &"segments", &"_points_used", &"_beam_room", &"_segment_room", &"starts", &"ends", &"lengths", &"fades", &"swells", &"widths", &"cores", &"players", &"looks", &"glows", &"infusions", &"first_segments", &"segment_counts", &"path_points", &"first_points", &"point_counts"]
 
@@ -44,8 +44,9 @@ static func _ramp_of(caster: int) -> int:
 	return caster if caster >= 0 and caster < 4 else -1
 
 
-func _spell(card: StringName, tint: Color, look: int, infusions: int, radius: float, growth: float) -> CompiledSpell:
+func _spell(card: StringName, tint: Color, look: int, infusions: int, radius: float, growth: float, size: float = 1.0) -> CompiledSpell:
 	var spell := CompiledSpell.new()
+	spell.radius_scale = size
 	spell.carrier_card_id = card
 	spell.tint = tint
 	spell.look = look
@@ -64,11 +65,11 @@ func _make_spells() -> void:
 	_spells = [
 		null,
 		_spell(&"card0", Color.WHITE, 0, 0, 8.0, 0.0),
-		_spell(&"card1", fire, 0b10101, 3, 6.0, 1.4),
+		_spell(&"card1", fire, 0b10101, 3, 6.0, 1.4, 1.6),
 		_spell(&"card2", Color(0.2, 0.9, 0.3), exact | 0b11, 11, 0.0, 2.0),
-		_spell(&"card0", Color.WHITE, 0b1001 | enemy, 1, 10.0, 2.0),
+		_spell(&"card0", Color.WHITE, 0b1001 | enemy, 1, 10.0, 2.0, 6.5536),
 		_spell(&"card1", Color(0.3, 0.3, 0.9, 0.4), 0b110, 0, 5.0, 0.5),
-		_spell(&"card2", fire, 1 << 4, 2, 4.0, 3.0),
+		_spell(&"card2", fire, 1 << 4, 2, 4.0, 3.0, 0.64),
 	]
 	_many = []
 	for n in MANY_CARDS:

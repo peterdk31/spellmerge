@@ -759,6 +759,7 @@ func read_view(view: SawView) -> void:
 		view.look[r] = _sd_spell[at].look
 		view.core[r] = _sd_spell[at].tint
 		view.radius[r] = _sd_spell[at].radius
+		view.grown[r] = _sd_spell[at].radius_scale
 		view.discs = r + 1
 
 

@@ -12,7 +12,8 @@ render_mode blend_premul_alpha;
 // drawn without antialiasing: a pixel is in a shape where its middle is.
 //
 // A row: COLOR its colour (rgb) and its strength (a), INSTANCE_CUSTOM.x its size (world pixels),
-// .y how far it has turned (0 to 1 of a turn).
+// .y how far it has turned (0 to 1 of a turn), .z how many times its spell grew it (its teeth as
+// many times as long, and its square's pad: `SawView.grown`).
 
 uniform float pad = 4.5;
 uniform float teeth = 8.0;
@@ -26,11 +27,11 @@ uniform vec3 shadow = vec3(0.3);
 uniform vec3 white_hot = vec3(1.0);
 
 varying vec4 tint;
-varying vec2 extra;
+varying vec3 extra;
 
 void vertex() {
 	tint = COLOR;
-	extra = INSTANCE_CUSTOM.xy;
+	extra = INSTANCE_CUSTOM.xyz;
 }
 
 // Whether the pixel's middle is in a shape whose signed distance from it (world pixels, inside
@@ -61,7 +62,8 @@ float tooth_at(vec2 q, float size, float reach) {
 
 void fragment() {
 	float size = extra.x;
-	float side = 2.0 * (size + pad);
+	float big = extra.z;
+	float side = 2.0 * (size + pad * big);
 	// World pixels from the disc's middle, y down as the world's.
 	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * side;
 	float strength = tint.a;
@@ -72,12 +74,12 @@ void fragment() {
 	float turned = angle - round(angle / sector) * sector;
 	vec2 q = vec2(cos(turned), sin(turned)) * r;
 	// Each layer over the ones before it, premultiplied.
-	float a = strength * cover(tooth_at(q, size, tooth + 1.0));
+	float a = strength * cover(tooth_at(q, size, tooth * big + 1.0));
 	vec3 c = outline * a;
 	float k = strength * cover(size + 0.5 - r);
 	c = outline * k + c * (1.0 - k);
 	a = k + a * (1.0 - k);
-	k = strength * cover(tooth_at(q, size, tooth));
+	k = strength * cover(tooth_at(q, size, tooth * big));
 	c = tint.rgb * k + c * (1.0 - k);
 	a = k + a * (1.0 - k);
 	k = strength * cover(size - 0.5 - r);

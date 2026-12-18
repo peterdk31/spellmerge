@@ -271,7 +271,11 @@ int64_t MoteKernel::portal_rows(Object *looks, Object *motes, Object *view, Obje
 			continue;
 		}
 		const int64_t first = first_gate[p];
-		ERR_FAIL_COND_V(first < 0 || first + count > gates, p);
+		// A portal whose gates are past the view's is GDScript's to find (the portals before it kept).
+		if (first < 0 || first + count > gates) {
+			ERR_PRINT("portal_rows: a portal's gates past the view's");
+			break;
+		}
 		// `_pair_of`: handed back when not yet asked this frame.
 		int64_t pair = -1;
 		for (int64_t i = 0; i < pairs; i++) {
@@ -329,13 +333,40 @@ int64_t MoteKernel::portal_rows(Object *looks, Object *motes, Object *view, Obje
 			return (int64_t)((double)length / _p_line_step);
 		};
 		const int64_t turns = mini(maxi(tint_count, 1), _p_loose);
-		// The most motes' rows this portal may write: two lips and its loose motes a gate, and each
-		// exit's line.
+		// Gate `g`'s size, its lens's half height and width now, and whether it and its line are in a
+		// view (false both for a lens too thin to draw).
+		struct Gate {
+			double size, tall, wide;
+			bool gate_seen, line_seen;
+		};
+		auto gate_of = [&](int64_t g) -> Gate {
+			Gate it;
+			it.size = (double)radius[g] / _p_radius;
+			it.tall = _p_half_tall * it.size * (double)open.x;
+			it.wide = _p_half_wide * it.size * (double)open.y;
+			it.gate_seen = false;
+			it.line_seen = false;
+			if (it.tall < 0.5) {
+				return it;
+			}
+			const double reach = maxf(it.tall, _p_loose_reach * it.size + 2.0) + _p_seen_margin;
+			const Vector2 round(reach, reach);
+			const Vector2 here = centre[g];
+			it.gate_seen = seen.intersects(Rect2(here - round, vmul(round, 2.0)));
+			it.line_seen = mouth[g] != 1 && has_mouth &&
+					seen.intersects(Rect2(mouth_at, Vector2()).expand(here).grow(_p_seen_margin));
+			return it;
+		};
+		// The motes' rows this portal writes at most: two lips and its loose motes a gate in a view,
+		// and each exit's line in one.
 		if (placing) {
 			int64_t need = 0;
 			for (int64_t g = first; g < first + count; g++) {
-				need += 2 + turns;
-				if (mouth[g] != 1 && has_mouth) {
+				const Gate it = gate_of(g);
+				if (it.gate_seen) {
+					need += 2 + turns;
+				}
+				if (it.line_seen) {
 					real_t length = 0.0;
 					const int64_t dots = line_dots(mouth_at, centre[g], length);
 					if (dots - 1 > 2) {
@@ -371,18 +402,13 @@ int64_t MoteKernel::portal_rows(Object *looks, Object *motes, Object *view, Obje
 		for (int64_t n = 0; n < count; n++) {
 			const int64_t g = first + n;
 			const bool is_mouth = mouth[g] == 1;
-			const double size = (double)radius[g] / _p_radius;
-			const double tall = _p_half_tall * size * (double)open.x;
-			const double wide = _p_half_wide * size * (double)open.y;
+			const Gate it = gate_of(g);
+			const double size = it.size, tall = it.tall, wide = it.wide;
 			if (tall < 0.5) {
 				continue;
 			}
-			const double reach = maxf(tall, _p_loose_reach * size + 2.0) + _p_seen_margin;
-			const Vector2 round(reach, reach);
 			const Vector2 here = centre[g];
-			const bool gate_seen = seen.intersects(Rect2(here - round, vmul(round, 2.0)));
-			const bool line_seen = !is_mouth && has_mouth &&
-					seen.intersects(Rect2(mouth_at, Vector2()).expand(here).grow(_p_seen_margin));
+			const bool gate_seen = it.gate_seen, line_seen = it.line_seen;
 			if (!gate_seen && !line_seen) {
 				gates_unseen++;
 				continue;

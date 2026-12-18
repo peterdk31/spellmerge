@@ -307,13 +307,18 @@ func _pair_of(caster: int, look: int, table: ActorsView) -> int:
 		_pair_look.resize(room)
 		_pair_colour.resize(room)
 		_pair_source.resize(room)
-	var ramp: int = table.ramp_of(caster) if table != null else 0
+	var ramp: int = _ramp_of(caster, table)
 	_pair_caster[_pairs] = caster
 	_pair_look[_pairs] = look
 	_pair_colour[_pairs] = ProjectilesScript.look_color(ramp, 1, look)
 	_pair_source[_pairs] = MotesScript.spell_source(ramp, look)
 	_pairs += 1
 	return _pairs - 1
+
+
+## The ramp of `caster` in `table` (null: ramp 0).
+func _ramp_of(caster: int, table: ActorsView) -> int:
+	return table.ramp_of(caster) if table != null else 0
 
 
 ## Gate quad: one row of the lens batch (`shot_portal.gdshaderinc` says what it carries).

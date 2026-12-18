@@ -6,7 +6,8 @@ extends "res://tests/support/suite.gd"
 ## of more than a gate's loose motes; of many casters and looks (the pairs asked once a frame); with
 ## one exit or several, with no mouth, with no gates; gates facing every way (their up turned) and
 ## facing nowhere, of many sizes; lines short, long (more than a row of dots) and too short to draw;
-## gates in no view, in one view, in either of two, and with every view; and frames with the motes
+## gates in no view, in one view, in either of two, and with every view (and frames of no gate in
+## a view, the room for the motes' rows not grown by them); casters of their own ramps; and frames with the motes
 ## off. The motes' rows start with little room, so portals are handed back while they grow. After
 ## every frame the two looks' lens rows, counts and pairs, and their motes' rows and counts, must be
 ## equal byte for byte.
@@ -19,7 +20,7 @@ const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const NativeScript := preload("res://core/native/native.gd")
 
-const FRAMES: int = 36
+const FRAMES: int = 40
 const PORTALS: int = 120
 ## The look's members compared after every frame (its lens rows as bytes, below).
 const LISTS: Array[StringName] = [&"gates_drawn", &"gates_unseen", &"_pairs", &"_pair_caster", &"_pair_look", &"_pair_colour", &"_pair_source"]
@@ -35,8 +36,15 @@ const FROST := Color("7fd4f0")
 const STORM := Color("c8b8ff")
 
 
+## The look with each caster's ramp of its own, as Feel's actor table answers: the hats' for 0 to
+## 3, anything else for others (so the pairs' colours hang on the caster, not the look alone).
+class RampedLook extends "res://gameplay/feel/portal_look.gd":
+	func _ramp_of(caster: int, _table: ActorsView) -> int:
+		return posmod(caster, 7) - 1
+
+
 func _look(native: bool) -> PortalLookScript:
-	var look: PortalLookScript = own(PortalLookScript.new()) as PortalLookScript
+	var look: PortalLookScript = own(RampedLook.new()) as PortalLookScript
 	root.add_child(look)
 	look.set_native(native)
 	return look
@@ -93,9 +101,10 @@ func _fill(view: PortalView, frame: int, tints: Array[PackedColorArray]) -> void
 	view.gates = g
 
 
-## The views of frame `frame`: none (every gate), one box, two boxes, and one with no area.
+## The views of frame `frame`: none (every gate), one box, two boxes, one with no area, and one far
+## from every gate.
 static func _seen(frame: int, boxes: ViewBoxesScript) -> ViewBoxesScript:
-	match frame % 4:
+	match frame % 5:
 		0:
 			return null
 		1:
@@ -105,6 +114,8 @@ static func _seen(frame: int, boxes: ViewBoxesScript) -> ViewBoxesScript:
 			boxes.add(Rect2(1000.0, 900.0, 400.0, 300.0))
 		3:
 			boxes.set_one(Rect2())
+		4:
+			boxes.set_one(Rect2(90000.0, 90000.0, 600.0, 400.0))
 	return boxes
 
 

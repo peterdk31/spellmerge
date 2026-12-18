@@ -87,6 +87,17 @@ func growth(at: int) -> float:
 	return CarrierBeam.width_of(of, span[at] - life[at], room) / (of.radius * 0.5)
 
 
+## Beam `at`'s carrier's radius (its width at rest is half of it) and how much it grows a second
+## (`ModifierBase.Behaviour.GROWTH`; `CarrierBeam.width_of`), its spell's (0 for none): what `growth`
+## works out from, for a look that works it out itself (`BeamLooks`, Feel's).
+func radius(at: int) -> float:
+	return spell[at].radius if spell[at] != null else 0.0
+
+
+func grows(at: int) -> float:
+	return spell[at].behaviour(ModifierBase.Behaviour.GROWTH) if spell[at] != null else 0.0
+
+
 ## Beam `at`'s core colour, packed look kinds, card id, infusions' looks and infusions' ids
 ## (`CarrierBeam.beam_tint`, `beam_look`, `beam_carrier_card`, `beam_infusions`, `beam_elements`):
 ## its spell's, so Feel reads no spell.

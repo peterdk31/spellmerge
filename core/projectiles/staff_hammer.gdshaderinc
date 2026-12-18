@@ -12,7 +12,7 @@ const float STAFF_DETAIL = 2.0;
 // How the head smushes at a squash of 1: the share its length shortens by and its thickness grows
 // by, and the pixels the lip at each end spreads past its sides (at size 1).
 const float SQUASH_SHORT = 1.2;
-const float SQUASH_WIDE = 1.6;
+const float SQUASH_WIDE = 1.2;
 const float SQUASH_LIP = 8.0;
 // The head at size 1 (StaffLook's HAMMER_*: its shape lives there, so where it lands and what is
 // drawn are one): half as thick along the staff, half as long across it, and how far back from the

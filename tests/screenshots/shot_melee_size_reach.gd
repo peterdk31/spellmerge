@@ -8,7 +8,9 @@ extends "res://tests/support/screenshot.gd"
 ## enemy under it and one beside it, a thrust's narrow line, and the point it strikes a yellow plus. `reach_<card>` is
 ## each pair, `reach_<card>_morph` the four-Bigger cast's staff turning into its weapon and landing, a
 ## frame every few, and `reach_hammer_ways` a plain Hammer landed aiming right, down, left and up (the
-## owner, 2026-12-18: it strikes with the middle of its head's bottom end).
+## owner, 2026-12-18: it strikes with the middle of its head's bottom end), and `reach_hammer_smack`
+## one plain Hammer aimed right, every third frame from the cast: its body hopping up, the drop and its
+## head squashing against the floor and springing back.
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 const CARDS: Array[StringName] = [&"hammer", &"javelin"]
@@ -19,6 +21,10 @@ const STRUCK: Color = Color(1.0, 0.9, 0.2, 1.0)
 ## The ways the plain Hammer is landed in `reach_hammer_ways`, and the picture round its strike point.
 const WAYS: Array[Vector2] = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]
 const WAY_HALF: Vector2i = Vector2i(110, 110)
+## The smack strip: its frames, every how many frames, and the picture round the hand.
+const SMACK_FRAMES: int = 10
+const SMACK_EVERY: int = 3
+const SMACK_HALF: Vector2i = Vector2i(60, 50)
 ## Frames a cast is watched for at most, and the frames of its morph strip.
 const WATCH: int = 120
 const STRIP: int = 7
@@ -154,6 +160,23 @@ func take() -> void:
 		ways.append(crop_round(await grab(), on_screen(hand + point), WAY_HALF))
 		await settle(120)
 	save(_side_by_side(ways), "reach_hammer_ways")
+	marks.circles.clear()
+	marks.lines.clear()
+	marks.start = Vector2.INF
+	marks.struck = Vector2.INF
+	marks.queue_redraw()
+	Actor.set_place_of(wizard, at)
+	input.call("send_virtual_aim", 0, Vector2.RIGHT)
+	await settle(40)
+	Actor.set_place_of(wizard, at)
+	var held: Vector2 = wizard.aim_pivot()
+	var smack: Array[Image] = []
+	spells.call("cast_staff", wizard.id, 3, at, Vector2.RIGHT, 100.0)
+	for frame in SMACK_FRAMES * SMACK_EVERY:
+		await physics_frame
+		if frame % SMACK_EVERY == SMACK_EVERY - 1:
+			smack.append(crop_round(await grab(), on_screen(held + Vector2(16.0, -8.0)), SMACK_HALF))
+	save(_side_by_side(smack), "reach_hammer_smack")
 
 
 ## `count` of `frames`, evenly from the first to the last.

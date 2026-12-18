@@ -412,3 +412,40 @@ func test_its_strike_shoves_where_it_lands() -> void:
 		check(shoves[0][0].x > 0.0 and not shoves[0][1], "ahead of its caster, a push, not a pull: %s" % [shoves])
 		check_equal(shoves[0][2], CarrierHammer.face_reach(spell), "as wide as its head's striking end (the owner, 2026-12-18: no ring)")
 	arena.free_all()
+
+
+## The owner, 2026-12-18: "The caster can move for the animation. Like up to really emphasize that
+## the hammer is smacked down into the ground. Can the hammer head compress a bit as it goes against
+## the ground?" Look only: its body hops up in the wind-up (11, then 14 pixels), drops with the
+## smack, its head squashes hard against the floor just after (its staff squashed 0.38, which its
+## hammer's head smushes by: `StaffHammer.show_on`, in its strike's keys), springs back past whole
+## within 0.1 s and is whole again soon after.
+func test_it_hops_up_drops_and_squashes_its_head_against_the_floor() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["hammer"])
+	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
+	arena.cast(0, 0)
+	var wind: float = _card().wind_up
+	var most_lift: float = 0.0
+	var squash_at: float = -1.0
+	var most_squash: float = 0.0
+	var sprung: bool = false
+	for n in 30:
+		arena.run(1.0 / 60.0)
+		var t: float = (n + 1) / 60.0
+		var lift: float = arena.spells.poses().staff_pose(0).y
+		var stretch: float = arena.spells.poses().staff_stretch(0)
+		if t < wind:
+			most_lift = maxf(most_lift, lift)
+		elif -stretch > most_squash:
+			most_squash = -stretch
+			squash_at = t - wind
+		if t > wind + 0.06 and t < wind + 0.12 and stretch > 0.0:
+			sprung = true
+	check(most_lift >= 12.0, "it hops up in the wind-up: %.1f pixels" % most_lift)
+	check(most_squash >= 0.3, "its head squashes hard against the floor: %.2f" % most_squash)
+	check(squash_at >= 0.0 and squash_at <= 0.06, "just after the smack: %.3f s" % squash_at)
+	check(sprung, "and springs back past whole")
+	arena.run(0.1)
+	check(is_zero_approx(arena.spells.poses().staff_stretch(0)), "whole again soon after")
+	arena.free_all()

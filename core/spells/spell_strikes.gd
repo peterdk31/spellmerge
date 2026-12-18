@@ -192,9 +192,11 @@ func _spill(spell: CompiledSpell, actor: int, at: Vector2, tag: int) -> void:
 		return
 	if rt.events == null or not at.is_finite():
 		return
-	rt.events.floor_struck.emit(actor, at, maxf(spell.radius, 0.0), tag)
+	# As wide as its carrier strikes round a point (`Carrier.hit_radius`: a slam's head's end).
+	var wide: float = maxf(rt._carrier_of(spell).hit_radius(spell), 0.0)
+	rt.events.floor_struck.emit(actor, at, wide, tag)
 	if shoves(spell):
-		rt.events.floor_shoved.emit(actor, at, maxf(spell.radius, 0.0), spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0, tag)
+		rt.events.floor_shoved.emit(actor, at, wide, spell.behaviour(ModifierBase.Behaviour.PULL) > 0.0, tag)
 
 
 ## The shots the projectile manager's last step handed back as entering a new floor cell

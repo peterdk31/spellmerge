@@ -373,6 +373,11 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	return 1 if start(spell, tag, actor, origin, heading, chain, prev, source, kit.caster(), kit.caster_seq(), kit.is_echo(spell)) else 0
 
 
+## What is under its head's striking end (`face_reach`), not its card's `radius`.
+func hit_radius(spell: CompiledSpell) -> float:
+	return face_reach(spell)
+
+
 func reach_of(spell: CompiledSpell) -> float:
 	return spell.ray_length + face_reach(spell)
 

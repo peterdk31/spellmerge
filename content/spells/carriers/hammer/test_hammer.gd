@@ -374,16 +374,19 @@ func test_it_hits_only_under_its_heads_end_at_any_size() -> void:
 		var staff: CompiledStaff = arena.install_cards(0, 0, cards)
 		var spell: CompiledSpell = staff.nodes[0]
 		check_equal(CarrierHammer.face_reach(spell), face, "%d Bigger: the hit's footprint is the drawn end's half width" % bigger)
+		check_equal(CarrierHammer.of(arena.spells).lane_radius(spell), face, "%d Bigger: an enemy's lane as wide" % bigger)
 		var point: Vector2 = Vector2.RIGHT * spell.ray_length
 		var reach: float = face + ArenaScript.IMP_RADIUS
 		var inside: Node2D = arena.add_imp(point + Vector2(0.0, reach - 1.0))
 		var outside: Node2D = arena.add_imp(point + Vector2(0.0, -reach - 1.0))
 		var short: Node2D = arena.add_imp(point - Vector2(reach + 1.0, 0.0))
+		var past: Node2D = arena.add_imp(point + Vector2(reach + 1.0, 0.0))
 		arena.cast(0, 0)
 		arena.run(1.0)
 		check(arena.lost(inside) > 0, "%d Bigger: an imp touching its head's end is hit" % bigger)
 		check_equal(arena.lost(outside), 0, "%d Bigger: one just past it is not" % bigger)
 		check_equal(arena.lost(short), 0, "%d Bigger: nor one just short of it" % bigger)
+		check_equal(arena.lost(past), 0, "%d Bigger: nor one just past it, ahead" % bigger)
 		arena.free_all()
 
 
@@ -399,12 +402,13 @@ func test_its_moments_have_their_cues() -> void:
 func test_its_strike_shoves_where_it_lands() -> void:
 	var arena := ArenaScript.new(root)
 	var shoves: Array = []
-	arena.bus.floor_shoved.connect(func(_caster: int, at: Vector2, _radius: float, pull: bool, _tag: int) -> void:
-		shoves.append([at, pull]))
-	arena.install_cards(0, 0, ["hammer"])
+	arena.bus.floor_shoved.connect(func(_caster: int, at: Vector2, radius: float, pull: bool, _tag: int) -> void:
+		shoves.append([at, pull, radius]))
+	var spell: CompiledSpell = arena.install_cards(0, 0, ["hammer"]).nodes[0]
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check_equal(shoves.size(), 1, "one shove, where it struck: %s" % [shoves])
 	if shoves.size() == 1:
 		check(shoves[0][0].x > 0.0 and not shoves[0][1], "ahead of its caster, a push, not a pull: %s" % [shoves])
+		check_equal(shoves[0][2], CarrierHammer.face_reach(spell), "as wide as its head's striking end (the owner, 2026-12-18: no ring)")
 	arena.free_all()

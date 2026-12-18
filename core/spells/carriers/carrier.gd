@@ -563,10 +563,17 @@ func pours_held() -> bool:
 	return false
 
 
-## How wide a cast of `spell` strikes either side of its aim (pixels), for an enemy's AI (its lane,
-## `CastSense.radius`): its hit radius, by default; a cone's (a spray's) is wider out at its reach.
-func lane_radius(spell: CompiledSpell) -> float:
+## How wide a cast of `spell` strikes round a point it hits (pixels): its `radius` by default; a
+## slam's its head's striking end (`CarrierHammer.face_reach`). What its strike tells the floor
+## (`floor_struck`, `floor_shoved`), a telegraph and its lane (`lane_radius`) read.
+func hit_radius(spell: CompiledSpell) -> float:
 	return spell.radius
+
+
+## How wide a cast of `spell` strikes either side of its aim (pixels), for an enemy's AI (its lane,
+## `CastSense.radius`): its hit radius (`hit_radius`), by default; a cone's (a spray's) is wider out at its reach.
+func lane_radius(spell: CompiledSpell) -> float:
+	return hit_radius(spell)
 
 
 ## How wide a cast of `spell` by the body `body` strikes either side of its way, all along it and

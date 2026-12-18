@@ -130,7 +130,6 @@ const PULSE_ROWS_START: int = 16
 ## stopped on its own by a wall or a body it hits (owner, 2026-11-12: "the ring should be
 ## 'individual' motes, that can be blocked individually").
 const PULSE_SEGMENTS: int = 64
-const SLAM_GROW: float = 0.67
 ## A homing carrier that is over at once (a beam, a teleport) has no time to turn, so it bends
 ## toward a target as far as a homing shot turns over this many pixels of its flight (the Homing
 ## card's curve of 73 px bends it 43 degrees; more homing bends it further, all the way round).

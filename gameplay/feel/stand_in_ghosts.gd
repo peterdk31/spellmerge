@@ -25,7 +25,7 @@ const GHOST_LASH: int = 5
 ## custom data.
 const STRIDE: int = 16
 ## RGBA float texels a form's row (the shader's `ghost_row`): its amount, size, glow and squash; its
-## way, reach and count of infusions; its glow's colour and fade; its hammer's low corner and its
+## way, reach and count of infusions; its glow's colour and fade; its hammer's kept point (its striking end) and its
 ## flail's ball; its infusions (four at most); from ROW_COPY its copy's look (tint and opacity; dissolve,
 ## glow, own colours and frame code) and its sprite's rect, at ROW_HAFT its haft, from ROW_OUTLINE its
 ## outline's stations, at ROW_SCALE its sprite's scale, from ROW_STAFF its staff's own outline
@@ -119,7 +119,7 @@ func add_form(on: Sprite2D, form: StringName, row: int, grip: Vector2, extent: f
 
 ## Row `row`'s numbers (the shader's `ghost_row`): the form `form` `amount` formed, `size` big, glowing
 ## `glow` in `colour`, `alpha` opaque, its staff's tip `tip` from the grip, squashed `squash`; its
-## low corner `down` (a hammer's) and its ball at `head` (a flail's; a chakram's ring); its `infusions`; its outline
+## kept point `down` (a hammer's striking end, `StaffHammer.kept`) and its ball at `head` (a flail's; a chakram's ring); its `infusions`; its outline
 ## and haft (a whip's lash keeps its own texels, from LASH_AT) (`StaffForms.outline`, `haft`), written when its form or size changed.
 func write_row(row: int, form: StringName, amount: float, size: float, glow: float, squash: float, tip: Vector2, colour: Color, alpha: float, down: Vector2, head: Vector2, infusions: PackedColorArray) -> void:
 	_room_for_row(row)

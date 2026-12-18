@@ -1,9 +1,10 @@
 extends "res://tests/support/suite.gd"
 ## The Hammer card and its kit (content/spells/carriers/hammer/, melee I8; docs/milestones/M2-staffs.md,
-## "Phase I: melee", "Hammer"): a mana-free melee carrier. The staff rises for its wind-up, strikes
-## the floor ahead of the hand, and a ring grows from the impact, striking each body in it once
-## and throwing it outward; the caster's own body is skipped and a teammate is hit. Its blast and
-## `on expire` happen at the impact, and a shield or deflect works on the shots in its ring.
+## "Phase I: melee", "Hammer"): a mana-free melee carrier. The staff rises for its wind-up and comes
+## down on the floor ahead of the hand as a hammer, its head's striking end squashing what is under it
+## (`CarrierHammer.face_reach`), striking each body there once and throwing it outward; nothing beside
+## it is hit (the owner, 2026-12-18: no ring). The caster's own body is skipped and a teammate is hit.
+## Its blast and `on expire` happen at the impact, and a shield or deflect works on the shots under it.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -23,10 +24,12 @@ func test_the_card_is_a_valid_carrier() -> void:
 	check_equal(card.carrier, &"hammer", "it is a hammer")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 	check_equal(card.mana_cost, 0.0, "it costs no mana")
+	# The owner, 2026-12-18: a heavy single hit, now that it hits only what is under its head.
+	check_equal(card.base_damage, 5, "a heavy single hit")
 	check(card.wind_up > 0.0, "it winds up, so it can be seen coming")
 
 
-func test_nothing_is_hit_before_it_strikes_then_the_ring_hits_round_the_impact() -> void:
+func test_nothing_is_hit_before_it_strikes_then_only_what_is_under_its_head() -> void:
 	var arena := ArenaScript.new(root)
 	var near: Node2D = arena.add_imp(Vector2(34.0, 0.0))
 	var side: Node2D = arena.add_imp(Vector2(20.0, 14.0))
@@ -37,10 +40,10 @@ func test_nothing_is_hit_before_it_strikes_then_the_ring_hits_round_the_impact()
 	arena.run(_card().wind_up - 0.05)
 	check_equal(arena.lost(near), 0, "nothing during the wind-up")
 	arena.run(0.5)
-	check_equal(arena.lost(near), _card().base_damage, "the imp past the impact is hit once")
-	check_equal(arena.lost(side), _card().base_damage, "and the one beside it")
+	check_equal(arena.lost(near), _card().base_damage, "the imp under its head's end is hit once")
+	check_equal(arena.lost(side), 0, "not the one beside it (no ring)")
 	check_equal(arena.lost(behind), 0, "not the one behind the caster")
-	check_equal(arena.lost(far), 0, "nor one outside the ring")
+	check_equal(arena.lost(far), 0, "nor one past it")
 	check_equal(CarrierHammer.of(arena.spells).slam_count(), 0, "the slam is over")
 	arena.free_all()
 
@@ -53,8 +56,8 @@ func test_it_throws_bodies_outward_from_the_impact() -> void:
 	arena.install_cards(0, 0, ["hammer"])
 	arena.cast(0, 0)
 	arena.run(1.0)
-	check(ahead.global_position.x > 40.0, "the imp past the impact is thrown on: %s" % ahead.global_position)
-	check(beside.global_position.y > 20.0, "the one beside it is thrown sideways: %s" % beside.global_position)
+	check(ahead.global_position.x > 40.0, "the imp under its head, past the impact, is thrown on: %s" % ahead.global_position)
+	check(beside.global_position.is_equal_approx(Vector2(20.0, 14.0)), "the one beside it is not pushed: %s" % beside.global_position)
 	arena.free_all()
 
 
@@ -63,12 +66,12 @@ func test_its_caster_is_skipped_and_a_teammate_is_hit() -> void:
 	var hits: Array = []
 	arena.bus.projectile_hit.connect(func(_caster: int, target: Node, _at: Vector2, _tag: int, _shot: int) -> void: hits.append(target))
 	var own: Node2D = arena.add_guard(0, Vector2(8.0, 0.0))
-	var mate: Node2D = arena.add_mate(Vector2(24.0, 8.0), 1)
+	var mate: Node2D = arena.add_mate(Vector2(34.0, 2.0), 1)
 	arena.install_cards(0, 0, ["hammer"])
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check(not hits.has(own), "the caster's own body is not struck")
-	check(hits.has(mate), "a teammate in the ring is")
+	check(hits.has(mate), "a teammate under its head is")
 	arena.free_all()
 
 
@@ -78,20 +81,20 @@ func test_its_blast_and_payload_go_off_at_the_impact() -> void:
 	arena.install_cards(0, 0, ["on_expire", "hammer", "frost", "nova", "bolt"])
 	arena.cast(0, 0)
 	arena.run(1.5)
-	check(arena.was_given(past, &"chill"), "the payload nova went off at the impact and chilled an imp out of the ring")
+	check(arena.was_given(past, &"chill"), "the payload nova went off at the impact and chilled an imp far from its head")
 	arena.free_all()
 
 
-func test_a_shield_blocks_and_a_deflect_throws_back_the_shots_in_its_ring() -> void:
+func test_a_shield_blocks_and_a_deflect_throws_back_the_shots_under_its_head() -> void:
 	var arena := ArenaScript.new(root)
 	var enemy: int = ActorSeats.enemy(arena.projectiles.actors)
 	var blocked: Array = []
 	arena.bus.shot_blocked.connect(func(_actor: int, _at: Vector2, _tag: int, _shot: int) -> void: blocked.append(1))
 	arena.install_cards(0, 0, ["shield", "hammer"])
 	arena.cast(0, 0)
-	arena.projectiles.spawn(enemy, Vector2(28.0, 30.0), Vector2(0.0, -40.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
+	arena.projectiles.spawn(enemy, Vector2(32.0, 12.0), Vector2(0.0, -40.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
 	arena.run(0.5)
-	check_equal(blocked.size(), 1, "the shield stops a shot in the ring")
+	check_equal(blocked.size(), 1, "the shield stops a shot under its head")
 	arena.free_all()
 	arena = ArenaScript.new(root)
 	enemy = ActorSeats.enemy(arena.projectiles.actors)
@@ -99,10 +102,10 @@ func test_a_shield_blocks_and_a_deflect_throws_back_the_shots_in_its_ring() -> v
 	arena.bus.shot_deflected.connect(func(actor: int, _at: Vector2, _tag: int, _shot: int) -> void: deflected.append(actor))
 	arena.install_cards(0, 0, ["deflect", "hammer"])
 	arena.cast(0, 0)
-	var shot: int = arena.projectiles.spawn(enemy, Vector2(28.0, 30.0), Vector2(0.0, -40.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
+	var shot: int = arena.projectiles.spawn(enemy, Vector2(32.0, 12.0), Vector2(0.0, -40.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
 	arena.run(0.5)
 	check_equal(deflected, [0], "the deflect turns it as the caster's")
-	check(arena.projectiles.get_velocity_of(shot).y > 0.0, "back out of the ring: %s" % arena.projectiles.get_velocity_of(shot))
+	check(arena.projectiles.get_velocity_of(shot).y > 0.0, "back out from under it: %s" % arena.projectiles.get_velocity_of(shot))
 	arena.free_all()
 
 
@@ -357,6 +360,38 @@ func test_closing_its_caster_ends_a_slam_in_its_wind_up() -> void:
 	arena.free_all()
 
 
+## The owner, 2026-12-18: what is hit is what is under the drawn head's striking end, at any size:
+## its footprint is the end's half width round the impact (`face_reach`), as the look draws it
+## (`StaffLook.HAMMER_HALF_THICK`, `StaffHammer.face`). An imp just inside it is hit, one just outside
+## is not, plain and with four Bigger.
+func test_it_hits_only_under_its_heads_end_at_any_size() -> void:
+	for bigger: int in [0, 1, 4]:
+		var cards: Array = []
+		for n in bigger:
+			cards.append("bigger")
+		cards.append("hammer")
+		var grown: float = pow(1.6, bigger)
+		var face: float = floorf(StaffLook.HAMMER_HALF_THICK * grown + 0.5)
+		var arena := ArenaScript.new(root)
+		var staff: CompiledStaff = arena.install_cards(0, 0, cards)
+		var spell: CompiledSpell = staff.nodes[0]
+		check_equal(CarrierHammer.face_reach(spell), face, "%d Bigger: the hit's footprint is the drawn end's half width" % bigger)
+		check_equal(CarrierHammer.of(arena.spells).lane_radius(spell), face, "%d Bigger: an enemy's lane as wide" % bigger)
+		var point: Vector2 = Vector2.RIGHT * spell.ray_length
+		var reach: float = face + ArenaScript.IMP_RADIUS
+		var inside: Node2D = arena.add_imp(point + Vector2(0.0, reach - 1.0))
+		var outside: Node2D = arena.add_imp(point + Vector2(0.0, -reach - 1.0))
+		var short: Node2D = arena.add_imp(point - Vector2(reach + 1.0, 0.0))
+		var past: Node2D = arena.add_imp(point + Vector2(reach + 1.0, 0.0))
+		arena.cast(0, 0)
+		arena.run(1.0)
+		check(arena.lost(inside) > 0, "%d Bigger: an imp touching its head's end is hit" % bigger)
+		check_equal(arena.lost(outside), 0, "%d Bigger: one just past it is not" % bigger)
+		check_equal(arena.lost(short), 0, "%d Bigger: nor one just short of it" % bigger)
+		check_equal(arena.lost(past), 0, "%d Bigger: nor one just past it, ahead" % bigger)
+		arena.free_all()
+
+
 ## Its looks (S6 2): the cue each moment plays (every cue a card names is a cue file:
 ## tests/content/spells/test_carrier_looks.gd).
 func test_its_moments_have_their_cues() -> void:
@@ -369,12 +404,56 @@ func test_its_moments_have_their_cues() -> void:
 func test_its_strike_shoves_where_it_lands() -> void:
 	var arena := ArenaScript.new(root)
 	var shoves: Array = []
-	arena.bus.floor_shoved.connect(func(_caster: int, at: Vector2, _radius: float, pull: bool, _tag: int) -> void:
-		shoves.append([at, pull]))
-	arena.install_cards(0, 0, ["hammer"])
+	arena.bus.floor_shoved.connect(func(_caster: int, at: Vector2, radius: float, pull: bool, _tag: int) -> void:
+		shoves.append([at, pull, radius]))
+	var spell: CompiledSpell = arena.install_cards(0, 0, ["hammer"]).nodes[0]
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check_equal(shoves.size(), 1, "one shove, where it struck: %s" % [shoves])
 	if shoves.size() == 1:
 		check(shoves[0][0].x > 0.0 and not shoves[0][1], "ahead of its caster, a push, not a pull: %s" % [shoves])
+		check_equal(shoves[0][2], CarrierHammer.face_reach(spell), "as wide as its head's striking end (the owner, 2026-12-18: no ring)")
+	arena.free_all()
+
+
+## The owner, 2026-12-18: "The caster can move for the animation. Like up to really emphasize that
+## the hammer is smacked down into the ground. Can the hammer head compress a bit as it goes against
+## the ground?" Look only: its body hops up in the wind-up (11, then 14 pixels), drops with the
+## smack, its head squashes hard against the floor just after (its staff squashed 0.38, which its
+## hammer's head smushes by: `StaffHammer.show_on`, in its strike's keys), springs back past whole
+## within 0.1 s and is whole again soon after.
+func test_it_hops_up_drops_and_squashes_its_head_against_the_floor() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["hammer"])
+	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
+	arena.cast(0, 0)
+	var wind: float = _card().wind_up
+	var most_lift: float = 0.0
+	var squash_at: float = -1.0
+	var most_squash: float = 0.0
+	var sprung: bool = false
+	var dropped: bool = false
+	var whole: bool = false
+	for n in 30:
+		arena.run(1.0 / 60.0)
+		var t: float = (n + 1) / 60.0
+		var lift: float = arena.spells.poses().staff_pose(0).y
+		var stretch: float = arena.spells.poses().staff_stretch(0)
+		if t < wind:
+			most_lift = maxf(most_lift, lift)
+		elif -stretch > most_squash:
+			most_squash = -stretch
+			squash_at = t - wind
+		if t > wind + 0.06 and t < wind + 0.12 and stretch > 0.0:
+			sprung = true
+		if t > wind and t < wind + 0.03 and lift < 1.0:
+			dropped = true
+		if t > wind + 0.13 and t < wind + 0.2 and is_zero_approx(stretch):
+			whole = true
+	check(most_lift >= 12.0, "it hops up in the wind-up: %.1f pixels" % most_lift)
+	check(most_squash >= 0.3, "its head squashes hard against the floor: %.2f" % most_squash)
+	check(squash_at >= 0.0 and squash_at <= 0.06, "just after the smack: %.3f s" % squash_at)
+	check(dropped, "it drops hard with the smack")
+	check(sprung, "and springs back past whole")
+	check(whole, "whole again within 0.2 s of the smack")
 	arena.free_all()

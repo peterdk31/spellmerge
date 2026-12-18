@@ -16,7 +16,7 @@ extends Carrier
 ## segment still reaches once, where it meets the body, outward from the centre, so what the hit
 ## sets off leaves from there. It spares the body that casts it (owner, 2026-11-12: "Yes it spares
 ## its caster"). While it is out it meets the shots of other teams inside it
-## (`CarrierTraits.GUARD`, as a slam's ring): a deflect turns them outward, a shield stops them while its
+## (`CarrierTraits.GUARD`, as a slam's head): a deflect turns them outward, a shield stops them while its
 ## charges last. With `return` it grows for half its life, then shrinks back to its centre at the
 ## speed it had then, striking again on the way in, as a returning shot flies home. When it is
 ## done, its `blast` and `on expire` happen at its centre. Its triggers that fire while it lasts

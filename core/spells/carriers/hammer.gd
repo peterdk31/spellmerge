@@ -1,7 +1,10 @@
 class_name CarrierHammer
 extends Carrier
-## Melee: the staff rises, then strikes the floor ahead and a ring grows from the impact, striking
-## each body in it once (`&"hammer"`). Over at once.
+## Melee: the staff rises, turns into a hammer and comes down on the floor ahead, and its head's
+## striking end squashes what is under it (`face_reach`), striking each body there once
+## (`&"hammer"`). No ring: nothing beside it is hit or pushed (the owner, 2026-12-18: "It should hit
+## what is "under" the heads end. Like a hammer hitting the ground and squashing thing under it";
+## "Remove the ring"). Over at once.
 ##
 ## Its rows: the live slams, which it keeps itself (`bind` makes them), starts (`start`, from
 ## `shoot`), runs (`step`) and ends (`end_of`, `end_actor`, `clear`). Its strikes go through the runtime as rays
@@ -9,13 +12,19 @@ extends Carrier
 ## `slam_*` getters (`CarrierHammer.of(spells)`).
 
 
+## Half the width of a plain (size 1) hammer head's striking end, world units (`StaffLook.HAMMER_HALF_THICK`
+## draws it from this, so what is hit and what is drawn are one): the head's thickness along its
+## haft, halved. Its footprint is a disc this wide round the end's middle (`face_reach`), the same
+## whichever way the drawn haft is turned.
+const FACE_HALF: float = 5.5
+
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_sl_source", &"_sl_struck"]
 
 ## The live slams (melee I8, see `start`): SLAM_ROWS_START rows at first, more when every
 ## one is on. Each keeps what a swing keeps for its hits, the hand it is held by and the aim locked
 ## at the cast, how long it has run and its wind-up, where it struck (INF before the impact), its
-## shield charges for shots in its ring, and the bodies its ring has struck.
+## shield charges for shots under its head, and the bodies its head has struck.
 var _sl_on: PackedByteArray = PackedByteArray()
 var _sl_born: PackedInt64Array = PackedInt64Array()
 var _sl_next_born: int = 0
@@ -105,13 +114,13 @@ func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 ## cast-timing.md; one no staff holds, a point's or a shot's, winds up on its own after it leaves,
 ## played by its stand-in: `add_stand_ins`), held by its caster as a swing is (the wizard's hand, the shot that cast it, or
 ## a point), with the aim locked now; then it strikes the floor `ray_length`
-## ahead (short of a wall) and a ring grows from there to its `radius` over SLAM_GROW of its
-## `lifetime` and holds for the rest. The ring strikes each body in it once (`Projectiles.sweep`
-## all round the impact, so a wall between hides a body), outward from the impact, so the hit's
-## knockback throws it outward; the body that slams is spared (it never leaves it), any other is hit. Its hits carry
-## payloads and chains as a beam's do, and a shield or deflect works on the shots in its ring. Its
-## `blast` and `on expire` happen at the impact when the ring is done. `carrier_shown` tells looks of
-## the impact (`hammer`), the point it strikes (`strikes_point`): its staff animation's `land` puts the
+## ahead (short of a wall), the middle of its head's striking end landing there. For its `lifetime`
+## it strikes each body under that end once (`face_reach` round the impact, `Projectiles.sweep`, so a
+## wall between hides a body), outward from the impact, so the hit's knockback throws it outward; the
+## body that slams is spared (it never leaves it), any other is hit. Its hits carry
+## payloads and chains as a beam's do, and a shield or deflect works on the shots under its head. Its
+## `blast` and `on expire` happen at the impact when it is done. `carrier_shown` tells looks of
+## the impact (`hammer`, `face_reach` its size), the point it strikes (`strikes_point`): its staff animation's `land` puts the
 ## staff's tip there, told again at the impact (`StaffPoses.land_at`) in case its hand moved.
 ## Returns false when it could not start (no direction). `caster` and `caster_seq` are who casts it (`Spells._caster`:
 ## the wizard, a point or a shot), `echoed` whether it is an echo's firing (half damage).
@@ -166,7 +175,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	return true
 
 
-## Runs slam `at` on by `delta`: held by its caster through its wind-up, then its impact and ring.
+## Runs slam `at` on by `delta`: held by its caster through its wind-up, then its impact.
 func _slam_step(at: int, delta: float) -> void:
 	_sl_age[at] += delta
 	var spell: CompiledSpell = _sl_spell[at]
@@ -180,12 +189,12 @@ func _slam_step(at: int, delta: float) -> void:
 		if SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]) == _sl_actor[at]:
 			poses.land_at(tag, impact - _sl_origin[at], _sl_dir[at])
 		if kit.events != null:
-			kit.events.carrier_shown.emit(_sl_actor[at], &"hammer", impact, _sl_dir[at], spell.radius, spell.tint, spell.look)
-			# Its strike is where it ends for the looks: its card's impact cue, as big as its ring.
-			kit.events.carrier_ended.emit(_sl_actor[at], spell.carrier_card_id, impact, _sl_dir[at], spell.radius, spell.tint, spell.look)
+			kit.events.carrier_shown.emit(_sl_actor[at], &"hammer", impact, _sl_dir[at], face_reach(spell), spell.tint, spell.look)
+			# Its strike is where it ends for the looks: its card's impact cue, as big as its head's end.
+			kit.events.carrier_ended.emit(_sl_actor[at], spell.carrier_card_id, impact, _sl_dir[at], face_reach(spell), spell.tint, spell.look)
 	var into: float = _sl_age[at] - _sl_wind[at]
 	var life: float = _sl_life[at]
-	var reach: float = spell.radius * clampf(into / (life * SpellLimits.SLAM_GROW), 0.0, 1.0)
+	var reach: float = face_reach(spell)
 	_slam_guard(at, reach)
 	if _sl_on[at] == 0 or _sl_spell[at] != spell or _sl_tag[at] != tag:
 		return
@@ -212,7 +221,7 @@ func _slam_follow(at: int) -> void:
 			_sl_caster[at] = SpellRuntime.CASTER_POINT
 
 
-## The shots of other teams in slam `at`'s ring (`reach` across now): deflected outward from the
+## The shots of other teams under slam `at`'s head's end (`reach` round the impact): deflected outward from the
 ## impact (`deflect`), else stopped while its shield has charges (melee I3).
 func _slam_guard(at: int, reach: float) -> void:
 	var spell: CompiledSpell = _sl_spell[at]
@@ -224,7 +233,7 @@ func _slam_guard(at: int, reach: float) -> void:
 	_sl_shield[at] = kit.guard(found, _sl_actor[at], _sl_tag[at], deflects, _sl_shield[at], impact, Vector2.INF, id())
 
 
-## Hammer `at`'s ring, `reach` across now: it strikes each body in it it has not struck yet, outward
+## Hammer `at`'s head's end, `reach` round the impact: it strikes each body under it it has not struck yet, outward
 ## from the impact (`Spells._strike`), and keeps what it hit with.
 func _slam_cast(at: int, reach: float) -> void:
 	if reach <= 0.0:
@@ -240,7 +249,7 @@ func _slam_cast(at: int, reach: float) -> void:
 		_sl_hit[at] = took
 
 
-## Hammer `at` is over. With `finished` (its ring is done), its `blast` and `on expire` payload happen
+## Hammer `at` is over. With `finished` (its strike is done), its `blast` and `on expire` payload happen
 ## at the impact, the payload along the slam's aim; one ended early ends quietly.
 func _end_slam(at: int, finished: bool) -> void:
 	if _sl_on[at] == 0:
@@ -364,13 +373,26 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	return 1 if start(spell, tag, actor, origin, heading, chain, prev, source, kit.caster(), kit.caster_seq(), kit.is_echo(spell)) else 0
 
 
+## What is under its head's striking end (`face_reach`), not its card's `radius`.
+func hit_radius(spell: CompiledSpell) -> float:
+	return face_reach(spell)
+
+
 func reach_of(spell: CompiledSpell) -> float:
-	return spell.ray_length + spell.radius
+	return spell.ray_length + face_reach(spell)
+
+
+## How far round its impact `spell`'s slam strikes: half the width of its head's striking end as its
+## look draws it (`FACE_HALF` times as many times as its cards grew it, `radius_scale`, never under 1,
+## in whole units: `StaffHammer.face`), so what is under the drawn end is what is hit, at any size.
+## Its card's `radius` is not read.
+static func face_reach(spell: CompiledSpell) -> float:
+	return floorf(FACE_HALF * maxf(spell.radius_scale, 1.0) + 0.5)
 
 
 ## A slam's size is its impact's reach too: a bigger hammer (drawn as many times its size,
-## `StaffLook.HAMMER_EXTENT`) comes down as many times further out, its ring round it as many times
-## wider (its `radius`), so the whole blow is as many times its size round the hand. Its caster is
+## `StaffLook.HAMMER_EXTENT`) comes down as many times further out, its head's end as many times
+## wider (`face_reach`), so the whole blow is as many times its size round the hand. Its caster is
 ## moved no further than a plain one's: its handle grows to reach there (`StaffForms.weapon_tip`; the
 ## owner, 2026-12-18).
 func scale_reach(spell: CompiledSpell, factor: float) -> void:

@@ -6,15 +6,15 @@ render_mode blend_premul_alpha;
 // 2026-11-08: "make slam morph the staff into a hammer", "make it bigger"). Drawn by the staff's
 // own Hammer node (gameplay/player/staff_look.gd), a square round the staff's grip above the staff
 // and under its face, moved and stretched as the staff is: a hammer's head grows out of the
-// staff's head, a block of stone across the staff over its tip, outlined, its striking face light,
+// staff's head, a block of stone across the staff over its tip, outlined, its outer face light,
 // its back in shadow, a dark socket where the staff goes through and its two ends bound in its
 // infusions' colours (`hammer_infusions`; the player's with none), with that light round it. As `hammer` rises from 0 to 1 the staff under it
 // reshapes into it and its pixels take over (staff_morph.gdshaderinc, `staff_morph_weapon`); as it
 // falls they hand back. `hammer_size` scales it (1 a plain
 // slam's; as many times as its cards grew the spell, a bigger card's 1.6). As it lands its head
 // smushes (`hammer_squash`, 0 to 0.5: the staff's squash), as a hammer's head does when its end
-// strikes: it shortens along its length and bulges thicker along the staff, the middle of its striking face (`hammer_down`:
-// StaffHammer.KEPT) kept where it struck, and a lip spreads at each end; then it springs back. Blending is premultiplied: its pixels are
+// strikes: it shortens along its length and bulges thicker along the staff, the middle of its striking end (`hammer_down`:
+// StaffHammer.kept, the end the swing brings down) kept where it struck, and a lip spreads round that end; then it springs back. Blending is premultiplied: its pixels are
 // opaque, its light added. Warmed as a rect (RECT) before the first room.
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
@@ -24,7 +24,7 @@ render_mode blend_premul_alpha;
 uniform float hammer = 0.0;
 uniform float hammer_size = 1.0;
 uniform float hammer_squash = 0.0;
-uniform vec2 hammer_down = vec2(1.0, 1.0);
+uniform vec2 hammer_down = vec2(1.0, 0.0);
 uniform vec2 hammer_dir = vec2(1.0, 0.0);
 uniform float hammer_reach = 16.0;
 // Its bands' and light's colour with no infusion (the player's; the infusion's when it has one)

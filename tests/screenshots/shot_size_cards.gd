@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## "bigger, bigger, bigger, bigger, (melee carrier)" does seem to increase the size of the carriers,
 ## but not the hit boxes ... Like wisp swarm"; docs/CARRIERS.md, "Size"). For each carrier, player 1
 ## casts it to the right with no size card (left) and with four Bigger (right), taken mid-blow, with
-## what it hits outlined in white over it: a melee carrier's reach round the hand (a slam's ring round
+## what it hits outlined in white over it: a melee carrier's reach round the hand (a slam's footprint under its head's end round
 ## its impact), each wisp's hit circle, a lob's burst where it lands, each saw disc, a beam's edges.
 ## `size_<card>` is each pair, the picture at half its size; `size_growth_beam` a beam with Growth
 ## (plain and with four Bigger), taken once it has grown, its hit edges where its hits are then.
@@ -91,13 +91,13 @@ func take() -> void:
 		save(strip, "size_%s" % card)
 
 
-## What `spell` hits now, outlined: its reach round the hand, a slam's ring round its impact, each
+## What `spell` hits now, outlined: its reach round the hand, a slam's footprint round its impact, each
 ## wisp's hit circle.
 func _outline(outline: HitOutline, spells: Node, wizard: Actor, spell: CompiledSpell) -> void:
 	var hand: Vector2 = wizard.aim_pivot()
 	match spell.carrier:
 		&"hammer":
-			outline.circles.append(Vector3(hand.x + spell.ray_length, hand.y, spell.radius))
+			outline.circles.append(Vector3(hand.x + spell.ray_length, hand.y, CarrierHammer.face_reach(spell)))
 		&"claws":
 			outline.circles.append(Vector3(hand.x, hand.y, CarrierClaws.rake_reach(spell.ray_length, CarrierClaws.RAKES - 1)))
 		&"wisps":

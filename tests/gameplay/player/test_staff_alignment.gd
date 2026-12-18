@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## crack): every carrier card whose `staff_pose` has a `land` key is cast by a real wizard (its
 ## StaffLook, the real runtime) along every one of the head sheet's 16 directions, and in between,
 ## and short of a wall. While it lands fully, the drawn point that strikes (`StaffLook.contact_position`:
-## the tip, or the middle of the hammer head's striking face while the staff is a hammer) is on the
+## the tip, or the middle of the hammer head's bottom end while the staff is a hammer) is on the
 ## point its carrier strikes (`Carrier.strike_point`, from the hand), and the carrier's look of its
 ## strike (`carrier_shown`) is drawn there too. A new card that lands is checked here without a line
 ## added; a new carrier that strikes a point says so in `strikes_point()`.

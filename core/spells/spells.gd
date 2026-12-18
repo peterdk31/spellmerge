@@ -1076,7 +1076,7 @@ func carrier_reach(tag: int) -> float:
 
 func carrier_radius(tag: int) -> float:
 	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
-	return spell.radius if spell != null else 0.0
+	return _carrier_of(spell).hit_radius(spell) if spell != null else 0.0
 
 
 ## How wide the cast `tag` strikes either side of its aim at its far end (`Carrier.lane_radius`: a

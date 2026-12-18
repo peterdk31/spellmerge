@@ -123,7 +123,7 @@ const BURN_WARDS: int = 1
 const DISCHARGE_WARDS: int = 4
 
 ## The kinds of a hit (M2-staffs.md, "Self-harm and hits"). A shot, beam or swing of a spell, a
-## slam's ring (`burst`), a reaction's damage, damage over time, and a heal.
+## slam's squash (`burst`), a reaction's damage, damage over time, and a heal.
 const KIND_SHOT: StringName = &"shot"
 ## The cues of a barrier's block (played on the shielded actor, turned back the way the hit came)
 ## and of a body caught by a pull (on the body, the way it is pulled, as the puller's); content's

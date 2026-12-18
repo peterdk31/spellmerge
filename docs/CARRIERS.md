@@ -756,15 +756,15 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 | Chakram | ring blade (`radius_scale`), thrown to its reach | throw `ray_length`, blade `radius` | reach not scaled. Fixed: `scale_reach` |
 | Spray | its cue, as long as its cone | cone `ray_length`, widened by `radius` | reach not scaled (barely wider). Fixed: `scale_reach` |
 | Atom, Bolt, Rocket, Swap | shot by `radius` (`look_size`, in whole zoom steps) | shot `radius`; a rocket's burst (blast) | matched (the look grows in steps of its zoom) |
-| Beam | width `BEAM_WIDTH` x growth x `BeamView.size` | half-width `radius` / 2 | width drawn fixed. Fixed: `BeamView.size`, `MoteKernel.beam_rows` |
-| Lob | landing ring (`radius`) | burst `radius` where it lands | matched; its ball in flight (which hits nothing) keeps its size |
-| Saw | disc (`radius`) | disc `radius` | matched (its teeth keep their size) |
+| Beam | width `BEAM_WIDTH` x growth x `BeamView.size` | half-width `radius` / 2 | width drawn fixed. Fixed: `BeamView.size`, `MoteKernel.beam_rows`; past the room's size (where a growing beam's hits stop) a bigger one is drawn as wide for its hits as a plain one |
+| Lob | landing ring (`radius`); its ball and shadow (`LobView.grown`) | burst `radius` where it lands (its ball hits nothing in flight) | the ball kept its size. Fixed: `LobLooks.ball_radius` |
+| Saw | disc (`radius`), teeth (`SawView.grown`) | disc `radius` | the teeth kept their size. Fixed: `SawView.grown`, `MoteKernel.saw_rows`, saw.gdshader |
 | Wisps | square (`WispView.grown`), every disc in it | each wisp's `radius`; its mill ring | drawn and milled the same size. Fixed: `WispView.grown`, `MoteKernel.wisp_rows`, the ring times `radius_scale` |
 | Pulse | ring motes on the ring | ring grows at `speed` to `speed` x `lifetime` | only its band grew. Fixed: `scale_reach` (speed), so the ring reaches as many times further (times Bigger's own slowing) |
 | Pool, Field, Rune, Portal | by `radius` | `radius` | matched |
 | Wall | each stone by `radius` | each stone `radius`; the row `spread` apart | the row stayed as long (the stones piled up). Fixed: `scale_reach` (spread) |
 | Black hole | exact size, pull | core `radius`, `pull_reach` | matched (`scale_reach`, was the compiler's own line) |
-| Dash | land cue `radius` | its pass: the body x `card_scale` | matched |
+| Dash | land cue `radius` | its pass: the body x `radius_scale` | a bigger body's pass grew only by its cards. Fixed (the owner, 2026-12-18, in place of 2026-11-18) |
 | Leap | land cue `radius` | landing strike `radius` | matched |
 | Teleport | land cue `radius` | landing strike `LAND_REACH` x `radius_scale` | struck `LAND_REACH` whatever its size. Fixed: `landing_strike` |
 | Totem | its post keeps its size | the spells it casts grow as their own cards say | no size of its own |

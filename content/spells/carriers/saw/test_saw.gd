@@ -232,6 +232,7 @@ func test_its_look_spins_and_sparks_where_it_grinds() -> void:
 			view.share[r] = 0.5
 			view.core[r] = Color.WHITE
 			view.radius[r] = 8.0
+			view.grown[r] = 1.0
 		looks.call("step", view, ramp, null, 1.0 / 60.0)
 		check_equal(int(looks.call("drawn")), count, "it draws the %d discs rolling" % count)
 	view.side[0] = 1

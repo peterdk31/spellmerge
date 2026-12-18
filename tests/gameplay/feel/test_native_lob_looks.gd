@@ -93,6 +93,7 @@ func _fill(view: LobView, frame: int, rng: RandomNumberGenerator) -> void:
 		elif n % 19 == 2:
 			view.core[r] = Color(0.9999999, 1.0, 1.0, 1.0)
 		view.radius[r] = 12.0 + float(n % 7) * 3.0
+		view.grown[r] = [1.0, 1.6, 6.5536, 0.7531][n % 4]
 
 
 ## The bytes of a packed array (a float list compared to the bit).

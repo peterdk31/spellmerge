@@ -9,6 +9,8 @@ extends "res://tests/support/suite.gd"
 ## the wisps are played: a bigger one strikes a body as many times further out, and no further.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
+const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
+const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
 
 const CARRIERS_DIR: String = "res://content/spells/carriers/"
 ## How many size cards are stacked.
@@ -67,6 +69,77 @@ func test_a_bigger_beam_is_drawn_as_much_wider() -> void:
 	view.spell.assign([plain, big])
 	check(_near(view.size(1) / view.size(0), _factor()), "drawn %.3f times as wide" % _factor())
 	check(_near(CarrierBeam.width_of(big, 0.0, 10000.0) / CarrierBeam.width_of(plain, 0.0, 10000.0), _factor()), "and hits as wide")
+	# A growing beam, long on, past the room's size (the cap its hits stop at): drawn as wide for its
+	# hits as a plain one, so a bigger one is drawn no wider than it hits there either.
+	var grows: Array[CompiledSpell] = []
+	for sized: bool in [false, true]:
+		var cards: Array = _cards(&"beam", sized)
+		cards.insert(0, &"growth")
+		grows.append(arena.install_cards(0, 0, cards).nodes[0])
+	var long := BeamView.new()
+	long.spell.assign(grows)
+	long.room = 200.0
+	long.span = PackedFloat32Array([30.0, 30.0])
+	long.life = PackedFloat32Array([0.0, 0.0])
+	var drawn: PackedFloat64Array = PackedFloat64Array()
+	var hit: PackedFloat64Array = PackedFloat64Array()
+	for at in 2:
+		drawn.append(long.growth(at) * long.size(at))
+		hit.append(CarrierBeam.width_of(grows[at], 30.0, long.room))
+	check(_near(hit[0], long.room) and _near(hit[1], long.room), "both hit as wide as the room (%s)" % [hit])
+	check(_near(drawn[1] / hit[1], drawn[0] / hit[0]), "and both are drawn as wide for it (%s)" % [drawn])
+	arena.free_all()
+
+
+## The lob's ball and the saw's teeth are drawn as many times bigger as they hit (their burst, their
+## disc), and a dash's pass strikes as many times wider: what its land cue is drawn by.
+func test_a_bigger_lob_saw_and_dash_draw_and_hit_alike() -> void:
+	var s: float = _factor()
+	var lobs: Array[LobView] = []
+	var saws: Array[SawView] = []
+	var lob_spells: Array[CompiledSpell] = []
+	for sized: bool in [false, true]:
+		var arena := ArenaScript.new(root)
+		lob_spells.append(arena.install_cards(0, 0, _cards(&"lob", sized)).nodes[0])
+		arena.install_cards(1, 0, _cards(&"saw", sized))
+		arena.place_caster(1, Vector2(0.0, 120.0))
+		check(arena.cast(0, 0) and arena.cast(1, 0), "a lob and a saw are cast")
+		arena.run(0.2)
+		var lob := LobView.new()
+		(arena.spells.carrier(&"lob") as CarrierLob).read_view(lob)
+		var saw := SawView.new()
+		(arena.spells.carrier(&"saw") as CarrierSaw).read_view(saw)
+		check(lob.lobs > 0 and saw.discs > 0, "a lob in the air and a disc rolling")
+		lobs.append(lob)
+		saws.append(saw)
+		arena.free_all()
+	if lobs[0].lobs == 0 or lobs[1].lobs == 0 or saws[0].discs == 0 or saws[1].discs == 0:
+		return
+	check(_near(lob_spells[1].radius / lob_spells[0].radius, s), "the lob bursts %.3f times as wide" % s)
+	check(_near(LobLooksScript.ball_radius(lobs[1], 0) / LobLooksScript.ball_radius(lobs[0], 0), s), "and its ball is drawn %.3f times as big" % s)
+	check(_near(saws[1].radius[0] / saws[0].radius[0], s), "the disc hits %.3f times as wide" % s)
+	# Its look: the teeth (row slot 14, the shader's `extra.z`) and its square's pad as many times.
+	var rows: Array[PackedFloat32Array] = []
+	for at in 2:
+		var look: SawLooksScript = own(SawLooksScript.new()) as SawLooksScript
+		root.add_child(look)
+		look.set_native(false)
+		look.step(saws[at], func(_caster: int) -> int: return 0, null, 1.0)
+		rows.append(look.get(&"_rows").duplicate())
+	check(_near(rows[1][14] / rows[0][14], s), "its teeth are drawn %.3f times as long (%.2f, %.2f)" % [s, rows[0][14], rows[1][14]])
+	check(_near(rows[0][14], 1.0), "a plain disc's teeth at their own size")
+
+
+## A dash's pass: its body's hurt shape times its size (`CarrierDash._pass_reach`; played in
+## tests/gameplay/actor/test_move_pass.gd), as its land cue (its radius) is drawn.
+func test_a_bigger_dash_passes_wider_as_its_cue() -> void:
+	var s: float = _factor()
+	var arena := ArenaScript.new(root)
+	var plain: CompiledSpell = arena.install_cards(0, 0, _cards(&"dash", false)).nodes[0]
+	var big: CompiledSpell = arena.install_cards(0, 0, _cards(&"dash", true)).nodes[0]
+	var body_big: CompiledSpell = arena.spells.compile_staff([&"dash"] as Array[StringName], ArenaScript.plain_staff(1), 2.0).nodes[0]
+	check(_near(big.radius_scale / plain.radius_scale, s) and _near(big.radius / plain.radius, s), "a dash's pass and its land cue are %.3f times as wide" % s)
+	check(_near(body_big.radius_scale, 2.0) and _near(body_big.radius / plain.radius, 2.0), "and a body twice the size's, twice")
 	arena.free_all()
 
 

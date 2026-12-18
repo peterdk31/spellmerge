@@ -45,6 +45,7 @@ Then:
 - Every speed claim is measured before and after with `tests/benchmark/carrier_cost.gd`, under the shared lock.
 - Only one PR at a time may rebuild `native/bin/`, because the built libraries conflict. Keep a queue of native work in your log and start the next one when the last merges. Other sessions are told not to touch `native/`.
 - Prefer methods on the existing kernels: a new native class needs a `NATIVE_CLASSES` entry in `ci/`, which is owner-only.
+- The owner, 2026-12-18: "Everything is allowed, if it makes it faster. So remove that rule and do it." No limit of native/README.md's contract (e.g. a kernel keeping a manager's arrays for a step) stops a faster kernel; briefs say so. Only AGENTS.md hard rule 4's bans (no program, network, file or loaded code) and the bit-exact GDScript reference with compare tests stay.
 
 ## Owner-only paths
 `.github/`, `ci/`, `.claude/`, `addons/`, `LICENSE`, `CLA.md` and the rest of AGENTS.md hard rule 1.

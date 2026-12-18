@@ -270,7 +270,7 @@ func test_a_recoil_on_it_pushes_its_caster() -> void:
 
 
 func test_a_deflect_on_it_turns_the_shots_inside_its_ring() -> void:
-	# As a slam's ring (`CarrierTraits.GUARD`, `Carrier.shield_on_touch`): while it is out, the shots of other teams inside it.
+	# As a slam's head (`CarrierTraits.GUARD`, `Carrier.shield_on_touch`): while it is out, the shots of other teams inside it.
 	var arena := ArenaScript.new(root)
 	arena.add_guard(0, Vector2.ZERO)
 	arena.install_cards(0, 0, ["deflect", "pulse"])

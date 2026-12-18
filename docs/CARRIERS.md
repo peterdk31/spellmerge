@@ -337,7 +337,7 @@ explodes where it ends).
 
 It is **one carrier**, `pulse` (`pulse.gd`, `CarrierPulse`; owner: "One carrier!"), with fixed
 tags like every other: it is a `HIT`, a `DURATION` and a `GUARD` whose shield stops what touches it (as
-a hammer's ring), it is `REPEATING`, it uses `speed` and `pierce`, and it is a `WAVE`: it goes out all round the point it is cast at, not along an
+a hammer's head), it is `REPEATING`, it uses `speed` and `pierce`, and it is a `WAVE`: it goes out all round the point it is cast at, not along an
 aim (a scatter turns nothing there; the AI reads it as an area round its caster; Return and Ghost
 work on it as on a shot). Its rows are its own (as the hammer's): `launch` starts a ring, `step`
 runs it, and the looks read the `pulse_*` getters.
@@ -370,7 +370,7 @@ runs it, and the looks read the `pulse_*` getters.
   follows them too ("They should follow the segments too"): a shot behind a wall or a struck body
   is not turned or stopped.
 - **Shots:** while it is out, a deflect on it turns the shots of other teams its edge sweeps that
-  its segments reach outward, a shield stops them while its charges last (as a hammer's ring;
+  its segments reach outward, a shield stops them while its charges last (as a hammer's head;
   `CarrierKit.guard_shots`). A shot that comes in faster than
   the ring grows reaches its caster first: a guarding Pulse is cast ahead.
 - **Return** grows it for half its life, then shrinks it back to its centre at the speed it had
@@ -780,7 +780,7 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 | Carrier | Drawn bigger by | Hits bigger by | Before (2026-12-18) |
 |---|---|---|---|
 | Katana, Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
-| Hammer | hammer (`radius_scale`), its handle as much longer as it strikes further out, its impact cue (`radius`) | impact `ray_length` out, ring `radius` | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand); then the caster was moved out to it, now the handle grows (below) |
+| Hammer | hammer (`radius_scale`), its handle as much longer as it strikes further out, its impact cue (`face_reach`) | impact `ray_length` out, its head's striking end (`CarrierHammer.face_reach`, `radius_scale`) | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand); then the caster was moved out to it, now the handle grows (below) |
 | Javelin | spear (`radius_scale`) as much longer, its point on the strike point | thrust `ray_length`, line half-width `radius` | reach not scaled. Fixed: `scale_reach`; then the caster lunged out to it, now the spear grows (below) |
 | Whip | lash drawn out to its strike point (`ray_length`) | lash `ray_length`, line `radius` | reach not scaled (the lash grew no longer). Fixed: `scale_reach` |
 | Flail | ball on its chain out to its reach | whirl reach `ray_length` + `radius` | reach not scaled. Fixed: `scale_reach` |
@@ -814,11 +814,16 @@ and the head's detail are drawn as they are, only longer, and it grows as the st
 Against a wall, where a grown head reaches past the point, the haft is never shorter than the staff
 and the body is moved back for the rest. Hits are unchanged: the thrust's line is the spear drawn. A hammer of any size strikes as a real hammer does, with the middle of one END of its head (a block
 across the handle): the end its swing brings down, the bottom one on screen (`StaffHammer.end_side`:
-the side `StaffPoses.up_side` turns it down on), which lands on the middle of its ring and stays
+the side `StaffPoses.up_side` turns it down on), which lands on the point it strikes and stays
 there as the head smushes (the owner, 2026-12-18: "the center of the bottom head. Like what a real
 hammer hits a nail with"; `StaffHammer.face`, `kept`). Its caster lands where it did when the middle
 of the head's long side struck (`StaffForms.anchor`), and its handle turns the little it takes to
-bring that end onto the point, at any size.
+bring that end onto the point, at any size. It hits only what is under that end (the owner, 2026-12-18: "It
+should hit what is "under" the heads end. Like a hammer hitting the ground and squashing thing under
+it"; "Remove the ring"): the bodies within its half width round the point (`CarrierHammer.face_reach`:
+`FACE_HALF`, the drawn head's half thickness, times its `radius_scale`, in whole units, as drawn), a
+disc, so it is the same whichever way the haft is turned; its card's `radius` is not read. No ring:
+nothing beside it is hit or pushed, and its impact cue is a small puff at the end.
 The other melee carriers (the Katana, Scythe, Whip, Flail, Claws, Chakram) never move their caster
 (their animations have no `land`; their `push` is the same at any size): only their reach and look
 grow. `tests/core/test_size_cards.gd` checks a four-Bigger Hammer and Javelin leave their caster

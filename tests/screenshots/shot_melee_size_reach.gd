@@ -3,8 +3,9 @@ extends "res://tests/support/screenshot.gd"
 ## 2026-12-18: "the caster stays in the same location but the weapons get longer/bigger like the rest
 ## of the weapons"; docs/CARRIERS.md, "Size"). For each, player 1 casts it to the right with no size
 ## card (left) and with four Bigger (right), taken when its staff has fully landed, with where its
-## staff stood before the cast marked (a cross) and what it hits outlined in white: a slam's ring
-## round its impact, a thrust's narrow line, and the point it strikes a yellow plus. `reach_<card>` is
+## staff stood before the cast marked (a cross) and what it hits outlined in white: a slam's footprint
+## under its head's striking end (`CarrierHammer.face_reach`, the owner, 2026-12-18: no ring), with an
+## enemy under it and one beside it, a thrust's narrow line, and the point it strikes a yellow plus. `reach_<card>` is
 ## each pair, `reach_<card>_morph` the four-Bigger cast's staff turning into its weapon and landing, a
 ## frame every few, and `reach_hammer_ways` a plain Hammer landed aiming right, down, left and up (the
 ## owner, 2026-12-18: it strikes with the middle of its head's bottom end).
@@ -97,6 +98,10 @@ func take() -> void:
 			marks.start = wizard.global_position + wizard.hand_offset
 			marks.queue_redraw()
 			var middle: Vector2 = hand + Vector2(AHEAD, 0.0)
+			if card == &"hammer":
+				_place_foes(hand + Vector2.RIGHT * spell.ray_length, CarrierHammer.face_reach(spell))
+			else:
+				_place_foes(hand + Vector2(0.0, 4000.0), 0.0)
 			spells.call("cast_staff", wizard.id, 3, at, Vector2.RIGHT, 100.0)
 			var landed: bool = false
 			var frames: Array[Image] = []
@@ -122,6 +127,7 @@ func take() -> void:
 	var ways: Array[Image] = []
 	var hammer: CompiledStaff = spells.call("compile_staff", [&"hammer"] as Array[StringName], STAFF)
 	spells.call("install_staff", wizard.id, 3, hammer)
+	_place_foes(at + Vector2(0.0, 4000.0), 0.0)
 	for way in WAYS:
 		marks.circles.clear()
 		marks.lines.clear()
@@ -171,13 +177,14 @@ static func _side_by_side(images: Array[Image], scale: float = 1.0) -> Image:
 	return row
 
 
-## What `spell` hits, struck `point` from `hand`: a slam's ring round its impact, a thrust's line
+## What `spell` hits, struck `point` from `hand`: a slam's footprint under its head's end, a thrust's line
 ## (its card's `radius` across at its end, at least `CarrierJavelin.LINE_HALF_MIN`).
 static func _outline(marks: Marks, hand: Vector2, point: Vector2, spell: CompiledSpell) -> void:
 	var end: Vector2 = hand + point
 	marks.struck = end
 	if spell.carrier == &"hammer":
-		marks.circles.append(Vector3(end.x, end.y, spell.radius))
+		var face: float = CarrierHammer.face_reach(spell)
+		marks.circles.append(Vector3(end.x, end.y, face))
 	else:
 		var half: float = maxf(spell.radius, CarrierJavelin.LINE_HALF_MIN)
 		var side: Vector2 = point.normalized().orthogonal() * half
@@ -194,3 +201,24 @@ func _calm() -> void:
 			if mind != null:
 				mind.queue_free()
 			other.set_place(other.place() + Vector2(0.0, 2000.0))
+			_foes.append(other)
+
+
+## The calmed enemies, the first two of which a slam's shots put by its impact.
+var _foes: Array[Actor] = []
+
+
+## One calmed enemy under the head's end that lands on `impact` (`face` its footprint), one just
+## beside it, and the rest away again.
+func _place_foes(impact: Vector2, face: float) -> void:
+	for n in _foes.size():
+		var foe: Actor = _foes[n]
+		if not is_instance_valid(foe):
+			continue
+		match n:
+			0:
+				foe.set_place(impact + Vector2(2.0, 4.0))
+			1:
+				foe.set_place(impact + Vector2(-6.0, face + 26.0))
+			_:
+				foe.set_place(impact + Vector2(0.0, 2000.0))

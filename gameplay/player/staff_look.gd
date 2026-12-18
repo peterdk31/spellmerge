@@ -100,8 +100,9 @@ const HAMMER_EXTENT: float = 48.0
 const HAMMER_INFUSIONS_MOST: int = 4
 ## The hammer's head at size 1 (its shape is here, handed to its shader, so where it lands and what
 ## is drawn are one): half as thick along the staff and half as long across it, and how far back
-## from the tip its back face is, in pixels.
-const HAMMER_HALF_THICK: float = 5.5
+## from the tip its back face is, in pixels. Its half thickness is its striking end's half width,
+## `CarrierHammer.FACE_HALF`, what a slam hits round where it lands (`CarrierHammer.face_reach`).
+const HAMMER_HALF_THICK: float = CarrierHammer.FACE_HALF
 const HAMMER_HALF_LONG: float = 10.0
 const HAMMER_BACK: float = 6.0
 ## How far toward white the ghosts go from the ramp's light shade.
@@ -400,7 +401,7 @@ func _landed(at: Vector2) -> Vector2:
 
 ## Where the drawn point that strikes is, in the world: the tip (`tip_position`), or while the
 ## staff is in a form its point that strikes (`StaffForms.contact`: the middle of a hammer head's striking end,
-## which comes down on the middle of its ring; a spear's point). What an animation's `land` puts on the point its carrier strikes, and what the
+## which comes down on the point it strikes; a spear's point). What an animation's `land` puts on the point its carrier strikes, and what the
 ## alignment checks measure (tests/gameplay/player/test_staff_alignment.gd).
 func contact_position() -> Vector2:
 	if _sprite == null:

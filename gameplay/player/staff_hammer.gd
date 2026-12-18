@@ -141,7 +141,7 @@ static func kept(tip: Vector2) -> Vector2:
 
 ## From the drawn tip `tip` (from the grip) to the middle of the striking end (`end_side`) of a whole
 ## hammer head of size `size` on it (its shape as its shader draws it, at rest: across the staff, its
-## middle along it): what comes down on the point a slam strikes, the middle of its ring, at any
+## middle along it): what comes down on the point a slam strikes, at any
 ## size (the owner, 2026-12-18: "the center of the bottom head", in place of the same day's middle of
 ## its long side away from the grip).
 static func face(tip: Vector2, size: float) -> Vector2:

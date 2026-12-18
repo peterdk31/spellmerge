@@ -8,7 +8,7 @@
 script = ExtResource("1_base")
 id = &"hammer"
 display_name = "Hammer"
-description = "No mana: the hammer hits the floor; its ring throws all out."
+description = "No mana: the hammer squashes whatever is under its head."
 complexity = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
@@ -17,7 +17,7 @@ mana_cost = 0.0
 wind_down = 0.35
 speed = 0.0
 lifetime = 0.12
-radius = 16.0
+radius = 6.0
 shots = 1
 spread = 0.0
 carrier = &"hammer"

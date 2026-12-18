@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 ## punch down the screen, which the screen shake setting turns off. Its flashes are all drawn on
 ## the floor, under the bodies (owner, 2026-11-08).
 
+const FieldSpellsScript := preload("res://gameplay/feel/field_spells.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
@@ -81,3 +82,12 @@ func test_the_shake_setting_turns_its_shake_off() -> void:
 	check_equal(feel.trauma(), 0.0, "no shake")
 	check_equal(feel.kick(), Vector2.ZERO, "no punch")
 	check_equal(feel.flashes_of(&"quake"), 1, "the floor mark still shows")
+
+
+## The owner, 2026-12-18: "Remove the ring". Its impact is a small puff at its head's end: none of its
+## cue's parts is a ring (its dust settles round the end, not thrown out as a ring), and it sends no
+## ripple out through the magic field.
+func test_its_impact_throws_no_ring() -> void:
+	for part: Dictionary in feel.cue_of(&"hammer").parts:
+		check(not part.get("ring", false), "no ring in its cue: %s" % [part])
+	check(not FieldSpellsScript.RIPPLE_CUES.has(&"hammer"), "no ripple through the magic field")

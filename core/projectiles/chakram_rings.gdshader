@@ -25,25 +25,25 @@ const float RINGS_HALF = 16.0;
 
 // The pixel, from the ring's middle (world units), and the instance's numbers.
 varying vec2 local;
-varying flat vec4 light;
+varying flat vec4 ring_light;
 varying flat vec4 numbers;
 
 void vertex() {
-	light = COLOR;
+	ring_light = COLOR;
 	numbers = INSTANCE_CUSTOM;
 	// The mesh is a quad from 0 to 1 (its UV the same): the square's own coordinates.
 	local = (UV - 0.5) * 2.0 * RINGS_HALF * max(INSTANCE_CUSTOM.x, 1.0);
 }
 
-vec4 unpacked(float packed) {
-	float n = max(packed, 0.0);
+vec4 unpacked(float bits) {
+	float n = max(bits, 0.0);
 	return vec4(floor(n / 65536.0), mod(floor(n / 256.0), 256.0), mod(n, 256.0), 255.0) / 255.0;
 }
 
 void fragment() {
-	float here = light.a;
+	float here = ring_light.a;
 	int count = numbers.z < 0.0 ? 0 : (numbers.w < 0.0 ? 1 : 2);
 	float size = numbers.x * here;
-	vec4 ring = staff_chakram_colour(local, size, vec2(1.0, 0.0), -1.0, vec2(0.0), TIME, light.rgb, numbers.y, glow_strength, unpacked(numbers.z), unpacked(numbers.w), count);
+	vec4 ring = staff_chakram_colour(local, size, vec2(1.0, 0.0), -1.0, vec2(0.0), TIME, ring_light.rgb, numbers.y, glow_strength, unpacked(numbers.z), unpacked(numbers.w), count);
 	COLOR = ring * here;
 }

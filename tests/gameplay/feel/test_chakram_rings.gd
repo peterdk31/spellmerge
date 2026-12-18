@@ -51,6 +51,7 @@ func test_rings_thrown_in_a_row_are_each_drawn_until_caught() -> void:
 	var most_out: int = 0
 	var most_loose: int = 0
 	var unseen: int = 0
+	var twice: int = 0
 	var caught_loose: int = 0
 	var faded_smoothly: bool = true
 	var loose_before: Dictionary = {}
@@ -65,6 +66,8 @@ func test_rings_thrown_in_a_row_are_each_drawn_until_caught() -> void:
 		for at in ROWS:
 			if chakrams.throw_on(at) and not chakrams.on_staff(at) and _ring_at(view, chakrams.head_of(at)) < 0:
 				unseen += 1
+			if chakrams.throw_on(at) and chakrams.on_staff(at) and _ring_at(view, chakrams.head_of(at)) >= 0:
+				twice += 1
 		# A loose ring caught (gone from the view) is still drawn, going, and gone within GO_SECONDS.
 		var loose_now: Dictionary = {}
 		for n in view.rings:
@@ -82,6 +85,7 @@ func test_rings_thrown_in_a_row_are_each_drawn_until_caught() -> void:
 	check(most_out >= 2, "several rings were in the air at once (%d)" % most_out)
 	check(most_loose >= 1, "a ring a newer throw took the staff from was drawn on its own (%d)" % most_loose)
 	check_equal(unseen, 0, "every ring in the air was drawn, every frame")
+	check_equal(twice, 0, "and none twice: a ring its staff draws is no loose ring")
 	check(caught_loose >= 1, "a loose ring was caught (%d)" % caught_loose)
 	check(faded_smoothly, "each caught loose ring shrank and faded into the hand, not gone in one jump")
 	check_equal(chakrams.throw_count(), 0, "every ring was caught")

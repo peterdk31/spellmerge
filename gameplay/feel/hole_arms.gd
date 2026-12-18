@@ -12,8 +12,16 @@ extends RefCounted
 ## once the last is in. Drawn through `placed_motes.gd` where they are (moving smoothly, not by whole
 ## pixels: the owner, 2026-12-04), white-hot as they near the rim.
 ## View only, on Feel's clock; sized once, allocates nothing a frame.
+##
+## `step` (and a new hole's warm-up) and `draw` run in the native module where it is built
+## (`MoteKernel.hole_arms_step`, `hole_arms_draw`, native/src/hole_looks.cpp; the owner, 2026-12-17:
+## "Anything that can be moved into native code and yield better performance should do so"); nothing
+## is handed back, as the arms ask nothing of a script. The GDScript stays the reference and the
+## fallback (`set_native`; tests/gameplay/feel/test_native_hole_arms.gd compares the two).
 
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
+const MotesScript := preload("res://gameplay/feel/mote.gd")
+const NativeScript := preload("res://core/native/native.gd")
 
 ## The motes of a hole's arms at most, and how many a second its spots throw (MOTES over FALL_TIME:
 ## about as many as fall in, so a hole holds about MOTES).
@@ -94,6 +102,10 @@ var _alive: PackedInt32Array = PackedInt32Array()
 var _high: PackedInt32Array = PackedInt32Array()
 ## Motes alive now, of every track.
 var alive: int = 0
+## Whether the arms step and draw in the native module when it is loaded (`set_native`); the kernel
+## (a `MoteKernel`), or null for the GDScript.
+var native: bool = true
+var _kernel: Object = null
 
 
 ## Room for `count` holes' motes at once.
@@ -122,6 +134,41 @@ func _init(count: int) -> void:
 	_velocity.resize(count * MOTES)
 	_born.resize(count * MOTES)
 	_twinkle.resize(count * MOTES)
+	set_native(native)
+
+
+## Steps and draws in the native kernel when `on` and the module is loaded, else in GDScript. The
+## kernel is handed the numbers it needs and checks the members it reads.
+func set_native(on: bool) -> void:
+	native = on
+	_kernel = null
+	var kernel: Object = NativeScript.mote_kernel() if on else null
+	if kernel == null:
+		return
+	var placed: PlacedMotesScript = PlacedMotesScript.new()
+	var wrong: PackedStringArray = kernel.call(&"check_hole_fields", self, placed)
+	placed.free()
+	if not kernel.call(&"configure_holes", native_numbers()):
+		wrong.append("its numbers")
+	if not wrong.is_empty():
+		push_error("HoleArms: the native MoteKernel does not match this script (%s); running the GDScript" % ", ".join(wrong))
+		return
+	_kernel = kernel
+
+
+## The numbers the native kernel is handed (`MoteKernel.configure_holes`).
+static func native_numbers() -> Dictionary:
+	return {
+		"MOTES": MOTES, "ARMS": ARMS, "FALL_TIME": FALL_TIME, "ARM_SPIN": ARM_SPIN, "BIRTH_SPIN": BIRTH_SPIN,
+		"JITTER": JITTER, "FALL_FAR": FALL_FAR, "FALL_NEAR": FALL_NEAR, "SWIRL": SWIRL, "STEER": STEER,
+		"TIGHT": TIGHT, "MOTE_LIFE": MOTE_LIFE, "LIFE": LIFE, "FAR_AGE": FAR_AGE,
+		"DRAW_STRIDE": MotesScript.DRAW_STRIDE, "ROW_VX": MotesScript.ROW_VX, "ROW_BORN": MotesScript.ROW_BORN,
+		"ROW_X": MotesScript.ROW_X, "ROW_VY": MotesScript.ROW_VY, "ROW_VZ": MotesScript.ROW_VZ,
+		"ROW_Y": MotesScript.ROW_Y, "ROW_SOURCE": MotesScript.ROW_SOURCE, "ROW_KIND": MotesScript.ROW_KIND,
+		"ROW_LIFE": MotesScript.ROW_LIFE, "ROW_HEIGHT": MotesScript.ROW_HEIGHT, "ROW_CORE": MotesScript.ROW_CORE,
+		"ROW_SEED": MotesScript.ROW_SEED, "SOURCE_CODE": MotesScript.SOURCE_CODE,
+		"KIND_CODE": MotesScript.KIND_CODE, "LIFE_MAX": MotesScript.LIFE_MAX,
+	}
 
 
 ## A new track for a hole first seen at Feel's clock `now` (its spots' turn starting by `key`), or -1
@@ -184,13 +231,17 @@ func warm(track: int, now: float, many: int) -> void:
 		return
 	var step: float = WARM_TIME / WARM_STEPS
 	for n in WARM_STEPS:
-		_step_track(track, now - WARM_TIME + step * (n + 1), step, many)
+		var at: float = now - WARM_TIME + step * (n + 1)
+		if _kernel == null or not _kernel.call(&"hole_arms_step", self, at, step, many, track):
+			_step_track(track, at, step, many)
 
 
 ## A step of every track at Feel's clock `now`, `delta` seconds on, `many` motes a hole at most: each
 ## seen one throws, each one's motes fall; a track not seen this step falls in hard to where its hole
 ## was and is let go once empty. Then each waits to be seen again.
 func step(now: float, delta: float, many: int) -> void:
+	if _kernel != null and _kernel.call(&"hole_arms_step", self, now, delta, many, -1):
+		return
 	alive = 0
 	for t in tracks:
 		if _used[t] == 0:
@@ -224,6 +275,8 @@ func alive_of(track: int) -> int:
 ## hole's rim it is (`FAR_AGE` at its spots, white-hot at the rim).
 func draw(placed: PlacedMotesScript, kind: int) -> void:
 	placed.hold(alive)
+	if _kernel != null and _kernel.call(&"hole_arms_draw", self, placed, kind):
+		return
 	for t in tracks:
 		if _used[t] == 0 or _alive[t] == 0:
 			continue

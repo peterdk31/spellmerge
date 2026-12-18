@@ -215,7 +215,7 @@ field, a gate) ever meets it in the air, and the shot loop and its native kernel
   its whole throw on down the screen.
 - **In the air** it touches nothing. Its height is drawn only (`AirRules.height_at`: a leap's one
   gravity, so a faster lob flies a lower arc), over its shadow on the floor, with a ring where it
-  will land that closes in as it comes down (`gameplay/feel/lob_looks.gd`, from one typed read a
+  will land that closes in as it comes down (`gameplay/feel/lob_looks.gd`, its loop in C++ where the module is built, `MoteKernel.lob_rows`; from one typed read a
   frame: `SpellsView.lobs`, a `LobView`).
 - **Where it lands** it bursts: every body within its `radius` once, outward, its caster's too
   (`CarrierKit.strike_round`), and its card's `end_cue` (`lob_burst`). Then its `blast` and

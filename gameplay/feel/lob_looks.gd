@@ -19,8 +19,17 @@ extends Node2D
 ## Its shadow and landing are on the floor (under the bodies, `FLOOR_Z`), its ball in the air
 ## (`AIR_Z`). Its burst is its card's `end_cue`, played where it lands (`carrier_ended`). Nothing is
 ## allocated once its lists are as long as the most lobs seen.
+##
+## The loop of `step` runs in the native module where it is built (`MoteKernel.lob_rows`,
+## native/src/lob_looks.cpp; the owner, 2026-12-17: "Anything that can be moved into native code and
+## yield better performance should do so"): it hands back each lob that needs this script (its
+## caster's ramp not yet asked this frame), drawn here by `_one`, about one a caster a frame; the
+## smoke its balls trail is listed by either and handed to the plumes after the loop. The GDScript
+## stays the reference and the fallback (`native`; tests/gameplay/feel/test_native_lob_looks.gd
+## compares the two).
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+const NativeScript := preload("res://core/native/native.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 
@@ -46,6 +55,8 @@ const TRAIL_STEP: float = 3.0
 
 ## The carrier its balls are, to the smoke plumes (`PlumeKind.carriers`).
 const CARRIER: StringName = &"lob"
+## The ramps' slot for a caster past the actors' table (`_ramp_for`).
+const SPARE: int = ProjectilesScript.ACTORS
 
 ## The smoke plumes its balls trail (Feel's spectacle's; null: none).
 var plumes: PlumesScript = null
@@ -55,13 +66,35 @@ var _view: LobView = _none
 ## The node that draws the balls in the air.
 var _balls: Node2D = null
 ## The lobs drawn last frame: how many, their ids and where each ball was drawn; and this frame's.
+## `_hint` is where the next lob's search of last frame's lists starts (`_last_of`): just past the
+## last one found, as the lobs come in the same order frame after frame.
 var _last_count: int = 0
+var _hint: int = 0
 var _last_id: PackedInt64Array = PackedInt64Array()
 var _last_at: PackedVector2Array = PackedVector2Array()
 var _next_id: PackedInt64Array = PackedInt64Array()
 var _next_at: PackedVector2Array = PackedVector2Array()
 ## Each lob's colour this frame: its element's, or its caster's ramp's when it has none.
 var _colour: PackedColorArray = PackedColorArray()
+## Each caster's ramp this frame and its colour, asked once a frame (`_ramp_frame` the frame it was
+## asked in, `_frame` this one); the last slot (SPARE) is for a caster past the table (none, -1,
+## mostly), the one in `_spare_caster`.
+var _frame: int = 0
+var _ramp: PackedInt32Array = PackedInt32Array()
+var _ramp_frame: PackedInt32Array = PackedInt32Array()
+var _ramp_colour: PackedColorArray = PackedColorArray()
+var _spare_caster: int = -1
+## The smoke the balls that moved trail this frame (`_plumes` of them): where each ball is and the
+## way back along its flight, handed to `plumes` after the loop.
+var _plume_at: PackedVector2Array = PackedVector2Array()
+var _plume_back: PackedVector2Array = PackedVector2Array()
+var _plumes: int = 0
+## Whether the loop runs in the native module when it is loaded (`set_native`); the kernel (a
+## `MoteKernel`), or null for the GDScript.
+var native: bool = true
+var _kernel: Object = null
+## The lobs the kernel handed back to `_one` this frame (tests).
+var handed: int = 0
 
 
 func _init() -> void:
@@ -73,28 +106,70 @@ func _init() -> void:
 	_balls.z_as_relative = false
 	_balls.draw.connect(_draw_balls)
 	add_child(_balls)
+	_ramp.resize(SPARE + 1)
+	_ramp_frame.resize(SPARE + 1)
+	_ramp_frame.fill(-1)
+	_ramp_colour.resize(SPARE + 1)
+
+
+func _ready() -> void:
+	set_native(native)
+
+
+## Runs the loop in the native kernel when `on` and the module is loaded, else in GDScript. The
+## kernel is handed the numbers it needs and checks the members it reads.
+func set_native(on: bool) -> void:
+	native = on
+	_kernel = null
+	var kernel: Object = NativeScript.mote_kernel() if on else null
+	if kernel == null:
+		return
+	var wrong: PackedStringArray = kernel.call(&"check_lob_fields", self, _none, BirthsScript.new())
+	if not kernel.call(&"configure_lobs", native_numbers()):
+		wrong.append("its numbers")
+	if not wrong.is_empty():
+		push_error("LobLooks: the native MoteKernel does not match this script (%s); running the GDScript" % ", ".join(wrong))
+		return
+	_kernel = kernel
+
+
+## The numbers the native loop is handed (`MoteKernel.configure_lobs`).
+static func native_numbers() -> Dictionary:
+	return {
+		"TRAIL_STEP": TRAIL_STEP, "GRAVITY": AirRules.GRAVITY,
+		"BIRTH_STRIDE": BirthsScript.STRIDE, "BIRTHS_MAX": BirthsScript.MOST,
+		"SPARK_X": ProjectilesScript.SPARK_X, "SPARK_Y": ProjectilesScript.SPARK_Y,
+		"SPARK_BACK_X": ProjectilesScript.SPARK_BACK_X, "SPARK_BACK_Y": ProjectilesScript.SPARK_BACK_Y,
+		"SPARK_KIND": ProjectilesScript.SPARK_KIND, "SPARK_RAMP": ProjectilesScript.SPARK_RAMP,
+		"SPARK_LOOK": ProjectilesScript.SPARK_LOOK, "SPARK_CORE": ProjectilesScript.SPARK_CORE,
+		"SPARK_TAG": ProjectilesScript.SPARK_TAG, "SPARK_TAG_BITS": ProjectilesScript.SPARK_TAG_BITS,
+		"SPARK_FLAG_STEP": ProjectilesScript.SPARK_FLAG_STEP, "SPARK_FLAG_SHIFT": ProjectilesScript.SPARK_FLAG_SHIFT,
+		"SPARK_LAYER_MASK": ProjectilesScript.SPARK_LAYER_MASK, "SPARK_TAIL": ProjectilesScript.SPARK_TAIL,
+		"TAIL_KINDS": ProjectilesScript.TAIL_KINDS,
+	}
 
 
 ## Draws the lobs of `view` this frame, their trails into `births` (null: none), in the ramp
 ## `ramp_of` gives a lob's caster; each ball that moved trails its smoke (`plumes`) for `seconds`.
 func step(view: LobView, ramp_of: Callable, births: BirthsScript, seconds: float = 0.0) -> void:
 	_view = view if view != null else _none
-	if _next_id.size() < _view.lobs:
-		_next_id.resize(_view.lobs)
-		_next_at.resize(_view.lobs)
-	if _colour.size() < _view.lobs:
-		_colour.resize(_view.lobs)
-	for r in _view.lobs:
-		var ramp: int = int(ramp_of.call(_view.caster[r]))
-		_colour[r] = colour_of(_view.core[r], ramp)
-		var at: Vector2 = ball_at(_view, r)
-		var was: Vector2 = _drawn_at(_view.id[r], at)
-		_next_id[r] = _view.id[r]
-		_next_at[r] = at
-		if births != null:
-			_trail(r, was, at, ramp, births)
-		if plumes != null and was != at:
-			plumes.trail(CARRIER, at, (was - at).normalized(), seconds)
+	_frame += 1
+	_hold(_view.lobs)
+	_hint = 0
+	_plumes = 0
+	handed = 0
+	var r: int = 0
+	while r < _view.lobs:
+		if _kernel != null:
+			r = int(_kernel.call(&"lob_rows", self, _view, births, r))
+			if r >= _view.lobs:
+				break
+			handed += 1
+		_one(r, ramp_of, births)
+		r += 1
+	if plumes != null:
+		for p in _plumes:
+			plumes.trail(CARRIER, _plume_at[p], _plume_back[p], seconds)
 	var ids: PackedInt64Array = _last_id
 	var ats: PackedVector2Array = _last_at
 	_last_id = _next_id
@@ -104,6 +179,51 @@ func step(view: LobView, ramp_of: Callable, births: BirthsScript, seconds: float
 	_last_count = _view.lobs
 	queue_redraw()
 	_balls.queue_redraw()
+
+
+## Room for `lobs` lobs in this frame's lists.
+func _hold(lobs: int) -> void:
+	if _next_id.size() < lobs:
+		_next_id.resize(lobs)
+		_next_at.resize(lobs)
+	if _colour.size() < lobs:
+		_colour.resize(lobs)
+		_plume_at.resize(lobs)
+		_plume_back.resize(lobs)
+
+
+## Lob `r` of the view: its colour, where its ball is, its trail into `births` (null: none) and its
+## smoke listed for the plumes when its ball moved.
+func _one(r: int, ramp_of: Callable, births: BirthsScript) -> void:
+	var ramp: int = _ramp_for(_view.caster[r], ramp_of)
+	_colour[r] = colour_of(_view.core[r], ramp)
+	var at: Vector2 = ball_at(_view, r)
+	var last: int = _last_of(_view.id[r])
+	var was: Vector2 = _last_at[last] if last >= 0 else at
+	_next_id[r] = _view.id[r]
+	_next_at[r] = at
+	if births != null:
+		_trail(r, was, at, ramp, births)
+	if was != at:
+		_plume_at[_plumes] = at
+		_plume_back[_plumes] = (was - at).normalized()
+		_plumes += 1
+
+
+## The ramp of `caster` this frame: asked of `ramp_of` once a frame for each caster (a caster past
+## the table in the SPARE slot, again whenever another such caster comes between).
+func _ramp_for(caster: int, ramp_of: Callable) -> int:
+	var slot: int = caster
+	if caster < 0 or caster >= SPARE:
+		slot = SPARE
+		if _spare_caster != caster:
+			_spare_caster = caster
+			_ramp_frame[SPARE] = -1
+	if _ramp_frame[slot] != _frame:
+		_ramp_frame[slot] = _frame
+		_ramp[slot] = int(ramp_of.call(caster))
+		_ramp_colour[slot] = ProjectilesScript.ramp_color(_ramp[slot])
+	return _ramp[slot]
 
 
 ## The colour a lob tinted `tint` (white: no element) of a caster of `ramp` is drawn in: its
@@ -120,18 +240,24 @@ static func ball_at(view: LobView, r: int) -> Vector2:
 	return (at * 2.0).round() * 0.5
 
 
-## Where the ball of lob `id` was drawn last frame, or `now` for one new this frame.
-func _drawn_at(id: int, now: Vector2) -> Vector2:
-	for i in _last_count:
+## Row of last frame's lists that drew the lob `id`, or -1 for one new this frame: searched from
+## `_hint` round to it (the lobs keep their order, so mostly found at once; ids are never shared).
+func _last_of(id: int) -> int:
+	for n in _last_count:
+		var i: int = _hint + n
+		if i >= _last_count:
+			i -= _last_count
 		if _last_id[i] == id:
-			return _last_at[i]
-	return now
+			_hint = i + 1
+			return i
+	return -1
 
 
 ## Lob `r`'s trail since last frame: its cards' tail motes along the way its ball came.
 func _trail(r: int, was: Vector2, at: Vector2, ramp: int, births: BirthsScript) -> void:
 	var length: float = was.distance_to(at)
-	if not (length > 0.0):
+	# Not from or to infinity (no count of motes to roll).
+	if not (length > 0.0) or not is_finite(length):
 		return
 	var core: Color = _colour[r]
 	var back: Vector2 = (was - at) / length

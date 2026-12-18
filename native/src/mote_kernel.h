@@ -135,6 +135,31 @@ public:
 	// draws that beam.
 	int64_t beam_rows(Object *looks, Object *view, Object *births, int64_t from, double real_delta);
 
+	// A black hole's arms (the owner, 2026-12-17), in hole_looks.cpp: `HoleArms.step` and its
+	// `draw`. Its numbers (`HoleArms.native_numbers()`); false when one is missing.
+	bool configure_holes(const Dictionary &config);
+	// One line for each member of the arms and of a placed motes' batch (null: not checked) that
+	// `hole_arms_step` and `hole_arms_draw` read and is missing or of another type.
+	PackedStringArray check_hole_fields(Object *arms, Object *placed) const;
+	// `HoleArms.step(now, delta, many)` with `track` -1, else its `_step_track(track, now, delta,
+	// many)` alone; false when it cannot run (logged, nothing written), and GDScript steps them.
+	bool hole_arms_step(Object *arms, double now, double delta, int64_t many, int64_t track);
+	// `HoleArms.draw(placed, kind)` once `placed` holds room for the arms' `alive` motes past its
+	// `rows`; false when it cannot run (logged, nothing written), and GDScript draws them.
+	bool hole_arms_draw(Object *arms, Object *placed, int64_t kind);
+
+	// The lobs' look (the owner, 2026-12-17), in lob_looks.cpp: `LobLooks.step`'s loop.
+	// Its numbers (`LobLooks.native_numbers()`); false when one is missing.
+	bool configure_lobs(const Dictionary &config);
+	// One line for each member of the look, its view and its births (null: not checked) that
+	// `lob_rows` reads and is missing or of another type.
+	PackedStringArray check_lob_fields(Object *looks, Object *view, Object *births) const;
+	// `LobLooks.step`'s loop from lob `from` of `view`: each lob's colour, its ball's place into this
+	// frame's lists, its trail into `births` (null: none) and its smoke's place and way into the
+	// look's plume list. Returns the lob it hands back to GDScript (its caster's ramp not asked this
+	// frame), or `view.lobs`; `from` when it cannot run (logged), and GDScript draws that lob.
+	int64_t lob_rows(Object *looks, Object *view, Object *births, int64_t from);
+
 protected:
 	static void _bind_feel_methods();
 	static void _make_feel_names();
@@ -151,6 +176,12 @@ protected:
 	static void _bind_beam_methods();
 	static void _make_beam_names();
 	static void _free_beam_names();
+	static void _bind_hole_methods();
+	static void _make_hole_names();
+	static void _free_hole_names();
+	static void _bind_lob_methods();
+	static void _make_lob_names();
+	static void _free_lob_names();
 	// `BeamLooks._thin` of the `all` points from `points`, into `_b_thin_keep`.
 	void _thin_beam(const Vector2 *points, int64_t all);
 
@@ -214,6 +245,20 @@ private:
 		spellmerge::BirthLayout births;
 	};
 	BeamNumbers _b;
+	// hole_looks.cpp's numbers.
+	struct HoleNumbers {
+		bool ready = false;
+		int64_t motes = 0, arms = 0, stride = 0, row_vx = 0, row_born = 0, row_x = 0, row_vy = 0, row_vz = 0;
+		int64_t row_y = 0, row_source = 0, row_kind = 0, row_life = 0, row_height = 0, row_core = 0, row_seed = 0;
+		double fall_time = 0.0, arm_spin = 0.0, birth_spin = 0.0, jitter = 0.0, fall_far = 0.0, fall_near = 0.0;
+		double swirl = 0.0, steer = 0.0, tight = 0.0, mote_life = 0.0, life = 0.0, far_age = 0.0;
+		double source_code = 0.0, kind_code = 0.0, life_max = 0.0;
+	};
+	HoleNumbers _h;
+	// lob_looks.cpp's numbers.
+	bool _lobs_ready = false;
+	double _l_trail_step = 0.0, _l_gravity = 0.0;
+	spellmerge::BirthLayout _l_births;
 	std::vector<Vector3> _b_path;
 	std::vector<uint8_t> _b_thin_keep;
 	std::vector<float> _b_thin_turn, _b_thin_sorted;

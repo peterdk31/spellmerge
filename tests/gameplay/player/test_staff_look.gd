@@ -256,7 +256,12 @@ func test_a_hammer_pose_grows_a_hammer_on_the_staff_then_lets_go() -> void:
 	_world.run(1, false)
 	check(is_equal_approx(material.get_shader_parameter(&"hammer_squash") as float, 0.25), "and smushed as the staff is squashed, landing")
 	var drawn: Vector2 = sprite.global_transform * ArtDetail.to_art(sprite.texture, Vector2.RIGHT * body.reach())
-	check(is_equal_approx(material.get_shader_parameter(&"hammer_reach") as float, (drawn - sprite.global_position).length()), "still on the drawn tip of the squashed staff")
+	# Landed, its haft turns up the little it takes to bring its head's bottom end onto the point (the
+	# owner, 2026-12-18), drawn as much longer as that takes, from the drawn tip of the squashed staff.
+	var reach: float = material.get_shader_parameter(&"hammer_reach") as float
+	var own: float = (drawn - sprite.global_position).length()
+	check(reach >= own - 0.001 and reach < own + 6.0, "on the drawn tip of the squashed staff, a little longer (%.1f, its staff %.1f)" % [reach, own])
+	check((material.get_shader_parameter(&"hammer_dir") as Vector2).y < 0.0, "turned up, its bottom end on the point")
 	_world.fake.staff_poses[body.id] = [Vector2.RIGHT, Vector3.ZERO, 0.0, 0.3, &"", Color.WHITE, 0.0, Vector2.INF, 1.0, 1.0]
 	_world.run(1, false)
 	check_equal(material.get_shader_parameter(&"hammer_squash"), 0.0, "not by a stretch (the smear of its fall)")
@@ -266,10 +271,11 @@ func test_a_hammer_pose_grows_a_hammer_on_the_staff_then_lets_go() -> void:
 	check(not hammer.visible, "gone after")
 
 
-func test_the_middle_of_the_hammers_striking_face_is_what_strikes() -> void:
-	# The owner, 2026-12-18: "Face centred on the ring" (in place of 2026-11-08's lowest corner). The
-	# point a landing puts on its strike is the tip, or while the staff is a hammer the middle of its
-	# head's striking face: on the staff's line, past the tip (StaffLook.HAMMER_*).
+func test_the_middle_of_the_hammers_bottom_end_is_what_strikes() -> void:
+	# The owner, 2026-12-18: "the center of the bottom head. Like what a real hammer hits a nail with".
+	# The point a landing puts on its strike is the tip, or while the staff is a hammer the middle of
+	# its head's bottom end: half the head's length below the staff aimed right, its middle along it
+	# (StaffLook.HAMMER_*), and its smush keeps that end.
 	var body := _wizard()
 	var look: StaffLook = WizardFixture.look(body)
 	_world.input.send_virtual_aim(0, Vector2.RIGHT)
@@ -279,8 +285,10 @@ func test_the_middle_of_the_hammers_striking_face_is_what_strikes() -> void:
 	_world.fake.staff_poses[body.id] = [Vector2.RIGHT, Vector3.ZERO, 0.0, 0.0, &"", Color.WHITE, 0.0, Vector2.INF, 1.0, 1.0]
 	_world.run(1, false)
 	var past: Vector2 = look.contact_position() - look.tip_position()
-	check(is_equal_approx(past.y, 0.0), "a hammer strikes on the staff's line, its head's middle: %s" % past)
-	check(is_equal_approx(past.x, floorf(StaffLook.HAMMER_HALF_THICK + 0.5) * 2.0 - StaffLook.HAMMER_BACK), "with its striking face, past the tip (whole pixels): %s" % past)
+	check(is_equal_approx(past.x, floorf(StaffLook.HAMMER_HALF_THICK + 0.5) - StaffLook.HAMMER_BACK), "a hammer strikes with its head's middle along the staff (whole pixels): %s" % past)
+	check(is_equal_approx(past.y, StaffLook.HAMMER_HALF_LONG), "with its bottom end, below the staff: %s" % past)
+	var material := look.hammer_node().material as ShaderMaterial
+	check_equal(material.get_shader_parameter(&"hammer_down"), Vector2(1.0, 0.0), "its smush keeps that end")
 
 
 func test_a_hammer_binds_every_infusion_of_its_spell() -> void:

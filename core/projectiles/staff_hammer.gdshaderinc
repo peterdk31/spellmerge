@@ -33,16 +33,18 @@ vec4 staff_hammer_colour(vec2 f_at, float f_size, float f_squash, vec2 f_dir, ve
 	float ht_rest = floor(hammer_half_thick * f_size + 0.5);
 	float hl_rest = floor(hammer_half_long * f_size + 0.5);
 	// Squashed, it is shorter along its length and thicker along the staff, the point `f_down`
-	// says kept where it is (StaffHammer.KEPT: the middle of its striking face, which struck).
+	// says kept where it is (StaffHammer.kept: the middle of its striking end, which struck).
 	float ht = floor(ht_rest * (1.0 + SQUASH_WIDE * squash) + 0.5);
 	float hl = floor(hammer_half_long * f_size * max(1.0 - SQUASH_SHORT * squash, 0.4) + 0.5);
 	vec2 h = dir * (f_reach - hammer_back + ht_rest) + across_dir * f_down.x * (hl_rest - hl) + dir * f_down.y * (ht_rest - ht);
 	vec2 d = p - h;
 	float along = dot(d, dir);
 	float across = dot(d, across_dir);
-	// The lips at its ends, spread past its sides while it is squashed (its ends driven in).
+	// The lip at its striking end (`f_down.x`'s; at both with none), spread past its sides while it
+	// is squashed (the end driven in mushrooms, as a real hammer's face does).
 	float lip = floor(SQUASH_LIP * f_size * squash);
-	ht += abs(across) > hl - 1.5 - floor(lip * 0.5) ? lip : 0.0;
+	float end = f_down.x == 0.0 ? abs(across) : across * sign(f_down.x);
+	ht += end > hl - 1.5 - floor(lip * 0.5) ? lip : 0.0;
 	vec2 box = vec2(abs(along) - ht, abs(across) - hl);
 	// Its light reaches the same few pixels at any size, so a big one stays inside its square.
 	float near = falloff(length(max(box, vec2(0.0))), 6.0);
@@ -54,7 +56,7 @@ vec4 staff_hammer_colour(vec2 f_at, float f_size, float f_squash, vec2 f_dir, ve
 	if (inside && hl >= 0.5) {
 		bool edge = box.x > -0.5 || box.y > -0.5;
 		float bands = max(floor(1.5 * f_size), 1.0);
-		// Its striking face (toward the tip) light, its back in shadow, the socket dark.
+		// Its outer face (toward the tip) light, its back in shadow, the socket dark.
 		vec3 stone = along > ht - 1.0 - bands ? STONE_LIGHT : (along < -ht + 1.0 + bands ? STONE_SHADOW : STONE_BASE);
 		stone = abs(across) < 1.0 && along < ht - 1.0 - bands ? STONE_SHADOW : stone;
 		vec3 rgb = edge ? OUTLINE : (abs(across) > hl - 0.5 - bands ? band : stone);

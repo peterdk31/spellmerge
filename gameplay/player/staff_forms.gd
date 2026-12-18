@@ -95,7 +95,7 @@ static func make(form: StringName) -> StaffForm:
 
 ## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
 ## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
-## with no form, the middle of a hammer head's striking face, a spear's point, a scythe blade's front edge, a lash's
+## with no form, the middle of a hammer head's striking end, a spear's point, a scythe blade's front edge, a lash's
 ## end, a flail's head on the tip, a bazooka's muzzle, the claws' middle talon's point, a chakram's ring's rim, a katana's point.
 static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	match form:
@@ -131,11 +131,16 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 ## thicker, longer head; a spear's longer blade), and turned the little it takes to point there (its
 ## shaders draw it along any way, its pixels and its head's detail as they are: `StaffMorph`). Never
 ## shorter than the staff (a grown head against a wall): then its body is moved back for the rest
-## (`landed_at`). `tip` itself for a plain weapon, and for a staff in no form.
+## (`landed_at`). Its body is placed by its `anchor`, which for a hammer is not what strikes: its
+## haft turns so its head's end strikes, at size 1 too. `tip` itself for a plain weapon whose anchor
+## is what strikes, and for a staff in no form.
 static func weapon_tip(point: Vector2, plain: Vector2, form: StringName, tip: Vector2, made: Vector2) -> Vector2:
-	if not LONGER_FORMS.has(form) or made.x <= 0.0 or made.y <= 1.0 or not point.is_finite() or not plain.is_finite() or tip.is_zero_approx():
+	if not LONGER_FORMS.has(form) or made.x <= 0.0 or not point.is_finite() or not plain.is_finite() or tip.is_zero_approx():
 		return tip
-	var want: Vector2 = point - plain + contact(form, tip, Vector2(made.x, 1.0))
+	var placed: Vector2 = anchor(form, tip, made.x)
+	if made.y <= 1.0 and placed == contact(form, tip, made):
+		return tip
+	var want: Vector2 = point - plain + placed
 	# The head's point that strikes in the haft's own frame (along it, across it), as on the staff's
 	# own tip (`weapon_contact`): the haft is as long and turned as far as puts it on `want`.
 	var least: float = tip.length()
@@ -151,6 +156,17 @@ static func weapon_tip(point: Vector2, plain: Vector2, form: StringName, tip: Ve
 	# Only a weapon is drawn longer: a staff not yet reshaped into it is its own length (its body
 	# moved the rest, as ever), and one reshaping as far as it has (`StaffMorph.shaped`).
 	return tip.lerp(drawn, StaffMorph.shaped(made.x))
+
+
+## The drawn point (from the grip) a staff `made` of the way into the form `form` is landed from: where
+## a plain (size 1) weapon's body is placed so that point lies on the point struck. Its point that
+## strikes at size 1 (`contact`), but a hammer's: the middle of its head's side away from the grip
+## (`StaffHammer.anchor`), where its body landed before its head's end struck, so the caster stays put
+## and its haft turns (`weapon_tip`).
+static func anchor(form: StringName, tip: Vector2, made: float) -> Vector2:
+	if form == &"hammer":
+		return StaffHammer.anchor(tip, made)
+	return contact(form, tip, Vector2(made, 1.0))
 
 
 ## The drawn point that strikes (from the grip) of the weapon whose tip is `weapon` (`weapon_tip`)

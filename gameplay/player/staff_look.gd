@@ -379,7 +379,7 @@ static func tip_of(column: int, reach: float) -> Vector2:
 
 
 ## The body at `at`, moved its animation's `land` of the way to where the drawn point that strikes
-## (`StaffForms.contact`: the tip, the middle of the hammer head's striking face, the spear's point) lies on the point its carrier
+## (`StaffForms.contact`: the tip, the middle of the hammer head's striking end, the spear's point) lies on the point its carrier
 ## strikes (`Spells.poses().staff_land_point`, from the hand): a slam's hammer comes down on its impact
 ## whichever way it faces. A grown weapon reaches it by its longer haft, its body landing where a
 ## plain one's does (`StaffForms.weapon_tip`, `_drawn_longer`). `at` as it is while its carrier strikes no point.
@@ -399,7 +399,7 @@ func _landed(at: Vector2) -> Vector2:
 
 
 ## Where the drawn point that strikes is, in the world: the tip (`tip_position`), or while the
-## staff is in a form its point that strikes (`StaffForms.contact`: the middle of a hammer head's striking face,
+## staff is in a form its point that strikes (`StaffForms.contact`: the middle of a hammer head's striking end,
 ## which comes down on the middle of its ring; a spear's point). What an animation's `land` puts on the point its carrier strikes, and what the
 ## alignment checks measure (tests/gameplay/player/test_staff_alignment.gd).
 func contact_position() -> Vector2:

@@ -812,9 +812,13 @@ reaches itself, and turned the little it takes to point there (`StaffForms.weapo
 `drawn_tip`, for the wizard's look, a soul's and the stand-ins and echoes alike). The haft's pixels
 and the head's detail are drawn as they are, only longer, and it grows as the staff lands (Smooth).
 Against a wall, where a grown head reaches past the point, the haft is never shorter than the staff
-and the body is moved back for the rest. Hits are unchanged: the thrust's line is the spear drawn. A hammer of any size strikes with the middle of its head's
-striking face, so its head comes down squarely in the middle of its ring (the owner, 2026-12-18:
-"Face centred on the ring", in place of 2026-11-08's lowest corner; `StaffHammer.face`, `KEPT`).
+and the body is moved back for the rest. Hits are unchanged: the thrust's line is the spear drawn. A hammer of any size strikes as a real hammer does, with the middle of one END of its head (a block
+across the handle): the end its swing brings down, the bottom one on screen (`StaffHammer.end_side`:
+the side `StaffPoses.up_side` turns it down on), which lands on the middle of its ring and stays
+there as the head smushes (the owner, 2026-12-18: "the center of the bottom head. Like what a real
+hammer hits a nail with"; `StaffHammer.face`, `kept`). Its caster lands where it did when the middle
+of the head's long side struck (`StaffForms.anchor`), and its handle turns the little it takes to
+bring that end onto the point, at any size.
 The other melee carriers (the Katana, Scythe, Whip, Flail, Claws, Chakram) never move their caster
 (their animations have no `land`; their `push` is the same at any size): only their reach and look
 grow. `tests/core/test_size_cards.gd` checks a four-Bigger Hammer and Javelin leave their caster

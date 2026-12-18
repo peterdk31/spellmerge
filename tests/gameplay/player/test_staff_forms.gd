@@ -201,18 +201,24 @@ func test_a_grown_hammer_and_spear_reach_out_while_their_grip_stays() -> void:
 			var point: Vector2 = plain * grown
 			var made := Vector2(1.0, grown)
 			var weapon: Vector2 = StaffForms.weapon_tip(point, plain, form, tip, made)
-			var plain_grip: Vector2 = StaffForms.landed_at(Vector2.ZERO, Vector2.ZERO, 1.0, plain, form, tip, tip, Vector2(1.0, 1.0))
+			var plain_weapon: Vector2 = StaffForms.weapon_tip(plain, plain, form, tip, Vector2(1.0, 1.0))
+			var plain_grip: Vector2 = StaffForms.landed_at(Vector2.ZERO, Vector2.ZERO, 1.0, plain, form, tip, plain_weapon, Vector2(1.0, 1.0))
 			var grip: Vector2 = StaffForms.landed_at(Vector2.ZERO, Vector2.ZERO, 1.0, point, form, tip, weapon, made)
 			var what: String = "a grown %s aiming %s" % [form, aim]
 			check(grip.distance_to(plain_grip) <= 1.0, "%s lands its grip at %s, where a plain one's is (%s)" % [what, grip, plain_grip])
 			check((grip + StaffForms.weapon_contact(form, tip, weapon, made)).distance_to(point) <= 1.0, "%s: its point on the point it strikes" % what)
 			check(weapon.length() > tip.length() * 4.0, "%s is drawn longer (%.0f, its staff %.0f)" % [what, weapon.length(), tip.length()])
 			if form == &"hammer":
-				# The owner, 2026-12-18: "Face centred on the ring": its haft points straight at the
-				# point struck, so the middle of its striking face, not a corner, is on it.
-				check((point - grip).normalized().dot(weapon.normalized()) > 0.9999, "%s: its striking face's middle comes down on the ring's middle" % what)
+				# The owner, 2026-12-18: "the center of the bottom head": the middle of its head's
+				# striking end, off the haft's line by half the head's length, is what lands.
+				var way: Vector2 = weapon.normalized()
+				var off: Vector2 = grip + weapon - point
+				var long: float = floorf(StaffLook.HAMMER_HALF_LONG * grown + 0.5)
+				var across: float = off.dot(Vector2(-way.y, way.x))
+				check(absf(across + StaffHammer.end_side(tip) * long) <= 0.5, "%s: its striking end's middle comes down on the ring's middle (%.2f across, not %.0f)" % [what, across, -StaffHammer.end_side(tip) * long])
 		var tip := Vector2(16.0, 0.0)
-		check_equal(StaffForms.weapon_tip(Vector2(32.0, 0.0), Vector2(32.0, 0.0), form, tip, Vector2(1.0, 1.0)), tip, "a plain %s is the staff's own length" % form)
+		if form == &"spear":
+			check_equal(StaffForms.weapon_tip(Vector2(32.0, 0.0), Vector2(32.0, 0.0), form, tip, Vector2(1.0, 1.0)), tip, "a plain %s is the staff's own length" % form)
 		check_equal(StaffForms.weapon_tip(Vector2(200.0, 0.0), Vector2(32.0, 0.0), form, tip, Vector2(0.0, 6.0)), tip, "a staff not yet a %s is its own length" % form)
 		check(StaffForms.weapon_tip(Vector2(20.0, 0.0), Vector2(20.0, 0.0), form, tip, Vector2(1.0, 6.0)).length() >= tip.length() - 0.001, "a grown %s against a wall is never shorter than its staff" % form)
 		check(StaffForms.haft(form, 4.0).z > StaffForms.haft(form, 1.0).z * 3.9, "a grown %s's haft is as many times as thick" % form)
@@ -220,12 +226,42 @@ func test_a_grown_hammer_and_spear_reach_out_while_their_grip_stays() -> void:
 	check_equal(half, Vector2(66.0, 0.0), "it grows as the staff lands, never in a jump")
 
 
-## The owner, 2026-12-18: "Face centred on the ring". A hammer of any size strikes with the middle of
-## its head's striking face, on the staff's line past its tip, never a corner off to the side.
-func test_a_hammer_strikes_with_the_middle_of_its_face() -> void:
+## The owner, 2026-12-18: "the center of the bottom head. Like what a real hammer hits a nail with".
+## A hammer of any size pointing any way strikes with the middle of one end of its head (a block
+## across the staff, its middle along it): the end its swing brings down (`StaffPoses.up_side`), the
+## bottom one on screen, and its smush keeps that end (`kept`).
+func test_a_hammer_strikes_with_the_middle_of_its_heads_bottom_end() -> void:
 	for size: float in [1.0, 1.6, pow(1.6, 4.0)]:
 		for n in StaffLook.DIRECTIONS:
 			var tip: Vector2 = Vector2(16.0, 0.0).rotated(n * TAU / StaffLook.DIRECTIONS)
 			var past: Vector2 = StaffHammer.contact(tip, Vector2(1.0, size)) - tip
-			var face: float = floorf(StaffLook.HAMMER_HALF_THICK * size + 0.5) * 2.0 - StaffLook.HAMMER_BACK
-			check(past.is_equal_approx(tip.normalized() * face), "a hammer %.2f times its size pointing %s strikes with its face's middle, %.0f past the tip: %s" % [size, tip, face, past])
+			var way: Vector2 = tip.normalized()
+			var side: Vector2 = Vector2(-way.y, way.x)
+			var thick: float = floorf(StaffLook.HAMMER_HALF_THICK * size + 0.5)
+			var long: float = floorf(StaffLook.HAMMER_HALF_LONG * size + 0.5)
+			var what: String = "a hammer %.2f times its size pointing %s" % [size, tip]
+			check(is_equal_approx(past.dot(way), thick - StaffLook.HAMMER_BACK), "%s strikes with its head's middle along the staff: %s" % [what, past])
+			check(is_equal_approx(absf(past.dot(side)), long), "%s strikes with an end of its head, %.0f off the staff's line: %s" % [what, long, past])
+			var end: Vector2 = side * StaffHammer.end_side(tip)
+			if absf(way.x) > 0.01:
+				check(end.y > 0.0, "%s strikes with its head's bottom end: %s" % [what, past])
+			# The end its swing brings down: the swing turns it toward that end (`up_side`'s turn).
+			var swing: Vector2 = side * float(StaffPoses.up_side(Vector2(snappedf(way.x, 0.001), way.y)))
+			check(end.dot(swing) > 0.0, "%s strikes with the end its swing leads with" % what)
+			check_equal(StaffHammer.kept(tip), Vector2(StaffHammer.end_side(tip), 0.0), "%s keeps that end where it struck as it smushes" % what)
+
+
+## The owner, 2026-12-18 (#1461): its caster stays put. A plain hammer's body lands where it did when
+## the middle of its head's long side struck (`StaffForms.anchor`), its haft turned (and drawn the
+## little longer it takes) so the middle of its striking end lands on the point instead.
+func test_a_plain_hammer_lands_its_caster_where_it_did() -> void:
+	for n in StaffLook.DIRECTIONS:
+		var tip: Vector2 = Vector2(16.0, 0.0).rotated(n * TAU / StaffLook.DIRECTIONS)
+		var point: Vector2 = tip.normalized() * 32.0
+		var made := Vector2(1.0, 1.0)
+		var weapon: Vector2 = StaffForms.weapon_tip(point, point, &"hammer", tip, made)
+		var grip: Vector2 = StaffForms.landed_at(Vector2.ZERO, Vector2.ZERO, 1.0, point, &"hammer", tip, weapon, made)
+		var before: Vector2 = (point - tip - tip.normalized() * (floorf(StaffLook.HAMMER_HALF_THICK + 0.5) * 2.0 - StaffLook.HAMMER_BACK)).round()
+		check(grip.distance_to(before) <= 1.0, "a plain hammer pointing %s lands its grip at %s, where it did (%s)" % [tip, grip, before])
+		check((grip + StaffForms.weapon_contact(&"hammer", tip, weapon, made)).distance_to(point) <= 1.0, "pointing %s, its striking end's middle on the point" % tip)
+		check(weapon.length() >= tip.length() and weapon.length() < tip.length() + 6.0, "pointing %s, its haft only a little longer (%.1f)" % [tip, weapon.length()])

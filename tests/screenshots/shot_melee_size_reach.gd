@@ -4,14 +4,20 @@ extends "res://tests/support/screenshot.gd"
 ## of the weapons"; docs/CARRIERS.md, "Size"). For each, player 1 casts it to the right with no size
 ## card (left) and with four Bigger (right), taken when its staff has fully landed, with where its
 ## staff stood before the cast marked (a cross) and what it hits outlined in white: a slam's ring
-## round its impact, a thrust's narrow line. `reach_<card>` is each pair, `reach_<card>_morph` the
-## four-Bigger cast's staff turning into its weapon and landing, a frame every few.
+## round its impact, a thrust's narrow line, and the point it strikes a yellow plus. `reach_<card>` is
+## each pair, `reach_<card>_morph` the four-Bigger cast's staff turning into its weapon and landing, a
+## frame every few, and `reach_hammer_ways` a plain Hammer landed aiming right, down, left and up (the
+## owner, 2026-12-18: it strikes with the middle of its head's bottom end).
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 const CARDS: Array[StringName] = [&"hammer", &"javelin"]
 const SIZE_CARDS: int = 4
 const OUTLINE: Color = Color(1.0, 1.0, 1.0, 0.9)
 const START: Color = Color(1.0, 0.3, 0.3, 1.0)
+const STRUCK: Color = Color(1.0, 0.9, 0.2, 1.0)
+## The ways the plain Hammer is landed in `reach_hammer_ways`, and the picture round its strike point.
+const WAYS: Array[Vector2] = [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]
+const WAY_HALF: Vector2i = Vector2i(110, 110)
 ## Frames a cast is watched for at most, and the frames of its morph strip.
 const WATCH: int = 120
 const STRIP: int = 7
@@ -28,8 +34,12 @@ class Marks:
 	var circles: Array[Vector3] = []
 	var lines: PackedVector2Array = PackedVector2Array()
 	var start: Vector2 = Vector2.INF
+	var struck: Vector2 = Vector2.INF
 
 	func _draw() -> void:
+		if struck.is_finite():
+			draw_line(struck + Vector2(-4.0, 0.0), struck + Vector2(4.0, 0.0), STRUCK, 1.0, false)
+			draw_line(struck + Vector2(0.0, -4.0), struck + Vector2(0.0, 4.0), STRUCK, 1.0, false)
 		for c in circles:
 			draw_arc(Vector2(c.x, c.y), c.z, 0.0, TAU, 96, OUTLINE, 1.0, false)
 		for n in lines.size() / 2:
@@ -76,6 +86,7 @@ func take() -> void:
 			marks.circles.clear()
 			marks.lines.clear()
 			marks.start = Vector2.INF
+			marks.struck = Vector2.INF
 			marks.queue_redraw()
 			Actor.set_place_of(wizard, at)
 			input.call("send_virtual_aim", 0, Vector2.RIGHT)
@@ -108,6 +119,35 @@ func take() -> void:
 			await settle(120)
 		save(_side_by_side(pair), "reach_%s" % card)
 		save(_side_by_side(strip, 0.5), "reach_%s_morph" % card)
+	var ways: Array[Image] = []
+	var hammer: CompiledStaff = spells.call("compile_staff", [&"hammer"] as Array[StringName], STAFF)
+	spells.call("install_staff", wizard.id, 3, hammer)
+	for way in WAYS:
+		marks.circles.clear()
+		marks.lines.clear()
+		marks.start = Vector2.INF
+		marks.struck = Vector2.INF
+		marks.queue_redraw()
+		Actor.set_place_of(wizard, at)
+		input.call("send_virtual_aim", 0, way)
+		await settle(40)
+		Actor.set_place_of(wizard, at)
+		var hand: Vector2 = wizard.aim_pivot()
+		spells.call("cast_staff", wizard.id, 3, at, way, 100.0)
+		var landed: bool = false
+		for frame in WATCH:
+			await physics_frame
+			if poses.staff_land(wizard.id) >= 0.999 and poses.staff_land_point(wizard.id).is_finite():
+				landed = true
+				break
+		if not landed:
+			fail("the Hammer aimed %s never landed its staff" % way)
+			return
+		var point: Vector2 = poses.staff_land_point(wizard.id)
+		_outline(marks, hand, point, hammer.nodes[0])
+		ways.append(crop_round(await grab(), on_screen(hand + point), WAY_HALF))
+		await settle(120)
+	save(_side_by_side(ways), "reach_hammer_ways")
 
 
 ## `count` of `frames`, evenly from the first to the last.
@@ -135,6 +175,7 @@ static func _side_by_side(images: Array[Image], scale: float = 1.0) -> Image:
 ## (its card's `radius` across at its end, at least `CarrierJavelin.LINE_HALF_MIN`).
 static func _outline(marks: Marks, hand: Vector2, point: Vector2, spell: CompiledSpell) -> void:
 	var end: Vector2 = hand + point
+	marks.struck = end
 	if spell.carrier == &"hammer":
 		marks.circles.append(Vector3(end.x, end.y, spell.radius))
 	else:

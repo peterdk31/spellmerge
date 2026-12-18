@@ -730,6 +730,49 @@ its own beside the runtime, not code in each carrier: `core/spells/skyfall.gd` a
 folder and those lines. What the card sets that any card could set is a general field, not the
 module's (Orbit's 3 s is `ModifierBase.lifetime_base`).
 
+## Size: what a carrier hits grows as it is drawn
+
+A size card (Bigger: `ModifierBase.radius_mult`, 1.6 a card, multiplied) and a bigger body (boss plan
+OB7, `Carrier.scale_size`) grow a carrier by one factor, its `CompiledSpell.radius_scale` (the
+cards' alone: `card_scale`), and **what it hits grows by that same factor as what is drawn** (the
+owner, 2026-12-18: "bigger, bigger, bigger, bigger, (melee carrier)" does seem to increase the size
+of the carriers, but not the hit boxes"). Its `radius` (the shots' size, drawn by it), its blast and
+the rest of what its size is (`Carrier.scale_reach`: a melee carrier's reach, a pulse's ring, a
+hole's pull, a wall's row) all take the factor in one place, the compiler (`StaffCompiler`, with
+`card_scale`) or `scale_size` (a body's). A look that draws a carrier by its size reads
+`radius_scale` (the staff forms, `StaffPoses.staff_grown`; a beam's width, `BeamView.size`; a wisp's
+square, `WispView.grown`) or its `radius` (the shots' `ProjectileManager.look_size`).
+`tests/core/test_size_cards.gd` compiles every carrier card with and without four Bigger and
+checks the two grow alike, and plays the melee carriers and the wisps.
+
+| Carrier | Drawn bigger by | Hits bigger by | Before (2026-12-18) |
+|---|---|---|---|
+| Swing, Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
+| Slam | hammer (`radius_scale`), its impact cue (`radius`) | impact `ray_length` out, ring `radius` | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand) |
+| Javelin | spear (`radius_scale`), its point landed on the strike point | thrust `ray_length`, line half-width `radius` | reach not scaled. Fixed: `scale_reach` |
+| Whip | lash drawn out to its strike point (`ray_length`) | lash `ray_length`, line `radius` | reach not scaled (the lash grew no longer). Fixed: `scale_reach` |
+| Flail | ball on its chain out to its reach | whirl reach `ray_length` + `radius` | reach not scaled. Fixed: `scale_reach` |
+| Claws | talons (`radius_scale`), rakes at their reach | rake reach `ray_length` | reach not scaled. Fixed: `scale_reach` |
+| Chakram | ring blade (`radius_scale`), thrown to its reach | throw `ray_length`, blade `radius` | reach not scaled. Fixed: `scale_reach` |
+| Spray | its cue, as long as its cone | cone `ray_length`, widened by `radius` | reach not scaled (barely wider). Fixed: `scale_reach` |
+| Atom, Bolt, Rocket, Swap | shot by `radius` (`look_size`, in whole zoom steps) | shot `radius`; a rocket's burst (blast) | matched (the look grows in steps of its zoom) |
+| Beam | width `BEAM_WIDTH` x growth x `BeamView.size` | half-width `radius` / 2 | width drawn fixed. Fixed: `BeamView.size`, `MoteKernel.beam_rows` |
+| Lob | landing ring (`radius`) | burst `radius` where it lands | matched; its ball in flight (which hits nothing) keeps its size |
+| Saw | disc (`radius`) | disc `radius` | matched (its teeth keep their size) |
+| Wisps | square (`WispView.grown`), every disc in it | each wisp's `radius`; its mill ring | drawn and milled the same size. Fixed: `WispView.grown`, `MoteKernel.wisp_rows`, the ring times `radius_scale` |
+| Pulse | ring motes on the ring | ring grows at `speed` to `speed` x `lifetime` | only its band grew. Fixed: `scale_reach` (speed), so the ring reaches as many times further (times Bigger's own slowing) |
+| Pool, Field, Rune, Portal | by `radius` | `radius` | matched |
+| Wall | each stone by `radius` | each stone `radius`; the row `spread` apart | the row stayed as long (the stones piled up). Fixed: `scale_reach` (spread) |
+| Black hole | exact size, pull | core `radius`, `pull_reach` | matched (`scale_reach`, was the compiler's own line) |
+| Dash | land cue `radius` | its pass: the body x `card_scale` | matched |
+| Leap | land cue `radius` | landing strike `radius` | matched |
+| Teleport | land cue `radius` | landing strike `LAND_REACH` x `radius_scale` | struck `LAND_REACH` whatever its size. Fixed: `landing_strike` |
+| Totem | its post keeps its size | the spells it casts grow as their own cards say | no size of its own |
+
+Caps kept: a card's `radius_mult` is 0.25 to 4 (`ModifierBase.ranges`); a growing shot, a beam's
+width and a hole's pull stop at the room's size; a shot is drawn at most `LOOK_ZOOM_MAX` times its
+pixel (about radius 58). Nothing else caps a stack: four Bigger is 1.6^4 = 6.55 times, look and hits.
+
 ## Added shots (+2, +3)
 
 +2 and +3 add shots (`ModifierBase.shot_add`; the owner's decision of 2026-11-27, #972, in place of

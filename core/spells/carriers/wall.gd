@@ -51,3 +51,9 @@ func launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directi
 	# Solid first (only a still shot becomes a wall), then its cards and record as any shot's.
 	kit.projectiles.set_solid(slot, direction.orthogonal(), spell.shots, spell.spread if spell.spread > 0.0 else spell.radius * 2.0)
 	return kit.land_shot(slot, spell, tag, source, carried, prev)
+
+
+## A wall's size is its row's length too: bigger stones stand as many times further apart (its
+## `spread`), so the row grows as each stone does and they never pile on one another.
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
+	spell.spread *= factor

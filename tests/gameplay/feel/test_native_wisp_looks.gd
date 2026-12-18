@@ -80,6 +80,8 @@ func _fill(view: WispView, frame: int, rng: RandomNumberGenerator) -> void:
 		if r % 19 == 1:
 			view.core[r] = Color(0.9999999, 1.0, 1.0, 0.3)
 		view.radius[r] = 1.0
+		# Each size a size card makes (none, Bigger, four Bigger) and an odd one between.
+		view.grown[r] = [1.0, 1.6, 6.5536, 0.7531][r % 4]
 
 
 func _compare(a: WispLooksScript, b: WispLooksScript, ba: BirthsScript, bb: BirthsScript, when: String) -> bool:

@@ -366,3 +366,10 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 
 func reach_of(spell: CompiledSpell) -> float:
 	return spell.ray_length + spell.radius
+
+
+## A slam's size is its impact's reach too: a bigger hammer (drawn as many times its size,
+## `StaffLook.HAMMER_EXTENT`) comes down as many times further out, its ring round it as many times
+## wider (its `radius`), so the whole blow is as many times its size round the hand.
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
+	spell.ray_length *= factor

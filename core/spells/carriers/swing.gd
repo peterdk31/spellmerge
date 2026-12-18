@@ -572,9 +572,9 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	return 1 if start(spell, tag, actor, origin, heading, chain, prev, source, kit.caster(), kit.caster_seq(), kit.is_echo(spell)) else 0
 
 
-## A swing's size is its arc's reach: a bigger body swings further round it, as wide.
-func scale_size(spell: CompiledSpell, factor: float) -> void:
-	super.scale_size(spell, factor)
+## A swing's size is its arc's reach too: a bigger one (a size card, a bigger body) swings further
+## round the hand, as wide.
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.ray_length *= factor
 
 

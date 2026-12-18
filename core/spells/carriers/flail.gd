@@ -140,9 +140,8 @@ func hits_per_target(_lifetime: float) -> int:
 	return int(TURNS)
 
 
-## A flail's size is its chain's reach too: a bigger body whirls it further out.
-func scale_size(spell: CompiledSpell, factor: float) -> void:
-	super.scale_size(spell, factor)
+## A flail's size is its chain's reach too: a bigger one whirls it further out.
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.ray_length *= factor
 
 

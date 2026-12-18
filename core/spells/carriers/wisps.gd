@@ -273,7 +273,9 @@ func _let_go(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, headin
 	# Its own phase, pace, spin and ring: integer arithmetic on its id, the same on every machine.
 	_wp_phase[at] = _share(born, 1) * TAU
 	_wp_pace[at] = spell.speed * (PACE_LOW + PACE_SPAN * _share(born, 2))
-	_wp_ring[at] = MILL_RING_LOW + MILL_RING_SPAN * _share(born, 3)
+	# Its ring is as many times wider as its size (a size card, a bigger body: `radius_scale`), as it
+	# is drawn and hits (docs/CARRIERS.md, "Size").
+	_wp_ring[at] = (MILL_RING_LOW + MILL_RING_SPAN * _share(born, 3)) * spell.radius_scale
 	_wp_spin[at] = 1 if n % 2 == 0 else -1
 	_wp_vel[at] = heading.normalized() * _wp_pace[at]
 	_wp_age[at] = 0.0
@@ -705,6 +707,7 @@ func read_view(view: WispView) -> void:
 		view.look[r] = _wp_spell[at].look
 		view.core[r] = _wp_spell[at].tint
 		view.radius[r] = _wp_spell[at].radius
+		view.grown[r] = _wp_spell[at].radius_scale
 		view.wisps = r + 1
 
 

@@ -62,7 +62,8 @@ namespace {
 	X(caster, "caster", PACKED_INT32_ARRAY) \
 	X(tag, "tag", PACKED_INT64_ARRAY) \
 	X(look, "look", PACKED_INT32_ARRAY) \
-	X(core, "core", PACKED_COLOR_ARRAY)
+	X(core, "core", PACKED_COLOR_ARRAY) \
+	X(grown, "grown", PACKED_FLOAT32_ARRAY)
 
 // The births (`Births`):
 #define WISP_BIRTH_FIELDS(X) \
@@ -157,7 +158,7 @@ int64_t MoteKernel::wisp_rows(Object *looks, Object *view, Object *births, int64
 	Arr<PackedInt64Array> id, tag;
 	Arr<PackedInt32Array> row, caster, look;
 	Arr<PackedVector2Array> at;
-	Arr<PackedFloat32Array> age, fade;
+	Arr<PackedFloat32Array> age, fade, grown;
 	Arr<PackedColorArray> core;
 	id.load(view, k.view_id);
 	tag.load(view, k.view_tag);
@@ -168,9 +169,10 @@ int64_t MoteKernel::wisp_rows(Object *looks, Object *view, Object *births, int64
 	age.load(view, k.view_age);
 	fade.load(view, k.view_fade);
 	core.load(view, k.view_core);
+	grown.load(view, k.view_grown);
 	// The view's arrays hold `wisps` (WispView.hold); one that does not is GDScript's to find.
 	ERR_FAIL_COND_V(id.n < wisps || tag.n < wisps || row.n < wisps || caster.n < wisps || look.n < wisps ||
-					at.n < wisps || age.n < wisps || fade.n < wisps || core.n < wisps,
+					at.n < wisps || age.n < wisps || fade.n < wisps || core.n < wisps || grown.n < wisps,
 			from);
 	Arr<PackedFloat32Array> rows;
 	Arr<PackedInt64Array> row_id;
@@ -261,13 +263,15 @@ int64_t MoteKernel::wisp_rows(Object *looks, Object *view, Object *births, int64
 		const double flicker = 1.0 - _w_flicker * (0.5 + 0.25 * std::sin(age_r * _w_flicker_rate + phase) + 0.25 * std::sin(age_r * _w_flicker_rate_2 + phase * 2.1));
 		const double light = power * flicker;
 		const double turn = age_r * _w_spark_rate + (double)(wisp_id % 16) * 0.39;
+		// As many times its size as its spell grew it (`WispView.grown`).
+		const double quad = _w_quad * (double)grown[r];
 		float *w = rows.p + out * _w_stride;
-		w[0] = (float)_w_quad;
+		w[0] = (float)quad;
 		w[1] = 0.0f;
 		w[2] = 0.0f;
 		w[3] = now.x;
 		w[4] = 0.0f;
-		w[5] = (float)_w_quad;
+		w[5] = (float)quad;
 		w[6] = 0.0f;
 		w[7] = now.y;
 		w[8] = colour.r;

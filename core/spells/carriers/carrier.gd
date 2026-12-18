@@ -497,15 +497,26 @@ func hits_per_target(_lifetime: float) -> int:
 
 ## Make `spell`'s size `factor` times what its cards made it, for a body of that spell scale (boss
 ## plan OB7, `Stats.spell_scale`, at compile time): its hit radius, how big it is drawn
-## (`radius_scale`), as a `bigger` card's radius does, and its blast's radius. A carrier whose size
-## is its reach (a swing's arc, a pulse's ring) scales that too; a flight's or a beam's reach stays
-## its cards' (`reach`, decision 16).
+## (`radius_scale`), as a `bigger` card's radius does, its blast's radius, and the rest of what its
+## size is (`scale_reach`).
 func scale_size(spell: CompiledSpell, factor: float) -> void:
 	spell.radius *= factor
 	spell.radius_scale *= factor
 	var blast: int = ModifierBase.Behaviour.BLAST
 	if spell.behaviours.size() > blast and spell.behaviours[blast] > 0.0:
 		spell.behaviours[blast] *= factor
+	scale_reach(spell, factor)
+
+
+## The rest of what `spell`'s size is, beside its hit radius, made `factor` times bigger: what a size
+## card (`bigger`: `StaffCompiler`, with the cards' `CompiledSpell.card_scale`) and a bigger body
+## (`scale_size`) grow with its radius, so what it hits grows exactly as it is drawn (the owner,
+## 2026-12-18: "bigger ... does seem to increase the size of the carriers, but not the hit boxes";
+## docs/CARRIERS.md, "Size"). A melee carrier's reach (a swing's arc, a lash, a thrust, a whirl, a
+## rake, a throw, a slam's impact), a pulse's ring, a hole's pull, a swarm's mill. None by default: a
+## flight's or a beam's reach stays its cards' (`reach`, decision 16), and a shot's size is its radius.
+func scale_reach(_spell: CompiledSpell, _factor: float) -> void:
+	pass
 
 
 ## The speed curve its flying shots take (`ProjectileManager.set_speed_curve`: start, end, ease, each a

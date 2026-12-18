@@ -133,9 +133,8 @@ func hits_per_target(_lifetime: float) -> int:
 	return RAKES
 
 
-## Its size is its rakes' reach too: a bigger body rakes further round it, as wide.
-func scale_size(spell: CompiledSpell, factor: float) -> void:
-	super.scale_size(spell, factor)
+## Its size is its rakes' reach too: a bigger one rakes further round the hand, as wide.
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.ray_length *= factor
 
 

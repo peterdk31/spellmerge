@@ -47,7 +47,7 @@ func test_some_cards_have_a_look_of_their_own() -> void:
 	var ids: Array[StringName] = []
 	for each: Array in _looked_cards():
 		ids.append((each[0] as CarrierCard).id)
-	for id: StringName in [&"rune", &"wall", &"pool", &"bolt", &"swap", &"beam", &"swing", &"portal"]:
+	for id: StringName in [&"rune", &"wall", &"pool", &"bolt", &"swap", &"beam", &"katana", &"portal"]:
 		check(ids.has(id), "%s draws with its folder's shader" % id)
 
 

@@ -2,7 +2,7 @@ class_name StaffForm
 extends Node2D
 ## What a staff turns into while its animation's `form` channel is above 0 (`CarrierCard.staff_form`:
 ## a slam's hammer, `StaffHammer`; a javelin's spear, `StaffSpear`; a scythe's blade,
-## `StaffScythe`; a whip's lash, `StaffWhip`; the claws' talons, `StaffClaws`): a node drawn over the staff, placed and leaned as its sprite is, while
+## `StaffScythe`; a whip's lash, `StaffWhip`; the claws' talons, `StaffClaws`; the Katana card's katana, `StaffKatana`): a node drawn over the staff, placed and leaned as its sprite is, while
 ## the whole staff reshapes into it under it (`StaffMorph`: the staff's sprite hidden and drawn by
 ## `StaffForms`, its outline stretching into the form's `outline`, then this form's pixels taking
 ## over, `staff_morph_weapon` in its shader). Each form is its own script on this base, and

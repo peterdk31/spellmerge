@@ -323,7 +323,7 @@ func test_the_staff_s_wind_up_comes_before_every_cast() -> void:
 ## blow each time and winds up each time.
 func test_a_held_spray_winds_up_once_and_pours_on() -> void:
 	_fake.items[&"spray"] = load("res://content/spells/carriers/spray/spray.tres")
-	_fake.items[&"swing"] = load("res://content/spells/carriers/swing/swing.tres")
+	_fake.items[&"katana"] = load("res://content/spells/carriers/katana/katana.tres")
 	_staff.wind_up = 0.5
 	_staff.cooldown = 0.0
 	_install(1, 0, "spray")
@@ -345,7 +345,7 @@ func test_a_held_spray_winds_up_once_and_pours_on() -> void:
 	_tick(60)
 	_spells.cast_staff(1, 0, Vector2.ZERO, AIM, 100.0)
 	check(_spells.is_winding(1, 0), "and a cast that does not follow on (a prop's trigger a second later) winds up whole")
-	_install(2, 0, "swing")
+	_install(2, 0, "katana")
 	_spells.press_staff(2, 0, Vector2.ZERO, AIM, 100.0)
 	_tick(60)
 	check(not _spells.is_winding(2, 0), "a swing's first cast left")

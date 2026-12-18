@@ -94,7 +94,7 @@ func test_it_turns_with_the_live_aim_unless_its_carrier_locks_the_aim_as_it_leav
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.DOWN)
 	arena.run(0.1)
 	check_equal(arena.spells.poses().staff_pose_dir(0), Vector2.DOWN, "a bolt's staff follows the aim")
-	arena.install_cards(0, 1, [&"swing"])
+	arena.install_cards(0, 1, [&"katana"])
 	arena.spells.set_aim(0, Vector2.ZERO, Vector2.RIGHT)
 	arena.cast(0, 1)
 	arena.run(1.0 / 60.0)

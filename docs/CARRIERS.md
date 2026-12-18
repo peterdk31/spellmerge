@@ -779,7 +779,7 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 
 | Carrier | Drawn bigger by | Hits bigger by | Before (2026-12-18) |
 |---|---|---|---|
-| Swing, Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
+| Katana, Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
 | Hammer | hammer (`radius_scale`), its handle as much longer as it strikes further out, its impact cue (`radius`) | impact `ray_length` out, ring `radius` | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand); then the caster was moved out to it, now the handle grows (below) |
 | Javelin | spear (`radius_scale`) as much longer, its point on the strike point | thrust `ray_length`, line half-width `radius` | reach not scaled. Fixed: `scale_reach`; then the caster lunged out to it, now the spear grows (below) |
 | Whip | lash drawn out to its strike point (`ray_length`) | lash `ray_length`, line `radius` | reach not scaled (the lash grew no longer). Fixed: `scale_reach` |
@@ -788,7 +788,7 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 | Chakram | ring blade (`radius_scale`), thrown to its reach | throw `ray_length`, blade `radius` | reach not scaled. Fixed: `scale_reach` |
 | Spray | its cue, as long as its cone | cone `ray_length`, widened by `radius` | reach not scaled (barely wider). Fixed: `scale_reach` |
 | Atom, Bolt, Rocket, Swap | shot by `radius` (`look_size`, in whole zoom steps) | shot `radius`; a rocket's burst (blast) | matched (the look grows in steps of its zoom) |
-| Beam | width `BEAM_WIDTH` x growth x `BeamView.size` | half-width `radius` / 2 | width drawn fixed. Fixed: `BeamView.size`, `MoteKernel.beam_rows`; past the room's size (where a growing beam's hits stop) a bigger one is drawn as wide for its hits as a plain one |
+| Beam | its look at rest scaled across by growth x `BeamView.size` (`BeamUnion.add`'s `size`: bands, rim, core and glow) | half-width `radius` / 2 | width drawn fixed. Fixed: `BeamView.size`, `MoteKernel.beam_rows`; past the room's size (where a growing beam's hits stop) a bigger one is drawn as wide for its hits as a plain one. Then (2026-12-18) its rim and glow grew faster than its hits (a four-Bigger beam drawn about 100 px wide, hitting 26): fixed, the union scales the look at rest; its edge's ripple and sparkles stay 1 px (the owner: "Keep fine details 1 px") |
 | Lob | landing ring (`radius`); its ball and shadow (`LobView.grown`) | burst `radius` where it lands (its ball hits nothing in flight) | the ball kept its size. Fixed: `LobLooks.ball_radius` |
 | Saw | disc (`radius`), teeth (`SawView.grown`) | disc `radius` | the teeth kept their size. Fixed: `SawView.grown`, `MoteKernel.saw_rows`, saw.gdshader |
 | Wisps | square (`WispView.grown`), every disc in it | each wisp's `radius`; its mill ring | drawn and milled the same size. Fixed: `WispView.grown`, `MoteKernel.wisp_rows`, the ring times `radius_scale` |
@@ -813,7 +813,7 @@ reaches itself, and turned the little it takes to point there (`StaffForms.weapo
 and the head's detail are drawn as they are, only longer, and it grows as the staff lands (Smooth).
 Against a wall, where a grown head reaches past the point, the haft is never shorter than the staff
 and the body is moved back for the rest. Hits are unchanged: the thrust's line is the spear drawn.
-The other melee carriers (the Swing, Scythe, Whip, Flail, Claws, Chakram) never move their caster
+The other melee carriers (the Katana, Scythe, Whip, Flail, Claws, Chakram) never move their caster
 (their animations have no `land`; their `push` is the same at any size): only their reach and look
 grow. `tests/core/test_size_cards.gd` checks a four-Bigger Hammer and Javelin leave their caster
 where a plain one does.
@@ -866,7 +866,7 @@ a Reach card, short of a wall) and stops on a near body it struck, eased there, 
 animation has no `land`, so the staff itself is not moved.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a hammer's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a hammer's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's, "bazooka" a rocket's, "katana" the Katana card's (the Swing card until the owner, 2026-12-18: "Rename swing into katana"): the owner, 2026-12-18, "Swing needs a morph. It shoud be a katana", `StaffKatana`, a wrapped grip, a round guard and a long curved single-edged blade past the tip) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
 script a form (a shader, or plain lines for a lash). The whole staff morphs into it (the owner,
 2026-12-17: "it should morph the whole staff. This is how every morph animation should work";
@@ -886,9 +886,9 @@ raise or plant) is the same data without a form: its card's `staff_pose` keys an
 ## Scythe: a swing all the way round
 
 The **Scythe** card (`content/spells/carriers/scythe/`; the owner, 2026-12-16: "The staff grows a
-blade: a full 360° spin round the wizard, hitting everyone around (unlike Swing's wedge)") is a card
+blade: a full 360° spin round the wizard, hitting everyone around (unlike Swing's wedge)"; the Swing card is the Katana now) is a card
 on the swing carrier, as the Bolt is on the atom: `carrier = &"swing"` with an `arc` of 360, so it is
-the Swing's `HIT`, `DURATION`, `REPEATING`, `GUARD` and `ATTACHED` and every card does on it what it
+the Katana's `HIT`, `DURATION`, `REPEATING`, `GUARD` and `ATTACHED` and every card does on it what it
 does on a swing, with no code of its own. Its staff grows a crescent blade for the wind-up (its
 `staff_form` "scythe") and its pose winds round the spin's own way to where the sweep starts, then
 turns a whole turn and both leans at the sweep's ease, so the drawn staff stays on its trail (its
@@ -898,7 +898,7 @@ list), knocked outward from the hand. Its shield and deflect guard all round it 
 round from the aim). Every payload of a whole turn (`on expire`, and those that fire while it spins:
 timer, `on near`, `on hurt`, `on hit`) leaves outward from the hand through the blade (the owner,
 2026-12-17: "Outward from the head"; `tip_way`), so a Scythe's never crosses its caster; a wedge's
-(a Swing's) go their usual way, its `on expire` along its aim. A whole
+(a Katana's) go their usual way, its `on expire` along its aim. A whole
 turn has no aim: it starts on the aim, not scattered, so Sniper does nothing on it
 (`numbers_of`), and no swing has a speed (its sweep's pace is its life), so Faster does nothing on one.
 
@@ -906,7 +906,7 @@ turn has no aim: it starts on the aim, not scattered, so Sniper does nothing on 
 
 The **Flail** card (`content/spells/carriers/flail/`, `flail.gd`, `CarrierFlail`; the owner,
 2026-12-16: "The staff's head breaks off on a chain and whirls round you for a moment, hitting
-whatever it passes, then snaps back") is a melee carrier with the Swing's tags (`HIT`, `DURATION`,
+whatever it passes, then snaps back") is a melee carrier with the Katana's tags (`HIT`, `DURATION`,
 `REPEATING`, `GUARD`, `ATTACHED`), and it differs from a swing in what it is: not a blow, a weight
 that lasts. It winds up (its staff's head swells into a spiked ball: `staff_form` "flail"), then
 the head breaks off and goes round its caster's hand `CarrierFlail.TURNS` (2) times over its
@@ -932,7 +932,7 @@ It sits behind a blueprint.
 
 The **Claws** card (`content/spells/carriers/claws/`, `claws.gd`, `CarrierClaws`; the owner,
 2026-12-17: "The staff splits into three talons: three quick rakes in a row, each a narrow arc a
-little further out. A fast combo, unlike Swing's single sweep") is a melee carrier with the Swing's
+little further out. A fast combo, unlike Swing's single sweep") is a melee carrier with the Katana's
 tags (`HIT`, `DURATION`, `REPEATING`, `GUARD`, `ATTACHED`), found by a blueprint. It winds up quickly
 (its staff splits into three talons: `staff_form` "claws", `StaffClaws`, drawn by its shader, whose
 include Feel's stand-ins' ghost batch draws too, so its echoes show talons),
@@ -950,7 +950,7 @@ narrows); no speed (its rakes' pace is its life), so Faster does nothing on it.
 
 Its casts take turns as a swing's do (the owner, 2026-12-17: "Alternate sides like Swing"): each
 starts from the side the last one ended on, so its first rake turns the other way from the last
-cast's last rake (`CarrierClaws.pose_side`, by actor, as the Swing's `_sw_last_side`); the casts of
+cast's last rake (`CarrierClaws.pose_side`, by actor, as the Katana's swing, `_sw_last_side`); the casts of
 one step (a split, a mirror) turn as the first, and its stand-ins and echoes show the cast's way. The
 first cast of an actor turns from its aim's up side. Each rake leaves its claw marks (the owner,
 2026-12-17: "Add claw-mark trails"): three thin parallel slashes along its arc that fade fast, drawn

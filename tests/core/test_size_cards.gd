@@ -12,6 +12,10 @@ const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
 const WizardFixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
+const BeamLooksScript := preload("res://gameplay/feel/beam_looks.gd")
+const BeamUnionScript := preload("res://gameplay/feel/beam_union.gd")
+const FeelScript := preload("res://gameplay/feel/feel.gd")
+const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 
 const CARRIERS_DIR: String = "res://content/spells/carriers/"
 ## How many size cards are stacked.
@@ -53,7 +57,7 @@ func _cards(card: StringName, sized: bool) -> Array:
 func test_a_bigger_body_grows_its_carriers_reach_as_its_size() -> void:
 	var arena := ArenaScript.new(root)
 	var staff: StaffBase = ArenaScript.plain_staff(1)
-	for id: StringName in [&"swing", &"whip", &"pulse", &"black_hole"]:
+	for id: StringName in [&"katana", &"whip", &"pulse", &"black_hole"]:
 		var cards: Array[StringName] = [id]
 		var plain: CompiledSpell = arena.spells.compile_staff(cards, staff).nodes[0]
 		var big: CompiledSpell = arena.spells.compile_staff(cards, staff, 2.0).nodes[0]
@@ -94,6 +98,60 @@ func test_a_bigger_beam_is_drawn_as_much_wider() -> void:
 		hit.append(CarrierBeam.width_of(grows[at], 30.0, long.room))
 	check(_near(hit[0], long.room) and _near(hit[1], long.room), "both hit as wide as the room (%s)" % [hit])
 	check(_near(drawn[1] / hit[1], drawn[0] / hit[0]), "and both are drawn as wide for it (%s)" % [drawn])
+	arena.free_all()
+
+
+## A grown beam is drawn as its look at rest scaled across by its size (the owner, 2026-12-18: "Draw
+## it as wide as it hits"; #1453's four-Bigger beam was drawn about 100 pixels wide while it hit 26):
+## played through the beams' look (`BeamLooks`, Feel's), a plain beam, one of four Bigger, and both
+## growing long past the room's cap are handed to their union at rest's swell, with a size (what
+## the shader scales its bands, rim and glow by) and a quad as many times their plain look's as
+## they hit: drawn width over hit width the same for all four.
+func test_a_grown_beam_is_drawn_as_its_plain_look_scaled_by_its_hits() -> void:
+	var arena := ArenaScript.new(root)
+	var spells: Array[CompiledSpell] = []
+	for growth: bool in [false, true]:
+		for sized: bool in [false, true]:
+			var cards: Array = _cards(&"beam", sized)
+			if growth:
+				cards.insert(0, &"growth")
+			spells.append(arena.install_cards(0, 0, cards).nodes[0])
+	var view := BeamView.new()
+	view.hold_own()
+	view.hold(spells.size(), 4)
+	view.clock = 10.0
+	view.room = 200.0
+	for r in spells.size():
+		view.on[r] = 1
+		view.count[r] = 2
+		view.points[r * 4] = Vector2(0.0, 40.0 * r)
+		view.points[r * 4 + 1] = Vector2(300.0, 40.0 * r)
+		view.reach[r] = 300.0
+		view.caster[r] = 0
+		view.spell[r] = spells[r]
+		# Long on (a growing one is past the room's cap) and past its flare.
+		view.hit_at[r] = 0.0
+		view.span[r] = 30.0
+		view.life[r] = 0.0
+	var union := BeamUnionScript.new(null, 0, 0.0)
+	var looks := BeamLooksScript.new()
+	looks.set_native(false)
+	union.begin()
+	looks.step(view, FeelPresetScript.new(), func(_card: StringName) -> BeamUnion: return union, func(_caster: int) -> int: return 0, null, 0.0)
+	check(union.beams == spells.size(), "every beam is drawn (%d)" % union.beams)
+	var image: Image = union.get(&"_image")
+	var room: int = union.get(&"_beam_room")
+	var plain_hit: float = CarrierBeam.width_of(spells[0], 30.0, view.room)
+	for b in union.beams:
+		var hit: float = CarrierBeam.width_of(spells[b], 30.0, view.room)
+		var s: int = union.first_segments[b]
+		var texel: Color = image.get_pixel((s % BeamUnionScript.SEGS_A_ROW) * BeamUnionScript.SEG_TEXELS + BeamUnionScript.S_WIDTH, room + s / BeamUnionScript.SEGS_A_ROW)
+		var ratio: float = hit / plain_hit
+		check(_near(texel.a, ratio), "beam %d: drawn %.3f times its look at rest, as it hits (%.3f)" % [b, texel.a, ratio])
+		check(_near(union.widths[b], FeelScript.BEAM_WIDTH * ratio), "beam %d: its quad as many times wider (%.2f)" % [b, union.widths[b]])
+		check(_near(union.swells[b], union.swells[0]), "beam %d: its look at rest the plain beam's (swell %.3f)" % [b, union.swells[b]])
+	check(_near(CarrierBeam.width_of(spells[3], 30.0, view.room), view.room), "a growing one hits as wide as the room")
+	union.node.free()
 	arena.free_all()
 
 

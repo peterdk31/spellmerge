@@ -3,8 +3,8 @@ shader_type canvas_item;
 render_mode blend_premul_alpha, world_vertex_coords;
 
 // A scythe card's own look (content/spells/carriers/scythe/: `CarrierCard.look_shader`;
-// docs/milestones/card-looks.md): the Swing's crescent slash (content/spells/carriers/swing/
-// swing.gdshader, whose vertices, quads and rows it shares: Feel's swing trails draw every trail of
+// docs/milestones/card-looks.md): the Swing's crescent slash (content/spells/carriers/katana/
+// katana.gdshader, whose vertices, quads and rows it shares: Feel's swing trails draw every trail of
 // a card in one batch with its card's shader, swing_row.gdshaderinc) taken all the way round. Its blade spins a full turn round the hand,
 // so its slash is a comet chasing the tip: thickest and white-hot where the tip just passed, thinning
 // and cooling through its ramp behind it, so a fresh spin reads as a ring closing on itself and the

@@ -88,13 +88,15 @@ static func make(form: StringName) -> StaffForm:
 			return StaffClaws.new()
 		&"chakram":
 			return StaffChakram.new()
+		&"katana":
+			return StaffKatana.new()
 	return null
 
 
 ## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
 ## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
 ## with no form, a hammer head's lowest corner, a spear's point, a scythe blade's front edge, a lash's
-## end, a flail's head on the tip, a bazooka's muzzle, the claws' middle talon's point, a chakram's ring's rim.
+## end, a flail's head on the tip, a bazooka's muzzle, the claws' middle talon's point, a chakram's ring's rim, a katana's point.
 static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	match form:
 		&"hammer":
@@ -113,6 +115,8 @@ static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 			return StaffClaws.contact(tip, made)
 		&"chakram":
 			return StaffChakram.contact(tip, made)
+		&"katana":
+			return StaffKatana.contact(tip, made)
 	return tip
 
 
@@ -205,6 +209,8 @@ static func outline(form: StringName, size: float, into: PackedVector4Array) -> 
 			StaffClaws.outline(size, into)
 		&"chakram":
 			StaffChakram.outline(size, into)
+		&"katana":
+			StaffKatana.outline(size, into)
 		_:
 			return false
 	return true
@@ -231,6 +237,8 @@ static func haft(form: StringName, size: float) -> Vector4:
 			return StaffClaws.haft(size)
 		&"chakram":
 			return StaffChakram.haft(size)
+		&"katana":
+			return StaffKatana.haft(size)
 	return Vector4.ZERO
 
 
@@ -258,6 +266,8 @@ static func square(form: StringName, made: Vector2, head: Vector2, tip_length: f
 			own = StaffClaws.EXTENT * made.y
 		&"chakram":
 			own = StaffChakram.square(head, made.y)
+		&"katana":
+			own = StaffKatana.EXTENT * made.y
 	return maxf(own, StaffMorph.STAFF_EXTENT)
 
 

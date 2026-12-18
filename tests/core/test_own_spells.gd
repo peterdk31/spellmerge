@@ -123,7 +123,7 @@ func test_melee_is_the_carriers_that_never_leave_their_body() -> void:
 
 ## Every melee carrier never hits the body that casts it, a move's (dash, teleport) as it goes.
 func test_melee_spares_its_caster() -> void:
-	for cards: Array in [["swing"], ["hammer"], ["dash"], ["teleport"], ["spray"]]:
+	for cards: Array in [["katana"], ["hammer"], ["dash"], ["teleport"], ["spray"]]:
 		var carrier_card: String = cards[-1]
 		var arena := ArenaScript.new(root)
 		arena.answer_moves()

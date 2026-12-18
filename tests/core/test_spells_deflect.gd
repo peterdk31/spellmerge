@@ -59,7 +59,7 @@ func test_a_deflecting_swing_bats_an_enemy_shot_back_as_its_casters() -> void:
 	var shot: int = _enemy_bolt(Vector2(100.0, 0.0))
 	var speed: float = arena.projectiles.get_velocity_of(shot).length()
 	var imp: Node2D = arena.add_imp(Vector2(150.0, 0.0))
-	_cast(["deflect", "swing"])
+	_cast(["deflect", "katana"])
 	# A deflect starts the shot's life, and so its speed curve, again: one step after it, it flies
 	# 1.7 times as fast as it did one step after it was shot (`speed`).
 	var steps: int = 0
@@ -99,7 +99,7 @@ func test_a_deflected_homing_shot_hunts_its_new_casters_enemies() -> void:
 	arena.projectiles.set_homing(shot, 6.0, 200.0)
 	# Off its line, far enough out that the shot, bursting out again, has slowed enough to turn.
 	var imp: Node2D = arena.add_imp(Vector2(180.0, 70.0))
-	_cast(["deflect", "swing"])
+	_cast(["deflect", "katana"])
 	arena.run(2.0)
 	check_equal(deflected.size(), 1, "deflected")
 	check(arena.lost(imp) > 0, "it turned onto the imp off its line")
@@ -143,7 +143,7 @@ func test_a_deflecting_beam_mirrors_a_shot_crossing_it() -> void:
 
 func test_a_shielded_swing_parries_and_a_shielded_beam_blocks() -> void:
 	_enemy_shot(Vector2(60.0, 0.0), Vector2(-200.0, 0.0))
-	_cast(["shield", "swing"])
+	_cast(["shield", "katana"])
 	arena.run(0.3)
 	check_equal(blocked.size(), 1, "the swing's shield stops the shot (the parry)")
 	check_equal(deflected.size(), 0, "nothing deflected")
@@ -157,7 +157,7 @@ func test_a_shielded_swing_parries_and_a_shielded_beam_blocks() -> void:
 
 
 func test_deflect_goes_first_so_a_shield_beside_it_is_wasted() -> void:
-	var staff: CompiledStaff = arena.install_cards(0, 0, ["shield", "deflect", "swing"])
+	var staff: CompiledStaff = arena.install_cards(0, 0, ["shield", "deflect", "katana"])
 	check(staff.wasted.has(0), "the shield is listed as wasted: %s" % [staff.wasted])
 	_enemy_shot(Vector2(60.0, 0.0), Vector2(-200.0, 0.0))
 	arena.cast(0, 0)
@@ -172,7 +172,7 @@ func test_a_deflect_sets_off_on_block() -> void:
 	# The nova goes off where the shot was turned and chills an imp beside it, out of the arc.
 	var imp: Node2D = arena.add_imp(Vector2(30.0, -32.0))
 	_enemy_shot(Vector2(60.0, 0.0), Vector2(-200.0, 0.0))
-	_cast(["on_block", "deflect", "swing", "frost", "nova", "bolt"])
+	_cast(["on_block", "deflect", "katana", "frost", "nova", "bolt"])
 	arena.run(1.0)
 	check_equal(deflected.size(), 1, "deflected")
 	check(arena.was_given(imp, &"chill"), "the block's nova chilled the imp")
@@ -180,7 +180,7 @@ func test_a_deflect_sets_off_on_block() -> void:
 
 func test_a_teammates_shot_is_never_deflected() -> void:
 	var mate_shot: int = arena.projectiles.spawn(1, Vector2(60.0, 0.0), Vector2(-200.0, 0.0), 3.0, 3.0, ManagerScript.LAYER_ENEMY)
-	_cast(["deflect", "swing"])
+	_cast(["deflect", "katana"])
 	arena.run(0.3)
 	check_equal(deflected.size(), 0, "a shot of the same team passes")
 	check_equal(arena.projectiles.get_actor_of(mate_shot), 1, "and stays its caster's")

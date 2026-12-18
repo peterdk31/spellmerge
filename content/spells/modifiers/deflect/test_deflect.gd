@@ -98,8 +98,8 @@ func test_one_card_turns_every_shot_that_touches_it() -> void:
 
 
 func test_a_deflecting_swing_bats_a_bolt_into_the_imp_behind_its_shooter() -> void:
-	check(_lost_behind(["deflect", "swing"], Vector2(100.0, 0.0), Vector2(150.0, 0.0)) > 0, "the batted bolt hits the imp behind where it came from")
-	check_equal(_lost_behind(["swing"], Vector2(100.0, 0.0), Vector2(150.0, 0.0)), 0, "a plain swing sends nothing back")
+	check(_lost_behind(["deflect", "katana"], Vector2(100.0, 0.0), Vector2(150.0, 0.0)) > 0, "the batted bolt hits the imp behind where it came from")
+	check_equal(_lost_behind(["katana"], Vector2(100.0, 0.0), Vector2(150.0, 0.0)), 0, "a plain swing sends nothing back")
 
 
 ## Every step of its sweep a swing's whole arc parries, a step of each shot's way ahead too (the
@@ -122,7 +122,7 @@ func _atom_batted(at: float) -> int:
 	var arena := ArenaScript.new(root)
 	arena.add_guard(0, Vector2.ZERO)
 	var enemy: int = ActorSeats.enemy(arena.projectiles.actors)
-	arena.install_cards(0, 0, ["deflect", "swing"])
+	arena.install_cards(0, 0, ["deflect", "katana"])
 	arena.cast(0, 0)
 	arena.projectiles.spawn(enemy, Vector2(11.5 + 1100.0 * at, 0.0), Vector2(-1100.0, 0.0), 1.0, 1.5, ManagerScript.LAYER_PLAYER)
 	arena.run(0.4)
@@ -151,5 +151,5 @@ func test_it_is_wasted_where_nothing_touches_shots() -> void:
 	check(arena.install_cards(0, 0, ["deflect", "portal"]).wasted.has(0), "a deflect on a portal is listed as wasted")
 	check(not arena.install_cards(0, 0, ["deflect", "dash"]).wasted.has(0), "a dash keeps it")
 	check(not arena.install_cards(0, 0, ["deflect", "swap"]).wasted.has(0), "a swap keeps it")
-	check(not arena.install_cards(0, 0, ["deflect", "swing"]).wasted.has(0), "a swing keeps it")
+	check(not arena.install_cards(0, 0, ["deflect", "katana"]).wasted.has(0), "a swing keeps it")
 	arena.free_all()

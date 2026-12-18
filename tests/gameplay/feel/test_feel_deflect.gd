@@ -103,7 +103,7 @@ func test_a_real_shielded_swing_parries() -> void:
 	feel.preset = _feel.preset
 	root.add_child(feel)
 	arena.projectiles.spawn(ActorSeats.enemy(arena.projectiles.actors), Vector2(60.0, 0.0), Vector2(-200.0, 0.0), 3.0, 3.0, ManagerScript.LAYER_PLAYER)
-	arena.install_cards(0, 0, ["shield", "swing"])
+	arena.install_cards(0, 0, ["shield", "katana"])
 	arena.cast(0, 0)
 	arena.run(0.3)
 	check_equal(arena.blocks, [0], "the swing's shield stopped the shot")

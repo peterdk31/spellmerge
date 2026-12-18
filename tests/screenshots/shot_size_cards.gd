@@ -5,12 +5,17 @@ extends "res://tests/support/screenshot.gd"
 ## casts it to the right with no size card (left) and with four Bigger (right), taken mid-blow, with
 ## what it hits outlined in white over it: a melee carrier's reach round the hand (a slam's ring round
 ## its impact), each wisp's hit circle, a lob's burst where it lands, each saw disc, a beam's edges.
-## `size_<card>` is each pair, the picture at half its size.
+## `size_<card>` is each pair, the picture at half its size; `size_growth_beam` a beam with Growth
+## (plain and with four Bigger), taken once it has grown, its hit edges where its hits are then.
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 ## The carriers shown, and the frames after their wind-up each is taken (mid-blow).
-const CARDS: Array[StringName] = [&"swing", &"scythe", &"hammer", &"claws", &"javelin", &"wisps", &"lob", &"saw", &"beam"]
-const AFTER: Dictionary = {&"swing": 2, &"scythe": 5, &"hammer": 4, &"claws": 6, &"javelin": 3, &"wisps": 40, &"lob": 30, &"saw": 30, &"beam": 10}
+const CARDS: Array[StringName] = [&"katana", &"scythe", &"hammer", &"claws", &"javelin", &"wisps", &"lob", &"saw", &"beam", &"growth_beam"]
+const AFTER: Dictionary = {&"katana": 2, &"scythe": 5, &"hammer": 4, &"claws": 6, &"javelin": 3, &"wisps": 40, &"lob": 30, &"saw": 30, &"beam": 10, &"growth_beam": 15}
+## The cards cast before the carrier, by entry (a beam with Growth).
+const BEFORE: Dictionary = {&"growth_beam": [&"growth"]}
+## The carrier card of an entry that is not one itself.
+const CARRIER: Dictionary = {&"growth_beam": &"beam"}
 const SIZE_CARDS: int = 4
 const OUTLINE: Color = Color(1.0, 1.0, 1.0, 0.9)
 
@@ -56,7 +61,9 @@ func take() -> void:
 			if sized:
 				for n in SIZE_CARDS:
 					cards.append(&"bigger")
-			cards.append(card)
+			for extra: StringName in BEFORE.get(card, []):
+				cards.append(extra)
+			cards.append(CARRIER.get(card, card))
 			var staff: CompiledStaff = spells.call("compile_staff", cards, STAFF)
 			var spell: CompiledSpell = staff.nodes[0]
 			spells.call("install_staff", wizard.id, 3, staff)
@@ -110,8 +117,15 @@ func _outline(outline: HitOutline, spells: Node, wizard: Actor, spell: CompiledS
 			for r in saws.discs:
 				outline.circles.append(Vector3(saws.at[r].x, saws.at[r].y, saws.radius[r]))
 		&"beam":
-			# Its hit edges either side of its line along the aim, half its radius out.
-			var half: float = spell.radius * 0.5
+			# Its hit edges either side of its line along the aim, as far out as it hits now (half its
+			# radius, and more as it grows: `BeamView.growth`).
+			var beams := BeamView.new()
+			((spells as SpellRuntime).carrier(&"beam") as CarrierBeam).read_view(beams, false)
+			var grown: float = 1.0
+			for r in beams.rows:
+				if beams.on[r] != 0:
+					grown = beams.growth(r)
+			var half: float = spell.radius * 0.5 * grown
 			var end: Vector2 = hand + Vector2(spell.ray_length, 0.0)
 			outline.lines.append_array([hand + Vector2(0.0, -half), end + Vector2(0.0, -half), hand + Vector2(0.0, half), end + Vector2(0.0, half)])
 		_:

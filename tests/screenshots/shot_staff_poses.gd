@@ -34,7 +34,7 @@ func take() -> void:
 	await settle(4)
 	var centre: Vector2 = slammer.global_position + Vector2(20.0, -12.0)
 	var slam_cards: Array[StringName] = [&"hammer"]
-	var swing_cards: Array[StringName] = [&"swing"]
+	var swing_cards: Array[StringName] = [&"katana"]
 	spells.call("install_staff", slammer.id, 3, spells.call("compile_staff", slam_cards, STAFF))
 	spells.call("install_staff", swinger.id, 3, spells.call("compile_staff", swing_cards, STAFF))
 	spells.call("cast_staff", slammer.id, 3, slammer.global_position, Vector2.RIGHT, 100.0)

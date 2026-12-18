@@ -660,7 +660,7 @@ func test_a_looks_int_is_split_by_its_channels_everywhere() -> void:
 	check(palette.code.contains("vec3 look_channels(int look)"), "the include splits a look int")
 	# The swing trails are a batch (gameplay/feel/swing_trails.gd): their look is their row's colour,
 	# split by the channels as every batch's is (`look_from_color`).
-	for path: String in ["res://core/projectiles/shot_swing.gdshaderinc", "res://content/spells/carriers/swing/swing.gdshader", "res://content/spells/carriers/scythe/scythe.gdshader"]:
+	for path: String in ["res://core/projectiles/shot_swing.gdshaderinc", "res://content/spells/carriers/katana/katana.gdshader", "res://content/spells/carriers/scythe/scythe.gdshader"]:
 		var code: String = FileAccess.get_file_as_string(path)
 		check(code.contains("look_from_color(COLOR"), "%s splits its look by the channels" % path)
 		check(not code.contains("_look & 255)"), "%s keeps no byte split" % path)
@@ -716,8 +716,8 @@ func test_the_shot_shaders_sample_art_pixels() -> void:
 
 ## ART2: the carriers' own look shaders (beam, swing, swap) sample art pixels too.
 func test_the_carriers_look_shaders_sample_art_pixels() -> void:
-	for id: String in ["beam", "swing", "swap"]:
+	for id: String in ["beam", "katana", "swap"]:
 		var code: String = FileAccess.get_file_as_string("res://content/spells/carriers/%s/%s.gdshader" % [id, id])
 		check(code.contains("art_centre("), "the %s card's look samples art pixels" % id)
 	var beam: String = FileAccess.get_file_as_string("res://content/spells/carriers/beam/beam.gdshader")
-	check(beam.contains("float band = floor(-u.e);"), "the beam's bands keep their world widths on the art grid (counted in from the merged shape's edge)")
+	check(beam.contains("float band = floor(-u.e / size);"), "the beam's bands keep their world widths on the art grid (counted in from the merged shape's edge, scaled across by a grown beam's size)")

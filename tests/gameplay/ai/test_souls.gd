@@ -573,7 +573,7 @@ func test_a_soul_leads_a_moving_foe() -> void:
 
 
 func test_a_soul_with_a_swing_goes_in_and_comes_back_within_its_leash() -> void:
-	_setup([&"swing"])
+	_setup([&"katana"])
 	var near: Actor = _still_imp(Vector2(95.0, 0.0))
 	var far: Actor = _still_imp(Vector2(-320.0, 0.0))
 	var before: float = near.health.health
@@ -854,7 +854,7 @@ func test_a_souls_slam_shows_its_hammer_and_its_swing_sweeps() -> void:
 	check(souls_slammed > 0, "a soul slammed the imp")
 	check(not slammed.has(wizard.id), "its holder never did")
 	after_each()
-	_setup([&"swing"])
+	_setup([&"katana"])
 	_still_imp(Vector2(60.0, 0.0))
 	var swung: Dictionary = {}
 	for i in roundi(8.0 / STEP):

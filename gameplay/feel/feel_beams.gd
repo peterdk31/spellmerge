@@ -277,7 +277,7 @@ func _add_shown_beams(preset: FeelPresetScript) -> void:
 		var path: PackedVector3Array = _shown_beam_paths[slot]
 		var tint: Color = _shown_beam_tint[slot]
 		# A shown beam carries its tint and look only: its look works its infusion out from them.
-		_union_of(_shown_beam_shader[slot]).add(path, 2, Vector2(path[0].x, path[0].y), Vector2(path[1].x, path[1].y), path[1].z, Color(tint.r, tint.g, tint.b, 1.0), _shown_beam_ramp[slot], _shown_beam_look[slot], NO_INFUSIONS, t, t * flare * flicker, FeelScript.BEAM_TEXTURE_HEIGHT, preset.beam_alpha)
+		_union_of(_shown_beam_shader[slot]).add(path, 2, Vector2(path[0].x, path[0].y), Vector2(path[1].x, path[1].y), path[1].z, Color(tint.r, tint.g, tint.b, 1.0), _shown_beam_ramp[slot], _shown_beam_look[slot], NO_INFUSIONS, t, t * flare * flicker, FeelScript.BEAM_TEXTURE_HEIGHT, preset.beam_alpha, 1.0)
 
 
 ## The sound of live beam `i` of `beams` (its card's hum and its infusions' loops, `beam_sounds.gd`)

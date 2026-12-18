@@ -9,7 +9,7 @@ const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const MiteData: EnemyBase = preload("res://content/enemies/crypt_mite/crypt_mite.tres")
 const HuskData: EnemyBase = preload("res://content/enemies/bone_husk/bone_husk.tres")
 const ImpData: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
-const SwingData: Resource = preload("res://content/spells/carriers/swing/swing.tres")
+const SwingData: Resource = preload("res://content/spells/carriers/katana/katana.tres")
 const BoltData: Resource = preload("res://content/spells/carriers/bolt/bolt.tres")
 const FRAME: int = 32
 ## What each swing about deals (the touch it replaces: 3 and 12), as `damage_mult` x the Swing's damage.
@@ -37,7 +37,7 @@ func test_each_has_its_own_id() -> void:
 		check_equal(data.problems(), PackedStringArray(), "%s: its data is sound" % data.id)
 		check_equal(data.staffs.size(), 1, "%s: one staff" % data.id)
 		if data.staffs.size() == 1:
-			check_equal(data.staffs[0].cards, [&"swing"] as Array[StringName], "%s: a short melee Swing" % data.id)
+			check_equal(data.staffs[0].cards, [&"katana"] as Array[StringName], "%s: a short melee Swing" % data.id)
 			check(data.staffs[0].staff.wind_up > 0.0, "%s: its swing is telegraphed by a wind-up" % data.id)
 			check(is_equal_approx(_swing_hit(data), SWING_HIT[data.id]), "%s: its swing deals about its old touch (%.1f)" % [data.id, _swing_hit(data)])
 		check_equal(data.contact_damage, 0, "%s: touching it hurts nobody" % data.id)
@@ -83,7 +83,7 @@ func test_each_chases_a_wizard_and_hits_it_in_reach_with_its_swing() -> void:
 		check(body.caster != null, "%s: a caster" % data.id)
 		var hits: Array[float] = []
 		world.bus.hit_landed.connect(func(caster: int, target: Node, amount: float, _at: Vector2, _kind: StringName, _shot: int, card: StringName) -> void:
-			if caster == body.id and target == wizard and card == &"swing":
+			if caster == body.id and target == wizard and card == &"katana":
 				hits.append(amount))
 		var wound: bool = false
 		var start: int = wizard.health.health

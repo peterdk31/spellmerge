@@ -152,7 +152,7 @@ func test_a_chained_wisp_flies_on_to_the_next_imp() -> void:
 
 
 func test_a_swing_has_nothing_that_flies_so_nothing_chains() -> void:
-	var arena: ArenaScript = _play(["chain", "swing"], [Vector2(24.0, 0.0), Vector2(24.0, 70.0)], 1.0)
+	var arena: ArenaScript = _play(["chain", "katana"], [Vector2(24.0, 0.0), Vector2(24.0, 70.0)], 1.0)
 	check(_hit(0), "the swing hits what it sweeps")
 	check(not _hit(1), "and nothing jumps on from it")
 	check_equal(_rays, 0, "no ray at all")

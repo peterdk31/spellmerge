@@ -4,7 +4,7 @@
 	"does": "A homing teleport blinks to the imp and strikes it, then its end swings the staff where it landed.",
 	"needs": "homing",
 	"moves": true,
-	"casts": [{"staff": 0, "cards": ["on_expire", "homing", "teleport", "swing"]}],
+	"casts": [{"staff": 0, "cards": ["on_expire", "homing", "teleport", "katana"]}],
 	"imps": [[110, -50]],
 	"seconds": 1.0,
 	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 2}]

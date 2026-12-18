@@ -99,7 +99,7 @@ func test_moves_blocks_spawns_heals() -> void:
 
 func test_held_and_sustained() -> void:
 	check(_sense(["beam"]).repeats_held, "a beam goes on while held")
-	check(_sense(["swing"]).repeats_held, "a swing sweeps again while held")
+	check(_sense(["katana"]).repeats_held, "a swing sweeps again while held")
 	var hold: CastSense = _sense(["hold", "rune"])
 	check(hold.sustained, "a held rune stays until pressed again")
 	check(not _sense(["bolt"]).sustained, "a bolt does not")

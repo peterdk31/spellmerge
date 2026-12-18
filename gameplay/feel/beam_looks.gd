@@ -214,14 +214,16 @@ func _one(beams: BeamView, i: int, union_of: Callable, ramp_of: Callable, births
 	var flicker: float = 1.0 - _numbers[N_FLICKER_DEPTH] * float(int(since * _numbers[N_FLICKER_RATE]) % 2)
 	# Drawn across a fixed width; flare, flicker and fade swell and dissolve its pixels instead of
 	# stretching them. A growing beam is drawn wider as it hits wider (growth, rules R4f), and a
-	# bigger one (a size card, a bigger body: `BeamView.size`) as many times wider as its hits are.
+	# bigger one (a size card, a bigger body: `BeamView.size`) as many times wider as its hits are:
+	# its look at rest scaled across by `grown` (BeamUnion's `size`; the owner, 2026-12-18: "Draw
+	# it as wide as it hits"), its core, rim and glow alike, so its swell is the look's at rest.
 	var grown: float = beams.growth(i) * _pair_size[pair]
-	var swell: float = maxf(fade, 0.35) * flare * flicker * grown
+	var swell: float = maxf(fade, 0.35) * flare * flicker
 	var tint: Color = _pair_tint[pair]
 	var ramp: int = _pair_ramp[pair]
 	var look: int = _pair_look[pair]
 	# Every infusion on it, in slot order, for a look that shows each (the beam card's strands).
-	_pair_union[pair].add(path, used, origin, end_at, walked, Color(tint.r, tint.g, tint.b, 1.0), ramp, look, _pair_infusions[pair], fade, swell, FeelScript.BEAM_WIDTH * grown, _numbers[N_ALPHA])
+	_pair_union[pair].add(path, used, origin, end_at, walked, Color(tint.r, tint.g, tint.b, 1.0), ramp, look, _pair_infusions[pair], fade, swell, FeelScript.BEAM_WIDTH * grown, _numbers[N_ALPHA], grown)
 	motes(births, path, used, walked, end_at, end_dir, fade, ramp, look, tint, beams.tag[i], real_delta)
 
 

@@ -21,6 +21,7 @@ const int SEGS_A_ROW = 4;
 const int S_ENDS = 0;
 const int S_SHAPE = 1;
 const int S_WHO = 2;
+// The beam's width, glow, fade and size (how many times its look at rest it is drawn).
 const int S_WIDTH = 3;
 // A piece's flags (BeamUnion's F_*): its beam's first and last piece, a cut of a straight piece before
 // it and after it (a pixel past one is the next piece's own).

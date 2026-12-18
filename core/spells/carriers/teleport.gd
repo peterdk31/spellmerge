@@ -22,17 +22,19 @@ func homes_at_once() -> bool:
 	return true
 
 
-## It strikes what is where it landed (rules R4c): each body within SpellLimits.LAND_REACH
+## It strikes what is where it landed (rules R4c): each body within its `landing_strike`
 ## (`Spells._strike_round`) but the one that moved (melee, `CarrierKit.spared`), and with `deflect`
 ## turns the shots within MOVE_GUARD_REACH.
 func on_move_end(spell: CompiledSpell, tag: int, actor: int, at: Vector2, heading: Vector2) -> void:
 	if spell.behaviour(ModifierBase.Behaviour.DEFLECT) > 0.0:
 		kit.turn_shots_round(actor, tag, at, SpellLimits.MOVE_GUARD_REACH, id())
-	kit.strike_round(spell, tag, actor, at, heading, SpellLimits.LAND_REACH, spell.echo_hit if kit.is_echo(spell) else null, kit.spared(spell, kit.body_node(kit.caster_body(actor))))
+	kit.strike_round(spell, tag, actor, at, heading, landing_strike(spell), spell.echo_hit if kit.is_echo(spell) else null, kit.spared(spell, kit.body_node(kit.caster_body(actor))))
 
 
-func landing_strike(_spell: CompiledSpell) -> float:
-	return SpellLimits.LAND_REACH
+## SpellLimits.LAND_REACH round where it lands, as many times wider as its size (`radius_scale`: a
+## size card, a bigger body), as its landing's cue is drawn (its `radius`; docs/CARRIERS.md, "Size").
+func landing_strike(spell: CompiledSpell) -> float:
+	return SpellLimits.LAND_REACH * spell.radius_scale
 
 
 ## A homing teleport goes to a target in its homing reach (`CarrierMove._aim_at_target`); one

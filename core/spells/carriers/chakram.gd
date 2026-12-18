@@ -148,9 +148,8 @@ func hits_per_target(_lifetime: float) -> int:
 	return 2
 
 
-## A chakram's size is its throw's reach too: a bigger body throws it further.
-func scale_size(spell: CompiledSpell, factor: float) -> void:
-	super.scale_size(spell, factor)
+## A chakram's size is its throw's reach too: a bigger one is thrown further.
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.ray_length *= factor
 
 

@@ -61,6 +61,7 @@ namespace {
 	X(pair_infusions, "_pair_infusions", ARRAY) \
 	X(pair_radius, "_pair_radius", PACKED_FLOAT64_ARRAY) \
 	X(pair_growth, "_pair_growth", PACKED_FLOAT64_ARRAY) \
+	X(pair_size, "_pair_size", PACKED_FLOAT64_ARRAY) \
 	X(pair_mix, "_pair_mix", PACKED_INT32_ARRAY) \
 	X(pair_kind, "_pair_kind", PACKED_INT32_ARRAY)
 
@@ -398,12 +399,13 @@ int64_t MoteKernel::beam_rows(Object *looks, Object *view, Object *births, int64
 					points.n < rows * stride,
 			from);
 
-	Arr<PackedFloat64Array> numbers, pair_radius, pair_growth;
+	Arr<PackedFloat64Array> numbers, pair_radius, pair_growth, pair_size;
 	Arr<PackedInt32Array> pair_caster, pair_ramp, pair_look, pair_mix, pair_kind;
 	Arr<PackedColorArray> pair_tint;
 	numbers.load(looks, k.look_numbers);
 	pair_radius.load(looks, k.look_pair_radius);
 	pair_growth.load(looks, k.look_pair_growth);
+	pair_size.load(looks, k.look_pair_size);
 	pair_caster.load(looks, k.look_pair_caster);
 	pair_ramp.load(looks, k.look_pair_ramp);
 	pair_look.load(looks, k.look_pair_look);
@@ -416,7 +418,7 @@ int64_t MoteKernel::beam_rows(Object *looks, Object *view, Object *births, int64
 	const int64_t pairs = looks->get(k.look_pairs);
 	ERR_FAIL_COND_V(numbers.n < cfg.numbers, from);
 	// The pairs' lists are as long as each other and hold `pairs`.
-	ERR_FAIL_COND_V(pairs < 0 || pair_caster.n < pairs || pair_radius.n < pairs || pair_growth.n < pairs ||
+	ERR_FAIL_COND_V(pairs < 0 || pair_caster.n < pairs || pair_radius.n < pairs || pair_growth.n < pairs || pair_size.n < pairs ||
 					pair_ramp.n < pairs || pair_look.n < pairs || pair_mix.n < pairs || pair_kind.n < pairs ||
 					pair_tint.n < pairs || pair_spell.size() < pairs || pair_union.size() < pairs ||
 					pair_infusions.size() < pairs,
@@ -569,6 +571,8 @@ int64_t MoteKernel::beam_rows(Object *looks, Object *view, Object *births, int64
 			}
 			grown = width / (radius * 0.5);
 		}
+		// Times its size (`BeamView.size`).
+		grown *= pair_size[pair];
 		const double swell = maxf(fade, 0.35) * flare * flicker * grown;
 		const Color tint = pair_tint[pair];
 		const Color core(tint.r, tint.g, tint.b, 1.0f);

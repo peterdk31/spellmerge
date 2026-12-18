@@ -106,9 +106,8 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	return 1
 
 
-## A bigger caster's spray reaches further (its size is its reach, as a swing's).
-func scale_size(spell: CompiledSpell, factor: float) -> void:
-	super.scale_size(spell, factor)
+## A spray's size is its cone's reach too: a bigger one reaches further (as a swing's).
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.ray_length *= factor
 
 

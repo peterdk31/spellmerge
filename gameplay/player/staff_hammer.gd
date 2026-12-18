@@ -9,8 +9,10 @@ extends StaffForm
 ## (`bottom`, `down`, `contact`) is here too, handed to its shader, so where it lands and what is
 ## drawn are one.
 
-## The size its square was last drawn for: drawn again when it changes.
+## The size its square was last drawn for, and how much further its haft reached (`StaffForms.far`:
+## a grown weapon drawn longer): drawn again when either changes.
 var _extent: float = 1.0
+var _far: float = 0.0
 
 
 func _init() -> void:
@@ -31,9 +33,10 @@ static func shape(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"hammer_back", StaffLook.HAMMER_BACK)
 
 
-## The square its shader draws in, round the grip: HAMMER_EXTENT each way times its size.
+## The square its shader draws in, round the grip: HAMMER_EXTENT each way times its size, and as
+## much further as its haft is drawn longer (`StaffForms.far`).
 func _draw() -> void:
-	var extent: float = StaffLook.HAMMER_EXTENT * _extent
+	var extent: float = StaffLook.HAMMER_EXTENT * _extent + _far
 	draw_rect(Rect2(-Vector2.ONE * extent, Vector2.ONE * extent * 2.0), Color.WHITE)
 
 
@@ -57,8 +60,10 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, squash:
 	if amount <= 0.0:
 		return
 	# Its square as big as it is, so a hammer of many bigger cards is never cut off.
-	if size != _extent:
+	var far: float = StaffForms.far(tip.length())
+	if size != _extent or far != _far:
 		_extent = size
+		_far = far
 		queue_redraw()
 	position = sprite.position
 	rotation = sprite.rotation
@@ -94,16 +99,18 @@ static func outline(size: float, into: PackedVector4Array) -> void:
 	StaffMorph.room(into)
 	var back: float = -StaffLook.HAMMER_BACK
 	var long: float = StaffLook.HAMMER_HALF_LONG * size
-	into[0] = StaffMorph.from_grip(StaffForms.HAFT_BUTT, StaffForms.HAFT_HALF)
-	into[1] = StaffMorph.past_tip(back - 0.5, StaffForms.HAFT_HALF)
+	into[0] = StaffMorph.from_grip(StaffForms.HAFT_BUTT, StaffForms.HAFT_HALF * size)
+	into[1] = StaffMorph.past_tip(back - 0.5, StaffForms.HAFT_HALF * size)
 	into[2] = StaffMorph.past_tip(back, long)
 	into[3] = StaffMorph.past_tip(back + StaffLook.HAMMER_HALF_THICK * 2.0 * size, long)
 	StaffMorph.close(into, 4)
 
 
-## Its haft at size `size` (`StaffForms.haft`): from the butt to its head's back face.
-static func haft(_size: float) -> Vector4:
-	return Vector4(StaffForms.HAFT_BUTT, -StaffLook.HAMMER_BACK, StaffForms.HAFT_HALF, 0.0)
+## Its haft at size `size` (`StaffForms.haft`): from the butt to its head's back face, as many times
+## as thick as its head is big (the owner, 2026-12-18: its handle grows to match its head), its
+## outline and bands a pixel as ever.
+static func haft(size: float) -> Vector4:
+	return Vector4(StaffForms.HAFT_BUTT, -StaffLook.HAMMER_BACK, StaffForms.HAFT_HALF * size, 0.0)
 
 
 ## From the drawn tip `tip` (from the grip) to the lowest corner on the screen of a whole hammer head

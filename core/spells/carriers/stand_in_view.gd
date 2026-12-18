@@ -55,6 +55,9 @@ var id: PackedInt64Array = PackedInt64Array()
 var actor: PackedInt32Array = PackedInt32Array()
 var hand: PackedVector2Array = PackedVector2Array()
 var land: PackedVector2Array = PackedVector2Array()
+## Where it would strike were its spell not grown (`StaffPoses.plain_point`; INF for no point): where
+## its body lands, its weapon drawn longer to `land` (`StaffForms.landed_at`, `longer`).
+var plain: PackedVector2Array = PackedVector2Array()
 ## The body that holds it when that is not the actor's own (a totem's: the stand-in plays the
 ## animation for it, and its look gives way while it does), else -1 (a point or a shot holds it).
 var holder: PackedInt32Array = PackedInt32Array()
@@ -95,6 +98,7 @@ func add(born: int) -> int:
 		actor.resize(room)
 		hand.resize(room)
 		land.resize(room)
+		plain.resize(room)
 		holder.resize(room)
 		look.resize(room * SIZE)
 		infusions.resize(room)
@@ -117,6 +121,7 @@ func fill(place: int, poses: StaffPoses, spell: CompiledSpell, age: float, wind:
 	actor[place] = of_actor
 	hand[place] = at_hand
 	land[place] = strikes
+	plain[place] = StaffPoses.plain_point(spell, strikes)
 	holder[place] = held_by
 	infusions[place] = spell.infusion_looks
 	form[place] = spell.staff_form
@@ -136,6 +141,7 @@ func fill_echo(place: int, poses: StaffPoses, spell: CompiledSpell, age: float, 
 	actor[place] = of_actor
 	hand[place] = at_hand
 	land[place] = strikes
+	plain[place] = StaffPoses.plain_point(spell, strikes)
 	# Its staff's own body holds it, and its look plays on: no other body gives way.
 	holder[place] = -1
 	infusions[place] = spell.infusion_looks

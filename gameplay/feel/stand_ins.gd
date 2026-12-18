@@ -370,8 +370,12 @@ func _place(at: int, n: int) -> void:
 		var size: float = maxf(look[from + StandInView.GROWN], 1.0)
 		var land: float = look[from + StandInView.LAND] if _view.land[n].is_finite() else 0.0
 		if land > 0.0:
-			# Its drawn point that strikes on the point its carrier strikes (`StaffLook._landed`).
-			place = place.lerp(_hands[at] + _view.land[n] - StaffForms.contact(_view.form[n], tip, Vector2(amount, size)), land).round()
+			# Its drawn point that strikes on the point its carrier strikes (`StaffLook._landed`), a
+			# grown weapon by its longer haft, its body where a plain one's lands.
+			var made := Vector2(amount, size)
+			var weapon: Vector2 = StaffForms.weapon_tip(_view.land[n], _view.plain[n], _view.form[n], tip, made)
+			place = StaffForms.landed_at(place, _hands[at], land, _view.land[n], _view.form[n], tip, weapon, made)
+			tip = StaffForms.drawn_tip(tip, weapon, land)
 		if sprite.frame_coords.x != column:
 			sprite.frame_coords = Vector2i(column, sprite.frame_coords.y)
 		# Never turned: the ghosts draw its form and lash upright (`StandInGhosts.add_form`).
@@ -415,7 +419,7 @@ func _show_form(at: int, form: StringName, sprite: Sprite2D, tip: Vector2, amoun
 	elif showing == &"chakram":
 		head = StaffChakram.ring_at(tip, made, reach - sprite.position if reach.is_finite() else Vector2.INF)
 	_grips[at] = sprite.position
-	_squares[at] = StaffForms.square(showing, made, head)
+	_squares[at] = StaffForms.square(showing, made, head, tip.length())
 	_ghosts.write_row(at, showing, amount, size, glow, squash, tip, colour, _alphas[at], StaffHammer.down(dir), head, infusions)
 
 

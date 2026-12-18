@@ -121,6 +121,9 @@ var _shadow: Node2D = null
 var _forms: StaffForms = null
 var _drawn_form_id: StringName = &""
 var _drawn_form: Vector2 = Vector2(0.0, 1.0)
+## How far its weapon's drawn tip is past the staff's own while its animation lands a grown weapon
+## (`StaffForms.weapon_tip`: a big hammer's or spear's longer haft), from the grip; zero otherwise.
+var _drawn_longer: Vector2 = Vector2.ZERO
 ## The staff whose head and personality show (-1 before the first step), and the time hovered.
 var _shown: int = -1
 var _time: float = 0.0
@@ -376,16 +379,21 @@ static func tip_of(column: int, reach: float) -> Vector2:
 ## The body at `at`, moved its animation's `land` of the way to where the drawn point that strikes
 ## (`StaffForms.contact`: the tip, the hammer head's lowest corner, the spear's point) lies on the point its carrier
 ## strikes (`Spells.poses().staff_land_point`, from the hand): a slam's hammer comes down on its impact
-## whichever way it faces. `at` as it is while its carrier strikes no point.
+## whichever way it faces. A grown weapon reaches it by its longer haft, its body landing where a
+## plain one's does (`StaffForms.weapon_tip`, `_drawn_longer`). `at` as it is while its carrier strikes no point.
 func _landed(at: Vector2) -> Vector2:
+	_drawn_longer = Vector2.ZERO
 	var poses: StaffPoses = actor.spells.view.poses if actor.spells != null else null
 	var land: float = poses.staff_land(actor.id) if poses != null else 0.0
 	if land <= 0.0:
 		return at
 	_drawn_form_id = poses.staff_form_id(actor.id)
 	_drawn_form = Vector2(_form_amount(poses), _form_size(poses))
-	var onto: Vector2 = actor.hand_offset + poses.staff_land_point(actor.id) - StaffForms.contact(_drawn_form_id, _tip_from_grip(direction()) * pose_scale(), _drawn_form)
-	return at.lerp(onto, land).round()
+	var point: Vector2 = poses.staff_land_point(actor.id)
+	var tip: Vector2 = _tip_from_grip(direction()) * pose_scale()
+	var weapon: Vector2 = StaffForms.weapon_tip(point, poses.staff_land_plain(actor.id), _drawn_form_id, tip, _drawn_form)
+	_drawn_longer = StaffForms.drawn_tip(tip, weapon, land) - tip
+	return StaffForms.landed_at(at, actor.hand_offset, land, point, _drawn_form_id, tip, weapon, _drawn_form)
 
 
 ## Where the drawn point that strikes is, in the world: the tip (`tip_position`), or while the
@@ -396,7 +404,7 @@ func contact_position() -> Vector2:
 	if _sprite == null:
 		return tip_position()
 	var tip: Vector2 = _tip_from_grip(_sprite.frame_coords.x) * _sprite_stretch()
-	return tip_position() + (StaffForms.contact(_drawn_form_id, tip, _drawn_form) - tip).rotated(_sprite.global_rotation)
+	return tip_position() + (StaffForms.weapon_contact(_drawn_form_id, tip, tip + _drawn_longer, _drawn_form) - tip).rotated(_sprite.global_rotation)
 
 
 ## How far (0 to 1) the staff is in its form now: its animation's `form` channel, none while it plays
@@ -423,8 +431,9 @@ func _place_form(dir: Vector2 = UNREAD) -> void:
 	if amount <= 0.0:
 		_forms.hide_form()
 		return
-	# On the drawn tip as the staff is stretched, squashed and leaned.
-	var tip: Vector2 = _tip_from_grip(_direction(dir)) * _sprite_stretch()
+	# On the drawn tip as the staff is stretched, squashed and leaned, its weapon as long as it lands
+	# (`_landed`: a grown one's longer haft).
+	var tip: Vector2 = _tip_from_grip(_direction(dir)) * _sprite_stretch() + _drawn_longer
 	var tint: Color = poses.staff_glow_tint(actor.id)
 	var colour: Color = light_color() if tint.is_equal_approx(Color.WHITE) else Color(tint.r, tint.g, tint.b, 1.0)
 	# Its head smushes while the staff is squashed as it lands (a negative stretch with `land`: a

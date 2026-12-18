@@ -980,4 +980,5 @@ before it was caught: a chained ring chasing foes) is drawn on its own until it 
 (`CarrierChakram.on_staff`, `StandInView.add_ring`): Feel's stand-ins draw every such ring in one batch
 (`gameplay/feel/stand_in_rings.gd`, `chakram_rings.gdshader`, by the same include, with no collar), as
 its staff drew it, and a caught one shrinks and fades into the hand (`GO_SECONDS` there), so
-any number of rings are seen in the air at once (the owner, 2026-12-18).
+any number of rings are seen in the air at once (the owner, 2026-12-18). One its staff never threw (a Double's other, an echo
+until then) stays as see-through as its echo was, all the way to its catch (`StandInView.ring_echo`).

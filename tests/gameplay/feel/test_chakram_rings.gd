@@ -92,6 +92,37 @@ func test_rings_thrown_in_a_row_are_each_drawn_until_caught() -> void:
 	check_equal(_ins.rings().shown(), 0, "and none is drawn after")
 
 
+func test_a_doubles_echo_ring_stays_see_through_to_its_catch() -> void:
+	# A Double's other ring is an echo while its cast plays the staff; once a newer throw takes the
+	# staff it is a loose ring, as see-through as its echo was, the same all the way to its catch.
+	for at: Vector2 in [Vector2(40.0, 0.0), Vector2(40.0, 95.0), Vector2(135.0, 95.0), Vector2(135.0, 0.0), Vector2(135.0, -95.0), Vector2(40.0, -95.0)]:
+		_arena.add_imp(at, 999.0)
+	var chained: Array = ["chain", "chain", "chain", "chakram"]
+	_arena.install_cards(0, 0, ["double"] + chained + chained, 0.0)
+	var casts: int = 0
+	var echoed: int = 0
+	var changed: int = 0
+	var was: Dictionary = {}
+	for _n in 600:
+		if casts < 2 and _arena.spells.cooldown_left(0, 0) <= 0.0 and _arena.cast(0, 0):
+			casts += 1
+		_frame()
+		var view: StandInView = _arena.spells.view.stand_ins()
+		for n in view.rings:
+			var id: int = view.ring_id[n]
+			if view.ring_echo[n] != 0:
+				echoed += 1
+				check(is_equal_approx(_ins.rings().alpha_of(id), StandInsScript.ECHO_ALPHA), "drawn as see-through as an echo")
+			if was.has(id) and was[id] != view.ring_echo[n]:
+				changed += 1
+			was[id] = view.ring_echo[n]
+		if casts >= 2 and CarrierChakram.of(_arena.spells).throw_count() == 0:
+			break
+	check_equal(casts, 2, "thrown twice")
+	check(echoed > 0, "the first cast's echo ring flew on loose once the second took the staff")
+	check_equal(changed, 0, "and no loose ring changed how see-through it is in flight")
+
+
 func test_one_throw_draws_no_loose_ring() -> void:
 	# Its staff draws it, out and back: nothing else does.
 	_arena.add_imp(Vector2(40.0, 0.0), 999.0)
@@ -110,11 +141,13 @@ func test_the_batch_draws_each_loose_ring_once() -> void:
 	var spell := CompiledSpell.new()
 	spell.radius_scale = 1.5
 	var poses: StaffPoses = _arena.spells.poses()
-	view.add_ring(3, poses, spell, 0.2, 0.0, 0.9, 0, Vector2(30.0, 10.0))
-	view.add_ring(4, poses, spell, 0.2, 0.0, 0.9, 0, Vector2(-20.0, 5.0))
+	view.add_ring(3, poses, spell, 0.2, 0.0, 0.9, 0, Vector2(30.0, 10.0), false)
+	view.add_ring(4, poses, spell, 0.2, 0.0, 0.9, 0, Vector2(-20.0, 5.0), true)
 	var rings: RingsScript = _ins.rings()
 	rings.step(view, null, STEP)
 	check_equal(rings.shown(), 2, "two instances")
+	check_equal(rings.alpha_of(3), 1.0, "one its staff threw is opaque")
+	check(is_equal_approx(rings.alpha_of(4), StandInsScript.ECHO_ALPHA), "one that was an echo is as see-through as an echo")
 	check_equal(rings.batch().multimesh.visible_instance_count, 2, "in one batch")
 	check_equal(rings.place_of(4), Vector2(-20.0, 5.0), "each where its ring is")
 	view.rings = 1

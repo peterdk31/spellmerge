@@ -6,7 +6,8 @@ extends Node2D
 ## seen in the air at once. Each is the ring its staff drew until then, where it is: the same drawing
 ## (staff_chakram.gdshaderinc), size, light and infusions, so it is handed over with no jump. One
 ## that is caught (gone from the view) shrinks and fades where it was caught, over GO_SECONDS, never
-## gone in one jump (docs/STYLE.md, "Smooth").
+## gone in one jump (docs/STYLE.md, "Smooth"). One that was an echo (`StandInView.ring_echo`: a
+## Double's other) stays as see-through as its echo was (`echo_alpha`), to its catch.
 ##
 ## Pooled: its rows and its batch grow when more rings are out than ever before, never shrink; a frame
 ## allocates nothing else.
@@ -25,6 +26,9 @@ const STRIDE: int = 16
 ## Rings it has room for at first.
 const ROOM_START: int = 8
 
+## How opaque a loose ring that was an echo is (the stand-ins' echoes', set by `stand_ins.gd`).
+var echo_alpha: float = 1.0
+
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
@@ -40,6 +44,7 @@ var _colour: PackedColorArray = PackedColorArray()
 var _glow: PackedFloat32Array = PackedFloat32Array()
 var _first: PackedFloat32Array = PackedFloat32Array()
 var _second: PackedFloat32Array = PackedFloat32Array()
+var _alpha: PackedFloat32Array = PackedFloat32Array()
 ## The batch, its instances' floats, and how many it showed last frame.
 var _node: MultiMeshInstance2D = null
 var _rows: PackedFloat32Array = PackedFloat32Array()
@@ -77,6 +82,7 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 		_at[at] = view.ring_at[n]
 		_size[at] = view.ring_size[n]
 		_glow[at] = view.ring_glow[n]
+		_alpha[at] = echo_alpha if view.ring_echo[n] != 0 else 1.0
 		var tint: Color = view.ring_tint[n]
 		var ramp: int = seen.ramp_of(view.ring_actor[n]) if seen != null else ActorsScript.NONE
 		# As its staff lit it: its caster's light, or its spell's tint (`StaffLook._place_form`).
@@ -114,6 +120,13 @@ func place_of(id: int) -> Vector2:
 	return _at[at] if at >= 0 else Vector2.INF
 
 
+## How opaque ring `id` is drawn while it flies (1, or `echo_alpha` for one that was an echo; 0 for
+## none): for tests.
+func alpha_of(id: int) -> float:
+	var at: int = _ids.find(id)
+	return _alpha[at] if at >= 0 else 0.0
+
+
 ## How far ring `id` is here (1 flying, down to 0 as it goes once caught; 0 for none): for tests.
 func here_of(id: int) -> float:
 	var at: int = _ids.find(id)
@@ -146,6 +159,7 @@ func _take(id: int) -> int:
 		_glow.append(0.0)
 		_first.append(-1.0)
 		_second.append(-1.0)
+		_alpha.append(1.0)
 	_ids[at] = id
 	return at
 
@@ -158,7 +172,9 @@ func _write(n: int, at: int, here: float) -> void:
 		multimesh.instance_count = room
 		multimesh.visible_instance_count = 0
 		_rows.resize(room * STRIDE)
-	var half: float = HALF * maxf(_size[at], 1.0)
+	# Shrinking as it goes: its square with it (the shader's scale is its size).
+	var size: float = _size[at] * here
+	var half: float = HALF * size
 	var corner: Vector2 = _at[at] - Vector2.ONE * half
 	var i: int = n * STRIDE
 	_rows[i] = half * 2.0
@@ -173,8 +189,8 @@ func _write(n: int, at: int, here: float) -> void:
 	_rows[i + 8] = colour.r
 	_rows[i + 9] = colour.g
 	_rows[i + 10] = colour.b
-	_rows[i + 11] = here
-	_rows[i + 12] = _size[at]
+	_rows[i + 11] = _alpha[at] * here
+	_rows[i + 12] = size
 	_rows[i + 13] = _glow[at]
 	_rows[i + 14] = _first[at]
 	_rows[i + 15] = _second[at]

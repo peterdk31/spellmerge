@@ -9,9 +9,9 @@ render_mode blend_premul_alpha;
 // the ghosts' one), alone, with no collar, so it looks as it did on its staff's tip. Blending is
 // premultiplied, as the staff's. Warmed as a batch (BATCH) before the first room.
 //
-// An instance: TRANSFORM_2D its square; COLOR its light's colour (rgb) and how far it is here (a,
-// 0 gone to 1: a caught ring shrinks and fades into the hand); INSTANCE_CUSTOM x how big (its cards'
-// growth), y its glow, z and w its first and second infusion, each an 8-bit RGB packed in a whole
+// An instance: TRANSFORM_2D its square (RINGS_HALF times its size each way); COLOR its light's
+// colour (rgb) and how opaque it is (a: a caught ring fades into the hand, one that was an echo is
+// see-through); INSTANCE_CUSTOM x how big (its cards' growth, shrinking as a caught ring goes), y its glow, z and w its first and second infusion, each an 8-bit RGB packed in a whole
 // number (-1 for none).
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
@@ -32,7 +32,7 @@ void vertex() {
 	ring_light = COLOR;
 	numbers = INSTANCE_CUSTOM;
 	// The mesh is a quad from 0 to 1 (its UV the same): the square's own coordinates.
-	local = (UV - 0.5) * 2.0 * RINGS_HALF * max(INSTANCE_CUSTOM.x, 1.0);
+	local = (UV - 0.5) * 2.0 * RINGS_HALF * INSTANCE_CUSTOM.x;
 }
 
 vec4 unpacked(float bits) {
@@ -41,9 +41,7 @@ vec4 unpacked(float bits) {
 }
 
 void fragment() {
-	float here = ring_light.a;
 	int count = numbers.z < 0.0 ? 0 : (numbers.w < 0.0 ? 1 : 2);
-	float size = numbers.x * here;
-	vec4 ring = staff_chakram_colour(local, size, vec2(1.0, 0.0), -1.0, vec2(0.0), TIME, ring_light.rgb, numbers.y, glow_strength, unpacked(numbers.z), unpacked(numbers.w), count);
-	COLOR = ring * here;
+	vec4 ring = staff_chakram_colour(local, numbers.x, vec2(1.0, 0.0), -1.0, vec2(0.0), TIME, ring_light.rgb, numbers.y, glow_strength, unpacked(numbers.z), unpacked(numbers.w), count);
+	COLOR = ring * ring_light.a;
 }

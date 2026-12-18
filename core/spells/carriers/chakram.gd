@@ -632,8 +632,9 @@ func add_stand_ins(view: StandInView) -> void:
 				Carrier.add_echo(view, poses, _ck_spell[at], _ck_actor[at], _ck_born[at], rank, age, _ck_wind[at], _ck_life[at], _ck_dir[at], _ck_dir[at], _ck_side[at], hand, ring)
 			elif out and not on_staff(at):
 				# A ring in flight whose staff plays another cast now (a newer throw took the staff
-				# while it chases foes or flies home): drawn on its own until it is caught.
-				view.add_ring(_ck_born[at], poses, _ck_spell[at], age, _ck_wind[at], _ck_life[at], _ck_actor[at], _ck_at[at])
+				# while it chases foes or flies home): drawn on its own until it is caught. One its
+				# staff never threw (a Double's other) was its echo until then: see-through still.
+				view.add_ring(_ck_born[at], poses, _ck_spell[at], age, _ck_wind[at], _ck_life[at], _ck_actor[at], _ck_at[at], _ck_drives[at] == 0)
 
 
 ## True while throw `at`'s ring is drawn by its staff: it is the throw that plays its caster's staff

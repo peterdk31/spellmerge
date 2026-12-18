@@ -114,6 +114,7 @@ func _init(z: int) -> void:
 	_ghosts = GhostsScript.new()
 	add_child(_ghosts)
 	_rings = RingsScript.new()
+	_rings.echo_alpha = ECHO_ALPHA
 	add_child(_rings)
 	for i in STAND_INS_START:
 		_add()

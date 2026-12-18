@@ -61,7 +61,8 @@ vec4 beam_pixel(Union u, Piece me, vec2 P) {
 	// As it ends it falls apart into pixels.
 	bool kept = hash(at, me.xs + 7.0, 42.0) < me.fade * 1.4;
 	if (kept) {
-		if (u.e <= 0.0 && me.xs == 0.0) {
+		// A grown beam is its look at rest scaled across (the union's `size`): its core as many art pixels.
+		if (u.e <= 0.0 && abs(me.xs) < 0.5 * u.size + 0.5) {
 			colour = vec4(union_colour(u, has_layer(L_PULL) ? OUTLINE : hot), 1.0);
 		} else if (u.e <= 0.0 && sin(me.along * 0.23 - sim_time * 27.0) > -0.25) {
 			// The rim breathes along it.
@@ -91,12 +92,12 @@ vec4 beam_pixel(Union u, Piece me, vec2 P) {
 // this beam's motes of light running down it from the staff.
 float beam_light(Union u, Piece me) {
 	float a = max(u.e + u.bands, 0.0);
-	float lit = 0.45 * falloff(a, 3.0 + 3.0 * me.swell);
+	float lit = 0.45 * falloff(a, (3.0 + 3.0 * me.swell) * u.size);
 	lit += u.end_beam >= 0.0 ? 0.6 * falloff(length(u.end_d), 7.0) : 0.0;
 	lit += u.start_beam >= 0.0 ? 0.4 * falloff(length(u.start_d), 5.0) : 0.0;
 	for (int n = 0; n < 4; n++) {
 		float pos = mod(sim_time * 320.0 + float(n) * me.len / 4.0, me.len);
-		lit += 0.35 * u.own_w * falloff(abs(me.along - pos), 5.0) * falloff(a, 4.0);
+		lit += 0.35 * u.own_w * falloff(abs(me.along - pos), 5.0) * falloff(a, 4.0 * u.size);
 	}
 	return lit;
 }

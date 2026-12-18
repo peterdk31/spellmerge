@@ -205,7 +205,9 @@ vec4 beam_pixel(Union u, Piece me, vec2 P, float pulse_e) {
 	// Its band, counted in from the merged shape's edge: 0 its edge (shadow), 1 base, 2 light, 3
 	// white-hot, more the core. A rift counts the other way round: lips bright, the dark at its
 	// middle. Whole bands (ART2): every band keeps its world width; only the core is an art pixel thin.
-	float band = floor(-u.e);
+	// A grown beam is its look at rest scaled across (the union's `size`): each band as many times wider.
+	float size = u.size;
+	float band = floor(-u.e / size);
 	vec3 shade = band < 0.5 ? lo : (band < 1.5 ? mid : (band < 2.5 ? hi : (band < 3.5 ? hot : BONE_LIGHT)));
 	vec3 rift_shade = band < 0.5 ? hi : (band < 1.5 ? mid : (band < 2.5 ? lo : OUTLINE));
 	vec3 inner = mix(shade, rift_shade, rift);
@@ -213,11 +215,11 @@ vec4 beam_pixel(Union u, Piece me, vec2 P, float pulse_e) {
 	int pe = int(max(pulse_e, 0.0));
 	inner = pulse_e >= 0.0 && pulse > 0.3 && band < 2.5 ? infusion_shade(pe, int(band)) : inner;
 	// The core's middle pixel is always white-hot (or void's darkest), however thin the beam.
-	inner = x < 0.5 ? mix(BONE_LIGHT, OUTLINE, rift) : inner;
+	inner = x < 0.25 * size + 0.25 ? mix(BONE_LIGHT, OUTLINE, rift) : inner;
 	// The other infusions wind round it as strands, one pixel each (wider where it runs steep): in
 	// front its base (light outside the white-hot), behind it hidden by the core and dark at the
 	// edges. Void's is a dark thread.
-	float reach = max(edge - 1.0, 1.0);
+	float reach = max(edge / size - 1.0, 1.0);
 	float strands = max(infusion_count - 1.0, 0.0);
 	for (int i = 1; i < INFUSIONS; i++) {
 		if (float(i) >= infusion_count) {
@@ -225,7 +227,7 @@ vec4 beam_pixel(Union u, Piece me, vec2 P, float pulse_e) {
 		}
 		float kind = infusion_kind(i);
 		vec3 s = strand_at(kind, float(i - 1), strands, me.along, reach);
-		bool hit = abs(xs / ART_DETAIL - s.x) <= 0.25 + 0.5 * abs(s.z);
+		bool hit = abs(xs / ART_DETAIL / size - s.x) <= 0.25 + 0.5 * abs(s.z);
 		bool front = s.y > 0.0;
 		vec3 strand_shade = infusion_shade(i, front ? (band < 2.5 ? 2 : 1) : 0);
 		strand_shade = kind == L_PULL ? (front ? OUTLINE : infusion_shade(i, 1)) : strand_shade;
@@ -265,11 +267,11 @@ vec4 beam_pixel(Union u, Piece me, vec2 P, float pulse_e) {
 // beams' ends near, in the glow of every beam near; this beam's pulses, each in its infusion's light.
 vec3 beam_light(Union u, Piece me, vec2 P, float pulse_e) {
 	float a = max(u.e + u.bands, 0.0);
-	float lit = 0.5 * falloff(a, 3.0 + 1.5 * u.bands);
+	float lit = 0.5 * falloff(a, 3.0 * u.size + 1.5 * u.bands);
 	lit += u.end_beam >= 0.0 ? 0.6 * falloff(length(u.end_d), 7.0 + u.end_bands) : 0.0;
 	lit += u.start_beam >= 0.0 ? 0.4 * falloff(length(u.start_d), 5.0) : 0.0;
 	vec3 pulse_glow = pulse_e >= 0.0 ? infusion_shade(int(pulse_e), 2) : glow;
-	return union_glow(u, glow) * lit + pulse_glow * 0.45 * u.own_w * pulse_at(me.along, me.len, 6.0) * falloff(a, 3.0 + u.bands);
+	return union_glow(u, glow) * lit + pulse_glow * 0.45 * u.own_w * pulse_at(me.along, me.len, 6.0) * falloff(a, 3.0 * u.size + u.bands);
 }
 
 // The light's strength after the beam's fade, glow, flicker and void's dimming.

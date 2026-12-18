@@ -11,7 +11,7 @@ extends RefCounted
 ## ramp and first infusion's kind as `ramp_of` and `first_kind_of` work them out, and its infusions),
 ## then from row `beam_rows` its path's pieces, SEGS_A_ROW to a row (S_*: the piece's two ends, how far
 ## along the beam it starts, the beam's length, swell and fade, which beam, whether it is the beam's
-## first or last piece, the beam's ramp and kind, its width). A texture, not uniform arrays: the
+## first or last piece, the beam's ramp and kind, its width and size). A texture, not uniform arrays: the
 ## pieces of every beam on screen (46 beams of a bounce or two, a homing beam of 79) are far past
 ## what a uniform array may hold on the web (a vec4 array of a few hundred is the most a GLSL ES
 ## shader is sure of), and one texture is one upload a frame however many there are.
@@ -45,7 +45,7 @@ const B_INFUSIONS: int = 5
 const INFUSIONS_MOST: int = 8
 ## A piece's texels, SEGS_A_ROW pieces a row: its ends (A x, y, B x, y); how far along the beam A is,
 ## the beam's length, swell and how far it gives way as it fades; its beam, flags (F_*), the beam's
-## ramp and kind; the beam's width, glow and fade.
+## ramp and kind; the beam's width, glow, fade and size.
 const SEG_TEXELS: int = 4
 const SEGS_A_ROW: int = ROW / SEG_TEXELS
 const S_ENDS: int = 0
@@ -169,8 +169,11 @@ func begin() -> void:
 ## `length`), from `start` to `end_at`, its core colour `core`, its caster's ramp `player` (0-3, -1
 ## the enemies'), its look bits `look`, its infusions (`CompiledSpell.infusion_looks`; empty for a
 ## beam shown with its tint and look only), `fade` whole (1 to 0), swollen `swell` (1 at rest),
-## `width` wide, glowing `glow`. Its index, or -1 for a path of fewer than two points.
-func add(path: PackedVector3Array, points: int, start: Vector2, end_at: Vector2, length: float, core: Color, player: int, look: int, beam_infusions: PackedColorArray, fade: float, swell: float, width: float, glow: float) -> int:
+## `width` wide, glowing `glow`, `size` times its look at rest (1 at rest: a size card, a bigger body
+## or Growth grows it; the shader draws its look at rest scaled across by it, so its bands, rim and
+## glow are as many times wider as its hits; `width` is its quad's, already that many times wider).
+## Its index, or -1 for a path of fewer than two points.
+func add(path: PackedVector3Array, points: int, start: Vector2, end_at: Vector2, length: float, core: Color, player: int, look: int, beam_infusions: PackedColorArray, fade: float, swell: float, width: float, glow: float, size: float) -> int:
 	if points < 2:
 		return -1
 	var pieces: int = 0
@@ -229,7 +232,7 @@ func add(path: PackedVector3Array, points: int, start: Vector2, end_at: Vector2,
 			_image.set_pixel(x + S_ENDS, y, Color(a.x, a.y, z.x, z.y))
 			_image.set_pixel(x + S_SHAPE, y, Color(a.z, length, swell, give))
 			_image.set_pixel(x + S_WHO, y, Color(float(b), float(flags), float(ramp), float(kind)))
-			_image.set_pixel(x + S_WIDTH, y, Color(width, glow, fade, 0.0))
+			_image.set_pixel(x + S_WIDTH, y, Color(width, glow, fade, size))
 	return b
 
 

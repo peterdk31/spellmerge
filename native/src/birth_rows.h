@@ -5,7 +5,7 @@
 // layout (the projectile manager's SPARK_* numbers, handed by a look's `native_numbers()`),
 // `Births.add`, `Births.roll` and the manager's `tail_code`, to the bit. Shared by the looks' kernels
 // of MoteKernel that lay trails and sparks: the wisps' (wisp_looks.cpp), the saw discs'
-// (saw_looks.cpp) and the live beams' (beam_looks.cpp).
+// (saw_looks.cpp), the live beams' (beam_looks.cpp) and the lobs' (lob_looks.cpp).
 
 #pragma once
 

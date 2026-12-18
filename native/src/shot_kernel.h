@@ -132,6 +132,18 @@ public:
 	int64_t hazard_in_near(Object *manager, Object *hurts, const Vector2 &at, double radius, double margin);
 	int64_t hazard_along_near(Object *manager, Object *hurts, const Vector2 &from, const Vector2 &to, double radius, double margin);
 	PackedStringArray hazards_check(const Dictionary &constants, Object *manager) const;
+	// A way search's hazards (hazards_near.cpp, `AIWays._gd_close_hazards`): the cells of the window
+	// (`columns` by `rows` of `cell` pixels from `origin`) round the first `count` hazards in `slots`
+	// a body's middle (`body` from its feet) would stand in the keep-out of (`margin` and `round_it`
+	// past each one's radius), all but `start`, shut in the ask's memo (`open_seen` given `stamp`,
+	// `open` 0), written in place; 0, or -2 refused (nothing written: GDScript shuts them).
+	int64_t close_hazards(Object *manager, const PackedInt32Array &slots, int64_t count, double round_it, const Vector2 &body, int64_t start,
+			const Vector2 &origin, double cell, int64_t columns, int64_t rows, int64_t stamp, const PackedInt32Array &open_seen, const PackedByteArray &open,
+			double margin);
+	// `AISight._gd_hazard_along` (hazards_near.cpp): whether a body of `radius` walking from `from` to
+	// `to` comes into the keep-out of one of the first `count` hazards in `slots` it is not in; 1, 0, or
+	// -2 refused.
+	int64_t hazards_along(Object *manager, const PackedInt32Array &slots, int64_t count, const Vector2 &from, const Vector2 &to, double radius, double margin);
 	// At the module's end, from `free_names` (hazards_near.cpp's names).
 	static void free_hazard_names();
 	// `ProjectileTargets._refresh_targets`' pass from target `from` on (targets_refresh.cpp): each
@@ -205,6 +217,8 @@ private:
 	std::vector<PackedFloat32Array> _buffers;
 	// The hazard rows a question met (hazards_near.cpp): scratch, filled and read within one call.
 	std::vector<int32_t> _hazard_rows;
+	// The halves of the hazards a way search shuts (hazards_near.cpp, `close_hazards`): scratch.
+	std::vector<Vector2> _hazard_halves;
 	SparkRoll _sparks;
 };
 

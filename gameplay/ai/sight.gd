@@ -21,7 +21,7 @@ extends RefCounted
 ## hurt a body: a rune, a pool, a wall; `ProjectileManager.hazards_hurting`) are seen by the walk
 ## alone: a body keeps out of each one's radius round its middle or a wall's row (`in_hazard`,
 ## `hazard_along`; a brain asks only the ones near, `in_hazard_near`, `hazard_along_near`: in C++ when
-## the module is loaded, `ShotKernel.hazard_in_near`, `hazard_along_near`). Static, nothing allocated
+## the module is loaded, `ShotKernel.hazard_in_near`, `hazard_along_near`, `hazards_along`). Static, nothing allocated
 ## per call.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -177,8 +177,23 @@ static func in_hazard(projectiles: ProjectilesScript, slots: PackedInt32Array, c
 
 
 ## True when a body of `radius` walking from `from` to `to` would come into the keep-out of one of the
-## `count` hazards in `slots` it is not already in (one it stands in is walked out of, `in_hazard`).
+## `count` hazards in `slots` it is not already in (one it stands in is walked out of, `in_hazard`). In
+## C++ when the module is loaded (`ShotKernel.hazards_along`, native/src/hazards_near.cpp: a way's
+## look-ahead asks it of every cell it may walk to), else, or when it refuses, `_gd_hazard_along`.
 static func hazard_along(projectiles: ProjectilesScript, slots: PackedInt32Array, count: int, from: Vector2, to: Vector2, radius: float) -> bool:
+	if count <= 0:
+		return false
+	var kernel: Object = projectiles.hazard_kernel()
+	if kernel != null:
+		var along: int = kernel.call(&"hazards_along", projectiles, slots, count, from, to, radius, HAZARD_MARGIN)
+		if along != ProjectilesScript.HAZARDS_REFUSED:
+			return along != 0
+	return _gd_hazard_along(projectiles, slots, count, from, to, radius)
+
+
+## `hazard_along` in GDScript: the reference `ShotKernel.hazards_along` mirrors line by line, and the
+## fallback.
+static func _gd_hazard_along(projectiles: ProjectilesScript, slots: PackedInt32Array, count: int, from: Vector2, to: Vector2, radius: float) -> bool:
 	for n in count:
 		var slot: int = slots[n]
 		var keep: float = hazard_keep(projectiles, slot) + radius
@@ -233,7 +248,7 @@ static func hazard_along_near(projectiles: ProjectilesScript, hurts: Object, scr
 ## fallback.
 static func _gd_hazard_along_near(projectiles: ProjectilesScript, hurts: Object, scratch: PackedInt32Array, from: Vector2, to: Vector2, radius: float) -> bool:
 	var count: int = projectiles.hazards_hurting_in(hurts, scratch, Rect2(from, Vector2.ZERO).expand(to).grow(radius + HAZARD_MARGIN))
-	return count > 0 and hazard_along(projectiles, scratch, count, from, to, radius)
+	return count > 0 and _gd_hazard_along(projectiles, scratch, count, from, to, radius)
 
 
 ## The squared distance between the segment `a0`-`a1` and the segment `b0`-`b1` (0 where they cross).

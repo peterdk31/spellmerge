@@ -1646,7 +1646,7 @@ func set_native(on: bool) -> void:
 	_kernel_rays = kernel.has_method(&"ray_walks")
 	_kernel_wisps = kernel.has_method(&"wisps_move") and kernel.has_method(&"wisps_actors") and kernel.has_method(&"wisps_check")
 	_kernel_saw = kernel.has_method(&"saw_roll") and kernel.has_method(&"saw_check")
-	_kernel_hazards = kernel.has_method(&"hazard_in_near") and kernel.has_method(&"hazard_along_near") and kernel.has_method(&"hazards_check")
+	_kernel_hazards = kernel.has_method(&"hazard_in_near") and kernel.has_method(&"hazard_along_near") and kernel.has_method(&"hazards_along") and kernel.has_method(&"close_hazards") and kernel.has_method(&"hazards_check")
 	if _kernel_hazards:
 		var hazards_wrong: PackedStringArray = kernel.call(&"hazards_check", native_constants(), self)
 		if not hazards_wrong.is_empty():

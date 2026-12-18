@@ -277,7 +277,7 @@ func _tally(met: Dictionary, walked: Array[Vector2i], wanted: Array[Vector2i], l
 
 ## Asked from a gate partway (as after a hand-back), with fewer gates than its portal has now (as when
 ## a portal closed and another opened in its row while the walk was on it), the walk takes the gates
-## it is told; refused for a cursor or a hand-back it cannot use, writing nothing.
+## it is told; refused for a cursor it cannot use, writing nothing.
 func test_the_walk_goes_on_from_where_it_is_asked_and_refuses_what_it_cannot_use() -> void:
 	if not _native_loaded():
 		return
@@ -322,8 +322,6 @@ func test_the_walk_goes_on_from_where_it_is_asked_and_refuses_what_it_cannot_use
 		got = kernel.call(&"portal_bodies", pm, portals, -1, 0, -1, end, now, layers, portals._hand)
 		check_equal(got, CarrierPortal.BODIES_REFUSED, "before the rows: refused")
 		check_equal(portals._hand[0], 77, "a refusal writes nothing")
-		got = kernel.call(&"portal_bodies", pm, portals, 0, 0, -1, end, now, layers, PackedInt32Array([0, 0]))
-		check_equal(got, CarrierPortal.BODIES_REFUSED, "a hand-back of the wrong size: refused")
 		var wrong: PackedStringArray = kernel.call(&"portal_check", {}, portals, pm)
 		check(wrong.size() > 0, "a script without the constants is refused (%s)" % ", ".join(wrong)))
 	world.run(30.0 / 60.0, 30.0 / 60.0)

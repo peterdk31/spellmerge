@@ -37,12 +37,20 @@ extends Carrier
 ## it; its roll runs in C++ when the module is loaded (`ShotKernel.saw_roll`, the owner, 2026-12-17:
 ## "Anything that can be moved into native code and yield better performance should do so"), the
 ## GDScript here (`_gd_roll_by`) its reference and its fallback, the same to the bit
-## (tests/core/test_native_saw.gd compares them byte for byte).
+## (tests/core/test_native_saw.gd compares them byte for byte). So does `step`'s loop for every disc
+## whose step needs no GDScript (`ShotKernel.saw_steps`, the owner, 2026-12-18): its caster checked,
+## its age, its roll, and its grind's purge and sweep; it hands back, in order, the disc whose step
+## needs GDScript (`HAND_*`: homing, the floor, a body to strike, the body it was cast from, its end),
+## which steps on here from there (`_step_from`), so every hit goes out in the same order as a disc
+## at a time (`_saw_step`, the reference and the fallback; tests/core/test_native_saw.gd plays fights
+## both ways and compares every row and every hit in order).
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_sd_source", &"_sd_struck"]
-## Worked out for a call: the native kernel for the roll, and whether it was checked.
-const DERIVED: Array[StringName] = [&"native", &"_kernel", &"_kernel_checked"]
+## Worked out for a call: the native kernel for the roll, whether it was checked and has the step
+## loop, the step loop's scratch (`_masks`, `_mask_known`, `_mask_actors`, `_mask_count`, `_hand`)
+## and its count of discs handed back (`handed`, the tests').
+const DERIVED: Array[StringName] = [&"native", &"_kernel", &"_kernel_checked", &"_kernel_steps", &"_masks", &"_mask_known", &"_mask_actors", &"_mask_count", &"_hand", &"handed"]
 
 ## Disc rows made at once; more when every one is rolling.
 const ROWS_START: int = 16
@@ -70,6 +78,29 @@ const AGES_START: int = 8
 ## let go of its wall.
 const ROLL_DONE: float = -1.0
 const ROLL_REFUSED: float = -2.0
+## What the native step loop (`ShotKernel.saw_steps`) answers: every disc stepped, or refused
+## (nothing written: the GDScript steps them); else the row of the disc it hands back, with `_hand`
+## [what to do from (`HAND_*`), what is left of its roll, where its step started (x, y)].
+const STEPS_DONE: int = -1
+const STEPS_REFUSED: int = -2
+## Its actor's hit mask is not worked out yet (`_know_mask`); nothing of its step done.
+const HAND_MASK: int = 0
+## A disc it does not step (no spell, no actor): its whole step here.
+const HAND_WHOLE: int = 1
+## It let go of its wall with homing: it homes, rolls the rest, then on as HAND_FLOOR.
+const HAND_HOME: int = 2
+## Rolled: its elements pass over the floor, then on.
+const HAND_FLOOR: int = 3
+## Rolled, its struck list purged: it grinds (a body to strike, the body it was cast from, the
+## targets' grid to fill), then on.
+const HAND_GRIND: int = 4
+## Stepped: its life is out.
+const HAND_END: int = 5
+const HAND_SIZE: int = 4
+## `handed`'s count of refusals.
+const HANDED_REFUSED: int = HAND_END + 1
+## An actor's `_mask_known`: 0 not worked out, 1 worked out, KNOWN_CROSSES and it crosses the void.
+const KNOWN_CROSSES: int = 2
 
 ## The discs rolling: ROWS_START rows at first, more when every one is on. Each keeps its spell and
 ## tag, the actor whose card it is, who casts it (`Spells._caster`, and its seq: what its hits are
@@ -109,6 +140,18 @@ var _sd_age_room: int = AGES_START
 var native: bool = true
 var _kernel: Object = null
 var _kernel_checked: bool = false
+var _kernel_steps: bool = false
+## Each actor's hit mask for a disc's sweep (`Projectiles.hits_of`), and whether it is worked out
+## (`KNOWN_CROSSES`: and its swing crosses the void); the actors worked out this step, to work out
+## again after GDScript stepped a disc (a strike may change them) and forget at the next.
+var _masks: PackedInt64Array = PackedInt64Array()
+var _mask_known: PackedByteArray = PackedByteArray()
+var _mask_actors: PackedInt32Array = PackedInt32Array()
+var _mask_count: int = 0
+var _hand: PackedFloat64Array = PackedFloat64Array()
+## How many discs the native step loop handed back, by `HAND_*`, and how often it refused (at
+## HANDED_REFUSED): what the tests read to see each way was taken.
+var handed: PackedInt32Array = PackedInt32Array()
 
 
 func id() -> StringName:
@@ -240,8 +283,11 @@ func _home(at: int) -> void:
 ## and rolls the rest there), else `_gd_roll_by`, the reference the kernel mirrors.
 func _roll_by(at: int, length: float) -> void:
 	_sd_grind[at] = 0
-	var left: float = length
-	var whole: bool = true
+	_roll_rest(at, length, true)
+
+
+## `_roll_by` from `left` pixels left of its roll (`whole`: its start).
+func _roll_rest(at: int, left: float, whole: bool) -> void:
 	var kernel: Object = _native_kernel()
 	if kernel != null:
 		var radius: float = _sd_spell[at].radius
@@ -273,6 +319,7 @@ func _native_kernel() -> Object:
 		var wrong: PackedStringArray = kernel.call(&"saw_check", native_constants(), self, kit.projectiles)
 		if wrong.is_empty():
 			_kernel = kernel
+			_kernel_steps = kernel.has_method(&"saw_steps")
 		else:
 			push_error("Saw: the native ShotKernel does not match this script (%s); running the GDScript" % ", ".join(wrong))
 	return _kernel
@@ -282,7 +329,7 @@ func _native_kernel() -> Object:
 ## other scripts.
 static func native_constants() -> Dictionary:
 	var constants: Dictionary = (CarrierSaw as Script).get_script_constant_map().duplicate()
-	constants.merge({"PI": PI, "TAU": TAU, "WALL_CELL": RoomGrid.WALL_CELL})
+	constants.merge({"PI": PI, "TAU": TAU, "WALL_CELL": RoomGrid.WALL_CELL, "CASTER_POINT": SpellRuntime.CASTER_POINT, "GRID_CELL": SpellRuntime.ProjectilesScript.GRID_CELL})
 	return constants
 
 
@@ -439,12 +486,32 @@ func _saw_step(at: int, delta: float) -> void:
 	var from: Vector2 = _sd_at[at]
 	_sd_age[at] += delta
 	_roll_by(at, spell.speed * delta)
-	kit.pass_floor(spell, _sd_tag[at], _sd_actor[at], from, _sd_at[at])
-	if _sd_on[at] == 0 or _sd_spell[at] != spell:
-		return
-	_grind(at)
+	_rolled(at, spell, from, HAND_FLOOR)
+
+
+## Disc `at`'s step on from `stage` (a `HAND_*` past HAND_HOME) once it has rolled from `from`.
+func _rolled(at: int, spell: CompiledSpell, from: Vector2, stage: int) -> void:
+	if stage <= HAND_FLOOR:
+		kit.pass_floor(spell, _sd_tag[at], _sd_actor[at], from, _sd_at[at])
+		if _sd_on[at] == 0 or _sd_spell[at] != spell:
+			return
+	if stage <= HAND_GRIND:
+		_grind(at)
 	if _sd_on[at] != 0 and _sd_spell[at] == spell and _sd_age[at] >= _sd_life[at]:
 		_end(at, true)
+
+
+## Disc `at`'s step on from where the native loop handed it back (`_hand`): it homes and rolls the
+## rest of its roll, or goes on from its floor, its grind or its end.
+func _step_from(at: int) -> void:
+	var stage: int = int(_hand[0])
+	var spell: CompiledSpell = _sd_spell[at]
+	var from := Vector2(_hand[2], _hand[3])
+	if stage == HAND_HOME:
+		_home(at)
+		_roll_rest(at, _hand[1], false)
+		stage = HAND_FLOOR
+	_rolled(at, spell, from, stage)
 
 
 ## Disc `at` is over. With `finished` (its life ran out), its card's `end_cue` shows there and its
@@ -526,15 +593,89 @@ func tip_of(at: int, born: int) -> Vector2:
 ## Runs every disc on by `delta` (one rolled meanwhile, by a payload, waits for the next). Its hits
 ## are cast by what cast it (a pull on its hit moves that); a shot that cast it and has ended leaves a
 ## point.
+## In C++ when the module is loaded (`ShotKernel.saw_steps`): the discs whose step needs no
+## GDScript step there, in order, and each one that does is handed back and steps on here.
 func step(delta: float) -> void:
 	var first_new: int = _sd_next_born
-	for at in _sd_on.size():
+	var end: int = _sd_on.size()
+	var kernel: Object = _steps_kernel()
+	if kernel != null:
+		_forget_masks()
+	var at: int = 0
+	while at < end:
+		if kernel != null:
+			var got: int = kernel.call(&"saw_steps", kit.projectiles, self, at, end, first_new, delta, _masks, _mask_known, _hand)
+			if got == STEPS_DONE:
+				return
+			if got == STEPS_REFUSED:
+				# Nothing written: the GDScript steps the rest.
+				handed[HANDED_REFUSED] += 1
+				kernel = null
+			else:
+				at = got
+				var stage: int = int(_hand[0])
+				handed[stage] += 1
+				if stage == HAND_MASK:
+					_know_mask(_sd_actor[at])
+					continue
+				if stage != HAND_WHOLE:
+					kit.cast_as(_sd_caster[at], _sd_caster_seq[at])
+					_step_from(at)
+					kit.cast_done()
+					_know_masks_again()
+					at += 1
+					continue
 		if _sd_on[at] != 0 and _sd_born[at] < first_new:
 			if _sd_caster[at] >= 0 and kit.live_caster_shot(_sd_caster[at], _sd_caster_seq[at]) < 0:
 				_sd_caster[at] = SpellRuntime.CASTER_POINT
 			kit.cast_as(_sd_caster[at], _sd_caster_seq[at])
 			_saw_step(at, delta)
 			kit.cast_done()
+			if kernel != null:
+				_know_masks_again()
+		at += 1
+
+
+## The native step loop (`ShotKernel.saw_steps`), or null: the GDScript steps every disc.
+func _steps_kernel() -> Object:
+	var kernel: Object = _native_kernel()
+	if kernel == null or not _kernel_steps:
+		return null
+	var actors: int = SpellRuntime.ACTORS
+	if _masks.size() != actors:
+		_masks.resize(actors)
+		_mask_known.resize(actors)
+		_mask_known.fill(0)
+		_mask_actors.resize(actors)
+		_mask_count = 0
+	if _hand.size() != HAND_SIZE:
+		_hand.resize(HAND_SIZE)
+	if handed.size() != HANDED_REFUSED + 1:
+		handed.resize(HANDED_REFUSED + 1)
+	return kernel
+
+
+## Works out the hit mask of `actor`'s discs' sweeps (`_grind`'s `Projectiles.sweep`: its
+## `hits_of` and whether it crosses the void) for the native loop.
+func _know_mask(actor: int) -> void:
+	if _mask_known[actor] == 0:
+		_mask_actors[_mask_count] = actor
+		_mask_count += 1
+	_masks[actor] = kit.projectiles.hits_of(actor, SpellRuntime.HITS)
+	_mask_known[actor] = KNOWN_CROSSES if kit.projectiles.crosses_void(actor) else 1
+
+
+## Every mask worked out again: GDScript stepped a disc, and what it set off may have changed one.
+func _know_masks_again() -> void:
+	for n in _mask_count:
+		_know_mask(_mask_actors[n])
+
+
+## Forgets every mask (a step's start: anything may have changed them since the last).
+func _forget_masks() -> void:
+	for n in _mask_count:
+		_mask_known[_mask_actors[n]] = 0
+	_mask_count = 0
 
 
 ## Ends the discs of `tag` quietly (a revoked build).

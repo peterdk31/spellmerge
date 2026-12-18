@@ -122,6 +122,14 @@ public:
 	// not `whole`). And the check of the carrier's constants and members and the room grid's.
 	double saw_roll(Object *manager, Object *saw, int64_t at, double length, bool whole, bool homes, double radius);
 	PackedStringArray saw_check(const Dictionary &constants, Object *saw, Object *manager) const;
+	// `CarrierSaw.step`'s loop (saw_roll.cpp): the discs from `from` to before `end` on before
+	// `first_new` stepped by `delta` in order, each as `_saw_step` does, until one needs GDScript: that
+	// disc handed back (its row; in `hand` the part GDScript does from, what is left of its roll and
+	// where its step started), -1 when all are stepped, -2 refused (nothing written). `masks` and
+	// `known` are each actor's hit mask (`hits_of`) and whether it is worked out (2: and it crosses the
+	// void); a disc whose actor's is not is handed back first.
+	int64_t saw_steps(Object *manager, Object *saw, int64_t from, int64_t end, int64_t first_new, double delta, const PackedInt64Array &masks,
+			const PackedByteArray &known, const PackedFloat64Array &hand);
 	// At the module's end, from `free_names` (saw_roll.cpp's names).
 	static void free_saw_names();
 	// An AI's questions of the hazards near a spot or a walk (hazards_near.cpp, `AISight._gd_in_hazard_near`

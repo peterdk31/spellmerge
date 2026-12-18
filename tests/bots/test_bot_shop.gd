@@ -79,10 +79,10 @@ func test_a_bot_buys_the_best_fit_per_coin() -> void:
 func test_a_bot_merges_a_pair_its_staffs_card_first() -> void:
 	var pairs: Array[Dictionary] = [
 		{"id": &"bolt", "from": 1, "price": 15},
-		{"id": &"slam", "from": 1, "price": 15},
+		{"id": &"hammer", "from": 1, "price": 15},
 		{"id": &"whip", "from": 2, "price": 40},
 	]
-	var on_staffs: Array[StringName] = [&"slam", &"whip"]
+	var on_staffs: Array[StringName] = [&"hammer", &"whip"]
 	check_equal(ShopScript.pick_merge(pairs, 20, on_staffs, {}), 1, "the card on its staffs it can pay for first")
 	check_equal(ShopScript.pick_merge(pairs, 50, on_staffs, {}), 1, "a staff's card, then the lowest id")
 	check_equal(ShopScript.pick_merge(pairs, 20, [] as Array[StringName], {}), 0, "none on its staffs: the lowest id")

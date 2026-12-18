@@ -4,7 +4,7 @@ extends RefCounted
 ## wind-up look (`CarrierCard.wind_look`) shows it for its own share, in staff order (`cast_winding`'s
 ## `look_cards` and `look_seconds`, `CompiledGroup.wind_look_cards`). Its staff's own share goes to the
 ## first carrier that names one; a carrier that names none shows nothing for its share. So a Bolt and a
-## Black Hole wind up as the bolt's look, then the hole's spiral; a Slam beside a Black Hole is quiet
+## Black Hole wind up as the bolt's look, then the hole's spiral; a Hammer beside a Black Hole is quiet
 ## for the slam's share.
 ##
 ## Each wind-up is laid out as windows (`begin`): a look's cue and the wind-up seconds it starts and

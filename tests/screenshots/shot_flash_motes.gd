@@ -29,7 +29,7 @@ const SHEETS: Array = [
 	["flash_motes_columns", 84.0, 56.0, [
 		[&"vanish", 0.0, 6], [&"vanish", 0.0, 15], [&"appear", 0.0, 4], [&"appear", 0.0, 12],
 		[&"trade", 0.0, 8], [&"dismiss", 0.0, 6], [&"quake", 16.0, 3], [&"quake", 16.0, 15],
-		[&"slam", 16.0, 4],
+		[&"hammer", 16.0, 4],
 	]],
 ]
 

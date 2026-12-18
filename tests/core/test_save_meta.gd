@@ -342,6 +342,20 @@ func test_a_renamed_id_reads_as_its_new_name() -> void:
 	check_equal(meta.rank_of(&"totem"), 1, "its rank is the Totem's")
 
 
+func test_an_old_save_with_the_slam_reads_it_as_the_hammer() -> void:
+	# The Slam carrier card was renamed the Hammer (the owner, 2026-12-18): a save that found its
+	# blueprint, ranked it or saw it in the codex holds the Hammer's.
+	var save: SaveFile = SaveFile.new(SAVE_PATH)
+	check(save.add_meta_id(SaveMeta.BLUEPRINTS, &"slam"), "the Slam's blueprint written")
+	check(save.add_meta_id(SaveMeta.CODEX_SEEN, &"slam"), "and seen")
+	check(save.raise_meta_rank(&"slam", 2), "a rank under the old id")
+	var meta: SaveMeta = SaveFile.new(SAVE_PATH).meta()
+	check(meta.has(SaveMeta.BLUEPRINTS, &"hammer") and not meta.has(SaveMeta.BLUEPRINTS, &"slam"), "its blueprint is the Hammer's")
+	check_equal(meta.ids(SaveMeta.CODEX_SEEN), [&"hammer"] as Array[StringName], "seen as the Hammer")
+	check_equal(meta.rank_of(&"hammer"), 2, "its rank is the Hammer's")
+	check_equal(meta.rank_of(&"slam"), 0, "the old id holds none")
+
+
 func test_a_removed_carrier_card_reads_as_the_card_it_was_made_of() -> void:
 	# The Shard and Scattershot carrier cards were taken out (the owner, 2026-12-17): a save that held
 	# them holds the Bolt's and the Spray's, and still loads.

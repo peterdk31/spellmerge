@@ -93,8 +93,8 @@ func _play() -> void:
 	_build(1, 1, ["bolt", "bolt", "bolt"])
 	_build(2, 0, ["pulse"])
 	_build(2, 2, ["charge", "bolt"])
-	_build(3, 0, ["penta", "slam"])
-	spells.install_staff(_body.id, 0, spells.compile_staff([&"slam"] as Array[StringName], ArenaScript.plain_staff(1)))
+	_build(3, 0, ["penta", "hammer"])
+	spells.install_staff(_body.id, 0, spells.compile_staff([&"hammer"] as Array[StringName], ArenaScript.plain_staff(1)))
 	for player in 4:
 		_aim(player)
 	check(_arena.cast(3, 0), "the Penta slam is pressed")

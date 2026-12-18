@@ -20,7 +20,7 @@ const PHASES: Array[int] = [3, 12, 30, 72]
 const ROW_HEIGHT: float = 70.0
 const SIZE: float = 40.0
 const SOURCES: Array[StringName] = [&"hit", &"expired", &"reaction", &"death"]
-const CUES: Array[StringName] = [&"blast", &"fireball", &"slam", &"quake", &"nova"]
+const CUES: Array[StringName] = [&"blast", &"fireball", &"hammer", &"quake", &"nova"]
 
 
 func take() -> void:

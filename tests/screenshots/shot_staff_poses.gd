@@ -33,7 +33,7 @@ func take() -> void:
 	Actor.set_place_of(lefty, slammer.global_position + Vector2(-50.0, 0.0))
 	await settle(4)
 	var centre: Vector2 = slammer.global_position + Vector2(20.0, -12.0)
-	var slam_cards: Array[StringName] = [&"slam"]
+	var slam_cards: Array[StringName] = [&"hammer"]
 	var swing_cards: Array[StringName] = [&"katana"]
 	spells.call("install_staff", slammer.id, 3, spells.call("compile_staff", slam_cards, STAFF))
 	spells.call("install_staff", swinger.id, 3, spells.call("compile_staff", swing_cards, STAFF))
@@ -66,7 +66,7 @@ func take() -> void:
 		input.call("send_virtual_aim", p, Vector2.RIGHT)
 	await settle(30)
 	var middle: Vector2 = start + Vector2(90.0, -10.0)
-	var rounds: Array = [[&"bolt", &"slam", &"beam", &"pool"], [&"rune", &"dash", &"teleport", &"pulse"], [&"orbit", &"swap", &"wall", &"field"]]
+	var rounds: Array = [[&"bolt", &"hammer", &"beam", &"pool"], [&"rune", &"dash", &"teleport", &"pulse"], [&"orbit", &"swap", &"wall", &"field"]]
 	for r in rounds.size():
 		for p in 4:
 			Actor.set_place_of(row[p], start + Vector2(60.0 * p, 0.0))

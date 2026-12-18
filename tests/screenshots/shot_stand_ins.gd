@@ -10,7 +10,7 @@ const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 ## Each: the cards, then the frames after the one before each moment is shot at (the wizard's own
 ## wind-up first, then the stand-ins': come, wind, strike, go).
 const CASTS: Array = [
-	[[&"penta", &"slam"], [18, 9, 5, 8]],
+	[[&"penta", &"hammer"], [18, 9, 5, 8]],
 	[[&"penta", &"katana"], [10, 4, 4, 6]],
 	# A thrust a totem holds, played by a stand-in for the totem.
 	[[&"totem", &"javelin"], [30, 8, 6, 8]],

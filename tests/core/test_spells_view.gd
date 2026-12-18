@@ -40,7 +40,7 @@ func _play() -> void:
 	_arena.install_cards(2, 0, ["pulse"])
 	_arena.install_cards(2, 2, ["charge", "bolt"])
 	_arena.install_cards(3, 0, ["growth", "hold", "beam"])
-	_arena.install_cards(3, 2, ["penta", "slam"])
+	_arena.install_cards(3, 2, ["penta", "hammer"])
 	for player in 4:
 		_aim(player)
 	check(_arena.cast(3, 2), "the Penta slam is pressed")
@@ -228,7 +228,7 @@ func test_detached_the_view_answers_as_at_the_last_hand_over() -> void:
 func test_detached_a_slams_landing_along_the_live_aim_is_the_hand_overs() -> void:
 	var spells: SpellRuntime = _arena.spells
 	_arena.place_caster(1, Vector2(0.0, 80.0))
-	_arena.install_cards(1, 0, ["slam"])
+	_arena.install_cards(1, 0, ["hammer"])
 	_aim(1)
 	check(_arena.cast(1, 0), "the slam is pressed")
 	_arena.run(STEP)

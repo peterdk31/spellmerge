@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## the right in a run, frame by frame from the press (`melee_swing_strip`: every second frame from
 ## the wind-up through the strike to the settle, left to right and down, 3x), and at its strike
 ## (`melee_swing_strike`, 4x); then a soul of the Warden's Haunt staff (the Staff Souls sigil), its
-## cards made a Slam, slamming a foe of the arena: the hammer on its head coming down on the impact
+## cards made a Hammer, slamming a foe of the arena: the hammer on its head coming down on the impact
 ## (`melee_soul_slam`, 4x, the frame of the impact; `melee_soul_slam_after`, a few frames on).
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
@@ -55,7 +55,7 @@ func take() -> void:
 		if n == STRIKE_AT:
 			save_crop(image, on_screen(centre), "melee_swing_strike", STRIP_HALF, 4)
 	save(_strip(cells), "melee_swing_strip")
-	# A soul's slam: the Haunt staff (the one with the sigil) made a Slam; its souls cast it at the
+	# A soul's slam: the Haunt staff (the one with the sigil) made a Hammer; its souls cast it at the
 	# arena's foes.
 	var haunt: int = -1
 	for hand in 4:
@@ -64,11 +64,11 @@ func take() -> void:
 	if haunt < 0:
 		fail("the Warden has no Haunt staff")
 		return
-	var slam_cards: Array[StringName] = [&"slam"]
+	var slam_cards: Array[StringName] = [&"hammer"]
 	wizard.caster.set_staff(haunt, slam_cards)
 	var slammed: Array = []
 	((root.get_node("Events") as Node).get("bus") as Object).connect(&"carrier_shown", func(caster: int, card: StringName, at: Vector2, _d: Vector2, _l: float, _t: Color, _k: int) -> void:
-		if card == &"slam" and slammed.is_empty() and caster != wizard.id:
+		if card == &"hammer" and slammed.is_empty() and caster != wizard.id:
 			slammed.append(caster)
 			slammed.append(at))
 	var keep: Callable = func() -> bool:

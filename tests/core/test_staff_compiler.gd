@@ -434,10 +434,10 @@ func test_a_multicast_in_one_payload_counts_for_that_payload_only() -> void:
 
 
 func test_a_trigger_that_never_fires_keeps_its_place_and_the_next_still_reads() -> void:
-	_carrier_card(&"slam", 1, 1).carrier = &"slam"
+	_carrier_card(&"hammer", 1, 1).carrier = &"hammer"
 	_trigger(&"timer", TriggerBase.Event.TIMER).wind_up = 0.5
 	# A slam is over at once: its timer never fires, but it still reads the halo, so on hit gets the bolt.
-	var staff: CompiledStaff = _compile("timer on_hit slam halo bolt")
+	var staff: CompiledStaff = _compile("timer on_hit hammer halo bolt")
 	var slam: CompiledSpell = staff.casts[0].group.spells[0]
 	check(staff.wasted.has(0) and staff.wasted.has(3), "the timer and its halo are wasted: %s" % staff.wasted)
 	check_equal(slam.triggers.size(), 1, "only on hit is left")
@@ -633,11 +633,11 @@ func test_a_swing_is_a_swing_hit_though_it_has_a_reach() -> void:
 
 
 func test_a_slam_is_an_area_hit() -> void:
-	var slam: CarrierCard = _carrier_card(&"slam", 3, 1)
-	slam.carrier = &"slam"
+	var slam: CarrierCard = _carrier_card(&"hammer", 3, 1)
+	slam.carrier = &"hammer"
 	slam.ray_length = 20.0
 	slam.radius = 16.0
-	check_equal((_compile("slam").casts[0].group.spells[0] as CompiledSpell).hit.kind, &"burst", "a shockwave hits as an area hit")
+	check_equal((_compile("hammer").casts[0].group.spells[0] as CompiledSpell).hit.kind, &"burst", "a shockwave hits as an area hit")
 
 
 func test_the_builder_view_counts_a_casts_damage() -> void:

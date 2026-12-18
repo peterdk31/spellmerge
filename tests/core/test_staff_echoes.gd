@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Echoes of a staff's strikes (the owner, 2026-12-17, "Draw each extra weapon"): a cast whose cards
 ## make several strikes (Double, Triple, Plus Two) on a carrier that plays its own staff animation
-## (the Javelin, the Whip, the Flail, the Chakram, the Slam, the Swing) strikes N times, but its staff plays one.
+## (the Javelin, the Whip, the Flail, the Chakram, the Hammer, the Swing) strikes N times, but its staff plays one.
 ## Each other strike is told to the looks as an echo (`StandInView.echo`, `Carrier.echo_rank`) at its
 ## own place: its hand where the strike is held and its point the one it strikes (a spear's on its
 ## thrust line, a lash's end, a flail's head on its own ring), playing the staff's animation.
@@ -13,7 +13,7 @@ const ROWS: Dictionary = {
 	&"whip": ["_wp_on", "_wp_born", "_wp_origin", "_wp_dir", "_wp_spell", "_wp_age", "_wp_wind", "_wp_life"],
 	&"chakram": ["_ck_on", "_ck_born", "_ck_origin", "_ck_dir", "_ck_spell", "_ck_age", "_ck_wind", "_ck_life"],
 	&"flail": ["_fl_on", "_fl_born", "_fl_origin", "_fl_dir", "_fl_spell", "_fl_age", "_fl_wind", "_fl_life"],
-	&"slam": ["_sl_on", "_sl_born", "_sl_origin", "_sl_dir", "_sl_spell", "_sl_age", "_sl_wind", "_sl_life"],
+	&"hammer": ["_sl_on", "_sl_born", "_sl_origin", "_sl_dir", "_sl_spell", "_sl_age", "_sl_wind", "_sl_life"],
 	&"swing": ["_sw_on", "_sw_born", "_sw_origin", "_sw_dir", "_sw_spell", "_sw_age", "_sw_wind", "_sw_life"],
 	&"claws": ["_cl_on", "_cl_born", "_cl_origin", "_cl_dir", "_cl_spell", "_cl_age", "_cl_wind", "_cl_life"],
 }
@@ -50,8 +50,8 @@ func _rows(carrier: StringName) -> Array:
 				point = (made as CarrierFlail).head_of(at)
 			&"chakram":
 				point = (made as CarrierChakram).head_of(at)
-			&"slam":
-				point = (made as CarrierSlam).slam_impact(at)
+			&"hammer":
+				point = (made as CarrierHammer).slam_impact(at)
 		var dir: Vector2 = made.get(names[3])[at]
 		var side: int = made.get(SIDES[carrier])[at] if SIDES.has(carrier) else StaffPoses.up_side(dir)
 		rows.append([made.get(names[1])[at], made.get(names[2])[at], dir, point, made.get(names[4])[at], made.get(names[5])[at], made.get(names[6])[at], made.get(names[7])[at], side, carrier])
@@ -191,7 +191,7 @@ func test_the_chakrams_other_rings_have_echoes() -> void:
 
 
 func test_the_slams_and_swings_other_blows_have_echoes() -> void:
-	_check_echoes(_cards(&"double", "slam"), &"slam", 2)
+	_check_echoes(_cards(&"double", "hammer"), &"hammer", 2)
 	after_each()
 	_check_echoes(_cards(&"triple", "katana"), &"swing", 3)
 	after_each()
@@ -204,7 +204,7 @@ func test_the_slams_and_swings_other_blows_have_echoes() -> void:
 func test_a_double_of_two_carriers_echoes_each_ones_weapon() -> void:
 	_check_mixed([&"double", "javelin", "whip"], [&"javelin", &"whip"], 2)
 	after_each()
-	_check_mixed([&"double", "flail", "slam"], [&"flail", &"slam"], 2)
+	_check_mixed([&"double", "flail", "hammer"], [&"flail", &"hammer"], 2)
 	after_each()
 	_check_mixed([&"double", "katana", "javelin"], [&"swing", &"javelin"], 2)
 	after_each()
@@ -270,7 +270,7 @@ func test_the_staff_lands_on_the_strike_it_plays() -> void:
 
 ## A single strike's staff still lands on its point (the strike it plays is the one along its aim).
 func test_a_single_strike_still_lands_the_staff() -> void:
-	for carrier: StringName in [&"javelin", &"whip", &"slam"]:
+	for carrier: StringName in [&"javelin", &"whip", &"hammer"]:
 		var rows: Array = _cast_until([carrier], carrier, 1)
 		check_equal(rows.size(), 1, "%s strikes" % carrier)
 		if rows.size() == 1:

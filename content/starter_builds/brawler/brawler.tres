@@ -31,7 +31,7 @@ resting_mood = 0
 script = ExtResource("2_item")
 id = &"brawler_1"
 staff = SubResource("staff_1")
-cards = Array[StringName]([&"katana", &"katana", &"slam"])
+cards = Array[StringName]([&"katana", &"katana", &"hammer"])
 
 [resource]
 script = ExtResource("1_build")

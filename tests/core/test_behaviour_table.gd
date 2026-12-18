@@ -69,7 +69,7 @@ func test_a_bolt_runs_every_behaviour() -> void:
 func test_chain_is_wasted_where_nothing_flies() -> void:
 	# The owner, 2026-12-18: Chain flies on the thing that hit; a carrier with nothing that flies (and
 	# a blast, whose hits fly nowhere) has nothing to chain, and the builder says so.
-	for carrier: String in ["katana", "slam", "claws", "whip", "flail", "scythe", "javelin", "spray", "pulse", "pool", "field", "rune", "wall", "black_hole", "portal", "dash", "teleport", "leap"]:
+	for carrier: String in ["katana", "hammer", "claws", "whip", "flail", "scythe", "javelin", "spray", "pulse", "pool", "field", "rune", "wall", "black_hole", "portal", "dash", "teleport", "leap"]:
 		check(_staff(["chain", carrier]).wasted.has(0), "chain on a %s is listed as wasted" % carrier)
 	check(_staff(["chain", "blast", "field"]).wasted.has(0), "and on a field with a blast")
 	for carrier: String in ["bolt", "atom", "swap", "rocket", "saw", "wisps", "chakram", "lob", "beam"]:
@@ -78,7 +78,7 @@ func test_chain_is_wasted_where_nothing_flies() -> void:
 
 func test_cards_that_did_nothing_silently_are_listed() -> void:
 	# Cells the audit found silent (M2-rules.md findings 4, 5, 6, 9), now wasted with a reason.
-	for cards: Array in [["spiral", "rune"], ["linger", "wall"], ["linger", "beam"], ["magnet", "katana"], ["growth", "slam"], ["siphon", "field"], ["pull", "field"], ["shield", "portal"], ["hold", "slam"], ["skyfall", "katana"], ["skyfall", "dash"]]:
+	for cards: Array in [["spiral", "rune"], ["linger", "wall"], ["linger", "beam"], ["magnet", "katana"], ["growth", "hammer"], ["siphon", "field"], ["pull", "field"], ["shield", "portal"], ["hold", "hammer"], ["skyfall", "katana"], ["skyfall", "dash"]]:
 		var staff: CompiledStaff = _staff(cards)
 		check(staff.wasted.has(0), "%s is listed as wasted: %s" % [cards, staff.wasted])
 
@@ -97,7 +97,7 @@ func test_orbit_circles_what_flies_stays_or_is_a_line() -> void:
 		var staff: CompiledStaff = _staff(["orbit", carrier])
 		check(not staff.wasted.has(0), "orbit counts on a %s: %s" % [carrier, staff.wasted])
 		check(staff.casts[0].group.spells[0].behaviour(ModifierBase.Behaviour.ORBIT) > 0.0, "and rides on it")
-	for carrier: String in ["dash", "teleport", "katana", "slam", "portal"]:
+	for carrier: String in ["dash", "teleport", "katana", "hammer", "portal"]:
 		var staff: CompiledStaff = _staff(["orbit", carrier])
 		check(staff.wasted.has(0), "orbit on a %s is listed as wasted: %s" % [carrier, staff.wasted])
 	# A lone orbit lands on its caster and does nothing there.

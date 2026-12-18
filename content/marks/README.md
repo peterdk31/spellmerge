@@ -15,7 +15,7 @@ A floor mark is a scorch, a crack, a frost rime, a burn ring, a rune's scar, ich
 | Mark | Form | Look layers | Body | Edge | Stamped by |
 |---|---|---|---|---|---|
 | `scorch` | blot | none | floor shadow | spell shadow | `blast`, `fireball` |
-| `crack` | crack | none | floor shadow | floor shadow | `slam`, `quake` |
+| `crack` | crack | none | floor shadow | floor shadow | `hammer`, `quake` |
 | `frost` | rime | 2 (frost) | spell shadow | spell base | a frost card's `blast` or `fireball` (`cards`) |
 | `char` | crack | 5 (lightning) | spell shadow | floor shadow | a lightning card's `blast` or `fireball` (`cards`) |
 | `burn_ring` | ring | none | floor shadow | spell shadow | `nova` (the Nova card's cue), round its caster |

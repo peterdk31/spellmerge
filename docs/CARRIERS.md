@@ -21,14 +21,14 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole, rocket |
 | `RAY` | A line that is there at once. | beam |
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole, rocket |
-| `DURATION` | It lasts a while, not over at once. | all but slam, javelin, whip, teleport, spray (a lob too: its time in the air) |
+| `DURATION` | It lasts a while, not over at once. | all but hammer, javelin, whip, teleport, spray (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but field, portal (a lob: its burst where it lands) |
 | `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, portal, black hole, lob, saw, wisps, rocket |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
-| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or slams, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, slam, javelin, whip, flail, claws, chakram, spray, dash, teleport, leap |
+| `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or hammers, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, hammer, javelin, whip, flail, claws, chakram, spray, dash, teleport, leap |
 | `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, claws, chakram, spray, pulse, lob |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | none of the carrier cards: the Totem's (`Totem`, which the runtime makes beside them) |
@@ -51,8 +51,8 @@ Two other things a carrier says are not tags, because no card's need names them:
 - **What only the engine asks**, each a method that answers false unless the carrier says
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
-  teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a slam, a javelin),
-  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a slam, a javelin, a whip, a flail, claws and a chakram start their own staff
+  teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a hammer, a javelin),
+  `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a hammer, a javelin, a whip, a flail, claws and a chakram start their own staff
   animation); and `own_blast`, the blast it carries of its own (0 but a rocket's burst).
 
 Each kind of card says, next to its own definition and once for every carrier, what it needs from a
@@ -157,7 +157,7 @@ least) for `SpellLimits.TOTEM_SECONDS` (4 s), then crumbles. Its card costs mana
   body, so X's own cards play there as anywhere: a nova of eight round the totem, a mirror, an echo
   after each of its casts, a Penta ring round it, `on cast`.
 - A carrier that moves its caster moves the totem (a dash, a leap, a teleport, a swap: its body casts
-  it, and its Mover takes the move); one that plays its staff's animation (a swing, a scythe, a slam, a
+  it, and its Mover takes the move); one that plays its staff's animation (a swing, a scythe, a hammer, a
   javelin, a whip, a flail) is played on its staff copy by a stand-in drawn as the staff alone
   (`Carrier.stood_in`, Feel's `stand_ins.gd`).
 - Each shot a card adds (+2, +3) is one more totem (`CompiledSpell.totems`), fanned
@@ -337,9 +337,9 @@ explodes where it ends).
 
 It is **one carrier**, `pulse` (`pulse.gd`, `CarrierPulse`; owner: "One carrier!"), with fixed
 tags like every other: it is a `HIT`, a `DURATION` and a `GUARD` whose shield stops what touches it (as
-a slam's ring), it is `REPEATING`, it uses `speed` and `pierce`, and it is a `WAVE`: it goes out all round the point it is cast at, not along an
+a hammer's ring), it is `REPEATING`, it uses `speed` and `pierce`, and it is a `WAVE`: it goes out all round the point it is cast at, not along an
 aim (a scatter turns nothing there; the AI reads it as an area round its caster; Return and Ghost
-work on it as on a shot). Its rows are its own (as the slam's): `launch` starts a ring, `step`
+work on it as on a shot). Its rows are its own (as the hammer's): `launch` starts a ring, `step`
 runs it, and the looks read the `pulse_*` getters.
 
 - **Where:** the point it is cast at: where what casts it stands then (the caster's body; in a
@@ -370,7 +370,7 @@ runs it, and the looks read the `pulse_*` getters.
   follows them too ("They should follow the segments too"): a shot behind a wall or a struck body
   is not turned or stopped.
 - **Shots:** while it is out, a deflect on it turns the shots of other teams its edge sweeps that
-  its segments reach outward, a shield stops them while its charges last (as a slam's ring;
+  its segments reach outward, a shield stops them while its charges last (as a hammer's ring;
   `CarrierKit.guard_shots`). A shot that comes in faster than
   the ring grows reaches its caster first: a guarding Pulse is cast ahead.
 - **Return** grows it for half its life, then shrinks it back to its centre at the speed it had
@@ -383,10 +383,10 @@ runs it, and the looks read the `pulse_*` getters.
   whoever is there, its caster too, as every blast does (owner: "Why did you add an exception for
   blast to spare its caster?"), and its `on expire` fires from there.
 - **Its triggers that fire while it lasts** (Timer, On Hurt, On Recast) fire from its centre
-  (`LC_ROW`, `tip_of`). What its end and those triggers fire is cast by that point, as a slam's end
+  (`LC_ROW`, `tip_of`). What its end and those triggers fire is cast by that point, as a hammer's end
   or a beam's tip: a bolt they send hits a wizard still standing there (owner: "the bolt should hit
   the wizard if he is still standing at the cast point"). Its own strikes are cast by what cast it,
-  as a slam's (a pull on its hit moves that). On Near is armed on it at once
+  as a hammer's (a pull on its hit moves that). On Near is armed on it at once
   (`SpellLasting.NEAR_ARMED_AT_ONCE`, `WAVE`; the owner, 2026-12-14: "Arm at once on a pulse"), not
   once its caster has stepped away as elsewhere: a ring round its caster is over before they could.
   Its bolt is cast by its centre, so it may hit its caster standing there, as a timer's does.
@@ -408,7 +408,7 @@ runs it, and the looks read the `pulse_*` getters.
 payload fired from an actor's body (a totem's own, or the wizard's for a dash's timer, `on hurt`
 or end, a barrier's block) is cast by that body, the way a staff's own cast is cast by the
 wizard's: a dash, teleport, pull or swap in it moves that body, a circling carrier (Orbit) circles
-and follows it, a returning shot comes back to it, a beam, swing or slam is held by it, recoil pushes
+and follows it, a returning shot comes back to it, a beam, swing or hammer is held by it, recoil pushes
 it. A shot casts its payload the same way, as before. Only a point moves nothing (a move cast by
 one moves the wizard, rules R4c). The payload's actor stays the wizard: kill credit, budgets,
 colours and tag. What such a body queued and has not cast yet (a payload waiting out its wind-up
@@ -422,7 +422,7 @@ carrier reads it with `SpellRuntime.body_of(caster, actor)` (the body, or -1), `
 `caster_body(actor)` and `caster_place(actor, origin)` (where it is now); `CasterMoves.moved_by` is
 the one rule for what a move moves; `shot_caster(slot)` is who cast a shot that hits (its pull or
 swap). **Everything a launch makes remembers who cast it:** a shot by the projectile manager's
-caster, and a row a carrier keeps (a held beam, a swing, a slam, a dash's pass) by the caster and
+caster, and a row a carrier keeps (a held beam, a swing, a hammer, a dash's pass) by the caster and
 seq it was launched with; each later step of the row, its zaps and a move's landing run between
 `kit.cast_as(caster, seq)` and `kit.cast_done()`, so a pull, swap or payload on those hits reads
 that caster, not whoever is casting when the step comes (owner, 2026-11-06). A shot's hit is
@@ -538,15 +538,15 @@ to its carrier. Nothing in `spells.gd` asks which carrier a spell has or names o
 | Hook | Default | Overridden by |
 | --- | --- | --- |
 | `launch` | a fan (or ring) of `spell.shots`, each made by `shoot` | portal (a mouth and its exits, gates of the projectile manager), dash, teleport and leap (a move, `CarrierMove`), wall (one solid line) |
-| `shoot` | a shot flying along its heading | rune (still, placed ahead), pool (still, spread `ray_length` ahead, never spent), beam, swing, slam (a row of their own), spray (a cone struck at once from the hand, its blast and `on expire` where its jet ends), the Totem (a body, `CarrierEntity`) |
+| `shoot` | a shot flying along its heading | rune (still, placed ahead), pool (still, spread `ray_length` ahead, never spent), beam, swing, hammer (a row of their own), spray (a cone struck at once from the hand, its blast and `on expire` where its jet ends), the Totem (a body, `CarrierEntity`) |
 | `on_hit` | nothing | hook (pulls its caster), swap (trades places) |
 | `on_move_end` | nothing | teleport and leap (strike where they land), dash (its pass strikes no longer than its grace: a dash a head-on wall stopped strikes no more there, boss plan OB10) |
-| `step` | nothing | dash (strikes what it passes), beam, swing, slam (their rows), pool (forgets what it touches every `POOL_TICK`, so it strikes it again), portal (moves what went into its gates) |
-| `end_of`, `end_actor`, `clear`, `reset_actor` | nothing | dash, teleport, beam, swing, slam, the Totem (what they keep) |
+| `step` | nothing | dash (strikes what it passes), beam, swing, hammer (their rows), pool (forgets what it touches every `POOL_TICK`, so it strikes it again), portal (moves what went into its gates) |
+| `end_of`, `end_actor`, `clear`, `reset_actor` | nothing | dash, teleport, beam, swing, hammer, the Totem (what they keep) |
 | `carry_reach` | a shot's hit radius | dash (its pass's reach): how far round what it moves a body it struck may ride, for Plow (`Plow.carry`, boss plan OB11) |
 | `hit_caster` | the point | dash, teleport and leap (`CarrierMove`): what they move casts their hits' payloads |
 | `switch_off` | nothing | beam, swing (end), the Totem (asked to end): a held carrier switched off |
-| `reach_of` | 0 | atom, beam, swing, slam, spray (for an enemy's telegraph) |
+| `reach_of` | 0 | atom, beam, swing, hammer, spray (for an enemy's telegraph) |
 | `lane_radius` | its hit radius | spray (its cone's half-width at its reach): how wide it strikes either side of its aim, for an enemy's AI (`CastSense.radius`) and its telegraph lane's far end (`Spells.carrier_lane`: the lane widens into the cone) |
 | `pass_radius` | 0 | dash (its pass's reach for the body that casts it): how wide a move strikes either side of its way when that is its body's width, for its telegraph lane (`Spells.carrier_pass`: as wide as the pass all along, and that much longer than its way) |
 | `pass_length` | 0 | dash and leap (their distance): how far a move takes its caster, its lane's length (`Spells.carrier_pass_length`) or how far off its landing ring is |
@@ -590,7 +590,7 @@ every carrier), never a back door into `Spells`.
 ### Reading a carrier's own rows
 
 The looks, `ai` and the tests read a carrier's own getters from that carrier's class:
-`CarrierBeam.of(spells)`, `CarrierSwing.of(spells)`, `CarrierSlam.of(spells)`,
+`CarrierBeam.of(spells)`, `CarrierSwing.of(spells)`, `CarrierHammer.of(spells)`,
 `CarrierDash.of(spells)`, `Totem.of(spells)` (each is `Spells.carrier(id)`, typed). A new
 carrier with rows others read adds the same `static func of`.
 
@@ -631,7 +631,7 @@ To give a carrier a fade, override `fade()`, and draw its look from `fade_left`.
    `carrier_shown` with its card's id (`spell.carrier_card_id`) where it shows itself, which plays its
    `shown_cue`, and `carrier_ended` where it ends, which plays its `end_cue` (a carrier that moves its caster gets this from
    `CasterMoves.end`). Feel names no carrier: nothing there changes.
-4. If its look strikes one point near the caster (a slam's impact), answer true in `strikes_point()` and
+4. If its look strikes one point near the caster (a hammer's impact), answer true in `strikes_point()` and
    draw that look at `strike_point` (override it for a point off the aim; the runtime stops it at a
    wall; tell `StaffPoses.land_at` if the point moves before the strike). Its card's staff
    animation can then `land` the staff's tip there, with no pixels to tune.
@@ -650,7 +650,7 @@ the hit, not the step before (`Actor.step`).
 
 ### A carrier no staff holds: its stand-in
 
-A carrier that plays its own staff animation (`poses_itself`: a swing, a slam, a javelin, a whip, a
+A carrier that plays its own staff animation (`poses_itself`: a swing, a hammer, a javelin, a whip, a
 flail, claws, a chakram) may be cast by no staff: by a point or a shot (a Penta copy on its ring, a payload), or by a
 body that is not its actor's own (a totem's: its look holds a copy of the staff, which no staff animation plays).
 `Carrier.stood_in` is that one rule. Then it winds up on its own before it strikes, for the wind-up
@@ -780,7 +780,7 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 | Carrier | Drawn bigger by | Hits bigger by | Before (2026-12-18) |
 |---|---|---|---|
 | Katana, Scythe | staff form (`radius_scale`), swing trail at its reach | reach (`ray_length`) and radius | reach not scaled: drawn bigger, struck no further. Fixed: `scale_reach` |
-| Slam | hammer (`radius_scale`), its impact cue (`radius`) | impact `ray_length` out, ring `radius` | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand) |
+| Hammer | hammer (`radius_scale`), its impact cue (`radius`) | impact `ray_length` out, ring `radius` | impact distance not scaled. Fixed: `scale_reach` (the whole blow grows round the hand) |
 | Javelin | spear (`radius_scale`), its point landed on the strike point | thrust `ray_length`, line half-width `radius` | reach not scaled. Fixed: `scale_reach` |
 | Whip | lash drawn out to its strike point (`ray_length`) | lash `ray_length`, line `radius` | reach not scaled (the lash grew no longer). Fixed: `scale_reach` |
 | Flail | ball on its chain out to its reach | whirl reach `ray_length` + `radius` | reach not scaled. Fixed: `scale_reach` |
@@ -817,7 +817,7 @@ the beam's cards and the usual rules for its hits (the owner, 2026-11-27, on #97
 
 The **Javelin** card (`content/spells/carriers/javelin/`, `javelin.gd`, `CarrierJavelin`; the owner,
 2026-12-16: "The staff becomes a spear: a quick lunge forward that pierces a narrow line and knocks
-back the last body hit, pinning it on a wall") is a melee carrier in the Slam's style: a `HIT`, a
+back the last body hit, pinning it on a wall") is a melee carrier in the Hammer's style: a `HIT`, a
 `GUARD` whose shield stops what touches its line, `ATTACHED`, over at once. It winds up (its staff
 draws back and becomes a spear: its card's `staff_form` "spear", the pose's `form` channel), then
 lunges: its line, `ray_length` ahead short of a wall and its card's `radius` across at the end,
@@ -849,7 +849,7 @@ a Reach card, short of a wall) and stops on a near body it struck, eased there, 
 animation has no `land`, so the staff itself is not moved.
 
 **Staff forms.** What a staff turns into is named by its card (`CarrierCard.staff_form`, one of
-`STAFF_FORMS`: "hammer" a slam's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's, "bazooka" a rocket's, "katana" the Katana card's (the Swing card until the owner, 2026-12-18: "Rename swing into katana"): the owner, 2026-12-18, "Swing needs a morph. It shoud be a katana", `StaffKatana`, a wrapped grip, a round guard and a long curved single-edged blade past the tip) and animated by the pose's `form` channel;
+`STAFF_FORMS`: "hammer" a hammer's, "spear" a javelin's, "scythe" a scythe's, "whip" a whip's, "flail" a flail's, "claws" the claws' talons, "chakram" a chakram's, "bazooka" a rocket's, "katana" the Katana card's (the Swing card until the owner, 2026-12-18: "Rename swing into katana"): the owner, 2026-12-18, "Swing needs a morph. It shoud be a katana", `StaffKatana`, a wrapped grip, a round guard and a long curved single-edged blade past the tip) and animated by the pose's `form` channel;
 every look that draws a staff shows it through `StaffForms` (gameplay/player/), one `StaffForm`
 script a form (a shader, or plain lines for a lash). The whole staff morphs into it (the owner,
 2026-12-17: "it should morph the whole staff. This is how every morph animation should work";

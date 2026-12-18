@@ -17,6 +17,7 @@
 // the two.
 
 #include "shot_kernel.h"
+#include "grid_ray.h"
 #include "packed.h"
 
 #include <algorithm>
@@ -35,6 +36,19 @@ constexpr int64_t HN_F_FIELD = 4096;
 constexpr int64_t HN_F_HOLE = 8192;
 // What a question answers when it refuses (AISight.HAZARDS_REFUSED).
 constexpr int64_t HAZARDS_REFUSED = -2;
+// RoomGrid.WALL_CELL (the manager's too, checked by `hazards_check`).
+constexpr double HN_WALL_CELL = 8.0;
+// What the keep-out probe answers (AIBrain's KEEP_*: the tests compare its answers with the GDScript's).
+constexpr real_t KEEP_REFUSED = 0;
+constexpr real_t KEEP_WALK_OUT = 1;
+constexpr real_t KEEP_CLEAR = 2;
+constexpr real_t KEEP_STAY = 3;
+constexpr real_t KEEP_TURN = 4;
+// AISight.DIRECTIONS: the eight ways a detour is probed, clockwise from right.
+// GDScript reads each number as a double and rounds it to single precision in the Vector2.
+constexpr real_t KEEP_DIAGONAL = (real_t)0.70710678;
+const Vector2 KEEP_WAYS[8] = { Vector2(1, 0), Vector2(KEEP_DIAGONAL, KEEP_DIAGONAL), Vector2(0, 1), Vector2(-KEEP_DIAGONAL, KEEP_DIAGONAL), Vector2(-1, 0),
+	Vector2(-KEEP_DIAGONAL, -KEEP_DIAGONAL), Vector2(0, -1), Vector2(KEEP_DIAGONAL, -KEEP_DIAGONAL) };
 
 // Every member it reads: of the manager, its hazard grid and a wall's Solid, with their types
 // (checked by `hazards_check`; a Solid's at each read).
@@ -72,6 +86,28 @@ constexpr int64_t HAZARDS_REFUSED = -2;
 	X(g_span, "_span", PACKED_INT32_ARRAY) \
 	X(g_fill, "_fill", PACKED_INT32_ARRAY)
 
+// The open wells (`ProjectileManager.well_count`, `well_rows`, `well_open`, `well_position`,
+// `well_core`, `well_reach`) and the room grid's walk (`RoomGrid.line_clear`, `walk_clear`) the
+// keep-out probe reads.
+#define HN_WELL_FIELDS(X) \
+	X(well_live, "_well_live", INT) \
+	X(well_on, "_well_on", PACKED_BYTE_ARRAY) \
+	X(well_pos, "_well_pos", PACKED_VECTOR2_ARRAY) \
+	X(well_core, "_well_core", PACKED_FLOAT32_ARRAY) \
+	X(well_reach, "_well_reach", PACKED_FLOAT32_ARRAY) \
+	X(room_grid, "_room_grid", OBJECT)
+
+#define HN_ROOM_FIELDS(X) \
+	X(r_has_walls, "_has_walls", BOOL) \
+	X(r_has_holes, "_has_holes", BOOL) \
+	X(r_footprints, "_footprints_laid", INT) \
+	X(r_bounds, "_bounds", RECT2) \
+	X(r_wall_cells, "_wall_cells", PACKED_BYTE_ARRAY) \
+	X(r_ground_cells, "_ground_cells", PACKED_BYTE_ARRAY) \
+	X(r_walk_cells, "_walk_cells", PACKED_BYTE_ARRAY) \
+	X(r_wall_w, "_wall_w", INT) \
+	X(r_wall_h, "_wall_h", INT)
+
 #define HN_SOLID_FIELDS(X) \
 	X(s_across, "across", VECTOR2) \
 	X(s_stones, "stones", INT) \
@@ -81,6 +117,8 @@ struct HazardNames {
 #define HN_DECLARE(id, gd, type) StringName id = StringName(gd);
 	HN_FIELDS(HN_DECLARE)
 	HN_GRID_FIELDS(HN_DECLARE)
+	HN_WELL_FIELDS(HN_DECLARE)
+	HN_ROOM_FIELDS(HN_DECLARE)
 	HN_SOLID_FIELDS(HN_DECLARE)
 #undef HN_DECLARE
 };
@@ -235,30 +273,53 @@ struct HazardsNear {
 		return false;
 	}
 
-	// `HazardGrid.rows_in(area)` into `met`, in row order: false to refuse (the grid not built for this
-	// step, or its arrays not as it expects).
-	bool rows_in(const Rect2 &area) {
+	// The hazard grid's members, read once a call (`grid_loaded`): false to refuse (the grid not built
+	// for this step, or its arrays not as it expects).
+	bool grid_loaded = false;
+	Vector2 g_origin;
+	double g_cell = 0.0;
+	int64_t g_columns = 0, g_rows = 0, g_count = 0, g_indexed = 0;
+	Arr<PackedVector2Array> low_of, high_of;
+	Arr<PackedInt32Array> start, list;
+
+	bool load_grid() {
+		if (grid_loaded) {
+			return true;
+		}
 		const HazardNames &k = hnames();
 		Object *grid = m->get(k.hazard_grid);
 		if (grid == nullptr || (int64_t)grid->get(k.g_built_step) != (int64_t)m->get(k.step_index)) {
 			return false;
 		}
-		const Vector2 origin = grid->get(k.g_origin);
-		const double cell = grid->get(k.g_cell);
-		const int64_t columns = grid->get(k.g_columns);
-		const int64_t rows = grid->get(k.g_rows);
-		const int64_t count = grid->get(k.g_count);
-		const int64_t indexed = grid->get(k.g_indexed);
-		Arr<PackedVector2Array> low_of, high_of;
-		Arr<PackedInt32Array> start, list;
+		g_origin = grid->get(k.g_origin);
+		g_cell = grid->get(k.g_cell);
+		g_columns = grid->get(k.g_columns);
+		g_rows = grid->get(k.g_rows);
+		g_count = grid->get(k.g_count);
+		g_indexed = grid->get(k.g_indexed);
 		low_of.load(grid, k.g_low);
 		high_of.load(grid, k.g_high);
 		start.load(grid, k.g_start);
 		list.load(grid, k.g_list);
-		if (count < 0 || indexed < 0 || indexed > count || low_of.n < count || high_of.n < count || columns < 1 || rows < 1 ||
-				(indexed > 0 && start.n < columns * rows + 1)) {
+		if (g_count < 0 || g_indexed < 0 || g_indexed > g_count || low_of.n < g_count || high_of.n < g_count || g_columns < 1 || g_rows < 1 ||
+				(g_indexed > 0 && start.n < g_columns * g_rows + 1)) {
 			return false;
 		}
+		grid_loaded = true;
+		return true;
+	}
+
+	// `HazardGrid.rows_in(area)` into `met`, in row order: false to refuse (`load_grid`).
+	bool rows_in(const Rect2 &area) {
+		if (!load_grid()) {
+			return false;
+		}
+		const Vector2 origin = g_origin;
+		const double cell = g_cell;
+		const int64_t columns = g_columns;
+		const int64_t rows = g_rows;
+		const int64_t count = g_count;
+		const int64_t indexed = g_indexed;
 		const Vector2 low = area.position;
 		const Vector2 high = area.get_end();
 		const auto meets = [&](int64_t row) {
@@ -302,8 +363,21 @@ struct HazardsNear {
 		return true;
 	}
 
-	// The hazards' and the targets' rows, read once a row is met: false to refuse.
+	// The hazards' and the targets' rows, read once a call (the first time a row is met), and the rows
+	// met checked against them: false to refuse.
+	bool rows_loaded = false;
+
 	bool load_rows() {
+		if (!rows_loaded) {
+			if (!read_rows()) {
+				return false;
+			}
+			rows_loaded = true;
+		}
+		return met_in_rows();
+	}
+
+	bool read_rows() {
 		const HazardNames &k = hnames();
 		hazard_slot.load(m, k.hazard_slot);
 		hazard_seq.load(m, k.hazard_seq);
@@ -323,6 +397,11 @@ struct HazardsNear {
 				flags.n < cap || layers.n < cap || pos.n < cap || radius.n < cap) {
 			return false;
 		}
+		return true;
+	}
+
+	bool met_in_rows() {
+		const int64_t cap = alive.n;
 		for (const int32_t row : met) {
 			if (row >= hazard_slot.n || row >= hazard_seq.n || hazard_slot[row] < 0 || hazard_slot[row] >= cap) {
 				return false;
@@ -396,6 +475,239 @@ struct HazardsNear {
 			}
 		}
 		return 0;
+	}
+};
+
+// `AIBrain._gd_keep_out_answer`'s questions in one call: the open wells' (`AISight.in_well`,
+// `well_along`), the hazards' near (one `HazardsNear` for every question: its grid and rows read
+// once) and the walks' (`AISight.walk_clear`: the room grid read once, at the first walk).
+struct KeepOuts {
+	Object *m = nullptr;
+	HazardsNear q;
+	bool hazards = false;
+	double hazard_round = 0.0;
+	double margin = 0.0;
+	double keep_share = 0.0;
+	bool refused = false;
+	// The wells', read once (none while `_well_live` is 0, as `well_count` answers).
+	int64_t well_live = 0;
+	Arr<PackedByteArray> well_on;
+	Arr<PackedVector2Array> well_pos;
+	Arr<PackedFloat32Array> well_core, well_reach;
+	// The room grid's, read at the first walk.
+	bool room_loaded = false;
+	bool has_walls = false, has_holes = false;
+	int64_t footprints = 0, wall_w = 0, wall_h = 0;
+	Vector2 origin;
+	Arr<PackedByteArray> wall_cells, ground_cells, walk_cells;
+
+	KeepOuts(Object *manager, std::vector<int32_t> &scratch) :
+			m(manager), q(manager, scratch) {}
+
+	// False to refuse (an array not as it expects).
+	bool load(Object *hurts, bool any_hazard) {
+		const HazardNames &k = hnames();
+		// `_hazard_any`, and a hurt target registered (`hazards_hurting_in` answers none for one that is not).
+		hazards = any_hazard && q.begin(hurts);
+		well_live = m->get(k.well_live);
+		if (well_live == 0) {
+			return true;
+		}
+		well_on.load(m, k.well_on);
+		well_pos.load(m, k.well_pos);
+		well_core.load(m, k.well_core);
+		well_reach.load(m, k.well_reach);
+		return well_pos.n >= well_on.n && well_core.n >= well_on.n && well_reach.n >= well_on.n;
+	}
+
+	// `AISight.well_keep` of an open well.
+	double well_keep(int64_t well) {
+		const double core = well_core[well];
+		return core + maxf((double)well_reach[well] - core, 0.0) * keep_share;
+	}
+
+	// `AISight.in_well`.
+	int64_t in_well(const Vector2 &at, double radius) {
+		if (well_live == 0) {
+			return -1;
+		}
+		int64_t best = -1;
+		double best_far = INFINITY;
+		for (int64_t well = 0; well < well_on.n; well++) {
+			if (well_on[well] == 0) {
+				continue;
+			}
+			const double keep = well_keep(well) + radius;
+			const double far = well_pos[well].distance_squared_to(at);
+			if (far < keep * keep && far < best_far) {
+				best = well;
+				best_far = far;
+			}
+		}
+		return best;
+	}
+
+	// `AISight.well_along`.
+	bool well_along(const Vector2 &from, const Vector2 &to, double radius) {
+		if (well_live == 0) {
+			return false;
+		}
+		for (int64_t well = 0; well < well_on.n; well++) {
+			if (well_on[well] == 0) {
+				continue;
+			}
+			const double keep = well_keep(well) + radius;
+			const Vector2 middle = well_pos[well];
+			if ((double)middle.distance_squared_to(from) < keep * keep) {
+				continue;
+			}
+			if (segment_distance_squared(middle, from, to) < keep * keep) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// `AISight.in_hazard_near` (`ShotKernel.hazard_in_near`'s answer); `refused` set when it refuses.
+	int64_t in_hazard(const Vector2 &at, double body) {
+		if (!q.rows_in(Rect2(at, Vector2()).grow((real_t)(body + margin)).grow((real_t)1.0))) {
+			refused = true;
+			return -1;
+		}
+		if (q.met.empty()) {
+			return -1;
+		}
+		if (!q.load_rows()) {
+			refused = true;
+			return -1;
+		}
+		const int64_t found = q.in_hazard(at, body, margin);
+		if (found == HAZARDS_REFUSED) {
+			refused = true;
+			return -1;
+		}
+		return found;
+	}
+
+	// `AISight.hazard_along_near` (`ShotKernel.hazard_along_near`'s answer); `refused` set when it refuses.
+	bool hazard_along(const Vector2 &from, const Vector2 &to, double body) {
+		if (!q.rows_in(Rect2(from, Vector2()).expand(to).grow((real_t)(body + margin)).grow((real_t)1.0))) {
+			refused = true;
+			return false;
+		}
+		if (q.met.empty()) {
+			return false;
+		}
+		if (!q.load_rows()) {
+			refused = true;
+			return false;
+		}
+		const int64_t along = q.hazard_along(from, to, body, margin);
+		if (along == HAZARDS_REFUSED) {
+			refused = true;
+			return false;
+		}
+		return along != 0;
+	}
+
+	// `AIBrain._keep_out_way`: the unit way out of the well or hazard a body of `radius` with its middle
+	// at `middle` stands in, ZERO in none; a well first.
+	Vector2 keep_out_way(const Vector2 &middle, double radius) {
+		Vector2 from;
+		bool found = false;
+		const int64_t well = in_well(middle, radius);
+		if (well >= 0) {
+			from = well_pos[well];
+			found = true;
+		} else if (hazards) {
+			const int64_t slot = in_hazard(middle, maxf(radius, hazard_round));
+			if (refused) {
+				return Vector2();
+			}
+			if (slot >= 0) {
+				// `AISight.hazard_core`: the slot met is alive (it hurts), its half read already once.
+				Vector2 half;
+				if (!q.half_of(slot, half)) {
+					refused = true;
+					return Vector2();
+				}
+				from = core_point(q.pos[slot], half, middle);
+				found = true;
+			}
+		}
+		if (!found) {
+			return Vector2();
+		}
+		const Vector2 out = middle - from;
+		return out != Vector2() ? out.normalized() : Vector2(1, 0);
+	}
+
+	// `AIBrain._kept_out_along`.
+	bool kept_out_along(const Vector2 &from, const Vector2 &to, double radius) {
+		return well_along(from, to, radius) || (hazards && hazard_along(from, to, maxf(radius, hazard_round)));
+	}
+
+	// The room grid's members, read once: false to refuse.
+	bool load_room() {
+		if (room_loaded) {
+			return true;
+		}
+		const HazardNames &k = hnames();
+		Object *grid = m->get(k.room_grid);
+		if (grid == nullptr) {
+			return false;
+		}
+		has_walls = grid->get(k.r_has_walls);
+		has_holes = grid->get(k.r_has_holes);
+		footprints = grid->get(k.r_footprints);
+		origin = ((Rect2)grid->get(k.r_bounds)).position;
+		wall_w = grid->get(k.r_wall_w);
+		wall_h = grid->get(k.r_wall_h);
+		wall_cells.load(grid, k.r_wall_cells);
+		ground_cells.load(grid, k.r_ground_cells);
+		walk_cells.load(grid, k.r_walk_cells);
+		const int64_t cells = wall_w * wall_h;
+		if (wall_w < 0 || wall_h < 0 || (has_walls && wall_cells.n < cells) || (has_holes && walk_cells.n < cells) ||
+				(!has_holes && footprints > 0 && ground_cells.n < cells)) {
+			return false;
+		}
+		room_loaded = true;
+		return true;
+	}
+
+	// `AISight.walk_clear` (a manager there): `RoomGrid.line_clear` (`wall_hit` < 0) and `walk_clear`
+	// (`_way_hit` of the ground and holes < 0). `refused` set when the grid is not as it expects.
+	bool walk_clear(const Vector2 &from, const Vector2 &to) {
+		if (!load_room()) {
+			refused = true;
+			return false;
+		}
+		if (has_walls && grid_ray::wall_hit(wall_cells.p, wall_w, wall_h, HN_WALL_CELL, origin, from, to) >= 0.0) {
+			return false;
+		}
+		const bool with_ground = has_holes || footprints > 0;
+		if (!with_ground) {
+			return true;
+		}
+		const uint8_t *ground = has_holes ? walk_cells.p : ground_cells.p;
+		return grid_ray::way_hit(wall_cells.p, ground, wall_w, wall_h, HN_WALL_CELL, origin, from, to, 0, false, true) < 0.0;
+	}
+
+	// `AIBrain._keep_way`.
+	Vector2 keep_way(const Vector2 &out, const Vector2 &feet, double probe) {
+		if (walk_clear(feet, feet + vmul(out, probe))) {
+			return out;
+		}
+		Vector2 best = out;
+		double best_score = 0.0;
+		for (const Vector2 &other : KEEP_WAYS) {
+			const double score = other.dot(out);
+			if (score > best_score && walk_clear(feet, feet + vmul(other, probe))) {
+				best_score = score;
+				best = other;
+			}
+		}
+		return best;
 	}
 };
 
@@ -635,6 +947,69 @@ int64_t ShotKernel::hazard_grid_build(Object *manager, Object *grid, int64_t cou
 	return total;
 }
 
+Vector3 ShotKernel::keep_out_steer(Object *manager, Object *hurts, const Vector2 &feet, const Vector2 &offset, double radius, bool hazards,
+		double hazard_round, const Vector2 &move, double keep_side, double probe, double side_keep, double margin, double keep_share) {
+	ERR_FAIL_NULL_V(manager, Vector3(0, 0, KEEP_REFUSED));
+	KeepOuts k(manager, _hazard_rows);
+	k.hazard_round = hazard_round;
+	k.margin = margin;
+	k.keep_share = keep_share;
+	if (!k.load(hurts, hazards)) {
+		return Vector3(0, 0, KEEP_REFUSED);
+	}
+	// `AIBrain._gd_keep_out_answer`, line by line.
+	const Vector2 middle = feet + offset;
+	const Vector2 out = k.keep_out_way(middle, radius);
+	if (k.refused) {
+		return Vector3(0, 0, KEEP_REFUSED);
+	}
+	if (out != Vector2()) {
+		const Vector2 walk = k.keep_way(out, feet, probe);
+		return k.refused ? Vector3(0, 0, KEEP_REFUSED) : Vector3(walk.x, walk.y, KEEP_WALK_OUT);
+	}
+	if (move == Vector2()) {
+		return Vector3(0, 0, KEEP_CLEAR);
+	}
+	const Vector2 way = move.normalized();
+	const bool kept = k.kept_out_along(middle, middle + vmul(way, probe), radius);
+	if (k.refused) {
+		return Vector3(0, 0, KEEP_REFUSED);
+	}
+	if (!kept) {
+		return Vector3(0, 0, KEEP_CLEAR);
+	}
+	Vector2 best;
+	double best_score = -INFINITY;
+	for (const Vector2 &other : KEEP_WAYS) {
+		double score = other.dot(way);
+		if (keep_side != 0.0) {
+			// `signf(way.cross(other))`.
+			const double cross = way.cross(other);
+			const double sign = cross > 0.0 ? 1.0 : (cross < 0.0 ? -1.0 : 0.0);
+			if (sign == keep_side) {
+				score += side_keep;
+			}
+		}
+		if (score <= best_score || k.kept_out_along(middle, middle + vmul(other, probe), radius)) {
+			if (k.refused) {
+				return Vector3(0, 0, KEEP_REFUSED);
+			}
+			continue;
+		}
+		if (k.walk_clear(feet, feet + vmul(other, probe))) {
+			best_score = score;
+			best = other;
+		}
+		if (k.refused) {
+			return Vector3(0, 0, KEEP_REFUSED);
+		}
+	}
+	if (best == Vector2()) {
+		return Vector3(0, 0, KEEP_STAY);
+	}
+	return Vector3(best.x, best.y, KEEP_TURN);
+}
+
 PackedStringArray ShotKernel::hazards_check(const Dictionary &constants, Object *manager) const {
 	PackedStringArray wrong;
 	const struct {
@@ -657,6 +1032,11 @@ PackedStringArray ShotKernel::hazards_check(const Dictionary &constants, Object 
 			wrong.push_back(String(c.name) + " is " + String(constants[c.name]) + ", the kernel's " + String::num_int64(c.value));
 		}
 	}
+	if (!constants.has("WALL_CELL")) {
+		wrong.push_back(String("no constant WALL_CELL"));
+	} else if ((double)constants["WALL_CELL"] != HN_WALL_CELL) {
+		wrong.push_back(String("WALL_CELL is ") + String(constants["WALL_CELL"]) + ", the kernel's " + String::num(HN_WALL_CELL));
+	}
 	ERR_FAIL_NULL_V(manager, wrong);
 	const HazardNames &k = hnames();
 #define HN_CHECK(id, gd, type)                                          \
@@ -664,7 +1044,19 @@ PackedStringArray ShotKernel::hazards_check(const Dictionary &constants, Object 
 		wrong.push_back(String("member ") + gd + " missing or not " #type); \
 	}
 	HN_FIELDS(HN_CHECK)
+	HN_WELL_FIELDS(HN_CHECK)
 #undef HN_CHECK
+	Object *room = manager->get(k.room_grid);
+	if (room == nullptr) {
+		wrong.push_back(String("member _room_grid empty"));
+		return wrong;
+	}
+#define HN_ROOM_CHECK(id, gd, type)                                       \
+	if (room->get(k.id).get_type() != Variant::type) {                    \
+		wrong.push_back(String("room grid member ") + gd + " missing or not " #type); \
+	}
+	HN_ROOM_FIELDS(HN_ROOM_CHECK)
+#undef HN_ROOM_CHECK
 	Object *grid = manager->get(k.hazard_grid);
 	if (grid == nullptr) {
 		wrong.push_back(String("member _hazard_grid empty"));

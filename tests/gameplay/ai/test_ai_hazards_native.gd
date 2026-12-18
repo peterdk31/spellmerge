@@ -352,3 +352,245 @@ static func _ulps(value: float, steps: int) -> float:
 	bits += steps if value >= 0.0 else -steps
 	bytes.encode_s32(0, bits)
 	return bytes.decode_float(0)
+
+
+# --- The keep-out probe (`AIBrain._steer_off_keep_outs`) ------------------------------------------
+
+func _steer_met() -> Dictionary:
+	return {"compared": 0, "differ": 0, "refused": 0, "first": "", "walk_out": 0, "clear": 0, "stay": 0, "turn": 0, "side": 0, "walled": 0}
+
+
+## `brain`'s keep-out answer for a move of `move` with its side `side`, asked of the GDScript with the
+## kernel off (`_gd_keep_out_answer`: it builds the hazard grid when stale) and then of the kernel
+## (`ShotKernel.keep_out_steer`), compared byte for byte into `met`; its side is put back.
+func _compare_steer(mgr: Manager, brain: AIBrain, move: Vector2, side: float, met: Dictionary, label: String) -> void:
+	var kept: float = brain._keep_side
+	brain._keep_side = side
+	var kernel: Object = mgr.hazard_kernel()
+	mgr._kernel_hazards = false
+	var gd: Vector3 = brain._gd_keep_out_answer(move)
+	mgr._kernel_hazards = true
+	var cpp: Vector3 = brain._cpp_keep_out_answer(kernel, move)
+	brain._keep_side = kept
+	met["compared"] += 1
+	if int(cpp.z) == AIBrain.KEEP_REFUSED:
+		met["refused"] += 1
+	elif var_to_bytes(cpp) != var_to_bytes(gd):
+		met["differ"] += 1
+		if met["first"] == "":
+			met["first"] = "%s: at %s moving %s side %s: %s against %s" % [label, brain.actor.place(), move, side, gd, cpp]
+	match int(gd.z):
+		AIBrain.KEEP_WALK_OUT:
+			met["walk_out"] += 1
+			var out: Vector2 = Vector2(gd.x, gd.y)
+			if not AISight.walk_clear(mgr, brain.actor.place(), brain.actor.place() + out * AIBrain.HARM_PROBE):
+				met["walled"] += 1
+		AIBrain.KEEP_CLEAR:
+			met["clear"] += 1
+		AIBrain.KEEP_STAY:
+			met["stay"] += 1
+		AIBrain.KEEP_TURN:
+			met["turn"] += 1
+			if side != 0.0:
+				met["side"] += 1
+
+
+## A move for the probe: none, along one of the eight ways, exactly between two, or any way, at
+## speeds from a crawl to a run.
+func _steer_move(n: int) -> Vector2:
+	match n % 6:
+		0:
+			return Vector2.ZERO
+		1:
+			return AISight.DIRECTIONS[rng.randi_range(0, 7)] * rng.randf_range(10.0, 120.0)
+		2:
+			return Vector2.from_angle(TAU * (float(rng.randi_range(0, 15)) + 0.5) / 16.0 * 2.0) * 60.0
+		_:
+			return Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.5, 140.0)
+
+
+## Every brain's probe at each probed step `steps` long, in a fight: enemies casting `rows` (fire with
+## a rune, a pool, a wall, a black hole) among one another round the wizard, so they stand in, walk
+## into and turn off their own and each other's hazards and wells.
+func _compare_steer_fight(rows: Array, steps: int, label: String) -> Dictionary:
+	var fx := Fixture.new(root, 1)
+	fx.projectiles.set_bounds(BOUNDS)
+	fx.projectiles.grid().add_wall(Rect2(40.0, -160.0, 24.0, 120.0))
+	Actor.set_place_of(fx.players[0], Vector2.ZERO)
+	var bodies: Array[Actor] = []
+	for at: Vector2 in [Vector2(90.0, -40.0), Vector2(120.0, 50.0), Vector2(-80.0, -70.0), Vector2(30.0, 110.0), Vector2(-100.0, 60.0), Vector2(-20.0, -120.0)]:
+		bodies.append(fx.staffed_enemy(rows, at))
+	var met: Dictionary = _steer_met()
+	for step in steps:
+		fx.run_all(1)
+		if step % 3 != 0:
+			continue
+		for body in bodies:
+			if not is_instance_valid(body):
+				continue
+			var brain: AIBrain = Fixture.ai(body).brain
+			for n in 6:
+				_compare_steer(fx.projectiles, brain, _steer_move(n), [0.0, 1.0, -1.0][n % 3], met, "%s step %d" % [label, step])
+	fx.free_all()
+	return met
+
+
+func _check_steer(met: Dictionary, what: String, least: int) -> void:
+	check(met["compared"] >= least, "%s: many probes compared (%d)" % [what, met["compared"]])
+	check_equal(met["differ"], 0, "%s: every probe answered the same (first: %s)" % [what, met["first"]])
+	check_equal(met["refused"], 0, "%s: the kernel refused none with the grid built" % what)
+
+
+func test_the_keep_out_probe_in_fights_answers_the_same_in_cpp_and_gdscript() -> void:
+	if not _native_loaded():
+		return
+	rng.seed = 20261218
+	var all: Dictionary = _steer_met()
+	for carrier: String in ["rune", "pool", "wall", "black_hole"]:
+		var met: Dictionary = _compare_steer_fight([["fire", carrier]], 240, carrier)
+		_check_steer(met, carrier, 2000)
+		for key: String in all:
+			if key != "first":
+				all[key] += met[key]
+	check(all["walk_out"] > 0 and all["clear"] > 0 and all["turn"] > 0 and all["side"] > 0, "the fights reach the probe's branches (%s)" % all)
+
+
+## The probe of a body put by hand among hazards, wells, walls, holes and pillars' ground: at random
+## spots (in pools and walls' rows, in wells, between them, by walls), every move and side, ties
+## (moves exactly between two ways, sides that tie two ways' scores) among them; then a stale grid:
+## refused, then answered once the GDScript has built it.
+func test_the_keep_out_probe_put_by_hand_answers_the_same_in_cpp_and_gdscript() -> void:
+	if not _native_loaded():
+		return
+	rng.seed = 1218
+	var fx := Fixture.new(root, 1)
+	fx.projectiles.set_bounds(BOUNDS)
+	var mgr: Manager = fx.projectiles
+	var imp: Actor = fx.staffed_enemy([["fire", "bolt"]], Vector2(-300.0, 0.0))
+	_run(fx, imp, 1)
+	var brain: AIBrain = Fixture.ai(imp).brain
+	var grid: RoomGrid = mgr.grid()
+	for i in 14:
+		grid.add_wall(Rect2(rng.randf_range(-600.0, 560.0), rng.randf_range(-340.0, 300.0), rng.randf_range(8.0, 90.0), rng.randf_range(8.0, 90.0)))
+	var holes: Array[Rect2] = []
+	for i in 6:
+		holes.append(Rect2(rng.randf_range(-600.0, 560.0), rng.randf_range(-340.0, 300.0), rng.randf_range(16.0, 70.0), rng.randf_range(16.0, 70.0)))
+	grid.set_holes(holes)
+	grid.set_footprint(9999, Vector2(rng.randf_range(-200.0, 200.0), 0.0), Vector2(40.0, 40.0), 20.0)
+	_hazards(fx, imp.id, 90)
+	for i in 5:
+		mgr.open_well(Vector2(rng.randf_range(-560.0, 560.0), rng.randf_range(-300.0, 300.0)), rng.randf_range(4.0, 20.0), rng.randf_range(30.0, 140.0), 1.0, 1.0)
+	var met: Dictionary = _steer_met()
+	for round_trip in 2:
+		# Once as a brain sees them, once as a body none of them hurts (`_hazard_any` false: wells only).
+		for n in 1800:
+			Actor.set_place_of(imp, Vector2(rng.randf_range(BOUNDS.position.x, BOUNDS.end.x), rng.randf_range(BOUNDS.position.y, BOUNDS.end.y)))
+			brain._look_hazards()
+			if round_trip == 1:
+				brain._hazard_any = false
+			elif n % 7 == 0:
+				brain._hazard_round = rng.randf_range(0.0, 40.0)
+			_compare_steer(mgr, brain, _steer_move(n), [0.0, 1.0, -1.0][n % 3], met, "by hand %d" % round_trip)
+	# Spots in each well's and hazard's keep-out, so the way out is asked from many sides.
+	var full: PackedInt32Array = PackedInt32Array()
+	var count: int = mgr.hazards_hurting(imp, full)
+	for i in count:
+		var slot: int = full[i]
+		for n in 6:
+			Actor.set_place_of(imp, mgr.hazard_position(slot) + mgr.hazard_half(slot) * rng.randf_range(-1.0, 1.0) + Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.0, mgr.hazard_radius(slot)) - imp.body_offset)
+			brain._look_hazards()
+			_compare_steer(mgr, brain, _steer_move(n), [0.0, 1.0, -1.0][n % 3], met, "in hazard %d" % slot)
+	for well in mgr.well_rows():
+		if not mgr.well_open(well):
+			continue
+		for n in 12:
+			Actor.set_place_of(imp, mgr.well_position(well) + Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.0, AISight.well_keep(mgr, well)) - imp.body_offset)
+			brain._look_hazards()
+			_compare_steer(mgr, brain, _steer_move(n), [0.0, 1.0, -1.0][n % 3], met, "in well %d" % well)
+	# Right at a well's middle: the way out is RIGHT.
+	Actor.set_place_of(imp, mgr.well_position(0) - imp.body_offset)
+	brain._look_hazards()
+	_compare_steer(mgr, brain, Vector2.ZERO, 0.0, met, "at a well's middle")
+	_check_steer(met, "by hand", 4000)
+	check(met["walk_out"] > 0 and met["walled"] > 0 and met["clear"] > 0 and met["stay"] > 0 and met["turn"] > 0 and met["side"] > 0, "every branch reached (%s)" % met)
+	# A stale grid (a hazard moved outside a step): the kernel refuses; through the brain the GDScript
+	# answers and builds it, and the kernel answers again.
+	mgr.move_shot(full[0], Vector2(rng.randf_range(-300.0, 300.0), 0.0), 0.0)
+	Actor.set_place_of(imp, mgr.hazard_position(full[0]) - imp.body_offset)
+	brain._look_hazards()
+	var kernel: Object = mgr.hazard_kernel()
+	if brain._hazard_any:
+		check_equal(int(brain._cpp_keep_out_answer(kernel, Vector2.RIGHT).z), AIBrain.KEEP_REFUSED, "a stale grid: the kernel refuses")
+		check_equal(brain._keep_out_answer(Vector2.RIGHT), brain._gd_keep_out_answer(Vector2.RIGHT), "refused: answered in GDScript")
+		check(int(brain._cpp_keep_out_answer(kernel, Vector2.RIGHT).z) != AIBrain.KEEP_REFUSED, "built again: the kernel answers")
+	else:
+		check(false, "the moved hazard hurts the imp")
+	fx.free_all()
+
+
+## Exact ties and the very edges: a small pool just ahead of a body walking each of the eight ways (its
+## way on blocked, the two ways beside it tie, the first in `AISight.DIRECTIONS` taken; with a side,
+## that side's), with and without a wall on one of them; then a body's middle a few float steps in and
+## out of each well's keep-out, standing and walking at it, where one rounding of the kernel's not the
+## GDScript's would turn an answer.
+func test_the_keep_out_probe_at_ties_and_edges_answers_the_same_in_cpp_and_gdscript() -> void:
+	if not _native_loaded():
+		return
+	rng.seed = 3
+	var fx := Fixture.new(root, 1)
+	fx.projectiles.set_bounds(BOUNDS)
+	var mgr: Manager = fx.projectiles
+	var imp: Actor = fx.staffed_enemy([["fire", "bolt"]], Vector2(-300.0, 0.0))
+	_run(fx, imp, 1)
+	var brain: AIBrain = Fixture.ai(imp).brain
+	var met: Dictionary = _steer_met()
+	var firsts: int = 0
+	var middle: Vector2 = Vector2(-200.0, -200.0)
+	for walled in 2:
+		for d in 8:
+			var way: Vector2 = AISight.DIRECTIONS[d]
+			var feet: Vector2 = middle - imp.body_offset
+			var first: int = mini((d + 1) % 8, (d + 7) % 8)
+			# A pool of radius 2 just past the probe's end straight ahead: that way is kept out, the
+			# ways beside it are not.
+			var slot: int = mgr.spawn(imp.id, middle + way * 36.0, Vector2.ZERO, 60.0, 2.0, Manager.ACTOR_LAYERS, 1 << 30, 0, Manager.MOTION_STILL)
+			mgr.mark_hazard(slot)
+			if walled == 1:
+				# A wall on the first of the two ways beside it: the second is taken.
+				mgr.grid().add_wall(Rect2(feet + AISight.DIRECTIONS[first] * 20.0 - Vector2(4.0, 4.0), Vector2(8.0, 8.0)))
+			_run(fx, imp, 1)
+			Actor.set_place_of(imp, feet)
+			brain._look_hazards()
+			for side: float in [0.0, 1.0, -1.0]:
+				for speed: float in [1.0, 45.0, 130.0]:
+					_compare_steer(mgr, brain, way * speed, side, met, "tie %d walled %d" % [d, walled])
+			brain._keep_side = 0.0
+			var gd: Vector3 = brain._gd_keep_out_answer(way * 45.0)
+			if int(gd.z) == AIBrain.KEEP_TURN and Vector2(gd.x, gd.y) == AISight.DIRECTIONS[first]:
+				firsts += 1
+			mgr.end_life(slot)
+			_run(fx, imp, 1)
+			middle += Vector2(110.0, 0.0) if middle.x < 300.0 else Vector2(-500.0, 110.0)
+	check_equal(firsts, 8, "unwalled, every tie went to the first of the two ways")
+	# The wells' edges.
+	for i in 6:
+		mgr.open_well(Vector2(rng.randf_range(-500.0, 500.0), rng.randf_range(-250.0, 250.0)), rng.randf_range(4.0, 20.0), rng.randf_range(30.0, 140.0), 1.0, 1.0)
+	_run(fx, imp, 1)
+	brain._look_hazards()
+	var radius: float = imp.wall_radius()
+	for well in mgr.well_rows():
+		if not mgr.well_open(well):
+			continue
+		for n in 16:
+			var way: Vector2 = Vector2.from_angle(rng.randf_range(0.0, TAU))
+			var edge: Vector2 = mgr.well_position(well) + way * (AISight.well_keep(mgr, well) + radius)
+			for k in range(-4, 5):
+				var at := Vector2(_ulps(edge.x, k * signi(int(signf(way.x)))), _ulps(edge.y, k * signi(int(signf(way.y)))))
+				Actor.set_place_of(imp, at - imp.body_offset)
+				_compare_steer(mgr, brain, -way * 40.0, 0.0, met, "edge of well %d" % well)
+				# Just outside, walking at it from the probe's length off.
+				Actor.set_place_of(imp, at + way * AIBrain.HARM_PROBE - imp.body_offset)
+				_compare_steer(mgr, brain, -way * 40.0, 0.0, met, "to the edge of well %d" % well)
+	fx.free_all()
+	_check_steer(met, "ties and edges", 1500)
+	check(met["walk_out"] > 0 and met["clear"] > 0 and met["turn"] > 0 and met["side"] > 0, "both sides of the edges and the ties (%s)" % met)

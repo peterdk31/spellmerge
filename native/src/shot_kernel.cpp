@@ -3692,6 +3692,7 @@ void ShotKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("hazard_in_near", "manager", "hurts", "at", "radius", "margin"), &ShotKernel::hazard_in_near);
 	ClassDB::bind_method(D_METHOD("hazard_along_near", "manager", "hurts", "from", "to", "radius", "margin"), &ShotKernel::hazard_along_near);
 	ClassDB::bind_method(D_METHOD("hazards_check", "constants", "manager"), &ShotKernel::hazards_check);
+	ClassDB::bind_method(D_METHOD("keep_out_steer", "manager", "hurts", "feet", "offset", "radius", "hazards", "hazard_round", "move", "keep_side", "probe", "side_keep", "margin", "keep_share"), &ShotKernel::keep_out_steer);
 	ClassDB::bind_method(D_METHOD("close_hazards", "manager", "slots", "count", "round_it", "body", "start", "origin", "cell", "columns", "rows", "stamp", "open_seen", "open", "margin"), &ShotKernel::close_hazards);
 	ClassDB::bind_method(D_METHOD("hazard_grid_build", "manager", "grid", "count"), &ShotKernel::hazard_grid_build);
 	ClassDB::bind_method(D_METHOD("hazards_along", "manager", "slots", "count", "from", "to", "radius", "margin"), &ShotKernel::hazards_along);

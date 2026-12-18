@@ -32,8 +32,8 @@ vec4 staff_hammer_colour(vec2 f_at, float f_size, float f_squash, vec2 f_dir, ve
 	float squash = clamp(f_squash, 0.0, 0.5);
 	float ht_rest = floor(hammer_half_thick * f_size + 0.5);
 	float hl_rest = floor(hammer_half_long * f_size + 0.5);
-	// Squashed, it is shorter along its length and thicker along the staff, its lowest corner (the
-	// one that hit the ground) kept where it is.
+	// Squashed, it is shorter along its length and thicker along the staff, the point `f_down`
+	// says kept where it is (StaffHammer.KEPT: the middle of its striking face, which struck).
 	float ht = floor(ht_rest * (1.0 + SQUASH_WIDE * squash) + 0.5);
 	float hl = floor(hammer_half_long * f_size * max(1.0 - SQUASH_SHORT * squash, 0.4) + 0.5);
 	vec2 h = dir * (f_reach - hammer_back + ht_rest) + across_dir * f_down.x * (hl_rest - hl) + dir * f_down.y * (ht_rest - ht);

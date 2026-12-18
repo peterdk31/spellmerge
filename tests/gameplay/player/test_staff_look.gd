@@ -266,10 +266,10 @@ func test_a_hammer_pose_grows_a_hammer_on_the_staff_then_lets_go() -> void:
 	check(not hammer.visible, "gone after")
 
 
-func test_the_hammer_heads_bottom_is_what_strikes() -> void:
-	# The owner, 2026-11-08: "the bottom of the hammer head should hit the ground". The point a
-	# landing puts on its strike is the tip, or while the staff is a hammer the head's lowest corner
-	# on the screen: below the tip, out along the head's length (StaffLook.HAMMER_*).
+func test_the_middle_of_the_hammers_striking_face_is_what_strikes() -> void:
+	# The owner, 2026-12-18: "Face centred on the ring" (in place of 2026-11-08's lowest corner). The
+	# point a landing puts on its strike is the tip, or while the staff is a hammer the middle of its
+	# head's striking face: on the staff's line, past the tip (StaffLook.HAMMER_*).
 	var body := _wizard()
 	var look: StaffLook = WizardFixture.look(body)
 	_world.input.send_virtual_aim(0, Vector2.RIGHT)
@@ -278,9 +278,9 @@ func test_the_hammer_heads_bottom_is_what_strikes() -> void:
 	check(look.contact_position().is_equal_approx(look.tip_position()), "a staff strikes with its tip")
 	_world.fake.staff_poses[body.id] = [Vector2.RIGHT, Vector3.ZERO, 0.0, 0.0, &"", Color.WHITE, 0.0, Vector2.INF, 1.0, 1.0]
 	_world.run(1, false)
-	var below: Vector2 = look.contact_position() - look.tip_position()
-	check(is_equal_approx(below.y, StaffLook.HAMMER_HALF_LONG), "a hammer with its head's bottom, half its length below the tip: %s" % below)
-	check(is_equal_approx(below.x, floorf(StaffLook.HAMMER_HALF_THICK + 0.5) - StaffLook.HAMMER_BACK), "level with the head's middle (whole pixels), its two faces as low: %s" % below)
+	var past: Vector2 = look.contact_position() - look.tip_position()
+	check(is_equal_approx(past.y, 0.0), "a hammer strikes on the staff's line, its head's middle: %s" % past)
+	check(is_equal_approx(past.x, floorf(StaffLook.HAMMER_HALF_THICK + 0.5) * 2.0 - StaffLook.HAMMER_BACK), "with its striking face, past the tip (whole pixels): %s" % past)
 
 
 func test_a_hammer_binds_every_infusion_of_its_spell() -> void:

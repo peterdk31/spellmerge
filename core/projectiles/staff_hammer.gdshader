@@ -13,8 +13,8 @@ render_mode blend_premul_alpha;
 // falls they hand back. `hammer_size` scales it (1 a plain
 // slam's; as many times as its cards grew the spell, a bigger card's 1.6). As it lands its head
 // smushes (`hammer_squash`, 0 to 0.5: the staff's squash), as a hammer's head does when its end
-// strikes: it shortens along its length and bulges thicker along the staff, its lowest corner (on
-// the ground) kept where it struck, and a lip spreads at each end; then it springs back. Blending is premultiplied: its pixels are
+// strikes: it shortens along its length and bulges thicker along the staff, the middle of its striking face (`hammer_down`:
+// StaffHammer.KEPT) kept where it struck, and a lip spreads at each end; then it springs back. Blending is premultiplied: its pixels are
 // opaque, its light added. Warmed as a rect (RECT) before the first room.
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"

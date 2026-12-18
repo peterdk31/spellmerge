@@ -70,7 +70,7 @@ func take() -> void:
 				ghosts.add_copy(copy, Transform2D(0.0, Vector2.ZERO) * copy.transform, Color.WHITE, ECHO_ALPHA, 0.0, 0.0, true)
 				continue
 			var head: Vector2 = StaffFlail.head_at(tip, Vector2(amount, 1.0), Vector2.INF)
-			ghosts.write_row(i, form, amount, 1.0, 0.3, 0.0, tip, colour, ECHO_ALPHA, StaffHammer.down(tip.normalized()), head, PackedColorArray())
+			ghosts.write_row(i, form, amount, 1.0, 0.3, 0.0, tip, colour, ECHO_ALPHA, StaffHammer.KEPT, head, PackedColorArray())
 			ghosts.copy_row(i, copy, Color.WHITE, ECHO_ALPHA, 0.0, 0.0, true)
 			ghosts.add_form(copy, form, i, at, StaffForms.square(form, Vector2(amount, 1.0), head))
 			if form == &"whip":

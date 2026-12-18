@@ -95,7 +95,7 @@ static func make(form: StringName) -> StaffForm:
 
 ## The drawn point that strikes, from the grip, of a staff whose drawn tip is `tip` (from the grip, as
 ## stretched) and which is `made.x` of the way into the form `form`, `made.y` times its size: the tip
-## with no form, a hammer head's lowest corner, a spear's point, a scythe blade's front edge, a lash's
+## with no form, the middle of a hammer head's striking face, a spear's point, a scythe blade's front edge, a lash's
 ## end, a flail's head on the tip, a bazooka's muzzle, the claws' middle talon's point, a chakram's ring's rim, a katana's point.
 static func contact(form: StringName, tip: Vector2, made: Vector2) -> Vector2:
 	match form:
@@ -155,9 +155,8 @@ static func weapon_tip(point: Vector2, plain: Vector2, form: StringName, tip: Ve
 
 ## The drawn point that strikes (from the grip) of the weapon whose tip is `weapon` (`weapon_tip`)
 ## on a staff whose own drawn tip is `tip`, `made` as for `contact`: its head's point as `contact`
-## puts it on the staff's own tip, turned with the haft (so a hammer's corner that strikes is the one
-## lowest for the staff's own way, its head the same block either way). `contact` itself for a weapon
-## no longer than its staff.
+## puts it on the staff's own tip, turned with the haft. `contact` itself for a weapon no longer than
+## its staff.
 static func weapon_contact(form: StringName, tip: Vector2, weapon: Vector2, made: Vector2) -> Vector2:
 	var at_tip: Vector2 = contact(form, tip, made)
 	if weapon == tip or tip.is_zero_approx() or weapon.is_zero_approx():

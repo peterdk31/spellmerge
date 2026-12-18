@@ -6,8 +6,13 @@ extends StaffForm
 ## each way round the grip at size 1, grown with the hammer so it is never cut off. Whoever draws a
 ## staff shows it each step through its `StaffForms` (`show_on`): the wizard's look (`StaffLook`), a
 ## soul's and the stand-in of a slam no staff holds (Feel's `stand_ins.gd`), so they are one hammer. Its shape
-## (`bottom`, `down`, `contact`) is here too, handed to its shader, so where it lands and what is
+## (`face`, `KEPT`, `contact`) is here too, handed to its shader, so where it lands and what is
 ## drawn are one.
+
+## What its head's smush keeps where it is, as its shader's `hammer_down` reads it: x along its length
+## (0 its middle), y along the staff (1 its striking face): the middle of its striking face, which
+## came down on the point it struck (`face`).
+const KEPT: Vector2 = Vector2(0.0, 1.0)
 
 ## The size its square was last drawn for, and how much further its haft reached (`StaffForms.far`:
 ## a grown weapon drawn longer): drawn again when either changes.
@@ -73,8 +78,8 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, squash:
 	shown.set_shader_parameter(&"hammer_squash", squash)
 	var way: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
 	shown.set_shader_parameter(&"hammer_dir", way)
-	# Its smush keeps its lowest corner, the one that hit the ground, where it is.
-	shown.set_shader_parameter(&"hammer_down", down(way))
+	# Its smush keeps the middle of its striking face, what struck, where it is.
+	shown.set_shader_parameter(&"hammer_down", KEPT)
 	shown.set_shader_parameter(&"hammer_reach", tip.length())
 	shown.set_shader_parameter(&"glow_color", colour)
 	shown.set_shader_parameter(&"hammer_glow", glow)
@@ -86,11 +91,11 @@ func show_on(sprite: Sprite2D, tip: Vector2, amount: float, size: float, squash:
 
 ## The drawn point that strikes from the grip, for the drawn tip `tip` (from the grip, as stretched)
 ## and the hammer `hammer` (`StaffForms`' `made`) (x how far the staff is one, y its size): the tip, moved toward the
-## hammer head's lowest corner as far as the staff has reshaped into it (`StaffMorph.shaped`).
+## middle of the head's striking face (`face`) as far as the staff has reshaped into it (`StaffMorph.shaped`).
 static func contact(tip: Vector2, hammer: Vector2) -> Vector2:
 	if hammer.x <= 0.0:
 		return tip
-	return tip + bottom(tip, hammer.y) * StaffMorph.shaped(hammer.x)
+	return tip + face(tip, hammer.y) * StaffMorph.shaped(hammer.x)
 
 
 ## The outline its staff reshapes into at size `size` (`StaffForms.outline`): the haft from the grip,
@@ -113,21 +118,11 @@ static func haft(size: float) -> Vector4:
 	return Vector4(StaffForms.HAFT_BUTT, -StaffLook.HAMMER_BACK, StaffForms.HAFT_HALF * size, 0.0)
 
 
-## From the drawn tip `tip` (from the grip) to the lowest corner on the screen of a whole hammer head
-## of size `size` on it (its shape as its shader draws it, at rest).
-static func bottom(tip: Vector2, size: float) -> Vector2:
+## From the drawn tip `tip` (from the grip) to the middle of the striking face (its face away from
+## the grip) of a whole hammer head of size `size` on it (its shape as its shader draws it, at rest):
+## what comes down on the point a slam strikes, its head squarely in the middle of its ring, at any
+## size (the owner, 2026-12-18: "Face centred on the ring", in place of 2026-11-08's lowest corner).
+static func face(tip: Vector2, size: float) -> Vector2:
 	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
-	var across: Vector2 = Vector2(-dir.y, dir.x)
 	var thick: float = floorf(StaffLook.HAMMER_HALF_THICK * size + 0.5)
-	var long: float = floorf(StaffLook.HAMMER_HALF_LONG * size + 0.5)
-	var low: Vector2 = down(dir)
-	return dir * (thick - StaffLook.HAMMER_BACK) + across * low.x * long + dir * low.y * thick
-
-
-## Which corner of the head is lowest on the screen, for a staff pointing along `dir`: x the end of
-## its length (1 along its `across`, -1 the other), y the face along the staff (1 the tip's, -1 the
-## back, 0 for a staff lying flat across the screen, whose two faces are as low).
-static func down(dir: Vector2) -> Vector2:
-	var across: Vector2 = Vector2(-dir.y, dir.x)
-	var along: float = 0.0 if absf(dir.y) < 0.05 else signf(dir.y)
-	return Vector2(1.0 if across.y >= 0.0 else -1.0, along)
+	return dir * (thick * 2.0 - StaffLook.HAMMER_BACK)

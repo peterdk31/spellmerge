@@ -412,7 +412,6 @@ func _show_form(at: int, form: StringName, sprite: Sprite2D, tip: Vector2, amoun
 		whip.show_on(sprite, tip, amount, size, squash, colour, glow, infusions)
 		_ease_whip(whip)
 	var made := Vector2(amount, size)
-	var dir: Vector2 = tip.normalized() if not tip.is_zero_approx() else Vector2.RIGHT
 	var head: Vector2 = Vector2.INF
 	if showing == &"flail":
 		head = StaffFlail.head_at(tip, made, reach - sprite.position if reach.is_finite() else Vector2.INF)
@@ -420,7 +419,7 @@ func _show_form(at: int, form: StringName, sprite: Sprite2D, tip: Vector2, amoun
 		head = StaffChakram.ring_at(tip, made, reach - sprite.position if reach.is_finite() else Vector2.INF)
 	_grips[at] = sprite.position
 	_squares[at] = StaffForms.square(showing, made, head, tip.length())
-	_ghosts.write_row(at, showing, amount, size, glow, squash, tip, colour, _alphas[at], StaffHammer.down(dir), head, infusions)
+	_ghosts.write_row(at, showing, amount, size, glow, squash, tip, colour, _alphas[at], StaffHammer.KEPT, head, infusions)
 
 
 ## Stand-in `at`'s form hidden (a whip's lash forgets where its end was, as a hidden node's does).

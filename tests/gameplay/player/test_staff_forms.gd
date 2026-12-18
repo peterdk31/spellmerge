@@ -207,6 +207,10 @@ func test_a_grown_hammer_and_spear_reach_out_while_their_grip_stays() -> void:
 			check(grip.distance_to(plain_grip) <= 1.0, "%s lands its grip at %s, where a plain one's is (%s)" % [what, grip, plain_grip])
 			check((grip + StaffForms.weapon_contact(form, tip, weapon, made)).distance_to(point) <= 1.0, "%s: its point on the point it strikes" % what)
 			check(weapon.length() > tip.length() * 4.0, "%s is drawn longer (%.0f, its staff %.0f)" % [what, weapon.length(), tip.length()])
+			if form == &"hammer":
+				# The owner, 2026-12-18: "Face centred on the ring": its haft points straight at the
+				# point struck, so the middle of its striking face, not a corner, is on it.
+				check((point - grip).normalized().dot(weapon.normalized()) > 0.9999, "%s: its striking face's middle comes down on the ring's middle" % what)
 		var tip := Vector2(16.0, 0.0)
 		check_equal(StaffForms.weapon_tip(Vector2(32.0, 0.0), Vector2(32.0, 0.0), form, tip, Vector2(1.0, 1.0)), tip, "a plain %s is the staff's own length" % form)
 		check_equal(StaffForms.weapon_tip(Vector2(200.0, 0.0), Vector2(32.0, 0.0), form, tip, Vector2(0.0, 6.0)), tip, "a staff not yet a %s is its own length" % form)
@@ -214,3 +218,14 @@ func test_a_grown_hammer_and_spear_reach_out_while_their_grip_stays() -> void:
 		check(StaffForms.haft(form, 4.0).z > StaffForms.haft(form, 1.0).z * 3.9, "a grown %s's haft is as many times as thick" % form)
 	var half: Vector2 = StaffForms.drawn_tip(Vector2(16.0, 0.0), Vector2(116.0, 0.0), 0.5)
 	check_equal(half, Vector2(66.0, 0.0), "it grows as the staff lands, never in a jump")
+
+
+## The owner, 2026-12-18: "Face centred on the ring". A hammer of any size strikes with the middle of
+## its head's striking face, on the staff's line past its tip, never a corner off to the side.
+func test_a_hammer_strikes_with_the_middle_of_its_face() -> void:
+	for size: float in [1.0, 1.6, pow(1.6, 4.0)]:
+		for n in StaffLook.DIRECTIONS:
+			var tip: Vector2 = Vector2(16.0, 0.0).rotated(n * TAU / StaffLook.DIRECTIONS)
+			var past: Vector2 = StaffHammer.contact(tip, Vector2(1.0, size)) - tip
+			var face: float = floorf(StaffLook.HAMMER_HALF_THICK * size + 0.5) * 2.0 - StaffLook.HAMMER_BACK
+			check(past.is_equal_approx(tip.normalized() * face), "a hammer %.2f times its size pointing %s strikes with its face's middle, %.0f past the tip: %s" % [size, tip, face, past])

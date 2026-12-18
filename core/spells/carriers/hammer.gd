@@ -370,6 +370,8 @@ func reach_of(spell: CompiledSpell) -> float:
 
 ## A slam's size is its impact's reach too: a bigger hammer (drawn as many times its size,
 ## `StaffLook.HAMMER_EXTENT`) comes down as many times further out, its ring round it as many times
-## wider (its `radius`), so the whole blow is as many times its size round the hand.
+## wider (its `radius`), so the whole blow is as many times its size round the hand. Its caster is
+## moved no further than a plain one's: its handle grows to reach there (`StaffForms.weapon_tip`; the
+## owner, 2026-12-18).
 func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.ray_length *= factor

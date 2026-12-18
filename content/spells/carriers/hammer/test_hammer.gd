@@ -430,6 +430,8 @@ func test_it_hops_up_drops_and_squashes_its_head_against_the_floor() -> void:
 	var squash_at: float = -1.0
 	var most_squash: float = 0.0
 	var sprung: bool = false
+	var dropped: bool = false
+	var whole: bool = false
 	for n in 30:
 		arena.run(1.0 / 60.0)
 		var t: float = (n + 1) / 60.0
@@ -442,10 +444,14 @@ func test_it_hops_up_drops_and_squashes_its_head_against_the_floor() -> void:
 			squash_at = t - wind
 		if t > wind + 0.06 and t < wind + 0.12 and stretch > 0.0:
 			sprung = true
+		if t > wind and t < wind + 0.03 and lift < 1.0:
+			dropped = true
+		if t > wind + 0.13 and t < wind + 0.2 and is_zero_approx(stretch):
+			whole = true
 	check(most_lift >= 12.0, "it hops up in the wind-up: %.1f pixels" % most_lift)
 	check(most_squash >= 0.3, "its head squashes hard against the floor: %.2f" % most_squash)
 	check(squash_at >= 0.0 and squash_at <= 0.06, "just after the smack: %.3f s" % squash_at)
+	check(dropped, "it drops hard with the smack")
 	check(sprung, "and springs back past whole")
-	arena.run(0.1)
-	check(is_zero_approx(arena.spells.poses().staff_stretch(0)), "whole again soon after")
+	check(whole, "whole again within 0.2 s of the smack")
 	arena.free_all()

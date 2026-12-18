@@ -64,7 +64,7 @@ A job reads the runtime's arrays and dictionaries through members of its own of 
 | What | Asked as | Its source |
 |---|---|---|
 | the beams' and the swings' rows | `beams()` (a `BeamView`), `swings()` (a `SwingView`): columns by row, and a row's spell's numbers (`tint(at)`, `growth(at)`, `arc(at)`) | `CarrierBeam.read_view`, `CarrierSwing.read_view` |
-| the Pulse's rings, the open portals, the swings and slams no staff holds | `pulses()` (`PulseView`), `portals()` (`PortalView`), `stand_ins()` (`StandInView`) | `CarrierPulse.read_view`, `CarrierPortal.read_view`, `read_stand_ins` |
+| the Pulse's rings, the open portals, the swings and hammers no staff holds | `pulses()` (`PulseView`), `portals()` (`PortalView`), `stand_ins()` (`StandInView`) | `CarrierPulse.read_view`, `CarrierPortal.read_view`, `read_stand_ins` |
 | a staff's numbers, by actor and staff | `is_winding`, `cooldown_left`, `cast_index`, `firing_cast`, `staff_of` | `_wind_due`, `_cooldown`, `_cursor`, `_installed` |
 | an actor's aim | `aim_origin_of`, `aim_of` | `_aim_origin`, `_aim_dir`, `_aim_seen` |
 | the body a seat's HUD is about | `shown_of_seat` | the actor table's view (`ActorsView`) |

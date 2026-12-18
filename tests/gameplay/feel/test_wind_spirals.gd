@@ -203,8 +203,8 @@ func test_a_card_with_no_wind_look_shows_nothing_new() -> void:
 ## A multicast's looks play in turn (the owner, 2026-12-04: "each card's in turn"): a carrier with no
 ## look is quiet for its share, then the Black Hole's spiral for its own.
 func test_a_multicasts_lookless_share_is_quiet_then_the_hole_spirals() -> void:
-	_wind_turns(0, [&"", &"black_hole"] as Array[StringName], PackedFloat32Array([0.25, 0.35]), 0.6, &"slam")
-	check_equal(_spirals().winding(), 0, "a Slam's share first: quiet")
+	_wind_turns(0, [&"", &"black_hole"] as Array[StringName], PackedFloat32Array([0.25, 0.35]), 0.6, &"hammer")
+	check_equal(_spirals().winding(), 0, "a Hammer's share first: quiet")
 	_run(12)
 	check_equal(_spirals().winding(), 0, "still quiet a fifth of a second in")
 	_run(4)
@@ -237,8 +237,8 @@ func test_each_look_has_its_own_share_in_turn() -> void:
 	var cue_of: Callable = func(card: StringName) -> StringName: return {&"bolt": &"bolt_look", &"black_hole": &"spiral_look"}.get(card, &"")
 	looks.spells = spells
 	spells.left = 1.0
-	# A staff's own 0.2 s, a Bolt (0.1 s, a look), a Slam (0.3 s, none), a Black Hole (0.4 s).
-	looks.begin(0, 1, 1.0, [&"bolt", &"slam", &"black_hole"] as Array[StringName], PackedFloat32Array([0.1, 0.3, 0.4]), cue_of, VOID, 0, 0)
+	# A staff's own 0.2 s, a Bolt (0.1 s, a look), a Hammer (0.3 s, none), a Black Hole (0.4 s).
+	looks.begin(0, 1, 1.0, [&"bolt", &"hammer", &"black_hole"] as Array[StringName], PackedFloat32Array([0.1, 0.3, 0.4]), cue_of, VOID, 0, 0)
 	var windows: Array = looks.windows_of(0, 1)
 	check_equal(windows.size(), 2, "two looks: the slam has none")
 	check_equal(windows[0][0], &"bolt_look", "the bolt's first")
@@ -257,7 +257,7 @@ func test_each_look_has_its_own_share_in_turn() -> void:
 	spells.winding = false
 	looks.step()
 	check(looks.windows_of(0, 1).is_empty(), "over with its wind-up")
-	looks.begin(0, 1, 0.5, [&"slam"] as Array[StringName], PackedFloat32Array([0.5]), cue_of, VOID, 0, 0)
+	looks.begin(0, 1, 0.5, [&"hammer"] as Array[StringName], PackedFloat32Array([0.5]), cue_of, VOID, 0, 0)
 	check(looks.windows_of(0, 1).is_empty(), "no look: nothing laid out")
 
 
@@ -281,13 +281,13 @@ func test_it_respects_the_effects_row_and_particles_off() -> void:
 	check_equal(spirals.playing(), 1, "but its wind-up is followed")
 
 
-## A new wind-up whose first look comes after a quiet share (a Slam, then a Black Hole) is a new
+## A new wind-up whose first look comes after a quiet share (a Hammer, then a Black Hole) is a new
 ## spiral, never taken over from the last cast's still on that staff (the review of 2026-12-04).
 func test_a_new_wind_ups_late_first_look_is_a_new_spiral() -> void:
 	_wind(0, &"black_hole", 2.0)
 	_run(100)
 	check(_spirals().pace_of(0, 1) > 2.5, "the last cast's spiral is quick by now (%s)" % _spirals().pace_of(0, 1))
-	_wind_turns(0, [&"", &"black_hole"] as Array[StringName], PackedFloat32Array([0.1, 0.5]), 0.6, &"slam")
+	_wind_turns(0, [&"", &"black_hole"] as Array[StringName], PackedFloat32Array([0.1, 0.5]), 0.6, &"hammer")
 	_run(8)
 	check_equal(_spirals().winding(), 1, "one spiral winds, the new one")
 	check(_spirals().pace_of(0, 1) < WindSpiralsScript.START_PACE + 0.5, "from its own start, not the last one's pace (%s)" % _spirals().pace_of(0, 1))

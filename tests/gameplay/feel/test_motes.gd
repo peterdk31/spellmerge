@@ -729,7 +729,7 @@ func test_a_flashs_sparks_are_its_cues_motes() -> void:
 	var feel: FeelScript = made[1]
 	var motes: MotesScript = feel.motes()
 	var want: Dictionary = {
-		&"impact": &"spark", &"expire": &"spark", &"deflect": &"spark", &"parry": &"spark", &"slam": &"spark",
+		&"impact": &"spark", &"expire": &"spark", &"deflect": &"spark", &"parry": &"spark", &"hammer": &"spark",
 		&"shield_block": &"spark", &"rune_burst": &"spark", &"cast": &"spark",
 		&"cast_rune": &"spark", &"cast_wall": &"spark", &"appear": &"spark",
 		&"conjure": &"spark", &"trade": &"spark", &"vanish": &"glimmer",
@@ -786,7 +786,7 @@ func test_the_dense_cues_throw_their_kinds() -> void:
 	var feel: FeelScript = made[1]
 	var motes: MotesScript = feel.motes()
 	bus.room_entered.emit(ARENA, 0)
-	for id: StringName in [&"blast", &"fireball", &"slam", &"quake", &"nova", &"enemy_death", &"boss_death"]:
+	for id: StringName in [&"blast", &"fireball", &"hammer", &"quake", &"nova", &"enemy_death", &"boss_death"]:
 		var before: int = motes.next_row()
 		feel.play_cue(id, 0, Vector2(100.0, 100.0), Vector2.RIGHT, 48.0, Color.WHITE, FIRE_LOOK)
 		var written: int = motes.next_row() - before
@@ -886,7 +886,7 @@ func test_every_kind_a_cue_names_is_there() -> void:
 func test_a_cues_chips_are_its_motes() -> void:
 	var made: Array = _feel()
 	var feel: FeelScript = made[1]
-	feel.play_cue(&"slam", 0, Vector2(100.0, 100.0), Vector2.RIGHT, 40.0)
+	feel.play_cue(&"hammer", 0, Vector2(100.0, 100.0), Vector2.RIGHT, 40.0)
 	check(feel.motes().next_row() > 0, "its motes")
 	check_equal(feel.flashes_of(&"burst"), 1, "its other flashes stay")
 

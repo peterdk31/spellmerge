@@ -216,7 +216,7 @@ func test_a_stray_plays_its_carriers_staff_animation() -> void:
 	# as a wizard's does (ActorLook's pose, shared by every look).
 	var slammer := StaffCards.new()
 	slammer.staff = STRAYS[4].staffs[0].staff
-	slammer.cards = [&"slam"]
+	slammer.cards = [&"hammer"]
 	var data := STRAYS[4].duplicate() as EnemyBase
 	data.staffs = [slammer]
 	var world := AiFixture.new(root, 1)

@@ -16,7 +16,7 @@ const CASTS: Array = [
 	[[&"plus_two", &"chakram"], [6, 20, 40]],
 	# Two carriers: each echo its own carrier's weapon (the owner, 2026-12-17).
 	[[&"double", &"javelin", &"whip"], [1, 3, 6]],
-	[[&"double", &"flail", &"slam"], [6, 20, 40]],
+	[[&"double", &"flail", &"hammer"], [6, 20, 40]],
 ]
 const MOMENTS: Array[String] = ["strike", "hold", "go"]
 

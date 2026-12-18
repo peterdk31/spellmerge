@@ -21,7 +21,7 @@ const CROP := Vector2i(112, 72)
 
 ## By gate: the card the wizard holds that meets its need.
 const ANSWERS: Dictionary[StringName, StringName] = {
-	GateRule.GATE_VINES: &"fire", GateRule.GATE_BLOCK: &"slam", GateRule.GATE_DARK: &"lightning",
+	GateRule.GATE_VINES: &"fire", GateRule.GATE_BLOCK: &"hammer", GateRule.GATE_DARK: &"lightning",
 	GateRule.GATE_HOLE: &"dash",
 }
 

@@ -32,7 +32,7 @@ var hits: int = 0
 
 ## A build of seat 1's RT staff in the hub: the default build's (the Brawler's) RT staff, its two
 ## cards swapped (the hub's wizard wears the default with no pick: the owner, 2026-12-04).
-const BUILT: Array[StringName] = [&"slam", &"swing"]
+const BUILT: Array[StringName] = [&"hammer", &"swing"]
 
 
 func before_each() -> void:

@@ -16,7 +16,7 @@ A plume is a soft, billowing column of smoke that Feel raises where something sm
 
 ## Kinds
 
-`rocket_trail` (the Rocket's flight), `burst_smoke` (the Rocket's burst, `rocket_burst`, a Blast card's, `fireball`, and a Lob's, `lob_burst`: their cues' `plume` parts), `back_blast` (out the back of the bazooka as a Rocket fires, `cast_rocket`), `lob_fuse` (a Lob's thin fuse trail while it flies), `pale_dust` (a Slam's crater, `slam`; a portal closing, `portal_close`; a wall crumbling as its life ends, `wall_crumble`), `burn_smoke` (a burning body, status `burn`), `fire_pit_smoke` (a lit fire pit, its `MoteSource`), `wreck_smoke` (a burst exploding barrel's smouldering wreck, its `broken` look's ash), `ground_smoke` (burning floor, the `floor` cover's `burning` state). Each file says what it is by its fields.
+`rocket_trail` (the Rocket's flight), `burst_smoke` (the Rocket's burst, `rocket_burst`, a Blast card's, `fireball`, and a Lob's, `lob_burst`: their cues' `plume` parts), `back_blast` (out the back of the bazooka as a Rocket fires, `cast_rocket`), `lob_fuse` (a Lob's thin fuse trail while it flies), `pale_dust` (a Hammer's crater, `hammer`; a portal closing, `portal_close`; a wall crumbling as its life ends, `wall_crumble`), `burn_smoke` (a burning body, status `burn`), `fire_pit_smoke` (a lit fire pit, its `MoteSource`), `wreck_smoke` (a burst exploding barrel's smouldering wreck, its `broken` look's ash), `ground_smoke` (burning floor, the `floor` cover's `burning` state). Each file says what it is by its fields.
 
 ## Allowed files
 

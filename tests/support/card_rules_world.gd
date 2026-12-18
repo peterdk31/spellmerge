@@ -318,7 +318,7 @@ func _shot_within(distance: float) -> bool:
 
 
 func _is_quiet() -> bool:
-	if projectiles.get_count() > 0 or CarrierBeam.of(spells).beam_count() > 0 or CarrierSwing.of(spells).swing_count() > 0 or CarrierFlail.of(spells).whirl_count() > 0 or CarrierClaws.of(spells).rake_count() > 0 or CarrierChakram.of(spells).throw_count() > 0 or CarrierSlam.of(spells).slam_count() > 0 or CarrierPortal.of(spells).portal_count() > 0 or CarrierPulse.of(spells).pulse_count() > 0 or CarrierLob.of(spells).lob_count() > 0 or CarrierSaw.of(spells).disc_count() > 0 or CarrierWisps.of(spells).wisp_count() > 0:
+	if projectiles.get_count() > 0 or CarrierBeam.of(spells).beam_count() > 0 or CarrierSwing.of(spells).swing_count() > 0 or CarrierFlail.of(spells).whirl_count() > 0 or CarrierClaws.of(spells).rake_count() > 0 or CarrierChakram.of(spells).throw_count() > 0 or CarrierHammer.of(spells).slam_count() > 0 or CarrierPortal.of(spells).portal_count() > 0 or CarrierPulse.of(spells).pulse_count() > 0 or CarrierLob.of(spells).lob_count() > 0 or CarrierSaw.of(spells).disc_count() > 0 or CarrierWisps.of(spells).wisp_count() > 0:
 		return false
 	# A cast still winding up (a slow cast's wind-up may be longer than QUIET_SECONDS) is busy too.
 	if not spells._pending.is_empty() or spells._moves.under_way() > 0 or spells._jq_count > 0 or spells._winding > 0:
@@ -461,10 +461,10 @@ func _sample() -> void:
 				var gate: int = CarrierPortal.of(spells).portal_gate(at, n)
 				gates.append("%s>%s r%.1f" % [_at(projectiles.gate_position(gate)), _at(projectiles.gate_face(gate) * 100.0), projectiles.gate_radius(gate)])
 			_put("portal %s %s" % [_who(CarrierPortal.of(spells).portal_caster(at)), " ".join(gates)])
-	for at in CarrierSlam.of(spells).slam_slots():
-		if CarrierSlam.of(spells).slam_on(at):
+	for at in CarrierHammer.of(spells).slam_slots():
+		if CarrierHammer.of(spells).slam_on(at):
 			# A slam's row is read directly: Spells has no getter for its caster and aim.
-			_put("slam %s %s from %s way %s impact %s" % [_who(CarrierSlam.of(spells)._sl_actor[at]), _node(CarrierSlam.of(spells)._sl_tag[at]), _at(CarrierSlam.of(spells)._sl_origin[at]), _at(CarrierSlam.of(spells)._sl_dir[at] * 100.0), _at(CarrierSlam.of(spells).slam_impact(at)) if CarrierSlam.of(spells).slam_impact(at).is_finite() else "-"])
+			_put("hammer %s %s from %s way %s impact %s" % [_who(CarrierHammer.of(spells)._sl_actor[at]), _node(CarrierHammer.of(spells)._sl_tag[at]), _at(CarrierHammer.of(spells)._sl_origin[at]), _at(CarrierHammer.of(spells)._sl_dir[at] * 100.0), _at(CarrierHammer.of(spells).slam_impact(at)) if CarrierHammer.of(spells).slam_impact(at).is_finite() else "-"])
 	for at in CarrierSwing.of(spells).swing_slots():
 		if CarrierSwing.of(spells).swing_on(at):
 			_put("swing %s %s at %s to %s side %d turned %d reach %d" % [_who(CarrierSwing.of(spells).swing_actor(at)), _node(CarrierSwing.of(spells).swing_tag(at)), _at(CarrierSwing.of(spells).swing_origin(at)), _at(CarrierSwing.of(spells).swing_dir(at) * 100.0), CarrierSwing.of(spells).swing_side(at), roundi(rad_to_deg(CarrierSwing.of(spells).swing_turned(at))), roundi(CarrierSwing.of(spells).swing_reach(at))])

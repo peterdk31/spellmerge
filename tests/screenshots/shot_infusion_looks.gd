@@ -35,7 +35,7 @@ func take() -> void:
 		input.call("send_virtual_aim", p, Vector2.RIGHT)
 		var cards: Array[StringName] = []
 		cards.assign(INFUSIONS[p])
-		cards.append(&"slam")
+		cards.append(&"hammer")
 		spells.call("install_staff", row[p].id, 3, spells.call("compile_staff", cards, STAFF))
 	await settle(40)
 	for p in 4:

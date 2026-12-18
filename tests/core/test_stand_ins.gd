@@ -25,7 +25,7 @@ func _stand_ins() -> StandInView:
 ## Steps until `count` slams are out (2 s at most); true when they are.
 func _until_slams(count: int) -> bool:
 	for _n in 120:
-		if CarrierSlam.of(_arena.spells).slam_count() == count:
+		if CarrierHammer.of(_arena.spells).slam_count() == count:
 			return true
 		_arena.run(STEP)
 	return false
@@ -33,7 +33,7 @@ func _until_slams(count: int) -> bool:
 
 ## The first live slam's row.
 func _first_slam() -> int:
-	var slams: CarrierSlam = CarrierSlam.of(_arena.spells)
+	var slams: CarrierHammer = CarrierHammer.of(_arena.spells)
 	for at in slams.slam_slots():
 		if slams.slam_on(at):
 			return at
@@ -42,13 +42,13 @@ func _first_slam() -> int:
 
 func test_a_staffs_own_slam_has_no_stand_in() -> void:
 	_arena = ArenaScript.new(root)
-	_arena.install_cards(0, 0, ["slam"])
+	_arena.install_cards(0, 0, ["hammer"])
 	check(_arena.cast(0, 0), "cast")
 	var seen: int = 0
 	var slammed: bool = false
 	for _n in 60:
 		_arena.run(STEP)
-		slammed = slammed or CarrierSlam.of(_arena.spells).slam_count() > 0
+		slammed = slammed or CarrierHammer.of(_arena.spells).slam_count() > 0
 		seen += _stand_ins().count
 	check(slammed, "the staff slams")
 	check_equal(seen, 0, "and its own body plays it: no stand-in")
@@ -56,15 +56,15 @@ func test_a_staffs_own_slam_has_no_stand_in() -> void:
 
 func test_a_staffs_own_slam_strikes_as_it_leaves() -> void:
 	_arena = ArenaScript.new(root)
-	_arena.install_cards(0, 0, ["slam"])
+	_arena.install_cards(0, 0, ["hammer"])
 	check(_arena.cast(0, 0), "cast")
 	check(_until_slams(1), "the slam leaves")
-	check(CarrierSlam.of(_arena.spells).slam_impact(_first_slam()).is_finite(), "struck at once: its cast wound it up")
+	check(CarrierHammer.of(_arena.spells).slam_impact(_first_slam()).is_finite(), "struck at once: its cast wound it up")
 
 
 func test_each_copy_of_a_penta_slam_has_a_stand_in_on_the_ring() -> void:
 	_arena = ArenaScript.new(root)
-	_arena.install_cards(0, 0, ["penta", "slam"])
+	_arena.install_cards(0, 0, ["penta", "hammer"])
 	check(_arena.cast(0, 0), "cast")
 	check(_until_slams(5), "five slams leave")
 	var view: StandInView = _stand_ins()
@@ -80,10 +80,10 @@ func test_each_copy_of_a_penta_slam_has_a_stand_in_on_the_ring() -> void:
 
 func test_a_slam_no_staff_holds_winds_up_before_it_strikes() -> void:
 	_arena = ArenaScript.new(root)
-	_arena.install_cards(0, 0, ["penta", "slam"])
+	_arena.install_cards(0, 0, ["penta", "hammer"])
 	check(_arena.cast(0, 0), "cast")
 	check(_until_slams(5), "five slams leave")
-	var slams: CarrierSlam = CarrierSlam.of(_arena.spells)
+	var slams: CarrierHammer = CarrierHammer.of(_arena.spells)
 	var at: int = _first_slam()
 	var wind: float = slams._sl_wind[at]
 	check(wind > 0.0, "it winds up on its own")
@@ -98,7 +98,7 @@ func test_a_slam_no_staff_holds_winds_up_before_it_strikes() -> void:
 
 func test_a_stand_in_raises_its_hammer_from_rest_and_lands_it() -> void:
 	_arena = ArenaScript.new(root)
-	_arena.install_cards(0, 0, ["penta", "slam"])
+	_arena.install_cards(0, 0, ["penta", "hammer"])
 	check(_arena.cast(0, 0), "cast")
 	check(_until_slams(5), "five slams leave")
 	var first: float = _stand_ins().look[StandInView.FORM]
@@ -121,7 +121,7 @@ func test_a_stand_in_raises_its_hammer_from_rest_and_lands_it() -> void:
 func test_a_payload_slam_waits_its_wind_up_once_with_its_stand_in() -> void:
 	_arena = ArenaScript.new(root)
 	var imp: Node2D = _arena.add_imp(Vector2(150, 0), 100000)
-	_arena.install_cards(0, 0, ["on_hit", "bolt", "slam"])
+	_arena.install_cards(0, 0, ["on_hit", "bolt", "hammer"])
 	check(_arena.cast(0, 0), "cast")
 	var before: int = _arena.lost(imp)
 	for _n in 120:
@@ -130,7 +130,7 @@ func test_a_payload_slam_waits_its_wind_up_once_with_its_stand_in() -> void:
 		_arena.run(STEP)
 	check(_arena.lost(imp) != before, "the bolt hits")
 	_arena.run(STEP * 2.0)
-	var slams: CarrierSlam = CarrierSlam.of(_arena.spells)
+	var slams: CarrierHammer = CarrierHammer.of(_arena.spells)
 	check_equal(slams.slam_count(), 1, "the slam is out at once")
 	check_equal(_stand_ins().count, 1, "with its stand-in, through the whole wait")
 	var at: int = _first_slam()

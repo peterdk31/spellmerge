@@ -21,6 +21,14 @@ extends RefCounted
 ## own animation at its own place; one of another carrier (a Javelin + Whip Double's lash) its own
 ## carrier's animation at its own age (the owner, 2026-12-17: "each echo shows its
 ## own carrier's weapon").
+##
+## A loose ring is the third kind: a chakram's ring in flight that no staff draws any more (a newer
+## cast took over the animation that drew it while it still chases foes or flies home: #1456's chain,
+## the owner, 2026-12-18: "the caster can still cast multiple chakrams if the cool downs allow it").
+## It is the ring alone where it is (`add_ring`), drawn on its own until it is caught, so any number
+## of rings are seen in the air at once (Feel's `stand_in_rings.gd`). One its staff never threw (a
+## Double's other, drawn as an echo until then) stays see-through as its echo was, to its catch
+## (`ring_echo`; the orchestrator for the owner, 2026-12-18, the Smooth rule).
 
 ## View only: the simulation never reads it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -59,6 +67,22 @@ var form: Array[StringName] = []
 ## 1 for an echo of a staff's strike (`fill_echo`: its staff alone, drawn as a ghost), 0 for a
 ## stand-in (`fill`: a copy of its caster's body).
 var echo: PackedByteArray = PackedByteArray()
+## The loose rings (`add_ring`): how many, each one's id (as a stand-in's: its carrier and its row's
+## birth), the actor whose ring it is (its colour), where its middle is in the world, how many times
+## its cards grew it, its glow and its tint (its animation's numbers there: `StaffPoses.Look.GLOW`,
+## its spell's tint), and its spell's infusions (shared, read only).
+var rings: int = 0
+var ring_id: PackedInt64Array = PackedInt64Array()
+var ring_actor: PackedInt32Array = PackedInt32Array()
+var ring_at: PackedVector2Array = PackedVector2Array()
+var ring_size: PackedFloat32Array = PackedFloat32Array()
+var ring_glow: PackedFloat32Array = PackedFloat32Array()
+var ring_tint: PackedColorArray = PackedColorArray()
+var ring_infusions: Array[PackedColorArray] = []
+## 1 for a loose ring that was an echo (drawn see-through, as its echo was), 0 for one its staff threw.
+var ring_echo: PackedByteArray = PackedByteArray()
+## The animation numbers a loose ring's glow is read from (one ring's, reused).
+var _ring_look: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Makes room for one more stand-in and returns its place: its numbers start at `place * SIZE` of
@@ -135,3 +159,33 @@ static func aside(aim: Vector2, rank: int) -> Vector2:
 ## The stand-in just added is not shown after all (it plays no animation).
 func drop() -> void:
 	count -= 1
+
+
+## Adds a loose ring of `spell` (see the class doc), the row born `born`, of `of_actor`, its middle at
+## `at` in the world, its glow its animation's `age` seconds in, of `wind` and `strike` seconds of
+## wind-up and strike (`StaffPoses.read_stand_in`: as its staff drew it); with `was_echo`, one its
+## staff never threw (see `ring_echo`).
+func add_ring(born: int, poses: StaffPoses, spell: CompiledSpell, age: float, wind: float, strike: float, of_actor: int, at: Vector2, was_echo: bool) -> void:
+	var place: int = rings
+	if ring_id.size() <= place:
+		var room: int = maxi(place + 1, ring_id.size() * 2)
+		ring_id.resize(room)
+		ring_actor.resize(room)
+		ring_at.resize(room)
+		ring_size.resize(room)
+		ring_glow.resize(room)
+		ring_tint.resize(room)
+		ring_infusions.resize(room)
+		ring_echo.resize(room)
+	if _ring_look.size() < SIZE:
+		_ring_look.resize(SIZE)
+	var lit: bool = poses.read_stand_in(spell, age, wind, strike, Vector2.RIGHT, 1, _ring_look, 0)
+	ring_id[place] = kind * KIND_STEP + born
+	ring_actor[place] = of_actor
+	ring_at[place] = at
+	ring_size[place] = maxf(spell.radius_scale, 1.0)
+	ring_glow[place] = _ring_look[StaffPoses.Look.GLOW] if lit else 0.0
+	ring_tint[place] = spell.tint
+	ring_infusions[place] = spell.infusion_looks
+	ring_echo[place] = 1 if was_echo else 0
+	rings += 1

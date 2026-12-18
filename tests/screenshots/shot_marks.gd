@@ -16,7 +16,7 @@ const MARKS: Array[Array] = [
 	[&"blast", Vector2(96.0, 230.0), 30.0, Color.WHITE, 0],
 	[&"blast", Vector2(208.0, 230.0), 30.0, Color("e0592f"), 1 << 0],
 	[&"blast", Vector2(320.0, 230.0), 30.0, Color("4fd6dc"), 1 << 1],
-	[&"slam", Vector2(432.0, 230.0), 34.0, Color.WHITE, 0],
+	[&"hammer", Vector2(432.0, 230.0), 34.0, Color.WHITE, 0],
 	[&"quake", Vector2(544.0, 230.0), 30.0, Color.WHITE, 0],
 	[&"blast", Vector2(400.0, 44.0), 30.0, Color.WHITE, 0],
 	[&"nova", Vector2(96.0, 312.0), 0.0, Color.WHITE, 0],

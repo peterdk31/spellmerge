@@ -174,6 +174,29 @@ def flail() -> list[Part]:
     ]
 
 
+def hammer() -> list[Part]:
+    """A war hammer leaning into its blow: a heavy stone head across the top, bound in light where the
+    haft goes in, the haft running down to its pommel, and sparks thrown off the face that strikes."""
+
+    def block(c: tuple[float, float], half_long: float, half_thick: float) -> list[tuple[float, float]]:
+        # A block lying across the haft: long from lower left to upper right, the haft's way thick.
+        along, across = (math.sqrt(0.5), -math.sqrt(0.5)), (math.sqrt(0.5), math.sqrt(0.5))
+        return [
+            (c[0] + along[0] * u * half_long + across[0] * v * half_thick, c[1] + along[1] * u * half_long + across[1] * v * half_thick)
+            for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+        ]
+
+    head = (6.0, 6.0)
+    return [
+        rod((13.4, 13.4), (6.4, 6.4), 1.0, material="Wood", surface="grain"),
+        ball((13.6, 13.6), 1.3, 1.3, material="Stone"),
+        poly(block(head, 5.4, 2.6), bevel=1.0, material="Stone", glint=True),
+        poly(block(head, 0.9, 2.8), bevel=0.3, material="Spark", seam=True),
+        rod((2.0, 13.2), (1.7, 11.4), 0.45, material="Spark", seam=False),
+        rod((3.8, 14.1), (5.4, 13.3), 0.45, material="Spark", seam=False),
+    ]
+
+
 def javelin() -> list[Part]:
     """A spear thrust up and right, its leaf blade on a bound collar, the rush of the lunge behind it."""
     return [
@@ -348,18 +371,6 @@ def scythe() -> list[Part]:
         rod((3.8, 12.2), head, 0.85, material="Wood", surface="grain"),
         rod((8.8, 7.2), (9.8, 6.2), 1.1, material="Spark", seam=True),
         poly(outer + hollow, bevel=0.5, material="Bone", glint=True),
-    ]
-
-
-def slam() -> list[Part]:
-    """A hammer coming down on the floor, sparks flying from the blow."""
-    return [
-        box(1.0, 13.4, 15.0, 15.0, bevel=0.5, material="Stone", surface="speckle"),
-        rod((8.0, 1.8), (8.0, 8.0), 0.9, material="Wood", surface="grain"),
-        box(3.6, 7.4, 12.4, 12.6, bevel=1.0, corner=0.6, material="Stone", glint=True),
-        box(3.6, 9.4, 12.4, 10.4, bevel=0.3, material="Spark", seam=True),
-        rod((2.6, 11.6), (1.2, 9.4), 0.45, material="Spark", seam=False),
-        rod((13.4, 11.6), (14.8, 9.4), 0.45, material="Spark", seam=False),
     ]
 
 
@@ -1240,7 +1251,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "rocket": (SPELLS / "carriers/rocket", rocket),
     "portal": (SPELLS / "carriers/portal", portal), "pulse": (SPELLS / "carriers/pulse", pulse),
     "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),
-    "slam": (SPELLS / "carriers/slam", slam),
+    "hammer": (SPELLS / "carriers/hammer", hammer),
     "spray": (SPELLS / "carriers/spray", spray), "swap": (SPELLS / "carriers/swap", swap),
     "swing": (SPELLS / "carriers/swing", swing), "teleport": (SPELLS / "carriers/teleport", teleport),
     "wall": (SPELLS / "carriers/wall", wall),

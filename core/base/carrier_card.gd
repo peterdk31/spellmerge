@@ -53,7 +53,7 @@ const POSE_RANGES: Dictionary = {
 ## What it fires: the id of its carrier (`core/spells/carriers/`, docs/CARRIERS.md): &"atom" (the
 ## atom and bolt), &"rune",
 ## &"beam", &"dash", &"teleport", &"swap", &"wall", &"totem",
-## &"swing" or &"slam". The carrier decides what every other card does on it.
+## &"swing" or &"hammer". The carrier decides what every other card does on it.
 @export var carrier: StringName = &"atom"
 ## Extra targets each shot passes through before it ends.
 @export var pierce: int = 0

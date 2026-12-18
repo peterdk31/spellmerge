@@ -12,7 +12,7 @@ const E := TriggerBase.Event
 const SHOTS: Array = [&"atom", &"rune", &"swap", &"wall", &"pool"]
 ## What is over at once: no timer ticks, nothing hears a hurt on it (rules R4d) and nothing is left
 ## for a recast or any cast. A javelin's thrust and a whip's crack strike once, as a slam does.
-const AT_ONCE: Array = [&"slam", &"teleport", &"spray", &"javelin", &"whip"]
+const AT_ONCE: Array = [&"hammer", &"teleport", &"spray", &"javelin", &"whip"]
 ## What meets no shot (no `CarrierTraits.GUARD`), so no block fires on it: a portal passes every
 ## shot on (owner, 2026-11-05); a spray's jet meets none; a field only gives its guards to the shots
 ## it lets go (docs/milestones/field.md); a leap is out of reach in the air (owner, 2026-11-30); a
@@ -92,7 +92,7 @@ func test_every_event_on_every_carrier_runs_as_the_runtime_does() -> void:
 
 
 func test_a_timer_on_a_slam_is_wasted_with_its_payload() -> void:
-	var built: CompiledStaff = _compile([&"on_timer", &"slam", &"atom"])
+	var built: CompiledStaff = _compile([&"on_timer", &"hammer", &"atom"])
 	var cast: CompiledCast = built.casts[0]
 	check(built.wasted.has(0), "the timer is wasted: %s" % built.wasted)
 	check(built.wasted.has(2), "its payload is wasted too: %s" % built.wasted)
@@ -121,9 +121,9 @@ func test_triggers_that_never_fire_are_wasted() -> void:
 		[&"on_wall", &"teleport"],
 		[&"on_wall", &"rune"],
 		[&"on_wall", &"swing"],
-		[&"on_hurt", &"slam"],
+		[&"on_hurt", &"hammer"],
 		[&"on_hurt", &"teleport"],
-		[&"on_timer", &"slam"],
+		[&"on_timer", &"hammer"],
 		[&"on_timer", &"teleport"],
 		[&"on_block", &"portal"],
 		[&"on_kill", &"field"],
@@ -139,7 +139,7 @@ func test_triggers_that_fire_are_not_wasted() -> void:
 	var cells: Array = [
 		[&"on_hit", &"atom"], [&"on_timer", &"atom"], [&"on_hurt", &"rune"], [&"on_timer", &"wall"],
 		[&"on_hit", &"beam"], [&"on_hit", &"swing"], [&"on_wall", &"beam"], [&"on_wall", &"swap"], [&"on_wall", &"dash"],
-		[&"on_expire", &"field"], [&"on_cast", &"dash"], [&"on_kill", &"slam"],
+		[&"on_expire", &"field"], [&"on_cast", &"dash"], [&"on_kill", &"hammer"],
 		[&"on_timer", &"beam"], [&"on_timer", &"dash"], [&"on_timer", &"swing"],
 		[&"on_hurt", &"beam"], [&"on_hurt", &"field"], [&"on_hurt", &"dash"],
 	]

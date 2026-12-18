@@ -27,7 +27,7 @@ func test_every_cue_is_valid_and_named_for_its_file() -> void:
 
 
 func test_the_cues_the_game_names_are_there() -> void:
-	for id: StringName in [&"blast", &"fireball", &"quake", &"slam", &"nova", &"telegraph", &"parry", &"deflect", &"enemy_death", &"boss_death", &"player_downed", &"self_hit", &"heal", &"expire"]:
+	for id: StringName in [&"blast", &"fireball", &"quake", &"hammer", &"nova", &"telegraph", &"parry", &"deflect", &"enemy_death", &"boss_death", &"player_downed", &"self_hit", &"heal", &"expire"]:
 		check(registry.get_resource(&"cues", id) is CueBase, "%s" % id)
 
 

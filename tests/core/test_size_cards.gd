@@ -25,7 +25,7 @@ const MARGIN: float = 15.0
 const PLAY: float = 4.0
 ## Carriers whose size is also their reach (`ray_length`): a melee carrier's arc, lash, thrust, whirl,
 ## rakes, throw or impact, a spray's cone.
-const REACH_IS_SIZE: Array[StringName] = [&"swing", &"claws", &"flail", &"chakram", &"javelin", &"whip", &"slam", &"spray"]
+const REACH_IS_SIZE: Array[StringName] = [&"swing", &"claws", &"flail", &"chakram", &"javelin", &"whip", &"hammer", &"spray"]
 
 
 func _bigger() -> ModifierBase:
@@ -261,7 +261,7 @@ func _strikes(card: StringName, sized: bool, at: float) -> bool:
 ## (a body's edge past that is out of it), for the melee carriers and the spray.
 func _point_and_extent(spell: CompiledSpell) -> Vector2:
 	match spell.carrier:
-		&"slam":
+		&"hammer":
 			return Vector2(spell.ray_length, spell.ray_length + spell.radius)
 		&"flail", &"chakram":
 			return Vector2(spell.ray_length * 0.8, spell.ray_length + spell.radius)

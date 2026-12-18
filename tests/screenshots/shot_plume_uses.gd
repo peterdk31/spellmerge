@@ -1,6 +1,6 @@
 extends "res://tests/support/empty_stage.gd"
 ## The smoke plume's uses past the Rocket's (gameplay/feel/plumes.gd, content/plumes; the owner,
-## 2026-12-17: "Lob: fuse and burst", "Exploding barrel + Rocket back-blast", "Pale dust: Slam,
+## 2026-12-17: "Lob: fuse and burst", "Exploding barrel + Rocket back-blast", "Pale dust: Hammer,
 ## crumbles", "Burning ground"), each a strip of frames side by side, left to right, every `step`
 ## frames from its moment, cropped round where it smokes: a slam, a portal and a barrel on the empty
 ## stage (no HUD, no enemies); a rocket, a lob, a wall and burning ground in the crypt's first arena
@@ -11,7 +11,7 @@ extends "res://tests/support/empty_stage.gd"
 ##   `back_blast`);
 ## - `plume_barrel`: an exploding barrel lit, its fuse, its burst and its wreck smouldering
 ##   (`wreck_smoke`);
-## - `plume_slam`: a Slam's crater raising pale dust (`slam`, `pale_dust`);
+## - `plume_hammer`: a Hammer's crater raising pale dust (`hammer`, `pale_dust`);
 ## - `plume_wall`: a Wall's last moments, crumbling into pale dust as its life runs out
 ##   (`wall_crumble`, the card's `expire_cue`);
 ## - `plume_portal`: a portal closing in a puff of pale dust (`portal_close`);
@@ -52,7 +52,7 @@ func take() -> void:
 	Downed.of(_wizard).protect(600.0)
 	_at = STAGE_AT
 	root.get_node("PlayerInput").call("send_virtual_aim", 0, Vector2.RIGHT)
-	await _cast_at_dummy([&"slam"] as Array[StringName], _at + Vector2(32.0, 24.0), HALF, 6, "plume_slam")
+	await _cast_at_dummy([&"hammer"] as Array[StringName], _at + Vector2(32.0, 24.0), HALF, 6, "plume_hammer")
 	await settle(120)
 	await _portal()
 	await settle(120)

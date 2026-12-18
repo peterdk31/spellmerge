@@ -287,6 +287,9 @@ func _thin(beams: BeamView, i: int, all: int) -> void:
 		var into: Vector2 = here - prev
 		var out: Vector2 = next - here
 		var turn: float = 0.0 if into.is_zero_approx() or out.is_zero_approx() else absf(into.angle_to(out))
+		# A turn at a point past the world (no number) is none, so the sort is whole.
+		if not is_finite(turn):
+			turn = 0.0
 		_thin_turn[n] = turn
 		_thin_sorted[n - 1] = turn
 		prev = here

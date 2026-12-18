@@ -167,7 +167,9 @@ struct UnionRows {
 	Arr<PackedColorArray> cores;
 	Arr<PackedInt32Array> players, looks, first_segments, segment_counts, first_points, point_counts;
 	Arr<PackedVector3Array> path_points;
-	Array infusions;
+	// (A Variant, not an Array: an Array made empty allocates, and a call holds eight of these.)
+	Variant infusions;
+	int64_t infusion_room = 0;
 	Ref<Image> image;
 
 	// False (logged) when a list is shorter than its room or the image is not the union's layout.
@@ -197,10 +199,11 @@ struct UnionRows {
 		point_counts.load(u, k.union_point_counts);
 		path_points.load(u, k.union_path_points);
 		infusions = u->get(k.union_infusions);
+		infusion_room = infusions.get_type() == Variant::ARRAY ? ((Array)infusions).size() : 0;
 		const int64_t n = beam_room;
 		ERR_FAIL_COND_V_MSG(starts.n < n || ends.n < n || lengths.n < n || fades.n < n || swells.n < n || widths.n < n ||
 						glows.n < n || cores.n < n || players.n < n || looks.n < n || first_segments.n < n ||
-						segment_counts.n < n || first_points.n < n || point_counts.n < n || infusions.size() < n,
+						segment_counts.n < n || first_points.n < n || point_counts.n < n || infusion_room < n,
 				false, "MoteKernel.beam_rows: a union's lists are shorter than its room");
 		ERR_FAIL_COND_V_MSG(beams < 0 || beams > beam_room || segments < 0 || segments > segment_room ||
 						points_used < 0 || points_used > path_points.n,
@@ -331,7 +334,11 @@ void MoteKernel::_thin_beam(const Vector2 *points, int64_t all) {
 		const Vector2 next = points[n + 1];
 		const Vector2 into = here - prev;
 		const Vector2 out = next - here;
-		const double turn = into.is_zero_approx() || out.is_zero_approx() ? 0.0 : std::fabs((double)into.angle_to(out));
+		double turn = into.is_zero_approx() || out.is_zero_approx() ? 0.0 : std::fabs((double)into.angle_to(out));
+		// A turn at a point past the world (no number) is none, so the sort is whole.
+		if (!std::isfinite(turn)) {
+			turn = 0.0;
+		}
 		_b_thin_turn[n] = (float)turn;
 		_b_thin_sorted[n - 1] = (float)turn;
 		prev = here;
@@ -586,7 +593,8 @@ int64_t MoteKernel::beam_rows(Object *looks, Object *view, Object *births, int64
 		un.players[b] = (int32_t)ramp;
 		un.looks[b] = (int32_t)look;
 		un.glows[b] = (float)glow;
-		un.infusions[b] = infusions;
+		Array infusion_rows = un.infusions;
+		infusion_rows[b] = infusions;
 		un.first_segments[b] = (int32_t)un.segments;
 		un.segment_counts[b] = (int32_t)pieces;
 		un.first_points[b] = (int32_t)un.points_used;

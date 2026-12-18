@@ -1646,7 +1646,7 @@ func set_native(on: bool) -> void:
 	_kernel_rays = kernel.has_method(&"ray_walks")
 	_kernel_wisps = kernel.has_method(&"wisps_move") and kernel.has_method(&"wisps_actors") and kernel.has_method(&"wisps_check")
 	_kernel_saw = kernel.has_method(&"saw_roll") and kernel.has_method(&"saw_check")
-	_kernel_hazards = kernel.has_method(&"hazard_in_near") and kernel.has_method(&"hazard_along_near") and kernel.has_method(&"hazards_check")
+	_kernel_hazards = kernel.has_method(&"hazard_in_near") and kernel.has_method(&"hazard_along_near") and kernel.has_method(&"hazards_along") and kernel.has_method(&"close_hazards") and kernel.has_method(&"hazard_grid_build") and kernel.has_method(&"hazards_check")
 	if _kernel_hazards:
 		var hazards_wrong: PackedStringArray = kernel.call(&"hazards_check", native_constants(), self)
 		if not hazards_wrong.is_empty():
@@ -3717,6 +3717,15 @@ func _rebuild_hazards() -> void:
 ## The hazards by cell, for this step, over the room's bounds.
 func _build_hazard_grid() -> void:
 	_hazard_grid.begin(_bounds, _step_index)
+	var kernel: Object = hazard_kernel()
+	if kernel != null and _hazard_grid.build_native(kernel, self, _hazard_live):
+		return
+	_gd_build_hazard_grid()
+
+
+## `_build_hazard_grid` after the grid's `begin`, in GDScript: the reference
+## `ShotKernel.hazard_grid_build` mirrors line by line, and the fallback.
+func _gd_build_hazard_grid() -> void:
 	for i in _hazard_live:
 		_box_hazard(i)
 	_hazard_grid.index()

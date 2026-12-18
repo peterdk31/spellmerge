@@ -340,8 +340,22 @@ func _search_native(grid: RoomGrid, start: int, end: int) -> bool:
 ## body with its feet at the cell's middle has its middle (`body`, from its feet) within the keep-out
 ## of one of the first `count` hazards in `slots` (`AISight.hazard_keep` plus `round_it`, round its
 ## core: `AISight.hazard_core`), but `start` (the body may stand in one: it walks out by its
-## steering). Only the cells round each hazard are looked at.
+## steering). Only the cells round each hazard are looked at. In C++ when the module is loaded
+## (`ShotKernel.close_hazards`, native/src/hazards_near.cpp: a wall's row of many cells, each measured
+## here by three calls, cost the most of a brain's step among walls; the owner, 2026-12-17), else, or
+## when it refuses, `_gd_close_hazards`.
 func _close_hazards(projectiles: ProjectilesScript, slots: PackedInt32Array, count: int, round_it: float, body: Vector2, start: int) -> void:
+	if count <= 0:
+		return
+	var kernel: Object = projectiles.hazard_kernel()
+	if kernel != null and int(kernel.call(&"close_hazards", projectiles, slots, count, round_it, body, start, _origin, CELL, _columns, _rows, _stamp, _open_seen, _open, AISight.HAZARD_MARGIN)) != ProjectilesScript.HAZARDS_REFUSED:
+		return
+	_gd_close_hazards(projectiles, slots, count, round_it, body, start)
+
+
+## `_close_hazards` in GDScript: the reference `ShotKernel.close_hazards` mirrors line by line, and the
+## fallback.
+func _gd_close_hazards(projectiles: ProjectilesScript, slots: PackedInt32Array, count: int, round_it: float, body: Vector2, start: int) -> void:
 	for n in count:
 		var slot: int = slots[n]
 		var at_hazard: Vector2 = projectiles.hazard_position(slot)

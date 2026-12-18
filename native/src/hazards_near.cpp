@@ -68,7 +68,9 @@ constexpr int64_t HAZARDS_REFUSED = -2;
 	X(g_low, "_low", PACKED_VECTOR2_ARRAY) \
 	X(g_high, "_high", PACKED_VECTOR2_ARRAY) \
 	X(g_start, "_start", PACKED_INT32_ARRAY) \
-	X(g_list, "_list", PACKED_INT32_ARRAY)
+	X(g_list, "_list", PACKED_INT32_ARRAY) \
+	X(g_span, "_span", PACKED_INT32_ARRAY) \
+	X(g_fill, "_fill", PACKED_INT32_ARRAY)
 
 #define HN_SOLID_FIELDS(X) \
 	X(s_across, "across", VECTOR2) \
@@ -127,6 +129,73 @@ Vector2 core_point(const Vector2 &middle, const Vector2 &half, const Vector2 &at
 	const double along = clampf((double)(at - (middle - half)).dot(way) / (double)way.length_squared(), 0.0, 1.0);
 	return middle - half + vmul(way, along);
 }
+
+// `get_solid_half_of(slot)` of a live slot of radius `radius` (`ProjectileWalls.solid_half`), ZERO for
+// a slot that is no wall: false to refuse (a Solid not as it expects).
+bool solid_half_of(const Dictionary &solids, int64_t slot, double radius, Vector2 &half) {
+	const Variant found = solids.get(slot, Variant());
+	if (found.get_type() == Variant::NIL) {
+		half = Vector2();
+		return true;
+	}
+	Object *solid = found;
+	if (solid == nullptr) {
+		return false;
+	}
+	const HazardNames &k = hnames();
+	const Variant across = solid->get(k.s_across);
+	const Variant stones = solid->get(k.s_stones);
+	const Variant gap = solid->get(k.s_gap);
+	if (across.get_type() != Variant::VECTOR2 || stones.get_type() != Variant::INT || gap.get_type() != Variant::FLOAT) {
+		return false;
+	}
+	// `solid.across * (solid.stones - 1) * 0.5 * solid.gap * radius`: each factor a single first.
+	half = (Vector2)across * (real_t)((int64_t)stones - 1) * (real_t)0.5 * (real_t)(double)gap * (real_t)radius;
+	return true;
+}
+
+// A question of hazards by their slots (a brain's `hazards_hurting`, handed by GDScript): the
+// manager's `hazard_position`, `hazard_radius` and `hazard_half` of a slot.
+struct HazardSlots {
+	Arr<PackedByteArray> alive;
+	Arr<PackedVector2Array> pos;
+	Arr<PackedFloat32Array> radius;
+	Dictionary solids;
+
+	// False to refuse (an array shorter than the slots).
+	bool load(Object *m) {
+		const HazardNames &k = hnames();
+		alive.load(m, k.alive);
+		pos.load(m, k.pos);
+		radius.load(m, k.radius);
+		solids = m->get(k.solids);
+		return pos.n >= alive.n && radius.n >= alive.n;
+	}
+
+	// `ProjectileManager.is_alive`.
+	bool live(int64_t slot) {
+		return slot >= 0 && slot < alive.n && alive[slot] != 0;
+	}
+
+	// `hazard_position`: INF for a dead slot.
+	Vector2 position(int64_t slot) {
+		return live(slot) ? pos[slot] : Vector2(INFINITY, INFINITY);
+	}
+
+	// `hazard_radius`: 0 for a dead slot.
+	double radius_of(int64_t slot) {
+		return live(slot) ? (double)radius[slot] : 0.0;
+	}
+
+	// `hazard_half`: false to refuse.
+	bool half(int64_t slot, Vector2 &out) {
+		if (!live(slot)) {
+			out = Vector2();
+			return true;
+		}
+		return solid_half_of(solids, slot, radius[slot], out);
+	}
+};
 
 // One question's reads: the arrays loaded as it needs them (the hazards' rows only once a row is met).
 struct HazardsNear {
@@ -273,28 +342,9 @@ struct HazardsNear {
 		return (lay & target_layer[target]) != 0 && !((lay >> SPARE_SHIFT) > 0 && spares_target(lay, target_key[target], target_owner[target]));
 	}
 
-	// `get_solid_half_of(slot)` of a live slot (`ProjectileWalls.solid_half`): false to refuse (a Solid
-	// not as it expects).
+	// `get_solid_half_of(slot)` of a live slot: false to refuse (a Solid not as it expects).
 	bool half_of(int64_t slot, Vector2 &half) {
-		const Variant found = solids.get(slot, Variant());
-		if (found.get_type() == Variant::NIL) {
-			half = Vector2();
-			return true;
-		}
-		Object *solid = found;
-		if (solid == nullptr) {
-			return false;
-		}
-		const HazardNames &k = hnames();
-		const Variant across = solid->get(k.s_across);
-		const Variant stones = solid->get(k.s_stones);
-		const Variant gap = solid->get(k.s_gap);
-		if (across.get_type() != Variant::VECTOR2 || stones.get_type() != Variant::INT || gap.get_type() != Variant::FLOAT) {
-			return false;
-		}
-		// `solid.across * (solid.stones - 1) * 0.5 * solid.gap * radius`: each factor a single first.
-		half = (Vector2)across * (real_t)((int64_t)stones - 1) * (real_t)0.5 * (real_t)(double)gap * (real_t)(double)radius[slot];
-		return true;
+		return solid_half_of(solids, slot, radius[slot], half);
 	}
 
 	// `AISight.in_hazard` of the hazards met that hurt the asker: the slot, -1 for none, or refused.
@@ -388,6 +438,201 @@ int64_t ShotKernel::hazard_along_near(Object *manager, Object *hurts, const Vect
 		return HAZARDS_REFUSED;
 	}
 	return q.hazard_along(from, to, body, margin);
+}
+
+int64_t ShotKernel::close_hazards(Object *manager, const PackedInt32Array &slots, int64_t count, double round_it, const Vector2 &body, int64_t start,
+		const Vector2 &origin, double cell, int64_t columns, int64_t rows, int64_t stamp, const PackedInt32Array &open_seen_array,
+		const PackedByteArray &open_array, double margin) {
+	ERR_FAIL_NULL_V(manager, HAZARDS_REFUSED);
+	if (count <= 0) {
+		return 0;
+	}
+	if (count > slots.size() || columns < 0 || rows < 0 || open_seen_array.size() < columns * rows || open_array.size() < columns * rows ||
+			!(cell > 0.0)) {
+		return HAZARDS_REFUSED;
+	}
+	HazardSlots h;
+	if (!h.load(manager)) {
+		return HAZARDS_REFUSED;
+	}
+	// Every hazard's half read first: a refusal writes nothing.
+	_hazard_halves.resize((size_t)count);
+	for (int64_t n = 0; n < count; n++) {
+		if (!h.half(slots[n], _hazard_halves[(size_t)n])) {
+			return HAZARDS_REFUSED;
+		}
+	}
+	// The ask's memo, written in place (packed.h: `ptr()` shares the caller's buffer).
+	int32_t *open_seen = const_cast<int32_t *>(open_seen_array.ptr());
+	uint8_t *open = const_cast<uint8_t *>(open_array.ptr());
+	// `AIWays._gd_close_hazards`.
+	for (int64_t n = 0; n < count; n++) {
+		const int64_t slot = slots[n];
+		const Vector2 at_hazard = h.position(slot);
+		if (!at_hazard.is_finite()) {
+			continue;
+		}
+		// In feet: the hazard as far the other way as the body's middle is from its feet.
+		const Vector2 middle = at_hazard - body;
+		const Vector2 half = _hazard_halves[(size_t)n];
+		const double keep = (h.radius_of(slot) + margin) + round_it;
+		const Vector2 reach((real_t)(std::abs((double)half.x) + keep), (real_t)(std::abs((double)half.y) + keep));
+		const int64_t low_x = maxi(floori(((double)middle.x - (double)reach.x - (double)origin.x) / cell), 0);
+		const int64_t low_y = maxi(floori(((double)middle.y - (double)reach.y - (double)origin.y) / cell), 0);
+		const int64_t high_x = mini(floori(((double)middle.x + (double)reach.x - (double)origin.x) / cell), columns - 1);
+		const int64_t high_y = mini(floori(((double)middle.y + (double)reach.y - (double)origin.y) / cell), rows - 1);
+		const double keep_squared = keep * keep;
+		for (int64_t y = low_y; y <= high_y; y++) {
+			for (int64_t x = low_x; x <= high_x; x++) {
+				const int64_t c = y * columns + x;
+				if (c == start) {
+					continue;
+				}
+				// `_middle(cell) + body`.
+				const Vector2 at = origin + vmul(Vector2((real_t)x, (real_t)y) + Vector2(0.5f, 0.5f), cell) + body;
+				if ((double)core_point(at_hazard, half, at).distance_squared_to(at) < keep_squared) {
+					open_seen[c] = (int32_t)stamp;
+					open[c] = 0;
+				}
+			}
+		}
+	}
+	return 0;
+}
+
+int64_t ShotKernel::hazards_along(Object *manager, const PackedInt32Array &slots, int64_t count, const Vector2 &from, const Vector2 &to, double radius, double margin) {
+	ERR_FAIL_NULL_V(manager, HAZARDS_REFUSED);
+	if (count <= 0) {
+		return 0;
+	}
+	if (count > slots.size()) {
+		return HAZARDS_REFUSED;
+	}
+	HazardSlots h;
+	if (!h.load(manager)) {
+		return HAZARDS_REFUSED;
+	}
+	// `AISight._gd_hazard_along`.
+	for (int64_t n = 0; n < count; n++) {
+		const int64_t slot = slots[n];
+		const double keep = (h.radius_of(slot) + margin) + radius;
+		const double keep_squared = keep * keep;
+		const Vector2 middle = h.position(slot);
+		Vector2 half;
+		if (!h.half(slot, half)) {
+			return HAZARDS_REFUSED;
+		}
+		// Far from both ends past the whole hazard and the walk's length: not near it (the cheap test first).
+		const double far = keep + std::abs((double)half.x) + std::abs((double)half.y) + (double)from.distance_to(to);
+		if ((double)middle.distance_squared_to(from) > far * far) {
+			continue;
+		}
+		if ((double)core_point(middle, half, from).distance_squared_to(from) < keep_squared) {
+			continue;
+		}
+		if (segments_distance_squared(middle - half, middle + half, from, to) < keep_squared) {
+			return 1;
+		}
+	}
+	return 0;
+}
+
+int64_t ShotKernel::hazard_grid_build(Object *manager, Object *grid, int64_t count) {
+	ERR_FAIL_NULL_V(manager, HAZARDS_REFUSED);
+	ERR_FAIL_NULL_V(grid, HAZARDS_REFUSED);
+	const HazardNames &k = hnames();
+	Arr<PackedInt32Array> hazard_slot;
+	hazard_slot.load(manager, k.hazard_slot);
+	HazardSlots h;
+	if (count < 0 || count > hazard_slot.n || !h.load(manager)) {
+		return HAZARDS_REFUSED;
+	}
+	const Vector2 origin = grid->get(k.g_origin);
+	const double cell = grid->get(k.g_cell);
+	const int64_t columns = grid->get(k.g_columns);
+	const int64_t rows = grid->get(k.g_rows);
+	Arr<PackedVector2Array> low_of, high_of;
+	Arr<PackedInt32Array> span, start, fill, list;
+	low_of.load(grid, k.g_low);
+	high_of.load(grid, k.g_high);
+	span.load(grid, k.g_span);
+	start.load(grid, k.g_start);
+	fill.load(grid, k.g_fill);
+	list.load(grid, k.g_list);
+	const int64_t cells = columns * rows;
+	if (columns < 1 || rows < 1 || !(cell > 0.0) || low_of.n < count || high_of.n < count || span.n < count * 4 || start.n < cells + 1 ||
+			fill.n < cells + 1) {
+		return HAZARDS_REFUSED;
+	}
+	// Every row's half read first: a refusal writes nothing.
+	_hazard_halves.resize((size_t)count);
+	for (int64_t i = 0; i < count; i++) {
+		const int64_t slot = hazard_slot[i];
+		if (slot < 0 || slot >= h.alive.n) {
+			return HAZARDS_REFUSED;
+		}
+		if (h.alive[slot] != 0 && !h.half(slot, _hazard_halves[(size_t)i])) {
+			return HAZARDS_REFUSED;
+		}
+	}
+	// `ProjectileManager._box_hazard` of each row, and `HazardGrid.box`.
+	for (int64_t i = 0; i < count; i++) {
+		const int64_t slot = hazard_slot[i];
+		Vector2 middle;
+		Vector2 reach(-1.0f, -1.0f);
+		if (h.alive[slot] != 0) {
+			const Vector2 half = _hazard_halves[(size_t)i];
+			const double radius = h.radius[slot];
+			middle = h.pos[slot];
+			reach = Vector2((real_t)(std::abs((double)half.x) + radius), (real_t)(std::abs((double)half.y) + radius));
+		}
+		low_of[i] = middle - reach;
+		high_of[i] = middle + reach;
+	}
+	grid->set(k.g_count, count);
+	// `HazardGrid.index`.
+	const auto column_of = [&](double x) { return clampi(floori((x - (double)origin.x) / cell), 0, columns - 1); };
+	const auto row_of = [&](double y) { return clampi(floori((y - (double)origin.y) / cell), 0, rows - 1); };
+	for (int64_t c = 0; c < cells + 1; c++) {
+		start[c] = 0;
+	}
+	int64_t total = 0;
+	for (int64_t row = 0; row < count; row++) {
+		const int64_t lx = column_of(low_of[row].x);
+		const int64_t ly = row_of(low_of[row].y);
+		const int64_t hx = column_of(high_of[row].x);
+		const int64_t hy = row_of(high_of[row].y);
+		span[row * 4] = (int32_t)lx;
+		span[row * 4 + 1] = (int32_t)ly;
+		span[row * 4 + 2] = (int32_t)hx;
+		span[row * 4 + 3] = (int32_t)hy;
+		for (int64_t y = ly; y <= hy; y++) {
+			for (int64_t x = lx; x <= hx; x++) {
+				start[y * columns + x + 1] += 1;
+			}
+		}
+		total += (hx - lx + 1) * (hy - ly + 1);
+	}
+	for (int64_t c = 0; c < cells; c++) {
+		start[c + 1] += start[c];
+		fill[c] = start[c];
+	}
+	if (list.n < total) {
+		// GDScript grows the list and asks again (a kernel never grows an array); nothing laid yet.
+		grid->set(k.g_indexed, 0);
+		return total;
+	}
+	for (int64_t row = 0; row < count; row++) {
+		for (int64_t y = span[row * 4 + 1]; y <= span[row * 4 + 3]; y++) {
+			for (int64_t x = span[row * 4]; x <= span[row * 4 + 2]; x++) {
+				const int64_t c = y * columns + x;
+				list[fill[c]] = (int32_t)row;
+				fill[c] += 1;
+			}
+		}
+	}
+	grid->set(k.g_indexed, count);
+	return total;
 }
 
 PackedStringArray ShotKernel::hazards_check(const Dictionary &constants, Object *manager) const {

@@ -15,9 +15,9 @@ render_mode blend_mix, world_vertex_coords;
 //
 // **At the art's detail** (ART3; ArtDetail, art_detail.gdshaderinc): the layer has ART_DETAIL texels
 // a world pixel each way and every shape is worked out at the middle of each art pixel, in world
-// units, so a mark keeps its size and steps by the finer pixel: a crack's line is as wide as
-// at 1x (two world pixels near its middle, one out along it) and one art pixel at its tips, with a
-// ragged rim near its middle; a rune's outer circle
+// units, so a mark keeps its size and steps by the finer pixel: a crack's line is two art pixels
+// across its main cracks' first stretch and one elsewhere, however big it is, its lit lip one beside
+// it (core/projectiles/crack_tree.gdshaderinc); a rune's outer circle
 // two and its inner circle and strokes one; a rime's crosses are an art pixel thick (5 art pixels across, half
 // a world pixel less than at 1x) and a blot's speckle is art pixels; a
 // speck is its world pixel less its lower right art pixel (a chip lit from the top-left).
@@ -25,8 +25,8 @@ render_mode blend_mix, world_vertex_coords;
 // Nothing here is a kind or a colour of its own:
 // - the kinds are data (`MarkKind`, content/marks), handed over by marks.gd as `kind_form` (form:
 //   0 blot, 1 crack, 2 rime, 3 ring, 4 rune, 5 speck; rough; fill; lines) and `kind_colour` (where
-//   the body's colour comes from, 0 the floor, 1 what made it and 2 the surface, its shade, 0 base
-//   and 1 shadow; the same for the edge);
+//   the body's colour comes from, 0 the floor, 1 what made it and 2 the surface, its shade, 0 base,
+//   1 shadow and 2 light (a crack's lit lip); the same for the edge);
 // - the floor's colours are the room's own art (`floor_ramp`: light, base, shadow;
 //   `RoomBase.floor_colors`), and none is drawn while they are unknown (`floor_known` 0);
 // - a spell's colours are the shot's own ramp, picked by the shot shaders' `look_of` from its
@@ -54,6 +54,7 @@ const float ART_PX = 1.0 / ART_DETAIL;
 // A mark is in one infusion's colours, as the mote it is of: its look is never woven.
 #define LOOK_OWN_INFUSIONS
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/crack_tree.gdshaderinc"
 
 uniform vec4 kind_form[16];
 uniform vec4 kind_colour[16];
@@ -71,13 +72,9 @@ const float SOURCE_CODE = 128.0;
 const int MAX_KINDS = 16;
 const float EXACT_SOURCE = 8.0;
 const float TABLE_SOURCE = 16.0;
-// A blot's solid share of its radius; a crack's crushed middle; a rime's crystal squares (world px).
+// A blot's solid share of its radius; a rime's crystal squares (world px).
 const float BLOT_CORE = 0.6;
-const float CRACK_CRUSH = 0.2;
 const float RIME_CELL = 5.0;
-// A crack's line bends at a knot this many pixels apart, by up to this many pixels.
-const float CRACK_KNOT = 4.0;
-const float CRACK_BEND = 4.0;
 
 varying flat vec2 k_centre;
 varying flat float k_radius;
@@ -88,21 +85,21 @@ varying flat vec4 k_body;
 varying flat vec4 k_edge;
 varying vec2 k_px;
 
-// Shade `shade` (0 base, 1 shadow) of the ramp table's row for `source`; alpha 0 for none.
+// Shade `shade` (0 base, 1 shadow, 2 light) of the ramp table's row for `source`; alpha 0 for none.
 vec4 mark_table(float source, float shade) {
 	float row = source - TABLE_SOURCE;
 	if (row < 0.0 || row >= table_rows) {
 		return vec4(0.0);
 	}
-	return vec4(texelFetch(ramp_table, ivec2(shade < 0.5 ? 2 : 3, int(row)), 0).rgb, 1.0);
+	return vec4(texelFetch(ramp_table, ivec2(shade < 0.5 ? 2 : (shade < 1.5 ? 3 : 1), int(row)), 0).rgb, 1.0);
 }
 
-// Shade `shade` (0 base, 1 shadow) from `from` (0 the floor, 1 what made it, the spell of `source`
+// Shade `shade` (0 base, 1 shadow, 2 light) from `from` (0 the floor, 1 what made it, the spell of `source`
 // with the core colour `c` or its table row, 2 the surface's table row); its alpha is 0 when it
 // is not known.
 vec4 mark_shade(float from, float shade, float source, float surface, vec3 c, float s) {
 	if (from < 0.5) {
-		return vec4(shade < 0.5 ? floor_ramp[1] : floor_ramp[2], floor_known);
+		return vec4(shade < 0.5 ? floor_ramp[1] : (shade < 1.5 ? floor_ramp[2] : floor_ramp[0]), floor_known);
 	}
 	if (from > 1.5) {
 		return mark_table(surface, shade);
@@ -112,7 +109,7 @@ vec4 mark_shade(float from, float shade, float source, float surface, vec3 c, fl
 	}
 	bool exact = source >= EXACT_SOURCE;
 	Look L = look_of(c, mod(source, EXACT_SOURCE), 1.0, vec3(0.0, 0.0, exact ? 128.0 : 0.0), s, false);
-	return vec4(shade < 0.5 ? L.mid : L.lo, 1.0);
+	return vec4(shade < 0.5 ? L.mid : (shade < 1.5 ? L.lo : L.hi), 1.0);
 }
 
 // A number in [0, 1) for this stamp from three numbers.
@@ -145,59 +142,14 @@ int mark_blot(vec2 q, float r, float h) {
 	return h < body + k_form.z * 0.6 * (1.0 - 0.5 * t) ? 2 : 0;
 }
 
-// How far line `line` is bent across itself `along` pixels from its start.
-float mark_jag(float along, float line) {
-	float i = floor(along / CRACK_KNOT);
-	float f = along / CRACK_KNOT - i;
-	float a0 = mark_hash(i, line, 3.0) - 0.5;
-	float a1 = mark_hash(i + 1.0, line, 3.0) - 0.5;
-	return mix(a0, a1, f) * 2.0 * k_form.y * min(along * 0.35, CRACK_BEND);
-}
-
-// True when the point `q` is on line `line` from `from` at `angle`, `len` long, `width` pixels
-// from its middle at most.
-bool mark_on_line(vec2 q, vec2 from, float angle, float len, float line, float width) {
-	vec2 dir = vec2(cos(angle), sin(angle));
-	vec2 rel = q - from;
-	float along = dot(rel, dir);
-	if (along < 0.0 || along > len) {
-		return false;
-	}
-	float across = dot(rel, vec2(-dir.y, dir.x));
-	return abs(across - mark_jag(along, line)) <= width;
-}
-
-// 1 the body, 2 the edge, 0 nothing: jagged lines out of a crushed middle, each forking once.
-int mark_crack(vec2 q, float r, float h) {
-	if (r < k_radius * CRACK_CRUSH) {
-		return h < 0.5 ? 1 : (h < 0.7 ? 2 : 0);
-	}
-	int n = int(k_form.w);
-	for (int i = 0; i < 8; i++) {
-		if (i >= n) {
-			break;
-		}
-		float fi = float(i);
-		float angle = (fi + mark_hash(fi, 1.0, 5.0) * 0.7) * TAU / float(n);
-		float len = k_radius * (0.55 + 0.45 * mark_hash(fi, 2.0, 5.0));
-		// As wide as at 1x near the middle (two world pixels, with a ragged rim an art pixel past it)
-		// and out along it (one), and one art pixel at the tips: the finer pixel tapers it.
-		float width = r < k_radius * 0.45 ? 1.0 : (r < k_radius * 0.7 ? ART_PX : 0.5 * ART_PX);
-		if (mark_on_line(q, vec2(0.0), angle, len, fi, width)) {
-			return 1;
-		}
-		if (r < k_radius * 0.45 && mark_on_line(q, vec2(0.0), angle, len, fi, 1.0 + ART_PX) && h < 0.4) {
-			return 2;
-		}
-		float fork_at = len * (0.4 + 0.25 * mark_hash(fi, 3.0, 5.0));
-		vec2 dir = vec2(cos(angle), sin(angle));
-		vec2 fork = dir * fork_at + vec2(-dir.y, dir.x) * mark_jag(fork_at, fi);
-		float turn = (mark_hash(fi, 4.0, 5.0) < 0.5 ? -1.0 : 1.0) * (0.45 + 0.3 * mark_hash(fi, 5.0, 5.0));
-		if (mark_on_line(q, fork, angle + turn, (len - fork_at) * 0.6, fi + 10.0, 0.5 * ART_PX)) {
-			return 1;
-		}
-	}
-	return 0;
+// 1 the body, 2 the edge, 0 nothing: a branching crack (core/projectiles/crack_tree.gdshaderinc), its
+// dark line in the body colour and its lit lip in the edge colour; `lines` main cracks at its least,
+// more rings of forks as it grows, a line an art pixel or two wide at any size.
+int mark_crack(vec2 q) {
+	// The light from the top-left of the picture, turned into the stamp's own way.
+	vec2 lit = vec2(-k_turn.x - k_turn.y, k_turn.y - k_turn.x);
+	CrackHit hit = crack_tree(q * ART_DETAIL, k_radius * ART_DETAIL, k_form.w, k_form.y, k_seed, lit);
+	return hit.part;
 }
 
 // 1 the body, 2 the edge, 0 nothing: a ragged patch of film specks thinning out to its rim,
@@ -315,7 +267,7 @@ void fragment() {
 	if (k_form.x < 0.5) {
 		part = mark_blot(q, r, h);
 	} else if (k_form.x < 1.5) {
-		part = mark_crack(q, r, h);
+		part = mark_crack(q);
 	} else if (k_form.x < 2.5) {
 		part = mark_rime(art, q, r, h);
 	} else if (k_form.x < 3.5) {

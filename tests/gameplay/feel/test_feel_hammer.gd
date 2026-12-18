@@ -99,3 +99,19 @@ func test_its_impact_look_is_about_twice_its_heads_end() -> void:
 	for part: Dictionary in feel.cue_of(&"hammer").parts:
 		if part.get("flash", &"") == &"quake" or part.get("mark", &"") == &"crack" or part.get("kind", &"") == &"dust":
 			check(float(part.get("reach", 0.0)) >= 2.0, "its %s reaches past twice its head's end: %s" % [part.get("flash", part.get("mark", part.get("kind"))), part])
+
+
+## The owner, 2026-12-18 ("The star impact cracks does not look very well when they are enlarged"):
+## its star is sized by its head's end, as its cracks are, so a bigger blow draws a bigger burst of more
+## rays (the flash shader's star tiers) rather than one small star; a plain one is as it was (zoom 3).
+func test_its_star_grows_with_its_heads_end() -> void:
+	var zooms: Array[int] = []
+	for size: float in [6.0, 14.0, 36.0]:
+		# The last one's star gone (it lasts a moment).
+		feel.step(0.5)
+		bus.carrier_ended.emit(0, &"hammer", Vector2(20.0, 0.0), Vector2.RIGHT, size, Color.WHITE, 0)
+		check_equal(feel.flashes_of(&"star"), 1, "a star at size %.0f" % size)
+		zooms.append(int(feel.flash_info(&"star").get("zoom")))
+	check_equal(zooms[0], 3, "a plain hammer's star as big as it was")
+	check(zooms[1] > zooms[0] and zooms[2] > zooms[1], "bigger with each size: %s" % [zooms])
+	check_equal(zooms[2], roundi(36.0 * 6.0 / feel.flash_kind(&"star").step), "four Bigger's about six times a plain one's")

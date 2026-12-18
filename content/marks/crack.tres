@@ -11,4 +11,4 @@ lines = 5
 body_from = "floor"
 body_shade = "shadow"
 edge_from = "floor"
-edge_shade = "shadow"
+edge_shade = "light"

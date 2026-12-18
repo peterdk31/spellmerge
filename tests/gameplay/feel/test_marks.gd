@@ -120,6 +120,12 @@ func test_problems_name_what_is_wrong() -> void:
 	kind.edge_from = "sky"
 	kind.look_ids = [&"no_such_look"] as Array[StringName]
 	check_equal(kind.problems().size(), 4, "a form, a shade (light is not a mark's), a source and a look: %s" % [kind.problems()])
+	var lip := _kind(&"lip")
+	lip.form = "crack"
+	lip.edge_shade = "light"
+	check_equal(lip.problems(), PackedStringArray(), "a crack's edge (its lit lip) may be in its light (docs/STYLE.md: a floor's crack in its shadow or light)")
+	lip.form = "blot"
+	check_equal(lip.problems().size(), 1, "no other mark's edge: %s" % [lip.problems()])
 	var ember := MoteKind.new()
 	ember.id = &"ember"
 	ember.look_layers = PackedInt32Array([1])

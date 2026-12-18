@@ -29,6 +29,9 @@ const COUNT_OF: Dictionary[StringName, StringName] = {
 ## `--with=<card>`: each wizard's second staff casts this carrier card instead (two carriers in one
 ## fight: a wall and a shot carrier, the hit pass with walls down); "" for both staffs alike.
 var _with: StringName = &""
+## Bigger cards before the carrier in each wizard's first staff (`--bigger=`; the owner, 2026-12-18: a
+## hammer four times Bigger is the impact look's worst case).
+var _bigger: int = 0
 var _row_sum: int = 0
 var _row_peak: int = -1
 var _samples: int = 0
@@ -50,6 +53,8 @@ func _init() -> void:
 				cards.append(StringName(id))
 		elif arg.begins_with("--with="):
 			_with = StringName(arg.trim_prefix("--with="))
+		elif arg.begins_with("--bigger="):
+			_bigger = clampi(int(arg.trim_prefix("--bigger=")), 0, 8)
 		elif arg.begins_with("--players="):
 			counts.clear()
 			for n: String in arg.trim_prefix("--players=").split(","):
@@ -59,7 +64,7 @@ func _init() -> void:
 	var table: Array[Dictionary] = [IDLE_ROW]
 	for card: StringName in cards:
 		for n: int in counts:
-			table.append({"label": "%dp %s" % [n, card] + ("+%s" % _with if _with != &"" else ""), "players": n, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "carrier": card})
+			table.append({"label": "%dp %s" % [n, card] + ("+%s" % _with if _with != &"" else "") + (" x%d bigger" % _bigger if _bigger > 0 else ""), "players": n, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "carrier": card})
 	rows = table
 	fixed_frames = true
 	warm_up = 2.0
@@ -74,7 +79,10 @@ func _init() -> void:
 ## before it hands each wizard `staffs`).
 func _stress_hands() -> Array[StaffBase]:
 	var card: StringName = rows[scenarios[_current]].get("carrier", &"")
-	var build: Array[StringName] = [&"nova", &"penta", card if card != &"" else &"bolt"]
+	var build: Array[StringName] = [&"nova", &"penta"]
+	for n in _bigger:
+		build.append(&"bigger")
+	build.append(card if card != &"" else &"bolt")
 	var other: Array[StringName] = build
 	if _with != &"":
 		other = [&"nova", &"penta", _with]

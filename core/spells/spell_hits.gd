@@ -62,6 +62,11 @@ func _on_hit(actor: int, target: Node, position: Vector2, tag: int, shot: int) -
 		chain = rt._ray.chain
 		prev = rt._ray.prev
 		heading = rt._ray.dir
+		# A ray's hit jumps on only where a beam is what hit (it bends on, with its zaps). What strikes
+		# with a ray of its own (a swing, a pulse, a dash) has nothing that flies on, and a flying shot's
+		# zap is no zap line to jump: the shot turns itself (the owner, 2026-12-18).
+		if chain > 0 and not _job_launches._carrier_of(spell).has(CarrierTraits.RAY):
+			chain = 0
 	else:
 		if rt._same(slot):
 			chain = _rec_chain[slot]
@@ -69,29 +74,28 @@ func _on_hit(actor: int, target: Node, position: Vector2, tag: int, shot: int) -
 		# (Only a payload on hit goes the way the shot went: performance, 2026-11-02.)
 		if spell.fires_on(TriggerBase.Event.HIT):
 			heading = _job_launches._heading(spell, slot, position, actor)
-	# A chain goes on hitting as the hit it jumps from did (an echo's half, a relay's merge); a
+	# A ray's chain goes on hitting as the hit it jumps from did (an echo's half, a relay's merge); a
 	# zap's jumps as its shot does. (Read before the hit's effects and payloads, which may spawn
 	# into its slot.)
 	var carried: HitProfile = null
-	var carried_zap: HitProfile = null
-	if chain > 0:
-		var from: int = rt._ray.zap_slot if by_ray else slot
-		if from >= 0 and rt._same(from):
-			carried = _rec_relay[from]
-			carried_zap = _rec_zap[from]
-		elif by_ray:
-			carried = rt._ray.hit
+	if chain > 0 and by_ray:
+		var from: int = rt._ray.zap_slot
+		carried = _rec_relay[from] if from >= 0 and rt._same(from) else rt._ray.hit
 	# The chain's last body, by its key (N5): what the next jump must not go back to (looked up only
 	# for a chain: the lookup walks the targets).
 	var struck: int = projectiles.key_of(target) if chain > 0 else 0
+	# A shot flies on to its next target itself (the owner, 2026-12-18): turned before its hit's
+	# effects, which read whether the hit spent it (one with no target left to fly on to is).
+	if chain > 0 and not by_ray:
+		_fly_on(spell, tag, actor, position, target as Node2D, struck, prev, chain, slot)
 	# The hit is the cast's that made it: a shot's hit is cast by what cast that shot (so its chain
 	# jumps belong to it), a ray's by the caster already casting it (its launch's or its row's).
 	var caster: int = rt._caster if by_ray else rt.shot_caster(slot)
 	_job_launches._cast_as(caster, rt._caster_seq if by_ray else (projectiles.get_seq_of(caster) if caster >= 0 else 0))
 	_on_hit_effects(spell, tag, actor, target, position, slot)
 	_job_fires._fire_payloads(spell, TriggerBase.Event.HIT, tag, actor, position, heading, target, slot if slot >= 0 else _job_fires._hit_caster(spell, actor))
-	if chain > 0:
-		_jump(spell, tag, actor, position, target as Node2D, struck, prev, chain - 1, by_ray, carried, carried_zap)
+	if chain > 0 and by_ray:
+		_jump(spell, tag, actor, position, target as Node2D, struck, prev, chain - 1, carried)
 	_job_launches._cast_done()
 
 
@@ -144,54 +148,74 @@ func _possess(actor: int, target: Node, seconds: float, tag: int) -> void:
 	rt.events.possess_requested.emit(actor, victim, seconds, tag)
 
 
-## Sends a chain on from `position` to the nearest other target, if there is one in range. The
-## jump hits with `hit` and zaps with `zap` (null: the spell's own), as the hit it came from did.
-func _jump(spell: CompiledSpell, tag: int, actor: int, position: Vector2, target: Node2D, struck: int, prev: int, chain: int, by_ray: bool, hit: HitProfile = null, zap: HitProfile = null) -> void:
+## The target a chain flies on to from `position`, where it hit `target` (`struck`, its key): the
+## nearest other foe of `actor`'s within `SpellLimits.CHAIN_RANGE`, never `target` nor the body keyed
+## `prev` (the one before it), as `nearest_target` finds it (its point is the manager's
+## `nearest_point`); null for none.
+func _next_link(actor: int, position: Vector2, target: Node2D, prev: int, reach: float = SpellLimits.CHAIN_RANGE) -> Node2D:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
-	var before: Node2D = null
-	if prev != 0:
-		before = projectiles.target_of_key(prev)
-	var best: Node2D = projectiles.nearest_target(position, SpellLimits.CHAIN_RANGE, projectiles.hits_of(actor), target, before, rt._team(actor))
-	if best == null:
+	var before: Node2D = projectiles.target_of_key(prev) if prev != 0 else null
+	return projectiles.nearest_target(position, reach, projectiles.hits_of(actor), target, before, rt._team(actor))
+
+
+## The shot in `slot`, with `chain` jumps left, hit `target` (`struck`, its key) at `position`: it
+## turns and flies on to the next target (`_next_link`) at its own speed, one jump fewer, with life
+## enough to get there; it pierced `target` for it (`_register_shots` gave it a pierce for each jump).
+## With no next target (or a shot that cannot turn: stuck, circling, on its way home) it carries on
+## as a shot with no chain would: one with pierce of its own left passes the body on it (its jumps
+## kept for its next hit); one with none is spent here, the pierce its jumps gave it gone.
+func _fly_on(spell: CompiledSpell, tag: int, actor: int, position: Vector2, target: Node2D, struck: int, prev: int, chain: int, slot: int) -> void:
+	var projectiles: Runtime.ProjectilesScript = rt.projectiles
+	if slot < 0 or not projectiles.is_alive(slot) or not rt._same(slot) or projectiles.get_tag_of(slot) != tag:
+		return
+	var best: Node2D = _next_link(actor, position, target, prev)
+	if best != null:
+		var from: Vector2 = projectiles.get_position_of(slot)
+		var aim: Vector2 = projectiles.nearest_point
+		var speed: float = projectiles.get_velocity_of(slot).length()
+		if speed < 1.0:
+			speed = spell.speed
+		var distance: float = from.distance_to(aim)
+		if speed >= 1.0 and distance > 0.0:
+			var life: float = (distance + spell.radius + 16.0) / speed * 1.5 + 0.05
+			if projectiles.fly_on(slot, from.direction_to(aim) * speed, life):
+				_rec_chain[slot] = chain - 1
+				_rec_prev[slot] = struck
+				return
+	# This hit took one of the pierce it had: its own and one for each jump.
+	if projectiles.get_pierce_of(slot) < chain:
+		_rec_chain[slot] = 0
+		projectiles.drop_pierce(slot, chain)
+
+
+## Sends a beam's chain on from `position` to the nearest other target, if there is one in range:
+## another ray, queued (`SpellFires._cast_jumps`), which hits with `hit` (null: the spell's own), as
+## the hit it came from did.
+func _jump(spell: CompiledSpell, tag: int, actor: int, position: Vector2, target: Node2D, struck: int, prev: int, chain: int, hit: HitProfile = null) -> void:
+	var projectiles: Runtime.ProjectilesScript = rt.projectiles
+	if _next_link(actor, position, target, prev) == null:
 		return
 	var aim: Vector2 = projectiles.nearest_point
 	if not aim.is_finite() or aim.is_equal_approx(position):
 		return
 	var along: Vector2 = position.direction_to(aim)
 	var distance: float = position.distance_to(aim)
-	if by_ray:
-		if rt._jq_count >= rt._jq_spell.size():
-			_job_fires._grow_jumps()
-		var end: int = (rt._jq_head + rt._jq_count) % rt._jq_spell.size()
-		rt._jq_count += 1
-		rt._jq_spell[end] = spell
-		rt._jq_target[end] = target
-		rt._jq_tag[end] = tag
-		rt._jq_actor[end] = actor
-		rt._jq_pos[end] = position
-		rt._jq_dir[end] = along
-		rt._jq_len[end] = distance + spell.radius + 8.0
-		rt._jq_chain[end] = chain
-		rt._jq_prev[end] = struck
-		rt._jq_hit[end] = hit
-		rt._jq_caster[end] = rt._caster
-		rt._jq_caster_seq[end] = rt._caster_seq
-		return
-	# A flying jump is its carrier fired again from the hit (rules R1b, rule 2): every card it has
-	# (homing, bounce, ghost, spiral, linger, growth, sticky, return, shield, pierce, arc, magnet,
-	# its trigger), one jump fewer. Only its aim, its source exclusion and its speed (at least
-	# CHAIN_MIN_SPEED, for a carrier that does not fly) differ; it flies as far as its carrier
-	# would, and at least far enough to reach the target.
-	var speed: float = maxf(spell.speed, SpellLimits.CHAIN_MIN_SPEED)
-	var life: float = maxf((distance + 16.0) / speed * 1.5 + 0.05, spell.lifetime * spell.speed / speed)
-	var slot: int = projectiles.spawn(actor, position, along * speed, life, spell.radius, Runtime.HITS, spell.pierce, tag)
-	if slot < 0:
-		return
-	_job_launches._apply_travel(slot, spell)
-	_job_launches._register(slot, tag, spell, chain, struck)
-	rt._set_relay(slot, hit)
-	_rec_zap[slot] = zap
-	projectiles.exclude(slot, target)
+	if rt._jq_count >= rt._jq_spell.size():
+		_job_fires._grow_jumps()
+	var end: int = (rt._jq_head + rt._jq_count) % rt._jq_spell.size()
+	rt._jq_count += 1
+	rt._jq_spell[end] = spell
+	rt._jq_target[end] = target
+	rt._jq_tag[end] = tag
+	rt._jq_actor[end] = actor
+	rt._jq_pos[end] = position
+	rt._jq_dir[end] = along
+	rt._jq_len[end] = distance + spell.radius + 8.0
+	rt._jq_chain[end] = chain
+	rt._jq_prev[end] = struck
+	rt._jq_hit[end] = hit
+	rt._jq_caster[end] = rt._caster
+	rt._jq_caster_seq[end] = rt._caster_seq
 
 
 func _on_expired(actor: int, position: Vector2, tag: int, shot: int) -> void:

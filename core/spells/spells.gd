@@ -60,12 +60,16 @@ extends Node
 ## onto a target. `beam_*` give its look to `gameplay/feel`. Dash and teleport move their caster a
 ## fixed `ray_length`; speed only sets how long a dash takes. Payloads send no `spell_cast`: the wizard's player does, for its seat.
 ##
-## Chain: a shot of a spell with `chain_jumps` that hits a target spawns a shot of the same
-## tag from the hit point to the nearest other target within `SpellLimits.CHAIN_RANGE`
-## (never the one just hit or the one before it), with one jump fewer; a beam jumps with
-## another beam that pierces nothing (it skips only the one just hit, so it may stop at the
-## one before if that stands in its way). A chain makes every jump its cards give it: there is
-## no per-step count (owner, 2026-10-29).
+## Chain (the owner, 2026-12-18: "Chain should always chain the current projectile"): the thing that
+## hit flies on to the nearest other target within `SpellLimits.CHAIN_RANGE` itself (never the one
+## just hit or the one before it), with one jump fewer, at its own speed and with its own look: a shot
+## of the manager turns (`SpellHits._fly_on`), a carrier's own row (a chakram's ring, a saw disc, a
+## wisp, a lob) turns or is thrown on by its carrier (`CarrierKit.chain_target`). It may miss (the
+## target moved, a wall): then it carries on as one with no chain. A beam jumps with another beam
+## that pierces nothing (it skips only the one just hit, so it may stop at the one before if that
+## stands in its way), as do its zaps; a flying shot's zap does not jump. Chain does nothing on a carrier with nothing that flies
+## (`ModifierBase.RULES`). A chain makes every jump its cards give it: there is no per-step count
+## (owner, 2026-10-29).
 ##
 ## Counting: every shot spawned here is counted with `shot_started`, and the manager's
 ## `shot_ended` signal ends it, so a generation lives as long as its last shot. A shot
@@ -1337,9 +1341,14 @@ func _strike_bodies_at(spell: CompiledSpell, tag: int, actor: int, nodes: Array[
 	return _job_strikes._strike_bodies_at(spell, tag, actor, nodes, points, heads, count, struck, centre, chain, prev, hit)
 
 
+## `SpellHits._next_link` (_job_hits), for the kit.
+func _next_link(actor: int, at: Vector2, struck: Node2D, prev: int, reach: float) -> Node2D:
+	return _job_hits._next_link(actor, at, struck, prev, reach)
+
+
 ## `SpellStrikes._strike_round` (_job_strikes), for the kit and the tests.
-func _strike_round(spell: CompiledSpell, tag: int, actor: int, at: Vector2, way: Vector2, reach: float, hit: HitProfile, chain: int = -1, prev: int = 0, spare: Node = null) -> void:
-	_job_strikes._strike_round(spell, tag, actor, at, way, reach, hit, chain, prev, spare)
+func _strike_round(spell: CompiledSpell, tag: int, actor: int, at: Vector2, way: Vector2, reach: float, hit: HitProfile, spare: Node = null) -> void:
+	_job_strikes._strike_round(spell, tag, actor, at, way, reach, hit, spare)
 
 
 ## `SpellLaunches._caster_shot` (_job_launches), for the kit and the tests.

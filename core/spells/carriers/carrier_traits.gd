@@ -76,5 +76,12 @@ const ARC: int = 1 << 17
 ## (`ModifierBase.RULES`).
 const STAYS: int = 1 << 18
 
+## What it hits with flies through the world on its own, apart from its caster, and can turn to fly
+## at another body (a bolt, a rocket, a swap, a saw disc, each wisp, a chakram's ring, a lob): Chain
+## turns it and flies it on to the next foe it can reach (the owner, 2026-12-18: "Chain should always
+## chain the current projectile"). Not a black hole (a well that stays), nor what strikes from the
+## hand (a swing, a javelin's lunge, a spray's jet).
+const FLIES: int = 1 << 19
+
 ## Every tag.
-const ALL: int = (1 << 19) - 1
+const ALL: int = (1 << 20) - 1

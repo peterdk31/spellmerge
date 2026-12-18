@@ -120,18 +120,20 @@ func _strike_listed(spell: CompiledSpell, tag: int, actor: int, first: int, cent
 ## with `hit` (null: its own): a teleport where it lands, a blast. It strikes
 ## every body there, its caster's own too, but `spare` (a melee carrier's body, `CarrierKit.spared`:
 ## a teleport's, which lands with it), and a wall hides none (owner, 2026-11-06).
-func _strike_round(spell: CompiledSpell, tag: int, actor: int, at: Vector2, way: Vector2, reach: float, hit: HitProfile, chain: int = -1, prev: int = 0, spare: Node = null) -> void:
+func _strike_round(spell: CompiledSpell, tag: int, actor: int, at: Vector2, way: Vector2, reach: float, hit: HitProfile, spare: Node = null) -> void:
 	var found: int = rt.projectiles.sweep(actor, at, way, 1, -PI, PI, reach, Runtime.HITS, spare, false)
 	if found > 0:
-		_strike(spell, tag, actor, found, [], at, spell.chain_jumps if chain < 0 else chain, prev, hit)
+		# Nothing of a strike all round flies on: its hits never chain (a lob that chains flies on
+		# itself, `CarrierLob._chain_on`).
+		_strike(spell, tag, actor, found, [], at, 0, 0, hit)
 
 
 ## A `blast` at the end point `at` of the carrier with `tag`: its explosion (`cue_shown`, the cue
 ## its blast card names) and a strike of everything within its strength (`_strike_round`,
 ## `everyone`): each body it catches is a hit of the carrier (rules R4 F2), with what the carrier
-## hits with now as `burst` (`CompiledSpell.blast_hit`) and the chain jumps it has left (the ray's
-## being sent, else the shot `shot`'s), so a jump's blast jumps no further than the jump. Its hits
-## blast no more. Nothing without a blast.
+## hits with now as `burst` (`CompiledSpell.blast_hit`). Its hits blast no more, and chain no more:
+## nothing of a blast flies on (the owner, 2026-12-18: a chain flies on the thing that hit). Nothing
+## without a blast.
 func _blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2, shot: int = -1) -> void:
 	var radius: float = spell.behaviour(ModifierBase.Behaviour.BLAST)
 	if radius <= 0.0 or rt.events == null or not at.is_finite():
@@ -140,17 +142,9 @@ func _blast(spell: CompiledSpell, tag: int, actor: int, at: Vector2, shot: int =
 	rt.events.cue_shown.emit(actor, spell.cue_of(ModifierBase.Behaviour.BLAST), at, Vector2.ZERO, radius, spell.tint, spell.look)
 	rt.cue_tag = 0
 	_touch_floor(spell, actor, at, radius, tag)
-	var chain: int = spell.chain_jumps
-	var prev: int = 0
-	if tag == rt._ray.tag:
-		chain = rt._ray.chain
-		prev = rt._ray.prev
-	elif shot >= 0 and rt._same(shot) and rt.projectiles.get_tag_of(shot) == tag:
-		chain = _rec_chain[shot]
-		prev = _rec_prev[shot]
 	var was: bool = rt._blasting
 	rt._blasting = true
-	_strike_round(spell, tag, actor, at, Vector2.RIGHT, radius, _blast_hit(spell, rt.hit_profile(tag, shot)), chain, prev)
+	_strike_round(spell, tag, actor, at, Vector2.RIGHT, radius, _blast_hit(spell, rt.hit_profile(tag, shot)))
 	rt._blasting = was
 
 

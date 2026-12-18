@@ -21,7 +21,7 @@ const RING_SECONDS: float = 1.2
 const GAP: float = 1.0 / 30.0
 ## The most wants waiting, and how long one may wait (s) before it is let go: as long as a voice holds
 ## (RING_SECONDS), so a want asked while four ring has a voice free in time (each of them started before
-## it was asked). Ring 3 crosses the island's six places in a fifth of a second since its sixth Faster
+## it was asked). Ring 3 crosses the island's six places in a fifth of a second since its reach grew
 ## (meta progression MP8), and a wait of a second let the sixth go unheard.
 const WAITING_MOST: int = 8
 const WAIT_MOST: float = RING_SECONDS

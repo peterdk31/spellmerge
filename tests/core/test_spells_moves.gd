@@ -391,15 +391,19 @@ func test_a_piercing_shot_does_not_blast_at_a_hit_it_survives() -> void:
 	check_equal(_areas.size(), 1, "one explosion where it finally expires")
 
 
-func test_a_chain_shot_blasts_where_each_jump_ends() -> void:
+func test_a_chain_shot_flies_on_and_blasts_where_it_ends() -> void:
 	_build(0, [&"blast", &"chain", &"bolt"])
 	_target(Vector2(60, 0))
 	_target(Vector2(60, 40))
 	_cast()
 	_tick(60)
-	# The bolt's hit jumps on, and so does its blast's hit on the same body (rules R4 F2): the jump
-	# shot and the jump of the blast each blast where they end.
-	check_equal(_areas.size(), 3, "the bolt, its jump shot and its blast's jump: %s" % [_areas])
+	# The owner, 2026-12-18: Chain flies the shot itself on ("Chain should always chain the current
+	# projectile"), and a blast's hits chain no more. The bolt passes the first body, turns to the
+	# second and is spent there: one blast, where it ends.
+	check_equal(_areas.size(), 1, "the bolt blasts once, where its last jump ends: %s" % [_areas])
+	if _areas.size() == 1:
+		var at: Vector2 = _areas[0][1]
+		check(at.distance_to(Vector2(60, 40)) < at.distance_to(Vector2(60, 0)), "at the second body: %s" % at)
 
 
 func test_a_wall_blasts_once_when_it_expires() -> void:

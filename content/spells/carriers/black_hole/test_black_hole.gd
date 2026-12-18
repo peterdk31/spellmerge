@@ -73,11 +73,13 @@ func test_the_card() -> void:
 	check_equal(carrier.traits(), traits, "a rune's traits but GUARD: it eats, it does not block; it flies once born (H1); it pulls (WELL, the AI's); and it stays (Taunt's)")
 	check(carrier.uses(CarrierNumbers.SPEED) and carrier.uses(CarrierNumbers.SHOTS) and not carrier.uses(CarrierNumbers.REACH) and not carrier.uses(CarrierNumbers.PIERCE), "speed (its drift) and shots count, reach and pierce do not")
 	check(HOLE.grow_from > 0.0 and HOLE.grow_from < 1.0 and HOLE.birth_time > 0.0 and is_zero_approx(HOLE.grow_time), "it is born small, then grows over its life (no grow_time)")
-	for behaviour: int in [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT]:
+	# Chain flies on the thing that hit, and a black hole is a well that stays, not one that flies at
+	# the next foe (the owner, 2026-12-18; CarrierTraits.FLIES).
+	for behaviour: int in [ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT, ModifierBase.Behaviour.CHAIN]:
 		check(not carrier.works(behaviour), "behaviour %d does nothing on it" % behaviour)
 	# What changes a flight changes its (the owner, 2026-12-04: "spiral and other projectile modifiers
 	# should work for them").
-	for behaviour: int in [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.MAGNET, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.ORBIT,
+	for behaviour: int in [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.MAGNET, ModifierBase.Behaviour.ORBIT,
 			ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.RETURN, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.LINGER, ModifierBase.Behaviour.GHOST]:
 		check(carrier.works(behaviour), "behaviour %d works on it" % behaviour)
 

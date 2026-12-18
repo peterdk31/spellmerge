@@ -25,8 +25,9 @@ const SKIPPED_DIRS: PackedStringArray = [".git", ".github", ".godot", "addons", 
 ## (the card rig is what each card's own test extends; the content fight builds a staff round every
 ## card, online-ready N12; the getters view makes the spells of a fake's beam and swing rows, as the
 ## runtime's view hands them to Feel, perf plan T4-10e; the carrier poses sheet times its frames by
-## each card's wind-up).
-const SKIPPED_FILES: PackedStringArray = ["tests/support/fake_cards.gd", "tests/support/card_rig.gd", "tests/core/content_fight.gd", "tests/support/getters_view.gd", "tests/screenshots/shot_carrier_poses.gd"]
+## each card's wind-up; the size cards sheet times its frames by the wind-up and outlines what each
+## carrier hits by its reach and radius).
+const SKIPPED_FILES: PackedStringArray = ["tests/support/fake_cards.gd", "tests/support/card_rig.gd", "tests/core/content_fight.gd", "tests/support/getters_view.gd", "tests/screenshots/shot_carrier_poses.gd", "tests/screenshots/shot_size_cards.gd"]
 
 
 func test_the_scanner_catches_field_reads() -> void:

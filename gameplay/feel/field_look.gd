@@ -36,8 +36,9 @@ const LIT: int = 3
 const FLARE: int = 4
 ## The awakening's reach of each ring, from its origin (world units; HubField.REACH; what ring 3's
 ## reach covers is the island it wakes, and since meta progression MP8 its every islet: the
-## Runekeeper's third staff's sixth Faster).
-const REACH: PackedFloat32Array = [96.0, 275.0, 836.5]
+## Runekeeper's third staff's Fasters and Bigger, which grows its ring's reach as much as its look
+## since the owner's rule of 2026-12-18).
+const REACH: PackedFloat32Array = [96.0, 293.8, 892.3]
 ## A live ring's front: flare within FRONT_FLARE behind it, lit within FRONT_LIT, half within FRONT_HALF
 ## (world units: about a frame of ring 3's speed each, so a mote steps flare, lit, half, its level).
 const FRONT_FLARE: float = 8.0

@@ -8,7 +8,7 @@
 script = ExtResource("1_base")
 id = &"hammer"
 display_name = "Hammer"
-description = "No mana: the hammer smashes the floor; its ring throws all outward."
+description = "No mana: the hammer hits the floor; its ring throws all out."
 complexity = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

@@ -138,7 +138,7 @@ static func weapon_tip(point: Vector2, plain: Vector2, form: StringName, tip: Ve
 	if not LONGER_FORMS.has(form) or made.x <= 0.0 or not point.is_finite() or not plain.is_finite() or tip.is_zero_approx():
 		return tip
 	var placed: Vector2 = anchor(form, tip, made.x)
-	if made.y <= 1.0 and placed == contact(form, tip, made):
+	if made.y <= 1.0 and placed == contact(form, tip, Vector2(made.x, 1.0)):
 		return tip
 	var want: Vector2 = point - plain + placed
 	# The head's point that strikes in the haft's own frame (along it, across it), as on the staff's

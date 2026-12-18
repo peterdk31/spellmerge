@@ -124,8 +124,10 @@ static func haft(size: float) -> Vector4:
 ## (`StaffPoses.up_side`: clockwise aiming right, anticlockwise aiming left), so its leading end is
 ## the one that strikes, which is the head's bottom end on screen whenever the staff points left or
 ## right of straight up or down (and, pointing straight up or down, the end on the side the swing
-## comes from, as `up_side` has it for an aim straight up or down). The drawn tip's x is snapped (a
-## column straight down or up is a hair either side of 0).
+## comes from, as `up_side` has it for an aim straight up or down). It goes by the staff's drawn
+## column, not the aim itself: an aim a hair left of straight up or down, drawn in that column, strikes
+## with the same end as one straight along it. The drawn tip's x is snapped (a column straight down or
+## up is a hair either side of 0).
 static func end_side(tip: Vector2) -> float:
 	return float(StaffPoses.up_side(Vector2(snappedf(tip.x, 0.001), tip.y)))
 

@@ -251,6 +251,18 @@ func test_a_hammer_strikes_with_the_middle_of_its_heads_bottom_end() -> void:
 			check_equal(StaffHammer.kept(tip), Vector2(StaffHammer.end_side(tip), 0.0), "%s keeps that end where it struck as it smushes" % what)
 
 
+## Its smush keeps the end its staff's column strikes with, whichever way the landed haft is turned
+## (`kept_on`: by the sprite's column, not the drawn tip, which can turn past straight up).
+func test_a_hammer_keeps_the_end_its_column_strikes_with() -> void:
+	var sprite := Sprite2D.new()
+	sprite.hframes = StaffLook.DIRECTIONS
+	for n in StaffLook.DIRECTIONS:
+		sprite.frame_coords = Vector2i(n, 0)
+		var tip: Vector2 = StaffLook.tip_of(n, 16.0)
+		check_equal(StaffHammer.kept_on(sprite), StaffHammer.kept(tip), "column %d keeps the end it strikes with" % n)
+	sprite.free()
+
+
 ## The owner, 2026-12-18 (#1461): its caster stays put. A plain hammer's body lands where it did when
 ## the middle of its head's long side struck (`StaffForms.anchor`), its haft turned (and drawn the
 ## little longer it takes) so the middle of its striking end lands on the point instead.

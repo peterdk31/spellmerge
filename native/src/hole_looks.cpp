@@ -360,7 +360,12 @@ bool MoteKernel::hole_arms_draw(Object *arms, Object *placed, int64_t kind) {
 			alive += a.on[first + m] != 0 ? 1 : 0;
 		}
 	}
-	ERR_FAIL_COND_V(first_row < 0 || (first_row + alive) * _h.stride > buffer.n, false);
+	ERR_FAIL_COND_V(first_row < 0, false);
+	// Short of room (the arms' `alive`, which `hold` was given, not yet counted since a warm-up):
+	// GDScript's `put` grows the batch and draws them, no error.
+	if ((first_row + alive) * _h.stride > buffer.n) {
+		return false;
+	}
 	const double source_code = _h.source_code, kind_code = _h.kind_code;
 	int64_t rows = first_row;
 	for (int64_t t = 0; t < a.tracks; t++) {

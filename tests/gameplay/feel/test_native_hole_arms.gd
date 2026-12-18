@@ -13,6 +13,7 @@ extends "res://tests/support/suite.gd"
 const HoleArmsScript := preload("res://gameplay/feel/hole_arms.gd")
 const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const NativeScript := preload("res://core/native/native.gd")
+const MotesScript := preload("res://gameplay/feel/mote.gd")
 
 const FRAMES: int = 160
 const TRACKS: int = 12
@@ -133,7 +134,7 @@ func test_the_kernel_steps_and_draws_the_arms_as_the_gdscript_does() -> void:
 		check_equal(placed_a.rows, placed_b.rows, "frame %d: rows drawn" % frame)
 		var rows_a: PackedFloat32Array = placed_a.get(&"_buffer")
 		var rows_b: PackedFloat32Array = placed_b.get(&"_buffer")
-		if rows_a.slice(0, placed_a.rows * 16).to_byte_array() != rows_b.slice(0, placed_b.rows * 16).to_byte_array():
+		if rows_a.slice(0, placed_a.rows * MotesScript.DRAW_STRIDE).to_byte_array() != rows_b.slice(0, placed_b.rows * MotesScript.DRAW_STRIDE).to_byte_array():
 			check(false, "frame %d: the drawn rows differ" % frame)
 			return
 		drawn += placed_a.rows - frame % 3

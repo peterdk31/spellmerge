@@ -145,7 +145,8 @@ public:
 	// many)` alone; false when it cannot run (logged, nothing written), and GDScript steps them.
 	bool hole_arms_step(Object *arms, double now, double delta, int64_t many, int64_t track);
 	// `HoleArms.draw(placed, kind)` once `placed` holds room for the arms' `alive` motes past its
-	// `rows`; false when it cannot run (logged, nothing written), and GDScript draws them.
+	// `rows`; false when it cannot run (logged, nothing written) or `placed` is short of room for
+	// them (nothing written), and GDScript draws them.
 	bool hole_arms_draw(Object *arms, Object *placed, int64_t kind);
 
 	// The lobs' look (the owner, 2026-12-17), in lob_looks.cpp: `LobLooks.step`'s loop.

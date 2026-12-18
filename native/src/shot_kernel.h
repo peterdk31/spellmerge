@@ -24,6 +24,7 @@
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/vector2.hpp>
@@ -151,6 +152,11 @@ public:
 	int64_t hazard_in_near(Object *manager, Object *hurts, const Vector2 &at, double radius, double margin);
 	int64_t hazard_along_near(Object *manager, Object *hurts, const Vector2 &from, const Vector2 &to, double radius, double margin);
 	PackedStringArray hazards_check(const Dictionary &constants, Object *manager) const;
+	// An AI's keep-out probe (hazards_near.cpp, `AIBrain._gd_keep_out_answer`), its questions of the
+	// open wells, of the hazards near (`hazards`: the brain's `_hazard_any`) and its walks' wall tests in
+	// one call: Vector3(x, y, what), what as the brain's KEEP_* (0 refused: GDScript answers).
+	Vector3 keep_out_steer(Object *manager, Object *hurts, const Vector2 &feet, const Vector2 &offset, double radius, bool hazards, double hazard_round,
+			const Vector2 &move, double keep_side, double probe, double side_keep, double margin, double keep_share);
 	// A way search's hazards (hazards_near.cpp, `AIWays._gd_close_hazards`): the cells of the window
 	// (`columns` by `rows` of `cell` pixels from `origin`) round the first `count` hazards in `slots`
 	// a body's middle (`body` from its feet) would stand in the keep-out of (`margin` and `round_it`
@@ -171,6 +177,14 @@ public:
 	int64_t hazard_grid_build(Object *manager, Object *grid, int64_t count);
 	// At the module's end, from `free_names` (hazards_near.cpp's names).
 	static void free_hazard_names();
+	// What the hazard questions keep of the manager between calls (hazards_near.cpp; native/README.md,
+	// "Kept members"), made at the first.
+	struct HazardKeep;
+	HazardKeep &hazard_keep();
+	// A test's: every member kept is checked against a fresh read at its use (packed.h, `Kept`), and
+	// how many were found stale since the module was loaded (each read again then). Every kernel's.
+	void set_bind_checked(bool on);
+	int64_t bind_misses() const;
 	// `ProjectileTargets._refresh_targets`' pass from target `from` on (targets_refresh.cpp): each
 	// target's team, centre and chain and the grid's heads written in place, the world's and the
 	// over-wall rows written from `counts` (room made by the caller) and their counts left there; the
@@ -242,6 +256,8 @@ private:
 	std::vector<PackedFloat32Array> _buffers;
 	// The hazard rows a question met (hazards_near.cpp): scratch, filled and read within one call.
 	std::vector<int32_t> _hazard_rows;
+	HazardKeep *_hazard_keep = nullptr;
+	void free_hazard_keep();
 	// The halves of the hazards a way search shuts (hazards_near.cpp, `close_hazards`): scratch.
 	std::vector<Vector2> _hazard_halves;
 	SparkRoll _sparks;

@@ -18,8 +18,15 @@ extends MultiMeshInstance2D
 ## Every wisp is one row of one batch (`Batches.multimesh()`, drawn by `wisp.gdshader`), so a sky
 ## full of them is one draw (the owner, 2026-12-17: a "nova, Penta, wisp swarm" slowed the game, its
 ## four circles a wisp thousands of draws a frame).
+##
+## The loop of `step` runs in the native module where it is built (`MoteKernel.wisp_rows`,
+## native/src/wisp_looks.cpp; the owner, 2026-12-17: with thousands of wisps, drawing them cost more
+## than moving them): it hands back each wisp that needs this script (its caster's ramp not yet asked
+## this frame, or its row past the lists), drawn here by `_one`. The GDScript stays the reference and
+## the fallback (`native`; tests/gameplay/feel/test_native_wisp_looks.gd compares the two).
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+const NativeScript := preload("res://core/native/native.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
@@ -69,13 +76,19 @@ var _frame: int = 0
 var _row_id: PackedInt64Array = PackedInt64Array()
 var _row_frame: PackedInt32Array = PackedInt32Array()
 var _row_at: PackedVector2Array = PackedVector2Array()
-## Each wisp's colour this frame: its element's, or its caster's ramp's when it has none.
-var _colour: PackedColorArray = PackedColorArray()
-## Each caster's ramp this frame, asked once a frame (`_ramp_frame` the frame it was asked in).
+## Each caster's ramp this frame and its colour, asked once a frame (`_ramp_frame` the frame it was
+## asked in).
 var _ramp: PackedInt32Array = PackedInt32Array()
 var _ramp_frame: PackedInt32Array = PackedInt32Array()
+var _ramp_colour: PackedColorArray = PackedColorArray()
 ## The batch's rows (STRIDE floats a wisp; grown, never shrunk).
 var _rows: PackedFloat32Array = PackedFloat32Array()
+## Whether the loop runs in the native module when it is loaded (`set_native`); the kernel (a
+## `MoteKernel`), or null for the GDScript.
+var native: bool = true
+var _kernel: Object = null
+## The wisps the kernel handed back to `_one` this frame (tests).
+var handed: int = 0
 
 
 func _init() -> void:
@@ -85,6 +98,7 @@ func _init() -> void:
 	_ramp.resize(ProjectilesScript.ACTORS)
 	_ramp_frame.resize(ProjectilesScript.ACTORS)
 	_ramp_frame.fill(-1)
+	_ramp_colour.resize(ProjectilesScript.ACTORS)
 	var square := QuadMesh.new()
 	square.size = Vector2.ONE
 	var made: MultiMesh = BatchesScript.multimesh()
@@ -112,6 +126,41 @@ func _init() -> void:
 
 func _ready() -> void:
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.BATCH)
+	set_native(native)
+
+
+## Runs the loop in the native kernel when `on` and the module is loaded, else in GDScript. The
+## kernel is handed the numbers it needs and checks the members it reads.
+func set_native(on: bool) -> void:
+	native = on
+	_kernel = null
+	var kernel: Object = NativeScript.mote_kernel() if on else null
+	if kernel == null:
+		return
+	var wrong: PackedStringArray = kernel.call(&"check_wisp_fields", self, _none, BirthsScript.new())
+	if not kernel.call(&"configure_wisps", native_numbers()):
+		wrong.append("its numbers")
+	if not wrong.is_empty():
+		push_error("WispLooks: the native MoteKernel does not match this script (%s); running the GDScript" % ", ".join(wrong))
+		return
+	_kernel = kernel
+
+
+## The numbers the native loop is handed (`MoteKernel.configure_wisps`).
+static func native_numbers() -> Dictionary:
+	return {
+		"FADE_IN": FADE_IN, "QUAD": QUAD, "STRIDE": STRIDE, "FLICKER": FLICKER, "FLICKER_RATE": FLICKER_RATE,
+		"FLICKER_RATE_2": FLICKER_RATE_2, "SPARK_RATE": SPARK_RATE, "TRAIL_STEP": TRAIL_STEP,
+		"BIRTH_STRIDE": BirthsScript.STRIDE, "BIRTHS_MAX": BirthsScript.MOST,
+		"SPARK_X": ProjectilesScript.SPARK_X, "SPARK_Y": ProjectilesScript.SPARK_Y,
+		"SPARK_BACK_X": ProjectilesScript.SPARK_BACK_X, "SPARK_BACK_Y": ProjectilesScript.SPARK_BACK_Y,
+		"SPARK_KIND": ProjectilesScript.SPARK_KIND, "SPARK_RAMP": ProjectilesScript.SPARK_RAMP,
+		"SPARK_LOOK": ProjectilesScript.SPARK_LOOK, "SPARK_CORE": ProjectilesScript.SPARK_CORE,
+		"SPARK_TAG": ProjectilesScript.SPARK_TAG, "SPARK_TAG_BITS": ProjectilesScript.SPARK_TAG_BITS,
+		"SPARK_FLAG_STEP": ProjectilesScript.SPARK_FLAG_STEP, "SPARK_FLAG_SHIFT": ProjectilesScript.SPARK_FLAG_SHIFT,
+		"SPARK_LAYER_MASK": ProjectilesScript.SPARK_LAYER_MASK, "SPARK_TAIL": ProjectilesScript.SPARK_TAIL,
+		"TAIL_KINDS": ProjectilesScript.TAIL_KINDS,
+	}
 
 
 ## Draws the wisps of `view` this frame, their trails into `births` (null: none), in the ramp
@@ -119,22 +168,42 @@ func _ready() -> void:
 func step(view: WispView, ramp_of: Callable, births: BirthsScript) -> void:
 	_view = view if view != null else _none
 	_frame += 1
-	if _colour.size() < _view.wisps:
-		_colour.resize(_view.wisps)
-	var rows: int = 0
-	for r in _view.wisps:
-		var ramp: int = _ramp_for(_view.caster[r], ramp_of)
-		_colour[r] = colour_of(_view.core[r], ramp)
-		var at: Vector2 = _view.at[r]
-		var was: Vector2 = _drawn_at(_view.row[r], _view.id[r], at)
-		if births != null and _view.fade[r] <= 0.0:
-			_trail(r, was, at, ramp, births)
-		if _write_row(rows, r):
-			rows += 1
-	_count = rows
-	multimesh.visible_instance_count = rows
-	if rows > 0:
+	_hold(_view.wisps)
+	_count = 0
+	handed = 0
+	var r: int = 0
+	while r < _view.wisps:
+		if _kernel != null:
+			r = int(_kernel.call(&"wisp_rows", self, _view, births, r))
+			if r >= _view.wisps:
+				break
+			handed += 1
+		_one(r, ramp_of, births)
+		r += 1
+	multimesh.visible_instance_count = _count
+	if _count > 0:
 		multimesh.buffer = _rows
+
+
+## Room in the batch for `wisps` rows.
+func _hold(wisps: int) -> void:
+	if multimesh.instance_count >= wisps:
+		return
+	var room: int = maxi(maxi(wisps, multimesh.instance_count * 2), 64)
+	multimesh.instance_count = room
+	_rows.resize(room * STRIDE)
+
+
+## Wisp `r` of the view: its row (when it is seen now) and its trail into `births` (null: none).
+func _one(r: int, ramp_of: Callable, births: BirthsScript) -> void:
+	var ramp: int = _ramp_for(_view.caster[r], ramp_of)
+	var colour: Color = colour_of(_view.core[r], ramp)
+	var at: Vector2 = _view.at[r]
+	var was: Vector2 = _drawn_at(_view.row[r], _view.id[r], at)
+	if births != null and _view.fade[r] <= 0.0:
+		_trail(r, was, at, ramp, colour, births)
+	if _write_row(_count, r, colour):
+		_count += 1
 
 
 ## The ramp of `caster` this frame: asked of `ramp_of` once a frame for each caster.
@@ -144,22 +213,18 @@ func _ramp_for(caster: int, ramp_of: Callable) -> int:
 	if _ramp_frame[caster] != _frame:
 		_ramp_frame[caster] = _frame
 		_ramp[caster] = int(ramp_of.call(caster))
+		_ramp_colour[caster] = ProjectilesScript.ramp_color(_ramp[caster])
 	return _ramp[caster]
 
 
-## Writes wisp `r` of the view as batch row `out` (room made for it), unless it is not seen now
-## (false).
-func _write_row(out: int, r: int) -> bool:
+## Writes wisp `r` of the view in `tint` as batch row `out` (room made for it, `_hold`), unless it
+## is not seen now (false).
+func _write_row(out: int, r: int, tint: Color) -> bool:
 	var power: float = strength(_view, r)
 	if power <= 0.0:
 		return false
-	if multimesh.instance_count <= out:
-		var room: int = maxi(maxi(out + 1, multimesh.instance_count * 2), 64)
-		multimesh.instance_count = room
-		_rows.resize(room * STRIDE)
 	var light: float = power * flicker(_view, r)
 	var at: Vector2 = _view.at[r]
-	var tint: Color = _colour[r]
 	var turn: float = _view.age[r] * SPARK_RATE + float(_view.id[r] % 16) * 0.39
 	var i: int = out * STRIDE
 	_rows[i] = QUAD
@@ -219,15 +284,15 @@ func _drawn_at(row: int, id: int, now: Vector2) -> Vector2:
 	return was
 
 
-## Wisp `r`'s trail since last frame: its cards' tail motes along the way it came.
-func _trail(r: int, was: Vector2, at: Vector2, ramp: int, births: BirthsScript) -> void:
+## Wisp `r`'s trail since last frame, in `colour`: its cards' tail motes along the way it came.
+func _trail(r: int, was: Vector2, at: Vector2, ramp: int, colour: Color, births: BirthsScript) -> void:
 	var length: float = was.distance_to(at)
 	if not (length > 0.0):
 		return
 	var back: Vector2 = (was - at) / length
 	var code: int = ProjectilesScript.tail_code(_view.id[r])
 	for n in births.roll(length / TRAIL_STEP):
-		if not births.add(at.lerp(was, births.dice()), back, code, ramp, _view.look[r], _colour[r], _view.tag[r]):
+		if not births.add(at.lerp(was, births.dice()), back, code, ramp, _view.look[r], colour, _view.tag[r]):
 			return
 
 

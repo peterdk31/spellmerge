@@ -13,6 +13,7 @@
 #include "jobs.h"
 #include "grid_ray.h"
 #include "packed.h"
+#include "tail_hash.h"
 
 #include <cmath>
 #include <vector>
@@ -2297,16 +2298,6 @@ void ShotKernel::count_draw(Object *m) {
 // kernel holds (`buffer`), sized to the manager's rooms; `_draw_out` gets the instances written per
 // batch (BATCH_*), the particles asked for, the shots, the tail births laid and the tail asked.
 namespace {
-
-// The manager's `tail_hash`: a number from 0 up to 1 for the pair (a, b), every product below 2^63
-// there, so the two agree.
-inline double tail_hash(int64_t a, int64_t b) {
-	uint64_t h = (((uint64_t)a & 0xFFFFFFFFull) * 374761393ull + ((uint64_t)b & 0xFFFFFFFFull) * 668265263ull) & 0xFFFFFFFFull;
-	h = ((h ^ (h >> 16)) * 0x45D9F3Bull) & 0xFFFFFFFFull;
-	h = ((h ^ (h >> 16)) * 0x45D9F3Bull) & 0xFFFFFFFFull;
-	h = h ^ (h >> 16);
-	return (double)(h & 0xFFFFFFull) / 16777216.0;
-}
 
 // The manager's `tail_code`: the shot's tail kind, SPARK_TAIL + 0 to TAIL_KINDS - 1, from its
 // sequence alone.

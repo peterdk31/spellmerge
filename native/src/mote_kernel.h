@@ -81,10 +81,24 @@ public:
 	// (in the live list's order); returns how many.
 	int64_t part_work(Object *parting, double delta, const PackedVector2Array &feet, int64_t count);
 
+	// The wisps' look (the owner, 2026-12-17), in wisp_looks.cpp: `WispLooks.step`'s loop.
+	// Its numbers (`WispLooks.native_numbers()`); false when one is missing.
+	bool configure_wisps(const Dictionary &config);
+	// One line for each member of the look, its view and its births (null: not checked) that
+	// `wisp_rows` reads and is missing or of another type.
+	PackedStringArray check_wisp_fields(Object *looks, Object *view, Object *births) const;
+	// `WispLooks.step`'s loop from wisp `from` of `view`, its rows into the look's `_rows` from its
+	// `_count` and its trails into `births` (null: none). Returns the wisp it hands back to GDScript
+	// (its caster's ramp not asked this frame, or its row past the look's lists), or `view.wisps`.
+	int64_t wisp_rows(Object *looks, Object *view, Object *births, int64_t from);
+
 protected:
 	static void _bind_feel_methods();
 	static void _make_feel_names();
 	static void _free_feel_names();
+	static void _bind_wisp_methods();
+	static void _make_wisp_names();
+	static void _free_wisp_names();
 
 
 protected:
@@ -113,6 +127,13 @@ private:
 	bool _parting_ready = false;
 	double _reach = 0.0, _reach_down = 0.0, _feet_drop = 0.0, _open_rate = 0.0, _close_rate = 0.0, _closed = 0.0;
 	double _cell = 0.0, _pass_push = 0.0, _shown_rate = 0.0, _wake_half = 0.0, _faded = 0.0;
+	// wisp_looks.cpp's numbers.
+	bool _wisps_ready = false;
+	double _w_fade_in = 0.0, _w_quad = 0.0, _w_flicker = 0.0, _w_flicker_rate = 0.0, _w_flicker_rate_2 = 0.0;
+	double _w_spark_rate = 0.0, _w_trail_step = 0.0;
+	int64_t _w_stride = 0, _w_birth_stride = 0, _w_births_max = 0, _w_x = 0, _w_y = 0, _w_back_x = 0, _w_back_y = 0;
+	int64_t _w_kind = 0, _w_ramp = 0, _w_look = 0, _w_core = 0, _w_tag = 0, _w_tag_bits = 0;
+	int64_t _w_flag_step = 0, _w_flag_shift = 0, _w_layer_mask = 0, _w_tail = 0, _w_tail_kinds = 0;
 };
 
 } // namespace godot

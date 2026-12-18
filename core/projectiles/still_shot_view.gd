@@ -78,6 +78,11 @@ func ramp(n: int) -> int:
 	return ManagerScript.row_ramp(_rows, n)
 
 
+## Shot `n`'s zoom, as its shaders draw it (at least 1: a speck's other shapes are drawn at 1).
+func zoom(n: int) -> int:
+	return maxi(ManagerScript.row_zoom(_rows, n), 1)
+
+
 func look(n: int) -> int:
 	return ManagerScript.row_look(_rows, n)
 

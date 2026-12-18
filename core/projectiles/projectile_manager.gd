@@ -4259,6 +4259,11 @@ static func row_ramp(rows: PackedFloat32Array, n: int) -> int:
 	return roundi(rows[n * DRAW_STRIDE + 8] * 255.0) % 4
 
 
+## Shot `n`'s zoom as its shaders read it (`look_red`; 0 a speck's core).
+static func row_zoom(rows: PackedFloat32Array, n: int) -> int:
+	return roundi(rows[n * DRAW_STRIDE + 8] * 255.0) / 4
+
+
 static func row_look(rows: PackedFloat32Array, n: int) -> int:
 	var i: int = n * DRAW_STRIDE
 	return look_of_channels(rows[i + 9], rows[i + 10], rows[i + 11])

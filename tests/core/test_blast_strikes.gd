@@ -204,7 +204,7 @@ func test_a_hit_of_a_blast_does_not_blast_again_and_a_chain_runs_out() -> void:
 	_target(Vector2(75.0, -15.0))
 	_cast()
 	_tick(240)
-	check_equal(_mgr.get_count(), 0, "every jump has landed: a jump's blast jumps with the jumps it has left")
+	check_equal(_mgr.get_count(), 0, "every jump has landed: a blast's hits chain no more (only the shot flies on)")
 	check(_blasts.size() < 20, "a bounded number of explosions (%d)" % _blasts.size())
 
 

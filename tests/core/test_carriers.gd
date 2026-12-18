@@ -71,8 +71,12 @@ func test_what_works_follows_the_traits() -> void:
 		check_equal(carrier.fires(EVENTS.TIMER), carrier.has(CarrierTraits.DURATION), "a timer ticks on a %s exactly when it lasts" % name)
 		check_equal(carrier.works(BEHAVIOURS.HOMING), carrier.has(CarrierTraits.STEERABLE) or carrier.has(CarrierTraits.GRANTS), "homing works on a %s exactly when it steers or gives it (a field)" % name)
 		check_equal(carrier.works(BEHAVIOURS.RETURN), carrier.has(CarrierTraits.PROJECTILE) or carrier.has(CarrierTraits.WAVE) or carrier.has(CarrierTraits.ARC) or carrier.has(CarrierTraits.GRANTS), "return works on a %s exactly when it flies, goes out all round (a ring), is thrown in an arc (a lob) or gives it (a field)" % name)
-		for behaviour: int in [BEHAVIOURS.CHAIN, BEHAVIOURS.SIPHON, BEHAVIOURS.POSSESS, BEHAVIOURS.RELAY, BEHAVIOURS.HEAVY, BEHAVIOURS.PULL]:
+		for behaviour: int in [BEHAVIOURS.SIPHON, BEHAVIOURS.POSSESS, BEHAVIOURS.RELAY, BEHAVIOURS.HEAVY, BEHAVIOURS.PULL]:
 			check_equal(carrier.works(behaviour), carrier.has(CarrierTraits.HIT), "%s works on a %s exactly when it hits" % [BEHAVIOURS.keys()[behaviour], name])
+		# The thing that hit flies on (the owner, 2026-12-18): what flies, or a beam that bends on.
+		check_equal(carrier.works(BEHAVIOURS.CHAIN), carrier.has(CarrierTraits.FLIES) or carrier.has(CarrierTraits.RAY), "CHAIN works on a %s exactly when what hits flies or is a line" % name)
+		if carrier.has(CarrierTraits.FLIES):
+			check(carrier.has(CarrierTraits.HIT), "what flies of a %s hits" % name)
 		check_equal(carrier.works(BEHAVIOURS.PENTA), not carrier.has(CarrierTraits.MOVEMENT), "penta works on a %s exactly when it does not move its caster" % name)
 		# A ring too (the owner, 2026-11-30: a mirror's or a nova's rings stack).
 		for behaviour: int in [BEHAVIOURS.NONE, BEHAVIOURS.BLAST, BEHAVIOURS.ECHO, BEHAVIOURS.RECOIL, BEHAVIOURS.MIRROR, BEHAVIOURS.NOVA]:

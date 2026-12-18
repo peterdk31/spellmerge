@@ -1539,7 +1539,7 @@ func _process(delta: float) -> void:
 	step(real_delta)
 
 
-## The parts of a step `step_profile` sums, in order (but the last, the ticks' hits, timed first).
+## The parts of a step `step_profile` sums, in order (the ticks' hits, PROFILE_HITS, timed first).
 const PROFILE_PARTS: PackedStringArray = ["camera and split", "markers, flashes and beams", "carriers, statuses, falls, spawns", "cover", "spectacle", "rooms and sound", "labels and numbers", "hits, damage and deaths", "wisps"]
 ## The parts named by more than their place (`_profile_mark`).
 const PROFILE_HITS: int = 7

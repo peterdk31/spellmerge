@@ -11,10 +11,10 @@
 // stays the reference and the fallback (tests/gameplay/feel/test_native_wisp_looks.gd runs both side
 // by side). Drawing only: the simulation never reads what it writes.
 //
-// A wisp whose caster's ramp is not yet asked this frame (a script's answer), whose caster is past
-// the look's table, or whose carrier row is past the look's lists (they grow in GDScript) is handed
-// back: the call returns its index, GDScript draws that one wisp and calls again from the next. A
-// frame hands back about one wisp a caster.
+// A wisp whose caster's ramp is not yet asked this frame (a script's answer; a caster past the
+// actors' table in the look's last slot, the one in `_spare_caster`), or whose carrier row is past the
+// look's lists (they grow in GDScript) is handed back: the call returns its index, GDScript draws
+// that one wisp and calls again from the next. A frame hands back about one wisp a caster.
 
 #include "mote_kernel.h"
 #include "packed.h"
@@ -46,7 +46,8 @@ namespace {
 	X(ramp_frame, "_ramp_frame", PACKED_INT32_ARRAY) \
 	X(ramp_colour, "_ramp_colour", PACKED_COLOR_ARRAY) \
 	X(frame, "_frame", INT) \
-	X(count, "_count", INT)
+	X(count, "_count", INT) \
+	X(spare_caster, "_spare_caster", INT)
 
 // The view (`WispView`):
 #define WISP_VIEW_FIELDS(X) \
@@ -159,7 +160,13 @@ bool MoteKernel::configure_wisps(const Dictionary &c) {
 			take_whole(c, "SPARK_FLAG_STEP", _w_flag_step) && take_whole(c, "SPARK_FLAG_SHIFT", _w_flag_shift) &&
 			take_whole(c, "SPARK_LAYER_MASK", _w_layer_mask) && take_whole(c, "SPARK_TAIL", _w_tail) &&
 			take_whole(c, "TAIL_KINDS", _w_tail_kinds) && _w_stride == 16 && _w_tail_kinds > 0 &&
-			_w_trail_step > 0.0 && _w_fade_in > 0.0;
+			_w_trail_step > 0.0 && _w_fade_in > 0.0 && _w_births_max > 0 && _w_tag_bits > 0 && _w_tag_bits < 62 &&
+			_w_flag_shift >= 0 && _w_flag_shift < 62 && _w_flag_step >= 0;
+	// Every birth's number within its row.
+	const int64_t offsets[] = { _w_x, _w_y, _w_back_x, _w_back_y, _w_kind, _w_ramp, _w_look, _w_core + 2, _w_tag + 1 };
+	for (const int64_t at : offsets) {
+		_wisps_ready = _wisps_ready && at >= 0 && at < _w_birth_stride && _w_core >= 0 && _w_tag >= 0;
+	}
 	return _wisps_ready;
 }
 
@@ -223,11 +230,14 @@ int64_t MoteKernel::wisp_rows(Object *looks, Object *view, Object *births, int64
 	ramp_frame.load(looks, k.look_ramp_frame);
 	ramp_colour.load(looks, k.look_ramp_colour);
 	const int64_t frame = looks->get(k.look_frame);
+	const int64_t spare_caster = looks->get(k.look_spare_caster);
 	int64_t out = looks->get(k.look_count);
 	// The look made room for every wisp (`WispLooks._hold`); and its lists are as long as each other.
 	ERR_FAIL_COND_V(rows.n < wisps * _w_stride, from);
 	ERR_FAIL_COND_V(row_frame.n != row_id.n || row_at.n != row_id.n, from);
-	ERR_FAIL_COND_V(ramp_frame.n != ramp.n || ramp_colour.n != ramp.n, from);
+	ERR_FAIL_COND_V(ramp_frame.n != ramp.n || ramp_colour.n != ramp.n || ramp.n < 1, from);
+	// The last slot is the spare's, for a caster past the table.
+	const int64_t spare = ramp.n - 1;
 
 	Arr<PackedFloat32Array> birth_rows;
 	int64_t birth_count = 0, dropped = 0;
@@ -245,10 +255,16 @@ int64_t MoteKernel::wisp_rows(Object *looks, Object *view, Object *births, int64
 
 	int64_t r = from;
 	for (; r < wisps; r++) {
-		const int64_t who = caster[r];
+		int64_t who = caster[r];
+		if (who < 0 || who >= spare) {
+			if (who != spare_caster) {
+				break;
+			}
+			who = spare;
+		}
 		const int64_t slot = row[r];
 		// Handed back: its caster's ramp is a script's answer, or its row is past the lists.
-		if (who < 0 || who >= ramp.n || ramp_frame[who] != frame || slot < 0 || slot >= row_id.n) {
+		if (ramp_frame[who] != frame || slot < 0 || slot >= row_id.n) {
 			break;
 		}
 		const int64_t ramp_r = ramp[who];
@@ -266,7 +282,7 @@ int64_t MoteKernel::wisp_rows(Object *looks, Object *view, Object *births, int64
 		// `_trail`.
 		if (rng != nullptr && fade_r <= 0.0) {
 			const real_t length = was.distance_to(now);
-			if (length > 0.0) {
+			if (length > 0.0 && std::isfinite(length)) {
 				const Vector2 back = (was - now) / length;
 				const int64_t hashed = floori(tail_hash(wisp_id, -1) * (double)_w_tail_kinds);
 				const int64_t code = _w_tail + mini(hashed, _w_tail_kinds - 1);

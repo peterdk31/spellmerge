@@ -5,7 +5,9 @@ extends "res://tests/support/suite.gd"
 ## after frame: wisps new, moving (trails), standing, fading in and out, spent (no trail), unseen,
 ## of elements and of none (their caster's ramp), of casters past the table and of many casters,
 ## wisps whose rows grow past the lists, rows taken over by a new wisp, a wisp leaping to infinity,
-## frames whose births run out and frames with no births at all. After every frame the two looks'
+## frames whose births run out, births already part filled when the wisps' look is drawn, and frames
+## with no births at all. Past the frames whose rows grow, a frame hands back at most a wisp a
+## caster (and the spare slot's changes). After every frame the two looks'
 ## rows and lists, and the births' rows, counters and random state, must be equal byte for byte.
 ##
 ## Without the native module the test only says so (SPELLMERGE_NATIVE=required fails it).
@@ -17,7 +19,11 @@ const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd
 const FRAMES: int = 40
 const WISPS: int = 700
 ## The look's members compared after every frame.
-const LISTS: Array[StringName] = [&"_count", &"_frame", &"_row_id", &"_row_frame", &"_row_at", &"_ramp", &"_ramp_frame", &"_ramp_colour"]
+const LISTS: Array[StringName] = [&"_count", &"_frame", &"_row_id", &"_row_frame", &"_row_at", &"_ramp", &"_ramp_frame", &"_ramp_colour", &"_spare_caster"]
+## The casters in the table the view's wisps have, and how many more a frame may hand back: the
+## spare slot's changes of caster past the table.
+const CASTERS: int = 10
+const SPARE_CHANGES: int = 16
 
 
 ## A caster's ramp, as Feel's `_swing_ramp` answers: the hats' for 0 to 3, anything else for others.
@@ -60,16 +66,19 @@ func _fill(view: WispView, frame: int, rng: RandomNumberGenerator) -> void:
 		if r % 17 == 0:
 			view.age[r] = 0.0
 		view.fade[r] = 0.0 if r % 6 != 0 else rng.randf_range(0.0, 1.2)
-		# Casters 0 to 9, now and then none (-1) or one past the table.
-		var caster: int = r % 10
-		if r % 23 == 0:
-			caster = -1
-		elif r % 29 == 0:
+		# Casters 0 to 9, now and then none (-1) or, more rarely, one past the table.
+		var caster: int = r % CASTERS
+		if r % 97 == 50:
 			caster = ProjectilesScript.ACTORS + 3
+		elif r % 23 == 0:
+			caster = -1
 		view.caster[r] = caster
 		view.tag[r] = (r % 6) * 5 + (int(r % 4) << ProjectilesScript.SPARK_TAG_BITS) - (1 if r % 31 == 0 else 0)
 		view.look[r] = (1 << (r % 5)) | ((r % 3) << ProjectilesScript.SPARK_FLAG_SHIFT)
+		# White (no element), white but for a rounding (still none) or with another alpha, or a colour.
 		view.core[r] = Color.WHITE if r % 3 == 0 else Color(rng.randf(), rng.randf(), rng.randf(), 0.5)
+		if r % 19 == 1:
+			view.core[r] = Color(0.9999999, 1.0, 1.0, 0.3)
 		view.radius[r] = 1.0
 
 
@@ -116,8 +125,14 @@ func test_the_kernel_draws_the_wisps_as_the_gdscript_does() -> void:
 	var born: int = 0
 	for frame in FRAMES:
 		_fill(view, frame, rng)
-		births_a.clear()
-		births_b.clear()
+		# Most frames start with births others laid (Feel's swings, lobs and saws draw first).
+		if frame % 3 != 2:
+			births_a.clear()
+			births_b.clear()
+		for n in frame % 4 * 30:
+			var at := Vector2(float(n), float(frame))
+			births_a.add(at, Vector2.UP, 1, 2, 3, Color.RED, n)
+			births_b.add(at, Vector2.UP, 1, 2, 3, Color.RED, n)
 		# Every 8th frame has no births (motes off).
 		var off: bool = frame % 8 == 5
 		a.step(view, ramp_of, null if off else births_a)
@@ -126,6 +141,8 @@ func test_the_kernel_draws_the_wisps_as_the_gdscript_does() -> void:
 			return
 		drawn += int(a.get(&"_count"))
 		natively += view.wisps - a.handed
+		if frame % 10 != 0:
+			check(a.handed <= CASTERS + SPARE_CHANGES, "frame %d: %d wisps handed back" % [frame, a.handed])
 		dropped += births_a.dropped
 		born += births_a.count
 	check(drawn > 0 and drawn < FRAMES * WISPS, "wisps drawn and wisps not seen: %d" % drawn)

@@ -63,6 +63,8 @@ const QUAD: float = 2.0 * GLOW * (1.0 + SWELL) + 2.0
 const STRIDE: int = 16
 ## How much of its light its spark has.
 const SPARK_ALPHA: float = 0.8
+## The ramps' slot for a caster past the actors' table (`_ramp_for`).
+const SPARE: int = ProjectilesScript.ACTORS
 
 ## The wisps drawn this frame (the view read in `step`; the empty one for none).
 var _none: WispView = WispView.new()
@@ -77,10 +79,12 @@ var _row_id: PackedInt64Array = PackedInt64Array()
 var _row_frame: PackedInt32Array = PackedInt32Array()
 var _row_at: PackedVector2Array = PackedVector2Array()
 ## Each caster's ramp this frame and its colour, asked once a frame (`_ramp_frame` the frame it was
-## asked in).
+## asked in); the last slot (SPARE) is for a caster past the table (none, -1, mostly), the one in
+## `_spare_caster`.
 var _ramp: PackedInt32Array = PackedInt32Array()
 var _ramp_frame: PackedInt32Array = PackedInt32Array()
 var _ramp_colour: PackedColorArray = PackedColorArray()
+var _spare_caster: int = -1
 ## The batch's rows (STRIDE floats a wisp; grown, never shrunk).
 var _rows: PackedFloat32Array = PackedFloat32Array()
 ## Whether the loop runs in the native module when it is loaded (`set_native`); the kernel (a
@@ -95,10 +99,10 @@ func _init() -> void:
 	name = "WispLooks"
 	z_index = AIR_Z
 	z_as_relative = false
-	_ramp.resize(ProjectilesScript.ACTORS)
-	_ramp_frame.resize(ProjectilesScript.ACTORS)
+	_ramp.resize(SPARE + 1)
+	_ramp_frame.resize(SPARE + 1)
 	_ramp_frame.fill(-1)
-	_ramp_colour.resize(ProjectilesScript.ACTORS)
+	_ramp_colour.resize(SPARE + 1)
 	var square := QuadMesh.new()
 	square.size = Vector2.ONE
 	var made: MultiMesh = BatchesScript.multimesh()
@@ -206,15 +210,20 @@ func _one(r: int, ramp_of: Callable, births: BirthsScript) -> void:
 		_count += 1
 
 
-## The ramp of `caster` this frame: asked of `ramp_of` once a frame for each caster.
+## The ramp of `caster` this frame: asked of `ramp_of` once a frame for each caster (a caster past
+## the table in the SPARE slot, again whenever another such caster comes between).
 func _ramp_for(caster: int, ramp_of: Callable) -> int:
-	if caster < 0 or caster >= _ramp.size():
-		return int(ramp_of.call(caster))
-	if _ramp_frame[caster] != _frame:
-		_ramp_frame[caster] = _frame
-		_ramp[caster] = int(ramp_of.call(caster))
-		_ramp_colour[caster] = ProjectilesScript.ramp_color(_ramp[caster])
-	return _ramp[caster]
+	var slot: int = caster
+	if caster < 0 or caster >= SPARE:
+		slot = SPARE
+		if _spare_caster != caster:
+			_spare_caster = caster
+			_ramp_frame[SPARE] = -1
+	if _ramp_frame[slot] != _frame:
+		_ramp_frame[slot] = _frame
+		_ramp[slot] = int(ramp_of.call(caster))
+		_ramp_colour[slot] = ProjectilesScript.ramp_color(_ramp[slot])
+	return _ramp[slot]
 
 
 ## Writes wisp `r` of the view in `tint` as batch row `out` (room made for it, `_hold`), unless it
@@ -287,7 +296,8 @@ func _drawn_at(row: int, id: int, now: Vector2) -> Vector2:
 ## Wisp `r`'s trail since last frame, in `colour`: its cards' tail motes along the way it came.
 func _trail(r: int, was: Vector2, at: Vector2, ramp: int, colour: Color, births: BirthsScript) -> void:
 	var length: float = was.distance_to(at)
-	if not (length > 0.0):
+	# Not from or to infinity (no count of motes to roll).
+	if not (length > 0.0) or not is_finite(length):
 		return
 	var back: Vector2 = (was - at) / length
 	var code: int = ProjectilesScript.tail_code(_view.id[r])

@@ -2079,6 +2079,7 @@ func carrier(id: StringName) -> Carrier:
 ## Allocates nothing once `view` has held as many.
 func read_stand_ins(view: StandInView) -> void:
 	view.count = 0
+	view.rings = 0
 	view.kind = 0
 	for posing: Carrier in _posing:
 		posing.add_stand_ins(view)

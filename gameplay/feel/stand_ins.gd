@@ -17,6 +17,9 @@ extends Node2D
 ## totem's: `StandInView.holder`) stands in for that body: the body's own copy falls apart as the
 ## stand-in comes and comes back as it goes, so one copy of it is seen, playing the animation.
 ##
+## A loose ring (`StandInView.add_ring`: a chakram's ring in flight that no staff draws any more, a
+## newer cast having taken its staff) is drawn on its own by `stand_in_rings.gd`, one batch for all.
+##
 ## An echo (`StandInView.echo`: a strike its cards made beside the one a staff plays, a Triple's
 ## others; the owner, 2026-12-17, "Draw each extra weapon") takes a stand-in too, drawn as a ghost
 ## of the staff in its strike's own carrier's form (`StandInView.form`): its own art and colours with no hat (as `CopyLook.as_echo` would draw it), placed the same way,
@@ -37,6 +40,7 @@ extends Node2D
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const GhostsScript := preload("res://gameplay/feel/stand_in_ghosts.gd")
+const RingsScript := preload("res://gameplay/feel/stand_in_rings.gd")
 ## Stand-ins made at once.
 const STAND_INS_START: int = 8
 ## Seconds a stand-in takes to come (from gone to a totem's look) and to go (back to gone): three
@@ -53,6 +57,8 @@ const VIEW_ONLY: bool = true
 
 ## The stand-ins' drawing (every one's copy and form, as batches).
 var _ghosts: GhostsScript = null
+## The loose rings' drawing (`StandInView.add_ring`: chakram rings no staff draws any more).
+var _rings: RingsScript = null
 ## The stand-ins: where each one's feet are (its copy's place), whether it is drawn (its caster's
 ## body was found), its copy (out of the tree), the form on its staff (`&""` for none; a whip's lash
 ## is its `StaffWhip`, made the first time, out of the tree), how far that form is formed now, and
@@ -107,6 +113,8 @@ func _init(z: int) -> void:
 	z_index = z
 	_ghosts = GhostsScript.new()
 	add_child(_ghosts)
+	_rings = RingsScript.new()
+	add_child(_rings)
 	for i in STAND_INS_START:
 		_add()
 
@@ -136,6 +144,7 @@ func step(view: StandInView, table: ActorsScript, delta: float) -> void:
 			_drawn[at] = 0
 	_give_way()
 	_draw_ghosts()
+	_rings.step(_view, table, delta)
 
 
 ## Hands the ghosts every stand-in drawn now: its copy (and its hat, a totem's look's), then its form.
@@ -233,6 +242,11 @@ func alpha_of(id: int) -> float:
 func dissolve_of(id: int) -> float:
 	var at: int = _ids.find(id)
 	return _aparts[at] if at >= 0 else 1.0
+
+
+## The loose rings' drawing (for tests).
+func rings() -> RingsScript:
+	return _rings
 
 
 ## The stand-ins' drawing (for tests and the benchmark).

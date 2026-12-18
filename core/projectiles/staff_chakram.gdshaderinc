@@ -24,7 +24,8 @@ uniform float tooth_long = 2.0;
 // grip, spun on by the clock `c_time`; its wrap's and light's colour with no
 // infusion `c_glow_color`, its light `c_glow` and `c_strength`, and its infusions. Its colour,
 // premultiplied (its pixels opaque, its light added), whole (staff_morph.gdshaderinc hands it over),
-// before any fade.
+// before any fade. A `c_reach` below 0 draws the ring alone, with no collar (a ring in flight that
+// no staff draws: chakram_rings.gdshader).
 vec4 staff_chakram_colour(vec2 c_at, float c_size, vec2 c_dir, float c_reach, vec2 c_ring, float c_time, vec3 c_glow_color, float c_glow, float c_strength, vec4 c_inf0, vec4 c_inf1, int c_count) {
 	// Art pixels, from the grip.
 	vec2 p = floor(c_at * STAFF_DETAIL) + 0.5;
@@ -63,7 +64,7 @@ vec4 staff_chakram_colour(vec2 c_at, float c_size, vec2 c_dir, float c_reach, ve
 			drawn = true;
 		}
 	}
-	if (!drawn && grow > 0.0) {
+	if (!drawn && grow > 0.0 && c_reach >= 0.0) {
 		// The collar where the haft meets the ring's rim (the haft itself is the morph's).
 		float along = dot(p, dir) - (c_reach - (ring_radius + tooth_long) * c_size) * STAFF_DETAIL;
 		float side = abs(dot(p, across));

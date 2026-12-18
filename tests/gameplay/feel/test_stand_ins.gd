@@ -221,7 +221,7 @@ func test_the_echoes_of_lashes_are_one_instance_each_in_their_sheets_batch() -> 
 		drawn_most = drawn_most.max(_ins.ghosts().drawn())
 	check_equal(lashed, 2, "a lash on each of the two echoes")
 	check_equal(drawn_most, Vector3i(2, 4, 1), "two copies, each reshaping into its handle (a form) with its lash, in one batch")
-	check_equal(_ins.get_child_count(), 1, "no node a stand-in: only the ghosts")
+	check_equal(_ins.get_child_count(), 2, "no node a stand-in: only the ghosts and the loose rings' batch")
 
 
 ## Every staff form a card can name is drawn by the stand-ins' batch (the owner, 2026-12-17: a

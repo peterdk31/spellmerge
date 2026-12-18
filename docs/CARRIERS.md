@@ -975,4 +975,9 @@ the staff is ready (the owner, 2026-12-18).
 collar, and the spinning ring blade round its tip (`StaffChakram.outline`, `haft`), its ring and
 collar drawn by `staff_chakram.gdshaderinc` (its node's shader and the stand-ins' ghost batch, ghost
 kind 8). Thrown, the ring is drawn where its carrier is (`StaffForm.reach`), the haft left headless,
-and back on the tip when caught.
+and back on the tip when caught. A ring whose staff a newer cast took over while it still flies (thrown again
+before it was caught: a chained ring chasing foes) is drawn on its own until it is caught
+(`CarrierChakram.on_staff`, `StandInView.add_ring`): Feel's stand-ins draw every such ring in one batch
+(`gameplay/feel/stand_in_rings.gd`, `chakram_rings.gdshader`, by the same include, with no collar), as
+its staff drew it, and a caught one shrinks and fades into the hand (`GO_SECONDS` there), so
+any number of rings are seen in the air at once (the owner, 2026-12-18).

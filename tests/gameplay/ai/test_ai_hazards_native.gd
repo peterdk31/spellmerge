@@ -594,3 +594,64 @@ func test_the_keep_out_probe_at_ties_and_edges_answers_the_same_in_cpp_and_gdscr
 	fx.free_all()
 	_check_steer(met, "ties and edges", 1500)
 	check(met["walk_out"] > 0 and met["clear"] > 0 and met["turn"] > 0 and met["side"] > 0, "both sides of the edges and the ties (%s)" % met)
+
+
+## What the hazard questions keep of the manager between calls (native/README.md, "Kept members")
+## follows it, answer for answer with the GDScript. Kept from a first ask on: hazards marked since
+## (the hazards' list resized as it grows) and a target registered since (the targets' arrays
+## appended to) are read as they are now, with no stamp turned; arrays assigned anew as a restore
+## assigns them (`rebuild_derived`, whose `_link_jobs` turns the stamp) are read again; and an array
+## assigned anew behind the manager's back (no stamp turned) is what the check the runner keeps on
+## catches (tests/support/run.gd): counted once, and read again then, so the answer is still right.
+func test_what_the_kernel_keeps_follows_the_manager() -> void:
+	if not _native_loaded():
+		return
+	rng.seed = 1219
+	var fx := Fixture.new(root, 1)
+	fx.projectiles.set_bounds(BOUNDS)
+	var mgr: Manager = fx.projectiles
+	var kernel: Object = mgr.hazard_kernel()
+	var imp: Actor = fx.staffed_enemy([["fire", "bolt"]], Vector2(-300.0, 0.0))
+	_run(fx, imp, 1)
+	var met: Dictionary = _met()
+	var misses: int = kernel.call(&"bind_misses")
+	_hazards(fx, imp.id, 6)
+	_asks(fx, imp, 300, met, "kept")
+	var stamp: int = mgr._bind_stamp
+	var list_size: int = mgr._hazard_slot.size()
+	_hazards(fx, imp.id, 40)
+	check(mgr._hazard_slot.size() > list_size, "the hazards' list grew (%d to %d)" % [list_size, mgr._hazard_slot.size()])
+	check_equal(mgr._bind_stamp, stamp, "marking turns no stamp: the arrays kept are the manager's own")
+	_asks(fx, imp, 600, met, "marked since")
+	var late: Actor = fx.staffed_enemy([["fire", "bolt"]], Vector2(200.0, 100.0))
+	check_equal(mgr._bind_stamp, stamp, "nor does a target registered")
+	_asks(fx, late, 600, met, "a target since")
+	# Assigned anew as a restore assigns them (a copy of its own, written, so not the same buffer), and
+	# the jobs linked to them again (`rebuild_derived`'s `_link_jobs`).
+	for name: StringName in [&"_pos", &"_layers", &"_alive", &"_hazard_slot", &"_hazard_seq", &"_target_id", &"_target_layer", &"_target_key"]:
+		mgr.set(name, _own_copy(mgr.get(name)))
+	mgr._solids = mgr._solids.duplicate()
+	mgr._link_jobs()
+	check(mgr._bind_stamp != stamp, "assigned anew, the stamp turns")
+	_asks(fx, imp, 600, met, "restored")
+	_asks(fx, late, 600, met, "restored, the late one")
+	check_equal(kernel.call(&"bind_misses"), misses, "nothing kept was stale")
+	# Behind the manager's back: the targets' ids (read at every ask) assigned anew with no stamp turned.
+	mgr._target_id = _own_copy(mgr._target_id)
+	_asks(fx, imp, 50, met, "behind its back")
+	check_equal(kernel.call(&"bind_misses"), misses + 1, "the stale member caught once, and read again then")
+	check_equal(misses, 0, "no miss before this test's own")
+	# The count starts again: the runner checks the rest of the file.
+	kernel.call(&"set_bind_checked", true)
+	mgr._link_jobs()
+	fx.free_all()
+	_check_met(met, "kept", 2500)
+	check(met["in_pool"] > 0 and met["along"] > 0 and met["clear"] > 0, "the asks met hazards (%s)" % met)
+
+
+## A copy of packed array `array` in a buffer of its own (a copy shares its buffer until written).
+static func _own_copy(array: Variant) -> Variant:
+	var copy: Variant = array.duplicate()
+	if not copy.is_empty():
+		copy[0] = copy[0]
+	return copy

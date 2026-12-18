@@ -43,6 +43,9 @@ var _list: PackedInt32Array = PackedInt32Array()
 var _seen: PackedInt32Array = PackedInt32Array()
 var _met: PackedInt32Array = PackedInt32Array()
 var _stamp: int = 0
+## Turned by every change but an ask's stamps: what a kernel keeps of the grid between its calls is
+## read again when it has turned (`ShotKernel`'s hazard questions; native/README.md, "Kept members").
+var _version: int = 0
 
 
 ## True when it is not built for step `step` (or was made stale since).
@@ -53,10 +56,12 @@ func stale_at(step: int) -> bool:
 ## To be built again before the next ask.
 func stale() -> void:
 	_built_step = -1
+	_version += 1
 
 
 ## Starts a build over `bounds` for step `step`: no rows. Box each with `box`, then `index`.
 func begin(bounds: Rect2, step: int) -> void:
+	_version += 1
 	_built_step = step
 	_count = 0
 	_indexed = 0
@@ -74,6 +79,7 @@ func begin(bounds: Rect2, step: int) -> void:
 ## Row `row` (the next: rows are boxed in order from 0) has its middle at `middle`, reaching `reach`
 ## either way on each axis. Before `index` it goes in the cells; after, in the tail.
 func box(row: int, middle: Vector2, reach: Vector2) -> void:
+	_version += 1
 	if row >= _low.size():
 		var grown: int = maxi(row * 2, 8)
 		_low.resize(grown)
@@ -105,15 +111,18 @@ func build_native(kernel: Object, manager: Object, count: int) -> bool:
 	if _start.size() < cells + 1:
 		_start.resize(cells + 1)
 		_fill.resize(cells + 1)
+	_version += 1
 	var total: int = kernel.call(&"hazard_grid_build", manager, self, count)
 	if total >= 0 and _list.size() < total:
 		_list.resize(total)
 		total = kernel.call(&"hazard_grid_build", manager, self, count)
+	_version += 1
 	return total >= 0
 
 
 ## Lays the rows boxed so far in the cells.
 func index() -> void:
+	_version += 1
 	var cells: int = _columns * _rows
 	if _start.size() < cells + 1:
 		_start.resize(cells + 1)

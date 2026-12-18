@@ -177,6 +177,14 @@ public:
 	int64_t hazard_grid_build(Object *manager, Object *grid, int64_t count);
 	// At the module's end, from `free_names` (hazards_near.cpp's names).
 	static void free_hazard_names();
+	// What the hazard questions keep of the manager between calls (hazards_near.cpp; native/README.md,
+	// "Kept members"), made at the first.
+	struct HazardKeep;
+	HazardKeep &hazard_keep();
+	// A test's: every member kept is checked against a fresh read at its use (packed.h, `Kept`), and
+	// how many were found stale since the module was loaded (each read again then). Every kernel's.
+	void set_bind_checked(bool on);
+	int64_t bind_misses() const;
 	// `ProjectileTargets._refresh_targets`' pass from target `from` on (targets_refresh.cpp): each
 	// target's team, centre and chain and the grid's heads written in place, the world's and the
 	// over-wall rows written from `counts` (room made by the caller) and their counts left there; the
@@ -248,6 +256,8 @@ private:
 	std::vector<PackedFloat32Array> _buffers;
 	// The hazard rows a question met (hazards_near.cpp): scratch, filled and read within one call.
 	std::vector<int32_t> _hazard_rows;
+	HazardKeep *_hazard_keep = nullptr;
+	void free_hazard_keep();
 	// The halves of the hazards a way search shuts (hazards_near.cpp, `close_hazards`): scratch.
 	std::vector<Vector2> _hazard_halves;
 	SparkRoll _sparks;

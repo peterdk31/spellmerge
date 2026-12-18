@@ -53,6 +53,7 @@ const Vector2 KEEP_WAYS[8] = { Vector2(1, 0), Vector2(KEEP_DIAGONAL, KEEP_DIAGON
 // Every member it reads: of the manager, its hazard grid and a wall's Solid, with their types
 // (checked by `hazards_check`; a Solid's at each read).
 #define HN_FIELDS(X) \
+	X(bind_stamp, "_bind_stamp", INT) \
 	X(hazard_live, "_hazard_live", INT) \
 	X(hazard_slot, "_hazard_slot", PACKED_INT32_ARRAY) \
 	X(hazard_seq, "_hazard_seq", PACKED_INT64_ARRAY) \
@@ -72,6 +73,7 @@ const Vector2 KEEP_WAYS[8] = { Vector2(1, 0), Vector2(KEEP_DIAGONAL, KEEP_DIAGON
 	X(target_owner, "_target_owner", PACKED_INT32_ARRAY)
 
 #define HN_GRID_FIELDS(X) \
+	X(g_version, "_version", INT) \
 	X(g_built_step, "_built_step", INT) \
 	X(g_origin, "_origin", VECTOR2) \
 	X(g_cell, "_cell", FLOAT) \
@@ -130,6 +132,68 @@ const HazardNames &hnames() {
 		hazard_names = new HazardNames();
 	}
 	return *hazard_names;
+}
+
+// The manager's members a question keeps between calls (`ShotKernel::HazardKeep`), by slot.
+enum HazardKeepSlot {
+	HK_HAZARD_SLOT,
+	HK_HAZARD_SEQ,
+	HK_ALIVE,
+	HK_SEQ,
+	HK_MOTION,
+	HK_FLAGS,
+	HK_LAYERS,
+	HK_POS,
+	HK_RADIUS,
+	HK_SOLIDS,
+	HK_TARGET_ID,
+	HK_TARGET_LAYER,
+	HK_TARGET_KEY,
+	HK_TARGET_OWNER,
+	HK_WELL_ON,
+	HK_WELL_POS,
+	HK_WELL_CORE,
+	HK_WELL_REACH,
+	HK_HAZARD_GRID,
+	HK_SLOTS,
+};
+
+} // namespace
+
+namespace godot {
+
+// What the hazard questions keep between calls (the owner, 2026-12-18; native/README.md, "Kept
+// members"): the manager's arrays, its Solids and its hazard grid (`Kept`, read again when the
+// manager's `_bind_stamp` turns: at each step's end and whenever its arrays are assigned anew,
+// `_link_jobs`), the step they were kept in, and the hazard grid's numbers and arrays, read again
+// when its `_version` turns (`HazardGrid`: every build, row boxed and stale).
+struct ShotKernel::HazardKeep {
+	Kept<HK_SLOTS> m;
+	int64_t step_index = 0;
+	uint64_t grid_id = 0;
+	int64_t grid_version = -1;
+	int64_t built_step = -1;
+	Vector2 origin;
+	double cell = 0.0;
+	int64_t columns = 0, rows = 0, count = 0, indexed = 0;
+	Variant low, high, start, list;
+};
+
+} // namespace godot
+
+namespace {
+
+using KeepOf = ShotKernel::HazardKeep;
+
+// A call's start on `m`: what is kept of it read again when its stamp has turned (and the step it is in).
+void keep_begin(KeepOf &keep, Object *m) {
+	const HazardNames &k = hnames();
+	if (keep.m.begin(m, m->get(k.bind_stamp))) {
+		keep.step_index = m->get(k.step_index);
+		keep.grid_version = -1;
+	} else {
+		kept_value(m, k.step_index, keep.step_index);
+	}
 }
 
 // `AISight._segment_distance_squared`.
@@ -200,13 +264,13 @@ struct HazardSlots {
 	Arr<PackedFloat32Array> radius;
 	Dictionary solids;
 
-	// False to refuse (an array shorter than the slots).
-	bool load(Object *m) {
+	// False to refuse (an array shorter than the slots). Its call begun (`keep_begin`).
+	bool load(Object *m, KeepOf &keep) {
 		const HazardNames &k = hnames();
-		alive.load(m, k.alive);
-		pos.load(m, k.pos);
-		radius.load(m, k.radius);
-		solids = m->get(k.solids);
+		alive.load(keep.m.get(m, HK_ALIVE, k.alive));
+		pos.load(keep.m.get(m, HK_POS, k.pos));
+		radius.load(keep.m.get(m, HK_RADIUS, k.radius));
+		solids = keep.m.get(m, HK_SOLIDS, k.solids);
 		return pos.n >= alive.n && radius.n >= alive.n;
 	}
 
@@ -239,6 +303,7 @@ struct HazardSlots {
 struct HazardsNear {
 	Object *m = nullptr;
 	std::vector<int32_t> &met;
+	KeepOf &keep;
 	int64_t live = 0;
 	int64_t target = -1;
 	Arr<PackedInt32Array> hazard_slot, flags, layers, target_layer, target_owner;
@@ -248,11 +313,11 @@ struct HazardsNear {
 	Arr<PackedFloat32Array> radius;
 	Dictionary solids;
 
-	HazardsNear(Object *manager, std::vector<int32_t> &scratch) :
-			m(manager), met(scratch) {}
+	HazardsNear(Object *manager, std::vector<int32_t> &scratch, KeepOf &kept) :
+			m(manager), met(scratch), keep(kept) {}
 
 	// `hazards_hurting_in`'s start: its live count and the asker's target row (`_target_row`); false
-	// when it finds none (0 hazards for it, as the GDScript answers).
+	// when it finds none (0 hazards for it, as the GDScript answers). Its call begun (`keep_begin`).
 	bool begin(Object *asker) {
 		const HazardNames &k = hnames();
 		live = m->get(k.hazard_live);
@@ -262,7 +327,7 @@ struct HazardsNear {
 		if (asker == nullptr) {
 			return false;
 		}
-		target_id.load(m, k.target_id);
+		target_id.load(keep.m.get(m, HK_TARGET_ID, k.target_id));
 		const int64_t id = (int64_t)asker->get_instance_id();
 		for (int64_t t = 0; t < target_id.n; t++) {
 			if (target_id[t] == id) {
@@ -287,20 +352,53 @@ struct HazardsNear {
 			return true;
 		}
 		const HazardNames &k = hnames();
-		Object *grid = m->get(k.hazard_grid);
-		if (grid == nullptr || (int64_t)grid->get(k.g_built_step) != (int64_t)m->get(k.step_index)) {
+		Object *grid = keep.m.get(m, HK_HAZARD_GRID, k.hazard_grid);
+		if (grid == nullptr) {
 			return false;
 		}
-		g_origin = grid->get(k.g_origin);
-		g_cell = grid->get(k.g_cell);
-		g_columns = grid->get(k.g_columns);
-		g_rows = grid->get(k.g_rows);
-		g_count = grid->get(k.g_count);
-		g_indexed = grid->get(k.g_indexed);
-		low_of.load(grid, k.g_low);
-		high_of.load(grid, k.g_high);
-		start.load(grid, k.g_start);
-		list.load(grid, k.g_list);
+		// Its numbers and arrays as kept, read again when its version has turned.
+		const int64_t version = grid->get(k.g_version);
+		const uint64_t id = (uint64_t)grid->get_instance_id();
+		if (version != keep.grid_version || id != keep.grid_id) {
+			keep.grid_version = version;
+			keep.grid_id = id;
+			keep.built_step = grid->get(k.g_built_step);
+			keep.origin = grid->get(k.g_origin);
+			keep.cell = grid->get(k.g_cell);
+			keep.columns = grid->get(k.g_columns);
+			keep.rows = grid->get(k.g_rows);
+			keep.count = grid->get(k.g_count);
+			keep.indexed = grid->get(k.g_indexed);
+			keep.low = grid->get(k.g_low);
+			keep.high = grid->get(k.g_high);
+			keep.start = grid->get(k.g_start);
+			keep.list = grid->get(k.g_list);
+		} else if (kept_check::on) {
+			kept_value(grid, k.g_built_step, keep.built_step);
+			kept_value(grid, k.g_origin, keep.origin);
+			kept_value(grid, k.g_cell, keep.cell);
+			kept_value(grid, k.g_columns, keep.columns);
+			kept_value(grid, k.g_rows, keep.rows);
+			kept_value(grid, k.g_count, keep.count);
+			kept_value(grid, k.g_indexed, keep.indexed);
+			kept_value(grid, k.g_low, keep.low);
+			kept_value(grid, k.g_high, keep.high);
+			kept_value(grid, k.g_start, keep.start);
+			kept_value(grid, k.g_list, keep.list);
+		}
+		if (keep.built_step != keep.step_index) {
+			return false;
+		}
+		g_origin = keep.origin;
+		g_cell = keep.cell;
+		g_columns = keep.columns;
+		g_rows = keep.rows;
+		g_count = keep.count;
+		g_indexed = keep.indexed;
+		low_of.load(keep.low);
+		high_of.load(keep.high);
+		start.load(keep.start);
+		list.load(keep.list);
 		if (g_count < 0 || g_indexed < 0 || g_indexed > g_count || low_of.n < g_count || high_of.n < g_count || g_columns < 1 || g_rows < 1 ||
 				(g_indexed > 0 && start.n < g_columns * g_rows + 1)) {
 			return false;
@@ -379,19 +477,19 @@ struct HazardsNear {
 
 	bool read_rows() {
 		const HazardNames &k = hnames();
-		hazard_slot.load(m, k.hazard_slot);
-		hazard_seq.load(m, k.hazard_seq);
-		alive.load(m, k.alive);
-		seq.load(m, k.seq);
-		motion.load(m, k.motion);
-		flags.load(m, k.flags);
-		layers.load(m, k.layers);
-		pos.load(m, k.pos);
-		radius.load(m, k.radius);
-		target_layer.load(m, k.target_layer);
-		target_key.load(m, k.target_key);
-		target_owner.load(m, k.target_owner);
-		solids = m->get(k.solids);
+		hazard_slot.load(keep.m.get(m, HK_HAZARD_SLOT, k.hazard_slot));
+		hazard_seq.load(keep.m.get(m, HK_HAZARD_SEQ, k.hazard_seq));
+		alive.load(keep.m.get(m, HK_ALIVE, k.alive));
+		seq.load(keep.m.get(m, HK_SEQ, k.seq));
+		motion.load(keep.m.get(m, HK_MOTION, k.motion));
+		flags.load(keep.m.get(m, HK_FLAGS, k.flags));
+		layers.load(keep.m.get(m, HK_LAYERS, k.layers));
+		pos.load(keep.m.get(m, HK_POS, k.pos));
+		radius.load(keep.m.get(m, HK_RADIUS, k.radius));
+		target_layer.load(keep.m.get(m, HK_TARGET_LAYER, k.target_layer));
+		target_key.load(keep.m.get(m, HK_TARGET_KEY, k.target_key));
+		target_owner.load(keep.m.get(m, HK_TARGET_OWNER, k.target_owner));
+		solids = keep.m.get(m, HK_SOLIDS, k.solids);
 		const int64_t cap = alive.n;
 		if (target >= target_layer.n || target >= target_key.n || target >= target_owner.n || seq.n < cap || motion.n < cap ||
 				flags.n < cap || layers.n < cap || pos.n < cap || radius.n < cap) {
@@ -501,8 +599,8 @@ struct KeepOuts {
 	Vector2 origin;
 	Arr<PackedByteArray> wall_cells, ground_cells, walk_cells;
 
-	KeepOuts(Object *manager, std::vector<int32_t> &scratch) :
-			m(manager), q(manager, scratch) {}
+	KeepOuts(Object *manager, std::vector<int32_t> &scratch, KeepOf &keep) :
+			m(manager), q(manager, scratch, keep) {}
 
 	// False to refuse (an array not as it expects).
 	bool load(Object *hurts, bool any_hazard) {
@@ -513,10 +611,10 @@ struct KeepOuts {
 		if (well_live == 0) {
 			return true;
 		}
-		well_on.load(m, k.well_on);
-		well_pos.load(m, k.well_pos);
-		well_core.load(m, k.well_core);
-		well_reach.load(m, k.well_reach);
+		well_on.load(q.keep.m.get(m, HK_WELL_ON, k.well_on));
+		well_pos.load(q.keep.m.get(m, HK_WELL_POS, k.well_pos));
+		well_core.load(q.keep.m.get(m, HK_WELL_CORE, k.well_core));
+		well_reach.load(q.keep.m.get(m, HK_WELL_REACH, k.well_reach));
 		return well_pos.n >= well_on.n && well_core.n >= well_on.n && well_reach.n >= well_on.n;
 	}
 
@@ -717,7 +815,8 @@ namespace godot {
 
 int64_t ShotKernel::hazard_in_near(Object *manager, Object *hurts, const Vector2 &at, double body, double margin) {
 	ERR_FAIL_NULL_V(manager, HAZARDS_REFUSED);
-	HazardsNear q(manager, _hazard_rows);
+	keep_begin(hazard_keep(), manager);
+	HazardsNear q(manager, _hazard_rows, hazard_keep());
 	if (!q.begin(hurts)) {
 		return -1;
 	}
@@ -736,7 +835,8 @@ int64_t ShotKernel::hazard_in_near(Object *manager, Object *hurts, const Vector2
 
 int64_t ShotKernel::hazard_along_near(Object *manager, Object *hurts, const Vector2 &from, const Vector2 &to, double body, double margin) {
 	ERR_FAIL_NULL_V(manager, HAZARDS_REFUSED);
-	HazardsNear q(manager, _hazard_rows);
+	keep_begin(hazard_keep(), manager);
+	HazardsNear q(manager, _hazard_rows, hazard_keep());
 	if (!q.begin(hurts)) {
 		return 0;
 	}
@@ -763,8 +863,9 @@ int64_t ShotKernel::close_hazards(Object *manager, const PackedInt32Array &slots
 			!(cell > 0.0)) {
 		return HAZARDS_REFUSED;
 	}
+	keep_begin(hazard_keep(), manager);
 	HazardSlots h;
-	if (!h.load(manager)) {
+	if (!h.load(manager, hazard_keep())) {
 		return HAZARDS_REFUSED;
 	}
 	// Every hazard's half read first: a refusal writes nothing.
@@ -820,8 +921,9 @@ int64_t ShotKernel::hazards_along(Object *manager, const PackedInt32Array &slots
 	if (count > slots.size()) {
 		return HAZARDS_REFUSED;
 	}
+	keep_begin(hazard_keep(), manager);
 	HazardSlots h;
-	if (!h.load(manager)) {
+	if (!h.load(manager, hazard_keep())) {
 		return HAZARDS_REFUSED;
 	}
 	// `AISight._gd_hazard_along`.
@@ -853,10 +955,11 @@ int64_t ShotKernel::hazard_grid_build(Object *manager, Object *grid, int64_t cou
 	ERR_FAIL_NULL_V(manager, HAZARDS_REFUSED);
 	ERR_FAIL_NULL_V(grid, HAZARDS_REFUSED);
 	const HazardNames &k = hnames();
+	keep_begin(hazard_keep(), manager);
 	Arr<PackedInt32Array> hazard_slot;
-	hazard_slot.load(manager, k.hazard_slot);
+	hazard_slot.load(hazard_keep().m.get(manager, HK_HAZARD_SLOT, k.hazard_slot));
 	HazardSlots h;
-	if (count < 0 || count > hazard_slot.n || !h.load(manager)) {
+	if (count < 0 || count > hazard_slot.n || !h.load(manager, hazard_keep())) {
 		return HAZARDS_REFUSED;
 	}
 	const Vector2 origin = grid->get(k.g_origin);
@@ -950,7 +1053,8 @@ int64_t ShotKernel::hazard_grid_build(Object *manager, Object *grid, int64_t cou
 Vector3 ShotKernel::keep_out_steer(Object *manager, Object *hurts, const Vector2 &feet, const Vector2 &offset, double radius, bool hazards,
 		double hazard_round, const Vector2 &move, double keep_side, double probe, double side_keep, double margin, double keep_share) {
 	ERR_FAIL_NULL_V(manager, Vector3(0, 0, KEEP_REFUSED));
-	KeepOuts k(manager, _hazard_rows);
+	keep_begin(hazard_keep(), manager);
+	KeepOuts k(manager, _hazard_rows, hazard_keep());
 	k.hazard_round = hazard_round;
 	k.margin = margin;
 	k.keep_share = keep_share;
@@ -1074,6 +1178,27 @@ PackedStringArray ShotKernel::hazards_check(const Dictionary &constants, Object 
 void ShotKernel::free_hazard_names() {
 	delete hazard_names;
 	hazard_names = nullptr;
+}
+
+ShotKernel::HazardKeep &ShotKernel::hazard_keep() {
+	if (_hazard_keep == nullptr) {
+		_hazard_keep = new HazardKeep();
+	}
+	return *_hazard_keep;
+}
+
+void ShotKernel::free_hazard_keep() {
+	delete _hazard_keep;
+	_hazard_keep = nullptr;
+}
+
+void ShotKernel::set_bind_checked(bool on) {
+	kept_check::on = on;
+	kept_check::misses = 0;
+}
+
+int64_t ShotKernel::bind_misses() const {
+	return kept_check::misses;
 }
 
 } // namespace godot

@@ -13,7 +13,9 @@ const VIEW_ONLY: bool = true
 var wisps: int = 0
 ## Each wisp's id (the same while it lasts, never a later wisp's), where it is and its velocity, its
 ## age (seconds: it fades in), how far it has faded out once spent (0 while live, 1 gone), its caster
-## (its ramp), its spell's tag (its cards' motes), look bits, core colour and size; and its row of
+## (its ramp), its spell's tag (its cards' motes), look bits, core colour and size (its hit radius,
+## and `grown`, how many times its cards and its caster grew it: `CompiledSpell.radius_scale`, which
+## its look is drawn as many times as big by); and its row of
 ## the carrier (the same while it lasts: a look keeps what it drew of it there).
 var id: PackedInt64Array = PackedInt64Array()
 var row: PackedInt32Array = PackedInt32Array()
@@ -26,6 +28,7 @@ var tag: PackedInt64Array = PackedInt64Array()
 var look: PackedInt32Array = PackedInt32Array()
 var core: PackedColorArray = PackedColorArray()
 var radius: PackedFloat32Array = PackedFloat32Array()
+var grown: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Room for `wanted` wisps: grows, never shrinks.
@@ -44,3 +47,4 @@ func hold(wanted: int) -> void:
 	look.resize(room)
 	core.resize(room)
 	radius.resize(room)
+	grown.resize(room)

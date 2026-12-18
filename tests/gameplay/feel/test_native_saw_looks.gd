@@ -90,6 +90,7 @@ func _fill(view: SawView, frame: int, rng: RandomNumberGenerator) -> void:
 		elif n % 19 == 2:
 			view.core[r] = Color(0.9999999, 1.0, 1.0, 1.0)
 		view.radius[r] = 5.0 + float(n % 7) * 1.3
+		view.grown[r] = [1.0, 1.6, 6.5536, 0.7531][n % 4]
 
 
 func _compare(a: SawLooksScript, b: SawLooksScript, ba: BirthsScript, bb: BirthsScript, when: String) -> bool:

@@ -805,8 +805,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.speed = speed
 	spell.radius = radius
 	spell.card_scale = spell.radius_scale
-	# A pull widens with its radius (a black hole's: Bigger, the body's spell scale).
-	spell.pull_reach = carrier_card.pull_reach * spell.radius_scale
+	spell.pull_reach = carrier_card.pull_reach
 	spell.pull_strength = carrier_card.pull_strength
 	spell.grow_from = carrier_card.grow_from
 	spell.grow_time = carrier_card.grow_time
@@ -816,6 +815,11 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	if spell.behaviours[blast] > 0.0:
 		# A blast grows with its shot (the owner, 2026-11-18): a bigger card's radius is its blast's.
 		spell.behaviours[blast] *= spell.radius_scale
+	# What else its size is grows with its radius, by its cards' one factor (a melee carrier's reach,
+	# a pulse's ring, a hole's pull, a swarm's mill: `Carrier.scale_reach`), so what it hits grows as
+	# it is drawn (the owner, 2026-12-18; docs/CARRIERS.md, "Size").
+	if spell.card_scale != 1.0:
+		carrier.scale_reach(spell, spell.card_scale)
 	if _spell_scale != 1.0:
 		# The body's own size, after the cards' (boss plan OB7): as `bigger`'s radius, no damage or speed.
 		carrier.scale_size(spell, _spell_scale)

@@ -47,8 +47,8 @@ var _numbers: PackedFloat64Array = PackedFloat64Array()
 ## This frame's pairs of a spell and a caster, asked once a frame (`_pair_of`): the first `_pairs`
 ## of the lists (grown, never shrunk). The spell (compared, never read: the view answers for it),
 ## the union that draws its card, the caster's ramp as the shader takes it (0-3 a hat ramp, -1 the
-## enemies'), the spell's tint, look and infusions' looks, its radius and growth (`BeamView.radius`,
-## `grows`), and the ramp and look kind its union draws it in at a junction (`BeamUnion.ramp_of`,
+## enemies'), the spell's tint, look and infusions' looks, its radius, growth and size (`BeamView.radius`,
+## `grows`, `size`), and the ramp and look kind its union draws it in at a junction (`BeamUnion.ramp_of`,
 ## `first_kind_of`).
 var _pairs: int = 0
 var _pair_spell: Array[CompiledSpell] = []
@@ -60,6 +60,7 @@ var _pair_look: PackedInt32Array = PackedInt32Array()
 var _pair_infusions: Array[PackedColorArray] = []
 var _pair_radius: PackedFloat64Array = PackedFloat64Array()
 var _pair_growth: PackedFloat64Array = PackedFloat64Array()
+var _pair_size: PackedFloat64Array = PackedFloat64Array()
 var _pair_mix: PackedInt32Array = PackedInt32Array()
 var _pair_kind: PackedInt32Array = PackedInt32Array()
 ## Whether the loop runs in the native module when it is loaded (`set_native`); the kernel (a
@@ -212,8 +213,9 @@ func _one(beams: BeamView, i: int, union_of: Callable, ramp_of: Callable, births
 	var flare: float = 1.0 + _numbers[N_FLARE] * maxf(1.0 - since / maxf(_numbers[N_SECONDS] * _numbers[N_FLARE_SHARE], 0.001), 0.0)
 	var flicker: float = 1.0 - _numbers[N_FLICKER_DEPTH] * float(int(since * _numbers[N_FLICKER_RATE]) % 2)
 	# Drawn across a fixed width; flare, flicker and fade swell and dissolve its pixels instead of
-	# stretching them. A growing beam is drawn wider as it hits wider (growth, rules R4f).
-	var grown: float = beams.growth(i)
+	# stretching them. A growing beam is drawn wider as it hits wider (growth, rules R4f), and a
+	# bigger one (a size card, a bigger body: `BeamView.size`) as many times wider as its hits are.
+	var grown: float = beams.growth(i) * _pair_size[pair]
 	var swell: float = maxf(fade, 0.35) * flare * flicker * grown
 	var tint: Color = _pair_tint[pair]
 	var ramp: int = _pair_ramp[pair]
@@ -242,6 +244,7 @@ func _pair_of(beams: BeamView, i: int, union_of: Callable, ramp_of: Callable) ->
 		_pair_infusions.resize(room)
 		_pair_radius.resize(room)
 		_pair_growth.resize(room)
+		_pair_size.resize(room)
 		_pair_mix.resize(room)
 		_pair_kind.resize(room)
 	var p: int = _pairs
@@ -260,6 +263,7 @@ func _pair_of(beams: BeamView, i: int, union_of: Callable, ramp_of: Callable) ->
 	_pair_infusions[p] = infusions
 	_pair_radius[p] = beams.radius(i)
 	_pair_growth[p] = beams.grows(i)
+	_pair_size[p] = beams.size(i)
 	_pair_mix[p] = BeamUnionScript.ramp_of(core, ramp, look)
 	_pair_kind[p] = BeamUnionScript.first_kind_of(core, look, infusions)
 	return p

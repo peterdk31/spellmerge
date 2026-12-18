@@ -71,7 +71,8 @@ namespace {
 	X(tag, "tag", PACKED_INT64_ARRAY) \
 	X(look, "look", PACKED_INT32_ARRAY) \
 	X(core, "core", PACKED_COLOR_ARRAY) \
-	X(radius, "radius", PACKED_FLOAT32_ARRAY)
+	X(radius, "radius", PACKED_FLOAT32_ARRAY) \
+	X(grown, "grown", PACKED_FLOAT32_ARRAY)
 
 // The births (`Births`):
 #define SAW_BIRTH_FIELDS(X) \
@@ -168,7 +169,7 @@ int64_t MoteKernel::saw_rows(Object *looks, Object *view, Object *births, int64_
 	Arr<PackedVector2Array> at, dir;
 	Arr<PackedInt32Array> side, caster, look;
 	Arr<PackedByteArray> grind;
-	Arr<PackedFloat32Array> turned, share, radius;
+	Arr<PackedFloat32Array> turned, share, radius, grown;
 	Arr<PackedColorArray> core;
 	id.load(view, k.view_id);
 	tag.load(view, k.view_tag);
@@ -181,11 +182,12 @@ int64_t MoteKernel::saw_rows(Object *looks, Object *view, Object *births, int64_
 	turned.load(view, k.view_turned);
 	share.load(view, k.view_share);
 	radius.load(view, k.view_radius);
+	grown.load(view, k.view_grown);
 	core.load(view, k.view_core);
 	// The view's arrays hold `discs` (SawView.hold); one that does not is GDScript's to find.
 	ERR_FAIL_COND_V(id.n < discs || tag.n < discs || at.n < discs || dir.n < discs || side.n < discs ||
 					caster.n < discs || look.n < discs || grind.n < discs || turned.n < discs ||
-					share.n < discs || radius.n < discs || core.n < discs,
+					share.n < discs || radius.n < discs || grown.n < discs || core.n < discs,
 			from);
 	Arr<PackedFloat32Array> rows, last_shown, next_shown;
 	Arr<PackedInt64Array> last_id, next_id;
@@ -268,7 +270,8 @@ int64_t MoteKernel::saw_rows(Object *looks, Object *view, Object *births, int64_
 		const double shown = (double)next_shown[r];
 		const Vector2 snapped = (now * (real_t)2.0).round() * (real_t)0.5;
 		const double size = (double)radius[r] * lerpf(_s_grow_from, 1.0, smoothstepf(0.0, _s_grow, shown));
-		const double square = 2.0 * (size + _s_pad);
+		const double big = (double)grown[r];
+		const double square = 2.0 * (size + _s_pad * big);
 		const double power = lerpf(1.0, _s_fade_to, smoothstepf(_s_fade_from, 1.0, (double)share[r]));
 		float *w = rows.p + r * _s_stride;
 		w[0] = (float)square;
@@ -285,7 +288,7 @@ int64_t MoteKernel::saw_rows(Object *looks, Object *view, Object *births, int64_
 		w[11] = (float)clampf(power, 0.0, 1.0);
 		w[12] = (float)size;
 		w[13] = (float)(fposmodf((double)turned[r], TAU_D) / TAU_D);
-		w[14] = 0.0f;
+		w[14] = (float)big;
 		w[15] = 0.0f;
 		if (rng == nullptr) {
 			continue;

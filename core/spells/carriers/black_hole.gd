@@ -259,8 +259,7 @@ func reach_of(spell: CompiledSpell) -> float:
 
 
 ## Its core and its pull grow together.
-func scale_size(spell: CompiledSpell, factor: float) -> void:
-	super(spell, factor)
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
 	spell.pull_reach *= factor
 
 

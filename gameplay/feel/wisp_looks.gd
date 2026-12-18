@@ -236,12 +236,15 @@ func _write_row(out: int, r: int, tint: Color) -> bool:
 	var at: Vector2 = _view.at[r]
 	var turn: float = _view.age[r] * SPARK_RATE + float(_view.id[r] % 16) * 0.39
 	var i: int = out * STRIDE
-	_rows[i] = QUAD
+	# As many times its size as its spell grew it (`WispView.grown`): its square, so every disc the
+	# shader draws in it, glow, halo, body and spark, is as many times bigger, as its hit radius is.
+	var quad: float = QUAD * _view.grown[r]
+	_rows[i] = quad
 	_rows[i + 1] = 0.0
 	_rows[i + 2] = 0.0
 	_rows[i + 3] = at.x
 	_rows[i + 4] = 0.0
-	_rows[i + 5] = QUAD
+	_rows[i + 5] = quad
 	_rows[i + 6] = 0.0
 	_rows[i + 7] = at.y
 	_rows[i + 8] = tint.r

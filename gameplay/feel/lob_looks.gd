@@ -39,7 +39,8 @@ const VIEW_ONLY: bool = true
 ## pool lies), and in the air with the shots.
 const FLOOR_Z: int = ProjectilesScript.FLOOR_DRAW_Z
 const AIR_Z: int = ProjectilesScript.DRAW_Z - 1
-## The ball's radius and its white-hot middle's, world pixels (an art pixel is half of one).
+## The ball's radius and its white-hot middle's, world pixels (an art pixel is half of one), at size 1:
+## drawn as many times as big as its spell grew (`LobView.grown`), as its burst is, and its shadow too.
 const BALL: float = 3.5
 const BALL_CORE: float = 1.5
 ## Its shadow at full size (on the floor): its width and height, and how dark.
@@ -278,7 +279,7 @@ func _draw() -> void:
 		draw_circle(_view.to[r], 1.0, mark, true, -1.0, false)
 		var size: float = AirRules.shadow_share(_view.height(r))
 		var ground: Vector2 = (_view.ground(r) * 2.0).round() * 0.5
-		draw_set_transform(ground, 0.0, Vector2(SHADOW_SIZE.x, SHADOW_SIZE.y) * size)
+		draw_set_transform(ground, 0.0, Vector2(SHADOW_SIZE.x, SHADOW_SIZE.y) * size * _view.grown[r])
 		draw_circle(Vector2.ZERO, 1.0, Color(Palette.OUTLINE, SHADOW_ALPHA * size), true, -1.0, false)
 		draw_set_transform(Vector2.ZERO)
 
@@ -287,9 +288,16 @@ func _draw() -> void:
 func _draw_balls() -> void:
 	for r in _view.lobs:
 		var at: Vector2 = ball_at(_view, r)
-		_balls.draw_circle(at, BALL + 0.5, Palette.OUTLINE, true, -1.0, false)
-		_balls.draw_circle(at, BALL, _colour[r], true, -1.0, false)
-		_balls.draw_circle(at + Vector2(-0.5, -0.5), BALL_CORE, Palette.WHITE_HOT, true, -1.0, false)
+		var grown: float = _view.grown[r]
+		var ball: float = ball_radius(_view, r)
+		_balls.draw_circle(at, ball + 0.5 * grown, Palette.OUTLINE, true, -1.0, false)
+		_balls.draw_circle(at, ball, _colour[r], true, -1.0, false)
+		_balls.draw_circle(at + Vector2(-0.5, -0.5) * grown, BALL_CORE * grown, Palette.WHITE_HOT, true, -1.0, false)
+
+
+## The radius lob `r`'s ball is drawn at: BALL times its size (`LobView.grown`), as its burst is.
+static func ball_radius(view: LobView, r: int) -> float:
+	return BALL * view.grown[r]
 
 
 ## How many lobs it drew this frame (tests).

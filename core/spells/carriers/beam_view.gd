@@ -94,6 +94,12 @@ func radius(at: int) -> float:
 	return spell[at].radius if spell[at] != null else 0.0
 
 
+## How many times its cards and its caster grew beam `at` (`CompiledSpell.radius_scale`; 1 for none):
+## as many times wider as it hits (its width is half its radius), so its look is drawn as wide.
+func size(at: int) -> float:
+	return spell[at].radius_scale if spell[at] != null else 1.0
+
+
 func grows(at: int) -> float:
 	return spell[at].behaviour(ModifierBase.Behaviour.GROWTH) if spell[at] != null else 0.0
 

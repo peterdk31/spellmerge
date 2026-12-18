@@ -353,6 +353,7 @@ func test_its_look_keeps_up_with_more_and_fewer_lobs() -> void:
 			view.seconds[r] = 0.6
 			view.core[r] = Color.WHITE
 			view.radius[r] = 20.0
+			view.grown[r] = 1.0
 		looks.call("step", view, ramp, null)
 		check_equal(int(looks.call("drawn")), count, "it draws the %d lobs in the air" % count)
 

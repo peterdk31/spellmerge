@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## A dash's pass is as wide as its body (boss plan OB10, `CarrierDash._pass_reach`): a big body's
 ## dash strikes what the body meets, a wizard-sized one only what it passes close by (never under
-## SpellLimits.PASS_REACH), `bigger` widens it but the body's spell scale does not (its pass is its
-## body already: the owner, 2026-11-18), and a dash stopped by a
+## SpellLimits.PASS_REACH), `bigger` and the body's spell scale widen it as every carrier's size (the
+## owner, 2026-12-18, in place of 2026-11-18's cards alone: docs/CARRIERS.md, "Size"), and a dash stopped by a
 ## wall head on strikes no more there once its move is over. Real actors (a Hurtbox each) and the
 ## real dash card, moved against the walls as the game moves them.
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
@@ -101,17 +101,18 @@ func test_bigger_widens_the_pass() -> void:
 	check(_passes(12.0, [&"bigger", &"dash"], 25.0), "bigger, it strikes it")
 
 
-func test_a_bodys_spell_scale_does_not_widen_the_pass() -> void:
-	# The owner, 2026-11-18: a big body's Sweep scooped players up well outside what was seen. Its
-	# hurt shape was grown by its spell scale too, which is there to make its spells as big as its
-	# body: a 26 px body of spell scale 1.5 with `bigger` struck 62 px round it, not 42.
+func test_a_bodys_spell_scale_widens_the_pass_as_its_size() -> void:
+	# The owner, 2026-12-18 (in place of 2026-11-18): a bigger body's pass follows its size as every
+	# carrier does, its cards' and its spell scale's alike: a 26 px body of spell scale 1.5 with
+	# `bigger` strikes 26 x 1.6 x 1.5 = 62 px round it, and the target's 8.
 	var scaled: Actor = _dasher(Vector2(0.0, -300.0), 26.0, [&"bolt"], 1.5)
 	check(is_equal_approx(_world.spells.carrier_radius(SpellTag.make(scaled.id, 0, 0, _world.spells._current[scaled.id * SpellLimits.STAFFS])), 7.5), "the scale is its spells': a bolt of 5 px is 7.5")
 	_world.actors.erase(scaled)
 	scaled.free()
-	check(_passes(26.0, [&"bigger", &"dash"], 45.0, 1.5), "what its body (and bigger) meets is struck: 26 x 1.6 = 42 px, and the target's 8")
-	check(not _passes(26.0, [&"bigger", &"dash"], 55.0, 1.5), "a body past that is passed, whatever its spell scale")
-	check(not _passes(26.0, [&"dash"], 40.0, 2.0), "plain, a 26 px body of spell scale 2 passes a body 40 px aside")
+	check(_passes(26.0, [&"bigger", &"dash"], 55.0, 1.5), "what its size reaches is struck: 62 px, and the target's 8")
+	check(not _passes(26.0, [&"bigger", &"dash"], 75.0, 1.5), "a body past that is passed")
+	check(_passes(26.0, [&"dash"], 45.0, 2.0), "plain, a 26 px body of spell scale 2 strikes a body 45 px aside (52 px)")
+	check(not _passes(26.0, [&"dash"], 45.0), "of spell scale 1 it passes it")
 
 
 func test_only_its_front_half_strikes() -> void:

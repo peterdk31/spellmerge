@@ -147,6 +147,12 @@ func reach_of(spell: CompiledSpell) -> float:
 	return spell.ray_length
 
 
+## A whip's size is its lash's reach too: a bigger one cracks as many times further out, and its
+## lash is drawn out to there (`strike_point`).
+func scale_reach(spell: CompiledSpell, factor: float) -> void:
+	spell.ray_length *= factor
+
+
 ## Its lash's end, `ray_length` along the aim: what its staff animation draws its lash out to while
 ## it winds up (`StaffPoses.staff_land_point`, short of a wall), until its crack tells where it struck
 ## (`_show_reach`). Its animation has no `land`, so its staff is not moved there.

@@ -171,6 +171,13 @@ const HARM_PROBE: float = 24.0
 const HARM_LOOK: float = 32.0
 const HARM_EXIT_LOOK: float = 64.0
 const HARM_SIDE_KEEP: float = 2.0
+## What `_keep_out_answer` says to do (its Vector3's z; `ShotKernel.keep_out_steer`'s too): the kernel
+## refused, walk out along x and y, let the side go, nothing, or turn to the way x and y.
+const KEEP_REFUSED: int = 0
+const KEEP_WALK_OUT: int = 1
+const KEEP_CLEAR: int = 2
+const KEEP_STAY: int = 3
+const KEEP_TURN: int = 4
 ## Seconds it may stand in harmful cover looking for a way out: then it stops looking until it is
 ## clear of it (the Old Broom by a wall in the cobwebs walked at a way out for ever, 2026-11-29).
 const HARM_GIVE_UP: float = 3.0
@@ -1661,27 +1668,63 @@ func _steer_off_harm(intent: ActorIntent) -> void:
 ## next HARM_PROBE pixels come into one (`_kept_out_along`) turns to the nearest of the eight ways that
 ## does not and whose line is clear, on the side it turned last first, at the same speed (none: it
 ## walks on). Not in a phase's turn (TRANSITION). Costs two counts while no well or hazard is open.
+## What to do is asked of `_keep_out_answer` (in C++ when the module is loaded) and done here.
 func _steer_off_keep_outs(intent: ActorIntent) -> void:
 	var projectiles: ProjectileManagerScript = actor.projectiles
 	if projectiles == null or (projectiles.well_count() == 0 and not _hazard_any) or state == State.TRANSITION:
 		# A phase's turn (a boss's) stands where it is put.
 		_keep_side = 0.0
 		return
+	var answer: Vector3 = _keep_out_answer(intent.move)
+	match int(answer.z):
+		KEEP_WALK_OUT:
+			intent.move = Vector2(answer.x, answer.y)
+		KEEP_CLEAR:
+			_keep_side = 0.0
+		KEEP_TURN:
+			var best := Vector2(answer.x, answer.y)
+			var side: float = intent.move.normalized().cross(best)
+			if absf(side) > 0.001:
+				_keep_side = signf(side)
+			intent.move = best * intent.move.length()
+
+
+## What `_steer_off_keep_outs` does with a move of `move` (`_gd_keep_out_answer`'s answer). In C++ when
+## the module is loaded (the owner, 2026-12-17: `ShotKernel.keep_out_steer`, native/src/hazards_near.cpp,
+## the whole probe in one call: the wells' and hazards' questions and the walks' wall tests of the up
+## to ten ways it tries); else, or when it refuses (the hazard grid not built this step), the GDScript.
+func _keep_out_answer(move: Vector2) -> Vector3:
+	var kernel: Object = actor.projectiles.hazard_kernel()
+	if kernel != null:
+		var answer: Vector3 = _cpp_keep_out_answer(kernel, move)
+		if int(answer.z) != KEEP_REFUSED:
+			return answer
+	return _gd_keep_out_answer(move)
+
+
+## `_keep_out_answer` asked of `kernel` (`ShotKernel.keep_out_steer`): KEEP_REFUSED when it refuses.
+func _cpp_keep_out_answer(kernel: Object, move: Vector2) -> Vector3:
+	return kernel.call(&"keep_out_steer", actor.projectiles, actor, actor.place(), actor.body_offset, actor.wall_radius(), _hazard_any, _hazard_round, move, _keep_side, HARM_PROBE, HARM_SIDE_KEEP, AISight.HAZARD_MARGIN, AISight.WELL_KEEP_SHARE)
+
+
+## `_keep_out_answer` in GDScript: the reference `ShotKernel.keep_out_steer` mirrors line by line, and
+## the fallback. Reads only (the hazard grid built when stale, its scratch `_hazards`): the way to walk
+## out (KEEP_WALK_OUT, x and y), its side let go (KEEP_CLEAR), the way to turn to (KEEP_TURN) or
+## nothing to do (KEEP_STAY), as Vector3(x, y, what).
+func _gd_keep_out_answer(move: Vector2) -> Vector3:
+	var projectiles: ProjectileManagerScript = actor.projectiles
 	var feet: Vector2 = actor.place()
 	var middle: Vector2 = feet + actor.body_offset
 	var radius: float = actor.wall_radius()
 	var out: Vector2 = _keep_out_way(middle, radius)
 	if out != Vector2.ZERO:
-		intent.move = _keep_way(out, feet)
-		return
-	var move: Vector2 = intent.move
+		var walk: Vector2 = _keep_way(out, feet)
+		return Vector3(walk.x, walk.y, KEEP_WALK_OUT)
 	if move == Vector2.ZERO:
-		_keep_side = 0.0
-		return
+		return Vector3(0.0, 0.0, KEEP_CLEAR)
 	var way: Vector2 = move.normalized()
 	if not _kept_out_along(middle, middle + way * HARM_PROBE, radius):
-		_keep_side = 0.0
-		return
+		return Vector3(0.0, 0.0, KEEP_CLEAR)
 	var best: Vector2 = Vector2.ZERO
 	var best_score: float = -INF
 	for other: Vector2 in AISight.DIRECTIONS:
@@ -1694,11 +1737,8 @@ func _steer_off_keep_outs(intent: ActorIntent) -> void:
 			best_score = score
 			best = other
 	if best == Vector2.ZERO:
-		return
-	var side: float = way.cross(best)
-	if absf(side) > 0.001:
-		_keep_side = signf(side)
-	intent.move = best * move.length()
+		return Vector3(0.0, 0.0, KEEP_STAY)
+	return Vector3(best.x, best.y, KEEP_TURN)
 
 
 ## The unit way out of the well or hazard (`_hazards`) a body of `radius` with its middle at `middle`

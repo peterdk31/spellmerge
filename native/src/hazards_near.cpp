@@ -68,7 +68,9 @@ constexpr int64_t HAZARDS_REFUSED = -2;
 	X(g_low, "_low", PACKED_VECTOR2_ARRAY) \
 	X(g_high, "_high", PACKED_VECTOR2_ARRAY) \
 	X(g_start, "_start", PACKED_INT32_ARRAY) \
-	X(g_list, "_list", PACKED_INT32_ARRAY)
+	X(g_list, "_list", PACKED_INT32_ARRAY) \
+	X(g_span, "_span", PACKED_INT32_ARRAY) \
+	X(g_fill, "_fill", PACKED_INT32_ARRAY)
 
 #define HN_SOLID_FIELDS(X) \
 	X(s_across, "across", VECTOR2) \
@@ -533,6 +535,104 @@ int64_t ShotKernel::hazards_along(Object *manager, const PackedInt32Array &slots
 		}
 	}
 	return 0;
+}
+
+int64_t ShotKernel::hazard_grid_build(Object *manager, Object *grid, int64_t count) {
+	ERR_FAIL_NULL_V(manager, HAZARDS_REFUSED);
+	ERR_FAIL_NULL_V(grid, HAZARDS_REFUSED);
+	const HazardNames &k = hnames();
+	Arr<PackedInt32Array> hazard_slot;
+	hazard_slot.load(manager, k.hazard_slot);
+	HazardSlots h;
+	if (count < 0 || count > hazard_slot.n || !h.load(manager)) {
+		return HAZARDS_REFUSED;
+	}
+	const Vector2 origin = grid->get(k.g_origin);
+	const double cell = grid->get(k.g_cell);
+	const int64_t columns = grid->get(k.g_columns);
+	const int64_t rows = grid->get(k.g_rows);
+	Arr<PackedVector2Array> low_of, high_of;
+	Arr<PackedInt32Array> span, start, fill, list;
+	low_of.load(grid, k.g_low);
+	high_of.load(grid, k.g_high);
+	span.load(grid, k.g_span);
+	start.load(grid, k.g_start);
+	fill.load(grid, k.g_fill);
+	list.load(grid, k.g_list);
+	const int64_t cells = columns * rows;
+	if (columns < 1 || rows < 1 || !(cell > 0.0) || low_of.n < count || high_of.n < count || span.n < count * 4 || start.n < cells + 1 ||
+			fill.n < cells + 1) {
+		return HAZARDS_REFUSED;
+	}
+	// Every row's half read first: a refusal writes nothing.
+	_hazard_halves.resize((size_t)count);
+	for (int64_t i = 0; i < count; i++) {
+		const int64_t slot = hazard_slot[i];
+		if (slot < 0 || slot >= h.alive.n) {
+			return HAZARDS_REFUSED;
+		}
+		if (h.alive[slot] != 0 && !h.half(slot, _hazard_halves[(size_t)i])) {
+			return HAZARDS_REFUSED;
+		}
+	}
+	// `ProjectileManager._box_hazard` of each row, and `HazardGrid.box`.
+	for (int64_t i = 0; i < count; i++) {
+		const int64_t slot = hazard_slot[i];
+		Vector2 middle;
+		Vector2 reach(-1.0f, -1.0f);
+		if (h.alive[slot] != 0) {
+			const Vector2 half = _hazard_halves[(size_t)i];
+			const double radius = h.radius[slot];
+			middle = h.pos[slot];
+			reach = Vector2((real_t)(std::abs((double)half.x) + radius), (real_t)(std::abs((double)half.y) + radius));
+		}
+		low_of[i] = middle - reach;
+		high_of[i] = middle + reach;
+	}
+	grid->set(k.g_count, count);
+	// `HazardGrid.index`.
+	const auto column_of = [&](double x) { return clampi(floori((x - (double)origin.x) / cell), 0, columns - 1); };
+	const auto row_of = [&](double y) { return clampi(floori((y - (double)origin.y) / cell), 0, rows - 1); };
+	for (int64_t c = 0; c < cells + 1; c++) {
+		start[c] = 0;
+	}
+	int64_t total = 0;
+	for (int64_t row = 0; row < count; row++) {
+		const int64_t lx = column_of(low_of[row].x);
+		const int64_t ly = row_of(low_of[row].y);
+		const int64_t hx = column_of(high_of[row].x);
+		const int64_t hy = row_of(high_of[row].y);
+		span[row * 4] = (int32_t)lx;
+		span[row * 4 + 1] = (int32_t)ly;
+		span[row * 4 + 2] = (int32_t)hx;
+		span[row * 4 + 3] = (int32_t)hy;
+		for (int64_t y = ly; y <= hy; y++) {
+			for (int64_t x = lx; x <= hx; x++) {
+				start[y * columns + x + 1] += 1;
+			}
+		}
+		total += (hx - lx + 1) * (hy - ly + 1);
+	}
+	for (int64_t c = 0; c < cells; c++) {
+		start[c + 1] += start[c];
+		fill[c] = start[c];
+	}
+	if (list.n < total) {
+		// GDScript grows the list and asks again (a kernel never grows an array); nothing laid yet.
+		grid->set(k.g_indexed, 0);
+		return total;
+	}
+	for (int64_t row = 0; row < count; row++) {
+		for (int64_t y = span[row * 4 + 1]; y <= span[row * 4 + 3]; y++) {
+			for (int64_t x = span[row * 4]; x <= span[row * 4 + 2]; x++) {
+				const int64_t c = y * columns + x;
+				list[fill[c]] = (int32_t)row;
+				fill[c] += 1;
+			}
+		}
+	}
+	grid->set(k.g_indexed, count);
+	return total;
 }
 
 PackedStringArray ShotKernel::hazards_check(const Dictionary &constants, Object *manager) const {

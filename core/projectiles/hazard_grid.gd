@@ -86,6 +86,32 @@ func box(row: int, middle: Vector2, reach: Vector2) -> void:
 	_count = maxi(_count, row + 1)
 
 
+## `box` of rows 0 to `count` - 1 and `index`, in C++ (`ShotKernel.hazard_grid_build`,
+## native/src/hazards_near.cpp: each row boxed from `manager`'s hazard rows as its `_box_hazard` boxes it,
+## then laid in the cells; a build a step cost the most of a brain's step among many walls, profiled
+## 2026-12-17), on the arrays sized here as `box` and `index` grow them. False when the kernel refused
+## (logged nothing, wrote nothing): the caller boxes and indexes here.
+func build_native(kernel: Object, manager: Object, count: int) -> bool:
+	var size: int = _low.size()
+	while size < count:
+		size = maxi(size * 2, 8)
+	if size > _low.size():
+		_low.resize(size)
+		_high.resize(size)
+		_span.resize(size * 4)
+		_seen.resize(size)
+		_met.resize(size)
+	var cells: int = _columns * _rows
+	if _start.size() < cells + 1:
+		_start.resize(cells + 1)
+		_fill.resize(cells + 1)
+	var total: int = kernel.call(&"hazard_grid_build", manager, self, count)
+	if total >= 0 and _list.size() < total:
+		_list.resize(total)
+		total = kernel.call(&"hazard_grid_build", manager, self, count)
+	return total >= 0
+
+
 ## Lays the rows boxed so far in the cells.
 func index() -> void:
 	var cells: int = _columns * _rows

@@ -144,6 +144,12 @@ public:
 	// `to` comes into the keep-out of one of the first `count` hazards in `slots` it is not in; 1, 0, or
 	// -2 refused.
 	int64_t hazards_along(Object *manager, const PackedInt32Array &slots, int64_t count, const Vector2 &from, const Vector2 &to, double radius, double margin);
+	// The manager's hazard grid built (hazards_near.cpp, `ProjectileManager._build_hazard_grid` after
+	// the grid's `begin`: each of the first `count` hazard rows boxed, `HazardGrid.box`, then laid in its
+	// cells, `index`), its arrays written in place (sized by GDScript: `HazardGrid.build_native`). The
+	// list's entries it needs: when the list is shorter, nothing is laid in it (GDScript grows it and
+	// asks again); -2 refused (nothing written: GDScript builds it).
+	int64_t hazard_grid_build(Object *manager, Object *grid, int64_t count);
 	// At the module's end, from `free_names` (hazards_near.cpp's names).
 	static void free_hazard_names();
 	// `ProjectileTargets._refresh_targets`' pass from target `from` on (targets_refresh.cpp): each

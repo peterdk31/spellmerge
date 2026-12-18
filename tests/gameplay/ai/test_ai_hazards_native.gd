@@ -9,8 +9,12 @@ extends "res://tests/support/suite.gd"
 ## grid is built, some ended, grown or moved) asked at random spots and walks, reaching every branch:
 ## nothing near, near but sparing the asker, standing in a pool or a wall's row, walking into one, a
 ## walk out of one it stands in, one passed far off; and refused while the grid is stale (GDScript
-## asks, which builds it). Skipped (with a note) where the module is not built; SPELLMERGE_NATIVE=
-## required fails it then, as in ci/build/build.sh.
+## asks, which builds it). The grid those questions read is built in C++ too (`ShotKernel.hazard_grid_build`
+## against `ProjectileManager._gd_build_hazard_grid`): at each probed step of the fights and after
+## each change by hand (rows of dead shots among them), two grids built from nothing, one each way,
+## are compared array for array, sizes too (the kernel's list grown by GDScript and asked again).
+## Skipped (with a note) where the module is not built; SPELLMERGE_NATIVE= required fails it then, as
+## in ci/build/build.sh.
 
 const World := preload("res://tests/support/card_rules_world.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -33,7 +37,38 @@ func _native_loaded() -> bool:
 
 
 func _met() -> Dictionary:
-	return {"compared": 0, "differ": 0, "refused": 0, "first": "", "none": 0, "in_pool": 0, "in_wall": 0, "along": 0, "out_of": 0, "clear": 0}
+	return {"compared": 0, "differ": 0, "refused": 0, "first": "", "none": 0, "in_pool": 0, "in_wall": 0, "along": 0, "out_of": 0, "clear": 0, "builds": 0, "dead_rows": 0}
+
+
+## The manager's hazard grid built from nothing by the GDScript and by the kernel, compared array for
+## array (each grid's own, so their sizes are compared too); the manager's own grid is left as it was.
+func _compare_builds(mgr: Manager, met: Dictionary, label: String) -> void:
+	if mgr._hazard_live == 0:
+		return
+	var kept: HazardGrid = mgr._hazard_grid
+	var gd := HazardGrid.new()
+	mgr._hazard_grid = gd
+	gd.begin(mgr.bounds(), mgr._step_index)
+	mgr._gd_build_hazard_grid()
+	var cpp := HazardGrid.new()
+	mgr._hazard_grid = cpp
+	cpp.begin(mgr.bounds(), mgr._step_index)
+	var built: bool = cpp.build_native(mgr.hazard_kernel(), mgr, mgr._hazard_live)
+	mgr._hazard_grid = kept
+	met["builds"] += 1
+	for i in mgr._hazard_live:
+		if not mgr.is_alive(mgr._hazard_slot[i]):
+			met["dead_rows"] += 1
+	if not built:
+		met["refused"] += 1
+	elif _grid_arrays(gd) != _grid_arrays(cpp):
+		met["differ"] += 1
+		if met["first"] == "":
+			met["first"] = "%s: the grid built of %d rows" % [label, mgr._hazard_live]
+
+
+static func _grid_arrays(grid: HazardGrid) -> Array:
+	return [grid._built_step, grid._count, grid._indexed, grid._origin, grid._cell, grid._columns, grid._rows, grid._low, grid._high, grid._span, grid._start, grid._fill, grid._list, grid._seen, grid._met]
 
 
 ## `body`'s questions at `at` and along to `to` for `radius`, asked of the GDScript first (it builds the
@@ -94,6 +129,7 @@ func _compare_fight(cards: Array[StringName], steps: int) -> Dictionary:
 	for step in range(1, steps, 5):
 		world._later(step, func() -> void:
 			var mgr: Manager = world.projectiles
+			_compare_builds(mgr, met, "step %d" % step)
 			for body in bodies:
 				if not is_instance_valid(body):
 					continue
@@ -113,6 +149,7 @@ func test_runes_in_a_fight_answer_the_same_in_cpp_and_gdscript() -> void:
 	rng.seed = 1
 	var met: Dictionary = _compare_fight([&"rune"], 240)
 	_check_met(met, "runes", 2000)
+	check(met["builds"] > 20, "runes: grids built both ways (%d)" % met["builds"])
 	check(met["in_pool"] > 0 and met["along"] > 0 and met["clear"] > 0, "runes: stood in, walked into and clear (%s)" % met)
 
 
@@ -122,6 +159,7 @@ func test_pools_in_a_fight_answer_the_same_in_cpp_and_gdscript() -> void:
 	rng.seed = 2
 	var met: Dictionary = _compare_fight([&"pool"], 240)
 	_check_met(met, "pools", 2000)
+	check(met["builds"] > 20, "pools: grids built both ways (%d)" % met["builds"])
 	check(met["in_pool"] > 0 and met["along"] > 0, "pools: stood in and walked into (%s)" % met)
 
 
@@ -131,6 +169,7 @@ func test_walls_in_a_fight_answer_the_same_in_cpp_and_gdscript() -> void:
 	rng.seed = 3
 	var met: Dictionary = _compare_fight([&"wall"], 240)
 	_check_met(met, "walls", 2000)
+	check(met["builds"] > 20, "walls: grids built both ways (%d)" % met["builds"])
 	check(met["in_wall"] > 0 and met["along"] > 0, "walls: stood in a row and walked into one (%s)" % met)
 
 
@@ -181,12 +220,15 @@ func test_hazards_put_by_hand_answer_the_same_in_cpp_and_gdscript() -> void:
 	# None marked: nothing to ask.
 	_asks(fx, imp, 50, met, "none marked")
 	_hazards(fx, imp.id, 140)
+	_compare_builds(mgr, met, "marked")
 	_asks(fx, imp, 1500, met, "the enemy")
 	_asks(fx, fx.players[0], 1500, met, "a wizard")
 	# Marked after the grid was built (its tail), then a step after (built again).
 	_hazards(fx, imp.id, 40)
+	_compare_builds(mgr, met, "marked since")
 	_asks(fx, imp, 800, met, "marked since")
 	_run(fx, imp, 1)
+	_compare_builds(mgr, met, "a step after")
 	_asks(fx, fx.players[0], 800, met, "a step after")
 	# Some ended (dropped at the step's end), grown, moved or walled outside a step: the grid is stale,
 	# so the kernel refuses until the GDScript has asked (and built it).
@@ -202,6 +244,10 @@ func test_hazards_put_by_hand_answer_the_same_in_cpp_and_gdscript() -> void:
 				mgr.move_shot(slot, Vector2(rng.randf_range(-300.0, 300.0), rng.randf_range(-200.0, 200.0)), 0.0)
 			3:
 				mgr.set_solid(slot, Vector2.from_angle(rng.randf_range(0.0, TAU)), 4, 1.5)
+	# A few freed outright, as a shot is in a step (`_kill`): their rows are dead until its end.
+	for i in 3:
+		mgr._kill(full[rng.randi_range(0, mgr.hazards_hurting(imp, full) - 1)], false)
+	_compare_builds(mgr, met, "changed in the step")
 	var kernel: Object = mgr.hazard_kernel()
 	check_equal(kernel.call(&"hazard_in_near", mgr, imp, Vector2.ZERO, 10.0, AISight.HAZARD_MARGIN), Manager.HAZARDS_REFUSED, "a stale grid: the kernel refuses a spot")
 	check_equal(kernel.call(&"hazard_along_near", mgr, imp, Vector2.ZERO, Vector2(50.0, 0.0), 10.0, AISight.HAZARD_MARGIN), Manager.HAZARDS_REFUSED, "and a walk")
@@ -217,6 +263,7 @@ func test_hazards_put_by_hand_answer_the_same_in_cpp_and_gdscript() -> void:
 	_compare(mgr, stranger, Vector2.ZERO, Vector2(100.0, 0.0), 10.0, met, "no target")
 	fx.free_all()
 	_check_met(met, "by hand", 7000)
+	check(met["builds"] >= 4 and met["dead_rows"] > 0, "grids built both ways, rows of dead shots among them (%s)" % met)
 	check(met["in_pool"] > 0 and met["in_wall"] > 0 and met["along"] > 0 and met["out_of"] > 0 and met["clear"] > 0, "every branch reached (%s)" % met)
 
 

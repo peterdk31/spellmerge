@@ -188,7 +188,7 @@ func test_the_slam_is_a_star_and_the_ground_struck() -> void:
 	check_equal(feel.flashes_of(&"burst"), 1, "a white-hot star")
 	check_equal(feel.flash_info(&"burst").get("zoom"), 3, "3 steps big")
 	check_equal(feel.flashes_of(&"quake"), 1, "cracks in the floor")
-	check_equal(feel.flash_info(&"quake").get("zoom"), roundi(16.0 * 1.5 / feel.flash_kind(&"quake").step), "out past its reach")
+	check_equal(feel.flash_info(&"quake").get("zoom"), roundi(16.0 * 3.2 / feel.flash_kind(&"quake").step), "out to about twice its head's end")
 	var quake: CueBase = feel.cue_of(&"quake")
 	var slam: CueBase = feel.cue_of(&"hammer")
 	# A slam hits harder than the ground merely shaking (the owner, 2026-11-08: "it should really

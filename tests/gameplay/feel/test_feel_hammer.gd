@@ -54,7 +54,7 @@ func test_its_impact_is_a_star_chips_and_a_shake_with_no_ring() -> void:
 func test_it_leaves_a_mark_on_the_floor_under_the_bodies_after_the_flash() -> void:
 	bus.carrier_ended.emit(0, &"hammer", Vector2(20.0, 0.0), Vector2.RIGHT, 16.0, Color.WHITE, 0)
 	check_equal(feel.flashes_of(&"quake"), 1, "a quake where it struck")
-	check_equal(feel.flash_info(&"quake").get("zoom"), roundi(16.0 * 1.5 / feel.flash_kind(&"quake").step), "sized by its radius")
+	check_equal(feel.flash_info(&"quake").get("zoom"), roundi(16.0 * 3.2 / feel.flash_kind(&"quake").step), "sized by its head's end, about twice it (the owner, 2026-12-18)")
 	feel.step(0.05)
 	# The whole strike is on the floor, under the bodies (the owner, 2026-11-08: "the impact should be
 	# drawn on the floor", not over the training dummy): the cracks, and the burst and star (`floor`).
@@ -91,3 +91,11 @@ func test_its_impact_throws_no_ring() -> void:
 	for part: Dictionary in feel.cue_of(&"hammer").parts:
 		check(not part.get("ring", false), "no ring in its cue: %s" % [part])
 	check(not FieldSpellsScript.RIPPLE_CUES.has(&"hammer"), "no ripple through the magic field")
+
+
+## The owner, 2026-12-18: its impact look (star, cracks, chips, dust) is about twice its head's end so
+## the smack reads well, while what it hits stays the end (`CarrierHammer.face_reach`, the cue's size).
+func test_its_impact_look_is_about_twice_its_heads_end() -> void:
+	for part: Dictionary in feel.cue_of(&"hammer").parts:
+		if part.get("flash", &"") == &"quake" or part.get("mark", &"") == &"crack" or part.get("kind", &"") == &"dust":
+			check(float(part.get("reach", 0.0)) >= 2.0, "its %s reaches past twice its head's end: %s" % [part.get("flash", part.get("mark", part.get("kind"))), part])

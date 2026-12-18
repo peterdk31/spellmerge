@@ -24,6 +24,8 @@ func test_the_card_is_a_valid_carrier() -> void:
 	check_equal(card.carrier, &"hammer", "it is a hammer")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
 	check_equal(card.mana_cost, 0.0, "it costs no mana")
+	# The owner, 2026-12-18: a heavy single hit, now that it hits only what is under its head.
+	check_equal(card.base_damage, 5, "a heavy single hit")
 	check(card.wind_up > 0.0, "it winds up, so it can be seen coming")
 
 

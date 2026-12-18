@@ -116,17 +116,26 @@ func test_asking_about_one_card_says_what_a_compile_says() -> void:
 	# on that carrier (a trigger with a payload after it).
 	var arena := ArenaScript.new(root)
 	var cards: Array = arena.registry.call("get_all", "spells")
+	# A carrier card of each carrier, to compile on: the card of its id where there is one (a carrier's
+	# id need not be a card's: the Katana's carrier is a swing).
+	var card_of: Dictionary[StringName, StringName] = {}
+	for card: Variant in cards:
+		if card is CarrierCard and (card as CarrierCard).carrier != &"":
+			var carrier_card := card as CarrierCard
+			if not card_of.has(carrier_card.carrier) or carrier_card.id == carrier_card.carrier:
+				card_of[carrier_card.carrier] = carrier_card.id
 	var asked: int = 0
 	for card: Variant in cards:
 		if not (card is ModifierBase or card is ElementBase or card is TriggerBase):
 			continue
 		var component := card as SpellComponent
 		for carrier: StringName in Carriers.ids():
-			var ids: Array[StringName] = [component.id, carrier]
+			var on: StringName = card_of.get(carrier, carrier)
+			var ids: Array[StringName] = [component.id, on]
 			if card is TriggerBase:
 				ids.append(&"bolt")
 			var built: CompiledStaff = arena.spells.compile_staff(ids, ArenaScript.plain_staff(ids.size()))
-			check_equal(not built.wasted.has(0), arena.spells.card_works(component.id, carrier), "%s on a %s" % [component.id, carrier])
+			check_equal(not built.wasted.has(0), arena.spells.card_works(component.id, on), "%s on a %s" % [component.id, on])
 			asked += 1
 	arena.free_all()
 	check(asked > 100, "every card on every carrier was asked: %d" % asked)

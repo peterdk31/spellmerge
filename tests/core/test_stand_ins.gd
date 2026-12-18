@@ -147,7 +147,7 @@ func test_a_payload_swing_stands_in_where_its_bolt_hit() -> void:
 	var imp: Node2D = _arena.add_imp(Vector2(150, 0), 100000)
 	# A payload spares the body whose hit fired it while it starts on it: the swing strikes the next.
 	var behind: Node2D = _arena.add_imp(Vector2(166, 0))
-	_arena.install_cards(0, 0, ["on_hit", "bolt", "swing"])
+	_arena.install_cards(0, 0, ["on_hit", "bolt", "katana"])
 	check(_arena.cast(0, 0), "cast")
 	var swings: CarrierSwing = CarrierSwing.of(_arena.spells)
 	for _n in 120:

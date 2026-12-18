@@ -243,7 +243,7 @@ func test_a_relay_swing_keeps_what_it_took_on_for_the_rest_of_its_sweep() -> voi
 		arena.add_mate(Vector2(14.0, -12.0), 1)
 		var imp: Node2D = arena.add_imp(Vector2(14.0, 12.0))
 		arena.install_cards(1, 0, ["frost", "bolt"])
-		arena.install_cards(0, 0, ["relay", "swing"] if relay else ["swing"])
+		arena.install_cards(0, 0, ["relay", "katana"] if relay else ["katana"])
 		check(arena.cast(1, 0, Vector2.UP), "the teammate casts frost, away from the imp")
 		arena.run(0.1)
 		check(arena.cast(0, 0), "the swing is cast")

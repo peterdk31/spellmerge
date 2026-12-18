@@ -2,7 +2,7 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha, world_vertex_coords;
 
-// A swing card's own look (content/spells/carriers/swing/: `CarrierCard.look_shader`; docs/milestones/card-looks.md;
+// A swing card's own look (content/spells/carriers/katana/: `CarrierCard.look_shader`; docs/milestones/card-looks.md;
 // the owner, 2026-12-18: "its effect should also look more like a katana slash ... The effect should
 // look \"fuller\""). A copy of the plain trail (`core/projectiles/shot_swing.gdshaderinc`, the
 // fallback) drawing a sword's slash: a solid, filled crescent along the arc the blade sweeps, its

@@ -51,14 +51,14 @@ func take() -> void:
 		root.add_child(dummy)
 		dummies.append(dummy)
 	input.call("send_virtual_aim", 0, Vector2.RIGHT)
-	var plain: Array[StringName] = [&"swing"]
+	var plain: Array[StringName] = [&"katana"]
 	spells.call("install_staff", wizard.id, 3, spells.call("compile_staff", plain, STAFF))
 	# The camera follows the group: let it come round.
 	await settle(40)
 	await _strip(spells, wizard, at, dummies, 0, MORPH_STEP, MORPH_FRAMES, "swing_katana_morph")
 	await settle(60)
 	await _strip(spells, wizard, at, dummies, SLASH_FROM, 1, SLASH_FRAMES, "swing_katana_slash")
-	var fire: Array[StringName] = [&"fire", &"swing"]
+	var fire: Array[StringName] = [&"fire", &"katana"]
 	spells.call("install_staff", wizard.id, 3, spells.call("compile_staff", fire, STAFF))
 	await settle(60)
 	await _strip(spells, wizard, at, dummies, SLASH_FROM, 1, SLASH_FRAMES, "swing_katana_slash_fire")

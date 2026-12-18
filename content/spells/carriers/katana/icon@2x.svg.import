@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://molo1pymms15"
-path="res://.godot/imported/icon.svg-887dcd96a107d762078926c226b8eb91.ctex"
+uid="uid://w1yggl31ffuk"
+path="res://.godot/imported/icon@2x.svg-a296e616d12547b1479c72afcd5252c8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/spells/carriers/swing/icon.svg"
-dest_files=["res://.godot/imported/icon.svg-887dcd96a107d762078926c226b8eb91.ctex"]
+source_file="res://content/spells/carriers/katana/icon@2x.svg"
+dest_files=["res://.godot/imported/icon@2x.svg-a296e616d12547b1479c72afcd5252c8.ctex"]
 
 [params]
 

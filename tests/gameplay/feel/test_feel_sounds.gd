@@ -146,7 +146,7 @@ func _moments_body() -> Actor:
 	_cue(&"test_swish", [{"part": &"held", "sound": &"swish"}] as Array[Dictionary])
 	_cue(&"test_crunch", [] as Array[Dictionary], &"crunch")
 	_cue(&"test_thump", [] as Array[Dictionary], &"thump")
-	var data: EnemyBase = Fixture.staffed([[&"on_wall", &"dash", &"pulse"], [&"swing"]])
+	var data: EnemyBase = Fixture.staffed([[&"on_wall", &"dash", &"pulse"], [&"katana"]])
 	var dash: StaffBase = data.staffs[0].staff
 	dash.wind_cue = &"test_scrape"
 	dash.move_cue = &"test_swish"

@@ -147,7 +147,7 @@ func test_a_homing_teleport_lands_on_a_target_in_reach_and_strikes_it() -> void:
 ## Owner, 2026-11-06: with no target in reach a homing teleport teleports in place: the wizard stays
 ## where it is, but the cast happens and the teleport lands there, so what it carries goes off.
 func test_a_homing_teleport_with_no_target_in_reach_teleports_in_place() -> void:
-	var made: Array = _flicker_world([&"on_expire", &"homing", &"teleport", &"swing"], [Vector2(600.0, 0.0)])
+	var made: Array = _flicker_world([&"on_expire", &"homing", &"teleport", &"katana"], [Vector2(600.0, 0.0)])
 	var world: World = made[0]
 	var wizard: Actor = made[1]
 	var start: Vector2 = wizard.global_position
@@ -182,7 +182,7 @@ func test_a_plain_teleport_still_blinks_its_distance_along_the_aim() -> void:
 
 func test_the_flicker_strike_hops_from_enemy_to_enemy() -> void:
 	# Each landing hit fires the next blink (`on hit`), cast by the wizard's body where it landed.
-	var made: Array = _flicker_world([&"on_hit", &"homing", &"teleport", &"on_hit", &"homing", &"teleport", &"homing", &"teleport", &"swing"])
+	var made: Array = _flicker_world([&"on_hit", &"homing", &"teleport", &"on_hit", &"homing", &"teleport", &"homing", &"teleport", &"katana"])
 	var world: World = made[0]
 	var wizard: Actor = made[1]
 	var blinks: Array[int] = [0]

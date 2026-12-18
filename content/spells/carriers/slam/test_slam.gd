@@ -113,7 +113,7 @@ func test_a_payload_slam_ends_a_sweep() -> void:
 	arena.bus.carrier_shown.connect(func(_caster: int, carrier_card: StringName, at: Vector2, _dir: Vector2, _length: float, _tint: Color, _look: int) -> void:
 		if carrier_card == &"slam":
 			slams.append(at))
-	arena.install_cards(0, 0, ["on_expire", "swing", "slam"])
+	arena.install_cards(0, 0, ["on_expire", "katana", "slam"])
 	arena.cast(0, 0)
 	arena.run(1.0)
 	check_equal(slams.size(), 1, "one slam after the sweep")

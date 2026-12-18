@@ -17,7 +17,7 @@ const STRIP_HALF := Vector2i(36, 26)
 const SPILL_HALF := Vector2i(52, 36)
 const GAP: int = 2
 ## The carriers shown with Spill (and the bolt first without).
-const CARRIERS: Array[StringName] = [&"bolt", &"atom", &"spray", &"pool", &"pulse", &"rune", &"beam", &"swing", &"slam", &"dash"]
+const CARRIERS: Array[StringName] = [&"bolt", &"atom", &"spray", &"pool", &"pulse", &"rune", &"beam", &"katana", &"slam", &"dash"]
 
 var _events: EventBus = null
 var _middle: Vector2 = Vector2.ZERO

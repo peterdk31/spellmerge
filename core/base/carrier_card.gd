@@ -92,7 +92,7 @@ const POSE_RANGES: Dictionary = {
 ## Example: [{"phase": "after", "at": 0.04, "push": -3, "ease": "out"}, {"phase": "after", "at": 0.2}].
 @export var staff_pose: Array[Dictionary] = []
 ## What the staff turns into while its animation's `form` channel is above 0: one of STAFF_FORMS
-## (`&"hammer"` a slam's, `&"spear"` a javelin's, `&"scythe"` a scythe's, `&"whip"` a whip's, `&"flail"` a flail's, `&"bazooka"` a rocket's, `&"claws"` the claws' talons, `&"chakram"` a chakram's, `&"katana"` a swing's), `&""` for none. One shape a form, shared by every
+## (`&"hammer"` a slam's, `&"spear"` a javelin's, `&"scythe"` a scythe's, `&"whip"` a whip's, `&"flail"` a flail's, `&"bazooka"` a rocket's, `&"claws"` the claws' talons, `&"chakram"` a chakram's, `&"katana"` the Katana card's), `&""` for none. One shape a form, shared by every
 ## card that names it: a carrier names a form, it never draws one (the looks' `StaffForms`).
 @export var staff_form: StringName = &""
 

@@ -32,7 +32,7 @@ const GLOWS: Array[Color] = [
 ## to hop with (the owner, 2026-12-01).
 const CARDS: Array[Array] = [
 	[[&"fire", &"bolt"]],
-	[[&"dash"], [&"swing"]],
+	[[&"dash"], [&"katana"]],
 	[[&"triple", &"lightning", &"bolt"], [&"wall"]],
 	[[&"frost", &"bolt"], [&"frost", &"pull", &"bolt"]],
 	[[&"on_hit", &"bolt", &"skyfall", &"void", &"bolt"], [&"dash"]],

@@ -40,7 +40,7 @@ func take() -> void:
 		return
 	wizard.health.invincible = true
 	# The swing, on a staff of its own (the fourth hand), cast to the right.
-	var swing_cards: Array[StringName] = [&"swing"]
+	var swing_cards: Array[StringName] = [&"katana"]
 	spells.call("install_staff", wizard.id, 3, spells.call("compile_staff", swing_cards, STAFF))
 	input.call("send_virtual_aim", 0, Vector2.RIGHT)
 	await settle(10)

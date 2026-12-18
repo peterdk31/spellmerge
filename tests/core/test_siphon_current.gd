@@ -6,7 +6,7 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 
 ## Each kind of carrier (a shot, a ray, a sweep; the floor below), and how far ahead of its caster the first body stands (in its reach).
-const CARRIERS: Array = [[&"bolt", 60.0], [&"beam", 60.0], [&"swing", 22.0]]
+const CARRIERS: Array = [[&"bolt", 60.0], [&"beam", 60.0], [&"katana", 22.0]]
 
 var _world: Fixture
 ## Every `reaction_struck` heard: [caster, reaction, target, tag]; every refund: [actor, staff, amount].

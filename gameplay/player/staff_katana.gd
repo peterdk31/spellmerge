@@ -1,6 +1,6 @@
 class_name StaffKatana
 extends StaffForm
-## The katana a swing's staff turns into (its `form` pose channel, `staff_form` "katana"; the owner,
+## The katana the Katana card's staff turns into (its `form` pose channel, `staff_form` "katana"; the owner,
 ## 2026-12-18: "Swing needs a morph. It shoud be a katana"): the whole staff reshapes into it
 ## (`StaffMorph`: the shaft into a wrapped grip, a round guard swelling across it, the head drawn out
 ## into a long blade, `outline`), drawn by this node's own shader (`SHADER`), a square EXTENT pixels

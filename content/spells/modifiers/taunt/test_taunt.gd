@@ -43,7 +43,7 @@ func test_it_works_only_on_what_stays_behind() -> void:
 	for carrier: StringName in [&"rune", &"pool", &"wall", &"field", &"portal", &"black_hole"]:
 		var kept: CompiledStaff = arena.install_cards(0, 0, [&"taunt", carrier])
 		check(not kept.wasted.has(0), "taunt works on a %s" % carrier)
-	for carrier: StringName in [&"bolt", &"beam", &"swing", &"dash", &"pulse", &"lob"]:
+	for carrier: StringName in [&"bolt", &"beam", &"katana", &"dash", &"pulse", &"lob"]:
 		var wasted: CompiledStaff = arena.install_cards(0, 0, [&"taunt", carrier])
 		check(wasted.wasted.has(0), "taunt is wasted on a %s" % carrier)
 		check(not StaffCompiler.card_works(_card(), carrier), "card_works says so too (%s)" % carrier)

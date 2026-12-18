@@ -379,14 +379,33 @@ def swap() -> list[Part]:
     ]
 
 
-def swing() -> list[Part]:
-    """A blade swung through an arc, its trail of light curving behind it."""
-    arc = [(3.0 + 10.0 * math.sin(a), 13.0 - 10.0 * math.cos(a)) for a in [i * 0.16 for i in range(11)]]
-    inner = [(3.0 + 8.2 * math.sin(a), 13.0 - 8.2 * math.cos(a)) for a in [i * 0.16 for i in range(11)]][::-1]
+def katana() -> list[Part]:
+    """A katana held point-up across the cell: a wrapped grip, a round guard and a long, gently
+    curved single-edged blade, its cut leaving a crescent of light behind it."""
+    arc = [(2.6 + 11.0 * math.sin(a), 13.4 - 11.0 * math.cos(a)) for a in [0.2 + i * 0.13 for i in range(10)]]
+    inner = [(2.6 + 9.4 * math.sin(a), 13.4 - 9.4 * math.cos(a)) for a in [0.2 + i * 0.13 for i in range(10)]][::-1]
+    # The blade: from the guard to its point, its middle bending back toward its spine (up-left).
+    start, end = (6.0, 10.0), (14.0, 2.2)
+    length = math.hypot(end[0] - start[0], end[1] - start[1])
+    dx, dy = (end[0] - start[0]) / length, (end[1] - start[1]) / length
+    sx, sy = dy, -dx
+    sx, sy = (-sx, -sy) if sx > 0.0 else (sx, sy)
+    half, curve = 0.95, 1.6
+    spine: list[tuple[float, float]] = []
+    edge: list[tuple[float, float]] = []
+    for i in range(7):
+        t = i / 6.0
+        cx = start[0] + dx * length * t + sx * curve * t * t
+        cy = start[1] + dy * length * t + sy * curve * t * t
+        cut = max(0.0, (t - 0.8) / 0.2)
+        spine.append((cx + sx * half, cy + sy * half))
+        edge.append((cx - sx * half * (1.0 - 2.0 * cut), cy - sy * half * (1.0 - 2.0 * cut)))
     return [
-        poly(arc + inner, bevel=0.5, material="Spark", seam=False),
-        rod((2.0, 14.0), (5.6, 10.4), 0.9, material="Wood", surface="grain"),
-        poly([(5.0, 9.6), (11.6, 3.0), (12.6, 4.0), (6.2, 11.0)], bevel=0.5, material="Bone", glint=True),
+        poly(arc + inner, bevel=0.4, material="Spark", seam=False),
+        rod((1.4, 14.6), (5.0, 11.0), 1.0, material="Fire"),
+        box(1.0, 14.0, 2.4, 15.4, bevel=0.3, material="Stone"),
+        ball((5.6, 10.4), 1.7, 1.7, material="Stone"),
+        poly(spine + edge[::-1], bevel=0.3, material="Bone", glint=True),
     ]
 
 
@@ -1242,7 +1261,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),
     "slam": (SPELLS / "carriers/slam", slam),
     "spray": (SPELLS / "carriers/spray", spray), "swap": (SPELLS / "carriers/swap", swap),
-    "swing": (SPELLS / "carriers/swing", swing), "teleport": (SPELLS / "carriers/teleport", teleport),
+    "katana": (SPELLS / "carriers/katana", katana), "teleport": (SPELLS / "carriers/teleport", teleport),
     "wall": (SPELLS / "carriers/wall", wall),
     "fire": (SPELLS / "elements/fire", fire), "frost": (SPELLS / "elements/frost", frost),
     "lightning": (SPELLS / "elements/lightning", lightning), "mend": (SPELLS / "elements/mend", mend),

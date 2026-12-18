@@ -68,7 +68,7 @@ mana_regen = 40.0
 [sub_resource type="Resource" id="Resource_swat"]
 script = ExtResource("4_entry")
 staff = SubResource("Resource_swat_staff")
-cards = Array[StringName]([&"bigger", &"heavy", &"swing"])
+cards = Array[StringName]([&"bigger", &"heavy", &"katana"])
 
 [sub_resource type="Resource" id="Resource_big_sweep_staff"]
 script = ExtResource("3_staff")

@@ -17,7 +17,7 @@ const CARDS: Array = [
 	[&"chain", &"chakram"],
 	[&"chain", &"bolt"],
 	[&"chain", &"lob"],
-	[&"chain", &"swing"],
+	[&"chain", &"katana"],
 ]
 const NAMES: Array[String] = ["chain_chakram", "chain_bolt", "chain_lob", "chain_swing"]
 ## Where the husks stand from the wizard for each staff (pixels): the first in its reach, the next two

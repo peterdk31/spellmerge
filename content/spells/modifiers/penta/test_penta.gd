@@ -283,7 +283,7 @@ func test_wasted_only_where_it_moves_its_caster() -> void:
 		var built: CompiledStaff = _arena.install_cards(0, 0, ["penta", carrier])
 		check(built.wasted.has(0), "penta does nothing on a %s" % carrier)
 	# A swing and a slam too (the owner, 2026-11-30): each copy strikes from its point of the ring.
-	for carrier: String in ["bolt", "beam", "rune", "wall", "swap", "portal", "swing", "slam"]:
+	for carrier: String in ["bolt", "beam", "rune", "wall", "swap", "portal", "katana", "slam"]:
 		var built: CompiledStaff = _arena.install_cards(0, 0, ["penta", carrier])
 		check(not built.wasted.has(0), "penta works on a %s" % carrier)
 
@@ -306,7 +306,7 @@ func _strikes_out(cards: Array) -> int:
 ## The owner, 2026-11-30: Penta works on a swing and a slam, as on any carrier that does not move
 ## its caster: five strike, each from its point of the ring.
 func test_a_swing_and_a_slam_strike_from_each_point_of_the_ring() -> void:
-	for carrier: String in ["swing", "slam"]:
+	for carrier: String in ["katana", "slam"]:
 		check_equal(_strikes_out([carrier]), 1, "one %s without it" % carrier)
 		check_equal(_strikes_out(["penta", carrier]), 5, "five of them with it")
 
@@ -328,6 +328,6 @@ func _caster_lost(cards: Array) -> int:
 ## point of the ring and aims in at the caster, so it hits them ("even if it is the player"),
 ## though a swing or a slam of their own hand never does.
 func test_a_ring_of_swings_or_slams_hits_its_caster() -> void:
-	for carrier: String in ["swing", "slam"]:
+	for carrier: String in ["katana", "slam"]:
 		check_equal(_caster_lost([carrier]), 0, "a %s of their own spares the caster" % carrier)
 		check(_caster_lost(["penta", carrier]) > 0, "a ring of them, aimed in, hits the caster")

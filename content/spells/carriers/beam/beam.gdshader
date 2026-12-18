@@ -215,7 +215,7 @@ vec4 beam_pixel(Union u, Piece me, vec2 P, float pulse_e) {
 	int pe = int(max(pulse_e, 0.0));
 	inner = pulse_e >= 0.0 && pulse > 0.3 && band < 2.5 ? infusion_shade(pe, int(band)) : inner;
 	// The core's middle pixel is always white-hot (or void's darkest), however thin the beam.
-	inner = x < max(0.25 * size, 0.5) ? mix(BONE_LIGHT, OUTLINE, rift) : inner;
+	inner = x < 0.25 * size + 0.25 ? mix(BONE_LIGHT, OUTLINE, rift) : inner;
 	// The other infusions wind round it as strands, one pixel each (wider where it runs steep): in
 	// front its base (light outside the white-hot), behind it hidden by the core and dark at the
 	// edges. Void's is a dark thread.

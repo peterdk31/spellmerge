@@ -8,7 +8,7 @@
 //
 // THE MESH: a quad a piece of a path (its slot in UV.x; BeamUnion cuts a path into pieces of at most
 // PIECE_MOST pixels, so each finds few near it), as wide as its beam each side and UNION_ROOM more
-// (room for the union's swell), a lead past its beam's ends (the flares), as far past a bend (round
+// (room for the union's swell where beams meet), a lead past its beam's ends (the flares), as far past a bend (round
 // joins); a slot past `seg_count` folds away. A pixel of it is the beam's own colour where the
 // beam's pixels are (opaque) and its light elsewhere (added light): light under an opaque pixel is
 // never seen, so one quad draws both, and a pixel is worked out once. Its vertices find the pieces
@@ -33,7 +33,10 @@
 // 2026-12-18: "Draw it as wide as it hits"). The hooks are asked for the look at rest (`look_bands`
 // at its width over its size); the union scales their bands and ripple, and the look scales what
 // it counts in from the edge by `size` (a Piece's and the Union's: its band is floor(-e / size)).
-// Its sway (`look_off`) and its flares are not scaled: they move it, they do not widen it.
+// Its sway (`look_off`), its flares and their lights are not scaled: they move it or mark its ends,
+// they do not widen it; nor is how soft the union is (SOFT, SOFT_COLOUR, COLOUR_REACH: how beams
+// meet, in pixels). A neighbour's colour is its look at rest at the union's distance over its own
+// size (`o1_size`, `o2_size`), and stacked beams deepen it at most STACK_DEEPEST of its bands.
 //
 // THE COLOURS AT A JUNCTION: each beam near weighs exp(-(its e - the nearest's) / SOFT_COLOUR),
 // and the pixel takes its colour from them by the rule `beam_mix` (MIX_*): an ordered dither between
@@ -344,7 +347,7 @@ Piece piece_at(int s, vec2 P, bool own_piece) {
 // the pixel (`mine`), how wide its bands are there and how many times its look at rest it is
 // (`size`; both weighed by nearness), this beam's share of the
 // colour (`own_w`), the two other beams nearest (`o1_*`, `o2_*`: the beam, -1 for none, its ramp,
-// kind and share) and the dither's pick among them and this beam (`pick`: 0 this beam, 1 or 2); the
+// kind, share and size) and the dither's pick among them and this beam (`pick`: 0 this beam, 1 or 2); the
 // nearest beam start and end (their flares): how far (in whole world pixels), the beam (-1 when none
 // is near), its ramp, bands, kind and (an end's) fade.
 struct Union {
@@ -358,10 +361,12 @@ struct Union {
 	float o1_ramp;
 	float o1_kind;
 	float o1_w;
+	float o1_size;
 	float o2_beam;
 	float o2_ramp;
 	float o2_kind;
 	float o2_w;
+	float o2_size;
 	int pick;
 	vec2 start_d;
 	float start_beam;
@@ -430,14 +435,17 @@ void count_beam(Near g, float own_beam_id, inout Sums sums, inout Union u) {
 			u.o2_ramp = u.o1_ramp;
 			u.o2_kind = u.o1_kind;
 			u.o2_w = u.o1_w;
+			u.o2_size = u.o1_size;
 			u.o1_beam = g.beam;
 			u.o1_ramp = g.ramp;
 			u.o1_kind = g.kind;
+			u.o1_size = g.size;
 			u.o1_w = w;
 		} else if (w > u.o2_w) {
 			u.o2_beam = g.beam;
 			u.o2_ramp = g.ramp;
 			u.o2_kind = g.kind;
+			u.o2_size = g.size;
 			u.o2_w = w;
 		}
 	}
@@ -456,10 +464,12 @@ Union union_at(vec2 P, out Piece me) {
 	u.o1_beam = -1.0;
 	u.o1_ramp = 0.0;
 	u.o1_kind = 0.0;
+	u.o1_size = 1.0;
 	u.o1_w = 0.0;
 	u.o2_beam = -1.0;
 	u.o2_ramp = 0.0;
 	u.o2_kind = 0.0;
+	u.o2_size = 1.0;
 	u.o2_w = 0.0;
 	u.pick = 0;
 	u.start_beam = -1.0;
@@ -578,7 +588,7 @@ Union union_at(vec2 P, out Piece me) {
 	u.e = union_e - (sums.w > 0.0 ? sums.ripple / sums.w : me.ripple);
 	// Beams stacked deepen the shape only to the ramp's brightest colour (the light), so the colour
 	// reads where they meet (the owner, 2026-11-27); only a beam's own depth there makes it white-hot.
-	u.e = max(u.e, -max(u.deepest, STACK_DEEPEST));
+	u.e = max(u.e, -max(u.deepest, STACK_DEEPEST * u.size));
 	// The shares of this beam and the two others nearest, and the dither's pick among them: a
 	// threshold an art pixel, their shares stacked in the beams' order.
 	float total = u.own_w + u.o1_w + u.o2_w;
@@ -601,13 +611,13 @@ Union union_at(vec2 P, out Piece me) {
 vec3 union_colour(Union u, vec3 own_colour) {
 	vec3 c = own_colour;
 	if (beam_mix == MIX_DITHER && u.pick == 1) {
-		c = look_neighbour(u.o1_ramp, u.o1_kind, int(u.o1_beam + 0.5), u.e / u.size);
+		c = look_neighbour(u.o1_ramp, u.o1_kind, int(u.o1_beam + 0.5), u.e / u.o1_size);
 	} else if (beam_mix == MIX_DITHER && u.pick == 2) {
-		c = look_neighbour(u.o2_ramp, u.o2_kind, int(u.o2_beam + 0.5), u.e / u.size);
+		c = look_neighbour(u.o2_ramp, u.o2_kind, int(u.o2_beam + 0.5), u.e / u.o2_size);
 	} else if (beam_mix == MIX_SNAP && u.own_w < 0.999) {
 		vec3 blend = own_colour * u.own_w;
-		blend += u.o1_w > 0.0 ? u.o1_w * look_neighbour(u.o1_ramp, u.o1_kind, int(u.o1_beam + 0.5), u.e / u.size) : vec3(0.0);
-		blend += u.o2_w > 0.0 ? u.o2_w * look_neighbour(u.o2_ramp, u.o2_kind, int(u.o2_beam + 0.5), u.e / u.size) : vec3(0.0);
+		blend += u.o1_w > 0.0 ? u.o1_w * look_neighbour(u.o1_ramp, u.o1_kind, int(u.o1_beam + 0.5), u.e / u.o1_size) : vec3(0.0);
+		blend += u.o2_w > 0.0 ? u.o2_w * look_neighbour(u.o2_ramp, u.o2_kind, int(u.o2_beam + 0.5), u.e / u.o2_size) : vec3(0.0);
 		c = palette_snap(blend);
 	}
 	return c;

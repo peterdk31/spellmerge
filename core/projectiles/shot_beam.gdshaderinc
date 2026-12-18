@@ -62,7 +62,7 @@ vec4 beam_pixel(Union u, Piece me, vec2 P) {
 	bool kept = hash(at, me.xs + 7.0, 42.0) < me.fade * 1.4;
 	if (kept) {
 		// A grown beam is its look at rest scaled across (the union's `size`): its core as many art pixels.
-		if (u.e <= 0.0 && abs(me.xs) < max(0.5 * u.size, 0.5)) {
+		if (u.e <= 0.0 && abs(me.xs) < 0.5 * u.size + 0.5) {
 			colour = vec4(union_colour(u, has_layer(L_PULL) ? OUTLINE : hot), 1.0);
 		} else if (u.e <= 0.0 && sin(me.along * 0.23 - sim_time * 27.0) > -0.25) {
 			// The rim breathes along it.

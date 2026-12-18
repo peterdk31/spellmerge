@@ -11,7 +11,7 @@ extends RefCounted
 ## ramp and first infusion's kind as `ramp_of` and `first_kind_of` work them out, and its infusions),
 ## then from row `beam_rows` its path's pieces, SEGS_A_ROW to a row (S_*: the piece's two ends, how far
 ## along the beam it starts, the beam's length, swell and fade, which beam, whether it is the beam's
-## first or last piece, the beam's ramp and kind, its width). A texture, not uniform arrays: the
+## first or last piece, the beam's ramp and kind, its width and size). A texture, not uniform arrays: the
 ## pieces of every beam on screen (46 beams of a bounce or two, a homing beam of 79) are far past
 ## what a uniform array may hold on the web (a vec4 array of a few hundred is the most a GLSL ES
 ## shader is sure of), and one texture is one upload a frame however many there are.

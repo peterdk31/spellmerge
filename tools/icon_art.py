@@ -192,8 +192,8 @@ def hammer() -> list[Part]:
         ball((13.6, 13.6), 1.3, 1.3, material="Stone"),
         poly(block(head, 5.4, 2.6), bevel=1.0, material="Stone", glint=True),
         poly(block(head, 0.9, 2.8), bevel=0.3, material="Spark", seam=True),
-        rod((1.4, 13.4), (0.9, 11.4), 0.45, material="Spark", seam=False),
-        rod((3.6, 14.4), (5.4, 13.4), 0.45, material="Spark", seam=False),
+        rod((2.0, 13.2), (1.7, 11.4), 0.45, material="Spark", seam=False),
+        rod((3.8, 14.1), (5.4, 13.3), 0.45, material="Spark", seam=False),
     ]
 
 

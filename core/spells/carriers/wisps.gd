@@ -174,7 +174,7 @@ static func of(spells: SpellRuntime) -> CarrierWisps:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.FLIES
 
 
 func numbers() -> int:
@@ -530,7 +530,8 @@ func _touch(at: int) -> void:
 	# No more bodies than its pierce allows at once (in a tight crowd it touches several): the
 	# first that many found, with room for those it struck already (the strike skips them).
 	found = mini(found, _wp_pierce[at] + 1 + before)
-	var took: HitProfile = kit.strike(spell, tag, _wp_actor[at], found, struck, centre, _wp_chain[at], _wp_prev[at], _wp_hit[at])
+	# No chain on the strike: the wisp flies on to the next foe itself (`_chain_on`), never a ray.
+	var took: HitProfile = kit.strike(spell, tag, _wp_actor[at], found, struck, centre, 0, 0, _wp_hit[at])
 	# What its hits set off may have ended it (a revoked build) or taken its row.
 	if _wp_on[at] != LIVE or _wp_born[at] != born:
 		return
@@ -538,9 +539,32 @@ func _touch(at: int) -> void:
 	var hits: int = struck.size() - before
 	if hits <= 0:
 		return
+	# A hit that flies it on to the next foe takes no pierce: it passes that body for the jump.
+	if _chain_on(at, struck[struck.size() - 1] as Node2D):
+		hits -= 1
 	_wp_pierce[at] -= hits
 	if _wp_pierce[at] < 0:
 		_spend(at, true)
+
+
+## Wisp `at` hit `body` with chain jumps left: it flies on to the next foe in reach of it
+## (`CarrierKit.chain_target`) at its full pace, and mills round that foe's place from then on (its
+## spot moved there), one jump fewer. True when it did; with no foe in reach it goes on as a wisp with
+## no chain (its jumps kept for its next hit).
+func _chain_on(at: int, body: Node2D) -> bool:
+	if _wp_chain[at] <= 0 or body == null:
+		return false
+	var from: Vector2 = _wp_at[at]
+	if kit.chain_target(_wp_actor[at], from, body, _wp_prev[at]) == null:
+		return false
+	var aim: Vector2 = kit.chain_point()
+	if not aim.is_finite() or aim.is_equal_approx(from):
+		return false
+	_wp_chain[at] -= 1
+	_wp_prev[at] = kit.key_of(body)
+	_wp_home[at] = aim
+	_wp_vel[at] = from.direction_to(aim) * _wp_pace[at]
+	return true
 
 
 ## True once wisp `at` no longer touches `body` (the body it was cast from).

@@ -328,9 +328,29 @@ func strike_bodies(spell: CompiledSpell, tag: int, actor: int, nodes: Array[Node
 
 
 ## `spell` with `tag` strikes every body within `reach` of `at` at once, with `hit` (null: its own),
-## its caster's own too but `spare` (`spared`); a wall hides none.
+## its caster's own too but `spare` (`spared`); a wall hides none. Its hits never chain.
 func strike_round(spell: CompiledSpell, tag: int, actor: int, at: Vector2, way: Vector2, reach: float, hit: HitProfile, spare: Node = null) -> void:
-	_rt._strike_round(spell, tag, actor, at, way, reach, hit, -1, 0, spare)
+	_rt._strike_round(spell, tag, actor, at, way, reach, hit, spare)
+
+
+## The body a chain flies on to from `at`, where it hit `struck` (null: none yet): the nearest other
+## foe of `actor`'s within `reach` (`SpellLimits.CHAIN_RANGE`), never `struck` nor the body keyed
+## `prev` (the one it hit before); null for none. Where to fly is `chain_point`. A carrier whose hit
+## flies (`CarrierTraits.FLIES`) turns its own row to it (the owner, 2026-12-18), its strikes passing
+## no chain (which would jump with a ray instead).
+func chain_target(actor: int, at: Vector2, struck: Node2D, prev: int, reach: float = SpellLimits.CHAIN_RANGE) -> Node2D:
+	return _rt._next_link(actor, at, struck, prev, reach)
+
+
+## Where the body `chain_target` found last stands (its centre), INF for none.
+func chain_point() -> Vector2:
+	return _rt.projectiles.nearest_point if _rt.projectiles != null else Vector2.INF
+
+
+## The key of the target `node` (`ProjectileManager.key_of`): what a chain keeps of the body it hit, so
+## its next jump never goes back to it.
+func key_of(node: Node) -> int:
+	return _rt.projectiles.key_of(node) if _rt.projectiles != null and node != null else 0
 
 
 ## The node of the actor `body`'s body (`caster_body`), null for -1 or none.

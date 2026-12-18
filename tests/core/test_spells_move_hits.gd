@@ -173,14 +173,16 @@ func test_a_fast_dash_misses_nothing_between_two_steps() -> void:
 	check_equal(_hits_on(between, tag), 1, "the body passed it, so it is hit")
 
 
-func test_a_chain_dash_jumps_from_what_it_hits() -> void:
+func test_a_dash_has_nothing_that_flies_on_so_it_does_not_chain() -> void:
+	# The owner, 2026-12-18: Chain flies on the thing that hit; nothing of a dash flies (the card is
+	# wasted on it, `ModifierBase.RULES`), so no zap jumps from what it hits.
 	var tag: int = _build([&"chain", &"dash"])
 	var first: Node2D = _target(Vector2(20.0, 0.0))
 	var second: Node2D = _target(Vector2(20.0, 50.0))
 	_cast()
 	_tick(12, 4.0)
 	check_equal(_hits_on(first, tag), 1, "the dash hits the body on its way")
-	check_equal(_hits_on(second, tag), 1, "and its chain jumps on to the next")
+	check_equal(_hits_on(second, tag), 0, "and nothing jumps on to the next")
 
 
 func test_a_teleport_hits_what_is_where_it_lands() -> void:

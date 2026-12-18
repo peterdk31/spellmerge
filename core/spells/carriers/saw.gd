@@ -23,7 +23,9 @@ extends Carrier
 ## How the cards meet it is its tags alone (docs/CARRIERS.md):
 ## - **Homing** (`CarrierTraits.STEERABLE`) rolls it at a target: one picked within its homing reach
 ##   as it is cast, and again each time it lets go of a wall.
-## - **Chain** and every hit card (`CarrierTraits.HIT`) go with each of its hits.
+## - **Chain** (`CarrierTraits.FLIES`) rolls it on at the next foe from a body it hits (`_chain_on`),
+##   free of its wall, as many times as its jumps; every hit card (`CarrierTraits.HIT`) goes with
+##   each of its hits.
 ## - **Hold** keeps it rolling while it is held (`CarrierTraits.DURATION`); timers, `on hurt`,
 ##   `on recast`, `on near` and `on any cast` fire from where it is now (`LC_ROW`, `tip_of`).
 ## - Not a `CarrierTraits.PROJECTILE`: it follows walls instead of bouncing (bounce does nothing), and
@@ -170,7 +172,7 @@ static func of(spells: SpellRuntime) -> CarrierSaw:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.FLIES
 
 
 ## Its speed, shots and spread, and its reach: a reach card rolls it longer (`stretch_reach`).
@@ -457,7 +459,9 @@ func _grind(at: int) -> void:
 		var tag: int = _sd_tag[at]
 		# Its hits go its way (their `on hit` payloads too), not outward from its middle: once it has
 		# passed a body, outward would be back toward its caster.
-		var took: HitProfile = kit.strike(spell, tag, _sd_actor[at], found, struck, centre, _sd_chain[at], _sd_prev[at], _sd_hit[at], _sd_dir[at])
+		var before: int = struck.size()
+		# No chain on the strike: the disc rolls on to the next foe itself (`_chain_on`), never a ray.
+		var took: HitProfile = kit.strike(spell, tag, _sd_actor[at], found, struck, centre, 0, 0, _sd_hit[at], _sd_dir[at])
 		# What its hits set off may have ended it (a revoked build) or taken its row.
 		if _sd_on[at] == 0 or _sd_spell[at] != spell or _sd_tag[at] != tag:
 			return
@@ -470,6 +474,27 @@ func _grind(at: int) -> void:
 		for i in range(_sd_age_n[at], have):
 			_sd_ages[base + i] = age
 		_sd_age_n[at] = maxi(_sd_age_n[at], have)
+		if have > before:
+			_chain_on(at, struck[have - 1] as Node2D)
+
+
+## Disc `at` hit `body` with chain jumps left: it lets go of its wall and rolls on at the next foe
+## in reach of it (`CarrierKit.chain_target`), one jump fewer. With none in reach it rolls on as one
+## with no chain (its jumps stay for its next hit).
+func _chain_on(at: int, body: Node2D) -> void:
+	if _sd_chain[at] <= 0 or body == null:
+		return
+	var from: Vector2 = _sd_at[at]
+	if kit.chain_target(_sd_actor[at], from, body, _sd_prev[at]) == null:
+		return
+	var aim: Vector2 = kit.chain_point()
+	if not aim.is_finite() or aim.is_equal_approx(from):
+		return
+	_sd_chain[at] -= 1
+	_sd_prev[at] = kit.key_of(body)
+	_sd_dir[at] = from.direction_to(aim)
+	_sd_side[at] = 0
+	_sd_free_turn[at] = 0.0
 
 
 ## True once disc `at` no longer touches `body` (the body it was cast from).

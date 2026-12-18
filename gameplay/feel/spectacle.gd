@@ -1183,8 +1183,9 @@ func end_streams(caster: int, tag: int) -> void:
 
 
 ## Stamp a cue's mark part (`CueBase`, "part": "mark") played with `cue`: its mark, or with
-## `cards` the marks of the cards of the cue's look when they have any; the cue's size x its
-## `reach` pixels round (or its `radius`), turned at random or along the cue's way, in the colours
+## `cards` the marks of the cue's look's cards when they have any; the cue's size x its
+## `reach` pixels round (or its `radius`; in whole `step`s when it gives one), turned at random, along
+## the cue's way or not at all (`rot`), in the colours
 ## of a spell of its ramp with its tint and of what broke (a dying body's art, else the walls).
 func play_mark_part(part: Dictionary, cue: CueContextScript) -> void:
 	if marks == null:
@@ -1193,8 +1194,15 @@ func play_mark_part(part: Dictionary, cue: CueContextScript) -> void:
 	if part.has("reach") and cue.size > 0.0:
 		radius = cue.size * float(part["reach"])
 	radius *= cue.power
+	if part.has("step"):
+		# In whole steps, as a flash's zoom is (a crack under its quake: one crack).
+		var step: float = float(part["step"])
+		radius = float(roundi(radius / step)) * step
+		if radius <= 0.0:
+			return
 	var source: int = MotesScript.spell_source(cue.ramp, cue.look)
-	var turn: float = cue.aim.angle() if StringName(part.get("rot", "random")) == &"aim" else marks.random_turn()
+	var rot: StringName = StringName(part.get("rot", "random"))
+	var turn: float = cue.aim.angle() if rot == &"aim" else (0.0 if rot == &"right" else marks.random_turn())
 	var found: PackedInt32Array = cards.marks_of(cue.tag, cue.look) if bool(part.get("cards", false)) else PackedInt32Array()
 	if found.is_empty():
 		var named: StringName = StringName(part.get("mark", ""))

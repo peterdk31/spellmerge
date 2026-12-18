@@ -6,9 +6,9 @@
 script = ExtResource("1_base")
 id = &"crack"
 form = "crack"
-rough = 0.5
-lines = 5
+rough = 0.6
+lines = 7
 body_from = "floor"
 body_shade = "shadow"
 edge_from = "floor"
-edge_shade = "shadow"
+edge_shade = "light"

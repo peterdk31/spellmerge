@@ -11,7 +11,11 @@ extends SceneTree
 ## `RENDERER SHADERS OK`. The beams' sizes too (`_check_beams`): a beam card's beam drawn plain and
 ## grown by four Bigger, the grown one as many times wider as its size, its edge's ripple the same
 ## whole pixels as the plain one's (the owner, 2026-12-18: "Draw it as wide as it hits", "Keep fine
-## details 1 px"). Needs a display (a headless run compiles nothing):
+## details 1 px"). The ground's cracks too (`_check_cracks`, the owner, 2026-12-18: "allow it to scale
+## well in size"): the crack tree the quake and the crack mark draw, at a plain hammer's size and four
+## Bigger's, its lines one or two art pixels across at both and more of them the bigger it is, and the
+## quake's the same pixels as the mark's it leaves. Needs a
+## display (a headless run compiles nothing):
 ##
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile --script res://tests/smoke/renderer_shaders.gd -- --expect=mobile
 ##   ... --rendering-method gl_compatibility ... -- --expect=gl_compatibility   the web's renderer
@@ -53,6 +57,21 @@ const BEAM_SIZE: float = 6.5536
 const BEAM_REST_WIDTH: float = 16.0
 const BEAM_WIDTH_SLACK: float = 0.06
 const BEAM_STEP_SLACK: int = 2
+## The cracks (`_check_cracks`): the crack tree alone (crack_probe.gdshader, an art pixel a pixel), at
+## the reaches (world px) a Hammer's quake and the crack mark it leaves have (3.2 its size, in whole
+## zoom steps of 8) at a plain hammer's size (6), two Bigger's (14) and four Bigger's (36), with the
+## crack's main cracks at their least (crack.tres's lines, the quake's QUAKE_CRACKS). A line pixel is
+## never the middle of three by three line pixels (a line at most two art pixels across) but at the
+## few joins (at most CRACK_JOINS of them), and the lines crossing a ring at 70% of the reach grow with
+## each size. Drawn as the mark draws it and as the quake does (`by_place`, at CRACK_PLACE turned
+## CRACK_TURN), the two are the same pixels: the glow cools into its mark.
+const CrackTreeScript := preload("res://core/projectiles/crack_tree.gd")
+const CRACK_SHADER: Shader = preload("res://tests/smoke/crack_probe.gdshader")
+const CRACK_MARK: MarkKind = preload("res://content/marks/crack.tres")
+const CRACK_SIZES: Array[float] = [16.0, 48.0, 112.0]
+const CRACK_JOINS: float = 0.01
+const CRACK_PLACE := Vector2(-1203.0, 877.0)
+const CRACK_TURN: float = 0.7
 
 
 func _initialize() -> void:
@@ -76,6 +95,7 @@ func _initialize() -> void:
 	await _check_field(failed, method)
 	await _check_field(failed, method, true)
 	await _check_beams(failed, method)
+	await _check_cracks(failed, method)
 	var feel_node: Node = root.get_node_or_null("Feel")
 	if feel_node != null:
 		# The light made before this was set picks the GPU again.
@@ -184,6 +204,93 @@ func _check_field(failed: Array[String], method: String, shockwave: bool = false
 
 ## The beams' sizes (see BEAM_VIEW): a plain beam above and a grown one below, drawn by the beam card's
 ## look with no light, each measured column by column along its middle stretch.
+func _check_cracks(failed: Array[String], method: String) -> void:
+	var crossings: Array[int] = []
+	for reach_w: float in CRACK_SIZES:
+		var drawn: Image = await _draw_crack(reach_w * ArtDetail.DETAIL, CrackTreeScript.seed_at(CRACK_PLACE), false)
+		var by_place: Image = await _draw_crack(reach_w * ArtDetail.DETAIL, 0.0, true)
+		var middle: Vector2 = Vector2(drawn.get_size()) * 0.5
+		var line: int = 0
+		var lip: int = 0
+		var thick: int = 0
+		var differ: int = 0
+		for y in drawn.get_height():
+			for x in drawn.get_width():
+				var c: Color = drawn.get_pixel(x, y)
+				differ += 1 if c != by_place.get_pixel(x, y) else 0
+				if x == 0 or y == 0 or x == drawn.get_width() - 1 or y == drawn.get_height() - 1:
+					continue
+				if c.g > 0.5:
+					lip += 1
+				if c.r < 0.5:
+					continue
+				line += 1
+				# Clear of the crushed middle (crack_tree's CRACK_CRUSH, 5 world pixels at most), with a margin.
+				if Vector2(x, y).distance_to(middle) < 5.0 * ArtDetail.DETAIL + 2.0:
+					continue
+				var full: bool = true
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						full = full and drawn.get_pixel(x + dx, y + dy).r > 0.5
+				thick += 1 if full else 0
+		# The ring at 70% of the reach, walked a pixel's way at a time: each run of line pixels a line.
+		var ring: float = 0.7 * reach_w * ArtDetail.DETAIL
+		var steps: int = int(TAU * ring * 2.0)
+		var runs: int = 0
+		var was: bool = false
+		for i in steps + 1:
+			var at: Vector2 = middle + Vector2.RIGHT.rotated(TAU * float(i % steps) / float(steps)) * ring
+			var on: bool = drawn.get_pixel(int(at.x), int(at.y)).r > 0.5
+			runs += 1 if on and not was and i > 0 else 0
+			was = on
+		crossings.append(runs)
+		print("RENDERER SHADERS: the crack %.0f px round: %d line pixels, %d lit, %d thicker than two, %d lines at 70%%, %d pixels the quake's differ from the mark's" % [reach_w, line, lip, thick, runs, differ])
+		if line == 0 or lip == 0:
+			failed.append("the crack %.0f px round drew %d line and %d lip pixels with %s" % [reach_w, line, lip, method])
+		elif float(thick) > CRACK_JOINS * float(line):
+			failed.append("the crack %.0f px round has %d of its %d line pixels in lines more than two art pixels across with %s" % [reach_w, thick, line, method])
+		if differ > 0:
+			failed.append("the quake's crack %.0f px round differs from its mark's in %d pixels with %s (the glow must cool into its mark)" % [reach_w, differ, method])
+	for n in range(1, crossings.size()):
+		if crossings[n] <= crossings[n - 1]:
+			failed.append("the crack has no more lines at %.0f px round than at %.0f (%s) with %s" % [CRACK_SIZES[n], CRACK_SIZES[n - 1], crossings, method])
+
+
+## The crack tree `reach` art pixels round, with the crack mark's main cracks and roughness, drawn
+## alone at CRACK_PLACE turned CRACK_TURN: its lines red, its lip green, an art pixel a pixel. Seeded
+## by `crack_seed` and lit as the mark is, or (`by_place`) by its place and lit as the quake is.
+func _draw_crack(reach: float, crack_seed: float, by_place: bool) -> Image:
+	var side: int = int(ceilf(reach)) * 2 + 16
+	var view := SubViewport.new()
+	view.size = Vector2i(side, side)
+	view.transparent_bg = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var rect := ColorRect.new()
+	rect.size = Vector2(side, side)
+	var material := ShaderMaterial.new()
+	material.shader = CRACK_SHADER
+	material.set_shader_parameter(&"reach", reach)
+	material.set_shader_parameter(&"base", float(CRACK_MARK.lines))
+	material.set_shader_parameter(&"rough", CRACK_MARK.rough)
+	material.set_shader_parameter(&"crack_seed", crack_seed)
+	material.set_shader_parameter(&"by_place", by_place)
+	material.set_shader_parameter(&"place", CRACK_PLACE)
+	material.set_shader_parameter(&"turn", CRACK_TURN)
+	material.set_shader_parameter(&"size", Vector2(side, side))
+	rect.material = material
+	view.add_child(rect)
+	root.add_child(view)
+	for i in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var drawn: Image = view.get_texture().get_image()
+	drawn.convert(Image.FORMAT_RGBA8)
+	DirAccess.make_dir_recursive_absolute("user://screenshots")
+	drawn.save_png("user://screenshots/renderer_crack_%d%s_%s.png" % [int(reach), "_quake" if by_place else "", RenderingServer.get_current_rendering_method()])
+	view.queue_free()
+	return drawn
+
+
 func _check_beams(failed: Array[String], method: String) -> void:
 	var view := SubViewport.new()
 	view.size = BEAM_VIEW

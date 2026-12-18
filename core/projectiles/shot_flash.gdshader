@@ -17,8 +17,9 @@ render_mode blend_premul_alpha;
 //              a star, rays, a ring of dots, a spiral (the last four flash kinds F4)
 //   D_CLOUDS   a staff's poof (living staffs H4): bone clouds along the staff (+x) that swell to
 //              their biggest at 35% of the flash (where the body changes) and shrink away
-//   D_CRACKS   the ground struck (Feel's floor batch, under the bodies): cracks out from the
-//              impact, white-hot and cooling to dark stone; their reach is QUAKE_REACH x zoom pixels
+//   D_CRACKS   the ground struck (Feel's floor batch, under the bodies): a branching crack out from
+//              the impact (crack_tree.gdshaderinc), white-hot and cooling to dark stone, fading out;
+//              its reach is QUAKE_REACH x zoom pixels
 // Every kind's glow comes from its curves. Lightning, statuses and explosions have shaders and
 // batches of their own.
 //
@@ -29,7 +30,8 @@ render_mode blend_premul_alpha;
 // A flash is one instance of a mesh of a few quads (`Feel.flash_mesh`), each told in its UV
 // which QUAD KIND (Q_*) and slot it is. The vertex stage puts each quad round what it draws (in
 // the flash's own pixels, so they turn with its aim), or folds it away; the fragment stage only
-// colours a pixel of its own quad, in a few small modes with no loops:
+// colours a pixel of its own quad, in a few small modes, looping only over a small fixed number (a
+// star's three tiers of rays; the cracks' two rings of four branches, crack_tree.gdshaderinc):
 //   Q_LIGHT     the flash's glow, over its whole square (added; drawn first)
 //   Q_CLOUD     one of a poof's bone clouds; the first is on top
 //   Q_SHAPE     the flash: a cross, a dotted disc, a fraying ring, a column (drawn last, on top);
@@ -39,6 +41,7 @@ render_mode blend_premul_alpha;
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/crack_tree.gdshaderinc"
 
 // The kinds (FlashTable): a row a kind, TEXELS texels, RGBAF.
 uniform sampler2D flash_table : filter_nearest;
@@ -77,10 +80,20 @@ const int SEGMENTS = 4;
 // The head texels of a row (its draw, metric, salt and spiral gap; its star's points, rays, dots
 // and spiral arms; the mask of the curves it gives, bit C_*), before its curves.
 const int HEADS = 3;
-// A quake's reach per zoom in pixels, its cracks, and how flat the floor is seen (y over x).
+// A quake's reach per zoom in pixels, its main cracks at its least and how jagged they are
+// (crack_tree.gdshaderinc: drawn round, as everything flat on the floor is, docs/STYLE.md; the crack
+// mark's own, content/marks/crack.tres, so the glow cools into the mark it leaves), and how flat
+// the floor is seen (y over x) by a ring of metric 2.
 const float QUAKE_REACH = 8.0;
 const float QUAKE_CRACKS = 7.0;
+const float QUAKE_ROUGH = 0.6;
 const float QUAKE_FLAT = 0.6;
+// A star's rays come in tiers: from these zooms a tier more (as many again between its points, then
+// twice as many between those), so a bigger star has more rays, never wider ones.
+const float STAR_TIER_1 = 5.0;
+const float STAR_TIER_2 = 12.0;
+// The star's counts are packed with its tiers from here (points + 16 rays + 512 arms + 16384 tiers).
+const float STAR_TIERS_AT = 16384.0;
 // The quad kinds (FLASH_Q_* in gameplay/feel/feel.gd), in UV.y, and the slots of each.
 const float Q_LIGHT = 0.0;
 const float Q_CLOUD = 3.0;
@@ -214,11 +227,13 @@ void vertex() {
 			a2 = column;
 			k0 = vec4(L.glow, 1.0);
 		} else if (quake) {
-			// The cracks: their reach, the age and seed, and the ramp they cool down.
+			// The cracks: their reach, the age, the seed of their place (crack_tree.gdshaderinc: the crack
+			// mark left there draws the same lines), the way of its aim (its pixels turn with it: the
+			// light stays at the picture's top-left), and the ramp they cool down.
 			reach = QUAKE_REACH * z * ART_DETAIL;
 			shown = true;
 			m = M_CRACK;
-			a0 = vec4(QUAKE_REACH * z * ART_DETAIL, a, s, 0.0);
+			a0 = vec4(QUAKE_REACH * z * ART_DETAIL, a, crack_seed_at(MODEL_MATRIX[3].xy), atan(MODEL_MATRIX[0].y, MODEL_MATRIX[0].x));
 			a2 = vec4(L.lo, 0.0);
 			k0 = vec4(L.hot, 1.0);
 			k1 = vec4(L.hi, 1.0);
@@ -228,13 +243,13 @@ void vertex() {
 			float disc = px_curve(row, C_DISC, a, z, given, -1.0);
 			// The F4 parts: a star's reach, the rays' outer and inner ends, the dots' radius (a3); the
 			// spiral's reach, its turn, its gap (times the zoom), and the counts packed (points + 16
-			// rays + 512 arms; the dots' count in a1.w). At most 15 points (FlashKind.MAX_POINTS 12)
-			// and 31 rays (MAX_RAYS).
+			// rays + 512 arms + 16384 the star's tiers of rays, from its zoom; the dots' count in a1.w).
+			// At most 15 points (FlashKind.MAX_POINTS 12) and 31 rays (MAX_RAYS).
 			vec4 counts = texelFetch(flash_table, ivec2(1, row), 0);
 			float rays = px_curve(row, C_RAYS, a, z, given, -1.0);
 			a3 = vec4(px_curve(row, C_STAR, a, z, given, -1.0), rays, rays >= 0.0 ? px_curve(row, C_RAYS_INNER, a, z, given, 0.0) : 0.0, px_curve(row, C_DOTS, a, z, given, -1.0));
 			float spiral = px_curve(row, C_SPIRAL, a, z, given, -1.0);
-			a4 = vec4(spiral, spiral >= 0.0 ? curve(row, C_SPIRAL_TURN, a, z, given, 0.0) : 0.0, kind_head.w * z * ART_DETAIL, counts.x + counts.y * 16.0 + counts.w * 512.0);
+			a4 = vec4(spiral, spiral >= 0.0 ? curve(row, C_SPIRAL_TURN, a, z, given, 0.0) : 0.0, kind_head.w * z * ART_DETAIL, counts.x + counts.y * 16.0 + counts.w * 512.0 + (z >= STAR_TIER_2 ? 2.0 : (z >= STAR_TIER_1 ? 1.0 : 0.0)) * STAR_TIERS_AT);
 			reach = max(max(max(arm, disc), ring >= 0.0 ? ring + 1.0 : -1.0), max(max(a3.x, a3.y > a3.z ? a3.y + 1.0 : -1.0), max(a3.w >= 0.0 ? a3.w + 2.0 : -1.0, a4.x)));
 			shown = reach >= 0.0 || column.x >= 0.0;
 			m = M_SHAPE;
@@ -289,7 +304,7 @@ void vertex() {
 
 // ---- Fragments ----
 // Small on purpose (core/README.md, "The shot shaders"): a pixel only colours itself from what
-// its quad's vertices worked out. No loops, no look kinds.
+// its quad's vertices worked out. No loop over anything that grows, no look kinds.
 
 // Dotted a world pixel at a time (two art pixels each way), so a dotted part keeps its dots when
 // the camera zooms out and an art pixel is less than a pixel of the picture.
@@ -352,7 +367,7 @@ void fragment() {
 		// A spiral out to v4.x, turned v4.y turns, coils v4.z px apart, of (v4.w / 512) arms: the
 		// pixel's coil (its distance in coils less its way round in turns) is near a whole one.
 		if (v4.x >= 0.0 && round_r <= v4.x && round_r >= 1.0) {
-			float arms = floor(v4.w / 512.0);
+			float arms = floor(mod(v4.w, STAR_TIERS_AT) / 512.0);
 			float u = (round_r / v4.z - (turn / 6.2832 - v4.y)) * arms;
 			if (abs(fract(u + 0.5) - 0.5) * v4.z / arms < 0.5) {
 				colour = round_r < v4.x * 0.34 ? c0 : c1;
@@ -367,14 +382,44 @@ void fragment() {
 				colour = along < v3.z + 2.0 * ART_DETAIL ? c0 : (along > v3.y - 1.0 && d.x + d.y > 0.0 ? c2 : c1);
 			}
 		}
-		// A star of mod(v4.w, 16) points out to v3.x: its reach narrows between the points.
+		// A star of mod(v4.w, 16) points out to v3.x: a burst of thin rays (two art pixels across near the
+		// middle, one out along them), each a hash's way short of its reach, round a small white-hot
+		// heart; from STAR_TIER_1 a ray more between each two points about half as long, from STAR_TIER_2
+		// twice as many again a quarter as long. Its glow is its light's (Q_LIGHT), never a thick shape.
 		if (v3.x >= 0.0) {
 			float n = max(mod(v4.w, 16.0), 2.0);
-			float sharp = pow(abs(cos(turn * n * 0.5)), 6.0);
-			float reach = v3.x * (0.22 + 0.78 * sharp);
-			if (round_r <= max(reach, 0.5)) {
-				// Lit from the top-left: its rim on the lower right a shade down (ART2).
-				colour = round_r <= max(v3.x * 0.3, 0.5) ? c0 : (round_r > reach - 1.0 && d.x + d.y > 0.0 ? c2 : c1);
+			float tiers = floor(v4.w / STAR_TIERS_AT);
+			float u = turn / 6.2832 * n;
+			float heart = min(v3.x * 0.14, 3.0 * ART_DETAIL);
+			bool hit = round_r <= max(heart, 0.5);
+			float tone = 0.0;
+			// The pixel's nearest ray of each tier (three at most): its nearest point's, the one between
+			// two points, the nearest of the twice as many between those; each its way (turns) and length.
+			for (int t = 0; t < 3; t++) {
+				if (float(t) > tiers) {
+					continue;
+				}
+				// Keys taken round the circle (the ray at half a turn is one ray either side of it).
+				float key = t == 0 ? mod(round(u), n) : (t == 1 ? mod(floor(u) + 0.5, n) : mod(floor(u * 2.0) + 0.5, 2.0 * n));
+				float way = t == 2 ? key / (2.0 * n) : key / n;
+				float h = hash_seeded(key, 71.0 + float(t), v1.x, v1.z);
+				float share = t == 0 ? 0.86 + 0.14 * h : (t == 1 ? 0.42 + 0.16 * h : 0.2 + 0.12 * h);
+				float at = way * 6.2832;
+				float len = v3.x * share;
+				float along = round_r * cos(turn - at);
+				// Across it (signed): one pixel either side of its line out along it, two near the heart
+				// (the line's pixel and the one after it, never a pixel exactly a pixel off, which a way
+				// along the grid would take on one side only).
+				float across = round_r * sin(turn - at);
+				bool on_ray = along < len * 0.3 ? across > -0.5 && across < 1.5 : abs(across) < 0.5;
+				if (along >= 0.0 && along <= len && on_ray) {
+					hit = true;
+					// White-hot near the heart, light along it, its lower-right tip a shade down.
+					tone = max(tone, along < len * 0.3 ? 2.0 : (along > len - 1.5 * ART_DETAIL && d.x + d.y > 0.0 ? 0.5 : 1.0));
+				}
+			}
+			if (hit) {
+				colour = round_r <= max(heart, 0.5) || tone > 1.5 ? c0 : (tone > 0.75 ? c1 : c2);
 			}
 		}
 		// A column narrows and frays into its top third; across, white-hot in its middle, then c1,
@@ -391,32 +436,25 @@ void fragment() {
 			colour = d.x == 0.0 && d.y == 0.0 ? c0 : (max(abs(d.x), abs(d.y)) >= v0.y && d.x + d.y > 0.0 ? c2 : c1);
 		}
 	} else {
-		// A quake's cracks, on a floor seen flat: the crack nearest the pixel's way (one of
-		// QUAKE_CRACKS round about, each turned and as long as its hash says, v0.x at most), its
-		// line measured in whole world pixels (ART_DETAIL art pixels each), jagged every 4, 2 wide near the middle with a dark
-		// rim (cut into the floor), dotted at the tip. They open at once, white-hot (c0), cool
-		// from the tips in through c1, c2, v2 to dark stone, and crumble away.
+		// A quake's cracks (crack_tree.gdshaderinc): a branching crack v0.x round, more forks the bigger it
+		// is, its lines an art pixel or two at any size. They run out from the impact at once, white-hot
+		// (c0), cool from the tips in through c1, c2, v2 to dark stone, their lit lip the floor's light
+		// once they have cooled, and fade out smoothly (docs/STYLE.md, "Smooth").
 		float s = v0.z;
 		float a = v0.y;
-		vec2 e = vec2(d.x, d.y / QUAKE_FLAT);
-		float k = floor(atan(e.y, e.x) / 6.2832 * QUAKE_CRACKS + 0.5);
-		float way = (k + (hash_seeded(k, 50.0, 31.0, s) - 0.5) * 0.5) * 6.2832 / QUAKE_CRACKS;
-		vec2 u = vec2(cos(way), sin(way) * QUAKE_FLAT);
-		float flat_len = length(u);
-		u /= flat_len;
-		float along = dot(d, u);
-		float reach = v0.x * flat_len * (0.6 + 0.4 * hash_seeded(k, 51.0, 31.0, s)) * min(a / 0.04, 1.0);
-		float rung = max(along, 0.0) / (4.0 * ART_DETAIL);
-		float jag = mix(hash_seeded(k, floor(rung), 52.0, s), hash_seeded(k, floor(rung) + 1.0, 52.0, s), fract(rung)) - 0.5;
-		float side = abs(u.x * d.y - u.y * d.x - jag * min(along, 10.0 * ART_DETAIL) * 0.5);
-		float wide = (along < reach * 0.4 ? 1.0 : 0.6) * ART_DETAIL;
-		bool inside = along > 1.5 * ART_DETAIL && along <= reach && (along < reach * 0.8 || dotted(d));
-		bool crack = inside && side < wide;
-		bool rim = inside && !crack && side < wide + ART_DETAIL && along < reach * 0.6;
-		bool kept = a < 0.7 || hash_seeded(d.x, d.y, 53.0, s) > (a - 0.7) / 0.3;
-		float heat = a * 1.5 + along / max(reach, 1.0) * 0.4;
-		vec3 rgb = heat < 0.12 ? c0.rgb : (heat < 0.3 ? c1.rgb : (heat < 0.5 ? c2.rgb : (heat < 0.7 ? v2.rgb : STONE_SHADOW)));
-		colour = kept && crack ? vec4(rgb, 1.0) : (kept && rim ? vec4(STONE_SHADOW, 1.0) : vec4(0.0));
+		// The light from the picture's top-left, turned into the flash's pixels (they turn with its aim).
+		vec2 lit = vec2(-cos(v0.w) - sin(v0.w), sin(v0.w) - cos(v0.w));
+		CrackHit hit = crack_tree(d + 0.5, v0.x, QUAKE_CRACKS, QUAKE_ROUGH, s, lit);
+		float opened = min(a / 0.05, 1.0);
+		if (hit.part > 0 && hit.out_of <= opened) {
+			float heat = a * 1.5 + hit.out_of * 0.4 + hit.level * 0.06;
+			vec3 rgb = heat < 0.12 ? c0.rgb : (heat < 0.3 ? c1.rgb : (heat < 0.5 ? c2.rgb : (heat < 0.7 ? v2.rgb : STONE_SHADOW)));
+			if (hit.part == 2) {
+				rgb = heat < 0.3 ? c1.rgb : STONE_LIGHT;
+			}
+			float shown_k = 1.0 - smoothstep(0.6, 1.0, a);
+			colour = vec4(rgb * shown_k, shown_k);
+		}
 	}
 	COLOR = colour;
 }

@@ -17,14 +17,18 @@ extends Resource
 ## shot's ramp, picked by the shot shaders' `look_of`; for a settled mote, the mote's own ramp,
 ## a spell's or a surface's) or the surface the cue is about (`surface`: a dying body's own art,
 ## else the room's walls; the ramp table's row, as the surface motes take it), and which shade
-## (`base` or `shadow`). Pixels are hard: a mark has no partial alpha.
+## (`base` or `shadow`; `light` only for a crack's lit lip, its edge: docs/STYLE.md lets a floor's
+## crack be in its light). Pixels are hard: a mark has no partial alpha.
 ##
 ## **Its shape is worked out by `gameplay/feel/mark.gdshader`** from `form` and three numbers, at
 ## any size, one pixel a line however big (never a picture scaled up):
 ## - `blot`: a ragged patch (`rough` how ragged its rim), solid in its middle in the body colour
 ##   with pin-holes, its rim speckled in the edge colour (`fill` how thick the speckles).
-## - `crack`: `lines` jagged lines out from a crushed middle, each forking once, one pixel wide
-##   (`rough` how jagged), in the body colour; the crushed middle's specks in the edge colour.
+## - `crack`: a branching crack (core/projectiles/crack_tree.gdshaderinc): `lines` jagged main cracks
+##   out from a crushed middle at its least (`rough` how jagged), a few more and a ring of forks more
+##   each time it about doubles, in the body colour, an art pixel wide (two across a main crack's
+##   first stretch) at any size; their lit lip and some of the crushed middle's specks in the edge
+##   colour.
 ## - `rime`: a ragged patch of film specks in the body colour, strewn with small crosses (crystals,
 ##   `fill` how many) in the edge colour.
 ## - `ring`: a ragged band round its rim in the body colour (`rough` how ragged), specks thrown
@@ -63,12 +67,12 @@ var look_layers: PackedInt32Array:
 @export_enum("base", "shadow") var body_shade: String = "shadow"
 ## Where the edge's colour comes from, and which shade of it.
 @export_enum("floor", "spell", "surface") var edge_from: String = "spell"
-@export_enum("base", "shadow") var edge_shade: String = "shadow"
+@export_enum("base", "shadow", "light") var edge_shade: String = "shadow"
 
 ## The forms, sources and shades as the shader is told them (their index).
 const FORMS: Array[String] = ["blot", "crack", "rime", "ring", "rune", "speck"]
 const SOURCES: Array[String] = ["floor", "spell", "surface"]
-const SHADES: Array[String] = ["base", "shadow"]
+const SHADES: Array[String] = ["base", "shadow", "light"]
 
 
 func kind() -> StringName:
@@ -85,9 +89,10 @@ func problems() -> PackedStringArray:
 	for from: String in [body_from, edge_from]:
 		if not SOURCES.has(from):
 			found.append("%s: a colour comes from one of %s, not '%s'" % [id, SOURCES, from])
-	for shade: String in [body_shade, edge_shade]:
-		if not SHADES.has(shade):
-			found.append("%s: a mark's shade is one of %s (STYLE.md), not '%s'" % [id, SHADES, shade])
+	if not SHADES.has(body_shade) or body_shade == "light":
+		found.append("%s: a mark's body is in its base or shadow (STYLE.md), not '%s'" % [id, body_shade])
+	if not SHADES.has(edge_shade) or (edge_shade == "light" and form != "crack"):
+		found.append("%s: a mark's edge is in its base or shadow, or light for a crack's lip (STYLE.md), not '%s'" % [id, edge_shade])
 	for look in look_ids:
 		if not LookNames.known(look):
 			found.append("%s: %s is not a look (%s)" % [id, look, ", ".join(LookNames.NAMES)])

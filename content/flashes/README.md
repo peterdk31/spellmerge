@@ -5,7 +5,7 @@ A flash is one shaped glow that a cue's `flash` part shows: a shot's end, a cast
 ## Contract
 
 - **How it is drawn (`draw`).** A `shape` is drawn from its curves by Feel's flash shader (`core/projectiles/shot_flash.gdshader`), which reads every kind from a table (`gameplay/feel/flash_table.gd`), so a new shape needs no shader edit. A curve a kind does not give costs nothing to draw (the shader skips it), and each part is drawn only as big as it reaches. `clouds` (a staff's poof) and `cracks` (the ground struck, drawn on the floor) are drawn by code in the same shader, their glow from their curves. `shell`, `fireball` (an explosion's parts, `shot_blast.gdshader`) and `arc` (lightning along a length, `shot_arc.gdshader`) are drawn by shaders of their own and have no curves: their file gives their seconds, step and light.
-- **A shape's parts:** a cross (`arm`), a dotted disc (`disc`), a ring fraying with its age (`ring`; round, a diamond or flat on the floor, `metric`), a column of light (`column_width`, `column_top`, `column_foot`, `column_length`, `column_dotted`), and since F4 a star (`star`, `star_points`), rays (`rays`, `rays_inner`, `ray_count`), a ring of dots (`dots`, `dot_count`) and a spiral (`spiral`, `spiral_turn`, `spiral_arms`, `spiral_gap`). A part with no curve is not drawn; a kind may draw several (a ring and rays).
+- **A shape's parts:** a cross (`arm`), a dotted disc (`disc`), a ring fraying with its age (`ring`; round, a diamond or flat on the floor, `metric`), a column of light (`column_width`, `column_top`, `column_foot`, `column_length`, `column_dotted`), and since F4 a star (`star`, `star_points`: a burst of thin rays, more of them from zoom 5 and 12), rays (`rays`, `rays_inner`, `ray_count`), a ring of dots (`dots`, `dot_count`) and a spiral (`spiral`, `spiral_turn`, `spiral_arms`, `spiral_gap`). A part with no curve is not drawn; a kind may draw several (a ring and rays).
 - **Its glow:** `glow` (how bright), a soft light round its ring or column (`glow_ring`, `glow_ring_reach`) and round its middle (`glow_middle`, `glow_middle_reach`).
 - **No colours here.** A flash is in the ramp of the shot or caster it comes from (or the cue's own colour, `CueBase`); its `first` and `second` curves pick which shade of that ramp: `hot`, `hi`, `mid`, `lo`.
 - **A curve** is up to 4 segments over the flash's life (0 to 1), the first at 0: each from `at`, from a value to a value (`from`, `to` in pixels (world pixels; the shader draws a flash at the art's detail and reads them times its `ART_DETAIL`); `from_z`, `to_z` in steps of the flash's zoom, added), its `way` (`linear`, `out`, `in`, `hold`), reaching `to` at `over` (the next segment's `at`, or 1), or `off`. A curve is cut where the next segment starts, so a ring may ease over the whole life and stop at 0.7.
@@ -24,12 +24,12 @@ A flash is one shaped glow that a cue's `flash` part shows: a shot's end, a cast
 | `rise` | shape | light pulled up off a spot (where a teleport leaves): a column that thins to a line and lifts off the top, a flat ring gathering in |
 | `fall` | shape | light struck down onto a spot (where a teleport lands, a swap trades): a streak falling to the floor, then the column flashing and thinning away, a cross, a flat ring thrown out |
 | `poof` | clouds | a staff's personality swap: bone clouds along the staff, biggest at 35% of it |
-| `quake` | cracks | the ground struck (a hammer's blow): cracks out from the impact, cooling from white-hot to dark stone |
+| `quake` | cracks | the ground struck (a hammer's blow): a branching crack out from the impact (`core/projectiles/crack_tree.gdshaderinc`, shared with the crack mark: more forks and longer branches the bigger it is, its lines an art pixel or two at any size, a lit lip beside them), cooling from white-hot to dark stone and fading out |
 | `shell` | shell | a blast's ragged shell |
 | `fireball` | fireball | a rising fireball (an exploding barrel) |
 | `arc` | arc | lightning along the cue's size (a zap, a discharge) |
-| `star` | shape | a four-point star that flares out and shrinks away (F4; no cue names it yet) |
-| `star_six` | shape | a bigger six-point star (F4; no cue names it yet) |
+| `star` | shape | a burst of four thin rays round a small white-hot heart that flares out and shrinks away; from zoom 5 a shorter ray between each two, from zoom 12 twice as many again, so a bigger one has more rays, never wider ones (a Hammer's and a Leap's landing, sized by the blow; small ones on a whip's crack, a flail's snap) |
+| `star_six` | shape | a bigger burst of six rays (F4; no cue names it yet) |
 | `rays_out` | shape | twelve rays thrown out from the middle (F4; no cue names it yet) |
 | `rays_in` | shape | eight rays drawn in, brightening as they arrive (F4; no cue names it yet) |
 | `dot_ring` | shape | a ring of sixteen dots flying out (F4; no cue names it yet) |

@@ -614,7 +614,10 @@ func test_what_the_kernel_keeps_follows_the_manager() -> void:
 	var imp: Actor = fx.staffed_enemy([["fire", "bolt"]], Vector2(-300.0, 0.0))
 	_run(fx, imp, 1)
 	var met: Dictionary = _met()
-	var misses: int = kernel.call(&"bind_misses")
+	# Checked here whatever the runner does (and nothing the file's other tests read was stale).
+	check_equal(kernel.call(&"bind_misses"), 0, "no miss before this test")
+	kernel.call(&"set_bind_checked", true)
+	var misses: int = 0
 	_hazards(fx, imp.id, 6)
 	_asks(fx, imp, 300, met, "kept")
 	var stamp: int = mgr._bind_stamp
@@ -640,7 +643,6 @@ func test_what_the_kernel_keeps_follows_the_manager() -> void:
 	mgr._target_id = _own_copy(mgr._target_id)
 	_asks(fx, imp, 50, met, "behind its back")
 	check_equal(kernel.call(&"bind_misses"), misses + 1, "the stale member caught once, and read again then")
-	check_equal(misses, 0, "no miss before this test's own")
 	# The count starts again: the runner checks the rest of the file.
 	kernel.call(&"set_bind_checked", true)
 	mgr._link_jobs()

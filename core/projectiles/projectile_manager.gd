@@ -1497,7 +1497,7 @@ var _kernel_saw: bool = false
 ## The kernel answers an AI's questions of the hazards near (`hazard_in_near`, `hazard_along_near`:
 ## `hazard_kernel`), its members and constants checked (`hazards_check`).
 var _kernel_hazards: bool = false
-## Turned whenever the manager's arrays are assigned anew (`_link_jobs`: made, cleared, a run's start,
+## Turned whenever the manager's arrays are assigned anew (`_link_jobs`: made, a run's start,
 ## a restore) and at each step's end: what a kernel keeps of the manager between its calls (its arrays,
 ## shared by reference, and the step they are of) is read again when it has turned (native/README.md,
 ## "Kept members"; the owner, 2026-12-18).

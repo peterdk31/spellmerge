@@ -40,6 +40,36 @@ func _cards(card: StringName, sized: bool) -> Array:
 	return cards
 
 
+## A bigger body (boss plan OB7, a spell scale) grows the rest of a carrier's size with its radius
+## by the same hook (`Carrier.scale_size`, `scale_reach`), as the cards do.
+func test_a_bigger_body_grows_its_carriers_reach_as_its_size() -> void:
+	var arena := ArenaScript.new(root)
+	var staff: StaffBase = ArenaScript.plain_staff(1)
+	for id: StringName in [&"swing", &"whip", &"pulse", &"black_hole"]:
+		var cards: Array[StringName] = [id]
+		var plain: CompiledSpell = arena.spells.compile_staff(cards, staff).nodes[0]
+		var big: CompiledSpell = arena.spells.compile_staff(cards, staff, 2.0).nodes[0]
+		check(_near(big.radius_scale / plain.radius_scale, 2.0) and _near(big.radius / plain.radius, 2.0), "%s: twice as big, drawn and hit" % id)
+		check(_near(big.ray_length / plain.ray_length, 2.0) or id == &"pulse" or id == &"black_hole", "%s reaches twice as far" % id)
+		if id == &"pulse":
+			check(_near(big.speed / plain.speed, 2.0), "the pulse's ring reaches twice as far")
+		if id == &"black_hole":
+			check(_near(big.pull_reach / plain.pull_reach, 2.0), "the hole pulls twice as far")
+	arena.free_all()
+
+
+## A beam is drawn as many times wider as its size (`BeamView.size`), which its hits are (half its radius).
+func test_a_bigger_beam_is_drawn_as_much_wider() -> void:
+	var arena := ArenaScript.new(root)
+	var plain: CompiledSpell = arena.install_cards(0, 0, _cards(&"beam", false)).nodes[0]
+	var big: CompiledSpell = arena.install_cards(0, 0, _cards(&"beam", true)).nodes[0]
+	var view := BeamView.new()
+	view.spell.assign([plain, big])
+	check(_near(view.size(1) / view.size(0), _factor()), "drawn %.3f times as wide" % _factor())
+	check(_near(CarrierBeam.width_of(big, 0.0, 10000.0) / CarrierBeam.width_of(plain, 0.0, 10000.0), _factor()), "and hits as wide")
+	arena.free_all()
+
+
 func _carrier_cards() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for folder in DirAccess.get_directories_at(CARRIERS_DIR):

@@ -1539,8 +1539,11 @@ func _process(delta: float) -> void:
 	step(real_delta)
 
 
-## The parts of a step `step_profile` sums, in order (but the last, the ticks' hits, timed first).
-const PROFILE_PARTS: PackedStringArray = ["camera and split", "markers, flashes and beams", "carriers, statuses, falls, spawns", "cover", "spectacle", "rooms and sound", "labels and numbers", "hits, damage and deaths"]
+## The parts of a step `step_profile` sums, in order (the ticks' hits, PROFILE_HITS, timed first).
+const PROFILE_PARTS: PackedStringArray = ["camera and split", "markers, flashes and beams", "carriers, statuses, falls, spawns", "cover", "spectacle", "rooms and sound", "labels and numbers", "hits, damage and deaths", "wisps"]
+## The parts named by more than their place (`_profile_mark`).
+const PROFILE_HITS: int = 7
+const PROFILE_WISPS: int = 8
 
 
 ## The projectile manager's view's hit table read (`FeelHits.read_rows`; `hit_view`, perf plan
@@ -1580,7 +1583,7 @@ func step(real_delta: float) -> void:
 	# The ticks' hits, impacts, damage and deaths since the last step (perf plan H2), first: they
 	# count toward this frame's caps as when they were heard in the tick.
 	_read_hit_rows()
-	_profile_mark(PROFILE_PARTS.size() - 1)
+	_profile_mark(PROFILE_HITS)
 	# The world's camera now, for the party camera: looked for afresh every drawn frame (a new
 	# world's is there at once), before the step is counted, so the first hit after it still looks
 	# again (`_refresh_camera` looks once a step).
@@ -1672,7 +1675,9 @@ func step(real_delta: float) -> void:
 	if _saw_looks != null:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:
+		_profile_mark(2)
 		_wisp_looks.step(seen.wisps() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null)
+		_profile_mark(PROFILE_WISPS)
 	if _portal_look != null:
 		_job_view._step_portals()
 	_job_statuses._status_motes(real_delta)

@@ -160,6 +160,7 @@ bool take_int(const Dictionary &config, const char *key, int64_t &out) {
 MoteKernel::MoteKernel() {
 	mn();
 	_make_feel_names();
+	_make_wisp_names();
 }
 
 void MoteKernel::free_names() {
@@ -168,6 +169,7 @@ void MoteKernel::free_names() {
 	delete region_names;
 	region_names = nullptr;
 	_free_feel_names();
+	_free_wisp_names();
 }
 
 bool MoteKernel::configure(const Dictionary &c) {
@@ -836,4 +838,5 @@ void MoteKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("region_rows", "regions", "motes", "from", "count", "now"), &MoteKernel::region_rows);
 	ClassDB::bind_method(D_METHOD("squeeze_chunks", "regions", "now"), &MoteKernel::squeeze_chunks);
 	_bind_feel_methods();
+	_bind_wisp_methods();
 }

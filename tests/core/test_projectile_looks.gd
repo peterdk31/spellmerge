@@ -720,4 +720,4 @@ func test_the_carriers_look_shaders_sample_art_pixels() -> void:
 		var code: String = FileAccess.get_file_as_string("res://content/spells/carriers/%s/%s.gdshader" % [id, id])
 		check(code.contains("art_centre("), "the %s card's look samples art pixels" % id)
 	var beam: String = FileAccess.get_file_as_string("res://content/spells/carriers/beam/beam.gdshader")
-	check(beam.contains("float band = floor(-u.e);"), "the beam's bands keep their world widths on the art grid (counted in from the merged shape's edge)")
+	check(beam.contains("float band = floor(-u.e / size);"), "the beam's bands keep their world widths on the art grid (counted in from the merged shape's edge, scaled across by a grown beam's size)")

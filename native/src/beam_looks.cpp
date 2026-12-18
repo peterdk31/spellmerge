@@ -571,9 +571,9 @@ int64_t MoteKernel::beam_rows(Object *looks, Object *view, Object *births, int64
 			}
 			grown = width / (radius * 0.5);
 		}
-		// Times its size (`BeamView.size`).
+		// Times its size (`BeamView.size`): its look at rest scaled across by it (the union's size).
 		grown *= pair_size[pair];
-		const double swell = maxf(fade, 0.35) * flare * flicker * grown;
+		const double swell = maxf(fade, 0.35) * flare * flicker;
 		const Color tint = pair_tint[pair];
 		const Color core(tint.r, tint.g, tint.b, 1.0f);
 		const int64_t ramp = pair_ramp[pair];
@@ -637,7 +637,7 @@ int64_t MoteKernel::beam_rows(Object *looks, Object *view, Object *births, int64
 				un.put(x + cfg.s_ends, y, a.x, a.y, z.x, z.y);
 				un.put(x + cfg.s_shape, y, a.z, (float)walked, (float)swell, (float)give);
 				un.put(x + cfg.s_who, y, (float)(double)b, (float)(double)flags, (float)(double)mix, (float)(double)kind);
-				un.put(x + cfg.s_width, y, (float)beam_width, (float)glow, (float)fade, 0.0f);
+				un.put(x + cfg.s_width, y, (float)beam_width, (float)glow, (float)fade, (float)grown);
 			}
 		}
 

@@ -37,6 +37,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `WELL` | It pulls foes in toward it and bends and eats the shots near it. Read only by the AI's summary (`CastSense.pulls`). | black hole |
 | `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands and return throws it back to its caster. | lob |
 | `STAYS` | It leaves a thing of its own in the world, apart from its caster, that stays a while: Taunt draws the other teams to it. | rune, pool, wall, field, portal, black hole (and the Totem's) |
+| `FLIES` | What it hits with flies through the world on its own and can turn to fly at another body: Chain flies it on to the next foe (the owner, 2026-12-18: "Chain should always chain the current projectile"). Not a black hole (a well that stays), nor what strikes from the hand (a javelin's lunge, a spray's jet). | bolt/atom, swap, rocket, saw, wisps, chakram, lob |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -61,7 +62,7 @@ are `CarrierTraits`), as a support card names what it supports:
 ```gdscript
 B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
 B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC},
-B.CHAIN:  {"any": HIT},
+B.CHAIN:  {"any": FLIES | RAY},
 B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT, "or_cards": [B.TOTEM]},
 B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
 B.PLOW:   {"any": PROJECTILE | TRAVEL},
@@ -108,6 +109,33 @@ carriers' are here.
 
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
 beam's `ray_length`); the spell validator checks them.
+
+## Chain: the thing that hit flies on
+
+The owner, 2026-12-18: "Chain should always chain the current projectile." A Chain card makes what hit
+fly on to the next foe itself, at its own speed and with its own look, `behaviour_strength` jumps in all
+(2; card levels), each to the nearest other foe within `SpellLimits.CHAIN_RANGE` of the hit, never the
+one just hit nor the one before it, at the card's `damage_mult` (0.8), every hit card and `on hit`
+riding each hit. It flies to where that foe stood: it may miss (the foe moved, a wall in the way), and
+then it carries on as it would with no chain (expires, returns, bounces as its other cards say). How
+each carrier does it is its own, all through `CarrierKit.chain_target` (the next foe) and a strike that
+passes no chain (which would jump with a ray instead):
+
+- **A shot of the projectile manager** (bolt/atom, swap, rocket): it pierces a body for each jump and
+  hits alone (`SpellLaunches._register_shots`); each hit turns it to the next foe
+  (`SpellHits._fly_on`, `ProjectileManager.fly_on`, with life enough to get there); with none in reach
+  the pierce its jumps gave it goes (`drop_pierce`), so a shot with none of its own is spent there. One
+  stuck (Sticky), circling (Orbit) or on its way home (Return) does not turn.
+- **A saw disc** lets go of its wall and rolls at the next foe; **a wisp** flies to it and mills round
+  it; **a lob** is thrown on from where it landed; **a chakram's ring** flies on and comes back after
+  its last jump (each section above).
+- **A beam** keeps its jump: the beam bends on to the next foe as another ray (`SpellHits._jump`,
+  `SpellFires._cast_jumps`), and so do its zaps' hits. A flying shot's zap jumps nowhere: the shot
+  turns itself.
+- **Everything else** (swing, slam, claws, whip, flail, scythe, javelin, spray, pulse, pool, field,
+  rune, wall, black hole, portal, dash, teleport, leap): nothing of it flies, so Chain does nothing and
+  the builder lists it as wasted (`ModifierBase.RULES`: it needs `FLIES` or `RAY`). Nor does a blast's
+  hit chain (`SpellStrikes._blast`), nor anything a strike all round hits (`_strike_round`).
 
 ## Totem and Taunt: a carrier cast by a post, and what stays behind drawing foes
 
@@ -189,7 +217,8 @@ created. If the homing card is used, the swarms wisps should home") is its own c
   first pass runs in C++ (`ShotKernel.wisps_move`, `native/src/wisp_moves.cpp`; the owner,
   2026-12-17: "Just move it into native code!"), its GDScript the reference and the fallback, the
   same to the bit (`tests/core/test_native_wisps.gd`).
-- **Its tags:** `HIT` (hit cards, infusions, chain, `on hit`, `on kill` go with each sting),
+- **Its tags:** `HIT` (hit cards, infusions, `on hit`, `on kill` go with each sting), `FLIES`
+  (chain flies a wisp that stung a foe on to the next, its spot moved there, `CarrierWisps._chain_on`),
   `DURATION` (hold keeps the swarms on; timers, `on hurt`, `on recast`, `on near` and `on any cast`
   fire from each wisp) and `STEERABLE` (homing makes it seek). It uses `speed`, `shots` (as swarms),
   `spread`, `pierce` and `reach`.
@@ -226,7 +255,9 @@ field, a gate) ever meets it in the air, and the shot loop and its native kernel
   past the room goes back the other way, as a bouncing shot turns at a wall); **Return** (`ARC`) throws
   it home after its last landing (its bounces first), an arc to where its caster is then (a point that
   cast it: where it was thrown from), bursting there, its end (its burst hurts its caster, as a returning bolt does); **Hold** throws again each time it
-  lands (`REPEATING`). Shots, spread and multicasts throw more lobs; a Penta throws one from each
+  lands (`REPEATING`); **Chain** (`FLIES`) throws it on from where it landed, when its burst caught a
+  foe, onto the next foe in reach of that one (`CarrierLob._chain_on`), once a jump, before its bounces.
+  Shots, spread and multicasts throw more lobs; a Penta throws one from each
   point of its ring. Its triggers that fire while it flies leave from its shadow, cast by that point.
 - It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, linger, spiral, sticky and plow
   do nothing on it), no `GUARD` (shield, deflect and `on block` do nothing) and no `OBJECT` (magnet,
@@ -258,7 +289,8 @@ as the Lob's: no row of the projectile manager, so the shot loop and its native 
   blast, its elements spill there). Its elements pass over the floor along its way.
 - **Reach** rolls it longer (its life; it uses `REACH`, "goes farther, whatever it is").
 - **Homing** (`STEERABLE`) rolls it at a target picked within its homing reach as it is cast, and
-  again whenever it lets a wall go; **Chain** and the other hit cards ride each of its hits (`HIT`);
+  again whenever it lets a wall go; **Chain** (`FLIES`) lets go of its wall and rolls it on at the
+  next foe from a body it hits (`CarrierSaw._chain_on`); the other hit cards ride each of its hits (`HIT`);
   **Hold** keeps it rolling while held (`DURATION`), and its timers and `on near`, `on hurt`,
   `on recast`, `on any cast` fire from where it is.
 - It is no `PROJECTILE` (bounce, return, spiral, sticky, linger, ghost, plow and `on wall` do nothing:
@@ -394,7 +426,7 @@ caster, and a row a carrier keeps (a held beam, a swing, a hammer, a dash's pass
 seq it was launched with; each later step of the row, its zaps and a move's landing run between
 `kit.cast_as(caster, seq)` and `kit.cast_done()`, so a pull, swap or payload on those hits reads
 that caster, not whoever is casting when the step comes (owner, 2026-11-06). A shot's hit is
-handled as that shot's caster too, so a chain jump belongs to the shot it jumped from (a ray's
+handled as that shot's caster too, so a chain's next hit belongs to the shot that flies on (a ray's
 waiting jump keeps the caster of the hit it came from).
 
 `tests/core/test_card_rules.gd` plays every modifier and infusion on it with the Pulse card after
@@ -932,6 +964,12 @@ flies its whole throw, out, hanging and back, in as much less time (`flight_life
 2026-12-17: "Faster speeds the throw"); a Reach card throws it further (`ray_length`), never longer.
 Return (it comes back of itself), Bounce and Homing are wasted on it. Thrown faster than its animation (Faster Casting), it flies out and back that
 much faster (`StaffPoses.leave_rates`), so each ring is caught before the next winds up (#1406).
+**Chain** (`FLIES`) flies the ring itself on to the next foe from each body it hits on its way out
+(`CarrierChakram._chain_on`), at its mean speed out (`chase_speed`), its flight's clock and its staff's
+animation waiting while it does (`_pause`, `StaffPoses.stretch_strike`); after its last jump, a miss or
+with no foe in reach of the body it hit, it comes back from where it is, as from where it hangs (its
+`blast` and `on expire` go off there). Each ring is its own: its caster may throw the next one whenever
+the staff is ready (the owner, 2026-12-18).
 
 **Its staff form.** The staff reshapes into the whole weapon (`StaffMorph`): a haft from the grip, a
 collar, and the spinning ring blade round its tip (`StaffChakram.outline`, `haft`), its ring and

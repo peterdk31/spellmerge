@@ -3845,6 +3845,57 @@ func end_life(slot: int) -> bool:
 	return true
 
 
+## The flying shot in `slot` turns to fly `velocity` from where it is (a chain flies it on to its next
+## target, `SpellHits._fly_on`), with at least `life` seconds left (its whole life, what its speed
+## curve and a return read, at least as long). False, and nothing changes, for a shot that does not fly
+## straight (still, circling), is stuck to a body or is on its way home (a return), or for no velocity.
+func fly_on(slot: int, velocity: Vector2, life: float) -> bool:
+	if not _is_flyer(slot) or (_flags[slot] & (F_STUCK | F_TURNED)) != 0:
+		return false
+	if not velocity.is_finite() or velocity.is_zero_approx() or not is_finite(life):
+		return false
+	_vel[slot] = velocity
+	_life[slot] = maxf(_life[slot], life)
+	_span[slot] = maxf(_span[slot], _life[slot])
+	_threat_step = -1
+	return true
+
+
+## The shot in `slot` pierces `more` bodies more (a chain's jumps: each of its hits that flies on is
+## one it passes). False for a dead slot.
+func add_pierce(slot: int, more: int) -> bool:
+	if slot < 0 or slot >= _cap or _alive[slot] == 0:
+		return false
+	_pierce[slot] = maxi(_pierce[slot] + more, 0)
+	return true
+
+
+## The shot in `slot` pierces `fewer` bodies fewer (a chain that found no next target gives back what
+## it pierced for its jumps); below none it is spent now, where it is, as a hit spends a shot (its tail
+## there, its end told). Only after a pass's hits are found (in a hit handler, `_stepping`): as a shot
+## its hit spent, its slot is held and its `shot_ended` kept until the pass's hits are all sent
+## (`ProjectileHits._send_merged`), so what the hit fires still finds the slot its own. True when it
+## ended it.
+func drop_pierce(slot: int, fewer: int) -> bool:
+	if slot < 0 or slot >= _cap or _alive[slot] == 0 or _finding or not _stepping:
+		return false
+	_pierce[slot] -= fewer
+	if _pierce[slot] >= 0:
+		return false
+	_pierce[slot] = 0
+	_end_tail(slot, _pos[slot])
+	# Held as the pass's spent shots are (`_kill` while the pass finds hits).
+	_finding = true
+	_kill(slot)
+	_finding = false
+	return true
+
+
+## The bodies the shot in `slot` may still pass (its pierce), 0 for a dead slot.
+func get_pierce_of(slot: int) -> int:
+	return _pierce[slot] if is_alive(slot) else 0
+
+
 ## See `ProjectilePlaces.set_field`.
 func set_field(slot: int) -> bool:
 	return _job_places.set_field(slot)

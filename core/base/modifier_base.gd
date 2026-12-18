@@ -11,8 +11,8 @@ enum Behaviour {
 	## Shots turn toward the nearest target by `behaviour_strength` radians per second;
 	## a ray aims at the nearest target near its aim instead (`core/projectiles`).
 	HOMING,
-	## A hit sends one new shot on to the nearest other target, `behaviour_strength`
-	## times in all (`core/spells`).
+	## What hit flies on to the nearest other target itself, `behaviour_strength` times in all
+	## (`core/spells`): a shot turns to it, a beam bends on to it. Only on a carrier whose hit flies.
 	CHAIN,
 	# Staffs (A3, docs/milestones/M2-staffs.md). `behaviour_strength` is what the comment says;
 	# where it means nothing, set it to 1. Each is run by the kit named.
@@ -57,7 +57,8 @@ enum Behaviour {
 	## was zapped or lost its roll (owner, 2026-10-31), at a random moment while it is in
 	## reach (SpellLimits.ZAP_WAIT_MOST), the one the shot is about to hit too, before it hits (zap cards combine as chances: two are 75%; with nothing near the shot
 	## sparks into the air; SpellLimits.ZAP_*; owner, 2026-10-30), at `SpellLimits.ZAP_DAMAGE` of its damage with its infusions; a zap
-	## is a hit, so it sets off `on hit` and chains (owner, 2026-10-27). Only on a carrier that
+	## is a hit, so it sets off `on hit` (owner, 2026-10-27); a beam's zap chains as the beam does, a
+	## flying shot's does not (the shot flies on itself, the owner 2026-12-18). Only on a carrier that
 	## stays in the air as a shot, or a line (a beam: the bodies near its line, zapped from it,
 	## `CarrierBeam._step_zaps`).
 	ZAP,
@@ -166,8 +167,10 @@ enum Stack { ADD, MULTIPLY, CHANCE }
 const RULES: Dictionary = {
 	Behaviour.NONE: {},
 	Behaviour.HOMING: {"needs": {"any": CarrierTraits.STEERABLE | CarrierTraits.GRANTS}},
-	# What a blast strikes is the carrier's hit (rules R4 F2), so the hit cards work with one too.
-	Behaviour.CHAIN: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
+	# The thing that hit flies on to the next foe itself (the owner, 2026-12-18): only on a carrier
+	# whose hit flies (`CarrierTraits.FLIES`), or a beam, which bends on to it. Nothing flies of a
+	# swing, a pulse, a rune or a dash, nor of a blast: it does nothing there.
+	Behaviour.CHAIN: {"needs": {"any": CarrierTraits.FLIES | CarrierTraits.RAY}},
 	Behaviour.SHIELD: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}},
 	Behaviour.BLAST: {},
 	# Kept on: a carrier that lasts, or one cast anew while held (a spray pours on; the owner,

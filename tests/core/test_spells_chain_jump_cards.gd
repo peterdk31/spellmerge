@@ -1,16 +1,21 @@
 extends "res://tests/support/suite.gd"
-## A flying chain jump is its carrier fired again from the hit, with every card it has (phase R,
-## R1b, docs/milestones/M2-rules.md, rules 2 and 6): homing, bounce, ghost, spiral, linger,
-## growth, sticky, return, shield, pierce, arc, magnet and its trigger ride on, one jump fewer,
-## and it flies as far as its carrier would.
+## A chain flies the shot that hit on to its next target itself (the owner, 2026-12-18: "Chain should
+## always chain the current projectile"), so every card it has goes on with it (phase R, R1b,
+## docs/milestones/M2-rules.md, rules 2 and 6): homing, bounce, ghost, spiral, linger, growth, return,
+## shield, pierce, arc, magnet and its trigger ride on, one jump fewer, with the life it had left (at
+## least enough to get there). A sticky shot sticks to what it hit instead: it flies on no more.
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 
 const BIG: int = 100000
 
+## The first shot of the last `_on_jump`'s cast: its slot and seq.
+var _first: Vector2i = Vector2i(-1, -1)
+
 
 ## Casts `cards` at an imp 60 px away with a second one 60 px below it, runs until the first
-## chain jump flies, and returns `probe.call(arena, slot)` for it (null when no jump came).
+## chain jump flies, and returns `probe.call(arena, slot)` for it (null when no jump came). The
+## shot it flew on in is the one cast (`_first`, its slot and seq).
 func _on_jump(cards: Array, probe: Callable) -> Variant:
 	var arena := ArenaScript.new(root)
 	arena.add_imp(Vector2(60.0, 0.0), BIG)
@@ -18,6 +23,11 @@ func _on_jump(cards: Array, probe: Callable) -> Variant:
 	var staff: CompiledStaff = arena.install_cards(0, 0, cards)
 	var spell: CompiledSpell = staff.casts[0].group.spells[0]
 	arena.cast(0, 0)
+	_first = Vector2i(-1, -1)
+	for slot in arena.projectiles.get_cap():
+		if arena.projectiles.is_alive(slot) and arena.spells._profiles.get(arena.projectiles.get_tag_of(slot)) == spell:
+			_first = Vector2i(slot, arena.projectiles.get_seq_of(slot))
+			break
 	var out: Variant = null
 	for step in 60:
 		arena.run(ArenaScript.STEP)
@@ -75,8 +85,8 @@ func test_a_jump_grows() -> void:
 	_has(["growth"], func(a: ArenaScript, s: int) -> bool: return a.projectiles._growth[s] > 1.0, "growth")
 
 
-func test_a_jump_sticks() -> void:
-	_has(["sticky"], func(a: ArenaScript, s: int) -> bool: return a.projectiles._stick[s] > 0.0, "sticky")
+func test_a_sticky_shot_sticks_and_flies_on_no_more() -> void:
+	check(_on_jump(["chain", "sticky", "bolt"], func(_a: ArenaScript, _s: int) -> bool: return true) == null, "it does not fly on: it is stuck to the first imp")
 
 
 func test_a_jump_shields() -> void:
@@ -84,7 +94,8 @@ func test_a_jump_shields() -> void:
 
 
 func test_a_jump_pierces() -> void:
-	_has(["pierce"], func(a: ArenaScript, s: int) -> bool: return a.projectiles._pierce[s] > 0, "pierce")
+	# A chained shot pierces a body for each jump it has left; its own pierce is on top.
+	_has(["pierce"], func(a: ArenaScript, s: int) -> bool: return a.projectiles._pierce[s] > a.spells._rec_chain[s], "pierce")
 
 
 func test_a_jump_zaps() -> void:
@@ -104,10 +115,17 @@ func test_a_jump_keeps_its_timer() -> void:
 	check(_on_jump(["timer", "chain", "bolt", "nova", "bolt"], timed) == true, "a timer bolt's jump runs the timer")
 
 
-func test_a_jump_flies_as_far_as_its_carrier() -> void:
-	var life: Callable = func(a: ArenaScript, s: int) -> float: return a.projectiles._life[s]
-	var left: Variant = _on_jump(["chain", "bolt"], life)
+func test_the_shot_that_hit_flies_on_toward_the_next() -> void:
+	var probe: Callable = func(a: ArenaScript, s: int) -> Array:
+		return [s, a.projectiles.get_seq_of(s), a.projectiles.get_velocity_of(s), a.projectiles._life[s], a.projectiles.get_position_of(s)]
+	var got: Variant = _on_jump(["chain", "bolt"], probe)
+	check(got != null, "it flies on")
+	if got == null:
+		return
+	check_equal(Vector2i(got[0], got[1]), _first, "the same shot: its slot and seq")
+	var way: Vector2 = got[2]
+	check(way.y > 0.0 and absf(way.x) < way.y, "toward the imp below the first: %s" % way)
 	var bolt: CarrierCard = load("res://content/spells/carriers/bolt/bolt.tres") as CarrierCard
-	# It flies at least CHAIN_MIN_SPEED, so it covers the bolt's range in less time.
-	var speed: float = maxf(bolt.speed, SpellLimits.CHAIN_MIN_SPEED)
-	check(left != null and float(left) * speed > bolt.lifetime * bolt.speed - 30.0, "a bolt's jump flies a bolt's range (%s s)" % [left])
+	var at: Vector2 = got[4]
+	check(float(got[3]) * way.length() >= at.distance_to(Vector2(60.0, 60.0)), "with life enough to get there (%s s)" % [got[3]])
+	check(way.length() <= bolt.speed * SpellLimits.SHOT_SPEED_START + 1.0 and way.length() >= bolt.speed * SpellLimits.SHOT_SPEED_END - 1.0, "at its own speed (its burst and drift): %s" % way.length())

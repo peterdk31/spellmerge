@@ -20,6 +20,9 @@ extends Carrier
 ## - **Homing** (`CarrierTraits.STEERABLE`) throws it onto a target: one picked at random within its
 ##   homing reach of where it is thrown from (at least its own throw, `homes_at_once`), landing on
 ##   that target's middle; nothing in reach, it lands where it was aimed.
+## - **Chain** (`CarrierTraits.FLIES`): when its burst caught a foe, it is thrown on from where it
+##   landed onto the next foe in reach of the one it landed nearest (`_chain_on`; never that one nor the
+##   one before), an arc at its speed, once a jump, each landing bursting, before its bounces' hops.
 ## - **Bounce** (`CarrierTraits.ARC`) hops it on where it lands, once a bounce, along the way it
 ##   flew, HOP_SHARE of its last throw each time (a homing one onto a target in reach of the spot);
 ##   each landing bursts. A spot that is no floor (a wall, past the room) turns it back: it hops
@@ -60,8 +63,9 @@ const BACK_HOMING: int = 2
 ## The lobs in the air: ROWS_START rows at first, more when every one is on. Each keeps its spell
 ## and tag, the actor whose card it is, who casts it (`Spells._caster`, and its seq: what its
 ## strikes are cast by), where it was thrown from and where it lands, its way, its age and its whole
-## time in the air, what it hits with, the hops its bounces have left, where it was first thrown
-## from (a point caster's home) and how its Return stands (`BACK_*`).
+## time in the air, what it hits with, the hops its bounces have left, its chain's jumps left and the
+## foe it landed nearest last (a target key), where it was first thrown from (a point caster's home)
+## and how its Return stands (`BACK_*`).
 var _lb_on: PackedByteArray = PackedByteArray()
 var _lb_born: PackedInt64Array = PackedInt64Array()
 var _lb_next_born: int = 0
@@ -77,6 +81,8 @@ var _lb_age: PackedFloat32Array = PackedFloat32Array()
 var _lb_time: PackedFloat32Array = PackedFloat32Array()
 var _lb_hit: Array[HitProfile] = []
 var _lb_hops: PackedInt32Array = PackedInt32Array()
+var _lb_chain: PackedInt32Array = PackedInt32Array()
+var _lb_prev: PackedInt64Array = PackedInt64Array()
 var _lb_home: PackedVector2Array = PackedVector2Array()
 var _lb_back: PackedByteArray = PackedByteArray()
 
@@ -97,7 +103,7 @@ static func of(spells: SpellRuntime) -> CarrierLob:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.REPEATING | CarrierTraits.ARC
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.REPEATING | CarrierTraits.ARC | CarrierTraits.FLIES
 
 
 func numbers() -> int:
@@ -157,7 +163,7 @@ func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 ## or, with homing, a target in reach. One that falls (Skyfall: cast from the hole up the screen)
 ## lands on the floor line below where its throw would end (`CarrierKit.on_floor`): on the spot under
 ## the hole, its fan's lobs beside it, never its whole throw on down the screen.
-func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, _source: Node, _lifetime: float, _chain: int, _prev: int) -> int:
+func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, _source: Node, _lifetime: float, chain: int, prev: int) -> int:
 	if not origin.is_finite() or not heading.is_finite() or heading.is_zero_approx():
 		return 0
 	var at: int = _lb_on.find(0)
@@ -174,6 +180,8 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 	_lb_caster_seq[at] = kit.caster_seq()
 	_lb_hit[at] = spell.echo_hit if kit.is_echo(spell) else null
 	_lb_hops[at] = kit.bounces(spell)
+	_lb_chain[at] = chain
+	_lb_prev[at] = prev
 	_lb_home[at] = origin
 	_lb_back[at] = BACK_DUE if spell.behaviour(ModifierBase.Behaviour.RETURN) > 0.0 else BACK_NONE
 	var way: Vector2 = heading.normalized()
@@ -255,6 +263,9 @@ func _land(at: int) -> void:
 	# What its burst set off may have ended it (a revoked build) or taken its row.
 	if _lb_on[at] == 0 or _lb_born[at] != born:
 		return
+	if _chain_on(at, spot):
+		_shown(at)
+		return
 	if _lb_hops[at] > 0:
 		_lb_hops[at] -= 1
 		var hop: float = _lb_from[at].distance_to(spot) * HOP_SHARE
@@ -267,6 +278,26 @@ func _land(at: int) -> void:
 		_shown(at)
 		return
 	_end(at, true)
+
+
+## Lob `at` landed at `spot` with chain jumps left and its burst caught a foe (the one nearest the
+## spot within its radius): it is thrown on from there onto the next foe in reach of the spot
+## (`CarrierKit.chain_target`; never that one nor the one it landed nearest before), one jump fewer.
+## True when it was; false with no jump left, no foe caught or none in reach.
+func _chain_on(at: int, spot: Vector2) -> bool:
+	if _lb_chain[at] <= 0:
+		return false
+	var spell: CompiledSpell = _lb_spell[at]
+	var caught: Node2D = kit.chain_target(_lb_actor[at], spot, null, 0, spell.radius)
+	if caught == null or kit.chain_target(_lb_actor[at], spot, caught, _lb_prev[at]) == null:
+		return false
+	var aim: Vector2 = kit.chain_point()
+	if not aim.is_finite() or aim.is_equal_approx(spot):
+		return false
+	_lb_chain[at] -= 1
+	_lb_prev[at] = kit.key_of(caught)
+	_throw(at, spot, spot.direction_to(aim), aim, false)
+	return true
 
 
 ## The way a bounce's hop of `hop` pixels from `spot` goes: on along `way`, or, when that comes
@@ -327,6 +358,8 @@ func _grow(size: int) -> void:
 	_lb_time.resize(size)
 	_lb_hit.resize(size)
 	_lb_hops.resize(size)
+	_lb_chain.resize(size)
+	_lb_prev.resize(size)
 	_lb_home.resize(size)
 	_lb_back.resize(size)
 

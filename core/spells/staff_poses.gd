@@ -360,6 +360,19 @@ func end_strike(tag: int) -> void:
 		_pose_ended[actor] = 0
 
 
+## The strike of the animation the carrier with `tag` plays lasts `seconds` longer (shorter where
+## negative, never shorter than it has run): a chakram's ring that a chain flies on is drawn as long as
+## it flies (`CarrierChakram._pause`).
+func stretch_strike(tag: int, seconds: float) -> void:
+	var actor: int = SpellTag.caster_of(tag)
+	if actor < 0 or actor >= SpellRuntime.ACTORS or not is_finite(_pose_start[actor]) or _pose_tag[actor] != tag:
+		return
+	var into: float = maxf(_now() - _pose_start[actor] - _pose_wind[actor], 0.0)
+	_pose_strike[actor] = maxf(_pose_strike[actor] + seconds, minf(into, _pose_strike[actor]))
+	_pose_out_actor = -1
+	_pose_ended[actor] = 0
+
+
 ## How long a broken cast's staff takes back to rest (`settle`), in seconds.
 const SETTLE_SECONDS: float = 0.22
 ## The animation `settle` plays (`CarrierCard.packed_pose`'s layout): a key at once where the staff is

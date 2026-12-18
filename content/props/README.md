@@ -72,8 +72,8 @@ broken   blocks off, hittable off (rubble)
 The hub's guide (docs/milestones/hub-awakening.md, "The awakening"): any hit, of any element and by anyone, sends a pulse, and there is **no cooldown** (the owner, 2026-12-04): `pulse_1` and `pulse_2` carry the next state's hit rows, so any three hits wake it however fast they come, three in one tick too (one moment a hit: each moves the state on in turn). Its own rings never strike it. Its staffs are rings of **power 0** (`stats.power`): they only touch what they strike (gameplay/combat/README.md), so a prop hears its element and a wizard feels nothing; their reach is its `spell_scale` (2) and their cards' numbers (Faster, Bigger, Slow). It resists chill fully, so frost never slows its timers.
 
 ```
-staffs   1: pulse (~100 units, 0.4 s)        2: faster x3 · bigger · pulse (~275, 0.4 s)
-         3: void · slow · faster x6 · bigger · pulse (~836, 1.2 s: the island and every islet, MP8)    4: the same, fire
+staffs   1: pulse (~100 units, 0.4 s)        2: faster x2 · bigger · pulse (~294, 0.4 s)
+         3: void · slow · faster x5 · bigger · pulse (~892, 1.2 s: the island and every islet, MP8)    4: the same, fire
 smoulder   element_hit (plain and each element)  → then pulse_1
 pulse_1    entered → cast 1;  element_hit (any) → then pulse_2;  timer 0.7 → then stirred
 stirred    element_hit (any)                     → then pulse_2

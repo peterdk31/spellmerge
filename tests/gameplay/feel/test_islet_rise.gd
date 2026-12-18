@@ -54,7 +54,7 @@ func test_the_bridge_lights_a_glyph_a_tick_after_the_climb() -> void:
 
 
 ## The reach per islet: ring 3's front runs to the farthest floor of every islet up, which since MP8 is
-## within its staff's reach (the Runekeeper's sixth Faster: its gameplay pulse reaches every islet).
+## within its staff's reach (the Runekeeper's Fasters and Bigger: its gameplay pulse reaches every islet).
 func test_ring_3_reaches_the_farthest_islet_floor_up() -> void:
 	var field: HubFieldScript = own(HubFieldScript.new()) as HubFieldScript
 	root.add_child(field)

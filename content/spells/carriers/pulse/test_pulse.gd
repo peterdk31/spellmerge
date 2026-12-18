@@ -70,7 +70,8 @@ func test_the_rule_decides_not_a_list() -> void:
 			cards.append(StringName(str(id)))
 		cards.append(&"pulse")
 		return not arena.spells.compile_staff(cards, ArenaScript.plain_staff(cards.size())).wasted.has(0)
-	check(on_pulse.call(["chain"]), "a chain jumps on from what the strike hits")
+	# The owner, 2026-12-18: Chain flies on the thing that hit, and nothing of a strike flies.
+	check(not on_pulse.call(["chain"]), "a chain is wasted: nothing of the strike flies on")
 	check(on_pulse.call(["pull"]), "a pull pulls the caster to what it hits")
 	check(on_pulse.call(["penta"]), "a penta strikes from a ring round the caster")
 	check(on_pulse.call(["deflect"]), "a deflect turns the shots round the caster")

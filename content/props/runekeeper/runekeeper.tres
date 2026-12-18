@@ -45,7 +45,7 @@ mana_regen = 10.0
 [sub_resource type="Resource" id="staff_2_cards"]
 script = ExtResource("4")
 staff = SubResource("staff_2")
-cards = Array[StringName]([&"faster", &"faster", &"faster", &"bigger", &"pulse"])
+cards = Array[StringName]([&"faster", &"faster", &"bigger", &"pulse"])
 
 [sub_resource type="Resource" id="staff_3"]
 script = ExtResource("3")
@@ -59,7 +59,7 @@ mana_regen = 10.0
 [sub_resource type="Resource" id="staff_3_cards"]
 script = ExtResource("4")
 staff = SubResource("staff_3")
-cards = Array[StringName]([&"void", &"slow", &"faster", &"faster", &"faster", &"faster", &"faster", &"faster", &"bigger", &"pulse"])
+cards = Array[StringName]([&"void", &"slow", &"faster", &"faster", &"faster", &"faster", &"faster", &"bigger", &"pulse"])
 
 [sub_resource type="Resource" id="staff_4"]
 script = ExtResource("3")
@@ -73,7 +73,7 @@ mana_regen = 10.0
 [sub_resource type="Resource" id="staff_4_cards"]
 script = ExtResource("4")
 staff = SubResource("staff_4")
-cards = Array[StringName]([&"fire", &"slow", &"faster", &"faster", &"faster", &"faster", &"faster", &"faster", &"bigger", &"pulse"])
+cards = Array[StringName]([&"fire", &"slow", &"faster", &"faster", &"faster", &"faster", &"faster", &"bigger", &"pulse"])
 
 [sub_resource type="Resource" id="stats"]
 script = ExtResource("5")

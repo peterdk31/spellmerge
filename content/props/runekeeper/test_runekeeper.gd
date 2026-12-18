@@ -181,10 +181,11 @@ func test_its_rings_reach_further_each_pulse() -> void:
 		check_equal(spell.carrier, &"pulse", "staff %d casts a ring" % (staff + 1))
 		reaches.append(spell.speed * spell.lifetime)
 	check(reaches[0] > 80.0 and reaches[0] < 120.0, "ring 1 about 100 units (%s)" % reaches[0])
-	check(reaches[1] > 230.0 and reaches[1] < 300.0, "ring 2 about 260 (%s)" % reaches[1])
-	# Ring 3 the whole island and every islet (meta progression MP8: its sixth Faster; the farthest islet
-	# floor is about 620 from it, tests/gameplay/flow/test_hub_awakening.gd), about 836.
-	check(reaches[2] > 800.0 and reaches[2] < 880.0, "ring 3 the whole island and its islets, about 836 (%s)" % reaches[2])
+	check(reaches[1] > 230.0 and reaches[1] < 320.0, "ring 2 about 294 (%s)" % reaches[1])
+	# Ring 3 the whole island and every islet (meta progression MP8; the farthest islet floor is about
+	# 620 from it, tests/gameplay/flow/test_hub_awakening.gd), about 892. Bigger grows a ring's reach
+	# as much as its look (the owner, 2026-12-18), so its staffs hold a Faster less than before.
+	check(reaches[2] > 800.0 and reaches[2] < 940.0, "ring 3 the whole island and its islets, about 892 (%s)" % reaches[2])
 	check_equal(reaches[3], reaches[2], "ring 4, fire, the same ring")
 
 

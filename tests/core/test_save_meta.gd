@@ -340,3 +340,21 @@ func test_a_renamed_id_reads_as_its_new_name() -> void:
 	check(meta.has(SaveMeta.BLUEPRINTS, &"totem") and not meta.has(SaveMeta.BLUEPRINTS, &"decoy"), "its blueprint is the Totem's")
 	check_equal(meta.ids(SaveMeta.CODEX_SEEN), [&"totem"] as Array[StringName], "seen once, as the Totem")
 	check_equal(meta.rank_of(&"totem"), 1, "its rank is the Totem's")
+
+
+func test_a_removed_carrier_card_reads_as_the_card_it_was_made_of() -> void:
+	# The Shard and Scattershot carrier cards were taken out (the owner, 2026-12-17): a save that held
+	# them holds the Bolt's and the Spray's, and still loads.
+	var save: SaveFile = SaveFile.new(SAVE_PATH)
+	check(save.add_meta_id(SaveMeta.BLUEPRINTS, &"scattershot"), "the Scattershot's blueprint written")
+	check(save.add_meta_id(SaveMeta.CODEX_SEEN, &"shard"), "the Shard seen")
+	check(save.add_meta_id(SaveMeta.CODEX_SEEN, &"scattershot"), "the Scattershot seen")
+	check(save.add_meta_id(SaveMeta.CODEX_SEEN, &"spray"), "the Spray seen too")
+	check(save.raise_meta_rank(&"shard", 2), "a rank under the Shard")
+	check(save.raise_meta_rank(&"scattershot", 1), "and under the Scattershot")
+	var meta: SaveMeta = SaveFile.new(SAVE_PATH).meta()
+	check(meta.has(SaveMeta.BLUEPRINTS, &"spray") and not meta.has(SaveMeta.BLUEPRINTS, &"scattershot"), "its blueprint is the Spray's")
+	check_equal(meta.ids(SaveMeta.CODEX_SEEN), [&"bolt", &"spray"] as Array[StringName], "each seen once, under the card it was made of")
+	check_equal(meta.rank_of(&"bolt"), 2, "the Shard's rank is the Bolt's")
+	check_equal(meta.rank_of(&"spray"), 1, "the Scattershot's the Spray's")
+	check_equal(meta.rank_of(&"shard") + meta.rank_of(&"scattershot"), 0, "the old ids hold none")

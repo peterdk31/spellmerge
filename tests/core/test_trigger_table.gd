@@ -78,9 +78,9 @@ func _expected(event: int, carrier: StringName) -> bool:
 			return not NO_GUARD.has(carrier)
 		E.WALL:
 			# A dash too, stopped by a wall head on (boss plan OB12); a teleport is over at once. A black
-			# hole halts at one (docs/milestones/black-hole-carrier.md H1). A rocket, a shard and a scattershot's
-			# pellets are an atom's shots.
-			return [&"atom", &"swap", &"beam", &"dash", &"black_hole", &"rocket", &"scattershot", &"shard"].has(carrier)
+			# hole halts at one (docs/milestones/black-hole-carrier.md H1). A rocket's shots
+			# are an atom's.
+			return [&"atom", &"swap", &"beam", &"dash", &"black_hole", &"rocket"].has(carrier)
 	return true
 
 

@@ -54,8 +54,10 @@ const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MI
 const UNLOCKED_RUNEDUST: int = 999
 ## Ids a save may hold that the game now knows under another name, read as that one (`read`): the
 ## Decoy carrier card became the Totem modifier (the owner, 2026-12-17), so a save that found the
-## Totem's blueprint, ranked it or saw it in the codex holds the Totem's.
-const RENAMED: Dictionary[StringName, StringName] = {&"decoy": &"totem"}
+## Totem's blueprint, ranked it or saw it in the codex holds the Totem's. The Shard and Scattershot
+## carrier cards were taken out (the owner, 2026-12-17: "They can literally be made from existing
+## cards"), so a save that held them holds the cards they were made of instead: the Bolt's, the Spray's.
+const RENAMED: Dictionary[StringName, StringName] = {&"decoy": &"totem", &"shard": &"bolt", &"scattershot": &"spray"}
 
 ## The section's version as read (0: no section, a save from before MP1).
 var version: int = 0

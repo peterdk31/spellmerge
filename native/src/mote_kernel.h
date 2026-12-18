@@ -26,6 +26,9 @@
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/vector3.hpp>
+
+#include <vector>
 
 namespace godot {
 
@@ -119,6 +122,19 @@ public:
 	// `view.portals`; `from` when it cannot run (logged), and GDScript draws that portal.
 	int64_t portal_rows(Object *looks, Object *motes, Object *view, Object *boxes, int64_t kind, int64_t from);
 
+	// The live beams' look (the owner, 2026-12-17), in beam_looks.cpp: `BeamLooks.step`'s loop.
+	// Its numbers (`BeamLooks.native_numbers()`); false when one is missing.
+	bool configure_beams(const Dictionary &config);
+	// One line for each member of the look, the view, a union and the births (null: not checked)
+	// that `beam_rows` reads and is missing or of another type.
+	PackedStringArray check_beam_fields(Object *looks, Object *view, Object *union_, Object *births) const;
+	// `BeamLooks.step`'s loop from beam `from` of `view`, `real_delta` seconds after the last frame:
+	// each live beam into its pair's union (`BeamUnion.add`), its motes into `births` (null: none).
+	// Returns the beam it hands back to GDScript (its spell and caster not asked this frame, or its
+	// union without room for it), or `view.rows`; `from` when it cannot run (logged), and GDScript
+	// draws that beam.
+	int64_t beam_rows(Object *looks, Object *view, Object *births, int64_t from, double real_delta);
+
 protected:
 	static void _bind_feel_methods();
 	static void _make_feel_names();
@@ -132,6 +148,11 @@ protected:
 	static void _bind_portal_methods();
 	static void _make_portal_names();
 	static void _free_portal_names();
+	static void _bind_beam_methods();
+	static void _make_beam_names();
+	static void _free_beam_names();
+	// `BeamLooks._thin` of the `all` points from `points`, into `_b_thin_keep`.
+	void _thin_beam(const Vector2 *points, int64_t all);
 
 
 protected:
@@ -179,6 +200,25 @@ private:
 	double _p_open_tall = 0.0, _p_open_wide_from = 0.0, _p_open_wide = 0.0, _p_close = 0.0, _p_close_wide = 0.0;
 	double _p_close_tall = 0.0, _p_radius = 0.0, _p_half_tall = 0.0, _p_half_wide = 0.0, _p_gate_pad = 0.0;
 	double _p_loose_reach = 0.0, _p_line_step = 0.0, _p_seen_margin = 0.0, _p_source_code = 0.0, _p_kind_code = 0.0;
+	// beam_looks.cpp's numbers, and its scratch (grown to the most seen, never an array of an
+	// object's: a path, a long path's thinning, each pair's spell and union in a call).
+	struct BeamNumbers {
+		bool ready = false;
+		int64_t points = 0, particles_most = 0, emitting_mask = 0, numbers = 0;
+		int64_t n_flare = 0, n_seconds = 0, n_flare_share = 0, n_flicker_depth = 0, n_flicker_rate = 0, n_alpha = 0;
+		int64_t row = 0, b_ends = 0, b_shape = 0, b_core = 0, b_look = 0, b_kind = 0, b_infusions = 0, infusions_most = 0;
+		int64_t seg_texels = 0, segs_a_row = 0, s_ends = 0, s_shape = 0, s_who = 0, s_width = 0;
+		int64_t f_first = 0, f_last = 0, f_cut_before = 0, f_cut_after = 0, look_channel_bits = 0;
+		double width = 0.0, splash_rate = 0.0, splash_fade = 0.0, particle_rate = 0.0, hold_lifetime = 0.0;
+		double soft = 0.0, fade_gives = 0.0, piece_most = 0.0;
+		spellmerge::BirthLayout births;
+	};
+	BeamNumbers _b;
+	std::vector<Vector3> _b_path;
+	std::vector<uint8_t> _b_thin_keep;
+	std::vector<float> _b_thin_turn, _b_thin_sorted;
+	std::vector<const Object *> _b_pair_spell;
+	std::vector<int64_t> _b_pair_union;
 };
 
 } // namespace godot

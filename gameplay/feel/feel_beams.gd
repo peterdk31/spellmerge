@@ -1,7 +1,7 @@
 class_name FeelBeams
 extends Object
 ## Feel's beams: the live beams drawn from Spells every frame along their paths (`_draw_live_beams`,
-## thinned past LIVE_BEAM_POINTS), a beam shown whole and fading (`_on_carrier_shown`), their sounds
+## by `BeamLooks`), a beam shown whole and fading (`_on_carrier_shown`), their sounds
 ## and motes, the swing mesh, and the carrier cards' own looks and shaders. Every beam on screen is
 ## drawn as one merged shape a look shader, in one draw (`BeamUnion`, the owner, 2026-11-27).
 ## Methods working on Feel (`feel`), whose members hold all of it.
@@ -12,7 +12,6 @@ const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
 const BeamUnionScript := preload("res://gameplay/feel/beam_union.gd")
 const BEAM_SHADER: Shader = preload("res://core/projectiles/shot_beam.gdshader")
-const BirthsScript := preload("res://gameplay/feel/births.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -21,7 +20,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const NO_INFUSIONS: PackedColorArray = []
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_job_casts", &"_job_cues", &"_beam_unions", &"_carrier_card_looks", &"_live_paths", &"_thin_points", &"_thin_keep", &"_thin_turn", &"_thin_sorted", &"_shown_beam_shader", &"_shown_beam_paths", &"_shown_beam_left", &"_shown_beam_total", &"_shown_beam_body", &"_shown_beam_ramp", &"_shown_beam_look", &"_shown_beam_tint", &"_shown_beam_tag", &"_next_shown_beam"]
+const LINKED: Array[StringName] = [&"feel", &"_job_casts", &"_job_cues", &"_beam_unions", &"_carrier_card_looks", &"_beam_looks", &"_shown_beam_shader", &"_shown_beam_paths", &"_shown_beam_left", &"_shown_beam_total", &"_shown_beam_body", &"_shown_beam_ramp", &"_shown_beam_look", &"_shown_beam_tint", &"_shown_beam_tag", &"_next_shown_beam"]
 
 static var _swing_mesh: ArrayMesh = null
 var feel: FeelScript = null
@@ -29,11 +28,7 @@ var _job_casts: FeelCasts = null
 var _job_cues: FeelCues = null
 var _beam_unions: Dictionary
 var _carrier_card_looks: Dictionary
-var _live_paths: Array[PackedVector3Array]
-var _thin_points: PackedVector2Array
-var _thin_keep: PackedByteArray
-var _thin_turn: PackedFloat32Array
-var _thin_sorted: PackedFloat32Array
+var _beam_looks: BeamLooks
 var _shown_beam_shader: Array[Shader]
 var _shown_beam_paths: Array[PackedVector3Array]
 var _shown_beam_left: PackedFloat32Array
@@ -217,54 +212,9 @@ func _step_shown_beams(real_delta: float) -> void:
 		_beam_motes(path, 2, path[1].z, end, from.direction_to(end), t, _shown_beam_ramp[i], _shown_beam_look[i], _shown_beam_tint[i], _shown_beam_tag[i], real_delta)
 
 
-## Marks in `_thin_keep` which of the `all` points of live beam `i` to draw when it has more than
-## LIVE_BEAM_POINTS: its two ends and the LIVE_BEAM_POINTS - 2 points where it turns most (a wall
-## it bounces off turns it sharply, a target it bends at less, a point of a gentle curve hardly),
-## the first of equal ones; the points of its gentlest curves are dropped. Only a path that long
-## (many pierce cards on a homing beam, many bounces) comes here; its scratch grows to the
-## longest path seen.
-func _thin_beam(beams: BeamView, i: int, all: int) -> void:
-	if _thin_keep.size() < all:
-		_thin_keep.resize(all)
-		_thin_turn.resize(all)
-		_thin_points.resize(all)
-	_thin_sorted.resize(all - 2)
-	var first: int = i * beams.stride
-	for n in all:
-		_thin_points[n] = beams.points[first + n]
-	var prev: Vector2 = _thin_points[0]
-	var here: Vector2 = _thin_points[1]
-	for n in range(1, all - 1):
-		var next: Vector2 = _thin_points[n + 1]
-		var into: Vector2 = here - prev
-		var out: Vector2 = next - here
-		var turn: float = 0.0 if into.is_zero_approx() or out.is_zero_approx() else absf(into.angle_to(out))
-		_thin_turn[n] = turn
-		_thin_sorted[n - 1] = turn
-		prev = here
-		here = next
-	_thin_sorted.sort()
-	var room: int = FeelScript.LIVE_BEAM_POINTS - 2
-	var least: float = _thin_sorted[all - 2 - room]
-	var above: int = 0
-	for n in range(1, all - 1):
-		if _thin_turn[n] > least:
-			above += 1
-	var equal_room: int = room - above
-	_thin_keep[0] = 1
-	_thin_keep[all - 1] = 1
-	for n in range(1, all - 1):
-		var keep: bool = _thin_turn[n] > least
-		if not keep and _thin_turn[n] == least and equal_room > 0:
-			keep = true
-			equal_room -= 1
-		_thin_keep[n] = 1 if keep else 0
-
-
 ## Draw every beam where it is this frame, as one merged shape a look shader (`BeamUnion`): each
-## beam shown whole, and each live beam along its curve, as far as it got, in its owner's tint with
-## its element's colour in the core. A live beam flares on each hit, flickers a little and fades over
-## the last quarter of its life. Nothing is allocated once the unions hold the most beams seen.
+## beam shown whole, and each live beam along its curve (`BeamLooks`, the look's live beams), then
+## the live beams' sounds. Nothing is allocated once the unions hold the most beams seen.
 func _draw_live_beams(real_delta: float) -> void:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	var preset: FeelPresetScript = feel.preset
@@ -273,84 +223,43 @@ func _draw_live_beams(real_delta: float) -> void:
 	for shader: Shader in _beam_unions:
 		(_beam_unions[shader] as BeamUnion).begin()
 	_add_shown_beams(preset)
-	if feel._beam_sounds != null:
-		feel._beam_sounds.new_frame()
-	var count: int = 0
 	# The beams' rows, asked of the spell runtime's view (`SpellsView.beams`, a `BeamView`): its
 	# columns are read, no getter of the carrier's.
 	var seen: SpellsView = SpellsView.of(spells)
 	var beams: BeamView = seen.beams() if seen != null else null
-	if beams != null:
-		count = beams.rows
-	while _live_paths.size() < count:
-		_live_paths.append(_make_beam_path())
-	for i in count:
-		if beams.on[i] == 0:
-			continue
-		var all: int = beams.count[i]
-		var first: int = i * beams.stride
-		var points: int = mini(all, FeelScript.LIVE_BEAM_POINTS)
-		# A longer path keeps the points that shape it most (`_thin_beam`).
-		var thin: bool = all > FeelScript.LIVE_BEAM_POINTS
-		if thin:
-			_thin_beam(beams, i, all)
-		var reach: float = beams.reach[i]
-		var origin: Vector2 = beams.points[first] if points > 0 else Vector2.INF
-		if reach <= 0.0 or points < 2 or not origin.is_finite():
-			continue
-		# Its path up to where it got: whole pieces, then the last one cut short, each point with
-		# how far along the beam it is. The shader draws it BEAM_LEAD past each end, so the flares
-		# there are whole.
-		var path: PackedVector3Array = _live_paths[i]
-		var walked: float = 0.0
-		var prev: Vector2 = origin
-		var used: int = 1
-		var end_at: Vector2 = origin
-		path[0] = Vector3(origin.x, origin.y, 0.0)
-		for n in range(1, all):
-			if used == FeelScript.LIVE_BEAM_POINTS:
-				break
-			if thin and _thin_keep[n] == 0:
-				continue
-			var point: Vector2 = _thin_points[n] if thin else beams.points[first + n]
-			var piece: float = prev.distance_to(point)
-			if walked + piece >= reach:
-				end_at = prev.move_toward(point, reach - walked)
-				walked = reach
-				path[used] = Vector3(end_at.x, end_at.y, walked)
-				used += 1
-				break
-			walked += piece
-			path[used] = Vector3(point.x, point.y, walked)
-			end_at = point
-			used += 1
-			prev = point
-		var before: Vector3 = path[used - 2]
-		var end_dir: Vector2 = Vector2(before.x, before.y).direction_to(end_at)
-		var since: float = beams.since_hit(i)
-		# It dissolves at its end as its carrier says (`Carrier.fade_left`), when it acts no more.
-		var fade: float = beams.fade(i)
-		var flare: float = 1.0 + preset.beam_flare * maxf(1.0 - since / maxf(preset.beam_seconds * preset.beam_flare_share, 0.001), 0.0)
-		var flicker: float = 1.0 - preset.beam_flicker_depth * float(int(since * preset.beam_flicker_rate) % 2)
-		# Drawn across a fixed width; flare, flicker and fade swell and dissolve its pixels instead
-		# of stretching them.
-		var caster: int = beams.caster[i]
-		var tint: Color = beams.tint(i)
-		var ramp: int = _beam_ramp(feel._ramp_of(caster))
-		var look_id: int = beams.look(i)
-		# Drawn by its card's own shader (`CarrierCard.look_shader`), or the plain beam's.
-		var look: CardLook = _carrier_card_look_of(beams.carrier_card(i), Carrier.LOOK_BEAM)
-		var shader: Shader = look.shader if look.shader != null else BEAM_SHADER
-		# A growing beam is drawn wider as it hits wider (growth, rules R4f).
-		var grown: float = beams.growth(i)
-		var swell: float = maxf(fade, 0.35) * flare * flicker * grown
-		# Every infusion on it, in slot order, for a look that shows each (the beam card's strands).
-		var infusions: PackedColorArray = beams.infusions(i)
-		_union_of(shader).add(path, used, origin, end_at, walked, Color(tint.r, tint.g, tint.b, 1.0), ramp, look_id, infusions, fade, swell, FeelScript.BEAM_WIDTH * grown, preset.beam_alpha)
-		_sound_beam(beams, i, caster, origin, fade)
-		_beam_motes(path, used, walked, end_at, end_dir, fade, ramp, look_id, tint, beams.tag[i], real_delta)
+	# A live beam's caster's ramp is the shader's, as a swing's (`_swing_ramp`).
+	_beam_looks.step(beams, preset, _live_union_of, _swing_ramp, feel._spectacle.births if feel._spectacle.motes_on() else null, real_delta)
+	_sound_beams(beams)
 	for shader: Shader in _beam_unions:
 		(_beam_unions[shader] as BeamUnion).publish(clock)
+
+
+## The merged beams a live beam of the carrier card `carrier_card` is drawn in: its card's own shader's
+## (`CarrierCard.look_shader`), or the plain beam's.
+func _live_union_of(carrier_card: StringName) -> BeamUnion:
+	var look: CardLook = _carrier_card_look_of(carrier_card, Carrier.LOOK_BEAM)
+	return _union_of(look.shader if look.shader != null else BEAM_SHADER)
+
+
+## The sounds of this frame's live beams of `beams` (null: none), each drawn one in turn
+## (`_sound_beam`) until the frame's beams hold all the sounds they may.
+func _sound_beams(beams: BeamView) -> void:
+	if feel._beam_sounds == null:
+		return
+	feel._beam_sounds.new_frame()
+	if beams == null:
+		return
+	for i in beams.rows:
+		if feel._beam_sounds.full():
+			return
+		if beams.on[i] == 0:
+			continue
+		# A beam `BeamLooks` draws: a path of two points at least, from a finite origin.
+		var all: int = beams.count[i]
+		var origin: Vector2 = beams.points[i * beams.stride] if all > 0 else Vector2.INF
+		if beams.reach[i] <= 0.0 or all < 2 or not origin.is_finite():
+			continue
+		_sound_beam(beams, i, beams.caster[i], origin, beams.fade(i))
 
 
 ## Adds each beam shown whole to its look's union, as it is now: its rim and glow swell for its first
@@ -393,35 +302,12 @@ func _sound_beam(beams: BeamView, i: int, caster: int, origin: Vector2, fade: fl
 	feel._beam_sounds.hold(card, elements, caster, body, origin, volume)
 
 
-## The motes a beam gives off over `seconds` (see BEAM_SPLASH_RATE), into the spectacle's births
-## while motes are on: its path is the first `points` of `path` (x, y and how far along), `length`
-## pixels long, landing at `end_at` going `end_dir`, `fade` whole (1 to 0), of the shader ramp
-## `ramp` (0-3 a hat ramp, -1 the enemies'), the look `look`, the tint `tint`, the spell of `tag`.
+## The motes a beam gives off over `seconds` (`BeamLooks.motes`), into the spectacle's births while
+## motes are on.
 func _beam_motes(path: PackedVector3Array, points: int, length: float, end_at: Vector2, end_dir: Vector2, fade: float, ramp: int, look: int, tint: Color, tag: int, seconds: float) -> void:
-	if seconds <= 0.0 or points < 2 or not feel._spectacle.motes_on():
+	if not feel._spectacle.motes_on():
 		return
-	var births: BirthsScript = feel._spectacle.births
-	var core: Color = Color(tint.r, tint.g, tint.b, 1.0)
-	if fade > FeelScript.BEAM_SPLASH_FADE:
-		for n in births.roll(FeelScript.BEAM_SPLASH_RATE * seconds):
-			if not births.add(end_at, -end_dir, 0, ramp, look, core, tag):
-				return
-	var kinds: int = BirthsScript.emitting_count(look)
-	if kinds == 0 or length <= 0.0:
-		return
-	for n in births.roll(float(mini(4 + 2 * kinds, FeelScript.BEAM_PARTICLES_MOST)) * FeelScript.BEAM_PARTICLE_RATE * seconds):
-		var along: float = length * births.dice()
-		var k: int = 1
-		while k < points - 1 and path[k].z < along:
-			k += 1
-		var a: Vector2 = Vector2(path[k - 1].x, path[k - 1].y)
-		var b: Vector2 = Vector2(path[k].x, path[k].y)
-		var span: float = path[k].z - path[k - 1].z
-		var at: Vector2 = a.lerp(b, clampf((along - path[k - 1].z) / span, 0.0, 1.0)) if span > 0.0 else a
-		var way: Vector2 = a.direction_to(b)
-		var out: Vector2 = Vector2(-way.y, way.x) * (1.0 if births.dice() < 0.5 else -1.0)
-		if not births.add(at, out, births.emitting_layer(look), ramp, look, core, tag):
-			return
+	BeamLooks.motes(feel._spectacle.births, path, points, length, end_at, end_dir, fade, ramp, look, tint, tag, seconds)
 
 
 ## The shader's `beam_player` for `ramp`: the hat ramp 0-3, or -1 for the enemy ramp.

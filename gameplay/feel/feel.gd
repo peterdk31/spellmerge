@@ -223,7 +223,7 @@ const FLOOR_Z: int = MARK_Z
 ## 2026-10-29), and the most points of each one's drawn path (and its light's, BEAM_POINTS in `spell_light.gd`):
 ## a homing beam bends from target to target and a bouncing one turns at walls, so it is drawn
 ## along its path's points; a path with more keeps its ends and its sharpest turns and drops the
-## points of its gentlest curves for its look (`_thin_beam`; its hits and turns are the runtime's,
+## points of its gentlest curves for its look (`BeamLooks._thin`; its hits and turns are the runtime's,
 ## whole).
 const LIVE_BEAM_POINTS: int = 80
 const LIVE_BEAMS: int = 64
@@ -806,15 +806,8 @@ var unknown_cue_parts: int = 0
 ## at its spot silences (`_hit_slot`).
 var _cue_flash: int = -1
 var _unknown_part_warned: Dictionary = {}
-## Each live beam's path as it is drawn (x, y and how far along the beam), by its row, made as more
-## rows are seen and kept.
-var _live_paths: Array[PackedVector3Array] = []
-## Scratch of `_thin_beam`: the points of a long path (read once, drawn from here), which of them
-## are drawn, how sharply it turns at each, and those turns sorted.
-var _thin_points: PackedVector2Array = PackedVector2Array()
-var _thin_keep: PackedByteArray = PackedByteArray()
-var _thin_turn: PackedFloat32Array = PackedFloat32Array()
-var _thin_sorted: PackedFloat32Array = PackedFloat32Array()
+## The live beams' look: each drawn along its path into its union, with its motes (`BeamLooks`).
+var _beam_looks: BeamLooks = BeamLooks.new()
 ## Beams shown whole (in slots made once) and their paths of two points: the look shader each is
 ## drawn by, seconds left and in all, the owner's body tint and the beam's length in pixels.
 var _shown_beam_shader: Array[Shader] = []
@@ -1117,8 +1110,6 @@ func _ready() -> void:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
 	_job_flashes._make_flashes()
-	for i in LIVE_BEAMS:
-		_live_paths.append(_job_beams._make_beam_path())
 	_swing_trails = SwingTrailsScript.new(FeelBeams.swing_mesh())
 	add_child(_swing_trails)
 	_stand_ins = StandInsScript.new(SHOWN_BEAM_Z)

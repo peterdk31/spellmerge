@@ -16,7 +16,7 @@ extends Carrier
 ## Its rows: the live throws, which it keeps itself (`bind` makes them), starts (`start`, from
 ## `shoot`), runs (`step`) and ends (`end_of`, `end_actor`, `clear`), as a flail's. Its strikes go
 ## through the runtime as a flail's (`CarrierKit.strike`), so its cards, payloads and chains work as
-## a shot's do. Its look is the staff's: where the ring is, from the hand, is the point its animation
+## a shot's do, but Chain: a ring that chains flies on to the next foe itself (`_chain_on`). Its look is the staff's: where the ring is, from the hand, is the point its animation
 ## strikes (`StaffPoses.land_at`), which the chakram form draws the ring at (`StaffChakram`), the staff
 ## drawn without its head the while.
 
@@ -45,7 +45,11 @@ const SWEEPS_MOST: int = 8
 ## from and where it hangs, where the ring is now, whether it is on its way back, what it hit with,
 ## its shield charges, and whether it is the one that plays its caster's staff (the first of a cast)
 ## and when that staff's animation began. The bodies it has struck on this leg (`_ck_struck`) are not
-## struck by it again until it turns back.
+## struck by it again until it turns back. A ring that chains (the owner, 2026-12-18: "Chain should
+## always chain the current projectile") flies on to the next foe from each body it hits on its way
+## out, `_ck_chain` times: while it flies there (`_ck_chase`, where to; INF for none) its flight's own
+## clock waits (`_ck_paused`, the seconds it has waited, or skipped where negative), and once there
+## (or when a jump finds no next foe) it comes back from where it is, as it does from where it hangs.
 var _ck_on: PackedByteArray = PackedByteArray()
 var _ck_born: PackedInt64Array = PackedInt64Array()
 var _ck_next_born: int = 0
@@ -70,6 +74,8 @@ var _ck_at: PackedVector2Array = PackedVector2Array()
 var _ck_back: PackedByteArray = PackedByteArray()
 var _ck_chain: PackedInt32Array = PackedInt32Array()
 var _ck_prev: PackedInt64Array = PackedInt64Array()
+var _ck_chase: PackedVector2Array = PackedVector2Array()
+var _ck_paused: PackedFloat64Array = PackedFloat64Array()
 var _ck_hit: Array[HitProfile] = []
 var _ck_shield: PackedInt32Array = PackedInt32Array()
 var _ck_drives: PackedByteArray = PackedByteArray()
@@ -96,7 +102,7 @@ static func of(spells: SpellRuntime) -> CarrierChakram:
 
 
 func traits() -> int:
-	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED
+	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.REPEATING | CarrierTraits.GUARD | CarrierTraits.ATTACHED | CarrierTraits.FLIES
 
 
 ## Its reach, its rings, its spread and its speed: it is thrown along an aim, which the staff's spread
@@ -199,6 +205,8 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_ck_back[at] = 0
 	_ck_chain[at] = chain
 	_ck_prev[at] = prev
+	_ck_chase[at] = Vector2.INF
+	_ck_paused[at] = 0.0
 	_ck_hit[at] = spell.echo_hit if echoed else null
 	_ck_shield[at] = roundi(spell.behaviour(ModifierBase.Behaviour.SHIELD))
 	_ck_drives[at] = 0
@@ -285,8 +293,12 @@ func _step_row(at: int, delta: float) -> void:
 		_aim_throw(at)
 		return
 	var tag: int = _ck_tag[at]
-	var x: float = into / _ck_life[at]
 	var was: Vector2 = _ck_at[at]
+	if _ck_chase[at].is_finite():
+		_chase_step(at, delta)
+		return
+	into -= _ck_paused[at]
+	var x: float = into / _ck_life[at]
 	_ck_at[at] = flight_at(x, _ck_from[at], _ck_far[at], catch_of(at))
 	_drive_staff(at, x)
 	# Its ring touches the floor along its way (the floor's first slice).
@@ -301,7 +313,7 @@ func _step_row(at: int, delta: float) -> void:
 	# Nothing is struck on the step it leaves: the ring is still on the staff.
 	if into > 0.0:
 		_strike_path(at, was)
-	if x >= 1.0 and _ck_on[at] != 0 and _ck_spell[at] == spell and _ck_tag[at] == tag:
+	if x >= 1.0 and _ck_on[at] != 0 and _ck_spell[at] == spell and _ck_tag[at] == tag and not _ck_chase[at].is_finite():
 		_end(at, true)
 
 
@@ -386,11 +398,91 @@ func _strike_path(at: int, from: Vector2) -> void:
 		var found: int = kit.projectiles.sweep(_ck_actor[at], centre, heading, 1, -PI, PI, spell.radius, SpellRuntime.HITS, source, true)
 		if found == 0:
 			continue
-		var took: HitProfile = kit.strike(spell, tag, _ck_actor[at], found, _ck_struck[at], centre, _ck_chain[at], _ck_prev[at], _ck_hit[at], heading)
+		var before: int = _ck_struck[at].size()
+		# No chain on the strike: the ring flies on itself (`_chain_on`), never a ray.
+		var took: HitProfile = kit.strike(spell, tag, _ck_actor[at], found, _ck_struck[at], centre, 0, 0, _ck_hit[at], heading)
 		# A hit handler may have ended this throw (a rebuild) or reused its row.
 		if _ck_on[at] == 0 or _ck_spell[at] != spell or _ck_tag[at] != tag:
 			return
 		_ck_hit[at] = took
+		if _ck_back[at] == 0 and _ck_struck[at].size() > before and _chain_on(at, centre):
+			# It turned to its next foe: the rest of this way is not its way any more.
+			return
+		if _ck_chase[at].is_finite() and _ck_struck[at].size() > before:
+			# It reached the foe it flew to, with no jump left: it comes back from here.
+			_end_chase(at)
+			return
+
+
+## Throw `at` hit the last body in its struck list at `centre`, with chain jumps left: it flies on to
+## the next foe from there (`CarrierKit.chain_target`), one jump fewer, the bodies it struck forgotten
+## but that one (never hit twice in a row). True when it turned; false with no jump left or no foe
+## in reach, when it carries on as a ring with no chain.
+func _chain_on(at: int, centre: Vector2) -> bool:
+	if _ck_chain[at] <= 0:
+		return false
+	var struck: Array = _ck_struck[at]
+	var body: Node2D = struck[struck.size() - 1] as Node2D
+	if kit.chain_target(_ck_actor[at], centre, body, _ck_prev[at]) == null:
+		return false
+	var aim: Vector2 = kit.chain_point()
+	_ck_chain[at] -= 1
+	_ck_prev[at] = kit.key_of(body)
+	# New lists, not cleared ones: a strike under way still holds the old one.
+	_ck_struck[at] = [body]
+	var from: Vector2 = _ck_at[at]
+	# A wall in its way: it flies as far as a ring's radius short of it (and comes back from there).
+	if kit.projectiles != null and from.is_finite() and not aim.is_equal_approx(from):
+		var reached: Vector2 = kit.projectiles.grid().clip_to_walls(from, aim)
+		if not reached.is_equal_approx(aim):
+			aim = from + from.direction_to(aim) * maxf(from.distance_to(reached) - _ck_spell[at].radius, 0.0)
+	_ck_chase[at] = aim
+	return true
+
+
+## Throw `at` flies on toward the foe its chain picked, at its speed out (`chase_speed`), its flight's
+## clock waiting the while (its staff's animation holding with it), striking what it passes; there,
+## it comes back.
+func _chase_step(at: int, delta: float) -> void:
+	var spell: CompiledSpell = _ck_spell[at]
+	var tag: int = _ck_tag[at]
+	var was: Vector2 = _ck_at[at]
+	_pause(at, delta)
+	_ck_at[at] = was.move_toward(_ck_chase[at], chase_speed(at) * delta)
+	_drive_staff(at, (_ck_age[at] - _ck_wind[at] - _ck_paused[at]) / _ck_life[at])
+	kit.pass_floor(spell, tag, _ck_actor[at], was, _ck_at[at])
+	_guard(at, was, delta)
+	if _ck_on[at] == 0 or _ck_spell[at] != spell or _ck_tag[at] != tag:
+		return
+	var goal: Vector2 = _ck_chase[at]
+	_strike_path(at, was)
+	if _ck_on[at] == 0 or _ck_spell[at] != spell or _ck_tag[at] != tag:
+		return
+	# Still flying to the same foe, and there: it missed (the foe moved) and comes back.
+	if _ck_chase[at] == goal and _ck_at[at].is_equal_approx(goal):
+		_end_chase(at)
+
+
+## How fast throw `at` flies on to a chain's next foe (pixels a second): its mean speed on its way out.
+func chase_speed(at: int) -> float:
+	return maxf(_ck_spell[at].ray_length, HEAD_START) / maxf(OUT_SHARE * _ck_life[at], 0.001)
+
+
+## Throw `at`'s chain is done: it hangs no more and comes back from where it is now (its flight's clock
+## put at its way back's start).
+func _end_chase(at: int) -> void:
+	_ck_chase[at] = Vector2.INF
+	_ck_far[at] = _ck_at[at]
+	_pause(at, (_ck_age[at] - _ck_wind[at] - _ck_paused[at]) - (OUT_SHARE + HANG_SHARE) * _ck_life[at])
+
+
+## Throw `at`'s flight's clock waits `seconds` more (less, skipping on, where negative), and the
+## animation of the staff it plays (`StaffPoses.stretch_strike`) with it, so the ring is drawn there
+## as long as it flies.
+func _pause(at: int, seconds: float) -> void:
+	_ck_paused[at] += seconds
+	if _ck_drives[at] != 0 and poses.started_at(_ck_actor[at]) == _ck_posed_at[at]:
+		poses.stretch_strike(_ck_tag[at], seconds)
 
 
 ## The shots of other teams its ring went over since `from` (and `ahead` seconds of each shot's
@@ -473,6 +565,8 @@ func _grow(size: int) -> void:
 	_ck_back.resize(size)
 	_ck_chain.resize(size)
 	_ck_prev.resize(size)
+	_ck_chase.resize(size)
+	_ck_paused.resize(size)
 	_ck_hit.resize(size)
 	_ck_shield.resize(size)
 	_ck_drives.resize(size)
@@ -523,15 +617,17 @@ func add_stand_ins(view: StandInView) -> void:
 			continue
 		var hand: Vector2 = _ck_origin[at]
 		var out: bool = _ck_age[at] >= _ck_wind[at]
+		# Its animation's age: its flight's clock (which waits while a chain flies it on).
+		var age: float = _ck_age[at] - _ck_paused[at] if out else _ck_age[at]
 		var ring: Vector2 = _ck_at[at] - hand if out else Vector2.INF
 		if Carrier.stood_in(_ck_caster[at], _ck_actor[at]):
-			view.fill(view.add(_ck_born[at]), poses, _ck_spell[at], _ck_age[at], _ck_wind[at], _ck_dir[at], _ck_side[at], _ck_actor[at], hand, ring, SpellRuntime.body_of(_ck_caster[at], _ck_actor[at]))
+			view.fill(view.add(_ck_born[at]), poses, _ck_spell[at], age, _ck_wind[at], _ck_dir[at], _ck_side[at], _ck_actor[at], hand, ring, SpellRuntime.body_of(_ck_caster[at], _ck_actor[at]))
 		else:
 			var rank: int = Carrier.echo_rank(poses, at, _ck_caster[at], _ck_on, _ck_born, _ck_tag, _ck_actor, _ck_age, _ck_dir)
 			if rank >= 0:
 				# A ring its staff does not throw (a Double's other): an echo of a chakram's staff, its
 				# ring on its own way.
-				Carrier.add_echo(view, poses, _ck_spell[at], _ck_actor[at], _ck_born[at], rank, _ck_age[at], _ck_wind[at], _ck_life[at], _ck_dir[at], _ck_dir[at], _ck_side[at], hand, ring)
+				Carrier.add_echo(view, poses, _ck_spell[at], _ck_actor[at], _ck_born[at], rank, age, _ck_wind[at], _ck_life[at], _ck_dir[at], _ck_dir[at], _ck_side[at], hand, ring)
 
 
 ## Live throws over every caster, and whether row `at` is one, for tests.
@@ -550,6 +646,16 @@ func throw_far(at: int) -> Vector2:
 
 func throw_back(at: int) -> bool:
 	return _ck_back[at] != 0
+
+
+## Where throw `at` flies on to for its chain (INF when it is not flying to a foe), and the jumps it
+## has left, for tests.
+func throw_chase(at: int) -> Vector2:
+	return _ck_chase[at]
+
+
+func throw_chain(at: int) -> int:
+	return _ck_chain[at]
 
 
 ## A throw of its own, cast by whoever casts this launch (`Spells._caster`): along its fan's line,

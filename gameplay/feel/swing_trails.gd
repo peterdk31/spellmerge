@@ -197,7 +197,7 @@ func trail_of(born: int, from: int = FROM_SWINGS) -> Dictionary:
 	var x := Vector2(rows[i], rows[i + 4])
 	var reach: float = x.length()
 	var colour := Color(rows[i + 8], rows[i + 9], rows[i + 10], rows[i + 11])
-	var red: int = roundi(colour.r * 255.0)
+	var red: int = ManagerScript.red_of(colour.r)
 	var look: int = ManagerScript.look_of_channels(colour.g, colour.b, colour.a)
 	return {
 		&"shader": drawn.shader,

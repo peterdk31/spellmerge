@@ -541,7 +541,11 @@ const LOOK_ENEMY_RAMP: int = 1 << 28
 const LOOK_GRID: int = 24
 const LOOK_LENGTH: int = 72
 const LOOK_CELL_PER_RADIUS: float = 0.25
-const LOOK_ZOOM_MAX: int = 15
+## The most zoom a look carries (its red channel holds ten bits, LOOK_CHANNEL_MAX: a hat ramp and
+## the zoom x 4). Radius ~1,020 px, past the whole picture (640 x 360 world pixels) each way, so a shot
+## bigger still is drawn covering the screen as it hits it: a stack of size cards is drawn as big as
+## it hits, however many (the owner, 2026-12-19, in place of 15, where six Bigger stopped growing).
+const LOOK_ZOOM_MAX: int = (LOOK_CHANNEL_MAX + 1) / 4 - 1
 ## A bolt-like shot of hit radius below this is a speck (an atom): its core is one pixel, no
 ## cross. It travels as zoom 0 in the look (`look_core_zoom`); every other shape of it, and every
 ## shader but the head's core, reads zoom 1 (`look_from_color` never goes below 1).
@@ -4186,16 +4190,16 @@ static func still_code(age: float, left: float) -> float:
 	return ProjectileDraw.still_code(age, left)
 
 
-## The instance colour the shot shaders read as data, a byte per channel: the hat ramp and the zoom
-## in red (`look_red`), the look's bits in green (kinds 1-8), blue (9-16) and alpha (17-24;
-## `ramp_look` adds the enemy ramp's flag). For a shot or effect in `ramp` (`Actors.
+## The instance colour the shot shaders read as data, ten bits a channel (LOOK_CHANNEL_MAX): the
+## hat ramp and the zoom in red (`look_red`), the look's bits in green, blue and alpha
+## (`ramp_look` adds the enemy ramp's flag). For a shot or effect in `ramp` (`Actors.
 ## ramp_of` of its caster: 0-3 a hat ramp, anything else the enemy ramp) at `zoom` (or a dash's
-## length in steps, up to 63) with the packed `look`. Feel's effects use
+## length in steps; up to LOOK_ZOOM_MAX) with the packed `look`. Feel's effects use
 ## it too, so the encoding lives in one place.
 static func look_color(ramp: int, zoom: int, look: int) -> Color:
 	var bits: int = ramp_look(ramp, look)
 	var m: float = float(LOOK_CHANNEL_MAX)
-	return Color(float(look_red(ramp, zoom)) / 255.0, float(bits & LOOK_CHANNEL_MAX) / m, float((bits >> LOOK_CHANNEL_BITS) & LOOK_CHANNEL_MAX) / m, float((bits >> (2 * LOOK_CHANNEL_BITS)) & LOOK_CHANNEL_MAX) / m)
+	return Color(float(look_red(ramp, zoom)) / m, float(bits & LOOK_CHANNEL_MAX) / m, float((bits >> LOOK_CHANNEL_BITS) & LOOK_CHANNEL_MAX) / m, float((bits >> (2 * LOOK_CHANNEL_BITS)) & LOOK_CHANNEL_MAX) / m)
 
 
 ## The look bits an instance colour's green, blue and alpha carry (`look_color`'s inverse).
@@ -4209,10 +4213,15 @@ func look_color_for(caster: int, zoom: int, look: int) -> Color:
 	return look_color(_ramp_of(caster), zoom, look)
 
 
-## The red byte of the instance colour: the hat ramp (0-3; 0 for the enemy ramp, which is a
-## look flag) plus the zoom x 4.
+## The red channel of the instance colour, as a whole number (over LOOK_CHANNEL_MAX): the hat ramp
+## (0-3; 0 for the enemy ramp, which is a look flag) plus the zoom x 4.
 static func look_red(ramp: int, zoom: int) -> int:
-	return (ramp if is_hat_ramp(ramp) else 0) + clampi(zoom, 0, 63) * 4
+	return (ramp if is_hat_ramp(ramp) else 0) + clampi(zoom, 0, LOOK_ZOOM_MAX) * 4
+
+
+## `look_red` back from an instance colour's red channel.
+static func red_of(red: float) -> int:
+	return roundi(red * float(LOOK_CHANNEL_MAX))
 
 
 ## `look` with the enemy ramp's flag for any ramp that is not a hat ramp (the enemy ramp, or no
@@ -4256,12 +4265,12 @@ static func row_reach(rows: PackedFloat32Array, n: int) -> float:
 
 
 static func row_ramp(rows: PackedFloat32Array, n: int) -> int:
-	return roundi(rows[n * DRAW_STRIDE + 8] * 255.0) % 4
+	return red_of(rows[n * DRAW_STRIDE + 8]) % 4
 
 
 ## Shot `n`'s zoom as its shaders read it (`look_red`; 0 a speck's core).
 static func row_zoom(rows: PackedFloat32Array, n: int) -> int:
-	return roundi(rows[n * DRAW_STRIDE + 8] * 255.0) / 4
+	return red_of(rows[n * DRAW_STRIDE + 8]) / 4
 
 
 static func row_look(rows: PackedFloat32Array, n: int) -> int:

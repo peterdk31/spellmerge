@@ -831,8 +831,10 @@ grow. `tests/core/test_size_cards.gd` checks a four-Bigger Hammer and Javelin le
 where a plain one does.
 
 Caps kept: a card's `radius_mult` is 0.25 to 4 (`ModifierBase.ranges`); a growing shot, a beam's
-width and a hole's pull stop at the room's size; a shot is drawn at most `LOOK_ZOOM_MAX` times its
-pixel (about radius 58). Nothing else caps a stack: four Bigger is 1.6^4 = 6.55 times, look and hits.
+width and a hole's pull stop at the room's size; a shot is drawn at most `LOOK_ZOOM_MAX` (255) times its
+pixel (about radius 1,020: past the whole picture each way, so a shot bigger still covers the screen
+drawn as it hits; the owner, 2026-12-19, in place of 15, where six Bigger stopped growing). Nothing
+else caps a stack: four Bigger is 1.6^4 = 6.55 times, look and hits; eight is 43 times.
 
 ## Added shots (+2, +3)
 

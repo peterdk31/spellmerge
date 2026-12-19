@@ -159,13 +159,15 @@ constexpr int LOOK_GRID = 24;
 constexpr double LOOK_CELL_PER_RADIUS = 0.25;
 // A still shot's hit size as drawn, a share of its quad (the manager's STILL_HIT).
 constexpr double STILL_HIT = 0.15;
-constexpr int LOOK_ZOOM_MAX = 15;
 constexpr double SPECK_RADIUS = 2.0;
 constexpr int64_t LOOK_ENEMY_RAMP = 1 << 28;
 constexpr int64_t EMITTING_MASK = ((1 << 23) - 1) & ~(1 << 10);
 // A look channel's bits (ProjectileManager.LOOK_CHANNEL_BITS).
 constexpr int64_t LOOK_CHANNEL_BITS = 10;
 constexpr int64_t LOOK_CHANNEL_MAX = (1 << LOOK_CHANNEL_BITS) - 1;
+// The most zoom a look carries: its red channel's ten bits hold a hat ramp and the zoom x 4
+// (ProjectileManager.LOOK_ZOOM_MAX).
+constexpr int LOOK_ZOOM_MAX = (int)((LOOK_CHANNEL_MAX + 1) / 4 - 1);
 constexpr int PARTICLES_PER_SHOT_MAX = 12;
 // core/actors: the first ramp that is not a hat's, "no team", and the world's (nobody's foe).
 constexpr int RAMP_ENEMY = 4;
@@ -1870,9 +1872,9 @@ inline int64_t particles_of(int64_t look) {
 inline Color look_color(int64_t ramp, int64_t zoom, int64_t look) {
 	const bool hat = is_hat_ramp(ramp);
 	const int64_t bits = hat ? (look & ~LOOK_ENEMY_RAMP) : (look | LOOK_ENEMY_RAMP);
-	const int64_t red = (hat ? ramp : 0) + clampi(zoom, 0, 63) * 4;
+	const int64_t red = (hat ? ramp : 0) + clampi(zoom, 0, (int64_t)LOOK_ZOOM_MAX) * 4;
 	const double m = (double)LOOK_CHANNEL_MAX;
-	return Color((float)((double)red / 255.0), (float)((double)(bits & LOOK_CHANNEL_MAX) / m),
+	return Color((float)((double)red / m), (float)((double)(bits & LOOK_CHANNEL_MAX) / m),
 			(float)((double)((bits >> LOOK_CHANNEL_BITS) & LOOK_CHANNEL_MAX) / m), (float)((double)((bits >> (2 * LOOK_CHANNEL_BITS)) & LOOK_CHANNEL_MAX) / m));
 }
 // `still_code`.

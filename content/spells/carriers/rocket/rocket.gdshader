@@ -31,6 +31,17 @@ const float M_PIXELS = 2.0;
 const float WOBBLE = 1.5;
 const float WOBBLE_RATE = 12.0;
 const float WOBBLE_TURN = 0.3;
+// Its size at zoom 1 in art pixels, times its zoom (`CarrierRocket.LOOK_LONG`, `LOOK_WIDE`,
+// `LOOK_NOSE`, `LOOK_FIN`, `LOOK_FLAME`: the same numbers): from its middle to its nose (and as far
+// to its fins), its body's half-width, its nose's taper, its fins' reach out past its body and their
+// length, and its flame's length. All of it grows with the zoom, as its hit radius does (the zoom is
+// its radius's, `ProjectileManager.look_zoom`), so a rocket of four Bigger is drawn as many times
+// bigger as it hits (the owner, 2026-12-18); its lines stay one pixel.
+const float LOOK_LONG = 5.5;
+const float LOOK_WIDE = 1.5;
+const float LOOK_NOSE = 2.5;
+const float LOOK_FIN = 2.0;
+const float LOOK_FLAME = 2.5;
 
 // What the vertex stage hands a pixel (by mode; see `fragment`): the pixel's world position, the
 // mode, two numbers and four colours.
@@ -81,13 +92,14 @@ void vertex() {
 		// Its middle art pixel (it moves by art pixels, half world units), in art pixels.
 		vec2 px = floor(at * ART_DETAIL);
 		vec2 mid_world = (px + 0.5) / ART_DETAIL;
-		// Its length nose to fins and its half-width, art pixels, growing with its zoom.
-		float long_half = 4.0 + 1.5 * z;
-		float wide = 1.0 + 0.5 * z;
+		// Its length nose to fins and its half-width, art pixels, as many times its zoom-1 size as
+		// its zoom.
+		float long_half = LOOK_LONG * z;
+		float wide = LOOK_WIDE * z;
 		if (quad == Q_LIGHT) {
 			m = M_GLOW;
 			// Its light sits on its flame, behind it.
-			vec2 lamp = mid_world - nose * (long_half + 2.0) / ART_DETAIL;
+			vec2 lamp = mid_world - nose * (long_half + LOOK_FIN * z) / ART_DETAIL;
 			float reach = 9.0 + 2.0 * z;
 			q_lo = lamp - reach;
 			q_hi = lamp + reach;
@@ -95,13 +107,14 @@ void vertex() {
 			a1 = vec4(0.8, 3.0 + z, 0.35, reach);
 			k0 = vec4(L.glow, 1.0);
 		} else {
-			float half_size = (long_half * 2.0 + 6.0) / ART_DETAIL;
+			// Its box: its flame's tip (its flicker at most 2 x zoom) or a fin's, whichever is further.
+			float half_size = (long_half + (LOOK_FLAME + 2.0) * z + 2.0) / ART_DETAIL;
 			q_lo = mid_world - half_size;
 			q_hi = mid_world + half_size;
 			a0 = vec4(px, long_half, wide);
-			// Its nose's way, and the flame's flicker (a new length every 20th of a second or so,
-			// re-rolled as its wobble's round turns).
-			a1 = vec4(nose, floor(hash_seeded(floor(sim_time * 20.0), floor(phase), 17.0, L.seed) * 3.0), 0.0);
+			// Its nose's way, the flame's flicker (a new length every 20th of a second or so,
+			// re-rolled as its wobble's round turns) and its zoom.
+			a1 = vec4(nose, floor(hash_seeded(floor(sim_time * 20.0), floor(phase), 17.0, L.seed) * 3.0) * z, z);
 			k0 = vec4(L.hot, 1.0);
 			k1 = vec4(L.hi, 1.0);
 			k2 = vec4(L.mid, 1.0);
@@ -138,8 +151,8 @@ void fragment() {
 		colour = vec4(c0.rgb * lit * glow_strength, v0.z * falloff(r, v0.w));
 	} else {
 		// The rocket round art pixel v0.xy, v0.z art pixels from its middle to its nose and as far
-		// to its fins, v0.w its body's half-width; v1.xy its nose's way, v1.z its flame's flicker.
-		// c0 white-hot, c1 light, c2 base, c3 shadow.
+		// to its fins, v0.w its body's half-width; v1.xy its nose's way, v1.z its flame's flicker, v1.w
+		// its zoom (what its nose, fins and flame are times). c0 white-hot, c1 light, c2 base, c3 shadow.
 		vec2 q = A + 0.5 - (v0.xy + 0.5);
 		vec2 nose = v1.xy;
 		vec2 across = vec2(-nose.y, nose.x);
@@ -151,11 +164,14 @@ void fragment() {
 		// Lit from the top-left: the side of it facing up the screen is light.
 		bool up = dot(across * sign(v + 0.001), vec2(-0.7071, -0.7071)) > 0.0;
 		// Its half-width along it: a point at its nose, its body, fins at its back.
-		float nose_from = len - 2.5;
-		float body = u > nose_from ? wide * (len - u) / 2.5 : wide;
+		float grown = v1.w;
+		float taper = LOOK_NOSE * grown;
+		float nose_from = len - taper;
+		float body = u > nose_from ? wide * (len - u) / taper : wide;
 		bool in_body = u >= -len && u <= len + 0.5 && s <= body + 0.5;
-		bool in_fin = !in_body && u >= -len - 0.5 && u < -len + 2.0 && s <= wide + 2.0;
-		float flame = 2.5 + v1.z;
+		float fin = LOOK_FIN * grown;
+		bool in_fin = !in_body && u >= -len - 0.5 && u < -len + fin && s <= wide + fin;
+		float flame = LOOK_FLAME * grown + v1.z;
 		bool in_flame = u < -len - 0.5 && u >= -len - 0.5 - flame && s <= max(wide - 0.5, 0.5) * (1.0 - (-len - 0.5 - u) / (flame + 1.0)) + 0.5;
 		if (in_body) {
 			bool edge = s > body - 0.5;
@@ -165,7 +181,7 @@ void fragment() {
 			colour = vec4(up ? c2.rgb : c3.rgb, 1.0);
 		} else if (in_flame) {
 			// White-hot at its root, light at its tip.
-			colour = vec4(-u < len + 2.0 ? c0.rgb : c1.rgb, 1.0);
+			colour = vec4(-u < len + 2.0 * grown ? c0.rgb : c1.rgb, 1.0);
 		}
 	}
 	// Only the box's pixels: the rest of the triangle is outside the quad.

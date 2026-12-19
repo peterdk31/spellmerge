@@ -64,7 +64,7 @@ void vertex() {
 	vec2 corner = vec2(fract(UV.x) > 0.5 ? 2.0 : 0.0, fract(UV.y) > 0.5 ? 2.0 : 0.0);
 	Look L = look_from_color(COLOR, INSTANCE_CUSTOM.rgb, 0.0, true);
 	// Zoom 0 in the look (`look_core_zoom`): a speck; the rest is drawn at 1.
-	bool speck = floor(COLOR.r * 255.0 + 0.5) < 4.0;
+	bool speck = floor(COLOR.r * LOOK_CHANNEL + 0.5) < 4.0;
 	float z = L.zoom;
 	vec3 b = L.bits;
 	bool live = flag_set(flags, HF_LIVE);

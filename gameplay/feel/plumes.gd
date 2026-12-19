@@ -206,7 +206,8 @@ func watches(body: int) -> bool:
 
 
 ## A watched body's shots were drawn (`view`; read now, never kept): each trails its kinds, born
-## `behind` its place back along its way. Only a frame whose drawing stepped the manager's clock gives
+## `behind` its place back along its way, times its zoom (a bigger shot is drawn as many times longer,
+## so its smoke leaves its tail, never its middle). Only a frame whose drawing stepped the manager's clock gives
 ## off (a frame drawn again with no tick, or a pause, gives off none), and the first after a gap
 ## gives off one tick's share, never a burst.
 func see(view: StillShotView) -> void:
@@ -224,8 +225,9 @@ func see(view: StillShotView) -> void:
 	for n in view.count:
 		var back: Vector2 = -view.way(n)
 		var at: Vector2 = view.at(n)
+		var zoom: float = float(view.zoom(n))
 		for k in kinds:
-			give_off(k, at + back * _kinds[k].behind, back, _seen_delta)
+			give_off(k, at + back * _kinds[k].behind * zoom, back, _seen_delta)
 
 
 ## A shot of carrier `carrier` that Feel draws itself (no watched body: a Lob's ball, `lob_looks.gd`)

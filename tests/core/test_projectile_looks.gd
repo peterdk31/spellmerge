@@ -48,7 +48,7 @@ func kind_at(node: MultiMeshInstance2D, i: int) -> int:
 func look_at(node: MultiMeshInstance2D, i: int) -> Array[int]:
 	var buffer: PackedFloat32Array = node.multimesh.buffer
 	var at: int = i * ManagerScript.DRAW_STRIDE + 8
-	var red: int = roundi(buffer[at] * 255.0)
+	var red: int = ManagerScript.red_of(buffer[at])
 	var look: int = ManagerScript.look_of_channels(buffer[at + 1], buffer[at + 2], buffer[at + 3])
 	return [red % 4, red / 4, look] as Array[int]
 
@@ -146,17 +146,17 @@ func test_a_shot_of_no_actor_is_drawn_as_an_enemys_bolt() -> void:
 
 func test_the_instance_colour_keeps_every_hat_ramps_bytes() -> void:
 	for ramp in 4:
-		for zoom in [1, 4, 15, 63]:
+		for zoom in [1, 4, 15, 63, ManagerScript.LOOK_ZOOM_MAX]:
 			var look: int = ManagerScript.pack_look(PackedInt32Array([1, 5, 12, ManagerScript.LOOK_SLICK])) | (1 << 29)
 			var data: Color = ManagerScript.look_color(ramp, zoom, look)
-			check_equal(roundi(data.r * 255.0), ramp + zoom * 4, "ramp %d at zoom %d: red is ramp + zoom x 4" % [ramp, zoom])
+			check_equal(ManagerScript.red_of(data.r), ramp + zoom * 4, "ramp %d at zoom %d: red is ramp + zoom x 4" % [ramp, zoom])
 			check_equal(ManagerScript.look_of_channels(data.g, data.b, data.a), look, "and the look's bits, Feel's EXACT included, are as they were")
 
 
 func test_an_enemy_is_drawn_in_the_enemy_ramp() -> void:
 	var look: int = ManagerScript.pack_look(PackedInt32Array([1, 9]))
 	var data: Color = ManagerScript.look_color(ActorsScript.RAMP_ENEMY, 2, look)
-	check_equal(roundi(data.r * 255.0), 2 * 4, "the enemy ramp takes ramp 0's place in red")
+	check_equal(ManagerScript.red_of(data.r), 2 * 4, "the enemy ramp takes ramp 0's place in red")
 	check_equal(ManagerScript.look_color(ActorsScript.NONE, 2, look), data, "no ramp draws as the enemy ramp")
 	var bits: int = ManagerScript.look_of_channels(data.g, data.b, data.a)
 	check_equal(bits, look | ManagerScript.LOOK_ENEMY_RAMP, "with the enemy ramp's flag beside its kinds")

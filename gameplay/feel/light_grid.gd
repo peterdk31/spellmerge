@@ -447,7 +447,7 @@ func _lamp(cx: float, cy: float, hx: float, hy: float, wx: float, wy: float, r: 
 ## The glow of the row at `at` of `rows` (its colour at +8, its core at +12): `look_from_color`'s
 ## glow.
 func glow_of(rows: PackedFloat32Array, at: int) -> Vector3:
-	var red: float = floorf(rows[at + 8] * 255.0 + 0.5)
+	var red: float = floorf(rows[at + 8] * LOOK_CHANNEL + 0.5)
 	var who: int = int(fmod(red, 4.0))
 	var b0: int = int(floorf(rows[at + 9] * LOOK_CHANNEL + 0.5))
 	var b1: int = int(floorf(rows[at + 10] * LOOK_CHANNEL + 0.5))

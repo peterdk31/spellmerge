@@ -129,6 +129,44 @@ func test_the_rocket_trails_its_plume_behind_it_and_a_bolt_none() -> void:
 	check(plumes.drawn() > 0, "the ring is drawn")
 
 
+## Regression (the owner, 2026-12-18): a rocket of four Bigger is drawn its zoom times as long, so its
+## smoke is born `behind` it times its zoom, at its grown tail, never inside it.
+func test_a_bigger_rocket_s_smoke_leaves_its_grown_tail() -> void:
+	var mgr := own(ManagerScript.new()) as ManagerScript
+	mgr.actors = own(ActorSeats.table()) as ActorsScript
+	mgr.events = own(EventsScript.new()) as EventsScript
+	mgr.set_bounds(Rect2(0.0, 0.0, 2000.0, 400.0))
+	mgr.set_cap(64)
+	root.add_child(mgr)
+	var spells := own(SpellsScript.new()) as SpellRuntime
+	spells.registry = registry
+	spells.projectiles = mgr
+	spells.register_bodies()
+	mgr.still_shots_drawn.connect(plumes.see)
+	var body: int = mgr.register_body(ROCKET.look_shader, ManagerScript.MESH_HEAD)
+	plumes.attach(mgr.shot_view, spells)
+	var kind: PlumeKind = load("res://content/plumes/rocket_trail.tres") as PlumeKind
+	var bigger: float = ROCKET.radius * pow(1.6, 4)
+	var zoom: int = ManagerScript.look_zoom(bigger)
+	check(zoom >= 6, "four Bigger draw it at zoom %d" % zoom)
+	var nearest: Dictionary = {}
+	for radius: float in [ROCKET.radius, bigger]:
+		var before: int = plumes.given
+		var slot: int = mgr.spawn(0, Vector2(400.0, 200.0), Vector2.RIGHT * 150.0, 5.0, radius)
+		mgr.set_carrier_card(slot, ROCKET.id, body)
+		_run(mgr, 20)
+		var at: Vector2 = mgr.shot_view.get_position_of(slot)
+		check(plumes.given > before, "it smokes at radius %.1f" % radius)
+		var least: float = INF
+		for r in range(before, plumes.given):
+			least = minf(least, at.x - plumes.born_at(r).x)
+		nearest[radius] = least
+		mgr.end_life(slot)
+		_run(mgr, 2)
+	check(nearest[ROCKET.radius] < kind.behind * zoom * 0.5, "a plain rocket smokes close behind it (%.1f)" % nearest[ROCKET.radius])
+	check(nearest[bigger] >= kind.behind * zoom - kind.spread - 1.0, "a bigger one at its grown tail, %.1f behind (at least %.1f)" % [nearest[bigger], kind.behind * zoom])
+
+
 func _run(mgr: ManagerScript, frames: int) -> void:
 	for n in frames:
 		mgr.step(1.0 / 60.0)

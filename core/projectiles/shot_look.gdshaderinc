@@ -7,10 +7,10 @@
 // The instance data (the projectile manager's and Feel's batches):
 //   custom data rgb  the core colour (the first infusion's tint; white for none)
 //   custom data a    the kind and a code as 1 - (kind + code) / 16 (`coded_kind`, `coded_code`)
-//   colour r         player + zoom x 4, as n / 255: the shapes grow with the zoom while every
-//                    line stays one pixel, so a bigger shot is bigger, never chunkier (63 at
-//                    most: Feel's flash shaders read their zoom from the row's transform
-//                    instead, so no cue is capped in size)
+//   colour r         player + zoom x 4, as n / LOOK_CHANNEL: the shapes grow with the zoom while
+//                    every line stays one pixel, so a bigger shot is bigger, never chunkier (255
+//                    at most, LOOK_ZOOM_MAX: past the whole picture; Feel's flash shaders read
+//                    their zoom from the row's transform instead, so no cue is capped in size)
 //   colour g, b, a   the look, as n / LOOK_CHANNEL (ten bits a channel): one bit per layer kind
 //                    (kind 1 is bit 0 of green, kind 11 bit 0 of blue, kind 21 bit 0 of alpha),
 //                    every kind the shot's cards bring, and the flags (ENEMY_RAMP, EXACT, at the
@@ -210,7 +210,7 @@ Look look_of(vec3 c, float who, float z, vec3 b, float s, bool particles) {
 
 // The look an instance colour carries (see above), with the core colour `c`.
 Look look_from_color(vec4 color, vec3 c, float s, bool particles) {
-	float red = floor(color.r * 255.0 + 0.5);
+	float red = floor(color.r * LOOK_CHANNEL + 0.5);
 	return look_of(c, mod(red, 4.0), max(floor(red / 4.0), 1.0), floor(color.gba * LOOK_CHANNEL + 0.5), s, particles);
 }
 

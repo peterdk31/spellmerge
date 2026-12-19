@@ -19,6 +19,7 @@ const AudioScript := preload("res://core/audio/audio.gd")
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
+const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 
 const STEP: float = 0.0625
 ## A short step: one frame at 64 fps.
@@ -278,7 +279,7 @@ func test_the_cast_flash_is_drawn_at_the_staff_tip_turned_along_the_aim() -> voi
 
 func test_the_cast_flash_is_drawn_in_its_players_colours() -> void:
 	var buffer: PackedFloat32Array = _cast_flash()
-	check_equal(roundi(buffer[8] * 255.0) % 4, 1, "it is drawn in the colours of player 2")
+	check_equal(ProjectileManagerScript.red_of(buffer[8]) % 4, 1, "it is drawn in the colours of player 2")
 
 
 # --- The flash pool --------------------------------------------------------------------------

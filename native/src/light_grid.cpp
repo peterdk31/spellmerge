@@ -306,7 +306,7 @@ Vector3 look_glow(double cr, double cg, double cb, int64_t who, int64_t b0, int6
 }
 
 Vector3 glow_of(const float *row, Grid &gr) {
-	const double red = std::floor((double)row[8] * 255.0 + 0.5);
+	const double red = std::floor((double)row[8] * LG_LOOK_CHANNEL + 0.5);
 	const int64_t who = (int64_t)std::fmod(red, 4.0);
 	const int64_t b0 = (int64_t)std::floor((double)row[9] * LG_LOOK_CHANNEL + 0.5);
 	const int64_t b1 = (int64_t)std::floor((double)row[10] * LG_LOOK_CHANNEL + 0.5);

@@ -406,7 +406,7 @@ func _show_flash(kind: int, at: Vector2, dir: Vector2, core: Color, ramp: int, l
 	_flash_ramp[slot] = ramp
 	# As big as it is asked to be (the owner, 2026-11-09: no cue is capped in size): an explosion's
 	# part takes its radius / 2 as its zoom. The shaders read the size from the row's transform, not
-	# the look's red byte (which holds 63 at most).
+	# the look's red channel (which holds LOOK_ZOOM_MAX at most).
 	_flash_zoom[slot] = maxi(zoom, 1)
 	_flash_look[slot] = look
 	_flash_age[slot] = 0.0

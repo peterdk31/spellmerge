@@ -4,14 +4,15 @@ extends "res://tests/support/screenshot.gd"
 ## but not the hit boxes ... Like wisp swarm"; docs/CARRIERS.md, "Size"). For each carrier, player 1
 ## casts it to the right with no size card (left) and with four Bigger (right), taken mid-blow, with
 ## what it hits outlined in white over it: a melee carrier's reach round the hand (a slam's footprint under its head's end round
-## its impact), each wisp's hit circle, a lob's burst where it lands, each saw disc, a beam's edges.
+## its impact), each wisp's hit circle, a lob's burst where it lands, each saw disc, a beam's edges,
+## each flying shot's hit circle (a rocket's).
 ## `size_<card>` is each pair, the picture at half its size; `size_growth_beam` a beam with Growth
 ## (plain and with four Bigger), taken once it has grown, its hit edges where its hits are then.
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 ## The carriers shown, and the frames after their wind-up each is taken (mid-blow).
-const CARDS: Array[StringName] = [&"katana", &"scythe", &"hammer", &"claws", &"javelin", &"wisps", &"lob", &"saw", &"beam", &"growth_beam"]
-const AFTER: Dictionary = {&"katana": 2, &"scythe": 5, &"hammer": 4, &"claws": 6, &"javelin": 3, &"wisps": 40, &"lob": 30, &"saw": 30, &"beam": 10, &"growth_beam": 15}
+const CARDS: Array[StringName] = [&"katana", &"scythe", &"hammer", &"claws", &"javelin", &"wisps", &"lob", &"saw", &"beam", &"growth_beam", &"rocket"]
+const AFTER: Dictionary = {&"katana": 2, &"scythe": 5, &"hammer": 4, &"claws": 6, &"javelin": 3, &"wisps": 40, &"lob": 30, &"saw": 30, &"beam": 10, &"growth_beam": 15, &"rocket": 24}
 ## The cards cast before the carrier, by entry (a beam with Growth).
 const BEFORE: Dictionary = {&"growth_beam": [&"growth"]}
 ## The carrier card of an entry that is not one itself.
@@ -128,6 +129,12 @@ func _outline(outline: HitOutline, spells: Node, wizard: Actor, spell: CompiledS
 			var half: float = spell.radius * 0.5 * grown
 			var end: Vector2 = hand + Vector2(spell.ray_length, 0.0)
 			outline.lines.append_array([hand + Vector2(0.0, -half), end + Vector2(0.0, -half), hand + Vector2(0.0, half), end + Vector2(0.0, half)])
+		&"rocket":
+			var shots: Node = root.get_node("Projectiles")
+			for slot: int in int(shots.get("_cap")):
+				if shots.call("is_alive", slot):
+					var p: Vector2 = shots.call("get_position_of", slot)
+					outline.circles.append(Vector3(p.x, p.y, float(shots.call("get_radius_of", slot))))
 		_:
 			outline.circles.append(Vector3(hand.x, hand.y, spell.ray_length))
 	outline.queue_redraw()

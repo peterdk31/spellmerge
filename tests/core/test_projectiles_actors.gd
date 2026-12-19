@@ -280,13 +280,13 @@ func test_a_wizard_draws_in_its_hat_ramp_and_an_enemy_in_the_enemy_batch() -> vo
 	check_equal(mgr.drawn, 2, "both drawn")
 	check_equal(mgr.drawn_enemy, 1, "the enemy's in the enemy batch")
 	var hat: PackedFloat32Array = mgr._draw_node.multimesh.buffer
-	var red: int = roundi(hat[8] * 255.0)
+	var red: int = ManagerScript.red_of(hat[8])
 	var hat_bits: int = ManagerScript.look_of_channels(hat[9], hat[10], hat[11])
 	check_equal(red % 4, 1, "the wizard at id 8 (seat 1) draws in hat ramp 1")
 	check_equal(hat_bits & ManagerScript.LOOK_ENEMY_RAMP, 0, "without the enemy ramp's flag")
 	var enemy: PackedFloat32Array = mgr._enemy_node.multimesh.buffer
 	var bits: int = ManagerScript.look_of_channels(enemy[9], enemy[10], enemy[11])
-	check(roundi(enemy[8] * 255.0) % 4 == 0 and (bits & ManagerScript.LOOK_ENEMY_RAMP) != 0, "the enemy's shot has the enemy ramp's flag")
+	check(ManagerScript.red_of(enemy[8]) % 4 == 0 and (bits & ManagerScript.LOOK_ENEMY_RAMP) != 0, "the enemy's shot has the enemy ramp's flag")
 
 
 func test_enemy_shots_are_drawn_by_the_shader_above_the_hats() -> void:
@@ -328,7 +328,7 @@ func test_the_look_statics_take_a_ramp() -> void:
 	check_equal(ManagerScript.look_red(ActorsScript.RAMP_ENEMY, 1), 4, "the enemy ramp adds nothing to the red")
 	check_equal(ManagerScript.ramp_look(1, ManagerScript.LOOK_ENEMY_RAMP), 0, "a hat ramp clears the enemy flag")
 	check_equal(ManagerScript.ramp_look(ActorsScript.RAMP_ENEMY, 0), ManagerScript.LOOK_ENEMY_RAMP, "the enemy ramp sets it")
-	check_equal(ManagerScript.look_color(3, 2, 0), Color(float(3 + 8) / 255.0, 0.0, 0.0, 0.0), "look_color packs the ramp and zoom")
+	check_equal(ManagerScript.look_color(3, 2, 0), Color(float(3 + 8) / float(ManagerScript.LOOK_CHANNEL_MAX), 0.0, 0.0, 0.0), "look_color packs the ramp and zoom")
 
 
 func test_tint_of_a_caster_follows_its_ramp() -> void:

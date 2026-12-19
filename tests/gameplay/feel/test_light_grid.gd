@@ -57,7 +57,7 @@ static func _rows(kind: int, seed_of: int) -> PackedFloat32Array:
 		rows[at + 6] = rng.randf_range(0.0, 1.4)
 		# The colour: player and zoom in red, the look bits in green, blue and alpha.
 		var red: int = rng.randi_range(0, 3) + 4 * rng.randi_range(0, 5)
-		rows[at + 8] = float(red) / 255.0
+		rows[at + 8] = float(red) / LightGridScript.LOOK_CHANNEL
 		var bits: int = 0
 		for layer in [2, 5, 9, 14, 3, 18, 23]:
 			if rng.randf() < 0.3:

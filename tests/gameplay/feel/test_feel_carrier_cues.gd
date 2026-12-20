@@ -210,3 +210,17 @@ func test_a_wind_ups_cue_ends_when_it_is_cancelled() -> void:
 	spells.winding = false
 	feel.step(0.05)
 	check_equal(feel.flashes_of(&"ring_in"), 0, "gone the frame its wind-up is over, not after its second")
+
+
+## A flash on a staff tip turns with the tip as its part's way says: along the live aim (`aim`), or
+## not at all for a fixed way (`up`: the Thunderbolt's arc crackling up to the sky, the owner,
+## 2026-12-20). It was turned along the aim whatever its way.
+func test_a_tip_flash_of_a_fixed_way_keeps_its_way_as_the_tip_turns() -> void:
+	var spells := own(Winding.new()) as Winding
+	feel.spells = spells
+	var looks: Array[StringName] = [&"thunderbolt"]
+	bus.cast_winding.emit(0, 1, &"thunderbolt", Vector2(40, 40), Vector2.RIGHT, 1.0, FROST, 0, 0, &"", looks, PackedFloat32Array([1.0]))
+	feel.step(0.05)
+	check_equal(feel.flashes_of(&"arc"), 1, "the arc crackles on the tip")
+	check(Vector2(feel.flash_info(&"arc")["dir"]).is_equal_approx(Vector2.UP), "up, though the tip aims right")
+	check(Vector2(feel.flash_info(&"arc")["at"]).is_equal_approx(Vector2(40, 40)), "on the tip")

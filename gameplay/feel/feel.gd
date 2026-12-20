@@ -33,7 +33,8 @@ extends Node
 ## pillar it knocks stone chips back. Where a shot lands it shows a flash in the shot's own
 ## ramp and cards (see "Flashes" below).
 ##
-## On `spell_cast` it plays the carrier card's `cast_cue` at the staff tip in the player's colours
+## On `spell_cast` (a seat's cast leaving its staff: the end of its wind-up) it plays the carrier
+## card's `cast_cue` at the staff tip in the player's colours
 ## (`cast` unless the card names another: a flash, a ring for a ring carrier, and a little kick of
 ## the camera against the aim); where a shot strikes, its card's `impact_cue` (S6 2).
 ##
@@ -900,6 +901,10 @@ var _flash_wind: PackedInt32Array = PackedInt32Array()
 ## seconds follow what the wind-up has left (`Spells.cooldown_left`), so a chill that stretches the
 ## wind-up, or a freeze that holds it, stretches or holds the ring too, as it does the lane.
 var _flash_lasts_wind: PackedByteArray = PackedByteArray()
+## How each flash on a staff tip turns as the tip turns (`FeelFlashes._place_on_tip`), by its part's
+## way (`CueBase.WAYS`): TIP_ALONG along the live aim (`aim`), TIP_AGAINST against it (`back`), or
+## TIP_FIXED not at all (`right`, `up`: a Thunderbolt's arc up to the sky stays pointing up).
+var _flash_tip_way: PackedByteArray = PackedByteArray()
 ## Each flash's look as its instance colour (`ProjectileManager.look_color` of its ramp, zoom and
 ## look, worked out once when it is shown, not every frame), whether it moves or ends by what the
 ## game says (it follows a body, sits on a staff tip or lasts a wind-up: FeelFlashes'

@@ -24,7 +24,12 @@ const NativeScript := preload("res://core/native/native.gd")
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`. `_flash_offset` is read through `feel`: tests
 ## and a screenshot put their own in its place (test_feel_poof.gd, shot_staff_swap.gd).
-const LINKED: Array[StringName] = [&"feel", &"_cue_plans", &"_status_effect", &"_flash_buffer", &"_arc_buffer", &"_status_buffer", &"_floor_buffer", &"_blast_buffer", &"_flash_kind", &"_flash_at", &"_flash_dir", &"_flash_core", &"_flash_ramp", &"_flash_zoom", &"_flash_look", &"_flash_age", &"_flash_seconds", &"_flash_length", &"_flash_follow", &"_flash_light", &"_flash_tip", &"_flash_floor", &"_flash_wind", &"_flash_lasts_wind", &"_flash_kinds", &"_flash_codes", &"_flash_rows", &"_code_light", &"_table_floor", &"_flash_look_color", &"_flash_special", &"_flash_aged", &"_flash_special_slots", &"_flash_row_counts"]
+## How a flash on a staff tip turns as the tip turns (Feel's `_flash_tip_way`): along the live aim,
+## against it, or not at all.
+const TIP_ALONG: int = 0
+const TIP_AGAINST: int = 1
+const TIP_FIXED: int = 2
+const LINKED: Array[StringName] = [&"feel", &"_cue_plans", &"_status_effect", &"_flash_buffer", &"_arc_buffer", &"_status_buffer", &"_floor_buffer", &"_blast_buffer", &"_flash_kind", &"_flash_at", &"_flash_dir", &"_flash_core", &"_flash_ramp", &"_flash_zoom", &"_flash_look", &"_flash_age", &"_flash_seconds", &"_flash_length", &"_flash_follow", &"_flash_light", &"_flash_tip", &"_flash_floor", &"_flash_wind", &"_flash_lasts_wind", &"_flash_tip_way", &"_flash_kinds", &"_flash_codes", &"_flash_rows", &"_code_light", &"_table_floor", &"_flash_look_color", &"_flash_special", &"_flash_aged", &"_flash_special_slots", &"_flash_row_counts"]
 
 static var _flash_mesh: ArrayMesh = null
 static var _blast_mesh: ArrayMesh = null
@@ -52,6 +57,7 @@ var _flash_tip: PackedInt32Array
 var _flash_floor: PackedByteArray
 var _flash_wind: PackedInt32Array
 var _flash_lasts_wind: PackedByteArray
+var _flash_tip_way: PackedByteArray
 var _flash_kinds: Array[FlashKind]
 var _flash_codes: Dictionary
 var _flash_rows: Dictionary
@@ -191,9 +197,11 @@ func _play_flash(flash: CuePlanScript.Flash, cue: CueContextScript) -> void:
 	# A followed cue's flash sits where it was played from its body (S6, item 9).
 	if follow != null and feel._cue_flash >= 0:
 		feel._flash_offset[feel._cue_flash] = at - feel._place_now(follow)
-	# One on a staff tip sits where it was played from the tip, along the aim, as the tip turns.
+	# One on a staff tip sits where it was played from the tip, along the aim, as the tip turns, and
+	# turns with it as its way says (`_flash_tip_way`).
 	if feel._cue_flash >= 0 and _flash_tip[feel._cue_flash] != ActorsScript.NONE:
 		feel._flash_offset[feel._cue_flash] = (at - cue.at).rotated(-cue.aim.angle()) if cue.aim.is_finite() else Vector2.ZERO
+		_flash_tip_way[feel._cue_flash] = TIP_ALONG if turn == CuePlanScript.WAY_AIM else (TIP_AGAINST if turn == CuePlanScript.WAY_BACK else TIP_FIXED)
 
 
 ## Make the flash batches (see "Flashes" above): a MultiMesh of `effect_slots` quads in world
@@ -351,6 +359,8 @@ func _size_flashes(slots: int) -> void:
 	_flash_wind.fill(-1)
 	_flash_lasts_wind.resize(slots)
 	_flash_lasts_wind.fill(0)
+	_flash_tip_way.resize(slots)
+	_flash_tip_way.fill(TIP_ALONG)
 	_flash_look_color.resize(slots)
 	_flash_special.resize(slots)
 	_flash_special.fill(0)
@@ -417,6 +427,7 @@ func _show_flash(kind: int, at: Vector2, dir: Vector2, core: Color, ramp: int, l
 	_flash_tip[slot] = feel._cue_tip
 	_flash_wind[slot] = feel._cue_wind
 	_flash_lasts_wind[slot] = 0
+	_flash_tip_way[slot] = TIP_ALONG
 	_flash_floor[slot] = 0
 	_flash_light[slot] = 0.0 if feel._cue_unlit else float(_code_light.get(kind, 0.0))
 	if (kind == FeelScript.KIND_SHELL or kind == FeelScript.KIND_FIREBALL) and feel._spectacle != null:
@@ -436,8 +447,9 @@ func _show_flash(kind: int, at: Vector2, dir: Vector2, core: Color, ramp: int, l
 
 
 ## Flash `slot` on its actor's staff tip as it is now, turned with its live aim (a wind-up's ring
-## follows the staff as the aim follows the stick, as its lane does: `lanes.gd`); where it was while
-## the actor has no aim.
+## follows the staff as the aim follows the stick, as its lane does: `lanes.gd`), against it for a
+## part whose way is `back`, and still for one whose way is fixed (`up`, `right`: `_flash_tip_way`);
+## where it was while the actor has no aim.
 func _place_on_tip(slot: int) -> void:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	# The aim is asked of the spell runtime's view (core/spells/spells_view.gd).
@@ -450,7 +462,11 @@ func _place_on_tip(slot: int) -> void:
 	if not tip.is_finite() or not way.is_finite() or way.is_zero_approx():
 		return
 	_flash_at[slot] = (tip + feel._flash_offset[slot].rotated(way.angle())).round()
-	_flash_dir[slot] = way.normalized()
+	var turns: int = _flash_tip_way[slot]
+	if turns == TIP_ALONG:
+		_flash_dir[slot] = way.normalized()
+	elif turns == TIP_AGAINST:
+		_flash_dir[slot] = -way.normalized()
 
 
 ## Age the flashes by `real_delta` and write the live ones into their batches, oldest first: the

@@ -56,7 +56,7 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		# and `_staff_of_tag` (`staff_of`), the helpers of the moments of a carrier shown and a
 		# move ended, `_cast_left_moment` (`leaving_cast`, `staff_of`, `aim_origin_of`, `aim_of`), and
 		# `_interrupted_moment` (`aim_origin_of`, `aim_of`: where a broken wind-up's staff was), and
-		# `_spell_cast_moment` (`leaving_cast`: the colours of a seat's cast leaving).
+		# `_spell_cast_moment` (`leaving_colours`: the colours of a seat's cast leaving).
 		"res://gameplay/feel/feel_casts.gd": {"_winding_moment": 2, "_moves_along": 1, "_staff_of_tag": 1, "_cast_left_moment": 4, "_interrupted_moment": 2, "_spell_cast_moment": 1},
 		# `_cue_tag` (`cue_tag`, true only as the event is sent: the moments' helper) and
 		# `_staff_shown_moment` (`current_tag`, `profile`).

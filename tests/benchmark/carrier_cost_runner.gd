@@ -194,7 +194,8 @@ func _top_up(delta: float) -> void:
 	if compiled == null or compiled.casts.is_empty():
 		return
 	var group: CompiledGroup = compiled.casts[0].group
-	var life: float = maxf(group.spells[0].lifetime, 0.05) if not group.is_empty() else 0.3
+	var first_life: float = spells.call(&"first_lifetime", group) as float
+	var life: float = maxf(first_life, 0.05) if first_life >= 0.0 else 0.3
 	var budget: int = ceili(ALIVE_SPREAD * float(alive) * delta / life)
 	var generation: int = (spells.get(&"_current") as PackedInt32Array)[index]
 	var count: int = _row_count()

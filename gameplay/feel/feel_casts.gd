@@ -44,7 +44,7 @@ func _on_spell_cast(player: int, spell_id: StringName, origin: Vector2, directio
 
 
 ## The moment of a `spell_cast` (`ViewLater.hear_at`, read as it is sent): the actor the seat
-## drives then, the colours of the cast leaving (`Spells.leaving_cast`: the player sends its
+## drives then, the colours of the cast leaving (`Spells.leaving_colours`: the player sends its
 ## `spell_cast` while `cast_left` is sent for it; its first carrier's tint and look, white and no
 ## cards for none) and its `FeelCues.body_moment`.
 func _spell_cast_moment(args: Array) -> Array:
@@ -53,9 +53,8 @@ func _spell_cast_moment(args: Array) -> Array:
 	var known: bool = table != null and player >= 0 and player < ActorsScript.SEATS
 	var actor: int = table.actor_of_seat(player) if known else ActorsScript.NONE
 	var spells: Node = feel.spells
-	var cast: CompiledCast = spells.call(&"leaving_cast") as CompiledCast if spells != null and spells.has_method(&"leaving_cast") else null
-	var first: CompiledSpell = cast.group.spells[0] if cast != null and cast.group != null and not cast.group.is_empty() else null
-	var moment: Array = [actor, first.tint if first != null else Color.WHITE, first.look if first != null else 0]
+	var colours: Array = spells.call(&"leaving_colours") as Array if spells != null and spells.has_method(&"leaving_colours") else [Color.WHITE, 0]
+	var moment: Array = [actor, colours[0], colours[1]]
 	moment.append_array(_job_cues.body_moment(actor, actor))
 	return moment
 

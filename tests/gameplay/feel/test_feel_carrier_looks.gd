@@ -26,6 +26,10 @@ class Leaving:
 	func leaving_cast() -> CompiledCast:
 		return cast
 
+	func leaving_colours() -> Array:
+		var first: CompiledSpell = cast.group.spells[0] if cast != null and cast.group != null and not cast.group.is_empty() else null
+		return [first.tint if first != null else Color.WHITE, first.look if first != null else 0]
+
 
 class CardsRegistry:
 	extends RegistryScript

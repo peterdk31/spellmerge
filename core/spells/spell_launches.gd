@@ -304,8 +304,9 @@ func _fire_group(group: CompiledGroup, actor: int, staff: int, generation: int, 
 	var made: int = 0
 	for spell in group.spells:
 		var heading: Vector2 = direction
-		# A carrier that acts all round what casts it (a Pulse) is not aimed: a scatter turns the others.
-		if group.scatter and not spell.has_trait(CarrierTraits.WAVE):
+		# A carrier that acts all round what casts it (a Pulse) or strikes from the sky onto it (a
+		# Thunderbolt) is not aimed: a scatter turns the others.
+		if group.scatter and not spell.has_trait(CarrierTraits.UNAIMED):
 			heading = DMath.rotated(direction, _scatter_roll() * TAU)
 		made += _fire_spell(spell, actor, staff, generation, origin, heading, source, from_caster, false)
 	return made

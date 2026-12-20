@@ -83,5 +83,14 @@ const STAYS: int = 1 << 18
 ## hand (a swing, a javelin's lunge, a spray's jet).
 const FLIES: int = 1 << 19
 
+## It comes down from above onto a spot (a thunderbolt): it meets no wall and flies nowhere, but
+## Chain strikes again from the sky on the next foe, and Orbit puts its spot on the orbit ring
+## round its caster (docs/milestones/thunderbolt.md; the owner, 2026-12-20).
+const SKY: int = 1 << 20
+
+## The carriers no aim points (a ring round its cast point, a strike from the sky onto its caster's
+## spot): a scatter turns nothing on them (`StaffCompiler._aims`, `SpellLaunches._fire_group`).
+const UNAIMED: int = WAVE | SKY
+
 ## Every tag.
-const ALL: int = (1 << 20) - 1
+const ALL: int = (1 << 21) - 1

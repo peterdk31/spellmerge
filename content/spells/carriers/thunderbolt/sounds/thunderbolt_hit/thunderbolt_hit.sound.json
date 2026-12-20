@@ -1,0 +1,49 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.22,
+	"vary": {
+		"pitch": 0.07,
+		"time": 0.04,
+		"seed": 2013
+	},
+	"layers": [
+		{
+			"source": "square",
+			"duty": 0.3,
+			"pitch": {
+				"from": 900,
+				"to": 260
+			},
+			"length": 0.12,
+			"gain": -9,
+			"crush": 5,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 1.8
+			}
+		},
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": {
+				"from": 1600,
+				"to": 700
+			},
+			"length": 0.18,
+			"gain": -6,
+			"amp": {
+				"attack": 0.003,
+				"shape": "perc",
+				"power": 1.4
+			}
+		}
+	],
+	"notes": "A thunderbolt catching a body: a short electric sizzle, a crushed square falling from 900 to 260 Hz over a stepped crackle. It sits 6 dB under the family's level (gain -6): hits come many a second.",
+	"gain": -6,
+	"fx": {
+		"lowpass": 2400
+	}
+}

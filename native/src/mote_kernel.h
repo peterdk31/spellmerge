@@ -161,6 +161,18 @@ public:
 	// frame), or `view.lobs`; `from` when it cannot run (logged), and GDScript draws that lob.
 	int64_t lob_rows(Object *looks, Object *view, Object *births, int64_t from);
 
+	// The thunderbolts' look (the owner, 2026-12-20), in strike_looks.cpp: `ThunderboltLooks.step`'s
+	// loop. Its numbers (`ThunderboltLooks.native_numbers()`); false when one is missing or wrong.
+	bool configure_strikes(const Dictionary &config);
+	// One line for each member of the look and its view (null: not checked) that `strike_rows` reads
+	// and is missing or of another type.
+	PackedStringArray check_strike_fields(Object *looks, Object *view) const;
+	// `ThunderboltLooks.step`'s loop from bolt `from` of `view`: each bolt's colour, brightness and
+	// segments into the look's lists. Returns the bolt it hands back to GDScript (its caster's ramp
+	// not asked this frame), or `view.bolts`; `from` when it cannot run (logged), and GDScript makes
+	// that bolt's rows.
+	int64_t strike_rows(Object *looks, Object *view, int64_t from);
+
 protected:
 	static void _bind_feel_methods();
 	static void _make_feel_names();
@@ -183,6 +195,9 @@ protected:
 	static void _bind_lob_methods();
 	static void _make_lob_names();
 	static void _free_lob_names();
+	static void _bind_strike_methods();
+	static void _make_strike_names();
+	static void _free_strike_names();
 	// `BeamLooks._thin` of the `all` points from `points`, into `_b_thin_keep`.
 	void _thin_beam(const Vector2 *points, int64_t all);
 
@@ -260,6 +275,19 @@ private:
 	bool _lobs_ready = false;
 	double _l_trail_step = 0.0, _l_gravity = 0.0;
 	spellmerge::BirthLayout _l_births;
+	// strike_looks.cpp's numbers, and a shape's bends (scratch, as many as its steps and one).
+	struct StrikeNumbers {
+		bool ready = false;
+		int64_t steps = 0, stack_most = 0, forks_least = 0, forks_more = 0, fork_steps = 0, fork_from = 0, fork_span = 0;
+		int64_t seg_most = 0, strands = 0;
+		double sky = 0.0, jag = 0.0, top_stray = 0.0, keep = 0.0, grow = 0.0, full_end = 0.0, flick_a = 0.0, flick_b = 0.0;
+		double xfade = 0.0, flick_bright = 0.0, flick_span = 0.0, core = 0.0, glow = 0.0, glow_alpha = 0.0, core_tint = 0.0;
+		double stack_core = 0.0, stack_glow = 0.0, braid = 0.0, turns = 0.0, meet = 0.0, braid_core = 0.0, braid_glow = 0.0;
+		double braid_tint = 0.0, extra_alpha = 0.0, extra_core = 0.0, extra_jag = 0.0, fork = 0.0, fork_core = 0.0;
+		double white_r = 0.0, white_g = 0.0, white_b = 0.0;
+	};
+	StrikeNumbers _s;
+	std::vector<double> _s_xs;
 	std::vector<Vector3> _b_path;
 	std::vector<uint8_t> _b_thin_keep;
 	std::vector<float> _b_thin_turn, _b_thin_sorted;

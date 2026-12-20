@@ -11,6 +11,7 @@ const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const WispLooksScript := preload("res://gameplay/feel/wisp_looks.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
+const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
 const WizardFixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const BeamLooksScript := preload("res://gameplay/feel/beam_looks.gd")
 const BeamUnionScript := preload("res://gameplay/feel/beam_union.gd")
@@ -192,6 +193,53 @@ func test_a_bigger_lob_saw_and_dash_draw_and_hit_alike() -> void:
 		rows.append(look.get(&"_rows").duplicate())
 	check(_near(rows[1][14] / rows[0][14], s), "its teeth are drawn %.3f times as long (%.2f, %.2f)" % [s, rows[0][14], rows[1][14]])
 	check(_near(rows[0][14], 1.0), "a plain disc's teeth at their own size")
+
+
+## A thunderbolt's bolt and its shockwave ring are drawn as many times wider as its circle strikes
+## (docs/milestones/thunderbolt.md, "Bigger"; the lesson of #1468): its core and glow widths, its
+## braid's swing and its ring, which runs out to the very circle it struck at any size.
+func test_a_bigger_thunderbolt_draws_its_bolt_and_ring_as_wide_as_it_strikes() -> void:
+	var s: float = _factor()
+	var views: Array[ThunderboltView] = []
+	var spells: Array[CompiledSpell] = []
+	var widest: PackedFloat32Array = PackedFloat32Array()
+	var thickest: PackedFloat32Array = PackedFloat32Array()
+	for sized: bool in [false, true]:
+		var arena := ArenaScript.new(root)
+		spells.append(arena.install_cards(0, 0, _cards(&"thunderbolt", sized)).nodes[0])
+		check(arena.cast(0, 0), "a thunderbolt is cast")
+		var view := ThunderboltView.new()
+		for step in 60:
+			arena.run(1.0 / 60.0)
+			(arena.spells.carrier(&"thunderbolt") as CarrierThunderbolt).read_view(view)
+			if view.bolts > 0:
+				break
+		check(view.bolts > 0, "it struck")
+		views.append(view)
+		var look: ThunderboltLooksScript = own(ThunderboltLooksScript.new()) as ThunderboltLooksScript
+		root.add_child(look)
+		look.set_native(false)
+		# Grown down whole: its look a moment after the strike.
+		if view.bolts > 0:
+			view.age[0] = ThunderboltLooksScript.GROW
+		look.step(view, func(_caster: int) -> int: return 0)
+		var wide: float = 0.0
+		var thick: float = 0.0
+		for n in look.segment_count():
+			wide = maxf(wide, float(look.segment(n)[4]))
+			thick = maxf(thick, float(look.segment(n)[5]))
+		widest.append(wide)
+		thickest.append(thick)
+		arena.free_all()
+	if views[0].bolts == 0 or views[1].bolts == 0:
+		return
+	check(_near(spells[1].radius / spells[0].radius, s), "it strikes %.3f times as wide" % s)
+	check(_near(views[1].grown[0] / views[0].grown[0], s), "and says it grew as much")
+	check(widest[0] > 0.0 and _near(widest[1] / widest[0], s), "its glow is drawn %.3f times as wide (%.2f, %.2f)" % [s, widest[0], widest[1]])
+	check(thickest[0] > 0.0 and _near(thickest[1] / thickest[0], s), "its core %.3f times as thick (%.2f, %.2f)" % [s, thickest[0], thickest[1]])
+	for at in 2:
+		views[at].age[0] = ThunderboltLooksScript.RING_TIME
+		check(_near(ThunderboltLooksScript.ring_radius(views[at], 0), spells[at].radius), "its ring runs out to the circle it struck (%.2f, %.2f)" % [ThunderboltLooksScript.ring_radius(views[at], 0), spells[at].radius])
 
 
 ## A dash's pass: its body's hurt shape times its size (`CarrierDash._pass_reach`; played in

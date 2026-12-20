@@ -312,10 +312,10 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 
 
 ## True when `group` has a carrier a scatter turns: one that is aimed (not one that acts all round
-## what casts it, `CarrierTraits.WAVE`: a Pulse).
+## what casts it, a Pulse, nor one that strikes from the sky onto its caster: `CarrierTraits.UNAIMED`).
 static func _aims(group: CompiledGroup) -> bool:
 	for spell in group.spells:
-		if not spell.has_trait(CarrierTraits.WAVE):
+		if not spell.has_trait(CarrierTraits.UNAIMED):
 			return true
 	return false
 

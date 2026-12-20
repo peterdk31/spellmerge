@@ -1,0 +1,86 @@
+{
+	"version": 1,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 1.1,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.05,
+		"seed": 2012
+	},
+	"layers": [
+		{
+			"source": "noise",
+			"filter": {
+				"type": "high",
+				"from": 2600,
+				"q": 0.7,
+				"to": 900
+			},
+			"length": 0.09,
+			"gain": -2,
+			"crush": 6,
+			"amp": {
+				"attack": 0.001,
+				"shape": "perc",
+				"power": 2.4
+			}
+		},
+		{
+			"source": "noise",
+			"color": "stepped",
+			"pitch": {
+				"from": 2400,
+				"to": 600
+			},
+			"length": 0.16,
+			"gain": -6,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 1.6
+			}
+		},
+		{
+			"source": "noise",
+			"start": 0.03,
+			"filter": {
+				"type": "low",
+				"from": 420,
+				"q": 0.6,
+				"to": 90
+			},
+			"length": 1.05,
+			"gain": -5,
+			"amp": {
+				"attack": 0.05,
+				"shape": "perc",
+				"power": 1.2
+			}
+		},
+		{
+			"source": "sine",
+			"start": 0.02,
+			"pitch": {
+				"from": 70,
+				"to": 38
+			},
+			"length": 0.8,
+			"gain": -9,
+			"amp": {
+				"attack": 0.04,
+				"shape": "perc",
+				"power": 1.5
+			}
+		}
+	],
+	"fx": {
+		"reverb": {
+			"mix": 0.18,
+			"size": 1.4
+		}
+	},
+	"notes": "A thunderbolt's strike: a sharp crack (bright crushed noise falling from 2.6 kHz, over a stepped crackle) at once, then a low rumble tail (noise lowpassed from 420 down to 90 Hz, and a sine falling from 70 to 38 Hz) rolling away for about a second. It is played by the strike's cue (`thunderbolt_strike`), once a strike, wherever it lands. Its top is set high (-2 LU): a thunder crack is meant to cut through the fight, and it comes at most once a cast.",
+	"gain": -4,
+	"top": -2.0
+}

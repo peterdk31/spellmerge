@@ -5,6 +5,8 @@
 // as the landing strikes, with a faint wash inside it and a second ring that grows from the middle
 // to the edge as `telegraph_progress` runs 0 to 1 over the wind-up (so when it comes reads); it
 // stays whole, at 1, while its caster is in the air. Hot in the last part and at a lock's beat.
+// A strike from the sky's ring (a thunderbolt's, `ring_cloud` 1) darkens inside as the wind-up runs:
+// a cloud's shadow gathering over the spot (docs/milestones/thunderbolt.md).
 //
 // Its own small shader, as the lane's is (telegraph.gdshader, which says why), in the lane's look:
 // the ramp of a material (docs/STYLE.md: enemy telegraphs use Fire colours), additive glow with
@@ -20,6 +22,8 @@ uniform float ring_side = 72.0;
 uniform float telegraph_progress = 0.0;
 // 1 to 0 over a beat as the caster's aim locks (`lanes.gd`): the ring flashes hot.
 uniform float telegraph_beat = 0.0;
+// 1 for a strike from the sky: a cloud's shadow gathers inside the ring; 0 for none.
+uniform float ring_cloud = 0.0;
 
 void fragment() {
 	vec3 mid = ramp_base.rgb;
@@ -43,7 +47,12 @@ void fragment() {
 		COLOR = vec4(hi, 1.0);
 	} else if (far < edge) {
 		float lit = 0.05 + 0.1 * p + 0.4 * beat;
-		COLOR = vec4(glow * lit, 0.0);
+		// The cloud's shadow: deepest in the middle, lumpy, by whole pixels, as dark as the wind-up
+		// has run.
+		float d = far / edge;
+		float lump = 0.8 + 0.2 * sin(at.x * 0.35 + at.y * 0.2) * sin(at.y * 0.3 - at.x * 0.15);
+		float shade = clamp(ring_cloud, 0.0, 1.0) * p * (1.0 - d * d * d) * 0.85 * lump;
+		COLOR = vec4(glow * lit * (1.0 - shade), shade);
 	} else {
 		float out_by = max(1.0 - (far - edge) / 3.0, 0.0);
 		COLOR = vec4(glow * out_by * out_by * (0.05 + 0.1 * p + 0.4 * beat), 0.0);

@@ -54,6 +54,7 @@ A sound made by `tools/sound.py` (tools/README.md) has a folder of its own (`sfx
 - A rebake keeps `tier` while `audio_hash` stays; a changed sound goes from `final` back to `good`.
 - The bake fails a sound off its family's level, over its peak or its top (docs/STYLE.md, "Sound"); fix the recipe.
 - Hear it before a PR: `tools/sound.py sheet <id> --out <a folder outside the repository>`, and attach the sheet's `.mp4`.
+- Variants differ by the recipe's `vary` (seed, pitch, time); for variants that differ in character, name its layers (`name`) and give `each`, one entry a variant (`variants` of them): its `notes`, its `layers` (a named layer's changes, or null to leave it out), its `add` (more layers), its `seconds` and `fx`; a change only adds or overwrites keys (`tools/sound_synth.py`, `variant_recipe`; an example: `content/spells/carriers/thunderbolt/sounds/thunderbolt_crack/`).
 - Music is a score (`music/<track>/<track>.score.json`: instruments from `patches/`, one-bar patterns, layers); `tools/sound.py bake <track>` writes `<layer id>.ogg` a layer, every one a loop of the same length.
 
 ## Steps

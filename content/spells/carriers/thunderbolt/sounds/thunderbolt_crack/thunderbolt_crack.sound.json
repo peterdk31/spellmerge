@@ -3,13 +3,15 @@
 	"kind": "sfx",
 	"family": "combat",
 	"seconds": 1.1,
+	"variants": 6,
 	"vary": {
-		"pitch": 0.06,
+		"pitch": 0.04,
 		"time": 0.05,
 		"seed": 2012
 	},
 	"layers": [
 		{
+			"name": "crack",
 			"source": "noise",
 			"filter": {
 				"type": "high",
@@ -18,7 +20,7 @@
 				"to": 900
 			},
 			"length": 0.09,
-			"gain": -2,
+			"gain": 1,
 			"crush": 6,
 			"amp": {
 				"attack": 0.001,
@@ -27,6 +29,7 @@
 			}
 		},
 		{
+			"name": "crackle",
 			"source": "noise",
 			"color": "stepped",
 			"pitch": {
@@ -34,7 +37,7 @@
 				"to": 600
 			},
 			"length": 0.16,
-			"gain": -6,
+			"gain": -5,
 			"amp": {
 				"attack": 0.002,
 				"shape": "perc",
@@ -42,35 +45,235 @@
 			}
 		},
 		{
+			"name": "boom",
+			"source": "sine",
+			"pitch": {
+				"from": 92,
+				"to": 46
+			},
+			"length": 0.38,
+			"gain": 3,
+			"drive": 1.8,
+			"amp": {
+				"attack": 0.004,
+				"shape": "perc",
+				"power": 1.8
+			}
+		},
+		{
+			"name": "thump",
 			"source": "noise",
-			"start": 0.03,
+			"filter": {
+				"type": "low",
+				"from": 280,
+				"q": 0.9,
+				"to": 60
+			},
+			"length": 0.16,
+			"gain": 0,
+			"amp": {
+				"attack": 0.002,
+				"shape": "perc",
+				"power": 2.2
+			}
+		},
+		{
+			"name": "rumble",
+			"source": "noise",
+			"start": 0.06,
 			"filter": {
 				"type": "low",
 				"from": 420,
 				"q": 0.6,
 				"to": 90
 			},
-			"length": 1.05,
-			"gain": -5,
+			"length": 1.0,
+			"gain": -6,
 			"amp": {
-				"attack": 0.05,
+				"attack": 0.08,
 				"shape": "perc",
 				"power": 1.2
 			}
 		},
 		{
+			"name": "roll",
 			"source": "sine",
-			"start": 0.02,
+			"start": 0.08,
 			"pitch": {
-				"from": 70,
+				"from": 66,
 				"to": 38
 			},
 			"length": 0.8,
-			"gain": -9,
+			"gain": -11,
 			"amp": {
-				"attack": 0.04,
+				"attack": 0.06,
 				"shape": "perc",
 				"power": 1.5
+			}
+		}
+	],
+	"each": [
+		{
+			"notes": "The close strike: the crack right on top of you, a tight room and a short tail; the boom is the whole of its weight.",
+			"seconds": 0.8,
+			"layers": {
+				"rumble": {
+					"length": 0.6,
+					"gain": -8,
+					"amp": {
+						"power": 1.8
+					}
+				},
+				"roll": {
+					"length": 0.5,
+					"gain": -13
+				}
+			},
+			"fx": {
+				"reverb": {
+					"mix": 0.08,
+					"size": 0.9
+				}
+			}
+		},
+		{
+			"notes": "The split strike: two cracks 70 ms apart (the second a little duller), each with its own small thump, the boom under the pair.",
+			"layers": {
+				"crack": {
+					"gain": 0
+				}
+			},
+			"add": [
+				{
+					"name": "crack_again",
+					"source": "noise",
+					"start": 0.07,
+					"filter": {
+						"type": "high",
+						"from": 2200,
+						"q": 0.7,
+						"to": 800
+					},
+					"length": 0.08,
+					"gain": -4,
+					"crush": 6,
+					"amp": {
+						"attack": 0.001,
+						"shape": "perc",
+						"power": 2.4
+					}
+				},
+				{
+					"name": "thump_again",
+					"source": "noise",
+					"start": 0.07,
+					"filter": {
+						"type": "low",
+						"from": 240,
+						"q": 0.9,
+						"to": 70
+					},
+					"length": 0.12,
+					"gain": -5,
+					"amp": {
+						"attack": 0.002,
+						"shape": "perc",
+						"power": 2.2
+					}
+				}
+			]
+		},
+		{
+			"notes": "The rolling strike: the crack and boom, then thunder that rolls on for about one and a half seconds, swelling once more before it fades, in a wider room.",
+			"seconds": 1.7,
+			"layers": {
+				"rumble": {
+					"length": 1.6,
+					"gain": -7,
+					"amp": {
+						"power": 0.9
+					}
+				},
+				"roll": {
+					"length": 1.3,
+					"pitch": {
+						"from": 60,
+						"to": 34
+					}
+				}
+			},
+			"add": [
+				{
+					"name": "roll_again",
+					"source": "noise",
+					"start": 0.45,
+					"filter": {
+						"type": "low",
+						"from": 300,
+						"q": 0.6,
+						"to": 70
+					},
+					"length": 1.0,
+					"gain": -10,
+					"amp": {
+						"attack": 0.3,
+						"shape": "perc",
+						"power": 1.4
+					}
+				}
+			],
+			"fx": {
+				"reverb": {
+					"size": 1.8
+				}
+			}
+		},
+		{
+			"notes": "The heavy strike, the heaviest: a deeper, longer boom (from 82 down to 40 Hz over half a second) with a heavier thump, the crack a touch under it.",
+			"layers": {
+				"crack": {
+					"gain": 0
+				},
+				"boom": {
+					"pitch": {
+						"from": 82,
+						"to": 40
+					},
+					"length": 0.5,
+					"gain": 3,
+					"amp": {
+						"power": 1.5
+					}
+				},
+				"thump": {
+					"gain": 1,
+					"length": 0.22
+				},
+				"roll": {
+					"gain": -9
+				}
+			}
+		},
+		{
+			"notes": "The plain strike: the crack, the boom right under it and the rumble rolling away for about a second, as the recipe is written."
+		},
+		{
+			"notes": "The tearing strike: the crackle runs longer and further down, so the crack tears open before the boom lands under it.",
+			"layers": {
+				"crack": {
+					"gain": 0
+				},
+				"crackle": {
+					"length": 0.28,
+					"pitch": {
+						"from": 3000,
+						"to": 400
+					},
+					"gain": -7,
+					"amp": {
+						"power": 1.2
+					}
+				}
 			}
 		}
 	],
@@ -80,7 +283,7 @@
 			"size": 1.4
 		}
 	},
-	"notes": "A thunderbolt's strike: a sharp crack (bright crushed noise falling from 2.6 kHz, over a stepped crackle) at once, then a low rumble tail (noise lowpassed from 420 down to 90 Hz, and a sine falling from 70 to 38 Hz) rolling away for about a second. It is played by the strike's cue (`thunderbolt_strike`), once a strike, wherever it lands. Its top is set high (-2 LU): a thunder crack is meant to cut through the fight, and it comes at most once a cast.",
-	"gain": -4,
+	"notes": "A thunderbolt's strike: a sharp crack (bright crushed noise falling from 2.6 kHz, over a stepped crackle) with a heavy boom right under it (a driven sine dropping from 92 to 46 Hz in 0.38 s, fast in, over a short lowpassed noise thump falling to 60 Hz), then a low rumble tail (noise lowpassed from 420 down to 90 Hz, and a sine falling from 66 to 38 Hz) rolling away for about a second. Its six variants differ in character (each entry's notes): close, split, rolling, heavy, plain and tearing. It is played by the strike's cue (`thunderbolt_strike`), once a strike, wherever it lands; the cue's `size_ref` plays a bigger bolt deeper and louder. Its gain is -2 (2 dB under its family's level; it was -4): the owner asked for a heavier boom (2026-12-20), and as the sound is placed by its loudness, a heavier boom takes loudness from the crack, so the sound sits 2 dB higher to keep the crack about where it was. Its top is set high (-2 LU): a thunder crack is meant to cut through the fight, and it comes at most once a cast.",
+	"gain": -2,
 	"top": -2.0
 }

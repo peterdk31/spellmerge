@@ -1041,6 +1041,9 @@ var _cue_cache: Dictionary = {}
 ## from which it may play again. Grown once per such cue, then written in place.
 var _cue_every_at: Dictionary = {}
 var _cue_next_at: PackedFloat32Array = PackedFloat32Array()
+## Each carrier's end cue played this frame (`FeelCues._on_carrier_ended`, END_CUES_A_FRAME): its id to
+## (the step it was last played in, how many times then). Grown once per such cue, then written in place.
+var _end_cue_counts: Dictionary = {}
 
 
 func _init() -> void:
@@ -1538,10 +1541,11 @@ func _process(delta: float) -> void:
 
 
 ## The parts of a step `step_profile` sums, in order (the ticks' hits, PROFILE_HITS, timed first).
-const PROFILE_PARTS: PackedStringArray = ["camera and split", "markers, flashes and beams", "carriers, statuses, falls, spawns", "cover", "spectacle", "rooms and sound", "labels and numbers", "hits, damage and deaths", "wisps"]
+const PROFILE_PARTS: PackedStringArray = ["camera and split", "markers, flashes and beams", "carriers, statuses, falls, spawns", "cover", "spectacle", "rooms and sound", "labels and numbers", "hits, damage and deaths", "wisps", "thunderbolts"]
 ## The parts named by more than their place (`_profile_mark`).
 const PROFILE_HITS: int = 7
 const PROFILE_WISPS: int = 8
+const PROFILE_BOLTS: int = 9
 
 
 ## The projectile manager's view's hit table read (`FeelHits.read_rows`; `hit_view`, perf plan
@@ -1671,7 +1675,9 @@ func step(real_delta: float) -> void:
 	if _lob_looks != null:
 		_lob_looks.step(seen.lobs() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _thunderbolt_looks != null:
+		_profile_mark(2)
 		_thunderbolt_looks.step(seen.bolts() if seen != null else null, _job_beams._swing_ramp)
+		_profile_mark(PROFILE_BOLTS)
 	if _saw_looks != null:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:

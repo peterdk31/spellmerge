@@ -34,6 +34,13 @@ extends Node2D
 ## Its channel is drawn above everything (`AIR_Z`), its ground on the floor (`FLOOR_Z`). Nothing is
 ## allocated once its lists are as long as the most bolts seen.
 ##
+## Each of its layers is one triangle list a frame, drawn in one call (`_tris`: the glow, the core,
+## the light on the ground, the impact's flash and the shockwave rings; the owner, 2026-12-20: "How
+## does it perform with many thunderbolts at the same time? Like 100, 200, 500?"): a segment is a
+## quad as wide as its line, a disc a fan of CIRCLE sides with a soft rim (FEATHER), so 500 bolts are
+## five draw calls, not one a circle and a script call a line. Only an infusion's flourish draws
+## itself.
+##
 ## The rows of `step` (each bolt's segments: where, how wide, in what colours) are made in the native
 ## module where it is built (`MoteKernel.strike_rows`, native/src/strike_looks.cpp; the owner,
 ## 2026-12-17: native by default): it hands back each bolt that needs this script (its caster's ramp
@@ -126,6 +133,35 @@ const FLASH_TIME: float = 0.14
 const FLASH_ALPHA: float = 0.8
 ## The ramps' slot for a caster past the actors' table (`_ramp_for`).
 const SPARE: int = ProjectilesScript.ACTORS
+## Its discs' and rings' sides, and the soft rim round each (world pixels): what an antialiased edge
+## would be.
+const CIRCLE: int = 32
+const FEATHER: float = 0.75
+## The light on the ground and the impact's flash fall off from their middle to their edge, as the
+## soft rings they stand for summed (GROUND_GLOW of its circle in BLOOM_RINGS rings of a ring's
+## strength; the flash's whole disc and its half one): how strong each is at its middle, halfway out
+## and at its edge, in a ring's strength (the light) or the flash's (FLASH_ALPHA times it).
+const LIGHT_MID: float = 4.0
+const LIGHT_HALF: float = 2.5
+const LIGHT_EDGE: float = 0.75
+const FLASH_MID: float = 1.5
+const FLASH_HALF: float = 1.0
+const FLASH_EDGE: float = 0.3
+## The shockwave's two rings: the outer in its glow colour, as strong as RING_ALPHA of its fade; the
+## inner, RING_INNER of its radius, white, half as wide and RING_INNER_ALPHA of its fade squared.
+const RING_ALPHA: float = 0.9
+const RING_INNER: float = 0.8
+const RING_INNER_ALPHA: float = 0.5
+## The vertices and indices a quad (a segment), a disc and a ring take in a list.
+const QUAD_POINTS: int = 4
+const QUAD_INDICES: int = 6
+const DISC_POINTS: int = 1 + 3 * CIRCLE
+const DISC_INDICES: int = 3 * CIRCLE + 2 * 6 * CIRCLE
+const RING_POINTS: int = 4 * CIRCLE
+const RING_INDICES: int = 3 * 6 * CIRCLE
+## How much wider a segment's outer glow is than its glow, and how strong of it.
+const GLOW_OUTER: float = 1.8
+const GLOW_OUTER_ALPHA: float = 0.45
 
 ## The bolts drawn this frame (the view read in `step`; the empty one for none).
 var _none: ThunderboltView = ThunderboltView.new()
@@ -157,6 +193,33 @@ var _ramp: PackedInt32Array = PackedInt32Array()
 var _ramp_frame: PackedInt32Array = PackedInt32Array()
 var _ramp_colour: PackedColorArray = PackedColorArray()
 var _spare_caster: int = -1
+## This frame's triangle lists (`_tris`), one a layer, each exactly as long as it is drawn: points,
+## their colours and the triangles' indices. The glow (each segment's outer glow, then its glow), the
+## core, the light on the ground, the impact's flash and the floor's rings.
+var _glow_at: PackedVector2Array = PackedVector2Array()
+var _glow_col: PackedColorArray = PackedColorArray()
+var _glow_idx: PackedInt32Array = PackedInt32Array()
+var _core_at: PackedVector2Array = PackedVector2Array()
+var _core_col: PackedColorArray = PackedColorArray()
+var _core_idx: PackedInt32Array = PackedInt32Array()
+var _light_at: PackedVector2Array = PackedVector2Array()
+var _light_col: PackedColorArray = PackedColorArray()
+var _light_idx: PackedInt32Array = PackedInt32Array()
+var _flash_at: PackedVector2Array = PackedVector2Array()
+var _flash_col: PackedColorArray = PackedColorArray()
+var _flash_idx: PackedInt32Array = PackedInt32Array()
+var _ring_at: PackedVector2Array = PackedVector2Array()
+var _ring_col: PackedColorArray = PackedColorArray()
+var _ring_idx: PackedInt32Array = PackedInt32Array()
+## How many of each list's quads, discs or rings have their indices written: a list's indices are
+## the same every frame for as many (a resize keeps those it keeps), so only the new ones are.
+var _glow_made: int = 0
+var _core_made: int = 0
+var _light_made: int = 0
+var _flash_made: int = 0
+var _ring_made: int = 0
+## A circle's sides' directions (CIRCLE of them, made once): x then y of each.
+var _round: PackedFloat64Array = _make_round()
 ## Whether the rows are made in the native module when it is loaded (`set_native`); the kernel (a
 ## `MoteKernel`), or null for the GDScript.
 var native: bool = true
@@ -168,6 +231,8 @@ var handed: int = 0
 func _init() -> void:
 	name = "ThunderboltLooks"
 	z_index = FLOOR_Z
+	# Its flourishes' discs are a texture drawn at any size: smooth, not the picture's nearest pixels.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_glow = Node2D.new()
 	_glow.name = "Glow"
 	_glow.z_index = AIR_Z
@@ -201,6 +266,8 @@ func set_native(on: bool) -> void:
 	if kernel == null or not kernel.has_method(&"strike_rows"):
 		return
 	var wrong: PackedStringArray = kernel.call(&"check_strike_fields", self, _none)
+	if not kernel.has_method(&"strike_tris"):
+		wrong.append("strike_tris")
 	if not kernel.call(&"configure_strikes", native_numbers()):
 		wrong.append("its numbers")
 	if not wrong.is_empty():
@@ -222,6 +289,13 @@ static func native_numbers() -> Dictionary:
 		"FORKS_LEAST": FORKS_LEAST, "FORKS_MORE": FORKS_MORE, "FORK_STEPS": FORK_STEPS, "FORK": FORK,
 		"FORK_CORE": FORK_CORE, "FORK_FROM": FORK_FROM, "FORK_SPAN": FORK_SPAN, "SEG_MOST": SEG_MOST, "STRANDS": ThunderboltView.STRANDS,
 		"WHITE_R": Palette.WHITE_HOT.r, "WHITE_G": Palette.WHITE_HOT.g, "WHITE_B": Palette.WHITE_HOT.b,
+		"CIRCLE": CIRCLE, "FEATHER": FEATHER, "RING_TIME": RING_TIME, "RING_LINE": RING_LINE,
+		"RING_ALPHA": RING_ALPHA, "RING_INNER": RING_INNER, "RING_INNER_ALPHA": RING_INNER_ALPHA,
+		"GROUND_GLOW": GROUND_GLOW, "GROUND_ALPHA": GROUND_ALPHA, "BLOOM_RINGS": BLOOM_RINGS, "BLOOM_WHITE": BLOOM_WHITE,
+		"LIGHT_MID": LIGHT_MID, "LIGHT_HALF": LIGHT_HALF, "LIGHT_EDGE": LIGHT_EDGE,
+		"FLASH": FLASH, "FLASH_TIME": FLASH_TIME, "FLASH_ALPHA": FLASH_ALPHA,
+		"FLASH_MID": FLASH_MID, "FLASH_HALF": FLASH_HALF, "FLASH_EDGE": FLASH_EDGE,
+		"GLOW_OUTER": GLOW_OUTER, "GLOW_OUTER_ALPHA": GLOW_OUTER_ALPHA,
 	}
 
 
@@ -241,6 +315,9 @@ func step(view: ThunderboltView, ramp_of: Callable) -> void:
 			handed += 1
 		_one(r, ramp_of)
 		r += 1
+	_size_tris()
+	if _kernel == null or not _kernel.call(&"strike_tris", self, _view):
+		_tris()
 	queue_redraw()
 	_glow.queue_redraw()
 	_ground_light.queue_redraw()
@@ -457,6 +534,27 @@ func _shape(r: int, shape: int, alpha: float) -> void:
 
 ## Scratch for a Frost shard's corners (made once).
 var _shard: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _shard_colour: PackedColorArray = PackedColorArray([Color.WHITE])
+## A soft-rimmed disc (DOT_SIZE across, made once) a flourish's discs are drawn with, as textured
+## rects: the engine batches those, where each circle would be a draw call of its own (500 infused
+## bolts, thousands).
+var _dot: ImageTexture = _make_dot()
+const DOT_SIZE: int = 32
+
+
+static func _make_dot() -> ImageTexture:
+	var image: Image = Image.create_empty(DOT_SIZE, DOT_SIZE, false, Image.FORMAT_RGBA8)
+	var middle: float = float(DOT_SIZE) * 0.5
+	for y in DOT_SIZE:
+		for x in DOT_SIZE:
+			var d: float = Vector2(float(x) + 0.5 - middle, float(y) + 0.5 - middle).length()
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, clampf(middle - d, 0.0, 1.0)))
+	return ImageTexture.create_from_image(image)
+
+
+## A filled disc of the floor's flourishes round `at`, `radius` wide, in `colour` (one batched rect).
+func _disc_at(at: Vector2, radius: float, colour: Color) -> void:
+	draw_texture_rect(_dot, Rect2(at.x - radius, at.y - radius, radius * 2.0, radius * 2.0), false, colour)
 ## Scratch for a shape's bends (made once).
 var _xs: PackedFloat64Array = _make_xs()
 
@@ -491,18 +589,32 @@ func _segment(ax: float, ay: float, bx: float, by: float, from: float, to: float
 	_segs = s + 1
 
 
-## The channel's glow: each segment wide, in two widths, the outer fainter.
+## The channel's glow: each segment's outer glow and its glow, one list.
 func _draw_glow() -> void:
-	for s in _segs:
-		var c: Color = _seg_glow[s]
-		_glow.draw_line(_seg_a[s], _seg_b[s], Color(c.r, c.g, c.b, c.a * 0.45), _seg_wide[s] * 1.8, false)
-		_glow.draw_line(_seg_a[s], _seg_b[s], c, _seg_wide[s], false)
+	_submit(_glow, _glow_idx, _glow_at, _glow_col)
 
 
 ## The channel's core: each segment thin and crisp, near white.
 func _draw_core() -> void:
-	for s in _segs:
-		_core.draw_line(_seg_a[s], _seg_b[s], _seg_core[s], maxf(_seg_thin[s], 1.0), false)
+	_submit(_core, _core_idx, _core_at, _core_col)
+
+
+## The light each bolt throws on the ground, as bright as the bolt, coming in as it grows down.
+func _draw_ground_light() -> void:
+	_submit(_ground_light, _light_idx, _light_at, _light_col)
+
+
+## The impact's flash: a burst of light where it struck, full as the bolt reaches the ground and gone
+## over FLASH_TIME.
+func _draw_flash() -> void:
+	_submit(_flash, _flash_idx, _flash_at, _flash_col)
+
+
+## One triangle list drawn on `node` (nothing for an empty one).
+static func _submit(node: Node2D, indices: PackedInt32Array, points: PackedVector2Array, colours: PackedColorArray) -> void:
+	if indices.is_empty() or points.is_empty():
+		return
+	RenderingServer.canvas_item_add_triangle_array(node.get_canvas_item(), indices, points, colours)
 
 
 ## A child node at `z` drawing `drawer` in added light.
@@ -519,51 +631,211 @@ func _added(id: StringName, z: int, drawer: Callable) -> Node2D:
 	return node
 
 
-## Bolt `r`'s bloom colour: its glow colour taken BLOOM_WHITE towards white.
+## Bolt `r`'s bloom colour: its glow colour taken BLOOM_WHITE towards white (worked in doubles, as the
+## native lists are).
 func _bloom_colour(r: int) -> Color:
-	return _colour[r].lerp(Color.WHITE, BLOOM_WHITE)
+	var c: Color = _colour[r]
+	return Color(c.r + (1.0 - c.r) * BLOOM_WHITE, c.g + (1.0 - c.g) * BLOOM_WHITE, c.b + (1.0 - c.b) * BLOOM_WHITE, c.a + (1.0 - c.a) * BLOOM_WHITE)
 
 
-## The light each bolt throws on the ground: soft rings out to GROUND_GLOW of its circle, as bright as
-## the bolt, coming in as it grows down.
-func _draw_ground_light() -> void:
+static func _make_round() -> PackedFloat64Array:
+	var round := PackedFloat64Array()
+	round.resize(CIRCLE * 2)
+	for k in CIRCLE:
+		var a: float = TAU * float(k) / float(CIRCLE)
+		round[k * 2] = cos(a)
+		round[k * 2 + 1] = sin(a)
+	return round
+
+
+## Each list as long as this frame draws: two quads a segment (the glow), one (the core), a disc a
+## bolt (the light, the flash) and two rings a bolt (the floor). What `_tris` and the kernel fill.
+func _size_tris() -> void:
+	var segs: int = _segs
+	var bolts: int = _view.bolts
+	_glow_at.resize(segs * 2 * QUAD_POINTS)
+	_glow_col.resize(segs * 2 * QUAD_POINTS)
+	_glow_idx.resize(segs * 2 * QUAD_INDICES)
+	_core_at.resize(segs * QUAD_POINTS)
+	_core_col.resize(segs * QUAD_POINTS)
+	_core_idx.resize(segs * QUAD_INDICES)
+	_light_at.resize(bolts * DISC_POINTS)
+	_light_col.resize(bolts * DISC_POINTS)
+	_light_idx.resize(bolts * DISC_INDICES)
+	_flash_at.resize(bolts * DISC_POINTS)
+	_flash_col.resize(bolts * DISC_POINTS)
+	_flash_idx.resize(bolts * DISC_INDICES)
+	_ring_at.resize(bolts * 2 * RING_POINTS)
+	_ring_col.resize(bolts * 2 * RING_POINTS)
+	_ring_idx.resize(bolts * 2 * RING_INDICES)
+	_glow_made = mini(_glow_made, segs * 2)
+	_core_made = mini(_core_made, segs)
+	_light_made = mini(_light_made, bolts)
+	_flash_made = mini(_flash_made, bolts)
+	_ring_made = mini(_ring_made, bolts * 2)
+
+
+## This frame's triangle lists from its segments and bolts (`_size_tris` made them as long): the
+## reference the native `MoteKernel.strike_tris` follows to the bit. Every number is worked in
+## doubles and stored as the engine's floats at the end.
+func _tris() -> void:
+	for s in _segs:
+		var c: Color = _seg_glow[s]
+		_quad(_glow_at, _glow_col, _glow_idx, _glow_made, s * 2, _seg_a[s], _seg_b[s], _seg_wide[s] * GLOW_OUTER, Color(c.r, c.g, c.b, c.a * GLOW_OUTER_ALPHA))
+		_quad(_glow_at, _glow_col, _glow_idx, _glow_made, s * 2 + 1, _seg_a[s], _seg_b[s], _seg_wide[s], c)
+		_quad(_core_at, _core_col, _core_idx, _core_made, s, _seg_a[s], _seg_b[s], maxf(_seg_thin[s], 1.0), _seg_core[s])
 	for r in _view.bolts:
-		var c: Color = _bloom_colour(r)
-		var strength: float = GROUND_ALPHA * _bright[r] * reach(_view.age[r]) / float(BLOOM_RINGS)
-		var wide: float = _view.radius[r] * GROUND_GLOW
-		for k in BLOOM_RINGS:
-			_ground_light.draw_circle(_view.at[r], wide * float(BLOOM_RINGS - k) / float(BLOOM_RINGS), Color(c.r, c.g, c.b, strength), true, -1.0, true)
-
-
-## The impact's flash: a burst of light where it struck, full as the bolt reaches the ground and gone
-## over FLASH_TIME.
-func _draw_flash() -> void:
-	for r in _view.bolts:
+		var at: Vector2 = _view.at[r]
 		var age: float = _view.age[r]
-		var flash: float = reach(age) * clampf(1.0 - (age - GROW) / FLASH_TIME, 0.0, 1.0)
-		if flash <= 0.0:
-			continue
-		var c: Color = _bloom_colour(r)
-		var wide: float = _view.radius[r] * FLASH
-		_flash.draw_circle(_view.at[r], wide, Color(c.r, c.g, c.b, FLASH_ALPHA * flash * 0.5), true, -1.0, true)
-		_flash.draw_circle(_view.at[r], wide * 0.5, Color(c.r, c.g, c.b, FLASH_ALPHA * flash), true, -1.0, true)
+		var bloom: Color = _bloom_colour(r)
+		var grown_in: float = reach(age)
+		# The light on the ground: a ring's strength, summed as its rings were, out to GROUND_GLOW of
+		# its circle.
+		var ring_strength: float = GROUND_ALPHA * _bright[r] * grown_in / float(BLOOM_RINGS)
+		_disc(_light_at, _light_col, _light_idx, _light_made, r, at, _view.radius[r] * GROUND_GLOW, bloom, ring_strength * LIGHT_MID, ring_strength * LIGHT_HALF, ring_strength * LIGHT_EDGE)
+		var flash: float = grown_in * clampf(1.0 - (age - GROW) / FLASH_TIME, 0.0, 1.0)
+		var flash_strength: float = FLASH_ALPHA * flash
+		_disc(_flash_at, _flash_col, _flash_idx, _flash_made, r, at, _view.radius[r] * FLASH if flash > 0.0 else 0.0, bloom, flash_strength * FLASH_MID, flash_strength * FLASH_HALF, flash_strength * FLASH_EDGE)
+		# The shockwave: it comes in as its channel grows down (Smooth: no one-frame pop) and fades
+		# with its life; none drawn below half a pixel.
+		var g: float = _view.grown[r]
+		var life: float = maxf(_view.life[r], 0.001)
+		var fade: float = clampf(1.0 - age / life, 0.0, 1.0) * grown_in
+		var ring: float = ring_radius(_view, r)
+		if ring <= 0.5:
+			ring = 0.0
+		var c: Color = _colour[r]
+		_ring(r * 2, at, ring, RING_LINE * g, Color(c.r, c.g, c.b, RING_ALPHA * fade))
+		_ring(r * 2 + 1, at, ring * RING_INNER, RING_LINE * 0.5 * g, Color(1.0, 1.0, 1.0, RING_INNER_ALPHA * fade * fade))
+	_glow_made = _segs * 2
+	_core_made = _segs
+	_light_made = _view.bolts
+	_flash_made = _view.bolts
+	_ring_made = _view.bolts * 2
 
 
-## The floor's part: each bolt's shockwave ring and its infusions' flourishes.
+## Quad `q` of a list: the segment from `a` to `b`, `wide` across, in `colour` (its indices only
+## past the `made` ones).
+static func _quad(points: PackedVector2Array, colours: PackedColorArray, indices: PackedInt32Array, made: int, q: int, a: Vector2, b: Vector2, wide: float, colour: Color) -> void:
+	var ax: float = a.x
+	var ay: float = a.y
+	var bx: float = b.x
+	var by: float = b.y
+	var dx: float = bx - ax
+	var dy: float = by - ay
+	var length: float = sqrt(dx * dx + dy * dy)
+	var nx: float = 0.0
+	var ny: float = 0.0
+	if length > 0.0:
+		nx = -dy / length * wide * 0.5
+		ny = dx / length * wide * 0.5
+	var p: int = q * QUAD_POINTS
+	points[p] = Vector2(ax + nx, ay + ny)
+	points[p + 1] = Vector2(ax - nx, ay - ny)
+	points[p + 2] = Vector2(bx - nx, by - ny)
+	points[p + 3] = Vector2(bx + nx, by + ny)
+	for k in QUAD_POINTS:
+		colours[p + k] = colour
+	if q < made:
+		return
+	var i: int = q * QUAD_INDICES
+	indices[i] = p
+	indices[i + 1] = p + 1
+	indices[i + 2] = p + 2
+	indices[i + 3] = p
+	indices[i + 4] = p + 2
+	indices[i + 5] = p + 3
+
+
+## Disc `d` of a list: round `at`, `radius` wide (0: nothing drawn), in `colour`'s red, green and
+## blue, `mid` strong at its middle, `half` halfway out and `edge` at its edge, fading to nothing over
+## FEATHER past it (its indices only past the `made` ones).
+func _disc(points: PackedVector2Array, colours: PackedColorArray, indices: PackedInt32Array, made: int, d: int, at: Vector2, radius: float, colour: Color, mid: float, half: float, edge: float) -> void:
+	var p: int = d * DISC_POINTS
+	var cx: float = at.x
+	var cy: float = at.y
+	points[p] = Vector2(cx, cy)
+	colours[p] = Color(colour.r, colour.g, colour.b, mid)
+	var feather: float = FEATHER if radius > 0.0 else 0.0
+	for band in 3:
+		var out: float = radius * 0.5 if band == 0 else (radius if band == 1 else radius + feather)
+		var alpha: float = half if band == 0 else (edge if band == 1 else 0.0)
+		var base: int = p + 1 + band * CIRCLE
+		for k in CIRCLE:
+			points[base + k] = Vector2(cx + _round[k * 2] * out, cy + _round[k * 2 + 1] * out)
+			colours[base + k] = Color(colour.r, colour.g, colour.b, alpha)
+	if d < made:
+		return
+	var i: int = d * DISC_INDICES
+	for k in CIRCLE:
+		var k1: int = (k + 1) % CIRCLE
+		indices[i] = p
+		indices[i + 1] = p + 1 + k
+		indices[i + 2] = p + 1 + k1
+		i += 3
+	for band in 2:
+		var inner: int = p + 1 + band * CIRCLE
+		var outer: int = inner + CIRCLE
+		i = _strip(indices, i, inner, outer)
+
+
+## The two triangles of each side between the circles of points from `inner` and from `outer`
+## (CIRCLE each), into `indices` from `i`: where the next index goes.
+static func _strip(indices: PackedInt32Array, i: int, inner: int, outer: int) -> int:
+	for k in CIRCLE:
+		var k1: int = (k + 1) % CIRCLE
+		indices[i] = inner + k
+		indices[i + 1] = outer + k
+		indices[i + 2] = outer + k1
+		indices[i + 3] = inner + k
+		indices[i + 4] = outer + k1
+		indices[i + 5] = inner + k1
+		i += 6
+	return i
+
+
+## Ring `n` of the floor's list: round `at`, `radius` out (0: nothing drawn), `line` wide, in `colour`,
+## soft for FEATHER either side (its indices only past the made ones).
+func _ring(n: int, at: Vector2, radius: float, line: float, colour: Color) -> void:
+	var p: int = n * RING_POINTS
+	var cx: float = at.x
+	var cy: float = at.y
+	var h: float = line * 0.5 if radius > 0.0 else 0.0
+	var feather: float = FEATHER if radius > 0.0 else 0.0
+	for band in 4:
+		var out: float = radius - h - feather
+		var alpha: float = 0.0
+		if band == 1:
+			out = radius - h
+			alpha = colour.a
+		elif band == 2:
+			out = radius + h
+			alpha = colour.a
+		elif band == 3:
+			out = radius + h + feather
+		out = maxf(out, 0.0)
+		var base: int = p + band * CIRCLE
+		for k in CIRCLE:
+			_ring_at[base + k] = Vector2(cx + _round[k * 2] * out, cy + _round[k * 2 + 1] * out)
+			_ring_col[base + k] = Color(colour.r, colour.g, colour.b, alpha)
+	if n < _ring_made:
+		return
+	var i: int = n * RING_INDICES
+	for band in 3:
+		i = _strip(_ring_idx, i, p + band * CIRCLE, p + (band + 1) * CIRCLE)
+
+
+## The floor's part: each bolt's shockwave rings (one list), then its infusions' flourishes.
 func _draw() -> void:
+	_submit(self, _ring_idx, _ring_at, _ring_col)
 	for r in _view.bolts:
+		if _view.strands[r] == 0:
+			continue
 		var at: Vector2 = _view.at[r]
 		var g: float = _view.grown[r]
 		var radius: float = _view.radius[r]
 		var age: float = _view.age[r]
 		var life: float = maxf(_view.life[r], 0.001)
-		var c: Color = _colour[r]
-		# It comes in as its channel grows down (Smooth: no one-frame pop), and fades with its life.
-		var fade: float = clampf(1.0 - age / life, 0.0, 1.0) * reach(age)
-		var ring: float = ring_radius(_view, r)
-		if ring > 0.5:
-			draw_arc(at, ring, 0.0, TAU, 48, Color(c.r, c.g, c.b, 0.9 * fade), RING_LINE * g, true)
-			draw_arc(at, ring * 0.8, 0.0, TAU, 40, Color(1.0, 1.0, 1.0, 0.5 * fade * fade), RING_LINE * 0.5 * g, true)
 		for k in _view.strands[r]:
 			var e: StringName = _view.element[r * ThunderboltView.STRANDS + k]
 			_flourish(e, at, radius, g, age, life, _view.strand_colour[r * ThunderboltView.STRANDS + k], (_view.id[r] & 0xFFFFFFF) * 8 + k)
@@ -579,7 +851,7 @@ func _flourish(element: StringName, at: Vector2, radius: float, g: float, age: f
 	match element:
 		&"fire":
 			# Embers rising and a hot orange scorch.
-			draw_circle(at, radius * 0.45, Color(tint.r, tint.g * 0.6, tint.b * 0.3, 0.45 * fade), true, -1.0, true)
+			_disc_at(at, radius * 0.45, Color(tint.r, tint.g * 0.6, tint.b * 0.3, 0.45 * fade))
 			for k in 10:
 				var a: float = TAU * _unit(seed, 300 + k)
 				var d: float = radius * (0.2 + 0.7 * _unit(seed, 320 + k)) * out
@@ -595,7 +867,8 @@ func _flourish(element: StringName, at: Vector2, radius: float, g: float, age: f
 				_shard[0] = at + dir * d * 0.3 + dir.orthogonal() * 1.5 * g
 				_shard[1] = at + dir * d
 				_shard[2] = at + dir * d * 0.3 - dir.orthogonal() * 1.5 * g
-				draw_colored_polygon(_shard, Color(tint.r, tint.g, tint.b, 0.85 * fade))
+				_shard_colour[0] = Color(tint.r, tint.g, tint.b, 0.85 * fade)
+				draw_primitive(_shard, _shard_colour, PackedVector2Array())
 		&"lightning":
 			# Arcs crawling on the floor round the spot.
 			for k in 4:
@@ -609,7 +882,7 @@ func _flourish(element: StringName, at: Vector2, radius: float, g: float, age: f
 		&"void":
 			# A dark core with a bright violet rim, drawn in for a moment.
 			var drawn: float = radius * 0.55 * (1.0 - 0.6 * t)
-			draw_circle(at, drawn, Color(Palette.OUTLINE, 0.75 * fade), true, -1.0, true)
+			_disc_at(at, drawn, Color(Palette.OUTLINE, 0.75 * fade))
 			draw_arc(at, drawn, 0.0, TAU, 36, Color(tint.r * 1.4, tint.g * 1.2, minf(tint.b * 1.6, 1.0), fade), 1.5 * g, true)
 		&"oil":
 			# A dark splash ring with a light rim, so it reads on a dark floor.
@@ -622,7 +895,7 @@ func _flourish(element: StringName, at: Vector2, radius: float, g: float, age: f
 				var a: float = TAU * _unit(seed, 440 + k)
 				var d: float = radius * (0.3 + 0.9 * _unit(seed, 460 + k)) * out
 				var p: Vector2 = at + Vector2(cos(a) * d, sin(a) * d * 0.7 - 10.0 * g * sin(PI * out))
-				draw_circle(p, maxf(g, 1.0), Color(tint.r, tint.g, tint.b, 0.9 * fade), true, -1.0, true)
+				_disc_at(p, maxf(g, 1.0), Color(tint.r, tint.g, tint.b, 0.9 * fade))
 		&"storm":
 			# A gust ring that runs out past the circle.
 			var gust: float = radius * (0.6 + 0.8 * out)
@@ -631,7 +904,7 @@ func _flourish(element: StringName, at: Vector2, radius: float, g: float, age: f
 				draw_arc(at, gust, a0, a0 + 1.4, 12, Color(tint.r, tint.g, tint.b, 0.8 * fade), 1.5 * g, true)
 		&"mend":
 			# A soft green bloom (no scorch).
-			draw_circle(at, radius * (0.4 + 0.5 * out), Color(tint.r, tint.g, tint.b, 0.3 * fade), true, -1.0, true)
+			_disc_at(at, radius * (0.4 + 0.5 * out), Color(tint.r, tint.g, tint.b, 0.3 * fade))
 			draw_arc(at, radius * (0.4 + 0.5 * out), 0.0, TAU, 32, Color(tint.r, tint.g, tint.b, 0.6 * fade), 1.0 * g, true)
 
 

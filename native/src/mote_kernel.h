@@ -172,6 +172,11 @@ public:
 	// not asked this frame), or `view.bolts`; `from` when it cannot run (logged), and GDScript makes
 	// that bolt's rows.
 	int64_t strike_rows(Object *looks, Object *view, int64_t from);
+	// `ThunderboltLooks._tris`: this frame's triangle lists (the glow, the core, the light on the
+	// ground, the impact's flash and the floor's rings) from the look's segments and `view`'s bolts,
+	// into the look's lists, which `_size_tris` made as long. False when it cannot run (logged), and
+	// GDScript fills them.
+	bool strike_tris(Object *looks, Object *view);
 
 protected:
 	static void _bind_feel_methods();
@@ -285,8 +290,16 @@ private:
 		double stack_core = 0.0, stack_glow = 0.0, braid = 0.0, turns = 0.0, meet = 0.0, braid_core = 0.0, braid_glow = 0.0;
 		double braid_tint = 0.0, extra_alpha = 0.0, extra_core = 0.0, extra_jag = 0.0, fork = 0.0, fork_core = 0.0;
 		double white_r = 0.0, white_g = 0.0, white_b = 0.0;
+		// `_tris`'s numbers.
+		int64_t circle = 0, bloom_rings = 0;
+		double feather = 0.0, ring_time = 0.0, ring_line = 0.0, ring_alpha = 0.0, ring_inner = 0.0, ring_inner_alpha = 0.0;
+		double ground_glow = 0.0, ground_alpha = 0.0, bloom_white = 0.0, light_mid = 0.0, light_half = 0.0, light_edge = 0.0;
+		double flash = 0.0, flash_time = 0.0, flash_alpha = 0.0, flash_mid = 0.0, flash_half = 0.0, flash_edge = 0.0;
+		double glow_outer = 0.0, glow_outer_alpha = 0.0;
 	};
 	StrikeNumbers _s;
+	// A circle's sides' directions (`ThunderboltLooks._round`): x then y of each.
+	std::vector<double> _s_round;
 	std::vector<double> _s_xs;
 	std::vector<Vector3> _b_path;
 	std::vector<uint8_t> _b_thin_keep;

@@ -13,7 +13,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_job_flashes", &"_job_view", &"_cue_parts", &"_cue_plans", &"_cue_contexts", &"_unknown_part_warned", &"_carrier_card_cues", &"_impact_looks", &"_cue_cache", &"_cue_every_at", &"_cue_next_at"]
+const LINKED: Array[StringName] = [&"feel", &"_job_flashes", &"_job_view", &"_cue_parts", &"_cue_plans", &"_cue_contexts", &"_unknown_part_warned", &"_carrier_card_cues", &"_impact_looks", &"_cue_cache", &"_cue_every_at", &"_cue_next_at", &"_end_cue_counts"]
 
 var feel: FeelScript = null
 var _job_flashes: FeelFlashes = null
@@ -27,6 +27,15 @@ var _impact_looks: Dictionary
 var _cue_cache: Dictionary
 var _cue_every_at: Dictionary
 var _cue_next_at: PackedFloat32Array
+var _end_cue_counts: Dictionary
+
+## The most times one carrier's end cue plays in a frame (the owner, 2026-12-20: "How does it perform
+## with many thunderbolts at the same time? Like 100, 200, 500?"): a storm of strikes ends dozens of
+## carriers a frame, each cue a few flashes, a spray of motes, a mark, a light and a sound; past
+## this many the rest of the frame's are not played (their own looks still draw them: a bolt its
+## flash and ring). More than one cast ends at once (a Nova's eight strikes), so one cast keeps all
+## its cues. Only Feel's cue: what its carrier ended is the game's, and goes on.
+const END_CUES_A_FRAME: int = 16
 
 
 ## Takes Feel and its containers and jobs, by the names in LINKED (`Feel._link_jobs`).
@@ -448,10 +457,21 @@ func _on_carrier_ended(caster: int, carrier_card: StringName, at: Vector2, direc
 	if feel._held != null:
 		feel._held.end_carrier(caster, tag)
 	var cue: StringName = _carrier_card_cues_of(carrier_card)[FeelScript.CUE_END] as StringName
-	if cue != &"":
+	if cue != &"" and _end_cue_due(cue):
 		begin_moment(caster, body, place, anchor)
 		play_cue(cue, caster, at, direction, size, tint, look, ActorsScript.NONE, -1, -1, tag)
 		end_moment()
+
+
+## Whether the end cue `cue` may play again this frame (END_CUES_A_FRAME), counting it if so.
+func _end_cue_due(cue: StringName) -> bool:
+	var seen: Vector2i = _end_cue_counts.get(cue, Vector2i(-1, 0))
+	if seen.x != feel._steps:
+		seen = Vector2i(feel._steps, 0)
+	if seen.y >= END_CUES_A_FRAME:
+		return false
+	_end_cue_counts[cue] = Vector2i(seen.x, seen.y + 1)
+	return true
 
 
 ## The cues the carrier card `carrier_card` names and its radius (`CarrierCard.look_cues`: [cast_cue,

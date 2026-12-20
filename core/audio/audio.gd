@@ -68,8 +68,9 @@ const PER_SOUND: int = 3
 ## the louder of the two (`Voices.once_a_frame`; the owner, 2026-11-29: the zap's crack, started by
 ## every zap and spark of a crowd, docs/DECISIONS.md). Another loud sound started many times a frame
 ## joins it here: a stagger's fizzle and daze (gameplay/combat/README.md, "Stagger"), which one blast
-## starts on every body it breaks.
-const ONCE_A_FRAME: Array[StringName] = [&"zap_crack", &"fizzle", &"daze"]
+## starts on every body it breaks, and the Thunderbolt's crack, which a storm of strikes starts dozens
+## of times a frame (the owner, 2026-12-20: "Like 100, 200, 500?").
+const ONCE_A_FRAME: Array[StringName] = [&"zap_crack", &"fizzle", &"daze", &"thunderbolt_crack"]
 ## The world's sounds that may play on more voices at once than PER_SOUND (`Voices.per_sound_of`):
 ## the hub's rune chimes, four at once as ring 3 sweeps the places (hub awakening HA7, `rune_chimes.gd`).
 const MORE_VOICES: Dictionary[StringName, int] = {&"rune_flare": 4}

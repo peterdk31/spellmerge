@@ -69,6 +69,15 @@ var _tb_prev: PackedInt64Array = PackedInt64Array()
 ## same spot stack on one row (`_stacked`), whichever of its firings (a Mirror's) cast them.
 var _tb_struck: PackedFloat64Array = PackedFloat64Array()
 
+## The rows that struck at `_fresh_clock` (some may have ended since), with `_tb_next_born` as it was
+## when last told (`_fresh_born`): what `_stacked` looks among, so a storm of hundreds of rows is not
+## walked whole for every bolt cast (the owner, 2026-12-20: "Like 100, 200, 500?"). Found afresh from
+## the rows when either has moved on otherwise (another step, a restore).
+const DERIVED: Array[StringName] = [&"_fresh", &"_fresh_clock", &"_fresh_born"]
+var _fresh: PackedInt32Array = PackedInt32Array()
+var _fresh_clock: float = NAN
+var _fresh_born: int = -1
+
 
 func id() -> StringName:
 	return &"thunderbolt"
@@ -181,13 +190,40 @@ func _spot(spell: CompiledSpell, actor: int, origin: Vector2, direction: Vector2
 	return centre
 
 
-## The row with `tag` that struck `spot` with `hit` in this step, -1 for none.
+## The row with `tag` that struck `spot` with `hit` in this step, -1 for none (the first such row).
 func _stacked(tag: int, spot: Vector2, hit: HitProfile) -> int:
 	var now: float = kit.clock()
+	_fresh_now(now)
+	var found: int = -1
+	for at: int in _fresh:
+		if (found < 0 or at < found) and _tb_on[at] != 0 and _tb_struck[at] == now and _tb_tag[at] == tag and _tb_due[at] == 0 and _tb_hit[at] == hit and _tb_at[at].distance_to(spot) <= SAME_SPOT:
+			found = at
+	return found
+
+
+## `_fresh` for the step at `now`: kept while it was told every row struck since (the same step and
+## no row made untold), else found afresh from the rows.
+func _fresh_now(now: float) -> void:
+	if _fresh_clock == now and _fresh_born == _tb_next_born:
+		return
+	_fresh_clock = now
+	_fresh_born = _tb_next_born
+	_fresh.clear()
 	for at in _tb_on.size():
-		if _tb_on[at] != 0 and _tb_struck[at] == now and _tb_tag[at] == tag and _tb_due[at] == 0 and _tb_hit[at] == hit and _tb_at[at].distance_to(spot) <= SAME_SPOT:
-			return at
-	return -1
+		if _tb_on[at] != 0 and _tb_struck[at] == now:
+			_fresh.append(at)
+
+
+## Row `at` struck at `now`: `_fresh` hears of it while it is this step's.
+func _struck_now(at: int, now: float) -> void:
+	if _fresh_clock != now:
+		return
+	if _fresh_born + 1 == _tb_next_born:
+		# Made just now (`_row`).
+		_fresh_born = _tb_next_born
+	elif _fresh_born != _tb_next_born:
+		return
+	_fresh.append(at)
 
 
 ## A new row of `spell` striking `spot` (the strike is the caller's): its index.
@@ -213,6 +249,7 @@ func _row(spell: CompiledSpell, tag: int, actor: int, spot: Vector2, hit: HitPro
 	_tb_chain[at] = maxi(chain, 0)
 	_tb_prev[at] = prev
 	_tb_struck[at] = kit.clock()
+	_struck_now(at, _tb_struck[at])
 	kit.shot_started(tag)
 	return at
 
@@ -314,6 +351,7 @@ func step(delta: float) -> void:
 			# A chain's strike: each bolt stacked on it strikes, as a cast's stacked bolts do.
 			_tb_due[at] = 0
 			_tb_struck[at] = kit.clock()
+			_struck_now(at, _tb_struck[at])
 			var bolts: int = _tb_stack[at]
 			var born: int = _tb_born[at]
 			_tb_stack[at] = 0
@@ -348,6 +386,8 @@ func end_actor(actor: int) -> void:
 
 ## Every bolt gone at once, quietly (`Spells.clear`).
 func clear() -> void:
+	_fresh.clear()
+	_fresh_clock = NAN
 	_tb_on.fill(0)
 	_tb_spell.fill(null)
 	_tb_hit.fill(null)

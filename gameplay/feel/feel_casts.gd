@@ -31,14 +31,40 @@ func link(owner: FeelScript) -> void:
 
 ## A seat cast a spell (`spell_cast`, a seat's own staffs only): its carrier card's `cast_cue` at the
 ## staff tip, in the seat's hat ramp, along its aim (the cast flash, a ring for a ring carrier, the
-## camera kicked back), from the actor the seat drives.
+## camera kicked back), from the actor the seat drives, with its cast's tint and cards
+## (`cast_tint_of`, `cast_look_of`: a part that is not `bare` takes its infusions).
 ## The actor is the one the seat drove as it cast, its body as it was then (`_spell_cast_moment`).
 func _on_spell_cast(player: int, spell_id: StringName, origin: Vector2, direction: Vector2, actor: int, body: int, place: Vector2, anchor: Vector2) -> void:
 	if player < 0 or player >= ActorsScript.SEATS:
 		return
+	var tint: Color = cast_tint_of(actor)
+	var look: int = cast_look_of(actor)
 	_job_cues.begin_moment(actor, body, place, anchor)
-	_job_cues.play_cue(_job_cues._carrier_card_cues_of(spell_id)[FeelScript.CUE_CAST] as StringName, actor, origin, direction, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, 0, true, FeelScript.NO_BODY, player)
+	_job_cues.play_cue(_job_cues._carrier_card_cues_of(spell_id)[FeelScript.CUE_CAST] as StringName, actor, origin, direction, 0.0, tint, look, ActorsScript.NONE, -1, -1, 0, true, FeelScript.NO_BODY, player)
 	_job_cues.end_moment()
+
+
+## `actor`'s latest cast's colours (Feel's `_cast_tint`, `_cast_look`): told as its wind-up began
+## (`_on_cast_winding`) or as it left (`_on_cast_left`), whichever came last, its first carrier's.
+## A seat's `spell_cast` comes right after one of them for the same cast (the Spells' press sends
+## `cast_winding` or, with no wind-up, `cast_left`, then the seat's player its `spell_cast`), so its
+## cue reads that cast's; should none come between (two staffs in one frame), it reads the latest,
+## a look only.
+func _remember_cast(actor: int, tint: Color, look: int) -> void:
+	if actor < 0 or actor >= feel._cast_tint.size() or actor >= feel._cast_look.size():
+		return
+	feel._cast_tint[actor] = tint
+	feel._cast_look[actor] = look
+
+
+## The tint of `actor`'s latest cast (`_remember_cast`; white before any).
+func cast_tint_of(actor: int) -> Color:
+	return feel._cast_tint[actor] if actor >= 0 and actor < feel._cast_tint.size() else Color.WHITE
+
+
+## The cards (a packed look) of `actor`'s latest cast (`_remember_cast`; none before any).
+func cast_look_of(actor: int) -> int:
+	return feel._cast_look[actor] if actor >= 0 and actor < feel._cast_look.size() else 0
 
 
 ## The moment of a `spell_cast` (`ViewLater.hear_at`, read as it is sent): the actor the seat
@@ -66,6 +92,7 @@ func _spell_cast_moment(args: Array) -> Array:
 func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, staff_cue: StringName, look_cards: Array[StringName], look_seconds: PackedFloat32Array, body: int, place: Vector2, anchor: Vector2, landing: Vector3, wide: float) -> void:
 	if caster < 0 or caster >= ActorsScript.ACTORS or not origin.is_finite():
 		return
+	_remember_cast(caster, tint, look)
 	var table: ActorsView = feel._actor_view()
 	if table == null:
 		return
@@ -278,6 +305,9 @@ func _on_cast_left(caster: int, staff: int, cast: CompiledCast, own: StaffBase, 
 	# Its lane's own cast has left, whatever its staff winds up next (`Lanes.left`).
 	if feel._lanes != null:
 		feel._lanes.left(caster, staff)
+	if cast != null and not cast.group.is_empty():
+		# Its colours, for the seat's cast cue sent after it (`_on_spell_cast`).
+		_remember_cast(caster, cast.group.spells[0].tint, cast.group.spells[0].look)
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	var spells: Node = feel.spells
 	if spells == null or not spells.has_method(&"staff_of"):

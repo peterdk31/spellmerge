@@ -386,6 +386,51 @@ func test_a_casts_kick_is_its_cues() -> void:
 	check_equal(feel.flashes_of(&"cast"), 1, "but still flashes")
 
 
+## A seat's cast cue takes its cast's colours and cards (its first carrier's, told by the cast's
+## wind-up as it began, or by the cast as it left), so its parts that are not `bare` take the cast's
+## infusions (a Thunderbolt's rising sparks, the owner, 2026-12-20); a bare part keeps the seat's.
+func test_a_casts_cue_takes_its_casts_colours_and_cards() -> void:
+	var card := CarrierCard.new()
+	card.id = &"test_nova_cast"
+	# `nova`'s ring is a flash in the cue's ramp, tint and cards (not bare).
+	card.cast_cue = &"nova"
+	registry.extra = card
+	var frost := Color("4fd6dc")
+	var look: int = ProjectilesScript.pack_look(PackedInt32Array([ProjectilesScript.LOOK_FLECKS]))
+	_cast(1, &"test_nova_cast")
+	check_equal(feel.flash_dress(&"ring_out")[1], 0, "before any cast is told: no cards")
+	bus.cast_winding.emit(0, 0, &"test_nova_cast", Vector2(10, 10), Vector2.DOWN, 0.2, frost, look, 0, &"", [] as Array[StringName], PackedFloat32Array())
+	_cast(0, &"test_nova_cast")
+	check_equal(feel.flash_dress(&"ring_out"), [frost, look], "the wind-up's colour and cards")
+	_cast(0, &"bolt")
+	check_equal(feel.flash_info(&"cast")["look"], 0, "a bare part keeps to the seat's ramp, without the cards")
+
+
+## The Thunderbolt calls the sky (the owner, 2026-12-20): its cast flash goes up the screen whatever
+## the aim, its sparks rise and the camera kicks down, not back; its wind-up crackles on the tip.
+func test_a_thunderbolt_calls_the_sky() -> void:
+	var card: CarrierCard = registry.get_resource(&"spells", &"thunderbolt") as CarrierCard
+	check_equal(card.cast_cue, &"cast_thunderbolt", "thunderbolt.tres names its own cast cue")
+	check_equal(card.wind_look, &"thunderbolt_wind", "and its own wind-up look")
+	check_equal(card.cast_sound, &"thunderbolt_charge", "and its own cast sound")
+	for id: StringName in [card.cast_cue, card.wind_look]:
+		var cue: CueBase = feel.cue_of(id)
+		check(cue != null and cue.problems().is_empty(), "%s is a sound cue: %s" % [id, cue.problems() if cue != null else ["missing"]])
+	var cast: CueBase = feel.cue_of(card.cast_cue)
+	_cast(0, &"thunderbolt")
+	check(Vector2(feel.flash_info(&"cast")["dir"]).is_equal_approx(Vector2.UP), "its flash goes up to the sky, not along the aim (down)")
+	check(feel.kick().is_equal_approx(Vector2.DOWN * cast.kick), "the camera kicks down by the cue's pixels")
+	var jets: Object = feel.get(&"_spectacle").get(&"jets")
+	jets.call(&"clear")
+	var looks: Array[StringName] = [&"thunderbolt"]
+	bus.cast_winding.emit(1, 0, &"thunderbolt", Vector2(40, 40), Vector2.RIGHT, card.wind_up, Color.WHITE, 0, 0, &"", looks, PackedFloat32Array([card.wind_up]))
+	check_equal(feel.flashes_of(&"star"), 1, "its wind-up glows on the tip")
+	check(is_equal_approx(feel.flash_info(&"star")["seconds"] as float, card.wind_up), "for the whole wind-up")
+	check_equal(feel.flashes_of(&"arc"), 1, "a small arc crackles up off the tip")
+	check(Vector2(feel.flash_info(&"arc")["dir"]).is_equal_approx(Vector2.UP), "up to the sky")
+	check(bool(jets.call(&"is_pouring")), "and sparks crawl up the staff while it winds up")
+
+
 func test_a_rings_impact_has_the_shots_colour_but_not_its_cards() -> void:
 	var frost := Color("4fd6dc")
 	var look: int = ProjectilesScript.pack_look(PackedInt32Array([ProjectilesScript.LOOK_FLECKS]))

@@ -15,7 +15,8 @@ Layers are summed, then the sound's `fx` (reverb, then a low pass). Variants dif
 (seed, pitch, time); a recipe's `each` (one entry a variant) also makes each variant its own
 character: its `layers` change named layers (keys merged over the layer's, or null to leave it out),
 its `add` adds layers, and its `seconds` and `fx` replace or merge over the recipe's
-(`variant_recipe`). Every layer starts and ends
+(`variant_recipe`). A change only adds or overwrites keys: to take one away (an ADSR for a shape),
+leave the layer out and add its other form. Every layer starts and ends
 on a ramp of at least `RAMP` seconds, so nothing clicks. A `held` sound is rendered with a tail
 that is crossfaded over its start, so it loops with no seam.
 
@@ -174,7 +175,11 @@ def _merge(base: dict, top: dict) -> dict:
 def patches_named(recipe: dict) -> list[str]:
     """The names of the patches the recipe's layers name, in order, once each."""
     found: list[str] = []
-    for layer in recipe.get("layers", []) if isinstance(recipe.get("layers"), list) else []:
+    layers = list(recipe.get("layers", [])) if isinstance(recipe.get("layers"), list) else []
+    for entry in recipe.get("each", []) if isinstance(recipe.get("each"), list) else []:
+        if isinstance(entry, dict) and isinstance(entry.get("add"), list):
+            layers += entry["add"]  # a variant's added layers may name patches too
+    for layer in layers:
         name = layer.get("patch") if isinstance(layer, dict) else None
         if isinstance(name, str) and name not in found:
             found.append(name)
@@ -273,6 +278,9 @@ def _check_each(recipe: dict, out: dict, patches: dict[str, dict]) -> None:
                 raise SoundError(f"{where}.layers.{name}", "no layer has this name")
             if change is not None and not isinstance(change, dict):
                 raise SoundError(f"{where}.layers.{name}", "must be an object of changes, or null to leave it out")
+            if isinstance(change, dict) and "patch" in change:
+                raise SoundError(f"{where}.layers.{name}.patch", "a change takes layer keys, not a patch "
+                                 "(leave the layer out and add one that names the patch)")
         if "add" in entry and (not isinstance(entry["add"], list) or not entry["add"]):
             raise SoundError(f"{where}.add", "must be a list of layers")
         if "add" in entry:

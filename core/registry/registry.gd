@@ -541,9 +541,8 @@ func get_resource(folder: StringName, id: StringName) -> Resource:
 ## ground_art.gd): a room's ground scene names its 2x floor, glow, rock face and walls' art by path
 ## (`res://art/...png`), so loading the rooms does not load every template's art (885 MB of video
 ## memory in a run). This is the one place such a path is loaded (AGENTS.md: dynamic loading is the
-## registry's). `art_request` starts a load on the loader's threads where the build has threads
-## (`OS.has_feature("threads")`, never the core count: the web reports 2), `art_status` says how it
-## stands, and `art_take` hands the texture over, waiting for a load under way or loading it at once
+## registry's). `art_request` starts a load on the loader's threads where art loads on threads
+## (`art_threads`), `art_status` says how it stands, and `art_take` hands the texture over, waiting for a load under way or loading it at once
 ## when none was asked for (`art_waited` counts those: a wait on the game's thread). The registry
 ## keeps none of it: whoever takes a texture holds it, and it goes when nobody does.
 enum ArtStatus { NONE, LOADING, LOADED, FAILED }
@@ -551,6 +550,26 @@ enum ArtStatus { NONE, LOADING, LOADED, FAILED }
 ## How many `art_take` calls waited on the game's thread for art not loaded yet (a test's and the
 ## benchmarks' count of hitches).
 var art_waited: int = 0
+## Whether `art_request` loads on the loader's threads: this machine's `art_on_threads`. A headless
+## test sets it for one load it takes at once (the game's thread waits meanwhile, so nothing races).
+var art_threads: bool = art_on_threads()
+
+
+## Whether art loads on the loader's threads here (`art_request`): where the build has threads
+## (`OS.has_feature("threads")`, never the core count: the web reports 2) and the game draws. Never
+## headless (the tests, the daily build's runs): there Godot's stand-in renderer keeps its textures
+## in a table that is not thread-safe (servers/rendering/dummy/storage/texture_storage.h, a
+## `RID_PtrOwner`; the Vulkan and OpenGL renderers' tables are thread-safe ones), so a texture a loader's thread made
+## while the game's thread made one could lose either ("Parameter "t" is null", textures leaked at
+## exit: the bot tests failed by the runner's ERROR rule, 2026-12-19). Its textures hold no pixels a
+## frame could wait for, so loading them on the game's thread costs nothing there.
+static func art_on_threads() -> bool:
+	return art_on_threads_for(OS.has_feature("threads"), DisplayServer.get_name())
+
+
+## `art_on_threads` for a build with threads or not, drawing with the display server `display`.
+static func art_on_threads_for(threads: bool, display: String) -> bool:
+	return threads and display != "headless"
 
 
 ## Whether `path` is art this may load: a PNG under `res://art/`, one plain path.
@@ -558,12 +577,12 @@ static func is_art_path(path: String) -> bool:
 	return path.begins_with("res://art/") and path.ends_with(".png") and not path.contains("..")
 
 
-## Starts loading the art at `path` on the loader's threads (with none, nothing: `art_take` loads it).
-## False for a path that is no art.
+## Starts loading the art at `path` on the loader's threads (where art loads on none, `art_threads`,
+## nothing: `art_take` loads it). False for a path that is no art.
 func art_request(path: String) -> bool:
 	if not is_art_path(path):
 		return false
-	if not OS.has_feature("threads"):
+	if not art_threads:
 		return true
 	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		return ResourceLoader.load_threaded_request(path, "Texture2D") == OK

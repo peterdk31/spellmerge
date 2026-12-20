@@ -37,9 +37,12 @@ extends ActorController
 ##   `bag_changed` for each
 ##   bag (its ids, counts and capacity), `owned_staff_changed` for each staff it owns, by its number
 ##   (`Inventory.plan_of`, empty once it went), and `hands_changed` (which number is on which hand).
-## - **The cast events** (from the actor it drives now, whose staffs its buttons cast): `spell_cast`
-##   (the carrier, `Caster.last_carrier_card`) and `staff_cast` on every cast (the controller has
-##   no player of its own: Feel sounds every actor's cast on `cast_left`).
+## - **The cast events** (from the actor it drives now, whose staffs its buttons cast): `staff_cast`
+##   on every cast, as it is pressed, and `spell_cast` as each cast leaves the staff (`cast_left`
+##   for the actor: the end of its wind-up, or the press itself for a cast with none), naming that
+##   cast's own first carrier card and where it leaves from and along (`Spells.leaving_cast`,
+##   `leaving_origin`, `leaving_aim`), so its cast cue plays at the release (the controller has no
+##   player of its own: Feel sounds every actor's cast on `cast_left`).
 ## - **The builder** (`staff_change_requested` and `staff_cards_requested`, each for this seat
 ##   only and naming a staff by its number; commands, heard at the tick's start: core/events
 ##   `listen`) builds the shown body's staffs through its inventory (`Inventory.set_card`,
@@ -534,11 +537,15 @@ func bind(actor: Actor) -> void:
 	super(actor)
 	if actor.caster != null and not actor.caster.cast_done.is_connected(_on_cast_done):
 		actor.caster.cast_done.connect(_on_cast_done)
+	if actor.events != null and not actor.events.cast_left.is_connected(_on_cast_left):
+		actor.events.cast_left.connect(_on_cast_left)
 
 
 func unbind(actor: Actor) -> void:
 	if actor.caster != null and actor.caster.cast_done.is_connected(_on_cast_done):
 		actor.caster.cast_done.disconnect(_on_cast_done)
+	if actor.events != null and is_instance_valid(actor.events) and actor.events.cast_left.is_connected(_on_cast_left):
+		actor.events.cast_left.disconnect(_on_cast_left)
 	super(actor)
 
 
@@ -630,8 +637,9 @@ func _on_health_changed(_health: float, _max_health: float) -> void:
 	announce_stats()
 
 
-## A staff of the driven actor was cast: the seat's cast events (Feel sounds the cast on
-## `staff_cast`), the mana spent (the shown body's), and the buffered press is used up.
+## A staff of the driven actor was cast (pressed): the seat's `staff_cast`, the mana spent (the
+## shown body's), and the buffered press is used up. Its `spell_cast` waits for the cast to leave
+## (`_on_cast_left`).
 func _on_cast_done(at: int, origin: Vector2, direction: Vector2) -> void:
 	if at >= 0 and at < STAFF_COUNT:
 		_buffer_left[at] = 0.0
@@ -640,10 +648,27 @@ func _on_cast_done(at: int, origin: Vector2, direction: Vector2) -> void:
 	announce_stats()
 	var bus: EventsScript = _actor.events
 	if bus != null:
-		var carrier_card: StringName = _actor.caster.last_carrier_card(at)
-		if carrier_card != &"":
-			bus.spell_cast.emit(seat, carrier_card, origin, direction)
 		bus.staff_cast.emit(seat, at, origin, direction)
+
+
+## A cast left a staff (`cast_left`, any caster's): one of the driven actor's sends the seat's
+## `spell_cast`, with that cast's own first carrier card (a multicast's first, as its wind-up showed
+## first) and where it leaves from and along, as the runtime tells them while it is sent. A wound-up
+## cast's is sent at the end of its wind-up, not at its press, so its cast cue plays as the spell
+## leaves, and names its own card, never the staff's cast before it.
+func _on_cast_left(caster_number: int, _staff: int) -> void:
+	if _actor == null or _actor.caster == null or caster_number < 0 or caster_number != _actor.caster.number:
+		return
+	var bus: EventsScript = _actor.events
+	var spells: SpellRuntime = _actor.spells
+	if bus == null or spells == null:
+		return
+	var cast: CompiledCast = spells.leaving_cast()
+	if cast == null or cast.group == null or cast.group.is_empty():
+		return
+	var carrier_card: StringName = cast.group.spells[0].carrier_card_id
+	if carrier_card != &"":
+		bus.spell_cast.emit(seat, carrier_card, spells.leaving_origin(), spells.leaving_aim())
 
 
 ## A staff of the shown body was built: the panel and the builder see its plain view (empty for a

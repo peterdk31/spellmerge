@@ -58,7 +58,7 @@ extends Node
 ## Beams: a beam lives its `lifetime` (`CarrierBeam.start`), held by its caster (the wizard's aim from
 ## `set_aim`, or its shot), hits at once and every `SpellLimits.BEAM_TICK`, and a homing one bends
 ## onto a target. `beam_*` give its look to `gameplay/feel`. Dash and teleport move their caster a
-## fixed `ray_length`; speed only sets how long a dash takes. Payloads send no `spell_cast`: the wizard's player does, for its seat.
+## fixed `ray_length`; speed only sets how long a dash takes. Payloads send no `spell_cast`: the wizard's player does, for its seat, as a cast leaves (`cast_left`).
 ##
 ## Chain (the owner, 2026-12-18: "Chain should always chain the current projectile"): the thing that
 ## hit flies on to the nearest other target within `SpellLimits.CHAIN_RANGE` itself (never the one
@@ -222,7 +222,7 @@ var _combo_source: Node = null
 const _NO_CARDS: Array[StringName] = []
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_relics", &"_combo_index", &"_combo_source"]
+const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_leaving_from", &"_leaving_way", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_relics", &"_combo_index", &"_combo_source"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -239,8 +239,11 @@ const RUN_KEEPS: Array[StringName] = [&"fire_shots_per_step"]
 ## unless a benchmark sets another); a fire past it waits for the next step. A run's comes from its
 ## rules (`take_rules`, online-ready N11).
 var fire_shots_per_step: int = SpellLimits.FIRE_SHOTS_PER_STEP
-## The cast `cast_left` is sent for, while it is sent (`leaving_cast`; scratch, DERIVED).
+## The cast `cast_left` is sent for, while it is sent (`leaving_cast`; scratch, DERIVED), and where
+## it leaves from and along (`leaving_origin`, `leaving_aim`; INF at any other time).
 var _leaving: CompiledCast = null
+var _leaving_from: Vector2 = Vector2.INF
+var _leaving_way: Vector2 = Vector2.INF
 ## Payloads fired, and fires that had to wait for a later step, since the last `clear`.
 var fires_made: int = 0
 var fires_waited: int = 0
@@ -1206,8 +1209,18 @@ func leaving_cast() -> CompiledCast:
 	return _leaving
 
 
-## The carrier card (its id) of the last cast this actor's staff made, `&""` before any. The
-## wizard's player sends it with `spell_cast`.
+## Where the cast leaving now leaves from (its staff tip, or where a wall cuts the staff) and along,
+## while `cast_left` is sent for it (INF at any other time): what the wizard's player sends with its
+## seat's `spell_cast`. Read only.
+func leaving_origin() -> Vector2:
+	return _leaving_from
+
+
+func leaving_aim() -> Vector2:
+	return _leaving_way
+
+
+## The carrier card (its id) of the last cast this actor's staff made, `&""` before any.
 func last_carrier_card(actor: int, staff: int) -> StringName:
 	return _last_carrier_card[actor * SpellLimits.STAFFS + staff] if _job_casts._in_range(actor, staff) else &""
 

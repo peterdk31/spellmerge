@@ -119,7 +119,7 @@ var _pose_packed: bool = false
 @export var collapse_bang: float = 0.0
 ## The cues this carrier plays at its moments (`content/cues/`, by id; `gameplay/feel` plays them,
 ## docs/milestones/spell-spectacle-2.md, S6 2), so how a carrier looks is cue files, not keys of its
-## own: `cast_cue` on its caster's staff when a seat casts it (`spell_cast`: the flash, a ring with
+## own: `cast_cue` on its caster's staff as a seat's cast of it leaves (`spell_cast`, at the end of its wind-up: the flash, a ring with
 ## it, the camera kicked back; `cast` when not given); `shown_cue` where the carrier shows itself
 ## (`carrier_shown`, whoever casts it: where a teleport leaves, each
 ## end of a swap's trade, a totem appearing), as big as the event's `length`; `impact_cue`

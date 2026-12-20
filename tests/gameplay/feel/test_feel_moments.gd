@@ -228,7 +228,7 @@ func test_a_seats_cast_moment_ends_with_its_cue() -> void:
 	body.position = Vector2(50.0, 50.0)
 	root.add_child(body)
 	var cast_at := Vector2(50.0, 50.0)
-	feel._job_casts._on_spell_cast(0, &"blast", cast_at, Vector2.RIGHT, 0, body.get_instance_id(), cast_at, cast_at)
+	feel._job_casts._on_spell_cast(0, &"blast", cast_at, Vector2.RIGHT, 0, Color.WHITE, 0, body.get_instance_id(), cast_at, cast_at)
 	check_equal(feel._moment_caster, ActorsScript.NONE, "the cast's moment is over once its cue is played")
 	# The body walks on; a cue of the same actor played outside a moment reads where it is now.
 	body.position = Vector2(90.0, 50.0)

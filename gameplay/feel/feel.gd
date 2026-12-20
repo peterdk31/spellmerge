@@ -33,7 +33,8 @@ extends Node
 ## pillar it knocks stone chips back. Where a shot lands it shows a flash in the shot's own
 ## ramp and cards (see "Flashes" below).
 ##
-## On `spell_cast` it plays the carrier card's `cast_cue` at the staff tip in the player's colours
+## On `spell_cast` (a seat's cast leaving its staff: the end of its wind-up) it plays the carrier
+## card's `cast_cue` at the staff tip in the player's colours
 ## (`cast` unless the card names another: a flash, a ring for a ring carrier, and a little kick of
 ## the camera against the aim); where a shot strikes, its card's `impact_cue` (S6 2).
 ##
@@ -934,12 +935,6 @@ var _cue_follows: bool = false
 ## (`FeelCasts._on_cast_winding`); INF outside it.
 var _wind_at: Vector2 = Vector2.INF
 var _wind_way: Vector2 = Vector2.INF
-## Each actor's latest cast's colours, its first carrier's tint and look as its wind-up began or as it
-## left (`cast_winding`, `cast_left`, both sent before the seat's `spell_cast`): what a seat's
-## `cast_cue` plays in (`FeelCasts._on_spell_cast`), so its parts that are not `bare` take the cast's
-## infusions (a Thunderbolt's rising sparks). White and no cards before any.
-var _cast_tint: PackedColorArray = PackedColorArray()
-var _cast_look: PackedInt32Array = PackedInt32Array()
 ## A wind-up's looks in turn, each carrier's for its share (`wind_looks.gd`), stepped once a frame,
 ## and the card-to-cue answer it is handed (`FeelCasts._wind_look_of`, made once).
 var _wind_looks: WindLooksScript = null
@@ -1109,9 +1104,6 @@ func _ready() -> void:
 	_juiced_body.resize(ActorsScript.ACTORS)
 	_juiced_by.resize(ActorsScript.ACTORS)
 	_juiced_kind.resize(ActorsScript.ACTORS)
-	_cast_tint.resize(ActorsScript.ACTORS)
-	_cast_tint.fill(Color.WHITE)
-	_cast_look.resize(ActorsScript.ACTORS)
 	if events == null:
 		events = EventBus.of(self)
 	if registry == null:

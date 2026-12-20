@@ -40,8 +40,8 @@ func take() -> void:
 		await _cast_strip(name, CAST_CASES[name])
 
 
-## Casts `cards` from the wizard as a seat's press does (the wind-up, then the seat's `spell_cast`)
-## and pictures round its tip a cell every EVERY frames.
+## Casts `cards` from the wizard as a seat's press does (the wind-up, then, as the cast leaves, the
+## seat's `spell_cast`, sent by its player) and pictures round its tip a cell every EVERY frames.
 func _cast_strip(name: String, cards: Array) -> void:
 	_shots.call("clear")
 	var ready: PackedFloat32Array = _spells.get(&"_cooldown")
@@ -58,8 +58,7 @@ func _cast_strip(name: String, cards: Array) -> void:
 	var tip: Vector2 = _spells.call("aim_origin_of", _wizard.id)
 	if not tip.is_finite():
 		tip = _at + TIP
-	_spells.call("cast_staff", _wizard.id, SLOT, tip, Vector2.RIGHT, MANA)
-	_wizard.events.spell_cast.emit(0, &"thunderbolt", tip, Vector2.RIGHT)
+	_spells.call("press_staff", _wizard.id, SLOT, tip, Vector2.RIGHT, MANA)
 	var strip: Image = Image.create(CAST_CELL * CAST_CELLS, CAST_CELL, false, Image.FORMAT_RGBA8)
 	var start: int = Engine.get_physics_frames()
 	var cell: int = 0

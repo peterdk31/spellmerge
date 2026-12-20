@@ -2,8 +2,9 @@ extends "res://core/spells/spells.gd"
 ## Test stand-in for the spell runtime (not content): every staff with a card in it builds,
 ## `cast_staff` records who fired which staff from where and keeps a delay per caster and staff,
 ## and nothing is spawned. It lets the player tests run the wizard on its own, with `cost` and
-## `cooldown_time` set per test. The carrier it reports for a cast (`last_carrier_card`) is the first
-## card of the staff.
+## `cooldown_time` set per test. The carrier it reports for a cast (`last_carrier_card`, and the
+## first carrier of the cast it tells leaving, `cast_left` with `leaving_cast`) is the first card of
+## the staff; every cast leaves at once (no wind-up).
 
 ## Mana a cast takes, and seconds before the same player and staff may cast again.
 var cost: float = 1.0
@@ -74,7 +75,27 @@ func cast_staff(player: int, staff: int, origin: Vector2, direction: Vector2, ma
 	fired_slots.append(staff)
 	origins.append(origin)
 	directions.append(direction)
+	_tell_leaving(player, staff, origin, direction)
 	return cost
+
+
+## `cast_left` for the cast of `player`'s staff `staff` leaving from `origin` along `direction`, its
+## one carrier the staff's first card, told while it is sent as the runtime tells its own.
+func _tell_leaving(player: int, staff: int, origin: Vector2, direction: Vector2) -> void:
+	if events == null:
+		return
+	var carrier := CompiledSpell.new()
+	carrier.carrier_card_id = _first[player * 4 + staff]
+	var cast := CompiledCast.new()
+	cast.group = CompiledGroup.new()
+	cast.group.spells.append(carrier)
+	_leaving = cast
+	_leaving_from = origin
+	_leaving_way = direction.normalized()
+	events.cast_left.emit(player, staff)
+	_leaving = null
+	_leaving_from = Vector2.INF
+	_leaving_way = Vector2.INF
 
 
 func last_carrier_card(player: int, staff: int) -> StringName:

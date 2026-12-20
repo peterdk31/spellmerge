@@ -176,9 +176,15 @@ func _leave(index: int, compiled: CompiledStaff, cast: CompiledCast, origin: Vec
 		# A listener may make a cast of its own as this one leaves (a prop's `cast` trigger): the
 		# outer cast is the leaving one again once it is told.
 		var outer: CompiledCast = rt._leaving
+		var outer_from: Vector2 = rt._leaving_from
+		var outer_way: Vector2 = rt._leaving_way
 		rt._leaving = cast
+		rt._leaving_from = origin
+		rt._leaving_way = aim
 		rt.events.cast_left.emit(actor, staff)
 		rt._leaving = outer
+		rt._leaving_from = outer_from
+		rt._leaving_way = outer_way
 	_job_launches._scatter_from(hash(Vector3i(actor, staff, _cast_count[index])))
 	_cast_turn[index] = fposmod(float(_cast_count[index]) * SpellLimits.RING_STEP, 1.0)
 	# The live carriers listed before this cast's own join: only they hear it (L3).

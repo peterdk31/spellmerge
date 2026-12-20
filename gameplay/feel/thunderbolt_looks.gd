@@ -535,6 +535,7 @@ func _shape(r: int, shape: int, alpha: float) -> void:
 ## Scratch for a Frost shard's corners (made once).
 var _shard: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _shard_colour: PackedColorArray = PackedColorArray([Color.WHITE])
+var _no_uvs: PackedVector2Array = PackedVector2Array()
 ## A soft-rimmed disc (DOT_SIZE across, made once) a flourish's discs are drawn with, as textured
 ## rects: the engine batches those, where each circle would be a draw call of its own (500 infused
 ## bolts, thousands).
@@ -555,6 +556,8 @@ static func _make_dot() -> ImageTexture:
 ## A filled disc of the floor's flourishes round `at`, `radius` wide, in `colour` (one batched rect).
 func _disc_at(at: Vector2, radius: float, colour: Color) -> void:
 	draw_texture_rect(_dot, Rect2(at.x - radius, at.y - radius, radius * 2.0, radius * 2.0), false, colour)
+
+
 ## Scratch for a shape's bends (made once).
 var _xs: PackedFloat64Array = _make_xs()
 
@@ -868,7 +871,7 @@ func _flourish(element: StringName, at: Vector2, radius: float, g: float, age: f
 				_shard[1] = at + dir * d
 				_shard[2] = at + dir * d * 0.3 - dir.orthogonal() * 1.5 * g
 				_shard_colour[0] = Color(tint.r, tint.g, tint.b, 0.85 * fade)
-				draw_primitive(_shard, _shard_colour, PackedVector2Array())
+				draw_primitive(_shard, _shard_colour, _no_uvs)
 		&"lightning":
 			# Arcs crawling on the floor round the spot.
 			for k in 4:

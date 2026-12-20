@@ -384,6 +384,13 @@ func end_actor(actor: int) -> void:
 			_end(at)
 
 
+## A snapshot restored (core/sim/snapshot.gd): `_fresh` is found afresh from the restored rows.
+func rebuild_derived() -> void:
+	_fresh.clear()
+	_fresh_clock = NAN
+	_fresh_born = -1
+
+
 ## Every bolt gone at once, quietly (`Spells.clear`).
 func clear() -> void:
 	_fresh.clear()

@@ -32,8 +32,9 @@ var _end_cue_counts: Dictionary
 ## The most times one carrier's end cue plays in a frame (the owner, 2026-12-20: "How does it perform
 ## with many thunderbolts at the same time? Like 100, 200, 500?"): a storm of strikes ends dozens of
 ## carriers a frame, each cue a few flashes, a spray of motes, a mark, a light and a sound; past
-## this many the rest of the frame's are not played (their own looks still draw them: a bolt its
-## flash and ring). More than one cast ends at once (a Nova's eight strikes), so one cast keeps all
+## this many the rest of the frame's are not played (a thunderbolt's own look still draws its flash
+## and ring). Only carriers with no shot end this way (a landing, a slam, a strike): a shot's impact
+## is its impact cue, not capped here. More than one cast ends at once (a Nova's eight strikes), so one cast keeps all
 ## its cues. Only Feel's cue: what its carrier ended is the game's, and goes on.
 const END_CUES_A_FRAME: int = 16
 

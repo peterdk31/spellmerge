@@ -252,7 +252,6 @@ func _note_tick() -> void:
 
 func _report_more(label: String) -> void:
 	var n: float = maxf(1.0, float(_samples))
-
 	var frames: float = maxf(1.0, float(_ticks.size()))
 	var sum: int = 0
 	for t in _ticks:

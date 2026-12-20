@@ -39,6 +39,10 @@ var radius_scale: float = 1.0
 ## `radius_scale` by its cards alone, before its caster's spell scale (`Carrier.scale_size`): the
 ## factor the compiler grows the rest of its size by (`Carrier.scale_reach`).
 var card_scale: float = 1.0
+## How many times its reach cards stretched it, for a carrier with no reach of its own that stretches
+## what its other cards reach instead (`Carrier.stretch_reach`: a thunderbolt's homing, chain and orbit
+## ring); 1 for none.
+var reach_scale: float = 1.0
 ## Shots one cast of this carrier makes, after split and the carrier card's own count.
 var shots: int = 1
 ## The shots one swarm of it is, for a carrier whose shots come in swarms (`CarrierNumbers.SWARMS`:

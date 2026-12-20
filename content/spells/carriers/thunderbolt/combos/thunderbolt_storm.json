@@ -1,0 +1,10 @@
+{
+	"id": "thunderbolt_storm",
+	"name": "The storm",
+	"does": "Held, a homing thunderbolt strikes again each time the last bolt is over: a storm that keeps striking the imp in reach.",
+	"needs": "hold",
+	"casts": [{"staff": 0, "cards": ["hold", "homing", "thunderbolt"]}],
+	"imps": [[80, 20]],
+	"seconds": 2.0,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 36}]
+}

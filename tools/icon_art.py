@@ -260,6 +260,19 @@ def lob() -> list[Part]:
     ]
 
 
+def thunderbolt() -> list[Part]:
+    """A bolt of lightning coming down from a dark cloud onto a ring on the floor, a fork off its side."""
+    bolt = [(9.2, 4.6), (5.6, 9.4), (8.2, 9.4), (6.4, 13.0), (7.6, 13.0), (11.6, 7.8), (9.0, 7.8), (10.8, 4.6)]
+    return [
+        box(1.0, 13.6, 15.0, 15.0, bevel=0.5, material="Stone", surface="speckle"),
+        ring((7.0, 12.6), 2.4, 1.4, material="Spark", seam=False),
+        ball((5.2, 3.6), 3.4, 2.2, material="Stone", seam=False),
+        ball((10.4, 3.4), 4.0, 2.2, material="Stone"),
+        poly(bolt, bevel=0.5, material="Arc", glint=True),
+        rod((6.6, 9.6), (3.6, 11.4), 0.4, material="Arc", seam=False),
+    ]
+
+
 def rocket() -> list[Part]:
     """A rocket flying up and right on a flame, its fins at its back, puffs of smoke behind it."""
     d = (math.sqrt(0.5), -math.sqrt(0.5))
@@ -1264,6 +1277,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "field": (SPELLS / "carriers/field", field), "flail": (SPELLS / "carriers/flail", flail),
     "javelin": (SPELLS / "carriers/javelin", javelin),
     "leap": (SPELLS / "carriers/leap", leap), "lob": (SPELLS / "carriers/lob", lob),
+    "thunderbolt": (SPELLS / "carriers/thunderbolt", thunderbolt),
     "wisps": (SPELLS / "carriers/wisps", wisps),
     "whip": (SPELLS / "carriers/whip", whip),
     "pool": (SPELLS / "carriers/pool", pool), "saw": (SPELLS / "carriers/saw", saw),

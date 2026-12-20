@@ -166,6 +166,7 @@ MoteKernel::MoteKernel() {
 	_make_beam_names();
 	_make_hole_names();
 	_make_lob_names();
+	_make_strike_names();
 }
 
 void MoteKernel::free_names() {
@@ -180,6 +181,7 @@ void MoteKernel::free_names() {
 	_free_beam_names();
 	_free_hole_names();
 	_free_lob_names();
+	_free_strike_names();
 }
 
 bool MoteKernel::configure(const Dictionary &c) {
@@ -854,4 +856,5 @@ void MoteKernel::_bind_methods() {
 	_bind_beam_methods();
 	_bind_hole_methods();
 	_bind_lob_methods();
+	_bind_strike_methods();
 }

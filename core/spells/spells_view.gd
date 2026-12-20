@@ -11,7 +11,7 @@ extends RefCounted
 ## - **The carriers a view draws**, each one typed thing: the beams' and the swings' rows
 ##   (`beams`, a `BeamView`; `swings`, a `SwingView`), the claws' rakes as swing trails (`rakes`, a
 ##   `SwingView` of their own, `CarrierClaws.read_view`), the Pulse's rings (`pulses`, a `PulseView`),
-##   the lobs in the air (`lobs`, a `LobView`), the saw discs rolling (`saws`, a `SawView`),
+##   the lobs in the air (`lobs`, a `LobView`), the thunderbolts (`bolts`, a `ThunderboltView`), the saw discs rolling (`saws`, a `SawView`),
 ##   the wisps (`wisps`, a `WispView`),
 ##   the open portals (`portals`, a `PortalView`) and the swings and slams no staff holds
 ##   (`stand_ins`, a `StandInView`).
@@ -96,6 +96,7 @@ var _rakes: SwingView = SwingView.new()
 var _pulses: PulseView = PulseView.new()
 var _portals: PortalView = PortalView.new()
 var _lobs: LobView = LobView.new()
+var _bolts: ThunderboltView = ThunderboltView.new()
 var _saws: SawView = SawView.new()
 var _wisps: WispView = WispView.new()
 var _stand_ins: StandInView = StandInView.new()
@@ -115,6 +116,7 @@ var _claw_rows: CarrierClaws = null
 var _pulse_rows: CarrierPulse = null
 var _portal_rows: CarrierPortal = null
 var _lob_rows: CarrierLob = null
+var _bolt_rows: CarrierThunderbolt = null
 var _saw_rows: CarrierSaw = null
 var _wisp_rows: CarrierWisps = null
 ## The copy `poses` is while detached (made once).
@@ -163,6 +165,7 @@ func link() -> void:
 	_pulse_rows = CarrierPulse.of(_rt)
 	_portal_rows = CarrierPortal.of(_rt)
 	_lob_rows = CarrierLob.of(_rt)
+	_bolt_rows = CarrierThunderbolt.of(_rt)
 	_saw_rows = CarrierSaw.of(_rt)
 	_wisp_rows = CarrierWisps.of(_rt)
 	# What the runtime holds may be other arrays and another dictionary now: the next hand-over
@@ -247,6 +250,8 @@ func hand() -> void:
 		_portal_rows.read_view(_portals)
 	if _lob_rows != null:
 		_lob_rows.read_view(_lobs)
+	if _bolt_rows != null:
+		_bolt_rows.read_view(_bolts)
 	if _saw_rows != null:
 		_saw_rows.read_view(_saws)
 	if _wisp_rows != null:
@@ -329,6 +334,9 @@ func trade() -> void:
 	var lobs: LobView = _lobs
 	_lobs = b._lobs
 	b._lobs = lobs
+	var bolts: ThunderboltView = _bolts
+	_bolts = b._bolts
+	b._bolts = bolts
 	var saws: SawView = _saws
 	_saws = b._saws
 	b._saws = saws
@@ -436,6 +444,13 @@ func lobs() -> LobView:
 	return _lobs
 
 
+## The thunderbolts: read now (attached), or as the last hand-over held them.
+func bolts() -> ThunderboltView:
+	if not detached and _bolt_rows != null:
+		_bolt_rows.read_view(_bolts)
+	return _bolts
+
+
 ## The saw discs rolling: read now (attached), or as the last hand-over held them.
 func saws() -> SawView:
 	if not detached and _saw_rows != null:
@@ -523,6 +538,13 @@ func carrier_lane(tag: int) -> float:
 func carrier_pass_length(tag: int) -> float:
 	var spell: CompiledSpell = _profiles.get(tag)
 	return _rt._carrier_of(spell).pass_length(spell) if spell != null and _rt != null else 0.0
+
+
+## True when the cast under `tag` strikes from the sky (`CarrierTraits.SKY`: a thunderbolt): its
+## telegraph's ring gathers a cloud's shadow (`lanes.gd`). Of the compiled spell alone.
+func carrier_from_sky(tag: int) -> bool:
+	var spell: CompiledSpell = _profiles.get(tag)
+	return spell != null and spell.has_trait(CarrierTraits.SKY)
 
 
 ## True when the cast under `tag` sets its caster down where only its leaving picks

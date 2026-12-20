@@ -169,8 +169,10 @@ const RULES: Dictionary = {
 	Behaviour.HOMING: {"needs": {"any": CarrierTraits.STEERABLE | CarrierTraits.GRANTS}},
 	# The thing that hit flies on to the next foe itself (the owner, 2026-12-18): only on a carrier
 	# whose hit flies (`CarrierTraits.FLIES`), or a beam, which bends on to it. Nothing flies of a
-	# swing, a pulse, a rune or a dash, nor of a blast: it does nothing there.
-	Behaviour.CHAIN: {"needs": {"any": CarrierTraits.FLIES | CarrierTraits.RAY}},
+	# swing, a pulse, a rune or a dash, nor of a blast: it does nothing there. A strike from the sky
+	# (`CarrierTraits.SKY`, a thunderbolt) strikes again from the sky on the next foe (the owner,
+	# 2026-12-20, docs/milestones/thunderbolt.md).
+	Behaviour.CHAIN: {"needs": {"any": CarrierTraits.FLIES | CarrierTraits.RAY | CarrierTraits.SKY}},
 	Behaviour.SHIELD: {"needs": {"any": CarrierTraits.GUARD | CarrierTraits.GRANTS}},
 	Behaviour.BLAST: {},
 	# Kept on: a carrier that lasts, or one cast anew while held (a spray pours on; the owner,
@@ -213,8 +215,10 @@ const RULES: Dictionary = {
 	Behaviour.SKYFALL: {"needs": {"not": CarrierTraits.ATTACHED}},
 	# A row that flies or stays (a rune, a pool, a wall) or a beam goes round; nothing of a dash,
 	# teleport, swing or slam leaves the body to circle and a totem makes a body (none is one of
-	# the three), and a portal is an object that makes a gate, not a row (carrier-modifiers 5B).
-	Behaviour.ORBIT: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.RAY, "not": CarrierTraits.GATE}},
+	# the three), and a portal is an object that makes a gate, not a row (carrier-modifiers 5B). A
+	# strike from the sky (`CarrierTraits.SKY`) lands on the orbit ring, in the aim's direction
+	# (docs/milestones/thunderbolt.md).
+	Behaviour.ORBIT: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.OBJECT | CarrierTraits.RAY | CarrierTraits.SKY, "not": CarrierTraits.GATE}},
 	# Part of the hit, as a heal is: a blast strikes with it too.
 	Behaviour.BARRIER: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 	# Something that moves along a way carries what it hits: a shot that flies, or a dash's body

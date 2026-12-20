@@ -21,15 +21,15 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole, rocket |
 | `RAY` | A line that is there at once. | beam |
 | `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole, rocket |
-| `DURATION` | It lasts a while, not over at once. | all but hammer, javelin, whip, teleport, spray (a lob too: its time in the air) |
+| `DURATION` | It lasts a while, not over at once. | all but hammer, javelin, whip, teleport, spray, thunderbolt (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: a scatter turns nothing on it and the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but field, portal (a lob: its burst where it lands) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, portal, black hole, lob, saw, wisps, rocket |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, portal, black hole, lob, saw, wisps, rocket, thunderbolt |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, black hole, wisps, lob, saw |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
 | `ATTACHED` | It stays with the body that casts it, so it never hits that body (`CarrierKit.spared`); anything else spares it only until it has left it (it hits its caster when it bounces or bends back into them). A copy cast by a point has no body to spare: a Penta's ring of swings or hammers, aimed in, hits the wizard in the middle, as a Penta's beams do (the owner, 2026-11-30). | swing, hammer, javelin, whip, flail, claws, chakram, spray, dash, teleport, leap |
-| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, claws, chakram, spray, pulse, lob |
+| `REPEATING` | Held, it is cast anew each time it is over. | swing, flail, claws, chakram, spray, pulse, lob, thunderbolt |
 | `GRANTS` | It grants its cards to the shots it lets go (docs/milestones/field.md); its own shot wears none of them but Growth (`SpellLaunches`). | field |
 | `MINION` | It makes a body of its own that stays and acts for its caster. | none of the carrier cards: the Totem's (`Totem`, which the runtime makes beside them) |
 | `GATE` | It opens a way through the world that shots and bodies take. | portal |
@@ -38,6 +38,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands and return throws it back to its caster. | lob |
 | `STAYS` | It leaves a thing of its own in the world, apart from its caster, that stays a while: Taunt draws the other teams to it. | rune, pool, wall, field, portal, black hole (and the Totem's) |
 | `FLIES` | What it hits with flies through the world on its own and can turn to fly at another body: Chain flies it on to the next foe (the owner, 2026-12-18: "Chain should always chain the current projectile"). Not a black hole (a well that stays), nor what strikes from the hand (a javelin's lunge, a spray's jet). | bolt/atom, swap, rocket, saw, wisps, chakram, lob |
+| `SKY` | It comes down from above onto a spot: it meets no wall and flies nowhere, but Chain strikes again from the sky on the next foe and Orbit puts its spot on the orbit ring (docs/milestones/thunderbolt.md; the owner, 2026-12-20). It has no aim: a scatter turns nothing on it (`UNAIMED`, with `WAVE`). | thunderbolt |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -62,7 +63,7 @@ are `CarrierTraits`), as a support card names what it supports:
 ```gdscript
 B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
 B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC},
-B.CHAIN:  {"any": FLIES | RAY},
+B.CHAIN:  {"any": FLIES | RAY | SKY},
 B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT, "or_cards": [B.TOTEM]},
 B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
 B.PLOW:   {"any": PROJECTILE | TRAVEL},
@@ -132,9 +133,11 @@ passes no chain (which would jump with a ray instead):
 - **A beam** keeps its jump: the beam bends on to the next foe as another ray (`SpellHits._jump`,
   `SpellFires._cast_jumps`), and so do its zaps' hits. A flying shot's zap jumps nowhere: the shot
   turns itself.
+- **A thunderbolt** (`SKY`) strikes again from the sky on the next foe, the next step, when its
+  strike caught one (`CarrierThunderbolt._chain_on`; the owner, 2026-12-20: no special timing).
 - **Everything else** (swing, slam, claws, whip, flail, scythe, javelin, spray, pulse, pool, field,
   rune, wall, black hole, portal, dash, teleport, leap): nothing of it flies, so Chain does nothing and
-  the builder lists it as wasted (`ModifierBase.RULES`: it needs `FLIES` or `RAY`). Nor does a blast's
+  the builder lists it as wasted (`ModifierBase.RULES`: it needs `FLIES`, `RAY` or `SKY`). Nor does a blast's
   hit chain (`SpellStrikes._blast`), nor anything a strike all round hits (`_strike_round`).
 
 ## Totem and Taunt: a carrier cast by a post, and what stays behind drawing foes
@@ -262,6 +265,51 @@ field, a gate) ever meets it in the air, and the shot loop and its native kernel
 - It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, linger, spiral, sticky and plow
   do nothing on it), no `GUARD` (shield, deflect and `on block` do nothing) and no `OBJECT` (magnet,
   growth, zap and orbit do nothing).
+
+## Thunderbolt: a bolt from the sky onto its caster
+
+The **Thunderbolt** card (`content/spells/carriers/thunderbolt/`; the owner, 2026-12-20: "A lightning
+strike. It strikes from above"; the design, every answer the owner's: docs/milestones/thunderbolt.md)
+is its own carrier, `thunderbolt` (`thunderbolt.gd`, `CarrierThunderbolt`), with rows of its own as a
+Lob's: it is no row of the projectile manager, so nothing there meets it.
+
+- **Its strike:** at its cast, at once, on its caster's own spot (`CarrierKit.caster_place`: the
+  wizard's body, a totem's, the shot that cast it, a point): every body within its `radius`, once,
+  outward, its caster too (the owner: "Hurts its caster"; `CarrierKit.strike_round`), then its
+  `blast`, `on expire` and its elements on the floor there (`CarrierKit.land`), as a lob's landing.
+  Its card's `end_cue` (`thunderbolt_strike`: flash, light, shake, sparks, scorch, crack) plays there.
+  Its row lasts its `lifetime` after: the look's time, and Hold's repeat.
+- **Where:** Homing (`STEERABLE`, `homes_at_once`) strikes the nearest foe within its homing reach
+  instead (none in reach: its caster's spot); a Nova's eight land on a ring one strike-width out
+  (`NOVA_OUT`); Orbit (`SKY`) on the orbit ring in the aim's direction, walking round with the clock;
+  Skyfall on the floor under the hole; a Penta's points, a totem, an `on hit` each on its own spot.
+  Added shots (+2, +3), a Mirror and spread land on the same spot at once, each with the whole
+  damage, on one row (`_stacked`), drawn as one bolt with more strands.
+- **Chain** (`SKY`) strikes again from the sky on the next foe, the next step (above). **Hold**
+  (`REPEATING`) strikes again each time the last bolt is over: a storm. **Echo** strikes again from
+  wherever its caster is then.
+- **Wasted** (its tags): bounce, return, ghost, spiral, sticky, linger, plow, pierce, the speed cards,
+  growth, magnet, zap, shield, deflect, taunt, and the triggers that need it to last (`on near`, `on hurt`, `on any cast`, `timer`,
+  `on recast`), `on wall` and `on block`.
+- **Reach** stretches its Homing's reach, its Chain's reach and its Orbit ring
+  (`CompiledSpell.reach_scale`), and is wasted alone: a number field that counts only with one of some
+  cards beside it is the carrier's `numbers_with_cards()` (here `REACH` with Homing, Chain or Orbit),
+  read by the compiler as a need's `"or_cards"` (`StaffCompiler._modifiers_on`; the owner, 2026-12-20).
+- **An enemy's wind-up** is its warning (`landing_radius`: a ring on the floor round its feet, as a
+  leap's landing; none for a homing one, a Nova's or an Orbit's); a strike from the sky's ring gathers a
+  cloud's shadow inside it (`SpellsView.carrier_from_sky`, `telegraph_ring.gdshader`'s `ring_cloud`).
+- **Its look** (`gameplay/feel/thunderbolt_looks.gd`, its rows in C++ where the module is built,
+  `MoteKernel.strike_rows`; from one typed read a frame: `SpellsView.bolts`, a `ThunderboltView`): a
+  jagged channel from above the picture with forks, hashed from its id (a replay draws the same
+  bolt), growing down over 40 ms (Smooth), flickering anew twice as it fades; a near-white core over
+  a glow in its infusion's tint or its caster's, crisp; two or three infusions braid it, a strand each;
+  a stack is thicker with more strands (capped). Its ground: a shockwave ring out to its hit circle,
+  each infusion's flourish, and a bloom in added light (the impact's flash and the light it throws on
+  the ground; the owner, 2026-12-20). All of it as wide as its spell grew (`grown`).
+
+`tests/core/test_card_rules.gd` plays every card on it; its own test
+(`content/spells/carriers/thunderbolt/test_thunderbolt.gd`) checks the rest, and
+`tests/core/test_size_cards.gd` that its bolt and ring are drawn as wide as it strikes.
 
 ## Saw Disc: rolls along the walls, grinding what it passes
 
@@ -790,6 +838,7 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 | Atom, Bolt, Swap | shot by `radius` (`look_size`, in whole zoom steps) | shot `radius` | matched (the look grows in steps of its zoom) |
 | Rocket | its head shader's rocket, its zoom-1 rocket times its zoom (`CarrierRocket.LOOK_*`, `drawn_reach`), its smoke born behind it times its zoom | shot `radius`; its burst (blast) | its rocket grew by a fixed part and a little a zoom: four Bigger drew it under three times as long while it hit six and a half times as wide (the owner, 2026-12-18). Fixed: every part of it times its zoom |
 | Beam | its look at rest scaled across by growth x `BeamView.size` (`BeamUnion.add`'s `size`: bands, rim, core and glow) | half-width `radius` / 2 | width drawn fixed. Fixed: `BeamView.size`, `MoteKernel.beam_rows`; past the room's size (where a growing beam's hits stop) a bigger one is drawn as wide for its hits as a plain one. Then (2026-12-18) its rim and glow grew faster than its hits (a four-Bigger beam drawn about 100 px wide, hitting 26): fixed, the union scales the look at rest; its edge's ripple and sparkles stay 1 px (the owner: "Keep fine details 1 px") |
+| Thunderbolt | bolt's core, glow, jag, braid and forks (`ThunderboltView.grown`), shockwave ring out to `radius` (`ThunderboltLooks.ring_radius`) | strike `radius` round its spot | new (2026-12-20): drawn as it hits from the start |
 | Lob | landing ring (`radius`); its ball and shadow (`LobView.grown`) | burst `radius` where it lands (its ball hits nothing in flight) | the ball kept its size. Fixed: `LobLooks.ball_radius` |
 | Saw | disc (`radius`), teeth (`SawView.grown`) | disc `radius` | the teeth kept their size. Fixed: `SawView.grown`, `MoteKernel.saw_rows`, saw.gdshader |
 | Wisps | square (`WispView.grown`), every disc in it | each wisp's `radius`; its mill ring | drawn and milled the same size. Fixed: `WispView.grown`, `MoteKernel.wisp_rows`, the ring times `radius_scale` |

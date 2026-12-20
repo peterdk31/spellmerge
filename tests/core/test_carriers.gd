@@ -22,7 +22,7 @@ func test_every_carrier_is_found_by_its_name() -> void:
 	check(not Carriers.of(&"fissure").works(BEHAVIOURS.NONE), "and no card works on it")
 	check(not Carriers.exists(&"fissure") and not Carriers.exists(&""), "and neither is a carrier")
 	check(Carriers.exists(&"atom"), "an atom is")
-	check_equal(Carriers.ids().size(), 25, "every carrier script in the folder is found, and none of the bases: %s" % [Carriers.ids()])
+	check_equal(Carriers.ids().size(), 26, "every carrier script in the folder is found, and none of the bases: %s" % [Carriers.ids()])
 	var ids: Array[StringName] = Carriers.ids()
 	check(ids.find(&"dash") < ids.find(&"beam") and ids.find(&"beam") < ids.find(&"swing") and ids.find(&"swing") < ids.find(&"hammer"), "the runtime steps a dash's strikes, then beams, swings and slams: %s" % [ids])
 
@@ -73,8 +73,9 @@ func test_what_works_follows_the_traits() -> void:
 		check_equal(carrier.works(BEHAVIOURS.RETURN), carrier.has(CarrierTraits.PROJECTILE) or carrier.has(CarrierTraits.WAVE) or carrier.has(CarrierTraits.ARC) or carrier.has(CarrierTraits.GRANTS), "return works on a %s exactly when it flies, goes out all round (a ring), is thrown in an arc (a lob) or gives it (a field)" % name)
 		for behaviour: int in [BEHAVIOURS.SIPHON, BEHAVIOURS.POSSESS, BEHAVIOURS.RELAY, BEHAVIOURS.HEAVY, BEHAVIOURS.PULL]:
 			check_equal(carrier.works(behaviour), carrier.has(CarrierTraits.HIT), "%s works on a %s exactly when it hits" % [BEHAVIOURS.keys()[behaviour], name])
-		# The thing that hit flies on (the owner, 2026-12-18): what flies, or a beam that bends on.
-		check_equal(carrier.works(BEHAVIOURS.CHAIN), carrier.has(CarrierTraits.FLIES) or carrier.has(CarrierTraits.RAY), "CHAIN works on a %s exactly when what hits flies or is a line" % name)
+		# The thing that hit flies on (the owner, 2026-12-18): what flies, or a beam that bends on; a
+		# strike from the sky strikes again from the sky (the owner, 2026-12-20).
+		check_equal(carrier.works(BEHAVIOURS.CHAIN), carrier.has(CarrierTraits.FLIES) or carrier.has(CarrierTraits.RAY) or carrier.has(CarrierTraits.SKY), "CHAIN works on a %s exactly when what hits flies, is a line or strikes from the sky" % name)
 		if carrier.has(CarrierTraits.FLIES):
 			check(carrier.has(CarrierTraits.HIT), "what flies of a %s hits" % name)
 		check_equal(carrier.works(BEHAVIOURS.PENTA), not carrier.has(CarrierTraits.MOVEMENT), "penta works on a %s exactly when it does not move its caster" % name)

@@ -466,6 +466,9 @@ static func reach(carrier_card: CarrierCard) -> float:
 		&"lob":
 			# Where it lands: it bursts round there, as wide as its `radius`.
 			return carrier_card.ray_length
+		&"thunderbolt":
+			# In its circle: it strikes its caster's own spot, as wide as its `radius`.
+			return carrier_card.radius * 0.5
 		&"saw":
 			# On its way: it rolls along the aim and grinds what it passes, well inside its life.
 			return minf(carrier_card.speed * carrier_card.lifetime * 0.3, 90.0)

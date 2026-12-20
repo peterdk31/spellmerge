@@ -312,10 +312,10 @@ func _read_group(want: int, payload: bool, wind_up: float = 0.0) -> CompiledGrou
 
 
 ## True when `group` has a carrier a scatter turns: one that is aimed (not one that acts all round
-## what casts it, `CarrierTraits.WAVE`: a Pulse).
+## what casts it, a Pulse, nor one that strikes from the sky onto its caster: `CarrierTraits.UNAIMED`).
 static func _aims(group: CompiledGroup) -> bool:
 	for spell in group.spells:
-		if not spell.has_trait(CarrierTraits.WAVE):
+		if not spell.has_trait(CarrierTraits.UNAIMED):
 			return true
 	return false
 
@@ -503,6 +503,13 @@ static func _modifiers_on(on: Carrier, modifiers: Array[ModifierBase], payload: 
 	var deflects: bool = false
 	var blasts: bool = false
 	var totems: bool = false
+	# A number field that counts with one of some cards beside it (`Carrier.numbers_with_cards`).
+	var with_cards: Dictionary = on.numbers_with_cards()
+	for field: int in with_cards:
+		for modifier in modifiers:
+			if (with_cards[field] as Array).has(modifier.behaviour) and on.works(modifier.behaviour):
+				used |= field
+				break
 	for modifier in modifiers:
 		deflects = deflects or (modifier.behaviour == ModifierBase.Behaviour.DEFLECT and on.works(modifier.behaviour))
 		blasts = blasts or (modifier.behaviour == ModifierBase.Behaviour.BLAST and on.works(modifier.behaviour))

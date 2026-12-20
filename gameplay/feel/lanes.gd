@@ -291,6 +291,9 @@ func _play_ring(at: int, tint: Color) -> void:
 	material.set_shader_parameter(&"ring_side", side)
 	material.set_shader_parameter(&"telegraph_progress", 0.0)
 	material.set_shader_parameter(&"telegraph_beat", 0.0)
+	# A strike from the sky (a thunderbolt): a cloud's shadow gathers inside its ring.
+	var sky: bool = _seen != null and _seen.has_method(&"carrier_from_sky") and bool(_seen.call(&"carrier_from_sky", _tag[at]))
+	material.set_shader_parameter(&"ring_cloud", 1.0 if sky else 0.0)
 	_place_ring(at, 0.0)
 
 

@@ -85,7 +85,7 @@ func take() -> void:
 			await physics_frame
 		var image: Image = await grab()
 		strip.blit_rect(_cell(image, _at), Rect2i(Vector2i.ZERO, _cell_px()), Vector2i(_cell_px().x * n, 0))
-		if STRIP[n] == SHOWN:
+		if STRIP[n] == 5:
 			bare = image
 	_save_scaled(strip, "thunderbolt_strip", 2)
 	if bare != null:

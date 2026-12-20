@@ -100,7 +100,7 @@ func homes_at_once() -> bool:
 	return true
 
 
-## After the lobs (7).
+## After the lobs (7), beside the saw discs (8): neither reads the other's rows.
 func step_order() -> int:
 	return 8
 
@@ -320,15 +320,18 @@ func step(delta: float) -> void:
 
 ## Ends the bolts of `tag` quietly (a revoked build).
 func end_of(tag: int) -> void:
+	# A row a hold's recast makes meanwhile (`shot_ended`) is not one of them.
+	var first_new: int = _tb_next_born
 	for at in _tb_on.size():
-		if _tb_on[at] != 0 and _tb_tag[at] == tag:
+		if _tb_on[at] != 0 and _tb_tag[at] == tag and _tb_born[at] < first_new:
 			_end(at)
 
 
 ## The bolts of `actor` end quietly (its caster closed).
 func end_actor(actor: int) -> void:
+	var first_new: int = _tb_next_born
 	for at in _tb_on.size():
-		if _tb_on[at] != 0 and _tb_actor[at] == actor:
+		if _tb_on[at] != 0 and _tb_actor[at] == actor and _tb_born[at] < first_new:
 			_end(at)
 
 

@@ -435,6 +435,8 @@ func _shape(r: int, shape: int, alpha: float) -> void:
 			py += dy
 
 
+## Scratch for a Frost shard's corners (made once).
+var _shard: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 ## Scratch for a shape's bends (made once).
 var _xs: PackedFloat64Array = _make_xs()
 
@@ -492,9 +494,10 @@ func _draw() -> void:
 		var age: float = _view.age[r]
 		var life: float = maxf(_view.life[r], 0.001)
 		var c: Color = _colour[r]
-		var fade: float = clampf(1.0 - age / life, 0.0, 1.0)
+		# It comes in as its channel grows down (Smooth: no one-frame pop), and fades with its life.
+		var fade: float = clampf(1.0 - age / life, 0.0, 1.0) * reach(age)
 		var bright: float = _bright[r]
-		draw_circle(at, radius * GROUND_GLOW, Color(c.r, c.g, c.b, GROUND_ALPHA * bright), true, -1.0, true)
+		draw_circle(at, radius * GROUND_GLOW, Color(c.r, c.g, c.b, GROUND_ALPHA * bright * reach(age)), true, -1.0, true)
 		var ring: float = ring_radius(_view, r)
 		if ring > 0.5:
 			draw_arc(at, ring, 0.0, TAU, 48, Color(c.r, c.g, c.b, 0.9 * fade), RING_LINE * g, true)
@@ -510,7 +513,7 @@ func _draw() -> void:
 func _flourish(element: StringName, at: Vector2, radius: float, g: float, age: float, life: float, tint: Color, seed: int) -> void:
 	var t: float = clampf(age / life, 0.0, 1.0)
 	var out: float = ring_share(age)
-	var fade: float = 1.0 - t
+	var fade: float = (1.0 - t) * reach(age)
 	match element:
 		&"fire":
 			# Embers rising and a hot orange scorch.
@@ -527,7 +530,10 @@ func _flourish(element: StringName, at: Vector2, radius: float, g: float, age: f
 				var a: float = TAU * (float(k) + _unit(seed, 360 + k) * 0.5) / 7.0
 				var d: float = radius * (0.5 + 0.4 * _unit(seed, 380 + k)) * out
 				var dir := Vector2(cos(a), sin(a) * 0.7)
-				draw_colored_polygon(PackedVector2Array([at + dir * d * 0.3 + dir.orthogonal() * 1.5 * g, at + dir * d, at + dir * d * 0.3 - dir.orthogonal() * 1.5 * g]), Color(tint.r, tint.g, tint.b, 0.85 * fade))
+				_shard[0] = at + dir * d * 0.3 + dir.orthogonal() * 1.5 * g
+				_shard[1] = at + dir * d
+				_shard[2] = at + dir * d * 0.3 - dir.orthogonal() * 1.5 * g
+				draw_colored_polygon(_shard, Color(tint.r, tint.g, tint.b, 0.85 * fade))
 		&"lightning":
 			# Arcs crawling on the floor round the spot.
 			for k in 4:

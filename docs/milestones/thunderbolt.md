@@ -51,7 +51,7 @@ So the bare card is a risky self-centred nuke, and the cards around it decide wh
 | **Bigger** | A wider circle. The bolt, its strands and the impact ring are drawn as big as the circle (the lesson of #1468; a test compares drawn size to hit size). |
 | **Blast** | A second burst ring at the strike point, as on every carrier. |
 | **Heavy, Jolt, Possess, Barrier, Siphon, Relay, Pull, Charge, Overcharge, Faster Casting, Quick Hand, Recoil, Spill, Lumber (damage)** | They work as on any carrier that hits. Heavy shoves outward from the centre. Pull drags the caster to the body it bit (with Homing that is a gap closer). |
-| **Reach** | Stretches Homing's reach, Chain's reach and the Orbit ring. With none of those, it does nothing. |
+| **Reach** | Designed: stretches Homing's reach, Chain's reach and the Orbit ring; with none of those, it does nothing. As built: marked wasted ("As built" below). |
 | **Wasted** (marked in the builder) | Bounce, Return, Ghost, Spiral, Sticky, Linger, Plow, Pierce, Point Blank, Faster, Slow, Sniper, Growth, Magnet, Zap, Shield, Deflect, Taunt. |
 
 | Trigger | On a strike |
@@ -62,8 +62,8 @@ So the bare card is a risky self-centred nuke, and the cards around it decide wh
 ## The look (VFX is the critical part)
 
 **The bolt.** A jagged main channel comes from above the top of the picture down to the strike
-point, with 2 to 4 forks that branch off and die out short. Its shape comes from the spell's tag
-and the step, so a replay draws the same bolt. It is regenerated 2 to 3 times during its life for
+point, with 2 to 4 forks that branch off and die out short. Its shape comes from the bolt's own id (its row's
+birth count), so a replay draws the same bolt. It is regenerated 2 to 3 times during its life for
 the classic flicker.
 
 - **Timeline (about 0.3 s):**

@@ -265,9 +265,9 @@ def thunderbolt() -> list[Part]:
     bolt = [(9.2, 4.6), (5.6, 9.4), (8.2, 9.4), (6.4, 13.0), (7.6, 13.0), (11.6, 7.8), (9.0, 7.8), (10.8, 4.6)]
     return [
         box(1.0, 13.6, 15.0, 15.0, bevel=0.5, material="Stone", surface="speckle"),
-        ring((7.0, 13.4), 4.4, 1.2, material="Spark", seam=False),
-        ball((5.0, 3.2), 3.6, 2.4, material="Void", seam=False),
-        ball((10.4, 2.8), 4.4, 2.4, material="Void"),
+        ring((7.0, 12.6), 2.4, 1.4, material="Spark", seam=False),
+        ball((5.2, 3.6), 3.4, 2.2, material="Stone", seam=False),
+        ball((10.4, 3.4), 4.0, 2.2, material="Stone"),
         poly(bolt, bevel=0.5, material="Arc", glint=True),
         rod((6.6, 9.6), (3.6, 11.4), 0.4, material="Arc", seam=False),
     ]

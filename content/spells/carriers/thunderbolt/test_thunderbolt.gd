@@ -153,6 +153,25 @@ func test_a_homing_strike_lands_on_the_nearest_foe_in_reach() -> void:
 	world.free_all()
 
 
+func test_reach_is_wasted_alone_and_stretches_homing_beside_it() -> void:
+	# The owner, 2026-12-20: Reach stretches Homing's reach, Chain's reach and the Orbit ring.
+	var bolt: Carrier = Carriers.of(&"thunderbolt")
+	var reach: ModifierBase = load("res://content/spells/modifiers/reach/reach.tres") as ModifierBase
+	var homing: ModifierBase = load("res://content/spells/modifiers/homing/homing.tres") as ModifierBase
+	check(not StaffCompiler.card_works(reach, &"thunderbolt"), "alone it is wasted: nothing of its own to stretch")
+	check_equal(bolt.numbers_with_cards().get(CarrierNumbers.REACH, []), [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.ORBIT], "it counts with homing, chain or orbit")
+	# A foe past Homing's reach, inside it stretched.
+	var foe := Vector2(homing.behaviour_reach * (1.0 + (reach.reach_mult - 1.0) * 0.5), 0.0)
+	for stretched: bool in [false, true]:
+		var cards: Array[StringName] = [&"reach", &"homing", &"thunderbolt"] if stretched else [&"homing", &"thunderbolt"]
+		var made: Array = _world(cards, [foe])
+		var world: World = made[0]
+		var enemy: Node2D = (made[2] as Array[Node2D])[0]
+		world.run(1.0, 1.0)
+		check_equal(world.combat.health_of(enemy) < World.HEALTH, stretched, "the far foe is struck only with Reach (%s)" % stretched)
+		world.free_all()
+
+
 func test_chain_strikes_again_from_the_sky_on_the_next_foe_the_next_step() -> void:
 	var card: CarrierCard = _card()
 	var first := Vector2(card.radius * 0.5, 0.0)

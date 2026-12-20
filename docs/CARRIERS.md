@@ -289,9 +289,12 @@ Lob's: it is no row of the projectile manager, so nothing there meets it.
   (`REPEATING`) strikes again each time the last bolt is over: a storm. **Echo** strikes again from
   wherever its caster is then.
 - **Wasted** (its tags): bounce, return, ghost, spiral, sticky, linger, plow, pierce, the speed cards,
-  growth, magnet, zap, shield, deflect, taunt, Reach (it has no reach of its own: `numbers()` is
-  `SHOTS` only), and the triggers that need it to last (`on near`, `on hurt`, `on any cast`, `timer`,
+  growth, magnet, zap, shield, deflect, taunt, and the triggers that need it to last (`on near`, `on hurt`, `on any cast`, `timer`,
   `on recast`), `on wall` and `on block`.
+- **Reach** stretches its Homing's reach, its Chain's reach and its Orbit ring
+  (`CompiledSpell.reach_scale`), and is wasted alone: a number field that counts only with one of some
+  cards beside it is the carrier's `numbers_with_cards()` (here `REACH` with Homing, Chain or Orbit),
+  read by the compiler as a need's `"or_cards"` (`StaffCompiler._modifiers_on`; the owner, 2026-12-20).
 - **An enemy's wind-up** is its warning (`landing_radius`: a ring on the floor round its feet, as a
   leap's landing; none for a homing one, a Nova's or an Orbit's); a strike from the sky's ring gathers a
   cloud's shadow inside it (`SpellsView.carrier_from_sky`, `telegraph_ring.gdshader`'s `ring_cloud`).
@@ -299,9 +302,10 @@ Lob's: it is no row of the projectile manager, so nothing there meets it.
   `MoteKernel.strike_rows`; from one typed read a frame: `SpellsView.bolts`, a `ThunderboltView`): a
   jagged channel from above the picture with forks, hashed from its id (a replay draws the same
   bolt), growing down over 40 ms (Smooth), flickering anew twice as it fades; a near-white core over
-  a glow in its infusion's tint or its caster's; two or three infusions braid it, a strand each; a
-  stack is thicker with more strands (capped). Its ground: a shockwave ring out to its hit circle, a
-  glow, each infusion's flourish. All of it as wide as its spell grew (`grown`).
+  a glow in its infusion's tint or its caster's, crisp; two or three infusions braid it, a strand each;
+  a stack is thicker with more strands (capped). Its ground: a shockwave ring out to its hit circle,
+  each infusion's flourish, and a bloom in added light (the impact's flash and the light it throws on
+  the ground; the owner, 2026-12-20). All of it as wide as its spell grew (`grown`).
 
 `tests/core/test_card_rules.gd` plays every card on it; its own test
 (`content/spells/carriers/thunderbolt/test_thunderbolt.gd`) checks the rest, and

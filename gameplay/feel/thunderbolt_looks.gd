@@ -24,6 +24,9 @@ extends Node2D
 ##   struck (`_flourish`): Fire's embers and hot scorch, Frost's ice shards and frosted ring, Lightning's
 ##   arcs crawling on the floor, Void's dark core with a bright violet rim drawn in, Oil's dark splash
 ##   ring with a light rim, Water's spray, Storm's gust ring, Mend's soft green bloom.
+## - **its bloom**, in added light where it strikes (the owner, 2026-12-20: "crisp + additive bloom
+##   at the impact"): the impact's flash and the light it throws on the ground (`_draw_flash`,
+##   `_draw_ground_light`); the channel itself stays crisp.
 ## Its flash, light, shake, sparks, dust, scorch mark and crack are its card's `end_cue`
 ## (`thunderbolt_strike`), played where it struck (`carrier_ended`); the flash follows the flash
 ## settings as every cue's does.
@@ -112,6 +115,15 @@ const RING_TIME: float = 0.16
 const RING_LINE: float = 1.5
 const GROUND_GLOW: float = 0.7
 const GROUND_ALPHA: float = 0.35
+## Its bloom where it strikes, in added light (the owner, 2026-12-20: "crisp + additive bloom at the
+## impact"): the light it throws on the ground (GROUND_GLOW of its circle, in BLOOM_RINGS soft rings)
+## and the impact's flash (FLASH of its circle, gone over FLASH_TIME), each in its glow colour taken
+## BLOOM_WHITE towards white, so a dark infusion's (Oil's) still throws a warm light.
+const BLOOM_RINGS: int = 4
+const BLOOM_WHITE: float = 0.35
+const FLASH: float = 0.4
+const FLASH_TIME: float = 0.14
+const FLASH_ALPHA: float = 0.8
 ## The ramps' slot for a caster past the actors' table (`_ramp_for`).
 const SPARE: int = ProjectilesScript.ACTORS
 
@@ -121,6 +133,10 @@ var _view: ThunderboltView = _none
 ## The nodes that draw its channel: the glow and the core over it.
 var _glow: Node2D = null
 var _core: Node2D = null
+## The nodes that draw its bloom in added light: the light on the ground (under the bodies) and the
+## impact's flash (over them, under the channel).
+var _ground_light: Node2D = null
+var _flash: Node2D = null
 ## This frame's segments (`_segs` of them): each one's ends, its glow's and its core's colour and
 ## width.
 var _segs: int = 0
@@ -164,6 +180,8 @@ func _init() -> void:
 	_core.z_as_relative = false
 	_core.draw.connect(_draw_core)
 	add_child(_core)
+	_ground_light = _added(&"GroundLight", FLOOR_Z + 1, _draw_ground_light)
+	_flash = _added(&"Flash", AIR_Z - 1, _draw_flash)
 	_ramp.resize(SPARE + 1)
 	_ramp_frame.resize(SPARE + 1)
 	_ramp_frame.fill(-1)
@@ -225,6 +243,8 @@ func step(view: ThunderboltView, ramp_of: Callable) -> void:
 		r += 1
 	queue_redraw()
 	_glow.queue_redraw()
+	_ground_light.queue_redraw()
+	_flash.queue_redraw()
 	_core.queue_redraw()
 
 
@@ -485,7 +505,51 @@ func _draw_core() -> void:
 		_core.draw_line(_seg_a[s], _seg_b[s], _seg_core[s], maxf(_seg_thin[s], 1.0), false)
 
 
-## The floor's part: each bolt's glow, shockwave ring and its infusions' flourishes.
+## A child node at `z` drawing `drawer` in added light.
+func _added(id: StringName, z: int, drawer: Callable) -> Node2D:
+	var node := Node2D.new()
+	node.name = id
+	node.z_index = z
+	node.z_as_relative = false
+	var added := CanvasItemMaterial.new()
+	added.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	node.material = added
+	node.draw.connect(drawer)
+	add_child(node)
+	return node
+
+
+## Bolt `r`'s bloom colour: its glow colour taken BLOOM_WHITE towards white.
+func _bloom_colour(r: int) -> Color:
+	return _colour[r].lerp(Color.WHITE, BLOOM_WHITE)
+
+
+## The light each bolt throws on the ground: soft rings out to GROUND_GLOW of its circle, as bright as
+## the bolt, coming in as it grows down.
+func _draw_ground_light() -> void:
+	for r in _view.bolts:
+		var c: Color = _bloom_colour(r)
+		var strength: float = GROUND_ALPHA * _bright[r] * reach(_view.age[r]) / float(BLOOM_RINGS)
+		var wide: float = _view.radius[r] * GROUND_GLOW
+		for k in BLOOM_RINGS:
+			_ground_light.draw_circle(_view.at[r], wide * float(BLOOM_RINGS - k) / float(BLOOM_RINGS), Color(c.r, c.g, c.b, strength), true, -1.0, true)
+
+
+## The impact's flash: a burst of light where it struck, full as the bolt reaches the ground and gone
+## over FLASH_TIME.
+func _draw_flash() -> void:
+	for r in _view.bolts:
+		var age: float = _view.age[r]
+		var flash: float = reach(age) * clampf(1.0 - (age - GROW) / FLASH_TIME, 0.0, 1.0)
+		if flash <= 0.0:
+			continue
+		var c: Color = _bloom_colour(r)
+		var wide: float = _view.radius[r] * FLASH
+		_flash.draw_circle(_view.at[r], wide, Color(c.r, c.g, c.b, FLASH_ALPHA * flash * 0.5), true, -1.0, true)
+		_flash.draw_circle(_view.at[r], wide * 0.5, Color(c.r, c.g, c.b, FLASH_ALPHA * flash), true, -1.0, true)
+
+
+## The floor's part: each bolt's shockwave ring and its infusions' flourishes.
 func _draw() -> void:
 	for r in _view.bolts:
 		var at: Vector2 = _view.at[r]
@@ -496,8 +560,6 @@ func _draw() -> void:
 		var c: Color = _colour[r]
 		# It comes in as its channel grows down (Smooth: no one-frame pop), and fades with its life.
 		var fade: float = clampf(1.0 - age / life, 0.0, 1.0) * reach(age)
-		var bright: float = _bright[r]
-		draw_circle(at, radius * GROUND_GLOW, Color(c.r, c.g, c.b, GROUND_ALPHA * bright * reach(age)), true, -1.0, true)
 		var ring: float = ring_radius(_view, r)
 		if ring > 0.5:
 			draw_arc(at, ring, 0.0, TAU, 48, Color(c.r, c.g, c.b, 0.9 * fade), RING_LINE * g, true)

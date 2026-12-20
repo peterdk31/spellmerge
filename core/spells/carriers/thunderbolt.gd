@@ -90,9 +90,20 @@ func traits() -> int:
 
 
 ## Only added shots count on it (they stack on its spot): it is not aimed, flies no way and has no
-## reach of its own to stretch.
+## reach of its own to stretch (but `numbers_with_cards`).
 func numbers() -> int:
 	return CarrierNumbers.SHOTS
+
+
+## A reach card stretches its Homing's reach, its Chain's reach and its Orbit ring (the owner,
+## 2026-12-20; docs/milestones/thunderbolt.md): wasted alone, working with one of them.
+func numbers_with_cards() -> Dictionary:
+	return {CarrierNumbers.REACH: [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.ORBIT]}
+
+
+## A reach card stretches what its other cards reach (`CompiledSpell.reach_scale`, read where it strikes).
+func stretch_reach(spell: CompiledSpell, mult: float) -> void:
+	spell.reach_scale *= mult
 
 
 ## Where it strikes is known at once: a homing one is placed on its target as it is cast.
@@ -159,11 +170,11 @@ func _spot(spell: CompiledSpell, actor: int, origin: Vector2, direction: Vector2
 	var centre: Vector2 = kit.caster_place(actor, origin)
 	if Orbit.orbits_on(spell, self):
 		var turn: float = Orbit.drift_of(spell, self) * kit.clock()
-		return centre + DMath.rotated(direction.normalized(), turn) * spell.orbit_radius
+		return centre + DMath.rotated(direction.normalized(), turn) * spell.orbit_radius * spell.reach_scale
 	if spell.nova_ways() > 1:
 		return centre + direction.normalized() * spell.radius * NOVA_OUT
 	if spell.homing_range > 0.0:
-		var foe: Node2D = kit.chain_target(actor, centre, null, 0, spell.homing_range)
+		var foe: Node2D = kit.chain_target(actor, centre, null, 0, spell.homing_range * spell.reach_scale)
 		var goal: Vector2 = kit.chain_point() if foe != null else Vector2.INF
 		if goal.is_finite():
 			return goal
@@ -240,7 +251,7 @@ func _chain_on(at: int) -> void:
 	var spell: CompiledSpell = _tb_spell[at]
 	var spot: Vector2 = _tb_at[at]
 	var caught: Node2D = kit.chain_target(_tb_actor[at], spot, null, 0, spell.radius)
-	if caught == null or kit.chain_target(_tb_actor[at], spot, caught, _tb_prev[at]) == null:
+	if caught == null or kit.chain_target(_tb_actor[at], spot, caught, _tb_prev[at], SpellLimits.CHAIN_RANGE * spell.reach_scale) == null:
 		return
 	var aim: Vector2 = kit.chain_point()
 	if not aim.is_finite():

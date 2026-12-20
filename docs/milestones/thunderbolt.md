@@ -51,7 +51,7 @@ So the bare card is a risky self-centred nuke, and the cards around it decide wh
 | **Bigger** | A wider circle. The bolt, its strands and the impact ring are drawn as big as the circle (the lesson of #1468; a test compares drawn size to hit size). |
 | **Blast** | A second burst ring at the strike point, as on every carrier. |
 | **Heavy, Jolt, Possess, Barrier, Siphon, Relay, Pull, Charge, Overcharge, Faster Casting, Quick Hand, Recoil, Spill, Lumber (damage)** | They work as on any carrier that hits. Heavy shoves outward from the centre. Pull drags the caster to the body it bit (with Homing that is a gap closer). |
-| **Reach** | Designed: stretches Homing's reach, Chain's reach and the Orbit ring; with none of those, it does nothing. As built: marked wasted ("As built" below). |
+| **Reach** | Stretches Homing's reach, Chain's reach and the Orbit ring. With none of those, it does nothing (wasted alone). |
 | **Wasted** (marked in the builder) | Bounce, Return, Ghost, Spiral, Sticky, Linger, Plow, Pierce, Point Blank, Faster, Slow, Sniper, Growth, Magnet, Zap, Shield, Deflect, Taunt. |
 
 | Trigger | On a strike |
@@ -97,12 +97,14 @@ the classic flicker.
 
 ## As built
 
-- **Reach** is marked wasted in the builder: the card rules check plays every card alone on every
-  carrier, and on a bare strike Reach has nothing to stretch. With Homing it still does nothing more
-  than Homing's own reach; with Orbit or Chain it is the card's own reach that counts. Asked of the
-  owner in the PR.
-- The bolt's glow is drawn crisp (two widths, by whole pixels) rather than as added light, so an
-  Oil bolt's dark glow reads round its near-white core. Asked of the owner in the PR.
+- **Reach** (the owner, 2026-12-20: "follow the design"): wasted alone, working beside Homing, Chain or
+  Orbit, through the carrier's rules data (`Carrier.numbers_with_cards`, read by the compiler as a
+  need's `or_cards`), so the builder and the card rules check agree.
+- The bolt's channel is drawn crisp (two widths, by whole pixels, normal blending), and only its
+  impact's flash and the light it throws on the ground are added light (the owner, 2026-12-20:
+  "crisp + additive bloom at the impact"); an Oil bolt's dark glow still reads round its core.
+- Bigger grows the channel 1:1 with the hit circle; the braid, and full damage and status on the
+  caster, stay as built (the owner, 2026-12-20).
 - An enemy's warning is the leap's landing ring round its feet, with a cloud's shadow gathering
   inside it as the wind-up runs (`telegraph_ring.gdshader`, `ring_cloud`).
 

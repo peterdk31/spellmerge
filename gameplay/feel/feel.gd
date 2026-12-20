@@ -85,6 +85,7 @@ extends Node
 ## Flow frees the world on every Play and restart.
 
 const EventsScript := preload("res://core/events/events.gd")
+const EndCueQueueScript := preload("res://gameplay/feel/end_cue_queue.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 ## The look of a hit kind with no entry at all: nothing changes. Shared, never written.
 const NO_LOOK: Dictionary = {}
@@ -1046,9 +1047,8 @@ var _cue_cache: Dictionary = {}
 ## from which it may play again. Grown once per such cue, then written in place.
 var _cue_every_at: Dictionary = {}
 var _cue_next_at: PackedFloat32Array = PackedFloat32Array()
-## Each carrier's end cue played this frame (`FeelCues._on_carrier_ended`, END_CUES_A_FRAME): its id to
-## (the step it was last played in, how many times then). Grown once per such cue, then written in place.
-var _end_cue_counts: Dictionary = {}
+## The carriers' end cues this frame and those waiting for a later one (`FeelCues._on_carrier_ended`).
+var _end_cues: EndCueQueueScript = EndCueQueueScript.new()
 
 
 func _init() -> void:
@@ -1598,6 +1598,8 @@ func step(real_delta: float) -> void:
 	_job_view._refresh_camera()
 	_steps += 1
 	_body_looks.new_frame()
+	# The carriers' end cues a storm left waiting (FeelCues.END_CUES_A_FRAME), first in the frame.
+	_job_cues.play_waiting_end_cues()
 	_hit_slot = -1
 	_hit_voice = -1
 	_clock += real_delta

@@ -54,16 +54,44 @@ func test_a_teleport_strikes_down_where_it_lands() -> void:
 	check_equal(feel.flashes_of(&"fall"), 0, "and it is gone after its seconds")
 
 
-## A storm of carriers ending in one frame plays one card's end cue at most END_CUES_A_FRAME times
-## (the owner, 2026-12-20: 500 thunderbolts at once); the next frame plays it again.
-func test_an_end_cue_plays_at_most_its_share_a_frame() -> void:
+## A storm of carriers ending in one frame (40 strikes) plays END_CUES_A_FRAME end cues that frame
+## and the rest in the next frames, each where it was sent (the owner, 2026-12-20: "Can we spread
+## them out over multiple frames instead?"), all within END_CUE_WAIT frames.
+func test_a_storm_s_end_cues_spread_over_the_next_frames() -> void:
 	var most: int = FeelCues.END_CUES_A_FRAME
-	for n in most * 3:
+	var sent: int = 40
+	for n in sent:
 		bus.carrier_ended.emit(0, &"teleport", Vector2(10.0 + float(n), 10), Vector2.RIGHT, 1.0, FROST, 0)
-	check_equal(feel.flashes_of(&"fall"), most, "only the frame's share of columns")
-	feel.step(0.001)
-	bus.carrier_ended.emit(0, &"teleport", Vector2(106, 10), Vector2.RIGHT, 1.0, FROST, 0)
-	check_equal(feel.flashes_of(&"fall"), most + 1, "the next frame plays it again")
+	check_equal(feel.flashes_of(&"fall"), most, "the frame's share of columns at once")
+	var frames: int = 0
+	while feel.flashes_of(&"fall") < sent and frames < FeelCues.END_CUE_WAIT:
+		feel.step(0.001)
+		frames += 1
+		check(feel.flashes_of(&"fall") <= most * (frames + 1), "frame %d plays no more than its share" % frames)
+	check_equal(feel.flashes_of(&"fall"), sent, "every one played, within %d frames (%d)" % [FeelCues.END_CUE_WAIT, frames])
+	check((feel.flash_info(&"fall")["at"] as Vector2).is_equal_approx(Vector2(10.0 + float(sent - 1), 10)), "the last played last, where it was sent")
+
+
+## End cues sent faster than a frame's share for long wait at most END_CUE_WAIT frames; older ones are
+## dropped, never played late.
+func test_an_end_cue_never_plays_past_its_wait() -> void:
+	var queue: RefCounted = feel.get(&"_end_cues")
+	var sent: int = 0
+	for frame in 12:
+		for n in 40:
+			bus.carrier_ended.emit(0, &"teleport", Vector2(10.0 + float(n), 10), Vector2.RIGHT, 1.0, FROST, 0)
+			sent += 1
+		var count: int = queue.get(&"count")
+		if count > 0:
+			var oldest: int = (queue.get(&"frame") as PackedInt64Array)[queue.get(&"first")]
+			check(feel.get(&"_steps") - oldest <= FeelCues.END_CUE_WAIT, "frame %d: none waits past its wait" % frame)
+		check(count <= queue.get(&"MOST"), "the queue is capped")
+		feel.step(0.001)
+	for frame in FeelCues.END_CUE_WAIT + 2:
+		feel.step(0.001)
+	check_equal(queue.get(&"count"), 0, "nothing left waiting")
+	check_equal(int(queue.get(&"played_total")) + int(queue.get(&"dropped")), sent, "each one played or dropped")
+	check(int(queue.get(&"played_total")) <= FeelCues.END_CUES_A_FRAME * (12 + FeelCues.END_CUE_WAIT + 2), "never more than a frame's share a frame")
 
 
 func test_each_end_of_a_swap_shows() -> void:

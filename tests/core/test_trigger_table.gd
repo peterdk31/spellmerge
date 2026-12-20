@@ -11,14 +11,14 @@ const E := TriggerBase.Event
 ## M2-rules.md ("Triggers" under "Card x carrier") and docs/DECISIONS.md.
 const SHOTS: Array = [&"atom", &"rune", &"swap", &"wall", &"pool"]
 ## What is over at once: no timer ticks, nothing hears a hurt on it (rules R4d) and nothing is left
-## for a recast or any cast. A javelin's thrust and a whip's crack strike once, as a slam does.
-const AT_ONCE: Array = [&"hammer", &"teleport", &"spray", &"javelin", &"whip"]
+## for a recast or any cast. A javelin's thrust and a whip's crack strike once, as a slam does; so does a thunderbolt's strike.
+const AT_ONCE: Array = [&"hammer", &"teleport", &"spray", &"javelin", &"whip", &"thunderbolt"]
 ## What meets no shot (no `CarrierTraits.GUARD`), so no block fires on it: a portal passes every
 ## shot on (owner, 2026-11-05); a spray's jet meets none; a field only gives its guards to the shots
 ## it lets go (docs/milestones/field.md); a leap is out of reach in the air (owner, 2026-11-30); a
 ## black hole eats what falls in (docs/milestones/black-hole-carrier.md); a lob is in the air while
-## it flies; a saw disc and a wisp turn no shot (docs/CARRIERS.md).
-const NO_GUARD: Array = [&"portal", &"spray", &"field", &"leap", &"black_hole", &"lob", &"saw", &"wisps"]
+## it flies; a saw disc and a wisp turn no shot; a thunderbolt strikes at once and nothing meets it (docs/CARRIERS.md).
+const NO_GUARD: Array = [&"portal", &"spray", &"field", &"leap", &"black_hole", &"lob", &"saw", &"wisps", &"thunderbolt"]
 
 var _items: Dictionary = {}
 var _compiler: StaffCompiler

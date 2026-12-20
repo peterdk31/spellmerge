@@ -163,7 +163,9 @@ func test_reach_is_wasted_alone_and_stretches_homing_beside_it() -> void:
 	# A foe past Homing's reach, inside it stretched.
 	var foe := Vector2(homing.behaviour_reach * (1.0 + (reach.reach_mult - 1.0) * 0.5), 0.0)
 	for stretched: bool in [false, true]:
-		var cards: Array[StringName] = [&"reach", &"homing", &"thunderbolt"] if stretched else [&"homing", &"thunderbolt"]
+		var cards: Array[StringName] = [&"homing", &"thunderbolt"]
+		if stretched:
+			cards = [&"reach", &"homing", &"thunderbolt"]
 		var made: Array = _world(cards, [foe])
 		var world: World = made[0]
 		var enemy: Node2D = (made[2] as Array[Node2D])[0]

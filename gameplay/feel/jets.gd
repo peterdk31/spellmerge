@@ -46,12 +46,13 @@ func _init(throw: Callable) -> void:
 	_thrown.resize(MOST)
 
 
-## Start a jet of `part` (a prepared motes part with `lasts` over 0 and a count) played with `cue`
-## at Feel's clock `now`: its count thrown over its `lasts` seconds. Its first share is thrown at the
-## next step.
+## Start a jet of `part` (a prepared motes part with `lasts` over 0, or `lasts_size`, and a count)
+## played with `cue` at Feel's clock `now`: its count thrown over its `lasts` seconds (the cue's
+## `size` in seconds for one that `lasts_size`, at most `CueBase.MOTES_FOR_MOST`; none for a size of
+## 0). Its first share is thrown at the next step.
 func start(part: MotesPartScript, cue: CueContextScript, now: float) -> void:
 	var whole: int = maxi(roundi(float(part.count) * cue.count_times()), 1)
-	var lasts: float = part.lasts
+	var lasts: float = minf(cue.size, CueBase.MOTES_FOR_MOST) if part.lasts_size else part.lasts
 	if lasts <= 0.0:
 		return
 	var slot: int = count

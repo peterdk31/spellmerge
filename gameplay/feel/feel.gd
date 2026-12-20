@@ -900,6 +900,10 @@ var _flash_wind: PackedInt32Array = PackedInt32Array()
 ## seconds follow what the wind-up has left (`Spells.cooldown_left`), so a chill that stretches the
 ## wind-up, or a freeze that holds it, stretches or holds the ring too, as it does the lane.
 var _flash_lasts_wind: PackedByteArray = PackedByteArray()
+## How each flash on a staff tip turns as the tip turns (`FeelFlashes._place_on_tip`), by its part's
+## way (`CueBase.WAYS`): TIP_ALONG along the live aim (`aim`), TIP_AGAINST against it (`back`), or
+## TIP_FIXED not at all (`right`, `up`: a Thunderbolt's arc up to the sky stays pointing up).
+var _flash_tip_way: PackedByteArray = PackedByteArray()
 ## Each flash's look as its instance colour (`ProjectileManager.look_color` of its ramp, zoom and
 ## look, worked out once when it is shown, not every frame), whether it moves or ends by what the
 ## game says (it follows a body, sits on a staff tip or lasts a wind-up: FeelFlashes'
@@ -930,6 +934,12 @@ var _cue_follows: bool = false
 ## (`FeelCasts._on_cast_winding`); INF outside it.
 var _wind_at: Vector2 = Vector2.INF
 var _wind_way: Vector2 = Vector2.INF
+## Each actor's latest cast's colours, its first carrier's tint and look as its wind-up began or as it
+## left (`cast_winding`, `cast_left`, both sent before the seat's `spell_cast`): what a seat's
+## `cast_cue` plays in (`FeelCasts._on_spell_cast`), so its parts that are not `bare` take the cast's
+## infusions (a Thunderbolt's rising sparks). White and no cards before any.
+var _cast_tint: PackedColorArray = PackedColorArray()
+var _cast_look: PackedInt32Array = PackedInt32Array()
 ## A wind-up's looks in turn, each carrier's for its share (`wind_looks.gd`), stepped once a frame,
 ## and the card-to-cue answer it is handed (`FeelCasts._wind_look_of`, made once).
 var _wind_looks: WindLooksScript = null
@@ -1099,6 +1109,9 @@ func _ready() -> void:
 	_juiced_body.resize(ActorsScript.ACTORS)
 	_juiced_by.resize(ActorsScript.ACTORS)
 	_juiced_kind.resize(ActorsScript.ACTORS)
+	_cast_tint.resize(ActorsScript.ACTORS)
+	_cast_tint.fill(Color.WHITE)
+	_cast_look.resize(ActorsScript.ACTORS)
 	if events == null:
 		events = EventBus.of(self)
 	if registry == null:

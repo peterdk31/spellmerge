@@ -48,7 +48,7 @@ extends ActorComponent
 ## For an AI: `cast_ready(within)` says the next cast can leave within that many seconds with the
 ## mana there (so a telegraph always comes true), `next_cast_mana`, `next_cast_reach` and
 ## `next_cast_radius` size its telegraph. For a seat: `cast_done` and `staff_built` are what the
-## player's controller turns into the HUD's events; `cards_of`, `plan_of`, `last_carrier_card`.
+## player's controller turns into the HUD's events (its `spell_cast` waits for the cast to leave, `cast_left`); `cards_of`, `plan_of`.
 ##
 ## Compiled staffs are shared by every caster: one cache keyed by the Spells, the staff and the
 ## cards, so a crowd of one enemy type compiles its staff once, and a wizard who builds a row

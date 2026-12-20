@@ -58,7 +58,7 @@ extends Node
 ## Beams: a beam lives its `lifetime` (`CarrierBeam.start`), held by its caster (the wizard's aim from
 ## `set_aim`, or its shot), hits at once and every `SpellLimits.BEAM_TICK`, and a homing one bends
 ## onto a target. `beam_*` give its look to `gameplay/feel`. Dash and teleport move their caster a
-## fixed `ray_length`; speed only sets how long a dash takes. Payloads send no `spell_cast`: the wizard's player does, for its seat.
+## fixed `ray_length`; speed only sets how long a dash takes. Payloads send no `spell_cast`: the wizard's player does, for its seat, as a cast leaves (`cast_left`).
 ##
 ## Chain (the owner, 2026-12-18: "Chain should always chain the current projectile"): the thing that
 ## hit flies on to the nearest other target within `SpellLimits.CHAIN_RANGE` itself (never the one

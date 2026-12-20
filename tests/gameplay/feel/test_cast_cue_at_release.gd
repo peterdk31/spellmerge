@@ -82,3 +82,12 @@ func test_a_wound_up_cast_never_plays_the_card_cast_before_it() -> void:
 	check(_sent.is_empty(), "the bolt before it is not told again at the press: %s" % [_sent])
 	_until_left(wizard, 0)
 	check_equal(_sent, [&"thunderbolt"] as Array[StringName], "the Thunderbolt's own card as it leaves")
+
+
+func test_a_multicast_tells_one_spell_cast_as_it_leaves_naming_its_first_carrier() -> void:
+	var wizard: Actor = _world.wizard(0, Vector2(40.0, 80.0), [[&"triple", &"black_hole", &"hammer", &"bolt"], [], [], []])
+	_world.run(2)
+	check(wizard.caster.cast(0), "the press casts")
+	check(_sent.is_empty(), "nothing told at the press of a wound-up multicast: %s" % [_sent])
+	_until_left(wizard, 0)
+	check_equal(_sent, [&"black_hole"] as Array[StringName], "one spell_cast as it leaves, its first carrier's (the one its wind-up shows first)")

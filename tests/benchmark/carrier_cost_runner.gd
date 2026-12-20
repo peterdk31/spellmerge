@@ -15,7 +15,7 @@ extends "res://bench/stress_runner.gd"
 
 const IDLE_ROW: Dictionary = {"label": "1p idle", "players": 1, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "idle": true, "carrier": &""}
 ## Every carrier card but the wisps (measured in wisp_swarm_runner.gd); `--carriers=` takes these ids.
-const CARDS: Array[StringName] = [&"atom", &"beam", &"black_hole", &"bolt", &"chakram", &"claws", &"dash", &"field", &"flail", &"hammer", &"javelin", &"katana", &"leap", &"lob", &"pool", &"portal", &"pulse", &"rocket", &"rune", &"saw", &"scythe", &"spray", &"swap", &"teleport", &"wall", &"whip"]
+const CARDS: Array[StringName] = [&"atom", &"beam", &"black_hole", &"bolt", &"chakram", &"claws", &"dash", &"field", &"flail", &"hammer", &"javelin", &"katana", &"leap", &"lob", &"pool", &"portal", &"pulse", &"rocket", &"rune", &"saw", &"scythe", &"spray", &"swap", &"teleport", &"thunderbolt", &"wall", &"whip"]
 ## The cards whose carrier has another id (`Carrier.id()`, how `Spells._carriers` is keyed).
 const CARRIER_OF: Dictionary[StringName, StringName] = {&"bolt": &"atom", &"scythe": &"swing", &"katana": &"swing"}
 ## Each row carrier's count of its live things; a carrier not listed keeps no rows of its own.
@@ -23,7 +23,7 @@ const COUNT_OF: Dictionary[StringName, StringName] = {
 	&"beam": &"beam_count", &"black_hole": &"hole_count", &"chakram": &"throw_count", &"claws": &"rake_count", &"field": &"field_count", &"flail": &"whirl_count",
 	&"javelin": &"thrust_count", &"lob": &"lob_count", &"pool": &"pool_count", &"portal": &"portal_count",
 	&"pulse": &"pulse_count", &"saw": &"disc_count", &"hammer": &"slam_count", &"swing": &"swing_count",
-	&"whip": &"lash_count",
+	&"whip": &"lash_count", &"thunderbolt": &"bolt_count",
 }
 
 ## `--with=<card>`: each wizard's second staff casts this carrier card instead (two carriers in one
@@ -32,6 +32,20 @@ var _with: StringName = &""
 ## Bigger cards before the carrier in each wizard's first staff (`--bigger=`; the owner, 2026-12-18: a
 ## hammer four times Bigger is the impact look's worst case).
 var _bigger: int = 0
+## An element card before the carrier in each wizard's staffs (`--infuse=fire`; "" for none).
+var _infuse: StringName = &""
+## The things to hold alive at once (`--alive=100,200,500`: one scenario each, one wizard; 0: the
+## staffs alone). The wizard's first staff is the carrier alone (and its Bigger and infusion cards),
+## and each frame, past what the bot casts on its own spot, its build is fired through the spell
+## runtime's launch path (`Spells._fire`, what a trigger's payload takes: no wind-up, no cooldown) at
+## a spot in the crowd's area, at most ALIVE_SPREAD times its share of a lifetime a frame, until the
+## carrier's count is the scenario's.
+var _alive: PackedInt32Array = PackedInt32Array()
+const ALIVE_SPREAD: float = 2.0
+var _top_ups: int = 0
+## Microseconds the fires to hold them took over the measured window (their strikes, and the cues
+## those play at once outside a tick).
+var _top_up_usec: int = 0
 var _row_sum: int = 0
 var _row_peak: int = -1
 var _samples: int = 0
@@ -53,6 +67,12 @@ func _init() -> void:
 				cards.append(StringName(id))
 		elif arg.begins_with("--with="):
 			_with = StringName(arg.trim_prefix("--with="))
+		elif arg.begins_with("--infuse="):
+			_infuse = StringName(arg.trim_prefix("--infuse="))
+		elif arg.begins_with("--alive="):
+			for n: String in arg.trim_prefix("--alive=").split(","):
+				if int(n) > 0:
+					_alive.append(int(n))
 		elif arg.begins_with("--bigger="):
 			_bigger = clampi(int(arg.trim_prefix("--bigger=")), 0, 8)
 		elif arg.begins_with("--players="):
@@ -62,9 +82,14 @@ func _init() -> void:
 				if int(n) >= 1 and int(n) <= 4:
 					counts.append(int(n))
 	var table: Array[Dictionary] = [IDLE_ROW]
+	var more: String = ("+%s" % _with if _with != &"" else "") + (" %s" % _infuse if _infuse != &"" else "") + (" x%d bigger" % _bigger if _bigger > 0 else "")
 	for card: StringName in cards:
+		if not _alive.is_empty():
+			for alive: int in _alive:
+				table.append({"label": "1p %s alive %d" % [card, alive] + more, "players": 1, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "carrier": card, "alive": alive})
+			continue
 		for n: int in counts:
-			table.append({"label": "%dp %s" % [n, card] + ("+%s" % _with if _with != &"" else "") + (" x%d bigger" % _bigger if _bigger > 0 else ""), "players": n, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "carrier": card})
+			table.append({"label": "%dp %s" % [n, card] + more, "players": n, "enemies": 40, "shots": ProjectileManagerScript.DEFAULT_CAP_DESKTOP, "fill": 0, "carrier": card})
 	rows = table
 	fixed_frames = true
 	warm_up = 2.0
@@ -79,9 +104,13 @@ func _init() -> void:
 ## before it hands each wizard `staffs`).
 func _stress_hands() -> Array[StaffBase]:
 	var card: StringName = rows[scenarios[_current]].get("carrier", &"")
-	var build: Array[StringName] = [&"nova", &"penta"]
+	var build: Array[StringName] = []
+	if _alive_now() <= 0:
+		build.append_array([&"nova", &"penta"])
 	for n in _bigger:
 		build.append(&"bigger")
+	if _infuse != &"":
+		build.append(_infuse)
 	build.append(card if card != &"" else &"bolt")
 	var other: Array[StringName] = build
 	if _with != &"":
@@ -101,8 +130,20 @@ func _stress_hands() -> Array[StaffBase]:
 	return out
 
 
+## `--no-native`: the thunderbolts' look's rows in GDScript too (the stress run turns the projectile
+## manager's and the walls' kernels off).
+func _scenario_started(_scenario: Dictionary) -> void:
+	if not (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--no-native") or _feel == null:
+		return
+	var looks: Node = _feel.call(&"thunderbolt_looks") as Node
+	if looks != null:
+		looks.call(&"set_native", false)
+
+
 func _measuring_started() -> void:
 	_row_sum = 0
+	_top_ups = 0
+	_top_up_usec = 0
 	_row_peak = -1
 	_samples = 0
 	_ticks.clear()
@@ -131,7 +172,49 @@ func _row_count() -> int:
 	return int(carrier.call(count)) if carrier != null and carrier.has_method(count) else -1
 
 
+## The things this scenario holds alive (its row's "alive"; 0 for none).
+func _alive_now() -> int:
+	return int(rows[scenarios[_current]].get("alive", 0)) if _current >= 0 and _current < scenarios.size() else 0
+
+
+## Fires the first wizard's carrier build (its staff 1) at spots in the crowd's area until the
+## carrier's count is the scenario's `alive`, at most its share of a lifetime a frame (ALIVE_SPREAD
+## times it, so the count climbs and then holds instead of all ending at once).
+func _top_up(delta: float) -> void:
+	var alive: int = _alive_now()
+	if alive <= 0 or not _active or _wizards.is_empty() or not is_instance_valid(_wizards[0]):
+		return
+	var spells: Node = get_tree().root.get_node_or_null("Spells")
+	if spells == null:
+		return
+	var actor: int = _wizards[0].id
+	var index: int = actor * SpellLimits.STAFFS + 1
+	var installed: Array = spells.get(&"_installed")
+	var compiled: CompiledStaff = installed[index] as CompiledStaff if index < installed.size() else null
+	if compiled == null or compiled.casts.is_empty():
+		return
+	var group: CompiledGroup = compiled.casts[0].group
+	var life: float = maxf(group.spells[0].lifetime, 0.05) if not group.is_empty() else 0.3
+	var budget: int = ceili(ALIVE_SPREAD * float(alive) * delta / life)
+	var generation: int = (spells.get(&"_current") as PackedInt32Array)[index]
+	var count: int = _row_count()
+	while count >= 0 and count < alive and budget > 0:
+		var at := Vector2(_rng.randf_range(ENEMY_AREA.position.x, ENEMY_AREA.end.x), _rng.randf_range(ENEMY_AREA.position.y, ENEMY_AREA.end.y))
+		spells.call(&"_fire", group, actor, 1, generation, at, Vector2.RIGHT, null, SpellRuntime.CASTER_POINT, true)
+		_top_ups += 1
+		budget -= 1
+		var after: int = _row_count()
+		if after <= count:
+			# Nothing new (stacked, or refused): stop for this frame.
+			break
+		count = after
+
+
 func _process(delta: float) -> void:
+	var since: int = Time.get_ticks_usec()
+	_top_up(delta)
+	if _measuring:
+		_top_up_usec += Time.get_ticks_usec() - since
 	super(delta)
 	if not _measuring:
 		return
@@ -174,7 +257,7 @@ func _report_more(label: String) -> void:
 	for t in _ticks:
 		sum += t
 	if _row_peak >= 0:
-		print("BENCH: carrier %s: things mean %.1f peak %d (its count, over %d frames)" % [label, _row_sum / n, _row_peak, _samples])
+		print("BENCH: carrier %s: things mean %.1f peak %d (its count, over %d frames)%s" % [label, _row_sum / n, _row_peak, _samples, ", %d fired to hold them (their strikes and cues %.3f ms a frame, outside the ticks)" % [_top_ups, _top_up_usec / n / 1000.0] if _alive_now() > 0 else ""])
 	else:
 		print("BENCH: carrier %s: no rows of its own (over %d frames)" % [label, _samples])
 	print("BENCH: carrier %s: a frame's ticks mean %.3f ms; the spells' steps %.3f ms a frame" % [label, sum / frames / 1000.0, _spells_usec / frames / 1000.0])

@@ -10,10 +10,11 @@ const CueSizeScript := preload("res://gameplay/feel/cue_size.gd")
 const CueContextScript := preload("res://gameplay/feel/cue_context.gd")
 const CuePlanScript := preload("res://gameplay/feel/cue_plan.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const EndCueQueueScript := preload("res://gameplay/feel/end_cue_queue.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_job_flashes", &"_job_view", &"_cue_parts", &"_cue_plans", &"_cue_contexts", &"_unknown_part_warned", &"_carrier_card_cues", &"_impact_looks", &"_cue_cache", &"_cue_every_at", &"_cue_next_at"]
+const LINKED: Array[StringName] = [&"feel", &"_job_flashes", &"_job_view", &"_cue_parts", &"_cue_plans", &"_cue_contexts", &"_unknown_part_warned", &"_carrier_card_cues", &"_impact_looks", &"_cue_cache", &"_cue_every_at", &"_cue_next_at", &"_end_cues"]
 
 var feel: FeelScript = null
 var _job_flashes: FeelFlashes = null
@@ -27,6 +28,19 @@ var _impact_looks: Dictionary
 var _cue_cache: Dictionary
 var _cue_every_at: Dictionary
 var _cue_next_at: PackedFloat32Array
+var _end_cues: RefCounted
+
+## The most carriers' end cues played in a frame, and the frames one past them waits before it is
+## dropped (the owner, 2026-12-20, of a storm of thunderbolts: "Can we spread them out over multiple
+## frames instead? ... Otherwise 16 pr frame is fine."): a storm of strikes ends dozens of carriers
+## a frame, each cue a few flashes, a spray of motes, a mark, a light and a sound. Past this many a
+## frame, the rest wait (`EndCueQueue`, Feel's `_end_cues`) and play in the next frames, oldest
+## first, where they were sent; one that would trail its bolt by more than END_CUE_WAIT frames is
+## dropped (its bolt still draws its own flash and ring). A Nova's eight strikes play at once. Only
+## carriers with no shot end this way (a landing, a slam, a strike): a shot's impact is its impact
+## cue, not counted here. Drawing only: what its carrier ended is the game's, and goes on.
+const END_CUE_WAIT: int = 4
+const END_CUES_A_FRAME: int = 16
 
 
 ## Takes Feel and its containers and jobs, by the names in LINKED (`Feel._link_jobs`).
@@ -448,10 +462,53 @@ func _on_carrier_ended(caster: int, carrier_card: StringName, at: Vector2, direc
 	if feel._held != null:
 		feel._held.end_carrier(caster, tag)
 	var cue: StringName = _carrier_card_cues_of(carrier_card)[FeelScript.CUE_END] as StringName
-	if cue != &"":
-		begin_moment(caster, body, place, anchor)
-		play_cue(cue, caster, at, direction, size, tint, look, ActorsScript.NONE, -1, -1, tag)
-		end_moment()
+	if cue == &"":
+		return
+	var queue: EndCueQueueScript = _queue()
+	# Those waiting go first; this one waits behind them when they fill the frame.
+	play_waiting_end_cues()
+	if queue.count == 0 and queue.take(feel._steps):
+		_play_end_cue(cue, caster, at, direction, size, tint, look, tag, body, place, anchor)
+	else:
+		queue.push(cue, caster, at, direction, size, tint, look, tag, body, place, anchor, feel._steps)
+
+
+## The end cues waiting (END_CUES_A_FRAME): those that waited too long are dropped, then the oldest
+## play while the frame has room. Feel calls it as each frame begins.
+func play_waiting_end_cues() -> void:
+	var queue: EndCueQueueScript = _queue()
+	queue.expire(feel._steps)
+	while queue.count > 0 and queue.take(feel._steps):
+		var n: int = queue.first
+		var cue: StringName = queue.cue[n]
+		var caster: int = queue.caster[n]
+		var at: Vector2 = queue.at[n]
+		var way: Vector2 = queue.way[n]
+		var size: float = queue.size[n]
+		var tint: Color = queue.tint[n]
+		var look: int = queue.look[n]
+		var tag: int = queue.tag[n]
+		var body: int = queue.body[n]
+		var place: Vector2 = queue.place[n]
+		var anchor: Vector2 = queue.anchor[n]
+		# Off the queue before it plays: what it sets off may end another carrier.
+		queue.pop()
+		_play_end_cue(cue, caster, at, way, size, tint, look, tag, body, place, anchor)
+
+
+## Feel's end cue queue, with this job's numbers.
+func _queue() -> EndCueQueueScript:
+	var queue: EndCueQueueScript = _end_cues as EndCueQueueScript
+	queue.a_frame = END_CUES_A_FRAME
+	queue.wait = END_CUE_WAIT
+	return queue
+
+
+## The end cue `cue` played as its carrier's end was sent.
+func _play_end_cue(cue: StringName, caster: int, at: Vector2, direction: Vector2, size: float, tint: Color, look: int, tag: int, body: int, place: Vector2, anchor: Vector2) -> void:
+	begin_moment(caster, body, place, anchor)
+	play_cue(cue, caster, at, direction, size, tint, look, ActorsScript.NONE, -1, -1, tag)
+	end_moment()
 
 
 ## The cues the carrier card `carrier_card` names and its radius (`CarrierCard.look_cues`: [cast_cue,

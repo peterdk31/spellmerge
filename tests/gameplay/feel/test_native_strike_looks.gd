@@ -6,8 +6,9 @@ extends "res://tests/support/suite.gd"
 ## life, bare (their caster's ramp) and of one, two and three infusions (a braid), stacked 1 to 6
 ## (more than `STACK_MOST`), grown 0.75 to 6.5 times, of casters past the table and of many casters,
 ## bolts that come and go and change their order. A frame hands back at most a bolt a caster (and the
-## spare slot's changes). After every frame the two looks' colours, brightness and segments must be
-## equal byte for byte.
+## spare slot's changes). After every frame the two looks' colours, brightness, segments and triangle
+## lists (`MoteKernel.strike_tris` against `_tris`: the glow, the core, the light, the flash and the
+## rings) must be equal byte for byte.
 ##
 ## Without the native module the test only says so (SPELLMERGE_NATIVE=required fails it).
 const LooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
@@ -17,8 +18,11 @@ const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd
 const FRAMES: int = 40
 const BOLTS: int = 60
 ## The look's members compared after every frame (its float lists as bytes, below).
-const LISTS: Array[StringName] = [&"_frame", &"_segs", &"_ramp", &"_ramp_frame", &"_ramp_colour", &"_spare_caster"]
-const BYTES: Array[StringName] = [&"_seg_a", &"_seg_b", &"_seg_glow", &"_seg_core", &"_seg_wide", &"_seg_thin", &"_colour", &"_bright"]
+const LISTS: Array[StringName] = [&"_frame", &"_segs", &"_ramp", &"_ramp_frame", &"_ramp_colour", &"_spare_caster",
+	&"_glow_made", &"_core_made", &"_light_made", &"_flash_made", &"_ring_made"]
+const BYTES: Array[StringName] = [&"_seg_a", &"_seg_b", &"_seg_glow", &"_seg_core", &"_seg_wide", &"_seg_thin", &"_colour", &"_bright",
+	&"_glow_at", &"_glow_col", &"_glow_idx", &"_core_at", &"_core_col", &"_core_idx", &"_light_at", &"_light_col", &"_light_idx",
+	&"_flash_at", &"_flash_col", &"_flash_idx", &"_ring_at", &"_ring_col", &"_ring_idx"]
 const CASTERS: int = 10
 const SPARE_CHANGES: int = 16
 const ELEMENTS: Array[StringName] = [&"fire", &"frost", &"lightning", &"void", &"oil", &"water", &"storm", &"mend"]
@@ -76,6 +80,8 @@ static func _bytes(list: Variant) -> PackedByteArray:
 		return (list as PackedColorArray).to_byte_array()
 	if list is PackedFloat32Array:
 		return (list as PackedFloat32Array).to_byte_array()
+	if list is PackedInt32Array:
+		return (list as PackedInt32Array).to_byte_array()
 	return PackedByteArray()
 
 
@@ -117,3 +123,4 @@ func test_the_kernel_makes_the_bolts_as_the_gdscript_does() -> void:
 			return
 	check(segs > FRAMES * BOLTS * 10, "it made segments (%d)" % segs)
 	check(natively > FRAMES * BOLTS / 2, "most bolts were made natively (%d)" % natively)
+	check(a.get(&"_light_at").size() == view.bolts * LooksScript.DISC_POINTS and a.get(&"_ring_idx").size() == view.bolts * 2 * LooksScript.RING_INDICES, "a disc and two rings a bolt")

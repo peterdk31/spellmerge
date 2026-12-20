@@ -8,6 +8,10 @@ extends SceneTree
 ## ... -- --players=1          one wizard only (default: 1 and 4)
 ## ... -- --with=bolt          each wizard's second staff casts this card (two carriers in one fight)
 ## ... -- --bigger=4           that many Bigger cards before the carrier (a big hammer's impact look)
+## ... -- --infuse=fire        an element card before the carrier (an infused look)
+## ... -- --alive=100,200,500   about that many of the carrier's things held alive, one wizard (the
+##                              owner, 2026-12-20, of the Thunderbolt: "Like 100, 200, 500?")
+## ... -- --no-native           the GDScript kernels (the thunderbolts' look's too) in place of the module
 
 const RunnerScript := preload("res://tests/benchmark/carrier_cost_runner.gd")
 

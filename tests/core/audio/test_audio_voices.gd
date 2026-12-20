@@ -118,6 +118,17 @@ func test_the_zap_crack_starts_once_a_frame() -> void:
 	check(voice >= 0 and audio.play(&"zap_crack", Vector2(60, 0)) == voice and audio.voices.started == started + 1, "through Audio, two cracks in a frame start one voice")
 
 
+## A storm of thunderbolts cracks dozens of times a frame (the owner, 2026-12-20): one voice a frame.
+func test_the_thunderbolt_crack_starts_once_a_frame() -> void:
+	check(audio.voices.once_a_frame.has(&"thunderbolt_crack"), "the world's voices start the Thunderbolt's crack once a frame")
+	book.know([&"thunderbolt_crack"])
+	var started: int = audio.voices.started
+	var voice: int = audio.play(&"thunderbolt_crack", Vector2(30, 0))
+	for n in 20:
+		audio.play(&"thunderbolt_crack", Vector2(10.0 * float(n), 0))
+	check(voice >= 0 and audio.voices.started == started + 1, "21 cracks in a frame start one voice")
+
+
 func test_a_long_sound_is_not_cut_short_while_a_voice_is_done() -> void:
 	book.know_as(&"splinter", book.long)
 	book.know_as(&"tick", SoundBook.wav(80, false))

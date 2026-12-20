@@ -52,7 +52,27 @@ namespace {
 	X(ramp_frame, "_ramp_frame", PACKED_INT32_ARRAY) \
 	X(ramp_colour, "_ramp_colour", PACKED_COLOR_ARRAY) \
 	X(frame, "_frame", INT) \
-	X(spare_caster, "_spare_caster", INT)
+	X(spare_caster, "_spare_caster", INT) \
+	X(glow_at, "_glow_at", PACKED_VECTOR2_ARRAY) \
+	X(glow_col, "_glow_col", PACKED_COLOR_ARRAY) \
+	X(glow_idx, "_glow_idx", PACKED_INT32_ARRAY) \
+	X(core_at, "_core_at", PACKED_VECTOR2_ARRAY) \
+	X(core_col, "_core_col", PACKED_COLOR_ARRAY) \
+	X(core_idx, "_core_idx", PACKED_INT32_ARRAY) \
+	X(light_at, "_light_at", PACKED_VECTOR2_ARRAY) \
+	X(light_col, "_light_col", PACKED_COLOR_ARRAY) \
+	X(light_idx, "_light_idx", PACKED_INT32_ARRAY) \
+	X(flash_at, "_flash_at", PACKED_VECTOR2_ARRAY) \
+	X(flash_col, "_flash_col", PACKED_COLOR_ARRAY) \
+	X(flash_idx, "_flash_idx", PACKED_INT32_ARRAY) \
+	X(ring_at, "_ring_at", PACKED_VECTOR2_ARRAY) \
+	X(ring_col, "_ring_col", PACKED_COLOR_ARRAY) \
+	X(ring_idx, "_ring_idx", PACKED_INT32_ARRAY) \
+	X(glow_made, "_glow_made", INT) \
+	X(core_made, "_core_made", INT) \
+	X(light_made, "_light_made", INT) \
+	X(flash_made, "_flash_made", INT) \
+	X(ring_made, "_ring_made", INT)
 
 // The view (`ThunderboltView`):
 #define STRIKE_VIEW_FIELDS(X) \
@@ -65,7 +85,8 @@ namespace {
 	X(caster, "caster", PACKED_INT32_ARRAY) \
 	X(grown, "grown", PACKED_FLOAT32_ARRAY) \
 	X(strands, "strands", PACKED_INT32_ARRAY) \
-	X(strand_colour, "strand_colour", PACKED_COLOR_ARRAY)
+	X(strand_colour, "strand_colour", PACKED_COLOR_ARRAY) \
+	X(radius, "radius", PACKED_FLOAT32_ARRAY)
 
 struct StrikeNames {
 #define SN_DECLARE(id, gd, type) StringName look_##id;
@@ -152,13 +173,32 @@ bool MoteKernel::configure_strikes(const Dictionary &c) {
 			take_number(c, "FORK_CORE", k.fork_core) && take_whole(c, "FORK_FROM", k.fork_from) &&
 			take_whole(c, "FORK_SPAN", k.fork_span) && take_whole(c, "SEG_MOST", k.seg_most) &&
 			take_whole(c, "STRANDS", k.strands) && take_number(c, "WHITE_R", k.white_r) &&
-			take_number(c, "WHITE_G", k.white_g) && take_number(c, "WHITE_B", k.white_b);
+			take_number(c, "WHITE_G", k.white_g) && take_number(c, "WHITE_B", k.white_b) &&
+			take_whole(c, "CIRCLE", k.circle) && take_number(c, "FEATHER", k.feather) &&
+			take_number(c, "RING_TIME", k.ring_time) && take_number(c, "RING_LINE", k.ring_line) &&
+			take_number(c, "RING_ALPHA", k.ring_alpha) && take_number(c, "RING_INNER", k.ring_inner) &&
+			take_number(c, "RING_INNER_ALPHA", k.ring_inner_alpha) && take_number(c, "GROUND_GLOW", k.ground_glow) &&
+			take_number(c, "GROUND_ALPHA", k.ground_alpha) && take_whole(c, "BLOOM_RINGS", k.bloom_rings) &&
+			take_number(c, "BLOOM_WHITE", k.bloom_white) && take_number(c, "LIGHT_MID", k.light_mid) &&
+			take_number(c, "LIGHT_HALF", k.light_half) && take_number(c, "LIGHT_EDGE", k.light_edge) &&
+			take_number(c, "FLASH", k.flash) && take_number(c, "FLASH_TIME", k.flash_time) &&
+			take_number(c, "FLASH_ALPHA", k.flash_alpha) && take_number(c, "FLASH_MID", k.flash_mid) &&
+			take_number(c, "FLASH_HALF", k.flash_half) && take_number(c, "FLASH_EDGE", k.flash_edge) &&
+			take_number(c, "GLOW_OUTER", k.glow_outer) && take_number(c, "GLOW_OUTER_ALPHA", k.glow_outer_alpha);
 	// What the loop leans on: whole numbers it divides by or takes a remainder of, and its scratch.
 	k.ready = k.ready && k.steps > 0 && k.steps <= 256 && k.fork_steps > 0 && k.forks_more > 0 && k.fork_span > 0 &&
 			k.strands > 0 && k.stack_most > 0 && k.grow > 0.0 && k.xfade > 0.0 && k.flick_span > 0.0 &&
-			k.fork_from >= 0 && k.fork_from + k.fork_span <= k.steps;
+			k.fork_from >= 0 && k.fork_from + k.fork_span <= k.steps && k.circle >= 3 && k.circle <= 1024 &&
+			k.bloom_rings > 0 && k.ring_time > 0.0 && k.flash_time > 0.0;
 	if (k.ready) {
 		_s_xs.assign((size_t)(k.steps + 1), 0.0);
+		// `ThunderboltLooks._make_round`.
+		_s_round.assign((size_t)(k.circle * 2), 0.0);
+		for (int64_t i = 0; i < k.circle; i++) {
+			const double a = TAU * (double)i / (double)k.circle;
+			_s_round[(size_t)(i * 2)] = std::cos(a);
+			_s_round[(size_t)(i * 2 + 1)] = std::sin(a);
+		}
 	}
 	return k.ready;
 }
@@ -451,7 +491,260 @@ int64_t MoteKernel::strike_rows(Object *looks, Object *view, int64_t from) {
 	return r;
 }
 
+namespace {
+
+// One triangle list of the look (`ThunderboltLooks._quad`, `_disc`, `_ring`, `_strip`), on its arrays.
+struct TriList {
+	Vector2 *at = nullptr;
+	Color *col = nullptr;
+	int32_t *idx = nullptr;
+	int64_t points = 0, indices = 0;
+	// Its quads, discs or rings whose indices are written already (`_glow_made` and the others).
+	int64_t made = 0;
+	const double *round = nullptr;
+	int64_t circle = 0;
+
+	bool load(Arr<PackedVector2Array> &a, Arr<PackedColorArray> &c, Arr<PackedInt32Array> &i) {
+		at = a.p;
+		col = c.p;
+		idx = i.p;
+		points = a.n;
+		indices = i.n;
+		return c.n == a.n;
+	}
+
+	// `_quad`.
+	void quad(int64_t q, const Vector2 &a, const Vector2 &b, double wide, const Color &colour) {
+		const double ax = (double)a.x, ay = (double)a.y, bx = (double)b.x, by = (double)b.y;
+		const double dx = bx - ax, dy = by - ay;
+		const double length = std::sqrt(dx * dx + dy * dy);
+		double nx = 0.0, ny = 0.0;
+		if (length > 0.0) {
+			nx = -dy / length * wide * 0.5;
+			ny = dx / length * wide * 0.5;
+		}
+		const int64_t p = q * 4;
+		at[p] = Vector2((real_t)(ax + nx), (real_t)(ay + ny));
+		at[p + 1] = Vector2((real_t)(ax - nx), (real_t)(ay - ny));
+		at[p + 2] = Vector2((real_t)(bx - nx), (real_t)(by - ny));
+		at[p + 3] = Vector2((real_t)(bx + nx), (real_t)(by + ny));
+		for (int64_t k = 0; k < 4; k++) {
+			col[p + k] = colour;
+		}
+		if (q < made) {
+			return;
+		}
+		int32_t *o = idx + q * 6;
+		o[0] = (int32_t)p;
+		o[1] = (int32_t)(p + 1);
+		o[2] = (int32_t)(p + 2);
+		o[3] = (int32_t)p;
+		o[4] = (int32_t)(p + 2);
+		o[5] = (int32_t)(p + 3);
+	}
+
+	// `_strip`.
+	int64_t strip(int64_t i, int64_t inner, int64_t outer) {
+		for (int64_t k = 0; k < circle; k++) {
+			const int64_t k1 = (k + 1) % circle;
+			idx[i] = (int32_t)(inner + k);
+			idx[i + 1] = (int32_t)(outer + k);
+			idx[i + 2] = (int32_t)(outer + k1);
+			idx[i + 3] = (int32_t)(inner + k);
+			idx[i + 4] = (int32_t)(outer + k1);
+			idx[i + 5] = (int32_t)(inner + k1);
+			i += 6;
+		}
+		return i;
+	}
+
+	// The points of one circle round (cx, cy), `out` from it, in (r, g, b, alpha), from `base`.
+	void circle_at(int64_t base, double cx, double cy, double out, const Color &colour, double alpha) {
+		const Color c(colour.r, colour.g, colour.b, (float)alpha);
+		for (int64_t k = 0; k < circle; k++) {
+			at[base + k] = Vector2((real_t)(cx + round[k * 2] * out), (real_t)(cy + round[k * 2 + 1] * out));
+			col[base + k] = c;
+		}
+	}
+
+	// `_disc`.
+	void disc(int64_t d, const Vector2 &where, double radius, const Color &colour, double mid, double half, double edge, double feather_of) {
+		const int64_t disc_points = 1 + 3 * circle;
+		const int64_t disc_indices = 3 * circle + 2 * 6 * circle;
+		const int64_t p = d * disc_points;
+		const double cx = (double)where.x, cy = (double)where.y;
+		at[p] = Vector2((real_t)cx, (real_t)cy);
+		col[p] = Color(colour.r, colour.g, colour.b, (float)mid);
+		const double feather = radius > 0.0 ? feather_of : 0.0;
+		for (int64_t band = 0; band < 3; band++) {
+			const double out = band == 0 ? radius * 0.5 : (band == 1 ? radius : radius + feather);
+			const double alpha = band == 0 ? half : (band == 1 ? edge : 0.0);
+			circle_at(p + 1 + band * circle, cx, cy, out, colour, alpha);
+		}
+		if (d < made) {
+			return;
+		}
+		int64_t i = d * disc_indices;
+		for (int64_t k = 0; k < circle; k++) {
+			const int64_t k1 = (k + 1) % circle;
+			idx[i] = (int32_t)p;
+			idx[i + 1] = (int32_t)(p + 1 + k);
+			idx[i + 2] = (int32_t)(p + 1 + k1);
+			i += 3;
+		}
+		for (int64_t band = 0; band < 2; band++) {
+			const int64_t inner = p + 1 + band * circle;
+			i = strip(i, inner, inner + circle);
+		}
+	}
+
+	// `_ring`.
+	void ring(int64_t n, const Vector2 &where, double radius, double line, const Color &colour, double feather_of) {
+		const int64_t ring_points = 4 * circle;
+		const int64_t ring_indices = 3 * 6 * circle;
+		const int64_t p = n * ring_points;
+		const double cx = (double)where.x, cy = (double)where.y;
+		const double h = radius > 0.0 ? line * 0.5 : 0.0;
+		const double feather = radius > 0.0 ? feather_of : 0.0;
+		for (int64_t band = 0; band < 4; band++) {
+			double out = radius - h - feather;
+			double alpha = 0.0;
+			if (band == 1) {
+				out = radius - h;
+				alpha = (double)colour.a;
+			} else if (band == 2) {
+				out = radius + h;
+				alpha = (double)colour.a;
+			} else if (band == 3) {
+				out = radius + h + feather;
+			}
+			out = maxd(out, 0.0);
+			circle_at(p + band * circle, cx, cy, out, colour, alpha);
+		}
+		if (n < made) {
+			return;
+		}
+		int64_t i = n * ring_indices;
+		for (int64_t band = 0; band < 3; band++) {
+			i = strip(i, p + band * circle, p + (band + 1) * circle);
+		}
+	}
+};
+
+} // namespace
+
+bool MoteKernel::strike_tris(Object *looks, Object *view) {
+	ERR_FAIL_NULL_V(looks, false);
+	ERR_FAIL_NULL_V(view, false);
+	ERR_FAIL_COND_V(!_s.ready, false);
+	const StrikeNumbers &k = _s;
+	const StrikeNames &names = sn();
+	const int64_t bolts = view->get(names.view_bolts);
+	const int64_t segs = looks->get(names.look_segs);
+	Arr<PackedVector2Array> at, seg_a, seg_b;
+	Arr<PackedFloat32Array> age, life, grown, radius, seg_wide, seg_thin, bright;
+	Arr<PackedColorArray> seg_glow, seg_core, colour;
+	at.load(view, names.view_at);
+	age.load(view, names.view_age);
+	life.load(view, names.view_life);
+	grown.load(view, names.view_grown);
+	radius.load(view, names.view_radius);
+	seg_a.load(looks, names.look_seg_a);
+	seg_b.load(looks, names.look_seg_b);
+	seg_glow.load(looks, names.look_seg_glow);
+	seg_core.load(looks, names.look_seg_core);
+	seg_wide.load(looks, names.look_seg_wide);
+	seg_thin.load(looks, names.look_seg_thin);
+	colour.load(looks, names.look_colour);
+	bright.load(looks, names.look_bright);
+	ERR_FAIL_COND_V(bolts < 0 || at.n < bolts || age.n < bolts || life.n < bolts || grown.n < bolts || radius.n < bolts ||
+					colour.n < bolts || bright.n < bolts,
+			false);
+	ERR_FAIL_COND_V(segs < 0 || seg_a.n < segs || seg_b.n < segs || seg_glow.n < segs || seg_core.n < segs ||
+					seg_wide.n < segs || seg_thin.n < segs,
+			false);
+	Arr<PackedVector2Array> glow_at, core_at, light_at, flash_at, ring_at;
+	Arr<PackedColorArray> glow_col, core_col, light_col, flash_col, ring_col;
+	Arr<PackedInt32Array> glow_idx, core_idx, light_idx, flash_idx, ring_idx;
+	glow_at.load(looks, names.look_glow_at);
+	glow_col.load(looks, names.look_glow_col);
+	glow_idx.load(looks, names.look_glow_idx);
+	core_at.load(looks, names.look_core_at);
+	core_col.load(looks, names.look_core_col);
+	core_idx.load(looks, names.look_core_idx);
+	light_at.load(looks, names.look_light_at);
+	light_col.load(looks, names.look_light_col);
+	light_idx.load(looks, names.look_light_idx);
+	flash_at.load(looks, names.look_flash_at);
+	flash_col.load(looks, names.look_flash_col);
+	flash_idx.load(looks, names.look_flash_idx);
+	ring_at.load(looks, names.look_ring_at);
+	ring_col.load(looks, names.look_ring_col);
+	ring_idx.load(looks, names.look_ring_idx);
+	TriList glow, core, light, flash, ring;
+	const int64_t disc_points = 1 + 3 * k.circle, disc_indices = 3 * k.circle + 2 * 6 * k.circle;
+	const int64_t ring_points = 4 * k.circle, ring_indices = 3 * 6 * k.circle;
+	// The lists are as long as `_size_tris` made them for these segments and bolts.
+	ERR_FAIL_COND_V(!glow.load(glow_at, glow_col, glow_idx) || glow.points != segs * 8 || glow.indices != segs * 12, false);
+	ERR_FAIL_COND_V(!core.load(core_at, core_col, core_idx) || core.points != segs * 4 || core.indices != segs * 6, false);
+	ERR_FAIL_COND_V(!light.load(light_at, light_col, light_idx) || light.points != bolts * disc_points || light.indices != bolts * disc_indices, false);
+	ERR_FAIL_COND_V(!flash.load(flash_at, flash_col, flash_idx) || flash.points != bolts * disc_points || flash.indices != bolts * disc_indices, false);
+	ERR_FAIL_COND_V(!ring.load(ring_at, ring_col, ring_idx) || ring.points != bolts * 2 * ring_points || ring.indices != bolts * 2 * ring_indices, false);
+	for (TriList *list : { &glow, &core, &light, &flash, &ring }) {
+		list->round = _s_round.data();
+		list->circle = k.circle;
+	}
+	glow.made = looks->get(names.look_glow_made);
+	core.made = looks->get(names.look_core_made);
+	light.made = looks->get(names.look_light_made);
+	flash.made = looks->get(names.look_flash_made);
+	ring.made = looks->get(names.look_ring_made);
+	for (int64_t s = 0; s < segs; s++) {
+		const Color c = seg_glow[s];
+		glow.quad(s * 2, seg_a[s], seg_b[s], (double)seg_wide[s] * k.glow_outer, Color(c.r, c.g, c.b, (float)((double)c.a * k.glow_outer_alpha)));
+		glow.quad(s * 2 + 1, seg_a[s], seg_b[s], (double)seg_wide[s], c);
+		core.quad(s, seg_a[s], seg_b[s], maxd((double)seg_thin[s], 1.0), seg_core[s]);
+	}
+	for (int64_t r = 0; r < bolts; r++) {
+		const Vector2 where = at[r];
+		const double age_r = (double)age[r];
+		const Color c = colour[r];
+		// `_bloom_colour`.
+		const Color bloom((float)((double)c.r + (1.0 - (double)c.r) * k.bloom_white), (float)((double)c.g + (1.0 - (double)c.g) * k.bloom_white),
+				(float)((double)c.b + (1.0 - (double)c.b) * k.bloom_white), (float)((double)c.a + (1.0 - (double)c.a) * k.bloom_white));
+		// `reach`.
+		const double grow_x = clampd(age_r / k.grow, 0.0, 1.0);
+		const double grown_in = 1.0 - (1.0 - grow_x) * (1.0 - grow_x);
+		const double ring_strength = k.ground_alpha * (double)bright[r] * grown_in / (double)k.bloom_rings;
+		light.disc(r, where, (double)radius[r] * k.ground_glow, bloom, ring_strength * k.light_mid, ring_strength * k.light_half,
+				ring_strength * k.light_edge, k.feather);
+		const double flash_now = grown_in * clampd(1.0 - (age_r - k.grow) / k.flash_time, 0.0, 1.0);
+		const double flash_strength = k.flash_alpha * flash_now;
+		flash.disc(r, where, flash_now > 0.0 ? (double)radius[r] * k.flash : 0.0, bloom, flash_strength * k.flash_mid,
+				flash_strength * k.flash_half, flash_strength * k.flash_edge, k.feather);
+		const double g = (double)grown[r];
+		const double life_r = maxd((double)life[r], 0.001);
+		const double fade = clampd(1.0 - age_r / life_r, 0.0, 1.0) * grown_in;
+		// `ring_radius`: its circle times `ring_share`.
+		const double ring_x = clampd(age_r / k.ring_time, 0.0, 1.0);
+		double ring_r = (double)radius[r] * (1.0 - (1.0 - ring_x) * (1.0 - ring_x));
+		if (ring_r <= 0.5) {
+			ring_r = 0.0;
+		}
+		ring.ring(r * 2, where, ring_r, k.ring_line * g, Color(c.r, c.g, c.b, (float)(k.ring_alpha * fade)), k.feather);
+		ring.ring(r * 2 + 1, where, ring_r * k.ring_inner, k.ring_line * 0.5 * g, Color(1.0f, 1.0f, 1.0f, (float)(k.ring_inner_alpha * fade * fade)),
+				k.feather);
+	}
+	looks->set(names.look_glow_made, segs * 2);
+	looks->set(names.look_core_made, segs);
+	looks->set(names.look_light_made, bolts);
+	looks->set(names.look_flash_made, bolts);
+	looks->set(names.look_ring_made, bolts * 2);
+	return true;
+}
+
 void MoteKernel::_bind_strike_methods() {
+	ClassDB::bind_method(D_METHOD("strike_tris", "looks", "view"), &MoteKernel::strike_tris);
 	ClassDB::bind_method(D_METHOD("configure_strikes", "config"), &MoteKernel::configure_strikes);
 	ClassDB::bind_method(D_METHOD("check_strike_fields", "looks", "view"), &MoteKernel::check_strike_fields);
 	ClassDB::bind_method(D_METHOD("strike_rows", "looks", "view", "from"), &MoteKernel::strike_rows);

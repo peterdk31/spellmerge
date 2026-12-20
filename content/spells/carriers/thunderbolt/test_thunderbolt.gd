@@ -202,6 +202,32 @@ func test_nova_lands_its_bolts_on_a_ring_round_its_caster() -> void:
 	world.free_all()
 
 
+## Many rows struck in one step (a Nova's eight spots, each with +3's four bolts): each spot's bolts
+## stack on its own row, found among the rows struck that step (`_stacked`, which looks among those
+## alone: the owner, 2026-12-20, "Like 100, 200, 500?"), never on another spot's.
+func test_a_nova_s_spots_each_stack_their_own_bolts() -> void:
+	var made: Array = _world([&"plus_three", &"nova", &"thunderbolt"])
+	var world: World = made[0]
+	var struck: Array[Vector2] = _strikes(world)
+	var stacks: Array[int] = []
+	var spots: Array[Vector2] = []
+	for step in 40:
+		world._later(step, func() -> void:
+			var bolts: CarrierThunderbolt = _bolts(world)
+			if stacks.is_empty() and bolts.bolt_count() > 0:
+				for at in 64:
+					if bolts.bolt_on(at):
+						stacks.append(bolts.bolt_stack(at))
+						spots.append(bolts.bolt_spot(at)))
+	world.run(1.0, 1.0)
+	check_equal(struck.size(), 8, "one strike shown a spot")
+	check_equal(stacks, [4, 4, 4, 4, 4, 4, 4, 4] as Array[int], "eight rows, four bolts stacked on each")
+	for n in spots.size():
+		for m in range(n + 1, spots.size()):
+			check(spots[n].distance_to(spots[m]) > 1.0, "rows %d and %d are on two spots" % [n, m])
+	world.free_all()
+
+
 func test_held_it_strikes_again_each_time_the_last_bolt_is_over() -> void:
 	var made: Array = _world([&"hold", &"thunderbolt"], [], true)
 	var world: World = made[0]

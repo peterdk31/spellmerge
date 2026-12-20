@@ -9,8 +9,13 @@ loudness, measures it and encodes it; a recipe's `gain` and `top` are the bake's
 family's level, and its own ceiling for its top in place of its family's).
 
 A layer is a source (`sine`, `triangle`, `saw`, `square`, `noise`, `fm`, `partials`) shaped by an
-amplitude envelope, a pitch curve, a filter, `drive`, `crush`, `gain`, `start` and `length`.
-Layers are summed, then the sound's `fx` (reverb, then a low pass). Every layer starts and ends
+amplitude envelope, a pitch curve, a filter, `drive`, `crush`, `gain`, `start` and `length`; a
+`name` lets a variant change it.
+Layers are summed, then the sound's `fx` (reverb, then a low pass). Variants differ by `vary`
+(seed, pitch, time); a recipe's `each` (one entry a variant) also makes each variant its own
+character: its `layers` change named layers (keys merged over the layer's, or null to leave it out),
+its `add` adds layers, and its `seconds` and `fx` replace or merge over the recipe's
+(`variant_recipe`). Every layer starts and ends
 on a ramp of at least `RAMP` seconds, so nothing clicks. A `held` sound is rendered with a tail
 that is crossfaded over its start, so it loops with no seam.
 
@@ -126,7 +131,7 @@ def _partials(value: Any, where: str) -> None:
 
 
 # Keys every layer may have, then the keys of each source.
-LAYER = {"source": _choice(SOURCES), "amp": AMP, "filter": FILTER, "drive": _number(0.0, 30.0),
+LAYER = {"source": _choice(SOURCES), "name": _text, "amp": AMP, "filter": FILTER, "drive": _number(0.0, 30.0),
          "crush": _number(2, 16, whole=True), "start": _number(0.0, 60.0), "length": _number(0.005, 60.0),
          "gain": _number(-60.0, 24.0)}
 SOURCE_KEYS: dict[str, dict[str, Check]] = {
@@ -148,7 +153,14 @@ SOUND = {"version": _number(1, 1, whole=True), "kind": _choice(KINDS), "family":
          "layers": lambda value, where: None,  # checked one by one below
          "fx": _object({"reverb": _object({"mix": _number(0.0, 1.0), "size": _number(0.1, 3.0)}, ("mix",)),
                         "lowpass": _number(200.0, 20000.0)}),
-         "gain": _number(-24.0, 24.0), "top": _number(-60.0, 0.0), "notes": _text}
+         "gain": _number(-24.0, 24.0), "top": _number(-60.0, 0.0), "notes": _text,
+         "each": lambda value, where: None}  # checked with the resolved variants below
+
+# A variant's own changes (`each`): what it is like in words, then what it changes.
+EACH = {"notes": _text, "layers": lambda value, where: None, "add": lambda value, where: None,
+        "seconds": _number(0.01, 120.0),
+        "fx": _object({"reverb": _object({"mix": _number(0.0, 1.0), "size": _number(0.1, 3.0)}),
+                       "lowpass": _number(200.0, 20000.0)})}
 
 
 def _merge(base: dict, top: dict) -> dict:
@@ -231,6 +243,70 @@ def validate(recipe: Any, patches: dict[str, dict] | None = None) -> dict:
     for i, layer in enumerate(out["layers"]):
         if layer.get("start", 0.0) >= recipe["seconds"]:
             raise SoundError(f"layers[{i}].start", "starts after the sound ends")
+    names = [layer["name"] for layer in out["layers"] if "name" in layer]
+    if len(names) != len(set(names)):
+        raise SoundError("layers", "two layers have one name")
+    if "each" in recipe:
+        _check_each(recipe, out, patches)
+    return out
+
+
+def _check_each(recipe: dict, out: dict, patches: dict[str, dict]) -> None:
+    """`each`: one entry a variant (`variants` says how many), every resolved variant a valid
+    recipe in its own right; `out`'s entries get their added layers checked, patches merged in."""
+    each = recipe["each"]
+    if recipe["kind"] == "held":
+        raise SoundError("each", "a held sound has one variant, so nothing to vary")
+    if not isinstance(each, list) or not 1 <= len(each) <= 16:
+        raise SoundError("each", "must be a list of 1 to 16 variants")
+    if recipe.get("variants") != len(each):
+        raise SoundError("variants", f"must be given, and be {len(each)}: one variant an entry of each")
+    names = {layer["name"] for layer in out["layers"] if "name" in layer}
+    for i, entry in enumerate(each):
+        where = f"each[{i}]"
+        _keys(entry, where, EACH, ("notes",))
+        changed = entry.get("layers", {})
+        if not isinstance(changed, dict):
+            raise SoundError(f"{where}.layers", "must be an object: a layer's name to its changes (or null)")
+        for name, change in changed.items():
+            if name not in names:
+                raise SoundError(f"{where}.layers.{name}", "no layer has this name")
+            if change is not None and not isinstance(change, dict):
+                raise SoundError(f"{where}.layers.{name}", "must be an object of changes, or null to leave it out")
+        if "add" in entry and (not isinstance(entry["add"], list) or not entry["add"]):
+            raise SoundError(f"{where}.add", "must be a list of layers")
+        if "add" in entry:
+            entry = {**entry, "add": [validate_layer(layer, f"{where}.add[{n}]", patches)
+                                      for n, layer in enumerate(entry["add"])]}
+        out["each"][i] = entry
+        try:
+            validate(variant_recipe(out, i + 1), patches)
+        except SoundError as error:
+            raise SoundError(f"{where} as a whole: {error.where}" if error.where else where, error.message) from error
+
+
+def variant_recipe(recipe: dict, variant: int) -> dict:
+    """Variant `variant`'s (from 1) recipe: the recipe with its `each` entry applied (named layers
+    changed or left out, layers added, `seconds` and `fx` over the recipe's), without `each`. A
+    recipe with no `each` is itself."""
+    if "each" not in recipe:
+        return recipe
+    entry = recipe["each"][variant - 1]
+    out = {k: copy.deepcopy(v) for k, v in recipe.items() if k != "each"}
+    changed = entry.get("layers", {})
+    layers = []
+    for layer in out["layers"]:
+        name = layer.get("name")
+        if name in changed:
+            if changed[name] is None:
+                continue
+            layer = _merge(layer, changed[name])
+        layers.append(layer)
+    out["layers"] = layers + copy.deepcopy(entry.get("add", []))
+    if "seconds" in entry:
+        out["seconds"] = entry["seconds"]
+    if "fx" in entry:
+        out["fx"] = _merge(out.get("fx", {}), entry["fx"])
     return out
 
 
@@ -487,6 +563,7 @@ def length_of(recipe: dict, time_scale: float = 1.0) -> int:
 
 def render(recipe: dict, variant: int = 1) -> list[float]:
     """One variant of a validated recipe (`validate`'s result), unplaced in level."""
+    recipe = variant_recipe(recipe, variant)
     pitch_scale, time_scale, seed = variant_scales(recipe, variant)
     rng = random.Random(seed)
     n = length_of(recipe, time_scale)

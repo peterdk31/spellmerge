@@ -32,3 +32,13 @@ func test_a_contexts_counts_are_its_power_and_its_growth() -> void:
 	var other: CueContextScript = CueContextScript.new()
 	other.copy_from(context)
 	check_equal(other.grow, 2.0, "a copy keeps its growth")
+
+
+## The Thunderbolt's strike is made at the card's own radius (the owner, 2026-12-20: a bigger bolt
+## sounds deeper and bigger), so the plain card strikes as made and a bigger one grows from there.
+func test_the_thunderbolt_strike_is_made_at_the_cards_radius() -> void:
+	var cue: CueBase = load("res://content/cues/thunderbolt_strike.tres") as CueBase
+	var card: CarrierCard = load("res://content/spells/carriers/thunderbolt/thunderbolt.tres") as CarrierCard
+	check_equal(cue.size_ref, card.radius, "its size_ref is the card's radius")
+	var bigger: float = CueSizeScript.factor(cue.size_ref, card.radius * 1.6)
+	check(CueSizeScript.pitch(bigger) < 1.0 and CueSizeScript.volume(bigger) > 0.0, "a bigger bolt strikes deeper and louder")

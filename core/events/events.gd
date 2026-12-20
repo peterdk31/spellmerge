@@ -405,9 +405,9 @@ signal seat_left(player: int)
 
 # --- Spells and combat ------------------------------------------------------
 
-## Sender: player. A cast left the wand of the seat `player`'s wizard (seat-keyed: for the HUD and Feel).
+## Sender: player. A cast left the staff of the actor the seat `player` drives (seat-keyed: for the HUD and Feel), as it leaves (`cast_left`: the end of its wind-up, or the press for a cast with none): `spell_id` is that cast's own first carrier card, `origin` and `direction` where it leaves from and along. Heard by Feel (the card's `cast_cue`).
 signal spell_cast(player: int, spell_id: StringName, origin: Vector2, direction: Vector2)
-## Sender: the actor kit (`Caster`). The actor `caster` (its node `actor`) has just cast, any actor, for visual reactions only (its body's movement is its carrier's `staff_pose`, drawn by its look from Spells). For a seat's actor it comes right after `spell_cast`. Heard by nobody in the game yet (tests count casts with it).
+## Sender: the actor kit (`Caster`). The actor `caster` (its node `actor`) has just cast, any actor, for visual reactions only (its body's movement is its carrier's `staff_pose`, drawn by its look from Spells). It is sent as the staff is pressed, so for a seat's actor it comes right after `staff_cast` (its `spell_cast` comes as the cast leaves: then too for a cast with no wind-up, later for one that winds up). Heard by nobody in the game yet (tests count casts with it).
 signal actor_cast(caster: int, actor: Node)
 ## Sender: the actor kit (`Caster`). The actor `caster` (its node `actor`) put another of its staffs on show, `staff` (living staffs H4: a press of a different staff button; the personality swap), before that press casts. For visual reactions only (Feel's poof).
 signal staff_shown(caster: int, actor: Node, staff: int)
@@ -493,7 +493,7 @@ signal cast_winding(caster: int, staff: int, carrier_card: StringName, origin: V
 signal cast_interrupted(caster: int, staff: int, tag: int)
 ## Sender: ai (boss plan OB14, decision 26). The AI driving the actor `caster` stopped following its target with the cast of staff `staff` it winds up (its profile's `aim_lock`): the cast leaves along the aim it has now. Only for a caster that warns (not on the players' team). Heard by gameplay/feel, which gives the cast's lane a beat (a flash).
 signal aim_locked(caster: int, staff: int)
-## Sender: core/spells. A cast of the actor `caster`'s staff `staff` leaves now: at once for a cast that does not wind up, else as its wind-up ends; sent just before its shots start, so what the caster becomes as its cast leaves is what they meet (props W6: a barrel's fuse burns out, it is rubble, its blast goes off); a cast that then finds no room for any shot (every one inside a wall) was told all the same. While it is sent, `Spells.leaving_cast()` is the cast. Heard by the actor kit (a prop's `PropStateTriggers`, for its `cast` triggers) and Feel (the staff's own `cast_cue`, else the cast's carrier sounds and infusion hints, `gameplay/feel/cast_sounds.gd`).
+## Sender: core/spells. A cast of the actor `caster`'s staff `staff` leaves now: at once for a cast that does not wind up, else as its wind-up ends; sent just before its shots start, so what the caster becomes as its cast leaves is what they meet (props W6: a barrel's fuse burns out, it is rubble, its blast goes off); a cast that then finds no room for any shot (every one inside a wall) was told all the same. While it is sent, `Spells.leaving_cast()` is the cast. Heard by the actor kit (a prop's `PropStateTriggers`, for its `cast` triggers), player (a seat's `spell_cast`, `Spells.leaving_origin`, `leaving_aim`) and Feel (the staff's own `cast_cue`, else the cast's carrier sounds and infusion hints, `gameplay/feel/cast_sounds.gd`).
 signal cast_left(caster: int, staff: int)
 ## Sender: core/spells. `amount` of the mana of staff `staff` of the seat `player`'s actor is now held by sustained cards (`hold`); 0 when none is on. Sent only for an actor a seat drives (every actor's Caster reads `Spells.reserved_mana`). Heard by nobody yet.
 signal mana_reserved(player: int, staff: int, amount: float)

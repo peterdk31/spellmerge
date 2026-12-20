@@ -50,6 +50,10 @@ const FIGHT_ROOMS: Array[int] = [1, 2]
 const TIME_LIMIT: float = 150.0
 ## How far off the set's median a build's number may be (a share of the median).
 const SPREAD: float = 0.15
+## Builds allowed a wider spread than SPREAD, by build id. The Brawler: the owner, 2026-12-20, chose
+## "Accept a stronger Brawler" (melee takes more risk, so it may deal more); it deals 18-21% over the
+## median, so it is held to 25%. No other build is loosened.
+const BUILD_SPREAD: Dictionary = {&"brawler": 0.25}
 ## Whether the fights' clear time and damage taken are held to SPREAD of the median (reported only
 ## while false: the owner's answer of 2026-12-03, until RL9b). RL9b measured it with bots that shop
 ## and merge: on this map they only take drops, the numbers did not move, and over 8 seeds one build's
@@ -192,7 +196,8 @@ func _hold(builds: Array[StarterBuild], rows: Dictionary, key: String, what: Str
 		if damage_only and not build.measured_damage:
 			continue
 		var value: float = float((rows[build.id] as Dictionary)[key])
-		check(absf(value - median) <= SPREAD * median, "%s's %s at %d players is within %d%% of the median (%.1f against %.1f)" % [build.id, what, count, roundi(SPREAD * 100.0), value, median])
+		var spread: float = float(BUILD_SPREAD.get(build.id, SPREAD))
+		check(absf(value - median) <= spread * median, "%s's %s at %d players is within %d%% of the median (%.1f against %.1f)" % [build.id, what, count, roundi(spread * 100.0), value, median])
 
 
 static func _median(values: Array[float]) -> float:

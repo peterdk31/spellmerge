@@ -117,6 +117,67 @@ func test_a_cue_checks_its_jets() -> void:
 	check(" ".join(cue.problems()).contains("neither share nor often"), "and is never one of many a frame")
 
 
+## A part that `lasts_size` pours for its cue's size in seconds (a wind-up's look, for its window,
+## however long a Charge makes it), at most MOTES_FOR_MOST; a cue of no size pours none.
+func test_a_jet_that_lasts_its_cues_size_pours_for_it() -> void:
+	var part := _part(20, 0.0)
+	part.lasts_size = true
+	var cue := _cue(Vector2(4.0, 8.0))
+	cue.size = 0.25
+	jets.start(part, cue, 0.0)
+	check(jets.is_pouring(), "it pours")
+	var clock: float = 0.0
+	var by_half: int = -1
+	for n in 30:
+		clock += DT
+		jets.step(clock)
+		if by_half < 0 and clock >= 0.125:
+			by_half = _total()
+	check(by_half >= 8 and by_half <= 12, "about half by half the cue's size (%d)" % by_half)
+	check_equal(_total(), 20, "its whole count by the cue's size")
+	check(not jets.is_pouring(), "and it ends")
+	cue.size = 0.0
+	jets.start(part, cue, clock)
+	check(not jets.is_pouring(), "a cue of no size pours none")
+	thrown.clear()
+	cue.size = 60.0
+	jets.start(part, cue, clock)
+	var half: float = clock + CueBase.MOTES_FOR_MOST * 0.5
+	while clock < half - 0.0001:
+		clock += DT
+		jets.step(clock)
+	check(_total() >= 9 and _total() <= 11, "at most MOTES_FOR_MOST seconds (%d by half of it)" % _total())
+
+
+func test_a_part_that_lasts_its_cues_size_is_prepared_and_checked() -> void:
+	var spectacle := SpectacleScript.new()
+	check(spectacle.prepare_motes_part({"part": &"motes", "kind": &"glob", "count": 6, "lasts_size": true}).lasts_size, "its lasts_size is read")
+	check(not spectacle.prepare_motes_part({"part": &"motes"}).lasts_size, "none: not")
+	spectacle.free()
+	var cue := CueBase.new()
+	cue.id = &"test_jet_size"
+	cue.parts = [{"part": &"motes", "kind": &"glob", "count": 6, "lasts_size": true}]
+	check(cue.problems().is_empty(), "a jet for the cue's size with a count is fine: %s" % [cue.problems()])
+	cue.parts = [{"part": &"motes", "kind": &"glob", "lasts_size": true}]
+	check(" ".join(cue.problems()).contains("takes a count"), "it needs a count")
+	cue.parts = [{"part": &"motes", "kind": &"glob", "count": 6, "lasts_size": true, "for": 0.3}]
+	check(" ".join(cue.problems()).contains("takes no for"), "and no for besides")
+	cue.parts = [{"part": &"motes", "kind": &"glob", "count": 6, "lasts_size": true, "often": true}]
+	check(" ".join(cue.problems()).contains("neither share nor often"), "and is never one of many a frame")
+
+
+## Whether a part pours (`MotesPart.pours`) is what every reader asks (the spectacle's jets, the
+## exact split of a jet's frame share between its spell's kinds, a spray's frame rows): a part that
+## lasts its cue's size pours as one with a `for` does. Its frame share was split as a part thrown at
+## once (each kind at least one a frame, over its count), as `lasts > 0` alone was asked.
+func test_a_part_that_lasts_its_cues_size_pours() -> void:
+	var part := _part(8, 0.0)
+	check(not part.pours(), "neither a for nor lasts_size: thrown at once")
+	part.lasts_size = true
+	check(part.pours(), "lasts_size: it pours")
+	check(_part(8, 0.3).pours(), "as a for does")
+
+
 func test_a_strong_cue_pours_more_and_further() -> void:
 	# A cue's power is times its motes parts' counts and how far they fly (CueBase): a jet's too.
 	var part := _part(10, 0.1)

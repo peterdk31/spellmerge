@@ -29,26 +29,33 @@ func link(owner: FeelScript) -> void:
 			set(name, owner.get(name))
 
 
-## A seat cast a spell (`spell_cast`, a seat's own staffs only): its carrier card's `cast_cue` at the
+## A seat's cast left its staff (`spell_cast`, a seat's own staffs only, sent as the cast leaves:
+## the end of its wind-up, or the press for a cast with none): its carrier card's `cast_cue` at the
 ## staff tip, in the seat's hat ramp, along its aim (the cast flash, a ring for a ring carrier, the
-## camera kicked back), from the actor the seat drives.
-## The actor is the one the seat drove as it cast, its body as it was then (`_spell_cast_moment`).
-func _on_spell_cast(player: int, spell_id: StringName, origin: Vector2, direction: Vector2, actor: int, body: int, place: Vector2, anchor: Vector2) -> void:
+## camera kicked back), from the actor the seat drives, with its cast's tint and cards (a part that
+## is not `bare` takes its infusions). The actor, the cast's colours and its body are as they were
+## as it was sent (`_spell_cast_moment`).
+func _on_spell_cast(player: int, spell_id: StringName, origin: Vector2, direction: Vector2, actor: int, tint: Color, look: int, body: int, place: Vector2, anchor: Vector2) -> void:
 	if player < 0 or player >= ActorsScript.SEATS:
 		return
 	_job_cues.begin_moment(actor, body, place, anchor)
-	_job_cues.play_cue(_job_cues._carrier_card_cues_of(spell_id)[FeelScript.CUE_CAST] as StringName, actor, origin, direction, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, 0, true, FeelScript.NO_BODY, player)
+	_job_cues.play_cue(_job_cues._carrier_card_cues_of(spell_id)[FeelScript.CUE_CAST] as StringName, actor, origin, direction, 0.0, tint, look, ActorsScript.NONE, -1, -1, 0, true, FeelScript.NO_BODY, player)
 	_job_cues.end_moment()
 
 
 ## The moment of a `spell_cast` (`ViewLater.hear_at`, read as it is sent): the actor the seat
-## drives then and its `FeelCues.body_moment`.
+## drives then, the colours of the cast leaving (`Spells.leaving_cast`: the player sends its
+## `spell_cast` while `cast_left` is sent for it; its first carrier's tint and look, white and no
+## cards for none) and its `FeelCues.body_moment`.
 func _spell_cast_moment(args: Array) -> Array:
 	var player: int = args[0] as int
 	var table: ActorsScript = feel._moment_table()
 	var known: bool = table != null and player >= 0 and player < ActorsScript.SEATS
 	var actor: int = table.actor_of_seat(player) if known else ActorsScript.NONE
-	var moment: Array = [actor]
+	var spells: Node = feel.spells
+	var cast: CompiledCast = spells.call(&"leaving_cast") as CompiledCast if spells != null and spells.has_method(&"leaving_cast") else null
+	var first: CompiledSpell = cast.group.spells[0] if cast != null and cast.group != null and not cast.group.is_empty() else null
+	var moment: Array = [actor, first.tint if first != null else Color.WHITE, first.look if first != null else 0]
 	moment.append_array(_job_cues.body_moment(actor, actor))
 	return moment
 

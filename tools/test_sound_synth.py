@@ -195,6 +195,75 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(sound_synth.patches_named(recipe), ["shimmer"])
 
 
+class EachVariantTest(unittest.TestCase):
+    """`each`: variants that differ in character, not only by seed, pitch and time."""
+
+    RECIPE = {
+        "version": 1, "kind": "sfx", "family": "combat", "seconds": 0.3, "variants": 3,
+        "layers": [{"name": "body", "source": "sine", "pitch": 80, "gain": -6},
+                   {"name": "air", "source": "noise", "length": 0.05, "gain": -12}],
+        "fx": {"reverb": {"mix": 0.2, "size": 1.0}},
+        "each": [
+            {"notes": "as written"},
+            {"notes": "deeper, no air, a longer room", "seconds": 0.5,
+             "layers": {"body": {"pitch": 50}, "air": None}, "fx": {"reverb": {"size": 2.0}}},
+            {"notes": "with a second hit", "add": [{"source": "sine", "pitch": 60, "start": 0.1}]},
+        ],
+        "notes": "x",
+    }
+
+    def test_each_variant_is_the_recipe_with_its_own_changes(self) -> None:
+        data = sound_synth.validate(self.RECIPE)
+        first, second, third = (sound_synth.variant_recipe(data, i) for i in (1, 2, 3))
+        self.assertNotIn("each", first)
+        self.assertEqual(first["layers"], data["layers"])
+        self.assertEqual([layer["name"] for layer in second["layers"]], ["body"])
+        self.assertEqual(second["layers"][0]["pitch"], 50)
+        self.assertEqual(second["layers"][0]["gain"], -6, "a change merges over the layer's keys")
+        self.assertEqual(second["seconds"], 0.5)
+        self.assertEqual(second["fx"]["reverb"], {"mix": 0.2, "size": 2.0})
+        self.assertEqual(len(third["layers"]), 3)
+        self.assertIs(sound_synth.variant_recipe(SAMPLES["whoosh"], 2), SAMPLES["whoosh"], "no each: itself")
+
+    def test_a_patch_named_by_an_added_layer_is_the_recipes(self) -> None:
+        recipe = copy.deepcopy(self.RECIPE)
+        recipe["each"][2]["add"][0] = {"patch": "hum", "start": 0.1}
+        patch = {"version": 1, "notes": "a hum", "layer": {"source": "sine", "pitch": 70}}
+        self.assertEqual(sound_synth.patches_named(recipe), ["hum"], "so its hash follows the patch")
+        data = sound_synth.validate(recipe, {"hum": patch})
+        self.assertEqual(sound_synth.variant_recipe(data, 3)["layers"][2]["pitch"], 70)
+
+    def test_each_variant_renders_its_own_sound(self) -> None:
+        data = sound_synth.validate(self.RECIPE)
+        first, second = sound_synth.render(data, 1), sound_synth.render(data, 2)
+        self.assertEqual(len(second), sound_synth.length_of(sound_synth.variant_recipe(data, 2)))
+        self.assertGreater(len(second), len(first), "its own seconds and room")
+
+    def test_each_is_checked(self) -> None:
+        def broken(change) -> SoundError:
+            recipe = copy.deepcopy(self.RECIPE)
+            change(recipe)
+            with self.assertRaises(SoundError) as caught:
+                sound_synth.validate(recipe)
+            return caught.exception
+
+        self.assertEqual(broken(lambda r: r.update(variants=2)).where, "variants")
+        self.assertEqual(broken(lambda r: r.pop("variants")).where, "variants")
+        self.assertEqual(broken(lambda r: r["each"][0].pop("notes")).where, "each[0].notes")
+        self.assertEqual(broken(lambda r: r["each"][1]["layers"].update(nowhere={})).where, "each[1].layers.nowhere")
+        self.assertEqual(broken(lambda r: r["each"][1]["layers"].update(body=3)).where, "each[1].layers.body")
+        self.assertEqual(broken(lambda r: r["each"][2]["add"][0].update(wobble=1)).where, "each[2].add[0].wobble")
+        self.assertIn("layers[0].pitch", broken(lambda r: r["each"][1]["layers"]["body"].update(pitch=5)).where)
+        self.assertEqual(broken(lambda r: r["layers"][1].update(name="body")).where, "layers")
+        self.assertEqual(broken(lambda r: r["each"][1]["layers"].update(body={"patch": "p"})).where,
+                         "each[1].layers.body.patch")
+        held = copy.deepcopy(HELD)
+        held["each"] = [{"notes": "one"}]
+        with self.assertRaises(SoundError) as caught:
+            sound_synth.validate(held)
+        self.assertEqual(caught.exception.where, "each")
+
+
 class ValidateTest(unittest.TestCase):
     def broken(self, change: dict, path: tuple = ()) -> SoundError:
         recipe = copy.deepcopy(SAMPLES["whoosh"])

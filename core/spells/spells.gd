@@ -1209,6 +1209,19 @@ func leaving_cast() -> CompiledCast:
 	return _leaving
 
 
+## The colours of the cast leaving now, as Feel's cue at its release takes them: its first
+## carrier's tint and look (`[Color.WHITE, 0]` for none, at any other time). Read only.
+func leaving_colours() -> Array:
+	var first: CompiledSpell = _leaving.group.spells[0] if _leaving != null and _leaving.group != null and not _leaving.group.is_empty() else null
+	return [first.tint if first != null else Color.WHITE, first.look if first != null else 0]
+
+
+## How long the first carrier of `group` lives, in seconds (-1.0 for an empty group): what a
+## benchmark spreads its shots over.
+func first_lifetime(group: CompiledGroup) -> float:
+	return group.spells[0].lifetime if not group.is_empty() else -1.0
+
+
 ## Where the cast leaving now leaves from (its staff tip, or where a wall cuts the staff) and along,
 ## while `cast_left` is sent for it (INF at any other time): what the wizard's player sends with its
 ## seat's `spell_cast`. Read only.

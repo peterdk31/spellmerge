@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"cast_thunderbolt"
+parts = Array[Dictionary]([{"flash": &"cast", "zoom": 1, "seconds": 0.14, "way": &"up", "bare": true}, {"part": &"motes", "kind": &"spark", "count": 4, "radius": 10.0, "spread": 40.0, "way": &"up", "up": 2.0, "life": 0.5, "often": true}])
+kick = 1.5
+kick_way = &"down"

@@ -3,7 +3,8 @@ extends RefCounted
 ## (`spell`, `surface` or a kind's id), `colours`, `count` (-1: the kinds' own), `reach` (-1: none),
 ## `radius`, `spread` (-1: the kind's own), `up`, `ring`, `often`, `way`, `below`, and its exact
 ## `color` (alpha 0: none).
-## Its `lasts` is its `for` (0: thrown at once; else a jet, `jets.gd`).
+## Its `lasts` is its `for` (0: thrown at once; else a jet, `jets.gd`), and `lasts_size` its
+## `lasts_size` (a jet for the cue's size in seconds).
 
 const MotesPartScript := preload("res://gameplay/feel/motes_part.gd")
 
@@ -39,10 +40,16 @@ var kind_count: int = 1
 ## Seconds it pours for (`for`; 0: all at once), and for a jet's copy, where the remainder of a
 ## frame's share starts among its spell's kinds (turning, so no kind is short in all).
 var lasts: float = 0.0
+var lasts_size: bool = false
 var turn: int = 0
 ## How wide a cloud round the cue's point its motes leave from, each aimed at the end of the cue's
 ## line, there to meet (`gather`; 0: none).
 var gather: float = 0.0
+
+
+## Whether it pours over a while (a jet, `jets.gd`): it has a `for`, or lasts its cue's size.
+func pours() -> bool:
+	return lasts > 0.0 or lasts_size
 
 
 ## Takes every field of `other` (a jet's own copy of the part it pours, `jets.gd`).
@@ -74,5 +81,6 @@ func copy_from(other: RefCounted) -> void:
 	kind_surface = from.kind_surface
 	kind_count = from.kind_count
 	lasts = from.lasts
+	lasts_size = from.lasts_size
 	turn = from.turn
 	gather = from.gather

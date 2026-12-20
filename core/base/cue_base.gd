@@ -95,6 +95,12 @@ extends Resource
 ## evenly over that time instead of at once, from the cue's point along its way, each with the
 ## part's other keys (gameplay/feel/jets.gd): a stream poured out of a staff. It takes a `count`,
 ## and neither `share` nor `often`.
+## A motes part with `lasts_size` true is a jet as `for` is, lasting the cue's `size` in seconds
+## instead (at most MOTES_FOR_MOST; left out when that is 0): a wind-up's look pouring for its window
+## as long as it was told (a Charge's longer one too; a chill or a freeze after it began neither
+## stretches nor holds it, as it does a `lasts_size` flash): a Thunderbolt's sparks crawling up the
+## staff. It takes a `count`,
+## neither `share` nor `often`, and no `for`.
 ## A motes part with `gather` (pixels) leaves from a cloud that wide round the cue's point and
 ## comes to a point at the end of the cue's line: each mote aimed at it, flying exactly that far
 ## (times `reach`), so they meet there (a siphon's mana knocked off a body, back into the staff
@@ -221,7 +227,7 @@ const WAYS: Array[StringName] = [&"aim", &"back", &"right", &"up"]
 const KICK_WAYS: Array[StringName] = [&"down", &"away", &"back", &"aim"]
 ## The keys of each kind of part: a flash (`flash`), motes and a floor mark.
 const PART_KEYS: Array[String] = ["part", "flash", "zoom", "reach", "seconds", "lasts_size", "color", "plain", "bare", "no_cards", "body", "way", "particles", "if_cards", "if_layer", "if_size_over", "if_size_upto", "along", "floor"]
-const MOTE_KEYS: Array[String] = ["part", "kind", "colours", "count", "reach", "radius", "spread", "up", "ring", "way", "below", "color", "bare", "often", "share", "body", "along", "line", "life", "for", "gather"]
+const MOTE_KEYS: Array[String] = ["part", "kind", "colours", "count", "reach", "radius", "spread", "up", "ring", "way", "below", "color", "bare", "often", "share", "body", "along", "line", "life", "for", "lasts_size", "gather"]
 ## The longest a `motes` part throws for (its `for`, seconds).
 const MOTES_FOR_MOST: float = 4.0
 const MARK_KEYS: Array[String] = ["part", "mark", "reach", "radius", "rot", "step", "cards"]
@@ -452,6 +458,11 @@ func _mote_problems(i: int, part: Dictionary) -> PackedStringArray:
 			found.append("%s: motes part %d's for is not over 0 and at most %s seconds" % [id, i, MOTES_FOR_MOST])
 		if not part.has("count") or part.has("share") or bool(part.get("often", false)):
 			found.append("%s: motes part %d pours for a while (for), so it takes a count, and neither share nor often" % [id, i])
+	if bool(part.get("lasts_size", false)):
+		if part.has("for"):
+			found.append("%s: motes part %d pours for the cue's size (lasts_size), so it takes no for" % [id, i])
+		if not part.has("count") or part.has("share") or bool(part.get("often", false)):
+			found.append("%s: motes part %d pours for the cue's size (lasts_size), so it takes a count, and neither share nor often" % [id, i])
 	if part.has("gather"):
 		if float(part["gather"]) < 0.0 or float(part["gather"]) > 64.0:
 			found.append("%s: motes part %d's gather is not 0 to 64 pixels" % [id, i])

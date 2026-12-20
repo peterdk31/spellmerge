@@ -737,7 +737,7 @@ func cue_parts() -> Dictionary:
 ## sparks: `play_motes_part`), for Feel's `add_cue_part`. Not a jet (`for`), which `play_motes_part`
 ## starts whatever the hit (no cue has an `often` jet today).
 static func motes_need_spray(part: MotesPart) -> bool:
-	return part.often and part.lasts <= 0.0
+	return part.often and not part.pours()
 
 
 ## Whether the hit framed now (`begin_hit`, `hold_hit`) is one whose motes do not spray: its `often`
@@ -1000,8 +1000,9 @@ func status_motes(card: StringName, layer: int, at: Vector2, reach: float, core:
 func play_motes_part(part: MotesPart, cue: CueContextScript) -> void:
 	if pool == null or not particles_enabled:
 		return
-	if part.lasts > 0.0:
-		# A jet (`for`): its count poured over its seconds (`jets.gd`).
+	if part.pours():
+		# A jet (`for`, or `lasts_size`: the cue's size in seconds): its count poured over its
+		# seconds (`jets.gd`).
 		jets.start(part, cue, _clock)
 		return
 	if not part.often:
@@ -1088,7 +1089,7 @@ func _play_motes_part(part: MotesPart, cue: CueContextScript) -> void:
 	var of_surface: bool = named == &"surface" or part.colours == &"surface"
 	# A jet's frame share (`for`, jets.gd) is split exactly, the remainder turning round the kinds
 	# from frame to frame, so a jet pours its count in all and no kind gets one it is not due.
-	var jet: bool = part.lasts > 0.0 and count >= 0
+	var jet: bool = part.pours() and count >= 0
 	var n_kinds: int = maxi(kinds.size(), 1)
 	var at_kind: int = 0
 	for k in kinds:
@@ -1155,6 +1156,7 @@ func prepare_motes_part(part: Dictionary) -> MotesPart:
 	made.line = bool(part.get("line", false))
 	made.life = float(part.get("life", 1.0))
 	made.lasts = float(part.get("for", 0.0))
+	made.lasts_size = bool(part.get("lasts_size", false))
 	made.gather = float(part.get("gather", 0.0))
 	return made
 

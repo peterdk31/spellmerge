@@ -15,6 +15,9 @@ const ROOM: StringName = &"arena_03"
 const OTHER: StringName = &"arena_05"
 ## The most frames a load may take here.
 const LOAD_FRAMES: int = 600
+## The art loaded at once, and the textures made on the game's thread meanwhile, in the race's test.
+const ART_LOADS: int = 120
+const TEXTURES_MADE: int = 20000
 
 
 func _registry() -> RegistryScript:
@@ -73,7 +76,7 @@ func test_art_loads_ahead_is_put_on_and_kept_by_template() -> void:
 	var paths: Dictionary = ArtScript.paths_of(layout)
 	var key: String = ArtScript.key_of(paths)
 	check(not art.is_ready(key, paths), "not ready before it loads (and asked for now)")
-	check(await _load(art, key), "loaded on the loader's threads")
+	check(await _load(art, key), "loaded (on the loader's threads where art loads on them)")
 	check(art.is_ready(key, paths), "ready once loaded")
 	var waited: int = registry.art_waited
 	art.put_on(layout, key, paths, BakeScript.LET_GO_META)
@@ -158,13 +161,63 @@ func test_a_far_piece_lets_its_art_go_and_the_walls_sample_loads_only_the_walls(
 
 
 ## A request under way is taken when its art is asked for at once (so the loader lets it go, and its
-## art is freed with its last holder), and counted as a wait.
+## art is freed with its last holder), and counted as a wait. On the loader's threads even headless:
+## one load, taken at once, so the game's thread makes no texture while it runs (`Registry.art_threads`).
 func test_a_request_under_way_is_taken() -> void:
 	var registry: RegistryScript = _registry()
 	var path: String = ArtScript.paths_of(_layout(OTHER)).values()[0]
+	var threads_were: bool = registry.art_threads
+	registry.art_threads = true
 	registry.art_request(path)
+	check(ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "a request under way")
 	var waited: int = registry.art_waited
 	var texture: Texture2D = registry.art_take(path)
+	registry.art_threads = threads_were
 	check(texture != null, "taken")
 	check_equal(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "no request left with the loader")
 	check(registry.art_waited >= waited, "a wait if it was not done")
+
+
+## Art loads on the loader's threads only where the game draws (`Registry.art_on_threads`): never
+## headless, where Godot's stand-in renderer keeps its textures in a table that is not thread-safe.
+func test_art_loads_on_threads_only_where_the_game_draws() -> void:
+	check(RegistryScript.art_on_threads_for(true, "X11"), "a build with threads, drawing")
+	check(RegistryScript.art_on_threads_for(true, "Windows"), "on any display it draws on")
+	check(not RegistryScript.art_on_threads_for(false, "X11"), "no threads, none")
+	check(not RegistryScript.art_on_threads_for(true, "headless"), "headless, none")
+	check_equal(RegistryScript.art_on_threads(), RegistryScript.art_on_threads_for(OS.has_feature("threads"), DisplayServer.get_name()), "this run's")
+
+
+## Textures made on the game's thread while art loads lose none, and leave none behind at exit (the
+## daily build's bot tests, 2026-12-19: headless, art loaded on the loader's threads raced the game's
+## own textures in the stand-in renderer's table, which logged "Parameter "t" is null" and textures
+## leaked at exit, and the runner failed the file for it). Many loads at once, and textures made all
+## the while.
+func test_textures_made_while_art_loads_lose_none() -> void:
+	var registry: RegistryScript = _registry()
+	var paths: PackedStringArray = PackedStringArray()
+	for id: StringName in registry.get_ids(&"rooms"):
+		var room := registry.get_resource(&"rooms", id) as RoomBase
+		if room == null or room.scene == null:
+			continue
+		for path: String in ArtScript.paths_of(own(room.scene.instantiate())).values():
+			if not paths.has(path) and not ResourceLoader.has_cached(path):
+				paths.append(path)
+		if paths.size() >= ART_LOADS:
+			break
+	check(paths.size() > 0, "art not loaded yet to load")
+	for path: String in paths:
+		registry.art_request(path)
+		if not registry.art_threads:
+			check_equal(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "no load on the loader's threads where art loads on none")
+	check_equal(registry.art_threads, RegistryScript.art_on_threads(), "this run's (headless: none)")
+	var image := Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
+	var lost: int = 0
+	for i in TEXTURES_MADE:
+		var texture := ImageTexture.create_from_image(image)
+		if texture.get_image() == null:
+			lost += 1
+	check_equal(lost, 0, "every texture made holds its picture")
+	for path: String in paths:
+		check(registry.art_take(path) != null, "%s loaded" % path)
+		check_equal(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "no request left with the loader")

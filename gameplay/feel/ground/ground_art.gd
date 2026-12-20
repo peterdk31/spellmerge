@@ -14,9 +14,10 @@ extends RefCounted
 ## Feel share), the nearest piece's first (`rank_of`, as `GroundDrawings`). A piece is looked at from
 ## `LaidLooks.AHEAD_REACH` (2496 px) of a wizard, about a second of a dash before Flow lays it, and its
 ## job waits for its art (`is_ready`) unless the picture reaches the piece (then `take` loads it at
-## once, counted in the registry's `art_waited`). A build with no threads loads one template a frame on
-## the game's thread (`step`, counted too). The walls' art, drawn live (not baked), is let go as the
-## piece's bake is (`ground_layout.gd`'s `keep_near`) and put on again with the rest. View only:
+## once, counted in the registry's `art_waited`). Where art loads on no threads (a build with none,
+## or a headless run: the registry's `art_threads`) one template loads a frame on the game's thread
+## (`step`, each load counted in `art_waited` too). The walls' art, drawn live (not baked), is let go
+## as the piece's bake is (`ground_layout.gd`'s `keep_near`) and put on again with the rest. View only:
 ## nothing of the game reads the art.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -187,8 +188,9 @@ func step() -> void:
 			art[path] = registry.art_take(path)
 		_keep(key, art)
 		loaded += 1
-	# With no threads a request starts nothing: the art loads at the next `step`, one key a frame.
-	var most: int = most_loading if OS.has_feature("threads") else 1
+	# Where art loads on no threads (the registry's `art_threads`) a request starts nothing: the art
+	# loads at the next `step`, one key a frame.
+	var most: int = most_loading if registry.art_threads else 1
 	while _loading.size() < most and not _waiting.is_empty():
 		var next: String = _nearest_waiting()
 		var paths: PackedStringArray = _waiting[next]

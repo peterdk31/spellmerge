@@ -81,12 +81,12 @@ func _layout_more() -> bool:
 	var items: Array[Dictionary] = bag_in_order()
 	var carry: int = int(_state.get("carry", NONE))
 	var carried: Dictionary = items[carry] if carry >= 0 and carry < items.size() else {}
-	var fits: String = _fits(carried)
+	var fits: Array[String] = _fits(carried)
 	var cursor: String = String(_state.get("cursor", ""))
 	# The staffs.
 	for hand in HANDS:
 		var box := Rect2(x + float(hand) * (tile.x + GAP), y, tile.x, tile.y)
-		_staff_tile(hand, box, fits == "hand")
+		_staff_tile(hand, box, fits.has("hand"), fits.has("socket"))
 	# The relic slots, the run's then the locked.
 	var most: int = mini(model.most_relics(), RELIC_COLUMNS * 2)
 	for at in most:
@@ -95,7 +95,7 @@ func _layout_more() -> bool:
 		if at < relics.size():
 			_slot_rects["relic%d" % at] = cell
 			_tex(relics[at] as Texture2D, cell.grow(-2.0))
-			if fits == "relic":
+			if fits.has("relic"):
 				_op("target", {"rect": cell})
 		else:
 			_op("lock", {"rect": cell})
@@ -109,7 +109,7 @@ func _layout_more() -> bool:
 		_rect(cell, CELL_FILL)
 		var shown: Dictionary = model.quick(arm)
 		_tex(shown["icon"] as Texture2D, cell.grow(-2.0))
-		if fits == "quick":
+		if fits.has("quick"):
 			_op("target", {"rect": cell})
 		var said: String = (ARM_SHORT[arm] if _compact else ARM_LABELS[arm]) + ("  x%d" % int(shown["count"]) if int(shown["count"]) > 0 else "")
 		_text(Vector2(cell.end.x + 3.0, cell.position.y + floorf((c - label) * 0.5)), said, UiText.Role.LABEL, HudArt.TEXT_MUTED)
@@ -119,7 +119,6 @@ func _layout_more() -> bool:
 	y += equip_height + 5.0
 	# The bag: one grid in kind order, its room's empty cells drawn.
 	_text(Vector2(x, y), "BAG", UiText.Role.LABEL, HudArt.TEXT_DIM)
-	_text(Vector2(x, y), "%d / %d" % [items.size(), int(floorf((inner_width + GAP) / (c + GAP))) * BAG_ROWS], UiText.Role.LABEL, HudArt.TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT, inner_width)
 	_hair(Vector2(x, y + label + 1.0), inner_width)
 	y += label + 3.0
 	var columns: int = int(floorf((inner_width + GAP) / (c + GAP)))
@@ -166,23 +165,43 @@ func bag_in_order() -> Array[Dictionary]:
 	return out
 
 
-## Which slots `carried` fits ("hand", "relic", "quick", "socket"; "" none).
-static func _fits(carried: Dictionary) -> String:
+## The kinds of slot `carried` fits ("hand", "relic", "quick", "socket"), as `Slots.candidates` offers
+## them: a staff a hand, a relic a relic slot (and a quick slot when it has a use), a potion a quick
+## slot, a sigil a staff's socket.
+func _fits(carried: Dictionary) -> Array[String]:
+	var out: Array[String] = []
 	if carried.is_empty():
-		return ""
-	match StringName(carried["bag"]):
+		return out
+	var bag: StringName = StringName(carried["bag"])
+	match bag:
 		&"staffs":
-			return "hand"
+			out.append("hand")
 		&"relics":
-			return "relic"
+			out.append("relic")
+			if model.registry() != null and ItemKinds.usable(bag, StringName(carried["id"]), model.registry()):
+				out.append("quick")
 		&"potions":
-			return "quick"
+			out.append("quick")
 		&"sigils":
+			out.append("socket")
+	return out
+
+
+## The kind of slot `slot` is, as `_fits` names it.
+static func _kind_word(slot: Dictionary) -> String:
+	match int(slot.get("kind", NONE)):
+		Slots.Kind.HAND:
+			return "hand"
+		Slots.Kind.RELIC:
+			return "relic"
+		Slots.Kind.QUICK:
+			return "quick"
+		Slots.Kind.SIGIL:
 			return "socket"
 	return ""
 
 
-func _staff_tile(hand: int, box: Rect2, target: bool) -> void:
+func _staff_tile(hand: int, box: Rect2, target: bool, socket_target: bool) -> void:
 	var c: float = _c()
 	var label: float = _line(UiText.Role.LABEL)
 	var shown: Dictionary = model.hand_row(hand)
@@ -196,6 +215,8 @@ func _staff_tile(hand: int, box: Rect2, target: bool) -> void:
 	_slot_rects["socket%d" % hand] = socket
 	var sigils: Array = shown["sigils"]
 	_op("socket", {"rect": socket, "filled": not sigils.is_empty()})
+	if socket_target and int(shown["number"]) != NONE:
+		_op("target", {"rect": socket.grow(1.5)})
 	if not sigils.is_empty():
 		_tex(sigils[0] as Texture2D, Rect2(socket.get_center() - Vector2(4.0, 4.0), Vector2(8.0, 8.0)))
 	var head := Rect2(box.position.x + 2.0, box.position.y + 13.0, c, c)
@@ -230,12 +251,18 @@ func _popover_b2(cursor: String, anchor: Rect2, items: Array[Dictionary], carrie
 	var mouse: bool = bool(_state.get("mouse", false))
 	if not carried.is_empty():
 		var slot: Dictionary = _slot_of(cursor)
+		var fits_here: bool = _fits(carried).has(_kind_word(slot))
+		if fits_here and int(slot["kind"]) == Slots.Kind.SIGIL and model.mirror.on_hand(int(slot["at"])) == NONE:
+			fits_here = false
 		if slot.is_empty():
 			data = model.popover_of_row(carried)
 			actions.append(ActionRowScript.entry(&"accept", "Put down"))
+		elif not fits_here:
+			# It fits no slot of this kind: only back.
+			data = model.popover_of_row(carried)
 		elif int(slot["kind"]) == Slots.Kind.HAND:
 			data = model.popover_of_row(carried, int(slot["at"]))
-			var swap: bool = model.mirror.on_hand(int(slot["at"])) != NONE
+			var swap: bool = Slots.is_filled(model.mirror, slot)
 			actions.append(ActionRowScript.entry(&"accept", "Put down: swap" if swap else "Put down: equip", ActionRowScript.Icon.NONE, HAND_ACTIONS[int(slot["at"])]))
 			if not (model.hand_row(int(slot["at"]))["cards"] as Array).is_empty():
 				actions.append(ActionRowScript.entry(&"extra", "Equip + move cards", ActionRowScript.Icon.NONE, HAND_ACTIONS[int(slot["at"])]))

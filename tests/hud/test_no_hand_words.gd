@@ -1,10 +1,11 @@
 extends "res://tests/support/suite.gd"
 ## The owner, 2026-12-21: "The whole terminology about "hands" eg. "Swap hands" does not make sense.
 ## Simply omit the "hands" terminology." A wizard's four staff places are named by their staff, their
-## button (RB, RT, LB, LT) or "staff slot" / "empty slot", never "hand" (hud/README.md, "Words";
-## docs/STYLE.md, "UI"). The code still calls them hands; only what a player reads is checked: every
-## string constant of the HUD's scripts and of the player's refusals, and every card's, perk's and
-## combo's shown name and description. The idioms that mean a real hand (a ring cast "from the hand",
+## button (RB, RT, LB, LT) or "staff slot" / "empty slot", never "hand" (hud/README.md, "Never "hand"";
+## docs/STYLE.md, "UI"). The code still calls them hands; only what a player reads is checked: the
+## string constants of the HUD's scripts and of the player's refusals (strings, and those in arrays and
+## dictionaries' values; words built inside a function are not seen), and the content's shown words (the keys `_shown` reads
+## of its `.tres` files, a combo's name and what it does). The idioms that mean a real hand (a ring cast "from the hand",
 ## a spell that "hands" control over) and the names Quick Hand and Quick Hands are let through.
 
 ## The scripts whose string constants are shown: the HUD's, and the player's refusal words.
@@ -15,7 +16,7 @@ const CONTENT: String = "res://content"
 const IDIOMS: Array[String] = ["quick hands", "quick hand", "from the hand", "hands the caster's"]
 
 var _hand: RegEx = RegEx.create_from_string("(?i)\\bhands?\\b")
-var _shown: RegEx = RegEx.create_from_string("(?s)\\b(display_name|description) = \"((?:[^\"\\\\]|\\\\.)*)\"")
+var _shown: RegEx = RegEx.create_from_string("(?s)\\b(display_name|shown_name|description|words|title|lore|play_word|name) = \"((?:[^\"\\\\]|\\\\.)*)\"")
 
 
 func test_the_hud_never_says_hand() -> void:
@@ -26,6 +27,7 @@ func test_the_hud_never_says_hand() -> void:
 	for path: String in paths:
 		var script: Script = load(path) as Script
 		if script == null:
+			check(false, "%s did not load, so its words were not checked" % path)
 			continue
 		var constants: Dictionary = script.get_script_constant_map()
 		for name: String in constants:
@@ -68,15 +70,18 @@ func _says_hand(words: String) -> bool:
 	return _hand.search(rest) != null
 
 
-## The strings a constant holds: itself, or an array's strings.
+## The strings a constant holds: itself, or those in its arrays and dictionaries, however deep.
 func _strings(value: Variant) -> Array[String]:
 	var out: Array[String] = []
 	if value is String or value is StringName:
 		out.append(String(value))
 	elif value is Array or value is PackedStringArray:
 		for item: Variant in value:
-			if item is String:
-				out.append(item)
+			out.append_array(_strings(item))
+	elif value is Dictionary:
+		# Its values only: a key is a code name (an enum's are its names).
+		for item: Variant in (value as Dictionary).values():
+			out.append_array(_strings(item))
 	return out
 
 

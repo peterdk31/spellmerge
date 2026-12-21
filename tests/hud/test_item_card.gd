@@ -166,7 +166,7 @@ func test_the_hand_compared_with_and_its_steps() -> void:
 	mirror.hear_staff(1, curl_plan)
 	mirror.hear_hands(PackedInt32Array([1, -1, -1, -1]))
 	check_equal(data.default_hand(0, subject), 1, "the first free hand (RT)")
-	check_equal(data.against_words(0, subject, 1), "vs empty hand (RT)", "compared with an empty hand")
+	check_equal(data.against_words(0, subject, 1), "vs empty slot (RT)", "compared with an empty hand")
 	check(data.against_of(0, subject, 1).is_empty(), "nothing to compare with on it")
 	check_equal(data.against_words(0, subject, 0), "vs Curl staff (RB)", "RB's staff by name")
 	check_equal(float(data.against_of(0, subject, 0)[&"slots"]), float(CURL.slots), "RB's numbers")
@@ -300,7 +300,7 @@ func test_a_hand_with_no_plan_yet_is_free() -> void:
 	mirror.hear_hands(PackedInt32Array([1, -1, -1, -1]))
 	var subject: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal"}
 	check_equal(data.default_hand(0, subject), 0, "RB's staff not yet told: RB is free")
-	check_equal(data.against_words(0, subject, 0), "vs empty hand (RB)", "and said so")
+	check_equal(data.against_words(0, subject, 0), "vs empty slot (RB)", "and said so")
 
 
 ## A free hand: the staff is compared with nothing, its numbers alone; the hands changing while it is
@@ -311,7 +311,7 @@ func test_a_free_hand_compares_with_nothing_and_a_change_of_hands_remakes_it() -
 	_bus.item_near_changed.emit(0, 4, Vector2(50, 50), {"kind": ItemKinds.STAFF, "id": &"crystal", "name": "Crystal staff", "cards": [&"bolt"]})
 	_settle_hint()
 	var card: ItemCardScript = _hint().card()
-	check_equal(card.against_text(), "vs empty hand (RT)", "the first free hand")
+	check_equal(card.against_text(), "vs empty slot (RT)", "the first free hand")
 	for row: Dictionary in card.rows():
 		check_equal(int(row["way"]), ItemStatsScript.NONE, "%s: alone" % row["key"])
 	_bus.owned_staff_changed.emit(0, 2, _spells().staff_view([&"bolt"], CURL))
@@ -526,7 +526,7 @@ func test_it_unrolls_and_fades_over_frames() -> void:
 		check(heights[at] - heights[at - 1] <= ceilf(card.full_height() / float(ItemCardScript.UNROLL_FRAMES)), "no jump in its height")
 	var other: Dictionary = subject.duplicate()
 	other["name"] = "Star staff"
-	card.show_card(other, {}, "vs empty hand (RT)")
+	card.show_card(other, {}, "vs empty slot (RT)")
 	check_equal(card.title(), "Crystal staff", "the old one stays while it fades out")
 	card.step()
 	check(card.modulate.a < 1.0, "fading out")

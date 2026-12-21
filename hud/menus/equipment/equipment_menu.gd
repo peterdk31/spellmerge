@@ -89,20 +89,20 @@ const QUICK_HEADER: String = "QUICK SLOTS"
 const WIZARD_HEADER: String = "WIZARD"
 const BAG_HEADER: String = "IN THE BAG"
 const LOCKED_TEXT: String = "Locked slots: unlock in the hub"
-const EMPTY_HAND: String = "Empty hand"
+const EMPTY_HAND: String = "Empty slot"
 const EMPTY_HAND_HINT: String = "No staff"
 const EMPTY_ITEM: String = "Empty"
 const UNEQUIP: String = "Empty: unequip"
 const NOTHING_FITS: String = "Nothing in the bag fits"
 const NOTHING_ON: String = "Nothing to take off"
-const TITLES: Array[String] = ["", "Choose a staff for this hand", "Choose a sigil for this staff", "Choose a relic for slot %d", "Choose an item for %s"]
+const TITLES: Array[String] = ["", "Choose a staff for %s", "Choose a sigil for this staff", "Choose a relic for slot %d", "Choose an item for %s"]
 const CHOOSE_VERB: String = "Choose"
 const EQUIP_VERB: String = "Equip"
 const SWAP_VERB: String = "Swap"
 const UNEQUIP_VERB: String = "Unequip"
 const BACK_VERB: String = "Back"
 const CLOSE_VERB: String = "Close"
-const HANDS_VERB: String = "Hands"
+const JUMP_VERB: String = "Staffs"
 const STAT_WORDS: Array[String] = ["Health", "Mana", "Coins", "Keys"]
 const BETTER_WORD: String = "better"
 const WORSE_WORD: String = "worse"
@@ -465,6 +465,17 @@ func note_text() -> String:
 
 func hint_words() -> Array[String]:
 	return _hint_words.duplicate()
+
+
+## The list's title over the pane ("Choose a staff for RB"), and each staff row's name ("Empty slot").
+func pane_title() -> String:
+	return _pane_title
+
+
+func staff_row_names() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(_hand_names)
+	return out
 
 
 ## Whether the room is a quarter's (small tiles, short words).
@@ -1255,6 +1266,8 @@ func _make_texts() -> void:
 	_focused_kind = kind
 	_against = kind == Slots.Kind.HAND and int(Slots.held(_mirror, at)) != NONE
 	match kind:
+		Slots.Kind.HAND:
+			_pane_title = TITLES[kind] % _hand_word(int(at["at"]))
 		Slots.Kind.RELIC:
 			_pane_title = TITLES[kind] % (int(at["at"]) + 1)
 		Slots.Kind.QUICK:
@@ -1325,7 +1338,7 @@ func _show_hints() -> void:
 	if not _listing and not _compact:
 		# RT and LT jump to their hands' rows (`JUMP_HANDS`).
 		entries.append(ActionRowScript.entry(HAND_ACTIONS[JUMP_HANDS[0]]))
-		entries.append(ActionRowScript.entry(HAND_ACTIONS[JUMP_HANDS[1]], HANDS_VERB))
+		entries.append(ActionRowScript.entry(HAND_ACTIONS[JUMP_HANDS[1]], JUMP_VERB))
 	_hint_words.clear()
 	for entry: Dictionary in entries:
 		_hint_words.append(String(entry.get(ActionRowScript.LayerScript.ENTRY_LEAD, "")))

@@ -393,14 +393,27 @@ func test_it_opens_where_it_was_until_the_run_ends() -> void:
 	check_equal(screen.candidates()[screen.pick()]["number"], bagged, "and the first staff past Empty")
 
 
+## The owner, 2026-12-21: the screen never says "hand": a staff slot is named by its button, an empty
+## one "Empty slot".
+func test_a_staff_slot_is_named_by_its_button_never_a_hand() -> void:
+	_start()
+	var screen: EquipmentScript = _open()
+	check_equal(screen.pane_title(), "Choose a staff for RB", "RB's row: the pane names the button")
+	_go(3)
+	check_equal(screen.pane_title(), "Choose a staff for LB", "LB's row, empty")
+	check_equal(screen.staff_row_names()[2], "Empty slot", "an empty staff slot")
+	for words: String in screen.staff_row_names() + screen.hint_words() + [screen.pane_title()]:
+		check(not words.to_lower().contains("hand"), "no hand in %s" % words)
+
+
 func test_the_action_row_offers_only_what_does_something() -> void:
 	_start()
 	var screen: EquipmentScript = _open()
-	check_equal(screen.hint_words(), ["Choose", "Unequip", "Close", "", "Hands"] as Array[String], "RB's filled hand: choose, unequip, close, RT / LT")
+	check_equal(screen.hint_words(), ["Choose", "Unequip", "Close", "", "Staffs"] as Array[String], "RB's filled hand: choose, unequip, close, RT / LT")
 	_go(3)
-	check_equal(screen.hint_words(), ["Choose", "Close", "", "Hands"] as Array[String], "an empty hand: nothing to unequip")
+	check_equal(screen.hint_words(), ["Choose", "Close", "", "Staffs"] as Array[String], "an empty hand: nothing to unequip")
 	_go(QUICK_ROW, 0)
-	check_equal(screen.hint_words(), ["Close", "", "Hands"] as Array[String], "nothing usable to bind, nothing bound: only close")
+	check_equal(screen.hint_words(), ["Close", "", "Staffs"] as Array[String], "nothing usable to bind, nothing bound: only close")
 	_go(1)
 	_press(&"accept")
 	check_equal(screen.hint_words(), ["Equip", "Unequip", "Back"] as Array[String], "a bag staff picked: equip")

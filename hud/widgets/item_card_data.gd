@@ -36,7 +36,7 @@ const HAND_NAMES: PackedStringArray = ["RB", "RT", "LB", "LT"]
 const CARD_ICON: float = 8.0
 ## The words over the rows, by what it is compared with.
 const VS_STAFF: String = "vs %s (%s)"
-const VS_EMPTY: String = "vs empty hand (%s)"
+const VS_EMPTY: String = "vs empty slot (%s)"
 ## A relic's words: a relic slot free, else the worn relics it would replace one of.
 const RELIC_SLOT_FREE: String = "slot free"
 const RELIC_REPLACES: String = "replaces %s?"
@@ -183,7 +183,7 @@ func against_of(seat: int, subject: Dictionary, hand: int) -> Dictionary:
 	return ItemStatsScript.numbers_of_plan(mirror.plan_of(mirror.on_hand(hand)))
 
 
-## The words over the rows: "vs Maul staff (RB)", "vs empty hand (LT)", for a relic "slot free" or
+## The words over the rows: "vs Maul staff (RB)", "vs empty slot (LT)", for a relic "slot free" or
 ## "replaces Ember Ward?" (`relic_words`), or none.
 func against_words(seat: int, subject: Dictionary, hand: int) -> String:
 	var kind: StringName = StringName(subject.get("kind", &""))

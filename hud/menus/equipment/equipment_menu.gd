@@ -21,7 +21,7 @@ extends Control
 ##   picked compared with the slot (a staff's base stats against the slot's staff's), and what the
 ##   buttons do there, A's first: Choose, Pick up, Equip / Swap / Wear, Y "Equip + move cards" / "Swap
 ##   + move cards" (`staff_equip_moving_requested`, `CardMove`), Y Unequip, X Drop (a bag item; a worn
-##   staff or relic straight from its slot: a dropped staff's cards and sigils go to the bag), B.
+##   staff or relic straight from its slot: a dropped staff keeps its cards, its sigils go to the bag), B.
 ## - **The mouse** (the keyboard seat's, the owner's B2): pointing moves the cursor, a click picks up and
 ##   puts down (or chooses a slot), dragging carries and letting go puts down, a right-click opens the
 ##   popover's actions as a list to click, the wheel scrolls the bag.
@@ -98,7 +98,7 @@ const NOT_THERE: String = "That doesn't go there"
 const NO_SLOT_FOR: String = "Nothing to put that in: drop it with X"
 const VS_SWAP: String = "swaps out %s"
 const VS_FREE: String = "into an empty slot"
-const DROP_NOTE: String = "Drop: its cards and sigils go to the bag"
+const DROP_NOTE: String = "Drop: its sigils go to the bag, its cards stay on it"
 
 ## Colours: a refusal's words, the cells, the dimmed and the locked.
 const WARN: Color = Color("#ffa23c")

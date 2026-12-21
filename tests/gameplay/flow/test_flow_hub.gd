@@ -1171,7 +1171,10 @@ func test_the_hub_begun_anew_keeps_its_ground_and_a_runs_end_lays_it_fresh() -> 
 	var wizard := flow.get_wizard(0) as Actor
 	# RB: the default build's staff of the content (a ground item carries no rolled numbers).
 	var dropped: int = wizard.inventory.hands()[0]
-	var dropped_cards: Array[StringName] = wizard.inventory.cards_of(dropped)
+	# It drops bare, its cards into the bag (the owner, 2026-12-21): its slots, emptied.
+	var dropped_cards: Array[StringName] = []
+	for _slot in wizard.inventory.cards_of(dropped).size():
+		dropped_cards.append(&"")
 	events.call("apply_command", &"bag_drop_requested", [0, ItemKinds.bag_of(ItemKinds.STAFF), wizard.inventory.staff(dropped).id, dropped, wizard.key(), Inventory.ANY_LEVEL])
 	check_equal((items.call("lying") as Array).size(), 1, "the dropped staff lies in the hub")
 	# A machine joins: the hub is recorded anew, its start sent once the header is written.

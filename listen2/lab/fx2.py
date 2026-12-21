@@ -76,12 +76,18 @@ def hit_c(r):
     n=N(.42); meat=unit(bands(n,[(95,1,2,0,.002,.17),(190,.9,1,0,.0015,.12),(380,.9,-3,0,.001,.07)],r,.4,70)); y=mesh(r,.42,r.uniform(84,94),20,.8,.35,.085,push=1.2); z=mesh(r,.42,r.uniform(180,205),14,.9,.12,.075)
     return finish(small(unit(y)*.75+unit(z)*.95+meat*.7+unit(snap(n,r,2,6000))*.32,-15),5)
 # ---------------------------------------------------------------- the cast
+def blast(n,at,ms,r,edge=.00012):
+    """A shock wave: the air jumps up at once, falls straight through and is sucked back."""
+    out=np.zeros(n); s=N(at); m=N(ms/1000); u=np.arange(m)/m; e=np.minimum(np.arange(m)/(edge*RATE),1)*np.minimum(np.arange(m)[::-1]/(edge*2.5*RATE),1)
+    k=min(m,n-s); out[s:s+k]=((1-2.1*u)*e*(1+.12*dsp.wander(m,1500,r)))[:k]; return out
 def cast_a(r):
-    n=N(.5); t=T(n); p=.05  # a rush of air that starts here and is thrown away from you
-    y=bands(n,[(85,1.1,2,0,.002,.2),(170,1,0,0,.002,.14),(420,.9,-3,0,.001,.07),(1100,.8,-11,0,.0005,.03),(2800,.8,-17,0,.0003,.012)],r,.3,80)
-    dist=1+26*np.maximum(t-.015,0); hz=np.clip(560/dist**.6,100,800); air=dsp.sweep(r.normal(size=n),"band",hz,.9)+.6*dsp.sweep(r.normal(size=n),"band",hz*.45,1.)
-    air*=S(t/.022)*dist**-1.15*texture(n,r,28,.7)
-    return finish(small(unit(y)+unit(air)*.5,-15),4)
+    # a staff that goes off like a gun: the shock, its bounces off the floor and walls, the staff kicking in the hand
+    n=N(.5); t=T(n); y=np.zeros(n)
+    for at,ms,g in ((0,4.6*r.uniform(.9,1.1),1.),(.0017,3.,.4),(.0061*r.uniform(.8,1.2),5.5,-.5),(.0135*r.uniform(.8,1.2),7.,.34),(.024*r.uniform(.8,1.2),9.,-.24)): y+=g*blast(n,at,ms,r,.00012+at*.02)
+    staff=struck.strike("wood",r.uniform(172,196),.9,.8,n,r)
+    gas=dsp.sweep(r.normal(size=n),"low",np.clip(3200*np.exp(-t/.022),140,4000),.7)*np.exp(-t/.032)*(1-np.exp(-t/.0008))
+    gone=dsp.sweep(r.normal(size=n),"band",np.clip(620*np.exp(-t/.16),170,700),1.6)*np.exp(-t/.075)*S(t/.01)*(1+.5*np.sin(2*np.pi*np.cumsum(46*np.exp(-t/.4))/RATE))
+    return finish(small(unit(y)*1.0+unit(staff)*.45+unit(gas)*.75+unit(gone)*.28,-14),7)
 def cast_b(r):
     n=N(.5); t=T(n); f0=r.uniform(76,84); h=np.arange(1,26)  # a heavy cord let go, and the shaft fluttering as it leaves
     cord=struck.ring(n,f0*h*np.sqrt(1+.0006*h*h),np.abs(np.sin(np.pi*h*.23))/h**.8,.26*(1+.35*h)**-1.0,r.uniform(-.5,.5,25),.05,.02)
@@ -108,11 +114,18 @@ def crackle(n,r,rate,env,size=1.):
         out[s:s+m]+=dsp.ends(g,.0002)*(.10+.9*big)*size
     return dsp.equalise(out,[{"type":"low","hz":5200,"q":.6}])
 def fire_a(r):
-    n=N(1.15); t=T(n); e=S(t/.035)*np.exp(-np.maximum(t-.07,0)/.26); w=texture(n,r,11,.95)  # a gout: the air catches, roars and flaps
-    roar=dsp.sweep(r.normal(size=n),"low",np.clip(420*e**.6*w**.5,55,1500),.7); mid=dsp.sweep(r.normal(size=n),"band",np.clip(900*e**.5*w**.6,150,2600),.8)
-    flap=1+.7*dsp.turbulence(n,24,r); y=unit(roar*e*w*flap)+unit(mid*e**1.4*w**1.6*np.maximum(flap,0))*.38
-    boom=bands(n,[(58,1.1,2,0,.028,.42),(105,1.,0,0,.02,.3),(210,.9,-5,0,.012,.18)],r,.4,20)
-    return finish(small(y+unit(boom)*.85+crackle(n,r,42,np.clip(e*1.2,0,1))*.9,-14),4)
+    # a jet set alight: gas hisses for an instant, takes with a bang, then burns in hard uneven chugs until it starves
+    n=N(1.1); t=T(n); on=.045; u=np.maximum(t-on,0)
+    gas=dsp.sweep(r.normal(size=n),"band",np.full(n,1500.),.8)*np.clip(t/on,0,1)**2*np.where(t<on,1,np.exp(-u/.004))
+    take=bands(n,[(75,1.,3,on,.002,.22),(150,.9,3,on,.0015,.16),(330,.8,1,on,.001,.1),(900,.7,-4,on,.0006,.05),(2600,.7,-9,on,.0004,.025)],r,.4,60)
+    # each chug is the flame blowing itself nearly out and catching again: quick in, slow out, never on time
+    chug=np.zeros(n); at=on
+    while at<1.0:
+        d=r.uniform(.017,.052)*(1+1.2*u[N(at)]); k=np.maximum(t-at,0); chug=np.maximum(chug*np.where(t>=at,.86,1),np.where(t>=at,(1-np.exp(-k/.0018))*np.exp(-k/(d*.55)),0)*np.exp(.45*r.normal())); at+=d
+    e=np.exp(-np.maximum(u-.22,0)/.17)*(t>=on)
+    core=dsp.saturate(dsp.sweep(r.normal(size=n),"low",np.clip(260+1500*chug*e,90,2400),.9)*(.18+chug)*e,16)
+    chest=dsp.equalise(r.normal(size=n)*(.1+chug**1.3)*e,[{"type":"band","hz":120,"q":.8}]*2)
+    return finish(small(unit(gas)*.16+unit(take)*.95+unit(core)*.8+unit(chest)*.75,-14),6)
 def fire_b(r):
     n=N(1.15); t=T(n); e=S(t/.02)*np.exp(-np.maximum(t-.05,0)/.24); x=np.zeros(n+4000)  # made only of small explosions
     k=int(5200*.62); at=np.sort(r.choice(n,k,p=e/e.sum())); gust=texture(n,r,13,1.)

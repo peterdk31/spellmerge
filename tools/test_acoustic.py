@@ -12,6 +12,7 @@ import copy
 import importlib.util
 import json
 import math
+import pickle
 import re
 import shutil
 import subprocess
@@ -82,6 +83,12 @@ class RecipeTest(unittest.TestCase):
         self.assertEqual((first["master"], second["master"]), ({"drive": 2}, {"drive": 2, "limit": 9}))
         data["each"][1]["layers"] = {"nobody": {}}
         self.refused(data, "each[1].layers.nobody")
+
+
+class ErrorTest(unittest.TestCase):
+    def test_an_error_comes_back_whole_from_another_process(self) -> None:
+        error = pickle.loads(pickle.dumps(SoundError("layers[0]", "is wrong")))
+        self.assertEqual((error.where, error.message, str(error)), ("layers[0]", "is wrong", "layers[0]: is wrong"))
 
 
 class LinesTest(unittest.TestCase):

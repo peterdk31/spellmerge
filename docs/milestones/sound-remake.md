@@ -17,7 +17,7 @@ Each is one session's and one PR, and no two touch the same file: a sound's file
 | | Batch | Sounds | Ids |
 | --- | --- | --- | --- |
 | 1 | Music: the crypt | 1 | `crypt_halls` |
-| 2 | Music: the Bound Three (three layers) | 1 | `boss_bound_three` |
+| 2 | Music: the Bound Three (two layers) | 1 | `boss_bound_three` |
 | 3 | Element voices and card effects | 11 | `blast_boom`, `mend_hint`, `mend_hum`, `siphon_pull`, `storm_hint`, `storm_hum`, `void_hint`, `void_hum`, `water_hint`, `water_hum`, `zap_crack` |
 | 4 | Reactions | 15 | `hit_reaction`, `reaction_current`, `reaction_discharge`, `reaction_douse`, `reaction_drown`, `reaction_flare`, `reaction_kindle`, `reaction_overload`, `reaction_rift`, `reaction_rime`, `reaction_shatter`, `reaction_squall`, `reaction_stillness`, `reaction_superconduct`, `reaction_thaw` |
 | 5 | Hits, guards and the player | 15 | `cast`, `daze`, `deflect`, `fizzle`, `heal`, `hit`, `hit_burst`, `hit_ray`, `hit_swing`, `parry`, `player_downed`, `possess`, `revive`, `self_hit`, `shield_block` |

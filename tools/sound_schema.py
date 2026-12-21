@@ -19,6 +19,9 @@ class SoundError(ValueError):
         self.where = where
         self.message = message
 
+    def __reduce__(self) -> tuple:
+        return SoundError, (self.where, self.message)  # it comes back whole from another process
+
 
 # A check is a function (value, where) -> None that raises SoundError.
 

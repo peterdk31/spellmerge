@@ -19,7 +19,7 @@ change = SubResource("Resource_change")
 [resource]
 script = ExtResource("1_script")
 id = &"quick_hands"
-display_name = "Quick Hands"
+display_name = "Quick Revive"
 description = "A downed teammate is revived 30% faster."
 icon = ExtResource("5_icon")
 group = &"grit"

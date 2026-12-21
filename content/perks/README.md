@@ -24,6 +24,8 @@ The perks (meta progression MP14, docs/milestones/meta-progression.md, "Perks: u
 | `second_wind` | grit | an extra health pickup each world | `biome_heals` +1: a small healing potion by the party as each world of a run begins (Rewards; a walk-over drop into the bag) | 10 |
 | `warded_start` | grit | a small shield at the start | `start_barrier` +2: two barrier charges on every wizard as each world of a run begins (Combat's barrier) | 10 |
 
+`quick_hands` is shown as Quick Revive (the owner, 2026-12-21: "Rename the perk."); its id and folder keep the old name Quick Hands, as a save keeps a perk by its id (set, bought).
+
 "Each biome" is read as each world of a run (a new map, `room_entered` of its first room): a world of two biomes gives its start heal and barrier once.
 
 ## Adding one

@@ -1157,7 +1157,7 @@ func _zoom(camera: Camera2D) -> float:
 
 
 func test_quick_hands_revives_in_seven_tenths_of_the_hold() -> void:
-	# Meta progression MP14b: the perk Quick Hands, the run stat `revive_scale` × 0.7 of the game's meta
+	# Meta progression MP14b: the perk Quick Revive (`quick_hands`), the run stat `revive_scale` × 0.7 of the game's meta
 	# ruling, read by Coop as it steps the revives.
 	_one_down()
 	var game: Sim = Sim.found(coop)

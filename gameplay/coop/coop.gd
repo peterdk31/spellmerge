@@ -28,7 +28,7 @@ extends Node
 ## nobody waits for another. `revive_progress(player, progress)` is sent when the
 ## progress changes, for the ring the downed wizard draws. Reasoning: DECISIONS.md. The hold time is
 ## REVIVE_HOLD_TIME times the run stat `revive_scale` of the game's meta ruling (meta progression MP14,
-## the perk Quick Hands: `StatsSection` of `Sim.meta_ruling`, made at the run's start; the party's, so
+## the perk Quick Revive (`quick_hands`): `StatsSection` of `Sim.meta_ruling`, made at the run's start; the party's, so
 ## the hub's too, as the run will play), read as each step's revives are.
 ##
 ## Nothing here allocates per tick. Timing runs in `step_rules(delta)`, so tests drive it with

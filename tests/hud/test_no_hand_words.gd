@@ -6,7 +6,7 @@ extends "res://tests/support/suite.gd"
 ## string constants of the HUD's scripts and of the player's refusals (strings, and those in arrays and
 ## dictionaries' values; words built inside a function are not seen), and the content's shown words (the keys `_shown` reads
 ## of its `.tres` files, a combo's name and what it does). The idioms that mean a real hand (a ring cast "from the hand",
-## a spell that "hands" control over) and the names Quick Hand and Quick Hands are let through.
+## a spell that "hands" control over) and the card Quick Hand (and "Quick Hands", two of it) is let through.
 
 ## The scripts whose string constants are shown: the HUD's, and the player's refusal words.
 const SCRIPT_FOLDERS: Array[String] = ["res://hud"]
@@ -58,7 +58,7 @@ func test_the_check_catches_a_hand() -> void:
 	check(_says_hand("vs empty hand (RB)"), "a slot called a hand")
 	check(_says_hand("Hands"), "the jump's old word")
 	check(_says_hand("Swap hands"), "swap hands")
-	check(not _says_hand("Quick Hands: faster revives"), "a perk's name")
+	check(not _says_hand("Two Quick Hands take a bolt's whole wind-down away"), "the card's name, two of it")
 	check(not _says_hand("Spark ring from the hand"), "the body's own hand")
 	check(not _says_hand("Handle with care"), "a word that only starts with hand")
 

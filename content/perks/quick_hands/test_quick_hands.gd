@@ -1,11 +1,21 @@
 extends "res://tests/support/suite.gd"
-## Quick Hands (content/perks/quick_hands/): a Grit perk bought at the perk satchel; while set, a downed teammate is revived 30% faster
+## Quick Revive (content/perks/quick_hands/): a Grit perk bought at the perk satchel; while set, a downed teammate is revived 30% faster
 ## (`revive_scale` × 0.7; docs/milestones/meta-progression.md, "Perks: unlocks in groups"; MP14b).
+## Its id and folder keep the old name Quick Hands (renamed Quick Revive by the owner, 2026-12-21: "Rename
+## the perk."): a save keeps a perk by its id (set, bought), so a save with it still has it.
 const ID: StringName = &"quick_hands"
 
 
 func _perk() -> PerkBase:
 	return root.get_node("Registry").call("get_resource", PerkBase.FOLDER, ID) as PerkBase
+
+
+func test_it_shows_as_quick_revive_under_its_old_id() -> void:
+	var perk: PerkBase = _perk()
+	if perk == null:
+		check(false, "the registry finds it under its old id")
+		return
+	check_equal(perk.display_name, "Quick Revive", "the owner's name of 2026-12-21")
 
 
 func test_it_is_a_grit_perk_for_10_runedust() -> void:

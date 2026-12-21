@@ -4,9 +4,9 @@ extends RefCounted
 ## hub should only refresh the rack when a host starts it or when a party returns to it from a
 ## run"). The room it lies in (`room`) and each item: its kind and id, the name it is shown by, its
 ## copies, its cards by slot, the mana it keeps, where it lies, its levels (run loop RL6c: a card's
-## level, a staff's cards' levels by slot, so a level 2 card left lying comes back at level 2) and a
-## staff's sigils (a staff moves whole, the owner, 2026-12-21). Plain data that knows no item:
-## the Items area writes it (gameplay/items) and lays it again.
+## level, a staff's cards' levels by slot, so a level 2 card left lying comes back at level 2), a
+## staff's sigils and a rolled staff's numbers (a staff moves whole, the owner, 2026-12-21). Plain data
+## that knows no item: the Items area writes it (gameplay/items) and lays it again.
 ##
 ## The game says what lies on the ground now (`Frames.set_ground_source`, given by the Items area),
 ## the frames service writes it into the header of a recording it begins (core/sim/replay.gd), and a
@@ -19,9 +19,12 @@ extends RefCounted
 ## byte of length, plain text), its copies (u16), where it lies (two 32-bit floats), its mana (a
 ## 64-bit float), its cards (a byte of count, then the ids), its level (a byte: a card's, else 1) and
 ## its cards' levels (a byte a card, as many as its cards; Replay format 22), then its sigils (a byte of
-## count, at most MAX_SIGILS, then the ids; Replay format 31). Read as strictly as a frame: plain
-## ids, plain text, every count within the limits the writers hold to as well; nothing is changed by
-## bytes it refuses.
+## count, at most MAX_SIGILS, then the ids; Replay format 31), then its rolled numbers (a byte: 0 for
+## none, a premade staff or anything but a staff; 1, then its slots (a byte), each other number of
+## `StaffNumbers.FIELDS` in order as a 64-bit float, exactly as rolled, and its name (a byte of length,
+## letters and spaces); Replay format 32). Read as strictly as a frame: plain ids, plain text, every
+## count and number within the limits the writers hold to as well; nothing is changed by bytes it
+## refuses.
 
 ## The most items, the most cards an item holds, the longest name, and the most bytes in all.
 const MAX_ITEMS: int = 128
@@ -30,6 +33,12 @@ const MAX_SIGILS: int = SigilBase.MOST_A_STAFF
 const MAX_TITLE: int = 48
 const MAX_COPIES: int = 0xffff
 const MAX_BYTES: int = 16384
+## The bytes of a rolled staff's numbers past its byte of 1: its slots, each other number of
+## `StaffNumbers.FIELDS` as a 64-bit float (seven), and its name's byte of length (the letters past it).
+## A number added to FIELDS changes these bytes: a new Replay format (tests/core/test_ground_loadout.gd
+## counts them).
+const ROLLED_FLOATS: int = 7
+const _ROLLED_BYTES: int = 1 + 8 * ROLLED_FLOATS + 1
 
 ## The room it lies in (`&""`: none: nothing is taken along).
 var room: StringName = &""
@@ -47,6 +56,8 @@ var _levels: PackedInt32Array = PackedInt32Array()
 var _card_levels: Array = []
 ## By item: its sigils' ids (a staff's; none for anything else).
 var _sigils: Array = []
+## By item: a rolled staff's numbers (`StaffNumbers`, never changed: shared, not copied), else null.
+var _rolled: Array[StaffNumbers] = []
 ## Where the last `decode_at` stopped reading (scratch).
 var read_to: int = 0
 ## Its size in bytes (`size`): kept by the writers.
@@ -72,8 +83,9 @@ func set_room(room_id: StringName) -> bool:
 
 ## One more item: `copies` of `kind` `id`, shown as `title`, holding `cards` (by slot), keeping
 ## `mana`, lying at `at`, at `level` (a card's), its cards at `levels` by slot (padded with the first
-## level to its cards), its `sigils`. Returns false, adding nothing, for what the decoder would refuse.
-func add_item(kind: StringName, id: StringName, title: String, copies: int, at: Vector2, mana: float, cards: Array[StringName], level: int = CardLevels.FIRST, levels: PackedInt32Array = PackedInt32Array(), sigils: Array[StringName] = []) -> bool:
+## level to its cards), its `sigils` and, for a rolled staff, its `rolled` numbers (its cards no more
+## than their slots). Returns false, adding nothing, for what the decoder would refuse.
+func add_item(kind: StringName, id: StringName, title: String, copies: int, at: Vector2, mana: float, cards: Array[StringName], level: int = CardLevels.FIRST, levels: PackedInt32Array = PackedInt32Array(), sigils: Array[StringName] = [], rolled: StaffNumbers = null) -> bool:
 	if _ids.size() >= MAX_ITEMS or not _is_name(kind) or not _is_name(id):
 		return false
 	if copies < 1 or copies > MAX_COPIES or cards.size() > MAX_CARDS or not _is_title(title):
@@ -87,7 +99,11 @@ func add_item(kind: StringName, id: StringName, title: String, copies: int, at: 
 			return false
 	if sigils.size() > MAX_SIGILS:
 		return false
-	var bytes: int = _id_bytes(kind) + _id_bytes(id) + 1 + title.length() + 2 + 8 + 8 + 1 + 1 + cards.size() + 1
+	if rolled != null and (not rolled.problems().is_empty() or cards.size() > rolled.slots):
+		return false
+	var bytes: int = _id_bytes(kind) + _id_bytes(id) + 1 + title.length() + 2 + 8 + 8 + 1 + 1 + cards.size() + 1 + 1
+	if rolled != null:
+		bytes += _ROLLED_BYTES + rolled.name.length()
 	for card: StringName in cards:
 		if card != &"" and not InputFrame.is_id(String(card)):
 			return false
@@ -113,6 +129,7 @@ func add_item(kind: StringName, id: StringName, title: String, copies: int, at: 
 		by_slot[slot] = levels[slot]
 	_card_levels.append(by_slot)
 	_sigils.append(sigils.duplicate())
+	_rolled.append(rolled)
 	_size += bytes
 	return true
 
@@ -169,6 +186,11 @@ func sigils_of(item: int) -> Array[StringName]:
 	return out
 
 
+## Item `item`'s rolled numbers (a rolled staff's, never changed: read them only), else null.
+func rolled_of(item: int) -> StaffNumbers:
+	return _rolled[item]
+
+
 ## Its size in bytes.
 func size() -> int:
 	return _size
@@ -178,7 +200,7 @@ func copy() -> GroundLoadout:
 	var made := GroundLoadout.new()
 	made.set_room(room)
 	for item in count():
-		made.add_item(_kinds[item], _ids[item], _titles[item], _counts[item], _places[item], _manas[item], cards_of(item), _levels[item], levels_of(item), sigils_of(item))
+		made.add_item(_kinds[item], _ids[item], _titles[item], _counts[item], _places[item], _manas[item], cards_of(item), _levels[item], levels_of(item), sigils_of(item), _rolled[item])
 	return made
 
 
@@ -192,7 +214,7 @@ func equals(other: GroundLoadout) -> bool:
 			return false
 		if other.cards_of(item) != cards_of(item) or other._levels[item] != _levels[item] or other.levels_of(item) != levels_of(item):
 			return false
-		if other.sigils_of(item) != sigils_of(item):
+		if other.sigils_of(item) != sigils_of(item) or not _same_rolled(other._rolled[item], _rolled[item]):
 			return false
 	return true
 
@@ -224,6 +246,7 @@ func encode_into(out: PackedByteArray) -> void:
 		out.append(sigils.size())
 		for sigil: StringName in sigils:
 			_encode_id(out, sigil)
+		_encode_rolled(out, _rolled[item])
 
 
 ## Read it from `bytes` at `at`: "" when it is whole and valid (it then ends at `read_to`), else
@@ -292,7 +315,11 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 				return "item %d's sigil %d is not an id" % [item, sigil_at]
 			sigils.append(sigil[0])
 			at = sigil[1]
-		if not read.add_item(kind[0], id[0], raw.get_string_from_ascii(), copies, place, mana, cards, level, levels, sigils):
+		var rolled: Array = _decode_rolled(bytes, at, end)
+		if rolled.is_empty():
+			return "item %d's rolled numbers are cut short or not a staff's" % item
+		at = rolled[1]
+		if not read.add_item(kind[0], id[0], raw.get_string_from_ascii(), copies, place, mana, cards, level, levels, sigils, rolled[0]):
 			return "item %d is out of range" % item
 	room = read.room
 	_kinds = read._kinds
@@ -305,6 +332,7 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 	_levels = read._levels
 	_card_levels = read._card_levels
 	_sigils = read._sigils
+	_rolled = read._rolled
 	_size = read._size
 	read_to = at
 	return ""
@@ -330,6 +358,10 @@ static func _is_title(title: String) -> bool:
 	return true
 
 
+static func _same_rolled(one: StaffNumbers, other: StaffNumbers) -> bool:
+	return one == other or (one != null and one.same_as(other))
+
+
 static func _id_bytes(id: StringName) -> int:
 	return 1 + String(id).length()
 
@@ -348,6 +380,55 @@ static func _encode_u16(out: PackedByteArray, value: int) -> void:
 	var at: int = out.size()
 	out.resize(at + 2)
 	out.encode_u16(at, value)
+
+
+## A rolled staff's numbers into `out` (none: a byte of 0).
+static func _encode_rolled(out: PackedByteArray, rolled: StaffNumbers) -> void:
+	if rolled == null:
+		out.append(0)
+		return
+	out.append(1)
+	out.append(rolled.slots)
+	for field: StringName in StaffNumbers.FIELDS:
+		if field == &"slots":
+			continue
+		var place: int = out.size()
+		out.resize(place + 8)
+		out.encode_double(place, rolled.value_of(field))
+	var text: PackedByteArray = rolled.name.to_ascii_buffer()
+	out.append(text.size())
+	out.append_array(text)
+
+
+## The rolled numbers at `at` in `bytes[:end]` (null: none) and where the next value starts, or []
+## when they are cut short, their flag is neither 0 nor 1, or their name is not letters and spaces
+## (their numbers' ranges are `add_item`'s to refuse).
+static func _decode_rolled(bytes: PackedByteArray, at: int, end: int) -> Array:
+	if at >= end or bytes[at] > 1:
+		return []
+	if bytes[at] == 0:
+		return [null, at + 1]
+	at += 1
+	if at + _ROLLED_BYTES > end:
+		return []
+	var numbers := StaffNumbers.new()
+	numbers.slots = bytes[at]
+	var place: int = at + 1
+	for field: StringName in StaffNumbers.FIELDS:
+		if field == &"slots":
+			continue
+		numbers.set(field, bytes.decode_double(place))
+		place += 8
+	var length: int = bytes[place]
+	if length > StaffNumbers.MOST_NAME or place + 1 + length > end:
+		return []
+	var text: PackedByteArray = bytes.slice(place + 1, place + 1 + length)
+	for byte in text:
+		# Letters and spaces only, checked before it is read as text.
+		if not ((byte >= 65 and byte <= 90) or (byte >= 97 and byte <= 122) or byte == 32):
+			return []
+	numbers.name = text.get_string_from_ascii()
+	return [numbers, place + 1 + length]
 
 
 ## The id at `at` in `bytes[:end]` and where the next value starts (`empty_ok`: `&""` is one), or []

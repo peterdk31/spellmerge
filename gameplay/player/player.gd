@@ -879,7 +879,10 @@ func _on_bag_drop_requested(player: int, bag: StringName, id: StringName, number
 	var inventory: Inventory = _builder_inventory()
 	var refusal: Inventory.Refusal = Inventory.Refusal.NO_ITEM
 	if inventory != null:
-		refusal = inventory.drop_staff(number) if number != Inventory.NO_STAFF else inventory.drop(bag, id, level)
+		# The seat's own wizard's staff drops bare, its cards and sigils into its bags (the owner,
+		# 2026-12-21); a possessed body's drops as it is built (its bags are not the seat's to keep).
+		var as_held: bool = shown() != _home
+		refusal = inventory.drop_staff(number, as_held) if number != Inventory.NO_STAFF else inventory.drop(bag, id, level)
 	_answer_inventory(refusal)
 
 

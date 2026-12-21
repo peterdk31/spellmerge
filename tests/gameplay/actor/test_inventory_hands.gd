@@ -431,3 +431,14 @@ func test_a_kind_that_does_not_stack_drops_its_own_stack() -> void:
 	check_equal(body.inventory.drop(bag, &"charm"), Inventory.Refusal.NONE, "dropped")
 	check_equal(body.inventory.copies(bag), 0, "its bag is empty")
 	check_equal(_dropped.back()[5], 7.0, "the stack itself went, with what it held")
+
+
+## The command (the Equipment panel's Drop): the seat's own wizard's staff drops bare, its bolt into
+## the bag (the owner, 2026-12-21).
+func test_the_drop_command_puts_the_wizards_staffs_cards_in_the_bag() -> void:
+	var body := _wizard()
+	var bolts: int = body.inventory.count_of(CARDS, &"bolt")
+	_world.bus.bag_drop_requested.emit(0, STAFFS, &"test", 0, _world.body_key(0), 0)
+	check_equal(body.inventory.hands()[0], Inventory.NO_STAFF, "RB's staff dropped")
+	check_equal(body.inventory.count_of(CARDS, &"bolt"), bolts + 1, "its bolt in the bag")
+	check_equal(_dropped.back()[4], _ids("- - -"), "the staff on the ground bare")

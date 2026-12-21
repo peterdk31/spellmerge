@@ -20,9 +20,11 @@ The perks (meta progression MP14, docs/milestones/meta-progression.md, "Perks: u
 | `spare_rune` | greed | an altar's first reroll free | `start_reward_rerolls` +1: a second reward reroll at the start (a reroll also refreshes an altar; Rewards) | 10 |
 | `mergers_thumb` | greed | Spellmerger merges cost less | `merge_price_scale` × 0.75 (Rewards' merger, after `price_scale`) | 10 |
 | `fences_eye` | greed | items sell for more | `sell_scale` × 1.5 (Rewards' altars) | 10 |
-| `quick_hands` (Quick Revive; the owner, 2026-12-21: "Rename the perk." Its id and folder keep the old name Quick Hands, as a save keeps a perk by its id) | grit | a downed teammate revived faster | `revive_scale` × 0.7 (Coop's revive hold, from the meta ruling) | 10 |
+| `quick_hands` | grit | a downed teammate revived faster | `revive_scale` × 0.7 (Coop's revive hold, from the meta ruling) | 10 |
 | `second_wind` | grit | an extra health pickup each world | `biome_heals` +1: a small healing potion by the party as each world of a run begins (Rewards; a walk-over drop into the bag) | 10 |
 | `warded_start` | grit | a small shield at the start | `start_barrier` +2: two barrier charges on every wizard as each world of a run begins (Combat's barrier) | 10 |
+
+`quick_hands` is shown as Quick Revive (the owner, 2026-12-21: "Rename the perk."); its id and folder keep the old name Quick Hands, as a save keeps a perk by its id (set, bought).
 
 "Each biome" is read as each world of a run (a new map, `room_entered` of its first room): a world of two biomes gives its start heal and barrier once.
 

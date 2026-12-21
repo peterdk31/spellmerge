@@ -91,15 +91,17 @@ func test_what_is_refused() -> void:
 		_world.registry.remove(&"sigils", id)
 
 
-func test_a_dropped_staff_s_sigils_come_off_into_the_bag() -> void:
+## The owner, 2026-12-21: "Sigils should also drop with a staff. No special cases there either".
+func test_a_dropped_staff_keeps_its_sigils() -> void:
 	var body: Actor = _wizard()
 	var inventory: Inventory = body.inventory
 	inventory.put_sigil(0, HURT)
 	var lying: Array[ItemStack] = []
 	_world.bus.item_drop_requested.connect(func(_actor: int, stack: ItemStack) -> void: lying.append(stack))
 	check_equal(inventory.drop_staff(0), Inventory.Refusal.NONE, "dropped")
-	check_equal(inventory.count_of(BAG, HURT), 1, "its sigil is back in the bag")
-	check(lying.size() == 1 and lying[0].sigils.is_empty(), "the staff on the ground holds none")
+	check_equal(inventory.count_of(BAG, HURT), 0, "its sigil is not in the bag")
+	check_equal(lying.size(), 1, "one staff on the ground")
+	check_equal(lying[0].sigils, [HURT] as Array[StringName], "holding its sigil")
 
 
 func test_a_staff_picked_up_onto_a_hand_casts_by_its_sigils() -> void:

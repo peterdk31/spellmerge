@@ -125,11 +125,11 @@ func _place(seat: int, at: Vector2) -> void:
 
 
 ## Open seat `seat`'s inventory and enter its staff bag (down its column, then A), as
-## tests/screenshots/shot_inventory.gd does; false (and failed) when it did not open.
+## tests/screenshots/shot_equipment.gd does; false (and failed) when it did not open.
 func _show_staff_bag(seat: int) -> bool:
 	var hud: Node = root.get_node("Hud")
 	await open_inventory_tab(seat)
-	if not await wait_for(func() -> bool: return hud.call("get_inventory", seat).call("is_open")):
+	if not await wait_for(func() -> bool: return hud.call("get_equipment", seat).call("is_open")):
 		fail("P%d's inventory did not open" % (seat + 1))
 		return false
 	await enter_inventory_bag(seat, &"staffs")

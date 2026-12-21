@@ -45,7 +45,7 @@ The scene `content/wizard/base/wizard.tscn` and `tests/gameplay/player/` (`wizar
 
 ## Tests
 
-`tests/gameplay/player/`: `test_player_move.gd`, `test_player_health_cast.gd`, `test_staff_look.gd`, `test_staff_alignment.gd`, `test_player_build.gd`, `test_player_potions.gd`, `test_player_card_bag.gd`, `test_tome_boosts.gd` (the tome's boosts in the hub, bought there and in the run from the circle); also `tests/gameplay/actor/test_inventory_hands.gd`, `tests/hud/test_inventory_menu.gd`.
+`tests/gameplay/player/`: `test_player_move.gd`, `test_player_health_cast.gd`, `test_staff_look.gd`, `test_staff_alignment.gd`, `test_player_build.gd`, `test_player_potions.gd`, `test_player_card_bag.gd`, `test_tome_boosts.gd` (the tome's boosts in the hub, bought there and in the run from the circle); also `tests/gameplay/actor/test_inventory_hands.gd`, `tests/hud/test_equipment_menu.gd`.
 
 ```sh
 tools/check.sh

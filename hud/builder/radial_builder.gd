@@ -96,8 +96,7 @@ extends Control
 ## triggers are read from `core/input` (press counts and the menu sticks), only for its
 ## own player. Hints show the buttons (`widgets/action_glyph.gd`), never action names.
 ## The ring, pointing at it and the hint row are the shared radial menu's (`widgets/radial_menu.gd`,
-## items I5): this builder lays its cards out on it and draws them, the inventory
-## (`hud/menus/inventory/`, items I7) its bags and items.
+## items I5): this builder lays its cards out on it and draws them.
 
 ## Where the line of what a staff does by itself (its sigils) sits, under the ring, and its colour.
 const SIGIL_LINE_Y: float = 70.0

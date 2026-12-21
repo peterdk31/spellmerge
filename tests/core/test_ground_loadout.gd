@@ -150,3 +150,24 @@ func test_the_writers_and_the_decoder_refuse_a_level_past_the_top() -> void:
 	ground.encode_into(bytes)
 	bytes[bytes.size() - 1] = 4
 	check(GroundLoadout.new().decode_at(bytes, 0) != "", "a level 4 read off the wire refused")
+
+
+## A staff moves whole (the owner, 2026-12-21: "Sigils should also drop with a staff"): a staff's
+## sigils come back from the bytes and a copy (Replay format 31); the writers refuse too many or a
+## sigil that is no id, as the decoder does.
+func test_a_staffs_sigils_come_back_from_its_bytes() -> void:
+	var ground := GroundLoadout.new()
+	ground.set_room(&"hub")
+	check(ground.add_item(&"staff", &"star", "", 1, Vector2(3, 4), 9.0, [&"bolt"] as Array[StringName], 1, PackedInt32Array(), [&"cast_when_hurt", &"cast_on_kill"] as Array[StringName]), "a staff with two sigils")
+	check(not ground.add_item(&"staff", &"star", "", 1, Vector2.ZERO, 0.0, [] as Array[StringName], 1, PackedInt32Array(), [&"a", &"b", &"c", &"d"] as Array[StringName]), "more sigils than a staff holds")
+	check(not ground.add_item(&"staff", &"star", "", 1, Vector2.ZERO, 0.0, [] as Array[StringName], 1, PackedInt32Array(), [&"no-id"] as Array[StringName]), "a sigil that is no id")
+	var bytes := PackedByteArray()
+	ground.encode_into(bytes)
+	check_equal(bytes.size(), ground.size(), "its size is its bytes'")
+	var read := GroundLoadout.new()
+	check_equal(read.decode_at(bytes, 0), "", "read")
+	check(read.equals(ground), "the same")
+	check_equal(read.sigils_of(0), [&"cast_when_hurt", &"cast_on_kill"] as Array[StringName], "its sigils")
+	check_equal(ground.copy().sigils_of(0), [&"cast_when_hurt", &"cast_on_kill"] as Array[StringName], "a copy keeps them")
+	bytes[bytes.size() - 1 - String("cast_on_kill").length() - 1 - String("cast_when_hurt").length() - 1] = GroundLoadout.MAX_SIGILS + 1
+	check(read.decode_at(bytes, 0) != "", "a count past the most is refused")

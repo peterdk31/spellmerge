@@ -1487,9 +1487,10 @@ func replace_hands(new_staffs: Array[StaffBase], new_cards: Array) -> void:
 
 
 ## Lay staff `number` on the ground (off its hand first, with the mana it had), as the class doc
-## says. `with_sigils`: its sigils stay on it (a dying elite's staff, run loop RL5b: it drops as it
-## held it), else they come off into the sigils bag.
-func drop_staff(number: int, with_sigils: bool = false) -> Refusal:
+## says. A staff moves whole (the owner, 2026-12-21: "A staff should drop with the cards in it!",
+## "Sigils should also drop with a staff. No special cases there either"): its cards and sigils stay
+## on it, and whoever takes it up holds it as it was dropped.
+func drop_staff(number: int) -> Refusal:
 	var found: ItemStack = _staff(number)
 	if found == null:
 		return Refusal.NO_STAFF
@@ -1506,21 +1507,6 @@ func drop_staff(number: int, with_sigils: bool = false) -> Refusal:
 	_say_staff(number)
 	var lying: ItemStack = found.copy()
 	lying.number = NO_STAFF
-	if with_sigils:
-		_drop(lying)
-		return Refusal.NONE
-	# Its sigils come off into the sigils bag as it leaves the hand (staff-language L4): a staff on the
-	# ground holds none (the ground's recording carries none), and what the bag has no room for is
-	# laid beside it.
-	lying.sigils.clear()
-	var sigil_bag: StringName = ItemKinds.bag_of(ItemKinds.SIGIL)
-	for id: StringName in found.sigils:
-		if capacity_of(sigil_bag) == UNLIMITED or copies(sigil_bag) < capacity_of(sigil_bag):
-			_change_count(sigil_bag, id, 1)
-		else:
-			_drop(ItemStack.of(ItemKinds.SIGIL, id, 1))
-	if not found.sigils.is_empty():
-		_say_bag(sigil_bag)
 	_drop(lying)
 	return Refusal.NONE
 

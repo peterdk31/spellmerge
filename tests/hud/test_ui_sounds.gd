@@ -6,7 +6,7 @@ extends "res://tests/support/suite.gd"
 ## `ui_back`; opening a menu and the focus a menu moves in answer to a choice or a back say nothing
 ## more. Every id the HUD sends has its baked sound, a UI sound, and no HUD script plays a sound
 ## itself. The builder's and the inventory's are tested beside their other behaviour
-## (test_radial_builder.gd, test_inventory_menu.gd).
+## (test_radial_builder.gd, test_equipment_menu.gd).
 
 const EventsScript := preload("res://core/events/events.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")

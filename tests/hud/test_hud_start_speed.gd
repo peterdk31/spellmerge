@@ -69,11 +69,11 @@ func test_a_hud_starts_quickly() -> void:
 
 
 ## The menus not yet opened make nothing as the HUD starts: their parts come the first time each opens
-## (the builders, the Equipment and Inventory screens), the stone's prompts the first time one is wanted.
+## (the builders, the Equipment panels), the stone's prompts the first time one is wanted.
 func test_menus_not_yet_opened_make_nothing() -> void:
 	_start_one(func(hud: Node) -> void:
 		for seat in 4:
-			for menu in ["Radial", "Equipment", "Inventory"]:
+			for menu in ["Radial", "Equipment"]:
 				var node: Node = hud.get_node("Root/%s%d" % [menu, seat + 1])
 				check_equal(node.get_child_count(), 0, "%s%d has no parts before it opens" % [menu, seat + 1])
 		check_equal(hud.get_node("Root/StonePrompts").get_child_count(), 0, "no stone prompt before one is wanted"))

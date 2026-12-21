@@ -61,13 +61,13 @@ func take() -> void:
 	for seat in 4:
 		tap(seat, &"back")
 	await settle(10)
-	# The inventories.
-	if not await _open([0, 1, 2, 3], &"inventory", "get_inventory"):
+	# The Equipment panels.
+	if not await _open([0, 1, 2, 3], &"inventory", "get_equipment"):
 		return
 	await settle(30)
 	await shot("shared_half_inventories")
 	for seat in 4:
-		_hud.call("get_inventory", seat).call("close_inventory")
+		_hud.call("get_equipment", seat).call("close_equipment")
 	await settle(10)
 	# The reward menus.
 	for seat in 4:
@@ -96,11 +96,6 @@ func take() -> void:
 func _open(seats: Array[int], action: StringName, getter: String) -> bool:
 	for seat in seats:
 		tap(seat, action)
-	if getter == "get_inventory":
-		# Select opens Equipment first; RB goes on to the Inventory tab.
-		await settle(2)
-		for seat in seats:
-			tap(seat, &"page_next")
 	var opened: bool = await wait_for(func() -> bool: return seats.all(func(seat: int) -> bool: return _hud.call(getter, seat).call("is_open")))
 	if not opened:
 		fail("the %s menus of seats %s did not all open" % [getter, str(seats)])

@@ -80,7 +80,7 @@ func take() -> void:
 	tap(0, &"inventory")
 	await settle(2)
 	tap(0, &"inventory")
-	if not await wait_for(func() -> bool: return bool(hud.call("get_inventory", 0).call("is_open"))):
+	if not await wait_for(func() -> bool: return bool(hud.call("get_equipment", 0).call("is_open"))):
 		fail("the inventory did not open")
 		return
 	await enter_inventory_bag(0, &"cards")

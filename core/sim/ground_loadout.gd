@@ -3,8 +3,9 @@ extends RefCounted
 ## What lies on a room's ground, as a run's start takes it along (items I6; owner, 2026-11-14: "The
 ## hub should only refresh the rack when a host starts it or when a party returns to it from a
 ## run"). The room it lies in (`room`) and each item: its kind and id, the name it is shown by, its
-## copies, its cards by slot, the mana it keeps, where it lies, and its levels (run loop RL6c: a card's
-## level, a staff's cards' levels by slot, so a level 2 card left lying comes back at level 2). Plain data that knows no item:
+## copies, its cards by slot, the mana it keeps, where it lies, its levels (run loop RL6c: a card's
+## level, a staff's cards' levels by slot, so a level 2 card left lying comes back at level 2) and a
+## staff's sigils (a staff moves whole, the owner, 2026-12-21). Plain data that knows no item:
 ## the Items area writes it (gameplay/items) and lays it again.
 ##
 ## The game says what lies on the ground now (`Frames.set_ground_source`, given by the Items area),
@@ -17,13 +18,15 @@ extends RefCounted
 ## The bytes: the room's id, a u16 count of items, then each item: its kind and id, its name (a
 ## byte of length, plain text), its copies (u16), where it lies (two 32-bit floats), its mana (a
 ## 64-bit float), its cards (a byte of count, then the ids), its level (a byte: a card's, else 1) and
-## its cards' levels (a byte a card, as many as its cards; Replay format 22). Read as strictly as a frame: plain
+## its cards' levels (a byte a card, as many as its cards; Replay format 22), then its sigils (a byte of
+## count, at most MAX_SIGILS, then the ids; Replay format 31). Read as strictly as a frame: plain
 ## ids, plain text, every count within the limits the writers hold to as well; nothing is changed by
 ## bytes it refuses.
 
 ## The most items, the most cards an item holds, the longest name, and the most bytes in all.
 const MAX_ITEMS: int = 128
 const MAX_CARDS: int = 64
+const MAX_SIGILS: int = SigilBase.MOST_A_STAFF
 const MAX_TITLE: int = 48
 const MAX_COPIES: int = 0xffff
 const MAX_BYTES: int = 16384
@@ -42,6 +45,8 @@ var _cards: Array = []
 ## PackedInt32Array exactly as long as its cards).
 var _levels: PackedInt32Array = PackedInt32Array()
 var _card_levels: Array = []
+## By item: its sigils' ids (a staff's; none for anything else).
+var _sigils: Array = []
 ## Where the last `decode_at` stopped reading (scratch).
 var read_to: int = 0
 ## Its size in bytes (`size`): kept by the writers.
@@ -67,8 +72,8 @@ func set_room(room_id: StringName) -> bool:
 
 ## One more item: `copies` of `kind` `id`, shown as `title`, holding `cards` (by slot), keeping
 ## `mana`, lying at `at`, at `level` (a card's), its cards at `levels` by slot (padded with the first
-## level to its cards). Returns false, adding nothing, for what the decoder would refuse.
-func add_item(kind: StringName, id: StringName, title: String, copies: int, at: Vector2, mana: float, cards: Array[StringName], level: int = CardLevels.FIRST, levels: PackedInt32Array = PackedInt32Array()) -> bool:
+## level to its cards), its `sigils`. Returns false, adding nothing, for what the decoder would refuse.
+func add_item(kind: StringName, id: StringName, title: String, copies: int, at: Vector2, mana: float, cards: Array[StringName], level: int = CardLevels.FIRST, levels: PackedInt32Array = PackedInt32Array(), sigils: Array[StringName] = []) -> bool:
 	if _ids.size() >= MAX_ITEMS or not _is_name(kind) or not _is_name(id):
 		return false
 	if copies < 1 or copies > MAX_COPIES or cards.size() > MAX_CARDS or not _is_title(title):
@@ -80,11 +85,17 @@ func add_item(kind: StringName, id: StringName, title: String, copies: int, at: 
 	for slot_level: int in levels:
 		if not _is_level(slot_level):
 			return false
-	var bytes: int = _id_bytes(kind) + _id_bytes(id) + 1 + title.length() + 2 + 8 + 8 + 1 + 1 + cards.size()
+	if sigils.size() > MAX_SIGILS:
+		return false
+	var bytes: int = _id_bytes(kind) + _id_bytes(id) + 1 + title.length() + 2 + 8 + 8 + 1 + 1 + cards.size() + 1
 	for card: StringName in cards:
 		if card != &"" and not InputFrame.is_id(String(card)):
 			return false
 		bytes += _id_bytes(card)
+	for sigil: StringName in sigils:
+		if not _is_name(sigil):
+			return false
+		bytes += _id_bytes(sigil)
 	if _size + bytes > MAX_BYTES:
 		return false
 	_kinds.append(kind)
@@ -101,6 +112,7 @@ func add_item(kind: StringName, id: StringName, title: String, copies: int, at: 
 	for slot in levels.size():
 		by_slot[slot] = levels[slot]
 	_card_levels.append(by_slot)
+	_sigils.append(sigils.duplicate())
 	_size += bytes
 	return true
 
@@ -150,6 +162,13 @@ func levels_of(item: int) -> PackedInt32Array:
 	return (_card_levels[item] as PackedInt32Array).duplicate()
 
 
+## Item `item`'s sigils (a staff's).
+func sigils_of(item: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(_sigils[item])
+	return out
+
+
 ## Its size in bytes.
 func size() -> int:
 	return _size
@@ -159,7 +178,7 @@ func copy() -> GroundLoadout:
 	var made := GroundLoadout.new()
 	made.set_room(room)
 	for item in count():
-		made.add_item(_kinds[item], _ids[item], _titles[item], _counts[item], _places[item], _manas[item], cards_of(item), _levels[item], levels_of(item))
+		made.add_item(_kinds[item], _ids[item], _titles[item], _counts[item], _places[item], _manas[item], cards_of(item), _levels[item], levels_of(item), sigils_of(item))
 	return made
 
 
@@ -172,6 +191,8 @@ func equals(other: GroundLoadout) -> bool:
 		if other._counts[item] != _counts[item] or other._places[item] != _places[item] or other._manas[item] != _manas[item]:
 			return false
 		if other.cards_of(item) != cards_of(item) or other._levels[item] != _levels[item] or other.levels_of(item) != levels_of(item):
+			return false
+		if other.sigils_of(item) != sigils_of(item):
 			return false
 	return true
 
@@ -199,6 +220,10 @@ func encode_into(out: PackedByteArray) -> void:
 		out.append(_levels[item])
 		for slot_level: int in _card_levels[item]:
 			out.append(slot_level)
+		var sigils: Array = _sigils[item]
+		out.append(sigils.size())
+		for sigil: StringName in sigils:
+			_encode_id(out, sigil)
 
 
 ## Read it from `bytes` at `at`: "" when it is whole and valid (it then ends at `read_to`), else
@@ -256,7 +281,18 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 		for slot in card_count:
 			levels.append(bytes[at + 1 + slot])
 		at += 1 + card_count
-		if not read.add_item(kind[0], id[0], raw.get_string_from_ascii(), copies, place, mana, cards, level, levels):
+		if at >= end or bytes[at] > MAX_SIGILS:
+			return "item %d's sigils are cut short or too many" % item
+		var sigil_count: int = bytes[at]
+		at += 1
+		var sigils: Array[StringName] = []
+		for sigil_at in sigil_count:
+			var sigil: Array = _decode_id(bytes, at, end, false)
+			if sigil.is_empty():
+				return "item %d's sigil %d is not an id" % [item, sigil_at]
+			sigils.append(sigil[0])
+			at = sigil[1]
+		if not read.add_item(kind[0], id[0], raw.get_string_from_ascii(), copies, place, mana, cards, level, levels, sigils):
 			return "item %d is out of range" % item
 	room = read.room
 	_kinds = read._kinds
@@ -268,6 +304,7 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 	_cards = read._cards
 	_levels = read._levels
 	_card_levels = read._card_levels
+	_sigils = read._sigils
 	_size = read._size
 	read_to = at
 	return ""

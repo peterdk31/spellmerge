@@ -242,48 +242,32 @@ func tap(player: int, action: StringName) -> void:
 	input.call("send_virtual", player, action, 0.0)
 
 
-## Open `player`'s inventory: Select opens the Select menu on its first tab, Equipment, and RB
-## there goes on to the Inventory tab (the owner, 2026-12-07; LB / RB from any row, 2026-12-16).
+## Open `player`'s Equipment panel (Select; the owner's B3, 2026-12-21: what is worn and the bag in
+## one panel).
 func open_inventory_tab(player: int) -> void:
-	tap(player, &"inventory")
+	var panel: Node = root.get_node("Hud").call("get_equipment", player)
+	if not bool(panel.call("is_open")):
+		tap(player, &"inventory")
 	await settle(2)
-	# Select opens the tab last shown (the owner, 2026-12-16): Equipment at first, then LB / RB.
-	if not bool(root.get_node("Hud").call("get_inventory", player).call("is_open")):
-		tap(player, &"page_next")
 
 
-## Into bag `bag`'s list in `player`'s open Inventory (hud/menus/inventory/): down its column (round
-## past its end) to `bag`, then A.
+## The cursor of `player`'s open Equipment panel onto the first cell of bag `bag` (the bag is in kind
+## order).
 func enter_inventory_bag(player: int, bag: StringName) -> void:
-	var menu: Node = root.get_node("Hud").call("get_inventory", player)
-	for _step in ItemKinds.BAGS.size():
-		if menu.call("focused_bag") == bag:
-			break
-		tap(player, &"quick_down")
-		await settle(1)
-	tap(player, &"accept")
-	await settle(2)
+	await pick_inventory_row(player, "bag", bag)
 
 
-## Pick the row of `player`'s open Inventory list whose `key` is `value` (a row's `id`, `number`,
-## `level`, `hand`); false when no row has it.
+## The cursor of `player`'s open Equipment panel onto the first bag cell whose `key` is `value` (a
+## cell's `bag`, `id`, `number`, `level`); false when none has it.
 func pick_inventory_row(player: int, key: String, value: Variant) -> bool:
-	var menu: Node = root.get_node("Hud").call("get_inventory", player)
-	var rows: Array = menu.call("rows")
-	var at: int = -1
-	for row in rows.size():
-		if (rows[row] as Dictionary).get(key) == value:
-			at = row
-			break
-	if at < 0:
-		return false
-	for _step in rows.size():
-		tap(player, &"quick_up")
-		await settle(1)
-	for _step in at:
-		tap(player, &"quick_down")
-		await settle(1)
-	return true
+	var panel: Node = root.get_node("Hud").call("get_equipment", player)
+	var cells: Array = panel.call("cells")
+	for at in cells.size():
+		if (cells[at] as Dictionary).get(key) == value:
+			panel.call("focus_cell", at)
+			await settle(2)
+			return true
+	return false
 
 
 ## Picture pixels a layout pixel (PictureGrid): what a sheet laid out on SCREEN is drawn at.

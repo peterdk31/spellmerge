@@ -1387,7 +1387,7 @@ func _drop_rolled_staffs(body: Actor) -> void:
 	if body.data != null and body.data.boss:
 		return
 	for number in body.inventory.rolled_staffs():
-		body.inventory.drop_staff(number, true)
+		body.inventory.drop_staff(number)
 
 
 ## The dying foe `body` (no add) draws on its home room's card budget (`Loot.draw`) and each card it

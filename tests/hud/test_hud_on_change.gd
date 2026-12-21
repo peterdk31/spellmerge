@@ -433,7 +433,7 @@ static func _poll_state(twin: PollTwin) -> Array:
 	for seat in SEATS:
 		var dev: Object = twin.hud.get(&"_dev")
 		out.append([twin.hud.get_map_full().is_open(seat), twin.hud.get_map_picker().pick_of(seat), twin.hud.get_radial(seat).is_open(),
-			twin.hud.get_equipment(seat).is_open(), twin.hud.get_inventory(seat).is_open(), twin.hud.get_reward(seat).is_open(),
+			twin.hud.get_equipment(seat).is_open(), twin.hud.get_reward(seat).is_open(),
 			twin.focus.is_open(seat), twin.hud.get(&"_had_menu")[seat], dev.call(&"is_open", seat), dev.get(&"_alpha")[seat], dev.get(&"_line")[seat]])
 	return out
 

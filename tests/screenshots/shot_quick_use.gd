@@ -66,33 +66,25 @@ func take() -> void:
 		if index != 0:
 			inventory.bind_quick(0, POTIONS, &"healing")
 	await settle(20)
-	# P1 binds the healing potions to up on the Equipment screen (its quick slots: row 6, the up arm).
+	# P1 binds the healing potions to up on the Equipment panel (its quick slots, the up arm chosen: the
+	# bag's usable items lit).
 	tap(0, &"inventory")
 	var screen: Node = _hud.call("get_equipment", 0)
 	if not await wait_for(func() -> bool: return screen.call("is_open")):
-		fail("P1's Equipment screen did not open")
+		fail("P1's Equipment panel did not open")
 		return
-	for _step in 10:
-		if int(screen.call("focused_slot").get("kind", -1)) == 4:
-			# The quick slots' row (`equipment_slots.gd`'s Kind.QUICK).
-			break
-		tap(0, &"quick_down")
-		await settle(1)
+	screen.call("focus_key", "quick0")
+	await settle(2)
 	tap(0, &"accept")
 	await settle(2)
-	var cands: Array = screen.call("candidates")
-	var at: int = -1
-	for index in cands.size():
-		if (cands[index] as Dictionary).get("id") == &"healing":
-			at = index
-	if at < 0:
+	for _step in (screen.call("targets") as Array).size():
+		if (screen.call("cursor_cell") as Dictionary).get("id") == &"healing":
+			break
+		tap(0, &"quick_right")
+		await settle(1)
+	if (screen.call("cursor_cell") as Dictionary).get("id") != &"healing":
 		fail("the healing potions are not offered to up")
 		return
-	for _step in cands.size():
-		if int(screen.call("pick")) == at:
-			break
-		tap(0, &"quick_down")
-		await settle(1)
 	await settle(10)
 	await shot("quick_equipment_list")
 	tap(0, &"accept")

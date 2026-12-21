@@ -6,14 +6,14 @@ extends "res://tests/support/suite.gd"
 ## string constants of the HUD's scripts and of the player's refusals (strings, and those in arrays and
 ## dictionaries' values; words built inside a function are not seen), and the content's shown words (the keys `_shown` reads
 ## of its `.tres` files, a combo's name and what it does). The idioms that mean a real hand (a ring cast "from the hand",
-## a spell that "hands" control over) and the card Quick Hand (and "Quick Hands", two of it) is let through.
+## a spell that "hands" control over) are let through.
 
 ## The scripts whose string constants are shown: the HUD's, and the player's refusal words.
 const SCRIPT_FOLDERS: Array[String] = ["res://hud"]
 const SCRIPTS: Array[String] = ["res://gameplay/player/player.gd"]
 const CONTENT: String = "res://content"
-## Words that may say "hand" without meaning a staff slot: names, and the body's own hand.
-const IDIOMS: Array[String] = ["quick hands", "quick hand", "from the hand", "hands the caster's"]
+## Words that may say "hand" without meaning a staff slot: the body's own hand.
+const IDIOMS: Array[String] = ["from the hand", "hands the caster's"]
 
 var _hand: RegEx = RegEx.create_from_string("(?i)\\bhands?\\b")
 var _shown: RegEx = RegEx.create_from_string("(?s)\\b(display_name|shown_name|description|words|title|lore|play_word|name) = \"((?:[^\"\\\\]|\\\\.)*)\"")
@@ -58,7 +58,7 @@ func test_the_check_catches_a_hand() -> void:
 	check(_says_hand("vs empty hand (RB)"), "a slot called a hand")
 	check(_says_hand("Hands"), "the jump's old word")
 	check(_says_hand("Swap hands"), "swap hands")
-	check(not _says_hand("Two Quick Hands take a bolt's whole wind-down away"), "the card's name, two of it")
+	check(_says_hand("Two Quick Hands"), "a name is no exception (the card Quick Hand was removed, the owner, 2026-12-21)")
 	check(not _says_hand("Spark ring from the hand"), "the body's own hand")
 	check(not _says_hand("Handle with care"), "a word that only starts with hand")
 

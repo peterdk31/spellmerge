@@ -1,13 +1,13 @@
 extends "res://tests/support/screenshot.gd"
 ## The builder showing the staff-language cards (docs/milestones/staff-language.md, "Reading it in
-## the builder"), in the hub with the radial builder picked: one staff of a quick Lumber bolt and a
-## point-blank blast whose `on expire` rings frost from the hand, the marker on Quick Hand
+## the builder"), in the hub with the radial builder picked: one staff of a fast Lumber bolt and a
+## point-blank blast whose `on expire` rings frost from the hand, the marker on Faster Casting
 ## (`staff_language_tree`) and then on Point Blank (`staff_language_tree_point_blank`), so each
 ## card's own line shows.
 
 const DevHub := preload("res://tests/support/dev_hub.gd")
 
-const CARDS: Array[StringName] = [&"quick_hand", &"lumber", &"bolt", &"on_expire", &"point_blank", &"blast", &"bolt", &"frost", &"nova", &"atom"]
+const CARDS: Array[StringName] = [&"faster_casting", &"lumber", &"bolt", &"on_expire", &"point_blank", &"blast", &"bolt", &"frost", &"nova", &"atom"]
 
 var _input: Node = null
 var _hud: Node = null

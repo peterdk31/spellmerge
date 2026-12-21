@@ -131,6 +131,35 @@ func test_unknown_ids_are_kept() -> void:
 	check(meta.has(SaveMeta.BLUEPRINTS, &"fire"), "and the rest beside it")
 
 
+func test_a_save_with_the_removed_quick_hand_loads_and_ignores_it() -> void:
+	# The Quick Hand modifier card was removed (the owner, 2026-12-21: "Remove it"; Faster Casting
+	# covers it). A save that found its blueprint, ranked it or saw it in the codex still loads: the save
+	# keeps the id, and a run's meta, read against the registry, knows nothing of it.
+	var registry: RegistryScript = own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	check(registry.get_resource(&"spells", &"quick_hand") == null, "the registry has no Quick Hand")
+	var save: SaveFile = SaveFile.new(SAVE_PATH)
+	check(save.add_meta_id(SaveMeta.BLUEPRINTS, &"quick_hand"), "its blueprint written")
+	check(save.add_meta_id(SaveMeta.CODEX_SEEN, &"quick_hand"), "seen")
+	check(save.raise_meta_rank(&"quick_hand", 2), "ranked")
+	check(save.add_meta_id(SaveMeta.BLUEPRINTS, &"faster_casting"), "a card that stays beside it")
+	check(save.raise_meta_rank(&"faster_casting", 1), "and its rank")
+	var read: SaveMeta = SaveFile.new(SAVE_PATH).meta()
+	check(read.has(SaveMeta.BLUEPRINTS, &"quick_hand"), "the save keeps the id")
+	var run := RunMeta.new()
+	for id: StringName in read.ranks():
+		run.set_rank(id, mini(read.rank_of(id), RunMeta.MAX_RANK))
+	for kind: StringName in SaveMeta.SETS:
+		if RunMeta.SETS.has(kind):
+			for id: StringName in read.ids(kind):
+				run.add(kind, id)
+	var known: RunMeta = run.known_in(RunMeta.index_of(registry))
+	check_equal(known.rank_of(&"quick_hand"), 0, "a run knows no rank of it")
+	check(not known.has(RunMeta.BLUEPRINTS, &"quick_hand"), "nor its blueprint")
+	check_equal(known.rank_of(&"faster_casting"), 1, "the card beside it kept")
+	check(ContentPool.of(registry, known) != null, "a run's pool made from it (it rolls only the registry's cards)")
+
+
 func test_a_later_version_is_not_lowered_and_its_keys_kept() -> void:
 	var later: ConfigFile = ConfigFile.new()
 	later.set_value(SaveMeta.SECTION, SaveMeta.VERSION_KEY, SaveMeta.VERSION + 1)

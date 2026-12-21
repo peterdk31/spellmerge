@@ -1012,16 +1012,6 @@ def pull() -> list[Part]:
     ]
 
 
-def quick_hand() -> list[Part]:
-    """An hourglass, its sand running fast."""
-    return [
-        box(3.0, 1.0, 13.0, 2.6, bevel=0.4, material="Wood", surface="grain"),
-        box(3.0, 13.4, 13.0, 15.0, bevel=0.4, material="Wood", surface="grain"),
-        poly([(4.0, 2.6), (12.0, 2.6), (8.8, 8.0), (12.0, 13.4), (4.0, 13.4), (7.2, 8.0)], bevel=0.8, material="Ice", surface="streak"),
-        poly([(5.6, 13.4), (8.0, 10.4), (10.4, 13.4)], bevel=0.3, material="Spark", seam=False),
-    ]
-
-
 def reach() -> list[Part]:
     """A long arrow, far further than a shot goes."""
     return [rod((1.6, 8.0), (11.6, 8.0), 1.0, material="Ice", seam=False), _arrow([(10.6, 4.0), (15.2, 8.0), (10.6, 12.0)], "Ice")]
@@ -1324,7 +1314,6 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "pull": (SPELLS / "modifiers/pull", pull),
     "taunt": (SPELLS / "modifiers/taunt", taunt),
     "totem": (SPELLS / "modifiers/totem", totem),
-    "quick_hand": (SPELLS / "modifiers/quick_hand", quick_hand),
     "reach": (SPELLS / "modifiers/reach", reach),
     "recoil": (SPELLS / "modifiers/recoil", recoil),
     "relay": (SPELLS / "modifiers/relay", relay),

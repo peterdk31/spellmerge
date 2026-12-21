@@ -1,7 +1,8 @@
 extends "res://tests/support/screenshot.gd"
 ## The staff as a language (docs/milestones/staff-language.md) in play: Point Blank's blast and its
 ## `on expire` frost ring going off at the staff's tip (build 11), and a stream of bolts that two
-## Quick Hands make with no wind-down beside a plain bolt staff pressed as often (build 12).
+## Faster Castings make with a quarter of the wind-down beside a plain bolt staff pressed as often
+## (build 12; Quick Hand, which took it to none, was removed by the owner, 2026-12-21).
 ## `staff_language_play` is the whole screen.
 
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
@@ -11,7 +12,7 @@ const DUMMY := preload("res://content/enemies/training_dummy/idle@2x.svg")
 const CASTS: Array = [
 	[[&"point_blank", &"blast", &"fire", &"bolt"], Vector2(70.0, 120.0), [Vector2(96.0, 146.0), Vector2(200.0, 120.0)], 0],
 	[[&"on_expire", &"point_blank", &"bolt", &"frost", &"nova", &"atom"], Vector2(400.0, 120.0), [Vector2(340.0, 120.0), Vector2(460.0, 150.0)], 0],
-	[[&"quick_hand", &"quick_hand", &"bolt"], Vector2(70.0, 230.0), [Vector2(560.0, 230.0)], 6],
+	[[&"faster_casting", &"faster_casting", &"bolt"], Vector2(70.0, 230.0), [Vector2(560.0, 230.0)], 6],
 	[[&"bolt"], Vector2(70.0, 310.0), [Vector2(560.0, 310.0)], 6],
 ]
 ## Frames the presses go on, and frames from the first press to the shot.

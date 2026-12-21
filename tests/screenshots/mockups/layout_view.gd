@@ -148,6 +148,8 @@ func show_state(state: Dictionary) -> void:
 			popped = _layout_b()
 		"C":
 			popped = _layout_c()
+		_:
+			popped = _layout_more()
 	if not popped:
 		_popover.hide_popover()
 	if not picked:
@@ -317,10 +319,22 @@ func _draw() -> void:
 				draw_texture_rect(op["tex"], op["rect"], false)
 			"head":
 				StaffHeadScript.draw(self, op["tex"], op["rect"], index)
+			"more":
+				_draw_more(op)
 			"text":
 				var size_of: int = UiText.size_of(op["role"] as UiText.Role)
 				var at: Vector2 = op["at"]
 				draw_string(font, Vector2(at.x, at.y + font.get_ascent(size_of)), String(op["words"]), op["align"] as HorizontalAlignment, float(op["width"]), size_of, op["color"])
+
+
+## A layout a script that extends this one adds (`layout_b2.gd`); whether its popover is shown.
+func _layout_more() -> bool:
+	return false
+
+
+## An op of kind "more" (a layout's own shape), drawn by the script that made it.
+func _draw_more(_op_made: Dictionary) -> void:
+	pass
 
 
 func _draw_socket(rect: Rect2, filled: bool) -> void:

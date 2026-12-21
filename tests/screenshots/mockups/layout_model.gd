@@ -206,6 +206,23 @@ func popover_of_row(row: Dictionary, hand: int = 0, slot: int = NONE) -> Diction
 	return ItemPopoverData.of_item(item, {}, note, seat)
 
 
+## The popover's data (no actions) for what slot `at` holds ({} for an empty slot).
+func popover_of_held(at: Dictionary) -> Dictionary:
+	var held: Variant = Slots.held(mirror, at)
+	if int(at["kind"]) == Slots.Kind.HAND:
+		return ItemPopoverData.of_item(card_data.subject_of_staff(seat, int(held)), {}, "", seat) if int(held) != NONE else {}
+	if not (held is StringName) or held == &"":
+		return {}
+	var bag: StringName = Slots.SIGILS
+	match int(at["kind"]):
+		Slots.Kind.RELIC:
+			bag = Slots.RELICS
+		Slots.Kind.QUICK:
+			bag = Slots.quick_bag(mirror, int(at["at"]))
+	var item: Dictionary = card_data.subject_of(seat, {"kind": ItemKinds.kind_in(bag, StringName(held)), "id": held})
+	return ItemPopoverData.of_item(item, {}, "", seat)
+
+
 func _swap_words(at: Dictionary) -> String:
 	var held: Variant = Slots.held(mirror, at)
 	if held is StringName and held != &"":

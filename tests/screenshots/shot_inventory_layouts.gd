@@ -19,6 +19,7 @@ extends "res://tests/support/screenshot.gd"
 const DevHub := preload("res://tests/support/dev_hub.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ViewScript := preload("res://tests/screenshots/mockups/layout_view.gd")
+const B2Script := preload("res://tests/screenshots/mockups/layout_b2.gd")
 const ModelScript := preload("res://tests/screenshots/mockups/layout_model.gd")
 const Slots := preload("res://hud/menus/equipment/equipment_slots.gd")
 
@@ -33,6 +34,8 @@ var _hud: Node = null
 var _flow: Node = null
 var _stats: Dictionary = {}
 var _views: Array[ViewScript] = []
+## B2's panels by seat (layout_b2.gd).
+var _panels: Array[B2Script] = []
 
 
 func take() -> void:
@@ -57,18 +60,34 @@ func take() -> void:
 		return
 	if not await _mockups_one():
 		return
+	# Two players: B2's panels in their corners.
+	_input.call("add_virtual_device", 1)
+	if not await wait_for(func() -> bool: return _flow.call("get_wizard", 1) != null):
+		fail("the second wizard did not come")
+		return
+	_fill((_flow.call("get_wizard", 1) as Actor).inventory, registry)
+	await settle(30)
+	if not await _b2_two():
+		return
 	# Four players.
-	for index in range(1, 4):
+	for index in range(2, 4):
 		_input.call("add_virtual_device", index)
 	if not await wait_for(func() -> bool: return _flow.call("get_wizard", 3) != null):
 		fail("the other three wizards did not come")
 		return
-	for index in range(1, 4):
+	for index in range(2, 4):
 		_fill((_flow.call("get_wizard", index) as Actor).inventory, registry)
 	await settle(30)
 	if not await _before_quarters():
 		return
 	await _mockups_quarters()
+	for view in _views:
+		view.visible = false
+	var four: Array[String] = ["carry_staff", "relic", "bag", "drop"]
+	for seat in 4:
+		_b2_state(seat, four[seat])
+	await settle(24)
+	await shot("b2_four_players")
 	_flow.call("stop_run")
 	await create_timer(0.3).timeout
 
@@ -247,6 +266,12 @@ func _mockups_one() -> bool:
 			await settle(24)
 			await shot("%s_%s" % [layout.to_lower(), step])
 	_views[0].visible = false
+	# B2, one player: the panel centred.
+	for step: String in B2_STEPS:
+		_b2_state(0, step)
+		await settle(24)
+		await shot("b2_%s" % step)
+	_panels[0].visible = false
 	# Today's screen shown again and closed, for the four players' "before".
 	(_hud.call("get_equipment", 0) as Control).visible = true
 	(_hud.call("get_inventory", 0) as Control).visible = true
@@ -268,6 +293,79 @@ func _mockups_quarters() -> void:
 			_state(seat, _mock_state(layout, steps[seat], rb, relic, quick, model, _first(model.loose_items(), &"cards")))
 		await settle(24)
 		await shot("%s_quarters" % layout.to_lower())
+
+
+## B2's shots for one player, by name.
+const B2_STEPS: Array[String] = ["hover_staff", "carry_staff", "relic", "bag", "drop", "mouse"]
+
+
+## Seat `seat`'s B2 panel over its Select menu's room.
+func _panel(seat: int) -> B2Script:
+	while _panels.size() <= seat:
+		_panels.append(null)
+	var screen: Control = _hud.call("get_equipment", seat) as Control
+	if _panels[seat] == null:
+		var panel: B2Script = B2Script.new()
+		panel.name = "PanelMockup%d" % seat
+		panel.index = seat
+		screen.get_parent().add_child(panel)
+		panel.bind(_input, ModelScript.new(seat, screen.call("mirror"), screen.get("card_data")))
+		_panels[seat] = panel
+	var panel: B2Script = _panels[seat]
+	panel.position = screen.position
+	panel.size = screen.size
+	panel.visible = true
+	return panel
+
+
+## B2's state for `step` on seat `seat`.
+func _b2_state(seat: int, step: String) -> void:
+	var panel: B2Script = _panel(seat)
+	var items: Array[Dictionary] = panel.bag_in_order()
+	var crystal: int = _first(items, &"staffs")
+	var state: Dictionary = {"layout": "B2", "stats": _stats.get(seat, {})}
+	match step:
+		"hover_staff":
+			state["cursor"] = "bag%d" % crystal
+		"carry_staff":
+			state["carry"] = crystal
+			state["cursor"] = "hand0"
+		"relic":
+			state["carry"] = _first_id(items, &"spark_ward")
+			state["cursor"] = "relic0"
+		"bag":
+			state["cursor"] = "bag%d" % _first_id(items, &"homing")
+		"drop":
+			state["cursor"] = "bag%d" % _first_id(items, &"vigor")
+			state["drop"] = true
+		"mouse":
+			state["carry"] = crystal + 1
+			state["cursor"] = "hand2"
+			state["mouse"] = true
+	panel.show_state(state)
+
+
+## Two players, each with B2's panel in its corner: P1 hovers a bag staff, P2 carries a relic to a slot.
+func _b2_two() -> bool:
+	for seat in 2:
+		tap(seat, &"inventory")
+	if not await wait_for(func() -> bool: return range(2).all(func(seat: int) -> bool: return _hud.call("get_equipment", seat).call("is_open") or _hud.call("get_inventory", seat).call("is_open"))):
+		fail("the two Select menus did not open")
+		return false
+	await settle(6)
+	for seat in 2:
+		_hide_real(seat)
+	_b2_state(0, "hover_staff")
+	_b2_state(1, "relic")
+	await settle(24)
+	await shot("b2_two_players")
+	for seat in 2:
+		_panels[seat].visible = false
+		(_hud.call("get_equipment", seat) as Control).visible = true
+		(_hud.call("get_inventory", seat) as Control).visible = true
+		tap(seat, &"inventory")
+	await settle(12)
+	return true
 
 
 ## What layout `layout` shows for `step` (see the top).

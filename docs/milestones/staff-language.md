@@ -21,6 +21,8 @@ Each slice is its own PR, with its cards (one folder each: the `.tres` with its 
 
 ### Quick Hand (modifier)
 
+**Removed (the owner, 2026-12-21: "Remove it"; Faster Casting covers it).** Its folder, combos and test are gone; what follows is the record of what it was.
+
 `content/spells/modifiers/quick_hand/`: "Next carrier's wind-down is a quarter second shorter."
 
 - **New number:** `ModifierBase.wind_down_add`, seconds added to the carrier's wind-down after its factors (`wind_down_mult`), below 0 allowed. Range −1 to 1 s. The card: −0.25 s, `mana_mult` 1.5.

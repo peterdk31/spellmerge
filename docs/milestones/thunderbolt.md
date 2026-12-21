@@ -50,7 +50,7 @@ So the bare card is a risky self-centred nuke, and the cards around it decide wh
 | **Echo** | Strikes again a moment later at half damage, cast anew from wherever the caster is then. |
 | **Bigger** | A wider circle. The bolt, its strands and the impact ring are drawn as big as the circle (the lesson of #1468; a test compares drawn size to hit size). |
 | **Blast** | A second burst ring at the strike point, as on every carrier. |
-| **Heavy, Jolt, Possess, Barrier, Siphon, Relay, Pull, Charge, Overcharge, Faster Casting, Quick Hand, Recoil, Spill, Lumber (damage)** | They work as on any carrier that hits. Heavy shoves outward from the centre. Pull drags the caster to the body it bit (with Homing that is a gap closer). |
+| **Heavy, Jolt, Possess, Barrier, Siphon, Relay, Pull, Charge, Overcharge, Faster Casting, Recoil, Spill, Lumber (damage)** | They work as on any carrier that hits. Heavy shoves outward from the centre. Pull drags the caster to the body it bit (with Homing that is a gap closer). |
 | **Reach** | Stretches Homing's reach and Chain's reach. With none of those, it does nothing (wasted alone). |
 | **Wasted** (marked in the builder) | Bounce, Return, Ghost, Spiral, Sticky, Linger, Plow, Pierce, Orbit, Point Blank, Faster, Slow, Sniper, Growth, Magnet, Zap, Shield, Deflect, Taunt. |
 

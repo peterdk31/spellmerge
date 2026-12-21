@@ -19,8 +19,6 @@ extends Carrier
 ##   reach of that spot; none in reach, the spot itself;
 ## - **Nova**: each of its firings one strike-width out along its own way (`NOVA_OUT`), a ring of
 ##   strikes round its caster (the owner's exception to "stacked");
-## - **Orbit** (`CarrierTraits.SKY`): on the orbit ring round its caster, in the aim's direction,
-##   walking on round the ring with the clock at the card's drift (a held one's repeats go round);
 ## - **Skyfall**: on the floor under the hole (`CarrierKit.on_floor`), after the hole's delay;
 ## - **+2, +3, Mirror, spread**: every extra bolt of the same cast lands on the same spot, at once:
 ##   one row, its `stack` counted up, each bolt striking with the spell's whole damage, drawn as
@@ -30,7 +28,7 @@ extends Carrier
 ## (`CarrierKit.chain_target`, never that one nor the one before) is struck from the sky the next
 ## step, a row of its own, once a jump (`_chain_on`). **Hold** (`CarrierTraits.REPEATING`) strikes
 ## again each time the last bolt is over: a storm. Wasted (its tags): bounce, return, ghost, spiral,
-## sticky, linger, plow, pierce, faster, slow, growth, magnet, zap, shield, deflect, taunt, and the
+## sticky, linger, plow, pierce, orbit, faster, slow, growth, magnet, zap, shield, deflect, taunt, and the
 ## triggers that need it to last (`on near`, `on hurt`, `on any cast`, `timer`, `on recast`), `on wall`
 ## and `on block`.
 ##
@@ -104,10 +102,10 @@ func numbers() -> int:
 	return CarrierNumbers.SHOTS
 
 
-## A reach card stretches its Homing's reach, its Chain's reach and its Orbit ring (the owner,
-## 2026-12-20; docs/milestones/thunderbolt.md): wasted alone, working with one of them.
+## A reach card stretches its Homing's reach and its Chain's reach (the owner, 2026-12-20;
+## docs/milestones/thunderbolt.md): wasted alone, working with one of them.
 func numbers_with_cards() -> Dictionary:
-	return {CarrierNumbers.REACH: [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.ORBIT]}
+	return {CarrierNumbers.REACH: [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.CHAIN]}
 
 
 ## A reach card stretches what its other cards reach (`CompiledSpell.reach_scale`, read where it strikes).
@@ -139,10 +137,10 @@ func required_fields() -> Dictionary:
 
 ## An enemy's telegraph: a ring as wide as it strikes, round its feet, for its wind-up (the owner,
 ## 2026-12-20: "Enemies who cast it have their own wind-up, and that wind-up is the warning"). A
-## homing one's spot is picked only as it is cast, and one cast round a ring (a Nova) or on the
-## orbit ring is not on the feet: none.
+## homing one's spot is picked only as it is cast, and one cast round a ring (a Nova)
+## is not on the feet: none.
 func landing_radius(spell: CompiledSpell) -> float:
-	if spell.homing_range > 0.0 or spell.nova_ways() > 1 or Orbit.orbits_on(spell, self):
+	if spell.homing_range > 0.0 or spell.nova_ways() > 1:
 		return 0.0
 	return spell.radius
 
@@ -177,9 +175,6 @@ func _spot(spell: CompiledSpell, actor: int, origin: Vector2, direction: Vector2
 		# Skyfall: on the floor under the hole.
 		return kit.on_floor(spell, origin)
 	var centre: Vector2 = kit.caster_place(actor, origin)
-	if Orbit.orbits_on(spell, self):
-		var turn: float = Orbit.drift_of(spell, self) * kit.clock()
-		return centre + DMath.rotated(direction.normalized(), turn) * spell.orbit_radius * spell.reach_scale
 	if spell.nova_ways() > 1:
 		return centre + direction.normalized() * spell.radius * NOVA_OUT
 	if spell.homing_range > 0.0:

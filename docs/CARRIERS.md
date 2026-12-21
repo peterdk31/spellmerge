@@ -38,7 +38,7 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 | `ARC` | It is thrown in an arc and lands: over everything while it flies, it meets nothing on the ground until it comes down, so bounce hops it on again where it lands and return throws it back to its caster. | lob |
 | `STAYS` | It leaves a thing of its own in the world, apart from its caster, that stays a while: Taunt draws the other teams to it. | rune, pool, wall, field, portal, black hole (and the Totem's) |
 | `FLIES` | What it hits with flies through the world on its own and can turn to fly at another body: Chain flies it on to the next foe (the owner, 2026-12-18: "Chain should always chain the current projectile"). Not a black hole (a well that stays), nor what strikes from the hand (a javelin's lunge, a spray's jet). | bolt/atom, swap, rocket, saw, wisps, chakram, lob |
-| `SKY` | It comes down from above onto a spot: it meets no wall and flies nowhere, but Chain strikes again from the sky on the next foe and Orbit puts its spot on the orbit ring (docs/milestones/thunderbolt.md; the owner, 2026-12-20). It has no aim: a scatter turns nothing on it (`UNAIMED`, with `WAVE`). | thunderbolt |
+| `SKY` | It comes down from above onto a spot: it meets no wall and flies nowhere, but Chain strikes again from the sky on the next foe (docs/milestones/thunderbolt.md; the owner, 2026-12-20). It has no aim: a scatter turns nothing on it (`UNAIMED`, with `WAVE`). | thunderbolt |
 
 Two other things a carrier says are not tags, because no card's need names them:
 
@@ -281,22 +281,21 @@ Lob's: it is no row of the projectile manager, so nothing there meets it.
   Its row lasts its `lifetime` after: the look's time, and Hold's repeat.
 - **Where:** Homing (`STEERABLE`, `homes_at_once`) strikes the nearest foe within its homing reach
   instead (none in reach: its caster's spot); a Nova's eight land on a ring one strike-width out
-  (`NOVA_OUT`); Orbit (`SKY`) on the orbit ring in the aim's direction, walking round with the clock;
-  Skyfall on the floor under the hole; a Penta's points, a totem, an `on hit` each on its own spot.
+  (`NOVA_OUT`); Skyfall on the floor under the hole; a Penta's points, a totem, an `on hit` each on its own spot.
   Added shots (+2, +3), a Mirror and spread land on the same spot at once, each with the whole
   damage, on one row (`_stacked`), drawn as one bolt with more strands.
 - **Chain** (`SKY`) strikes again from the sky on the next foe, the next step (above). **Hold**
   (`REPEATING`) strikes again each time the last bolt is over: a storm. **Echo** strikes again from
   wherever its caster is then.
-- **Wasted** (its tags): bounce, return, ghost, spiral, sticky, linger, plow, pierce, the speed cards,
+- **Wasted** (its tags): bounce, return, ghost, spiral, sticky, linger, plow, pierce, orbit (the owner, 2026-12-21: nothing to circle), the speed cards,
   growth, magnet, zap, shield, deflect, taunt, and the triggers that need it to last (`on near`, `on hurt`, `on any cast`, `timer`,
   `on recast`), `on wall` and `on block`.
-- **Reach** stretches its Homing's reach, its Chain's reach and its Orbit ring
+- **Reach** stretches its Homing's reach and its Chain's reach
   (`CompiledSpell.reach_scale`), and is wasted alone: a number field that counts only with one of some
-  cards beside it is the carrier's `numbers_with_cards()` (here `REACH` with Homing, Chain or Orbit),
+  cards beside it is the carrier's `numbers_with_cards()` (here `REACH` with Homing or Chain),
   read by the compiler as a need's `"or_cards"` (`StaffCompiler._modifiers_on`; the owner, 2026-12-20).
 - **An enemy's wind-up** is its warning (`landing_radius`: a ring on the floor round its feet, as a
-  leap's landing; none for a homing one, a Nova's or an Orbit's); a strike from the sky's ring gathers a
+  leap's landing; none for a homing one, or a Nova's); a strike from the sky's ring gathers a
   cloud's shadow inside it (`SpellsView.carrier_from_sky`, `telegraph_ring.gdshader`'s `ring_cloud`).
 - **Its look** (`gameplay/feel/thunderbolt_looks.gd`, its rows in C++ where the module is built,
   `MoteKernel.strike_rows`; from one typed read a frame: `SpellsView.bolts`, a `ThunderboltView`): a

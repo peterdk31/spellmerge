@@ -182,3 +182,18 @@ func test_a_rule_on_a_number_the_card_lacks_is_a_problem() -> void:
 	trigger.levels = [CardLevel.make(CardLevels.PAYLOAD_MANA, StatChange.How.TIMES, 0.9, 0.8)] as Array[CardLevel]
 	check(CardLevels.has_number(trigger, CardLevels.PAYLOAD_MANA) and not CardLevels.has_number(card, CardLevels.PAYLOAD_MANA), "payload mana is a trigger's only")
 	check(is_equal_approx(CardLevels.payload_mana(trigger, 10.0, 3), 8.0), "its own payload rule")
+
+
+## A trigger's own rule may shorten its wind-up (the Timer's tick; the owner, 2026-12-21), but a timer's
+## tick stays above 0 at every level: the validator says so for one that would reach 0.
+func test_a_timer_tick_a_level_takes_to_0_is_a_problem() -> void:
+	var timer := TriggerBase.new()
+	timer.id = &"made_up_timer"
+	timer.event = TriggerBase.Event.TIMER
+	timer.wind_up = 0.2
+	timer.levels = [CardLevel.make(&"wind_up", StatChange.How.ADD, -0.1, -0.2)] as Array[CardLevel]
+	var found: Array = SpellValidator.check_component(timer, {}).filter(func(problem: Dictionary) -> bool: return problem["rule"] == "levels")
+	check_equal(found.size(), 1, "its tick is 0 at level 3 (%s)" % [found])
+	timer.levels = [CardLevel.make(&"wind_up", StatChange.How.ADD, -0.05, -0.1)] as Array[CardLevel]
+	check(SpellValidator.check_component(timer, {}).filter(func(problem: Dictionary) -> bool: return problem["rule"] == "levels").is_empty(), "a tick of 0.1 s at level 3 is sound")
+	check_equal(CardLevels.better(timer, &"wind_up"), CardLevels.DOWN, "a shorter tick is better")

@@ -302,6 +302,12 @@ static func _check_trigger(trigger: TriggerBase) -> Array[Dictionary]:
 	var problems: Array[Dictionary] = []
 	if trigger.event == TriggerBase.Event.TIMER and not trigger.wind_up > 0.0:
 		problems.append(_problem("required-field", trigger.resource_path, "wind_up", "A TIMER trigger needs a `wind_up` above 0 seconds: its tick (it fires at most once a physics step)."))
+	elif trigger.event == TriggerBase.Event.TIMER:
+		# Its tick at every level (its own `levels` may shorten it: `CardLevels`) stays above 0 too.
+		for level in range(CardLevels.FIRST + 1, CardLevels.TOP + 1):
+			var at: float = (CardLevels.leveled(trigger, level) as TriggerBase).wind_up
+			if not at > 0.0:
+				problems.append(_problem("levels", trigger.resource_path, "levels", "A TIMER trigger's `wind_up` is %s s at level %d; its tick must stay above 0 seconds at every level. Shorten it less in its `levels` (core/base/card_level.gd)." % [at, level]))
 	return problems
 
 

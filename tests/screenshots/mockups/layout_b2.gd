@@ -54,12 +54,20 @@ func _layout_more() -> bool:
 	var c: float = _c()
 	var pad: float = 4.0 if _compact else 6.0
 	var label: float = _line(UiText.Role.LABEL)
-	var tile := Vector2(c * 3.0, c * 2.0 + 4.0 + (label + 1.0 if _b3 and not _compact else 0.0))
+	var tile := Vector2(c * 3.0, c * 2.0 + 4.0)
+	if _b3:
+		# B3 (the owner: "The staff sockets does not need to show the cards"): the button, the staff
+		# and its sockets only.
+		tile = Vector2(c * 2.0 + 8.0, c * 1.5 + 6.0)
 	var staffs_width: float = tile.x * 4.0 + GAP * 3.0
+	# B3: the quick slots a 2 x 2 block of cells beside the staffs (the owner: "can be condensed more").
+	var quick_block: float = 2.0 * (c + GAP) - GAP if _b3 else 0.0
 	var relics_width: float = float(RELIC_COLUMNS) * (c + GAP) - GAP
-	var inner_width: float = staffs_width + 8.0 + relics_width
+	var inner_width: float = staffs_width + 8.0 + relics_width + (quick_block + 8.0 if _b3 else 0.0)
 	var quick_height: float = label + 3.0 + c
 	var equip_height: float = tile.y + 4.0 + quick_height
+	if _b3:
+		equip_height = maxf(tile.y, 2.0 * (c + GAP) - GAP)
 	var bag_height: float = label + 3.0 + float(BAG_ROWS) * (c + GAP)
 	var height: float = pad + label + 4.0 + label + 3.0 + equip_height + 5.0 + bag_height + 3.0 + ActionRowScript.height() + pad
 	var width: float = inner_width + pad * 2.0
@@ -81,8 +89,11 @@ func _layout_more() -> bool:
 	_text(Vector2(x, y), health, UiText.Role.LABEL, HudArt.TEXT_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, inner_width)
 	y += label + 4.0
 	var relics: Array = model.relics()
-	var relics_x: float = x + staffs_width + 8.0
+	var quick_x: float = x + staffs_width + 8.0
+	var relics_x: float = x + staffs_width + 8.0 + (quick_block + 8.0 if _b3 else 0.0)
 	_text(Vector2(x, y), "STAFFS", UiText.Role.LABEL, HudArt.TEXT_DIM)
+	if _b3:
+		_text(Vector2(quick_x, y), "QUICK", UiText.Role.LABEL, HudArt.TEXT_DIM)
 	_text(Vector2(relics_x, y), "RELICS %d/%d" % [relics.size(), model.most_relics()], UiText.Role.LABEL, HudArt.TEXT_DIM)
 	_hair(Vector2(x, y + label + 1.0), inner_width)
 	y += label + 3.0
@@ -108,11 +119,14 @@ func _layout_more() -> bool:
 				_op("target", {"rect": cell})
 		else:
 			_op("lock", {"rect": cell})
-	# The quick slots, under the staffs.
+	if _b3:
+		_quick_block(quick_x, y, fits.has("quick"))
+	# The quick slots, under the staffs (B2).
 	var quick_y: float = y + tile.y + 4.0
-	_text(Vector2(x, quick_y), "QUICK SLOTS", UiText.Role.LABEL, HudArt.TEXT_DIM)
+	if not _b3:
+		_text(Vector2(x, quick_y), "QUICK SLOTS", UiText.Role.LABEL, HudArt.TEXT_DIM)
 	quick_y += label + 3.0
-	for arm in ARMS:
+	for arm in (0 if _b3 else ARMS):
 		var cell := Rect2(x + float(arm) * (tile.x + GAP), quick_y, c, c)
 		_slot_rects["quick%d" % arm] = cell
 		_rect(cell, CELL_FILL)
@@ -122,7 +136,7 @@ func _layout_more() -> bool:
 			_op("target", {"rect": cell})
 		var said: String = (ARM_SHORT[arm] if _compact else ARM_LABELS[arm]) + ("  x%d" % int(shown["count"]) if int(shown["count"]) > 0 else "")
 		_text(Vector2(cell.end.x + 3.0, cell.position.y + floorf((c - label) * 0.5)), said, UiText.Role.LABEL, HudArt.TEXT_MUTED)
-	if not _compact:
+	if not _compact and not _b3:
 		var stats_y: float = y + 2.0 * (c + GAP) + 4.0
 		_text(Vector2(relics_x, stats_y), "COINS %d   KEYS %d" % [model.coins(), model.keys()], UiText.Role.LABEL, HudArt.TEXT_MUTED)
 	y += equip_height + 5.0
@@ -217,6 +231,25 @@ func _fits(carried: Dictionary) -> Array[String]:
 	return out
 
 
+## B3's quick slots: a 2 x 2 block of cells, each its item's icon, its d-pad arm's arrow and its count.
+func _quick_block(at_x: float, at_y: float, target: bool) -> void:
+	var c: float = _c()
+	var label: float = _line(UiText.Role.LABEL)
+	# Up and Right on top, Left and Down under them (each marked with its arrow).
+	var places: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]
+	for arm in ARMS:
+		var cell := Rect2(at_x + float(places[arm].x) * (c + GAP), at_y + float(places[arm].y) * (c + GAP), c, c)
+		_slot_rects["quick%d" % arm] = cell
+		_rect(cell, CELL_FILL)
+		var shown: Dictionary = model.quick(arm)
+		_tex(shown["icon"] as Texture2D, cell.grow(-3.0))
+		_op("more", {"shape": "arm", "rect": cell, "arm": arm})
+		if int(shown["count"]) > 1:
+			_text(Vector2(cell.position.x, cell.end.y - label + 1.0), str(int(shown["count"])), UiText.Role.LABEL, HudArt.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, c - 1.0)
+		if target:
+			_op("target", {"rect": cell})
+
+
 ## Whether bag item `item` fits slot `slot` (B3's highlight): its kind, and a sigil not on that staff.
 func _fits_slot(item: Dictionary, slot: Dictionary) -> bool:
 	if not _fits(item).has(_kind_word(slot)):
@@ -265,7 +298,7 @@ func _staff_tile(hand: int, box: Rect2, target: bool, socket_target: bool) -> vo
 	_rect(box, Color(1.0, 1.0, 1.0, 0.04))
 	if target:
 		_op("target", {"rect": box})
-	_glyph(HAND_ACTIONS[hand], box.position + Vector2(2.0, 2.0))
+	_glyph(HAND_ACTIONS[hand], box.position + (Vector2(2.0, box.size.y - c * 0.5 - 2.0 - 5.0) if _b3 else Vector2(2.0, 2.0)))
 	var sigils: Array = shown["sigils"]
 	var socket := Rect2(box.end.x - c * 0.5 - 3.0, box.position.y + 2.0, c * 0.5, c * 0.5)
 	if _b3:
@@ -290,14 +323,17 @@ func _staff_tile(hand: int, box: Rect2, target: bool, socket_target: bool) -> vo
 			_op("target", {"rect": socket.grow(1.5)})
 		if not sigils.is_empty():
 			_tex(sigils[0] as Texture2D, Rect2(socket.get_center() - Vector2(4.0, 4.0), Vector2(8.0, 8.0)))
+	if _b3:
+		# B3: its button beside the staff, the sockets above; no name, no cards (the popover has them).
+		var big := Rect2(box.end.x - c - 3.0, box.end.y - c - 2.0, c, c)
+		_rect(big, CELL_FILL)
+		_staff_head(shown["head"] as Texture2D, big)
+		return
 	var head := Rect2(box.position.x + 2.0, box.position.y + 13.0, c, c)
 	_rect(head, CELL_FILL)
 	_staff_head(shown["head"] as Texture2D, head)
 	var words_x: float = head.end.x + 3.0
-	if _b3 and not _compact:
-		# B3: its sockets take the top line, so its name sits along the bottom.
-		_text(Vector2(box.position.x + 3.0, box.end.y - label - 1.0), _fit(String(shown["name"]), box.size.x - 6.0, UiText.Role.LABEL), UiText.Role.LABEL, HudArt.TEXT)
-	elif not _compact:
+	if not _compact:
 		_text(Vector2(box.position.x + 20.0, box.position.y + 2.0 + floorf((10.0 - label) * 0.5)), _fit(String(shown["name"]).replace(" staff", ""), box.end.x - socket.size.x - 6.0 - box.position.x - 20.0, UiText.Role.LABEL), UiText.Role.LABEL, HudArt.TEXT)
 	var cards: Array = shown["cards"]
 	var per_line: int = int(floorf((box.end.x - 2.0 - words_x + 1.0) / 9.0))
@@ -432,8 +468,27 @@ func _draw_more(made: Dictionary) -> void:
 	match String(made.get("shape", "")):
 		"ghost":
 			HudArt.dashed_tile(self, made["rect"], HudArt.TEXT_DIM, Color(HudArt.TEXT_DIM, 0.5))
+		"arm":
+			_draw_arm(made["rect"], int(made["arm"]))
 		"mouse_hints":
 			_draw_mouse_hints(made["at"], float(made["width"]))
+
+
+## A quick cell's d-pad arm: a small arrow in its top left corner pointing that way.
+func _draw_arm(cell: Rect2, arm: int) -> void:
+	var at: Vector2 = cell.position + Vector2(2.5, 2.5)
+	var colour: Color = HudArt.TEXT_MUTED
+	var points: PackedVector2Array
+	match arm:
+		0:
+			points = PackedVector2Array([at + Vector2(1.5, 0.0), at + Vector2(3.0, 2.0), at + Vector2(0.0, 2.0)])
+		1:
+			points = PackedVector2Array([at + Vector2(3.0, 1.5), at + Vector2(1.0, 0.0), at + Vector2(1.0, 3.0)])
+		2:
+			points = PackedVector2Array([at + Vector2(1.5, 2.5), at + Vector2(0.0, 0.5), at + Vector2(3.0, 0.5)])
+		_:
+			points = PackedVector2Array([at + Vector2(0.0, 1.5), at + Vector2(2.0, 0.0), at + Vector2(2.0, 3.0)])
+	draw_colored_polygon(points, colour)
 
 
 ## The mouse's buttons in words, each after a small mouse with the button lit.

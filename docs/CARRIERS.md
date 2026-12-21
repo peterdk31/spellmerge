@@ -290,7 +290,7 @@ Lob's: it is no row of the projectile manager, so nothing there meets it.
 - **Wasted** (its tags): bounce, return, ghost, spiral, sticky, linger, plow, pierce, orbit (the owner, 2026-12-21: nothing to circle), the speed cards,
   growth, magnet, zap, shield, deflect, taunt, and the triggers that need it to last (`on near`, `on hurt`, `on any cast`, `timer`,
   `on recast`), `on wall` and `on block`.
-- **Reach** stretches its Homing's reach, its Chain's reach
+- **Reach** stretches its Homing's reach and its Chain's reach
   (`CompiledSpell.reach_scale`), and is wasted alone: a number field that counts only with one of some
   cards beside it is the carrier's `numbers_with_cards()` (here `REACH` with Homing or Chain),
   read by the compiler as a need's `"or_cards"` (`StaffCompiler._modifiers_on`; the owner, 2026-12-20).

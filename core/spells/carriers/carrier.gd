@@ -44,7 +44,7 @@ func numbers() -> int:
 ## The number fields that count on it only with one of some cards beside them, as a need's
 ## `"or_cards"` (`ModifierBase.RULES`): {a `CarrierNumbers` field: the behaviours, any of which, working
 ## on it, makes that field count}. None by default. A thunderbolt has no reach of its own, but a reach
-## card stretches its homing, its chain and its orbit ring (docs/milestones/thunderbolt.md): wasted
+## card stretches its homing and its chain (docs/milestones/thunderbolt.md): wasted
 ## alone, working with one of them (`StaffCompiler._modifiers_on`).
 func numbers_with_cards() -> Dictionary:
 	return {}

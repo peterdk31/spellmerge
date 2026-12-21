@@ -75,9 +75,9 @@ func test_its_tags_say_how_the_cards_meet_it() -> void:
 	check(bolt.has(CarrierTraits.HIT) and bolt.has(CarrierTraits.STEERABLE) and bolt.has(CarrierTraits.REPEATING), "it hits, homing places it, hold repeats it")
 	for tag: int in [CarrierTraits.PROJECTILE, CarrierTraits.RAY, CarrierTraits.OBJECT, CarrierTraits.ARC, CarrierTraits.GUARD, CarrierTraits.STAYS, CarrierTraits.DURATION, CarrierTraits.ATTACHED, CarrierTraits.FLIES]:
 		check(not bolt.has(tag), "not tag %d" % tag)
-	for works: int in [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.HOLD, ModifierBase.Behaviour.ORBIT, ModifierBase.Behaviour.PENTA, ModifierBase.Behaviour.NOVA, ModifierBase.Behaviour.SKYFALL, ModifierBase.Behaviour.ECHO, ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.HEAVY, ModifierBase.Behaviour.PULL]:
+	for works: int in [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.HOLD, ModifierBase.Behaviour.PENTA, ModifierBase.Behaviour.NOVA, ModifierBase.Behaviour.SKYFALL, ModifierBase.Behaviour.ECHO, ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.HEAVY, ModifierBase.Behaviour.PULL]:
 		check(bolt.works(works), "behaviour %d works on it" % works)
-	for wasted: int in [ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.RETURN, ModifierBase.Behaviour.GHOST, ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.STICKY, ModifierBase.Behaviour.LINGER, ModifierBase.Behaviour.PLOW, ModifierBase.Behaviour.MAGNET, ModifierBase.Behaviour.GROWTH, ModifierBase.Behaviour.ZAP, ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT, ModifierBase.Behaviour.TAUNT]:
+	for wasted: int in [ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.RETURN, ModifierBase.Behaviour.GHOST, ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.STICKY, ModifierBase.Behaviour.LINGER, ModifierBase.Behaviour.PLOW, ModifierBase.Behaviour.ORBIT, ModifierBase.Behaviour.MAGNET, ModifierBase.Behaviour.GROWTH, ModifierBase.Behaviour.ZAP, ModifierBase.Behaviour.SHIELD, ModifierBase.Behaviour.DEFLECT, ModifierBase.Behaviour.TAUNT]:
 		check(not bolt.works(wasted), "behaviour %d is wasted on it" % wasted)
 	for fires: int in [TriggerBase.Event.HIT, TriggerBase.Event.KILL, TriggerBase.Event.EXPIRE]:
 		check(bolt.fires(fires), "event %d fires on it" % fires)
@@ -154,12 +154,12 @@ func test_a_homing_strike_lands_on_the_nearest_foe_in_reach() -> void:
 
 
 func test_reach_is_wasted_alone_and_stretches_homing_beside_it() -> void:
-	# The owner, 2026-12-20: Reach stretches Homing's reach, Chain's reach and the Orbit ring.
+	# The owner, 2026-12-20: Reach stretches Homing's reach, Chain's reach (Orbit is wasted on it: the owner, 2026-12-21).
 	var bolt: Carrier = Carriers.of(&"thunderbolt")
 	var reach: ModifierBase = load("res://content/spells/modifiers/reach/reach.tres") as ModifierBase
 	var homing: ModifierBase = load("res://content/spells/modifiers/homing/homing.tres") as ModifierBase
 	check(not StaffCompiler.card_works(reach, &"thunderbolt"), "alone it is wasted: nothing of its own to stretch")
-	check_equal(bolt.numbers_with_cards().get(CarrierNumbers.REACH, []), [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.CHAIN, ModifierBase.Behaviour.ORBIT], "it counts with homing, chain or orbit")
+	check_equal(bolt.numbers_with_cards().get(CarrierNumbers.REACH, []), [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.CHAIN], "it counts with homing or chain")
 	# A foe past Homing's reach, inside it stretched.
 	var foe := Vector2(homing.behaviour_reach * (1.0 + (reach.reach_mult - 1.0) * 0.5), 0.0)
 	for stretched: bool in [false, true]:

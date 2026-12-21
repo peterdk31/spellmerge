@@ -55,8 +55,12 @@ static func lay_out(room: Vector2, compact: bool, corner: Vector2i, line: float,
 	var inner_width: float = staffs_width + PART_GAP + quick_width + PART_GAP + relics_width
 	var band_height: float = maxf(tile.y, float(relic_rows) * (c + GAP) - GAP)
 	var bag_rows: int = BAG_ROWS_QUARTER if compact else BAG_ROWS
+	var rest: float = pad + line + 4.0 + line + 3.0 + band_height + 6.0 + line + 3.0 + 4.0 + bar + pad
+	# The bag gives up rows (down to one) where the room is too short for them (a quarter at Large text).
+	while bag_rows > 1 and rest + float(bag_rows) * (c + GAP) - GAP > room.y - margin * 2.0:
+		bag_rows -= 1
 	var bag_height: float = float(bag_rows) * (c + GAP) - GAP
-	var height: float = pad + line + 4.0 + line + 3.0 + band_height + 6.0 + line + 3.0 + bag_height + 4.0 + bar + pad
+	var height: float = rest + bag_height
 	var size := Vector2(inner_width + pad * 2.0, height)
 	var at := Vector2.ZERO
 	if compact:

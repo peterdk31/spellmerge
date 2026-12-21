@@ -165,6 +165,10 @@ var _press_key: String = ""
 var _pointer: Vector2 = Vector2(-1.0, -1.0)
 var _context: Dictionary = {}
 
+## The slots lit (their keys) while something is carried or a slot chosen, made as either changes.
+var _fits: Dictionary = {}
+## The bag cells lit while a slot is chosen (index: true), made as it changes.
+var _lit: Dictionary = {}
 ## Words made as they change (`_make_texts`), never a frame.
 var _stats_words: String = ""
 var _relics_words: String = ""
@@ -278,7 +282,11 @@ func open_equipment() -> bool:
 	_carry = {}
 	_carry_from = NONE
 	_chosen = {}
+	_choices = []
+	_targets = []
+	_fits = {}
 	_context = {}
+	_press_key = ""
 	_note = ""
 	_note_left = 0.0
 	_ring_strength = 0.0
@@ -610,7 +618,11 @@ func _move_in_bag(place: Vector2i, direction: Vector2i) -> void:
 			_scroll -= 1
 			_go(Layout.bag_key(0, place.x), true)
 		else:
-			_go(Layout.neighbour(_layout.get("rects", {}), _cursor, direction, _slot_keys()))
+			var up: Array[String] = []
+			for key: String in _slot_keys():
+				if not key.begins_with("socket"):
+					up.append(key)
+			_go(Layout.neighbour(_layout.get("rects", {}), _cursor, direction, up))
 		return
 	var below: int = item + columns
 	if below >= _cells.size():
@@ -999,13 +1011,16 @@ func uses_mouse() -> bool:
 
 ## The key under `at` (this control's pixels): a slot, or a bag cell holding an item; "" none.
 func key_at(at: Vector2) -> String:
+	var found: String = ""
 	for key: String in keys():
 		if not rect_of(key).has_point(at):
 			continue
 		if Layout.bag_place(key).x >= 0 and _cell_index(key) >= _cells.size():
 			return ""
-		return key
-	return ""
+		# A socket lies inside its tile: the smaller wins.
+		if found == "" or rect_of(key).get_area() < rect_of(found).get_area():
+			found = key
+	return found
 
 
 ## The pointer moved to `at`: the cursor follows it onto a cell (a slot chosen: onto a lit one).
@@ -1061,6 +1076,7 @@ func release_mouse(button: MouseButton, at: Vector2) -> void:
 	if _carry.is_empty() or from == "" or key == "" or key == from:
 		return
 	_cursor = key
+	_after_move()
 	accept()
 
 
@@ -1190,8 +1206,13 @@ func _on_closed(player: int) -> void:
 		return
 	_open = false
 	_carry = {}
+	_carry_from = NONE
 	_chosen = {}
+	_choices = []
+	_targets = []
+	_fits = {}
 	_context = {}
+	_press_key = ""
 	_popover.hide_popover()
 	_changed()
 
@@ -1247,11 +1268,11 @@ func _refill() -> void:
 				_cursor = _show_cell(at)
 				break
 	if not _carry.is_empty():
-		var still: bool = false
-		for cell: Dictionary in _cells:
-			if Rows.key_of(cell) == Rows.key_of(_carry):
-				still = true
-		if not still:
+		_carry_from = NONE
+		for at in _cells.size():
+			if Rows.key_of(_cells[at]) == Rows.key_of(_carry):
+				_carry_from = at
+		if _carry_from == NONE:
 			_carry = {}
 	if not _chosen.is_empty():
 		_choices = Slots.candidates(_mirror, _chosen, _registry())
@@ -1270,6 +1291,11 @@ func _refill() -> void:
 func _after_move() -> void:
 	if _cursor.begins_with("cell"):
 		_cursor = _show_cell(_cursor.substr(4).to_int())
+	_fits = _fitting_slots()
+	_lit.clear()
+	for key: String in _targets:
+		if key.begins_with("cell"):
+			_lit[key.substr(4).to_int()] = true
 	_make_texts()
 	_show_bar()
 	_show_popover()
@@ -1502,7 +1528,9 @@ func _carried_rect() -> Rect2:
 	var at: Rect2 = rect_of(_cursor)
 	if uses_mouse() and _pointer.x >= 0.0:
 		return Rect2(_pointer - Vector2(c, c) * 0.5, Vector2(c, c))
-	return Rect2(at.get_center() - Vector2(c, c) * 0.5 + LIFT * c, Vector2(c, c))
+	# Over the ring as it slides (Smooth: it rides the cursor, never jumps a cell).
+	var under: Rect2 = _ring if _ring.size.x > 0.0 else at
+	return Rect2(under.get_center() - Vector2(c, c) * 0.5 + LIFT * c, Vector2(c, c))
 
 
 # --- Drawing ----------------------------------------------------------------------------
@@ -1534,7 +1562,7 @@ func _draw() -> void:
 	var width: float = float(_layout["inner_width"])
 	HudArt.hairline(self, _layout["band_rule"], width, HAIRLINE)
 	HudArt.hairline(self, _layout["bag_rule"], width, HAIRLINE)
-	var fits: Dictionary = _fitting_slots()
+	var fits: Dictionary = _fits
 	for hand in HANDS:
 		_draw_tile(hand, fits)
 	for arm in ARMS:
@@ -1579,9 +1607,10 @@ func _fitting_slots() -> Dictionary:
 		for key: String in _slot_keys():
 			if Rows.fits(_carry, Slots.candidates(_mirror, slot_of(key), _registry())):
 				out[key] = true
-	for key: String in _targets:
-		if key.begins_with("hand"):
-			out[key] = true
+	if not _chosen.is_empty():
+		for key: String in _targets:
+			if key.begins_with("hand"):
+				out[key] = true
 	return out
 
 
@@ -1728,7 +1757,7 @@ func _draw_bag() -> void:
 			if _counts.has(at):
 				canvas.draw_string(font, Vector2(cell.position.x, cell.end.y - label + 1.0 + font.get_ascent(label_size)), String(_counts[at]), HORIZONTAL_ALIGNMENT_RIGHT, c - 1.0, label_size, HudArt.TEXT)
 			if not _chosen.is_empty():
-				if _targets.has("cell%d" % at):
+				if _lit.has(at):
 					HudArt.dashed_tile(canvas, cell, HudArt.GOLD, Color(HudArt.GOLD, 0.12))
 				else:
 					canvas.draw_rect(cell, DIMMED)

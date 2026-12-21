@@ -26,7 +26,6 @@ extends RefCounted
 
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const Slots := preload("res://hud/menus/equipment/equipment_slots.gd")
-const RegistryScript := preload("res://core/registry/registry.gd")
 
 const NONE: int = -1
 const HANDS: int = 4

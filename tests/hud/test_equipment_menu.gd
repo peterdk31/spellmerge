@@ -433,6 +433,29 @@ func test_the_mouse_drags_and_drops_and_its_right_button_lists_the_actions() -> 
 	check(panel.context_words().is_empty(), "the list closed")
 
 
+## Regression (review): a socket lies inside its tile, and the mouse found the tile first.
+func test_the_mouse_points_at_and_clicks_a_sigil_socket() -> void:
+	_start()
+	check(_wizard.inventory.add(ItemStack.of(ItemKinds.SIGIL, &"cast_when_hurt", 1)), "a sigil")
+	var panel: EquipmentScript = _open()
+	var socket: Vector2 = panel.rect_of("socket0_0").get_center()
+	panel.point(socket)
+	check_equal(panel.cursor(), "socket0_0", "pointing at the socket: the socket, not its tile")
+	panel.press_mouse(MOUSE_BUTTON_LEFT, socket)
+	check_equal(panel.chosen(), Slots.slot(Slots.Kind.SIGIL, 0, 0), "a click chooses it")
+
+
+## Regression (review): a slot chosen when the panel closed left the other staffs outlined.
+func test_closing_forgets_the_slot_chosen() -> void:
+	_start()
+	var panel: EquipmentScript = _open()
+	_press(&"accept")
+	check(not panel.targets().is_empty(), "lit")
+	_press(&"inventory")
+	_open()
+	check(panel.chosen().is_empty() and panel.targets().is_empty(), "opened again: nothing chosen or lit")
+
+
 ## The middle of the right-click list's row `row`.
 func _context_row(panel: EquipmentScript, row: int) -> Vector2:
 	var context: Dictionary = panel.get("_context")

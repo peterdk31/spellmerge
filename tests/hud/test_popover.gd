@@ -147,8 +147,9 @@ func test_it_unrolls_with_its_actions_and_rolls_up() -> void:
 	check(not popover.is_moving(), "settled")
 	check_equal(popover.modulate.a, 1.0, "fully in")
 	check_equal(popover.height_now(), popover.full_height(), "unrolled")
-	check_equal(popover.get_child_count(), 3, "an action row a line")
-	for line: Node in popover.get_children():
+	var body: Node = popover.get_node("Body")
+	check_equal(body.get_child_count(), 3, "an action row a line")
+	for line: Node in body.get_children():
 		check((line as CanvasItem).visible, "%s shown, unrolled" % line.name)
 	check(not popover.compact(), "wide: full labels")
 	popover.hide_popover()
@@ -176,17 +177,45 @@ func test_a_change_while_shown_never_jumps() -> void:
 	check_equal(popover.modulate.a, fading, "shown again: on from where it was, not from nothing")
 	_steps(popover, 30)
 	var tall: Dictionary = short.duplicate()
+	tall["title"] = "Star staff"
 	tall["rows"] = StatsScript.compare(StatsScript.of_staff(CRYSTAL), {})
 	popover.show_popover(tall, Rect2(10.0, 60.0, 60.0, 12.0), ROOM)
-	check(popover.full_height() > low, "more to show")
+	check_equal(popover.title(), "Star staff", "told the new one")
 	check_equal(popover.height_now(), low, "its height not in one jump")
 	check_equal(popover.position.y, 10.0, "nor its place")
+	var body: CanvasItem = popover.get_node("Body") as CanvasItem
 	popover.step(FRAME)
-	check(popover.height_now() > low and popover.height_now() < popover.full_height(), "easing taller")
+	check(body.modulate.a < 1.0 and body.modulate.a > 0.0, "its contents fade out first, never swapped in one jump")
 	check(popover.position.y > 10.0 and popover.position.y < 60.0, "easing down to its new anchor")
-	_steps(popover, 60)
+	var alphas: Array[float] = []
+	var heights: Array[float] = []
+	for _frame in 60:
+		popover.step(FRAME)
+		alphas.append(body.modulate.a)
+		heights.append(popover.height_now())
+	check(alphas.min() == 0.0, "faded out to change: %s" % [alphas.slice(0, 8)])
+	check(popover.full_height() > low, "more to show")
+	for at in range(1, heights.size()):
+		check(heights[at] - heights[at - 1] < popover.full_height() - low, "its height eases taller, never one jump")
 	check(not popover.is_moving(), "and arrives")
+	check_equal(body.modulate.a, 1.0, "faded in again")
 	check_equal(popover.position.y, 60.0, "level with its new anchor")
+
+
+## Regression (review): placed in a room too short for it all, it leaves its strips out (its stats,
+## words and actions stay) rather than spill past its room.
+func test_a_short_room_leaves_the_strips_out() -> void:
+	var popover: PopoverScript = _made()
+	var strip: Dictionary = {"label": "After", "icons": [null, null, null], "marks": PackedInt32Array()}
+	var data: Dictionary = {"title": "Keen Crystal staff", "rows": StatsScript.compare(StatsScript.of_staff(CRYSTAL), {}), "strips": [strip, strip] as Array[Dictionary], "actions": [ActionRowScript.entry(&"accept", "Equip")] as Array[Dictionary]}
+	popover.show_popover(data, ANCHOR, ROOM)
+	check(not popover.strips_left_out(), "room enough: its strips")
+	var roomy: float = popover.full_height()
+	popover.reset()
+	var short := Rect2(0.0, 0.0, 640.0, roomy - 10.0)
+	popover.show_popover(data, ANCHOR, short)
+	check(popover.strips_left_out(), "too short: its strips left out")
+	check(popover.full_height() <= short.size.y, "it fits: %s in %s" % [popover.full_height(), short.size.y])
 
 
 ## Inline: in its host's frame, as wide as told, no glass or actions of its own; `measure` says a
@@ -204,6 +233,6 @@ func test_the_inline_form() -> void:
 	check_equal(popover.popover_width(), 150.0, "as wide as told")
 	check_equal(popover.full_height(), measured, "as tall as measured")
 	check_equal(popover.position, Vector2(4.0, 20.0), "where its host put it")
-	check_equal(popover.get_child_count(), 0, "no actions of its own: its host's row says them")
+	check_equal(popover.get_node("Body").get_child_count(), 0, "no actions of its own: its host's row says them")
 	popover.reset()
 	check(not popover.visible and not popover.is_open(), "reset: gone at once")

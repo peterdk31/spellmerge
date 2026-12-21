@@ -41,8 +41,9 @@ extends Control
 ## Narrower than COMPACT_BELOW it labels its stats short ("DMG"): a 4-player quarter's form.
 ##
 ## Smooth (docs/STYLE.md): it unrolls from its top and fades in over UNROLL_SECONDS as it shows, rolls
-## up and fades as it hides; told something new while shown, its height and place ease to the new
-## ones (the view's own time, never the simulation). Drawn in the flat look (`HudArt`: glass,
+## up and fades as it hides; told something new while shown, its contents fade out and in again
+## (SWAP_SECONDS each way) while its height and place ease to the new ones (the view's own time,
+## never the simulation). Placed in a room too short for all of it, it leaves its strips out. Drawn in the flat look (`HudArt`: glass,
 ## hairlines; the actions' slim chips) and the thin face's roles (`UiText`: the body role, small
 ## capitals in the label role), following the Text size (laid out again on
 ## NOTIFICATION_THEME_CHANGED). Shapes and icons, then text.
@@ -91,6 +92,8 @@ const COLUMN_WIDTH: float = 200.0
 ## a second when told something new while shown.
 const UNROLL_SECONDS: float = 0.12
 const SHAPE_FOLLOW: float = 0.35
+## Seconds its contents fade out (and as long in) when told something else while shown.
+const SWAP_SECONDS: float = 0.06
 ## Its glass, a little denser than a menu card's: it sits over a menu's own rows.
 const OPACITY: float = 0.96
 
@@ -136,6 +139,17 @@ var _place: Vector2 = Vector2.ZERO
 var _action_rows: Array[ActionRowScript] = []
 ## True while `measure` lays out another's data (its rows and place left as they are).
 var _measuring: bool = false
+## Its contents (everything but its glass and notch), on a canvas of their own so a change while shown
+## fades them out and in (`_swap`, 0 to 1) while the glass eases to the new height and place; what
+## they change to waits in `_next` (`_pending`) till they have faded out.
+var _body: Control = null
+var _swap: float = 1.0
+var _pending: bool = false
+var _next: Dictionary = {}
+## True when its last layout had to leave its strips out to fit its room.
+var _strips_left_out: bool = false
+## Whether the inline form draws the hairline along its top (false: its host draws one).
+var own_rule: bool = true
 
 
 func _init() -> void:
@@ -143,6 +157,12 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	visible = false
 	modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_body = Control.new()
+	_body.name = "Body"
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_body.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_body)
+	_body.draw.connect(_draw_body)
 
 
 ## The input manager its actions' glyphs follow (its seat's device).
@@ -154,8 +174,12 @@ func bind(input: InputManagerScript) -> void:
 
 ## Be at most `width` layout pixels wide (placed; inline: exactly), short labels under COMPACT_BELOW.
 func fit_width(width: float) -> void:
-	_max_width = maxf(width, MIN_WIDTH) if inline else clampf(width, MIN_WIDTH, MAX_WIDTH)
-	_compact = width < COMPACT_BELOW
+	var widest: float = maxf(width, MIN_WIDTH) if inline else clampf(width, MIN_WIDTH, MAX_WIDTH)
+	var compact_now: bool = width < COMPACT_BELOW
+	if widest == _max_width and compact_now == _compact:
+		return
+	_max_width = widest
+	_compact = compact_now
 	if not _data.is_empty():
 		_lay_out()
 
@@ -164,20 +188,32 @@ func fit_width(width: float) -> void:
 ## neither is used).
 func show_popover(data: Dictionary, anchor: Rect2 = Rect2(), room: Rect2 = Rect2()) -> void:
 	# Fresh only when fully hidden: shown again while it rolls up, it eases on from where it is.
-	var fresh: bool = not visible
-	_data = data
+	var fresh: bool = not visible or _data.is_empty()
 	_anchor = anchor
 	_room = room
 	_open = true
 	visible = true
+	if not fresh and data != _data and _unroll > 0.0:
+		# Something else while shown: its contents fade out first (`step`), then change and fade in.
+		_next = data
+		_pending = true
+		if not inline:
+			# It sets off to its new anchor at once (its size follows once its contents change).
+			var at: Dictionary = placed(Vector2(_width, _full), _anchor, _room, GAP)
+			_place = (at["rect"] as Rect2).position
+			_side = int(at["side"])
+		return
+	_pending = false
+	_data = data
 	_lay_out()
 	if fresh:
 		_unroll = 0.0
+		_swap = 1.0
 		_height = _full
 		if not inline:
 			position = _place
 		size = Vector2(_width, _full)
-	queue_redraw()
+	_redraw()
 
 
 ## Roll up and fade out (it hides once rolled up).
@@ -190,6 +226,9 @@ func reset() -> void:
 	_open = false
 	_unroll = 0.0
 	_data = {}
+	_next = {}
+	_pending = false
+	_swap = 1.0
 	visible = false
 	modulate = Color(1.0, 1.0, 1.0, 0.0)
 	for line in _action_rows:
@@ -223,15 +262,15 @@ func popover_width() -> float:
 
 ## What it shows (for tests): its title, note, stat rows and actions' entries.
 func title() -> String:
-	return String(_data.get("title", ""))
+	return String(_told().get("title", ""))
 
 
 func tag() -> String:
-	return String(_data.get("tag", ""))
+	return String(_told().get("tag", ""))
 
 
 func is_headless() -> bool:
-	return bool(_data.get("headless", false))
+	return bool(_told().get("headless", false))
 
 
 func description_lines() -> PackedStringArray:
@@ -243,25 +282,35 @@ func columns() -> int:
 
 
 func note() -> String:
-	return String(_data.get("note", ""))
+	return String(_told().get("note", ""))
 
 
 func rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	out.assign(_data.get("rows", []) as Array)
+	out.assign(_told().get("rows", []) as Array)
 	return out
 
 
 func strips() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	out.assign(_data.get("strips", []) as Array)
+	out.assign(_told().get("strips", []) as Array)
 	return out
 
 
 func actions() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	out.assign(_data.get("actions", []) as Array)
+	out.assign(_told().get("actions", []) as Array)
 	return out
+
+
+## What it was last told (what it shows, or fades to).
+func _told() -> Dictionary:
+	return _next if _pending else _data
+
+
+## Whether its last layout left its strips out to fit its room.
+func strips_left_out() -> bool:
+	return _strips_left_out
 
 
 ## The full height `data` would take at its width now, without showing it (a host keeping room for
@@ -277,6 +326,9 @@ func measure(data: Dictionary) -> float:
 	_data = kept
 	if not kept.is_empty():
 		_lay_out()
+	else:
+		_full = 0.0
+		_lines = PackedStringArray()
 	_measuring = false
 	_place = place
 	_side = kept_side
@@ -287,7 +339,7 @@ func measure(data: Dictionary) -> float:
 func is_moving() -> bool:
 	if _data.is_empty():
 		return false
-	return _unroll != (1.0 if _open else 0.0) or _height != _full or (not inline and position != _place)
+	return _pending or _swap < 1.0 or _unroll != (1.0 if _open else 0.0) or _height != _full or (not inline and position != _place)
 
 
 ## One frame on, `delta` seconds (the view's own time).
@@ -295,6 +347,16 @@ func step(delta: float) -> void:
 	if _data.is_empty():
 		return
 	_unroll = move_toward(_unroll, 1.0 if _open else 0.0, delta / UNROLL_SECONDS)
+	if _pending:
+		_swap = move_toward(_swap, 0.0, delta / SWAP_SECONDS)
+		if _swap <= 0.0:
+			_pending = false
+			_data = _next
+			_next = {}
+			_lay_out()
+	else:
+		_swap = move_toward(_swap, 1.0, delta / SWAP_SECONDS)
+	_body.modulate = Color(1.0, 1.0, 1.0, _eased(_swap))
 	var follow: float = 1.0 - pow(1.0 - SHAPE_FOLLOW, delta * 60.0)
 	_height = lerpf(_height, _full, follow)
 	if absf(_height - _full) < 0.25:
@@ -304,6 +366,7 @@ func step(delta: float) -> void:
 		if position.distance_to(_place) < 0.25:
 			position = _place
 	size = Vector2(_width, maxf(_full, _height))
+	_body.size = size
 	modulate = Color(1.0, 1.0, 1.0, _eased(_unroll))
 	visible = _open or _unroll > 0.0
 	var shown: float = height_now()
@@ -312,7 +375,12 @@ func step(delta: float) -> void:
 		line.visible = at < _actions().size() and _action_y(at) + _action_line <= shown
 		if line.is_moving():
 			line.step()
+	_redraw()
+
+
+func _redraw() -> void:
 	queue_redraw()
+	_body.queue_redraw()
 
 
 ## Where a popover `size_of` big goes beside `anchor` within `room`, `gap` apart, and which side: to
@@ -347,7 +415,11 @@ func _rows() -> Array:
 
 
 func _strips() -> Array:
-	return _data.get("strips", []) as Array
+	return [] if _strips_left_out else (_data.get("strips", []) as Array)
+
+
+func _note_shown() -> String:
+	return String(_data.get("note", ""))
 
 
 func _line() -> float:
@@ -366,21 +438,32 @@ func _has_head() -> bool:
 	return not bool(_data.get("headless", false)) and String(_data.get("title", "")) != ""
 
 
+## Laid out for what it shows; placed, taller than its room, again without its strips (its stats,
+## words and actions matter more).
 func _lay_out() -> void:
+	_strips_left_out = false
+	_lay_out_with()
+	if not inline and not _measuring and _room.size.y > 0.0 and _full > _room.size.y and not (_data.get("strips", []) as Array).is_empty():
+		_strips_left_out = true
+		_lay_out_with()
+
+
+func _lay_out_with() -> void:
 	var font: Font = _font()
 	var line: float = _line()
 	var widest: float = 0.0
 	if _has_head():
 		widest = _text_width(font, String(_data.get("title", ""))) + COLUMN_GAP + _text_width(font, String(_data.get("tag", "")), LABEL_ROLE)
-	widest = maxf(widest, _text_width(font, note()))
+	widest = maxf(widest, _text_width(font, _note_shown()))
 	_label_width = 0.0
 	_value_width = 0.0
 	var delta_width: float = 0.0
 	for row: Dictionary in _rows():
 		_label_width = maxf(_label_width, _text_width(font, _label_of(row), LABEL_ROLE))
 		_value_width = maxf(_value_width, _text_width(font, String(row["value"])))
-		delta_width = maxf(delta_width, ARROW + 2.0 + _text_width(font, String(row.get("delta", ""))))
-	var column: float = _label_width + COLUMN_GAP + _value_width + COLUMN_GAP + delta_width
+		if String(row.get("delta", "")) != "":
+			delta_width = maxf(delta_width, ARROW + 2.0 + _text_width(font, String(row["delta"])))
+	var column: float = _label_width + COLUMN_GAP + _value_width + (COLUMN_GAP + delta_width if delta_width > 0.0 else 0.0)
 	for strip: Dictionary in _strips():
 		var icons: int = (strip.get("icons", []) as Array).size() + (strip.get("right", []) as Array).size()
 		widest = maxf(widest, _text_width(font, String(strip.get("label", "")).to_upper(), LABEL_ROLE))
@@ -402,7 +485,7 @@ func _lay_out() -> void:
 	var y: float = (_pad() + HudArt.ACCENT) if not inline else SECTION_GAP
 	if _has_head():
 		y += line
-	if note() != "":
+	if _note_shown() != "":
 		y += line
 	_rows_top = y + (SECTION_GAP if y > SECTION_GAP + 1.0 else 0.0)
 	y = _rows_top
@@ -438,7 +521,7 @@ func _ensure_action_rows() -> void:
 		var row: ActionRowScript = ActionRowScript.new()
 		row.name = "Action%d" % _action_rows.size()
 		row.visible = false
-		add_child(row)
+		_body.add_child(row)
 		row.bind(_input)
 		_action_rows.append(row)
 
@@ -462,10 +545,11 @@ func _draw() -> void:
 	var ascent: float = font.get_ascent(size_now)
 	var inner: float = _width - _pad() * 2.0
 	var shown: float = maxf(height_now(), HudArt.A * 4.0)
-	# Shapes: the glass (its owner's colour along its top) and the notch, or (inline) a hairline; the
-	# hairline over the actions; the arrows; the strips' tiles, icons and marks; the thing's icon.
+	# Its frame: the glass (its owner's colour along its top) and the notch, or (inline) a hairline; the
+	# hairline over the actions. Its contents are its body's (`_draw_body`).
 	if inline:
-		HudArt.hairline(self, Vector2.ZERO, _width, RULE)
+		if own_rule:
+			HudArt.hairline(self, Vector2.ZERO, _width, RULE)
 	else:
 		var seat: int = int(_data.get("seat", -1))
 		var owner: Color = HudArt.player_ramp(seat)[HudArt.LIGHT] if seat >= 0 else HudArt.GOLD
@@ -473,6 +557,20 @@ func _draw() -> void:
 		_draw_notch(shown)
 		if not _actions().is_empty() and _actions_top < shown:
 			HudArt.hairline(self, Vector2(_pad(), _actions_top - SECTION_GAP * 0.5 - 1.0), inner, RULE)
+
+
+## Its contents, on its body's canvas: shapes and icons (the arrows, the thing's icon, the strips),
+## then text (the title and its tag, the note, the rows, the description).
+func _draw_body() -> void:
+	if _data.is_empty():
+		return
+	var font: Font = _font()
+	var size_now: int = UiText.size_of(ROLE)
+	var label_size: int = UiText.size_of(LABEL_ROLE)
+	var line: float = _line()
+	var ascent: float = font.get_ascent(size_now)
+	var inner: float = _width - _pad() * 2.0
+	var shown: float = maxf(height_now(), HudArt.A * 4.0)
 	var column_width: float = floorf(inner / float(_columns))
 	var delta_at: float = _label_width + COLUMN_GAP + _value_width + COLUMN_GAP
 	for at in _rows().size():
@@ -483,7 +581,7 @@ func _draw() -> void:
 			_draw_arrow(Vector2(_row_x(at, column_width) + delta_at, top + ascent - float(ARROW_ROWS) * HudArt.A), way == StatsScript.BETTER, _way_colour(way))
 	var icon: Texture2D = _data.get("icon") as Texture2D
 	if icon != null and _item_top + ITEM_ICON <= shown:
-		draw_texture_rect(icon, Rect2(Vector2(_pad(), _item_top), Vector2(ITEM_ICON, ITEM_ICON)), false)
+		_body.draw_texture_rect(icon, Rect2(Vector2(_pad(), _item_top), Vector2(ITEM_ICON, ITEM_ICON)), false)
 	_draw_strips(shown, line, font, label_size, inner)
 	# Text: the title and its tag, the note, the rows, the description.
 	var top_y: float = (_pad() + HudArt.ACCENT) if not inline else SECTION_GAP
@@ -491,12 +589,12 @@ func _draw() -> void:
 		var title_colour: Color = _data.get("title_colour", TEXT)
 		var tag: String = String(_data.get("tag", ""))
 		var tag_width: float = _text_width(font, tag, LABEL_ROLE)
-		draw_string(font, Vector2(_pad(), top_y + ascent).round(), title(), HORIZONTAL_ALIGNMENT_LEFT, maxf(inner - tag_width - COLUMN_GAP, 1.0), size_now, title_colour)
+		_body.draw_string(font, Vector2(_pad(), top_y + ascent).round(), String(_data.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, maxf(inner - tag_width - COLUMN_GAP, 1.0), size_now, title_colour)
 		if tag != "":
-			draw_string(font, Vector2(_pad() + inner - tag_width, top_y + ascent).round(), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, title_colour)
+			_body.draw_string(font, Vector2(_pad() + inner - tag_width, top_y + ascent).round(), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, title_colour)
 		top_y += line
-	if note() != "" and top_y + line <= shown:
-		draw_string(font, Vector2(_pad(), top_y + ascent).round(), note(), HORIZONTAL_ALIGNMENT_LEFT, inner, size_now, MUTED)
+	if _note_shown() != "" and top_y + line <= shown:
+		_body.draw_string(font, Vector2(_pad(), top_y + ascent).round(), _note_shown(), HORIZONTAL_ALIGNMENT_LEFT, inner, size_now, MUTED)
 	for at in _rows().size():
 		var row: Dictionary = _rows()[at]
 		var top: float = _row_top(at, line)
@@ -504,17 +602,17 @@ func _draw() -> void:
 			continue
 		var x: float = _row_x(at, column_width)
 		var y: float = top + ascent
-		draw_string(font, Vector2(x, y).round(), _label_of(row), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, LABEL)
-		draw_string(font, Vector2(x + _label_width + COLUMN_GAP, y).round(), String(row["value"]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, TEXT)
+		_body.draw_string(font, Vector2(x, y).round(), _label_of(row), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, LABEL)
+		_body.draw_string(font, Vector2(x + _label_width + COLUMN_GAP, y).round(), String(row["value"]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, TEXT)
 		var way: int = int(row["way"])
 		if way == StatsScript.BETTER or way == StatsScript.WORSE:
 			var said_at: float = x + delta_at + ARROW + 2.0
-			draw_string(font, Vector2(said_at, y).round(), String(row.get("delta", "")), HORIZONTAL_ALIGNMENT_LEFT, maxf(x + column_width - said_at, 1.0), size_now, _way_colour(way))
+			_body.draw_string(font, Vector2(said_at, y).round(), String(row.get("delta", "")), HORIZONTAL_ALIGNMENT_LEFT, maxf(x + column_width - said_at, 1.0), size_now, _way_colour(way))
 	var words_x: float = _pad() + (ITEM_ICON + COLUMN_GAP if icon != null else 0.0)
 	for at in _lines.size():
 		var top: float = _item_top + line * float(at)
 		if top + line <= shown:
-			draw_string(font, Vector2(words_x, top + ascent).round(), _lines[at], HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, TEXT)
+			_body.draw_string(font, Vector2(words_x, top + ascent).round(), _lines[at], HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, TEXT)
 
 
 func _row_top(at: int, line: float) -> float:
@@ -537,7 +635,7 @@ func _draw_strips(shown: float, line: float, font: Font, label_size: int, inner:
 		if top + ICON > shown:
 			return
 		if label != "":
-			draw_string(font, Vector2(_pad(), y + ascent).round(), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, LABEL)
+			_body.draw_string(font, Vector2(_pad(), y + ascent).round(), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, LABEL)
 		var icons: Array = strip.get("icons", []) as Array
 		var marks: PackedInt32Array = strip.get("marks", PackedInt32Array())
 		var levels: PackedInt32Array = strip.get("levels", PackedInt32Array())
@@ -545,23 +643,23 @@ func _draw_strips(shown: float, line: float, font: Font, label_size: int, inner:
 			var mark: int = marks[at] if at < marks.size() else MARK_PLAIN
 			var cell := Rect2(Vector2(_pad() + float(at) * (ICON + ICON_GAP), top), Vector2(ICON, ICON))
 			if mark == MARK_TO_BAG:
-				HudArt.dashed_tile(self, cell, HudArt.STONE[HudArt.LIGHT], HudArt.STONE[HudArt.SHADOW])
+				HudArt.dashed_tile(_body, cell, HudArt.STONE[HudArt.LIGHT], HudArt.STONE[HudArt.SHADOW])
 			elif mark == MARK_EMPTY:
-				HudArt.flat_tile(self, cell, HudArt.TILE_EMPTY)
+				HudArt.flat_tile(_body, cell, HudArt.TILE_EMPTY)
 			var icon: Texture2D = icons[at] as Texture2D
 			if icon != null and mark != MARK_EMPTY:
-				draw_texture_rect(icon, cell, false, Color(1.0, 1.0, 1.0, 0.55 if mark == MARK_TO_BAG else 1.0))
+				_body.draw_texture_rect(icon, cell, false, Color(1.0, 1.0, 1.0, 0.55 if mark == MARK_TO_BAG else 1.0))
 			if mark == MARK_MOVES:
 				_draw_side_arrow(Vector2(cell.position.x + ICON * 0.5 - 1.0, cell.end.y + 1.0))
 			elif mark == MARK_TO_BAG:
-				HudArt.hairline(self, Vector2(cell.position.x, cell.end.y + 1.0), ICON, HudArt.FIRE[HudArt.LIGHT])
+				HudArt.hairline(_body, Vector2(cell.position.x, cell.end.y + 1.0), ICON, HudArt.FIRE[HudArt.LIGHT])
 			elif at < levels.size() and icon != null:
-				LevelPips.draw(self, Vector2(cell.position.x, cell.end.y + 1.0), levels[at])
+				LevelPips.draw(_body, Vector2(cell.position.x, cell.end.y + 1.0), levels[at])
 		var right: Array = strip.get("right", []) as Array
 		for at in right.size():
 			var sigil: Texture2D = right[at] as Texture2D
 			if sigil != null:
-				draw_texture_rect(sigil, Rect2(Vector2(_pad() + inner - float(at + 1) * (ICON + ICON_GAP) + ICON_GAP, top), Vector2(ICON, ICON)), false)
+				_body.draw_texture_rect(sigil, Rect2(Vector2(_pad() + inner - float(at + 1) * (ICON + ICON_GAP) + ICON_GAP, top), Vector2(ICON, ICON)), false)
 		y = top + ICON + MARK_ROOM + LEADING
 
 
@@ -587,8 +685,8 @@ func _draw_notch(shown: float) -> void:
 func _draw_side_arrow(at: Vector2) -> void:
 	var a: float = HudArt.A
 	for depth in 3:
-		draw_rect(Rect2(Vector2(at.x + a * float(depth), at.y + a * float(depth)), Vector2(a, a * float(5 - depth * 2))), BETTER_COLOUR)
-	draw_rect(Rect2(Vector2(at.x - a * 3.0, at.y + a * 2.0), Vector2(a * 3.0, a)), BETTER_COLOUR)
+		_body.draw_rect(Rect2(Vector2(at.x + a * float(depth), at.y + a * float(depth)), Vector2(a, a * float(5 - depth * 2))), BETTER_COLOUR)
+	_body.draw_rect(Rect2(Vector2(at.x - a * 3.0, at.y + a * 2.0), Vector2(a * 3.0, a)), BETTER_COLOUR)
 
 
 ## A small flat arrow ARROW wide and ARROW_ROWS art pixels tall: pointing up (better) or down (worse).
@@ -596,7 +694,7 @@ func _draw_arrow(corner: Vector2, up: bool, colour: Color) -> void:
 	var a: float = HudArt.A
 	for depth in ARROW_ROWS:
 		var y: float = corner.y + a * (float(depth) if up else float(ARROW_ROWS - 1 - depth))
-		draw_rect(Rect2(Vector2(corner.x + a * float(ARROW_ROWS - 1 - depth), y), Vector2(a * float(depth * 2 + 1), a)), colour)
+		_body.draw_rect(Rect2(Vector2(corner.x + a * float(ARROW_ROWS - 1 - depth), y), Vector2(a * float(depth * 2 + 1), a)), colour)
 
 
 static func _way_colour(way: int) -> Color:

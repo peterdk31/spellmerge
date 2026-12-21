@@ -94,6 +94,8 @@ const SHAKE_RATE: float = 40.0
 const GLASS: float = HudArt.GLASS_MENU
 const EDGE: Color = HudArt.GOLD
 const REFUSED: Color = Color(0.9, 0.25, 0.22, 1.0)
+## The hairline between its row and its popover.
+const HAIRLINE: Color = HudArt.EDGE_SIDE
 const TEXT: Color = HudArt.TEXT
 const DIM: Color = HudArt.TEXT_MUTED
 
@@ -139,6 +141,8 @@ func _init() -> void:
 	_card = PopoverScript.new()
 	_card.name = "Card"
 	_card.inline = true
+	# The rule over it spans the hint's whole box (`_draw`), not just the popover's width.
+	_card.own_rule = false
 	_card.fit_width(CARD_WIDTH)
 	add_child(_card)
 
@@ -399,6 +403,9 @@ func _draw() -> void:
 	# Its glass, the accent along its top in the tier's colour (the whole top red while refused).
 	var box := Rect2(Vector2.ZERO, size)
 	HudArt.glass(self, box, GLASS, 0, REFUSED if refused else _edge, size.x if refused else 0.0)
+	if _card.visible:
+		# The hairline over the popover, across the whole box, as the popover fades.
+		HudArt.hairline(self, Vector2(PAD, _card.position.y), size.x - PAD * 2.0, Color(HAIRLINE, HAIRLINE.a * _card.modulate.a))
 	var font: Font = _font()
 	var font_size: int = UiText.size_of(ROLE)
 	var y: float = PAD + ActionRowScript.height()

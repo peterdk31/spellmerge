@@ -252,6 +252,26 @@ func test_equip_moving_cards_takes_the_old_staffs_cards_along() -> void:
 	check(_refused.is_empty(), "nothing refused")
 
 
+## Regression (review): a card bag with a capacity that could not hold both staffs' cards at once
+## refuses before anything changes, never half a move with cards on the ground; and an old staff with
+## no card is a plain equip, the new staff keeping its own.
+func test_equip_moving_cards_refuses_whole_or_keeps_its_own() -> void:
+	var body := _wizard()
+	var inventory: Inventory = body.inventory
+	check_equal(inventory.set_cards(0, _ids("bolt bolt fire")), Inventory.Refusal.NONE, "RB built with three cards")
+	inventory.set_capacity(CARDS, inventory.copies(CARDS) + 2)
+	var hands: PackedInt32Array = inventory.hands()
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NO_ROOM, "four cards would pass through a bag with room for two")
+	check_equal(inventory.hands(), hands, "no staff moved")
+	check_equal(inventory.cards_of(0), _ids("bolt bolt fire"), "the old staff's cards on it")
+	check_equal(inventory.cards_of(4), _ids("fire -"), "the new staff's on it")
+	check(_dropped.is_empty(), "nothing on the ground")
+	inventory.set_capacity(CARDS, Inventory.UNLIMITED)
+	check_equal(inventory.set_cards(0, [] as Array[StringName]), Inventory.Refusal.NONE, "RB emptied")
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NONE, "equipped")
+	check_equal(inventory.cards_of(4), _ids("fire -"), "nothing to move: it keeps its own fire")
+
+
 ## An empty hand, or an unknown staff: a plain equip, or refused with nothing changed; the command
 ## crosses a frame and is heard for the seat's own body.
 func test_equip_moving_cards_on_an_empty_hand_and_its_command() -> void:

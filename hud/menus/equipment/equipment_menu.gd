@@ -1045,7 +1045,7 @@ func _show_popover() -> void:
 	var data: Dictionary = _popover_data(at)
 	if data.is_empty():
 		data = {"title": EMPTY_ITEM}
-	if not _listing and _cands.is_empty():
+	if not _listing and _slot_cands(at).is_empty():
 		data["note"] = NOTHING_FITS
 	data["actions"] = _popover_actions(at)
 	data["seat"] = index
@@ -1132,12 +1132,17 @@ func _popover_actions(at: Dictionary) -> Array[Dictionary]:
 						entries.append(ActionRowScript.entry(&"extra", MOVE_VERB, ActionRowScript.Icon.NONE, hand_glyph))
 				_:
 					entries.append(ActionRowScript.entry(&"accept", EQUIP_VERB))
-	elif not _cands.is_empty():
+	elif not _slot_cands(at).is_empty():
 		entries.append(ActionRowScript.entry(&"accept", CHOOSE_VERB))
 	if Slots.is_filled(_mirror, at):
 		entries.append(ActionRowScript.entry(&"alternate", UNEQUIP_VERB))
 	entries.append(ActionRowScript.entry(&"back", BACK_VERB if _listing else CLOSE_VERB))
 	return entries
+
+
+## The focused slot's candidates: the list's, or (it still rolls up with another slot's) the slot's own.
+func _slot_cands(at: Dictionary) -> Array[Dictionary]:
+	return Slots.candidates(_mirror, at, _registry()) if _cands_stale else _cands
 
 
 ## The popover's anchor: the pick's row (the list open), else the focused slot.

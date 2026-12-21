@@ -1338,12 +1338,19 @@ func put_on_hand(stack: ItemStack, hand: int) -> bool:
 
 # --- Hands and drops (items I7) ----------------------------------------------------------
 
+## How many of `row` are cards (not empty slots).
+static func _card_count(row: Array[StringName]) -> int:
+	return row.size() - row.count(&"")
+
+
 ## "Equip + move cards" (the owner, 2026-12-21): put staff `number` on hand `hand` as `set_hand` does,
 ## and move the cards of the staff that was there onto it by `CardMove.plan` (in their order, closing
 ## up to the left, as many as fit; the rest and the cards it held go to the card bag). A hand that is
-## empty, or holds this staff, is a plain `set_hand`. Refused as `set_hand` is, and then nothing
-## changes; the cards are counted as `set_cards` counts them (the old staff's given back first, then
-## the new staff's taken from the bag).
+## empty, holds this staff or a staff with no card is a plain `set_hand`. Refused as `set_hand` is,
+## and NO_ROOM when a card bag with a capacity could not hold every card of both staffs at once (they
+## pass through it: the old staff's given back, then the moved ones taken again), and then nothing
+## changes. A staff from another hand changes places as `set_hand` says, the cards moving the same
+## (the HUD offers it for a bag staff only).
 func equip_moving_cards(number: int, hand: int) -> Refusal:
 	var found: ItemStack = _staff(number)
 	if found == null:
@@ -1351,9 +1358,16 @@ func equip_moving_cards(number: int, hand: int) -> Refusal:
 	if hand < 0 or hand >= HANDS:
 		return Refusal.NO_HAND
 	var old: ItemStack = _hands[hand]
-	if old == null or old.number == number:
+	if old == null or old.number == number or not old.cards.any(func(id: StringName) -> bool: return id != &""):
+		# Nothing to move (an empty hand, this staff, or a staff with no card): a plain equip.
 		return set_hand(number, hand)
 	var moved: Dictionary = CardMove.plan(old.cards, old.levels, found.cards, found.levels, found.slots())
+	# Every card of both staffs passes through the card bag (given back, then the moved ones taken
+	# again): refused before anything changes unless the bag holds them all at once.
+	var bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
+	var passing: int = _card_count(old.cards) + _card_count(found.cards)
+	if capacity_of(bag) != UNLIMITED and copies(bag) + passing > capacity_of(bag):
+		return Refusal.NO_ROOM
 	var refusal: Refusal = set_hand(number, hand)
 	if refusal != Refusal.NONE:
 		return refusal

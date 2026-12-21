@@ -10,13 +10,15 @@ def row(v,step,bed=None,k0=0):
     for i,x in enumerate(v): s=N(.25*(bed is not None)+i*step); y=st(x)[:len(out)-s]; out[s:s+len(y)]+=y
     if bed is not None: b=bed[:len(out)].copy(); f=N(.5); b[:f]*=np.linspace(0,1,f)[:,None]; b[-f:]*=np.linspace(1,0,f)[:,None]; out+=b
     return out
-SAY={"fire":{"w":"bigger and lower, burns longer","s":"sharper, brighter, more crackle","t":"short burst, quick to take, quick to die"},
+SAY={"jet":{"w":"a bigger flame, slow heavy chugs","s":"sharper, faster, more hiss"},"blast":{"w":"a cannon: low and heavy","s":"a whip-sharp crack"},
+ "fire":{"w":"bigger and lower, burns longer","s":"sharper, brighter, more crackle","t":"short burst, quick to take, quick to die"},
  "hit":{"w":"a bigger, heavier thing struck","s":"sharper snap, more splinters","t":"a dry, short knock"},
  "cast":{"w":"a big slow wall of air","s":"harder edge, grit carried in it","t":"a quick punch of air"},
  "bolt":{"w":"the deepest blow, long roll","s":"sharpest crack, more tearing cracks","t":"one hard blow, short tail"}}
-T1=[]; step={"fire":.55,"hit":.4,"cast":.5,"bolt":1.0}
-for it,t in (("fire","FIRE"),("hit","HIT"),("cast","CAST"),("bolt","THUNDERBOLT")):
-    for k,n_ in (("old","last round's pick"),("w","1"),("s","2"),("t","3")):
+T1=[]; step={"jet":.6,"blast":.5,"fire":.55,"hit":.4,"cast":.5,"bolt":1.0}
+for it,t in (("fire","FIRE, ROARING GOUT"),("jet","FIRE, GAS JET"),("hit","HIT"),("cast","CAST, SHOVE OF AIR"),("blast","CAST, LIKE A GUN"),("bolt","THUNDERBOLT")):
+    for k,n_ in (("old","last round"),("w","1"),("s","2"),("t","3")):
+        if k=="t" and it not in("hit","bolt"): continue
         v=pickle.load(open(f"r3_{it}_{k}.pkl","rb")); head=f"{t}   {n_}" if k=="old" else f"{t} {n_}   {SAY[it][k]}"
         one=np.concatenate([st(v[0]),gap(max(.35,.9-len(v[0])/RATE))])
         T1.append((head+"\nalone",one))
@@ -35,4 +37,4 @@ def one(a):
     with tempfile.TemporaryDirectory() as d: sc.video(T,OUT/name,pathlib.Path(d))
     x=np.concatenate([y for _,y in T]); return name,len(x)/RATE,20*math.log10(np.abs(x*db(loud-meter.integrated(x))).max()),bool(np.isfinite(x).all())
 with ProcessPoolExecutor(3) as p:
-    for r_ in p.map(one,[(T1,"effects.mp4",-25.5),(T2,"cello_choir.mp4",-18.),(T3,"themes.mp4",-18.)]): print(r_)
+    for r_ in p.map(one,[(T1,"effects_round3.mp4",-25.5),(T2,"cello_choir_round3.mp4",-18.),(T3,"themes_round3.mp4",-18.)]): print(r_)

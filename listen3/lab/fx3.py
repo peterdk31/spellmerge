@@ -118,9 +118,41 @@ def bolt(r,w=0,s=0,t=0):
     y=front/np.abs(front).max()*(3.2+1.3*s+.2*t)+cr*(3.2+.8*s)+unit(hi)*(1.25+.3*s-.1*w+.35*t)+unit(core)*(1.45+.45*w)+back/np.sqrt(np.mean(back[:N(.6)]**2))*(.30+.06*w)+unit(st)*.3+dirt/np.abs(dirt).max()*(.35+.5*s)
     y=dsp.compress(y,-1,2.2,.006,.12)
     return finish(small(y,-15,"open",1.3 if not t else .6),8,13,27,.4)
+def jet(r,w=0,s=0,t=0):
+    """A jet of gas set alight: it leaks, takes with a bang, and burns in chugs, each blowing itself nearly out."""
+    long=1.5 if w else 1.15; n=N(long); q=2**(-.4*w); on=r.uniform(.05,.075); at=on; ch=[]
+    while at<long*.8:
+        u=(at-on)/long; ch.append((at,math.exp(.35*r.normal())*(1.15 if not ch else 1)*math.exp(-u*(2.6 if w else 3.4)))); at+=r.uniform(.6,1.5)*(.050 if w else .026)*(1+1.8*u)
+    ch=np.array(ch); per=.050 if w else .026
+    def e(tt,h):
+        y=np.zeros_like(tt); k=.0016+.004*(h<200); fall=per*(.75 if h<300 else .5 if h<2000 else .36)
+        for a,g in ch: u=tt-a; y=np.maximum(y,np.where(u>0,g*(1-np.exp(-np.maximum(u,0)/k))*np.exp(-np.maximum(u,0)/fall),0))
+        return y+.05*np.where(tt>on,np.exp(-np.maximum(tt-on,0)/(long*.2)),0)
+    col=shape([(32,-12),(60*q,-3),(120*q,1),(240*q,1),(500,1),(1100,1+s),(2400,2+w+2*s),(5000,-2+3*s),(10000,-10+5*s),(14000,-24+6*s)])
+    flame=paint(n,r,lambda h,tt:col(h)+20*np.log10(e(tt,h)+1e-4)*(1+.25*max(0,math.log2(h/300))/3)-np.maximum(0,tt-on)*max(0,math.log2(h/250))*2.6,.55,45,.45,.4)
+    leak=paint(n,r,lambda h,tt:shape([(32,-60),(400,-22),(1500,-4),(4000,0),(9000,-4),(14000,-9)])(h)+np.where(tt<on,20*np.log10(np.clip(tt/on,1e-4,1))*1.2,-1500*np.maximum(tt-on,0)),.3,60,.3)
+    take=paint(n,r,lambda h,tt:shape([(32,-5),(62*q,4),(130*q,4),(300,0),(900,-3),(3000,-7+3*s),(14000,-18+4*s)])(h)+dying(tt,on,.0022,(1+.4*w)*fall_at(h,[(32,.4),(120,.26),(500,.14),(3000,.07),(14000,.03)])),.35,60,.4)
+    y=unit(leak)*(.13+.08*s)+unit(take)*(1.1-.2*s)+unit(flame)*(1.05+.35*s)+shock(n,on,6.5 if w else 4,r)*(1.3+.5*s)
+    if w: y+=unit(low(n,r,100,46,.03,.4,.4,on))*.7
+    return finish(small(y,-15,"close",.25),6,14,30,.35)
+def blast(r,w=0,s=0,t=0):
+    """The staff goes off like a gun: a shock, its bounces off floor and wall, hot gas after it, the wood kicking in the hand."""
+    n=N(.8 if w else .55); q=2**(-.55*w); y=np.zeros(n); y+=shock(n,0,(9. if w else 3.6)*r.uniform(.9,1.1),r,.00004 if s else .00008,.25)*(3.2 if s else 2.7)
+    for at,g,cut in ((.0018,.4,9000),(.0062*r.uniform(.8,1.25),-.55,6000),(.0135*r.uniform(.8,1.25),.36,3800),(.025*r.uniform(.8,1.25),-.26,2500),(.047*r.uniform(.8,1.25),.17,1500)):
+        y+=dsp.equalise(shock(n,at,(10 if w else 5)*r.uniform(.9,1.4),r,.0001,.4),[{"type":"low","hz":cut,"q":.6}])*g*2.4
+    gas=paint(n,r,lambda h,tt:shape([(32,-9),(75*q,2),(150*q,4),(320*q,4),(800,5+w),(2000,4+2*s+w),(5000,1+4*s+w),(14000,-10+6*s)])(h)+dying(tt,0,.0008,(1+.45*w)*fall_at(h,[(32,.3),(120,.2),(400,.12),(1500,.07),(5000,.04),(14000,.022)])),.45,90,.4,.3)
+    # the hot gas tears off after the ball of air: a rough breath sliding down
+    tear=paint(n,r,lambda h,tt:-4.2*np.abs(np.log2(h/np.clip(1500*q*np.exp(-tt/.07)+190*q,60,5000)))**1.2+dying(tt,.004,.012,.42 if w else .26),.9,70,.6,.5)
+    ex=np.zeros(n); m=N(.0009); ex[:m]=np.hanning(m); staff=dsp.convolve(ex,struck.strike("wood",r.uniform(165,195)*q,.85,.3,n,r))
+    # the crack itself: a few milliseconds of the whole air torn at once
+    ck=paint(n,r,lambda h,tt:shape([(32,-40),(500,-10),(1800,0),(5000,2),(14000,-2)])(h)+dying(tt,0,.0002,.05 if s else .07),.4,300,.5); y+=ck/np.abs(ck).max()*(4.6 if s else 2.6)
+    y+=unit(gas)*1.5+unit(tear)*(.5+.15*s)+unit(staff)*(.5-.1*w)+unit(low(n,r,150*q,58*q,.012,.2+.14*w,.2))*(.5+.2*w-.2*s)
+    if s: y+=sum(shock(n,a,1.2,r,.00004,.6)*g for a,g in zip(np.sort(r.uniform(.002,.03,6)),r.uniform(.4,1.1,6)))*1.3
+    return finish(small(y,-14,"close",.35),6,15,32,.4)
 KIND={"r":{},"w":{"w":1},"s":{"s":1},"t":{"t":1}}
 def variants(name,kind,c=5): return [globals()[name](dsp.dice("r3",name,kind,i),**KIND[kind]) for i in range(c)]
-def picked(name,c=5): return old2.many({"fire":"fire_a","hit":"hit_a","cast":"cast_a","bolt":"bolt_b"}[name],c)
+import fx2_v2 as repl2
+def picked(name,c=5): return repl2.many({"jet":"fire_a","blast":"cast_a"}[name],c) if name in("jet","blast") else old2.many({"fire":"fire_a","hit":"hit_a","cast":"cast_a","bolt":"bolt_b"}[name],c)
 def report(x):
     """Per band: level against the loudest band, ms to its peak, ms to fall 20 dB, and how bumpy its fall is."""
     f=[40,80,160,320,640,1280,2560,5120,10000]; rows=[]
@@ -134,7 +166,7 @@ def job(a):
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor
     import pickle,pathlib
-    J=[(nm,k) for nm in (sys.argv[1:] or ["fire","hit","cast","bolt"]) for k in("old","w","s","t")]
+    J=[(nm,k) for nm in (sys.argv[1:] or ["fire","jet","hit","cast","blast","bolt"]) for k in("old","w","s","t")]
     out={}
     with ProcessPoolExecutor(4) as p:
         for nm,k,v in p.map(job,J):

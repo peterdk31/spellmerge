@@ -17,9 +17,10 @@ extends Control
 ##   unequips), then what the bag has for it, a staff with a tally of its base stats against the
 ##   hand's ("▲1 ▼2", `StaffBaseStats`, as its popover shows them); up and down pick (wrapping round
 ##   on a fresh press), A puts the pick in the slot, left or B rolls the list up. **X** unequips the
-##   slot. **Y**, on a bag staff for a hand that holds one with cards, puts it on the hand and moves
-##   the old staff's cards onto it ("Equip + move cards", `staff_equip_moving_requested`, `CardMove`;
-##   the owner, 2026-12-21).
+##   slot. **Y**, on a bag staff for a slot whose staff holds cards, puts it there and moves the old
+##   staff's cards onto it ("Equip + move cards"); on a staff from another slot, swaps the two and
+##   trades their cards, each slot keeping its own ("Swap + move cards"; `staff_equip_moving_requested`,
+##   `CardMove`; the owner, 2026-12-21).
 ## - **RT and LT** (UIFocus `jumped`) jump to their hand's row from the column; in a list they page
 ##   it a screen (`page`, its window a `widgets/list_window.gd` with its scroll cue).
 ## - **Where it was** is kept for its seat until the run ends: the slot focused, each slot's last pick
@@ -114,9 +115,12 @@ const CLOSE_VERB: String = "Close"
 const JUMP_VERB: String = "Staffs"
 const TABS_VERB: String = "Tabs"
 const MOVE_VERB: String = "Equip + move cards"
+const SWAP_MOVE_VERB: String = "Swap + move cards"
 ## The popover's strips for "Equip + move cards": the new staff's cards after, and those to the bag.
 const AFTER_LABEL: String = "After"
 const TO_BAG_LABEL: String = "To the bag"
+## On a swap, the cards the staff going to the other slot takes there.
+const OTHER_LABEL: String = "Other slot"
 ## The popover's widest share of the glass, and its card icons' size.
 const POPOVER_SHARE: float = 0.45
 const CARD_ICON: float = 8.0
@@ -805,14 +809,21 @@ func move_cards() -> void:
 
 
 ## Whether "Equip + move cards" is offered for `candidate` in the focused slot's list: a bag staff for
-## a hand that holds a staff with a card on it.
+## a slot whose staff holds a card, or a staff on another slot (a swap trading the cards, the owner,
+## 2026-12-21) where either staff holds one.
 func _can_move_cards(candidate: Dictionary) -> bool:
 	var at: Dictionary = focused_slot()
 	if int(at.get("kind", Slots.Kind.TABS)) != Slots.Kind.HAND or int(candidate.get("what", Slots.What.EMPTY)) != Slots.What.STAFF:
 		return false
-	if int(candidate.get("from_hand", NONE)) != NONE:
-		return false
-	for id: Variant in _mirror.plan_of(_mirror.on_hand(int(at["at"]))).get("cards", []):
+	if _has_cards(_mirror.on_hand(int(at["at"]))):
+		return true
+	# A swap between slots trades the cards: offered while either staff holds one.
+	return int(candidate.get("from_hand", NONE)) != NONE and _has_cards(int(candidate["number"]))
+
+
+## Whether staff `number` (as the mirror tells it) holds a card.
+func _has_cards(number: int) -> bool:
+	for id: Variant in _mirror.plan_of(number).get("cards", []):
 		if StringName(id) != &"":
 			return true
 	return false
@@ -1077,7 +1088,7 @@ func _popover_data(at: Dictionary) -> Dictionary:
 		var staff: Dictionary = card_data.subject_of_staff(index, int(shown["number"]))
 		var data: Dictionary = ItemPopoverData.of_item(staff, card_data.against_of(index, staff, slot_at), "", index)
 		if _can_move_cards(shown):
-			_add_move(data, staff, slot_at)
+			_add_move(data, staff, slot_at, int(shown.get("from_hand", NONE)) != NONE)
 		return data
 	var held: Variant = Slots.held(_mirror, at)
 	var item: Dictionary = card_data.subject_of(index, {"kind": ItemKinds.kind_in(StringName(shown["bag"]), StringName(shown["id"])), "id": shown["id"], "count": shown["count"]})
@@ -1089,24 +1100,31 @@ func _popover_data(at: Dictionary) -> Dictionary:
 
 ## Where "Equip + move cards" puts the cards of the staff on hand `hand` and of `staff` (the pick's
 ## subject): `CardMove.plan`, the one rule the simulation moves them by, as two strips.
-func _add_move(data: Dictionary, staff: Dictionary, hand: int) -> void:
-	var old_plan: Dictionary = _mirror.plan_of(_mirror.on_hand(hand))
+func _add_move(data: Dictionary, staff: Dictionary, hand: int, swap: bool) -> void:
+	var old_number: int = _mirror.on_hand(hand)
+	var old_plan: Dictionary = _mirror.plan_of(old_number)
 	var old_cards: Array[StringName] = []
 	for id: Variant in old_plan.get("cards", []):
 		old_cards.append(StringName(id))
+	var old_levels := PackedInt32Array(old_plan.get("levels", PackedInt32Array()))
 	var new_cards: Array[StringName] = []
 	new_cards.assign(staff.get("cards", []) as Array)
+	var new_levels := PackedInt32Array(staff.get("levels", PackedInt32Array()))
 	var slots: int = int((staff.get("stats", {}) as Dictionary).get(&"slots", float(new_cards.size())))
-	var moved: Dictionary = CardMove.plan(old_cards, PackedInt32Array(old_plan.get("levels", PackedInt32Array())), new_cards, PackedInt32Array(staff.get("levels", PackedInt32Array())), slots)
-	var onto: Array[StringName] = moved["onto"]
-	var after_icons: Array = []
-	var after_marks := PackedInt32Array()
-	for at in slots:
-		after_icons.append(_card_icon(onto[at]) if at < onto.size() else null)
-		after_marks.append(PopoverScript.MARK_MOVES if at < onto.size() else PopoverScript.MARK_EMPTY)
 	var strips: Array[Dictionary] = []
 	strips.assign(data.get("strips", []) as Array)
-	strips.append({"label": AFTER_LABEL, "icons": after_icons, "marks": after_marks})
+	var moved: Dictionary = CardMove.plan(old_cards, old_levels, new_cards, new_levels, slots)
+	if swap:
+		# Each slot keeps its cards: this one's onto the staff coming here, that one's onto this slot's
+		# staff going there (`CardMove.trade`, the one rule the simulation moves by).
+		var old_base: StaffBase = _mirror.base_of(old_number)
+		var old_slots: int = old_base.slots if old_base != null else old_cards.size()
+		var traded: Dictionary = CardMove.trade(new_cards, new_levels, slots, old_cards, old_levels, old_slots)
+		moved = {"onto": traded["onto_first"], "to_bag": traded["to_bag"]}
+		strips.append(_moved_strip(AFTER_LABEL, traded["onto_first"], slots))
+		strips.append(_moved_strip(OTHER_LABEL, traded["onto_second"], old_slots))
+	else:
+		strips.append(_moved_strip(AFTER_LABEL, moved["onto"], slots))
 	var to_bag: Array[StringName] = moved["to_bag"]
 	if not to_bag.is_empty():
 		var bag_icons: Array = []
@@ -1116,6 +1134,17 @@ func _add_move(data: Dictionary, staff: Dictionary, hand: int) -> void:
 			bag_marks.append(PopoverScript.MARK_TO_BAG)
 		strips.append({"label": TO_BAG_LABEL, "icons": bag_icons, "marks": bag_marks})
 	data["strips"] = strips
+
+
+## A strip of `onto` (the cards a staff of `slots` slots holds after the move), each marked as moved, the
+## rest of its slots empty.
+func _moved_strip(label: String, onto: Array[StringName], slots: int) -> Dictionary:
+	var icons: Array = []
+	var marks := PackedInt32Array()
+	for at in maxi(slots, onto.size()):
+		icons.append(_card_icon(onto[at]) if at < onto.size() else null)
+		marks.append(PopoverScript.MARK_MOVES if at < onto.size() else PopoverScript.MARK_EMPTY)
+	return {"label": label, "icons": icons, "marks": marks}
 
 
 func _card_icon(id: StringName) -> Texture2D:
@@ -1140,7 +1169,7 @@ func _popover_actions(at: Dictionary) -> Array[Dictionary]:
 					var swap: bool = int(shown.get("from_hand", NONE)) != NONE
 					entries.append(ActionRowScript.entry(&"accept", SWAP_VERB if swap else EQUIP_VERB, ActionRowScript.Icon.NONE, hand_glyph))
 					if _can_move_cards(shown):
-						entries.append(ActionRowScript.entry(&"extra", MOVE_VERB, ActionRowScript.Icon.NONE, hand_glyph))
+						entries.append(ActionRowScript.entry(&"extra", SWAP_MOVE_VERB if swap else MOVE_VERB, ActionRowScript.Icon.NONE, hand_glyph))
 				_:
 					entries.append(ActionRowScript.entry(&"accept", EQUIP_VERB))
 	elif not _slot_cands(at).is_empty():

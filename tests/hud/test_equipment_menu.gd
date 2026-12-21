@@ -429,7 +429,7 @@ func test_the_popover_offers_only_what_does_something() -> void:
 	check_equal(_leads(screen), ["Equip", "Equip + move cards", "Unequip", "Back"] as Array[String], "a bag staff picked: equip, or equip and move RB's cards")
 	check_equal(screen.hint_words(), ["", "Tabs"] as Array[String], "the bar in a list: the tabs")
 	_pick(1)
-	check_equal(_leads(screen), ["Swap", "Unequip", "Back"] as Array[String], "another hand's staff: swap (no cards moved)")
+	check_equal(_leads(screen), ["Swap", "Swap + move cards", "Unequip", "Back"] as Array[String], "another slot's staff: swap, or swap trading the cards")
 	_pick(&"empty")
 	check_equal(_leads(screen), ["Unequip", "Unequip", "Back"] as Array[String], "Empty picked: A unequips too")
 
@@ -451,14 +451,16 @@ func test_y_equips_and_moves_the_cards() -> void:
 	_pick_none_y(screen)
 
 
-## Y does nothing where the popover offers no "Equip + move cards" (another hand's staff).
+## Y on a staff from another slot: "Swap + move cards", the same request (the owner, 2026-12-21: the
+## two trade cards, each slot keeping its own); the popover shows both staffs' cards after.
 func _pick_none_y(screen: EquipmentScript) -> void:
 	_asks.clear()
 	_press(&"accept")
 	_pick(1)
+	check(_leads(screen).has("Swap + move cards"), "offered on a swap: %s" % [_leads(screen)])
+	check(screen.popover().strips().any(func(strip: Dictionary) -> bool: return String(strip.get("label", "")) == EquipmentScript.OTHER_LABEL), "the other slot's cards after shown")
 	_press(&"extra")
-	check(_asks.is_empty(), "no move for another hand's staff")
-	_press(&"back")
+	check_equal(_asks, [[&"move", 0, 1, 0]], "Y asks for the swap with the cards traded")
 
 
 ## The leads of the popover's actions, in order.

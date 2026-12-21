@@ -12,14 +12,14 @@ extends Control
 ## - **The list** (the right): the focused bag's things (`inventory_rows.gd`): every staff owned (a
 ##   hand's marked with its button), a card at each level (its pips), the sigils (those on a hand's
 ##   staff marked with the hand), the relics (WORN on those worn), the potions and the currency, each
-##   with its count. Up and down pick (as the column does), LT / RT page it a screen (UIFocus `jumped`, `page`); X drops
+##   with its count. Up and down pick (as the column does), LT / RT page it a screen (UIFocus `jumped`, `page`); A drops
 ##   the pick (`bag_drop_requested`: a staff by its number, one card of its level, one item) where it
 ##   can be dropped; left or B goes back to the column.
 ## - **Where it was** is kept for its seat until the run ends: the bag focused and each bag's pick.
 ## - **The popover** (`widgets/popover.gd`, `ItemPopoverData`; the owner's answers of 2026-12-21)
 ##   beside the pick as the focus lands on it: a bag staff's base stats compared with the hand it would
 ##   go on (signs, arrows and colours, no words), a relic's words on what is worn, anything else its
-##   icon and words; and what the buttons do there (X Drop where it can be dropped, B Back). Under it,
+##   icon and words; and what the buttons do there (A Drop where it can be dropped, B Back; the owner, 2026-12-21: A does the top action everywhere). Under it,
 ##   a slim bar keeps the column-level buttons (LB / RB the tabs; in the column A Open, B Close).
 ##
 ## B in the column, Select and Start close it. A refusal (`inventory_refused`) shows its words. Why a
@@ -563,7 +563,11 @@ func _kept_pick(bag: StringName) -> int:
 
 ## A on a bag: into its list.
 func accept() -> void:
-	if not _open or _in_list or _row == TAB_ROW:
+	if not _open or _row == TAB_ROW:
+		return
+	if _in_list:
+		# A does the popover's top action (the owner, 2026-12-21): here Drop, where it can be dropped.
+		drop_picked()
 		return
 	if _rows.is_empty():
 		_say(EMPTY_BAG)
@@ -692,9 +696,9 @@ func _on_cancelled(player: int) -> void:
 		back()
 
 
-func _on_alternate(player: int, _control: Control) -> void:
-	if player == index:
-		drop_picked()
+func _on_alternate(_player: int, _control: Control) -> void:
+	# X does nothing here: A drops (the owner, 2026-12-21: A does the top action everywhere).
+	pass
 
 
 ## LT / RT (UIFocus `jumped`): the list pages a screen.
@@ -800,7 +804,7 @@ func _show_popover() -> void:
 		return
 	var entries: Array[Dictionary] = []
 	if Rows.can_drop(row):
-		entries.append(ActionRowScript.entry(&"alternate", DROP_VERB))
+		entries.append(ActionRowScript.entry(&"accept", DROP_VERB))
 	entries.append(ActionRowScript.entry(&"back", BACK_VERB))
 	data["actions"] = entries
 	data["seat"] = index

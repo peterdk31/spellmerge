@@ -289,8 +289,35 @@ func test_equip_moving_cards_on_an_empty_hand_and_its_command() -> void:
 	_world.bus.staff_equip_moving_requested.emit(0, 4, 0, _world.body_key(0))
 	check_equal(inventory.hands()[0], 4, "the command applied: RT's staff to RB, RB's to RT")
 	check_equal(inventory.cards_of(4), _ids("bolt -"), "RB's bolt came along")
+	check_equal(inventory.cards_of(0), _ids("fire - -"), "a swap: the staff off RB took RT's fire, so each slot keeps its cards")
 	_world.bus.staff_equip_moving_requested.emit(0, 9, 0, _world.body_key(0))
 	check_equal(_refused, [[0, PlayerController.NO_STAFF]], "a refusal said in words")
+
+
+## "Equip + move cards" on a swap between slots (the owner, 2026-12-21): the two staffs change places
+## and trade cards, each slot keeping its own, as many as fit (the rest to the bag); a capped card bag
+## that could not hold them in passing refuses it whole.
+func test_a_swap_trades_the_cards() -> void:
+	var body := _wizard({&"bolt": 3, &"fire": 2})
+	var inventory: Inventory = body.inventory
+	check_equal(inventory.set_hand(4, 1), Inventory.Refusal.NONE, "the two-slot staff onto RT")
+	check_equal(inventory.set_cards(0, _ids("bolt bolt fire")), Inventory.Refusal.NONE, "RB built with three cards")
+	check_equal(inventory.set_cards(4, _ids("fire bolt")), Inventory.Refusal.NONE, "RT with two")
+	var bolts: int = inventory.count_of(CARDS, &"bolt")
+	var fires: int = inventory.count_of(CARDS, &"fire")
+	inventory.set_capacity(CARDS, inventory.copies(CARDS) + 4)
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NO_ROOM, "five cards would pass through a bag with room for four")
+	check_equal(inventory.hands()[0], 0, "nothing moved")
+	check_equal(inventory.cards_of(0), _ids("bolt bolt fire"), "RB's cards on it")
+	inventory.set_capacity(CARDS, Inventory.UNLIMITED)
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NONE, "swapped, the cards traded")
+	check_equal([inventory.hands()[0], inventory.hands()[1]], [4, 0], "the staffs changed places")
+	check_equal(inventory.cards_of(4), _ids("bolt bolt"), "RB keeps its cards, as many as the two-slot staff holds")
+	check_equal(inventory.cards_of(0), _ids("fire bolt -"), "RT keeps its own")
+	check_equal(body.caster.cards_of(0), _ids("bolt bolt"), "the Casters cast them")
+	check_equal(body.caster.cards_of(1), _ids("fire bolt -"), "both")
+	check_equal([inventory.count_of(CARDS, &"bolt"), inventory.count_of(CARDS, &"fire")], [bolts, fires + 1], "RB's fire that did not fit in the bag")
+	check(_dropped.is_empty() and _refused.is_empty(), "nothing dropped or refused")
 
 
 ## The commands cross the wire as every other: a frame with them decodes to the same.

@@ -1346,11 +1346,12 @@ static func _card_count(row: Array[StringName]) -> int:
 ## "Equip + move cards" (the owner, 2026-12-21): put staff `number` on hand `hand` as `set_hand` does,
 ## and move the cards of the staff that was there onto it by `CardMove.plan` (in their order, closing
 ## up to the left, as many as fit; the rest and the cards it held go to the card bag). A hand that is
-## empty, holds this staff or a staff with no card is a plain `set_hand`. Refused as `set_hand` is,
+## empty, holds this staff, or (for a bag staff) a staff with no card is a plain `set_hand`. A staff
+## from another slot changes places with the one there and the two trade cards (`CardMove.trade`:
+## each slot keeps its cards, as many as fit; the owner, 2026-12-21). Refused as `set_hand` is,
 ## and NO_ROOM when a card bag with a capacity could not hold every card of both staffs at once (they
 ## pass through it: the old staff's given back, then the moved ones taken again), and then nothing
-## changes. A staff from another hand changes places as `set_hand` says, the cards moving the same
-## (the HUD offers it for a bag staff only).
+## changes.
 func equip_moving_cards(number: int, hand: int) -> Refusal:
 	var found: ItemStack = _staff(number)
 	if found == null:
@@ -1358,23 +1359,36 @@ func equip_moving_cards(number: int, hand: int) -> Refusal:
 	if hand < 0 or hand >= HANDS:
 		return Refusal.NO_HAND
 	var old: ItemStack = _hands[hand]
-	if old == null or old.number == number or not old.cards.any(func(id: StringName) -> bool: return id != &""):
-		# Nothing to move (an empty hand, this staff, or a staff with no card): a plain equip.
+	var from: int = hand_of(number)
+	var swap: bool = old != null and from >= 0 and from != hand
+	if old == null or old.number == number or (not swap and _card_count(old.cards) == 0):
+		# Nothing to move (an empty slot, this staff, or a staff with no card for a bag staff): a plain
+		# equip.
 		return set_hand(number, hand)
-	var moved: Dictionary = CardMove.plan(old.cards, old.levels, found.cards, found.levels, found.slots())
 	# Every card of both staffs passes through the card bag (given back, then the moved ones taken
 	# again): refused before anything changes unless the bag holds them all at once.
 	var bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
 	var passing: int = _card_count(old.cards) + _card_count(found.cards)
 	if capacity_of(bag) != UNLIMITED and copies(bag) + passing > capacity_of(bag):
 		return Refusal.NO_ROOM
+	# Worked out before anything changes: the old staff's cards onto this one, and on a swap this
+	# one's onto the old (each slot keeps its cards; `CardMove.trade`).
+	var onto: Dictionary = CardMove.plan(old.cards, old.levels, found.cards, found.levels, found.slots())
+	if swap:
+		var traded: Dictionary = CardMove.trade(found.cards, found.levels, found.slots(), old.cards, old.levels, old.slots())
+		onto = {"onto": traded["onto_first"], "onto_levels": traded["onto_first_levels"], "back": traded["onto_second"], "back_levels": traded["onto_second_levels"]}
 	var refusal: Refusal = set_hand(number, hand)
 	if refusal != Refusal.NONE:
 		return refusal
-	refusal = set_cards(old.number, [] as Array[StringName])
-	if refusal != Refusal.NONE:
-		return refusal
-	return set_cards(number, moved["onto"], moved["onto_levels"])
+	var none: Array[StringName] = []
+	refusal = set_cards(old.number, none)
+	if refusal == Refusal.NONE and swap:
+		refusal = set_cards(number, none)
+	if refusal == Refusal.NONE:
+		refusal = set_cards(number, onto["onto"], onto["onto_levels"])
+	if refusal == Refusal.NONE and swap:
+		refusal = set_cards(old.number, onto["back"], onto["back_levels"])
+	return refusal
 
 
 ## Put staff `number` on hand `hand` (NO_HAND: into the staff bag), as the class doc says. Its

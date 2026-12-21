@@ -5,8 +5,10 @@ extends RefCounted
 ## another, taking that staff's cards along. The old staff's cards go onto the new one in their order,
 ## as many as its slots hold, closing up to the left (an empty slot of the old staff is skipped), each
 ## keeping its level; the old staff's cards that do not fit and the cards the new staff held go to the
-## bag (the owner's answers of 2026-12-21). Pure and static: `Inventory.equip_moving_cards` moves by it
-## (the `staff_equip_moving_requested` command), and the HUD's popover shows it before the pick.
+## bag (the owner's answers of 2026-12-21). A swap of two staffs between slots trades their cards the
+## same way (`trade`), so each slot keeps its own cards (the owner, 2026-12-21). Pure and static:
+## `Inventory.equip_moving_cards` moves by it (the `staff_equip_moving_requested` command), and the
+## HUD's popover shows it before the pick.
 ##
 ##     var moved: Dictionary = CardMove.plan([&"fire", &"", &"bolt"], levels, [&"frost"], new_levels, 1)
 ##     moved["onto"]        # [&"fire"]: the new staff's cards by slot
@@ -40,3 +42,23 @@ static func plan(old_cards: Array[StringName], old_levels: PackedInt32Array, new
 			to_bag.append(new_cards[slot])
 			to_bag_levels.append(CardLevels.level_at(new_levels, slot))
 	return {"onto": onto, "onto_levels": onto_levels, "to_bag": to_bag, "to_bag_levels": to_bag_levels}
+
+
+## Two staffs changing slots, each taking the other's cards (a slot keeps its cards): the second
+## staff's `second_cards` (at `second_levels`) onto the first staff (`first_slots` slots), and the first
+## staff's onto the second (`second_slots`), each by `plan`; what does not fit goes to the bag.
+## {"onto_first", "onto_first_levels", "onto_second", "onto_second_levels", "to_bag", "to_bag_levels"}.
+static func trade(first_cards: Array[StringName], first_levels: PackedInt32Array, first_slots: int, second_cards: Array[StringName], second_levels: PackedInt32Array, second_slots: int) -> Dictionary:
+	var none: Array[StringName] = []
+	var onto_first: Dictionary = plan(second_cards, second_levels, none, PackedInt32Array(), first_slots)
+	var onto_second: Dictionary = plan(first_cards, first_levels, none, PackedInt32Array(), second_slots)
+	var to_bag: Array[StringName] = []
+	to_bag.append_array(onto_first["to_bag"])
+	to_bag.append_array(onto_second["to_bag"])
+	var to_bag_levels := PackedInt32Array(onto_first["to_bag_levels"])
+	to_bag_levels.append_array(onto_second["to_bag_levels"])
+	return {
+		"onto_first": onto_first["onto"], "onto_first_levels": onto_first["onto_levels"],
+		"onto_second": onto_second["onto"], "onto_second_levels": onto_second["onto_levels"],
+		"to_bag": to_bag, "to_bag_levels": to_bag_levels,
+	}

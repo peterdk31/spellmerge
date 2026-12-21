@@ -1373,10 +1373,20 @@ func equip_moving_cards(number: int, hand: int) -> Refusal:
 		return Refusal.NO_ROOM
 	# Worked out before anything changes: the old staff's cards onto this one, and on a swap this
 	# one's onto the old (each slot keeps its cards; `CardMove.trade`).
-	var onto: Dictionary = CardMove.plan(old.cards, old.levels, found.cards, found.levels, found.slots())
+	var onto: Array[StringName] = []
+	var onto_levels := PackedInt32Array()
+	var back: Array[StringName] = []
+	var back_levels := PackedInt32Array()
 	if swap:
 		var traded: Dictionary = CardMove.trade(found.cards, found.levels, found.slots(), old.cards, old.levels, old.slots())
-		onto = {"onto": traded["onto_first"], "onto_levels": traded["onto_first_levels"], "back": traded["onto_second"], "back_levels": traded["onto_second_levels"]}
+		onto = traded["onto_first"]
+		onto_levels = traded["onto_first_levels"]
+		back = traded["onto_second"]
+		back_levels = traded["onto_second_levels"]
+	else:
+		var moved: Dictionary = CardMove.plan(old.cards, old.levels, found.cards, found.levels, found.slots())
+		onto = moved["onto"]
+		onto_levels = moved["onto_levels"]
 	var refusal: Refusal = set_hand(number, hand)
 	if refusal != Refusal.NONE:
 		return refusal
@@ -1385,9 +1395,9 @@ func equip_moving_cards(number: int, hand: int) -> Refusal:
 	if refusal == Refusal.NONE and swap:
 		refusal = set_cards(number, none)
 	if refusal == Refusal.NONE:
-		refusal = set_cards(number, onto["onto"], onto["onto_levels"])
+		refusal = set_cards(number, onto, onto_levels)
 	if refusal == Refusal.NONE and swap:
-		refusal = set_cards(old.number, onto["back"], onto["back_levels"])
+		refusal = set_cards(old.number, back, back_levels)
 	return refusal
 
 

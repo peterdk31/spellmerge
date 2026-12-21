@@ -240,7 +240,6 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 		_ui_focus.closed.connect(_on_closed)
 		_ui_focus.activated.connect(_on_activated)
 		_ui_focus.cancelled.connect(_on_cancelled)
-		_ui_focus.alternate.connect(_on_alternate)
 		_ui_focus.paged.connect(_on_paged)
 		_ui_focus.jumped.connect(_on_jumped)
 
@@ -590,7 +589,7 @@ func back() -> void:
 		close_inventory()
 
 
-## X: drop the pick (one copy; a staff; a card of its level), where it can be dropped.
+## A on a row: drop the pick (one copy; a staff; a card of its level), where it can be dropped.
 func drop_picked() -> void:
 	if not _open or not _in_list or _events == null:
 		return
@@ -694,11 +693,6 @@ func _on_activated(player: int, _control: Control) -> void:
 func _on_cancelled(player: int) -> void:
 	if player == index:
 		back()
-
-
-func _on_alternate(_player: int, _control: Control) -> void:
-	# X does nothing here: A drops (the owner, 2026-12-21: A does the top action everywhere).
-	pass
 
 
 ## LT / RT (UIFocus `jumped`): the list pages a screen.

@@ -320,6 +320,28 @@ func test_a_swap_trades_the_cards() -> void:
 	check(_dropped.is_empty() and _refused.is_empty(), "nothing dropped or refused")
 
 
+## Regression (review): a swap whose old staff holds no card still trades (the new staff's cards go
+## with it to the other slot); levels travel and what does not fit goes to the bag at its level; a bag
+## at exactly its capacity with every card passing is enough.
+func test_a_swap_from_an_empty_staff_and_levels() -> void:
+	var body := _wizard({&"bolt": 1, &"fire": 1})
+	var inventory: Inventory = body.inventory
+	inventory.add(ItemStack.card(&"bolt", 2, 3))
+	check_equal(inventory.set_hand(4, 1), Inventory.Refusal.NONE, "the two-slot staff onto RT, holding a fire")
+	check_equal(inventory.set_cards(0, [] as Array[StringName]), Inventory.Refusal.NONE, "RB emptied")
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NONE, "a swap, RB's staff with no card")
+	check_equal(inventory.cards_of(4), _ids("- -"), "RB keeps its cards: none")
+	check_equal(inventory.cards_of(0), _ids("fire - -"), "RT keeps its fire")
+	check_equal(inventory.set_cards(0, _ids("bolt bolt fire"), PackedInt32Array([3, 3, 1])), Inventory.Refusal.NONE, "RT built with two level 3 bolts")
+	inventory.set_capacity(CARDS, inventory.copies(CARDS) + 3)
+	check_equal(inventory.equip_moving_cards(0, 0), Inventory.Refusal.NONE, "swapped back, a bag at exactly the room the cards need")
+	check_equal(inventory.cards_of(0), _ids("- - -"), "RB's staff came back empty: RB kept none")
+	check_equal(inventory.cards_of(4), _ids("bolt bolt"), "RT keeps its cards, as many as fit")
+	check_equal(inventory.levels_of(4), PackedInt32Array([3, 3]), "at their levels")
+	check_equal(inventory.count_of(CARDS, &"fire", 1), 2, "the fire that did not fit in the bag, at its level")
+	check_equal(inventory.equip_moving_cards(0, 0), Inventory.Refusal.NONE, "its own slot: nothing to do")
+
+
 ## The commands cross the wire as every other: a frame with them decodes to the same.
 func test_the_commands_cross_a_frame() -> void:
 	var frame := InputFrame.new()

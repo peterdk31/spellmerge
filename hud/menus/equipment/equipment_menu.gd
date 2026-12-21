@@ -815,7 +815,11 @@ func _can_move_cards(candidate: Dictionary) -> bool:
 	var at: Dictionary = focused_slot()
 	if int(at.get("kind", Slots.Kind.TABS)) != Slots.Kind.HAND or int(candidate.get("what", Slots.What.EMPTY)) != Slots.What.STAFF:
 		return false
-	if _has_cards(_mirror.on_hand(int(at["at"]))):
+	var there: int = _mirror.on_hand(int(at["at"]))
+	if there == NONE:
+		# An empty slot: nothing to move or trade (A puts the staff there).
+		return false
+	if _has_cards(there):
 		return true
 	# A swap between slots trades the cards: offered while either staff holds one.
 	return int(candidate.get("from_hand", NONE)) != NONE and _has_cards(int(candidate["number"]))
@@ -1117,8 +1121,8 @@ func _add_move(data: Dictionary, staff: Dictionary, hand: int, swap: bool) -> vo
 	if swap:
 		# Each slot keeps its cards: this one's onto the staff coming here, that one's onto this slot's
 		# staff going there (`CardMove.trade`, the one rule the simulation moves by).
-		var old_base: StaffBase = _mirror.base_of(old_number)
-		var old_slots: int = old_base.slots if old_base != null else old_cards.size()
+		# Its slots as the staff's own subject tells them (as the new staff's: its stats).
+		var old_slots: int = int((card_data.subject_of_staff(index, old_number).get("stats", {}) as Dictionary).get(&"slots", float(old_cards.size())))
 		var traded: Dictionary = CardMove.trade(new_cards, new_levels, slots, old_cards, old_levels, old_slots)
 		moved = {"onto": traded["onto_first"], "to_bag": traded["to_bag"]}
 		strips.append(_moved_strip(AFTER_LABEL, traded["onto_first"], slots))

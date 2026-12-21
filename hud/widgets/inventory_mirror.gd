@@ -1,6 +1,6 @@
 extends RefCounted
 ## What the HUD knows of one player's inventory (items I7): a mirror of what the seat's events say,
-## and nothing else. The inventory menu (`hud/menus/inventory/`) and the radial builder
+## and nothing else. The Equipment panel (`hud/menus/equipment/`) and the radial builder
 ## (`hud/builder/`, items I7b) each keep one, filled by the same events, so the two menus read the
 ## seat's inventory through one set of rules, and a test can fill one by hand.
 ##

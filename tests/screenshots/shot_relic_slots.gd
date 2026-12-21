@@ -35,29 +35,28 @@ func take() -> void:
 	if inventory.worn_relics() != ([&"ember_ward", &"rime_ward"] as Array[StringName]):
 		fail("the first two wards are not the ones worn: %s" % [inventory.worn_relics()])
 		return
-	# The Inventory's Relics: WORN on the two worn, the third carried.
+	# The Equipment panel's bag: the third ward carried, the two worn in their slots.
 	await open_inventory_tab(0)
-	var menu: Node = _hud.call("get_inventory", 0)
+	var menu: Node = _hud.call("get_equipment", 0)
 	if not await wait_for(func() -> bool: return menu.call("is_open")):
 		fail("the inventory did not open")
 		return
 	await enter_inventory_bag(0, relics)
 	if not await pick_inventory_row(0, "id", &"spark_ward"):
-		fail("the spark ward is not in the Relics list")
+		fail("the spark ward is not in the bag")
 		return
 	await settle(8)
 	await shot("relic_slots_inventory")
 	tap(0, &"inventory")
 	await settle(8)
-	# Equipment: the first relic slot's list, every slot full: putting one on swaps out the one there.
+	# The first relic slot chosen, every slot full: putting the spark ward on swaps out the one there.
 	tap(0, &"inventory")
 	var screen: Node = _hud.call("get_equipment", 0)
 	if not await wait_for(func() -> bool: return screen.call("is_open")):
-		fail("the Equipment screen did not open")
+		fail("the Equipment panel did not open")
 		return
-	for _step in 4:
-		tap(0, &"quick_down")
-		await settle(1)
+	screen.call("focus_key", "relic0")
+	await settle(2)
 	tap(0, &"accept")
 	await settle(12)
 	await shot("relic_slots_full")

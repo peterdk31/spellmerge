@@ -70,7 +70,6 @@ func _tap(action: StringName) -> void:
 func _frame() -> void:
 	_hud.poll()
 	_focus.poll()
-	_hud.get_inventory(0).step(STEP)
 	_hud.get_equipment(0).step(STEP)
 	_world.step_one(_wizard)
 	var cross: QuickCrossScript = _cross()
@@ -83,22 +82,15 @@ func _cross() -> QuickCrossScript:
 	return _hud.get_panel(0).quick_cross()
 
 
-## Open the Equipment screen (Select) and its quick slot `arm`'s list (the d-pad's arms are Equipment's
-## to bind: the owner, 2026-12-07).
+## Open the Equipment panel (Select) and choose its quick slot `arm` (A: the bag's usable items lit; the
+## d-pad's arms are Equipment's to bind: the owner, 2026-12-07).
 func _open_arm(arm: int) -> EquipmentScript:
 	var screen: EquipmentScript = _hud.get_equipment(0)
 	if not screen.is_open():
 		_tap(&"inventory")
 		_frame()
-	for _step in 10:
-		if screen.focused_slot().get("kind") == Slots.Kind.QUICK:
-			break
-		_press(&"quick_down")
-	for _step in 6:
-		_press(&"quick_left")
-	for _step in arm:
-		_press(&"quick_right")
-	check_equal([screen.focused_slot().get("kind"), screen.focused_slot().get("at")], [Slots.Kind.QUICK, arm], "on quick slot %d" % arm)
+	check(screen.focus_key("quick%d" % arm), "on quick slot %d" % arm)
+	check_equal([screen.cursor_slot().get("kind"), screen.cursor_slot().get("at")], [Slots.Kind.QUICK, arm], "on quick slot %d" % arm)
 	_press(&"accept")
 	return screen
 
@@ -108,18 +100,13 @@ func _press(action: StringName) -> void:
 	_frame()
 
 
-## Pick `id` in the open list and put it in the slot (A).
+## Step the cursor among the lit items to `id` and put it in the slot chosen (A).
 func _choose(screen: EquipmentScript, id: StringName) -> void:
-	var at: int = -1
-	var cands: Array[Dictionary] = screen.candidates()
-	for row in cands.size():
-		if cands[row]["id"] == id:
-			at = row
-	check(at >= 0, "%s offered" % id)
-	for _step in cands.size():
-		_press(&"quick_up")
-	for _step in at:
-		_press(&"quick_down")
+	for _step in screen.targets().size():
+		if screen.cursor_cell().get("id") == id:
+			break
+		_press(&"quick_right")
+	check_equal(screen.cursor_cell().get("id"), id, "%s lit and under the cursor" % id)
 	_press(&"accept")
 	_frame()
 

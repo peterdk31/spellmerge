@@ -92,11 +92,6 @@ func _builder_rect(seat: int) -> Rect2:
 	return _hud.get_radial(seat).layout_parts()["quarter"]
 
 
-func _inventory_rect(seat: int) -> Rect2:
-	var menu: Control = _hud.get_inventory(seat)
-	return Rect2(menu.position, menu.size)
-
-
 func _equipment_rect(seat: int) -> Rect2:
 	var menu: EquipmentScript = _hud.get_equipment(seat)
 	return Rect2(menu.position, menu.size)
@@ -139,23 +134,15 @@ func _check_apart(groups: Array, pair: Array, what: String) -> void:
 	_tap(a, &"inventory")
 	_tap(b, &"inventory")
 	_frame()
-	check(_hud.get_equipment(a).is_open() and _hud.get_equipment(b).is_open(), "%s: both Equipment screens open" % what)
-	check(not _equipment_rect(a).intersects(_equipment_rect(b)), "%s: the Equipment screens never overlap" % what)
+	check(_hud.get_equipment(a).is_open() and _hud.get_equipment(b).is_open(), "%s: both Equipment panels open" % what)
+	check(not _equipment_rect(a).intersects(_equipment_rect(b)), "%s: the Equipment panels never overlap" % what)
 	for seat: int in pair:
 		check(_pane_of(panes, groups, seat).encloses(_equipment_rect(seat)), "%s: P%d's Equipment inside its pane" % [what, seat + 1])
-	# RB: the inventories.
-	_tap(a, &"page_next")
-	_tap(b, &"page_next")
-	_frame()
-	check(_hud.get_inventory(a).is_open() and _hud.get_inventory(b).is_open(), "%s: both inventories open" % what)
-	check(not _inventory_rect(a).intersects(_inventory_rect(b)), "%s: the inventories never overlap" % what)
-	for seat: int in pair:
-		check(_pane_of(panes, groups, seat).encloses(_inventory_rect(seat)), "%s: P%d's inventory inside its pane" % [what, seat + 1])
-	_hud.get_inventory(a).close_inventory()
-	_hud.get_inventory(b).close_inventory()
+	_hud.get_equipment(a).close_equipment()
+	_hud.get_equipment(b).close_equipment()
 	_frame()
 	_frame()
-	check(not _hud.get_inventory(a).is_open() and not _hud.get_inventory(b).is_open(), "%s: both inventories closed" % what)
+	check(not _hud.get_equipment(a).is_open() and not _hud.get_equipment(b).is_open(), "%s: both Equipment panels closed" % what)
 	# The reward menus.
 	_open_reward(a, 1)
 	_open_reward(b, 2)

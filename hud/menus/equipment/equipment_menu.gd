@@ -60,7 +60,7 @@ const HANDS: int = 4
 const ARMS: int = 4
 ## Each slot's button, by hand (0 RB, 1 RT, 2 LB, 3 LT).
 const HAND_ACTIONS: Array[StringName] = [&"staff_1", &"staff_2", &"staff_3", &"staff_4"]
-## Select: closes it (the Select menu's button opens and closes it).
+## Select: closes it (Select opens and closes it).
 const TOGGLE_ACTION: StringName = &"inventory"
 const READ_ACTIONS: Array[StringName] = [&"inventory"]
 ## Below this width the room is a quarter.
@@ -98,7 +98,7 @@ const NOT_THERE: String = "That doesn't go there"
 const NO_SLOT_FOR: String = "Nothing to put that in: drop it with X"
 const VS_SWAP: String = "swaps out %s"
 const VS_FREE: String = "into an empty slot"
-const DROP_NOTE: String = "Dropped, its cards and sigils go to the bag"
+const DROP_NOTE: String = "Drop: its cards and sigils go to the bag"
 
 ## Colours: a refusal's words, the cells, the dimmed and the locked.
 const WARN: Color = Color("#ffa23c")
@@ -884,17 +884,18 @@ func _choose(slot: Dictionary) -> void:
 	_after_move()
 
 
-## The keys the cursor steps among while `slot` is chosen: the other slots' staffs (a swap), then the
-## bag's cells that fit, in the bag's order (each scrolled to as the cursor reaches it).
+## The keys the cursor steps among while `slot` is chosen: the bag's cells that fit, in the bag's order
+## (each scrolled to as the cursor reaches it; the cursor goes into the bag first), then the other
+## slots' staffs (a swap).
 func _targets_of(slot: Dictionary, choices: Array[Dictionary]) -> Array[String]:
 	var out: Array[String] = []
+	for at in _cells.size():
+		if Rows.fits(_cells[at], choices):
+			out.append("cell%d" % at)
 	for choice: Dictionary in choices:
 		var from: int = int(choice.get("from_hand", NONE))
 		if int(choice["what"]) == Slots.What.STAFF and from != NONE:
 			out.append("hand%d" % from)
-	for at in _cells.size():
-		if Rows.fits(_cells[at], choices):
-			out.append("cell%d" % at)
 	return out
 
 

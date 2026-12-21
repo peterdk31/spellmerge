@@ -226,9 +226,7 @@ func test_slot_first_lights_what_fits_and_a_puts_the_pick_in() -> void:
 	check(panel.targets().has("hand1"), "RT's staff is lit: a swap")
 	check(panel.targets().has("cell%d" % bagged), "the bag's staff is lit")
 	check_equal(panel.targets().size(), 2, "nothing else: %s" % [panel.targets()])
-	check(panel.cursor_slot().is_empty() or panel.cursor() == "hand1", "the cursor on a lit one")
-	if panel.cursor() == "hand1":
-		_press(&"quick_right")
+	check(panel.cursor_slot().is_empty(), "the cursor into the bag, on a lit one")
 	check_equal(panel.cursor_cell().get("number"), number, "on the bag's staff")
 	for _step in 6:
 		_frame()
@@ -347,8 +345,6 @@ func test_y_equips_and_moves_the_cards() -> void:
 	var panel: EquipmentScript = _open()
 	var number: int = bagged_number(panel)
 	_press(&"accept")
-	if panel.cursor() == "hand1":
-		_press(&"quick_right")
 	for _step in 4:
 		_frame()
 	check(panel.action_words().has(EquipmentScript.MOVE_VERB), "RB holds a bolt: Y moves it: %s" % [panel.action_words()])

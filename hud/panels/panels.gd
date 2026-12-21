@@ -272,7 +272,7 @@ var _save_keeper: SaveKeeperScript = null
 var _runedust: RunedustCountScript = null
 var _panels: Array[PlayerPanelScript] = []
 var _radials: Array[RadialScript] = []
-## Each seat's Equipment screen, the Select menu's first tab (`hud/menus/equipment/`).
+## Each seat's Equipment panel (`hud/menus/equipment/`).
 var _equipments: Array[EquipmentScript] = []
 var _rewards: Array[RewardMenuScript] = []
 ## What every item card shows (the hints' and the reward menus'): the seats' hands, Spells, the registry.

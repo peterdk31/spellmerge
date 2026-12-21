@@ -129,7 +129,7 @@ func _place(seat: int, at: Vector2) -> void:
 func _show_staff_bag(seat: int) -> bool:
 	var hud: Node = root.get_node("Hud")
 	await open_inventory_tab(seat)
-	if not await wait_for(func() -> bool: return hud.call("get_inventory", seat).call("is_open")):
+	if not await wait_for(func() -> bool: return hud.call("get_equipment", seat).call("is_open")):
 		fail("P%d's inventory did not open" % (seat + 1))
 		return false
 	await enter_inventory_bag(seat, &"staffs")

@@ -61,22 +61,19 @@ func take() -> void:
 	await settle(12)
 	# The inventory: the carriers, a bolt entry a level.
 	await open_inventory_tab(0)
-	if not await wait_for(func() -> bool: return _hud.call("get_inventory", 0).call("is_open")):
+	if not await wait_for(func() -> bool: return _hud.call("get_equipment", 0).call("is_open")):
 		fail("the inventory did not open")
 		return
-	var menu: Node = _hud.call("get_inventory", 0)
-	await enter_inventory_bag(0, CARDS)
-	var rows: Array = menu.call("rows")
+	var menu: Node = _hud.call("get_equipment", 0)
+	var rows: Array = menu.call("cells")
 	var at: int = -1
 	for index in rows.size():
 		if rows[index].get("id") == &"bolt" and int(rows[index].get("level", 1)) == 2:
 			at = index
 	if at < 0:
-		fail("no level 2 bolt in the inventory's list")
+		fail("no level 2 bolt in the bag")
 		return
-	for _step in at:
-		tap(0, &"quick_down")
-		await settle(1)
+	menu.call("focus_cell", at)
 	await settle(8)
 	await shot("card_levels_inventory")
 	tap(0, &"inventory")

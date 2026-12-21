@@ -148,7 +148,8 @@ func test_every_refusal_changes_nothing() -> void:
 	check(_dropped.is_empty() and _hands_said == 0, "nothing dropped, nothing said")
 
 
-func test_a_staff_dropped_lies_down_with_its_cards_and_mana() -> void:
+## The owner, 2026-12-21: a dropped staff's cards go to the card bag (before, they lay with it).
+func test_a_staff_dropped_lies_down_with_its_mana_its_cards_into_the_bag() -> void:
 	var body := _wizard()
 	var inventory: Inventory = body.inventory
 	body.caster.set_mana(0, 60.0)
@@ -156,12 +157,46 @@ func test_a_staff_dropped_lies_down_with_its_cards_and_mana() -> void:
 	check_equal(inventory.hands()[0], Inventory.NO_STAFF, "off its hand")
 	check(not body.caster.holds(0), "and the Caster's")
 	check(inventory.staff(0) == null and inventory.plan_of(0).is_empty(), "no longer owned")
-	check_equal(_dropped, [[body.id, ItemKinds.STAFF, &"test", 1, _ids("bolt - -"), 60.0]], "on the ground with its cards and the mana it had")
+	check_equal(_dropped, [[body.id, ItemKinds.STAFF, &"test", 1, _ids("- - -"), 60.0]], "on the ground with the mana it had, no card on it")
 	check_equal(_hands_said, 1, "the hands were said")
-	check_equal(inventory.count_of(CARDS, &"bolt"), 2, "its cards went with it: not the bag's")
+	check_equal(inventory.count_of(CARDS, &"bolt"), 3, "its bolt went into the bag")
 	check_equal(inventory.drop_staff(4), Inventory.Refusal.NONE, "the bag's staff dropped")
 	check_equal(inventory.copies(STAFFS), 0, "the bag is empty")
-	check_equal(_dropped.back(), [body.id, ItemKinds.STAFF, &"other", 1, _ids("fire -"), 30.0], "with its own")
+	check_equal(_dropped.back(), [body.id, ItemKinds.STAFF, &"other", 1, _ids("- -"), 30.0], "its own fire off it")
+	check_equal(inventory.count_of(CARDS, &"fire"), 2, "and into the bag")
+
+
+## A card bag with too little room: the cards it takes go in, the rest lie on the staff dropped.
+func test_a_staff_dropped_keeps_the_cards_a_full_bag_has_no_room_for() -> void:
+	var body := _wizard()
+	var inventory: Inventory = body.inventory
+	check_equal(inventory.set_cards(0, _ids("bolt fire -")), Inventory.Refusal.NONE, "RB holds a bolt and a fire")
+	inventory.set_capacity(CARDS, inventory.copies(CARDS) + 1)
+	check_equal(inventory.drop_staff(0), Inventory.Refusal.NONE, "dropped")
+	check_equal(_dropped.back()[4], _ids("- fire -"), "the fire, past the bag's room, lies with it")
+	check_equal(inventory.count_of(CARDS, &"bolt"), 3, "the bolt went into the bag")
+	check_equal(inventory.copies(CARDS), inventory.capacity_of(CARDS), "the bag is full")
+
+
+## A card above the first level keeps its level in the bag.
+func test_a_dropped_staffs_card_keeps_its_level_in_the_bag() -> void:
+	var body := _wizard()
+	var inventory: Inventory = body.inventory
+	var higher: ItemStack = ItemStack.of(ItemKinds.CARD, &"bolt", 1)
+	higher.level = CardLevels.FIRST + 1
+	inventory.add(higher)
+	check_equal(inventory.set_cards(0, _ids("bolt - -"), PackedInt32Array([CardLevels.FIRST + 1])), Inventory.Refusal.NONE, "RB's bolt at the second level")
+	check_equal(inventory.drop_staff(0), Inventory.Refusal.NONE, "dropped")
+	check_equal(inventory.count_of(CARDS, &"bolt", CardLevels.FIRST + 1), 1, "its bolt in the bag at its level")
+
+
+## A dying elite's staff (rewards, `with_sigils`) drops as it held it: its cards stay on it.
+func test_a_staff_dropped_as_held_keeps_its_cards() -> void:
+	var body := _wizard()
+	var inventory: Inventory = body.inventory
+	check_equal(inventory.drop_staff(0, true), Inventory.Refusal.NONE, "dropped as held")
+	check_equal(_dropped.back()[4], _ids("bolt - -"), "its bolt on it")
+	check_equal(inventory.count_of(CARDS, &"bolt"), 2, "not the bag's")
 
 
 func test_a_card_dropped_is_one_copy() -> void:

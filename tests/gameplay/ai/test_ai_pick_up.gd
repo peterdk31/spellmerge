@@ -87,7 +87,9 @@ func test_an_enemy_beside_a_staff_walks_to_it_takes_it_and_casts_it() -> void:
 
 func test_an_enemy_that_dropped_its_staff_takes_it_back() -> void:
 	var body: Actor = _world.staffed_enemy([[&"bolt"]], Vector2(100.0, 100.0), _taker([ItemKinds.STAFF]))
-	body.inventory.drop_staff(body.inventory.hands()[0])
+	# Dropped as held (cards on it, as an elite's): a staff dropped bare (its cards into the bag, the
+	# owner's rule of 2026-12-21 for a player's drop) is not worth taking back.
+	body.inventory.drop_staff(body.inventory.hands()[0], true)
 	check_equal(_items.lying().size(), 1, "it lies beside it")
 	_world.run(body, 8)
 	check(_items.lying().is_empty(), "taken back")

@@ -63,7 +63,7 @@ extends ActorComponent
 ##   hand: the two change places) or, with NO_HAND, takes it off into the staff bag (refused,
 ##   NO_ROOM, when that bag is full). A staff keeps its number and its cards wherever it goes, and
 ##   off a hand the mana it had (`Caster.empty_hand`). `drop_staff(number)` lays a staff it owns on
-##   the ground (off its hand first), `drop(bag, id)` one copy of anything else; both say
+##   the ground (off its hand first; its sigils and cards into their bags, the owner, 2026-12-21), `drop(bag, id)` one copy of anything else; both say
 ##   `item_drop_requested`, as a card given back to a full bag does. Refused, and nothing changes,
 ##   for a staff it does not own (NO_STAFF), a hand it has not (NO_HAND) or an item it holds none
 ##   of (NO_ITEM).
@@ -1487,8 +1487,9 @@ func replace_hands(new_staffs: Array[StaffBase], new_cards: Array) -> void:
 
 
 ## Lay staff `number` on the ground (off its hand first, with the mana it had), as the class doc
-## says. `with_sigils`: its sigils stay on it (a dying elite's staff, run loop RL5b: it drops as it
-## held it), else they come off into the sigils bag.
+## says. `with_sigils`: its sigils and cards stay on it (a dying elite's staff, run loop RL5b: it drops
+## as it held it), else its sigils come off into the sigils bag and its cards into the card bag (the
+## owner, 2026-12-21; as many as each bag has room for, the rest laid with it).
 func drop_staff(number: int, with_sigils: bool = false) -> Refusal:
 	var found: ItemStack = _staff(number)
 	if found == null:
@@ -1521,6 +1522,21 @@ func drop_staff(number: int, with_sigils: bool = false) -> Refusal:
 			_drop(ItemStack.of(ItemKinds.SIGIL, id, 1))
 	if not found.sigils.is_empty():
 		_say_bag(sigil_bag)
+	# Its cards come off into the card bag too (the owner, 2026-12-21: a dropped staff's cards go to
+	# the bag), each at its level, as many as the bag has room for; the rest stay on the staff laid.
+	var card_bag: StringName = ItemKinds.bag_of(ItemKinds.CARD)
+	var cards_kept: bool = false
+	for slot in lying.cards.size():
+		var id: StringName = lying.cards[slot]
+		if id == &"" or (capacity_of(card_bag) != UNLIMITED and copies(card_bag) >= capacity_of(card_bag)):
+			continue
+		_change_count(card_bag, id, 1, found.level_at(slot))
+		lying.cards[slot] = &""
+		if slot < lying.levels.size():
+			lying.levels[slot] = CardLevels.FIRST
+		cards_kept = true
+	if cards_kept:
+		_say_bag(card_bag)
 	_drop(lying)
 	return Refusal.NONE
 

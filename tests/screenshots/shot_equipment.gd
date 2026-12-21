@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## dev staffs, tests/support/dev_hub.gd): P1 alone, with two staffs, two sigils, three wards (two
 ## worn: every slot full) and potions in the bag, the screen over the whole view: the column alone
 ## (equipment_column), RB's list open on a
-## bag staff with the card comparing it (equipment_staff), then on RT's staff, offered as a swap
+## bag staff with the popover comparing its base stats and showing "Equip + move cards" (equipment_staff), then on RT's staff, offered as a swap
 ## (equipment_hand_swap), a full relic slot's list with the card
 ## saying what it swaps out (equipment_relic_swap), RB's staff's sigil socket listing the sigils
 ## (equipment_sigils), a quick slot's list of potions (equipment_quick), the staff list at Large text

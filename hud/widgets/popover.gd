@@ -1,49 +1,57 @@
 extends Control
-## A popover (the owner, 2026-12-21: "to make the menus easier, popovers should be added as a ui
-## element"): a small glass card beside the thing focused (a list's row, a slot, the item hint), with
-## that thing's details, its base stats compared with what it would replace, and its actions listed
-## below (Equip, Equip + move cards, Swap hands, Drop...); its owner moves the focused action and A
-## picks it, B closes it. One shared widget: it knows nothing of gameplay, items or input. It is told
-## what to show as a plain dictionary (`show_popover`), where its anchor is and the room it may use,
-## and draws that.
+## The popover (the owner, 2026-12-21: "to make the menus easier, popovers should be added as a ui
+## element"; the mockups of #1482, approved the same day): one shared widget that shows a thing's
+## details (its name and tier, its base stats compared with what it would replace, its cards, its icon
+## and description) and, beside a menu's row, what its buttons do. It knows nothing of gameplay,
+## items or where it is: it is told what to show as a plain dictionary (`show_popover`, made for an
+## item by `item_popover_data.gd`) and draws that.
 ##
+## Two forms, one look:
+## - **Placed** (Equipment, the Inventory): a glass card beside its anchor (a list's row, a slot), its
+##   actions listed under its details, one line each, the button's glyph first (`ActionRow` entries:
+##   "[A] Equip [RB]", "[Y] Equip + move cards", "[B] Back"). The first is what A does; each other
+##   is done by its own button (its host hears it). Placed by `placed`: to the anchor's right, else its
+##   left, its top level with the anchor's and kept inside its room, so it never leaves the screen
+##   (with no room on either side it overlaps the anchor, on the side with more room); a notch on that
+##   side points toward the anchor.
+## - **Inline** (`inline`, the item hint's and the reward menu's): no glass, notch or actions of its
+##   own: its host's frame is round it and its host's row says what the buttons do; a hairline along
+##   its top.
+##
+##     popover.bind(input)
 ##     popover.fit_width(180.0)
-##     popover.show_popover({"title": "Keen Crystal staff", "rows": rows, "actions": [{"word": "Equip"}]}, anchor, room)
-##     popover.focus_action(1)
+##     popover.show_popover({"title": "Keen Crystal staff", "rows": rows, "actions": [ActionRow.entry(&"accept", "Equip")]}, anchor, room)
 ##     popover.step(delta)      # each frame, its owner's
 ##
-## What it is told (every key optional but `title`):
-## - `title` (String) in `title_colour` (Color, default TEXT), `tag` (String: the tier's word, right).
-## - `note` (String): one quiet line under the title ("vs Maul staff on RB").
-## - `rows_header` (String, small capitals) over `rows` (Array[Dictionary]: `ItemStats.row`'s shape,
-##   e.g. `StaffBaseStats.compare`'s): label, value, and for a compared row an arrow and its words,
-##   never colour alone (▲ better, ▼ worse, = same).
-## - `strips` (Array[Dictionary]): rows of icons, each {"label": String, "icons": Array (Texture2D or
-##   null), "marks": PackedInt32Array (MARK_*)}: a staff's cards, or where they go.
-## - `summary` (String): one line under the strips.
-## - `actions` (Array[Dictionary]): {"word": String, "enabled": bool (default true), "note": String
-##   (quiet, right)}; `focus` (int) the one focused.
-## - `keys` (Dictionary): the glyphs on the chips in its foot, {"pick": "A", "close": "B"} (its words
-##   "Pick" and "Close" are its own); a disabled action is struck through and quiet, with its `note`
-##   saying why, never by colour alone.
-## - `seat` (int, 0-3; -1 none): its owner's colour along its top.
+## What it is told (every key optional):
+## - `title` (String) in `title_colour` (Color, default TEXT), `tag` (String: the tier's word, right);
+##   `headless` (bool): neither (its host names the thing already).
+## - `note` (String): one quiet line under the title (a relic's "slot free"). Never a stat's comparison.
+## - `rows` (Array[Dictionary], `StaffBaseStats.compare`'s): a label and a value, and for a compared row
+##   an arrow (▲ better, ▼ worse) and its signed difference in its colour; no words (the owner,
+##   2026-12-21: "Don't write text in the comparison. The colors, signs and arrows says it all"). In
+##   two columns where it is wide enough (COLUMN_WIDTH).
+## - `icon` (Texture2D) and `description` (String): a thing that is not a staff, its icon and words.
+## - `strips` (Array[Dictionary]): rows of icons, each {"label": String (may be empty), "icons": Array
+##   (Texture2D or null), "marks": PackedInt32Array (MARK_*), "levels": PackedInt32Array (level pips
+##   under them), "right": Array (icons at the strip's right end: a staff's sigils)}.
+## - `actions` (Array[Dictionary], `ActionRow.entry`'s): placed only.
+## - `seat` (int, 0-3; -1 none): its owner, whose colour runs along its top and whose buttons it shows.
 ##
-## Placed beside its anchor (`placed`): to its right, else its left, its top level with the anchor's
-## and kept inside the room, so it never leaves the screen (with no room on either side it overlaps
-## the anchor, on the side with more room); a notch on that side points toward the anchor. Narrower than
-## COMPACT_BELOW it labels its stats short ("DMG"): a 4-player quarter's form.
+## Narrower than COMPACT_BELOW it labels its stats short ("DMG"): a 4-player quarter's form.
 ##
 ## Smooth (docs/STYLE.md): it unrolls from its top and fades in over UNROLL_SECONDS as it shows, rolls
-## up and fades as it hides, and its focus ring slides from action to action and eases in and out
-## (`HudArt.focus_ease`); told something new while open, its height and place ease to the new ones;
-## the view's own time, never the simulation. Drawn in the flat look (`HudArt`:
-## glass, hairlines, chips, the gold focus ring) and the thin face's roles (`UiText`: the body role,
-## small capitals in the label role), following the Text size (laid out again on
+## up and fades as it hides; told something new while shown, its height and place ease to the new
+## ones (the view's own time, never the simulation). Drawn in the flat look (`HudArt`: glass,
+## hairlines; the actions' slim chips) and the thin face's roles (`UiText`: the body role, small
+## capitals in the label role), following the Text size (laid out again on
 ## NOTIFICATION_THEME_CHANGED). Shapes and icons, then text.
 
 const HudArt := preload("res://hud/widgets/hud_art.gd")
-const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
-const ItemCardScript := preload("res://hud/widgets/item_card.gd")
+const ActionRowScript := preload("res://hud/widgets/action_row.gd")
+const LevelPips := preload("res://hud/widgets/level_pips.gd")
+const StatsScript := preload("res://hud/widgets/staff_base_stats.gd")
+const InputManagerScript := preload("res://core/input/input_manager.gd")
 
 const ROLE: UiText.Role = UiText.Role.BODY
 const LABEL_ROLE: UiText.Role = UiText.Role.LABEL
@@ -63,23 +71,25 @@ const LEADING: float = 2.0
 const SECTION_GAP: float = 3.0
 const COLUMN_GAP: float = 4.0
 const GAP: float = 4.0
-## A strip's icon, the gap between two and the room under it for its mark.
-const ICON: float = 10.0
-const ICON_GAP: float = 2.0
-const MARK_ROOM: float = 3.0
+## A strip's icon, the gap between two and the room under it for its mark or pips; a thing's own icon.
+const ICON: float = 8.0
+const ICON_GAP: float = 1.0
+const MARK_ROOM: float = 4.0
+const ITEM_ICON: float = 16.0
 ## The notch pointing at the anchor: its depth (in art pixels; as tall again either side).
 const NOTCH_ROWS: int = 4
-## The ▲/▼ arrow, in art pixels (the item card's).
+## The ▲/▼ arrow, in art pixels (the thin text's height).
 const ARROW_ROWS: int = 4
 const ARROW: float = float(ARROW_ROWS * 2 - 1) * HudArt.A
-## Its widths: the least and the most; short labels under COMPACT_BELOW.
+## Its widths: the least and the most (placed); short labels under COMPACT_BELOW; two columns of
+## stats from COLUMN_WIDTH of room inside.
 const MIN_WIDTH: float = 96.0
 const MAX_WIDTH: float = 220.0
 const COMPACT_BELOW: float = 150.0
-## Seconds to unroll (and roll up), and the share of the way the ring slides a sixtieth of a second.
+const COLUMN_WIDTH: float = 200.0
+## Seconds to unroll (and roll up), and the share of the way its height and place ease a sixtieth of
+## a second when told something new while shown.
 const UNROLL_SECONDS: float = 0.12
-const RING_FOLLOW: float = 0.45
-## The share of the way its height and place ease a sixtieth of a second, told something new while open.
 const SHAPE_FOLLOW: float = 0.35
 ## Its glass, a little denser than a menu card's: it sits over a menu's own rows.
 const OPACITY: float = 0.96
@@ -88,39 +98,44 @@ const TEXT: Color = HudArt.TEXT
 const MUTED: Color = HudArt.TEXT_MUTED
 const LABEL: Color = HudArt.TEXT_DIM
 const RULE: Color = HudArt.EDGE_SIDE
-const ROW_FILL: Color = HudArt.SEGMENT_CHOSEN
-## A stat better, worse, the same: the item card's.
-const BETTER_COLOUR: Color = ItemCardScript.BETTER_COLOUR
-const WORSE_COLOUR: Color = ItemCardScript.WORSE_COLOUR
-const SAME_COLOUR: Color = ItemCardScript.SAME_COLOUR
-const PICK_WORD: String = "Pick"
-const CLOSE_WORD: String = "Close"
+## A stat better (Arc's light), worse (Fire's light).
+const BETTER_COLOUR: Color = Color("#b4e82a")
+const WORSE_COLOUR: Color = Color("#ffa23c")
 
+## True: the inline form (no glass, notch, placement or actions; its host's frame is round it). Set
+## before it is first shown.
+var inline: bool = false
+
+var _input: InputManagerScript = null
 var _data: Dictionary = {}
 var _max_width: float = MAX_WIDTH
 var _compact: bool = false
 var _anchor: Rect2 = Rect2()
 var _room: Rect2 = Rect2()
 var _side: int = RIGHT
-## Laid out with what it shows (never a frame): its width and full height, each section's top.
+## Laid out with what it shows (never a frame): its width and full height, its stats' columns and
+## each section's top.
 var _width: float = MIN_WIDTH
 var _full: float = 0.0
+var _columns: int = 1
 var _label_width: float = 0.0
 var _value_width: float = 0.0
+var _lines: PackedStringArray = PackedStringArray()
 var _rows_top: float = 0.0
+var _item_top: float = 0.0
 var _strips_top: float = 0.0
-var _summary_top: float = 0.0
 var _actions_top: float = 0.0
-var _foot_top: float = 0.0
-## Shown (or showing), how far it is unrolled (0 to 1), the focused action and where its ring is drawn.
+var _action_line: float = 0.0
+## Shown (or showing), how far it is unrolled (0 to 1), the height its glass is drawn at and where it
+## is placed (easing toward `_full` and `_place`).
 var _open: bool = false
 var _unroll: float = 0.0
-var _focus: int = 0
-var _ring_y: float = 0.0
-var _ring_strength: float = 0.0
-## The height its glass is drawn at and where it is placed (easing toward `_full` and `_place`).
 var _height: float = 0.0
 var _place: Vector2 = Vector2.ZERO
+## One action row a line of its actions (made as they are needed, kept after).
+var _action_rows: Array[ActionRowScript] = []
+## True while `measure` lays out another's data (its rows and place left as they are).
+var _measuring: bool = false
 
 
 func _init() -> void:
@@ -130,31 +145,38 @@ func _init() -> void:
 	modulate = Color(1.0, 1.0, 1.0, 0.0)
 
 
-## Be at most `width` layout pixels wide (its room); narrower than COMPACT_BELOW, short labels.
+## The input manager its actions' glyphs follow (its seat's device).
+func bind(input: InputManagerScript) -> void:
+	_input = input
+	for line in _action_rows:
+		line.bind(input)
+
+
+## Be at most `width` layout pixels wide (placed; inline: exactly), short labels under COMPACT_BELOW.
 func fit_width(width: float) -> void:
-	_max_width = clampf(width, MIN_WIDTH, MAX_WIDTH)
+	_max_width = maxf(width, MIN_WIDTH) if inline else clampf(width, MIN_WIDTH, MAX_WIDTH)
 	_compact = width < COMPACT_BELOW
 	if not _data.is_empty():
 		_lay_out()
 
 
-## Show `data` (see the top) beside `anchor`, inside `room` (both in its parent's layout pixels).
-func show_popover(data: Dictionary, anchor: Rect2, room: Rect2) -> void:
+## Show `data` (see the top) beside `anchor`, inside `room` (both in its parent's layout pixels; inline:
+## neither is used).
+func show_popover(data: Dictionary, anchor: Rect2 = Rect2(), room: Rect2 = Rect2()) -> void:
 	# Fresh only when fully hidden: shown again while it rolls up, it eases on from where it is.
 	var fresh: bool = not visible
 	_data = data
 	_anchor = anchor
 	_room = room
 	_open = true
-	_focus = clampi(int(data.get("focus", 0)), 0, maxi(_actions().size() - 1, 0))
 	visible = true
 	_lay_out()
 	if fresh:
 		_unroll = 0.0
-		_ring_y = _action_y(_focus)
-		_ring_strength = 0.0
 		_height = _full
-		position = _place
+		if not inline:
+			position = _place
+		size = Vector2(_width, _full)
 	queue_redraw()
 
 
@@ -163,14 +185,15 @@ func hide_popover() -> void:
 	_open = false
 
 
-## Focus action `at` (its ring slides there).
-func focus_action(at: int) -> void:
-	_focus = clampi(at, 0, maxi(_actions().size() - 1, 0))
-	queue_redraw()
-
-
-func focused_action() -> int:
-	return _focus
+## Hidden at once and forgotten (its host opens anew).
+func reset() -> void:
+	_open = false
+	_unroll = 0.0
+	_data = {}
+	visible = false
+	modulate = Color(1.0, 1.0, 1.0, 0.0)
+	for line in _action_rows:
+		line.visible = false
 
 
 func is_open() -> bool:
@@ -189,13 +212,82 @@ func full_height() -> float:
 	return _full
 
 
+## Its height as drawn now (its host keeps room for it).
+func height_now() -> float:
+	return floorf(_height * _eased(_unroll))
+
+
 func popover_width() -> float:
 	return _width
 
 
-## True while it unrolls, rolls up or its ring slides or fades.
+## What it shows (for tests): its title, note, stat rows and actions' entries.
+func title() -> String:
+	return String(_data.get("title", ""))
+
+
+func tag() -> String:
+	return String(_data.get("tag", ""))
+
+
+func is_headless() -> bool:
+	return bool(_data.get("headless", false))
+
+
+func description_lines() -> PackedStringArray:
+	return _lines
+
+
+func columns() -> int:
+	return _columns
+
+
+func note() -> String:
+	return String(_data.get("note", ""))
+
+
+func rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	out.assign(_data.get("rows", []) as Array)
+	return out
+
+
+func strips() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	out.assign(_data.get("strips", []) as Array)
+	return out
+
+
+func actions() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	out.assign(_data.get("actions", []) as Array)
+	return out
+
+
+## The full height `data` would take at its width now, without showing it (a host keeping room for
+## the tallest of several).
+func measure(data: Dictionary) -> float:
+	var kept: Dictionary = _data
+	var place: Vector2 = _place
+	var kept_side: int = _side
+	_measuring = true
+	_data = data
+	_lay_out()
+	var full: float = _full
+	_data = kept
+	if not kept.is_empty():
+		_lay_out()
+	_measuring = false
+	_place = place
+	_side = kept_side
+	return full
+
+
+## True while it unrolls, rolls up, or its height or place eases.
 func is_moving() -> bool:
-	return _unroll != (1.0 if _open else 0.0) or absf(_ring_y - _action_y(_focus)) > 0.0 or _ring_strength != (1.0 if _open else 0.0) or _height != _full or position != _place
+	if _data.is_empty():
+		return false
+	return _unroll != (1.0 if _open else 0.0) or _height != _full or (not inline and position != _place)
 
 
 ## One frame on, `delta` seconds (the view's own time).
@@ -203,28 +295,30 @@ func step(delta: float) -> void:
 	if _data.is_empty():
 		return
 	_unroll = move_toward(_unroll, 1.0 if _open else 0.0, delta / UNROLL_SECONDS)
-	var target: float = _action_y(_focus)
-	_ring_y = lerpf(_ring_y, target, 1.0 - pow(1.0 - RING_FOLLOW, delta * 60.0))
-	if absf(_ring_y - target) < 0.25:
-		_ring_y = target
-	_ring_strength = HudArt.focus_ease(_ring_strength, _open, delta)
 	var follow: float = 1.0 - pow(1.0 - SHAPE_FOLLOW, delta * 60.0)
 	_height = lerpf(_height, _full, follow)
 	if absf(_height - _full) < 0.25:
 		_height = _full
-	position = position.lerp(_place, follow)
-	if position.distance_to(_place) < 0.25:
-		position = _place
-	size.y = maxf(_full, _height)
-	var eased: float = _unroll * _unroll * (3.0 - 2.0 * _unroll)
-	modulate = Color(1.0, 1.0, 1.0, eased)
+	if not inline:
+		position = position.lerp(_place, follow)
+		if position.distance_to(_place) < 0.25:
+			position = _place
+	size = Vector2(_width, maxf(_full, _height))
+	modulate = Color(1.0, 1.0, 1.0, _eased(_unroll))
 	visible = _open or _unroll > 0.0
+	var shown: float = height_now()
+	for at in _action_rows.size():
+		var line: ActionRowScript = _action_rows[at]
+		line.visible = at < _actions().size() and _action_y(at) + _action_line <= shown
+		if line.is_moving():
+			line.step()
 	queue_redraw()
 
 
-## Where a popover `size` big goes beside `anchor` within `room`, `gap` apart, and which side: to the
-## anchor's right where it fits, else its left where it fits, else the side with more room; its top
-## level with the anchor's, moved up or down to stay inside the room. Whole layout pixels.
+## Where a popover `size_of` big goes beside `anchor` within `room`, `gap` apart, and which side: to
+## the anchor's right where it fits, else its left where it fits, else over the anchor on the side with
+## more room; its top level with the anchor's, moved up or down to stay inside the room. Whole layout
+## pixels.
 static func placed(size_of: Vector2, anchor: Rect2, room: Rect2, gap: float) -> Dictionary:
 	var right_x: float = anchor.end.x + gap
 	var left_x: float = anchor.position.x - gap - size_of.x
@@ -235,7 +329,6 @@ static func placed(size_of: Vector2, anchor: Rect2, room: Rect2, gap: float) -> 
 			side_now = LEFT
 			x = left_x
 		elif anchor.position.x - room.position.x > room.end.x - anchor.end.x:
-			# No room either side: over the anchor, on the side with more room.
 			side_now = LEFT
 			x = room.position.x
 		else:
@@ -246,7 +339,7 @@ static func placed(size_of: Vector2, anchor: Rect2, room: Rect2, gap: float) -> 
 
 
 func _actions() -> Array:
-	return _data.get("actions", []) as Array
+	return [] if inline else (_data.get("actions", []) as Array)
 
 
 func _rows() -> Array:
@@ -261,65 +354,102 @@ func _line() -> float:
 	return ceilf(_font().get_height(UiText.size_of(ROLE))) + LEADING
 
 
-## The top of action `at`'s line.
 func _action_y(at: int) -> float:
-	return _actions_top + _line() * float(at)
+	return _actions_top + _action_line * float(at)
 
 
 func _label_of(row: Dictionary) -> String:
 	return String(row["short"] if _compact else row["label"]).to_upper()
 
 
+func _has_head() -> bool:
+	return not bool(_data.get("headless", false)) and String(_data.get("title", "")) != ""
+
+
 func _lay_out() -> void:
 	var font: Font = _font()
 	var line: float = _line()
 	var widest: float = 0.0
-	widest = maxf(widest, _text_width(font, String(_data.get("title", ""))) + COLUMN_GAP + _text_width(font, String(_data.get("tag", "")), LABEL_ROLE))
-	widest = maxf(widest, _text_width(font, String(_data.get("note", ""))))
+	if _has_head():
+		widest = _text_width(font, String(_data.get("title", ""))) + COLUMN_GAP + _text_width(font, String(_data.get("tag", "")), LABEL_ROLE)
+	widest = maxf(widest, _text_width(font, note()))
 	_label_width = 0.0
 	_value_width = 0.0
-	var words_width: float = 0.0
+	var delta_width: float = 0.0
 	for row: Dictionary in _rows():
 		_label_width = maxf(_label_width, _text_width(font, _label_of(row), LABEL_ROLE))
 		_value_width = maxf(_value_width, _text_width(font, String(row["value"])))
-		words_width = maxf(words_width, ARROW + 2.0 + _text_width(font, String(row["words"])))
-	if not _rows().is_empty():
-		widest = maxf(widest, _label_width + COLUMN_GAP + _value_width + COLUMN_GAP + words_width)
+		delta_width = maxf(delta_width, ARROW + 2.0 + _text_width(font, String(row.get("delta", ""))))
+	var column: float = _label_width + COLUMN_GAP + _value_width + COLUMN_GAP + delta_width
 	for strip: Dictionary in _strips():
-		var icons: int = (strip.get("icons", []) as Array).size()
+		var icons: int = (strip.get("icons", []) as Array).size() + (strip.get("right", []) as Array).size()
 		widest = maxf(widest, _text_width(font, String(strip.get("label", "")).to_upper(), LABEL_ROLE))
-		widest = maxf(widest, float(icons) * (ICON + ICON_GAP))
-	widest = maxf(widest, _text_width(font, String(_data.get("summary", ""))))
-	for action: Dictionary in _actions():
-		widest = maxf(widest, _text_width(font, String(action.get("word", ""))) + COLUMN_GAP + _text_width(font, String(action.get("note", ""))) + 4.0)
-	_width = ceilf(clampf(widest + PAD * 2.0, MIN_WIDTH, _max_width))
+		widest = maxf(widest, float(icons) * (ICON + ICON_GAP) + (ICON if not (strip.get("right", []) as Array).is_empty() else 0.0))
+	_action_line = maxf(line, ActionRowScript.height() + LEADING)
+	_ensure_action_rows()
+	var actions: Array = _actions()
+	for at in actions.size():
+		widest = maxf(widest, _action_rows[at].measure(_seat(), [actions[at]] as Array[Dictionary]))
+	if inline:
+		_width = _max_width
+	else:
+		widest = maxf(widest, column)
+		_width = ceilf(clampf(widest + _pad() * 2.0, MIN_WIDTH, _max_width))
+	var inner: float = _width - _pad() * 2.0
+	_columns = 2 if inner >= COLUMN_WIDTH and column * 2.0 + COLUMN_GAP <= inner else 1
+	_lines = _wrap(font, String(_data.get("description", "")), inner - (ITEM_ICON + COLUMN_GAP if _data.get("icon") != null else 0.0))
 	# The sections, top to bottom.
-	var y: float = PAD + HudArt.ACCENT
-	y += line
-	if String(_data.get("note", "")) != "":
+	var y: float = (_pad() + HudArt.ACCENT) if not inline else SECTION_GAP
+	if _has_head():
 		y += line
-	y += SECTION_GAP
-	_rows_top = y
+	if note() != "":
+		y += line
+	_rows_top = y + (SECTION_GAP if y > SECTION_GAP + 1.0 else 0.0)
+	y = _rows_top
 	if not _rows().is_empty():
-		if String(_data.get("rows_header", "")) != "":
-			y += line
-		y += line * float(_rows().size()) + SECTION_GAP
+		y += line * ceilf(float(_rows().size()) / float(_columns)) + SECTION_GAP
+	_item_top = y
+	if _data.get("icon") != null or not _lines.is_empty():
+		y += maxf(ITEM_ICON + LEADING, line * float(_lines.size())) + SECTION_GAP
 	_strips_top = y
-	y += (line + ICON + MARK_ROOM + LEADING) * float(_strips().size())
-	_summary_top = y
-	if String(_data.get("summary", "")) != "":
-		y += line
-	if not _strips().is_empty() or String(_data.get("summary", "")) != "":
+	for strip: Dictionary in _strips():
+		y += (line if String(strip.get("label", "")) != "" else 0.0) + ICON + MARK_ROOM + LEADING
+	if not _strips().is_empty():
 		y += SECTION_GAP
-	_actions_top = y + 1.0
-	y = _actions_top + line * float(_actions().size()) + SECTION_GAP
-	_foot_top = y
-	_full = ceilf(y + line + PAD - LEADING)
-	var at: Dictionary = placed(Vector2(_width, _full), _anchor, _room, GAP)
-	var rect: Rect2 = at["rect"]
-	_side = int(at["side"])
-	_place = rect.position
-	size = Vector2(rect.size.x, maxf(rect.size.y, _height))
+	_actions_top = y + (1.0 if not actions.is_empty() else 0.0)
+	y = _actions_top + _action_line * float(actions.size())
+	_full = ceilf(y + (_pad() - LEADING if not inline else 0.0))
+	if _measuring:
+		return
+	for at in actions.size():
+		var row: ActionRowScript = _action_rows[at]
+		row.position = Vector2(_pad(), _action_y(at) + floorf((_action_line - ActionRowScript.height()) * 0.5))
+		row.show_entries(_seat(), [actions[at]] as Array[Dictionary], row.visible)
+	for at in range(actions.size(), _action_rows.size()):
+		_action_rows[at].visible = false
+	if not inline:
+		var at: Dictionary = placed(Vector2(_width, _full), _anchor, _room, GAP)
+		_place = (at["rect"] as Rect2).position
+		_side = int(at["side"])
+
+
+func _ensure_action_rows() -> void:
+	while _action_rows.size() < _actions().size():
+		var row: ActionRowScript = ActionRowScript.new()
+		row.name = "Action%d" % _action_rows.size()
+		row.visible = false
+		add_child(row)
+		row.bind(_input)
+		_action_rows.append(row)
+
+
+## The air inside it: none inline (its host's own is round it).
+func _pad() -> float:
+	return 0.0 if inline else PAD
+
+
+func _seat() -> int:
+	return maxi(int(_data.get("seat", 0)), 0)
 
 
 func _draw() -> void:
@@ -330,122 +460,109 @@ func _draw() -> void:
 	var label_size: int = UiText.size_of(LABEL_ROLE)
 	var line: float = _line()
 	var ascent: float = font.get_ascent(size_now)
-	var inner: float = _width - PAD * 2.0
-	var eased: float = _unroll * _unroll * (3.0 - 2.0 * _unroll)
-	var shown: float = maxf(floorf(minf(_height, _full) * eased), HudArt.A * 4.0)
-	var glass_height: float = maxf(floorf(_height * eased), HudArt.A * 4.0)
-	var seat: int = int(_data.get("seat", -1))
-	var owner: Color = HudArt.player_ramp(seat)[HudArt.LIGHT] if seat >= 0 else HudArt.GOLD
-	# Shapes: the glass (its owner's colour along the whole top), the notch, the hairlines, the
-	# focused action's fill and ring, the arrows, the strips' tiles and marks, the foot's chips.
-	HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(_width, glass_height)), OPACITY, 0, owner, _width)
-	_draw_notch(glass_height)
-	if shown > _rows_top:
-		HudArt.hairline(self, Vector2(PAD, _rows_top - SECTION_GAP * 0.5), inner, RULE)
-	if shown > _actions_top and not _actions().is_empty():
-		HudArt.hairline(self, Vector2(PAD, _actions_top - SECTION_GAP * 0.5 - 1.0), inner, RULE)
-		var ring := Rect2(Vector2(PAD - 2.0, _ring_y), Vector2(inner + 4.0, line))
-		if _ring_y + line <= shown:
-			draw_rect(ring, Color(ROW_FILL, ROW_FILL.a * _ring_strength))
-			HudArt.focus_ring(self, ring, _ring_strength)
-	var header: bool = String(_data.get("rows_header", "")) != ""
-	var first_row: float = _rows_top + (line if header else 0.0)
-	var words_at: float = PAD + _label_width + COLUMN_GAP + _value_width + COLUMN_GAP
+	var inner: float = _width - _pad() * 2.0
+	var shown: float = maxf(height_now(), HudArt.A * 4.0)
+	# Shapes: the glass (its owner's colour along its top) and the notch, or (inline) a hairline; the
+	# hairline over the actions; the arrows; the strips' tiles, icons and marks; the thing's icon.
+	if inline:
+		HudArt.hairline(self, Vector2.ZERO, _width, RULE)
+	else:
+		var seat: int = int(_data.get("seat", -1))
+		var owner: Color = HudArt.player_ramp(seat)[HudArt.LIGHT] if seat >= 0 else HudArt.GOLD
+		HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(_width, shown)), OPACITY, 0, owner, _width)
+		_draw_notch(shown)
+		if not _actions().is_empty() and _actions_top < shown:
+			HudArt.hairline(self, Vector2(_pad(), _actions_top - SECTION_GAP * 0.5 - 1.0), inner, RULE)
+	var column_width: float = floorf(inner / float(_columns))
+	var delta_at: float = _label_width + COLUMN_GAP + _value_width + COLUMN_GAP
 	for at in _rows().size():
 		var row: Dictionary = _rows()[at]
-		var top: float = first_row + line * float(at)
+		var top: float = _row_top(at, line)
 		var way: int = int(row["way"])
-		if top + line <= shown and (way == ItemStatsScript.BETTER or way == ItemStatsScript.WORSE):
-			_draw_arrow(Vector2(words_at, top + ascent - float(ARROW_ROWS) * HudArt.A), way == ItemStatsScript.BETTER, _way_colour(way))
-	_draw_strips(shown, line, font, label_size)
-	var foot: bool = _foot_top + line <= shown
-	var keys: Dictionary = _data.get("keys", {"pick": "A", "close": "B"})
-	var pick_chip := Rect2(Vector2(PAD, _foot_top), Vector2(_chip_width(font, String(keys.get("pick", "A"))), line - 1.0))
-	var close_x: float = pick_chip.end.x + 2.0 + _text_width(font, PICK_WORD) + COLUMN_GAP * 2.0
-	var close_chip := Rect2(Vector2(close_x, _foot_top), Vector2(_chip_width(font, String(keys.get("close", "B"))), line - 1.0))
-	if foot:
-		HudArt.chip(self, pick_chip)
-		HudArt.chip(self, close_chip)
-	# Text: the title and its tag, the note, the rows, the summary, the actions, the foot.
-	var tag: String = String(_data.get("tag", ""))
-	var tag_width: float = _text_width(font, tag, LABEL_ROLE)
-	var top_y: float = PAD + HudArt.ACCENT
-	var title_colour: Color = _data.get("title_colour", TEXT)
-	if top_y + line <= shown:
-		draw_string(font, Vector2(PAD, top_y + ascent).round(), String(_data.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, maxf(inner - tag_width - COLUMN_GAP, 1.0), size_now, title_colour)
-	if tag != "" and top_y + line <= shown:
-		draw_string(font, Vector2(PAD + inner - tag_width, top_y + ascent).round(), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, title_colour)
-	if String(_data.get("note", "")) != "" and top_y + line * 2.0 <= shown:
-		draw_string(font, Vector2(PAD, top_y + line + ascent).round(), String(_data["note"]), HORIZONTAL_ALIGNMENT_LEFT, inner, size_now, MUTED)
-	if header and _rows_top + line <= shown:
-		draw_string(font, Vector2(PAD, _rows_top + ascent).round(), String(_data["rows_header"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, inner, label_size, LABEL)
+		if top + line <= shown and (way == StatsScript.BETTER or way == StatsScript.WORSE):
+			_draw_arrow(Vector2(_row_x(at, column_width) + delta_at, top + ascent - float(ARROW_ROWS) * HudArt.A), way == StatsScript.BETTER, _way_colour(way))
+	var icon: Texture2D = _data.get("icon") as Texture2D
+	if icon != null and _item_top + ITEM_ICON <= shown:
+		draw_texture_rect(icon, Rect2(Vector2(_pad(), _item_top), Vector2(ITEM_ICON, ITEM_ICON)), false)
+	_draw_strips(shown, line, font, label_size, inner)
+	# Text: the title and its tag, the note, the rows, the description.
+	var top_y: float = (_pad() + HudArt.ACCENT) if not inline else SECTION_GAP
+	if _has_head() and top_y + line <= shown:
+		var title_colour: Color = _data.get("title_colour", TEXT)
+		var tag: String = String(_data.get("tag", ""))
+		var tag_width: float = _text_width(font, tag, LABEL_ROLE)
+		draw_string(font, Vector2(_pad(), top_y + ascent).round(), title(), HORIZONTAL_ALIGNMENT_LEFT, maxf(inner - tag_width - COLUMN_GAP, 1.0), size_now, title_colour)
+		if tag != "":
+			draw_string(font, Vector2(_pad() + inner - tag_width, top_y + ascent).round(), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, title_colour)
+		top_y += line
+	if note() != "" and top_y + line <= shown:
+		draw_string(font, Vector2(_pad(), top_y + ascent).round(), note(), HORIZONTAL_ALIGNMENT_LEFT, inner, size_now, MUTED)
 	for at in _rows().size():
 		var row: Dictionary = _rows()[at]
-		var top: float = first_row + line * float(at)
+		var top: float = _row_top(at, line)
 		if top + line > shown:
 			continue
+		var x: float = _row_x(at, column_width)
 		var y: float = top + ascent
-		draw_string(font, Vector2(PAD, y).round(), _label_of(row), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, LABEL)
-		draw_string(font, Vector2(PAD + _label_width + COLUMN_GAP, y).round(), String(row["value"]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, TEXT)
+		draw_string(font, Vector2(x, y).round(), _label_of(row), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, LABEL)
+		draw_string(font, Vector2(x + _label_width + COLUMN_GAP, y).round(), String(row["value"]), HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, TEXT)
 		var way: int = int(row["way"])
-		if way == ItemStatsScript.NONE:
-			continue
-		var said: String = String(row["words"]) if way != ItemStatsScript.SAME else "= " + String(row["words"])
-		var said_at: float = words_at + (ARROW + 2.0 if way != ItemStatsScript.SAME else 0.0)
-		draw_string(font, Vector2(said_at, y).round(), said, HORIZONTAL_ALIGNMENT_LEFT, maxf(PAD + inner - said_at, 1.0), size_now, _way_colour(way))
-	if String(_data.get("summary", "")) != "" and _summary_top + line <= shown:
-		draw_string(font, Vector2(PAD, _summary_top + ascent).round(), String(_data["summary"]), HORIZONTAL_ALIGNMENT_LEFT, inner, size_now, MUTED)
-	for at in _actions().size():
-		var action: Dictionary = _actions()[at]
-		var top: float = _action_y(at)
-		if top + line > shown:
-			continue
-		var enabled: bool = bool(action.get("enabled", true))
-		var colour: Color = (TEXT if at == _focus else MUTED) if enabled else LABEL
-		var word: String = String(action.get("word", ""))
-		draw_string(font, Vector2(PAD, top + ascent).round(), word, HORIZONTAL_ALIGNMENT_LEFT, inner, size_now, colour)
-		if not enabled:
-			# Struck through: told by its shape as well as its quieter colour.
-			HudArt.hairline(self, Vector2(PAD, roundf(top + ascent * 0.6)), _text_width(font, word), LABEL)
-		var note: String = String(action.get("note", ""))
-		if note != "":
-			var note_width: float = _text_width(font, note)
-			draw_string(font, Vector2(PAD + inner - note_width, top + ascent).round(), note, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, LABEL)
-	if foot:
-		var y: float = _foot_top + ascent
-		_draw_centred(font, pick_chip, String(keys.get("pick", "A")), size_now)
-		draw_string(font, Vector2(pick_chip.end.x + 2.0, y).round(), PICK_WORD, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, MUTED)
-		_draw_centred(font, close_chip, String(keys.get("close", "B")), size_now)
-		draw_string(font, Vector2(close_chip.end.x + 2.0, y).round(), CLOSE_WORD, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, MUTED)
+		if way == StatsScript.BETTER or way == StatsScript.WORSE:
+			var said_at: float = x + delta_at + ARROW + 2.0
+			draw_string(font, Vector2(said_at, y).round(), String(row.get("delta", "")), HORIZONTAL_ALIGNMENT_LEFT, maxf(x + column_width - said_at, 1.0), size_now, _way_colour(way))
+	var words_x: float = _pad() + (ITEM_ICON + COLUMN_GAP if icon != null else 0.0)
+	for at in _lines.size():
+		var top: float = _item_top + line * float(at)
+		if top + line <= shown:
+			draw_string(font, Vector2(words_x, top + ascent).round(), _lines[at], HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, TEXT)
 
 
-## The strips: each its label, then its icons on flat tiles, each marked (an arrow over one that
-## moves, a dashed tile and "BAG" under one going to the bag, an empty tile for an empty slot).
-func _draw_strips(shown: float, line: float, font: Font, label_size: int) -> void:
+func _row_top(at: int, line: float) -> float:
+	return _rows_top + line * floorf(float(at) / float(_columns))
+
+
+func _row_x(at: int, column_width: float) -> float:
+	return _pad() + column_width * float(at % _columns)
+
+
+## The strips: each its label, then its icons on flat tiles, each marked (an arrow under one that
+## moves, a dashed tile and a line under one going to the bag, an empty tile for an empty slot), its
+## level pips under it, and its right-end icons (a staff's sigils).
+func _draw_strips(shown: float, line: float, font: Font, label_size: int, inner: float) -> void:
 	var ascent: float = font.get_ascent(label_size)
 	var y: float = _strips_top
 	for strip: Dictionary in _strips():
-		if y + line + ICON > shown:
+		var label: String = String(strip.get("label", ""))
+		var top: float = y + (line if label != "" else 0.0)
+		if top + ICON > shown:
 			return
-		draw_string(font, Vector2(PAD, y + ascent).round(), String(strip.get("label", "")).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, LABEL)
+		if label != "":
+			draw_string(font, Vector2(_pad(), y + ascent).round(), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, LABEL)
 		var icons: Array = strip.get("icons", []) as Array
 		var marks: PackedInt32Array = strip.get("marks", PackedInt32Array())
+		var levels: PackedInt32Array = strip.get("levels", PackedInt32Array())
 		for at in icons.size():
 			var mark: int = marks[at] if at < marks.size() else MARK_PLAIN
-			var cell := Rect2(Vector2(PAD + float(at) * (ICON + ICON_GAP), y + line), Vector2(ICON, ICON))
+			var cell := Rect2(Vector2(_pad() + float(at) * (ICON + ICON_GAP), top), Vector2(ICON, ICON))
 			if mark == MARK_TO_BAG:
 				HudArt.dashed_tile(self, cell, HudArt.STONE[HudArt.LIGHT], HudArt.STONE[HudArt.SHADOW])
-			else:
-				HudArt.flat_tile(self, cell, HudArt.TILE_EMPTY if mark == MARK_EMPTY else HudArt.TILE_FILL)
+			elif mark == MARK_EMPTY:
+				HudArt.flat_tile(self, cell, HudArt.TILE_EMPTY)
 			var icon: Texture2D = icons[at] as Texture2D
 			if icon != null and mark != MARK_EMPTY:
-				draw_texture_rect(icon, cell.grow(-1.0), false, Color(1.0, 1.0, 1.0, 0.55 if mark == MARK_TO_BAG else 1.0))
+				draw_texture_rect(icon, cell, false, Color(1.0, 1.0, 1.0, 0.55 if mark == MARK_TO_BAG else 1.0))
 			if mark == MARK_MOVES:
-				# A small arrow pointing right under the cell: it comes over from the old staff.
-				_draw_side_arrow(Vector2(cell.position.x + ICON * 0.5 - 2.0, cell.end.y + 0.5))
+				_draw_side_arrow(Vector2(cell.position.x + ICON * 0.5 - 1.0, cell.end.y + 1.0))
 			elif mark == MARK_TO_BAG:
-				HudArt.hairline(self, Vector2(cell.position.x + 1.0, cell.end.y + 1.0), ICON - 2.0, HudArt.FIRE[HudArt.LIGHT])
-		y += line + ICON + MARK_ROOM + LEADING
+				HudArt.hairline(self, Vector2(cell.position.x, cell.end.y + 1.0), ICON, HudArt.FIRE[HudArt.LIGHT])
+			elif at < levels.size() and icon != null:
+				LevelPips.draw(self, Vector2(cell.position.x, cell.end.y + 1.0), levels[at])
+		var right: Array = strip.get("right", []) as Array
+		for at in right.size():
+			var sigil: Texture2D = right[at] as Texture2D
+			if sigil != null:
+				draw_texture_rect(sigil, Rect2(Vector2(_pad() + inner - float(at + 1) * (ICON + ICON_GAP) + ICON_GAP, top), Vector2(ICON, ICON)), false)
+		y = top + ICON + MARK_ROOM + LEADING
 
 
 ## The notch on the side facing the anchor, level with the anchor's middle (within its own height).
@@ -466,25 +583,15 @@ func _draw_notch(shown: float) -> void:
 		draw_rect(Rect2(Vector2(x, middle + half + a), Vector2(a, a)), HudArt.EDGE_SIDE)
 
 
+## A small arrow pointing right, in art pixels: the card comes over from the old staff.
 func _draw_side_arrow(at: Vector2) -> void:
 	var a: float = HudArt.A
-	var colour: Color = BETTER_COLOUR
 	for depth in 3:
-		draw_rect(Rect2(Vector2(at.x + a * float(depth), at.y + a * float(depth)), Vector2(a, a * float(5 - depth * 2))), colour)
-	draw_rect(Rect2(Vector2(at.x - a * 3.0, at.y + a * 2.0), Vector2(a * 3.0, a)), colour)
+		draw_rect(Rect2(Vector2(at.x + a * float(depth), at.y + a * float(depth)), Vector2(a, a * float(5 - depth * 2))), BETTER_COLOUR)
+	draw_rect(Rect2(Vector2(at.x - a * 3.0, at.y + a * 2.0), Vector2(a * 3.0, a)), BETTER_COLOUR)
 
 
-## A foot chip's width for `glyph`: square for one letter, wider for a longer glyph ("RB").
-func _chip_width(font: Font, glyph: String) -> float:
-	return maxf(_line(), ceilf(_text_width(font, glyph)) + 4.0)
-
-
-func _draw_centred(font: Font, rect: Rect2, text: String, font_size: int) -> void:
-	var width: float = _text_width(font, text)
-	draw_string(font, Vector2(rect.get_center().x - width * 0.5, rect.position.y + font.get_ascent(font_size) + 0.5).round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, HudArt.CHIP_TEXT)
-
-
-## A small flat arrow (the item card's): pointing up (better) or down (worse), in art pixels.
+## A small flat arrow ARROW wide and ARROW_ROWS art pixels tall: pointing up (better) or down (worse).
 func _draw_arrow(corner: Vector2, up: bool, colour: Color) -> void:
 	var a: float = HudArt.A
 	for depth in ARROW_ROWS:
@@ -493,11 +600,11 @@ func _draw_arrow(corner: Vector2, up: bool, colour: Color) -> void:
 
 
 static func _way_colour(way: int) -> Color:
-	if way == ItemStatsScript.BETTER:
-		return BETTER_COLOUR
-	if way == ItemStatsScript.WORSE:
-		return WORSE_COLOUR
-	return SAME_COLOUR
+	return BETTER_COLOUR if way == StatsScript.BETTER else WORSE_COLOUR
+
+
+static func _eased(t: float) -> float:
+	return t * t * (3.0 - 2.0 * t)
 
 
 func _notification(what: int) -> void:
@@ -511,3 +618,26 @@ func _font() -> Font:
 
 static func _text_width(font: Font, text: String, role: UiText.Role = ROLE) -> float:
 	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(role)).x
+
+
+## `text` in lines no wider than `width` (a word longer than a line is cut).
+static func _wrap(font: Font, text: String, width: float) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var line: String = ""
+	for word in text.split(" ", false):
+		var tried: String = word if line == "" else line + " " + word
+		if _text_width(font, tried) <= width:
+			line = tried
+			continue
+		if line != "":
+			lines.append(line)
+		line = word
+		while line.length() > 1 and _text_width(font, line) > width:
+			var cut: int = line.length() - 1
+			while cut > 1 and _text_width(font, line.left(cut)) > width:
+				cut -= 1
+			lines.append(line.left(cut))
+			line = line.substr(cut)
+	if line != "":
+		lines.append(line)
+	return lines

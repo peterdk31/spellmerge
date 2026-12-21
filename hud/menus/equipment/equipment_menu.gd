@@ -14,28 +14,36 @@ extends Control
 ##   and the left stick move in it (up and down a row, wrapping round on a fresh press; left and right
 ##   along one). The tab row is no stop: LB / RB switch tabs from anywhere.
 ## - **A**, or right past a row's last slot, unrolls the slot's list on the right: "Empty" first (it
-##   unequips), then what the bag has for it, a staff with a tally of its numbers against the hand's
-##   ("▲1 better ▼2 worse"); up and down pick (wrapping round on a fresh press), A puts the pick in
-##   the slot, left or B rolls the list up. **X** unequips the slot.
+##   unequips), then what the bag has for it, a staff with a tally of its base stats against the
+##   hand's ("▲1 ▼2", `StaffBaseStats`, as its popover shows them); up and down pick (wrapping round
+##   on a fresh press), A puts the pick in the slot, left or B rolls the list up. **X** unequips the
+##   slot. **Y**, on a bag staff for a hand that holds one with cards, puts it on the hand and moves
+##   the old staff's cards onto it ("Equip + move cards", `staff_equip_moving_requested`, `CardMove`;
+##   the owner, 2026-12-21).
 ## - **RT and LT** (UIFocus `jumped`) jump to their hand's row from the column; in a list they page
 ##   it a screen (`page`, its window a `widgets/list_window.gd` with its scroll cue).
 ## - **Where it was** is kept for its seat until the run ends: the slot focused, each slot's last pick
 ##   and the tab last shown (`last_tab`).
-## - **The item card** (`widgets/item_card.gd`) under the list: what the slot holds, or the pick,
-##   compared with what the slot holds (a staff's numbers with the hand's staff; a relic, a sigil or
-##   a quick item says what it swaps out).
+## - **The popover** (`widgets/popover.gd`; the owner's answers of 2026-12-21) beside the focused slot,
+##   or the pick as the list's focus lands on it: what it is (a staff's base stats compared with the
+##   hand's staff's, `ItemPopoverData`, signs, arrows and colours, no words; its cards; with Y offered,
+##   where "Equip + move cards" puts the cards: after, and to the bag; a relic, a sigil or a quick
+##   item its icon, words and what it swaps out), and what the buttons do there, one a line, A's
+##   first (Choose, Equip, Swap, Unequip; Y's, X's, then B's). Under it, a slim bar keeps the
+##   column-level buttons: LB / RB the tabs, RT / LT the hands.
 ##
 ## Requests only, each the simulation's to apply or refuse (`inventory_refused` shows its words):
-## a hand `staff_hand_requested`, a sigil socket `sigil_put_requested` (after `sigil_take_requested`
+## a hand `staff_hand_requested` (with the cards moved, `staff_equip_moving_requested`), a sigil socket `sigil_put_requested` (after `sigil_take_requested`
 ## of the one there: a swap), a relic slot `relic_wear_requested` naming the slot (it swaps out the
 ## relic there when every slot is full) and `relic_off_requested`, a quick slot `quick_bind_requested`.
 ## It reads only what the seat's events tell (`InventoryMirror`; `player_stats_changed`), the
-## card's numbers from `ItemCardData` (Spells' `staff_view`) and items' looks (`ItemLooks`).
+## popover's subjects from `ItemCardData` (Spells' `staff_view`) and items' looks (`ItemLooks`).
 ##
 ## The flat look ("Rail", HUD redesign): a glass card (`HudArt.glass`) with the seat's colour along
 ## its top and its corner mark and pips, small-caps headers over hairlines, the thin face in its roles
 ## (`UiText`, following the Text size), flat chips for the buttons. Smooth: the focus ring slides and
-## eases in (`HudArt.focus_ease`), the list unrolls and rolls up a row a step, the card cross-fades,
+## eases in (`HudArt.focus_ease`), the list unrolls and rolls up a row a step, the popover unrolls and
+## eases to its next place and height,
 ## the screen fades in and out. Drawn shapes, then icons, then text; its words are made as what they
 ## say changes, never a frame.
 
@@ -49,7 +57,8 @@ const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 const MenuTabsScript := preload("res://hud/widgets/menu_tabs.gd")
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
-const ItemCardScript := preload("res://hud/widgets/item_card.gd")
+const PopoverScript := preload("res://hud/widgets/popover.gd")
+const ItemPopoverData := preload("res://hud/widgets/item_popover_data.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
 const StaffHeadScript := preload("res://hud/widgets/staff_head.gd")
@@ -103,20 +112,21 @@ const UNEQUIP_VERB: String = "Unequip"
 const BACK_VERB: String = "Back"
 const CLOSE_VERB: String = "Close"
 const HANDS_VERB: String = "Hands"
+const TABS_VERB: String = "Tabs"
+const MOVE_VERB: String = "Equip + move cards"
+## The popover's strips for "Equip + move cards": the new staff's cards after, and those to the bag.
+const AFTER_LABEL: String = "After"
+const TO_BAG_LABEL: String = "To the bag"
+## The popover's widest share of the glass, and its card icons' size.
+const POPOVER_SHARE: float = 0.45
+const CARD_ICON: float = 8.0
 const STAT_WORDS: Array[String] = ["Health", "Mana", "Coins", "Keys"]
-const BETTER_WORD: String = "better"
-const WORSE_WORD: String = "worse"
 const VS_SWAP: String = "swaps out %s"
 const VS_FREE: String = "into an empty slot"
-const VS_BACK: String = "goes back into the bag"
-const HELD_ON: String = "on %s"
-const HELD_IN: String = "worn in slot %d"
-const HELD_SIGIL: String = "on the %s staff"
-const HELD_ARM: String = "bound to %s"
 
 ## Colours: the comparison's (the item card's), and a refusal's words.
-const BETTER: Color = ItemCardScript.BETTER_COLOUR
-const WORSE: Color = ItemCardScript.WORSE_COLOUR
+const BETTER: Color = PopoverScript.BETTER_COLOUR
+const WORSE: Color = PopoverScript.WORSE_COLOUR
 const WARN: Color = Color("#ffa23c")
 const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.11)
 const ROW_FILL: Color = HudArt.SEGMENT_CHOSEN
@@ -184,7 +194,7 @@ var _dirty: bool = true
 ## until it is rolled up (Smooth), then follow the focus (`_cands_stale`).
 var _cands_slot: Dictionary = {}
 var _cands_stale: bool = false
-## The card data's version shown (a staff's numbers changed: shown again).
+## The card data's version shown (a staff's stats changed: shown again).
 var _card_seen: int = -1
 
 # --- Laid out (`_lay_out`), in this control's pixels ----------------------------------------
@@ -243,7 +253,7 @@ var _cand_names: PackedStringArray = PackedStringArray()
 var _cand_counts: PackedStringArray = PackedStringArray()
 var _cand_icons: Array[Texture2D] = []
 var _cand_heads: Array[Texture2D] = []
-## The action row's words, in order (for tests).
+## The slim bar's words, in order (for tests).
 var _hint_words: Array[String] = []
 var _looks: Dictionary = {}
 
@@ -254,12 +264,12 @@ var _pane_glyph: ActionGlyphScript = null
 ## The list's clip (the window's room, as far as it is unrolled) and the canvas its rows are drawn on.
 var _list_clip: Control = null
 var _list_canvas: Control = null
-## The tabs along the top (`MenuTabs`: the Select menu's, LB / RB at its ends) and the action row.
+## The tabs along the top (`MenuTabs`: the Select menu's, LB / RB at its ends) and the slim bar of the
+## column-level buttons.
 var _tabs: MenuTabsScript = null
 var _actions: ActionRowScript = null
-## The item card, inside a clip so a tall one never spills past the screen.
-var _card_clip: Control = null
-var _card: ItemCardScript = null
+## The popover beside the focused slot or the pick.
+var _popover: PopoverScript = null
 
 
 func _ready() -> void:
@@ -271,11 +281,11 @@ func _ready() -> void:
 		_seen[action] = 0
 
 
-## Its parts (the glyphs, the tabs, the action row, the card) made and bound the first time it opens,
+## Its parts (the glyphs, the tabs, the bar, the popover) made and bound the first time it opens,
 ## never at the HUD's start: four screens a HUD, most never opened in a run (the HUD's start speed,
 ## tests/hud/test_hud_start_speed.gd).
 func _build() -> void:
-	if _card != null:
+	if _popover != null:
 		return
 	for hand in HANDS:
 		_hand_glyphs.append(_make_glyph("Hand%d" % hand))
@@ -307,15 +317,9 @@ func _build() -> void:
 	_actions = ActionRowScript.new()
 	_actions.name = "Actions"
 	add_child(_actions)
-	_card_clip = Control.new()
-	_card_clip.name = "CardClip"
-	_card_clip.clip_contents = true
-	_card_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_card_clip)
-	_card = ItemCardScript.new()
-	_card.name = "Card"
-	_card.framed = false
-	_card_clip.add_child(_card)
+	_popover = PopoverScript.new()
+	_popover.name = "Popover"
+	add_child(_popover)
 	for hand in HANDS:
 		_hand_glyphs[hand].bind(_input)
 		_hand_glyphs[hand].show_action(index, HAND_ACTIONS[hand])
@@ -324,6 +328,7 @@ func _build() -> void:
 	_tabs.bind(_input)
 	_tabs.show_for(index)
 	_actions.bind(_input)
+	_popover.bind(_input)
 	_pane_glyph.bind(_input)
 
 
@@ -355,6 +360,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, input: InputManagerScri
 		_ui_focus.activated.connect(_on_activated)
 		_ui_focus.cancelled.connect(_on_cancelled)
 		_ui_focus.alternate.connect(_on_alternate)
+		_ui_focus.extra.connect(_on_extra)
 		_ui_focus.paged.connect(_on_paged)
 		_ui_focus.jumped.connect(_on_jumped)
 
@@ -385,7 +391,7 @@ func open_equipment() -> bool:
 	_note = ""
 	_note_left = 0.0
 	_ring_strength = 0.0
-	_card.reset()
+	_popover.reset()
 	_cands_slot = {}
 	_cands_stale = false
 	_prime()
@@ -454,9 +460,9 @@ func pick() -> int:
 	return _pick
 
 
-## The item card (for tests and screenshots).
-func card() -> ItemCardScript:
-	return _card
+## The popover (for tests and screenshots).
+func popover() -> PopoverScript:
+	return _popover
 
 
 func note_text() -> String:
@@ -500,11 +506,11 @@ func hints_top() -> float:
 	return _hints_y
 
 
-## Whether the eases (fade, ring, unroll, card) are still moving.
+## Whether the eases (fade, ring, unroll, popover) are still moving.
 func is_moving() -> bool:
-	if _card == null:
+	if _popover == null:
 		return false
-	return _shown != (1.0 if _open else 0.0) or _ring != _ring_to or _ring_strength != (1.0 if _open else 0.0) or _unroll != (1.0 if _listing else 0.0) or _window.moving() or _card.is_moving()
+	return _shown != (1.0 if _open else 0.0) or _ring != _ring_to or _ring_strength != (1.0 if _open else 0.0) or _unroll != (1.0 if _listing else 0.0) or _window.moving() or _popover.is_moving()
 
 
 # --- Steps --------------------------------------------------------------------------------
@@ -515,7 +521,7 @@ func _process(delta: float) -> void:
 
 ## Read the buttons and move the eases on. Called every frame while open or fading; tests call it.
 func step(delta: float) -> void:
-	if _card == null:
+	if _popover == null:
 		# Never opened: nothing made, nothing to move.
 		return
 	if _open:
@@ -533,7 +539,7 @@ func step(delta: float) -> void:
 		_window.step(delta)
 		_place_list_glyphs()
 		_list_canvas.queue_redraw()
-	_card.step()
+	_popover.step(delta)
 	if _actions.is_moving():
 		_actions.step()
 	if _dirty:
@@ -566,7 +572,7 @@ func _step_eases(delta: float) -> void:
 	if unroll != _unroll:
 		_unroll = unroll
 		_place_list_glyphs()
-		_place_card()
+		_place_list()
 		queue_redraw()
 		if _unroll <= 0.0 and _cands_stale:
 			# Rolled up: the list is the focused slot's again.
@@ -650,7 +656,7 @@ func _move_pick(next: int) -> void:
 	_pick = next
 	_keep_pick_shown()
 	_rumble()
-	_show_card()
+	_show_popover()
 	_show_hints()
 	_changed()
 
@@ -774,6 +780,33 @@ func equip(candidate: Dictionary) -> void:
 				_events.quick_bind_requested.emit(index, int(ask["slot"]), StringName(ask["bag"]), StringName(ask["id"]), _mirror.body)
 
 
+## Y on a bag staff picked for a hand holding a staff with cards: it goes on that hand and the old
+## staff's cards come along ("Equip + move cards", `CardMove`; the owner, 2026-12-21).
+func move_cards() -> void:
+	if not _open or not _listing or _pick < 0 or _pick >= _cands.size() or _events == null:
+		return
+	var shown: Dictionary = _cands[_pick]
+	if not _can_move_cards(shown):
+		return
+	UiSounds.send(_events, UiSounds.CHOOSE)
+	_events.staff_equip_moving_requested.emit(index, int(shown["number"]), int(focused_slot()["at"]), _mirror.body)
+	close_list()
+
+
+## Whether "Equip + move cards" is offered for `candidate` in the focused slot's list: a bag staff for
+## a hand that holds a staff with a card on it.
+func _can_move_cards(candidate: Dictionary) -> bool:
+	var at: Dictionary = focused_slot()
+	if int(at.get("kind", Slots.Kind.TABS)) != Slots.Kind.HAND or int(candidate.get("what", Slots.What.EMPTY)) != Slots.What.STAFF:
+		return false
+	if int(candidate.get("from_hand", NONE)) != NONE:
+		return false
+	for id: Variant in _mirror.plan_of(_mirror.on_hand(int(at["at"]))).get("cards", []):
+		if StringName(id) != &"":
+			return true
+	return false
+
+
 func _send_hand(number: int, hand: int) -> void:
 	if _events != null and number != NONE:
 		_events.staff_hand_requested.emit(index, number, hand, _mirror.body)
@@ -809,7 +842,7 @@ func _after_focus() -> void:
 		_fill_cands()
 	_ring_to = _focus_rect()
 	_make_texts()
-	_show_card()
+	_show_popover()
 	_changed()
 
 
@@ -910,7 +943,7 @@ func _on_closed(player: int) -> void:
 		_picks[_slot_key(focused_slot())] = Slots.key_of(_cands[_pick])
 	_open = false
 	_listing = false
-	_card.hide_card()
+	_popover.hide_popover()
 	_changed()
 
 
@@ -927,6 +960,11 @@ func _on_cancelled(player: int) -> void:
 func _on_alternate(player: int, _control: Control) -> void:
 	if player == index:
 		unequip()
+
+
+func _on_extra(player: int, _control: Control) -> void:
+	if player == index:
+		move_cards()
 
 
 ## LT / RT (UIFocus `jumped`): a list pages a screen; in the column, LT's and RT's hands' rows.
@@ -988,36 +1026,125 @@ func _focus_rect() -> Rect2:
 	return line[_col] if _col >= 0 and _col < line.size() else Rect2()
 
 
-# --- The card ---------------------------------------------------------------------------
+# --- The popover ------------------------------------------------------------------------
 
-## The card shows the pick against what the slot holds, or (no list) what the slot holds.
-func _show_card() -> void:
-	if card_data == null:
+## The room the popover may use: the glass over the slim bar (it never covers the tabs' buttons).
+func _popover_room() -> Rect2:
+	return Rect2(_glass.position, Vector2(_glass.size.x, maxf(_hints_y - 3.0 - _glass.position.y, 0.0)))
+
+
+## The popover beside the pick (the list open) or the focused slot: what it is, a staff's base stats
+## against the hand's staff's, and what the buttons do there.
+func _show_popover() -> void:
+	if _popover == null:
 		return
 	var at: Dictionary = focused_slot()
-	if at.is_empty() or not Slots.has_list(at):
-		_card.hide_card()
+	if at.is_empty() or int(at.get("kind", Slots.Kind.TABS)) == Slots.Kind.TABS or not Slots.has_list(at):
+		_popover.hide_popover()
 		return
-	var shown: Dictionary = _cands[_pick] if _listing and _pick < _cands.size() else {}
+	var data: Dictionary = _popover_data(at)
+	if data.is_empty():
+		data = {"title": EMPTY_ITEM}
+	if not _listing and _cands.is_empty():
+		data["note"] = NOTHING_FITS
+	data["actions"] = _popover_actions(at)
+	data["seat"] = index
+	_popover.fit_width(floorf(minf(_glass.size.x * POPOVER_SHARE, PopoverScript.MAX_WIDTH)))
+	_popover.show_popover(data, _popover_anchor(), _popover_room())
+
+
+## What the popover shows of the pick, or (no list, or "Empty" picked) of what the slot holds.
+func _popover_data(at: Dictionary) -> Dictionary:
+	if card_data == null:
+		return {}
+	var shown: Dictionary = _cands[_pick] if _listing and _pick >= 0 and _pick < _cands.size() else {}
 	var kind: int = int(at["kind"])
-	var held: Variant = Slots.held(_mirror, at)
 	var slot_at: int = int(at["at"])
 	if shown.is_empty() or int(shown["what"]) == Slots.What.EMPTY:
-		var subject: Dictionary = _held_subject(at)
-		if subject.is_empty():
-			_card.hide_card()
-			return
-		_card.show_card(subject, {}, VS_BACK if not shown.is_empty() else _held_words(kind, slot_at))
-		return
+		return ItemPopoverData.of_item(_held_subject(at), {}, "", index)
 	if int(shown["what"]) == Slots.What.STAFF:
 		var staff: Dictionary = card_data.subject_of_staff(index, int(shown["number"]))
-		_card.show_card(staff, card_data.against_of(index, staff, slot_at), card_data.against_words(index, staff, slot_at))
-		return
+		var data: Dictionary = ItemPopoverData.of_item(staff, card_data.against_of(index, staff, slot_at), "", index)
+		if _can_move_cards(shown):
+			_add_move(data, staff, slot_at)
+		return data
+	var held: Variant = Slots.held(_mirror, at)
 	var item: Dictionary = card_data.subject_of(index, {"kind": ItemKinds.kind_in(StringName(shown["bag"]), StringName(shown["id"])), "id": shown["id"], "count": shown["count"]})
 	var swapped: String = VS_FREE
 	if held is StringName and held != &"":
 		swapped = VS_SWAP % String(_look_of(_bag_of_slot(kind, slot_at), StringName(held))["name"])
-	_card.show_card(item, {}, swapped)
+	return ItemPopoverData.of_item(item, {}, swapped, index)
+
+
+## Where "Equip + move cards" puts the cards of the staff on hand `hand` and of `staff` (the pick's
+## subject): `CardMove.plan`, the one rule the simulation moves them by, as two strips.
+func _add_move(data: Dictionary, staff: Dictionary, hand: int) -> void:
+	var old_plan: Dictionary = _mirror.plan_of(_mirror.on_hand(hand))
+	var old_cards: Array[StringName] = []
+	for id: Variant in old_plan.get("cards", []):
+		old_cards.append(StringName(id))
+	var new_cards: Array[StringName] = []
+	new_cards.assign(staff.get("cards", []) as Array)
+	var slots: int = int((staff.get("stats", {}) as Dictionary).get(&"slots", float(new_cards.size())))
+	var moved: Dictionary = CardMove.plan(old_cards, PackedInt32Array(old_plan.get("levels", PackedInt32Array())), new_cards, PackedInt32Array(staff.get("levels", PackedInt32Array())), slots)
+	var onto: Array[StringName] = moved["onto"]
+	var after_icons: Array = []
+	var after_marks := PackedInt32Array()
+	for at in slots:
+		after_icons.append(_card_icon(onto[at]) if at < onto.size() else null)
+		after_marks.append(PopoverScript.MARK_MOVES if at < onto.size() else PopoverScript.MARK_EMPTY)
+	var strips: Array[Dictionary] = []
+	strips.assign(data.get("strips", []) as Array)
+	strips.append({"label": AFTER_LABEL, "icons": after_icons, "marks": after_marks})
+	var to_bag: Array[StringName] = moved["to_bag"]
+	if not to_bag.is_empty():
+		var bag_icons: Array = []
+		var bag_marks := PackedInt32Array()
+		for id: StringName in to_bag:
+			bag_icons.append(_card_icon(id))
+			bag_marks.append(PopoverScript.MARK_TO_BAG)
+		strips.append({"label": TO_BAG_LABEL, "icons": bag_icons, "marks": bag_marks})
+	data["strips"] = strips
+
+
+func _card_icon(id: StringName) -> Texture2D:
+	var spells: SpellsScript = card_data.spells if card_data != null else null
+	return spells.component_icon_for(id, CARD_ICON) if spells != null and id != &"" else null
+
+
+## What the buttons do at the focused slot, one a line, A's first: in the list the pick's verb (Equip,
+## Swap, Unequip; a hand's glyph after it), Y's "Equip + move cards" where offered; in the column
+## Choose; X's Unequip on a filled slot; B's Back or Close. Only what does something is listed.
+func _popover_actions(at: Dictionary) -> Array[Dictionary]:
+	var kind: int = int(at.get("kind", Slots.Kind.TABS))
+	var hand_glyph: StringName = HAND_ACTIONS[int(at["at"])] if kind == Slots.Kind.HAND else &""
+	var entries: Array[Dictionary] = []
+	if _listing:
+		var shown: Dictionary = _cands[_pick] if _pick >= 0 and _pick < _cands.size() else {}
+		if not shown.is_empty():
+			match int(shown["what"]):
+				Slots.What.EMPTY:
+					entries.append(ActionRowScript.entry(&"accept", UNEQUIP_VERB))
+				Slots.What.STAFF:
+					var swap: bool = int(shown.get("from_hand", NONE)) != NONE
+					entries.append(ActionRowScript.entry(&"accept", SWAP_VERB if swap else EQUIP_VERB, ActionRowScript.Icon.NONE, hand_glyph))
+					if _can_move_cards(shown):
+						entries.append(ActionRowScript.entry(&"extra", MOVE_VERB, ActionRowScript.Icon.NONE, hand_glyph))
+				_:
+					entries.append(ActionRowScript.entry(&"accept", EQUIP_VERB))
+	elif not _cands.is_empty():
+		entries.append(ActionRowScript.entry(&"accept", CHOOSE_VERB))
+	if Slots.is_filled(_mirror, at):
+		entries.append(ActionRowScript.entry(&"alternate", UNEQUIP_VERB))
+	entries.append(ActionRowScript.entry(&"back", BACK_VERB if _listing else CLOSE_VERB))
+	return entries
+
+
+## The popover's anchor: the pick's row (the list open), else the focused slot.
+func _popover_anchor() -> Rect2:
+	if _listing and not _cands.is_empty():
+		return list_row_rect(clampi(_pick - _scroll, 0, maxi(_list_max - 1, 0)))
+	return _focus_rect()
 
 
 func _held_subject(at: Dictionary) -> Dictionary:
@@ -1029,19 +1156,6 @@ func _held_subject(at: Dictionary) -> Dictionary:
 		return {}
 	var bag: StringName = _bag_of_slot(kind, int(at["at"]))
 	return card_data.subject_of(index, {"kind": ItemKinds.kind_in(bag, StringName(held)), "id": held})
-
-
-func _held_words(kind: int, slot_at: int) -> String:
-	match kind:
-		Slots.Kind.HAND:
-			return HELD_ON % _hand_word(slot_at)
-		Slots.Kind.SIGIL:
-			return HELD_SIGIL % _hand_word(slot_at)
-		Slots.Kind.RELIC:
-			return HELD_IN % (slot_at + 1)
-		Slots.Kind.QUICK:
-			return HELD_ARM % ARM_WORDS[slot_at]
-	return ""
 
 
 ## Hand `hand`'s button's name on its seat's device ("RB", "R1", a key...).
@@ -1063,15 +1177,10 @@ func _bag_of_slot(kind: int, slot_at: int) -> StringName:
 	return Slots.STAFFS
 
 
-## The card under the list: its top follows the list's unroll.
-func _place_card() -> void:
+## The list's clip and canvas, as far as the list is unrolled.
+func _place_list() -> void:
 	var shown_rows: int = mini(_cands.size(), _list_max)
 	var list_height: float = roundf(_list_row * float(shown_rows) * _eased(_unroll))
-	var top: float = _list_top + list_height + (4.0 if list_height > 0.0 else 0.0)
-	_card_clip.position = Vector2(_pane.position.x, top)
-	_card_clip.size = Vector2(_pane.size.x, maxf(0.0, _hints_y - 3.0 - top))
-	_card.position = Vector2.ZERO
-	_card.fit_width(_pane.size.x)
 	# The list's clip: the window's room as far as the list is unrolled (it unrolls a row at a time).
 	_list_clip.position = Vector2(_pane.position.x, _list_top)
 	_list_clip.size = Vector2(_pane.size.x, list_height)
@@ -1199,7 +1308,7 @@ func _lay_out() -> void:
 	var room: float = bottom - _list_top
 	# The list keeps at least half the pane for the card.
 	_list_max = clampi(int(floorf(room * 0.5 / _list_row)), 1, 3 if _compact else MOST_LIST_ROWS)
-	_place_card()
+	_place_list()
 
 
 ## A section's header at (`x`, `y`): its words, and a hairline under them `width` long. The y under it.
@@ -1295,34 +1404,18 @@ func _make_texts() -> void:
 				_cand_icons[i] = _icon_of(bag, id)
 				_cand_counts[i] = "x%d" % int(candidate["count"]) if int(candidate["count"]) > 1 else ""
 		_cand_name_widths[i] = _width_of(_cand_names[i], UiText.Role.BODY)
-		_better_texts[i] = _tally_text(int(candidate["better"]), BETTER_WORD)
-		_worse_texts[i] = _tally_text(int(candidate["worse"]), WORSE_WORD)
+		_better_texts[i] = _tally_text(int(candidate["better"]))
+		_worse_texts[i] = _tally_text(int(candidate["worse"]))
 		_better_widths[i] = 6.0 + _width_of(_better_texts[i], UiText.Role.LABEL)
 		_worse_widths[i] = 6.0 + _width_of(_worse_texts[i], UiText.Role.LABEL)
 	_show_hints()
 
 
-## The action row: only the buttons that do something here, in the words of what they do.
+## The slim bar: the column-level buttons only (the owner, 2026-12-21): LB / RB the tabs, and in the
+## column RT / LT the hands (what A, X, Y and B do is the popover's).
 func _show_hints() -> void:
-	var at: Dictionary = focused_slot()
-	var kind: int = int(at.get("kind", Slots.Kind.TABS))
-	var filled: bool = kind != Slots.Kind.TABS and Slots.is_filled(_mirror, at)
-	var entries: Array[Dictionary] = []
-	if _listing:
-		var shown: Dictionary = _cands[_pick] if _pick >= 0 and _pick < _cands.size() else {}
-		if not shown.is_empty():
-			var verb: String = EQUIP_VERB
-			if int(shown["what"]) == Slots.What.EMPTY:
-				verb = UNEQUIP_VERB
-			elif int(shown.get("from_hand", NONE)) != NONE:
-				verb = SWAP_VERB
-			entries.append(ActionRowScript.entry(&"accept", verb))
-	elif kind != Slots.Kind.TABS and not _cands.is_empty():
-		entries.append(ActionRowScript.entry(&"accept", CHOOSE_VERB))
-	if filled:
-		entries.append(ActionRowScript.entry(&"alternate", UNEQUIP_VERB))
-	entries.append(ActionRowScript.entry(&"back", BACK_VERB if _listing else CLOSE_VERB))
-	if not _listing and not _compact:
+	var entries: Array[Dictionary] = [ActionRowScript.entry(&"page_prev"), ActionRowScript.entry(&"page_next", TABS_VERB)]
+	if not _listing:
 		# RT and LT jump to their hands' rows (`JUMP_HANDS`).
 		entries.append(ActionRowScript.entry(HAND_ACTIONS[JUMP_HANDS[0]]))
 		entries.append(ActionRowScript.entry(HAND_ACTIONS[JUMP_HANDS[1]], HANDS_VERB))
@@ -1348,9 +1441,7 @@ func _make_stats() -> bool:
 
 
 func _tally_width() -> float:
-	if _compact:
-		return _width_of("00 00", UiText.Role.LABEL) + 16.0
-	return _width_of("0 better 0 worse", UiText.Role.LABEL) + 16.0
+	return _width_of("00 00", UiText.Role.LABEL) + 16.0
 
 
 func _numbers_line(numbers: Dictionary) -> String:
@@ -1676,5 +1767,6 @@ func list_offset() -> float:
 	return _window.offset()
 
 
-func _tally_text(count: int, word: String) -> String:
-	return str(count) if _compact else "%d %s" % [count, word]
+## A tally's count: its arrow and colour say which way (the owner, 2026-12-21: no words).
+func _tally_text(count: int) -> String:
+	return str(count)

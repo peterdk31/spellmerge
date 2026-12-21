@@ -5,7 +5,8 @@ extends "res://tests/support/suite.gd"
 ## list and unequips with X, each by its own request; the pad's flow (the owner, 2026-12-16): up and
 ## down wrap round on a fresh press and stop on a held repeat, right past a row's end unrolls the
 ## list, RT / LT jump to their hands, a list pages a screen, and where it was is kept for the seat
-## until the run ends; the action row offers only what does something; a relic put on when every
+## until the run ends; the popover offers only what does something, A's first, and Y equips and
+## moves the cards; a relic put on when every
 ## slot is full names the slot it swaps; it answers only its owner; four seats each have theirs in
 ## their quarter; Large text still fits.
 ## The wizard is real (the real registry and spell runtime), so every request is answered as in the
@@ -19,6 +20,8 @@ const EquipmentScript := preload("res://hud/menus/equipment/equipment_menu.gd")
 const Slots := preload("res://hud/menus/equipment/equipment_slots.gd")
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
 const ActionGlyphScript := preload("res://hud/widgets/action_glyph.gd")
+const ActionRowScript := preload("res://hud/widgets/action_row.gd")
+const StaffBaseStatsScript := preload("res://hud/widgets/staff_base_stats.gd")
 const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
 const NO_SAVE: String = "user://test_no_save.cfg"
 
@@ -57,6 +60,7 @@ func before_each() -> void:
 	own(_world.frames)
 	_asks.clear()
 	_bus.staff_hand_requested.connect(func(player: int, staff: int, hand: int, _body: int) -> void: _asks.append([&"hand", player, staff, hand]))
+	_bus.staff_equip_moving_requested.connect(func(player: int, staff: int, hand: int, _body: int) -> void: _asks.append([&"move", player, staff, hand]))
 	_bus.sigil_put_requested.connect(func(player: int, staff: int, id: StringName, _body: int) -> void: _asks.append([&"put", player, staff, id]))
 	_bus.sigil_take_requested.connect(func(player: int, staff: int, id: StringName, _body: int) -> void: _asks.append([&"take", player, staff, id]))
 	_bus.relic_wear_requested.connect(func(player: int, slot: int, id: StringName, _body: int) -> void: _asks.append([&"wear", player, slot, id]))
@@ -225,7 +229,7 @@ func test_a_hand_equips_a_bag_staff_and_x_unequips_it() -> void:
 	_press(&"accept")
 	check(screen.is_listing(), "A unrolls LB's list")
 	check_equal(_offered(), [bagged, 0, 1], "an empty hand: the bag's staff, then RB's and RT's (swaps), no Empty")
-	check_equal(screen.card().title(), _bagged.shown_name(), "the card shows the pick")
+	check_equal(screen.popover().title(), _bagged.shown_name(), "the popover shows the pick")
 	_press(&"accept")
 	check_equal(_asks, [[&"hand", 0, bagged, 2]], "A puts it on LB")
 	check(not screen.is_listing(), "and the list rolls up")
@@ -246,8 +250,11 @@ func test_a_filled_hand_lists_empty_first_and_a_tally_of_each_staff() -> void:
 	check_equal(screen.pick(), 1, "the pick starts past Empty")
 	var tallied: Dictionary = screen.candidates()[1]
 	check(int(tallied["better"]) + int(tallied["worse"]) > 0, "a tally against RB's staff: %d better, %d worse" % [tallied["better"], tallied["worse"]])
-	check(screen.card().against_text().contains("RB"), "the card compares with RB's staff: %s" % screen.card().against_text())
-	check(not screen.card().rows().is_empty(), "with its numbers")
+	check(not screen.popover().rows().is_empty(), "the popover shows its base stats")
+	check(screen.popover().rows().any(func(row: Dictionary) -> bool: return int(row["way"]) != StaffBaseStatsScript.NONE), "compared with RB's staff")
+	var counted: Dictionary = StaffBaseStatsScript.tally(screen.popover().rows())
+	check_equal([int(tallied["better"]), int(tallied["worse"])], [int(counted["better"]), int(counted["worse"])], "the list's tally and the popover agree")
+	check(screen.popover().note() == "", "no words in the comparison")
 	_press(&"quick_up")
 	_press(&"accept")
 	check_equal(_asks, [[&"hand", 0, 0, -1]], "Empty: RB's staff goes into the bag")
@@ -393,21 +400,60 @@ func test_it_opens_where_it_was_until_the_run_ends() -> void:
 	check_equal(screen.candidates()[screen.pick()]["number"], bagged, "and the first staff past Empty")
 
 
-func test_the_action_row_offers_only_what_does_something() -> void:
+## The popover lists only what does something there, A's first (the owner's answers of 2026-12-21);
+## the slim bar keeps the column-level buttons: LB / RB the tabs, RT / LT the hands.
+func test_the_popover_offers_only_what_does_something() -> void:
 	_start()
 	var screen: EquipmentScript = _open()
-	check_equal(screen.hint_words(), ["Choose", "Unequip", "Close", "", "Hands"] as Array[String], "RB's filled hand: choose, unequip, close, RT / LT")
+	check_equal(_leads(screen), ["Choose", "Unequip", "Close"] as Array[String], "RB's filled hand: choose, unequip, close")
+	check_equal(screen.hint_words(), ["", "Tabs", "", "Hands"] as Array[String], "the bar: LB / RB tabs, RT / LT hands")
 	_go(3)
-	check_equal(screen.hint_words(), ["Choose", "Close", "", "Hands"] as Array[String], "an empty hand: nothing to unequip")
+	check_equal(_leads(screen), ["Choose", "Close"] as Array[String], "an empty hand: nothing to unequip")
 	_go(QUICK_ROW, 0)
-	check_equal(screen.hint_words(), ["Close", "", "Hands"] as Array[String], "nothing usable to bind, nothing bound: only close")
+	check_equal(_leads(screen), ["Close"] as Array[String], "nothing usable to bind, nothing bound: only close")
 	_go(1)
 	_press(&"accept")
-	check_equal(screen.hint_words(), ["Equip", "Unequip", "Back"] as Array[String], "a bag staff picked: equip")
+	check_equal(_leads(screen), ["Equip", "Equip + move cards", "Unequip", "Back"] as Array[String], "a bag staff picked: equip, or equip and move RB's cards")
+	check_equal(screen.hint_words(), ["", "Tabs"] as Array[String], "the bar in a list: the tabs")
 	_pick(1)
-	check_equal(screen.hint_words(), ["Swap", "Unequip", "Back"] as Array[String], "another hand's staff: swap")
+	check_equal(_leads(screen), ["Swap", "Unequip", "Back"] as Array[String], "another hand's staff: swap (no cards moved)")
 	_pick(&"empty")
-	check_equal(screen.hint_words(), ["Unequip", "Unequip", "Back"] as Array[String], "Empty picked: A unequips too")
+	check_equal(_leads(screen), ["Unequip", "Unequip", "Back"] as Array[String], "Empty picked: A unequips too")
+
+
+## Y on a bag staff: "Equip + move cards", its own request; the popover shows where the cards go.
+func test_y_equips_and_moves_the_cards() -> void:
+	_start()
+	var bagged: int = _bagged_number()
+	var screen: EquipmentScript = _open()
+	_press(&"accept")
+	check_equal(screen.candidates()[screen.pick()]["number"], bagged, "the bag's staff picked")
+	var strips: Array[Dictionary] = screen.popover().strips()
+	check(strips.any(func(strip: Dictionary) -> bool: return String(strip.get("label", "")) == EquipmentScript.AFTER_LABEL), "the popover shows the cards after the move")
+	_press(&"extra")
+	check_equal(_asks, [[&"move", 0, bagged, 0]], "Y asks to put it on RB with RB's cards")
+	check(not screen.is_listing(), "and the list rolls up")
+	_frame()
+	check_equal(screen.mirror().on_hand(0), bagged, "the screen shows it on RB")
+	_pick_none_y(screen)
+
+
+## Y does nothing where the popover offers no "Equip + move cards" (another hand's staff).
+func _pick_none_y(screen: EquipmentScript) -> void:
+	_asks.clear()
+	_press(&"accept")
+	_pick(1)
+	_press(&"extra")
+	check(_asks.is_empty(), "no move for another hand's staff")
+	_press(&"back")
+
+
+## The leads of the popover's actions, in order.
+func _leads(screen: EquipmentScript) -> Array[String]:
+	var out: Array[String] = []
+	for entry: Dictionary in screen.popover().actions():
+		out.append(String(entry.get(ActionRowScript.LayerScript.ENTRY_LEAD, "")))
+	return out
 
 
 func test_a_sigil_socket_puts_on_swaps_and_takes_off() -> void:
@@ -465,7 +511,7 @@ func test_a_relic_slot_wears_and_swaps_naming_the_slot_when_full() -> void:
 	for _step in 8:
 		# The card cross-fades to the pick.
 		_frame()
-	check(screen.card().against_text().contains("swaps out"), "the card says what it swaps out: %s" % screen.card().against_text())
+	check(screen.popover().note().contains("swaps out"), "the popover says what it swaps out: %s" % screen.popover().note())
 	_press(&"accept")
 	check_equal(_asks, [[&"wear", 0, 1, &"ember_ward"]], "full: the request names the slot chosen")
 	_frame()

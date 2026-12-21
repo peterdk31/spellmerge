@@ -13,15 +13,15 @@ extends RefCounted
 ##
 ## **A slot's candidates** (`candidates`), what its list offers from the bag: "Empty" first (it
 ## unequips what the slot holds; offered only while it holds something), then a hand's bag staffs
-## (each with its tally against the hand's staff: how many numbers are better and worse,
-## `ItemStats`) and then the staffs on the other hands (`from_hand`: its hand; one chosen swaps the
+## (each with its tally against the hand's staff: how many base stats are better and worse,
+## `StaffBaseStats`) and then the staffs on the other hands (`from_hand`: its hand; one chosen swaps the
 ## two hands), a socket's sigils not on that staff, a relic slot's relics with a copy not worn, a
 ## quick slot's usable items (potions, active relics) not bound to it. A candidate is `{"what":
 ## What, "number": a staff's, "bag", "id", "count", "better", "worse"}`, and a staff's `from_hand`
 ## (NONE: in the bag).
 
 const MirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
-const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
+const StatsScript := preload("res://hud/widgets/staff_base_stats.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 const NONE: int = -1
@@ -125,7 +125,7 @@ static func candidates(mirror: MirrorScript, at_slot: Dictionary, registry: Regi
 	var at: int = int(at_slot["at"])
 	match int(at_slot["kind"]):
 		Kind.HAND:
-			var against: Dictionary = ItemStatsScript.numbers_of_plan(mirror.plan_of(mirror.on_hand(at)))
+			var against: Dictionary = StatsScript.of_plan(mirror.plan_of(mirror.on_hand(at)))
 			# The bag's staffs, then those on the other hands (the owner, 2026-12-07: "offer swaps"):
 			# one of those put on this hand changes places with this hand's.
 			for on_hands: bool in [false, true]:
@@ -134,7 +134,7 @@ static func candidates(mirror: MirrorScript, at_slot: Dictionary, registry: Regi
 					if (from_hand != NONE) != on_hands or from_hand == at:
 						continue
 					var made: Dictionary = {"what": What.STAFF, "number": number, "bag": STAFFS, "id": _staff_id(mirror, number), "count": 1, "better": 0, "worse": 0, "from_hand": from_hand}
-					tally(made, ItemStatsScript.numbers_of_plan(mirror.plan_of(number)), against)
+					tally(made, StatsScript.of_plan(mirror.plan_of(number)), against)
 					out.append(made)
 		Kind.SIGIL:
 			var number: int = mirror.on_hand(at)
@@ -159,18 +159,13 @@ static func candidates(mirror: MirrorScript, at_slot: Dictionary, registry: Regi
 	return out
 
 
-## `candidate`'s tally against `against` (a staff's numbers; empty: nothing to compare, none counted):
-## how many of its numbers are better and how many worse.
-static func tally(candidate: Dictionary, numbers: Dictionary, against: Dictionary) -> void:
-	var better: int = 0
-	var worse: int = 0
-	for row: Dictionary in ItemStatsScript.compare(numbers, against):
-		if int(row["way"]) == ItemStatsScript.BETTER:
-			better += 1
-		elif int(row["way"]) == ItemStatsScript.WORSE:
-			worse += 1
-	candidate["better"] = better
-	candidate["worse"] = worse
+## `candidate`'s tally against `against` (a staff's base stats, `StaffBaseStats`; empty: nothing to
+## compare, none counted): how many of its base stats are better and how many worse, as the popover
+## shows them (the owner, 2026-12-21: the two always agree).
+static func tally(candidate: Dictionary, stats: Dictionary, against: Dictionary) -> void:
+	var counted: Dictionary = StatsScript.tally(StatsScript.compare(stats, against))
+	candidate["better"] = int(counted["better"])
+	candidate["worse"] = int(counted["worse"])
 
 
 ## The requests that put `candidate` in `slot` (What.EMPTY: take off what it holds), in order, each

@@ -235,8 +235,7 @@ func test_a_list_pages_a_screen_and_stops_at_its_ends() -> void:
 	_enter(STAFFS)
 	var count: int = inventory.rows().size()
 	var shown: int = 0
-	while shown < count and shown < InventoryScript.MOST_ROWS and inventory.list_row_rect(shown).end.y <= inventory.card().get_parent().position.y:
-		shown += 1
+	shown = mini(count, inventory.list_rows())
 	check(count > shown, "more staffs (%d) than the list shows (%d)" % [count, shown])
 	_press(&"staff_2")
 	check_equal(inventory.pick(), mini(shown, count - 1), "a page down: a screen on")
@@ -312,7 +311,9 @@ func test_the_staffs_list_marks_the_hands_and_x_drops_one() -> void:
 	_pick("number", 4)
 	for _step in 6:
 		_frame()
-	check(inventory.card().against_text().begins_with("vs"), "the card compares the bag's staff: %s" % inventory.card().against_text())
+	check(not inventory.popover().rows().is_empty(), "the popover shows the bag's staff's base stats")
+	check(inventory.popover().rows().all(func(row: Dictionary) -> bool: return int(row["way"]) == 2), "against LB, the first free hand: nothing to compare")
+	check_equal(inventory.popover().actions().map(func(entry: Dictionary) -> StringName: return StringName(entry["action"])), [&"alternate", &"back"], "X drops, B goes back")
 	_press(&"alternate")
 	check_equal(_drop_asks, [[0, STAFFS, &"bagged", 4]], "X drops it")
 	_press(&"staff_2")

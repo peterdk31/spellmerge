@@ -1,24 +1,26 @@
 extends RefCounted
-## What the item card shows of an item offered to a seat, and what it is compared with (the owner,
-## 2026-12-07: stats and comparisons for every item, also before it is taken). One for the HUD, made
-## by `panels.gd` and handed to everything that shows a card (the item hint over a ground item or a
-## shop's or altar's item, the reward menu); `item_card.gd` draws what it says and knows nothing of
-## where. It reads only what the HUD may: the item's view (`ground_item_changed`'s, a reward choice, a
-## shelf's choice), Spells' `staff_view` for a staff's preview and `component_icon_for` for its cards'
-## icons, `ItemLooks` for any other item, and each seat's staffs and hands as its events tell them
-## (`inventory_announced`, `owned_staff_changed`, `hands_changed`, kept in an `InventoryMirror` a
-## seat, through `ViewLater`). Nothing is asked of gameplay.
+## What the popover shows of an item offered to a seat, and what it is compared with (the owner,
+## 2026-12-07: stats and comparisons for every item, also before it is taken; 2026-12-21: base stats
+## only). One for the HUD, made by `panels.gd` and handed to everything that shows an item (the item
+## hint over a ground item or a shop's or altar's item, the reward menu, Equipment and the
+## Inventory); the popover draws what `item_popover_data.gd` makes of it (`popover.gd`) and knows
+## nothing of where. It reads only what the HUD may: the item's view (`ground_item_changed`'s, a
+## reward choice, a shelf's choice), Spells' `staff_view` for a staff's preview and
+## `component_icon_for` for its cards' icons, `ItemLooks` for any other item, and each seat's staffs
+## and hands as its events tell them (`inventory_announced`, `owned_staff_changed`, `hands_changed`,
+## kept in an `InventoryMirror` a seat, through `ViewLater`). Nothing is asked of gameplay.
 ##
-## **A staff is compared with the hand it would go on:** the first free hand (compared with nothing),
-## else the hand of the staff most like it (the same staff), else RB; `next_hand` steps through the
-## four (X wherever the card shows: the hint's row shows X, the switch icon and the hand's glyph).
-## **A relic** is compared with the relics worn (`relics_worn_changed`, the mirror's `worn_relics`):
-## "slot free" while a relic slot is free, else "replaces Ember Ward?" (each worn one named; nothing
-## chosen for the player). Cards, potions and the rest are not compared.
+## **A staff is compared with the hand it would go on**, by its base stats (`StaffBaseStats`): the
+## first free hand (compared with nothing), else the hand of the staff most like it (the same staff),
+## else RB; `next_hand` steps through the four (X wherever it shows: the hint's row shows X, the
+## switch icon and the hand's glyph). **A relic** is compared with the relics worn
+## (`relics_worn_changed`, the mirror's `worn_relics`): "slot free" while a relic slot is free, else
+## "replaces Ember Ward?" (each worn one named; nothing chosen for the player). Cards, potions and the
+## rest are not compared.
 ##
 ##     var subject: Dictionary = data.subject_of(seat, view)
 ##     var hand: int = data.default_hand(seat, subject)
-##     card.show_card(subject, data.against_of(seat, subject, hand), data.against_words(seat, subject, hand))
+##     popover.show_popover(ItemPopoverData.of_item(subject, data.against_of(seat, subject, hand), data.against_words(seat, subject, hand)))
 
 const RunedustLook := preload("res://hud/widgets/runedust_look.gd")
 const EventsScript := preload("res://core/events/events.gd")
@@ -26,7 +28,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const InventoryMirrorScript := preload("res://hud/widgets/inventory_mirror.gd")
-const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
+const StatsScript := preload("res://hud/widgets/staff_base_stats.gd")
 
 const SEATS: int = 4
 const HANDS: int = 4
@@ -35,8 +37,6 @@ const HAND_NAMES: PackedStringArray = ["RB", "RT", "LB", "LT"]
 ## A card's icon on the card's strip, in layout pixels.
 const CARD_ICON: float = 8.0
 ## The words over the rows, by what it is compared with.
-const VS_STAFF: String = "vs %s (%s)"
-const VS_EMPTY: String = "vs empty hand (%s)"
 ## A relic's words: a relic slot free, else the worn relics it would replace one of.
 const RELIC_SLOT_FREE: String = "slot free"
 const RELIC_REPLACES: String = "replaces %s?"
@@ -86,7 +86,7 @@ func touch(seat: int) -> void:
 ## What the card shows of the item `view` (a ground item's, a reward choice, a shelf's choice) for
 ## seat `seat`: `kind`, `id`, `name`, `tier`, `icon`, `head`, `description`, `count` and `level`, and
 ## for a staff its preview `plan` (`Spells.staff_view` of its cards on its numbers, with the seat's
-## relics, as its own staffs are told), its `numbers` (`ItemStats.numbers_of_plan`), its `cards`, their
+## relics, as its own staffs are told), its base `stats` (`StaffBaseStats.of_plan`), its `cards`, their
 ## `levels`, the cards' `card_icons` and its `sigil_icons`. Empty for an empty view.
 func subject_of(seat: int, view: Dictionary) -> Dictionary:
 	if view.is_empty():
@@ -174,28 +174,22 @@ static func next_hand(hand: int) -> int:
 	return (maxi(hand, -1) + 1) % HANDS
 
 
-## What `subject` is compared with on hand `hand` of seat `seat`: the numbers of the staff on it
-## (`ItemStats.numbers_of_plan`), empty for an empty hand, a relic (its words say what it replaces) or anything else.
+## What `subject` is compared with on hand `hand` of seat `seat`: the base stats of the staff on it
+## (`StaffBaseStats.of_plan`: never its cards), empty for an empty hand, a relic (its words say what it replaces) or anything else.
 func against_of(seat: int, subject: Dictionary, hand: int) -> Dictionary:
 	if not compares_hands(subject) or hand < 0 or hand >= HANDS:
 		return {}
 	var mirror: InventoryMirrorScript = mirror_of(seat)
-	return ItemStatsScript.numbers_of_plan(mirror.plan_of(mirror.on_hand(hand)))
+	return StatsScript.of_plan(mirror.plan_of(mirror.on_hand(hand)))
 
 
-## The words over the rows: "vs Maul staff (RB)", "vs empty hand (LT)", for a relic "slot free" or
-## "replaces Ember Ward?" (`relic_words`), or none.
-func against_words(seat: int, subject: Dictionary, hand: int) -> String:
-	var kind: StringName = StringName(subject.get("kind", &""))
-	if kind == ItemKinds.RELIC:
+## The words under the name: for a relic "slot free" or "replaces Ember Ward?" (`relic_words`); none
+## for a staff (the owner, 2026-12-21: "Don't write text in the comparison"; the hand it is compared
+## with is told by its host's row, the hand's glyph) or anything else.
+func against_words(seat: int, subject: Dictionary, _hand: int) -> String:
+	if StringName(subject.get("kind", &"")) == ItemKinds.RELIC:
 		return relic_words(seat)
-	if kind != ItemKinds.STAFF or hand < 0 or hand >= HANDS:
-		return ""
-	var mirror: InventoryMirrorScript = mirror_of(seat)
-	var plan: Dictionary = mirror.plan_of(mirror.on_hand(hand))
-	if plan.is_empty():
-		return VS_EMPTY % HAND_NAMES[hand]
-	return VS_STAFF % [_plan_name(plan), HAND_NAMES[hand]]
+	return ""
 
 
 ## A staff's preview: its content's numbers with the view's own (a rolled staff's), its cards
@@ -226,11 +220,11 @@ func _fill_staff(seat: int, subject: Dictionary, view: Dictionary) -> void:
 	_fill_plan(subject, plan, view.get("sigils", []))
 
 
-## `subject`'s staff parts from `plan`: its numbers, cards, their levels and icons, and the icons of
+## `subject`'s staff parts from `plan`: its base stats, cards, their levels and icons, and the icons of
 ## `sigils`.
 func _fill_plan(subject: Dictionary, plan: Dictionary, sigils: Variant) -> void:
 	subject["plan"] = plan
-	subject["numbers"] = ItemStatsScript.numbers_of_plan(plan)
+	subject["stats"] = StatsScript.of_plan(plan)
 	var cards: Array[StringName] = []
 	for id: Variant in plan.get("cards", []):
 		cards.append(StringName(id))

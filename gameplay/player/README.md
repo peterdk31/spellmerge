@@ -14,7 +14,7 @@ The player's rules on the actor kit ([docs/milestones/M2-actors.md](../../docs/m
 - **Cast events** (about the driven actor): `staff_cast` on every `cast_done` (the press); `spell_cast` on every `cast_left` of the driven actor (as the cast leaves: the end of its wind-up, or the press for a cast with none), naming that cast's own first carrier card and where it leaves from and along (`Spells.leaving_cast`, `leaving_origin`, `leaving_aim`). Cast sounds are Feel's, never played here.
 - **Commands** (heard at the next tick's start via `Events.listen`), all on the shown body's `Inventory`:
   - `staff_change_requested`, `staff_cards_requested` (`set_card`, `set_cards`); refused with `build_refused` (NO_STAFF, NO_SLOT, NO_CARD). Never refused for what the cards do. A card given back to a full bag drops at the body's feet.
-  - `staff_hand_requested`, `bag_drop_requested` (`set_hand`, `drop_staff`, `drop`); refused with `inventory_refused` (NO_STAFF, NO_HAND, NO_ROOM, NO_ITEM, NO_DROP).
+  - `staff_hand_requested`, `staff_equip_moving_requested` (Equipment's "Equip + move cards", the owner's of 2026-12-21: `equip_moving_cards`, by `CardMove`), `bag_drop_requested` (`set_hand`, `drop_staff`, `drop`); refused with `inventory_refused` (NO_STAFF, NO_HAND, NO_ROOM, NO_ITEM, NO_DROP).
   - `bag_use_requested` (`ItemKinds.use_of`, `ItemUse`; heals via `health_gift_requested`; a use that opens a pocket, a rift shard's (open-world OW13), asks Flow for its portal where the body stands, `pocket_open_requested` naming the item, which Flow lays back down if no rift may open; kept uses recharge via `Inventory.start_recharge`, told as `item_recharging`); refused NO_ITEM, NO_USE, NO_CHARGE, NO_NEED.
   - `quick_bind_requested`, `quick_use_requested` (`Inventory.bind_quick`; `quick_bound` tells the HUD).
   - **While the shown body is down every request is refused (NO_DOWN)**; each request names the body its menu showed (`body`, `Actor.key`), and one for a body no longer shown is refused (NO_BODY).
@@ -28,7 +28,7 @@ The player's rules on the actor kit ([docs/milestones/M2-actors.md](../../docs/m
 - **Dependency direction:** `core` ← `gameplay` ← `content`. Use `core/`, the registry and `gameplay/actor` only.
 - **Events** (defined in `core/events/events.gd`; matches [gameplay/README.md](../README.md)):
   - Sends: `player_stats_changed`, `spell_cast`, `staff_cast`, `staff_changed`, `inventory_announced`, `bag_changed`, `owned_staff_changed`, `hands_changed`, `build_refused`, `inventory_refused`, `health_gift_requested`, `pocket_open_requested`, `player_downed`, `player_revived`, `cue_shown`.
-  - Listens to: `staff_change_requested`, `staff_cards_requested`, `staff_hand_requested`, `bag_drop_requested`, `bag_use_requested`, `quick_bind_requested`, `quick_use_requested` (HUD), `revive_progress` (coop).
+  - Listens to: `staff_change_requested`, `staff_cards_requested`, `staff_hand_requested`, `staff_equip_moving_requested`, `bag_drop_requested`, `bag_use_requested`, `quick_bind_requested`, `quick_use_requested` (HUD), `revive_progress` (coop).
 - Areas never call each other directly; they talk through events. Shared rules: [gameplay/README.md](../README.md).
 
 ## Physics layers

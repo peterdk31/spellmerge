@@ -32,7 +32,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `build_refused` | `player` | `hud` |
 | `bag_changed` | `player` | `hud` |
 | `staff_cards_requested` | `hud` | `player` |
-| `staff_hand_requested`, `bag_drop_requested` | `hud` (commands) | `player` |
+| `staff_hand_requested`, `staff_equip_moving_requested`, `bag_drop_requested` | `hud` (commands) | `player` |
 | `bag_use_requested` | `hud` (a command) | `player` |
 | `quick_bind_requested` | `hud` (a command) | `player` |
 | `quick_use_requested` | `hud` (a command) | `player` |

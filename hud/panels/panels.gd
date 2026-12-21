@@ -147,8 +147,8 @@ extends CanvasLayer
 ##   (`altar_reroll_requested`), sell a card held (`card_sell_requested`); on a pad Y is the map's
 ##   too, so a held Y there steps once and shows the peek, and a tap there opens no large map. X
 ##   (`alternate`, no menu open)
-##   over a staff's item card steps the hand it is compared with, wherever the card shows (the owner,
-##   2026-12-07: X does the same in the hint and the reward menu). The item cards (`widgets/item_card.gd`, the owner's of 2026-12-07) are made by one
+##   over a staff's popover steps the hand it is compared with, wherever it shows (the owner,
+##   2026-12-07: X does the same in the hint and the reward menu). The items' popovers (`widgets/popover.gd`, the owner's of 2026-12-07 and 2026-12-21) are made from one
 ##   `ItemCardData` (`widgets/item_card_data.gd`, made here), shared by the hints and the reward menus.
 ## - The map (the owner, 2026-12-08): a hold of `map` (Y; M) is Feel's small peek and picks nothing;
 ##   a tap opens the seat's large map (`map_full.gd`), which holds its input as a menu does: the d-pad

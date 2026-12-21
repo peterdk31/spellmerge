@@ -106,6 +106,7 @@ const EVENTS: Dictionary = {
 	&"item_refused": [["player", TYPE_INT], ["item", TYPE_INT]],
 	# The inventory menu (items I7).
 	&"staff_hand_requested": [["player", TYPE_INT], ["staff", TYPE_INT], ["hand", TYPE_INT], ["body", TYPE_INT]],
+	&"staff_equip_moving_requested": [["player", TYPE_INT], ["staff", TYPE_INT], ["hand", TYPE_INT], ["body", TYPE_INT]],
 	&"bag_drop_requested": [["player", TYPE_INT], ["bag", TYPE_STRING_NAME], ["id", TYPE_STRING_NAME], ["staff", TYPE_INT], ["body", TYPE_INT], ["level", TYPE_INT]],
 	&"bag_use_requested": [["player", TYPE_INT], ["bag", TYPE_STRING_NAME], ["id", TYPE_STRING_NAME], ["body", TYPE_INT]],
 	&"inventory_refused": [["player", TYPE_INT], ["reason", TYPE_STRING]],

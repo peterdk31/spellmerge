@@ -8,7 +8,7 @@ A carrier card. When cast, a bolt comes down from the sky onto **the caster's ow
 every body in a circle there at once, **the caster included** (the owner, 2026-12-20: "Hurts its
 caster"). There is no warning for players. Enemies who cast it have their own wind-up, and that
 wind-up is the warning, so it stays fair. To make it strike somewhere else, a player uses another
-card: Homing, an `on hit` (or another trigger), Penta, Orbit, a Totem, Skyfall or Chain (the
+card: Homing, an `on hit` (or another trigger), Penta, a Totem, Skyfall or Chain (the
 owner: "If you want to have it strike elsewhere, you need to use either homing or an on hit effect
 (or Penta or orbit etc)").
 
@@ -43,7 +43,7 @@ So the bare card is a risky self-centred nuke, and the cards around it decide wh
 | **+2 / +3, Mirror, spread** | Every extra bolt lands **at once, on the same spot**, stacked (the owner). They are drawn as **one** bolt with more strands and a brighter core, not N overlapping bolts. |
 | **Nova** | Its 8 bolts land on a ring around the caster, about one strike-width out (the owner: Nova's exception to "stacked"). |
 | **Penta** | Each of the five ring points strikes its own spot. The wizard in the middle is outside all five circles unless Bigger reaches them. |
-| **Orbit** | Strikes a point on the orbit ring around the caster, in the aim's direction. With Hold, each repeat walks on round the ring. |
+| **Orbit** | Wasted (the owner, 2026-12-21): Orbit's 3 s `lifetime_base` made the bolt hang on screen after its one hit, and an instant strike has nothing to circle, as with Pulse, Hammer and Lob. |
 | **Totem** | The totem strikes its own spot every gap: a lightning-rod post. Its own side's spells pass through it (`LAYER_POST`), so it does not break itself. |
 | **Skyfall** | The hole opens up the screen as usual. After its delay, the strike lands on the floor under the hole: a delayed strike away from the caster. |
 | **Hold** | A storm while held: it strikes again each time the last bolt is over, on the caster or on the target Homing picks then (the owner). Mana is set aside as Hold always does. |
@@ -51,8 +51,8 @@ So the bare card is a risky self-centred nuke, and the cards around it decide wh
 | **Bigger** | A wider circle. The bolt, its strands and the impact ring are drawn as big as the circle (the lesson of #1468; a test compares drawn size to hit size). |
 | **Blast** | A second burst ring at the strike point, as on every carrier. |
 | **Heavy, Jolt, Possess, Barrier, Siphon, Relay, Pull, Charge, Overcharge, Faster Casting, Quick Hand, Recoil, Spill, Lumber (damage)** | They work as on any carrier that hits. Heavy shoves outward from the centre. Pull drags the caster to the body it bit (with Homing that is a gap closer). |
-| **Reach** | Stretches Homing's reach, Chain's reach and the Orbit ring. With none of those, it does nothing (wasted alone). |
-| **Wasted** (marked in the builder) | Bounce, Return, Ghost, Spiral, Sticky, Linger, Plow, Pierce, Point Blank, Faster, Slow, Sniper, Growth, Magnet, Zap, Shield, Deflect, Taunt. |
+| **Reach** | Stretches Homing's reach and Chain's reach. With none of those, it does nothing (wasted alone). |
+| **Wasted** (marked in the builder) | Bounce, Return, Ghost, Spiral, Sticky, Linger, Plow, Pierce, Orbit, Point Blank, Faster, Slow, Sniper, Growth, Magnet, Zap, Shield, Deflect, Taunt. |
 
 | Trigger | On a strike |
 | --- | --- |
@@ -97,8 +97,7 @@ the classic flicker.
 
 ## As built
 
-- **Reach** (the owner, 2026-12-20: "follow the design"): wasted alone, working beside Homing, Chain or
-  Orbit, through the carrier's rules data (`Carrier.numbers_with_cards`, read by the compiler as a
+- **Reach** (the owner, 2026-12-20: "follow the design"): wasted alone, working beside Homing or Chain, through the carrier's rules data (`Carrier.numbers_with_cards`, read by the compiler as a
   need's `or_cards`), so the builder and the card rules check agree.
 - The bolt's channel is drawn crisp (two widths, by whole pixels, normal blending), and only its
   impact's flash and the light it throws on the ground are added light (the owner, 2026-12-20:

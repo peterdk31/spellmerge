@@ -1,0 +1,40 @@
+{
+	"version": 2,
+	"layer": {
+		"source": "voice",
+		"players": 7,
+		"detune": 26,
+		"loose": 0.06,
+		"glide": 0.4,
+		"attack": 0.35,
+		"release": 0.5,
+		"vibrato": 8,
+		"noise": -12,
+		"unsteady": 9,
+		"slope": 1.1,
+		"reach": 3000,
+		"ripple": 6,
+		"range": 14,
+		"soft": [
+			[30, -4],
+			[55, 4],
+			[110, 2],
+			[240, 4],
+			[420, -4],
+			[700, -12],
+			[1500, -30],
+			[4000, -60]
+		],
+		"loud": [
+			[30, -4],
+			[55, 4],
+			[110, 3],
+			[240, 5],
+			[420, 0],
+			[700, -5],
+			[1500, -20],
+			[4000, -48]
+		]
+	},
+	"notes": "The Void's voice: something very large breathing out below a choir's range, its voices a quarter tone apart. Play it low, C1 to C3, with a slow slide."
+}

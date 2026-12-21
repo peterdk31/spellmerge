@@ -1,0 +1,15 @@
+{
+	"version": 2,
+	"layer": {
+		"source": "drum",
+		"pitch": 46,
+		"ring": 1.5,
+		"hardness": 0.2,
+		"bend": 0.1,
+		"knock": 0.6,
+		"shell": 0.1,
+		"players": 2,
+		"loose": 0.007
+	},
+	"notes": "The great bass drum, two players: x, seldom, under the moment that matters."
+}

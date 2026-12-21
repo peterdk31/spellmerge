@@ -1,33 +1,26 @@
 {
-	"version": 1,
+	"version": 2,
 	"kind": "sfx",
 	"family": "combat",
-	"seconds": 0.3,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.08,
-		"seed": 203
-	},
+	"seconds": 0.42,
+	"vary": {"pitch": 0.06, "time": 0.08, "seed": 5203},
 	"layers": [
 		{
-			"patch": "lightning_zap",
-			"gain": -2,
-			"length": 0.12
+			"patch": "spark_burst",
+			"env": {"attack": 0.001, "decay": 0.42},
+			"eq": [
+				{"type": "low", "hz": 3200}
+			]
 		},
-		{
-			"patch": "lightning_crackle",
-			"gain": -2,
-			"start": 0.03,
-			"length": 0.24
-		}
+		{"patch": "blow_deep", "from": 200, "to": 80, "ring": 0.2, "gain": 2}
 	],
-	"fx": {
-		"reverb": {
-			"mix": 0.18,
-			"size": 0.7
-		},
-		"lowpass": 2800
+	"room": {"kind": "close", "mix": -13},
+	"master": {
+		"eq": [
+			{"type": "high", "hz": 85}
+		],
+		"limit": 10
 	},
-	"notes": "Lightning's hint on a cast: a short low zap and a few sparks spitting after it, lightning's own zap and crackle. 4 dB under the family's level (gain -4): a hint, never a cast of its own (Feel plays it 6 dB under the cast besides), which also keeps its peak under the limit.",
-	"gain": -4
+	"gain": -4,
+	"notes": "Lightning's hint on a cast: one hard arc jumping, a thud of air with it, and the current spitting out. 4 dB under the family's level: a hint, never a cast of its own."
 }

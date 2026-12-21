@@ -1,0 +1,10 @@
+{
+	"version": 2,
+	"layer": {
+		"source": "sparks",
+		"pitch": {"from": 900, "to": 380},
+		"rate": {"from": 150, "to": 45},
+		"hum": 0.35
+	},
+	"notes": "Lightning's voice: a current arcing in fits over its own low buzz, slowing as it dies."
+}

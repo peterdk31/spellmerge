@@ -50,12 +50,13 @@ Shared sound used by more than one thing: music (`music/`), sound effects (`sfx/
 A sound made by `tools/sound.py` (tools/README.md) has a folder of its own (`sfx/<id>/`, or a content item's `sounds/<id>/`) holding its recipe `<id>.sound.json`; the bake writes `variants/1.ogg` ... and `<id>.tres` (a one-shot) or `<id>.ogg` (a held loop), and `assets.json`.
 
 - **Never write the baked files by hand:** change the recipe and run `tools/sound.py bake <id>`.
+- A recipe's, score's or patch's `version` is its engine: **new ones are version 2** (physical models and an orchestra; tools/README.md, "Sound", has how to make a good one). Version 1 ones are waiting to be made again (docs/milestones/sound-remake.md); a recipe names patches of its own version only.
 - Entries add `recipe_hash` (recipe, patches and its family's row in docs/STYLE.md), `audio_hash`, `loudness`, `peak`; `prompt` is the recipe's path. `tools/sound.py check` compares them.
 - A rebake keeps `tier` while `audio_hash` stays; a changed sound goes from `final` back to `good`.
 - The bake fails a sound off its family's level, over its peak or its top (docs/STYLE.md, "Sound"); fix the recipe.
 - Hear it before a PR: `tools/sound.py sheet <id> --out <a folder outside the repository>`, and attach the sheet's `.mp4`.
-- Variants differ by the recipe's `vary` (seed, pitch, time); for variants that differ in character, name its layers (`name`) and give `each`, one entry a variant (`variants` of them): its `notes`, its `layers` (a named layer's changes, or null to leave it out), its `add` (more layers), its `seconds` and `fx`; a change only adds or overwrites keys (`tools/sound_synth.py`, `variant_recipe`; an example: `content/spells/carriers/thunderbolt/sounds/thunderbolt_crack/`).
-- Music is a score (`music/<track>/<track>.score.json`: instruments from `patches/`, one-bar patterns, layers); `tools/sound.py bake <track>` writes `<layer id>.ogg` a layer, every one a loop of the same length.
+- Variants differ by the recipe's `vary` (seed, pitch, time); for variants that differ in character, name its layers (`name`) and give `each`, one entry a variant (`variants` of them): its `notes`, its `layers` (a named layer's changes, or null to leave it out), its `add` (more layers), its `seconds`, and its `room` and `master` (version 1: `fx`); a change only adds or overwrites keys (`tools/sound_schema.py`, `variant_recipe`; an example: `content/spells/carriers/thunderbolt/sounds/thunderbolt_crack/`).
+- Music is a score (`music/<track>/<track>.score.json`: instruments from `patches/`, sections of written lines, the form they are played in, layers); `tools/sound.py bake <track>` writes `<layer id>.ogg` a layer, every one a loop of the same length.
 
 ## Steps
 
@@ -65,11 +66,12 @@ A sound made by `tools/sound.py` (tools/README.md) has a folder of its own (`sfx
 
 ## Example to copy
 
-- A one-shot: `sfx/cast/` (its recipe `cast.sound.json`; the bake made the rest), naming a shared voice from `patches/` (`fire_roar`, `frost_glass`, `storm_gust`, `void_swell`, `water_wash`, `lightning_zap` ...).
+- A one-shot: `sfx/enemy_death/` for a blow (its recipe; the bake made the rest), `content/spells/elements/fire/sounds/fire_hint/` for an element's voice, `fire_hum/` beside it for a loop, `content/spells/carriers/thunderbolt/sounds/thunderbolt_crack/` for variants that differ.
 - Ambience: `ambience/amb_crypt_air/` (a held loop) and `amb_crypt_drip/` (an accent), named by `content/rooms/crypt/crypt_ambience.tres`.
 - Menus: `sfx/ui_choose/`, `sfx/ui_back/`, `sfx/ui_deny/`. Pickups: `sfx/pickup_*/`.
 - A card's own sounds: in its folder's `sounds/` (`content/spells/carriers/<id>/sounds/<id>_cast/`, named by its `cast_sound`; docs/milestones/sound.md, "Carrier sounds").
-- Music: `music/boss_broom/boss_broom.score.json` (two stacked layers), `music/hub_island/`, `music/crypt_halls/`. Copy a score's folder, rename it and its layers, and bake.
+- **Patches** (version 2). Orchestra: `basses`, `cellos`, `cello_solo`, `violas`, `choir_low`, `choir_high`, `low_brass`, `horns`, `piano_felt`, `harp_low`, `pizzicato`, `low_bell`, `timpani`, `great_drum`, `war_drums`, `cymbal_swell`. Effects: `blow_deep` (the weight under a blow), `rubble`, `flame`, `ice_crack`, `ice_shards`, `spark_burst`, `gale`, `wave`, `void_breath`, `mend_chime`. Each one's `notes` say its range and how it is played.
+- Music: `music/boss_broom/boss_broom.score.json` (two stacked layers), `music/hub_island/` (one). Copy a score's folder, rename it and its layers, and bake.
 
 ## Validate
 

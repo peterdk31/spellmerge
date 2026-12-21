@@ -1,77 +1,21 @@
 {
-	"version": 1,
+	"version": 2,
 	"kind": "sfx",
 	"family": "combat",
-	"seconds": 0.36,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.06,
-		"seed": 901
-	},
+	"seconds": 0.5,
+	"vary": {"pitch": 0.04, "time": 0.06, "seed": 5901},
 	"layers": [
-		{
-			"source": "partials",
-			"pitch": 1046,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.3
-				},
-				{
-					"ratio": 2.41,
-					"gain": -14,
-					"decay": 0.1
-				},
-				{
-					"ratio": 3.93,
-					"gain": -24,
-					"decay": 0.05
-				}
-			],
-			"amp": {
-				"attack": 0.007
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 1318,
-			"start": 0.045,
-			"gain": -5,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.26
-				},
-				{
-					"ratio": 2.41,
-					"gain": -15,
-					"decay": 0.08
-				}
-			],
-			"amp": {
-				"attack": 0.007
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": 523,
-			"length": 0.08,
-			"gain": -12,
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
+		{"source": "body", "material": "coin", "pitch": 640, "hardness": 0.62, "ring": 0.6, "gain": 0},
+		{"source": "body", "material": "coin", "pitch": 790, "hardness": 0.55, "ring": 0.5, "start": 0.055, "gain": -4},
+		{"source": "body", "material": "coin", "pitch": 700, "hardness": 0.5, "ring": 0.35, "start": 0.13, "gain": -10},
+		{"source": "thump", "from": 240, "to": 130, "fall": 0.02, "ring": 0.12, "gain": -3}
 	],
-	"fx": {
-		"reverb": {
-			"mix": 0.18,
-			"size": 0.5
-		},
-		"lowpass": 4200
+	"room": {"kind": "close", "mix": -13},
+	"master": {
+		"eq": [
+			{"type": "high_shelf", "hz": 2500, "gain": -6}
+		],
+		"limit": 12
 	},
-	"notes": "A coin picked up: a small, soft clink of two struck metal notes a third apart, with a low body under it. Bright enough to read as a coin, rounded off so a boss's handful never stings."
+	"notes": "A coin picked up: heavy old gold, two coins knocking together in a palm and settling, with the soft pat of the hand. Its lowest ring is at 640 Hz, an octave under a small modern coin's."
 }

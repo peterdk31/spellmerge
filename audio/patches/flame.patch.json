@@ -1,0 +1,12 @@
+{
+	"version": 2,
+	"layer": {
+		"source": "fire",
+		"pitch": {"from": 190, "to": 120},
+		"rate": 10,
+		"crackle": 0.35,
+		"cracks": 26,
+		"crack_pitch": 480
+	},
+	"notes": "Fire's voice: a torn low roar with wood cracking in it. An `env` makes it a burst; `pitch` rising, a flare."
+}

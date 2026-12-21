@@ -1,0 +1,12 @@
+{
+	"version": 2,
+	"layer": {
+		"source": "water",
+		"pitch": {"from": 150, "to": 1100},
+		"count": 46,
+		"over": 0.5,
+		"bunch": 1.6,
+		"wash": 0.35
+	},
+	"notes": "Water's voice: a mass of it thrown and falling, bubbles big and small under a wash."
+}

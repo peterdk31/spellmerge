@@ -1,0 +1,26 @@
+{
+	"version": 2,
+	"layer": {
+		"source": "bowed",
+		"players": 2,
+		"detune": 3.5,
+		"loose": 0.012,
+		"glide": 0.085,
+		"attack": 0.14,
+		"release": 0.34,
+		"vibrato": 21,
+		"vibrato_rate": 5.5,
+		"vibrato_wait": 0.22,
+		"unsteady": 4.5,
+		"range": 16,
+		"noise": -27,
+		"ripple": 7,
+		"reach": 9000,
+		"width": 0.12,
+		"swell": 0.24,
+		"dip": 0.34,
+		"soft": [[40, -18], [65, -5], [100, 2], [150, 1], [210, 5], [300, 1], [430, 3.2], [650, 1.6], [1000, -4], [1500, -10.5], [2400, -13.8], [4000, -29], [9000, -63]],
+		"loud": [[40, -16], [65, -4], [100, 2], [150, 1], [210, 5], [300, 3], [430, 5.3], [650, 5.1], [1000, 4], [1500, -0.2], [2400, 3.0], [3400, -5], [5000, -17], [9000, -39]]
+	},
+	"notes": "Two cellos close together on one tune, near enough to hear the bow: the voice of a melody. G2 to about C5."
+}

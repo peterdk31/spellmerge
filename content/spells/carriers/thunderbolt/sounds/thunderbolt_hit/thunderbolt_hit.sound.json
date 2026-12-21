@@ -1,49 +1,29 @@
 {
-	"version": 1,
+	"version": 2,
 	"kind": "sfx",
 	"family": "combat",
-	"seconds": 0.22,
-	"vary": {
-		"pitch": 0.07,
-		"time": 0.04,
-		"seed": 2013
-	},
+	"seconds": 0.34,
+	"vary": {"pitch": 0.07, "time": 0.06, "seed": 5013},
 	"layers": [
+		{"patch": "blow_deep", "from": 170, "to": 70, "ring": 0.24, "gain": 2},
 		{
-			"source": "square",
-			"duty": 0.3,
-			"pitch": {
-				"from": 900,
-				"to": 260
-			},
-			"length": 0.12,
-			"gain": -9,
-			"crush": 5,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 1.8
-			}
+			"patch": "spark_burst",
+			"pitch": {"from": 800, "to": 300},
+			"env": {"attack": 0.001, "decay": 0.22},
+			"eq": [
+				{"type": "low", "hz": 3200}
+			],
+			"gain": -1
 		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 1600,
-				"to": 700
-			},
-			"length": 0.18,
-			"gain": -6,
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 1.4
-			}
-		}
+		{"source": "body", "material": "bone", "pitch": 150, "hardness": 0.5, "gain": -1}
 	],
-	"notes": "A thunderbolt catching a body: a short electric sizzle, a crushed square falling from 900 to 260 Hz over a stepped crackle. It sits 6 dB under the family's level (gain -6): hits come many a second.",
-	"gain": -6,
-	"fx": {
-		"lowpass": 2400
-	}
+	"room": {"kind": "close", "mix": -14},
+	"master": {
+		"eq": [
+			{"type": "high", "hz": 100}
+		],
+		"limit": 10
+	},
+	"gain": -5,
+	"notes": "A thunderbolt catching a body: a short heavy blow with the current still spitting in it. 5 dB under the family's level: hits come many a second."
 }

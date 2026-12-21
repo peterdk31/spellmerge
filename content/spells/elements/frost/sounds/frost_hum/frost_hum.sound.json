@@ -1,44 +1,23 @@
 {
-	"version": 1,
+	"version": 2,
 	"kind": "held",
 	"family": "held",
-	"seconds": 2.0,
+	"seconds": 3.6,
 	"layers": [
+		{"source": "air", "pitch": 210, "focus": 5, "gust": 0.35, "rate": 2, "gain": 0},
 		{
-			"source": "fm",
-			"pitch": 330,
-			"ratio": 2.76,
-			"index": {
-				"from": 0.3,
-				"to": 0.6,
-				"curve": "arch"
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			},
-			"filter": {
-				"type": "low",
-				"from": 900,
-				"q": 0.7
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 495,
-				"to": 500,
-				"curve": "arch"
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			},
-			"gain": -12
+			"source": "debris",
+			"material": "ice",
+			"pitch": {"from": 300, "to": 1300},
+			"count": 34,
+			"over": 4.6,
+			"bunch": 1.0,
+			"ring": 0.6,
+			"gain": 2,
+			"send": 4
 		}
 	],
-	"fx": {
-		"lowpass": 1200
-	},
-	"notes": "Frost in a beam's hum: a soft, low ring of glass held on (a glassy FM tone at 330 Hz and a faint fifth over it)."
+	"room": {"kind": "chamber", "mix": -8},
+	"master": {"limit": 10},
+	"notes": "Frost in a beam's hum: a low hollow wind over ice that keeps creaking and ticking as it grows."
 }

@@ -1,26 +1,30 @@
 {
-	"version": 1,
+	"version": 2,
 	"kind": "sfx",
 	"family": "combat",
-	"seconds": 0.45,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.08,
-		"seed": 202
-	},
+	"seconds": 0.6,
+	"vary": {"pitch": 0.05, "time": 0.08, "seed": 5202},
 	"layers": [
+		{"patch": "ice_crack", "gain": 0},
+		{"patch": "ice_shards", "start": 0.03, "count": 12, "gain": -7, "send": 3},
+		{"patch": "blow_deep", "from": 170, "to": 88, "ring": 0.2, "gain": -4},
 		{
-			"patch": "frost_glass",
-			"gain": 0
+			"source": "air",
+			"pitch": {"from": 700, "to": 300},
+			"focus": 1.2,
+			"gust": 0.3,
+			"env": {"attack": 0.03, "decay": 0.5},
+			"gain": -15
 		}
 	],
-	"fx": {
-		"reverb": {
-			"mix": 0.18,
-			"size": 0.7
-		},
-		"lowpass": 2800
+	"room": {"kind": "chamber", "mix": -10},
+	"master": {
+		"eq": [
+			{"type": "high", "hz": 90},
+			{"type": "high_shelf", "hz": 2200, "gain": -5}
+		],
+		"limit": 10
 	},
-	"notes": "Frost's hint on a cast: one low struck bell of glass, frost's own voice. 4 dB under the family's level (gain -4): a hint, never a cast of its own (Feel plays it 6 dB under the cast besides), which also keeps its peak under the limit.",
-	"gain": -4
+	"gain": -4,
+	"notes": "Frost's hint on a cast: a block of ice cracking through, a few splinters settling and a cold breath. 4 dB under the family's level: a hint, never a cast of its own."
 }

@@ -1,44 +1,27 @@
 {
-	"version": 1,
+	"version": 2,
 	"kind": "held",
 	"family": "held",
-	"seconds": 1.5,
+	"seconds": 3.0,
 	"layers": [
 		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 140,
-				"to": 180,
-				"curve": "arch"
-			},
-			"filter": {
-				"type": "band",
-				"from": 700,
-				"q": 0.8
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			}
+			"patch": "spark_burst",
+			"pitch": 420,
+			"rate": 76,
+			"fits": 7,
+			"uneven": 0.25,
+			"hum": 1.1,
+			"eq": [
+				{"type": "low", "hz": 2400}
+			]
 		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 300,
-				"q": 0.7
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			},
-			"gain": -10
-		}
+		{"source": "air", "pitch": 120, "gust": 0.3, "gain": -10}
 	],
-	"fx": {
-		"lowpass": 1200
+	"room": {"kind": "close", "mix": -14},
+	"master": {
+		"glue": {"threshold": 0, "ratio": 3, "attack": 0.004, "release": 0.1},
+		"limit": 9
 	},
-	"notes": "Lightning in a beam's hum: a soft, dull fizz of sparks held on (stepped noise through a band at 700 Hz) over a faint low rush. Its gain is -4 so its sparks stay under the peak; it plays under the hum all the same.",
-	"gain": -4
+	"gain": -2,
+	"notes": "Lightning in a beam's hum: a thick, low electric buzz that surges and spits, never quite even."
 }

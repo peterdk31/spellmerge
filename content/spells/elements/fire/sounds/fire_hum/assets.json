@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 2)",
 			"prompt": "content/spells/elements/fire/sounds/fire_hum/fire_hum.sound.json",
-			"recipe_hash": "sha256:6f0d7c18fc391eb648aeacb3e4909158a75e61e40f16db1f781dd0985e93b348",
-			"audio_hash": "sha256:65a5dc7e68c9af6b82181830e3bcdd23fdc8a0688ebaa3e23a8d4d72659d9d8d",
+			"recipe_hash": "sha256:fbca048937a080289aad77092abc8dbeb3721d2bd21f541fbf3f07e0b13b039d",
+			"audio_hash": "sha256:a29fb5e48c2a47e7d4a843fde6ec35ae19fd0f50d252e2e6916600ff214045a8",
 			"loudness": -24.0,
-			"peak": -12.1
+			"peak": -7.7
 		}
 	]
 }

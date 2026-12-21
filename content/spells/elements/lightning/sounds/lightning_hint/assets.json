@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 2)",
 			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
-			"recipe_hash": "sha256:b747b8a3d5c7b80b9b50fb6732c9638c00a339d7568043c355fa19626d04bd10",
-			"audio_hash": "sha256:3be6bbbc7c66b7dc435fb8c3c53a8622dc3f992a881421800f56ec013d75bd4a",
+			"recipe_hash": "sha256:4b1696b1dfb097c71d055906648d8451dbb1802e61131920356ebbaba1fc1cdd",
+			"audio_hash": "sha256:955e2c0678d9308456ac383feff05b6b1584bcce6f475264a616210dbed1dd58",
 			"loudness": -30.0,
-			"peak": -12.4
+			"peak": -12.2
 		},
 		{
 			"path": "content/spells/elements/lightning/sounds/lightning_hint/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 2)",
 			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
-			"recipe_hash": "sha256:b747b8a3d5c7b80b9b50fb6732c9638c00a339d7568043c355fa19626d04bd10",
-			"audio_hash": "sha256:d8106fb2c7482ad444080fd0ebcd3edb9cc26019458cc001df5d2e573f5f2a60",
+			"recipe_hash": "sha256:4b1696b1dfb097c71d055906648d8451dbb1802e61131920356ebbaba1fc1cdd",
+			"audio_hash": "sha256:895f2c1a728bdb84f534370892bd07de57a5e3ed92bbc9cfd6ffcbd80291ab9f",
 			"loudness": -30.0,
-			"peak": -12.3
+			"peak": -12.5
 		},
 		{
 			"path": "content/spells/elements/lightning/sounds/lightning_hint/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 2)",
 			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
-			"recipe_hash": "sha256:b747b8a3d5c7b80b9b50fb6732c9638c00a339d7568043c355fa19626d04bd10",
-			"audio_hash": "sha256:5be91db8421edba7d10d89fc80511ae1b085c0e675c61ced42e7a7ee41809640",
-			"loudness": -29.5,
-			"peak": -11.8
+			"recipe_hash": "sha256:4b1696b1dfb097c71d055906648d8451dbb1802e61131920356ebbaba1fc1cdd",
+			"audio_hash": "sha256:b11128cb26f30fa17f871674aaed6cbc21e4308c0401669f35df58a6d6241bd0",
+			"loudness": -30.0,
+			"peak": -11.9
 		},
 		{
 			"path": "content/spells/elements/lightning/sounds/lightning_hint/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 2)",
 			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
-			"recipe_hash": "sha256:b747b8a3d5c7b80b9b50fb6732c9638c00a339d7568043c355fa19626d04bd10",
-			"audio_hash": "sha256:e102ea00989018b4a33bdf1ae3ff9051d56c6282d84bd6a85213e146d12b3d57",
-			"loudness": -30.5,
-			"peak": -14.0
+			"recipe_hash": "sha256:4b1696b1dfb097c71d055906648d8451dbb1802e61131920356ebbaba1fc1cdd",
+			"audio_hash": "sha256:4033b57a9e74c8faa82823419a9c5e8f4cdd408b166fcfb3869dc1c58926c6b6",
+			"loudness": -30.0,
+			"peak": -12.2
 		}
 	]
 }

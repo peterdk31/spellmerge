@@ -1,33 +1,32 @@
 {
-	"version": 1,
+	"version": 2,
 	"kind": "sfx",
 	"family": "combat",
-	"seconds": 0.4,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.08,
-		"seed": 201
-	},
+	"seconds": 0.6,
+	"vary": {"pitch": 0.07, "time": 0.1, "seed": 5201},
 	"layers": [
 		{
-			"patch": "fire_roar",
-			"gain": 0,
-			"length": 0.32
+			"patch": "flame",
+			"pitch": {"from": 330, "to": 130},
+			"rate": 14,
+			"env": {
+				"points": [
+					[0, 0],
+					[0.05, 1],
+					[0.14, 0.75],
+					[0.6, 0]
+				]
+			}
 		},
-		{
-			"patch": "fire_crackle",
-			"gain": -2,
-			"start": 0.04,
-			"length": 0.32
-		}
+		{"patch": "blow_deep", "from": 120, "to": 58, "ring": 0.3, "soften": 0.02, "gain": -3}
 	],
-	"fx": {
-		"reverb": {
-			"mix": 0.18,
-			"size": 0.7
-		},
-		"lowpass": 1800
+	"room": {"kind": "close", "mix": -13},
+	"master": {
+		"eq": [
+			{"type": "high", "hz": 75}
+		],
+		"limit": 9
 	},
-	"notes": "Fire's hint on a cast: a short breath of flame and a few crackles, fire's own roar and crackle. 4 dB under the family's level (gain -4): a hint, never a cast of its own (Feel plays it 6 dB under the cast besides), which also keeps its peak under the limit.",
-	"gain": -4
+	"gain": -4,
+	"notes": "Fire's hint on a cast: a gout of flame catching, a soft push of heat and a torn roar with a crack or two. 4 dB under the family's level: a hint, never a cast of its own."
 }

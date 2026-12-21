@@ -161,13 +161,15 @@ The art only shows timing; it doesn't set it. The telegraph's length and the mom
 
 ## Sound
 
-The game's sound is synthesised from code in a modern style (docs/milestones/sound.md): filtered noise, roaring fire with crackles, bell-like glass, FM tones, a little room reverb, all of it low. Never thin 8-bit beeps, never an imitated recording.
+The game's sound is made from code, and it is **heavy, real and orchestral** (the owner, 2026-12-21; docs/milestones/sound-remake.md): effects are things with weight struck, torn and burnt in a real place, music is a dark orchestra. Nothing sounds like a synthesiser: no bare oscillator, no sweep, no beep, and no recording or outside service either. Sounds not made again yet are in the style before it (docs/milestones/sound.md).
 
 - **Format:** `.ogg` (Vorbis), 44.1 kHz, mono for effects and UI, mono or stereo for music, at most 5 MB.
 - **No clicks:** every sound starts and ends at silence (a 2 ms ramp at least). A loop folds its tail over its start, and a duck ramps.
 - **Pleasant on the hundredth listen.** A sound heard every few seconds is short, soft at the top and has its variants; four players doing the same thing never sound like one file four times.
 - **Deep, never piercing.** A cue's weight is below about 1 kHz; a ring is a low bell, a hiss a dull rush. A cast is a soft, muffled pop, each carrier's its own; a hit is a soft puff with a faint low bump, no ring and no room (docs/milestones/sound.md, "Hits by carrier"). A hit that comes again soon plays quieter.
-- **Each element has a voice,** shared through patches (`audio/patches/`: `fire_roar`, `frost_glass`, `storm_gust` and the others, named by element). A reaction mixes its two elements' voices.
+- **Weight first.** A blow has a body under 150 Hz, driven enough to be heard on a small speaker, then what it is made of (stone, bone, ice, iron), then a little air on top. One big sound is loud because the others leave it room: what comes many a second (`bolt_cast`, `bolt_hit`) is thin below 100 Hz, short and quiet; what comes seldom has the low end.
+- **Each element has a voice,** shared through patches (`audio/patches/`): Fire `flame`, Frost `ice_crack` and `ice_shards`, Lightning `spark_burst`, Storm `gale`, Water `wave`, the Void `void_breath`, Mend `mend_chime` (version 1 has its own: `fire_roar`, `frost_glass`, ...). A reaction mixes its two elements' voices. Every lightning strike has a deep boom under it.
+- **Music is a dark fantasy orchestra:** low strings, a cello's line, low voices, low brass, deep drums, and a piano played sparely. The hub is calm, the crypt tense, a boss big. The melody sits below about C5. A piece develops over two minutes or so before it comes round, and it leaves room for the fight: nothing in it is busy above 2 kHz.
 
 | Family | Loudness (LUFS) | True peak | Variants | Pitch jitter | Volume jitter | Top (above 2 kHz) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -179,7 +181,19 @@ The game's sound is synthesised from code in a modern style (docs/milestones/sou
 | `ui` | -24 momentary | -6 dBTP | 2 | ±2% | none | -9 LU |
 | `music` (all layers together) | -23 integrated | -1 dBTP | 1 | none | none | none |
 
-The table is read by `tools/sound.py` and is the one home of these numbers. Momentary is the loudest 400 ms window, integrated the whole file, gated (BS.1770). The bake places each sound on its family's target (a recipe's `gain`, with a note, places it off it) and fails a variant more than 1 LU from it; the top is the loudness above the header's frequency (24 dB an octave high pass) in LU from the sound's level, and the bake fails a variant over its family's (a recipe's `top`, with a note, sets its own). The owner tunes these by ear.
+A version 2 recipe (tools/README.md, "Sound") is held to lower tops than the first table's:
+
+| Family | Top, version 2 |
+| --- | --- |
+| `combat` | -12 LU |
+| `big` | -12 LU |
+| `boss` | -12 LU |
+| `held` | -14 LU |
+| `ambience` | -14 LU |
+| `ui` | -12 LU |
+| `music` | -14 LU |
+
+The tables are read by `tools/sound.py` and are the one home of these numbers. Momentary is the loudest 400 ms window, integrated the whole file, gated (BS.1770). The bake places each sound on its family's target (a recipe's `gain`, with a note, places it off it) and fails a variant more than 1 LU from it; the top is the loudness above the header's frequency (24 dB an octave high pass) in LU from the sound's level, and the bake fails a variant over its family's (a recipe's `top`, with a note, sets its own). The owner tunes these by ear.
 
 ## File formats
 

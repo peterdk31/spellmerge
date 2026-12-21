@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 2)",
 			"prompt": "content/spells/elements/frost/sounds/frost_hum/frost_hum.sound.json",
-			"recipe_hash": "sha256:f31746b4f2372266324ea22bfbf641a2ee3c7814e148cb1fe8bf454bae337bfa",
-			"audio_hash": "sha256:736ec2f54edaa5272d51923cce1046b333b6c2e7a25dbe293c1f71f04cac85c1",
+			"recipe_hash": "sha256:fc1c7e955f26889773fec42a8c261f278c235da88f0fd5d79aac75b6e7e43d61",
+			"audio_hash": "sha256:80b257e34dfc114cb3fa29a43ae55bdd76ca17833c25506784771b79054341e2",
 			"loudness": -24.0,
-			"peak": -17.7
+			"peak": -8.8
 		}
 	]
 }

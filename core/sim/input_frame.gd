@@ -51,8 +51,9 @@ extends RefCounted
 ## `hit_stop_requested` added, the "Hit stop" switched in a run, the owner's of 2026-12-14; 22:
 ## `world_shown_requested` added, a seat's machine has drawn the new world behind its loading screen,
 ## the owner's of 2026-12-15; 23: `place_act_requested` added, the one command of every hub place's
-## row, meta progression MP3a, docs/milestones/meta-progression.md).
-const VERSION: int = 23
+## row, meta progression MP3a, docs/milestones/meta-progression.md; 24:
+## `staff_equip_moving_requested` added, Equipment's "Equip + move cards", the owner's of 2026-12-21).
+const VERSION: int = 24
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -109,6 +110,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"hit_stop_requested",
 	&"world_shown_requested",
 	&"place_act_requested",
+	&"staff_equip_moving_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -137,6 +139,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"i",
 	"",
 	"ssi",
+	"iii",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames

@@ -68,9 +68,11 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## 2026-12-14; 28: the rule `screen_waits` and the frames' commands with `world_shown_requested`,
 ## `InputFrame.VERSION` 22, a run's start waiting for its screen, the owner's of 2026-12-15; 29: the
 ## run's meta after the unlocks (`RunMeta`) and the frames' commands with `place_act_requested`,
-## `InputFrame.VERSION` 23, meta progression MP3a, docs/milestones/meta-progression.md).
+## `InputFrame.VERSION` 23, meta progression MP3a, docs/milestones/meta-progression.md; 30: the
+## frames' commands with `staff_equip_moving_requested`, `InputFrame.VERSION` 24, Equipment's "Equip +
+## move cards", the owner's of 2026-12-21).
 ## A replay of another format is refused.
-const FORMAT: int = 29
+const FORMAT: int = 30
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

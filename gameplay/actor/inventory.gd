@@ -1338,6 +1338,31 @@ func put_on_hand(stack: ItemStack, hand: int) -> bool:
 
 # --- Hands and drops (items I7) ----------------------------------------------------------
 
+## "Equip + move cards" (the owner, 2026-12-21): put staff `number` on hand `hand` as `set_hand` does,
+## and move the cards of the staff that was there onto it by `CardMove.plan` (in their order, closing
+## up to the left, as many as fit; the rest and the cards it held go to the card bag). A hand that is
+## empty, or holds this staff, is a plain `set_hand`. Refused as `set_hand` is, and then nothing
+## changes; the cards are counted as `set_cards` counts them (the old staff's given back first, then
+## the new staff's taken from the bag).
+func equip_moving_cards(number: int, hand: int) -> Refusal:
+	var found: ItemStack = _staff(number)
+	if found == null:
+		return Refusal.NO_STAFF
+	if hand < 0 or hand >= HANDS:
+		return Refusal.NO_HAND
+	var old: ItemStack = _hands[hand]
+	if old == null or old.number == number:
+		return set_hand(number, hand)
+	var moved: Dictionary = CardMove.plan(old.cards, old.levels, found.cards, found.levels, found.slots())
+	var refusal: Refusal = set_hand(number, hand)
+	if refusal != Refusal.NONE:
+		return refusal
+	refusal = set_cards(old.number, [] as Array[StringName])
+	if refusal != Refusal.NONE:
+		return refusal
+	return set_cards(number, moved["onto"], moved["onto_levels"])
+
+
 ## Put staff `number` on hand `hand` (NO_HAND: into the staff bag), as the class doc says. Its
 ## Caster's hands follow: a staff off a hand keeps the mana it had there, one put on a hand comes
 ## with the mana it kept.

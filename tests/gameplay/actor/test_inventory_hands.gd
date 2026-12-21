@@ -234,6 +234,114 @@ func test_a_downed_body_refuses_every_request() -> void:
 	check_equal(body.inventory.hands()[1], 4, "requests are heard again once up")
 
 
+## "Equip + move cards" (the owner, 2026-12-21; `Inventory.equip_moving_cards`, `CardMove`): the bag
+## staff goes on RB and the RB staff's cards come along in order, as many as fit; the rest and the
+## cards the new staff held go to the card bag; the old staff goes into the bag empty.
+func test_equip_moving_cards_takes_the_old_staffs_cards_along() -> void:
+	var body := _wizard()
+	var inventory: Inventory = body.inventory
+	check_equal(inventory.set_cards(0, _ids("bolt bolt fire")), Inventory.Refusal.NONE, "RB built with three cards")
+	check_equal([inventory.count_of(CARDS, &"bolt"), inventory.count_of(CARDS, &"fire")], [1, 0], "taken from the bag")
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NONE, "equipped, the cards moved")
+	check_equal(inventory.hands()[0], 4, "RB holds the bag staff")
+	check_equal(inventory.cards_of(4), _ids("bolt bolt"), "the old cards in order, as many as its two slots hold")
+	check_equal(body.caster.cards_of(0), _ids("bolt bolt"), "and its Caster casts them")
+	check_equal(inventory.cards_of(0), _ids("- - -"), "the old staff empty")
+	check_equal(inventory.copies(STAFFS), 1, "and in the bag")
+	check_equal([inventory.count_of(CARDS, &"bolt"), inventory.count_of(CARDS, &"fire")], [1, 2], "the fire left over and the new staff's own fire in the bag")
+	check(_refused.is_empty(), "nothing refused")
+
+
+## Regression (review): a card bag with a capacity that could not hold both staffs' cards at once
+## refuses before anything changes, never half a move with cards on the ground; and an old staff with
+## no card is a plain equip, the new staff keeping its own.
+func test_equip_moving_cards_refuses_whole_or_keeps_its_own() -> void:
+	var body := _wizard()
+	var inventory: Inventory = body.inventory
+	check_equal(inventory.set_cards(0, _ids("bolt bolt fire")), Inventory.Refusal.NONE, "RB built with three cards")
+	inventory.set_capacity(CARDS, inventory.copies(CARDS) + 2)
+	var hands: PackedInt32Array = inventory.hands()
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NO_ROOM, "four cards would pass through a bag with room for two")
+	check_equal(inventory.hands(), hands, "no staff moved")
+	check_equal(inventory.cards_of(0), _ids("bolt bolt fire"), "the old staff's cards on it")
+	check_equal(inventory.cards_of(4), _ids("fire -"), "the new staff's on it")
+	check(_dropped.is_empty(), "nothing on the ground")
+	inventory.set_capacity(CARDS, Inventory.UNLIMITED)
+	check_equal(inventory.set_cards(0, [] as Array[StringName]), Inventory.Refusal.NONE, "RB emptied")
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NONE, "equipped")
+	check_equal(inventory.cards_of(4), _ids("fire -"), "nothing to move: it keeps its own fire")
+
+
+## An empty hand, or an unknown staff: a plain equip, or refused with nothing changed; the command
+## crosses a frame and is heard for the seat's own body.
+func test_equip_moving_cards_on_an_empty_hand_and_its_command() -> void:
+	var body := _wizard()
+	var inventory: Inventory = body.inventory
+	check_equal(inventory.equip_moving_cards(9, 0), Inventory.Refusal.NO_STAFF, "no staff 9")
+	check_equal(inventory.equip_moving_cards(4, 7), Inventory.Refusal.NO_HAND, "no hand 7")
+	check_equal(inventory.hands(), PackedInt32Array([0, Inventory.NO_STAFF, 2, Inventory.NO_STAFF]), "nothing changed")
+	check_equal(inventory.equip_moving_cards(4, 1), Inventory.Refusal.NONE, "onto the empty RT")
+	check_equal(inventory.cards_of(4), _ids("fire -"), "keeping its own cards: nothing to move")
+	var frame := InputFrame.new()
+	check(frame.add_command(&"staff_equip_moving_requested", [4, 0, 5]), "the command in a frame")
+	var back: InputFrame = InputFrame.from_bytes(frame.to_bytes())
+	check(back != null and back.commands == frame.commands, "decodes to the same")
+	_world.bus.staff_equip_moving_requested.emit(0, 4, 0, _world.body_key(0))
+	check_equal(inventory.hands()[0], 4, "the command applied: RT's staff to RB, RB's to RT")
+	check_equal(inventory.cards_of(4), _ids("bolt -"), "RB's bolt came along")
+	check_equal(inventory.cards_of(0), _ids("fire - -"), "a swap: the staff off RB took RT's fire, so each slot keeps its cards")
+	_world.bus.staff_equip_moving_requested.emit(0, 9, 0, _world.body_key(0))
+	check_equal(_refused, [[0, PlayerController.NO_STAFF]], "a refusal said in words")
+
+
+## "Equip + move cards" on a swap between slots (the owner, 2026-12-21): the two staffs change places
+## and trade cards, each slot keeping its own, as many as fit (the rest to the bag); a capped card bag
+## that could not hold them in passing refuses it whole.
+func test_a_swap_trades_the_cards() -> void:
+	var body := _wizard({&"bolt": 3, &"fire": 2})
+	var inventory: Inventory = body.inventory
+	check_equal(inventory.set_hand(4, 1), Inventory.Refusal.NONE, "the two-slot staff onto RT")
+	check_equal(inventory.set_cards(0, _ids("bolt bolt fire")), Inventory.Refusal.NONE, "RB built with three cards")
+	check_equal(inventory.set_cards(4, _ids("fire bolt")), Inventory.Refusal.NONE, "RT with two")
+	var bolts: int = inventory.count_of(CARDS, &"bolt")
+	var fires: int = inventory.count_of(CARDS, &"fire")
+	inventory.set_capacity(CARDS, inventory.copies(CARDS) + 4)
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NO_ROOM, "five cards would pass through a bag with room for four")
+	check_equal(inventory.hands()[0], 0, "nothing moved")
+	check_equal(inventory.cards_of(0), _ids("bolt bolt fire"), "RB's cards on it")
+	inventory.set_capacity(CARDS, Inventory.UNLIMITED)
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NONE, "swapped, the cards traded")
+	check_equal([inventory.hands()[0], inventory.hands()[1]], [4, 0], "the staffs changed places")
+	check_equal(inventory.cards_of(4), _ids("bolt bolt"), "RB keeps its cards, as many as the two-slot staff holds")
+	check_equal(inventory.cards_of(0), _ids("fire bolt -"), "RT keeps its own")
+	check_equal(body.caster.cards_of(0), _ids("bolt bolt"), "the Casters cast them")
+	check_equal(body.caster.cards_of(1), _ids("fire bolt -"), "both")
+	check_equal([inventory.count_of(CARDS, &"bolt"), inventory.count_of(CARDS, &"fire")], [bolts, fires + 1], "RB's fire that did not fit in the bag")
+	check(_dropped.is_empty() and _refused.is_empty(), "nothing dropped or refused")
+
+
+## Regression (review): a swap whose old staff holds no card still trades (the new staff's cards go
+## with it to the other slot); levels travel and what does not fit goes to the bag at its level; a bag
+## at exactly its capacity with every card passing is enough.
+func test_a_swap_from_an_empty_staff_and_levels() -> void:
+	var body := _wizard({&"bolt": 1, &"fire": 1})
+	var inventory: Inventory = body.inventory
+	inventory.add(ItemStack.card(&"bolt", 2, 3))
+	check_equal(inventory.set_hand(4, 1), Inventory.Refusal.NONE, "the two-slot staff onto RT, holding a fire")
+	check_equal(inventory.set_cards(0, [] as Array[StringName]), Inventory.Refusal.NONE, "RB emptied")
+	check_equal(inventory.equip_moving_cards(4, 0), Inventory.Refusal.NONE, "a swap, RB's staff with no card")
+	check_equal(inventory.cards_of(4), _ids("- -"), "RB keeps its cards: none")
+	check_equal(inventory.cards_of(0), _ids("fire - -"), "RT keeps its fire")
+	check_equal(inventory.set_cards(0, _ids("bolt bolt fire"), PackedInt32Array([3, 3, 1])), Inventory.Refusal.NONE, "RT built with two level 3 bolts")
+	inventory.set_capacity(CARDS, inventory.copies(CARDS) + 3)
+	check_equal(inventory.equip_moving_cards(0, 0), Inventory.Refusal.NONE, "swapped back, a bag at exactly the room the cards need")
+	check_equal(inventory.cards_of(0), _ids("- - -"), "RB's staff came back empty: RB kept none")
+	check_equal(inventory.cards_of(4), _ids("bolt bolt"), "RT keeps its cards, as many as fit")
+	check_equal(inventory.levels_of(4), PackedInt32Array([3, 3]), "at their levels")
+	check_equal(inventory.count_of(CARDS, &"fire", 1), 2, "the fire that did not fit in the bag, at its level")
+	check_equal(inventory.equip_moving_cards(0, 0), Inventory.Refusal.NONE, "its own slot: nothing to do")
+
+
 ## The commands cross the wire as every other: a frame with them decodes to the same.
 func test_the_commands_cross_a_frame() -> void:
 	var frame := InputFrame.new()

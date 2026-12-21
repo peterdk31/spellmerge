@@ -35,13 +35,15 @@ extends Control
 ## choices there and unrolls it again, never in one jump (a reroll of another count of choices closes
 ## it and opens it again on the new ones).
 ##
-## Under the row, the focused choice's item card (`hud/widgets/item_card.gd`, the owner's of
-## 2026-12-07: stats and comparisons before an item is taken): its numbers compared with what it would
-## replace (a staff with the hand it would go on, `ItemCardData.default_hand`), made by `card_data`
-## (`panels.gd`'s; none, no card). **X** (`alternate`) over a staff's card steps the hand it is compared
-## with (`ItemCardData.next_hand`), as it does over the item hint's (the owner, 2026-12-07); a choice
-## newly focused starts at its default hand. Room is kept for the tallest choice's card (on any hand),
-## so the menu's height never jumps as the focus moves; the card fades from one choice to the next.
+## Under the row, the focused choice's popover, inline (`hud/widgets/popover.gd`; the owner's of
+## 2026-12-07: stats and comparisons before an item is taken, and of 2026-12-21: "The reward menu ...
+## use the same popover", base stats only): a staff's base stats compared with the staff it would
+## replace (the hand it would go on, `ItemCardData.default_hand`), made by `card_data` (`panels.gd`'s;
+## none, no popover); brief (its card above shows the item's icon and description). **X**
+## (`alternate`) over a staff steps the hand it is compared with (`ItemCardData.next_hand`), as it does
+## over the item hint's (the owner, 2026-12-07); a choice newly focused starts at its default hand.
+## Room is kept for the tallest choice's popover (on any hand), so the menu's height never jumps as
+## the focus moves; it eases from one choice's to the next.
 ##
 ## Its row of what the buttons do (`hud/widgets/action_row.gd`, as few words as may be): A "Take",
 ## over a staff's card X with the switch icon and the hand's glyph, Y the reroll icon (two arrows
@@ -62,7 +64,8 @@ const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const LayoutScript := preload("res://hud/menus/reward/reward_layout.gd")
 const CardScript := preload("res://hud/menus/reward/reward_card.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
-const ItemCardScript := preload("res://hud/widgets/item_card.gd")
+const PopoverScript := preload("res://hud/widgets/popover.gd")
+const ItemPopoverData := preload("res://hud/widgets/item_popover_data.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 
@@ -89,6 +92,8 @@ const DETAIL_GAP: float = 3.0
 const ACTIONS_GAP: float = 3.0
 ## Frames to unroll (or roll up), to slide the rim to the next card, and to slide the row.
 const OPEN_FRAMES: int = 4
+## A drawn frame's seconds, for the popover's ease (this menu steps a frame at a time).
+const FRAME: float = 1.0 / 60.0
 const MOVE_FRAMES: int = 4
 const SCROLL_FRAMES: int = 4
 
@@ -117,7 +122,7 @@ var _row: Control = null
 var _cursor: Control = null
 var _cards: Array[CardScript] = []
 ## The item card under the row, and what it shows of each choice (`ItemCardData.subject_of`).
-var _detail: ItemCardScript = null
+var _detail: PopoverScript = null
 var _subjects: Array[Dictionary] = []
 ## The version of the seat's hands its subjects were made at (`ItemCardData.version_of`).
 var _card_seen: int = 0
@@ -189,10 +194,9 @@ func _ready() -> void:
 	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cursor.draw.connect(_draw_rim)
 	_row.add_child(_cursor)
-	_detail = ItemCardScript.new()
+	_detail = PopoverScript.new()
 	_detail.name = "Detail"
-	# Its card above shows the item's icon and description already.
-	_detail.brief = true
+	_detail.inline = true
 	add_child(_detail)
 	_actions = ActionRowScript.new()
 	_actions.name = "Actions"
@@ -204,6 +208,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript) -> void:
 	_events = events
 	_ui_focus = ui_focus
 	_actions.bind(ui_focus.input if ui_focus != null else null)
+	_detail.bind(ui_focus.input if ui_focus != null else null)
 	if _events != null:
 		ViewLater.hear(_events.rewards_waiting_changed, _on_rewards_waiting_changed)
 		ViewLater.hear(_events.reward_refused, _on_reward_refused)
@@ -337,7 +342,8 @@ func step() -> void:
 		# The seat's staffs or hands changed while it is open: its cards' comparisons made again.
 		_fill_subjects(_choices_shown())
 		_show_detail()
-	_detail.step()
+	# A frame of the popover's own ease (this menu steps a drawn frame at a time).
+	_detail.step(FRAME)
 	_actions.step()
 
 
@@ -400,8 +406,8 @@ func shown_offer() -> int:
 	return _shown
 
 
-## The item card under its row (for tests and screenshots).
-func detail() -> ItemCardScript:
+## The popover under its row (for tests and screenshots).
+func detail() -> PopoverScript:
 	return _detail
 
 
@@ -465,11 +471,19 @@ func _choices_shown() -> Array:
 func _show_detail() -> void:
 	_show_actions()
 	if _focused < 0 or _focused >= _subjects.size() or _subjects[_focused].is_empty():
-		_detail.hide_card()
+		_detail.hide_popover()
 		return
-	var subject: Dictionary = _subjects[_focused]
-	var hand: int = _hand_of(subject)
-	_detail.show_card(subject, card_data.against_of(index, subject, hand), card_data.against_words(index, subject, hand))
+	_detail.show_popover(_detail_data(_subjects[_focused], _hand_of(_subjects[_focused])))
+
+
+## The popover's data for `subject` compared on `hand`: brief (its card above shows its icon,
+## description and cards).
+func _detail_data(subject: Dictionary, hand: int) -> Dictionary:
+	var data: Dictionary = ItemPopoverData.of_item(subject, card_data.against_of(index, subject, hand) if card_data != null else {}, card_data.against_words(index, subject, hand) if card_data != null else "", index)
+	data.erase("icon")
+	data.erase("description")
+	data.erase("strips")
+	return data
 
 
 ## The hand `subject`'s card is compared with: the one X stepped to, else its default (-1: none).
@@ -502,14 +516,16 @@ func _actions_room() -> float:
 func _detail_room() -> float:
 	var tallest: float = 0.0
 	for subject: Dictionary in _subjects:
+		if subject.is_empty():
+			continue
 		if card_data == null:
-			tallest = maxf(tallest, _detail.height_for(subject, ""))
+			tallest = maxf(tallest, _detail.measure(_detail_data(subject, -1)))
 			continue
 		var hands: Array[int] = [card_data.default_hand(index, subject)]
 		if ItemCardDataScript.compares_hands(subject):
 			hands = [0, 1, 2, 3]
 		for hand: int in hands:
-			tallest = maxf(tallest, _detail.height_for(subject, card_data.against_words(index, subject, hand)))
+			tallest = maxf(tallest, _detail.measure(_detail_data(subject, hand)))
 	return DETAIL_GAP + tallest if tallest > 0.0 else 0.0
 
 

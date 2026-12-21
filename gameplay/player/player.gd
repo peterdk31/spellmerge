@@ -52,7 +52,9 @@ extends ActorController
 ##   bag is dropped at the body's feet (items I6), never refused.
 ## - **The inventory menu** (items I7: `staff_hand_requested` and `bag_drop_requested`, commands for
 ##   this seat only, a staff named by its number) puts the shown body's staffs on hands, in the bag
-##   and on the ground, and drops its things (`Inventory.set_hand`, `drop_staff`, `drop`); a
+##   and on the ground, and drops its things (`Inventory.set_hand`, `drop_staff`, `drop`);
+##   `staff_equip_moving_requested` puts a staff on a hand taking the cards of the one there along
+##   (`Inventory.equip_moving_cards`, `CardMove`; the owner's "Equip + move cards" of 2026-12-21); a
 ##   refusal is `inventory_refused` with its words. `bag_use_requested` (the owner, 2026-11-19)
 ##   uses one item of the shown body's bag that has a use (a potion, an active relic: its
 ##   `ItemContent.use_of`, found in the registry): the body is given what its use does through Combat
@@ -444,6 +446,7 @@ func _bind_home(actor: Actor) -> void:
 		bus.listen(&"staff_change_requested", _on_staff_change_requested)
 		bus.listen(&"staff_cards_requested", _on_staff_cards_requested)
 		bus.listen(&"staff_hand_requested", _on_staff_hand_requested)
+		bus.listen(&"staff_equip_moving_requested", _on_staff_equip_moving_requested)
 		bus.listen(&"bag_drop_requested", _on_bag_drop_requested)
 		bus.listen(&"bag_use_requested", _on_bag_use_requested)
 		bus.listen(&"quick_bind_requested", _on_quick_bind_requested)
@@ -848,6 +851,20 @@ func _on_staff_hand_requested(player: int, number: int, hand: int, body: int) ->
 		return
 	var inventory: Inventory = _builder_inventory()
 	_answer_inventory(inventory.set_hand(number, hand) if inventory != null else Inventory.Refusal.NO_STAFF)
+
+
+## Equipment asked to put staff number `number` on hand `hand` and move the cards of the staff that
+## was there onto it (the owner's "Equip + move cards" of 2026-12-21): `Inventory.equip_moving_cards`,
+## refused as it says.
+func _on_staff_equip_moving_requested(player: int, number: int, hand: int, body: int) -> void:
+	if player != seat:
+		return
+	var why: String = _menu_refusal(body)
+	if why != "":
+		_refuse_inventory(why)
+		return
+	var inventory: Inventory = _builder_inventory()
+	_answer_inventory(inventory.equip_moving_cards(number, hand) if inventory != null else Inventory.Refusal.NO_STAFF)
 
 
 ## The inventory menu asked to drop staff number `number`, or with -1 one copy of `id` from `bag`

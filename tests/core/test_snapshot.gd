@@ -496,6 +496,69 @@ func test_a_body_s_changed_stats_are_restored() -> void:
 	restored.free_all()
 
 
+## "Equip + move cards" (the owner, 2026-12-21; `Inventory.equip_moving_cards`, `CardMove`): a staff
+## from the bag put on a slot taking its cards along, then (with a second staff on a slot) a swap
+## trading them; the moved cards are state like any, so a snapshot after the moves restores them and
+## the fight plays on the same.
+func test_cards_moved_by_equip_and_a_swap_are_restored() -> void:
+	var played := SimScenes.new(root, &"fight")
+	var wizard: Actor = _seat_zero(played)
+	check(wizard != null and wizard.inventory != null, "a wizard with an inventory")
+	if wizard == null:
+		played.free_all()
+		return
+	var inventory: Inventory = wizard.inventory
+	for i in BEFORE:
+		played.step()
+	var hands: PackedInt32Array = inventory.hands()
+	check(hands[0] != Inventory.NO_STAFF, "a staff on its first slot")
+	inventory.add(ItemStack.card(&"bolt", 2))
+	check_equal(inventory.set_cards(hands[0], [&"bolt", &"bolt"] as Array[StringName]), Inventory.Refusal.NONE, "two bolts on it")
+	var bagged := ItemStack.of_staff(load("res://content/wizard/staffs/crystal/crystal.tres") as StaffBase, [] as Array[StringName])
+	check(inventory.add(bagged), "a staff in the bag")
+	var number: int = inventory.numbers()[inventory.numbers().size() - 1]
+	check_equal(inventory.equip_moving_cards(number, 0), Inventory.Refusal.NONE, "equipped, the bolts moved")
+	check_equal(inventory.cards_of(number).slice(0, 2), [&"bolt", &"bolt"] as Array[StringName], "the bolts on the new staff")
+	if hands[1] != Inventory.NO_STAFF:
+		check_equal(inventory.equip_moving_cards(hands[1], 0), Inventory.Refusal.NONE, "a swap trading the cards")
+	var cards: Array = _all_cards(inventory)
+	for i in 3:
+		played.step()
+	var snapshot := Snapshot.take(played.areas(), played.world())
+	var restored := SimScenes.new(root, &"fight")
+	_check_problems(&"moved cards", restored.restore(snapshot, played))
+	var again: Inventory = _seat_zero(restored).inventory
+	check_equal(again.hands(), inventory.hands(), "the staffs on their slots as they were")
+	check_equal(_all_cards(again), _all_cards(inventory), "every staff's cards")
+	check(not cards.is_empty(), "cards told")
+	var first := Desync.new()
+	var second := Desync.new()
+	for i in AFTER:
+		played.step()
+		restored.step()
+		first.capture(played.areas())
+		second.capture(restored.areas())
+	check_equal(Desync.first_parting(first, second), -1, "and the fight plays on the same")
+	played.free_all()
+	restored.free_all()
+
+
+## Every staff's cards of `inventory`, by its numbers.
+func _all_cards(inventory: Inventory) -> Array:
+	var out: Array = []
+	for number in inventory.numbers():
+		out.append(inventory.cards_of(number))
+	return out
+
+
+## The first seat's wizard of `scene`.
+func _seat_zero(scene: SimScenes) -> Actor:
+	for area: Variant in scene.areas().values():
+		if area is Actor and (area as Actor).seat() == 0:
+			return area as Actor
+	return null
+
+
 ## A snapshot's cost of a biome (connected biomes CB2, docs/milestones/connected-biomes.md, "The wall
 ## grid"): a twelve-room biome adds its map and the projectile manager's target grid to a snapshot, a
 ## few kilobytes (test_state_declared.gd names the target grid's share); a

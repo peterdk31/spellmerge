@@ -92,13 +92,15 @@ func _fill(inventory: Inventory, registry: Node) -> void:
 	inventory.add(ItemStack.of(ItemKinds.POTION, &"vigor", 1))
 
 
-## Open each of `players`' Inventory (Select: Equipment first, then RB); fails unless every one opened.
+## Open each of `players`' Inventory (Select opens the tab last shown: from Equipment, RB goes on to the
+## Inventory); fails unless every one opened.
 func _open(players: Array[int]) -> bool:
 	for player in players:
 		tap(player, &"inventory")
 	await settle(2)
 	for player in players:
-		tap(player, &"page_next")
+		if _hud.call("get_equipment", player).call("is_open"):
+			tap(player, &"page_next")
 	var opened: bool = await wait_for(func() -> bool: return players.all(func(player: int) -> bool: return _hud.call("get_inventory", player).call("is_open")))
 	if not opened:
 		fail("the inventories of players %s did not all open" % str(players.map(func(player: int) -> int: return player + 1)))

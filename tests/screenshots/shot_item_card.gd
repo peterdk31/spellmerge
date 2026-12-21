@@ -1,6 +1,6 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of the item card (the owner, 2026-12-07: stats and comparisons for every item, also
-## before it is taken; hud/widgets/item_card.gd), in the hub, with the seats' real staffs and hands:
+## Screenshots of the items' popover (the owner, 2026-12-07: stats and comparisons for every item, also
+## before it is taken; 2026-12-21: base stats only, the same popover; hud/widgets/popover.gd), in the hub, with the seats' real staffs and hands:
 ## a staff on the ground beside P1, its hint with the card compared with the hand it would go on
 ## (item_card_ground) and after X, compared with the next hand (item_card_compare); a shop's staff to
 ## buy (item_card_shop); the same staff on an altar, its comparison on the hint's own card (item_card_altar); a reward offer, the focused staff's card under the row (item_card_reward) and

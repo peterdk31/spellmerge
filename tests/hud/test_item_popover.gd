@@ -1,12 +1,12 @@
 extends "res://tests/support/suite.gd"
-## The item card (the owner, 2026-12-07: "stats (and comparisons) should be clearly visible for every
-## item (also before picking them)"; hud/widgets/item_card.gd, item_stats.gd, item_card_data.gd): a
-## staff's numbers each compared with the hand it would go on, better or worse per number with an
-## arrow and words (never colour alone); the hand first compared with (the first free one, else the
-## same staff's, else RB) and X stepping it wherever the card shows (the owner, 2026-12-07: the row
-## shows X, the switch icon and the hand's glyph, the verb alone beside A); the card in the hint over a
-## ground staff, over a shop's or altar's item, and under the reward menu's choices; it unrolls and
-## fades over frames, never in one jump, and is narrower in a split screen; a rolled staff's own
+## The items' popover where an item is offered (the owner, 2026-12-07: "stats (and comparisons)
+## should be clearly visible for every item (also before picking them)"; 2026-12-21: base stats only,
+## the same popover in the hints and the reward menu; hud/widgets/popover.gd, item_popover_data.gd,
+## item_card_data.gd): a staff's base stats each compared with the hand it would go on, by sign,
+## arrow and colour, no words; the hand first compared with (the first free one, else the same
+## staff's, else RB) and X stepping it wherever it shows (the row shows X, the switch icon and the
+## hand's glyph, the verb alone beside A); inline in the hint over a ground staff, over a shop's or
+## altar's item, and under the reward menu's choices; narrower in a split screen; a rolled staff's own
 ## spread reaches it.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -14,7 +14,8 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const UIFocusScript := preload("res://core/ui_focus/ui_focus.gd")
 const HudScript := preload("res://hud/panels/panels.gd")
 const ItemHintScript := preload("res://hud/widgets/item_hint.gd")
-const ItemCardScript := preload("res://hud/widgets/item_card.gd")
+const PopoverScript := preload("res://hud/widgets/popover.gd")
+const StatsScript := preload("res://hud/widgets/staff_base_stats.gd")
 const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
@@ -63,6 +64,11 @@ func _numbers(damage: float, delay: float, mana: float, spread: float, slots: in
 	return {&"damage": damage, &"delay": delay, &"mana": mana, &"spread": spread, &"slots": float(slots)}
 
 
+## True when every row of `rows` is compared (a staff against another), none alone.
+func _compared(rows: Array[Dictionary]) -> bool:
+	return not rows.is_empty() and rows.all(func(row: Dictionary) -> bool: return int(row["way"]) != StatsScript.NONE)
+
+
 func _row(rows: Array[Dictionary], key: StringName) -> Dictionary:
 	for row: Dictionary in rows:
 		if row["key"] == key:
@@ -88,51 +94,6 @@ func _hint() -> ItemHintScript:
 func _settle_hint() -> void:
 	for frame in 12:
 		_hud.step_hints(0.016)
-
-
-## Better and worse are per number: more damage and slots are better; a longer delay, more mana and a
-## wider spread are worse; each said in words beside its arrow, and the same number says "same".
-func test_each_number_says_better_or_worse_in_words() -> void:
-	var rows: Array[Dictionary] = ItemStatsScript.compare(_numbers(25.0, 0.15, 20.0, 3.0, 5), _numbers(7.0, 0.05, 0.0, 3.0, 6))
-	check_equal(rows.size(), ItemStatsScript.STATS.size(), "a row a number")
-	var damage: Dictionary = _row(rows, &"damage")
-	check_equal(int(damage["way"]), ItemStatsScript.BETTER, "more damage is better")
-	check_equal(String(damage["words"]), "+18 more", "said as how much more")
-	var delay: Dictionary = _row(rows, &"delay")
-	check_equal(int(delay["way"]), ItemStatsScript.WORSE, "a longer delay is worse")
-	check_equal(String(delay["words"]), "+0.1s slower", "said in seconds, slower")
-	check_equal(String(delay["value"]), "0.15s", "its value with its unit")
-	var mana: Dictionary = _row(rows, &"mana")
-	check_equal(int(mana["way"]), ItemStatsScript.WORSE, "dearer mana is worse")
-	check_equal(String(mana["words"]), "+20 costlier", "said as costlier")
-	var spread: Dictionary = _row(rows, &"spread")
-	check_equal(int(spread["way"]), ItemStatsScript.SAME, "the same spread")
-	check_equal(String(spread["words"]), "same", "said as the same")
-	var slots: Dictionary = _row(rows, &"slots")
-	check_equal(int(slots["way"]), ItemStatsScript.WORSE, "fewer slots are worse")
-	check_equal(String(slots["words"]), "-1 fewer", "said as fewer")
-	var back: Array[Dictionary] = ItemStatsScript.compare(_numbers(7.0, 0.05, 0.0, 1.5, 6), _numbers(25.0, 0.15, 20.0, 3.0, 5))
-	check_equal(int(_row(back, &"delay")["way"]), ItemStatsScript.BETTER, "a shorter delay is better")
-	check_equal(String(_row(back, &"delay")["words"]), "-0.1s faster", "said as faster")
-	check_equal(int(_row(back, &"mana")["way"]), ItemStatsScript.BETTER, "lower mana is better")
-	check_equal(String(_row(back, &"mana")["words"]), "-20 cheaper", "said as cheaper")
-	check_equal(int(_row(back, &"spread")["way"]), ItemStatsScript.BETTER, "a tighter spread is better")
-	check_equal(int(_row(back, &"damage")["way"]), ItemStatsScript.WORSE, "less damage is worse")
-	for row: Dictionary in rows + back:
-		check(String(row["words"]) != "", "%s: never by colour alone, always words" % row["key"])
-	var alone: Array[Dictionary] = ItemStatsScript.compare(_numbers(25.0, 0.15, 20.0, 3.0, 5), {})
-	for row: Dictionary in alone:
-		check_equal(int(row["way"]), ItemStatsScript.NONE, "%s: compared with nothing, no arrow" % row["key"])
-
-
-## Compared as shown: two numbers drawn the same are the same, whatever their unrounded values.
-func test_numbers_are_compared_as_they_are_shown() -> void:
-	var rows: Array[Dictionary] = ItemStatsScript.compare(_numbers(10.0, 0.15, 10.4, 3.0, 6), _numbers(10.0, 0.15, 9.6, 3.0, 6))
-	check_equal(String(_row(rows, &"mana")["value"]), "10", "10.4 shows as 10")
-	check_equal(int(_row(rows, &"mana")["way"]), ItemStatsScript.SAME, "and 9.6, shown as 10, is the same")
-	var apart: Array[Dictionary] = ItemStatsScript.compare(_numbers(10.0, 0.15, 10.4, 3.0, 6), _numbers(10.0, 0.15, 10.6, 3.0, 6))
-	check_equal(int(_row(apart, &"mana")["way"]), ItemStatsScript.BETTER, "10 against 11: one cheaper")
-	check_equal(String(_row(apart, &"mana")["words"]), "-1 cheaper", "said as shown")
 
 
 ## An unknown staff (no content to read) shows its name with no numbers, never fails.
@@ -166,10 +127,10 @@ func test_the_hand_compared_with_and_its_steps() -> void:
 	mirror.hear_staff(1, curl_plan)
 	mirror.hear_hands(PackedInt32Array([1, -1, -1, -1]))
 	check_equal(data.default_hand(0, subject), 1, "the first free hand (RT)")
-	check_equal(data.against_words(0, subject, 1), "vs empty slot (RT)", "compared with an empty hand")
+	check_equal(data.against_words(0, subject, 1), "", "no words for a staff (the owner, 2026-12-21)")
 	check(data.against_of(0, subject, 1).is_empty(), "nothing to compare with on it")
-	check_equal(data.against_words(0, subject, 0), "vs Curl staff (RB)", "RB's staff by name")
-	check_equal(float(data.against_of(0, subject, 0)[&"slots"]), float(CURL.slots), "RB's numbers")
+	check_equal(float(data.against_of(0, subject, 0)[&"slots"]), float(CURL.slots), "RB's base stats")
+	check_equal(data.against_of(0, subject, 0), StatsScript.of_staff(CURL), "its staff's own, never its cards'")
 	for number in [2, 3, 4]:
 		mirror.hear_staff(number, curl_plan)
 	mirror.hear_hands(PackedInt32Array([1, 2, 3, 4]))
@@ -191,18 +152,20 @@ func test_the_hand_compared_with_and_its_steps() -> void:
 func test_a_ground_staff_shows_its_card_and_x_steps_the_hand() -> void:
 	_hold([&"bolt"], true)
 	_hud.step_hints(0.016)
-	var view: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal", "name": "Keen Crystal staff", "tier": LootTier.UNCOMMON, "slots": 6, "cooldown": 0.15, "max_mana": 100.0, "cards": [&"bolt", &"bolt"]}
+	var view: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal", "name": "Keen Crystal staff", "tier": LootTier.UNCOMMON, "slots": 6, "cooldown": 0.15, "max_mana": 100.0, "damage_mult": 1.5, "cards": [&"bolt", &"bolt"]}
 	_bus.item_near_changed.emit(0, 4, Vector2(50, 50), view)
 	_settle_hint()
 	var hint: ItemHintScript = _hint()
-	var card: ItemCardScript = hint.card()
-	check(hint.visible and card.visible, "the card shows over the ground staff")
+	var card: PopoverScript = hint.card()
+	check(hint.visible and card.visible, "the popover shows over the ground staff")
 	check_equal(card.title(), "Keen Crystal staff", "its name")
-	check_equal(card.tier_word(), "Uncommon", "its tier's word")
-	check_equal(card.against_text(), "vs Curl staff (RB)", "every hand full: compared with RB's Curl staff")
-	check_equal(card.rows().size(), ItemStatsScript.STATS.size(), "a row a number")
-	check_equal(int(_row(card.rows(), &"damage")["way"]), ItemStatsScript.BETTER, "two bolts beat one")
-	check_equal(int(_row(card.rows(), &"spread")["way"]), ItemStatsScript.SAME, "the same spread")
+	check_equal(card.tag(), "UNCOMMON", "its tier's word")
+	check(_compared(card.rows()), "every hand full: compared with RB's Curl staff")
+	check_equal(card.note(), "", "no words in the comparison")
+	check_equal(card.rows().size(), StatsScript.STATS.size(), "a row a base stat")
+	check_equal(int(_row(card.rows(), &"damage_mult")["way"]), StatsScript.BETTER, "its damage factor beats the Curl's")
+	check_equal(String(_row(card.rows(), &"damage_mult")["delta"]), "+0.5×", "by its sign and difference")
+	check_equal(int(_row(card.rows(), &"spread")["way"]), StatsScript.SAME, "the same spread")
 	check_equal(hint.title(), "Take", "the verb alone: the card names it")
 	check_equal(hint.row().actions(), [&"take", &"alternate"] as Array[StringName], "A, then X")
 	var compare: Dictionary = hint.row().entry_of(&"alternate")
@@ -214,7 +177,7 @@ func test_a_ground_staff_shows_its_card_and_x_steps_the_hand() -> void:
 	check(_hud.get_item_hints().cycle(0), "X steps the hand")
 	_settle_hint()
 	check_equal(_hud.get_item_hints().compared_hand(0), 1, "now RT")
-	check_equal(card.against_text(), "vs Curl staff (RT)", "the card follows")
+	check(_compared(card.rows()), "the popover follows: RT's Curl staff")
 	check_equal(StringName(hint.row().entry_of(&"alternate").get(&"after", &"")), &"staff_2", "and the row shows RT's glyph")
 	for step in 3:
 		_hud.get_item_hints().cycle(0)
@@ -237,7 +200,7 @@ func test_x_at_an_altar_steps_the_hand_and_y_its_actions() -> void:
 	_bus.shelf_near_changed.emit(0, 8, Vector2(40, 40), view)
 	_settle_hint()
 	check_equal(_hud.get_item_hints().compared_hand(0), 0, "RB compared")
-	check(_hint().card().visible, "the card while A buys")
+	check(_hint().card().visible, "the popover while A buys")
 	check_equal(_hint().title(), "Buy Crystal staff (12)", "at an altar the row names the item (its card has no name line)")
 	check_equal(_hint().row().actions(), [&"take", &"alternate", &"extra"] as Array[StringName], "A, X's compare, Y's next")
 	check(_hud.get_item_hints().cycle(0), "X steps the hand at an altar too")
@@ -281,15 +244,15 @@ func test_an_altar_shows_the_comparison_on_its_own_card() -> void:
 	_settle_hint()
 	var hint: ItemHintScript = _hint()
 	check_equal(hint.title(), "Buy Crystal staff (12)", "the row names the item")
-	check(hint.card().visible and hint.card().headless, "the card under it, with no name line")
-	check(not hint.card().own_rule, "its rule drawn by the hint, across the whole box")
-	check_equal(hint.card().against_text(), "vs Curl staff (RB)", "the comparison on it")
-	check_equal(hint.card().rows().size(), ItemStatsScript.STATS.size(), "every number")
+	check(hint.card().visible and hint.card().is_headless(), "the popover under it, with no name line")
+	check(hint.card().inline, "inline: the hint's frame round it")
+	check(_compared(hint.card().rows()), "the comparison on it")
+	check_equal(hint.card().rows().size(), StatsScript.STATS.size(), "every base stat")
 	var shop: Dictionary = view.duplicate()
 	shop.erase("altar")
 	_bus.shelf_near_changed.emit(0, 9, Vector2(40, 40), shop)
 	_settle_hint()
-	check(not hint.card().headless, "a shop's item: the card names it")
+	check(not hint.card().is_headless(), "a shop's item: the popover names it")
 	check_equal(hint.title(), "Buy (12)", "and the row the verb alone")
 
 
@@ -300,7 +263,8 @@ func test_a_hand_with_no_plan_yet_is_free() -> void:
 	mirror.hear_hands(PackedInt32Array([1, -1, -1, -1]))
 	var subject: Dictionary = {"kind": ItemKinds.STAFF, "id": &"crystal"}
 	check_equal(data.default_hand(0, subject), 0, "RB's staff not yet told: RB is free")
-	check_equal(data.against_words(0, subject, 0), "vs empty slot (RB)", "and said so")
+	check(data.against_of(0, subject, 0).is_empty(), "and compared with nothing")
+	check_equal(data.against_words(0, subject, 0), "", "no words for a staff")
 
 
 ## A free hand: the staff is compared with nothing, its numbers alone; the hands changing while it is
@@ -310,28 +274,28 @@ func test_a_free_hand_compares_with_nothing_and_a_change_of_hands_remakes_it() -
 	_hud.step_hints(0.016)
 	_bus.item_near_changed.emit(0, 4, Vector2(50, 50), {"kind": ItemKinds.STAFF, "id": &"crystal", "name": "Crystal staff", "cards": [&"bolt"]})
 	_settle_hint()
-	var card: ItemCardScript = _hint().card()
-	check_equal(card.against_text(), "vs empty slot (RT)", "the first free hand")
+	var card: PopoverScript = _hint().card()
+	check_equal(_hud.get_item_hints().compared_hand(0), 1, "the first free hand: RT")
 	for row: Dictionary in card.rows():
-		check_equal(int(row["way"]), ItemStatsScript.NONE, "%s: alone" % row["key"])
+		check_equal(int(row["way"]), StatsScript.NONE, "%s: alone" % row["key"])
 	_bus.owned_staff_changed.emit(0, 2, _spells().staff_view([&"bolt"], CURL))
 	_bus.hands_changed.emit(0, PackedInt32Array([1, 2, 3, 4]))
 	for number in [3, 4]:
 		_bus.owned_staff_changed.emit(0, number, _spells().staff_view([&"bolt"], CURL))
 	_settle_hint()
-	check_equal(card.against_text(), "vs Curl staff (RB)", "hands full now: compared with RB")
-	check_equal(int(_row(card.rows(), &"damage")["way"]), ItemStatsScript.SAME, "the same cards, the same damage")
+	check_equal(_hud.get_item_hints().compared_hand(0), 0, "hands full now: compared with RB")
+	check(_compared(card.rows()), "against RB's Curl staff")
 
 
 ## A card on the ground shows its icon and what it does; no comparison and no X words.
 func test_a_ground_card_shows_its_description() -> void:
 	_bus.item_near_changed.emit(0, 4, Vector2(50, 50), {"kind": ItemKinds.CARD, "id": &"bolt", "name": "Bolt"})
 	_settle_hint()
-	var card: ItemCardScript = _hint().card()
-	check(card.visible, "a card's card shows")
-	check(card.rows().is_empty(), "no numbers to compare")
+	var card: PopoverScript = _hint().card()
+	check(card.visible, "a card's popover shows")
+	check(card.rows().is_empty(), "no stats to compare")
 	check(not card.description_lines().is_empty(), "its description")
-	check_equal(card.against_text(), "", "compared with nothing")
+	check_equal(card.note(), "", "compared with nothing")
 	check_equal(_hint().row().actions(), [&"take"] as Array[StringName], "no X on the row")
 	check(not _hud.get_item_hints().cycle(0), "X does nothing here")
 
@@ -342,9 +306,9 @@ func test_a_shop_item_shows_its_card() -> void:
 	_bus.shelf_near_changed.emit(0, 8, Vector2(40, 40), {"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "price": 12, "cards": [&"bolt"]})
 	_settle_hint()
 	var hint: ItemHintScript = _hint()
-	check_equal(hint.title(), "Buy (12)", "Buy and its price; the card names it")
-	check(hint.card().visible, "the card under it")
-	check_equal(hint.card().against_text(), "vs Curl staff (RB)", "compared with RB")
+	check_equal(hint.title(), "Buy (12)", "Buy and its price; the popover names it")
+	check(hint.card().visible, "the popover under it")
+	check(_compared(hint.card().rows()), "compared with RB")
 	check_equal(hint.row().actions(), [&"take", &"alternate"] as Array[StringName], "X steps the hand at a shop")
 	check(_hud.get_item_hints().cycle(0), "and does")
 	check_equal(_hud.get_item_hints().compared_hand(0), 1, "RT now")
@@ -355,7 +319,7 @@ func test_a_shop_item_shows_its_card() -> void:
 func test_the_reward_menu_shows_the_focused_choices_card() -> void:
 	_hold([&"bolt"], true)
 	var choices: Array[Dictionary] = [
-		{"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "description": "", "tier": LootTier.RARE, "cards": [&"bolt", &"bolt"]},
+		{"kind": ItemKinds.STAFF, "id": &"crystal", "count": 1, "name": "Crystal staff", "icon": null, "description": "", "tier": LootTier.RARE, "damage_mult": 1.5, "cards": [&"bolt", &"bolt"]},
 		{"kind": ItemKinds.RELIC, "id": &"ember_ward", "count": 1, "name": "Ember Ward", "icon": null, "description": "Fire never hurts you."},
 	]
 	_bus.reward_rolled.emit(0, 3, choices, true)
@@ -368,21 +332,22 @@ func test_the_reward_menu_shows_the_focused_choices_card() -> void:
 	check(menu.open_menu(3), "it opens")
 	for frame in 12:
 		menu.step()
-	var detail: ItemCardScript = menu.detail()
-	check(detail.visible, "the item card under the row")
+	var detail: PopoverScript = menu.detail()
+	check(detail.visible and detail.inline, "the popover under the row, inline")
 	check_equal(detail.title(), "Crystal staff", "the focused choice's")
-	check_equal(detail.tier_word(), "Rare", "its tier")
-	check_equal(detail.against_text(), "vs Curl staff (RB)", "compared with its hand")
-	check_equal(int(_row(detail.rows(), &"damage")["way"]), ItemStatsScript.BETTER, "two bolts beat one")
+	check_equal(detail.tag(), "RARE", "its tier")
+	check(_compared(detail.rows()), "compared with its hand")
+	check_equal(int(_row(detail.rows(), &"damage_mult")["way"]), StatsScript.BETTER, "its damage factor beats the Curl's")
+	check(detail.strips().is_empty() and detail.description_lines().is_empty(), "brief: its card above shows its cards and words")
 	var height: float = menu.full_height()
 	_focus.focus(0, menu.cards()[1])
 	for frame in 12:
 		menu.step()
-	check_equal(detail.title(), "Ember Ward", "the next choice's card")
-	check_equal(detail.against_text(), "slot free", "a relic: a slot free")
+	check_equal(detail.title(), "Ember Ward", "the next choice's popover")
+	check_equal(detail.note(), "slot free", "a relic: a slot free")
 	check_equal(menu.full_height(), height, "the menu's height kept")
 	var box := Rect2(Vector2.ZERO, Vector2(menu.size.x, menu.full_height()))
-	check(box.encloses(Rect2(detail.position, detail.size)), "the card inside the menu")
+	check(box.encloses(Rect2(detail.position, Vector2(detail.popover_width(), detail.full_height()))), "the popover inside the menu")
 	check_equal(menu.actions().actions(), [&"accept", &"extra", &"back"] as Array[StringName], "a relic: A takes, Y rerolls, B closes, no X")
 	check(box.encloses(Rect2(menu.actions().position, menu.actions().size)), "the action row inside the menu")
 
@@ -423,7 +388,7 @@ func test_x_in_the_reward_menu_steps_the_hand_and_y_rerolls() -> void:
 	check(not row.is_moving(), "and settles")
 	for at in range(1, widths.size()):
 		check(absf(widths[at] - widths[at - 1]) <= 4.0, "its width eases, never one jump (%s)" % [widths])
-	check_equal(menu.detail().against_text(), "vs Curl staff (RT)", "the card follows")
+	check(_compared(menu.detail().rows()), "the popover follows: RT's Curl staff")
 	check_equal(StringName(row.entry_of(&"alternate").get(&"after", &"")), &"staff_2", "and the row's glyph")
 	check_equal(menu.full_height(), height, "no height change")
 	_focus.extra.emit(0, menu.cards()[0])
@@ -500,90 +465,54 @@ func test_a_rolled_staffs_spread_reaches_the_card() -> void:
 	data.spells = _spells()
 	data.registry = root.get_node("Registry")
 	var subject: Dictionary = data.subject_of(0, view)
-	check_equal(float((subject["numbers"] as Dictionary)[&"spread"]), numbers.spread, "and the card shows it")
-	check(float((subject["numbers"] as Dictionary)[&"spread"]) != CRYSTAL.spread, "not the base staff's")
+	check_equal(float((subject["stats"] as Dictionary)[&"spread"]), numbers.spread, "and the popover shows it")
+	check(float((subject["stats"] as Dictionary)[&"spread"]) != CRYSTAL.spread, "not the base staff's")
 
 
-## Smooth: it unrolls over frames and fades in, never in one jump; a change fades out and in.
-func test_it_unrolls_and_fades_over_frames() -> void:
-	var card := ItemCardScript.new()
-	root.add_child(card)
-	own(card)
-	card.fit_width(150.0)
-	var subject: Dictionary = {"kind": ItemKinds.STAFF, "name": "Crystal staff", "numbers": _numbers(10.0, 0.15, 5.0, 3.0, 6), "cards": [], "sigil_icons": []}
-	card.show_card(subject, _numbers(5.0, 0.15, 5.0, 3.0, 6), "vs Curl staff (RB)")
-	check_equal(card.size.y, 0.0, "it starts rolled up")
-	var heights: Array[float] = []
-	var frames: int = 0
-	while card.is_moving() and frames < 20:
-		card.step()
-		heights.append(card.size.y)
-		frames += 1
-	check(frames >= ItemCardScript.UNROLL_FRAMES, "over several frames")
-	check_equal(card.size.y, card.full_height(), "fully unrolled")
-	check_equal(card.modulate.a, 1.0, "fully faded in")
-	for at in range(1, heights.size()):
-		check(heights[at] - heights[at - 1] <= ceilf(card.full_height() / float(ItemCardScript.UNROLL_FRAMES)), "no jump in its height")
-	var other: Dictionary = subject.duplicate()
-	other["name"] = "Star staff"
-	card.show_card(other, {}, "vs empty slot (RT)")
-	check_equal(card.title(), "Crystal staff", "the old one stays while it fades out")
-	card.step()
-	check(card.modulate.a < 1.0, "fading out")
-	for frame in 10:
-		card.step()
-	check_equal(card.title(), "Star staff", "the new one after the fade")
-	check_equal(card.modulate.a, 1.0, "faded in again")
-	card.hide_card()
-	for frame in 10:
-		card.step()
-	check(not card.visible, "rolled up and hidden")
-
-
-## Narrow (a quarter of a split screen): short labels; wide: two columns of rows.
+## Narrow (a quarter of a split screen): short labels; wide: two columns of stats.
 func test_compact_and_columns() -> void:
-	var card := ItemCardScript.new()
+	var card := PopoverScript.new()
+	card.inline = true
 	root.add_child(card)
 	own(card)
 	card.fit_width(ItemHintScript.CARD_WIDTH_COMPACT)
-	var subject: Dictionary = {"kind": ItemKinds.STAFF, "name": "Crystal staff", "numbers": _numbers(10.0, 0.15, 5.0, 3.0, 6)}
-	card.show_card(subject)
-	check(card.is_compact(), "narrow: compact")
+	var data: Dictionary = {"title": "Crystal staff", "rows": StatsScript.compare(StatsScript.of_staff(CRYSTAL), {})}
+	card.show_popover(data)
+	check(card.compact(), "narrow: compact")
 	check_equal(card.columns(), 1, "one column")
 	var narrow: float = card.full_height()
 	card.fit_width(300.0)
-	check(not card.is_compact(), "wide: full labels")
+	check(not card.compact(), "wide: full labels")
 	check_equal(card.columns(), 2, "two columns")
 	check(card.full_height() < narrow, "two columns are shorter")
-	check_equal(card.height_for(subject, ""), card.full_height(), "height_for says its height")
+	check_equal(card.measure(data), card.full_height(), "measure says its height")
 
 
-## The flat look (HUD redesign H5a): the card's words are the thin face's and it follows the Text
-## size: Large lays it out taller, its height stepping there over frames, never in one jump.
-func test_the_card_follows_the_text_size() -> void:
-	var card := ItemCardScript.new()
+## The flat look: its words are the thin face's and it follows the Text size: Large lays it out
+## taller, its height easing there over frames, never in one jump.
+func test_the_popover_follows_the_text_size() -> void:
+	var card := PopoverScript.new()
+	card.inline = true
 	root.add_child(card)
 	own(card)
 	card.fit_width(150.0)
-	var subject: Dictionary = {"kind": ItemKinds.STAFF, "name": "Crystal staff", "tier": LootTier.UNCOMMON, "numbers": _numbers(10.0, 0.15, 5.0, 3.0, 6), "cards": [], "sigil_icons": []}
-	card.show_card(subject, _numbers(5.0, 0.15, 5.0, 3.0, 6), "vs Curl staff (RB)")
+	card.show_popover({"title": "Crystal staff", "tag": "UNCOMMON", "rows": StatsScript.compare(StatsScript.of_staff(CRYSTAL), StatsScript.of_staff(CURL))})
 	for frame in 20:
-		card.step()
+		card.step(0.016)
 	var normal: float = card.full_height()
 	UiText.apply(TextSize.LARGE)
 	card.notification(Control.NOTIFICATION_THEME_CHANGED)
 	var large: float = card.full_height()
-	check(card.is_moving(), "its height steps to the new one")
+	check(card.is_moving(), "its height eases to the new one")
 	var heights: Array[float] = []
-	for frame in 20:
-		card.step()
-		heights.append(card.size.y)
+	for frame in 40:
+		card.step(0.016)
+		heights.append(card.height_now())
 	UiText.apply(TextSize.NORMAL)
 	card.notification(Control.NOTIFICATION_THEME_CHANGED)
 	check(large > normal, "taller at Large: %s to %s" % [normal, large])
 	check_equal(heights[-1], large, "and stands at it")
-	for at in range(1, heights.size()):
-		check(heights[at] - heights[at - 1] <= ceilf(large / float(ItemCardScript.UNROLL_FRAMES)), "no jump in its height")
+	check(heights[0] < large, "not in one jump: %s" % [heights.slice(0, 4)])
 	check_equal(card.full_height(), normal, "back at Normal")
 
 

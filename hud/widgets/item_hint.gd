@@ -18,15 +18,16 @@ extends Control
 ## beside it: over a staff's card X (`alternate`) with the switch icon and the glyph of the hand it is
 ## compared with now (`compare_entry`), at an altar (docs/milestones/run-loop.md, RL4) Y (`extra`)
 ## with the next icon, stepping what A does there (`next_entry`). A change of the row cross-fades.
-## Over an item with stats (the owner, 2026-12-07) it shows the item card (`hud/widgets/item_card.gd`,
-## `show_card`) under its row in place of the tooltip's line: the item's numbers compared with what
-## it would replace; the card names the item, so the row then says the verb alone ("Take",
-## "Buy (14)"; `show_item`'s `named` false). The card unrolls (`step`), the hint growing upward with
-## it, its lower edge kept over the item.
+## Over an item with stats (the owner, 2026-12-07) it shows the popover, inline (`hud/widgets/popover.gd`,
+## the owner's of 2026-12-21: "the ground/shop hints use the same popover"; `show_card`), under its row
+## in place of the tooltip's line: a staff's base stats compared with what it would replace, its
+## cards; anything else its icon and description; the popover names the item, so the row then says
+## the verb alone ("Take", "Buy (14)"; `show_item`'s `named` false). It unrolls (`step`), the hint
+## growing upward with it, its lower edge kept over the item.
 ## In the flat look (HUD redesign H5a, the "Rail" hint of the mockups): a glass card (`HudArt.glass`)
 ## with its accent stretch along its top in the tier's colour (gold for common; the whole top red while
 ## a take is refused, its words red too: never by colour alone, as the shake says it), a hairline
-## between its row and its card, its words in the thin face (`UiText`), following the Text size.
+## along the popover's top, its words in the thin face (`UiText`), following the Text size.
 ##
 ##     hint.bind(input, spells)
 ##     hint.show_item(player, item, view)    # item -1, or an empty view: hidden
@@ -36,7 +37,8 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const ActionRowScript := preload("res://hud/widgets/action_row.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
-const ItemCardScript := preload("res://hud/widgets/item_card.gd")
+const PopoverScript := preload("res://hud/widgets/popover.gd")
+const ItemPopoverData := preload("res://hud/widgets/item_popover_data.gd")
 const ItemCardDataScript := preload("res://hud/widgets/item_card_data.gd")
 
 ## What A is called on the hint: a ground item's, and a shop item's (`BUY`, with its price).
@@ -81,7 +83,7 @@ const ICON: float = 8.0
 const ICON_GAP: float = 1.0
 ## How far over the item's place the hint's lower edge sits, in screen pixels.
 const LIFT: float = 22.0
-## The item card's width, and its width in a quarter of a split screen (`set_compact`).
+## The popover's width, and its width in a quarter of a split screen (`set_compact`).
 const CARD_WIDTH: float = 150.0
 const CARD_WIDTH_COMPACT: float = 118.0
 ## A refused take: how long it shakes, how far and how fast.
@@ -92,17 +94,17 @@ const SHAKE_RATE: float = 40.0
 const GLASS: float = HudArt.GLASS_MENU
 const EDGE: Color = HudArt.GOLD
 const REFUSED: Color = Color(0.9, 0.25, 0.22, 1.0)
+## The hairline between its row and its popover.
+const HAIRLINE: Color = HudArt.EDGE_SIDE
 const TEXT: Color = HudArt.TEXT
 const DIM: Color = HudArt.TEXT_MUTED
-## The hairline between its row and its card.
-const HAIRLINE: Color = HudArt.EDGE_SIDE
 
 var _input: InputManagerScript = null
 var _spells: SpellsScript = null
 ## Its row of what the buttons do.
 var _row: ActionRowScript = null
-## The item card under its row (shown by `show_card`).
-var _card: ItemCardScript = null
+## The popover under its row, inline (shown by `show_card`).
+var _card: PopoverScript = null
 var _player: int = 0
 ## The item shown (-1: none) and its view (`ground_item_changed`'s).
 var _item: int = -1
@@ -136,10 +138,10 @@ func _init() -> void:
 	_row.name = "Actions"
 	_row.position = Vector2(PAD, PAD)
 	add_child(_row)
-	_card = ItemCardScript.new()
+	_card = PopoverScript.new()
 	_card.name = "Card"
-	_card.framed = false
-	# The rule over the card spans the hint's whole box (`_draw`), not just the card's width.
+	_card.inline = true
+	# The rule over it spans the hint's whole box (`_draw`), not just the popover's width.
 	_card.own_rule = false
 	_card.fit_width(CARD_WIDTH)
 	add_child(_card)
@@ -150,6 +152,7 @@ func bind(input: InputManagerScript, spells: SpellsScript) -> void:
 	_input = input
 	_spells = spells
 	_row.bind(input)
+	_card.bind(input)
 
 
 ## Show `view` (the item `item`) for `player`; item -1 or an empty view hides it. `verb` is what A
@@ -167,7 +170,7 @@ func show_item(player: int, item: int, view: Dictionary, verb: String = VERB, mo
 	_row.refused = false
 	_note = false
 	if _item != was_item:
-		# Another item (or none): its card, if any, comes with its own show_card.
+		# Another item (or none): its popover, if any, comes with its own show_card.
 		_card.reset()
 	visible = _item >= 0
 	if not visible:
@@ -193,7 +196,7 @@ func show_item(player: int, item: int, view: Dictionary, verb: String = VERB, mo
 	queue_redraw()
 
 
-## The row's entry for X over a staff's card: the switch icon, then the glyph of the hand compared now
+## The row's entry for X over a staff: the switch icon, then the glyph of the hand compared now
 ## (`hand` 0 to 3: RB, RT, LB, LT, the staffs' cast buttons).
 static func compare_entry(hand: int) -> Dictionary:
 	return ActionRowScript.entry(COMPARE_ACTION, "", ActionRowScript.Icon.SWITCH, ItemCardDataScript.hand_action(hand))
@@ -244,30 +247,34 @@ func show_note(player: int, words: String) -> void:
 	queue_redraw()
 
 
-## Show the item card under its words: `subject` (`ItemCardData.subject_of`) compared with `against`
-## under `words` (`item_card.gd`'s `show_card`); an empty subject rolls it up. `headless`: the card
-## shows no name and tier of its own (at an altar, where the row names the item).
+## Show the popover under its row: `subject` (`ItemCardData.subject_of`) compared with the base stats
+## `against`, `words` under its name (`ItemPopoverData.of_item`); an empty subject rolls it up.
+## `headless`: no name and tier of its own (at an altar, where the row names the item).
 func show_card(subject: Dictionary, against: Dictionary = {}, words: String = "", headless: bool = false) -> void:
-	_card.headless = headless
-	_card.show_card(subject, against, words)
+	if subject.is_empty():
+		_card.hide_popover()
+		return
+	var data: Dictionary = ItemPopoverData.of_item(subject, against, words, _player)
+	data["headless"] = headless
+	_card.show_popover(data)
 	_lay_out()
 	queue_redraw()
 
 
-## Roll its card up (an item with nothing to show on one).
+## Roll its popover up (an item with nothing to show on one).
 func hide_card() -> void:
-	_card.hide_card()
+	_card.hide_popover()
 
 
-## Its item card (for tests).
-func card() -> ItemCardScript:
+## Its popover (for tests).
+func card() -> PopoverScript:
 	return _card
 
 
-## The card narrower in a quarter of a split screen (`CARD_WIDTH_COMPACT`), else CARD_WIDTH.
+## The popover narrower in a quarter of a split screen (`CARD_WIDTH_COMPACT`), else CARD_WIDTH.
 func set_compact(compact: bool) -> void:
 	var width: float = CARD_WIDTH_COMPACT if compact else CARD_WIDTH
-	if _card.card_width() != width:
+	if _card.popover_width() != width:
 		_card.fit_width(width)
 		_lay_out()
 		queue_redraw()
@@ -328,13 +335,13 @@ func place_over(point: Vector2, stack: int = 0) -> void:
 	position = _placed + _shake_offset()
 
 
-## Real time for the shake; a frame of its row (cross-fading) and its card (unrolling, fading), its
-## lower edge kept where it was.
+## Real time for the shake and the popover's unroll; a frame of its row (cross-fading), its lower
+## edge kept where it was.
 func step(delta: float) -> void:
 	if _card.is_moving() or _row.is_moving() or _stale:
 		_stale = false
 		var was: Vector2 = size
-		_card.step()
+		_card.step(delta)
 		_row.step()
 		_lay_out()
 		# The rule over the card fades with it.
@@ -376,10 +383,10 @@ func _lay_out() -> void:
 	var width: float = _row.width_now()
 	var height: float = ActionRowScript.height()
 	if _card.visible:
-		# The card in place of the tooltip's line and icons.
+		# The popover in place of the tooltip's line and icons.
 		_card.position = Vector2(PAD, PAD + height + GAP)
-		width = maxf(width, _card.size.x)
-		height += GAP + _card.size.y
+		width = maxf(width, _card.popover_width())
+		height += GAP + _card.height_now()
 	elif _line != "":
 		width = maxf(width, font.get_string_size(_line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.size_of(ROLE)).x)
 		height += GAP + _line_height()
@@ -397,7 +404,7 @@ func _draw() -> void:
 	var box := Rect2(Vector2.ZERO, size)
 	HudArt.glass(self, box, GLASS, 0, REFUSED if refused else _edge, size.x if refused else 0.0)
 	if _card.visible:
-		# The hairline over the card, across the whole box, as the card fades.
+		# The hairline over the popover, across the whole box, as the popover fades.
 		HudArt.hairline(self, Vector2(PAD, _card.position.y), size.x - PAD * 2.0, Color(HAIRLINE, HAIRLINE.a * _card.modulate.a))
 	var font: Font = _font()
 	var font_size: int = UiText.size_of(ROLE)

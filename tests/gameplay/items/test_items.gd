@@ -659,3 +659,29 @@ func test_a_walk_over_drop_goes_to_the_first_seat_in_order() -> void:
 	var bag: StringName = ItemKinds.bag_of(ItemKinds.POTION)
 	check_equal(first.inventory.count_of(bag, &"small_healing"), 1, "seat 0 takes it")
 	check_equal(second.inventory.count_of(bag, &"small_healing"), 0, "seat 1 does not")
+
+
+## Regression (the owner, 2026-12-21: "A staff should drop with the cards in it!", "Sigils should
+## also drop with a staff"): a staff with cards and a sigil, dropped by its owner's command and taken
+## up again, holds them as it did, on the hand and in the Caster.
+func test_a_staff_dropped_and_taken_up_keeps_its_cards_and_sigils() -> void:
+	var body := _wizard(0, Vector2(100, 100), [true, false, false, false], {&"bolt": 1})
+	var sigil: SigilBase = _world.registry.get_resource(&"sigils", &"cast_when_hurt") as SigilBase
+	check(sigil != null, "the sigil's content")
+	check(body.inventory.add(ItemStack.of(ItemKinds.SIGIL, &"cast_when_hurt", 1)), "a sigil in the bag")
+	check_equal(body.inventory.set_cards(0, [&"bolt"] as Array[StringName]), Inventory.Refusal.NONE, "RB holds a bolt")
+	check_equal(body.inventory.put_sigil(0, &"cast_when_hurt"), Inventory.Refusal.NONE, "and the sigil")
+	var cards: Array[StringName] = body.inventory.cards_of(0)
+	_world.bus.bag_drop_requested.emit(0, STAFFS, _staff.id, 0, _world.body_key(0), 0)
+	_tick()
+	var staff: GroundItem = _items.lying().back()
+	check_equal(staff.stack.cards, cards, "it lies with its cards")
+	check_equal(staff.stack.sigils, [&"cast_when_hurt"] as Array[StringName], "and its sigil")
+	check_equal(body.inventory.count_of(&"sigils", &"cast_when_hurt"), 0, "the sigil is not in the bag")
+	Actor.set_local_place_of(body, staff.at)
+	_tick()
+	_ask(0, staff.number)
+	_tick()
+	check(body.caster.holds(0), "taken up onto RB")
+	check_equal(body.caster.cards_of(0), cards, "with its cards")
+	check_equal(body.caster.sigils_of(0), [&"cast_when_hurt"] as Array[StringName], "and its sigil, the Caster's")

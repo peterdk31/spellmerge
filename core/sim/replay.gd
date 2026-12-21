@@ -70,9 +70,10 @@ const MAGIC: PackedByteArray = [0x53, 0x4d, 0x52, 0x50]
 ## run's meta after the unlocks (`RunMeta`) and the frames' commands with `place_act_requested`,
 ## `InputFrame.VERSION` 23, meta progression MP3a, docs/milestones/meta-progression.md; 30: the
 ## frames' commands with `staff_equip_moving_requested`, `InputFrame.VERSION` 24, Equipment's "Equip +
-## move cards", the owner's of 2026-12-21).
+## move cards", the owner's of 2026-12-21; 31: a staff's sigils on the ground (`GroundLoadout`), a
+## staff moving whole, the owner's of 2026-12-21).
 ## A replay of another format is refused.
-const FORMAT: int = 30
+const FORMAT: int = 31
 const FOLDER: String = "user://replays/"
 const EXTENSION: String = ".replay"
 ## The requests a run starts by (core/events): a run of rooms, the hub (online-lobby L1; the main

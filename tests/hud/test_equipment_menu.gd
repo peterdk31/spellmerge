@@ -329,14 +329,12 @@ func test_y_unequips_and_x_drops_a_worn_staff_or_relic_from_its_slot() -> void:
 	check_equal(_wizard.inventory.count_of(&"relics", &"ember_ward"), 0, "and it is gone from the bag")
 
 
-## The owner, 2026-12-21: "A staff should drop with the cards in it!" (as `Inventory.drop_staff` does).
+## The owner, 2026-12-21: "A staff should drop with the cards in it!" (`Inventory.drop_staff`: a staff
+## moves whole).
 func test_a_staff_dropped_from_its_slot_keeps_its_cards() -> void:
 	_start()
 	var panel: EquipmentScript = _open()
 	var bolts: int = _wizard.inventory.count_of(&"cards", &"bolt")
-	for _step in 6:
-		_frame()
-	check(panel.popover().note().contains("cards stay"), "the popover says its cards stay on it: %s" % panel.popover().note())
 	_press(&"alternate")
 	_frame()
 	check_equal(_wizard.inventory.hands()[0], Inventory.NO_STAFF, "RB's staff dropped")

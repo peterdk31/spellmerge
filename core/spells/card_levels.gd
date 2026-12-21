@@ -14,6 +14,8 @@ extends RefCounted
 ## - **an element:** its status strength and length (`status_strength`, `status_duration`) ×1.25 and ×1.5;
 ## - **a multicast:** its mana cost ×0.85 and ×0.7;
 ## - **a trigger:** the mana of the payload it fires ×0.85 and ×0.7 (`payload_mana`; it costs none itself).
+##   A trigger's own rules may also shorten its `wind_up` (the Timer's tick: 0.5, 0.3, 0.1 s; the owner,
+##   2026-12-21), read where the compiler reads any trigger's wind-up.
 ##
 ## Every rule moves its number the way that number is better (`better`): `tests/core/test_card_level_
 ## rules.gd` fails for a card whose level 2 or 3 is not strictly better than the level below in some
@@ -51,11 +53,13 @@ const DOWN: int = -1
 ## Every number a level may improve: which way it is better, whether it counts whole (read whole:
 ## a count of jumps, shots, pierces), its word and its unit in the builder's line (`line`). A number
 ## not here is no better at any level (`better`: 0), so a rule on it fails the test.
-## `behaviour_strength` means what its behaviour says (`STRENGTHS`).
+## `behaviour_strength` means what its behaviour says (`STRENGTHS`); a timer's `wind_up` is its tick
+## (`TICK`).
 const NUMBERS: Dictionary = {
 	&"base_damage": [UP, false, "damage", ""],
 	&"mana_cost": [DOWN, false, "mana", ""],
 	&"wind_down": [DOWN, false, "delay", "s"],
+	&"wind_up": [DOWN, false, "wind-up", "s"],
 	&"status_strength": [UP, false, "status", ""],
 	&"status_duration": [UP, false, "status time", ""],
 	&"damage_scale": [UP, false, "damage", ""],
@@ -107,6 +111,8 @@ const STRENGTHS: Dictionary = {
 	ModifierBase.Behaviour.BARRIER: [UP, true, "blocks", ""],
 	ModifierBase.Behaviour.SPILL: [UP, false, "spill", ""],
 }
+## A timer trigger's `wind_up` as `NUMBERS` has it: its tick, the wait between its fires.
+const TICK: Array = [DOWN, false, "tick", "s"]
 ## Numbers of a card that are never a level's: what it is, not how much.
 const NOT_NUMBERS: Array[StringName] = [&"complexity", &"rarity", &"event", &"mode", &"staff_pose"]
 
@@ -251,6 +257,9 @@ static func _row_of(card: SpellComponent, number: StringName) -> Array:
 	if number == &"behaviour_strength":
 		var modifier := card as ModifierBase
 		return STRENGTHS.get(modifier.behaviour, []) if modifier != null else []
+	var trigger := card as TriggerBase
+	if number == &"wind_up" and trigger != null and trigger.event == TriggerBase.Event.TIMER:
+		return TICK
 	return NUMBERS.get(number, [])
 
 

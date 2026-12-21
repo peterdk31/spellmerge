@@ -319,6 +319,7 @@ static func _choice_id(choices: Array[Dictionary], id: StringName) -> int:
 	for at in choices.size():
 		if StringName(choices[at]["id"]) == id:
 			return at
+	push_error("mockup: no choice %s in the save" % id)
 	return 0
 
 
@@ -333,6 +334,7 @@ static func _first_id(rows: Array[Dictionary], id: StringName) -> int:
 	for at in rows.size():
 		if StringName(rows[at]["id"]) == id:
 			return at
+	push_error("mockup: no row %s in the save" % id)
 	return 0
 
 

@@ -44,6 +44,7 @@ const FILTERS: Array[StringName] = [&"all", &"staffs", &"cards", &"relics", &"po
 const FILTER_NAMES: Array[String] = ["All", "Staffs", "Cards", "Relics", "Potions", "Sigils", "Currency"]
 const BAG_NAMES: Dictionary = {&"staffs": "STAFFS", &"cards": "CARDS", &"relics": "RELICS", &"potions": "POTIONS", &"sigils": "SIGILS", &"currency": "CURRENCY"}
 const STAT_WORDS: Array[String] = ["Health", "Mana", "Coins", "Keys"]
+const DROP_VERB: String = "Drop"
 
 const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.11)
 const ROW_FILL: Color = HudArt.SEGMENT_CHOSEN
@@ -360,11 +361,11 @@ func _find_pressed() -> void:
 			if not host.visible:
 				continue
 			for child in host.find_children("*", "Control", true, false):
-				if child is ActionRowScript and (child as ActionRowScript).visible and (child as ActionRowScript).actions().has(&"alternate"):
+				if child is ActionRowScript and (child as ActionRowScript).visible and (child as ActionRowScript).words() == DROP_VERB:
 					var row: ActionRowScript = child as ActionRowScript
 					ring = Rect2(row.global_position - global_position, Vector2(row.width_now(), ActionRowScript.height())).grow(1.5)
 		for line in _lines.slice(0, _lines_used):
-			if line.actions().has(&"alternate"):
+			if line.words() == DROP_VERB:
 				ring = Rect2(line.position, Vector2(line.width_now(), ActionRowScript.height())).grow(1.5)
 	if ring != _pressed_ring:
 		_pressed_ring = ring
@@ -503,7 +504,7 @@ func _stats(x: float, y: float, width: float, currency: bool) -> float:
 func _unrolled(x: float, y: float, width: float, choices: Array[Dictionary], pick: int) -> float:
 	var row_height: float = maxf(_list_icon(), _line(UiText.Role.BODY)) + 4.0
 	var inset: float = 10.0
-	var most: int = 3 if _compact else 6
+	var most: int = mini(3 if _compact else 6, maxi(int(floorf((_limit_y - y - 3.0) / row_height)), 1))
 	var first: int = clampi(pick - most + 1, 0, maxi(choices.size() - most, 0))
 	var shown: int = mini(choices.size(), most)
 	_rect(Rect2(x, y, width, row_height * float(shown) + 2.0), Color(0.0, 0.0, 0.0, 0.25))
@@ -581,12 +582,14 @@ func _choice_actions(at: Dictionary, choice: Dictionary, back: String) -> Array[
 		Slots.What.STAFF:
 			var swap: bool = int(choice.get("from_hand", NONE)) != NONE
 			entries.append(ActionRowScript.entry(&"accept", "Swap" if swap else "Equip", ActionRowScript.Icon.NONE, hand_glyph))
-			if not swap:
-				entries.append(ActionRowScript.entry(&"extra", "Equip + move cards", ActionRowScript.Icon.NONE, hand_glyph))
+			var there: Array = model.hand_row(int(at["at"]))["cards"]
+			var theirs: Array = model.mirror.cards_of(int(choice["number"]))
+			if model.mirror.on_hand(int(at["at"])) != NONE and (not there.is_empty() or (swap and not theirs.is_empty())):
+				entries.append(ActionRowScript.entry(&"extra", "Swap + move cards" if swap else "Equip + move cards", ActionRowScript.Icon.NONE, hand_glyph))
 		_:
 			entries.append(ActionRowScript.entry(&"accept", "Equip"))
-	if int(choice["what"]) != Slots.What.EMPTY and int(choice.get("from_hand", NONE)) == NONE:
-		entries.append(ActionRowScript.entry(&"alternate", "Drop"))
+	if int(choice["what"]) != Slots.What.EMPTY and int(choice.get("from_hand", NONE)) == NONE and model.mirror.worn_count(StringName(choice["id"])) == 0:
+		entries.append(ActionRowScript.entry(&"alternate", DROP_VERB))
 	entries.append(ActionRowScript.entry(&"back", back))
 	return entries
 
@@ -633,7 +636,6 @@ func _layout_a() -> Vector2i:
 			cards += int(row["count"])
 	y = _header("BAG: %d CARDS, COINS, KEYS" % cards if not _compact else "BAG", x, y + 2.0, width)
 	var cell: float = _cell()
-	var cx: float = x
 	var lines: int = 0
 	var most_lines: int = 1 if _compact else 2
 	var count_width: float = _width_of("x00", UiText.Role.LABEL)
@@ -659,12 +661,11 @@ func _layout_a() -> Vector2i:
 		var line: int = shown / per_line
 		lines = line + 1
 		_text(Vector2(x + float(col) * step + 2.0, y + float(line) * (cell + 2.0) + floorf((cell - label) * 0.5)), "+%d" % (loose.size() - shown), UiText.Role.LABEL, HudArt.TEXT_DIM)
-	cx = x
 	y += float(maxi(lines, 1)) * (cell + 2.0) + 3.0
 	# The slim bar: the column-level buttons.
 	var bar: Array[Dictionary] = [ActionRowScript.entry(&"staff_4"), ActionRowScript.entry(&"staff_2", "Staffs"), ActionRowScript.entry(&"extra", "Bag")]
 	if _column_glyphs:
-		_action_line(bar, Vector2(cx, y))
+		_action_line(bar, Vector2(x, y))
 	y += ActionRowScript.height() + pad
 	glass.size.y = y - glass.position.y
 	_ops[glass_at]["rect"] = glass
@@ -673,9 +674,7 @@ func _layout_a() -> Vector2i:
 		var row: Dictionary = loose[loose_at]
 		var data: Dictionary = model.popover_of_row(row)
 		var entries: Array[Dictionary] = []
-		if StringName(row["bag"]) == &"cards":
-			entries.append(ActionRowScript.entry(&"accept", "Put on a staff"))
-		entries.append(ActionRowScript.entry(&"alternate", "Drop"))
+		entries.append(ActionRowScript.entry(&"accept", DROP_VERB))
 		entries.append(ActionRowScript.entry(&"back", "Back"))
 		data["actions"] = entries
 		_popover.fit_width(PopoverScript.MAX_WIDTH if not _compact else floorf(size.x * 0.55))
@@ -903,12 +902,15 @@ func _grid_actions(item: Dictionary, target: Dictionary) -> Array[Dictionary]:
 			entries.append(ActionRowScript.entry(&"accept", "Wear in slot %d" % (at + 1)))
 		Slots.Kind.QUICK:
 			entries.append(ActionRowScript.entry(&"accept", "Put on", ActionRowScript.Icon.NONE, QUICK_ACTIONS[at]))
-		_:
-			if StringName(item["bag"]) == &"cards":
-				entries.append(ActionRowScript.entry(&"accept", "Put on a staff"))
+	if kind == NONE:
+		# Nothing to put it in (a card, the currency): A drops it, as #1482's Inventory.
+		entries.append(ActionRowScript.entry(&"accept", DROP_VERB))
+		entries.append(ActionRowScript.entry(&"back", "Close"))
+		return entries
 	if kind != NONE:
 		entries.append(ActionRowScript.entry(&"staff_4", "Other slot", ActionRowScript.Icon.NONE, &"staff_2"))
-	entries.append(ActionRowScript.entry(&"alternate", "Drop"))
+	if ModelScript.Rows.can_drop(item):
+		entries.append(ActionRowScript.entry(&"alternate", DROP_VERB))
 	entries.append(ActionRowScript.entry(&"back", "Close"))
 	return entries
 
@@ -1006,10 +1008,15 @@ func _layout_c() -> bool:
 	if focus_at == NONE:
 		return false
 	var picked: Dictionary = entries[focus_at]
-	var data: Dictionary = model.popover_of_row(picked, 0 if int(picked["hand"]) == NONE else NONE)
+	var compared: int = NONE
+	if int(picked["number"]) != NONE and int(picked["hand"]) == NONE:
+		compared = model.card_data.default_hand(index, model.card_data.subject_of_staff(index, int(picked["number"])))
+	var data: Dictionary = model.popover_of_row(picked, compared)
+	if StringName(picked["bag"]) == &"relics" and int(picked.get("worn", 0)) == 0:
+		data["note"] = model.card_data.relic_words(index)
 	var actions: Array[Dictionary] = []
 	if ModelScript.Rows.can_drop(picked):
-		actions.append(ActionRowScript.entry(&"alternate", "Drop"))
+		actions.append(ActionRowScript.entry(&"accept", DROP_VERB))
 	actions.append(ActionRowScript.entry(&"back", "Back"))
 	data["actions"] = actions
 	_popover.fit_width(PopoverScript.MAX_WIDTH if not _compact else floorf(size.x * 0.55))

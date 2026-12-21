@@ -16,8 +16,6 @@ const Slots := preload("res://hud/menus/equipment/equipment_slots.gd")
 const Rows := preload("res://hud/menus/inventory/inventory_rows.gd")
 
 const NONE: int = -1
-const HANDS: int = 4
-const ARMS: int = 4
 const ALL: StringName = &"all"
 const CURRENCY: StringName = &"currency"
 const VS_SWAP: String = "swaps out %s"

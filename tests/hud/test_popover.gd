@@ -150,3 +150,45 @@ func test_it_unrolls_and_its_ring_slides() -> void:
 	check(not popover.visible, "hidden once rolled up")
 	popover.fit_width(120.0)
 	check(popover.compact(), "a quarter: short labels")
+
+
+## Shown again while it rolls up, it eases on from where it is; told more while open, its height eases.
+func test_a_change_while_shown_never_jumps() -> void:
+	var popover: PopoverScript = own(PopoverScript.new()) as PopoverScript
+	var room := Rect2(0.0, 0.0, 640.0, 360.0)
+	var anchor := Rect2(10.0, 10.0, 60.0, 12.0)
+	var short: Dictionary = {"title": "Keen Crystal staff", "actions": [{"word": "Equip"}] as Array[Dictionary]}
+	popover.show_popover(short, anchor, room)
+	for _frame in 30:
+		popover.step(1.0 / 60.0)
+	var low: float = popover.full_height()
+	popover.hide_popover()
+	for _frame in 3:
+		popover.step(1.0 / 60.0)
+	var fading: float = popover.modulate.a
+	check(fading > 0.0 and fading < 1.0, "rolling up")
+	popover.show_popover(short, anchor, room)
+	check_equal(popover.modulate.a, fading, "shown again: on from where it was, not from nothing")
+	for _frame in 30:
+		popover.step(1.0 / 60.0)
+	var tall: Dictionary = short.duplicate()
+	tall["rows"] = StatsScript.compare(StatsScript.of_staff(CRYSTAL), {})
+	popover.show_popover(tall, anchor, room)
+	check(popover.full_height() > low, "more to show")
+	check(popover.is_moving(), "its height eases to the new one")
+	for _frame in 60:
+		popover.step(1.0 / 60.0)
+	check(not popover.is_moving(), "and arrives")
+
+
+## No actions: nothing to focus, and a focus asked out of range is clamped.
+func test_its_focus_stays_within_its_actions() -> void:
+	var popover: PopoverScript = own(PopoverScript.new()) as PopoverScript
+	popover.show_popover({"title": "Ember Ward"}, Rect2(10.0, 10.0, 60.0, 12.0), Rect2(0.0, 0.0, 640.0, 360.0))
+	popover.focus_action(3)
+	check_equal(popover.focused_action(), 0, "no actions: the first")
+	popover.show_popover({"title": "Ember Ward", "actions": [{"word": "Wear"}, {"word": "Drop"}] as Array[Dictionary]}, Rect2(10.0, 10.0, 60.0, 12.0), Rect2(0.0, 0.0, 640.0, 360.0))
+	popover.focus_action(99)
+	check_equal(popover.focused_action(), 1, "past the last: the last")
+	popover.focus_action(-1)
+	check_equal(popover.focused_action(), 0, "before the first: the first")

@@ -11,8 +11,9 @@ extends "res://tests/support/screenshot.gd"
 ## - popover_equip_before / popover_equip: Equipment, RB's list, the Keen Crystal staff picked; the
 ##   popover beside it compares its base stats with RB's staff and lists Equip, Equip + move cards,
 ##   Swap hands.
-## - popover_move_before / popover_move: the same with "Equip + move cards" focused: which of the Moon
-##   staff's cards move onto the Crystal staff and which go to the bag.
+## - popover_move: the same with "Equip + move cards" focused: which of the Moon staff's cards move
+##   onto the Crystal staff and which go to the bag (its "before" is popover_equip_before: today shows
+##   no such thing).
 ## - popover_inventory_before / popover_inventory: the Inventory tab's Staffs list, the popover with
 ##   Drop.
 ## - popover_hint_before / popover_hint: the item hint over a ground staff, the popover beside it.
@@ -71,13 +72,13 @@ func take() -> void:
 		return
 	await settle(16)
 	await shot("popover_equip_before")
+	# Today's look is the same whichever action would be focused: one picture for both "before"s.
 	var popover: PopoverScript = _popover_on(screen)
 	popover.fit_width(200.0)
 	popover.show_popover(_equip_data(wizard.inventory, 0, 0), screen.call("list_row_rect", screen.call("pick")), screen.call("glass_rect"))
 	await _ease(popover, 20)
 	await shot("popover_equip")
 	# (e) "Equip + move cards" focused: the cards that move, and those that go to the bag.
-	await shot("popover_move_before")
 	popover.show_popover(_equip_data(wizard.inventory, 0, 1), screen.call("list_row_rect", screen.call("pick")), screen.call("glass_rect"))
 	popover.focus_action(1)
 	await _ease(popover, 20)

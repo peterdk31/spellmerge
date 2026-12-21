@@ -23,19 +23,23 @@ extends Control
 ## - `summary` (String): one line under the strips.
 ## - `actions` (Array[Dictionary]): {"word": String, "enabled": bool (default true), "note": String
 ##   (quiet, right)}; `focus` (int) the one focused.
-## - `keys` (Dictionary): the words of the chips in its foot, {"pick": "A", "close": "B"}.
+## - `keys` (Dictionary): the glyphs on the chips in its foot, {"pick": "A", "close": "B"} (its words
+##   "Pick" and "Close" are its own); a disabled action is struck through and quiet, with its `note`
+##   saying why, never by colour alone.
 ## - `seat` (int, 0-3; -1 none): its owner's colour along its top.
 ##
 ## Placed beside its anchor (`placed`): to its right, else its left, its top level with the anchor's
-## and kept inside the room, so it never leaves the screen; a notch points at the anchor. Narrower than
+## and kept inside the room, so it never leaves the screen (with no room on either side it overlaps
+## the anchor, on the side with more room); a notch on that side points toward the anchor. Narrower than
 ## COMPACT_BELOW it labels its stats short ("DMG"): a 4-player quarter's form.
 ##
 ## Smooth (docs/STYLE.md): it unrolls from its top and fades in over UNROLL_SECONDS as it shows, rolls
 ## up and fades as it hides, and its focus ring slides from action to action and eases in and out
-## (`HudArt.focus_ease`); the view's own time, never the simulation. Drawn in the flat look (`HudArt`:
+## (`HudArt.focus_ease`); told something new while open, its height and place ease to the new ones;
+## the view's own time, never the simulation. Drawn in the flat look (`HudArt`:
 ## glass, hairlines, chips, the gold focus ring) and the thin face's roles (`UiText`: the body role,
 ## small capitals in the label role), following the Text size (laid out again on
-## NOTIFICATION_THEME_CHANGED). Shapes, then icons, then text.
+## NOTIFICATION_THEME_CHANGED). Shapes and icons, then text.
 
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 const ItemStatsScript := preload("res://hud/widgets/item_stats.gd")
@@ -43,8 +47,8 @@ const ItemCardScript := preload("res://hud/widgets/item_card.gd")
 
 const ROLE: UiText.Role = UiText.Role.BODY
 const LABEL_ROLE: UiText.Role = UiText.Role.LABEL
-## An icon's mark in a strip: as it is, moving (an arrow over it), going to the bag (dashed, dimmed,
-## a "bag" mark under it) and an empty slot.
+## An icon's mark in a strip: as it is, moving (an arrow under it), going to the bag (on a dashed tile,
+## dimmed, a line under it) and an empty slot (an empty tile).
 const MARK_PLAIN: int = 0
 const MARK_MOVES: int = 1
 const MARK_TO_BAG: int = 2
@@ -75,6 +79,8 @@ const COMPACT_BELOW: float = 150.0
 ## Seconds to unroll (and roll up), and the share of the way the ring slides a sixtieth of a second.
 const UNROLL_SECONDS: float = 0.12
 const RING_FOLLOW: float = 0.45
+## The share of the way its height and place ease a sixtieth of a second, told something new while open.
+const SHAPE_FOLLOW: float = 0.35
 ## Its glass, a little denser than a menu card's: it sits over a menu's own rows.
 const OPACITY: float = 0.96
 
@@ -89,7 +95,6 @@ const WORSE_COLOUR: Color = ItemCardScript.WORSE_COLOUR
 const SAME_COLOUR: Color = ItemCardScript.SAME_COLOUR
 const PICK_WORD: String = "Pick"
 const CLOSE_WORD: String = "Close"
-const BAG_MARK: String = "BAG"
 
 var _data: Dictionary = {}
 var _max_width: float = MAX_WIDTH
@@ -113,6 +118,9 @@ var _unroll: float = 0.0
 var _focus: int = 0
 var _ring_y: float = 0.0
 var _ring_strength: float = 0.0
+## The height its glass is drawn at and where it is placed (easing toward `_full` and `_place`).
+var _height: float = 0.0
+var _place: Vector2 = Vector2.ZERO
 
 
 func _init() -> void:
@@ -132,7 +140,8 @@ func fit_width(width: float) -> void:
 
 ## Show `data` (see the top) beside `anchor`, inside `room` (both in its parent's layout pixels).
 func show_popover(data: Dictionary, anchor: Rect2, room: Rect2) -> void:
-	var was_open: bool = _open
+	# Fresh only when fully hidden: shown again while it rolls up, it eases on from where it is.
+	var fresh: bool = not visible
 	_data = data
 	_anchor = anchor
 	_room = room
@@ -140,10 +149,12 @@ func show_popover(data: Dictionary, anchor: Rect2, room: Rect2) -> void:
 	_focus = clampi(int(data.get("focus", 0)), 0, maxi(_actions().size() - 1, 0))
 	visible = true
 	_lay_out()
-	if not was_open:
+	if fresh:
 		_unroll = 0.0
 		_ring_y = _action_y(_focus)
 		_ring_strength = 0.0
+		_height = _full
+		position = _place
 	queue_redraw()
 
 
@@ -184,7 +195,7 @@ func popover_width() -> float:
 
 ## True while it unrolls, rolls up or its ring slides or fades.
 func is_moving() -> bool:
-	return _unroll != (1.0 if _open else 0.0) or absf(_ring_y - _action_y(_focus)) > 0.0 or _ring_strength != (1.0 if _open else 0.0)
+	return _unroll != (1.0 if _open else 0.0) or absf(_ring_y - _action_y(_focus)) > 0.0 or _ring_strength != (1.0 if _open else 0.0) or _height != _full or position != _place
 
 
 ## One frame on, `delta` seconds (the view's own time).
@@ -197,6 +208,14 @@ func step(delta: float) -> void:
 	if absf(_ring_y - target) < 0.25:
 		_ring_y = target
 	_ring_strength = HudArt.focus_ease(_ring_strength, _open, delta)
+	var follow: float = 1.0 - pow(1.0 - SHAPE_FOLLOW, delta * 60.0)
+	_height = lerpf(_height, _full, follow)
+	if absf(_height - _full) < 0.25:
+		_height = _full
+	position = position.lerp(_place, follow)
+	if position.distance_to(_place) < 0.25:
+		position = _place
+	size.y = maxf(_full, _height)
 	var eased: float = _unroll * _unroll * (3.0 - 2.0 * _unroll)
 	modulate = Color(1.0, 1.0, 1.0, eased)
 	visible = _open or _unroll > 0.0
@@ -216,10 +235,12 @@ static func placed(size_of: Vector2, anchor: Rect2, room: Rect2, gap: float) -> 
 			side_now = LEFT
 			x = left_x
 		elif anchor.position.x - room.position.x > room.end.x - anchor.end.x:
+			# No room either side: over the anchor, on the side with more room.
 			side_now = LEFT
 			x = room.position.x
 		else:
 			x = room.end.x - size_of.x
+	x = clampf(x, room.position.x, maxf(room.end.x - size_of.x, room.position.x))
 	var y: float = clampf(anchor.position.y, room.position.y, maxf(room.end.y - size_of.y, room.position.y))
 	return {"rect": Rect2(Vector2(x, y).floor(), size_of), "side": side_now}
 
@@ -297,8 +318,8 @@ func _lay_out() -> void:
 	var at: Dictionary = placed(Vector2(_width, _full), _anchor, _room, GAP)
 	var rect: Rect2 = at["rect"]
 	_side = int(at["side"])
-	position = rect.position
-	size = rect.size
+	_place = rect.position
+	size = Vector2(rect.size.x, maxf(rect.size.y, _height))
 
 
 func _draw() -> void:
@@ -311,16 +332,17 @@ func _draw() -> void:
 	var ascent: float = font.get_ascent(size_now)
 	var inner: float = _width - PAD * 2.0
 	var eased: float = _unroll * _unroll * (3.0 - 2.0 * _unroll)
-	var shown: float = maxf(floorf(_full * eased), HudArt.A * 4.0)
+	var shown: float = maxf(floorf(minf(_height, _full) * eased), HudArt.A * 4.0)
+	var glass_height: float = maxf(floorf(_height * eased), HudArt.A * 4.0)
 	var seat: int = int(_data.get("seat", -1))
 	var owner: Color = HudArt.player_ramp(seat)[HudArt.LIGHT] if seat >= 0 else HudArt.GOLD
 	# Shapes: the glass (its owner's colour along the whole top), the notch, the hairlines, the
 	# focused action's fill and ring, the arrows, the strips' tiles and marks, the foot's chips.
-	HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(_width, shown)), OPACITY, 0, owner, _width)
-	_draw_notch(shown)
+	HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(_width, glass_height)), OPACITY, 0, owner, _width)
+	_draw_notch(glass_height)
 	if shown > _rows_top:
 		HudArt.hairline(self, Vector2(PAD, _rows_top - SECTION_GAP * 0.5), inner, RULE)
-	if shown > _actions_top:
+	if shown > _actions_top and not _actions().is_empty():
 		HudArt.hairline(self, Vector2(PAD, _actions_top - SECTION_GAP * 0.5 - 1.0), inner, RULE)
 		var ring := Rect2(Vector2(PAD - 2.0, _ring_y), Vector2(inner + 4.0, line))
 		if _ring_y + line <= shown:
@@ -338,9 +360,9 @@ func _draw() -> void:
 	_draw_strips(shown, line, font, label_size)
 	var foot: bool = _foot_top + line <= shown
 	var keys: Dictionary = _data.get("keys", {"pick": "A", "close": "B"})
-	var pick_chip := Rect2(Vector2(PAD, _foot_top), Vector2(line, line - 1.0))
-	var close_x: float = PAD + line + 2.0 + _text_width(font, PICK_WORD) + COLUMN_GAP * 2.0
-	var close_chip := Rect2(Vector2(close_x, _foot_top), Vector2(line, line - 1.0))
+	var pick_chip := Rect2(Vector2(PAD, _foot_top), Vector2(_chip_width(font, String(keys.get("pick", "A"))), line - 1.0))
+	var close_x: float = pick_chip.end.x + 2.0 + _text_width(font, PICK_WORD) + COLUMN_GAP * 2.0
+	var close_chip := Rect2(Vector2(close_x, _foot_top), Vector2(_chip_width(font, String(keys.get("close", "B"))), line - 1.0))
 	if foot:
 		HudArt.chip(self, pick_chip)
 		HudArt.chip(self, close_chip)
@@ -349,8 +371,9 @@ func _draw() -> void:
 	var tag_width: float = _text_width(font, tag, LABEL_ROLE)
 	var top_y: float = PAD + HudArt.ACCENT
 	var title_colour: Color = _data.get("title_colour", TEXT)
-	draw_string(font, Vector2(PAD, top_y + ascent).round(), String(_data.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, maxf(inner - tag_width - COLUMN_GAP, 1.0), size_now, title_colour)
-	if tag != "":
+	if top_y + line <= shown:
+		draw_string(font, Vector2(PAD, top_y + ascent).round(), String(_data.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, maxf(inner - tag_width - COLUMN_GAP, 1.0), size_now, title_colour)
+	if tag != "" and top_y + line <= shown:
 		draw_string(font, Vector2(PAD + inner - tag_width, top_y + ascent).round(), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, title_colour)
 	if String(_data.get("note", "")) != "" and top_y + line * 2.0 <= shown:
 		draw_string(font, Vector2(PAD, top_y + line + ascent).round(), String(_data["note"]), HORIZONTAL_ALIGNMENT_LEFT, inner, size_now, MUTED)
@@ -379,7 +402,11 @@ func _draw() -> void:
 			continue
 		var enabled: bool = bool(action.get("enabled", true))
 		var colour: Color = (TEXT if at == _focus else MUTED) if enabled else LABEL
-		draw_string(font, Vector2(PAD, top + ascent).round(), String(action.get("word", "")), HORIZONTAL_ALIGNMENT_LEFT, inner, size_now, colour)
+		var word: String = String(action.get("word", ""))
+		draw_string(font, Vector2(PAD, top + ascent).round(), word, HORIZONTAL_ALIGNMENT_LEFT, inner, size_now, colour)
+		if not enabled:
+			# Struck through: told by its shape as well as its quieter colour.
+			HudArt.hairline(self, Vector2(PAD, roundf(top + ascent * 0.6)), _text_width(font, word), LABEL)
 		var note: String = String(action.get("note", ""))
 		if note != "":
 			var note_width: float = _text_width(font, note)
@@ -424,9 +451,10 @@ func _draw_strips(shown: float, line: float, font: Font, label_size: int) -> voi
 ## The notch on the side facing the anchor, level with the anchor's middle (within its own height).
 func _draw_notch(shown: float) -> void:
 	var a: float = HudArt.A
-	var middle: float = clampf(_anchor.get_center().y - position.y, a * float(NOTCH_ROWS + 2), shown - a * float(NOTCH_ROWS + 2))
-	if middle <= 0.0:
+	var edge: float = a * float(NOTCH_ROWS + 2)
+	if shown < edge * 2.0:
 		return
+	var middle: float = clampf(_anchor.get_center().y - position.y, edge, shown - edge)
 	var fill := Color(HudArt.INK, OPACITY)
 	for depth in NOTCH_ROWS:
 		var reach: float = a * float(NOTCH_ROWS - depth)
@@ -444,6 +472,11 @@ func _draw_side_arrow(at: Vector2) -> void:
 	for depth in 3:
 		draw_rect(Rect2(Vector2(at.x + a * float(depth), at.y + a * float(depth)), Vector2(a, a * float(5 - depth * 2))), colour)
 	draw_rect(Rect2(Vector2(at.x - a * 3.0, at.y + a * 2.0), Vector2(a * 3.0, a)), colour)
+
+
+## A foot chip's width for `glyph`: square for one letter, wider for a longer glyph ("RB").
+func _chip_width(font: Font, glyph: String) -> float:
+	return maxf(_line(), ceilf(_text_width(font, glyph)) + 4.0)
 
 
 func _draw_centred(font: Font, rect: Rect2, text: String, font_size: int) -> void:

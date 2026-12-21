@@ -281,7 +281,7 @@ func ground_now() -> GroundLoadout:
 	var made := GroundLoadout.new()
 	made.set_room(_room)
 	for row: GroundItem in _rows:
-		if not made.add_item(row.stack.kind, row.stack.id, row.title, row.stack.count, row.at, row.stack.mana, row.stack.cards, row.stack.level, row.stack.levels, row.stack.sigils):
+		if not made.add_item(row.stack.kind, row.stack.id, row.title, row.stack.count, row.at, row.stack.mana, row.stack.cards, row.stack.level, row.stack.levels, row.stack.sigils, row.stack.rolled):
 			push_warning("Items: %s %s at %s passes what a recording carries of the ground, so a machine joining will not see it." % [row.stack.kind, row.stack.id, row.at])
 	return made
 
@@ -298,10 +298,12 @@ func lay_ground(ground: GroundLoadout) -> void:
 			# A card keeps its level on the ground into the next run (run loop RL6c).
 			stack.level = CardLevels.clamp_level(ground.level_of(item))
 		if stack.staff != null:
+			# A rolled staff's numbers first: its slots are theirs, not its look's (a staff moves whole).
+			stack.rolled = ground.rolled_of(item)
 			stack.cards = stack.fit(ground.cards_of(item))
 			stack.levels = stack.fit_levels(ground.levels_of(item))
 			stack.mana = ground.mana_of(item)
-			# Its sigils with it (a staff moves whole, the owner, 2026-12-21).
+			# Its sigils with it.
 			stack.sigils = ground.sigils_of(item)
 		lay(stack, ground.place_of(item), ground.title_of(item))
 

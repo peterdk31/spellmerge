@@ -402,6 +402,49 @@ func test_levels_on_the_ground_are_carried_and_laid_again() -> void:
 	check(_items.ground_now().equals(ground), "and the ground the same again")
 
 
+## Regression (found building #1489): a rolled staff left lying in the hub came back plain on a
+## machine laying the ground again (a joining one, and the host beginning the hub anew for it): its
+## numbers, name and rarity were its look's, and the cards past its look's slots were lost. The ground
+## carries a staff whole: its rolled numbers, cards, their levels, sigils and mana.
+func test_a_rolled_staff_on_the_ground_is_laid_again_whole() -> void:
+	var numbers := StaffNumbers.new()
+	numbers.slots = WILD_STAR.staff.slots + 2
+	numbers.max_mana = 240.0
+	numbers.mana_regen = 17.5
+	numbers.cooldown = 0.35
+	numbers.wind_up = 0.05
+	numbers.first_wait = 0.1
+	numbers.spread = 2.5
+	numbers.damage_mult = 1.15
+	numbers.name = "Quick Wild staff"
+	var cards: Array[StringName] = []
+	for slot in numbers.slots:
+		cards.append(&"bolt" if slot % 2 == 0 else &"")
+	var staff: ItemStack = ItemStack.of_rolled(WILD_STAR.staff, numbers, cards)
+	staff.levels = staff.fit_levels(PackedInt32Array([2]))
+	staff.sigils = [&"cast_when_hurt"] as Array[StringName]
+	staff.mana = 123.25
+	_items.lay(staff, Vector2(4, 5), numbers.name)
+	var ground: GroundLoadout = _items.ground_now()
+	var bytes := PackedByteArray()
+	ground.encode_into(bytes)
+	var read := GroundLoadout.new()
+	check_equal(read.decode_at(bytes, 0), "", "the ground's bytes read")
+	_items.begin_run()
+	_items.lay_ground(read)
+	var lying: Array[GroundItem] = _items.lying()
+	check_equal(lying.size(), 1, "the staff laid again")
+	var back: ItemStack = lying[0].stack
+	check(back.rolled != null and back.rolled.same_as(numbers), "its rolled numbers and name: %s" % back.rolled)
+	check_equal(StaffRoll.tier_of(back.numbers()), StaffRoll.tier_of(numbers), "so its rarity")
+	check_equal(back.cards, cards, "every card in its slots, past its look's too")
+	check_equal(back.levels, staff.levels, "their levels")
+	check_equal(back.sigils, staff.sigils, "its sigils")
+	check_equal(back.mana, 123.25, "its mana")
+	check_equal(back.as_staff().cooldown, numbers.cooldown, "it casts as rolled")
+	check(_items.ground_now().equals(ground), "and the ground the same again")
+
+
 func test_a_runs_start_clears_the_ground() -> void:
 	_wizard(0, Vector2.ZERO)
 	var item: int = _items.lay(ItemStack.card(&"bolt"), Vector2(5, 0))

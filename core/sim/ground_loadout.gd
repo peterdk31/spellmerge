@@ -20,8 +20,8 @@ extends RefCounted
 ## 64-bit float), its cards (a byte of count, then the ids), its level (a byte: a card's, else 1) and
 ## its cards' levels (a byte a card, as many as its cards; Replay format 22), then its sigils (a byte of
 ## count, at most MAX_SIGILS, then the ids; Replay format 31), then its rolled numbers (a byte: 0 for
-## none, a premade staff or anything but a staff; 1, then its slots (a byte), each other number of
-## `StaffNumbers.FIELDS` in order as a 64-bit float, exactly as rolled, and its name (a byte of length,
+## none: a premade staff, or what is no staff; 1, then its slots (a byte), each number of
+## ROLLED_FIELDS in order as a 64-bit float, exactly as rolled, and its name (a byte of length,
 ## letters and spaces); Replay format 32). Read as strictly as a frame: plain ids, plain text, every
 ## count and number within the limits the writers hold to as well; nothing is changed by bytes it
 ## refuses.
@@ -33,12 +33,13 @@ const MAX_SIGILS: int = SigilBase.MOST_A_STAFF
 const MAX_TITLE: int = 48
 const MAX_COPIES: int = 0xffff
 const MAX_BYTES: int = 16384
-## The bytes of a rolled staff's numbers past its byte of 1: its slots, each other number of
-## `StaffNumbers.FIELDS` as a 64-bit float (seven), and its name's byte of length (the letters past it).
-## A number added to FIELDS changes these bytes: a new Replay format (tests/core/test_ground_loadout.gd
-## counts them).
-const ROLLED_FLOATS: int = 7
-const _ROLLED_BYTES: int = 1 + 8 * ROLLED_FLOATS + 1
+## The numbers of a rolled staff written as 64-bit floats past its slots, in order: pinned here, so
+## its bytes are this file's. A number added to `StaffNumbers.FIELDS` is added here with a new Replay
+## format (tests/core/test_ground_loadout.gd fails until it is).
+const ROLLED_FIELDS: Array[StringName] = [&"max_mana", &"mana_regen", &"cooldown", &"wind_up", &"first_wait", &"spread", &"damage_mult"]
+## The bytes of a rolled staff's numbers past its byte of 1: its slots, ROLLED_FIELDS (seven 64-bit
+## floats) and its name's byte of length (the letters past it).
+const _ROLLED_BYTES: int = 1 + 8 * 7 + 1
 
 ## The room it lies in (`&""`: none: nothing is taken along).
 var room: StringName = &""
@@ -317,7 +318,7 @@ func decode_at(bytes: PackedByteArray, at: int) -> String:
 			at = sigil[1]
 		var rolled: Array = _decode_rolled(bytes, at, end)
 		if rolled.is_empty():
-			return "item %d's rolled numbers are cut short or not a staff's" % item
+			return "item %d's rolled numbers are cut short or not plain" % item
 		at = rolled[1]
 		if not read.add_item(kind[0], id[0], raw.get_string_from_ascii(), copies, place, mana, cards, level, levels, sigils, rolled[0]):
 			return "item %d is out of range" % item
@@ -389,9 +390,7 @@ static func _encode_rolled(out: PackedByteArray, rolled: StaffNumbers) -> void:
 		return
 	out.append(1)
 	out.append(rolled.slots)
-	for field: StringName in StaffNumbers.FIELDS:
-		if field == &"slots":
-			continue
+	for field: StringName in ROLLED_FIELDS:
 		var place: int = out.size()
 		out.resize(place + 8)
 		out.encode_double(place, rolled.value_of(field))
@@ -414,9 +413,7 @@ static func _decode_rolled(bytes: PackedByteArray, at: int, end: int) -> Array:
 	var numbers := StaffNumbers.new()
 	numbers.slots = bytes[at]
 	var place: int = at + 1
-	for field: StringName in StaffNumbers.FIELDS:
-		if field == &"slots":
-			continue
+	for field: StringName in ROLLED_FIELDS:
 		numbers.set(field, bytes.decode_double(place))
 		place += 8
 	var length: int = bytes[place]

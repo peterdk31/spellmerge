@@ -122,7 +122,7 @@ const STAFF_COUNT: int = 4
 const NO_STAFF: String = "You have no such staff."
 const NO_SLOT: String = "There is no such slot."
 const NO_CARD: String = "You do not have that card."
-const NO_HAND: String = "You have no such hand."
+const NO_HAND: String = "There is no such staff slot."
 const NO_ROOM: String = "That bag is full."
 const NO_ITEM: String = "You do not have that."
 ## Why a sigil is not put on a staff (staff-language L4).

@@ -400,13 +400,26 @@ func test_it_opens_where_it_was_until_the_run_ends() -> void:
 	check_equal(screen.candidates()[screen.pick()]["number"], bagged, "and the first staff past Empty")
 
 
+## The owner, 2026-12-21: the screen never says "hand": a staff slot is named by its button, an empty
+## one "Empty slot".
+func test_a_staff_slot_is_named_by_its_button_never_a_hand() -> void:
+	_start()
+	var screen: EquipmentScript = _open()
+	check_equal(screen.pane_title(), "Choose a staff for RB", "RB's row: the pane names the button")
+	_go(3)
+	check_equal(screen.pane_title(), "Choose a staff for LB", "LB's row, empty")
+	check_equal(screen.staff_row_names()[2], "Empty slot", "an empty staff slot")
+	for words: String in screen.staff_row_names() + screen.hint_words() + _leads(screen) + [screen.pane_title()]:
+		check(not words.to_lower().contains("hand"), "no hand in %s" % words)
+
+
 ## The popover lists only what does something there, A's first (the owner's answers of 2026-12-21);
 ## the slim bar keeps the column-level buttons: LB / RB the tabs, RT / LT the hands.
 func test_the_popover_offers_only_what_does_something() -> void:
 	_start()
 	var screen: EquipmentScript = _open()
 	check_equal(_leads(screen), ["Choose", "Unequip", "Close"] as Array[String], "RB's filled hand: choose, unequip, close")
-	check_equal(screen.hint_words(), ["", "Tabs", "", "Hands"] as Array[String], "the bar: LB / RB tabs, RT / LT hands")
+	check_equal(screen.hint_words(), ["", "Tabs", "", "Staffs"] as Array[String], "the bar: LB / RB tabs, RT / LT the staffs")
 	_go(3)
 	check_equal(_leads(screen), ["Choose", "Close"] as Array[String], "an empty hand: nothing to unequip")
 	_go(QUICK_ROW, 0)

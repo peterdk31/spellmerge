@@ -40,7 +40,7 @@ func take() -> void:
 	if not await wait_for(func() -> bool: return screen.call("is_open")):
 		fail("the Equipment screen did not open")
 		return
-	# The column, RB's row focused: the action row offers what does something there (RT / LT: Hands).
+	# The column, RB's row focused: the action row offers what does something there (RT / LT: Staffs).
 	await settle(12)
 	await shot("equipment_column")
 	# RB's list, the bag's first staff picked.
@@ -52,6 +52,17 @@ func take() -> void:
 		await _press(0, &"quick_down")
 	await settle(10)
 	await shot("equipment_hand_swap")
+	await _press(0, &"back")
+	# LT's staff taken off (its list's Empty), then its list again over the empty slot (the owner,
+	# 2026-12-21: never "hand"): the row "Empty slot", the list "Choose a staff for LT".
+	await _go(0, 4, 0)
+	await _press(0, &"accept")
+	await _press(0, &"quick_up")
+	await _press(0, &"accept")
+	await settle(12)
+	await _press(0, &"accept")
+	await settle(12)
+	await shot("equipment_empty_slot")
 	await _press(0, &"back")
 	# The relic slots (row 5): the first, full.
 	await _go(0, 5, 0)

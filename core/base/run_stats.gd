@@ -41,7 +41,7 @@ extends RefCounted
 ## - `sell_scale`: what a card sold at an altar pays is multiplied by (MP14, the perk Fence's Eye;
 ##   Rewards' altars).
 ## - `revive_scale`: what the time a downed wizard takes to revive is multiplied by (MP14, the perk
-##   Quick Hands; Coop's revive, from the run's meta ruling).
+##   Quick Revive; Coop's revive, from the run's meta ruling).
 ## - `biome_heals`: the small healing potions lying by the party as each world of a run begins (MP14,
 ##   the perk Second Wind; Rewards).
 ## - `start_barrier`: the barrier charges each wizard is given as each world of a run begins (MP14, the

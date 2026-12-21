@@ -27,11 +27,17 @@ const CELL_QUARTER: float = 16.0
 const GAP: float = 2.0
 const BAG_ROWS: int = 3
 const RELIC_COLUMNS: int = 5
+const HAND_NAMES_B3: Array[String] = ["RB", "RT", "LB", "LT"]
 const ORDER: Array[StringName] = [&"staffs", &"cards", &"relics", &"potions", &"sigils", &"currency"]
 
 ## The carried item's look and where it rides (the "over" op draws it), and the pointer's tip.
 var _carried: Dictionary = {}
 var _pointer: Vector2 = Vector2(-1.0, -1.0)
+## B3 (the owner's second round): a slot chosen first, sigil sockets along the tiles' tops, worn items
+## dropped straight from their slots, no one-press equip on the staff buttons.
+var _b3: bool = false
+## B3: the slot chosen (its key; "" none) and the kinds of item that fit it.
+var _choosing: String = ""
 
 
 func _c() -> float:
@@ -39,14 +45,16 @@ func _c() -> float:
 
 
 func _layout_more() -> bool:
-	if String(_state.get("layout", "")) != "B2":
+	if not ["B2", "B3"].has(String(_state.get("layout", ""))):
 		return false
+	_b3 = String(_state.get("layout", "")) == "B3"
+	_choosing = String(_state.get("choose", "")) if _b3 else ""
 	_carried = {}
 	_pointer = Vector2(-1.0, -1.0)
 	var c: float = _c()
 	var pad: float = 4.0 if _compact else 6.0
 	var label: float = _line(UiText.Role.LABEL)
-	var tile := Vector2(c * 3.0, c * 2.0 + 4.0)
+	var tile := Vector2(c * 3.0, c * 2.0 + 4.0 + (label + 1.0 if _b3 and not _compact else 0.0))
 	var staffs_width: float = tile.x * 4.0 + GAP * 3.0
 	var relics_width: float = float(RELIC_COLUMNS) * (c + GAP) - GAP
 	var inner_width: float = staffs_width + 8.0 + relics_width
@@ -83,6 +91,7 @@ func _layout_more() -> bool:
 	var carried: Dictionary = items[carry] if carry >= 0 and carry < items.size() else {}
 	var fits: Array[String] = _fits(carried)
 	var cursor: String = String(_state.get("cursor", ""))
+	var chosen: Dictionary = _slot_of(_choosing)
 	# The staffs.
 	for hand in HANDS:
 		var box := Rect2(x + float(hand) * (tile.x + GAP), y, tile.x, tile.y)
@@ -118,7 +127,7 @@ func _layout_more() -> bool:
 		_text(Vector2(relics_x, stats_y), "COINS %d   KEYS %d" % [model.coins(), model.keys()], UiText.Role.LABEL, HudArt.TEXT_MUTED)
 	y += equip_height + 5.0
 	# The bag: one grid in kind order, its room's empty cells drawn.
-	_text(Vector2(x, y), "BAG", UiText.Role.LABEL, HudArt.TEXT_DIM)
+	_text(Vector2(x, y), "BAG" if chosen.is_empty() else "BAG: %s" % _choose_words(chosen), UiText.Role.LABEL, HudArt.TEXT_DIM if chosen.is_empty() else HudArt.GOLD)
 	_hair(Vector2(x, y + label + 1.0), inner_width)
 	y += label + 3.0
 	var columns: int = int(floorf((inner_width + GAP) / (c + GAP)))
@@ -133,17 +142,33 @@ func _layout_more() -> bool:
 			_op("more", {"shape": "ghost", "rect": cell})
 			continue
 		_item_icon(items[at], cell)
+		if not chosen.is_empty():
+			if _fits_slot(items[at], chosen):
+				_op("target", {"rect": cell})
+			else:
+				# Dimmed: it does not fit the slot chosen.
+				_rect(cell, Color(HudArt.INK, 0.72))
 	y += float(BAG_ROWS) * (c + GAP) + 3.0
 	# The slim bar: the buttons that work anywhere (the popover has the rest).
 	if bool(_state.get("mouse", false)):
 		_op("more", {"shape": "mouse_hints", "at": Vector2(x, y), "width": inner_width})
+	elif _b3:
+		var bar_b3: Array[Dictionary] = [ActionRowScript.entry(&"accept", "Choose / pick up"), ActionRowScript.entry(&"back", "Back" if not chosen.is_empty() else "Close")]
+		_action_line(bar_b3, Vector2(x, y))
 	else:
 		var bar: Array[Dictionary] = [ActionRowScript.entry(&"staff_1"), ActionRowScript.entry(&"staff_2"), ActionRowScript.entry(&"staff_3"), ActionRowScript.entry(&"staff_4", "Equip to that slot" if not _compact else "Equip"), ActionRowScript.entry(&"back", "Close")]
 		_action_line(bar, Vector2(x, y))
 	# The cursor and what it carries.
 	var at_rect: Rect2 = _slot_rects.get(cursor, Rect2())
+	if not chosen.is_empty():
+		var lit: Rect2 = _slot_rects.get(_choosing, Rect2())
+		_rect(lit, Color(HudArt.GOLD, 0.14))
+		_op("target", {"rect": lit.grow(1.0)})
 	if at_rect.size.x > 0.0 and not bool(_state.get("mouse", false)):
 		_ring(at_rect.grow(1.0))
+	if bool(_state.get("quiet", false)):
+		_over.queue_redraw()
+		return false
 	if not carried.is_empty() and at_rect.size.x > 0.0:
 		_carried = carried
 		if bool(_state.get("mouse", false)):
@@ -187,6 +212,28 @@ func _fits(carried: Dictionary) -> Array[String]:
 	return out
 
 
+## Whether bag item `item` fits slot `slot` (B3's highlight): its kind, and a sigil not on that staff.
+func _fits_slot(item: Dictionary, slot: Dictionary) -> bool:
+	if not _fits(item).has(_kind_word(slot)):
+		return false
+	if int(slot["kind"]) == Slots.Kind.SIGIL:
+		var number: int = model.mirror.on_hand(int(slot["at"]))
+		return number != NONE and not model.mirror.sigils_of(number).has(StringName(item["id"]))
+	return true
+
+
+## What the bag's header says while slot `slot` is chosen.
+func _choose_words(slot: Dictionary) -> String:
+	match int(slot["kind"]):
+		Slots.Kind.HAND:
+			return "STAFFS FOR %s" % HAND_NAMES_B3[int(slot["at"])]
+		Slots.Kind.RELIC:
+			return "RELICS FOR SLOT %d" % (int(slot["at"]) + 1)
+		Slots.Kind.QUICK:
+			return "ITEMS FOR %s" % ARM_LABELS[int(slot["at"])]
+	return "SIGILS FOR THIS STAFF"
+
+
 ## The kind of slot `slot` is, as `_fits` names it.
 static func _kind_word(slot: Dictionary) -> String:
 	match int(slot.get("kind", NONE)):
@@ -210,20 +257,38 @@ func _staff_tile(hand: int, box: Rect2, target: bool, socket_target: bool) -> vo
 	if target:
 		_op("target", {"rect": box})
 	_glyph(HAND_ACTIONS[hand], box.position + Vector2(2.0, 2.0))
-	# Its sigil socket at the top right.
-	var socket := Rect2(box.end.x - c * 0.5 - 3.0, box.position.y + 2.0, c * 0.5, c * 0.5)
-	_slot_rects["socket%d" % hand] = socket
 	var sigils: Array = shown["sigils"]
-	_op("socket", {"rect": socket, "filled": not sigils.is_empty()})
-	if socket_target and int(shown["number"]) != NONE:
-		_op("target", {"rect": socket.grow(1.5)})
-	if not sigils.is_empty():
-		_tex(sigils[0] as Texture2D, Rect2(socket.get_center() - Vector2(4.0, 4.0), Vector2(8.0, 8.0)))
+	var socket := Rect2(box.end.x - c * 0.5 - 3.0, box.position.y + 2.0, c * 0.5, c * 0.5)
+	if _b3:
+		# B3: a row of sockets along its top edge, one a sigil slot (`Slots.rows`), each a stop.
+		var rows: Array[Array] = Slots.rows(model.mirror)
+		var sockets: int = (rows[1 + hand] as Array).size() - 1 if rows.size() > 1 + hand else 0
+		var side: float = c * 0.5
+		for at in sockets:
+			var one := Rect2(box.end.x - 3.0 - float(sockets - at) * (side + 2.0) + 2.0, box.position.y + 2.0, side, side)
+			_slot_rects["socket%d_%d" % [hand, at]] = one
+			_op("socket", {"rect": one, "filled": at < sigils.size()})
+			if socket_target:
+				_op("target", {"rect": one.grow(1.5)})
+			if at < sigils.size():
+				_tex(sigils[at] as Texture2D, Rect2(one.get_center() - Vector2(4.0, 4.0), Vector2(8.0, 8.0)))
+		socket = Rect2(box.end.x - 3.0 - float(sockets) * (side + 2.0), box.position.y + 2.0, float(sockets) * (side + 2.0), side)
+	else:
+		# Its sigil socket at the top right.
+		_slot_rects["socket%d" % hand] = socket
+		_op("socket", {"rect": socket, "filled": not sigils.is_empty()})
+		if socket_target and int(shown["number"]) != NONE:
+			_op("target", {"rect": socket.grow(1.5)})
+		if not sigils.is_empty():
+			_tex(sigils[0] as Texture2D, Rect2(socket.get_center() - Vector2(4.0, 4.0), Vector2(8.0, 8.0)))
 	var head := Rect2(box.position.x + 2.0, box.position.y + 13.0, c, c)
 	_rect(head, CELL_FILL)
 	_staff_head(shown["head"] as Texture2D, head)
 	var words_x: float = head.end.x + 3.0
-	if not _compact:
+	if _b3 and not _compact:
+		# B3: its sockets take the top line, so its name sits along the bottom.
+		_text(Vector2(box.position.x + 3.0, box.end.y - label - 1.0), _fit(String(shown["name"]), box.size.x - 6.0, UiText.Role.LABEL), UiText.Role.LABEL, HudArt.TEXT)
+	elif not _compact:
 		_text(Vector2(box.position.x + 20.0, box.position.y + 2.0 + floorf((10.0 - label) * 0.5)), _fit(String(shown["name"]).replace(" staff", ""), box.end.x - socket.size.x - 6.0 - box.position.x - 20.0, UiText.Role.LABEL), UiText.Role.LABEL, HudArt.TEXT)
 	var cards: Array = shown["cards"]
 	var per_line: int = int(floorf((box.end.x - 2.0 - words_x + 1.0) / 9.0))
@@ -270,12 +335,28 @@ func _popover_b2(cursor: String, anchor: Rect2, items: Array[Dictionary], carrie
 			data = model.popover_of_row(carried, 0, int(slot["at"]) if int(slot["kind"]) == Slots.Kind.RELIC else NONE)
 			actions.append(ActionRowScript.entry(&"accept", "Put down: wear" if int(slot["kind"]) == Slots.Kind.RELIC else "Put down: equip"))
 		actions.append(ActionRowScript.entry(&"back", "Cancel"))
+	elif cursor.begins_with("bag") and _b3 and not _choosing.is_empty():
+		# B3, a slot chosen: the item under the cursor goes into it with A.
+		var at: int = int(cursor.substr(3))
+		if at >= items.size():
+			return false
+		var slot: Dictionary = _slot_of(_choosing)
+		var item: Dictionary = items[at]
+		if int(slot["kind"]) == Slots.Kind.HAND:
+			data = model.popover_of_row(item, int(slot["at"]))
+			actions.append(ActionRowScript.entry(&"accept", "Swap" if Slots.is_filled(model.mirror, slot) else "Equip", ActionRowScript.Icon.NONE, HAND_ACTIONS[int(slot["at"])]))
+			if not (model.hand_row(int(slot["at"]))["cards"] as Array).is_empty():
+				actions.append(ActionRowScript.entry(&"extra", "Equip + move cards", ActionRowScript.Icon.NONE, HAND_ACTIONS[int(slot["at"])]))
+		else:
+			data = model.popover_of_row(item, 0, int(slot["at"]) if int(slot["kind"]) == Slots.Kind.RELIC else NONE)
+			actions.append(ActionRowScript.entry(&"accept", "Wear" if int(slot["kind"]) == Slots.Kind.RELIC else "Equip"))
+		actions.append(ActionRowScript.entry(&"back", "Back to the slot"))
 	elif cursor.begins_with("bag"):
 		var at: int = int(cursor.substr(3))
 		if at >= items.size():
 			return false
 		var item: Dictionary = items[at]
-		var staff: bool = int(item["number"]) != NONE
+		var staff: bool = int(item["number"]) != NONE and not _b3
 		data = model.popover_of_row(item, 0 if staff else NONE)
 		if StringName(item["bag"]) == &"relics":
 			data["note"] = model.card_data.relic_words(index)
@@ -292,9 +373,21 @@ func _popover_b2(cursor: String, anchor: Rect2, items: Array[Dictionary], carrie
 		if slot.is_empty():
 			return false
 		data = model.popover_of_held(slot)
-		actions.append(ActionRowScript.entry(&"accept", "Pick up"))
-		actions.append(ActionRowScript.entry(&"alternate", "Unequip"))
-		actions.append(ActionRowScript.entry(&"back", "Close"))
+		if _b3:
+			# B3: A chooses from the bag; a worn thing is dropped straight from its slot.
+			actions.append(ActionRowScript.entry(&"accept", "Choose from the bag"))
+			if Slots.is_filled(model.mirror, slot):
+				actions.append(ActionRowScript.entry(&"extra", "Unequip"))
+				actions.append(ActionRowScript.entry(&"alternate", DROP_VERB))
+				if int(slot["kind"]) == Slots.Kind.HAND:
+					data["note"] = "Dropped, its cards go to the bag"
+			actions.append(ActionRowScript.entry(&"back", "Close"))
+			if data.is_empty():
+				data = {"title": "Empty slot", "seat": index}
+		else:
+			actions.append(ActionRowScript.entry(&"accept", "Pick up"))
+			actions.append(ActionRowScript.entry(&"alternate", "Unequip"))
+			actions.append(ActionRowScript.entry(&"back", "Close"))
 	if data.is_empty():
 		return false
 	if not mouse:
@@ -310,6 +403,9 @@ func _popover_b2(cursor: String, anchor: Rect2, items: Array[Dictionary], carrie
 
 ## The slot a cursor key names ({} for a bag cell).
 static func _slot_of(key: String) -> Dictionary:
+	if key.begins_with("socket") and key.contains("_"):
+		var parts: PackedStringArray = key.substr(6).split("_")
+		return Slots.slot(Slots.Kind.SIGIL, parts[0].to_int(), parts[1].to_int())
 	for kind: Array in [["hand", Slots.Kind.HAND], ["relic", Slots.Kind.RELIC], ["quick", Slots.Kind.QUICK], ["socket", Slots.Kind.SIGIL]]:
 		if key.begins_with(String(kind[0])):
 			return Slots.slot(int(kind[1]), int(key.substr(String(kind[0]).length())))

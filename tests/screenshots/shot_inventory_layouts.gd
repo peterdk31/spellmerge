@@ -88,6 +88,11 @@ func take() -> void:
 		_b2_state(seat, four[seat])
 	await settle(24)
 	await shot("b2_four_players")
+	var four_b3: Array[String] = ["b3_pick", "b3_carry", "b3_sigils", "b3_drop_relic"]
+	for seat in 4:
+		_b2_state(seat, four_b3[seat])
+	await settle(24)
+	await shot("b3_four_players")
 	_flow.call("stop_run")
 	await create_timer(0.3).timeout
 
@@ -143,7 +148,10 @@ func _fill(inventory: Inventory, registry: Node) -> void:
 			inventory.add(stack)
 	inventory.add(ItemStack.of(ItemKinds.SIGIL, &"cast_when_hurt", 1))
 	inventory.add(ItemStack.of(ItemKinds.SIGIL, &"cast_on_kill", 1))
+	inventory.add(ItemStack.of(ItemKinds.SIGIL, &"cast_after_move", 1))
+	# Two sigils on RB's staff (three sockets: the two and a free one).
 	inventory.put_sigil(inventory.hands()[0], &"cast_when_hurt")
+	inventory.put_sigil(inventory.hands()[0], &"cast_on_kill")
 	var relics: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
 	for id: StringName in inventory.worn_relics():
 		if id != &"":
@@ -271,6 +279,11 @@ func _mockups_one() -> bool:
 		_b2_state(0, step)
 		await settle(24)
 		await shot("b2_%s" % step)
+	# B3, one player.
+	for step: String in B3_STEPS:
+		_b2_state(0, step)
+		await settle(24)
+		await shot(step)
 	_panels[0].visible = false
 	# Today's screen shown again and closed, for the four players' "before".
 	(_hud.call("get_equipment", 0) as Control).visible = true
@@ -297,6 +310,8 @@ func _mockups_quarters() -> void:
 
 ## B2's shots for one player, by name.
 const B2_STEPS: Array[String] = ["hover_staff", "carry_staff", "relic", "bag", "drop", "mouse"]
+## B3's (the owner's second round), each its shot's name.
+const B3_STEPS: Array[String] = ["b3_socket_chosen", "b3_pick", "b3_carry", "b3_sigils", "b3_drop_relic", "b3_one_player"]
 
 
 ## Seat `seat`'s B2 panel over its Select menu's room.
@@ -342,6 +357,26 @@ func _b2_state(seat: int, step: String) -> void:
 			state["carry"] = crystal + 1
 			state["cursor"] = "hand2"
 			state["mouse"] = true
+		"b3_socket_chosen":
+			# A on RB: the bag's staffs lit, the rest dimmed (the moment before the cursor lands).
+			state["choose"] = "hand0"
+			state["cursor"] = "hand0"
+			state["quiet"] = true
+		"b3_pick":
+			state["choose"] = "hand0"
+			state["cursor"] = "bag%d" % (crystal + 1)
+		"b3_carry":
+			state["carry"] = crystal
+			state["cursor"] = "hand1"
+		"b3_sigils":
+			state["cursor"] = "socket0_1"
+		"b3_drop_relic":
+			state["cursor"] = "relic0"
+			state["drop"] = true
+		"b3_one_player":
+			state["cursor"] = "hand0"
+	if step.begins_with("b3_"):
+		state["layout"] = "B3"
 	panel.show_state(state)
 
 
@@ -359,6 +394,10 @@ func _b2_two() -> bool:
 	_b2_state(1, "relic")
 	await settle(24)
 	await shot("b2_two_players")
+	_b2_state(0, "b3_pick")
+	_b2_state(1, "b3_drop_relic")
+	await settle(24)
+	await shot("b3_two_players")
 	for seat in 2:
 		_panels[seat].visible = false
 		(_hud.call("get_equipment", seat) as Control).visible = true

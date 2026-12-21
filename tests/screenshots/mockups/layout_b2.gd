@@ -153,13 +153,18 @@ func _layout_more() -> bool:
 	if bool(_state.get("mouse", false)):
 		_op("more", {"shape": "mouse_hints", "at": Vector2(x, y), "width": inner_width})
 	elif _b3:
-		var bar_b3: Array[Dictionary] = [ActionRowScript.entry(&"accept", "Choose / pick up"), ActionRowScript.entry(&"back", "Back" if not chosen.is_empty() else "Close")]
+		var bar_b3: Array[Dictionary] = [ActionRowScript.entry(&"accept", "Choose / pick up"), ActionRowScript.entry(&"back", "Back" if not chosen.is_empty() else ("Cancel" if not carried.is_empty() else "Close"))]
 		_action_line(bar_b3, Vector2(x, y))
 	else:
 		var bar: Array[Dictionary] = [ActionRowScript.entry(&"staff_1"), ActionRowScript.entry(&"staff_2"), ActionRowScript.entry(&"staff_3"), ActionRowScript.entry(&"staff_4", "Equip to that slot" if not _compact else "Equip"), ActionRowScript.entry(&"back", "Close")]
 		_action_line(bar, Vector2(x, y))
 	# The cursor and what it carries.
 	var at_rect: Rect2 = _slot_rects.get(cursor, Rect2())
+	if not chosen.is_empty() and int(chosen["kind"]) == Slots.Kind.HAND:
+		# The staffs on the other hands can come too (a swap), as today's list offers them.
+		for hand in HANDS:
+			if hand != int(chosen["at"]) and Slots.is_filled(model.mirror, Slots.slot(Slots.Kind.HAND, hand)):
+				_op("target", {"rect": _slot_rects.get("hand%d" % hand, Rect2())})
 	if not chosen.is_empty():
 		var lit: Rect2 = _slot_rects.get(_choosing, Rect2())
 		_rect(lit, Color(HudArt.GOLD, 0.14))
@@ -219,6 +224,10 @@ func _fits_slot(item: Dictionary, slot: Dictionary) -> bool:
 	if int(slot["kind"]) == Slots.Kind.SIGIL:
 		var number: int = model.mirror.on_hand(int(slot["at"]))
 		return number != NONE and not model.mirror.sigils_of(number).has(StringName(item["id"]))
+	if int(slot["kind"]) == Slots.Kind.RELIC or int(slot["kind"]) == Slots.Kind.QUICK:
+		# Not what the slot holds already (as `Slots.candidates`).
+		var held: Variant = Slots.held(model.mirror, slot)
+		return not (held is StringName and StringName(held) == StringName(item["id"]))
 	return true
 
 
@@ -342,7 +351,10 @@ func _popover_b2(cursor: String, anchor: Rect2, items: Array[Dictionary], carrie
 			return false
 		var slot: Dictionary = _slot_of(_choosing)
 		var item: Dictionary = items[at]
-		if int(slot["kind"]) == Slots.Kind.HAND:
+		if not _fits_slot(item, slot):
+			# Dimmed: it doesn't go there.
+			data = model.popover_of_row(item)
+		elif int(slot["kind"]) == Slots.Kind.HAND:
 			data = model.popover_of_row(item, int(slot["at"]))
 			actions.append(ActionRowScript.entry(&"accept", "Swap" if Slots.is_filled(model.mirror, slot) else "Equip", ActionRowScript.Icon.NONE, HAND_ACTIONS[int(slot["at"])]))
 			if not (model.hand_row(int(slot["at"]))["cards"] as Array).is_empty():
@@ -378,9 +390,13 @@ func _popover_b2(cursor: String, anchor: Rect2, items: Array[Dictionary], carrie
 			actions.append(ActionRowScript.entry(&"accept", "Choose from the bag"))
 			if Slots.is_filled(model.mirror, slot):
 				actions.append(ActionRowScript.entry(&"extra", "Unequip"))
-				actions.append(ActionRowScript.entry(&"alternate", DROP_VERB))
+				# Only what is worn drops from its slot: a staff or a relic (a socket's sigil and a quick
+				# slot's item are the bag's; today a sigil on a staff can't be dropped).
+				if int(slot["kind"]) == Slots.Kind.HAND or int(slot["kind"]) == Slots.Kind.RELIC:
+					actions.append(ActionRowScript.entry(&"alternate", DROP_VERB))
 				if int(slot["kind"]) == Slots.Kind.HAND:
-					data["note"] = "Dropped, its cards go to the bag"
+					# The owner's rule (2026-12-21), new: today a dropped staff keeps its cards.
+					data["note"] = "Dropped: its cards and sigils go to the bag"
 			actions.append(ActionRowScript.entry(&"back", "Close"))
 			if data.is_empty():
 				data = {"title": "Empty slot", "seat": index}

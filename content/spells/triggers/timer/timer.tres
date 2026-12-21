@@ -16,8 +16,8 @@ at_three = 0.7
 script = ExtResource("9_level")
 number = &"wind_up"
 how = 1
-at_two = -0.1
-at_three = -0.2
+at_two = -0.2
+at_three = -0.4
 
 [sub_resource type="Resource" id="Resource_blueprint"]
 script = ExtResource("bp_rule")

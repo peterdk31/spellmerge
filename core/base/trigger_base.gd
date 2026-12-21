@@ -78,7 +78,7 @@ const LIVE: Array[Event] = [Event.TIMER, Event.HURT, Event.RECAST, Event.NEAR, E
 ## card has one; docs/milestones/cast-timing.md). A timer ticks over and over: each tick its
 ## payload winds up (this and the payload's), leaves, and the next starts, so the payload's cards
 ## change its pace (T8; it had a fixed `interval`); this share no other card changes, but its own
-## level may (its `levels`, `CardLevels`: the Timer's tick 0.5, 0.4, 0.3 s; the owner, 2026-12-21; a
+## level may (its `levels`, `CardLevels`: the Timer's tick 0.5, 0.3, 0.1 s; the owner, 2026-12-21; a
 ## staff or a relic may, later: T9). A trigger fires every
 ## time its event happens, for as long as its carrier lives (owner, 2026-10-29: no per-shot count;
 ## the spell runtime's per-step fire cap is the only bound).

@@ -14,7 +14,7 @@ extends RefCounted
 ## - **an element:** its status strength and length (`status_strength`, `status_duration`) ×1.25 and ×1.5;
 ## - **a multicast:** its mana cost ×0.85 and ×0.7;
 ## - **a trigger:** the mana of the payload it fires ×0.85 and ×0.7 (`payload_mana`; it costs none itself).
-##   A trigger's own rules may also shorten its `wind_up` (the Timer's tick: 0.5, 0.4, 0.3 s; the owner,
+##   A trigger's own rules may also shorten its `wind_up` (the Timer's tick: 0.5, 0.3, 0.1 s; the owner,
 ##   2026-12-21), read where the compiler reads any trigger's wind-up.
 ##
 ## Every rule moves its number the way that number is better (`better`): `tests/core/test_card_level_

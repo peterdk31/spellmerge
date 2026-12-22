@@ -19,7 +19,8 @@ Regular enemies: a body, its staffs and how it plays them, with clear telegraphs
 - Health and count scale with player count through the base class's scaling, never your own.
 - Enemies come from pools; no per-frame allocations. 1 MB per sprite sheet.
 - Talk only through `core/` events (`enemy_died`, ...). Original names and art only.
-- **Every enemy is a stray** (docs/milestones/M2-living-staffs.md, "The strays"): a 32-unit body sprite (a staff, ferrule at the bottom), the shared `Face` (`gameplay/actor/face.gd`: style `STRAY` or `STRAY_ONE`; `resting_mood` angry; `glow` its element's light shade; `anchor` the left eye's top-left pixel) after its `CreatureLook`. Swarmers (`swarmer` profile) have one short melee staff, a Katana with a wind-up (the owner, 2026-12-14), so a `Caster` and no `Telegraph`.
+- **Every enemy is a stray**, but the Fallen Staffs below (docs/milestones/M2-living-staffs.md, "The strays"): a 32-unit body sprite (a staff, ferrule at the bottom), the shared `Face` (`gameplay/actor/face.gd`: style `STRAY` or `STRAY_ONE`; `resting_mood` angry; `glow` its element's light shade; `anchor` the left eye's top-left pixel) after its `CreatureLook`. Swarmers (`swarmer` profile) have one short melee staff, a Katana with a wind-up (the owner, 2026-12-14), so a `Caster` and no `Telegraph`.
+- **The Fallen Staffs** (`fallen_fire`, `fallen_frost`, `fallen_storm`; docs/milestones/graveyard.md, GY7): broken staffs stuck in the ground that wake. Each body is the very picture of an ordinary stuck prop (`broken_crook_stuck`, `broken_claw_stuck`, `broken_ring_stuck`), both drawn by `tools/graveyard_art.py`, half a cell taller than a stray, its live eyes where the prop's are shut. `move_speed` 0, a mass of 20, no staff that moves it, and `CreatureLook.planted` (no hop, no bob, no shadow under its own earth). Its pool holds one cast and fills in about two and a half seconds: that is its pace. They list the crypt until the graveyard does (GY8).
 - **Where it fights:** `biomes` (`&"crypt"`), `cost` in a room's enemy budget (at least 1) and `min_depth` (first map row it may stand in, 0 the first room). A biome's pool is every enemy naming it; no biome (the dummies) = in no run.
 - **Coins and keys:** `coins` (to `coins_most`, rolled once a body by the run's chance) go into its bag; dropped on death by `coin_drop_chance`; a boss's go to every player. Coins are the run's main reward (docs/milestones/run-loop.md, RL4, priced against the altars): a cheap foe (cost 1) carries 1 to 2, the others 2 to 3, the tomb cudgel 4 to 6, the boss 25. Keys it carries drop by `key_drop_chance`. An add carries none.
 - **Spawning in:** `spawn_style`, a style id from content/spawn_styles, wins over its biome's (`SpawnStyle.pick`); empty takes the biome's, or `rise`.
@@ -52,7 +53,7 @@ tools/check.sh
 ci/build/build.sh --quick --tests
 ```
 
-Tests: `tests/content/enemies/test_enemy_data.gd` (every enemy's data and scene), `tests/content/enemies/test_strays.gd`, `tests/content/enemies/test_swarmers.gd`, `tests/content/enemies/test_dummies.gd`, `tests/gameplay/ai/test_ai.gd`, and an enemy's own test in its folder (`spitter/test_spitter.gd`).
+Tests: `tests/content/enemies/test_enemy_data.gd` (every enemy's data and scene), `tests/content/enemies/test_strays.gd`, `tests/content/enemies/test_fallen_staffs.gd`, `tests/content/enemies/test_swarmers.gd`, `tests/content/enemies/test_dummies.gd`, `tests/gameplay/ai/test_ai.gd`, and an enemy's own test in its folder (`spitter/test_spitter.gd`).
 
 ## Review questions
 

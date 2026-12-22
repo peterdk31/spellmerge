@@ -34,6 +34,9 @@ const PAINTED: StringName = &"painted_light"
 ## cast shadows take the place of while spell light is on (docs/milestones/atmosphere.md, C;
 ## gameplay/feel/body_shadows.gd), as the spots' light takes the painted light's.
 const DRAWN_SHADOW: StringName = &"drawn_shadow"
+## The group of a body that has no cast shadow though it could move: one planted in the ground, its art
+## drawn with its own earth (`CreatureLook.planted`).
+const NO_SHADOW: StringName = &"no_shadow"
 ## The metadata keys and what each is when it is missing.
 const REACH: StringName = &"light_reach"
 const STRENGTH: StringName = &"light_strength"

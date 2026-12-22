@@ -93,10 +93,10 @@ var _shown_count: int = 0
 ## The rows (grown, never shrunk) and the open ids' buffer.
 var _rows: PackedFloat32Array = PackedFloat32Array()
 var _ids: PackedInt32Array = PackedInt32Array()
-## Which bodies move (`BodyView.has_mover`, fixed once a body is set up), kept a node (the performance
+## Which bodies cast one (`casts`, fixed once a body is set up), kept a node (the performance
 ## pass of 2026-12-14): a frame passes the props near the views, which cast none, with two array
 ## reads. A test sets `asks_every_frame` to ask each body's node every frame, to compare the two.
-var _movers: BodyFactsScript = BodyFactsScript.new(func(body: Actor) -> bool: return body.seen.has_mover)
+var _casters: BodyFactsScript = BodyFactsScript.new(casts)
 var asks_every_frame: bool = false
 var _no_nodes: PackedInt64Array = PackedInt64Array()
 ## This frame's lights: where, how far they reach, how bright, and who carries each (NONE: nobody).
@@ -205,6 +205,12 @@ func find_drawn_owners() -> void:
 			_own_drawn(node)
 
 
+## Whether `body` casts a shadow at all: it moves, and is not planted in the ground (its art stands in
+## its own earth, `LightSpot.NO_SHADOW`). Never changes once a body is set up.
+static func casts(body: Actor) -> bool:
+	return body.seen.has_mover and not body.is_in_group(LightSpot.NO_SHADOW)
+
+
 ## Whether the body `body` has a drawn shadow of its own.
 func has_drawn(body: Node) -> bool:
 	return _drawn_owners.has(body.get_instance_id())
@@ -299,9 +305,11 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 		var body: Actor = null
 		if asks_every_frame:
 			body = table.node_of(id) as Actor
+			if body == null or not casts(body):
+				continue
 		else:
 			var node: int = nodes[id] if table.is_open(id) else 0
-			if not _movers.of(id, node):
+			if not _casters.of(id, node):
 				continue
 			body = instance_from_id(node) as Actor
 		if body == null:
@@ -311,7 +319,7 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 		# keeps under the body as drawn.
 		var row: BodyView = body.seen
 		var foot: float = row.foot_radius()
-		if foot < 0.0 or not row.has_mover or not body.is_inside_tree() or body.is_queued_for_deletion() or not body.is_visible_in_tree():
+		if foot < 0.0 or not body.is_inside_tree() or body.is_queued_for_deletion() or not body.is_visible_in_tree():
 			continue
 		var feet: Vector2 = table.place_of(body) + Vector2(0.0, DROP)
 		if not seen.is_empty() and not seen.has_point(feet, VIEW_MARGIN):

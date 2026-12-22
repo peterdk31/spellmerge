@@ -41,7 +41,8 @@ extends ActorLook
 ## step every part is drawn by that pose and motion (its lean, lag, swish, squash, sway, wall squash,
 ## shudder and pose frames), at `full_speed` px/s whole; the part that `carries_face` takes the
 ## actor's `Face` with it. A layered body's lift (the hop or the bob) moves its `Sprite`, and with it
-## every part. `hops` false: it never hops, only bobs (a body that hovers).
+## every part. `hops` false: it never hops, only bobs (a body that hovers);
+## `planted`: neither, and no shadow (a body stuck in the ground).
 ##
 ## Phases (enemy AI AI7): a boss's phase look (`PhaseLook`) brings its body sprite, its parts' art by
 ## name (`parts`) and motes that follow the body (`motes`, from the part `motes_on`: a node it adds
@@ -81,6 +82,9 @@ const HOP_IDLE: float = 1.0
 @export var full_speed: float = 120.0
 ## False: it never hops, only bobs, walking or standing (a body that hovers).
 @export var hops: bool = true
+## True: it is planted in the ground (a Fallen Staff, graveyard GY7): it neither hops nor bobs, and
+## no shadow is cast under it, as its art stands in its own earth.
+@export var planted: bool = false
 
 var _idle_texture: Texture2D = null
 ## The body sprite as the scene made it (a snapshot's phase is shown from it again).
@@ -117,6 +121,8 @@ var _detail: float = 1.0
 
 func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
+	if planted:
+		actor.add_to_group(LightSpot.NO_SHADOW)
 	if sprite == null:
 		sprite = actor.get_node_or_null(^"Sprite") as Sprite2D
 	if animation == null:
@@ -254,7 +260,9 @@ func _hop(delta: float, dir: Vector2) -> void:
 	_hop_time += delta
 	var walking: bool = hops and seen.velocity.length_squared() > HOP_SPEED * HOP_SPEED
 	var up: float = 0.0
-	if walking:
+	if planted:
+		up = 0.0
+	elif walking:
 		up = roundf(absf(sin(_hop_time * HOP_RATE * PI)) * HOP_HEIGHT)
 	else:
 		up = roundf((sin(_hop_time * HOP_RATE) * 0.5 + 0.5) * HOP_IDLE)

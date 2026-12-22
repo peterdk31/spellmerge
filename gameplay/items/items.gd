@@ -219,9 +219,14 @@ func look(feet: Vector2, reach: float, sight: GroundSight) -> void:
 
 ## Where a drop from feet at `feet` lands: a step away (DROP_STEPS), the first free way of
 ## DIRECTIONS taken from the side away from `away` (the item the body would take next; none: from
-## below), at the feet when every way is blocked (by walls or by items lying there).
-func drop_spot(feet: Vector2, away: Vector2 = Vector2.INF) -> Vector2:
+## below), at the feet when every way is blocked (by walls or by items lying there). With `clear`, that
+## far away first (a boss's grave).
+func drop_spot(feet: Vector2, away: Vector2 = Vector2.INF, clear: float = 0.0) -> Vector2:
 	var order: Array[int] = _ways_from(feet, away)
+	if clear > 0.0:
+		for way: int in order:
+			if _free(feet, feet + DIRECTIONS[way] * clear):
+				return feet + DIRECTIONS[way] * clear
 	for distance in DROP_STEPS:
 		for way: int in order:
 			var spot: Vector2 = feet + DIRECTIONS[way] * distance
@@ -370,7 +375,9 @@ func _on_item_drop_requested(actor: int, stack: ItemStack) -> void:
 		return
 	var feet: Vector2 = Actor.place_of(body)
 	var next: int = PickupRule.nearest(_rows, feet)
-	lay(stack, drop_spot(feet, _rows[next].at if next >= 0 else Vector2.INF))
+	var fallen := body as Actor
+	var burial: BossBurial = fallen.data.burial if fallen != null and fallen.is_dying() and fallen.data != null else null
+	lay(stack, drop_spot(feet, _rows[next].at if next >= 0 else Vector2.INF, burial.keeps_clear if burial != null else 0.0))
 	# Not walked over by its dropper till its feet leave it (a drop at the feet when all is blocked);
 	# a dying body's drop waits for nobody (its id may be given again).
 	if not (body is Actor and (body as Actor).is_dying()):

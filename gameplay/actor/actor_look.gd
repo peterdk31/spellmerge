@@ -67,6 +67,11 @@ func setup(owner_actor: Actor) -> void:
 	seen = owner_actor.seen if owner_actor != null else null
 
 
+## What its body is doing, for a look that keeps it (`BodyPose`; null: none).
+func body() -> BodyPose:
+	return null
+
+
 ## Show the actor as it is now, after a snapshot gave it its state back: what the look follows from
 ## moments it was told of (a prop's state) is read again, and no moment plays. The base has none.
 func sync() -> void:

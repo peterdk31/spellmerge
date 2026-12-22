@@ -265,7 +265,7 @@ func _coming_in() -> BossEntrance:
 func _at(into: float) -> void:
 	pose.into = into
 	if into < 0.0:
-		pose.entrance = null
+		pose.passage = null
 	_frames(1)
 	piece.show_pose(pose)
 
@@ -274,7 +274,7 @@ func test_it_comes_in_a_stage_at_a_time() -> void:
 	spirit.comes = &"cloth"
 	spirit.eyes_open = &"eyes"
 	spirit.tear_falls = &"tear"
-	pose.entrance = _coming_in()
+	pose.passage = _coming_in()
 	_at(0.0)
 	check_equal(_told(&"forming"), Vector3(1.0, 1.0, 0.0), "nothing of it")
 	check(lamp.level < 0.5, "a faint light")
@@ -298,7 +298,7 @@ func test_a_part_comes_up_out_of_the_ground_and_lights_up() -> void:
 	piece.lights = &"cloth"
 	var own_shading := ShaderMaterial.new()
 	piece.material = own_shading
-	pose.entrance = _coming_in()
+	pose.passage = _coming_in()
 	_at(0.0)
 	check(piece.position.y >= 40.0, "under the ground")
 	check((piece.material as ShaderMaterial).shader == BodyPart.GROUND_CUT, "cut at the floor")

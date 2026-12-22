@@ -3,6 +3,8 @@ extends "res://tests/support/screenshot.gd"
 ## one, asleep in the ground, woken by a wizard that walks up to it, through its stages, then its intro.
 ## It plays in a copy of a crypt arena, or in the room `-- --room=<id>`.
 ##
+## With `-- --burial` its death instead (`BossBurial`), if it has one: it stands, is killed and goes.
+##
 ## Saves a still a moment (`entrance_<id>_<nn>_<stage>`: a stage nine tenths done; 3x). `-- --clip` saves
 ## every CLIP_EVERY-th frame of the whole picture instead (`clip_entrance_<id>_<n>`), the intro with it.
 ##
@@ -24,6 +26,7 @@ var _input: Node = null
 var _events: EventBus = null
 var _boss: Actor = null
 var _clip: bool = false
+var _burial: bool = false
 var _frames: int = 0
 
 
@@ -43,29 +46,40 @@ func take() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--clip":
 			_clip = true
+		if arg == "--burial":
+			_burial = true
 		if arg.begins_with("--room="):
 			template = registry.call("get_resource", &"rooms", StringName(arg.trim_prefix("--room="))) as RoomBase
 	SessionRules.machine().boss_intros = 1
 	for id: StringName in registry.call("get_ids", &"bosses"):
 		var data := registry.call("get_resource", &"bosses", id) as EnemyBase
-		if data.entrance != null:
+		if data.entrance != null and (data.burial != null or not _burial):
 			await _play(registry, data, template)
 
 
 func _play(registry: Node, data: EnemyBase, template: RoomBase) -> void:
 	var kept: Array[StringName] = data.biomes
 	data.biomes = [ALONE] as Array[StringName]
+	var parts_kept: Array = [data.entrance, data.boss_intro]
+	if _burial:
+		data.entrance = null
+		data.boss_intro = null
 	var room := template.duplicate() as RoomBase
 	room.id = ALONE
 	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_BOSS))
 	_flow.call("start_run", 0)
 	if await wait_for(_find.bind(data.id), 600):
-		await _film(data)
+		if _burial:
+			await _film_burial(data)
+		else:
+			await _film(data)
 	else:
 		fail("the boss '%s' did not come" % data.id)
 	_flow.call("stop_run")
 	await settle(3)
 	data.biomes = kept
+	data.entrance = parts_kept[0]
+	data.boss_intro = parts_kept[1]
 
 
 func _find(id: StringName) -> bool:
@@ -107,6 +121,26 @@ func _film(data: EnemyBase) -> void:
 		await snap(home + Vector2(0.0, -40.0), "entrance_%s_99_stands" % data.id, HALF, ZOOM)
 
 
+## Killed as it stands, its light given back, into the ground.
+func _film_burial(data: EnemyBase) -> void:
+	var wizard := _flow.call("get_wizard", 0) as Actor
+	wizard.set_place(_boss.place() + Vector2(-WALKS_FROM * 0.6, 30.0))
+	for tick in ASLEEP_TICKS:
+		await _frame(data)
+	var home: Vector2 = _boss.place()
+	_boss.health.take(data.max_health * 10.0)
+	var stages: Array[EntranceStage] = data.burial.stages.duplicate()
+	stages.sort_custom(func(a: EntranceStage, b: EntranceStage) -> bool: return a.to < b.to)
+	var at: int = 0
+	for tick in ceili((data.burial.seconds + 3.0) * 60.0):
+		await _frame(data)
+		while not _clip and at < stages.size() and float(tick) / 60.0 >= lerpf(stages[at].from, stages[at].to, 0.7):
+			await snap(home + Vector2(0.0, -40.0), "burial_%s_%02d_%s" % [data.id, at + 1, stages[at].id], HALF, ZOOM)
+			at += 1
+	if not _clip:
+		await snap(home + Vector2(0.0, -40.0), "burial_%s_99_gone" % data.id, HALF, ZOOM)
+
+
 ## Its pages, each read for a moment.
 func _film_intro(data: EnemyBase) -> void:
 	var intro: Node = root.get_node("Hud").call("get_boss_intro")
@@ -131,5 +165,5 @@ func _walk(way: Vector2) -> void:
 func _frame(data: EnemyBase) -> void:
 	await physics_frame
 	if _clip and _frames % CLIP_EVERY == 0:
-		save(await grab(), "clip_entrance_%s_%04d" % [data.id, _frames / CLIP_EVERY])
+		save(await grab(), "clip_%s_%s_%04d" % ["burial" if _burial else "entrance", data.id, _frames / CLIP_EVERY])
 	_frames += 1

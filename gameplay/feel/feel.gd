@@ -667,6 +667,8 @@ var _fall_motes: Callable = Callable()
 var _spawn_look: SpawnLook = null
 ## The ground a boss with an entrance comes out of (`EntranceLook`, `BossEntrance`).
 var _entrance_look: EntranceLook = null
+## Dead bosses on their way into the ground (`Burials`, `BossBurial`).
+var _burials: Burials = null
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
 ## The sign that a hover for a while is about to end (`hover_end_look.gd`).
@@ -1208,6 +1210,12 @@ func _ready() -> void:
 	_entrance_look.shake = _job_view._rumble
 	_entrance_look.hush = _spectacle.hush
 	add_child(_entrance_look)
+	_burials = Burials.new()
+	_burials.name = "Burials"
+	# Over the floor's looks and under the shots, as a dead body's flying pieces are.
+	_burials.z_index = RemnantsScript.FLY_Z
+	_burials.ground_near = _job_view._ground_near
+	add_child(_burials)
 	# A vanishing body's glimmers drift over the dark, so where it is steered is seen (graveyard GY13).
 	_fade_look = FadeLookScript.new()
 	_fade_look.name = "FadeLook"
@@ -1753,7 +1761,8 @@ func step(real_delta: float) -> void:
 	if _spawn_look != null:
 		_spawn_look.step(_actor_table(), real_delta)
 	if _entrance_look != null:
-		_entrance_look.step(_actor_table(), real_delta)
+		_burials.step(real_delta)
+		_entrance_look.step(_actor_table(), real_delta, _burials)
 	_profile_mark(2)
 	var picture: Rect2 = _job_view._picture()
 	var focus: Vector2 = _job_view._focus(picture)

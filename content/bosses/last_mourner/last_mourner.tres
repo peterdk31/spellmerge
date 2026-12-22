@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=21 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/last_mourner/last_mourner.tscn" id="2_scene"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="6_stage"]
 [ext_resource type="Script" path="res://core/base/boss_intro.gd" id="7_intro"]
 [ext_resource type="Texture2D" path="res://content/bosses/last_mourner/portrait@2x.png" id="8_portrait"]
+[ext_resource type="Script" path="res://core/base/boss_burial.gd" id="9_burial"]
 
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("3_stats")
@@ -94,6 +95,69 @@ lent_from = 300.0
 dims_in = &"dark"
 dims = 0.75
 
+[sub_resource type="Resource" id="Burial_eyes"]
+script = ExtResource("6_stage")
+id = &"eyes"
+from = 0.7
+to = 1.2
+cue = &"mourner_rest"
+
+[sub_resource type="Resource" id="Burial_cloak"]
+script = ExtResource("6_stage")
+id = &"cloak"
+from = 1.3
+to = 3.0
+cue = &"mourner_unravel"
+
+[sub_resource type="Resource" id="Burial_dark"]
+script = ExtResource("6_stage")
+id = &"dark"
+from = 0.5
+to = 5.2
+
+[sub_resource type="Resource" id="Burial_home"]
+script = ExtResource("6_stage")
+id = &"home"
+from = 1.9
+to = 4.6
+cue = &"mourner_return"
+
+[sub_resource type="Resource" id="Burial_light"]
+script = ExtResource("6_stage")
+id = &"light"
+from = 3.0
+to = 3.7
+cue = &"mourner_dim"
+
+[sub_resource type="Resource" id="Burial_open"]
+script = ExtResource("6_stage")
+id = &"open"
+from = 3.3
+to = 4.1
+cue = &"mourner_open"
+shake = 0.35
+
+[sub_resource type="Resource" id="Burial_staff"]
+script = ExtResource("6_stage")
+id = &"staff"
+from = 4.0
+to = 5.9
+cue = &"mourner_sink"
+shake = 0.42
+
+[sub_resource type="Resource" id="Resource_burial"]
+script = ExtResource("9_burial")
+seconds = 6.1
+stages = Array[ExtResource("6_stage")]([SubResource("Burial_eyes"), SubResource("Burial_cloak"), SubResource("Burial_dark"), SubResource("Burial_home"), SubResource("Burial_light"), SubResource("Burial_open"), SubResource("Burial_staff")])
+accent = &"ice"
+ground = 30.0
+wisps_in = &"cloak"
+breaks_in = &"open"
+lent_in = &"home"
+lent_from = 300.0
+dims_in = &"dark"
+dims = 0.55
+
 [sub_resource type="Resource" id="Resource_intro"]
 script = ExtResource("7_intro")
 portrait = ExtResource("8_portrait")
@@ -114,6 +178,7 @@ boss = true
 lore = "Nobody buried it. It has a grave ready for you."
 boss_intro = SubResource("Resource_intro")
 entrance = SubResource("Resource_entrance")
+burial = SubResource("Resource_burial")
 hit_color = Color(0.31, 0.839, 0.863, 1)
 stats = SubResource("Resource_stats")
 profile = ExtResource("4_profile")

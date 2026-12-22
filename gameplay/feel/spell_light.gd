@@ -139,6 +139,8 @@ var lens: WarpLensScript = null
 ## The room's light and the colour of its dark (`set_ambient`) and the steps (`set_bands`). Read only.
 var ambient: float = 1.0
 var shade: Color = Color.WHITE
+## How softly the light falls off (`set_ambient`; 0: in its steps). Read only.
+var soft_light: float = 0.0
 ## Whether the dark is read by place in their stead (`set_dark_map`). Read only.
 var dark_mapped: bool = false
 var bands: int = DEFAULT_BANDS
@@ -689,8 +691,11 @@ static func lit_steps() -> Vector4:
 
 
 ## The room's light where nothing lights it (`RoomBase.ambient`; 1.0 the room as it is), and the
-## colour of its dark (`RoomBase.shade`; white an even dark).
-func set_ambient(to: float, dark: Color = Color.WHITE) -> void:
+## colour of its dark (`RoomBase.shade`; white an even dark), and how softly light falls off in it
+## (`RoomBase.soft_light`; 0 in the light's steps).
+func set_ambient(to: float, dark: Color = Color.WHITE, soft: float = 0.0) -> void:
+	soft_light = clampf(soft, 0.0, 1.0)
+	_set_apply(&"soft_light", soft_light)
 	ambient = clampf(to, 0.0, 1.0)
 	shade = Color(clampf(dark.r, 0.0, 1.0), clampf(dark.g, 0.0, 1.0), clampf(dark.b, 0.0, 1.0))
 	_set_apply(&"ambient", ambient)
@@ -698,7 +703,7 @@ func set_ambient(to: float, dark: Color = Color.WHITE) -> void:
 
 
 ## The dark by place, in place of `set_ambient`'s one (a world whose rooms are lit apart): `map`'s
-## colours, already ambient times shade, over `rect` of the world, read smoothly, its edge's past it.
+## colours, already ambient times shade (alpha: how softly light falls off there), over `rect` of the world, read smoothly, its edge's past it.
 ## Null: the one ambient and shade everywhere, the map never read. This node knows nothing of rooms.
 func set_dark_map(map: Texture2D, rect: Rect2 = Rect2()) -> void:
 	dark_mapped = map != null and rect.has_area()

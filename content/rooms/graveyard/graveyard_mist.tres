@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1_base")
 colour = Color(0.66, 0.82, 0.92, 1)
-thickness = 0.5
-middle = 0.35
-edge_reach = 80.0
+thickness = 0.55
+middle = 0.16
+edge_reach = 88.0
 pit_reach = 64.0
 pit_share = 1.0
-spill = 18.0
-patchy = 0.55
-scale = 128.0
-drift = Vector2(5, 1.5)
-in_dark = 1.0
-lit = 0.6
+spill = 26.0
+patchy = 0.8
+scale = 160.0
+drift = Vector2(6, 1.5)
+in_dark = 0.75
+lit = 0.9

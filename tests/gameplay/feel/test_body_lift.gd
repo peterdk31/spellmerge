@@ -1,0 +1,64 @@
+extends "res://tests/support/suite.gd"
+## Bodies kept bright in a dark room (gameplay/feel/body_lift.gd, `RoomBase.body_lift`): every foe and
+## wizard is drawn as much brighter as its room says, a prop and a body with a lamp of its own as they
+## are; a change eases; a falling body is its fall's; and with nothing to lift no body is written.
+const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+const BodyLiftScript := preload("res://gameplay/feel/body_lift.gd")
+const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
+const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
+
+const FRAME: float = 1.0 / 60.0
+
+var _world: Fixture
+var _lift: BodyLiftScript
+var _lights: RoomLightsScript
+
+
+func before_each() -> void:
+	_world = Fixture.new(root)
+	_lift = BodyLiftScript.new()
+	_lights = RoomLightsScript.new(RampTableScript.new())
+	_lights.one_lift = 1.5
+
+
+func after_each() -> void:
+	_world.free_all()
+
+
+func _body(at: Vector2) -> Actor:
+	return _world.add(Actor.new(), at)
+
+
+func test_a_body_is_drawn_as_bright_as_its_room_says() -> void:
+	var body: Actor = _body(Vector2(100.0, 80.0))
+	_lift.step(_world.table, _lights, FRAME)
+	check(is_equal_approx(body.modulate.r, 1.5) and is_equal_approx(body.modulate.b, 1.5) and body.modulate.a == 1.0, "from its first frame: %s" % body.modulate)
+	check_equal(_lift.lifted, 1, "one body lifted")
+
+
+func test_a_prop_and_a_body_of_light_stay_as_they_are() -> void:
+	var prop: Actor = _world.add(Fixture.prop_body(), Vector2(100.0, 80.0))
+	check_equal(_world.table.view.team_of(prop.id), ActorsScript.TEAM_WORLD, "a prop's body")
+	var ghost: Actor = _body(Vector2(200.0, 80.0))
+	ghost.add_child(BodyLamp.new())
+	_lift.step(_world.table, _lights, FRAME)
+	check_equal(prop.modulate, Color.WHITE, "the prop is the room's")
+	check_equal(ghost.modulate, Color.WHITE, "the ghost has its own light")
+
+
+func test_a_change_eases_and_ends_at_nothing_written() -> void:
+	var body: Actor = _body(Vector2(100.0, 80.0))
+	_lift.step(_world.table, _lights, FRAME)
+	var was: float = body.modulate.r
+	var frames: int = 0
+	while _lift.lifted > 0 and frames < 120:
+		_lift.step(_world.table, null, FRAME)
+		check(was - body.modulate.r <= FRAME / BodyLiftScript.EASE_SECONDS + 0.001, "frame %d never jumps" % frames)
+		was = body.modulate.r
+		frames += 1
+	check(frames >= 3 and frames < 120, "spell light off takes %d frames" % frames)
+	check_equal(body.modulate, Color.WHITE, "and ends as it was drawn")
+	body.modulate = Color.RED
+	_lift.step(_world.table, null, FRAME)
+	check_equal(body.modulate, Color.RED, "with nothing to lift no body is written")

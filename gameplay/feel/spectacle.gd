@@ -51,6 +51,7 @@ const CarriedLightsScript := preload("res://gameplay/feel/carried_lights.gd")
 const AirMotesScript := preload("res://gameplay/feel/air_motes.gd")
 const KindAirScript := preload("res://gameplay/feel/kind_air.gd")
 const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
+const BodyLiftScript := preload("res://gameplay/feel/body_lift.gd")
 const VoidEdgesScript := preload("res://gameplay/feel/void_edges.gd")
 ## The void's air (`void_air`) and the most of the motes' ring it may hold at once (in a pool of its
 ## own, `void_pool`, of twice that many rows, the air filling at most VOID_POOL_SHARE of it).
@@ -225,6 +226,8 @@ var billows_shown: float = 3.0
 var ambient: float = 1.0
 ## The colour of the room's dark (`RoomBase.shade`; atmosphere A), kept with the ambient. Read only.
 var shade: Color = Color.WHITE
+## How softly light falls off in the room (`RoomBase.soft_light`), kept with the ambient. Read only.
+var soft_light: float = 0.0
 ## The hub's dark (`hub_dark.gd`, hub awakening HA5): while on, the light where nothing lights it is
 ## DARK_AMBIENT in DARK_SHADE, whatever the room's (`set_dark`). Read only.
 var dark: bool = false
@@ -367,6 +370,10 @@ var kind_air: KindAirScript = KindAirScript.new(_ramp_table)
 ## hands it its room hearing, `room_lights.pieces`): in place of `ambient`, `shade` and `air`, the first
 ## room's, where they differ.
 var room_lights: RoomLightsScript = RoomLightsScript.new(_ramp_table)
+## Bodies drawn brighter than a dark room leaves them (`body_lift.gd`).
+var body_lift: BodyLiftScript = BodyLiftScript.new()
+## Feel's clock at the lift's last step (-1: none yet).
+var _lift_last: float = -1.0
 ## What drifts in the void between a biome's slabs (the owner, 2026-11-19: the void is black "with
 ## some motes emitted"): `VOID_AIR`'s sparse motes (not lit only: the void has no light), given off
 ## over the view outside every place of the grid and over the dark of the unvisited rooms (an unseen
@@ -564,6 +571,8 @@ func step(now: float, table: ActorsScript = null) -> void:
 	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
 	if room_lights.lay(grid):
 		_light_rooms()
+	body_lift.step(table, room_lights if light != null and not dark else null, clampf(now - _lift_last, 0.0, 0.25) if _lift_last >= 0.0 else 0.0)
+	_lift_last = now
 	var air_bounds: Rect2 = projectiles.shot_view.bounds() if projectiles != null else Rect2()
 	if room_lights.airs.is_empty():
 		air.give_off_in(now, air_pool, seen, air_bounds, air_share)
@@ -2014,7 +2023,7 @@ func set_dark(on: bool) -> void:
 func _light_rooms() -> void:
 	if light == null:
 		return
-	light.set_ambient(ambient_now(), shade_now())
+	light.set_ambient(ambient_now(), shade_now(), 0.0 if dark else soft_light)
 	light.set_dark_map(null if dark else room_lights.map, room_lights.map_rect)
 
 
@@ -2038,6 +2047,8 @@ func use_room(room: RoomBase) -> void:
 	_take_surface_kinds()
 	ambient = room.ambient if room != null else 1.0
 	shade = room.shade if room != null else Color.WHITE
+	soft_light = room.soft_light if room != null else 0.0
+	room_lights.one_lift = room.body_lift if room != null else 1.0
 	air.use(room.air if room != null else null)
 	_mist_data = room.mist if room != null else null
 	if mist != null:

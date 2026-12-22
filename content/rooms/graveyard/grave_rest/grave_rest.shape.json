@@ -61,7 +61,7 @@
 	},
 	"areas": [
 		{
-			"ground": "earth",
+			"ground": "grave_earth",
 			"centre": [
 				224,
 				186
@@ -87,7 +87,7 @@
 			"seed": 3
 		},
 		{
-			"ground": "earth",
+			"ground": "grave_earth",
 			"centre": [
 				90,
 				192
@@ -113,7 +113,7 @@
 			"seed": 5
 		},
 		{
-			"ground": "earth",
+			"ground": "grave_earth",
 			"centre": [
 				358,
 				192

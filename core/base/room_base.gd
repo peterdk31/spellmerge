@@ -67,6 +67,14 @@ extends Resource
 ## it, a pixel is its art times `ambient` times this, channel by channel, so warm light falls on a
 ## cool dark. White (the default) is an even dark, as `ambient` alone. Drawn only with spell light.
 @export var shade: Color = Color.WHITE
+## How softly light falls off in the room: 0 (the default) in the light's hard bands, 1 smoothly to
+## nothing at its reach (a lantern in a graveyard's night), between them a mix. The most light and where
+## it is reached are the same. Its own part of a world, as `ambient` is. Drawn only with spell light.
+@export_range(0.0, 1.0, 0.05) var soft_light: float = 0.0
+## How much brighter bodies are drawn than the room's dark leaves them (gameplay/feel/body_lift.gd), so
+## foes and players stand out of a night: 1 (the default) as dark as the floor. One over `ambient` is as
+## much as it can be worth. Its own part of a world, as `ambient` is. Drawn only with spell light.
+@export_range(1.0, 3.0, 0.05) var body_lift: float = 1.0
 ## What drifts in the room's air (docs/milestones/atmosphere.md, B): a `MoteSource` given off over
 ## the whole room by Feel (gameplay/feel/air_motes.gd), its `rate` the motes a second for every
 ## AIR_AREA square pixels of the room in view, from anywhere in it, each shown `height` px over a

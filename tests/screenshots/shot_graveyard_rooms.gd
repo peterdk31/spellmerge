@@ -5,13 +5,21 @@ extends "res://tests/support/screenshot.gd"
 ## - `<id>_fight`: the room as four players see it a few seconds into its fight, casting at the nearest
 ##   foe (the boss's hall: its boss; a room no fight stands in has none).
 ##
-## `-- --room=<id>` takes one room only.
+## `-- --room=<id>` takes one room only; `--ambient=<share>` shows them in another light
+## (bodies lifted out of it as much more) and names the
+## pictures `<id>_rest_<percent>`, for a choice between looks. A fight is played from one seed, so two
+## runs of a room show the same moment.
 
 const BIOME: StringName = &"graveyard"
 ## Frames the room settles for its rest picture, and the fight runs for its own.
 const REST_FRAMES: int = 120
 const FIGHT_FRAMES: int = 240
 const BUDGET: int = 18
+const FIGHT_SEED: int = 5
+
+## What `--ambient` named (-1: the rooms' own light), and the end of the pictures' names for it.
+var _ambient: float = -1.0
+var _named: String = ""
 
 var _flow: Node = null
 var _input: Node = null
@@ -32,6 +40,9 @@ func take() -> void:
 	var only: String = ""
 	for word: String in OS.get_cmdline_user_args():
 		only = word.trim_prefix("--room=") if word.begins_with("--room=") else only
+		if word.begins_with("--ambient="):
+			_ambient = word.trim_prefix("--ambient=").to_float()
+			_named = "_%d" % roundi(_ambient * 100.0)
 	for item: Resource in root.get_node("Registry").call("get_all", &"rooms"):
 		var room := item as RoomBase
 		if room == null or room.biome != BIOME or room.kinds.is_empty() or String(room.id).begins_with(PinnedRun.PREFIX):
@@ -63,7 +74,7 @@ func _rest(room: RoomBase) -> void:
 	camera.position = middle
 	_hud(false)
 	await settle(2)
-	save(await grab(), "%s_rest" % room.id)
+	save(await grab(), "%s_rest%s" % [room.id, _named])
 	_hud(true)
 	feel.set_process(true)
 
@@ -77,7 +88,7 @@ func _fight(room: RoomBase) -> void:
 		for seat in 4:
 			_input.call("send_virtual_aim", seat, _aim(seat))
 		await physics_frame
-	save(await grab(), "%s_fight" % room.id)
+	save(await grab(), "%s_fight%s" % [room.id, _named])
 	for seat in 4:
 		_input.call("send_virtual", seat, &"staff_1", 0.0)
 
@@ -87,6 +98,10 @@ func _start(room: RoomBase, fill: StringName) -> bool:
 	_flow.call("stop_run")
 	var copy := room.duplicate() as RoomBase
 	copy.id = StringName("%s_%s" % [room.id, fill])
+	if _ambient >= 0.0:
+		copy.ambient = _ambient
+		copy.body_lift = snappedf(clampf(0.93 / _ambient, 1.0, 3.0), 0.05)
+	seed(FIGHT_SEED)
 	_flow.set("run_id_to_play", PinnedRun.pin(root.get_node("Registry"), copy, &"", fill, BUDGET))
 	if not _flow.call("start_run", 0):
 		fail("the run of %s did not start" % room.id)

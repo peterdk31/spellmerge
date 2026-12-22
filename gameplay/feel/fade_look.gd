@@ -110,7 +110,7 @@ func _draw_body(table: ActorsView, body: Actor) -> void:
 		_returning[key] = true
 	_drawn[key] = gone
 	_places[key] = body.seen.place_seen()
-	RenderingServer.canvas_item_set_modulate(body.get_canvas_item(), Color(1.0, 1.0, 1.0, smoothstep(0.0, 1.0, shown)))
+	RenderingServer.canvas_item_set_modulate(body.get_canvas_item(), Color(body.modulate, smoothstep(0.0, 1.0, shown)))
 	_glow_radius[key] = 0.0
 	if gone:
 		_glow(table, body, smoothstep(0.0, OPENS, body.seen.fade_glow()), body.seen.fade_glow())
@@ -191,7 +191,7 @@ func _put_back() -> void:
 			_left_through.append(_glow_through[key])
 			_left_tint.append(_glow_tint[key])
 		if not died:
-			RenderingServer.canvas_item_set_modulate(body.get_canvas_item(), Color.WHITE)
+			RenderingServer.canvas_item_set_modulate(body.get_canvas_item(), body.modulate)
 		_drawn.erase(key)
 		_places.erase(key)
 		_returning.erase(key)

@@ -17,6 +17,7 @@ extends "res://tests/support/suite.gd"
 
 const MadeUpBiome := preload("res://tests/support/made_up_biome.gd")
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const WorldHashes := preload("res://tests/support/world_hashes.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## Seeds each style is generated from.
@@ -177,7 +178,7 @@ const PINNED_CRYPT: Array[StringName] = [
 ]
 ## The crypt's maps of PINNED_SEEDS (one player), so pinned runs (bench/pinned_run.gd) and replays
 ## keep their maps. Made from the crypt's templates of PINNED_CRYPT alone (`_pinned_crypt`), so a crypt
-## room added later changes none of them. Pinned again by open-world OW2 (decision 10: 20 to 28 rooms,
+## room or enemy added later changes none of them. Pinned again by open-world OW2 (decision 10: 20 to 28 rooms,
 ## 5 fights on the way, the off-way kinds, the styles' shorter ways), whose rules make new maps of
 ## every seed; again 2026-12-15 (the boss's hall's three doorways, the world's main joins leaving it);
 ## again 2026-12-16 (meta progression MP5c: the Rune Hollow's line in the kind table, one to three a
@@ -230,14 +231,15 @@ func test_a_biome_whose_templates_suffice_makes_the_maps_it_made() -> void:
 	check_equal(cellar_hashes, CELLAR_HASHES, "the cellar's pinned seeds make the maps they made")
 
 
-## `content` with only the crypt's templates of PINNED_CRYPT (every other biome's rooms kept).
+## `content` with only the crypt's templates of PINNED_CRYPT (every other biome's rooms kept) and the
+## enemies pinned with the worlds (`WorldHashes.pin_foes`).
 static func _pinned_crypt(content: RunContent) -> RunContent:
 	var kept: Array[RoomBase] = []
 	for room: RoomBase in content.rooms:
 		if room.biome != &"crypt" or PINNED_CRYPT.has(room.id):
 			kept.append(room)
 	content.rooms = kept
-	return content
+	return WorldHashes.pin_foes(content)
 
 
 ## The crypt's shapes of PINNED_CRYPT alone, in their order.

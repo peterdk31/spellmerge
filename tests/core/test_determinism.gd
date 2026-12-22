@@ -32,6 +32,11 @@ func test_a_leap_with_casts_waiting_plays_the_same_twice() -> void:
 	_check_twice(&"leap")
 
 
+## Hovers to their ends, over a prop and over a pit (the owner's first active relics, 2026-12-22).
+func test_hovers_play_the_same_twice() -> void:
+	_check_twice(&"uses")
+
+
 ## The view stepped thrice (online-ready N9): a simulation script's drawing (the functions it lists
 ## in VIEW: the projectile manager's `update_draw`) may read the game but never write it, so a run
 ## whose drawing runs three times between ticks, as at a high frame rate, plays the same as one

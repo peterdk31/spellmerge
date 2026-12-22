@@ -127,7 +127,7 @@ var current: int = 0
 var number: int = -1
 
 ## Not state: the compiled staffs' cache (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects"]
+const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects", &"_due_builds"]
 
 ## Every compiled staff, by "spells id|staff id|cards".
 static var _cache: Dictionary = {}
@@ -216,6 +216,8 @@ var start_levels: Array = []
 ## never change for it, so nobody takes a lent card out of a staff.
 var lent: Dictionary[StringName, int] = {}
 var _lent_due: int = 0
+## Those staffs' builds with what is lent, kept while they wait for it (`_take_lent`).
+var _due_builds: Dictionary[int, CompiledStaff] = {}
 ## What `_push_place` sent last: the feet, aim and staff on show it was worked out from (INF feet:
 ## send at the next step), the anchor and the staff tip it sent.
 var _placed_feet: Vector2 = Vector2.INF
@@ -382,24 +384,36 @@ func step(delta: float) -> void:
 ## free place for them (`with_lent`), until others are lent (none: no more). A staff changes between its casts, never
 ## in one: one that waits for a landing, winds up, holds a sustained carrier or has firings of a cast
 ## still to leave changes once that is out, so a telegraph always comes true, and its cycle goes on
-## where it was. What it cast before (a bolt in the air, a beam that burns) keeps the elements it was
-## cast with.
+## where it was. The beams it has burning change at once, each going on as it is
+## (`Spells.change_infusions`; the owner, 2026-12-22); whatever has left it (a bolt in the air) keeps
+## the elements it was cast with.
 func lend(cards: Dictionary[StringName, int]) -> void:
 	if cards == lent and cards.keys() == lent.keys():
 		return
 	lent = cards.duplicate()
 	_lent_due = (1 << staff_count) - 1
+	_due_builds.clear()
 
 
-## Every staff that is free takes the lent cards, or lets them go.
+## Every staff that is free takes the lent cards, or lets them go; a busy one waits. The beams they cast
+## before change at once, whether their staff is free or not (asked each step while it waits: a cast
+## under way may still make one).
 func _take_lent() -> void:
 	for at in staff_count:
-		if _lent_due & (1 << at) == 0 or is_waiting(at) or actor.spells.is_staff_busy(number, at):
+		if _lent_due & (1 << at) == 0:
 			continue
+		var free: bool = not is_waiting(at) and not actor.spells.is_staff_busy(number, at)
 		if holds(at):
-			_install(at, true)
-			_signals.staff_built.emit(at)
-		_lent_due &= ~(1 << at)
+			if not _due_builds.has(at):
+				_due_builds[at] = _build_of(at)
+			var build: CompiledStaff = _due_builds[at]
+			if free:
+				_install(at, true)
+				_signals.staff_built.emit(at)
+			actor.spells.change_infusions(number, at, build)
+		if free:
+			_lent_due &= ~(1 << at)
+			_due_builds.erase(at)
 
 
 ## `cards` with the element cards `elements` in their free places, and `card_levels` moved with them:
@@ -1355,6 +1369,7 @@ func set_relic_effects(effects: RelicEffects) -> bool:
 ## After a snapshot (core/sim/README.md, "Snapshots"): Spells is told its relics again, from its
 ## Inventory's bag (the state), as it was before; its compiled staffs are Spells' own state.
 func rebuild_derived() -> void:
+	_due_builds.clear()
 	_sense_relics(true)
 
 
@@ -1374,17 +1389,22 @@ func _sense_relics(from_bag: bool) -> bool:
 func _install(at: int, keep_turn: bool = false) -> void:
 	# A staff built again starts anew: a cast of the old one that waited for a landing is not made.
 	_forget_wait(at)
+	_due_builds.erase(at)
 	if actor.spells == null or number < 0:
 		_has_build[at] = 0
 		return
+	_has_build[at] = 1 if actor.spells.install_staff(number, at, _build_of(at), keep_turn) != 0 else 0
+
+
+## Staff `at` compiled (or found), with the cards it is lent.
+func _build_of(at: int) -> CompiledStaff:
 	var cards: Array[StringName] = _cards[at]
 	var levels: PackedInt32Array = _levels[at]
 	if not lent.is_empty():
 		var with: Array = with_lent(cards, levels, lent)
 		cards = with[0]
 		levels = with[1]
-	var compiled: CompiledStaff = _compiled(cards, staff_of(at), slot_count(at), levels)
-	_has_build[at] = 1 if actor.spells.install_staff(number, at, compiled, keep_turn) != 0 else 0
+	return _compiled(cards, staff_of(at), slot_count(at), levels)
 
 
 func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:

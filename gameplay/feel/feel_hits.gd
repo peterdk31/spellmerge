@@ -849,7 +849,7 @@ func _leave_remnant(body: Sprite2D, enemy: Node) -> void:
 			feel._spectacle.break_body(part, unsquash * part.global_transform, preset.death_mote_kind, preset.death_mote_share * FeelScript.REMNANT_MOTE_SHARE, most, preset.death_mote_speed, preset.death_mote_up)
 	var feet: Vector2 = (enemy as Node2D).global_position
 	var middle: Vector2 = feet + ((enemy as Actor).body_offset if enemy is Actor else Vector2.ZERO)
-	feel._remnants.leave(body, middle, feet.y, unsquash)
+	feel._remnants.leave(body, middle, feet.y, unsquash, feel._fade_look.coming_apart(enemy) if feel._fade_look != null else null)
 
 
 ## The sprite a body's art is: its `Sprite`, or, for a layered body (it has `BodyPart`s, whatever

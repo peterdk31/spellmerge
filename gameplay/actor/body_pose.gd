@@ -74,7 +74,7 @@ var aim: Vector2 = Vector2.DOWN
 var daze: float = 0.0
 var beaming: bool = false
 ## How far it has faded away, as its fade says and eased no further (0 here, 1 gone; `BodyView.fade_shown`).
-## The body itself is drawn that clear already (gameplay/feel/fade_look.gd): a part may only change its shape.
+## The body is drawn coming apart already (gameplay/feel/fade_look.gd), but for a body of light, which does so itself.
 var faded: float = 0.0
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5

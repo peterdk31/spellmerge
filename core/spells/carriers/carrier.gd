@@ -495,6 +495,25 @@ func in_hand(_actor: int) -> bool:
 	return false
 
 
+## `actor` begins to go (it fades away, `Spells.let_go`): what it holds in its hand as long as it
+## stands there (a beam) ends now, quietly. A blow under way is not held: it ends with its body.
+func let_go(_actor: int) -> void:
+	pass
+
+
+## True when a live row of it can take on other infusions as it is (`change_tag`): a beam burns on in
+## another element. What leaves the hand as it is cast keeps what it was cast with.
+func changes_infusions() -> bool:
+	return false
+
+
+## Its live rows of the tag `from` go on, just as they are, under the tag `to` as `spell`: the same
+## cards but for the infusions on it (`SpellGenerations.change_infusions`, which moves what else is kept
+## by the tag). Returns how many there were.
+func change_tag(_from: int, _to: int, _spell: CompiledSpell) -> int:
+	return 0
+
+
 ## Every row of it gone at once, quietly (`Spells.clear`).
 func clear() -> void:
 	pass

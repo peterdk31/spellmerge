@@ -124,21 +124,21 @@ const NO_SLOT: String = "There is no such slot."
 const NO_CARD: String = "You do not have that card."
 const NO_HAND: String = "There is no such staff slot."
 const NO_ROOM: String = "That bag is full."
-const NO_ITEM: String = "You do not have that."
+const NO_ITEM: String = ItemUses.NO_ITEM
 ## Why a sigil is not put on a staff (staff-language L4).
 const SIGILS_FULL: String = "That staff holds three sigils already."
 const SIGIL_TWICE: String = "That staff has that sigil already."
 ## Why the inventory's use of a thing is refused (`bag_use_requested`): it is no potion, or a potion
 ## that only heals while the body is whole.
-const NO_USE: String = "That cannot be used."
+const NO_USE: String = ItemUses.NO_USE
 ## Why a drop of a kind that is never dropped (none today: everything is, the owner, 2026-11-19) is refused.
 const NO_DROP: String = "That cannot be dropped."
-const NO_NEED: String = "You are already whole."
-const NO_CHARGE: String = "That is still recharging."
+const NO_NEED: String = ItemUses.NO_NEED
+const NO_CHARGE: String = ItemUses.NO_CHARGE
 ## Why a relic is not worn (the owner's relic slots of 2026-12-07): every slot wears one, or an active
 ## relic used while it is not worn (only a worn relic does anything).
 const SLOTS_FULL: String = "Your relic slots are full."
-const NOT_WORN: String = "Wear that relic to use it."
+const NOT_WORN: String = ItemUses.NOT_WORN
 ## Why every request of the builder's and the inventory's is refused while the home body is down
 ## (items I7b): the HUD closes both menus then, but a command can still arrive (a late frame online).
 const NO_DOWN: String = "You cannot do that while down."
@@ -976,39 +976,17 @@ func _on_quick_use_requested(player: int, slot: int) -> void:
 
 ## Use one `id` of `bag` of the shown body: an item with a use (`ItemKinds.use_of`, an `ItemUse`: a
 ## potion, an active relic, a rift shard) has it done: more most health, then a heal, through Combat;
-## a pocket's portal asked of Flow where the body stands (`pocket_open_requested`); one copy taken
+## its effect begun on the body (`UseEffect`); a pocket's portal asked of Flow where the body stands
+## (`pocket_open_requested`); one copy taken
 ## when the use is consumed (a potion), kept and recharging for its cooldown when not (an active
 ## relic: `Inventory.start_recharge`); refused as the class doc says.
 func _use_item(bag: StringName, id: StringName) -> void:
 	var shown_body: Actor = shown()
-	var inventory: Inventory = shown_body.inventory
-	if inventory == null or inventory.count_of(bag, id) < 1:
-		_refuse_inventory(NO_ITEM)
+	var why: String = ItemUses.refusal(shown_body, bag, id)
+	if why != "":
+		_refuse_inventory(why)
 		return
-	var use: ItemUse = ItemKinds.use_of(bag, id, registry)
-	if use == null:
-		_refuse_inventory(NO_USE)
-		return
-	if not inventory.in_use(bag, id):
-		# Only a worn relic does anything (the owner, 2026-12-07).
-		_refuse_inventory(NOT_WORN)
-		return
-	if inventory.recharge_left(bag, id) > 0.0:
-		_refuse_inventory(NO_CHARGE)
-		return
-	if shown_body.health == null or use.wasted_on(shown_body.health.health, shown_body.health.max_health):
-		_refuse_inventory(NO_NEED)
-		return
-	var bus: EventsScript = _bus()
-	if bus == null or (use.consumed and not inventory.take(bag, id, 1)):
-		return
-	inventory.start_recharge(bag, id, use.cooldown)
-	if use.gives_health():
-		bus.health_gift_requested.emit(shown_body.id, use.heal, use.more_most)
-	if use.opens_pocket:
-		# A rift shard (open-world OW13): Flow opens a pocket's portal where the body stands, or lays the
-		# shard back down there and says why.
-		bus.pocket_open_requested.emit(shown_body.id, shown_body.place(), ItemKinds.kind_in(bag, id), id)
+	ItemUses.use(shown_body, bag, id, _bus())
 
 
 ## A refusal of the inventory menu's to the seat (`inventory_refused`); nothing for a change made.

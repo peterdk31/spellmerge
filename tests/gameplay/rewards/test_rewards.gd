@@ -896,6 +896,40 @@ func test_an_adds_keys_roll_as_any_foes_and_a_bosss_are_always_laid() -> void:
 	check_equal([_rewards.coins_of(0), _rewards._key_drops, _rewards._drops], [3, rolls, 0], "its coins paid as before, no roll made")
 
 
+## A foe of no coins that wears Trailing Hem and lays it at `chance`.
+func _hem_wearer(chance: float, is_boss: bool = false, is_add: bool = false) -> Actor:
+	var data: EnemyBase = _carrying(0)
+	data.relics = [&"trailing_hem"] as Array[StringName]
+	data.relic_drops = {&"trailing_hem": chance} as Dictionary[StringName, float]
+	data.boss = is_boss
+	return _foe(data, RoomGrid.NO_PLACE, is_add)
+
+
+## The owner, 2026-12-22: the hover relic drops from the boss that wears it "about one win in four", on top
+## of its normal rewards: any foe's data may lay a relic it wears, by its own chance.
+func test_a_foe_lays_a_relic_it_wears_by_its_own_chance() -> void:
+	var laid: Array = _hear_laid()
+	_kill(_hem_wearer(1.0), Vector2(50, 0))
+	check_equal(laid, [[ItemKinds.RELIC, 1]], "a chance of 1: laid, one")
+	laid.clear()
+	_kill(_hem_wearer(1.0, true), Vector2(50, 0))
+	check_equal(laid, [[ItemKinds.RELIC, 1]], "a boss's too")
+	laid.clear()
+	_kill(_hem_wearer(1.0, false, true), Vector2(50, 0))
+	check(laid.is_empty(), "never an add's")
+	var plain: EnemyBase = _carrying(0)
+	plain.relics = [&"trailing_hem"] as Array[StringName]
+	_kill(_foe(plain), Vector2(50, 0))
+	check(laid.is_empty(), "nor one its data does not lay")
+	check_equal(_rewards._relic_drops, 2, "one roll for each that may")
+	var won: int = 0
+	for i in 400:
+		laid.clear()
+		_kill(_hem_wearer(0.25, true), Vector2(50, 0))
+		won += laid.size()
+	check(won > 70 and won < 130, "about one in four of 400: %d" % won)
+
+
 ## Whether each of `count` foes holding a key laid it (1) or not (0), at a chance of a half; `laid`
 ## is `_hear_laid`'s.
 func _key_drops_of(count: int, laid: Array) -> Array:

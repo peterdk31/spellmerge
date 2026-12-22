@@ -174,6 +174,9 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
                    "last": number(0.0002, 0.05), "uneven": number(0.0, 0.5), "steel": _share, "note": _hz}, ("pitch", "count")),
     "fly_hoop": ({"pitch": _hz, "ring": number(0.02, 1.0)}, ("pitch",)),
     "fly_drops": ({"pitch": RANGE, "count": number(1, 40, whole=True), "over": number(0.005, 1.0)}, ("pitch", "count")),
+    "chime": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),  # trinkets.py
+    "plop": ({"pitch": _hz, "last": number(0.005, 0.5)}, ("pitch",)),
+    "passes": ({"pitch": _hz, "turn": number(0.1, 10.0), "wide": number(0.2, 3.0)}, ("pitch", "turn")),
     "knocks": ({"pitch": _hz, "snaps": lambda v, w: _moments(v, w, number(0.02, 1.0)), "rate": number(0.2, 40.0), "ring": number(0.02, 0.5),
                 "edge": number(-40.0, 12.0), "round": number(0.02, 120.0)}, ("pitch",)),  # staged.py
     "creaks": ({"pitch": _hz, "rate": objects({"from": number(2.0, 120.0), "to": number(2.0, 120.0)}, ("from",)), "stroke": number(0.1, 30.0),

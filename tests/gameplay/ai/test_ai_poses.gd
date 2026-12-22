@@ -392,3 +392,47 @@ func _dash_path(layered: bool) -> PackedVector2Array:
 	fx.enemies.erase(body)
 	body.free()
 	return path
+
+
+## A part that shows the wind-up itself.
+class Glowing:
+	extends BodyPart
+
+	func shows_windup() -> bool:
+		return true
+
+
+func test_a_part_that_shows_the_wind_up_is_not_flashed() -> void:
+	fx.players[0].set_local_place(Vector2(80.0, 0.0))
+	var plain := _body(true, ImpData.duplicate() as EnemyBase)
+	var glowing: Actor = ImpData.scene.instantiate() as Actor
+	glowing.data = ImpData.duplicate() as EnemyBase
+	glowing.set_local_place(Vector2(0.0, 40.0))
+	(glowing.get_node("Sprite") as Sprite2D).texture = null
+	glowing.get_node("Sprite").add_child(Glowing.new())
+	fx.wire(glowing)
+	root.add_child(glowing)
+	glowing.ticking = false
+	fx.enemies.append(glowing)
+	var steps: int = 0
+	while not (Fixture.ai(plain).is_telegraphing() and Fixture.ai(glowing).is_telegraphing()) and steps < 200:
+		_run_all([plain, glowing], 1)
+		steps += 1
+	_run_all([plain, glowing], 3)
+	check(_look(glowing).body().progress > 0.0, "it is told how far its wind-up is (%.2f)" % _look(glowing).body().progress)
+	check((plain.get_node("Sprite") as Sprite2D).modulate != Color.WHITE, "a plain body flashes as it winds up")
+	check((glowing.get_node("Sprite") as Sprite2D).modulate == Color.WHITE, "one that shows it itself does not")
+
+
+func test_a_daze_shows_eased() -> void:
+	var data: EnemyBase = _still_data()
+	data.stagger = &"boss"
+	var body := _body(true, data)
+	_run(body, 2)
+	check(is_zero_approx(_look(body).body().daze), "standing: not dazed")
+	fx.combat.stagger.fill(body.id, 100000.0)
+	_run(body, 3)
+	var early: float = _look(body).body().daze
+	check(early > 0.0 and early < 0.5, "a full meter's daze comes eased (%.2f)" % early)
+	_run(body, 30)
+	check(is_equal_approx(_look(body).body().daze, 1.0), "to whole")

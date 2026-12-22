@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The enemies, the Old Broom and the Bound Three drawn at 2x detail from their own shapes (ART1; the owner,
-2026-11-26: "hand-redraw first", each by shape and light rules of its own, as the staff heads).
+"""The enemies, the Old Broom, the Bound Three and the Last Mourner drawn at 2x detail from their own shapes (ART1;
+the owner, 2026-11-26: "hand-redraw first", each by shape and light rules of its own, as the staff heads).
 
 Each sprite below is its parts in world units on its 1x art's grid (so it keeps its silhouette,
 its size and its frames), drawn by tools/sprite_rules.py: lit from the top-left in three shades a
@@ -12,7 +12,7 @@ one-art-pixel outline.
 
     tools/enemy_art.py           # writes every sprite
     tools/enemy_art.py --check   # fails when a file differs from what the rules draw
-    tools/enemy_art.py ember_imp # only these (an enemy's folder name, old_broom or bound_three)
+    tools/enemy_art.py ember_imp # only these (an enemy's or a boss's folder name)
 """
 
 from __future__ import annotations
@@ -568,6 +568,75 @@ def bound_eyes(material: str) -> Canvas:
     return sr.strip([_head_eye(3.2, material, False) + _head_eye(8.8, material, False), _head_eye(3.2, material, True) + _head_eye(8.8, material, True)], 12, 6)
 
 
+MOURNER = ROOT / "content/bosses/last_mourner"
+SHROUD_SIZE = (128, 144)
+
+
+def _splintered(length: float, width: float, height: float, seed: int, tip: bool = False) -> list[Part]:
+    """A length of the Last Mourner's snapped shaft, splinters at both ends (`tip`: its foot's stone
+    point below in place of the lower ones)."""
+    x = width / 2
+    top = (height - length) / 2
+    out = [
+        rod((x, top), (x, top + length), 2.1, seed=seed, material="Wood", surface="grain"),
+        poly([(x - 2.1, top + 1.2), (x - 1.5, top - 3.0), (x - 0.4, top - 0.4), (x + 0.7, top - 4.0), (x + 2.1, top + 1.2)], bevel=0.4, seam=False, material="Wood", surface="grain"),
+    ]
+    if tip:
+        out.append(poly([(x - 2.8, top + length - 1.0), (x + 2.8, top + length - 1.0), (x, top + length + 7.0)], bevel=0.7, material="Stone", surface="speckle"))
+    else:
+        out.append(poly([(x - 2.1, top + length - 1.2), (x - 1.2, top + length + 3.4), (x, top + length + 0.6), (x + 1.1, top + length + 4.0), (x + 2.1, top + length - 1.2)], bevel=0.4, seam=False, material="Wood", surface="grain"))
+    return out
+
+
+def mourner_ring() -> list[Part]:
+    """The Last Mourner's head (32x40): a bone ring with a piece knocked out of its side, lashed on a
+    stump of the shaft it broke from. Its face looks out through the ring."""
+    whole = ring((16.0, 14.5), 12.6, 8.2, seed=3, material="Bone", surface="pores")
+    test = whole.test
+    whole.test = lambda x, y: None if x > 19.4 + (y % 3.0) * 0.5 and 4.6 + (x % 2.0) * 0.6 < y < 16.4 - (x % 2.4) * 0.5 else test(x, y)
+    whole.cracks = [[(6.2, 9.0), (8.0, 11.0), (7.2, 13.4)], [(13.0, 24.4), (14.6, 26.2)]]
+    return [
+        whole,
+        rod((16.0, 27.0), (16.0, 34.0), 2.2, seed=4, material="Wood", surface="grain"),
+        poly([(13.8, 33.0), (14.6, 37.0), (15.6, 34.6), (16.8, 38.0), (18.2, 33.0)], bevel=0.4, seam=False, material="Wood", surface="grain"),
+        box(13.0, 25.6, 19.0, 29.6, corner=0.8, material="Bone", surface="wrap"),
+    ]
+
+
+def mourner_shroud() -> Canvas:
+    """A still of its shroud (128x144, its middle the picture's; content/bosses/last_mourner/
+    shroud.gdshader draws the moving one over the same rectangle): the hood, the robe widening to a
+    torn hem, and the face's hollow with its two sad eyes, in flat palette colours. The game reads its
+    colours (the motes it breaks into); it is never shown as it is."""
+    width, height = SHROUD_SIZE[0] * sr.DETAIL, SHROUD_SIZE[1] * sr.DETAIL
+    low, mid, pale = PALETTE["Ice"]
+    out = Canvas(width, height)
+
+    def inside(x: float, y: float) -> float:
+        hood = 18.5 * max(0.0, 1.0 - ((y + 38.0) / 23.0) ** 2) ** 0.5
+        t = min(max((y + 34.0) / 64.0, 0.0), 1.0)
+        robe = 17.5 + 20.5 * t * t * (3.0 - 2.0 * t) if y > -36.0 else 0.0
+        hem = 40.0 + 6.0 * math.sin(x * 0.42) + 3.0 * math.sin(x * 0.9 + 1.0)
+        return min(max(hood, robe) - abs(x), y + 61.0, hem - y)
+
+    for ay in range(height):
+        for ax in range(width):
+            x, y = (ax + 0.5 - width / 2) / (2 * 0.82), (ay + 0.5 - height / 2) / (2 * 0.82)
+            d = inside(x, y)
+            if d <= 0.0:
+                continue
+            colour = pale if d < 1.6 else (mid if math.sin(x * 0.42) > -0.35 or d < 4.0 else low)
+            if (x / 9.4) ** 2 + ((y + 40.5) / 9.8) ** 2 < 1.0:
+                e = abs(x) - 4.0
+                colour = pale if (e / 2.9) ** 2 + ((y + 39.9 - e * 0.55) / 1.9) ** 2 < 1.0 else OUTLINE
+            out.pixels[ay][ax] = colour
+    for ay in range(1, height - 1):
+        for ax in range(1, width - 1):
+            if out.pixels[ay][ax] is None and any(out.pixels[ay + dy][ax + dx] not in (None, OUTLINE) for dy in (-1, 0, 1) for dx in (-1, 0, 1)):
+                out.pixels[ay][ax] = OUTLINE
+    return out
+
+
 SPRITES: dict[str, Callable[[], list[Part]]] = {
     "bone_husk": bone_husk,
     "bone_scepter": bone_scepter,
@@ -599,6 +668,11 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     out[BOUND / "flare_staff" / "staff@2x.svg"] = lambda: sr.draw(flare_staff(), *STAFF_SIZE)
     out[BOUND / "rime_staff" / "staff@2x.svg"] = lambda: sr.draw(rime_staff(), *STAFF_SIZE)
     out[BOUND / "cairn_staff" / "staff@2x.svg"] = lambda: sr.draw(cairn_staff(), *STAFF_SIZE)
+    out[MOURNER / "ring@2x.png"] = lambda: sr.draw(mourner_ring(), 32, 40)
+    out[MOURNER / "shaft_upper@2x.png"] = lambda: sr.draw(_splintered(17.0, 16.0, 32.0, 5), 16, 32)
+    out[MOURNER / "shaft_lower@2x.png"] = lambda: sr.draw(_splintered(13.0, 16.0, 32.0, 6), 16, 32)
+    out[MOURNER / "foot@2x.png"] = lambda: sr.draw(_splintered(7.0, 16.0, 24.0, 7, True), 16, 24)
+    out[MOURNER / "shroud@2x.png"] = mourner_shroud
     out[BOUND / "flare_eyes@2x.png"] = lambda: bound_eyes("Fire")
     out[BOUND / "rime_eyes@2x.png"] = lambda: bound_eyes("Ice")
     return out
@@ -607,7 +681,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="write nothing; fail when a file differs")
-    parser.add_argument("names", nargs="*", help="only these (an enemy's folder name, old_broom or bound_three)")
+    parser.add_argument("names", nargs="*", help="only these (an enemy's or a boss's folder name)")
     args = parser.parse_args(argv)
     every = files()
     # A sprite's folder, and a boss's folder for a sprite in one of its subfolders (bound_three/flare_staff).

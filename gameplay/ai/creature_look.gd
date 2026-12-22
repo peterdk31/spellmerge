@@ -111,6 +111,8 @@ var _phase_motes: Node2D = null
 ## True for a layered body (`_parts` not empty, set at setup), and the texture whose detail
 ## (`ArtDetail.of`) the hop's offset was last scaled by, and that detail.
 var _layered: bool = false
+## True when a part shows the wind-up itself (`BodyPart.shows_windup`): the body is not flashed.
+var _own_windup: bool = false
 var _detail_of: Texture2D = null
 var _detail: float = 1.0
 
@@ -141,6 +143,7 @@ func setup(owner_actor: Actor) -> void:
 		_part_art[part] = part.texture
 		if part.carries_face and _face_part == null:
 			_face_part = part
+		_own_windup = _own_windup or part.shows_windup()
 	_layered = not _parts.is_empty()
 	if _face_part != null:
 		_face_rest = _in_actor(_face_part).affine_inverse()
@@ -200,6 +203,7 @@ func step(delta: float) -> void:
 	if _layered:
 		# Only a layered body draws its pose (a body of one sprite has its strips above).
 		var transition: bool = seen.is_transitioning()
+		_body.progress = progress
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt(), dir)
 		for part in _parts:
 			part.show_pose(_body)
@@ -309,7 +313,7 @@ func _show_telegraph(on: bool, progress: float) -> void:
 ## Make the sprite brighter as the cast gets closer (the lane is Feel's: the card's `wind_cue`). Set
 ## only when it is not that already (each set a call to the renderer, every frame of a windup).
 func _update_telegraph(progress: float) -> void:
-	if sprite != null:
+	if sprite != null and not _own_windup:
 		var colour: Color = TELEGRAPH_COLOR_LAST if progress >= TELEGRAPH_LAST_FROM else TELEGRAPH_COLOR
 		if sprite.modulate != colour:
 			sprite.modulate = colour

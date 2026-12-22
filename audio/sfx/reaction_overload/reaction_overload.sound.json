@@ -1,45 +1,90 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 0.55,
-	"vary": {
-		"pitch": 0.03,
-		"time": 0.06,
-		"seed": 37
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 90,
-				"to": 38
-			},
-			"length": 0.3,
-			"drive": 2.4,
-			"gain": -4,
-			"amp": {
-				"attack": 0.012,
-				"shape": "perc",
-				"power": 1.8
-			}
-		},
-		{
-			"patch": "fire_roar",
-			"gain": -3
-		},
-		{
-			"patch": "lightning_zap",
-			"start": 0.03,
-			"gain": -10
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.3,
-			"size": 1.2
-		}
-	},
-	"notes": "Overload (fire and lightning): a dull, heavy thump of fire with a short electric thud on top. It sits 1 dB under the family's level (gain -1) so the thump stays under the peak.",
-	"gain": -1
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 407
+ },
+ "layers": [
+  {
+   "name": "bolt",
+   "source": "lightning",
+   "weight": 0.5,
+   "sharp": 0.8,
+   "dry": 1,
+   "size": 1.5,
+   "length": 0.45
+  },
+  {
+   "name": "fire",
+   "source": "crackle",
+   "rate": [
+    [
+     0,
+     95
+    ],
+    [
+     0.3,
+     10
+    ]
+   ],
+   "snaps": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.009,
+     0.8
+    ],
+    [
+     0.03,
+     0.6
+    ],
+    [
+     0.075,
+     0.5
+    ]
+   ],
+   "deep": 1.6,
+   "start": 0.02,
+   "gain": 1
+  },
+  {
+   "name": "flame",
+   "source": "flame",
+   "gain": -20,
+   "start": 0.02
+  },
+  {
+   "name": "burst",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.4,
+   "size": 0.85,
+   "start": 0.012,
+   "gain": -2
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 34
+   }
+  ],
+  "drive": 6,
+  "limit": 12
+ },
+ "gain": -5,
+ "notes": "Fire and Lightning: the bolt lands in the fire and the whole of it goes off, one crack and the fire hit thrown out of it. The hardest of them."
 }

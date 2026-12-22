@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_rime/reaction_rime.sound.json",
-			"recipe_hash": "sha256:66d56e27d9b835f6d7c0fd94d6179f6e6834849989cf7207f311952a4b9e2c97",
-			"audio_hash": "sha256:50428198b8e3b59da7f84ec50d4a46765bd63439ca090f5eab70d29737b4b133",
-			"loudness": -16.5,
-			"peak": -5.7
+			"recipe_hash": "sha256:c29af1891c3c15bfdebee3e8d6fe855034d06a74678eb8354821cd085007c13d",
+			"audio_hash": "sha256:46325cd09a43cb086aedf091b31e6bdd935ace9d4a47e3b88a02e962624a5bdb",
+			"loudness": -22.0,
+			"peak": -6.8
 		},
 		{
 			"path": "audio/sfx/reaction_rime/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_rime/reaction_rime.sound.json",
-			"recipe_hash": "sha256:66d56e27d9b835f6d7c0fd94d6179f6e6834849989cf7207f311952a4b9e2c97",
-			"audio_hash": "sha256:26581beab51cb6fa0fc7cff63252470754d7685ea08c7aa4fe4ed28c102426fd",
-			"loudness": -17.6,
-			"peak": -5.0
+			"recipe_hash": "sha256:c29af1891c3c15bfdebee3e8d6fe855034d06a74678eb8354821cd085007c13d",
+			"audio_hash": "sha256:0ca454360d7b03837b9b8054bc2689092aebce234c27940b96ec765e657ad7b7",
+			"loudness": -22.0,
+			"peak": -7.5
 		},
 		{
 			"path": "audio/sfx/reaction_rime/variants/3.ogg",
@@ -32,12 +32,25 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_rime/reaction_rime.sound.json",
-			"recipe_hash": "sha256:66d56e27d9b835f6d7c0fd94d6179f6e6834849989cf7207f311952a4b9e2c97",
-			"audio_hash": "sha256:06d47ac72bf66db28bb373fc25d97856d1912985bd1fe019370e304102170353",
-			"loudness": -16.8,
-			"peak": -5.8
+			"recipe_hash": "sha256:c29af1891c3c15bfdebee3e8d6fe855034d06a74678eb8354821cd085007c13d",
+			"audio_hash": "sha256:5d9020a24d11976b5b3de1aa1fa8046000354ec609fc71385cf7fe7a2d024d8b",
+			"loudness": -22.0,
+			"peak": -5.9
+		},
+		{
+			"path": "audio/sfx/reaction_rime/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/reaction_rime/reaction_rime.sound.json",
+			"recipe_hash": "sha256:c29af1891c3c15bfdebee3e8d6fe855034d06a74678eb8354821cd085007c13d",
+			"audio_hash": "sha256:8da7c25831a5c5bca564136717d4af7b3a1fd26a1566c339d42f9427a61c3476",
+			"loudness": -22.0,
+			"peak": -7.1
 		}
 	]
 }

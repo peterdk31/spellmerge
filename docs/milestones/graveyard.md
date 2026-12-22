@@ -288,7 +288,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | Step | What | Needs |
 | --- | --- | --- |
 | **GY1** | Orbit on a beam reworked: it goes round its caster by itself, and speed cards, two Slows included, change how fast. Already in its own session | nothing |
-| **GY2** | For orbiting beams: a lane for each copy; the AI seeing how far one reaches; every second cast turning the other way | GY1 |
+| **GY2** (done 2026-12-22) | For orbiting beams: a lane for each copy; the AI seeing how far one reaches; every second cast turning the other way | GY1 |
 | **GY3** | The held camera | the owner's answer |
 | **GY5** | The tombstone and the graveyard's decor | nothing |
 | **GY6** | A biome that borrows rooms | nothing |

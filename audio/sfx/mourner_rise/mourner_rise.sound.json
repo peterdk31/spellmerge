@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "boss",
- "seconds": 2.55,
+ "seconds": 2.3,
  "layers": [
   {
    "name": "crack",
@@ -12,7 +12,7 @@
     "to": 8000
    },
    "last": 0.006,
-   "gain": -12.4
+   "gain": -1.1
   },
   {
    "name": "shaft",
@@ -24,7 +24,7 @@
    },
    "ring": 0.06,
    "edge": -2,
-   "length": 1.95,
+   "length": 1.75,
    "gain": 0
   },
   {
@@ -49,7 +49,7 @@
    "pitch": 205,
    "snaps": [
     [
-     2.0,
+     1.8,
      1
     ]
    ],
@@ -77,7 +77,7 @@
     "hz": 65
    }
   ],
-  "limit": 12
+  "limit": 10
  },
  "gain": -4,
  "notes": "The broken staff climbs out of its grave (2.1 s): old wood slipping up through packed earth, catch by catch and quicker, clods falling off it, and one knock as it stands free."

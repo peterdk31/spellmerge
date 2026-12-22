@@ -12,7 +12,7 @@
     "to": 8000
    },
    "last": 0.006,
-   "gain": 6.2
+   "gain": 1.8
   },
   {
    "name": "body",
@@ -22,7 +22,7 @@
    "gain": 0
   },
   {
-   "name": "under",
+   "name": "knocks",
    "source": "knocks",
    "pitch": 135,
    "snaps": [
@@ -80,6 +80,12 @@
    {
     "type": "high",
     "hz": 45
+   },
+   {
+    "type": "low_shelf",
+    "hz": 125,
+    "gain": -5,
+    "q": 0.7
    }
   ],
   "drive": 3,

@@ -76,6 +76,16 @@ func test_a_borrowed_room_is_of_the_biome_it_stands_in() -> void:
 	check_equal(flow.spawn_style_for(EnemyBase.new(), borrowed), style, "a foe in the borrowed room spawns as the moor's")
 	check_equal(flow.spawn_style_for(EnemyBase.new(), own_room), style, "as in its own")
 	check(flow.spawn_style_for(EnemyBase.new(), 0) != style, "and not in the Vaults")
+	for bridge in map.bridges():
+		if map.biome_of(map.end_room(bridge, 0)) == 1 and map.join_of(bridge) == BiomeMap.JOIN_NONE:
+			check_equal(flow.spawn_style_for(EnemyBase.new(), map.rooms() + bridge), style, "and on a bridge of the moor's")
+			break
+	# Stood as Flow stands them: one of the room's own foes, and one with no home room (an add).
+	var foe := registry.call(&"get_resource", &"enemies", BorrowingBiome.named(&"bone_husk")) as EnemyBase
+	var middle: Vector2 = flow._world_local(flow.biome.room_rect(borrowed).get_center())
+	for home: int in [borrowed, RoomGrid.NO_PLACE]:
+		var body: Actor = flow._stand_enemy(flow.world, foe, middle, true, &"", home == RoomGrid.NO_PLACE, home)
+		check(body != null and body.spawn_style == style.id, "a foe stood there (home %d) spawns in the moor's style" % home)
 	registry.call(&"remove", SpawnStyle.FOLDER, style.id)
 	# Its sound is the moor's, walked into as the game's own hearing follows it.
 	var hearing: RoomHearingScript = root.get_node("Feel").call(&"room_hearing") as RoomHearingScript

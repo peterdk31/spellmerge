@@ -2057,12 +2057,15 @@ func _actor_services() -> ActorServices:
 
 ## The style an enemy of `data` spawns in in, in room `room` of the biome played (spawn styles AS2):
 ## `SpawnStyle.pick` from the registry, the enemy and the biome the room stands in
-## (`BiomeMap.biome_id_of`: a borrowed room's is the borrower's). No such room: the room played now's
-## (none with no room).
+## (`BiomeMap.biome_id_of`: a borrowed room's is the borrower's), a bridge's that of the room at its
+## first end. No such place: the room played now's (none with no room).
 func spawn_style_for(data: EnemyBase, room: int = RoomGrid.NO_PLACE) -> SpawnStyle:
 	var of_biome: StringName = _room.biome if _room != null else &""
-	if biome.map != null and room >= 0 and room < biome.map.rooms() and biome.map.biome_id_of(room) != &"":
-		of_biome = biome.map.biome_id_of(room)
+	var map: BiomeMap = biome.map
+	if map != null and room >= map.rooms() and room < map.rooms() + map.bridges():
+		room = map.end_room(room - map.rooms(), 0)
+	if map != null and room >= 0 and room < map.rooms() and map.biome_id_of(room) != &"":
+		of_biome = map.biome_id_of(room)
 	return SpawnStyle.pick(registry, data, of_biome)
 
 

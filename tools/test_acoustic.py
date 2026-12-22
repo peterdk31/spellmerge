@@ -308,6 +308,23 @@ class BlockTest(unittest.TestCase):
         loud = np.array([np.max(np.abs(p)) for p in np.array_split(x, 100)])
         self.assertGreater(float(np.mean(loud < 0.001 * loud.max())), 0.3)
 
+    def test_fire_is_breaks_with_silence_between(self) -> None:
+        # Of the owner's four fires only the one with silence between its breaks was fire (2026-12-22).
+        x = render.SOURCES["crackle"]({"rate": 7}, 6 * RATE, 1.0, 1.0, dsp.dice("test"))
+        loud = np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, 600)])
+        self.assertGreater(float(np.mean(loud < 0.01 * loud.max())), 0.3)
+        self.assertGreater(float(np.max(np.abs(x))) / math.sqrt(float(np.mean(x ** 2))), 12.0)
+
+    def test_a_crackle_thins_as_its_rate_says_and_breaks_when_told(self) -> None:
+        x = render.SOURCES["crackle"]({"rate": [[0, 80], [1, 80], [1.2, 2]]}, 4 * RATE, 1.0, 1.0, dsp.dice("test"))
+        busy = [float(np.mean(np.abs(x[int(a * RATE):int((a + 1) * RATE)]) > 0.02)) for a in (0, 3)]
+        self.assertGreater(busy[0], 4 * busy[1])
+        x = render.SOURCES["crackle"]({"rate": 0.5, "snaps": [[1.0, 1.0]]}, 2 * RATE, 1.0, 1.0, dsp.dice("alone"))
+        self.assertAlmostEqual(int(np.argmax(np.abs(x))) / RATE, 1.0, delta=0.02)
+
+    def test_a_flame_is_low_and_soft(self) -> None:
+        self.assertLess(centre(render.SOURCES["flame"]({}, 4 * RATE, 1.0, 1.0, dsp.dice("test"))), 150)
+
     def test_the_knobs_of_a_blow_turn_it(self) -> None:
         for source in ("impact", "shove", "shot", "lightning"):
             def heard(**knobs: float) -> float:

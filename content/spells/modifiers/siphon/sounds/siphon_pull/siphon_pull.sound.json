@@ -1,65 +1,72 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.38,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 305
- },
- "layers": [
-  {
-   "name": "draw",
-   "source": "hollow",
-   "pitch": 96,
-   "last": 0.17,
-   "rate": 0.5,
-   "sink": 2,
-   "cold": 1,
-   "length": 0.18,
-   "gain": -5
-  },
-  {
-   "name": "swallow",
-   "source": "water",
-   "pitch": {
-    "from": 170,
-    "to": 620
-   },
-   "count": 11,
-   "over": 0.15,
-   "bunch": 0.7,
-   "wash": 0,
-   "start": 0.07
-  },
-  {
-   "name": "throat",
-   "source": "skin",
-   "pitch": 92,
-   "hardness": 0.3,
-   "ring": 0.12,
-   "bend": 0.25,
-   "knock": 0.6,
-   "start": 0.168,
-   "gain": 0
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.2,
-  "mix": -19
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 70
-   }
-  ],
-  "drive": 4,
-  "limit": 14
- },
- "gain": -8,
- "notes": "Mana drawn back out of a body: a short pull that stops dead, and a gulp. Comes with every hit, so it is small and thin at the bottom."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.24,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 305
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1800,
+				"to": 7000
+			},
+			"last": 0.0015,
+			"gain": -12
+		},
+		{
+			"name": "drops",
+			"source": "fly_drops",
+			"pitch": {
+				"from": 620,
+				"to": 1500
+			},
+			"count": 4,
+			"over": 0.07,
+			"gain": -7
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1500
+				],
+				[
+					0.04,
+					2600
+				],
+				[
+					0.12,
+					3600
+				]
+			],
+			"wide": 0.45,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.13
+			}
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"gain": -8,
+	"notes": "Mana sipped back out of a body: a quick sip of air going up, and bubbles after it. There at once and gone, as it comes with every hit."
 }

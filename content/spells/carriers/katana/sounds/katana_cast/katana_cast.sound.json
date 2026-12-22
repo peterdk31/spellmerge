@@ -1,66 +1,68 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.34,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 701
- },
- "layers": [
-  {
-   "name": "edge",
-   "source": "swing",
-   "speed": 44,
-   "thick": 8.5,
-   "last": 0.17,
-   "lean": 0.3
-  },
-  {
-   "name": "arm",
-   "source": "swing",
-   "speed": 34,
-   "thick": 26,
-   "last": 0.2,
-   "lean": 0.3,
-   "gain": -1
-  },
-  {
-   "source": "shove",
-   "dry": 1,
-   "sharp": 0.3,
-   "size": 1.3,
-   "start": 0.012,
-   "gain": -6
-  },
-  {
-   "name": "steel",
-   "source": "body",
-   "material": "thin_steel",
-   "pitch": 620,
-   "hardness": 0.62,
-   "ring": 0.9,
-   "start": 0.03,
-   "gain": -13,
-   "send": 4
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.25,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 55
-   }
-  ],
-  "drive": 3,
-  "limit": 14
- },
- "gain": -7,
- "notes": "The Katana slashes: a thin edge past your ear, up and gone in a sixth of a second, a tick of choked steel in it."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 814
+	},
+	"layers": [
+		{
+			"name": "edge",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2600,
+				"to": 9000
+			},
+			"last": 0.0008,
+			"gain": -8
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					2800
+				],
+				[
+					0.03,
+					2000
+				],
+				[
+					0.1,
+					1150
+				]
+			],
+			"wide": 0.4,
+			"env": {
+				"attack": 0.0015,
+				"decay": 0.14
+			}
+		},
+		{
+			"name": "steel",
+			"source": "sharp_disc",
+			"pitch": 2700,
+			"ring": 0.1,
+			"gain": -9
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 200
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "A thin, long blade cuts across, a narrow slice of air, the thinnest and highest of the swings, with a glint of steel in its front."
 }

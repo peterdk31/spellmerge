@@ -1,361 +1,51 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.55,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 119
- },
- "layers": [
-  {
-   "name": "open",
-   "source": "shove",
-   "dry": 0.9,
-   "sharp": 0.25,
-   "size": 1.1,
-   "weight": 0.2,
-   "gain": 5
-  },
-  {
-   "name": "wing1",
-   "source": "painted",
-   "tone": [
-    [
-     80,
-     -12
-    ],
-    [
-     230,
-     0
-    ],
-    [
-     520,
-     -2
-    ],
-    [
-     1300,
-     -14
-    ],
-    [
-     4200,
-     -36
-    ]
-   ],
-   "fall": [
-    [
-     80,
-     0.07
-    ],
-    [
-     400,
-     0.05
-    ],
-    [
-     2000,
-     0.025
-    ]
-   ],
-   "attack": 0.006,
-   "depth": 0.3,
-   "rate": 30,
-   "start": 0.085,
-   "length": 0.09,
-   "gain": -1
-  },
-  {
-   "name": "wing2",
-   "source": "painted",
-   "tone": [
-    [
-     80,
-     -12
-    ],
-    [
-     271,
-     0
-    ],
-    [
-     614,
-     -2
-    ],
-    [
-     1534,
-     -14
-    ],
-    [
-     4200,
-     -36
-    ]
-   ],
-   "fall": [
-    [
-     80,
-     0.07
-    ],
-    [
-     400,
-     0.05
-    ],
-    [
-     2000,
-     0.025
-    ]
-   ],
-   "attack": 0.006,
-   "depth": 0.3,
-   "rate": 30,
-   "start": 0.147,
-   "length": 0.09,
-   "gain": -3
-  },
-  {
-   "name": "wing3",
-   "source": "painted",
-   "tone": [
-    [
-     80,
-     -12
-    ],
-    [
-     212,
-     0
-    ],
-    [
-     478,
-     -2
-    ],
-    [
-     1196,
-     -14
-    ],
-    [
-     4200,
-     -36
-    ]
-   ],
-   "fall": [
-    [
-     80,
-     0.07
-    ],
-    [
-     400,
-     0.05
-    ],
-    [
-     2000,
-     0.025
-    ]
-   ],
-   "attack": 0.006,
-   "depth": 0.3,
-   "rate": 30,
-   "start": 0.203,
-   "length": 0.09,
-   "gain": -3
-  },
-  {
-   "name": "wing4",
-   "source": "painted",
-   "tone": [
-    [
-     80,
-     -12
-    ],
-    [
-     288,
-     0
-    ],
-    [
-     650,
-     -2
-    ],
-    [
-     1625,
-     -14
-    ],
-    [
-     4200,
-     -36
-    ]
-   ],
-   "fall": [
-    [
-     80,
-     0.07
-    ],
-    [
-     400,
-     0.05
-    ],
-    [
-     2000,
-     0.025
-    ]
-   ],
-   "attack": 0.006,
-   "depth": 0.3,
-   "rate": 30,
-   "start": 0.267,
-   "length": 0.09,
-   "gain": -6
-  },
-  {
-   "name": "wing5",
-   "source": "painted",
-   "tone": [
-    [
-     80,
-     -12
-    ],
-    [
-     242,
-     0
-    ],
-    [
-     546,
-     -2
-    ],
-    [
-     1365,
-     -14
-    ],
-    [
-     4200,
-     -36
-    ]
-   ],
-   "fall": [
-    [
-     80,
-     0.07
-    ],
-    [
-     400,
-     0.05
-    ],
-    [
-     2000,
-     0.025
-    ]
-   ],
-   "attack": 0.006,
-   "depth": 0.3,
-   "rate": 30,
-   "start": 0.321,
-   "length": 0.09,
-   "gain": -7
-  },
-  {
-   "name": "wing6",
-   "source": "painted",
-   "tone": [
-    [
-     80,
-     -12
-    ],
-    [
-     310,
-     0
-    ],
-    [
-     702,
-     -2
-    ],
-    [
-     1755,
-     -14
-    ],
-    [
-     4200,
-     -36
-    ]
-   ],
-   "fall": [
-    [
-     80,
-     0.07
-    ],
-    [
-     400,
-     0.05
-    ],
-    [
-     2000,
-     0.025
-    ]
-   ],
-   "attack": 0.006,
-   "depth": 0.3,
-   "rate": 30,
-   "start": 0.385,
-   "length": 0.09,
-   "gain": -10
-  },
-  {
-   "name": "wing7",
-   "source": "painted",
-   "tone": [
-    [
-     80,
-     -12
-    ],
-    [
-     264,
-     0
-    ],
-    [
-     598,
-     -2
-    ],
-    [
-     1495,
-     -14
-    ],
-    [
-     4200,
-     -36
-    ]
-   ],
-   "fall": [
-    [
-     80,
-     0.07
-    ],
-    [
-     400,
-     0.05
-    ],
-    [
-     2000,
-     0.025
-    ]
-   ],
-   "attack": 0.006,
-   "depth": 0.3,
-   "rate": 30,
-   "start": 0.46,
-   "length": 0.09,
-   "gain": -13
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.25,
-  "mix": -17
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 60
-   }
-  ],
-  "drive": 4,
-  "limit": 14
- },
- "gain": -7,
- "notes": "A hand opens and small things leave it: one soft shove, then seven beats of soft wings, each heard by itself, further and further."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.42,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 119
+	},
+	"layers": [
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 520,
+			"ring": 0.035,
+			"gain": -6
+		},
+		{
+			"name": "beats",
+			"source": "fly_beats",
+			"pitch": {
+				"from": 2100,
+				"to": 850
+			},
+			"rate": {
+				"from": 40,
+				"to": 24
+			},
+			"wide": 0.8,
+			"last": 0.4,
+			"uneven": 0.25,
+			"lose": 3.4
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "A hand opens and small things leave it: soft wings beating, the first at once, further and further."
 }

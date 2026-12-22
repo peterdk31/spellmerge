@@ -120,7 +120,9 @@ func _play(data: EnemyBase, style: SpawnStyle) -> PackedStringArray:
 		_look.step(_world.table, STEP)
 		_look.cut()
 		var mark: Vector2 = _mark_look(_look)
-		var seen: Array = [mark, motion.look_of(body)]
+		# The earth broken round its foot is a look of a stage as a mark is.
+		var earth: BrokenEarth = _look.earth_of(body)
+		var seen: Array = [mark, earth.amount() if earth != null else 0.0, motion.look_of(body)]
 		if motion.look_of(body).is_empty() or (not motion.continuous() and body.clip_children != CanvasItem.CLIP_CHILDREN_ONLY):
 			found.append("not drawn or not cut at %.2f" % share)
 			break

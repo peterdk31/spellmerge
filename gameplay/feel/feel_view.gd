@@ -9,8 +9,6 @@ const FeelScript := preload("res://gameplay/feel/feel.gd")
 const EffectsAutoScript := preload("res://gameplay/feel/effects_auto.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
-## The room a grave takes (px each way).
-const GRAVE_ROOM: float = 14.0
 const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
 const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 const SplitScreenScript := preload("res://gameplay/feel/split_screen.gd")
@@ -436,11 +434,6 @@ func _in_picture(at: Vector2) -> bool:
 ## moment (a blast, a swing) still shows bigger.
 func _shake(amount: float) -> void:
 	feel._trauma = maxf(feel._trauma, minf(amount, 1.0))
-
-
-## Where the grave of a boss that died at `at` is: there, or the nearest ground with room for it.
-func _ground_near(at: Vector2) -> Vector2:
-	return feel.projectiles.grid().nearest_ground(at, GRAVE_ROOM) if feel.projectiles != null else at
 
 
 ## The ground at `at` shaking by `amount` this frame (a boss waking; asked again each frame it lasts):

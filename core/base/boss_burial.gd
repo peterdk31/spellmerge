@@ -6,7 +6,8 @@ extends GroundPassage
 ## breaks (`breaks_in`), takes it and closes over it.
 ##
 ## It is drawn only (`gameplay/feel/burials.gd`): the body is dead and out of the game the moment it
-## dies, as any is. The simulation reads `keeps_clear` alone, so nothing it leaves lies in its grave.
+## dies, as any is. The simulation's are its grave's place, what it drops (`keeps_clear`) and what stands on
+## the grave at the end (`leaves`): Flow's `Graves`.
 
 ## The ways out of a grave, the first free one taken: never up, where what stands in it would hide it.
 const WAYS_OUT: Array[Vector2] = [Vector2.DOWN, Vector2.RIGHT, Vector2.LEFT]
@@ -17,6 +18,12 @@ const DROP_ROOM: float = 6.0
 @export var keeps_clear: float = 60.0
 ## How much deeper than a part lies asleep (`BodyPart.buried`) it goes, so nothing of it shows (px).
 @export var deeper: float = 16.0
+## The prop (its id) that rises out of the closed grave and stands there from then on (empty: nothing), how
+## long after its death (s), and the style it rises in (content/spawn_styles). It waits while anyone stands
+## there.
+@export var leaves: StringName = &""
+@export var leaves_after: float = 8.0
+@export var leaves_style: StringName = &"rise"
 
 
 ## Where the drops of a body of `data` dead at `at` are laid from: beside its grave, or `at` itself for
@@ -59,4 +66,6 @@ func problems(owner: String, known_cue: Callable = Callable()) -> PackedStringAr
 	var found: PackedStringArray = super.problems(owner, known_cue)
 	if not (keeps_clear >= 0.0 and is_finite(keeps_clear) and deeper >= 0.0 and is_finite(deeper)):
 		found.append("%s: its burial keeps %s px clear and goes %s px deeper; 0 or more" % [owner, keeps_clear, deeper])
+	if leaves != &"" and not (leaves_after >= seconds and is_finite(leaves_after)):
+		found.append("%s: its burial leaves '%s' after %s s, before it is over (%s)" % [owner, leaves, leaves_after, seconds])
 	return found

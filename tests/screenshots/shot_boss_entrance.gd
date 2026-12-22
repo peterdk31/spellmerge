@@ -139,7 +139,8 @@ func _film_burial(data: EnemyBase) -> void:
 	var stages: Array[EntranceStage] = data.burial.stages.duplicate()
 	stages.sort_custom(func(a: EntranceStage, b: EntranceStage) -> bool: return a.to < b.to)
 	var at: int = 0
-	for tick in ceili((data.burial.seconds + 3.0) * 60.0):
+	var lasts: float = maxf(data.burial.seconds, data.burial.leaves_after if data.burial.leaves != &"" else 0.0) + 3.5
+	for tick in ceili(lasts * 60.0):
 		await _frame(data)
 		while not _clip and at < stages.size() and float(tick) / 60.0 >= lerpf(stages[at].from, stages[at].to, 0.7):
 			await snap(home + Vector2(0.0, -40.0), "burial_%s_%02d_%s" % [data.id, at + 1, stages[at].id], HALF, ZOOM)

@@ -98,8 +98,8 @@ func test_it_is_taken_as_it_was_and_goes_down() -> void:
 	var part := body.get_node("Sprite/Staff") as BodyPart
 	part.take_rest()
 	var was: Vector2 = part.global_position
-	_burials.ground_near = func(_at: Vector2) -> Vector2: return Vector2(110.0, 104.0)
 	check(_burials.bury(body, (body.get_node("Sprite") as Sprite2D).global_transform, 0.0), "taken")
+	_burials.dig(body.id, Vector2(110.0, 104.0))
 	check(part.global_position.distance_to(was) < 0.01, "where it was drawn")
 	check(body.get_node_or_null("Sprite") == null and _burials.going[0].held.get_child_count() == 2, "its own drawing and its lamp, not copies")
 	var last: Vector2 = was

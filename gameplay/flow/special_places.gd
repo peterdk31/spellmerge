@@ -87,15 +87,16 @@ static func reward_spots(places: RoomPlaces, middle: Vector2) -> PackedVector2Ar
 ## the first of them.
 static func rune_spot(places: RoomPlaces, middle: Vector2, keep_off: Array[Rect2] = []) -> Vector2:
 	var zone: Rect2 = places.zone(RUNE_ZONE) if places != null else Rect2()
-	if zone.has_area() and _clear_of(zone.get_center(), keep_off):
+	if zone.has_area() and clear_of(zone.get_center(), keep_off):
 		return zone.get_center().floor()
 	for offset: Vector2 in RUNE_SPOTS:
-		if _clear_of(middle + offset, keep_off):
+		if clear_of(middle + offset, keep_off):
 			return (middle + offset).floor()
 	return (middle + RUNE_SPOTS[0]).floor()
 
 
-static func _clear_of(spot: Vector2, keep_off: Array[Rect2]) -> bool:
+## Whether `spot` lies in no rectangle of `keep_off`.
+static func clear_of(spot: Vector2, keep_off: Array[Rect2]) -> bool:
 	for rect: Rect2 in keep_off:
 		if rect.has_point(spot):
 			return false

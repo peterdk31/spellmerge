@@ -90,6 +90,9 @@ const STRIP_FILES: PackedStringArray = ["png", "svg"]
 ## a crack), as the ring's dot. Drawn in its own colours (`colours` is not read for it), at whole
 ## pixels centred on the body's feet, at a whole-number scale that fits the footprint (`strip_scale`).
 @export var mark_strip: Texture2D = null
+## How far the earth breaks open round the body's foot as it comes up out of it, each way in pixels, in
+## the room's floor's colours, in place of the mark (0: it does not; for the motion `rise`).
+@export_range(0.0, 48.0, 0.5) var breaks: float = 0.0
 ## Where the mark's colours come from: `floor` (the room's floor's, today's ring) or a material of
 ## the game's palette by name (`Palette`; never a player's nor Blight, docs/STYLE.md): the mark's
 ## shades (its rim the light one) and `materialize`'s scan line (its light shade).
@@ -212,6 +215,8 @@ func problems(known_cue: Callable = Callable(), listed: Callable = Callable()) -
 		var least: int = MOTION_FRAMES.get(motion, 0)
 		if MOTIONS.has(motion) and motion_stage_frames() < float(least):
 			found.append("%s: the motion's stage lasts %.1f frames at %d fps; %s needs %d to draw its stages; make the spawn longer or mark_end earlier." % [name, motion_stage_frames(), roundi(CHECK_FPS), motion, least])
+	if not (breaks >= 0.0 and breaks <= 48.0) or (breaks > 0.0 and (motion != &"rise" or mark_strip != null)):
+		found.append("%s: breaks is %s; 0 to 48, with the motion rise and no mark strip." % [name, breaks])
 	if colours != FLOOR:
 		for line: String in Palette.world_problems([colours] as Array[StringName], "%s: colours" % name):
 			found.append(line + "; or 'floor'.")

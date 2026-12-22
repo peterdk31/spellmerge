@@ -97,6 +97,24 @@ func test_it_shows_the_state_it_starts_in_with_its_body_sprite_first() -> void:
 	check_equal(_cues, [], "no cue for the state it starts in")
 
 
+func test_a_lit_prop_that_spawns_in_lights_up_with_it() -> void:
+	var data: PropBase = load("res://content/props/tombstone_mourner/tombstone_mourner.tres") as PropBase
+	var body: Actor = PropBody.make(data)
+	body.position = Vector2(200, 200)
+	body.spawn(1.0, &"rise")
+	_world.add(body, Vector2(200, 200))
+	var spot: Node = _in_group(body, LightSpot.GROUP)[0]
+	var look: PropLook = _look(body)
+	var last: float = LightSpot.strength_of(spot)
+	check_equal(last, 0.0, "dark as it starts")
+	for step in range(1, 61):
+		body.spawn_left = maxf(1.0 - float(step) / 60.0, 0.0)
+		look._process(1.0 / 60.0)
+		check(LightSpot.strength_of(spot) - last <= 0.05 and LightSpot.strength_of(spot) >= last, "step %d: no jump" % step)
+		last = LightSpot.strength_of(spot)
+	check_equal(last, data.looks[0].light_strength, "whole as it stands")
+
+
 func test_entering_a_state_shows_its_look_light_and_motes() -> void:
 	var body: Actor = _barrel()
 	_enter(body, &"fusing")

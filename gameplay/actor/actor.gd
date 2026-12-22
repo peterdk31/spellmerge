@@ -627,6 +627,12 @@ func enter_play(parent: Node, services: ActorServices = null) -> void:
 	TreeLater.add(parent, self)
 
 
+## Whether it is in the game: as `TreeLater.in_play`, and already while its components attach as it enters
+## play in the steps (`enter_play`).
+func is_in_play() -> bool:
+	return _entered_early or TreeLater.in_play(self)
+
+
 ## Added under `parent`, out of the tree (a world being built in the steps): no tree changes, so it is
 ## added as before, and set up as its parent enters the tree.
 func _join_out_of_tree(parent: Node) -> void:

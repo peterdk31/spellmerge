@@ -85,6 +85,8 @@ var _motions: Dictionary[StringName, SpawnMotionScript] = {}
 ## cue was played.
 var _cut: Dictionary[int, SpawnMotionScript] = {}
 var _risen: Dictionary[int, bool] = {}
+## The earth broken open round the bodies whose style breaks it, until it has settled.
+var _earths: Dictionary[int, BrokenEarth] = {}
 ## The styles looked up, by id (a style not found is kept as `rise`'s or the default), and the default.
 var _styles: Dictionary[StringName, SpawnStyle] = {}
 var _default_style: SpawnStyle = SpawnStyle.from_default()
@@ -152,6 +154,10 @@ func put_back_all() -> void:
 	for key: int in _cut.keys():
 		_cut[key].put_back(key, instance_from_id(key) as Actor)
 	_cut.clear()
+	for key: int in _earths:
+		if is_instance_valid(_earths[key]):
+			_earths[key].queue_free()
+	_earths.clear()
 
 
 ## The room played in now (null for none): a style of `floor` colours takes its floor's.
@@ -261,10 +267,15 @@ func step(actor_table: ActorsScript, real_delta: float) -> void:
 				if not _risen.has(key):
 					_risen[key] = true
 					_play_rise_cue(style.cue, body.global_position)
-			if _marks < _mark_at.size():
+			if style.breaks > 0.0:
+				_break_earth(body, share, style)
+			elif _marks < _mark_at.size():
 				_lay_mark(body, share, style, motion)
 	if _risen.size() > rising:
 		_forget_risen()
+	if not _earths.is_empty():
+		_step_earths(real_delta)
+		queue_redraw()
 	if _marks > 0 or _drawn_marks > 0:
 		queue_redraw()
 
@@ -333,6 +344,36 @@ func _lay_mark(body: Actor, share: float, style: SpawnStyle, motion: SpawnMotion
 	_marks += 1
 
 
+## The earth round `body`'s foot, where the motion cuts it at the floor.
+func _break_earth(body: Actor, share: float, style: SpawnStyle) -> void:
+	var key: int = body.get_instance_id()
+	# Its world may have gone, and it with that.
+	var earth: BrokenEarth = _earths[key] if _earths.has(key) and is_instance_valid(_earths[key]) else null
+	if earth == null:
+		earth = BrokenEarth.new()
+		earth.wide = style.breaks
+		earth.shades = _floor_shades
+		body.get_parent().add_child(earth)
+		_earths[key] = earth
+	earth.global_position = BodyView.drawn_of(body) + Vector2(0.0, SpawnMotionScript.body_bottom(body))
+	earth.held = true
+	earth.follow(share, style)
+
+
+func _step_earths(delta: float) -> void:
+	for key: int in _earths.keys():
+		if not is_instance_valid(_earths[key]):
+			_earths.erase(key)
+			continue
+		var earth: BrokenEarth = _earths[key]
+		if not earth.step(delta):
+			earth.queue_free()
+			_earths.erase(key)
+		else:
+			# Followed again at the next step, if its body still spawns in.
+			earth.held = false
+
+
 func _play_rise_cue(cue: StringName, at: Vector2) -> void:
 	if not play_cue.is_valid() or cue == &"":
 		return
@@ -362,6 +403,9 @@ func _put_back() -> void:
 
 func _draw() -> void:
 	_drawn_marks = _marks
+	for key: int in _earths:
+		if is_instance_valid(_earths[key]):
+			_earths[key].draw_back(self)
 	for m in _marks:
 		if _mark_frame[m] >= 0:
 			_draw_strip_mark(_mark_at[m], _mark_strip[m], _mark_frame[m], _mark_scale[m])
@@ -416,6 +460,11 @@ func _draw_mark_row(at: Vector2, row: int, half: int, fill: Color, rim: Color, r
 		if on_edge and fposmod(atan2(float(dx), -2.0 * float(row)), TAU) <= rim_share * TAU + 0.001:
 			colour = rim
 		draw_rect(Rect2(at.x + float(dx), y, 1.0, 1.0), colour)
+
+
+## The earth broken round `body` (null: none; tests).
+func earth_of(body: Actor) -> BrokenEarth:
+	return _earths.get(body.get_instance_id())
 
 
 ## How many bodies it draws now (tests).

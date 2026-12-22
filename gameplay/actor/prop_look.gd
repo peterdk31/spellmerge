@@ -54,6 +54,8 @@ const BODY_SPRITE: StringName = &"Sprite"
 ## The body sprite's metadata while the look shown answers hits with a flare of its own
 ## (`PropStateLook.flare`): Feel's hit flash and squash leave such a body alone.
 const OWN_HIT: StringName = &"prop_own_hit"
+## The share of its spawn from which a prop's light comes up (it stands lit).
+const LIGHTS_FROM: float = 0.4
 
 ## The look shown now (null: none), and the nodes made for it.
 var shown: PropStateLook = null
@@ -314,7 +316,7 @@ func _add_light(look: PropStateLook) -> void:
 	var art := NodePath()
 	if look.light_tint.a <= 0.0 and look.light_layer >= 0 and look.light_layer < _sprites.size() and _sprites[look.light_layer] != null:
 		art = _path_from_child(_sprites[look.light_layer])
-	LightSpot.mark(marker, look.light_reach, look.light_strength, look.light_flicker, look.light_tint, art)
+	LightSpot.mark(marker, look.light_reach, look.light_strength * _come(), look.light_flicker, look.light_tint, art)
 	add_child(marker)
 	_parts.append(marker)
 
@@ -367,6 +369,8 @@ func _animated() -> bool:
 			return true
 		if layer != null and layer.is_animated() and not (layer.rest_frame() == layer.frames - 1 and _layer_clock(i) >= layer.settle_seconds()):
 			return true
+	if shown.light_reach > 0.0 and actor != null and actor.seen.is_spawning():
+		return true
 	if shown.light_reach > 0.0 and not _rested:
 		return _clock < shown.light_after or (shown.light_until > 0.0 and _clock < shown.light_until)
 	return false
@@ -432,6 +436,13 @@ func _show_frames() -> void:
 		remove_child(_light)
 		_light.queue_free()
 		_light = null
+	if _light != null:
+		LightSpot.set_strength(_light, shown.light_strength * _come())
+
+
+## How far its light has come up as the prop spawns in (1: it stands).
+func _come() -> float:
+	return smoothstep(LIGHTS_FROM, 1.0, actor.seen.spawn_share()) if actor != null and actor.seen.is_spawning() else 1.0
 
 
 ## Layer `i`'s cross-fade into its next frame, its idle motion and its fade in (docs/STYLE.md,

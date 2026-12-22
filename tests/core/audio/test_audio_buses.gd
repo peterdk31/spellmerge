@@ -66,6 +66,16 @@ func test_the_layout_has_every_bus_and_the_duck_under_the_music() -> void:
 	check_equal(ProjectSettings.get_setting("audio/buses/default_bus_layout"), "res://default_bus_layout.tres", "named in project.godot")
 
 
+func test_the_music_effects_ambience_and_menus_leave_the_same_headroom() -> void:
+	audio.buses.reset()
+	for name: StringName in [AudioScript.BUS_MUSIC, AudioScript.BUS_SFX, AudioScript.BUS_AMBIENCE, AudioScript.BUS_UI]:
+		check(is_equal_approx(_db_of(name), BusesScript.HEADROOM), "%s at full plays HEADROOM down: %s" % [name, _db_of(name)])
+	var layout := load("res://default_bus_layout.tres") as AudioBusLayout
+	for at: int in [1, 3, 4, 5]:
+		check(is_equal_approx(layout.get("bus/%d/volume_db" % at) as float, BusesScript.HEADROOM), "the layout's bus %d starts there" % at)
+	check(is_equal_approx(_db_of(AudioScript.BUS_MASTER), 0.0), "not Master, whose limiter would hold the peaks before they are lowered")
+
+
 ## Many blows at once pass full scale: the last thing on Master holds such a peak, and pushes nothing up.
 func test_master_ends_in_a_limiter_that_adds_nothing() -> void:
 	var master: int = AudioServer.get_bus_index(AudioScript.BUS_MASTER)
@@ -92,7 +102,7 @@ func test_each_setting_is_heard_on_its_event_and_eased_on_its_bus() -> void:
 			biggest = maxf(biggest, absf(audio.buses.heard(name) - last))
 			last = audio.buses.heard(name)
 		check(biggest <= BusesScript.VOLUME_RATE * FRAME + 0.0001, "%s eased a frame's share at a time, the biggest %s" % [name, biggest])
-		check(is_equal_approx(_db_of(name), linear_to_db(half)), "%s: the bus at the curve's level, got %s" % [name, _db_of(name)])
+		check(is_equal_approx(_db_of(name), linear_to_db(half) + BusesScript.HEADROOM), "%s: the bus at the curve's level, got %s" % [name, _db_of(name)])
 	check(is_equal_approx(_db_of(AudioScript.BUS_MUSIC_DUCK), 0.0), "the duck's bus is not the music setting's")
 
 
@@ -130,7 +140,7 @@ func test_the_duck_comes_in_over_its_ramp_and_the_most_asked_for_wins() -> void:
 	audio.step(BusesScript.DUCK_IN / 2.0)
 	check(is_equal_approx(audio.buses.ducked(), -9.0), "the most asked for, over DUCK_IN")
 	check(is_equal_approx(_db_of(AudioScript.BUS_MUSIC_DUCK), -9.0), "on the MusicDuck bus")
-	check(is_equal_approx(_db_of(AudioScript.BUS_MUSIC), 0.0), "the Music bus (the setting's) untouched")
+	check(is_equal_approx(_db_of(AudioScript.BUS_MUSIC), BusesScript.HEADROOM), "the Music bus (the setting's) untouched")
 	var last: float = audio.buses.ducked()
 	var biggest: float = 0.0
 	for frame in int(0.7 / FRAME):

@@ -448,7 +448,8 @@ func hits_per_target(lifetime: float) -> int:
 
 ## A live beam (`beam` carrier): it lives its `lifetime` (a `hold` one until it is switched off),
 ## held by its caster: from the wizard's staff tip along its aim (`set_aim`), from the shot whose
-## trigger cast it along that shot's way, or from a fixed point. A homing one bends along a curve
+## trigger cast it along that shot's way, or from a fixed point; one that circles (Orbit) goes round
+## that caster by itself instead (`_beam_circle`). A homing one bends along a curve
 ## to the nearest target in front of it. It hits what is on it at once and then every
 ## `SpellLimits.BEAM_TICK` seconds; between hits it only finds how far it gets, for its look.
 ## Its `blast` and `on expire` payload happen where it ends when its life is over. Returns false

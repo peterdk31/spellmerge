@@ -6,6 +6,7 @@ extends "res://tests/support/card_rig.gd"
 ## the card's 3 s (`lifetime_base`, which Slow and Reach still stretch). No special rules: room walls
 ## end a circling shot (ghost passes), the AI sees it, homing does nothing on it. A beam starts
 ## on the circle, points straight out and goes round by itself (the owner, 2026-12-22).
+const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const World := preload("res://tests/support/card_rules_world.gd")
 ## Where the caster stands in these tests.
 const AT := Vector2(200.0, 200.0)
@@ -109,6 +110,7 @@ func test_it_lasts_the_cards_time_and_slow_or_reach_stretch_it() -> void:
 	var slowed: float = _compile_with(&"bolt", [&"orbit", &"slow"]).lifetime
 	check(is_equal_approx(slowed, _compile_with(&"bolt", [&"slow", &"orbit"]).lifetime), "in any order")
 	check(slowed > 3.0, "slow stretches it (%.2f s)" % slowed)
+	check(is_equal_approx(_compile_with(&"beam", [&"orbit", &"slow", &"slow"]).lifetime, 27.0), "a beam with two goes on for 27 s")
 	check(_compile_with(&"bolt", [&"reach", &"orbit"]).lifetime > 3.0, "reach on a flying shot stretches it too")
 	var tag: int = _cast([&"orbit"])
 	_tick(ceili(3.0 / DT) + 4, {0: AT})
@@ -388,6 +390,80 @@ func test_a_totems_circling_beam_goes_round_the_totem() -> void:
 				var far: float = beams.beam_origin(at).distance_to(world.projectiles.get_anchor(totem.id))
 				check(absf(far - 36.0) < 1.0, "round the totem (%.1f px from it)" % far)
 	world.free_all()
+
+
+## The place it goes round once its shot is gone is state: restored over another cast's beam, it goes
+## on round the same point, step for step.
+func test_a_circling_beam_round_a_point_is_restored_by_a_snapshot() -> void:
+	_mgr.set_anchor(0, AT)
+	StaffKit.build(_spells, 0, 0, [&"timer", &"bolt", &"orbit", &"beam"] as Array[StringName])
+	_spells.cast_staff(0, 0, AT, Vector2.RIGHT, 100.0)
+	for step in 60:
+		_tick(1, {0: AT})
+		if not _beams().is_empty():
+			break
+	_mgr.clear()
+	_tick(2, {0: AT})
+	check(not _beams().is_empty(), "a beam goes round the point where its bolt was")
+	var areas: Dictionary = {"projectiles": _mgr, "spells": _spells}
+	var snapshot := Snapshot.take(areas)
+	var played: Array[Vector2] = _origins_over(30)
+	_spells.clear()
+	_cast([&"orbit"], &"beam", Vector2.UP, 1)
+	_tick(5, _all())
+	check(snapshot.restore(areas).is_empty(), "restored without problems")
+	check_equal(_origins_over(30), played, "it plays on the same")
+
+
+## Where the first live beam starts at each of the next `steps` steps.
+func _origins_over(steps: int) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for step in steps:
+		_tick(1, {0: AT})
+		if not _beams().is_empty():
+			out.append(CarrierBeam.of(_spells).beam_origin(_beams()[0]))
+	return out
+
+
+## Each copy of a Penta goes round its own place on the turning ring, turning with it.
+func test_a_pentas_circling_beams_go_round_their_places_on_the_ring() -> void:
+	var arena := ArenaScript.new(root)
+	arena.install_cards(0, 0, ["penta", "orbit", "beam"])
+	check(arena.cast(0, 0), "cast")
+	var beams: CarrierBeam = CarrierBeam.of(arena.spells)
+	var before: Array[Vector2] = _centres(beams)
+	arena.run(0.25)
+	var after: Array[Vector2] = _centres(beams)
+	check_equal(after.size(), 5, "five beams")
+	for n in after.size():
+		check(absf(after[n].length() - SpellLimits.PENTA_RING) < 0.1, "round a place on the ring (%s)" % after[n])
+		check(absf(absf(before[n].angle_to(after[n])) - SpellLimits.PENTA_TURN * 0.25) < 0.06, "that turned with it (%s to %s)" % [before[n], after[n]])
+	arena.free_all()
+
+
+## What each live beam of `beams` goes round: straight back from its start by the circle.
+func _centres(beams: CarrierBeam) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for at in beams.beam_slots():
+		if beams.beam_on(at):
+			out.append(beams.beam_origin(at) - beams.beam_origin(at).direction_to(beams.beam_point(at, 1)) * 36.0)
+	return out
+
+
+## Into a portal's mouth it goes on from the exit as any beam, until it has turned off the mouth.
+func test_a_circling_beam_goes_through_a_portal_while_it_points_at_it() -> void:
+	var arena := ArenaScript.new(root)
+	arena.place_caster(1, Vector2(70.0, 0.0))
+	arena.install_cards(1, 0, ["portal"])
+	arena.install_cards(0, 0, ["orbit", "beam"])
+	check(arena.cast(1, 0), "a portal ahead of the wizard")
+	check(arena.cast(0, 0), "the beam")
+	var beams: CarrierBeam = CarrierBeam.of(arena.spells)
+	arena.run(0.05)
+	check_equal(beams.beam_count(), 2, "the beam and its leg out of the exit")
+	arena.run(0.7)
+	check_equal(beams.beam_count(), 1, "turned off the mouth, its leg is gone")
+	arena.free_all()
 
 
 ## Under Skyfall it goes round its spot on the floor, none of it in the air.

@@ -1,48 +1,42 @@
 {
-	"version": 1,
-	"kind": "held",
-	"family": "held",
-	"seconds": 1.6,
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 380,
-				"to": 520,
-				"curve": "arch",
-				"q": 0.7
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 110,
-				"to": 116,
-				"curve": "arch"
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			},
-			"gain": -8
-		},
-		{
-			"source": "sine",
-			"pitch": 165,
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			},
-			"gain": -16
-		}
-	],
-	"fx": {
-		"lowpass": 1200
-	},
-	"notes": "A beam held on: a soft, low hum of air (noise low-passed at about 450 Hz, breathing slowly) over a faint low tone at 110 Hz; no buzz, nothing over 1.2 kHz. Its infusions' loops play under it."
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 7.0,
+ "layers": [
+  {
+   "name": "force",
+   "source": "thrum",
+   "pitch": 112,
+   "rate": 15,
+   "ring": 0.16,
+   "bite": 0.5
+  },
+  {
+   "name": "lean",
+   "source": "thrum",
+   "pitch": 62,
+   "rate": 5,
+   "ring": 0.34,
+   "bite": 0,
+   "gain": -5
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 58
+   }
+  ],
+  "drive": 5,
+  "limit": 11
+ },
+ "gain": -9,
+ "notes": "A beam held on: thunder that does not leave off, close and small. Low shoves of pressure one on another's heels, never evenly and no two of a pitch, small breaks where it bites. No note stays, so it neither drones nor whines; next to nothing over 1 kHz, where the fight's cracks are. 9 dB under its family: it is held for long and by up to four players, and eight at once must still leave the blows of a fight over it."
 }

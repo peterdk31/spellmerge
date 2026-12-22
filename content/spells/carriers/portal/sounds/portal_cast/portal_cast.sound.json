@@ -1,48 +1,77 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.22400000000000003,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 208
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 240,
-				"to": 100
-			},
-			"length": 0.096,
-			"gain": -4,
-			"amp": {
-				"attack": 0.02,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 600,
-				"q": 0.6,
-				"to": 222.0
-			},
-			"length": 0.128,
-			"gain": -1,
-			"amp": {
-				"attack": 0.02,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A portal's cast: a slow, sinking pop (240 to 100 Hz) with a slower attack and more air, as the gate opens. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1300
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.85,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 809
+ },
+ "layers": [
+  {
+   "name": "grinds",
+   "source": "dragged",
+   "pitch": 125,
+   "speed": {
+    "from": 0.5,
+    "to": 1.3
+   },
+   "catches": 30,
+   "joints": 6,
+   "shudder": 34,
+   "stroke": 0.42,
+   "begins": 0,
+   "pull": 0.95,
+   "straw": 0.1,
+   "weight": 0.9,
+   "length": 0.42,
+   "gain": -4
+  },
+  {
+   "name": "budges",
+   "source": "body",
+   "material": "stone",
+   "pitch": 135,
+   "hardness": 0.4,
+   "ring": 0.9,
+   "gain": -6
+  },
+  {
+   "name": "home",
+   "source": "impact",
+   "weight": 1,
+   "dry": 0.5,
+   "size": 0.72,
+   "start": 0.43,
+   "gain": 2
+  },
+  {
+   "name": "slab",
+   "source": "body",
+   "material": "stone",
+   "pitch": 88,
+   "hardness": 0.4,
+   "ring": 1.9,
+   "start": 0.43,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.7,
+  "mix": -14
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -6,
+ "notes": "A portal is opened: a door of stone hauled aside, catch by catch, and landing home in its slot with a knock the room answers."
 }

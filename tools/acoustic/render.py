@@ -15,7 +15,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from acoustic import blows, bounces, creature, dragged, dsp, fire, lines, meter, nature, paint, places, players, recipe as recipes, score as scores, space, stereo, struck, swings, void, weather, wind
+from acoustic import blows, bounces, creature, dragged, dsp, fire, forces, lines, meter, nature, paint, places, players, recipe as recipes, score as scores, space, stereo, struck, swings, void, weather, wind
 from acoustic.dsp import RATE, Buffer
 from acoustic.rooms import ROOMS
 
@@ -25,7 +25,8 @@ SOURCES = {"body": struck.body, "skin": struck.skin, "debris": struck.debris, "a
            "wind_gaps": wind.gaps, "wind_open": wind.open_ground, "splash": nature.splash, "surge": nature.surge, "hollow": void.hollow, "throat": creature.throat,
            "drip": places.drip, "stirring": places.stirring,
            "impact": blows.impact, "shove": blows.shove, "shot": blows.shot, "lightning": blows.lightning,
-           "bounces": bounces.bounces, "dragged": dragged.dragged, "swing": swings.swing, "flaps": swings.flaps}
+           "bounces": bounces.bounces, "dragged": dragged.dragged, "swing": swings.swing, "flaps": swings.flaps,
+           "thrum": forces.thrum, "rolling": forces.rolling}
 HELD_TAIL = 0.25  # a held sound's tail, folded over its start, as a share of its seconds
 HELD_TAIL_MAX = 1.0
 EVEN = -20.0  # LUFS: every variant of a one-shot before the bake places it

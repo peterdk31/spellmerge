@@ -1,70 +1,83 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.12000000000000001,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 307004
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 900,
-				"q": 0.6,
-				"to": 414.0
-			},
-			"length": 0.08,
-			"gain": -4,
-			"amp": {
-				"attack": 0.014,
-				"shape": "perc",
-				"power": 1.6
-			}
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 700,
-				"to": 301.0
-			},
-			"filter": {
-				"type": "low",
-				"from": 900,
-				"q": 0.6
-			},
-			"length": 0.06,
-			"gain": -8,
-			"amp": {
-				"attack": 0.01,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 1000,
-				"q": 1.2,
-				"to": 220
-			},
-			"length": 0.07,
-			"gain": -6,
-			"amp": {
-				"attack": 0.01,
-				"shape": "perc",
-				"power": 1.8
-			}
-		}
-	],
-	"notes": "A pool's touch: a wet snow, with a soft squelch of noise falling from 1 kHz. It sits 10 dB under the family's level (gain -10): hits come many a second, and a short sound reads low on the meter, so this keeps it a soft patter under the casts.",
-	"gain": -10,
-	"fx": {
-		"lowpass": 1200
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.22,
+ "variants": 6,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 808
+ },
+ "layers": [
+  {
+   "name": "slop",
+   "source": "splash",
+   "size": 0.9,
+   "spray": 0.1,
+   "length": 0.2,
+   "env": {
+    "decay": 0.24
+   }
+  },
+  {
+   "name": "bubble",
+   "source": "water",
+   "pitch": {
+    "from": 140,
+    "to": 520
+   },
+   "count": 6,
+   "over": 0.1,
+   "bunch": 1.0,
+   "wash": 0,
+   "start": 0.02,
+   "gain": -7
+  },
+  {
+   "name": "foot",
+   "source": "push",
+   "from": 150,
+   "to": 78,
+   "fall": 0.02,
+   "ring": 0.09,
+   "rough": 0.7,
+   "gain": -3
+  },
+  {
+   "name": "sucks",
+   "source": "breaks",
+   "pitch": {
+    "from": 500,
+    "to": 1300
+   },
+   "count": 5,
+   "over": 0.06,
+   "bunch": 1.0,
+   "sharp": 0.5,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 80
+   },
+   {
+    "type": "low",
+    "hz": 2600,
+    "q": 0.6
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -13,
+ "notes": "Stuck in the pool: a small thick slop and a few fat bubbles against a leg. It comes again and again to everyone standing in it, so it is small and thin at the bottom."
 }

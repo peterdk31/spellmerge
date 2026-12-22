@@ -1,68 +1,74 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.12000000000000001,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 310001
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 650,
-				"q": 0.6,
-				"to": 299.0
-			},
-			"length": 0.08,
-			"gain": -4,
-			"amp": {
-				"attack": 0.014,
-				"shape": "perc",
-				"power": 1.6
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 140,
-				"to": 110.60000000000001
-			},
-			"length": 0.06,
-			"gain": -12,
-			"amp": {
-				"attack": 0.015,
-				"shape": "perc",
-				"power": 1.8
-			}
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 650,
-				"to": 279.5
-			},
-			"filter": {
-				"type": "low",
-				"from": 900,
-				"q": 0.6
-			},
-			"length": 0.06,
-			"gain": -4,
-			"amp": {
-				"attack": 0.01,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A rune's hit: a dense snow, its grain thicker. It sits 10 dB under the family's level (gain -10): hits come many a second, and a short sound reads low on the meter, so this keeps it a soft patter under the casts.",
-	"gain": -10,
-	"fx": {
-		"lowpass": 1200
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.65,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 816
+ },
+ "layers": [
+  {
+   "name": "charge",
+   "source": "shot",
+   "weight": 0.9,
+   "sharp": 0.25,
+   "dry": 0.5,
+   "size": 0.8
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 125,
+   "to": 46,
+   "fall": 0.03,
+   "ring": 0.3,
+   "rough": 0.4,
+   "gain": 0
+  },
+  {
+   "name": "slab",
+   "source": "body",
+   "material": "stone",
+   "pitch": 112,
+   "hardness": 0.45,
+   "ring": 1.6,
+   "start": 0.006,
+   "gain": -4
+  },
+  {
+   "name": "chips",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 220,
+    "to": 1100
+   },
+   "count": 16,
+   "over": 0.32,
+   "bunch": 1.6,
+   "hardness": 0.6,
+   "ring": 0.6,
+   "start": 0.06,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.32,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -5,
+ "notes": "A rune goes off under a body: a charge buried in the floor, the slab over it broken and its chips coming down. It waited a second for this and hits hard, so it is the loudest hit of these carriers."
 }

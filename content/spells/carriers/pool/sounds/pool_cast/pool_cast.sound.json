@@ -1,64 +1,65 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.168,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 207
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 260,
-				"to": 140
-			},
-			"length": 0.072,
-			"gain": -4,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 800,
-				"q": 0.6,
-				"to": 296.0
-			},
-			"length": 0.096,
-			"gain": -3,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 1100,
-				"q": 1.2,
-				"to": 220
-			},
-			"length": 0.1,
-			"gain": -6,
-			"amp": {
-				"attack": 0.012,
-				"shape": "perc",
-				"power": 1.8
-			}
-		}
-	],
-	"notes": "A pool's cast: a wet pop (260 to 140 Hz) with a soft squelch of noise falling from 1.1 kHz. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1300
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 807
+ },
+ "layers": [
+  {
+   "name": "slop",
+   "source": "splash",
+   "size": 1.7,
+   "spray": 0.12
+  },
+  {
+   "name": "thud",
+   "source": "push",
+   "from": 105,
+   "to": 54,
+   "fall": 0.03,
+   "ring": 0.2,
+   "rough": 0.5,
+   "gain": -2
+  },
+  {
+   "name": "spreads",
+   "source": "water",
+   "pitch": {
+    "from": 110,
+    "to": 420
+   },
+   "count": 15,
+   "over": 0.42,
+   "bunch": 1.1,
+   "wash": 0,
+   "start": 0.09,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.28,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   },
+   {
+    "type": "low",
+    "hz": 3200,
+    "q": 0.6
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "A pool is spilt: a whole bucket of something thicker than water slops down on stone and runs out, big slow bubbles coming up in it."
 }

@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_closed/mourner_closed.sound.json",
-			"recipe_hash": "sha256:069cc7956883c92b20dd536978931b282f4f35e65e3ed5578ce1964831f1052d",
+			"recipe_hash": "sha256:6206e09e52ca9651d2c6613896b0768a9fd7f88350bd5a651392b1ca3a2f1186",
 			"audio_hash": "sha256:fe208599bd1167c2300e94e9f66cee2559c4edb4799baac946922b7873f36453",
 			"loudness": -18.5,
 			"peak": -3.2
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_closed/mourner_closed.sound.json",
-			"recipe_hash": "sha256:069cc7956883c92b20dd536978931b282f4f35e65e3ed5578ce1964831f1052d",
+			"recipe_hash": "sha256:6206e09e52ca9651d2c6613896b0768a9fd7f88350bd5a651392b1ca3a2f1186",
 			"audio_hash": "sha256:973cf4250ae2e7060586611df0307f13bc1f41465f5ff05c85788766190d4425",
 			"loudness": -18.5,
 			"peak": -2.8
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_closed/mourner_closed.sound.json",
-			"recipe_hash": "sha256:069cc7956883c92b20dd536978931b282f4f35e65e3ed5578ce1964831f1052d",
+			"recipe_hash": "sha256:6206e09e52ca9651d2c6613896b0768a9fd7f88350bd5a651392b1ca3a2f1186",
 			"audio_hash": "sha256:ef90f540c3da809bcb4752925d939caab712c6118fa666a2667f0743a8e5643b",
 			"loudness": -18.5,
 			"peak": -3.0

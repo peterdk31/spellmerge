@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/frost/sounds/frost_hum/frost_hum.sound.json",
-			"recipe_hash": "sha256:0029a7d146cd05a5cf79030b256662091c899d2671b9eb9a045a8e8ebbea47c1",
+			"recipe_hash": "sha256:f7461e20f5e76c69153bd626222dbe20ac7426215241755345c1b39571f58fcc",
 			"audio_hash": "sha256:4accbfcf82d36a9ecdb1bea0ca86bbffc48a4fcf2a8d912666114da754164274",
 			"loudness": -30.0,
 			"peak": -8.9

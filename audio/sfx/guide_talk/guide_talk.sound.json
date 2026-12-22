@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "combat",
- "seconds": 0.42,
+ "seconds": 0.38,
  "variants": 4,
  "vary": {
   "pitch": 0.05,
@@ -14,61 +14,73 @@
    "name": "one",
    "source": "throat",
    "pitch": {
-    "from": 84,
-    "to": 76
+    "from": 104,
+    "to": 94
    },
-   "size": 1.7,
+   "size": 1.0,
    "rough": 0.3,
-   "gape": 0.16,
-   "length": 0.19
+   "gape": 0.6,
+   "length": 0.15
   },
   {
    "name": "two",
    "source": "throat",
    "pitch": {
-    "from": 78,
-    "to": 64
+    "from": 98,
+    "to": 80
    },
-   "size": 1.7,
-   "rough": 0.35,
-   "gape": 0.3,
-   "length": 0.23,
-   "start": 0.165,
-   "gain": -1
+   "size": 1.0,
+   "rough": 0.3,
+   "gape": 0.7,
+   "length": 0.2,
+   "start": 0.155,
+   "gain": -3
+  },
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 8000
+   },
+   "last": 0.003,
+   "gain": 2.5
   },
   {
    "name": "jaw",
-   "source": "body",
-   "material": "wood",
-   "pitch": 138,
-   "hardness": 0.3,
-   "ring": 0.5,
-   "start": 0.005,
-   "gain": -11
+   "source": "knocks",
+   "pitch": 310,
+   "snaps": [
+    [
+     0,
+     1
+    ],
+    [
+     0.155,
+     0.6
+    ]
+   ],
+   "ring": 0.04,
+   "edge": -2,
+   "gain": -4
   }
  ],
  "room": {
   "kind": "close",
-  "seconds": 0.25,
-  "mix": -15
+  "seconds": 0.16,
+  "mix": -17
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 75
-   },
-   {
-    "type": "low",
-    "hz": 2200,
-    "q": 0.6
+    "hz": 110
    }
   ],
-  "drive": 3,
-  "limit": 13
+  "limit": 15
  },
  "gain": -10,
- "notes": "The Runekeeper says a line: an old carved head's two-syllable mumble, mouth hardly open, wood in it. Heard a line at a time, so it is small.",
+ "notes": "The Runekeeper says a line: an old carved head's two syllables, its wooden jaw clacking at the front of each. Heard a line at a time, so it is small.",
  "each": [
   {
    "notes": "falls",
@@ -79,17 +91,15 @@
    "layers": {
     "one": {
      "pitch": {
-      "from": 72,
-      "to": 76
+      "from": 92,
+      "to": 96
      }
     },
     "two": {
      "pitch": {
-      "from": 78,
-      "to": 92
-     },
-     "start": 0.17,
-     "gape": 0.25
+      "from": 98,
+      "to": 116
+     }
     }
    }
   },
@@ -98,17 +108,15 @@
    "layers": {
     "one": {
      "pitch": {
-      "from": 70,
-      "to": 66
+      "from": 88,
+      "to": 84
      }
     },
     "two": {
      "pitch": {
-      "from": 66,
-      "to": 62
-     },
-     "start": 0.15,
-     "gape": 0.12
+      "from": 84,
+      "to": 78
+     }
     }
    }
   },
@@ -117,17 +125,15 @@
    "layers": {
     "one": {
      "pitch": {
-      "from": 94,
-      "to": 86
+      "from": 116,
+      "to": 106
      }
     },
     "two": {
      "pitch": {
-      "from": 68,
-      "to": 60
-     },
-     "start": 0.18,
-     "gape": 0.35
+      "from": 86,
+      "to": 76
+     }
     }
    }
   }

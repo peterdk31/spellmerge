@@ -5,47 +5,38 @@
  "seconds": 1.0,
  "layers": [
   {
-   "name": "head",
-   "source": "dragged",
-   "pitch": 165,
-   "speed": {
-    "from": 1.5,
-    "to": 1.2
-   },
-   "catches": 15,
-   "joints": 6.5,
-   "stroke": 1.0,
-   "begins": 0.45,
-   "pull": 0.75,
-   "straw": 1.0,
-   "weight": 0
+   "name": "straw",
+   "source": "sweeps",
+   "pitch": 2500,
+   "rate": 8,
+   "last": 0.1,
+   "round": 1.0,
+   "gain": 2.2
+  },
+  {
+   "name": "joints",
+   "source": "knocks",
+   "pitch": 215,
+   "rate": 8,
+   "ring": 0.05,
+   "edge": -4,
+   "round": 1.0,
+   "gain": -6
   }
  ],
  "room": {
-  "kind": "chamber",
-  "seconds": 0.5,
-  "mix": -16
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 55
-   },
-   {
-    "type": "low",
-    "hz": 5200,
-    "q": 0.6
-   },
-   {
-    "type": "peak",
-    "hz": 700,
-    "gain": 4,
-    "q": 0.6
+    "hz": 100
    }
   ],
-  "drive": 6,
-  "limit": 7
+  "limit": 12
  },
- "notes": "The Sweep crosses the room (under half a second, from its start): the broom at full speed over the flagstones, its straw torn over joint after joint, a knock and a flurry at each, with gaps between."
+ "notes": "The Sweep crosses the room (under half a second, from its start): the broom at full speed, its straw whipping over joint after joint."
 }

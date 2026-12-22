@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "big",
- "seconds": 1.0,
+ "seconds": 0.8,
  "vary": {
   "pitch": 0.04,
   "time": 0.05,
@@ -10,82 +10,79 @@
  },
  "layers": [
   {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 8000
+   },
+   "last": 0.009,
+   "gain": -1.6
+  },
+  {
    "name": "blow",
    "source": "impact",
    "weight": 1,
-   "size": 0.68
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 0.7,
+   "gain": -3
   },
   {
-   "name": "slab",
-   "source": "body",
-   "material": "stone",
-   "pitch": 130,
-   "hardness": 0.5,
-   "ring": 1.4,
-   "start": 0.004,
-   "gain": -8
+   "name": "staffs",
+   "source": "knocks",
+   "pitch": 190,
+   "snaps": [
+    [
+     0.03,
+     0.7
+    ],
+    [
+     0.09,
+     0.5
+    ],
+    [
+     0.17,
+     0.3
+    ]
+   ],
+   "ring": 0.12,
+   "edge": -2,
+   "gain": -5
   },
   {
-   "name": "staff",
-   "source": "body",
-   "material": "wood",
-   "pitch": 122,
-   "hardness": 0.55,
-   "ring": 0.4,
-   "start": 0.028,
-   "gain": -7
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 165,
+   "ring": 0.16,
+   "gain": 0
   },
   {
-   "name": "staff again",
-   "source": "body",
-   "material": "wood",
-   "pitch": 168,
-   "hardness": 0.55,
-   "ring": 0.35,
-   "start": 0.075,
-   "gain": -10
-  },
-  {
-   "name": "and again",
-   "source": "body",
-   "material": "wood",
-   "pitch": 214,
-   "hardness": 0.55,
-   "ring": 0.3,
-   "start": 0.12,
-   "gain": -13
-  },
-  {
-   "name": "chips",
-   "source": "debris",
-   "material": "stone",
-   "pitch": {
-    "from": 220,
-    "to": 1200
-   },
-   "count": 14,
-   "over": 0.5,
-   "bunch": 1.6,
-   "ring": 0.4,
-   "start": 0.08,
+   "name": "under",
+   "source": "push",
+   "from": 125,
+   "to": 65,
+   "fall": 0.06,
+   "ring": 0.25,
+   "rough": 0.4,
    "gain": -13
   }
  ],
  "room": {
-  "kind": "crypt",
-  "seconds": 0.9,
-  "mix": -14
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 30
+    "hz": 42
    }
   ],
-  "drive": 8,
-  "limit": 11.5
+  "drive": 12,
+  "limit": 6
  },
  "gain": -0.5,
- "notes": "The slam lands: a stone head on flagstones, and the three staffs knocking into each other behind it, one, two, three. 0.5 dB under its family, so its blow keeps its height over what follows."
+ "notes": "The slam lands: a stone head on flagstones, and the staffs knocking home behind it, one, two, three."
 }

@@ -1,49 +1,50 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.14,
- "variants": 6,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 818
- },
- "layers": [
-  {
-   "name": "slap",
-   "source": "impact",
-   "dry": 1,
-   "size": 1.6
-  },
-  {
-   "name": "wet",
-   "source": "splash",
-   "size": 0.3,
-   "spray": 0.5,
-   "length": 0.12,
-   "env": {
-    "decay": 0.16
-   },
-   "start": 0.004,
-   "gain": -2
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.15,
-  "mix": -21
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 95
-   }
-  ],
-  "drive": 4,
-  "limit": 13
- },
- "gain": -16,
- "notes": "A jet of water on a body: a wet slap no bigger than a hand's, and a few drops off it."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.13,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 818
+	},
+	"layers": [
+		{
+			"name": "drops",
+			"source": "fly_drops",
+			"pitch": {
+				"from": 420,
+				"to": 1300
+			},
+			"count": 3,
+			"over": 0.035,
+			"gain": -1
+		},
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 5200
+			},
+			"last": 0.0025,
+			"gain": -2
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.08,
+		"mix": -21
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"gain": -16,
+	"notes": "A jet of water on a body: a wet slap no bigger than a hand's, and a drop or two off it."
 }

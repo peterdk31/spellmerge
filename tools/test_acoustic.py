@@ -596,6 +596,41 @@ class BlockTest(unittest.TestCase):
         click[:20] += dsp.white(20, dsp.dice("click"))
         self.assertGreater(analyse.sharpness(click)["over2k"], 40.0)
 
+    def fly(self, source: str, seconds: float = 0.4, **own: object) -> "np.ndarray":
+        return render.SOURCES["fly_" + source](own, int(seconds * RATE), 1.0, 1.0, dsp.dice("test"))
+
+    def test_what_flies_is_heard_at_once_and_only_fades(self) -> None:
+        for source, own in (("beats", {"pitch": {"from": 2400, "to": 1500}, "rate": {"from": 30, "to": 16}, "lose": 4}),
+                            ("snaps", {"pitch": {"from": 1500, "to": 7500}, "count": 6, "gap": 0.07, "keep": 0.7}),
+                            ("hoop", {"pitch": 980}), ("drops", {"pitch": {"from": 500, "to": 1400}, "count": 4})):
+            x = self.fly(source, **own)
+            self.assertAlmostEqual(x[0], 0.0, 9, f"{source} starts from silence")
+            self.assertLess(analyse.sharpness(x)["heard_ms"], 6.0, source)
+            level = analyse.level_curve(x)
+            self.assertLess(float(level[60:].max()), 0.75 * float(level[:30].max()), f"{source}: nothing after it as loud")
+
+    def test_snaps_come_as_many_and_as_quick_as_told(self) -> None:
+        x = self.fly("snaps", pitch={"from": 1500, "to": 7500}, count=4, gap=0.1, keep=0.5, lose=0.0, uneven=0.0)
+        for at in (0.0, 0.1, 0.15, 0.175):
+            first = int(at * RATE)
+            self.assertGreater(np.abs(x[first:first + 200]).max(), 0.3, f"a snap at {at} s")
+        self.assertLess(np.abs(x[int(0.06 * RATE):int(0.095 * RATE)]).max(), 0.01, "silence between")
+        self.assertLess(np.abs(x[int(0.187 * RATE):]).max(), 0.1, "and no fifth, only the last dying")
+        long = self.fly("snaps", 0.2, pitch={"from": 1500, "to": 7500}, count=1, last=0.05)
+        self.assertLess(np.abs(long[int(0.0595 * RATE):]).max(), 0.02 * np.abs(long).max(), "a long one dies away, uncut")
+
+    def test_a_held_streams_beats_are_nearly_gone_before_the_next(self) -> None:
+        x = self.fly("beats", 4.0, pitch={"from": 3000, "to": 1900}, rate={"from": 15}, last=0.32, uneven=0.35)
+        level = 20.0 * np.log10(analyse.level_curve(x) + 1e-9)
+        self.assertGreater(float(np.percentile(level, 95) - np.percentile(level, 10)), 15.0, "no static")
+        self.assertAlmostEqual(centre(x), 2400.0, delta=500.0, msg="its colour is in Hz")
+        held = {"version": 2, "kind": "held", "family": "held", "seconds": 2.0, "notes": "a test"}
+        for bad in ({"rate": {"from": 15, "to": 5}}, {"rate": {"from": 15}, "lose": 2}):
+            with self.assertRaisesRegex(SoundError, "keep one rate"):
+                recipe.validate({**held, "layers": [{"source": "fly_beats", "pitch": {"from": 900}, **bad}]}, {})
+        with self.assertRaisesRegex(SoundError, "comes once"):
+            recipe.validate({**held, "layers": [{"source": "fly_hoop", "pitch": 900}]}, {})
+
     def test_the_void_is_the_wrong_way_round(self) -> None:
         x = render.SOURCES["hollow"]({"pitch": 60, "last": 0.5}, RATE, 1.0, 1.0, dsp.dice("test"))
         half = RATE // 2

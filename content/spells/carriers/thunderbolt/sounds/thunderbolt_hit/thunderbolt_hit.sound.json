@@ -1,44 +1,60 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.45,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 33
- },
- "layers": [
-  {
-   "source": "impact",
-   "sharp": 0.8,
-   "weight": 0.5
-  },
-  {
-   "name": "arc",
-   "source": "lightning",
-   "sharp": 0.6,
-   "dry": 1,
-   "size": 2.4,
-   "length": 0.3,
-   "gain": -5
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.25,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 34
-   }
-  ],
-  "drive": 6,
-  "limit": 14
- },
- "gain": -5,
- "notes": "Someone is struck by the bolt: the sharp hit with a spit of lightning in it."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 33
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1000,
+				"to": 6500
+			},
+			"last": 0.006,
+			"gain": -3
+		},
+		{
+			"name": "snaps",
+			"source": "fly_snaps",
+			"pitch": {
+				"from": 1700,
+				"to": 6500
+			},
+			"count": 4,
+			"gap": 0.02,
+			"gain": -5,
+			"keep": 1.1,
+			"lose": 3.5,
+			"last": 0.002,
+			"uneven": 0.3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 185,
+			"ring": 0.11,
+			"gain": 1
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -5,
+	"notes": "Someone is struck by the bolt: a hard crack with a body under it, and the spark jumping off them."
 }

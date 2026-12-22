@@ -1,100 +1,48 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.4,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 32
- },
- "layers": [
-  {
-   "name": "gathering",
-   "source": "breaks",
-   "pitch": {
-    "from": 900,
-    "to": 4200
-   },
-   "count": 46,
-   "over": 0.36,
-   "bunch": 0.45,
-   "even": 1.4,
-   "gain": -13,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 5000,
-     "q": 0.6
-    }
-   ]
-  },
-  {
-   "name": "air",
-   "source": "painted",
-   "tone": [
-    [
-     60,
-     -6
-    ],
-    [
-     150,
-     0
-    ],
-    [
-     400,
-     -3
-    ],
-    [
-     1200,
-     -10
-    ],
-    [
-     5000,
-     -26
-    ]
-   ],
-   "depth": 0.9,
-   "rate": 38,
-   "share": 0.7,
-   "env": {
-    "points": [
-     [
-      0,
-      0
-     ],
-     [
-      0.2,
-      0.35
-     ],
-     [
-      0.36,
-      1
-     ],
-     [
-      0.4,
-      0
-     ]
-    ]
-   },
-   "gain": -3
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.25,
-  "mix": -15
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 45
-   }
-  ],
-  "drive": 4,
-  "limit": 14
- },
- "gain": -7,
- "notes": "The air tightens before the strike: snaps coming faster, a low shudder swelling under them, cut off."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.36,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 32
+	},
+	"layers": [
+		{
+			"name": "snaps",
+			"source": "fly_snaps",
+			"pitch": {
+				"from": 1300,
+				"to": 5200
+			},
+			"count": 8,
+			"gap": 0.075,
+			"keep": 0.78,
+			"lose": 2.2,
+			"last": 0.0026,
+			"uneven": 0.25
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 300,
+			"ring": 0.07
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "The air tightens before the strike: a spark jumps, and jumps again, quicker and thinner, until the bolt comes. The first is the loudest, so it is heard as the spell is cast."
 }

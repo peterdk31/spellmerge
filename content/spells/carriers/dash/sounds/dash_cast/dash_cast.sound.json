@@ -1,58 +1,70 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.42,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 712
- },
- "layers": [
-  {
-   "source": "shove",
-   "sharp": 0.2,
-   "weight": 0.25,
-   "dry": 0.8,
-   "gain": -3
-  },
-  {
-   "name": "cloak",
-   "source": "flaps",
-   "pitch": 420,
-   "rate": {
-    "from": 30,
-    "to": 16
-   },
-   "over": 0.27,
-   "start": 0.03,
-   "gain": -3
-  },
-  {
-   "name": "rush",
-   "source": "swing",
-   "speed": 20,
-   "thick": 11,
-   "last": 0.3,
-   "lean": 0.33,
-   "gain": 0
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.28,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 42
-   }
-  ],
-  "drive": 4,
-  "limit": 14
- },
- "gain": -7,
- "notes": "The Dash: a kick off the floor, and a body goes by with its cloak beating in the wind."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 712
+	},
+	"layers": [
+		{
+			"name": "snap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1800,
+				"to": 9000
+			},
+			"last": 0.002,
+			"gain": -17.0
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					5200
+				],
+				[
+					0.05,
+					3000
+				],
+				[
+					0.12,
+					1500
+				]
+			],
+			"wide": 0.6,
+			"env": {
+				"attack": 0.003,
+				"decay": 0.193
+			},
+			"start": 0.001
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 260,
+			"ring": 0.077,
+			"gain": -17.8
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "The owner picked it (2026-12-22, listening round 12). The Dash: a snap, then a slice of air whose colour falls as it goes by; gone inside a tenth of a second."
 }

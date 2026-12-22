@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/parry/parry.sound.json",
-			"recipe_hash": "sha256:53769e35bf856cf6bc1e4179107c480c7da1651a349794417e3dc370e764cf5a",
+			"recipe_hash": "sha256:5ac1656d4f2f03153660c1ea8ae7224d31e1a7cec76d1d43522ab3e3ecd740f5",
 			"audio_hash": "sha256:42ad4306de55ccf3a703b2a6bcf4a6ffedcfa2f6a2afb4ae2b163626a15a3abc",
 			"loudness": -21.0,
 			"peak": -4.8
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/parry/parry.sound.json",
-			"recipe_hash": "sha256:53769e35bf856cf6bc1e4179107c480c7da1651a349794417e3dc370e764cf5a",
+			"recipe_hash": "sha256:5ac1656d4f2f03153660c1ea8ae7224d31e1a7cec76d1d43522ab3e3ecd740f5",
 			"audio_hash": "sha256:763a9c0a688d3a920d647147b6c6494b7cf0616d97845059261ed201589c2140",
 			"loudness": -21.0,
 			"peak": -4.2
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/parry/parry.sound.json",
-			"recipe_hash": "sha256:53769e35bf856cf6bc1e4179107c480c7da1651a349794417e3dc370e764cf5a",
+			"recipe_hash": "sha256:5ac1656d4f2f03153660c1ea8ae7224d31e1a7cec76d1d43522ab3e3ecd740f5",
 			"audio_hash": "sha256:7a6dcf95304dccc12122df3f67806e99e72757faef1974b581d08eed35977a5c",
 			"loudness": -21.0,
 			"peak": -3.4

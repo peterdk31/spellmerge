@@ -1120,17 +1120,6 @@ func carrier_wound(tag: int, actor: int) -> Vector4:
 	return Vector4(landing.x, landing.y, landing.z, wide)
 
 
-## The circle the copies of the cast `tag` start from when it is a ray that circles `actor`'s body
-## (`Orbit.lanes_of`): its centre, where the body stands (x, y), and its radius (z); z 0 for any other
-## cast, or a body with no place. A telegraph draws a lane out from it for each copy.
-func carrier_circle(tag: int, actor: int) -> Vector3:
-	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
-	if spell == null or actor < 0 or actor >= ACTORS or projectiles == null or Orbit.lanes_of(spell, _job_launches._carrier_of(spell)) == 0:
-		return Vector3.ZERO
-	var centre: Vector2 = projectiles.get_anchor(actor)
-	return Vector3(centre.x, centre.y, spell.orbit_radius) if centre.is_finite() else Vector3.ZERO
-
-
 ## How far the cast `tag` moves its caster along its way, when it strikes as wide as its body
 ## (`Carrier.pass_length`: a dash's distance); 0 for any other.
 func carrier_pass_length(tag: int) -> float:

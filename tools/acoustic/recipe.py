@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""A version 2 sound recipe: its keys, checked. Standard library only (render.py plays it).
+"""A sound recipe: its keys, checked. Standard library only (render.py plays it).
 
     {"version": 2, "kind": "sfx", "family": "big", "seconds": 1.2, "variants": 3,
      "vary": {"pitch": 0.04, "time": 0.05, "seed": 7},
@@ -14,7 +14,8 @@ A layer is a source (SOURCES, below, has each one's keys), or an instrument (ins
 (lines.py; a beat is a second). Its `env` is `attack`, `hold` and `decay` (the time to die by 60 dB), or
 `points`, [seconds, level] each; its `eq` a list of sections; `send` how much of it the room hears, in
 dB off the room's `mix`. A layer at `gain` 0 is as loud as any other at 0 (its loudest twentieth of a
-second), so gains are a balance. `each` gives every variant its own changes, as in version 1.
+second), so gains are a balance. `each` gives every variant its own changes
+(sound_schema.py, `variant_recipe`).
 """
 
 from __future__ import annotations
@@ -161,12 +162,18 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "thrum": ({"pitch": number(30.0, 400.0), "rate": number(4.0, 60.0), "ring": number(0.03, 1.0), "bite": _share}, ("pitch", "rate")),  # forces.py
     "rolling": ({"pitch": _hz, "turn": objects({"from": number(0.05, 10.0), "to": number(0.05, 10.0)}, ("from",)),
                  "stones": number(1, 6, whole=True), "grain": number(4.0, 120.0)}, ("pitch", "turn")),
+    "sharp_crack": ({"pitch": RANGE, "last": number(0.0002, 0.05)}, ("pitch",)),  # sharp.py
+    "sharp_tap": ({"pitch": _hz, "ring": number(0.02, 1.0)}, ("pitch",)),
+    "sharp_rush": ({"path": lambda v, w: _moments(v, w, _hz), "wide": number(0.2, 3.0)}, ("path",)),
+    "sharp_disc": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),
+    "sharp_flame": ({"pitch": _hz, "tilt": number(-12.0, 3.0), "rate": number(1.0, 60.0), "licks": number(0.5, 20.0)}, ("pitch",)),
+    "sharp_spark": ({"pitch": _hz, "rate": number(0.2, 40.0)}, ()),
 }
 SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS), "family": text, "seconds": number(0.02, 120.0),
          "variants": number(1, 16, whole=True),
          "vary": objects({"pitch": number(0.0, 0.5), "time": number(0.0, 0.5), "seed": number(0, 2 ** 31, whole=True)}),
          "layers": lambda v, w: None, "room": objects(ROOM, ("kind", "mix")), "master": objects(MASTER),
-         "gain": number(-24.0, 24.0), "top": number(-60.0, 0.0), "notes": text, "each": lambda v, w: None}
+         "gain": number(-24.0, 24.0), "notes": text, "each": lambda v, w: None}
 EACH = {"notes": text, "layers": lambda v, w: None, "add": lambda v, w: None, "seconds": number(0.02, 120.0),
         "room": objects(ROOM), "master": objects(MASTER)}
 
@@ -181,8 +188,6 @@ def patched(layer: Any, where: str, patches: dict[str, dict]) -> dict:
     if not isinstance(name, str) or name not in patches:
         raise SoundError(f"{where}.patch", f"no patch {name!r} (audio/patches/{name}.patch.json)")
     patch = patches[name]
-    if patch.get("version") != VERSION:
-        raise SoundError(f"{where}.patch", f"{name} is the old engine's patch; a version {VERSION} recipe takes version {VERSION} ones")
     keys(patch, f"patch {name}", {"version": number(VERSION, VERSION, whole=True), "layer": lambda v, w: None, "notes": text},
          ("version", "layer", "notes"))
     if not isinstance(patch["layer"], dict) or "patch" in patch["layer"]:

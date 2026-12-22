@@ -10,10 +10,8 @@ on a contact sheet, and check that every generated sound is up to date.
     tools/sound.py check                            # no audio read, no ffmpeg: what the hash test runs
 
 A recipe is `<id>.sound.json` in a folder of its own named `<id>` (`audio/sfx/<id>/`, or a
-content item's `sounds/<id>/`). The bake renders each variant (its version's
-engine: sound_engines.py), places its
-loudness on its family's target (docs/STYLE.md, "Sound"), checks the peak, in version 1 the top (how loud
-its part above 2 kHz is), and the ends, encodes it
+content item's `sounds/<id>/`). The bake renders each variant (the engine: sound_engine.py), places its
+loudness on its family's target (docs/STYLE.md, "Sound"), checks the peak and the ends, encodes it
 with `ffmpeg -c:a libvorbis -q:a 6` (stereo music at 4) and writes, in the recipe's folder only:
 
 - a one-shot (`sfx`, `ui`): `variants/1.ogg` ... `n.ogg` and `<id>.tres`, an
@@ -22,7 +20,7 @@ with `ffmpeg -c:a libvorbis -q:a 6` (stereo music at 4) and writes, in the recip
 - `assets.json`: one manifest entry a file, with the recipe's hash, loudness and peak.
 
 A music score is `<track>.score.json` in a folder of its own named `<track>` under `audio/`
-(`audio/music/<track>/`). Its engine renders its layers, each exactly one
+(`audio/music/<track>/`). The engine renders its layers, each exactly one
 loop long; the bake places them together on the music family's target and writes beside it a loop
 `<layer id>.ogg` a layer (its new `.import` says `loop=true`) and the folder's `assets.json`.
 
@@ -44,20 +42,22 @@ import math
 import os
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import tempfile
 import wave
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Callable, Iterable, Sequence
+from typing import Any, Callable, Iterable, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import sound_engines  # noqa: E402
+import sound_engine  # noqa: E402
 import sound_meter  # noqa: E402
-import sound_score  # noqa: E402
-import sound_synth  # noqa: E402
-from sound_synth import RATE, SoundError  # noqa: E402
+from sound_engine import RATE  # noqa: E402
+from sound_schema import SoundError, patches_named  # noqa: E402
+
+Samples = Any  # rendered sound: a numpy array, mono or stereo (acoustic/samples.py), never imported here
 
 ROOT = Path(__file__).resolve().parent.parent
 STYLE = Path("docs/STYLE.md")
@@ -94,64 +94,39 @@ class Family:
     variants: int
     pitch: float  # the jitter as a share (0.04 for ±4%)
     volume: float  # the jitter in dB
-    top: float | None = None  # how far under a sound's level its top must be, in LU (-10.0); None for no ceiling
-    top_hz: float = 2000.0  # a sound's top is its part above this, from the table's header ("above 2 kHz")
 
-    def top_of(self, samples: Sequence[float], loop: bool = False) -> float:
-        """How loud the sound's top (its part above `top_hz`) is by the family's measure, in LU from
-        the whole sound's level: -10 is a top 10 LU under the sound."""
-        return self.level_of(sound_engines.buffers(samples).above(samples, self.top_hz), loop) - self.level_of(samples, loop)
-
-    def level_of(self, samples: Sequence[float], loop: bool = False) -> float:
+    def level_of(self, samples: Samples, loop: bool = False) -> float:
         """Its loudness by the family's measure; a loop is measured as it plays, over and over
         (at least LOOP_MEASURE seconds of it), not as if silence followed it."""
-        buffers = sound_engines.buffers(samples)
         if loop and len(samples):
-            samples = buffers.round(samples, max(1, math.ceil(LOOP_MEASURE * RATE / len(samples))))
-        return buffers.integrated(samples) if self.measure == "integrated" else buffers.momentary_max(samples)
+            samples = sound_engine.samples().looped(samples, max(1, math.ceil(LOOP_MEASURE * RATE / len(samples))))
+        meter = sound_engine.meter()
+        return meter.integrated(samples) if self.measure == "integrated" else meter.momentary_max(samples)
 
 
-def families(root: Path = ROOT, version: int = 1) -> dict[str, Family]:
-    """The families of docs/STYLE.md's "Sound" table, read from there so the numbers have one home;
-    for a version 2 recipe without its ceilings on the top, which were set for the first engine."""
+def families(root: Path = ROOT) -> dict[str, Family]:
+    """The families of docs/STYLE.md's "Sound" table, read from there so the numbers have one home."""
     text = (root / STYLE).read_text(encoding="utf-8")
     start = text.index("## Sound")
     end = text.find("\n## ", start + 1)
     found: dict[str, Family] = {}
     row = re.compile(r"^\|\s*`(\w+)`[^|]*\|\s*(-?[\d.]+)\s+(momentary|integrated)\s*\|\s*(-?[\d.]+)\s*dBTP\s*\|"
-                     r"\s*(\d+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|")
-    section = text[start:end]
-    header = re.search(r"Top \(above ([\d.]+) kHz\)", section)
-    if not header:
-        raise ValueError(f"{STYLE}: its Sound table has no column 'Top (above N kHz)'")
-    top_hz = float(header.group(1)) * 1000.0
-    for line in section.splitlines():
+                     r"\s*(\d+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*$")
+    for line in text[start:end].splitlines():
         m = row.match(line)
         if not m:
             if line.startswith("| `"):  # a family's row that does not read: never dropped in silence
                 raise ValueError(f"{STYLE}: the Sound table's row {line.split('|')[1].strip()} does not read (loudness, "
-                                 "peak, variants, the two jitters and the top, a column each)")
+                                 "peak, variants and the two jitters, a column each)")
             continue
         pitch = re.search(r"([\d.]+)\s*%", m.group(6))
         volume = re.search(r"([\d.]+)\s*dB", m.group(7))
-        top = re.fullmatch(r"\s*(-[\d.]+)\s*LU\s*", m.group(8))
-        if not top and m.group(8).strip() != "none":
-            raise ValueError(f"{STYLE}: the {m.group(1)} row's top is {m.group(8).strip()!r}; write LU under the "
-                             "sound's level (-10 LU) or none")
         found[m.group(1)] = Family(m.group(1), float(m.group(2)), m.group(3), float(m.group(4)), int(m.group(5)),
                                    float(pitch.group(1)) / 100.0 if pitch else 0.0,
-                                   float(volume.group(1)) if volume else 0.0,
-                                   float(top.group(1)) if top else None, top_hz)
+                                   float(volume.group(1)) if volume else 0.0)
     if not found:
         raise ValueError(f"{STYLE}: no families in its Sound table")
-    if version == 1:
-        return found
-    return {name: replace(family, top=None) for name, family in found.items()}
-
-
-def families_for(data: object, root: Path = ROOT) -> dict[str, Family]:
-    """The families as the engine of this recipe or score has them."""
-    return families(root, sound_engines.of(data).version)
+    return found
 
 
 # --- Recipes and their hashes ------------------------------------------------------------------
@@ -182,23 +157,22 @@ def load_patches(root: Path = ROOT) -> dict[str, dict]:
 
 def recipe_hash(recipe: dict, patches: dict[str, dict], family: Family | None) -> str:
     """sha256 of the recipe, every patch it names, its family's row of docs/STYLE.md (its target,
-    peak and jitter are baked in too) and its engine's version."""
-    named = {name: patches.get(name) for name in sound_engines.patches_named(recipe)}
-    return "sha256:" + hashlib.sha256(canonical({**sound_engines.of(recipe).sound_stamp(recipe, patches), "recipe": recipe, "patches": named,
+    peak and jitter are baked in too) and what of the engine it is played by."""
+    named = {name: patches.get(name) for name in patches_named(recipe)}
+    return "sha256:" + hashlib.sha256(canonical({**sound_engine.sound_stamp(recipe, patches), "recipe": recipe, "patches": named,
                                                  "family": asdict(family) if family else None})).hexdigest()
 
 
 def score_hash(score: dict, patches: dict[str, dict], family: Family | None) -> str:
-    """sha256 of the score, every patch its instruments name, the music family's row and its
-    engine's versions."""
-    engine = sound_engines.of(score)
-    named = {name: patches.get(name) for name in engine.score_patches(score)}
-    return "sha256:" + hashlib.sha256(canonical({**engine.score_stamp(score, patches),
+    """sha256 of the score, every patch its instruments name, the music family's row and what
+    of the engine it is played by."""
+    named = {name: patches.get(name) for name in sound_engine.score_patches(score)}
+    return "sha256:" + hashlib.sha256(canonical({**sound_engine.score_stamp(score, patches),
                                                  "score": score, "patches": named,
                                                  "family": asdict(family) if family else None})).hexdigest()
 
 
-def audio_hash(samples: Sequence[float]) -> str:
+def audio_hash(samples: Samples) -> str:
     """sha256 of the 16-bit samples: what says a rebake's audio is the same, whatever encoder."""
     return "sha256:" + hashlib.sha256(pcm16(samples)).hexdigest()
 
@@ -296,7 +270,7 @@ def find_recipes(root: Path = ROOT) -> list[Recipe]:
 def checked(recipe: Recipe, patches: dict[str, dict], fams: dict[str, Family]) -> tuple[dict, Family]:
     """The recipe validated (its patches merged in) and its family; raises BakeError naming the file."""
     try:
-        data = sound_engines.of(recipe.data).validate_sound(recipe.data, patches)
+        data = sound_engine.validate_sound(recipe.data, patches)
         family = fams.get(data["family"])
         if family is None or family.name == "music":
             raise SoundError("family", f"{data['family']!r} is not a sound family ({', '.join(f for f in fams if f != 'music')})")
@@ -311,14 +285,11 @@ def checked(recipe: Recipe, patches: dict[str, dict], fams: dict[str, Family]) -
 def checked_score(score: Score, patches: dict[str, dict], fams: dict[str, Family]) -> tuple[dict, Family]:
     """The score validated and the music family; raises BakeError naming the file."""
     try:
-        data = sound_engines.of(score.data).validate_score(score.data, patches)
+        data = sound_engine.validate_score(score.data, patches)
     except SoundError as error:
         raise BakeError(f"{score.path}: {error}") from error
     if "music" not in fams:
         raise BakeError(f"{STYLE}: its Sound table has no music row")
-    if fams["music"].top is not None:
-        raise BakeError(f"{STYLE}: the music row has a top, which no bake checks (a track's layers are placed "
-                        "together); write none")
     return data, fams["music"]
 
 
@@ -343,7 +314,7 @@ def check(root: Path = ROOT) -> list[str]:
     source (origin human, or one of UNRECIPED). Reads no audio."""
     problems: list[str] = []
     patches = load_patches(root)
-    fams = {version: families(root, version) for version in (1, 2)}
+    fams = families(root)
     entries = manifest_entries(root)
     made: set[str] = set()
     recipe_folders: set[str] = set()
@@ -355,7 +326,7 @@ def check(root: Path = ROOT) -> list[str]:
     for score in scores:
         bake_cmd = f"run: tools/sound.py bake {score.path}"
         try:
-            _, family = checked_score(score, patches, fams[sound_engines.of(score.data).version])
+            _, family = checked_score(score, patches, fams)
         except BakeError as error:
             problems.append(str(error))
             continue
@@ -374,7 +345,7 @@ def check(root: Path = ROOT) -> list[str]:
         bake_cmd = f"run: tools/sound.py bake {recipe.path}"
         recipe_folders.add(recipe.folder.as_posix())
         try:
-            _, family = checked(recipe, patches, fams[sound_engines.of(recipe.data).version])
+            _, family = checked(recipe, patches, fams)
         except BakeError as error:
             problems.append(str(error))
             continue
@@ -426,11 +397,11 @@ def check(root: Path = ROOT) -> list[str]:
 
 # --- Baking ------------------------------------------------------------------------------------
 
-Encoder = Callable[[Sequence[float]], bytes]
+Encoder = Callable[[Samples], bytes]
 
 
-def place(samples: list[list[float]], family: Family, gain: float,
-          loop: bool = False) -> tuple[list[list[float]], list[float], list[float]]:
+def place(samples: list[Samples], family: Family, gain: float,
+          loop: bool = False) -> tuple[list[Samples], list[float], list[float]]:
     """The variants scaled together onto the family's target plus `gain`, with each one's level
     and true peak after; one scale for all, so they keep their own small differences."""
     levels = [family.level_of(s, loop) for s in samples]
@@ -438,41 +409,39 @@ def place(samples: list[list[float]], family: Family, gain: float,
     if min(levels) <= sound_meter.SILENCE:
         raise BakeError("a variant is silent")
     scale = 10.0 ** ((target - sum(levels) / len(levels)) / 20.0)
-    placed = [sound_engines.buffers(s).scaled(s, scale) for s in samples]
+    placed = [s * scale for s in samples]
     shift = 20.0 * math.log10(scale)
-    return placed, [lvl + shift for lvl in levels], [sound_engines.buffers(s).true_peak(s) for s in placed]
+    return placed, [lvl + shift for lvl in levels], [sound_engine.meter().true_peak(s) for s in placed]
 
 
-def render_score_placed(score: Score, data: dict, family: Family) -> list[tuple[str, list[float], float, float]]:
+def render_score_placed(score: Score, data: dict, family: Family) -> list[tuple[str, Samples, float, float]]:
     """Every layer of a score rendered and placed: all of them by one scale, so the layers played
     together are on the music family's target (plus the score's `gain`) and keep their balance;
     (layer id, samples, its own level, its own peak). Raises BakeError for a peak over the limit at
     any intensity of the stacked track (its first n layers together) or of a layer alone."""
-    layers = sound_engines.of(data).music(data)
+    layers = sound_engine.music(data)
     raw = list(layers.values())
-    buffers = sound_engines.buffers(raw[0])
-    together = buffers.mixed(raw)
-    level = family.level_of(together, loop=True)
+    mixed, true_peak = sound_engine.samples().mixed, sound_engine.meter().true_peak
+    level = family.level_of(mixed(raw), loop=True)
     if level <= sound_meter.SILENCE:
         raise BakeError(f"{score.path}: its layers are silent")
     target = family.loudness + data.get("gain", 0.0)
     scale = 10.0 ** ((target - level) / 20.0)
     limit = family.peak - PEAK_MARGIN
     shift = 20.0 * math.log10(scale)
-    heard = {f"its first {n} layers together" if n > 1 else "its first layer": buffers.mixed(raw[:n])
+    heard = {f"its first {n} layers together" if n > 1 else "its first layer": mixed(raw[:n])
              for n in range(1, len(raw) + 1)}
     heard.update({f"its layer {layer_id} alone": samples for layer_id, samples in list(layers.items())[1:]})
     for what, samples in heard.items():
-        peak = buffers.true_peak(samples) + shift
+        peak = true_peak(samples) + shift
         if peak > limit:
             raise BakeError(f"{score.path}: {what} peak at {peak:.1f} dBTP with the track at {target:.1f} LUFS, over "
                             f"{limit:.1f} (the music limit {family.peak} less {PEAK_MARGIN} for Vorbis); soften its "
                             "hits or lower the loudest layer's gain")
     placed = []
     for layer_id, samples in layers.items():
-        scaled = buffers.scaled(samples, scale)
-        own_peak = buffers.true_peak(scaled)
-        placed.append((layer_id, scaled, family.level_of(scaled, loop=True), own_peak))
+        scaled = samples * scale
+        placed.append((layer_id, scaled, family.level_of(scaled, loop=True), true_peak(scaled)))
     return placed
 
 
@@ -484,7 +453,7 @@ def bake_score(score: Score, root: Path = ROOT, encode: Encoder | None = None,
     if score.path.is_absolute():
         raise BakeError(f"{score.path}: only a score in the repository is baked (the sheet takes any)")
     patches = load_patches(root)
-    data, family = checked_score(score, patches, families_for(score.data, root))
+    data, family = checked_score(score, patches, families(root))
     folder = root / score.folder
     entries_path = folder / "assets.json"
     old = {e["path"]: e for e in read_json(entries_path).get("assets", [])
@@ -508,7 +477,7 @@ def bake_score(score: Score, root: Path = ROOT, encode: Encoder | None = None,
             tier = "good"
             say(f"{out}: its audio changed, so it is back to tier good (the owner promoted the old one)")
         entries.append({"path": key, "origin": "ai", "author": AUTHOR, "license": LICENSE, "tier": tier,
-                        "tool": sound_engines.of(score.data).tool, "prompt": score.path.as_posix(), "recipe_hash": want, "audio_hash": heard,
+                        "tool": sound_engine.TOOL, "prompt": score.path.as_posix(), "recipe_hash": want, "audio_hash": heard,
                         "loudness": round(level, 1), "peak": round(peak, 1)})
         if not (root / (key + ".import")).exists():
             (root / (key + ".import")).write_text(IMPORT_LOOP, encoding="utf-8")
@@ -525,18 +494,17 @@ def bake_score(score: Score, root: Path = ROOT, encode: Encoder | None = None,
     return written
 
 
-def render_placed(recipe: Recipe, data: dict, family: Family) -> list[tuple[list[float], float, float]]:
-    """Every variant rendered, placed and checked (its level, its peak, its top and its ends):
+def render_placed(recipe: Recipe, data: dict, family: Family) -> list[tuple[Samples, float, float]]:
+    """Every variant rendered, placed and checked (its level, its peak and its ends):
     (samples, level, peak). Raises BakeError."""
     count = 1 if data["kind"] == "held" else data.get("variants", family.variants)
-    raw = [sound_engines.of(data).sound(data, i) for i in range(1, count + 1)]
+    raw = [sound_engine.sound(data, i) for i in range(1, count + 1)]
     try:
         placed, levels, peaks = place(raw, family, data.get("gain", 0.0), data["kind"] == "held")
     except BakeError as error:
         raise BakeError(f"{recipe.path}: {error}") from error
     target = family.loudness + data.get("gain", 0.0)
     limit = family.peak - PEAK_MARGIN
-    ceiling = data.get("top", family.top)
     for i, (s, level, peak) in enumerate(zip(placed, levels, peaks), 1):
         name = f"{recipe.path} variant {i}"
         if abs(level - target) > WINDOW:
@@ -546,25 +514,19 @@ def render_placed(recipe: Recipe, data: dict, family: Family) -> list[tuple[list
             raise BakeError(f"{name}: true peak {peak:.1f} dBTP at {target:.1f} LUFS, over {limit:.1f} (the "
                             f"{family.name} limit {family.peak} less {PEAK_MARGIN} for Vorbis); soften its attack "
                             "or drive, or set gain lower with a note saying why")
-        if ceiling is not None:
-            top = family.top_of(s, data["kind"] == "held")
-            if top > ceiling:
-                raise BakeError(f"{name}: its top (above {family.top_hz:.0f} Hz) is {top:.1f} LU from its level, over the "
-                                f"{family.name} ceiling of {ceiling:.1f}, so it cuts through; lower its high layers' "
-                                "pitches, filters or gains (or fx.lowpass), or set top with a note saying why")
-        if data["kind"] != "held" and sound_engines.buffers(s).edges(s) > EDGE:
+        if data["kind"] != "held" and sound_engine.samples().edges(s) > EDGE:
             raise BakeError(f"{name}: does not start and end at silence (a click)")
     return list(zip(placed, levels, peaks))
 
 
-def pcm16(samples: Sequence[float]) -> bytes:
-    return sound_engines.buffers(samples).pcm16(samples)
+def pcm16(samples: Samples) -> bytes:
+    return sound_engine.samples().pcm16(samples)
 
 
-def wav_bytes(samples: Sequence[float]) -> bytes:
+def wav_bytes(samples: Samples) -> bytes:
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as out:
-        out.setnchannels(sound_engines.buffers(samples).channels(samples))
+        out.setnchannels(sound_engine.samples().channels(samples))
         out.setsampwidth(2)
         out.setframerate(RATE)
         out.writeframes(pcm16(samples))
@@ -579,14 +541,14 @@ def need_ffmpeg() -> str:
     return found
 
 
-def ffmpeg_encode(samples: Sequence[float]) -> bytes:
+def ffmpeg_encode(samples: Samples) -> bytes:
     """Vorbis at quality 6, stereo (music) at 4, the same bytes for the same samples (bitexact)."""
     ffmpeg = need_ffmpeg()
     with tempfile.TemporaryDirectory() as tmp:
         src, dst = Path(tmp) / "in.wav", Path(tmp) / "out.ogg"
         src.write_bytes(wav_bytes(samples))
         subprocess.run([ffmpeg, "-v", "error", "-y", "-i", str(src), "-c:a", "libvorbis", "-q:a",
-                        "6" if sound_engines.buffers(samples).channels(samples) == 1 else "4", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-map_metadata", "-1", str(dst)], check=True)
+                        "6" if sound_engine.samples().channels(samples) == 1 else "4", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-map_metadata", "-1", str(dst)], check=True)
         return dst.read_bytes()
 
 
@@ -628,7 +590,7 @@ def bake(recipe: Recipe, root: Path = ROOT, encode: Encoder = ffmpeg_encode,
     if recipe.path.is_absolute():
         raise BakeError(f"{recipe.path}: only a recipe in the repository is baked (the sheet takes any)")
     patches = load_patches(root)
-    data, family = checked(recipe, patches, families_for(recipe.data, root))
+    data, family = checked(recipe, patches, families(root))
     rendered = render_placed(recipe, data, family)
     outputs = recipe.outputs(family)
     folder = root / recipe.folder
@@ -653,7 +615,7 @@ def bake(recipe: Recipe, root: Path = ROOT, encode: Encoder = ffmpeg_encode,
             tier = "good"
             say(f"{out}: its audio changed, so it is back to tier good (the owner promoted the old one)")
         entries.append({"path": key, "origin": "ai", "author": AUTHOR, "license": LICENSE, "tier": tier,
-                        "tool": sound_engines.of(recipe.data).tool, "prompt": recipe.path.as_posix(), "recipe_hash": want, "audio_hash": heard,
+                        "tool": sound_engine.TOOL, "prompt": recipe.path.as_posix(), "recipe_hash": want, "audio_hash": heard,
                         "loudness": round(level, 1), "peak": round(peak, 1)})
         if held and not (root / (key + ".import")).exists():
             (root / (key + ".import")).write_text(IMPORT_LOOP, encoding="utf-8")
@@ -744,12 +706,9 @@ def bake_all(sources: list[Source], report: Callable[[Source, list[Path]], None]
 def measured(source: Source, root: Path = ROOT, pictures: Path | None = None) -> list[str]:
     """What each file of a baked source measures like, a line each, and its spectrogram as a PNG in
     `pictures` (acoustic/analyse.py)."""
-    try:
-        from acoustic import analyse
-    except ImportError as error:
-        raise sound_engines.EngineError(f"numpy is not installed ({error}): measuring needs it (pip install numpy)") from error
+    analyse = sound_engine.analyse()
     need_ffmpeg()
-    fams = families_for(source.data, root)
+    fams = families(root)
     loop = isinstance(source, Score) or source.data.get("kind") == "held"
     lines = []
     for out in source.outputs(fams["music"] if isinstance(source, Score) else fams.get(source.data.get("family", ""))):
@@ -760,6 +719,20 @@ def measured(source: Source, root: Path = ROOT, pictures: Path | None = None) ->
         lines.append(f"{out.parent.parent.name + '/' + out.stem if out.parent.name == 'variants' else out.stem}: "
                      + "  ".join(f"{key} {value:.0f}" if abs(value) >= 100 else f"{key} {value:.1f}" for key, value in found.items()))
     return lines
+
+
+def sharpened(source: Recipe, root: Path = ROOT) -> str:
+    """How sharp and light a baked effect is, a line: the median of its variants, and which numbers are
+    outside what such an effect may have (docs/STYLE.md, "Sound"; acoustic/analyse.py, `SHARP`)."""
+    analyse = sound_engine.analyse()
+    need_ffmpeg()
+    family = str(source.data.get("family", ""))
+    each = [analyse.sharpness(analyse.read(root / out), source.data.get("kind") == "held") for out in source.outputs(families(root).get(family))]
+    found = {key: statistics.median(one[key] for one in each) for key in each[0]}
+    limits = analyse.SHARP_BIG if family in ("big", "boss") else analyse.SHARP
+    outside_of = [key for key, (least, most) in limits.items() if key in found and not least <= found[key] <= most]
+    return (f"{source.id}: " + "  ".join(f"{key} {value:.1f}" for key, value in found.items())
+            + (f"  OUTSIDE: {', '.join(outside_of)}" if outside_of else "  ok"))
 
 
 # --- The contact sheet -------------------------------------------------------------------------
@@ -776,7 +749,7 @@ def music_timeline(layers: list[list[float]]) -> list[float]:
     as a stacked MusicTrack plays them), each round its loop MUSIC_ROUNDS times."""
     out: list[float] = []
     for n in range(1, len(layers) + 1):
-        out += sound_score.mixed(layers[:n]) * MUSIC_ROUNDS + [0.0] * round(GAP * RATE)
+        out += [math.fsum(together) for together in zip(*layers[:n])] * MUSIC_ROUNDS + [0.0] * round(GAP * RATE)
     return out
 
 
@@ -813,28 +786,28 @@ def sheet_timeline(sounds: list[tuple[str, list[list[float]]]], music: list[list
 def sheet(sources: list[Source], out_dir: Path, root: Path = ROOT) -> list[Path]:
     """`sheet.ogg` and `sheet.mp4` (the same audio over a still card of the ids) in `out_dir`."""
     ffmpeg = need_ffmpeg()
-    patches = load_patches(root)
+    patches, fams, mono = load_patches(root), families(root), sound_engine.samples().mono
     sounds = []
     music: list[list[float]] = []
     lines: list[str] = []
     unique = list({r.path: r for r in sources}.values())  # a sound named twice is heard once
     for source in unique:
         if isinstance(source, Score):
-            data, family = checked_score(source, patches, families_for(source.data, root))
+            data, family = checked_score(source, patches, fams)
             placed = render_score_placed(source, data, family)
-            music.append(music_timeline([sound_engines.buffers(s).mono(s) for _, s, _, _ in placed]))
+            music.append(music_timeline([mono(s) for _, s, _, _ in placed]))
             ids = [layer_id for layer_id, _, _, _ in placed]
             lines.append(f"{source.id} (music): " + ", then ".join(" + ".join(ids[:n]) for n in range(1, len(ids) + 1))
                          + "; each twice round")
             continue
-        data, family = checked(source, patches, families_for(source.data, root))
-        sounds.append((source.id, [sound_engines.buffers(s).mono(s) for s, _, _ in render_placed(source, data, family)]))
+        data, family = checked(source, patches, fams)
+        sounds.append((source.id, [mono(s) for s, _, _ in render_placed(source, data, family)]))
     audio = sheet_timeline(sounds, music)
     out_dir.mkdir(parents=True, exist_ok=True)
     ogg, mp4 = out_dir / "sheet.ogg", out_dir / "sheet.mp4"
     with tempfile.TemporaryDirectory() as tmp:
         wav, card = Path(tmp) / "sheet.wav", Path(tmp) / "card.txt"
-        wav.write_bytes(wav_bytes(audio))
+        wav.write_bytes(wav_bytes(sound_engine.samples().of(audio)))
         subprocess.run([ffmpeg, "-v", "error", "-y", "-i", str(wav), "-c:a", "libvorbis", "-q:a", "6", str(ogg)], check=True)
         card.write_text("Spellmerge sound sheet\n\n" + "\n".join(
             f"{i}. {sid}: variants, then four at once" for i, (sid, _) in enumerate(sounds, 1))
@@ -872,6 +845,7 @@ def main(argv: list[str] | None = None) -> int:
     m = sub.add_parser("measure", help="what baked sounds measure like: energy by band, attack, fall, width, seam")
     m.add_argument("names", nargs="+", help="recipe or score files, sound or track ids, or a family (music)")
     m.add_argument("--pictures", type=Path, help="a folder outside the repository for each file's spectrogram")
+    m.add_argument("--sharp", action="store_true", help="a line a sound instead: is it sharp and light (docs/STYLE.md)")
     sub.add_parser("check", help="every generated sound up to date (reads no audio)")
     args = parser.parse_args(argv)
     try:
@@ -897,12 +871,15 @@ def main(argv: list[str] | None = None) -> int:
             if pictures:
                 pictures.mkdir(parents=True, exist_ok=True)
             for source in resolve(args.names):
+                if args.sharp and not isinstance(source, Score):
+                    print(sharpened(source), flush=True)
+                    continue
                 print("\n".join(measured(source, pictures=pictures)))
             return 0
         for path in sheet(resolve(args.names), outside(args.out)):
             print(path)
         return 0
-    except (BakeError, SoundError, sound_engines.EngineError) as error:
+    except (BakeError, SoundError, sound_engine.EngineError) as error:
         print(f"sound: {error}", file=sys.stderr)
         return 1
     except subprocess.CalledProcessError as error:

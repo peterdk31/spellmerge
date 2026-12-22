@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/possess/possess.sound.json",
-			"recipe_hash": "sha256:bcaf76e13500a446cee58a6aba75bde49d3f19aefdb2fb61068903b5d0340484",
+			"recipe_hash": "sha256:1917fe90eb27fa7a26c7971aaf8331e63c55ed05df13d390b9169f16724d0b12",
 			"audio_hash": "sha256:192b7ed3a3dde05da53751b437ac0963367c3d5e33d7ac85f4d8f06874d0c2d0",
 			"loudness": -22.0,
 			"peak": -5.2
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/possess/possess.sound.json",
-			"recipe_hash": "sha256:bcaf76e13500a446cee58a6aba75bde49d3f19aefdb2fb61068903b5d0340484",
+			"recipe_hash": "sha256:1917fe90eb27fa7a26c7971aaf8331e63c55ed05df13d390b9169f16724d0b12",
 			"audio_hash": "sha256:2b9902585906ea38994ed3f839f980f308b8f97d964f0edcd211e5abd7f32b1a",
 			"loudness": -22.0,
 			"peak": -5.6
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/possess/possess.sound.json",
-			"recipe_hash": "sha256:bcaf76e13500a446cee58a6aba75bde49d3f19aefdb2fb61068903b5d0340484",
+			"recipe_hash": "sha256:1917fe90eb27fa7a26c7971aaf8331e63c55ed05df13d390b9169f16724d0b12",
 			"audio_hash": "sha256:0462802c45a0593d9a840c25ec341974bb9d5933faf845b1023a28c431ceb495",
 			"loudness": -22.0,
 			"peak": -5.6

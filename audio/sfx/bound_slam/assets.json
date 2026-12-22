@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_slam/bound_slam.sound.json",
-			"recipe_hash": "sha256:16212fbde7440045bddc0e2d5512c4f50db401394bb0f00734f457fe81878a1e",
+			"recipe_hash": "sha256:4eefc762ecaecf33923975c7f64c2d7635368453774fb8e5e139fbecad287850",
 			"audio_hash": "sha256:ad1340250108cace5aa09c69cc426ce8adcd8cae38e86bdf52a6a741bd94e767",
 			"loudness": -17.5,
 			"peak": -4.7
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_slam/bound_slam.sound.json",
-			"recipe_hash": "sha256:16212fbde7440045bddc0e2d5512c4f50db401394bb0f00734f457fe81878a1e",
+			"recipe_hash": "sha256:4eefc762ecaecf33923975c7f64c2d7635368453774fb8e5e139fbecad287850",
 			"audio_hash": "sha256:880483563a4525f739522f048ea4c0dd98a9394100a51f10120c17c3856aaef4",
 			"loudness": -17.5,
 			"peak": -3.5
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_slam/bound_slam.sound.json",
-			"recipe_hash": "sha256:16212fbde7440045bddc0e2d5512c4f50db401394bb0f00734f457fe81878a1e",
+			"recipe_hash": "sha256:4eefc762ecaecf33923975c7f64c2d7635368453774fb8e5e139fbecad287850",
 			"audio_hash": "sha256:472964b7133bbf56e2d188172c644b0303b9517b55a722f4bb361b6368767230",
 			"loudness": -17.5,
 			"peak": -4.0

@@ -20,18 +20,18 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sound  # noqa: E402
-import sound_engines  # noqa: E402
 import sound_meter  # noqa: E402
 from acoustic import instruments, lines, recipe, score  # noqa: E402
-from sound_schema import SoundError  # noqa: E402
+from sound_schema import SoundError, patches_named  # noqa: E402
 from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
 
 if HAS_NUMPY:
     import numpy as np
-    from acoustic import blown, bounces, choir, dragged, dsp, meter, paint, players, render, strings, swings
+    from acoustic import analyse, blown, bounces, choir, dragged, dsp, meter, paint, players, render, strings, swings
     from acoustic.dsp import RATE
 
 PUSH = {"source": "push", "from": 160, "to": 60}
@@ -85,11 +85,11 @@ class RecipeTest(unittest.TestCase):
 
     def test_a_patch_is_merged_under_the_layers_own_keys(self) -> None:
         patches = {"blow": {"version": 2, "layer": {**PUSH, "ring": 0.5}, "notes": "a blow"},
-                   "old": {"version": 1, "layer": {"source": "sine", "pitch": 100}, "notes": "the first engine's"}}
+                   "old": {"version": 1, "layer": PUSH, "notes": "of a version that is no more"}}
         found = recipe.validate(one({"patch": "blow", "ring": 0.2}), patches)["layers"][0]
         self.assertEqual((found["from"], found["ring"]), (160, 0.2))
         self.refused(one({"patch": "none"}), "layers[0].patch", patches)
-        self.assertIn("old engine's patch", self.refused(one({"patch": "old"}), "layers[0].patch", patches))
+        self.refused(one({"patch": "old"}), "patch old.version", patches)
 
     def test_each_changes_its_own_variant_only(self) -> None:
         data = one({**PUSH, "name": "blow"}, variants=2, master={"drive": 2},
@@ -100,6 +100,25 @@ class RecipeTest(unittest.TestCase):
         self.assertEqual((first["master"], second["master"]), ({"drive": 2}, {"drive": 2, "limit": 9}))
         data["each"][1]["layers"] = {"nobody": {}}
         self.refused(data, "each[1].layers.nobody")
+
+    def test_each_is_checked(self) -> None:
+        def broken(where: str, layers: dict | None = None, **first: object) -> None:
+            each = [{"notes": "as it is", **first}, {"notes": "lower", "layers": layers or {}}]
+            self.refused(one({**PUSH, "name": "blow"}, variants=2, each=each), where)
+        self.refused(one(PUSH, variants=3, each=[{"notes": "x"}]), "each")
+        self.refused(one(PUSH, each=[{"notes": "x"}]), "each")
+        self.refused(one({"source": "air", "pitch": 300}, kind="held", family="held", each=[{"notes": "x"}]), "variants")
+        self.refused(one(PUSH, variants=1, each=[{}]), "each[0].notes")
+        broken("each[1].layers.blow", {"blow": 3})
+        broken("each[1].layers.blow", {"blow": {"patch": "p"}})
+        broken("each[1] as a whole: layers[0].to", {"blow": {"to": -5}})
+        broken("each[0].add[0].wobble", add=[{**PUSH, "wobble": 1}])
+
+    def test_a_patch_named_by_an_added_layer_is_the_recipes(self) -> None:
+        data = one(PUSH, variants=2, each=[{"notes": "as it is"}, {"notes": "two", "add": [{"patch": "blow"}]}])
+        self.assertEqual(patches_named(data), ["blow"], "so its hash follows the patch")
+        whole = recipe.validate(data, {"blow": {"version": 2, "layer": {**PUSH, "to": 50}, "notes": "a blow"}})
+        self.assertEqual([layer["to"] for layer in recipe.variant(whole, 2)["layers"]], [60, 50])
 
     def test_a_crackles_moments(self) -> None:
         def fire(kind: str = "sfx", start: float = 0.0, **own: object) -> dict:
@@ -189,14 +208,8 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(score.loop_samples(whole), round(score.clock(whole).seconds * score.RATE))
 
 
-class EnginesTest(unittest.TestCase):
-    """The two engines beside each other in tools/sound.py."""
-
-    def test_the_version_picks_the_engine_and_its_hash(self) -> None:
-        self.assertIs(sound_engines.of({"version": 2}), sound_engines.SECOND)
-        for other in ({"version": 1}, {"version": 3}, {}, [], None):
-            self.assertIs(sound_engines.of(other), sound_engines.FIRST)
-        self.assertNotEqual(sound_engines.FIRST.sound_stamp({}, {}), sound_engines.SECOND.sound_stamp(SOUNDS["bell"], {}))
+class EngineTest(unittest.TestCase):
+    """The engine as tools/sound.py has it."""
 
     def test_checking_needs_no_numpy(self) -> None:
         # The check CI runs, in a Python that cannot import numpy.
@@ -204,10 +217,11 @@ class EnginesTest(unittest.TestCase):
         ran = subprocess.run([sys.executable, "-c", code], cwd=sound.ROOT, capture_output=True, text=True)
         self.assertEqual((ran.returncode, ran.stdout.strip()), (0, "0"), ran.stderr)
 
-    def test_the_second_engine_has_the_same_families_without_a_ceiling_on_the_top(self) -> None:
-        first, second = sound.families(), sound.families(version=2)
-        self.assertEqual({n: f.loudness for n, f in first.items()}, {n: f.loudness for n, f in second.items()})
-        self.assertEqual({f.top for f in second.values()}, {None})
+    def test_without_numpy_a_bake_says_what_to_install(self) -> None:
+        with mock.patch.dict(sys.modules, {"numpy": None, "acoustic.render": None}):
+            with self.assertRaises(sound.sound_engine.EngineError) as caught:
+                sound.sound_engine.sound(SOUNDS["body"], 1)
+        self.assertIn("pip install numpy", str(caught.exception))
 
 
 @unittest.skipUnless(HAS_NUMPY, "rendering needs numpy")
@@ -246,9 +260,9 @@ class RenderTest(unittest.TestCase):
         louder = np.sum(alone["a"] ** 2, axis=0)
         self.assertGreater(louder[1], louder[0], "a pan of 0.4 is to the right")
 
-    def test_the_meter_measures_as_the_first_engines(self) -> None:
+    def test_the_meter_measures_as_the_plain_one(self) -> None:
         x = self.sound("mixed") * 0.5
-        plain, rate = x.tolist(), sound_engines.RATE
+        plain, rate = x.tolist(), RATE
         self.assertAlmostEqual(meter.momentary_max(x), sound_meter.momentary_max(plain, rate), delta=0.05)
         self.assertAlmostEqual(meter.true_peak(x), sound_meter.true_peak(plain), delta=0.2)
         self.assertAlmostEqual(meter.momentary_max(meter.above(x, rate, 2000.0)),
@@ -484,6 +498,56 @@ class BlockTest(unittest.TestCase):
     def test_the_notes_in_the_gaps_climb_with_the_wind(self) -> None:
         self.assertGreater(centre(self.wind("wind_gaps", calm=1.0)), 1.3 * centre(self.wind("wind_gaps", calm=0.2, rate=0.05, last=0.1)))
 
+    def sharp(self, source: str, seconds: float = 0.4, **own: object) -> "np.ndarray":
+        return render.SOURCES["sharp_" + source](own, int(seconds * RATE), 1.0, 1.0, dsp.dice("test"))
+
+    def test_a_sharp_thing_is_heard_at_once_and_is_one_event(self) -> None:
+        for source, own in (("crack", {"pitch": {"from": 1400, "to": 8000}}), ("tap", {"pitch": 230}), ("disc", {"pitch": 1850}), ("spark", {})):
+            x = self.sharp(source, **own)
+            self.assertAlmostEqual(x[0], 0.0, 9, f"{source} starts from silence")
+            self.assertLess(analyse.sharpness(x)["heard_ms"], 5.0, source)
+            level = analyse.level_curve(x)
+            self.assertLess(float(level[60:].max()), 0.5 * float(level[:20].max()), f"{source}: nothing after it as loud")
+
+    def test_each_sharp_thing_has_its_own_colour(self) -> None:
+        crack = {hz: centre(self.sharp("crack", pitch={"from": hz, "to": 9000})) for hz in (800, 3000)}
+        self.assertGreater(crack[3000], 1.2 * crack[800])
+        self.assertLess(centre(self.sharp("tap", pitch=200)), 600.0, "a light body")
+        self.assertGreater(centre(self.sharp("disc", pitch=1850)), 1850.0, "a coin")
+        down, up = (self.sharp("rush", path=path) for path in ([[0, 5000], [0.4, 1000]], [[0, 1000], [0.4, 5000]]))
+        half = len(down) // 2
+        self.assertGreater(centre(down[:half]), 1.5 * centre(down[half:]), "its colour goes along the path")
+        self.assertLess(1.5 * centre(up[:half]), centre(up[half:]))
+
+    def test_a_flame_that_burns_on_licks_and_is_no_static(self) -> None:
+        def swing(x: "np.ndarray") -> float:
+            level = [20.0 * math.log10(np.sqrt(np.mean(p ** 2)) + 1e-9) for p in np.array_split(x, 120)]
+            return float(np.percentile(level, 95) - np.percentile(level, 5))
+        self.assertGreater(swing(self.sharp("flame", 6.0, pitch=150, licks=4.5)), 20.0)
+        self.assertGreater(swing(self.sharp("flame", 6.0, pitch=150, licks=4.5)), swing(self.sharp("flame", 6.0, pitch=150)) + 8.0)
+
+    def test_sparks_come_as_often_as_they_are_told(self) -> None:
+        def count(rate: float) -> int:
+            level = analyse.level_curve(self.sharp("spark", 10.0, rate=rate))
+            loud = level > 0.02 * level.max()
+            return int(np.sum(loud[1:] & ~loud[:-1]))
+        self.assertGreater(count(6.0), 1.5 * count(2.0))
+        self.assertGreater(count(2.0), 5)
+
+    def test_sharpness_says_when_it_is_heard_and_where_its_energy_is(self) -> None:
+        t = np.arange(RATE // 2) / RATE
+        for hz, over2k, over5k, under120 in ((60, 0, 0, 100), (1000, 0, 0, 0), (3000, 100, 0, 0), (7000, 100, 100, 0)):
+            found = analyse.sharpness(np.sin(2 * np.pi * hz * t) * np.exp(-20 * t))
+            for key, want in (("over2k", over2k), ("over5k", over5k), ("under120", under120)):
+                self.assertAlmostEqual(found[key], want, delta=6.0, msg=f"{hz} Hz {key}")
+        late = np.concatenate([np.zeros(RATE // 10), np.sin(2 * np.pi * 1000 * t) * np.exp(-20 * t)])
+        self.assertAlmostEqual(analyse.sharpness(late)["heard_ms"], 101.0, delta=3.0)
+        self.assertEqual(set(analyse.sharpness(late, loop=True)), {"over2k", "over5k", "under120"})
+        # A click at the very first sample counts: a window that starts there hears nothing of it.
+        click = 0.05 * np.sin(2 * np.pi * 300 * t) * np.exp(-8 * t)
+        click[:20] += dsp.white(20, dsp.dice("click"))
+        self.assertGreater(analyse.sharpness(click)["over2k"], 40.0)
+
     def test_the_void_is_the_wrong_way_round(self) -> None:
         x = render.SOURCES["hollow"]({"pitch": 60, "last": 0.5}, RATE, 1.0, 1.0, dsp.dice("test"))
         half = RATE // 2
@@ -624,7 +688,7 @@ class BlockTest(unittest.TestCase):
 
 @unittest.skipUnless(HAS_NUMPY, "rendering needs numpy")
 class BakeTest(unittest.TestCase):
-    """The bake with an encoder that writes WAV, as test_sound_bake.py has it."""
+    """The bake of what the engine renders, with an encoder that writes WAV."""
 
     def setUp(self) -> None:
         self.root = Path(tempfile.mkdtemp())

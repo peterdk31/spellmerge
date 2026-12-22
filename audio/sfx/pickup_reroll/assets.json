@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_reroll/pickup_reroll.sound.json",
-			"recipe_hash": "sha256:aa0fbd0a8042553c41d6e1a39081fd7489300df266d22f8a61a858fa8ccea147",
+			"recipe_hash": "sha256:b404c6c9395dba6e3ea21dbdd77a3fbaa8525c12c1d42d7fbb35b19fc20e7bfa",
 			"audio_hash": "sha256:2e741e755681b5c514394ad37490c97432e68dd0536f76911277ac46f949c9eb",
 			"loudness": -26.0,
 			"peak": -7.5
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_reroll/pickup_reroll.sound.json",
-			"recipe_hash": "sha256:aa0fbd0a8042553c41d6e1a39081fd7489300df266d22f8a61a858fa8ccea147",
+			"recipe_hash": "sha256:b404c6c9395dba6e3ea21dbdd77a3fbaa8525c12c1d42d7fbb35b19fc20e7bfa",
 			"audio_hash": "sha256:d9d1c36235dbdd5387532bd3620f72374f5a2b5a61daba3c13f600cfb46aa2cd",
 			"loudness": -26.0,
 			"peak": -7.5
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_reroll/pickup_reroll.sound.json",
-			"recipe_hash": "sha256:aa0fbd0a8042553c41d6e1a39081fd7489300df266d22f8a61a858fa8ccea147",
+			"recipe_hash": "sha256:b404c6c9395dba6e3ea21dbdd77a3fbaa8525c12c1d42d7fbb35b19fc20e7bfa",
 			"audio_hash": "sha256:ba4f7c61ef48ef049f96f8ca7facc14d53eec00b2634f7ec708fb7fce74d3fb0",
 			"loudness": -26.0,
 			"peak": -6.5
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_reroll/pickup_reroll.sound.json",
-			"recipe_hash": "sha256:aa0fbd0a8042553c41d6e1a39081fd7489300df266d22f8a61a858fa8ccea147",
+			"recipe_hash": "sha256:b404c6c9395dba6e3ea21dbdd77a3fbaa8525c12c1d42d7fbb35b19fc20e7bfa",
 			"audio_hash": "sha256:acf68c007afa328b4721737c4423ded7693c8c50a212ae183fe5af6038af7e49",
 			"loudness": -26.0,
 			"peak": -6.7

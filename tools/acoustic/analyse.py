@@ -17,6 +17,11 @@ from acoustic import dsp, meter
 from acoustic.dsp import RATE, Buffer
 
 BANDS = ((0, 60), (60, 120), (120, 250), (250, 500), (500, 1000), (1000, 2000), (2000, 4000), (4000, 22050))
+# "Sharper and lighter" (docs/STYLE.md, "Sound"): the least and the most of each of `sharpness`'s numbers that any
+# effect may have, and what a big thing may have instead (families `big` and `boss`): it keeps some weight. What a kind
+# of sound aims at within them is that table's.
+SHARP: dict[str, tuple[float, float]] = {"heard_ms": (0.0, 10.0), "over2k": (12.0, 100.0), "over5k": (0.0, 20.0), "under120": (0.0, 5.0)}
+SHARP_BIG: dict[str, tuple[float, float]] = {**SHARP, "over2k": (10.0, 100.0), "under120": (0.0, 25.0)}
 
 
 def read(path: Path) -> Buffer:
@@ -32,7 +37,7 @@ def read(path: Path) -> Buffer:
 def spectrum(x: Buffer, size: int = 8192) -> tuple[np.ndarray, np.ndarray]:
     """The mean power of the mono sum in each frequency."""
     x = x if x.ndim == 1 else np.mean(x, axis=1)
-    x = np.concatenate([x, np.zeros(size)])
+    x = np.concatenate([np.zeros(size // 2), x, np.zeros(size)])  # room before it, or the window hides its front
     frames = np.lib.stride_tricks.sliding_window_view(x, size)[::size // 2] * np.hanning(size)
     power = np.zeros(size // 2 + 1)
     for i in range(0, len(frames), 256):
@@ -74,6 +79,31 @@ def measure(x: Buffer, loop: bool = False) -> dict[str, float]:
         step = abs(float(mono[0] - 2.0 * mono[-1] + mono[-2]))
         found["seam_db"] = 20.0 * math.log10(step / math.sqrt(float(np.mean(mono ** 2)) + 1e-15) + 1e-9)
     return found
+
+
+def _ear(hz: np.ndarray) -> np.ndarray:
+    """How well the ear hears each frequency, as a share (the A curve, IEC 61672)."""
+    f = np.maximum(hz, 1.0) ** 2
+    return 1.2589 * 12194.0 ** 2 * f * f / ((f + 20.6 ** 2) * np.sqrt((f + 107.7 ** 2) * (f + 737.9 ** 2)) * (f + 12194.0 ** 2))
+
+
+def sharpness(x: Buffer, loop: bool = False) -> dict[str, float]:
+    """The numbers "sharper and lighter" is held to: milliseconds until it is within 6 dB of its loudest as the ear
+    hears it, the shares (%) of its energy above 2 and 5 kHz and below 120 Hz, and milliseconds until 95% of it is in.
+    A loop has only the shares: it has no front."""
+    x = x if x.ndim == 1 else np.mean(x, axis=1)
+    hz, power = spectrum(x)
+    total = float(np.sum(power)) or 1.0
+    shares = {"over2k": 100.0 * float(np.sum(power[hz >= 2000.0])) / total, "over5k": 100.0 * float(np.sum(power[hz >= 5000.0])) / total,
+              "under120": 100.0 * float(np.sum(power[hz < 120.0])) / total}
+    if loop:
+        return shares
+    size = dsp.fast_size(len(x) + RATE // 10)
+    weighed = np.fft.irfft(np.fft.rfft(x, size) * _ear(np.fft.rfftfreq(size, 1.0 / RATE)), size)[:len(x)]
+    heard = np.convolve(weighed ** 2, np.ones(220))[:len(x)]  # the 5 ms just past: never before it sounds
+    energy = np.cumsum(x * x)
+    return {"heard_ms": 1000.0 * float(np.argmax(heard > 0.25 * np.max(heard))) / RATE, **shares,
+            "in95_ms": 1000.0 * float(np.searchsorted(energy, 0.95 * energy[-1])) / RATE}
 
 
 def picture(x: Buffer, path: Path, width: int = 1200, height: int = 420) -> None:

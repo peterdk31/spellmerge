@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_crunch/broom_crunch.sound.json",
-			"recipe_hash": "sha256:182608dfddba2eb6b05f6529e704e6f2107500ccc09d8c113d8c6cd3cdc82ce9",
+			"recipe_hash": "sha256:715ce94a6b263747eff3949e6bcaf8e27f953989734e660da74e4d62ef66bda6",
 			"audio_hash": "sha256:892f60a52367b1e31c3f6ead85f1cb8152fda874e1cf0b113f1d6300f9f4d266",
 			"loudness": -19.0,
 			"peak": -4.5
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_crunch/broom_crunch.sound.json",
-			"recipe_hash": "sha256:182608dfddba2eb6b05f6529e704e6f2107500ccc09d8c113d8c6cd3cdc82ce9",
+			"recipe_hash": "sha256:715ce94a6b263747eff3949e6bcaf8e27f953989734e660da74e4d62ef66bda6",
 			"audio_hash": "sha256:d2c0dd99d3abeeac892eefea7b0d591160042a5834f1407bce976db89d3ecc9c",
 			"loudness": -19.0,
 			"peak": -4.2
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_crunch/broom_crunch.sound.json",
-			"recipe_hash": "sha256:182608dfddba2eb6b05f6529e704e6f2107500ccc09d8c113d8c6cd3cdc82ce9",
+			"recipe_hash": "sha256:715ce94a6b263747eff3949e6bcaf8e27f953989734e660da74e4d62ef66bda6",
 			"audio_hash": "sha256:b180bf84addf184d84162dac57fde26b2e0d12d0bf738f3f9dae6290c0df186a",
 			"loudness": -19.0,
 			"peak": -2.4

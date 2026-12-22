@@ -5,7 +5,7 @@ extends "res://tests/support/card_rig.gd"
 ## the card's radius, turning by the card's drift plus the carrier's own speed over the radius, for
 ## the card's 3 s (`lifetime_base`, which Slow and Reach still stretch). No special rules: room walls
 ## end a circling shot (ghost passes), the AI sees it, homing does nothing on it. A beam starts
-## on the circle, points straight out and goes round by itself (the owner, 2026-12-22).
+## at its caster's staff tip and goes round that by itself (the owner, 2026-12-22).
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const World := preload("res://tests/support/card_rules_world.gd")
 ## Where the caster stands in these tests.
@@ -220,12 +220,16 @@ func _way_of(at: int) -> float:
 	return DMath.angle(beams.beam_point(at, 1) - beams.beam_origin(at))
 
 
-## Live beam `at` starts on the circle round `centre` and points straight out from it.
-func _check_points_out(at: int, centre: Vector2, what: String) -> void:
-	var beams: CarrierBeam = CarrierBeam.of(_spells)
-	var out: Vector2 = beams.beam_origin(at) - centre
-	check(absf(out.length() - 36.0) < 0.01, "%s: it starts on the circle (%.2f px out)" % [what, out.length()])
-	check(absf(angle_difference(DMath.angle(out), _way_of(at))) < 0.001, "%s: pointing straight out" % what)
+## Live beam `at` starts at `tip`.
+func _check_starts_at(at: int, tip: Vector2, what: String) -> void:
+	var from: Vector2 = CarrierBeam.of(_spells).beam_origin(at)
+	check(from.distance_to(tip) < 0.01, "%s: it starts at the tip (%.2f px off)" % [what, from.distance_to(tip)])
+
+
+## Stands `player` at `at` aiming along `aim`, their staff's tip 14 px out from the hand; the tip.
+func _hold(player: int, at: Vector2, aim: Vector2) -> Vector2:
+	_spells.set_aim(player, at + aim * 14.0, aim, at)
+	return at + aim * 14.0
 
 
 ## The beam cast by `player` with `modifiers` turns this many degrees in a second.
@@ -243,28 +247,63 @@ func test_a_beam_goes_round_its_caster_from_the_aim() -> void:
 	_cast([&"orbit"], &"beam", Vector2.DOWN)
 	check_equal(_beams().size(), 1, "one beam")
 	check(absf(angle_difference(_way_of(0), PI / 2.0)) < 0.001, "it starts the way it was cast")
-	_check_points_out(0, AT, "at the cast")
+	_check_starts_at(0, AT, "at the cast")
 	_tick(60, {0: AT})
 	check_equal(_beams().size(), 1, "still on after a second (it lasts the card's 3 s)")
 	check(absf(angle_difference(_way_of(0), PI / 2.0 + TAU / 3.0)) < 0.01, "a third of a turn on in a second")
-	_check_points_out(0, AT, "a second on")
-	var far: Vector2 = AT + Vector2(150.0, -80.0)
-	_tick(1, {0: far})
-	_check_points_out(0, far, "its caster teleported")
+	_check_starts_at(0, AT, "a second on")
+	var tip: Vector2 = _hold(0, AT + Vector2(150.0, -80.0), Vector2.DOWN)
+	_tick(1, {0: AT + Vector2(150.0, -80.0)})
+	_check_starts_at(0, tip, "its caster teleported")
+	check(absf(angle_difference(_way_of(0), PI / 2.0 + TAU / 3.0)) < 0.05, "and it turned on from where it was")
+
+
+## The owner, 2026-12-22: "It should fire from the staff tip like everything else". It turns across its
+## own caster's body then, and spares it, a wizard's and a totem's alike.
+func test_a_circling_beam_leaves_the_staffs_tip_and_spares_its_caster() -> void:
+	for cards: Array in [[&"beam"], [&"orbit", &"beam"], [&"totem", &"orbit", &"beam"]]:
+		var world: World = _world()
+		var row: Array[StringName] = []
+		row.assign(cards)
+		var wizard: Actor = world.add_wizard(row)
+		var foe := world.add_enemy(&"E", Vector2(100.0, 0.0)) as Actor
+		world.press()
+		world.run(0.3, 0.3)
+		var caster: Actor = world.entities.body_of_kind(&"totem", wizard.id) if cards[0] == &"totem" else wizard
+		var beams: CarrierBeam = CarrierBeam.of(world.spells)
+		check_equal(beams.beam_count(), 1, "%s: one beam" % [cards])
+		for at in beams.beam_slots():
+			if beams.beam_on(at):
+				var off: float = beams.beam_origin(at).distance_to(caster.muzzle_position())
+				check(off < 0.01, "%s: from its caster's staff tip (%.2f px off)" % [cards, off])
+		world.run(3.5, 3.5)
+		check(foe.health.health < foe.health.max_health or cards[0] == &"totem", "%s: its foe is hit" % [cards])
+		check_equal(caster.health.health, caster.health.max_health, "%s: its caster is not" % [cards])
+		world.free_all()
+
+
+func _world() -> World:
+	var shelf := own(World.Shelf.new()) as World.Shelf
+	shelf.base = _registry
+	var staff := StaffBase.new()
+	staff.id = &"orbit_test"
+	staff.slots = 16
+	staff.cooldown = 0.0
+	return World.new(root, shelf, staff)
 
 
 func test_the_aim_does_not_move_a_circling_beam_after_the_cast() -> void:
 	for player in 2:
-		_spells.set_aim(player, _at(player) + Vector2(14.0, 0.0), Vector2.RIGHT, _at(player))
+		_hold(player, _at(player), Vector2.RIGHT)
 		_cast([&"orbit"], &"beam", Vector2.RIGHT, player)
+	var tip: Vector2 = Vector2.ZERO
 	for step in 60:
 		# The second wizard aims all round the other way meanwhile.
-		var aim: Vector2 = DMath.from_angle(-0.2 * step)
-		_spells.set_aim(1, _at(1) + aim * 14.0, aim, _at(1))
+		tip = _hold(1, _at(1), DMath.from_angle(-0.2 * step))
 		_tick(1, _all())
 	var beams: Array[int] = _beams()
 	check(is_equal_approx(_way_of(beams[0]), _way_of(beams[1])), "both turned as far: %.3f and %.3f" % [_way_of(beams[0]), _way_of(beams[1])])
-	_check_points_out(beams[1], _at(1), "aiming elsewhere")
+	_check_starts_at(beams[1], tip, "aiming elsewhere")
 
 
 func test_a_circling_beam_leaves_its_casters_staff_alone() -> void:
@@ -299,7 +338,7 @@ func test_each_copy_of_a_circling_beam_keeps_its_place() -> void:
 			var ways: Array[float] = []
 			for at: int in _beams():
 				ways.append(wrapf(_way_of(at), 0.0, TAU))
-				_check_points_out(at, AT, "%s" % made[0])
+				_check_starts_at(at, AT, "%s" % made[0])
 			ways.sort()
 			check_equal(ways.size(), made[1], "%s: its beams" % made[0])
 			for n in range(1, ways.size()):
@@ -317,18 +356,19 @@ func test_each_copy_of_a_circling_beam_keeps_its_place() -> void:
 
 
 func test_a_circling_beam_ends_quietly_with_its_caster_and_stays_on_while_held() -> void:
+	_hold(0, AT, Vector2.RIGHT)
 	_cast([&"orbit"], &"beam")
-	_mgr.clear_anchor(0)
+	_spells.clear_aim(0)
 	_tick(1)
 	check_equal(_beams().size(), 0, "down, or gone: no beam")
 	_cast([&"hold", &"orbit"], &"beam", Vector2.RIGHT, 1)
 	_tick(240, {1: _at(1)})
 	check_equal(_beams().size(), 1, "a held one goes on past its 3 s")
-	_check_points_out(_beams()[0], _at(1), "held")
+	_check_starts_at(_beams()[0], _at(1), "held")
 
 
 func test_a_wall_near_the_caster_cuts_a_circling_beam_and_ghost_passes() -> void:
-	# A wall between each caster and the circle, to the right.
+	# A wall to the right of each caster.
 	var walls: Array[Rect2] = []
 	for player in 2:
 		walls.append(Rect2(_at(player).x + 16.0, _at(player).y - 32.0, 8.0, 64.0))
@@ -337,7 +377,7 @@ func test_a_wall_near_the_caster_cuts_a_circling_beam_and_ghost_passes() -> void
 	var ghosted: Node2D = _target(_at(1) + Vector2(80.0, 0.0))
 	_cast([&"orbit"], &"beam", Vector2.RIGHT, 0)
 	_cast([&"orbit", &"ghost"], &"beam", Vector2.RIGHT, 1)
-	check(not _hit_targets().has(beyond), "it does not start past the wall")
+	check(not _hit_targets().has(beyond), "it does not pass the wall")
 	check(_hit_targets().has(ghosted), "a ghost one does")
 
 
@@ -359,24 +399,17 @@ func test_a_circling_beam_goes_round_the_shot_that_cast_it() -> void:
 		return
 	_tick(5, {0: AT})
 	# The runtime steps after the manager, so the beam is round where the bolt is now.
-	_check_points_out(_beams()[0], _mgr.get_position_of(bolt), "round the bolt")
+	_check_starts_at(_beams()[0], _mgr.get_position_of(bolt), "round the bolt")
 	_mgr.clear()
 	_tick(1, {0: AT})
-	var beams: CarrierBeam = CarrierBeam.of(_spells)
-	var left: Vector2 = beams.beam_origin(_beams()[0]) - DMath.from_angle(_way_of(_beams()[0])) * 36.0
+	var left: Vector2 = CarrierBeam.of(_spells).beam_origin(_beams()[0])
 	_tick(30, {0: AT})
-	_check_points_out(_beams()[0], left, "round where the bolt ended")
+	_check_starts_at(_beams()[0], left, "round where the bolt ended")
 
 
 ## A body that casts it (a totem) is what it goes round, not the wizard whose spell it is.
 func test_a_totems_circling_beam_goes_round_the_totem() -> void:
-	var shelf := own(World.Shelf.new()) as World.Shelf
-	shelf.base = _registry
-	var staff := StaffBase.new()
-	staff.id = &"orbit_test"
-	staff.slots = 16
-	staff.cooldown = 0.0
-	var world := World.new(root, shelf, staff)
+	var world: World = _world()
 	var wizard: Actor = world.add_wizard([&"totem", &"orbit", &"beam"] as Array[StringName])
 	world.add_enemy(&"E", Vector2(150.0, 0.0))
 	world.press()
@@ -387,8 +420,8 @@ func test_a_totems_circling_beam_goes_round_the_totem() -> void:
 	if totem != null:
 		for at in beams.beam_slots():
 			if beams.beam_on(at):
-				var far: float = beams.beam_origin(at).distance_to(world.projectiles.get_anchor(totem.id))
-				check(absf(far - 36.0) < 1.0, "round the totem (%.1f px from it)" % far)
+				var far: float = beams.beam_origin(at).distance_to(totem.muzzle_position())
+				check(far < 1.0, "from the totem's own staff (%.1f px from it)" % far)
 	world.free_all()
 
 
@@ -407,21 +440,22 @@ func test_a_circling_beam_round_a_point_is_restored_by_a_snapshot() -> void:
 	check(not _beams().is_empty(), "a beam goes round the point where its bolt was")
 	var areas: Dictionary = {"projectiles": _mgr, "spells": _spells}
 	var snapshot := Snapshot.take(areas)
-	var played: Array[Vector2] = _origins_over(30)
+	var played: Array[Vector2] = _ends_over(30)
 	_spells.clear()
 	_cast([&"orbit"], &"beam", Vector2.UP, 1)
 	_tick(5, _all())
 	check(snapshot.restore(areas).is_empty(), "restored without problems")
-	check_equal(_origins_over(30), played, "it plays on the same")
+	check_equal(_ends_over(30), played, "it plays on the same")
 
 
-## Where the first live beam starts at each of the next `steps` steps.
-func _origins_over(steps: int) -> Array[Vector2]:
+## Where the first live beam starts and ends at each of the next `steps` steps.
+func _ends_over(steps: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for step in steps:
 		_tick(1, {0: AT})
 		if not _beams().is_empty():
 			out.append(CarrierBeam.of(_spells).beam_origin(_beams()[0]))
+			out.append(CarrierBeam.of(_spells).beam_point(_beams()[0], 1))
 	return out
 
 
@@ -441,12 +475,12 @@ func test_a_pentas_circling_beams_go_round_their_places_on_the_ring() -> void:
 	arena.free_all()
 
 
-## What each live beam of `beams` goes round: straight back from its start by the circle.
+## What each live beam of `beams` goes round: where it starts.
 func _centres(beams: CarrierBeam) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for at in beams.beam_slots():
 		if beams.beam_on(at):
-			out.append(beams.beam_origin(at) - beams.beam_origin(at).direction_to(beams.beam_point(at, 1)) * 36.0)
+			out.append(beams.beam_origin(at))
 	return out
 
 
@@ -473,7 +507,7 @@ func test_a_falling_beam_circles_on_the_floor() -> void:
 	check_equal(_beams().size(), 1, "it has fallen")
 	if _beams().is_empty():
 		return
-	_check_points_out(_beams()[0], AT, "on the floor")
+	_check_starts_at(_beams()[0], AT, "on the floor")
 	check(is_equal_approx(CarrierBeam.of(_spells).beam_reach(_beams()[0]), 240.0), "as long as ever")
 
 

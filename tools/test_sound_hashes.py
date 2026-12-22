@@ -18,18 +18,15 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sound  # noqa: E402
+from test_sound_bake import BLIP, fake_encode, stand_in  # noqa: E402
 
-RECIPE = {"version": 1, "kind": "sfx", "family": "combat", "seconds": 0.05, "variants": 2,
-          "layers": [{"source": "sine", "pitch": 600, "amp": {"shape": "arch"}}], "notes": "a blip"}
+RECIPE = {**BLIP, "variants": 2}
+LOOP = {**BLIP, "kind": "held", "family": "held", "variants": 1, "vary": {}}  # the same as a held sound
 
 
 # Where the ambience made before the tool lay (atmosphere D), for the checks of UNRECIPED, which is
 # empty now that AU6 remade it.
 OLD_AMBIENCE = "audio/ambience/amb_crypt_air.ogg"
-
-
-def fake_encode(samples: list[float]) -> bytes:
-    return sound.wav_bytes(samples)
 
 
 class RepositoryTest(unittest.TestCase):
@@ -40,6 +37,7 @@ class RepositoryTest(unittest.TestCase):
 
 class CheckTest(unittest.TestCase):
     def setUp(self) -> None:
+        stand_in(self)
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root, True)
         (self.root / "docs").mkdir()
@@ -71,26 +69,28 @@ class CheckTest(unittest.TestCase):
         self.assertIn("audio/sfx/blip/variants/1.ogg: stale", problems[0])
         self.assertIn("tools/sound.py bake audio/sfx/blip/blip.sound.json", problems[0])
 
-    def test_a_changed_patch_or_generator_is_stale(self) -> None:
+    def test_a_changed_patch_or_engine_is_stale(self) -> None:
         patches = self.root / sound.PATCHES
         patches.mkdir(parents=True)
-        patch = {"version": 1, "notes": "a tone", "layer": {"source": "sine", "pitch": 500}}
-        (patches / "tone.patch.json").write_text(json.dumps(patch), encoding="utf-8")
-        self.write(dict(RECIPE, layers=[{"patch": "tone"}]))
+        patch = {"version": 2, "notes": "a blow", "layer": {"source": "push", "from": 500, "to": 400}}
+        (patches / "blow.patch.json").write_text(json.dumps(patch), encoding="utf-8")
+        self.write(dict(RECIPE, layers=[{"patch": "blow"}]))
         self.bake()
         self.assertEqual(sound.check(self.root), [])
-        patch["layer"]["pitch"] = 520
-        (patches / "tone.patch.json").write_text(json.dumps(patch), encoding="utf-8")
+        patch["layer"]["from"] = 520
+        (patches / "blow.patch.json").write_text(json.dumps(patch), encoding="utf-8")
         self.assertIn("stale", sound.check(self.root)[0])
         recipe = sound.find_recipes(self.root)[0]
         family = sound.families(self.root)["combat"]
         before = sound.recipe_hash(recipe.data, sound.load_patches(self.root), family)
-        old = sound.sound_synth.GENERATOR
-        sound.sound_synth.GENERATOR = old + 1
-        try:
+        with mock.patch.object(sound.sound_engine.acoustic, "ENGINE", 0):
             self.assertNotEqual(sound.recipe_hash(recipe.data, sound.load_patches(self.root), family), before)
-        finally:
-            sound.sound_synth.GENERATOR = old
+
+    def test_a_recipe_of_another_version_is_named(self) -> None:
+        self.write(dict(RECIPE, version=1))
+        problems = sound.check(self.root)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertTrue(problems[0].startswith("audio/sfx/blip/blip.sound.json: version:"), problems)
 
     def test_a_changed_family_row_in_the_style_guide_is_stale(self) -> None:
         self.bake()
@@ -110,7 +110,7 @@ class CheckTest(unittest.TestCase):
 
     def test_a_kind_change_names_the_files_of_the_old_kind(self) -> None:
         self.bake()
-        self.write(dict(RECIPE, kind="held", family="held", variants=1))
+        self.write(LOOP)
         self.assertIn("audio/sfx/blip/blip.tres: left from when it was a one-shot", "\n".join(sound.check(self.root)))
         self.bake()
         self.assertEqual(sound.check(self.root), [])
@@ -132,9 +132,8 @@ class CheckTest(unittest.TestCase):
     def test_an_ambience_file_with_a_recipe_must_leave_unreciped(self) -> None:
         ambience = Path(OLD_AMBIENCE)
         sound_id = ambience.stem
-        recipe = dict(RECIPE, kind="held", family="held", variants=1)
         folder = self.root / ambience.parent / sound_id
-        self.write(recipe, folder, sound_id)
+        self.write(LOOP, folder, sound_id)
         with mock.patch.object(sound, "UNRECIPED", (f"{ambience.parent}/{sound_id}/{sound_id}.ogg",)):
             self.bake(sound_id)
             self.assertIn("take it off tools/sound.py's UNRECIPED", "\n".join(sound.check(self.root)))

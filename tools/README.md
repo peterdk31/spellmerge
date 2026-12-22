@@ -25,9 +25,9 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 
 ## Sound
 
-`tools/sound.py bake [recipe, score or id ...]` turns recipes into `.ogg`. A recipe is `<id>.sound.json` in a folder of its own named `<id>` (`audio/sfx/<id>/`, or a content item's `sounds/<id>/`), a track's score `<track>.score.json` under `audio/music/<track>/`, a shared instrument `audio/patches/<name>.patch.json`. It writes in the recipe's folder only: `variants/N.ogg` and `<id>.tres` (one-shot), `<id>.ogg` with a `loop=true` `.import` (held) or `<layer id>.ogg` (a score's layers), and `assets.json`; unchanged audio and existing `.import` files are never rewritten. It places each on its family's level and fails one over its peak or, in version 1, its top (docs/STYLE.md, "Sound"). `check` reads no audio: recipes valid, outputs present with a current `recipe_hash`, no `.ogg` without a recipe unless `origin: human` (`UNRECIPED` stays empty).
+`tools/sound.py bake [recipe, score or id ...]` turns recipes into `.ogg`. A recipe is `<id>.sound.json` in a folder of its own named `<id>` (`audio/sfx/<id>/`, or a content item's `sounds/<id>/`), a track's score `<track>.score.json` under `audio/music/<track>/`, a shared instrument `audio/patches/<name>.patch.json`. It writes in the recipe's folder only: `variants/N.ogg` and `<id>.tres` (one-shot), `<id>.ogg` with a `loop=true` `.import` (held) or `<layer id>.ogg` (a score's layers), and `assets.json`; unchanged audio and existing `.import` files are never rewritten. It places each on its family's level and fails one over its peak (docs/STYLE.md, "Sound"). `check` reads no audio: recipes valid, outputs present with a current `recipe_hash`, no `.ogg` without a recipe unless `origin: human` (`UNRECIPED` stays empty).
 
-**Two engines,** by the recipe's `version` (`sound_engines.py`; both check with `sound_schema.py`): 2, `acoustic/`, for everything new; 1, `sound_synth.py` and `sound_score.py`, until the last old recipe is made again.
+**The engine** is `acoustic/`, which `sound.py` reaches through `sound_engine.py`; a recipe's, score's or patch's `version` is 2. Its checks (`sound_schema.py`) need only the standard library.
 
 | In `acoustic/` | What it has |
 | --- | --- |
@@ -37,6 +37,7 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `dragged.py` | `dragged`: something heavy hauled over stone, catch by catch, all of it at the pace of its speed (its `stroke` begins at `begins`: 0.5 for a held sound, whose first half second is played before it starts) |
 | `swings.py` | things swung and cloth beating: `swing` (an edge passing, its pitch and level from how fast (`speed`, m/s) and thick (`thick`, mm) it is; `edges` for talons), `flaps` (a cloak) |
 | `blows.py` | whole blows, turned by `weight`, `sharp`, `dry` and `size`: `impact` (a hit), `shove` (a heave of air), `shot` (a cannon or a whip), `lightning` |
+| `sharp.py` | **start an effect here** (docs/STYLE.md, "Sharper and lighter"): `sharp_crack` (one clean break), `sharp_tap` (a light body under it), `sharp_rush` (air going by along a `path` of Hz), `sharp_disc` (a coin), `sharp_flame` (it catches, or with `licks` burns on), `sharp_spark` (one, or `rate` a second) |
 | `fire.py` | fire: `crackle` (wood breaking in runs, silence between) and a little `flame`; its head says how little |
 | `wind.py` | `wind_gaps` (past posts, edges and gaps: rooms with walls, ruins) and `wind_open` (over open ground; keep its room dry); both blow `calm` between gusts `last` long, `rate` a second |
 | `nature.py` | `splash` (something thrown in; `size`, `spray`), `surge` (waves) |
@@ -49,19 +50,19 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `cello.py`, `strings.py`, `choir.py`, `crowd.py` | a solo cello, a bowed section (and its tremolo, `trembling`, the slowest to bake), single singers, strings or voices far off |
 | `space.py`, `dsp.py`, `render.py` | the rooms, the filters and dynamics, and a recipe or score played |
 | `pieces.py` | what of the engine a recipe is played by |
-| `meter.py`, `analyse.py` | loudness and peak; a sound's measurements and spectrogram |
+| `meter.py`, `samples.py`, `analyse.py` | loudness and peak (held to the plain `sound_meter.py` by a test); rendered samples as the bake handles them; a sound's measurements and spectrogram |
 
 The same recipe gives the same samples (chance comes from `dsp.dice` with named keys, never the clock). **A sound is stale when a piece of the engine it is played by changes, and only then** (`pieces.py`): its hash has the checked recipe as the engine is handed it and the source of every function and value reached from it, the meters that set its level too, so a new source, instrument, room or effect, which is a new row in a table, makes nothing stale, and a change to a shared part names all that use it. A new table of kinds is listed in `pieces.TABLES`. **After changing `acoustic/`** run `python3 tools/test_acoustic_golden.py --write` (numpy; it says which reference sounds moved) and rebake what `sound.py check` names; a rebake that sounds the same rewrites only the hash. CI, which has no numpy, fails when either was forgotten.
 
 ### Making a good sound
 
 1. **Say what it is, as a thing:** "a slab of ice cracks and its splinters settle", never "a bright sweep". Write that in `notes`.
-2. **Start from a whole blow** (`impact`, `shove`, `shot`, `lightning`): turn its knobs, set its `size`, and it may be done. Add what the thing is made of (`body`, `debris`, `breaks`, `chatter`) only where it must be told from another. Two to five layers. Every layer at `gain` 0 is equally loud, so gains are the balance.
-3. **Use events, never a steady noise:** a noise that runs on is heard as wind or static. A held sound is bouts with silence between (`chatter`, `breaks`). Real things do not start or end together: set `start` 10 to 40 ms apart.
-4. **Keep it low.** Pitch it half of what you first think. A sound heard many a second also takes a `high` in `master.eq` at 70 to 100 Hz, so twenty of them are no mud.
+2. **Start from its front:** a `sharp_crack` at the very start, a `sharp_tap` for its light body, a `sharp_rush` where air moves, and it may be done. `bolt_hit`, `bolt_cast`, `dash_cast` and `enemy_death` are the owner's picks: copy the nearest. Add what the thing is made of (a `body`, a voice of its element) only where it must be told from another, starting with the front or under it. Two to four layers; the whole blows (`impact`, `shove`, `shot`, `lightning`) are dark and long, for big things, and need a crack over them. Every layer at `gain` 0 is equally loud, so gains are the balance.
+3. **Use events, never a steady noise:** a noise that runs on is heard as wind or static. A held sound is bouts with silence between (`chatter`, `breaks`). A one-shot is one event: no layer swells into the blow or starts louder after it.
+4. **Keep it light.** Little below 120 Hz, and 15% to 45% above 2 kHz. A sound heard many a second also takes a `high` in `master.eq` at 70 to 100 Hz, so twenty of them are no mud.
 5. **A little room** (`close` for the fight, `open`, `chamber` or `crypt` for something big; `mix` -14 to -20), and `limit` 13 to 15 so the blow stays a blow.
 6. **Variants** come from `vary` (`pitch` 0.05, `time` 0.05); a sound heard all the time also takes `each`.
-7. **Measure and compare:** `tools/sound.py measure <id> --pictures DIR` (numbers, and spectrograms), and `sound_compare.py` against main. A blow: attack under 15 ms, crest over 10 dB, centroid under about 400 Hz, most of it under 250 Hz. Then have someone listen: no number says whether it is good.
+7. **Measure and compare:** `tools/sound.py measure <id> --pictures DIR` (numbers, and spectrograms), and `sound_compare.py` against main. Every effect passes `tools/sound.py measure --sharp <id>` and aims at its column of docs/STYLE.md's table. Then have someone listen: no number says whether it is good.
 
 **Music:** write a few sections of 8 to 16 bars that differ in who plays, and a `form` that brings the first back changed. Give one line at a time the melody. Mark every line's loudness and move it (`p < f`): the tone opens as it gets louder, and that is most of what sounds alive. Slur by writing notes with no rest between them; put rests where a player would breathe. `breath` 0.02 to 0.05 lets the tempo lean into phrases. Basses and cellos an octave apart, chords spread wide and low, nothing below E1. Pan as an orchestra sits: basses and cellos right, violas and horns left, brass and drums at the back (`send` up).
 
@@ -102,7 +103,7 @@ Each problem is printed as rule, file and line, what is wrong and how to fix it.
 
 ## Tests
 
-`python3 -m unittest discover -s tools`: `test_atlas.py`, `test_staff_art.py`, `test_face_art.py`, `test_head_art.py`, `test_enemy_art.py`, `test_redraw_2x.py`, `test_pixel_grid.py` (every grid in the repository), `test_font_art.py` (the font's sheet up to date), `test_ground_shape.py` (every shape file up to date), `test_magic_field.py` (the hub's field), `test_void_art.py` (the hub's deep void), `test_folk_art.py` (the hub folk and their cage), `test_graveyard_art.py` (the graveyard's props and the Fallen Staffs), `test_ptest_failures.py`, `test_platform_hashes.py`, `test_sound_synth.py`, `test_sound_meter.py`, `test_sound_bake.py`, `test_sound_golden.py`, `test_sound_hashes.py`, `test_sound_score.py`, `test_sound_fixtures.py`, `test_acoustic.py`, `test_acoustic_golden.py`.
+`python3 -m unittest discover -s tools`: `test_atlas.py`, `test_staff_art.py`, `test_face_art.py`, `test_head_art.py`, `test_enemy_art.py`, `test_redraw_2x.py`, `test_pixel_grid.py` (every grid in the repository), `test_font_art.py` (the font's sheet up to date), `test_ground_shape.py` (every shape file up to date), `test_magic_field.py` (the hub's field), `test_void_art.py` (the hub's deep void), `test_folk_art.py` (the hub folk and their cage), `test_graveyard_art.py` (the graveyard's props and the Fallen Staffs), `test_ptest_failures.py`, `test_platform_hashes.py`, `test_sound_meter.py`, `test_sound_bake.py`, `test_sound_hashes.py`, `test_sound_fixtures.py`, `test_acoustic.py`, `test_acoustic_golden.py`, `test_acoustic_pieces.py`. Those that render sound need numpy and are skipped without it, in CI too: run them after changing `sound.py` or `acoustic/`.
 
 ```sh
 tools/check.sh                              # your change, as an outside contributor

@@ -1,105 +1,134 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "boss",
-	"seconds": 1.7,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.04,
-		"seed": 64
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1100,
-				"q": 0.9
-			},
-			"length": 0.12,
-			"drive": 2.4,
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 1.5
-			},
-			"gain": -10
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 110,
-				"to": 30
-			},
-			"start": 0.008,
-			"length": 0.55,
-			"drive": 2.8,
-			"amp": {
-				"attack": 0.012,
-				"shape": "perc",
-				"power": 1.6
-			},
-			"gain": -2
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 520,
-				"to": 30
-			},
-			"filter": {
-				"type": "band",
-				"from": 1000,
-				"q": 1.2
-			},
-			"start": 0.004,
-			"length": 1.3,
-			"drive": 2.0,
-			"amp": {
-				"attack": 0.005,
-				"shape": "perc",
-				"power": 1.1
-			},
-			"gain": -7
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 44,
-				"to": 20
-			},
-			"filter": {
-				"type": "band",
-				"from": 900,
-				"q": 1.5
-			},
-			"start": 0.4,
-			"length": 1.3,
-			"amp": {
-				"attack": 0.05,
-				"shape": "perc",
-				"power": 0.9
-			},
-			"gain": -10
-		},
-		{
-			"patch": "storm_gust",
-			"filter": {
-				"from": 400,
-				"to": 1300
-			},
-			"start": 0.3,
-			"length": 1.2,
-			"gain": -16
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.3,
-			"size": 1.6
-		}
-	},
-	"notes": "The broom's death: a dull crack and a deep thud as its handle splits, wood splintering apart, then bits of handle and straw clattering down and a last sigh of air."
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.3,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 903
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "shot",
+   "weight": 0.7,
+   "sharp": 0.3,
+   "size": 0.8,
+   "gain": -1
+  },
+  {
+   "name": "rends",
+   "source": "breaks",
+   "pitch": {
+    "from": 240,
+    "to": 1500
+   },
+   "count": 60,
+   "over": 0.7,
+   "bunch": 1.5,
+   "even": 0.6,
+   "sharp": 1.3,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 3200,
+     "q": 0.6
+    }
+   ],
+   "start": 0.13,
+   "gain": -7
+  },
+  {
+   "name": "splits",
+   "source": "body",
+   "material": "wood",
+   "pitch": 96,
+   "hardness": 0.7,
+   "ring": 0.7,
+   "start": 0.2,
+   "gain": -7
+  },
+  {
+   "name": "splits again",
+   "source": "body",
+   "material": "wood",
+   "pitch": 128,
+   "hardness": 0.7,
+   "ring": 0.6,
+   "start": 0.34,
+   "gain": -7
+  },
+  {
+   "name": "head falls",
+   "source": "impact",
+   "weight": 1,
+   "size": 0.62,
+   "start": 0.62,
+   "gain": -4
+  },
+  {
+   "name": "shaft falls",
+   "source": "impact",
+   "weight": 0.5,
+   "dry": 0.2,
+   "size": 1.05,
+   "start": 0.86,
+   "gain": -8
+  },
+  {
+   "name": "pieces",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 170,
+    "to": 850
+   },
+   "count": 26,
+   "over": 1.0,
+   "bunch": 1.5,
+   "hardness": 0.55,
+   "ring": 0.6,
+   "start": 0.68,
+   "gain": -8
+  },
+  {
+   "name": "straw",
+   "source": "breaks",
+   "pitch": {
+    "from": 600,
+    "to": 2800
+   },
+   "count": 70,
+   "over": 1.1,
+   "bunch": 1.6,
+   "sharp": 0.7,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 3200,
+     "q": 0.6
+    }
+   ],
+   "start": 0.66,
+   "gain": -15
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 1.4,
+  "mix": -13
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 30
+   }
+  ],
+  "drive": 7,
+  "limit": 11.5
+ },
+ "gain": -2.5,
+ "notes": "The Old Broom dies: the shaft goes with a crack, rends along its length, the head drops, and pieces and straw come down round it. 2.5 dB under its family, so its blow keeps its height over what follows."
 }

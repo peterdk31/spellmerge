@@ -1,150 +1,107 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.3,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 431
-	},
-	"layers": [
-		{
-			"source": "partials",
-			"pitch": 1150,
-			"partials": [
-				{
-					"ratio": 1.0,
-					"gain": 0,
-					"decay": 0.05
-				},
-				{
-					"ratio": 2.76,
-					"gain": -6,
-					"decay": 0.03
-				},
-				{
-					"ratio": 5.4,
-					"gain": -10,
-					"decay": 0.02
-				}
-			],
-			"start": 0.0,
-			"length": 0.06,
-			"gain": -8,
-			"amp": {
-				"attack": 0.001,
-				"shape": "perc",
-				"power": 2.2
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 1350,
-			"partials": [
-				{
-					"ratio": 1.0,
-					"gain": 0,
-					"decay": 0.05
-				},
-				{
-					"ratio": 2.76,
-					"gain": -6,
-					"decay": 0.03
-				},
-				{
-					"ratio": 5.4,
-					"gain": -10,
-					"decay": 0.02
-				}
-			],
-			"start": 0.05,
-			"length": 0.06,
-			"gain": -10,
-			"amp": {
-				"attack": 0.001,
-				"shape": "perc",
-				"power": 2.2
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 1050,
-			"partials": [
-				{
-					"ratio": 1.0,
-					"gain": 0,
-					"decay": 0.05
-				},
-				{
-					"ratio": 2.76,
-					"gain": -6,
-					"decay": 0.03
-				},
-				{
-					"ratio": 5.4,
-					"gain": -10,
-					"decay": 0.02
-				}
-			],
-			"start": 0.11,
-			"length": 0.06,
-			"gain": -11,
-			"amp": {
-				"attack": 0.001,
-				"shape": "perc",
-				"power": 2.2
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 1250,
-			"partials": [
-				{
-					"ratio": 1.0,
-					"gain": 0,
-					"decay": 0.05
-				},
-				{
-					"ratio": 2.76,
-					"gain": -6,
-					"decay": 0.03
-				},
-				{
-					"ratio": 5.4,
-					"gain": -10,
-					"decay": 0.02
-				}
-			],
-			"start": 0.16,
-			"length": 0.06,
-			"gain": -13,
-			"amp": {
-				"attack": 0.001,
-				"shape": "perc",
-				"power": 2.2
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 300,
-				"q": 1.1,
-				"to": 700
-			},
-			"length": 0.28,
-			"gain": -4,
-			"amp": {
-				"attack": 0.08,
-				"shape": "arch",
-				"power": 1.6
-			}
-		}
-	],
-	"notes": "A flail's cast: the head breaking off the staff and the chain paying out, a run of four bright iron clinks (inharmonic partials, 1050 to 1350 Hz) falling quieter, over a slow band of air rising 300 to 700 Hz as the weight starts round. It sits under the family's level (gain -8): the whoosh is soft, the clinks carry.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 2200
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 1.12,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.03,
+  "seed": 705
+ },
+ "layers": [
+  {
+   "name": "break",
+   "source": "body",
+   "material": "iron",
+   "pitch": 170,
+   "hardness": 0.55,
+   "ring": 0.16,
+   "gain": -6
+  },
+  {
+   "name": "paying",
+   "source": "debris",
+   "material": "iron",
+   "pitch": {
+    "from": 330,
+    "to": 1000
+   },
+   "count": 15,
+   "over": 0.17,
+   "bunch": 1.0,
+   "hardness": 0.6,
+   "ring": 0.09,
+   "start": 0.01,
+   "gain": -1
+  },
+  {
+   "name": "first",
+   "source": "swing",
+   "speed": 16,
+   "thick": 22,
+   "last": 0.46,
+   "lean": 0.55,
+   "start": 0.12,
+   "gain": -2
+  },
+  {
+   "name": "links",
+   "source": "debris",
+   "material": "iron",
+   "pitch": {
+    "from": 360,
+    "to": 900
+   },
+   "count": 7,
+   "over": 0.2,
+   "bunch": 1.0,
+   "hardness": 0.5,
+   "ring": 0.08,
+   "start": 0.3,
+   "gain": -9
+  },
+  {
+   "name": "second",
+   "source": "swing",
+   "speed": 22,
+   "thick": 22,
+   "last": 0.4,
+   "lean": 0.5,
+   "start": 0.58,
+   "gain": -1
+  },
+  {
+   "name": "links again",
+   "source": "debris",
+   "material": "iron",
+   "pitch": {
+    "from": 360,
+    "to": 900
+   },
+   "count": 6,
+   "over": 0.16,
+   "bunch": 1.0,
+   "hardness": 0.5,
+   "ring": 0.08,
+   "start": 0.7,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 36
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "The Flail's head breaks off and its chain runs out, then the weight comes round twice, the second time faster, links knocking as it passes."
 }

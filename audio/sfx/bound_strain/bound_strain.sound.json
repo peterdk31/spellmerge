@@ -1,90 +1,145 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 1.4,
-	"vary": {
-		"pitch": 0.01,
-		"time": 0.02,
-		"seed": 95
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1000,
-				"q": 1.0
-			},
-			"length": 0.14,
-			"drive": 1.4,
-			"amp": {
-				"attack": 0.006,
-				"shape": "perc",
-				"power": 1.3
-			},
-			"gain": -14
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 500,
-				"to": 900,
-				"q": 1.0,
-				"curve": "arch"
-			},
-			"start": 0.02,
-			"length": 1.3,
-			"amp": {
-				"attack": 0.5,
-				"shape": "perc",
-				"power": 0.7
-			}
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 40,
-				"to": 300
-			},
-			"filter": {
-				"type": "band",
-				"from": 1000,
-				"q": 1.4
-			},
-			"start": 0.02,
-			"length": 1.3,
-			"amp": {
-				"attack": 0.3,
-				"shape": "perc",
-				"power": 0.8
-			},
-			"gain": -11
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 200,
-				"q": 0.8
-			},
-			"length": 1.3,
-			"amp": {
-				"attack": 0.4,
-				"shape": "perc",
-				"power": 0.9
-			},
-			"gain": -6
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.3,
-			"size": 1.4
-		},
-		"lowpass": 1500
-	},
-	"notes": "The cord straining at half health: a sharp crack, then the shafts knocking faster and faster as the binding pulls loose."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.95,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.0,
+  "seed": 909
+ },
+ "layers": [
+  {
+   "name": "timber",
+   "source": "dragged",
+   "pitch": 118,
+   "speed": {
+    "from": 0.15,
+    "to": 1.7
+   },
+   "catches": 8,
+   "joints": 1.2,
+   "shudder": 30,
+   "stroke": 6.0,
+   "pull": 0.232,
+   "straw": 0,
+   "weight": 1.0,
+   "env": {
+    "points": [
+     [
+      0,
+      0.5
+     ],
+     [
+      0.8,
+      0.72
+     ],
+     [
+      1.3,
+      1
+     ],
+     [
+      1.37,
+      1
+     ],
+     [
+      1.42,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "fibres",
+   "source": "breaks",
+   "pitch": {
+    "from": 420,
+    "to": 2200
+   },
+   "count": 44,
+   "over": 1.28,
+   "bunch": 0.42,
+   "even": 0.7,
+   "sharp": 1.3,
+   "length": 1.32,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 3200,
+     "q": 0.6
+    }
+   ],
+   "start": 0.1,
+   "gain": -5
+  },
+  {
+   "name": "cord",
+   "source": "dragged",
+   "pitch": 260,
+   "speed": {
+    "from": 0.2,
+    "to": 2.0
+   },
+   "catches": 3,
+   "joints": 0.5,
+   "shudder": 48,
+   "stroke": 6.0,
+   "pull": 0.232,
+   "straw": 0,
+   "weight": 1.0,
+   "env": {
+    "points": [
+     [
+      0,
+      0.5
+     ],
+     [
+      0.8,
+      0.72
+     ],
+     [
+      1.3,
+      1
+     ],
+     [
+      1.37,
+      1
+     ],
+     [
+      1.42,
+      0
+     ]
+    ]
+   },
+   "gain": -5
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.5,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 45
+   },
+   {
+    "type": "low",
+    "hz": 4800,
+    "q": 0.6
+   },
+   {
+    "type": "peak",
+    "hz": 700,
+    "gain": 3,
+    "q": 0.6
+   }
+  ],
+  "drive": 5,
+  "limit": 11
+ },
+ "gain": -1.5,
+ "notes": "The cord is pulled to its end (1.4 s, then the snap): timber and rope groaning quicker and quicker, fibres letting go one by one and then in handfuls, and a held breath. 1.5 dB under its family, so its blow keeps its height over what follows."
 }

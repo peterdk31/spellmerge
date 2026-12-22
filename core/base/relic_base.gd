@@ -73,10 +73,6 @@ const SIGNS: Array[StringName] = [&"fire", &"frost", &"lightning", &"self", &"te
 ## Its rarity tier (`LootTier`: a relic is rare, very rare or fabled; docs/milestones/run-loop.md,
 ## "Rarity tiers"), what its look on the ground and in a chest shows.
 @export_range(2, 4) var tier: int = 2
-## Whether it is won only from a foe that wears it (the owner, 2026-12-22: "only from the Last Mourner"):
-## no reward table names it, it has no blueprint, and a foe lays it by its own chance
-## (`EnemyBase.relic_drops`).
-@export var foes_only: bool = false
 ## What a use of it does (null: none, a passive relic): an active relic's. Kept (an `ItemUse` is
 ## not consumed unless it says so, and a relic's never is), with a `cooldown` above 0.
 @export var active_use: ItemUse = null
@@ -108,8 +104,6 @@ func problems() -> PackedStringArray:
 			found.append("%s: an empty card change." % name)
 		else:
 			found.append_array(change.problems(name))
-	if foes_only and blueprint != null:
-		found.append("%s is won only from a foe (foes_only), so a blueprint of it would unlock nothing." % name)
 	if ward != &"" and not WARD_ELEMENTS.has(ward):
 		found.append("%s wards '%s'; a ward is of fire, frost or lightning (RelicBase.WARD_ELEMENTS)." % [name, ward])
 	if passes != &"" and not PASSES.has(passes):

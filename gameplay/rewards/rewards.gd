@@ -1551,7 +1551,8 @@ func _drop_keys(body: Actor) -> void:
 
 ## The relics the dying `body` wears that its data may lay (`EnemyBase.relic_drops`; the owner,
 ## 2026-12-22): each by a roll of its own (`RELIC_DROP_PURPOSE`, keyed by its actor key, counted by
-## `_relic_drops`), a boss's too, laid where it fell as the item it is, for whoever takes it.
+## `_relic_drops`), a boss's too, laid where it fell as the item it is
+## (`Inventory.drop`: one it no longer holds is not), for whoever takes it.
 func _drop_relics(body: Actor) -> void:
 	if body.inventory == null:
 		return
@@ -1559,7 +1560,7 @@ func _drop_relics(body: Actor) -> void:
 		var roll: float = _sim().chance(RELIC_DROP_PURPOSE, _key_of(body), _relic_drops)
 		_relic_drops += 1
 		if roll < body.data.relic_drops[relic]:
-			body.inventory.lay_own_relic(relic)
+			body.inventory.drop(ItemKinds.bag_of(ItemKinds.RELIC), relic)
 
 
 ## The actor key `body`'s rolls are keyed by (0 with no table or id).

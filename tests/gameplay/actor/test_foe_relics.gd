@@ -73,17 +73,6 @@ func test_an_enemy_without_any_is_as_before() -> void:
 	check(foe.inventory.at_rest() and foe.inventory.relics().is_empty() and not foe.hovers(), "nothing worn")
 
 
-## Whoever drives a foe (a seat possessing it) cannot drop the relics its data wears; one it took later goes.
-func test_its_own_relics_are_not_dropped_by_its_driver() -> void:
-	var body: Actor = fx.imp(Vector2(100.0, 100.0), _data([&"trailing_hem"] as Array[StringName]))
-	var bag: StringName = ItemKinds.bag_of(ItemKinds.RELIC)
-	check_equal(body.inventory.drop(bag, &"trailing_hem"), Inventory.Refusal.NO_DROP, "its own stays")
-	check(body.hovers(), "and it hovers still")
-	body.inventory.add(ItemStack.of(ItemKinds.RELIC, &"trailing_hem", 1))
-	check_equal(body.inventory.drop(bag, &"trailing_hem"), Inventory.Refusal.NONE, "one it took goes")
-	check_equal(body.inventory.drop(bag, &"trailing_hem"), Inventory.Refusal.NO_DROP, "and no more")
-
-
 func test_what_it_may_lay_is_checked() -> void:
 	var known: Dictionary[StringName, RelicBase] = {&"trailing_hem": _registry().call(&"get_resource", &"relics", &"trailing_hem") as RelicBase}
 	var data: EnemyBase = _data([&"trailing_hem"] as Array[StringName])

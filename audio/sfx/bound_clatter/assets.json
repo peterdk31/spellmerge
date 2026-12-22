@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_clatter/bound_clatter.sound.json",
-			"recipe_hash": "sha256:40cf553f89083ee1a9efc24ee9c5df0f3fe958af5649a81950ac379d1a780fde",
+			"recipe_hash": "sha256:a320dc1e2b60361de14dc8c50629be8d72e1df86e99f0475e9a7f9d4ee2a5f1e",
 			"audio_hash": "sha256:248d7b012e24d2c74e0c16232f944c019ddce82fe0e26eb4b687de633231663d",
 			"loudness": -18.5,
 			"peak": -3.9
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_clatter/bound_clatter.sound.json",
-			"recipe_hash": "sha256:40cf553f89083ee1a9efc24ee9c5df0f3fe958af5649a81950ac379d1a780fde",
+			"recipe_hash": "sha256:a320dc1e2b60361de14dc8c50629be8d72e1df86e99f0475e9a7f9d4ee2a5f1e",
 			"audio_hash": "sha256:71e2681456006bb8e4e2ef6853a69261ebf65077dcc47b6b330c6d948c5d3861",
 			"loudness": -18.5,
 			"peak": -4.4
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_clatter/bound_clatter.sound.json",
-			"recipe_hash": "sha256:40cf553f89083ee1a9efc24ee9c5df0f3fe958af5649a81950ac379d1a780fde",
+			"recipe_hash": "sha256:a320dc1e2b60361de14dc8c50629be8d72e1df86e99f0475e9a7f9d4ee2a5f1e",
 			"audio_hash": "sha256:2cb94088a40ecd86de1a96ff95e808655f263d445c279966b41919992377d88a",
 			"loudness": -18.5,
 			"peak": -3.6

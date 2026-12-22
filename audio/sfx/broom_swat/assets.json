@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_swat/broom_swat.sound.json",
-			"recipe_hash": "sha256:6b61ae151a7969e83c89fcafc4dc3990ab64e2e47d65eba2ea7b028e3b42b74b",
+			"recipe_hash": "sha256:0e70d321dc088e71adaa642f71bd4f339c7743af02bbc4f91c44ae8fa59a2bb9",
 			"audio_hash": "sha256:af4a944a89b1206ea85a21c347288e4afe1269aa3423ef1397cc76c4baeca52f",
 			"loudness": -20.0,
 			"peak": -5.2
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_swat/broom_swat.sound.json",
-			"recipe_hash": "sha256:6b61ae151a7969e83c89fcafc4dc3990ab64e2e47d65eba2ea7b028e3b42b74b",
+			"recipe_hash": "sha256:0e70d321dc088e71adaa642f71bd4f339c7743af02bbc4f91c44ae8fa59a2bb9",
 			"audio_hash": "sha256:50818749de94706f4426b927c885d842754abc3b5a90e7c76e243fdc5a9e2da3",
 			"loudness": -20.0,
 			"peak": -2.5
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_swat/broom_swat.sound.json",
-			"recipe_hash": "sha256:6b61ae151a7969e83c89fcafc4dc3990ab64e2e47d65eba2ea7b028e3b42b74b",
+			"recipe_hash": "sha256:0e70d321dc088e71adaa642f71bd4f339c7743af02bbc4f91c44ae8fa59a2bb9",
 			"audio_hash": "sha256:62c66e35d073f66a97fb6b6668884146a2a0add551beb8028593979a0b525d31",
 			"loudness": -20.0,
 			"peak": -4.7

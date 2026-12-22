@@ -321,7 +321,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY5** (done) | The tombstone and the graveyard's decor | nothing |
 | **GY6** (done) | A biome that borrows rooms (`MapRules.borrows`; gameplay/run/README.md, "Borrowed rooms") | nothing |
 | **GY7** (done) | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |
-| Before GY8 | Light, shade and air follow the biome you stand in (by GY6's session) | GY6 |
+| Before GY8 (done) | Light, shade and air follow the biome you stand in (by GY6's session) | GY6 |
 | **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: six at the sides to be raised (four players' worth), three on open floor to hold, three more; the ring takes the nearest eight of them all | GY5, GY6, GY7, the step above |
 | **GY9** (done) | The Mourner's body and look (D, the Shroud), the owner reviewing it alone: `content/bosses/last_mourner/`, a `SpiritBody` (gameplay/actor/README.md), which GY13's fade drives by its `away` | nothing |
 | **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. With it, the general limit on how far below its feet a foe may be ("Staying in view of those below") and the resting place. Until GY14 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 |

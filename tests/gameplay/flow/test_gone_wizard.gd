@@ -142,10 +142,13 @@ func test_a_shut_gate_holds_the_glow_and_the_hover() -> void:
 		check(not flow.gates.is_open(EAST), "the gate waits for the other wizard")
 		_sources[0].move = Vector2.RIGHT
 		_use(id)
+		var gone: bool = false
 		for _i in 300:
 			_ticks(1)
+			gone = gone or body.is_gone()
 			if body.room == EAST:
 				break
+		check(gone == (id == VANISH), "%s: used" % id)
 		check(body.room != EAST and not flow.gates.is_open(EAST) and not flow.life.has(EAST, RoomLife.ENTERED), "%s: still outside: %s" % [id, body.place()])
 		after_each()
 		before_each()

@@ -133,7 +133,7 @@ func shown() -> float:
 	return 1.0
 
 
-## How far the glow where it will appear has come, 0 to 1 (0 while there is none). For looks.
+## How far the glow has come to its end, 0 to 1 (0 while there is none). For looks.
 func glow() -> float:
 	return clampf(1.0 - left / maxf(move.glow_seconds, 0.001), 0.0, 1.0) if stage == Stage.GONE else 0.0
 

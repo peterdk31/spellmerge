@@ -192,7 +192,7 @@ None of these knows this boss. Each works for any enemy, by data.
 | **Drifting over props** | Every body walks round a prop's ground | The boss wears the relic Trailing Hem (`EnemyBase.relics`; the owner, 2026-12-22): a walk passes over props' ground and pits, never over a wall or the void, as a player's who wears it |
 | **Staying in view of those below** | An enemy goes where its profile's range and leash allow | A number on its profile: how far below its feet a foe may be, at most, where it drifts or fades to. When a foe goes below that, it moves toward them |
 | **A resting place** | An enemy keeps its range from its foes; a leash keeps it near a body | A place in its room, as a share of the floor, where its profile says it goes and stays: for one of its staffs' casts, or for a whole phase |
-| **Fading elsewhere** | Teleport goes 96 px at once, with `vanish` and `appear` looks. A leap's landing shows a ring | A move with a fade, a wait and an end shown before it: the landing's ring drawn for it as for a leap |
+| **Fading elsewhere** | Teleport goes 96 px at once, with `vanish` and `appear` looks. A leap's landing shows a ring | The boss wears the relic Stray Glimmer (`EnemyBase.relics`; the owner, 2026-12-22): it fades out, and steers a glow to where it comes back, by the rules of its own walk, over props and pits while it hovers. Its profile says only how it uses it (`AIProfile.relic_plans`: how often at most, how far from every wizard, how far any may be below, the quiet after) |
 | **A turn the other way** | `Orbit.drift_of` counts only a strength above 0 | A sign on the sweep, given by the cast: a new yes-or-no on the enemy's staff makes every second cast turn the other way |
 | **A lane for each copy** | Only one lane shows, along the aim, for a mirrored or a Nova's beam (seen in the mockups; the comments in `lanes.gd` say an orbit shows none) | A lane for each copy of a beam, eight at most, a little arrow at its end the way it will turn. A ring of bolts shows none: it has the gem's glow |
 | **A phase that clears the air** | A live beam has its own life, here up to 27 s | A phase may end its body's live spells as it starts, and crumble the adds of the phase before |
@@ -329,8 +329,8 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY12** (done) | Phases: held by others, extra damage while dazed, clearing the air; the thread between two bodies; several elements lent at once, and measured | GY11 (both change `EnemyPhase` and how its adds are counted) |
 | After GY12 | A loan that ends changes beams already burning (by GY11's session) | GY2, GY12 |
 | **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
-| After GY13 | Hover and vanish as two shared abilities: active relics for players, and both on the boss | GY13 |
-| **GY14** | The Waking, ghost form and Last Rites; hovering (its `relics`: `trailing_hem`) and fading elsewhere turned on, in the Vigil too; who beats it can win that relic (`content/rewards/boss.tres` has its line) | GY7, GY10 to GY13, the shared abilities |
+| After GY13 (done) | Hover and vanish as two shared abilities: relics, worn by players and enemies alike (content/relics/README.md) | GY13 |
+| **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on (its `relics`: `trailing_hem` and `stray_glimmer`, and a `RelicPlan` in its profile), in the Vigil too; who beats it can win those relics (`content/rewards/boss.tres` has their lines) | GY7, GY10 to GY13, the shared abilities |
 | **GY15** | Sound, music, the intro, canon in docs/STORY.md. `staff_graveyard` leaves `WAITING_MUSIC` in `tests/sound_room/sound_names.gd` | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |

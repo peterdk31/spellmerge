@@ -240,6 +240,23 @@ func test_with_no_place_it_stays_put() -> void:
 	check(not body.is_out_of_reach(), "and in reach")
 
 
+## Its brain keeps no place from an earlier vanish: one begun by another driver, and left to it half way,
+## stays where it was left.
+func test_a_vanish_it_did_not_begin_is_not_steered_to_an_old_place() -> void:
+	var body: Actor = _enemy(_plan(1.0))
+	_until(body, FadeAway.Stage.GONE)
+	_until(body, FadeAway.Stage.NONE)
+	body.set_place(START)
+	body.drive(null)
+	check(body.fade.start(_move()), "another begins one")
+	_tick(body, 9)
+	body.release()
+	var from: Vector2 = body.place()
+	check(body.is_gone() and body.controller == body.home_controller, "its brain is back in the middle")
+	_tick(body, 6)
+	check(body.place().distance_to(from) < 1.0, "it stays: %s, %s" % [from, body.place()])
+
+
 func test_nothing_reaches_it_while_it_is_gone() -> void:
 	var body: Actor = _still()
 	body.fade.start(_move())

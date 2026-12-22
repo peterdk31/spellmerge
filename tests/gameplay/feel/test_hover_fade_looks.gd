@@ -304,8 +304,7 @@ func test_a_planted_body_stays_as_it_is_beside_them() -> void:
 	planted.drive(null)
 	var hovering: Actor = _body(true, false)
 	var fading: Actor = _body(false, true)
-	fading.fade.rested = 100.0
-	check(fading.fade.start(fading.data.profile.fade), "it starts")
+	check(fading.fade.start(_move()), "it starts")
 	var sprite := planted.get_node(^"Sprite") as Sprite2D
 	var fewest: int = 9
 	for i in 200:

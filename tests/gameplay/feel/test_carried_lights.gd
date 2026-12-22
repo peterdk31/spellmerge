@@ -245,6 +245,28 @@ func test_a_lamp_a_body_carries_lights_after_the_seats() -> void:
 	lamp.free()
 
 
+## A body that vanishes takes its lamp's light with it (`FadeAway`).
+func test_a_lamp_fades_with_a_body_that_vanishes() -> void:
+	_body(Vector2(100.0, 80.0), 0)
+	var ghost: Actor = _body(Vector2(300.0, 80.0), -1)
+	var lamp := BodyLamp.new()
+	lamp.strength = 0.6
+	ghost.add_child(lamp)
+	_lamps_settle()
+	check_equal(_lights.count, 2, "lit")
+	var fade := FadeAway.new()
+	ghost.add_child(fade)
+	fade.actor = ghost
+	ghost.fade = fade
+	check(fade.start(FadeMove.new()), "it vanishes")
+	for i in 30:
+		fade.step(FRAME)
+	ghost.seen.take()
+	check(ghost.is_gone(), "gone")
+	_lamps_settle()
+	check_equal(_lights.count, 1, "and its lamp with it")
+
+
 ## Between two ticks a body is drawn on its way (core/actors/drawn_places.gd): its lamp's light with it.
 func test_a_lamp_lights_where_its_body_is_drawn() -> void:
 	var ghost: Actor = _body(Vector2(300.0, 80.0), -1)

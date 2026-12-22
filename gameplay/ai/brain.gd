@@ -462,6 +462,9 @@ func reset() -> void:
 	_way_via = Vector2.INF
 	_way_goal = Vector2.INF
 	_way_missed_at = -INF
+	_relic_used = &""
+	_landing = Vector2.INF
+	_landing_sought = false
 	behaviour = null
 	_stuck_since.fill(INF)
 	_clear_plan()

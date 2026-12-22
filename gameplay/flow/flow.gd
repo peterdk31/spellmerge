@@ -1549,15 +1549,15 @@ func _lay_islets() -> void:
 
 
 ## By seat, the body it drives now (its wizard, or a foe it possesses; null for none, or one that is
-## gone, which is nowhere: `Actor.is_gone`): who takes a
+## gone, which is nowhere: `Actor.is_gone`, unless `and_gone`): who takes a
 ## key and opens a key door with its own (`LockDoors.step`). Without the actors service (a test's
 ## world), each seat's wizard.
-func _driven_bodies() -> Array[Node2D]:
+func _driven_bodies(and_gone: bool = false) -> Array[Node2D]:
 	_driven.resize(PLAYER_SLOTS)
 	for seat in PLAYER_SLOTS:
 		var id: int = actors.actor_of_seat(seat) if actors != null else ActorsScript.NONE
 		var body: Node2D = actors.node_of(id) as Node2D if id != ActorsScript.NONE else get_wizard(seat)
-		_driven[seat] = null if body is Actor and (body as Actor).is_gone() else body
+		_driven[seat] = null if not and_gone and body is Actor and (body as Actor).is_gone() else body
 	return _driven
 
 
@@ -3089,7 +3089,7 @@ func _step_biome(delta: float) -> bool:
 	locks.step(_driven_bodies(), life, projectiles.grid() if projectiles != null else null)
 	runes.step(delta, biome.map, locks, life, get_wizard, _driven_bodies(), _dark_and_ready)
 	passed_gates.follow(locks)
-	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(), _enemies)
+	build_gates.step(passed_gates, biome, projectiles.grid() if projectiles != null else null, _driven_bodies(true), _enemies)
 	for room: int in puzzles.step(delta, _driven_bodies()):
 		# Solved: its room is cleared (once), its reward offered (open-world OW6).
 		if not life.has(room, RoomLife.CLEARED):

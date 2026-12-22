@@ -65,17 +65,11 @@ func test_held_until_the_last_holder_falls_then_dazed_and_hurt_more() -> void:
 ## comes back, and no part of it is lost while nothing could touch it.
 func test_a_body_that_is_gone_is_freed_and_dazed_as_it_comes_back() -> void:
 	_holding(1)
-	var was: AIProfile = boss_data.profile
-	var move := FadeMove.new()
-	move.clearance = 0.0
-	move.every = 1000.0
-	boss_data.profile = (was if was != null else AIProfile.new()).duplicate() as AIProfile
-	boss_data.profile.fade = move
+	boss_data.relics = [&"stray_glimmer"] as Array[StringName]
 	var boss: Actor = _start(1)
 	_begin(boss)
 	boss.caster.cancel_winds()
-	boss.fade.rested = move.every
-	check(boss.fade.start(move), "it fades")
+	check(boss.fade.start(FadeMove.new()), "it fades")
 	for at in 300:
 		if boss.is_gone():
 			break
@@ -88,7 +82,7 @@ func test_a_body_that_is_gone_is_freed_and_dazed_as_it_comes_back() -> void:
 	tick.run(STEP)
 	check(not boss.phases.held, "free as it comes back")
 	check(combat.call("dazed_left", boss) as float > 0.9, "and dazed for the whole time: %s" % combat.call("dazed_left", boss))
-	boss_data.profile = was
+	boss_data.relics = [] as Array[StringName]
 
 
 func test_held_from_the_call_while_its_holders_come_one_after_another() -> void:

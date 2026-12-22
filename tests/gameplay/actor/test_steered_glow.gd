@@ -196,7 +196,7 @@ func test_its_hover_ending_under_the_glow_it_falls() -> void:
 			break
 	_world.release(0, &"move_right")
 	check(body.is_falling() and body.fade.stage == FadeAway.Stage.IN and body.mover.hover_left == 0.0, "it is back, falling")
-	check(not body.is_gone() and not body.is_out_of_reach() or body.is_falling(), "gone no more")
+	check(not body.is_gone(), "gone no more")
 	_tick(body, 150)
 	check(not body.is_falling() and body.health.health < health and not _grid().is_hole(body.place()), "back on the lip, hurt: %s" % body.place())
 	check(not body.fade.is_fading() and body.fade.shown() == 1.0, "and whole")

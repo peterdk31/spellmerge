@@ -1,41 +1,100 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 0.65,
-	"vary": {
-		"pitch": 0.03,
-		"time": 0.06,
-		"seed": 36
-	},
-	"layers": [
-		{
-			"patch": "void_swell",
-			"pitch": {
-				"from": 96,
-				"to": 58
-			}
-		},
-		{
-			"patch": "storm_gust",
-			"filter": {
-				"from": 3600,
-				"to": 500,
-				"curve": "exp"
-			},
-			"amp": {
-				"shape": "perc",
-				"power": 1.4,
-				"attack": 0.03
-			},
-			"gain": -6
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.3,
-			"size": 1.2
-		}
-	},
-	"notes": "Rift (storm and void): air torn open, a gust sucked down into a low, hollow swell."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 406
+ },
+ "layers": [
+  {
+   "name": "swell",
+   "source": "hollow",
+   "pitch": 132,
+   "last": 0.2,
+   "rate": 0.4,
+   "sink": 7,
+   "cold": 1,
+   "length": 0.21,
+   "gain": -1
+  },
+  {
+   "name": "torn",
+   "source": "flaps",
+   "pitch": 300,
+   "rate": {
+    "from": 22,
+    "to": 75
+   },
+   "over": 0.2,
+   "gain": -5
+  },
+  {
+   "name": "tear",
+   "source": "shot",
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 0.85,
+   "start": 0.2,
+   "gain": 0
+  },
+  {
+   "name": "wind",
+   "source": "wind_gaps",
+   "pitch": 70,
+   "last": 0.2,
+   "rate": 0.2,
+   "calm": 0.1,
+   "sing": 0.6,
+   "start": 0.2,
+   "gain": -5,
+   "env": {
+    "points": [
+     [
+      0,
+      1
+     ],
+     [
+      0.12,
+      0.8
+     ],
+     [
+      0.4,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 150,
+   "to": 50,
+   "fall": 0.022,
+   "ring": 0.2,
+   "rough": 0.35,
+   "gain": 0,
+   "start": 0.2
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   }
+  ],
+  "drive": 5,
+  "limit": 13
+ },
+ "gain": -5,
+ "notes": "Storm and the Void: the air is hauled in, cloth beating faster in it, and it shuts with a tear and the wind falling into the gap."
 }

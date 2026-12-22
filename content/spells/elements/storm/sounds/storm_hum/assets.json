@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/storm/sounds/storm_hum/storm_hum.sound.json",
-			"recipe_hash": "sha256:f5e83c28ef7b75568dc50c983877d132d39d5d714a684927694cb734815ea148",
-			"audio_hash": "sha256:894b63718622fb9d6fabf77a3bc16f1820d22d7930664dd8708a6bb9c9313665",
-			"loudness": -24.0,
-			"peak": -11.5
+			"recipe_hash": "sha256:f9eafce566f6071e822c059238961d861653b6fb17e1dd72c3e9f0ba61c647c4",
+			"audio_hash": "sha256:c4a1aa886972d6565e7505912e0752a28ee230b4bc0d1e688ba4b343ab59ae8f",
+			"loudness": -27.0,
+			"peak": -10.0
 		}
 	]
 }

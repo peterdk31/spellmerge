@@ -14,6 +14,7 @@ const RoomAirScript := preload("res://gameplay/feel/room_air.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
+const SplitScreenScript := preload("res://gameplay/feel/split_screen.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const SEED: int = 1
@@ -192,6 +193,75 @@ func test_the_light_reads_the_map_and_the_hubs_dark_goes_first() -> void:
 	check(lights.map == null and lights.airs.is_empty() and not _spectacle().light.dark_mapped, "a world gone takes it along")
 
 
+## A snapshot of one world restored while another, lit apart from it, is played: the light and the airs are
+## the restored world's, both ways between a world lit by place and one lit alike, and between two of the
+## first with their rooms elsewhere.
+func test_a_snapshot_brings_its_own_worlds_light() -> void:
+	var moor: RunDefinition = BorrowingBiome.add_to(registry)
+	var tick: Node = root.get_node("Tick")
+	var taken: Array[Snapshot] = []
+	var maps: Array[PackedByteArray] = []
+	var worlds: Array = [[SEED, moor], [SEED, null], [SEED + 1, moor]]
+	for world: Array in worlds:
+		flow.stop_run()
+		check(walk.begin(world[0], 2, world[1]), "the world starts")
+		_spectacle().step(0.0)
+		taken.append(Snapshot.take(tick.call(&"state_areas"), root))
+		maps.append(_map_now())
+	check(not maps[0].is_empty() and maps[1].is_empty() and not maps[2].is_empty() and maps[0] != maps[2], "three worlds, each lit another way")
+	for at: int in [0, 1, 2, 0]:
+		taken[at].restore(tick.call(&"state_areas"), root)
+		_spectacle().step(0.0)
+		check(_map_now() == maps[at], "world %d's light is back" % at)
+		check_equal(_spectacle().room_lights.airs.size(), 0 if maps[at].is_empty() else 2, "world %d's airs" % at)
+		check_equal(_spectacle().light.dark_mapped, not maps[at].is_empty(), "and the light's pass reads it")
+	BorrowingBiome.remove_from(registry)
+
+
+## The map the light reads now and the world it covers, as bytes (none: empty).
+func _map_now() -> PackedByteArray:
+	var lights: RoomLightsScript = _spectacle().room_lights
+	return lights.map.get_image().get_data() + var_to_bytes(lights.map_rect) if lights.map != null else PackedByteArray()
+
+
+## Two players parted, one in the Vaults and one in the moor: the screen splits, and each view's light and
+## air are those of the place it shows.
+func test_each_view_of_a_split_shows_its_own_places_light() -> void:
+	input.call(&"add_virtual_device", 1)
+	var lights: RoomLightsScript = _begin_moor()
+	var rooms: Array[int] = [0, _own_room()]
+	for seat in 2:
+		(flow.get_wizard(seat) as Actor).set_local_place(_middle(rooms[seat]))
+	var before: Array[int] = [lights.airs[0].given, lights.airs[1].given]
+	for frame in 240:
+		root.get_node("Tick").call(&"run", DT)
+		feel.call(&"step", DT)
+	var views: ScreenViews = (feel.get(&"split_screen") as SplitScreenScript).camera.views
+	check_equal(views.count, 2, "the screen is split")
+	check_equal(_spectacle().light.view_count(), 2, "the light draws each view")
+	check(_spectacle().light.dark_mapped, "from the one map")
+	var image: Image = lights.map.get_image()
+	var crypt := registry.call(&"get_resource", &"rooms", walk.map.room_templates[0]) as RoomBase
+	for seat in 2:
+		var shown: Vector2 = views.view_world_box(views.view_of_seat(seat)).get_center()
+		var got: Color = _dark_at(lights, image, shown)
+		if seat == 0:
+			check(_is_dark(got, crypt.ambient, crypt.shade), "the Vaults' view: %s" % got)
+		else:
+			check(_is_dark(got, BorrowingBiome.AMBIENT, BorrowingBiome.SHADE), "the moor's view: %s" % got)
+		check(lights.airs[seat].given > before[seat], "air %d drifts in one of the views" % seat)
+	input.call(&"leave", 1)
+
+
+## The last of the moor's own rooms.
+func _own_room() -> int:
+	var own_room: int = -1
+	for room in range(walk.map.first_room(1), walk.map.rooms()):
+		if String(walk.map.room_templates[room]).begins_with(BorrowingBiome.PREFIX):
+			own_room = room
+	return own_room
+
+
 func test_each_air_drifts_in_its_own_rooms() -> void:
 	var lights: RoomLightsScript = _begin_moor()
 	check_equal(lights.airs.size(), 2, "two airs: the crypt's and the moor's")
@@ -202,10 +272,7 @@ func test_each_air_drifts_in_its_own_rooms() -> void:
 		kinds.append(kind as MoteKind)
 	var pool := own(MotesScript.new(4096, 0, kinds)) as MotesScript
 	root.add_child(pool)
-	var own_room: int = -1
-	for room in range(walk.map.first_room(1), walk.map.rooms()):
-		if String(walk.map.room_templates[room]).begins_with(BorrowingBiome.PREFIX):
-			own_room = room
+	var own_room: int = _own_room()
 	var seen := ViewBoxesScript.new()
 	var clock: float = 0.0
 	for room: int in [0, own_room]:

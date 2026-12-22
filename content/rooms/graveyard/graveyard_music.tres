@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_music")
-layers = Array[StringName]([&"crypt_halls"])
+layers = Array[StringName]([&"graveyard_rooms", &"graveyard_rooms_fight"])
 stacked = true
 fade = 2.0

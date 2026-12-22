@@ -23,7 +23,7 @@ A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's g
 |---|---|---|
 | `black` | the hub's floor (hub awakening HA4) | one flat near-black, a step off the void's dark; the magic field lives on it (`tools/magic_field.py`) |
 | `turf` | none now (the hub's floor until hub awakening HA4) | dark turf, a meadow at night, in soft patches, flecked with Leaf |
-| `grave_turf` | the graveyard's floor | grass by night, a cold slate blue, darker than Stone base: bodies on it are as clear as on the crypt's stone, and it is nowhere darker than Stone shadow (`test_template_art.gd`, rule 6) |
+| `grave_turf` | the graveyard's floor | grass by night, a cold slate blue, darker than Stone base; the bodies on it are lifted out of the dark (`RoomBase.body_lift`) |
 | `grave_earth` | the graveyard's worn patches and paths | `earth`, darker and greyer |
 | `earth` | areas (clearings, paths) | trodden earth in Wood's shades, flecked with pebbles |
 | `flagstone` | the crypt's floor | large irregular flagstones of one cool, quiet Stone, softly jointed, grit toward the floor's edges |

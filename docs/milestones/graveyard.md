@@ -97,7 +97,7 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
 
 ### Sound
 
-- **Music:** `staff_graveyard` is dramatic, so it is the boss's. The rooms have a quiet relative of it, `graveyard_rooms` (picked by the owner, 2026-12-22): one voice far off, the Mourner's, has the boss's melody in pieces, and a second layer, `graveyard_rooms_fight`, joins while a room's fight is on. It waits in `WAITING_MUSIC` (tests/sound_room/sound_names.gd) until the biome's `content/rooms/graveyard/graveyard_music.tres` names both layers, `stacked`; until then the rooms play the crypt's.
+- **Music:** `staff_graveyard` is dramatic, so it is the boss's. The rooms have a quiet relative of it, `graveyard_rooms` (picked by the owner, 2026-12-22): one voice far off, the Mourner's, has the boss's melody in pieces, and a second layer, `graveyard_rooms_fight`, joins while a room's fight is on. Both are the layers of `content/rooms/graveyard/graveyard_music.tres`, `stacked`.
 - **Ambience:** a low wind, a far bell heard now and then, wood creaking, the lantern's chain. No birds.
 
 ## Part 2: the boss

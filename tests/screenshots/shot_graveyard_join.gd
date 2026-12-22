@@ -7,7 +7,7 @@ extends "res://tests/screenshots/shot_room_lights.gd"
 ## - `graveyard_join_split`: two wizards, one in the Vaults and one in the graveyard, the screen split;
 ## - `graveyard_borrowed`: a room the graveyard borrows from the crypt, in the crypt's light;
 ## - `graveyard_run_fight`, `graveyard_run_hall`: a fight room and the boss's hall as the run shows them,
-##   their light leaning toward their kind's (`RoomKind.light_tint`), which a room of its own has not.
+##   in their own blue, with no tint of their kind's (`RoomBase.kind_tint` 0).
 
 const PICTURES: String = "graveyard_"
 ## How far inside the graveyard its end of the join is shown from, so its room is the one stood in.

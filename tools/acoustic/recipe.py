@@ -253,6 +253,8 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
             raise SoundError(f"layers[{i}].rate", "a held sound's sparks come some a second: one alone is over before the loop starts")
         if kind == "held" and layer["source"] == "fly_beats" and ("to" in layer["rate"] or layer.get("lose")):
             raise SoundError(f"layers[{i}].rate", "a held sound goes round and round: its beats keep one rate and lose nothing")
+        if kind == "held" and layer["source"] in ("fly_snaps", "fly_hoop", "fly_drops"):
+            raise SoundError(f"layers[{i}].source", "a held sound goes round and round: what comes once is over before the loop starts")
         if "snaps" in layer and layer.get("start", 0.0) + layer["snaps"][-1][0] >= recipe["seconds"]:
             raise SoundError(f"layers[{i}].snaps", "its last one is after the sound ends")
         if "line" in layer:

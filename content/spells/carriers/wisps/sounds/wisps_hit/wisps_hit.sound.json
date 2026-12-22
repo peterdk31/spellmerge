@@ -50,6 +50,76 @@
 			}
 		]
 	},
+	"each": [
+		{
+			"notes": "as written",
+			"layers": {}
+		},
+		{
+			"notes": "lower, a slower wing",
+			"layers": {
+				"body": {
+					"pitch": 490
+				},
+				"air": {
+					"path": [
+						[
+							0,
+							2500
+						],
+						[
+							0.045,
+							1300
+						]
+					]
+				}
+			}
+		},
+		{
+			"notes": "higher",
+			"layers": {
+				"body": {
+					"pitch": 640
+				}
+			}
+		},
+		{
+			"notes": "more wing than tap",
+			"layers": {
+				"body": {
+					"gain": -4
+				}
+			}
+		},
+		{
+			"notes": "more tap than wing",
+			"layers": {
+				"air": {
+					"gain": -4
+				}
+			}
+		},
+		{
+			"notes": "a wing that lifts",
+			"layers": {
+				"body": {
+					"pitch": 600
+				},
+				"air": {
+					"path": [
+						[
+							0,
+							2000
+						],
+						[
+							0.03,
+							2900
+						]
+					]
+				}
+			}
+		}
+	],
 	"gain": -15,
 	"notes": "A wisp bumps into a body and is gone: a fingertip's tap and one beat of a wing. A cloud of them lands in a second, so it is among the smallest hits there are."
 }

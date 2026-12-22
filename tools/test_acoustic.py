@@ -589,6 +589,9 @@ class BlockTest(unittest.TestCase):
             first = int(at * RATE)
             self.assertGreater(np.abs(x[first:first + 200]).max(), 0.3, f"a snap at {at} s")
         self.assertLess(np.abs(x[int(0.06 * RATE):int(0.095 * RATE)]).max(), 0.01, "silence between")
+        self.assertLess(np.abs(x[int(0.187 * RATE):]).max(), 0.1, "and no fifth, only the last dying")
+        long = self.fly("snaps", 0.2, pitch={"from": 1500, "to": 7500}, count=1, last=0.05)
+        self.assertLess(np.abs(long[int(0.0595 * RATE):]).max(), 0.02 * np.abs(long).max(), "a long one dies away, uncut")
 
     def test_a_held_streams_beats_are_nearly_gone_before_the_next(self) -> None:
         x = self.fly("beats", 4.0, pitch={"from": 3000, "to": 1900}, rate={"from": 15}, last=0.32, uneven=0.35)
@@ -599,6 +602,8 @@ class BlockTest(unittest.TestCase):
         for bad in ({"rate": {"from": 15, "to": 5}}, {"rate": {"from": 15}, "lose": 2}):
             with self.assertRaisesRegex(SoundError, "keep one rate"):
                 recipe.validate({**held, "layers": [{"source": "fly_beats", "pitch": {"from": 900}, **bad}]}, {})
+        with self.assertRaisesRegex(SoundError, "comes once"):
+            recipe.validate({**held, "layers": [{"source": "fly_hoop", "pitch": 900}]}, {})
 
     def test_the_void_is_the_wrong_way_round(self) -> None:
         x = render.SOURCES["hollow"]({"pitch": 60, "last": 0.5}, RATE, 1.0, 1.0, dsp.dice("test"))

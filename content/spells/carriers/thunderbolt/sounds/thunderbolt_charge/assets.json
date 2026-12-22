@@ -8,8 +8,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/thunderbolt_charge.sound.json",
-			"recipe_hash": "sha256:748d5555804779f3a917de2fac5d491ab0aac43289381206674f7acd9b986c55",
-			"audio_hash": "sha256:cce16d317d05c179f5a22b15912d5ac07cdd298e1278f57aa4c9747f66b65097",
+			"recipe_hash": "sha256:6aa24ad073df70a448875ac56966f52c4f34048a453b9373edd9f3f80493a9c3",
+			"audio_hash": "sha256:3684d37199b0952519956450efc4c58c267f29a70abd9a3dcea02eaf56764501",
 			"loudness": -33.0,
 			"peak": -10.7
 		},
@@ -21,8 +21,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/thunderbolt_charge.sound.json",
-			"recipe_hash": "sha256:748d5555804779f3a917de2fac5d491ab0aac43289381206674f7acd9b986c55",
-			"audio_hash": "sha256:0b29046055d5fb55c15859884d7ac22a98f35c59f6dcc61c40f4be2b378d549f",
+			"recipe_hash": "sha256:6aa24ad073df70a448875ac56966f52c4f34048a453b9373edd9f3f80493a9c3",
+			"audio_hash": "sha256:9184c1f4623d6d79d6b61492f684f86b95c8737e47c5a05dcc415accce0dabf1",
 			"loudness": -33.0,
 			"peak": -10.7
 		},
@@ -34,8 +34,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/thunderbolt_charge.sound.json",
-			"recipe_hash": "sha256:748d5555804779f3a917de2fac5d491ab0aac43289381206674f7acd9b986c55",
-			"audio_hash": "sha256:76cbde2f7772826c398a2f3cb3317d8e2f700c4f8216111957d4b87a19b90c24",
+			"recipe_hash": "sha256:6aa24ad073df70a448875ac56966f52c4f34048a453b9373edd9f3f80493a9c3",
+			"audio_hash": "sha256:8ef3b90325ac432b7ca61b8649216dd86305844dd8bda5deb9a1fe58f6e78339",
 			"loudness": -33.0,
 			"peak": -9.5
 		},
@@ -47,8 +47,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_charge/thunderbolt_charge.sound.json",
-			"recipe_hash": "sha256:748d5555804779f3a917de2fac5d491ab0aac43289381206674f7acd9b986c55",
-			"audio_hash": "sha256:54a2a836f0747551aaa14d4283f7f3292b95162ec3e91befab6d4b1c7d48d764",
+			"recipe_hash": "sha256:6aa24ad073df70a448875ac56966f52c4f34048a453b9373edd9f3f80493a9c3",
+			"audio_hash": "sha256:e6186673faca13d70541585c6ff97d67f377f84d75af076c745cc6c892162213",
 			"loudness": -33.0,
 			"peak": -10.1
 		}

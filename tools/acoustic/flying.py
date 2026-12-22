@@ -48,6 +48,7 @@ def snaps(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomSta
     is how much a thin steel edge, `note` Hz, answers each: 0 a spark, 1 a saw's tooth."""
     out, size = np.zeros(n), dsp.size_of(SNAP_SECONDS)
     uneven, steel = layer.get("uneven", 0.15), layer.get("steel", 0.0)
+    away = np.minimum(4.0 * (1.0 - np.arange(size) / size), 1.0)  # each is silent by its end, however long its `last`
     at, gap = 0.0, layer.get("gap", 0.02) * time
     for k in range(layer["count"]):
         first = int(at * RATE)
@@ -57,7 +58,7 @@ def snaps(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomSta
         one = sharp.crack({"pitch": layer["pitch"], "last": layer.get("last", 0.002)}, size, high, 1.0, r)
         if steel > 0.0:
             one = one + 1.2 * steel * dsp.ends(strike("thin_steel", layer.get("note", 1400.0) * high, 0.8, 0.5, size, r), sharp.LEAD)
-        out[first:first + size] += (one * dsp.db(-layer.get("lose", 3.0) * k))[:n - first]
+        out[first:first + size] += (one * away * dsp.db(-layer.get("lose", 3.0) * k))[:n - first]
         at += gap * (1.0 + uneven * float(r.uniform(-1.0, 1.0)))
         gap *= layer.get("keep", 1.0)
     return out

@@ -1,86 +1,131 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 0.9,
-	"vary": {
-		"pitch": 0.03,
-		"time": 0.06,
-		"seed": 23
-	},
-	"layers": [
-		{
-			"source": "fm",
-			"pitch": {
-				"from": 220,
-				"to": 440
-			},
-			"ratio": 2,
-			"index": {
-				"from": 0.3,
-				"to": 1.6
-			},
-			"amp": {
-				"attack": 0.05,
-				"shape": "swell",
-				"power": 1.5
-			},
-			"length": 0.45,
-			"gain": -2
-		},
-		{
-			"source": "partials",
-			"pitch": 440,
-			"start": 0.42,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.5
-				},
-				{
-					"ratio": 1.5,
-					"gain": -6,
-					"decay": 0.45
-				},
-				{
-					"ratio": 2,
-					"gain": -9,
-					"decay": 0.35
-				},
-				{
-					"ratio": 3,
-					"gain": -16,
-					"decay": 0.2
-				}
-			],
-			"amp": {
-				"attack": 0.012
-			},
-			"gain": -4
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 600,
-				"to": 1600,
-				"q": 2.0
-			},
-			"length": 0.45,
-			"amp": {
-				"shape": "swell",
-				"power": 2.0
-			},
-			"gain": -16
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.35,
-			"size": 1.4
-		}
-	},
-	"gain": -1,
-	"notes": "A wizard brought back: a rising, warm swell and breath that lands on an open chime on A (a fifth and an octave over its note). It sits 1 dB under the family's level (gain -1) so the chime's strike stays under the peak."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.8,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 113
+ },
+ "layers": [
+  {
+   "name": "heart",
+   "source": "skin",
+   "pitch": 58,
+   "hardness": 0.25,
+   "ring": 0.35,
+   "bend": 0.12,
+   "knock": 0.6,
+   "gain": -3
+  },
+  {
+   "name": "heart2",
+   "source": "skin",
+   "pitch": 52,
+   "hardness": 0.2,
+   "ring": 0.4,
+   "bend": 0.1,
+   "knock": 0.5,
+   "start": 0.17,
+   "gain": -6
+  },
+  {
+   "name": "gasp",
+   "source": "painted",
+   "tone": [
+    [
+     150,
+     -18
+    ],
+    [
+     350,
+     -4
+    ],
+    [
+     700,
+     0
+    ],
+    [
+     1300,
+     -4
+    ],
+    [
+     3000,
+     -18
+    ],
+    [
+     7000,
+     -40
+    ]
+   ],
+   "env": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      0.2,
+      0.75
+     ],
+     [
+      0.27,
+      1
+     ],
+     [
+      0.33,
+      0
+     ]
+    ]
+   },
+   "depth": 0.8,
+   "rate": 16,
+   "start": 0.28,
+   "gain": -9
+  },
+  {
+   "name": "stands",
+   "source": "impact",
+   "weight": 0.4,
+   "dry": 0.4,
+   "size": 1.05,
+   "start": 0.62,
+   "gain": -3
+  },
+  {
+   "name": "voices",
+   "source": "choir",
+   "players": 4,
+   "vowels": "oh",
+   "line": "mp < D3+A3+D4:0.9 f",
+   "start": 0.5,
+   "gain": -4
+  },
+  {
+   "name": "harp",
+   "source": "harp",
+   "release": 0.9,
+   "line": "f D2:0.12a A2:0.12a D3:0.12a F#3:0.12a A3:0.5a",
+   "start": 0.58,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.9,
+  "mix": -11
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   }
+  ],
+  "drive": 4,
+  "limit": 13
+ },
+ "gain": -2,
+ "notes": "A wizard is brought back: a heart beats twice, a breath is dragged in, and they stand, with low voices and a harp opening under it. The one that rises."
 }

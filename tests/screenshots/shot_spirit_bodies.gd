@@ -176,6 +176,8 @@ func _take(id: StringName, state: StringName) -> void:
 		_boss.set_place(_home)
 	elif state == &"ghost":
 		_boss.drive(_still)
+		_boss.set_place(_home)
+		await settle(40)
 
 
 func _act(state: StringName, tick: int) -> void:

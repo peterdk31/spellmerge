@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_cast/flail_cast.sound.json",
-			"recipe_hash": "sha256:00aac4ffeb62663c8c0ea7b109f4cfaa107d53d488f76c4afc87320e50f4a9d7",
-			"audio_hash": "sha256:2da97eff0a4445d379c8655c0219bc51b5d968142834e4625f5855f15212ffe9",
+			"recipe_hash": "sha256:ce82955a3d34dc3374eee7798287ff68175bb709c03a89daf2f8c60323cd1cc6",
+			"audio_hash": "sha256:510577822e0a416fce5c4e62473128f8a6c289e33e8f7592996b5de69a6b836d",
 			"loudness": -33.0,
-			"peak": -12.4
+			"peak": -12.0
 		},
 		{
 			"path": "content/spells/carriers/flail/sounds/flail_cast/variants/2.ogg",
@@ -21,8 +21,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_cast/flail_cast.sound.json",
-			"recipe_hash": "sha256:00aac4ffeb62663c8c0ea7b109f4cfaa107d53d488f76c4afc87320e50f4a9d7",
-			"audio_hash": "sha256:0e360bb656c8b3f1bcfaf7cdafbfb099d0fe563896e87246c23729eeac94702f",
+			"recipe_hash": "sha256:ce82955a3d34dc3374eee7798287ff68175bb709c03a89daf2f8c60323cd1cc6",
+			"audio_hash": "sha256:d55a0fd0d84891c22ebdda5f28834f6fdf2b2f5d22973b11cde5e2e3f9d018be",
 			"loudness": -33.0,
 			"peak": -11.3
 		},
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_cast/flail_cast.sound.json",
-			"recipe_hash": "sha256:00aac4ffeb62663c8c0ea7b109f4cfaa107d53d488f76c4afc87320e50f4a9d7",
-			"audio_hash": "sha256:bafdb49b1c4c6dfc64749b8c0b4413d85f27be9dbb7815bcaebfbed2bea26897",
+			"recipe_hash": "sha256:ce82955a3d34dc3374eee7798287ff68175bb709c03a89daf2f8c60323cd1cc6",
+			"audio_hash": "sha256:05629b975061f6f4f9390c45dd7425629ef754b6c58d483ac76d3fae53012d39",
 			"loudness": -33.0,
-			"peak": -13.5
+			"peak": -12.3
 		},
 		{
 			"path": "content/spells/carriers/flail/sounds/flail_cast/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_cast/flail_cast.sound.json",
-			"recipe_hash": "sha256:00aac4ffeb62663c8c0ea7b109f4cfaa107d53d488f76c4afc87320e50f4a9d7",
-			"audio_hash": "sha256:7b66624af4b916f7753d5f8fbf33c732d46ff6fdccdc391910c0c83cde54467a",
+			"recipe_hash": "sha256:ce82955a3d34dc3374eee7798287ff68175bb709c03a89daf2f8c60323cd1cc6",
+			"audio_hash": "sha256:f6870ba8e617401a931ef171a19e1f9b5453ed2aad83f422884107c6975d31fa",
 			"loudness": -33.0,
-			"peak": -12.2
+			"peak": -11.8
 		}
 	]
 }

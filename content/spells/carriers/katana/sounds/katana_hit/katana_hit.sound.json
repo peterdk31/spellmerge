@@ -13,11 +13,11 @@
 			"name": "crack",
 			"source": "sharp_crack",
 			"pitch": {
-				"from": 1900,
-				"to": 7000
+				"from": 1500,
+				"to": 6000
 			},
 			"last": 0.0018,
-			"gain": -3
+			"gain": -4
 		},
 		{
 			"name": "air",
@@ -25,14 +25,14 @@
 			"path": [
 				[
 					0,
-					3000
+					2300
 				],
 				[
 					0.05,
-					1500
+					1200
 				]
 			],
-			"wide": 0.4,
+			"wide": 0.5,
 			"env": {
 				"attack": 0.001,
 				"decay": 0.075
@@ -43,7 +43,7 @@
 			"source": "sharp_tap",
 			"pitch": 290,
 			"ring": 0.05,
-			"gain": 1
+			"gain": -2.5
 		}
 	],
 	"room": {
@@ -60,5 +60,5 @@
 		]
 	},
 	"gain": -7,
-	"notes": "The thin blade goes through: a clean, thin cut, over before it has weight."
+	"notes": "The thin blade goes through: a clean, thin cut, with little weight."
 }

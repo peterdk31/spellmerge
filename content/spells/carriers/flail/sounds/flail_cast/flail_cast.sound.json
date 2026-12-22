@@ -2,7 +2,7 @@
 	"version": 2,
 	"kind": "sfx",
 	"family": "combat",
-	"seconds": 0.4,
+	"seconds": 0.85,
 	"vary": {
 		"pitch": 0.05,
 		"time": 0.05,
@@ -48,6 +48,31 @@
 			}
 		},
 		{
+			"name": "round",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1200
+				],
+				[
+					0.06,
+					1700
+				],
+				[
+					0.18,
+					800
+				]
+			],
+			"wide": 0.75,
+			"env": {
+				"attack": 0.02,
+				"decay": 0.24
+			},
+			"gain": -9,
+			"start": 0.48
+		},
+		{
 			"name": "body",
 			"source": "sharp_tap",
 			"pitch": 230,
@@ -69,5 +94,5 @@
 		]
 	},
 	"gain": -7,
-	"notes": "The spiked head breaks off and is flung out on its chain: a chink as the links pull straight, and a round weight going by."
+	"notes": "The spiked head breaks off and is flung out on its chain: a chink as the links pull straight, and a round weight going by. Half a second on it comes round again, faintly."
 }

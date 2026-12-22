@@ -45,7 +45,8 @@
 			"name": "body",
 			"source": "sharp_tap",
 			"pitch": 350,
-			"ring": 0.045
+			"ring": 0.045,
+			"gain": -1
 		}
 	],
 	"room": {
@@ -62,5 +63,5 @@
 		]
 	},
 	"gain": -8,
-	"notes": "Talons land: three thin ticks in a twentieth of a second, one torn sound, with hardly a body under it."
+	"notes": "Talons land: three thin ticks in a twentieth of a second, one torn sound with only a small body."
 }

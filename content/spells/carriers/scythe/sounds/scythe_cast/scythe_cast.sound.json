@@ -13,11 +13,11 @@
 			"name": "crack",
 			"source": "sharp_crack",
 			"pitch": {
-				"from": 2000,
-				"to": 8000
+				"from": 1800,
+				"to": 7000
 			},
 			"last": 0.0015,
-			"gain": -15
+			"gain": -8
 		},
 		{
 			"name": "air",
@@ -28,30 +28,40 @@
 					2400
 				],
 				[
-					0.05,
+					0.06,
+					1400
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.14
+			}
+		},
+		{
+			"name": "round",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
 					1500
 				],
 				[
-					0.1,
-					2200
+					0.03,
+					2100
 				],
 				[
-					0.2,
+					0.12,
 					900
 				]
 			],
 			"wide": 0.5,
 			"env": {
-				"attack": 0.003,
-				"decay": 0.36
-			}
-		},
-		{
-			"name": "steel",
-			"source": "sharp_disc",
-			"pitch": 2100,
-			"ring": 0.12,
-			"gain": -17
+				"attack": 0.012,
+				"decay": 0.2
+			},
+			"gain": -4,
+			"start": 0.085
 		}
 	],
 	"room": {
@@ -68,5 +78,5 @@
 		]
 	},
 	"gain": -7,
-	"notes": "A long curved blade goes the whole way round: air cut wide, whose colour falls, comes past once more and is gone. Longer than the katana's and lower."
+	"notes": "A long curved blade goes the whole way round: air cut wide, and past once more, softer, as it comes round. Longer than the katana's and lower."
 }

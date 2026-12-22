@@ -13,11 +13,11 @@
 			"name": "edge",
 			"source": "sharp_crack",
 			"pitch": {
-				"from": 3000,
-				"to": 10000
+				"from": 2600,
+				"to": 9000
 			},
 			"last": 0.0008,
-			"gain": -15
+			"gain": -8
 		},
 		{
 			"name": "air",
@@ -25,15 +25,15 @@
 			"path": [
 				[
 					0,
-					2500
+					2800
 				],
 				[
 					0.03,
-					1850
+					2000
 				],
 				[
 					0.1,
-					1100
+					1150
 				]
 			],
 			"wide": 0.4,
@@ -45,9 +45,9 @@
 		{
 			"name": "steel",
 			"source": "sharp_disc",
-			"pitch": 3300,
+			"pitch": 2700,
 			"ring": 0.1,
-			"gain": -15
+			"gain": -9
 		}
 	],
 	"room": {
@@ -64,5 +64,5 @@
 		]
 	},
 	"gain": -7,
-	"notes": "A thin, long blade cuts across, faster than any other: a narrow slice of high air with a glint of steel in its front."
+	"notes": "A thin, long blade cuts across, a narrow slice of air, the thinnest and highest of the swings, with a glint of steel in its front."
 }

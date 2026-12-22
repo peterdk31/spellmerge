@@ -13,17 +13,18 @@
 			"name": "crack",
 			"source": "sharp_crack",
 			"pitch": {
-				"from": 1000,
-				"to": 6000
+				"from": 1100,
+				"to": 6500
 			},
-			"last": 0.0013
+			"last": 0.0013,
+			"gain": 2
 		},
 		{
 			"name": "body",
 			"source": "sharp_tap",
 			"pitch": 400,
 			"ring": 0.05,
-			"gain": -3
+			"gain": -5
 		},
 		{
 			"name": "back",
@@ -59,8 +60,8 @@
 	],
 	"room": {
 		"kind": "close",
-		"seconds": 0.25,
-		"mix": -13
+		"seconds": 0.12,
+		"mix": -17
 	},
 	"master": {
 		"eq": [
@@ -72,5 +73,5 @@
 		"limit": 14
 	},
 	"gain": -8,
-	"notes": "The lash cracks: the tip breaks the air once, the driest and sharpest sound of any weapon, with its small answer off the walls."
+	"notes": "The lash cracks: the tip breaks the air once, with nothing before it, and a small answer right behind."
 }

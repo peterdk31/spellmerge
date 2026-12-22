@@ -1,57 +1,99 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 0.45,
-	"vary": {
-		"pitch": 0.03,
-		"time": 0.06,
-		"seed": 39
-	},
-	"layers": [
-		{
-			"patch": "lightning_crackle",
-			"start": 0.015,
-			"length": 0.35,
-			"gain": -10
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 700,
-				"to": 360,
-				"q": 1.0
-			},
-			"length": 0.3,
-			"amp": {
-				"attack": 0.025,
-				"shape": "perc",
-				"power": 1.0
-			}
-		},
-		{
-			"patch": "lightning_zap",
-			"start": 0.04,
-			"gain": -13
-		},
-		{
-			"patch": "lightning_zap",
-			"start": 0.13,
-			"pitch": {
-				"from": 500,
-				"to": 80
-			},
-			"gain": -14
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.2,
-			"size": 0.9
-		},
-		"lowpass": 1500
-	},
-	"notes": "Discharge (lightning): a crackle of sparks and two quick zaps, the charge jumping on. Heard in every fight with lightning, so it is short and low, a spit and two thuds with no hiss, 2 dB under the family's level (gain -2).",
-	"gain": -2
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.5,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 414
+ },
+ "layers": [
+  {
+   "name": "snap",
+   "source": "shot",
+   "sharp": 1,
+   "dry": 1,
+   "size": 1.2
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 145,
+   "to": 58,
+   "fall": 0.022,
+   "ring": 0.16,
+   "rough": 0.35,
+   "gain": 1
+  },
+  {
+   "name": "first",
+   "source": "lightning",
+   "sharp": 0.9,
+   "dry": 1,
+   "size": 2.2,
+   "length": 0.16,
+   "gain": -2
+  },
+  {
+   "name": "second",
+   "source": "lightning",
+   "sharp": 0.9,
+   "dry": 1,
+   "size": 2.7,
+   "start": 0.14,
+   "length": 0.14,
+   "gain": -2
+  },
+  {
+   "name": "third",
+   "source": "lightning",
+   "sharp": 0.9,
+   "dry": 1,
+   "size": 3.1,
+   "start": 0.255,
+   "length": 0.14,
+   "gain": -4
+  },
+  {
+   "name": "spit",
+   "source": "chatter",
+   "pitch": 460,
+   "rate": {
+    "from": 180,
+    "to": 70
+   },
+   "bouts": 10,
+   "last": 0.07,
+   "uneven": 0.4,
+   "start": 0.3,
+   "length": 0.17,
+   "gain": -9,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 4500,
+     "q": 0.6
+    }
+   ]
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   }
+  ],
+  "drive": 5,
+  "limit": 13
+ },
+ "gain": -6,
+ "notes": "What a body has stored goes off at once and jumps on: one snap and its blow, then two more, each further away. Lightning and nothing else."
 }

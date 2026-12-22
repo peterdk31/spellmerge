@@ -1,50 +1,115 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 0.6,
-	"vary": {
-		"pitch": 0.03,
-		"time": 0.06,
-		"seed": 32
-	},
-	"layers": [
-		{
-			"patch": "frost_glass",
-			"pitch": {
-				"from": 640,
-				"to": 480
-			},
-			"gain": -4
-		},
-		{
-			"patch": "fire_roar",
-			"filter": {
-				"from": 800,
-				"to": 300
-			},
-			"gain": -4
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1400,
-				"q": 0.8
-			},
-			"start": 0.08,
-			"amp": {
-				"shape": "arch",
-				"power": 2.0
-			},
-			"gain": -18
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.3,
-			"size": 1.2
-		}
-	},
-	"notes": "Thaw (fire and frost): a glass ping sagging in pitch as a soft roar takes it, and a low breath of steam after."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 402
+ },
+ "layers": [
+  {
+   "name": "fire",
+   "source": "crackle",
+   "rate": [
+    [
+     0,
+     70
+    ],
+    [
+     0.18,
+     10
+    ]
+   ],
+   "snaps": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.009,
+     0.8
+    ],
+    [
+     0.03,
+     0.6
+    ],
+    [
+     0.075,
+     0.5
+    ]
+   ],
+   "deep": 1.6,
+   "gain": -1
+  },
+  {
+   "name": "flame",
+   "source": "flame",
+   "gain": -22
+  },
+  {
+   "name": "slab",
+   "source": "body",
+   "material": "ice",
+   "pitch": 330,
+   "hardness": 0.5,
+   "ring": 0.4,
+   "start": 0.05,
+   "gain": -3
+  },
+  {
+   "name": "lets_go",
+   "source": "breaks",
+   "pitch": {
+    "from": 600,
+    "to": 2600
+   },
+   "count": 16,
+   "over": 0.14,
+   "bunch": 1.4,
+   "even": 0.9,
+   "start": 0.05,
+   "gain": -8,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 4500,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "melt",
+   "source": "water",
+   "pitch": {
+    "from": 260,
+    "to": 1100
+   },
+   "count": 16,
+   "over": 0.32,
+   "bunch": 0.9,
+   "wash": 0,
+   "start": 0.15,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   }
+  ],
+  "drive": 5,
+  "limit": 13
+ },
+ "gain": -5,
+ "notes": "Fire and Frost: fire snaps into ice, the ice cracks across, and what is left of it runs off in drops."
 }

@@ -64,6 +64,9 @@ extends Resource
 ## drawn over it, lit as the floor in front of its base (gameplay/feel/light_blockers.gd). False:
 ## light passes it (most props, low enough to see over). View only.
 @export var blocks_light: bool = false
+## Whether pale light may be drawn out of the ground at it (a grave, a tombstone, a broken staff): a
+## boss that comes in by gathering light takes it from these (`BossEntrance.lent_in`). View only.
+@export var lends_light: bool = false
 ## The shaft drawn over a prop that blocks light: the box round its standing art, `shaft_size`
 ## across round `shaft_offset` from the feet (its first look's opaque pixels; a crumble brings its top
 ## down with the light's fade). Zero: its hurt box. View only.

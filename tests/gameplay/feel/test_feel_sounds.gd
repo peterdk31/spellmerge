@@ -387,6 +387,10 @@ func test_the_music_is_the_rooms_until_an_enemy_with_music_lives() -> void:
 	for i in 40:
 		_step(feel, 0.05)
 	var body: Actor = _boss()
+	body.spawn(1.0, &"rise")
+	_poll(feel)
+	check(music.track() == room_track, "none of its own while it is still coming in (a boss asleep, BossEntrance)")
+	body.spawn_left = 0.0
 	_poll(feel)
 	check(music.track() == body.data.music, "a living enemy's music overrides the room's")
 	check_equal(music.intensity(), 1, "at its first intensity")

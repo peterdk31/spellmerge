@@ -206,6 +206,11 @@ var _readers: Dictionary = {}
 ## The materials that read the grid's texture but are drawn in no view (`takes_grid`, by name).
 var _grid_takers: Dictionary = {}
 var _view_boxes: PackedVector4Array = PackedVector4Array()
+## The views the last grid was lit for (`_stands_still`), how many (-1: none yet), and whether any light
+## or anything it goes by was handed over since.
+var _lit_boxes: PackedVector4Array = PackedVector4Array()
+var _lit_views: int = -1
+var _changed: bool = true
 ## The room tints held (`set_room_tints`, MAX_TINTS long, made once), those handed to the apply pass
 ## (the ones reaching a view), how many were handed (-1: hand them again) and the views they were
 ## culled to (the last `follow`'s count; 0: not yet, every tint handed).
@@ -259,6 +264,7 @@ func _init(z: int) -> void:
 	grid.use_native(true)
 	grid.use_gpu(true)
 	_view_boxes.resize(VIEWS_MOST)
+	_lit_boxes.resize(VIEWS_MOST)
 	_drawn_views.resize(VIEWS_MOST)
 	_tint_rects_all.resize(MAX_TINTS)
 	_tint_hues_all.resize(MAX_TINTS)
@@ -303,6 +309,7 @@ func _init(z: int) -> void:
 ## it blocks, 0 to 1), at most MAX_BLOCKERS; every light is stopped by them.
 func set_blockers(boxes: PackedVector4Array, bodies: PackedVector4Array, count: int) -> void:
 	grid.set_blockers(boxes, bodies, count)
+	_changed = true
 
 
 ## How many boxes block light (for tests).
@@ -393,7 +400,8 @@ func follow() -> void:
 			_view_boxes[k] = _world_box(shown)
 			_drawn_views[k] = shown
 			count += 1
-	_light_grid(count)
+	if not _stands_still(count):
+		_light_grid(count)
 	lens.follow(_drawn_views, count)
 	_tint_views = count
 	_hand_tints()
@@ -404,6 +412,18 @@ func follow() -> void:
 		var ended: int = int(profile_clock.call())
 		readers_usec += ended - since
 		follow_usec += ended - began
+
+
+## Whether the last grid is still this frame's: the tree is paused, so nobody hands any light over
+## (Feel waits with it), nothing was handed since that grid, and its `count` views show what they did.
+## Lit again it would lose every light that is handed over anew each frame, all at once.
+func _stands_still(count: int) -> bool:
+	if _changed or count != _lit_views or not is_inside_tree() or not get_tree().paused:
+		return false
+	for view in count:
+		if _view_boxes[view] != _lit_boxes[view]:
+			return false
+	return true
 
 
 ## The part of the world `view` shows (x0, y0, x1, y1).
@@ -445,6 +465,10 @@ func _light_grid(count: int) -> void:
 	_floor_count = 0
 	grid.bake()
 	grids_baked += 1
+	_changed = false
+	_lit_views = count
+	for view in count:
+		_lit_boxes[view] = _view_boxes[view]
 	if profile_clock.is_valid():
 		fill_usec += int(profile_clock.call()) - since
 	_hand_grid_views()
@@ -514,6 +538,7 @@ func _use_cell() -> void:
 	if wanted == grid.cell:
 		return
 	grid.set_cell(wanted)
+	_changed = true
 	_set_global(GRID_CELL_UNIFORM, grid.cell)
 
 
@@ -674,6 +699,7 @@ func on_gpu() -> bool:
 ## The grid worked out by the GPU from now on while `on` and it can (GpuCompute), else on the CPU;
 ## the readers take its texture at the next draw. Returns whether it is on the GPU.
 func use_gpu(on: bool) -> bool:
+	_changed = true
 	return grid.use_gpu(on)
 
 
@@ -781,6 +807,7 @@ func set_warps(circles: PackedVector4Array, count: int) -> void:
 ## the next draw and let go then.
 func light_carried(rows: PackedFloat32Array, count: int) -> void:
 	_carried_rows = rows
+	_changed = true
 	_carried_count = clampi(count, 0, rows.size() / STRIDE)
 
 
@@ -788,6 +815,7 @@ func light_carried(rows: PackedFloat32Array, count: int) -> void:
 ## read at the next draw and let go then.
 func light_floor(rows: PackedFloat32Array, count: int) -> void:
 	_floor_rows = rows
+	_changed = true
 	_floor_count = clampi(count, 0, rows.size() / STRIDE)
 
 
@@ -818,6 +846,7 @@ func light_flashes(flare_rows: PackedFloat32Array, flares: int, blast_rows: Pack
 func _take_flashes(kind: int, rows: PackedFloat32Array, count: int, slots: int) -> void:
 	var lit: bool = count > 0 and rows.size() >= slots * STRIDE
 	_flash_rows[kind] = rows if lit else _no_rows
+	_changed = true
 	_flash_count[kind] = mini(count, rows.size() / STRIDE) if lit else 0
 
 
@@ -917,6 +946,7 @@ func hide_unseen(mask: UnseenMaskScript) -> void:
 ## hides) as spot rows: done when one comes or goes or the mask changes (`follow`), not every frame.
 func draw_spots() -> void:
 	_spots_dirty = false
+	_changed = true
 	var found: Array[Node] = get_tree().get_nodes_in_group(LightSpot.GROUP)
 	var at: int = 0
 	_spot_buffer.resize(found.size() * STRIDE)
@@ -979,6 +1009,7 @@ static func move_spot_row(buffer: PackedFloat32Array, at: int, lean: Vector2, du
 ## moved, `spot_stirs.gd`), or by the rows as placed with `rows` empty. Read at the next draw.
 func show_spots(rows: PackedFloat32Array) -> void:
 	_spot_shown = rows if rows.size() == _spot_count * STRIDE else _no_rows
+	_changed = true
 
 
 ## The rows the room's spots light by this frame (the moved rows `show_spots` was handed, else the rows

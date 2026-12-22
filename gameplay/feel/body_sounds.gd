@@ -85,7 +85,7 @@ func step(delta: float, actor_table: ActorsScript) -> void:
 				continue
 			if body.seen.has_phases:
 				_look_at_phase(id, body, table)
-			if not found and body.data.music != null and not body.seen.is_dying() and (not heard.is_valid() or bool(heard.call(body.global_position))):
+			if not found and body.data.music != null and not body.seen.is_dying() and not body.seen.is_spawning() and (not heard.is_valid() or bool(heard.call(body.global_position))):
 				found = true
 				track = body.data.music
 				intensity = intensity_of(body)

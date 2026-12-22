@@ -1,0 +1,135 @@
+extends "res://tests/support/screenshot.gd"
+## Every boss's entrance (`BossEntrance`, core/base/boss_entrance.gd): each boss of the registry that has
+## one, asleep in the ground, woken by a wizard that walks up to it, through its stages, then its intro.
+## It plays in a copy of a crypt arena, or in the room `-- --room=<id>`.
+##
+## Saves a still a moment (`entrance_<id>_<nn>_<stage>`: a stage nine tenths done; 3x). `-- --clip` saves
+## every CLIP_EVERY-th frame of the whole picture instead (`clip_entrance_<id>_<n>`), the intro with it.
+##
+## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_boss_entrance.gd
+
+const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
+const ALONE: StringName = &"shot_entrance_alone"
+const HALF: Vector2i = Vector2i(110, 80)
+const ZOOM: int = 3
+const CLIP_EVERY: int = 2
+## How far from it the wizard starts to walk, how close it comes (px), and the ticks it is watched
+## asleep first.
+const WALKS_FROM: float = 190.0
+const WALKS_TO: float = 92.0
+const ASLEEP_TICKS: int = 110
+
+var _flow: Node = null
+var _input: Node = null
+var _events: EventBus = null
+var _boss: Actor = null
+var _clip: bool = false
+var _frames: int = 0
+
+
+func _init() -> void:
+	pin_room = false
+
+
+func take() -> void:
+	if not need(["Registry", "Flow", "PlayerInput", "Events", "Hud", "Projectiles"]):
+		return
+	_flow = root.get_node("Flow")
+	_input = root.get_node("PlayerInput")
+	_events = EventBus.of(root)
+	_input.call("add_virtual_device", 0)
+	var registry: Node = root.get_node("Registry")
+	var template: RoomBase = ARENA
+	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--clip":
+			_clip = true
+		if arg.begins_with("--room="):
+			template = registry.call("get_resource", &"rooms", StringName(arg.trim_prefix("--room="))) as RoomBase
+	SessionRules.machine().boss_intros = 1
+	for id: StringName in registry.call("get_ids", &"bosses"):
+		var data := registry.call("get_resource", &"bosses", id) as EnemyBase
+		if data.entrance != null:
+			await _play(registry, data, template)
+
+
+func _play(registry: Node, data: EnemyBase, template: RoomBase) -> void:
+	var kept: Array[StringName] = data.biomes
+	data.biomes = [ALONE] as Array[StringName]
+	var room := template.duplicate() as RoomBase
+	room.id = ALONE
+	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_BOSS))
+	_flow.call("start_run", 0)
+	if await wait_for(_find.bind(data.id), 600):
+		await _film(data)
+	else:
+		fail("the boss '%s' did not come" % data.id)
+	_flow.call("stop_run")
+	await settle(3)
+	data.biomes = kept
+
+
+func _find(id: StringName) -> bool:
+	for enemy: Node in _flow.get("_enemies"):
+		var actor := enemy as Actor
+		if actor != null and actor.data != null and actor.data.id == id:
+			_boss = actor
+	return _boss != null and _flow.call("get_wizard", 0) != null
+
+
+func _film(data: EnemyBase) -> void:
+	var wizard := _flow.call("get_wizard", 0) as Actor
+	var home: Vector2 = _boss.place()
+	var side: float = -1.0 if wizard.place().x < home.x else 1.0
+	var start: Vector2 = (root.get_node("Projectiles").call("grid") as RoomGrid).nearest_ground(home + Vector2(side * WALKS_FROM, 26.0), 12.0)
+	wizard.set_place(start)
+	await settle(40)
+	for tick in ASLEEP_TICKS:
+		await _frame(data)
+	if not _clip:
+		await snap(home + Vector2(0.0, -40.0), "entrance_%s_00_asleep" % data.id, HALF, ZOOM)
+	var stages: Array[EntranceStage] = data.entrance.stages.duplicate()
+	stages.sort_custom(func(a: EntranceStage, b: EntranceStage) -> bool: return a.to < b.to)
+	var at: int = 0
+	while _boss.is_spawning():
+		var away: Vector2 = home - wizard.place()
+		_walk(away.normalized() if away.length() > WALKS_TO else Vector2.ZERO)
+		await _frame(data)
+		var into: float = _boss.spawn_share() * data.entrance.seconds
+		while not _clip and at < stages.size() and into >= lerpf(stages[at].from, stages[at].to, 0.9):
+			await snap(home + Vector2(0.0, -40.0), "entrance_%s_%02d_%s" % [data.id, at + 1, stages[at].id], HALF, ZOOM)
+			at += 1
+	_walk(Vector2.ZERO)
+	if data.boss_intro != null:
+		await _film_intro(data)
+	for tick in 90:
+		await _frame(data)
+	if not _clip:
+		await snap(home + Vector2(0.0, -40.0), "entrance_%s_99_stands" % data.id, HALF, ZOOM)
+
+
+## Its pages, each read for a moment.
+func _film_intro(data: EnemyBase) -> void:
+	var intro: Node = root.get_node("Hud").call("get_boss_intro")
+	for page in data.boss_intro.pages():
+		var read: int = 0
+		for tick in 60 * 12:
+			await _frame(data)
+			if int(intro.call("shown_page")) == page and float(intro.call("time")) >= BossIntro.LINES_AT and bool(intro.call("is_line_written")):
+				read += 1
+			if read > 45:
+				break
+		_events.boss_intro_next_requested.emit(0, page)
+
+
+func _walk(way: Vector2) -> void:
+	_input.call("send_virtual", 0, &"move_left", maxf(-way.x, 0.0))
+	_input.call("send_virtual", 0, &"move_right", maxf(way.x, 0.0))
+	_input.call("send_virtual", 0, &"move_up", maxf(-way.y, 0.0))
+	_input.call("send_virtual", 0, &"move_down", maxf(way.y, 0.0))
+
+
+func _frame(data: EnemyBase) -> void:
+	await physics_frame
+	if _clip and _frames % CLIP_EVERY == 0:
+		save(await grab(), "clip_entrance_%s_%04d" % [data.id, _frames / CLIP_EVERY])
+	_frames += 1

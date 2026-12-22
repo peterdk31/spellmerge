@@ -164,6 +164,8 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 		feel._body_sounds.room_entered(room.music if room != null else null)
 	if feel._spawn_look != null:
 		feel._spawn_look.use_room(room)
+		feel._entrance_look.clear()
+		feel._entrance_look.floor_shades = feel._spawn_look.floor_shades()
 	if feel._remnants != null:
 		feel._remnants.clear()
 	if feel._swallowed != null:
@@ -431,6 +433,14 @@ func _in_picture(at: Vector2) -> bool:
 ## moment (a blast, a swing) still shows bigger.
 func _shake(amount: float) -> void:
 	feel._trauma = maxf(feel._trauma, minf(amount, 1.0))
+
+
+## The ground at `at` shaking by `amount` this frame (a boss waking; asked again each frame it lasts):
+## the setting's to turn off, and only where the picture shows it.
+func _rumble(at: Vector2, amount: float) -> void:
+	if feel.shake_enabled and _in_picture(at):
+		_refresh_camera()
+		_shake(amount)
 
 
 ## Follow the current camera: when it changed, the old one is put back at rest. Looked for once a

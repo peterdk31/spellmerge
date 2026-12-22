@@ -51,5 +51,58 @@ func test_its_spells_leave_from_its_heart_under_its_shroud() -> void:
 
 func test_its_shader_hears_all_its_body_tells() -> void:
 	var heard: Array = SHROUD.get_shader_uniform_list().map(func(row: Dictionary) -> StringName: return row["name"])
-	for told: StringName in [&"clock", &"hurry", &"trail", &"gaze", &"casting", &"state", &"parting", &"echo", &"layer", &"lets_through"]:
+	for told: StringName in [&"clock", &"hurry", &"trail", &"gaze", &"casting", &"state", &"parting", &"echo", &"layer", &"lets_through", &"forming"]:
 		check(heard.has(told), "'%s'" % told)
+
+
+## The owner, 2026-12-22: "The last mourner staff should rise from the ground when a player comes near
+## (center of the arena) and then its ghostly coat should materialize before the fight starts."
+func test_its_staff_rises_and_then_its_shroud_forms() -> void:
+	var entrance: BossEntrance = MOURNER.entrance
+	check(entrance != null and MOURNER.boss_intro != null, "an entrance, then its intro")
+	if entrance == null:
+		return
+	var registry: Node = root.get_node("Registry")
+	var known: Callable = func(cue: StringName) -> bool: return registry.call("get_resource", &"cues", cue) != null
+	check_equal(entrance.problems("it", known) + MOURNER.boss_intro.problems("it", known), PackedStringArray(), "both sound, their cues the game's")
+	var body := own(MOURNER.scene.instantiate()) as Actor
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(body.get_node("Sprite"), parts)
+	var shroud := parts[0] as SpiritBody
+	for part in parts:
+		check(entrance.stage(part.comes) != null, "%s comes in a stage" % part.name)
+		check((part.buried > 0.0) == (part != shroud), "%s: the staff out of the ground" % part.name)
+	var up: float = entrance.stage(parts[1].comes).to
+	check(entrance.stage(shroud.comes).from >= up, "its shroud after the staff")
+	check(entrance.stage(shroud.comes).to <= entrance.stage(shroud.eyes_open).to and entrance.stage(shroud.eyes_open).to <= entrance.stage(shroud.tear_falls).to, "its eyes, then its tear")
+	var ring := shroud.get_node("Ring") as BodyPart
+	check(ring.buried < TALL + 10.0 and ring.buried > TALL - 10.0, "only the tip of its ring shows while it sleeps")
+
+
+## The owner, 2026-12-22: "All good". Each beat has its own sound, and nothing of it is still heard when
+## the world stops for the intro; between the dark and the reveal there is room for the first only.
+func test_its_entrance_and_intro_are_heard_and_over_in_time() -> void:
+	var entrance: BossEntrance = MOURNER.entrance
+	for stage: EntranceStage in entrance.stages:
+		if stage.id == &"dark":  # the room's light going down: silent on purpose
+			check_equal(stage.cue, &"", "the dark comes unheard")
+			continue
+		check(String(stage.cue).begins_with("mourner_"), "%s has a cue of its own" % stage.id)
+		check(stage.from + _longest(stage.cue) <= entrance.seconds + 0.01, "%s is over when it stands" % stage.cue)
+	var intro: BossIntro = MOURNER.boss_intro
+	check(_longest(intro.dark_cue) <= BossIntro.REVEAL_AT - BossIntro.DARK_AT, "its shape in the dark is heard before it is seen")
+	check(String(intro.reveal_cue).begins_with("mourner_") and _longest(intro.reveal_cue) > 0.0, "a reveal of its own, not the shared door")
+
+
+## The seconds of the longest variant of the sound that `cue` plays, which has its name.
+func _longest(cue: StringName) -> float:
+	var registry: Node = root.get_node("Registry")
+	var played := registry.call("get_resource", &"cues", cue) as CueBase
+	check(played != null and played.sound == cue, "%s plays its sound" % cue)
+	var variants := registry.call("get_sound", cue) as AudioStreamRandomizer
+	check(variants != null and variants.streams_count > 0, "%s has its files" % cue)
+	var longest: float = 0.0
+	for at in variants.streams_count if variants != null else 0:
+		longest = maxf(longest, variants.get_stream(at).get_length())
+	check(longest > 0.0, "%s is heard" % cue)
+	return longest

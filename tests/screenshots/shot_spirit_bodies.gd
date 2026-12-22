@@ -91,10 +91,11 @@ static func _has_spirit(data: EnemyBase) -> bool:
 
 
 func _play(registry: Node, data: EnemyBase) -> void:
-	var kept: Array = [data.biomes, data.staffs, data.phases, data.min_depth, data.boss_intro, data.relics]
+	var kept: Array = [data.biomes, data.staffs, data.phases, data.min_depth, data.boss_intro, data.relics, data.entrance]
 	data.biomes = [ALONE] as Array[StringName]
 	data.min_depth = 0
 	data.boss_intro = null
+	data.entrance = null
 	# The relic it fades by.
 	data.relics = [CAPE.id] as Array[StringName]
 	data.staffs = [_beam_staff()] as Array[StaffCards]
@@ -123,6 +124,7 @@ func _play(registry: Node, data: EnemyBase) -> void:
 	data.min_depth = kept[3]
 	data.boss_intro = kept[4]
 	data.relics = kept[5]
+	data.entrance = kept[6]
 
 
 func _beam_staff() -> StaffCards:

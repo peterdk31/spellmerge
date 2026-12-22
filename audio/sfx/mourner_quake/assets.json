@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/mourner_quake/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_quake/mourner_quake.sound.json",
+			"recipe_hash": "sha256:4e9407002ba866448a90c0137926a004fd55ef81e8f00e5ee5206475be543221",
+			"audio_hash": "sha256:a80435ebb458b1848275b4e92d4a102cef71dd05f2d3dcf84db4c1471b25ed5c",
+			"loudness": -16.0,
+			"peak": -3.2
+		},
+		{
+			"path": "audio/sfx/mourner_quake/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_quake/mourner_quake.sound.json",
+			"recipe_hash": "sha256:4e9407002ba866448a90c0137926a004fd55ef81e8f00e5ee5206475be543221",
+			"audio_hash": "sha256:2d7dea539d9934c2190c516e9faeee1458d28cef9eeb093a7c015f798202e02c",
+			"loudness": -16.0,
+			"peak": -2.7
+		},
+		{
+			"path": "audio/sfx/mourner_quake/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_quake/mourner_quake.sound.json",
+			"recipe_hash": "sha256:4e9407002ba866448a90c0137926a004fd55ef81e8f00e5ee5206475be543221",
+			"audio_hash": "sha256:6a7705dd424824d5e6b47a978db8dd202f9558ce747927e993c96dc086b7ef89",
+			"loudness": -16.0,
+			"peak": -2.9
+		}
+	]
+}

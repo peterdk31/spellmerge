@@ -95,6 +95,7 @@ def validate(score: Any, patches: dict[str, dict]) -> dict:
                 written, beats = lines.parse(line, score["beats"], at)
                 if abs(beats - want) > 1e-6:
                     raise SoundError(at, f"lasts {beats:g} beats; the section is {want:g} ({section['bars']} bars of {score['beats']})")
+                instruments.check_written(out["instruments"][inst], written, at)
                 read[inst] += lines.voices(written)
         out["sections"][name] = {**section, "parts": read}
     for i, name in enumerate(score["form"]):
@@ -118,6 +119,10 @@ def validate(score: Any, patches: dict[str, dict]) -> dict:
                 raise SoundError(f"layers[{i}].instruments", f"no instrument {name!r}")
             if not played(out, name):
                 raise SoundError(f"layers[{i}].instruments", f"{name} plays no note")
+    heard = {name for layer in layers for name in layer["instruments"]}
+    for name in out["instruments"]:
+        if name not in heard:
+            raise SoundError(f"instruments.{name}", "is in no layer, so it is never heard")
     return out
 
 

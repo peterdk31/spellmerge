@@ -48,7 +48,7 @@ def _layer(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomSt
     if source in instruments.KINDS:
         written, beats = lines.parse(layer["line"], 1.0, "line")
         clock = lines.Clock([(max(1.0, math.ceil(beats)), 60.0 / time)], 0.0, 4.0)
-        long = n + dsp.size_of(12.0)  # room for what rings on, so it never comes round to the start
+        long = n + dsp.size_of(12.0)  # room for what rings on, so it never comes round to the start (recipe.py has its last note inside the sound)
         x = np.zeros((long, 2))
         for v, voice in enumerate(lines.voices(written)):
             notes = [note.moved(0.03) for note in lines.timed(voice, clock, layer["pitch"])]
@@ -160,8 +160,11 @@ def _ride(score: dict) -> Buffer:
     """The hand on the level through the piece, in dB a sample: straight between the score's points, and
     round the loop's end."""
     clock, n = scores.clock(score), scores.loop_samples(score)
-    seconds = [clock.at(bar * score["beats"]) for bar, _ in score["ride"]]
-    return np.interp(np.arange(n) / RATE, seconds, [value for _, value in score["ride"]], period=clock.seconds)
+    seconds = np.array([clock.at(bar * score["beats"]) for bar, _ in score["ride"]])
+    level = [value for _, value in score["ride"]]
+    # The points of the round before and the round after, so the ends join; a point on the last bar stays there.
+    around = np.concatenate([seconds - clock.seconds, seconds, seconds + clock.seconds])
+    return np.interp(np.arange(n) / RATE, around, level * 3)
 
 
 def _job(job: tuple[dict, str]) -> Buffer:

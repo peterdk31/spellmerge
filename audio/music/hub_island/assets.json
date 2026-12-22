@@ -9,7 +9,7 @@
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/hub_island/hub_island.score.json",
 			"recipe_hash": "sha256:7b73e1d1179d47bbd266822a53804e16091bc8ba493934ec00f77d490e04b83b",
-			"audio_hash": "sha256:a8d44cad67afa51efc6276e3ec1883c749207fa536119503d51c332fd27fb0b6",
+			"audio_hash": "sha256:8c5c7728920b0c754d3accdea77dda2b8286192da85fb3f18b42f7bf3eebf442",
 			"loudness": -25.0,
 			"peak": -7.3
 		}

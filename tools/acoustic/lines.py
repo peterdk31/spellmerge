@@ -7,8 +7,8 @@
 - A note is `<pitch>:<beats>` (`F#3:1.5`); beats left out are the last note's. A chord is
   `D3+F3+A3:2` (its lowest notes one player, or section, and so on up). `x` is the instrument's own
   pitch (a drum's), `r` a rest.
-- A letter after the beats is the touch: `s` staccato, `a` accent, `m` marcato, `t` a roll (tremolo).
-  With none, notes with no rest between them are slurred.
+- A letter after the beats is the touch: `s` staccato, `a` accent, `m` marcato, `t` a roll (drums, hides
+  and bells). With none, notes with no rest between them are slurred.
 - `ppp pp p mp mf f ff` set how loud what follows is; `<` or `>` moves there smoothly instead, from
   where it stands to the next mark.
 - `[ ... ]x3` plays what is inside three times. `|` must fall on a bar's line (a check for the writer).

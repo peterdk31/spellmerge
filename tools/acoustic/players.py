@@ -15,12 +15,13 @@ from __future__ import annotations
 
 import functools
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
 from acoustic import cello, choir, crowd, dsp, paint, strings, struck
 from acoustic.dsp import RATE, Buffer
+from acoustic.hands import ease, steps
 from acoustic.lines import Note
 from acoustic.stereo import pan
 
@@ -96,15 +97,6 @@ def place_round(out: Buffer, part: Buffer, start: int) -> None:
         at, start = at + m, 0
 
 
-def _steps(points: list[tuple[float, float]], t: np.ndarray, width: list[float]) -> np.ndarray:
-    """A curve that holds each point's value from its time, moving to it smoothly over its width."""
-    out = np.full(len(t), points[0][1])
-    for (at, value), (_, before), w in zip(points[1:], points[:-1], width[1:]):
-        u = np.clip((t - at) / w + 0.5, 0.0, 1.0)
-        out += (value - before) * u * u * (3.0 - 2.0 * u)
-    return out
-
-
 def _phrase(phrase: Phrase, spec: dict, name: str) -> Buffer:
     release = spec["release"]
     length = phrase.end - phrase.start + LEAD + release * 1.6 + 0.1
@@ -135,7 +127,7 @@ def _phrase(phrase: Phrase, spec: dict, name: str) -> Buffer:
         aims = [12.0 * math.log2(note.hz) + tune + float(r.normal(0.0, spec["detune"] * 0.5)) / 100.0 for note in notes]
         glides = [spec["glide"] * float(r.uniform(0.7, 1.4)) * (1.0 + 0.04 * abs(b - a))
                   for a, b in zip([aims[0]] + aims[:-1], aims)]
-        semis = _steps(list(zip(moves, aims)), t, glides)
+        semis = steps(list(zip(moves, aims)), t, glides)
         amp, depth = np.zeros(points), np.zeros(points)
         for k, note in enumerate(notes):
             begin = moves[k]
@@ -146,7 +138,7 @@ def _phrase(phrase: Phrase, spec: dict, name: str) -> Buffer:
                 * (1.35 - 0.6 * loud[k])
             if k == 0 or note.touch != "legato":
                 low = 0.0 if k == 0 else 0.45
-                begin_curve = low + (1.0 - low) * _s(since / attack)
+                begin_curve = low + (1.0 - low) * ease(since / attack)
             else:  # a slurred note: the breath leans, and the tone barely dips
                 begin_curve = 1.0 - spec["dip"] * np.exp(-(since / 0.05) ** 2)
             shape = begin_curve
@@ -157,7 +149,7 @@ def _phrase(phrase: Phrase, spec: dict, name: str) -> Buffer:
             if note.touch == "staccato":
                 shape = shape * np.exp(-np.maximum(since - 0.09, 0.0) / 0.07)
             amp = np.where(inside, shape, amp)
-            grown = _s((since - spec["vibrato_wait"]) / 0.5)
+            grown = ease((since - spec["vibrato_wait"]) / 0.5)
             depth = np.where(inside, grown * (0.6 + 0.5 * loud[k]), depth)
         stop = moves[-1] + notes[-1].seconds
         held = float(np.interp(stop - 0.01, t, amp))
@@ -196,11 +188,6 @@ def _between(points: np.ndarray, n: int) -> np.ndarray:
     """Control points as a value a sample, straight from one to the next."""
     along = np.arange(CONTROL) / CONTROL
     return (points[:-1, None] + np.diff(points)[:, None] * along).reshape(-1)[:n]
-
-
-def _s(u: np.ndarray) -> np.ndarray:
-    u = np.clip(u, 0.0, 1.0)
-    return u * u * (3.0 - 2.0 * u)
 
 
 # --- Struck instruments ------------------------------------------------------------------------
@@ -338,6 +325,17 @@ def _vowels(notes: list[Note], first: int, spec: dict) -> list[str]:
     return ["oo" if level < 0.36 else "oh" if level < 0.5 else "ah" for level in levels]
 
 
+def _rolled(note: Note, r: np.random.RandomState) -> list[Note]:
+    """A roll: hand after hand, one a little the stronger and neither quite even, faster as it grows."""
+    strokes, at = [], 0.0
+    while at < note.seconds - 0.03:
+        level = note.level + (note.level_end - note.level) * at / note.seconds
+        hard = level * (1.0 if len(strokes) % 2 == 0 else 0.9) * float(r.uniform(0.86, 1.0))
+        strokes.append(replace(note, start=note.start + at, seconds=0.1, level=hard, level_end=hard, touch="legato"))
+        at += float(r.uniform(0.92, 1.08)) / (10.5 + 4.0 * level)
+    return strokes
+
+
 def play(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
     """One line of an instrument, into a loop of `n` samples."""
     source = spec["source"]
@@ -361,6 +359,10 @@ def play(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
         return out
     for k, note in enumerate(notes):
         r = dsp.dice(name, k)
+        if note.touch == "roll":
+            for stroke in _rolled(note, r):
+                place_round(out, STRUCK[source](stroke, spec, r), int(stroke.start * RATE))
+            continue
         note = note if source in STEADY else note.moved(float(r.normal(0.0, spec["loose"])))
         place_round(out, STRUCK[source](note, spec, r), int(note.start * RATE))
     return out

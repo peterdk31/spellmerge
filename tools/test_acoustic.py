@@ -31,7 +31,7 @@ from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
 
 if HAS_NUMPY:
     import numpy as np
-    from acoustic import dsp, meter, paint, players, render
+    from acoustic import choir, dsp, meter, paint, players, render
     from acoustic.dsp import RATE
 
 PUSH = {"source": "push", "from": 160, "to": 60}
@@ -65,6 +65,19 @@ class RecipeTest(unittest.TestCase):
         self.refused(one({"source": "impact", "weight": 2}), "layers[0].weight")
         self.refused(one({"source": "painted", "tone": [[400, 0], [100, 0]]}), "layers[0].tone[1]")
         self.refused(one({"source": "choir", "line": "D3:1", "vowels": "ah ee"}), "layers[0].vowels")
+
+    def test_what_would_never_sound_as_written_is_refused(self) -> None:
+        self.refused(one({**PUSH, "env": {"points": []}}), "layers[0].env.points")
+        self.refused(one({**PUSH, "env": {"points": [[0.2, 1], [0.1, 0]]}}), "layers[0].env.points")
+        self.refused(one({**PUSH, "env": {"points": [[0, 1]], "decay": 1}}), "layers[0].env")
+        self.refused(one({**PUSH, "env": {"hold": 0.1}}), "layers[0].env.hold")
+        self.refused(one({"source": "strings", "line": "C9:0.1"}), "layers[0].line")
+        self.refused(one({"source": "crowd", "pitch": 5000, "line": "x:0.1"}), "layers[0].line")
+        self.refused(one({"source": "cello", "line": "D3:0.1t"}), "layers[0].line")
+        self.refused(one({"source": "piano", "line": "r:12.4 D3:0.3"}), "layers[0].line")
+        self.refused(one({**PUSH, "length": 0.2}, kind="held"), "layers[0].length")
+        two = [{"source": "piano", "line": "D3:0.1"}, {"source": "harp", "name": "piano", "line": "D3:0.1"}]
+        self.refused(one(PUSH, layers=two, variants=1, each=[{"notes": "x", "layers": {"piano": {"gain": -3}}}]), "layers")
 
     def test_a_held_sound_has_one_variant_and_a_ui_sound_is_short(self) -> None:
         self.refused(one(PUSH, kind="held", vary={"pitch": 0.1}), "variants")
@@ -144,6 +157,7 @@ class ScoreTest(unittest.TestCase):
         self.refused("another layer's id", layers=SCORE["layers"] * 2)
         self.refused("more than 240", form=["a"] * 200)
         self.refused("breath", breath=2)
+        self.refused("instruments.extra", instruments={**SCORE["instruments"], "extra": {"source": "harp"}})
         self.refused("ride[1]", ride=[[1, 0], [1, 3]])
         self.refused("ride[0][0]", ride=[[9, 0]])  # past the last bar
 
@@ -303,11 +317,40 @@ class BlockTest(unittest.TestCase):
             self.assertLess(heard(weight=1.0), plain, f"{source}: weight is deeper")
             self.assertGreater(heard(size=2.0), plain, f"{source}: half the size is higher")
 
+    def test_a_roll_is_many_strokes_and_grows(self) -> None:
+        x = self.played({"source": "drum", "pitch": 80, "ring": 0.3}, "p < x:2t ff", 3.5)[int(0.5 * RATE):int(2.5 * RATE)]
+        level = np.sqrt(np.convolve(np.mean(x, axis=1) ** 2, np.ones(400) / 400, "same"))
+        first, last = level[:RATE], level[RATE:]
+        self.assertGreater(float(np.max(last)), 1.5 * float(np.max(first)))
+        self.assertGreater(float(np.min(level[2000:-2000])), 0.05 * float(np.max(first)), "no hole between two strokes")
+
+    def test_a_ride_ends_where_it_is_written_to(self) -> None:
+        ride = render._ride(score.validate({**SCORE, "ride": [[0, 0], [2, 6]]}, {}))
+        self.assertAlmostEqual(ride[len(ride) // 2], 3.0, delta=0.3)
+        self.assertGreater(ride[-1], 5.9)
+
+    def test_what_the_checks_know_of_the_engine_is_the_engines(self) -> None:
+        self.assertEqual(set(instruments.VOWELS), set(choir.VOWELS))
+        self.assertEqual(score.RATE, RATE)
+        self.assertEqual(set(instruments.REACH), set(instruments.KINDS))
+        self.assertEqual(set(render.SOURCES), set(recipe.SOURCES))
+
+    def test_every_instrument_sounds_at_both_ends_of_its_reach(self) -> None:
+        for source, reach in instruments.REACH.items():
+            curves = {"soft": [[40, 0], [9000, -40]], "loud": [[40, 0], [9000, -20]]} if source == "brass" else {}
+            for hz in reach:
+                with self.subTest(source, hz=hz):
+                    x = self.played({"source": source, "pitch": hz, **curves}, "f x:0.5", 1.5)
+                    self.assertTrue(np.all(np.isfinite(x)) and np.any(x))
+
     def test_an_instruments_gain_is_a_balance_and_the_ride_moves_it(self) -> None:
         def level(**changes: object) -> list[float]:
             data = copy.deepcopy(SCORE)
             data.pop("room")
             data["instruments"]["low"].update(changes.pop("low", {}))
+            data["instruments"].pop("keys")
+            for section in data["sections"].values():
+                section["parts"].pop("keys", None)
             x = render.music(score.validate({**data, "layers": [{"id": "a", "instruments": ["low"]}], **changes}, {}), workers=1)["a"]
             return [10 * math.log10(float(np.mean(half ** 2))) for half in np.array_split(x, 2)]
         plain = level()

@@ -44,7 +44,7 @@ def files(source: sound.Source, ref: str | None, tmp: Path) -> list[np.ndarray]:
     """The source's audio as it is in the working tree, or as `ref` has it (none it does not have)."""
     folder = source.folder
     if ref is None:
-        paths = [sound.ROOT / p for p in sorted((sound.ROOT / folder).rglob("*.ogg"))]
+        paths = sorted((sound.ROOT / folder).rglob("*.ogg"))
     else:
         names = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref, folder.as_posix() + "/"], cwd=sound.ROOT, check=True,
                                capture_output=True, text=True).stdout.split()
@@ -53,6 +53,9 @@ def files(source: sound.Source, ref: str | None, tmp: Path) -> list[np.ndarray]:
             path = tmp / name.replace("/", "_")
             path.write_bytes(subprocess.run(["git", "show", f"{ref}:{name}"], cwd=sound.ROOT, check=True, capture_output=True).stdout)
             paths.append(path)
+    if isinstance(source, sound.Score):  # in the score's order: the calmest layer first
+        order = [out.stem for out in source.outputs()]
+        paths.sort(key=lambda p: next((k for k, name in enumerate(order) if p.stem == name or p.stem.endswith("_" + name)), len(order)))
     return [stereo(analyse.read(p)) for p in paths]
 
 
@@ -61,7 +64,7 @@ def played(source: sound.Source, heard: list[np.ndarray], seconds: float) -> np.
     if isinstance(source, sound.Score):
         n = min(dsp.size_of(seconds), min(map(len, heard)))
         whole = np.zeros((n, 2))
-        for k, layer in enumerate(heard):  # `<track>.ogg` sorts before `<track>_more.ogg`: the calmest first
+        for k, layer in enumerate(heard):
             come = np.clip((np.arange(n) - n / 2) / dsp.RATE + 0.5, 0.0, 1.0) if k else np.ones(n)
             whole += layer[:n] * come[:, None]
         return np.concatenate([faded(whole, 2.0), gap, gap])

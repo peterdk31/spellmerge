@@ -61,8 +61,23 @@ def _point(value: Any, where: str) -> None:
 
 EQ = _list(objects({"type": choice(FILTERS), "hz": number(15.0, 20000.0), "gain": number(-40.0, 24.0), "q": number(0.2, 20.0)},
                    ("type", "hz")), 12, "filters")
-ENV = objects({"attack": number(0.0, 10.0), "hold": number(0.0, 30.0), "decay": number(0.005, 30.0),
-               "points": _list(_point, 24, "points")})
+_env_keys = objects({"attack": number(0.0, 10.0), "hold": number(0.0, 30.0), "decay": number(0.005, 30.0),
+                     "points": _list(_point, 24, "points")})
+
+
+def ENV(value: Any, where: str) -> None:
+    """Points, or an attack, a hold and a decay; never both."""
+    _env_keys(value, where)
+    if "points" in value:
+        times = [point[0] for point in value["points"]]
+        if len(value) > 1:
+            raise SoundError(where, "points say the whole shape: no attack, hold or decay beside them")
+        if not times or any(b <= a for a, b in zip(times, times[1:])):
+            raise SoundError(f"{where}.points", "must be at least one point, going up in time")
+    elif "hold" in value and "decay" not in value:
+        raise SoundError(f"{where}.hold", "holds until a decay, and there is none")
+
+
 RANGE = objects({"from": number(20.0, 16000.0), "to": number(20.0, 16000.0)}, ("from",))
 MASTER = {"eq": EQ, "drive": number(0.0, 30.0), "limit": number(3.0, 24.0),
           "glue": objects({"threshold": number(-20.0, 20.0), "ratio": number(1.0, 10.0), "attack": number(0.001, 0.5),
@@ -145,7 +160,9 @@ def check_layer(layer: Any, where: str, patches: dict[str, dict]) -> dict:
         raise SoundError(f"{where}.line", "plays no note")
     played = {k: v for k, v in layer.items() if k not in placed and k != "line"}
     instruments.check(played, where)
-    return {**instruments.complete(played, source), **placed, "line": line}
+    whole = instruments.complete(played, source)
+    instruments.check_written(whole, written, f"{where}.line")
+    return {**whole, **placed, "line": line}
 
 
 def validate(recipe: Any, patches: dict[str, dict]) -> dict:
@@ -164,6 +181,12 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
     for i, layer in enumerate(out["layers"]):
         if layer.get("start", 0.0) >= recipe["seconds"]:
             raise SoundError(f"layers[{i}].start", "starts after the sound ends")
+        if kind == "held" and (off := [key for key in ("start", "length", "env") if key in layer]):
+            raise SoundError(f"layers[{i}].{off[0]}", "a held sound's layers go on all the way round: they have no start, length or env")
+        if "line" in layer:
+            last = max(note.beat for note in lines.parse(layer["line"], 1.0, "")[0])
+            if layer.get("start", 0.0) + last >= recipe["seconds"]:
+                raise SoundError(f"layers[{i}].line", f"its last note is at {last:g} s, after the sound ends")
     if "each" in recipe:
         out["each"] = _check_each(recipe, out, patches)
     return out
@@ -174,8 +197,9 @@ def _check_each(recipe: dict, out: dict, patches: dict[str, dict]) -> list[dict]
     if not isinstance(each, list) or not 1 <= len(each) <= 16 or recipe.get("variants") != len(each):
         raise SoundError("each", "must be a list, one entry a variant, and variants say how many")
     named = [layer["name"] for layer in recipe["layers"] if "name" in layer]
-    if len(named) != len(set(named)):
-        raise SoundError("layers", "two layers have one name")
+    every = [layer["name"] for layer in out["layers"] if "name" in layer]  # an unnamed instrument has its source's or patch's
+    if len(every) != len(set(every)):
+        raise SoundError("layers", "two layers have one name (an instrument left unnamed has its source's or its patch's)")
     checked = []
     for i, entry in enumerate(each):
         where = f"each[{i}]"

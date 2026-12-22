@@ -6,13 +6,14 @@ on a contact sheet, and check that every generated sound is up to date.
 
     tools/sound.py bake [recipe, score or id ...]   # every recipe and score when none is named
     tools/sound.py sheet <recipe, score, id or family ...> --out DIR
-    tools/sound.py measure <id ...>                 # what baked sounds measure like, for a maker who cannot hear
+    tools/sound.py measure <id ...> [--pictures DIR]  # what baked sounds measure like, for a maker who cannot hear
     tools/sound.py check                            # no audio read, no ffmpeg: what the hash test runs
 
 A recipe is `<id>.sound.json` in a folder of its own named `<id>` (`audio/sfx/<id>/`, or a
-content item's `sounds/<id>/`). The bake renders each variant (tools/sound_synth.py), places its
-loudness on its family's target (docs/STYLE.md, "Sound"), checks the peak, the top (how loud its
-part above 2 kHz is) and the ends, encodes it
+content item's `sounds/<id>/`). The bake renders each variant (its version's
+engine: sound_engines.py), places its
+loudness on its family's target (docs/STYLE.md, "Sound"), checks the peak, in version 1 the top (how loud
+its part above 2 kHz is), and the ends, encodes it
 with `ffmpeg -c:a libvorbis -q:a 6` (stereo music at 4) and writes, in the recipe's folder only:
 
 - a one-shot (`sfx`, `ui`): `variants/1.ogg` ... `n.ogg` and `<id>.tres`, an
@@ -21,15 +22,15 @@ with `ffmpeg -c:a libvorbis -q:a 6` (stereo music at 4) and writes, in the recip
 - `assets.json`: one manifest entry a file, with the recipe's hash, loudness and peak.
 
 A music score is `<track>.score.json` in a folder of its own named `<track>` under `audio/`
-(`audio/music/<track>/`). The sequencer (tools/sound_score.py) renders its layers, each exactly one
+(`audio/music/<track>/`). Its engine renders its layers, each exactly one
 loop long; the bake places them together on the music family's target and writes beside it a loop
 `<layer id>.ogg` a layer (its new `.import` says `loop=true`) and the folder's `assets.json`.
 
 A file whose audio is the same is not rewritten. Then it runs Godot's import, which completes the
 `.import` files (`uid`, `dest_files`); an existing `.import` is never rewritten.
 
-ffmpeg (with libvorbis, and libx264 and aac for the sheet's video) is needed by `bake` and `sheet`
-only, never by `check` or a test.
+ffmpeg (with libvorbis, and libx264 and aac for the sheet's video) is needed by `bake`, `sheet` and
+`measure` (with its ffprobe), never by `check` or a test.
 """
 
 from __future__ import annotations
@@ -720,7 +721,7 @@ def resolve(names: Iterable[str], root: Path = ROOT) -> list[Source]:
         if not hits:
             raise BakeError(f"{name}: no recipe or score with that id or family")
         found += hits
-    return found
+    return list({source.path: source for source in found}.values())
 
 
 def bake_any(source: Source, root: Path = ROOT, say: Callable[[str], None] = print) -> list[Path]:
@@ -740,14 +741,22 @@ def bake_all(sources: list[Source], report: Callable[[Source, list[Path]], None]
             report(source, bake_any(source))
 
 
-def measured(source: Source, root: Path = ROOT) -> list[str]:
-    """What each file of a baked source measures like, a line each (acoustic/analyse.py)."""
-    from acoustic import analyse
+def measured(source: Source, root: Path = ROOT, pictures: Path | None = None) -> list[str]:
+    """What each file of a baked source measures like, a line each, and its spectrogram as a PNG in
+    `pictures` (acoustic/analyse.py)."""
+    try:
+        from acoustic import analyse
+    except ImportError as error:
+        raise sound_engines.EngineError(f"numpy is not installed ({error}): measuring needs it (pip install numpy)") from error
+    need_ffmpeg()
     fams = families_for(source.data, root)
     loop = isinstance(source, Score) or source.data.get("kind") == "held"
     lines = []
     for out in source.outputs(fams["music"] if isinstance(source, Score) else fams.get(source.data.get("family", ""))):
-        found = analyse.measure(analyse.read(root / out), loop)
+        samples = analyse.read(root / out)
+        if pictures is not None:
+            analyse.picture(samples, pictures / (f"{source.id}_{out.stem}.png" if out.parent.name == "variants" else f"{out.stem}.png"))
+        found = analyse.measure(samples, loop)
         lines.append(f"{out.parent.parent.name + '/' + out.stem if out.parent.name == 'variants' else out.stem}: "
                      + "  ".join(f"{key} {value:.0f}" if abs(value) >= 100 else f"{key} {value:.1f}" for key, value in found.items()))
     return lines
@@ -843,6 +852,14 @@ def sheet(sources: list[Source], out_dir: Path, root: Path = ROOT) -> list[Path]
 
 # --- The command -------------------------------------------------------------------------------
 
+def outside(path: Path) -> Path:
+    """The folder, whole; a BakeError if it is in the repository."""
+    whole = path.resolve()
+    if whole == ROOT or ROOT in whole.parents:
+        raise BakeError(f"{path}: what is made to be heard or looked at is written outside the repository, never committed")
+    return whole
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -854,6 +871,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--out", required=True, type=Path)
     m = sub.add_parser("measure", help="what baked sounds measure like: energy by band, attack, fall, width, seam")
     m.add_argument("names", nargs="+", help="recipe or score files, sound or track ids, or a family (music)")
+    m.add_argument("--pictures", type=Path, help="a folder outside the repository for each file's spectrogram")
     sub.add_parser("check", help="every generated sound up to date (reads no audio)")
     args = parser.parse_args(argv)
     try:
@@ -875,20 +893,21 @@ def main(argv: list[str] | None = None) -> int:
                 godot_import()
             return 0
         if args.command == "measure":
+            pictures = outside(args.pictures) if args.pictures else None
+            if pictures:
+                pictures.mkdir(parents=True, exist_ok=True)
             for source in resolve(args.names):
-                print("\n".join(measured(source)))
+                print("\n".join(measured(source, pictures=pictures)))
             return 0
-        out = args.out.resolve()
-        if out == ROOT or ROOT in out.parents:
-            raise BakeError(f"{args.out}: the sheet is written outside the repository, never committed")
-        for path in sheet(resolve(args.names), out):
+        for path in sheet(resolve(args.names), outside(args.out)):
             print(path)
         return 0
     except (BakeError, SoundError, sound_engines.EngineError) as error:
         print(f"sound: {error}", file=sys.stderr)
         return 1
     except subprocess.CalledProcessError as error:
-        print(f"sound: {error.cmd[0]} failed (exit {error.returncode}); its message is above", file=sys.stderr)
+        said = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else error.stderr
+        print(f"sound: {error.cmd[0]} failed (exit {error.returncode}): {said or 'its message is above'}", file=sys.stderr)
         return 1
 
 

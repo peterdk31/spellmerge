@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from acoustic.lines import Written
 from acoustic.materials import MATERIALS
 from sound_schema import Check, SoundError, choice, keys, merge, number, text
 
@@ -62,7 +63,7 @@ STRUCK_KEYS: dict[str, dict[str, Check]] = {
     "choir": {"players": number(1, 24, whole=True), "width": number(0.0, 1.0), "vowels": _vowels},
     "bell": {"ring": number(0.05, 6.0), "hardness": number(0.0, 1.0), "material": choice(tuple(MATERIALS)),
              "loose": number(0.0, 0.1)},
-    "cymbal": {"release": number(0.02, 6.0), "loose": number(0.0, 0.1)},
+    "cymbal": {"release": number(0.02, 6.0)},
 }
 SECTION_DEFAULTS = {"players": 6, "detune": 6.0, "loose": 0.022, "glide": 0.07, "attack": 0.16, "release": 0.28, "dip": 0.28,
                     "swell": 0.14, "vibrato": 14.0, "vibrato_rate": 5.4, "vibrato_wait": 0.18, "unsteady": 3.0, "range": 26.0,
@@ -79,9 +80,14 @@ DEFAULTS: dict[str, dict] = {
     "drum": {"ring": 1.0, "hardness": 0.3, "bend": 0.06, "knock": 0.5, "shell": 0.12, "drum": "shell", "players": 1,
              "loose": 0.008, "width": 0.5},
     "bell": {"ring": 1.0, "hardness": 0.4, "material": "metal", "loose": 0.006},
-    "cymbal": {"release": 1.5, "loose": 0.0},
+    "cymbal": {"release": 1.5},
 }
 KINDS = tuple(DEFAULTS)
+ROLLED = ("drum", "hide", "bell")  # who can play a roll (`t`)
+# The Hz each can play: past them a model has no harmonic left to sound, or a string too short to bow.
+REACH = {"brass": (25.0, 1600.0), "cello": (60.0, 1100.0), "strings": (25.0, 2100.0), "choir": (60.0, 1100.0), "crowd": (25.0, 2100.0),
+         "hide": (15.0, 400.0), "piano": (25.0, 4200.0), "harp": (25.0, 3600.0), "drum": (15.0, 1000.0), "bell": (25.0, 6000.0),
+         "cymbal": (15.0, 8000.0)}
 OWN = {"source": choice(KINDS), "name": text, "pitch": number(15.0, 8000.0)}
 
 
@@ -90,6 +96,17 @@ def check(layer: dict, where: str) -> None:
     choice(KINDS)(source, f"{where}.source")
     sung = source == "brass"
     keys(layer, where, {**OWN, **(SECTION if sung else STRUCK_KEYS[source])}, ("source",) + (("soft", "loud") if sung else ()))
+
+
+def check_written(spec: dict, written: list[Written], where: str) -> None:
+    """A line's notes are ones this instrument (a completed `spec`) can play."""
+    low, high = REACH[spec["source"]]
+    for note in written:
+        if note.touch == "roll" and spec["source"] not in ROLLED:
+            raise SoundError(where, f"a {spec['source']} cannot roll (t is for {', '.join(ROLLED)})")
+        for hz in note.pitches or (spec["pitch"],):
+            if not low <= hz <= high:
+                raise SoundError(where, f"a note of {hz:.0f} Hz; a {spec['source']} plays {low:.0f} to {high:.0f} Hz")
 
 
 def complete(layer: dict, name: str) -> dict:

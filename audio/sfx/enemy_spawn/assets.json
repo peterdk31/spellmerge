@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_spawn/enemy_spawn.sound.json",
-			"recipe_hash": "sha256:5083eb3c5351fe7fb9758acc1426685db734c9acfcc6e3bf539845f06f95fef2",
-			"audio_hash": "sha256:105ba3ac0258c9a62046399f539bc9155675991fa34c8490f7810c263162ad9d",
-			"loudness": -28.4,
-			"peak": -13.7
+			"recipe_hash": "sha256:f27b618766d73215a08b4293f0d23d5fe88a5e7facfe4be618accd2e69dff0c8",
+			"audio_hash": "sha256:2e7bdead13941e7562025e03647e2d03eafd2124ba5042e373d5af4f37ef95bf",
+			"loudness": -30.0,
+			"peak": -11.3
 		},
 		{
 			"path": "audio/sfx/enemy_spawn/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_spawn/enemy_spawn.sound.json",
-			"recipe_hash": "sha256:5083eb3c5351fe7fb9758acc1426685db734c9acfcc6e3bf539845f06f95fef2",
-			"audio_hash": "sha256:bd82015b1eefea48c03e5289c4ee1aa39c1a3043fd7b1d4f0fe92ffbefd3d765",
-			"loudness": -28.0,
-			"peak": -13.9
+			"recipe_hash": "sha256:f27b618766d73215a08b4293f0d23d5fe88a5e7facfe4be618accd2e69dff0c8",
+			"audio_hash": "sha256:444f66efc086c69e28539578bd7d543c4aca328bfb72c0bd21d033a41820f9dc",
+			"loudness": -30.0,
+			"peak": -11.3
 		},
 		{
 			"path": "audio/sfx/enemy_spawn/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_spawn/enemy_spawn.sound.json",
-			"recipe_hash": "sha256:5083eb3c5351fe7fb9758acc1426685db734c9acfcc6e3bf539845f06f95fef2",
-			"audio_hash": "sha256:cc43ef00a7c416e5e27ff8b6a3cc3e8fe629bc03ac66f924127263028f7d1a0b",
-			"loudness": -27.9,
-			"peak": -13.4
+			"recipe_hash": "sha256:f27b618766d73215a08b4293f0d23d5fe88a5e7facfe4be618accd2e69dff0c8",
+			"audio_hash": "sha256:a4403e71c504615db3cadc8d4fb1129b63a745be633ff1833b9c84e4c460075f",
+			"loudness": -30.0,
+			"peak": -12.9
 		},
 		{
 			"path": "audio/sfx/enemy_spawn/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_spawn/enemy_spawn.sound.json",
-			"recipe_hash": "sha256:5083eb3c5351fe7fb9758acc1426685db734c9acfcc6e3bf539845f06f95fef2",
-			"audio_hash": "sha256:358efcdcd978e1b6c8c4d576be441ba5c8f207bf2d9758f36eabd4afcaf4f632",
-			"loudness": -27.8,
-			"peak": -13.6
+			"recipe_hash": "sha256:f27b618766d73215a08b4293f0d23d5fe88a5e7facfe4be618accd2e69dff0c8",
+			"audio_hash": "sha256:ab60352ed3f60fa3d30a6c0f14beafcc2b036ffcdfe47c8468f7795fc88e4a27",
+			"loudness": -30.0,
+			"peak": -14.7
 		}
 	]
 }

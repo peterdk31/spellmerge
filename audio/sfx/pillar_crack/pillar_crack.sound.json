@@ -1,74 +1,82 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.32,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.06,
-		"seed": 81
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1100,
-				"q": 0.9
-			},
-			"length": 0.07,
-			"drive": 2.0,
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 1.6
-			},
-			"gain": -8
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 320,
-				"to": 50
-			},
-			"filter": {
-				"type": "band",
-				"from": 900,
-				"q": 1.2
-			},
-			"start": 0.006,
-			"length": 0.3,
-			"drive": 1.8,
-			"amp": {
-				"attack": 0.005,
-				"shape": "perc",
-				"power": 1.0
-			},
-			"gain": -8
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 120,
-				"to": 60
-			},
-			"start": 0.01,
-			"length": 0.16,
-			"drive": 2.0,
-			"amp": {
-				"attack": 0.01,
-				"shape": "perc",
-				"power": 1.6
-			},
-			"gain": -2
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.2,
-			"size": 0.8
-		}
-	},
-	"notes": "A stone pillar cracking under a hit: a dull snap, a short thump in the stone and grit trickling off it."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "vary": {
+  "pitch": 0.06,
+  "time": 0.06,
+  "seed": 1019
+ },
+ "layers": [
+  {
+   "name": "snap",
+   "source": "impact",
+   "sharp": 0.45,
+   "weight": 0.3,
+   "size": 0.85,
+   "gain": 2
+  },
+  {
+   "name": "stone",
+   "source": "body",
+   "material": "stone",
+   "pitch": 190,
+   "hardness": 0.75,
+   "ring": 2.2,
+   "gain": -1
+  },
+  {
+   "name": "runs",
+   "source": "breaks",
+   "pitch": {
+    "from": 320,
+    "to": 1500
+   },
+   "count": 26,
+   "over": 0.3,
+   "bunch": 1.6,
+   "even": 0.8,
+   "sharp": 0.7,
+   "start": 0.012,
+   "gain": -5
+  },
+  {
+   "name": "chips",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 240,
+    "to": 900
+   },
+   "count": 8,
+   "over": 0.32,
+   "bunch": 1.2,
+   "hardness": 0.6,
+   "ring": 0.8,
+   "start": 0.1,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.7,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   },
+   {
+    "type": "low",
+    "hz": 3800,
+    "q": 0.6
+   }
+  ],
+  "drive": 4,
+  "limit": 11.5
+ },
+ "notes": "A pillar takes a blow it will not take twice: the stone snaps, the crack runs up it, chips drop."
 }

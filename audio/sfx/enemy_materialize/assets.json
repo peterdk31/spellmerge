@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_materialize/enemy_materialize.sound.json",
-			"recipe_hash": "sha256:67722538c99a0e01f1543dca2e9984d71c3cdceca4e25221fb2424283e886bcd",
-			"audio_hash": "sha256:eaae12e5e4dc39fdc3feda7b16651a33c62dea0f1d5b7b2045188607eb6bdd6c",
-			"loudness": -28.0,
-			"peak": -14.3
+			"recipe_hash": "sha256:6abb9585f64f30116ed7817445d0a50e311580bfd9eb947bcf97d598bd0a4b52",
+			"audio_hash": "sha256:4a41f42a4fdd78907f6aa662e07885a731ece430f3fa8ecf522d6f03a5da1c4f",
+			"loudness": -30.0,
+			"peak": -11.6
 		},
 		{
 			"path": "audio/sfx/enemy_materialize/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_materialize/enemy_materialize.sound.json",
-			"recipe_hash": "sha256:67722538c99a0e01f1543dca2e9984d71c3cdceca4e25221fb2424283e886bcd",
-			"audio_hash": "sha256:3f9c721044b072e3e26f09ca9d52da71a108450da89392501d02907c20739fb5",
-			"loudness": -27.8,
-			"peak": -15.8
+			"recipe_hash": "sha256:6abb9585f64f30116ed7817445d0a50e311580bfd9eb947bcf97d598bd0a4b52",
+			"audio_hash": "sha256:aeff57a6da2dd5fcff94d4494cf350e32e00eeae6a7d05251d9a3a97f188691b",
+			"loudness": -30.0,
+			"peak": -11.6
 		},
 		{
 			"path": "audio/sfx/enemy_materialize/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_materialize/enemy_materialize.sound.json",
-			"recipe_hash": "sha256:67722538c99a0e01f1543dca2e9984d71c3cdceca4e25221fb2424283e886bcd",
-			"audio_hash": "sha256:7df02991f2d4948cdd98a96c90a622f1ca61087b43bf2ffa20543b4ec1a54c5a",
-			"loudness": -28.1,
-			"peak": -15.1
+			"recipe_hash": "sha256:6abb9585f64f30116ed7817445d0a50e311580bfd9eb947bcf97d598bd0a4b52",
+			"audio_hash": "sha256:679e9a11adb64715cddb6ad7e1d59083c04643c78084f2665af46bf76df8a412",
+			"loudness": -30.0,
+			"peak": -12.7
 		},
 		{
 			"path": "audio/sfx/enemy_materialize/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_materialize/enemy_materialize.sound.json",
-			"recipe_hash": "sha256:67722538c99a0e01f1543dca2e9984d71c3cdceca4e25221fb2424283e886bcd",
-			"audio_hash": "sha256:1fce72b86aa929f59ffb5d4435d796dfc8ec70c1ee5ba7e301e2d3c07507c881",
-			"loudness": -28.1,
-			"peak": -13.9
+			"recipe_hash": "sha256:6abb9585f64f30116ed7817445d0a50e311580bfd9eb947bcf97d598bd0a4b52",
+			"audio_hash": "sha256:3e95eb265a1f449e69811088f7480eb243fd6caca82eb280bed9bb2a7e7d951b",
+			"loudness": -30.0,
+			"peak": -11.9
 		}
 	]
 }

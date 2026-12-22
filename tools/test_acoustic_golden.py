@@ -2,21 +2,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The physical engine's golden fingerprints (tools/acoustic/):  python3 -m unittest discover -s tools
 
-`ENGINE` (tools/acoustic/__init__.py) is raised by hand when a change to the engine changes what a
-recipe sounds like, and the hash test then names every sound to rebake. As test_sound_golden.py does
-for the first engine, this makes that hard to forget: a reference recipe for each source and
-instrument, a loop and a small score are rendered and compared with the fingerprints kept here (the
-RMS of each twentieth of their length).
+A reference recipe for each source and instrument, a loop and a small score, each with its fingerprint
+(the RMS of each twentieth of its length) and the stamp of the pieces of the engine it is played by
+(acoustic/pieces.py), as it was when the fingerprint was made. Which recipes a change to the engine makes
+stale is `sound.py check`'s to say; this says whether they sound different.
 
-Rendering needs numpy, which CI does not have. So the sources the fingerprints were made with are kept
-too, as a hash: a change to the engine that nobody rendered fails everywhere. After any change there:
+Rendering needs numpy, which CI does not have, but the stamps do not: a change nobody rendered fails
+everywhere, by the names of what it touches. After any change in acoustic/:
 
     python3 tools/test_acoustic_golden.py --write   # says which fingerprints moved, and writes them here
 
-Fingerprints that moved mean the sounds did: raise ENGINE and rebake what `sound.py check` names.
+then rebake what `sound.py check` names. One line a reference, so branches that add some merge.
 """
 
-import hashlib
 import importlib.util
 import re
 import sys
@@ -24,14 +22,11 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import acoustic  # noqa: E402
+from acoustic import pieces  # noqa: E402
 import acoustic.recipe  # noqa: E402
 import acoustic.score  # noqa: E402
 
 HAS_NUMPY = importlib.util.find_spec("numpy") is not None
-# What makes the sound; the analysis (analyse.py) does not.
-ENGINE_FILES = ("blows", "cello", "choir", "crowd", "dsp", "hands", "instruments", "lines", "materials", "meter", "paint", "players",
-                "recipe", "render", "rooms", "score", "space", "stereo", "strings", "struck", "weather")
 PARTS = 20
 NEAR = 0.002  # another numpy or processor rounds otherwise in the last digits
 
@@ -85,47 +80,43 @@ SCORE = {"version": 2, "tempo": 120, "beats": 2, "breath": 0.04, "phrase": 2, "n
          "layers": [{"id": "calm", "instruments": ["low", "keys"], "notes": "all of it"}], "room": {"kind": "hall", "mix": -6}}
 
 # --- written by --write ---
-SOURCES_HASH = "f09cc14dc26529e395f030f10aaa1552363ebb6b0db7f3ee3639a87d25fd1269"
-FINGERPRINTED_WITH = 3
-FINGERPRINTS: dict[str, list[float]] = {
-    "body": [0.223, 0.199, 0.182, 0.153, 0.142, 0.121, 0.112, 0.097, 0.087, 0.079, 0.067, 0.063, 0.052, 0.049, 0.037, 0.028, 0.017, 0.009, 0.003, 0.001],
-    "skin": [0.292, 0.247, 0.197, 0.186, 0.142, 0.124, 0.108, 0.09, 0.082, 0.068, 0.063, 0.053, 0.047, 0.042, 0.031, 0.024, 0.014, 0.007, 0.003, 0.0],
-    "debris": [0.342, 0.141, 0.085, 0.227, 0.07, 0.041, 0.06, 0.024, 0.015, 0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    "air": [0.086, 0.093, 0.094, 0.078, 0.067, 0.085, 0.093, 0.112, 0.132, 0.106, 0.104, 0.115, 0.14, 0.123, 0.119, 0.082, 0.051, 0.032, 0.015, 0.003],
-    "water": [0.105, 0.07, 0.043, 0.244, 0.156, 0.073, 0.081, 0.055, 0.068, 0.073, 0.062, 0.081, 0.095, 0.129, 0.186, 0.11, 0.06, 0.035, 0.011, 0.001],
-    "painted": [0.426, 0.264, 0.202, 0.106, 0.08, 0.061, 0.037, 0.015, 0.025, 0.014, 0.009, 0.004, 0.003, 0.003, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0],
-    "shock": [0.517, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    "breaks": [0.304, 0.025, 0.015, 0.075, 0.03, 0.006, 0.049, 0.012, 0.014, 0.007, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    "push": [0.532, 0.195, 0.133, 0.053, 0.028, 0.012, 0.008, 0.004, 0.002, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    "chatter": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.09, 0.208, 0.174, 0.274, 0.19, 0.107, 0.166, 0.085, 0.048, 0.005],
-    "impact": [0.448, 0.271, 0.112, 0.026, 0.023, 0.01, 0.005, 0.004, 0.002, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    "shove": [0.386, 0.246, 0.165, 0.082, 0.055, 0.053, 0.033, 0.037, 0.035, 0.02, 0.023, 0.024, 0.018, 0.014, 0.022, 0.015, 0.01, 0.004, 0.002, 0.0],
-    "shot": [0.421, 0.147, 0.09, 0.048, 0.03, 0.029, 0.013, 0.009, 0.007, 0.003, 0.003, 0.001, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    "lightning": [0.302, 0.183, 0.193, 0.152, 0.1, 0.155, 0.083, 0.109, 0.078, 0.046, 0.06, 0.065, 0.11, 0.071, 0.047, 0.022, 0.015, 0.004, 0.002, 0.0],
-    "strings": [0.0, 0.0, 0.006, 0.02, 0.024, 0.046, 0.067, 0.091, 0.103, 0.114, 0.12, 0.116, 0.116, 0.136, 0.184, 0.18, 0.189, 0.141, 0.059, 0.014],
-    "cello": [0.0, 0.0, 0.011, 0.039, 0.083, 0.116, 0.122, 0.137, 0.132, 0.13, 0.087, 0.094, 0.114, 0.166, 0.182, 0.153, 0.109, 0.068, 0.029, 0.006],
-    "choir": [0.006, 0.007, 0.004, 0.003, 0.004, 0.01, 0.022, 0.031, 0.054, 0.11, 0.122, 0.134, 0.181, 0.235, 0.223, 0.136, 0.094, 0.073, 0.042, 0.008],
-    "crowd": [0.0, 0.0, 0.003, 0.012, 0.028, 0.05, 0.077, 0.108, 0.14, 0.166, 0.185, 0.19, 0.183, 0.169, 0.134, 0.121, 0.106, 0.082, 0.043, 0.01],
-    "roll": [0.0, 0.055, 0.086, 0.072, 0.06, 0.082, 0.118, 0.095, 0.089, 0.077, 0.194, 0.203, 0.168, 0.156, 0.277, 0.169, 0.101, 0.046, 0.014, 0.002],
-    "hide": [0.0, 0.179, 0.2, 0.112, 0.086, 0.077, 0.08, 0.063, 0.039, 0.038, 0.041, 0.3, 0.224, 0.251, 0.14, 0.088, 0.034, 0.015, 0.006, 0.0],
-    "brass": [0.0, 0.0, 0.001, 0.009, 0.023, 0.04, 0.06, 0.081, 0.098, 0.114, 0.077, 0.065, 0.11, 0.151, 0.193, 0.234, 0.216, 0.15, 0.069, 0.015],
-    "piano": [0.0, 0.105, 0.16, 0.135, 0.156, 0.149, 0.146, 0.116, 0.132, 0.115, 0.126, 0.127, 0.151, 0.119, 0.112, 0.069, 0.051, 0.026, 0.009, 0.002],
-    "harp": [0.0, 0.0, 0.147, 0.145, 0.139, 0.134, 0.129, 0.123, 0.117, 0.112, 0.107, 0.125, 0.135, 0.195, 0.114, 0.121, 0.063, 0.041, 0.013, 0.003],
-    "drum": [0.0, 0.056, 0.252, 0.211, 0.171, 0.14, 0.116, 0.102, 0.086, 0.073, 0.063, 0.069, 0.229, 0.168, 0.109, 0.071, 0.046, 0.021, 0.007, 0.001],
-    "bell": [0.0, 0.096, 0.213, 0.187, 0.166, 0.152, 0.143, 0.132, 0.122, 0.114, 0.099, 0.084, 0.074, 0.065, 0.053, 0.038, 0.024, 0.012, 0.004, 0.001],
-    "cymbal": [0.0, 0.0, 0.0, 0.003, 0.006, 0.009, 0.016, 0.027, 0.04, 0.04, 0.06, 0.088, 0.131, 0.149, 0.172, 0.169, 0.129, 0.082, 0.044, 0.01],
-    "mixed": [0.222, 0.183, 0.169, 0.206, 0.175, 0.095, 0.084, 0.129, 0.12, 0.06, 0.115, 0.124, 0.114, 0.147, 0.032, 0.065, 0.038, 0.018, 0.01, 0.001],
-    "held": [0.195, 0.2, 0.195, 0.173, 0.157, 0.174, 0.2, 0.228, 0.181, 0.283, 0.242, 0.175, 0.236, 0.225, 0.221, 0.187, 0.142, 0.193, 0.173, 0.22],
-    "score": [1.362, 1.035, 1.016, 1.449, 1.389, 1.932, 2.131, 2.466, 2.729, 2.52, 2.575, 2.353, 2.347, 1.904, 2.072, 1.929, 2.013, 1.988, 2.162, 2.166],
+FINGERPRINTS: dict[str, tuple[str, list[float]]] = {
+    "body": ("0416cb1ce8ab2348", [0.223, 0.199, 0.182, 0.153, 0.142, 0.121, 0.112, 0.097, 0.087, 0.079, 0.067, 0.063, 0.052, 0.049, 0.037, 0.028, 0.017, 0.009, 0.003, 0.001]),
+    "skin": ("34973ecd6c86de03", [0.292, 0.247, 0.197, 0.186, 0.142, 0.124, 0.108, 0.09, 0.082, 0.068, 0.063, 0.053, 0.047, 0.042, 0.031, 0.024, 0.014, 0.007, 0.003, 0.0]),
+    "debris": ("36400799a1f3990c", [0.342, 0.141, 0.085, 0.227, 0.07, 0.041, 0.06, 0.024, 0.015, 0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    "air": ("232959e3f64bb9f6", [0.086, 0.093, 0.094, 0.078, 0.067, 0.085, 0.093, 0.112, 0.132, 0.106, 0.104, 0.115, 0.14, 0.123, 0.119, 0.082, 0.051, 0.032, 0.015, 0.003]),
+    "water": ("ca96a96c0dec3944", [0.105, 0.07, 0.043, 0.244, 0.156, 0.073, 0.081, 0.055, 0.068, 0.073, 0.062, 0.081, 0.095, 0.129, 0.186, 0.11, 0.06, 0.035, 0.011, 0.001]),
+    "painted": ("67d74ab71bb1f0ca", [0.426, 0.264, 0.202, 0.106, 0.08, 0.061, 0.037, 0.015, 0.025, 0.014, 0.009, 0.004, 0.003, 0.003, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0]),
+    "shock": ("580e9c48dea66e76", [0.517, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    "breaks": ("cbc4556d40ec11bf", [0.304, 0.025, 0.015, 0.075, 0.03, 0.006, 0.049, 0.012, 0.014, 0.007, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    "push": ("df074d9d16a99874", [0.532, 0.195, 0.133, 0.053, 0.028, 0.012, 0.008, 0.004, 0.002, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    "chatter": ("d00a83b0c3242444", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.09, 0.208, 0.174, 0.274, 0.19, 0.107, 0.166, 0.085, 0.048, 0.005]),
+    "impact": ("83202d5d7b140621", [0.448, 0.271, 0.112, 0.026, 0.023, 0.01, 0.005, 0.004, 0.002, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    "shove": ("f55306d2f6d45468", [0.386, 0.246, 0.165, 0.082, 0.055, 0.053, 0.033, 0.037, 0.035, 0.02, 0.023, 0.024, 0.018, 0.014, 0.022, 0.015, 0.01, 0.004, 0.002, 0.0]),
+    "shot": ("7e16375e1241b93b", [0.421, 0.147, 0.09, 0.048, 0.03, 0.029, 0.013, 0.009, 0.007, 0.003, 0.003, 0.001, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    "lightning": ("b4fe0bed08668b8d", [0.302, 0.183, 0.193, 0.152, 0.1, 0.155, 0.083, 0.109, 0.078, 0.046, 0.06, 0.065, 0.11, 0.071, 0.047, 0.022, 0.015, 0.004, 0.002, 0.0]),
+    "strings": ("40bf26156b27028f", [0.0, 0.0, 0.006, 0.02, 0.024, 0.046, 0.067, 0.091, 0.103, 0.114, 0.12, 0.116, 0.116, 0.136, 0.184, 0.18, 0.189, 0.141, 0.059, 0.014]),
+    "cello": ("fea543463794c6cd", [0.0, 0.0, 0.011, 0.039, 0.083, 0.116, 0.122, 0.137, 0.132, 0.13, 0.087, 0.094, 0.114, 0.166, 0.182, 0.153, 0.109, 0.068, 0.029, 0.006]),
+    "choir": ("f1a116972d5c436c", [0.006, 0.007, 0.004, 0.003, 0.004, 0.01, 0.022, 0.031, 0.054, 0.11, 0.122, 0.134, 0.181, 0.235, 0.223, 0.136, 0.094, 0.073, 0.042, 0.008]),
+    "crowd": ("9a3b847e4722868e", [0.0, 0.0, 0.003, 0.012, 0.028, 0.05, 0.077, 0.108, 0.14, 0.166, 0.185, 0.19, 0.183, 0.169, 0.134, 0.121, 0.106, 0.082, 0.043, 0.01]),
+    "roll": ("68276339c7f7e117", [0.0, 0.055, 0.086, 0.072, 0.06, 0.082, 0.118, 0.095, 0.089, 0.077, 0.194, 0.203, 0.168, 0.156, 0.277, 0.169, 0.101, 0.046, 0.014, 0.002]),
+    "hide": ("7269942dd13fd57a", [0.0, 0.179, 0.2, 0.112, 0.086, 0.077, 0.08, 0.063, 0.039, 0.038, 0.041, 0.3, 0.224, 0.251, 0.14, 0.088, 0.034, 0.015, 0.006, 0.0]),
+    "brass": ("359e28cf75616d8e", [0.0, 0.0, 0.001, 0.009, 0.023, 0.04, 0.06, 0.081, 0.098, 0.114, 0.077, 0.065, 0.11, 0.151, 0.193, 0.234, 0.216, 0.15, 0.069, 0.015]),
+    "piano": ("be980fcc33523c31", [0.0, 0.105, 0.16, 0.135, 0.156, 0.149, 0.146, 0.116, 0.132, 0.115, 0.126, 0.127, 0.151, 0.119, 0.112, 0.069, 0.051, 0.026, 0.009, 0.002]),
+    "harp": ("56ad95c5ee119410", [0.0, 0.0, 0.147, 0.145, 0.139, 0.134, 0.129, 0.123, 0.117, 0.112, 0.107, 0.125, 0.135, 0.195, 0.114, 0.121, 0.063, 0.041, 0.013, 0.003]),
+    "drum": ("68276339c7f7e117", [0.0, 0.056, 0.252, 0.211, 0.171, 0.14, 0.116, 0.102, 0.086, 0.073, 0.063, 0.069, 0.229, 0.168, 0.109, 0.071, 0.046, 0.021, 0.007, 0.001]),
+    "bell": ("af3b3279c4fc23f4", [0.0, 0.096, 0.213, 0.187, 0.166, 0.152, 0.143, 0.132, 0.122, 0.114, 0.099, 0.084, 0.074, 0.065, 0.053, 0.038, 0.024, 0.012, 0.004, 0.001]),
+    "cymbal": ("60e69943c272ac19", [0.0, 0.0, 0.0, 0.003, 0.006, 0.009, 0.016, 0.027, 0.04, 0.04, 0.06, 0.088, 0.131, 0.149, 0.172, 0.169, 0.129, 0.082, 0.044, 0.01]),
+    "mixed": ("59f57cb281fcf3d9", [0.222, 0.183, 0.169, 0.206, 0.175, 0.095, 0.084, 0.129, 0.12, 0.06, 0.115, 0.124, 0.114, 0.147, 0.032, 0.065, 0.038, 0.018, 0.01, 0.001]),
+    "held": ("232959e3f64bb9f6", [0.195, 0.2, 0.195, 0.173, 0.157, 0.174, 0.2, 0.228, 0.181, 0.283, 0.242, 0.175, 0.236, 0.225, 0.221, 0.187, 0.142, 0.193, 0.173, 0.22]),
+    "score": ("4a30368df12283b8", [1.362, 1.035, 1.016, 1.449, 1.389, 1.932, 2.131, 2.466, 2.729, 2.52, 2.575, 2.353, 2.347, 1.904, 2.072, 1.929, 2.013, 1.988, 2.162, 2.166]),
 }
 # --- end ---
 
 
-def sources_hash() -> str:
-    digest = hashlib.sha256()
-    for name in ENGINE_FILES:
-        digest.update((Path(acoustic.__file__).parent / f"{name}.py").read_bytes())
-    return digest.hexdigest()
+def stamps() -> dict[str, str]:
+    engine = pieces.engine()
+    return {**{name: engine.stamp(pieces.SOUND, recipe) for name, recipe in SOUNDS.items()}, "score": engine.stamp(pieces.MUSIC, SCORE)}
 
 
 def fingerprints() -> dict[str, list[float]]:
@@ -141,16 +132,15 @@ def fingerprints() -> dict[str, list[float]]:
 
 
 def moved(now: dict[str, list[float]]) -> list[str]:
-    return [name for name, levels in now.items() if name not in FINGERPRINTS or len(FINGERPRINTS[name]) != len(levels)
-            or any(abs(a - b) > NEAR for a, b in zip(levels, FINGERPRINTS[name]))]
+    return [name for name, levels in now.items() if name not in FINGERPRINTS or len(FINGERPRINTS[name][1]) != len(levels)
+            or any(abs(a - b) > NEAR for a, b in zip(levels, FINGERPRINTS[name][1]))]
 
 
 class AcousticGoldenTest(unittest.TestCase):
-    def test_the_fingerprints_were_made_with_these_sources(self) -> None:
-        self.assertEqual(SOURCES_HASH, sources_hash(),
-                         "tools/acoustic/ changed: run python3 tools/test_acoustic_golden.py --write (needs numpy); if it says "
-                         "a fingerprint moved, raise ENGINE (tools/acoustic/__init__.py), write again and rebake")
-        self.assertEqual(FINGERPRINTED_WITH, acoustic.ENGINE, "ENGINE was raised: --write again")
+    def test_the_fingerprints_were_made_with_these_pieces(self) -> None:
+        now = stamps()
+        self.assertEqual([name for name in now if FINGERPRINTS.get(name, ("",))[0] != now[name]], [],
+                         "tools/acoustic/ changed under these: run python3 tools/test_acoustic_golden.py --write (needs numpy)")
 
     def test_every_source_and_instrument_has_a_reference(self) -> None:
         self.assertEqual({r["layers"][0]["source"] for r in SOUNDS.values()},
@@ -163,12 +153,10 @@ class AcousticGoldenTest(unittest.TestCase):
 
 
 def write() -> None:
-    now = fingerprints()
-    changed = moved(now)
-    print("moved: " + (", ".join(changed) + " (raise ENGINE if it is still the one these sounds were baked with)" if changed else "nothing"))
-    rows = "".join(f'    "{name}": {levels},\n' for name, levels in now.items())
-    block = (f'# --- written by --write ---\nSOURCES_HASH = "{sources_hash()}"\nFINGERPRINTED_WITH = {acoustic.ENGINE}\n'
-             f"FINGERPRINTS: dict[str, list[float]] = {{\n{rows}}}\n# --- end ---\n")
+    now, stamped = fingerprints(), stamps()
+    print("moved: " + (", ".join(moved(now)) or "nothing") + " (now rebake what tools/sound.py check names)")
+    rows = "".join(f'    "{name}": ("{stamped[name]}", {levels}),\n' for name, levels in now.items())
+    block = f"# --- written by --write ---\nFINGERPRINTS: dict[str, tuple[str, list[float]]] = {{\n{rows}}}\n# --- end ---\n"
     path = Path(__file__)
     text = path.read_text(encoding="utf-8")
     path.write_text(re.sub(r"^# --- written by --write ---\n.*?^# --- end ---\n", lambda _: block, text, flags=re.S | re.M), encoding="utf-8")

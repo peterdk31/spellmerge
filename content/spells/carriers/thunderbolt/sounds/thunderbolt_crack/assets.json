@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_crack/thunderbolt_crack.sound.json",
-			"recipe_hash": "sha256:73b69e87a8078b6495c070bc43d7e4891f4a17e22ae73b92f3be730fbd8bdd29",
+			"recipe_hash": "sha256:b3fab76d88cf15023881fd271430a57b723d633002dd80af17699a7f1d03dff7",
 			"audio_hash": "sha256:03ec9be2bb1032981d7856dc7219d3267a661d5b8f12e6aeb083d34923c74d89",
 			"loudness": -27.0,
 			"peak": -14.0
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_crack/thunderbolt_crack.sound.json",
-			"recipe_hash": "sha256:73b69e87a8078b6495c070bc43d7e4891f4a17e22ae73b92f3be730fbd8bdd29",
+			"recipe_hash": "sha256:b3fab76d88cf15023881fd271430a57b723d633002dd80af17699a7f1d03dff7",
 			"audio_hash": "sha256:6a61e26589c857424dbe759082ee28b129c924304a78bf46aa99100e00bbf040",
 			"loudness": -27.0,
 			"peak": -13.2
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_crack/thunderbolt_crack.sound.json",
-			"recipe_hash": "sha256:73b69e87a8078b6495c070bc43d7e4891f4a17e22ae73b92f3be730fbd8bdd29",
+			"recipe_hash": "sha256:b3fab76d88cf15023881fd271430a57b723d633002dd80af17699a7f1d03dff7",
 			"audio_hash": "sha256:83a2738d74b73003a0c079469f4abc64178979fe90cac9efe38f58bf28a8bfbd",
 			"loudness": -27.0,
 			"peak": -11.1
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_crack/thunderbolt_crack.sound.json",
-			"recipe_hash": "sha256:73b69e87a8078b6495c070bc43d7e4891f4a17e22ae73b92f3be730fbd8bdd29",
+			"recipe_hash": "sha256:b3fab76d88cf15023881fd271430a57b723d633002dd80af17699a7f1d03dff7",
 			"audio_hash": "sha256:f92a4a2bea0c6aadae71029433b40a769d2b71690b87e73fbfda9b1971d4c265",
 			"loudness": -27.0,
 			"peak": -14.9
@@ -60,7 +60,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_crack/thunderbolt_crack.sound.json",
-			"recipe_hash": "sha256:73b69e87a8078b6495c070bc43d7e4891f4a17e22ae73b92f3be730fbd8bdd29",
+			"recipe_hash": "sha256:b3fab76d88cf15023881fd271430a57b723d633002dd80af17699a7f1d03dff7",
 			"audio_hash": "sha256:ea9c3ef60712fc9ec454190622211b9cf6f88bfabee296ff259e641747ad5c08",
 			"loudness": -27.0,
 			"peak": -14.2
@@ -73,7 +73,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_crack/thunderbolt_crack.sound.json",
-			"recipe_hash": "sha256:73b69e87a8078b6495c070bc43d7e4891f4a17e22ae73b92f3be730fbd8bdd29",
+			"recipe_hash": "sha256:b3fab76d88cf15023881fd271430a57b723d633002dd80af17699a7f1d03dff7",
 			"audio_hash": "sha256:6d457d769ddd0ed2d9cbcfb1170050597118f95a264e78edf5109d1cbe82f6c7",
 			"loudness": -27.0,
 			"peak": -12.5

@@ -1,220 +1,78 @@
 {
- "version": 2,
- "tempo": 64,
- "beats": 4,
- "breath": 0.05,
- "phrase": 4,
- "key": "D minor",
- "instruments": {
-  "piano": {
-   "patch": "piano_felt",
-   "gain": 0,
-   "send": 1
-  },
-  "left": {
-   "patch": "piano_felt",
-   "gain": -5.5
-  },
-  "bed": {
-   "source": "crowd",
-   "gain": -8.5,
-   "send": 2
-  },
-  "bass": {
-   "source": "crowd",
-   "gain": -8,
-   "send": -4
-  },
-  "under": {
-   "source": "strings",
-   "players": 6,
-   "width": 0.45,
-   "pan": 0.25,
-   "loose": 0.018,
-   "vibrato": 17,
-   "gain": -7,
-   "send": 2
-  },
-  "cello": {
-   "source": "cello",
-   "pan": 0.1,
-   "gain": 0,
-   "send": -2
-  },
-  "voices": {
-   "source": "choir",
-   "players": 6,
-   "gain": -2.5,
-   "send": 3
-  },
-  "harp": {
-   "patch": "harp_low",
-   "gain": -11,
-   "send": 2
-  },
-  "timpani": {
-   "patch": "timpani",
-   "gain": -7,
-   "send": 2
-  },
-  "drum": {
-   "source": "hide",
-   "pitch": 46,
-   "big": 1.7,
-   "players": 1,
-   "gain": -9,
-   "send": 3
-  }
- },
- "sections": {
-  "alone": {
-   "bars": 8,
-   "notes": "The piano has the tune, by itself; the cello answers from the fifth bar, far strings only just there.",
-   "parts": {
-    "piano": "mp < D4:1.5 E4:0.5 F4:1 A4:1 | > G4:3 F4:0.5 G4:0.5 mp | < F4:1.5 G4:0.5 A4:1 C5:1 | mf Bb4:1 A4:3 | f D5:2 > C5:1 Bb4:1 | mf A4:2 > F4:2 | mp G4:1.5 F4:0.5 E4:1 C#4:1 | p D4:4",
-    "left": "p D2:1 A2:1 D3:1 F3:1 | C2:1 G2:1 E3:1 G3:1 | F2:1 C3:1 F3:1 A3:1 | Bb1:1 F2:1 D3:1 F3:1 | mp G1:1 D2:1 Bb2:1 D3:1 | D2:1 A2:1 F3:1 A2:1 | A1:1 E2:1 A2:1 G2:1 | p D2:1 A2:1 F3:2",
-    "cello": "r:16 | p < Bb2:2 D3:2 | > F3:4 | < E3:3 G3:1 | > F3:4 mp",
-    "bed": "r:12 | ppp < D3+F3+Bb3:4 | D3+G3+Bb3:4 | D3+F3+A3:4 | E3+G3+C#4:4 | D3+F3+A3:4 pp",
-    "bass": "r:12 | ppp < Bb1:4 | G1:4 | D2:4 | A1:4 | D2:4 pp"
-   }
-  },
-  "bloom": {
-   "bars": 8,
-   "notes": "F major for a while: the cello sings, the piano and harp under it, then strings, voices and a far drum, up to the fullest bar.",
-   "parts": {
-    "piano": "mp r:4 | r:2 G4:1 E4:1 | r:4 | r:2 F4:1 D4:1 | r:4 | mf r:2 G4:1 C5:1 | < D5:1 Bb4:1 F4:1 D4:1 | E4:1 A4:1 C#5:1 E5:1 f",
-    "left": "mp F2:1 C3:1 A3:1 C3:1 | E2:1 C3:1 G3:1 C3:1 | D2:1 A2:1 F3:1 A2:1 | Bb1:1 F2:1 D3:1 F3:1 | < G1:1 D2:1 Bb2:1 D3:1 | C2:1 G2:1 E3:1 G3:1 | Bb1:1 F2:1 D3:1 F3:1 | A1:1 E2:1 C#3:1 E3:1 f",
-    "cello": "mp < F3:1.5 G3:0.5 A3:1 C4:1 | mf > C4:1 G3:3 | mp < A3:1.5 Bb3:0.5 C4:1 D4:1 | mf F4:1 > D4:3 | mp < Bb3:1.5 C4:0.5 D4:1 F4:1 | f E4:3 D4:1 | mf < D4:1.5 C4:0.5 Bb3:1 D4:1 | C#4:2 E4:2 ff",
-    "under": "r:16 | mp < G2:4 | C3:4 | Bb2:4 | A2:4 f",
-    "voices": [
-     "r:16 | p < G2:4 | C3:4 | Bb2:4 | A2:4 f",
-     "r:16 | p < Bb3:4 | G3:4 | F3:4 | E3:4 f",
-     "r:16 | p < D4:4 | C4:4 | Bb3:2 D4:2 | C#4:4 f",
-     "r:16 | p < F4:4 | E4:2 G4:2 | F4:4 | E4:2 A4:2 f"
-    ],
-    "bed": "p < F3+A3+C4:4 | E3+G3+C4:4 | D3+F3+A3:4 | D3+F3+Bb3:4 | D3+G3+Bb3:4 | E3+G3+C4:4 | F3+Bb3+D4:4 | E3+A3+C#4:4 ff",
-    "bass": "p < F2:4 | E2:4 | D2:4 | Bb1:4 | G1:4 | C2:4 | Bb1:4 | A1:4 ff",
-    "harp": "p F2:0.5 C3:0.5 F3:0.5 A3:2.5 | E2:0.5 C3:0.5 G3:3 | D2:0.5 A2:0.5 F3:3 | Bb1:0.5 F2:0.5 D3:3 | mp G1:0.5 D2:0.5 Bb2:0.5 D3:2.5 | C2:0.5 G2:0.5 E3:3 | Bb1:0.5 F2:0.5 D3:0.5 F3:2.5 | A1:0.5 E2:0.5 C#3:0.5 E3:2.5",
-    "timpani": "r:28 | pp < A2:4t f",
-    "drum": "r:16 | p < x:4 | x:4 | x:4 | x:2 x:1 x:1 f"
-   }
-  },
-  "full": {
-   "bars": 5,
-   "tempo": 65,
-   "notes": "The tune again, by everyone.",
-   "parts": {
-    "piano": "f D4+D5:1.5 E4+E5:0.5 F4+F5:1 A4+A5:1 | > G4+G5:3 F4+F5:0.5 G4+G5:0.5 mf | < F4+F5:1.5 G4+G5:0.5 A4+A5:1 C5:1 f | Bb4:1 A4:3 | D5:2 > C5:1 Bb4:1 mp",
-    "left": "f D2+D3:1 A3:1 D4:1 A3:1 | C2+C3:1 G3:1 C4:1 G3:1 | F2+F3:1 C4:1 F4:1 C4:1 | Bb1+Bb2:1 F3:1 Bb3:1 F3:1 | G1+G2:1 D3:1 Bb3:1 D3:1",
-    "cello": "ff D3:1.5a E3:0.5 F3:1 A3:1 | > G3:3 F3:0.5 G3:0.5 f | < F3:1.5 G3:0.5 A3:1 C4:1 ff | Bb3:1 A3:3 | f D4:2 > C4:1 Bb3:1 mp",
-    "under": "f D3:4a | C3:4 | F3:4 | D3:4 | > G2:4 mf",
-    "voices": [
-     "f D3:4 | C3:4 | F3:4 | D3:2 Bb2:2 | > G2:4 mf",
-     "f A3:4 | G3:4 | A3:4 | F3:4 | > G3:4 mf",
-     "f F4:4 | E4:4 | C4:4 | D4:4 | > D4:4 mf",
-     "f D4:1.5 E4:0.5 F4:1 A4:1 | G4:3 F4:0.5 G4:0.5 | < F4:1.5 G4:0.5 A4:1 C5:1 ff | Bb4:1 A4:3 | D5:2 > C5:1 Bb4:1 mf"
-    ],
-    "bed": "ff D3+F3+A3+D4:4 | E3+G3+C4:4 | F3+A3+C4+F4:4 | F3+Bb3+D4:4 | > G3+Bb3+D4:4 f",
-    "bass": "ff D2:4 | C2:4 | F2:4 | Bb1:4 | > G1:4 f",
-    "timpani": "mf D2:4 | r:4 | F2:4 | Bb2:4 | G2:4",
-    "drum": "f x:4a | x:4 | x:4a | x:4 | > x:4 mp"
-   }
-  },
-  "down": {
-   "bars": 3,
-   "tempo": 57,
-   "notes": "It lets go, back to the piano it began with.",
-   "parts": {
-    "piano": "mp A4:2 F4:2 | p G4:1.5 F4:0.5 E4:1 C#4:1 | > D4:4 pp",
-    "left": "mp > D2:1 A2:1 F3:1 A2:1 | A1:1 E2:1 A2:1 G2:1 | D2:4 pp",
-    "cello": "mp A3:2 > F3:2 | p A2:4 | > D3:4 pp",
-    "under": "mp > A2:4 p | r:8",
-    "voices": [
-     "mp > D3:4 pp | r:8",
-     "mp > A3:4 pp | r:8",
-     "mp > F4:4 pp | r:8",
-     "mp > A4:2 F4:2 pp | r:8"
-    ],
-    "bed": "mf > D3+F3+A3:4 | E3+G3+C#4:4 | D3+F3+A3:4 ppp",
-    "bass": "mf > D2:4 | A1:4 | D2:4 ppp",
-    "drum": "p x:4 | r:8"
-   }
-  }
- },
- "form": [
-  "alone",
-  "bloom",
-  "full",
-  "down"
- ],
- "layers": [
-  {
-   "id": "hub_island",
-   "instruments": [
-    "piano",
-    "left",
-    "bed",
-    "bass",
-    "under",
-    "cello",
-    "voices",
-    "harp",
-    "timpani",
-    "drum"
-   ]
-  }
- ],
- "room": {
-  "kind": "hall",
-  "seconds": 3.0,
-  "mix": -7.5
- },
- "ride": [
-  [
-   0,
-   5
-  ],
-  [
-   7,
-   4.5
-  ],
-  [
-   12,
-   1.5
-  ],
-  [
-   16,
-   -1
-  ],
-  [
-   20.5,
-   -0.5
-  ],
-  [
-   23,
-   4
-  ]
- ],
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 32
-   },
-   {
-    "type": "peak",
-    "hz": 240,
-    "gain": -1.5,
-    "q": 0.8
-   }
-  ],
-  "glue": {
-   "threshold": 4,
-   "ratio": 1.5,
-   "attack": 0.03,
-   "release": 0.3
-  }
- },
- "gain": -2,
- "notes": "The hub, the island between runs: a slow, dark, somewhat sad piece in D minor, 24 bars round at about 64 beats a minute, breathing at every fourth. A solo piano has the tune; a cello answers it, sings in F major over harp and far strings, and the whole orchestra and a choir take the tune up once before it lets go. `ride` keeps the quiet end near enough to the loud one to be heard while a player reads. 2 dB under the music's level."
+	"version": 1,
+	"tempo": 66, "beats": 4, "bars": 32, "key": "E minor",
+	"instruments": {
+		"pad": {"patch": "warm_pad", "gain": -16, "ring": 0.8, "amp": {"attack": 0.9}},
+		"low": {"patch": "sub_bass", "gain": -19, "ring": 0.6},
+		"glass": {"patch": "glass_pluck", "gain": -20, "ring": 2.0, "velocity": [1, 0.6, 0.8, 0.6],
+			"partials": [{"ratio": 1, "decay": 1.1}, {"ratio": 2.76, "gain": -16, "decay": 0.4}], "amp": {"attack": 0.01, "shape": "flat"}},
+		"strings": {"patch": "low_strings", "gain": -15, "ring": 0.3}
+	},
+	"patterns": {
+		"em": {"pad": "E3+G3+B3 - - - - - - -", "low": "E2 - - - - - - -", "glass": "B4 . . . G4 . F#4 ."},
+		"c": {"pad": "E3+G3+C4 - - - - - - -", "low": "C2 - - - - - - -", "glass": "E4 . . . . . . ."},
+		"am": {"pad": "E3+A3+C4 - - - - - - -", "low": "A1 - - - - - - -", "glass": "C5 . . . B4 . A4 ."},
+		"b": {"pad": "D#3+F#3+B3 - - - - - - -", "low": "B1 - - - - - - -", "glass": "F#4 . . . . . . ."},
+		"em2": {"pad": "E3+G3+B3 - - - - - - -", "low": "E2 - - - - - - -", "glass": "B4 . . . G4 . F#4 ."},
+		"c2": {"pad": "E3+G3+C4 - - - - - - -", "low": "C2 - - - - - - -", "glass": "E4 . . . G4 . . ."},
+		"am2": {"pad": "E3+A3+C4 - - - - - - -", "low": "A1 - - - - - - -", "glass": "A4 . . . C5 . B4 ."},
+		"b7": {"pad": "D#3+A3+B3 - - - - - - -", "low": "B1 - - - - - - -", "glass": "B4 . . . . . . ."},
+		"g": {"pad": "D3+G3+B3 - - - - - - -", "low": "G1 - - - - - - -", "glass": "D5 . . . . . . .",
+			"strings": "D3 - - - B2 - - -"},
+		"d": {"pad": "D3+F#3+A3 - - - - - - -", "low": "D2 - - - - - - -", "glass": ". . . . A4 . . .",
+			"strings": "F#3 - - - - - E3 -"},
+		"em_low": {"pad": "E3+G3+B3 - - - - - - -", "low": "E2 - - - - - - -", "glass": "B4 . . . . . . .",
+			"strings": "E3 - - - G3 - - -"},
+		"c_low": {"pad": "E3+G3+C4 - - - - - - -", "low": "C2 - - - - - - -", "glass": ". . . . E5 . . .",
+			"strings": "G3 - - - - - E3 -"},
+		"am_low": {"pad": "E3+A3+C4 - - - - - - -", "low": "A1 - - - - - - -", "glass": "C5 . . . . . A4 .",
+			"strings": "E3 - - - C3 - - -"},
+		"em_rest": {"pad": "E3+G3+B3 - - - - - - -", "low": "E2 - - - - - - -", "glass": "G4 . . . . . . .",
+			"strings": "B2 - - - - - - -"},
+		"c_rise": {"pad": "E3+G3+C4 - - - - - - -", "low": "C2 - - - - - - -", "glass": "E4 . . . G4 . . .",
+			"strings": "C3 - - - E3 - - -"},
+		"b_low": {"pad": "D#3+F#3+B3 - - - - - - -", "low": "B1 - - - - - - -", "glass": "F#4 . . . . . . .",
+			"strings": "D#3 - - - - - B2 -"},
+		"em_s": {"pad": "E3+G3+B3 - - - - - - -", "low": "E2 - - - - - - -", "glass": "B4 . . . G4 . F#4 .",
+			"strings": "G3 - - - - - - -"},
+		"c_s": {"pad": "E3+G3+C4 - - - - - - -", "low": "C2 - - - - - - -", "glass": "E4 . . . . . . .",
+			"strings": "E3 - - - - - - -"},
+		"am_s": {"pad": "E3+A3+C4 - - - - - - -", "low": "A1 - - - - - - -", "glass": "C5 . . . B4 . A4 .",
+			"strings": "E3 - - - - - C3 -"},
+		"b_s": {"pad": "D#3+F#3+B3 - - - - - - -", "low": "B1 - - - - - - -", "glass": "F#4 . . . . . . .",
+			"strings": "B2 - - - - - - -"},
+		"em_s2": {"pad": "E3+G3+B3 - - - - - - -", "low": "E2 - - - - - - -", "glass": "B4 . . . G4 . F#4 .",
+			"strings": "G3 - - - - - - -"},
+		"c_s2": {"pad": "E3+G3+C4 - - - - - - -", "low": "C2 - - - - - - -", "glass": "E4 . . . G4 . . .",
+			"strings": "E3 - - - G3 - - -"},
+		"am_s2": {"pad": "E3+A3+C4 - - - - - - -", "low": "A1 - - - - - - -", "glass": "A4 . . . C5 . B4 .",
+			"strings": "A3 - - - - - E3 -"},
+		"b7_s": {"pad": "D#3+A3+B3 - - - - - - -", "low": "B1 - - - - - - -", "glass": "B4 . . . . . . .",
+			"strings": "F#3 - - - D#3 - - -"},
+		"em_fall": {"pad": "E3+G3+B3 - - - - - - -", "low": "E2 - - - - - - -", "glass": "E5 . . . B4 . . .",
+			"strings": "G3 - - - - - - -"},
+		"em_d": {"pad": "D3+F#3+B3 - - - - - - -", "low": "D2 - - - - - - -", "glass": "D5 . . . B4 . . .",
+			"strings": "F#3 - - - - - - -"},
+		"c_fall": {"pad": "E3+G3+C4 - - - - - - -", "low": "C2 - - - - - - -", "glass": "C5 . . . G4 . . .",
+			"strings": "E3 - - - - - - -"},
+		"b_fall": {"pad": "D#3+F#3+B3 - - - - - - -", "low": "B1 - - - - - - -", "glass": "B4 . . . F#4 . . .",
+			"strings": "D#3 - - - - - - -"},
+		"am_last": {"pad": "E3+A3+C4 - - - - - - -", "low": "A1 - - - - - - -", "glass": "A4 . . . . . C5 .",
+			"strings": "E3 - - - C3 - - -"},
+		"em_last": {"pad": "E3+G3+B3 - - - - - - -", "low": "E2 - - - - - - -", "glass": "B4 . . . . . . .",
+			"strings": "B2 - - - - - - -"},
+		"b_last": {"pad": "D#3+F#3+B3 - - - - - - -", "low": "B1 - - - - - - -", "glass": "F#4 . . . D#4 . . .",
+			"strings": "B2 - - - D#3 - - -"},
+		"em_still": {"pad": "E3+G3+B3 - - - - - - -", "low": "E2 - - - - - - -", "glass": "E4 . . . . . . ."}
+	},
+	"layers": [
+		{"id": "hub_island", "play": ["em", "c", "am", "b", "em2", "c2", "am2", "b7",
+			"g", "d", "em_low", "c_low", "am_low", "em_rest", "c_rise", "b_low",
+			"em_s", "c_s", "am_s", "b_s", "em_s2", "c_s2", "am_s2", "b7_s",
+			"em_fall", "em_d", "c_fall", "b_fall", "am_last", "em_last", "b_last", "em_still"],
+			"notes": "The hub, the island between runs: a slow, somewhat sad bed of a soft pad and a low drone, low strings answering, and a few soft glass bells far off in the room, more heard than listened to. No drums: nothing here hurries."}
+	],
+	"fx": {"reverb": {"mix": 0.36, "size": 2.0}, "lowpass": 6000},
+	"gain": -2,
+	"notes": "The hub's music (the owner, 2026-11-18: a somewhat sad piece of background music playing in the hub), one layer: E minor at 66 beats a minute, 32 bars (116 s) round, in four eights. Em C Am B, the bells alone, a falling tune that ends each line on a held note; then G D Em C and Am Em C B, the low strings taking the tune under a bell or two; the first tune again with the strings holding under it; and a last walk down, Em, Bm over D, C, B, then Am Em B and a bar of Em standing still before it comes round. The tune is on glass bells, softened (the owner, 2026-11-18, after hearing them up front, then far back, then a piano in their place: bells, but more subtle than any heard before): the bell's upper partials are cut to one, 16 dB down, its strike is slower, and it sits far back, so the pad and the strings carry the piece. A wide room, nothing above 6 kHz, and 2 dB under the music's level (gain -2): the hub is where a player rests and reads, over the island's wind."
 }

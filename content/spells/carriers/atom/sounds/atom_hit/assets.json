@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_hit/atom_hit.sound.json",
-			"recipe_hash": "sha256:eb370626381beeab54b6a72613fe0bead94350f6e5a455eb1699578c9945dca4",
+			"recipe_hash": "sha256:c1e10e6a4962426757bfe35f66e274ed4f20ad7cc2cbe4cb89e53bef942dd2fb",
 			"audio_hash": "sha256:aca9c70b197f07ac4c1fd26352c2c05a8e66f25b3cc31f68024f06c0e83150e2",
 			"loudness": -39.0,
 			"peak": -17.0
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_hit/atom_hit.sound.json",
-			"recipe_hash": "sha256:eb370626381beeab54b6a72613fe0bead94350f6e5a455eb1699578c9945dca4",
+			"recipe_hash": "sha256:c1e10e6a4962426757bfe35f66e274ed4f20ad7cc2cbe4cb89e53bef942dd2fb",
 			"audio_hash": "sha256:1a14f41d6c5c4c492bc65d006dbacd4b613c12603e8d0210b8d92a4b0466ed20",
 			"loudness": -39.0,
 			"peak": -17.3
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_hit/atom_hit.sound.json",
-			"recipe_hash": "sha256:eb370626381beeab54b6a72613fe0bead94350f6e5a455eb1699578c9945dca4",
+			"recipe_hash": "sha256:c1e10e6a4962426757bfe35f66e274ed4f20ad7cc2cbe4cb89e53bef942dd2fb",
 			"audio_hash": "sha256:3d3b6f754151fdf6558e05a734f5b9afe6b082e26dbfa196bcfa5d36d139b3d8",
 			"loudness": -39.0,
 			"peak": -17.4
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_hit/atom_hit.sound.json",
-			"recipe_hash": "sha256:eb370626381beeab54b6a72613fe0bead94350f6e5a455eb1699578c9945dca4",
+			"recipe_hash": "sha256:c1e10e6a4962426757bfe35f66e274ed4f20ad7cc2cbe4cb89e53bef942dd2fb",
 			"audio_hash": "sha256:c7ba1441ab16214f64e37c7f95af6b600b4126ea05c0239dac64dd6f090e860d",
 			"loudness": -39.0,
 			"peak": -17.1

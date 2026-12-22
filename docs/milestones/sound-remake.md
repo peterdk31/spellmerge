@@ -7,18 +7,21 @@
 ## What is in
 
 - **The engine** (`tools/acoustic/`, version 2 recipes): shock fronts, breaks and things struck; whole blows turned by a few knobs; players who bow, sing, blow and strike and are never quite together; rooms, and a mix. How to use it: [tools/README.md](../../tools/README.md), "Sound".
-- **Made with it:** `atom_cast`, `atom_hit`, `bolt_cast`, `bolt_hit`, `boss_broom`, `chakram_hit`, `chakram_throw`, `enemy_death`, `frost_hint`, `frost_hum`, `hammer_cast`, `hammer_hit`, `hub_island`, `javelin_cast`, `javelin_hit`, `lightning_hint`, `lightning_hum`, `lob_cast`, `lob_hit`, `pickup_coin`, `pulse_cast`, `pulse_hit`, `rocket_cast`, `rocket_hit`, `thunderbolt_charge`, `thunderbolt_crack`, `thunderbolt_hit`, `ui_choose`.
-- **Heard and chosen by the owner** (2026-12-22, over three rounds): the hub's theme, the boss's stamping dance, the four casts (two shoves of air, a cannon, a whip), the three hits (heavy, sharp, dry), the sharp thunderbolt. Every version of fire was turned down ("It doesn't sound anything like fire!"): it was a steady noise. Fire stays as it was until one is approved, then comes in its own PR.
+- **Made with it:** `atom_cast`, `atom_hit`, `bolt_cast`, `bolt_hit`, `boss_broom`, `chakram_hit`, `chakram_throw`, `enemy_death`, `frost_hint`, `frost_hum`, `hammer_cast`, `hammer_hit`, `javelin_cast`, `javelin_hit`, `lightning_hint`, `lightning_hum`, `lob_cast`, `lob_hit`, `pickup_coin`, `pulse_cast`, `pulse_hit`, `rocket_cast`, `rocket_hit`, `staff_graveyard`, `thunderbolt_charge`, `thunderbolt_crack`, `thunderbolt_hit`, `ui_choose`.
+- **Heard and approved by the owner** (2026-12-22): every effect above; the Old Broom's first phase (its second layer, `boss_broom_fire`, is weak and is made again next).
+- **`staff_graveyard`** was written for the hub: "I really like the music now! It might just be a bit too dramatic for just the hub (the choir and all). But keep this as piece for a graveyard of the fallen staffs. A new boss location." Nothing plays it until that place is built (`WAITING_MUSIC`, tests/sound_room/sound_names.gd). The hub keeps its old music (`hub_island`, version 1) until a calm new piece is picked.
+- **Fire** stays as it was: of the new ones only the campfire (F1: crackle with silence between, little flame) sounds like fire to the owner. The new fire grows from it, in its own PR.
 
 ## The batches
 
-Each is one session's and one PR, and no two touch the same file: a sound's files are all in its own folder. **Design every sound from nothing:** the old recipes, their pitches, layers and lengths, and their descriptions in docs/milestones/sound.md, are neither a start nor a target (the owner, 2026-12-21); keep only the id, when it plays, whether it loops, and a sensible longest length. A batch needing a new instrument adds a patch **of its own name** and never changes one that is there (that would make every sound using it stale). Nor does a batch change `tools/acoustic/` or docs/STYLE.md: a change there is a PR of its own, merged before the batch that needs it, since it makes every version 2 sound stale.
+Each is one session's and one PR, and no two touch the same file: a sound's files are all in its own folder. **Design every sound from nothing:** the old recipes, their pitches, layers and lengths, and their descriptions in docs/milestones/sound.md, are neither a start nor a target (the owner, 2026-12-21); keep only the id, when it plays, whether it loops, and a sensible longest length. A batch needing a new instrument adds a patch **of its own name** and never changes one that is there (that would make every sound using it stale). **The engine:** a batch may add to `tools/acoustic/` what is its own (a source, an instrument, a material, an effect: a new function and a new row, tools/README.md, "A new source"), which makes no other sound stale. A change to a part others share, or to docs/STYLE.md's table, is a PR of its own, merged before the batch that needs it, with every sound it makes stale rebaked in it (`tools/sound.py check` names them).
 
 | | Batch | Sounds | Ids |
 | --- | --- | --- | --- |
+| 0 | The engine's own next PR: the hub's calm piece, the Old Broom's second phase, fire, and new sources (water, wind, the Void, creatures, plucked and trembling strings, brass, woodwinds) | 3 | `hub_island`, `fire_hint`, `fire_hum` |
 | 1 | Music: the crypt | 1 | `crypt_halls` |
 | 2 | Music: the Bound Three (two layers) | 1 | `boss_bound_three` |
-| 3 | Element voices and card effects | 13 | `blast_boom`, `fire_hint`, `fire_hum`, `mend_hint`, `mend_hum`, `siphon_pull`, `storm_hint`, `storm_hum`, `void_hint`, `void_hum`, `water_hint`, `water_hum`, `zap_crack` |
+| 3 | Element voices and card effects | 11 | `blast_boom`, `mend_hint`, `mend_hum`, `siphon_pull`, `storm_hint`, `storm_hum`, `void_hint`, `void_hum`, `water_hint`, `water_hum`, `zap_crack` |
 | 4 | Reactions | 15 | `hit_reaction`, `reaction_current`, `reaction_discharge`, `reaction_douse`, `reaction_drown`, `reaction_flare`, `reaction_kindle`, `reaction_overload`, `reaction_rift`, `reaction_rime`, `reaction_shatter`, `reaction_squall`, `reaction_stillness`, `reaction_superconduct`, `reaction_thaw` |
 | 5 | Hits, guards and the player | 15 | `cast`, `daze`, `deflect`, `fizzle`, `heal`, `hit`, `hit_burst`, `hit_ray`, `hit_swing`, `parry`, `player_downed`, `possess`, `revive`, `self_hit`, `shield_block` |
 | 6 | Carriers that fly | 5 | `chakram_catch`, `saw_cast`, `saw_hit`, `wisps_cast`, `wisps_hit` |
@@ -28,7 +31,7 @@ Each is one session's and one PR, and no two touch the same file: a sound's file
 | 10 | Rooms, spawns and the hub's events | 24 | `amb_crypt_air`, `amb_crypt_drip`, `amb_crypt_drip_double`, `amb_crypt_rumble`, `amb_hub_dark`, `amb_hub_gust`, `amb_hub_void`, `amb_hub_wind`, `awaken_pulse_1`, `awaken_pulse_2`, `awaken_pulse_3`, `circle_wake`, `dust_scatter`, `enemy_materialize`, `enemy_spawn`, `eyes_blink`, `folk_freed`, `guide_talk`, `islet_rise`, `pillar_break`, `pillar_crack`, `room_start`, `rune_flare`, `stone_lit` |
 | 11 | Menus, pickups and loot | 12 | `loot_common`, `loot_fabled`, `loot_rare`, `loot_uncommon`, `loot_very_rare`, `pickup_card`, `pickup_key`, `pickup_potion`, `pickup_reroll`, `pickup_reward`, `ui_back`, `ui_deny` |
 
-Batch 3 goes first of the effects: it settles the elements' voices that 4 to 8 lean on. It likely needs new sources (gales, waves, the Void), so an engine PR goes before it.
+Batch 3 goes first of the effects: it settles the elements' voices that 4 to 8 lean on. It needs batch 0's new sources (gales, waves, the Void), so that goes before it.
 
 ## Moving off version 1
 

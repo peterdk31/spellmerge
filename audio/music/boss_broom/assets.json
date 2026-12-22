@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/boss_broom/boss_broom.score.json",
-			"recipe_hash": "sha256:63c84e2c8bd1036f8a5ab8cc852fc8d911b0c24597def87b184cb42227097ba1",
+			"recipe_hash": "sha256:0ec80c2c3053d1afc53d98e1078b97c748d7da8a2a59727f9d8963a9c885d0f4",
 			"audio_hash": "sha256:8eafd10bb79eca8b2a6f90baca560c0a3fcb371ee1021eaa478b9935c7cddbfa",
 			"loudness": -24.0,
 			"peak": -8.4
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/boss_broom/boss_broom.score.json",
-			"recipe_hash": "sha256:63c84e2c8bd1036f8a5ab8cc852fc8d911b0c24597def87b184cb42227097ba1",
+			"recipe_hash": "sha256:0ec80c2c3053d1afc53d98e1078b97c748d7da8a2a59727f9d8963a9c885d0f4",
 			"audio_hash": "sha256:62a26421ccc825c8897381b33da9e595deb887b74a391be1b77894ea1a35c7ef",
 			"loudness": -29.4,
 			"peak": -15.1

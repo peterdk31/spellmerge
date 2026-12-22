@@ -16,6 +16,7 @@ from __future__ import annotations
 import functools
 import math
 from dataclasses import dataclass, replace
+from typing import Iterator
 
 import numpy as np
 
@@ -193,7 +194,7 @@ def _between(points: np.ndarray, n: int) -> np.ndarray:
 # --- Struck instruments ------------------------------------------------------------------------
 
 def piano(note: Note, spec: dict, r: np.random.RandomState) -> Buffer:
-    """A felt hammer on two or three strings: stretched partials that beat against each other, die in
+    """A felt hammer on two or three wires: stretched partials that beat against each other, die in
     two stages (fast into the soundboard, then slowly), over the knock of the key and the board."""
     velocity, f0 = note.level, note.hz
     t60 = float(np.clip(15.0 * (110.0 / f0) ** 0.6, 1.2, 16.0)) * spec["ring"]
@@ -206,15 +207,15 @@ def piano(note: Note, spec: dict, r: np.random.RandomState) -> Buffer:
     contact = (0.0016 - 0.0010 * velocity) * (110.0 / f0) ** 0.25 * spec["felt"]
     levels = np.abs(np.sin(np.pi * h / 8.2)) / h ** 0.75 * struck.touch(freqs, contact) * r.uniform(0.75, 1.1, count)
     out = np.zeros((n, 2))
-    strings = 3 if f0 > 90.0 else 2
+    wires = 3 if f0 > 90.0 else 2
     fast = t60 * 0.28 * (1.0 + h * 0.22) ** -0.9
     slow = t60 * (1.0 + h * 0.16) ** -0.9
-    for s in range(strings):
-        cents = (s - (strings - 1) / 2) * 0.7 + float(r.normal(0.0, 0.25))
+    for s in range(wires):
+        cents = (s - (wires - 1) / 2) * 0.7 + float(r.normal(0.0, 0.25))
         first = 0.8 if s == 0 else 0.5
         part = struck.ring(n, freqs * 2 ** (cents / 1200), levels, fast, np.zeros(count)) * first \
             + struck.ring(n, freqs * 2 ** (cents / 1200), levels, slow, np.full(count, 0.1)) * 0.28
-        out += pan(part, (s - (strings - 1) / 2) * 0.5)
+        out += pan(part, (s - (wires - 1) / 2) * 0.5)
     k = min(n, dsp.size_of(0.12))
     knock = dsp.white(k, r) * np.exp(-np.arange(k) / (0.012 * RATE))
     knock = dsp.equalise(knock, [{"type": "low", "hz": 420.0}, {"type": "high", "hz": 70.0}])
@@ -336,27 +337,40 @@ def _rolled(note: Note, r: np.random.RandomState) -> list[Note]:
     return strokes
 
 
-def play(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
-    """One line of an instrument, into a loop of `n` samples."""
-    source = spec["source"]
-    if source == "brass":
-        return section(notes, n, spec, name)
+def _bowed(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
     out = np.zeros((n, 2))
-    if source == "strings":
-        for start, part in strings.strings(notes, name, spec):
-            place_round(out, part, int(start * RATE))
-        return out
-    if source in ("cello", "choir"):
-        for first, some in _stretches(notes):
-            lead = some[0].start - 0.4
-            moved = [note.moved(-lead) for note in some]
-            seconds = moved[-1].start + moved[-1].seconds + 1.6
-            if source == "cello":
-                part = cello.cello(moved, seconds, f"{name}/{first}", spec)
-            else:
-                part = choir.choir(moved, _vowels(some, first, spec), seconds, f"{name}/{first}", spec)
-            place_round(out, dsp.ends(part, 0.01), int(lead * RATE))
-        return out
+    for start, part in strings.strings(notes, name, spec):
+        place_round(out, part, int(start * RATE))
+    return out
+
+
+def _solo(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
+    out = np.zeros((n, 2))
+    for first, moved, seconds, lead in _at_once(notes):
+        place_round(out, dsp.ends(cello.cello(moved, seconds, f"{name}/{first}", spec), 0.01), int(lead * RATE))
+    return out
+
+
+def _sung(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
+    out = np.zeros((n, 2))
+    for first, moved, seconds, lead in _at_once(notes):
+        part = choir.choir(moved, _vowels(moved, first, spec), seconds, f"{name}/{first}", spec)
+        place_round(out, dsp.ends(part, 0.01), int(lead * RATE))
+    return out
+
+
+def _at_once(notes: list[Note]) -> Iterator[tuple[int, list[Note], float, float]]:
+    """The line's stretches: the first note's place, the notes from the stretch's own start, its length,
+    and when it starts."""
+    for first, some in _stretches(notes):
+        lead = some[0].start - 0.4
+        moved = [note.moved(-lead) for note in some]
+        yield first, moved, moved[-1].start + moved[-1].seconds + 1.6, lead
+
+
+def _struck(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
+    out = np.zeros((n, 2))
+    source = spec["source"]
     for k, note in enumerate(notes):
         r = dsp.dice(name, k)
         if note.touch == "roll":
@@ -367,3 +381,12 @@ def play(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
         place_round(out, STRUCK[source](note, spec, r), int(note.start * RATE))
     return out
 
+
+# How each instrument plays a line (pieces.py follows a recipe's own rows only, here and in STRUCK).
+PLAYERS = {"brass": section, "strings": _bowed, "cello": _solo, "choir": _sung, "piano": _struck, "harp": _struck, "drum": _struck,
+           "hide": _struck, "bell": _struck, "cymbal": _struck, "crowd": _struck}
+
+
+def play(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
+    """One line of an instrument, into a loop of `n` samples."""
+    return PLAYERS[spec["source"]](notes, n, spec, name)

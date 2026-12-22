@@ -180,7 +180,7 @@ class EnginesTest(unittest.TestCase):
         self.assertIs(sound_engines.of({"version": 2}), sound_engines.SECOND)
         for other in ({"version": 1}, {"version": 3}, {}, [], None):
             self.assertIs(sound_engines.of(other), sound_engines.FIRST)
-        self.assertNotEqual(sound_engines.FIRST.sound_stamp(), sound_engines.SECOND.sound_stamp())
+        self.assertNotEqual(sound_engines.FIRST.sound_stamp({}), sound_engines.SECOND.sound_stamp({}))
 
     def test_checking_needs_no_numpy(self) -> None:
         # The check CI runs, in a Python that cannot import numpy.

@@ -51,7 +51,7 @@ A sound made by `tools/sound.py` (tools/README.md) has a folder of its own (`sfx
 
 - **Never write the baked files by hand:** change the recipe and run `tools/sound.py bake <id>`.
 - A recipe's, score's or patch's `version` is its engine: **new ones are version 2** (physical models and an orchestra; tools/README.md, "Sound", has how to make a good one). Version 1 ones are waiting to be made again (docs/milestones/sound-remake.md); a recipe names patches of its own version only.
-- Entries add `recipe_hash` (recipe, patches and its family's row in docs/STYLE.md), `audio_hash`, `loudness`, `peak`; `prompt` is the recipe's path. `tools/sound.py check` compares them.
+- Entries add `recipe_hash` (recipe, patches, its family's row in docs/STYLE.md, and the pieces of the engine it is played by), `audio_hash`, `loudness`, `peak`; `prompt` is the recipe's path. `tools/sound.py check` compares them.
 - A rebake keeps `tier` while `audio_hash` stays; a changed sound goes from `final` back to `good`.
 - The bake fails a sound off its family's level, over its peak or, in version 1, its top (docs/STYLE.md, "Sound"); fix the recipe.
 - Hear it before a PR: `tools/sound.py sheet <id> --out <a folder outside the repository>`, and attach the sheet's `.mp4`.
@@ -71,7 +71,7 @@ A sound made by `tools/sound.py` (tools/README.md) has a folder of its own (`sfx
 - Menus: `sfx/ui_choose/`, `sfx/ui_back/`, `sfx/ui_deny/`. Pickups: `sfx/pickup_*/`.
 - A card's own sounds: in its folder's `sounds/` (`content/spells/carriers/<id>/sounds/<id>_cast/`, named by its `cast_sound`; docs/milestones/sound.md, "Carrier sounds").
 - **Patches** (version 2): `low_brass`, `horns`, `piano_felt`, `harp_low`, `timpani`, `cymbal_swell`; each one's `notes` say its range and how it is played. The `cello`, `strings`, `choir`, `crowd` and `hide` need none: a score names them as a `source`.
-- Music: `music/boss_broom/boss_broom.score.json` (two stacked layers), `music/hub_island/` (one). Copy a score's folder, rename it and its layers, and bake.
+- Music: `music/boss_broom/boss_broom.score.json` (two stacked layers), `music/staff_graveyard/` (one, for a place not built yet, so listed in `WAITING_MUSIC`, tests/sound_room/sound_names.gd). Copy a score's folder, rename it and its layers, and bake.
 
 ## Validate
 

@@ -17,6 +17,7 @@ import struct
 from typing import Any, Sequence
 
 import acoustic
+import acoustic.pieces
 import acoustic.recipe
 import acoustic.score
 import sound_meter
@@ -38,11 +39,11 @@ class First:
     def tool(self) -> str:
         return f"tools/sound.py (procedural synthesis, generator {sound_synth.GENERATOR})"
 
-    def sound_stamp(self) -> dict:
-        """What a recipe's hash has besides the recipe: this engine's own version."""
+    def sound_stamp(self, said: Any) -> dict:
+        """What the hash of a recipe (`said`: it and its patches) has of the engine: here, its version."""
         return {"generator": sound_synth.GENERATOR}
 
-    def score_stamp(self) -> dict:
+    def score_stamp(self, said: Any) -> dict:
         return {"generator": sound_synth.GENERATOR, "sequencer": sound_score.VERSION}
 
     def validate_sound(self, data: Any, patches: dict[str, dict]) -> dict:
@@ -66,11 +67,12 @@ class Second:
     version = 2
     tool = f"tools/sound.py (physical modelling synthesis, engine {acoustic.ENGINE})"
 
-    def sound_stamp(self) -> dict:
-        return {"engine": acoustic.ENGINE}
+    def sound_stamp(self, said: Any) -> dict:
+        """The engine's version and a stamp of the pieces of it this recipe is played by."""
+        return {"engine": acoustic.ENGINE, "pieces": acoustic.pieces.engine().stamp(acoustic.pieces.SOUND, said)}
 
-    def score_stamp(self) -> dict:
-        return {"engine": acoustic.ENGINE}
+    def score_stamp(self, said: Any) -> dict:
+        return {"engine": acoustic.ENGINE, "pieces": acoustic.pieces.engine().stamp(acoustic.pieces.MUSIC, said)}
 
     def validate_sound(self, data: Any, patches: dict[str, dict]) -> dict:
         return acoustic.recipe.validate(data, patches)

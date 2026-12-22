@@ -11,6 +11,7 @@ from __future__ import annotations
 import concurrent.futures
 import math
 import os
+from dataclasses import replace
 
 import numpy as np
 
@@ -18,8 +19,7 @@ from acoustic import blows, dsp, instruments, lines, meter, paint, players, reci
 from acoustic.dsp import RATE, Buffer
 from acoustic.rooms import ROOMS
 
-SOURCES = {"body": struck.body, "skin": struck.skin, "debris": struck.debris, "air": weather.air,
-           "water": weather.water,
+SOURCES = {"body": struck.body, "skin": struck.skin, "debris": struck.debris, "air": weather.air, "water": weather.water,
            "painted": paint.painted_source, "shock": paint.shock_source, "breaks": paint.breaks_source, "push": paint.push_source,
            "chatter": paint.chatter,
            "impact": blows.impact, "shove": blows.shove, "shot": blows.shot, "lightning": blows.lightning}
@@ -43,24 +43,40 @@ def _envelope(env: dict, n: int, time: float) -> Buffer:
     return out
 
 
+def _line(layer: dict, n: int, pitch: float, time: float, name: str) -> Buffer:
+    """An instrument's layer: its line played, mono."""
+    written, beats = lines.parse(layer["line"], 1.0, "line")
+    clock = lines.Clock([(max(1.0, math.ceil(beats)), 60.0 / time)], 0.0, 4.0)
+    # Room for what rings on, so it never comes round to the start (recipe.py has its last note inside the sound).
+    long = n + dsp.size_of(12.0)
+    x = np.zeros((long, 2))
+    for v, voice in enumerate(lines.voices(written)):
+        notes = [note.moved(0.03) for note in lines.timed(voice, clock, layer["pitch"])]
+        notes = [replace(note, hz=note.hz * pitch) for note in notes]
+        x += players.play(notes, long, layer, f"{name}/{v}")
+    return np.mean(x, axis=1)[:n]
+
+
+# What is done to a layer or a mix, in order, by the key that asks for it. These three and SOURCES are
+# tables (pieces.py): a new row makes no sound stale but those that name it.
+LINED = {"line": _line}  # a layer with a line is played, not made by its source
+LAYER_CHAIN = {"env": lambda x, env, time: x * _envelope(env, len(x), time),
+               "eq": lambda x, filters, time: dsp.equalise(x, filters),
+               "drive": lambda x, drive, time: dsp.saturate(x, drive)}
+MASTER_CHAIN = {"eq": lambda x, filters, circular: dsp.equalise(x, filters, circular),
+                "glue": lambda x, glue, circular: dsp.compress(x, glue["threshold"], glue["ratio"], glue.get("attack", 0.02),
+                                                               glue.get("release", 0.25), circular),
+                "drive": lambda x, drive, circular: dsp.saturate(x, drive, circular),
+                # The most a peak may stand over the buffer's loudest tenth of a second.
+                "limit": lambda x, limit, circular: dsp.limit(x, _loudest(x, 0.1) * dsp.db(limit), circular)}
+
+
 def _layer(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomState, name: str) -> Buffer:
-    source = layer["source"]
-    if source in instruments.KINDS:
-        written, beats = lines.parse(layer["line"], 1.0, "line")
-        clock = lines.Clock([(max(1.0, math.ceil(beats)), 60.0 / time)], 0.0, 4.0)
-        long = n + dsp.size_of(12.0)  # room for what rings on, so it never comes round to the start (recipe.py has its last note inside the sound)
-        x = np.zeros((long, 2))
-        for v, voice in enumerate(lines.voices(written)):
-            notes = [note.moved(0.03) for note in lines.timed(voice, clock, layer["pitch"])]
-            notes = [lines.replace(note, hz=note.hz * pitch) for note in notes]
-            x += players.play(notes, long, layer, f"{name}/{v}")
-        x = np.mean(x, axis=1)[:n]
-    else:
-        x = SOURCES[source](layer, n, pitch, time, r)
-    if "env" in layer:
-        x = x * _envelope(layer["env"], n, time)
-    x = dsp.equalise(x, layer.get("eq", []))
-    x = dsp.saturate(x, layer.get("drive", 0.0))
+    played = [play for key, play in LINED.items() if key in layer]
+    x = played[0](layer, n, pitch, time, name) if played else SOURCES[layer["source"]](layer, n, pitch, time, r)
+    for key, change in LAYER_CHAIN.items():
+        if key in layer:
+            x = change(x, layer[key], time)
     loudest = _loudest(x, 0.05)
     level = dsp.db(layer.get("gain", 0.0)) * (0.25 / loudest if loudest > 0.0 else 0.0)
     return dsp.ends(x, SOFT) * level
@@ -75,13 +91,9 @@ def _loudest(x: Buffer, seconds: float) -> float:
 
 
 def _master(x: Buffer, master: dict, circular: bool) -> Buffer:
-    x = dsp.equalise(x, master.get("eq", []), circular)
-    glue = master.get("glue")
-    if glue:
-        x = dsp.compress(x, glue["threshold"], glue["ratio"], glue.get("attack", 0.02), glue.get("release", 0.25), circular)
-    x = dsp.saturate(x, master.get("drive", 0.0), circular)
-    if "limit" in master:  # the most a peak may stand over the buffer's loudest tenth of a second
-        x = dsp.limit(x, _loudest(x, 0.1) * dsp.db(master["limit"]), circular)
+    for key, change in MASTER_CHAIN.items():
+        if key in master:
+            x = change(x, master[key], circular)
     return x
 
 

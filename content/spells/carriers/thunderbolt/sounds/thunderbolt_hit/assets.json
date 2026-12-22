@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/thunderbolt_hit.sound.json",
-			"recipe_hash": "sha256:48a044932d0fbdf6ff6665cb6594c48fc6d18327cacd53d07f7e59ecbc475e6c",
+			"recipe_hash": "sha256:26f44c2af3c0e32f78ee2ced1992c1bec5bb6bff09f4f8c8d4695894b64b6294",
 			"audio_hash": "sha256:bdce37aab5d256ca0e2d6ad220f1ba2350637159fdd9ff2641b6d30e2ce0afb7",
 			"loudness": -31.0,
 			"peak": -14.0
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/thunderbolt_hit.sound.json",
-			"recipe_hash": "sha256:48a044932d0fbdf6ff6665cb6594c48fc6d18327cacd53d07f7e59ecbc475e6c",
+			"recipe_hash": "sha256:26f44c2af3c0e32f78ee2ced1992c1bec5bb6bff09f4f8c8d4695894b64b6294",
 			"audio_hash": "sha256:b7cc45c2704e7e8b4d19a73a953132d48cc965fc444ed5c0070585583b01ee00",
 			"loudness": -31.0,
 			"peak": -12.2
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/thunderbolt_hit.sound.json",
-			"recipe_hash": "sha256:48a044932d0fbdf6ff6665cb6594c48fc6d18327cacd53d07f7e59ecbc475e6c",
+			"recipe_hash": "sha256:26f44c2af3c0e32f78ee2ced1992c1bec5bb6bff09f4f8c8d4695894b64b6294",
 			"audio_hash": "sha256:f005bdcc0710e8ec465705acad15e8b8a755172c04f85e861a1044d0db57c55a",
 			"loudness": -31.0,
 			"peak": -12.8
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/thunderbolt_hit.sound.json",
-			"recipe_hash": "sha256:48a044932d0fbdf6ff6665cb6594c48fc6d18327cacd53d07f7e59ecbc475e6c",
+			"recipe_hash": "sha256:26f44c2af3c0e32f78ee2ced1992c1bec5bb6bff09f4f8c8d4695894b64b6294",
 			"audio_hash": "sha256:c26ddd88a08d30d2d4ee66ba3a5f68a620df762a39a65a38f55f978eb9409019",
 			"loudness": -31.0,
 			"peak": -11.1

@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_cast/hammer_cast.sound.json",
-			"recipe_hash": "sha256:471f0b6fb37f128091c574bd5e2bbae241e63b326c99e23b68d80a75c8ea63ba",
+			"recipe_hash": "sha256:16f1304f42616ac952f4e50c262a44f4cf497a66c48f79839aaa001a383be622",
 			"audio_hash": "sha256:51c48b438339c9ffad62c86d092922718ece1869bfe4594b81772911419fd261",
 			"loudness": -33.0,
 			"peak": -16.7
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_cast/hammer_cast.sound.json",
-			"recipe_hash": "sha256:471f0b6fb37f128091c574bd5e2bbae241e63b326c99e23b68d80a75c8ea63ba",
+			"recipe_hash": "sha256:16f1304f42616ac952f4e50c262a44f4cf497a66c48f79839aaa001a383be622",
 			"audio_hash": "sha256:11aa25ae27412fd099ef85c43209c8731cceb78d69ee7d2f3412c17b703cdff3",
 			"loudness": -33.0,
 			"peak": -17.4
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_cast/hammer_cast.sound.json",
-			"recipe_hash": "sha256:471f0b6fb37f128091c574bd5e2bbae241e63b326c99e23b68d80a75c8ea63ba",
+			"recipe_hash": "sha256:16f1304f42616ac952f4e50c262a44f4cf497a66c48f79839aaa001a383be622",
 			"audio_hash": "sha256:9e94b01375bb6710b00473321dce5eebd11592726bbceeeabdc834236fdfe900",
 			"loudness": -33.0,
 			"peak": -17.3
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_cast/hammer_cast.sound.json",
-			"recipe_hash": "sha256:471f0b6fb37f128091c574bd5e2bbae241e63b326c99e23b68d80a75c8ea63ba",
+			"recipe_hash": "sha256:16f1304f42616ac952f4e50c262a44f4cf497a66c48f79839aaa001a383be622",
 			"audio_hash": "sha256:7754086f793ffd51c8f034d790c7262339a593c6bbf2237448fa710d71374151",
 			"loudness": -33.0,
 			"peak": -17.8

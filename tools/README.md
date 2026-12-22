@@ -37,9 +37,10 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `players.py`, `hands.py` | who plays a line and how a hand moves; brass, piano, harp, drums, hides, bells, cymbals |
 | `cello.py`, `strings.py`, `choir.py`, `crowd.py` | a solo cello, a bowed section, single singers, strings or voices far off |
 | `space.py`, `dsp.py`, `render.py` | the rooms, the filters and dynamics, and a recipe or score played |
+| `pieces.py` | what of the engine a recipe is played by |
 | `meter.py`, `analyse.py` | loudness and peak; a sound's measurements and spectrogram |
 
-The same recipe gives the same samples (chance comes from `dsp.dice` with named keys, never the clock). **After changing `acoustic/`** run `python3 tools/test_acoustic_golden.py --write` (numpy): it says which reference sounds moved. If any did, raise `ENGINE`, write again and rebake what `check` names. CI, which has no numpy, fails when that was forgotten.
+The same recipe gives the same samples (chance comes from `dsp.dice` with named keys, never the clock). **A sound is stale when a piece of the engine it is played by changes, and only then** (`pieces.py`): its hash has the source of every function and value reached from it, so a new source, instrument, room or effect, which is a new row in a table, makes nothing stale, and a change to a shared part names all that use it. A new table of kinds is listed in `pieces.TABLES`. **After changing `acoustic/`** run `python3 tools/test_acoustic_golden.py --write` (numpy; it says which reference sounds moved) and rebake what `sound.py check` names; a rebake that sounds the same rewrites only the hash. CI, which has no numpy, fails when either was forgotten.
 
 ### Making a good sound
 

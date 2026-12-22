@@ -9,6 +9,7 @@ and need only the standard library, so a check runs anywhere. `render.py` and wh
 players in `players.py`, `hands.py`, `cello.py`, `strings.py`, `choir.py`, `crowd.py`) make the sound and need numpy.
 """
 
-# The engine's version: raised by hand whenever a change here changes what a recipe sounds like. It
-# is in every version 2 recipe's hash, so the hash test then names every sound to rebake.
+# In every version 2 recipe's hash, beside a stamp of the pieces of this engine that recipe is played by
+# (pieces.py), which by itself names what a change here makes stale. So this is raised, by hand, only when
+# something outside these files changes what every recipe sounds like.
 ENGINE = 3

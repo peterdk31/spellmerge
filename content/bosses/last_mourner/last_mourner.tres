@@ -1,15 +1,105 @@
-[gd_resource type="Resource" script_class="EnemyBase" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
 [ext_resource type="PackedScene" path="res://content/bosses/last_mourner/last_mourner.tscn" id="2_scene"]
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="3_stats"]
 [ext_resource type="Resource" path="res://content/enemies/profiles/post.tres" id="4_profile"]
+[ext_resource type="Script" path="res://core/base/boss_entrance.gd" id="5_entrance"]
+[ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="6_stage"]
+[ext_resource type="Script" path="res://core/base/boss_intro.gd" id="7_intro"]
+[ext_resource type="Texture2D" path="res://content/bosses/last_mourner/portrait@2x.png" id="8_portrait"]
 
 [sub_resource type="Resource" id="Resource_stats"]
 script = ExtResource("3_stats")
 power = 2.0
 mass = 20.0
 spell_scale = 1.5
+
+[sub_resource type="Resource" id="Stage_wake"]
+script = ExtResource("6_stage")
+id = &"wake"
+from = 0.0
+to = 0.8
+cue = &"mourner_wake"
+shake = 0.42
+
+[sub_resource type="Resource" id="Stage_dark"]
+script = ExtResource("6_stage")
+id = &"dark"
+from = 0.1
+to = 6.3
+
+[sub_resource type="Resource" id="Stage_quake"]
+script = ExtResource("6_stage")
+id = &"quake"
+from = 1.4
+to = 3.8
+cue = &"mourner_quake"
+shake = 0.62
+
+[sub_resource type="Resource" id="Stage_staff"]
+script = ExtResource("6_stage")
+id = &"staff"
+from = 1.7
+to = 3.8
+cue = &"mourner_rise"
+
+[sub_resource type="Resource" id="Stage_seep"]
+script = ExtResource("6_stage")
+id = &"seep"
+from = 2.3
+to = 5.3
+cue = &"mourner_seep"
+
+[sub_resource type="Resource" id="Stage_light"]
+script = ExtResource("6_stage")
+id = &"light"
+from = 3.7
+to = 4.3
+cue = &"mourner_light"
+
+[sub_resource type="Resource" id="Stage_cloak"]
+script = ExtResource("6_stage")
+id = &"cloak"
+from = 4.4
+to = 5.7
+cue = &"mourner_cloak"
+
+[sub_resource type="Resource" id="Stage_eyes"]
+script = ExtResource("6_stage")
+id = &"eyes"
+from = 6.15
+to = 6.5
+cue = &"mourner_eyes"
+
+[sub_resource type="Resource" id="Stage_tear"]
+script = ExtResource("6_stage")
+id = &"tear"
+from = 6.45
+to = 7.1
+cue = &"mourner_tear"
+
+[sub_resource type="Resource" id="Resource_entrance"]
+script = ExtResource("5_entrance")
+near = 120.0
+seconds = 7.1
+stages = Array[ExtResource("6_stage")]([SubResource("Stage_wake"), SubResource("Stage_dark"), SubResource("Stage_quake"), SubResource("Stage_staff"), SubResource("Stage_seep"), SubResource("Stage_light"), SubResource("Stage_cloak"), SubResource("Stage_eyes"), SubResource("Stage_tear")])
+accent = &"ice"
+ground = 30.0
+wisps_in = &"cloak"
+wisps_from = 34.0
+breaks_in = &"quake"
+lent_in = &"seep"
+lent_from = 300.0
+dims_in = &"dark"
+dims = 0.75
+
+[sub_resource type="Resource" id="Resource_intro"]
+script = ExtResource("7_intro")
+portrait = ExtResource("8_portrait")
+lines = Array[String](["You fell a long way. You must be tired.", "I have dug you a good one. It faces the light.", "Please. Lie down."])
+accent = &"ice"
+dark_cue = &"mourner_intro_dark"
 
 [resource]
 script = ExtResource("1_base")
@@ -22,6 +112,8 @@ contact_damage = 0
 scene = ExtResource("2_scene")
 boss = true
 lore = "Nobody buried it. It has a grave ready for you."
+boss_intro = SubResource("Resource_intro")
+entrance = SubResource("Resource_entrance")
 hit_color = Color(0.31, 0.839, 0.863, 1)
 stats = SubResource("Resource_stats")
 profile = ExtResource("4_profile")

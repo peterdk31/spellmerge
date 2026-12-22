@@ -668,6 +668,8 @@ var _fall_motes: Callable = Callable()
 ## The look of an enemy spawning (enemy spawning EA2: a mark on the floor, then the body rising out of
 ## it), drawn from the bodies' state; a node at the floor marks' z, under the bodies (made in `_ready`).
 var _spawn_look: SpawnLook = null
+## The ground a boss with an entrance comes out of (`EntranceLook`, `BossEntrance`).
+var _entrance_look: EntranceLook = null
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
 ## The sign that a hover for a while is about to end (`hover_end_look.gd`).
@@ -1136,6 +1138,7 @@ func _ready() -> void:
 	# A staff in a form draws its sprite itself: it flashes its weapon too (`StaffForms.HIT_FLASH`).
 	_hit_flash_material.set_meta(StaffForms.HIT_FLASH, true)
 	ShaderWarmupScript.want(HIT_FLASH_SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(BodyPart.GROUND_CUT, ShaderWarmupScript.RECT)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -1200,6 +1203,14 @@ func _ready() -> void:
 	_spawn_look.play_cue = _job_cues._play_spawn_cue
 	_spawn_look.style_of = _job_cues._spawn_style
 	add_child(_spawn_look)
+	_entrance_look = EntranceLook.new()
+	_entrance_look.name = "EntranceLook"
+	_entrance_look.z_index = MARK_Z
+	_entrance_look.set_air_z(MOTE_Z)
+	_entrance_look.play_cue = _job_cues._play_stage_cue
+	_entrance_look.shake = _job_view._rumble
+	_entrance_look.hush = _spectacle.hush
+	add_child(_entrance_look)
 	# A vanishing body's glimmers drift over the dark, so where it is steered is seen (graveyard GY13).
 	_fade_look = FadeLookScript.new()
 	_fade_look.name = "FadeLook"
@@ -1748,6 +1759,8 @@ func step(real_delta: float) -> void:
 		_departure_rise.step(_actor_table(), real_delta, _rise_motes if _spectacle.motes_on() else Callable())
 	if _spawn_look != null:
 		_spawn_look.step(_actor_table(), real_delta)
+	if _entrance_look != null:
+		_entrance_look.step(_actor_table(), real_delta)
 	_profile_mark(2)
 	var picture: Rect2 = _job_view._picture()
 	var focus: Vector2 = _job_view._focus(picture)

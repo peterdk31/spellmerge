@@ -102,6 +102,8 @@ extends Node2D
 ## (no slide, no ground check, so a spawn never turns into a fall). The tick its timer runs out it
 ## steps as a standing body. All of it is state (`spawn_left`, `spawn_seconds`, `spawn_style`), so Feel
 ## draws the spawn from it (`spawn_share`, `SpawnLook.style_for`) on a machine that joins mid-spawn.
+## A boss with an entrance (`wait_to_enter`, `BossEntrance`) spawns the same way, but its timer stands
+## until Flow wakes it (`spawn_waits`).
 ##
 ## Data: `data` (an `EnemyBase`) is applied to the components in `_ready`, before they are set up:
 ## health (times `stat_scale`, the room's scale, and by the players in play, `players`), walking speed, contact damage, staff, cards and
@@ -152,6 +154,8 @@ class Signals extends RefCounted:
 	## move this tick (boss plan OB5: a prop's `touched` trigger), told by that body (`move`): for its own
 	## listeners, as `damaged`.
 	signal touched(by: int)
+	## It stands: its spawn is over (`spawn`, `wait_to_enter`), told as it lands.
+	signal landed()
 	## The body's own, heard by itself as a view hears (`ViewLater`: after the tick's steps): `look`
 	## joins its looks (`add`) or leaves them (`add_look`, `remove_look`). A step changes no list the
 	## frame's looks pass walks and sets up no look (perf plan T4-11e).
@@ -183,6 +187,9 @@ var reacted: Signal:
 var touched: Signal:
 	get:
 		return _signals.touched
+var landed: Signal:
+	get:
+		return _signals.landed
 var look_asked: Signal:
 	get:
 		return _signals.look_asked
@@ -504,6 +511,8 @@ var has_ground: bool = false
 var spawn_left: float = 0.0
 var spawn_seconds: float = 0.0
 var spawn_style: StringName = &""
+## Its spawn has not begun: its timer stands until this is false (`wait_to_enter`).
+var spawn_waits: bool = false
 ## The place of the biome it is in (connected biomes CB3, "Room life": a room's number, or a bridge's
 ## after them, `RoomGrid.place_at`; NO_PLACE in a world with none): kept after every move and by
 ## Flow's room life each tick (for a body that never moves, and one stood or put somewhere), so it changes only as it crosses a mouth (a body crosses nowhere else) or is put
@@ -1600,6 +1609,13 @@ func spawn(seconds: float, style: StringName) -> void:
 		actors.set_still(id, is_still())
 
 
+## It lies asleep where it stands and comes in as `entrance` says once `spawn_waits` is false: called as
+## `spawn` is, before it is added to the tree.
+func wait_to_enter(entrance: BossEntrance) -> void:
+	spawn(entrance.seconds, BossEntrance.STYLE)
+	spawn_waits = is_spawning()
+
+
 ## True while it spawns in (see the class doc).
 func is_spawning() -> bool:
 	return spawn_left > 0.0
@@ -1775,7 +1791,8 @@ func step(delta: float) -> void:
 	if health != null and health.protecting:
 		health.step(delta)
 	if spawn_left > 0.0:
-		spawn_left -= delta
+		if not spawn_waits:
+			spawn_left -= delta
 		if spawn_left > 0.0:
 			_hold_spawning(delta)
 			return
@@ -1785,6 +1802,7 @@ func step(delta: float) -> void:
 		write_row()
 		if actors != null and id != ActorsScript.NONE:
 			actors.set_still(id, is_still())
+		_signals.landed.emit()
 	if fall_left > 0.0:
 		fall_left -= delta
 		if fall_left <= 0.0:

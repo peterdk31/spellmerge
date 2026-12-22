@@ -76,6 +76,11 @@ var beaming: bool = false
 ## How far it has faded away, as its fade says and eased no further (0 here, 1 gone; `BodyView.fade_shown`).
 ## The body is drawn coming apart already (gameplay/feel/fade_look.gd), but for a body of light, which does so itself.
 var faded: float = 0.0
+## How it comes in, and how many seconds into that it is (`BossEntrance`; null: it stands).
+var entrance: BossEntrance = null
+var into: float = 0.0
+## The floor's line under it (the world's y), for what comes up out of the ground.
+var floor_y: float = 0.0
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
 
@@ -121,6 +126,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	# where it is drawn.
 	var seen: BodyView = actor.seen
 	var dashing: bool = seen.is_dashing() and not seen.is_down()
+	_read_entrance(actor, seen)
 	if delta <= 0.0:
 		pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
 		return
@@ -157,6 +163,24 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	_last_dashing = dashing
 	_last_delta = delta
 	_has_last = true
+
+
+## How much of what comes in the entrance's stage `stage` has come (0 to 1; 1 for a body that stands).
+func came(stage: StringName) -> float:
+	return entrance.came(stage, into) if entrance != null else 1.0
+
+
+## How freely what came in the stage `stage` floats by now (`BossEntrance.loosened`; 1 for a body that
+## stands).
+func loosened(stage: StringName) -> float:
+	return entrance.loosened(stage, into) if entrance != null else 1.0
+
+
+func _read_entrance(actor: Actor, seen: BodyView) -> void:
+	entrance = actor.data.entrance if seen.is_spawning() and seen.spawn_style == BossEntrance.STYLE and actor.data != null else null
+	if entrance != null:
+		into = seen.spawn_share() * entrance.seconds
+		floor_y = BodyView.drawn_of(actor).y
 
 
 ## True while the body stands dazed (Combat's view: nothing here reads the meter itself).

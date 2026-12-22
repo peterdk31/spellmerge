@@ -72,8 +72,9 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		# signals fire (the tick's steps and its end), and a look only by its script. It reads the
 		# body as it is then, as a moment does, and stays. Shown and hidden as its body enters and
 		# leaves the tree (at the tick's close, or between ticks), it asks whether the body only rests
-		# (`is_resting`, dormant pieces: a rest and a wake tell nothing), which no row holds yet then.
-		"res://gameplay/actor/boss_presence.gd": {"_tell_health": 3, "show_boss": 1, "hide_boss": 1},
+		# (`is_resting`, dormant pieces: a rest and a wake tell nothing), which no row holds yet then; and whether it is still coming in (`is_spawning`,
+		# `BossEntrance`): told as it lands, in the tick, or as a snapshot is restored, before its row says so.
+		"res://gameplay/actor/boss_presence.gd": {"_tell_health": 3, "show_boss": 2, "hide_boss": 1, "sync": 1},
 	},
 }
 

@@ -17,6 +17,7 @@ uniform vec2 trail = vec2(0.0);   // how far its lower part hangs behind (world 
 uniform vec2 gaze = vec2(0.0);    // the way it looks
 uniform vec2 casting = vec2(0.0); // x its wind-up, y a beam of its own is out
 uniform vec4 state = vec4(0.0);   // x ghost form, y dazed, z hurt, w faded away
+uniform vec3 forming = vec3(0.0, 0.0, 1.0); // its entrance: x still to come, y its eyes shut, z its first tear's way
 uniform float parting = 0.0;      // on its way out for good
 uniform int layer = 0;            // 0 all of it, 1 its glow only, 2 only what it is made of
 uniform float lets_through = 0.0; // how much of its beams' light shines through its cloth
@@ -85,7 +86,7 @@ void fragment() {
 	float gone = max(state.w, parting);
 	// The light in it: up with a wind-up and a beam, unsteady while dazed, out in ghost form.
 	float beat = 0.9 + 0.1 * sin(clock * 2.2) - daze * 0.35 * smoothstep(0.35, 0.75, noise(vec2(clock * 7.0, 3.0)));
-	float light = beat * (1.0 - ghost) * (1.0 - state.w) * (1.0 - smoothstep(0.55, 1.0, parting));
+	float light = beat * (1.0 - ghost) * (1.0 - state.w) * (1.0 - smoothstep(0.55, 1.0, parting)) * (1.0 - forming.x);
 
 	// --- The robe: `d` is how far inside it a point is.
 	float y = p.y;
@@ -115,6 +116,9 @@ void fragment() {
 	// Fading away it is eaten from its hem to its hood, its last light its face's.
 	float eaten = cloud(vec2(p.x * 0.16, p.y * 0.11 - clock * 0.8));
 	d -= gone > 0.0 ? 46.0 * max(gone * 1.65 - (1.0 - t) * 0.75 - eaten * 0.55, 0.0) : 0.0;
+
+	// Coming in it grows the other way: its hood first, its hem last.
+	d -= forming.x > 0.0 ? 46.0 * max(forming.x * 2.1 - (1.0 - t) * 0.75 - eaten * 0.55, 0.0) : 0.0;
 
 	if (echo > 0.0) {
 		// An afterimage: its thin light, a little brighter at its edge.
@@ -167,7 +171,7 @@ void fragment() {
 			float blink = smoothstep(0.945, 0.965, fract(beat_at)) * (1.0 - smoothstep(0.98, 1.0, fract(beat_at))) * (1.0 - daze);
 			float open = mix(1.0, 1.75, max(wind, beam));
 			open *= (1.0 - 0.75 * hurt) * (1.0 - 0.9 * blink);
-			open *= 1.0 - 0.9 * max(ghost, smoothstep(0.0, 0.25, parting));
+			open *= 1.0 - 0.9 * max(max(ghost, forming.y), smoothstep(0.0, 0.25, parting));
 			float side = f.x < 0.0 ? -1.0 : 1.0;
 			vec2 e = vec2(f.x * side - 4.0, f.y - 0.6);
 			// Its eyes hang down at their outer ends; a hit pinches them level.
@@ -202,7 +206,18 @@ void fragment() {
 		if (drop > 0.0 && d > 0.0) {
 			// Dried up while it is dazed, and in ghost form.
 			float wet = (1.0 - ghost) * (1.0 - daze) * (1.0 - smoothstep(0.75, 1.0, fall) * (1.0 - beam));
+			// None before its first has fallen.
+			wet *= smoothstep(0.7, 1.0, forming.z);
 			c = mix(c, vec4(mix(pale, vec3(1.0), 0.6), 1.0), wet);
+		}
+
+		if (forming.z > 0.0 && forming.z < 1.0 && x < 0.0 && d > 0.0) {
+			// Its first tear: it swells in one eye, then falls.
+			float down = max(forming.z - 0.25, 0.0) / 0.75;
+			float first = oval(w - vec2(0.0, 2.0 + down * down * 30.0), vec2(1.3, 2.9) * smoothstep(0.0, 0.25, forming.z));
+			if (first > 0.0) {
+				c = mix(c, vec4(1.0), 1.0 - smoothstep(0.8, 1.0, down));
+			}
 		}
 
 		// --- Struck: light runs over it, its edge last.
@@ -248,13 +263,21 @@ void fragment() {
 		vec2 at = vec2((column + 0.5) * 5.0 + (hash(vec2(column, turn)) - 0.5) * 3.0 + sin(clock * 1.7 + own * 9.0) * 1.2, mix(26.0, 66.0, along));
 		vec2 off = p - at - vec2(trail.x * along, 0.0);
 		float wisp = step(max(abs(off.x), abs(off.y)), own > 0.5 ? 0.65 : 1.2) * step(abs(p.x), 40.0);
-		wisp *= (1.0 - along) * min(along * 8.0, 1.0) * (1.0 - 0.7 * ghost) * (1.0 - gone);
+		wisp *= (1.0 - along) * min(along * 8.0, 1.0) * (1.0 - 0.7 * ghost) * (1.0 - gone) * (1.0 - forming.x);
 		if (gone > 0.0) {
 			float up = fract(clock * (0.5 + 0.4 * own) + own * 3.0);
 			float from = mix(40.0, -40.0, clamp(gone + 0.3 * (own - 0.5), 0.0, 1.0));
 			vec2 rising = p - vec2((column + 0.5) * 5.0 + sin(clock * 2.0 + own * 9.0) * 1.5, from - up * 34.0);
 			float shown = step(max(abs(rising.x), abs(rising.y)), own > 0.5 ? 0.65 : 1.2) * step(abs(p.x), wide + 4.0);
 			wisp = max(wisp, shown * (1.0 - up) * smoothstep(0.0, 0.15, gone) * (1.0 - smoothstep(0.85, 1.0, gone)));
+		}
+		// Coming in, light rises out of the ground into its cloth.
+		if (forming.x > 0.0 && forming.x < 1.0) {
+			float up = fract(clock * (0.8 + 0.5 * own) + own * 3.0);
+			float reach_y = mix(20.0, -44.0, forming.x);
+			vec2 rising = p - vec2((column + 0.5) * 5.0 * mix(1.0, 0.45, up) + sin(clock * 2.0 + own * 9.0) * 1.5, mix(FLOOR_Y, reach_y, up));
+			float shown = step(max(abs(rising.x), abs(rising.y) * 0.5), own > 0.5 ? 0.65 : 1.0) * step(abs(p.x), 34.0);
+			wisp = max(wisp, shown * smoothstep(0.0, 0.2, forming.x) * (1.0 - smoothstep(0.85, 1.0, forming.x)));
 		}
 		// Winding up, light is drawn out of the air to its heart.
 		if (wind > 0.0) {

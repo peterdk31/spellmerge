@@ -34,6 +34,10 @@ extends Sprite2D
 ##   stagger meter), eased in and out.
 ## - `over_beams`: it is drawn over beams (OVER_BEAMS_Z) at all times, so those its body casts come out
 ##   from behind it (a face they start at); the rest of the body stays under them.
+## - `comes`: the stage of its body's entrance it comes in (`BossEntrance`; empty: it is there from the
+##   start). `buried`: how far under its place it lies until then (px; what is under the floor is not
+##   drawn, `ground_cut.gdshader`). It neither sways nor bobs until it is up, then more and more.
+## - `lights`: the stage it lights up in; until then it is `unlit`.
 ## - `pose_frames`: with more than one frame, the frame each pose shows, by `BodyPose.Pose`
 ##   (IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION); missing or below 0: frame 0. A few drawn
 ##   frames for the extreme poses (a wind-up, a wall hit).
@@ -44,6 +48,16 @@ extends Sprite2D
 ## Where a part `over_beams` is drawn: over Feel's beams, under its lanes, the shots and the flashes (a
 ## test holds them together).
 const OVER_BEAMS_Z: int = 19
+## What a part wears while it comes up out of the ground.
+const GROUND_CUT: Shader = preload("res://gameplay/actor/ground_cut.gdshader")
+## It comes up in this many heaves (each as strong as this), trembling so far to the sides (px), and is
+## cut this far under its body's feet (px).
+const HEAVES: float = 3.0
+const HEAVE: float = 0.045
+const TREMBLE: float = 0.7
+const FLOOR_UNDER: float = 2.0
+## How bright it flares as it lights up.
+const FLARE: float = 0.9
 const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 
 @export var lean: float = 0.0
@@ -66,6 +80,12 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export_range(0.0, 4.0, 0.05) var fling: float = 1.0
 @export var carries_face: bool = false
 @export var over_beams: bool = false
+@export_group("Entrance")
+@export var comes: StringName = &""
+@export var buried: float = 0.0
+@export var lights: StringName = &""
+@export var unlit: Color = Color(0.42, 0.42, 0.52)
+@export_group("")
 @export var pose_frames: PackedInt32Array = PackedInt32Array()
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
@@ -84,6 +104,9 @@ var rest_scale: Vector2 = Vector2.ONE
 ## ArtDetail of the parent's texture, 1 under a plain node.
 var _parent_detail: float = 1.0
 var _rested: bool = false
+## What it wears instead while it comes up out of the ground (null: it does not).
+var _cut: ShaderMaterial = null
+var _own_material: Material = null
 
 
 ## Note the part as it stands now as its rest (the look calls it once, before it moves the part).
@@ -159,14 +182,19 @@ func depart() -> PartLeaving:
 ## Draw the part as `body` says the body moves now.
 func show_pose(body: BodyPose) -> void:
 	take_rest()
+	var loose: float = smoothstep(0.0, 1.0, body.loosened(comes))
 	var degrees: float = lean * body.drive.x
 	degrees += swish * body.going * sin(body.swish_time * TAU * swish_rate)
-	degrees += sway * (1.0 - body.going) * sin((body.time * sway_rate - phase) * TAU)
+	degrees += sway * loose * (1.0 - body.going) * sin((body.time * sway_rate - phase) * TAU)
 	degrees += slump_turn * body.daze
 	var at: Vector2 = -body.drive * lag
 	at.y += slump * body.daze
 	if bob != 0.0:
-		at.y += bob * sin((body.time * bob_rate - phase) * TAU)
+		at.y += bob * loose * sin((body.time * bob_rate - phase) * TAU)
+	if buried > 0.0:
+		at += _under_ground(body)
+	if lights != &"":
+		_light_up(body.came(lights))
 	if tap > 0.0 and taps > 0 and tap_every > 0.0 and body.pose == BodyPose.Pose.IDLE:
 		at.y -= tap * (1.0 - body.going) * tap_lift(body.time)
 	var stretch: Vector2 = Vector2(1.0 + squash * body.going, 1.0 - squash * body.going)
@@ -195,3 +223,30 @@ func show_pose(body: BodyPose) -> void:
 	var shown: int = frame_for(body.pose)
 	if hframes * vframes > 1 and frame != shown:
 		frame = shown
+
+
+## How far from its place the ground still holds it, cut at the floor's line while it does.
+func _under_ground(body: BodyPose) -> Vector2:
+	var came: float = body.came(comes)
+	if came >= 1.0:
+		if _cut != null:
+			material = _own_material
+			_cut = null
+		return Vector2.ZERO
+	if _cut == null:
+		_own_material = material
+		_cut = ShaderMaterial.new()
+		_cut.shader = GROUND_CUT
+		material = _cut
+	_cut.set_shader_parameter(&"floor_y", body.floor_y + FLOOR_UNDER)
+	var up: float = came - HEAVE * sin(came * TAU * HEAVES)
+	var tremble: float = sin(body.time * SHAKE_RATE.x) * TREMBLE if came > 0.0 else 0.0
+	return Vector2(tremble, buried * (1.0 - up))
+
+
+## Dark until it is lit, flaring as it is.
+func _light_up(lit: float) -> void:
+	var shown: Color = unlit.lerp(Color.WHITE, lit) * (1.0 + FLARE * sin(lit * PI))
+	shown.a = 1.0
+	if self_modulate != shown:
+		self_modulate = shown

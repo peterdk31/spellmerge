@@ -49,12 +49,16 @@ func _burn(places: Array[Vector2], middle: Vector2 = Vector2.ZERO, delta: float 
 	return sounds.end_bodies(delta, middle)
 
 
+func test_as_many_bodies_are_counted_as_feel_shows_statuses_on() -> void:
+	check_equal(ElementSoundsScript.MOST_BODIES, FeelScript.STATUS_SLOTS, "one past them shows no status, and hums none")
+
+
 func test_every_element_that_casts_a_sound_hits_with_one_and_hums_its_status() -> void:
 	for card: Resource in reg.get_all(&"spells"):
 		var element := card as ElementBase
 		if element == null or element.cast_hint == &"":
 			continue
-		check(element.hit_hint != &"", "%s is heard in its hits" % element.id)
+		check_equal(element.hit_hint != &"", not element.heals, "%s is heard in its hits, unless it heals" % element.id)
 		check_equal(element.status_hum != &"", element.status_id != &"", "%s: a loop just when it has a status" % element.id)
 		for id: StringName in [element.hit_hint, element.status_hum]:
 			check(id == &"" or reg.base.get_sound(id) != null, "%s: the sound %s exists" % [element.id, id])

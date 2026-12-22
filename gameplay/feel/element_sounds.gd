@@ -5,7 +5,8 @@ extends RefCounted
 ## bodies; this decides how much of it is heard, so a crowd is never a wall of the same sound:
 ##
 ## - **A hit** sounds at most MOST_HIT_VOICES elements, each at most every HIT_EVERY seconds whoever
-##   hit, and quieter when it comes again soon (`HitRepeats`).
+##   hit, and quieter when it comes again soon (`HitRepeats`). A killing blow's carrier sound gives way
+##   to the death's; its element is still heard, so a fire kill is one.
 ## - **A status** is one loop for every body that has it, never one a body: a burning crowd is one
 ##   fire. It is heard from among the ones near the picture's middle and grows a little with their
 ##   number (`crowd_volume`). At most MOST_LOOPS statuses are heard, those on the most bodies.
@@ -31,9 +32,10 @@ const HIT_EVERY: float = 0.1
 const HOLDER: int = -100
 ## How long one frame's hold lasts (seconds): a few frames, so a hitch does not cut the loop.
 const RENEW: float = 0.3
-## The most statuses heard at once, and the most bodies counted in a frame.
+## The most statuses heard at once, and the most bodies counted in a frame (as many as Feel draws
+## statuses on, `Feel.STATUS_SLOTS`: one past them shows none, and hums none).
 const MOST_LOOPS: int = 2
-const MOST_BODIES: int = 32
+const MOST_BODIES: int = 16
 ## A loop is heard from the middle of the bodies within this many pixels of the one nearest the
 ## picture's middle, and moves there by this share of the way a second.
 const GATHER: float = 480.0

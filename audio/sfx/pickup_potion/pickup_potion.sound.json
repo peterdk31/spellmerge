@@ -52,7 +52,8 @@
 				"type": "high",
 				"hz": 200
 			}
-		]
+		],
+		"limit": 13
 	},
 	"notes": "A potion: the flask clinks, and what is in it glugs twice."
 }

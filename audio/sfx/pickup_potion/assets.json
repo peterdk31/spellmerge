@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_potion/pickup_potion.sound.json",
-			"recipe_hash": "sha256:7639c0b6733e49e953aade12ea4cc8d6d6cff6344bdb18133fae863af3d77922",
-			"audio_hash": "sha256:f9047c801a266458dba229512671ea4ee72e12e0de8240d99d770d5d19690309",
+			"recipe_hash": "sha256:271054ae67138e20f6fcdba16bc2cf1f923a598a92dfda80b4002b6209ff863d",
+			"audio_hash": "sha256:bd5ba3159e3b813c082a5a8f06f60b7fecefe11ed9b0aec6ecfc5aba3407f855",
 			"loudness": -26.0,
-			"peak": -4.3
+			"peak": -7.4
 		},
 		{
 			"path": "audio/sfx/pickup_potion/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_potion/pickup_potion.sound.json",
-			"recipe_hash": "sha256:7639c0b6733e49e953aade12ea4cc8d6d6cff6344bdb18133fae863af3d77922",
-			"audio_hash": "sha256:9277aee1a8de95927151b2a42a77c9288c8d123003af8790c2f1343e1d28ae1b",
+			"recipe_hash": "sha256:271054ae67138e20f6fcdba16bc2cf1f923a598a92dfda80b4002b6209ff863d",
+			"audio_hash": "sha256:ee24ca069ff332b3e28e3098fe277221534842c64931e730a7b8cbca096a0b61",
 			"loudness": -26.0,
-			"peak": -5.2
+			"peak": -8.1
 		},
 		{
 			"path": "audio/sfx/pickup_potion/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_potion/pickup_potion.sound.json",
-			"recipe_hash": "sha256:7639c0b6733e49e953aade12ea4cc8d6d6cff6344bdb18133fae863af3d77922",
-			"audio_hash": "sha256:ac682117320f3e46c7c58b0777f95ad9bf0d32f43a3dd2df3e66d7641389d581",
+			"recipe_hash": "sha256:271054ae67138e20f6fcdba16bc2cf1f923a598a92dfda80b4002b6209ff863d",
+			"audio_hash": "sha256:820b829979a12632de7f7900da1abdbba03f529d6ffb598e6086f2f3d0d38750",
 			"loudness": -26.0,
-			"peak": -5.3
+			"peak": -7.4
 		},
 		{
 			"path": "audio/sfx/pickup_potion/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_potion/pickup_potion.sound.json",
-			"recipe_hash": "sha256:7639c0b6733e49e953aade12ea4cc8d6d6cff6344bdb18133fae863af3d77922",
-			"audio_hash": "sha256:d50f1cf94230479c602030332df1c6c63b1253fc5d7feef7397d9b798d3a87b3",
+			"recipe_hash": "sha256:271054ae67138e20f6fcdba16bc2cf1f923a598a92dfda80b4002b6209ff863d",
+			"audio_hash": "sha256:d836e8b0d581793b55f851cf9ca58ef626606675f5befbf37b6467f6c13e19c0",
 			"loudness": -26.0,
-			"peak": -4.9
+			"peak": -7.1
 		}
 	]
 }

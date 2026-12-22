@@ -17,7 +17,10 @@ extends RefCounted
 ## a sealed fight (`INTENSE_FIGHT`) over a quiet room (`INTENSE_QUIET`); between equals the one it
 ## follows already, else the lowest seat's. A wizard on a bridge leaves it where it was. Its track is
 ## the room's kind's (`RoomKind.music`), else its template's (`RoomBase.music`), and its bed the
-## kind's air (`RoomKind.air`), else the template's (`RoomBase.ambience`). A living boss's own music
+## kind's air (`RoomKind.air`), else the template's (`RoomBase.ambience`). A borrowed room (its template
+## of another biome than the one it stands in, the layout's `RoomBase.BIOME_META`; `MapRules.borrows`)
+## sounds as the biome it stands in, so the music never changes at an old vault's door: the track and
+## the bed most of that biome's own rooms name (`BiomeSound`), its template's only where they name none. A living boss's own music
 ## is still played over it, if the boss is in a heard place (`body_sounds.gd`).
 ##
 ## It learns the pieces from `room_built` (their templates, rooms first and then bridges, a new world
@@ -30,6 +33,7 @@ extends RefCounted
 
 const EventsScript := preload("res://core/events/events.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const BiomeSoundScript := preload("res://gameplay/feel/biome_sound.gd")
 const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 
 ## Where the rooms and kinds are in the registry.
@@ -50,6 +54,11 @@ var registry: Node = null
 var _templates: Array[StringName] = []
 var _walkway: PackedByteArray = PackedByteArray()
 var _kinds: Array[RoomKind] = []
+## By piece number: the biome it is borrowed into (its layout's `RoomBase.BIOME_META`, where its
+## template is of another biome; empty: a room of its own biome, or a bridge). And what each such biome
+## sounds like, worked out once.
+var _borrowed_into: Array[StringName] = []
+var _sounds: Dictionary[StringName, BiomeSoundScript] = {}
 ## By piece number, a bridge's ends as its layout says (`PieceShape.BRIDGE_ENDS_META`: room, facing,
 ## room, facing; empty for a room) and where they meet (`BRIDGE_JOINTS_META`).
 var _ends: Array[PackedInt32Array] = []
@@ -214,6 +223,8 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_templates.clear()
 		_walkway.resize(0)
 		_kinds.clear()
+		_borrowed_into.clear()
+		_sounds.clear()
 		_ends.clear()
 		_joints.clear()
 		_followed = NONE
@@ -229,6 +240,7 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_templates.append(&"")
 		_walkway.append(0)
 		_kinds.append(null)
+		_borrowed_into.append(&"")
 		_ends.append(PackedInt32Array())
 		_joints.append(PackedVector2Array())
 	_templates[number] = room_id
@@ -237,6 +249,8 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_joints[number] = PackedVector2Array(layout_root.get_meta(PieceShape.BRIDGE_JOINTS_META, PackedVector2Array()))
 	var room: RoomBase = _room(room_id)
 	_walkway[number] = 1 if room != null and room.walkway else 0
+	var stands_in := StringName(layout_root.get_meta(RoomBase.BIOME_META, &"")) if layout_root != null else &""
+	_borrowed_into[number] = stands_in if room != null and room.biome != stands_in else &""
 	var kind_id: StringName = &""
 	if layout_root != null and layout_root.has_meta(RoomKind.LAYOUT_META):
 		kind_id = StringName(layout_root.get_meta(RoomKind.LAYOUT_META))
@@ -383,20 +397,38 @@ func secret_end(place: int) -> int:
 	return -1
 
 
-## The track the music plays for the room it follows (its kind's, else its template's; null: none).
+## What the biome room `place` is borrowed into sounds like (null: a room of its own biome).
+func _sound_of(place: int) -> BiomeSoundScript:
+	var into: StringName = _borrowed_into[place] if place >= 0 and place < _borrowed_into.size() else &""
+	if into == &"" or registry == null:
+		return null
+	if not _sounds.has(into):
+		_sounds[into] = BiomeSoundScript.of(registry.call(&"get_all", ROOM_FOLDER), into)
+	return _sounds[into]
+
+
+## The track the music plays for the room it follows (its kind's, else its biome's where it is
+## borrowed, else its template's; null: none).
 func music() -> MusicTrack:
 	var kind: RoomKind = kind_of(_followed)
 	if kind != null and kind.music != null:
 		return kind.music
+	var sound: BiomeSoundScript = _sound_of(_followed)
+	if sound != null and sound.music != null:
+		return sound.music
 	var room: RoomBase = _room(_templates[_followed]) if _followed >= 0 and _followed < _templates.size() else null
 	return room.music if room != null else null
 
 
-## The bed heard for the room it follows (its kind's air, else its template's ambience; null: none).
+## The bed heard for the room it follows (its kind's air, else its biome's where it is borrowed, else
+## its template's ambience; null: none).
 func air() -> Ambience:
 	var kind: RoomKind = kind_of(_followed)
 	if kind != null and kind.air != null:
 		return kind.air
+	var sound: BiomeSoundScript = _sound_of(_followed)
+	if sound != null and sound.ambience != null:
+		return sound.ambience
 	var room: RoomBase = _room(_templates[_followed]) if _followed >= 0 and _followed < _templates.size() else null
 	return room.ambience if room != null else null
 

@@ -32,6 +32,19 @@ docs/milestones/open-world.md, "C. The world". A run's world is the biome map on
 - **`GraphBuilder`** (`graph_builder.gd`) over **`MapGraph`** (`map_graph.gd`: nodes and each node's neighbours): the graph logic both levels share, depths, way distances, what is reached past blocked nodes, the cheapest way, the unreached, the goal deepest, a dead end's one join, a tree. `BiomeMap` (rooms by bridges and runes) and `WorldMap` (biomes by main joins) both answer it, and both levels' `rule_problems` read their graph through it.
 - `WorldGenerator.rule_problems(world, definition, content, shapes)`: every biome by `BiomeGenerator.rule_problems`, the world sound, the main joins a tree reaching every biome and shaped by the style, each main join's far end its biome's rest room one join deeper and its near end the near biome's boss room, hidden joins between neighbours (or the loop's way home), every join a walkway of the near biome, every other end a border room, rooms of two biomes `room_gap` apart.
 
+## Borrowed rooms
+
+docs/milestones/graveyard.md, GY6. A biome with few rooms of its own names the biomes it borrows from in `MapRules.borrows`; the generator then lays their templates in its map like any other (mirrored, repeated, gated, in pockets).
+
+- **Which kinds:** decided a kind at a time (`MapRules.rooms_from`). A kind with any room of the biome's own hosting it uses only those, even when they are too few or lack a socket (then a problem says so; a borrowed room never covers for one). A kind with none is filled from every biome in `borrows` together. The bridges (walkways) count as one such kind and the seams as another. A template hosting two kinds stands only for those the biome lacks.
+- **One level:** what a lender borrows itself is not passed on, and a pocket's rules (`pocket_rules`) name their own `borrows`.
+- **A borrowed room keeps** what belongs to its template: its ground, walls, props, candles, cover, mist and layout.
+- **It takes from the biome it stands in:** foes, elites, bosses and mini bosses (`EnemyBase.biomes`, so a borrowed lair needs a mini boss that lists the borrower), budget, scaling, loot, gates, the spawn style, and its music and ambience, so the sound never changes at a vault's door. The sound is what most of the biome's own rooms name (gameplay/feel/biome_sound.gd); a room kind's own music or air still comes first (`RoomKind.music`, `RoomKind.air`).
+- **The dark is the world's, not the room's:** `RoomBase.ambient`, `shade` and `air` are read from the world's first room for the whole world (Feel's `Spectacle.use_room`), for borrowed and own rooms alike.
+- **Which biome a room stands in** is `BiomeMap.biome_id_of(room)` (`biome_ids`, state, in a combined map), told to the view as the layout's `RoomBase.BIOME_META`. Never read it from the template's `RoomBase.biome`.
+- **Problems** (`MapRules.biome_problems`): a needed kind with no room names the biome and the kind and, with nothing borrowed, the fix; `borrows` naming nothing, the biome itself, a biome twice or one no room is of.
+- Tests: `test_borrowed_rooms.gd`, `tests/gameplay/flow/test_borrowed_rooms_played.gd`, on a small biome made of copies (`tests/support/borrowing_biome.gd`). The crypt's worlds unchanged: `test_world_pinned.gd`.
+
 ## The biome generator
 
 - **`BiomeGenerator.generate(definition, content, shapes, sim, players)`** (`biome_generator.gd`): a pure function to a `BiomeMap`; it reads no node. Its steps (style, kinds, the way, rooms off it, loops, extra entrances, fill and elites) and their `MapRules` / `MapStyle` numbers are in the script's class doc. `joins_left` is 0 for a made map.

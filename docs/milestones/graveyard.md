@@ -298,7 +298,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. Until GY13 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 (GY3 if approved) |
 | **GY11** | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
 | **GY12** | Phases: held by others, extra damage while dazed, clearing the air | GY11 (both change `EnemyPhase` and how its adds are counted) |
-| **GY13** | Moving: hovering, fading elsewhere | nothing |
+| **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
 | **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too | GY7, GY10 to GY13 |
 | **GY15** | Sound, music, the intro, canon in docs/STORY.md | GY14 and PR #1492 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |

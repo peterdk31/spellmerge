@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/deflect/deflect.sound.json",
-			"recipe_hash": "sha256:b90dadf4ff913d0b4605387f8cd4c3de0b8fa6fb2bbdb89638499045216873f6",
+			"recipe_hash": "sha256:4e480ebdad8145fdd6cf4a9b1eaa22d7434679ceeb03e122c8b5b5141b93af61",
 			"audio_hash": "sha256:c5b1848a11ed8a857d8c3f80178c0dd012678f314853857ef79c0f3f4e591fb5",
 			"loudness": -31.0,
 			"peak": -14.0
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/deflect/deflect.sound.json",
-			"recipe_hash": "sha256:b90dadf4ff913d0b4605387f8cd4c3de0b8fa6fb2bbdb89638499045216873f6",
+			"recipe_hash": "sha256:4e480ebdad8145fdd6cf4a9b1eaa22d7434679ceeb03e122c8b5b5141b93af61",
 			"audio_hash": "sha256:5dfd74cc062cfe94a7bcc88a93735218639bc6cdc92cb1bd83ba42b23d206348",
 			"loudness": -31.0,
 			"peak": -14.9
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/deflect/deflect.sound.json",
-			"recipe_hash": "sha256:b90dadf4ff913d0b4605387f8cd4c3de0b8fa6fb2bbdb89638499045216873f6",
+			"recipe_hash": "sha256:4e480ebdad8145fdd6cf4a9b1eaa22d7434679ceeb03e122c8b5b5141b93af61",
 			"audio_hash": "sha256:8946ccdffddc4b696409072ae55953d16f839cbf200b805a7380d7e425898765",
 			"loudness": -31.0,
 			"peak": -14.2
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/deflect/deflect.sound.json",
-			"recipe_hash": "sha256:b90dadf4ff913d0b4605387f8cd4c3de0b8fa6fb2bbdb89638499045216873f6",
+			"recipe_hash": "sha256:4e480ebdad8145fdd6cf4a9b1eaa22d7434679ceeb03e122c8b5b5141b93af61",
 			"audio_hash": "sha256:7e8b253c04d4c7da8329bf42bcacca2047b0dfc7375f5cd9ffd895ce79f4af22",
 			"loudness": -31.0,
 			"peak": -13.3

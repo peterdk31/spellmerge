@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_rift/reaction_rift.sound.json",
-			"recipe_hash": "sha256:38d6db3a66eeee42eab793582eaa4f9d8a04ba2942b46185332f0b271d8836ec",
+			"recipe_hash": "sha256:db4d0281692e73aec602f5258de816e2df10e2b8a1c9bd3ff97cae214eae333b",
 			"audio_hash": "sha256:15ed23c74d1d672ef5a85e82ccd42eb12c44368532b4e23af90e1b564940b8b6",
 			"loudness": -22.0,
 			"peak": -6.1
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_rift/reaction_rift.sound.json",
-			"recipe_hash": "sha256:38d6db3a66eeee42eab793582eaa4f9d8a04ba2942b46185332f0b271d8836ec",
+			"recipe_hash": "sha256:db4d0281692e73aec602f5258de816e2df10e2b8a1c9bd3ff97cae214eae333b",
 			"audio_hash": "sha256:dac4da64ec5ceef696b9958603f0a09657fd51e1b649b5a54fd0a3aaca633bdb",
 			"loudness": -22.0,
 			"peak": -6.7
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_rift/reaction_rift.sound.json",
-			"recipe_hash": "sha256:38d6db3a66eeee42eab793582eaa4f9d8a04ba2942b46185332f0b271d8836ec",
+			"recipe_hash": "sha256:db4d0281692e73aec602f5258de816e2df10e2b8a1c9bd3ff97cae214eae333b",
 			"audio_hash": "sha256:208f26a4f3d568d20f955266b4782fd853d6c90ee4e1844a7730b902cb872f27",
 			"loudness": -22.0,
 			"peak": -6.7
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_rift/reaction_rift.sound.json",
-			"recipe_hash": "sha256:38d6db3a66eeee42eab793582eaa4f9d8a04ba2942b46185332f0b271d8836ec",
+			"recipe_hash": "sha256:db4d0281692e73aec602f5258de816e2df10e2b8a1c9bd3ff97cae214eae333b",
 			"audio_hash": "sha256:0127c8e17f504cf92b7b68db59228eff21f38b0e75828a7ad142a0cfc2a44855",
 			"loudness": -22.0,
 			"peak": -3.4

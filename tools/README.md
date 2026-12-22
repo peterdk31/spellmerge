@@ -25,9 +25,9 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 
 ## Sound
 
-`tools/sound.py bake [recipe, score or id ...]` turns recipes into `.ogg`. A recipe is `<id>.sound.json` in a folder of its own named `<id>` (`audio/sfx/<id>/`, or a content item's `sounds/<id>/`), a track's score `<track>.score.json` under `audio/music/<track>/`, a shared instrument `audio/patches/<name>.patch.json`. It writes in the recipe's folder only: `variants/N.ogg` and `<id>.tres` (one-shot), `<id>.ogg` with a `loop=true` `.import` (held) or `<layer id>.ogg` (a score's layers), and `assets.json`; unchanged audio and existing `.import` files are never rewritten. It places each on its family's level and fails one over its peak or, in version 1, its top (docs/STYLE.md, "Sound"). `check` reads no audio: recipes valid, outputs present with a current `recipe_hash`, no `.ogg` without a recipe unless `origin: human` (`UNRECIPED` stays empty).
+`tools/sound.py bake [recipe, score or id ...]` turns recipes into `.ogg`. A recipe is `<id>.sound.json` in a folder of its own named `<id>` (`audio/sfx/<id>/`, or a content item's `sounds/<id>/`), a track's score `<track>.score.json` under `audio/music/<track>/`, a shared instrument `audio/patches/<name>.patch.json`. It writes in the recipe's folder only: `variants/N.ogg` and `<id>.tres` (one-shot), `<id>.ogg` with a `loop=true` `.import` (held) or `<layer id>.ogg` (a score's layers), and `assets.json`; unchanged audio and existing `.import` files are never rewritten. It places each on its family's level and fails one over its peak (docs/STYLE.md, "Sound"). `check` reads no audio: recipes valid, outputs present with a current `recipe_hash`, no `.ogg` without a recipe unless `origin: human` (`UNRECIPED` stays empty).
 
-**Two engines,** by the recipe's `version` (`sound_engines.py`; both check with `sound_schema.py`): 2, `acoustic/`, for everything new; 1, `sound_synth.py` and `sound_score.py`, until the last old recipe is made again.
+**The engine** is `acoustic/`, which `sound.py` reaches through `sound_engine.py`; a recipe's, score's or patch's `version` is 2. Its checks (`sound_schema.py`) need only the standard library.
 
 | In `acoustic/` | What it has |
 | --- | --- |
@@ -49,7 +49,7 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `cello.py`, `strings.py`, `choir.py`, `crowd.py` | a solo cello, a bowed section (and its tremolo, `trembling`, the slowest to bake), single singers, strings or voices far off |
 | `space.py`, `dsp.py`, `render.py` | the rooms, the filters and dynamics, and a recipe or score played |
 | `pieces.py` | what of the engine a recipe is played by |
-| `meter.py`, `analyse.py` | loudness and peak; a sound's measurements and spectrogram |
+| `meter.py`, `samples.py`, `analyse.py` | loudness and peak (held to the plain `sound_meter.py` by a test); rendered samples as the bake handles them; a sound's measurements and spectrogram |
 
 The same recipe gives the same samples (chance comes from `dsp.dice` with named keys, never the clock). **A sound is stale when a piece of the engine it is played by changes, and only then** (`pieces.py`): its hash has the checked recipe as the engine is handed it and the source of every function and value reached from it, the meters that set its level too, so a new source, instrument, room or effect, which is a new row in a table, makes nothing stale, and a change to a shared part names all that use it. A new table of kinds is listed in `pieces.TABLES`. **After changing `acoustic/`** run `python3 tools/test_acoustic_golden.py --write` (numpy; it says which reference sounds moved) and rebake what `sound.py check` names; a rebake that sounds the same rewrites only the hash. CI, which has no numpy, fails when either was forgotten.
 
@@ -102,7 +102,7 @@ Each problem is printed as rule, file and line, what is wrong and how to fix it.
 
 ## Tests
 
-`python3 -m unittest discover -s tools`: `test_atlas.py`, `test_staff_art.py`, `test_face_art.py`, `test_head_art.py`, `test_enemy_art.py`, `test_redraw_2x.py`, `test_pixel_grid.py` (every grid in the repository), `test_font_art.py` (the font's sheet up to date), `test_ground_shape.py` (every shape file up to date), `test_magic_field.py` (the hub's field), `test_void_art.py` (the hub's deep void), `test_folk_art.py` (the hub folk and their cage), `test_graveyard_art.py` (the graveyard's props and the Fallen Staffs), `test_ptest_failures.py`, `test_platform_hashes.py`, `test_sound_synth.py`, `test_sound_meter.py`, `test_sound_bake.py`, `test_sound_golden.py`, `test_sound_hashes.py`, `test_sound_score.py`, `test_sound_fixtures.py`, `test_acoustic.py`, `test_acoustic_golden.py`.
+`python3 -m unittest discover -s tools`: `test_atlas.py`, `test_staff_art.py`, `test_face_art.py`, `test_head_art.py`, `test_enemy_art.py`, `test_redraw_2x.py`, `test_pixel_grid.py` (every grid in the repository), `test_font_art.py` (the font's sheet up to date), `test_ground_shape.py` (every shape file up to date), `test_magic_field.py` (the hub's field), `test_void_art.py` (the hub's deep void), `test_folk_art.py` (the hub folk and their cage), `test_graveyard_art.py` (the graveyard's props and the Fallen Staffs), `test_ptest_failures.py`, `test_platform_hashes.py`, `test_sound_meter.py`, `test_sound_bake.py`, `test_sound_hashes.py`, `test_sound_fixtures.py`, `test_acoustic.py`, `test_acoustic_golden.py`, `test_acoustic_pieces.py`. Those that render sound need numpy and are skipped without it, in CI too: run them after changing `sound.py` or `acoustic/`.
 
 ```sh
 tools/check.sh                              # your change, as an outside contributor

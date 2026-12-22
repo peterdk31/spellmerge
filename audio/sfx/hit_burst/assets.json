@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/hit_burst/hit_burst.sound.json",
-			"recipe_hash": "sha256:fe9a89e5a81ccb2c2835848ac105d6931c99d2869d7ddacab404946bb2df8cae",
+			"recipe_hash": "sha256:e8cb255f511722cee5502007181481733b4221694353c0d9e7b6242a3ad35aab",
 			"audio_hash": "sha256:d349ab3816f729b29779a92203c924ee78bd4b633b95a747d2a5af016f268331",
 			"loudness": -34.0,
 			"peak": -14.7
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/hit_burst/hit_burst.sound.json",
-			"recipe_hash": "sha256:fe9a89e5a81ccb2c2835848ac105d6931c99d2869d7ddacab404946bb2df8cae",
+			"recipe_hash": "sha256:e8cb255f511722cee5502007181481733b4221694353c0d9e7b6242a3ad35aab",
 			"audio_hash": "sha256:bef68138885e9958d62700abac88d9f6852c35eb87bb4720275fc2bf799404b1",
 			"loudness": -34.0,
 			"peak": -14.0
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/hit_burst/hit_burst.sound.json",
-			"recipe_hash": "sha256:fe9a89e5a81ccb2c2835848ac105d6931c99d2869d7ddacab404946bb2df8cae",
+			"recipe_hash": "sha256:e8cb255f511722cee5502007181481733b4221694353c0d9e7b6242a3ad35aab",
 			"audio_hash": "sha256:8935bcbeccd961ea396d24575e016e40d3ad5bb148c27738c7613ecfe589db25",
 			"loudness": -34.0,
 			"peak": -13.2
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/hit_burst/hit_burst.sound.json",
-			"recipe_hash": "sha256:fe9a89e5a81ccb2c2835848ac105d6931c99d2869d7ddacab404946bb2df8cae",
+			"recipe_hash": "sha256:e8cb255f511722cee5502007181481733b4221694353c0d9e7b6242a3ad35aab",
 			"audio_hash": "sha256:24c8bf9946c6ff6a2510362258d994e84817a5d056c1268d36958b6444bd1722",
 			"loudness": -34.0,
 			"peak": -15.0
@@ -60,7 +60,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/hit_burst/hit_burst.sound.json",
-			"recipe_hash": "sha256:fe9a89e5a81ccb2c2835848ac105d6931c99d2869d7ddacab404946bb2df8cae",
+			"recipe_hash": "sha256:e8cb255f511722cee5502007181481733b4221694353c0d9e7b6242a3ad35aab",
 			"audio_hash": "sha256:3d9c6a3c7c0878c256f9100547f8f3a65c75cd5d7404a740329e380b8981ffc6",
 			"loudness": -34.0,
 			"peak": -12.7

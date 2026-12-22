@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pillar_crack/pillar_crack.sound.json",
-			"recipe_hash": "sha256:ee02045e1ed126bdc665e28e39305f654c30cedc6b8ec2ea87d0f741a5e07384",
+			"recipe_hash": "sha256:267837770d27e806a11a16d54a3a4fcb4831e04d65fd71f82315f771730d6785",
 			"audio_hash": "sha256:4c6f1464fd27f7614d96e0d8e7006c4428341d7469fc087174112c1268f1efdb",
 			"loudness": -26.0,
 			"peak": -8.1
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pillar_crack/pillar_crack.sound.json",
-			"recipe_hash": "sha256:ee02045e1ed126bdc665e28e39305f654c30cedc6b8ec2ea87d0f741a5e07384",
+			"recipe_hash": "sha256:267837770d27e806a11a16d54a3a4fcb4831e04d65fd71f82315f771730d6785",
 			"audio_hash": "sha256:7180e1fad9037598c8a0599f42d0424bfbf4aa81b561cd666e63fea5e30adf73",
 			"loudness": -26.0,
 			"peak": -7.9
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pillar_crack/pillar_crack.sound.json",
-			"recipe_hash": "sha256:ee02045e1ed126bdc665e28e39305f654c30cedc6b8ec2ea87d0f741a5e07384",
+			"recipe_hash": "sha256:267837770d27e806a11a16d54a3a4fcb4831e04d65fd71f82315f771730d6785",
 			"audio_hash": "sha256:6359d75c953318e78ea19a106c8a082a5a354a453aa965d611e8f823a54da274",
 			"loudness": -26.0,
 			"peak": -8.4
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pillar_crack/pillar_crack.sound.json",
-			"recipe_hash": "sha256:ee02045e1ed126bdc665e28e39305f654c30cedc6b8ec2ea87d0f741a5e07384",
+			"recipe_hash": "sha256:267837770d27e806a11a16d54a3a4fcb4831e04d65fd71f82315f771730d6785",
 			"audio_hash": "sha256:d057f15e8bdb2258a808d8052d9a2886e15a291b320d174df693b4cbe352894b",
 			"loudness": -26.0,
 			"peak": -8.5

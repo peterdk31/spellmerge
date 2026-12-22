@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/swap/sounds/swap_hit/swap_hit.sound.json",
-			"recipe_hash": "sha256:303cb1d36c0998d99523aa01c5d1da1f9fa8c67f6f3fa0e9ca3777fac5deccb4",
+			"recipe_hash": "sha256:d630842c536a566a2214b95c934cc0be766676e358a9475fb84978abcfec3643",
 			"audio_hash": "sha256:bb9b4f852ab9681eede645187cca57815b066e42811e4a35bcf458e26447dce2",
 			"loudness": -34.0,
 			"peak": -16.0
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/swap/sounds/swap_hit/swap_hit.sound.json",
-			"recipe_hash": "sha256:303cb1d36c0998d99523aa01c5d1da1f9fa8c67f6f3fa0e9ca3777fac5deccb4",
+			"recipe_hash": "sha256:d630842c536a566a2214b95c934cc0be766676e358a9475fb84978abcfec3643",
 			"audio_hash": "sha256:110fc0a8b280297f6e799377f729183abd9f379a9b8d69d92eff77ca628fd1f8",
 			"loudness": -34.0,
 			"peak": -17.1
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/swap/sounds/swap_hit/swap_hit.sound.json",
-			"recipe_hash": "sha256:303cb1d36c0998d99523aa01c5d1da1f9fa8c67f6f3fa0e9ca3777fac5deccb4",
+			"recipe_hash": "sha256:d630842c536a566a2214b95c934cc0be766676e358a9475fb84978abcfec3643",
 			"audio_hash": "sha256:439fca223848a91b0c36f657070f037af1f8fa850aec4d06bef25b2f6c8c2395",
 			"loudness": -34.0,
 			"peak": -17.1
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/swap/sounds/swap_hit/swap_hit.sound.json",
-			"recipe_hash": "sha256:303cb1d36c0998d99523aa01c5d1da1f9fa8c67f6f3fa0e9ca3777fac5deccb4",
+			"recipe_hash": "sha256:d630842c536a566a2214b95c934cc0be766676e358a9475fb84978abcfec3643",
 			"audio_hash": "sha256:c8b034e14226c2288986b98119469d3d794b0061aa33a34faf59a72d343cbfae",
 			"loudness": -34.0,
 			"peak": -16.2

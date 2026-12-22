@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_heave/bound_heave.sound.json",
-			"recipe_hash": "sha256:d1e1fc4b9db929be64a398e2c1435fc0014e24fce710a18663c7c5ea010a4a9c",
+			"recipe_hash": "sha256:f1a99e85b50402eea50d8e6e6ac715c24ea471fe007f1016c681653ef953047d",
 			"audio_hash": "sha256:68404513d3d3ea892fde2e074e836f9d1f70538d767fc55ebfed7df02acc0a6b",
 			"loudness": -22.5,
 			"peak": -7.5

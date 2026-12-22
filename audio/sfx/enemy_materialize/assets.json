@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_materialize/enemy_materialize.sound.json",
-			"recipe_hash": "sha256:6abb9585f64f30116ed7817445d0a50e311580bfd9eb947bcf97d598bd0a4b52",
+			"recipe_hash": "sha256:aa222014847b95e6c89c2013dd43f06fa0f81be0635eee0af5baad0a2bffd7a1",
 			"audio_hash": "sha256:4a41f42a4fdd78907f6aa662e07885a731ece430f3fa8ecf522d6f03a5da1c4f",
 			"loudness": -30.0,
 			"peak": -11.6
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_materialize/enemy_materialize.sound.json",
-			"recipe_hash": "sha256:6abb9585f64f30116ed7817445d0a50e311580bfd9eb947bcf97d598bd0a4b52",
+			"recipe_hash": "sha256:aa222014847b95e6c89c2013dd43f06fa0f81be0635eee0af5baad0a2bffd7a1",
 			"audio_hash": "sha256:aeff57a6da2dd5fcff94d4494cf350e32e00eeae6a7d05251d9a3a97f188691b",
 			"loudness": -30.0,
 			"peak": -11.6
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_materialize/enemy_materialize.sound.json",
-			"recipe_hash": "sha256:6abb9585f64f30116ed7817445d0a50e311580bfd9eb947bcf97d598bd0a4b52",
+			"recipe_hash": "sha256:aa222014847b95e6c89c2013dd43f06fa0f81be0635eee0af5baad0a2bffd7a1",
 			"audio_hash": "sha256:679e9a11adb64715cddb6ad7e1d59083c04643c78084f2665af46bf76df8a412",
 			"loudness": -30.0,
 			"peak": -12.7
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_materialize/enemy_materialize.sound.json",
-			"recipe_hash": "sha256:6abb9585f64f30116ed7817445d0a50e311580bfd9eb947bcf97d598bd0a4b52",
+			"recipe_hash": "sha256:aa222014847b95e6c89c2013dd43f06fa0f81be0635eee0af5baad0a2bffd7a1",
 			"audio_hash": "sha256:3e95eb265a1f449e69811088f7480eb243fd6caca82eb280bed9bb2a7e7d951b",
 			"loudness": -30.0,
 			"peak": -11.9

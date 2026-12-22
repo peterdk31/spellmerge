@@ -7,10 +7,11 @@ extends Object
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const ElementSoundsScript := preload("res://gameplay/feel/element_sounds.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_job_cues", &"_job_flashes", &"_rng", &"_labels", &"_label_left", &"_label_total", &"_label_start", &"_status_enemies", &"_status_effect", &"_status_age", &"_status_shown", &"_status_next_poll", &"_status_cards", &"_reaction_cues", &"_reaction_names", &"_flash_kind", &"_flash_seconds", &"_flash_follow", &"_flash_core", &"_reaction_heard", &"_label_id"]
+const LINKED: Array[StringName] = [&"feel", &"_job_cues", &"_job_flashes", &"_rng", &"_labels", &"_label_left", &"_label_total", &"_label_start", &"_status_enemies", &"_status_effect", &"_status_age", &"_status_shown", &"_status_next_poll", &"_status_cards", &"_reaction_cues", &"_reaction_names", &"_flash_kind", &"_flash_seconds", &"_flash_follow", &"_flash_core", &"_reaction_heard", &"_label_id", &"_element_sounds"]
 
 var feel: FeelScript = null
 var _job_cues: FeelCues = null
@@ -34,6 +35,7 @@ var _flash_core: PackedColorArray
 var _flash_follow: Array[Node2D]
 var _reaction_heard: Dictionary
 var _label_id: Array[StringName]
+var _element_sounds: ElementSoundsScript
 
 
 ## Takes Feel and its containers and jobs, by the names in LINKED (`Feel._link_jobs`).
@@ -315,6 +317,20 @@ func _status_motes(real_delta: float) -> void:
 		var count: int = floori(rate * real_delta + _rng.randf())
 		if count > 0:
 			feel._spectacle.status_motes(card[ElementBase.STATUS_LOOK_CARD] as StringName, card[ElementBase.STATUS_LOOK_LAYER] as int, BodyView.drawn_of(enemy), 4.0 * FeelScript.STATUS_ZOOM, status_color(id), count, id)
+
+
+## The shown statuses' loops (`ElementSounds`, one a status for all its bodies): told each body that
+## shows one and where it is drawn; `middle` is the world point in the picture's middle.
+func _status_sounds(real_delta: float, middle: Vector2) -> void:
+	_element_sounds.begin_bodies()
+	for at in _status_enemies.size():
+		if _status_effect[at] < 0:
+			continue
+		var enemy := instance_from_id(_status_enemies[at]) as Node2D
+		var card: Array = _status_card(_status_shown[at])
+		if enemy != null and not card.is_empty():
+			_element_sounds.afflicted(card[ElementBase.STATUS_LOOK_CARD] as StringName, BodyView.drawn_of(enemy))
+	_element_sounds.end_bodies(real_delta, middle)
 
 
 ## The shown statuses' smoke plumes over `real_delta` seconds (`PlumeKind.statuses`: a burning

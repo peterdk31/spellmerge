@@ -28,6 +28,13 @@ extends SpellComponent
 ## while a beam carrying this infusion is on (Feel's beam sounds, `gameplay/feel/beam_sounds.gd`), so
 ## a fire beam hums with a low roar in it. Its recipe is in the card's own `sounds/<id>/` folder.
 @export var held_hint: StringName = &""
+## Its voice in a hit (a sound id; empty: none): played over the carrier's own hit sound when a hit
+## carrying it lands (Feel's element sounds, `gameplay/feel/element_sounds.gd`), so a fire bolt lands
+## as fire.
+@export var hit_hint: StringName = &""
+## The quiet loop of a body that has its status (a sound id; empty: none): held while any body heard
+## has it, one loop for all of them (`gameplay/feel/element_sounds.gd`), so a burning crowd is one fire.
+@export var status_hum: StringName = &""
 
 # --- Look (staffs B6a) ----------------------------------------------------------------
 

@@ -47,6 +47,8 @@ extends RefCounted
 ## the drawing after, from its own table; the manager's DERIVED `hit_table` and `hit_view`.
 
 const FIRST_ROWS: int = 256
+## The elements of a plain hit.
+const NO_ELEMENTS: Array[StringName] = []
 ## The most rows kept for a reader that has not read them (see the class doc).
 const MOST_HELD: int = 8192
 ## `write`'s `shown_tag` when the impact is drawn with the row's own spell tag.
@@ -61,7 +63,7 @@ const ROW_REACTION: int = 4
 const ROW_ARC: int = 5
 ## Not state: the rows are read only while they are sent (and by the drawing), and the applier is
 ## set up by Combat.
-const DERIVED: Array[StringName] = [&"rows", &"kind", &"tick", &"caster", &"target", &"target_id", &"actor", &"at", &"heading", &"tag", &"look_tag", &"shot", &"count", &"amount", &"hit_kind", &"reaction", &"card", &"body", &"core", &"look", &"colour", &"sending", &"told", &"applier", &"ticks", &"held", &"first", &"view"]
+const DERIVED: Array[StringName] = [&"rows", &"kind", &"tick", &"caster", &"target", &"target_id", &"actor", &"at", &"heading", &"tag", &"look_tag", &"shot", &"count", &"amount", &"hit_kind", &"reaction", &"card", &"body", &"core", &"look", &"colour", &"elements", &"sending", &"told", &"applier", &"ticks", &"held", &"first", &"view"]
 
 ## The rows written since the last `empty`.
 var rows: int = 0
@@ -95,6 +97,9 @@ var body: PackedInt32Array = PackedInt32Array()
 var core: PackedColorArray = PackedColorArray()
 var look: PackedInt32Array = PackedInt32Array()
 var colour: PackedColorArray = PackedColorArray()
+## A damage row's elements in order (its hit profile's `element_ids`, shared and never written after
+## it is made; empty for a plain hit), so the drawing sounds a hit in its elements.
+var elements: Array[Array] = []
 ## The row whose own events are being sent (its impact, its damage's, its death's), -1 when none (a
 ## nested one gives the outer back): a reader that listens to them for hand-sent ones leaves these
 ## to the rows.
@@ -250,6 +255,9 @@ func _swap_columns(to: HitTable) -> void:
 	names = card
 	card = to.card
 	to.card = names
+	var lists: Array[Array] = elements
+	elements = to.elements
+	to.elements = lists
 	# Each table's own `target` as long as the columns it took.
 	if target.size() < caster.size():
 		target.resize(caster.size())
@@ -285,6 +293,7 @@ func _append_to(to: HitTable) -> void:
 		to.core[at_row] = core[row]
 		to.look[at_row] = look[row]
 		to.colour[at_row] = colour[row]
+		to.elements[at_row] = elements[row]
 		at_row += 1
 	to.rows = at_row
 
@@ -307,8 +316,9 @@ func write(who: int, node: Node, point: Vector2, way: Vector2, spell: int, slot:
 
 
 ## A damage row, returned: `by` dealt `dealt` to `node` (actor `id`, its own colour `own`) at
-## `point`, a hit of kind `what` by the shot `slot` (-1 for none) of the carrier card `carrier_card`.
-func write_damage(by: int, node: Node, id: int, point: Vector2, dealt: float, what: StringName, slot: int, carrier_card: StringName, own: Color) -> int:
+## `point`, a hit of kind `what` by the shot `slot` (-1 for none) of the carrier card `carrier_card`,
+## in the elements `of` (kept as it is, not copied).
+func write_damage(by: int, node: Node, id: int, point: Vector2, dealt: float, what: StringName, slot: int, carrier_card: StringName, own: Color, of: Array[StringName] = NO_ELEMENTS) -> int:
 	var row: int = _next(ROW_DAMAGE, by, node, point)
 	actor[row] = id
 	amount[row] = dealt
@@ -316,6 +326,7 @@ func write_damage(by: int, node: Node, id: int, point: Vector2, dealt: float, wh
 	shot[row] = slot
 	card[row] = carrier_card
 	colour[row] = own
+	elements[row] = of
 	return row
 
 
@@ -390,6 +401,7 @@ func _fit(size: int) -> void:
 	hit_kind.resize(size)
 	reaction.resize(size)
 	colour.resize(size)
+	elements.resize(size)
 	at.resize(size)
 	heading.resize(size)
 	tag.resize(size)

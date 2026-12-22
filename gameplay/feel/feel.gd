@@ -131,6 +131,7 @@ const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const CastSoundsScript := preload("res://gameplay/feel/cast_sounds.gd")
 const HitRepeatsScript := preload("res://gameplay/feel/hit_repeats.gd")
 const BeamSoundsScript := preload("res://gameplay/feel/beam_sounds.gd")
+const ElementSoundsScript := preload("res://gameplay/feel/element_sounds.gd")
 const CardSoundsScript := preload("res://gameplay/feel/card_sounds.gd")
 const CueSizeScript := preload("res://gameplay/feel/cue_size.gd")
 const RoomAmbienceScript := preload("res://gameplay/feel/room_ambience.gd")
@@ -547,6 +548,8 @@ var _held: HeldSoundsScript = null
 var _card_sounds: CardSoundsScript = CardSoundsScript.new()
 ## A live beam's hum and its infusions' loops (`beam_sounds.gd`).
 var _beam_sounds: BeamSoundsScript = null
+## The elements' voices in hits and the loops of the statuses on bodies (`element_sounds.gd`).
+var _element_sounds: ElementSoundsScript = ElementSoundsScript.new()
 ## The room in play's sound under the music (atmosphere D, `room_ambience.gd`): which, and its accents.
 var _ambience: RoomAmbienceScript = null
 ## What the bodies sound of their own: their phases' held sounds and cues, and the music they and the
@@ -1234,6 +1237,9 @@ func _ready() -> void:
 	_beam_sounds = BeamSoundsScript.new()
 	_beam_sounds.held = _held
 	_beam_sounds.cards = _card_sounds
+	_element_sounds.audio = audio
+	_element_sounds.held = _held
+	_element_sounds.cards = _card_sounds
 	_ambience = RoomAmbienceScript.new()
 	_ambience.name = "RoomAmbience"
 	_ambience.events = events
@@ -1767,6 +1773,7 @@ func step(real_delta: float) -> void:
 		_lanes.step(real_delta)
 	if _held != null:
 		_held.spells = spells
+		_job_statuses._status_sounds(real_delta, focus)
 		_held.step()
 	_job_view._step_rooms(real_delta, seats_here)
 	if _body_sounds != null:

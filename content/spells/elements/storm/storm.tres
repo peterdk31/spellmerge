@@ -24,4 +24,6 @@ tint = Color(0.9490, 0.7608, 0.1882, 1)
 look_id = &"gusts"
 cast_hint = &"storm_hint"
 held_hint = &"storm_hum"
+hit_hint = &"storm_hint"
+status_hum = &"storm_hum"
 blueprint = SubResource("Resource_blueprint")

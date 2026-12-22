@@ -20,3 +20,5 @@ tint = Color(0.8784, 0.3490, 0.1843, 1)
 look_id = &"embers"
 cast_hint = &"fire_hint"
 held_hint = &"fire_hum"
+hit_hint = &"fire_hint"
+status_hum = &"fire_hum"

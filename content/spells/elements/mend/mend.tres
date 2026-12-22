@@ -30,5 +30,6 @@ heals = true
 look_id = &"motes"
 cast_hint = &"mend_hint"
 held_hint = &"mend_hum"
+hit_hint = &"mend_hint"
 levels = Array[ExtResource("9_level")]([SubResource("Resource_level1")])
 blueprint = SubResource("Resource_blueprint")

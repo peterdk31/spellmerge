@@ -8,6 +8,7 @@ extends Object
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const HitRepeatsScript := preload("res://gameplay/feel/hit_repeats.gd")
+const ElementSoundsScript := preload("res://gameplay/feel/element_sounds.gd")
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
@@ -18,7 +19,7 @@ const EXPIRE_CUE: StringName = &"expire"
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_job_cues", &"_job_view", &"_juiced_frame", &"_juiced_step", &"_juiced_body", &"_juiced_by", &"_juiced_kind", &"_card_sounds", &"_react_actor", &"_react_of_actor", &"_react_sprites", &"_react_scale", &"_react_written", &"_react_left", &"_react_total", &"_react_amount", &"_flash_seconds", &"_body_looks", &"_hit_repeats"]
+const LINKED: Array[StringName] = [&"feel", &"_job_cues", &"_job_view", &"_juiced_frame", &"_juiced_step", &"_juiced_body", &"_juiced_by", &"_juiced_kind", &"_card_sounds", &"_react_actor", &"_react_of_actor", &"_react_sprites", &"_react_scale", &"_react_written", &"_react_left", &"_react_total", &"_react_amount", &"_flash_seconds", &"_body_looks", &"_hit_repeats", &"_element_sounds"]
 
 var feel: FeelScript = null
 var _job_cues: FeelCues = null
@@ -40,6 +41,7 @@ var _react_amount: PackedFloat32Array
 var _flash_seconds: PackedFloat32Array
 var _body_looks: BodyLooksScript
 var _hit_repeats: HitRepeatsScript
+var _element_sounds: ElementSoundsScript
 
 
 ## Takes Feel and its containers and jobs, by the names in LINKED (`Feel._link_jobs`).
@@ -258,7 +260,7 @@ func read_rows(table: HitTable) -> void:
 				left = false
 				_leave_impact(left_body, left_caster, left_frame, left_looked)
 			var body: int = bodies[row]
-			_damage(casters[row], body, instance_from_id(body) as Node, table.actor[row], table.colour[row], table.amount[row], points[row], table.hit_kind[row], cards[row], ROW_FRAMES + ticks[row])
+			_damage(casters[row], body, instance_from_id(body) as Node, table.actor[row], table.colour[row], table.amount[row], points[row], table.hit_kind[row], cards[row], ROW_FRAMES + ticks[row], table.elements[row])
 		elif what == HitTable.ROW_DEATH:
 			_death_row(table, row)
 	if left:
@@ -342,8 +344,8 @@ func _on_damage_dealt(caster: int, target: Variant, amount: float, position: Vec
 ## before), its shake and its sound. `caster` dealt `amount` at `position` to the body of instance id
 ## `body` (0 for none; `node`, while it is still there; actor `hit_id`, own colour `own`), a hit of
 ## kind `kind` (`&""`: none told) by the carrier card `card`, in `frame` (a physics frame, or a row's
-## tick, ROW_FRAMES).
-func _damage(caster: int, body: int, node: Node, hit_id: int, own: Color, amount: float, position: Vector2, kind: StringName, card: StringName, frame: int) -> void:
+## tick, ROW_FRAMES), in the `elements` (their ids, in order; none for a hand-sent one).
+func _damage(caster: int, body: int, node: Node, hit_id: int, own: Color, amount: float, position: Vector2, kind: StringName, card: StringName, frame: int, elements: Array = HitTable.NO_ELEMENTS) -> void:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
 	var preset: FeelPresetScript = feel.preset
 	var spectacle: SpectacleScript = feel._spectacle
@@ -405,6 +407,9 @@ func _damage(caster: int, body: int, node: Node, hit_id: int, own: Color, amount
 		spectacle.begin_hit(caster, 0)
 	_juice(position, shake, &"" if repeat else sound, aim, tint, size, at, colours)
 	spectacle.end_hit()
+	# Its elements' voices over it, within the frame's hit sounds.
+	if not repeat and not elements.is_empty() and FeelScript.CARD_SOUND_KINDS.has(kind) and feel._hit_sounds < FeelScript.HIT_SOUNDS_PER_FRAME:
+		feel._hit_sounds += _element_sounds.hit(elements, position, feel._clock, FeelScript.HIT_SOUNDS_PER_FRAME - feel._hit_sounds)
 	if repeat:
 		# The sound of the hit it repeats is still this hit's (a kill stops it, `_on_enemy_died`).
 		feel._hit_voice = voice

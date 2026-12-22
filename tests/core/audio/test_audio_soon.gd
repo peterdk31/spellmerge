@@ -118,7 +118,7 @@ func test_a_louder_start_in_the_frame_keeps_the_voices_own_jitter() -> void:
 
 
 func test_every_placed_sound_gets_back_what_the_pan_takes_off() -> void:
-	book.know_as(&"hum", book.long)
+	book.know([&"hit", &"hum"])
 	var players: Array[AudioStreamPlayer2D] = [
 		audio.voices.player(audio.play(&"hit", Vector2.INF, -3.0)) as AudioStreamPlayer2D,
 		audio.held.voice_of(audio.hold(&"hum", null, Vector2.ZERO, INF, -3.0)),

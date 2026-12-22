@@ -33,6 +33,14 @@ A cast or a hit must sound as it is seen (the owner, 2026-12-22). What core/audi
 
 What is left is the machine's: the browser's and the system's own buffers, and the headphones. Bluetooth ones add 100 to 200 ms. To tell in ten seconds: play with the computer's speakers or a wired headphone; if the delay goes, it was the headphones.
 
+## How loud a sound is
+
+A file is baked to its family's level (docs/STYLE.md, "Sound"), and the game keeps the balance between the families (the owner, 2026-12-22):
+
+- **A placed sound in the middle of the picture plays at its own level** (`PlacedVoice.MIDDLE`): Godot's pan takes 6 dB off there, and it is put back. Don't make up for it in a file or a call.
+- **Everything plays 3 dB down together** (`HEADROOM`, `core/audio/buses.gd`): room for a crowd, since a browser's samples pass no limiter. Measured with four players' spells in a full room over the fight's music, 19 s: no second over full scale, the loudest twentieth at -0.6 dB (at 0 dB down, 47% of the seconds went over).
+- A crowd has all 12 one-shot voices busy, so another effect takes a voice, not room. Held loops (16) do add: keep many alike to one or two loops.
+
 ## Allowed files
 
 `.ogg` audio, plus Godot's `.import` files, `.license` files and the manifest; and for generated sound a recipe (`<id>.sound.json`), the `AudioStreamRandomizer` of its variants (`<id>.tres`), a sound folder's `assets.json`, shared instruments (`patches/<name>.patch.json`) and a music track's score (`<track>.score.json`). Limits: **5 MB per `.ogg`**, 1 MB for anything else.

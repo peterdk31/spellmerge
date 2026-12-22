@@ -18,7 +18,8 @@ extends Resource
 ## staff tip along its live aim, as long as the carrier of the cue's `tag` reaches (times `reach`,
 ## 1 by default) and as wide as it hits, in the cue's tint, brightening, its dashes marching and its
 ## arrowhead growing until the cast leaves (`Spells.is_winding`; `size` is the wind-up's seconds).
-## A carrier that is not aimed (a nova, an orbit) shows none. `gameplay/feel/lanes.gd` draws it.
+## A carrier that is not aimed (a nova, an orbit) shows none, but for a beam that circles its caster:
+## a lane for each copy, its arrow the way it will turn. `gameplay/feel/lanes.gd` draws it.
 ##
 ## A `spiral` part (the owner, 2026-12-04: "The wind_up of a black hole should be spiraling(?) motes
 ## being sucked into the wand tip") is a wind-up's look on its caster's staff tip: motes drawn in from

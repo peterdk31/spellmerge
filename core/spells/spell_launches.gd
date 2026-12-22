@@ -370,6 +370,12 @@ func _nova_share(spell: CompiledSpell, actor: int, staff: int) -> float:
 	return _cast_turn[index]
 
 
+## How far the novas of a staff's cast number `cast` (its casts before it) stand turned off their aim,
+## as a share of the gap between two ways (`_nova_share`).
+static func nova_share(cast: int) -> float:
+	return fposmod(float(cast) * SpellLimits.RING_STEP, 1.0)
+
+
 ## One firing of `spell` along `heading`, as a nova when it has one (owner, 2026-11-09): the cast
 ## made `copies` times from `origin` by the same caster, copy k along `heading` turned by `spin`
 ## (`_nova_share`) and k/copies of a full turn, and the card's cue (`nova`) played once at the
@@ -511,7 +517,7 @@ func _recoil(spell: CompiledSpell, tag: int, actor: int, heading: Vector2) -> vo
 
 ## Degrees (as radians) off the aim of shot `n` of `count`: none for one shot, an even ring
 ## for a 360 degree spread, otherwise an even fan centred on the aim.
-func _fan_angle(n: int, count: int, spell: CompiledSpell) -> float:
+static func fan_angle(n: int, count: int, spell: CompiledSpell) -> float:
 	if count <= 1:
 		return 0.0
 	if spell.spread >= 360.0:

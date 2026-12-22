@@ -21,7 +21,18 @@ extends RefCounted
 ## it is spawned (`Projectiles.set_orbit`), so no carrier knows about orbit. Taking it out again is
 ## this file, the card folder, those calls, and `set_orbit` in the projectile manager.
 
+##
+## Every second cast of an enemy's staff may go round the other way (`StaffBase.orbit_turns_back`,
+## `turns_back`; the owner's boss, docs/milestones/graveyard.md): its shots and its beams alike take
+## the cast's way as they start (`way_of`). A telegraph draws a lane for each copy of a beam that
+## circles (`lanes_of`, `lane_turn`), worked out as the launch does it (`SpellLaunches._cast_nova`).
+
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
+
+## The most lanes a circling beam's telegraph shows.
+const LANES_MOST: int = 8
+## The cards that start a spell elsewhere than at its caster's body.
+const ELSEWHERE: Array[int] = [ModifierBase.Behaviour.PENTA, ModifierBase.Behaviour.SKYFALL, ModifierBase.Behaviour.TOTEM]
 
 ## Not state: the runtime's kit, set up again (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"_kit"]
@@ -55,6 +66,59 @@ static func reach_of(spell: CompiledSpell, carrier: Carrier) -> float:
 ## turns it faster and Slow slower. 0 for one that does not circle.
 func sweep_of(spell: CompiledSpell) -> float:
 	return Orbit.drift_of(spell, _kit.carrier_of(spell)) * spell.speed_scale
+
+
+## True when cast number `cast` (its casts before it) of `staff` goes round the other way.
+static func turns_back(staff: StaffBase, cast: int) -> bool:
+	return staff != null and staff.orbit_turns_back and cast % 2 == 1
+
+
+## Which way what the launch tagged `tag` casts goes round: 1, or -1 when its staff's latest cast turns
+## back.
+func way_of(tag: int) -> float:
+	return -1.0 if _kit.cast_turns_back(SpellTag.caster_of(tag), SpellTag.staff_of(tag)) else 1.0
+
+
+## How many lanes tell where the copies of `spell` start when it is a ray that circles its caster's own
+## body on `carrier` (Mirror's, Nova's and Split's; at most LANES_MOST), 0 for any other spell and for
+## one that starts elsewhere (Penta's ring, Skyfall's spot, a totem's). Copies that start the same way
+## share one. With too many, a fan shows only its middle, then what is left thins out evenly.
+static func lanes_of(spell: CompiledSpell, carrier: Carrier) -> int:
+	if not carrier.has(CarrierTraits.RAY) or not orbits_on(spell, carrier):
+		return 0
+	for elsewhere: int in ELSEWHERE:
+		if spell.behaviour(elsewhere) > 0.0:
+			return 0
+	var ways: int = _ways_of(spell)
+	return mini(ways * _fan_of(spell, ways), LANES_MOST)
+
+
+## Radians off the aim lane `n` of `lanes_of(spell)` points, for a cast that is its staff's number `cast`.
+static func lane_turn(spell: CompiledSpell, n: int, cast: int) -> float:
+	var ways: int = _ways_of(spell)
+	var fan: int = _fan_of(spell, ways)
+	var copies: int = ways * fan
+	@warning_ignore("integer_division")
+	var copy: int = n * copies / LANES_MOST if copies > LANES_MOST else n
+	# Of a fan cut to one beam its middle one, or of an even fan one of the two beside it.
+	@warning_ignore("integer_division")
+	var shot: int = copy % fan if fan == spell.shots else spell.shots / 2
+	var novas: int = spell.nova_ways()
+	var spin: float = SpellLaunches.nova_share(cast) * TAU / float(novas) if novas > 1 else 0.0
+	@warning_ignore("integer_division")
+	return spin + TAU * float(copy / fan) / float(ways) + SpellLaunches.fan_angle(shot, spell.shots, spell)
+
+
+## How many ways round a cast of `spell` goes, evenly: its nova's, twice as many with a Mirror when that
+## one's fall between them (an even nova's fall on its own).
+static func _ways_of(spell: CompiledSpell) -> int:
+	var ways: int = spell.nova_ways()
+	return ways * 2 if spell.mirrors() and ways % 2 == 1 else ways
+
+
+## How many beams of a fan of `spell` get a lane, with `ways` of them: all, or its middle.
+static func _fan_of(spell: CompiledSpell, ways: int) -> int:
+	return spell.shots if ways * spell.shots <= LANES_MOST or ways == 1 else 1
 
 
 ## The point the launch of `spell` by `actor` from `origin` circles when no body of the actor's own
@@ -98,6 +162,7 @@ func circle(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag: int)
 	if not around.is_finite():
 		return
 	var drift: float = Orbit.drift_of(spell, carrier)
+	var back: float = way_of(tag)
 	var circled: bool = false
 	for n in count:
 		var slot: int = slots[n]
@@ -107,7 +172,7 @@ func circle(slots: PackedInt32Array, count: int, spell: CompiledSpell, tag: int)
 		if way.is_zero_approx():
 			way = projectiles.get_position_of(slot) - around
 		var angle: float = DMath.angle(way) if not way.is_zero_approx() else 0.0
-		circled = projectiles.set_orbit(slot, spell.orbit_radius, angle, drift, centre) or circled
+		circled = projectiles.set_orbit(slot, spell.orbit_radius, angle, drift, centre, back) or circled
 	var cue: StringName = spell.cue_of(ModifierBase.Behaviour.ORBIT)
 	if circled and cue != &"" and _kit.events != null:
 		_kit.set_cue_tag(tag)

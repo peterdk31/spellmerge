@@ -42,7 +42,8 @@ var stage: Stage = Stage.NONE
 var move: FadeMove = null
 var left: float = 0.0
 var quiet_left: float = 0.0
-## Seconds since the last one ended (or since the body came into play).
+## Seconds since the last one ended (or since the body came into play); set back when no place was
+## free, so it is RETRY seconds short (below 0 for a move made more often).
 var rested: float = 0.0
 ## True while it comes back from one that was called off: no quiet follows it.
 var called_off: bool = false
@@ -62,7 +63,7 @@ func start(asked: FadeMove) -> bool:
 	if not ready_for(asked):
 		return false
 	if not _find_place(asked).is_finite():
-		rested = maxf(asked.every - RETRY, 0.0)
+		rested = asked.every - RETRY
 		return false
 	move = asked
 	_enter(Stage.OUT, asked.out_seconds)
@@ -237,9 +238,11 @@ func _clear_of_wizards(spot: Vector2, clearance: float) -> bool:
 	if actor.actors == null:
 		return true
 	for seat in Actor.ActorsScript.SEATS:
-		for id: int in [actor.actors.home_of_seat(seat), actor.actors.actor_of_seat(seat)]:
-			if id == Actor.ActorsScript.NONE or id == actor.id:
-				continue
-			if spot.distance_squared_to(actor.actors.places[id]) < clearance * clearance:
-				return false
+		if _is_near(actor.actors.home_of_seat(seat), spot, clearance) or _is_near(actor.actors.actor_of_seat(seat), spot, clearance):
+			return false
 	return true
+
+
+## True when the body `id` (another than this one) stands nearer than `clearance` to `spot`.
+func _is_near(id: int, spot: Vector2, clearance: float) -> bool:
+	return id != Actor.ActorsScript.NONE and id != actor.id and spot.distance_squared_to(actor.actors.places[id]) < clearance * clearance

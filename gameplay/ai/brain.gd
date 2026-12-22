@@ -1706,9 +1706,10 @@ func _steer_off_keep_outs(intent: ActorIntent) -> void:
 ## the module is loaded (the owner, 2026-12-17: `ShotKernel.keep_out_steer`, native/src/hazards_near.cpp,
 ## the whole probe in one call: the wells' and hazards' questions and the walks' wall tests of the up
 ## to ten ways it tries); else, or when it refuses (the hazard grid not built this step), the GDScript.
+## A body that hovers always asks the GDScript: the kernel's walks mind a prop's ground.
 func _keep_out_answer(move: Vector2) -> Vector3:
 	var kernel: Object = actor.projectiles.hazard_kernel()
-	if kernel != null:
+	if kernel != null and not actor.hovers():
 		var answer: Vector3 = _cpp_keep_out_answer(kernel, move)
 		if int(answer.z) != KEEP_REFUSED:
 			return answer

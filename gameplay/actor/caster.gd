@@ -451,7 +451,8 @@ func _step_souls(delta: float) -> void:
 		if _soul_bits & (1 << at) == 0:
 			continue
 		_soul_since[at] = minf(_soul_since[at] + delta, SIGIL_CLOCK_MOST)
-		if _soul_since[at] < _soul_every[at] or not holds(at):
+		if _soul_since[at] < _soul_every[at] or not holds(at) or actor.holds_casts():
+			# Due while it may cast nothing (`FadeAway`), it is asked for as soon as it may.
 			continue
 		_soul_since[at] = 0.0
 		if actor.events != null:

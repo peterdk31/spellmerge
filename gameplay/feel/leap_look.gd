@@ -51,6 +51,9 @@ var _shadows: Dictionary[int, Array] = {}
 ## this look's clock, in seconds.
 var _risen: Dictionary[int, float] = {}
 var _clock: float = 0.0
+## The frame each body of `_drawn` was last drawn in, and the frame's number.
+var _drawn_at: Dictionary[int, int] = {}
+var _frame: int = 0
 
 
 func _init() -> void:
@@ -62,6 +65,7 @@ func _init() -> void:
 ## `delta`: the frame's seconds (a hover's bob and rise).
 func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float = 0.0) -> void:
 	_clock = fposmod(_clock + delta, BOB_SECONDS)
+	_frame += 1
 	# The frame reads the table's view, never the table (perf plan T4-10c).
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	var up: int = 0
@@ -87,6 +91,7 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 				height += _hover_of(body, delta)
 				over = body.seen.wall_radius() + OVER if body.seen.is_over_props() else 0.0
 			_drawn[body.get_instance_id()] = height
+			_drawn_at[body.get_instance_id()] = _frame
 			_lift(body, height, over)
 			table.drawn.sort_lower(ids[n], over)
 	if _drawn.size() > up:
@@ -160,16 +165,18 @@ func _forget_risen() -> void:
 			_risen.erase(key)
 
 
-## Every body drawn in the air that is in it no more (or went) is drawn where it stands again.
+## Every body drawn in the air that is in it no more (or went, or is far from every view) is drawn
+## where it stands again.
 func _put_back(table: ActorsView) -> void:
 	for key: int in _drawn.keys():
 		var body := instance_from_id(key) as Actor
-		if body != null and _is_up(body):
+		if _drawn_at[key] == _frame:
 			continue
 		if body != null and body.is_inside_tree():
 			_lift(body, 0.0)
 			if table != null and body.id != ActorsScript.NONE:
 				table.drawn.sort_lower(body.id, 0.0)
 		_drawn.erase(key)
+		_drawn_at.erase(key)
 		_shadows.erase(key)
 		_risen.erase(key)

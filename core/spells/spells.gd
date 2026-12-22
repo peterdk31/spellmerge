@@ -1171,12 +1171,13 @@ func is_winding(actor: int, staff: int) -> bool:
 	return _job_casts._in_range(actor, staff) and _wind_due[actor * SpellLimits.STAFFS + staff] != INF
 
 
-## True while a cast of this actor's works from its hand: a beam, a swing (`Carrier.in_hand`).
+## True while a cast of this actor's works from its hand: a beam, a swing (`Carrier.in_hand`), or one
+## with firings still to leave its body (a burst's later ones, a held carrier's repeat, an echo).
 func in_hand(actor: int) -> bool:
-	for carrier: Carrier in _carriers.values():
-		if carrier.in_hand(actor):
+	for kind: StringName in _carriers:
+		if (_carriers[kind] as Carrier).in_hand(actor):
 			return true
-	return false
+	return _job_fires.has_firing_left(actor)
 
 
 ## Seconds before this actor's staff may cast again.

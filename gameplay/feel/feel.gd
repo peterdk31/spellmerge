@@ -1709,7 +1709,7 @@ func step(real_delta: float) -> void:
 	_fall_look.step(_actor_table(), real_delta, _fall_motes if _spectacle.motes_on() else Callable())
 	_leap_look.step(_actor_table(), _near_bodies, real_delta)
 	if _fade_look != null:
-		_fade_look.step(_actor_table(), _near_bodies)
+		_fade_look.step(_actor_table(), _near_bodies, real_delta)
 	if not _rise_motes.is_valid():
 		_rise_motes = _throw_rise_motes
 	if _departure_rise != null:

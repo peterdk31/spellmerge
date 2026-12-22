@@ -8,7 +8,8 @@ extends Node2D
 ## fades in.
 ##
 ## All of it is drawn from the body's state, never from an event, so a machine that joins or a snapshot
-## restored in the middle of one draws it as it is; only the two cues need the moment itself seen. What
+## restored in the middle of one draws it as it is; only the two cues need the moment itself seen. The
+## glow of one that died while it was gone closes where it lay. What
 ## else is drawn at a body fades with it where it is drawn (its shadow, carried light, status, shell and
 ## stagger bar each read `fade_shown`). Only the body's canvas item is written, no member of a node.
 ##
@@ -35,6 +36,8 @@ const OPENS: float = 0.25
 const LIGHTER: float = 0.45
 ## How hot it is by the end of its time (the ring shader's beat, which fills it).
 const GLOW_HEAT: float = 0.6
+## Seconds the glow of one that died while gone takes to close.
+const CLOSE_SECONDS: float = 0.25
 
 ## Plays the cue (id, actor, at): Feel's.
 var play_cue: Callable = Callable()
@@ -42,9 +45,19 @@ var play_cue: Callable = Callable()
 var _ids: PackedInt32Array = PackedInt32Array()
 ## The bodies drawn fading (by instance id): whether each was gone at the last frame.
 var _drawn: Dictionary[int, bool] = {}
-## Where each was last seen before it went, and which come back from being gone (a ring closes there).
+## Where each was last seen, and which come back from being gone (a ring closes there).
 var _places: Dictionary[int, Vector2] = {}
 var _returning: Dictionary[int, bool] = {}
+## Each one's glow as last drawn: how wide (pixels), how far through its time, and its colour.
+var _glow_radius: Dictionary[int, float] = {}
+var _glow_through: Dictionary[int, float] = {}
+var _glow_tint: Dictionary[int, Color] = {}
+## The glows left closing (one that died while gone), one entry each: where, and the seconds left.
+var _left_at: PackedVector2Array = PackedVector2Array()
+var _left_seconds: PackedFloat32Array = PackedFloat32Array()
+var _left_radius: PackedFloat32Array = PackedFloat32Array()
+var _left_through: PackedFloat32Array = PackedFloat32Array()
+var _left_tint: PackedColorArray = PackedColorArray()
 var _rings: Array[Sprite2D] = []
 var _rings_used: int = 0
 
@@ -59,8 +72,8 @@ func _ready() -> void:
 
 
 ## Draw every fading body of `actor_table` as it is now, and put back the ones whole again; with `near`,
-## only its bodies.
-func step(actor_table: ActorsScript, near: NearBodiesScript = null) -> void:
+## only its bodies. `delta`: the frame's seconds (a left glow's closing).
+func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float = 0.0) -> void:
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	var fading: int = 0
 	var rings_before: int = _rings_used
@@ -74,14 +87,15 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null) -> void:
 				continue
 			fading += 1
 			_draw_body(table, body)
-	for at in range(_rings_used, rings_before):
-		_rings[at].visible = false
 	if _drawn.size() > fading:
 		_put_back()
+	_step_left(delta)
+	for at in range(_rings_used, rings_before):
+		_rings[at].visible = false
 
 
 static func _is_fading(body: Actor) -> bool:
-	return body.is_inside_tree() and (body.seen.is_gone() or body.seen.fade_shown() < 1.0)
+	return body.id != ActorsScript.NONE and body.is_inside_tree() and not body.seen.is_dying() and (body.seen.is_gone() or body.seen.fade_shown() < 1.0)
 
 
 func _draw_body(table: ActorsView, body: Actor) -> void:
@@ -95,18 +109,42 @@ func _draw_body(table: ActorsView, body: Actor) -> void:
 	if not gone and was_drawn and _drawn[key]:
 		_returning[key] = true
 	_drawn[key] = gone
-	if not gone:
-		_places[key] = body.seen.place_seen()
+	_places[key] = body.seen.place_seen()
 	RenderingServer.canvas_item_set_modulate(body.get_canvas_item(), Color(1.0, 1.0, 1.0, smoothstep(0.0, 1.0, shown)))
+	_glow_radius[key] = 0.0
 	if gone:
-		_ring(table, body, smoothstep(0.0, OPENS, body.seen.fade_glow()), body.seen.fade_glow())
+		_glow(table, body, smoothstep(0.0, OPENS, body.seen.fade_glow()), body.seen.fade_glow())
 	elif _returning.has(key):
-		_ring(table, body, 1.0 - smoothstep(0.0, 1.0, shown), 1.0)
+		_glow(table, body, 1.0 - smoothstep(0.0, 1.0, shown), 1.0)
 
 
 ## The glow of `body`, `open` (0 to 1) of its width, its time `through` (0 to 1) run.
-func _ring(table: ActorsView, body: Actor, open: float, through: float) -> void:
+func _glow(table: ActorsView, body: Actor, open: float, through: float) -> void:
+	var key: int = body.get_instance_id()
 	var radius: float = (body.seen.wall_radius() + GLOW_PAD) * open
+	var tint: Color = ProjectileManagerScript.ramp_light(table.ramp_of(body.id))
+	_glow_radius[key] = radius
+	_glow_through[key] = through
+	_glow_tint[key] = tint
+	_ring(body.seen.place_seen(), radius, through, tint)
+
+
+## The left glows close, `delta` seconds on.
+func _step_left(delta: float) -> void:
+	for at in range(_left_seconds.size() - 1, -1, -1):
+		_left_seconds[at] -= delta
+		if _left_seconds[at] <= 0.0:
+			_left_at.remove_at(at)
+			_left_seconds.remove_at(at)
+			_left_radius.remove_at(at)
+			_left_through.remove_at(at)
+			_left_tint.remove_at(at)
+			continue
+		_ring(_left_at[at], _left_radius[at] * _left_seconds[at] / CLOSE_SECONDS, _left_through[at], _left_tint[at])
+
+
+## A ring of `radius` round `at` in the colour `tint`, its time `through` (0 to 1) run.
+func _ring(at: Vector2, radius: float, through: float, tint: Color) -> void:
 	if radius < 1.0:
 		return
 	if _rings_used == _rings.size():
@@ -114,9 +152,8 @@ func _ring(table: ActorsView, body: Actor, open: float, through: float) -> void:
 	var sprite: Sprite2D = _rings[_rings_used]
 	_rings_used += 1
 	var side: float = 2.0 * ceilf(radius + GLOW_EDGE)
-	var tint: Color = ProjectileManagerScript.ramp_light(table.ramp_of(body.id))
 	sprite.visible = true
-	sprite.position = body.seen.place_seen().round()
+	sprite.position = at.round()
 	sprite.offset = Vector2(-side * 0.5, -side * 0.5)
 	sprite.region_rect = Rect2(0.0, 0.0, side, side)
 	var material := sprite.material as ShaderMaterial
@@ -146,11 +183,21 @@ func _put_back() -> void:
 		var body := instance_from_id(key) as Actor
 		if body != null and _is_fading(body):
 			continue
-		if body != null:
+		var died: bool = body == null or body.seen.is_dying()
+		if died and _glow_radius[key] > 0.0:
+			_left_at.append(_places[key])
+			_left_seconds.append(CLOSE_SECONDS)
+			_left_radius.append(_glow_radius[key])
+			_left_through.append(_glow_through[key])
+			_left_tint.append(_glow_tint[key])
+		if not died:
 			RenderingServer.canvas_item_set_modulate(body.get_canvas_item(), Color.WHITE)
 		_drawn.erase(key)
 		_places.erase(key)
 		_returning.erase(key)
+		_glow_radius.erase(key)
+		_glow_through.erase(key)
+		_glow_tint.erase(key)
 
 
 ## How many bodies it draws fading now, and how many glows (tests).

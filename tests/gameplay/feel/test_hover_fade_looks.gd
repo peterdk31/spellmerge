@@ -123,6 +123,45 @@ func test_a_fade_is_smooth_and_glows_where_it_will_appear() -> void:
 	look.free()
 
 
+func test_the_glow_of_one_that_dies_while_gone_closes() -> void:
+	var look := FadeLookScript.new()
+	root.add_child(look)
+	var body: Actor = _body(false, true)
+	body.fade.rested = 100.0
+	body.fade.start(body.data.profile.fade)
+	for i in 70:
+		body.tick_step(FRAME)
+		look.step(fx.actors, null, FRAME)
+	check(body.is_gone() and look.glows() == 1, "it glows")
+	var width: float = look.glow(0).region_rect.size.x
+	body.die(-1)
+	var frames: int = 0
+	for i in 60:
+		look.step(fx.actors, null, FRAME)
+		if look.glows() == 0:
+			break
+		frames += 1
+		var now: float = look.glow(0).region_rect.size.x
+		check(now <= width and width - now <= 6.0, "it closes: %s after %s" % [now, width])
+		width = now
+	check(frames >= 10, "over some frames: %d" % frames)
+	check_equal(look.drawn(), 0, "and the body is let go")
+	look.free()
+
+
+func test_a_hoverer_far_from_every_view_is_let_go() -> void:
+	var look := LeapLook.new()
+	var body: Actor = _body(true, false)
+	look.step(fx.actors, null, FRAME)
+	check_equal(look.drawn(), 1, "drawn up")
+	var near := LeapLook.NearBodiesScript.new()
+	near.count = 0
+	look.step(fx.actors, near, FRAME)
+	check_equal(look.drawn(), 0, "far, it is let go")
+	look.step(fx.actors, null, FRAME)
+	check(look.height_of(body) >= LeapLook.HOVER - LeapLook.BOB, "and near again it is up already")
+
+
 func test_a_machine_that_joins_in_the_middle_draws_it_as_it_is() -> void:
 	var body: Actor = _body(false, true)
 	body.fade.rested = 100.0

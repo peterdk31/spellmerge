@@ -168,6 +168,13 @@ func test_with_no_place_it_stays_put() -> void:
 	var body: Actor = _still(move)
 	check(not body.fade.start(move) and not body.fade.is_fading(), "it does not start")
 	check(not body.fade.ready_for(move), "and does not ask again at once")
+	# Not even one made as often as can be.
+	move.every = 0.0
+	body.fade.rested = 0.0
+	check(not body.fade.start(move) and not body.fade.ready_for(move), "it waits before it looks again")
+	_tick(body, roundi(FadeAway.RETRY / STEP) + 1)
+	check(body.fade.ready_for(move), "and then may")
+	move.every = 1.0
 	# The last place goes while it fades out: it comes back where it was.
 	move.clearance = 0.0
 	body.fade.rested = move.every
@@ -295,6 +302,39 @@ func test_a_live_beam_keeps_it_and_ends_quietly_when_it_goes() -> void:
 	_until(body, FadeAway.Stage.GONE)
 	_tick(body, 2)
 	check(not fx.spells.in_hand(body.id), "it is gone with its caster")
+
+
+func test_a_thrown_ring_and_a_burst_to_come_are_casts_under_way() -> void:
+	for cards: Array in [["chakram"], ["hammer"], ["javelin"], ["burst", "bolt"], ["echo", "bolt"]]:
+		_world(1)
+		var body: Actor = _still(_move(), [cards])
+		_tick(body)
+		body.aim = Vector2.RIGHT
+		check(body.caster.cast(0), "%s: it casts" % [cards])
+		var worked: int = 0
+		for i in 60:
+			_tick(body)
+			if not body.caster.is_winding(0) and body.caster.is_casting():
+				worked += 1
+		check(worked >= 1, "%s: under way after its wind-up: %d ticks" % [cards, worked])
+		check(not body.caster.is_casting(), "%s: and over in the end" % [cards])
+
+
+func test_its_ai_fades_with_any_staff_that_works_from_its_hand() -> void:
+	for cards: Array in [["chakram"], ["spray"], ["katana"], ["claws"]]:
+		_world(1)
+		fx.players[0].set_local_place(Vector2(150.0, 80.0))
+		var body: Actor = _enemy(_move(0.5), [cards])
+		var fades: int = 0
+		var was: FadeAway.Stage = FadeAway.Stage.NONE
+		for i in 500:
+			var casting: bool = body.caster.is_casting()
+			_tick(body)
+			if body.fade.stage == FadeAway.Stage.OUT and was != FadeAway.Stage.OUT:
+				fades += 1
+				check(not casting, "%s: never in a cast" % [cards])
+			was = body.fade.stage
+		check(fades >= 2, "%s: it fades all the same: %d" % [cards, fades])
 
 
 func test_a_possession_goes_on_through_it() -> void:

@@ -724,6 +724,9 @@ func _break_dead(enemy: Node, keep: int = -1) -> int:
 	var preset: FeelPresetScript = feel.preset
 	var body: Sprite2D = _body_sprite(enemy)
 	var art: Sprite2D = _body_art(body)
+	if enemy is Actor and (enemy as Actor).seen.is_gone():
+		# Faded out (`FadeAway`: an add whose boss died): there is nothing to see to break.
+		return feel._spectacle.body_source(art)
 	if body != null and art != body:
 		_leave_remnant(body, enemy)
 	elif body != null and keep >= 0:

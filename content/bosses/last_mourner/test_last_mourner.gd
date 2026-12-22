@@ -101,6 +101,18 @@ func test_its_entrance_and_intro_are_heard_and_over_in_time() -> void:
 	check(String(intro.reveal_cue).begins_with("mourner_") and _longest(intro.reveal_cue) > 0.0, "a reveal of its own, not the shared door")
 
 
+## Its burial is heard beat by beat too, and the staff is at rest before the earth closes over it.
+func test_its_burial_is_heard() -> void:
+	var burial: BossBurial = MOURNER.burial
+	var heard: Array[StringName] = []
+	for stage: EntranceStage in burial.stages:
+		if stage.cue == &"":
+			continue
+		heard.append(stage.cue)
+		check(stage.from + _longest(stage.cue) <= burial.seconds + 0.01, "%s is over when the earth closes" % stage.cue)
+	check_equal(heard, [&"mourner_rest", &"mourner_unravel", &"mourner_return", &"mourner_dim", &"mourner_open", &"mourner_sink"] as Array[StringName], "its beats")
+
+
 ## The seconds of the longest variant of the sound that `cue` plays, which has its name.
 func _longest(cue: StringName) -> float:
 	var registry: Node = root.get_node("Registry")

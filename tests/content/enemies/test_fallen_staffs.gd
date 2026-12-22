@@ -24,7 +24,7 @@ const CARDS: Array[Array] = [
 ## Bolts a cast sends: a mirrored pair, a fan of three, a ring of eight.
 const BOLTS: Array[int] = [2, 3, 8]
 ## Seconds from one cast to the next, at least and at most.
-const EVERY: Vector2 = Vector2(2.2, 3.0)
+const EVERY: Vector2 = Vector2(2.3, 2.8)
 
 
 func test_each_holds_its_cards_and_stands_in_the_crypts_pool() -> void:
@@ -57,16 +57,17 @@ func test_each_casts_its_bolts_at_its_pace_and_never_moves() -> void:
 		var casts: Array[int] = []
 		var sent: Array[int] = []
 		var mana: float = body.caster.mana_of(0)
-		var look := body.get_node(^"CreatureLook") as CreatureLook
-		var highest: float = 0.0
+		var sprite := body.get_node(^"Sprite") as Sprite2D
+		var rest: Vector2 = ArtDetail.draw_scale(sprite.texture)
+		var moved: int = 0
 		for step in 200:
-			if casts.is_empty():
-				highest = maxf(highest, look.lift())
-			var before: int = world.projectiles.count
+			var before: int = world.projectiles.get_count()
 			world.run(body, 1)
+			if sprite.offset != Vector2.ZERO or not sprite.scale.is_equal_approx(rest):
+				moved += 1
 			if body.caster.mana_of(0) < mana:
 				casts.append(step)
-				sent.append(world.projectiles.count - before)
+				sent.append(world.projectiles.get_count() - before)
 			mana = body.caster.mana_of(0)
 		check(casts.size() >= 4, "%s: it keeps casting: %s" % [id, casts])
 		if casts.size() >= 4:
@@ -74,7 +75,7 @@ func test_each_casts_its_bolts_at_its_pace_and_never_moves() -> void:
 			check(every >= EVERY.x and every <= EVERY.y, "%s: a cast every %.2f s" % [id, every])
 			check_equal(sent[0], BOLTS[i], "%s: the bolts of a cast" % id)
 		check_equal(body.position, Vector2.ZERO, "%s: it never moves" % id)
-		check_equal(highest, 0.0, "%s: nor bobs, waiting" % id)
+		check_equal(moved, 0, "%s: nor does its picture bob, push or stretch, casts included" % id)
 		world.free_all()
 
 
@@ -89,8 +90,11 @@ func test_a_seat_that_possesses_one_casts_its_staff_from_where_it_stands() -> vo
 		var mana: float = body.caster.mana_of(0)
 		world.hold(0, &"move_right")
 		world.hold(0, &"staff_1")
-		world.run(40)
-		check(body.caster.mana_of(0) < mana, "%s: the seat's button casts its staff" % data.id)
+		var least: float = mana
+		for step in 40:
+			world.run(1)
+			least = minf(least, body.caster.mana_of(0))
+		check(least < mana, "%s: the seat's button casts its staff" % data.id)
 		check_equal(body.position, Vector2(0.0, 60.0), "%s: and it stays where it stands" % data.id)
 		world.free_all()
 

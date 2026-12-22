@@ -59,6 +59,25 @@ func test_the_task_builds_one_page_of_the_content_s_own_pixels() -> void:
 	check(count > 20, "the foes', props' and decals' art (%d)" % count)
 
 
+## The packing wastes little, whatever order the art comes in (graveyard GY5: short pictures on tall
+## shelves took half a page), and lays no picture over another.
+func test_the_page_is_packed_tightly_and_nothing_overlaps() -> void:
+	var regions: Array[Rect2] = []
+	for made: AtlasTexture in TexturePage._source.keys():
+		if made.atlas == TexturePage.shared_pages[0]:
+			regions.append(made.region)
+	var filled: float = 0.0
+	var overlaps: int = 0
+	for i in regions.size():
+		filled += regions[i].get_area()
+		for j in range(i + 1, regions.size()):
+			if regions[i].intersects(regions[j]):
+				overlaps += 1
+	check_equal(overlaps, 0, "no two pictures overlap")
+	var share: float = filled / TexturePage.shared_pages[0].get_size().x / TexturePage.shared_pages[0].get_size().y
+	check(share > 0.8, "the art fills the page it takes: %.2f of it" % share)
+
+
 func test_foes_of_two_kinds_draw_from_one_page() -> void:
 	var imp: Actor = _world.imp()
 	var husk: Actor = _world.enemy(HuskData.scene, HuskData, Vector2(64.0, 0.0))

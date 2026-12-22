@@ -83,7 +83,8 @@ const HOP_IDLE: float = 1.0
 ## False: it never hops, only bobs, walking or standing (a body that hovers).
 @export var hops: bool = true
 ## True: it is planted in the ground (a Fallen Staff, graveyard GY7): it neither hops nor bobs, and
-## no shadow is cast under it, as its art stands in its own earth.
+## no shadow is cast under it, as its art stands in its own earth; its cast's staff animation glows and
+## sets its mood but neither pushes nor stretches it.
 @export var planted: bool = false
 
 var _idle_texture: Texture2D = null
@@ -270,7 +271,10 @@ func _hop(delta: float, dir: Vector2) -> void:
 	# The staff animation of its cast (ActorLook's pose: lift, push, shake) on top: none to show
 	# while it plays none and left nothing to put back (`show_pose`'s own test, without its call).
 	if not dir.is_zero_approx() or _pose_stretched or _glow_material != null:
-		at += show_pose(sprite, _face, false, _hop_time, dir)
+		var pushed: Vector2 = show_pose(sprite, _face, planted, _hop_time, dir)
+		# A planted body glows and scowls with its cast, but its earth stays where it is.
+		if not planted:
+			at += pushed
 	if at != _lift:
 		# Whole pixels: most steps the body is where it was.
 		_lift = at

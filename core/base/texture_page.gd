@@ -310,38 +310,43 @@ class SharedBuild:
 		read(_textures.size())
 		var pages: Array[Image] = []
 		var used: PackedInt32Array = PackedInt32Array()
-		var places: Array[Vector3i] = []
-		var x: int = 0
-		var y: int = 0
-		var row: int = 0
-		var page: Image = null
+		# The tallest first, each on the first shelf with room for it, so a shelf holds pictures of
+		# about one height and its end is filled by later ones (in the order gathered, half a page went
+		# to the gaps). A tie keeps the order gathered: the same pages every time.
+		var order: Array[int] = []
 		for i in _textures.size():
+			if _images[i] != null:
+				order.append(i)
+		order.sort_custom(func(a: int, b: int) -> bool:
+			var tall_a: int = _images[a].get_height()
+			var tall_b: int = _images[b].get_height()
+			return a < b if tall_a == tall_b else tall_a > tall_b)
+		# Where each texture goes (page, x, y; page -1: none), and the shelves (page, y, the x free from).
+		var places: Array[Vector3i] = []
+		places.resize(_textures.size())
+		places.fill(Vector3i(-1, 0, 0))
+		var shelves: Array[Vector3i] = []
+		for i: int in order:
 			var image: Image = _images[i]
-			if image == null:
-				places.append(Vector3i(-1, 0, 0))
-				continue
 			var w: int = image.get_width()
 			var h: int = image.get_height()
-			if page != null and x + w > SHARED_SIDE:
-				x = 0
-				y += row + GAP
-				row = 0
-			if page == null or y + h > SHARED_SIDE:
-				page = Image.create_empty(SHARED_SIDE, SHARED_SIDE, false, Image.FORMAT_RGBA8)
-				pages.append(page)
-				used.append(0)
-				x = 0
-				y = 0
-				row = 0
-			page.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(x, y))
-			places.append(Vector3i(pages.size() - 1, x, y))
-			used[pages.size() - 1] = maxi(used[pages.size() - 1], y + h)
-			x += w + GAP
-			row = maxi(row, h)
+			var on: int = 0
+			while on < shelves.size() and shelves[on].z + w > SHARED_SIDE:
+				on += 1
+			if on == shelves.size():
+				if pages.is_empty() or used[-1] + h > SHARED_SIDE:
+					pages.append(Image.create_empty(SHARED_SIDE, SHARED_SIDE, false, Image.FORMAT_RGBA8))
+					used.append(0)
+				shelves.append(Vector3i(pages.size() - 1, used[-1], 0))
+				used[-1] += h + GAP
+			var shelf: Vector3i = shelves[on]
+			pages[shelf.x].blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(shelf.z, shelf.y))
+			places[i] = Vector3i(shelf.x, shelf.z, shelf.y)
+			shelves[on].z += w + GAP
 		var made: Array[Texture2D] = []
 		for p in pages.size():
 			# Only as tall as its shelves (video memory).
-			var image: Image = pages[p].get_region(Rect2i(0, 0, SHARED_SIDE, maxi(used[p], 1)))
+			var image: Image = pages[p].get_region(Rect2i(0, 0, SHARED_SIDE, maxi(used[p] - GAP, 1)))
 			var texture := ImageTexture.create_from_image(image)
 			# The page's CPU copy, for tests (`pixels_of`); a release build keeps none.
 			if OS.is_debug_build():

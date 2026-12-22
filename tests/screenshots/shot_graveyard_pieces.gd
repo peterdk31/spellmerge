@@ -80,7 +80,7 @@ func _decor() -> void:
 		stand(PropBody.make(root.get_node("Registry").call("get_resource", &"props", piece[0]) as PropBase), piece[1])
 	for i in 60:
 		await physics_frame
-	await snap(Vector2(310.0, 165.0), "graveyard_decor", Vector2i(184, 100), 3)
+	await snap(Vector2(312.0, 156.0), "graveyard_decor", Vector2i(156, 86), 4)
 
 
 ## A run of one crypt room, its own enemies taken out, and the Fallen Staffs in it.

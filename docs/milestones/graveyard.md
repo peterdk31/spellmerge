@@ -64,7 +64,7 @@ Picture 01 is a fight room, 02 and 03 the boss's arena.
 
 | | Reused | New |
 | --- | --- | --- |
-| Ground | `turf` (dark grass) and `earth` (paths, worn patches), edge `crypt_edge`: islands of meadow hanging in the dark, as the crypt's slabs do | none |
+| Ground | `grave_turf` (its own grass: the hub's `turf` is another green) and `grave_earth` (paths, worn patches), edge `crypt_edge`: islands of meadow hanging in the dark, as the crypt's slabs do | none |
 | Light | the spell light and the crypt's kind of `shade`, colder: `ambient` 0.62 to 0.66 | an iron lantern with a cold flame |
 | Mist | `RoomMist` with new numbers: thicker, greener, more of it in the middle | none |
 | Weather | the mist's drift, the air's motes | a few dead leaves in the air (a `MoteKind`). No rain: it would hide small shots |
@@ -78,7 +78,7 @@ Picture 01 is a fight room, 02 and 03 the boss's arena.
 ### Rooms
 
 - **Eight fight rooms** to begin with: 704×416 to 960×576, two or three sockets on the 32 px grid. Each is one idea: a path between rows of stones; a fenced plot with a gap; three open graves in a ring; a tree in the middle; a long lane; a crowded corner and an empty one; two plots joined by a neck; a round clearing. With four mirrorings each that is 32 places, enough for a level's fights.
-- **A rest room** with two sockets at least, quiet: one lantern, one bench-high slab, and a row of small graves with names worn off.
+- **A rest room** with two sockets at least, quiet: one lantern and a row of four old graves, in the ordinary tombstones' three shapes. (Planned as one bench-high slab and small graves with the names worn off; neither has art of its own yet.)
 
 ### Enemies
 

@@ -1,85 +1,55 @@
 {
-	"version": 1,
-	"kind": "held",
-	"family": "held",
-	"seconds": 12.0,
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 330,
-				"to": 520,
-				"curve": "arch",
-				"q": 0.7
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 176,
-				"q": 8.0
-			},
-			"gain": -8
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 263,
-				"q": 8.0
-			},
-			"gain": -11
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "high",
-				"from": 1800,
-				"q": 0.8
-			},
-			"gain": -30
-		},
-		{
-			"source": "sine",
-			"pitch": 55,
-			"gain": -20
-		},
-		{
-			"source": "sine",
-			"pitch": 55.25,
-			"gain": -20
-		},
-		{
-			"source": "sine",
-			"pitch": 82.5,
-			"gain": -25
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 260,
-				"to": 420,
-				"curve": "arch",
-				"q": 0.8
-			},
-			"start": 2.0,
-			"length": 7.0,
-			"amp": {
-				"shape": "arch",
-				"power": 1.6
-			},
-			"gain": -6
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.25,
-			"size": 1.6
-		}
-	},
-	"gain": -5.4,
-	"notes": "A crypt's low room tone: dark noise rolled off above a few hundred hertz, breathing on a slow swell, with two hollow stone resonances in it, a faint hiss and a very soft beating drone. Remade from the first ambience file of the same id (atmosphere D), at its level: 5.4 dB under the family's (gain -5.4), since the bed is under everything."
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 37,
+ "layers": [
+  {
+   "name": "draught",
+   "source": "wind_gaps",
+   "pitch": 50,
+   "rate": 0.075,
+   "last": 3.6,
+   "calm": 0.62,
+   "sing": 0.3
+  },
+  {
+   "name": "settling",
+   "source": "stirring",
+   "material": "stone",
+   "pitch": 105,
+   "rate": 0.08,
+   "last": 1.3,
+   "ring": 1.6,
+   "gain": -6,
+   "send": 5
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 2.4,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   },
+   {
+    "type": "low",
+    "hz": 1300,
+    "q": 0.6
+   }
+  ],
+  "glue": {
+   "threshold": -8,
+   "ratio": 2.2,
+   "attack": 0.25,
+   "release": 1.8
+  },
+  "limit": 12
+ },
+ "gain": -5,
+ "notes": "The crypt's air, for hours under the music: a slow draught past posts and doorways, down for longer than it is up, and now and then a stone somewhere taking its weight. 37 s round, so no one hears it come again."
 }

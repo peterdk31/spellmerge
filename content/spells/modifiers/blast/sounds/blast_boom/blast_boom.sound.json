@@ -1,84 +1,100 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 1.1,
-	"vary": {
-		"pitch": 0.03,
-		"time": 0.08,
-		"seed": 301
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 80,
-				"to": 26
-			},
-			"length": 0.6,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 1.8
-			},
-			"gain": -2,
-			"drive": 2.8
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 1100,
-				"to": 140,
-				"q": 0.9,
-				"curve": "exp"
-			},
-			"length": 0.95,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 1.6
-			},
-			"gain": 0
-		},
-		{
-			"patch": "fire_roar",
-			"gain": -3,
-			"length": 0.7,
-			"filter": {
-				"from": 900,
-				"to": 180
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 620,
-				"to": 300,
-				"q": 1.4
-			},
-			"length": 0.08,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.4
-			},
-			"gain": -5
-		},
-		{
-			"patch": "fire_crackle",
-			"gain": -6,
-			"start": 0.12,
-			"length": 0.8
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.32,
-			"size": 1.5
-		},
-		"lowpass": 2400
-	},
-	"notes": "A blast going off: an explosion made at a Blast card's own radius (40 px), a driven sine boom falling from 80 to 26 Hz, a low rumble of noise closing from 1.1 kHz to 140 Hz, a burst of flame, a short dull crack at its start and debris crackling out. Feel plays it deeper and louder for a bigger blast and higher and softer for a smaller one (`CueBase.size_ref`)."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.0,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 307
+ },
+ "layers": [
+  {
+   "name": "burst",
+   "source": "shot",
+   "weight": 1,
+   "sharp": 0.3,
+   "size": 0.72
+  },
+  {
+   "name": "ground",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.5,
+   "size": 0.75,
+   "start": 0.008,
+   "gain": -3
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 120,
+   "to": 40,
+   "fall": 0.045,
+   "ring": 0.5,
+   "rough": 0.4,
+   "gain": -1
+  },
+  {
+   "name": "stones",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 120,
+    "to": 700
+   },
+   "count": 26,
+   "over": 0.6,
+   "bunch": 1.4,
+   "hardness": 0.5,
+   "ring": 0.8,
+   "start": 0.07,
+   "gain": -11
+  },
+  {
+   "name": "dirt",
+   "source": "breaks",
+   "pitch": {
+    "from": 450,
+    "to": 2600
+   },
+   "count": 46,
+   "over": 0.6,
+   "bunch": 1.7,
+   "even": 0.9,
+   "start": 0.04,
+   "gain": -13,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 4200,
+     "q": 0.6
+    }
+   ]
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.45,
+  "mix": -13
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 28
+   }
+  ],
+  "drive": 8,
+  "limit": 12,
+  "glue": {
+   "threshold": -1,
+   "ratio": 2.2,
+   "attack": 0.006,
+   "release": 0.12
+  }
+ },
+ "gain": -3,
+ "notes": "A blast goes off at your feet: a cannon's front, the ground giving under it, and stones and dirt coming down. Over in under a second, so four of them are four and no roar."
 }

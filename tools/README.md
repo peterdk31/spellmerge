@@ -40,6 +40,7 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `fire.py` | fire: `crackle` (wood breaking in runs, silence between) and a little `flame`; its head says how little |
 | `wind.py` | `wind_gaps` (past posts, edges and gaps: rooms with walls, ruins) and `wind_open` (over open ground; keep its room dry); both blow `calm` between gusts `last` long, `rate` a second |
 | `nature.py` | `splash` (something thrown in; `size`, `spray`), `surge` (waves) |
+| `places.py` | what a place does by itself, for ambience: `drip` (one drop; `pitch` its bubble's note, `pool` how deep the water is) and `stirring` (something vast far off, turning: `rate`, `last`, quiet after each and at a loop's end) |
 | `void.py` | `hollow`, the Void: breaths that swell out of nothing and stop dead; a blow belongs at the end of one |
 | `creature.py` | `throat`, a growl, roar, groan or yelp: `pitch`, `size`, `rough`, `gape` (how wide the mouth opens) |
 | `players.py`, `hands.py` | who plays a line and how a hand moves; brass, piano, harp, plucked strings (`pluck`), drums, hides, bells, cymbals |

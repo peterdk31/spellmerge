@@ -1,8 +1,8 @@
 extends "res://tests/support/relic_rig.gd"
-## Stray Glimmer (content/relics/stray_glimmer/; the owner, 2026-12-22: "a vanish", "Steer the glow"):
+## Glimmer Cape (content/relics/glimmer_cape/; the owner, 2026-12-22: "a vanish", "Steer the glow"):
 ## used, its wearer fades out, its stick moves the glow where it will come back, and it recharges. How a
 ## body fades and its glow is steered is tests/gameplay/actor/test_steered_glow.gd.
-const ID: StringName = &"stray_glimmer"
+const ID: StringName = &"glimmer_cape"
 const STEP: float = 1.0 / 60.0
 
 var _refused: Array[String] = []

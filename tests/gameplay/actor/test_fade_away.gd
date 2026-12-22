@@ -10,7 +10,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const ROOM := Rect2(0.0, 0.0, 480.0, 320.0)
 const START := Vector2(80.0, 80.0)
 const STEP: float = Fixture.STEP
-const GLIMMER: StringName = &"stray_glimmer"
+const GLIMMER: StringName = &"glimmer_cape"
 const RECHARGE: float = 12.0
 
 var fx: Fixture

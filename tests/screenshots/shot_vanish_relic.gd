@@ -1,24 +1,104 @@
 extends "res://tests/support/relic_clip.gd"
 ## The relic that vanishes, in play (the owner, 2026-12-22), two wizards:
 ##
-## - `stray_glimmer`: player one uses Stray Glimmer inside a ring of shots closing on it and steers its
+## - `glimmer_cape`: player one uses Glimmer Cape inside a ring of shots closing on it and steers its
 ##   glow round a pillar and out through the ring, player two looking on.
 ## - `hover_and_vanish`: the two abilities together, as the Last Mourner has them: player one, held up by
 ##   Thistledown, vanishes before a pit and appears on its far side, player two left behind on this one.
+## - `two_capes`: both players vanish at once and cross, each in its own colour.
+## - `beside_the_mourner`: player one and the Last Mourner vanish at once, side by side.
+##
+## `-- <clip>` takes that one alone.
 
-const GLIMMER: StringName = &"stray_glimmer"
+const GLIMMER: StringName = &"glimmer_cape"
 const HOVER: StringName = &"thistledown"
 ## The ring's shots: how many, how far out they start, and how fast they close.
 const RING: int = 20
 const RING_AT: float = 120.0
 const RING_SPEED: float = 85.0
+const MOURNER: EnemyBase = preload("res://content/bosses/last_mourner/last_mourner.tres")
+
+
+## Drives a body that walks `way`, nothing else.
+class Walker:
+	extends ActorController
+	var way: Vector2 = Vector2.ZERO
+
+	func think(actor: Actor, _delta: float) -> void:
+		actor.intent.move = way
 
 
 func take() -> void:
-	if not _seat_two() or not await _start(PINNED_ROOM, [GLIMMER] as Array[StringName]) or not await _vanish():
+	var only: PackedStringArray = OS.get_cmdline_user_args()
+	if not _seat_two():
 		return
-	if await _start(PIT_ROOM, [GLIMMER, HOVER] as Array[StringName]):
+	var capes: Array[StringName] = [GLIMMER]
+	if _wants(only, "glimmer_cape") and (not await _start(PINNED_ROOM, capes) or not await _vanish()):
+		return
+	if _wants(only, "two_capes") and (not await _start(PINNED_ROOM, capes) or not await _cross()):
+		return
+	if _wants(only, "beside_the_mourner") and (not await _start(PINNED_ROOM, capes) or not await _beside_the_mourner()):
+		return
+	if _wants(only, "hover_and_vanish") and await _start(PIT_ROOM, [GLIMMER, HOVER] as Array[StringName]):
 		await _across()
+
+
+static func _wants(only: PackedStringArray, clip: String) -> bool:
+	return only.is_empty() or only.has(clip)
+
+
+## Both players at once, past each other.
+func _cross() -> bool:
+	var middle: Vector2 = _clear_spot(Vector2(128.0, 40.0))
+	_put(_one, middle + Vector2(-80.0, -16.0))
+	_put(_two, middle + Vector2(80.0, 24.0))
+	_two.inventory.add(ItemStack.of(ItemKinds.RELIC, GLIMMER, 1))
+	await settle(60)
+	var frames: Array[Image] = []
+	for tick in 130:
+		if tick == 20:
+			_use(GLIMMER)
+			_use(GLIMMER, 1)
+			_walks[0].move = Vector2(0.75, 0.2)
+			_walks[1].move = Vector2(-0.75, -0.2)
+		elif tick == 84:
+			_walks[0].move = Vector2.ZERO
+			_walks[1].move = Vector2.ZERO
+		if tick % EVERY == 0:
+			frames.append(crop_round(await grab(), on_screen(middle), HALF))
+		await settle(1)
+	_keep(frames, "two_capes")
+	return true
+
+
+func _beside_the_mourner() -> bool:
+	var middle: Vector2 = _clear_spot(Vector2(128.0, 40.0))
+	_put(_one, middle + Vector2(-90.0, 24.0))
+	_put(_two, middle + Vector2(-330.0, 24.0))
+	var data := MOURNER.duplicate() as EnemyBase
+	data.relics = [GLIMMER]
+	var boss := data.scene.instantiate() as Actor
+	boss.data = data
+	_stand(boss, middle + Vector2(20.0, 30.0))
+	var walker := Walker.new()
+	boss.drive(walker)
+	await settle(150)
+	var frames: Array[Image] = []
+	for tick in 130:
+		if tick == 20:
+			_use(GLIMMER)
+			ItemUses.use(boss, ItemKinds.bag_of(ItemKinds.RELIC), GLIMMER, boss.events)
+			_walks[0].move = Vector2(0.4, 0.0)
+			walker.way = Vector2(0.4, 0.0)
+		elif tick == 84:
+			_walks[0].move = Vector2.ZERO
+			walker.way = Vector2.ZERO
+		if tick % EVERY == 0:
+			frames.append(crop_round(await grab(), on_screen(middle + Vector2(0.0, -14.0)), HALF))
+		await settle(1)
+	_keep(frames, "beside_the_mourner")
+	boss.queue_free()
+	return true
 
 
 func _vanish() -> bool:
@@ -60,7 +140,7 @@ func _vanish() -> bool:
 	if _one.place().x < middle.x:
 		fail("the glow did not get past the pillar: %s" % _one.place())
 		return false
-	_keep(frames, "stray_glimmer")
+	_keep(frames, "glimmer_cape")
 	pillar.queue_free()
 	foe.queue_free()
 	await settle(30)

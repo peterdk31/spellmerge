@@ -39,7 +39,7 @@ Items found during runs, passive or used. Some add a small bonus; the best chang
 
   | Effect | What it does | Its numbers | Example |
   | --- | --- | --- | --- |
-  | `VanishUse` | its user fades out; gone, nothing reaches it and its stick steers the glow where it comes back, by the rules of a walk: walls, shut doors, props and pits stop it, unless it hovers too | `move`, a `FadeMove`: `out_seconds`, `glow_seconds`, `in_seconds`, `steer_speed` | Stray Glimmer: 0.2, 1.0 and 0.25 s at 220 px/s, recharging 12 s |
+  | `VanishUse` | its user comes apart into glimmers; gone, nothing reaches it and its stick steers them where it comes back, by the rules of a walk: walls, shut doors, props and pits stop it, unless it hovers too | `move`, a `FadeMove`: `out_seconds`, `glow_seconds`, `in_seconds`, `steer_speed` | Glimmer Cape: 0.35, 1.0 and 0.35 s at 220 px/s, recharging 12 s |
   | `HoverUse` | its user hovers (`hovers`, above) for a while; at its end over a pit they fall, over a prop they glide off it | `seconds`, at least 1 | Thistledown: 4 s, recharging 16 s |
 
   An active relic with one of these is a `.tres` with other numbers. **A new effect is a new script** there that extends `UseEffect` (`refusal`: why the body cannot now, said to its player and nothing spent; `begin`; `problems`; `reach` and `takes` for one that takes its user somewhere, so an AI knows where it can come back). An effect belongs to the body once begun: dropping the relic, or taking it off, does not end it. It recharges from the press. Its test uses `tests/support/relic_rig.gd`'s `_check_active_relic`.
@@ -59,7 +59,7 @@ Items found during runs, passive or used. Some add a small bonus; the best chang
 2. Edit the `.tres` values: name, description (one line, understandable alone), `tier`, its grafts and card changes. A new kind of thing a card does is engine work in `core/`, not a relic's.
 3. Replace the icons (Claude's are drawn by `tools/icon_art.py`, a function and a line in its `ICONS`) and their lines in the folder's `assets.json`.
 4. Write its test on the relic rig (`tests/support/relic_rig.gd`: `_check_relic`, `_wizard`, `_shots_of_cast`; a ward's `_check_ward`; a pass's `_foe`, `_watch`, `_landed_on`, `_cast_out`): what it changes in play, and where it does nothing.
-5. Give it a line in each chest table and the shelf (content/rewards, at its tier).
+5. Give it a line in each chest table and the shelf (content/rewards, at its tier), or leave it out of all of them and let the foe that wears it lay it by a chance (`EnemyBase.relic_drops`, content/enemies/README.md; Trailing Hem).
 6. Run the checks below, then open a PR using the template.
 
 ## Example to copy

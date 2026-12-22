@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/dash/sounds/dash_hit/dash_hit.sound.json",
-			"recipe_hash": "sha256:c98f694903a49225bbed512f38e84304c1efccf5e543225a4bb7db0c94218507",
+			"recipe_hash": "sha256:07f36de95183e71746c23b65f0eaa19c3432b6d5bae77e4d8a73e1ad1ead1be1",
 			"audio_hash": "sha256:58c8fadaafe7fee2bddd059539d02bacb10989f8c3e8e70e8eb71b9d5e3ef811",
 			"loudness": -33.0,
 			"peak": -13.4
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/dash/sounds/dash_hit/dash_hit.sound.json",
-			"recipe_hash": "sha256:c98f694903a49225bbed512f38e84304c1efccf5e543225a4bb7db0c94218507",
+			"recipe_hash": "sha256:07f36de95183e71746c23b65f0eaa19c3432b6d5bae77e4d8a73e1ad1ead1be1",
 			"audio_hash": "sha256:c495b82be393512d2167ad1f8827127bf1320216866ea2bc5d49b99ae2f3cf2d",
 			"loudness": -33.0,
 			"peak": -15.2
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/dash/sounds/dash_hit/dash_hit.sound.json",
-			"recipe_hash": "sha256:c98f694903a49225bbed512f38e84304c1efccf5e543225a4bb7db0c94218507",
+			"recipe_hash": "sha256:07f36de95183e71746c23b65f0eaa19c3432b6d5bae77e4d8a73e1ad1ead1be1",
 			"audio_hash": "sha256:6368d46680e8e9ab302442650c914934d777f91831070afeaee5c6c91ac184e5",
 			"loudness": -33.0,
 			"peak": -16.2
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/dash/sounds/dash_hit/dash_hit.sound.json",
-			"recipe_hash": "sha256:c98f694903a49225bbed512f38e84304c1efccf5e543225a4bb7db0c94218507",
+			"recipe_hash": "sha256:07f36de95183e71746c23b65f0eaa19c3432b6d5bae77e4d8a73e1ad1ead1be1",
 			"audio_hash": "sha256:f5b38203bff896aa5bfa8cb3886093b600a31d0132cb1a43b68018118f8ec50c",
 			"loudness": -33.0,
 			"peak": -16.4

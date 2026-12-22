@@ -20,13 +20,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sound  # noqa: E402
-import sound_engines  # noqa: E402
 import sound_meter  # noqa: E402
 from acoustic import instruments, lines, recipe, score  # noqa: E402
-from sound_schema import SoundError  # noqa: E402
+from sound_schema import SoundError, patches_named  # noqa: E402
 from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
 
 if HAS_NUMPY:
@@ -85,11 +85,11 @@ class RecipeTest(unittest.TestCase):
 
     def test_a_patch_is_merged_under_the_layers_own_keys(self) -> None:
         patches = {"blow": {"version": 2, "layer": {**PUSH, "ring": 0.5}, "notes": "a blow"},
-                   "old": {"version": 1, "layer": {"source": "sine", "pitch": 100}, "notes": "the first engine's"}}
+                   "old": {"version": 1, "layer": PUSH, "notes": "of a version that is no more"}}
         found = recipe.validate(one({"patch": "blow", "ring": 0.2}), patches)["layers"][0]
         self.assertEqual((found["from"], found["ring"]), (160, 0.2))
         self.refused(one({"patch": "none"}), "layers[0].patch", patches)
-        self.assertIn("old engine's patch", self.refused(one({"patch": "old"}), "layers[0].patch", patches))
+        self.refused(one({"patch": "old"}), "patch old.version", patches)
 
     def test_each_changes_its_own_variant_only(self) -> None:
         data = one({**PUSH, "name": "blow"}, variants=2, master={"drive": 2},
@@ -100,6 +100,25 @@ class RecipeTest(unittest.TestCase):
         self.assertEqual((first["master"], second["master"]), ({"drive": 2}, {"drive": 2, "limit": 9}))
         data["each"][1]["layers"] = {"nobody": {}}
         self.refused(data, "each[1].layers.nobody")
+
+    def test_each_is_checked(self) -> None:
+        def broken(where: str, layers: dict | None = None, **first: object) -> None:
+            each = [{"notes": "as it is", **first}, {"notes": "lower", "layers": layers or {}}]
+            self.refused(one({**PUSH, "name": "blow"}, variants=2, each=each), where)
+        self.refused(one(PUSH, variants=3, each=[{"notes": "x"}]), "each")
+        self.refused(one(PUSH, each=[{"notes": "x"}]), "each")
+        self.refused(one({"source": "air", "pitch": 300}, kind="held", family="held", each=[{"notes": "x"}]), "variants")
+        self.refused(one(PUSH, variants=1, each=[{}]), "each[0].notes")
+        broken("each[1].layers.blow", {"blow": 3})
+        broken("each[1].layers.blow", {"blow": {"patch": "p"}})
+        broken("each[1] as a whole: layers[0].to", {"blow": {"to": -5}})
+        broken("each[0].add[0].wobble", add=[{**PUSH, "wobble": 1}])
+
+    def test_a_patch_named_by_an_added_layer_is_the_recipes(self) -> None:
+        data = one(PUSH, variants=2, each=[{"notes": "as it is"}, {"notes": "two", "add": [{"patch": "blow"}]}])
+        self.assertEqual(patches_named(data), ["blow"], "so its hash follows the patch")
+        whole = recipe.validate(data, {"blow": {"version": 2, "layer": {**PUSH, "to": 50}, "notes": "a blow"}})
+        self.assertEqual([layer["to"] for layer in recipe.variant(whole, 2)["layers"]], [60, 50])
 
     def test_a_crackles_moments(self) -> None:
         def fire(kind: str = "sfx", start: float = 0.0, **own: object) -> dict:
@@ -189,14 +208,8 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(score.loop_samples(whole), round(score.clock(whole).seconds * score.RATE))
 
 
-class EnginesTest(unittest.TestCase):
-    """The two engines beside each other in tools/sound.py."""
-
-    def test_the_version_picks_the_engine_and_its_hash(self) -> None:
-        self.assertIs(sound_engines.of({"version": 2}), sound_engines.SECOND)
-        for other in ({"version": 1}, {"version": 3}, {}, [], None):
-            self.assertIs(sound_engines.of(other), sound_engines.FIRST)
-        self.assertNotEqual(sound_engines.FIRST.sound_stamp({}, {}), sound_engines.SECOND.sound_stamp(SOUNDS["bell"], {}))
+class EngineTest(unittest.TestCase):
+    """The engine as tools/sound.py has it."""
 
     def test_checking_needs_no_numpy(self) -> None:
         # The check CI runs, in a Python that cannot import numpy.
@@ -204,10 +217,11 @@ class EnginesTest(unittest.TestCase):
         ran = subprocess.run([sys.executable, "-c", code], cwd=sound.ROOT, capture_output=True, text=True)
         self.assertEqual((ran.returncode, ran.stdout.strip()), (0, "0"), ran.stderr)
 
-    def test_the_second_engine_has_the_same_families_without_a_ceiling_on_the_top(self) -> None:
-        first, second = sound.families(), sound.families(version=2)
-        self.assertEqual({n: f.loudness for n, f in first.items()}, {n: f.loudness for n, f in second.items()})
-        self.assertEqual({f.top for f in second.values()}, {None})
+    def test_without_numpy_a_bake_says_what_to_install(self) -> None:
+        with mock.patch.dict(sys.modules, {"numpy": None, "acoustic.render": None}):
+            with self.assertRaises(sound.sound_engine.EngineError) as caught:
+                sound.sound_engine.sound(SOUNDS["body"], 1)
+        self.assertIn("pip install numpy", str(caught.exception))
 
 
 @unittest.skipUnless(HAS_NUMPY, "rendering needs numpy")
@@ -246,9 +260,9 @@ class RenderTest(unittest.TestCase):
         louder = np.sum(alone["a"] ** 2, axis=0)
         self.assertGreater(louder[1], louder[0], "a pan of 0.4 is to the right")
 
-    def test_the_meter_measures_as_the_first_engines(self) -> None:
+    def test_the_meter_measures_as_the_plain_one(self) -> None:
         x = self.sound("mixed") * 0.5
-        plain, rate = x.tolist(), sound_engines.RATE
+        plain, rate = x.tolist(), RATE
         self.assertAlmostEqual(meter.momentary_max(x), sound_meter.momentary_max(plain, rate), delta=0.05)
         self.assertAlmostEqual(meter.true_peak(x), sound_meter.true_peak(plain), delta=0.2)
         self.assertAlmostEqual(meter.momentary_max(meter.above(x, rate, 2000.0)),
@@ -624,7 +638,7 @@ class BlockTest(unittest.TestCase):
 
 @unittest.skipUnless(HAS_NUMPY, "rendering needs numpy")
 class BakeTest(unittest.TestCase):
-    """The bake with an encoder that writes WAV, as test_sound_bake.py has it."""
+    """The bake of what the engine renders, with an encoder that writes WAV."""
 
     def setUp(self) -> None:
         self.root = Path(tempfile.mkdtemp())

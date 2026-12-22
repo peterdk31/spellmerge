@@ -710,16 +710,18 @@ def hollow_mantle() -> list[Part]:
     ]
 
 
-def stray_glimmer() -> list[Part]:
-    """A small lantern, its door open and dark inside: its light has slipped out and drifts off beside it."""
+def glimmer_cape() -> list[Part]:
+    """A small cape hung from its bone clasp, its hem gone to glimmers of light that fall away from it."""
     return [
-        ring((6.0, 3.4), 2.2, 1.0, material="Bone"),
-        poly([(3.0, 4.6), (9.0, 4.6), (10.4, 6.6), (1.6, 6.6)], bevel=0.6, material="Wood", surface="grain"),
-        poly([(2.4, 6.6), (9.6, 6.6), (9.6, 13.2), (2.4, 13.2)], bevel=0.7, material="Bone"),
-        poly([(3.8, 7.8), (8.2, 7.8), (8.2, 12.2), (3.8, 12.2)], bevel=0.3, colour=sr.PALETTE["Void"][0]),
-        poly([(1.6, 13.2), (10.4, 13.2), (10.4, 15.0), (1.6, 15.0)], bevel=0.6, material="Wood", surface="grain"),
-        ball((10.8, 10.6), 0.7, 0.7, material="Spark", seam=False),
-        ball((12.6, 6.2), 2.4, 2.4, material="Spark", glint=True),
+        poly([(5.4, 2.6), (10.6, 2.6), (12.4, 6.0), (13.0, 9.4), (11.2, 8.4), (10.0, 11.0), (8.2, 8.8), (6.4, 11.4), (4.8, 8.6), (3.0, 10.0), (3.6, 6.0)], bevel=1.0, material="Mana"),
+        poly([(7.0, 3.6), (9.0, 3.6), (9.2, 7.4), (7.6, 8.0)], bevel=0.4, colour=sr.PALETTE["Void"][0]),
+        rod((5.4, 2.6), (10.6, 2.6), 0.9, material="Bone"),
+        ball((8.0, 2.8), 1.4, 1.4, material="Spark", glint=True),
+        ball((3.4, 12.6), 0.9, 0.9, material="Spark"),
+        ball((8.4, 12.4), 1.1, 1.1, material="Spark", glint=True),
+        ball((12.4, 11.8), 0.8, 0.8, material="Spark"),
+        ball((5.8, 14.2), 0.7, 0.7, material="Spark", seam=False),
+        ball((10.8, 14.2), 0.8, 0.8, material="Spark", seam=False),
     ]
 
 
@@ -1397,7 +1399,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "hollow_mantle": (RELICS / "hollow_mantle", hollow_mantle),
     "kindred_braid": (RELICS / "kindred_braid", kindred_braid),
     "void_step": (RELICS / "void_step", void_step),
-    "stray_glimmer": (RELICS / "stray_glimmer", stray_glimmer),
+    "glimmer_cape": (RELICS / "glimmer_cape", glimmer_cape),
     "thistledown": (RELICS / "thistledown", thistledown),
     "trailing_hem": (RELICS / "trailing_hem", trailing_hem),
 }

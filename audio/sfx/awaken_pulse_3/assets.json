@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/awaken_pulse_3/awaken_pulse_3.sound.json",
-			"recipe_hash": "sha256:fa726dc61aa1f622b6be4e0cd4a62809ac116772987ed38e8847328d84b0ffe4",
+			"recipe_hash": "sha256:611646484a1247beb1455388bdfc0beb04d2d1951f8282696cc8b22a7cad2518",
 			"audio_hash": "sha256:9421a47cf9f2698e7a51a5660b141b38659e0728ceafea6ed20d97b153475499",
 			"loudness": -16.0,
 			"peak": -5.5
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/awaken_pulse_3/awaken_pulse_3.sound.json",
-			"recipe_hash": "sha256:fa726dc61aa1f622b6be4e0cd4a62809ac116772987ed38e8847328d84b0ffe4",
+			"recipe_hash": "sha256:611646484a1247beb1455388bdfc0beb04d2d1951f8282696cc8b22a7cad2518",
 			"audio_hash": "sha256:c4486666af420ae8987af1f40faa7c9b50e93922eccf1d081495703aaeadb239",
 			"loudness": -16.0,
 			"peak": -4.5
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/awaken_pulse_3/awaken_pulse_3.sound.json",
-			"recipe_hash": "sha256:fa726dc61aa1f622b6be4e0cd4a62809ac116772987ed38e8847328d84b0ffe4",
+			"recipe_hash": "sha256:611646484a1247beb1455388bdfc0beb04d2d1951f8282696cc8b22a7cad2518",
 			"audio_hash": "sha256:3a47de5299d6a4172664deda3f0068302dfe684e7d139af3a39cf116f4f25a86",
 			"loudness": -16.0,
 			"peak": -6.2

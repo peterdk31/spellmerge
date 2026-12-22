@@ -219,7 +219,7 @@ func test_its_hover_ending_over_a_prop_the_glow_comes_off_it() -> void:
 
 
 ## Dazed, frozen, moved by a card or gone already: no vanish starts, and none is spent (the player's
-## refusal is content/relics/stray_glimmer/).
+## refusal is content/relics/glimmer_cape/).
 func test_it_is_refused_when_it_cannot() -> void:
 	var use := VanishUse.new()
 	use.move = _move

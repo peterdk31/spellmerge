@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/boss_intro/boss_intro.sound.json",
-			"recipe_hash": "sha256:7dd528a2a50c4b7ac2959b909bbf7c069a9ff42d7d915a107e143aebe47b67d3",
+			"recipe_hash": "sha256:c560c06290f13d29f9c65fd6be0870f62164d61231eebd05dce2bfe6f650d0fa",
 			"audio_hash": "sha256:7f462b1d3f1687dcd4297ecd3c40474d0384a9959aa41197b2460978b067900d",
 			"loudness": -16.0,
 			"peak": -3.1
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/boss_intro/boss_intro.sound.json",
-			"recipe_hash": "sha256:7dd528a2a50c4b7ac2959b909bbf7c069a9ff42d7d915a107e143aebe47b67d3",
+			"recipe_hash": "sha256:c560c06290f13d29f9c65fd6be0870f62164d61231eebd05dce2bfe6f650d0fa",
 			"audio_hash": "sha256:eef7e5cfcd219656fe324405cc19ec16449598531297797269d904ecc81a53ca",
 			"loudness": -16.0,
 			"peak": -2.8
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/boss_intro/boss_intro.sound.json",
-			"recipe_hash": "sha256:7dd528a2a50c4b7ac2959b909bbf7c069a9ff42d7d915a107e143aebe47b67d3",
+			"recipe_hash": "sha256:c560c06290f13d29f9c65fd6be0870f62164d61231eebd05dce2bfe6f650d0fa",
 			"audio_hash": "sha256:1329ac5179e36623517d2f0d1c1f7bac38e11a14f0b2e73b8c2a33a96b324d1e",
 			"loudness": -16.0,
 			"peak": -2.6

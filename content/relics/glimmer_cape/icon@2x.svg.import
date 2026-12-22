@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://blljhy4cxmg7a"
-path="res://.godot/imported/icon.svg-19487b2881e4d1daea772deac53af69f.ctex"
+uid="uid://ckbigumafepwj"
+path="res://.godot/imported/icon@2x.svg-2ad3bf9f6ad05ba0be35f8df5ac6ec7b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/relics/stray_glimmer/icon.svg"
-dest_files=["res://.godot/imported/icon.svg-19487b2881e4d1daea772deac53af69f.ctex"]
+source_file="res://content/relics/glimmer_cape/icon@2x.svg"
+dest_files=["res://.godot/imported/icon@2x.svg-2ad3bf9f6ad05ba0be35f8df5ac6ec7b.ctex"]
 
 [params]
 

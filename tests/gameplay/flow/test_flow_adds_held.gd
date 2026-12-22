@@ -65,7 +65,7 @@ func test_held_until_the_last_holder_falls_then_dazed_and_hurt_more() -> void:
 ## comes back, and no part of it is lost while nothing could touch it.
 func test_a_body_that_is_gone_is_freed_and_dazed_as_it_comes_back() -> void:
 	_holding(1)
-	boss_data.relics = [&"stray_glimmer"] as Array[StringName]
+	boss_data.relics = [&"glimmer_cape"] as Array[StringName]
 	var boss: Actor = _start(1)
 	_begin(boss)
 	boss.caster.cancel_winds()

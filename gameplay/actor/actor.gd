@@ -2356,14 +2356,10 @@ func _apply_data() -> void:
 		set_size(data.size)
 	if not data.phases.is_empty() and phases == null:
 		phases = Phases.new()
-		phases.name = "Phases"
-		add_child(phases)
-		_components.append(phases)
+		_add_component(phases, "Phases")
 	if not data.relics.is_empty() and fade == null:
 		fade = FadeAway.new()
-		fade.name = "FadeAway"
-		add_child(fade)
-		_components.append(fade)
+		_add_component(fade, "FadeAway")
 	if is_elite() and _elite_look() == null:
 		# An elite's outline (connected biomes CB11): a look, added as a boss's presence is.
 		var outline := EliteLook.new()
@@ -2500,6 +2496,13 @@ func set_size(factor: float) -> void:
 			hurtbox.detach()
 			hurtbox.attach()
 	write_row()
+
+
+## Add `part`, a component its data asks for, as the child `called`.
+func _add_component(part: ActorComponent, called: String) -> void:
+	part.name = called
+	add_child(part)
+	_components.append(part)
 
 
 func _open_id() -> void:

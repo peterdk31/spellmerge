@@ -562,7 +562,7 @@ func test_an_add_let_go_over_a_hole_or_in_a_prop_glides_to_the_ground() -> void:
 ## the adds sliding over, and an element lent while it is gone is on its staff when it is back.
 func test_a_caller_that_fades_away_keeps_its_circle_and_takes_a_lent_element() -> void:
 	_ring(3)
-	boss_data.relics = [&"stray_glimmer"] as Array[StringName]
+	boss_data.relics = [&"glimmer_cape"] as Array[StringName]
 	var boss: Actor = _start(1)
 	_begin(boss)
 	_play(2.0)

@@ -10,12 +10,17 @@ extends Node2D
 ## A part may leave something of its own instead (`BodyPart.depart`: a body of light rises and comes
 ## apart): a `PartLeaving`, held here till it is over.
 ##
+## The pieces of a body killed as it was coming apart (a vanish, `fade_look.gd`) go on coming apart as they
+## fly, from as far as it had, over APART.
+##
 ## View only: nothing in the game reads it; its dice are its own and it runs on Feel's clock. A fixed
 ## pool of MOST pieces (one more takes the place of the oldest); nothing allocates after it is made,
-## but a `PartLeaving` as its body dies.
+## but a `PartLeaving`, and the paint of pieces coming apart, as their body dies.
 
 ## How fast a piece comes to its own colours from its body's tint (shares a second).
 const CLEAR_RATE: float = 6.0
+## Seconds a piece still whole would take to come apart (`leave`, `coming_apart`).
+const APART: float = 0.5
 ## The most pieces at once.
 const MOST: int = 32
 ## How fast a piece flies off at `fling` 1 (px/s along the floor, and up), how hard it falls (px/s²),
@@ -49,6 +54,9 @@ var _spin: PackedFloat32Array = PackedFloat32Array()
 var _bounces: PackedInt32Array = PackedInt32Array()
 var _lying: PackedFloat32Array = PackedFloat32Array()
 var _born: PackedInt64Array = PackedInt64Array()
+## How far each has come apart (0 to 1; below 0: it does not), and where its body stood from it.
+var _gone: PackedFloat32Array = PackedFloat32Array()
+var _feet: PackedVector2Array = PackedVector2Array()
 var _count: int = 0
 ## The parts going their own way (`PartLeaving`), as they were left.
 var _leaving: Array[PartLeaving] = []
@@ -70,6 +78,8 @@ func _ready() -> void:
 	_bounces.resize(MOST)
 	_lying.resize(MOST)
 	_born.resize(MOST)
+	_gone.resize(MOST)
+	_feet.resize(MOST)
 	for i in MOST:
 		var sprite := Sprite2D.new()
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -82,8 +92,9 @@ func _ready() -> void:
 ## drawn now (each world transform first put through `unsquash`: Feel's, to the body's rest scale),
 ## flying apart from `middle` down to the floor at `feet` (world y), drawn in the order the parts
 ## were (a part `show_behind_parent` under its parent). False when it has no parts (a body of one
-## sprite breaks into motes only).
-func leave(body: Sprite2D, middle: Vector2, feet: float, unsquash: Transform2D = Transform2D.IDENTITY) -> bool:
+## sprite breaks into motes only). `coming_apart`: what a body killed as it came apart was drawn through
+## (`body_dissolve.gd`), null for one that was whole.
+func leave(body: Sprite2D, middle: Vector2, feet: float, unsquash: Transform2D = Transform2D.IDENTITY, coming_apart: ShaderMaterial = null) -> bool:
 	if body == null:
 		return false
 	var parts: Array[BodyPart] = []
@@ -93,7 +104,7 @@ func leave(body: Sprite2D, middle: Vector2, feet: float, unsquash: Transform2D =
 	for part in parts:
 		if part.texture == null or not part.is_visible_in_tree():
 			continue
-		_leave_part(part, middle, feet, unsquash)
+		_leave_part(part, middle, feet, unsquash, coming_apart)
 	return true
 
 
@@ -110,7 +121,7 @@ static func _drawn_order_of(node: Node, into: Array[BodyPart]) -> void:
 			_drawn_order_of(child, into)
 
 
-func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transform2D) -> void:
+func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transform2D, coming_apart: ShaderMaterial) -> void:
 	var going: PartLeaving = part.depart()
 	if going != null:
 		add_child(going)
@@ -156,6 +167,12 @@ func _leave_part(part: BodyPart, middle: Vector2, feet: float, unsquash: Transfo
 	_born[at] = left
 	left += 1
 	sprite.global_position = _ground[at] - Vector2(0.0, _height[at])
+	_gone[at] = -1.0
+	if coming_apart != null:
+		var paint := coming_apart.duplicate() as ShaderMaterial
+		sprite.material = paint
+		_gone[at] = float(paint.get_shader_parameter(&"gone"))
+		_feet[at] = (paint.get_shader_parameter(&"feet") as Vector2) - sprite.global_position
 
 
 ## A free piece, else the oldest.
@@ -184,6 +201,11 @@ func step(delta: float) -> void:
 
 func _step_piece(at: int, delta: float) -> void:
 	var sprite: Sprite2D = _sprites[at]
+	if _gone[at] >= 0.0:
+		_gone[at] += delta / APART
+		if _gone[at] >= 1.0:
+			_drop(at)
+			return
 	if _lying[at] >= 0.0:
 		_lying[at] += delta
 		if _lying[at] >= LIE + FADE:
@@ -208,6 +230,10 @@ func _step_piece(at: int, delta: float) -> void:
 			_lying[at] = 0.0
 			sprite.z_index = LIE_Z
 	sprite.global_position = (_ground[at] - Vector2(0.0, _height[at])).round()
+	if _gone[at] >= 0.0:
+		var paint := sprite.material as ShaderMaterial
+		paint.set_shader_parameter(&"gone", _gone[at])
+		paint.set_shader_parameter(&"feet", sprite.global_position + _feet[at])
 
 
 ## Piece `at` is done: the last piece takes its place.
@@ -226,6 +252,8 @@ func _drop(at: int) -> void:
 		_bounces[at] = _bounces[last]
 		_lying[at] = _lying[last]
 		_born[at] = _born[last]
+		_gone[at] = _gone[last]
+		_feet[at] = _feet[last]
 	_count = last
 
 

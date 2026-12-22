@@ -1,5 +1,5 @@
 extends "res://tests/support/suite.gd"
-## A wizard gone with its glow steered (the relic Stray Glimmer; the owner, 2026-12-22), and one that
+## A wizard gone with its glow steered (the relic Glimmer Cape; the owner, 2026-12-22), and one that
 ## hovers (Thistledown), in a biome, on the real autoloads with CB3's split test map (the nave the start
 ## room 0, the antechamber west, room 1, the ossuary court east, room 2): the glow goes through an open
 ## doorway as its wizard would walk, and the room is entered as it appears there; no gate, wall, void or
@@ -11,7 +11,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const DT: float = 1.0 / 60.0
 const IMP: StringName = &"ember_imp"
-const VANISH: StringName = &"stray_glimmer"
+const VANISH: StringName = &"glimmer_cape"
 const HOVER: StringName = &"thistledown"
 const WEST: int = 1
 const EAST: int = 2

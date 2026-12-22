@@ -320,7 +320,7 @@ func test_accents_come_within_their_gaps_and_spreads() -> void:
 		gap_most = maxf(gap_most, gap)
 		var voice: AudioStreamPlayer2D = _bed(player).accent_voice()
 		if voice != null:
-			check(voice.volume_db >= -8.0 - 4.0 - 3.0 - 0.001 and voice.volume_db <= -8.0 - 4.0 + 3.0 + 0.001, "a drip's volume within its spread")
+			check(PlacedVoice.level_of(voice) >= -8.0 - 4.0 - 3.0 - 0.001 and PlacedVoice.level_of(voice) <= -8.0 - 4.0 + 3.0 + 0.001, "a drip's volume within its spread")
 			check(voice.pitch_scale >= 0.9 - 0.0001 and voice.pitch_scale <= 1.1 + 0.0001, "its pitch within its spread")
 			check(absf(voice.global_position.x - middle.x) <= 200.0 + 0.01 and is_equal_approx(voice.global_position.y, middle.y), "from within its wide of the middle")
 	check(gap_least >= 4.0 - 0.0001, "never sooner than gap_min (%s)" % gap_least)
@@ -345,7 +345,7 @@ func test_an_accent_follows_the_fade_and_none_comes_without_its_file() -> void:
 		_tick(player, FRAME)
 	check_equal(player.accents_played, 1, "heard as its room fades in")
 	var voice: AudioStreamPlayer2D = _bed(player).accent_voice()
-	check(voice != null and voice.volume_db < -8.0 - 10.0, "as soft as the fade has come (a quarter in: -12 dB)")
+	check(voice != null and PlacedVoice.level_of(voice) < -8.0 - 10.0, "as soft as the fade has come (a quarter in: -12 dB)")
 
 
 func test_a_frame_makes_no_object() -> void:

@@ -80,10 +80,10 @@ func _init(root: Node, scene: StringName) -> void:
 				_fight.players[i].set_local_place(Vector2(60.0 + 40.0 * i, 40.0))
 			for i in 3:
 				var data: EnemyBase = AIFixture.staffed(FIGHT_STAFFS)
-				data.relics = [&"trailing_hem", &"stray_glimmer"] as Array[StringName]
+				data.relics = [&"trailing_hem", &"glimmer_cape"] as Array[StringName]
 				data.profile = AIFixture.exact().duplicate() as AIProfile
 				var plan := RelicPlan.new()
-				plan.relic = &"stray_glimmer"
+				plan.relic = &"glimmer_cape"
 				plan.every = 0.5 + 0.25 * i
 				plan.quiet_seconds = 0.5
 				data.profile.relic_plans = [plan] as Array[RelicPlan]

@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/stone_lit/stone_lit.sound.json",
-			"recipe_hash": "sha256:5fe556700174ef8ab03535c1ab69be7daf62a8786fc45a8162291293545bc4ce",
+			"recipe_hash": "sha256:c7b6eef057e049acc2b8fbe75d6c36e4f07ab172e3117a849df3595d3c659819",
 			"audio_hash": "sha256:a2c9db76d0b371e2cd0a0be4188489fd713fc20f387a125a1ac0fbd6d6f96f30",
 			"loudness": -17.0,
 			"peak": -6.8
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/stone_lit/stone_lit.sound.json",
-			"recipe_hash": "sha256:5fe556700174ef8ab03535c1ab69be7daf62a8786fc45a8162291293545bc4ce",
+			"recipe_hash": "sha256:c7b6eef057e049acc2b8fbe75d6c36e4f07ab172e3117a849df3595d3c659819",
 			"audio_hash": "sha256:06c7955c0a75059ee924f0fe5c191687592e4d7bb470074733a9e46943ccb4b2",
 			"loudness": -17.0,
 			"peak": -6.7
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/stone_lit/stone_lit.sound.json",
-			"recipe_hash": "sha256:5fe556700174ef8ab03535c1ab69be7daf62a8786fc45a8162291293545bc4ce",
+			"recipe_hash": "sha256:c7b6eef057e049acc2b8fbe75d6c36e4f07ab172e3117a849df3595d3c659819",
 			"audio_hash": "sha256:0e021d5428d4437d6852ac5d219770012127c0b09aa0cf0737c3223b54d2a403",
 			"loudness": -17.0,
 			"peak": -6.4

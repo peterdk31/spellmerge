@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""A version 2 sound recipe: its keys, checked. Standard library only (render.py plays it).
+"""A sound recipe: its keys, checked. Standard library only (render.py plays it).
 
     {"version": 2, "kind": "sfx", "family": "big", "seconds": 1.2, "variants": 3,
      "vary": {"pitch": 0.04, "time": 0.05, "seed": 7},
@@ -14,7 +14,8 @@ A layer is a source (SOURCES, below, has each one's keys), or an instrument (ins
 (lines.py; a beat is a second). Its `env` is `attack`, `hold` and `decay` (the time to die by 60 dB), or
 `points`, [seconds, level] each; its `eq` a list of sections; `send` how much of it the room hears, in
 dB off the room's `mix`. A layer at `gain` 0 is as loud as any other at 0 (its loudest twentieth of a
-second), so gains are a balance. `each` gives every variant its own changes, as in version 1.
+second), so gains are a balance. `each` gives every variant its own changes
+(sound_schema.py, `variant_recipe`).
 """
 
 from __future__ import annotations
@@ -166,7 +167,7 @@ SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS),
          "variants": number(1, 16, whole=True),
          "vary": objects({"pitch": number(0.0, 0.5), "time": number(0.0, 0.5), "seed": number(0, 2 ** 31, whole=True)}),
          "layers": lambda v, w: None, "room": objects(ROOM, ("kind", "mix")), "master": objects(MASTER),
-         "gain": number(-24.0, 24.0), "top": number(-60.0, 0.0), "notes": text, "each": lambda v, w: None}
+         "gain": number(-24.0, 24.0), "notes": text, "each": lambda v, w: None}
 EACH = {"notes": text, "layers": lambda v, w: None, "add": lambda v, w: None, "seconds": number(0.02, 120.0),
         "room": objects(ROOM), "master": objects(MASTER)}
 
@@ -181,8 +182,6 @@ def patched(layer: Any, where: str, patches: dict[str, dict]) -> dict:
     if not isinstance(name, str) or name not in patches:
         raise SoundError(f"{where}.patch", f"no patch {name!r} (audio/patches/{name}.patch.json)")
     patch = patches[name]
-    if patch.get("version") != VERSION:
-        raise SoundError(f"{where}.patch", f"{name} is the old engine's patch; a version {VERSION} recipe takes version {VERSION} ones")
     keys(patch, f"patch {name}", {"version": number(VERSION, VERSION, whole=True), "layer": lambda v, w: None, "notes": text},
          ("version", "layer", "notes"))
     if not isinstance(patch["layer"], dict) or "patch" in patch["layer"]:

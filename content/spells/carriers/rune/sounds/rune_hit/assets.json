@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:7faeb3664a2ebad58e66b415f7e32a8358380e7c53939dbb42c2823ce4eff8f0",
+			"recipe_hash": "sha256:0de71fa12819d3b1dc9480d93a6e631d453b258e193fae7d0437c9757a1bb1e1",
 			"audio_hash": "sha256:62bc6dff8f1e2ea9f0d24e74ec324db19395d6f9ff13f4a88f9550ba7b50f9a5",
 			"loudness": -31.0,
 			"peak": -12.7
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:7faeb3664a2ebad58e66b415f7e32a8358380e7c53939dbb42c2823ce4eff8f0",
+			"recipe_hash": "sha256:0de71fa12819d3b1dc9480d93a6e631d453b258e193fae7d0437c9757a1bb1e1",
 			"audio_hash": "sha256:c68f1958b2dbf64c634c850775f87b7e76ad53bb4961224bf54e5d7679fb860b",
 			"loudness": -31.0,
 			"peak": -13.3
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:7faeb3664a2ebad58e66b415f7e32a8358380e7c53939dbb42c2823ce4eff8f0",
+			"recipe_hash": "sha256:0de71fa12819d3b1dc9480d93a6e631d453b258e193fae7d0437c9757a1bb1e1",
 			"audio_hash": "sha256:c07f603f4d40e897bbecd3b75d572d29aeabc88a8cdd0453f5e8834003583e65",
 			"loudness": -31.0,
 			"peak": -14.2
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:7faeb3664a2ebad58e66b415f7e32a8358380e7c53939dbb42c2823ce4eff8f0",
+			"recipe_hash": "sha256:0de71fa12819d3b1dc9480d93a6e631d453b258e193fae7d0437c9757a1bb1e1",
 			"audio_hash": "sha256:22e142e151cbfcd92aebb0dc1a148b47ed9bec29b19317bcb8aa0ee64545d5ee",
 			"loudness": -31.0,
 			"peak": -14.9

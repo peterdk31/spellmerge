@@ -79,8 +79,8 @@ func _put(body: Actor, at: Vector2) -> void:
 	body.placed()
 
 
-func _use(id: StringName) -> void:
-	EventBus.of(root).emit_signal("quick_use_requested", 0, _one.inventory.quick_slot_of(ItemKinds.bag_of(ItemKinds.RELIC), id))
+func _use(id: StringName, seat: int = 0) -> void:
+	EventBus.of(root).emit_signal("quick_use_requested", seat, (_one if seat == 0 else _two).inventory.quick_slot_of(ItemKinds.bag_of(ItemKinds.RELIC), id))
 
 
 ## Clear floor `half` round it nearest the room's middle; INF for none.

@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_cast/black_hole_cast.sound.json",
-			"recipe_hash": "sha256:79b0af638711530c9ea1486055f420f453f4e6d33f0dda2342ef753978ee4796",
+			"recipe_hash": "sha256:1e1040035f7b7ec6be609809b4cbc54b3b906f5ad4a44590c23bda09f877c94f",
 			"audio_hash": "sha256:a7442e6e5b856973170e15a6decaf4e3accf828f005c67c238be8fed4df8199b",
 			"loudness": -33.0,
 			"peak": -18.2
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_cast/black_hole_cast.sound.json",
-			"recipe_hash": "sha256:79b0af638711530c9ea1486055f420f453f4e6d33f0dda2342ef753978ee4796",
+			"recipe_hash": "sha256:1e1040035f7b7ec6be609809b4cbc54b3b906f5ad4a44590c23bda09f877c94f",
 			"audio_hash": "sha256:a5118e33f342c95536a5856ef0acc2f41080c531d5b441bb31357a7a27f22e7c",
 			"loudness": -33.0,
 			"peak": -18.8
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_cast/black_hole_cast.sound.json",
-			"recipe_hash": "sha256:79b0af638711530c9ea1486055f420f453f4e6d33f0dda2342ef753978ee4796",
+			"recipe_hash": "sha256:1e1040035f7b7ec6be609809b4cbc54b3b906f5ad4a44590c23bda09f877c94f",
 			"audio_hash": "sha256:450d3b6594db9d0edf4150ee05497af992757ef88cc4e3c0d859391fc2905b7a",
 			"loudness": -33.0,
 			"peak": -18.7
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_cast/black_hole_cast.sound.json",
-			"recipe_hash": "sha256:79b0af638711530c9ea1486055f420f453f4e6d33f0dda2342ef753978ee4796",
+			"recipe_hash": "sha256:1e1040035f7b7ec6be609809b4cbc54b3b906f5ad4a44590c23bda09f877c94f",
 			"audio_hash": "sha256:ba6c941bf4a0c57d2b7476acb9789ef608d9e53396594c9fa79a51ea62867e1a",
 			"loudness": -33.0,
 			"peak": -18.8

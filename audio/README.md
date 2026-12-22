@@ -21,6 +21,26 @@ Shared sound used by more than one thing: music (`music/`), sound effects (`sfx/
 - Every sound plays through the Audio service (core/audio) on its bus of `default_bus_layout.tres`: music on `MusicDuck`, effects on `SFX`, rooms on `Ambience`, menus on `UI`.
 - A held sound loops while its moment lasts; a track's layers start together, so make them the same length. Ambience ids start `amb_`.
 
+## How soon a sound is heard
+
+A cast or a hit must sound as it is seen (the owner, 2026-12-22). What core/audio does for it:
+
+- **A placed voice (but a bed's accent) starts in the call that plays it** (`PlacedVoice`). Godot's `AudioStreamPlayer2D.play()` alone waits for its next physics step, up to a drawn frame later.
+- **A voice plays a variant's own `.ogg`** (`SoundVariants` picks it and its jitter), never the `AudioStreamRandomizer` (but for a bed's accents). In a browser an `.ogg` plays as a sample, at once; Godot has to mix a randomizer itself, behind the web's 50 ms buffer.
+- **Every effect is loaded, and on the web decoded, behind the first loading screen** (`sound_warmup.gd`, a LoadTask in `Flow.play_tasks`): everything but `music/` and `ambience/`. So keep an effect or a held loop under 10 s (a test holds it): decoded, a second is about 0.35 MB of the browser's memory, 165 MB for all of them (2026-12-22).
+- **Music and the rooms' beds are streamed** (`PLAYBACK_TYPE_STREAM`), or a browser would decode each whole on the main thread as it starts, and the game stands still. They go through the 50 ms buffer, which nobody hears in a bed. Leave `audio/driver/output_latency.web` at Godot's 50: lower risks crackling, and nothing that must be on time goes through it.
+- A recipe's own attack counts too: a cast or a hit should reach its loudness within a few milliseconds.
+
+What is left is the machine's: the browser's and the system's own buffers, and the headphones. Bluetooth ones add 100 to 200 ms. To tell in ten seconds: play with the computer's speakers or a wired headphone; if the delay goes, it was the headphones.
+
+## How loud a sound is
+
+A file is baked to its family's level (docs/STYLE.md, "Sound"), and the game keeps the balance between the families (the owner, 2026-12-22):
+
+- **A placed sound in the middle of the picture plays at its own level** (`PlacedVoice.MIDDLE`): Godot's pan takes 6 dB off there, and it is put back. Don't make up for it in a file or a call.
+- **Everything plays 3 dB down together** (`HEADROOM`, `core/audio/buses.gd`): room for a crowd, since a browser's samples pass no limiter. Measured with four players' spells in a full room over the fight's music, 19 s: no second over full scale, the loudest twentieth at -0.6 dB (at 0 dB down, 47% of the seconds went over).
+- A crowd has all 12 one-shot voices busy, so another effect takes a voice, not room. Held loops (16) do add: keep many alike to one or two loops.
+
 ## Allowed files
 
 `.ogg` audio, plus Godot's `.import` files, `.license` files and the manifest; and for generated sound a recipe (`<id>.sound.json`), the `AudioStreamRandomizer` of its variants (`<id>.tres`), a sound folder's `assets.json`, shared instruments (`patches/<name>.patch.json`) and a music track's score (`<track>.score.json`). Limits: **5 MB per `.ogg`**, 1 MB for anything else.
@@ -50,12 +70,12 @@ Shared sound used by more than one thing: music (`music/`), sound effects (`sfx/
 A sound made by `tools/sound.py` (tools/README.md) has a folder of its own (`sfx/<id>/`, or a content item's `sounds/<id>/`) holding its recipe `<id>.sound.json`; the bake writes `variants/1.ogg` ... and `<id>.tres` (a one-shot) or `<id>.ogg` (a held loop), and `assets.json`.
 
 - **Never write the baked files by hand:** change the recipe and run `tools/sound.py bake <id>`.
-- A recipe's, score's or patch's `version` is its engine: **new ones are version 2** (physical models and an orchestra; tools/README.md, "Sound", has how to make a good one). Version 1 ones are waiting to be made again (docs/milestones/sound-remake.md); a recipe names patches of its own version only.
+- Sounds are physical models and an orchestra; tools/README.md, "Sound", has how to make a good one, and docs/milestones/sound-remake.md what each element and each kind of sound starts from. A recipe's, score's or patch's `version` is 2.
 - Entries add `recipe_hash` (recipe, patches, its family's row in docs/STYLE.md, and the pieces of the engine it is played by), `audio_hash`, `loudness`, `peak`; `prompt` is the recipe's path. `tools/sound.py check` compares them.
 - A rebake keeps `tier` while `audio_hash` stays; a changed sound goes from `final` back to `good`.
-- The bake fails a sound off its family's level, over its peak or, in version 1, its top (docs/STYLE.md, "Sound"); fix the recipe.
+- The bake fails a sound off its family's level or over its peak (docs/STYLE.md, "Sound"); fix the recipe.
 - Hear it before a PR: `tools/sound.py sheet <id> --out <a folder outside the repository>`, and attach the sheet's `.mp4`.
-- Variants differ by the recipe's `vary` (seed, pitch, time); for variants that differ in character, name its layers (`name`) and give `each`, one entry a variant (`variants` of them): its `notes`, its `layers` (a named layer's changes, or null to leave it out), its `add` (more layers), its `seconds`, and its `room` and `master` (version 1: `fx`); a change only adds or overwrites keys (`tools/sound_schema.py`, `variant_recipe`).
+- Variants differ by the recipe's `vary` (seed, pitch, time); for variants that differ in character, name its layers (`name`) and give `each`, one entry a variant (`variants` of them): its `notes`, its `layers` (a named layer's changes, or null to leave it out), its `add` (more layers), its `seconds`, and its `room` and `master`; a change only adds or overwrites keys (`tools/sound_schema.py`, `variant_recipe`).
 - Music is a score (`music/<track>/<track>.score.json`: instruments from `patches/`, sections of written lines, the form they are played in, layers); `tools/sound.py bake <track>` writes `<layer id>.ogg` a layer, every one a loop of the same length.
 
 ## Steps
@@ -70,7 +90,7 @@ A sound made by `tools/sound.py` (tools/README.md) has a folder of its own (`sfx
 - Ambience: `ambience/amb_crypt_air/` (a held loop) and `amb_crypt_drip/` (an accent), named by `content/rooms/crypt/crypt_ambience.tres`.
 - Menus: `sfx/ui_choose/`, `sfx/ui_back/`, `sfx/ui_deny/`. Pickups: `sfx/pickup_*/`.
 - A card's own sounds: in its folder's `sounds/` (`content/spells/carriers/<id>/sounds/<id>_cast/`, named by its `cast_sound`; docs/milestones/sound.md, "Carrier sounds").
-- **Patches** (version 2): `low_brass`, `horns`, `piano_felt`, `harp_low`, `timpani`, `cymbal_swell`; each one's `notes` say its range and how it is played. The `cello`, `strings`, `choir`, `crowd` and `hide` need none: a score names them as a `source`.
+- **Patches:** `low_brass`, `horns`, `piano_felt`, `harp_low`, `timpani`, `cymbal_swell`; each one's `notes` say its range and how it is played. The `cello`, `strings`, `choir`, `crowd` and `hide` need none: a score names them as a `source`.
 - Music: `music/boss_broom/boss_broom.score.json` (two stacked layers), `music/staff_graveyard/` (one, for a place not built yet, so listed in `WAITING_MUSIC`, tests/sound_room/sound_names.gd). Copy a score's folder, rename it and its layers, and bake.
 
 ## Validate

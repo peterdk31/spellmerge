@@ -110,6 +110,10 @@ const MOST_MIN_DEPTH: int = 32
 ## items (a roll of its own, `Rewards.KEY_DROP_PURPOSE`; the owner, 2026-11-25: "Drop by chance", a
 ## half); lost with it otherwise. An add rolls as any foe; a boss's are always laid.
 @export_range(0.0, 1.0) var key_drop_chance: float = 0.5
+## The relics it may lay where it dies, for whoever takes them (the owner, 2026-12-22), on top of all else
+## it gives: each one it wears (`relics`) with its own chance, above 0 and at most 1. Each is a roll of
+## its own (`Rewards.RELIC_DROP_PURPOSE`), a boss's too; an add's never are, and one it no longer holds is not.
+@export var relic_drops: Dictionary[StringName, float] = {}
 
 ## The most staffs an enemy may hold (the staff buttons).
 const MAX_STAFFS: int = 4
@@ -169,7 +173,8 @@ func has_staffs() -> bool:
 
 
 ## What is wrong with the relics it wears (`relics`), one line each, `known` the relics there are by id
-## (`Registry.validate_enemy_relics`): one there is none of, or one no enemy can wear.
+## (`Registry.validate_enemy_relics`): one there is none of, one no enemy can wear, or one it
+## may lay (`relic_drops`) but does not wear.
 func relic_problems(known: Dictionary[StringName, RelicBase]) -> PackedStringArray:
 	var found := PackedStringArray()
 	for relic: StringName in relics:
@@ -178,6 +183,11 @@ func relic_problems(known: Dictionary[StringName, RelicBase]) -> PackedStringArr
 			continue
 		for line: String in known[relic].foe_problems(has_staffs()):
 			found.append("%s cannot wear a relic: %s" % [id, line])
+	for relic: StringName in relic_drops:
+		if not relics.has(relic):
+			found.append("%s may lay the relic '%s' (relic_drops), which it does not wear (relics)." % [id, relic])
+		if not (relic_drops[relic] > 0.0 and relic_drops[relic] <= 1.0):
+			found.append("%s lays the relic '%s' at a chance of %s; above 0, at most 1." % [id, relic, relic_drops[relic]])
 	return found
 
 

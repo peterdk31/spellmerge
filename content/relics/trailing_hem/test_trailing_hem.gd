@@ -22,6 +22,13 @@ func test_it_is_a_passive_relic_that_hovers() -> void:
 	check(effects.hovers and not effects.same_as(null) and not effects.same_as(RelicEffects.new()), "its summary hovers")
 
 
+## The owner, 2026-12-22: it comes only from the boss that wears it (`EnemyBase.relic_drops`).
+func test_no_reward_table_holds_it() -> void:
+	for table: RewardTable in _world.registry.get_all(&"rewards"):
+		for entry: RewardEntry in table.entries:
+			check(entry.id != ID, "a reward table holds it")
+
+
 func test_only_a_worn_one_hovers_and_copies_hover_as_one() -> void:
 	var body: Actor = _wizard([&"bolt"], ID)
 	check(body.hovers(), "worn, it hovers")

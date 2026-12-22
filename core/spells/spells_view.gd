@@ -48,12 +48,13 @@ extends RefCounted
 ## after the runtime wrote them (a build begun or erased: `SpellRuntime._profile_edits`), so a
 ## tick that builds nothing copies none.
 ##
-## **The lanes' body** (T4-10g). A telegraph's lane asks two things of its caster's body: how wide
-## a dash's pass strikes (`carrier_pass`: the body's reach) and where a leap sets it down
-## (`carrier_landing`: its anchor, its aim, the room's walls, then its move's goal). Attached both
+## **The lanes' body** (T4-10g). A telegraph's lane asks three things of its caster's body: how wide
+## a dash's pass strikes (`carrier_pass`: the body's reach), where a leap sets it down
+## (`carrier_landing`: its anchor, its aim, the room's walls, then its move's goal) and what a beam that
+## circles it goes round (`carrier_circle`: its anchor). Attached all
 ## are the runtime's answers as asked. Detached the runtime's are taken at the hand-over, for what
 ## the runtime itself knows is winding up (never a list the frame wrote): a row for each staff
-## winding a cast with a pass or a landing (`_wound`, by its tag: few, and none while nothing
+## winding a cast with a pass, a landing or a circle (`_wound`, by its tag: few, and none while nothing
 ## winds), and the moves' goals (`CasterMoves.move_goal`) for a leap that has left. So a lane's
 ## `is_winding` and its landing are of one hand-over. A tag that is not its staff's winding cast's
 ## (a lane kept through another cast's wind-up of its staff) has no row: no pass, no landing.
@@ -70,7 +71,7 @@ extends RefCounted
 const VIEW_ONLY: bool = true
 
 ## The runtime's arrays by actor and staff, and by actor, that the views read, by the runtime's names.
-const SIM: Array[StringName] = [&"_cooldown", &"_wind_due", &"_cursor", &"_installed", &"_aim_origin", &"_aim_dir", &"_aim_seen"]
+const SIM: Array[StringName] = [&"_cooldown", &"_wind_due", &"_cursor", &"_installed", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_cast_count"]
 
 ## True while this view holds copies of its own (see the class doc).
 var detached: bool = false
@@ -86,6 +87,7 @@ var _installed: Array[CompiledStaff]
 var _aim_origin: PackedVector2Array
 var _aim_dir: PackedVector2Array
 var _aim_seen: PackedByteArray
+var _cast_count: PackedInt32Array
 ## The spells by tag (`SpellRuntime._profiles`): the runtime's own dictionary attached, a copy
 ## detached, taken again when the runtime's count of its writes is not `_profiles_at`.
 var _profiles: Dictionary
@@ -101,12 +103,13 @@ var _saws: SawView = SawView.new()
 var _wisps: WispView = WispView.new()
 var _stand_ins: StandInView = StandInView.new()
 ## Detached, the staffs winding a cast with a pass or a landing as the last hand-over found them
-## (the first `_wound` of each list): the cast's tag, its landing (`SpellRuntime.carrier_landing`)
-## and its pass (`carrier_pass`). The lists only grow.
+## (the first `_wound` of each list): the cast's tag, its landing (`SpellRuntime.carrier_landing`),
+## its pass (`carrier_pass`) and its circle (`carrier_circle`). The lists only grow.
 var _wound: int = 0
 var _wound_tag: PackedInt64Array = PackedInt64Array()
 var _wound_landing: PackedVector3Array = PackedVector3Array()
 var _wound_pass: PackedFloat32Array = PackedFloat32Array()
+var _wound_circle: PackedVector3Array = PackedVector3Array()
 ## Detached, where each actor's move under way goes (`CasterMoves.move_goal`).
 var _move_goal: PackedVector2Array = PackedVector2Array()
 ## The carriers read, found once (`link`): the runtime keeps the same ones for good.
@@ -234,6 +237,8 @@ func hand() -> void:
 	_aim_dir.append_array(_rt._aim_dir)
 	_aim_seen.clear()
 	_aim_seen.append_array(_rt._aim_seen)
+	_cast_count.clear()
+	_cast_count.append_array(_rt._cast_count)
 	if _profiles_at != _rt._profile_edits:
 		_profiles_at = _rt._profile_edits
 		_profiles.clear()
@@ -310,6 +315,9 @@ func trade() -> void:
 	var aim_seen: PackedByteArray = _aim_seen
 	_aim_seen = b._aim_seen
 	b._aim_seen = aim_seen
+	var cast_count: PackedInt32Array = _cast_count
+	_cast_count = b._cast_count
+	b._cast_count = cast_count
 	var profiles: Dictionary = _profiles
 	_profiles = b._profiles
 	b._profiles = profiles
@@ -358,6 +366,9 @@ func trade() -> void:
 	var wound_pass: PackedFloat32Array = _wound_pass
 	_wound_pass = b._wound_pass
 	b._wound_pass = wound_pass
+	var wound_circle: PackedVector3Array = _wound_circle
+	_wound_circle = b._wound_circle
+	b._wound_circle = wound_circle
 	var move_goal: PackedVector2Array = _move_goal
 	_move_goal = b._move_goal
 	b._move_goal = move_goal
@@ -366,8 +377,8 @@ func trade() -> void:
 	b._poses_seen = poses_seen
 
 
-## The lanes' body (see the class doc): a row for each staff winding a cast that has a pass or a
-## landing, as the runtime answers now. Nothing is looked at while nothing winds.
+## The lanes' body (see the class doc): a row for each staff winding a cast that has a pass, a
+## landing or a circle, as the runtime answers now. Nothing is looked at while nothing winds.
 func _hand_wound() -> void:
 	_wound = 0
 	if _rt._winding <= 0:
@@ -386,15 +397,18 @@ func _hand_wound() -> void:
 		var marks: Vector4 = _rt.carrier_wound(tag, actor)
 		var landing := Vector3(marks.x, marks.y, marks.z)
 		var wide: float = marks.w
-		if landing.z <= 0.0 and wide <= 0.0:
+		var circle: Vector3 = _rt.carrier_circle(tag, actor)
+		if landing.z <= 0.0 and wide <= 0.0 and circle.z <= 0.0:
 			continue
 		if _wound >= _wound_tag.size():
 			_wound_tag.resize(_wound + 8)
 			_wound_landing.resize(_wound + 8)
 			_wound_pass.resize(_wound + 8)
+			_wound_circle.resize(_wound + 8)
 		_wound_tag[_wound] = tag
 		_wound_landing[_wound] = landing
 		_wound_pass[_wound] = wide
+		_wound_circle[_wound] = circle
 		_wound += 1
 
 
@@ -588,6 +602,43 @@ func carrier_landing(tag: int, actor: int) -> Vector3:
 		return carrier_goal(tag, actor)
 	var row: int = _wound_row(tag)
 	return _wound_landing[row] if row >= 0 and SpellTag.caster_of(tag) == actor and _landing_wide(tag, actor) > 0.0 else Vector3.ZERO
+
+
+## The circle the copies of the cast `tag` start from when it is a beam that circles `actor`'s body
+## (`SpellRuntime.carrier_circle`: its centre, and its radius in z; z 0 for any other). Detached, of a
+## cast its staff winds up, as the last hand-over found it.
+func carrier_circle(tag: int, actor: int) -> Vector3:
+	if _rt == null:
+		return Vector3.ZERO
+	if not detached:
+		return _rt.carrier_circle(tag, actor)
+	var row: int = _wound_row(tag)
+	return _wound_circle[row] if row >= 0 and SpellTag.caster_of(tag) == actor else Vector3.ZERO
+
+
+## How many lanes tell where the copies of the cast `tag` start, when it is a beam that circles its
+## caster (`Orbit.lanes_of`); 0 for any other cast. Of the compiled spell alone.
+func carrier_lanes(tag: int) -> int:
+	var spell: CompiledSpell = _profiles.get(tag)
+	return Orbit.lanes_of(spell, _rt._carrier_of(spell)) if spell != null and _rt != null else 0
+
+
+## Radians off its caster's aim lane `n` of those points, for the staff's next cast: the one it winds up.
+func carrier_lane_turn(tag: int, n: int) -> float:
+	var spell: CompiledSpell = _profiles.get(tag)
+	return Orbit.lane_turn(spell, n, _casts_made(tag)) if spell != null else 0.0
+
+
+## Which way that cast's copies will go round: 1, or -1 for a cast that turns back (`Orbit.turns_back`).
+func carrier_lane_way(tag: int) -> float:
+	return -1.0 if Orbit.turns_back(staff_of(SpellTag.caster_of(tag), SpellTag.staff_of(tag)), _casts_made(tag)) else 1.0
+
+
+## How many casts the staff of the cast `tag` has made: the number of the one it winds up.
+func _casts_made(tag: int) -> int:
+	var actor: int = SpellTag.caster_of(tag)
+	var staff: int = SpellTag.staff_of(tag)
+	return _cast_count[actor * SpellLimits.STAFFS + staff] if _in_range(actor, staff) else 0
 
 
 ## The ring of the cast `tag` once it has left its staff: where the move of `actor`'s body goes

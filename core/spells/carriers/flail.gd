@@ -479,6 +479,13 @@ func end_actor(actor: int) -> void:
 			_end(at, false)
 
 
+func in_hand(actor: int) -> bool:
+	for at in _fl_on.size():
+		if _fl_on[at] != 0 and _fl_actor[at] == actor:
+			return true
+	return false
+
+
 ## Runs every live whirl on by `delta` (one started meanwhile, by a payload, waits for the next).
 func step(delta: float) -> void:
 	var first_new: int = _fl_next_born

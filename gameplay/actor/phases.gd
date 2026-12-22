@@ -96,6 +96,9 @@ func begin(index: int) -> void:
 	current = index
 	actor.view_due = true
 	var phase: EnemyPhase = list[index]
+	if actor.fade != null:
+		# The phase shows itself: a fade that has not gone yet is called off.
+		actor.fade.cancel()
 	# The stats first: the staffs below are built at their spell scale.
 	var rescaled: bool = phase.stats != null and actor.stats != null and actor.stats.apply(phase.stats)
 	if phase.transition > 0.0 and actor.health != null:

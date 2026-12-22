@@ -7,7 +7,7 @@ extends RefCounted
 ## - **Each hit** possesses the actor it hits (`begin`, when the target hears `possess_requested`).
 ##   The driver is the controller of the body that cast it (its home controller while it stands
 ##   empty), or that controller's leader when it is a puppet (`ActorController.leader`). Nothing
-##   starts on the driver's own home body, on a body it drives or already possesses, when either
+##   starts on the driver's own home body, on a body it drives or already possesses, on one that is gone (`FadeAway`), when either
 ##   body is down, dying or out of the tree, or when the caster's body has no controller at all.
 ## - **The newest possession of a body holds it:** an older possession of the target (another
 ##   driver's) ends first.
@@ -63,7 +63,7 @@ var _look: PossessedLook = null
 static func begin(by_body: Actor, target_body: Actor, length: float) -> Possession:
 	if is_instance_valid(target_body) and target_body.stats != null:
 		length *= 1.0 - target_body.stats.resist_of(Stats.POSSESS)
-	if by_body == target_body or length <= 0.0 or not can_start(by_body) or not can_start(target_body):
+	if by_body == target_body or length <= 0.0 or not can_start(by_body) or not can_start(target_body) or target_body.is_gone():
 		return null
 	# A body standing empty (its controller is away possessing) casts for its home controller.
 	var by: ActorController = by_body.controller if by_body.controller != null else by_body.home_controller

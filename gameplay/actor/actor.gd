@@ -376,6 +376,9 @@ var _caster_number: int = -1
 var _components: Array[ActorComponent] = []
 ## A boss's phases (`Phases`), added by the actor when its data has any; null otherwise.
 var phases: Phases = null
+## Its fading out and in again elsewhere (`FadeAway`), added by the actor when its data has any; null
+## otherwise.
+var fade: FadeAway = null
 ## The body's scale now (`set_size`; 1 as drawn).
 var size: float = 1.0
 var _looks: Array[ActorLook] = []
@@ -1044,7 +1047,7 @@ func write_row() -> void:
 		flags |= ActorsScript.FLAG_DOWN
 	if _dying:
 		flags |= ActorsScript.FLAG_DYING
-	if mover != null and mover.is_airborne():
+	if is_out_of_reach():
 		flags |= ActorsScript.FLAG_AIR
 	actors.write_row(id, actors.places[id], velocity, footprint.radius if footprint != null else 0.0, flags)
 
@@ -1370,7 +1373,7 @@ func move(delta: float) -> void:
 		# sim-native SN1, perf plan C2). Whether it passes mouths is only asked where the room has some:
 		# the walk minds it only there.
 		var radius: float = wall_radius()
-		var walked: Vector4 = grid.walk_place(from, motion, mover.crossing * delta, radius, grid.has_mouths() and passes_mouths(), radius + HoleRules.GROUND_MARGIN, void_walk)
+		var walked: Vector4 = grid.walk_place(from, motion, mover.crossing * delta, radius, grid.has_mouths() and passes_mouths(), radius + HoleRules.GROUND_MARGIN, void_walk, mover.hovers)
 		to = Vector2(walked.x, walked.y)
 		found = int(walked.z)
 		walked_room = int(walked.w)
@@ -1398,6 +1401,8 @@ func move(delta: float) -> void:
 		walked_room = grid.place_at(to) if grid.places() > 0 else RoomGrid.NO_PLACE
 	# In the air it is still over the void until it lands, walker or not (`_off_void` there).
 	mover.on_void = over_void and (void_walk or flying)
+	if mover.hovers and grid != null:
+		mover.over_props = grid.over_ground(place(), wall_radius())
 	if grid != null and place() == to:
 		# Its room (`find_room`): the walk's answer, where it ended.
 		room = walked_room
@@ -1435,7 +1440,7 @@ func _check_ground(crossed: bool, found: int) -> void:
 		if crossed or _hold_shown or mover.is_moving():
 			return
 		if never_falls():
-			set_place(projectiles.grid().nearest_ground(at, wall_radius()))
+			set_place(projectiles.grid().nearest_ground(at, wall_radius(), hovers()))
 			return
 		_fall()
 	elif found != RoomGrid.WALKED_NEAR_HOLE:
@@ -1454,7 +1459,7 @@ func _off_void() -> void:
 		ground = mover.last_ground
 		has_ground = true
 	if never_falls() or not returns_from_falls():
-		set_place(projectiles.grid().nearest_ground(place(), wall_radius()))
+		set_place(projectiles.grid().nearest_ground(place(), wall_radius(), hovers()))
 		return
 	_fall()
 
@@ -1511,7 +1516,7 @@ func _land() -> void:
 		return
 	var at: Vector2 = ground
 	if not has_ground:
-		at = projectiles.grid().nearest_ground(place(), wall_radius()) if projectiles != null else place()
+		at = projectiles.grid().nearest_ground(place(), wall_radius(), hovers()) if projectiles != null else place()
 	set_place(at)
 	fell_by = ActorsScript.NONE
 	if combat != null:
@@ -1592,12 +1597,28 @@ func is_airborne() -> bool:
 	return mover != null and mover.is_airborne()
 
 
+## True while it is nowhere, faded out and not yet back (`FadeAway`, graveyard GY13).
+func is_gone() -> bool:
+	return fade != null and fade.is_gone()
+
+
+## True while nothing reaches it and it reaches nothing: in the air, or gone.
+func is_out_of_reach() -> bool:
+	return is_airborne() or is_gone()
+
+
+## True while it may cast nothing, whoever drives it: all through a fade, and its quiet after.
+func holds_casts() -> bool:
+	return fade != null and fade.holds_casts()
+
+
 ## How high it is drawn now (pixels; 0 on the floor): its jump's arc (`AirRules`). For looks only.
 func air_height() -> float:
 	return AirRules.height_at(mover.air_seconds(), mover.air_share()) if mover != null and mover.is_airborne() else 0.0
 
 
-## It left the floor or came back to it (its Mover, the one that knows): Combat takes it out of
+## It left the floor or came back to it (its Mover, the one that knows), or went or came back (its
+## `FadeAway`): Combat takes it out of
 ## reach or puts it back (`Combat.reach_changed`), and its row says so (`Actors.FLAG_AIR`: what
 ## core/spells reads, so a body in the air casts nothing until it lands; the owner, 2026-12-01).
 func air_changed() -> void:
@@ -1621,6 +1642,8 @@ func fall_share() -> float:
 ## in is over with no landing, and it has no last ground until it stands somewhere.
 func placed() -> void:
 	velocity = Vector2.ZERO
+	if fade != null:
+		fade.drop()
 	if mover != null:
 		mover.drop()
 	if caster != null:
@@ -1639,7 +1662,7 @@ func placed() -> void:
 ## too), dying or leaving touches nothing, and a body spawning is touched by nothing. Each tick it overlaps, so a prop that should hear it once leaves its
 ## `touched` state (content/props/README.md).
 func _touch() -> void:
-	if id == ActorsScript.NONE or is_down() or _dying or _leaving or is_airborne():
+	if id == ActorsScript.NONE or is_down() or _dying or _leaving or is_out_of_reach():
 		return
 	var found: int = actors.touching(place(), wall_radius(), _touching)
 	for i in found:
@@ -1647,8 +1670,13 @@ func _touch() -> void:
 			# What a touched prop did ended this body (its blast): it touches no more.
 			return
 		var other := actors.node_of(_touching[i]) as Actor
-		if other != null and other != self and not other.is_dying() and not other.is_leaving() and not other.is_spawning() and not other.is_airborne():
+		if other != null and other != self and not other.is_dying() and not other.is_leaving() and not other.is_spawning() and not other.is_out_of_reach():
 			other.touched.emit(id)
+
+
+## Whether it hovers over the ground of bodies that cannot move (`Mover.hovers`).
+func hovers() -> bool:
+	return mover != null and mover.hovers
 
 
 ## The radius of the body against the walls: its footprint's circle (`Footprint.radius`).
@@ -1712,7 +1740,7 @@ func step(delta: float) -> void:
 			_land()
 			if _dying:
 				return
-	if phases != null:
+	if phases != null and not is_gone():
 		phases.step(delta)
 	if possessed_by != null:
 		possessed_by.step(delta)
@@ -1724,6 +1752,9 @@ func step(delta: float) -> void:
 			intent.clear()
 	else:
 		intent.clear()
+	if fade != null:
+		# After its driver thought: while it fades it stands and casts nothing.
+		fade.step(delta)
 	if intent.aim != Vector2.ZERO:
 		aim = intent.aim.normalized()
 	if state_triggers != null:
@@ -2265,15 +2296,17 @@ func _apply_data() -> void:
 		health.max_health = _full_health()
 	if mover != null:
 		mover.speed = data.move_speed
+		mover.hovers = data.hovers
 	if contact != null:
 		contact.damage = data.contact_damage
 	if data.size > 0.0 and not is_equal_approx(data.size, 1.0):
 		set_size(data.size)
 	if not data.phases.is_empty() and phases == null:
 		phases = Phases.new()
-		phases.name = "Phases"
-		add_child(phases)
-		_components.append(phases)
+		_add_component(phases, "Phases")
+	if data.fades() and fade == null:
+		fade = FadeAway.new()
+		_add_component(fade, "FadeAway")
 	if is_elite() and _elite_look() == null:
 		# An elite's outline (connected biomes CB11): a look, added as a boss's presence is.
 		var outline := EliteLook.new()
@@ -2410,6 +2443,13 @@ func set_size(factor: float) -> void:
 			hurtbox.detach()
 			hurtbox.attach()
 	write_row()
+
+
+## Add `part`, a component its data asks for, as the child `called`.
+func _add_component(part: ActorComponent, called: String) -> void:
+	part.name = called
+	add_child(part)
+	_components.append(part)
 
 
 func _open_id() -> void:

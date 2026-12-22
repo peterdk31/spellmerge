@@ -281,21 +281,22 @@ static func ground_clear(projectiles: ProjectilesScript, from: Vector2, to: Vect
 
 
 ## True when a body could walk from `from` to `to` in a line: no wall (room or spell), no ground
-## of a body that cannot move and no hole (HR-H2) on it.
-static func walk_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2) -> bool:
-	return projectiles == null or (projectiles.grid().line_clear(from, to) and projectiles.grid().walk_clear(from, to))
+## of a body that cannot move and no hole (HR-H2) on it. A body that `hovers` (`Actor.hovers`) goes over
+## the ground of bodies: here and in every walking check below; a line of fire never asks it.
+static func walk_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2, hovers: bool = false) -> bool:
+	return projectiles == null or (projectiles.grid().line_clear(from, to) and projectiles.grid().walk_clear(from, to, hovers))
 
 
 ## True when a body of `radius` could stand at `at`: inside the room, clear of every wall, the
 ## ground of a body that cannot move, and every hole. Without a projectile manager anywhere is.
-static func stand_clear(projectiles: ProjectilesScript, at: Vector2, radius: float) -> bool:
-	return projectiles == null or not projectiles.grid().circle_blocked(at, radius, true)
+static func stand_clear(projectiles: ProjectilesScript, at: Vector2, radius: float, hovers: bool = false) -> bool:
+	return projectiles == null or not projectiles.grid().circle_blocked(at, radius, true, false, hovers)
 
 
 ## True when a walk's feet from `from` to `to` meet no ground of a body that cannot move and no hole
 ## (HR-H2), walls aside: `ground_clear` for walking.
-static func feet_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2) -> bool:
-	return projectiles == null or projectiles.grid().walk_clear(from, to)
+static func feet_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2, hovers: bool = false) -> bool:
+	return projectiles == null or projectiles.grid().walk_clear(from, to, hovers)
 
 
 ## True when nothing a shot would stop at lies from `from` to `to`: no wall and no blocking body's
@@ -307,10 +308,10 @@ static func shot_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector
 ## How far a body of `radius` at `from` could run along `way` before its rim meets a wall or a
 ## blocking body's ground, at most `most` (pixels; `most` with no projectile manager): a move's
 ## line (boss plan OB14, the run-up).
-static func run_along(projectiles: ProjectilesScript, from: Vector2, way: Vector2, most: float, radius: float) -> float:
+static func run_along(projectiles: ProjectilesScript, from: Vector2, way: Vector2, most: float, radius: float, hovers: bool = false) -> float:
 	if projectiles == null:
 		return most
-	return clampf(projectiles.grid().clear_run(from, way, most + radius) - radius, 0.0, most)
+	return clampf(projectiles.grid().clear_run(from, way, most + radius, hovers) - radius, 0.0, most)
 
 
 ## Where a body of `radius` at `from` should stand to run a move `reach` long at `target` (boss
@@ -320,22 +321,22 @@ static func run_along(projectiles: ProjectilesScript, from: Vector2, way: Vector
 ## the target goes (`run_along`, at most `reach`) less RUN_UP_WALK_COST for each pixel walked to it,
 ## a start it could not walk to in a line costing it twice. Vector2.INF when none can be stood on
 ## (or with no projectile manager).
-static func run_up_spot(projectiles: ProjectilesScript, from: Vector2, target: Vector2, reach: float, radius: float) -> Vector2:
+static func run_up_spot(projectiles: ProjectilesScript, from: Vector2, target: Vector2, reach: float, radius: float, hovers: bool = false) -> Vector2:
 	if projectiles == null or reach <= 0.0:
 		return Vector2.INF
 	var best: Vector2 = Vector2.INF
 	var best_score: float = -INF
 	for k in RUN_UP_WAYS:
 		var way: Vector2 = DMath.from_angle(float(k) * TAU / float(RUN_UP_WAYS))
-		var back: float = minf(projectiles.grid().clear_run(target, way, reach) - radius - RUN_UP_MARGIN, reach * RUN_UP_NEAR)
+		var back: float = minf(projectiles.grid().clear_run(target, way, reach, hovers) - radius - RUN_UP_MARGIN, reach * RUN_UP_NEAR)
 		if back <= radius:
 			continue
 		var spot: Vector2 = target + way * back
-		if projectiles.grid().circle_blocked(spot, radius, true):
+		if projectiles.grid().circle_blocked(spot, radius, true, false, hovers):
 			continue
-		var run: float = minf(back + run_along(projectiles, target, -way, reach, radius), reach)
+		var run: float = minf(back + run_along(projectiles, target, -way, reach, radius, hovers), reach)
 		var walk: float = from.distance_to(spot)
-		if not walk_clear(projectiles, from, spot):
+		if not walk_clear(projectiles, from, spot, hovers):
 			walk *= 2.0
 		var score: float = run - walk * RUN_UP_WALK_COST
 		if score > best_score:
@@ -349,7 +350,7 @@ static func run_up_spot(projectiles: ProjectilesScript, from: Vector2, target: V
 ## end `goal` can be walked to in a line, the nearest to `goal`;
 ## else the free one ending nearest `goal`; straight at `goal` when none is free or there is no
 ## projectile manager.
-static func detour(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, probe: float) -> Vector2:
+static func detour(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, probe: float, hovers: bool = false) -> Vector2:
 	var straight: Vector2 = (goal - from).normalized()
 	if projectiles == null:
 		return straight
@@ -357,10 +358,10 @@ static func detour(projectiles: ProjectilesScript, from: Vector2, goal: Vector2,
 	var best_score: float = INF
 	for way: Vector2 in DIRECTIONS:
 		var end: Vector2 = from + way * probe
-		if not walk_clear(projectiles, from, end):
+		if not walk_clear(projectiles, from, end, hovers):
 			continue
 		var score: float = end.distance_to(goal)
-		if walk_clear(projectiles, end, goal):
+		if walk_clear(projectiles, end, goal, hovers):
 			score -= IN_VIEW_BONUS
 		if score < best_score:
 			best_score = score
@@ -375,7 +376,7 @@ static func detour(projectiles: ProjectilesScript, from: Vector2, goal: Vector2,
 ## the end whose distance to `aim` is nearest its own now (a step round, not a walk past the prop
 ## into the target). With none, the same `FLANK_REACH` times as far (a wizard right behind a pillar
 ## is hidden in a wide shadow); ZERO when none is near, or with no projectile manager.
-static func flank(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, aim: Vector2, eye: Vector2, probe: float, width: float = 0.0, short: float = 0.0) -> Vector2:
+static func flank(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, aim: Vector2, eye: Vector2, probe: float, width: float = 0.0, short: float = 0.0, hovers: bool = false) -> Vector2:
 	if projectiles == null:
 		return Vector2.ZERO
 	var now: float = (from + eye).distance_to(aim)
@@ -385,7 +386,7 @@ static func flank(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, 
 		var best_change: float = INF
 		for way: Vector2 in DIRECTIONS:
 			var end: Vector2 = from + way * length
-			if not walk_clear(projectiles, from, end) or not ground_clear(projectiles, end, goal) or not fire_clear(projectiles, end + eye, aim, width, short):
+			if not walk_clear(projectiles, from, end, hovers) or not ground_clear(projectiles, end, goal) or not fire_clear(projectiles, end + eye, aim, width, short):
 				continue
 			var change: float = absf((end + eye).distance_to(aim) - now)
 			if change < best_change:
@@ -400,14 +401,14 @@ static func flank(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, 
 ## be walked, one whose end has a wall (any wall: a room's, a Wall card's, whoever cast it; or a
 ## blocking body's ground, a pillar) between it and `threat`, the end farthest from `threat`; ZERO when no such end is near, or with no
 ## projectile manager. It asks nothing about what the wall is or who made it.
-static func cover(projectiles: ProjectilesScript, from: Vector2, threat: Vector2, probe: float) -> Vector2:
+static func cover(projectiles: ProjectilesScript, from: Vector2, threat: Vector2, probe: float, hovers: bool = false) -> Vector2:
 	if projectiles == null:
 		return Vector2.ZERO
 	var best: Vector2 = Vector2.ZERO
 	var best_distance: float = -1.0
 	for way: Vector2 in DIRECTIONS:
 		var end: Vector2 = from + way * probe
-		if not walk_clear(projectiles, from, end) or shot_clear(projectiles, end, threat):
+		if not walk_clear(projectiles, from, end, hovers) or shot_clear(projectiles, end, threat):
 			continue
 		var distance: float = end.distance_squared_to(threat)
 		if distance > best_distance:

@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## Bodies of light (docs/milestones/graveyard.md, GY9; gameplay/actor/spirit_body.gd) and what a
 ## `BodyPart` does floating and dazed: the look tells its shader what its body does, every change
-## eased; it goes grey in ghost form, clear as it fades away and its light with it; its afterimages
+## eased; it goes grey in ghost form, comes apart as it fades away; its afterimages
 ## stand where it was, none while it stands still or after a jump; it leaves a spirit that rises and
 ## comes apart when it dies. Bodies made here, with a shader of their own (decision 28).
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
@@ -95,10 +95,10 @@ func test_its_pieces_and_its_light_go_with_it() -> void:
 	check(lamp.level < 0.2, "and nearly dark")
 	pose.pose = Pose.IDLE
 	_frames(60)
-	spirit.away = 1.0
+	pose.faded = 1.0
 	_frames(1)
-	check(is_zero_approx(piece.modulate.a) and is_zero_approx(lamp.level), "faded away: gone, its light with it")
-	check(is_equal_approx((_told(&"state") as Vector4).w, 1.0), "to the tick its mover says")
+	check(is_equal_approx((_told(&"state") as Vector4).w, 1.0), "faded away: its shape comes apart, to the tick its fade says")
+	check_equal(piece.modulate, Color.WHITE, "no clearer by itself: Feel fades the whole body")
 
 
 func test_afterimages_stand_where_it_was() -> void:

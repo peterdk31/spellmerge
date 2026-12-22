@@ -15,8 +15,8 @@ extends "res://tests/support/suite.gd"
 ## lowers its area's budgets to what it left, 0 when the area is done, and this test keeps them there.
 ## tests/core/test_tick_nodes_game.gd counts the tree's changes a real game's steps make.
 
-## The simulation's areas (core/sim/state_walk.gd's FOLDERS, by folder; Feel is the view).
 const ViewReads := preload("res://tests/support/view_reads.gd")
+## The simulation's areas (core/sim/state_walk.gd's FOLDERS, by folder; Feel is the view).
 const AREAS: Array[String] = [
 	"res://core/actors", "res://core/items", "res://core/projectiles", "res://core/spells",
 	"res://gameplay/actor", "res://gameplay/ai", "res://gameplay/combat", "res://gameplay/coop",

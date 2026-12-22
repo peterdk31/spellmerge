@@ -10,7 +10,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
-const LINKED: Array[StringName] = [&"feel", &"_job_cues", &"_job_flashes", &"_rng", &"_labels", &"_label_left", &"_label_total", &"_label_start", &"_status_enemies", &"_status_effect", &"_status_age", &"_status_shown", &"_status_next_poll", &"_status_cards", &"_reaction_cues", &"_reaction_names", &"_flash_kind", &"_flash_seconds", &"_flash_follow", &"_reaction_heard", &"_label_id"]
+const LINKED: Array[StringName] = [&"feel", &"_job_cues", &"_job_flashes", &"_rng", &"_labels", &"_label_left", &"_label_total", &"_label_start", &"_status_enemies", &"_status_effect", &"_status_age", &"_status_shown", &"_status_next_poll", &"_status_cards", &"_reaction_cues", &"_reaction_names", &"_flash_kind", &"_flash_seconds", &"_flash_follow", &"_flash_core", &"_reaction_heard", &"_label_id"]
 
 var feel: FeelScript = null
 var _job_cues: FeelCues = null
@@ -30,6 +30,7 @@ var _reaction_cues: Dictionary
 var _reaction_names: Dictionary
 var _flash_kind: PackedInt32Array
 var _flash_seconds: PackedFloat32Array
+var _flash_core: PackedColorArray
 var _flash_follow: Array[Node2D]
 var _reaction_heard: Dictionary
 var _label_id: Array[StringName]
@@ -236,15 +237,26 @@ func _pose_status(at: int) -> void:
 	var sprite: CanvasItem = null
 	if enemy != null:
 		sprite = enemy.get_node_or_null("Sprite") as CanvasItem
-	if enemy == null or card.is_empty() or (sprite != null and not sprite.is_visible_in_tree()):
+	var body := enemy as Actor
+	# A body that fades out (`FadeAway`) takes its status's glow with it, and shows it again as it comes back.
+	var shown: float = body.seen.fade_shown() if body != null else 1.0
+	if enemy == null or card.is_empty() or shown <= 0.0 or (sprite != null and not sprite.is_visible_in_tree()):
 		_end_status_effect(at)
 		return
 	var slot: int = _status_effect[at]
 	if slot >= 0 and slot < feel.effect_slots and _flash_seconds[slot] > 0.0 and _flash_follow[slot] == enemy:
+		_flash_core[slot] = _faded_status(at, shown)
 		return
 	var layer: int = card[ElementBase.STATUS_LOOK_LAYER] as int
 	var bits: int = ProjectileManagerScript.pack_look(PackedInt32Array([layer])) if layer > 0 else 0
-	_status_effect[at] = _job_flashes._show_flash(FeelScript.KIND_STATUS, BodyView.drawn_of(enemy), Vector2.RIGHT, status_color(_status_shown[at]), 0, bits | FeelScript.EXACT, FeelScript.STATUS_ZOOM, FeelScript.FOREVER, 0.0, enemy)
+	_status_effect[at] = _job_flashes._show_flash(FeelScript.KIND_STATUS, BodyView.drawn_of(enemy), Vector2.RIGHT, _faded_status(at, shown), 0, bits | FeelScript.EXACT, FeelScript.STATUS_ZOOM, FeelScript.FOREVER, 0.0, enemy)
+
+
+## The colour of the shown status `at`'s glow on a body of which `shown` (0 to 1) shows: the glow is
+## light, so a darker one is a fainter one.
+func _faded_status(at: int, shown: float) -> Color:
+	var color: Color = status_color(_status_shown[at])
+	return color if shown >= 1.0 else color.darkened(1.0 - shown)
 
 
 ## How status `id` is shown (spell spectacle 2, S6 item 11): the `status_look()` of the element

@@ -3,7 +3,8 @@ extends RefCounted
 ## tests/benchmark/world_make.gd): the world's own rows (levels, offsets, joins, pockets) and every
 ## biome's and pocket's map, each by every script member it keeps, so a change to any roll, room,
 ## bridge, fill or gate changes the hash. Made from the crypt's templates of `PINNED_ROOMS` alone
-## (`pinned_content`, `pinned_shapes`), so a room added to the crypt later changes no pinned world.
+## (`pinned_content`, `pinned_shapes`), so a room added to the crypt later changes no pinned world, and filled with
+## `PINNED_FOES` alone (`pin_foes`), so an enemy added later changes none either.
 
 ## The crypt's templates when the worlds were pinned (2026-12-11, main 2d7c6ac).
 const PINNED_ROOMS: Array[StringName] = [
@@ -18,6 +19,16 @@ const PINNED_ROOMS: Array[StringName] = [
 	&"crypt_treasure_b", &"crypt_treasure_c",
 ]
 
+## The crypt's enemies and bosses when the worlds were pinned.
+const PINNED_FOES: Array[StringName] = [
+	&"bone_husk", &"bone_scepter", &"crypt_mite", &"ember_imp", &"rime_crook", &"spitter",
+	&"splinter", &"storm_fork", &"tomb_cudgel", &"bound_three", &"old_broom",
+]
+
+## Members added since the pins that are empty in every map a pinned world is made of (`biome_ids`, a
+## combined map's alone): left out while empty, so the pins hold what was made before them.
+const EMPTY_SINCE: Array[StringName] = [&"biome_ids"]
+
 
 ## The hash of everything `world` holds.
 static func world_hash(world: WorldMap) -> String:
@@ -31,6 +42,8 @@ static func _rows(object: Object) -> Array:
 		if (int(property.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0:
 			continue
 		var value: Variant = object.get(property.name)
+		if EMPTY_SINCE.has(property.name) and (value as Array).is_empty():
+			continue
 		if value is Array:
 			var listed: Array = []
 			for item: Variant in value:
@@ -42,13 +55,19 @@ static func _rows(object: Object) -> Array:
 	return rows
 
 
-## `content` with only the crypt's templates of PINNED_ROOMS (every other biome's rooms kept).
+## `content` with only the crypt's templates of PINNED_ROOMS (every other biome's rooms kept) and its PINNED_FOES.
 static func pinned_content(content: RunContent) -> RunContent:
 	var kept: Array[RoomBase] = []
 	for room: RoomBase in content.rooms:
 		if room.biome != &"crypt" or PINNED_ROOMS.has(room.id):
 			kept.append(room)
 	content.rooms = kept
+	return pin_foes(content)
+
+
+## `content` with only the crypt's PINNED_FOES (every other biome's enemies kept).
+static func pin_foes(content: RunContent) -> RunContent:
+	content.enemies = content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.biomes.has(&"crypt") or PINNED_FOES.has(foe.id))
 	return content
 
 

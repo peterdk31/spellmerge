@@ -594,6 +594,13 @@ func clear() -> void:
 		_ck_struck[at].clear()
 
 
+func in_hand(actor: int) -> bool:
+	for at in _ck_on.size():
+		if _ck_on[at] != 0 and _ck_actor[at] == actor:
+			return true
+	return false
+
+
 ## The throws of `actor` end quietly (its caster closed).
 func end_actor(actor: int) -> void:
 	for at in _ck_on.size():

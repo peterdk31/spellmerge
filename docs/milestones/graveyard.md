@@ -322,17 +322,17 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY1** | Orbit on a beam reworked: it goes round its caster by itself, and speed cards, two Slows included, change how fast; the AI sees how far it reaches. **Done, #1498** | nothing |
 | **GY2** | For orbiting beams: a lane for each copy; every second cast turning the other way; every body they pass is hit. **Done, #1512** | GY1 |
 | After GY2 (done) | An orbiting beam starts at its caster's staff tip, and the Mourner's tip is its ring (decision 22) | GY2, GY9 |
-| **GY5** | The tombstone and the graveyard's decor | nothing |
-| **GY6** | A biome that borrows rooms | nothing |
-| **GY7** | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |
-| Before GY8 | Light, shade and air follow the biome you stand in (by GY6's session) | GY6 |
+| **GY5** (done) | The tombstone and the graveyard's decor | nothing |
+| **GY6** (done) | A biome that borrows rooms (`MapRules.borrows`; gameplay/run/README.md, "Borrowed rooms") | nothing |
+| **GY7** (done) | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |
+| Before GY8 (done) | Light, shade and air follow the biome you stand in (by GY6's session) | GY6 |
 | **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: six at the sides to be raised (four players' worth), three on open floor to hold, three more; the ring takes the nearest eight of them all | GY5, GY6, GY7, the step above |
-| **GY9** (done) | The Mourner's body and look (D, the Shroud), the owner reviewing it alone: `content/bosses/last_mourner/`, a `SpiritBody` (gameplay/actor/README.md), which GY13's fade drives by its `away` | nothing |
+| **GY9** (done) | The Mourner's body and look (D, the Shroud), the owner reviewing it alone: `content/bosses/last_mourner/`, a `SpiritBody` (gameplay/actor/README.md), which comes apart as GY13's fade says | nothing |
 | **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. With it, the general limit on how far below its feet a foe may be ("Staying in view of those below") and the resting place. Until GY14 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 |
 | **GY11** (done) | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
 | **GY12** | Phases: held by others, extra damage while dazed, clearing the air; the thread between two bodies; several elements lent at once, and measured | GY11 (both change `EnemyPhase` and how its adds are counted) |
 | After GY12 | A loan that ends changes beams already burning (by GY11's session) | GY2, GY12 |
-| **GY13** | Moving: hovering, fading elsewhere | nothing |
+| **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
 | After GY13 | The two relics: the active vanish and the rare passive hover, for players and enemies alike, in place of GY13's enemy-only hover and fade; the boss wears both, and the hover relic is won by beating it | GY13 |
 | **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too | GY7, GY10 to GY13, the two relics |
 | **GY15** | Sound, music, the intro, canon in docs/STORY.md. `staff_graveyard` leaves `WAITING_MUSIC` in `tests/sound_room/sound_names.gd` | GY14 |

@@ -17,8 +17,9 @@ const ROOM: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 const ALONE: StringName = &"shot_spirit_alone"
 const HALF: Vector2i = Vector2i(110, 80)
 const ZOOM: int = 3
-## Its beams reach further: a clip of them shows more.
-const HALF_BEAMS: Vector2i = Vector2i(200, 150)
+## The states whose clip shows more: its beams reach further, and it fades elsewhere.
+const WIDE: Array[StringName] = [&"beams", &"fading"]
+const HALF_WIDE: Vector2i = Vector2i(200, 150)
 const CLIP_EVERY: int = 2
 ## The turning beams it is given: two, opposite, or with `--eight` one every way.
 const EIGHT: Array[StringName] = [&"nova", &"slow", &"slow", &"orbit", &"beam"]
@@ -26,12 +27,14 @@ const BEAMS: Array[StringName] = [&"mirror", &"slow", &"slow", &"orbit", &"beam"
 ## Each state's length in a clip and the tick its still is taken at.
 const TICKS: Dictionary[StringName, Vector2i] = {
 	&"hovering": Vector2i(240, 60), &"drifting": Vector2i(210, 110), &"winding": Vector2i(86, 62), &"beams": Vector2i(220, 120),
-	&"hurt": Vector2i(110, 5), &"fading": Vector2i(210, 19), &"ghost": Vector2i(270, 100), &"stunned": Vector2i(230, 70), &"dying": Vector2i(200, 60),
+	&"hurt": Vector2i(110, 5), &"fading": Vector2i(210, 32), &"ghost": Vector2i(270, 100), &"stunned": Vector2i(230, 70), &"dying": Vector2i(200, 60),
 }
 
 var _flow: Node = null
 var _combat: Node = null
 var _boss: Actor = null
+## The fade it is given.
+var _fade: FadeMove = FadeMove.new()
 ## A driver that asks for nothing.
 var _still: ActorController = ActorController.new()
 var _wizard: Actor = null
@@ -77,10 +80,12 @@ static func _has_spirit(data: EnemyBase) -> bool:
 
 
 func _play(registry: Node, data: EnemyBase) -> void:
-	var kept: Array = [data.biomes, data.staffs, data.phases, data.min_depth, data.boss_intro]
+	var kept: Array = [data.biomes, data.staffs, data.phases, data.min_depth, data.boss_intro, data.profile]
 	data.biomes = [ALONE] as Array[StringName]
 	data.min_depth = 0
 	data.boss_intro = null
+	data.profile = data.profile.duplicate() as AIProfile
+	data.profile.fade = _fade
 	data.staffs = [_beam_staff()] as Array[StaffCards]
 	var phase := EnemyPhase.new()
 	phase.health_below = 0.5
@@ -106,6 +111,7 @@ func _play(registry: Node, data: EnemyBase) -> void:
 	data.phases = kept[2]
 	data.min_depth = kept[3]
 	data.boss_intro = kept[4]
+	data.profile = kept[5]
 
 
 func _beam_staff() -> StaffCards:
@@ -177,7 +183,7 @@ func _take(id: StringName, state: StringName) -> void:
 		if _boss != null and is_instance_valid(_boss):
 			_last_at = _boss.global_position
 		if _clip and tick % CLIP_EVERY == 0:
-			save(crop_round(await grab(), on_screen(_home + Vector2(0.0, -46.0)), HALF_BEAMS if state == &"beams" else HALF), "clip_%s_%s_%03d" % [id, state, tick / CLIP_EVERY])
+			save(crop_round(await grab(), on_screen(_home + Vector2(0.0, -70.0 if state == &"fading" else -46.0)), HALF_WIDE if state in WIDE else HALF), "clip_%s_%s_%03d" % [id, state, tick / CLIP_EVERY])
 		elif not _clip and tick == ticks.y:
 			await snap(_last_at + Vector2(0.0, -46.0), "spirit_%s_%s" % [id, state], HALF, ZOOM)
 	if state == &"drifting":
@@ -197,13 +203,27 @@ func _act(state: StringName, tick: int) -> void:
 			if tick % 45 == 0:
 				_hit(3.0)
 		&"fading":
-			# Out for 0.6 s, gone while it moves, and in again.
-			_shroud.away = smoothstep(0.0, 36.0, float(tick)) - smoothstep(96.0, 138.0, float(tick))
-			if tick == 60:
-				_boss.set_place(_home + Vector2(-60.0, 10.0))
+			# Out, gone while a glow shows where it will be, and in again there.
+			if tick == 10:
+				_boss.fade.rested = _fade.every
+				_fade_into_the_clip()
+				if not _boss.fade.start(_fade):
+					fail("it does not fade")
 			if tick == TICKS[state].x - 1:
-				_shroud.away = 0.0
 				_boss.set_place(_home)
+
+
+## Its fade rolls a place as it starts and again as the glow comes: begin where that second roll lies in
+## the clip, clear of the HUD.
+func _fade_into_the_clip() -> void:
+	var seen := Rect2(_home + Vector2(-110.0, -110.0), Vector2(230.0, 130.0))
+	for roll in range(1, 400):
+		_boss.fade.rolls = roll
+		var to: Vector2 = _boss.fade._find_place(_fade)
+		_boss.fade.rolls = roll - 1
+		if seen.has_point(to) and to.distance_to(_home) > 70.0:
+			return
+	fail("no place of its fade lies in the clip")
 
 
 func _hit(amount: float) -> void:

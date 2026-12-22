@@ -234,3 +234,34 @@ func test_the_games_tick_draws_a_walking_wizard_between_ticks() -> void:
 	await process_frame
 	check_equal(view.place_of(wizard), actors.places[wizard.id], "a place set between ticks: drawn at its row")
 	flow.call("stop_run")
+
+
+## A body floating over a prop is sorted lower than it stands (`sort_lower`, graveyard GY13): its canvas
+## item is put that much lower at every frame while it is, moving or still, and once more as it ends.
+func test_a_body_sorted_lower_is_put_lower_until_it_is_not() -> void:
+	var drawn := DrawnPlaces.new()
+	drawn.sort_lower(3, 39.0)
+	check_equal(drawn.lower[3], 39.0, "lower")
+	drawn.written[3] = Vector2(5.0, 5.0)
+	drawn.sort_lower(3, 39.0)
+	check_equal(drawn.written[3], Vector2(5.0, 5.0), "asked the same again, nothing is put anew")
+	drawn.sort_lower(3, 0.0)
+	check(drawn.lower[3] == 0.0 and not drawn.written[3].is_finite(), "told no more, it is put where it stands")
+
+
+func test_a_new_body_at_its_id_is_sorted_where_it_stands() -> void:
+	for turned: bool in [true, false]:
+		var body := _body(Vector2(100.0, 50.0))
+		_turn()
+		_table.view.drawn.sort_lower(body.id, 39.0)
+		_follow(0.5)
+		var next := Body.new()
+		own(next)
+		next.id = body.id
+		root.add_child(next)
+		_table.set_node(next.id, next)
+		_move(next, Vector2(100.0, 50.0))
+		if turned:
+			_turn()
+		_follow(0.5)
+		check_equal(_table.view.drawn.lower[next.id], 0.0, "the last body's is not its own (turned first: %s)" % turned)

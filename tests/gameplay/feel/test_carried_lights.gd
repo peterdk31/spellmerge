@@ -226,6 +226,12 @@ func test_a_lamp_a_body_carries_lights_after_the_seats() -> void:
 	lamp.level = 0.5
 	_lamps_settle()
 	check(is_equal_approx(float(_row(1)[3]), 0.3), "dimmed by its look")
+	ghost.fade = own(FadeAway.new()) as FadeAway
+	ghost.fade.move = FadeMove.new()
+	ghost.fade.stage = FadeAway.Stage.GONE
+	_lamps_settle()
+	check_equal(_lights.count, 1, "out while its body has faded away")
+	ghost.fade = null
 	lamp.level = 0.0
 	_lamps_settle()
 	check_equal(_lights.count, 1, "out: no row")

@@ -17,8 +17,8 @@ const FROZEN: bool = true
 ## How far it goes along the aim (the carriers' `reach_of`, as the telegraph shows it); 0 when it
 ## is not aimed (a nova, an orbit, a totem) or does nothing.
 var reach: float = 0.0
-## How near the target must be for a cast that is not aimed to touch it (a nova's ring, an orbit,
-## a swing or slam's length); for an aimed cast its `reach`.
+## How near the target must be for a cast that is not aimed to touch it (a nova's ring, an orbit's
+## circle, a circling beam's length past it, a swing or slam's length); for an aimed cast its `reach`.
 var close_reach: float = 0.0
 ## The hit width of its first carrier either side of its aim (pixels; `Carrier.lane_radius`: a spray's cone is wider).
 var radius: float = 0.0
@@ -103,8 +103,8 @@ var heals: bool = false
 var status: bool = false
 ## True when it stays on until the button is pressed again (`hold`).
 var sustained: bool = false
-## True when holding the button keeps it going or casts it anew (a beam, a swing): worth
-## holding as one long cast. (A held button casts any staff again when it is ready.)
+## True when holding the button keeps it going or casts it anew (a beam, but not one that circles; a swing):
+## worth holding as one long cast. (A held button casts any staff again when it is ready.)
 var repeats_held: bool = false
 ## Its cost and its delay (`CompiledCast.mana`, `delay`).
 var mana: float = 0.0
@@ -196,11 +196,11 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 	if falls:
 		spell_reach = 0.0
 	var carried: float = spell.radius if falls else spell_reach
-	# Orbit: it circles its caster, an area as wide as its circle, not aimed.
+	# Orbit: it circles its caster, an area as wide as it reaches from there, not aimed.
 	var circles: bool = Orbit.orbits_on(spell, carrier)
 	if circles:
 		spell_reach = 0.0
-		carried = spell.orbit_radius + spell.radius
+		carried = Orbit.reach_of(spell, carrier)
 	# A ring that goes out all round its cast point (a Pulse): an area as far as it grows, not aimed.
 	if ways > 1 or spell.has_trait(CarrierTraits.WAVE):
 		spell_reach = 0.0
@@ -261,7 +261,8 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		pull_reach = maxf(pull_reach, spell.pull_reach)
 	if spell.behaviour(ModifierBase.Behaviour.HOLD) > 0.0:
 		sustained = true
-	if carrier.ai_holds():
+	# A line that circles its caster (Orbit) goes on by itself: nothing to hold on a target.
+	if carrier.ai_holds() and not circles:
 		repeats_held = true
 	var ring: bool = spell.has_trait(CarrierTraits.WAVE) or falls or circles or ways > 1 or spell.spread >= 360.0 or carrier.payload_outward()
 	if ring:

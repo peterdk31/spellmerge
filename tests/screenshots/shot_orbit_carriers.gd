@@ -3,8 +3,8 @@ extends "res://tests/support/screenshot.gd"
 ## wizards side by side in the hub, fire; fire and frost; frost, void, fire and lightning (the dev staff, for six
 ## cards), each casting `orbit · <carrier>` to the right, pictured a moment later as it goes round.
 ## One sheet a carrier, at 2x: `orbit_bolt`, `orbit_atom`, `orbit_swap`, `orbit_rune` (armed and
-## circling), `orbit_pool`, `orbit_wall` (its row turns with its circle) and `orbit_beam` (it sweeps,
-## the whole staff turning round the hand with it).
+## circling), `orbit_pool`, `orbit_wall` (its row turns with its circle) and `orbit_beam` (it goes
+## round by itself; more of it in shot_orbit_beam.gd).
 
 const STAFF := preload("res://content/wizard/staffs/dev/dev.tres")
 const INFUSIONS: Array = [[&"fire"], [&"fire", &"frost"], [&"frost", &"void", &"fire", &"lightning"]]

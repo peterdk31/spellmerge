@@ -27,14 +27,20 @@ const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 
 ## The pieces (Feel's room hearing: each place's template).
 var pieces: RoomHearingScript = null
-## Each part of the world's dark (its room's `ambient` times its `shade`), over `map_rect` of the world;
+## Each part of the world's dark (its room's `ambient` times its `shade`; alpha: its `soft_light`), over `map_rect` of the world;
 ## null: one light everywhere. Read only.
 var map: ImageTexture = null
 var map_rect: Rect2 = Rect2()
+## How much brighter bodies are drawn (`RoomBase.body_lift`) where the rooms are lit alike: the first
+## room's, as the spectacle's `ambient`.
+var one_lift: float = 1.0
 ## Each air of the world, where its rooms name more than one (none: one air everywhere). Read only.
 var airs: Array[RoomAirScript] = []
 
 var _table: RampTableScript = null
+## Where the rooms' looks differ: each part's look and each look's lift (null: `one_lift` everywhere).
+var _nearest: NearestRoomsScript = null
+var _lifts: PackedFloat32Array = PackedFloat32Array()
 var _laid_places: int = -1
 var _laid_world: int = -1
 
@@ -56,9 +62,26 @@ func lay(grid: RoomGrid) -> bool:
 	map = null
 	map_rect = Rect2()
 	airs.clear()
+	_nearest = null
+	_lifts.clear()
 	if pieces != null:
 		_read(grid, places)
 	return true
+
+
+## Whether a body is drawn brighter anywhere in the world.
+func lifts() -> bool:
+	if _nearest == null:
+		return one_lift > 1.0
+	for lift: float in _lifts:
+		if lift > 1.0:
+			return true
+	return false
+
+
+## How much brighter a body at world point `at` is drawn than its room's dark leaves it.
+func lift_at(at: Vector2) -> float:
+	return _lifts[_nearest.at(at)] if _nearest != null else one_lift
 
 
 ## Gives off every air's motes owed since the last call, each where it drifts (`AirMotes.give_off_in`).
@@ -87,10 +110,12 @@ func _read(grid: RoomGrid, places: int) -> void:
 	if looks.size() < 2:
 		return
 	var nearest := NearestRoomsScript.new(rects, number_of)
+	_nearest = nearest
 	var darks := PackedColorArray()
 	var sources: Array[MoteSource] = []
 	for look: RoomBase in looks:
-		darks.append(Color(look.shade.r * look.ambient, look.shade.g * look.ambient, look.shade.b * look.ambient))
+		_lifts.append(look.body_lift)
+		darks.append(Color(look.shade.r * look.ambient, look.shade.g * look.ambient, look.shade.b * look.ambient, look.soft_light))
 		if not sources.has(look.air):
 			sources.append(look.air)
 	if darks.count(darks[0]) < darks.size():
@@ -102,10 +127,10 @@ func _read(grid: RoomGrid, places: int) -> void:
 				airs.append(_air_of(source, looks, nearest))
 
 
-## The first of `looks` with `room`'s light and air (how many there are: none).
+## The first of `looks` with `room`'s light, its softness, its lift and air (how many there are: none).
 static func _number_in(looks: Array[RoomBase], room: RoomBase) -> int:
 	for i in looks.size():
-		if looks[i].ambient == room.ambient and looks[i].shade == room.shade and looks[i].air == room.air:
+		if looks[i].ambient == room.ambient and looks[i].shade == room.shade and looks[i].soft_light == room.soft_light and looks[i].body_lift == room.body_lift and looks[i].air == room.air:
 			return i
 	return looks.size()
 

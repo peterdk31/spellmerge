@@ -166,7 +166,7 @@ func test_a_runs_start_holds_little_video_memory() -> void:
 	bake.enabled = true
 	# A crypt biome of the game's own (its pieces laid round the wizard, some past the picture's margin).
 	var crypt := registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition
-	var map: BiomeMap = BiomeGenerator.generate(crypt, registry.call(&"run_content"), registry.call(&"piece_shapes", &"crypt"), Sim.seeded(MEMORY_SEED))
+	var map: BiomeMap = BiomeGenerator.generate(crypt, registry.call(&"run_content"), registry.call(&"run_shapes", crypt), Sim.seeded(MEMORY_SEED))
 	input.add_virtual_device(0)
 	var fights: Array[RoomFight] = []
 	for room in map.rooms():

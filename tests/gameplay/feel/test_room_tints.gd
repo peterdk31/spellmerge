@@ -167,6 +167,25 @@ func test_a_rooms_tint_follows_its_kind() -> void:
 	check(rects[0].is_equal_approx(Vector4(rect.position.x, rect.position.y, rect.end.x, rect.end.y)), "by the nave's slab: its world rectangle less its void frame")
 
 
+## A room takes as much of its kind's tint as it says (`RoomBase.kind_tint`): none in a graveyard's.
+func test_a_room_takes_as_much_of_its_kinds_tint_as_it_says() -> void:
+	var map: BiomeMap = _start(1)
+	var nave := registry.get_resource(&"rooms", map.room_templates[0]) as RoomBase
+	var before: float = nave.kind_tint
+	nave.kind_tint = 0.5
+	var tints := RoomTintsScript.new()
+	tints.pieces = _hearing()
+	tints.step(0.0, _grid(), null)
+	check_equal(tints.rooms(), 3, "every room")
+	nave.kind_tint = 0.0
+	var none := RoomTintsScript.new()
+	none.pieces = _hearing()
+	none.step(0.0, _grid(), null)
+	nave.kind_tint = before
+	check(is_equal_approx((tints.get(&"_shares") as PackedFloat32Array)[0], _kind(&"start").light_tint * 0.5), "half of it")
+	check(none.rooms() < 3, "none: not a tinted room")
+
+
 func test_entered_a_rooms_tint_comes_in_over_frames() -> void:
 	var map: BiomeMap = _start(1)
 	_step_tints()

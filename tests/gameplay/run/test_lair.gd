@@ -37,7 +37,10 @@ func _content(min_depth: int = 0) -> RunContent:
 			plain.append(enemy)
 	content.enemies = plain
 	if min_depth >= 0:
-		StandInMiniBoss.added(content, StandInMiniBoss.make(_registry, &"crypt", min_depth))
+		var heap: EnemyBase = StandInMiniBoss.make(_registry, &"crypt", min_depth)
+		# Every biome of the run needs one for its lair.
+		heap.biomes = [&"crypt", &"graveyard"] as Array[StringName]
+		StandInMiniBoss.added(content, heap)
 	return content
 
 
@@ -90,7 +93,7 @@ func test_a_kind_rule_that_replaces_names_its_problems() -> void:
 func test_the_crypt_names_a_lair_line_that_does_not_fit_its_table() -> void:
 	var crypt := _crypt().duplicate(true) as RunDefinition
 	var content: RunContent = _content()
-	var shapes: Dictionary = _registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = _registry.run_shapes(_crypt())
 	check_equal(crypt.biome_problems(content, shapes), PackedStringArray(), "the crypt with a mini boss is sound")
 	var line: KindRule = crypt.biomes[0].line_of(&"lair")
 	check(line != null and line.replaces == &"secret" and line.max_per_run == 1 and not line.required, "the crypt's lair line replaces a secret room, one a biome, not required")
@@ -123,7 +126,7 @@ func test_a_mini_boss_fights_only_in_its_own_pool() -> void:
 func test_no_lair_without_a_mini_boss() -> void:
 	var crypt: RunDefinition = _crypt()
 	var content: RunContent = _content(-1)
-	var shapes: Dictionary = _registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = _registry.run_shapes(_crypt())
 	check(not crypt.biomes[0].biome_lines(content, shapes).has(crypt.biomes[0].line_of(&"lair")), "the lair's line left out")
 	check_equal(crypt.biome_problems(content, shapes), PackedStringArray(), "and the crypt sound")
 	for seed_value in 12:
@@ -139,7 +142,7 @@ func test_no_lair_without_a_mini_boss() -> void:
 func test_a_lair_stands_in_place_of_a_secret_room_now_and_then() -> void:
 	var crypt: RunDefinition = _crypt()
 	var content: RunContent = _content()
-	var shapes: Dictionary = _registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = _registry.run_shapes(_crypt())
 	var rules: MapRules = crypt.biomes[0]
 	var with_lair: int = 0
 	var ways: Dictionary = {}
@@ -170,7 +173,7 @@ func test_a_lair_stands_in_place_of_a_secret_room_now_and_then() -> void:
 func test_a_lair_with_no_depth_to_stand_at_is_a_secret_room_after_all() -> void:
 	var crypt: RunDefinition = _crypt()
 	var content: RunContent = _content(30)
-	var shapes: Dictionary = _registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = _registry.run_shapes(_crypt())
 	check_equal(crypt.biome_problems(content, shapes), PackedStringArray(), "the crypt sound")
 	for seed_value in 16:
 		var map: BiomeMap = BiomeGenerator.generate(crypt, content, shapes, Sim.seeded(seed_value))

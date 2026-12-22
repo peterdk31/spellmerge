@@ -18,6 +18,9 @@ const HALLS: Dictionary = {&"crypt_start": &"rest", &"boss_broom": &"boss"}
 ## Its own rooms' light, darker and greener than the crypt's, so a picture and a test tell them apart.
 const AMBIENT: float = 0.45
 const SHADE := Color(0.7, 1.0, 0.8)
+## And how softly light falls off there, and how much brighter bodies are drawn.
+const SOFT: float = 1.0
+const LIFT: float = 1.5
 ## Its foes, copies of the crypt's: by folder.
 const FOES: Dictionary = {&"enemies": [&"bone_husk", &"crypt_mite", &"bone_scepter"], &"bosses": [&"old_broom", &"bound_three"]}
 
@@ -36,6 +39,8 @@ static func add_to(registry: Node) -> RunDefinition:
 		room.ambience = ambience
 		room.ambient = AMBIENT
 		room.shade = SHADE
+		room.soft_light = SOFT
+		room.body_lift = LIFT
 		room.air = drifts
 		registry.call(&"add", &"rooms", room)
 	for folder: StringName in FOES:

@@ -2,19 +2,13 @@ extends "res://tests/support/suite.gd"
 ## Every room template's look (content/rooms: every room a run's map can pick, found by folder),
 ## only what matters to play: the floor covers the room, each wall sprite draws over a collision
 ## shape and each shape is drawn (a ground drawn from a shape by its wall art, or, a floating room's
-## edge, by the dark round its slab), decoration never blocks anything, and a ground drawn from a
-## shape keeps the fight readable (crypt rework, docs/milestones/crypt-rework.md, rule 6); and of
-## every piece a biome lays, its walkways and seams too, that it draws no backdrop of its own. Which
-## tile, torch or decal goes where is free to change.
+## edge, by the dark round its slab), and decoration never blocks anything; and of every piece a biome
+## lays, its walkways and seams too, that it draws no backdrop of its own. Which tile, torch or decal
+## goes where is free to change, and how dark a room is, its floor too (content/rooms/README.md).
 
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
-
-## The darkest a 32 px cell of a ground's floor may average in a room's middle two thirds (Stone
-## shadow's luminance), and the least the whole of it may (Stone base's): rule 6, read from the art,
-## so it holds with spell light off.
-const FLOOR_CELL: int = 32
 
 var templates: Array[RoomBase] = []
 ## Each template's layout, one instance, by id.
@@ -82,42 +76,6 @@ func _check_floor_art(room: RoomBase, layout: Node, ground: Sprite2D) -> void:
 
 func _is_ground(node: Node) -> bool:
 	return node != null and node.has_meta(&"ground_inputs")
-
-
-## Rule 6: in the middle two thirds of a room drawn from a shape, its floor's pixels average at least
-## Stone base's luminance and no 32 px cell of them averages below Stone shadow's, so the fight is
-## never on the dark.
-func test_a_grounds_floor_is_readable() -> void:
-	var stone: PackedColorArray = Palette.shades_of(&"stone")
-	var checked: int = 0
-	for room in templates:
-		var ground: Sprite2D = _layout(room).get_node_or_null("Floor") as Sprite2D
-		if not _is_ground(ground):
-			continue
-		checked += 1
-		var art: Image = ground.texture.get_image()
-		var size: Vector2i = art.get_size()
-		var middle := Rect2i(size / 6, size - size / 6 * 2)
-		var total: float = 0.0
-		var count: int = 0
-		var darkest: float = 1.0
-		for cy in range(middle.position.y, middle.end.y - FLOOR_CELL + 1, FLOOR_CELL):
-			for cx in range(middle.position.x, middle.end.x - FLOOR_CELL + 1, FLOOR_CELL):
-				var cell_total: float = 0.0
-				var cell_count: int = 0
-				for y in range(cy, cy + FLOOR_CELL):
-					for x in range(cx, cx + FLOOR_CELL):
-						var pixel: Color = art.get_pixel(x, y)
-						if pixel.a > 0.99:
-							cell_total += pixel.get_luminance()
-							cell_count += 1
-				if cell_count > 0:
-					darkest = minf(darkest, cell_total / cell_count)
-					total += cell_total
-					count += cell_count
-		check(count > 0 and total / count >= stone[1].get_luminance(), "%s: the floor's middle averages %.3f, at least Stone base's %.3f" % [room.id, total / maxi(count, 1), stone[1].get_luminance()])
-		check(darkest >= stone[0].get_luminance(), "%s: its darkest 32 px cell averages %.3f, at least Stone shadow's %.3f" % [room.id, darkest, stone[0].get_luminance()])
-	check(checked >= 1, "a template is drawn from a shape (%d)" % checked)
 
 
 func test_every_wall_sprite_draws_over_a_collision_shape() -> void:

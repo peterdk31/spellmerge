@@ -67,7 +67,7 @@ func _map_of_style(registry: RegistryScript, crypt: RunDefinition, style: MapSty
 	var definition := crypt.duplicate() as RunDefinition
 	definition.biomes = [rules] as Array[MapRules]
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	var map: BiomeMap = null
 	for seed_value: int in SEEDS:
 		var made: BiomeMap = BiomeGenerator.generate(definition, content, shapes, Sim.seeded(seed_value))

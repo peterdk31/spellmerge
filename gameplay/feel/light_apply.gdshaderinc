@@ -9,8 +9,10 @@
 // (`RoomBase.shade`; white: an even dark), multiplied together.
 uniform float ambient = 1.0;
 uniform vec3 shade = vec3(1.0);
+// How softly the light falls off there (`RoomBase.soft_light`): 0 in `bands`, 1 with no steps.
+uniform float soft_light = 0.0;
 // Where a world's rooms are lit apart (SpellLight.set_dark_map; gameplay/feel/room_lights.gd): the dark by
-// place, ambient times shade already, in place of the two above; `dark_map_at` the world's corner of the
+// place, ambient times shade already, and its softness (a), in place of the three above; `dark_map_at` the world's corner of the
 // map (xy) and one over its size (zw).
 uniform bool dark_mapped = false;
 uniform sampler2D dark_map : filter_linear, repeat_disable;
@@ -65,15 +67,16 @@ vec4 room_tint(vec2 at) {
 	return found ? inside : edge;
 }
 
-// The light a pixel adds for a light of brightest channel `most`.
+// The same light with no steps: a line through the steps' corners (none to lit at lit_from, to
+// bright at bright_from), then flat.
+float smooth_gain_of(float most) {
+	return most < lit_from ? most / lit_from * lit_gain : mix(lit_gain, bright_gain, clamp((most - lit_from) / (bright_from - lit_from), 0.0, 1.0));
+}
+
+// The light a pixel adds for a light of brightest channel `most`, in its steps.
 float gain_of(float most) {
 	if (bands <= 0) {
-		// The same light with no steps: a line through the steps' corners (none to lit at
-		// lit_from, to bright at bright_from), then flat.
-		if (most < lit_from) {
-			return most / lit_from * lit_gain;
-		}
-		return mix(lit_gain, bright_gain, clamp((most - lit_from) / (bright_from - lit_from), 0.0, 1.0));
+		return smooth_gain_of(most);
 	}
 	// Steps at lit_from .. bright_from, their gains lit_gain .. bright_gain, evenly between.
 	int steps = max(bands - 1, 1);
@@ -92,10 +95,10 @@ float gain_of(float most) {
 // it is).
 vec3 light_factor(vec3 shine, vec2 world_at, out bool unchanged) {
 	float most = max(shine.r, max(shine.g, shine.b));
-	float gain = gain_of(most);
+	vec4 place = dark_mapped ? textureLod(dark_map, (world_at - dark_map_at.xy) * dark_map_at.zw, 0.0) : vec4(vec3(ambient) * shade, soft_light);
+	float gain = mix(gain_of(most), smooth_gain_of(most), place.a);
 	vec4 tint = tint_count > 0 ? room_tint(world_at) : vec4(1.0, 1.0, 1.0, 0.0);
-	vec3 room_dark = dark_mapped ? textureLod(dark_map, (world_at - dark_map_at.xy) * dark_map_at.zw, 0.0).rgb : vec3(ambient) * shade;
-	vec3 dark = room_dark * mix(vec3(1.0), tint.rgb, tint.a);
+	vec3 dark = place.rgb * mix(vec3(1.0), tint.rgb, tint.a);
 	unchanged = gain < 0.004 && min(dark.r, min(dark.g, dark.b)) >= 1.0;
 	vec3 hue = gain > 0.0 && most > 0.0 ? mix(shine / most, tint.rgb, tint.a) : vec3(0.0);
 	return dark + hue * gain;

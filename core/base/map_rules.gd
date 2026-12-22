@@ -52,8 +52,8 @@ const SECRET_WAYS: int = 3
 ## themselves is not passed on. A pocket's rules (`pocket_rules`) name their own. Empty: none, and a
 ## kind it lacks is a problem (`biome_problems`) or, not `required`, left out.
 @export var borrows: Array[StringName] = []
-## Its name in the run's world (open-world OW11: the crypt's levels, `vaults`, `deep_vaults`,
-## `lower_vaults`, are one biome's rooms and enemies by rules of their own); empty: its biome's
+## Its name in the run's world (open-world OW11: the crypt's levels `vaults` and `lower_vaults`
+## are one biome's rooms and enemies by rules of their own); empty: its biome's
 ## (`level_id`). Two biomes of a run never share one (`RunDefinition.biome_problems`).
 @export var level: StringName = &""
 ## Its name for people; empty: its level in words (`shown_name`).

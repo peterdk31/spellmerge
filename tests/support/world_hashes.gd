@@ -3,7 +3,7 @@ extends RefCounted
 ## tests/benchmark/world_make.gd): the world's own rows (levels, offsets, joins, pockets) and every
 ## biome's and pocket's map, each by every script member it keeps, so a change to any roll, room,
 ## bridge, fill or gate changes the hash. Made from the crypt's templates of `PINNED_ROOMS` alone
-## (`pinned_content`, `pinned_shapes`), so a room added to the crypt later changes no pinned world, and filled with
+## (`pinned_content`, `pinned_shapes`) and by its run as it was then (`pinned_run`), so a room added to the crypt later changes no pinned world, and filled with
 ## `PINNED_FOES` alone (`pin_foes`), so an enemy added later changes none either.
 
 ## The crypt's templates when the worlds were pinned (2026-12-11, main 2d7c6ac).
@@ -53,6 +53,17 @@ static func _rows(object: Object) -> Array:
 			value = _rows(value)
 		rows.append([property.name, value])
 	return rows
+
+
+## The crypt's run as it was when the worlds were pinned: its second level still the crypt's rooms by
+## that level's rules (a copy; the graveyard took the place of its rooms, docs/milestones/graveyard.md, GY8).
+static func pinned_run(run: RunDefinition) -> RunDefinition:
+	var made: RunDefinition = run.copied()
+	var second: MapRules = made.biomes[1]
+	second.biome = made.biomes[0].biome
+	second.borrows = [] as Array[StringName]
+	second.pocket_rules = made.biomes[0].pocket_rules
+	return made
 
 
 ## `content` with only the crypt's templates of PINNED_ROOMS (every other biome's rooms kept) and its PINNED_FOES.

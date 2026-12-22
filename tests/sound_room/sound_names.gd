@@ -26,8 +26,6 @@ const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 ## When the place's data names a track, its line here goes (a test says so).
 const WAITING_MUSIC: Dictionary[StringName, String] = {
 	&"staff_graveyard": "the graveyard of the fallen staffs, a boss's place still to be built",
-	&"graveyard_rooms": "the graveyard's rooms, a place still to be built",
-	&"graveyard_rooms_fight": "the graveyard's rooms in a fight, over graveyard_rooms",
 }
 
 ## How a sound is played: a one-shot (SFX), held while its moment lasts (SFX), a layer of a music

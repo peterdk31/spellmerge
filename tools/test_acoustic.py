@@ -31,7 +31,7 @@ from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
 
 if HAS_NUMPY:
     import numpy as np
-    from acoustic import blown, bounces, choir, dragged, dsp, meter, paint, players, render, strings
+    from acoustic import blown, bounces, choir, dragged, dsp, meter, paint, players, render, strings, swings
     from acoustic.dsp import RATE
 
 PUSH = {"source": "push", "from": 160, "to": 60}
@@ -341,6 +341,37 @@ class BlockTest(unittest.TestCase):
         self.assertGreater(float(v[int(0.55 * RATE)]), 0.9)
         self.assertEqual(float(v[int(1.4 * RATE)]), 0.0)
         np.testing.assert_allclose(v[:RATE], v[RATE:2 * RATE], atol=1e-6)
+
+    def test_a_swing_swells_and_brightens_with_its_stroke_and_sinks_again(self) -> None:
+        layer = {"speed": 30, "thick": 10, "last": 0.6, "lean": 0.4}
+        x = np.mean([np.square(swings.swing(layer, RATE * 6 // 10, 1.0, 1.0, dsp.dice("test", k))) for k in range(8)], axis=0)
+        level = [float(np.mean(part)) for part in np.array_split(x, 6)]
+        self.assertIn(int(np.argmax(level)), (1, 2), "loudest where it is fastest")
+        self.assertGreater(max(level), 30.0 * level[0])
+        self.assertGreater(max(level), 30.0 * level[-1])
+        x = swings.swing(layer, RATE * 6 // 10, 1.0, 1.0, dsp.dice("test"))
+        early, fastest, late = (centre(x[int(a * RATE):int((a + 0.06) * RATE)]) for a in (0.03, 0.21, 0.5))
+        self.assertGreater(fastest, 1.3 * early)
+        self.assertGreater(fastest, 1.3 * late)
+
+    def test_a_thick_or_slow_edge_is_low(self) -> None:
+        def heard(**more: float) -> float:
+            layer = {"speed": 30, "thick": 10, "last": 0.3, **more}
+            return centre(swings.swing(layer, RATE * 3 // 10, 1.0, 1.0, dsp.dice("test")))
+        self.assertLess(heard(thick=30), 0.6 * heard())
+        self.assertLess(heard(speed=15), 0.8 * heard())
+
+    def test_cloth_beats_for_as_long_as_told(self) -> None:
+        layer = {"pitch": 400, "rate": {"from": 30, "to": 15}, "over": 0.3}
+        x = swings.flaps(layer, RATE, 1.0, 1.0, dsp.dice("test"))
+        self.assertFalse(np.any(x[int(0.36 * RATE):]), "silent once it is over")
+        loud = np.array([np.max(np.abs(part)) for part in np.array_split(x[:int(0.3 * RATE)], 60)])
+        self.assertGreater(float(np.mean(loud < 0.15 * loud.max())), 0.2, "apart, not a noise that runs on")
+
+    def test_thin_steel_ticks_and_never_rings(self) -> None:
+        for k in range(6):
+            x = render.SOURCES["body"]({"material": "thin_steel", "pitch": 500}, RATE // 2, 1.0, 1.0, dsp.dice("test", k))
+            self.assertLess(float(np.sum(x[int(0.12 * RATE):] ** 2)), 0.001 * float(np.sum(x ** 2)))
 
     def test_bounces_come_quicker_and_quieter_to_rest(self) -> None:
         layer = {"material": "wood", "pitch": {"from": 300}, "count": 4, "gap": 0.2, "keep": 0.5, "lose": 6, "uneven": 0, "ring": 0.2}

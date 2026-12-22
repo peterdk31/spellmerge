@@ -34,6 +34,7 @@ Scripts that contributors and Claude run on their own checkout. **Not an area fo
 | `materials.py`, `rooms.py`, `instruments.py` | the materials, the rooms, the instruments' keys: data |
 | `struck.py`, `bounces.py`, `weather.py`, `paint.py` | the plain sources: a body, a skin, debris; one thing knocking again and again (a fall coming to rest, teeth going by); moving air, water; noise painted to a tone and a fall, a shock front, breaks, a push, chatter (sticking and slipping) |
 | `dragged.py` | `dragged`: something heavy hauled over stone, catch by catch, all of it at the pace of its speed (its `stroke` begins at `begins`: 0.5 for a held sound, whose first half second is played before it starts) |
+| `swings.py` | things swung and cloth beating: `swing` (an edge passing, its pitch and level from how fast (`speed`, m/s) and thick (`thick`, mm) it is; `edges` for talons), `flaps` (a cloak) |
 | `blows.py` | whole blows, turned by `weight`, `sharp`, `dry` and `size`: `impact` (a hit), `shove` (a heave of air), `shot` (a cannon or a whip), `lightning` |
 | `fire.py` | fire: `crackle` (wood breaking in runs, silence between) and a little `flame`; its head says how little |
 | `nature.py` | `gale` (gusts; `howl` sings), `splash` (something thrown in; `size`, `spray`), `surge` (waves) |

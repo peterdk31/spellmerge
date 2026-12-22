@@ -39,4 +39,7 @@ MATERIALS: dict[str, Material] = {
     # Thick old rope: no note, a few dull, crowded modes that are gone at once.
     "cord": Material((1.0, 1.31, 1.74, 2.3, 3.1), 8, 0.2, 0.15, 0.05, 0.6, 0.5, noise=0.6, noise_time=0.012),
     "bone": Material((1.0, 2.2, 3.6, 5.9), 9, 0.17, 0.1, 0.11, 0.55, 0.15, noise=0.35, noise_time=0.01),
+    # A thin steel edge held in a hand: bending and twisting modes far from any chord, none the loudest, choked at
+    # once. A tick of steel, never a bell.
+    "thin_steel": Material((1.0, 1.43, 2.14, 2.76, 3.71, 5.4), 8, 0.27, 0.06, 0.15, 0.3, -0.05, 9.0, noise=0.2, noise_time=0.004),
 }

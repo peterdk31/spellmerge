@@ -27,11 +27,12 @@ After seeing this plan and its pictures (2026-12-22):
 13. **The look:** none of the first three picked. "It should look more ghostly and glowy".
 14. **No new cards:** "Is this not simply orbit and nova? I agree that orbit on a beam should be reworked though. Currently it just turns the player, instead it should automatically rotate around the caster".
 15. **No dark rim on enemies' shots:** "No rim".
-16. **The camera stays as it is,** and does not stop at a boss room's edges: "No, keep today's".
+16. **The look is D, the Shroud** (picked from the second round), and eight beams in the second phase is good.
+17. **The camera stays as it is,** and does not stop at a boss room's edges: "No, keep today's".
 
 **Settled by the orchestrating session,** not the owner: `staff_graveyard` is the boss's music, and the rooms get a calm track later; the Lower Vaults stay the crypt; the story is as written below; the finale's name is never shown in the game ("Last Rites" is also a church's word).
 
-Everything below is **proposed** in its details. What is still open is at the end.
+Everything below is **proposed** in its details.
 
 ## The fight in short
 
@@ -99,14 +100,14 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
 ### The body
 
 - About 56 px wide and 88 tall, hovering 8 px over its shadow: small enough to stay in view under its own health bar (see "What today's camera shows"). Its heart, where its beams and bolts start, is 42 px over its shadow, its face 77. Hurt circle 22 px. The shaft is snapped, its pieces floating in line.
-- **The look is still being found.** The first three (pictures 04) were too solid. The owner wants it ghostly and glowing: a spirit made of light, see-through, lit from inside, its lower part coming apart into wisps, a glow falling on the grass and stones, and the broken staff visible inside. Nothing that reads as a demon. The second round has three (pictures 20 to 22): **D**, a hooded shroud whose face looks out through the broken ring; **E**, a tall flame with the staff as its wick; **F**, strands of light hanging from the ring like a willow. In ghost form its light goes out and the broken staff is left. *My pick: D.*
+- **The look: D, the Shroud** (pictures 20). A spirit made of light, see-through and lit from inside. A hood, and in it a sad face looking out through the broken ring of its staff, with tears of light falling. Its hem comes apart into wisps, the broken pieces of its staff float inside it, its glow falls on the grass and stones, and afterimages trail it. In ghost form its light goes out, and the broken staff and a torn outline are left. Nothing about it reads as a demon.
 - 1,000 health for one player and 0.7 of that more for each other player (the Old Broom: 900 and 0.7). `spell_scale` 1.5, mass 20 so nothing pushes it, `stagger = &"boss"`.
 
 ### The cards
 
-All of them exist today. Only one changes: **Orbit on a beam is reworked** (step GY1, a session of its own). The beam goes round its caster by itself, whatever the caster aims at, and cards that change speed change how fast it goes round.
+All of them exist today. Orbit on a beam was reworked for this first (GY1, #1498): the beam goes round its caster by itself, whatever the caster aims at, and cards that change speed change how fast it goes round. It starts 36 px from the caster, so a 240 px beam reaches 276 px.
 
-- **The slow turn is Orbit with two Slows.** Orbit alone turns a beam 120° a second. One Slow (×0.3) makes 36°, still much faster than anyone walks at a beam's tip. Two make 10.8°, which everyone can outwalk. **So the rework must let two Slows multiply.**
+- **The slow turn is Orbit with two Slows.** Orbit alone turns a beam 120° a second. One Slow (×0.3) makes 36°, still much faster than anyone walks at a beam's tip. Two make 10.8°, which everyone can outwalk.
 - **Two Slows also make a beam live long:** 3 s × 3 × 3 = 27 s. The rhythms below count on it: long turns with a rest between them.
 - **How many beams:** Mirror gives two and Nova eight, at 0.6 of the damage. The fight uses two, then eight. Mirror with Plus Two gives six, in two tight fans which nobody can stand inside, so it is left out.
 - **No even pace is needed.** Every shot leaves at 2.2 times its speed and ends at 0.2. I first evened that out with a card. Without it the patterns hold just as well (see "Fairness"), and it looks livelier: a ring bursts out, then hangs like embers.
@@ -148,7 +149,7 @@ Picture 07, moving in 11. Three Fallen Staffs wake, one at a time over 2 s, one 
 | Shroud | `plus_three · plus_three · bigger · slow · (element) · bolt`: a curtain of 7 across 30° | 0.6 s | a lane | about 4 s, only while no beam is out | Go round its end |
 
 - **What an element changes:** only what the element's card does today. Fire burns, frost chills, storm chains. **Frost is the hard one:** a chill takes 40% of a wizard's speed, and three in a row freeze them for a second, which a beam does in under half a second. That is why no beam here has a Reach card (see "Fairness"), and why a frozen wizard is only ever passed over, never followed.
-- **Its own magic hurts its own staffs.** No spell in the game takes sides, and the mockups showed it at once. I would keep that: it is fair, it is funny, and a clever player can lure a Shroud onto a staff. But eight beams would break a raised staff in about 17 s with nobody's help. So raised staffs stand at least 250 px from its resting place, at the arena's two sides, out of the beams' reach (the pictures show them nearer).
+- **Its own magic hurts its own staffs.** No spell in the game takes sides, and the mockups showed it at once. I would keep that: it is fair, it is funny, and a clever player can lure a Shroud onto a staff. But eight beams would break a raised staff in about 17 s with nobody's help. So raised staffs stand at least 285 px from its heart, out of the beams' reach: three at each side of the arena, 63, 138 and 213 px from the floor's north edge and about 20 px from its side (the pictures show them nearer).
 - **Fading away** (phases 1 and 2): between patterns, at most every 10 s, it fades out for 0.6 s, a glow stands where it will be for 0.8 s, and it appears. Never within 96 px of a wizard, never with any wizard more than 64 px below its feet (nor does it drift so), and it cannot cast for 0.5 s after.
 
 ### Phase 3: Last Rites
@@ -166,7 +167,7 @@ Picture 09. It settles at its resting place and stays there. The eight nearest b
 
 ### Checked against the engine
 
-Every list in the phases was compiled by the game's own staff compiler, with only cards that exist, and none wastes a card. All but the Shroud were also cast in the running game, with Orbit's turn set by hand to what the rework will give. `ModifierBase.RULES` asks Orbit for a projectile, an object or a ray (a beam is a ray), and asks nothing of Nova or Mirror. **Not proven: the AI choosing these by itself.** In the mockups a script said when to cast (see the table below, "An orbiting beam seen as far as it reaches"). Slow and Bigger are plain numbers. No list uses a trigger, so `TriggerBase.NEEDS` does not come in.
+Every list in the phases was compiled by the game's own staff compiler, with only cards that exist, and none wastes a card. All but the Shroud were also cast in the running game, with Orbit's turn set by hand to what its rework gives now. `ModifierBase.RULES` asks Orbit for a projectile, an object or a ray (a beam is a ray), and asks nothing of Nova or Mirror. **Not proven: the AI choosing these by itself.** In the mockups a script said when to cast. Since GY1 the AI knows how far an orbiting beam reaches. Slow and Bigger are plain numbers. No list uses a trigger, so `TriggerBase.NEEDS` does not come in.
 
 **What existing cards cannot make:** exactly four beams; a beam that turns the other way; a straight wall of bolts side by side (the Shroud's curved curtain is as near as it gets, and I would not build more for it).
 
@@ -178,7 +179,6 @@ None of these knows this boss. Each works for any enemy, by data.
 | --- | --- | --- |
 | **Waking a prop** | `EnemyAdds` places at a `RING` or at `SPAWNS`, all at once; `rise` is a spawn style; waves come by a fixed clock | A third place, `AT_PROPS`: an add takes the place of a prop with a given role, and the prop goes. With no such prop left it falls back to the ring. An entry says which props: those of one role, or the nearest first. A fallen add may leave its prop behind, lying, so they never run out. Also a gap between one add and the next, and a wave that comes so long after the last add fell |
 | **Adds with their own numbers** | An add is an enemy's id, with that enemy's health and staffs | An entry may say its health, its share more for each player, and its card list. So one Fallen Staff serves in rooms, as a raised, a holding and a ring staff |
-| **An orbiting beam seen as far as it reaches** | The AI takes anything that orbits to touch only what is within its circle (`CastSense`: about 40 px), so it would hold these beams until a wizard hugged it | For a ray that circles, the beam's length counts |
 | **An element lent** | A phase's `staffs` are fixed. The staffs can be rebuilt mid-fight already, for a changed spell size | An add's entry says `lends`, an element card; the caller's staffs that have a free place for it are built again with it, until that add is gone |
 | **Held by others** | `Health.invincible`, always on or off; `Health.protect(seconds)`; a phase's `transition` | `EnemyPhase.held_by`: can't be hurt while that adds' entry lives, then a daze. After so many seconds the holders crumble by themselves, with no daze. The same daze can also follow an entry that only surrounds it and leaves it open to harm (Last Rites) |
 | **Extra damage while dazed** | The daze (2 s, from the stagger meter). No damage factor | `StaggerRules.dazed_damage`, a daze's length, and how much more a dazed body takes; both given by the phase that asks for the daze. An ordinary daze from the stagger meter stays as it is, 2 s and no extra |
@@ -197,7 +197,7 @@ None of these knows this boss. Each works for any enemy, by data.
 
 A wizard's hurt circle is 8 px, and they walk 90 px/s. Speeds, sizes and counts of shots were read from the running mockups, and damage from the compiled spells. "Power" is the boss's damage multiplier (`ActorStats.power`); it is 2, as the Old Broom's is.
 
-**Beams.** At 10.8° a second a beam's tip, 240 px out, moves 45 px/s, and nearer in it is slower. **Walking always beats it:** 90 px/s, or 54 when chilled. A Reach card would make it 384 px and 72 px/s, too fast for someone chilled, so it has none. With eight beams the space between two is 78 px at 100 px from the boss and 157 at 200; the beam and the wizard take 28 of it, which leaves 50 and 129 free.
+**Beams.** At 10.8° a second a beam's tip, 276 px out, moves 52 px/s, and nearer in it is slower. **Walking always beats it:** 90 px/s, or 54 when chilled, which is close, so the first playtest checks it. A Reach card would make it 420 px and 79 px/s, too fast for someone chilled, so it has none. With eight beams the space between two is 78 px at 100 px from the boss and 157 at 200; the beam and the wizard take 28 of it, which leaves 50 and 129 free.
 
 **Rings of 8.** The bolts are 12 px in radius and leave at 123 px/s, are slower than a walk from about 80 px out, and hang almost still at 200 px, where they end. The free gap is what is left between two bolts' edges once a wizard's own 16 px is taken off:
 
@@ -223,7 +223,7 @@ It counts the arena's edges, but leaves out the raised staffs' bolts and tombsto
 
 **Last Rites.** The ring's staffs are of an ordinary size, so their bolts are 8 px in radius. The fans start 92 px out, so at 150 px from the boss each covers about 12° of the circle. Counting both halves of the ring, eight fans, about 33° stay free between two: some 54 px once the bolts and the wizard are taken off. That lane turns with the ring, at 52 px/s there. If it proves too kind for a finale, the fans become five bolts.
 
-**How far bolts reach.** About 180 px, and the beams 240, so the two far sides of the arena are quiet in the Vigil. That is on purpose: somewhere to breathe. In the Waking raised staffs stand there. If it is still too easy, the spiral gets a Reach card (290 px).
+**How far bolts reach.** About 180 px, and the beams 276, so the two far sides of the arena are quiet in the Vigil. That is on purpose: somewhere to breathe. In the Waking raised staffs stand there. If it is still too easy, the spiral gets a Reach card (290 px).
 
 **The arena** is 672×352, low and wide, with a floor of 608×288. The Old Broom's is 832×512. Its size and the resting place come from the camera.
 
@@ -308,13 +308,13 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 
 | Step | What | Needs |
 | --- | --- | --- |
-| **GY1** | Orbit on a beam reworked: it goes round its caster by itself, and speed cards, two Slows included, change how fast. Already in its own session | nothing |
-| **GY2** | For orbiting beams: a lane for each copy; the AI seeing how far one reaches; every second cast turning the other way | GY1 |
+| **GY1** | Orbit on a beam reworked: it goes round its caster by itself, and speed cards, two Slows included, change how fast; the AI sees how far it reaches. **Done, #1498** | nothing |
+| **GY2** | For orbiting beams: a lane for each copy; every second cast turning the other way | GY1 |
 | **GY5** | The tombstone and the graveyard's decor | nothing |
 | **GY6** | A biome that borrows rooms | nothing |
 | **GY7** | The three Fallen Staffs, playable in the crypt's rooms at once | nothing |
 | **GY8** | The graveyard: a rest, a boss's hall and eight fight rooms, light, mist, ambience; the run's second level points at it. The six existing enemies, the three Fallen Staffs, the Old Broom and the Bound Three list it. The boss's hall is 672×352, with eight tombstones and twelve broken staffs as props, with roles of their own: six at the sides to be raised (four players' worth), three on open floor to hold, three more; the ring takes the nearest eight of them all | GY5, GY6, GY7 |
-| **GY9** | The Mourner's body and look, the owner reviewing it alone | the owner's pick from the second round |
+| **GY9** | The Mourner's body and look (D, the Shroud), the owner reviewing it alone | nothing |
 | **GY10** | The Vigil: the boss playable, one phase, in its hall; the Old Broom leaves the graveyard's list. With it, the general limit on how far below its feet a foe may be ("Staying in view of those below") and the resting place. Until GY14 it walks round stones and doesn't fade elsewhere | GY1, GY2, GY8, GY9 |
 | **GY11** | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
 | **GY12** | Phases: held by others, extra damage while dazed, clearing the air | GY11 (both change `EnemyPhase` and how its adds are counted) |
@@ -324,13 +324,9 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |
 
-**What can run side by side:** first GY5, GY6, GY7, GY11 and GY13, beside GY1. Then GY2 after GY1, GY8 after GY5, GY6 and GY7, GY12 after GY11, and GY9 once a look is picked. Then GY10, GY14, GY15 and GY16, one after the other.
+**What can run side by side:** first GY2, GY5, GY6, GY7, GY9, GY11 and GY13. Then GY8 after GY5, GY6 and GY7, and GY12 after GY11. Then GY10, GY14, GY15 and GY16, one after the other.
 
 **The two halves stay apart.** The boss names no room: its `biomes` lists `graveyard`, and without that place it can list `crypt`. With no staffs to wake it raises them in a ring round itself, and with no tombstones it is harder but fair. The Fallen Staff is an enemy of its own that both use and neither owns. The graveyard names no boss: if the Mourner goes, putting `graveyard` back in the Old Broom's list is the whole repair.
-
-## Still open for the owner
-
-1. **Which look:** D, the Shroud; E, the Grave Flame; or F, the Willow? *My pick: D. It is the clearest as a mourner, its face can show feeling, and ghost form changes it the most.*
 
 ## What the mockups staged
 

@@ -52,7 +52,7 @@ Two other things a carrier says are not tags, because no card's need names them:
 - **What only the engine asks**, each a method that answers false unless the carrier says
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
-  teleport, a leap), `holds_staff` (a beam, a dash, a leap), `strikes_point` (a hammer, a javelin),
+  teleport, a leap), `holds_staff` (a beam, a dash, a leap; one that circles leaves the staff free, `StaffPoses.strike_of`), `strikes_point` (a hammer, a javelin),
   `blocks_shots` (a wall, for the AI) and `poses_itself` (a swing, a hammer, a javelin, a whip, a flail, claws and a chakram start their own staff
   animation); and `own_blast`, the blast it carries of its own (0 but a rocket's burst).
 
@@ -804,9 +804,13 @@ A modifier that changes **how any carrier is cast or moves** (Nova, Skyfall, Orb
 its own beside the runtime, not code in each carrier: `core/spells/skyfall.gd` and
 `core/spells/orbit.gd` hold all of theirs, and the runtime calls them at a few marked lines (Orbit:
 `Spells._land_shots`, which sees every row a carrier makes, turns each into a circler with
-`Projectiles.set_orbit` before its other cards are set, and the beam's step asks
-`CarrierKit.orbit_sweep`). No carrier knows about them, so taking one out is its file, its card
-folder and those lines. What the card sets that any card could set is a general field, not the
+`Projectiles.set_orbit` before its other cards are set, and the beam, which has no row there, asks
+`CarrierKit.orbit_sweep`, `orbit_centre` and `orbit_start`). An orbiting beam goes round by itself
+(the owner, 2026-12-22): it starts on the circle round its caster the way it was cast and points
+straight out, turning 120 degrees a second times its speed cards (`CompiledSpell.speed_scale`: Slow 36,
+two Slow 10.8, Faster 180). After the cast its caster's aim does not move it, and their staff is free.
+To an AI it is an area as far out as its circle and its length (`Orbit.reach_of`). No other
+carrier knows about them, so taking one out is its file, its card folder and those lines. What the card sets that any card could set is a general field, not the
 module's (Orbit's 3 s is `ModifierBase.lifetime_base`).
 
 ## Size: what a carrier hits grows as it is drawn

@@ -57,7 +57,7 @@
    }
   },
   {
-   "notes": "softer",
+   "notes": "rounder, more wing",
    "layers": {
     "tap": {
      "size": 1.6
@@ -82,9 +82,7 @@
   {
    "notes": "a knock only",
    "layers": {
-    "wing": {
-     "gain": -10
-    }
+    "wing": null
    }
   },
   {

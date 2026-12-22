@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/player_downed/player_downed.sound.json",
-			"recipe_hash": "sha256:2f6e33d437a4eeab206e71c3b479ecc511a1c7b84bb79ecd5073ad563514a828",
+			"recipe_hash": "sha256:920f378fcd55e06147f77cfc8479b1d6df8daeac4d22ca5d051b6546865493c5",
 			"audio_hash": "sha256:aab736e0a9fed2d6b46e86a92adee27c956a43ed4d4c74fa717ea941ed7cdf78",
 			"loudness": -20.0,
 			"peak": -4.4
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/player_downed/player_downed.sound.json",
-			"recipe_hash": "sha256:2f6e33d437a4eeab206e71c3b479ecc511a1c7b84bb79ecd5073ad563514a828",
+			"recipe_hash": "sha256:920f378fcd55e06147f77cfc8479b1d6df8daeac4d22ca5d051b6546865493c5",
 			"audio_hash": "sha256:63ee06298efa8102e0ecfb1e5e2bdce9d095fc6fe29fdb19c1ac7a5cfe9b121d",
 			"loudness": -20.0,
 			"peak": -5.4
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/player_downed/player_downed.sound.json",
-			"recipe_hash": "sha256:2f6e33d437a4eeab206e71c3b479ecc511a1c7b84bb79ecd5073ad563514a828",
+			"recipe_hash": "sha256:920f378fcd55e06147f77cfc8479b1d6df8daeac4d22ca5d051b6546865493c5",
 			"audio_hash": "sha256:442e1b5484df1f85d9efba69c407c76797cdba547c8edbbdaeb0173097214bec",
 			"loudness": -20.0,
 			"peak": -5.1

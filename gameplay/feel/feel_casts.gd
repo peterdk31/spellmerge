@@ -339,7 +339,7 @@ func _sound_cast(caster: int, staff: int, cast: CompiledCast, origin: Vector2) -
 ## staff's `wall_cue` where it stopped (OB15: the broom's crunch).
 ## Its staff is the one the caster held as it ended, its body as it was then (`_move_moment`).
 func _on_caster_move_finished(_caster: int, _mode: StringName, position: Vector2, tag: int, walled: bool, own: StaffBase, body: int, place: Vector2, anchor: Vector2) -> void:
-	if not walled or not position.is_finite():
+	if not walled or not position.is_finite() or not SpellTag.is_spell_tag(tag):
 		return
 	if own != null and own.wall_cue != &"":
 		_job_cues.begin_moment(SpellTag.caster_of(tag), body, place, anchor)

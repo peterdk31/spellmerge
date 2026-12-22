@@ -45,7 +45,7 @@ func _move(every: float = 1.0) -> FadeMove:
 func _enemy(move: FadeMove, cards: Array = [], at: Vector2 = START, hovers: bool = false) -> Actor:
 	var data: EnemyBase = Fixture.staffed(cards)
 	data.id = &"test_fader"
-	data.hovers = hovers
+	data.relics = Array([&"trailing_hem"] if hovers else [], TYPE_STRING_NAME, &"", null)
 	data.max_health = 200.0
 	data.contact_damage = 5
 	data.profile = Fixture.exact().duplicate() as AIProfile

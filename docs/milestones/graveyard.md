@@ -183,7 +183,7 @@ None of these knows this boss. Each works for any enemy, by data.
 | **Held by others** | `Health.invincible`, always on or off; `Health.protect(seconds)`; a phase's `transition` | `EnemyPhase.held_by`: can't be hurt while that adds' entry lives, then a daze. After so many seconds the holders crumble by themselves, with no daze. The same daze can also follow an entry that only surrounds it and leaves it open to harm (Last Rites) |
 | **Extra damage while dazed** | The daze (2 s, from the stagger meter). No damage factor | `StaggerRules.dazed_damage`, a daze's length, and how much more a dazed body takes; both given by the phase that asks for the daze. An ordinary daze from the stagger meter stays as it is, 2 s and no extra |
 | **Circling a body** | Orbit is for spells only | `EnemyAdds` with a circle: a radius and a turn speed. The add slides from where it rose to its place on the circle, then is moved along it every step |
-| **Drifting over props** | Every body walks round a prop's ground | `EnemyBase.hovers`: a walk passes over props' ground, never over a wall or the void |
+| **Drifting over props** | Every body walks round a prop's ground | The boss wears the relic Trailing Hem (`EnemyBase.relics`; the owner, 2026-12-22): a walk passes over props' ground and pits, never over a wall or the void, as a player's who wears it |
 | **Fading elsewhere** | Teleport goes 96 px at once, with `vanish` and `appear` looks. A leap's landing shows a ring | A move with a fade, a wait and an end shown before it: the landing's ring drawn for it as for a leap |
 | **A turn the other way** | `Orbit.drift_of` counts only a strength above 0 | A sign on the sweep, given by the cast: a new yes-or-no on the enemy's staff makes every second cast turn the other way |
 | **A lane for each copy** | Only one lane shows, along the aim, for a mirrored or a Nova's beam (seen in the mockups; the comments in `lanes.gd` say an orbit shows none) | A lane for each copy of a beam, eight at most, a little arrow at its end the way it will turn. A ring of bolts shows none: it has the gem's glow |
@@ -299,7 +299,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY11** (done) | Adds: waking a prop and leaving one behind, their own numbers, an element lent, circling a body | nothing |
 | **GY12** | Phases: held by others, extra damage while dazed, clearing the air | GY11 (both change `EnemyPhase` and how its adds are counted) |
 | **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
-| **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too | GY7, GY10 to GY13 |
+| **GY14** | The Waking, ghost form and Last Rites; hovering (its `relics`: `trailing_hem`) and fading elsewhere turned on, in the Vigil too; who beats it can win that relic (`content/rewards/boss.tres` has its line) | GY7, GY10 to GY13 |
 | **GY15** | Sound, music, the intro, canon in docs/STORY.md | GY14 and PR #1492 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |

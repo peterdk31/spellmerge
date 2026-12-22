@@ -15,12 +15,14 @@ extends RefCounted
 ## simulation, the camera, the shadows, the cues at its feet) sees the lift, and the world's y-sort
 ## still orders the body by where it stands: its root is never moved, but over a prop (below). View only.
 ##
-## **A body that hovers** (`Actor.hovers`, graveyard GY13) floats the same way: drawn HOVER pixels up,
+## **A body that hovers** (`Actor.hovers`) floats the same way: drawn HOVER pixels up,
 ## bobbing BOB either way over BOB_SECONDS on this look's own clock, each body at its own point of it.
 ## It eases up as its spawn ends, and one first seen standing is up already (a machine that joins, a
 ## body back near a view). Over a prop's ground (`Mover.over_props`) it is drawn over that prop: the
 ## world's y-sort is given its root as if it stood OVER pixels past its footprint lower
-## (`DrawnPlaces.sort_lower`), its parts drawn where they were.
+## (`DrawnPlaces.sort_lower`), its parts drawn where they were. It rises as its hover begins, dips as one
+## for a while comes to its end (`HoverEndLook.dip`) and, once it hovers no more, sinks to the floor as
+## smoothly as it rose.
 ##
 ## Nothing here allocates while bodies jump (its scratch of ids is made once; the dictionary of the
 ## bodies it drew grows only when a body first jumps; a body's drawn shadows are looked for once a
@@ -29,6 +31,7 @@ extends RefCounted
 const ActorsScript := preload("res://core/actors/actors.gd")
 const SpawnMotionScript := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 
 const VIEW_ONLY: bool = true
 
@@ -47,7 +50,7 @@ var _ids: PackedInt32Array = PackedInt32Array()
 var _drawn: Dictionary[int, float] = {}
 ## Each of those bodies' own drawn shadows (`LightSpot.DRAWN_SHADOW`), found as its jump starts.
 var _shadows: Dictionary[int, Array] = {}
-## The bodies that hover: how far each has risen (0 to 1; 0 while it spawns in), and
+## The bodies that hover, or sink from it: how far each has risen (0 to 1; 0 while it spawns in), and
 ## this look's clock, in seconds.
 var _risen: Dictionary[int, float] = {}
 var _clock: float = 0.0
@@ -82,12 +85,14 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 				hovering += 1
 				if body.seen.is_spawning():
 					_risen[body.get_instance_id()] = 0.0
+			elif _is_sinking(body):
+				hovering += 1
 			if not _is_up(body):
 				continue
 			up += 1
 			var height: float = roundf(body.seen.air_height())
 			var over: float = 0.0
-			if body.seen.hovers():
+			if body.seen.hovers() or _is_sinking(body):
 				height += _hover_of(body, delta)
 				over = body.seen.wall_radius() + OVER if body.seen.is_over_props() else 0.0
 			_drawn[body.get_instance_id()] = height
@@ -100,19 +105,27 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 		_forget_risen()
 
 
-## Whether it draws `body` off the floor now: in the air, or hovering (from when it stands: its spawn is
-## its style's to draw).
-static func _is_up(body: Actor) -> bool:
-	return (body.seen.is_airborne() or (body.seen.hovers() and not body.seen.is_spawning() and not body.seen.is_falling())) and body.is_inside_tree()
+## Whether `body` hovered, hovers no more and has not sunk to the floor yet.
+func _is_sinking(body: Actor) -> bool:
+	return not body.seen.hovers() and _risen.get(body.get_instance_id(), 0.0) > 0.0
+
+
+## Whether it draws `body` off the floor now: in the air, or hovering or sinking from it (from when it
+## stands: its spawn is its style's to draw). One that falls as its hover ends sinks as it falls.
+func _is_up(body: Actor) -> bool:
+	return (body.seen.is_airborne() or (not body.seen.is_spawning() and (_is_sinking(body) or (body.seen.hovers() and not body.seen.is_falling())))) and body.is_inside_tree()
 
 
 ## How high `body` hovers now, `delta` seconds after its last frame.
 func _hover_of(body: Actor, delta: float) -> float:
 	var key: int = body.get_instance_id()
-	var risen: float = minf(_risen[key] + delta / RISE_SECONDS, 1.0) if _risen.has(key) else 1.0
+	# First seen, it is as far up as its hover is old.
+	var risen: float = clampf(body.seen.hover_age() / RISE_SECONDS, 0.0, 1.0)
+	if _risen.has(key):
+		risen = move_toward(_risen[key], 1.0 if body.seen.hovers() else 0.0, delta / RISE_SECONDS)
 	_risen[key] = risen
 	var turn: float = _clock / BOB_SECONDS + fposmod(float(body.id) * 0.37, 1.0)
-	return (HOVER + sin(turn * TAU) * BOB) * smoothstep(0.0, 1.0, risen)
+	return (HOVER + sin(turn * TAU) * BOB) * smoothstep(0.0, 1.0, risen) * HoverEndLookScript.dip(body.seen.hover_left())
 
 
 ## How high the body `body` was last drawn (pixels; 0 on the floor), for tests.

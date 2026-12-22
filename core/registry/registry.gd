@@ -477,6 +477,24 @@ func validate_items() -> PackedStringArray:
 							if card is SpellComponent:
 								cards[(card as SpellComponent).id] = (card as SpellComponent).kind()
 					found.append_array((res as RelicBase).graft_problems(cards))
+	found.append_array(validate_enemy_relics())
+	return found
+
+
+## The problems with the relics the enemies and bosses wear (`EnemyBase.relic_problems`).
+func validate_enemy_relics() -> PackedStringArray:
+	var found := PackedStringArray()
+	var known: Dictionary[StringName, RelicBase] = {}
+	for folder: StringName in EnemyBase.FOLDERS:
+		for res: Resource in get_all(folder):
+			var enemy := res as EnemyBase
+			if enemy == null or enemy.relics.is_empty():
+				continue
+			if known.is_empty():
+				for relic: Resource in get_all(&"relics"):
+					if relic is RelicBase:
+						known[(relic as RelicBase).id] = relic as RelicBase
+			found.append_array(enemy.relic_problems(known))
 	return found
 
 

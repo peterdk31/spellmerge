@@ -79,6 +79,10 @@ const MIN_SECONDS: float = 0.01
 ## dash asked along its own way: a wall square across it keeps none, one at 45 degrees half (the slide
 ## keeps the part along the wall), so under about 45 degrees from straight in it ends (`held_up`).
 const HEAD_ON_SHARE: float = 0.5
+## How fast a body whose hover ended over a prop comes down off it (pixels a second, `_settle`).
+const SETTLE_SPEED: float = 160.0
+## The seconds a hover's age counts to (`hover_age`): past them it only hovers.
+const HOVER_AGE_MOST: float = 1.0
 
 ## Not state: `_answer`'s scratch, empty between two calls (core/sim/README.md).
 const DERIVED: Array[StringName] = [&"_done_modes", &"_done_tags", &"_done_walled", &"_done_used"]
@@ -119,11 +123,22 @@ var crossing: Vector2 = Vector2.ZERO
 ## holder's worn relics say so (`RelicEffects.walks_void`, handed by the Inventory, `sense_relics`), and
 ## its body's move minds no void (`Actor.move`, `RoomGrid.walk_mask`).
 var walks_void: bool = false
-## Whether its body hovers (`EnemyBase.hovers`, graveyard GY13): it floats low over the floor, so
-## whatever moves it goes over the ground of bodies that cannot move (a prop's), and a hole's lip stops
-## it, walked or pushed, as a wall does (`RoomGrid._floor_of`, `Actor.move`). In all else (its shots,
-## being hit, touching) it stands as any body.
-var hovers: bool = false
+## **Its hover** (graveyard GY13; one for every body, whoever drives it: the owner, 2026-12-22): it floats
+## low over the floor, so whatever moves it goes over the ground of bodies that cannot move (a prop's) and
+## over pits, and the void stops it, walked or pushed, as a wall does (`RoomGrid._floor_of`, `Actor.move`).
+## In all else (its shots, being hit, touching) it stands as any body. It hovers while anything holds it
+## up (`is_held_up`): a relic it wears (`hover_worn`, `RelicEffects.hovers`, handed by the Inventory,
+## `sense_relics`) or a hover for a while (`hover_for`), whose seconds are `hover_left`, 0 for none.
+## **When nothing does any more, nothing helps it** ("No safe endings", the owner, 2026-12-22): over a
+## pit it falls as any body does; over a prop, where nobody can stand or fall, it comes down off it by the
+## nearest edge, whatever lies there (`settling`, `_settle`).
+var hover_worn: bool = false
+var hover_left: float = 0.0
+## Seconds since it began to hover, to HOVER_AGE_MOST at most (for its rise, `LeapLook`); 0 on its feet.
+var hover_age: float = 0.0
+## Whether it hovered at its last step, and whether it comes down off a prop now.
+var hovered: bool = false
+var settling: bool = false
 ## Whether it hovers over a body's ground now (`Actor.move`): what it passes is drawn under it.
 var over_props: bool = false
 ## Whether its body stood over the void at its last move while it walked it (`Actor.move`): a body that
@@ -144,9 +159,10 @@ var _glide_ending: bool = false
 
 
 ## Its holder's worn relics' summary (`RelicEffects`, by the Inventory in the same body): whether its
-## body walks the void (`walks_void`). Null: nothing worn.
+## body walks the void (`walks_void`) and whether they hold it up (`hover_worn`). Null: nothing worn.
 func sense_relics(effects: RelicEffects) -> void:
 	walks_void = effects != null and effects.walks_void
+	hover_worn = effects != null and effects.hovers
 
 
 func _init() -> void:
@@ -181,6 +197,8 @@ func detach() -> void:
 ## Set the actor's `velocity` for this step: the walk (or its dashes), every other move and
 ## Combat's push. The actor moves the body afterwards (`Actor.move`).
 func step(delta: float) -> void:
+	if hover_worn or hovered or settling or hover_left > 0.0:
+		_step_hover(delta)
 	if actor.is_down() or actor.is_gone():
 		if actor.is_gone() and actor.combat != null:
 			# Gone (`FadeAway`), it is moved by nothing: a push that was on it wears off meanwhile.
@@ -194,7 +212,9 @@ func step(delta: float) -> void:
 		_moved = Vector2.ZERO
 		crossing = Vector2.ZERO
 		actor.velocity = Vector2.ZERO
-		if can_crawl():
+		if settling:
+			actor.velocity = _settle(delta)
+		elif can_crawl():
 			# Downed in a biome (connected biomes CB3, decision 13): it crawls where its intent says,
 			# slowly, and nothing else moves it (its controller casts nothing while down).
 			var pace: float = actor.combat.own_pace(actor, actor.id) if actor.combat != null else 1.0
@@ -235,7 +255,7 @@ func step(delta: float) -> void:
 	var carry: Vector2 = _carry()
 	var walk: Vector2 = Vector2.ZERO
 	if not legs:
-		walk = _glide(delta) * pace if gliding else actor.intent.move.limit_length(1.0) * speed * pace
+		walk = _glide(delta) * pace if gliding else _settle(delta) if settling else actor.intent.move.limit_length(1.0) * speed * pace
 		if carry != Vector2.ZERO:
 			# It cannot walk back into what carries it, only out to the side (or on ahead).
 			var way: Vector2 = actor.spells.plow().way_of(actor.id)
@@ -249,6 +269,44 @@ func step(delta: float) -> void:
 	if not legs:
 		velocity += walk
 	actor.velocity = velocity + carry + knockback
+
+
+## True while anything holds its body up (the class doc's hover); a downed body hovers no more
+## (`Actor.hovers`).
+func is_held_up() -> bool:
+	return hover_worn or hover_left > 0.0
+
+
+## Hold its body up for `seconds`, or for what is left of an earlier such hover when that is longer.
+func hover_for(seconds: float) -> void:
+	hover_left = maxf(hover_left, seconds)
+
+
+## A step of its hover: its clock (whatever else happens to the body), then, once nothing holds it up,
+## its end. One in the air or led somewhere (`glide_to`) ends it when it is down again.
+func _step_hover(delta: float) -> void:
+	hover_left = maxf(hover_left - delta, 0.0)
+	if actor.hovers():
+		hovered = true
+		settling = false
+		hover_age = minf(hover_age + delta, HOVER_AGE_MOST)
+		return
+	hover_age = 0.0
+	if is_airborne() or gliding:
+		return
+	if (hovered or settling) and actor.projectiles != null:
+		settling = actor.projectiles.grid().over_ground(actor.place(), actor.wall_radius())
+	hovered = false
+	over_props = settling
+
+
+## The velocity that brings it down off the prop its hover ended over: straight to the nearest edge. With
+## none near (walled in) it is let go, and pushed off as any body in a prop's ground.
+func _settle(delta: float) -> Vector2:
+	var at: Vector2 = actor.place()
+	var edge: Vector2 = actor.projectiles.grid().nearest_edge(at, actor.wall_radius())
+	settling = edge != at
+	return ((edge - at) / maxf(delta, 0.0001)).limit_length(SETTLE_SPEED)
 
 
 ## Its body glides to `goal` at `at_most` pixels a second (at its pace: a chill slows it, a freeze holds
@@ -272,7 +330,7 @@ func glide_off() -> void:
 ## A glide that ends: over once its body is on clear ground, else on to the nearest.
 func _end_glide() -> void:
 	var at: Vector2 = actor.place()
-	_glide_goal = actor.projectiles.grid().nearest_ground(at, actor.wall_radius(), hovers) if actor.projectiles != null else at
+	_glide_goal = actor.projectiles.grid().nearest_ground(at, actor.wall_radius(), actor.hovers()) if actor.projectiles != null else at
 	if _glide_goal == at:
 		gliding = false
 		_glide_ending = false
@@ -391,9 +449,13 @@ func stop() -> void:
 
 
 ## End every move now, quietly, with no answer (a totem cleared with its room): a body placed again
-## starts with none.
+## starts with none, and with no hover for a while.
 func drop() -> void:
 	var flew: bool = is_airborne()
+	hover_left = 0.0
+	hovered = false
+	settling = false
+	over_props = false
 	_count = 0
 	_stepped = 0
 	_homings.fill(null)
@@ -495,7 +557,7 @@ func jump_goal(start: Vector2, goal: Vector2) -> Vector2:
 	if reached != goal:
 		reached = reached.move_toward(start, TELEPORT_CLEARANCE)
 	goal = reached
-	while goal != start and grid.circle_blocked(goal, actor.wall_radius(), false, walks_void, hovers):
+	while goal != start and grid.circle_blocked(goal, actor.wall_radius(), false, walks_void, actor.hovers()):
 		goal = goal.move_toward(start, TELEPORT_BACKOFF)
 	return goal
 

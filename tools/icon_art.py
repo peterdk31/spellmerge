@@ -710,6 +710,29 @@ def hollow_mantle() -> list[Part]:
     ]
 
 
+def thistledown() -> list[Part]:
+    """A thistle's seed adrift: its tuft of down spread like a parasol over the one small seed it carries."""
+    stalk = (8.0, 9.6)
+    tips = ((1.6, 5.4), (3.6, 2.8), (6.4, 1.6), (9.6, 1.6), (12.4, 2.8), (14.4, 5.4))
+    parts: list[Part] = [rod(stalk, tip, 0.45, material="Bone", seam=False) for tip in tips]
+    parts += [ball(tip, 1.2, 1.2, material="Bone", glint=at == 2) for at, tip in enumerate(tips)]
+    parts.append(rod((8.0, 9.2), (8.0, 12.0), 0.5, material="Bone", seam=False))
+    parts.append(ball((8.0, 13.0), 1.5, 2.2, material="Wood", glint=True))
+    return parts
+
+
+def trailing_hem() -> list[Part]:
+    """The torn hem of a mourner's veil on its bone rod, in tatters that end short of the ground: only its shadow lies there."""
+    return [
+        ball((8.0, 14.4), 4.4, 0.8, colour=sr.PALETTE["Void"][0], seam=False),
+        poly([(2.8, 1.8), (6.4, 1.8), (6.8, 9.4), (4.6, 11.8), (3.4, 8.2), (2.0, 9.8)], bevel=0.7, material="Ice"),
+        poly([(9.6, 1.8), (13.2, 1.8), (14.0, 9.4), (12.4, 8.0), (11.4, 11.4), (9.2, 9.0)], bevel=0.7, material="Ice"),
+        poly([(6.2, 1.8), (9.8, 1.8), (10.0, 9.0), (8.4, 12.6), (6.2, 8.8)], bevel=0.8, material="Ice"),
+        rod((1.8, 1.9), (14.2, 1.9), 0.9, material="Bone"),
+        ball((8.0, 2.1), 1.4, 1.4, material="Spark", glint=True),
+    ]
+
+
 def void_step() -> list[Part]:
     """A boot stepping onto the last of three stones of light laid across the dark."""
     return [
@@ -1361,6 +1384,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "hollow_mantle": (RELICS / "hollow_mantle", hollow_mantle),
     "kindred_braid": (RELICS / "kindred_braid", kindred_braid),
     "void_step": (RELICS / "void_step", void_step),
+    "thistledown": (RELICS / "thistledown", thistledown),
+    "trailing_hem": (RELICS / "trailing_hem", trailing_hem),
 }
 
 

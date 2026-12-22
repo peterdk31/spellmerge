@@ -14,11 +14,11 @@ extends Resource
 @export_range(0.0, 4.0) var health_per_player: float = 0.0
 ## Pixels per second.
 @export var move_speed: float = 0.0
-## It hovers (graveyard GY13, `Mover.hovers`): it floats low over the floor, so it passes over the ground
-## of props (a tombstone, a crate) when it walks or is pushed, never over a wall, a hole or the void,
-## and is drawn a little above its shadow, over the props it passes (`LeapLook`). Its shots, being hit
-## and its touch are as any body's: a prop still stops its line of fire.
-@export var hovers: bool = false
+## The relics it wears (ids of content/relics; the owner, 2026-12-22), a copy an entry: put in its own
+## Inventory as it enters play, where they work as on a wizard (`RelicEffects`): its spells are shaped,
+## it is warded, it hovers. An active one waits for whoever drives it to use it. Which an enemy may wear
+## is `RelicBase.foe_problems`' to say.
+@export var relics: Array[StringName] = []
 ## Damage a player takes from touching the enemy.
 @export var contact_damage: int = 0
 @export var scene: PackedScene
@@ -176,6 +176,19 @@ func fades() -> bool:
 		if phase != null and phase.profile != null and phase.profile.fade != null:
 			return true
 	return false
+
+
+## What is wrong with the relics it wears (`relics`), one line each, `known` the relics there are by id
+## (`Registry.validate_enemy_relics`): one there is none of, or one no enemy can wear.
+func relic_problems(known: Dictionary[StringName, RelicBase]) -> PackedStringArray:
+	var found := PackedStringArray()
+	for relic: StringName in relics:
+		if not known.has(relic):
+			found.append("%s wears the relic '%s', which is not in content/relics." % [id, relic])
+			continue
+		for line: String in known[relic].foe_problems(has_staffs()):
+			found.append("%s cannot wear a relic: %s" % [id, line])
+	return found
 
 
 ## The profile it plays by.

@@ -976,7 +976,8 @@ func _on_quick_use_requested(player: int, slot: int) -> void:
 
 ## Use one `id` of `bag` of the shown body: an item with a use (`ItemKinds.use_of`, an `ItemUse`: a
 ## potion, an active relic, a rift shard) has it done: more most health, then a heal, through Combat;
-## a pocket's portal asked of Flow where the body stands (`pocket_open_requested`); one copy taken
+## its effect begun on the body (`UseEffect`); a pocket's portal asked of Flow where the body stands
+## (`pocket_open_requested`); one copy taken
 ## when the use is consumed (a potion), kept and recharging for its cooldown when not (an active
 ## relic: `Inventory.start_recharge`); refused as the class doc says.
 func _use_item(bag: StringName, id: StringName) -> void:
@@ -996,6 +997,11 @@ func _use_item(bag: StringName, id: StringName) -> void:
 	if inventory.recharge_left(bag, id) > 0.0:
 		_refuse_inventory(NO_CHARGE)
 		return
+	var why: String = UseEffect.NOT_NOW if shown_body.is_gone() else (use.effect.refusal(shown_body) if use.effect != null else "")
+	if why != "":
+		# Nothing is used by a body that is gone, and an effect says itself when it cannot start.
+		_refuse_inventory(why)
+		return
 	if shown_body.health == null or use.wasted_on(shown_body.health.health, shown_body.health.max_health):
 		_refuse_inventory(NO_NEED)
 		return
@@ -1005,6 +1011,8 @@ func _use_item(bag: StringName, id: StringName) -> void:
 	inventory.start_recharge(bag, id, use.cooldown)
 	if use.gives_health():
 		bus.health_gift_requested.emit(shown_body.id, use.heal, use.more_most)
+	if use.effect != null:
+		use.effect.begin(shown_body)
 	if use.opens_pocket:
 		# A rift shard (open-world OW13): Flow opens a pocket's portal where the body stands, or lays the
 		# shard back down there and says why.

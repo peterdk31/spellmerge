@@ -1,86 +1,57 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.6,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 1112
- },
- "layers": [
-  {
-   "name": "stone",
-   "source": "body",
-   "material": "stone",
-   "pitch": 185,
-   "hardness": 0.45,
-   "ring": 0.6,
-   "gain": -4
-  },
-  {
-   "name": "box",
-   "source": "body",
-   "material": "wood",
-   "pitch": 128,
-   "hardness": 0.45,
-   "ring": 0.2
-  },
-  {
-   "name": "weight",
-   "source": "push",
-   "from": 118,
-   "to": 68,
-   "fall": 0.012,
-   "ring": 0.12,
-   "rough": 0.3
-  },
-  {
-   "name": "band",
-   "source": "body",
-   "material": "iron",
-   "pitch": 220,
-   "hardness": 0.4,
-   "ring": 0.4,
-   "start": 0.012,
-   "gain": -5
-  },
-  {
-   "name": "settle",
-   "source": "body",
-   "material": "wood",
-   "pitch": 140,
-   "hardness": 0.35,
-   "ring": 0.14,
-   "start": 0.13,
-   "gain": -8
-  },
-  {
-   "name": "band_settle",
-   "source": "body",
-   "material": "iron",
-   "pitch": 245,
-   "hardness": 0.3,
-   "ring": 0.2,
-   "start": 0.135,
-   "gain": -14
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.26,
-  "mix": -15
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 48
-   }
-  ],
-  "drive": 3,
-  "limit": 13
- },
- "gain": -1,
- "notes": "Uncommon loot lands: a bigger box, bound in iron that rings for a moment, and it rocks once. The second step, 2 dB over the first and still under its family: it comes often."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.42,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1112
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -1
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 380,
+			"ring": 0.08,
+			"gain": -5
+		},
+		{
+			"source": "chime",
+			"pitch": 880,
+			"ring": 0.26,
+			"gain": 0
+		},
+		{
+			"source": "chime",
+			"pitch": 1319,
+			"ring": 0.36,
+			"gain": -1.5,
+			"start": 0.075
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 150
+			}
+		],
+		"limit": 13
+	},
+	"gain": -1,
+	"notes": "Uncommon loot lands: the same tap, and two notes, the second a fifth up. The second step."
 }

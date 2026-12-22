@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_open/black_hole_open.sound.json",
-			"recipe_hash": "sha256:0f02132a749409cf03868c6dd1d8c2a1df7ab02bd040a0bf880747ea207ec0ba",
-			"audio_hash": "sha256:3c11f7f054b8dac31286e686a98457e41c6878306d249826711e13558835b95b",
+			"recipe_hash": "sha256:73a8042f72c8e48adc44ea101e28e7f79a15f7afc10660c50a6c28be9e2a940a",
+			"audio_hash": "sha256:6ea0600f4acd0258f212fbbbf986ab4fb0d403318c38e54f47adab6f39851daf",
 			"loudness": -30.0,
-			"peak": -8.9
+			"peak": -10.4
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_open/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_open/black_hole_open.sound.json",
-			"recipe_hash": "sha256:0f02132a749409cf03868c6dd1d8c2a1df7ab02bd040a0bf880747ea207ec0ba",
-			"audio_hash": "sha256:ebd96fabfc6ea96e2cebea6f432f30b385c32757eaf44413937d77fd1f927984",
+			"recipe_hash": "sha256:73a8042f72c8e48adc44ea101e28e7f79a15f7afc10660c50a6c28be9e2a940a",
+			"audio_hash": "sha256:aa550b1ce316406e5f33041d7f987297c70252d5f468b999f845052bb820d859",
 			"loudness": -30.0,
-			"peak": -10.8
+			"peak": -10.2
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_open/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_open/black_hole_open.sound.json",
-			"recipe_hash": "sha256:0f02132a749409cf03868c6dd1d8c2a1df7ab02bd040a0bf880747ea207ec0ba",
-			"audio_hash": "sha256:981859dbd3c633b356bcc108292dd3094ca83b009d976f913871d683f17222df",
+			"recipe_hash": "sha256:73a8042f72c8e48adc44ea101e28e7f79a15f7afc10660c50a6c28be9e2a940a",
+			"audio_hash": "sha256:fb90969c3e7c7ca369922819b5682717a641d86c5d711d81026db4700aa019ec",
 			"loudness": -30.0,
-			"peak": -11.6
+			"peak": -10.5
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_open/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_open/black_hole_open.sound.json",
-			"recipe_hash": "sha256:0f02132a749409cf03868c6dd1d8c2a1df7ab02bd040a0bf880747ea207ec0ba",
-			"audio_hash": "sha256:6569a706e97b3e9b184211f21bc1a059ac5c7e33fe71153cc247ee4de5cc42d0",
+			"recipe_hash": "sha256:73a8042f72c8e48adc44ea101e28e7f79a15f7afc10660c50a6c28be9e2a940a",
+			"audio_hash": "sha256:88c612dce38bdf770418ad3214457f089a52b4331c0a68808c26023e6d1476b4",
 			"loudness": -30.0,
-			"peak": -10.1
+			"peak": -10.3
 		}
 	]
 }

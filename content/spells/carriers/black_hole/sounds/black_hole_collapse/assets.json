@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
-			"recipe_hash": "sha256:2c732a66c0f49d72954d9246175d9ec48565f715df7ea583bf5cb99f5e597b5f",
-			"audio_hash": "sha256:0bb2bb520b803f42ad630164dfaa1a7743af3038442aa44f498c01a143b52c04",
+			"recipe_hash": "sha256:dabc342bffc50c43b2067c7579a1d279172e3924725fe23fcbc28b2cdf30d4ab",
+			"audio_hash": "sha256:0cd954e9cdeb41ff32032b8874d0731eaac3954cb43c08f8d19ab389ad052ff0",
 			"loudness": -21.0,
-			"peak": -3.8
+			"peak": -5.0
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_collapse/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
-			"recipe_hash": "sha256:2c732a66c0f49d72954d9246175d9ec48565f715df7ea583bf5cb99f5e597b5f",
-			"audio_hash": "sha256:4228bb6025b2874e3042fb4b1c95faf062234162e0a1c2415cbae23f69fa8f9e",
+			"recipe_hash": "sha256:dabc342bffc50c43b2067c7579a1d279172e3924725fe23fcbc28b2cdf30d4ab",
+			"audio_hash": "sha256:7b5daaeb1f979a0a90eeb3a4bf4030ded47e73da86738c29d5351a8214691fd0",
 			"loudness": -21.0,
-			"peak": -5.6
+			"peak": -4.6
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_collapse/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
-			"recipe_hash": "sha256:2c732a66c0f49d72954d9246175d9ec48565f715df7ea583bf5cb99f5e597b5f",
-			"audio_hash": "sha256:24c47a18760b403becf920d897bce3df52beb545bbb0426efb265b81e3cbdc1c",
+			"recipe_hash": "sha256:dabc342bffc50c43b2067c7579a1d279172e3924725fe23fcbc28b2cdf30d4ab",
+			"audio_hash": "sha256:89d607ae725a1b38851cfcb6337598acf71f106eb6f2fa5d2f989fa4340c3e72",
 			"loudness": -21.0,
-			"peak": -5.1
+			"peak": -4.1
 		}
 	]
 }

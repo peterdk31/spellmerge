@@ -30,11 +30,21 @@ static func rest_spot(brain: AIBrain) -> Vector2:
 	return spot
 
 
+## Beside its resting place, for one that something lies on.
+const BESIDE: float = 64.0
+## Seconds past an attack's time after which it is made from where it stands (more than the slowest crosses a
+## hall in): whatever keeps it off its place, a well or a fire, never silences it.
+const GIVES_UP: float = 12.0
+
+
 ## Whether it stands at its resting place, or beside it while a rune or a well lies on it, or has none it
-## could stand on: an attack made there may start.
+## could stand on, or has tried for GIVES_UP: an attack made there may start.
 static func is_there(brain: AIBrain) -> bool:
 	var spot: Vector2 = rest_spot(brain)
-	return not spot.is_finite() or brain.actor.place().distance_squared_to(spot) <= THERE * THERE or brain.kept_off(spot)
+	if not spot.is_finite() or brain.clock - brain.attack_due >= GIVES_UP:
+		return true
+	var off: float = brain.actor.place().distance_squared_to(spot)
+	return off <= THERE * THERE or (off <= BESIDE * BESIDE and brain.kept_off(spot))
 
 
 ## Whether its resting place is where it goes next: its profile rests there, or the attack under way or the

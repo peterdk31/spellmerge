@@ -142,6 +142,15 @@ func test_a_rune_on_its_place_does_not_silence_it() -> void:
 	_tick(body)
 	check(Fixture.ai(body).brain.kept_off(REST), "a rune lies there")
 	check(_until_cast(body, 0) >= 0, "it casts beside it")
+	check(body.place().distance_to(REST) <= AIStation.BESIDE, "beside it, not from where it was: %s" % body.place())
+
+
+## Whatever keeps it off its place for good (here it can't walk at all), it is never silent for good.
+func test_kept_off_its_place_for_long_it_casts_from_where_it_is() -> void:
+	var body: Actor = _enemy([[TURNING, 8.0]], _with(_profile(), _there(4.0, 4.0)))
+	body.mover.speed = 0.0
+	check_equal(_until_cast(body, 0, floori(AIStation.GIVES_UP / STEP) - 5), -1, "it tries first")
+	check(_until_cast(body, 0, 200) >= 0, "then casts")
 
 
 func test_nobody_stays_farther_below_it_than_its_profile_lets() -> void:

@@ -141,6 +141,9 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int) -> PackedString
 	for at in range(hands, staffs.size() if not attack_plans.is_empty() else 0):
 		if planned_staffs() & (1 << at) == 0:
 			found.append("staff %d is past its %d hands and no attack plan has it." % [at, hands])
+	var kept: int = 0
+	for at in mini(hands, staffs.size()):
+		kept += int(planned_staffs() & (1 << at) == 0)
 	for at in staffs.size():
 		for other in at:
 			if staffs.size() > hands and staffs[at] != null and staffs[other] != null and staffs[at].staff == staffs[other].staff:
@@ -149,6 +152,8 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int) -> PackedString
 		if attack_plans[at] == null:
 			found.append("attack plan %d is empty." % at)
 			continue
+		if staffs.size() > hands and attack_plans[at].staffs.size() > hands - kept:
+			found.append("attack plan %d: it needs %d hands; %d of the %d are kept by staffs no plan has." % [at, attack_plans[at].staffs.size(), kept, hands])
 		for line: String in attack_plans[at].problems(staffs.size(), has_rest()):
 			found.append("attack plan %d: %s" % [at, line])
 	return found

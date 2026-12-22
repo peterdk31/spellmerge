@@ -216,11 +216,11 @@ func entry_of(at: int, staff: StaffBase, phase: int = -1, own: Array[StaffCards]
 
 
 ## The entry of the list `entries` whose staff is `staff`, on hand `at`: that hand's own first, else the
-## one an attack took up from further on (`AttackPlan`); null for a staff that is no entry's.
+## one an attack took up, in a list longer than its hands (`AttackPlan`); null for a staff that is no entry's.
 static func entry_in(entries: Array[StaffCards], at: int, staff: StaffBase) -> StaffCards:
 	if at >= 0 and at < entries.size() and entries[at] != null and entries[at].staff == staff:
 		return entries[at]
-	for index in range(MAX_STAFFS, entries.size()):
+	for index in entries.size() if entries.size() > MAX_STAFFS else 0:
 		if entries[index] != null and entries[index].staff == staff:
 			return entries[index]
 	return null

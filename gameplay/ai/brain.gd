@@ -672,7 +672,8 @@ func telegraph_progress() -> float:
 
 ## The staff the telegraph is for: the one wound up, else the one planned, else 0.
 func telegraph_staff() -> int:
-	if state == State.ATTACK and actor.caster != null:
+	# No actor yet: asked while a snapshot of it in an attack is put back.
+	if state == State.ATTACK and actor != null and actor.caster != null:
 		return maxi(AIAttackPlans.winding(self), 0)
 	if chosen >= 0:
 		return chosen

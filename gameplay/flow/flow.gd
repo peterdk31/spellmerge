@@ -2467,9 +2467,10 @@ func _step_regrowth(delta: float) -> void:
 ## How many props of `room` that `rule` lets rise are rising now.
 func _rising_in(room: int, rule: PropRegrowth) -> int:
 	var count: int = 0
-	for node: Node in contents.of_kind(PropBase):
-		var prop := node as Actor
-		if prop != null and prop.is_spawning() and rule.props.has(prop.prop.id) and _room_at(prop.place()) == room:
+	# Its own walk of the list, not `of_kind`, which makes a list: asked each step while others wait their turn.
+	for body in contents.bodies:
+		var prop: Actor = body as Actor if is_instance_valid(body) else null
+		if prop != null and prop.prop != null and prop.is_spawning() and rule.props.has(prop.prop.id) and _room_at(prop.place()) == room:
 			count += 1
 	return count
 

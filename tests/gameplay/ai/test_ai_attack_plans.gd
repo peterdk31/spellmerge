@@ -279,6 +279,32 @@ func test_a_list_longer_than_its_hands() -> void:
 	check(casts > 6, "and they do: %d" % casts)
 
 
+## Regression: a staff no attack has lost its hand to the first staff taken up, and never came back.
+func test_a_staff_no_attack_has_keeps_its_hand() -> void:
+	var body: Actor = _enemy(6, [_plan([1], 0.4, 0.1), _plan([2, 3], 0.4, 0.1), _plan([4], 0.4, 0.1), _plan([5], 0.4, 0.1)] as Array[AttackPlan])
+	var own_staff: StaffBase = body.caster.staff_of(0)
+	var up: Dictionary[int, bool] = {}
+	for i in roundi(12.0 / STEP):
+		_tick(body)
+		for at in range(4, 6):
+			if AIAttackPlans.hand_of(Fixture.ai(body).brain, at) >= 0:
+				up[at] = true
+	check_equal(up.size(), 2, "the two past its hands were taken up")
+	check(body.caster.staff_of(0) == own_staff, "the one no attack has is on its hand still")
+	var profile: AIProfile = Fixture.ai(body).brain.profile
+	profile.attack_plans[1] = _plan([1, 2, 3, 4], 0.4, 0.1)
+	check_equal(profile.attack_plan_problems(body.staff_entries(), 4).size(), 1, "an attack of four staffs with three hands left for it is told")
+
+
+## Regression: asked which staff its telegraph is for before it has its actor (a snapshot taken in an attack is
+## put back member by member), it broke off with an error.
+func test_put_back_in_an_attack_before_its_actor_it_answers() -> void:
+	var brain := AIBrain.new()
+	brain.state = AIBrain.State.ATTACK
+	brain.chosen = 2
+	check_equal(brain.telegraph_staff(), 2, "the staff it last pressed")
+
+
 func test_a_plan_says_what_is_wrong_with_it() -> void:
 	check_equal(_plan([0, 1], 5.0, 1.0, 1.0).problems(2, false).size(), 0, "sound")
 	for row: Array in [[_plan([], 5.0, 1.0), "no staff"], [_plan([2], 5.0, 1.0), "a staff it has not"], [_plan([0, 0], 5.0, 1.0), "one twice"], [_plan([0], 0.0, 1.0), "no time"], [_plan([0], 5.0, -1.0), "a pause below 0"], [_plan([0, 1], 1.0, 1.0, 1.0), "a second that never starts"]]:
@@ -298,4 +324,7 @@ func test_a_plan_says_what_is_wrong_with_it() -> void:
 	check_equal(data.problems().size(), 1, "a fifth no attack takes up: %s" % data.problems())
 	data.profile = AIProfile.new()
 	data.profile.attack_plans = [_plan([4], 5.0, 1.0)] as Array[AttackPlan]
+	check_equal(data.problems().size(), 1, "no hand is left for the fifth: %s" % data.problems())
+	data.profile = AIProfile.new()
+	data.profile.attack_plans = [_plan([4], 5.0, 1.0), _plan([0], 5.0, 1.0)] as Array[AttackPlan]
 	check_equal(data.problems(), PackedStringArray(), "sound")

@@ -9,6 +9,12 @@
 // (`RoomBase.shade`; white: an even dark), multiplied together.
 uniform float ambient = 1.0;
 uniform vec3 shade = vec3(1.0);
+// Where a world's rooms are lit apart (SpellLight.set_dark_map; gameplay/feel/room_lights.gd): the dark by
+// place, ambient times shade already, in place of the two above; `dark_map_at` the world's corner of the
+// map (xy) and one over its size (zw).
+uniform bool dark_mapped = false;
+uniform sampler2D dark_map : filter_linear, repeat_disable;
+uniform vec4 dark_map_at = vec4(0.0);
 // From how bright a light the world is lit, and bright (set from SpellLight.LIT_FROM and
 // BRIGHT_FROM, which the lit-only motes' steps come from too); and how much each step adds.
 uniform float lit_from = 0.16;
@@ -88,7 +94,8 @@ vec3 light_factor(vec3 shine, vec2 world_at, out bool unchanged) {
 	float most = max(shine.r, max(shine.g, shine.b));
 	float gain = gain_of(most);
 	vec4 tint = tint_count > 0 ? room_tint(world_at) : vec4(1.0, 1.0, 1.0, 0.0);
-	vec3 dark = vec3(ambient) * shade * mix(vec3(1.0), tint.rgb, tint.a);
+	vec3 room_dark = dark_mapped ? textureLod(dark_map, (world_at - dark_map_at.xy) * dark_map_at.zw, 0.0).rgb : vec3(ambient) * shade;
+	vec3 dark = room_dark * mix(vec3(1.0), tint.rgb, tint.a);
 	unchanged = gain < 0.004 && min(dark.r, min(dark.g, dark.b)) >= 1.0;
 	vec3 hue = gain > 0.0 && most > 0.0 ? mix(shine / most, tint.rgb, tint.a) : vec3(0.0);
 	return dark + hue * gain;

@@ -50,6 +50,7 @@ const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const CarriedLightsScript := preload("res://gameplay/feel/carried_lights.gd")
 const AirMotesScript := preload("res://gameplay/feel/air_motes.gd")
 const KindAirScript := preload("res://gameplay/feel/kind_air.gd")
+const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
 const VoidEdgesScript := preload("res://gameplay/feel/void_edges.gd")
 ## The void's air (`void_air`) and the most of the motes' ring it may hold at once (in a pool of its
 ## own, `void_pool`, of twice that many rows, the air filling at most VOID_POOL_SHARE of it).
@@ -219,7 +220,7 @@ var quality: EffectsQualityScript = EffectsQualityScript.new()
 ## The mists' layers of billows drawn now: `quality.mist_billows`, or on the way to it after an eased
 ## change of row (`set_effects_quality`'s `eased`: Auto's), BILLOWS_EASE_SECONDS a layer. Read only.
 var billows_shown: float = 3.0
-## The room's light where nothing lights it (`RoomBase.ambient`, from `room_entered`; P3b), kept
+## The first room's light where nothing lights it (`RoomBase.ambient`, from `room_entered`; P3b), kept
 ## for a light made later. Read only.
 var ambient: float = 1.0
 ## The colour of the room's dark (`RoomBase.shade`; atmosphere A), kept with the ambient. Read only.
@@ -362,6 +363,10 @@ var air: AirMotesScript = AirMotesScript.new(_ramp_table)
 ## connected biomes CB12b), given off as the room's air is, laid from the grid first each frame (Feel
 ## hands it its room hearing, `kind_air.pieces`).
 var kind_air: KindAirScript = KindAirScript.new(_ramp_table)
+## The light and the air of each place of a world whose rooms name different ones (`room_lights.gd`; Feel
+## hands it its room hearing, `room_lights.pieces`): in place of `ambient`, `shade` and `air`, the first
+## room's, where they differ.
+var room_lights: RoomLightsScript = RoomLightsScript.new(_ramp_table)
 ## What drifts in the void between a biome's slabs (the owner, 2026-11-19: the void is black "with
 ## some motes emitted"): `VOID_AIR`'s sparse motes (not lit only: the void has no light), given off
 ## over the view outside every place of the grid and over the dark of the unvisited rooms (an unseen
@@ -556,8 +561,16 @@ func step(now: float, table: ActorsScript = null) -> void:
 	source_motes.give_off_in(now, pool if motes_on() else null, seen, _standing)
 	var air_pool: MotesScript = pool if motes_on() and light != null and ambient_particles and not air_hushed else null
 	var air_share: float = AirMotesScript.RING_SHARE * quality.air_share
-	air.give_off_in(now, air_pool, seen, projectiles.shot_view.bounds() if projectiles != null else Rect2(), air_share)
-	kind_air.lay(projectiles.grid() if projectiles != null else null)
+	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
+	if room_lights.lay(grid):
+		_light_rooms()
+	var air_bounds: Rect2 = projectiles.shot_view.bounds() if projectiles != null else Rect2()
+	if room_lights.airs.is_empty():
+		air.give_off_in(now, air_pool, seen, air_bounds, air_share)
+	else:
+		air.rest(now)
+		room_lights.give_off_in(now, air_pool, seen, air_bounds, air_share)
+	kind_air.lay(grid)
 	kind_air.give_off_in(now, air_pool, seen, quality.air_share, near_places)
 	_give_off_void(now, seen)
 	if barriers != null:
@@ -1549,7 +1562,7 @@ func _make_light(on: bool) -> void:
 		light = SpellLightScript.new(LIGHT_Z)
 		light.name = "SpellLight"
 		light.jobs = jobs
-		light.set_ambient(ambient_now(), shade_now())
+		_light_rooms()
 		add_child(light)
 		_quality_on_light()
 		light.use_views(_split_views, _split_downscale, _void_viewport if _void_blank.has_area() else null)
@@ -1993,11 +2006,19 @@ func set_dark(on: bool) -> void:
 	if on == dark:
 		return
 	dark = on
-	if light != null:
-		light.set_ambient(ambient_now(), shade_now())
+	_light_rooms()
 
 
-## The light where nothing lights it now, and the colour of its dark: the room's, or the hub's dark.
+## The light where nothing lights it, onto the spell light (while there is one): the hub's dark, or the
+## rooms', a place at a time where they differ.
+func _light_rooms() -> void:
+	if light == null:
+		return
+	light.set_ambient(ambient_now(), shade_now())
+	light.set_dark_map(null if dark else room_lights.map, room_lights.map_rect)
+
+
+## The light where nothing lights it now, and the colour of its dark: the first room's, or the hub's dark.
 func ambient_now() -> float:
 	return DARK_AMBIENT if dark else ambient
 
@@ -2023,8 +2044,7 @@ func use_room(room: RoomBase) -> void:
 		mist.use(_mist_data)
 	# The last room's wake and blasts are not this one's.
 	stirs.clear()
-	if light != null:
-		light.set_ambient(ambient_now(), shade_now())
+	_light_rooms()
 	_surface_source = _ramp_table.source(_surface_colors)
 
 

@@ -1,73 +1,72 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.42,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.08,
-		"seed": 83
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 1000,
-				"to": 300,
-				"q": 0.7
-			},
-			"length": 0.32,
-			"amp": {
-				"attack": 0.012,
-				"shape": "perc",
-				"power": 1.4
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1300,
-				"to": 520,
-				"q": 1.2
-			},
-			"length": 0.38,
-			"amp": {
-				"shape": "arch",
-				"power": 1.6,
-				"attack": 0.01
-			},
-			"gain": -8
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 140,
-				"to": 20
-			},
-			"filter": {
-				"type": "band",
-				"from": 1100,
-				"q": 1.0
-			},
-			"length": 0.4,
-			"amp": {
-				"attack": 0.01,
-				"shape": "perc",
-				"power": 1.1
-			},
-			"gain": -14
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.15,
-			"size": 0.8
-		},
-		"lowpass": 2400
-	},
-	"gain": -2,
-	"notes": "A dust heap walked into: a soft puff and a dry, dull rustle of dust spreading over the floor. 2 dB under the family's level (gain -2): it is soft, and several heaps may go at once."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "vary": {
+  "pitch": 0.07,
+  "time": 0.08,
+  "seed": 1018
+ },
+ "layers": [
+  {
+   "name": "kicked",
+   "source": "shove",
+   "weight": 0.3,
+   "dry": 0.5,
+   "size": 1.1
+  },
+  {
+   "name": "grit",
+   "source": "breaks",
+   "pitch": {
+    "from": 330,
+    "to": 1400
+   },
+   "count": 40,
+   "over": 0.36,
+   "bunch": 1.7,
+   "even": 1.4,
+   "sharp": 0.9,
+   "gain": -3
+  },
+  {
+   "name": "clods",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 200,
+    "to": 620
+   },
+   "count": 7,
+   "over": 0.28,
+   "bunch": 1.4,
+   "hardness": 0.3,
+   "ring": 0.5,
+   "start": 0.03,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.22,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   },
+   {
+    "type": "low",
+    "hz": 3600,
+    "q": 0.6
+   }
+  ],
+  "drive": 3,
+  "limit": 14
+ },
+ "gain": -2,
+ "notes": "A heap of dust and rubbish kicked apart: a soft thump, grit raining and a few clods rolling."
 }

@@ -921,7 +921,7 @@ var _carrier_card_ids: Array[StringName] = []
 var _orbit_radius: PackedFloat32Array = PackedFloat32Array()
 var _orbit_angle: PackedFloat32Array = PackedFloat32Array()
 var _orbit_drift: PackedFloat32Array = PackedFloat32Array()
-## Which way an orbit shot goes round: 1 the way it set out, -1 back (each bounce off a wall turns it).
+## Which way an orbit shot goes round: 1 the way it set out, -1 back (each bounce off a wall turns it), or the other way round for a cast that turns back (`set_orbit`'s `way`).
 var _orbit_way: PackedFloat32Array = PackedFloat32Array()
 ## The angle an orbit shot set out from (`set_orbit`), for how far it has gone round (`_turned`).
 var _orbit_from: PackedFloat32Array = PackedFloat32Array()
@@ -1359,6 +1359,12 @@ var ray_air: float = 0.0
 ## Read right after the call, like `ray_end`.
 var ray_wells: bool = false
 var ray_well: int = -1
+## What the next ray hits is noted in `ray_recent`, and a body that spares it is not hit (it still stops
+## the ray, and spends it): a beam that turns, which looks for bodies at every step. Null: every body
+## is hit. With `ray_quiet` it hits bodies but says nothing of the walls it meets (no spark, no
+## `wall_met`). Both used up by that ray, like `ray_gates`.
+var ray_recent: RecentHits = null
+var ray_quiet: bool = false
 ## The well the last `well_cut` found (-1 for none). Scratch, read right after the call.
 var well_hit: int = -1
 var ray_gate: int = -1
@@ -2616,8 +2622,8 @@ func spawn(caster: int, origin: Vector2, velocity: Vector2, lifetime: float, rad
 
 
 ## See `ProjectileMoves.set_orbit`.
-func set_orbit(slot: int, orbit_radius: float, angle: float, drift: float, centre: Vector2 = Vector2.INF) -> bool:
-	return _job_moves.set_orbit(slot, orbit_radius, angle, drift, centre)
+func set_orbit(slot: int, orbit_radius: float, angle: float, drift: float, centre: Vector2 = Vector2.INF, way: float = 1.0) -> bool:
+	return _job_moves.set_orbit(slot, orbit_radius, angle, drift, centre, way)
 
 
 ## Tell the manager where the body of the actor `caster` is, for its orbit shots. Call it
@@ -4448,6 +4454,11 @@ func _expire(slot: int) -> void:
 ## See `ProjectileRows.remove_by_tag`.
 func remove_by_tag(tag: int) -> int:
 	return _job_rows.remove_by_tag(tag)
+
+
+## See `ProjectileRows.remove_by_actor`.
+func remove_by_actor(actor: int) -> int:
+	return _job_rows.remove_by_actor(actor)
 
 
 ## A local stop (hit-stop in co-op, melee I7): the shot in `slot` holds where it is for `seconds` of

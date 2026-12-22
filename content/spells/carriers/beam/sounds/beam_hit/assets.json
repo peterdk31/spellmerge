@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
-			"recipe_hash": "sha256:347c1955f4c09037b7e525bb641fe251041e65737055a3465b7895b811fdf344",
-			"audio_hash": "sha256:b93979da2541dd24ba2dd67907141a72466ea54f32b15439a0febed68a94d1b5",
-			"loudness": -40.0,
-			"peak": -19.8
+			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"audio_hash": "sha256:a3647036e2a128a9be6bbf0432596384b7fc20a0b77752455be4ead7af640320",
+			"loudness": -43.0,
+			"peak": -22.3
 		},
 		{
 			"path": "content/spells/carriers/beam/sounds/beam_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
-			"recipe_hash": "sha256:347c1955f4c09037b7e525bb641fe251041e65737055a3465b7895b811fdf344",
-			"audio_hash": "sha256:017a4b2ebf8320362fb1c23a2002fa7899f6461570fc695be70467fbd9b1c277",
-			"loudness": -41.4,
-			"peak": -20.6
+			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"audio_hash": "sha256:5f02c296294ee636f405f5de5c52afaaea61e0c144881ee5798417dffcb99532",
+			"loudness": -43.0,
+			"peak": -24.6
 		},
 		{
 			"path": "content/spells/carriers/beam/sounds/beam_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
-			"recipe_hash": "sha256:347c1955f4c09037b7e525bb641fe251041e65737055a3465b7895b811fdf344",
-			"audio_hash": "sha256:cd08e709149343311bd22cd20eda96e664e7b1191a921c3479fcc989050ef05d",
-			"loudness": -41.3,
-			"peak": -18.9
+			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"audio_hash": "sha256:6beefc90120db77c8910c01224521a4a25646750319752c51dc432987c278f17",
+			"loudness": -43.0,
+			"peak": -21.9
 		},
 		{
 			"path": "content/spells/carriers/beam/sounds/beam_hit/variants/4.ogg",
@@ -45,12 +45,38 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
-			"recipe_hash": "sha256:347c1955f4c09037b7e525bb641fe251041e65737055a3465b7895b811fdf344",
-			"audio_hash": "sha256:75a553db8e1ca52193d8488b5f3efc7fe6e50e2098828ee0c0bd815558556619",
-			"loudness": -41.3,
-			"peak": -20.1
+			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"audio_hash": "sha256:6849ec3ff70f9301c6e6d415b6baabb3ed8c4ae4c2379a0a0fe38e1c9d4e6529",
+			"loudness": -43.0,
+			"peak": -22.5
+		},
+		{
+			"path": "content/spells/carriers/beam/sounds/beam_hit/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
+			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"audio_hash": "sha256:e57999587373e95592ef18c7ac29c32cc985eaf17633936bdef8cad008e20054",
+			"loudness": -43.0,
+			"peak": -22.3
+		},
+		{
+			"path": "content/spells/carriers/beam/sounds/beam_hit/variants/6.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
+			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"audio_hash": "sha256:426e404ed22b92548afcde0aa779d9c0e3cec15d75dc5cc2d79addf2320266d1",
+			"loudness": -43.0,
+			"peak": -21.0
 		}
 	]
 }

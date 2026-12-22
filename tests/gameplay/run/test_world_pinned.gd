@@ -3,7 +3,7 @@ extends "res://tests/support/suite.gd"
 ## byte for byte as they were made before the world's making was made faster (2026-12-11, main
 ## 2d7c6ac): every row of every world (tests/support/world_hashes.gd: the world's own rows, every
 ## biome's and pocket's map, its rooms, bridges, runes, depths, fill and gates) pinned by its hash.
-## Made from the crypt's templates of `WorldHashes.PINNED_ROOMS` alone, so a crypt room added later
+## Made from the crypt's templates of `WorldHashes.PINNED_ROOMS` and enemies of `PINNED_FOES` alone, so a crypt room or enemy added later
 ## changes none of them (pinned again 2026-12-11: still water's removal changed three of
 ## those rooms and the gates' rolls; and 2026-12-15: the boss's hall's three doorways, every main join
 ## leaving the near biome's boss room, and `WorldMap.tries`; and 2026-12-16: the Rune Hollow's line in the crypt's kind table, meta progression MP5c); a change to the generators' rolls or rules pins them again

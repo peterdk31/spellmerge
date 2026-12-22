@@ -6,8 +6,10 @@ extends RefCounted
 ## alive (`alive`) and the adds crumble when their caller dies (`orphan`, then `orphans`), but for
 ## those of an entry that stays (`EnemyAdds.stays`, a burst's pieces): those are forgotten as adds as
 ## their caller dies and fight on as the room's own enemies. Where they
-## stand is worked out here too (`ring`), and which element their caller is lent (`lent_to`). Flow's state (it holds one); the adds are also among
+## stand is worked out here too (`ring`), and which elements their caller is lent (`lent_to`). Flow's state (it holds one); the adds are also among
 ## Flow's enemies, so the room is cleared only when they are down.
+
+const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## Pixels between the caller's hurt shape and an add's body on the ring.
 const RING_GAP: float = 10.0
@@ -32,7 +34,8 @@ var stood: int = 0
 var changed: bool = false
 
 
-## The add `add` stood for `caller`'s entry `key`; with `stay`, it outlives its caller.
+## The add `add` stood for `caller`'s entry `key`; with `stay`, it outlives its caller. One that lends
+## its caller an element or holds it is tied to it (`Actor.tied_to`) until it falls or is let go.
 func track(add: Node, caller: Node, key: int, stay: bool = false) -> void:
 	adds.append(add)
 	callers.append(caller)
@@ -40,6 +43,10 @@ func track(add: Node, caller: Node, key: int, stay: bool = false) -> void:
 	stays.append(1 if stay else 0)
 	stood += 1
 	changed = true
+	var body := add as Actor
+	var by := caller as Actor
+	if body != null and by != null and body.called_as != null and (body.called_as.holds or body.called_as.lends != &""):
+		body.tie(by.id, body.called_as.lends)
 
 
 ## How many of `caller`'s entry `key` are alive (an add freed without a death told is not).
@@ -51,14 +58,20 @@ func alive(caller: Node, key: int) -> int:
 	return found
 
 
-## The element card `caller` is lent (`EnemyAdds.lends`): by the add alive that was raised last among
-## those that lend; `&""` for none.
-func lent_to(caller: Node) -> StringName:
-	for i in range(adds.size() - 1, -1, -1):
+## The element cards `caller` is lent (`EnemyAdds.lends`): each add alive that lends lends its own, the
+## first raised first, an element once however many lend it. Each with its place among them on a staff:
+## its entry's in the phase (the first entry's of several that lend it), so the same adds standing
+## always make the same spell, in whatever order they rose.
+func lent_to(caller: Node) -> Dictionary[StringName, int]:
+	var found: Dictionary[StringName, int] = {}
+	for i in adds.size():
 		var add := adds[i] as Actor if callers[i] == caller and is_instance_valid(adds[i]) else null
-		if add != null and add.called_as != null and add.called_as.lends != &"":
-			return add.called_as.lends
-	return &""
+		if add == null or add.called_as == null:
+			continue
+		var card: StringName = add.called_as.lends
+		if card != &"":
+			found[card] = mini(found.get(card, keys[i]) as int, keys[i])
+	return found
 
 
 ## True while an add has no caller (it is to crumble), or went without a death told (it is to be
@@ -80,9 +93,27 @@ func orphan(body: Node) -> void:
 		if callers[i] != body:
 			continue
 		if stays[i] != 0:
+			_untie(i)
 			_forget(i)
 		else:
+			_untie(i)
 			callers[i] = null
+
+
+func _untie(at: int) -> void:
+	var body := adds[at] as Actor if is_instance_valid(adds[at]) else null
+	if body != null:
+		body.tie(ActorsScript.NONE, &"")
+
+
+## `caller` lets go of the adds of its entry `key`: they have no caller now, so they crumble, but for
+## one that stays.
+func dismiss(caller: Node, key: int) -> void:
+	for i in callers.size():
+		if callers[i] == caller and keys[i] == key and stays[i] == 0:
+			_untie(i)
+			callers[i] = null
+			changed = true
 
 
 ## The adds whose caller is gone, in the order they stood (they crumble), and those freed without a

@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_potion/pickup_potion.sound.json",
-			"recipe_hash": "sha256:c01610f25e04c47c5c2317bb883948ac513daaf083b05c585581e398b7df7d3d",
-			"audio_hash": "sha256:affc0652f1b4a4fb3b20e47daab421dc6a77bae49d1be2fc252b3587fe8d12fa",
-			"loudness": -25.7,
-			"peak": -14.4
+			"recipe_hash": "sha256:0c810c3e89f893e2e55a07a71316f5aabf12b66c44960d2c3e2a22ba8861a402",
+			"audio_hash": "sha256:8d6f502b0d66aca3e89802d52b4ac380b7b64f7781ed74e1ec6cdb7d803c4118",
+			"loudness": -26.0,
+			"peak": -10.0
 		},
 		{
 			"path": "audio/sfx/pickup_potion/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_potion/pickup_potion.sound.json",
-			"recipe_hash": "sha256:c01610f25e04c47c5c2317bb883948ac513daaf083b05c585581e398b7df7d3d",
-			"audio_hash": "sha256:abe7643d9365233f58affb211652ac51d74047cc9230d1d7358fdaa7dc745e79",
-			"loudness": -25.8,
-			"peak": -14.2
+			"recipe_hash": "sha256:0c810c3e89f893e2e55a07a71316f5aabf12b66c44960d2c3e2a22ba8861a402",
+			"audio_hash": "sha256:e0371b75cd7119b8510f1aa4b2d7964d9d48a05662200bc62e6c875129c8a41a",
+			"loudness": -26.0,
+			"peak": -11.5
 		},
 		{
 			"path": "audio/sfx/pickup_potion/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_potion/pickup_potion.sound.json",
-			"recipe_hash": "sha256:c01610f25e04c47c5c2317bb883948ac513daaf083b05c585581e398b7df7d3d",
-			"audio_hash": "sha256:a20bba2d9134fe5eb4abc358862ef388a2a130039456f6218a28eb9893565385",
-			"loudness": -26.3,
-			"peak": -14.7
+			"recipe_hash": "sha256:0c810c3e89f893e2e55a07a71316f5aabf12b66c44960d2c3e2a22ba8861a402",
+			"audio_hash": "sha256:2f73e15660515e5823a32ac214f2988b757ebdec62db86609d2ed4dde3f671cd",
+			"loudness": -26.0,
+			"peak": -10.8
 		},
 		{
 			"path": "audio/sfx/pickup_potion/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_potion/pickup_potion.sound.json",
-			"recipe_hash": "sha256:c01610f25e04c47c5c2317bb883948ac513daaf083b05c585581e398b7df7d3d",
-			"audio_hash": "sha256:cde4ba157993a3cce1f550f1e4c8db1b8f1de91532e26ac321145ee94a24ad96",
-			"loudness": -26.2,
-			"peak": -14.8
+			"recipe_hash": "sha256:0c810c3e89f893e2e55a07a71316f5aabf12b66c44960d2c3e2a22ba8861a402",
+			"audio_hash": "sha256:6f7ae51787e224f69109cc82c359078ce9da2f3731c9fc77cdb1acfd765594c4",
+			"loudness": -26.0,
+			"peak": -10.0
 		}
 	]
 }

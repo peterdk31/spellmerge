@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ui_deny/ui_deny.sound.json",
-			"recipe_hash": "sha256:65a00e88589a193f4701fff63db0db5b058ffc91cf0c7e955cd2a681443cd365",
-			"audio_hash": "sha256:ff8baf4fe007d422683d3b9835e8b13f4334511de520f9e2c42b6047ade6f1ad",
-			"loudness": -24.1,
-			"peak": -10.4
+			"recipe_hash": "sha256:784cdad846fd328129c1941ccb1e627b902430d4fb57292cfe333d30a8d27fdf",
+			"audio_hash": "sha256:3cc8b899255c3c9b884fc540ca9d2908375bd541384f02366b15eee7b20e842a",
+			"loudness": -27.5,
+			"peak": -9.9
 		},
 		{
 			"path": "audio/sfx/ui_deny/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ui_deny/ui_deny.sound.json",
-			"recipe_hash": "sha256:65a00e88589a193f4701fff63db0db5b058ffc91cf0c7e955cd2a681443cd365",
-			"audio_hash": "sha256:90f1bedd0e031e1ca9f643be1cb47a31e6aa480b79bd77dcc007af59ce543a5d",
-			"loudness": -23.9,
-			"peak": -10.4
+			"recipe_hash": "sha256:784cdad846fd328129c1941ccb1e627b902430d4fb57292cfe333d30a8d27fdf",
+			"audio_hash": "sha256:e805b3b1e5b03f75d57cb83bffa9f3fb31c0ece56ac449fe70e37d81df442190",
+			"loudness": -27.5,
+			"peak": -9.9
 		}
 	]
 }

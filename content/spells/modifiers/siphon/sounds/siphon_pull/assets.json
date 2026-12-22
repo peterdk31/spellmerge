@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/siphon/sounds/siphon_pull/siphon_pull.sound.json",
-			"recipe_hash": "sha256:30c66006548d3e25b4670261141a9ce7f4c54040ef38bba26042fd60ede7bc91",
-			"audio_hash": "sha256:234eef8bd724dc2bd5c3338cfe9f2c0a672da1264733d9e6403c363fca42fc55",
-			"loudness": -29.2,
-			"peak": -18.7
+			"recipe_hash": "sha256:6920426981c48037ac291607c516b4aa30bbe2e3e4003d4961628c5de8a2cd4a",
+			"audio_hash": "sha256:ed9dd759812630d9be0b81ffe91ab225f862aad65831fdbcad06c947a96f0e08",
+			"loudness": -34.0,
+			"peak": -19.2
 		},
 		{
 			"path": "content/spells/modifiers/siphon/sounds/siphon_pull/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/siphon/sounds/siphon_pull/siphon_pull.sound.json",
-			"recipe_hash": "sha256:30c66006548d3e25b4670261141a9ce7f4c54040ef38bba26042fd60ede7bc91",
-			"audio_hash": "sha256:6d1bd5bfc3d025af9748be24d3afd37a75ed27c3f845a78088c4d25e634a6a09",
-			"loudness": -29.3,
-			"peak": -18.4
+			"recipe_hash": "sha256:6920426981c48037ac291607c516b4aa30bbe2e3e4003d4961628c5de8a2cd4a",
+			"audio_hash": "sha256:47928150990d5eade204e22dc2d83ecb7d1f16e4543bd18074878f4e36018ede",
+			"loudness": -34.0,
+			"peak": -20.6
 		},
 		{
 			"path": "content/spells/modifiers/siphon/sounds/siphon_pull/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/siphon/sounds/siphon_pull/siphon_pull.sound.json",
-			"recipe_hash": "sha256:30c66006548d3e25b4670261141a9ce7f4c54040ef38bba26042fd60ede7bc91",
-			"audio_hash": "sha256:1e0f77783b5e41c51209af15a7bbccd75e8a7db585660aff0cba1d705789d8f0",
-			"loudness": -28.8,
-			"peak": -18.5
+			"recipe_hash": "sha256:6920426981c48037ac291607c516b4aa30bbe2e3e4003d4961628c5de8a2cd4a",
+			"audio_hash": "sha256:bf39fc35c2b4bffabc7af991b363a2413e6bc74d825fd9c45518ee6480ba059f",
+			"loudness": -34.0,
+			"peak": -20.7
 		},
 		{
 			"path": "content/spells/modifiers/siphon/sounds/siphon_pull/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/siphon/sounds/siphon_pull/siphon_pull.sound.json",
-			"recipe_hash": "sha256:30c66006548d3e25b4670261141a9ce7f4c54040ef38bba26042fd60ede7bc91",
-			"audio_hash": "sha256:6f3145f96a6a1f3883d4c3bf1902ee322a3ce730e0eb810fc3defcad2145bd34",
-			"loudness": -28.7,
-			"peak": -17.7
+			"recipe_hash": "sha256:6920426981c48037ac291607c516b4aa30bbe2e3e4003d4961628c5de8a2cd4a",
+			"audio_hash": "sha256:652236bcb3ca82e89b5e64157307009a9627f57429f6e50cf717f4f79217a18f",
+			"loudness": -34.0,
+			"peak": -17.9
 		}
 	]
 }

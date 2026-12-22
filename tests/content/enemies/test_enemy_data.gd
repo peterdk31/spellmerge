@@ -157,6 +157,8 @@ func test_what_an_entry_s_pieces_need_is_checked() -> void:
 		{"gap": 0.5, "after_last": 12.0, "wave_count": 1},
 		{"health": 60.0, "health_per_player": 0.0, "staffs": [StaffCards.make(StaffBase.new(), [&"bolt"] as Array[StringName])] as Array[StaffCards]},
 		{"circle_radius": 92.0, "circle_speed": -20.0},
+		{"holds": true, "dazes": true},
+		{"dazes": true, "after_last": 4.0, "wave_count": 1},
 	]
 	var bad: Array[Dictionary] = [
 		{"at": EnemyAdds.At.PROPS},
@@ -173,6 +175,9 @@ func test_what_an_entry_s_pieces_need_is_checked() -> void:
 		{"circle_radius": 100.0, "circle_speed": 90.0},
 		{"circle_radius": -1.0},
 		{"circle_radius": 50.0, "circle_slide": 0.0},
+		{"holds": true, "after_last": 4.0, "wave_count": 1},
+		{"holds": true, "count": 0, "per_player": 1},
+		{"dazes": true, "stays": true},
 	]
 	for fields: Dictionary in good + bad:
 		var entry := EnemyAdds.new()
@@ -181,6 +186,34 @@ func test_what_an_entry_s_pieces_need_is_checked() -> void:
 		for name: String in fields:
 			entry.set(name, fields[name])
 		check_equal(entry.problems().size(), 1 if bad.has(fields) else 0, "%s: %s" % [fields, entry.problems()])
+
+
+## Graveyard GY12: a phase's hold and its daze each need an adds entry that does it, and the other way round.
+func test_what_a_phase_s_hold_and_daze_need_is_checked() -> void:
+	var good: Array = [
+		[{}, {}],
+		[{"held_most": 30.0, "daze_seconds": 4.0, "daze_takes": 1.5}, {"holds": true, "dazes": true}],
+		[{}, {"holds": true}],
+		[{"daze_seconds": 4.0, "clears_air": true}, {"dazes": true}],
+	]
+	var bad: Array = [
+		[{"held_most": 30.0}, {}],
+		[{"held_most": -1.0}, {"holds": true}],
+		[{"daze_seconds": 4.0}, {"holds": true}],
+		[{}, {"dazes": true}],
+		[{"daze_takes": 1.5}, {}],
+		[{"daze_seconds": 4.0, "daze_takes": 0.5}, {"dazes": true}],
+		[{"bursts": true}, {"holds": true}],
+	]
+	for row: Array in good + bad:
+		var phase := EnemyPhase.new()
+		var entry := EnemyAdds.new()
+		for name: String in row[0]:
+			phase.set(name, row[0][name])
+		for name: String in row[1]:
+			entry.set(name, row[1][name])
+		phase.adds = [entry] as Array[EnemyAdds]
+		check_equal(phase.hold_problems().size(), 1 if bad.has(row) else 0, "%s: %s" % [row, phase.hold_problems()])
 
 
 ## A phase that bursts (`EnemyPhase.bursts`) is the last, and leaves adds that stay behind it.
@@ -297,6 +330,8 @@ func test_size_scales_the_body() -> void:
 
 ## Regression (ART1's review): every enemy's body, set up by its look, stands at its art's size in
 ## the world (a body drawn at 2x detail at half: ArtDetail), whatever look it has (a dummy's too).
+## A body is one 32-unit cell, or a cell wide and half a cell taller (a Fallen Staff stuck in the
+## ground, graveyard GY7): a body drawn at the wrong scale is neither.
 func test_every_enemy_body_is_fitted_to_its_art_s_detail() -> void:
 	var world := Fixture.new(root, 1)
 	for data: EnemyBase in _enemies():
@@ -307,7 +342,8 @@ func test_every_enemy_body_is_fitted_to_its_art_s_detail() -> void:
 		var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
 		if sprite != null and sprite.texture != null:
 			check_equal(sprite.scale, ArtDetail.draw_scale(sprite.texture), "%s: its body at its art's scale" % data.id)
-			check_equal(ArtDetail.size_of(sprite.texture), Vector2(32.0, 32.0), "%s: a 32-unit body" % data.id)
+			var size: Vector2 = ArtDetail.size_of(sprite.texture)
+			check(size == Vector2(32.0, 32.0) or size == Vector2(32.0, 48.0), "%s: a 32-unit body, or one half a cell taller: %s" % [data.id, size])
 	world.free_all()
 
 

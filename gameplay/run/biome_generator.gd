@@ -349,6 +349,8 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		var host: RoomBase = look.template(map.room_templates[room])
 		if host == null or not host.hosts(map.room_kinds[room]):
 			found.append("room %d's template %s does not host its kind '%s'." % [room, map.room_templates[room], map.room_kinds[room]])
+		elif not look.templates(map.room_kinds[room], 0).has(host):
+			found.append("room %d's template %s is of '%s', whose rooms stand for no '%s' in %s (MapRules.rooms_from)." % [room, map.room_templates[room], host.biome, map.room_kinds[room], rules.biome])
 	if deepest < 0 or int(counts.get(end_kind, 0)) != 1:
 		found.append("%d rooms of '%s', the kind that stands deepest; one." % [int(counts.get(end_kind, 0)), end_kind])
 		return found

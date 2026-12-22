@@ -350,9 +350,11 @@ class BlockTest(unittest.TestCase):
         self.assertGreater(roar, 1.3 * growl)
 
     def test_a_harder_breath_opens_the_tone(self) -> None:
+        def high(pipe: str, mark: str) -> float:  # the dB of its power over 1500 Hz; a median would stay on one harmonic
+            hz, power = spectrum(np.mean(self.played({"source": "blown", "pipe": pipe, "players": 1}, f"{mark} D3:2", 3.0), axis=1))
+            return 10.0 * math.log10(power[hz > 1500.0].sum() / power.sum())
         for pipe in instruments.PIPES:
-            soft, loud = (centre(np.mean(self.played({"source": "blown", "pipe": pipe, "players": 1}, f"{mark} D3:2", 3.0), axis=1)) for mark in ("pp", "ff"))
-            self.assertGreater(loud, 1.08 * soft, pipe)
+            self.assertGreater(high(pipe, "ff"), high(pipe, "pp") + 8.0, pipe)
 
     def test_a_clarinet_is_nearly_without_even_harmonics(self) -> None:
         hz, power = spectrum(np.mean(self.played({"source": "blown", "pipe": "clarinet", "players": 1, "vibrato": 0}, "mf D3:3", 4.0), axis=1))

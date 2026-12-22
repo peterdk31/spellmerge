@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rocket/sounds/rocket_hit/rocket_hit.sound.json",
-			"recipe_hash": "sha256:df212253c8cc3fc79afae0e8eb9c6a5bb22f3afb9d7dfbf39c9a1ef85472ad87",
-			"audio_hash": "sha256:3c8cfc5c0e147df214e272b2dcee1015f4f717dba24b5fcfbc675494fad3feba",
+			"recipe_hash": "sha256:625f100696dbd3c685cbd13a8da661461354647c540ca07e970e28c54280b592",
+			"audio_hash": "sha256:9ebfcfc53182e71e16e4eb29cf9c054cdd9f07b566c484b21841a182ca8d3d4b",
 			"loudness": -32.0,
-			"peak": -11.9
+			"peak": -10.6
 		},
 		{
 			"path": "content/spells/carriers/rocket/sounds/rocket_hit/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rocket/sounds/rocket_hit/rocket_hit.sound.json",
-			"recipe_hash": "sha256:df212253c8cc3fc79afae0e8eb9c6a5bb22f3afb9d7dfbf39c9a1ef85472ad87",
-			"audio_hash": "sha256:bc4cd067c51ca9f84a34da0ffc787660b2a113748fc9532b4040b7e24d85ceca",
+			"recipe_hash": "sha256:625f100696dbd3c685cbd13a8da661461354647c540ca07e970e28c54280b592",
+			"audio_hash": "sha256:f1611b6081d4a89b897bb54da4f2c292bdc1136d5be283a2901179f355994c12",
 			"loudness": -32.0,
-			"peak": -12.1
+			"peak": -10.5
 		},
 		{
 			"path": "content/spells/carriers/rocket/sounds/rocket_hit/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rocket/sounds/rocket_hit/rocket_hit.sound.json",
-			"recipe_hash": "sha256:df212253c8cc3fc79afae0e8eb9c6a5bb22f3afb9d7dfbf39c9a1ef85472ad87",
-			"audio_hash": "sha256:ad80e3f4f51481d9cf03e6dc79cca79074bd0e65f2229de2adc81b1a1c60133f",
+			"recipe_hash": "sha256:625f100696dbd3c685cbd13a8da661461354647c540ca07e970e28c54280b592",
+			"audio_hash": "sha256:54771333e1eafef3d9d82ef2e3d81da552cc8d6d01c6f72e59aaeb7479593b23",
 			"loudness": -32.0,
-			"peak": -11.9
+			"peak": -10.1
 		},
 		{
 			"path": "content/spells/carriers/rocket/sounds/rocket_hit/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rocket/sounds/rocket_hit/rocket_hit.sound.json",
-			"recipe_hash": "sha256:df212253c8cc3fc79afae0e8eb9c6a5bb22f3afb9d7dfbf39c9a1ef85472ad87",
-			"audio_hash": "sha256:26d32995684c0775318182d171a59869c136218e76edef44f46e99708e24e822",
+			"recipe_hash": "sha256:625f100696dbd3c685cbd13a8da661461354647c540ca07e970e28c54280b592",
+			"audio_hash": "sha256:1bcceae564eece4b7acc75b150194ee4fb2ad8bc8a30d946590bf12cd43876dc",
 			"loudness": -32.0,
-			"peak": -13.6
+			"peak": -10.6
 		}
 	]
 }

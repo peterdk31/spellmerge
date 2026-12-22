@@ -173,6 +173,15 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "element_gusts": ({"pitch": _hz, "rate": number(0.1, 10.0), "wide": number(0.2, 2.0)}, ("pitch",)),
     "element_drops": ({"pitch": objects({"from": number(20.0, 16000.0), "to": number(20.0, 16000.0)}, ("from", "to")), "count": number(1, 60, whole=True), "over": number(0.01, 5.0), "rate": number(0.5, 60.0)}, ("pitch",)),
     "element_chime": ({"pitch": number(15.0, 8000.0), "ring": number(0.02, 4.0), "rate": number(0.2, 20.0)}, ("pitch",)),
+    "fly_beats": ({"pitch": RANGE, "rate": objects({"from": number(1.0, 80.0), "to": number(1.0, 80.0)}, ("from",)), "wide": number(0.2, 3.0),
+                   "last": number(0.05, 2.0), "uneven": number(0.0, 0.6), "lose": number(0.0, 12.0)}, ("pitch", "rate")),  # flying.py
+    "fly_snaps": ({"pitch": RANGE, "count": number(1, 24, whole=True), "gap": number(0.002, 0.3), "keep": number(0.3, 1.5), "lose": number(0.0, 24.0),
+                   "last": number(0.0002, 0.05), "uneven": number(0.0, 0.5), "steel": _share, "note": _hz}, ("pitch", "count")),
+    "fly_hoop": ({"pitch": _hz, "ring": number(0.02, 1.0)}, ("pitch",)),
+    "fly_drops": ({"pitch": RANGE, "count": number(1, 40, whole=True), "over": number(0.005, 1.0)}, ("pitch", "count")),
+    "chime": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),  # trinkets.py
+    "plop": ({"pitch": _hz, "last": number(0.005, 0.5)}, ("pitch",)),
+    "passes": ({"pitch": _hz, "turn": number(0.1, 10.0), "wide": number(0.2, 3.0)}, ("pitch", "turn")),
 }
 # What goes on, by its source: the key that makes it (None: it always does). A held sound needs it, as what comes once
 # is over before the loop starts; a one-shot may not have it, as it could wait past the sound's end.
@@ -260,6 +269,10 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
                                  + ": that is for a held sound, and a held sound's must")
             if layer["source"] == "element_drops" and (kind == "held") == ("count" in layer):
                 raise SoundError(f"layers[{i}].count", "drops are a `count` of them in a one-shot, a `rate` in a held sound")
+        if kind == "held" and layer["source"] == "fly_beats" and ("to" in layer["rate"] or layer.get("lose")):
+            raise SoundError(f"layers[{i}].rate", "a held sound goes round and round: its beats keep one rate and lose nothing")
+        if kind == "held" and layer["source"] in ("fly_snaps", "fly_hoop", "fly_drops"):
+            raise SoundError(f"layers[{i}].source", "a held sound goes round and round: what comes once is over before the loop starts")
         if "snaps" in layer and layer.get("start", 0.0) + layer["snaps"][-1][0] >= recipe["seconds"]:
             raise SoundError(f"layers[{i}].snaps", "its last one is after the sound ends")
         if "line" in layer:

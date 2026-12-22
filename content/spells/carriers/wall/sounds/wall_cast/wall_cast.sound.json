@@ -1,90 +1,90 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.75,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 819
- },
- "layers": [
-  {
-   "name": "rise",
-   "source": "bounces",
-   "material": "stone",
-   "pitch": {
-    "from": 118,
-    "to": 150
-   },
-   "count": 5,
-   "gap": 0.062,
-   "keep": 0.95,
-   "lose": -1.0,
-   "uneven": 0.12,
-   "hardness": 0.5,
-   "ring": 1.5,
-   "gain": -3
-  },
-  {
-   "name": "ground",
-   "source": "dragged",
-   "pitch": 140,
-   "speed": {
-    "from": 1.2,
-    "to": 0.7
-   },
-   "catches": 40,
-   "joints": 5,
-   "stroke": 0.36,
-   "begins": 0,
-   "pull": 0.95,
-   "straw": 0.15,
-   "weight": 0.7,
-   "length": 0.36,
-   "gain": -8
-  },
-  {
-   "name": "stands",
-   "source": "impact",
-   "weight": 1,
-   "dry": 0.5,
-   "size": 0.7,
-   "start": 0.3,
-   "gain": 4
-  },
-  {
-   "name": "grit",
-   "source": "debris",
-   "material": "stone",
-   "pitch": {
-    "from": 260,
-    "to": 1100
-   },
-   "count": 16,
-   "over": 0.3,
-   "bunch": 1.5,
-   "hardness": 0.5,
-   "ring": 0.6,
-   "start": 0.34,
-   "gain": -9
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.4,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 38
-   }
-  ],
-  "drive": 6,
-  "limit": 14
- },
- "gain": -6,
- "notes": "A wall goes up: five slabs driven up through the floor one after another, the last of them standing with a thud, and the grit running off."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.45,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 819
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1000,
+				"to": 8000
+			},
+			"last": 0.005,
+			"gain": -3
+		},
+		{
+			"source": "body",
+			"material": "stone",
+			"pitch": 380,
+			"hardness": 0.9,
+			"ring": 1.2,
+			"gain": 0
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 170,
+			"ring": 0.12,
+			"gain": -3
+		},
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -10,
+			"start": 0.075
+		},
+		{
+			"source": "body",
+			"material": "stone",
+			"pitch": 470,
+			"hardness": 0.9,
+			"ring": 1.0,
+			"gain": -5,
+			"start": 0.075
+		},
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1600,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -13,
+			"start": 0.14
+		},
+		{
+			"source": "body",
+			"material": "stone",
+			"pitch": 560,
+			"hardness": 0.9,
+			"ring": 0.9,
+			"gain": -8,
+			"start": 0.14
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		],
+		"limit": 14
+	},
+	"gain": -6,
+	"notes": "A wall goes up: three slabs knock into place, quick and each a little higher and lighter."
 }

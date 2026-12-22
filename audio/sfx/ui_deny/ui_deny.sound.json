@@ -1,14 +1,89 @@
 {
-	"version": 1,
-	"kind": "ui",
-	"family": "ui",
-	"seconds": 0.13,
-	"vary": {"pitch": 0.02, "time": 0.03, "seed": 804},
-	"layers": [
-		{"source": "square", "pitch": 233, "duty": 0.35, "length": 0.05, "filter": {"type": "low", "from": 1400, "to": 700, "q": 0.8},
-		 "amp": {"attack": 0.003, "shape": "perc", "power": 1.4}},
-		{"source": "square", "pitch": 208, "duty": 0.35, "start": 0.065, "filter": {"type": "low", "from": 1200, "to": 600, "q": 0.8},
-		 "amp": {"attack": 0.003, "shape": "perc", "power": 1.4}}
-	],
-	"notes": "A refusal (a full staff, a pick not allowed): two low muffled buzzes stepping down, plainly a no without being harsh."
+ "version": 2,
+ "kind": "ui",
+ "family": "ui",
+ "seconds": 0.28,
+ "vary": {
+  "pitch": 0.02,
+  "time": 0,
+  "seed": 1102
+ },
+ "layers": [
+  {
+   "name": "door",
+   "source": "body",
+   "material": "wood",
+   "pitch": 146,
+   "hardness": 0.36,
+   "ring": 0.12
+  },
+  {
+   "name": "weight",
+   "source": "push",
+   "from": 108,
+   "to": 74,
+   "fall": 0.01,
+   "ring": 0.08,
+   "rough": 0.25,
+   "gain": -4
+  },
+  {
+   "name": "bar",
+   "source": "body",
+   "material": "iron",
+   "pitch": 232,
+   "hardness": 0.27,
+   "ring": 0.07,
+   "start": 0.012,
+   "gain": -7
+  },
+  {
+   "name": "again",
+   "source": "body",
+   "material": "wood",
+   "pitch": 134,
+   "hardness": 0.32,
+   "ring": 0.1,
+   "start": 0.092,
+   "gain": -3
+  },
+  {
+   "name": "still",
+   "source": "push",
+   "from": 98,
+   "to": 68,
+   "fall": 0.01,
+   "ring": 0.07,
+   "rough": 0.25,
+   "start": 0.092,
+   "gain": -8
+  },
+  {
+   "name": "bar_again",
+   "source": "body",
+   "material": "iron",
+   "pitch": 218,
+   "hardness": 0.24,
+   "ring": 0.05,
+   "start": 0.101,
+   "gain": -12
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 58
+   }
+  ],
+  "drive": 3,
+  "limit": 9
+ },
+ "gain": -3.5,
+ "notes": "A refusal: a barred door tried. It gives a finger's width, knocks on its bar twice and stays shut. 3.5 dB under its family, as the choice is."
 }

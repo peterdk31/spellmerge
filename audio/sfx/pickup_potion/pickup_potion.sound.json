@@ -1,70 +1,97 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.34,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.06,
-		"seed": 904
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 240,
-				"to": 560
-			},
-			"length": 0.1,
-			"amp": {
-				"attack": 0.006,
-				"shape": "arch",
-				"power": 1.6
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 300,
-				"to": 700
-			},
-			"start": 0.09,
-			"length": 0.11,
-			"amp": {
-				"attack": 0.006,
-				"shape": "arch",
-				"power": 1.6
-			},
-			"gain": -2
-		},
-		{
-			"source": "partials",
-			"pitch": 1108,
-			"start": 0.015,
-			"gain": -15,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.12
-				},
-				{
-					"ratio": 2.71,
-					"gain": -12,
-					"decay": 0.05
-				}
-			],
-			"amp": {
-				"attack": 0.002
-			}
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.25,
-			"size": 0.7
-		},
-		"lowpass": 3600
-	},
-	"notes": "A potion picked up: two round glugs rising, as liquid in a bottle, with a faint glassy tap of the bottle over them."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.52,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.08,
+  "seed": 1105
+ },
+ "layers": [
+  {
+   "name": "flask",
+   "source": "body",
+   "material": "glass",
+   "pitch": 470,
+   "hardness": 0.34,
+   "ring": 0.13,
+   "gain": -3
+  },
+  {
+   "name": "cork",
+   "source": "body",
+   "material": "wood",
+   "pitch": 225,
+   "hardness": 0.35,
+   "ring": 0.14,
+   "start": 0.012,
+   "gain": -3
+  },
+  {
+   "name": "weight",
+   "source": "push",
+   "from": 150,
+   "to": 96,
+   "fall": 0.012,
+   "ring": 0.08,
+   "rough": 0.3,
+   "gain": -1
+  },
+  {
+   "name": "glug",
+   "source": "water",
+   "pitch": {
+    "from": 210,
+    "to": 480
+   },
+   "count": 4,
+   "over": 0.05,
+   "wash": 0,
+   "start": 0.075,
+   "gain": 1
+  },
+  {
+   "name": "glug_again",
+   "source": "water",
+   "pitch": {
+    "from": 190,
+    "to": 500
+   },
+   "count": 4,
+   "over": 0.05,
+   "wash": 0,
+   "start": 0.195,
+   "gain": -1
+  },
+  {
+   "name": "last",
+   "source": "water",
+   "pitch": {
+    "from": 230,
+    "to": 540
+   },
+   "count": 3,
+   "over": 0.06,
+   "wash": 0,
+   "start": 0.31,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 2,
+  "limit": 14
+ },
+ "notes": "A potion: a thick flask knocks on the belt, and what is in it swings over and glugs, three times, less and less."
 }

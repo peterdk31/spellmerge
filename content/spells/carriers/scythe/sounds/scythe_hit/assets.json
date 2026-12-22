@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/scythe/sounds/scythe_hit/scythe_hit.sound.json",
-			"recipe_hash": "sha256:775e6b44a43209f044b73f1d74d57d1e427e365dc05417871fe489c6c6eff169",
-			"audio_hash": "sha256:5e8826653d0990eb308db3d759795afefb25b16605c5b66c8b2683ec653ec95e",
-			"loudness": -31.9,
-			"peak": -12.0
+			"recipe_hash": "sha256:b6e87fa709f8476892fa9d90ea1c6045609a57a05e0f74226d214e1e9cfe001e",
+			"audio_hash": "sha256:3abf416dae7b1d7ec15ca497b5237ec9d05320529b6ce254abe01a3d1859d50a",
+			"loudness": -33.0,
+			"peak": -15.2
 		},
 		{
 			"path": "content/spells/carriers/scythe/sounds/scythe_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/scythe/sounds/scythe_hit/scythe_hit.sound.json",
-			"recipe_hash": "sha256:775e6b44a43209f044b73f1d74d57d1e427e365dc05417871fe489c6c6eff169",
-			"audio_hash": "sha256:a96cd29be9146c8ad510fc78136a9d3f1fab36fcebb1c13d56534d38bfbf460c",
-			"loudness": -32.1,
-			"peak": -12.8
+			"recipe_hash": "sha256:b6e87fa709f8476892fa9d90ea1c6045609a57a05e0f74226d214e1e9cfe001e",
+			"audio_hash": "sha256:e65db07a0b7bc07d0bb96548d98d8064ecc2ca9c534be7273449800d7de1600c",
+			"loudness": -33.0,
+			"peak": -14.1
 		},
 		{
 			"path": "content/spells/carriers/scythe/sounds/scythe_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/scythe/sounds/scythe_hit/scythe_hit.sound.json",
-			"recipe_hash": "sha256:775e6b44a43209f044b73f1d74d57d1e427e365dc05417871fe489c6c6eff169",
-			"audio_hash": "sha256:6eab7cca3bb13be1724b456ab4f9568295bfc62d80e6c2d2deab644a95117940",
-			"loudness": -32.1,
-			"peak": -13.6
+			"recipe_hash": "sha256:b6e87fa709f8476892fa9d90ea1c6045609a57a05e0f74226d214e1e9cfe001e",
+			"audio_hash": "sha256:27344b8876037b06d750b8bb20cf61d5452eceabdff90fe312fcb586d288523f",
+			"loudness": -33.0,
+			"peak": -14.7
 		},
 		{
 			"path": "content/spells/carriers/scythe/sounds/scythe_hit/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/scythe/sounds/scythe_hit/scythe_hit.sound.json",
-			"recipe_hash": "sha256:775e6b44a43209f044b73f1d74d57d1e427e365dc05417871fe489c6c6eff169",
-			"audio_hash": "sha256:7df90df1aab7a87186d56393a9bc044b54c2930dbb95057d7c2dbb3dfb49a374",
-			"loudness": -31.9,
-			"peak": -11.5
+			"recipe_hash": "sha256:b6e87fa709f8476892fa9d90ea1c6045609a57a05e0f74226d214e1e9cfe001e",
+			"audio_hash": "sha256:79bc961a2322e8589d75c87e01c042624cc25afe8f06a6b4e5db47297d12c4d3",
+			"loudness": -33.0,
+			"peak": -14.7
 		}
 	]
 }

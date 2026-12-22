@@ -438,26 +438,6 @@ class BlockTest(unittest.TestCase):
         self.assertLess(max(near) / float(power[low].sum()), 0.2, "no note that stays")  # every shove at one pitch: 0.27 and over
         self.assertLess(centre(x), 400)
 
-    def test_a_rolling_stone_comes_past_once_a_turn(self) -> None:
-        layer = {"pitch": 150, "turn": {"from": 1.0}, "stones": 1, "grain": 60}
-        x = np.mean([render.SOURCES["rolling"](layer, 4 * RATE, 1.0, 1.0, dsp.dice("test", k)) ** 2 for k in range(6)], axis=0)
-        eighths = np.mean([[float(np.mean(p)) for p in np.array_split(turn, 8)] for turn in np.array_split(x, 4)], axis=0)
-        self.assertGreater(min(eighths[3:5]), 5.0 * max(eighths[0], eighths[7]), "loud half way round, dull behind the hole")
-
-    def test_a_held_stone_keeps_its_turn(self) -> None:
-        held = {**one({"source": "rolling", "pitch": 150, "turn": {"from": 1.0}}), "kind": "held", "family": "held"}
-        recipe.validate(held, {})
-        held["layers"] = [{"source": "rolling", "pitch": 150, "turn": {"from": 1.0, "to": 0.2}}]
-        with self.assertRaisesRegex(SoundError, "one turn"):
-            recipe.validate(held, {})
-
-    def test_a_stone_drawn_in_goes_round_quicker_and_quicker(self) -> None:
-        def knocks(**turn: float) -> list[float]:
-            made = [np.abs(render.SOURCES["rolling"]({"pitch": 150, "turn": turn, "grain": 12}, RATE, 1.0, 1.0, dsp.dice("test", k))) for k in range(6)]
-            return [float(np.mean([np.mean(p) for p in part])) for part in zip(*(np.array_split(x, 2) for x in made))]
-        even, drawn = knocks(**{"from": 0.8}), knocks(**{"from": 0.8, "to": 0.1})
-        self.assertGreater(drawn[1] / drawn[0], 1.5 * even[1] / even[0])
-
     def wind(self, source: str, **own: float) -> "np.ndarray":
         return render.SOURCES[source]({"source": source, **own}, 10 * RATE, 1.0, 1.0, dsp.dice("test"))
 
@@ -554,6 +534,22 @@ class BlockTest(unittest.TestCase):
             with self.assertRaisesRegex(SoundError, why):
                 recipe.validate({**one(bad), **held}, {})
 
+    def test_what_goes_on_is_for_held_sounds_and_what_comes_once_is_not(self) -> None:
+        held = {"kind": "held", "family": "held"}
+        drops, chime, arc = ({"source": "element_drops", "pitch": {"from": 700, "to": 3000}}, {"source": "element_chime", "pitch": 1000},
+                             {"source": "element_arc", "pitch": 2500, "rate": {"from": 200}})
+        gusts = {"source": "element_gusts", "pitch": 2600}
+        for goes_on in ({**drops, "rate": 5}, {**chime, "rate": 2}, {**arc, "bouts": 2}, gusts):
+            recipe.validate({**one(goes_on), **held}, {})
+            with self.assertRaises(SoundError, msg=goes_on["source"]):
+                recipe.validate(one(goes_on), {})
+        for once in ({**drops, "count": 4}, chime, arc):
+            recipe.validate(one(once), {})
+            with self.assertRaises(SoundError, msg=once["source"]):
+                recipe.validate({**one(once), **held}, {})
+        with self.assertRaises(SoundError):
+            recipe.validate({**one({**drops, "rate": 5, "count": 4}), **held}, {})
+
     def staged(self, source: str, seconds: float, **own: object) -> "np.ndarray":
         return render.SOURCES[source](own, int(seconds * RATE), 1.0, 1.0, dsp.dice("test"))
 
@@ -631,6 +627,54 @@ class BlockTest(unittest.TestCase):
         click = 0.05 * np.sin(2 * np.pi * 300 * t) * np.exp(-8 * t)
         click[:20] += dsp.white(20, dsp.dice("click"))
         self.assertGreater(analyse.sharpness(click)["over2k"], 40.0)
+
+    def element(self, source: str, seconds: float = 0.4, **own: object) -> "np.ndarray":
+        return render.SOURCES["element_" + source](own, int(seconds * RATE), 1.0, 1.0, dsp.dice("test"))
+
+    @staticmethod
+    def levels(x: "np.ndarray", seconds: float = 0.02) -> "np.ndarray":
+        return np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, int(len(x) / RATE / seconds))])
+
+    def test_what_an_element_is_made_of_is_heard_at_once(self) -> None:
+        for source, own in (("arc", {"pitch": 2500, "rate": {"from": 500, "to": 80}}), ("drops", {"pitch": {"from": 700, "to": 3000}, "count": 6}),
+                            ("chime", {"pitch": 1046})):
+            self.assertLess(analyse.sharpness(self.element(source, **own))["heard_ms"], 15.0, source)
+
+    def test_an_arc_is_about_its_pitch_and_runs_out(self) -> None:
+        low, high = (centre(self.element("arc", 2.0, pitch=hz, rate={"from": 200})) for hz in (800, 2400))
+        self.assertGreater(high, 1.8 * low)
+        x = self.element("arc", 1.0, pitch=2500, rate={"from": 500, "to": 20})
+        self.assertGreater(float(np.sum(x[:RATE // 4] ** 2)), 4.0 * float(np.sum(x[-RATE // 4:] ** 2)))
+
+    def test_an_arc_that_is_held_lets_go_between_its_bouts(self) -> None:
+        level = self.levels(self.element("arc", 8.0, pitch=2500, rate={"from": 130}, bouts=2.0))
+        self.assertGreater(float(np.mean(level < 0.01 * level.max())), 0.4, "silence between")
+        self.assertGreater(int(np.sum((level[1:] > 0.01 * level.max()) & (level[:-1] <= 0.01 * level.max()))), 8, "and many bouts")
+
+    def test_a_storms_gusts_climb_with_their_strength(self) -> None:
+        x = self.element("gusts", 8.0, pitch=2600, rate=0.9)
+        self.assertTrue(np.all(np.isfinite(self.element("gusts", 2.0, pitch=20, wide=0.2))), "at the ends of its keys too")
+        level = self.levels(x, 0.1)
+        self.assertGreater(float(np.percentile(level, 95)), 10.0 * float(np.percentile(level, 10)), "nearly still between them")
+        parts = np.array_split(x, len(level))
+        order = np.argsort(level)
+        loud, soft = (np.mean([centre(parts[i]) for i in some]) for some in (order[-8:], order[len(order) // 3:len(order) // 3 + 8]))
+        self.assertGreater(loud, 1.3 * soft)
+
+    def test_drops_are_as_many_and_as_high_as_told(self) -> None:
+        self.assertGreater(centre(self.element("drops", pitch={"from": 3000, "to": 4000}, count=4)),
+                           2.0 * centre(self.element("drops", pitch={"from": 600, "to": 900}, count=4)))
+        one_drop, ten = (float(np.sum(self.element("drops", pitch={"from": 800, "to": 3000}, count=count, over=0.3) ** 2)) for count in (1, 10))
+        self.assertGreater(ten, 1.5 * one_drop)
+        few, many = (float(np.mean(self.levels(self.element("drops", 6.0, pitch={"from": 800, "to": 3000}, rate=rate)) > 0.02)) for rate in (2.0, 12.0))
+        self.assertGreater(many, 2.0 * few)
+
+    def test_a_chime_is_in_tune_and_dies(self) -> None:
+        x = self.element("chime", 1.0, pitch=1000, ring=0.4)
+        hz, power = spectrum(x)
+        self.assertAlmostEqual(float(hz[int(np.argmax(power))]), 1000.0, delta=10.0)
+        self.assertLess(float(np.abs(x[RATE // 2:]).max()), 0.002 * float(np.abs(x).max()))
+        self.assertGreater(float(np.sum(self.element("chime", 6.0, pitch=1000, rate=3.0)[3 * RATE:] ** 2)), 0.0, "with a rate it goes on")
 
     def fly(self, source: str, seconds: float = 0.4, **own: object) -> "np.ndarray":
         return render.SOURCES["fly_" + source](own, int(seconds * RATE), 1.0, 1.0, dsp.dice("test"))

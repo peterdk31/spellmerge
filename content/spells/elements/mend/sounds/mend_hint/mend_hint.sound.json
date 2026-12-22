@@ -1,56 +1,59 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.55,
- "vary": {
-  "pitch": 0.03,
-  "time": 0.05,
-  "seed": 304
- },
- "layers": [
-  {
-   "name": "harp",
-   "source": "harp",
-   "release": 0.25,
-   "ring": 0.3,
-   "line": "f D3:0.08a A3:0.1a"
-  },
-  {
-   "name": "wood",
-   "source": "body",
-   "material": "wood",
-   "pitch": 147,
-   "hardness": 0.3,
-   "ring": 0.7,
-   "gain": -7
-  },
-  {
-   "name": "heart",
-   "source": "skin",
-   "pitch": 64,
-   "hardness": 0.25,
-   "ring": 0.18,
-   "bend": 0.12,
-   "knock": 0.7,
-   "gain": 0
-  }
- ],
- "room": {
-  "kind": "chamber",
-  "seconds": 0.5,
-  "mix": -15
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 48
-   }
-  ],
-  "drive": 3,
-  "limit": 14
- },
- "gain": -4,
- "notes": "Mend on a cast: two of the heal's low harp strings on the harp's wood, over one heartbeat. The heal itself has the third string and the breath."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.5,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 671
+	},
+	"layers": [
+		{
+			"name": "first",
+			"source": "element_chime",
+			"pitch": 1046.5,
+			"ring": 0.4
+		},
+		{
+			"name": "second",
+			"source": "element_chime",
+			"pitch": 1568,
+			"ring": 0.42,
+			"start": 0.055,
+			"gain": -2
+		},
+		{
+			"name": "touch",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2210,
+				"to": 7020
+			},
+			"last": 0.0008,
+			"gain": -9
+		},
+		{
+			"name": "glint",
+			"source": "sharp_spark",
+			"gain": -7
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -14
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 11
+	},
+	"gain": -3,
+	"notes": "Baked 3 dB under its family, played 6 dB down over the carrier's cast. Mend on a cast: two small bars touched, a clear fifth, warm and soon gone."
 }

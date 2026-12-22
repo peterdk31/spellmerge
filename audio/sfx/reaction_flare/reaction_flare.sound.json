@@ -1,150 +1,94 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 0.62,
- "variants": 4,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 403
- },
- "layers": [
-  {
-   "name": "fire",
-   "source": "crackle",
-   "rate": [
-    [
-     0,
-     70
-    ],
-    [
-     0.16,
-     10
-    ]
-   ],
-   "snaps": [
-    [
-     0,
-     1.0
-    ],
-    [
-     0.009,
-     0.8
-    ],
-    [
-     0.03,
-     0.6
-    ],
-    [
-     0.075,
-     0.5
-    ]
-   ],
-   "deep": 1.6
-  },
-  {
-   "name": "gust",
-   "source": "shove",
-   "weight": 0.4,
-   "sharp": 0.1,
-   "dry": 0.4,
-   "size": 0.9,
-   "start": 0.07,
-   "gain": -3
-  },
-  {
-   "name": "wind",
-   "source": "wind_gaps",
-   "pitch": 74,
-   "last": 0.26,
-   "rate": 0.2,
-   "calm": 0.1,
-   "sing": 0.4,
-   "start": 0.07,
-   "gain": -13,
-   "env": {
-    "points": [
-     [
-      0,
-      0.4
-     ],
-     [
-      0.12,
-      1
-     ],
-     [
-      0.3,
-      0.6
-     ],
-     [
-      0.55,
-      0
-     ]
-    ]
-   }
-  },
-  {
-   "name": "fed",
-   "source": "crackle",
-   "rate": [
-    [
-     0,
-     75
-    ],
-    [
-     0.08,
-     28
-    ],
-    [
-     0.25,
-     6
-    ]
-   ],
-   "snaps": [
-    [
-     0.02,
-     0.9
-    ],
-    [
-     0.05,
-     0.8
-    ],
-    [
-     0.09,
-     0.7
-    ],
-    [
-     0.15,
-     0.6
-    ]
-   ],
-   "deep": 2.0,
-   "start": 0.12,
-   "gain": 3
-  },
-  {
-   "name": "flame",
-   "source": "flame",
-   "gain": -20,
-   "start": 0.07
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.3,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 38
-   }
-  ],
-  "drive": 5,
-  "limit": 13
- },
- "gain": -5,
- "notes": "Fire and Storm: a fire that has just taken is hit by a gust, and goes up twice as big: the second run of breaks is the larger."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.6,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 912
+	},
+	"layers": [
+		{
+			"name": "snap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1105,
+				"to": 6630
+			},
+			"last": 0.005,
+			"gain": -4
+		},
+		{
+			"name": "flame",
+			"source": "sharp_flame",
+			"pitch": 150,
+			"tilt": -1.5,
+			"rate": 16,
+			"env": {
+				"attack": 0.003,
+				"decay": 0.6
+			}
+		},
+		{
+			"name": "gust",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1500
+				],
+				[
+					0.05,
+					2700
+				],
+				[
+					0.3,
+					900
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.36
+			},
+			"gain": -2
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 175,
+			"ring": 0.13,
+			"gain": -1
+		},
+		{
+			"name": "spark",
+			"source": "sharp_spark",
+			"start": 0.12,
+			"gain": -13
+		},
+		{
+			"name": "last",
+			"source": "sharp_spark",
+			"start": 0.24,
+			"gain": -17
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -16
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 10.5
+	},
+	"gain": -5,
+	"notes": "Fire and Storm: a gust hits a flame and it goes up twice as big."
 }

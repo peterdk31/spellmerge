@@ -1,114 +1,91 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 0.7,
- "variants": 4,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 410
- },
- "layers": [
-  {
-   "name": "slap",
-   "source": "splash",
-   "size": 0.8,
-   "spray": 0.3,
-   "length": 0.26,
-   "env": {
-    "points": [
-     [
-      0,
-      1
-     ],
-     [
-      0.17,
-      1
-     ],
-     [
-      0.25,
-      0
-     ]
-    ]
-   }
-  },
-  {
-   "name": "creak",
-   "source": "chatter",
-   "material": "ice",
-   "pitch": 250,
-   "hardness": 0.5,
-   "ring": 0.2,
-   "rate": {
-    "from": 34,
-    "to": 95
-   },
-   "bouts": 9,
-   "last": 0.2,
-   "uneven": 0.2,
-   "start": 0.13,
-   "length": 0.4,
-   "gain": -3
-  },
-  {
-   "name": "takes",
-   "source": "breaks",
-   "pitch": {
-    "from": 600,
-    "to": 3000
-   },
-   "count": 34,
-   "over": 0.26,
-   "bunch": 1.2,
-   "even": 0.9,
-   "start": 0.14,
-   "gain": -7,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 4800,
-     "q": 0.6
-    }
-   ]
-  },
-  {
-   "name": "slab",
-   "source": "body",
-   "material": "ice",
-   "pitch": 215,
-   "hardness": 0.45,
-   "ring": 0.5,
-   "start": 0.36,
-   "gain": 1
-  },
-  {
-   "name": "under",
-   "source": "push",
-   "from": 120,
-   "to": 60,
-   "fall": 0.022,
-   "ring": 0.15,
-   "rough": 0.35,
-   "gain": -1,
-   "start": 0.36
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.3,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 38
-   }
-  ],
-  "drive": 5,
-  "limit": 13
- },
- "gain": -5,
- "notes": "Water and Frost: water is thrown, and stops: it creaks as it takes, and a slab of it knocks shut."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.5,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 905
+	},
+	"layers": [
+		{
+			"name": "slap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1105,
+				"to": 6630
+			},
+			"last": 0.004,
+			"gain": -4
+		},
+		{
+			"name": "spray",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					3600
+				],
+				[
+					0.08,
+					2200
+				]
+			],
+			"wide": 0.7,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.1
+			},
+			"gain": -3
+		},
+		{
+			"name": "ice",
+			"source": "body",
+			"material": "glass",
+			"pitch": 1050,
+			"hardness": 1.0,
+			"ring": 0.18,
+			"gain": -4
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 210,
+			"ring": 0.11,
+			"gain": -2
+		},
+		{
+			"name": "takes",
+			"source": "debris",
+			"material": "glass",
+			"pitch": {
+				"from": 1900,
+				"to": 5200
+			},
+			"count": 9,
+			"over": 0.2,
+			"hardness": 1.0,
+			"ring": 0.05,
+			"start": 0.02,
+			"gain": -9
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -16
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 9
+	},
+	"gain": -6,
+	"notes": "Water and Frost: water is thrown, and has frozen before it lands."
 }

@@ -17,8 +17,17 @@ const OPENS: float = 0.2
 ## How much of its height the body dips by at the deepest, and how many times.
 const DIP: float = 0.8
 const DIPS: float = 3.0
+## How fast a ring's size (pixels a second) and its shade (its time run, a second) may change: faster than
+## the sign itself does, so only one cut short is eased by it.
+const RING_SPEED: float = 240.0
+const SHADE_SPEED: float = 5.0
 
 var _ids: PackedInt32Array = PackedInt32Array()
+## The hovering bodies (by instance id): the radius and the shade each one's ring was last drawn at, and
+## the frame it was drawn in.
+var _shown: Dictionary[int, Vector3] = {}
+var _frame: int = 0
+var _kept: int = 0
 
 
 func _init() -> void:
@@ -37,17 +46,42 @@ static func dip(left: float) -> float:
 	return 1.0 - DIP * sqrt(t) * (0.5 - 0.5 * cos(t * DIPS * TAU))
 
 
-func step(actor_table: ActorsScript, near: NearBodiesScript = null) -> void:
+## `delta`: the frame's seconds (a sign cut short closes over some frames).
+func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float = 0.0) -> void:
 	var table: ActorsView = actor_table.view if actor_table != null else null
+	_frame += 1
+	_kept = 0
 	_begin_rings()
 	if table != null:
 		var ids: PackedInt32Array = near.ids if near != null else _ids
 		var count: int = near.count if near != null else table.open_ids(_ids)
 		for n in count:
 			var body := table.node_of(ids[n]) as Actor
-			if body == null or not body.is_inside_tree() or body.seen.is_gone():
-				continue
-			var t: float = through(body.seen.hover_left())
-			if t > 0.0:
-				_ring(body.seen.place_seen(), (body.seen.wall_radius() + PAD) * smoothstep(0.0, OPENS, t) * (1.0 - t * t), t, _tint_of(table, body))
+			if body != null and body.is_inside_tree():
+				_step_body(table, body, delta)
 	_end_rings()
+	if _shown.size() > _kept:
+		for key: int in _shown.keys():
+			if int(_shown[key].z) != _frame:
+				_shown.erase(key)
+
+
+## `body`'s ring this frame: as its hover's time says, or, when that jumped (a relic put on, another
+## hover begun, the body downed or gone), on its way there. One first seen is drawn as it is.
+func _step_body(table: ActorsView, body: Actor, delta: float) -> void:
+	var key: int = body.get_instance_id()
+	var known: bool = _shown.has(key)
+	var gone: bool = body.seen.is_gone()
+	if not known and (gone or not body.seen.hovers()):
+		return
+	var t: float = 0.0 if gone else through(body.seen.hover_left())
+	var ring := Vector2((body.seen.wall_radius() + PAD) * smoothstep(0.0, OPENS, t) * (1.0 - t * t), t)
+	if known:
+		var last: Vector3 = _shown[key]
+		ring = Vector2(move_toward(last.x, ring.x, delta * RING_SPEED), move_toward(last.y, ring.y, delta * SHADE_SPEED))
+	if ring.x > 0.0:
+		_ring(body.seen.place_seen(), ring.x, ring.y, _tint_of(table, body))
+	elif gone or not body.seen.hovers():
+		return
+	_shown[key] = Vector3(ring.x, ring.y, _frame)
+	_kept += 1

@@ -206,7 +206,7 @@ func test_a_hover_for_a_while_rises_warns_and_sinks_smoothly() -> void:
 	for i in 300:
 		body.tick_step(FRAME)
 		look.step(fx.actors, null, FRAME)
-		sign.step(fx.actors)
+		sign.step(fx.actors, null, FRAME)
 		var now: float = look.height_of(body)
 		check(absf(now - last) < 1.0, "it moves smoothly: %s after %s (frame %d)" % [now, last, i])
 		last = now
@@ -226,6 +226,44 @@ func test_a_hover_for_a_while_rises_warns_and_sinks_smoothly() -> void:
 	check(lowest_warned < LeapLook.HOVER * 0.6, "it dips: %s" % lowest_warned)
 	check(not body.hovers() and look.height_of(body) == 0.0 and look.drawn() == 0 and sign.rings() == 0, "down on its feet, nothing left drawn")
 	sign.free()
+
+
+## The warning cut short: a relic put on, another hover begun, the relic off with little time left, the
+## body downed. The dip and the ring ease to what they are now.
+func test_a_warning_cut_short_is_smooth() -> void:
+	var cuts: Dictionary[String, Callable] = {
+		"worn": func(body: Actor) -> void: body.mover.hover_worn = true,
+		"again": func(body: Actor) -> void: body.mover.hover_for(3.0),
+		"taken off": func(body: Actor) -> void: body.mover.hover_worn = false,
+		"over": func(body: Actor) -> void: body.mover.drop(),
+	}
+	for cut: String in cuts:
+		var look := LeapLook.new()
+		var sign := HoverEndLookScript.new()
+		root.add_child(sign)
+		var body: Actor = _body(false, false)
+		body.mover.hover_worn = cut == "taken off"
+		body.mover.hover_for(1.5)
+		var last: float = 0.0
+		var width: float = 0.0
+		var warned: bool = false
+		look.step(fx.actors, null, FRAME)
+		for i in 90:
+			if i == 55:
+				warned = sign.rings() > 0
+				cuts[cut].call(body)
+			body.tick_step(FRAME)
+			look.step(fx.actors, null, FRAME)
+			sign.step(fx.actors, null, FRAME)
+			var now: float = look.height_of(body)
+			var ring: float = sign.ring(0).region_rect.size.x - 2.0 * HoverEndLookScript.RING_EDGE if sign.rings() > 0 else 0.0
+			check(absf(now - last) < 1.6 and absf(ring - width) <= 10.0, "%s, frame %d: height %s after %s, ring %s after %s" % [cut, i, now, last, ring, width])
+			last = now
+			width = ring
+		check(warned != (cut == "taken off"), "%s: cut in the warning" % cut)
+		sign.free()
+		body.queue_free()
+		await root.get_tree().process_frame
 
 
 func test_a_machine_that_joins_in_the_middle_of_a_hover_draws_it_as_it_is() -> void:

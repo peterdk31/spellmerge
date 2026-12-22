@@ -1725,7 +1725,7 @@ func step(real_delta: float) -> void:
 	if _fade_look != null:
 		_fade_look.step(_actor_table(), _near_bodies, real_delta)
 	if _hover_end_look != null:
-		_hover_end_look.step(_actor_table(), _near_bodies)
+		_hover_end_look.step(_actor_table(), _near_bodies, real_delta)
 	if not _rise_motes.is_valid():
 		_rise_motes = _throw_rise_motes
 	if _departure_rise != null:

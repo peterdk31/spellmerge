@@ -49,6 +49,9 @@ func _room(rng: RandomNumberGenerator, kind: int, places: int, origin: Vector2) 
 		for prop in rng.randi_range(1, 4):
 			var centre := origin + Vector2(rng.randf_range(0.0, W * CELL), rng.randf_range(0.0, H * CELL))
 			grid.set_footprint(prop, centre, Vector2(rng.randf_range(8.0, 30.0), rng.randf_range(8.0, 30.0)) if prop % 2 == 0 else Vector2.ZERO, rng.randf_range(4.0, 14.0))
+	if places >= 3:
+		# The void round the room (nothing in a room with no holes): no hover crosses it.
+		grid.set_holes_outside(Rect2(origin, Vector2(W, H) * CELL).grow(-CELL * 2.0))
 	for place in places:
 		# Edges off the place squares (a square cut by an edge), some overlapping, the last one `over`.
 		var at := origin + Vector2(rng.randf_range(-40.0, W * CELL * 0.7), rng.randf_range(-40.0, H * CELL * 0.7))

@@ -271,11 +271,35 @@ func test_a_dash_and_a_jump_across_its_end_land_as_ever() -> void:
 		body.free()
 
 
+## A jump begun in a hover that is over before it lands on a prop: it comes down off it like any other.
+func test_a_jump_that_lands_on_a_prop_after_its_end_comes_off_it() -> void:
+	var body: Actor = _wizard(Vector2(STONES.position.x - 40.0, STONES.get_center().y))
+	body.mover.hover_for(0.6)
+	_tick(body, 20)
+	_world.bus.caster_move_requested.emit(body.caster_number(), &"leap", Vector2(52.0, 0.0), 0.5, SpellTag.make(body.caster_number(), 0, 0, 0))
+	_tick(body, 2)
+	check(body.mover.is_airborne() and body.hovers(), "it jumps while it hovers")
+	var landed: bool = false
+	var most: float = 0.0
+	for i in 90:
+		var step: float = _tick(body)
+		if not body.mover.is_airborne() and not landed:
+			landed = true
+			check(not body.hovers() and _grid().over_ground(body.place(), body.wall_radius()), "it lands on the stones, its hover over: %s" % body.place())
+			check(body.mover.settling, "it comes down off them from its first step")
+		if landed:
+			most = maxf(most, step)
+	check(landed and most <= Mover.SETTLE_SPEED * STEP + 0.1, "it glides off, never jumps: %s" % most)
+	check(not _grid().over_ground(body.place(), body.wall_radius()) and not body.mover.settling, "clear of them: %s" % body.place())
+
+
 func test_placed_anew_a_hover_for_a_while_is_over() -> void:
 	var body: Actor = _wizard()
 	body.mover.hover_for(NEVER)
 	_wear(body)
+	_tick(body, 40)
 	body.placed()
+	check_equal(body.mover.hover_age, 0.0, "the next rises from the floor")
 	check(body.mover.hover_left == 0.0 and body.hovers(), "what it wears still holds it")
 
 

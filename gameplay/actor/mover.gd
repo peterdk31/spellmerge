@@ -197,7 +197,7 @@ func detach() -> void:
 ## Set the actor's `velocity` for this step: the walk (or its dashes), every other move and
 ## Combat's push. The actor moves the body afterwards (`Actor.move`).
 func step(delta: float) -> void:
-	if hover_worn or hovered or settling or hover_left > 0.0:
+	if hover_worn or hovered or hover_left > 0.0:
 		_step_hover(delta)
 	if actor.is_down() or actor.is_gone():
 		if actor.is_gone() and actor.combat != null:
@@ -212,6 +212,8 @@ func step(delta: float) -> void:
 		_moved = Vector2.ZERO
 		crossing = Vector2.ZERO
 		actor.velocity = Vector2.ZERO
+		if hovered or settling:
+			_end_hover()
 		if settling:
 			actor.velocity = _settle(delta)
 		elif can_crawl():
@@ -224,6 +226,9 @@ func step(delta: float) -> void:
 	# (asked only while it has moves: most bodies' steps have none).
 	if _count > 0:
 		_answer()
+	if hovered or settling:
+		# After the answer: a jump that landed this step is over.
+		_end_hover()
 	# Combat's pace (chill slows, freeze stops) and its push on the actor, asked by its own id.
 	var pace: float = actor.combat.own_pace(actor, actor.id) if actor.combat != null else 1.0
 	var legs: bool = false
@@ -282,19 +287,23 @@ func hover_for(seconds: float) -> void:
 	hover_left = maxf(hover_left, seconds)
 
 
-## A step of its hover: its clock (whatever else happens to the body), then, once nothing holds it up,
-## its end. One in the air or led somewhere (`glide_to`) ends it when it is down again.
+## A step of its hover's clock, whatever else happens to the body.
 func _step_hover(delta: float) -> void:
 	hover_left = maxf(hover_left - delta, 0.0)
 	if actor.hovers():
 		hovered = true
 		settling = false
 		hover_age = minf(hover_age + delta, HOVER_AGE_MOST)
+	else:
+		hover_age = 0.0
+
+
+## The end of its hover, once nothing holds it up. One in the air or led somewhere (`glide_to`) ends it
+## when it is down again.
+func _end_hover() -> void:
+	if actor.hovers() or is_airborne() or gliding:
 		return
-	hover_age = 0.0
-	if is_airborne() or gliding:
-		return
-	if (hovered or settling) and actor.projectiles != null:
+	if actor.projectiles != null:
 		settling = actor.projectiles.grid().over_ground(actor.place(), actor.wall_radius())
 	hovered = false
 	over_props = settling
@@ -453,6 +462,7 @@ func stop() -> void:
 func drop() -> void:
 	var flew: bool = is_airborne()
 	hover_left = 0.0
+	hover_age = 0.0
 	hovered = false
 	settling = false
 	over_props = false

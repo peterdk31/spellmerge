@@ -43,6 +43,9 @@ const RISE_SECONDS: float = 0.5
 ## How far past its footprint a hovering body over a prop is sorted: a cell, the deepest a prop's
 ## ground reaches up from the prop's own feet.
 const OVER: float = 32.0
+## How fast the share of its height a dip draws it at may change (a second): faster than any dip, so only a
+## warning cut short (another hover begun, a relic put on or taken off) is eased by it.
+const DIP_SPEED: float = 8.0
 
 ## The open ids, scratch.
 var _ids: PackedInt32Array = PackedInt32Array()
@@ -54,6 +57,8 @@ var _shadows: Dictionary[int, Array] = {}
 ## this look's clock, in seconds.
 var _risen: Dictionary[int, float] = {}
 var _clock: float = 0.0
+## The share of its height each of them was last drawn at (`HoverEndLook.dip`).
+var _dips: Dictionary[int, float] = {}
 ## The frame each body of `_drawn` was last drawn in, and the frame's number.
 var _drawn_at: Dictionary[int, int] = {}
 var _frame: int = 0
@@ -124,8 +129,12 @@ func _hover_of(body: Actor, delta: float) -> float:
 	if _risen.has(key):
 		risen = move_toward(_risen[key], 1.0 if body.seen.hovers() else 0.0, delta / RISE_SECONDS)
 	_risen[key] = risen
+	var dip: float = HoverEndLookScript.dip(body.seen.hover_left())
+	if _dips.has(key):
+		dip = move_toward(_dips[key], dip, delta * DIP_SPEED)
+	_dips[key] = dip
 	var turn: float = _clock / BOB_SECONDS + fposmod(float(body.id) * 0.37, 1.0)
-	return (HOVER + sin(turn * TAU) * BOB) * smoothstep(0.0, 1.0, risen) * HoverEndLookScript.dip(body.seen.hover_left())
+	return (HOVER + sin(turn * TAU) * BOB) * smoothstep(0.0, 1.0, risen) * dip
 
 
 ## How high the body `body` was last drawn (pixels; 0 on the floor), for tests.
@@ -176,6 +185,7 @@ func _forget_risen() -> void:
 		var body := instance_from_id(key) as Actor
 		if body == null or (not _drawn.has(key) and not body.seen.is_spawning()):
 			_risen.erase(key)
+			_dips.erase(key)
 
 
 ## Every body drawn in the air that is in it no more (or went, or is far from every view) is drawn
@@ -193,3 +203,4 @@ func _put_back(table: ActorsView) -> void:
 		_drawn_at.erase(key)
 		_shadows.erase(key)
 		_risen.erase(key)
+		_dips.erase(key)

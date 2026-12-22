@@ -713,7 +713,7 @@ def hollow_mantle() -> list[Part]:
 def stray_glimmer() -> list[Part]:
     """A small lantern, its door open and dark inside: its light has slipped out and drifts off beside it."""
     return [
-        ring((6.0, 2.8), 2.4, 1.2, material="Bone"),
+        ring((6.0, 3.4), 2.2, 1.0, material="Bone"),
         poly([(3.0, 4.6), (9.0, 4.6), (10.4, 6.6), (1.6, 6.6)], bevel=0.6, material="Wood", surface="grain"),
         poly([(2.4, 6.6), (9.6, 6.6), (9.6, 13.2), (2.4, 13.2)], bevel=0.7, material="Bone"),
         poly([(3.8, 7.8), (8.2, 7.8), (8.2, 12.2), (3.8, 12.2)], bevel=0.3, colour=sr.PALETTE["Void"][0]),

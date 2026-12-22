@@ -317,8 +317,8 @@ func step(delta: float) -> void:
 		_step_soul_turns(delta)
 	if pool_holder != null:
 		_push_pool()
-	if actor.is_down():
-		# A downed actor holds no orbit and no beam, and gets no mana back.
+	if actor.is_down() or actor.is_gone():
+		# A downed actor (or one that faded out, `FadeAway`) holds no orbit and no beam, and gets no mana back.
 		if actor.projectiles != null:
 			actor.projectiles.clear_anchor(number)
 		if actor.spells != null:
@@ -761,7 +761,7 @@ func _origin() -> Vector2:
 ## While a jump has the body in the air it casts nothing: the cast is kept and made once it has landed
 ## (`_wait`, `_cast_waiting`; the class doc), and this returns false.
 func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
-	if actor.is_down() or not has_staff(at) or not may_cast(at) or _pool_wait() > 0.0:
+	if actor.is_down() or actor.holds_casts() or not has_staff(at) or not may_cast(at) or _pool_wait() > 0.0:
 		return false
 	if actor.is_airborne():
 		if pressed:
@@ -926,6 +926,17 @@ func is_winding(at: int) -> bool:
 ## OB14).
 func wind_left(at: int) -> float:
 	return actor.spells.cooldown_left(number, at) if is_winding(at) else 0.0
+
+
+## True while a cast of its own is under way: a staff winds one up, or one works from its hand (a beam, a
+## swing: `Carrier.in_hand`). What is loose (a shot, an orbit, sustained or not) is no longer one.
+func is_casting() -> bool:
+	if actor.spells == null or number < 0:
+		return false
+	for at in staff_count:
+		if is_winding(at):
+			return true
+	return actor.spells.in_hand(number)
 
 
 ## Every cast its driver wound up leaves no more, for free (its driver changed: `Actor.drive`); the
@@ -1230,7 +1241,7 @@ func next_cast_radius(at: int = 0) -> float:
 ## longer than that and the mana is there.
 func cast_ready(within: float, at: int = 0) -> bool:
 	# An AI asks every step while its target is in reach: one call to Spells.
-	return has_staff(at) and may_cast(at) and _pool_wait() <= within and actor.spells.cast_ready(number, at, within, mana_of(at))
+	return has_staff(at) and may_cast(at) and not actor.holds_casts() and _pool_wait() <= within and actor.spells.cast_ready(number, at, within, mana_of(at))
 
 
 ## Name the actor's hurt circle as its caster number's (its actor id), so its own spells pass

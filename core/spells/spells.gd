@@ -1171,6 +1171,14 @@ func is_winding(actor: int, staff: int) -> bool:
 	return _job_casts._in_range(actor, staff) and _wind_due[actor * SpellLimits.STAFFS + staff] != INF
 
 
+## True while a cast of this actor's works from its hand: a beam, a swing (`Carrier.in_hand`).
+func in_hand(actor: int) -> bool:
+	for carrier: Carrier in _carriers.values():
+		if carrier.in_hand(actor):
+			return true
+	return false
+
+
 ## Seconds before this actor's staff may cast again.
 func cooldown_left(actor: int, slot: int) -> float:
 	return _cooldown[actor * SpellLimits.STAFFS + slot] if _job_casts._in_range(actor, slot) else 0.0

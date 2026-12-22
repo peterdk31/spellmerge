@@ -1323,18 +1323,19 @@ func ground_clear(from: Vector2, to: Vector2) -> bool:
 ## True when neither the ground of a body that cannot move nor a hole (`set_holes`) lies on the
 ## segment from `from` to `to`: where a walk along it would not stop at a pillar or a hole's lip
 ## (hub rework HR-H1; the AI's walking checks take it in HR-H2, its line of fire never). Walks the
-## whole segment.
-func walk_clear(from: Vector2, to: Vector2) -> bool:
-	return _way_hit(from, to, 0, true, true) < 0.0
+## whole segment. A body that `hovers` (`_floor_of`) goes over the ground of bodies, not over holes.
+func walk_clear(from: Vector2, to: Vector2, hovers: bool = false) -> bool:
+	return _way_hit(from, to, 0, true, true, hovers) < 0.0
 
 
 ## How far (pixels, at most `most`) a walk from `from` along `way` goes before the first cell of a
 ## wall, a solid shot or a blocking body's ground (`most` when none), cell by cell: how long a move
-## along that line could run (boss plan OB14, an AI's run-up). ZERO `way`: 0.
-func clear_run(from: Vector2, way: Vector2, most: float) -> float:
+## along that line could run (boss plan OB14, an AI's run-up). ZERO `way`: 0. A body that `hovers` runs
+## over the ground of bodies, up to the first hole (`_floor_of`).
+func clear_run(from: Vector2, way: Vector2, most: float, hovers: bool = false) -> float:
 	if way == Vector2.ZERO or most <= 0.0:
 		return 0.0
-	var t: float = _way_hit(from, from + way.normalized() * most, 255, true, false)
+	var t: float = _way_hit(from, from + way.normalized() * most, 255, true, hovers, hovers)
 	return most if t < 0.0 else t * most
 
 
@@ -1342,10 +1343,11 @@ func clear_run(from: Vector2, way: Vector2, most: float) -> float:
 ## the ground of a body that cannot move (checked at the centre and eight points on its rim, each
 ## in its 8-pixel cell): where a body could not stand (a teleport checks the body with it). With
 ## `holes` a hole cell blocks too (hub rework HR-H2: where a body could not stand without falling, the
-## AI's run-up, an item laid; a teleport's back-off never minds holes).
-func circle_blocked(center: Vector2, radius: float, holes: bool = false, void_walk: bool = false) -> bool:
-	var with_holes: bool = holes and _has_holes and not void_walk
-	var ground: PackedByteArray = _walk_cells if with_holes else _ground_cells
+## AI's run-up, an item laid; a teleport's back-off never minds holes). A body that `hovers` is over
+## the ground of bodies, and never over a hole, asked with `holes` or not (`_floor_of`).
+func circle_blocked(center: Vector2, radius: float, holes: bool = false, void_walk: bool = false, hovers: bool = false) -> bool:
+	var with_holes: bool = (holes or hovers) and _has_holes and not void_walk
+	var ground: PackedByteArray = _floor_of(with_holes, hovers)
 	# A Void Step wearer stands on the void and over holes (`walk_mask`): only what else is in a cell blocks it.
 	var walls: int = 255 & ~ROOM_CELL if void_walk else 255
 	# At once when the square round the circle is in the bounds and no cell it touches blocks: each of
@@ -1414,9 +1416,10 @@ static func _rim_points() -> PackedVector2Array:
 ## fixed order (the same on every machine); past them, the nearest clear cell of the whole grid (a
 ## body far over the void); `point` when there is none. What is put back on the ground
 ## asks it: the boss its jump left over a hole, an add's spot on a ring, an item dropped over one, a
-## body back from a fall with no ground of its own yet.
-func nearest_ground(point: Vector2, radius: float) -> Vector2:
-	if not circle_blocked(point, radius, true):
+## body back from a fall with no ground of its own yet. A body that `hovers` may be over the ground of
+## bodies too (`_floor_of`).
+func nearest_ground(point: Vector2, radius: float, hovers: bool = false) -> Vector2:
+	if not circle_blocked(point, radius, true, false, hovers):
 		return point
 	var cx: int = floori((point.x - _bounds.position.x) / WALL_CELL)
 	var cy: int = floori((point.y - _bounds.position.y) / WALL_CELL)
@@ -1429,7 +1432,7 @@ func nearest_ground(point: Vector2, radius: float) -> Vector2:
 					continue
 				var middle: Vector2 = _bounds.position + (Vector2(cx + dx, cy + dy) + Vector2(0.5, 0.5)) * WALL_CELL
 				var distance: float = middle.distance_squared_to(point)
-				if distance < best_distance and not circle_blocked(middle, radius, true):
+				if distance < best_distance and not circle_blocked(middle, radius, true, false, hovers):
 					best_distance = distance
 					best = middle
 		if best != Vector2.INF:
@@ -1441,7 +1444,7 @@ func nearest_ground(point: Vector2, radius: float) -> Vector2:
 		for x in _wall_w:
 			var middle: Vector2 = _bounds.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * WALL_CELL
 			var distance: float = middle.distance_squared_to(point)
-			if distance < far_distance and not circle_blocked(middle, radius, true):
+			if distance < far_distance and not circle_blocked(middle, radius, true, false, hovers):
 				far_distance = distance
 				far = middle
 	return far
@@ -1456,13 +1459,14 @@ func nearest_ground(point: Vector2, radius: float) -> Vector2:
 ## the bits of them it minds, and one other grid: the ground and the holes merged for a walk
 ## (`_walk_cells`), the ground alone for a crossing. Mirrored in `walk_body`'s flags and mask and in
 ## `BodyKernel.walk`'s `slide_on` (native/src/body_kernel.cpp): change them together. A body that
-## walks the void (`void_walk`) minds no room's mark (`walk_mask`).
-func slide_body(from: Vector2, motion: Vector2, radius: float, crossing: bool = false, through_mouths: bool = false, void_walk: bool = false) -> Vector2:
-	var holes: bool = _has_holes and not crossing
-	if not _has_walls and _footprints_laid == 0 and not holes:
+## walks the void (`void_walk`) minds no room's mark (`walk_mask`). A body that `hovers` minds no ground
+## of a body, and a hole's lip stops it `crossing` or not (`_floor_of`).
+func slide_body(from: Vector2, motion: Vector2, radius: float, crossing: bool = false, through_mouths: bool = false, void_walk: bool = false, hovers: bool = false) -> Vector2:
+	var holes: bool = _has_holes and not (void_walk if hovers else crossing)
+	if not _has_walls and (_footprints_laid == 0 or hovers) and not holes:
 		return from + motion
 	var minded: int = walk_mask(through_mouths, void_walk)
-	return WallSlide.slide(_wall_cells, _walk_cells if holes else _ground_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, from, motion, radius, minded)
+	return WallSlide.slide(_wall_cells, _floor_of(holes, hovers), _wall_w, _wall_h, WALL_CELL, _bounds.position, from, motion, radius, minded)
 
 
 ## Where a body in the air (a circle of `radius` at `from`: a jump, `Actor.is_airborne`) ends when it
@@ -1473,11 +1477,49 @@ func slide_body(from: Vector2, motion: Vector2, radius: float, crossing: bool = 
 func fly_body(from: Vector2, motion: Vector2, radius: float, through_mouths: bool = false, void_walk: bool = false) -> Vector2:
 	if not _has_walls:
 		return from + motion
+	var minded: int = walk_mask(through_mouths, void_walk)
+	return WallSlide.slide(_wall_cells, _bare_floor(), _wall_w, _wall_h, WALL_CELL, _bounds.position, from, motion, radius, minded)
+
+
+## The layer of the floor a body's walk stops at, beside the walls: the ground of the bodies that
+## cannot move, with `holes` the holes too. For a body that `hovers` (graveyard GY13, `Mover.hovers`: it
+## floats low over the floor, whatever moves it) no body's ground is in it: the holes alone, or nothing.
+func _floor_of(holes: bool, hovers: bool) -> PackedByteArray:
+	if hovers:
+		return _hole_cells if holes else _bare_floor()
+	return _walk_cells if holes else _ground_cells
+
+
+## A floor with nothing on it (made again only when the grid's size changes).
+func _bare_floor() -> PackedByteArray:
 	if _no_ground.size() != _wall_cells.size():
 		_no_ground.resize(_wall_cells.size())
 		_no_ground.fill(0)
-	var minded: int = walk_mask(through_mouths, void_walk)
-	return WallSlide.slide(_wall_cells, _no_ground, _wall_w, _wall_h, WALL_CELL, _bounds.position, from, motion, radius, minded)
+	return _no_ground
+
+
+## What the native walk is told is laid (`WALK_WALLS`, `WALK_FOOTPRINTS`, `WALK_HOLES`). A hovering body
+## is handed the holes as the ground too (`_floor_of`), so in a room with holes it has a ground to mind.
+func _walk_flags(void_walk: bool, hovers: bool) -> int:
+	var holes: bool = _has_holes and not void_walk
+	var ground: bool = holes if hovers else _footprints_laid != 0
+	return (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if ground else 0) | (WALK_HOLES if holes else 0)
+
+
+## Whether any body's ground is under a circle of `radius` at `center`: what a hovering body is drawn
+## over (`Mover.over_props`).
+func over_ground(center: Vector2, radius: float) -> bool:
+	if _footprints_laid == 0:
+		return false
+	var x0: int = maxi(floori((center.x - radius - _bounds.position.x) / WALL_CELL), 0)
+	var y0: int = maxi(floori((center.y - radius - _bounds.position.y) / WALL_CELL), 0)
+	var x1: int = mini(floori((center.x + radius - _bounds.position.x) / WALL_CELL), _wall_w - 1)
+	var y1: int = mini(floori((center.y + radius - _bounds.position.y) / WALL_CELL), _wall_h - 1)
+	for cy in range(y0, y1 + 1):
+		for cx in range(x0, x1 + 1):
+			if _ground_cells[cy * _wall_w + cx] != 0:
+				return true
+	return false
 
 
 ## A ray crossing more cells than this (an AI's sight, line of fire and walk checks) is walked in C++
@@ -1494,17 +1536,18 @@ const NATIVE_RAY_CELLS: int = 4
 ## `WALKED_NEAR_HOLE` when a circle of `reach` there touches one, else 0 (always 0 with no holes).
 ## Runs the native module's `BodyKernel.walk` when it is loaded (`WallSlide.native_on`), else
 ## `gd_walk_body`, the reference it mirrors (tests/core/test_body_walk.gd compares them to the bit). A body
-## that walks the void (`void_walk`, Void Step) is handed the kernel with the mask that says so (`walk_mask`).
-func walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector3:
+## that walks the void (`void_walk`, Void Step) is handed the kernel with the mask that says so (`walk_mask`);
+## one that `hovers` the floor it minds (`_floor_of`: the kernel knows nothing of hovering).
+func walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false, hovers: bool = false) -> Vector3:
 	if not _has_walls and _footprints_laid == 0 and not _has_holes:
 		# Nothing laid: the whole way, as `slide_body` goes, with no call made.
 		var whole: Vector2 = from + motion
 		return Vector3(whole.x, whole.y, 0.0)
 	if WallSlide.native_on():
-		var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 else 0) | (WALK_HOLES if _has_holes and not void_walk else 0)
+		var flags: int = _walk_flags(void_walk, hovers)
 		var minded: int = walk_mask(through_mouths, void_walk)
-		return WallSlide.walk(_wall_cells, _walk_cells, _ground_cells, _hole_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, flags, minded, from, motion, crossed, radius, reach)
-	return gd_walk_body(from, motion, crossed, radius, through_mouths, reach, void_walk)
+		return WallSlide.walk(_wall_cells, _floor_of(true, hovers), _floor_of(hovers and _has_holes and not void_walk, hovers), _hole_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, flags, minded, from, motion, crossed, radius, reach)
+	return gd_walk_body(from, motion, crossed, radius, through_mouths, reach, void_walk, hovers)
 
 
 ## `Actor.move`'s grid work and its room in one call (perf plan C2): `walk_body`, then the place its
@@ -1512,32 +1555,32 @@ func walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, 
 ## none). Runs the native module's `BodyKernel.walk_place` when it is loaded (`WallSlide.native_on`),
 ## straight, else `gd_walk_place`, the reference it mirrors (tests/core/test_body_move.gd compares
 ## them to the bit).
-func walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector4:
+func walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false, hovers: bool = false) -> Vector4:
 	var kernel: Object = WallSlide.kernel()
 	if kernel == null or (not _has_walls and _footprints_laid == 0 and not _has_holes and _place_rects.is_empty()):
 		# Nothing laid and no places (`gd_walk_place` goes the whole way, at no place): no call made.
-		return gd_walk_place(from, motion, crossed, radius, through_mouths, reach, void_walk)
-	var flags: int = (WALK_WALLS if _has_walls else 0) | (WALK_FOOTPRINTS if _footprints_laid != 0 else 0) | (WALK_HOLES if _has_holes and not void_walk else 0)
+		return gd_walk_place(from, motion, crossed, radius, through_mouths, reach, void_walk, hovers)
+	var flags: int = _walk_flags(void_walk, hovers)
 	var minded: int = walk_mask(through_mouths, void_walk)
-	return kernel.call(&"walk_place", _wall_cells, _walk_cells, _ground_cells, _hole_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, flags, minded, from, motion, crossed, radius, reach, _place_rects, _place_cells, _place_over, _place_mixed, _place_touched, _place_w, _place_h, PLACE_CELL)
+	return kernel.call(&"walk_place", _wall_cells, _floor_of(true, hovers), _floor_of(hovers and _has_holes and not void_walk, hovers), _hole_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, flags, minded, from, motion, crossed, radius, reach, _place_rects, _place_cells, _place_over, _place_mixed, _place_touched, _place_w, _place_h, PLACE_CELL)
 
 
 ## `walk_place` in GDScript: `gd_walk_body` (the whole way with nothing laid, as `walk_body`), then
 ## `place_at`. The reference `BodyKernel.walk_place` mirrors, and the fallback.
-func gd_walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector4:
+func gd_walk_place(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false, hovers: bool = false) -> Vector4:
 	var whole: Vector2 = from + motion
 	var walked: Vector3 = Vector3(whole.x, whole.y, 0.0)
 	if _has_walls or _footprints_laid != 0 or _has_holes:
-		walked = gd_walk_body(from, motion, crossed, radius, through_mouths, reach, void_walk)
+		walked = gd_walk_body(from, motion, crossed, radius, through_mouths, reach, void_walk, hovers)
 	return Vector4(walked.x, walked.y, walked.z, float(place_at(Vector2(walked.x, walked.y))))
 
 
 ## `walk_body` in GDScript: the reference `BodyKernel.walk` mirrors line by line, and the fallback.
-func gd_walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false) -> Vector3:
+func gd_walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: float, through_mouths: bool, reach: float, void_walk: bool = false, hovers: bool = false) -> Vector3:
 	if not _has_holes or void_walk:
 		# A Void Step wearer walks a room's holes as the void (the owner, 2026-12-09): one slide that
 		# minds no hole (`slide_body`'s `crossing`), and nothing found (the kernel handed no WALK_HOLES).
-		var slid: Vector2 = slide_body(from, motion, radius, void_walk, through_mouths, void_walk)
+		var slid: Vector2 = slide_body(from, motion, radius, void_walk, through_mouths, void_walk, hovers)
 		return Vector3(slid.x, slid.y, 0.0)
 	# In a room with holes (hub rework HR-H1, docs/milestones/hub-rework.md, "Holes" 2 and 3) the move
 	# is slid in two parts: first what crosses holes (the Mover's `crossing`: its dashes and what is
@@ -1553,18 +1596,18 @@ func gd_walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: floa
 	# - otherwise stops at the lip, as at a wall.
 	var at: Vector2 = from
 	if crossed != Vector2.ZERO:
-		at = slide_body(from, crossed, radius, true, through_mouths, void_walk)
+		at = slide_body(from, crossed, radius, true, through_mouths, void_walk, hovers)
 	var walk: Vector2 = motion - crossed
 	var to: Vector2 = at
 	if walk == Vector2.ZERO and crossed != Vector2.ZERO:
 		to = at
 	elif is_hole(at):
-		to = slide_body(at, walk, radius, true, through_mouths, void_walk)
+		to = slide_body(at, walk, radius, true, through_mouths, void_walk, hovers)
 	elif crossed != Vector2.ZERO and touches_hole(at, radius):
-		var walked: Vector2 = slide_body(at, walk, radius, true, through_mouths, void_walk)
+		var walked: Vector2 = slide_body(at, walk, radius, true, through_mouths, void_walk, hovers)
 		to = at if is_hole(walked) else walked
 	else:
-		to = slide_body(at, walk, radius, false, through_mouths, void_walk)
+		to = slide_body(at, walk, radius, false, through_mouths, void_walk, hovers)
 	var found: int = 0
 	if is_hole(to):
 		found = WALKED_OVER_HOLE
@@ -1724,13 +1767,13 @@ func wall_hit(from: Vector2, to: Vector2) -> float:
 ## on its ground): an AI's walk and sight (`ground_clear`, `walk_clear`, `clear_run`, `sight_clear` past
 ## a mouth), so it has none of `wall_hit`'s fast paths. A long way (past NATIVE_RAY_CELLS) is walked by
 ## the native module's `BodyKernel.way_hit` when it is loaded (sim-native SN4), this loop to the bit.
-func _way_hit(from: Vector2, to: Vector2, wall_mask: int, ground: bool, holes: bool) -> float:
+func _way_hit(from: Vector2, to: Vector2, wall_mask: int, ground: bool, holes: bool, hovers: bool = false) -> float:
 	var with_holes: bool = holes and _has_holes
 	var walls: bool = wall_mask != 0 and _has_walls
-	var with_ground: bool = with_holes or (ground and _footprints_laid > 0)
+	var with_ground: bool = with_holes or (ground and _footprints_laid > 0 and not hovers)
 	if not walls and not with_ground:
 		return -1.0
-	var grid: PackedByteArray = _walk_cells if with_holes else _ground_cells
+	var grid: PackedByteArray = _floor_of(with_holes, hovers)
 	var start: Vector2 = (from - _bounds.position) / WALL_CELL
 	var delta: Vector2 = (to - from) / WALL_CELL
 	var cx: int = floori(start.x)
@@ -1784,9 +1827,9 @@ func cell_at(point: Vector2) -> int:
 ## shot's stone), the ground of a body that cannot move, or a hole; outside the grid, true. As
 ## `circle_blocked` with holes asks of one point in it. A read for an AI's way-finding
 ## (gameplay/ai/ways.gd, the owner, 2026-12-10), which takes the cells two by two: the layers stay
-## the grid's own, read and never handed out.
-func walk_blocked(cell_x: int, cell_y: int) -> bool:
+## the grid's own, read and never handed out. A body that `hovers` stops at no body's ground.
+func walk_blocked(cell_x: int, cell_y: int, hovers: bool = false) -> bool:
 	if cell_x < 0 or cell_x >= _wall_w or cell_y < 0 or cell_y >= _wall_h:
 		return true
 	var cell: int = cell_y * _wall_w + cell_x
-	return _wall_cells[cell] != 0 or _walk_cells[cell] != 0
+	return _wall_cells[cell] != 0 or (_hole_cells[cell] if hovers else _walk_cells[cell]) != 0

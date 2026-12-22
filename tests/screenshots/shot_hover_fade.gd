@@ -75,7 +75,7 @@ func _stand(body: Node2D, at: Vector2) -> Node2D:
 
 func _body(hovers: bool, at: Vector2) -> Actor:
 	var data := HUSK.duplicate() as EnemyBase
-	data.hovers = hovers
+	data.relics = Array([&"trailing_hem"] if hovers else [], TYPE_STRING_NAME, &"", null)
 	data.contact_damage = 0
 	data.move_speed = 90.0
 	data.profile = HUSK.profile_or_fallback().duplicate() as AIProfile

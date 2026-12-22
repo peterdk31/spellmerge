@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_swish/broom_swish.sound.json",
-			"recipe_hash": "sha256:a7be45d08043919cae08a9a143f615517d47886ee7546e5568bebb52bac2ad44",
-			"audio_hash": "sha256:b217c004fa967235d63573a208ec486c87b046e70ea34d1a001a21e4c173e978",
+			"recipe_hash": "sha256:202f22dfabd769913050358b39ba54fad67c2b8e91b84017aaa9d975af810cf9",
+			"audio_hash": "sha256:33e8c7d7ef3bf76f83d56872985f13b927c6183635cf3b9617a5a35e34778321",
 			"loudness": -24.0,
-			"peak": -8.4
+			"peak": -7.9
 		}
 	]
 }

@@ -14,11 +14,11 @@ extends Resource
 @export_range(0.0, 4.0) var health_per_player: float = 0.0
 ## Pixels per second.
 @export var move_speed: float = 0.0
-## It hovers (graveyard GY13, `Mover.hovers`): it floats low over the floor, so it passes over the ground
-## of props (a tombstone, a crate) when it walks or is pushed, never over a wall, a hole or the void,
-## and is drawn a little above its shadow, over the props it passes (`LeapLook`). Its shots, being hit
-## and its touch are as any body's: a prop still stops its line of fire.
-@export var hovers: bool = false
+## The relics it wears (ids of content/relics; the owner, 2026-12-22), a copy an entry: put in its own
+## Inventory as it enters play, where they work as on a wizard (`RelicEffects`): its spells are shaped,
+## it is warded, it hovers. An active one waits for whoever drives it to use it. Which an enemy may wear
+## is `RelicBase.foe_problems`' to say.
+@export var relics: Array[StringName] = []
 ## Damage a player takes from touching the enemy.
 @export var contact_damage: int = 0
 @export var scene: PackedScene
@@ -110,6 +110,10 @@ const MOST_MIN_DEPTH: int = 32
 ## items (a roll of its own, `Rewards.KEY_DROP_PURPOSE`; the owner, 2026-11-25: "Drop by chance", a
 ## half); lost with it otherwise. An add rolls as any foe; a boss's are always laid.
 @export_range(0.0, 1.0) var key_drop_chance: float = 0.5
+## The relics it may lay where it dies, for whoever takes them (the owner, 2026-12-22), on top of all else
+## it gives: each one it wears (`relics`) with its own chance, above 0 and at most 1. Each is a roll of
+## its own (`Rewards.RELIC_DROP_PURPOSE`), a boss's too; an add's never are, and one it no longer holds is not.
+@export var relic_drops: Dictionary[StringName, float] = {}
 
 ## The most staffs an enemy may hold (the staff buttons).
 const MAX_STAFFS: int = 4
@@ -176,6 +180,25 @@ func fades() -> bool:
 		if phase != null and phase.profile != null and phase.profile.fade != null:
 			return true
 	return false
+
+
+## What is wrong with the relics it wears (`relics`), one line each, `known` the relics there are by id
+## (`Registry.validate_enemy_relics`): one there is none of, one no enemy can wear, or one it
+## may lay (`relic_drops`) but does not wear.
+func relic_problems(known: Dictionary[StringName, RelicBase]) -> PackedStringArray:
+	var found := PackedStringArray()
+	for relic: StringName in relics:
+		if not known.has(relic):
+			found.append("%s wears the relic '%s', which is not in content/relics." % [id, relic])
+			continue
+		for line: String in known[relic].foe_problems(has_staffs()):
+			found.append("%s cannot wear a relic: %s" % [id, line])
+	for relic: StringName in relic_drops:
+		if not relics.has(relic):
+			found.append("%s may lay the relic '%s' (relic_drops), which it does not wear (relics)." % [id, relic])
+		if not (relic_drops[relic] > 0.0 and relic_drops[relic] <= 1.0):
+			found.append("%s lays the relic '%s' at a chance of %s; above 0, at most 1." % [id, relic, relic_drops[relic]])
+	return found
 
 
 ## The profile it plays by.

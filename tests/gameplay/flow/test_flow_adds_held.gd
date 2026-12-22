@@ -22,12 +22,22 @@ func _holding(count: int, seconds: float = 1.0, most: float = 0.0) -> void:
 	_phase().held_most = most
 
 
+## The shared boss's own profile, which a test may have changed.
+var _profile: AIProfile = null
+
+
+func before_each() -> void:
+	super.before_each()
+	_profile = boss_data.profile
+
+
 ## Puts the shared boss back as the next test expects it.
 func after_each() -> void:
 	var plain := EnemyPhase.new()
 	plain.health_below = 0.5
 	plain.transition = 0.0
 	boss_data.phases = [plain] as Array[EnemyPhase]
+	boss_data.profile = _profile
 	await super.after_each()
 
 
@@ -65,7 +75,7 @@ func test_held_until_the_last_holder_falls_then_dazed_and_hurt_more() -> void:
 ## comes back, and no part of it is lost while nothing could touch it.
 func test_a_body_that_is_gone_is_freed_and_dazed_as_it_comes_back() -> void:
 	_holding(1)
-	var was: AIProfile = boss_data.profile
+	var was: AIProfile = _profile
 	var move := FadeMove.new()
 	move.clearance = 0.0
 	move.every = 1000.0
@@ -82,13 +92,15 @@ func test_a_body_that_is_gone_is_freed_and_dazed_as_it_comes_back() -> void:
 		tick.run(STEP)
 	check(boss.is_gone(), "it is gone")
 	_kill(_called()[0])
-	while boss.is_gone():
+	for at in 300:
+		if not boss.is_gone():
+			break
 		check(combat.call("dazed_left", boss) as float == 0.0, "not dazed yet")
 		tick.run(STEP)
+	check(not boss.is_gone(), "it comes back")
 	tick.run(STEP)
 	check(not boss.phases.held, "free as it comes back")
 	check(combat.call("dazed_left", boss) as float > 0.9, "and dazed for the whole time: %s" % combat.call("dazed_left", boss))
-	boss_data.profile = was
 
 
 func test_held_from_the_call_while_its_holders_come_one_after_another() -> void:

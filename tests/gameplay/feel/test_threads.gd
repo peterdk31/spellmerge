@@ -129,6 +129,31 @@ func test_it_fades_with_a_body_that_fades_away_to_elsewhere() -> void:
 	check_equal(_threads.shown_of(one.id), 1.0, "whole with it again, not grown anew")
 
 
+## Let go as the other body fades out, it follows that one to its new place unseen.
+func test_one_that_snaps_as_its_far_body_fades_away_is_not_seen_to_jump() -> void:
+	var boss: Actor = _imp(Vector2(100.0, 50.0))
+	var one: Actor = _imp(Vector2(0.0, 0.0))
+	boss.fade = FadeAway.new()
+	boss.add_child(boss.fade)
+	boss.fade.move = FadeMove.new()
+	one.tie(boss.id, &"fire")
+	_run(60)
+	boss.fade.stage = FadeAway.Stage.OUT
+	boss.fade.left = boss.fade.move.out_seconds * 0.5
+	one.tie(ActorsScript.NONE, &"")
+	_run(1)
+	check(_threads.shown_of(one.id) > 0.3 and _threads.shown_of(one.id) < 0.5, "it snaps, as clear as the body that fades: %s" % _threads.shown_of(one.id))
+	var end: Vector2 = _threads.point_of(one.id, 1.0)
+	boss.fade.stage = FadeAway.Stage.GONE
+	boss.set_place(Vector2(400.0, 50.0))
+	_run(1)
+	check_equal([_threads.count, _threads.shown_of(one.id)], [1, 0.0], "unseen while that body is gone")
+	check(_threads.point_of(one.id, 1.0).is_equal_approx(end + Vector2(300.0, 0.0)), "its end went along unseen")
+	boss.fade.stage = FadeAway.Stage.NONE
+	_run(1)
+	check_equal(_threads.shown_of(one.id), 0.0, "and it does not show again")
+
+
 func test_it_goes_as_a_body_leaves_play_and_with_the_room() -> void:
 	var boss: Actor = _imp(Vector2(100.0, 50.0))
 	var one: Actor = _imp(Vector2(0.0, 0.0))

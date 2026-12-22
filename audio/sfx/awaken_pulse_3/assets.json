@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/awaken_pulse_3/awaken_pulse_3.sound.json",
-			"recipe_hash": "sha256:611646484a1247beb1455388bdfc0beb04d2d1951f8282696cc8b22a7cad2518",
-			"audio_hash": "sha256:9421a47cf9f2698e7a51a5660b141b38659e0728ceafea6ed20d97b153475499",
+			"recipe_hash": "sha256:c162eaab2f5e776cf27de7b8aee5d6c68dc2bb4f57287fb14e75b625f1404768",
+			"audio_hash": "sha256:41a1c9f15fc946ca93b59b4ce2b37cb058d0422295bd5151c70241ff50158ad5",
 			"loudness": -16.0,
-			"peak": -5.5
+			"peak": -3.1
 		},
 		{
 			"path": "audio/sfx/awaken_pulse_3/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/awaken_pulse_3/awaken_pulse_3.sound.json",
-			"recipe_hash": "sha256:611646484a1247beb1455388bdfc0beb04d2d1951f8282696cc8b22a7cad2518",
-			"audio_hash": "sha256:c4486666af420ae8987af1f40faa7c9b50e93922eccf1d081495703aaeadb239",
+			"recipe_hash": "sha256:c162eaab2f5e776cf27de7b8aee5d6c68dc2bb4f57287fb14e75b625f1404768",
+			"audio_hash": "sha256:31b022e41e03c6f314c12dfd2064b9f65f37f45f010b4dd26b3da8582e47e4b4",
 			"loudness": -16.0,
-			"peak": -4.5
+			"peak": -2.4
 		},
 		{
 			"path": "audio/sfx/awaken_pulse_3/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/awaken_pulse_3/awaken_pulse_3.sound.json",
-			"recipe_hash": "sha256:611646484a1247beb1455388bdfc0beb04d2d1951f8282696cc8b22a7cad2518",
-			"audio_hash": "sha256:3a47de5299d6a4172664deda3f0068302dfe684e7d139af3a39cf116f4f25a86",
+			"recipe_hash": "sha256:c162eaab2f5e776cf27de7b8aee5d6c68dc2bb4f57287fb14e75b625f1404768",
+			"audio_hash": "sha256:e0573c33caf9061ac3b22b0986ec8d64eef9c6d8dae509dd4084b0cf5a5a495c",
 			"loudness": -16.0,
-			"peak": -6.2
+			"peak": -3.0
 		}
 	]
 }

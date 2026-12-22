@@ -136,7 +136,7 @@ func _step_lamps(delta: float) -> void:
 		var slot: int = _slot_of(lamp.get_instance_id())
 		if slot < 0:
 			continue
-		var body := lamp.get_parent() as Actor
+		var body: Actor = _body_over(lamp)
 		_lamp_id[slot] = lamp.get_instance_id()
 		_lamp_want[slot] = lamp.strength * lamp.level * (body.seen.fade_shown() if body != null else 1.0)
 		_lamp_whole[slot] = maxf(lamp.strength, OUT)
@@ -158,6 +158,15 @@ func _step_lamps(delta: float) -> void:
 		SpellLightScript.write_spot_row(rows, count, _lamp_at[slot], _lamp_reach[slot], _lamp_tint[slot], _lamp_strength[slot], _lamp_flicker[slot], 0.0, _lamp_ground[slot])
 		owners[count] = _lamp_owner[slot]
 		count += 1
+
+
+## The body that carries `lamp`: the nearest above it in the tree, however deep in its look it hangs
+## (null: none, a lamp of the room's own).
+static func _body_over(lamp: BodyLamp) -> Actor:
+	var above: Node = lamp.get_parent()
+	while above != null and not above is Actor:
+		above = above.get_parent()
+	return above as Actor
 
 
 ## The slot lamp `id` has, else a free one (-1: none is left).

@@ -6,12 +6,13 @@ extends ActorComponent
 ## whoever drives it.
 ##
 ##     OUT   it stands where it is and fades. It casts nothing, and is still hit and touched as ever.
-##           Its time runs at the body's pace (`Combat.own_pace`): a chill stretches it, a freeze or a
+##           The beams it holds end as it starts (`Spells.let_go`): none burns on from a body that is
+##           no longer all there. Its time runs at the body's pace (`Combat.own_pace`): a chill stretches it, a freeze or a
 ##           daze holds it. A phase that begins, or the body going down, calls it off (`cancel`).
 ##     GONE  its place is picked and it is put there at once, out of everyone's reach
 ##           (`Actor.is_gone`): nothing hits, touches, homes on or targets it and it touches nothing,
 ##           as a body in the air (`Actor.is_out_of_reach`), and what is on it (its statuses, its
-##           stagger) stands still. What it held (an orbit, a beam, a swing) ended quietly as it went.
+##           stagger) stands still. What it held (an orbit, a swing) ended quietly as it went.
 ##           A glow shows where it stands.
 ##     IN    it is back: hit and touched from the first step, standing and casting nothing until whole.
 ##     then  it walks, and casts nothing for `FadeMove.quiet_seconds` more.
@@ -68,6 +69,7 @@ func start(asked: FadeMove) -> bool:
 		return false
 	move = asked
 	_enter(Stage.OUT, asked.out_seconds)
+	_let_go()
 	return true
 
 
@@ -117,6 +119,9 @@ func step(delta: float) -> void:
 		cancel()
 		return
 	actor.intent.clear()
+	if stage == Stage.OUT:
+		# A cast that was still winding up may let one out.
+		_let_go()
 	var pace: float = 1.0
 	if stage == Stage.OUT and actor.combat != null:
 		pace = 0.0 if actor.combat.own_dazed(actor, actor.id) else actor.combat.own_pace(actor, actor.id)
@@ -147,6 +152,12 @@ func shown() -> float:
 ## How far the glow where it will appear has come, 0 to 1 (0 while there is none). For looks.
 func glow() -> float:
 	return clampf(1.0 - left / maxf(move.glow_seconds, 0.001), 0.0, 1.0) if stage == Stage.GONE else 0.0
+
+
+## The body's beams end.
+func _let_go() -> void:
+	if actor.spells != null:
+		actor.spells.let_go(actor.id)
 
 
 func _enter(next: Stage, seconds: float) -> void:

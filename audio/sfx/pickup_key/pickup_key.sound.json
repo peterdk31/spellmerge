@@ -1,83 +1,47 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.5,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.08,
-  "seed": 1104
- },
- "layers": [
-  {
-   "name": "bow",
-   "source": "body",
-   "material": "iron",
-   "pitch": 410,
-   "hardness": 0.5,
-   "ring": 0.36
-  },
-  {
-   "name": "ring",
-   "source": "body",
-   "material": "iron",
-   "pitch": 585,
-   "hardness": 0.42,
-   "ring": 0.26,
-   "start": 0.06,
-   "gain": -6
-  },
-  {
-   "name": "teeth",
-   "source": "body",
-   "material": "iron",
-   "pitch": 335,
-   "hardness": 0.45,
-   "ring": 0.3,
-   "start": 0.115,
-   "gain": -3
-  },
-  {
-   "name": "rattle",
-   "source": "debris",
-   "material": "iron",
-   "pitch": {
-    "from": 420,
-    "to": 900
-   },
-   "count": 5,
-   "over": 0.16,
-   "bunch": 1.2,
-   "hardness": 0.4,
-   "ring": 0.14,
-   "start": 0.15,
-   "gain": -12
-  },
-  {
-   "name": "palm",
-   "source": "push",
-   "from": 150,
-   "to": 92,
-   "fall": 0.012,
-   "ring": 0.09,
-   "rough": 0.4,
-   "start": 0.004
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.2,
-  "mix": -18
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 70
-   }
-  ],
-  "drive": 3,
-  "limit": 14
- },
- "notes": "An old iron key: a heavy bow and teeth knocking on their ring, dull and rusty, dropped in the palm."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1104
+	},
+	"layers": [
+		{
+			"source": "sharp_disc",
+			"pitch": 1480,
+			"ring": 0.13,
+			"gain": 0
+		},
+		{
+			"source": "sharp_disc",
+			"pitch": 2050,
+			"ring": 0.11,
+			"gain": -3,
+			"start": 0.045
+		},
+		{
+			"source": "sharp_disc",
+			"pitch": 1700,
+			"ring": 0.16,
+			"gain": -6,
+			"start": 0.1
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -22
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 300
+			}
+		]
+	},
+	"notes": "A key: it and its ring jingle three times and are held. Lower, shorter and more choked than a coin."
 }

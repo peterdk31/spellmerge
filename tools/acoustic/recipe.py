@@ -174,6 +174,9 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
                    "last": number(0.0002, 0.05), "uneven": number(0.0, 0.5), "steel": _share, "note": _hz}, ("pitch", "count")),
     "fly_hoop": ({"pitch": _hz, "ring": number(0.02, 1.0)}, ("pitch",)),
     "fly_drops": ({"pitch": RANGE, "count": number(1, 40, whole=True), "over": number(0.005, 1.0)}, ("pitch", "count")),
+    "chime": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),  # trinkets.py
+    "plop": ({"pitch": _hz, "last": number(0.005, 0.5)}, ("pitch",)),
+    "passes": ({"pitch": _hz, "turn": number(0.1, 10.0), "wide": number(0.2, 3.0)}, ("pitch", "turn")),
 }
 SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS), "family": text, "seconds": number(0.02, 120.0),
          "variants": number(1, 16, whole=True),

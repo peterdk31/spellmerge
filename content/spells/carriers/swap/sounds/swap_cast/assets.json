@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/swap/sounds/swap_cast/swap_cast.sound.json",
-			"recipe_hash": "sha256:08c93f28f184dcb605c5517feba233d9441b6618bc639fd2306b89e254ef798b",
-			"audio_hash": "sha256:72246a4d5457e16a24f0c15661a6b2a16efb01ffde774e43fe40235d46141b00",
+			"recipe_hash": "sha256:1b2813d8bc88e5e7373ff9d7f2922b3e04b5bb15786767da8acf629f4d9c9519",
+			"audio_hash": "sha256:1cd31c56c2480906f6e705625ed1ebd2fc55afe6d71ce40d0f0399fbe621598b",
 			"loudness": -35.0,
-			"peak": -17.3
+			"peak": -12.8
 		},
 		{
 			"path": "content/spells/carriers/swap/sounds/swap_cast/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/swap/sounds/swap_cast/swap_cast.sound.json",
-			"recipe_hash": "sha256:08c93f28f184dcb605c5517feba233d9441b6618bc639fd2306b89e254ef798b",
-			"audio_hash": "sha256:d7d9ecbce9c2f811174955d52e885ac35165e33c45df0a338d773c6805ddf5c9",
+			"recipe_hash": "sha256:1b2813d8bc88e5e7373ff9d7f2922b3e04b5bb15786767da8acf629f4d9c9519",
+			"audio_hash": "sha256:883c5e7fca4e29a09ee7b620d49db0f9d906a58e8c5fad552ca93edc4b52e525",
 			"loudness": -35.0,
-			"peak": -17.8
+			"peak": -14.0
 		},
 		{
 			"path": "content/spells/carriers/swap/sounds/swap_cast/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/swap/sounds/swap_cast/swap_cast.sound.json",
-			"recipe_hash": "sha256:08c93f28f184dcb605c5517feba233d9441b6618bc639fd2306b89e254ef798b",
-			"audio_hash": "sha256:a08454a3c63d0241c3e1368d91ab8fd66faeb56c58fb2efb3c5ad08735099bdb",
+			"recipe_hash": "sha256:1b2813d8bc88e5e7373ff9d7f2922b3e04b5bb15786767da8acf629f4d9c9519",
+			"audio_hash": "sha256:2aaa4dcadcd8065ef57126e862910c75b9509b47e93885fbebfa64b22727c540",
 			"loudness": -35.0,
-			"peak": -18.4
+			"peak": -14.5
 		},
 		{
 			"path": "content/spells/carriers/swap/sounds/swap_cast/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/swap/sounds/swap_cast/swap_cast.sound.json",
-			"recipe_hash": "sha256:08c93f28f184dcb605c5517feba233d9441b6618bc639fd2306b89e254ef798b",
-			"audio_hash": "sha256:9bdf0c7d5fdbb17b417aa646a0e3217d46a2142cded40759f8109489a1627c97",
+			"recipe_hash": "sha256:1b2813d8bc88e5e7373ff9d7f2922b3e04b5bb15786767da8acf629f4d9c9519",
+			"audio_hash": "sha256:9811f8568398a07cbb0f833230de0ee53f21da0b30197bf0efd7dbb7654c46a7",
 			"loudness": -35.0,
-			"peak": -17.7
+			"peak": -14.7
 		}
 	]
 }

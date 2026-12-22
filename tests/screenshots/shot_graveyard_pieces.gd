@@ -124,7 +124,7 @@ func _crypt() -> void:
 		stand(helper, middle + Vector2(-130.0 + 220.0 * i, 80.0))
 	root.get_node("PlayerInput").call("send_virtual_aim", 0, Vector2.LEFT)
 	root.get_node("PlayerInput").call("send_virtual", 0, &"staff_2", 1.0)
-	for i in bodies.size():
+	for i in 2:
 		if not is_instance_valid(bodies[i]):
 			continue
 		var mana: float = bodies[i].caster.mana_of(0)
@@ -137,6 +137,15 @@ func _crypt() -> void:
 		var image: Image = await grab()
 		if i == 0:
 			save(image, "graveyard_fallen_fight")
-		if is_instance_valid(bodies[i]):
-			save_crop(image, on_screen(bodies[i].global_position + Vector2(0.0, 8.0)), "graveyard_cast_%s" % bodies[i].data.id, Vector2i(84, 60), 3)
+			# The storm staff casts in the same moment (its nova flies out as the fire staff's pair does).
+			_close(image, bodies[2])
+		_close(image, bodies[i])
 	root.get_node("PlayerInput").call("send_virtual", 0, &"staff_2", 0.0)
+
+
+## `graveyard_cast_<id>`: `image` round `body`, close up.
+func _close(image: Image, body: Actor) -> void:
+	if not is_instance_valid(body):
+		fail("a Fallen Staff fell before its cast was shot")
+		return
+	save_crop(image, on_screen(body.global_position + Vector2(0.0, 8.0)), "graveyard_cast_%s" % body.data.id, Vector2i(84, 60), 3)

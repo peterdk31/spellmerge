@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/katana/sounds/katana_hit/katana_hit.sound.json",
-			"recipe_hash": "sha256:ef94e2d9f7fb18d79e296ded68864cff8c73c5ef8bc93df26c7aa9d2745b879f",
-			"audio_hash": "sha256:633e3a5da448b7c68d2b786211ca88680ec7944958f889df98a8786c208e27d3",
+			"recipe_hash": "sha256:2eecbf1150421f4edf0533343a16713aff2d9778abde6402ee5513f171ef74d0",
+			"audio_hash": "sha256:9d2c11ee072477587300c5d246831bbfb18cf637ce9d38357d7c892b0ee3ada9",
 			"loudness": -33.0,
-			"peak": -13.9
+			"peak": -8.8
 		},
 		{
 			"path": "content/spells/carriers/katana/sounds/katana_hit/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/katana/sounds/katana_hit/katana_hit.sound.json",
-			"recipe_hash": "sha256:ef94e2d9f7fb18d79e296ded68864cff8c73c5ef8bc93df26c7aa9d2745b879f",
-			"audio_hash": "sha256:fef0ed7487d12bc13b2c5531bfc8ae7d9efc890ffa3013f1496aa9a62c69c5b2",
+			"recipe_hash": "sha256:2eecbf1150421f4edf0533343a16713aff2d9778abde6402ee5513f171ef74d0",
+			"audio_hash": "sha256:09991499840d89e88096bb5c88efb988631f59f78859870934861ac87deacac1",
 			"loudness": -33.0,
-			"peak": -13.4
+			"peak": -9.5
 		},
 		{
 			"path": "content/spells/carriers/katana/sounds/katana_hit/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/katana/sounds/katana_hit/katana_hit.sound.json",
-			"recipe_hash": "sha256:ef94e2d9f7fb18d79e296ded68864cff8c73c5ef8bc93df26c7aa9d2745b879f",
-			"audio_hash": "sha256:2daec9b91168778f649a985e0940dbdff37ff4d966ac2d6541e50bd27318724e",
+			"recipe_hash": "sha256:2eecbf1150421f4edf0533343a16713aff2d9778abde6402ee5513f171ef74d0",
+			"audio_hash": "sha256:92ad88ac00838780e90def0749fc1102e8f6e899120b32e001f2f1a0126ad8dc",
 			"loudness": -33.0,
-			"peak": -14.7
+			"peak": -9.1
 		},
 		{
 			"path": "content/spells/carriers/katana/sounds/katana_hit/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/katana/sounds/katana_hit/katana_hit.sound.json",
-			"recipe_hash": "sha256:ef94e2d9f7fb18d79e296ded68864cff8c73c5ef8bc93df26c7aa9d2745b879f",
-			"audio_hash": "sha256:e987f91c11be232eef301efa2da8ba70d1253e1b6be6699a303f041a6aa5f523",
+			"recipe_hash": "sha256:2eecbf1150421f4edf0533343a16713aff2d9778abde6402ee5513f171ef74d0",
+			"audio_hash": "sha256:67b5491d7694e6878b1da8f56c9becc0c80f2aac5d51d38b9c9523356c12d96a",
 			"loudness": -33.0,
-			"peak": -14.1
+			"peak": -6.3
 		}
 	]
 }

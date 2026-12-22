@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/shield_block/shield_block.sound.json",
-			"recipe_hash": "sha256:b87bf35ec3a9965e9e8299bb165fec983084fefdf7fe390d6d1a2181467b57ce",
-			"audio_hash": "sha256:d11c7ee60099c5a0732d7c3d969c3c8eb82f4bc51b43922e38e5a4f53128cfa6",
+			"recipe_hash": "sha256:a2b62675efd073ce094b114f131f179adad37b2ec845f02dffffccd34d4b7941",
+			"audio_hash": "sha256:accae87fdd2733240279e8da63400a794cbd047ad492ffad5c5495c483dc621b",
 			"loudness": -30.0,
-			"peak": -10.0
+			"peak": -7.2
 		},
 		{
 			"path": "audio/sfx/shield_block/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/shield_block/shield_block.sound.json",
-			"recipe_hash": "sha256:b87bf35ec3a9965e9e8299bb165fec983084fefdf7fe390d6d1a2181467b57ce",
-			"audio_hash": "sha256:3156ca1cd0c9b5c6be35ccf6b30a295a12022f74728a1f674b6dbbcfc8d74a7f",
+			"recipe_hash": "sha256:a2b62675efd073ce094b114f131f179adad37b2ec845f02dffffccd34d4b7941",
+			"audio_hash": "sha256:d5ce2a89eebb7ca0a40da932c871fee3fb02fcfc07973d9c080063160908abdc",
 			"loudness": -30.0,
-			"peak": -11.7
+			"peak": -6.8
 		},
 		{
 			"path": "audio/sfx/shield_block/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/shield_block/shield_block.sound.json",
-			"recipe_hash": "sha256:b87bf35ec3a9965e9e8299bb165fec983084fefdf7fe390d6d1a2181467b57ce",
-			"audio_hash": "sha256:73e40bebd80aa6327455744b5ed0bfeaeb8c74ca3670b32804c109f4a23d342e",
+			"recipe_hash": "sha256:a2b62675efd073ce094b114f131f179adad37b2ec845f02dffffccd34d4b7941",
+			"audio_hash": "sha256:69a7d4e454791dc7921ce0dc4e901fa06c2e1fd9fe67ec46c1e0855d3e4b30a1",
 			"loudness": -30.0,
-			"peak": -10.7
+			"peak": -6.8
 		},
 		{
 			"path": "audio/sfx/shield_block/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/shield_block/shield_block.sound.json",
-			"recipe_hash": "sha256:b87bf35ec3a9965e9e8299bb165fec983084fefdf7fe390d6d1a2181467b57ce",
-			"audio_hash": "sha256:bc3e78e250f91e0379210ac14f4e07ecad42384f954ccbc6b33253418c40ed92",
+			"recipe_hash": "sha256:a2b62675efd073ce094b114f131f179adad37b2ec845f02dffffccd34d4b7941",
+			"audio_hash": "sha256:abf0e3de1e67733f44acc1d9a274a5984ac7e6dc1c1176881ab6a7f3911854ba",
 			"loudness": -30.0,
-			"peak": -10.6
+			"peak": -6.5
 		}
 	]
 }

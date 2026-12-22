@@ -59,7 +59,7 @@ Items found during runs, passive or used. Some add a small bonus; the best chang
 2. Edit the `.tres` values: name, description (one line, understandable alone), `tier`, its grafts and card changes. A new kind of thing a card does is engine work in `core/`, not a relic's.
 3. Replace the icons (Claude's are drawn by `tools/icon_art.py`, a function and a line in its `ICONS`) and their lines in the folder's `assets.json`.
 4. Write its test on the relic rig (`tests/support/relic_rig.gd`: `_check_relic`, `_wizard`, `_shots_of_cast`; a ward's `_check_ward`; a pass's `_foe`, `_watch`, `_landed_on`, `_cast_out`): what it changes in play, and where it does nothing.
-5. Give it a line in each chest table and the shelf (content/rewards, at its tier).
+5. Give it a line in each chest table and the shelf (content/rewards, at its tier), or make it `foes_only` and give its foe the chance (`EnemyBase.relic_drops`).
 6. Run the checks below, then open a PR using the template.
 
 ## Example to copy

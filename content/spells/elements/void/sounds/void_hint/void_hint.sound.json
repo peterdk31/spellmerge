@@ -81,6 +81,6 @@
 		],
 		"limit": 11
 	},
-	"gain": -1,
-	"notes": "Baked 1 dB under its family, played 6 dB down over the carrier's cast. The Void on a cast: the air is drawn down a narrow hole, and shut off dead."
+	"gain": -3,
+	"notes": "Baked 3 dB under its family, played 6 dB down over the carrier's cast. The Void on a cast: the air is drawn down a narrow hole, and shut off dead."
 }

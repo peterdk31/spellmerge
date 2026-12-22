@@ -42,7 +42,7 @@ const GATHER: float = 480.0
 const FOLLOW: float = 6.0
 ## How far under its own level one body's loop plays (decibels), how much each doubling of the
 ## bodies adds, and the most they add.
-const STATUS_VOLUME: float = -4.0
+const STATUS_VOLUME: float = -8.0
 const CROWD_STEP: float = 1.5
 const CROWD_MOST: float = 4.5
 ## How much more a loop already heard counts for when there are more than MOST_LOOPS (bodies), so two

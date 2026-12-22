@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/blast/sounds/blast_boom/blast_boom.sound.json",
-			"recipe_hash": "sha256:d1bfab17d26142dd2114a78b58caa6c5e4436880e406584c05a140626eb32801",
-			"audio_hash": "sha256:d2b21d2cf98b631c825f35b01b6ffda9bcfbd15b22b003355533c17acaf076dc",
-			"loudness": -20.0,
-			"peak": -3.1
+			"recipe_hash": "sha256:181126ab3dffa2c8a21449f224f736a9625157d3bde8dd461f88cba1c9bbaa10",
+			"audio_hash": "sha256:dfa69cbafd72e218a78982c6807225602b17ae0f87b0bd25be7c5f78236ffb42",
+			"loudness": -20.4,
+			"peak": -3.6
 		},
 		{
 			"path": "content/spells/modifiers/blast/sounds/blast_boom/variants/2.ogg",
@@ -21,9 +21,9 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/blast/sounds/blast_boom/blast_boom.sound.json",
-			"recipe_hash": "sha256:d1bfab17d26142dd2114a78b58caa6c5e4436880e406584c05a140626eb32801",
-			"audio_hash": "sha256:3fd0a7d2902a2b7fad53715a5e000140599e95567fb00315041f4c90b7aadeed",
-			"loudness": -20.0,
+			"recipe_hash": "sha256:181126ab3dffa2c8a21449f224f736a9625157d3bde8dd461f88cba1c9bbaa10",
+			"audio_hash": "sha256:3dc59d06ac70f7634a1f9dff33fba3167ecde5c7ebaacf815e5a27db7a049d09",
+			"loudness": -20.4,
 			"peak": -3.4
 		},
 		{
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/blast/sounds/blast_boom/blast_boom.sound.json",
-			"recipe_hash": "sha256:d1bfab17d26142dd2114a78b58caa6c5e4436880e406584c05a140626eb32801",
-			"audio_hash": "sha256:0a24397a406fcc15cb609cd31da16e2d6e807766b9dfeee7c24dd2e0ae266c9d",
-			"loudness": -20.0,
-			"peak": -3.8
+			"recipe_hash": "sha256:181126ab3dffa2c8a21449f224f736a9625157d3bde8dd461f88cba1c9bbaa10",
+			"audio_hash": "sha256:b25321ac72b8be5c690af1eb0d941afca5ac834cc4d458a017aad797c4c6cdc8",
+			"loudness": -20.4,
+			"peak": -3.6
 		},
 		{
 			"path": "content/spells/modifiers/blast/sounds/blast_boom/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/blast/sounds/blast_boom/blast_boom.sound.json",
-			"recipe_hash": "sha256:d1bfab17d26142dd2114a78b58caa6c5e4436880e406584c05a140626eb32801",
-			"audio_hash": "sha256:11d32e53c64b1b881734a699a7ca674c047789a96d748295c9219508808b688b",
-			"loudness": -20.0,
-			"peak": -3.1
+			"recipe_hash": "sha256:181126ab3dffa2c8a21449f224f736a9625157d3bde8dd461f88cba1c9bbaa10",
+			"audio_hash": "sha256:c6ff1fd06e154411a2a1036449b3a36d83304dc80775f31ba403340384172597",
+			"loudness": -20.4,
+			"peak": -3.7
 		}
 	]
 }

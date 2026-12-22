@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/storm/sounds/storm_hint/storm_hint.sound.json",
-			"recipe_hash": "sha256:93935e344953ea57f9addfd088aade933996f03f42a8dc71eb89b2bfccef4be0",
-			"audio_hash": "sha256:f378d76845acc8cee9adb1fa3fd454eb37654840887a597689b96f07fafce5ec",
-			"loudness": -27.0,
-			"peak": -10.8
+			"recipe_hash": "sha256:9380f3e33ff8b860511ccb5e9cbdbcd53ccd40a8ca7d82d3a2375158878ee83f",
+			"audio_hash": "sha256:280e4683308c3c909fa320e8c54d7a20d5f62d557a91aa86a98df2ffc694fee0",
+			"loudness": -29.0,
+			"peak": -12.8
 		},
 		{
 			"path": "content/spells/elements/storm/sounds/storm_hint/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/storm/sounds/storm_hint/storm_hint.sound.json",
-			"recipe_hash": "sha256:93935e344953ea57f9addfd088aade933996f03f42a8dc71eb89b2bfccef4be0",
-			"audio_hash": "sha256:8e9b3fc2ad3fbd3389787a953608989c57d09046fa15355b0040a8db519e69c8",
-			"loudness": -27.0,
-			"peak": -9.9
+			"recipe_hash": "sha256:9380f3e33ff8b860511ccb5e9cbdbcd53ccd40a8ca7d82d3a2375158878ee83f",
+			"audio_hash": "sha256:23961aa82de2f6afa7fcda4dab18df59d76dd955e0d7f7dd104c9684d7e9d879",
+			"loudness": -29.0,
+			"peak": -11.9
 		},
 		{
 			"path": "content/spells/elements/storm/sounds/storm_hint/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/storm/sounds/storm_hint/storm_hint.sound.json",
-			"recipe_hash": "sha256:93935e344953ea57f9addfd088aade933996f03f42a8dc71eb89b2bfccef4be0",
-			"audio_hash": "sha256:830fffa770b50244cec8ee35ce31a1625012a6b2e9ad8ce58bf892280228e53f",
-			"loudness": -27.0,
-			"peak": -11.0
+			"recipe_hash": "sha256:9380f3e33ff8b860511ccb5e9cbdbcd53ccd40a8ca7d82d3a2375158878ee83f",
+			"audio_hash": "sha256:60bdad290d5483b08c8838e17ee1c578320d8d442560477cdf3f527a304a44ef",
+			"loudness": -29.0,
+			"peak": -13.0
 		},
 		{
 			"path": "content/spells/elements/storm/sounds/storm_hint/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/storm/sounds/storm_hint/storm_hint.sound.json",
-			"recipe_hash": "sha256:93935e344953ea57f9addfd088aade933996f03f42a8dc71eb89b2bfccef4be0",
-			"audio_hash": "sha256:ac3f5a26ab2aeac81f99023325db8bb23020c8637b80341b6395cff395c0cfa1",
-			"loudness": -27.0,
-			"peak": -10.7
+			"recipe_hash": "sha256:9380f3e33ff8b860511ccb5e9cbdbcd53ccd40a8ca7d82d3a2375158878ee83f",
+			"audio_hash": "sha256:953aa0a0fe74c03ea8b32569e86262422b474e83ad88a1b94e16f25bd9c046f0",
+			"loudness": -29.0,
+			"peak": -12.7
 		}
 	]
 }

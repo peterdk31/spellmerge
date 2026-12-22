@@ -26,7 +26,7 @@ SOURCES = {"body": struck.body, "skin": struck.skin, "debris": struck.debris, "a
            "drip": places.drip, "stirring": places.stirring,
            "impact": blows.impact, "shove": blows.shove, "shot": blows.shot, "lightning": blows.lightning,
            "bounces": bounces.bounces, "dragged": dragged.dragged, "swing": swings.swing, "flaps": swings.flaps,
-           "thrum": forces.thrum, "rolling": forces.rolling,
+           "thrum": forces.thrum,
            "sharp_crack": sharp.crack, "sharp_tap": sharp.tap, "sharp_rush": sharp.rush, "sharp_disc": sharp.disc,
            "sharp_flame": sharp.flame, "sharp_spark": sharp.spark,
            "element_arc": elements.arc, "element_gusts": elements.gusts, "element_drops": elements.drops, "element_chime": elements.chime,

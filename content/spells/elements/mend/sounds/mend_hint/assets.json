@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/mend/sounds/mend_hint/mend_hint.sound.json",
-			"recipe_hash": "sha256:a960fc9b0545ad42c74c40fe5ce39414323a691994ce5878d1e7c438c5e53034",
-			"audio_hash": "sha256:91b596ebfbc34fc66772b59060cf06f22ee50bf389fdbf607dee051b8df7b34f",
-			"loudness": -27.0,
-			"peak": -11.5
+			"recipe_hash": "sha256:e2329984649c75d803c52ad2ddcdf6e9ddb9bba8f9112723e986a80def30216e",
+			"audio_hash": "sha256:26ad3d4e2e29e883c1f1f7919f0eca90dba1f2dbbaac7098d16df443e38189d6",
+			"loudness": -29.0,
+			"peak": -13.5
 		},
 		{
 			"path": "content/spells/elements/mend/sounds/mend_hint/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/mend/sounds/mend_hint/mend_hint.sound.json",
-			"recipe_hash": "sha256:a960fc9b0545ad42c74c40fe5ce39414323a691994ce5878d1e7c438c5e53034",
-			"audio_hash": "sha256:290a3e643a351a7ab6ed5f37232187057526f09753e2f04085e796a454d511f0",
-			"loudness": -27.0,
-			"peak": -10.3
+			"recipe_hash": "sha256:e2329984649c75d803c52ad2ddcdf6e9ddb9bba8f9112723e986a80def30216e",
+			"audio_hash": "sha256:d5fb54a5377bd4de13169bc05d773f6afecfa43180d8af4f0a250fe980f3c6fa",
+			"loudness": -29.0,
+			"peak": -12.3
 		},
 		{
 			"path": "content/spells/elements/mend/sounds/mend_hint/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/mend/sounds/mend_hint/mend_hint.sound.json",
-			"recipe_hash": "sha256:a960fc9b0545ad42c74c40fe5ce39414323a691994ce5878d1e7c438c5e53034",
-			"audio_hash": "sha256:f57865666b140e193742bac1fc6c9effa6f230b11a0d78ae3c6af03624f704ff",
-			"loudness": -27.0,
-			"peak": -10.1
+			"recipe_hash": "sha256:e2329984649c75d803c52ad2ddcdf6e9ddb9bba8f9112723e986a80def30216e",
+			"audio_hash": "sha256:f8da4b2a6b35ae6915541ef0209772a45326bc418cca7825d69de2a8150199a6",
+			"loudness": -29.0,
+			"peak": -12.1
 		},
 		{
 			"path": "content/spells/elements/mend/sounds/mend_hint/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/mend/sounds/mend_hint/mend_hint.sound.json",
-			"recipe_hash": "sha256:a960fc9b0545ad42c74c40fe5ce39414323a691994ce5878d1e7c438c5e53034",
-			"audio_hash": "sha256:3bda9edb015ae4e6efd5a6f91cffccdc8a4e9a8407a3c849622cc2f22846cfb1",
-			"loudness": -27.0,
-			"peak": -10.4
+			"recipe_hash": "sha256:e2329984649c75d803c52ad2ddcdf6e9ddb9bba8f9112723e986a80def30216e",
+			"audio_hash": "sha256:e0017fa5b130e0140fc8a1c934eaa28ed6b21a26e8889ba3f0db23e375f16ad8",
+			"loudness": -29.0,
+			"peak": -12.4
 		}
 	]
 }

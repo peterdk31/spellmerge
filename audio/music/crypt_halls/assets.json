@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/crypt_halls/crypt_halls.score.json",
-			"recipe_hash": "sha256:fac28e651b906519f04872aea1dfad80c3e10142912f05a08f89fd5051476b32",
+			"recipe_hash": "sha256:c6154c9661ad36b221665b415546046cfe7295d4750c7de62214bed5a62b20a3",
 			"audio_hash": "sha256:4795e87dc02941dd8976318ae464fb5b36e3ed8f4846c8eb78f982e7233d434b",
 			"loudness": -23.0,
 			"peak": -5.6

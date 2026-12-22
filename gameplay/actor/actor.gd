@@ -341,6 +341,12 @@ var allies_pass: bool = false
 ## none (decided as it dies, so one marked later carries its coins but never drops them; connected
 ## biomes CB10: waves without end would fill every player's coins). State.
 var is_add: bool = false
+## The adds entry that called it (`EnemyAdds`; null for any other body), set by Flow before it stands
+## it: its own health and staffs (`_full_health`, `own_staffs`), and what it does for its caller. State.
+var called_as: EnemyAdds = null
+## The prop it woke from (`EnemyAdds.At.PROPS`; null for any other body): left again where it falls
+## when its entry says so (`EnemyAdds.leaves_prop`). State.
+var woke_from: PropBase = null
 ## True once Flow bursts it into its pieces (`EnemyPhase.bursts`, `burst_requested`), set before it
 ## crumbles: its death is the burst's (no payoff: no coins paid, no boss stop, its phase's
 ## `burst_sound` in place of its death sound), and the payoff waits for the last of its pieces
@@ -1352,7 +1358,8 @@ func move(delta: float) -> void:
 	var walked_room: int = RoomGrid.NO_PLACE
 	# In the air (a jump) it slides on the walls alone: it crosses what lies on the floor, a prop's
 	# ground and the holes, and its ground is looked at again once it has landed.
-	var flying: bool = mover.is_moving() and mover.is_airborne()
+	# So does one gliding (`Mover.glide_to`): it comes to its place past props and over holes.
+	var flying: bool = (mover.is_moving() and mover.is_airborne()) or mover.gliding
 	# A Void Step's wearer walks the void (`Mover.walks_void`, `RoomGrid.walk_mask`).
 	var void_walk: bool = mover.walks_void
 	if flying and grid != null:
@@ -2255,7 +2262,7 @@ func _apply_data() -> void:
 	if data == null:
 		return
 	if health != null:
-		health.max_health = data.health_for(players, stat_scale)
+		health.max_health = _full_health()
 	if mover != null:
 		mover.speed = data.move_speed
 	if contact != null:
@@ -2282,7 +2289,7 @@ func _apply_data() -> void:
 		_looks.append(presence)
 	if caster == null:
 		return
-	var held: Array[StaffCards] = data.staffs.duplicate()
+	var held: Array[StaffCards] = own_staffs().duplicate()
 	for stack: ItemStack in elite_staffs:
 		# Its rolled staffs (RL5b) on the hands after its own, as rolled: their cards are theirs alone.
 		if held.size() < Caster.MAX_STAFFS:
@@ -2293,6 +2300,18 @@ func _apply_data() -> void:
 		return
 	# The elite card goes on its own first staff only, never on a rolled one.
 	caster.hold_staffs(held, elite_card if data.has_staffs() else &"")
+
+
+## Its data's most health for the players in play, or that of the adds entry that called it.
+func _full_health() -> float:
+	return called_as.health_for(data, players, stat_scale) if called_as != null else data.health_for(players, stat_scale)
+
+
+## The staffs it came with: its data's, or those of the adds entry that called it (`EnemyAdds.staffs`).
+func own_staffs() -> Array[StaffCards]:
+	if called_as != null and not called_as.staffs.is_empty():
+		return called_as.staffs
+	return data.staffs if data != null else ([] as Array[StaffCards])
 
 
 ## An enemy's coins into its own currency bag as it first comes (the owner, 2026-11-19: its data's
@@ -2339,7 +2358,7 @@ func stagger_kind() -> StringName:
 func rolled_hand(at: int) -> int:
 	if at < 0 or at >= elite_staffs.size() or data == null or caster == null:
 		return -1
-	var hand: int = data.staffs.size() + at
+	var hand: int = own_staffs().size() + at
 	return hand if hand < Caster.MAX_STAFFS else -1
 
 
@@ -2367,7 +2386,7 @@ func count_players(count: int) -> void:
 		return
 	players = count
 	if data != null and health != null:
-		health.rescale(data.health_for(players, stat_scale))
+		health.rescale(_full_health())
 
 
 ## Make the body `factor` times its drawn size (a boss, a boss's phase): the node scales, and the

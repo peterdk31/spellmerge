@@ -229,6 +229,8 @@ const START_HANDS: int = 2
 ## one a step further along the diagonal (SPAWN_STACK_DEPTH steps, then a lap to the side).
 const SPAWN_REPEAT_OFFSET: Vector2 = Vector2(14.0, 14.0)
 const SPAWN_STACK_DEPTH: int = 3
+## The spawn style (an id of content/spawn_styles) a prop an add leaves behind comes back in.
+const LEFT_STYLE: StringName = &"fade"
 const SPAWN_LAP_OFFSET: Vector2 = Vector2(-14.0, 14.0)
 ## Seconds from the last wizard going down until the room restarts (under 3).
 const RESTART_DELAY: float = 1.5
@@ -349,6 +351,9 @@ var _departure_told: bool = false
 var _rising_told: bool = false
 ## The adds standing, each with the body that called it (boss plan OB13).
 var adds: RoomAdds = RoomAdds.new()
+## The calls whose adds still come one after another, and the adds that circle their caller.
+var adds_calls: AddsCalls = AddsCalls.new()
+var adds_circles: AddsCircles = AddsCircles.new()
 ## The pieces of each body that burst, by the body they burst from (`EnemyPhase.bursts`): when the last
 ## of a line falls, its payoff is told (`burst_paid`).
 var bursts: BurstLines = BurstLines.new()
@@ -550,6 +555,10 @@ func step(delta: float) -> void:
 		return
 	if world != null and state != State.IDLE:
 		_crumble_orphans()
+		if adds_calls.step(delta, _stand_add):
+			adds.changed = true
+		adds_circles.step(delta)
+		_tell_callers()
 		# A burst's piece freed with no death told leaves its line (no payoff for it).
 		bursts.forget_gone()
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
@@ -1643,7 +1652,9 @@ func _on_player_left(player: int) -> void:
 
 func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> void:
 	contents.forget(enemy)
+	_leave_prop(enemy as Actor)
 	adds.orphan(enemy)
+	_tell_callers()
 	var finished: Array = bursts.fell(enemy)
 	if not finished.is_empty() and events != null:
 		# The last piece of a burst fell: the payoff its body's death held back is due.
@@ -2019,14 +2030,17 @@ func _enemy_data_of(enemy_id: StringName) -> EnemyBase:
 ## while it spawns in), in the style `spawn_style_for` picks; `is_add` for an add (`Actor.is_add`);
 ## `home`: the biome's fight room it was filled into (`Actor.home_room`, its drops' budget; RL3a);
 ## `elite_staffs`: an elite's rolled staffs as plain values (`StaffRow`s, RL5b; empty: none), made into
-## its stacks (`Actor.elite_staffs`). Null when no body could be made.
-func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool = false, elite_card: StringName = &"", is_add: bool = false, home: int = RoomGrid.NO_PLACE, elite_staffs: Array = []) -> Actor:
+## its stacks (`Actor.elite_staffs`); `called_as`, `woke_from`: an add's entry, and the prop it woke
+## from. Null when no body could be made.
+func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool = false, elite_card: StringName = &"", is_add: bool = false, home: int = RoomGrid.NO_PLACE, elite_staffs: Array = [], called_as: EnemyAdds = null, woke_from: PropBase = null) -> Actor:
 	var enemy := RoomContents.make_body(data) as Actor
 	if enemy == null:
 		return null
 	enemy.position = at
 	# An add (boss plan OB13) is one before it comes: it carries no coins (`Actor.is_add`).
 	enemy.is_add = is_add
+	enemy.called_as = called_as
+	enemy.woke_from = woke_from
 	enemy.home_room = home
 	# An elite (connected biomes CB11, decision 24): its card and its look are the body's, its health
 	# Difficulty's (it hears `enemy_standing`).
@@ -2066,6 +2080,8 @@ func spawn_style_for(data: EnemyBase) -> SpawnStyle:
 func _forget_enemies() -> void:
 	_enemies.clear()
 	adds.clear()
+	adds_calls.clear()
+	adds_circles.clear()
 	bursts.clear()
 	var was_open: bool = boss_intro.opened
 	boss_intro.clear(Sim.found(self))
@@ -2125,9 +2141,10 @@ func _on_burst_requested(actor: int, phase: int) -> void:
 	events.crumble_requested.emit(caller.id)
 
 
-## The adds `entry` of `caller` (its entry `key`; a `wave` or its phase's burst) stood: as many as the
-## entry names for the wizards in play, under its cap of those alive, on a ring round the body or at
-## the room's enemy spawns, each spawning (`_stand_enemy`); those that stood.
+## The adds `entry` of `caller` (its entry `key`; a `wave` or its phase's burst) called: as many as the
+## entry names for the wizards in play (every prop it may wake: `EnemyAdds.every_prop`), under its cap
+## of those alive and still to come. All at once, or with a `gap` the first now and the rest one after
+## another (`adds_calls`). Those that stood now.
 func _stand_adds(caller: Actor, entry: EnemyAdds, key: int, wave: bool) -> Array[Actor]:
 	var stood: Array[Actor] = []
 	var data: EnemyBase = _enemy_data_of(entry.enemy)
@@ -2136,31 +2153,130 @@ func _stand_adds(caller: Actor, entry: EnemyAdds, key: int, wave: bool) -> Array
 		return stood
 	var players: int = _players_in_play()
 	var wanted: int = entry.wave_for(players) if wave else entry.burst_for(players)
-	var count: int = entry.allowed(wanted, adds.alive(caller, key), players)
-	var spawns: PackedVector2Array = _places_for(caller.room).enemy_spawns
+	if entry.at == EnemyAdds.At.PROPS and entry.every_prop:
+		# Those a call still under way is to wake are spoken for.
+		wanted = maxi(wanted, _wakeable(caller, entry).size() - adds_calls.to_come(caller, key))
+	var count: int = entry.allowed(wanted, adds.alive(caller, key) + adds_calls.to_come(caller, key), players)
+	var turn: int = adds.stood
+	var now: int = mini(count, 1) if entry.gap > 0.0 else count
+	for n: int in now:
+		var add: Actor = _stand_add(caller, entry, key, n, count, turn)
+		if add != null:
+			stood.append(add)
+	if entry.gap > 0.0:
+		adds_calls.add(caller, entry, key, now, count, turn)
+	_tell_callers()
+	return stood
+
+
+## The `n`-th of a call of `of` adds of `caller`'s `entry` stands: at a prop it wakes, at the room's
+## enemy spawns, or on a ring round the body (turned by `turn`), spawning in (`_stand_enemy`). Null when
+## no body could be made.
+func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn: int) -> Actor:
+	var data: EnemyBase = _enemy_data_of(entry.enemy)
+	if data == null:
+		return null
 	if mode == MODE_RUN:
 		_scale_for(caller.room)
-	var at_spawns: bool = entry.at == EnemyAdds.At.SPAWNS and not spawns.is_empty()
-	var centre: Vector2 = _world_local(Actor.place_of(caller))
-	var reach: float = caller.hurtbox.outer_radius() if caller.hurtbox != null else caller.wall_radius()
-	var slide: Callable = projectiles.grid().slide_body if projectiles != null else Callable()
+	var spawns: PackedVector2Array = _places_for(caller.room).enemy_spawns
 	var radius: float = _body_radius_of(data)
-	var turn: int = adds.stood
-	for n: int in count:
-		var at: Vector2
-		if at_spawns:
-			at = stacked_position(spawns[adds.stood % spawns.size()], adds.stood / spawns.size())
+	var woken: Array[Node2D] = _wakeable(caller, entry) if entry.at == EnemyAdds.At.PROPS else ([] as Array[Node2D])
+	var prop: Actor = woken[0] as Actor if not woken.is_empty() else null
+	var at: Vector2
+	if entry.at == EnemyAdds.At.SPAWNS and not spawns.is_empty():
+		at = stacked_position(spawns[adds.stood % spawns.size()], adds.stood / spawns.size())
+	else:
+		if prop != null:
+			at = _world_local(Actor.place_of(prop))
 		else:
-			at = RoomAdds.ring(centre, reach, radius, n, count, slide, turn)
-			if projectiles != null and projectiles.grid().touches_hole(_world_global(at), radius):
-				# A spot on the ring over a hole takes the nearest ground (hub rework HR-H2).
-				at = _world_local(projectiles.grid().nearest_ground(_world_global(at), radius))
-		# An add spawns in as the room's enemies do (enemy spawning, the owner's question 3).
-		var add: Actor = _stand_enemy(world, data, at, not data.boss, &"", true)
-		if add != null:
-			adds.track(add, caller, key, entry.stays)
-			stood.append(add)
-	return stood
+			var reach: float = caller.hurtbox.outer_radius() if caller.hurtbox != null else caller.wall_radius()
+			var slide: Callable = projectiles.grid().slide_body if projectiles != null else Callable()
+			at = RoomAdds.ring(_world_local(Actor.place_of(caller)), reach, radius, n, of, slide, turn)
+		if projectiles != null and projectiles.grid().touches_hole(_world_global(at), radius):
+			# A spot over a hole takes the nearest ground (hub rework HR-H2).
+			at = _world_local(projectiles.grid().nearest_ground(_world_global(at), radius))
+	# An add spawns in as the room's enemies do (enemy spawning, the owner's question 3).
+	var add: Actor = _stand_enemy(world, data, at, not data.boss, &"", true, RoomGrid.NO_PLACE, [], entry, prop.prop if prop != null else null)
+	if add == null:
+		return null
+	if prop != null:
+		_wake_prop(caller, prop)
+	adds.track(add, caller, key, entry.stays)
+	if entry.circles():
+		adds_circles.join(add, caller, key, maxi(of, entry.places_for(_players_in_play())))
+	return add
+
+
+## The props of `caller`'s room an add of `entry` may wake (`EnemyAdds.prop_roles`), the nearest to the
+## caller first (of two as near, the one stood first): not one that is going, that still spawns in, that
+## somebody possesses, or that is in a state with nothing left of it (`PropState.gone`).
+func _wakeable(caller: Actor, entry: EnemyAdds) -> Array[Node2D]:
+	var found: Array[Node2D] = []
+	var from: Vector2 = Actor.place_of(caller)
+	for role: StringName in entry.prop_roles:
+		for body: Node2D in contents.with_role(role):
+			var actor := body as Actor
+			var in_state: PropState = actor.state_triggers.current() if actor.state_triggers != null else null
+			if actor.is_dying() or actor.is_leaving() or actor.is_spawning() or actor.possessed_by != null or (in_state != null and in_state.gone):
+				continue
+			if _room_at(Actor.place_of(actor)) != _room_at(from):
+				continue
+			var far: float = Actor.place_of(actor).distance_squared_to(from)
+			var i: int = found.size()
+			while i > 0 and Actor.place_of(found[i - 1]).distance_squared_to(from) > far:
+				i -= 1
+			found.insert(i, body)
+	return found
+
+
+## The room (a place of the grid) at `at` in the world, NO_PLACE with none.
+func _room_at(at: Vector2) -> int:
+	if projectiles == null or projectiles.grid().places() == 0:
+		return RoomGrid.NO_PLACE
+	return projectiles.grid().place_at(at)
+
+
+## The prop `prop` goes, an add of `caller` in its place: told (`prop_woken`), then gone quietly, as one a black
+## hole swallows.
+func _wake_prop(caller: Actor, prop: Actor) -> void:
+	contents.forget(prop)
+	if events != null:
+		events.prop_woken.emit(caller.id, prop)
+	prop.die(EventsScript.NO_PLAYER)
+
+
+## The add `add` fell: the prop it woke from stands again where it lies, on the nearest ground, in its
+## entry's state (`EnemyAdds.leaves_prop`), fading in.
+func _leave_prop(add: Actor) -> void:
+	if add == null or add.woke_from == null or add.called_as == null or not add.called_as.leaves_prop or world == null or state == State.IDLE:
+		return
+	var at: Vector2 = _on_ground(_world_local(Actor.place_of(add)), add.wall_radius())
+	var style: SpawnStyle = registry.get_resource(SpawnStyle.FOLDER, LEFT_STYLE) as SpawnStyle if registry != null else null
+	var left := contents.stand_prop(world, add.woke_from, at, _places_for(add.room), _actor_services(), style if style != null else SpawnStyle.from_default()) as Actor
+	if left == null:
+		return
+	left.find_room()
+	if add.called_as.leaves_state != &"" and left.state_triggers != null and left.state_triggers.state_id() != add.called_as.leaves_state:
+		if not left.state_triggers.enter(add.called_as.leaves_state):
+			push_warning("Flow: the prop '%s' an add leaves has no state '%s'." % [add.woke_from.id, add.called_as.leaves_state])
+
+
+## As an add stood or went (or a call ended), every body that calls adds is told of its own: how many of
+## each entry of its phase live or are to come (`Phases.count_adds`), and the element it is lent
+## (`Caster.lend`).
+func _tell_callers() -> void:
+	if not adds.changed:
+		return
+	adds.changed = false
+	for enemy: Node in _enemies:
+		var caller := enemy as Actor if is_instance_valid(enemy) else null
+		if caller == null or caller.phases == null or caller.phases.current < 0:
+			continue
+		for entry in caller.phases.adds_up.size():
+			var key: int = Phases.adds_key(caller.phases.current, entry)
+			caller.phases.count_adds(key, adds.alive(caller, key) + adds_calls.to_come(caller, key))
+		if caller.caster != null:
+			caller.caster.lend(adds.lent_to(caller))
 
 
 ## The enemy standing in the room whose actor id is `actor`, or null.

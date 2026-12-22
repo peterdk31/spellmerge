@@ -59,7 +59,9 @@ extends Resource
 ## The room's light where no spell or torch lights it (Feel's spell light, docs/milestones/
 ## spell-spectacle.md, P3b): 1.0 (the default) is the room as its art is drawn, below it darker,
 ## so spells and torches read as the light in it. Only drawn while the "Dynamic lighting" setting is
-## on; at most 1.0 (light only brightens past it).
+## on; at most 1.0 (light only brightens past it). Its own part of a world: where the next room's
+## differs, the one runs softly into the other (gameplay/feel/room_lights.gd; so `shade`; `air` mixes
+## there). Not read of a walkway, which is lit as the room it is nearest.
 @export_range(0.3, 1.0, 0.05) var ambient: float = 1.0
 ## The colour of the room's dark (docs/milestones/atmosphere.md, A): where no spell or torch lights
 ## it, a pixel is its art times `ambient` times this, channel by channel, so warm light falls on a

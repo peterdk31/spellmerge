@@ -104,14 +104,16 @@ func _with(entry: StaffCards, lent: Array[StringName]) -> Array[StringName]:
 	return cards
 
 
-func test_every_staff_casts_wastes_no_card_and_has_room_for_every_element() -> void:
+func test_every_staff_casts_wastes_no_card_and_has_room_for_the_elements() -> void:
 	var spells: SpellsScript = own(SpellsScript.new()) as SpellsScript
 	spells.registry = root.get_node("Registry")
 	for phase in [-1, 1]:
 		for entry: StaffCards in _staffs(phase):
 			var name: String = entry.staff.display_name
 			check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: the staff is valid" % name)
-			check_equal(entry.cards.count(&""), 0 if phase < 0 else LENT.size() * (entry.cards.count(&"bolt") + entry.cards.count(&"beam")), "%s: a free slot for each element lent, for each of its carriers" % name)
+			# What Last breath sends out comes home into the Mourner: charged by its own storm it would strike
+			# whoever stands near with every bolt, so it has room for no element.
+			check_equal(entry.cards.count(&""), 0 if phase < 0 or entry.cards.has(&"return") else LENT.size() * (entry.cards.count(&"bolt") + entry.cards.count(&"beam")), "%s: a free slot for each element lent, for each of its carriers" % name)
 			for lent: Array[StringName] in [[] as Array[StringName], LENT] if phase == 1 else [[] as Array[StringName]]:
 				var view: Dictionary = spells.staff_view(_with(entry, lent), entry.staff)
 				check_equal(view.get("wasted"), {}, "%s with %s wastes no card" % [name, lent])

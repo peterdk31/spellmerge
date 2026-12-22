@@ -412,7 +412,7 @@ cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow
 script = ExtResource("9_staff")
 id = &"last_mourner"
 display_name = "Last breath"
-slots = 8
+slots = 5
 draw = 1
 wind_up = 0.8
 cooldown = 1.0
@@ -423,7 +423,7 @@ mana_regen = 200.0
 [sub_resource type="Resource" id="Cards_breath_2"]
 script = ExtResource("10_entry")
 staff = SubResource("Staff_breath_2")
-cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"return", &"", &"", &"", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"return", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_toll_2"]
 script = ExtResource("9_staff")

@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/water/sounds/water_hum/water_hum.sound.json",
-			"recipe_hash": "sha256:c49cdd6e80df0ad4d86a361893375aaf75c48e15b8dd359b388705af3b1d06bb",
+			"recipe_hash": "sha256:1660d9a9f961a54b29846ba9a74d1d0b1d54bdf602f830e538fd70b942e4207c",
 			"audio_hash": "sha256:ea9283714d96eded5e5a9a40b1d8eac595fb8d1021484e133daea3da0499a2fc",
 			"loudness": -28.0,
 			"peak": -13.6

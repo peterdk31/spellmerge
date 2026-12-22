@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/rune_flare/rune_flare.sound.json",
-			"recipe_hash": "sha256:1843accac908c1639309a738cf2aa26b53e1fb47ef028f52af0653cd50bf721e",
+			"recipe_hash": "sha256:8adfe2770fc867317643184627f3e5661473cc5333e72cf5860dd2f35a081078",
 			"audio_hash": "sha256:25f8d9475d2cf19f6818240c28ed5f90299a7ef3a72095e6380da6e9f47f88a1",
 			"loudness": -31.0,
 			"peak": -22.2
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/rune_flare/rune_flare.sound.json",
-			"recipe_hash": "sha256:1843accac908c1639309a738cf2aa26b53e1fb47ef028f52af0653cd50bf721e",
+			"recipe_hash": "sha256:8adfe2770fc867317643184627f3e5661473cc5333e72cf5860dd2f35a081078",
 			"audio_hash": "sha256:f59dbdc427470108b8801157a42ce9ad279786d0594dbffd9eea736ac039760a",
 			"loudness": -31.0,
 			"peak": -21.5
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/rune_flare/rune_flare.sound.json",
-			"recipe_hash": "sha256:1843accac908c1639309a738cf2aa26b53e1fb47ef028f52af0653cd50bf721e",
+			"recipe_hash": "sha256:8adfe2770fc867317643184627f3e5661473cc5333e72cf5860dd2f35a081078",
 			"audio_hash": "sha256:f0a435aa9b7ddfe7cf25163feefcc0276b28e4841fd4bee9a40a3593ef3fd355",
 			"loudness": -31.0,
 			"peak": -21.7
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/rune_flare/rune_flare.sound.json",
-			"recipe_hash": "sha256:1843accac908c1639309a738cf2aa26b53e1fb47ef028f52af0653cd50bf721e",
+			"recipe_hash": "sha256:8adfe2770fc867317643184627f3e5661473cc5333e72cf5860dd2f35a081078",
 			"audio_hash": "sha256:e6fb9193ad886aad96d9b6ff14c2443d2e548f09016a5ad78f13facb0bc627cf",
 			"loudness": -31.0,
 			"peak": -21.9

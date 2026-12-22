@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
-			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"recipe_hash": "sha256:5d62eca7df6eee266204881c1988373b99936ad0f7e0965405f11d5f3fbae46b",
 			"audio_hash": "sha256:a3647036e2a128a9be6bbf0432596384b7fc20a0b77752455be4ead7af640320",
 			"loudness": -43.0,
 			"peak": -22.3
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
-			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"recipe_hash": "sha256:5d62eca7df6eee266204881c1988373b99936ad0f7e0965405f11d5f3fbae46b",
 			"audio_hash": "sha256:5f02c296294ee636f405f5de5c52afaaea61e0c144881ee5798417dffcb99532",
 			"loudness": -43.0,
 			"peak": -24.6
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
-			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"recipe_hash": "sha256:5d62eca7df6eee266204881c1988373b99936ad0f7e0965405f11d5f3fbae46b",
 			"audio_hash": "sha256:6beefc90120db77c8910c01224521a4a25646750319752c51dc432987c278f17",
 			"loudness": -43.0,
 			"peak": -21.9
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
-			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"recipe_hash": "sha256:5d62eca7df6eee266204881c1988373b99936ad0f7e0965405f11d5f3fbae46b",
 			"audio_hash": "sha256:6849ec3ff70f9301c6e6d415b6baabb3ed8c4ae4c2379a0a0fe38e1c9d4e6529",
 			"loudness": -43.0,
 			"peak": -22.5
@@ -60,7 +60,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
-			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"recipe_hash": "sha256:5d62eca7df6eee266204881c1988373b99936ad0f7e0965405f11d5f3fbae46b",
 			"audio_hash": "sha256:e57999587373e95592ef18c7ac29c32cc985eaf17633936bdef8cad008e20054",
 			"loudness": -43.0,
 			"peak": -22.3
@@ -73,7 +73,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hit/beam_hit.sound.json",
-			"recipe_hash": "sha256:bf77b1e57b494a85ca116212fa6bb91600b3b2876838075755a160bd4cb7a395",
+			"recipe_hash": "sha256:5d62eca7df6eee266204881c1988373b99936ad0f7e0965405f11d5f3fbae46b",
 			"audio_hash": "sha256:426e404ed22b92548afcde0aa779d9c0e3cec15d75dc5cc2d79addf2320266d1",
 			"loudness": -43.0,
 			"peak": -21.0

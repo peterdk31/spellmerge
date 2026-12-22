@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/fizzle/fizzle.sound.json",
-			"recipe_hash": "sha256:563fa22b36675ab13a23736779ea0b7712bc1a71d5f0891f20cbfdfa5d61c28a",
+			"recipe_hash": "sha256:85e7d2775d27643e34af23df95499e0e55ca60d125b74d860425aeb142f5990b",
 			"audio_hash": "sha256:7762d2df1f28a156976ac98034000a1e15f0e003dcc61a85c54f9f696acebac1",
 			"loudness": -32.0,
 			"peak": -11.6
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/fizzle/fizzle.sound.json",
-			"recipe_hash": "sha256:563fa22b36675ab13a23736779ea0b7712bc1a71d5f0891f20cbfdfa5d61c28a",
+			"recipe_hash": "sha256:85e7d2775d27643e34af23df95499e0e55ca60d125b74d860425aeb142f5990b",
 			"audio_hash": "sha256:94a621c86fc89a11be5a82bab24338a6e0bf99260e8da47c1084a77357f272b0",
 			"loudness": -32.0,
 			"peak": -11.9
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/fizzle/fizzle.sound.json",
-			"recipe_hash": "sha256:563fa22b36675ab13a23736779ea0b7712bc1a71d5f0891f20cbfdfa5d61c28a",
+			"recipe_hash": "sha256:85e7d2775d27643e34af23df95499e0e55ca60d125b74d860425aeb142f5990b",
 			"audio_hash": "sha256:d6c2f201a174d30eebcc28d39156d765cb6451a4dd8b91a4957321e8ed7f6cde",
 			"loudness": -32.0,
 			"peak": -12.8
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/fizzle/fizzle.sound.json",
-			"recipe_hash": "sha256:563fa22b36675ab13a23736779ea0b7712bc1a71d5f0891f20cbfdfa5d61c28a",
+			"recipe_hash": "sha256:85e7d2775d27643e34af23df95499e0e55ca60d125b74d860425aeb142f5990b",
 			"audio_hash": "sha256:6a42ed9647d4cb18eaa286d23790fdb294431af641e69a474234a5d3996780cc",
 			"loudness": -32.0,
 			"peak": -11.4

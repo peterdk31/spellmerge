@@ -3,8 +3,9 @@ extends "res://tests/support/suite.gd"
 ## `MusicTrack` of a room or an enemy (a boss's included), found through the registry. Each layer
 ## that has a file is a loop (imported with `loop` on), the layers of one track are of one length
 ## (they start together and must stay together), and a boss's phases bring in every layer of its
-## music. The audio itself (one length, the seam, the level) is the sequencer's tests'
-## (tools/test_sound_score.py); here is what Godot imports and the data names.
+## music. The audio itself (one length, the seam, the level) is the sound tool's
+## tests' (tools/test_acoustic.py, tools/test_sound_bake.py); here is what Godot imports and the
+## data names.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 

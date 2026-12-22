@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/graveyard_rooms/graveyard_rooms.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/graveyard_rooms/graveyard_rooms.score.json",
+			"recipe_hash": "sha256:329e7366650b72b0528a32a07318a56cd40046467f0ef7f6ec6f821822a297e6",
+			"audio_hash": "sha256:3c7a268e05792c8c2ae01154ed023aaefc630a6f7f0ba21ae9dc8127294399d7",
+			"loudness": -24.7,
+			"peak": -6.2
+		},
+		{
+			"path": "audio/music/graveyard_rooms/graveyard_rooms_fight.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/graveyard_rooms/graveyard_rooms.score.json",
+			"recipe_hash": "sha256:329e7366650b72b0528a32a07318a56cd40046467f0ef7f6ec6f821822a297e6",
+			"audio_hash": "sha256:d593ff3434940c00caeb563fe39440cfd94ba180faaeab334bd3d751fe4a9928",
+			"loudness": -28.0,
+			"peak": -9.3
+		}
+	]
+}

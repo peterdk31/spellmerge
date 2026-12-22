@@ -30,6 +30,9 @@ import math
 import random
 from typing import Any, Callable
 
+from sound_schema import (Check, SoundError, choice as _choice, keys as _keys, merge as _merge, number as _number,
+                          objects as _object, patches_named, text as _text, variant_recipe)
+
 RATE = 44100
 # The synth's version: raised by hand whenever a change here changes what a recipe sounds like.
 # It is in every recipe's hash, so the hash test then names every sound to rebake.
@@ -46,58 +49,7 @@ HELD_TAIL_MAX = 1.0
 REVERB_TAIL = 0.5  # seconds of reverb tail a one-shot gets for each unit of `size`
 
 
-class SoundError(ValueError):
-    """A recipe that cannot be rendered: `where` is the key's path, `message` what is wrong."""
-
-    def __init__(self, where: str, message: str) -> None:
-        super().__init__(f"{where}: {message}" if where else message)
-        self.where = where
-        self.message = message
-
-
-# --- The schema --------------------------------------------------------------------------------
-# A check is a function (value, where) -> None that raises SoundError.
-
-Check = Callable[[Any, str], None]
-
-
-def _number(lo: float, hi: float, whole: bool = False) -> Check:
-    def check(value: Any, where: str) -> None:
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or (whole and not isinstance(value, int)):
-            raise SoundError(where, f"must be {'a whole number' if whole else 'a number'}, not {value!r}")
-        if not lo <= value <= hi:
-            raise SoundError(where, f"{value} is out of range ({lo} to {hi})")
-    return check
-
-
-def _choice(options: tuple[str, ...]) -> Check:
-    def check(value: Any, where: str) -> None:
-        if value not in options:
-            raise SoundError(where, f"{value!r} is not one of {', '.join(options)}")
-    return check
-
-
-def _text(value: Any, where: str) -> None:
-    if not isinstance(value, str) or not value.strip():
-        raise SoundError(where, "must be words")
-
-
-def _keys(value: Any, where: str, known: dict[str, Check], required: tuple[str, ...] = ()) -> None:
-    if not isinstance(value, dict):
-        raise SoundError(where, "must be an object")
-    for key, item in value.items():
-        if key not in known:
-            raise SoundError(f"{where}.{key}" if where else key,
-                             f"unknown key (known here: {', '.join(sorted(known))})")
-        known[key](item, f"{where}.{key}" if where else key)
-    for key in required:
-        if key not in value:
-            raise SoundError(f"{where}.{key}" if where else key, "is missing")
-
-
-def _object(known: dict[str, Check], required: tuple[str, ...] = ()) -> Check:
-    return lambda value, where: _keys(value, where, known, required)
-
+# --- The schema (its checks are sound_schema.py's) ----------------------------------------------
 
 def _curve(lo: float, hi: float, default: str = "exp") -> Check:
     """A number, or {"from", "to", "curve"}: a value that moves over the layer's length (`curve`
@@ -162,28 +114,6 @@ EACH = {"notes": _text, "layers": lambda value, where: None, "add": lambda value
         "seconds": _number(0.01, 120.0),
         "fx": _object({"reverb": _object({"mix": _number(0.0, 1.0), "size": _number(0.1, 3.0)}),
                        "lowpass": _number(200.0, 20000.0)})}
-
-
-def _merge(base: dict, top: dict) -> dict:
-    """`top`'s keys over `base`'s, objects merged key by key."""
-    out = copy.deepcopy(base)
-    for key, value in top.items():
-        out[key] = _merge(out[key], value) if isinstance(value, dict) and isinstance(out.get(key), dict) else copy.deepcopy(value)
-    return out
-
-
-def patches_named(recipe: dict) -> list[str]:
-    """The names of the patches the recipe's layers name, in order, once each."""
-    found: list[str] = []
-    layers = list(recipe.get("layers", [])) if isinstance(recipe.get("layers"), list) else []
-    for entry in recipe.get("each", []) if isinstance(recipe.get("each"), list) else []:
-        if isinstance(entry, dict) and isinstance(entry.get("add"), list):
-            layers += entry["add"]  # a variant's added layers may name patches too
-    for layer in layers:
-        name = layer.get("patch") if isinstance(layer, dict) else None
-        if isinstance(name, str) and name not in found:
-            found.append(name)
-    return found
 
 
 def check_patch(patch: Any, where: str) -> None:
@@ -291,31 +221,6 @@ def _check_each(recipe: dict, out: dict, patches: dict[str, dict]) -> None:
             validate(variant_recipe(out, i + 1), patches)
         except SoundError as error:
             raise SoundError(f"{where} as a whole: {error.where}" if error.where else where, error.message) from error
-
-
-def variant_recipe(recipe: dict, variant: int) -> dict:
-    """Variant `variant`'s (from 1) recipe: the recipe with its `each` entry applied (named layers
-    changed or left out, layers added, `seconds` and `fx` over the recipe's), without `each`. A
-    recipe with no `each` is itself."""
-    if "each" not in recipe:
-        return recipe
-    entry = recipe["each"][variant - 1]
-    out = {k: copy.deepcopy(v) for k, v in recipe.items() if k != "each"}
-    changed = entry.get("layers", {})
-    layers = []
-    for layer in out["layers"]:
-        name = layer.get("name")
-        if name in changed:
-            if changed[name] is None:
-                continue
-            layer = _merge(layer, changed[name])
-        layers.append(layer)
-    out["layers"] = layers + copy.deepcopy(entry.get("add", []))
-    if "seconds" in entry:
-        out["seconds"] = entry["seconds"]
-    if "fx" in entry:
-        out["fx"] = _merge(out.get("fx", {}), entry["fx"])
-    return out
 
 
 # --- Rendering ---------------------------------------------------------------------------------

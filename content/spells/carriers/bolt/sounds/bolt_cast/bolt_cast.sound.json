@@ -1,48 +1,36 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.14,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 203
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 320,
-				"to": 160
-			},
-			"length": 0.06,
-			"gain": -4,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 800,
-				"q": 0.6,
-				"to": 296.0
-			},
-			"length": 0.08,
-			"gain": -3,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A bolt's cast: a muffled pop like a cork leaving a bottle (a sine falling from 320 to 160 Hz in a puff of low-passed air), soft at the start and nothing over 1.3 kHz. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1300
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.42,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 12
+ },
+ "layers": [
+  {
+   "source": "shove",
+   "sharp": 1,
+   "dry": 0.35,
+   "size": 1.15
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 45
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "The Bolt leaves: air shoved off the staff with grit in it, sliding away."
 }

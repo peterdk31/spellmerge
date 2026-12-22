@@ -1,45 +1,34 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.26,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 467
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 1400,
-				"q": 0.6,
-				"to": 260
-			},
-			"length": 0.2,
-			"gain": -3,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 1.6
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 120,
-				"to": 62
-			},
-			"length": 0.16,
-			"gain": -5,
-			"amp": {
-				"attack": 0.006,
-				"shape": "perc",
-				"power": 1.8
-			}
-		}
-	],
-	"notes": "A lob's burst catching a body: a short boom, noise falling from 1.4 kHz over a low drop from 120 to 62 Hz. It sits 6 dB under the family's level (gain -6): hits come many a second, so this keeps it under the casts.",
-	"gain": -6
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.55,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 28
+ },
+ "layers": [
+  {
+   "source": "impact",
+   "weight": 0.8
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.24,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 34
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -6,
+ "notes": "The Lob lands: the heavy hit."
 }

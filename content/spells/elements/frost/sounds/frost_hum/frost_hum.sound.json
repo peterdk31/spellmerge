@@ -1,44 +1,91 @@
 {
-	"version": 1,
-	"kind": "held",
-	"family": "held",
-	"seconds": 2.0,
-	"layers": [
-		{
-			"source": "fm",
-			"pitch": 330,
-			"ratio": 2.76,
-			"index": {
-				"from": 0.3,
-				"to": 0.6,
-				"curve": "arch"
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			},
-			"filter": {
-				"type": "low",
-				"from": 900,
-				"q": 0.7
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 495,
-				"to": 500,
-				"curve": "arch"
-			},
-			"amp": {
-				"shape": "flat",
-				"attack": 0.0
-			},
-			"gain": -12
-		}
-	],
-	"fx": {
-		"lowpass": 1200
-	},
-	"notes": "Frost in a beam's hum: a soft, low ring of glass held on (a glassy FM tone at 330 Hz and a faint fifth over it)."
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 7.0,
+ "layers": [
+  {
+   "name": "groan",
+   "source": "chatter",
+   "material": "ice",
+   "pitch": 118,
+   "hardness": 0.3,
+   "ring": 0.3,
+   "rate": {
+    "from": 46,
+    "to": 19
+   },
+   "bouts": 1.0,
+   "last": 1.1,
+   "uneven": 0.18
+  },
+  {
+   "name": "creak",
+   "source": "chatter",
+   "material": "ice",
+   "pitch": 330,
+   "hardness": 0.5,
+   "ring": 0.14,
+   "rate": {
+    "from": 24,
+    "to": 70
+   },
+   "bouts": 0.7,
+   "last": 0.35,
+   "uneven": 0.3,
+   "gain": -7
+  },
+  {
+   "name": "cracks",
+   "source": "breaks",
+   "pitch": {
+    "from": 500,
+    "to": 2600
+   },
+   "count": 40,
+   "over": 7.8,
+   "bunch": 1,
+   "even": 0.8,
+   "gain": -9,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 4200,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "slab",
+   "source": "debris",
+   "material": "ice",
+   "pitch": {
+    "from": 180,
+    "to": 520
+   },
+   "count": 9,
+   "over": 7.6,
+   "bunch": 1,
+   "hardness": 0.35,
+   "ring": 0.45,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.8,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 34
+   }
+  ],
+  "drive": 3,
+  "limit": 10
+ },
+ "gain": -4.5,
+ "notes": "Frost held: a lake's ice under strain. Groans and creaks of ice sticking and slipping, a crack now and then, silence between. No steady noise. Under its family by 4.5 dB: its cracks stand far over its level."
 }

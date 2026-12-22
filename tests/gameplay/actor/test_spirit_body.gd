@@ -1,13 +1,14 @@
 extends "res://tests/support/suite.gd"
 ## Bodies of light (docs/milestones/graveyard.md, GY9; gameplay/actor/spirit_body.gd) and what a
 ## `BodyPart` does floating and dazed: the look tells its shader what its body does, every change
-## eased; it goes grey in ghost form, clear as it fades away and its light with it; its afterimages
+## eased; it goes grey in ghost form, comes apart as it fades away; its afterimages
 ## stand where it was, none while it stands still or after a jump; it leaves a spirit that rises and
-## comes apart when it dies. Bodies made here, with a shader of their own (decision 28).
+## comes apart when it dies; its front lies over beams. Bodies made here, with a shader of their own (decision 28).
+const FeelScript := preload("res://gameplay/feel/feel.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const STEP: float = 1.0 / 60.0
 const Pose := BodyPose.Pose
-const CODE: String = "shader_type canvas_item;\nuniform float clock;\nuniform float hurry;\nuniform vec2 trail;\nuniform vec2 gaze;\nuniform vec2 casting;\nuniform vec4 state;\nuniform float parting;\nuniform float echo;"
+const CODE: String = "shader_type canvas_item;\nuniform float clock;\nuniform float hurry;\nuniform vec2 trail;\nuniform vec2 gaze;\nuniform vec2 casting;\nuniform vec4 state;\nuniform float parting;\nuniform float echo;\nuniform float lets_through;\nuniform int layer;"
 
 var pose: BodyPose
 var spirit: SpiritBody
@@ -95,10 +96,10 @@ func test_its_pieces_and_its_light_go_with_it() -> void:
 	check(lamp.level < 0.2, "and nearly dark")
 	pose.pose = Pose.IDLE
 	_frames(60)
-	spirit.away = 1.0
+	pose.faded = 1.0
 	_frames(1)
-	check(is_zero_approx(piece.modulate.a) and is_zero_approx(lamp.level), "faded away: gone, its light with it")
-	check(is_equal_approx((_told(&"state") as Vector4).w, 1.0), "to the tick its mover says")
+	check(is_equal_approx((_told(&"state") as Vector4).w, 1.0), "faded away: its shape comes apart, to the tick its fade says")
+	check_equal(piece.modulate, Color.WHITE, "no clearer by itself: Feel fades the whole body")
 
 
 func test_afterimages_stand_where_it_was() -> void:
@@ -115,6 +116,36 @@ func test_afterimages_stand_where_it_was() -> void:
 	_frames(1, Vector2(200.0, 0.0))
 	check(not spirit.echo_sprites().any(func(echo: Sprite2D) -> bool: return echo.visible), "a jump leaves none")
 	check((_told(&"trail") as Vector2).length() < 4.0, "and no hang")
+
+
+func test_what_it_is_made_of_lies_over_beams_and_its_glow_under() -> void:
+	spirit.over_beams = true
+	spirit.lets_through = 0.6
+	spirit.take_rest()
+	piece.over_beams = true
+	piece.take_rest()
+	pose.pose = Pose.TRANSITION
+	_frames(5)
+	var front := spirit.get_node("Front") as Sprite2D
+	for over: CanvasItem in [front, piece]:
+		check(not over.z_as_relative and over.z_index > FeelScript.SHOWN_BEAM_Z and over.z_index < FeelScript.SHOWN_BEAM_Z + 2, "%s: over the beams, under the lanes" % over.name)
+	check(spirit.z_index < FeelScript.SHOWN_BEAM_Z, "its glow under them")
+	var shade := front.material as ShaderMaterial
+	check_equal(shade.get_shader_parameter(&"lets_through"), 0.6, "as much of their light through it as its scene says")
+	check(int(_told(&"layer")) == SpiritBody.LAYER_BEHIND and int(shade.get_shader_parameter(&"layer")) == SpiritBody.LAYER_FRONT, "each draws its half")
+	for what: StringName in [&"clock", &"state", &"casting", &"trail", &"gaze"]:
+		check_equal(shade.get_shader_parameter(what), _told(what), "told the same %s" % what)
+	var going := own(spirit.depart()) as SpiritLeaving
+	root.add_child(going)
+	going.step(STEP)
+	var left := going.get_node("Front") as Sprite2D
+	check_equal(left.z_index, front.z_index, "dying, its front stays where it was")
+	check_equal((left.material as ShaderMaterial).get_shader_parameter(&"parting"), (going.material as ShaderMaterial).get_shader_parameter(&"parting"), "and goes with the rest")
+
+
+func test_a_body_not_over_beams_is_drawn_whole() -> void:
+	_frames(2)
+	check(spirit.get_node_or_null("Front") == null and _told(&"layer") == null, "one sprite, all of it")
 
 
 func test_two_bodies_tell_their_own_shaders() -> void:

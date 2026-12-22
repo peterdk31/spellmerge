@@ -73,10 +73,12 @@ material = SubResource("ShaderMaterial_shroud")
 position = Vector2(0, -46)
 texture = ExtResource("14_shroud")
 script = ExtResource("11_spirit")
+lets_through = 0.35
 lamp = NodePath("../../Lamp")
 bob = 2.0
 bob_rate = 0.28
 slump = 9.0
+over_beams = true
 
 [node name="Ring" type="Sprite2D" parent="Sprite/Shroud"]
 show_behind_parent = true
@@ -93,6 +95,7 @@ phase = 0.1
 slump = 5.0
 slump_turn = 14.0
 fling = 1.2
+over_beams = true
 
 [node name="ShaftUpper" type="Sprite2D" parent="Sprite/Shroud"]
 show_behind_parent = true

@@ -16,15 +16,20 @@ extends BodyPart
 ## | `casting` | x how far its wind-up is, y how much a beam of its own is out |
 ## | `state` | x ghost form, y dazed, z hurt, w faded away |
 ## | `parting` | how far it is on its way out, for good (`SpiritLeaving`) |
+## | `layer` | which of it this one draws: 0 all of it, 1 its glow only, 2 only what it is made of |
+## | `lets_through` | how much of the light under what it is made of shines through while a beam of its own is out |
 ## | `echo` | above 0: an afterimage, this far gone |
 ##
 ## - **Ghost form** is the body standing through a phase change (`BodyPose.Pose.TRANSITION`).
-## - **Faded away** is `away`: whoever moves the body elsewhere sets it (0 here, 1 gone), and it is
-##   eased no further, so a fade may be timed to the tick.
+## - **Faded away** is its fade's (`BodyPose.faded`), to the tick: it comes apart, and is drawn clearer
+##   with the rest of its body by Feel (gameplay/feel/fade_look.gd), never by itself too.
 ## - **Its pieces** are the `BodyPart`s under it (`show_behind_parent`: seen through its light). They
-##   go grey with ghost form (`ghost_tint`) and clear as it fades away.
+##   go grey with ghost form (`ghost_tint`).
 ## - **Afterimages:** `echoes` copies of it stand where it was `echo_every` seconds apart, clearer the
 ##   closer they are to it, so a body that stands still has none. A jump (a teleport) leaves none.
+## - **Over beams** (`over_beams`): what it is made of is drawn over them by a second sprite, the same
+##   shader's other half, and they shine through it (`lets_through`); its glow stays under them. So do its
+##   pieces, but for those that say `over_beams` too.
 ## - **Its light** on the world round it is a `BodyLamp` (`lamp`), dimmed with it.
 ##
 ## It is light itself, so the room's dark does not lie on it: it is drawn over the spell light's rect
@@ -56,6 +61,9 @@ const GAZE_RATE: float = 6.0
 const JUMP: float = 48.0
 ## An afterimage this far from the body (px) shows whole.
 const ECHO_WHOLE: float = 14.0
+## The shader's halves (`layer`).
+const LAYER_BEHIND: int = 1
+const LAYER_FRONT: int = 2
 ## How much of its light on the world is left in ghost form, and how much a beam adds.
 const GHOST_LIGHT: float = 0.08
 const BEAM_LIGHT: float = 0.35
@@ -65,11 +73,10 @@ const BEAM_LIGHT: float = 0.35
 @export_range(0.02, 1.0) var echo_every: float = 0.16
 ## What its pieces' colours are in ghost form.
 @export var ghost_tint: Color = Color(0.5, 0.55, 0.65)
+## How much of its own beams' light it lets through where it lies over them (0 to 1).
+@export_range(0.0, 1.0, 0.05) var lets_through: float = 0.35
 ## The light it carries (null: none).
 @export var lamp: BodyLamp = null
-
-## How far it has faded away (0 here, 1 gone).
-var away: float = 0.0
 
 ## The looks as shown now, eased.
 var _wind: float = 0.0
@@ -80,8 +87,9 @@ var _hurt: float = 0.0
 var _hurry: float = 0.0
 var _trail: Vector2 = Vector2.ZERO
 var _gaze: Vector2 = Vector2.ZERO
-## The shaders told (its own, then an echo's each), and the echoes.
+## The shaders told (its own, then an echo's each), its front's (null: none) and the echoes.
 var _lit: Array[ShaderMaterial] = []
+var _front_lit: ShaderMaterial = null
 var _echo: Array[Sprite2D] = []
 ## Whether each of them shows (kept here: a step never reads a node's `visible`).
 var _echo_on: Array[bool] = []
@@ -138,6 +146,8 @@ func _set_up(time: float) -> void:
 		shading = ShaderMaterial.new()
 	material = shading.duplicate()
 	_lit.append(material as ShaderMaterial)
+	if over_beams:
+		_front_lit = add_front(self, lets_through)
 	for i in echoes:
 		var echo := Sprite2D.new()
 		echo.name = "Echo%d" % i
@@ -155,6 +165,29 @@ func _set_up(time: float) -> void:
 		_echo_on.append(false)
 
 
+## Only what it is made of goes there, not its glow (`add_front`).
+func _go_over_beams() -> void:
+	pass
+
+
+## Give `spirit` (its material its own) a sprite that draws what it is made of over beams, letting
+## `through` of their light through, and leave that out of its own. Returns that sprite's shader.
+static func add_front(spirit: Sprite2D, through: float) -> ShaderMaterial:
+	var behind := spirit.material as ShaderMaterial
+	var shade := behind.duplicate() as ShaderMaterial
+	behind.set_shader_parameter(&"layer", LAYER_BEHIND)
+	shade.set_shader_parameter(&"layer", LAYER_FRONT)
+	shade.set_shader_parameter(&"lets_through", through)
+	var sprite := Sprite2D.new()
+	sprite.name = "Front"
+	sprite.texture = spirit.texture
+	sprite.offset = spirit.offset
+	sprite.material = shade
+	BodyPart.draw_over_beams(sprite)
+	spirit.add_child(sprite)
+	return shade
+
+
 func _ease(body: BodyPose, delta: float) -> void:
 	_wind = maxf(body.progress, move_toward(_wind, 0.0, WIND_OUT * delta))
 	_beam = move_toward(_beam, 1.0 if body.beaming else 0.0, BEAM_RATE * delta)
@@ -166,7 +199,7 @@ func _ease(body: BodyPose, delta: float) -> void:
 
 
 func _tell(body: BodyPose) -> void:
-	var state := Vector4(_ghost, body.daze, _hurt, away)
+	var state := Vector4(_ghost, body.daze, _hurt, body.faded)
 	var casting := Vector2(_wind, _beam)
 	var state_new: bool = state != _told_state
 	var casting_new: bool = casting != _told_casting
@@ -174,27 +207,33 @@ func _tell(body: BodyPose) -> void:
 		var shade: ShaderMaterial = _lit[at]
 		if at > 0 and not _echo_on[at - 1]:
 			continue
-		shade.set_shader_parameter(&"clock", body.time)
-		shade.set_shader_parameter(&"trail", _trail)
 		# An echo is told all of its shape whenever it shows: it may have been hidden when it changed.
-		if at > 0 or state_new:
-			shade.set_shader_parameter(&"state", state)
-		if at > 0 or casting_new:
-			shade.set_shader_parameter(&"casting", casting)
-		if at > 0 or _beam > 0.0:
-			shade.set_shader_parameter(&"hurry", _hurry)
+		_tell_one(shade, body.time, at > 0 or state_new, state, at > 0 or casting_new, casting)
 		if at == 0:
 			shade.set_shader_parameter(&"gaze", _gaze)
+	if _front_lit != null:
+		_tell_one(_front_lit, body.time, state_new, state, casting_new, casting)
+		_front_lit.set_shader_parameter(&"gaze", _gaze)
 	_told_state = state
 	_told_casting = casting
 	var tint: Color = Color.WHITE.lerp(ghost_tint, _ghost)
-	tint.a = 1.0 - smoothstep(0.35, 0.95, away)
 	if tint != _told_tint:
 		_told_tint = tint
 		for piece in _pieces:
 			piece.modulate = tint
 	if lamp != null:
-		lamp.level = lerpf(1.0 + BEAM_LIGHT * _beam, GHOST_LIGHT, _ghost) * (1.0 - away)
+		lamp.level = lerpf(1.0 + BEAM_LIGHT * _beam, GHOST_LIGHT, _ghost)
+
+
+func _tell_one(shade: ShaderMaterial, clock: float, state_too: bool, state: Vector4, casting_too: bool, casting: Vector2) -> void:
+	shade.set_shader_parameter(&"clock", clock)
+	shade.set_shader_parameter(&"trail", _trail)
+	if state_too:
+		shade.set_shader_parameter(&"state", state)
+	if casting_too:
+		shade.set_shader_parameter(&"casting", casting)
+	if casting_too or _beam > 0.0:
+		shade.set_shader_parameter(&"hurry", _hurry)
 
 
 ## Each afterimage where the body was `echo_every` times its number ago, between the two places kept
@@ -210,7 +249,7 @@ func _show_echoes(here: Vector2, delta: float) -> void:
 	for i in _echo.size():
 		var echo: Sprite2D = _echo[i]
 		var at: Vector2 = _been[i].lerp(_been[i + 1], 1.0 - into)
-		var shown: float = clampf(at.distance_to(here) / ECHO_WHOLE, 0.0, 1.0) * (1.0 - _ghost) * (1.0 - away)
+		var shown: float = clampf(at.distance_to(here) / ECHO_WHOLE, 0.0, 1.0) * (1.0 - _ghost)
 		var on: bool = shown > 0.02
 		if on != _echo_on[i]:
 			_echo_on[i] = on

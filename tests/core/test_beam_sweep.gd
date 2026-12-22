@@ -64,7 +64,7 @@ func test_a_turn_hits_every_body_once_at_every_distance() -> void:
 		var spell: CompiledSpell = _compile_with(&"beam", cards)
 		var speed: float = 120.0 * spell.speed_scale
 		var turned: float = speed * spell.lifetime
-		for far: float in [70.0, 100.0, 160.0, 240.0, 270.0]:
+		for far: float in [70.0, 100.0, 160.0, 235.0]:
 			var ring: Array[Node2D] = []
 			for n in AROUND:
 				ring.append(_target(_out(360.0 * (n + 0.5) / AROUND, far), IMP))
@@ -112,8 +112,8 @@ func test_the_first_and_the_last_step_hit() -> void:
 	var cards: Array = [&"orbit", &"faster", &"faster", &"faster"]
 	var spell: CompiledSpell = _compile_with(&"beam", cards)
 	var turned: float = 120.0 * spell.speed_scale * spell.lifetime
-	var half: float = rad_to_deg(asin((3.0 + WIDE) / 270.0))
-	var last: Node2D = _target(_out(turned + half * 0.8, 270.0), 3.0)
+	var half: float = rad_to_deg(asin((3.0 + WIDE) / 235.0))
+	var last: Node2D = _target(_out(turned + half * 0.8, 235.0), 3.0)
 	_begin()
 	_cast_with(&"beam", cards, 0, AT)
 	_note()
@@ -121,6 +121,38 @@ func test_the_first_and_the_last_step_hit() -> void:
 	_run(ceili(spell.lifetime / DT) + 2)
 	var ends: Array = _hits_on(last)
 	check(not ends.is_empty() and int(ends[-1]) >= floori(spell.lifetime / DT) - 1, "what only its last step reaches (%s of %d)" % [ends, floori(spell.lifetime / DT)])
+
+
+## It hits from where it starts, and what is behind it only once it comes round.
+func test_a_body_beside_its_start_is_hit_as_it_comes_round() -> void:
+	var ahead: Node2D = _target(_out(0.0, 12.0), IMP)
+	var behind: Node2D = _target(_out(180.0, 12.0), IMP)
+	_begin()
+	_cast_with(&"beam", [&"orbit"], 0, AT)
+	_run(20)
+	check_equal(_hits_on(ahead).size(), 1 + floori(rad_to_deg(asin((IMP + WIDE) / 12.0)) / 18.0), "ahead: at once and while it is on it")
+	check(_hits_on(behind).is_empty(), "behind: not yet")
+	_run(70)
+	check(not _hits_on(behind).is_empty(), "half a turn on: hit")
+
+
+## However wide it has grown, every body it touches is found: beside where it starts, and far out.
+func test_a_wide_one_finds_what_it_touches() -> void:
+	for wide: float in [20.0, 70.0, 90.0, 200.0, 450.0]:
+		_begin()
+		_cast_with(&"beam", [&"orbit"], 0, AT)
+		var beams: CarrierBeam = CarrierBeam.of(_spells)
+		var spell: CompiledSpell = beams._bm_spell[0]
+		var made: float = spell.radius
+		spell.radius = wide * 2.0
+		check_equal(beams._beam_width(0), wide, "that wide either side")
+		var way: float = rad_to_deg(DMath.angle(beams._bm_dir[0]))
+		for spot: Vector2 in [Vector2(0.0, wide * 0.9), Vector2(0.0, -wide * 0.9), Vector2(235.0, wide * 0.9), Vector2(120.0, 0.0)]:
+			beams._bm_recent[0].forget()
+			var body: Node2D = _target(AT + spot.rotated(deg_to_rad(way)), IMP)
+			check(beams._meets_body(0, deg_to_rad(2.0)), "%.0f px wide: a body at %s" % [wide, spot])
+			_mgr.remove_target(body)
+		spell.radius = made
 
 
 ## A hit of its last step may end it and start another beam in its row: that one goes on.
@@ -136,7 +168,7 @@ func test_a_beam_its_last_hit_starts_goes_on() -> void:
 			_cast_with(&"beam", [&"hold"], 0, AT, Vector2.UP))
 	# It ends half a step on, with a body on the way.
 	beams._bm_life[0] = DT * 0.5
-	_target(AT + (beams.beam_origin(0) - AT).normalized().rotated(deg_to_rad(3.0)) * 200.0, 3.0)
+	_target(AT + beams._bm_dir[0].rotated(deg_to_rad(3.0)) * 200.0, 3.0)
 	_run(1)
 	check(beams._bm_born[0] != first, "its last step's hit started another in its row")
 	check(beams.beam_on(0), "which goes on")

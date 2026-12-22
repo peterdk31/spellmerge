@@ -254,11 +254,6 @@ func orbit_centre(spell: CompiledSpell, actor: int, origin: Vector2) -> Vector2:
 	return _rt._orbit.centre_of(spell, actor, origin)
 
 
-## Orbit: where a beam pointing out at `angle` from `centre` starts (`Orbit.beam_start`).
-func orbit_start(spell: CompiledSpell, centre: Vector2, angle: float) -> Vector2:
-	return _rt._orbit.beam_start(spell, centre, angle)
-
-
 ## The carrier `actor` holds has turned its staff `radians` round the hand, on top of its animation
 ## (`StaffPoses.turn_staff`: a flail's whirl, a chakram's catch).
 func turn_staff(actor: int, radians: float) -> void:

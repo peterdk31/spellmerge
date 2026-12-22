@@ -73,6 +73,9 @@ var aim: Vector2 = Vector2.DOWN
 ## whether a live beam of its own is out.
 var daze: float = 0.0
 var beaming: bool = false
+## How far it has faded away, as its fade says and eased no further (0 here, 1 gone; `BodyView.fade_shown`).
+## The body itself is drawn that clear already (gameplay/feel/fade_look.gd): a part may only change its shape.
+var faded: float = 0.0
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
 
@@ -125,6 +128,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	aim = seen.aim
 	daze = move_toward(daze, 1.0 if _is_dazed(actor) else 0.0, DAZE_RATE * delta)
 	beaming = _has_beam(actor)
+	faded = 1.0 - seen.fade_shown()
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())

@@ -23,8 +23,8 @@
 				"from": 2600,
 				"to": 8000
 			},
-			"last": 0.001,
-			"gain": -8
+			"last": 0.0015,
+			"gain": -5
 		},
 		{
 			"source": "plop",
@@ -53,7 +53,7 @@
 				"hz": 200
 			}
 		],
-		"limit": 13
+		"limit": 15.5
 	},
 	"notes": "A potion: the flask clinks, and what is in it glugs twice."
 }

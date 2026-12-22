@@ -87,12 +87,19 @@ def _ear(hz: np.ndarray) -> np.ndarray:
     return 1.2589 * 12194.0 ** 2 * f * f / ((f + 20.6 ** 2) * np.sqrt((f + 107.7 ** 2) * (f + 737.9 ** 2)) * (f + 12194.0 ** 2))
 
 
+def not_sharp(found: dict[str, float], family: str) -> list[str]:
+    """Which of `sharpness`'s numbers are outside what an effect of that family may have; none for a place's own sounds."""
+    limits = {} if family == "ambience" else SHARP_BIG if family in ("big", "boss") else SHARP
+    return [key for key, (least, most) in limits.items() if key in found and not least <= found[key] <= most]
+
+
 def sharpness(x: Buffer, loop: bool = False) -> dict[str, float]:
     """The numbers "sharper and lighter" is held to: milliseconds until it is within 6 dB of its loudest as the ear
     hears it, the shares (%) of its energy above 2 and 5 kHz and below 120 Hz, and milliseconds until 95% of it is in.
     A loop has only the shares: it has no front."""
     x = x if x.ndim == 1 else np.mean(x, axis=1)
-    hz, power = spectrum(x)
+    # A one-shot whole: windows laid over it would count each moment by where it falls in them.
+    hz, power = spectrum(x) if loop else (np.fft.rfftfreq(len(x), 1.0 / RATE), np.abs(np.fft.rfft(x)) ** 2)
     total = float(np.sum(power)) or 1.0
     shares = {"over2k": 100.0 * float(np.sum(power[hz >= 2000.0])) / total, "over5k": 100.0 * float(np.sum(power[hz >= 5000.0])) / total,
               "under120": 100.0 * float(np.sum(power[hz < 120.0])) / total}

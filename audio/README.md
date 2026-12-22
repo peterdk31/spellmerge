@@ -9,7 +9,7 @@ Shared sound used by more than one thing: music (`music/`), sound effects (`sfx/
 - Audio depends on nothing. It holds files only, no logic.
 - **`.ogg` only.** No `.wav`, `.mp3` or other formats.
 - Every asset has an entry in `audio/manifest.json`, or, for the sounds of one content folder, in an `assets.json` in that folder in the same shape. A generated sound's entries are written by the tool (below).
-- Music and ambience loops loop without a click and are imported to loop (`loop=true` in their `.import`). An ambience accent starts and ends at silence and does not loop. Sound effects are short, low (deep, never piercing) and balanced with the others.
+- Music and ambience loops loop without a click and are imported to loop (`loop=true` in their `.import`). An ambience accent starts and ends at silence and does not loop. Sound effects are short, sharp and light, never piercing (docs/STYLE.md, "Sound"), and balanced with the others.
 - Names are original. No ripped game audio, no samples of other works.
 - Audio is CC-BY-SA-4.0 by default; a file may declare CC0-1.0 or CC-BY-4.0 with a `<file>.license` file.
 

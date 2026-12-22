@@ -729,8 +729,7 @@ def sharpened(source: Recipe, root: Path = ROOT) -> str:
     family = str(source.data.get("family", ""))
     each = [analyse.sharpness(analyse.read(root / out), source.data.get("kind") == "held") for out in source.outputs(families(root).get(family))]
     found = {key: statistics.median(one[key] for one in each) for key in each[0]}
-    limits = analyse.SHARP_BIG if family in ("big", "boss") else analyse.SHARP
-    outside_of = [key for key, (least, most) in limits.items() if key in found and not least <= found[key] <= most]
+    outside_of = analyse.not_sharp(found, family)
     return (f"{source.id}: " + "  ".join(f"{key} {value:.1f}" for key, value in found.items())
             + (f"  OUTSIDE: {', '.join(outside_of)}" if outside_of else "  ok"))
 

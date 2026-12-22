@@ -81,7 +81,7 @@ def rush(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomStat
     """Air going by: one hump of it, `wide` octaves, whose colour goes along `path` ([second, Hz] points). Its layer's
     `env` is how it comes and goes: at once, or it is heard late."""
     path = layer["path"]
-    centre = np.interp(np.arange(n) / RATE, [p[0] * time for p in path], [np.log2(p[1] * pitch * 0.5) for p in path])
+    centre = np.interp(np.arange(n) / RATE, [p[0] * time for p in path], [np.log2(p[1] * pitch) for p in path])
     wide = layer.get("wide", 0.7)
     away = np.log2(BANDS)[:, None] - centre[None]
     level = np.exp(-(away / (wide * np.where(away < 0.0, 1.5, 1.15))) ** 2)

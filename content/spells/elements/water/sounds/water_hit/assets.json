@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/water/sounds/water_hit/water_hit.sound.json",
-			"recipe_hash": "sha256:b2671850ec00150b524f28302ca6740c3725d9ce0431dce464075999548fa188",
+			"recipe_hash": "sha256:7e6c3232df2342d1ae52ed853a7bee4f4d7b7b7a1a8cc666f7d718f34d04663e",
 			"audio_hash": "sha256:35c421284f03c547a1c5d2759c452dea7453d0aa9908f6d56e0c073b8c183a54",
 			"loudness": -30.0,
 			"peak": -11.3
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/water/sounds/water_hit/water_hit.sound.json",
-			"recipe_hash": "sha256:b2671850ec00150b524f28302ca6740c3725d9ce0431dce464075999548fa188",
+			"recipe_hash": "sha256:7e6c3232df2342d1ae52ed853a7bee4f4d7b7b7a1a8cc666f7d718f34d04663e",
 			"audio_hash": "sha256:084248536e47ba4b3930c2600d718052ee6a4ffda3fcfc689bf8c33965fb52af",
 			"loudness": -30.0,
 			"peak": -12.0
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/water/sounds/water_hit/water_hit.sound.json",
-			"recipe_hash": "sha256:b2671850ec00150b524f28302ca6740c3725d9ce0431dce464075999548fa188",
+			"recipe_hash": "sha256:7e6c3232df2342d1ae52ed853a7bee4f4d7b7b7a1a8cc666f7d718f34d04663e",
 			"audio_hash": "sha256:31ddeb9ff0bc35a883952e65da79c1e6b65d9987f5e33e53319434ce6b407175",
 			"loudness": -30.0,
 			"peak": -11.0
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/water/sounds/water_hit/water_hit.sound.json",
-			"recipe_hash": "sha256:b2671850ec00150b524f28302ca6740c3725d9ce0431dce464075999548fa188",
+			"recipe_hash": "sha256:7e6c3232df2342d1ae52ed853a7bee4f4d7b7b7a1a8cc666f7d718f34d04663e",
 			"audio_hash": "sha256:818f237ae40eae7a0ef53aa364f89052c10b8f39c05e7de238dbf4c8fe53f5fa",
 			"loudness": -30.0,
 			"peak": -11.2

@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What the elements are made of, sharp and light (docs/STYLE.md, "Sound"), beside `sharp.py`'s flame: `arc`
-(lightning), `gusts` (a storm's wind), `drops` (water) and `chime` (mending). Frost is `ice` and `glass` struck
-small (`struck.py`), the Void a narrow `sharp_rush` cut off dead."""
+(lightning), `gusts` (a storm's wind), `drops` (water) and `chime` (mending). Frost is `glass` struck
+small and thin `ice` (`struck.py`), the Void a narrow `sharp_rush` cut off dead."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def gusts(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomSta
     rate = layer.get("rate", 1.0) / time
     blow = np.maximum(dsp.wander(n, rate, r) + 0.25, 0.0) ** 1.5 * np.exp(0.35 * dsp.wander(n, 7.0 * rate, r))
     strength = blow / (float(np.max(blow)) or 1.0)
-    centre = np.log2(layer["pitch"] * pitch) - 2.2 * (1.0 - strength)
+    centre = np.maximum(np.log2(layer["pitch"] * pitch) - 2.2 * (1.0 - strength), np.log2(BANDS[0]))
     level = np.exp(-((np.log2(BANDS)[:, None] - centre[None]) / layer.get("wide", 0.45)) ** 2)
     return np.sum(bands(n, r) * level, axis=0) / np.sqrt(np.sum(level * level, axis=0)) * (0.02 + strength)
 
@@ -61,7 +61,7 @@ def gusts(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomSta
 def drops(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomState) -> Buffer:
     """Drops of water: each a tiny tick and its bubble's note, rising. `count` of them between `pitch`'s `from` and
     `to`, the first at once and the rest within `over` seconds; without `count`, `rate` a second, going on."""
-    low, high = layer["pitch"]["from"] * pitch, layer["pitch"].get("to", 4.0 * layer["pitch"]["from"]) * pitch
+    low, high = layer["pitch"]["from"] * pitch, layer["pitch"]["to"] * pitch
     if "count" in layer:
         whens = np.concatenate([[0.0], np.sort(r.uniform(0.0, 1.0, layer["count"] - 1) ** 1.6) * layer.get("over", 0.2) * time])
     else:

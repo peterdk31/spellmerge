@@ -528,6 +528,22 @@ class BlockTest(unittest.TestCase):
             with self.assertRaisesRegex(SoundError, why):
                 recipe.validate({**one(bad), **held}, {})
 
+    def test_what_goes_on_is_for_held_sounds_and_what_comes_once_is_not(self) -> None:
+        held = {"kind": "held", "family": "held"}
+        drops, chime, arc = ({"source": "element_drops", "pitch": {"from": 700, "to": 3000}}, {"source": "element_chime", "pitch": 1000},
+                             {"source": "element_arc", "pitch": 2500, "rate": {"from": 200}})
+        gusts = {"source": "element_gusts", "pitch": 2600}
+        for goes_on in ({**drops, "rate": 5}, {**chime, "rate": 2}, {**arc, "bouts": 2}, gusts):
+            recipe.validate({**one(goes_on), **held}, {})
+            with self.assertRaises(SoundError, msg=goes_on["source"]):
+                recipe.validate(one(goes_on), {})
+        for once in ({**drops, "count": 4}, chime, arc):
+            recipe.validate(one(once), {})
+            with self.assertRaises(SoundError, msg=once["source"]):
+                recipe.validate({**one(once), **held}, {})
+        with self.assertRaises(SoundError):
+            recipe.validate({**one({**drops, "rate": 5, "count": 4}), **held}, {})
+
     def test_what_is_not_sharp_is_named_by_its_family(self) -> None:
         dark = {"heard_ms": 30.0, "over2k": 11.0, "over5k": 1.0, "under120": 20.0}
         self.assertEqual(analyse.not_sharp(dark, "combat"), ["heard_ms", "over2k", "under120"])
@@ -595,6 +611,7 @@ class BlockTest(unittest.TestCase):
 
     def test_a_storms_gusts_climb_with_their_strength(self) -> None:
         x = self.element("gusts", 8.0, pitch=2600, rate=0.9)
+        self.assertTrue(np.all(np.isfinite(self.element("gusts", 2.0, pitch=20, wide=0.2))), "at the ends of its keys too")
         level = self.levels(x, 0.1)
         self.assertGreater(float(np.percentile(level, 95)), 10.0 * float(np.percentile(level, 10)), "nearly still between them")
         parts = np.array_split(x, len(level))
@@ -605,6 +622,8 @@ class BlockTest(unittest.TestCase):
     def test_drops_are_as_many_and_as_high_as_told(self) -> None:
         self.assertGreater(centre(self.element("drops", pitch={"from": 3000, "to": 4000}, count=4)),
                            2.0 * centre(self.element("drops", pitch={"from": 600, "to": 900}, count=4)))
+        one_drop, ten = (float(np.sum(self.element("drops", pitch={"from": 800, "to": 3000}, count=count, over=0.3) ** 2)) for count in (1, 10))
+        self.assertGreater(ten, 1.5 * one_drop)
         few, many = (float(np.mean(self.levels(self.element("drops", 6.0, pitch={"from": 800, "to": 3000}, rate=rate)) > 0.02)) for rate in (2.0, 12.0))
         self.assertGreater(many, 2.0 * few)
 

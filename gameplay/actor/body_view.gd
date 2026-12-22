@@ -87,6 +87,8 @@ var _state_id: StringName = &""
 var _stagger_kind: StringName = &""
 var _bursting: bool = false
 var _burst_sound: StringName = &""
+var _tied_to: int = ActorsScript.NONE
+var _tied_element: StringName = &""
 var _revive: float = 0.0
 var _possess_ramp: int = ActorsScript.RAMP_ENEMY
 var _foot_solid: bool = false
@@ -332,6 +334,16 @@ func burst_sound() -> StringName:
 	return _burst_sound if _of != null and _of.detached else _body.burst_sound()
 
 
+## The body (its actor id) it lends an element to or holds, `Actors.NONE` for none, and the element
+## card it lends (`Actor.tied_to`, `tied_element`).
+func tied_to() -> int:
+	return _tied_to if _of != null and _of.detached else _body.tied_to
+
+
+func tied_element() -> StringName:
+	return _tied_element if _of != null and _of.detached else _body.tied_element
+
+
 ## How far a teammate's revive of it has come, 0 to 1 (its Downed component's `revive_progress`; 0
 ## with none).
 func revive_progress() -> float:
@@ -560,6 +572,8 @@ func _take_cold(body: Actor) -> void:
 	_stagger_kind = body.stagger_kind()
 	_bursting = body.bursting
 	_burst_sound = body.burst_sound() if body.bursting else &""
+	_tied_to = body.tied_to
+	_tied_element = body.tied_element
 	if body.state_triggers != null:
 		_state_id = body.state_triggers.state_id()
 	if body.downed != null:

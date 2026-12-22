@@ -210,10 +210,10 @@ var start_sigils: Array = []
 ## By button: the levels of `start_cards` by slot (run loop RL6a: a PackedInt32Array a staff, a loadout's
 ## hands' through `Inventory.hand_levels`; none, or a button past it: every card at the first level).
 var start_levels: Array = []
-## The element card its staffs are lent (`lend`; `&""`: none), and the staffs (a bit each) still to be
+## The element cards its staffs are lent (`lend`), in their order, and the staffs (a bit each) still to be
 ## built again for it: busy ones, till their cast is out (`_take_lent`). A staff's own cards (`_cards`)
-## never change for it, so nobody takes the lent card out of a staff.
-var lent: StringName = &""
+## never change for it, so nobody takes a lent card out of a staff.
+var lent: Array[StringName] = []
 var _lent_due: int = 0
 ## What `_push_place` sent last: the feet, aim and staff on show it was worked out from (INF feet:
 ## send at the next step), the anchor and the staff tip it sent.
@@ -377,19 +377,20 @@ func step(delta: float) -> void:
 
 # --- An element lent (graveyard GY11) ----------------------------------------------------
 
-## Its staffs take on the element card `card` (`&""`: none any more) wherever they have a free place for
-## it (`with_lent`), until another is lent. A staff changes between its casts, never in one: one that
-## waits for a landing, winds up, holds a sustained carrier or has firings of a cast still to leave changes once that is
-## out, so a telegraph always comes true, and its cycle goes on where it was. What it cast before (a
-## bolt in the air, a beam that burns) keeps the element it was cast with.
-func lend(card: StringName) -> void:
-	if card == lent:
+## Its staffs take on the element cards `cards`, in their order, wherever they have a free place for
+## them (`with_lent`), until others are lent (none: no more). A staff changes between its casts, never
+## in one: one that waits for a landing, winds up, holds a sustained carrier or has firings of a cast
+## still to leave changes once that is out, so a telegraph always comes true, and its cycle goes on
+## where it was. What it cast before (a bolt in the air, a beam that burns) keeps the elements it was
+## cast with.
+func lend(cards: Array[StringName]) -> void:
+	if cards == lent:
 		return
-	lent = card
+	lent = cards.duplicate()
 	_lent_due = (1 << staff_count) - 1
 
 
-## Every staff that is free takes the lent card, or lets it go.
+## Every staff that is free takes the lent cards, or lets them go.
 func _take_lent() -> void:
 	for at in staff_count:
 		if _lent_due & (1 << at) == 0 or is_waiting(at) or actor.spells.is_staff_busy(number, at):
@@ -400,31 +401,36 @@ func _take_lent() -> void:
 		_lent_due &= ~(1 << at)
 
 
-## `cards` with the element card `card` in their free places, and `card_levels` moved with them:
-## [cards, levels]. In every empty slot a carrier follows, once a carrier (an element shapes the next
-## carrier after it); with none, but a slot free after its cards, in front, its cards one slot on. A
-## staff with no free place is as it was.
-func with_lent(cards: Array[StringName], card_levels: PackedInt32Array, card: StringName) -> Array:
+## `cards` with the element cards `elements` in their free places, and `card_levels` moved with them:
+## [cards, levels]. Before each carrier, in the empty slots between it and the carrier before it (an
+## element shapes the next carrier after it): the slots nearest the carrier, the elements in their
+## order. With no such slot anywhere, but slots free after its cards, in front, its cards that many
+## slots on. Each element takes a slot: with too few, the first ones go in and the others wait for one
+## to go. A staff with no free place is as it was.
+func with_lent(cards: Array[StringName], card_levels: PackedInt32Array, elements: Array[StringName]) -> Array:
 	var row: Array[StringName] = cards.duplicate()
 	var levels: PackedInt32Array = card_levels.duplicate()
-	var last_carrier: int = -1
+	var free := PackedInt32Array()
 	var placed: bool = false
-	var open: bool = false
-	for slot in range(row.size() - 1, -1, -1):
-		if row[slot] == &"" and open:
-			row[slot] = card
-			placed = true
-			open = false
-		elif row[slot] != &"" and actor.spells.component_kind(row[slot]) == &"carrier":
-			open = true
-			last_carrier = maxi(last_carrier, slot)
-	if not placed and last_carrier >= 0:
-		var free: int = row.find(&"")
-		if free >= 0:
-			row.remove_at(free)
-			row.push_front(card)
-			if free < levels.size():
-				levels.remove_at(free)
+	var carries: bool = false
+	for slot in row.size():
+		if row[slot] == &"":
+			free.append(slot)
+		elif actor.spells.component_kind(row[slot]) == &"carrier":
+			carries = true
+			var many: int = mini(elements.size(), free.size())
+			for n in many:
+				row[free[free.size() - many + n]] = elements[n]
+			placed = placed or many > 0
+			free.clear()
+	if not placed and carries:
+		var many: int = mini(elements.size(), free.size())
+		for n in range(many - 1, -1, -1):
+			var slot: int = row.rfind(&"")
+			row.remove_at(slot)
+			row.push_front(elements[n])
+			if slot < levels.size():
+				levels.remove_at(slot)
 				levels.insert(0, CardLevels.FIRST)
 	return [row, levels]
 
@@ -1338,7 +1344,7 @@ func _sense_relics(from_bag: bool) -> bool:
 	return actor.spells.sense_relics(number, _effects.shaping)
 
 
-## Compile (or find) and install staff `at`, with the card it is lent; `keep_turn`: its cycle goes on
+## Compile (or find) and install staff `at`, with the cards it is lent; `keep_turn`: its cycle goes on
 ## where it was.
 func _install(at: int, keep_turn: bool = false) -> void:
 	# A staff built again starts anew: a cast of the old one that waited for a landing is not made.
@@ -1348,7 +1354,7 @@ func _install(at: int, keep_turn: bool = false) -> void:
 		return
 	var cards: Array[StringName] = _cards[at]
 	var levels: PackedInt32Array = _levels[at]
-	if lent != &"":
+	if not lent.is_empty():
 		var with: Array = with_lent(cards, levels, lent)
 		cards = with[0]
 		levels = with[1]

@@ -1,0 +1,93 @@
+extends "res://tests/support/suite.gd"
+## The thread between a body and the one it is tied to (gameplay/feel/threads.gd; the owner,
+## 2026-12-22): it grows out, takes the colour of the element lent, and as its body falls or is let go
+## it snaps over frames, the others staying; nothing appears or goes in one jump.
+const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+const ThreadsScript := preload("res://gameplay/feel/threads.gd")
+
+const FRAME: float = 1.0 / 60.0
+
+var _world: Fixture
+var _threads: ThreadsScript
+var _near: NearBodiesScript
+
+
+func before_each() -> void:
+	_world = Fixture.new(root)
+	_threads = own(ThreadsScript.new()) as ThreadsScript
+	_threads.registry = root.get_node("Registry")
+	_near = NearBodiesScript.new()
+	root.add_child(_threads)
+
+
+func after_each() -> void:
+	_world.free_all()
+
+
+func _imp(at: Vector2) -> Actor:
+	return _world.actor(at, [&"health", &"hurtbox"], Fixture.Scripted.new())
+
+
+func _run(frames: int) -> void:
+	for i in frames:
+		_near.gather(_world.table.view, null)
+		_threads.step(FRAME, _world.table.view, _near)
+
+
+func test_it_grows_and_snaps_over_frames_and_the_others_stay() -> void:
+	var boss: Actor = _imp(Vector2(100.0, 50.0))
+	var one: Actor = _imp(Vector2(0.0, 0.0))
+	var two: Actor = _imp(Vector2(200.0, 0.0))
+	_run(1)
+	check_equal(_threads.count, 0, "nobody is tied")
+	check(not _threads.visible, "and nothing is drawn")
+	one.tie(boss.id, &"fire")
+	two.tie(boss.id, &"frost")
+	_run(1)
+	check_equal(_threads.count, 2, "one thread each")
+	check(_threads.shown_of(one.id) > 0.0 and _threads.shown_of(one.id) < 0.2, "it grows, not in one frame: %s" % _threads.shown_of(one.id))
+	_run(60)
+	check_equal(_threads.shown_of(one.id), 1.0, "then it is whole")
+	check(not _threads.color_of(one.id).is_equal_approx(_threads.color_of(two.id)), "each in its element's colour")
+	one.tie(ActorsScript.NONE, &"")
+	_run(1)
+	check(_threads.shown_of(one.id) > 0.8 and _threads.shown_of(one.id) < 1.0, "it snaps over frames: %s" % _threads.shown_of(one.id))
+	check_equal(_threads.shown_of(two.id), 1.0, "the other stays")
+	_run(60)
+	check_equal([_threads.count, _threads.shown_of(two.id)], [1, 1.0], "then it is gone")
+
+
+func test_a_body_that_only_holds_has_a_pale_thread_and_changes_colour_slowly() -> void:
+	var boss: Actor = _imp(Vector2(100.0, 50.0))
+	var one: Actor = _imp(Vector2(0.0, 0.0))
+	one.tie(boss.id, &"")
+	_run(40)
+	check(_threads.color_of(one.id).is_equal_approx(ThreadsScript.HOLD_COLOR), "pale")
+	one.tie(boss.id, &"fire")
+	_run(1)
+	var after: Color = _threads.color_of(one.id)
+	check(not after.is_equal_approx(ThreadsScript.HOLD_COLOR) and after.g > 0.6, "on its way to the element's: %s" % after)
+	check_equal(_threads.count, 1, "the same thread")
+
+
+func test_it_goes_as_a_body_leaves_play_and_with_the_room() -> void:
+	var boss: Actor = _imp(Vector2(100.0, 50.0))
+	var one: Actor = _imp(Vector2(0.0, 0.0))
+	var two: Actor = _imp(Vector2(50.0, 90.0))
+	one.tie(boss.id, &"fire")
+	two.tie(boss.id, &"frost")
+	_run(60)
+	var one_id: int = one.id
+	one.leave_play()
+	_run(1)
+	check(_threads.shown_of(one_id) < 1.0 and _threads.shown_of(one_id) > 0.0, "it snaps as its body goes")
+	boss.leave_play()
+	_run(1)
+	check(_threads.shown_of(two.id) < 1.0 and _threads.shown_of(two.id) > 0.0, "and as the one it is tied to goes")
+	_run(60)
+	check_equal(_threads.count, 0, "none is left")
+	two.tie(one.id, &"")
+	_threads.clear()
+	check_equal(_threads.count, 0, "a new room clears them")

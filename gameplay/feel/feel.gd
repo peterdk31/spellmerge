@@ -125,6 +125,7 @@ const WindGathersScript := preload("res://gameplay/feel/wind_gathers.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const SwallowedPropsScript := preload("res://gameplay/feel/swallowed_props.gd")
 const WokenPropsScript := preload("res://gameplay/feel/woken_props.gd")
+const ThreadsScript := preload("res://gameplay/feel/threads.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
 const HeldSoundsScript := preload("res://gameplay/feel/held_sounds.gd")
 const CastSoundsScript := preload("res://gameplay/feel/cast_sounds.gd")
@@ -672,6 +673,8 @@ var _remnants: RemnantsScript = null
 var _swallowed: SwallowedPropsScript = null
 ## Props an add woke from, fading out as it rises (`woken_props.gd`).
 var _woken: WokenPropsScript = null
+## The threads between a body and those that lend it an element or hold it (`threads.gd`).
+var _threads: ThreadsScript = null
 ## Every actor's damage numbers (`damage_number_drawer.gd`, props W5).
 var _numbers: DamageNumberDrawerScript = null
 ## The markers at the screen's edge for teammates in none of this machine's views
@@ -1208,6 +1211,9 @@ func _ready() -> void:
 	_woken = WokenPropsScript.new()
 	_woken.name = "WokenProps"
 	add_child(_woken)
+	_threads = ThreadsScript.new()
+	_threads.name = "Threads"
+	add_child(_threads)
 	if audio == null:
 		audio = get_node_or_null("/root/Audio") as AudioScript
 	_held = HeldSoundsScript.new()
@@ -1762,6 +1768,10 @@ func step(real_delta: float) -> void:
 		_swallowed.step(real_delta)
 	if _woken != null:
 		_woken.step(real_delta)
+	if _threads != null:
+		_threads.registry = registry
+		var threads_table: ActorsScript = _actor_table()
+		_threads.step(real_delta, threads_table.view if threads_table != null else null, _near_bodies)
 	if _numbers != null:
 		_numbers.step(real_delta)
 	_job_statuses._step_statuses(real_delta)

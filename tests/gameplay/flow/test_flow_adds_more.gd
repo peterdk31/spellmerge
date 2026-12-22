@@ -226,29 +226,63 @@ func _lenders() -> void:
 	boss_data.phases[0].adds = entries
 
 
-func test_the_last_raised_lends_its_element_and_the_next_when_it_falls() -> void:
+func test_all_that_lend_lend_together_and_each_fall_takes_its_own() -> void:
 	_lenders()
-	boss_data.staffs = [_staff_of([&"", &"bolt"], 2), _staff_of([&"fire", &"bolt"], 2), _staff_of([&"bolt"], 2)] as Array[StaffCards]
+	boss_data.staffs = [_staff_of([&"", &"", &"", &"bolt"], 4), _staff_of([&"fire", &"bolt"], 2), _staff_of([&"bolt"], 3)] as Array[StaffCards]
 	var boss: Actor = _start(1)
 	# Its AI presses nothing: only what is lent changes its staffs.
 	boss.controller.set_physics_process(false)
 	_begin(boss)
 	var called: Array[Actor] = _called()
-	check_equal(boss.caster.lent, &"storm", "the last raised lends")
+	check_equal(boss.caster.lent, [&"fire", &"frost", &"storm"] as Array[StringName], "every one lends, in the order they were raised")
 	_free_staffs(boss)
-	check(_casts(boss).has(&"storm"), "a staff with a free place takes it: %s" % [_casts(boss)])
-	check(not _casts(boss, 1).has(&"storm"), "a full one stays as it is: %s" % [_casts(boss, 1)])
-	check(_casts(boss, 2).has(&"storm"), "a free place after its cards does too: %s" % [_casts(boss, 2)])
-	check_equal(boss.caster.cards_of(0), [&"", &"bolt"] as Array[StringName], "the cards it holds stay its own")
-	_kill(called[0])
-	check_equal(boss.caster.lent, &"storm", "an earlier one falls: nothing changes")
-	_kill(called[2])
-	check_equal(boss.caster.lent, &"frost", "the last falls: the next one's")
-	_free_staffs(boss)
-	check(_casts(boss).has(&"frost") and not _casts(boss).has(&"storm"), "taken on: %s" % [_casts(boss)])
+	check_equal(_casts(boss), [&"bolt", &"fire", &"frost", &"storm"] as Array[StringName], "a staff with room takes them all")
+	check_equal(_casts(boss, 1), [&"bolt", &"fire"] as Array[StringName], "a full one stays as it is")
+	check_equal(_casts(boss, 2), [&"bolt", &"fire", &"frost"] as Array[StringName], "one with two free places takes the first two")
+	check_equal(boss.caster.cards_of(0), [&"", &"", &"", &"bolt"] as Array[StringName], "the cards it holds stay its own")
 	_kill(called[1])
+	check_equal(boss.caster.lent, [&"fire", &"storm"] as Array[StringName], "one falls: its element alone goes")
+	_free_staffs(boss)
+	check_equal(_casts(boss, 2), [&"bolt", &"fire", &"storm"] as Array[StringName], "and the one that waited for a place comes in")
+	_kill(called[0])
+	_kill(called[2])
 	_free_staffs(boss)
 	check_equal(_casts(boss), [&"bolt"] as Array[StringName], "none left: its magic is plain")
+
+
+func test_two_that_lend_the_same_count_once_until_both_are_down() -> void:
+	adds.lends = &"frost"
+	adds.count = 2
+	boss_data.staffs = [_staff_of([&"", &"", &"bolt"], 3)] as Array[StaffCards]
+	var boss: Actor = _start(1)
+	boss.controller.set_physics_process(false)
+	_begin(boss)
+	_free_staffs(boss)
+	check_equal(_casts(boss), [&"bolt", &"frost"] as Array[StringName], "frost once")
+	var called: Array[Actor] = _called()
+	check_equal([called[0].tied_to, called[1].tied_to], [boss.id, boss.id], "both are tied to it")
+	_kill(called[0])
+	check_equal(boss.caster.lent, [&"frost"] as Array[StringName], "one falls: the other lends still")
+	_kill(called[1])
+	check_equal(boss.caster.lent, [] as Array[StringName], "both are down")
+
+
+## Whom an add is tied to (what the threads are drawn by): its caller while it lends or holds, nobody else.
+func test_an_add_is_tied_to_its_caller_while_it_lends_or_holds() -> void:
+	_lenders()
+	var entries: Array[EnemyAdds] = boss_data.phases[0].adds
+	entries[1].lends = &""
+	entries[1].holds = true
+	entries[2].lends = &""
+	var boss: Actor = _start(1)
+	_begin(boss)
+	var called: Array[Actor] = _called()
+	check_equal([called[0].tied_to, called[0].tied_element], [boss.id, &"fire"], "one that lends")
+	check_equal([called[1].tied_to, called[1].tied_element], [boss.id, &""], "one that holds")
+	check_equal(called[2].tied_to, Actors.NONE, "a plain one is not")
+	check_equal([called[0].seen.tied_to(), called[0].seen.tied_element()], [boss.id, &"fire"], "its view row says so")
+	events.adds_dismissed.emit(boss.id, Phases.adds_key(0, 0))
+	check_equal(called[0].tied_to, Actors.NONE, "let go, it is not any more")
 
 
 ## The boss's staffs take what they are due, whatever its AI winds up.
@@ -269,7 +303,7 @@ func test_a_cast_winding_up_leaves_as_it_was_and_the_next_has_the_element() -> v
 	var tag: int = spells.current_tag(number, 0)
 	var turn: int = spells.cast_index(number, 0)
 	_begin(boss)
-	check_equal(boss.caster.lent, &"fire", "fire is lent")
+	check_equal(boss.caster.lent, [&"fire"] as Array[StringName], "fire is lent")
 	while boss.caster.is_winding(0) and steps < 1200:
 		check_equal(spells.current_tag(number, 0), tag, "the cast winding up is the one that leaves")
 		tick.run(STEP)
@@ -289,7 +323,7 @@ func test_a_cast_that_waits_for_a_landing_is_not_lost() -> void:
 	boss.caster._wait(0, true, true)
 	# By hand: no step makes the waiting cast.
 	boss.phases.begin(0)
-	check_equal(boss.caster.lent, &"fire", "fire is lent")
+	check_equal(boss.caster.lent, [&"fire"] as Array[StringName], "fire is lent")
 	boss.caster._take_lent()
 	check(boss.caster.is_waiting(0), "the cast still waits")
 	check(not _casts(boss).has(&"fire"), "so the staff is as it was")
@@ -337,8 +371,35 @@ func test_where_a_lent_card_goes() -> void:
 		var levels := PackedInt32Array()
 		for at in cards.size():
 			levels.append(at + 1 if cards[at] != &"" else 1)
-		var got: Array = caster.with_lent(cards, levels, &"fire")
+		var got: Array = caster.with_lent(cards, levels, [&"fire"] as Array[StringName])
 		check_equal(Array(got[0] as Array[StringName]), row[1], "%s" % [row[0]])
+		for at in cards.size():
+			if cards[at] != &"":
+				check_equal((got[1] as PackedInt32Array)[(got[0] as Array).find(cards[at])], at + 1, "%s: %s keeps its level" % [row[0], cards[at]])
+
+
+## Several lent: the slots nearest each carrier, in their order; with too few, the first ones.
+func test_where_several_lent_cards_go() -> void:
+	var caster: Caster = _start(1).caster
+	var lent: Array[StringName] = [&"fire", &"frost", &"storm"]
+	var cases: Array = [
+		[[&"", &"", &"", &"bolt"], [&"fire", &"frost", &"storm", &"bolt"]],
+		[[&"", &"", &"", &"", &"bolt"], [&"", &"fire", &"frost", &"storm", &"bolt"]],
+		[[&"", &"bolt"], [&"fire", &"bolt"]],
+		[[&"", &"swift", &"", &"bolt"], [&"fire", &"swift", &"frost", &"bolt"]],
+		[[&"", &"bolt", &"", &"", &"beam"], [&"fire", &"bolt", &"fire", &"frost", &"beam"]],
+		[[&"swift", &"bolt", &"", &""], [&"fire", &"frost", &"swift", &"bolt"]],
+		[[&"swift", &"bolt"], [&"swift", &"bolt"]],
+	]
+	for row: Array in cases:
+		var cards: Array[StringName] = []
+		cards.assign(row[0])
+		var levels := PackedInt32Array()
+		for at in cards.size():
+			levels.append(at + 1 if cards[at] != &"" else 1)
+		var got: Array = caster.with_lent(cards, levels, lent)
+		check_equal(Array(got[0] as Array[StringName]), row[1], "%s" % [row[0]])
+		check_equal((got[1] as PackedInt32Array).size(), cards.size(), "%s: a level a slot" % [row[0]])
 		for at in cards.size():
 			if cards[at] != &"":
 				check_equal((got[1] as PackedInt32Array)[(got[0] as Array).find(cards[at])], at + 1, "%s: %s keeps its level" % [row[0], cards[at]])

@@ -77,8 +77,8 @@ const SLIDE_OVER: float = 1.25
 ## Their caller is dazed as the last of them falls, as its phase says (`EnemyPhase.daze_seconds`); of
 ## several such entries, as the last of them all does. Again each time a wave of them is broken.
 @export var dazes: bool = false
-## The element card their caller's staffs take on while one of them lives (none: nothing). Of several
-## alive the last raised lends (`RoomAdds.lent_to`, `Caster.lend`).
+## The element card their caller's staffs take on while one of them lives (none: nothing). Several
+## alive lend together, each its own (`RoomAdds.lent_to`, `Caster.lend`).
 @export var lends: StringName = &""
 ## They circle their caller at this many pixels (0: they move by themselves), turning
 ## `circle_speed` degrees a second (below 0: the other way), and slide to their place on it at

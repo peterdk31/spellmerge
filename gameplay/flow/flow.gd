@@ -2275,7 +2275,7 @@ func _leave_prop(add: Actor) -> void:
 
 
 ## As an add stood or went (or a call ended), every body that calls adds is told of its own: how many of
-## each entry of its phase live or are to come (`Phases.count_adds`), and the element it is lent
+## each entry of its phase live or are to come (`Phases.count_adds`), and the elements it is lent
 ## (`Caster.lend`).
 func _tell_callers() -> void:
 	if not adds.changed:

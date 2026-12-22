@@ -32,10 +32,10 @@ def fin(x,sec=.12,mix=-17.,lowcut=70.):              # a breath of near room, no
     k=N(.02); y[-k:]*=np.linspace(1,0,k); return y/np.abs(y).max()
 glide=lambda n,pts:2**np.interp(T(n),[p[0] for p in pts],[np.log2(p[1]) for p in pts])
 # --- dash
-def dash1(r): n=N(.2); return fin(rush(n,r,glide(n,((0,2200),(.02,5800),(.07,4000),(.16,2000))),.75,env(n,0,.014,.03))+.12*knock(n,.002,210,18,r))
+def dash1(r): n=N(.2); return fin(rush(n,r,glide(n,((0,4200),(.008,5800),(.07,4000),(.16,2000))),.75,env(n,0,.005,.034))+.12*knock(n,0,210,18,r)+.3*crack(n,0,r,1800,8000,1.5))
 def dash2(r): n=N(.2); return fin(.9*crack(n,.0,r,1800,9000,2.)+.75*rush(n,r,glide(n,((0,5200),(.05,3000),(.12,1500))),.6,env(n,.001,.003,.028))+.25*knock(n,0,260,14,r))
-def dash3(r):
-    n=N(.24); a=rush(n,r,glide(n,((0,5200),(.03,3600),(.07,2400))),.6,env(n,0,.006,.01)); b=rush(n,r,glide(n,((0,3000),(.07,5200),(.12,2800),(.2,1600))),.5,env(n,.036,.006,.026)); return fin(.6*a+.9*b+.35*crack(n,0,r,2200,9000,1.5))
+def dash3(r):                                        # the burst first, at once; then the air zips away, rising and quieter
+    n=N(.24); a=rush(n,r,glide(n,((0,5600),(.03,3400),(.07,2400))),.7,env(n,0,.002,.014)); b=rush(n,r,glide(n,((0,3000),(.05,5600),(.12,7600))),.5,env(n,.022,.016,.022)); return fin(a+.42*b+.5*crack(n,0,r,1800,9000,2.))
 # --- coin: a thin free disc, its partials in pairs
 DISC=np.array([1,1.73,2.33,3.91,4.11,6.3])
 def disc(n,at,f0,t60,lv,r,hard=1.):
@@ -62,17 +62,17 @@ def hit3(r): n=N(.12); return fin(1.*crack(n,0,r,900,5500,6.)+.35*crack(n,.011,r
 # --- Bolt
 def bcast1(r): n=N(.22); return fin(crack(n,0,r,1400,8000,3.)+.5*knock(n,0,230,20,r)+.55*rush(n,r,glide(n,((0,4600),(.06,3000),(.16,1500))),.6,env(n,.002,.004,.036)))
 def bcast2(r): n=N(.26); f=196*r.uniform(.97,1.03); return fin(modes(n,0,f*np.array([1,2.01,3.03,4.07,5.13,7.3,9.6]),[.5,.7,.6,.5,.45,.35,.3],[.11,.1,.08,.065,.05,.035,.025],r)+.8*crack(n,0,r,2000,9000,1.2)+.5*rush(n,r,glide(n,((0,3800),(.12,1900))),.6,env(n,.004,.006,.03)))
-def bcast3(r): n=N(.2); return fin(rush(n,r,glide(n,((0,1200),(.022,5200),(.06,3600),(.14,1800))),.7,env(n,0,.012,.03))+.8*crack(n,.014,r,1800,9000,2.)+.35*knock(n,.013,280,14,r))
+def bcast3(r): n=N(.2); return fin(1.1*crack(n,0,r,1800,9000,3.)+.75*rush(n,r,glide(n,((0,6400),(.05,3800),(.14,1900))),.65,env(n,0,.003,.032))+.35*knock(n,0,280,14,r))
 def bhit1(r): n=N(.16); return fin(1.3*crack(n,0,r,1200,8000,6.)+.62*knock(n,.0003,215,18,r))
 def bhit2(r): n=N(.18); return fin(modes(n,0,np.array([410,930,1660,2750,4100])*r.uniform(.96,1.04),[.8,.9,.9,.75,.5],[.075,.065,.055,.04,.028],r)+1.2*crack(n,0,r,1800,9000,3.)+.3*knock(n,0,160,18,r))
-def bhit3(r): n=N(.2); return fin(.45*rush(n,r,glide(n,((0,5600),(.02,4200))),.45,env(n,0,.012,.004))+1.*crack(n,.016,r,1500,9000,3.)+.7*knock(n,.016,230,18,r)+.3*rush(n,r,glide(n,((0,3000),(.15,1300))),.7,env(n,.018,.003,.03)))
+def bhit3(r): n=N(.2); return fin(1.4*crack(n,0,r,1500,9000,4.)+.6*knock(n,0,230,18,r)+.3*rush(n,r,glide(n,((0,5600),(.04,3400),(.15,1500))),.6,env(n,.001,.004,.026)))   # a knock, and the rest flies on
 # --- an enemy's death
 def death1(r): n=N(.42); return fin(1.6*crack(n,0,r,1100,8000,7.)+.9*knock(n,0,160,26,r)+.42*rush(n,r,glide(n,((0,3600),(.1,2400),(.35,1000))),.9,env(n,.012,.03,.085)),.25,-15)
-def death2(r): n=N(.5); return fin(.9*crack(n,0,r,1600,9000,3.)+.6*knock(n,0,190,22,r)+.3*rush(n,r,glide(n,((0,1800),(.1,4200),(.35,9000))),.6,env(n,.01,.07,.07)),.3,-14)
+def death2(r): n=N(.5); return fin(1.6*crack(n,0,r,1400,9000,5.)+.7*knock(n,0,190,22,r)+.2*rush(n,r,glide(n,((0,1800),(.1,4200),(.35,9000))),.6,env(n,.01,.07,.07)),.3,-14)
 def death3(r): n=N(.42); return fin(1.5*crack(n,0,r,1300,8000,6.)+.6*knock(n,0,185,22,r)+sum(l*(modes(n,a,np.array([620,1340,2450])*q,[.8,.7,.5],[.05,.04,.028],r)+.6*crack(n,a,r,2000,9000,1.5)) for a,l,q in ((.095,.5,1.),(.17,.3,1.35))),.25,-15)
 # --- fire: A a flame that catches, B a few clean snaps, C a sear
 def snap(n,at,r,lv=1.,hz=1900.): return lv*(crack(n,at,r,1500,9000,1.8)+.55*modes(n,at,np.array([1,1.7,2.6])*hz*r.uniform(.8,1.25),[.8,.6,.4],[.02,.015,.01],r)+.25*knock(n,at,420,8,r))
-def fcA(r): n=N(.55); e=env(n,0,.012,.15,1.2); return fin(flame(n,r,170,-1.5,1.15,17)*e*.8+.35*snap(n,.004,r)+.2*snap(n,.13,r)+.15*snap(n,.24,r),.2,-18)
+def fcA(r): n=N(.55); e=env(n,0,.004,.13,1.1)*(1+1.2*np.exp(-T(n)/.03)); return fin(flame(n,r,170,-1.5,1.15,17)*e*.6+.7*snap(n,0,r)+.4*crack(n,0,r,1500,8000,4.)+.2*snap(n,.13,r)+.15*snap(n,.24,r),.2,-18)
 def fhA(r): n=N(.6); return fin(flame(n,r,130,-1.6,1.15,16)*env(n,0,.008,.15,1.1)*.8+.9*crack(n,0,r,1200,8000,4.)+.6*knock(n,0,170,26,r)+.22*snap(n,.16,r)+.16*snap(n,.29,r),.2,-18)
 def fcB(r): n=N(.4); return fin(snap(n,0,r)+.6*snap(n,.055,r,1,2300)+.4*snap(n,.12+r.uniform(-.01,.01),r,1,1600)+.3*snap(n,.21,r,1,2700)+.12*flame(n,r,300,-1.,.6,16)*env(n,0,.02,.1),.2,-18)
 def fhB(r): n=N(.45); return fin(1.2*snap(n,0,r,1,1300)+.7*knock(n,0,190,22,r)+.6*snap(n,.045,r)+.45*snap(n,.1,r,1,2500)+.3*snap(n,.19,r)+.12*flame(n,r,300,-1.,.6,16)*env(n,0,.01,.12),.2,-18)

@@ -50,7 +50,7 @@ for nm,b,f in (("now",bank_old,"now"),("fire A, the 1s",S_["1"],"A")): y=fight(6
 lift=lambda P,to:[(n,x*db(to)) for n,x in P]
 E1=np.concatenate([x for _,x in F]); up=-27-meter.integrated(E1); print("fights lifted by",round(up,1),"dB; levels as heard, now vs 1s:",[round(meter.integrated(x),1) for _,x in F])
 print("music",round(meter.integrated(M),1)); gm=-21-meter.integrated(M)
-b6.go(T+[("   ",gap(.5))]+sum([[p,("   ",gap(.35))] for p in lift(F,up)],[])+lift(G,gm),"sharp_round12.mp4",-28.5)
+b6.go(T+[("   ",gap(.5))]+sum([[p,("   ",gap(.35))] for p in lift(F,up)],[])+lift(G,gm),"sharp_round12b.mp4",-28.5)
 from crisp import measure
 print("\n%-22s >2k%%  >5k%%  median  front ms  95%% in ms  events"%"all variants, median")
 def row(n,v): q=[measure(x) for x in v]; g=lambda k:np.median([a[k] for a in q]); print(f"{n:22s} {g('over2k'):5.1f} {g('over5k'):5.1f} {g('median'):7.0f} {g('attack_ms'):8.1f} {g('t95_ms'):9.0f} {g('events'):7.0f}")

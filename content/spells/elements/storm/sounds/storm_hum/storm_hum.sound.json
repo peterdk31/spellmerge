@@ -14,14 +14,6 @@
    "sing": 0.7
   },
   {
-   "name": "whirls",
-   "source": "wind_open",
-   "last": 0.6,
-   "rate": 1.1,
-   "calm": 0.2,
-   "gain": -7
-  },
-  {
    "name": "shutter",
    "source": "chatter",
    "material": "wood",
@@ -54,5 +46,5 @@
   "limit": 11
  },
  "gain": -3,
- "notes": "Storm held: one gust on another's heels past posts and gaps, all of it climbing and sinking together, and something of wood knocked about by the hardest of them."
+ "notes": "Storm held: one gust on another's heels past posts and gaps, all of it climbing and sinking together, and something of wood knocking loose now and then."
 }

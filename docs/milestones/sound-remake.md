@@ -12,14 +12,14 @@
 - **`staff_graveyard`** was written for the hub: "I really like the music now! It might just be a bit too dramatic for just the hub (the choir and all). But keep this as piece for a graveyard of the fallen staffs. A new boss location." Nothing plays it until that place is built (`WAITING_MUSIC`, tests/sound_room/sound_names.gd).
 - **Fire** is grown from the one the owner knew as fire, a campfire: crackle with silence between, and little flame (`acoustic/fire.py`). The spell catching is `fire_hint`, the held burn `fire_hum` and `broom_burning`, the fireball `broom_ignite`. The approved **fire hit** has no id of its own yet: a crackle whose `rate` falls from 80 to 10 within 0.3 s, with `snaps` `[[0, 1], [0.009, 0.8], [0.03, 0.6], [0.075, 0.5]]` and `deep` 1.6, over a flame at -22 dB. Batch 4's reactions with fire in them (`reaction_flare`, `reaction_kindle`) start from it.
 - **Wind** is two sources the owner picked (2026-12-22; the first wind "doesn't sound good", the engine's other new voices do): `wind_gaps`, past posts and gaps, for rooms with walls and for ruins (heard in an `open` room of 1.6 s at -12), and `wind_open`, over open ground, for wide, open places (1.2 s at -20: more room blurs it into static). A third, a storm's gust howling through a gap, was not chosen: a spell that needs wind is built on these two.
-- **The elements' voices** (batch 3; a sound with an element in it is made of these and no others, so it stays in the family):
-  - **Fire:** `crackle`, dense where it takes and thinning to silence, with a `flame` 16 to 22 dB under it.
-  - **Frost:** `breaks` running out from 500 Hz up to 3.6 kHz over an `ice` body's low knock (about 310 Hz); held, ice in `chatter`, sticking and slipping.
-  - **Lightning:** the `lightning` blow, dry and small (`size` 2.2 to 2.8), always with a low `push` or `impact` under it; held, bare `chatter` in bouts.
+- **The elements' voices** (batch 3; a sound with an element in it starts from these, so it stays in the family):
+  - **Fire:** `crackle`, dense where it takes and thinning to silence, with a `flame` well under it (16 to 22 dB; 10 where it burns on).
+  - **Frost:** `breaks` running out from about 600 Hz up to 3.6 kHz over an `ice` body's low knock (about 310 Hz) and a low `push`; held, ice in `chatter`, sticking and slipping, with a crack now and then.
+  - **Lightning:** the `lightning` blow, dry and small (`size` 2.2 to 2.8), which has its own low blow in it; a zap adds a sharp `shot` for its snap and a `push` under it. Held, bare `chatter` in bouts.
   - **Storm:** one `shove` of air, `wind_gaps` (`pitch` 66 to 74) going by after it, and what it knocks about: `flaps` of cloth, wood in `chatter`.
-  - **Water:** `splash` (`size` about 0.7, little `spray`) and big slow bubbles after it (`water` from 150 to 950 Hz, `wash` 0); held, bubbles first and short `surge` waves 4 dB under them.
-  - **Void:** `hollow` (`pitch` 84 to 150, sinking) swelling out of nothing and stopping dead, a low `push` and a `stone` body shutting where it stops, then silence.
-  - **Mend:** low `harp` strings (A2 to A3) on a `wood` body, over one soft heartbeat (`skin` or `hide` at about 60 Hz).
+  - **Water:** `splash` (`size` about 0.7, little `spray`) over a low `push`, and big slow bubbles after it (`water` from 150 to 950 Hz, `wash` 0); held, bubbles first and short `surge` waves 4 dB under them.
+  - **Void:** `hollow` (`pitch` 84 to 150, sinking) swelling out of nothing and stopping dead, a low `push` and a `stone` body shutting where it stops, then silence; held, a stone drawn in now and then.
+  - **Mend:** low `harp` strings (A2 to A3) over a soft heartbeat (`skin` or `hide` at about 60 Hz), a `wood` body under the first of them.
 - **Master ends in a limiter** (`default_bus_layout.tres`) that holds only the peaks of many blows at once. On the desktop only: the web build plays sounds as samples (Godot's default there), which pass no bus effect, so the levels must be right without it.
 
 ## The batches

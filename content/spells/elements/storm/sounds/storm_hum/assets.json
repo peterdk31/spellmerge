@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/storm/sounds/storm_hum/storm_hum.sound.json",
-			"recipe_hash": "sha256:e2df9f8185630aa34425273a8a42d9cf476625fdeb75c8c342886a50d37d0c61",
-			"audio_hash": "sha256:ded25a3bcdb99ba55ca836b453ad496eca41c03e13c1157750ee9ed56cd59daf",
+			"recipe_hash": "sha256:f9eafce566f6071e822c059238961d861653b6fb17e1dd72c3e9f0ba61c647c4",
+			"audio_hash": "sha256:c4a1aa886972d6565e7505912e0752a28ee230b4bc0d1e688ba4b343ab59ae8f",
 			"loudness": -27.0,
-			"peak": -9.2
+			"peak": -10.0
 		}
 	]
 }

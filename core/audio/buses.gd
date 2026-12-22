@@ -7,10 +7,19 @@ extends RefCounted
 ## to at most VOLUME_RATE a second; silent, the bus is muted (nothing on it is mixed). A bus's
 ## volume is written only while it moves, so another Audio (a test's) is never fought.
 ##
+## **Headroom:** every one of them plays HEADROOM under its own level, so the balance between them is
+## their sounds' own (docs/STYLE.md, "Sound") and a crowd of four players' spells over the music stays
+## under full scale. On the buses and not in Master, whose limiter comes before its volume; a
+## browser's samples pass no limiter at all.
+##
 ## **The duck** (`duck`): `MusicDuck` lowered by the most any duck under way asks for, coming down
 ## over DUCK_IN seconds and back up over DUCK_OUT once the seconds of every deeper one are out: a
 ## ramp both ways. At most DUCKS at once; one more takes the place of the one with the least left.
 
+## Decibels the music, the effects, the ambience and the menus are all played at (the owner, 2026-12-22:
+## effects up to their level, everything lowered together for the room): with four players' crowd at
+## 0, 47% of its seconds passed full scale; at -3 none did, 0.6 dB to spare.
+const HEADROOM: float = -3.0
 ## How fast a volume follows its setting (a share of the whole, a second).
 const VOLUME_RATE: float = 4.0
 ## Seconds a duck comes in over, and lets up over.
@@ -129,4 +138,4 @@ static func _write(bus: StringName, share: float) -> void:
 	if at < 0:
 		return
 	AudioServer.set_bus_mute(at, share <= 0.0)
-	AudioServer.set_bus_volume_db(at, linear_to_db(share) if share > 0.0 else -80.0)
+	AudioServer.set_bus_volume_db(at, linear_to_db(share) + HEADROOM if share > 0.0 else -80.0)

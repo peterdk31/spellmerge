@@ -64,6 +64,7 @@ func _ready() -> void:
 		voice.max_distance = heard
 		voice.attenuation = attenuation
 		voice.panning_strength = pan
+		PlacedVoice.prepare(voice)
 		add_child(voice)
 		_voices.append(voice)
 		_follow.append(null)
@@ -104,13 +105,13 @@ func hold(stream: AudioStream, follow: Node2D, at: Vector2, seconds: float, volu
 	_at[slot] = where
 	if again:
 		_gain[slot] = 1.0 if ears.hears(where) else 0.0
-	voice.volume_db = volume + linear_to_db(maxf(_gain[slot], SILENT))
+	PlacedVoice.set_level(voice, volume + linear_to_db(maxf(_gain[slot], SILENT)))
 	voice.bus = bus
 	voice.global_position = ears.place(where)
 	if again:
 		voice.stream = stream
 		if audible:
-			voice.play()
+			PlacedVoice.play(voice)
 	return _last_handle
 
 
@@ -168,7 +169,7 @@ func step(delta: float) -> void:
 			if _fade[i] <= 0.0:
 				_remove(i)
 				continue
-			voice.volume_db = _volume[i] + linear_to_db(maxf(_gain[i] * _fade[i] / FADE, SILENT))
+			PlacedVoice.set_level(voice, _volume[i] + linear_to_db(maxf(_gain[i] * _fade[i] / FADE, SILENT)))
 			i += 1
 			continue
 		_left[i] -= delta
@@ -185,9 +186,9 @@ func step(delta: float) -> void:
 		var gain: float = move_toward(_gain[i], 1.0 if ears.hears(_at[i]) else 0.0, delta / FADE)
 		if gain != _gain[i]:
 			_gain[i] = gain
-			voice.volume_db = _volume[i] + linear_to_db(maxf(gain, SILENT))
+			PlacedVoice.set_level(voice, _volume[i] + linear_to_db(maxf(gain, SILENT)))
 		if audible and not voice.playing:
-			voice.play()
+			PlacedVoice.play(voice)
 		i += 1
 
 

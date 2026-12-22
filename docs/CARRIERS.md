@@ -811,7 +811,7 @@ straight out, turning 120 degrees a second times its speed cards (`CompiledSpell
 two Slow 10.8, Faster 180). After the cast its caster's aim does not move it, and their staff is free.
 It hits **every body it sweeps over**, each at most once every 0.15 s (the owner, 2026-12-22): at each
 step it casts rays through the wedge turned since the last one, no further apart at its tip than it is
-wide, only when a body it may hit lies there (`CarrierBeam._sweep`), and only as far as cover lets each go.
+wide, at most `SWEEP_MOST` (64), only when a body it may hit lies there (`CarrierBeam._sweep`), and only as far as cover lets each go.
 Its telegraph is a lane for each copy (Mirror, Nova, Split; `Orbit.LANES_MOST`, 8), from the circle out,
 its end's arrow pointing the way it will turn (gameplay/feel/lanes.gd). A copy that starts elsewhere
 (Penta, Skyfall, a totem) shows none. An enemy's staff may turn every second cast the other way

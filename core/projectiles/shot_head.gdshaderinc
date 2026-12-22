@@ -30,6 +30,12 @@ const float Q_CORE = 1.0;
 // The fragment's modes: a round light, pixels (a square, a cross, a line beside it).
 const float M_GLOW = 0.0;
 const float M_PIXELS = 2.0;
+// A foe's bead: its dark edge, a world pixel, inside what it hits; its base shade's share of the rest;
+// and what its light reaches past it. Smaller than FOE_LEAST (its radius in world pixels) it is drawn as any.
+const float FOE_EDGE = 2.0;
+const float FOE_BASE = 0.24;
+const float FOE_LIGHT = 8.0;
+const float FOE_LEAST = 2.0;
 // A neighbour or a line that is not there.
 const vec2 FAR = vec2(1.0e7);
 
@@ -62,6 +68,9 @@ void vertex() {
 	float z = L.zoom;
 	vec3 b = L.bits;
 	bool live = flag_set(flags, HF_LIVE);
+	// A foe's shot is drawn as large as it hits.
+	float hits = MODEL_MATRIX[0].x;
+	bool foe = L.player == ENEMY_PLAYER && hits >= FOE_LEAST;
 	bool lightning = bit_set(b, L_SPARKS);
 	bool pull = bit_set(b, L_PULL);
 	// The light: lightning flickers, void's is dimmer.
@@ -91,11 +100,11 @@ void vertex() {
 		if (quad == Q_LIGHT) {
 			m = M_GLOW;
 			// A speck's light is a smaller one.
-			float reach = speck ? 6.0 : 8.0 + 2.0 * z;
+			float reach = foe ? hits + FOE_LIGHT : (speck ? 6.0 : 8.0 + 2.0 * z);
 			q_lo = mid_world - reach;
 			q_hi = mid_world + reach;
 			a0 = vec4(mid_world, pull ? 0.45 : 0.0, 6.0);
-			a1 = vec4((speck ? 0.6 : 0.8) * flicker, speck ? 2.0 : 3.0 + z, 0.35 * flicker, reach);
+			a1 = vec4((speck ? 0.6 : 0.8) * flicker, foe ? hits : (speck ? 2.0 : 3.0 + z), 0.35 * flicker, reach);
 			k0 = vec4(hue, 1.0);
 		} else {
 			// The bead: its body's radius in art pixels (a speck's is its middle pixel and the
@@ -105,12 +114,13 @@ void vertex() {
 			// As big as the old `+` (the owner, 2026-11-26: the new detail at the old size, about
 			// as wide as the hit): 2z + 1 world pixels across, its rays' tips 2z + 0.5 art pixels
 			// from its middle.
-			float r = speck ? 0.0 : 0.6 + 0.9 * z;
+			// A foe's is its hit circle, with no rays (reach below 0).
+			float r = foe ? hits * ART_DETAIL : (speck ? 0.0 : 0.6 + 0.9 * z);
 			float reach = speck ? 0.0 : 2.0 * z + 0.5;
-			float half_size = (reach + 2.0) / ART_DETAIL;
+			float half_size = ((foe ? r : reach) + 2.0) / ART_DETAIL;
 			q_lo = mid_world - half_size;
 			q_hi = mid_world + half_size;
-			a0 = vec4(px, speck ? -1.0 : r, reach);
+			a0 = vec4(px, speck && !foe ? -1.0 : r, foe ? -1.0 : reach);
 			if (bit_set(b, L_STREAKS)) {
 				a1 = vec4(at, at - fly * (2.0 + z)) * ART_DETAIL;
 				q_lo = min(q_lo, min(at, at - fly * (2.0 + z)) - 1.0);
@@ -181,6 +191,17 @@ void fragment() {
 		if (speck && q.x >= 0.0 && q.y >= 0.0 && q.x < 2.0 && q.y < 2.0) {
 			// A speck: one world pixel, its highlight at the top-left.
 			colour = lit < 0.5 ? c0 : c1;
+		} else if (v0.w < 0.0) {
+			// A foe's: a dark edge, the base shade, the light one, and white-hot up and left of the middle.
+			float in_by = v0.z - length(q);
+			if (in_by >= 0.0) {
+				float whole = v0.z - FOE_EDGE;
+				bool white = length(q + whole * 0.18) <= whole * 0.42;
+				white = c3.a < 0.75 ? length(q) <= whole * 0.45 : white;
+				colour = in_by < FOE_EDGE ? vec4(OUTLINE, 1.0) : (white ? c0 : (in_by < FOE_EDGE + whole * FOE_BASE ? c2 : c1));
+			} else if (v1.x < 1.0e6 && on_line(A + 0.5, v1.xy, v1.zw, along)) {
+				colour = c1;
+			}
 		} else if (!speck && d <= v0.z) {
 			// The body: the highlight up and left of the middle, the rim's lower right in the base.
 			bool white = all(equal(q, vec2(0.0))) || (d <= max(v0.z - 1.0, 1.0) && lit <= 0.0);

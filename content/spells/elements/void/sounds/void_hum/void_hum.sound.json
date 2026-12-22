@@ -1,59 +1,41 @@
 {
- "version": 2,
- "kind": "held",
- "family": "held",
- "seconds": 7.0,
- "layers": [
-  {
-   "name": "deep",
-   "source": "hollow",
-   "pitch": 84,
-   "last": 1.1,
-   "rate": 0.62,
-   "sink": 4,
-   "cold": 0.35
-  },
-  {
-   "name": "near",
-   "source": "hollow",
-   "pitch": 150,
-   "last": 0.5,
-   "rate": 0.55,
-   "sink": 6,
-   "cold": 0.7,
-   "gain": -2
-  },
-  {
-   "name": "grains",
-   "source": "debris",
-   "material": "stone",
-   "pitch": {
-    "from": 110,
-    "to": 340
-   },
-   "count": 9,
-   "over": 7.8,
-   "bunch": 1,
-   "hardness": 0.25,
-   "ring": 0.6,
-   "gain": -9
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.5,
-  "mix": -15
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 40
-   }
-  ],
-  "drive": 6,
-  "limit": 11
- },
- "gain": -2,
- "notes": "The Void held: low breaths that swell out of nothing, sink and stop dead, silence after each; a stone drawn in now and then."
+	"version": 2,
+	"kind": "held",
+	"family": "held",
+	"seconds": 7.0,
+	"layers": [
+		{
+			"name": "breath",
+			"source": "element_gusts",
+			"pitch": 2500,
+			"rate": 0.6,
+			"wide": 0.36
+		},
+		{
+			"name": "deep",
+			"source": "element_gusts",
+			"pitch": 1000,
+			"rate": 0.5,
+			"wide": 0.3,
+			"gain": -6
+		},
+		{
+			"name": "ticks",
+			"source": "sharp_spark",
+			"pitch": 1300,
+			"rate": 1.0,
+			"gain": -5
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 60
+			}
+		],
+		"limit": 16
+	},
+	"gain": -6,
+	"notes": "A hex on a body, or held in a beam: narrow, hollow breaths from far down, each gone before the next, a tick in the silence now and then."
 }

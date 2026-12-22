@@ -37,9 +37,9 @@
 		{
 			"name": "body",
 			"source": "sharp_tap",
-			"pitch": 185,
-			"ring": 0.11,
-			"gain": 1
+			"pitch": 165,
+			"ring": 0.12,
+			"gain": 2
 		}
 	],
 	"room": {

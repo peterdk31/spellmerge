@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/fizzle/fizzle.sound.json",
-			"recipe_hash": "sha256:85e7d2775d27643e34af23df95499e0e55ca60d125b74d860425aeb142f5990b",
-			"audio_hash": "sha256:7762d2df1f28a156976ac98034000a1e15f0e003dcc61a85c54f9f696acebac1",
+			"recipe_hash": "sha256:9a6eb68232238b0d03a72d8203c1ccf0799ff92b2da3aa41947ebff94e7b9ea6",
+			"audio_hash": "sha256:9ea0730fc24ca20cedd30cdf855cb71e8d29abb17012f59c408cf73d72bced4f",
 			"loudness": -32.0,
-			"peak": -11.6
+			"peak": -10.6
 		},
 		{
 			"path": "audio/sfx/fizzle/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/fizzle/fizzle.sound.json",
-			"recipe_hash": "sha256:85e7d2775d27643e34af23df95499e0e55ca60d125b74d860425aeb142f5990b",
-			"audio_hash": "sha256:94a621c86fc89a11be5a82bab24338a6e0bf99260e8da47c1084a77357f272b0",
+			"recipe_hash": "sha256:9a6eb68232238b0d03a72d8203c1ccf0799ff92b2da3aa41947ebff94e7b9ea6",
+			"audio_hash": "sha256:780edd69aa705e979e21bbffdb93799c658baa8c2f693f726870a5edf2e98e41",
 			"loudness": -32.0,
-			"peak": -11.9
+			"peak": -11.8
 		},
 		{
 			"path": "audio/sfx/fizzle/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/fizzle/fizzle.sound.json",
-			"recipe_hash": "sha256:85e7d2775d27643e34af23df95499e0e55ca60d125b74d860425aeb142f5990b",
-			"audio_hash": "sha256:d6c2f201a174d30eebcc28d39156d765cb6451a4dd8b91a4957321e8ed7f6cde",
+			"recipe_hash": "sha256:9a6eb68232238b0d03a72d8203c1ccf0799ff92b2da3aa41947ebff94e7b9ea6",
+			"audio_hash": "sha256:b0b9567dcc593020528816b85e10e72c2c4f82c0a9fd4844cb10277126d48108",
 			"loudness": -32.0,
-			"peak": -12.8
+			"peak": -11.0
 		},
 		{
 			"path": "audio/sfx/fizzle/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/fizzle/fizzle.sound.json",
-			"recipe_hash": "sha256:85e7d2775d27643e34af23df95499e0e55ca60d125b74d860425aeb142f5990b",
-			"audio_hash": "sha256:6a42ed9647d4cb18eaa286d23790fdb294431af641e69a474234a5d3996780cc",
+			"recipe_hash": "sha256:9a6eb68232238b0d03a72d8203c1ccf0799ff92b2da3aa41947ebff94e7b9ea6",
+			"audio_hash": "sha256:cda271a645456822aa41d3cd993d766107e7c6844422d3f7c93961f956f281bc",
 			"loudness": -32.0,
-			"peak": -11.4
+			"peak": -11.2
 		}
 	]
 }

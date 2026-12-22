@@ -22,8 +22,9 @@
 		{
 			"name": "body",
 			"source": "sharp_tap",
-			"pitch": 138,
-			"ring": 0.17
+			"pitch": 148,
+			"ring": 0.17,
+			"gain": 2
 		},
 		{
 			"name": "stone",

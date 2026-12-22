@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The sound room's fixture sounds (sound plan AU4, docs/milestones/sound.md, section 7): baked by
-the sound tool from recipes kept here and in the tool's tests, never as `.sound.json` files, so
-`tools/sound.py check` (which scans audio/ and content/) never sees them.
+"""The sound room's fixture sounds (docs/milestones/sound.md, section 7), which its tests play: baked by
+the sound tool from recipes kept here, never as `.sound.json` files, so `tools/sound.py check` (which
+scans audio/ and content/) never sees them.
 
-    tools/sound_fixtures.py bake     # writes tests/sound_room/fixtures/<id>/ (needs ffmpeg)
+    tools/sound_fixtures.py bake     # writes tests/sound_room/fixtures/<id>/ (needs ffmpeg and numpy)
     tools/sound_fixtures.py check    # every fixture baked from its recipe as it is now
 
-The fixtures are AU2's three samples (`SAMPLES` in tools/test_sound_synth.py), its held loop
-(`HELD` there) and a two-layer music track (`TRACK` below: two held loops of one length, since the
-score sequencer is AU7's). Each folder is what `sound.py bake` writes for a recipe in it, with the
-manifest's `prompt` naming the recipe here instead of a `.sound.json`.
+They are three one-shots, a held loop and a two-layer music track (two held loops of one length). Each
+folder is what `sound.py bake` writes for a recipe in it, with the manifest's `prompt` naming the recipe
+here instead of a `.sound.json`.
 """
 
 from __future__ import annotations
@@ -23,53 +22,66 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sound  # noqa: E402
-from test_sound_synth import HELD, SAMPLES  # noqa: E402
 
 FOLDER = Path("tests/sound_room/fixtures")
 
-# The two layers of the sound room's music track, of one length (2 s), so they stay in step: a
-# calm pad, then a soft pulse over it.
-TRACK = {
-    "calm": {"version": 1, "kind": "held", "family": "held", "seconds": 2.0,
-             "layers": [{"source": "triangle", "pitch": 220, "gain": -4},
-                        {"source": "sine", "pitch": 330, "gain": -10},
-                        {"source": "noise", "filter": {"type": "low", "from": 700, "q": 0.7}, "gain": -20}],
-             "fx": {"reverb": {"mix": 0.3, "size": 1.0}},
-             "notes": "The sound room's music, first layer: a soft open fifth that loops."},
-    "pulse": {"version": 1, "kind": "held", "family": "held", "seconds": 2.0,
-              "layers": [{"source": "sine", "pitch": {"from": 90, "to": 50}, "length": 0.2, "start": s,
-                          "amp": {"attack": 0.002, "shape": "perc", "power": 2.0}} for s in (0.0, 0.5, 1.0, 1.5)],
-              "notes": "The sound room's music, second layer: a soft low thump on every half second."},
+# Each fixture's recipe by its id. The track's two layers are of one length, so they stay in step.
+FIXTURES: dict[str, dict] = {
+    "room_whoosh": {
+        "version": 2, "kind": "sfx", "family": "combat", "seconds": 0.4, "vary": {"pitch": 0.04, "time": 0.05, "seed": 1},
+        "layers": [{"source": "swing", "speed": 30, "thick": 14, "last": 0.3, "lean": 0.4}],
+        "notes": "A staff swung past, once."},
+    "room_fire_hit": {
+        "version": 2, "kind": "sfx", "family": "combat", "seconds": 0.6, "vary": {"pitch": 0.04, "seed": 2},
+        "layers": [{"source": "impact", "weight": 0.5, "sharp": 0.4},
+                   {"source": "crackle", "rate": [[0, 80], [0.3, 10]], "gain": -6}],
+        "master": {"limit": 14},
+        "notes": "A blow, and wood breaking in the fire it lit."},
+    "room_glass_ping": {
+        "version": 2, "kind": "sfx", "family": "big", "seconds": 1.2, "vary": {"pitch": 0.03, "seed": 3},
+        "layers": [{"source": "body", "material": "glass", "pitch": 420, "hardness": 0.5},
+                   {"source": "push", "from": 140, "to": 70, "gain": -6}],
+        "master": {"limit": 10}, "gain": -3,
+        "notes": "A thick glass struck and left to ring. 3 dB under its family, for the peak of its strike."},
+    "room_hum": {
+        "version": 2, "kind": "held", "family": "held", "seconds": 1.0,
+        "layers": [{"source": "thrum", "pitch": 100, "rate": 14, "bite": 0.3}],
+        "master": {"drive": 4, "limit": 12},
+        "notes": "A force held on, as a loop."},
+    "room_track_calm": {
+        "version": 2, "kind": "held", "family": "held", "seconds": 2.0,
+        "layers": [{"source": "strings", "players": 2, "line": "p D3+A3:2"}],
+        "notes": "The track's first layer: an open fifth on low strings, bowed once a round."},
+    "room_track_pulse": {
+        "version": 2, "kind": "held", "family": "held", "seconds": 2.0,
+        "layers": [{"source": "drum", "pitch": 70, "line": "[x:0.5]x4"}],
+        "master": {"limit": 14}, "gain": -4,
+        "notes": "The track's second layer: a low drum on every half second. 4 dB under its family, for its strokes' peaks."},
 }
 
-# Each fixture's id, where its recipe is (the manifest's `prompt`) and the recipe.
-FIXTURES: dict[str, tuple[str, dict]] = {
-    "room_whoosh": ("tools/test_sound_synth.py SAMPLES['whoosh']", SAMPLES["whoosh"]),
-    "room_fire_hit": ("tools/test_sound_synth.py SAMPLES['fire_hit']", SAMPLES["fire_hit"]),
-    "room_glass_ping": ("tools/test_sound_synth.py SAMPLES['glass_ping']", SAMPLES["glass_ping"]),
-    "room_hum": ("tools/test_sound_synth.py HELD", HELD),
-    "room_track_calm": ("tools/sound_fixtures.py TRACK['calm']", TRACK["calm"]),
-    "room_track_pulse": ("tools/sound_fixtures.py TRACK['pulse']", TRACK["pulse"]),
-}
+
+def named(sound_id: str) -> str:
+    """Where the fixture's recipe is: its manifest's `prompt`."""
+    return f"tools/sound_fixtures.py FIXTURES['{sound_id}']"
 
 
 def recipe(sound_id: str) -> sound.Recipe:
     """The fixture `sound_id` as the tool's recipe, in its folder under FOLDER."""
-    return sound.Recipe(FOLDER / sound_id / f"{sound_id}{sound.SUFFIX}", sound_id, FIXTURES[sound_id][1])
+    return sound.Recipe(FOLDER / sound_id / f"{sound_id}{sound.SUFFIX}", sound_id, FIXTURES[sound_id])
 
 
 def bake(root: Path = sound.ROOT, encode: sound.Encoder = sound.ffmpeg_encode,
          say=print) -> list[Path]:
     """Bakes every fixture (`sound.bake`) and names its recipe in its manifest; the files written."""
     written: list[Path] = []
-    for sound_id, (source, _) in FIXTURES.items():
+    for sound_id in FIXTURES:
         made = recipe(sound_id)
         entries = root / made.folder / "assets.json"
         before = entries.read_bytes() if entries.is_file() else None
         files = sound.bake(made, root, encode, say)
         manifest = sound.read_json(entries)
         for entry in manifest["assets"]:
-            entry["prompt"] = source
+            entry["prompt"] = named(sound_id)
         text = (json.dumps(manifest, indent="\t", ensure_ascii=False) + "\n").encode("utf-8")
         entries.write_bytes(text)
         if text == before:
@@ -85,7 +97,7 @@ def check(root: Path = sound.ROOT) -> list[str]:
     problems: list[str] = []
     patches = sound.load_patches(root)
     fams = sound.families(root)
-    for sound_id, (source, _) in FIXTURES.items():
+    for sound_id in FIXTURES:
         made = recipe(sound_id)
         _, family = sound.checked(made, patches, fams)
         want = sound.recipe_hash(made.data, patches, family)
@@ -102,9 +114,9 @@ def check(root: Path = sound.ROOT) -> list[str]:
             if entry is None:
                 problems.append(f"{out}: no entry in {entries_path.relative_to(root)}; run tools/sound_fixtures.py bake")
             elif entry.get("recipe_hash") != want:
-                problems.append(f"{out}: baked from an older {source}; run tools/sound_fixtures.py bake")
-            elif entry.get("prompt") != source:
-                problems.append(f"{out}: its manifest names {entry.get('prompt')!r}, not {source!r}")
+                problems.append(f"{out}: baked from an older {named(sound_id)}; run tools/sound_fixtures.py bake")
+            elif entry.get("prompt") != named(sound_id):
+                problems.append(f"{out}: its manifest names {entry.get('prompt')!r}, not {named(sound_id)!r}")
     if (root / FOLDER).is_dir():
         for folder in sorted(p for p in (root / FOLDER).iterdir() if p.is_dir()):
             if folder.name not in FIXTURES:
@@ -130,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         if written and not args.no_import:
             sound.godot_import()
         return 0
-    except (sound.BakeError, sound.SoundError) as error:
+    except (sound.BakeError, sound.SoundError, sound.sound_engine.EngineError) as error:
         print(f"sound fixtures: {error}", file=sys.stderr)
         return 1
 

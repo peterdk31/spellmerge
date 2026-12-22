@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/fire/sounds/fire_hint/fire_hint.sound.json",
-			"recipe_hash": "sha256:0ff03b43572af4fc357a61f7fef26cf0a79e73cb514571415155b5062cc7e410",
+			"recipe_hash": "sha256:3fb98ee18c5e19125e1f3d7cc90e365fdc73ee9136c8712a740cefa464cba360",
 			"audio_hash": "sha256:062640eb5589ec100b669551529ea9be490cd37012f5c616f75b2a89ed7c08a0",
 			"loudness": -30.0,
 			"peak": -8.3
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/fire/sounds/fire_hint/fire_hint.sound.json",
-			"recipe_hash": "sha256:0ff03b43572af4fc357a61f7fef26cf0a79e73cb514571415155b5062cc7e410",
+			"recipe_hash": "sha256:3fb98ee18c5e19125e1f3d7cc90e365fdc73ee9136c8712a740cefa464cba360",
 			"audio_hash": "sha256:600e185e7da8ea3a45c99cd9550c60859317a038cafe3808cd4c9ee49c3fedf9",
 			"loudness": -30.0,
 			"peak": -10.1
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/fire/sounds/fire_hint/fire_hint.sound.json",
-			"recipe_hash": "sha256:0ff03b43572af4fc357a61f7fef26cf0a79e73cb514571415155b5062cc7e410",
+			"recipe_hash": "sha256:3fb98ee18c5e19125e1f3d7cc90e365fdc73ee9136c8712a740cefa464cba360",
 			"audio_hash": "sha256:d7b54e395145f4ffcb70f5f9e2affaa11e36173165f99a9a2ea460de7f24a027",
 			"loudness": -30.0,
 			"peak": -9.4
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/fire/sounds/fire_hint/fire_hint.sound.json",
-			"recipe_hash": "sha256:0ff03b43572af4fc357a61f7fef26cf0a79e73cb514571415155b5062cc7e410",
+			"recipe_hash": "sha256:3fb98ee18c5e19125e1f3d7cc90e365fdc73ee9136c8712a740cefa464cba360",
 			"audio_hash": "sha256:6114e869e9408a0c804af1f0c99522bed3d20a624ac9d6f3aae8ebbd44cc56fe",
 			"loudness": -30.0,
 			"peak": -9.1

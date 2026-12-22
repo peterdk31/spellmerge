@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
-			"recipe_hash": "sha256:35b37db61e397f2be128f4799d581307732208f86d0efe47511bf722f0506537",
+			"recipe_hash": "sha256:2c732a66c0f49d72954d9246175d9ec48565f715df7ea583bf5cb99f5e597b5f",
 			"audio_hash": "sha256:0bb2bb520b803f42ad630164dfaa1a7743af3038442aa44f498c01a143b52c04",
 			"loudness": -21.0,
 			"peak": -3.8
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
-			"recipe_hash": "sha256:35b37db61e397f2be128f4799d581307732208f86d0efe47511bf722f0506537",
+			"recipe_hash": "sha256:2c732a66c0f49d72954d9246175d9ec48565f715df7ea583bf5cb99f5e597b5f",
 			"audio_hash": "sha256:4228bb6025b2874e3042fb4b1c95faf062234162e0a1c2415cbae23f69fa8f9e",
 			"loudness": -21.0,
 			"peak": -5.6
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_collapse/black_hole_collapse.sound.json",
-			"recipe_hash": "sha256:35b37db61e397f2be128f4799d581307732208f86d0efe47511bf722f0506537",
+			"recipe_hash": "sha256:2c732a66c0f49d72954d9246175d9ec48565f715df7ea583bf5cb99f5e597b5f",
 			"audio_hash": "sha256:24c47a18760b403becf920d897bce3df52beb545bbb0426efb265b81e3cbdc1c",
 			"loudness": -21.0,
 			"peak": -5.1

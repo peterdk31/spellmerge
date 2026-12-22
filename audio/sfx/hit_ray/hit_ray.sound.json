@@ -1,46 +1,111 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.12,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.08,
-		"seed": 13
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1100,
-				"to": 520,
-				"q": 1.4
-			},
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 1.8
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 300,
-				"to": 170
-			},
-			"length": 0.06,
-			"gain": -8,
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"fx": {
-		"lowpass": 2600
-	},
-	"gain": -5,
-	"notes": "A ray touching a body: a soft, low fizz with a tiny falling tick. A ray hits many times a second, so it sits 5 dB under the family's level (gain -5) and is the softest of the hits."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.18,
+ "variants": 6,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 104
+ },
+ "layers": [
+  {
+   "name": "touch",
+   "source": "impact",
+   "dry": 1,
+   "size": 1.9
+  },
+  {
+   "name": "sear",
+   "source": "breaks",
+   "pitch": {
+    "from": 420,
+    "to": 1700
+   },
+   "count": 7,
+   "over": 0.05,
+   "bunch": 1.3,
+   "even": 0.8,
+   "sharp": 0.5,
+   "gain": -6,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 1700,
+     "q": 0.6
+    }
+   ]
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 85
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -14,
+ "notes": "A ray touches a body: a small knock and the skin splitting in a handful of low snaps. Among the softest of the hits, as a ray lands many times a second.",
+ "each": [
+  {
+   "notes": "as written",
+   "layers": {}
+  },
+  {
+   "notes": "fewer snaps",
+   "layers": {
+    "sear": {
+     "count": 4
+    }
+   }
+  },
+  {
+   "notes": "smaller",
+   "layers": {
+    "touch": {
+     "size": 2.2
+    }
+   }
+  },
+  {
+   "notes": "rounder",
+   "layers": {
+    "touch": {
+     "size": 1.6
+    },
+    "sear": {
+     "gain": -8
+    }
+   }
+  },
+  {
+   "notes": "quicker",
+   "layers": {
+    "sear": {
+     "over": 0.03,
+     "count": 6
+    }
+   }
+  },
+  {
+   "notes": "lower snaps",
+   "layers": {
+    "sear": {
+     "pitch": {
+      "from": 320,
+      "to": 1200
+     }
+    }
+   }
+  }
+ ]
 }

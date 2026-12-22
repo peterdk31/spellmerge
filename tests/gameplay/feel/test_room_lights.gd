@@ -101,9 +101,9 @@ func test_a_part_of_the_world_is_its_nearest_rooms() -> void:
 	check_equal(nearest.at(Vector2(1300, -300)), 1, "the void beside a room")
 	check_equal(nearest.at(Vector2(1.0e6, 1.0e6)), nearest.at(nearest.covers().end - Vector2.ONE), "past the cells: the nearest cell's")
 	# A world wider than the most cells: bigger cells, no more of them.
-	var far := NearestRoomsScript.new([Rect2(0, 0, 640, 640), Rect2(60000, 0, 640, 640)] as Array[Rect2], PackedInt32Array([0, 254]))
+	var far := NearestRoomsScript.new([Rect2(0, 0, 640, 640), Rect2(90000, 0, 640, 640)] as Array[Rect2], PackedInt32Array([0, 254]))
 	check(far.columns <= NearestRoomsScript.MOST + 2, "%d columns" % far.columns)
-	check_equal(far.at(Vector2(60320, 320)), 254, "and each room still told")
+	check_equal(far.at(Vector2(90320, 320)), 254, "and each room still told")
 
 
 func test_one_look_runs_softly_into_the_next() -> void:

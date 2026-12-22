@@ -7,7 +7,7 @@ extends RefCounted
 ## `room_lights.gd` gives it a world's rooms, with the number of each one's look.
 
 const CELL: float = 64.0
-const MOST: int = 256
+const MOST: int = 1024
 ## How far from a room its neighbourhood is told apart (px), a ring of a cell at a time.
 const REACH: float = 512.0
 ## The numbers a cell can hold (one byte).
@@ -21,10 +21,15 @@ var columns: int = 0
 var rows: int = 0
 var numbers: PackedByteArray = PackedByteArray()
 
+var _rects: Array[Rect2] = []
+var _number_of: PackedInt32Array = PackedInt32Array()
+
 
 ## The cells over `rects` (world px, at least one) and REACH round them, `number_of` each one's number
 ## (0 ... NUMBERS - 1). The columns and rows are even, so `softened` halves them whole.
 func _init(rects: Array[Rect2], number_of: PackedInt32Array) -> void:
+	_rects = rects
+	_number_of = number_of
 	var all: Rect2 = rects[0]
 	for rect: Rect2 in rects:
 		all = all.merge(rect)
@@ -34,14 +39,11 @@ func _init(rects: Array[Rect2], number_of: PackedInt32Array) -> void:
 	corner = (all.position / cell).floor() * cell
 	columns = _even(ceili((all.end.x - corner.x) / cell))
 	rows = _even(ceili((all.end.y - corner.y) / cell))
-	var image: Image = Image.create_empty(columns, rows, false, Image.FORMAT_R8)
-	image.fill(_as_colour(number_of[0]))
-	# The widest ring first, so a nearer room's lies over a farther one's; two past REACH, for the cells
-	# added to come out even.
-	for ring in range(ceili(REACH / cell) + 2, -1, -1):
-		for i in rects.size():
-			image.fill_rect(_cells_of(rects[i].grow(float(ring) * cell)), _as_colour(number_of[i]))
-	numbers = image.get_data()
+	# A byte a cell: an R8 picture's, which cuts the red it stores, so half a step over.
+	var reds := PackedColorArray()
+	for number in NUMBERS:
+		reds.append(Color((float(number) + 0.5) / 255.0, 0.0, 0.0))
+	numbers = _painted(Image.FORMAT_R8, reds).get_data()
 
 
 ## The number at world point `at` (past the cells: the nearest cell's).
@@ -60,11 +62,7 @@ func covers() -> Rect2:
 ## into the next over about three cells (the picture halved and doubled again, each pixel the mean of
 ## those round it), and unchanged farther from where two meet.
 func softened(colours: PackedColorArray) -> Image:
-	var pixels := PackedColorArray()
-	pixels.resize(numbers.size())
-	for i in numbers.size():
-		pixels[i] = colours[numbers[i]]
-	var image: Image = Image.create_from_data(columns, rows, false, Image.FORMAT_RGBAF, pixels.to_byte_array())
+	var image: Image = _painted(Image.FORMAT_RGBAF, colours)
 	image.resize(columns >> 1, rows >> 1, Image.INTERPOLATE_BILINEAR)
 	image.resize(columns, rows, Image.INTERPOLATE_BILINEAR)
 	# Half floats: every GPU filters them (a web one need not filter whole ones).
@@ -72,15 +70,22 @@ func softened(colours: PackedColorArray) -> Image:
 	return image
 
 
+## The cells as a picture, a pixel each, in the colour of each one's number. The widest ring round every
+## room first, so a nearer room's lies over a farther one's; two rings past REACH, for the cells added to
+## come out even.
+func _painted(format: Image.Format, colours: PackedColorArray) -> Image:
+	var image: Image = Image.create_empty(columns, rows, false, format)
+	image.fill(colours[_number_of[0]])
+	for ring in range(ceili(REACH / cell) + 2, -1, -1):
+		for i in _rects.size():
+			image.fill_rect(_cells_of(_rects[i].grow(float(ring) * cell)), colours[_number_of[i]])
+	return image
+
+
 ## The cells whose middles lie in `rect`.
 func _cells_of(rect: Rect2) -> Rect2i:
 	var from := Vector2i(((rect.position - corner) / cell).round())
 	return Rect2i(from, Vector2i(((rect.end - corner) / cell).round()) - from)
-
-
-## The red an R8 picture stores as the byte `number` (it cuts, so half a step over).
-static func _as_colour(number: int) -> Color:
-	return Color((float(number) + 0.5) / 255.0, 0.0, 0.0)
 
 
 static func _even(count: int) -> int:

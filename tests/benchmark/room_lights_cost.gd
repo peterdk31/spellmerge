@@ -47,7 +47,7 @@ func _initialize() -> void:
 			lights.lay(grid)
 			lays.append(float(Time.get_ticks_usec() - from) / 1000.0)
 		var map: Texture2D = spectacle.room_lights.map
-		print("BENCH: room lights, %s: laid in %.2f ms (%d rooms, map %s)" % [named, _median(lays), walk.map.rooms(), map.get_size() if map != null else "none"])
+		print("BENCH: room lights, %s: laid in %.2f ms (%d rooms, map %s over %s)" % [named, _median(lays), walk.map.rooms(), map.get_size() if map != null else "none", spectacle.room_lights.map_rect.size])
 		var on := PackedFloat64Array()
 		var off := PackedFloat64Array()
 		for turn in TURNS:

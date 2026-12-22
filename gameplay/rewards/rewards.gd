@@ -1028,6 +1028,8 @@ func _on_enemy_died(_killer: int, enemy: Node, position: Vector2, _shot: int) ->
 	var body := enemy as Actor
 	if body == null:
 		return
+	if projectiles != null:
+		position = BossBurial.beside(body.data, position, projectiles.grid())
 	_drop_dust(body, position)
 	if body.inventory != null:
 		# The coins it took later (a player's dropped one, taken while possessed) drop where it fell as

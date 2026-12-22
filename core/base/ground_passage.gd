@@ -55,6 +55,11 @@ func loosened(_id: StringName, _into: float) -> float:
 	return 1.0
 
 
+## How far under where its parts lie buried they go (px).
+func below() -> float:
+	return 0.0
+
+
 ## Whether it goes down into the ground, not up out of it.
 func goes_down() -> bool:
 	return false

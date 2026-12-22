@@ -241,7 +241,7 @@ func _under_ground(body: BodyPose) -> Vector2:
 	_cut.set_shader_parameter(&"floor_y", body.floor_y + FLOOR_UNDER)
 	var up: float = came - HEAVE * sin(came * TAU * HEAVES)
 	var tremble: float = sin(body.time * SHAKE_RATE.x) * TREMBLE if came > 0.0 else 0.0
-	return Vector2(tremble, buried * (1.0 - up))
+	return Vector2(tremble, (buried + body.passage.below()) * (1.0 - up))
 
 
 ## Dark until it is lit, flaring as it is.

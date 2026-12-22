@@ -72,6 +72,11 @@ func body() -> BodyPose:
 	return null
 
 
+## How far this look has its body's sprite from its rest now (px: a hop, a cast's push).
+func pushed() -> Vector2:
+	return Vector2.ZERO
+
+
 ## Show the actor as it is now, after a snapshot gave it its state back: what the look follows from
 ## moments it was told of (a prop's state) is read again, and no moment plays. The base has none.
 func sync() -> void:

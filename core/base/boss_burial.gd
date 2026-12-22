@@ -8,8 +8,27 @@ extends GroundPassage
 ## It is drawn only (`gameplay/feel/burials.gd`): the body is dead and out of the game the moment it
 ## dies, as any is. The simulation reads `keeps_clear` alone, so nothing it leaves lies in its grave.
 
-## How far from where it fell what it leaves lands (px), clear of its grave.
-@export var keeps_clear: float = 44.0
+## The ways out of a grave, the first free one taken: never up, where what stands in it would hide it.
+const WAYS_OUT: Array[Vector2] = [Vector2.DOWN, Vector2.RIGHT, Vector2.LEFT]
+## The room a drop takes there (px).
+const DROP_ROOM: float = 6.0
+
+## How far from where it fell what it leaves is laid (px), clear of its grave.
+@export var keeps_clear: float = 60.0
+## How much deeper than a part lies asleep (`BodyPart.buried`) it goes, so nothing of it shows (px).
+@export var deeper: float = 16.0
+
+
+## Where the drops of a body of `data` dead at `at` are laid from: beside its grave, or `at` itself for
+## one that is not buried (or with no ground free beside it). The simulation's.
+static func beside(data: EnemyBase, at: Vector2, grid: RoomGrid) -> Vector2:
+	if data == null or data.burial == null or grid == null:
+		return at
+	for way in WAYS_OUT:
+		var there: Vector2 = at + way * data.burial.keeps_clear
+		if not grid.circle_blocked(there, DROP_ROOM, true) and grid.line_clear(at, there):
+			return there
+	return at
 
 
 ## What a part names a stage for is there until then.
@@ -24,6 +43,10 @@ func loosened(id: StringName, into: float) -> float:
 	return 1.0 - clampf(into / maxf(one.from, 0.001), 0.0, 1.0) if one != null else 1.0
 
 
+func below() -> float:
+	return deeper
+
+
 func goes_down() -> bool:
 	return true
 
@@ -34,6 +57,6 @@ func called() -> String:
 
 func problems(owner: String, known_cue: Callable = Callable()) -> PackedStringArray:
 	var found: PackedStringArray = super.problems(owner, known_cue)
-	if not (keeps_clear >= 0.0 and is_finite(keeps_clear)):
-		found.append("%s: its burial keeps %s px clear; 0 or more" % [owner, keeps_clear])
+	if not (keeps_clear >= 0.0 and is_finite(keeps_clear) and deeper >= 0.0 and is_finite(deeper)):
+		found.append("%s: its burial keeps %s px clear and goes %s px deeper; 0 or more" % [owner, keeps_clear, deeper])
 	return found

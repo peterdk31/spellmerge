@@ -1,9 +1,10 @@
 class_name Burials
-extends Node2D
+extends RefCounted
 ## Dead bosses on their way into the ground (`EnemyBase.burial`, `BossBurial`). A dead body leaves the
 ## game at once, so what is buried is its drawing: its own `Sprite` with its parts, and its lamps, taken
 ## as they were in the moment it died (nothing jumps), settled onto the ground it is buried in and
-## stepped by its burial's stages. The ground round it, its light and its cues are `EntranceLook`'s,
+## stepped by its burial's stages. It stays among the bodies of its world, so it is drawn in front of and
+## behind them as it was. The ground round it, its light and its cues are `EntranceLook`'s,
 ## which reads `going`.
 ##
 ## View only: nothing in the game reads it; it runs on Feel's clock.
@@ -25,7 +26,11 @@ class Going:
 	var grave: Vector2 = Vector2.ZERO
 	var held: Node2D = null
 	var sprite: Sprite2D = null
+	## How its sprite was turned, pushed and stretched as it died (a cast's), let go as it settles.
 	var turn: float = 0.0
+	var pushed: Vector2 = Vector2.ZERO
+	var rest: Vector2 = Vector2.ZERO
+	var scale: Vector2 = Vector2.ONE
 	var pose: BodyPose = null
 	var parts: Array[BodyPart] = []
 
@@ -37,7 +42,7 @@ var going: Array[Going] = []
 ## Take the drawing of `body`, just dead, `lift` px over the floor as it was drawn, its sprite's rest
 ## in the world at `rest`. False (and nothing is taken) when its data has no burial or it has no parts.
 func bury(body: Actor, rest: Transform2D, lift: float) -> bool:
-	if body == null or body.data == null or body.data.burial == null:
+	if body == null or body.data == null or body.data.burial == null or body.get_parent() == null:
 		return false
 	var sprite := body.get_node_or_null("Sprite") as Sprite2D
 	var parts: Array[BodyPart] = []
@@ -49,12 +54,20 @@ func bury(body: Actor, rest: Transform2D, lift: float) -> bool:
 	one.key = body.get_instance_id()
 	one.parts = parts
 	one.sprite = sprite
-	one.pose = _pose_of(body)
+	one.pose = BodyPose.new()
+	for child in body.get_children():
+		var look := child as ActorLook
+		if look != null and look.body() != null:
+			# What it did as it died: its poses go on from there.
+			one.pose = look.body()
+			one.pushed = look.pushed()
 	var place: Vector2 = BodyView.drawn_of(body)
 	one.grave = ground_near.call(place) if ground_near.is_valid() else place
 	one.from = place - Vector2(0.0, lift)
 	one.held = Node2D.new()
-	add_child(one.held)
+	# A bigger body is its node scaled (`Actor.set_size`).
+	one.held.scale = body.scale
+	body.get_parent().add_child(one.held)
 	one.held.global_position = one.from
 	for child in body.get_children():
 		if child == sprite or child is BodyLamp:
@@ -63,30 +76,26 @@ func bury(body: Actor, rest: Transform2D, lift: float) -> bool:
 			one.held.add_child(child)
 	sprite.global_transform = rest
 	one.turn = sprite.rotation
+	one.scale = sprite.scale
+	one.rest = sprite.position - one.pushed
 	going.append(one)
 	return true
-
-
-## What it did as it died, from the look that drew it: the poses go on from there.
-static func _pose_of(body: Actor) -> BodyPose:
-	for child in body.get_children():
-		if child is ActorLook and (child as ActorLook).body() != null:
-			return (child as ActorLook).body()
-	return BodyPose.new()
 
 
 func step(delta: float) -> void:
 	for at in range(going.size() - 1, -1, -1):
 		var one: Going = going[at]
 		one.into += delta
-		if one.into >= one.burial.seconds:
-			one.held.queue_free()
+		if not is_instance_valid(one.held) or one.into >= one.burial.seconds:
+			_let_go(one)
 			going.remove_at(at)
 			continue
 		var settled: float = smoothstep(0.0, SETTLES, one.into)
 		var at_now: Vector2 = one.from.lerp(one.grave, settled)
 		one.held.global_position = at_now
 		one.sprite.rotation = one.turn * (1.0 - settled)
+		one.sprite.position = one.rest + one.pushed * (1.0 - settled)
+		one.sprite.scale = one.scale.lerp(Vector2.ONE, settled)
 		one.sprite.modulate = one.sprite.modulate.lerp(Color.WHITE, settled)
 		one.pose.settle(one.burial, one.into, at_now.y, delta)
 		for part in one.parts:
@@ -96,5 +105,11 @@ func step(delta: float) -> void:
 ## Another world stands: none of the last one's goes on in it.
 func clear() -> void:
 	for one in going:
-		one.held.queue_free()
+		_let_go(one)
 	going.clear()
+
+
+## Its world may have gone before it, and it with that.
+static func _let_go(one: Going) -> void:
+	if is_instance_valid(one.held):
+		one.held.queue_free()

@@ -126,9 +126,12 @@ func _film(data: EnemyBase) -> void:
 ## Killed as it stands, its light given back, into the ground.
 func _film_burial(data: EnemyBase) -> void:
 	var wizard := _flow.call("get_wizard", 0) as Actor
-	wizard.set_place(_boss.place() + Vector2(-WALKS_FROM * 0.6, 30.0))
+	var middle: Vector2 = _boss.place()
+	wizard.set_place(middle + Vector2(-WALKS_FROM * 0.6, 30.0))
 	# Its banner is gone by then.
 	await settle(BANNER_TICKS)
+	_boss.set_place(middle)
+	wizard.set_place(middle + Vector2(-WALKS_FROM * 0.6, 30.0))
 	for tick in 60:
 		await _frame(data)
 	var home: Vector2 = _boss.place()

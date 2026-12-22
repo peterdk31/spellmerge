@@ -1211,11 +1211,7 @@ func _ready() -> void:
 	_entrance_look.hush = _spectacle.hush
 	add_child(_entrance_look)
 	_burials = Burials.new()
-	_burials.name = "Burials"
-	# Over the floor's looks and under the shots, as a dead body's flying pieces are.
-	_burials.z_index = RemnantsScript.FLY_Z
 	_burials.ground_near = _job_view._ground_near
-	add_child(_burials)
 	# A vanishing body's glimmers drift over the dark, so where it is steered is seen (graveyard GY13).
 	_fade_look = FadeLookScript.new()
 	_fade_look.name = "FadeLook"

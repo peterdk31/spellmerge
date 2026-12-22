@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const ItemsScript := preload("res://gameplay/items/items.gd")
 const STEP: float = 1.0 / 60.0
 const SECONDS: float = 2.0
@@ -18,8 +20,7 @@ var _cues: Array[StringName] = []
 
 func before_each() -> void:
 	_world = Fixture.new(root)
-	_burials = own(Burials.new()) as Burials
-	root.add_child(_burials)
+	_burials = Burials.new()
 	_look = own(EntranceLook.new()) as EntranceLook
 	root.add_child(_look)
 	_cues.clear()
@@ -27,6 +28,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	_burials.clear()
 	_world.free_all()
 
 
@@ -154,8 +156,57 @@ func test_feel_buries_it_whole_and_others_break_as_ever() -> void:
 		check_equal(feel.remnants().left, 0 if buried else 1, "its pieces fly only when it is not")
 
 
+## The orchestrator, 2026-12-22: "Loot appears as after any boss, not under the sinking staff."
 func test_what_it_leaves_lies_clear_of_its_grave() -> void:
+	var projectiles := own(ProjectilesScript.new()) as ProjectilesScript
+	var events := own(EventsScript.new()) as EventBus
 	var items: ItemsScript = own(ItemsScript.new()) as ItemsScript
-	var feet := Vector2(100.0, 100.0)
-	check(is_equal_approx(items.drop_spot(feet, Vector2.INF, 44.0).distance_to(feet), 44.0), "beside it")
-	check(items.drop_spot(feet).distance_to(feet) < 20.0, "any other's a step away")
+	items.actors = _world.table
+	items.projectiles = projectiles
+	items.events = events
+	for node: Node in [projectiles, items]:
+		root.add_child(node)
+	for buried: bool in [true, false]:
+		var body: Actor = _boss(Vector2(100.0, 100.0), _burial() if buried else null)
+		var clear: Vector2 = BossBurial.beside(body.data, body.place(), projectiles.grid())
+		check_equal(clear, Vector2(100.0, 160.0) if buried else Vector2(100.0, 100.0), "beside its grave, never up behind its staff")
+		body.die(ActorsScript.NONE)
+		items.call("_on_item_drop_requested", body.id, ItemStack.of(ItemKinds.POTION, &"any", 1))
+		var lies: Vector2 = items.lying().back().at
+		check((lies.distance_to(Vector2(100.0, 100.0)) > 36.0) == buried, "where its data says (%s)" % lies)
+
+
+## Every boss of the game with a burial: nothing of it is left over the ground as it ends.
+func test_every_burial_takes_all_of_its_body() -> void:
+	var registry: Node = root.get_node("Registry")
+	for id: StringName in registry.call("get_ids", &"bosses"):
+		var data := registry.call("get_resource", &"bosses", id) as EnemyBase
+		if data.burial == null:
+			continue
+		var body := data.scene.instantiate() as Actor
+		body.data = data
+		_world.add(body, Vector2(300.0, 300.0))
+		check(body.get_node_or_null("Face") == null, "%s: a face is not taken with it" % id)
+		var sprite := body.get_node("Sprite") as Sprite2D
+		check(_burials.bury(body, sprite.global_transform, 0.0), "%s: taken" % id)
+		var one: Burials.Going = _burials.going.back()
+		while one.into + 2.0 * STEP < data.burial.seconds:
+			_burials.step(STEP)
+		for part in one.parts:
+			check_equal(data.burial.came(part.comes, one.into), 0.0, "%s: %s goes in a stage" % [id, part.name])
+			if part is SpiritBody or part.texture == null:
+				continue
+			# The top of its art, not of its picture's empty edge.
+			var used: Rect2i = part.texture.get_image().get_used_rect()
+			var corner: Vector2 = part.offset + Vector2(used.position) - (part.texture.get_size() * 0.5 if part.centered else Vector2.ZERO)
+			check((part.global_transform * corner).y > 300.0 + BodyPart.FLOOR_UNDER, "%s: %s is under the ground" % [id, part.name])
+		_burials.clear()
+
+
+func test_a_world_gone_takes_it_along() -> void:
+	var body: Actor = _boss(Vector2(100.0, 100.0))
+	_burials.bury(body, Transform2D(0.0, Vector2(100.0, 100.0)), 0.0)
+	check(_burials.going[0].held.get_parent() == body.get_parent(), "among the bodies, drawn in their order")
+	_burials.going[0].held.free()
+	_burials.step(STEP)
+	check(_burials.going.is_empty(), "forgotten")

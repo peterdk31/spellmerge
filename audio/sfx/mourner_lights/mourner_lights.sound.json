@@ -39,7 +39,15 @@
   {
    "name": "both",
    "source": "chime",
-   "pitch": 1174.7,
+   "pitch": 587.3,
+   "ring": 0.6,
+   "start": 0.8,
+   "gain": -3
+  },
+  {
+   "name": "both_too",
+   "source": "chime",
+   "pitch": 880.0,
    "ring": 0.6,
    "start": 0.8,
    "gain": -3
@@ -57,7 +65,7 @@
    "bunch": 1.0,
    "hardness": 0.45,
    "ring": 0.12,
-   "gain": -10.2
+   "gain": -9.4
   }
  ],
  "room": {

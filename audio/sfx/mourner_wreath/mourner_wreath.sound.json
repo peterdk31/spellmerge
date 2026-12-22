@@ -12,7 +12,7 @@
     "to": 8000
    },
    "last": 0.004,
-   "gain": -5
+   "gain": 8.6
   },
   {
    "name": "twigs",
@@ -60,7 +60,7 @@
     "attack": 0.004,
     "decay": 0.16
    },
-   "gain": -21.6
+   "gain": -3
   },
   {
    "name": "other",
@@ -80,7 +80,7 @@
     "attack": 0.004,
     "decay": 0.16
    },
-   "gain": -8,
+   "gain": -3,
    "start": 0.38
   }
  ],
@@ -96,7 +96,8 @@
     "hz": 120
    }
   ],
-  "limit": 12
+  "drive": 3,
+  "limit": 9
  },
  "gain": -4,
  "notes": "Wreath's warning (0.8 s): dry twigs bent round and crackling, brushed one way and then the other: two wheels that cross."

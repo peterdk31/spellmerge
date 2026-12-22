@@ -126,7 +126,7 @@ func test_its_warnings_are_heard_and_seen() -> void:
 	var registry: Node = root.get_node("Registry")
 	var plain := registry.call("get_resource", &"cues", &"wind") as CueBase
 	for cue: StringName in WARNINGS:
-		check(_longest(cue) <= WARNINGS[cue] + 0.6, "%s is over soon after its attack comes" % cue)
+		check(_longest(cue) <= WARNINGS[cue] + 0.5, "%s is over soon after its attack comes" % cue)
 		check_equal((registry.call("get_resource", &"cues", cue) as CueBase).parts, plain.parts, "%s shows the warning" % cue)
 
 

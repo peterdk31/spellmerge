@@ -12,7 +12,7 @@
     "to": 8000
    },
    "last": 0.003,
-   "gain": -3
+   "gain": 0
   },
   {
    "name": "in",
@@ -29,7 +29,7 @@
    ],
    "wide": 0.6,
    "env": {
-    "attack": 0.03,
+    "attack": 0.006,
     "decay": 0.16
    },
    "gain": -5
@@ -73,7 +73,7 @@
     "attack": 0.03,
     "decay": 0.18
    },
-   "gain": -13.6,
+   "gain": -8.4,
    "start": 0.42
   },
   {
@@ -120,5 +120,5 @@
   "limit": 10
  },
  "gain": -5,
- "notes": "Last breath's warning (0.8 s): a breath drawn in by three gasps, each higher and deeper, held for an instant and let go: the ring goes out and comes back."
+ "notes": "Last breath's warning (0.8 s): a breath drawn in by three gasps, each higher and stronger, held for an instant and let go: the ring goes out and comes back."
 }

@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_lament/mourner_lament.sound.json",
-			"recipe_hash": "sha256:b7d63efc3598a3e3aebaa550b75a114e325b7e20087ebf1ed84e3f2935bf024e",
+			"recipe_hash": "sha256:102426ccd6103f85193d7bdb1d6fb4dc8161d6346c218272e2b316e498782848",
 			"audio_hash": "sha256:25ccd78a37f7d901d392f442e1db1629b4e412a79c81da8c804d3f8b60813064",
 			"loudness": -18.0,
 			"peak": -4.4
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_lament/mourner_lament.sound.json",
-			"recipe_hash": "sha256:b7d63efc3598a3e3aebaa550b75a114e325b7e20087ebf1ed84e3f2935bf024e",
+			"recipe_hash": "sha256:102426ccd6103f85193d7bdb1d6fb4dc8161d6346c218272e2b316e498782848",
 			"audio_hash": "sha256:994078aaea4e139e37a90ad677a4e92bb0ff273144518b297822ab5ef8f4290c",
 			"loudness": -18.0,
 			"peak": -4.9
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/mourner_lament/mourner_lament.sound.json",
-			"recipe_hash": "sha256:b7d63efc3598a3e3aebaa550b75a114e325b7e20087ebf1ed84e3f2935bf024e",
+			"recipe_hash": "sha256:102426ccd6103f85193d7bdb1d6fb4dc8161d6346c218272e2b316e498782848",
 			"audio_hash": "sha256:0c46c8ee4902b811add6f7cdc92dddd05e0fe010eac7a3894922392a930d040c",
 			"loudness": -18.0,
 			"peak": -3.8

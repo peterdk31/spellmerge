@@ -51,6 +51,9 @@ extends Resource
 ## How it comes into its fight (`BossEntrance`; null: it stands as the fight starts): asleep in the
 ## ground until a player is near, then a stage at a time. A boss's only.
 @export var entrance: BossEntrance = null
+## How it goes when it dies (`BossBurial`; null: it breaks apart as any body does): into the ground.
+## Only a body of parts (`BodyPart`) is buried.
+@export var burial: BossBurial = null
 
 ## The body's scale (1: as drawn); a boss is bigger.
 @export var size: float = 1.0
@@ -245,6 +248,12 @@ func problems() -> PackedStringArray:
 		found.append_array(entrance.problems(String(id)))
 		if not boss:
 			found.append("%s: it has an entrance but is no boss; a foe has a spawn_style." % id)
+	if burial != null:
+		found.append_array(burial.problems(String(id)))
+		if not boss:
+			found.append("%s: it has a burial but is no boss." % id)
+		if phases.any(func(phase: EnemyPhase) -> bool: return phase != null and phase.bursts):
+			found.append("%s: it has a burial but bursts into pieces: nothing is left to bury." % id)
 	if not is_finite(health_per_player) or health_per_player < 0.0:
 		found.append("%s: its health_per_player is %s; 0 or more." % [id, health_per_player])
 	if cost < 1:

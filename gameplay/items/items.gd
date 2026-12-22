@@ -369,6 +369,8 @@ func _on_item_drop_requested(actor: int, stack: ItemStack) -> void:
 	if body == null or stack == null:
 		return
 	var feet: Vector2 = Actor.place_of(body)
+	if body is Actor and (body as Actor).is_dying() and projectiles != null:
+		feet = BossBurial.beside((body as Actor).data, feet, projectiles.grid())
 	var next: int = PickupRule.nearest(_rows, feet)
 	lay(stack, drop_spot(feet, _rows[next].at if next >= 0 else Vector2.INF))
 	# Not walked over by its dropper till its feet leave it (a drop at the feet when all is blocked);

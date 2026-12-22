@@ -670,6 +670,8 @@ var _fall_motes: Callable = Callable()
 var _spawn_look: SpawnLook = null
 ## The ground a boss with an entrance comes out of (`EntranceLook`, `BossEntrance`).
 var _entrance_look: EntranceLook = null
+## Dead bosses on their way into the ground (`Burials`, `BossBurial`).
+var _burials: Burials = null
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
 ## The sign that a hover for a while is about to end (`hover_end_look.gd`).
@@ -1211,6 +1213,7 @@ func _ready() -> void:
 	_entrance_look.shake = _job_view._rumble
 	_entrance_look.hush = _spectacle.hush
 	add_child(_entrance_look)
+	_burials = Burials.new()
 	# A vanishing body's glimmers drift over the dark, so where it is steered is seen (graveyard GY13).
 	_fade_look = FadeLookScript.new()
 	_fade_look.name = "FadeLook"
@@ -1517,6 +1520,7 @@ func _ready() -> void:
 	ViewLater.hear(events.burst_paid, _job_hits._on_burst_paid)
 	ViewLater.hear(events.prop_swallowed, _swallowed.on_swallowed)
 	ViewLater.hear(events.prop_woken, _woken.on_woken)
+	ViewLater.hear(events.boss_buried, _burials.dig)
 	ViewLater.hear_at(events.player_downed, _job_statuses._on_player_downed, _job_statuses._downed_moment)
 	ViewLater.hear_at(events.spell_cast, _job_casts._on_spell_cast, _job_casts._spell_cast_moment)
 	ViewLater.hear(events.barrier_changed, _job_casts._on_barrier_changed)
@@ -1760,7 +1764,8 @@ func step(real_delta: float) -> void:
 	if _spawn_look != null:
 		_spawn_look.step(_actor_table(), real_delta)
 	if _entrance_look != null:
-		_entrance_look.step(_actor_table(), real_delta)
+		_burials.step(real_delta)
+		_entrance_look.step(_actor_table(), real_delta, _burials)
 	_profile_mark(2)
 	var picture: Rect2 = _job_view._picture()
 	var focus: Vector2 = _job_view._focus(picture)

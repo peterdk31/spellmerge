@@ -152,6 +152,51 @@ func test_it_is_drawn_from_its_state_alone_and_put_back_once_it_stands() -> void
 	check_equal(_look.marks(), 0, "no marks")
 
 
+## A style that breaks the earth (`SpawnStyle.breaks`): it covers the cut at the body's foot all the while it
+## rises, comes and goes a little a frame, and is gone once settled.
+func test_the_earth_breaks_round_a_body_and_settles() -> void:
+	var style := SpawnStyle.from_default()
+	style.id = &"test_breaks"
+	style.breaks = 16.0
+	_look.style_of = func(id: StringName) -> SpawnStyle: return style if id == style.id else null
+	var body: Actor = _spawning(Vector2(100.0, 100.0), 0.0, style.id)
+	var last: float = 0.0
+	for n in 120:
+		_set_share(body, float(n) / 120.0)
+		_frame(1.0 / 60.0)
+		var earth: BrokenEarth = _look.earth_of(body)
+		check(absf(earth.amount() - last) < 0.06, "no jump (%d)" % n)
+		last = earth.amount()
+		check(float(n) / 120.0 < style.mark_end or is_equal_approx(last, 1.0), "whole while it rises (%d)" % n)
+	check_equal(_look.marks(), 0, "in place of the mark")
+	check(_look.earth_of(body).get_parent() == body.get_parent() and _look.earth_of(body).position.y >= body.position.y, "in the world, in front of it")
+	_set_share(body, 1.0)
+	for n in 120:
+		_frame(1.0 / 60.0)
+		var earth: BrokenEarth = _look.earth_of(body)
+		if earth == null:
+			break
+		check(absf(earth.amount() - last) < 0.06, "settles with no jump (%d)" % n)
+		last = earth.amount()
+	check(_look.earth_of(body) == null and last < 0.06, "gone")
+
+
+## The broken earth goes with the look, and a world gone with it in it is no trouble.
+func test_broken_earth_is_never_left_behind() -> void:
+	var style := SpawnStyle.from_default()
+	style.id = &"test_breaks"
+	style.breaks = 16.0
+	_look.style_of = func(id: StringName) -> SpawnStyle: return style if id == style.id else null
+	var body: Actor = _spawning(Vector2(100.0, 100.0), 0.5, style.id)
+	_frame(1.0 / 60.0)
+	_look.earth_of(body).free()
+	_frame(1.0 / 60.0)
+	check(is_instance_valid(_look.earth_of(body)), "made anew, had its world gone")
+	var earth: BrokenEarth = _look.earth_of(body)
+	_look.put_back_all()
+	check(earth.is_queued_for_deletion() and _look.earth_of(body) == null, "gone with the look")
+
+
 func test_a_group_rising_together_sounds_once() -> void:
 	for n in 4:
 		_spawning(Vector2(100.0 + 30.0 * n, 100.0), 0.5)

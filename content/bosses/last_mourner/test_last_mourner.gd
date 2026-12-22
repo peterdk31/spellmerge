@@ -51,5 +51,29 @@ func test_its_spells_leave_from_its_heart_under_its_shroud() -> void:
 
 func test_its_shader_hears_all_its_body_tells() -> void:
 	var heard: Array = SHROUD.get_shader_uniform_list().map(func(row: Dictionary) -> StringName: return row["name"])
-	for told: StringName in [&"clock", &"hurry", &"trail", &"gaze", &"casting", &"state", &"parting", &"echo", &"layer", &"lets_through"]:
+	for told: StringName in [&"clock", &"hurry", &"trail", &"gaze", &"casting", &"state", &"parting", &"echo", &"layer", &"lets_through", &"forming"]:
 		check(heard.has(told), "'%s'" % told)
+
+
+## The owner, 2026-12-22: "The last mourner staff should rise from the ground when a player comes near
+## (center of the arena) and then its ghostly coat should materialize before the fight starts."
+func test_its_staff_rises_and_then_its_shroud_forms() -> void:
+	var entrance: BossEntrance = MOURNER.entrance
+	check(entrance != null and MOURNER.boss_intro != null, "an entrance, then its intro")
+	if entrance == null:
+		return
+	var registry: Node = root.get_node("Registry")
+	var known: Callable = func(cue: StringName) -> bool: return registry.call("get_resource", &"cues", cue) != null
+	check_equal(entrance.problems("it", known) + MOURNER.boss_intro.problems("it", known), PackedStringArray(), "both sound, their cues the game's")
+	var body := own(MOURNER.scene.instantiate()) as Actor
+	var parts: Array[BodyPart] = []
+	BodyPart.parts_of(body.get_node("Sprite"), parts)
+	var shroud := parts[0] as SpiritBody
+	for part in parts:
+		check(entrance.stage(part.comes) != null, "%s comes in a stage" % part.name)
+		check((part.buried > 0.0) == (part != shroud), "%s: the staff out of the ground" % part.name)
+	var up: float = entrance.stage(parts[1].comes).to
+	check(entrance.stage(shroud.comes).from >= up, "its shroud after the staff")
+	check(entrance.stage(shroud.comes).to <= entrance.stage(shroud.eyes_open).to and entrance.stage(shroud.eyes_open).to <= entrance.stage(shroud.tear_falls).to, "its eyes, then its tear")
+	var ring := shroud.get_node("Ring") as BodyPart
+	check(ring.buried < TALL + 10.0 and ring.buried > TALL - 10.0, "only the tip of its ring shows while it sleeps")

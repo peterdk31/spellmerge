@@ -34,6 +34,7 @@ After seeing this plan and its pictures (2026-12-22):
 20. **Beams already burning change at once** when a staff that lends its element falls, not only new shots.
 21. **Its movement is two relics' together:** "The boss uses a combination of both relics go achieve it's movement". The boss **wears two relics:** the vanish relic, an active one, and a rare passive hover relic, which a player can win by beating it. No enemy hovers or fades by a rule of its own.
 22. **Its spells leave from its heart, under its cloak:** "Go back to casting from the center of the boss", and "It should also go below the head! So they come from the staff under the cloak". From the back: the staff, its beams starting at it, the cloak, then the hood, ring and face. They were hidden by the body at first ("Im not sure I like the fact that the beams comes from its center and is hidden by the body"), so they shine through the cloak in its colour, and are at full strength from its edge out. A wizard's orbiting beam starts at the staff's tip.
+23. **Its entrance** (2026-12-22): "The last mourner staff should rise from the ground when a player comes near (center of the arena) and then its ghostly coat should materialize before the fight starts." Then its intro with its name and lines ("Yes, after the cloak"), then the fight. Built as any boss's data (`BossEntrance`, content/bosses/README.md): asleep with the tip of its ring out of the earth until a standing player is within 120 px of it; 4.7 s: the ground breaks, the bare staff rises, its ring lights, its shroud forms from the hood down out of wisps drawn in from the ground, its eyes open, its first tear falls.
 
 **Settled by the orchestrating session,** not the owner: `staff_graveyard` is the boss's music, and the rooms get a calm track later; the Lower Vaults stay the crypt; the story is as written below; the finale's name is never shown in the game ("Last Rites" is also a church's word).
 
@@ -335,7 +336,7 @@ Small PRs, each with its tests. A step can start as soon as what it needs is mer
 | **GY13** (done) | Moving: hovering, fading elsewhere | nothing |
 | After GY13 | The two relics: the active vanish and the rare passive hover, for players and enemies alike, in place of GY13's enemy-only hover and fade; the boss wears both, and the hover relic is won by beating it | GY13 |
 | **GY14** | The Waking, ghost form and Last Rites; hovering and fading elsewhere turned on, in the Vigil too | GY7, GY10 to GY13, the two relics |
-| **GY15** | Sound, music, the intro, canon in docs/STORY.md. `staff_graveyard` leaves `WAITING_MUSIC` in `tests/sound_room/sound_names.gd` | GY14 |
+| **GY15** | Sound (the entrance's silent cues `mourner_*` too), music, canon in docs/STORY.md. `staff_graveyard` leaves `WAITING_MUSIC` in `tests/sound_room/sound_names.gd` | GY14 |
 | **GY16** | A playtest and tuning with the owner; the benchmark | GY15 |
 | Later | The Grave Lantern, the Pallbearer, special rooms of the graveyard's own, a calm track | GY8 |
 

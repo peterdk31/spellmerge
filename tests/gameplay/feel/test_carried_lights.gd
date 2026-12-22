@@ -202,6 +202,33 @@ func test_the_spell_light_draws_what_it_is_handed() -> void:
 	check_equal(light.carried_count(), 0, "none when none are carried")
 
 
+## Feel hands the carried lights over each frame and waits while the tree is paused (the pause menu, a
+## boss's intro): they went out all at once with it.
+func test_the_light_stands_while_the_picture_is_stopped() -> void:
+	var light: SpellLightScript = own(SpellLightScript.new(0)) as SpellLightScript
+	light.use_gpu(false)
+	root.add_child(light)
+	_body(Vector2(100.0, 80.0), 0)
+	_settle()
+	light.light_carried(_lights.rows, _lights.count)
+	light.follow()
+	var at: Vector2 = _lights._at[0]
+	var lit: Color = light.grid.light_at(0, at)
+	check(lit.get_luminance() > 0.0, "lit")
+	paused = true
+	light.follow()
+	light.follow()
+	check(light.grid.light_at(0, at) == lit, "as it was, however long it is stopped")
+	light.light_carried(_lights.rows, 0)
+	light.follow()
+	check(light.grid.light_at(0, at).get_luminance() == 0.0, "but for what is handed over meanwhile")
+	light.light_carried(_lights.rows, _lights.count)
+	light.follow()
+	paused = false
+	light.follow()
+	check(light.grid.light_at(0, at).get_luminance() == 0.0, "and it goes on with the game")
+
+
 ## Frames enough for a lamp to have come or gone.
 func _lamps_settle() -> void:
 	_frames(ceili(CarriedLightsScript.LAMP_SECONDS / FRAME) + 2)

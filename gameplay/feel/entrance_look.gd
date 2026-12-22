@@ -24,6 +24,11 @@ const WISPS: int = 34
 const ASLEEP_BROKEN: float = 0.36
 const BREATH: float = 3.4
 const HOLE: float = 0.42
+## The light on the floor round it: how many ovals it is laid in, how bright all of them are, and how
+## far it reaches at least (px).
+const GLOW_RINGS: int = 14
+const GLOW_STRENGTH: float = 0.4
+const GLOW_LEAST: float = 27.0
 ## The floor is seen from above and in front: what lies on it is this much lower than wide.
 const FLAT: float = 0.5
 ## The share of the entrance by which the ground is all broken, and the seconds it closes in after.
@@ -159,11 +164,11 @@ func _draw_ground(ground: Ground) -> void:
 		return
 	var light: PackedColorArray = Palette.shades_of(entrance.accent)
 	var breath: float = 0.5 - 0.5 * cos(_clock * TAU / BREATH)
-	var glow: float = lerpf(0.3 + 0.3 * breath, 1.0, broken) * closing
+	var glow: float = lerpf(0.55 + 0.45 * breath, 1.0, broken) * closing
 	# The light in the ground, soft on the floor round it.
-	for ring in 5:
-		var far: float = wide * (1.5 - 0.24 * float(ring))
-		_oval(ground.at, far, Color(light[1], 0.055 * glow))
+	var spread: float = maxf(wide * 1.7, GLOW_LEAST * closing)
+	for ring in GLOW_RINGS:
+		_oval(ground.at, spread * (1.0 - float(ring) / float(GLOW_RINGS)), Color(light[1], GLOW_STRENGTH / float(GLOW_RINGS) * glow))
 	for crack in CRACKS:
 		_draw_crack(ground.at, crack, wide, light, glow)
 	var hole: float = maxf(wide * HOLE, 2.0)

@@ -39,6 +39,13 @@ Static art is the scene's sprites and tiles, with `mote_source` and `light_spot`
 
 **The coast sockets** (meta progression MP7, docs/milestones/meta-progression.md, "Hub folk and islets"): the first island offers six (`CoastSocket`s `Coast1` to `Coast6` at the hub scene's top level, numbered 0 to 5, each a few pixels inside the coast and facing out: west, three north, east and south), where an islet's bridge of runes meets it. The islets themselves are content of their own, one folder each (content/islets/README.md).
 
+## The graveyard
+
+`content/rooms/graveyard/` (docs/milestones/graveyard.md, GY8), the run's second level: a rest (`grave_rest`), a boss's hall (`boss_mourner`) and eight fight rooms, each playing another way: `grave_rows` (cover in rows by a path), `grave_plot` (a fenced plot with two gaps), `grave_open` (open ground), `grave_grove` (trees nothing breaks), `grave_lanes` (three lanes between fences), `grave_corner` (all the cover in one corner), `grave_neck` (two yards and a neck), `grave_ring` (a round clearing). Every other kind of room is the crypt's, borrowed. All share one light, shade, mist, air and ambience; the fight rooms play the calm `crypt_halls`, the hall its boss's track.
+
+- **No crosses, no real religion.** An open grave is flat decor: nobody falls in anywhere in the graveyard.
+- **The hall's numbers are its boss's fight's** (`tests/content/rooms/test_graveyard_rooms.gd`): eight tombstones, twelve broken staffs by role (six to be raised at the sides, three to hold, three lying), and how far from the boss's heart the raised ones stand (`RAISED_LEAST` there).
+
 ## A room's ground from a shape
 
 A room may draw its floor from `<room>.shape.json` beside its scene: `size`, `outlines` (or a `frame`, a hall inside walls: `inset`, `corner`, `rough`, `wander`, `pins`, `bays`, `clear`; or polygon `points`), `cracks`, `pits`, `areas`, `edge` (content/edges), `pit_edge`, `ground` (content/grounds), `void`. `python3 tools/ground_shape.py <shape file>` writes `<room>_ground.tscn` (instanced as `Floor`, with its walls, holes, rock face, glow and `MoteSource` lines) and its art in `art/grounds/<room>/`.

@@ -96,6 +96,14 @@ func clear() -> void:
 	_passes.clear()
 
 
+## `actor`'s dashes strike nothing more and end at their next step (`Spells.clear_air`).
+func clear_actor(actor: int) -> void:
+	super(actor)
+	for dash in _passes:
+		if dash.actor == actor:
+			dash.left = 0.0
+
+
 func _move_seconds(spell: CompiledSpell) -> float:
 	return CasterMoves.move_seconds(spell.ray_length, spell.speed, spell.lifetime)
 

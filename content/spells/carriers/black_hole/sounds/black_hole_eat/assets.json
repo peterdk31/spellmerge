@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:0de77245ff5aa1adff871381f1805b2a942b7045ff2f67f140f37eda1b63685c",
-			"audio_hash": "sha256:d707f1218312b7194a2e62fa30192cf8b0ade255b03cfdcf1b415d0d1d6e3f84",
-			"loudness": -38.3,
-			"peak": -20.0
+			"recipe_hash": "sha256:7dc38abc7be032159780fa368d4f018c03643799ed18b484bf8cdfb46f0573fc",
+			"audio_hash": "sha256:24548d8e561b0fd3cba95c3e0188713db078a22c6b64b56ef3ac43ab80a478df",
+			"loudness": -36.0,
+			"peak": -19.2
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:0de77245ff5aa1adff871381f1805b2a942b7045ff2f67f140f37eda1b63685c",
-			"audio_hash": "sha256:2d60cf39171fb9d9b919ebaca8909d815ce6f79303a7c2661c46fc02145c0010",
-			"loudness": -37.8,
-			"peak": -19.9
+			"recipe_hash": "sha256:7dc38abc7be032159780fa368d4f018c03643799ed18b484bf8cdfb46f0573fc",
+			"audio_hash": "sha256:2e1dec04bec767a7ff34155317197d135c289f3e6bd9172134759255cb9ab806",
+			"loudness": -36.0,
+			"peak": -19.5
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:0de77245ff5aa1adff871381f1805b2a942b7045ff2f67f140f37eda1b63685c",
-			"audio_hash": "sha256:3b9fc35a915605102b43b9f8418e0736bcfd9eccd9c879e17290bf5fd2815466",
-			"loudness": -37.9,
-			"peak": -20.8
+			"recipe_hash": "sha256:7dc38abc7be032159780fa368d4f018c03643799ed18b484bf8cdfb46f0573fc",
+			"audio_hash": "sha256:870ebc02619db0cba74514b7e86ad0c8b7177ed6811900a166d7cf61238b5b34",
+			"loudness": -36.0,
+			"peak": -18.6
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:0de77245ff5aa1adff871381f1805b2a942b7045ff2f67f140f37eda1b63685c",
-			"audio_hash": "sha256:2bc2068955cbad1e2957c836e1533c0db3d0a60509c7351c8b634a192ff9af76",
-			"loudness": -37.9,
-			"peak": -20.9
+			"recipe_hash": "sha256:7dc38abc7be032159780fa368d4f018c03643799ed18b484bf8cdfb46f0573fc",
+			"audio_hash": "sha256:a645d6bdcbcd2a726c814978abc93dc71ae397a48fe0dc5fcaa4688ac501f852",
+			"loudness": -36.0,
+			"peak": -16.4
 		}
 	]
 }

@@ -483,6 +483,12 @@ func end_actor(_actor: int) -> void:
 	pass
 
 
+## Ends its rows of `actor`, who plays on (`Spells.clear_air`): as `end_actor`, and any body a row
+## stands for is told to go.
+func clear_actor(actor: int) -> void:
+	end_actor(actor)
+
+
 ## True while a cast of `actor`'s of it works from the hand that made it (a beam, a swing), so its caster
 ## is still at it; false for what leaves the hand as it is cast.
 func in_hand(_actor: int) -> bool:

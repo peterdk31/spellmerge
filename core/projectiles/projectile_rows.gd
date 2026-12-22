@@ -216,6 +216,19 @@ func remove_by_tag(tag: int) -> int:
 	return removed
 
 
+## End, where it is and with no end point (as `ProjectileManager.swallow`: only its spell is told its
+## shot ended, `shot_ended`), every shot of the actor `actor`. Returns how many. For the spell runtime
+## (`Spells.clear_air`), not in the shots' own step. Walks the pool: not for every frame.
+func remove_by_actor(actor: int) -> int:
+	var removed: int = 0
+	for slot in pm._high:
+		if _alive[slot] != 0 and _actor[slot] == actor:
+			pm._end_tail(slot, _pos[slot])
+			pm._kill(slot)
+			removed += 1
+	return removed
+
+
 ## Make room: drop the oldest projectile of the budget with the most (the shared one on a tie,
 ## so the seats keep theirs).
 func _drop_one() -> void:

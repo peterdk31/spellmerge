@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:183a48f77c322c740e112dfece7709bb39f23ea81345afd85310db9ff264b144",
-			"audio_hash": "sha256:9a0591cef531e0ab8753e33340373ac722aeadb06dfd4889a276ecf7ebc68b31",
-			"loudness": -36.5,
-			"peak": -17.2
+			"recipe_hash": "sha256:7faeb3664a2ebad58e66b415f7e32a8358380e7c53939dbb42c2823ce4eff8f0",
+			"audio_hash": "sha256:62bc6dff8f1e2ea9f0d24e74ec324db19395d6f9ff13f4a88f9550ba7b50f9a5",
+			"loudness": -31.0,
+			"peak": -12.7
 		},
 		{
 			"path": "content/spells/carriers/rune/sounds/rune_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:183a48f77c322c740e112dfece7709bb39f23ea81345afd85310db9ff264b144",
-			"audio_hash": "sha256:8a7425ff43a611312928bc2bf2515f7268f9020ea23bdc207ca60ac4d30458fe",
-			"loudness": -35.4,
-			"peak": -15.2
+			"recipe_hash": "sha256:7faeb3664a2ebad58e66b415f7e32a8358380e7c53939dbb42c2823ce4eff8f0",
+			"audio_hash": "sha256:c68f1958b2dbf64c634c850775f87b7e76ad53bb4961224bf54e5d7679fb860b",
+			"loudness": -31.0,
+			"peak": -13.3
 		},
 		{
 			"path": "content/spells/carriers/rune/sounds/rune_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:183a48f77c322c740e112dfece7709bb39f23ea81345afd85310db9ff264b144",
-			"audio_hash": "sha256:9433a2da02d5c7dc989872a3c8d2f6d2ac4c84f2c3cbaca5418c08a85404f7c3",
-			"loudness": -36.4,
-			"peak": -16.4
+			"recipe_hash": "sha256:7faeb3664a2ebad58e66b415f7e32a8358380e7c53939dbb42c2823ce4eff8f0",
+			"audio_hash": "sha256:c07f603f4d40e897bbecd3b75d572d29aeabc88a8cdd0453f5e8834003583e65",
+			"loudness": -31.0,
+			"peak": -14.2
 		},
 		{
 			"path": "content/spells/carriers/rune/sounds/rune_hit/variants/4.ogg",
@@ -45,11 +45,11 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rune/sounds/rune_hit/rune_hit.sound.json",
-			"recipe_hash": "sha256:183a48f77c322c740e112dfece7709bb39f23ea81345afd85310db9ff264b144",
-			"audio_hash": "sha256:8950cd1f86d3b95537e9dacb41922324832d235077479957786ef238f42543b9",
-			"loudness": -35.7,
+			"recipe_hash": "sha256:7faeb3664a2ebad58e66b415f7e32a8358380e7c53939dbb42c2823ce4eff8f0",
+			"audio_hash": "sha256:22e142e151cbfcd92aebb0dc1a148b47ed9bec29b19317bcb8aa0ee64545d5ee",
+			"loudness": -31.0,
 			"peak": -14.9
 		}
 	]

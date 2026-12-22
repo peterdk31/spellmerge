@@ -1,48 +1,60 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.26,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 50501
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 90,
-				"to": 220
-			},
-			"length": 0.16,
-			"gain": -5,
-			"amp": {
-				"attack": 0.12,
-				"shape": "perc",
-				"power": 1.2
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 250,
-				"q": 0.6,
-				"to": 700.0
-			},
-			"length": 0.2,
-			"gain": -3,
-			"amp": {
-				"attack": 0.14,
-				"shape": "perc",
-				"power": 1.5
-			}
-		}
-	],
-	"notes": "A black hole's cast: a soft, muffled pop drawn backwards (the sound swells up into its end, as air is pulled in). 8 dB under the family's level, as the portal's.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1000
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.42,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 803
+ },
+ "layers": [
+  {
+   "name": "breath",
+   "source": "hollow",
+   "pitch": 92,
+   "last": 0.2,
+   "rate": 0.5,
+   "sink": 5,
+   "cold": 0.5,
+   "length": 0.21,
+   "gain": -1
+  },
+  {
+   "name": "heave",
+   "source": "shove",
+   "weight": 0.9,
+   "sharp": 0.1,
+   "dry": 0.6,
+   "size": 0.95,
+   "start": 0.195
+  },
+  {
+   "name": "stone",
+   "source": "body",
+   "material": "stone",
+   "pitch": 120,
+   "hardness": 0.3,
+   "ring": 1.0,
+   "start": 0.2,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.28,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 40
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "A black hole is cast: air drawn in for a fifth of a second, and something far too heavy heaved out of the hand."
 }

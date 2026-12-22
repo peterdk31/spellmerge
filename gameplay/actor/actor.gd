@@ -347,11 +347,23 @@ var called_as: EnemyAdds = null
 ## The prop it woke from (`EnemyAdds.At.PROPS`; null for any other body): left again where it falls
 ## when its entry says so (`EnemyAdds.leaves_prop`). State.
 var woke_from: PropBase = null
+## The body (its actor id) an add lends an element to or holds, and the element card it lends (`&""`:
+## none), while it does (`RoomAdds`; `Actors.NONE`: tied to nobody). Nothing in the game follows from it:
+## the views draw it (a thread between the two, gameplay/feel/threads.gd). State.
+var tied_to: int = ActorsScript.NONE
+var tied_element: StringName = &""
 ## True once Flow bursts it into its pieces (`EnemyPhase.bursts`, `burst_requested`), set before it
 ## crumbles: its death is the burst's (no payoff: no coins paid, no boss stop, its phase's
 ## `burst_sound` in place of its death sound), and the payoff waits for the last of its pieces
 ## (`burst_paid`). State.
 var bursting: bool = false
+
+## It is tied to the body `to` (`Actors.NONE`: to nobody any more), lending it the element card `element`.
+func tie(to: int, element: StringName) -> void:
+	tied_to = to
+	tied_element = element
+	view_due = true
+
 
 ## Sets `bursting` as its burst begins and hands the view row the same, since its death is told
 ## within the step (Flow's burst).

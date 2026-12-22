@@ -60,6 +60,8 @@ SOUNDS = {
     "surge": one({"source": "surge", "last": 0.25, "rate": 3}),
     "hollow": one({"source": "hollow", "pitch": 60, "last": 0.25}),
     "throat": one({"source": "throat", "pitch": {"from": 90, "to": 60}}),
+    "drip": one({"source": "drip", "pitch": 390}),
+    "stirring": one({"source": "stirring", "pitch": 60, "last": 1}, seconds=1.5),
     "impact": one({"source": "impact", "weight": 0.5, "sharp": 0.5}),
     "shove": one({"source": "shove", "weight": 0.5, "sharp": 0.5}),
     "shot": one({"source": "shot", "weight": 0.5, "sharp": 0.5}),
@@ -67,6 +69,8 @@ SOUNDS = {
     "dragged": one({"source": "dragged", "pitch": 180, "speed": {"from": 0.6, "to": 1.2}, "catches": 40, "stroke": 0.4}),
     "swing": one({"source": "swing", "speed": 30, "thick": 12, "last": 0.3, "lean": 0.4, "edges": 2, "apart": 0.02}),
     "flaps": one({"source": "flaps", "pitch": 400, "rate": {"from": 40, "to": 20}, "over": 0.3}),
+    "thrum": one({"source": "thrum", "pitch": 90, "rate": 18, "bite": 0.5}),
+    "rolling": one({"source": "rolling", "pitch": 200, "turn": {"from": 0.4, "to": 0.15}}),
     "thin_steel": one({"source": "body", "material": "thin_steel", "pitch": 500}),
     "strings": one({"source": "strings", "players": 2, "line": PHRASE}),
     "trembling": one({"source": "trembling", "players": 2, "line": PHRASE}),
@@ -117,6 +121,8 @@ FINGERPRINTS: dict[str, tuple[str, list[float]]] = {
     "surge": ("2684995a5320d61e", [0.005, 0.033, 0.052, 0.09, 0.205, 0.276, 0.209, 0.174, 0.193, 0.097, 0.096, 0.039, 0.06, 0.049, 0.077, 0.029, 0.006, 0.002, 0.0, 0.0]),
     "hollow": ("e98716e152ba6955", [0.003, 0.011, 0.012, 0.027, 0.033, 0.05, 0.086, 0.143, 0.21, 0.23, 0.413, 0.354, 0.149, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
     "throat": ("aac8ec670d28f3f4", [0.013, 0.039, 0.065, 0.107, 0.127, 0.128, 0.158, 0.139, 0.164, 0.139, 0.158, 0.144, 0.138, 0.136, 0.127, 0.075, 0.043, 0.014, 0.005, 0.001]),
+    "drip": ("ac5c6293f948538f", [0.037, 0.426, 0.155, 0.041, 0.011, 0.129, 0.073, 0.03, 0.013, 0.005, 0.061, 0.014, 0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    "stirring": ("3550526e486f9211", [0.0, 0.0, 0.0, 0.0, 0.0, 0.003, 0.03, 0.065, 0.114, 0.166, 0.144, 0.126, 0.063, 0.028, 0.014, 0.006, 0.002, 0.001, 0.0, 0.0]),
     "impact": ("d79561b176390a07", [0.448, 0.271, 0.112, 0.026, 0.023, 0.01, 0.005, 0.004, 0.002, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
     "shove": ("810fef9319fe165c", [0.386, 0.246, 0.165, 0.082, 0.055, 0.053, 0.033, 0.037, 0.035, 0.02, 0.023, 0.024, 0.018, 0.014, 0.022, 0.015, 0.01, 0.004, 0.002, 0.0]),
     "shot": ("0b127b1bc98d4e61", [0.421, 0.147, 0.09, 0.048, 0.03, 0.029, 0.013, 0.009, 0.007, 0.003, 0.003, 0.001, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
@@ -124,6 +130,8 @@ FINGERPRINTS: dict[str, tuple[str, list[float]]] = {
     "dragged": ("0e9b37a5c0fd6d31", [0.011, 0.032, 0.037, 0.091, 0.085, 0.032, 0.177, 0.183, 0.083, 0.048, 0.061, 0.006, 0.195, 0.106, 0.119, 0.227, 0.018, 0.005, 0.001, 0.0]),
     "swing": ("d0d1dbaaf734cb55", [0.0, 0.004, 0.028, 0.104, 0.146, 0.2, 0.195, 0.259, 0.159, 0.141, 0.095, 0.05, 0.02, 0.008, 0.003, 0.0, 0.0, 0.0, 0.0, 0.0]),
     "flaps": ("a045e8c3ca2729c0", [0.091, 0.153, 0.018, 0.152, 0.16, 0.052, 0.178, 0.101, 0.046, 0.238, 0.031, 0.159, 0.109, 0.064, 0.066, 0.041, 0.002, 0.0, 0.0, 0.0]),
+    "thrum": ("ab9e2ac2e5a6e78f", [0.167, 0.08, 0.03, 0.014, 0.034, 0.305, 0.126, 0.116, 0.236, 0.21, 0.058, 0.033, 0.019, 0.18, 0.059, 0.033, 0.073, 0.09, 0.021, 0.003]),
+    "rolling": ("9f946b11f484e4f7", [0.141, 0.175, 0.108, 0.099, 0.126, 0.074, 0.054, 0.07, 0.095, 0.069, 0.068, 0.129, 0.109, 0.15, 0.136, 0.192, 0.079, 0.037, 0.013, 0.004]),
     "thin_steel": ("103ed06f5657e266", [0.427, 0.141, 0.039, 0.009, 0.004, 0.002, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
     "strings": ("ec8adbe3dd18e7c6", [0.0, 0.0, 0.006, 0.02, 0.024, 0.046, 0.067, 0.091, 0.103, 0.114, 0.12, 0.116, 0.116, 0.136, 0.184, 0.18, 0.189, 0.141, 0.059, 0.014]),
     "trembling": ("586e4d4b9c073a7e", [0.0, 0.003, 0.018, 0.043, 0.038, 0.033, 0.028, 0.084, 0.149, 0.093, 0.035, 0.022, 0.045, 0.125, 0.237, 0.283, 0.14, 0.059, 0.051, 0.011]),
@@ -181,6 +189,9 @@ class AcousticGoldenTest(unittest.TestCase):
         self.assertEqual({r["layers"][0]["source"] for r in SOUNDS.values()},
                          {*acoustic.recipe.SOURCES, *acoustic.recipe.instruments.KINDS})
         self.assertEqual(set(FINGERPRINTS), {*SOUNDS, "score"})
+
+    def test_no_reference_is_silent(self) -> None:
+        self.assertEqual([name for name, (_, heard) in FINGERPRINTS.items() if max(heard) <= 0.0], [])
 
     @unittest.skipUnless(HAS_NUMPY, "rendering needs numpy")
     def test_every_reference_renders_as_fingerprinted(self) -> None:

@@ -137,6 +137,9 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "hollow": ({"pitch": number(20.0, 800.0), "rate": number(0.05, 8.0), "last": number(0.05, 12.0), "sink": number(-24.0, 24.0),
                 "cold": _share}, ("pitch",)),
     "throat": ({"pitch": moving(15.0, 1200.0), "size": number(0.3, 6.0), "rough": _share, "gape": _share}, ("pitch",)),
+    "drip": ({"pitch": number(60.0, 2000.0), "pool": _share}, ("pitch",)),
+    "stirring": ({"pitch": number(20.0, 400.0), "rate": number(0.01, 1.0), "last": number(0.5, 12.0), "ring": number(0.02, 4.0),
+                  "material": choice(tuple(MATERIALS))}, ("pitch",)),
     "impact": (KNOBS, ()), "shove": (KNOBS, ()), "shot": (KNOBS, ()), "lightning": (KNOBS, ()),
     "swing": ({"speed": number(2.0, 150.0), "thick": number(1.0, 200.0), "last": number(0.03, 3.0), "lean": number(0.1, 0.9),
                "edges": number(1, 6, whole=True), "apart": number(0.001, 0.1), "depth": number(0.0, 2.0)}, ("speed", "thick", "last")),
@@ -155,6 +158,9 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "dragged": ({"pitch": _hz, "speed": objects({"from": number(0.05, 2.0), "to": number(0.05, 2.0)}, ("from",)), "catches": number(1.0, 200.0),
                  "joints": number(0.2, 40.0), "shudder": number(4.0, 120.0), "stroke": number(0.1, 30.0), "begins": number(0.0, 30.0),
                  "pull": number(0.05, 1.0), "straw": _share, "weight": _share}, ("pitch", "speed", "catches")),
+    "thrum": ({"pitch": number(30.0, 400.0), "rate": number(4.0, 60.0), "ring": number(0.03, 1.0), "bite": _share}, ("pitch", "rate")),  # forces.py
+    "rolling": ({"pitch": _hz, "turn": objects({"from": number(0.05, 10.0), "to": number(0.05, 10.0)}, ("from",)),
+                 "stones": number(1, 6, whole=True), "grain": number(4.0, 120.0)}, ("pitch", "turn")),
 }
 SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS), "family": text, "seconds": number(0.02, 120.0),
          "variants": number(1, 16, whole=True),
@@ -228,6 +234,8 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
             raise SoundError(f"layers[{i}].{off[0]}", "a held sound's layers go on all the way round: they have no start, length or env")
         if kind == "held" and (timed := [key for key in ("rate", "snaps") if isinstance(layer.get(key), list)]):
             raise SoundError(f"layers[{i}].{timed[0]}", "a held sound goes round and round: nothing in it comes at a second of its own")
+        if kind == "held" and layer["source"] == "rolling" and "to" in layer["turn"]:
+            raise SoundError(f"layers[{i}].turn", "a held sound goes round and round: its stones keep one turn")
         if "snaps" in layer and layer.get("start", 0.0) + layer["snaps"][-1][0] >= recipe["seconds"]:
             raise SoundError(f"layers[{i}].snaps", "its last one is after the sound ends")
         if "line" in layer:

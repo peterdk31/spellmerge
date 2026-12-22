@@ -1,105 +1,117 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 2.1,
-	"vary": {
-		"pitch": 0.015,
-		"time": 0.02,
-		"seed": 311
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 98,
-				"to": 147,
-				"curve": "exp"
-			},
-			"length": 1.4,
-			"amp": {
-				"shape": "swell",
-				"power": 1.6,
-				"attack": 0.05
-			},
-			"gain": -5
-		},
-		{
-			"patch": "frost_glass",
-			"pitch": {
-				"from": 294,
-				"to": 440,
-				"curve": "exp"
-			},
-			"start": 0.15,
-			"length": 1.2,
-			"amp": {
-				"shape": "swell",
-				"power": 1.8,
-				"attack": 0.05
-			},
-			"gain": -13
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 260,
-				"to": 1500,
-				"curve": "exp",
-				"q": 1.4
-			},
-			"start": 0.75,
-			"length": 1.2,
-			"amp": {
-				"attack": 0.35,
-				"shape": "perc",
-				"power": 1.6
-			},
-			"gain": -11
-		},
-		{
-			"source": "partials",
-			"pitch": 220,
-			"start": 1.0,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.96
-				},
-				{
-					"ratio": 1.5,
-					"gain": -3,
-					"decay": 0.88
-				},
-				{
-					"ratio": 2,
-					"gain": -6,
-					"decay": 0.72
-				},
-				{
-					"ratio": 2.52,
-					"gain": -10,
-					"decay": 0.56
-				},
-				{
-					"ratio": 3,
-					"gain": -14,
-					"decay": 0.4
-				}
-			],
-			"amp": {
-				"attack": 0.04
-			},
-			"gain": -9
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.38,
-			"size": 1.4
-		}
-	},
-	"notes": "The great rune circle waking (hub awakening HA3): a low hum and a glassy tone rising together as its runes light round it, opening into a soft roar of light and a held open chord as its disc fills."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 2.8,
+ "vary": {
+  "pitch": 0.015,
+  "time": 0.03,
+  "seed": 1009
+ },
+ "layers": [
+  {
+   "name": "shifts",
+   "source": "chatter",
+   "material": "stone",
+   "pitch": 105,
+   "rate": {
+    "from": 10,
+    "to": 42
+   },
+   "bouts": 2.2,
+   "last": 0.8,
+   "uneven": 0.35,
+   "hardness": 0.35,
+   "ring": 2,
+   "env": {
+    "points": [
+     [
+      0,
+      0.6
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1.6,
+      0.5
+     ],
+     [
+      2.2,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "seats",
+   "source": "impact",
+   "weight": 1,
+   "size": 0.6,
+   "start": 1.25,
+   "gain": 2
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 70,
+   "to": 43.65,
+   "fall": 0.12,
+   "ring": 1.2,
+   "rough": 0.5,
+   "start": 1.25,
+   "gain": 1
+  },
+  {
+   "name": "runes",
+   "source": "harp",
+   "line": "p < F2:0.25 C3:0.25 F3:0.25 A3:0.25 C4:1.4 mf",
+   "start": 0.25,
+   "gain": -4,
+   "ring": 1.1,
+   "send": 4
+  },
+  {
+   "name": "strings",
+   "source": "strings",
+   "players": 8,
+   "line": "pp < F2+C3:1.2 mf > F2+C3+A3:1.4 pp",
+   "start": 0.1,
+   "gain": -6,
+   "send": 3
+  },
+  {
+   "name": "grit",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 170,
+    "to": 800
+   },
+   "count": 20,
+   "over": 1.6,
+   "bunch": 1,
+   "hardness": 0.45,
+   "ring": 0.7,
+   "start": 0.2,
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 1.8,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 32
+   }
+  ],
+  "drive": 4,
+  "limit": 13
+ },
+ "notes": "The great circle wakes: its old stones grind round a finger's width while five runes light one after the other, and it drops into its seat."
 }

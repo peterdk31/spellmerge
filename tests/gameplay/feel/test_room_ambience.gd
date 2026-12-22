@@ -196,7 +196,7 @@ func test_the_crypt_and_the_hub_name_their_ambience_and_its_files_exist() -> voi
 			check(bed != null, "the loop %s has its file" % layer.sound)
 			if bed != null:
 				check(bed.loop, "%s is imported to loop" % layer.sound)
-				check(bed.get_length() >= 8.0 and bed.get_length() <= 16.5, "%s is a modest loop" % layer.sound)
+				check(bed.get_length() >= 8.0 and bed.get_length() <= 45.0, "%s is a loop too long to notice, and no longer" % layer.sound)
 		for accent in ambience.accents:
 			for id in accent.sounds:
 				# Its baked variants (sound plan AU6), each a Vorbis file played once.

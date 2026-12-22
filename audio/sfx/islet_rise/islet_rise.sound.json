@@ -1,102 +1,123 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "big",
-	"seconds": 2.3,
-	"vary": {
-		"pitch": 0.01,
-		"time": 0.02,
-		"seed": 811
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 90,
-				"to": 420,
-				"curve": "exp",
-				"q": 0.8
-			},
-			"length": 1.81,
-			"amp": {
-				"shape": "swell",
-				"power": 1.4,
-				"attack": 0.05
-			},
-			"gain": -10
-		},
-		{
-			"source": "sine",
-			"pitch": 65.41,
-			"length": 2.14,
-			"amp": {
-				"shape": "arch",
-				"power": 1.2,
-				"attack": 0.2
-			},
-			"gain": -9
-		},
-		{
-			"source": "partials",
-			"pitch": 130.81,
-			"length": 2.14,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 1.97
-				},
-				{
-					"ratio": 1.5,
-					"gain": -3,
-					"decay": 1.81
-				},
-				{
-					"ratio": 2,
-					"gain": -5,
-					"decay": 1.64
-				},
-				{
-					"ratio": 2.52,
-					"gain": -8,
-					"decay": 1.48
-				}
-			],
-			"amp": {
-				"shape": "swell",
-				"power": 1.2,
-				"attack": 0.3
-			},
-			"gain": -9
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 523.25,
-			"start": 1.56,
-			"length": 0.66,
-			"gain": -14
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 659.25,
-			"start": 1.68,
-			"length": 0.57,
-			"gain": -15
-		},
-		{
-			"patch": "glass_pluck",
-			"pitch": 783.99,
-			"start": 1.81,
-			"length": 0.49,
-			"gain": -16
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.4,
-			"size": 1.1
-		}
-	},
-	"notes": "An islet raised out of the void at the hub's coast (meta progression MP7, played from MP8: the orchestrator's decision of 2026-12-16): a held C major chord (C, G, C, E over a deep C) swelling under a low rush of stone climbing out of the dark for about a second and a half, then three soft glass notes (C, E, G) as the bridge's glyphs light. Under 3 s with its tail (2.3 s and a room of 1.1, whose tail adds 0.55 s; it was 2.8 s and a room of 1.4, 3.5 s, past the sound room's one-shot window), the big family's level."
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 2.9,
+ "vary": {
+  "pitch": 0.01,
+  "time": 0.02,
+  "seed": 1011
+ },
+ "layers": [
+  {
+   "name": "tears",
+   "source": "impact",
+   "weight": 1,
+   "size": 0.45,
+   "gain": 1
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 58,
+   "to": 36,
+   "fall": 0.4,
+   "ring": 2.2,
+   "rough": 0.8,
+   "gain": 0
+  },
+  {
+   "name": "climbs",
+   "source": "chatter",
+   "material": "stone",
+   "pitch": 66,
+   "rate": {
+    "from": 8,
+    "to": 22
+   },
+   "bouts": 2.4,
+   "last": 1.1,
+   "uneven": 0.4,
+   "hardness": 0.25,
+   "ring": 2.4,
+   "env": {
+    "points": [
+     [
+      0,
+      0.7
+     ],
+     [
+      0.6,
+      1
+     ],
+     [
+      1.6,
+      0.8
+     ],
+     [
+      2.1,
+      0
+     ]
+    ]
+   },
+   "gain": -1
+  },
+  {
+   "name": "falls",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 110,
+    "to": 560
+   },
+   "count": 30,
+   "over": 1.9,
+   "bunch": 1.1,
+   "hardness": 0.45,
+   "ring": 1,
+   "start": 0.1,
+   "gain": -9
+  },
+  {
+   "name": "strings",
+   "source": "strings",
+   "players": 10,
+   "line": "pp < Bb1+F2+D3:1.0 mf F2+C3+A3:0.7 > F2+C3+A3:1 pp",
+   "start": 0.2,
+   "gain": -3,
+   "send": 3
+  },
+  {
+   "name": "cello",
+   "source": "cello",
+   "line": "p < D3:0.5 F3:0.5 f > C3:1.6 pp",
+   "start": 0.25,
+   "gain": -7,
+   "send": 3
+  },
+  {
+   "name": "home",
+   "source": "impact",
+   "weight": 1,
+   "size": 0.6,
+   "start": 1.75,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 2,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 28
+   }
+  ],
+  "drive": 4,
+  "limit": 12.5
+ },
+ "notes": "An islet comes up out of the void: rock tears loose, the whole of it climbs grinding and shedding stones, low strings lift with it from B flat to F, and it knocks home."
 }

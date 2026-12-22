@@ -104,7 +104,7 @@ func _boss() -> EnemyBase:
 	var data: EnemyBase = CASTER.duplicate() as EnemyBase
 	data.scene = BODY.scene
 	data.id = &"shot_adds_boss"
-	data.display_name = "Test boss"
+	data.set(&"display_name", "Test boss")
 	data.boss = true
 	data.size = 1.6
 	data.biomes = [LAIR] as Array[StringName]

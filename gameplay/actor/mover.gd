@@ -403,6 +403,13 @@ func drop() -> void:
 		actor.air_changed()
 
 
+## The moves under way go on to where they end, but pay nothing off there: their card is forgotten, so
+## their answer names no spell (a phase clears the air, `Phases`).
+func hush() -> void:
+	for at in _count:
+		_tags[at] = 0
+
+
 ## A card of this actor asked to move it by `move` over `seconds` (see the class doc).
 func _on_caster_move_requested(player: int, mode: StringName, move: Vector2, seconds: float, tag: int) -> void:
 	if not _owns(player, tag) or actor.is_down() or actor.is_gone() or not move.is_finite():

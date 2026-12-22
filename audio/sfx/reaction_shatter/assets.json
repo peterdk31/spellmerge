@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_shatter/reaction_shatter.sound.json",
-			"recipe_hash": "sha256:b0b6dca03cfd8bca9f1b6af57d57ebc3a8936f3158cd6e8abbe8a32d37e9422d",
-			"audio_hash": "sha256:2652f2fa6fcda5cd138db9e2c6d26c0524a6585be38458988ca82436f0956bc6",
-			"loudness": -16.7,
-			"peak": -4.8
+			"recipe_hash": "sha256:004323373b0884bf68bee45266893003a1776b3d084ef8a9bcce99e3e3bdbeb7",
+			"audio_hash": "sha256:44f1bbae6fdec612718f9f5ea6b69048559266c80d2dd65ffaa67d60c84e9e14",
+			"loudness": -22.0,
+			"peak": -5.0
 		},
 		{
 			"path": "audio/sfx/reaction_shatter/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_shatter/reaction_shatter.sound.json",
-			"recipe_hash": "sha256:b0b6dca03cfd8bca9f1b6af57d57ebc3a8936f3158cd6e8abbe8a32d37e9422d",
-			"audio_hash": "sha256:b5f368a738717c7aed65da0de8018b3a21ad80b65fbe55dd3f80c02ce1af7bfa",
-			"loudness": -17.1,
-			"peak": -5.1
+			"recipe_hash": "sha256:004323373b0884bf68bee45266893003a1776b3d084ef8a9bcce99e3e3bdbeb7",
+			"audio_hash": "sha256:7805af2c4566c4955480e2ff02c96c0d8341507f0ae83d3fb71d134a7465a72a",
+			"loudness": -22.0,
+			"peak": -6.4
 		},
 		{
 			"path": "audio/sfx/reaction_shatter/variants/3.ogg",
@@ -32,12 +32,25 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/reaction_shatter/reaction_shatter.sound.json",
-			"recipe_hash": "sha256:b0b6dca03cfd8bca9f1b6af57d57ebc3a8936f3158cd6e8abbe8a32d37e9422d",
-			"audio_hash": "sha256:f7b6014c2a0f77b9944142137e21dd8a0192d3e27934db8c25d191e9b429e5c3",
-			"loudness": -17.2,
-			"peak": -4.6
+			"recipe_hash": "sha256:004323373b0884bf68bee45266893003a1776b3d084ef8a9bcce99e3e3bdbeb7",
+			"audio_hash": "sha256:d36cd2d9e2a3f688c40707e5cb725037af3ae855c31481b1bc921deb9531a63d",
+			"loudness": -22.0,
+			"peak": -8.0
+		},
+		{
+			"path": "audio/sfx/reaction_shatter/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/reaction_shatter/reaction_shatter.sound.json",
+			"recipe_hash": "sha256:004323373b0884bf68bee45266893003a1776b3d084ef8a9bcce99e3e3bdbeb7",
+			"audio_hash": "sha256:5e263912aa3ff60b7cd5437af31b1c05e6be78a03fe25f6ffeaf46e8a0979a7f",
+			"loudness": -22.0,
+			"peak": -7.1
 		}
 	]
 }

@@ -1,54 +1,58 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.09,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 302002
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 600,
-				"q": 0.6,
-				"to": 276.0
-			},
-			"length": 0.055999999999999994,
-			"gain": -4,
-			"amp": {
-				"attack": 0.014,
-				"shape": "perc",
-				"power": 1.6
-			}
-		},
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 1000,
-				"to": 430.0
-			},
-			"filter": {
-				"type": "low",
-				"from": 900,
-				"q": 0.6
-			},
-			"length": 0.041999999999999996,
-			"gain": -4,
-			"amp": {
-				"attack": 0.01,
-				"shape": "perc",
-				"power": 2.0
-			}
-		}
-	],
-	"notes": "A beam touching a body: a soft, fine grain with no body, quiet (gain -15), as it ticks many times a second. It sits 15 dB under the family's level (gain -15): hits come many a second, and a short sound reads low on the meter, so this keeps it a soft patter under the casts.",
-	"gain": -15,
-	"fx": {
-		"lowpass": 1200
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.13,
+ "variants": 6,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 802
+ },
+ "layers": [
+  {
+   "name": "bites",
+   "source": "breaks",
+   "pitch": {
+    "from": 380,
+    "to": 1200
+   },
+   "count": 7,
+   "over": 0.035,
+   "bunch": 1.4,
+   "sharp": 0.35,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 2600,
+     "q": 0.6
+    }
+   ],
+   "gain": -5
+  },
+  {
+   "name": "body",
+   "source": "impact",
+   "dry": 1,
+   "size": 1.7,
+   "gain": 1
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.15,
+  "mix": -21
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 95
+   }
+  ],
+  "drive": 5,
+  "limit": 13
+ },
+ "gain": -17,
+ "notes": "A beam eats at a body: a fingertip's knock and a few crumbs of it breaking off. It ticks many times a second for as long as the beam is on it, so it is among the smallest hits there are."
 }

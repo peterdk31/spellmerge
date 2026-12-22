@@ -66,6 +66,8 @@ var _flags: PackedByteArray = PackedByteArray()
 var _fill: PackedFloat32Array = PackedFloat32Array()
 var _toward: PackedFloat32Array = PackedFloat32Array()
 var _dazed_left: PackedFloat32Array = PackedFloat32Array()
+## What a hit takes from the row's body while it is dazed, in shares of its damage (`daze`; 1: its own).
+var _dazed_takes: PackedFloat32Array = PackedFloat32Array()
 ## How many casts its meter broke, and how many times it dazed, since the row opened (tests, the
 ## sheets; never read by the simulation's rules).
 var _broke: PackedInt32Array = PackedInt32Array()
@@ -89,6 +91,8 @@ func _init() -> void:
 	_fill.resize(ACTORS)
 	_toward.resize(ACTORS)
 	_dazed_left.resize(ACTORS)
+	_dazed_takes.resize(ACTORS)
+	_dazed_takes.fill(1.0)
 	_broke.resize(ACTORS)
 	_dazes.resize(ACTORS)
 	_told_at.resize(ACTORS * 2)
@@ -140,6 +144,7 @@ func clear(row: int) -> void:
 	_fill[row] = 0.0
 	_toward[row] = 0.0
 	_dazed_left[row] = 0.0
+	_dazed_takes[row] = 1.0
 	_broke[row] = 0
 	_dazes[row] = 0
 	if told and events != null:
@@ -156,6 +161,7 @@ func empty(row: int) -> void:
 	_fill[row] = 0.0
 	_toward[row] = 0.0
 	_dazed_left[row] = 0.0
+	_dazed_takes[row] = 1.0
 	_tell(row)
 
 
@@ -168,7 +174,7 @@ func fill(row: int, amount: float) -> void:
 	_fill[row] = minf(_fill[row] + amount, _whole[row])
 	_toward[row] = minf(_toward[row] + amount, _mark[row])
 	if _flags[row] & DAZES != 0 and _fill[row] >= _whole[row]:
-		_daze(row)
+		_daze(row, rules.daze_seconds if rules != null else 0.0)
 	elif _toward[row] >= _mark[row] and _flags[row] & CASTS != 0 and spells != null and spells.interrupt_winds(row) > 0:
 		_broke[row] += 1
 		_toward[row] = 0.0
@@ -202,6 +208,7 @@ func tick(row: int, delta: float) -> void:
 	if _dazed_left[row] > 0.0:
 		_dazed_left[row] = maxf(_dazed_left[row] - delta, 0.0)
 		if _dazed_left[row] == 0.0:
+			_dazed_takes[row] = 1.0
 			_fill[row] = 0.0
 			_toward[row] = 0.0
 			_tell(row)
@@ -212,6 +219,23 @@ func tick(row: int, delta: float) -> void:
 	_fill[row] = maxf(_fill[row] - drained, 0.0)
 	_toward[row] = maxf(_toward[row] - drained, 0.0)
 	_tell(row)
+
+
+## The row's body is dazed for `seconds` now, whatever its meter holds and its kind (a phase asks,
+## `Combat.daze`), and each hit takes `takes` times its damage until it ends. Of two dazes at once the
+## longer time and the higher share stand, the share for the whole of it.
+func daze(row: int, seconds: float, takes: float = 1.0) -> void:
+	if not (seconds > 0.0):
+		return
+	_dazed_takes[row] = maxf(_dazed_takes[row], takes)
+	if seconds > _dazed_left[row]:
+		_daze(row, seconds)
+		_tell(row)
+
+
+## What a hit takes from the row's body now, in shares of its damage: 1 but in a daze that said more.
+func takes(row: int) -> float:
+	return _dazed_takes[row]
 
 
 ## True while the row's body is dazed: it acts no more (Combat's pace is 0).
@@ -289,10 +313,9 @@ func rebuild_derived() -> void:
 			_tell(row)
 
 
-## The row's full meter dazes its body: its winding casts are broken, it acts no more for the rules'
-## seconds, and it is told (`actor_dazed`).
-func _daze(row: int) -> void:
-	var seconds: float = rules.daze_seconds if rules != null else 0.0
+## The row's body is dazed, its meter full: its winding casts are broken, it acts no more for `seconds`,
+## and it is told (`actor_dazed`).
+func _daze(row: int, seconds: float) -> void:
 	_fill[row] = _whole[row]
 	_toward[row] = _mark[row]
 	if seconds <= 0.0:

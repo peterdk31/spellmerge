@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pillar_crack/pillar_crack.sound.json",
-			"recipe_hash": "sha256:5ddebada8b64a765409f2ee1b57589138f083c0d83d716b46138f336d7e89426",
-			"audio_hash": "sha256:7ec42e39957dea0f5cb088a77d815eb2f5a6156d192eccc92e6c4bc6afbdf2dd",
-			"loudness": -26.1,
-			"peak": -11.3
+			"recipe_hash": "sha256:ee02045e1ed126bdc665e28e39305f654c30cedc6b8ec2ea87d0f741a5e07384",
+			"audio_hash": "sha256:4c6f1464fd27f7614d96e0d8e7006c4428341d7469fc087174112c1268f1efdb",
+			"loudness": -26.0,
+			"peak": -8.1
 		},
 		{
 			"path": "audio/sfx/pillar_crack/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pillar_crack/pillar_crack.sound.json",
-			"recipe_hash": "sha256:5ddebada8b64a765409f2ee1b57589138f083c0d83d716b46138f336d7e89426",
-			"audio_hash": "sha256:d72abc23a09443a16b79b0c2f74b14fb7bf62469dac77a3e6065bb76bf8fb79f",
+			"recipe_hash": "sha256:ee02045e1ed126bdc665e28e39305f654c30cedc6b8ec2ea87d0f741a5e07384",
+			"audio_hash": "sha256:7180e1fad9037598c8a0599f42d0424bfbf4aa81b561cd666e63fea5e30adf73",
 			"loudness": -26.0,
-			"peak": -10.9
+			"peak": -7.9
 		},
 		{
 			"path": "audio/sfx/pillar_crack/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pillar_crack/pillar_crack.sound.json",
-			"recipe_hash": "sha256:5ddebada8b64a765409f2ee1b57589138f083c0d83d716b46138f336d7e89426",
-			"audio_hash": "sha256:21f0d8e1849a60065f55c9129d8918acb27218b098f12ead82e7ca39eea5abdd",
+			"recipe_hash": "sha256:ee02045e1ed126bdc665e28e39305f654c30cedc6b8ec2ea87d0f741a5e07384",
+			"audio_hash": "sha256:6359d75c953318e78ea19a106c8a082a5a354a453aa965d611e8f823a54da274",
 			"loudness": -26.0,
-			"peak": -11.9
+			"peak": -8.4
 		},
 		{
 			"path": "audio/sfx/pillar_crack/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pillar_crack/pillar_crack.sound.json",
-			"recipe_hash": "sha256:5ddebada8b64a765409f2ee1b57589138f083c0d83d716b46138f336d7e89426",
-			"audio_hash": "sha256:c880bb456d0f705bb912883f6ab256cb9d65a96317bc5f73a657753b27d0c84d",
-			"loudness": -25.9,
-			"peak": -11.7
+			"recipe_hash": "sha256:ee02045e1ed126bdc665e28e39305f654c30cedc6b8ec2ea87d0f741a5e07384",
+			"audio_hash": "sha256:d057f15e8bdb2258a808d8052d9a2886e15a291b320d174df693b4cbe352894b",
+			"loudness": -26.0,
+			"peak": -8.5
 		}
 	]
 }

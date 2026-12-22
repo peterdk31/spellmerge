@@ -84,11 +84,11 @@ func test_its_staff_rises_and_then_its_shroud_forms() -> void:
 func test_its_entrance_and_intro_are_heard_and_over_in_time() -> void:
 	var entrance: BossEntrance = MOURNER.entrance
 	for stage: EntranceStage in entrance.stages:
-		if stage.cue != &"":
-			check(stage.from + _longest(stage.cue) <= entrance.seconds + 0.01, "%s is over when it stands" % stage.cue)
+		check(String(stage.cue).begins_with("mourner_"), "%s has a cue of its own" % stage.id)
+		check(stage.from + _longest(stage.cue) <= entrance.seconds + 0.01, "%s is over when it stands" % stage.cue)
 	var intro: BossIntro = MOURNER.boss_intro
 	check(_longest(intro.dark_cue) <= BossIntro.REVEAL_AT - BossIntro.DARK_AT, "its shape in the dark is heard before it is seen")
-	check(intro.reveal_cue != &"" and _longest(intro.reveal_cue) > 0.0, "a reveal of its own")
+	check(String(intro.reveal_cue).begins_with("mourner_") and _longest(intro.reveal_cue) > 0.0, "a reveal of its own, not the shared door")
 
 
 ## The seconds of the longest variant of the sound that `cue` plays, which has its name.

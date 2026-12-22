@@ -1,74 +1,83 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.34,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.06,
-		"seed": 902
-	},
-	"layers": [
-		{
-			"source": "fm",
-			"pitch": 392,
-			"ratio": 1.0,
-			"index": {
-				"from": 2.2,
-				"to": 0.4
-			},
-			"length": 0.1,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 1.6
-			}
-		},
-		{
-			"source": "fm",
-			"pitch": 587,
-			"ratio": 1.0,
-			"index": {
-				"from": 2.0,
-				"to": 0.3
-			},
-			"start": 0.08,
-			"length": 0.16,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 1.4
-			},
-			"gain": -1
-		},
-		{
-			"source": "partials",
-			"pitch": 1175,
-			"start": 0.085,
-			"gain": -14,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.08
-				},
-				{
-					"ratio": 2.76,
-					"gain": -14,
-					"decay": 0.04
-				}
-			],
-			"amp": {
-				"attack": 0.002
-			}
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.2,
-			"size": 0.6
-		},
-		"lowpass": 4000
-	},
-	"notes": "A key picked up: two brassy FM notes rising a fifth, the second with a faint jingle of the ring on it. Plainly a different thing from a coin's clink."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.08,
+  "seed": 1104
+ },
+ "layers": [
+  {
+   "name": "bow",
+   "source": "body",
+   "material": "iron",
+   "pitch": 410,
+   "hardness": 0.5,
+   "ring": 0.36
+  },
+  {
+   "name": "ring",
+   "source": "body",
+   "material": "iron",
+   "pitch": 585,
+   "hardness": 0.42,
+   "ring": 0.26,
+   "start": 0.06,
+   "gain": -6
+  },
+  {
+   "name": "teeth",
+   "source": "body",
+   "material": "iron",
+   "pitch": 335,
+   "hardness": 0.45,
+   "ring": 0.3,
+   "start": 0.115,
+   "gain": -3
+  },
+  {
+   "name": "rattle",
+   "source": "debris",
+   "material": "iron",
+   "pitch": {
+    "from": 420,
+    "to": 900
+   },
+   "count": 5,
+   "over": 0.16,
+   "bunch": 1.2,
+   "hardness": 0.4,
+   "ring": 0.14,
+   "start": 0.15,
+   "gain": -12
+  },
+  {
+   "name": "palm",
+   "source": "push",
+   "from": 150,
+   "to": 92,
+   "fall": 0.012,
+   "ring": 0.09,
+   "rough": 0.4,
+   "start": 0.004
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 14
+ },
+ "notes": "An old iron key: a heavy bow and teeth knocking on their ring, dull and rusty, dropped in the palm."
 }

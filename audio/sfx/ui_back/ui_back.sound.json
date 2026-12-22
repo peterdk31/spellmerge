@@ -1,41 +1,72 @@
 {
-	"version": 1,
-	"kind": "ui",
-	"family": "ui",
-	"seconds": 0.1,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.04,
-		"seed": 803
-	},
-	"layers": [
-		{
-			"source": "triangle",
-			"pitch": {
-				"from": 784,
-				"to": 440
-			},
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 1.1
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "band",
-				"from": 1300,
-				"to": 600,
-				"q": 1.5
-			},
-			"length": 0.05,
-			"amp": {
-				"shape": "perc",
-				"power": 2.0
-			},
-			"gain": -16
-		}
-	],
-	"notes": "Going back a page or closing a menu: a soft tone gliding down with a short falling whisper, the choice's step undone."
+ "version": 2,
+ "kind": "ui",
+ "family": "ui",
+ "seconds": 0.2,
+ "vary": {
+  "pitch": 0.02,
+  "time": 0,
+  "seed": 1101
+ },
+ "layers": [
+  {
+   "name": "bolt",
+   "source": "body",
+   "material": "iron",
+   "pitch": 300,
+   "hardness": 0.3,
+   "ring": 0.08,
+   "gain": -8
+  },
+  {
+   "name": "latch",
+   "source": "body",
+   "material": "wood",
+   "pitch": 176,
+   "hardness": 0.46,
+   "ring": 0.14,
+   "start": 0.007
+  },
+  {
+   "name": "touch",
+   "source": "breaks",
+   "pitch": {
+    "from": 500,
+    "to": 1300
+   },
+   "count": 3,
+   "over": 0.008,
+   "start": 0.007,
+   "gain": -18,
+   "sharp": 0.5
+  },
+  {
+   "name": "weight",
+   "source": "push",
+   "from": 116,
+   "to": 74,
+   "fall": 0.008,
+   "ring": 0.07,
+   "rough": 0.2,
+   "start": 0.007,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 45
+   }
+  ],
+  "drive": 3,
+  "limit": 9
+ },
+ "gain": -4.5,
+ "notes": "Going back: the choice's latch let go. The iron slips first, then the wood falls to, lower and softer than it closed."
 }

@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_reroll/pickup_reroll.sound.json",
-			"recipe_hash": "sha256:2b31adf327416111d14ecb2e801812e5c2de4b9f1123956bb22469083cb397c6",
-			"audio_hash": "sha256:e47337547004f033a56269664c7cdcd6da474ac67cea98e6ffd8a8f0e7eb5848",
+			"recipe_hash": "sha256:4d0e2230681e0e14c939658c1c03c8a0de666ca6b017e672bbe1cd866b55aae3",
+			"audio_hash": "sha256:fdd5c37039035fa711824b75cb3bc2f2bf199a837219db33d94ed02208aae8dd",
 			"loudness": -26.0,
-			"peak": -13.4
+			"peak": -7.8
 		},
 		{
 			"path": "audio/sfx/pickup_reroll/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_reroll/pickup_reroll.sound.json",
-			"recipe_hash": "sha256:2b31adf327416111d14ecb2e801812e5c2de4b9f1123956bb22469083cb397c6",
-			"audio_hash": "sha256:b22f2ca6a4bc4669d0ad7ff6f50587079442178cf5f66d223573ec5537b21681",
-			"loudness": -25.8,
-			"peak": -13.1
+			"recipe_hash": "sha256:4d0e2230681e0e14c939658c1c03c8a0de666ca6b017e672bbe1cd866b55aae3",
+			"audio_hash": "sha256:2bc0f25acc5db7b350c0a7615760a6639c90a7cf8d69caef4c1187392fa4490b",
+			"loudness": -26.0,
+			"peak": -7.8
 		},
 		{
 			"path": "audio/sfx/pickup_reroll/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_reroll/pickup_reroll.sound.json",
-			"recipe_hash": "sha256:2b31adf327416111d14ecb2e801812e5c2de4b9f1123956bb22469083cb397c6",
-			"audio_hash": "sha256:ffe7fe42f99e7e965b72d6402489794369a9e266498702a68c4d9b906ee8243c",
-			"loudness": -26.1,
-			"peak": -13.9
+			"recipe_hash": "sha256:4d0e2230681e0e14c939658c1c03c8a0de666ca6b017e672bbe1cd866b55aae3",
+			"audio_hash": "sha256:5a32df5e6b2265caddf49e079548434ca0eafd602cb2b0d1b9e9a33f56845a84",
+			"loudness": -26.0,
+			"peak": -6.2
 		},
 		{
 			"path": "audio/sfx/pickup_reroll/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/pickup_reroll/pickup_reroll.sound.json",
-			"recipe_hash": "sha256:2b31adf327416111d14ecb2e801812e5c2de4b9f1123956bb22469083cb397c6",
-			"audio_hash": "sha256:f05aceb14cdebc215dbd4932e5f752a56abca047cedd66b2b9bf7bbdbe8b552f",
+			"recipe_hash": "sha256:4d0e2230681e0e14c939658c1c03c8a0de666ca6b017e672bbe1cd866b55aae3",
+			"audio_hash": "sha256:0c463d21870533e0c34f02b0ac58f6002b9bb399435308d4a8ce30fa8789a2ce",
 			"loudness": -26.0,
-			"peak": -13.8
+			"peak": -6.6
 		}
 	]
 }

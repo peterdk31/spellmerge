@@ -1,108 +1,83 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.6,
-	"vary": {
-		"pitch": 0.04,
-		"time": 0.06,
-		"seed": 906
-	},
-	"layers": [
-		{
-			"source": "partials",
-			"pitch": 523,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.35
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.2
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.1
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 659,
-			"start": 0.08,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.35
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.2
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.1
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			},
-			"gain": -1
-		},
-		{
-			"source": "partials",
-			"pitch": 784,
-			"start": 0.16,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.45
-				},
-				{
-					"ratio": 2,
-					"gain": -10,
-					"decay": 0.25
-				},
-				{
-					"ratio": 3,
-					"gain": -18,
-					"decay": 0.12
-				}
-			],
-			"amp": {
-				"attack": 0.005
-			},
-			"gain": -1
-		},
-		{
-			"source": "sine",
-			"pitch": 262,
-			"length": 0.45,
-			"gain": -9,
-			"amp": {
-				"attack": 0.08,
-				"shape": "arch",
-				"power": 1.5
-			}
-		}
-	],
-	"fx": {
-		"reverb": {
-			"mix": 0.32,
-			"size": 1.0
-		},
-		"lowpass": 4500
-	},
-	"notes": "A reward taken: a warm chime of three notes rising up a major chord over a low swell, a little grander than any other pickup, never a fanfare."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.9,
+ "vary": {
+  "pitch": 0.03,
+  "time": 0.04,
+  "seed": 1107
+ },
+ "layers": [
+  {
+   "name": "clasp",
+   "source": "body",
+   "material": "iron",
+   "pitch": 330,
+   "hardness": 0.45,
+   "ring": 0.2,
+   "gain": -3
+  },
+  {
+   "name": "clasp_back",
+   "source": "body",
+   "material": "iron",
+   "pitch": 290,
+   "hardness": 0.35,
+   "ring": 0.14,
+   "start": 0.05,
+   "gain": -9
+  },
+  {
+   "name": "lid",
+   "source": "body",
+   "material": "wood",
+   "pitch": 168,
+   "hardness": 0.42,
+   "ring": 0.2,
+   "start": 0.085,
+   "gain": -1
+  },
+  {
+   "name": "weight",
+   "source": "push",
+   "from": 140,
+   "to": 84,
+   "fall": 0.012,
+   "ring": 0.1,
+   "rough": 0.3,
+   "start": 0.085,
+   "gain": -4
+  },
+  {
+   "name": "strings",
+   "patch": "harp_low",
+   "line": "mf D3+A3+D4:0.6",
+   "start": 0.13
+  },
+  {
+   "name": "deep",
+   "patch": "harp_low",
+   "line": "mp D2+A2:0.6",
+   "start": 0.12,
+   "gain": -5
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.6,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "drive": 2,
+  "limit": 13
+ },
+ "gain": 1.5,
+ "notes": "A reward taken: a small old box, its clasp sprung and its lid thrown back, and low harp strings struck together on an open fifth, let ring in the hand. No drum: that is loot landing."
 }

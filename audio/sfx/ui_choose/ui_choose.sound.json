@@ -1,69 +1,45 @@
 {
- "version": 2,
- "kind": "ui",
- "family": "ui",
- "seconds": 0.24,
- "vary": {
-  "pitch": 0.02,
-  "time": 0,
-  "seed": 63
- },
- "layers": [
-  {
-   "name": "latch",
-   "source": "body",
-   "material": "wood",
-   "pitch": 205,
-   "hardness": 0.5,
-   "ring": 0.16
-  },
-  {
-   "name": "bolt",
-   "source": "body",
-   "material": "iron",
-   "pitch": 330,
-   "hardness": 0.35,
-   "ring": 0.1,
-   "start": 0.028,
-   "gain": -9
-  },
-  {
-   "name": "touch",
-   "source": "breaks",
-   "pitch": {
-    "from": 800,
-    "to": 2400
-   },
-   "count": 4,
-   "over": 0.012,
-   "gain": -14
-  },
-  {
-   "name": "weight",
-   "source": "push",
-   "from": 140,
-   "to": 82,
-   "fall": 0.01,
-   "ring": 0.09,
-   "rough": 0.2,
-   "gain": -3
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.18,
-  "mix": -18
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 45
-   }
-  ],
-  "drive": 3,
-  "limit": 9
- },
- "gain": -3.5,
- "notes": "A menu's choice: a wooden latch dropping home, a little iron in it. 3.5 dB under its family, as its knock is short."
+	"version": 2,
+	"kind": "ui",
+	"family": "ui",
+	"seconds": 0.16,
+	"vary": {
+		"pitch": 0.03,
+		"time": 0.03,
+		"seed": 63
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1900,
+				"to": 8000
+			},
+			"last": 0.0025,
+			"gain": -3
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 720,
+			"ring": 0.13,
+			"gain": 0
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 2100,
+			"ring": 0.07,
+			"gain": -6
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 150
+			}
+		],
+		"limit": 8
+	},
+	"gain": -3.5,
+	"notes": "A menu's choice: one small wooden click, bright at its edge."
 }

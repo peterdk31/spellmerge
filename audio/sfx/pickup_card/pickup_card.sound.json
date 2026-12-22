@@ -1,121 +1,73 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.34,
- "vary": {
-  "pitch": 0.06,
-  "time": 0.08,
-  "seed": 1103
- },
- "layers": [
-  {
-   "name": "slide",
-   "source": "painted",
-   "tone": [
-    [
-     150,
-     -22
-    ],
-    [
-     420,
-     -5
-    ],
-    [
-     800,
-     0
-    ],
-    [
-     1500,
-     -2
-    ],
-    [
-     3000,
-     -12
-    ],
-    [
-     7000,
-     -30
-    ]
-   ],
-   "fall": [
-    [
-     150,
-     0.09
-    ],
-    [
-     900,
-     0.075
-    ],
-    [
-     5000,
-     0.03
-    ]
-   ],
-   "attack": 0.026,
-   "depth": 0.9,
-   "rate": 55,
-   "share": 0.75,
-   "gain": -2
-  },
-  {
-   "name": "bend",
-   "source": "body",
-   "material": "bone",
-   "pitch": 290,
-   "hardness": 0.55,
-   "ring": 0.22,
-   "start": 0.062
-  },
-  {
-   "name": "snap",
-   "source": "breaks",
-   "pitch": {
-    "from": 480,
-    "to": 1700
-   },
-   "count": 7,
-   "over": 0.012,
-   "start": 0.062,
-   "gain": -6,
-   "sharp": 0.6
-  },
-  {
-   "name": "tap",
-   "source": "body",
-   "material": "wood",
-   "pitch": 176,
-   "hardness": 0.4,
-   "ring": 0.12,
-   "start": 0.115,
-   "gain": -3
-  },
-  {
-   "name": "hand",
-   "source": "push",
-   "from": 165,
-   "to": 100,
-   "fall": 0.01,
-   "ring": 0.07,
-   "rough": 0.4,
-   "start": 0.115,
-   "gain": -4
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.18,
-  "mix": -19
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 70
-   }
-  ],
-  "drive": 2,
-  "limit": 14
- },
- "notes": "A card picked up: stiff old paper slid off the ground, snapped straight by the thumb, tapped home on the deck."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1103
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2200,
+				"to": 8000
+			},
+			"last": 0.0015,
+			"gain": -10
+		},
+		{
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					3400
+				],
+				[
+					0.07,
+					1900
+				]
+			],
+			"wide": 0.55,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.15
+			},
+			"gain": 0
+		},
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 8000
+			},
+			"last": 0.0015,
+			"gain": -13,
+			"start": 0.075
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 520,
+			"ring": 0.06,
+			"gain": -12.5,
+			"start": 0.075
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 200
+			}
+		],
+		"limit": 10
+	},
+	"notes": "A card picked up: flicked off the ground and tapped home on the deck."
 }

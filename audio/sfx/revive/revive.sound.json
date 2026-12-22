@@ -1,131 +1,76 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 1.8,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 113
- },
- "layers": [
-  {
-   "name": "heart",
-   "source": "skin",
-   "pitch": 58,
-   "hardness": 0.25,
-   "ring": 0.35,
-   "bend": 0.12,
-   "knock": 0.6,
-   "gain": -3
-  },
-  {
-   "name": "heart2",
-   "source": "skin",
-   "pitch": 52,
-   "hardness": 0.2,
-   "ring": 0.4,
-   "bend": 0.1,
-   "knock": 0.5,
-   "start": 0.17,
-   "gain": -6
-  },
-  {
-   "name": "gasp",
-   "source": "painted",
-   "tone": [
-    [
-     150,
-     -18
-    ],
-    [
-     350,
-     -4
-    ],
-    [
-     700,
-     0
-    ],
-    [
-     1300,
-     -4
-    ],
-    [
-     3000,
-     -18
-    ],
-    [
-     7000,
-     -40
-    ]
-   ],
-   "env": {
-    "points": [
-     [
-      0,
-      0
-     ],
-     [
-      0.2,
-      0.75
-     ],
-     [
-      0.27,
-      1
-     ],
-     [
-      0.33,
-      0
-     ]
-    ]
-   },
-   "depth": 0.8,
-   "rate": 16,
-   "start": 0.28,
-   "gain": -9
-  },
-  {
-   "name": "stands",
-   "source": "impact",
-   "weight": 0.4,
-   "dry": 0.4,
-   "size": 1.05,
-   "start": 0.62,
-   "gain": -3
-  },
-  {
-   "name": "voices",
-   "source": "choir",
-   "players": 4,
-   "vowels": "oh",
-   "line": "mp < D3+A3+D4:0.9 f",
-   "start": 0.5,
-   "gain": -4
-  },
-  {
-   "name": "harp",
-   "source": "harp",
-   "release": 0.9,
-   "line": "f D2:0.12a A2:0.12a D3:0.12a F#3:0.12a A3:0.5a",
-   "start": 0.58,
-   "gain": 0
-  }
- ],
- "room": {
-  "kind": "chamber",
-  "seconds": 0.9,
-  "mix": -11
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 50
-   }
-  ],
-  "drive": 4,
-  "limit": 13
- },
- "gain": -2,
- "notes": "A wizard is brought back: a heart beats twice, a breath is dragged in, and they stand, with low voices and a harp opening under it. The one that rises."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.1,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 113
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 8000
+			},
+			"last": 0.005,
+			"gain": 0
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 240,
+			"ring": 0.12,
+			"gain": -3
+		},
+		{
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1200
+				],
+				[
+					0.25,
+					3800
+				]
+			],
+			"wide": 0.6,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.45
+			},
+			"gain": -1
+		},
+		{
+			"source": "harp",
+			"line": "f A4:0.04 D5:0.04 A5:0.04 D6:0.04 A6:0.6",
+			"felt": 0.3,
+			"gain": 0,
+			"eq": [
+				{
+					"type": "high_shelf",
+					"hz": 1500,
+					"gain": 10
+				}
+			]
+		}
+	],
+	"room": {
+		"kind": "chamber",
+		"seconds": 0.6,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 90
+			}
+		],
+		"limit": 12
+	},
+	"gain": -2,
+	"notes": "A wizard is brought back: struck awake at once, air rushing up and a whole harp run up two octaves with it. The one that rises."
 }

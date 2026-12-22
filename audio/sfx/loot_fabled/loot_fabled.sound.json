@@ -1,112 +1,85 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 3.0,
- "vary": {
-  "pitch": 0.012,
-  "time": 0.02,
-  "seed": 1115
- },
- "layers": [
-  {
-   "name": "blow",
-   "source": "impact",
-   "weight": 1,
-   "size": 0.62,
-   "gain": 3
-  },
-  {
-   "name": "weight",
-   "source": "push",
-   "from": 98,
-   "to": 36.7,
-   "fall": 0.03,
-   "ring": 0.6,
-   "rough": 0.35,
-   "gain": 4
-  },
-  {
-   "name": "iron",
-   "source": "body",
-   "material": "iron",
-   "pitch": 110,
-   "hardness": 0.45,
-   "ring": 2.0,
-   "start": 0.012,
-   "gain": -1
-  },
-  {
-   "name": "drum",
-   "patch": "timpani",
-   "line": "ff D2:0.6 A1:2",
-   "gain": -5
-  },
-  {
-   "name": "stones",
-   "source": "debris",
-   "material": "stone",
-   "pitch": {
-    "from": 130,
-    "to": 600
-   },
-   "count": 18,
-   "over": 0.7,
-   "bunch": 1.5,
-   "hardness": 0.5,
-   "ring": 0.6,
-   "start": 0.14,
-   "gain": -13
-  },
-  {
-   "name": "again",
-   "source": "impact",
-   "weight": 1,
-   "size": 0.7,
-   "start": 0.6,
-   "gain": -6
-  },
-  {
-   "name": "iron_again",
-   "source": "body",
-   "material": "iron",
-   "pitch": 73.4,
-   "hardness": 0.45,
-   "ring": 2.0,
-   "start": 0.612,
-   "gain": -5
-  },
-  {
-   "name": "brass",
-   "patch": "low_brass",
-   "line": "mp < D2+A2+D3:0.6 ff > D2+A2+D3:1.5 pp",
-   "start": 0.05,
-   "gain": -2
-  },
-  {
-   "name": "voices",
-   "source": "choir",
-   "line": "p < D3+A3:0.6 f > D3+A3:1.4 pp",
-   "players": 8,
-   "vowels": "oh ah",
-   "start": 0.12,
-   "gain": -7
-  }
- ],
- "room": {
-  "kind": "hall",
-  "seconds": 2.2,
-  "mix": -10
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 28
-   }
-  ],
-  "drive": 5,
-  "limit": 13
- },
- "notes": "Fabled loot lands: something enormous comes down and deep iron rings; low brass and dark voices rise on an open fifth to a second stroke, stones falling, and die in the hall. The fifth step: seldom heard, an event."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 2.0,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1115
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 800,
+				"to": 8000
+			},
+			"last": 0.009,
+			"gain": -7
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 140,
+			"ring": 0.24,
+			"gain": 0
+		},
+		{
+			"source": "body",
+			"material": "metal",
+			"pitch": 290,
+			"hardness": 0.7,
+			"ring": 0.6,
+			"gain": -7
+		},
+		{
+			"source": "chime",
+			"pitch": 880,
+			"ring": 0.9,
+			"gain": -1
+		},
+		{
+			"source": "chime",
+			"pitch": 1319,
+			"ring": 1.0,
+			"gain": -1,
+			"start": 0.075
+		},
+		{
+			"source": "chime",
+			"pitch": 1760,
+			"ring": 1.3,
+			"gain": 0,
+			"start": 0.15
+		},
+		{
+			"source": "chime",
+			"pitch": 2637,
+			"ring": 1.5,
+			"gain": -1,
+			"start": 0.225
+		},
+		{
+			"source": "chime",
+			"pitch": 3520,
+			"ring": 1.7,
+			"gain": -3,
+			"start": 0.3
+		}
+	],
+	"room": {
+		"kind": "hall",
+		"seconds": 1.2,
+		"mix": -15
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 60
+			}
+		],
+		"limit": 11
+	},
+	"notes": "Fabled loot lands: the hardest blow of the five, and five notes up two octaves, dying in the hall. The fifth step: seldom heard, an event."
 }

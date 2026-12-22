@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "combat",
- "seconds": 0.6,
+ "seconds": 0.38,
  "vary": {
   "pitch": 0.06,
   "time": 0.06,
@@ -10,73 +10,58 @@
  },
  "layers": [
   {
-   "name": "snap",
-   "source": "impact",
-   "sharp": 0.45,
-   "weight": 0.3,
-   "size": 0.85,
-   "gain": 2
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.007,
+   "gain": -2.5
   },
   {
-   "name": "stone",
-   "source": "body",
-   "material": "stone",
-   "pitch": 190,
-   "hardness": 0.75,
-   "ring": 2.2,
-   "gain": -1
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 205,
+   "ring": 0.11,
+   "gain": 0
   },
   {
    "name": "runs",
-   "source": "breaks",
-   "pitch": {
-    "from": 320,
-    "to": 1500
-   },
-   "count": 26,
-   "over": 0.3,
-   "bunch": 1.6,
-   "even": 0.8,
-   "sharp": 0.7,
-   "start": 0.012,
-   "gain": -5
-  },
-  {
-   "name": "chips",
-   "source": "debris",
-   "material": "stone",
-   "pitch": {
-    "from": 240,
-    "to": 900
-   },
-   "count": 8,
-   "over": 0.32,
-   "bunch": 1.2,
-   "hardness": 0.6,
-   "ring": 0.8,
-   "start": 0.1,
-   "gain": -9
+   "source": "knocks",
+   "pitch": 420,
+   "snaps": [
+    [
+     0.045,
+     0.5
+    ],
+    [
+     0.08,
+     0.35
+    ],
+    [
+     0.13,
+     0.2
+    ]
+   ],
+   "ring": 0.04,
+   "edge": 3,
+   "gain": -7
   }
  ],
  "room": {
-  "kind": "chamber",
-  "seconds": 0.7,
-  "mix": -15
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 60
-   },
-   {
-    "type": "low",
-    "hz": 3800,
-    "q": 0.6
+    "hz": 90
    }
   ],
-  "drive": 4,
-  "limit": 11.5
+  "limit": 15
  },
- "notes": "A pillar takes a blow it will not take twice: the stone snaps, the crack runs up it, chips drop."
+ "notes": "A pillar takes a blow it will not take twice: the stone snaps, and the crack runs up it in three quick ticks."
 }

@@ -1,98 +1,114 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.62,
- "variants": 4,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 611
- },
- "layers": [
-  {
-   "name": "wood",
-   "source": "crackle",
-   "rate": [
-    [
-     0,
-     69.0
-    ],
-    [
-     0.03,
-     53.4
-    ],
-    [
-     0.06,
-     41.9
-    ],
-    [
-     0.1,
-     31.1
-    ],
-    [
-     0.15,
-     22.4
-    ],
-    [
-     0.22,
-     15.6
-    ],
-    [
-     0.35,
-     10.8
-    ],
-    [
-     0.62,
-     9.1
-    ]
-   ],
-   "snaps": [
-    [
-     0,
-     0.8
-    ],
-    [
-     0.028,
-     0.5
-    ],
-    [
-     0.07,
-     0.45
-    ]
-   ],
-   "deep": 1.1
-  },
-  {
-   "name": "flame",
-   "source": "flame",
-   "gain": -16,
-   "env": {
-    "points": [
-     [
-      0,
-      0.0
-     ],
-     [
-      0.08,
-      1.0
-     ],
-     [
-      0.62,
-      1.0
-     ]
-    ]
-   }
-  }
- ],
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 34
-   }
-  ]
- },
- "gain": -4,
- "notes": "A spell catching: a campfire's crackle, dense for a moment as it takes, then thinning to a few last breaks; only a little flame. The owner chose it (2026-12-22). A hint of fire under a cast, never a cast of its own, so 4 dB under its family."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.61,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 611
+	},
+	"layers": [
+		{
+			"name": "flame",
+			"source": "sharp_flame",
+			"pitch": 170,
+			"tilt": -1.5,
+			"rate": 17,
+			"env": {
+				"points": [
+					[
+						0.0,
+						0.146
+					],
+					[
+						0.004,
+						1.0
+					],
+					[
+						0.012,
+						0.917
+					],
+					[
+						0.03,
+						0.77
+					],
+					[
+						0.06,
+						0.618
+					],
+					[
+						0.1,
+						0.498
+					],
+					[
+						0.16,
+						0.38
+					],
+					[
+						0.24,
+						0.267
+					],
+					[
+						0.34,
+						0.169
+					],
+					[
+						0.45,
+						0.1
+					],
+					[
+						0.55,
+						0.062
+					]
+				]
+			}
+		},
+		{
+			"name": "catch",
+			"source": "sharp_spark",
+			"pitch": 1900,
+			"gain": -15.6
+		},
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 8000
+			},
+			"last": 0.004,
+			"gain": -21.2
+		},
+		{
+			"name": "spark",
+			"source": "sharp_spark",
+			"pitch": 1900,
+			"start": 0.13,
+			"gain": -26.5
+		},
+		{
+			"name": "last",
+			"source": "sharp_spark",
+			"pitch": 1900,
+			"start": 0.24,
+			"gain": -29.0
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.2,
+		"mix": -18
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -1,
+	"notes": "The owner picked it (2026-12-22, listening round 12). Fire in a cast: a flame that catches at once and flares away, one snap in its front and a spark or two after. Heard over the carrier's own cast, 6 dB down, so 1 dB under its family."
 }

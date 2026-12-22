@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:2d6a5a28feea43ba54e923b56adbb742edf1756fd4642eb58df6e73522e8a1e8",
-			"audio_hash": "sha256:24548d8e561b0fd3cba95c3e0188713db078a22c6b64b56ef3ac43ab80a478df",
-			"loudness": -36.0,
-			"peak": -19.2
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:f0ce6b042887486cf372a49acf4fe3d434e80a3662af8dcd33127a347c80437b",
+			"loudness": -34.0,
+			"peak": -8.1
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:2d6a5a28feea43ba54e923b56adbb742edf1756fd4642eb58df6e73522e8a1e8",
-			"audio_hash": "sha256:2e1dec04bec767a7ff34155317197d135c289f3e6bd9172134759255cb9ab806",
-			"loudness": -36.0,
-			"peak": -19.5
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:480ea7790a21e677ad66b4cec70ced0bf86bcd1974c8caf60d48addf1b2bd918",
+			"loudness": -34.0,
+			"peak": -7.3
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:2d6a5a28feea43ba54e923b56adbb742edf1756fd4642eb58df6e73522e8a1e8",
-			"audio_hash": "sha256:870ebc02619db0cba74514b7e86ad0c8b7177ed6811900a166d7cf61238b5b34",
-			"loudness": -36.0,
-			"peak": -18.6
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:d1dfef5086b44e475865e0eca7f1d4b933459693dc3dc029fd8a13c532640490",
+			"loudness": -34.0,
+			"peak": -7.7
 		},
 		{
 			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/4.ogg",
@@ -47,10 +47,36 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
-			"recipe_hash": "sha256:2d6a5a28feea43ba54e923b56adbb742edf1756fd4642eb58df6e73522e8a1e8",
-			"audio_hash": "sha256:a645d6bdcbcd2a726c814978abc93dc71ae397a48fe0dc5fcaa4688ac501f852",
-			"loudness": -36.0,
-			"peak": -16.4
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:326c1b59bc3f1a06b552612e7362002ad2aa3b80e6c8508edceafa615d3c710e",
+			"loudness": -34.0,
+			"peak": -7.6
+		},
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:fe6e0214a002b142eaf1ee07d369ac6ce422a3d000824c939151a552cc9db49e",
+			"loudness": -34.0,
+			"peak": -8.5
+		},
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_eat/variants/6.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_eat/black_hole_eat.sound.json",
+			"recipe_hash": "sha256:d8a6131a80ef2b6c6251b45d69f0b1cc4f95e37ef5d168a7148085aca8413293",
+			"audio_hash": "sha256:d873708feda1691c37e763f36b90afda636e2c7ba5d3fa3ccab66e6a8a190537",
+			"loudness": -34.0,
+			"peak": -5.4
 		}
 	]
 }

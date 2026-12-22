@@ -1,34 +1,71 @@
 # Sound, made again: the physical engine
 
-**Status (2026-12-22): done.** Every sound and every piece of music in the game is made by the physical engine; the first engine is gone. What is left is the owner's listening, in the game (below).
+**Status (2026-12-22):** the engine and the music are done. The effects are made again, **sharper and lighter**: the owner's first picks are in, the rest go in the batches below.
 
-**The owner (2026-12-21):** "The music and audio effects is sounding too analog and too high pitched. I think we just need to go in a completely new direction with much much higher quality music and audio effects." And: "Can't you just do them better using out current approach?" So still made from code, with no recording and no outside service: dark orchestral music, and effects that are heavy and real. All of it is replaced.
+**The owner (2026-12-21):** "The music and audio effects is sounding too analog and too high pitched. I think we just need to go in a completely new direction with much much higher quality music and audio effects." And: "Can't you just do them better using out current approach?" So still made from code, with no recording and no outside service: dark orchestral music, and effects of real things. All of it is replaced; the effects were heavy and dark at first, and are now made sharp and light.
 
 The engine is `tools/acoustic/`; how to use it and how to make a good sound: [tools/README.md](../../tools/README.md), "Sound". What a sound must be: [docs/STYLE.md](../STYLE.md), "Sound". The batches, who heard what and when: [docs/history/sound-remake.md](../history/sound-remake.md).
 
+## Sharper and lighter
+
+**The owner, after playing (2026-12-22):** "The dash needs to sound sharper and speedier. It is very dark now. Fire still sounds bad! Coins need to sound more coin plingeling. In general I think they are bit too crumbly most of them. They need to be sharper and lighter". From three takes of each they picked, called the brightness "Just right" and said "Remake all the other effects this way", and louder; the music stays.
+
+**The rule** is docs/STYLE.md's, "Sound" (its table and the picks); how to meet it: tools/README.md, "Making a good sound". `tools/sound.py measure --sharp <id>` says whether a sound does.
+
+| Sound | The pick | Heard after | Above 2 kHz | 95% in by |
+| --- | --- | --- | --- | --- |
+| `dash_cast` | a snap, then sliced air | 4 ms | 52% | 49 ms |
+| `pickup_coin` | two coins chinking | 2 ms | 68% | 108 ms |
+| `cast` | a tight snap of air | 2 ms | 19% | 28 ms |
+| `hit` | a slap | 1 ms | 14% | 18 ms |
+| `bolt_cast` | a crack and rushing air | 5 ms | 42% | 57 ms |
+| `bolt_hit` | a crack with a body | 1 ms | 31% | 25 ms |
+| `enemy_death` | a hard snap, a puff of air | 4 ms | 16% | 149 ms |
+| `fire_hint` | a flame that catches | 3 ms | 18% | 129 ms |
+| `fire_hum` | a flame that burns on |  | 18% |  |
+
+**Levels:** bake to docs/STYLE.md's families as before. Godot takes 6 dB off a placed sound at the picture's middle; `core/audio` gives it back (`PlacedVoice`), so never make up for it in a file. A sound that keeps its recipe's `gain` keeps its place among the others.
+
+**Fire's hit** (its `hit_hint`) comes with the code that plays it (branch `claude/element-sounds`): a hit heard in its element, and a status that hums on the bodies that have it. Batch C makes the other elements' hits and names them there; it writes no game code.
+
+### The batches
+
+Measured on 2026-12-22: of 155 effects only the nine picks meet the rule. Each batch is one session's and one PR, and no two share a sound. Every sound is designed from what it is, not from its old recipe; it keeps its id, when it plays, whether it loops, and its `gain`. A new source goes in a module of the batch's own, with a row at the end of the tables in `render.py` and `recipe.py`. **Late** is what starts late today (heard after more than 10 ms): the owner hears those as delay, so they go first.
+
+| | Batch | Ids | Late |
+| --- | --- | --- | --- |
+| A | Blades, blows and guards (22) (**in**; the owner listens in the game) | `claws_cast`, `claws_hit`, `dash_hit`, `deflect`, `flail_cast`, `flail_hit`, `flail_snap`, `hammer_cast`, `hammer_hit`, `hit_burst`, `hit_ray`, `hit_reaction`, `hit_swing`, `katana_cast`, `katana_hit`, `parry`, `scythe_cast`, `scythe_hit`, `self_hit`, `shield_block`, `whip_cast`, `whip_hit` | |
+| B | What flies and streams (28) | `atom_cast`, `atom_hit`, `beam_cast`, `beam_hit`, `beam_hum`, `blast_boom`, `chakram_catch`, `chakram_hit`, `chakram_throw`, `javelin_cast`, `javelin_hit`, `lob_cast`, `lob_hit`, `pulse_cast`, `pulse_hit`, `rocket_cast`, `rocket_hit`, `saw_cast`, `saw_hit`, `siphon_pull`, `spray_cast`, `spray_hit`, `thunderbolt_charge`, `thunderbolt_crack`, `thunderbolt_hit`, `wisps_cast`, `wisps_hit`, `zap_crack` | `saw_cast`, `siphon_pull`, `thunderbolt_charge` |
+| C | The elements and reactions; also each element's hit (`<element>_hit`, new) (28) | `daze`, `fizzle`, `frost_hint`, `frost_hum`, `lightning_hint`, `lightning_hum`, `mend_hint`, `mend_hum`, `reaction_current`, `reaction_discharge`, `reaction_douse`, `reaction_drown`, `reaction_flare`, `reaction_kindle`, `reaction_overload`, `reaction_rift`, `reaction_rime`, `reaction_shatter`, `reaction_squall`, `reaction_stillness`, `reaction_superconduct`, `reaction_thaw`, `storm_hint`, `storm_hum`, `void_hint`, `void_hum`, `water_hint`, `water_hum` | `reaction_drown`, `reaction_kindle`, `reaction_rift`, `reaction_shatter`, `reaction_squall`, `reaction_stillness`, `reaction_superconduct`, `void_hint` |
+| D | What stays, the player, menus and loot (34) (**in**, 2026-12-22; the owner listens in the game) | `black_hole_cast`, `black_hole_collapse`, `black_hole_eat`, `black_hole_hum`, `black_hole_open`, `heal`, `loot_common`, `loot_fabled`, `loot_rare`, `loot_uncommon`, `loot_very_rare`, `pickup_card`, `pickup_key`, `pickup_potion`, `pickup_reroll`, `pickup_reward`, `player_downed`, `pool_cast`, `pool_hit`, `portal_cast`, `portal_hit`, `possess`, `revive`, `rune_cast`, `rune_hit`, `swap_cast`, `swap_hit`, `teleport_cast`, `teleport_hit`, `ui_back`, `ui_choose`, `ui_deny`, `wall_cast`, `wall_hit` | |
+| E | Bosses, spawns and the hub's events (34) (**in**; the owner listens) | `awaken_pulse_1`, `awaken_pulse_2`, `awaken_pulse_3`, `boss_intro`, `bound_clatter`, `bound_fall`, `bound_heave`, `bound_rattle`, `bound_slam`, `bound_snap`, `bound_strain`, `broom_big_scrape`, `broom_burning`, `broom_creak`, `broom_crunch`, `broom_ignite`, `broom_intro_reveal`, `broom_scrape`, `broom_splinter`, `broom_swat`, `broom_swish`, `circle_wake`, `dust_scatter`, `enemy_materialize`, `enemy_spawn`, `eyes_blink`, `folk_freed`, `guide_talk`, `islet_rise`, `pillar_break`, `pillar_crack`, `room_start`, `rune_flare`, `stone_lit` | `bound_fall`, `bound_heave`, `bound_rattle`, `bound_strain`, `broom_big_scrape`, `broom_ignite`, `broom_scrape`, `broom_swish`, `circle_wake`, `enemy_materialize`, `guide_talk`, `islet_rise` |
+
+**B is made** (2026-12-22): all 28 meet the rule, on `tools/acoustic/flying.py` and `sharp.py`. Each carrier has a thing of its own to be known by: the Atom a tick, the Beam licks of air, the Chakram a steel ring turning, the Javelin one thin streak and a wooden shaft, the Lob air that climbs, the Pulse the widest clap, the Rocket a spitting jet and iron, the Saw teeth, the Spray drops, the Thunderbolt sparks that quicken, the wisps wings. Nobody has listened to them yet.
+
+`amb_*` are places, not effects, and stay.
+
+**The last step**, once C and E are in: take `rolling` out of the engine if no recipe names it (`forces.py`, its rows in `render.py` and `recipe.py`, its reference and tests, and tools/README.md). The black hole was its last user.
+
 ## For the owner to hear in the game
 
-Everything else was heard and approved on 2026-12-22. These are in, and are heard as the game is played:
-
-- the elements' voices and card effects (`*_hint` and `*_hum` of storm, void, water and mend, `blast_boom`, `siphon_pull`, `zap_crack`);
-- the reactions (`reaction_*`, `hit_reaction`);
-- the carriers that stay or stream (beam, black hole, pool, portal, rune, spray, swap, teleport, wall);
-- rooms, spawns and the hub's events (`amb_*`, `awaken_pulse_*`, and what rises, wakes and breaks there);
-- menus, pickups and loot ("None. I'll listen ingame").
+The picks above, and the rooms' own sounds (`amb_*`), are heard as the game is played. The rest of the effects are heard when their batch is in.
 
 ## What new sounds start from
 
-- **Fire** is grown from the one the owner knew as fire, a campfire: crackle with silence between, and little flame (`acoustic/fire.py`). The spell catching is `fire_hint`, the held burn `fire_hum` and `broom_burning`, the fireball `broom_ignite`. The approved **fire hit** has no id of its own yet: a crackle whose `rate` falls from 80 to 10 within 0.3 s, with `snaps` `[[0, 1], [0.009, 0.8], [0.03, 0.6], [0.075, 0.5]]` and `deep` 1.6, over a flame at -22 dB. Every reaction with fire in it starts from it.
+- **Fire** is `sharp_flame` (`fire_hint`, `fire_hum`): it catches at once and flares away, a `sharp_spark` in its front and one or two after; burning on, it `licks`. The campfire before it (`crackle`, `flame`) was too buried and too crumbly; a little of its `crackle` stays where wood burns, under a `sharp_flame` (`broom_ignite`, `broom_burning`).
+- **Big things** (batch E) keep weight without mud: a `sharp_crack` at the front, a whole blow (`impact`) under it, and what lands after it at most half as loud (`knocks`). A warning that is held is `creaks` or `sweeps`: clean catches or strokes with silence between, the first one where the game starts it. A chord under a blow stays quiet (about 15 dB down), or the blow must shout over it.
 - **Wind** is two sources the owner picked (2026-12-22; the first wind "doesn't sound good", the engine's other new voices do): `wind_gaps`, past posts and gaps, for rooms with walls and for ruins (heard in an `open` room of 1.6 s at -12), and `wind_open`, over open ground, for wide, open places (1.2 s at -20: more room blurs it into static). A third, a storm's gust howling through a gap, was not chosen: a spell that needs wind is built on these two.
-- **The elements' voices** (a sound with an element in it starts from these, so it stays in the family):
-  - **Fire:** `crackle`, dense where it takes and thinning to silence, with a `flame` well under it (16 to 22 dB; 10 where it burns on).
+- **The elements' voices** (a sound with an element in it starts from these, so it stays in the family; all but fire's are still to be made sharp and light, batch C):
+  - **Fire:** `sharp_flame` flaring away, a `sharp_spark` and a `sharp_crack` with its front.
   - **Frost:** `breaks` running out from about 600 Hz up to 3.6 kHz over an `ice` body's low knock (about 310 Hz) and a low `push`; held, ice in `chatter`, sticking and slipping, with a crack now and then.
   - **Lightning:** the `lightning` blow, dry and small (`size` 2.2 to 2.8), which has its own low blow in it; a zap adds a sharp `shot` for its snap and a `push` under it. Held, bare `chatter` in bouts.
   - **Storm:** one `shove` of air, `wind_gaps` (`pitch` 66 to 74) going by after it, and what it knocks about: `flaps` of cloth, wood in `chatter`.
   - **Water:** `splash` (`size` about 0.7, little `spray`) over a low `push`, and big slow bubbles after it (`water` from 150 to 950 Hz, `wash` 0); held, bubbles first and short `surge` waves 4 dB under them.
   - **Void:** `hollow` (`pitch` 84 to 150, sinking) swelling out of nothing and stopping dead, a low `push` and a `stone` body shutting where it stops, then silence; held, a stone drawn in now and then.
   - **Mend:** low `harp` strings (A2 to A3) over a soft heartbeat (`skin` or `hide` at about 60 Hz), a `wood` body under the first of them.
+- **The weapons** (batch A) are told apart by what the thing does, so a new one takes a shape none of these has. **Swung:** the katana one narrow slice, the highest; the scythe a lower one, and past again as it comes round; the hammer a broad, low shove; the claws three quick rips; the flail a chink of chain and a round weight going by, faintly again half a second on; the whip no air first, only its crack. **Landing:** the hammer the longest crack and the most weight; the flail a clank of iron; the claws three ticks; the katana a thin cut with little weight; the scythe one that tears on; the whip a snap drawn back. A guard rings: a parry two blades, briefly; a deflect a tick and air climbing away; a shield a thick pane knocked. Only your own spell's hit on you is two slaps.
 - **A reaction** is its two elements' voices with one doing something to the other, told apart by what happens when: `reaction_shatter` ends in pieces, `reaction_thaw` in drops, `reaction_stillness` in nothing. They sit 5 dB under their family (`reaction_discharge` 6), as several go off at once.
-- **The carriers that stay:** a beam held is `thrum`, thunder that does not leave off, 6.5 dB under its family: the game plays one hum a caster, and up to four at once must leave a fight's blows over them. A black hole is boulders (`rolling`) in all it does: they start to roll as it opens, go round while it is held, a meal rattles down the funnel, and it shuts when all of it goes in. A portal is a stone door hauled aside, a swap a rope and two landings, a teleport one dry clap of air.
+- **The carriers that stay:** a beam held is a light `thrum` with small licks of air over it (`fly_beats`), 9.5 dB under its family (it was 6.5: sharper, it left blows about 4 dB less room), little of it from 500 Hz to 2 kHz: the game plays one hum a caster, and up to four at once must leave a fight's blows over them. The others were made sharp and light in batch D: a black hole is a snap and air falling away down it (a `sharp_rush` whose colour drops), a meal is one `plop`, and held it is air dragged round its rim (`passes`: a hush a turn, never boulders, 6 dB under its family). A portal's air rises instead, over a stone latch; a rune and a wall are clean knocks of `stone`; a swap is the flick of a cord, and two snaps as they trade, a teleport one clap that zips off, and its landing the same the other way round.
+- **Loot climbs by its notes** (`chime`, in `trinkets.py`): common to fabled is one to five notes, 0.075 s apart, up A5, E6, A6, E7, A7, each step louder, longer and with a harder blow. Nothing else climbs in chimes: a heal and a revive are plucked strings (`harp`), a reward the coin's `sharp_disc`s swept together. `player_downed` alone has two notes a half step apart: a cracked bell.
 - **Master ends in a limiter** (`default_bus_layout.tres`) that holds only the peaks of many blows at once. On the desktop only: the web build plays sounds as samples (Godot's default there), which pass no bus effect, so the levels must be right without it.
 - **`staff_graveyard`** was written for the hub: "I really like the music now! It might just be a bit too dramatic for just the hub (the choir and all). But keep this as piece for a graveyard of the fallen staffs. A new boss location." Nothing plays it until that place is built (`WAITING_MUSIC`, tests/sound_room/sound_names.gd).

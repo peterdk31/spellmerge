@@ -1,51 +1,61 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.3,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 801
- },
- "layers": [
-  {
-   "name": "lets_go",
-   "source": "shot",
-   "weight": 0.35,
-   "dry": 1,
-   "size": 1.25
-  },
-  {
-   "name": "leans",
-   "source": "thrum",
-   "pitch": 96,
-   "rate": 26,
-   "ring": 0.12,
-   "bite": 0.3,
-   "start": 0.03,
-   "env": {
-    "attack": 0.02,
-    "decay": 0.26
-   },
-   "gain": -3
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.22,
-  "mix": -18
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 60
-   }
-  ],
-  "drive": 5,
-  "limit": 14
- },
- "gain": -9,
- "notes": "A beam lets go: a gate thrown open on something under pressure, one short dry shot and the first shoves of what the hum goes on with."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 801
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 7500
+			},
+			"last": 0.004,
+			"gain": -6
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 240,
+			"ring": 0.08,
+			"gain": -5
+		},
+		{
+			"name": "beats",
+			"source": "fly_beats",
+			"pitch": {
+				"from": 2600,
+				"to": 900
+			},
+			"rate": {
+				"from": 38,
+				"to": 26
+			},
+			"wide": 0.7,
+			"last": 0.6,
+			"uneven": 0.2,
+			"lose": 4
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -9,
+	"notes": "A beam lets go: a crack, and the first quick beats of the air it will hum on with, dying into the hum."
 }

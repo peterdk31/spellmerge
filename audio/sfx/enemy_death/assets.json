@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_death/enemy_death.sound.json",
-			"recipe_hash": "sha256:68d021341e7444c015111e31064d71bebcf8898349a5769995045bea30e63240",
-			"audio_hash": "sha256:31067a8ac924c279d97facc465d348cf6d02c324c55ba42c1a00d90b5a4f71df",
-			"loudness": -19.0,
-			"peak": -5.0
+			"recipe_hash": "sha256:c7914e55a615091f067b273a2da1dc5aceb8e848d1243df6f15ae2d517da4e1f",
+			"audio_hash": "sha256:dec9951b130f0c21e23a49a9c6a4c2381b6d2c0c8f7b2685160213452d0280cd",
+			"loudness": -19.5,
+			"peak": -3.6
 		},
 		{
 			"path": "audio/sfx/enemy_death/variants/2.ogg",
@@ -21,9 +21,9 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_death/enemy_death.sound.json",
-			"recipe_hash": "sha256:68d021341e7444c015111e31064d71bebcf8898349a5769995045bea30e63240",
-			"audio_hash": "sha256:5e8751ea17ae7274abb2dfb7788d76ccb87ebea966e5a94f0ed293d81bd3bfa5",
-			"loudness": -19.0,
+			"recipe_hash": "sha256:c7914e55a615091f067b273a2da1dc5aceb8e848d1243df6f15ae2d517da4e1f",
+			"audio_hash": "sha256:b3ce29dba7a1864f001d6d6b94111768d50ad14b51cb7f07f62acb4ea2cf6cf3",
+			"loudness": -19.5,
 			"peak": -3.9
 		},
 		{
@@ -34,10 +34,23 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_death/enemy_death.sound.json",
-			"recipe_hash": "sha256:68d021341e7444c015111e31064d71bebcf8898349a5769995045bea30e63240",
-			"audio_hash": "sha256:18154ab688ded7f92f476ad608ab53b8d6bdc02bb2a7e6138fcfb3eb46b3b439",
-			"loudness": -19.0,
-			"peak": -4.7
+			"recipe_hash": "sha256:c7914e55a615091f067b273a2da1dc5aceb8e848d1243df6f15ae2d517da4e1f",
+			"audio_hash": "sha256:1c3171fbc97d9e128d109f25c871093bc2eabb9cfa5fbc8bf672a8461d027cf6",
+			"loudness": -19.5,
+			"peak": -3.2
+		},
+		{
+			"path": "audio/sfx/enemy_death/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/enemy_death/enemy_death.sound.json",
+			"recipe_hash": "sha256:c7914e55a615091f067b273a2da1dc5aceb8e848d1243df6f15ae2d517da4e1f",
+			"audio_hash": "sha256:709ae478a2936df8875eb39c69833f0a8c68e97e6eaa91a1121ac7e43ea51240",
+			"loudness": -19.5,
+			"peak": -3.3
 		}
 	]
 }

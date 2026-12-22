@@ -1,48 +1,48 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.22,
- "variants": 6,
- "vary": {
-  "pitch": 0.07,
-  "time": 0.05,
-  "seed": 400
- },
- "layers": [
-  {
-   "name": "blow",
-   "source": "impact",
-   "sharp": 0.6,
-   "dry": 0.9,
-   "size": 1.15
-  },
-  {
-   "name": "crack",
-   "source": "body",
-   "material": "stone",
-   "pitch": 210,
-   "hardness": 0.6,
-   "ring": 0.8,
-   "start": 0.012,
-   "gain": -6
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.2,
-  "mix": -19
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 65
-   }
-  ],
-  "drive": 6,
-  "limit": 14
- },
- "gain": -8,
- "notes": "What a reaction does to a body: a dry hit that breaks something, its crack a hair after the blow. The reaction's own sound says which it was, so this one is short and has no element in it."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.18,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 812
+	},
+	"layers": [
+		{
+			"name": "spark",
+			"source": "sharp_spark",
+			"pitch": 2300
+		},
+		{
+			"name": "answer",
+			"source": "sharp_spark",
+			"pitch": 2900,
+			"start": 0.028,
+			"gain": -6
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 300,
+			"ring": 0.06,
+			"gain": -3
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.08,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -8,
+	"notes": "A reaction hurts a body, under its own large sound: a spark snaps and a smaller one answers it."
 }

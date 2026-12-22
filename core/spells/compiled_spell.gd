@@ -31,6 +31,9 @@ var mana_cost: float = 0.0
 ## Seconds its staff is busy after it leaves (`CarrierCard.wind_down` times the modifiers').
 var wind_down: float = 0.5
 var speed: float = 0.0
+## How many times faster its cards made it (the modifiers' `speed_mult`, multiplied: 1 for none), for
+## what moves with no `speed` of its own (a beam going round its caster, `Orbit.sweep_of`).
+var speed_scale: float = 1.0
 var lifetime: float = 1.0
 var radius: float = 4.0
 ## How many times its cards grew its `radius` (the modifiers' `radius_mult`, multiplied: 1 for

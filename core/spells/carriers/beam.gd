@@ -69,9 +69,9 @@ var _bm_hit: Array[HitProfile] = []
 var _bm_shield: PackedInt32Array = PackedInt32Array()
 var _bm_origin: PackedVector2Array = PackedVector2Array()
 var _bm_dir: PackedVector2Array = PackedVector2Array()
-## How far each live beam has swept round its caster (Orbit, `CarrierKit.orbit_sweep`): its staff
-## turns as far round the hand, so it starts from the turned staff's tip.
-var _bm_swept: PackedFloat32Array = PackedFloat32Array()
+## What a live beam that circles (Orbit, `CarrierKit.orbit_sweep`) goes round: its caster's place, kept
+## for one whose caster is a point, or gone. Such a beam's `_bm_turn` is its angle round that.
+var _bm_centre: PackedVector2Array = PackedVector2Array()
 var _bm_bend: PackedVector2Array = PackedVector2Array()
 var _bm_end: PackedVector2Array = PackedVector2Array()
 var _bm_reach: PackedFloat32Array = PackedFloat32Array()
@@ -205,7 +205,7 @@ func hit_kind() -> StringName:
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
 	var rows: int = SpellLimits.BEAM_ROWS_START
-	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_swept]:
+	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_centre]:
 		column.resize(rows)
 	_bm_zapped.resize(rows * SpellRuntime.ZAP_MEMORY)
 	_bm_zapped_at.resize(rows * SpellRuntime.ZAP_MEMORY)
@@ -455,7 +455,8 @@ func hits_per_target(lifetime: float) -> int:
 
 ## A live beam (`beam` carrier): it lives its `lifetime` (a `hold` one until it is switched off),
 ## held by its caster: from the wizard's staff tip along its aim (`set_aim`), from the shot whose
-## trigger cast it along that shot's way, or from a fixed point. A homing one bends along a curve
+## trigger cast it along that shot's way, or from a fixed point; one that circles (Orbit) goes round
+## that caster by itself instead (`_beam_circle`). A homing one bends along a curve
 ## to the nearest target in front of it. It hits what is on it at once and then every
 ## `SpellLimits.BEAM_TICK` seconds; between hits it only finds how far it gets, for its look.
 ## Its `blast` and `on expire` payload happen where it ends when its life is over. Returns false
@@ -503,7 +504,6 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_bm_caster[at] = caster
 	_bm_caster_seq[at] = caster_seq
 	_bm_turn[at] = 0.0
-	_bm_swept[at] = 0.0
 	_bm_ring_centre[at] = kit.ring_centre()
 	_bm_ring[at] = Vector4(kit.ring_radius(), kit.ring_angle(), kit.clock(), kit.ring_turn())
 	var legs: int = maxi(spell.pierce, 0) + 1
@@ -523,6 +523,16 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 			_bm_caster[at] = SpellRuntime.CASTER_POINT
 		elif not way.is_zero_approx():
 			_bm_turn[at] = DMath.angle_to(way, heading)
+	if kit.orbit_sweep(spell) != 0.0:
+		# Orbit: what it goes round, starting the way it is cast. Under a fall (Skyfall) that is a point
+		# on the floor, so none of it is in the air.
+		_bm_centre[at] = kit.orbit_centre(spell, actor, origin)
+		_bm_turn[at] = DMath.angle(heading)
+		if is_finite(_bm_floor[at]):
+			_bm_caster[at] = SpellRuntime.CASTER_POINT
+			_bm_ring[at] = Vector4.ZERO
+			_bm_floor[at] = INF
+			_bm_length[at] = spell.ray_length
 	kit.shot_started(tag)
 	_beam_step(at, 0.0)
 	if _bm_on[at] != 0:
@@ -630,34 +640,21 @@ func _flush_walks() -> void:
 ## Puts live beam `at` where its caster holds it now: a body (the wizard's, or one that fired its
 ## payload, a totem's) at its staff along its aim, a shot as it flies. A beam whose body has no aim
 ## any more (down, gone) ends quietly; one whose shot is gone stays where the shot last was. Orbit: a
-## beam that circles sweeps round its caster by `delta`'s share of its sweep (`Orbit.sweep_of`),
-## turning further off whatever aim it follows (a point's beam turns on its own).
+## beam that circles goes round its caster on its own instead (`_beam_circle`).
 func _beam_follow(at: int, delta: float) -> void:
 	if _bm_parent[at] >= 0:
 		_leg_follow(at)
 		return
-	var sweep: float = kit.orbit_sweep(_bm_spell[at]) * delta
+	var sweep: float = kit.orbit_sweep(_bm_spell[at])
 	if sweep != 0.0:
-		_bm_turn[at] += sweep
-		_bm_swept[at] += sweep
-	# Whether its way was set from its caster's this step (turned by `_bm_turn`); else a sweep turns
-	# the way it has.
-	var aimed: bool = false
+		_beam_circle(at, sweep * delta)
+		return
 	var caster: int = _bm_caster[at]
 	var holder: int = SpellRuntime.body_of(caster, _bm_actor[at])
 	if holder >= 0:
 		if kit.aim_origin(holder).is_finite():
 			_bm_origin[at] = kit.aim_origin(holder)
 			_bm_dir[at] = DMath.rotated(kit.aim_dir(holder), _bm_turn[at])
-			aimed = true
-			if _bm_swept[at] != 0.0:
-				# The whole staff turns round the hand as the beam sweeps: it starts from the turned
-				# tip (short of a wall), and the staff is drawn turned with it.
-				var hand: Vector2 = kit.aim_pivot(holder)
-				if hand.is_finite():
-					var tip: Vector2 = hand + DMath.rotated(_bm_origin[at] - hand, _bm_swept[at])
-					_bm_origin[at] = kit.projectiles.grid().clip_to_walls(hand, tip)
-				kit.turn_staff(holder, _bm_swept[at])
 		elif kit.aim_seen(holder):
 			_end_beam(at, false)
 			return
@@ -667,7 +664,6 @@ func _beam_follow(at: int, delta: float) -> void:
 			var way: Vector2 = kit.projectiles.get_velocity_of(caster)
 			if not way.is_zero_approx():
 				_bm_dir[at] = DMath.rotated(way.normalized(), _bm_turn[at])
-				aimed = true
 		else:
 			_bm_caster[at] = SpellRuntime.CASTER_POINT
 	elif _bm_ring[at].x > 0.0:
@@ -678,9 +674,33 @@ func _beam_follow(at: int, delta: float) -> void:
 		_bm_origin[at] = kit.ring_point(centre, ring.x, angle)
 		if not _bm_origin[at].is_equal_approx(centre):
 			_bm_dir[at] = DMath.rotated(_bm_origin[at].direction_to(centre), _bm_turn[at])
-			aimed = true
-	if sweep != 0.0 and not aimed:
-		_bm_dir[at] = DMath.rotated(_bm_dir[at], sweep)
+
+
+## Live beam `at` goes `turn` radians further round its caster (Orbit): it points straight out from
+## where the caster is now, starting on the circle (`CarrierKit.orbit_start`), whatever the caster
+## aims at. The centre is the caster's body (its anchor, as a circling shot's: gone, the beam ends
+## quietly), the shot that cast it, a Penta copy's place on its turning ring, or a point that stays.
+func _beam_circle(at: int, turn: float) -> void:
+	var caster: int = _bm_caster[at]
+	var holder: int = SpellRuntime.body_of(caster, _bm_actor[at])
+	if holder >= 0:
+		var anchor: Vector2 = kit.projectiles.get_anchor(holder)
+		if anchor.is_finite():
+			_bm_centre[at] = anchor
+		else:
+			_end_beam(at, false)
+			return
+	elif caster >= 0:
+		if kit.live_caster_shot(caster, _bm_caster_seq[at]) >= 0:
+			_bm_centre[at] = kit.projectiles.get_position_of(caster)
+		else:
+			_bm_caster[at] = SpellRuntime.CASTER_POINT
+	elif _bm_ring[at].x > 0.0:
+		var ring: Vector4 = _bm_ring[at]
+		_bm_centre[at] = kit.ring_point(_bm_ring_centre[at], ring.x, ring.y + ring.w * (kit.clock() - ring.z))
+	_bm_turn[at] = wrapf(_bm_turn[at] + turn, -PI, PI)
+	_bm_dir[at] = DMath.from_angle(_bm_turn[at])
+	_bm_origin[at] = kit.orbit_start(_bm_spell[at], _bm_centre[at], _bm_turn[at])
 
 
 ## The path live beam `at` follows (`_bm_points`): straight along its way for its `ray_length`,
@@ -1143,7 +1163,7 @@ func _grow_beams() -> void:
 	_bm_turn.resize(size)
 	_bm_ring_centre.resize(size)
 	_bm_ring.resize(size)
-	_bm_swept.resize(size)
+	_bm_centre.resize(size)
 	_bm_count.resize(size)
 	_bm_chain.resize(size)
 	_bm_prev.resize(size)

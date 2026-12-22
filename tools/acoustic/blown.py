@@ -21,6 +21,7 @@ from acoustic.lines import Note
 from acoustic.stereo import pan
 
 TABLE, SHADES = 4096, 24
+CROSSES = 0.015  # seconds either side of a note's start its colour gives way to the next's
 TOP = 9000.0  # Hz: no harmonic over this
 TOUCH = {"legato": 0.0, "accent": 0.6, "marcato": 0.9, "staccato": 0.45}  # how hard the tongue lets go
 # `corner`: Hz the pipe passes well to, softest and loudest; `slope`: dB an octave over it, the same; `even`: dB its
@@ -103,14 +104,23 @@ def _player(notes: list[Note], seconds: float, spec: dict, r: np.random.RandomSt
     if spec["pipe"] == "flute":  # its vibrato is in the breath
         level *= 1.0 + 0.10 * spec["vibrato"] * depth * np.roll(shake, 10)
     breath = np.clip(level * (0.35 + 0.65 * speaking), 0.0, 1.0)
-    shades = _shades(spec["pipe"], round(max(x.hz for x in notes), 1))
     phase = np.cumsum(expand(2.0 ** (pitch / 12.0), n)) / RATE + r.uniform()
     phase -= np.floor(phase)
     where = np.minimum((phase * TABLE).astype(np.int32), TABLE - 1)
     shade = np.clip(expand(breath, n) * (SHADES - 1), 0.0, SHADES - 1.001)
     low = shade.astype(np.int32)
     share = shade - low
-    tone = shades[low, where] * (1.0 - share) + shades[low + 1, where] * share
+    tone = np.zeros(n)
+    for k, x in enumerate(notes):  # each note in the pipe's colour at its own pitch, one giving way to the next
+        a = max(0, int((starts[k] - CROSSES) * RATE)) if k else 0
+        b = min(n, int((starts[k + 1] + CROSSES) * RATE)) if k + 1 < len(notes) else n
+        if b <= a:
+            continue
+        at, shades, i = np.arange(a, b) / RATE, _shades(spec["pipe"], 440.0 * 2.0 ** (round(12.0 * math.log2(x.hz / 440.0)) / 12.0)), low[a:b]
+        here = shades[i, where[a:b]] * (1.0 - share[a:b]) + shades[i + 1, where[a:b]] * share[a:b]
+        comes = ease((at - starts[k]) / (2.0 * CROSSES) + 0.5) if k else 1.0
+        goes = 1.0 - ease((at - starts[k + 1]) / (2.0 * CROSSES) + 0.5) if k + 1 < len(notes) else 1.0
+        tone[a:b] += here * comes * goes
     amount = expand(speaking * (0.06 + level ** 1.5), n)
     air = dsp.equalise(dsp.white(n, r), [{"type": "band", "hz": 1400.0 if spec["pipe"] == "flute" else 900.0, "q": 0.5}, {"type": "low", "hz": 4500.0}])
     air *= amount * (0.4 + 1.2 * (1.0 - phase) ** 2) * (dsp.db(pipe["breath"]) + expand(spit, n) * 0.10) * 4.0

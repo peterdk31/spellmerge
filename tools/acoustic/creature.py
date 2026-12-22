@@ -45,7 +45,7 @@ def throat(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomSt
     pulses = dsp.convolve(pulses[:n], np.hanning(flap + 2)[1:-1] * np.linspace(0.3, 1.0, flap))
     pulses -= np.concatenate([[0.0], pulses[:-1]]) * 0.96
     # The breath between the folds: it only comes in their beat, so it is part of the voice, never a hiss under it.
-    open_ = np.convolve(np.maximum(0.0, np.sin(2.0 * np.pi * phase)) ** 2, np.ones(8) / 8, "same")
+    open_ = np.convolve(np.maximum(0.0, np.sin(2.0 * np.pi * phase)) ** 2, np.ones(8) / 8)[3:3 + n]
     air = dsp.white(n, r) * open_ * press ** 1.6
     voice = unit(pulses) + unit(air) * (0.10 + 0.38 * rough)
     mouth = gape * np.clip(press, 0.0, 1.0) ** 1.4

@@ -356,6 +356,24 @@ class BlockTest(unittest.TestCase):
         for pipe in instruments.PIPES:
             self.assertGreater(high(pipe, "ff"), high(pipe, "pp") + 8.0, pipe)
 
+    def test_a_blown_note_keeps_its_colour_beside_a_higher_one(self) -> None:
+        for pipe in ("trombone", "bassoon"):
+            spec = {"source": "blown", "pipe": pipe, "players": 1, "detune": 0, "loose": 0}
+            alone, beside = (spectrum(np.mean(self.played(spec, line, 4.0), axis=1)[int(0.4 * RATE):int(1.8 * RATE)])
+                             for line in ("mf D2:2", "mf D2:2 D4:1"))
+            for low, high in ((300.0, 700.0), (700.0, 1500.0), (1500.0, 3000.0)):
+                shares = [10.0 * math.log10(power[(hz > low) & (hz < high)].sum() / power.sum()) for hz, power in (alone, beside)]
+                self.assertAlmostEqual(shares[0], shares[1], delta=2.5, msg=f"{pipe} {low:.0f}")
+
+    def test_the_shortest_notes_still_sound(self) -> None:
+        for source in ("trembling", "blown", "pluck"):
+            self.assertGreater(np.abs(self.played({"source": source, "players": 1}, "f D3:0.01 r:1", 1.5)).max(), 0.0, source)
+
+    def test_a_layer_a_few_samples_long_is_played(self) -> None:
+        for source in ("gale", "splash", "surge", "hollow", "throat"):
+            x = render.SOURCES[source]({"pitch": 90}, 3, 1.0, 1.0, dsp.dice("test"))
+            self.assertEqual((len(x), bool(np.isfinite(x).all())), (3, True), source)
+
     def test_a_clarinet_is_nearly_without_even_harmonics(self) -> None:
         hz, power = spectrum(np.mean(self.played({"source": "blown", "pipe": "clarinet", "players": 1, "vibrato": 0}, "mf D3:3", 4.0), axis=1))
         one_, two, three = (power[np.abs(hz - lines.hz("D3") * k) < 5.0 * k].sum() for k in (1, 2, 3))

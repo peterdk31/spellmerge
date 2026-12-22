@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Players: a section of brass that plays whole phrases, the struck instruments (piano, harp, drums,
-bells, cymbals), which play notes, and `play`, which gives a line to whichever instrument it is for
-(the strings and singers have modules of their own: cello.py, strings.py, choir.py, crowd.py).
+"""Players: a section of brass that plays whole phrases, the struck instruments (piano, harp, plucked
+strings, drums, bells, cymbals), which play notes, and `play`, which gives a line to whichever instrument it is for
+(the strings, the blown and the singers have modules of their own: cello.py, strings.py, trembling.py, blown.py, choir.py, crowd.py).
 
 A phrase is played by every player of the section on their own: their own tuning, their own moment to
 move, a breath that is never quite still. A player's lips make one bright wave whose pitch follows the
@@ -20,7 +20,7 @@ from typing import Iterator
 
 import numpy as np
 
-from acoustic import blown, cello, choir, crowd, dsp, hands, paint, strings, struck
+from acoustic import blown, cello, choir, crowd, dsp, hands, paint, strings, struck, trembling
 from acoustic.dsp import RATE, Buffer
 from acoustic.hands import ease, steps
 from acoustic.lines import Note
@@ -368,23 +368,9 @@ def _bowed(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
 
 
 def _trembling(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
-    """A section whose every bow shivers on the string, each at its own pace: held notes that cannot rest."""
-    out, count = np.zeros((n, 2)), spec["players"]
-    for p in range(count):
-        r = dsp.dice(name, "shiver", p)
-        pace, strokes = float(r.uniform(0.88, 1.12)) * spec["shiver"], []
-        for note in notes:
-            at = 0.0
-            while note.seconds - at > 0.02:
-                long = min(float(r.uniform(0.9, 1.1)) / pace, note.seconds - at)
-                a, b = (note.level + (note.level_end - note.level) * u / note.seconds for u in (at, at + long))
-                strokes.append(replace(note, start=note.start + at, seconds=long, level=a, level_end=b, touch="shiver"))
-                at += long
-        side = ((p + 0.5) / count * 2.0 - 1.0) * spec["width"] if count > 1 else 0.0
-        for start, part in strings.strings(strokes, f"{name}/{p}", {**spec, "players": 1, "loose": 0.004}):
-            # A bow turning so often pushes the string slowly to and fro too: not a sound, and gone here.
-            x = dsp.equalise(np.mean(part, axis=1), [{"type": "high", "hz": 0.7 * min(note.hz for note in notes)}] * 2)
-            place_round(out, pan(x, side) / math.sqrt(count), int(start * RATE))
+    out = np.zeros((n, 2))
+    for start, part in trembling.trembling(notes, name, spec):
+        place_round(out, part, int(start * RATE))
     return out
 
 

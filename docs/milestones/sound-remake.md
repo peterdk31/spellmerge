@@ -29,7 +29,7 @@ The engine is `tools/acoustic/`; how to use it and how to make a good sound: [to
 **An element is heard where it acts** (2026-12-22): fire was only in the cast, 9 dB under it; a fire bolt landed as a plain one and a burning enemy was silent. Now (`gameplay/feel/element_sounds.gd`):
 
 - **a hit** plays its elements' voices (`ElementBase.hit_hint`) over the carrier's own, 3 dB down, at most two a hit and each at most every 0.1 s;
-- **a status** hums on the bodies that show it (`ElementBase.status_hum`): one loop however many have it, a little louder for a crowd, heard from among the ones near the picture's middle, and at most three statuses at once.
+- **a status** hums on the bodies that show it (`ElementBase.status_hum`): one loop however many have it, a little louder for a crowd, heard from among the ones near the picture's middle, and at most two statuses at once.
 
 Fire's hit is `fire_hit`. The other elements use their cast's `<element>_hint` until batch C makes their `<element>_hit`; it then names it in the element's `.tres`.
 

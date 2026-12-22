@@ -32,7 +32,7 @@ const HOLDER: int = -100
 ## How long one frame's hold lasts (seconds): a few frames, so a hitch does not cut the loop.
 const RENEW: float = 0.3
 ## The most statuses heard at once, and the most bodies counted in a frame.
-const MOST_LOOPS: int = 3
+const MOST_LOOPS: int = 2
 const MOST_BODIES: int = 32
 ## A loop is heard from the middle of the bodies within this many pixels of the one nearest the
 ## picture's middle, and moves there by this share of the way a second.

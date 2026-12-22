@@ -24,7 +24,7 @@ func before_each() -> void:
 	reg.base.scan()
 	own(reg.base)
 	own(reg)
-	for id: StringName in [&"bolt_hit", &"fire_hint", &"frost_hint", &"storm_hint", &"fire_hum", &"frost_hum", &"storm_hum", &"void_hum"]:
+	for id: StringName in [&"bolt_hit", &"fire_hint", &"fire_hit", &"frost_hint", &"storm_hint", &"fire_hum", &"frost_hum", &"storm_hum", &"void_hum"]:
 		reg.known[id] = true
 	fx = Fixture.new(root, 1)
 	feel = fx.with_feel() as FeelScript
@@ -72,7 +72,7 @@ func test_a_fire_bolts_hit_sounds_the_bolt_and_fire_through_the_game() -> void:
 	table.write_damage(wizard.id, imp, imp.id, imp.global_position, 1.0, &"shot", -1, profile.card, Color.WHITE, profile.element_ids)
 	feel._job_hits.read_rows(table)
 	check_equal(fx.audio.voices.voices_of(&"bolt_hit"), 1, "the bolt's own hit")
-	check_equal(fx.audio.voices.voices_of(&"fire_hint"), 1, "and fire's voice over it")
+	check_equal(fx.audio.voices.voices_of(&"fire_hit"), 1, "and fire's voice over it")
 
 
 func test_combat_tells_the_elements_of_the_hits_it_deals() -> void:
@@ -139,10 +139,10 @@ func test_only_the_most_common_statuses_are_heard_and_they_do_not_take_turns() -
 			for i in counts[element] as int:
 				sounds.afflicted(element, Vector2(i, 0))
 		return sounds.end_bodies(0.016, Vector2.ZERO)
-	check_equal(told.call({&"fire": 3, &"frost": 2, &"storm": 2, &"void": 1}), ElementSoundsScript.MOST_LOOPS, "at most so many")
+	check_equal(told.call({&"fire": 3, &"frost": 2, &"void": 1}), ElementSoundsScript.MOST_LOOPS, "at most so many")
 	check(not sounds.held.is_held(HOLDER, &"void_hum"), "the rarest is left out")
-	told.call({&"fire": 3, &"frost": 2, &"storm": 1, &"void": 2})
-	check(sounds.held.is_held(HOLDER, &"storm_hum") and not sounds.held.is_held(HOLDER, &"void_hum"), "one more body does not take a loop's place")
+	told.call({&"fire": 3, &"frost": 1, &"void": 2})
+	check(sounds.held.is_held(HOLDER, &"frost_hum") and not sounds.held.is_held(HOLDER, &"void_hum"), "one more body does not take a loop's place")
 
 
 func test_a_status_nobody_hears_is_silent() -> void:

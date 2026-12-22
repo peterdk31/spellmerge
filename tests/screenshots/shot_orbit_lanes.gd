@@ -2,7 +2,7 @@ extends "res://tests/support/screenshot.gd"
 ## The telegraph of a beam that goes round its caster, and what the beam hits as it turns (Orbit;
 ## the owner, 2026-12-22), in the hub:
 ##
-## - `orbit_lanes_<cards>` (`mirror`, `nova`): an enemy winds up, a lane for each copy from the circle
+## - `orbit_lanes_<cards>` (`mirror`, `nova`): an enemy winds up, a lane for each copy from the staff's tip
 ##   out, each arrow the way it will turn. `orbit_lanes_<cards>_back`: its staff's second cast, which
 ##   turns the other way (`StaffBase.orbit_turns_back`); `orbit_lanes_<cards>_cast`: the beams just out.
 ## - `orbit_sweep_<n>`: a wizard's one beam turns through a ring of training dummies.

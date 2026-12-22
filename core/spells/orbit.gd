@@ -9,13 +9,14 @@ extends RefCounted
 ## circles is the card's general `lifetime_base`, not orbit code.
 ##
 ## A beam has no row in the manager, so it goes round by the same model on its own (the owner,
-## 2026-12-22: "it should automatically rotate around the caster"): it starts on the circle
-## (`beam_start`) round its caster and points straight out from it, first the way it was cast, then
-## turning at a steady rate (`sweep_of`). Its caster's aim and staff have no part in it after the cast.
+## 2026-12-22: "it should automatically rotate around the caster"): it starts where any beam of its
+## caster does, at the staff's tip (the owner, the same day: "It should fire from the staff tip like
+## everything else"), so the circle's radius is not its; it points first the way it was cast, then turns
+## round that point at a steady rate (`sweep_of`), whatever its caster aims at after the cast.
 ##
 ## All of the modifier is here. The runtime calls it at the places marked "Orbit": `_land_shots`
 ## (every row a carrier makes is put on its circle, `circle`) and the beam's start and step
-## (`centre_of`, `beam_start`, `sweep_of`); CastSense asks how far it reaches (`reach_of`), and it,
+## (`sweep_of`, `way_of`, and `centre_of` for one that falls); CastSense asks how far it reaches (`reach_of`), and it,
 ## `next_cast_reach`, the staff's animation (`StaffPoses.strike_of`) and the compiler ask `orbits_on`
 ## (an area, not aimed; not held by the staff; no homing range). A row is turned into a circler after
 ## it is spawned (`Projectiles.set_orbit`), so no carrier knows about orbit. Taking it out again is
@@ -56,9 +57,9 @@ static func drift_of(spell: CompiledSpell, carrier: Carrier) -> float:
 
 
 ## How far from its caster `spell` strikes as it circles on `carrier`: a shot, or what stands, as far
-## as its circle and its size; a line that points out from the circle (a beam), its whole length on.
+## as its circle and its size; a line that turns round its own start (a beam), its whole length.
 static func reach_of(spell: CompiledSpell, carrier: Carrier) -> float:
-	return spell.orbit_radius + (carrier.reach_of(spell) if carrier.has(CarrierTraits.RAY) else spell.radius)
+	return carrier.reach_of(spell) if carrier.has(CarrierTraits.RAY) else spell.orbit_radius + spell.radius
 
 
 ## How fast a beam of `spell` goes round its caster, in radians a second: its drift times its speed
@@ -125,14 +126,6 @@ static func _fan_of(spell: CompiledSpell, ways: int) -> int:
 ## casts it: the body, shot or point that does, or, while something falls, that point on its floor line.
 func centre_of(spell: CompiledSpell, actor: int, origin: Vector2) -> Vector2:
 	return _kit.on_floor(spell, _kit.caster_place(actor, origin))
-
-
-## Where a beam of `spell` starts that points out at `angle` from `centre`: on its circle, short of a
-## wall between (a ghost one passes it).
-func beam_start(spell: CompiledSpell, centre: Vector2, angle: float) -> Vector2:
-	if _kit.ghost(spell):
-		return centre + DMath.from_angle(angle) * spell.orbit_radius
-	return _kit.ring_point(centre, spell.orbit_radius, angle)
 
 
 ## Puts each of the first `count` rows in `slots` (-1 for one not made) of a launch of `spell` by

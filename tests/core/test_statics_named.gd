@@ -129,6 +129,7 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/actor/actor.gd:_due_seconds": [FRAME, "as `_due_ids`"],
 	"res://gameplay/actor/actor.gd:_stops_ticked": [TICK, "counted by a step that meets a local stop not yet shown (`step`), taken at the tick's end (`_hand_stops`, the main thread, the tick parked) and by a marked body's id closing (`_close_id`, `_unmark_stop`: the close's, or a step's)"],
 	"res://gameplay/actor/actor.gd:_stop_ids": [FRAME, "filled at a tick's end by the main thread (`_hand_stops`, with `show_places`), emptied by the looks pass (`_play_stops`)"],
+	"res://gameplay/actor/body_lamp.gd:lit": [TICK, "a lamp enters and leaves it with its body's place in the tree: at the tick's close on the main thread, the tick parked, as `_joins`, or outside the steps; the frame reads it"],
 	"res://gameplay/actor/actor.gd:_joins": [TICK, "counted as a body joins its parent (`_enter_tree`): at the tick's close on the main thread, the tick parked (a body added in the steps joins there, `TreeLater.add`), or between ticks"],
 	"res://gameplay/actor/actor.gd:_play_parent_xforms": [TICK, "filled by a body entering play in a step (`parent_xform_now`: the tick's thread, its value asked of the main thread through the one wait), taken again by `keep_play_parents` (the Tick's close, the main thread, the tick parked) and `keep_play_parent` (Flow's world shown: outside the steps or inside the one wait)"],
 	"res://gameplay/actor/actor.gd:play_parent_asks": [TICK, "counted by `parent_xform_now` in a step"],

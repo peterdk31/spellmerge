@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_spawn/enemy_spawn.sound.json",
-			"recipe_hash": "sha256:ff504c52e9e2de65b5951278a73bcfac66a2bc60aec7b71e7834c0f9c349c052",
-			"audio_hash": "sha256:2e7bdead13941e7562025e03647e2d03eafd2124ba5042e373d5af4f37ef95bf",
+			"recipe_hash": "sha256:4c289296ceda011ef9870972147ec0d7de6016f9755a9731863dd8be5fde268d",
+			"audio_hash": "sha256:c0f334857827c60cd63b05bdecd691c41e3049f10300017867fd0f5e881176c1",
 			"loudness": -30.0,
-			"peak": -11.3
+			"peak": -7.6
 		},
 		{
 			"path": "audio/sfx/enemy_spawn/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_spawn/enemy_spawn.sound.json",
-			"recipe_hash": "sha256:ff504c52e9e2de65b5951278a73bcfac66a2bc60aec7b71e7834c0f9c349c052",
-			"audio_hash": "sha256:444f66efc086c69e28539578bd7d543c4aca328bfb72c0bd21d033a41820f9dc",
+			"recipe_hash": "sha256:4c289296ceda011ef9870972147ec0d7de6016f9755a9731863dd8be5fde268d",
+			"audio_hash": "sha256:ef5ae1bdf1dae2a236e5aa8fcce85c8a5f00686578963229c50587af6dabc825",
 			"loudness": -30.0,
-			"peak": -11.3
+			"peak": -7.7
 		},
 		{
 			"path": "audio/sfx/enemy_spawn/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_spawn/enemy_spawn.sound.json",
-			"recipe_hash": "sha256:ff504c52e9e2de65b5951278a73bcfac66a2bc60aec7b71e7834c0f9c349c052",
-			"audio_hash": "sha256:a4403e71c504615db3cadc8d4fb1129b63a745be633ff1833b9c84e4c460075f",
+			"recipe_hash": "sha256:4c289296ceda011ef9870972147ec0d7de6016f9755a9731863dd8be5fde268d",
+			"audio_hash": "sha256:f286f4743adf14dce035a19a9a0253cb0e78d5d9df86641d9041cf62bd812209",
 			"loudness": -30.0,
-			"peak": -12.9
+			"peak": -7.8
 		},
 		{
 			"path": "audio/sfx/enemy_spawn/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/enemy_spawn/enemy_spawn.sound.json",
-			"recipe_hash": "sha256:ff504c52e9e2de65b5951278a73bcfac66a2bc60aec7b71e7834c0f9c349c052",
-			"audio_hash": "sha256:ab60352ed3f60fa3d30a6c0f14beafcc2b036ffcdfe47c8468f7795fc88e4a27",
+			"recipe_hash": "sha256:4c289296ceda011ef9870972147ec0d7de6016f9755a9731863dd8be5fde268d",
+			"audio_hash": "sha256:33bb974922dc9198e112d4a080d2949af0d66a6127aa6418b5b90ca1845d66a2",
 			"loudness": -30.0,
-			"peak": -14.7
+			"peak": -7.4
 		}
 	]
 }

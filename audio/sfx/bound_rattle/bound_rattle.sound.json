@@ -5,84 +5,50 @@
  "seconds": 2.0,
  "layers": [
   {
-   "name": "staff 1",
-   "source": "chatter",
-   "material": "wood",
-   "pitch": 165,
-   "rate": {
-    "from": 7,
-    "to": 11
-   },
-   "bouts": 1.9,
-   "last": 0.45,
-   "uneven": 0.45,
-   "hardness": 0.72,
-   "ring": 0.25
+   "name": "one",
+   "source": "knocks",
+   "pitch": 250,
+   "rate": 9,
+   "ring": 0.07,
+   "edge": 0,
+   "round": 2.0
   },
   {
-   "name": "staff 2",
-   "source": "chatter",
-   "material": "wood",
-   "pitch": 240,
-   "rate": {
-    "from": 9,
-    "to": 14
-   },
-   "bouts": 1.9,
-   "last": 0.45,
-   "uneven": 0.45,
-   "hardness": 0.78,
-   "ring": 0.25,
-   "gain": -1
+   "name": "two",
+   "source": "knocks",
+   "round": 2.0,
+   "pitch": 335,
+   "rate": 7,
+   "ring": 0.06,
+   "edge": 0,
+   "gain": -3
   },
   {
-   "name": "staff 3",
-   "source": "chatter",
-   "material": "wood",
-   "pitch": 330,
-   "rate": {
-    "from": 6,
-    "to": 10
-   },
-   "bouts": 1.9,
-   "last": 0.45,
-   "uneven": 0.45,
-   "hardness": 0.8,
-   "ring": 0.25,
-   "gain": -2
-  },
-  {
-   "name": "cord",
-   "source": "chatter",
-   "material": "cord",
-   "pitch": 230,
-   "rate": {
-    "from": 22,
-    "to": 60
-   },
-   "bouts": 2.0,
-   "last": 0.35,
-   "uneven": 0.25,
-   "hardness": 0.6,
-   "ring": 1.0,
+   "name": "three",
+   "source": "knocks",
+   "round": 2.0,
+   "pitch": 420,
+   "rate": 5,
+   "ring": 0.05,
+   "edge": 2,
    "gain": -7
   }
  ],
  "room": {
-  "kind": "chamber",
-  "seconds": 0.5,
-  "mix": -16
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 60
+    "hz": 90
    }
   ],
-  "drive": 6,
+  "drive": 9,
   "limit": 7
  },
  "gain": 2,
- "notes": "One of the three winds up a throw (0.75 to 1 s): three staffs shaken against each other in their cord, each with its own knock, the cord creaking between. 2 dB over its family: a warning."
+ "notes": "One of the three winds up a throw (0.75 to 1 s): three staffs shaken against each other in their cord, each knock clean and its own."
 }

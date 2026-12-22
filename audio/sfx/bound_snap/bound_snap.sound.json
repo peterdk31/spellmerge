@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "big",
- "seconds": 1.5,
+ "seconds": 1.1,
  "vary": {
   "pitch": 0.04,
   "time": 0.05,
@@ -10,128 +10,100 @@
  },
  "layers": [
   {
-   "name": "snap",
-   "source": "shot",
-   "sharp": 1,
-   "weight": 0.35
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 8000
+   },
+   "last": 0.007,
+   "gain": -6.1
   },
   {
    "name": "lash",
-   "source": "shove",
-   "sharp": 1,
-   "size": 0.9,
-   "start": 0.02,
-   "gain": -8
-  },
-  {
-   "name": "strands",
-   "source": "breaks",
-   "pitch": {
-    "from": 700,
-    "to": 3200
-   },
-   "count": 26,
-   "over": 0.12,
-   "bunch": 1.6,
-   "sharp": 1.2,
-   "eq": [
-    {
-     "type": "low",
-     "hz": 3200,
-     "q": 0.6
-    }
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3200
+    ],
+    [
+     0.08,
+     1800
+    ],
+    [
+     0.2,
+     800
+    ]
    ],
-   "start": 0.004,
-   "gain": -8
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.2
+   },
+   "gain": -5
   },
   {
-   "name": "staff 1",
-   "source": "impact",
-   "weight": 0.7,
-   "dry": 0.25,
-   "size": 1.0,
-   "start": 0.085,
-   "gain": -6
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 185,
+   "ring": 0.15,
+   "gain": -1
   },
   {
-   "name": "shaft 1",
-   "source": "body",
-   "material": "wood",
-   "pitch": 150,
-   "hardness": 0.55,
-   "ring": 0.5,
-   "start": 0.08900000000000001,
-   "gain": -9
-  },
-  {
-   "name": "staff 2",
-   "source": "impact",
-   "weight": 0.7,
-   "dry": 0.25,
-   "size": 1.2,
-   "start": 0.19,
-   "gain": -9
-  },
-  {
-   "name": "shaft 2",
-   "source": "body",
-   "material": "wood",
-   "pitch": 180,
-   "hardness": 0.55,
-   "ring": 0.5,
-   "start": 0.194,
-   "gain": -12
-  },
-  {
-   "name": "staff 3",
-   "source": "impact",
-   "weight": 0.7,
-   "dry": 0.25,
-   "size": 0.85,
-   "start": 0.33,
+   "name": "under",
+   "source": "push",
+   "from": 130,
+   "to": 65,
+   "fall": 0.06,
+   "ring": 0.25,
+   "rough": 0.4,
    "gain": -7
   },
   {
-   "name": "shaft 3",
-   "source": "body",
-   "material": "wood",
-   "pitch": 128,
-   "hardness": 0.55,
-   "ring": 0.5,
-   "start": 0.334,
-   "gain": -10
-  },
-  {
-   "name": "chips",
-   "source": "debris",
-   "material": "wood",
-   "pitch": {
-    "from": 300,
-    "to": 1200
-   },
-   "count": 12,
-   "over": 0.6,
-   "bunch": 1.5,
-   "ring": 0.5,
-   "start": 0.12,
-   "gain": -14
+   "name": "staffs",
+   "source": "knocks",
+   "pitch": 215,
+   "snaps": [
+    [
+     0.26,
+     1
+    ],
+    [
+     0.4,
+     0.7
+    ],
+    [
+     0.58,
+     0.45
+    ]
+   ],
+   "ring": 0.12,
+   "edge": -3,
+   "gain": -9
   }
  ],
  "room": {
-  "kind": "crypt",
-  "seconds": 1.0,
-  "mix": -14
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
  },
  "master": {
   "eq": [
    {
     "type": "high",
-    "hz": 30
+    "hz": 45
+   },
+   {
+    "type": "low_shelf",
+    "hz": 125,
+    "gain": -3,
+    "q": 0.7
    }
   ],
-  "drive": 7,
-  "limit": 12
+  "drive": 3,
+  "limit": 9
  },
  "gain": -3.5,
- "notes": "The cord snaps, the fight's turning point: a whip's crack, its ends lashing off, and the three staffs thrown apart, landing one after another. 3.5 dB under its family, so its blow keeps its height over what follows."
+ "notes": "The cord snaps, the fight's turning point: a whip's crack, its ends lashing off, and the three staffs landing one after another."
 }

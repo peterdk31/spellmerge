@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/eyes_blink/eyes_blink.sound.json",
-			"recipe_hash": "sha256:2d0036c490638d7b8475db97e61f8b714a6293615a25a4bd7b92b4db210fc9ce",
-			"audio_hash": "sha256:ac489915c94edc426661494cfd7f1facc2a77787242a839a79220fa1812b5867",
+			"recipe_hash": "sha256:3942fe1129dc05be43baf4c7b6555a5de4fd6b8ad0f05b54f07d2f8e526a2672",
+			"audio_hash": "sha256:ada4ca7f86539035d20032cf0376cf4210e53c569216f05f6a2857c75a0cd2ad",
 			"loudness": -35.0,
-			"peak": -16.5
+			"peak": -11.4
 		},
 		{
 			"path": "audio/sfx/eyes_blink/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/eyes_blink/eyes_blink.sound.json",
-			"recipe_hash": "sha256:2d0036c490638d7b8475db97e61f8b714a6293615a25a4bd7b92b4db210fc9ce",
-			"audio_hash": "sha256:249f9bf1969b7c0f11a58a134ac03d2936fa692cc113fc07630c5fa1be7a88ea",
+			"recipe_hash": "sha256:3942fe1129dc05be43baf4c7b6555a5de4fd6b8ad0f05b54f07d2f8e526a2672",
+			"audio_hash": "sha256:868efc7c606cb43bf6349d5f28beb7dd688b9cc30bd5ad5b4abd17ef1dca8da1",
 			"loudness": -35.0,
-			"peak": -17.5
+			"peak": -11.5
 		},
 		{
 			"path": "audio/sfx/eyes_blink/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/eyes_blink/eyes_blink.sound.json",
-			"recipe_hash": "sha256:2d0036c490638d7b8475db97e61f8b714a6293615a25a4bd7b92b4db210fc9ce",
-			"audio_hash": "sha256:1341ecde5d21097a3b8b19cbaa8535ffbfc7fc8abff5ee3ef7731440b8f301cd",
+			"recipe_hash": "sha256:3942fe1129dc05be43baf4c7b6555a5de4fd6b8ad0f05b54f07d2f8e526a2672",
+			"audio_hash": "sha256:044e63bcbf9e0687866ceb847d192ebb3103ffa513e96fd8b0e9f402eac74eb4",
 			"loudness": -35.0,
-			"peak": -15.7
+			"peak": -11.9
 		},
 		{
 			"path": "audio/sfx/eyes_blink/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/eyes_blink/eyes_blink.sound.json",
-			"recipe_hash": "sha256:2d0036c490638d7b8475db97e61f8b714a6293615a25a4bd7b92b4db210fc9ce",
-			"audio_hash": "sha256:fa32efb35b672355f34d17665f2d6241b47d33ab14d31a80db39557d989e6a1b",
+			"recipe_hash": "sha256:3942fe1129dc05be43baf4c7b6555a5de4fd6b8ad0f05b54f07d2f8e526a2672",
+			"audio_hash": "sha256:5a9cb209c77ef548ca67a8d8d127a3217fe1b6516b04381100bd321542fd64d1",
 			"loudness": -35.0,
-			"peak": -17.1
+			"peak": -11.3
 		}
 	]
 }

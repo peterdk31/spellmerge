@@ -3,7 +3,7 @@ from acoustic import recipe,render,instruments,lines,players
 gap=lambda s:np.zeros((N(s),2))
 def go(T,name,loud):
     sc.LOUD=loud
-    with tempfile.TemporaryDirectory() as d: sc.video(T,OUT/name,pathlib.Path(d))
+    with tempfile.TemporaryDirectory() as d: sc.video([(t.replace("   ","\n"),x) for t,x in T],OUT/name,pathlib.Path(d))
     x=np.concatenate([y for _,y in T]); print(name,round(len(x)/RATE,1),"s, peak before limiter",round(20*math.log10(np.abs(x*db(loud-meter.integrated(x))).max()),1),flush=True)
 def hits(i,c=4,extra=.12): return np.concatenate([np.concatenate([st(x),gap(extra)]) for x in S_(i)[:c]]+[gap(.5)])
 NAMES=[("Bolt","bolt_cast","bolt_hit"),("Atom","atom_cast","atom_hit"),("Rocket","rocket_cast","rocket_hit"),("Lob","lob_cast","lob_hit"),("Javelin","javelin_cast","javelin_hit"),("Chakram","chakram_throw","chakram_hit"),("Hammer","hammer_cast","hammer_hit"),("Pulse","pulse_cast","pulse_hit")]

@@ -3,7 +3,7 @@ from acoustic import recipe,render,instruments,lines,players
 gap=lambda s:np.zeros((N(s),2))
 def go(T,name,loud):
     sc.LOUD=loud
-    with tempfile.TemporaryDirectory() as d: sc.video(T,OUT/name,pathlib.Path(d))
+    with tempfile.TemporaryDirectory() as d: sc.video([(t.replace("   ","\n"),x) for t,x in T],OUT/name,pathlib.Path(d))
     x=np.concatenate([y for _,y in T]); print(name,round(len(x)/RATE,1),"s, peak before limiter",round(20*math.log10(np.abs(x*db(loud-meter.integrated(x))).max()),1),flush=True)
 def hits(i,c=4,extra=.12): return np.concatenate([np.concatenate([st(x),gap(extra)]) for x in S_(i)[:c]]+[gap(.5)])
 NAMES=[("Bolt","bolt_cast","bolt_hit"),("Atom","atom_cast","atom_hit"),("Rocket","rocket_cast","rocket_hit"),("Lob","lob_cast","lob_hit"),("Javelin","javelin_cast","javelin_hit"),("Chakram","chakram_throw","chakram_hit"),("Hammer","hammer_cast","hammer_hit"),("Pulse","pulse_cast","pulse_hit")]
@@ -15,8 +15,8 @@ T+=[("Thunderbolt   the charge",hits("thunderbolt_charge")),("Thunderbolt   the 
  ("An enemy dies",hits("enemy_death",3)),("A coin",hits("pickup_coin")),("A menu choice",hits("ui_choose",2,.4))]
 go(T,"effects_round5.mp4",-24.)
 hub=st(S_("hub_island")[0]); go([("THE HUB   the whole loop",hub),("THE HUB   the loop comes round",np.concatenate([hub[:N(14)]*np.linspace(1,0,N(14))[:,None]**.5,gap(.5)]))],"hub_round5.mp4",-19.)
-a=boss(False); b=boss(True); go([("THE OLD BROOM   first phase, the whole loop",a),("THE OLD BROOM   second phase, on fire: the same loop with its layer",np.concatenate([b,gap(.5)]))],"boss_round5.mp4",-18.)
-t=np.load("fight.npy"); y,_=fight(24,b[N(40):]); go([("A BUSY FIGHT over the boss theme\nfour casters, a thunderbolt every 5 seconds, deaths and coins",dsp.limit(t,.89))],"fight_round5.mp4",-18.)
+a=boss(False); b=boss(True); go([("THE OLD BROOM   first phase, the whole loop",a),("THE OLD BROOM   second phase, on fire\nthe same loop with its layer",np.concatenate([b,gap(.5)]))],"boss_round5.mp4",-18.)
+t=np.load("fight.npy"); y,_=fight(24,b[N(40):]); go([("A BUSY FIGHT over the boss theme\nfour casters, thunderbolts, deaths, coins",dsp.limit(t,.89))],"fight_round5.mp4",-18.)
 # the engine's reel
 def solo(spec,line,seconds,bpm=80):
     w=instruments.complete(spec,"reel"); wr,be=lines.parse(line,100,""); no=lines.timed(wr,lines.Clock([(be,bpm)],0.,100),110.)

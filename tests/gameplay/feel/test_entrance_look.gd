@@ -79,6 +79,13 @@ func test_its_ground_closes_once_it_stands() -> void:
 	check_equal(_look.drawn(), 0, "closed")
 
 
+func test_another_world_has_none_of_it() -> void:
+	_entering(0.5)
+	_look.step(_world.table, STEP)
+	_look.clear()
+	check_equal(_look.drawn(), 0, "gone with its world")
+
+
 func test_a_spawn_styles_look_leaves_it_alone() -> void:
 	_entering(0.5)
 	var spawns := own(SpawnLook.new()) as SpawnLook

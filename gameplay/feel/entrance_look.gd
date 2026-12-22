@@ -24,9 +24,7 @@ const WISPS: int = 34
 const ASLEEP_BROKEN: float = 0.36
 const BREATH: float = 3.4
 const HOLE: float = 0.42
-## The light on the floor round it: how many ovals it is laid in, how bright all of them are, and how
-## far it reaches at least (px).
-const GLOW_RINGS: int = 14
+## The light on the floor round it: how bright its middle is, and how far it reaches at least (px).
 const GLOW_STRENGTH: float = 0.4
 const GLOW_LEAST: float = 27.0
 ## The floor is seen from above and in front: what lies on it is this much lower than wide.
@@ -60,6 +58,8 @@ class Ground:
 	var played: int = 0
 	var seen: int = 0
 
+## The light on the floor, one picture for every ground.
+var _glow: GradientTexture2D = _pool()
 ## The grounds, by their bodies' instance ids; the frame's number and the look's clock.
 var _grounds: Dictionary[int, Ground] = {}
 var _ids: PackedInt32Array = PackedInt32Array()
@@ -98,12 +98,16 @@ func step(actor_table: ActorsScript, delta: float) -> void:
 				_follow(body)
 	if _grounds.is_empty():
 		return
-	for key: int in _grounds.keys():
+	var closed: int = 0
+	for key: int in _grounds:
 		var ground: Ground = _grounds[key]
 		if ground.seen != _frame:
 			ground.left -= delta / CLOSES
 			if ground.left <= 0.0:
-				_grounds.erase(key)
+				closed = key
+	# One a frame at most (a second waits a frame, closed and drawn as nothing).
+	if closed != 0:
+		_grounds.erase(closed)
 	queue_redraw()
 	_air.queue_redraw()
 
@@ -138,6 +142,26 @@ func _follow(body: Actor) -> void:
 				play_cue.call(stage.cue, body.id, ground.at)
 
 
+## Another world stands: none of the last one's grounds is drawn on over it.
+func clear() -> void:
+	_grounds.clear()
+	queue_redraw()
+	_air.queue_redraw()
+
+
+## A light's soft pool: whole in its middle, nothing at its edge.
+static func _pool() -> GradientTexture2D:
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var pool := GradientTexture2D.new()
+	pool.gradient = fade
+	pool.fill = GradientTexture2D.FILL_RADIAL
+	pool.fill_from = Vector2(0.5, 0.5)
+	pool.fill_to = Vector2(1.0, 0.5)
+	return pool
+
+
 ## How many bodies' grounds it draws (tests).
 func drawn() -> int:
 	return _grounds.size()
@@ -167,8 +191,7 @@ func _draw_ground(ground: Ground) -> void:
 	var glow: float = lerpf(0.55 + 0.45 * breath, 1.0, broken) * closing
 	# The light in the ground, soft on the floor round it.
 	var spread: float = maxf(wide * 1.7, GLOW_LEAST * closing)
-	for ring in GLOW_RINGS:
-		_oval(ground.at, spread * (1.0 - float(ring) / float(GLOW_RINGS)), Color(light[1], GLOW_STRENGTH / float(GLOW_RINGS) * glow))
+	draw_texture_rect(_glow, Rect2(ground.at - Vector2(spread, spread * FLAT), Vector2(spread, spread * FLAT) * 2.0), false, Color(light[1], GLOW_STRENGTH * glow))
 	for crack in CRACKS:
 		_draw_crack(ground.at, crack, wide, light, glow)
 	var hole: float = maxf(wide * HOLE, 2.0)

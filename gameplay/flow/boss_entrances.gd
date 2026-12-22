@@ -6,9 +6,13 @@ extends RefCounted
 
 ## State as who they point at (core/sim/README.md).
 const REFS: Array[StringName] = [&"bodies"]
+## Not state: scratch of a step.
+const DERIVED: Array[StringName] = [&"_stood"]
 
 ## The bosses not standing yet, in the order they were stood.
 var bodies: Array[Node] = []
+## What the last `step` returned (one list, so a tick makes none).
+var _stood: Array[Node] = []
 
 
 ## `boss` lies asleep from now on.
@@ -18,22 +22,23 @@ func lay(boss: Actor) -> void:
 
 
 ## Wake the bosses a body of `players` (null: none of a seat) is near, and take those that stand now off
-## the list: they are returned.
+## the list: they are returned, until the next step.
 func step(players: Array[Node2D]) -> Array[Node]:
-	var stood: Array[Node] = []
+	_stood.clear()
 	for at in range(bodies.size() - 1, -1, -1):
 		var boss: Actor = bodies[at] as Actor if is_instance_valid(bodies[at]) else null
 		if boss == null or not boss.is_spawning():
 			bodies.remove_at(at)
 			if boss != null and not boss.is_dying():
-				stood.push_front(boss)
+				_stood.push_front(boss)
 		elif boss.spawn_waits and _someone_near(boss, players):
 			boss.spawn_waits = false
-	return stood
+	return _stood
 
 
 func clear() -> void:
 	bodies.clear()
+	_stood.clear()
 
 
 ## True when a body that stands is near enough to `boss`, in its own room.

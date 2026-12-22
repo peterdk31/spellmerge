@@ -122,6 +122,15 @@ func _compare_with_one_pass(shots: int, grid: bool) -> void:
 		if i % 7 == 3 and motion == ManagerScript.MOTION_STRAIGHT:
 			var round_radius: float = 20.0 + float(i % 50)
 			mgr.set_orbit(slot, round_radius, float(i), 3.0 if i % 2 == 0 else -2.0, at - Vector2.from_angle(float(i)) * round_radius)
+		# And some stop on their way, look again or curl (`_threat_bent`).
+		if i % 11 == 4:
+			mgr.set_speed_curve(slot, 2.2, 0.2, 1.5)
+		if i % 11 == 2 or i % 11 == 4:
+			mgr.set_curl(slot, 2.0 if i % 2 == 0 else -3.0)
+		if i % 13 == 5:
+			mgr.set_linger(slot, 0.3)
+		if i % 13 == 6:
+			mgr.set_second_look(slot, 0.4, 200.0)
 	check_equal(mgr.get_count() >= ManagerScript.THREAT_GRID_FROM, grid, "shots for the grid or not: %d" % mgr.get_count())
 	mgr.step(1.0 / 60.0)
 	var asked: int = 0

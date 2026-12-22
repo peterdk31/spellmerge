@@ -178,7 +178,7 @@ func _fly_on(spell: CompiledSpell, tag: int, actor: int, position: Vector2, targ
 		var distance: float = from.distance_to(aim)
 		if speed >= 1.0 and distance > 0.0:
 			var life: float = (distance + spell.radius + 16.0) / speed * 1.5 + 0.05
-			if projectiles.fly_on(slot, from.direction_to(aim) * speed, life):
+			if projectiles.fly_on(slot, from.direction_to(aim) * speed, life, distance):
 				_rec_chain[slot] = chain - 1
 				_rec_prev[slot] = struck
 				return

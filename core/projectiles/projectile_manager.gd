@@ -164,6 +164,9 @@ extends Node2D
 ##   return                 out for half its life, then back to its owner's anchor (an
 ##                          expiry there); it can hit again on the way back
 ##   linger                 hangs still for N seconds at half its life, without using it up
+##   second look            hangs still half way, turns once to the nearest foe in reach and flies
+##                          a whole flight on (`set_second_look`)
+##   curl (`set_curl`)      its heading turns by a fixed angle a second, always the same way
 ##   growth                 radius x factor per second, up to the room's size; `get_growth_of`
 ##   sticky                 the first hit keeps it on the target for N seconds, then it expires
 ##   shield                 stops N shots of other teams that touch it (`shot_blocked`)
@@ -385,6 +388,11 @@ const THREAT_GRID_FROM: int = 256
 const THREAT_CELL: float = 128.0
 const THREAT_GRID_MAX: int = 64
 const THREAT_SPAN_MAX: int = 16
+## The behaviours that keep a flying shot from going on along its velocity as it is, so `threat`
+## foresees it by more than that (`ProjectileGuards._threat_bent`): those that stop it, and curl.
+const THREAT_BENT: int = (1 << B_LINGER) | (1 << B_SECOND) | (1 << B_CURL)
+## The straight pieces a curling shot's way ahead is foreseen as.
+const THREAT_CURL_PIECES: int = 8
 ## The grid pays from about this many asks in a step (its build is about two passes'): fewer asks
 ## in this step and the last, and each is one pass.
 const THREAT_GRID_ASKS: int = 3
@@ -984,6 +992,14 @@ var _wave_age: PackedFloat32Array = PackedFloat32Array()
 var _base: PackedVector2Array = PackedVector2Array()
 var _linger: PackedFloat32Array = PackedFloat32Array()
 var _hold: PackedFloat32Array = PackedFloat32Array()
+## The share of its life a shot that stops (`_linger`) has left when it does: half, but for a second
+## look's, which stops half way along its path (`set_second_look`).
+var _stop_at: PackedFloat32Array = PackedFloat32Array()
+## How far a second look sees (`set_second_look`): above 0 until it looks, below 0 from then until
+## the shot goes on, 0 after that and for a shot with none.
+var _second: PackedFloat32Array = PackedFloat32Array()
+## Radians a second a curling shot's heading turns (`set_curl`; below 0 the other way).
+var _curl: PackedFloat32Array = PackedFloat32Array()
 ## Seconds a shot is held by a local stop (`freeze_shot`); 0 for a shot that flies on.
 var _freeze: PackedFloat32Array = PackedFloat32Array()
 var _stick: PackedFloat32Array = PackedFloat32Array()
@@ -1709,6 +1725,7 @@ func native_constants() -> Dictionary:
 	# GDScript refuses to fold a shift of a negative constant).
 	var mix: int = HitBatch.SPELL_MIX
 	constants.merge({"PI": PI, "TAU": TAU, "HOMING_DRIFT": SpellLimits.HOMING_DRIFT,
+			"SECOND_LOOK_AIM": SpellLimits.SECOND_LOOK_AIM, "SECOND_LOOK_CREEP": SpellLimits.SECOND_LOOK_CREEP,
 			"SPELL_MIX_HIGH": (mix >> 32) & 0xFFFFFFFF, "SPELL_MIX_LOW": mix & 0xFFFFFFFF,
 			"RAMP_ENEMY": ActorsScript.RAMP_ENEMY, "TEAM_NONE": ActorsScript.NONE, "TEAM_WORLD": ActorsScript.TEAM_WORLD,
 			"TEAM_WIZARDS": ActorsScript.TEAM_WIZARDS, "TEAM_ENEMIES": ActorsScript.TEAM_ENEMIES, "FLAG_BODY": ActorsScript.FLAG_BODY,
@@ -1933,6 +1950,9 @@ func set_cap(value: int) -> void:
 	_base.resize(_cap)
 	_linger.resize(_cap)
 	_hold.resize(_cap)
+	_stop_at.resize(_cap)
+	_second.resize(_cap)
+	_curl.resize(_cap)
 	_freeze.resize(_cap)
 	_stick.resize(_cap)
 	_stuck_to.resize(_cap)
@@ -2874,8 +2894,8 @@ func get_core_of(slot: int) -> Color:
 # --- Behaviours of the projectile kit (staffs B1) -------------------------------------
 # Each setter takes the slot `spawn` returned, right after spawning, and returns false (and
 # does nothing) for an empty slot, a bad number, or a shot that cannot do it (rules R4h): what
-# turns or steers a flight (return) needs a straight shot; what changes a motion or its speed
-# (bounce, linger, spiral, sticky, ghost, the speed curve) needs a shot that moves, an orbit too;
+# turns or steers a flight (return, curl) needs a straight shot; what changes a motion or its speed
+# (bounce, linger, second look, spiral, sticky, ghost, the speed curve) needs a shot that moves, an orbit too;
 # homing any shot but an orbit (a rune creeps, R4i); growth takes any shot.
 
 func _is_flyer(slot: int) -> bool:
@@ -2963,6 +2983,63 @@ func set_linger(slot: int, seconds: float) -> bool:
 	_linger[slot] = seconds
 	_job_moves._join(slot, B_LINGER)
 	return true
+
+
+## The shot stops half way along its path, `seconds` longer than it lingers already (`set_linger`
+## before this), and turns once to the nearest foe within `reach` pixels: it takes its aim
+## SpellLimits.SECOND_LOOK_AIM seconds before it goes on, then flies a whole flight from there (its
+## life and speed curve start again). With no foe in reach it goes straight on. An orbit shot goes on
+## the way round that brings it nearer that foe; a falling one keeps falling. After `set_speed_curve`,
+## which says where half its path is.
+func set_second_look(slot: int, seconds: float, reach: float) -> bool:
+	if not _moves(slot) or not (seconds > 0.0) or not is_finite(seconds) or not (reach > 0.0) or not is_finite(reach):
+		return false
+	if _hold[slot] == 0.0:
+		# It has stopped once already (a field gave it this since): that stop is spent, this is another.
+		_hold[slot] = -1.0
+		_linger[slot] = 0.0
+	_linger[slot] += seconds
+	_second[slot] = reach
+	_stop_at[slot] = _job_moves.half_way_left(_curve_from[slot], _curve_to[slot], _curve_ease[slot])
+	_job_moves._join(slot, B_LINGER)
+	_job_moves._join(slot, B_SECOND)
+	return true
+
+
+## The shot flies in a curve: its heading turns `rate` radians every second it flies out, always the
+## same way (below 0 the other way). Homing with a target in sight steers it instead; a returning shot
+## flies straight home; a falling one turns no further than it still falls. A shot that stands still
+## keeps the rate for when it flies (`set_flying`); false for one that circles.
+func set_curl(slot: int, rate: float) -> bool:
+	if slot < 0 or slot >= _cap or _alive[slot] == 0 or _motion[slot] == MOTION_ORBIT or rate == 0.0 or not is_finite(rate):
+		return false
+	_curl[slot] = rate
+	if _motion[slot] == MOTION_STRAIGHT:
+		_job_moves._join(slot, B_CURL)
+	return true
+
+
+## The shot in `slot`, made as a copy of the one in `from` with its cards on (one out of another way out
+## of a portal), goes on as that one goes: it curls the same way, and has no second look before it when
+## that one has taken its own.
+func take_way_of(slot: int, from: int) -> void:
+	if not is_alive(slot) or not is_alive(from):
+		return
+	if _curl[from] != 0.0:
+		set_curl(slot, _curl[from])
+	if _second[slot] > 0.0 and _second[from] <= 0.0:
+		_second[slot] = 0.0
+		_hold[slot] = 0.0
+
+
+## True while the shot in `slot` has a second look before it (`set_second_look`).
+func looks_again(slot: int) -> bool:
+	return slot >= 0 and slot < _cap and _alive[slot] != 0 and _second[slot] > 0.0
+
+
+## Radians a second the shot in `slot` curls by, or will once it flies (`set_curl`), 0 for one that does not.
+func get_curl_of(slot: int) -> float:
+	return _curl[slot] if slot >= 0 and slot < _cap and _alive[slot] != 0 else 0.0
 
 
 ## The shot's radius grows by `factor` each second it lives, until it is as big as the room
@@ -3205,8 +3282,8 @@ func step(delta: float) -> void:
 	at = _profiled(PROF_COMMON, at)
 	for kind in AFTER_HITS:
 		if _member_count[kind] > 0:
-			# The native kernel runs the passes that need nothing of GDScript (growth, linger, orbit, curve,
-			# return, homing, spiral); it says false for the others.
+			# The native kernel runs the passes that need nothing of GDScript (growth, linger, second look,
+			# orbit, curve, curl, return, homing, spiral); it says false for the others.
 			if _kernel == null or not _kernel.call(&"run_pass", self, kind, kind * _cap, _member_count[kind], delta):
 				_passes[kind].call(_members, kind * _cap, _member_count[kind], delta)
 	at = _profiled(PROF_BEFORE, at)
@@ -3319,12 +3396,14 @@ static func _wrapped(n: int, top: int) -> int:
 # - growth before linger and return: a lingering shot still grows, and a returning one reaches
 #   its caster with the radius it has now.
 # - linger before return, homing and spiral: a shot that hangs still does none of them.
+# - second look after linger, whose stop it aims in, and before orbit, whose way round it picks.
 # - orbit after linger: a lingering orbit stops turning; it weaves its own spiral (no spiral pass).
 # - return before homing: a shot on its way back heads for its caster, bent toward the target its
 #   homing found (`_pass_return`); the homing pass only searches for it.
 # - speed curve after return and before homing and spiral: it sets the speed only of a shot flying
 #   out (one on its way home keeps the speed it turned with), and homing and spiral then turn and
 #   weave that velocity.
+# - curl after the speed curve, whose speed it turns, and before homing, which steers what it turned.
 # - homing before spiral: a spiral weaves round the line it turned to.
 # - a card's move last: it carries the shot on from wherever its own motion put it.
 # - shield after the hits: it checks every shot's whole path of this step.
@@ -3334,23 +3413,25 @@ static func _wrapped(n: int, top: int) -> int:
 const B_STUCK: int = 0
 const B_GROWTH: int = 1
 const B_LINGER: int = 2
-const B_ORBIT: int = 3
-const B_RETURN: int = 4
-const B_CURVE: int = 5
-const B_HOMING: int = 6
-const B_SPIRAL: int = 7
-const B_MOVE: int = 8
-const B_SHIELD: int = 9
+const B_SECOND: int = 3
+const B_ORBIT: int = 4
+const B_RETURN: int = 5
+const B_CURVE: int = 6
+const B_CURL: int = 7
+const B_HOMING: int = 8
+const B_SPIRAL: int = 9
+const B_MOVE: int = 10
+const B_SHIELD: int = 11
 ## How many behaviours there are; the passes of B_* below AFTER_HITS run before the hit pass.
-const BEHAVIOURS: int = 10
+const BEHAVIOURS: int = 12
 const AFTER_HITS: int = B_SHIELD
 ## The behaviours after homing that run before the hits: a waiting homing shot with none of them is
 ## caught up by the native hit pass itself (`_kernel_hands_back`).
 const AFTER_HOMING_MASK: int = ((1 << AFTER_HITS) - 1) & ~((1 << (B_HOMING + 1)) - 1)
 ## The pass of each behaviour, by B_* (`_init` makes `_passes` from it).
 const BEHAVIOUR_PASSES: Array[StringName] = [
-	&"_pass_stuck", &"_pass_growth", &"_pass_linger", &"_pass_orbit", &"_pass_return",
-	&"_pass_curve", &"_pass_homing", &"_pass_spiral", &"_pass_move", &"_pass_shield",
+	&"_pass_stuck", &"_pass_growth", &"_pass_linger", &"_pass_second", &"_pass_orbit", &"_pass_return",
+	&"_pass_curve", &"_pass_curl", &"_pass_homing", &"_pass_spiral", &"_pass_move", &"_pass_shield",
 ]
 
 ## What a shot is doing in this step (`_state`), set by the common pass and the behaviour passes and
@@ -3391,6 +3472,11 @@ func _pass_linger(list: PackedInt32Array, first: int, count: int, delta: float) 
 	_job_moves._pass_linger(list, first, count, delta)
 
 
+## See `ProjectileMoves._pass_second`.
+func _pass_second(list: PackedInt32Array, first: int, count: int, delta: float) -> void:
+	_job_moves._pass_second(list, first, count, delta)
+
+
 ## See `ProjectileMoves._pass_orbit`.
 func _pass_orbit(list: PackedInt32Array, first: int, count: int, delta: float) -> void:
 	_job_moves._pass_orbit(list, first, count, delta)
@@ -3404,6 +3490,11 @@ func _pass_return(list: PackedInt32Array, first: int, count: int, delta: float) 
 ## See `ProjectileMoves._pass_curve`.
 func _pass_curve(list: PackedInt32Array, first: int, count: int, delta: float) -> void:
 	_job_moves._pass_curve(list, first, count, delta)
+
+
+## See `ProjectileMoves._pass_curl`.
+func _pass_curl(list: PackedInt32Array, first: int, count: int, delta: float) -> void:
+	_job_moves._pass_curl(list, first, count, delta)
 
 
 ## See `ProjectileMoves._pass_homing`.
@@ -3857,16 +3948,17 @@ func end_life(slot: int) -> bool:
 
 ## The flying shot in `slot` turns to fly `velocity` from where it is (a chain flies it on to its next
 ## target, `SpellHits._fly_on`), with at least `life` seconds left (its whole life, what its speed
-## curve and a return read, at least as long). False, and nothing changes, for a shot that does not fly
+## curve and a return read, at least as long). A curling one leads its aim so it comes `distance` pixels
+## out that way (`ProjectileMoves.curl_led`; 0: it leaves as it is told). False, and nothing changes, for a shot that does not fly
 ## straight (still, circling), is stuck to a body or is on its way home (a return), or for no velocity.
-func fly_on(slot: int, velocity: Vector2, life: float) -> bool:
+func fly_on(slot: int, velocity: Vector2, life: float, distance: float = 0.0) -> bool:
 	if not _is_flyer(slot) or (_flags[slot] & (F_STUCK | F_TURNED)) != 0:
 		return false
 	if not velocity.is_finite() or velocity.is_zero_approx() or not is_finite(life):
 		return false
-	_vel[slot] = velocity
 	_life[slot] = maxf(_life[slot], life)
 	_span[slot] = maxf(_span[slot], _life[slot])
+	_vel[slot] = _job_moves.curl_led(slot, velocity, distance, _life[slot])
 	_threat_step = -1
 	return true
 

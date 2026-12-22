@@ -333,7 +333,7 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			# Numbers: damage, pierce, size, speed and cooldown show on targets, a crowd and casts
 			# made again; a longer or slower life in the open.
 			return [CROWD_AGAIN, OPEN, COOLED_AGAIN]
-		ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.MAGNET:
+		ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.MAGNET, ModifierBase.Behaviour.SECOND_LOOK:
 			return [SIDE_TARGET]
 		ModifierBase.Behaviour.ZAP:
 			return [SIDE_TARGET, SIDE_AGAIN]
@@ -346,7 +346,7 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 		ModifierBase.Behaviour.HOLD:
 			# A held carrier lives on, and a held Pulse strikes again: what stands on the line is struck.
 			return [OPEN, LINE]
-		ModifierBase.Behaviour.RECOIL, ModifierBase.Behaviour.LINGER, ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.GROWTH:
+		ModifierBase.Behaviour.RECOIL, ModifierBase.Behaviour.LINGER, ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.GROWTH, ModifierBase.Behaviour.CURL:
 			return [OPEN]
 		ModifierBase.Behaviour.RETURN:
 			# A shot comes back the way it went; a ring that shrinks home strikes what it passes again.

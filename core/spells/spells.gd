@@ -182,6 +182,8 @@ class PendingLaunch:
 	## again (`_repeats`).
 	var echoed: bool = false
 	var again: bool = false
+	## A single `spell` that falls later (`fall_floor`): it is a mirror's copy (`_mirrored`).
+	var mirrored: bool = false
 	var origin: Vector2 = Vector2.ZERO
 	var heading: Vector2 = Vector2.RIGHT
 	var source: Node = null
@@ -434,6 +436,8 @@ var _scatter_key: int = 0
 var _scatter_rolls: int = 0
 ## The carrier whose echo is being launched: its shots hit at the echo's half damage.
 var _echo_spell: CompiledSpell = null
+## Whether a mirror's copy is being launched: it curls the other way (`curl_rate`).
+var _mirrored: bool = false
 ## One slot, for the one-shot carrier cards of `_land_shots`, `_travel_shots` and `_register_shots`.
 var _one_slot: PackedInt32Array = PackedInt32Array([-1])
 
@@ -1568,6 +1572,13 @@ func _bounces(spell: CompiledSpell) -> int:
 ## True when `spell`'s rays pass through walls (ghost), as its shots do.
 static func _ghost(spell: CompiledSpell) -> bool:
 	return spell.behaviour(ModifierBase.Behaviour.GHOST) > 0.0
+
+
+## How fast what is being launched of `spell` curls (Curl), in radians a second: a mirror's copy the
+## other way (`_mirrored`); 0 for none.
+func curl_rate(spell: CompiledSpell) -> float:
+	var rate: float = deg_to_rad(spell.behaviour(ModifierBase.Behaviour.CURL))
+	return -rate if _mirrored else rate
 
 
 ## Where `actor`'s wizard holds its staffs now: the staff tip (`origin`) and the aim. The actor

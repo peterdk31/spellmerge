@@ -42,15 +42,16 @@ const DERIVED: Array[StringName] = [&"_fields_now"]
 
 ## The live fields: each one's slot, its shot's birth (`ProjectileManager.get_seq_of`), its spell
 ## (what its burst gives), where its middle is (kept each step, for the burst after its shot is
-## gone), its card's radius, how many shots it holds (for its burst's look) and whether it is
-## bursting, in the order they were cast. A row whose slot ended, or holds another shot, bursts from
-## the next step on (BURST_PER_STEP shots a step) and is dropped once it holds none.
+## gone), its card's radius, how many shots it holds (for its burst's look), whether it is a mirror's
+## copy (what it lets go curls the other way: `CarrierKit.is_mirrored`) and whether it is bursting,
+## in the order they were cast. A row whose slot ended, or holds another shot, bursts from the next step on (BURST_PER_STEP shots a step) and is dropped once it holds none.
 var _fd_slot: PackedInt32Array = PackedInt32Array()
 var _fd_seq: PackedInt64Array = PackedInt64Array()
 var _fd_spell: Array[CompiledSpell] = []
 var _fd_at: PackedVector2Array = PackedVector2Array()
 var _fd_radius: PackedFloat32Array = PackedFloat32Array()
 var _fd_held: PackedInt32Array = PackedInt32Array()
+var _fd_mirrored: PackedByteArray = PackedByteArray()
 var _fd_bursting: PackedByteArray = PackedByteArray()
 ## The held shots: each one's slot and birth, the birth of the field that holds it, and the way it
 ## came in (0 to WAYS - 1, round from east).
@@ -119,6 +120,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	var slot: int = spawn_row(spell, tag, actor, origin, direction, heading, n, count, lifetime)
 	if slot < 0:
 		return 0
+	var mirrored: bool = kit.is_mirrored()
 	var seq: int = kit.projectiles.get_seq_of(slot)
 	var made: int = kit.land_shot(slot, spell, tag, source, chain, prev)
 	if made <= 0 or not kit.projectiles.is_alive(slot) or kit.projectiles.get_seq_of(slot) != seq:
@@ -132,6 +134,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	_fd_at.append(lies)
 	_fd_radius.append(spell.radius)
 	_fd_held.append(0)
+	_fd_mirrored.append(1 if mirrored else 0)
 	_fd_bursting.append(0)
 	if kit.events != null:
 		kit.set_cue_tag(tag)
@@ -199,6 +202,7 @@ func _burst_ended() -> void:
 		_fd_at.remove_at(i)
 		_fd_radius.remove_at(i)
 		_fd_held.remove_at(i)
+		_fd_mirrored.remove_at(i)
 		_fd_bursting.remove_at(i)
 
 
@@ -272,7 +276,7 @@ func _burst(row: int, most: int) -> int:
 		manager.pass_shot(shot, at + way * (manager.get_radius_of(shot) + 1.0), way * speed)
 		manager.release_shot(shot)
 		if spell != null:
-			_give(shot, spell)
+			_give(shot, spell, _fd_mirrored[row] != 0)
 		released += 1
 	_hd_slot.resize(kept)
 	_hd_seq.resize(kept)
@@ -291,8 +295,8 @@ func _burst_look(row: int) -> void:
 
 
 ## The shot in `shot` leaves the field of `field`: it takes the field's cards, at least the field's of
-## each (what it has of one already stays).
-func _give(shot: int, field: CompiledSpell) -> void:
+## each (what it has of one already stays); from a `mirrored` field it curls the other way.
+func _give(shot: int, field: CompiledSpell, mirrored: bool) -> void:
 	var manager := kit.projectiles
 	if _gives_status(field.hit):
 		kit.infuse_shot(shot, field.hit, field.tint)
@@ -309,8 +313,14 @@ func _give(shot: int, field: CompiledSpell) -> void:
 	if field.behaviour(ModifierBase.Behaviour.RETURN) > 0.0 and not manager.has_flags(shot, SpellRuntime.ProjectilesScript.F_RETURN):
 		manager.set_return(shot)
 	var linger: float = field.behaviour(ModifierBase.Behaviour.LINGER)
-	if linger > 0.0:
+	if linger > 0.0 and not manager.looks_again(shot):
 		manager.set_linger(shot, linger)
+	var look: float = field.behaviour(ModifierBase.Behaviour.SECOND_LOOK)
+	if look > 0.0 and not manager.looks_again(shot):
+		manager.set_second_look(shot, look, SpellLimits.SECOND_LOOK_REACH)
+	var curl: float = field.behaviour(ModifierBase.Behaviour.CURL)
+	if curl > 0.0 and manager.get_curl_of(shot) == 0.0:
+		manager.set_curl(shot, deg_to_rad(-curl if mirrored else curl))
 	var sticky: float = field.behaviour(ModifierBase.Behaviour.STICKY)
 	if sticky > manager.get_sticky_of(shot):
 		manager.set_sticky(shot, sticky)
@@ -353,6 +363,7 @@ func clear() -> void:
 	_fd_at.resize(0)
 	_fd_radius.resize(0)
 	_fd_held.resize(0)
+	_fd_mirrored.resize(0)
 	_fd_bursting.resize(0)
 	_hd_slot.resize(0)
 	_hd_seq.resize(0)

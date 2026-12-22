@@ -61,6 +61,7 @@ func open(spell: CompiledSpell, tag: int, actor: int, spot: Vector2) -> int:
 	var launch: SpellRuntime.PendingLaunch = _kit.delay(SpellLimits.SKYFALL_SECONDS, null, spell, actor, SpellTag.staff_of(tag), SpellTag.generation_of(tag), hole, Vector2.DOWN, null, false)
 	_kit.cast_done()
 	launch.echoed = _kit.is_echo(spell)
+	launch.mirrored = _kit.is_mirrored()
 	launch.fall_floor = spot.y
 	_kit.shot_started(tag)
 	return 1

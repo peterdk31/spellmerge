@@ -1,0 +1,10 @@
+{
+	"id": "second_look_starburst",
+	"name": "Starburst",
+	"does": "A ring of bolts blooms, hangs still, and then every one of the eight turns on the same imp, which stood between two of their ways.",
+	"needs": "nova",
+	"casts": [{"staff": 0, "cards": ["nova", "second_look", "bolt"]}],
+	"imps": [[65, 27]],
+	"seconds": 3.0,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 20}]
+}

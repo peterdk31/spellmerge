@@ -161,6 +161,16 @@ func is_echo(spell: CompiledSpell) -> bool:
 	return _rt._echo_spell == spell
 
 
+## Whether what is being launched is a mirror's copy.
+func is_mirrored() -> bool:
+	return _rt._mirrored
+
+
+## See `SpellRuntime.curl_rate`.
+func curl_rate(spell: CompiledSpell) -> float:
+	return _rt.curl_rate(spell)
+
+
 ## A shot (or a row a carrier counts as one) with `tag` started, or ended: its build is kept while
 ## any is out (`Spells.shot_started`, `shot_ended`).
 func shot_started(tag: int) -> void:

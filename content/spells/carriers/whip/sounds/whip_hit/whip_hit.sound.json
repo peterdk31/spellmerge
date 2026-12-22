@@ -1,94 +1,64 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.3,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 709
- },
- "layers": [
-  {
-   "source": "impact",
-   "sharp": 0.6,
-   "dry": 1,
-   "size": 1.5,
-   "gain": -5
-  },
-  {
-   "name": "leather",
-   "source": "painted",
-   "tone": [
-    [
-     80,
-     -20
-    ],
-    [
-     250,
-     -6
-    ],
-    [
-     600,
-     0
-    ],
-    [
-     1200,
-     3
-    ],
-    [
-     2200,
-     -1
-    ],
-    [
-     4000,
-     -12
-    ],
-    [
-     9000,
-     -30
-    ]
-   ],
-   "fall": [
-    [
-     100,
-     0.09
-    ],
-    [
-     700,
-     0.06
-    ],
-    [
-     4000,
-     0.025
-    ]
-   ],
-   "attack": 0.0012,
-   "depth": 0.5,
-   "rate": 90,
-   "gain": 0
-  },
-  {
-   "source": "shock",
-   "last": 0.0022,
-   "gain": -9
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.2,
-  "mix": -17
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 50
-   }
-  ],
-  "drive": 6,
-  "limit": 14
- },
- "gain": -7,
- "notes": "The lash lands: wet leather slapped flat on hide, dry and at once."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.2,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 822
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 6000
+			},
+			"last": 0.002,
+			"gain": -3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 430,
+			"ring": 0.06
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1300
+				],
+				[
+					0.06,
+					2400
+				]
+			],
+			"wide": 0.45,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.08
+			},
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "The lash stings and takes hold: a small tight snap of leather, and it is drawn back."
 }

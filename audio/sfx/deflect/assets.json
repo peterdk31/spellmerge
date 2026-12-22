@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/deflect/deflect.sound.json",
-			"recipe_hash": "sha256:4e480ebdad8145fdd6cf4a9b1eaa22d7434679ceeb03e122c8b5b5141b93af61",
-			"audio_hash": "sha256:c5b1848a11ed8a857d8c3f80178c0dd012678f314853857ef79c0f3f4e591fb5",
+			"recipe_hash": "sha256:02c8e249cda910cf5ba63677e4e987aa7be861c715584d0dc50ae25c3042fc1b",
+			"audio_hash": "sha256:0bcfd6982cb942a2f4b5306c4c5489171521a3a947db27207893b26c33360812",
 			"loudness": -31.0,
-			"peak": -14.0
+			"peak": -10.7
 		},
 		{
 			"path": "audio/sfx/deflect/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/deflect/deflect.sound.json",
-			"recipe_hash": "sha256:4e480ebdad8145fdd6cf4a9b1eaa22d7434679ceeb03e122c8b5b5141b93af61",
-			"audio_hash": "sha256:5dfd74cc062cfe94a7bcc88a93735218639bc6cdc92cb1bd83ba42b23d206348",
+			"recipe_hash": "sha256:02c8e249cda910cf5ba63677e4e987aa7be861c715584d0dc50ae25c3042fc1b",
+			"audio_hash": "sha256:cddf95a24325b06c4335286bf7be6a3b17c80a49b2c9d6e9a34586a4733f95fe",
 			"loudness": -31.0,
-			"peak": -14.9
+			"peak": -10.3
 		},
 		{
 			"path": "audio/sfx/deflect/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/deflect/deflect.sound.json",
-			"recipe_hash": "sha256:4e480ebdad8145fdd6cf4a9b1eaa22d7434679ceeb03e122c8b5b5141b93af61",
-			"audio_hash": "sha256:8946ccdffddc4b696409072ae55953d16f839cbf200b805a7380d7e425898765",
+			"recipe_hash": "sha256:02c8e249cda910cf5ba63677e4e987aa7be861c715584d0dc50ae25c3042fc1b",
+			"audio_hash": "sha256:9099a4dd7a396141c3ac08f12f7ff20fd127e22071b958dab0701e6968dd63a4",
 			"loudness": -31.0,
-			"peak": -14.2
+			"peak": -10.8
 		},
 		{
 			"path": "audio/sfx/deflect/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/deflect/deflect.sound.json",
-			"recipe_hash": "sha256:4e480ebdad8145fdd6cf4a9b1eaa22d7434679ceeb03e122c8b5b5141b93af61",
-			"audio_hash": "sha256:7e8b253c04d4c7da8329bf42bcacca2047b0dfc7375f5cd9ffd895ce79f4af22",
+			"recipe_hash": "sha256:02c8e249cda910cf5ba63677e4e987aa7be861c715584d0dc50ae25c3042fc1b",
+			"audio_hash": "sha256:50106bc19b2dcfb82f5328ec3aab7ea1f41afe893cc1771cfeb2ac5f039ec177",
 			"loudness": -31.0,
-			"peak": -13.3
+			"peak": -9.9
 		}
 	]
 }

@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/scythe/sounds/scythe_cast/scythe_cast.sound.json",
-			"recipe_hash": "sha256:15002c16a72c570fbf9833f7c47e2e2328e8c249cc43f895870f4cdd08a861f9",
-			"audio_hash": "sha256:32be33372a99448820fa57102699e2c78ead3653e4bfbfa87dfa8c9b9d1b3d42",
+			"recipe_hash": "sha256:9b3b7acce1d7e222745ab0f78f03402590c4d7c7449c311e1d0a6f920210cd11",
+			"audio_hash": "sha256:525be59db9a24c119c5fb413b78384afecb7b5cf18f0dd5bcdc6227f9a1314bb",
 			"loudness": -33.0,
-			"peak": -20.3
+			"peak": -16.1
 		},
 		{
 			"path": "content/spells/carriers/scythe/sounds/scythe_cast/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/scythe/sounds/scythe_cast/scythe_cast.sound.json",
-			"recipe_hash": "sha256:15002c16a72c570fbf9833f7c47e2e2328e8c249cc43f895870f4cdd08a861f9",
-			"audio_hash": "sha256:5eeb8aa662ce0cffd64bb70837f84d96911e09468032aab24bc355fb6e558244",
+			"recipe_hash": "sha256:9b3b7acce1d7e222745ab0f78f03402590c4d7c7449c311e1d0a6f920210cd11",
+			"audio_hash": "sha256:e1d19dd795b7e6c0b956ea187068a086df155afc4fa3e68bc66872a375d5f83c",
 			"loudness": -33.0,
-			"peak": -20.8
+			"peak": -14.8
 		},
 		{
 			"path": "content/spells/carriers/scythe/sounds/scythe_cast/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/scythe/sounds/scythe_cast/scythe_cast.sound.json",
-			"recipe_hash": "sha256:15002c16a72c570fbf9833f7c47e2e2328e8c249cc43f895870f4cdd08a861f9",
-			"audio_hash": "sha256:7ae7563e074d51abf7bed49df8077ce721509275e60a01edc076277f792ee503",
+			"recipe_hash": "sha256:9b3b7acce1d7e222745ab0f78f03402590c4d7c7449c311e1d0a6f920210cd11",
+			"audio_hash": "sha256:eb17161bf6112104eadecddda50b355328a1fccbe8d20d1a8f81a3d507b146d1",
 			"loudness": -33.0,
-			"peak": -20.6
+			"peak": -13.3
 		},
 		{
 			"path": "content/spells/carriers/scythe/sounds/scythe_cast/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/scythe/sounds/scythe_cast/scythe_cast.sound.json",
-			"recipe_hash": "sha256:15002c16a72c570fbf9833f7c47e2e2328e8c249cc43f895870f4cdd08a861f9",
-			"audio_hash": "sha256:64ee408ca84ab116f0c82cf5fd25e1e30adf73049b1b6b15e2078297ee4bda26",
+			"recipe_hash": "sha256:9b3b7acce1d7e222745ab0f78f03402590c4d7c7449c311e1d0a6f920210cd11",
+			"audio_hash": "sha256:87d0cedb4d6c5549fa60127f7476365c80a37ffd7a1fe1fbabdc79b38f984d23",
 			"loudness": -33.0,
-			"peak": -21.6
+			"peak": -16.1
 		}
 	]
 }

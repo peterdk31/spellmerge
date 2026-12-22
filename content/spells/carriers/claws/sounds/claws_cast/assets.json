@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/claws/sounds/claws_cast/claws_cast.sound.json",
-			"recipe_hash": "sha256:ab1012a9029926e682b33a960c695d42a846366cbbe8c3b9f246823094edda6e",
-			"audio_hash": "sha256:6d397c33fa728aa3130de56088ee0dbca1cba4694123245e8eefa6a6c36debbf",
+			"recipe_hash": "sha256:915743f9152d45f35c4709a15c8cf4e0190d53bf982485c35b28197ce8586b5b",
+			"audio_hash": "sha256:945059f167fe376c07d4e410d574509cb4d4814c57ea9a42f7edf86905eac62c",
 			"loudness": -34.0,
-			"peak": -21.1
+			"peak": -12.4
 		},
 		{
 			"path": "content/spells/carriers/claws/sounds/claws_cast/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/claws/sounds/claws_cast/claws_cast.sound.json",
-			"recipe_hash": "sha256:ab1012a9029926e682b33a960c695d42a846366cbbe8c3b9f246823094edda6e",
-			"audio_hash": "sha256:973815d61af3cac9bee72e5e441141cfbd26bf70cd49665a0f446ad6efbcc8da",
+			"recipe_hash": "sha256:915743f9152d45f35c4709a15c8cf4e0190d53bf982485c35b28197ce8586b5b",
+			"audio_hash": "sha256:67db1f36b333b5b2fa62a83b6e1555812d1caef3f40307ac6a936966a2b9a368",
 			"loudness": -34.0,
-			"peak": -19.4
+			"peak": -15.8
 		},
 		{
 			"path": "content/spells/carriers/claws/sounds/claws_cast/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/claws/sounds/claws_cast/claws_cast.sound.json",
-			"recipe_hash": "sha256:ab1012a9029926e682b33a960c695d42a846366cbbe8c3b9f246823094edda6e",
-			"audio_hash": "sha256:d376499260b876cbc513066829b9bb02e317b707f12ca73031ab158f26ec0edb",
+			"recipe_hash": "sha256:915743f9152d45f35c4709a15c8cf4e0190d53bf982485c35b28197ce8586b5b",
+			"audio_hash": "sha256:b1be826356d23c1dee0e6f7c2951cea9b9945e31adee4def7d6eb77474a6da4d",
 			"loudness": -34.0,
-			"peak": -20.8
+			"peak": -15.0
 		},
 		{
 			"path": "content/spells/carriers/claws/sounds/claws_cast/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/claws/sounds/claws_cast/claws_cast.sound.json",
-			"recipe_hash": "sha256:ab1012a9029926e682b33a960c695d42a846366cbbe8c3b9f246823094edda6e",
-			"audio_hash": "sha256:af209db4b717b11a5f7a16647d8ddbad555479aaca883f227b8a2aff159984a7",
+			"recipe_hash": "sha256:915743f9152d45f35c4709a15c8cf4e0190d53bf982485c35b28197ce8586b5b",
+			"audio_hash": "sha256:f01cdc14984126735f9d47612a29007509789e29e1108671f0e6b57894e8bb52",
 			"loudness": -34.0,
-			"peak": -20.3
+			"peak": -14.9
 		}
 	]
 }

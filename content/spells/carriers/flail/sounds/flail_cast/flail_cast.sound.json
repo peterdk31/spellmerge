@@ -1,107 +1,73 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 1.12,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.03,
-  "seed": 705
- },
- "layers": [
-  {
-   "name": "break",
-   "source": "body",
-   "material": "iron",
-   "pitch": 170,
-   "hardness": 0.55,
-   "ring": 0.16,
-   "gain": -6
-  },
-  {
-   "name": "paying",
-   "source": "debris",
-   "material": "iron",
-   "pitch": {
-    "from": 330,
-    "to": 1000
-   },
-   "count": 15,
-   "over": 0.17,
-   "bunch": 1.0,
-   "hardness": 0.6,
-   "ring": 0.09,
-   "start": 0.01,
-   "gain": -1
-  },
-  {
-   "name": "first",
-   "source": "swing",
-   "speed": 16,
-   "thick": 22,
-   "last": 0.46,
-   "lean": 0.55,
-   "start": 0.12,
-   "gain": -2
-  },
-  {
-   "name": "links",
-   "source": "debris",
-   "material": "iron",
-   "pitch": {
-    "from": 360,
-    "to": 900
-   },
-   "count": 7,
-   "over": 0.2,
-   "bunch": 1.0,
-   "hardness": 0.5,
-   "ring": 0.08,
-   "start": 0.3,
-   "gain": -9
-  },
-  {
-   "name": "second",
-   "source": "swing",
-   "speed": 22,
-   "thick": 22,
-   "last": 0.4,
-   "lean": 0.5,
-   "start": 0.58,
-   "gain": -1
-  },
-  {
-   "name": "links again",
-   "source": "debris",
-   "material": "iron",
-   "pitch": {
-    "from": 360,
-    "to": 900
-   },
-   "count": 6,
-   "over": 0.16,
-   "bunch": 1.0,
-   "hardness": 0.5,
-   "ring": 0.08,
-   "start": 0.7,
-   "gain": -10
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.3,
-  "mix": -16
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 36
-   }
-  ],
-  "drive": 4,
-  "limit": 14
- },
- "gain": -7,
- "notes": "The Flail's head breaks off and its chain runs out, then the weight comes round twice, the second time faster, links knocking as it passes."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 805
+	},
+	"layers": [
+		{
+			"name": "link",
+			"source": "sharp_disc",
+			"pitch": 1250,
+			"ring": 0.09,
+			"gain": -3
+		},
+		{
+			"name": "link2",
+			"source": "sharp_disc",
+			"pitch": 1570,
+			"ring": 0.07,
+			"gain": -8,
+			"start": 0.022
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1900
+				],
+				[
+					0.06,
+					1300
+				],
+				[
+					0.16,
+					700
+				]
+			],
+			"wide": 0.75,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.2
+			}
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 230,
+			"ring": 0.08,
+			"gain": -7
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "The spiked head breaks off and is flung out on its chain: a chink as the links pull straight, and a round weight going by."
 }

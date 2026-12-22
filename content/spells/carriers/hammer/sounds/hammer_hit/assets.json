@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:fff6d9e5ec79d20097b4fafcdf81797ef3a077b7b677f2e39ffe9a22bd752e3e",
-			"audio_hash": "sha256:506d12bd5a839191ec190ef829c7c1104f0d91fa0fba6c8c0d91024af1db218a",
+			"recipe_hash": "sha256:0d8df534a5fa060d8a1e9e9c2276638f633ab75260de795e9d31cc3da2cab6a6",
+			"audio_hash": "sha256:239cd9ad94b447ad52f0d37c7b88056927b6cf3383b36f5df8a2608b62277c72",
 			"loudness": -31.0,
-			"peak": -10.9
+			"peak": -11.9
 		},
 		{
 			"path": "content/spells/carriers/hammer/sounds/hammer_hit/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:fff6d9e5ec79d20097b4fafcdf81797ef3a077b7b677f2e39ffe9a22bd752e3e",
-			"audio_hash": "sha256:31b5eecbf800b8f6c7c3de88a081021558ce14adba3e3262da4674f35f353069",
+			"recipe_hash": "sha256:0d8df534a5fa060d8a1e9e9c2276638f633ab75260de795e9d31cc3da2cab6a6",
+			"audio_hash": "sha256:f1763c2baaae68cf07e4389ebd453ce64c2c949642cc8203340d1348f401ef9a",
 			"loudness": -31.0,
-			"peak": -12.4
+			"peak": -12.2
 		},
 		{
 			"path": "content/spells/carriers/hammer/sounds/hammer_hit/variants/3.ogg",
@@ -34,8 +34,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:fff6d9e5ec79d20097b4fafcdf81797ef3a077b7b677f2e39ffe9a22bd752e3e",
-			"audio_hash": "sha256:96cf035d24ef4a1a210b5acdb871bb600e8c19b228e4b8289f2ba143ac2df681",
+			"recipe_hash": "sha256:0d8df534a5fa060d8a1e9e9c2276638f633ab75260de795e9d31cc3da2cab6a6",
+			"audio_hash": "sha256:d399bb20ddb309780f9066a1a8a4d67e10a2294537e2d4db882b18380c13d4e2",
 			"loudness": -31.0,
 			"peak": -11.9
 		},
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:fff6d9e5ec79d20097b4fafcdf81797ef3a077b7b677f2e39ffe9a22bd752e3e",
-			"audio_hash": "sha256:91265ccfe94266be6da0866d73208553916f2002ef26ec9a5e47086f2ba0e56c",
+			"recipe_hash": "sha256:0d8df534a5fa060d8a1e9e9c2276638f633ab75260de795e9d31cc3da2cab6a6",
+			"audio_hash": "sha256:95f12f10d697bd7e050e3d18868db251d9f959d29acc112bcda260bf8c5dc37d",
 			"loudness": -31.0,
-			"peak": -12.2
+			"peak": -11.8
 		}
 	]
 }

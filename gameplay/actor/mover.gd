@@ -132,6 +132,8 @@ var has_last_ground: bool = false
 var gliding: bool = false
 var _glide_goal: Vector2 = Vector2.ZERO
 var _glide_speed: float = 0.0
+## Whether the glide ends as soon as its body is over clear ground (`glide_off`).
+var _glide_ending: bool = false
 
 
 ## Its holder's worn relics' summary (`RelicEffects`, by the Inventory in the same body): whether its
@@ -195,6 +197,8 @@ func step(delta: float) -> void:
 	# Combat's pace (chill slows, freeze stops) and its push on the actor, asked by its own id.
 	var pace: float = actor.combat.own_pace(actor, actor.id) if actor.combat != null else 1.0
 	var legs: bool = false
+	if _glide_ending:
+		_end_glide()
 	_moved = Vector2.ZERO
 	for at in _count:
 		var velocity: Vector2 = _velocities[at]
@@ -244,11 +248,24 @@ func glide_to(goal: Vector2, at_most: float) -> void:
 	gliding = true
 	_glide_goal = goal
 	_glide_speed = at_most
+	_glide_ending = false
 
 
-## It walks by itself again.
+## It walks by itself again: at once on clear ground; over a hole or in a prop's ground it glides on to
+## the nearest clear ground first, so it neither falls nor is pushed out in one jump.
 func glide_off() -> void:
-	gliding = false
+	if gliding:
+		_glide_ending = true
+		_end_glide()
+
+
+## A glide that ends: over once its body is on clear ground, else on to the nearest.
+func _end_glide() -> void:
+	var at: Vector2 = actor.place()
+	_glide_goal = actor.projectiles.grid().nearest_ground(at, actor.wall_radius()) if actor.projectiles != null else at
+	if _glide_goal == at:
+		gliding = false
+		_glide_ending = false
 
 
 ## The velocity that glides it on for a step of `delta`: no farther than its goal.

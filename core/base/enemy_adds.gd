@@ -176,6 +176,8 @@ func _circle_problems() -> PackedStringArray:
 	var found := PackedStringArray()
 	if not (is_finite(circle_radius) and is_finite(circle_speed) and is_finite(circle_slide)) or circle_radius < 0.0:
 		found.append("its circle is %s px at %s degrees a second, slid to at %s px a second; numbers, the radius 0 or more." % [circle_radius, circle_speed, circle_slide])
+	elif circles() and circle_slide <= 0.0:
+		found.append("circle_slide is %s; above 0, or its adds never reach their circle." % circle_slide)
 	elif circles() and circle_slide < circle_radius * absf(deg_to_rad(circle_speed)) * SLIDE_OVER:
 		found.append("circle_slide %s is too slow to keep up with its circle's %s px a second." % [circle_slide, circle_radius * absf(deg_to_rad(circle_speed))])
 	elif not circles() and circle_speed != 0.0:

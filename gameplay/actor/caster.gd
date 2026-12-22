@@ -379,7 +379,7 @@ func step(delta: float) -> void:
 
 ## Its staffs take on the element card `card` (`&""`: none any more) wherever they have a free place for
 ## it (`with_lent`), until another is lent. A staff changes between its casts, never in one: one that
-## winds up, holds a sustained carrier or has firings of a cast still to leave changes once that is
+## waits for a landing, winds up, holds a sustained carrier or has firings of a cast still to leave changes once that is
 ## out, so a telegraph always comes true, and its cycle goes on where it was. What it cast before (a
 ## bolt in the air, a beam that burns) keeps the element it was cast with.
 func lend(card: StringName) -> void:
@@ -392,7 +392,7 @@ func lend(card: StringName) -> void:
 ## Every staff that is free takes the lent card, or lets it go.
 func _take_lent() -> void:
 	for at in staff_count:
-		if _lent_due & (1 << at) == 0 or actor.spells.is_staff_busy(number, at):
+		if _lent_due & (1 << at) == 0 or is_waiting(at) or actor.spells.is_staff_busy(number, at):
 			continue
 		if holds(at):
 			_install(at, true)

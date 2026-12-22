@@ -183,6 +183,22 @@ func test_two_roles_and_every_prop_of_them_under_the_cap() -> void:
 		await _leave()
 
 
+## A wave that comes while a gapped call still wakes props calls none for the props that call is to wake.
+func test_every_prop_is_called_once_across_two_calls() -> void:
+	_wake()
+	adds.every_prop = true
+	adds.count = 1
+	adds.gap = 0.5
+	var boss: Actor = _start(1)
+	for at in 4:
+		_crate(boss, Vector2(40 + 25 * at, 0))
+	_begin(boss)
+	events.adds_requested.emit(boss.id, adds, 0, false)
+	_play(3.0)
+	check_equal(woken, 4, "every prop woke")
+	check_equal(_called().size(), 5, "one a prop, and the second call's own one")
+
+
 func test_a_fallen_add_leaves_its_prop_to_be_woken_again() -> void:
 	_wake()
 	adds.count = 1
@@ -403,6 +419,23 @@ func test_a_cast_winding_up_leaves_as_it_was_and_the_next_has_the_element() -> v
 	check_equal(spells.cast_index(number, 0), (turn + 1) % 2, "and its cycle goes on")
 
 
+## A cast asked in the air waits for the landing, and the lent card waits for it.
+func test_a_cast_that_waits_for_a_landing_is_not_lost() -> void:
+	adds.lends = &"fire"
+	adds.count = 1
+	var boss: Actor = _start(1)
+	boss.caster._wait(0, true, true)
+	# By hand: no step makes the waiting cast.
+	boss.phases.begin(0)
+	check_equal(boss.caster.lent, &"fire", "fire is lent")
+	boss.caster._take_lent()
+	check(boss.caster.is_waiting(0), "the cast still waits")
+	check(not _casts(boss).has(&"fire"), "so the staff is as it was")
+	boss.caster.forget_waits()
+	_free_staffs(boss)
+	check(_casts(boss).has(&"fire"), "then it takes the element")
+
+
 ## A beam that burns (and a bolt in the air) keeps what it was cast with: it is the old build's.
 func test_a_beam_that_burns_keeps_its_element() -> void:
 	adds.lends = &"fire"
@@ -555,6 +588,34 @@ func test_a_possessed_add_is_its_driver_s_and_slides_back() -> void:
 	_play(2.0)
 	check(add.possessed_by == null and add.mover.gliding, "back on the circle after")
 	check(_angles(boss)[1] < 1.5, "at its place: %s off" % _angles(boss)[1])
+
+
+func test_an_add_let_go_over_a_hole_or_in_a_prop_glides_to_the_ground() -> void:
+	for over_hole: bool in [true, false]:
+		_ring(1, 0.0)
+		var boss: Actor = _start(1)
+		_begin(boss)
+		_play(2.0)
+		var add: Actor = _called()[0]
+		var spot: Vector2 = add.place()
+		if over_hole:
+			root.get_node("Projectiles").call("set_holes", [Rect2(spot - Vector2(20, 20), Vector2(40, 40))] as Array[Rect2])
+		else:
+			_crate(boss, spot - boss.place())
+		_play(0.2)
+		check(add.place().distance_to(spot) < 1.0, "it stays at its place over it")
+		check(Possession.begin(flow.get_wizard(0), add, 3.0) != null, "possessed there")
+		var last: Vector2 = add.place()
+		for at in 60:
+			tick.run(STEP)
+			check(add.place().distance_to(last) <= adds.circle_slide * STEP + 0.01, "it glides, no jump: %s" % add.place().distance_to(last))
+			check(not add.is_falling(), "and does not fall")
+			last = add.place()
+		check(not add.mover.gliding, "then it is its driver's")
+		var grid: RoomGrid = root.get_node("Projectiles").call("grid")
+		check(grid.circle_blocked(spot, add.wall_radius(), true), "the spot was no ground to stand on (hole %s)" % over_hole)
+		check(not grid.circle_blocked(last, add.wall_radius(), true), "and it stands on clear ground (hole %s)" % over_hole)
+		await _leave()
 
 
 func test_a_possessed_caller_keeps_its_circle_and_a_dead_one_lets_go() -> void:

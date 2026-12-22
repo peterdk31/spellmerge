@@ -44,7 +44,7 @@ const BUILDS: Array[Array] = [
 	[&"atom"], [&"dash"], [&"field"], [&"wall"],
 ]
 ## Ticks played after the last build (the taps of its staff come every two seconds).
-const TAIL_TICKS: int = 200
+const TAIL_TICKS: int = 260
 const BOSS_AT: int = 40
 const PHASE_AT: int = 300
 ## After the builds: a wizard away possessing changes no build.
@@ -251,9 +251,10 @@ func _script(i: int, events: EventBus) -> void:
 		for enemy: Actor in _foes(99):
 			if enemy.woke_from != null:
 				_note("woken props")
-				enemy.health.empty()
+				# A burn, so it dies within a step.
+				root.get_node("Combat").call("apply_status", -1, enemy, &"burn", 3.0, 1.0e6)
 				break
-	if i == WOKEN_FALLS_AT + 10:
+	if i == WOKEN_FALLS_AT + 60:
 		_note("props left", (flow.get("contents") as RoomContents).with_role(WAKES).size())
 	if i >= FIRST_BUILD_AT + 2 and (i - FIRST_BUILD_AT) % BUILD_TICKS == 2 and build < BUILDS.size():
 		var taken: bool = wizard.caster.cards_of(_staff_of(build)).slice(0, BUILDS[build].size()) == BUILDS[build]
@@ -283,7 +284,7 @@ func _stand_waker(flow: Node, at: Vector2) -> void:
 	adds.lends = &"frost"
 	adds.circle_radius = 40.0
 	adds.circle_speed = 40.0
-	# Fallen in one step, whatever fights beside it: the script empties it itself.
+	# Not by what fights beside it: the script burns it down.
 	adds.health = 10000.0
 	var phase := EnemyPhase.new()
 	phase.after_seconds = 0.01

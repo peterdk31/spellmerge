@@ -2154,7 +2154,8 @@ func _stand_adds(caller: Actor, entry: EnemyAdds, key: int, wave: bool) -> Array
 	var players: int = _players_in_play()
 	var wanted: int = entry.wave_for(players) if wave else entry.burst_for(players)
 	if entry.at == EnemyAdds.At.PROPS and entry.every_prop:
-		wanted = maxi(wanted, _wakeable(caller, entry).size())
+		# Those a call still under way is to wake are spoken for.
+		wanted = maxi(wanted, _wakeable(caller, entry).size() - adds_calls.to_come(caller, key))
 	var count: int = entry.allowed(wanted, adds.alive(caller, key) + adds_calls.to_come(caller, key), players)
 	var turn: int = adds.stood
 	var now: int = mini(count, 1) if entry.gap > 0.0 else count

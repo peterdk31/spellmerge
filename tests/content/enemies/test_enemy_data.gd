@@ -172,6 +172,7 @@ func test_what_an_entry_s_pieces_need_is_checked() -> void:
 		{"circle_speed": 20.0},
 		{"circle_radius": 100.0, "circle_speed": 90.0},
 		{"circle_radius": -1.0},
+		{"circle_radius": 50.0, "circle_slide": 0.0},
 	]
 	for fields: Dictionary in good + bad:
 		var entry := EnemyAdds.new()

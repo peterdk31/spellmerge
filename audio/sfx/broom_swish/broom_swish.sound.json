@@ -10,8 +10,8 @@
    "pitch": 2500,
    "rate": 8,
    "last": 0.1,
-   "begins": 0.5,
-   "gain": 1.4
+   "round": 1.0,
+   "gain": 2.2
   },
   {
    "name": "joints",
@@ -20,7 +20,7 @@
    "rate": 8,
    "ring": 0.05,
    "edge": -4,
-   "begins": 0.5,
+   "round": 1.0,
    "gain": -6
   }
  ],

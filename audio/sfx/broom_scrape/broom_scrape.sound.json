@@ -10,8 +10,8 @@
    "pitch": 2500,
    "rate": 4,
    "last": 0.22,
-   "begins": 0.5,
-   "gain": -6.5
+   "round": 2.0,
+   "gain": -10.1
   },
   {
    "name": "joints",
@@ -20,7 +20,7 @@
    "rate": 4,
    "ring": 0.06,
    "edge": -6,
-   "begins": 0.5,
+   "round": 2.0,
    "gain": -10
   }
  ],
@@ -36,9 +36,9 @@
     "hz": 100
    }
   ],
-  "drive": 15,
-  "limit": 5.5
+  "drive": 6,
+  "limit": 8
  },
  "gain": 3,
- "notes": "The Sweep winds up (0.6 to 0.8 s of it is heard, from its start): the broom's head drawn back in short quick strokes, a joint of the floor knocking at each."
+ "notes": "The Sweep winds up (0.6 to 0.8 s of it is heard, from its start): the broom's head drawn back in short quick strokes, the floor's joints knocking under it."
 }

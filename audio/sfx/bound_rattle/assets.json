@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/bound_rattle/bound_rattle.sound.json",
-			"recipe_hash": "sha256:0fdbbd36f582c300beea8a3370b683041071c32d2159faf25a09ef13de8ca432",
-			"audio_hash": "sha256:fd05125f2c6335716526ec646044cd8942f2700fe61eb18057506bb2d75c1f8a",
+			"recipe_hash": "sha256:6da4f5e194c02777a2ba07391733adb7329e0f71f8f0177bb9b42f3bcb16dd31",
+			"audio_hash": "sha256:6861e43a17edf6da0b20f647355c096d97ac97c36ef0679cb896352dca720b6a",
 			"loudness": -22.0,
-			"peak": -8.1
+			"peak": -8.3
 		}
 	]
 }

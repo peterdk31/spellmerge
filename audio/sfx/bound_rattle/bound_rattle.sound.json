@@ -10,26 +10,28 @@
    "pitch": 250,
    "rate": 9,
    "ring": 0.07,
-   "edge": -2,
-   "begins": 0.5
+   "edge": 0,
+   "round": 2.0
   },
   {
    "name": "two",
    "source": "knocks",
+   "round": 2.0,
    "pitch": 335,
    "rate": 7,
    "ring": 0.06,
-   "edge": -2,
+   "edge": 0,
    "gain": -3
   },
   {
    "name": "three",
    "source": "knocks",
+   "round": 2.0,
    "pitch": 420,
    "rate": 5,
    "ring": 0.05,
-   "edge": 0,
-   "gain": 8.6
+   "edge": 2,
+   "gain": -7
   }
  ],
  "room": {
@@ -44,8 +46,8 @@
     "hz": 90
    }
   ],
-  "drive": 12,
-  "limit": 6
+  "drive": 9,
+  "limit": 7
  },
  "gain": 2,
  "notes": "One of the three winds up a throw (0.75 to 1 s): three staffs shaken against each other in their cord, each knock clean and its own."

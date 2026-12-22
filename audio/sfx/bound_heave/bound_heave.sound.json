@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "held",
  "family": "held",
- "seconds": 2.0,
+ "seconds": 2.4,
  "layers": [
   {
    "name": "timber",
@@ -13,7 +13,7 @@
     "to": 46
    },
    "stroke": 1.0,
-   "begins": 0.5,
+   "round": 2.4,
    "ring": 0.05,
    "edge": -6
   },
@@ -26,7 +26,7 @@
     "to": 25
    },
    "stroke": 1.0,
-   "begins": 0.5,
+   "round": 2.4,
    "ring": 0.03,
    "edge": 4,
    "gain": -3.3

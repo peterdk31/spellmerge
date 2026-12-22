@@ -539,11 +539,15 @@ class BlockTest(unittest.TestCase):
             level = analyse.level_curve(x)
             self.assertLess(float(np.min(level[20:350])), 0.02 * float(np.max(level)), source + " has silence in it")
 
-    def test_a_held_one_begins_when_it_is_told_to(self) -> None:
-        for source, own in (("knocks", {"pitch": 220, "rate": 3}), ("sweeps", {"pitch": 2400, "rate": 3, "last": 0.1}),
-                            ("creaks", {"pitch": 210, "rate": {"from": 12, "to": 40}, "stroke": 0.6})):
-            level = analyse.level_curve(self.staged(source, 2.0, begins=0.5, **own))
-            self.assertGreater(float(np.max(level[500:512])), 4.0 * float(np.max(level[480:496])), source)
+    def test_a_held_row_starts_on_its_first_event_and_comes_round_unblurred(self) -> None:
+        for own in ({"source": "knocks", "pitch": 220, "rate": 3}, {"source": "sweeps", "pitch": 2400, "rate": 3, "last": 0.1},
+                    {"source": "creaks", "pitch": 210, "rate": {"from": 12, "to": 40}, "stroke": 0.6}):
+            made = recipe.validate({"version": 2, "kind": "held", "family": "held", "seconds": 2.0, "layers": [{**own, "round": 2.0}], "notes": "x"}, {})
+            x = render.sound(made)
+            level = analyse.level_curve(x)
+            self.assertGreater(float(np.max(level[:12])), 0.3 * float(np.max(level)), own["source"] + " is there on the loop's first sample")
+            row = self.staged(own["source"], 5.0, **{key: value for key, value in own.items() if key != "source"}, round=2.0)
+            np.testing.assert_allclose(row[:-2 * RATE], row[2 * RATE:], err_msg=own["source"] + " is the same each round")
 
     def test_a_creak_quickens(self) -> None:
         level = analyse.level_curve(self.staged("creaks", 2.0, pitch=210, rate={"from": 6, "to": 40}, ring=0.02))
@@ -553,7 +557,10 @@ class BlockTest(unittest.TestCase):
     def test_a_row_that_does_not_say_when_is_refused(self) -> None:
         for kind, layer, why in (("sfx", {"source": "knocks", "pitch": 220}, "one of the two"),
                                  ("sfx", {"source": "knocks", "pitch": 220, "rate": 3, "snaps": [[0, 1]]}, "one of the two"),
-                                 ("held", {"source": "creaks", "pitch": 210, "rate": {"from": 12}}, "how long one is")):
+                                 ("held", {"source": "creaks", "pitch": 210, "rate": {"from": 12}}, "how long one is"),
+                                 ("held", {"source": "knocks", "pitch": 220, "rate": 3}, "comes round with it"),
+                                 ("held", {"source": "knocks", "pitch": 220, "rate": 3, "round": 1.5}, "comes round with it"),
+                                 ("sfx", {"source": "knocks", "pitch": 220, "rate": 3, "round": 2.0}, "comes round with it")):
             with self.assertRaisesRegex(SoundError, why):
                 recipe.validate({"version": 2, "kind": kind, "family": "held" if kind == "held" else "combat", "seconds": 2.0, "layers": [layer], "notes": "x"}, {})
 

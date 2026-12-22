@@ -149,6 +149,20 @@ func test_rubble_on_the_grave_does_not_keep_it_down() -> void:
 	check_equal(_stones().size(), 1, "the stone rises all the same")
 
 
+## Something solid stood on the grave since it was dug keeps the stone down till it is broken.
+func test_a_solid_prop_on_the_grave_keeps_it_down() -> void:
+	if _kill() == null:
+		return
+	_run(0.1)
+	var data := registry.call("get_resource", RoomContents.PROP_FOLDER, &"tombstone_round") as PropBase
+	var other := flow.contents.stand_prop(flow.world, data, flow.graves.places[0]) as Actor
+	_run(AFTER + 0.2)
+	check(_stones().is_empty(), "it waits")
+	other.combat.call("hit", (flow.get_wizard(0) as Actor).id, other, 1.0e6, Vector2.RIGHT)
+	_run(0.2)
+	check_equal(_stones().size(), 1, "and rises once that is rubble")
+
+
 ## A small stone inside the room asked for is seen, where the grid's own look at a big circle's rim misses it.
 func test_a_small_stone_near_leaves_no_slot() -> void:
 	if _kill() == null:
@@ -168,7 +182,7 @@ func test_a_small_stone_near_leaves_no_slot() -> void:
 		check(not Graves.room_round(at, grid), "seen at %s" % off)
 		missed += 0 if grid.circle_blocked(at, Graves.ROOM, true) else 1
 	grid.set_footprint(200, Vector2.ZERO, Vector2.ZERO, 0.0)
-	print("missed by the rim alone: ", missed)
+	check(missed > 0, "some the rim alone misses")
 
 
 ## Never in a way's mouth, over a hole or up against a wall or another stone: there is room round it.
@@ -180,13 +194,23 @@ func test_it_can_be_walked_round_wherever_it_died() -> void:
 	var number: int = boss.room
 	_run(0.1)
 	var burial: BossBurial = boss.data.burial if is_instance_valid(boss) else _make_boss().burial
+	# As a real boss's room: rewards and the way home come in it.
+	var kind := flow.call(&"_kind_of", number) as RoomKind
+	kind.rewards = &"boss"
+	flow.gates.homes[number] = 1
 	var stood: int = 0
+	var boxes: int = 0
+	var tall: float = (registry.call("get_resource", RoomContents.PROP_FOLDER, STONE) as PropBase).extent().size.y
 	for i in 60:
 		var at: Vector2 = room.position + room.size * Vector2(fmod(float(i) * 0.137, 1.0), fmod(float(i) * 0.391, 1.0))
 		if _grid().circle_blocked(at, 6.0, true):
 			continue
 		flow.graves.clear()
 		var body := Actor.new()
+		# It lies there as a walking body does: no solid ground of its own.
+		var feet := Footprint.new()
+		feet.solid = false
+		body.add_child(feet)
 		body.data = EnemyBase.new()
 		body.data.burial = burial
 		body.position = at
@@ -200,9 +224,13 @@ func test_it_can_be_walked_round_wherever_it_died() -> void:
 		stood += 1
 		check(not _grid().circle_blocked(grave, Graves.ROOM, true), "%s: room all round" % at)
 		for box: Rect2 in flow.call(&"_laid_out", number) as Array[Rect2]:
-			check(not box.has_point(grave), "%s: clear of what the room lays out" % at)
+			boxes += 1
+			check(not box.grow_side(SIDE_BOTTOM, tall).has_point(grave), "%s: clear of what the room lays out, which it would cover from below" % at)
 		var drops: Vector2 = BossBurial.beside(_make_boss(), at, _grid())
 		check(absf(drops.x - grave.x) >= 24.0 or absf(drops.y - grave.y) >= 24.0, "%s: clear of what it drops" % at)
+	kind.rewards = &""
+	flow.gates.homes[number] = 0
+	check(boxes >= stood * 2, "the room lays something out (%d)" % boxes)
 	check(stood >= 20, "most graves have a stone (%d)" % stood)
 
 

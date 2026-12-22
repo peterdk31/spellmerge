@@ -55,9 +55,11 @@ func _draw() -> void:
 	var much: float = amount()
 	if much <= 0.0:
 		return
-	var x: float = -wide
-	while x < wide:
-		var high: float = _high(x) * much
+	# It grows out from its middle, and settles back to it.
+	var spread: float = lerpf(0.3, 1.0, much)
+	var x: float = -floorf(wide * spread)
+	while x < wide * spread:
+		var high: float = _high(x / spread) * much
 		if high >= 0.5:
 			var low: float = high * FLAT
 			draw_rect(Rect2(x, -high, 0.5, high + low), shades[1])
@@ -98,6 +100,6 @@ func _crumb(on: CanvasItem, from: Vector2, n: int, much: float) -> void:
 	if size <= 0.0:
 		return
 	var behind: bool = n % 2 == 1
-	var y: float = -wide * 0.34 * sqrt(1.0 - out * out) if behind else lerpf(0.5, 2.5, EntranceLook.roll(n, 3)) - _high(out * wide) * 0.5 * much
+	var y: float = -wide * 0.34 * much * sqrt(1.0 - out * out) if behind else lerpf(0.5, 2.5, EntranceLook.roll(n, 3)) - _high(out * wide) * 0.5 * much
 	var hop: float = HOP * stirred * absf(sin(_clock * lerpf(7.0, 12.0, EntranceLook.roll(n, 4)) + float(n)))
-	EntranceLook.clod(on, ((from + Vector2(out * wide * lerpf(0.85, 1.15, much), y - hop)) * 2.0).round() * 0.5, size, shades)
+	EntranceLook.clod(on, ((from + Vector2(out * wide * lerpf(0.3, 1.1, much), y - hop)) * 2.0).round() * 0.5, size, shades)

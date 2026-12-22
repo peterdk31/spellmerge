@@ -190,7 +190,8 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		for at in _boss.caster.staff_count:
 			var now: bool = _boss.caster.is_winding(at)
 			if now and _winding[at] == 0:
-				_say("winds up %s at %s, %.0f health" % [_boss.caster.staff_of(at).display_name, _boss.position.round(), _boss.health.health])
+				var held: StaffBase = _boss.caster.staff_of(at)
+				_say("winds up %s at %s, %.0f health" % [held.display_name, _boss.position.round(), _boss.health.health])
 			_winding[at] = 1 if now else 0
 		if _sturdy:
 			_heal()
@@ -263,7 +264,8 @@ func _attack_now() -> String:
 		return "none"
 	var names := PackedStringArray()
 	for at: int in plan.staffs:
-		names.append(_boss.staff_entries()[at].staff.display_name)
+		var cast: StaffBase = _boss.staff_entries()[at].staff
+		names.append(cast.display_name)
 	return " + ".join(names) if mind.brain.state == AIBrain.State.ATTACK else "before " + " + ".join(names)
 
 

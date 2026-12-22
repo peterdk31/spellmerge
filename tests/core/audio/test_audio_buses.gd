@@ -66,6 +66,16 @@ func test_the_layout_has_every_bus_and_the_duck_under_the_music() -> void:
 	check_equal(ProjectSettings.get_setting("audio/buses/default_bus_layout"), "res://default_bus_layout.tres", "named in project.godot")
 
 
+## Many blows at once pass full scale: the last thing on Master holds such a peak, and pushes nothing up.
+func test_master_ends_in_a_limiter_that_adds_nothing() -> void:
+	var master: int = AudioServer.get_bus_index(AudioScript.BUS_MASTER)
+	check_equal(AudioServer.get_bus_effect_count(master), 1, "one effect on Master")
+	var limiter := AudioServer.get_bus_effect(master, 0) as AudioEffectHardLimiter
+	check(limiter != null and AudioServer.is_bus_effect_enabled(master, 0), "a limiter, on")
+	check(is_equal_approx(limiter.pre_gain_db, 0.0), "that makes nothing louder")
+	check(limiter.ceiling_db <= -0.3 and limiter.ceiling_db >= -2.0, "and holds peaks just under full scale")
+
+
 func test_each_setting_is_heard_on_its_event_and_eased_on_its_bus() -> void:
 	var events: Dictionary = {
 		AudioScript.BUS_MUSIC: bus.music_volume_changed, AudioScript.BUS_SFX: bus.sound_volume_changed,

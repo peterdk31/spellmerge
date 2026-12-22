@@ -40,7 +40,7 @@
   {
    "name": "steel",
    "source": "body",
-   "material": "blade",
+   "material": "thin_steel",
    "pitch": 430,
    "hardness": 0.6,
    "ring": 1.0,

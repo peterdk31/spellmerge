@@ -101,16 +101,18 @@ func test_its_entrance_and_intro_are_heard_and_over_in_time() -> void:
 	check(String(intro.reveal_cue).begins_with("mourner_") and _longest(intro.reveal_cue) > 0.0, "a reveal of its own, not the shared door")
 
 
-## Its burial is heard beat by beat too, and the staff is at rest before the earth closes over it.
+## Its burial is heard beat by beat too: all of it over before its tombstone comes, which is heard last.
 func test_its_burial_is_heard() -> void:
 	var burial: BossBurial = MOURNER.burial
 	var heard: Array[StringName] = []
 	for stage: EntranceStage in burial.stages:
-		if stage.cue == &"":
+		if stage.cue == &"":  # the shroud's light and the room's, going without a sound
 			continue
 		heard.append(stage.cue)
-		check(stage.from + _longest(stage.cue) <= burial.seconds + 0.01, "%s is over when the earth closes" % stage.cue)
-	check_equal(heard, [&"mourner_rest", &"mourner_unravel", &"mourner_return", &"mourner_dim", &"mourner_open", &"mourner_sink"] as Array[StringName], "its beats")
+		check(stage.from + _longest(stage.cue) <= burial.leaves_after, "%s is over before the stone comes" % stage.cue)
+	check_equal(heard, [&"mourner_rest", &"mourner_unravel", &"mourner_return", &"mourner_dim", &"mourner_open", &"mourner_sink", &"mourner_closed"] as Array[StringName], "its beats")
+	var style := root.get_node("Registry").call("get_resource", &"spawn_styles", burial.leaves_style) as SpawnStyle
+	check(style != null and style.cue == &"mourner_grave" and _longest(style.cue) > 0.0, "the stone is heard as it comes")
 
 
 ## The seconds of the longest variant of the sound that `cue` plays, which has its name.

@@ -28,20 +28,20 @@
 			"source": "chime",
 			"pitch": 880,
 			"ring": 0.34,
-			"gain": -2
+			"gain": 0
 		},
 		{
 			"source": "chime",
 			"pitch": 1319,
 			"ring": 0.44,
-			"gain": -1,
+			"gain": -1.5,
 			"start": 0.075
 		},
 		{
 			"source": "chime",
 			"pitch": 1760,
 			"ring": 0.62,
-			"gain": 0,
+			"gain": -2,
 			"start": 0.15
 		}
 	],

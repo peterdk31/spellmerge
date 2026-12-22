@@ -13,6 +13,15 @@
 			"source": "sharp_tap",
 			"pitch": 640,
 			"ring": 0.07,
+			"gain": 1
+		},
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 8000
+			},
+			"last": 0.003,
 			"gain": -3
 		},
 		{
@@ -28,7 +37,7 @@
 			"lose": 2.5,
 			"hardness": 0.8,
 			"ring": 1.6,
-			"gain": 0
+			"gain": -4
 		},
 		{
 			"source": "bounces",
@@ -44,7 +53,7 @@
 			"hardness": 0.8,
 			"ring": 1.6,
 			"start": 0.035,
-			"gain": -3
+			"gain": -8
 		}
 	],
 	"room": {

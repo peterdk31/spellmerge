@@ -51,7 +51,7 @@
 			"source": "sharp_tap",
 			"pitch": 520,
 			"ring": 0.06,
-			"gain": -10,
+			"gain": -12.5,
 			"start": 0.075
 		}
 	],

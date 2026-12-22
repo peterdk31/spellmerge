@@ -30,14 +30,14 @@
 			"source": "plop",
 			"pitch": 520,
 			"last": 0.06,
-			"gain": -1,
+			"gain": -3,
 			"start": 0.06
 		},
 		{
 			"source": "plop",
 			"pitch": 690,
 			"last": 0.05,
-			"gain": -4,
+			"gain": -6,
 			"start": 0.14
 		}
 	],

@@ -1,52 +1,51 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.24,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 116
- },
- "layers": [
-  {
-   "name": "palm",
-   "source": "impact",
-   "dry": 1,
-   "size": 1.35
-  },
-  {
-   "name": "ring",
-   "source": "body",
-   "material": "iron",
-   "pitch": 465,
-   "hardness": 0.5,
-   "ring": 0.13,
-   "gain": -5
-  },
-  {
-   "name": "arrives",
-   "source": "shove",
-   "dry": 1,
-   "size": 1.4,
-   "gain": -8
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.2,
-  "mix": -18
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 55
-   }
-  ],
-  "drive": 6,
-  "limit": 14
- },
- "gain": -9,
- "notes": "The ring blade slaps back into the palm: a dry knock and its iron, held still at once. The Chakram's own iron, shorter than when it cuts."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.18,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 116
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 7000
+			},
+			"last": 0.0025,
+			"gain": -3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 330,
+			"ring": 0.05
+		},
+		{
+			"name": "ring",
+			"source": "fly_hoop",
+			"pitch": 1400,
+			"ring": 0.06,
+			"gain": -5
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -9,
+	"notes": "The ring blade slaps back into the palm: a slap, and its steel held still at once. Higher and shorter than when it cuts."
 }

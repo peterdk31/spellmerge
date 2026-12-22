@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
-			"recipe_hash": "sha256:5af4402dfdfbf8533e8878b956bff02f45fa870688d1d31732ca9435460c2679",
-			"audio_hash": "sha256:cef0d879d2dbaecfdc8ffe71a61bf947ff5cebb6911b11c6f0c6f46d393080bc",
+			"recipe_hash": "sha256:8c22af2c75f3a8d039dae4a19cd00894b5ff9e6121ccfaecd06e7a4073582001",
+			"audio_hash": "sha256:4a39c4be7f40b1f072cffd151c06b7698f3b997ebfc49efe8f177f73a9cb7551",
 			"loudness": -42.0,
-			"peak": -20.9
+			"peak": -16.8
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_hit/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
-			"recipe_hash": "sha256:5af4402dfdfbf8533e8878b956bff02f45fa870688d1d31732ca9435460c2679",
-			"audio_hash": "sha256:bbe26568e9dbce6ede42a598be174f57938c78bfc55e7baa573aceca3aff2fb7",
+			"recipe_hash": "sha256:8c22af2c75f3a8d039dae4a19cd00894b5ff9e6121ccfaecd06e7a4073582001",
+			"audio_hash": "sha256:b35c930a7f4a087f8e7923687fca21b8c4b86e24ccc33a8c339faac8d1ddb05c",
 			"loudness": -42.0,
-			"peak": -22.2
+			"peak": -16.1
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_hit/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
-			"recipe_hash": "sha256:5af4402dfdfbf8533e8878b956bff02f45fa870688d1d31732ca9435460c2679",
-			"audio_hash": "sha256:34657bb61f87fa5918545d8ce6cfd157b141359e2192d743070775ce258e7370",
+			"recipe_hash": "sha256:8c22af2c75f3a8d039dae4a19cd00894b5ff9e6121ccfaecd06e7a4073582001",
+			"audio_hash": "sha256:d4d53c6c118eee664f895111c10b24ee852af6779339116ae927cccf6b172c38",
 			"loudness": -42.0,
-			"peak": -20.7
+			"peak": -15.1
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_hit/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
-			"recipe_hash": "sha256:5af4402dfdfbf8533e8878b956bff02f45fa870688d1d31732ca9435460c2679",
-			"audio_hash": "sha256:eb891ffe00e886d31836de464cb79f3e294a689cdd6589c8feb2679e6199e3e1",
+			"recipe_hash": "sha256:8c22af2c75f3a8d039dae4a19cd00894b5ff9e6121ccfaecd06e7a4073582001",
+			"audio_hash": "sha256:ef1c3e86b100c12ad631777ba53c1d06297c21dcd778e275d36a8b97ea8ee1dc",
 			"loudness": -42.0,
-			"peak": -21.5
+			"peak": -15.5
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_hit/variants/5.ogg",
@@ -60,10 +60,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
-			"recipe_hash": "sha256:5af4402dfdfbf8533e8878b956bff02f45fa870688d1d31732ca9435460c2679",
-			"audio_hash": "sha256:0f49a453012c4e0704fbbb2e19c1fabc9bba475c796f093788fdaddd5db06df8",
+			"recipe_hash": "sha256:8c22af2c75f3a8d039dae4a19cd00894b5ff9e6121ccfaecd06e7a4073582001",
+			"audio_hash": "sha256:140ffc03a6bc9cb387fef28a0e423365473e3f04ea6617a245d99ce9eafefb5b",
 			"loudness": -42.0,
-			"peak": -20.8
+			"peak": -18.7
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_hit/variants/6.ogg",
@@ -73,10 +73,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_hit/spray_hit.sound.json",
-			"recipe_hash": "sha256:5af4402dfdfbf8533e8878b956bff02f45fa870688d1d31732ca9435460c2679",
-			"audio_hash": "sha256:4d2922e70ec102e4961fe7b5dbe074ffa456d3ac38b85609c331380e4852636c",
+			"recipe_hash": "sha256:8c22af2c75f3a8d039dae4a19cd00894b5ff9e6121ccfaecd06e7a4073582001",
+			"audio_hash": "sha256:80c37f3d1fc9a4357febf9cbba9a805916849073bffe00d5d1fc5e60f3883ef3",
 			"loudness": -42.0,
-			"peak": -22.0
+			"peak": -16.4
 		}
 	]
 }

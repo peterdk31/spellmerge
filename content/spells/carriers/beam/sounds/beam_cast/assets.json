@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_cast/beam_cast.sound.json",
-			"recipe_hash": "sha256:fdfb24d6b2999433655c77abe47eb9bfe68d7a80066b55ca8eec650caa214091",
-			"audio_hash": "sha256:24891684970b9853f262f79cc50cf51f12cafae04dbc1a0bb02a5451034a6186",
+			"recipe_hash": "sha256:73e05d9840a0c397341785bed511f54efdf4de0828c5a0a044c183511acd3397",
+			"audio_hash": "sha256:c65c49b5b4c4c31c05456c08e8b7dc9e47bcad5e18c932e3dc99873afab121b6",
 			"loudness": -35.0,
-			"peak": -14.7
+			"peak": -13.8
 		},
 		{
 			"path": "content/spells/carriers/beam/sounds/beam_cast/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_cast/beam_cast.sound.json",
-			"recipe_hash": "sha256:fdfb24d6b2999433655c77abe47eb9bfe68d7a80066b55ca8eec650caa214091",
-			"audio_hash": "sha256:9d92699dafcf5358c403e16dd72afd2f2e5d5f4091a13688db7542a75d71a4f9",
+			"recipe_hash": "sha256:73e05d9840a0c397341785bed511f54efdf4de0828c5a0a044c183511acd3397",
+			"audio_hash": "sha256:7928833309f510a562d3f8e34effd19d578718cf01259c202e86f982a4504829",
 			"loudness": -35.0,
-			"peak": -17.2
+			"peak": -11.1
 		},
 		{
 			"path": "content/spells/carriers/beam/sounds/beam_cast/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_cast/beam_cast.sound.json",
-			"recipe_hash": "sha256:fdfb24d6b2999433655c77abe47eb9bfe68d7a80066b55ca8eec650caa214091",
-			"audio_hash": "sha256:d0b70408b0fd3b603143e817cf1af8cca8504a22584e5401583c3b3203868415",
+			"recipe_hash": "sha256:73e05d9840a0c397341785bed511f54efdf4de0828c5a0a044c183511acd3397",
+			"audio_hash": "sha256:29a8a83858dd144864d5cd5f6ce20df1545045df453f3bb2c5ad54214d8c4c2c",
 			"loudness": -35.0,
-			"peak": -16.8
+			"peak": -12.3
 		},
 		{
 			"path": "content/spells/carriers/beam/sounds/beam_cast/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_cast/beam_cast.sound.json",
-			"recipe_hash": "sha256:fdfb24d6b2999433655c77abe47eb9bfe68d7a80066b55ca8eec650caa214091",
-			"audio_hash": "sha256:dc16defe30b50f5b820062d959818973ce520c204a69f0f6f26612ae9c4a30b2",
+			"recipe_hash": "sha256:73e05d9840a0c397341785bed511f54efdf4de0828c5a0a044c183511acd3397",
+			"audio_hash": "sha256:be9944274f1e3722fda01d08546e1a3cb65c2685f53dc3e978da9be5cd5fd63a",
 			"loudness": -35.0,
-			"peak": -16.9
+			"peak": -12.2
 		}
 	]
 }

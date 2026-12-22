@@ -1,13 +1,13 @@
 # Sound, made again: the physical engine
 
-**Status (2026-12-22): the engine, its orchestra and the first 33 are in; the batches below are to do.**
+**Status (2026-12-22): the engine, its orchestra and the first 35 are in; the batches below are to do.**
 
 **The owner (2026-12-21):** "The music and audio effects is sounding too analog and too high pitched. I think we just need to go in a completely new direction with much much higher quality music and audio effects." And: "Can't you just do them better using out current approach?" So still made from code, with no recording and no outside service: dark orchestral music, and effects that are heavy and real. All of it is replaced.
 
 ## What is in
 
 - **The engine** (`tools/acoustic/`, version 2 recipes): shock fronts, breaks and things struck; whole blows turned by a few knobs; players who bow, sing, blow and strike and are never quite together; rooms, and a mix. How to use it: [tools/README.md](../../tools/README.md), "Sound".
-- **Made with it:** `atom_cast`, `atom_hit`, `bolt_cast`, `bolt_hit`, `boss_broom`, `broom_burning`, `broom_ignite`, `chakram_hit`, `chakram_throw`, `enemy_death`, `fire_hint`, `fire_hum`, `frost_hint`, `frost_hum`, `hammer_cast`, `hammer_hit`, `hub_island`, `javelin_cast`, `javelin_hit`, `lightning_hint`, `lightning_hum`, `lob_cast`, `lob_hit`, `pickup_coin`, `pulse_cast`, `pulse_hit`, `rocket_cast`, `rocket_hit`, `staff_graveyard`, `thunderbolt_charge`, `thunderbolt_crack`, `thunderbolt_hit`, `ui_choose`.
+- **Made with it:** `atom_cast`, `atom_hit`, `bolt_cast`, `bolt_hit`, `boss_bound_three`, `boss_broom`, `broom_burning`, `broom_ignite`, `chakram_hit`, `chakram_throw`, `crypt_halls`, `enemy_death`, `fire_hint`, `fire_hum`, `frost_hint`, `frost_hum`, `hammer_cast`, `hammer_hit`, `hub_island`, `javelin_cast`, `javelin_hit`, `lightning_hint`, `lightning_hum`, `lob_cast`, `lob_hit`, `pickup_coin`, `pulse_cast`, `pulse_hit`, `rocket_cast`, `rocket_hit`, `staff_graveyard`, `thunderbolt_charge`, `thunderbolt_crack`, `thunderbolt_hit`, `ui_choose`.
 - **Heard and approved by the owner** (2026-12-22): every sound above. The hub's is "the hearth" (a felt piano, a low drone, a cello now and then), heard as one minute and grown into the full loop; the Old Broom's second layer is drums, racing low strings, trombones and men's voices over the first phase, which plays on.
 - **`staff_graveyard`** was written for the hub: "I really like the music now! It might just be a bit too dramatic for just the hub (the choir and all). But keep this as piece for a graveyard of the fallen staffs. A new boss location." Nothing plays it until that place is built (`WAITING_MUSIC`, tests/sound_room/sound_names.gd).
 - **Fire** is grown from the one the owner knew as fire, a campfire: crackle with silence between, and little flame (`acoustic/fire.py`). The spell catching is `fire_hint`, the held burn `fire_hum` and `broom_burning`, the fireball `broom_ignite`. The approved **fire hit** has no id of its own yet: a crackle whose `rate` falls from 80 to 10 within 0.3 s, with `snaps` `[[0, 1], [0.009, 0.8], [0.03, 0.6], [0.075, 0.5]]` and `deep` 1.6, over a flame at -22 dB. Batch 4's reactions with fire in them (`reaction_flare`, `reaction_kindle`) start from it.
@@ -19,8 +19,8 @@ Each is one session's and one PR, and no two touch the same file: a sound's file
 
 | | Batch | Sounds | Ids |
 | --- | --- | --- | --- |
-| 1 | Music: the crypt | 1 | `crypt_halls` |
-| 2 | Music: the Bound Three (two layers) | 1 | `boss_bound_three` |
+| 1 | Music: the crypt (**done**, picked by the owner 2026-12-22) | 1 | `crypt_halls` |
+| 2 | Music: the Bound Three (two layers) (**done**, picked by the owner 2026-12-22) | 1 | `boss_bound_three` |
 | 3 | Element voices and card effects | 11 | `blast_boom`, `mend_hint`, `mend_hum`, `siphon_pull`, `storm_hint`, `storm_hum`, `void_hint`, `void_hum`, `water_hint`, `water_hum`, `zap_crack` |
 | 4 | Reactions | 15 | `hit_reaction`, `reaction_current`, `reaction_discharge`, `reaction_douse`, `reaction_drown`, `reaction_flare`, `reaction_kindle`, `reaction_overload`, `reaction_rift`, `reaction_rime`, `reaction_shatter`, `reaction_squall`, `reaction_stillness`, `reaction_superconduct`, `reaction_thaw` |
 | 5 | Hits, guards and the player (**done**, heard by the owner 2026-12-22) | 15 | `cast`, `daze`, `deflect`, `fizzle`, `heal`, `hit`, `hit_burst`, `hit_ray`, `hit_swing`, `parry`, `player_downed`, `possess`, `revive`, `self_hit`, `shield_block` |

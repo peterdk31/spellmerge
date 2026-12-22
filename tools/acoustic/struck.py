@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Things that are struck: bars, plates, stones, glass and ice as sets of ringing modes, drum skins,
-heavy blows, and debris (many small pieces landing).
+and debris (many small pieces landing).
 
 A body rings at its modes, each dying at its own pace (the high ones first); a blow wakes them by how
 hard and how long it touches: a soft, long touch never wakes the high modes, so velocity and
@@ -126,20 +126,6 @@ def skin(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomStat
     shell = strike("wood", f0 * 3.7, bright, 0.8, n, r)
     out += shell * layer.get("shell", 0.12)
     return out * dsp.rise(n, 0.001 + 0.004 * (1.0 - bright))
-
-
-def thump(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomState) -> Buffer:
-    """The weight of a blow: air and ground pushed once. A low tone falling to `to` as it dies, with
-    the uneven pressure of something real in it."""
-    high, low = layer["from"] * pitch, layer["to"] * pitch
-    fall, t60 = layer.get("fall", 0.06) * time, layer.get("ring", 0.4) * time
-    t = np.arange(n) / RATE
-    f = low + (high - low) * np.exp(-t / fall)
-    f = f * (1.0 + 0.03 * dsp.wander(n, 14.0, r))
-    tone = np.sin(2.0 * np.pi * np.cumsum(f) / RATE) * np.exp(-6.907755 / t60 * t)
-    rough = dsp.sweep(dsp.white(n, r), "low", np.maximum(40.0, f * 1.6), 0.8) * np.exp(-6.907755 / (t60 * 0.8) * t)
-    out = tone + rough * layer.get("rough", 0.4) * 3.0
-    return out * dsp.rise(n, layer.get("soften", 0.004))
 
 
 def debris(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomState) -> Buffer:

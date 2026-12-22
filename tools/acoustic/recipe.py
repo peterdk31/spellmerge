@@ -4,13 +4,13 @@
 
     {"version": 2, "kind": "sfx", "family": "big", "seconds": 1.2, "variants": 3,
      "vary": {"pitch": 0.04, "time": 0.05, "seed": 7},
-     "layers": [{"patch": "blow_deep"},
+     "layers": [{"source": "impact", "weight": 1},
                 {"source": "body", "material": "stone", "pitch": 240, "hardness": 0.6, "gain": -6, "send": -4},
-                {"source": "bowed", "patch": "cellos", "line": "f D2:1", "gain": -10}],
+                {"source": "strings", "line": "f D2:1", "gain": -10}],
      "room": {"kind": "crypt", "mix": -10}, "master": {"eq": [], "drive": 3, "glue": {"threshold": -2, "ratio": 2}},
      "notes": "..."}
 
-A layer is a source of struck.py or weather.py, or an instrument (instruments.py) playing a `line`
+A layer is a source of struck.py, weather.py, paint.py or blows.py, or an instrument (instruments.py) playing a `line`
 (lines.py; a beat is a second). Its `env` is `attack`, `hold` and `decay` (the time to die by 60 dB), or
 `points`, [seconds, level] each; its `eq` a list of sections; `send` how much of it the room hears, in
 dB off the room's `mix`. A layer at `gain` 0 is as loud as any other at 0 (its loudest twentieth of a
@@ -23,6 +23,7 @@ import copy
 from typing import Any
 
 from acoustic import instruments, lines
+from acoustic.instruments import points
 from acoustic.materials import MATERIALS
 from acoustic.rooms import ROOMS
 from sound_schema import Check, SoundError, choice, keys, merge, number, objects, text, variant_recipe
@@ -70,6 +71,7 @@ ROOM = {"kind": choice(tuple(ROOMS)), "seconds": number(0.05, 8.0), "mix": numbe
 
 _hz = number(15.0, 16000.0)
 _share = number(0.0, 1.0)
+KNOBS = {"weight": _share, "sharp": _share, "dry": _share, "size": number(0.25, 4.0)}  # blows.py
 LAYER: dict[str, Check] = {"source": lambda v, w: None, "name": text, "gain": number(-60.0, 24.0), "start": number(0.0, 60.0),
                            "length": number(0.01, 60.0), "env": ENV, "eq": EQ, "drive": number(0.0, 30.0),
                            "send": number(-60.0, 24.0)}
@@ -78,21 +80,23 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
               "modes": number(1, 40, whole=True)}, ("material", "pitch")),
     "skin": ({"pitch": _hz, "hardness": _share, "velocity": _share, "ring": number(0.02, 10.0), "bend": number(0.0, 1.0),
               "knock": number(0.0, 3.0), "shell": number(0.0, 1.0), "drum": choice(("shell", "kettle"))}, ("pitch",)),
-    "thump": ({"from": _hz, "to": _hz, "fall": number(0.005, 2.0), "ring": number(0.02, 10.0), "rough": number(0.0, 3.0),
-               "soften": number(0.0005, 0.5)}, ("from", "to")),
+    "painted": ({"tone": points(-90.0, 30.0), "fall": points(0.005, 30.0), "attack": number(0.0002, 2.0), "depth": number(0.0, 2.0),
+                 "rate": number(0.5, 300.0), "share": _share, "sparse": _share, "lag": number(0.0, 0.5)}, ("tone",)),
+    "shock": ({"last": number(0.0005, 0.05), "edge": number(0.00002, 0.005), "rough": _share}, ("last",)),
+    "breaks": ({"pitch": RANGE, "count": number(1, 400, whole=True), "over": number(0.002, 30.0), "bunch": number(0.2, 6.0),
+                "even": number(0.3, 4.0), "sharp": number(0.0, 3.0)}, ("pitch", "count", "over")),
+    "push": ({"from": _hz, "to": _hz, "fall": number(0.002, 2.0), "ring": number(0.02, 10.0), "rough": _share}, ("from", "to")),
+    "chatter": ({"pitch": _hz, "rate": objects({"from": number(1.0, 2000.0), "to": number(1.0, 2000.0)}, ("from",)),
+                 "bouts": number(0.05, 40.0), "last": number(0.01, 10.0), "uneven": _share, "material": choice(tuple(MATERIALS)),
+                 "hardness": _share, "ring": number(0.02, 10.0)}, ("pitch", "rate", "bouts", "last")),
+    "impact": (KNOBS, ()), "shove": (KNOBS, ()), "shot": (KNOBS, ()), "lightning": (KNOBS, ()),
     "debris": ({"material": choice(tuple(MATERIALS)), "pitch": RANGE, "count": number(1, 400, whole=True),
                 "over": number(0.01, 10.0), "bunch": number(0.2, 6.0), "hardness": _share, "ring": number(0.02, 4.0),
                 "modes": number(1, 20, whole=True)}, ("material", "pitch", "count")),
     "air": ({"pitch": moving(25.0, 12000.0), "focus": number(0.3, 12.0), "gust": number(0.0, 2.0), "rate": number(0.2, 60.0)},
             ("pitch",)),
-    "fire": ({"pitch": moving(30.0, 4000.0), "rate": number(0.5, 60.0), "crackle": number(0.0, 3.0), "cracks": number(0.0, 200.0),
-              "crack_pitch": number(100.0, 6000.0)}, ()),
     "water": ({"pitch": RANGE, "count": number(1, 600, whole=True), "over": number(0.02, 60.0), "bunch": number(0.2, 6.0),
                "wash": number(0.0, 3.0)}, ("pitch", "count")),
-    "sparks": ({"pitch": moving(40.0, 6000.0), "rate": moving(4.0, 600.0), "fits": number(0.0, 60.0), "uneven": number(0.0, 1.0),
-                "hum": number(0.0, 3.0)}, ("pitch",)),
-    "thunder": ({"distance": number(2.0, 3000.0), "channel": number(20.0, 6000.0), "pieces": number(20, 2000, whole=True),
-                 "crooked": number(0.0, 6.0), "pitch": number(15.0, 1000.0), "fade": number(0.0, 3.0)}, ()),
 }
 SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS), "family": text, "seconds": number(0.02, 120.0),
          "variants": number(1, 16, whole=True),

@@ -1,21 +1,67 @@
 {
-	"version": 2,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.5,
-	"vary": {"pitch": 0.04, "time": 0.06, "seed": 5901},
-	"layers": [
-		{"source": "body", "material": "coin", "pitch": 640, "hardness": 0.62, "ring": 0.6, "gain": 0},
-		{"source": "body", "material": "coin", "pitch": 790, "hardness": 0.55, "ring": 0.5, "start": 0.055, "gain": -4},
-		{"source": "body", "material": "coin", "pitch": 700, "hardness": 0.5, "ring": 0.35, "start": 0.13, "gain": -10},
-		{"source": "thump", "from": 240, "to": 130, "fall": 0.02, "ring": 0.12, "gain": -3}
-	],
-	"room": {"kind": "close", "mix": -13},
-	"master": {
-		"eq": [
-			{"type": "high_shelf", "hz": 2500, "gain": -6}
-		],
-		"limit": 12
-	},
-	"notes": "A coin picked up: heavy old gold, two coins knocking together in a palm and settling, with the soft pat of the hand. Its lowest ring is at 640 Hz, an octave under a small modern coin's."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.45,
+ "vary": {
+  "pitch": 0.08,
+  "time": 0.1,
+  "seed": 62
+ },
+ "layers": [
+  {
+   "name": "coin",
+   "source": "body",
+   "material": "coin",
+   "pitch": 860,
+   "hardness": 0.45,
+   "ring": 0.3
+  },
+  {
+   "name": "second",
+   "source": "body",
+   "material": "coin",
+   "pitch": 1120,
+   "hardness": 0.4,
+   "ring": 0.24,
+   "start": 0.055,
+   "gain": -4
+  },
+  {
+   "name": "third",
+   "source": "body",
+   "material": "coin",
+   "pitch": 990,
+   "hardness": 0.3,
+   "ring": 0.18,
+   "start": 0.125,
+   "gain": -10
+  },
+  {
+   "name": "pouch",
+   "source": "push",
+   "from": 190,
+   "to": 115,
+   "fall": 0.012,
+   "ring": 0.09,
+   "rough": 0.5,
+   "gain": 1
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 2,
+  "limit": 15
+ },
+ "notes": "A coin dropped in a purse of others: heavy old coins, two clinks and a settling, the purse's soft thud under them."
 }

@@ -11,18 +11,33 @@ from acoustic.materials import MATERIALS
 from sound_schema import Check, SoundError, choice, keys, merge, number, text
 
 
-def _curve_points(value: Any, where: str) -> None:
-    if not isinstance(value, list) or len(value) < 2:
-        raise SoundError(where, "must be a list of [Hz, dB] points")
-    last = 0.0
-    for i, point in enumerate(value):
-        if not isinstance(point, list) or len(point) != 2:
-            raise SoundError(f"{where}[{i}]", "must be [Hz, dB]")
-        number(10.0, 20000.0)(point[0], f"{where}[{i}][0]")
-        number(-90.0, 30.0)(point[1], f"{where}[{i}][1]")
-        if point[0] <= last:
-            raise SoundError(f"{where}[{i}]", "its points go up in Hz")
-        last = point[0]
+def points(lo: float, hi: float) -> Check:
+    """A curve by frequency: a list of [Hz, value] going up in Hz."""
+    level = number(lo, hi)
+
+    def check(value: Any, where: str) -> None:
+        if not isinstance(value, list) or len(value) < 2:
+            raise SoundError(where, "must be a list of at least two [Hz, value] points")
+        last = 0.0
+        for i, point in enumerate(value):
+            if not isinstance(point, list) or len(point) != 2:
+                raise SoundError(f"{where}[{i}]", "must be [Hz, value]")
+            number(10.0, 20000.0)(point[0], f"{where}[{i}][0]")
+            level(point[1], f"{where}[{i}][1]")
+            if point[0] <= last:
+                raise SoundError(f"{where}[{i}]", "its points go up in Hz")
+            last = point[0]
+    return check
+
+
+_curve_points = points(-90.0, 30.0)
+VOWELS = ("ah", "oh", "oo")  # choir.py's
+
+
+def _vowels(value: Any, where: str) -> None:
+    text(value, where)
+    if not value.split() or any(v not in VOWELS for v in value.split()):
+        raise SoundError(where, f"must be vowels, one a note and round again ({', '.join(VOWELS)})")
 
 
 _seconds = number(0.0, 8.0)
@@ -39,6 +54,12 @@ STRUCK_KEYS: dict[str, dict[str, Check]] = {
     "drum": {"ring": number(0.05, 6.0), "hardness": number(0.0, 1.0), "bend": number(0.0, 0.6), "knock": number(0.0, 3.0),
              "shell": number(0.0, 1.0), "drum": choice(("shell", "kettle")), "players": number(1, 12, whole=True),
              "loose": number(0.0, 0.1), "width": number(0.0, 1.0)},
+    "hide": {"big": number(0.2, 3.0), "players": number(1, 12, whole=True), "loose": number(0.0, 0.1), "width": number(0.0, 1.0)},
+    "crowd": {"crowd": choice(("strings", *VOWELS)), "apart": number(2.0, 60.0), "attack": number(0.02, 4.0)},
+    "strings": {"players": number(1, 24, whole=True), "detune": number(0.0, 40.0), "loose": number(0.0, 0.1), "vibrato": number(0.0, 80.0),
+                "width": number(0.0, 1.0), "body": choice(("cello", "bass", "viola"))},
+    "cello": {"bite": number(-24.0, 12.0)},
+    "choir": {"players": number(1, 24, whole=True), "width": number(0.0, 1.0), "vowels": _vowels},
     "bell": {"ring": number(0.05, 6.0), "hardness": number(0.0, 1.0), "material": choice(tuple(MATERIALS)),
              "loose": number(0.0, 0.1)},
     "cymbal": {"release": number(0.02, 6.0), "loose": number(0.0, 0.1)},
@@ -47,8 +68,12 @@ SECTION_DEFAULTS = {"players": 6, "detune": 6.0, "loose": 0.022, "glide": 0.07, 
                     "swell": 0.14, "vibrato": 14.0, "vibrato_rate": 5.4, "vibrato_wait": 0.18, "unsteady": 3.0, "range": 26.0,
                     "slope": 1.0, "reach": 9000.0, "noise": -30.0, "ripple": 5.0, "stretch": 1.0, "width": 0.5}
 DEFAULTS: dict[str, dict] = {
-    "bowed": SECTION_DEFAULTS, "brass": {**SECTION_DEFAULTS, "vibrato": 3.0, "slope": 0.8, "ripple": 2.0, "dip": 0.5},
-    "voice": {**SECTION_DEFAULTS, "vibrato": 32.0, "slope": 1.5, "glide": 0.12, "attack": 0.3, "release": 0.5, "dip": 0.18},
+    "brass": {**SECTION_DEFAULTS, "vibrato": 3.0, "slope": 0.8, "ripple": 2.0, "dip": 0.5},
+    "cello": {"bite": 0.0},
+    "strings": {"players": 6, "detune": 4.0, "loose": 0.01, "vibrato": 10.0, "width": 0.4, "body": "cello"},
+    "choir": {"players": 6, "width": 0.6},
+    "crowd": {"crowd": "strings", "apart": 10.0, "attack": 0.7},
+    "hide": {"big": 1.0, "players": 2, "loose": 0.0, "width": 0.4},
     "piano": {"ring": 1.0, "release": 0.3, "felt": 1.0, "loose": 0.006},
     "harp": {"ring": 1.0, "release": 0.6, "felt": 1.0, "loose": 0.008},
     "drum": {"ring": 1.0, "hardness": 0.3, "bend": 0.06, "knock": 0.5, "shell": 0.12, "drum": "shell", "players": 1,
@@ -63,7 +88,7 @@ OWN = {"source": choice(KINDS), "name": text, "pitch": number(15.0, 8000.0)}
 def check(layer: dict, where: str) -> None:
     source = layer.get("source")
     choice(KINDS)(source, f"{where}.source")
-    sung = source in ("bowed", "brass", "voice")
+    sung = source == "brass"
     keys(layer, where, {**OWN, **(SECTION if sung else STRUCK_KEYS[source])}, ("source",) + (("soft", "loud") if sung else ()))
 
 

@@ -112,7 +112,7 @@ class Family:
 
 def families(root: Path = ROOT, version: int = 1) -> dict[str, Family]:
     """The families of docs/STYLE.md's "Sound" table, read from there so the numbers have one home;
-    for a version 2 recipe with the ceilings of its second table, "Top, version 2"."""
+    for a version 2 recipe without its ceilings on the top, which were set for the first engine."""
     text = (root / STYLE).read_text(encoding="utf-8")
     start = text.index("## Sound")
     end = text.find("\n## ", start + 1)
@@ -124,7 +124,6 @@ def families(root: Path = ROOT, version: int = 1) -> dict[str, Family]:
     if not header:
         raise ValueError(f"{STYLE}: its Sound table has no column 'Top (above N kHz)'")
     top_hz = float(header.group(1)) * 1000.0
-    section, _, second = section.partition("| Family | Top, version 2 |")
     for line in section.splitlines():
         m = row.match(line)
         if not m:
@@ -146,11 +145,7 @@ def families(root: Path = ROOT, version: int = 1) -> dict[str, Family]:
         raise ValueError(f"{STYLE}: no families in its Sound table")
     if version == 1:
         return found
-    tops = dict(re.findall(r"^\|\s*`(\w+)`\s*\|\s*(-[\d.]+)\s*LU\s*\|$", second, re.MULTILINE))
-    if set(tops) != set(found):
-        raise ValueError(f"{STYLE}: the table 'Top, version 2' names {', '.join(sorted(tops)) or 'nothing'}; it has a row "
-                         f"(-12 LU) for each of {', '.join(sorted(found))}")
-    return {name: replace(family, top=float(tops[name])) for name, family in found.items()}
+    return {name: replace(family, top=None) for name, family in found.items()}
 
 
 def families_for(data: object, root: Path = ROOT) -> dict[str, Family]:
@@ -320,8 +315,8 @@ def checked_score(score: Score, patches: dict[str, dict], fams: dict[str, Family
         raise BakeError(f"{score.path}: {error}") from error
     if "music" not in fams:
         raise BakeError(f"{STYLE}: its Sound table has no music row")
-    if fams["music"].top is not None and sound_engines.of(score.data).version == 1:
-        raise BakeError(f"{STYLE}: the music row has a top, which no version 1 bake checks (a track's layers are placed "
+    if fams["music"].top is not None:
+        raise BakeError(f"{STYLE}: the music row has a top, which no bake checks (a track's layers are placed "
                         "together); write none")
     return data, fams["music"]
 
@@ -463,12 +458,6 @@ def render_score_placed(score: Score, data: dict, family: Family) -> list[tuple[
     scale = 10.0 ** ((target - level) / 20.0)
     limit = family.peak - PEAK_MARGIN
     shift = 20.0 * math.log10(scale)
-    if family.top is not None:
-        top = family.top_of(together, loop=True)
-        if top > family.top:
-            raise BakeError(f"{score.path}: its top (above {family.top_hz:.0f} Hz) is {top:.1f} LU from its level, over the "
-                            f"music ceiling of {family.top:.1f}: it is thin or bright; give the low instruments more, or "
-                            "turn the high ones down")
     heard = {f"its first {n} layers together" if n > 1 else "its first layer": buffers.mixed(raw[:n])
              for n in range(1, len(raw) + 1)}
     heard.update({f"its layer {layer_id} alone": samples for layer_id, samples in list(layers.items())[1:]})

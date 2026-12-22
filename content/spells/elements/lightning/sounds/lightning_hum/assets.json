@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (physical modelling synthesis, engine 2)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/lightning/sounds/lightning_hum/lightning_hum.sound.json",
-			"recipe_hash": "sha256:b1671ca2f29da9d3d89f2a403c72ecda804b02e6712e5477f7c6227e8682bfe8",
-			"audio_hash": "sha256:3095f43c9046e05e79dcdaf808568f1a14ef64884d5fb0bff752e9c2b57c1cd2",
+			"recipe_hash": "sha256:54e20c4e75ec84bfb955217d6a9f1352944f9d9f217d0d6bcb493b961a14733b",
+			"audio_hash": "sha256:d9894239bf0d25622f57e8cdf8df59d9ac21301ca602bc41f7f137173b5dc78d",
 			"loudness": -26.0,
-			"peak": -10.2
+			"peak": -7.6
 		}
 	]
 }

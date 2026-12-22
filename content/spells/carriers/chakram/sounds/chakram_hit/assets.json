@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/chakram/sounds/chakram_hit/chakram_hit.sound.json",
-			"recipe_hash": "sha256:54dba0d1132a6cef5c355789ae3b618a1f06cc2965bc4b1a0e7205006226ee1a",
-			"audio_hash": "sha256:f5a32042a252275283be5c94ba4ea34c68a4f057b6713a682a7a19ede54e7acb",
-			"loudness": -32.0,
-			"peak": -13.3
+			"recipe_hash": "sha256:fb33fa30e7f900dd8d5cdf9dd0dc98bb378b96725ea683feaaa09b419220c046",
+			"audio_hash": "sha256:d03976a1379fb507137062741f3d171e43ced0fe5ef4ae5cc148f95e6aedfca7",
+			"loudness": -33.0,
+			"peak": -12.9
 		},
 		{
 			"path": "content/spells/carriers/chakram/sounds/chakram_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/chakram/sounds/chakram_hit/chakram_hit.sound.json",
-			"recipe_hash": "sha256:54dba0d1132a6cef5c355789ae3b618a1f06cc2965bc4b1a0e7205006226ee1a",
-			"audio_hash": "sha256:e4c1b12bb923d3a451a3b091787f5a1c14954551aaf096bfaa8f048ddbcb7e8e",
-			"loudness": -32.0,
-			"peak": -13.1
+			"recipe_hash": "sha256:fb33fa30e7f900dd8d5cdf9dd0dc98bb378b96725ea683feaaa09b419220c046",
+			"audio_hash": "sha256:8ad8e179e6d7e4996d4b85f8200e5db04b6df1ab9548f9d1ceed7f400dd3eabb",
+			"loudness": -33.0,
+			"peak": -12.2
 		},
 		{
 			"path": "content/spells/carriers/chakram/sounds/chakram_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/chakram/sounds/chakram_hit/chakram_hit.sound.json",
-			"recipe_hash": "sha256:54dba0d1132a6cef5c355789ae3b618a1f06cc2965bc4b1a0e7205006226ee1a",
-			"audio_hash": "sha256:e42b84b6d21f1d37758a2e0f2b92c5bf946139c694a8acc53473d41be1b28905",
-			"loudness": -32.0,
-			"peak": -12.1
+			"recipe_hash": "sha256:fb33fa30e7f900dd8d5cdf9dd0dc98bb378b96725ea683feaaa09b419220c046",
+			"audio_hash": "sha256:c140d41ca56b5ee9e0112bf29bd8dcada38d0abd56fa94b1cb7b36abb5416e26",
+			"loudness": -33.0,
+			"peak": -12.0
 		},
 		{
 			"path": "content/spells/carriers/chakram/sounds/chakram_hit/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/chakram/sounds/chakram_hit/chakram_hit.sound.json",
-			"recipe_hash": "sha256:54dba0d1132a6cef5c355789ae3b618a1f06cc2965bc4b1a0e7205006226ee1a",
-			"audio_hash": "sha256:95a7ca13714071ed5b4745a3a715b0c3cdcefd7dc9d1fc8604bdc54add252063",
-			"loudness": -32.0,
-			"peak": -12.5
+			"recipe_hash": "sha256:fb33fa30e7f900dd8d5cdf9dd0dc98bb378b96725ea683feaaa09b419220c046",
+			"audio_hash": "sha256:c3d5a6e4092fe6dcfc7ac50ba5b1195ae3ea113f344ea4c332c3eec6848d9a27",
+			"loudness": -33.0,
+			"peak": -11.9
 		}
 	]
 }

@@ -1,26 +1,36 @@
 {
-	"version": 2,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.42,
-	"vary": {"pitch": 0.06, "time": 0.08, "seed": 5203},
-	"layers": [
-		{
-			"patch": "spark_burst",
-			"env": {"attack": 0.001, "decay": 0.42},
-			"eq": [
-				{"type": "low", "hz": 3200}
-			]
-		},
-		{"patch": "blow_deep", "from": 200, "to": 80, "ring": 0.2, "gain": 2}
-	],
-	"room": {"kind": "close", "mix": -13},
-	"master": {
-		"eq": [
-			{"type": "high", "hz": 85}
-		],
-		"limit": 10
-	},
-	"gain": -4,
-	"notes": "Lightning's hint on a cast: one hard arc jumping, a thud of air with it, and the current spitting out. 4 dB under the family's level: a hint, never a cast of its own."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 51
+ },
+ "layers": [
+  {
+   "source": "lightning",
+   "sharp": 0.7,
+   "dry": 1,
+   "size": 2.2
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.25,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -4,
+ "notes": "Lightning on a cast: the Thunderbolt's own crack, a hand's length of it."
 }

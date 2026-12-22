@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:71c9529c18a23f9d489eec354781143aa37b6846ec3941ad1db6894c1ff598ac",
-			"audio_hash": "sha256:1f4188dcde1422b6614ba36d01d883352e12e93dedfcdec33903c12b67b7af61",
-			"loudness": -31.8,
-			"peak": -13.6
+			"recipe_hash": "sha256:b872b8e7a0f1fd3184d29f08021fc5cfafab9b7a8314eb26f4391ecfbb1e6c79",
+			"audio_hash": "sha256:506d12bd5a839191ec190ef829c7c1104f0d91fa0fba6c8c0d91024af1db218a",
+			"loudness": -31.0,
+			"peak": -10.9
 		},
 		{
 			"path": "content/spells/carriers/hammer/sounds/hammer_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:71c9529c18a23f9d489eec354781143aa37b6846ec3941ad1db6894c1ff598ac",
-			"audio_hash": "sha256:298682addbf2d5993ac2fcd73f10d5c2511a48045ed755d62531f3b6bfb0b829",
-			"loudness": -33.0,
-			"peak": -11.7
+			"recipe_hash": "sha256:b872b8e7a0f1fd3184d29f08021fc5cfafab9b7a8314eb26f4391ecfbb1e6c79",
+			"audio_hash": "sha256:31b5eecbf800b8f6c7c3de88a081021558ce14adba3e3262da4674f35f353069",
+			"loudness": -31.0,
+			"peak": -12.4
 		},
 		{
 			"path": "content/spells/carriers/hammer/sounds/hammer_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:71c9529c18a23f9d489eec354781143aa37b6846ec3941ad1db6894c1ff598ac",
-			"audio_hash": "sha256:d5ab97fe71b44020db23159adbdc70207e2170d19ce17e9398eff13d7076ce13",
-			"loudness": -32.2,
-			"peak": -12.1
+			"recipe_hash": "sha256:b872b8e7a0f1fd3184d29f08021fc5cfafab9b7a8314eb26f4391ecfbb1e6c79",
+			"audio_hash": "sha256:96cf035d24ef4a1a210b5acdb871bb600e8c19b228e4b8289f2ba143ac2df681",
+			"loudness": -31.0,
+			"peak": -11.9
 		},
 		{
 			"path": "content/spells/carriers/hammer/sounds/hammer_hit/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/hammer/sounds/hammer_hit/hammer_hit.sound.json",
-			"recipe_hash": "sha256:71c9529c18a23f9d489eec354781143aa37b6846ec3941ad1db6894c1ff598ac",
-			"audio_hash": "sha256:8f540dfd67873f8ff17c037eb9d0edac0054cbc371d3a7dfbfbebd1dee2a54f8",
+			"recipe_hash": "sha256:b872b8e7a0f1fd3184d29f08021fc5cfafab9b7a8314eb26f4391ecfbb1e6c79",
+			"audio_hash": "sha256:91265ccfe94266be6da0866d73208553916f2002ef26ec9a5e47086f2ba0e56c",
 			"loudness": -31.0,
-			"peak": -13.0
+			"peak": -12.2
 		}
 	]
 }

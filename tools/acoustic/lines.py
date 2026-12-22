@@ -140,6 +140,10 @@ class Clock:
             start += beats
 
     @property
+    def beats(self) -> float:
+        return self._beats[-1]
+
+    @property
     def seconds(self) -> float:
         return self._seconds[-1]
 

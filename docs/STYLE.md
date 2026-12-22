@@ -181,19 +181,7 @@ The game's sound is made from code, and it is **heavy, real and orchestral** (th
 | `ui` | -24 momentary | -6 dBTP | 2 | ±2% | none | -9 LU |
 | `music` (all layers together) | -23 integrated | -1 dBTP | 1 | none | none | none |
 
-A version 2 recipe (tools/README.md, "Sound") is held to lower tops than the first table's:
-
-| Family | Top, version 2 |
-| --- | --- |
-| `combat` | -12 LU |
-| `big` | -12 LU |
-| `boss` | -12 LU |
-| `held` | -14 LU |
-| `ambience` | -14 LU |
-| `ui` | -12 LU |
-| `music` | -14 LU |
-
-The tables are read by `tools/sound.py` and are the one home of these numbers. Momentary is the loudest 400 ms window, integrated the whole file, gated (BS.1770). The bake places each sound on its family's target (a recipe's `gain`, with a note, places it off it) and fails a variant more than 1 LU from it; the top is the loudness above the header's frequency (24 dB an octave high pass) in LU from the sound's level, and the bake fails a variant over its family's (a recipe's `top`, with a note, sets its own). The owner tunes these by ear.
+The table is read by `tools/sound.py` and is the one home of these numbers. The last column holds for version 1 recipes only. Momentary is the loudest 400 ms window, integrated the whole file, gated (BS.1770). The bake places each sound on its family's target (a recipe's `gain`, with a note, places it off it) and fails a variant more than 1 LU from it; the top is the loudness above the header's frequency (24 dB an octave high pass) in LU from the sound's level, and the bake fails a variant over its family's (a recipe's `top`, with a note, sets its own). The owner tunes these by ear.
 
 ## File formats
 

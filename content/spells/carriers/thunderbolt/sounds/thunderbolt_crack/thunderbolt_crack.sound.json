@@ -1,118 +1,41 @@
 {
-	"version": 2,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 1.5,
-	"variants": 6,
-	"vary": {"pitch": 0.05, "time": 0.05, "seed": 5012},
-	"layers": [
-		{
-			"name": "crack",
-			"source": "sparks",
-			"pitch": {"from": 1500, "to": 420},
-			"rate": {"from": 420, "to": 90},
-			"fits": 0,
-			"uneven": 0.7,
-			"hum": 0,
-			"env": {"attack": 0.0008, "decay": 0.2},
-			"eq": [
-				{"type": "high", "hz": 160},
-				{"type": "low", "hz": 5200}
-			],
-			"gain": 3,
-			"send": -3
-		},
-		{"name": "split", "source": "body", "material": "stone", "pitch": 210, "hardness": 0.8, "gain": 0, "send": -2},
-		{"name": "boom", "source": "thump", "from": 140, "to": 47, "fall": 0.07, "ring": 0.75, "rough": 0.7, "soften": 0.002, "drive": 14, "gain": 5, "send": -8},
-		{"name": "punch", "patch": "blow_deep", "from": 210, "to": 84, "ring": 0.22, "gain": 3, "send": -8},
-		{
-			"name": "roll",
-			"source": "thunder",
-			"distance": 30,
-			"channel": 520,
-			"pitch": 62,
-			"fade": 0.55,
-			"crooked": 1.6,
-			"gain": -5,
-			"drive": 8,
-			"env": {"attack": 0.1, "hold": 0.5, "decay": 1.8},
-			"send": 0
-		}
-	],
-	"room": {"kind": "open", "mix": -9},
-	"master": {
-		"eq": [
-			{"type": "high", "hz": 36}
-		],
-		"glue": {"threshold": 4, "ratio": 2, "attack": 0.012, "release": 0.18},
-		"drive": 4,
-		"limit": 9
-	},
-	"gain": -1,
-	"top": -9,
-	"each": [
-		{
-			"notes": "The close strike: right on top of you, all blow and a short tail.",
-			"seconds": 1.0,
-			"layers": {
-				"roll": {
-					"gain": -8,
-					"env": {"hold": 0.2, "decay": 0.9}
-				}
-			},
-			"room": {"mix": -14}
-		},
-		{
-			"notes": "The split strike: two cracks a breath apart, the boom under the pair.",
-			"add": [
-				{
-					"name": "crack_again",
-					"source": "sparks",
-					"start": 0.075,
-					"pitch": {"from": 1200, "to": 380},
-					"rate": {"from": 380, "to": 80},
-					"fits": 0,
-					"uneven": 0.7,
-					"hum": 0,
-					"env": {"attack": 0.0008, "decay": 0.16},
-					"eq": [
-						{"type": "low", "hz": 4200}
-					],
-					"gain": 0
-				},
-				{"name": "punch_again", "patch": "blow_deep", "start": 0.075, "ring": 0.25, "gain": 1}
-			]
-		},
-		{
-			"notes": "The rolling strike: the thunder goes on, clap after clap, for two seconds.",
-			"seconds": 2.3,
-			"layers": {
-				"roll": {
-					"gain": -3,
-					"channel": 820,
-					"env": {"hold": 1.1, "decay": 2.6}
-				}
-			}
-		},
-		{
-			"notes": "The heavy strike: the deepest boom and the longest push, the crack a little under it.",
-			"layers": {
-				"crack": {"gain": 1},
-				"boom": {"to": 40, "ring": 1.05, "gain": 6.5}
-			}
-		},
-		{"notes": "The plain strike, as the recipe is written."},
-		{
-			"notes": "The tearing strike: the crack tears open for a tenth of a second before the boom lands.",
-			"layers": {
-				"crack": {
-					"env": {"attack": 0.05, "decay": 0.3}
-				},
-				"boom": {"start": 0.07},
-				"punch": {"start": 0.07},
-				"split": {"start": 0.07}
-			}
-		}
-	],
-	"notes": "A thunderbolt landing: a hard tearing crack over split stone, and at the same instant a heavy boom (a push of air falling from 140 to 47 Hz over most of a second, driven so it is felt on a small speaker), then thunder rolling away: pushes of air from every part of a crooked channel, the near ones first. The boom is the most of it in every variant (the owner, 2026-12-20: a heavy boom under every strike). Played once a strike; the cue's size_ref plays a bigger bolt deeper and louder. Its top is set to -9: the crack may cut through, and comes at most once a cast."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 2.3,
+ "variants": 6,
+ "vary": {
+  "pitch": 0.07,
+  "time": 0.06,
+  "seed": 31
+ },
+ "layers": [
+  {
+   "source": "lightning",
+   "sharp": 1
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.3,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 27
+   }
+  ],
+  "drive": 8,
+  "limit": 13,
+  "glue": {
+   "threshold": -1,
+   "ratio": 2.2,
+   "attack": 0.006,
+   "release": 0.12
+  }
+ },
+ "gain": -1,
+ "notes": "The Thunderbolt strikes where you stand: many shock fronts at once, more as it tears on, a low blow, stones, and the land giving it back. The one big sound of the carriers; the game plays it lower and slower for a larger one."
 }

@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (physical modelling synthesis, engine 2)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/boss_broom/boss_broom.score.json",
-			"recipe_hash": "sha256:d099721bee68c1cfad906537b8dc535434e1ad35b059af3bbfcf10aadeeb8466",
-			"audio_hash": "sha256:04f5fb86b4625d401cc52ae3bc17e4a29197b75f21124035f33836507e61daac",
-			"loudness": -25.8,
-			"peak": -11.0
+			"recipe_hash": "sha256:63c84e2c8bd1036f8a5ab8cc852fc8d911b0c24597def87b184cb42227097ba1",
+			"audio_hash": "sha256:1d4545dda11ac48fc2f1db02c9181364679100fdfdbc48e224137b85621bd431",
+			"loudness": -24.0,
+			"peak": -8.7
 		},
 		{
 			"path": "audio/music/boss_broom/boss_broom_fire.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (physical modelling synthesis, engine 2)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/boss_broom/boss_broom.score.json",
-			"recipe_hash": "sha256:d099721bee68c1cfad906537b8dc535434e1ad35b059af3bbfcf10aadeeb8466",
-			"audio_hash": "sha256:69a84273817eb3a014319ec82e884f8fb1112086551ba8cbec6eed72edde01db",
-			"loudness": -25.9,
-			"peak": -12.6
+			"recipe_hash": "sha256:63c84e2c8bd1036f8a5ab8cc852fc8d911b0c24597def87b184cb42227097ba1",
+			"audio_hash": "sha256:9e1a961aac4c7795c0d257fd72a25f427775962dd32c1f386150fbdfa4fda801",
+			"loudness": -29.5,
+			"peak": -15.1
 		}
 	]
 }

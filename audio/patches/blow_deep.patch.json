@@ -1,5 +1,0 @@
-{
-	"version": 2,
-	"layer": {"source": "thump", "from": 150, "to": 52, "fall": 0.045, "ring": 0.42, "rough": 0.5, "drive": 8},
-	"notes": "The weight under any blow: a low push of air falling to about 50 Hz, driven so it is heard on a small speaker. Raise `to` for a lighter one, lengthen `ring` for a bigger."
-}

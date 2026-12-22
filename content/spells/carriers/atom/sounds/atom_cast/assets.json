@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_cast/atom_cast.sound.json",
-			"recipe_hash": "sha256:e96a55d5a12e3d26459d83eecc3833335631852b539d6e3de33c22684c30ac0b",
-			"audio_hash": "sha256:436d10d4ce083cd3a988ed1f5354c855db3afda77b604515ac866b3819b98b9f",
+			"recipe_hash": "sha256:4a1fafc11b27865443eb0787279a509c226cec671fc3ed2bb49d572990036b29",
+			"audio_hash": "sha256:564f4d7d12347642fd486918c5b3d93ad68af9b1c0a32791492495afbb46ae0b",
 			"loudness": -36.0,
-			"peak": -15.7
+			"peak": -15.2
 		},
 		{
 			"path": "content/spells/carriers/atom/sounds/atom_cast/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_cast/atom_cast.sound.json",
-			"recipe_hash": "sha256:e96a55d5a12e3d26459d83eecc3833335631852b539d6e3de33c22684c30ac0b",
-			"audio_hash": "sha256:3bbf592bdad9dfcf3e15b7ef199b73954353143ed7ec840db2b74a5945b0ab8f",
+			"recipe_hash": "sha256:4a1fafc11b27865443eb0787279a509c226cec671fc3ed2bb49d572990036b29",
+			"audio_hash": "sha256:8c3b59a715addd2daa46e377a8b79ddd22d9f3481355041d27230ca3626eb29c",
 			"loudness": -36.0,
-			"peak": -15.7
+			"peak": -16.3
 		},
 		{
 			"path": "content/spells/carriers/atom/sounds/atom_cast/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_cast/atom_cast.sound.json",
-			"recipe_hash": "sha256:e96a55d5a12e3d26459d83eecc3833335631852b539d6e3de33c22684c30ac0b",
-			"audio_hash": "sha256:23405d049f5d51337da421391d36cb66ea66ef252de37e5a0a7638da0f6abcd7",
-			"loudness": -35.8,
-			"peak": -15.5
+			"recipe_hash": "sha256:4a1fafc11b27865443eb0787279a509c226cec671fc3ed2bb49d572990036b29",
+			"audio_hash": "sha256:3cfb6420edbf2e34e4d3b65d3fab0bb3b852ae2d5eb3788414ea43dc85509d74",
+			"loudness": -36.0,
+			"peak": -14.8
 		},
 		{
 			"path": "content/spells/carriers/atom/sounds/atom_cast/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/atom/sounds/atom_cast/atom_cast.sound.json",
-			"recipe_hash": "sha256:e96a55d5a12e3d26459d83eecc3833335631852b539d6e3de33c22684c30ac0b",
-			"audio_hash": "sha256:3cca2dd3dd63e87c1ac5b71f11ff7ae6efacb0adad3b99e38e58b8b5ac07ba41",
-			"loudness": -36.2,
-			"peak": -15.8
+			"recipe_hash": "sha256:4a1fafc11b27865443eb0787279a509c226cec671fc3ed2bb49d572990036b29",
+			"audio_hash": "sha256:a6d73dfda6cb867b93f23d9be924557094d984092c15acd11f3ddd3867582de1",
+			"loudness": -36.0,
+			"peak": -15.9
 		}
 	]
 }

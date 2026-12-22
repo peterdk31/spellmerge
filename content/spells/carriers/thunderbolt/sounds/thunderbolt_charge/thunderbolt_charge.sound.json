@@ -1,43 +1,100 @@
 {
-	"version": 2,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.36,
-	"vary": {"pitch": 0.05, "time": 0.04, "seed": 5020},
-	"layers": [
-		{
-			"patch": "spark_burst",
-			"pitch": {"from": 260, "to": 780},
-			"rate": {"from": 40, "to": 190},
-			"hum": 0.8,
-			"env": {
-				"points": [
-					[0, 0],
-					[0.26, 1],
-					[0.3, 0.35],
-					[0.36, 0]
-				]
-			},
-			"eq": [
-				{"type": "low", "hz": 2200}
-			]
-		},
-		{
-			"source": "air",
-			"pitch": {"from": 90, "to": 330},
-			"gust": 0.4,
-			"env": {
-				"points": [
-					[0, 0],
-					[0.27, 0.9],
-					[0.36, 0]
-				]
-			},
-			"gain": -3
-		}
-	],
-	"room": {"kind": "close", "mix": -14},
-	"master": {"limit": 10},
-	"gain": -7,
-	"notes": "A thunderbolt's cast: the air charging, a low buzz of current quickening into a cut that the strike's own crack answers. 7 dB under the family's level, as the other casts."
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 32
+ },
+ "layers": [
+  {
+   "name": "gathering",
+   "source": "breaks",
+   "pitch": {
+    "from": 900,
+    "to": 4200
+   },
+   "count": 46,
+   "over": 0.36,
+   "bunch": 0.45,
+   "even": 1.4,
+   "gain": -13,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 5000,
+     "q": 0.6
+    }
+   ]
+  },
+  {
+   "name": "air",
+   "source": "painted",
+   "tone": [
+    [
+     60,
+     -6
+    ],
+    [
+     150,
+     0
+    ],
+    [
+     400,
+     -3
+    ],
+    [
+     1200,
+     -10
+    ],
+    [
+     5000,
+     -26
+    ]
+   ],
+   "depth": 0.9,
+   "rate": 38,
+   "share": 0.7,
+   "env": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      0.2,
+      0.35
+     ],
+     [
+      0.36,
+      1
+     ],
+     [
+      0.4,
+      0
+     ]
+    ]
+   },
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.25,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 45
+   }
+  ],
+  "drive": 4,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "The air tightens before the strike: snaps coming faster, a low shudder swelling under them, cut off."
 }

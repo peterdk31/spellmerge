@@ -1,14 +1,69 @@
 {
-	"version": 2,
-	"kind": "ui",
-	"family": "ui",
-	"seconds": 0.28,
-	"vary": {"pitch": 0.02, "time": 0.04, "seed": 5802},
-	"layers": [
-		{"source": "body", "material": "wood", "pitch": 196, "hardness": 0.55, "ring": 1.3, "gain": 0},
-		{"patch": "mend_chime", "line": "f G3:0.05 D4:0.25", "gain": -1, "ring": 0.35},
-		{"source": "thump", "from": 150, "to": 90, "fall": 0.02, "ring": 0.12, "gain": -4}
-	],
-	"master": {"limit": 12},
-	"notes": "A row chosen: a soft knock on thick wood with two low plucked strings in it, rising a fifth, so a choice reads as a step forward."
+ "version": 2,
+ "kind": "ui",
+ "family": "ui",
+ "seconds": 0.24,
+ "vary": {
+  "pitch": 0.02,
+  "time": 0,
+  "seed": 63
+ },
+ "layers": [
+  {
+   "name": "latch",
+   "source": "body",
+   "material": "wood",
+   "pitch": 205,
+   "hardness": 0.5,
+   "ring": 0.16
+  },
+  {
+   "name": "bolt",
+   "source": "body",
+   "material": "iron",
+   "pitch": 330,
+   "hardness": 0.35,
+   "ring": 0.1,
+   "start": 0.028,
+   "gain": -9
+  },
+  {
+   "name": "touch",
+   "source": "breaks",
+   "pitch": {
+    "from": 800,
+    "to": 2400
+   },
+   "count": 4,
+   "over": 0.012,
+   "gain": -14
+  },
+  {
+   "name": "weight",
+   "source": "push",
+   "from": 140,
+   "to": 82,
+   "fall": 0.01,
+   "ring": 0.09,
+   "rough": 0.2,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 45
+   }
+  ],
+  "drive": 3,
+  "limit": 9
+ },
+ "gain": -3.5,
+ "notes": "A menu's choice: a wooden latch dropping home, a little iron in it. 3.5 dB under its family, as its knock is short."
 }

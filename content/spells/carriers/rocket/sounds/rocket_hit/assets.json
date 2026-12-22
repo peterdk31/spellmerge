@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rocket/sounds/rocket_hit/rocket_hit.sound.json",
-			"recipe_hash": "sha256:933db73333b7a16d270c0dfea8eedfd9d4b00f22e0a7bf7499f26813c52bf2bd",
-			"audio_hash": "sha256:f1e551787d735dea68f2ea5fe6ebba60554bfb190cba87b5ee74dfb5520771ac",
+			"recipe_hash": "sha256:4a193d756c5f8911552580b8af4b44467e6d2bbfef2f6a839ab633da9aef2db8",
+			"audio_hash": "sha256:3c8cfc5c0e147df214e272b2dcee1015f4f717dba24b5fcfbc675494fad3feba",
 			"loudness": -32.0,
-			"peak": -13.4
+			"peak": -11.9
 		},
 		{
 			"path": "content/spells/carriers/rocket/sounds/rocket_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rocket/sounds/rocket_hit/rocket_hit.sound.json",
-			"recipe_hash": "sha256:933db73333b7a16d270c0dfea8eedfd9d4b00f22e0a7bf7499f26813c52bf2bd",
-			"audio_hash": "sha256:026d7196ebb3807527beaebbb0cc8d41bf728bc47aa08413ff52716dbf14e47d",
+			"recipe_hash": "sha256:4a193d756c5f8911552580b8af4b44467e6d2bbfef2f6a839ab633da9aef2db8",
+			"audio_hash": "sha256:bc4cd067c51ca9f84a34da0ffc787660b2a113748fc9532b4040b7e24d85ceca",
 			"loudness": -32.0,
-			"peak": -13.9
+			"peak": -12.1
 		},
 		{
 			"path": "content/spells/carriers/rocket/sounds/rocket_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rocket/sounds/rocket_hit/rocket_hit.sound.json",
-			"recipe_hash": "sha256:933db73333b7a16d270c0dfea8eedfd9d4b00f22e0a7bf7499f26813c52bf2bd",
-			"audio_hash": "sha256:4f3bd07f9b3246fa08d9af9e90a861391c60e0f87ff688714fe3af4f44ffbe93",
+			"recipe_hash": "sha256:4a193d756c5f8911552580b8af4b44467e6d2bbfef2f6a839ab633da9aef2db8",
+			"audio_hash": "sha256:ad80e3f4f51481d9cf03e6dc79cca79074bd0e65f2229de2adc81b1a1c60133f",
 			"loudness": -32.0,
-			"peak": -14.1
+			"peak": -11.9
 		},
 		{
 			"path": "content/spells/carriers/rocket/sounds/rocket_hit/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/rocket/sounds/rocket_hit/rocket_hit.sound.json",
-			"recipe_hash": "sha256:933db73333b7a16d270c0dfea8eedfd9d4b00f22e0a7bf7499f26813c52bf2bd",
-			"audio_hash": "sha256:7f776034729617fa7ce522d77c58756901ee831647f0e14d81a8599bf0eb109a",
+			"recipe_hash": "sha256:4a193d756c5f8911552580b8af4b44467e6d2bbfef2f6a839ab633da9aef2db8",
+			"audio_hash": "sha256:26d32995684c0775318182d171a59869c136218e76edef44f46e99708e24e822",
 			"loudness": -32.0,
-			"peak": -13.5
+			"peak": -13.6
 		}
 	]
 }

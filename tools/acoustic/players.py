@@ -1,15 +1,14 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Players: sections of bowed strings, singers and brass that play whole phrases, and the struck
-instruments (piano, harp, drums, bells, cymbals) that play notes.
+"""Players: a section of brass that plays whole phrases, the struck instruments (piano, harp, drums,
+bells, cymbals), which play notes, and `play`, which gives a line to whichever instrument it is for
+(the strings and singers have modules of their own: cello.py, strings.py, choir.py, crowd.py).
 
 A phrase is played by every player of the section on their own: their own tuning, their own moment to
-move, their own vibrato, a hand or breath that is never quite still. A player's string (or throat, or
-lips) makes one bright wave whose pitch follows the phrase; the section's bodies (a few desks of cellos,
-say, each with resonances of its own) then colour it, and because the wave's pitch moves under a body that
-does not, every harmonic swells and fades by itself, which is most of what makes a bowed note sound alive.
-How hard they play opens the tone (`soft` to `loud`, two curves of the body), so a crescendo changes
-colour and not only level.
+move, a breath that is never quite still. A player's lips make one bright wave whose pitch follows the
+phrase; the section's bodies then colour it, and because the wave's pitch moves under a body that does
+not, every harmonic swells and fades by itself. How hard they play opens the tone (`soft` to `loud`, two
+curves of the body), so a crescendo changes colour and not only level.
 """
 
 from __future__ import annotations
@@ -20,9 +19,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from acoustic import dsp, struck
+from acoustic import cello, choir, crowd, dsp, paint, strings, struck
 from acoustic.dsp import RATE, Buffer
 from acoustic.lines import Note
+from acoustic.stereo import pan
 
 CONTROL = 64  # samples between a player's control points
 TABLE = 32768  # so fine a table needs no interpolation
@@ -55,13 +55,10 @@ def phrases(notes: list[Note]) -> list[Phrase]:
 
 
 @functools.lru_cache(maxsize=256)
-def _wave(harmonics: int, slope: float, point: float) -> np.ndarray:
-    """One cycle of a string's (or voice's) wave: every harmonic in step, falling by `slope`, thinned
-    where `point` (where along the string it is bowed) sits on a still place."""
+def _wave(harmonics: int, slope: float) -> np.ndarray:
+    """One cycle of the lips' wave: every harmonic in step, falling by `slope`."""
     h = np.arange(1, harmonics + 1)
     level = h ** -slope
-    if point > 0.0:
-        level = level * (0.35 + 0.65 * np.abs(np.sin(np.pi * h * point)) / np.abs(np.sin(np.pi * point)) * 0.6)
     taper = np.cos(0.5 * np.pi * h / (harmonics + 1)) ** 0.5
     spectrum = np.zeros(TABLE // 2 + 1, dtype=complex)
     spectrum[1:harmonics + 1] = -0.5j * level * taper * TABLE
@@ -79,7 +76,7 @@ def _bodies(spec_key: tuple, group: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def section(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
-    """A line played by a section (`spec` a checked `bowed`, `voice` or `brass` instrument) into a
+    """A line played by a section (`spec` a checked `brass` instrument) into a
     stereo buffer of `n` samples; what sounds past its end comes round to its start."""
     out = np.zeros((n, 2))
     for index, phrase in enumerate(phrases(notes)):
@@ -120,7 +117,7 @@ def _phrase(phrase: Phrase, spec: dict, name: str) -> Buffer:
     loud = np.array([note.level for note in notes])
     ends_loud = np.array([note.level_end for note in notes])
     # The dynamic of the whole phrase, 0 to 1, moving through each note from its level to its last.
-    bite = np.zeros(points)  # the bow's first grip, or the tongue's: brighter and rougher for a moment
+    bite = np.zeros(points)  # the tongue's first blow: brighter and rougher for a moment
     for s, note in zip(starts, notes):
         hard = {"legato": 0.1, "accent": 0.7, "marcato": 1.0, "staccato": 0.6}[note.touch]
         bite = np.maximum(bite, np.where(t >= s - 0.01, hard * np.exp(-np.maximum(t - s, 0.0) / 0.06), 0.0))
@@ -150,7 +147,7 @@ def _phrase(phrase: Phrase, spec: dict, name: str) -> Buffer:
             if k == 0 or note.touch != "legato":
                 low = 0.0 if k == 0 else 0.45
                 begin_curve = low + (1.0 - low) * _s(since / attack)
-            else:  # a slurred note: the bow turns or the breath leans, and the tone barely dips
+            else:  # a slurred note: the breath leans, and the tone barely dips
                 begin_curve = 1.0 - spec["dip"] * np.exp(-(since / 0.05) ** 2)
             shape = begin_curve
             if note.touch in ("accent", "marcato", "staccato"):
@@ -174,10 +171,10 @@ def _phrase(phrase: Phrase, spec: dict, name: str) -> Buffer:
                      + spec["vibrato"] * 0.004 * depth * np.roll(shake, 2))
         phase = np.cumsum(_between(2.0 ** (semis / 12.0) / RATE, n)) + r.uniform()
         phase -= np.floor(phase)
-        cycle = _wave(harmonics, spec["slope"], float(np.round(r.uniform(0.09, 0.13), 2)) if spec["source"] == "bowed" else 0.0)
+        cycle = _wave(harmonics, spec["slope"])
         level = _between(np.maximum(amp, 0.0), n)
         dry[p % groups] += cycle[(phase * TABLE).astype(np.int32)] * level
-        # The hair's grip or the breath: noise that comes in time with the wave.
+        # The breath: noise that comes in time with the wave.
         open_ = 1.0 - phase
         grip[p % groups] += level * (0.45 + 0.9 * open_ * open_ * open_)
     level = dsp.db(-spec["range"]) ** (1.0 - np.interp(np.arange(n) / RATE - LEAD, t, dynamic))
@@ -204,16 +201,6 @@ def _between(points: np.ndarray, n: int) -> np.ndarray:
 def _s(u: np.ndarray) -> np.ndarray:
     u = np.clip(u, 0.0, 1.0)
     return u * u * (3.0 - 2.0 * u)
-
-
-def pan(x: Buffer, side: float) -> Buffer:
-    """Mono into stereo at `side` (-1 left to 1 right): a little louder and a hair sooner on that side."""
-    angle = (side + 1.0) * math.pi / 4.0
-    late = int(round(abs(side) * 0.0006 * RATE))
-    left, right = x * math.cos(angle) * math.sqrt(2.0), x * math.sin(angle) * math.sqrt(2.0)
-    if late:  # rolled, so a loop stays round; a part ends in silence, so nothing is heard to come round
-        left, right = (np.roll(left, late), right) if side > 0 else (left, np.roll(right, late))
-    return np.stack([left, right], axis=1)
 
 
 # --- Struck instruments ------------------------------------------------------------------------
@@ -302,17 +289,79 @@ def cymbal(note: Note, spec: dict, r: np.random.RandomState) -> Buffer:
     return dsp.ends(out, 0.01) * note.level ** 1.3
 
 
-SECTIONS = ("bowed", "voice", "brass")
-STRUCK = {"piano": piano, "harp": harp, "drum": drum, "bell": bell, "cymbal": cymbal}
+def hide(note: Note, spec: dict, r: np.random.RandomState) -> Buffer:
+    """A great hide drum: the slap, the skin sagging as it sounds, its shell, and the air it moves; `big`
+    is how long it takes to die. Its players never land quite together."""
+    count, big = spec["players"], spec["big"]
+    n = dsp.size_of(1.5 * big + 0.1)
+    out = np.zeros((n, 2))
+    for p in range(count):
+        hz = note.hz * r.uniform(0.95, 1.06)
+        level = float(np.clip(note.level * r.uniform(0.88, 1.05) * (1.0 if note.touch == "legato" else 1.12), 0.05, 1.0))
+        m = dsp.size_of(1.5 * big)
+        skin = struck.skin({"pitch": hz, "hardness": 0.35 + 0.3 * level, "velocity": level, "ring": 0.7 * big, "bend": 0.10,
+                            "knock": 0.3, "shell": 0.2}, m, 1.0, 1.0, r)
+        tone = paint.curve([(hz * 1.2, -20), (hz * 2.4, 3), (hz * 5, 1), (hz * 11, -4 + 4 * level), (2600, -13 + 8 * level), (9000, -40)])
+        fall = paint.curve([(hz * 2.4, 0.2 * big), (hz * 5, 0.12), (hz * 11, 0.06), (2600, 0.025)])
+        slap = paint.painted(m, r, lambda f, t: tone(f) + paint.dying(t, 0.0, 0.0008, fall(f)), 0.35, 60.0)
+        x = paint.unit(skin) + paint.unit(slap) * (0.45 + 0.35 * level) \
+            + paint.unit(paint.push(m, r, hz * 1.7, hz * 0.95, 0.02, 0.45 * big, 0.3)) * 0.6
+        x = dsp.ends(dsp.saturate(x, 5.0), 0.0008) * level ** 1.5
+        late = int(abs(r.normal(0, 0.009)) * RATE) if p else 0
+        x = np.concatenate([np.zeros(late), x])[:n]
+        out[:len(x)] += pan(x, spec["width"] * (p * 2 / (count - 1) - 1) if count > 1 else 0.0) / math.sqrt(count)
+    return dsp.ends(out, 0.0004)
+
+
+STRUCK = {"piano": piano, "harp": harp, "drum": drum, "hide": hide, "bell": bell, "cymbal": cymbal, "crowd": crowd.crowd}
+STEADY = ("cymbal", "crowd")  # these do not strike, so they are never early or late
+REST = 1.5  # seconds of rest a line is cut at, for the players who play a whole stretch at once
+
+
+def _stretches(notes: list[Note]) -> list[tuple[int, list[Note]]]:
+    """The line cut at its long rests, each with its first note's place in the line."""
+    out: list[tuple[int, list[Note]]] = []
+    for k, note in enumerate(notes):
+        if not out or note.start - (out[-1][1][-1].start + out[-1][1][-1].seconds) > REST:
+            out.append((k, []))
+        out[-1][1].append(note)
+    return out
+
+
+def _vowels(notes: list[Note], first: int, spec: dict) -> list[str]:
+    """What each note is sung on: the instrument's own vowels in turn, or, when it names none, the mouth
+    opening as they sing louder."""
+    said = spec.get("vowels", "").split()
+    if said:
+        return [said[(first + k) % len(said)] for k in range(len(notes))]
+    levels = [max(note.level, note.level_end) for note in notes]
+    return ["oo" if level < 0.36 else "oh" if level < 0.5 else "ah" for level in levels]
 
 
 def play(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
     """One line of an instrument, into a loop of `n` samples."""
-    if spec["source"] in SECTIONS:
+    source = spec["source"]
+    if source == "brass":
         return section(notes, n, spec, name)
     out = np.zeros((n, 2))
+    if source == "strings":
+        for start, part in strings.strings(notes, name, spec):
+            place_round(out, part, int(start * RATE))
+        return out
+    if source in ("cello", "choir"):
+        for first, some in _stretches(notes):
+            lead = some[0].start - 0.4
+            moved = [note.moved(-lead) for note in some]
+            seconds = moved[-1].start + moved[-1].seconds + 1.6
+            if source == "cello":
+                part = cello.cello(moved, seconds, f"{name}/{first}", spec)
+            else:
+                part = choir.choir(moved, _vowels(some, first, spec), seconds, f"{name}/{first}", spec)
+            place_round(out, dsp.ends(part, 0.01), int(lead * RATE))
+        return out
     for k, note in enumerate(notes):
         r = dsp.dice(name, k)
-        note = note.moved(float(r.normal(0.0, spec["loose"])) if spec["source"] != "cymbal" else 0.0)
-        place_round(out, STRUCK[spec["source"]](note, spec, r), int(note.start * RATE))
+        note = note if source in STEADY else note.moved(float(r.normal(0.0, spec["loose"])))
+        place_round(out, STRUCK[source](note, spec, r), int(note.start * RATE))
     return out
+

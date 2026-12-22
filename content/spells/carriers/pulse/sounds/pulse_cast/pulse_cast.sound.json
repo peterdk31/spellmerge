@@ -1,64 +1,36 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.18200000000000002,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 209
-	},
-	"layers": [
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 260,
-				"to": 130
-			},
-			"length": 0.078,
-			"gain": -4,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 700,
-				"q": 0.6,
-				"to": 259.0
-			},
-			"length": 0.10400000000000001,
-			"gain": 0,
-			"amp": {
-				"attack": 0.008,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 700,
-				"q": 0.6,
-				"to": 250
-			},
-			"length": 0.18,
-			"gain": -6,
-			"amp": {
-				"attack": 0.03,
-				"shape": "perc",
-				"power": 1.5
-			}
-		}
-	],
-	"notes": "A pulse's cast: a pop (260 to 130 Hz) and a soft puff of air spreading after it. It sits 8 dB under the family's level (gain -8): a cast comes every half second or so, so it stays soft under the fight.",
-	"gain": -8,
-	"fx": {
-		"lowpass": 1300
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 15
+ },
+ "layers": [
+  {
+   "source": "shove",
+   "weight": 0.6,
+   "dry": 0.2,
+   "size": 0.9
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.4,
+  "mix": -14
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 34
+   }
+  ],
+  "drive": 5,
+  "limit": 14
+ },
+ "gain": -7,
+ "notes": "The Pulse goes out all round: the heavy shove, broader and quicker over."
 }

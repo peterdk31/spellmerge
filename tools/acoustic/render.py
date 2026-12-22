@@ -14,15 +14,19 @@ import os
 
 import numpy as np
 
-from acoustic import dsp, instruments, lines, meter, players, recipe as recipes, score as scores, space, struck, weather
+from acoustic import blows, dsp, instruments, lines, meter, paint, players, recipe as recipes, score as scores, space, stereo, struck, weather
 from acoustic.dsp import RATE, Buffer
 from acoustic.rooms import ROOMS
 
-SOURCES = {"body": struck.body, "skin": struck.skin, "thump": struck.thump, "debris": struck.debris, "air": weather.air,
-           "fire": weather.fire, "water": weather.water, "sparks": weather.sparks, "thunder": weather.thunder}
+SOURCES = {"body": struck.body, "skin": struck.skin, "debris": struck.debris, "air": weather.air,
+           "water": weather.water,
+           "painted": paint.painted_source, "shock": paint.shock_source, "breaks": paint.breaks_source, "push": paint.push_source,
+           "chatter": paint.chatter,
+           "impact": blows.impact, "shove": blows.shove, "shot": blows.shot, "lightning": blows.lightning}
 HELD_TAIL = 0.25  # a held sound's tail, folded over its start, as a share of its seconds
 HELD_TAIL_MAX = 1.0
 EVEN = -20.0  # LUFS: every variant of a one-shot before the bake places it
+SOFT = 0.0001  # seconds a sound takes from silence: no click, and a crack still cracks
 FADE = 0.35  # the share of a one-shot's end it fades out over
 
 
@@ -59,7 +63,7 @@ def _layer(layer: dict, n: int, pitch: float, time: float, r: np.random.RandomSt
     x = dsp.saturate(x, layer.get("drive", 0.0))
     loudest = _loudest(x, 0.05)
     level = dsp.db(layer.get("gain", 0.0)) * (0.25 / loudest if loudest > 0.0 else 0.0)
-    return dsp.ends(x, 0.0005) * level
+    return dsp.ends(x, SOFT) * level
 
 
 def _loudest(x: Buffer, seconds: float) -> float:
@@ -112,7 +116,7 @@ def sound(recipe: dict, variant: int = 1) -> Buffer:
     x = _master(dry, recipe.get("master", {}), False)
     if held:
         return _fold(x[lead:], n, tail)
-    x = x * dsp.rise(n, 0.0008)
+    x = x * dsp.rise(n, SOFT)
     fade = int(n * FADE)
     x[n - fade:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(1, fade + 1) / fade)
     # Chance makes some variants louder than others; each is brought to one loudness, and the
@@ -146,9 +150,18 @@ def _stem(score: dict, name: str) -> Buffer:
     out = dsp.saturate(out, spec.get("drive", 0.0), circular=True)
     side = spec.get("pan", 0.0)
     if side:
-        middle = players.pan(np.mean(out, axis=1), side)
+        middle = stereo.pan(np.mean(out, axis=1), side)
         out = middle * abs(side) ** 0.5 + out * (1.0 - abs(side) ** 0.5)
-    return out * dsp.db(spec.get("gain", 0.0))
+    loudest = _loudest(out, 0.5)  # each instrument is as loud as any other before its gain, so gains are a balance
+    return out * (dsp.db(spec.get("gain", 0.0)) / loudest) if loudest > 0.0 else out
+
+
+def _ride(score: dict) -> Buffer:
+    """The hand on the level through the piece, in dB a sample: straight between the score's points, and
+    round the loop's end."""
+    clock, n = scores.clock(score), scores.loop_samples(score)
+    seconds = [clock.at(bar * score["beats"]) for bar, _ in score["ride"]]
+    return np.interp(np.arange(n) / RATE, seconds, [value for _, value in score["ride"]], period=clock.seconds)
 
 
 def _job(job: tuple[dict, str]) -> Buffer:
@@ -176,5 +189,7 @@ def music(score: dict, workers: int | None = None) -> dict[str, Buffer]:
         if room:
             sent = sum(parts[name] * dsp.db(score["instruments"][name].get("send", 0.0)) for name in layer["instruments"])
             dry = dry + space.wet(sent, room["kind"], room.get("seconds", ROOMS[room["kind"]].seconds), True) * dsp.db(room["mix"])
+        if "ride" in score:
+            dry = dry * dsp.db(_ride(score))[:, None]
         out[layer["id"]] = _master(dry, score.get("master", {}), True) * dsp.db(layer.get("gain", 0.0))
     return out

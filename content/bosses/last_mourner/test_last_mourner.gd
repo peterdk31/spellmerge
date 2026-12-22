@@ -84,6 +84,9 @@ func test_its_staff_rises_and_then_its_shroud_forms() -> void:
 func test_its_entrance_and_intro_are_heard_and_over_in_time() -> void:
 	var entrance: BossEntrance = MOURNER.entrance
 	for stage: EntranceStage in entrance.stages:
+		if stage.id == &"dark":  # the room's light going down: silent on purpose
+			check_equal(stage.cue, &"", "the dark comes unheard")
+			continue
 		check(String(stage.cue).begins_with("mourner_"), "%s has a cue of its own" % stage.id)
 		check(stage.from + _longest(stage.cue) <= entrance.seconds + 0.01, "%s is over when it stands" % stage.cue)
 	var intro: BossIntro = MOURNER.boss_intro

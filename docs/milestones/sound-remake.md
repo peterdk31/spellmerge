@@ -19,7 +19,6 @@ Each is one session's and one PR, and no two touch the same file: a sound's file
 
 | | Batch | Sounds | Ids |
 | --- | --- | --- | --- |
-| 0 | The engine's own next PR: new sources (water, wind, the Void, creatures, plucked and trembling strings, brass, woodwinds) | 0 | |
 | 1 | Music: the crypt (**done**, picked by the owner 2026-12-22) | 1 | `crypt_halls` |
 | 2 | Music: the Bound Three (two layers) (**done**, picked by the owner 2026-12-22) | 1 | `boss_bound_three` |
 | 3 | Element voices and card effects | 11 | `blast_boom`, `mend_hint`, `mend_hum`, `siphon_pull`, `storm_hint`, `storm_hum`, `void_hint`, `void_hum`, `water_hint`, `water_hum`, `zap_crack` |
@@ -32,7 +31,7 @@ Each is one session's and one PR, and no two touch the same file: a sound's file
 | 10 | Rooms, spawns and the hub's events | 24 | `amb_crypt_air`, `amb_crypt_drip`, `amb_crypt_drip_double`, `amb_crypt_rumble`, `amb_hub_dark`, `amb_hub_gust`, `amb_hub_void`, `amb_hub_wind`, `awaken_pulse_1`, `awaken_pulse_2`, `awaken_pulse_3`, `circle_wake`, `dust_scatter`, `enemy_materialize`, `enemy_spawn`, `eyes_blink`, `folk_freed`, `guide_talk`, `islet_rise`, `pillar_break`, `pillar_crack`, `room_start`, `rune_flare`, `stone_lit` |
 | 11 | Menus, pickups and loot | 12 | `loot_common`, `loot_fabled`, `loot_rare`, `loot_uncommon`, `loot_very_rare`, `pickup_card`, `pickup_key`, `pickup_potion`, `pickup_reroll`, `pickup_reward`, `ui_back`, `ui_deny` |
 
-Batch 3 goes first of the effects: it settles the elements' voices that 4 to 8 lean on. It needs batch 0's new sources (gales, waves, the Void), so that goes before it.
+Batch 3 goes first of the effects: it settles the elements' voices that 4 to 8 lean on. Its sources are in the engine: `gale`, `splash`, `surge`, `hollow` and `crackle` (tools/README.md, "Sound"); `throat` is for creatures and bosses.
 
 ## Moving off version 1
 

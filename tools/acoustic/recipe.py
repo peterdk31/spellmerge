@@ -10,7 +10,7 @@
      "room": {"kind": "crypt", "mix": -10}, "master": {"eq": [], "drive": 3, "glue": {"threshold": -2, "ratio": 2}},
      "notes": "..."}
 
-A layer is a source of struck.py, weather.py, paint.py or blows.py, or an instrument (instruments.py) playing a `line`
+A layer is a source (SOURCES, below, has each one's keys), or an instrument (instruments.py) playing a `line`
 (lines.py; a beat is a second). Its `env` is `attack`, `hold` and `decay` (the time to die by 60 dB), or
 `points`, [seconds, level] each; its `eq` a list of sections; `send` how much of it the room hears, in
 dB off the room's `mix`. A layer at `gain` 0 is as loud as any other at 0 (its loudest twentieth of a
@@ -50,6 +50,29 @@ def _list(item: Check, most: int, what: str) -> Check:
         for i, one in enumerate(value):
             item(one, f"{where}[{i}]")
     return check
+
+
+def _moments(value: Any, where: str, level: Check) -> None:
+    """[second, level] points, going up in time."""
+    if not isinstance(value, list) or not 1 <= len(value) <= 24:
+        raise SoundError(where, "must be a list of 1 to 24 [second, level] points")
+    last = -1.0
+    for i, point in enumerate(value):
+        if not isinstance(point, list) or len(point) != 2:
+            raise SoundError(f"{where}[{i}]", "must be [second, level]")
+        number(0.0, 60.0)(point[0], f"{where}[{i}][0]")
+        level(point[1], f"{where}[{i}][1]")
+        if point[0] <= last:
+            raise SoundError(f"{where}[{i}]", "its points go up in time")
+        last = point[0]
+
+
+def _rate(value: Any, where: str) -> None:
+    often = number(0.5, 200.0)
+    if isinstance(value, list):
+        _moments(value, where, often)
+    else:
+        often(value, where)
 
 
 def _point(value: Any, where: str) -> None:
@@ -104,10 +127,21 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "chatter": ({"pitch": _hz, "rate": objects({"from": number(1.0, 2000.0), "to": number(1.0, 2000.0)}, ("from",)),
                  "bouts": number(0.05, 40.0), "last": number(0.01, 10.0), "uneven": _share, "material": choice(tuple(MATERIALS)),
                  "hardness": _share, "ring": number(0.02, 10.0)}, ("pitch", "rate", "bouts", "last")),
+    "crackle": ({"rate": _rate, "snaps": lambda v, w: _moments(v, w, number(0.05, 1.0)), "deep": number(0.5, 3.0)}, ("rate",)),
+    "flame": ({"rate": number(0.2, 3.0)}, ()),
+    "gale": ({"pitch": number(60.0, 4000.0), "rate": number(0.05, 6.0), "last": number(0.1, 12.0), "howl": _share}, ("pitch",)),
+    "splash": ({"size": number(0.1, 6.0), "spray": _share}, ()),
+    "surge": ({"pitch": number(60.0, 1200.0), "rate": number(0.05, 6.0), "last": number(0.1, 12.0), "spray": _share}, ()),
+    "hollow": ({"pitch": number(20.0, 800.0), "rate": number(0.05, 8.0), "last": number(0.05, 12.0), "sink": number(-24.0, 24.0),
+                "cold": _share}, ("pitch",)),
+    "throat": ({"pitch": moving(15.0, 1200.0), "size": number(0.3, 6.0), "rough": _share, "gape": _share}, ("pitch",)),
     "impact": (KNOBS, ()), "shove": (KNOBS, ()), "shot": (KNOBS, ()), "lightning": (KNOBS, ()),
     "debris": ({"material": choice(tuple(MATERIALS)), "pitch": RANGE, "count": number(1, 400, whole=True),
                 "over": number(0.01, 10.0), "bunch": number(0.2, 6.0), "hardness": _share, "ring": number(0.02, 4.0),
                 "modes": number(1, 20, whole=True)}, ("material", "pitch", "count")),
+    "bounces": ({"material": choice(tuple(MATERIALS)), "pitch": RANGE, "count": number(1, 60, whole=True), "gap": number(0.004, 2.0),
+                 "keep": number(0.3, 1.5), "lose": number(-6.0, 24.0), "uneven": number(0.0, 0.5), "hardness": _share,
+                 "ring": number(0.02, 4.0), "modes": number(1, 40, whole=True)}, ("material", "pitch", "count", "gap")),  # bounces.py
     "air": ({"pitch": moving(25.0, 12000.0), "focus": number(0.3, 12.0), "gust": number(0.0, 2.0), "rate": number(0.2, 60.0)},
             ("pitch",)),
     "water": ({"pitch": RANGE, "count": number(1, 600, whole=True), "over": number(0.02, 60.0), "bunch": number(0.2, 6.0),
@@ -183,6 +217,10 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
             raise SoundError(f"layers[{i}].start", "starts after the sound ends")
         if kind == "held" and (off := [key for key in ("start", "length", "env") if key in layer]):
             raise SoundError(f"layers[{i}].{off[0]}", "a held sound's layers go on all the way round: they have no start, length or env")
+        if kind == "held" and (timed := [key for key in ("rate", "snaps") if isinstance(layer.get(key), list)]):
+            raise SoundError(f"layers[{i}].{timed[0]}", "a held sound goes round and round: nothing in it comes at a second of its own")
+        if "snaps" in layer and layer.get("start", 0.0) + layer["snaps"][-1][0] >= recipe["seconds"]:
+            raise SoundError(f"layers[{i}].snaps", "its last one is after the sound ends")
         if "line" in layer:
             last = max(note.beat for note in lines.parse(layer["line"], 1.0, "")[0])
             if layer.get("start", 0.0) + last >= recipe["seconds"]:

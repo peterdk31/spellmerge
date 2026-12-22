@@ -194,7 +194,7 @@ func test_shots_are_drawn_about_their_hit_size_in_whole_pixels() -> void:
 	mgr.update_draw(1.0)
 	var buffer: PackedFloat32Array = mgr._draw_node.multimesh.buffer
 	check(slot >= 0 and is_equal_approx(buffer[3], 100.0) and is_equal_approx(buffer[7], 100.0), "a flying shot's instance holds its head where it is drawn")
-	check_equal(buffer[0], 5.0, "and its hit radius in the transform's x axis, as large as a foe's is drawn")
+	check_equal(roundi(buffer[0]), -1, "and no path in the transform's x axis (its tail is motes)")
 	check_equal(roundi(buffer[5]), ManagerScript.HEAD_LIVE, "flagged alive: the core is drawn")
 
 
@@ -635,7 +635,7 @@ func test_a_shot_is_drawn_as_its_core_told_its_way() -> void:
 	var found: bool = false
 	for i in mgr._draw_node.multimesh.visible_instance_count:
 		var at: int = i * ManagerScript.DRAW_STRIDE
-		check_equal(buffer[at], 4.0, "its hit radius")
+		check_equal(buffer[at], -1.0, "no path")
 		if is_equal_approx(buffer[at + 7], 100.0):
 			found = true
 			check(buffer[at + 1] > 1.0 and is_zero_approx(buffer[at + 4]), "it flies right: its way, %s" % [Vector2(buffer[at + 1], buffer[at + 4])])
@@ -692,9 +692,7 @@ func test_a_shot_core_is_drawn_at_the_arts_detail() -> void:
 	var include: String = FileAccess.get_file_as_string("res://core/projectiles/shot_head.gdshaderinc")
 	check(not include.contains("const float HEAD_DETAIL"), "it reads the one ART_DETAIL (shot_palette), tied to ArtDetail.DETAIL there")
 	check(include.contains("vec2 px = floor(at * ART_DETAIL);") and include.contains("vec2 A = floor(P * ART_DETAIL);"), "its middle and its pixels are art pixels")
-	check(include.contains("float half_size = ((foe ? r : reach) + 2.0) / ART_DETAIL;"), "its box holds its rays and its edge, in world units")
-	# The owner, 2026-12-22: "Bigger and clearer", and what touches you is what hits you.
-	check(include.contains("float r = foe ? hits * ART_DETAIL"), "a foe's bead is as large as it hits")
+	check(include.contains("float half_size = (reach + 2.0) / ART_DETAIL;"), "its box holds its rays and its edge, in world units")
 	var fragments: String = include.get_slice("// ---- Fragments ----", 1)
 	var line: int = fragments.find("on_line(A + 0.5")
 	var edge: int = fragments.find("shadow edge, on the lower right")

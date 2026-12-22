@@ -88,7 +88,7 @@ The floor is seen **square**, straight down: floor tiles are square and never sq
 | **Player 3** (green) | `#1f4a3a` | `#3f8f4f` | `#8fd46a` | Player 3 |
 | **Player 4** (purple) | `#4a2a6b` | `#8a4fc4` | `#c99af0` | Player 4 |
 
-The player colours belong to the players: enemies, props and tiles don't use them, so a colour on screen always means a player. Blight is the enemies' counterpart: it marks an enemy's spell, and nothing else uses it. An enemy's flying shot is a round, bright bead with a dark edge, exactly as large as it hits (the owner, 2026-12-22), so it reads on any floor and is never taken for a player's. Everything else shares the other materials. New element colours (poison and so on) are added to this table when their spells are built; until then, don't invent one.
+The player colours belong to the players: enemies, props and tiles don't use them, so a colour on screen always means a player. Blight is the enemies' counterpart: it marks an enemy's spell, and nothing else uses it. Everything else shares the other materials. New element colours (poison and so on) are added to this table when their spells are built; until then, don't invent one.
 
 ## Light and shading
 

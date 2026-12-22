@@ -11,8 +11,7 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // off (S3) and a dash's speed streaks (S5); the tail this shader once drew from each shot's path
 // (a texture of the paths) is gone with the paths. Everything is drawn axis-aligned on the art's
 // pixel grid (two art pixels a world unit, ART_DETAIL; ART2): the core is a shaded bead lit from the
-// top-left with a `+` of one-pixel rays whatever way the shot flies. A foe's (the enemy ramp's) is a
-// round bead as large as it hits, with a dark edge (the owner, 2026-12-22: "Bigger and clearer").
+// top-left with a `+` of one-pixel rays whatever way the shot flies.
 //
 // PARTICLES ARE GEOMETRY (the owner, 2026-10-29). Windows browsers compile WebGL through
 // Direct3D, and a big, branchy fragment stage took the compiler about 90 s on a real GPU, until
@@ -29,7 +28,7 @@ render_mode blend_premul_alpha, world_vertex_coords;
 // along each axis, so the box is inside it, and the fragment stage cuts it to the box (`box`), a
 // pixel in it when its centre is, as a square's two triangles take it.
 // The instance carries its data in its transform (the batch must sit untransformed at the
-// origin): origin the head (where the shot is drawn this frame), x axis (its hit radius, the way it flies' y),
+// origin): origin the head (where the shot is drawn this frame), x axis (-1, the way it flies' y),
 // y axis (the way it flies' x, HF_* flags). The colour and the custom data are the look
 // (`shot_look.gdshaderinc`; worked out per vertex here, `look_from_color`).
 

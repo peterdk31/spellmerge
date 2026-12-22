@@ -228,10 +228,5 @@ position = Vector2(224, 32)
 script = ExtResource("socket")
 facing = 0
 
-[node name="SocketSouth" type="Node2D" parent="."]
-position = Vector2(768, 480)
-script = ExtResource("socket")
-facing = 2
-
 [node name="SocketPreview" type="Node2D" parent="."]
 script = ExtResource("socket_preview")

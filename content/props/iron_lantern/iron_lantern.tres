@@ -30,6 +30,7 @@ texture = ExtResource("4")
 offset = Vector2(6, 4)
 frames = 8
 fps = 8.0
+starts_by_place = true
 blend = 0.8
 pulse = 0.15
 motion_seconds = 3.1

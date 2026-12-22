@@ -204,16 +204,16 @@ prop = ExtResource("open_grave")
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="Player1" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(288, 288)
+position = Vector2(90, 212)
 
 [node name="Player2" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(320, 288)
+position = Vector2(118, 212)
 
 [node name="Player3" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(352, 288)
+position = Vector2(90, 240)
 
 [node name="Player4" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(384, 288)
+position = Vector2(118, 240)
 
 [node name="EnemySpawns" type="Node2D" parent="."]
 
@@ -221,7 +221,7 @@ position = Vector2(384, 288)
 position = Vector2(336, 256)
 
 [node name="Enemy2" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(104, 216)
+position = Vector2(164, 146)
 
 [node name="Enemy3" type="Marker2D" parent="EnemySpawns"]
 position = Vector2(568, 216)

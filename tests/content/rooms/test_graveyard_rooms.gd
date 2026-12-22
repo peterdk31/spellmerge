@@ -18,6 +18,8 @@ const HALL_SIZE := Vector2(672.0, 352.0)
 const RESTING := Vector2(336.0, 256.0)
 const HEART: float = 42.0
 const RAISED_LEAST: float = 285.0
+## How far from it the players start at least.
+const PLAYERS_LEAST: float = 200.0
 ## The look of each Fallen Staff's element, as its role ends.
 const LOOKS: Array[String] = ["crook", "claw", "ring"]
 ## No holding or raised staff within this much of a corner of the hall's floor.
@@ -49,6 +51,8 @@ func test_it_has_a_rest_a_hall_and_eight_fights() -> void:
 	for room: RoomBase in _rooms(&"fight"):
 		var size: Vector2 = PieceShape.of_room(room).size
 		check(size.x >= FIGHT_LEAST.x and size.y >= FIGHT_LEAST.y and size.x <= FIGHT_MOST.x and size.y <= FIGHT_MOST.y, "%s is of the plan's sizes: %s" % [room.id, size])
+		var sockets: int = room.places().socket_at.size()
+		check(sockets == 2 or sockets == 3, "%s has two or three sockets: %d" % [room.id, sockets])
 	check(_rooms(&"rest")[0].places().socket_at.size() >= 2, "the rest is walked through")
 
 
@@ -105,6 +109,12 @@ func test_the_hall_has_its_stones_and_its_staffs() -> void:
 		check_equal((places.get(StringName(PropBase.ROLE_WAKES + look), []) as PackedVector2Array).size(), 2, "two %s staffs to be raised" % look)
 		check_equal((places.get(StringName(PropBase.ROLE_WAKES + "holding_" + look), []) as PackedVector2Array).size(), 1, "one %s staff to hold" % look)
 	check_equal((places.get(&"wakes_lying", []) as PackedVector2Array).size(), 3, "three more lie about")
+
+
+## A wizard who comes through the boss's gate late lands on a player's spot: never at the boss's feet.
+func test_the_hall_s_players_start_away_from_its_boss() -> void:
+	for at: Vector2 in _rooms(&"boss")[0].places().player_spawns:
+		check(at.distance_to(RESTING) >= PLAYERS_LEAST, "the player's spot at %s is %.0f px from the boss" % [at, at.distance_to(RESTING)])
 
 
 func test_the_staffs_stand_where_the_fight_needs_them() -> void:

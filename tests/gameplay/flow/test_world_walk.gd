@@ -16,12 +16,13 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
+const WorldHashes := preload("res://tests/support/world_hashes.gd")
 const DT: float = 1.0 / 60.0
 ## A world of two crypt biomes with a hidden join (its seed: hidden joins are rare, so pinned; the
 ## test says so if the generator changes them).
-const HIDDEN_SEED: int = 12
+const HIDDEN_SEED: int = 20
 ## A world whose hidden join is a corner walkway (its box's middle is the corner's void, not floor).
-const CORNER_SEED: int = 148
+const CORNER_SEED: int = 39
 ## Worlds of two biomes whose numbers and rolls are checked.
 const SEEDS: Array[int] = [1, 2, 3]
 
@@ -227,9 +228,15 @@ func test_a_hidden_corner_join_is_walked_onto_once_shown() -> void:
 	_hidden_join_shown_by_both_bosses(CORNER_SEED)
 
 
+## The run its hidden joins' seeds are pinned on: the crypt alone, so an edit of the graveyard's rooms
+## moves none of them.
+func _all_crypt() -> RunDefinition:
+	return WorldHashes.pinned_run(root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition)
+
+
 func _hidden_join_shown_by_both_bosses(seed_value: int) -> void:
 	var walk := WorldWalk.new(root)
-	check(walk.begin(seed_value), "the world starts")
+	check(walk.begin(seed_value, 2, _all_crypt()), "the world starts")
 	var map: BiomeMap = walk.map
 	var hidden: int = map.bridge_joins.find(BiomeMap.JOIN_HIDDEN)
 	check(hidden >= 0, "seed %d's world has a hidden join (pinned: if the generator changed, pick another seed)" % seed_value)
@@ -385,7 +392,7 @@ func _ground(items: Node) -> String:
 
 func test_the_joins_come_back_through_a_snapshot() -> void:
 	var walk := WorldWalk.new(root)
-	check(walk.begin(HIDDEN_SEED), "the world starts")
+	check(walk.begin(HIDDEN_SEED, 2, _all_crypt()), "the world starts")
 	var map: BiomeMap = walk.map
 	var join: int = walk.main_join()
 	var hidden: int = map.bridge_joins.find(BiomeMap.JOIN_HIDDEN)

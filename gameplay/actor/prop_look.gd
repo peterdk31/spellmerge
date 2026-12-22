@@ -173,7 +173,7 @@ func _build(look: PropStateLook, entered: bool) -> void:
 			continue
 		var runs_on: bool = i < before.size() and before[i] != null and before[i].texture == layer.texture
 		if _rested:
-			_ahead[i] = layer.settle_seconds() + _flame_ahead(look, layer)
+			_ahead[i] = layer.settle_seconds() + _place_ahead(layer)
 		elif runs_on and layer.is_animated():
 			_ahead[i] = float(mini(frames_before[i], layer.frames - 1)) / layer.fps
 		# Past the body, a layer new to the look fades in as it is entered.
@@ -190,10 +190,10 @@ func _build(look: PropStateLook, entered: bool) -> void:
 	set_process(_animated())
 
 
-## How far into its round a flame's loop starts (s), by where the prop stands: two lanterns of a room
-## never burn in step. 0 for any other layer, and for a look with no flickering light.
-func _flame_ahead(look: PropStateLook, layer: PropLayer) -> float:
-	if look.light_reach <= 0.0 or look.light_flicker <= 0.0 or not layer.is_animated() or layer.loop_from > 0:
+## How far into its round the loop of `layer` starts (s) by where the prop stands: 0 for a layer that
+## does not ask for it (`PropLayer.starts_by_place`) or does not loop whole.
+func _place_ahead(layer: PropLayer) -> float:
+	if not layer.starts_by_place or not layer.is_animated() or layer.loop_from > 0:
 		return 0.0
 	var at: Vector2 = seen.place_seen()
 	return fposmod(at.x * 0.037 + at.y * 0.061, float(layer.frames) / layer.fps)

@@ -399,13 +399,53 @@ class BlockTest(unittest.TestCase):
     def test_a_flame_is_low_and_soft(self) -> None:
         self.assertLess(centre(render.SOURCES["flame"]({}, 4 * RATE, 1.0, 1.0, dsp.dice("test"))), 150)
 
-    def test_wind_and_water_and_the_void_leave_silence_between(self) -> None:
-        # Air or water that never lets up is heard as static (the owner, 2026-12-22).
-        for layer in ({"source": "gale", "pitch": 400, "rate": 0.4, "last": 0.8}, {"source": "surge", "rate": 0.4, "last": 0.8},
+    def test_water_and_the_void_leave_silence_between(self) -> None:
+        # Water that never lets up is heard as static (the owner, 2026-12-22).
+        for layer in ({"source": "surge", "rate": 0.4, "last": 0.8},
                       {"source": "hollow", "pitch": 60, "rate": 0.5, "last": 0.6}):
             x = render.SOURCES[layer["source"]](layer, 10 * RATE, 1.0, 1.0, dsp.dice("test"))
             loud = np.array([np.sqrt(np.mean(p ** 2)) for p in np.array_split(x, 200)])
             self.assertGreater(float(np.mean(loud < 0.02 * loud.max())), 0.25, layer["source"])
+
+    def wind(self, source: str, **own: float) -> "np.ndarray":
+        return render.SOURCES[source]({"source": source, **own}, 10 * RATE, 1.0, 1.0, dsp.dice("test"))
+
+    def test_a_wind_comes_in_gusts_and_never_stops_dead(self) -> None:
+        def levels(source: str, **own: float) -> "np.ndarray":
+            return np.array([20.0 * math.log10(np.sqrt(np.mean(p ** 2))) for p in np.array_split(self.wind(source, **own), 25)])
+        for source in ("wind_gaps", "wind_open"):
+            level, without = levels(source), levels(source, rate=0.05, last=0.1)
+            swing, still = (np.percentile(x[2:], 95) - np.percentile(x[2:], 10) for x in (level, without))  # past the first gust
+            self.assertGreater(swing, still + 4.0, f"{source} gusts")
+            self.assertGreater(level.min() - level.max(), -45.0, f"{source} never stops")
+
+    def test_each_key_of_a_wind_is_heard(self) -> None:
+        for source, own in (("wind_gaps", {"pitch": 120.0, "sing": 0.0}), ("wind_open", {})):
+            for key, value in {**own, "rate": 2.0, "last": 0.5, "calm": 0.9}.items():
+                self.assertGreater(np.abs(self.wind(source, **{key: value}) - self.wind(source)).max(), 0.01, f"{source} {key}")
+
+    def test_a_wind_past_thinner_things_is_higher(self) -> None:
+        self.assertGreater(centre(self.wind("wind_gaps", pitch=120.0)), 1.5 * centre(self.wind("wind_gaps", pitch=60.0)))
+
+    def test_a_wind_is_low(self) -> None:
+        for source in ("wind_gaps", "wind_open"):
+            hz, power = spectrum(self.wind(source))
+            self.assertLess(power[hz > 1000.0].sum(), 0.01 * power.sum(), source)
+
+    def test_neither_wind_is_static(self) -> None:
+        def stands_out(x: "np.ndarray") -> float:  # how far a moment's strongest tones rise over what is around them
+            frames = np.abs(np.fft.rfft(np.lib.stride_tricks.sliding_window_view(x, 8192)[::4096] * np.hanning(8192), axis=1))[:, 12:120] ** 2
+            return float(np.median(frames.max(axis=1) / np.median(frames, axis=1)))
+
+        def lumps(x: "np.ndarray") -> float:  # 3 for any noise with a steady level
+            parts = x[:len(x) // 4410 * 4410].reshape(-1, 4410)
+            return float(np.median(np.mean(parts ** 4, axis=1) / np.mean(parts ** 2, axis=1) ** 2))
+        static = dsp.equalise(dsp.white(10 * RATE, dsp.dice("static")), [{"type": "low", "hz": 300.0}] * 2)
+        self.assertGreater(stands_out(self.wind("wind_gaps")), 2.0 * stands_out(static), "its notes")
+        self.assertGreater(lumps(self.wind("wind_open")), 1.3 * lumps(static), "its whirls")
+
+    def test_the_notes_in_the_gaps_climb_with_the_wind(self) -> None:
+        self.assertGreater(centre(self.wind("wind_gaps", calm=1.0)), 1.3 * centre(self.wind("wind_gaps", calm=0.2, rate=0.05, last=0.1)))
 
     def test_the_void_is_the_wrong_way_round(self) -> None:
         x = render.SOURCES["hollow"]({"pitch": 60, "last": 0.5}, RATE, 1.0, 1.0, dsp.dice("test"))
@@ -443,7 +483,7 @@ class BlockTest(unittest.TestCase):
             self.assertGreater(np.abs(self.played({"source": source, "players": 1}, "f D3:0.01 r:1", 1.5)).max(), 0.0, source)
 
     def test_a_layer_a_few_samples_long_is_played(self) -> None:
-        for source in ("gale", "splash", "surge", "hollow", "throat"):
+        for source in ("wind_gaps", "wind_open", "splash", "surge", "hollow", "throat"):
             x = render.SOURCES[source]({"pitch": 90}, 3, 1.0, 1.0, dsp.dice("test"))
             self.assertEqual((len(x), bool(np.isfinite(x).all())), (3, True), source)
 

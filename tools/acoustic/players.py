@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Players: a section of brass that plays whole phrases, the struck instruments (piano, harp, plucked
 strings, drums, bells, cymbals), which play notes, and `play`, which gives a line to whichever instrument it is for
-(the strings, the blown and the singers have modules of their own: cello.py, strings.py, trembling.py, blown.py, choir.py, crowd.py).
+(the strings, the blown and the singers have modules of their own: cello.py, strings.py, blown.py, choir.py, crowd.py).
 
 A phrase is played by every player of the section on their own: their own tuning, their own moment to
 move, a breath that is never quite still. A player's lips make one bright wave whose pitch follows the
@@ -20,7 +20,7 @@ from typing import Iterator
 
 import numpy as np
 
-from acoustic import blown, cello, choir, crowd, dsp, hands, paint, strings, struck, trembling
+from acoustic import blown, cello, choir, crowd, dsp, hands, paint, strings, struck
 from acoustic.dsp import RATE, Buffer
 from acoustic.hands import ease, steps
 from acoustic.lines import Note
@@ -369,7 +369,7 @@ def _bowed(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
 
 def _trembling(notes: list[Note], n: int, spec: dict, name: str) -> Buffer:
     out = np.zeros((n, 2))
-    for start, part in trembling.trembling(notes, name, spec):
+    for start, part in strings.trembling(notes, name, spec):
         place_round(out, part, int(start * RATE))
     return out
 

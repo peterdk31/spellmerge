@@ -54,8 +54,13 @@ func _beams() -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for at in beams.beam_slots():
 		if beams.beam_on(at):
-			out.append(Vector2(DMath.angle(beams.beam_origin(at) - AT), signf(beams._bm_sweep[at])))
+			out.append(Vector2(_way_of(beams, at), signf(beams._bm_sweep[at])))
 	return out
+
+
+## Which way live beam `at` points.
+func _way_of(beams: CarrierBeam, at: int) -> float:
+	return DMath.angle(beams.beam_point(at, 1) - beams.beam_origin(at))
 
 
 ## Every one of `some` points and turns as one of `others` does.
@@ -103,14 +108,20 @@ func test_each_copy_has_a_lane_where_it_starts() -> void:
 			_arena.run(1.0)
 
 
-func test_a_lane_starts_on_the_circle_round_the_body() -> void:
+func test_a_lane_starts_at_the_staffs_tip_as_its_beam_does() -> void:
 	var lanes: LanesScript = _lanes()
 	_install([&"mirror", &"orbit", &"beam"] as Array[StringName])
 	_wind(lanes, Vector2.UP)
-	check(lanes.sprite_of(0).global_position.is_equal_approx(AT + Vector2.UP * 36.0), "36 px out (%s)" % (lanes.sprite_of(0).global_position - AT))
+	var tip: Vector2 = AT + Vector2.UP * 14.0
+	for lane in 2:
+		check(lanes._sprites[lane].global_position.is_equal_approx(tip), "at the tip (%s)" % (lanes._sprites[lane].global_position - AT))
 	check(is_equal_approx(lanes.reach_of(0), 240.0), "as long as the beam")
 	lanes.break_apart(0, 0)
 	check(lanes.round_lanes_of(0).is_empty() and lanes.is_breaking(0), "broken, both break apart")
+	check_equal(_beams().size(), 2, "the cast leaves")
+	var beams: CarrierBeam = CarrierBeam.of(_arena.spells)
+	for at in beams.beam_slots():
+		check(not beams.beam_on(at) or beams.beam_origin(at).is_equal_approx(tip), "its beam starts there too")
 
 
 func test_what_does_not_circle_its_body_shows_no_more_lanes_than_before() -> void:
@@ -139,7 +150,7 @@ func test_every_second_cast_turns_the_other_way_only_when_its_staff_says_so() ->
 			var from: float = _beams()[0].x
 			_arena.run(0.2)
 			var beams: CarrierBeam = CarrierBeam.of(_arena.spells)
-			var turned: float = angle_difference(from, DMath.angle(beams.beam_origin(beams._bm_on.find(1)) - AT))
+			var turned: float = angle_difference(from, _way_of(beams, beams._bm_on.find(1)))
 			check(absf(turned - way * TAU / 3.0 * 0.2) < 0.05, "cast %d: and its beam (%.2f rad)" % [cast, turned])
 			beams.clear()
 			_arena.run(1.0)
@@ -157,15 +168,13 @@ func test_the_lanes_are_the_hand_overs_on_a_detached_view() -> void:
 	spells.detach_view()
 	_aim(Vector2.DOWN)
 	check(_arena.cast(0, 0, Vector2.DOWN), "the second cast winds up")
-	check_equal(view.carrier_circle(tag, 0), Vector3.ZERO, "none before the hand-over")
 	spells.hand_views()
-	check_equal(view.carrier_circle(tag, 0), Vector3(AT.x, AT.y, 36.0), "round its body")
 	check_equal([view.carrier_lanes(tag), view.carrier_lane_way(tag)], [2, -1.0], "two lanes, turning back")
 	_arena.run(WIND + 0.1)
 	check(not spells.is_winding(0, 0), "it leaves")
-	check_equal([view.carrier_circle(tag, 0).z, view.carrier_lane_way(tag)], [36.0, -1.0], "the view keeps it until the next")
+	check_equal(view.carrier_lane_way(tag), -1.0, "the view keeps it until the next")
 	spells.hand_views()
-	check_equal([view.carrier_circle(tag, 0).z, view.carrier_lane_way(tag)], [0.0, 1.0], "and then the cast after it turns on")
+	check_equal(view.carrier_lane_way(tag), 1.0, "and then the cast after it turns on")
 
 
 func test_a_circling_shot_turns_back_too() -> void:

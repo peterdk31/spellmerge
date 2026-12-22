@@ -8,7 +8,8 @@ extends "res://tests/support/screenshot.gd"
 ## fight is not made yet shows all of it, and one whose fight is made is taken the same way.
 ##
 ## Saves a still a state (`spirit_<id>_<state>`, 3x). `-- --clip` saves every CLIP_EVERY-th frame of
-## each state instead (`clip_<id>_<state>_<n>`), and `-- --clip=<state>` of that one.
+## each state instead (`clip_<id>_<state>_<n>`), and `-- --clip=<state>` of that one. `-- --eight` gives
+## it eight beams (a Nova) in place of two.
 ##
 ## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_spirit_bodies.gd
 
@@ -16,8 +17,11 @@ const ROOM: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 const ALONE: StringName = &"shot_spirit_alone"
 const HALF: Vector2i = Vector2i(110, 80)
 const ZOOM: int = 3
+## Its beams reach further: a clip of them shows more.
+const HALF_BEAMS: Vector2i = Vector2i(200, 150)
 const CLIP_EVERY: int = 2
-## The turning beams it is given: two, opposite.
+## The turning beams it is given: two, opposite, or with `--eight` one every way.
+const EIGHT: Array[StringName] = [&"nova", &"slow", &"slow", &"orbit", &"beam"]
 const BEAMS: Array[StringName] = [&"mirror", &"slow", &"slow", &"orbit", &"beam"]
 ## Each state's length in a clip and the tick its still is taken at.
 const TICKS: Dictionary[StringName, Vector2i] = {
@@ -36,6 +40,7 @@ var _home: Vector2 = Vector2.ZERO
 var _last_at: Vector2 = Vector2.ZERO
 var _clip: bool = false
 var _only: StringName = &""
+var _beams: Array[StringName] = BEAMS
 
 
 func _init() -> void:
@@ -46,6 +51,8 @@ func take() -> void:
 	if not need(["Registry", "Flow", "PlayerInput", "Combat", "Projectiles", "Spells"]):
 		return
 	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--eight":
+			_beams = EIGHT
 		if arg.begins_with("--clip"):
 			_clip = true
 			_only = StringName(arg.trim_prefix("--clip").trim_prefix("="))
@@ -101,17 +108,17 @@ func _play(registry: Node, data: EnemyBase) -> void:
 	data.boss_intro = kept[4]
 
 
-static func _beam_staff() -> StaffCards:
+func _beam_staff() -> StaffCards:
 	var staff := StaffBase.new()
 	staff.id = &"shot_spirit_staff"
-	staff.slots = BEAMS.size()
+	staff.slots = _beams.size()
 	staff.wind_up = 1.2
 	staff.cooldown = 30.0
 	staff.max_mana = 1000.0
 	staff.mana_regen = 1000.0
 	var entry := StaffCards.new()
 	entry.staff = staff
-	entry.cards = BEAMS
+	entry.cards = _beams
 	return entry
 
 
@@ -146,7 +153,8 @@ func _take(id: StringName, state: StringName) -> void:
 			# Its own AI casts.
 			_boss.release()
 		&"beams":
-			# Its beams are out once its wind-up is done.
+			# Its own AI casts; its beams are out once its wind-up is done.
+			_boss.release()
 			await wait_for(func() -> bool: return _shroud.looks().y > 0.0, 240)
 			_boss.drive(_still)
 		&"stunned":
@@ -169,7 +177,7 @@ func _take(id: StringName, state: StringName) -> void:
 		if _boss != null and is_instance_valid(_boss):
 			_last_at = _boss.global_position
 		if _clip and tick % CLIP_EVERY == 0:
-			save(crop_round(await grab(), on_screen(_home + Vector2(0.0, -46.0)), HALF), "clip_%s_%s_%03d" % [id, state, tick / CLIP_EVERY])
+			save(crop_round(await grab(), on_screen(_home + Vector2(0.0, -46.0)), HALF_BEAMS if state == &"beams" else HALF), "clip_%s_%s_%03d" % [id, state, tick / CLIP_EVERY])
 		elif not _clip and tick == ticks.y:
 			await snap(_last_at + Vector2(0.0, -46.0), "spirit_%s_%s" % [id, state], HALF, ZOOM)
 	if state == &"drifting":

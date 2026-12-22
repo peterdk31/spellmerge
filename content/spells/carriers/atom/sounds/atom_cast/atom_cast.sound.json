@@ -1,36 +1,44 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.2,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 11
- },
- "layers": [
-  {
-   "source": "shot",
-   "sharp": 1,
-   "dry": 1,
-   "size": 1.7
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.2,
-  "mix": -17
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 70
-   }
-  ],
-  "drive": 5,
-  "limit": 15
- },
- "gain": -10,
- "notes": "The Atom leaves: a whip's crack made small, for the fastest and lightest thing cast. Many a second, so it is short and thin below 100 Hz."
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.12,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 11
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2100,
+				"to": 6500
+			},
+			"last": 0.0012,
+			"gain": -4
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 640,
+			"ring": 0.04
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.08,
+		"mix": -20
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"gain": -10,
+	"notes": "The Atom leaves: a flick of a fingernail, the smallest and highest cast. Many a second, so it is a tick and nothing after it."
 }

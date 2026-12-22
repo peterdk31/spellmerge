@@ -168,6 +168,12 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "sharp_disc": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),
     "sharp_flame": ({"pitch": _hz, "tilt": number(-12.0, 3.0), "rate": number(1.0, 60.0), "licks": number(0.5, 20.0)}, ("pitch",)),
     "sharp_spark": ({"pitch": _hz, "rate": number(0.2, 40.0)}, ()),
+    "fly_beats": ({"pitch": RANGE, "rate": objects({"from": number(1.0, 80.0), "to": number(1.0, 80.0)}, ("from",)), "wide": number(0.2, 3.0),
+                   "last": number(0.05, 2.0), "uneven": number(0.0, 0.6), "lose": number(0.0, 12.0)}, ("pitch", "rate")),  # flying.py
+    "fly_snaps": ({"pitch": RANGE, "count": number(1, 24, whole=True), "gap": number(0.002, 0.3), "keep": number(0.3, 1.5), "lose": number(0.0, 24.0),
+                   "last": number(0.0002, 0.05), "uneven": number(0.0, 0.5), "steel": _share, "note": _hz}, ("pitch", "count")),
+    "fly_hoop": ({"pitch": _hz, "ring": number(0.02, 1.0)}, ("pitch",)),
+    "fly_drops": ({"pitch": RANGE, "count": number(1, 40, whole=True), "over": number(0.005, 1.0)}, ("pitch", "count")),
     "knocks": ({"pitch": _hz, "snaps": lambda v, w: _moments(v, w, number(0.02, 1.0)), "rate": number(0.2, 40.0), "ring": number(0.02, 0.5),
                 "edge": number(-40.0, 12.0), "round": number(0.02, 120.0)}, ("pitch",)),  # staged.py
     "creaks": ({"pitch": _hz, "rate": objects({"from": number(2.0, 120.0), "to": number(2.0, 120.0)}, ("from",)), "stroke": number(0.1, 30.0),
@@ -251,6 +257,10 @@ def validate(recipe: Any, patches: dict[str, dict]) -> dict:
             raise SoundError(f"layers[{i}].path", "a held sound goes round and round: its air keeps one colour")
         if kind == "held" and layer["source"] == "sharp_spark" and "rate" not in layer:
             raise SoundError(f"layers[{i}].rate", "a held sound's sparks come some a second: one alone is over before the loop starts")
+        if kind == "held" and layer["source"] == "fly_beats" and ("to" in layer["rate"] or layer.get("lose")):
+            raise SoundError(f"layers[{i}].rate", "a held sound goes round and round: its beats keep one rate and lose nothing")
+        if kind == "held" and layer["source"] in ("fly_snaps", "fly_hoop", "fly_drops"):
+            raise SoundError(f"layers[{i}].source", "a held sound goes round and round: what comes once is over before the loop starts")
         if layer["source"] == "knocks" and ("snaps" in layer) == ("rate" in layer):
             raise SoundError(f"layers[{i}].rate", "knocks come at their snaps, or some a second: one of the two")
         if kind == "held" and layer["source"] == "creaks" and "stroke" not in layer:

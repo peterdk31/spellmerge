@@ -1,94 +1,61 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 0.75,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 108
- },
- "layers": [
-  {
-   "name": "meet",
-   "source": "impact",
-   "sharp": 0.8,
-   "weight": 0.45,
-   "dry": 0.3,
-   "size": 1.1
-  },
-  {
-   "name": "blade",
-   "source": "body",
-   "material": "iron",
-   "pitch": 196,
-   "hardness": 0.82,
-   "ring": 0.42,
-   "gain": -1
-  },
-  {
-   "name": "other",
-   "source": "body",
-   "material": "iron",
-   "pitch": 259,
-   "hardness": 0.8,
-   "ring": 0.4,
-   "start": 0.007,
-   "gain": -3
-  },
-  {
-   "name": "edge",
-   "source": "body",
-   "material": "metal",
-   "pitch": 338,
-   "hardness": 0.72,
-   "ring": 0.26,
-   "start": 0.003,
-   "gain": -6
-  },
-  {
-   "name": "slides",
-   "source": "bounces",
-   "material": "iron",
-   "pitch": {
-    "from": 420,
-    "to": 470
-   },
-   "count": 9,
-   "gap": 0.017,
-   "keep": 1.06,
-   "lose": 2.2,
-   "uneven": 0.2,
-   "hardness": 0.6,
-   "ring": 0.12,
-   "start": 0.03,
-   "gain": -6
-  },
-  {
-   "name": "arm",
-   "source": "push",
-   "from": 130,
-   "to": 60,
-   "fall": 0.02,
-   "ring": 0.2,
-   "gain": -1
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.5,
-  "mix": -13
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 36
-   }
-  ],
-  "drive": 5,
-  "limit": 14
- },
- "gain": -4,
- "notes": "A swing turned at the perfect moment: two heavy blades meet edge to edge, ring against each other and slide apart. The loudest iron in a fight, so it is known at once."
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 816
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 9000
+			},
+			"last": 0.003,
+			"gain": -2
+		},
+		{
+			"name": "steel",
+			"source": "sharp_disc",
+			"pitch": 1420,
+			"ring": 0.42,
+			"gain": 2
+		},
+		{
+			"name": "other",
+			"source": "sharp_disc",
+			"pitch": 1130,
+			"ring": 0.3,
+			"gain": -2,
+			"start": 0.001
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 240,
+			"ring": 0.11,
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.3,
+		"mix": -15
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 120
+			}
+		],
+		"limit": 8
+	},
+	"gain": -4,
+	"notes": "Steel caught on steel at the last moment: one bright clang of two blades, ringing briefly. The reward for good timing, so it stands over a fight and nothing else sounds like it."
 }

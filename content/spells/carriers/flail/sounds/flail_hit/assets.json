@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_hit/flail_hit.sound.json",
-			"recipe_hash": "sha256:8ce057e2fdc47b80b0601a384a40337ca8df5278d0772732b06643c51ed92cd0",
-			"audio_hash": "sha256:b0724766abbc8b787291cb9729b86b584b7f04eaf9e97d87b14c6395ab18cf31",
-			"loudness": -32.2,
-			"peak": -15.8
+			"recipe_hash": "sha256:c0f7f7b5d6b1658b592db9fb42f51b782e6bf598c3c22ac58f41602ff7766a71",
+			"audio_hash": "sha256:bf18cafb64560cc9ba15e246e9f08c5051ed27a93dc766c9ff4ef9f574b2b719",
+			"loudness": -32.0,
+			"peak": -12.5
 		},
 		{
 			"path": "content/spells/carriers/flail/sounds/flail_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_hit/flail_hit.sound.json",
-			"recipe_hash": "sha256:8ce057e2fdc47b80b0601a384a40337ca8df5278d0772732b06643c51ed92cd0",
-			"audio_hash": "sha256:1b2b8020681a2da2ecb68c9852b8249f17cd817142f6a1001ca4105b5fd65d47",
+			"recipe_hash": "sha256:c0f7f7b5d6b1658b592db9fb42f51b782e6bf598c3c22ac58f41602ff7766a71",
+			"audio_hash": "sha256:4d82d419bcbb34cdf98a42765acd6877120f1adcfc3cf785c5ca4da9bfda66ca",
 			"loudness": -32.0,
-			"peak": -14.7
+			"peak": -14.9
 		},
 		{
 			"path": "content/spells/carriers/flail/sounds/flail_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_hit/flail_hit.sound.json",
-			"recipe_hash": "sha256:8ce057e2fdc47b80b0601a384a40337ca8df5278d0772732b06643c51ed92cd0",
-			"audio_hash": "sha256:62007f8a65b39e089f9f163695075cf314b0ff9184ea8da8f5476efd549f4548",
-			"loudness": -31.8,
-			"peak": -15.8
+			"recipe_hash": "sha256:c0f7f7b5d6b1658b592db9fb42f51b782e6bf598c3c22ac58f41602ff7766a71",
+			"audio_hash": "sha256:5513597eb12d722a6a15b1f7422498014effd112983f5b1f68ea3efcdfdc3a2b",
+			"loudness": -32.0,
+			"peak": -13.8
 		},
 		{
 			"path": "content/spells/carriers/flail/sounds/flail_hit/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/flail/sounds/flail_hit/flail_hit.sound.json",
-			"recipe_hash": "sha256:8ce057e2fdc47b80b0601a384a40337ca8df5278d0772732b06643c51ed92cd0",
-			"audio_hash": "sha256:e34ed1f3dd78e09c1713e63c09c32b7a84ee603822602b2b8ece1767a757e84e",
-			"loudness": -32.1,
-			"peak": -15.6
+			"recipe_hash": "sha256:c0f7f7b5d6b1658b592db9fb42f51b782e6bf598c3c22ac58f41602ff7766a71",
+			"audio_hash": "sha256:81c5823dd9ada5f0eda24d0b5cf3e3a076d07960405bfcdb96b0b8d01d200bee",
+			"loudness": -32.0,
+			"peak": -13.5
 		}
 	]
 }

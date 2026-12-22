@@ -824,6 +824,8 @@ var _cue_flash: int = -1
 var _unknown_part_warned: Dictionary = {}
 ## The live beams' look: each drawn along its path into its union, with its motes (`BeamLooks`).
 var _beam_looks: BeamLooks = BeamLooks.new()
+## The beams that ended early, dying out, and those that change their infusions (`BeamFades`).
+var _beam_fades: BeamFades = BeamFades.new()
 ## Beams shown whole (in slots made once) and their paths of two points: the look shader each is
 ## drawn by, seconds left and in all, the owner's body tint and the beam's length in pixels.
 var _shown_beam_shader: Array[Shader] = []

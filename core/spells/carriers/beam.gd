@@ -37,7 +37,7 @@ const SWEEP_MOST: int = 64
 ## What `beam_elements` gives for a beam with no spell.
 const NO_ELEMENTS: Array[StringName] = []
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_steer_call", &"_zap_near", &"_gate_outs", &"walk_together", &"_walking", &"_walk_count", &"_walk_rows", &"_walk_actors", &"_walk_offsets", &"_walk_counts", &"_walk_lengths", &"_walk_pierces", &"_walk_widths", &"_walk_ghosts", &"_walk_sources", &"_walk_got", &"_walk_ends", &"_walk_headings"]
+const DERIVED: Array[StringName] = [&"_own_rows", &"_steer_call", &"_zap_near", &"_gate_outs", &"walk_together", &"_walking", &"_walk_count", &"_walk_rows", &"_walk_actors", &"_walk_offsets", &"_walk_counts", &"_walk_lengths", &"_walk_pierces", &"_walk_widths", &"_walk_ghosts", &"_walk_sources", &"_walk_got", &"_walk_ends", &"_walk_headings"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_bm_source", &"_bm_due_body"]
 
@@ -85,6 +85,8 @@ var _bm_prev: PackedInt64Array = PackedInt64Array()
 ## What live beam `at` hits with when not its spell's own `hit` (null): an echo's half, and what
 ## `relay` took on while it is on (`_relay`).
 var _bm_hit: Array[HitProfile] = []
+## 1 for an echo's beam (and its legs): its hits are the echo's half.
+var _bm_echoed: PackedByteArray = PackedByteArray()
 ## Shield charges live beam `at` has left for shots it touches (melee I3, `CarrierKit.guard_path`).
 var _bm_shield: PackedInt32Array = PackedInt32Array()
 var _bm_origin: PackedVector2Array = PackedVector2Array()
@@ -137,6 +139,8 @@ var _bm_zapped_count: PackedInt32Array = PackedInt32Array()
 var _bm_due_body: Array[Node2D] = []
 var _bm_due_at: PackedFloat64Array = PackedFloat64Array()
 var _bm_due_count: PackedInt32Array = PackedInt32Array()
+## These rows' own columns as a view, to copy a viewer's from (`read_view`).
+var _own_rows: BeamView = BeamView.new()
 ## Steps run (which half of the zap beams looks this step, SpellLimits.ZAP_EVERY), and the bodies in
 ## a beam's zap reach, their hit circles and sizes (reused, `Projectiles.targets_near`).
 var _zap_steps: int = 0
@@ -229,7 +233,7 @@ func hit_kind() -> StringName:
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
 	var rows: int = SpellLimits.BEAM_ROWS_START
-	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_sweep]:
+	for column: Variant in [_bm_on, _bm_born, _bm_spell, _bm_source, _bm_tag, _bm_actor, _bm_caster, _bm_caster_seq, _bm_life, _bm_span, _bm_tick, _bm_turn, _bm_count, _bm_chain, _bm_prev, _bm_hit, _bm_echoed, _bm_shield, _bm_origin, _bm_dir, _bm_bend, _bm_end, _bm_reach, _bm_tip, _bm_tip_dir, _bm_hit_at, _bm_zap_hit, _bm_zap_rolls, _bm_zapped_count, _bm_due_count, _bm_length, _bm_gate, _bm_gate_heading, _bm_gate_left, _bm_parent, _bm_parent_born, _bm_gate_in, _bm_gate_out, _bm_floor, _bm_steer, _bm_ring_centre, _bm_ring, _bm_sweep]:
 		column.resize(rows)
 	_fit_recent(rows)
 	_bm_zapped.resize(rows * SpellRuntime.ZAP_MEMORY)
@@ -258,6 +262,14 @@ func clear() -> void:
 func end_actor(actor: int) -> void:
 	for at in _bm_on.size():
 		if _bm_on[at] != 0 and _bm_actor[at] == actor:
+			_end_beam(at, false)
+
+
+## The beams `actor`'s body holds end; one a shot or a spot of its cast burns on. A leg out of a portal
+## goes with its beam (`_leg_follow`).
+func let_go(actor: int) -> void:
+	for at in _bm_on.size():
+		if _bm_on[at] != 0 and _bm_actor[at] == actor and _bm_parent[at] < 0 and SpellRuntime.body_of(_bm_caster[at], actor) == actor:
 			_end_beam(at, false)
 
 
@@ -510,6 +522,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_bm_tick[at] = 0.0
 	_bm_chain[at] = chain
 	_bm_prev[at] = prev
+	_bm_echoed[at] = 1 if echoed else 0
 	_bm_hit[at] = spell.echo_hit if echoed else null
 	_bm_zap_hit[at] = spell.echo_zap_hit if echoed else null
 	_bm_zap_rolls[at] = 0
@@ -1127,18 +1140,11 @@ func _start_leg(parent: int, gate: int, out: int) -> void:
 	_bm_tick[at] = 0.0
 	_bm_chain[at] = _bm_chain[parent]
 	_bm_prev[at] = _bm_prev[parent]
-	# What comes out of a portal takes its infusion (owner, 2026-11-05).
-	var hit: HitProfile = _bm_hit[parent]
-	var zap_hit: HitProfile = _bm_zap_hit[parent]
+	_bm_echoed[at] = _bm_echoed[parent]
+	_bm_hit[at] = _bm_hit[parent]
+	_bm_zap_hit[at] = _bm_zap_hit[parent]
 	var portal: CompiledSpell = kit.spell_of(kit.projectiles.gate_tag(gate))
-	if portal != null:
-		var merged: HitProfile = kit.merge_hit(hit if hit != null else spell.hit, portal.hit)
-		if merged != null:
-			hit = merged
-			if spell.zap_hit != null:
-				zap_hit = StaffCompiler.zap_hit(merged)
-	_bm_hit[at] = hit
-	_bm_zap_hit[at] = zap_hit
+	_take_portal(at, portal)
 	_bm_zap_rolls[at] = 0
 	_bm_zapped_count[at] = 0
 	_bm_due_count[at] = 0
@@ -1168,6 +1174,20 @@ func _start_leg(parent: int, gate: int, out: int) -> void:
 		_beam_path(at)
 		_bm_tip[at] = _bm_origin[at]
 		_bm_tip_dir[at] = _bm_dir[at]
+
+
+## What comes out of a portal takes its infusion (owner, 2026-11-05): `portal`'s (null: none), on what
+## live beam `at` hits with.
+func _take_portal(at: int, portal: CompiledSpell) -> void:
+	if portal == null:
+		return
+	var spell: CompiledSpell = _bm_spell[at]
+	var merged: HitProfile = kit.merge_hit(_bm_hit[at] if _bm_hit[at] != null else spell.hit, portal.hit)
+	if merged == null:
+		return
+	_bm_hit[at] = merged
+	if spell.zap_hit != null:
+		_bm_zap_hit[at] = StaffCompiler.zap_hit(merged)
 
 
 ## A leg out of a portal starts where its beam comes out of its gate, going the way the gates turn
@@ -1329,6 +1349,7 @@ func _grow_beams() -> void:
 	_bm_chain.resize(size)
 	_bm_prev.resize(size)
 	_bm_hit.resize(size)
+	_bm_echoed.resize(size)
 	_bm_shield.resize(size)
 	_bm_origin.resize(size)
 	_bm_dir.resize(size)
@@ -1392,6 +1413,34 @@ func end_of(tag: int) -> void:
 	for at in _bm_on.size():
 		if _bm_on[at] != 0 and _bm_tag[at] == tag:
 			_end_beam(at, false)
+
+
+func changes_infusions() -> bool:
+	return true
+
+
+## Its place, age, way, path, targets and next hit stay as they are: only its infusions change, and with
+## them what it hits with, its colour and its sound. What a relay on it took on is let go, to be taken
+## on again as it meets it.
+func change_tag(from: int, to: int, spell: CompiledSpell) -> int:
+	# The walks before it are of the beams as they were.
+	_flush_walks()
+	var moved: int = 0
+	for at in _bm_on.size():
+		if _bm_on[at] == 0 or _bm_tag[at] != from:
+			continue
+		moved += 1
+		_bm_tag[at] = to
+		_bm_spell[at] = spell
+		if _bm_steer[at] == null or _bm_steer[at].carrier == spell.carrier:
+			# Not a portal's homing.
+			_bm_steer[at] = spell
+		var echoed: bool = _bm_echoed[at] != 0
+		_bm_hit[at] = spell.echo_hit if echoed else null
+		_bm_zap_hit[at] = spell.echo_zap_hit if echoed else null
+		if _bm_parent[at] >= 0:
+			_take_portal(at, kit.spell_of(kit.projectiles.gate_tag(_bm_gate_in[at])))
+	return moved
 
 
 ## Runs every live beam on by `delta` (a beam started meanwhile, by a payload, waits for the next).
@@ -1513,42 +1562,25 @@ func beam_left(at: int) -> float:
 ## true they are filled into the view's own arrays (`BeamView.hold_own` first), each cleared and
 ## filled.
 func read_view(view: BeamView, own: bool) -> void:
-	view.rows = _bm_on.size()
-	view.stride = _bm_stride
-	view.clock = kit.clock()
-	view.fade_share = fade()
-	view.room = kit.projectiles.room_size() if kit.projectiles != null else INF
-	if not own:
-		view.on = _bm_on
-		view.count = _bm_count
-		view.points = _bm_points
-		view.reach = _bm_reach
-		view.caster = _bm_actor
-		view.tag = _bm_tag
-		view.hit_at = _bm_hit_at
-		view.life = _bm_life
-		view.span = _bm_span
-		view.spell = _bm_spell
-		return
-	view.on.clear()
-	view.on.append_array(_bm_on)
-	view.count.clear()
-	view.count.append_array(_bm_count)
-	view.points.clear()
-	view.points.append_array(_bm_points)
-	view.reach.clear()
-	view.reach.append_array(_bm_reach)
-	view.caster.clear()
-	view.caster.append_array(_bm_actor)
-	view.tag.clear()
-	view.tag.append_array(_bm_tag)
-	view.hit_at.clear()
-	view.hit_at.append_array(_bm_hit_at)
-	view.life.clear()
-	view.life.append_array(_bm_life)
-	view.span.clear()
-	view.span.append_array(_bm_span)
-	view.spell.assign(_bm_spell)
+	var rows: BeamView = _own_rows if own else view
+	rows.rows = _bm_on.size()
+	rows.stride = _bm_stride
+	rows.clock = kit.clock()
+	rows.fade_share = fade()
+	rows.room = kit.projectiles.room_size() if kit.projectiles != null else INF
+	rows.on = _bm_on
+	rows.count = _bm_count
+	rows.points = _bm_points
+	rows.reach = _bm_reach
+	rows.caster = _bm_actor
+	rows.tag = _bm_tag
+	rows.born = _bm_born
+	rows.hit_at = _bm_hit_at
+	rows.life = _bm_life
+	rows.span = _bm_span
+	rows.spell = _bm_spell
+	if own:
+		view.copy(rows)
 
 
 ## Live beams on now (tests).

@@ -294,7 +294,7 @@ func test_its_ai_fades_between_casts_never_in_one() -> void:
 	check(casts[0] >= 3, "and casts in between: %d" % casts[0])
 
 
-func test_a_live_beam_keeps_it_and_ends_quietly_when_it_goes() -> void:
+func test_a_live_beam_keeps_it_and_ends_quietly_as_it_begins_to_go() -> void:
 	var body: Actor = _still(_move(), [["beam"]])
 	_tick(body)
 	body.aim = Vector2.RIGHT
@@ -304,12 +304,26 @@ func test_a_live_beam_keeps_it_and_ends_quietly_when_it_goes() -> void:
 			break
 		_tick(body)
 	check(body.caster.is_casting() and fx.spells.in_hand(body.id), "a beam from its hand is a cast under way")
-	# Its AI would not; a fade started all the same ends it as it goes.
+	# Its AI would not; a fade started all the same ends it at once, not once the body is gone.
 	body.fade.rested = 1.0
-	body.fade.start(body.data.profile.fade)
-	_until(body, FadeAway.Stage.GONE)
-	_tick(body, 2)
-	check(not fx.spells.in_hand(body.id), "it is gone with its caster")
+	check(body.fade.start(body.data.profile.fade), "it fades")
+	check_equal(body.fade.stage, FadeAway.Stage.OUT, "still there")
+	check(not fx.spells.in_hand(body.id), "its beam is not")
+
+
+## One that a cast still winding up lets out while it fades ends too.
+func test_no_beam_burns_on_from_a_body_that_fades_out() -> void:
+	var body: Actor = _still(_move(), [["beam"]])
+	_tick(body)
+	body.aim = Vector2.RIGHT
+	check(body.caster.cast(0) and body.caster.is_winding(0), "it winds up a beam")
+	body.fade.rested = 1.0
+	check(body.fade.start(body.data.profile.fade), "it fades")
+	var burned: int = 0
+	for i in 60:
+		_tick(body)
+		burned += 1 if fx.spells.in_hand(body.id) else 0
+	check(burned <= 1, "none burns for more than the tick it left: %d" % burned)
 
 
 func test_a_thrown_ring_and_a_burst_to_come_are_casts_under_way() -> void:

@@ -1302,6 +1302,21 @@ func clear_air(actor: int) -> void:
 	_job_casts.clear_air(actor)
 
 
+## `actor` begins to go (it fades away, `FadeAway`): what its hand holds as long as it stands there, its
+## beams, ends at once, quietly (`Carrier.let_go`).
+func let_go(actor: int) -> void:
+	if actor < 0 or actor >= ACTORS:
+		return
+	for kind: StringName in _carriers:
+		(_carriers[kind] as Carrier).let_go(actor)
+
+
+## The live beams this actor's staff cast before take on `compiled`'s infusions at once, each going on
+## as it is (`SpellGenerations.change_infusions`): the same cards, other elements on them (`Caster.lend`).
+func change_infusions(actor: int, staff: int, compiled: CompiledStaff) -> void:
+	_job_generations.change_infusions(actor, staff, compiled)
+
+
 ## `actor`'s winding casts leave no more and its staffs are free (a new driver took the body: the
 ## cast was the old one's; docs/milestones/cast-timing.md).
 func cancel_winds(actor: int) -> void:

@@ -382,8 +382,9 @@ func step(delta: float) -> void:
 ## free place for them (`with_lent`), until others are lent (none: no more). A staff changes between its casts, never
 ## in one: one that waits for a landing, winds up, holds a sustained carrier or has firings of a cast
 ## still to leave changes once that is out, so a telegraph always comes true, and its cycle goes on
-## where it was. What it cast before (a bolt in the air, a beam that burns) keeps the elements it was
-## cast with.
+## where it was. The beams it has burning change at once, each going on as it is
+## (`Spells.change_infusions`; the owner, 2026-12-22); whatever has left it (a bolt in the air) keeps
+## the elements it was cast with.
 func lend(cards: Dictionary[StringName, int]) -> void:
 	if cards == lent and cards.keys() == lent.keys():
 		return
@@ -391,10 +392,15 @@ func lend(cards: Dictionary[StringName, int]) -> void:
 	_lent_due = (1 << staff_count) - 1
 
 
-## Every staff that is free takes the lent cards, or lets them go.
+## Every staff that is free takes the lent cards, or lets them go; a busy one waits. The beams they cast
+## before change at once, whether their staff is free or not.
 func _take_lent() -> void:
 	for at in staff_count:
-		if _lent_due & (1 << at) == 0 or is_waiting(at) or actor.spells.is_staff_busy(number, at):
+		if _lent_due & (1 << at) == 0:
+			continue
+		if holds(at):
+			actor.spells.change_infusions(number, at, _build_of(at))
+		if is_waiting(at) or actor.spells.is_staff_busy(number, at):
 			continue
 		if holds(at):
 			_install(at, true)
@@ -1377,14 +1383,18 @@ func _install(at: int, keep_turn: bool = false) -> void:
 	if actor.spells == null or number < 0:
 		_has_build[at] = 0
 		return
+	_has_build[at] = 1 if actor.spells.install_staff(number, at, _build_of(at), keep_turn) != 0 else 0
+
+
+## Staff `at` compiled (or found), with the cards it is lent.
+func _build_of(at: int) -> CompiledStaff:
 	var cards: Array[StringName] = _cards[at]
 	var levels: PackedInt32Array = _levels[at]
 	if not lent.is_empty():
 		var with: Array = with_lent(cards, levels, lent)
 		cards = with[0]
 		levels = with[1]
-	var compiled: CompiledStaff = _compiled(cards, staff_of(at), slot_count(at), levels)
-	_has_build[at] = 1 if actor.spells.install_staff(number, at, compiled, keep_turn) != 0 else 0
+	return _compiled(cards, staff_of(at), slot_count(at), levels)
 
 
 func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:

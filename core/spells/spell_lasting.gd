@@ -122,6 +122,14 @@ func _lc_grow(size: int) -> void:
 	_lc_armed.resize(size)
 
 
+## The rows of `from`'s carrier are `to`'s now (`SpellGenerations.change_infusions`): their entries go on
+## under it, each trigger's clock as it was.
+func _lc_change_tag(from: int, to: int) -> void:
+	for i in rt._lc_count:
+		if _lc_tag[i] == from and _lc_kind[i] == Runtime.LC_ROW:
+			_lc_tag[i] = to
+
+
 ## Takes live carrier `i` off the list (the last one takes its place).
 func _lc_remove(i: int) -> void:
 	rt._lc_count -= 1

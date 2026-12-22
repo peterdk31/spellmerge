@@ -23,7 +23,8 @@ var clock: float = 0.0
 var fade_share: float = 0.0
 var room: float = INF
 ## By row: live or not, its path's points, how far along them it got, its caster (an actor id: its
-## ramp), its spell tag, the clock at its last hit, its life left and whole (seconds), and its spell
+## ramp), its spell tag, its birth (each beam's own number, so a row that a new beam took is told from
+## the beam it had), the clock at its last hit, its life left and whole (seconds), and its spell
 ## (shared and never changed once compiled; null for none).
 var on: PackedByteArray = PackedByteArray()
 var count: PackedInt32Array = PackedInt32Array()
@@ -31,6 +32,7 @@ var points: PackedVector2Array = PackedVector2Array()
 var reach: PackedFloat32Array = PackedFloat32Array()
 var caster: PackedInt32Array = PackedInt32Array()
 var tag: PackedInt64Array = PackedInt64Array()
+var born: PackedInt64Array = PackedInt64Array()
 var hit_at: PackedFloat32Array = PackedFloat32Array()
 var life: PackedFloat32Array = PackedFloat32Array()
 var span: PackedFloat32Array = PackedFloat32Array()
@@ -46,10 +48,62 @@ func hold_own() -> void:
 	reach = PackedFloat32Array()
 	caster = PackedInt32Array()
 	tag = PackedInt64Array()
+	born = PackedInt64Array()
 	hit_at = PackedFloat32Array()
 	life = PackedFloat32Array()
 	span = PackedFloat32Array()
 	spell = []
+
+
+## Every column and number of `other`, its columns themselves (nothing copied: never written here).
+func share(other: BeamView) -> void:
+	rows = other.rows
+	stride = other.stride
+	clock = other.clock
+	fade_share = other.fade_share
+	room = other.room
+	on = other.on
+	count = other.count
+	points = other.points
+	reach = other.reach
+	caster = other.caster
+	tag = other.tag
+	born = other.born
+	hit_at = other.hit_at
+	life = other.life
+	span = other.span
+	spell = other.spell
+
+
+## `other` as it is now, its columns copied into this view's own (after `hold_own`), each cleared and
+## filled.
+func copy(other: BeamView) -> void:
+	rows = other.rows
+	stride = other.stride
+	clock = other.clock
+	fade_share = other.fade_share
+	room = other.room
+	on.clear()
+	on.append_array(other.on)
+	count.clear()
+	count.append_array(other.count)
+	points.clear()
+	points.append_array(other.points)
+	reach.clear()
+	reach.append_array(other.reach)
+	caster.clear()
+	caster.append_array(other.caster)
+	tag.clear()
+	tag.append_array(other.tag)
+	born.clear()
+	born.append_array(other.born)
+	hit_at.clear()
+	hit_at.append_array(other.hit_at)
+	life.clear()
+	life.append_array(other.life)
+	span.clear()
+	span.append_array(other.span)
+	spell.assign(other.spell)
 
 
 ## Room for `wanted` rows of `points_each` points in this view's own columns (a test's, after
@@ -63,6 +117,7 @@ func hold(wanted: int, points_each: int) -> void:
 	reach.resize(wanted)
 	caster.resize(wanted)
 	tag.resize(wanted)
+	born.resize(wanted)
 	hit_at.resize(wanted)
 	life.resize(wanted)
 	span.resize(wanted)

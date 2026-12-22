@@ -65,10 +65,28 @@ func begin_generation(actor: int, staff: int, compiled: CompiledStaff) -> int:
 		if old >= 0:
 			_release_generation(actor, staff, old)
 		return 0
-	var generation: int = (_ring[index] + 1) % SpellLimits.GENERATIONS
-	_ring[index] = generation
-	_open_builds[index] = mini(_open_builds[index] + 1, SpellLimits.GENERATIONS)
+	var generation: int = _register_build(actor, staff, compiled)
 	_current[index] = generation
+	_installed[index] = compiled
+	rt._caster_rows = maxi(rt._caster_rows, actor + 1)
+	_cursor[index] = 0
+	if old >= 0:
+		_release_generation(actor, staff, old)
+	return SpellTag.make(actor, staff, 0, generation)
+
+
+## Registers every spell of `compiled` under the next free generation of this actor's staff (never
+## its current one) and returns that generation: the oldest, 8 builds ago, is revoked if anything of
+## it is still alive (`revoked_tags`, which the caller ends with `_end_revoked`).
+func _register_build(actor: int, staff: int, compiled: CompiledStaff) -> int:
+	var index: int = actor * SpellLimits.STAFFS + staff
+	var generation: int = (_ring[index] + 1) % SpellLimits.GENERATIONS
+	_open_builds[index] = mini(_open_builds[index] + 1, SpellLimits.GENERATIONS)
+	if generation == _current[index]:
+		# Builds registered beside a current one that stood (`change_infusions`) came round to it.
+		generation = (generation + 1) % SpellLimits.GENERATIONS
+		_open_builds[index] = mini(_open_builds[index] + 1, SpellLimits.GENERATIONS)
+	_ring[index] = generation
 	var key: int = SpellTag.generation_key(SpellTag.make(actor, staff, 0, generation))
 	for node in _node_counts.get(key, 0):
 		var stale: int = SpellTag.make(actor, staff, node, generation)
@@ -83,12 +101,7 @@ func begin_generation(actor: int, staff: int, compiled: CompiledStaff) -> int:
 	for spell in compiled.nodes:
 		_profiles[SpellTag.make(actor, staff, spell.node, generation)] = spell
 	_node_counts[key] = compiled.nodes.size()
-	_installed[index] = compiled
-	rt._caster_rows = maxi(rt._caster_rows, actor + 1)
-	_cursor[index] = 0
-	if old >= 0:
-		_release_generation(actor, staff, old)
-	return SpellTag.make(actor, staff, 0, generation)
+	return generation
 
 
 ## A shot with `tag` ended (hit, expired or was removed). The generation's spells (every
@@ -177,18 +190,91 @@ func hit_profile(tag: int, shot: int = -1) -> HitProfile:
 ## empty staff (which leaves the staff with no build) or a bad actor or staff. With `keep_turn` the
 ## cycle goes on at the cast it was at.
 func install_staff(actor: int, staff: int, compiled: CompiledStaff, keep_turn: bool = false) -> int:
-	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var turn: int = rt.cast_index(actor, staff) if keep_turn else 0
 	var tag: int = rt.begin_generation(actor, staff, compiled)
 	if tag != 0 and turn < compiled.casts.size():
 		_cursor[actor * SpellLimits.STAFFS + staff] = turn
-	if projectiles != null:
+	_end_revoked()
+	return tag
+
+
+## Everything alive of the generation just revoked (`revoked_tags`) ends.
+func _end_revoked() -> void:
+	if rt.projectiles != null:
 		for revoked in revoked_tags:
-			projectiles.remove_by_tag(revoked)
+			rt.projectiles.remove_by_tag(revoked)
 	for revoked in revoked_tags:
 		for carrier: Carrier in rt._carriers.values():
 			carrier.end_of(revoked)
-	return tag
+
+
+## What this actor's staff cast before and is still alive takes on `compiled`'s infusions at once,
+## where its carrier can (`Carrier.changes_infusions`: a live beam): each goes on as it is (its place,
+## age, way and next hit) as the same spell of `compiled`, the same cards but for the elements on it.
+## One whose spell `compiled` has not, or has with the infusions it has already, is left as it is.
+## The staff's own build is not touched, so it works for a staff that is busy too (its cast winding up,
+## a hold): the beams are then a generation of their own beside it, freed as they end.
+func change_infusions(actor: int, staff: int, compiled: CompiledStaff) -> void:
+	if compiled == null or not _job_casts._in_range(actor, staff) or compiled.nodes.size() > SpellTag.NODE_MASK + 1:
+		return
+	for generation in SpellLimits.GENERATIONS:
+		if not _generation_live.has(SpellTag.generation_key(SpellTag.make(actor, staff, 0, generation))):
+			continue
+		for spell in compiled.nodes:
+			var from: int = SpellTag.make(actor, staff, spell.node, generation)
+			var was: CompiledSpell = _profiles.get(from)
+			if was == null or _live.get(from, 0) <= 0 or was.element_ids == spell.element_ids or not _is_same_but_infused(was, spell):
+				continue
+			var carrier: Carrier = rt._carriers.get(was.carrier) as Carrier
+			if carrier == null or not carrier.changes_infusions():
+				continue
+			var to: int = SpellTag.make(actor, staff, spell.node, _generation_with(actor, staff, compiled))
+			_move_live(carrier, from, to)
+
+
+## The live rows of `carrier` under the tag `from` go on under `to`, with all that is kept by the tag:
+## their live counts, their hold, their triggers and the staff animation they play.
+func _move_live(carrier: Carrier, from: int, to: int) -> void:
+	var moved: int = carrier.change_tag(from, to, _profiles.get(to))
+	for _n in moved:
+		rt.shot_started(to)
+	var held: int = _hold_tags[SpellTag.caster_of(from) * SpellLimits.STAFFS + SpellTag.staff_of(from)].find(from)
+	if held >= 0:
+		_hold_tags[SpellTag.caster_of(from) * SpellLimits.STAFFS + SpellTag.staff_of(from)][held] = to
+	_job_lasting._lc_change_tag(from, to)
+	rt._poses.change_tag(from, to)
+	# Last: the old generation is freed with its last one gone.
+	for _n in moved:
+		rt.shot_ended(from)
+
+
+## The generation of this actor's staff that holds `compiled`'s spells: one registered already (its own
+## build, or one its beams took on before), else a new one.
+func _generation_with(actor: int, staff: int, compiled: CompiledStaff) -> int:
+	for generation in SpellLimits.GENERATIONS:
+		if int(_node_counts.get(SpellTag.generation_key(SpellTag.make(actor, staff, 0, generation)), 0)) != compiled.nodes.size():
+			continue
+		var same: bool = true
+		for spell in compiled.nodes:
+			var known: CompiledSpell = _profiles.get(SpellTag.make(actor, staff, spell.node, generation))
+			same = same and known != null and known.element_ids == spell.element_ids and known.damage == spell.damage and _is_same_but_infused(known, spell)
+		if same:
+			return generation
+	revoked_tags.clear()
+	var made: int = _register_build(actor, staff, compiled)
+	_end_revoked()
+	return made
+
+
+## True when the two spells are the same carrier with the same modifiers and triggers: only their
+## infusions (and what comes of them) may differ. By value, so it is the same after a snapshot.
+static func _is_same_but_infused(a: CompiledSpell, b: CompiledSpell) -> bool:
+	if a.carrier_card_id != b.carrier_card_id or a.modifier_ids != b.modifier_ids or a.triggers.size() != b.triggers.size():
+		return false
+	for t in a.triggers.size():
+		if a.triggers[t].id != b.triggers[t].id:
+			return false
+	return true
 
 
 func _is_current(tag: int) -> bool:

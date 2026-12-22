@@ -18,7 +18,7 @@ func _initialize() -> void:
 func _go() -> void:
 	var span: PackedStringArray = _arg("seeds", "0-9").split("-")
 	var registry: Node = root.get_node("Registry")
-	var crypt: RunDefinition = (registry.get_resource(&"runs", &"crypt") as RunDefinition).copied()
+	var crypt: RunDefinition = WorldHashes.pinned_run(registry.get_resource(&"runs", &"crypt") as RunDefinition)
 	crypt.world.biomes_held = int(_arg("biomes", "2"))
 	var content: RunContent = WorldHashes.pinned_content(registry.run_content())
 	var shapes: Dictionary = WorldHashes.pinned_shapes(registry.run_shapes(crypt))

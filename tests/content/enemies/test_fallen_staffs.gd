@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The Fallen Staffs (graveyard GY7, docs/milestones/graveyard.md): broken staffs stuck in the ground
 ## that wake. Each rises from the ground, never walks, lights its eyes on the very picture of an
 ## ordinary stuck staff, and casts its element's cards about every two and a half seconds after half a
-## second's wind-up. Each is in the crypt's pool, and a seat that possesses one casts its staff.
+## second's wind-up. Each is in the graveyard's pool, and a seat that possesses one casts its staff.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const WizardFixture := preload("res://tests/gameplay/player/wizard_fixture.gd")
 const FALLEN: Array[EnemyBase] = [
@@ -27,7 +27,7 @@ const BOLTS: Array[int] = [2, 3, 8]
 const EVERY: Vector2 = Vector2(2.3, 2.8)
 
 
-func test_each_holds_its_cards_and_stands_in_the_crypts_pool() -> void:
+func test_each_holds_its_cards_and_stands_in_the_graveyards_pool() -> void:
 	for i in FALLEN.size():
 		var data: EnemyBase = FALLEN[i]
 		check_equal(data.staffs.size(), 1, "%s: one staff" % data.id)
@@ -35,7 +35,7 @@ func test_each_holds_its_cards_and_stands_in_the_crypts_pool() -> void:
 		check_equal([data.max_health, data.move_speed], [20.0, 0.0], "%s: its health, and it stands still" % data.id)
 		check_equal(data.staffs[0].staff.wind_up, 0.5, "%s: its wind-up" % data.id)
 		check_equal(data.spawn_style, &"rise", "%s: it rises from the ground" % data.id)
-		check(data.biomes.has(&"crypt"), "%s: met in the crypt" % data.id)
+		check_equal(data.biomes, [&"graveyard"] as Array[StringName], "%s: met in the graveyard alone" % data.id)
 
 
 func test_each_looks_just_like_a_staff_stuck_in_the_ground() -> void:

@@ -1,0 +1,126 @@
+extends "res://tests/support/suite.gd"
+## The graveyard's rooms (docs/milestones/graveyard.md, GY8), found by their biome: a quiet rest, a
+## boss's hall and eight fight rooms, in one light, mist and sound; and the hall's numbers, which its
+## boss's fight counts on (cover, which staffs wake, how far they stand from its beams). Each
+## template's own rules are test_room_sockets.gd's, test_template_layout.gd's and
+## test_template_art.gd's.
+
+const RegistryScript := preload("res://core/registry/registry.gd")
+const BIOME: StringName = &"graveyard"
+const TOMBSTONE: String = "tombstone_"
+## The plan's sizes of a fight room, and the hall's.
+const FIGHT_LEAST := Vector2(704.0, 416.0)
+const FIGHT_MOST := Vector2(960.0, 576.0)
+const HALL_SIZE := Vector2(672.0, 352.0)
+## Where the hall's boss rests for its beams (its feet: midway between the sides, 64 px from the
+## floor's south edge), how far over them its heart is, and how far from it a staff to be raised
+## stands at least (past its beams' tips).
+const RESTING := Vector2(336.0, 256.0)
+const HEART: float = 42.0
+const RAISED_LEAST: float = 285.0
+## The look of each Fallen Staff's element, as its role ends.
+const LOOKS: Array[String] = ["crook", "claw", "ring"]
+## No holding or raised staff within this much of a corner of the hall's floor.
+const CORNER := Vector2(140.0, 60.0)
+const LIP: float = 32.0
+
+var _registry: RegistryScript = null
+
+
+func before_each() -> void:
+	super.before_each()
+	_registry = own(RegistryScript.new()) as RegistryScript
+	_registry.scan()
+
+
+func _rooms(kind: StringName = &"") -> Array[RoomBase]:
+	var found: Array[RoomBase] = []
+	for item: Resource in _registry.get_all(&"rooms"):
+		var room := item as RoomBase
+		if room != null and room.biome == BIOME and (kind == &"" or room.hosts(kind)):
+			found.append(room)
+	return found
+
+
+func test_it_has_a_rest_a_hall_and_eight_fights() -> void:
+	check_equal(_rooms(&"rest").size(), 1, "one rest")
+	check_equal(_rooms(&"boss").size(), 1, "one boss's hall")
+	check(_rooms(&"fight").size() >= 8, "eight fight rooms at least: %d" % _rooms(&"fight").size())
+	for room: RoomBase in _rooms(&"fight"):
+		var size: Vector2 = PieceShape.of_room(room).size
+		check(size.x >= FIGHT_LEAST.x and size.y >= FIGHT_LEAST.y and size.x <= FIGHT_MOST.x and size.y <= FIGHT_MOST.y, "%s is of the plan's sizes: %s" % [room.id, size])
+	check(_rooms(&"rest")[0].places().socket_at.size() >= 2, "the rest is walked through")
+
+
+func test_its_rooms_share_one_light_mist_and_sound() -> void:
+	var first: RoomBase = _rooms()[0]
+	check(first.ambient >= 0.62 and first.ambient <= 0.66, "the plan's light: %s" % first.ambient)
+	for room: RoomBase in _rooms():
+		check_equal([room.ambient, room.shade], [first.ambient, first.shade], "%s: one light" % room.id)
+		check(room.air != null and room.air == first.air, "%s: one air" % room.id)
+		check(room.mist != null and room.mist == first.mist, "%s: one mist" % room.id)
+		check(room.ambience != null and room.ambience == first.ambience, "%s: one ambience" % room.id)
+		check(room.hosts(&"boss") == (room.music == null), "%s: the rooms' music, the hall's is its boss's" % room.id)
+
+
+## An open grave is flat decor and nobody falls in anywhere (the plan: a hole in a bullet hell's
+## floor would be a second thing to watch).
+func test_nobody_falls_in_the_graveyard() -> void:
+	for room: RoomBase in _rooms():
+		check(RoomPlaces.hole_rects(own(room.scene.instantiate())).is_empty(), "%s has no hole" % room.id)
+
+
+func test_the_run_s_second_level_is_the_graveyard() -> void:
+	var run := _registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var rules: MapRules = run.biomes[1]
+	check_equal([rules.biome, rules.level], [BIOME, &"deep_vaults"], "the second level, its id kept for the saves and the tests")
+	check_equal(rules.borrows, [&"crypt"] as Array[StringName], "its special rooms are old vaults")
+	check_equal([run.biomes[0].biome, run.biomes[2].biome], [&"crypt", &"crypt"], "the levels round it stay the crypt")
+	check_equal(rules.pocket_rules.biome, BIOME, "a pocket opened from it is of it")
+	var content: RunContent = _registry.run_content()
+	check(not content.boss_pool(BIOME, EnemyBase.MOST_MIN_DEPTH).is_empty(), "a boss for its hall")
+	check(not content.mini_boss_pool(BIOME, EnemyBase.MOST_MIN_DEPTH).is_empty(), "a mini boss for its lair")
+
+
+## The hall's props by what they are for: each place by role.
+func _hall_places() -> Dictionary:
+	var places: RoomPlaces = _rooms(&"boss")[0].places()
+	var props: Array[Resource] = places.placed_of(PropBase)
+	var at: PackedVector2Array = places.placed_at_of(PropBase)
+	var found: Dictionary = {&"stones": PackedVector2Array()}
+	for i in props.size():
+		var prop := props[i] as PropBase
+		var key: StringName = &"stones" if String(prop.id).begins_with(TOMBSTONE) else prop.role
+		var those: PackedVector2Array = found.get(key, PackedVector2Array())
+		those.append(at[i])
+		found[key] = those
+	return found
+
+
+func test_the_hall_has_its_stones_and_its_staffs() -> void:
+	check_equal(PieceShape.of_room(_rooms(&"boss")[0]).size, HALL_SIZE, "low and wide, for the camera")
+	var places: Dictionary = _hall_places()
+	check_equal((places[&"stones"] as PackedVector2Array).size(), 8, "eight tombstones")
+	for look: String in LOOKS:
+		check_equal((places.get(StringName(PropBase.ROLE_WAKES + look), []) as PackedVector2Array).size(), 2, "two %s staffs to be raised" % look)
+		check_equal((places.get(StringName(PropBase.ROLE_WAKES + "holding_" + look), []) as PackedVector2Array).size(), 1, "one %s staff to hold" % look)
+	check_equal((places.get(&"wakes_lying", []) as PackedVector2Array).size(), 3, "three more lie about")
+
+
+func test_the_staffs_stand_where_the_fight_needs_them() -> void:
+	var places: Dictionary = _hall_places()
+	var heart: Vector2 = RESTING - Vector2(0.0, HEART)
+	var floor_box := Rect2(Vector2.ZERO, HALL_SIZE).grow(-LIP)
+	for look: String in LOOKS:
+		for at: Vector2 in places[StringName(PropBase.ROLE_WAKES + look)]:
+			check(at.distance_to(heart) >= RAISED_LEAST, "the staff to be raised at %s is out of the beams' reach: %.1f px" % [at, at.distance_to(heart)])
+			_check_no_corner(floor_box, at)
+		for at: Vector2 in places[StringName(PropBase.ROLE_WAKES + "holding_" + look)]:
+			_check_no_corner(floor_box, at)
+			for stone: Vector2 in places[&"stones"]:
+				check(at.distance_to(stone) >= 40.0, "the holding staff at %s stands in the open, not at the stone at %s" % [at, stone])
+
+
+func _check_no_corner(floor_box: Rect2, at: Vector2) -> void:
+	var in_from := Vector2(minf(at.x - floor_box.position.x, floor_box.end.x - at.x), minf(at.y - floor_box.position.y, floor_box.end.y - at.y))
+	check(in_from.x >= CORNER.x or in_from.y >= CORNER.y, "the staff at %s stands in no corner" % at)

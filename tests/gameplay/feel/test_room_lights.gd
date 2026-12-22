@@ -9,6 +9,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
 const BorrowingBiome := preload("res://tests/support/borrowing_biome.gd")
 const NearestRoomsScript := preload("res://gameplay/feel/nearest_rooms.gd")
+const WorldHashes := preload("res://tests/support/world_hashes.gd")
 const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
 const RoomAirScript := preload("res://gameplay/feel/room_air.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
@@ -74,6 +75,11 @@ func _begin_moor() -> RoomLightsScript:
 	return lights
 
 
+## The crypt's run before the graveyard: a world whose rooms are all lit alike.
+func _alike() -> RunDefinition:
+	return WorldHashes.pinned_run(registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition)
+
+
 func _middle(room: int) -> Vector2:
 	return flow.biome.room_rect(room).get_center()
 
@@ -126,8 +132,8 @@ func test_one_look_runs_softly_into_the_next() -> void:
 
 
 func test_a_world_lit_alike_has_no_map() -> void:
-	var lights: RoomLightsScript = _begin(null)
-	check(lights.map == null and lights.airs.is_empty(), "the crypt's world: one light, one air")
+	var lights: RoomLightsScript = _begin(_alike())
+	check(lights.map == null and lights.airs.is_empty(), "a world of the crypt alone: one light, one air")
 	var light: SpellLightScript = _spectacle().light
 	check(not light.dark_mapped, "the light's pass reads its one ambient")
 	var first := registry.call(&"get_resource", &"rooms", walk.map.room_templates[0]) as RoomBase
@@ -201,7 +207,7 @@ func test_a_snapshot_brings_its_own_worlds_light() -> void:
 	var tick: Node = root.get_node("Tick")
 	var taken: Array[Snapshot] = []
 	var maps: Array[PackedByteArray] = []
-	var worlds: Array = [[SEED, moor], [SEED, null], [SEED + 1, moor]]
+	var worlds: Array = [[SEED, moor], [SEED, _alike()], [SEED + 1, moor]]
 	for world: Array in worlds:
 		flow.stop_run()
 		check(walk.begin(world[0], 2, world[1]), "the world starts")

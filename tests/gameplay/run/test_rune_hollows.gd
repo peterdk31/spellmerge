@@ -19,7 +19,7 @@ func test_the_crypt_s_kind_table_places_its_hollows() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
-	var shapes: Dictionary = registry.piece_shapes(&"crypt")
+	var shapes: Dictionary = registry.run_shapes(crypt)
 	for rules: MapRules in crypt.biomes:
 		var line: KindRule = null
 		for rule: KindRule in rules.kinds:

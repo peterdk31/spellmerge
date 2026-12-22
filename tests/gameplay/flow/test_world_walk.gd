@@ -19,9 +19,9 @@ const WorldWalk := preload("res://tests/support/world_walk.gd")
 const DT: float = 1.0 / 60.0
 ## A world of two crypt biomes with a hidden join (its seed: hidden joins are rare, so pinned; the
 ## test says so if the generator changes them).
-const HIDDEN_SEED: int = 20
+const HIDDEN_SEED: int = 12
 ## A world whose hidden join is a corner walkway (its box's middle is the corner's void, not floor).
-const CORNER_SEED: int = 39
+const CORNER_SEED: int = 148
 ## Worlds of two biomes whose numbers and rolls are checked.
 const SEEDS: Array[int] = [1, 2, 3]
 

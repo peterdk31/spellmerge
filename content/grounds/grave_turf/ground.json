@@ -1,0 +1,7 @@
+{
+	"about": "The graveyard's grass (docs/milestones/graveyard.md, GY8): the turf by moonlight, paler, so a dark body and a small shot read on it (test_template_art.gd's bar), in soft patches, flecked with Leaf.",
+	"base": "#3f5133",
+	"patches": {"colour": "#4a603b", "scales": [90, 40, 18], "above": 0.5},
+	"speckle": [["leaf.base", 0.02], ["#2e3b26", 0.02]],
+	"fine": {"grains": [["#5d7548", "#314027", 0.025]]}
+}

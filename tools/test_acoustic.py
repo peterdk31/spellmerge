@@ -363,10 +363,21 @@ class BlockTest(unittest.TestCase):
         return render.SOURCES[source]({"source": source, **own}, 10 * RATE, 1.0, 1.0, dsp.dice("test"))
 
     def test_a_wind_comes_in_gusts_and_never_stops_dead(self) -> None:
+        def levels(source: str, **own: float) -> "np.ndarray":
+            return np.array([20.0 * math.log10(np.sqrt(np.mean(p ** 2))) for p in np.array_split(self.wind(source, **own), 25)])
         for source in ("wind_gaps", "wind_open"):
-            level = np.array([20.0 * math.log10(np.sqrt(np.mean(p ** 2))) for p in np.array_split(self.wind(source), 25)])
-            self.assertGreater(np.percentile(level, 95) - np.percentile(level, 10), 8.0, f"{source} gusts")
+            level, without = levels(source), levels(source, rate=0.05, last=0.1)
+            swing, still = (np.percentile(x[2:], 95) - np.percentile(x[2:], 10) for x in (level, without))  # past the first gust
+            self.assertGreater(swing, still + 4.0, f"{source} gusts")
             self.assertGreater(level.min() - level.max(), -45.0, f"{source} never stops")
+
+    def test_each_key_of_a_wind_is_heard(self) -> None:
+        for source, own in (("wind_gaps", {"pitch": 120.0, "sing": 0.0}), ("wind_open", {})):
+            for key, value in {**own, "rate": 2.0, "last": 0.5, "calm": 0.9}.items():
+                self.assertGreater(np.abs(self.wind(source, **{key: value}) - self.wind(source)).max(), 0.01, f"{source} {key}")
+
+    def test_a_wind_past_thinner_things_is_higher(self) -> None:
+        self.assertGreater(centre(self.wind("wind_gaps", pitch=120.0)), 1.5 * centre(self.wind("wind_gaps", pitch=60.0)))
 
     def test_a_wind_is_low(self) -> None:
         for source in ("wind_gaps", "wind_open"):

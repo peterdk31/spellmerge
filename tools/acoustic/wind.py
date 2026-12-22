@@ -30,8 +30,10 @@ def _speed(layer: dict, n: int, time: float, r: np.random.RandomState) -> np.nda
     at, size = 0.03 * last, 1.0
     while at < n / RATE:
         rises, falls = (share * last * r.uniform(0.7, 1.4) for share in (RISES, 1.0 - RISES))
-        up = np.clip((t - at) / rises, 0.0, 1.0)
-        speed += size * np.where(t < at + rises, up * up * (3.0 - 2.0 * up), np.exp(-np.maximum(t - at - rises, 0.0) / falls))
+        here = slice(int(at * RATE), int((at + rises + 9.0 * falls) * RATE) + 1)  # past that nothing of it is left
+        since = t[here] - at
+        up = np.clip(since / rises, 0.0, 1.0)
+        speed[here] += size * np.where(since < rises, up * up * (3.0 - 2.0 * up), np.exp(-np.maximum(since - rises, 0.0) / falls))
         at += r.gamma(4.0, 0.25) / rate
         size = r.uniform(0.45, 1.0)
     eddies = sum(dsp.wander(n, 1.2 * 2.0 ** k, r) * 2.0 ** (-k / 3.0) for k in range(5))
@@ -69,7 +71,7 @@ def open_ground(layer: dict, n: int, pitch: float, time: float, r: np.random.Ran
     crowd = speed ** 1.6 * np.exp(0.6 * sum(dsp.wander(n, 1.5 * 2.0 ** k, r) * 0.8 ** k for k in range(5)))
     passed = np.cumsum(crowd / np.mean(crowd)) * CROWD / RATE
     out = np.zeros(n)
-    for at in np.interp(r.uniform(0.0, passed[-1], max(1, int(passed[-1]))), passed, np.arange(n)):
+    for at in np.interp(r.uniform(0.0, passed[-1], max(1, int(n * CROWD / RATE))), passed, np.arange(n)):
         fast = speed[int(at)]
         size = SMALL * (BIG / SMALL) ** (r.uniform() ** 0.9)
         wide = size / pitch / fast ** 0.7 * RATE

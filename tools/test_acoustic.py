@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sound  # noqa: E402
 import sound_meter  # noqa: E402
 from acoustic import instruments, lines, recipe, score  # noqa: E402
-from sound_schema import SoundError  # noqa: E402
+from sound_schema import SoundError, patches_named  # noqa: E402
 from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
 
 if HAS_NUMPY:
@@ -100,6 +100,25 @@ class RecipeTest(unittest.TestCase):
         self.assertEqual((first["master"], second["master"]), ({"drive": 2}, {"drive": 2, "limit": 9}))
         data["each"][1]["layers"] = {"nobody": {}}
         self.refused(data, "each[1].layers.nobody")
+
+    def test_each_is_checked(self) -> None:
+        def broken(where: str, layers: dict | None = None, **first: object) -> None:
+            each = [{"notes": "as it is", **first}, {"notes": "lower", "layers": layers or {}}]
+            self.refused(one({**PUSH, "name": "blow"}, variants=2, each=each), where)
+        self.refused(one(PUSH, variants=3, each=[{"notes": "x"}]), "each")
+        self.refused(one(PUSH, each=[{"notes": "x"}]), "each")
+        self.refused(one({"source": "air", "pitch": 300}, kind="held", family="held", each=[{"notes": "x"}]), "variants")
+        self.refused(one(PUSH, variants=1, each=[{}]), "each[0].notes")
+        broken("each[1].layers.blow", {"blow": 3})
+        broken("each[1].layers.blow", {"blow": {"patch": "p"}})
+        broken("each[1] as a whole: layers[0].to", {"blow": {"to": -5}})
+        broken("each[0].add[0].wobble", add=[{**PUSH, "wobble": 1}])
+
+    def test_a_patch_named_by_an_added_layer_is_the_recipes(self) -> None:
+        data = one(PUSH, variants=2, each=[{"notes": "as it is"}, {"notes": "two", "add": [{"patch": "blow"}]}])
+        self.assertEqual(patches_named(data), ["blow"], "so its hash follows the patch")
+        whole = recipe.validate(data, {"blow": {"version": 2, "layer": {**PUSH, "to": 50}, "notes": "a blow"}})
+        self.assertEqual([layer["to"] for layer in recipe.variant(whole, 2)["layers"]], [60, 50])
 
     def test_a_crackles_moments(self) -> None:
         def fire(kind: str = "sfx", start: float = 0.0, **own: object) -> dict:

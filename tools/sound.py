@@ -48,13 +48,15 @@ import tempfile
 import wave
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Callable, Iterable, Sequence
+from typing import Any, Callable, Iterable, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sound_engine  # noqa: E402
 import sound_meter  # noqa: E402
 from sound_engine import RATE  # noqa: E402
 from sound_schema import SoundError, patches_named  # noqa: E402
+
+Samples = Any  # rendered sound: a numpy array, mono or stereo (acoustic/samples.py), never imported here
 
 ROOT = Path(__file__).resolve().parent.parent
 STYLE = Path("docs/STYLE.md")
@@ -92,7 +94,7 @@ class Family:
     pitch: float  # the jitter as a share (0.04 for ±4%)
     volume: float  # the jitter in dB
 
-    def level_of(self, samples: Sequence[float], loop: bool = False) -> float:
+    def level_of(self, samples: Samples, loop: bool = False) -> float:
         """Its loudness by the family's measure; a loop is measured as it plays, over and over
         (at least LOOP_MEASURE seconds of it), not as if silence followed it."""
         if loop and len(samples):
@@ -169,7 +171,7 @@ def score_hash(score: dict, patches: dict[str, dict], family: Family | None) -> 
                                                  "family": asdict(family) if family else None})).hexdigest()
 
 
-def audio_hash(samples: Sequence[float]) -> str:
+def audio_hash(samples: Samples) -> str:
     """sha256 of the 16-bit samples: what says a rebake's audio is the same, whatever encoder."""
     return "sha256:" + hashlib.sha256(pcm16(samples)).hexdigest()
 
@@ -394,11 +396,11 @@ def check(root: Path = ROOT) -> list[str]:
 
 # --- Baking ------------------------------------------------------------------------------------
 
-Encoder = Callable[[Sequence[float]], bytes]
+Encoder = Callable[[Samples], bytes]
 
 
-def place(samples: list[list[float]], family: Family, gain: float,
-          loop: bool = False) -> tuple[list[list[float]], list[float], list[float]]:
+def place(samples: list[Samples], family: Family, gain: float,
+          loop: bool = False) -> tuple[list[Samples], list[float], list[float]]:
     """The variants scaled together onto the family's target plus `gain`, with each one's level
     and true peak after; one scale for all, so they keep their own small differences."""
     levels = [family.level_of(s, loop) for s in samples]
@@ -411,7 +413,7 @@ def place(samples: list[list[float]], family: Family, gain: float,
     return placed, [lvl + shift for lvl in levels], [sound_engine.meter().true_peak(s) for s in placed]
 
 
-def render_score_placed(score: Score, data: dict, family: Family) -> list[tuple[str, list[float], float, float]]:
+def render_score_placed(score: Score, data: dict, family: Family) -> list[tuple[str, Samples, float, float]]:
     """Every layer of a score rendered and placed: all of them by one scale, so the layers played
     together are on the music family's target (plus the score's `gain`) and keep their balance;
     (layer id, samples, its own level, its own peak). Raises BakeError for a peak over the limit at
@@ -491,7 +493,7 @@ def bake_score(score: Score, root: Path = ROOT, encode: Encoder | None = None,
     return written
 
 
-def render_placed(recipe: Recipe, data: dict, family: Family) -> list[tuple[list[float], float, float]]:
+def render_placed(recipe: Recipe, data: dict, family: Family) -> list[tuple[Samples, float, float]]:
     """Every variant rendered, placed and checked (its level, its peak and its ends):
     (samples, level, peak). Raises BakeError."""
     count = 1 if data["kind"] == "held" else data.get("variants", family.variants)
@@ -516,11 +518,11 @@ def render_placed(recipe: Recipe, data: dict, family: Family) -> list[tuple[list
     return list(zip(placed, levels, peaks))
 
 
-def pcm16(samples: Sequence[float]) -> bytes:
+def pcm16(samples: Samples) -> bytes:
     return sound_engine.samples().pcm16(samples)
 
 
-def wav_bytes(samples: Sequence[float]) -> bytes:
+def wav_bytes(samples: Samples) -> bytes:
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as out:
         out.setnchannels(sound_engine.samples().channels(samples))
@@ -538,7 +540,7 @@ def need_ffmpeg() -> str:
     return found
 
 
-def ffmpeg_encode(samples: Sequence[float]) -> bytes:
+def ffmpeg_encode(samples: Samples) -> bytes:
     """Vorbis at quality 6, stereo (music) at 4, the same bytes for the same samples (bitexact)."""
     ffmpeg = need_ffmpeg()
     with tempfile.TemporaryDirectory() as tmp:

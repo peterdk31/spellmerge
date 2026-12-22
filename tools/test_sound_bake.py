@@ -326,11 +326,11 @@ class PlaceTest(Repository):
 
     def test_a_short_loop_is_measured_as_it_plays(self) -> None:
         import numpy
-        recipe = self.write(HUM, "hum")
+        recipe = self.write(dict(HUM, seconds=0.1), "hum")  # a quarter of what the meter hears at once
         data, family = sound.checked(recipe, {}, sound.families(self.root))
         ((samples, level, _),) = sound.render_placed(recipe, data, family)
         self.assertAlmostEqual(level, -24.0, delta=0.05)
-        self.assertAlmostEqual(sound.sound_meter.integrated(numpy.tile(samples, 8).tolist(), RATE), -24.0, delta=0.5,
+        self.assertAlmostEqual(sound.sound_meter.integrated(numpy.tile(samples, 40).tolist(), RATE), -24.0, delta=0.5,
                                msg="looped round, it is on its target")
 
     def test_a_scores_layers_together_are_on_the_music_target_and_keep_their_balance(self) -> None:

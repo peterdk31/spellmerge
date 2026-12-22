@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/broom_big_scrape/broom_big_scrape.sound.json",
-			"recipe_hash": "sha256:ac580ee15681a3f0d6542ad7f8adb8a8436a3b117ac0ac7c6bdfb04fde96c83f",
+			"recipe_hash": "sha256:1407cc87b8b83be3558c92cc508497ed58180c9c0d09c9aabc5fd8a6841cc1d1",
 			"audio_hash": "sha256:f8a6696b238178343d5656960075a8ac5b3f08fdd75e211495fdbd82ea94450c",
 			"loudness": -22.0,
 			"peak": -8.3

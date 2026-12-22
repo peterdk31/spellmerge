@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/javelin/sounds/javelin_cast/javelin_cast.sound.json",
-			"recipe_hash": "sha256:a013030b8b23f2b4eabd60146fc985f3fe4730a0753061af5e07d7bc5c2ed0c9",
+			"recipe_hash": "sha256:3e22512b5ab00c6255b96ab6ed1f5c60cc46991ae128af5e980db0beb2bf9aa5",
 			"audio_hash": "sha256:917491720198b567a3b26f04a66f3da4ab8f5543a67f4bb92c854c0a09e9ef1b",
 			"loudness": -33.0,
 			"peak": -13.6
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/javelin/sounds/javelin_cast/javelin_cast.sound.json",
-			"recipe_hash": "sha256:a013030b8b23f2b4eabd60146fc985f3fe4730a0753061af5e07d7bc5c2ed0c9",
+			"recipe_hash": "sha256:3e22512b5ab00c6255b96ab6ed1f5c60cc46991ae128af5e980db0beb2bf9aa5",
 			"audio_hash": "sha256:47fc323b5fc43d6ba79a7d8e9bceb107085c935bbbd5a1c4e343dd980d017411",
 			"loudness": -33.0,
 			"peak": -14.6
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/javelin/sounds/javelin_cast/javelin_cast.sound.json",
-			"recipe_hash": "sha256:a013030b8b23f2b4eabd60146fc985f3fe4730a0753061af5e07d7bc5c2ed0c9",
+			"recipe_hash": "sha256:3e22512b5ab00c6255b96ab6ed1f5c60cc46991ae128af5e980db0beb2bf9aa5",
 			"audio_hash": "sha256:3e3c0c89ad9a680742fd986516178c13f2916c7518bb75866b31cc44ddef81d6",
 			"loudness": -33.0,
 			"peak": -14.8
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/javelin/sounds/javelin_cast/javelin_cast.sound.json",
-			"recipe_hash": "sha256:a013030b8b23f2b4eabd60146fc985f3fe4730a0753061af5e07d7bc5c2ed0c9",
+			"recipe_hash": "sha256:3e22512b5ab00c6255b96ab6ed1f5c60cc46991ae128af5e980db0beb2bf9aa5",
 			"audio_hash": "sha256:79f151f055a145521b5d9fe3191361dd19bfd75708f3e78729df2ab35b532086",
 			"loudness": -33.0,
 			"peak": -13.1

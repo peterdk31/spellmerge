@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/zap/sounds/zap_crack/zap_crack.sound.json",
-			"recipe_hash": "sha256:23aade46ae9ce410fd6e792da2a6c2305916f0aeb3c894129bb2fbecacdcc70c",
+			"recipe_hash": "sha256:c2d1f41c692199d31e3e2d6114d84718b0fb34d89f7a4e0ae61e0a8c224f1f11",
 			"audio_hash": "sha256:5382c865437c18fbd580763d0d19d1eb7b1a92b889c463a98c83213b69051628",
 			"loudness": -30.0,
 			"peak": -12.5
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/zap/sounds/zap_crack/zap_crack.sound.json",
-			"recipe_hash": "sha256:23aade46ae9ce410fd6e792da2a6c2305916f0aeb3c894129bb2fbecacdcc70c",
+			"recipe_hash": "sha256:c2d1f41c692199d31e3e2d6114d84718b0fb34d89f7a4e0ae61e0a8c224f1f11",
 			"audio_hash": "sha256:d08de9d711f8f2fd07080a0f156b1a783ddf888bec457ff4f91b080bdb56402d",
 			"loudness": -30.0,
 			"peak": -11.5
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/zap/sounds/zap_crack/zap_crack.sound.json",
-			"recipe_hash": "sha256:23aade46ae9ce410fd6e792da2a6c2305916f0aeb3c894129bb2fbecacdcc70c",
+			"recipe_hash": "sha256:c2d1f41c692199d31e3e2d6114d84718b0fb34d89f7a4e0ae61e0a8c224f1f11",
 			"audio_hash": "sha256:c8c2be06321d5f8cbd9e521d3a2134706e4f8b8ebb385c33d6d18e746c50bed6",
 			"loudness": -30.0,
 			"peak": -11.3
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/zap/sounds/zap_crack/zap_crack.sound.json",
-			"recipe_hash": "sha256:23aade46ae9ce410fd6e792da2a6c2305916f0aeb3c894129bb2fbecacdcc70c",
+			"recipe_hash": "sha256:c2d1f41c692199d31e3e2d6114d84718b0fb34d89f7a4e0ae61e0a8c224f1f11",
 			"audio_hash": "sha256:ff3075589aa05a144ea0b1382bd2078f393a0a79a1c28ed1e651490178dfe836",
 			"loudness": -30.0,
 			"peak": -10.0
@@ -60,7 +60,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/zap/sounds/zap_crack/zap_crack.sound.json",
-			"recipe_hash": "sha256:23aade46ae9ce410fd6e792da2a6c2305916f0aeb3c894129bb2fbecacdcc70c",
+			"recipe_hash": "sha256:c2d1f41c692199d31e3e2d6114d84718b0fb34d89f7a4e0ae61e0a8c224f1f11",
 			"audio_hash": "sha256:027e4d955ea0ebbcacabced8f70d7f2b10775012821aadcb289c7c05f7c4f1ce",
 			"loudness": -30.0,
 			"peak": -11.4
@@ -73,7 +73,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/modifiers/zap/sounds/zap_crack/zap_crack.sound.json",
-			"recipe_hash": "sha256:23aade46ae9ce410fd6e792da2a6c2305916f0aeb3c894129bb2fbecacdcc70c",
+			"recipe_hash": "sha256:c2d1f41c692199d31e3e2d6114d84718b0fb34d89f7a4e0ae61e0a8c224f1f11",
 			"audio_hash": "sha256:46325afbe5396ea0d7e3e85b586d5b302bbd471963510dd817089451be30fc43",
 			"loudness": -30.0,
 			"peak": -10.6

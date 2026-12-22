@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/lightning/sounds/lightning_hum/lightning_hum.sound.json",
-			"recipe_hash": "sha256:d58528d01790bbadc12cb947c417f6f42f8aa1edc0a9f8fc892ec4310f168932",
+			"recipe_hash": "sha256:3f2650aa621aee2eae41427fff3df731ea7332838926dd6a84cf11fc8ba70a76",
 			"audio_hash": "sha256:d9894239bf0d25622f57e8cdf8df59d9ac21301ca602bc41f7f137173b5dc78d",
 			"loudness": -26.0,
 			"peak": -7.6

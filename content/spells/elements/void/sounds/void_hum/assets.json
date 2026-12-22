@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/void/sounds/void_hum/void_hum.sound.json",
-			"recipe_hash": "sha256:34c259d9c83d56d9c931e57d8e243a56f59087a70ee4884c4c8f536920740af3",
+			"recipe_hash": "sha256:d277a5dd6ed2f16f1b1ce9b6dc7f78a589bd40e624ae0159488948e626248b63",
 			"audio_hash": "sha256:1373f85d6e39c048b5297d9b3a133f0684f0047be89a62164dfcaa2e67a2930f",
 			"loudness": -26.0,
 			"peak": -10.0

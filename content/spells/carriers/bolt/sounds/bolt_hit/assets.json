@@ -8,7 +8,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_hit/bolt_hit.sound.json",
-			"recipe_hash": "sha256:b970bfecf5fe3c132aa4b3a59f4df5bf94b8e661e9b2b4d3048f5090b8b1da1a",
+			"recipe_hash": "sha256:387c1acb24010fa8930113ce5be7435966bf2e53b71d472bc581011bc34fb1e6",
 			"audio_hash": "sha256:3f6b5fcb032a7c6d1378ca41c99cb4f218be9fa56c6c2bec19742cb00d598757",
 			"loudness": -35.0,
 			"peak": -13.7
@@ -21,7 +21,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_hit/bolt_hit.sound.json",
-			"recipe_hash": "sha256:b970bfecf5fe3c132aa4b3a59f4df5bf94b8e661e9b2b4d3048f5090b8b1da1a",
+			"recipe_hash": "sha256:387c1acb24010fa8930113ce5be7435966bf2e53b71d472bc581011bc34fb1e6",
 			"audio_hash": "sha256:07c63dffe78d676b344972f8051d42cfdbc5f86902c8c1007bff81c0a01ab251",
 			"loudness": -35.0,
 			"peak": -14.8
@@ -34,7 +34,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_hit/bolt_hit.sound.json",
-			"recipe_hash": "sha256:b970bfecf5fe3c132aa4b3a59f4df5bf94b8e661e9b2b4d3048f5090b8b1da1a",
+			"recipe_hash": "sha256:387c1acb24010fa8930113ce5be7435966bf2e53b71d472bc581011bc34fb1e6",
 			"audio_hash": "sha256:13c85377deca26fcfb23c10c84974aa256cd4cb8bea746ade5d742ce92c2e83d",
 			"loudness": -35.0,
 			"peak": -13.2
@@ -47,7 +47,7 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_hit/bolt_hit.sound.json",
-			"recipe_hash": "sha256:b970bfecf5fe3c132aa4b3a59f4df5bf94b8e661e9b2b4d3048f5090b8b1da1a",
+			"recipe_hash": "sha256:387c1acb24010fa8930113ce5be7435966bf2e53b71d472bc581011bc34fb1e6",
 			"audio_hash": "sha256:26315ed9735b31ebde562fc7968eb446d0faaa5cb9f7cb34864f2aa16a9103b7",
 			"loudness": -35.0,
 			"peak": -12.8

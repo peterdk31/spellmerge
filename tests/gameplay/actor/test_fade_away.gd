@@ -152,6 +152,14 @@ func test_it_appears_far_from_every_wizard_and_on_clear_floor() -> void:
 			check((over > 0) == hovers, "over a prop only when it hovers: %d" % over)
 
 
+func test_a_body_led_on_a_circle_does_not_start_one() -> void:
+	var body: Actor = _still(_move())
+	body.mover.glide_to(START + Vector2(40.0, 0.0), 100.0)
+	check(not body.fade.start(body.data.profile.fade), "it keeps its place on the circle")
+	body.mover.glide_off()
+	check(body.fade.start(body.data.profile.fade), "its own again, it may")
+
+
 func test_it_finds_the_one_place_there_is() -> void:
 	# A room of walls but for a pocket far from the wizard and where it stands.
 	fx.projectiles.set_walls([Rect2(120.0, 0.0, 360.0, 288.0), Rect2(0.0, 120.0, 440.0, 200.0)] as Array[Rect2])

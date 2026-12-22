@@ -1030,9 +1030,10 @@ func hit_profile(tag: int, shot: int = -1) -> HitProfile:
 ## Makes `compiled` (from `compile_staff`) the build of this actor's staff (0-3), starting its
 ## cycle at the first cast, and removes the shots the new generation revoked. Editing a staff
 ## switches its sustained (`hold`) carriers off. Returns the tag of its first spell, or 0 for an
-## empty staff (which leaves the staff with no build) or a bad actor or staff.
-func install_staff(actor: int, staff: int, compiled: CompiledStaff) -> int:
-	var tag: int = _job_generations.install_staff(actor, staff, compiled)
+## empty staff (which leaves the staff with no build) or a bad actor or staff. With `keep_turn` its
+## cycle goes on at the cast it was at (`Caster.lend`: the same casts, another element).
+func install_staff(actor: int, staff: int, compiled: CompiledStaff, keep_turn: bool = false) -> int:
+	var tag: int = _job_generations.install_staff(actor, staff, compiled, keep_turn)
 	if tag != 0:
 		_tell_combos(actor, staff)
 	return tag
@@ -1178,6 +1179,17 @@ func in_hand(actor: int) -> bool:
 		if (_carriers[kind] as Carrier).in_hand(actor):
 			return true
 	return _job_fires.has_firing_left(actor)
+
+
+## True while a new build would cut short what this actor's staff does (`begin_generation`): a cast
+## that winds up, sustained carriers it holds, or a cast's firings still to leave (a burst's).
+func is_staff_busy(actor: int, staff: int) -> bool:
+	if is_winding(actor, staff) or is_holding(actor, staff):
+		return true
+	for launch in _pending:
+		if launch.actor == actor and launch.staff == staff and launch.caster == CASTER_BODY:
+			return true
+	return false
 
 
 ## Seconds before this actor's staff may cast again.

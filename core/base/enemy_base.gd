@@ -130,7 +130,12 @@ func shown_name() -> String:
 
 ## Its most health with `players` in play (1 at least) at the room's scale `scale` (`Actor.stat_scale`).
 func health_for(players: int, scale: float = 1.0) -> float:
-	return max_health * scale * (1.0 + health_per_player * float(maxi(players, 1) - 1))
+	return scaled_health(max_health, health_per_player, players, scale)
+
+
+## `most` health with one player, and `share` of it more for each player after the first, at `scale`.
+static func scaled_health(most: float, share: float, players: int, scale: float) -> float:
+	return most * scale * (1.0 + share * float(maxi(players, 1) - 1))
 
 
 ## The stagger kind that makes an enemy a mini boss (`stagger`): it fights only in a mini boss's lair
@@ -182,11 +187,11 @@ func profile_or_fallback() -> AIProfile:
 ## the first): the entry of the latest phase up to that one that has staffs (a phase with none keeps
 ## the staffs before it, and a phase's staffs take the hands in the same order), else its own; null
 ## when the staff on that hand is not that entry's (one it took off the ground). What says what a
-## staff it holds is for (`StaffCards.uses`).
-func entry_of(at: int, staff: StaffBase, phase: int = -1) -> StaffCards:
+## staff it holds is for (`StaffCards.uses`). `own`: the staffs it came with (`Actor.own_staffs`).
+func entry_of(at: int, staff: StaffBase, phase: int = -1, own: Array[StaffCards] = staffs) -> StaffCards:
 	if at < 0 or staff == null:
 		return null
-	var entries: Array[StaffCards] = staffs
+	var entries: Array[StaffCards] = own
 	for index in range(mini(phase, phases.size() - 1), -1, -1):
 		if phases[index] != null and not phases[index].staffs.is_empty():
 			entries = phases[index].staffs
@@ -262,6 +267,8 @@ func problems() -> PackedStringArray:
 			for entry: EnemyAdds in phase.adds:
 				if entry != null and entry.has_waves():
 					found.append("%s: phase %d bursts, so its adds '%s' never call waves (the body is gone); take the waves out." % [id, at, entry.enemy])
+				if entry != null and (entry.gap > 0.0 or entry.circles() or entry.lends != &""):
+					found.append("%s: phase %d bursts, so its adds '%s' stand at once and have no caller: no gap, circle or lends." % [id, at, entry.enemy])
 		if phase.staffs.size() > MAX_STAFFS:
 			found.append("%s: phase %d has %d staffs; at most %d." % [id, at, phase.staffs.size(), MAX_STAFFS])
 		for k in phase.staffs.size():

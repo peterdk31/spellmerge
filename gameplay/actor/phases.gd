@@ -19,9 +19,10 @@ extends ActorComponent
 ## **Its adds** (boss plan OB13, `EnemyPhase.adds`, `EnemyAdds`): as a phase starts, each of its adds
 ## entries is asked for on the bus (`adds_requested`: the body's actor id, the entry, its `key` and
 ## not a wave), and an entry with waves is asked again every `every` seconds while the phase lasts
-## (`wave` true), counted by the body's own steps and not while it is possessed (whoever drives it
-## calls nobody). Flow stands them (how many by the players in play, under the entry's cap) and lets
-## them crumble when the body dies; the next phase's adds replace the last's waves.
+## (`wave` true; or `after_last` seconds after the last of them fell), counted by the body's own steps
+## and not while it is possessed (whoever drives it calls nobody). Flow stands them (how many by the players in play, under the entry's cap) and lets
+## them crumble when the body dies; the next phase's adds replace the last's waves. Flow tells it how
+## many of each entry it still has (`count_adds`), so a phase may ask (`adds_left`, `adds_left_of`).
 ##
 ## **A phase that bursts** (`EnemyPhase.bursts`: a mini boss shattering into smaller ones): the body
 ## stands its `transition` out, protected, as any phase's; then it asks for its burst
@@ -58,6 +59,8 @@ var current: int = -1
 var elapsed: float = 0.0
 ## Seconds to the next wave of each adds entry of the phase in play (one a entry; 0 for none).
 var wave_left: PackedFloat64Array = PackedFloat64Array()
+## How many adds of each entry of the phase in play live or are still to come (`count_adds`).
+var adds_up: PackedInt32Array = PackedInt32Array()
 ## Seconds until the phase in play bursts (`EnemyPhase.bursts`; below 0: none due).
 var burst_left: float = -1.0
 
@@ -121,6 +124,7 @@ func begin(index: int) -> void:
 	if phase.bursts:
 		# Its adds come as it bursts, at its transition's end (`_count_burst`).
 		wave_left.resize(0)
+		adds_up.resize(0)
 		burst_left = maxf(phase.transition, 0.0)
 	else:
 		_call_adds(index, phase)
@@ -134,13 +138,36 @@ static func adds_key(phase: int, entry: int) -> int:
 	return phase * ADDS_MOST + entry
 
 
+## Flow says how many adds of the entry `key` live or are still to come, as one stands or falls (an
+## entry of another phase is not counted).
+func count_adds(key: int, many: int) -> void:
+	var entry: int = key - adds_key(current, 0)
+	if entry >= 0 and entry < adds_up.size():
+		adds_up[entry] = many
+
+
+## How many adds of its entry `entry` the phase in play still has, alive or to come.
+func adds_left_of(entry: int) -> int:
+	return adds_up[entry] if entry >= 0 and entry < adds_up.size() else 0
+
+
+## How many adds the phase in play still has in all, alive or to come.
+func adds_left() -> int:
+	var many: int = 0
+	for up: int in adds_up:
+		many += up
+	return many
+
+
 ## The phase's burst of adds, and its waves' count started.
 func _call_adds(index: int, phase: EnemyPhase) -> void:
 	var entries: int = mini(phase.adds.size(), ADDS_MOST)
 	wave_left.resize(entries)
+	adds_up.resize(entries)
+	adds_up.fill(0)
 	for k in entries:
 		var adds: EnemyAdds = phase.adds[k]
-		wave_left[k] = adds.every if adds != null and adds.has_waves() else 0.0
+		wave_left[k] = adds.wave_wait() if adds != null and adds.has_waves() else 0.0
 		if adds != null and adds.count + adds.per_player > 0:
 			_ask(adds, adds_key(index, k), false)
 
@@ -174,10 +201,14 @@ func _count_waves(delta: float) -> void:
 	for k in wave_left.size():
 		if wave_left[k] <= 0.0:
 			continue
+		var adds: EnemyAdds = phase.adds[k]
+		if adds.after_last > 0.0 and adds_up[k] > 0:
+			# Its time runs from the last one's fall.
+			wave_left[k] = adds.after_last
+			continue
 		wave_left[k] -= delta
 		if wave_left[k] <= 0.0:
-			var adds: EnemyAdds = phase.adds[k]
-			wave_left[k] += adds.every
+			wave_left[k] += adds.wave_wait()
 			_ask(adds, adds_key(current, k), true)
 
 

@@ -51,11 +51,12 @@ var called_off: bool = false
 var rolls: int = 0
 
 
-## True when it could start `asked` now, a place for it aside.
+## True when it could start `asked` now, a place for it aside. Not while a card moves it, nor while it
+## glides where it is led (an add circling its caller).
 func ready_for(asked: FadeMove) -> bool:
 	if asked == null or stage != Stage.NONE or rested < asked.every or quiet_left > 0.0:
 		return false
-	return not actor.is_down() and not actor.is_dying() and not actor.is_out_of_reach() and not (actor.mover != null and actor.mover.is_moving())
+	return not actor.is_down() and not actor.is_dying() and not actor.is_out_of_reach() and not (actor.mover != null and (actor.mover.is_moving() or actor.mover.gliding))
 
 
 ## Start `asked`: returns false, with nothing changed but the wait, when it may not or no place is free.

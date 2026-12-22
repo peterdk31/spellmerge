@@ -68,6 +68,14 @@ func test_it_knows_when_it_is_over_a_prop() -> void:
 	check(body.place().is_equal_approx(STONES.get_center()), "and nothing pushes it out: %s" % body.place())
 
 
+func test_a_glide_that_ends_over_a_prop_ends_there() -> void:
+	for hovers: bool in [true, false]:
+		var body: Actor = _enemy(hovers, STONES.get_center())
+		body.mover.glide_to(STONES.get_center(), 100.0)
+		body.mover.glide_off()
+		check_equal(body.mover.gliding, not hovers, "hovering %s: it is its own at once only when it hovers" % hovers)
+
+
 func test_a_wall_stops_it() -> void:
 	fx.projectiles.set_walls([BLOCK] as Array[Rect2])
 	for native: bool in [false, true]:

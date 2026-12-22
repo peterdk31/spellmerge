@@ -6,7 +6,7 @@ extends RefCounted
 ## alive (`alive`) and the adds crumble when their caller dies (`orphan`, then `orphans`), but for
 ## those of an entry that stays (`EnemyAdds.stays`, a burst's pieces): those are forgotten as adds as
 ## their caller dies and fight on as the room's own enemies. Where they
-## stand is worked out here too (`ring`). Flow's state (it holds one); the adds are also among
+## stand is worked out here too (`ring`), and which element their caller is lent (`lent_to`). Flow's state (it holds one); the adds are also among
 ## Flow's enemies, so the room is cleared only when they are down.
 
 ## Pixels between the caller's hurt shape and an add's body on the ring.
@@ -28,6 +28,8 @@ var keys: PackedInt32Array = PackedInt32Array()
 var stays: PackedByteArray = PackedByteArray()
 ## How many have stood in the room (the next to stand at the room's spawns takes the spawn after).
 var stood: int = 0
+## An add stood or went since the callers were last told of theirs (`Flow._tell_callers`).
+var changed: bool = false
 
 
 ## The add `add` stood for `caller`'s entry `key`; with `stay`, it outlives its caller.
@@ -37,6 +39,7 @@ func track(add: Node, caller: Node, key: int, stay: bool = false) -> void:
 	keys.append(key)
 	stays.append(1 if stay else 0)
 	stood += 1
+	changed = true
 
 
 ## How many of `caller`'s entry `key` are alive (an add freed without a death told is not).
@@ -46,6 +49,16 @@ func alive(caller: Node, key: int) -> int:
 		if callers[i] == caller and keys[i] == key and is_instance_valid(adds[i]):
 			found += 1
 	return found
+
+
+## The element card `caller` is lent (`EnemyAdds.lends`): by the add alive that was raised last among
+## those that lend; `&""` for none.
+func lent_to(caller: Node) -> StringName:
+	for i in range(adds.size() - 1, -1, -1):
+		var add := adds[i] as Actor if callers[i] == caller and is_instance_valid(adds[i]) else null
+		if add != null and add.called_as != null and add.called_as.lends != &"":
+			return add.called_as.lends
+	return &""
 
 
 ## True while an add has no caller (it is to crumble), or went without a death told (it is to be
@@ -101,6 +114,7 @@ func clear() -> void:
 	keys.clear()
 	stays.clear()
 	stood = 0
+	changed = false
 
 
 func _forget(at: int) -> void:
@@ -108,6 +122,7 @@ func _forget(at: int) -> void:
 	callers.remove_at(at)
 	keys.remove_at(at)
 	stays.remove_at(at)
+	changed = true
 
 
 ## Where the `n`-th of `of` adds stands on a ring round `centre`, a caller whose hurt shape reaches

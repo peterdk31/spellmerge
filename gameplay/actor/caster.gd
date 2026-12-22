@@ -210,6 +210,11 @@ var start_sigils: Array = []
 ## By button: the levels of `start_cards` by slot (run loop RL6a: a PackedInt32Array a staff, a loadout's
 ## hands' through `Inventory.hand_levels`; none, or a button past it: every card at the first level).
 var start_levels: Array = []
+## The element card its staffs are lent (`lend`; `&""`: none), and the staffs (a bit each) still to be
+## built again for it: busy ones, till their cast is out (`_take_lent`). A staff's own cards (`_cards`)
+## never change for it, so nobody takes the lent card out of a staff.
+var lent: StringName = &""
+var _lent_due: int = 0
 ## What `_push_place` sent last: the feet, aim and staff on show it was worked out from (INF feet:
 ## send at the next step), the anchor and the staff tip it sent.
 var _placed_feet: Vector2 = Vector2.INF
@@ -348,6 +353,8 @@ func step(delta: float) -> void:
 		_drop_let_go(intent)
 		if not actor.is_airborne():
 			_cast_waiting()
+	if _lent_due != 0:
+		_take_lent()
 	_auto_cast(intent)
 	if (intent.pressed_bits | intent.held_bits) == 0:
 		# No button: nothing to cast or show (most steps of most actors).
@@ -366,6 +373,60 @@ func step(delta: float) -> void:
 		if pressed or held:
 			_show(at)
 			cast(at, pressed)
+
+
+# --- An element lent (graveyard GY11) ----------------------------------------------------
+
+## Its staffs take on the element card `card` (`&""`: none any more) wherever they have a free place for
+## it (`with_lent`), until another is lent. A staff changes between its casts, never in one: one that
+## waits for a landing, winds up, holds a sustained carrier or has firings of a cast still to leave changes once that is
+## out, so a telegraph always comes true, and its cycle goes on where it was. What it cast before (a
+## bolt in the air, a beam that burns) keeps the element it was cast with.
+func lend(card: StringName) -> void:
+	if card == lent:
+		return
+	lent = card
+	_lent_due = (1 << staff_count) - 1
+
+
+## Every staff that is free takes the lent card, or lets it go.
+func _take_lent() -> void:
+	for at in staff_count:
+		if _lent_due & (1 << at) == 0 or is_waiting(at) or actor.spells.is_staff_busy(number, at):
+			continue
+		if holds(at):
+			_install(at, true)
+			_signals.staff_built.emit(at)
+		_lent_due &= ~(1 << at)
+
+
+## `cards` with the element card `card` in their free places, and `card_levels` moved with them:
+## [cards, levels]. In every empty slot a carrier follows, once a carrier (an element shapes the next
+## carrier after it); with none, but a slot free after its cards, in front, its cards one slot on. A
+## staff with no free place is as it was.
+func with_lent(cards: Array[StringName], card_levels: PackedInt32Array, card: StringName) -> Array:
+	var row: Array[StringName] = cards.duplicate()
+	var levels: PackedInt32Array = card_levels.duplicate()
+	var last_carrier: int = -1
+	var placed: bool = false
+	var open: bool = false
+	for slot in range(row.size() - 1, -1, -1):
+		if row[slot] == &"" and open:
+			row[slot] = card
+			placed = true
+			open = false
+		elif row[slot] != &"" and actor.spells.component_kind(row[slot]) == &"carrier":
+			open = true
+			last_carrier = maxi(last_carrier, slot)
+	if not placed and last_carrier >= 0:
+		var free: int = row.find(&"")
+		if free >= 0:
+			row.remove_at(free)
+			row.push_front(card)
+			if free < levels.size():
+				levels.remove_at(free)
+				levels.insert(0, CardLevels.FIRST)
+	return [row, levels]
 
 
 # --- Sigils (staff-language L4) ----------------------------------------------------------
@@ -1289,15 +1350,22 @@ func _sense_relics(from_bag: bool) -> bool:
 	return actor.spells.sense_relics(number, _effects.shaping)
 
 
-## Compile (or find) and install staff `at`.
-func _install(at: int) -> void:
+## Compile (or find) and install staff `at`, with the card it is lent; `keep_turn`: its cycle goes on
+## where it was.
+func _install(at: int, keep_turn: bool = false) -> void:
 	# A staff built again starts anew: a cast of the old one that waited for a landing is not made.
 	_forget_wait(at)
 	if actor.spells == null or number < 0:
 		_has_build[at] = 0
 		return
-	var compiled: CompiledStaff = _compiled(_cards[at], staff_of(at), slot_count(at), _levels[at])
-	_has_build[at] = 1 if actor.spells.install_staff(number, at, compiled) != 0 else 0
+	var cards: Array[StringName] = _cards[at]
+	var levels: PackedInt32Array = _levels[at]
+	if lent != &"":
+		var with: Array = with_lent(cards, levels, lent)
+		cards = with[0]
+		levels = with[1]
+	var compiled: CompiledStaff = _compiled(cards, staff_of(at), slot_count(at), levels)
+	_has_build[at] = 1 if actor.spells.install_staff(number, at, compiled, keep_turn) != 0 else 0
 
 
 func _compiled(cards: Array[StringName], base: StaffBase, slots: int, levels: PackedInt32Array = PackedInt32Array()) -> CompiledStaff:

@@ -1,0 +1,59 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.95,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1900,
+    "to": 8000
+   },
+   "last": 0.002,
+   "gain": -9
+  },
+  {
+   "name": "voice",
+   "source": "choir",
+   "players": 1,
+   "width": 0.0,
+   "vowels": "ah oh",
+   "line": "f > A4:0.2 F4:0.2 E4:0.4 pp",
+   "gain": 2,
+   "send": 5
+  },
+  {
+   "name": "tear",
+   "source": "chime",
+   "pitch": 2349.3,
+   "ring": 0.25,
+   "gain": 3.5
+  },
+  {
+   "name": "falls",
+   "source": "chime",
+   "pitch": 1174.7,
+   "ring": 0.25,
+   "start": 0.3,
+   "gain": -11
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 150
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -3,
+ "notes": "Lament's warning (0.6 s): its own voice, a sob going down three steps, a tear's small high note over it. The only warning that is sung."
+}

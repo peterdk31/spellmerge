@@ -6,6 +6,11 @@ extends "res://tests/support/suite.gd"
 ##
 ## This test is the Last Mourner's own: deleting its folder deletes it (decision 28).
 const MOURNER: EnemyBase = preload("res://content/bosses/last_mourner/last_mourner.tres")
+## Its attacks' warnings: how long each winds up, in seconds.
+const WARNINGS: Dictionary[StringName, float] = {
+	&"mourner_knell": 0.4, &"mourner_wheel": 0.8, &"mourner_lament": 0.6, &"mourner_breath": 0.8, &"mourner_threads": 0.8,
+	&"mourner_lights": 1.2, &"mourner_sheet": 0.9, &"mourner_toll": 0.8, &"mourner_wreath": 0.8, &"mourner_seeds": 0.9,
+}
 const SHROUD: Shader = preload("res://content/bosses/last_mourner/shroud.gdshader")
 ## The elements its raised staffs lend, in the order the owner settled (2026-12-22).
 const LENT: Array[StringName] = [&"fire", &"frost", &"lightning"]
@@ -285,6 +290,16 @@ func test_its_burial_is_heard() -> void:
 	check_equal(heard, [&"mourner_rest", &"mourner_unravel", &"mourner_return", &"mourner_dim", &"mourner_open", &"mourner_sink", &"mourner_closed"] as Array[StringName], "its beats")
 	var style := root.get_node("Registry").call("get_resource", &"spawn_styles", burial.leaves_style) as SpawnStyle
 	check(style != null and style.cue == &"mourner_grave" and _longest(style.cue) > 0.0, "the stone is heard as it comes")
+
+
+## Each attack's warning has a sound of its own and still shows what the plain warning (`wind`) does: a
+## staff's `wind_cue` plays in its place, so one with a sound alone would come unseen.
+func test_its_warnings_are_heard_and_seen() -> void:
+	var registry: Node = root.get_node("Registry")
+	var plain := registry.call("get_resource", &"cues", &"wind") as CueBase
+	for cue: StringName in WARNINGS:
+		check(_longest(cue) <= WARNINGS[cue] + 0.5, "%s is over soon after its attack comes" % cue)
+		check_equal((registry.call("get_resource", &"cues", cue) as CueBase).parts, plain.parts, "%s shows the warning" % cue)
 
 
 ## The seconds of the longest variant of the sound that `cue` plays, which has its name.

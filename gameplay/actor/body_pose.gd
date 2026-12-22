@@ -29,6 +29,8 @@ extends RefCounted
 ##
 ## Nothing here allocates.
 
+const ActorsScript := preload("res://core/actors/actors.gd")
+
 enum Pose { IDLE, WINDUP, MOVE, WALL, HURT, CAST, TRANSITION }
 
 ## The drive's spring: how hard it pulls toward where the body goes, and how much it is damped
@@ -62,6 +64,17 @@ var time: float = 0.0
 ## The wall hit: seconds left of it, and the way the body went into the wall.
 var wall_left: float = 0.0
 var wall_dir: Vector2 = Vector2.RIGHT
+
+## How far its wind-up is (0 to 1; 0 while it winds up nothing), told by the look.
+var progress: float = 0.0
+## The way it aims (for a body whose eyes follow it).
+var aim: Vector2 = Vector2.DOWN
+## How dazed it is, eased (0 to 1: a full stagger meter's daze, gameplay/combat/README.md), and
+## whether a live beam of its own is out.
+var daze: float = 0.0
+var beaming: bool = false
+## How fast `daze` follows (shares a second).
+const DAZE_RATE: float = 3.5
 
 var _drive_speed: Vector2 = Vector2.ZERO
 ## The body at the last step: where it was, the velocity it was to move by, whether a dash carried
@@ -109,6 +122,9 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 		pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
 		return
 	time += delta
+	aim = seen.aim
+	daze = move_toward(daze, 1.0 if _is_dazed(actor) else 0.0, DAZE_RATE * delta)
+	beaming = _has_beam(actor)
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
@@ -137,6 +153,22 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	_last_dashing = dashing
 	_last_delta = delta
 	_has_last = true
+
+
+## True while the body stands dazed (Combat's view: nothing here reads the meter itself).
+static func _is_dazed(actor: Actor) -> bool:
+	return actor.combat != null and actor.id != ActorsScript.NONE and actor.combat.view.stagger_row(actor.id).z > 0.0
+
+
+## True while a live beam of the body's own is out (the beams' rows as Feel reads them, `BeamView`).
+static func _has_beam(actor: Actor) -> bool:
+	if actor.spells == null or actor.id == ActorsScript.NONE:
+		return false
+	var beams: BeamView = actor.spells.view.beams()
+	for at in beams.rows:
+		if beams.on[at] != 0 and beams.caster[at] == actor.id:
+			return true
+	return false
 
 
 ## Forget the last step (after a snapshot gave the body its state back): nothing is found from

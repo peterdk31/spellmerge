@@ -1,0 +1,225 @@
+class_name SpiritBody
+extends BodyPart
+## A part of a layered body that is made of light (docs/milestones/graveyard.md, "The body"): its
+## shape is drawn by a shader of its body's own (its `material`, in its body's folder), and this
+## tells the shader what the body does, eased, so no look ever changes in one jump. Any body may have
+## one; which shape it is, a robe or a flame, is only its shader's to know.
+##
+## What it hands the shader, each only when it changed:
+##
+## | Uniform | What |
+## | --- | --- |
+## | `clock` | seconds of the look's own clock |
+## | `hurry` | seconds a beam of its own has been out, all told: what moves faster under one adds these to its clock, never multiplies it (a rate that changes would jump) |
+## | `trail` | how far its lower part hangs behind the way it goes (world px) |
+## | `gaze` | the way it looks (its aim, at most one long) |
+## | `casting` | x how far its wind-up is, y how much a beam of its own is out |
+## | `state` | x ghost form, y dazed, z hurt, w faded away |
+## | `parting` | how far it is on its way out, for good (`SpiritLeaving`) |
+## | `echo` | above 0: an afterimage, this far gone |
+##
+## - **Ghost form** is the body standing through a phase change (`BodyPose.Pose.TRANSITION`).
+## - **Faded away** is `away`: whoever moves the body elsewhere sets it (0 here, 1 gone), and it is
+##   eased no further, so a fade may be timed to the tick.
+## - **Its pieces** are the `BodyPart`s under it (`show_behind_parent`: seen through its light). They
+##   go grey with ghost form (`ghost_tint`) and clear as it fades away.
+## - **Afterimages:** `echoes` copies of it stand where it was `echo_every` seconds apart, clearer the
+##   closer they are to it, so a body that stands still has none. A jump (a teleport) leaves none.
+## - **Its light** on the world round it is a `BodyLamp` (`lamp`), dimmed with it.
+##
+## It is light itself, so the room's dark does not lie on it: it is drawn over the spell light's rect
+## (LIT_Z), and so over the bodies too, which are seen through it.
+##
+## Its texture is a still of it in plain palette pixels: what is read of a body's art (the motes it
+## breaks into, their colours). The shader draws over the same rectangle, so the texture's size is the
+## room the shader has.
+##
+## Drawn only. Nothing here allocates once it is set up.
+
+## Where it is drawn: on the spell light's height (Feel's `Spectacle.LIGHT_Z`; a test holds the two
+## together), where the world, after Feel in the tree, is drawn over the light.
+const LIT_Z: int = 15
+
+## How fast each look comes and goes (shares a second): a ghost form in about 0.6 s, a flinch at once.
+const BEAM_RATE: float = 2.5
+const GHOST_RATE: float = 1.7
+const HURT_IN: float = 14.0
+const HURT_OUT: float = 5.0
+## A wind-up's glow gathers with it and lets go in about 0.3 s.
+const WIND_OUT: float = 3.5
+## How far its lower part hangs behind (px for each px a second), at most, and how fast it follows.
+const TRAIL: float = 0.3
+const TRAIL_MOST: float = 16.0
+const TRAIL_RATE: float = 5.0
+const GAZE_RATE: float = 6.0
+## A step longer than this (px) is a jump, not a way gone.
+const JUMP: float = 48.0
+## An afterimage this far from the body (px) shows whole.
+const ECHO_WHOLE: float = 14.0
+## How much of its light on the world is left in ghost form, and how much a beam adds.
+const GHOST_LIGHT: float = 0.08
+const BEAM_LIGHT: float = 0.35
+
+## Its afterimages, and the seconds between two.
+@export_range(0, 6) var echoes: int = 3
+@export_range(0.02, 1.0) var echo_every: float = 0.16
+## What its pieces' colours are in ghost form.
+@export var ghost_tint: Color = Color(0.5, 0.55, 0.65)
+## The light it carries (null: none).
+@export var lamp: BodyLamp = null
+
+## How far it has faded away (0 here, 1 gone).
+var away: float = 0.0
+
+## The looks as shown now, eased.
+var _wind: float = 0.0
+var _beam: float = 0.0
+var _ghost: float = 0.0
+var _hurt: float = 0.0
+## Seconds a beam of its own has been out, all told.
+var _hurry: float = 0.0
+var _trail: Vector2 = Vector2.ZERO
+var _gaze: Vector2 = Vector2.ZERO
+## The shaders told (its own, then an echo's each), and the echoes.
+var _lit: Array[ShaderMaterial] = []
+var _echo: Array[Sprite2D] = []
+var _pieces: Array[BodyPart] = []
+## Where it was, a place each `echo_every` seconds, the last first; the seconds since the last.
+var _been: PackedVector2Array = PackedVector2Array()
+var _since: float = 0.0
+var _last_at: Vector2 = Vector2.INF
+var _last_time: float = 0.0
+## What the shaders and the pieces were last told.
+var _told_state: Vector4 = Vector4(NAN, NAN, NAN, NAN)
+var _told_casting: Vector2 = Vector2(NAN, NAN)
+var _told_tint: Color = Color.WHITE
+
+
+func shows_windup() -> bool:
+	return true
+
+
+func depart() -> PartLeaving:
+	return SpiritLeaving.of(self)
+
+
+func show_pose(body: BodyPose) -> void:
+	super.show_pose(body)
+	if _lit.is_empty():
+		_set_up(body.time)
+	var delta: float = clampf(body.time - _last_time, 0.0, 0.25)
+	_last_time = body.time
+	var here: Vector2 = global_position
+	if here.distance_to(_last_at) > JUMP:
+		_been.fill(here)
+		_trail = Vector2.ZERO
+	elif delta > 0.0:
+		var hang: Vector2 = ((_last_at - here) / delta * TRAIL).limit_length(TRAIL_MOST)
+		_trail = _trail.lerp(hang, 1.0 - exp(-delta * TRAIL_RATE))
+	_last_at = here
+	_ease(body, delta)
+	_tell(body)
+	_show_echoes(here, delta)
+
+
+## Its shader's own copy, its afterimages' and its pieces, once, the first time it is drawn.
+func _set_up(time: float) -> void:
+	z_index = LIT_Z
+	_last_time = time
+	_last_at = global_position
+	_been.resize(echoes + 2)
+	_been.fill(_last_at)
+	BodyPart.parts_of(self, _pieces)
+	var shading := material as ShaderMaterial
+	if shading == null:
+		push_warning("%s: a body of light with no shader is its still." % name)
+		shading = ShaderMaterial.new()
+	material = shading.duplicate()
+	_lit.append(material as ShaderMaterial)
+	for i in echoes:
+		var echo := Sprite2D.new()
+		echo.name = "Echo%d" % i
+		echo.texture = texture
+		echo.offset = offset
+		echo.show_behind_parent = true
+		echo.visible = false
+		var shade := shading.duplicate() as ShaderMaterial
+		echo.material = shade
+		_lit.append(shade)
+		add_child(echo)
+		# Under its pieces: the oldest at the back.
+		move_child(echo, 0)
+		_echo.append(echo)
+
+
+func _ease(body: BodyPose, delta: float) -> void:
+	_wind = maxf(body.progress, move_toward(_wind, 0.0, WIND_OUT * delta))
+	_beam = move_toward(_beam, 1.0 if body.beaming else 0.0, BEAM_RATE * delta)
+	_hurry += _beam * delta
+	_ghost = move_toward(_ghost, 1.0 if body.pose == BodyPose.Pose.TRANSITION else 0.0, GHOST_RATE * delta)
+	var hurting: bool = body.pose == BodyPose.Pose.HURT
+	_hurt = move_toward(_hurt, 1.0 if hurting else 0.0, (HURT_IN if hurting else HURT_OUT) * delta)
+	_gaze = _gaze.lerp(body.aim.limit_length(1.0), 1.0 - exp(-delta * GAZE_RATE))
+
+
+func _tell(body: BodyPose) -> void:
+	var state := Vector4(_ghost, body.daze, _hurt, away)
+	var casting := Vector2(_wind, _beam)
+	var state_new: bool = state != _told_state
+	var casting_new: bool = casting != _told_casting
+	for at in _lit.size():
+		var shade: ShaderMaterial = _lit[at]
+		if at > 0 and not _echo[at - 1].visible:
+			continue
+		shade.set_shader_parameter(&"clock", body.time)
+		shade.set_shader_parameter(&"trail", _trail)
+		# An echo is told all of its shape whenever it shows: it may have been hidden when it changed.
+		if at > 0 or state_new:
+			shade.set_shader_parameter(&"state", state)
+		if at > 0 or casting_new:
+			shade.set_shader_parameter(&"casting", casting)
+		if at > 0 or _beam > 0.0:
+			shade.set_shader_parameter(&"hurry", _hurry)
+		if at == 0:
+			shade.set_shader_parameter(&"gaze", _gaze)
+	_told_state = state
+	_told_casting = casting
+	var tint: Color = Color.WHITE.lerp(ghost_tint, _ghost)
+	tint.a = 1.0 - smoothstep(0.35, 0.95, away)
+	if tint != _told_tint:
+		_told_tint = tint
+		for piece in _pieces:
+			piece.modulate = tint
+	if lamp != null:
+		lamp.level = lerpf(1.0 + BEAM_LIGHT * _beam, GHOST_LIGHT, _ghost) * (1.0 - away)
+
+
+## Each afterimage where the body was `echo_every` times its number ago, between the two places kept
+## round that moment, and as clear as it is far from the body.
+func _show_echoes(here: Vector2, delta: float) -> void:
+	_since += delta
+	while _since >= echo_every:
+		_since -= echo_every
+		for at in range(_been.size() - 1, 0, -1):
+			_been[at] = _been[at - 1]
+		_been[0] = here
+	var into: float = _since / echo_every
+	for i in _echo.size():
+		var echo: Sprite2D = _echo[i]
+		var at: Vector2 = _been[i].lerp(_been[i + 1], 1.0 - into)
+		var shown: float = clampf(at.distance_to(here) / ECHO_WHOLE, 0.0, 1.0) * (1.0 - _ghost) * (1.0 - away)
+		if (shown > 0.02) != echo.visible:
+			echo.visible = shown > 0.02
+		if echo.visible:
+			echo.global_position = at
+			_lit[i + 1].set_shader_parameter(&"echo", 1.0 - shown * (1.0 - float(i + 1) / float(_echo.size() + 1)))
+
+
+## The looks as shown now: how far its wind-up is, a beam out, ghost form, hurt (for tests).
+func looks() -> Vector4:
+	return Vector4(_wind, _beam, _ghost, _hurt)
+
+
+## Its afterimages (for tests).
+func echo_sprites() -> Array[Sprite2D]:
+	return _echo

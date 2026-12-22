@@ -133,7 +133,7 @@ A job reads the manager's arrays through members of its own of the same names, a
 - A card's own look is `CarrierCard.look_shader` in its folder (copy `carriers/bolt/bolt.gdshader`); areas get it through `Spells.look_of`, never by reading the card.
 - No per-pixel loop over anything that grows; a pixel loops only over a small fixed number. Keep fragment stages small and branch-light; per-instance work in `vertex()`.
 - Both renderers: every shader compiles and draws the same on Mobile and Compatibility: at most 32 varyings (pack small ones in a vector), no `return` from inside a loop in the fragment stage. `tests/smoke/renderer_shaders.gd` checks.
-- Every shader is compiled before the first room: list a shot shader in `projectiles/shader_warmup.gd`, or call `ShaderWarmup.want(shader, how)` where an area first uses it. `tests/core/test_shader_warmup.gd` fails for any left out.
+- Every shader is compiled before the first room: list a shot shader in `projectiles/shader_warmup.gd`, or call `ShaderWarmup.want(shader, how)` where an area first uses it. A shader of an enemy's or a boss's own body is found in its scene (`want_scene`, called by Feel). `tests/core/test_shader_warmup.gd` fails for any left out.
 - To add a draw kind: a `.gdshader` in `projectiles/` including the palette, warmed, with its own batch or node.
 - A shader change that grows a stage is checked on a real Windows GPU.
 

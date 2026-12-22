@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/thunderbolt_hit.sound.json",
-			"recipe_hash": "sha256:773c68567ecedb105fa2566b95695db9c2deece74b5c578258d54e2c3c2338f3",
-			"audio_hash": "sha256:bdce37aab5d256ca0e2d6ad220f1ba2350637159fdd9ff2641b6d30e2ce0afb7",
+			"recipe_hash": "sha256:860bd7fb907694a8b1072e9231ac6b4c3336fb2205d395d4d01f0952015d22f4",
+			"audio_hash": "sha256:c61dbb1846b81beb22245ead92811a37151f293dffca16518da3f78c0742bfab",
 			"loudness": -31.0,
-			"peak": -14.0
+			"peak": -8.1
 		},
 		{
 			"path": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/thunderbolt_hit.sound.json",
-			"recipe_hash": "sha256:773c68567ecedb105fa2566b95695db9c2deece74b5c578258d54e2c3c2338f3",
-			"audio_hash": "sha256:b7cc45c2704e7e8b4d19a73a953132d48cc965fc444ed5c0070585583b01ee00",
+			"recipe_hash": "sha256:860bd7fb907694a8b1072e9231ac6b4c3336fb2205d395d4d01f0952015d22f4",
+			"audio_hash": "sha256:4c542fc2fb4b4708a590c8174a88460174b9f6b38d15fe0b267e999285b188ca",
 			"loudness": -31.0,
-			"peak": -12.2
+			"peak": -4.3
 		},
 		{
 			"path": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/thunderbolt_hit.sound.json",
-			"recipe_hash": "sha256:773c68567ecedb105fa2566b95695db9c2deece74b5c578258d54e2c3c2338f3",
-			"audio_hash": "sha256:f005bdcc0710e8ec465705acad15e8b8a755172c04f85e861a1044d0db57c55a",
+			"recipe_hash": "sha256:860bd7fb907694a8b1072e9231ac6b4c3336fb2205d395d4d01f0952015d22f4",
+			"audio_hash": "sha256:ca179ed42dfead47c739f2db85a0f0c60628b4c954e08756d88dc5cbc340f28f",
 			"loudness": -31.0,
-			"peak": -12.8
+			"peak": -8.3
 		},
 		{
 			"path": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/thunderbolt/sounds/thunderbolt_hit/thunderbolt_hit.sound.json",
-			"recipe_hash": "sha256:773c68567ecedb105fa2566b95695db9c2deece74b5c578258d54e2c3c2338f3",
-			"audio_hash": "sha256:c26ddd88a08d30d2d4ee66ba3a5f68a620df762a39a65a38f55f978eb9409019",
+			"recipe_hash": "sha256:860bd7fb907694a8b1072e9231ac6b4c3336fb2205d395d4d01f0952015d22f4",
+			"audio_hash": "sha256:5d163723c879064759e630d7998c439b1a2ecb2d2de1457a840e1ad96b9c4f6b",
 			"loudness": -31.0,
-			"peak": -11.1
+			"peak": -8.6
 		}
 	]
 }

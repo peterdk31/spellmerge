@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/beam/sounds/beam_hum/beam_hum.sound.json",
-			"recipe_hash": "sha256:4ad022b417bb452c094aa32cf200392456cd5ab27d944312714f8abe53380f8e",
-			"audio_hash": "sha256:30034c21ffa31b00ac8916f48d2fae35a3bf26352de4e501a46b289f9db82fae",
+			"recipe_hash": "sha256:98d36f255279cbfad327252b765973881f8dcd7af1f21912297e8b5f1ada8f0f",
+			"audio_hash": "sha256:6e57f98ac685050e326676b318fa3faa7c725e3b5e19702bf1cb492c140962b9",
 			"loudness": -30.5,
-			"peak": -15.7
+			"peak": -11.7
 		}
 	]
 }

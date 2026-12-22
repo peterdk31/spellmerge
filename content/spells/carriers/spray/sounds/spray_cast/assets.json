@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
-			"recipe_hash": "sha256:a18ca1df46744f960c83b52a62dd3f9cd0937eeb0cb11d6650480bbfa82edb44",
-			"audio_hash": "sha256:3032583ce38896f5e24be1c3216f07eea340846aff9b7359acb2fce4084be14b",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:78122823b3029a80335fa7614ad318a557344c06ca4727605d256571e943f017",
 			"loudness": -40.0,
-			"peak": -19.0
+			"peak": -16.4
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
-			"recipe_hash": "sha256:a18ca1df46744f960c83b52a62dd3f9cd0937eeb0cb11d6650480bbfa82edb44",
-			"audio_hash": "sha256:17ae0932ebecfe174b5d98c503d4dc32d6517fc60279e6dead8149492b7a5811",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:378b6b39de0f26790c8c6d393ab332fb3898f060de8a00be6e455692ebdd7d1f",
 			"loudness": -40.0,
-			"peak": -20.5
+			"peak": -17.5
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
-			"recipe_hash": "sha256:a18ca1df46744f960c83b52a62dd3f9cd0937eeb0cb11d6650480bbfa82edb44",
-			"audio_hash": "sha256:54f8bbbc4761b62892878f0f7555031ed67c074b5503b9013c9a929f902f58bf",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:cb1d6e408ab82e38ce096162b4540ad840e61d212d6d676b739c574b5638edd7",
 			"loudness": -40.0,
-			"peak": -20.7
+			"peak": -17.4
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
-			"recipe_hash": "sha256:a18ca1df46744f960c83b52a62dd3f9cd0937eeb0cb11d6650480bbfa82edb44",
-			"audio_hash": "sha256:368dfa4b4ecfcd2b8c6604aea322f05d16df5928d771e8f57859a2b887b147bc",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:53fbb1452d96c5cdee302dd689af484c909fc67b8f18d10398f8960bd97813db",
 			"loudness": -40.0,
-			"peak": -20.5
+			"peak": -15.6
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/5.ogg",
@@ -60,10 +60,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
-			"recipe_hash": "sha256:a18ca1df46744f960c83b52a62dd3f9cd0937eeb0cb11d6650480bbfa82edb44",
-			"audio_hash": "sha256:5b68b157f513c386a18052e1dcef7c50c7a022687e4c995b135093fb60cc9be1",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:a69cbf9873caf4b203f047d05a6d7d74c5df6eab393c458e80b214fad261f576",
 			"loudness": -40.0,
-			"peak": -19.7
+			"peak": -17.6
 		},
 		{
 			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/6.ogg",
@@ -73,10 +73,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
-			"recipe_hash": "sha256:a18ca1df46744f960c83b52a62dd3f9cd0937eeb0cb11d6650480bbfa82edb44",
-			"audio_hash": "sha256:5db6fa318e2fa563ccfe89074f98609e40e96112e95b836060455ff476a7d0e0",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:acf098744eaedcf029952d6101bae662ca27a7687a98961ed029e22ae48e5aea",
 			"loudness": -40.0,
-			"peak": -20.8
+			"peak": -16.6
 		}
 	]
 }

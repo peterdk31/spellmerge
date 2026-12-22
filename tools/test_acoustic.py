@@ -419,7 +419,8 @@ class BlockTest(unittest.TestCase):
         self.assertLess(max(again), 0.35, "no pace that comes round")
         hz, power = spectrum(x)
         low = (hz > 50) & (hz < 400)
-        self.assertLess(float(power[low].max()) / float(power[low].sum()), 0.05, "no note that stays")
+        near = [float(power[low][np.abs(np.log2(hz[low] / note)) < 1.0 / 12.0].sum()) for note in hz[low]]
+        self.assertLess(max(near) / float(power[low].sum()), 0.2, "no note that stays")  # every shove at one pitch: 0.27 and over
         self.assertLess(centre(x), 400)
 
     def test_a_rolling_stone_comes_past_once_a_turn(self) -> None:
@@ -427,6 +428,13 @@ class BlockTest(unittest.TestCase):
         x = np.mean([render.SOURCES["rolling"](layer, 4 * RATE, 1.0, 1.0, dsp.dice("test", k)) ** 2 for k in range(6)], axis=0)
         eighths = np.mean([[float(np.mean(p)) for p in np.array_split(turn, 8)] for turn in np.array_split(x, 4)], axis=0)
         self.assertGreater(min(eighths[3:5]), 5.0 * max(eighths[0], eighths[7]), "loud half way round, dull behind the hole")
+
+    def test_a_held_stone_keeps_its_turn(self) -> None:
+        held = {**one({"source": "rolling", "pitch": 150, "turn": {"from": 1.0}}), "kind": "held", "family": "held"}
+        recipe.validate(held, {})
+        held["layers"] = [{"source": "rolling", "pitch": 150, "turn": {"from": 1.0, "to": 0.2}}]
+        with self.assertRaisesRegex(SoundError, "one turn"):
+            recipe.validate(held, {})
 
     def test_a_stone_drawn_in_goes_round_quicker_and_quicker(self) -> None:
         def knocks(**turn: float) -> list[float]:

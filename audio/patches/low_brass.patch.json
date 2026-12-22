@@ -1,0 +1,23 @@
+{
+	"version": 2,
+	"layer": {
+		"source": "brass",
+		"players": 4,
+		"detune": 5,
+		"loose": 0.018,
+		"glide": 0.045,
+		"attack": 0.13,
+		"release": 0.22,
+		"vibrato": 2.5,
+		"unsteady": 2.5,
+		"noise": -40,
+		"ripple": 1.5,
+		"reach": 7000,
+		"width": 0.45,
+		"range": 24,
+		"swell": 0.18,
+		"soft": [[30, -10], [60, 0], [120, 3], [250, 4], [400, 1], [600, -5.7], [900, -15.3], [1500, -29.2], [3000, -52]],
+		"loud": [[30, -12], [60, -2], [120, 1], [250, 3], [450, 4.6], [700, 5.1], [1100, 2.6], [1800, -2.3], [2800, -9.4], [4500, -24], [8000, -46]]
+	},
+	"notes": "Trombones and a tuba, four players: round and dark when soft, and the tone opens hard as they press. E1 to about F4. The weight of a boss."
+}

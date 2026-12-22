@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_hit/bolt_hit.sound.json",
-			"recipe_hash": "sha256:d601726591167e4e509de18d571a6cd8adc650bd84cb4bcd106417cd6f590f37",
-			"audio_hash": "sha256:db522cad4e5cfda99e4a43c13171368cd751c87b3ea72471e18ab453f8e9cb97",
-			"loudness": -36.0,
-			"peak": -15.7
+			"recipe_hash": "sha256:b970bfecf5fe3c132aa4b3a59f4df5bf94b8e661e9b2b4d3048f5090b8b1da1a",
+			"audio_hash": "sha256:3f6b5fcb032a7c6d1378ca41c99cb4f218be9fa56c6c2bec19742cb00d598757",
+			"loudness": -35.0,
+			"peak": -13.7
 		},
 		{
 			"path": "content/spells/carriers/bolt/sounds/bolt_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_hit/bolt_hit.sound.json",
-			"recipe_hash": "sha256:d601726591167e4e509de18d571a6cd8adc650bd84cb4bcd106417cd6f590f37",
-			"audio_hash": "sha256:8fa8a089a78dff153e6c9e231c03005df9e36a1ce67cce78775ff7156ab0b598",
-			"loudness": -36.6,
-			"peak": -16.8
+			"recipe_hash": "sha256:b970bfecf5fe3c132aa4b3a59f4df5bf94b8e661e9b2b4d3048f5090b8b1da1a",
+			"audio_hash": "sha256:07c63dffe78d676b344972f8051d42cfdbc5f86902c8c1007bff81c0a01ab251",
+			"loudness": -35.0,
+			"peak": -14.8
 		},
 		{
 			"path": "content/spells/carriers/bolt/sounds/bolt_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_hit/bolt_hit.sound.json",
-			"recipe_hash": "sha256:d601726591167e4e509de18d571a6cd8adc650bd84cb4bcd106417cd6f590f37",
-			"audio_hash": "sha256:10bcb8029145995e2f64b8ecb16b0221f4781034c5000ebfe4eac41e4beef8e4",
-			"loudness": -35.3,
-			"peak": -14.3
+			"recipe_hash": "sha256:b970bfecf5fe3c132aa4b3a59f4df5bf94b8e661e9b2b4d3048f5090b8b1da1a",
+			"audio_hash": "sha256:13c85377deca26fcfb23c10c84974aa256cd4cb8bea746ade5d742ce92c2e83d",
+			"loudness": -35.0,
+			"peak": -13.2
 		},
 		{
 			"path": "content/spells/carriers/bolt/sounds/bolt_hit/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/bolt/sounds/bolt_hit/bolt_hit.sound.json",
-			"recipe_hash": "sha256:d601726591167e4e509de18d571a6cd8adc650bd84cb4bcd106417cd6f590f37",
-			"audio_hash": "sha256:877cd0b2f85ad22c71b7e8056bfeff92562320bc512e89e8db6b2cce9f3a4da4",
-			"loudness": -36.1,
-			"peak": -15.1
+			"recipe_hash": "sha256:b970bfecf5fe3c132aa4b3a59f4df5bf94b8e661e9b2b4d3048f5090b8b1da1a",
+			"audio_hash": "sha256:26315ed9735b31ebde562fc7968eb446d0faaa5cb9f7cb34864f2aa16a9103b7",
+			"loudness": -35.0,
+			"peak": -12.8
 		}
 	]
 }

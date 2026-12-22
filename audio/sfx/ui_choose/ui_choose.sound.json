@@ -1,55 +1,69 @@
 {
-	"version": 1,
-	"kind": "ui",
-	"family": "ui",
-	"seconds": 0.12,
-	"vary": {
-		"pitch": 0.02,
-		"time": 0.04,
-		"seed": 802
-	},
-	"layers": [
-		{
-			"source": "fm",
-			"pitch": 587,
-			"ratio": 2.0,
-			"index": {
-				"from": 1.5,
-				"to": 0.2
-			},
-			"length": 0.06,
-			"amp": {
-				"attack": 0.003,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "partials",
-			"pitch": 880,
-			"start": 0.04,
-			"partials": [
-				{
-					"ratio": 1,
-					"gain": 0,
-					"decay": 0.25
-				},
-				{
-					"ratio": 2.0,
-					"gain": -12,
-					"decay": 0.12
-				},
-				{
-					"ratio": 3.01,
-					"gain": -20,
-					"decay": 0.06
-				}
-			],
-			"amp": {
-				"attack": 0.003
-			},
-			"gain": -2
-		}
-	],
-	"notes": "A row chosen: two soft notes rising a fifth, the second a short bell, so a choice reads as a step forward."
+ "version": 2,
+ "kind": "ui",
+ "family": "ui",
+ "seconds": 0.24,
+ "vary": {
+  "pitch": 0.02,
+  "time": 0,
+  "seed": 63
+ },
+ "layers": [
+  {
+   "name": "latch",
+   "source": "body",
+   "material": "wood",
+   "pitch": 205,
+   "hardness": 0.5,
+   "ring": 0.16
+  },
+  {
+   "name": "bolt",
+   "source": "body",
+   "material": "iron",
+   "pitch": 330,
+   "hardness": 0.35,
+   "ring": 0.1,
+   "start": 0.028,
+   "gain": -9
+  },
+  {
+   "name": "touch",
+   "source": "breaks",
+   "pitch": {
+    "from": 800,
+    "to": 2400
+   },
+   "count": 4,
+   "over": 0.012,
+   "gain": -14
+  },
+  {
+   "name": "weight",
+   "source": "push",
+   "from": 140,
+   "to": 82,
+   "fall": 0.01,
+   "ring": 0.09,
+   "rough": 0.2,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 45
+   }
+  ],
+  "drive": 3,
+  "limit": 9
+ },
+ "gain": -3.5,
+ "notes": "A menu's choice: a wooden latch dropping home, a little iron in it. 3.5 dB under its family, as its knock is short."
 }

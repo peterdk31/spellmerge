@@ -1,68 +1,36 @@
 {
-	"version": 1,
-	"kind": "sfx",
-	"family": "combat",
-	"seconds": 0.16,
-	"vary": {
-		"pitch": 0.05,
-		"time": 0.03,
-		"seed": 415
-	},
-	"layers": [
-		{
-			"source": "noise",
-			"color": "stepped",
-			"pitch": {
-				"from": 900,
-				"to": 420
-			},
-			"filter": {
-				"type": "low",
-				"from": 1400,
-				"q": 0.8
-			},
-			"length": 0.05,
-			"gain": -3,
-			"amp": {
-				"attack": 0.002,
-				"shape": "perc",
-				"power": 2.6
-			}
-		},
-		{
-			"source": "sine",
-			"pitch": {
-				"from": 210,
-				"to": 95
-			},
-			"length": 0.09,
-			"gain": -5,
-			"amp": {
-				"attack": 0.004,
-				"shape": "perc",
-				"power": 2.0
-			}
-		},
-		{
-			"source": "noise",
-			"filter": {
-				"type": "low",
-				"from": 600,
-				"q": 0.6,
-				"to": 260
-			},
-			"length": 0.11,
-			"gain": -7,
-			"amp": {
-				"attack": 0.006,
-				"shape": "perc",
-				"power": 1.8
-			}
-		}
-	],
-	"notes": "A javelin's hit: a crisp, short stab (a stepped click falling 900 to 420 Hz with almost no attack) on a quick thunk (210 to 95 Hz) and a puff of low air: sharper and shorter than a slam's thud, a point going in rather than a weight coming down.",
-	"gain": -6,
-	"fx": {
-		"lowpass": 1800
-	}
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.45,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 24
+ },
+ "layers": [
+  {
+   "source": "impact",
+   "sharp": 1,
+   "dry": 0.2,
+   "size": 1.1
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.22,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 36
+   }
+  ],
+  "drive": 6,
+  "limit": 14
+ },
+ "gain": -6,
+ "notes": "A point goes in: the sharp hit, full of small breaks."
 }

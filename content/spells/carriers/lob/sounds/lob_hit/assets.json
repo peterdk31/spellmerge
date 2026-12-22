@@ -6,12 +6,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/lob/sounds/lob_hit/lob_hit.sound.json",
-			"recipe_hash": "sha256:3c135b5be815194989695f6b7d2a937dfb245276de92f6109c90f4dcfc342bac",
-			"audio_hash": "sha256:23db22672210605898d1be7d79d72a29d332f1f1bee01ad6d51b6b1df51ae6bb",
-			"loudness": -32.3,
-			"peak": -15.7
+			"recipe_hash": "sha256:ede0e7f593c99493014109e3d3342c3f1196c93eff779993acc463f15e0f6612",
+			"audio_hash": "sha256:43e647e7112c29c45f0a7d4cc1b79fd60628b9e0b66e6695ece66937db5e23a4",
+			"loudness": -32.0,
+			"peak": -11.3
 		},
 		{
 			"path": "content/spells/carriers/lob/sounds/lob_hit/variants/2.ogg",
@@ -19,12 +19,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/lob/sounds/lob_hit/lob_hit.sound.json",
-			"recipe_hash": "sha256:3c135b5be815194989695f6b7d2a937dfb245276de92f6109c90f4dcfc342bac",
-			"audio_hash": "sha256:3d2221e6d2f594f744b1f6fa1006079b98488df7f44e51387e7fdf8fa7cc7f8d",
-			"loudness": -32.2,
-			"peak": -15.6
+			"recipe_hash": "sha256:ede0e7f593c99493014109e3d3342c3f1196c93eff779993acc463f15e0f6612",
+			"audio_hash": "sha256:7b5edfe5fc10b4b4714d8c98ef9f89bbe8221a264d8edb6abea7f7143c9f5148",
+			"loudness": -32.0,
+			"peak": -14.6
 		},
 		{
 			"path": "content/spells/carriers/lob/sounds/lob_hit/variants/3.ogg",
@@ -32,12 +32,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/lob/sounds/lob_hit/lob_hit.sound.json",
-			"recipe_hash": "sha256:3c135b5be815194989695f6b7d2a937dfb245276de92f6109c90f4dcfc342bac",
-			"audio_hash": "sha256:0253fefc097c27ce095ff3f18b50b5fc9bf97e668ad3cbaf3d3d13a5268722f7",
-			"loudness": -31.8,
-			"peak": -15.4
+			"recipe_hash": "sha256:ede0e7f593c99493014109e3d3342c3f1196c93eff779993acc463f15e0f6612",
+			"audio_hash": "sha256:3033a0011099fbfb657689a8c5afcda8d47f12d560c8e3c2572f601c16de61e0",
+			"loudness": -32.0,
+			"peak": -12.5
 		},
 		{
 			"path": "content/spells/carriers/lob/sounds/lob_hit/variants/4.ogg",
@@ -45,12 +45,12 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "tools/sound.py (procedural synthesis, generator 1)",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/carriers/lob/sounds/lob_hit/lob_hit.sound.json",
-			"recipe_hash": "sha256:3c135b5be815194989695f6b7d2a937dfb245276de92f6109c90f4dcfc342bac",
-			"audio_hash": "sha256:99845293f7eb703839966a74d1e7482f6ea8f6fe80a4512fbc63c5f6b31291b7",
-			"loudness": -31.8,
-			"peak": -14.9
+			"recipe_hash": "sha256:ede0e7f593c99493014109e3d3342c3f1196c93eff779993acc463f15e0f6612",
+			"audio_hash": "sha256:9b2fe2b43c6d1eda30afcfe250ab4f430931677ed9940cd98852e5f22f1c7885",
+			"loudness": -32.0,
+			"peak": -12.1
 		}
 	]
 }

@@ -409,6 +409,7 @@ func copy_through_gate(slot: int, spell: CompiledSpell, tag: int, actor: int, at
 	_bh_flew[n] = 1
 	if manager.set_flying(copy, velocity):
 		kit.travel(copy, spell)
+		manager.take_way_of(copy, slot)
 	_place_well(n, copy, spell, hole_ending(n))
 	_show_open(n, spell, way)
 	return copy

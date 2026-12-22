@@ -145,6 +145,13 @@ enum Behaviour {
 	## no spell hits, for as long as it lasts (`ai`'s Entities). On what leaves nothing behind (a
 	## shot, a swing, a dash) it does nothing. Strength unused (1).
 	TAUNT,
+	## Flies in a curve: its heading turns `behaviour_strength` degrees a second, always the same way
+	## (`Projectiles.set_curl`); a mirror's copy turns the other way, and a beam is bent as far as a
+	## bolt's way (SpellLimits.BEAM_CURL_SPEED).
+	CURL,
+	## Stops half way for `behaviour_strength` seconds, turns once to the nearest foe within
+	## `SpellLimits.SECOND_LOOK_REACH` and flies a whole flight on (`Projectiles.set_second_look`).
+	SECOND_LOOK,
 }
 
 
@@ -233,6 +240,10 @@ const RULES: Dictionary = {
 	# What stays in the world apart from its caster (`CarrierTraits.STAYS`: a rune, a pool, a wall, a
 	# field, a portal, a black hole, a totem), or with a totem on the carrier, the totem.
 	Behaviour.TAUNT: {"needs": {"any": CarrierTraits.STAYS, "or_cards": [Behaviour.TOTEM]}},
+	# A way that turns: a shot's as it flies, a beam's along its length.
+	Behaviour.CURL: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.RAY | CarrierTraits.GRANTS}},
+	# It stops in the air, as linger does, and goes on another way: only a shot that flies.
+	Behaviour.SECOND_LOOK: {"needs": {"any": CarrierTraits.PROJECTILE | CarrierTraits.GRANTS}},
 }
 
 ## The card's behaviour, by its name: a `Behaviour` key in lower case (`&"homing"`); empty for none.

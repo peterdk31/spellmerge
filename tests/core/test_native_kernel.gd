@@ -1139,6 +1139,12 @@ func _drive(side: int, step: int) -> void:
 		# and a circling one turns by it. Circling shots take one more often, so many are compared.
 		if rng.randf() < (0.5 if kind == 1 else 0.2):
 			m.set_speed_curve(slot, rng.randf_range(0.3, 5.0), rng.randf_range(0.0, 2.0), rng.randf_range(0.3, 3.0))
+		# A second look and a curl on any of them, after the curve the look reads (refused where they
+		# cannot be): with a linger, a spiral, homing, a return, a circle.
+		if rng.randf() < 0.12:
+			m.set_second_look(slot, rng.randf_range(0.1, 0.4), 200.0)
+		if rng.randf() < 0.12:
+			m.set_curl(slot, rng.randf_range(-5.0, 5.0))
 		# Rarer kinds, from the same draws on both sides.
 		var extra: float = rng.randf()
 		if extra < 0.05 and kind == 3:

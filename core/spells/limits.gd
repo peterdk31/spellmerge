@@ -107,6 +107,10 @@ const BEAM_TICK: float = 0.15
 ## 240 px beam at 19 points, well inside the 80 its shader draws (a longer path is thinned).
 const BEAM_WAVE: float = 112.0
 const BEAM_WAVE_STEPS: int = 8
+## A curling beam bends along its length as far as a shot of this speed turns over the same way (a
+## bolt's, pixels a second), in straight pieces of BEAM_CURL_STEP pixels.
+const BEAM_CURL_SPEED: float = 220.0
+const BEAM_CURL_STEP: float = 16.0
 ## A deflected shot flies this many times faster, again at every deflect, so a rally speeds up
 ## (melee I3; the owner's playground, 2026-10-29). Its pool and the hit pass's sweep of its whole
 ## path each step are the engine's limits; nothing caps the speed.
@@ -158,6 +162,15 @@ const PASS_GRACE: float = 0.05
 const BEAM_LEGS_START: int = 8
 ## Each homing card after the first multiplies the turn rate (and an instant carrier's bend) by this.
 const HOMING_STACK: float = 1.5
+## A second look (`Projectiles.set_second_look`): how far it sees its nearest foe (pixels; a bolt's
+## whole flight is 264, which it has again from where it stopped), how long before it goes on it takes
+## its aim (seconds: what whoever must dodge it has to see it by), and the share of its speed it has
+## crept up to that way by then.
+const SECOND_LOOK_REACH: float = 280.0
+const SECOND_LOOK_AIM: float = 0.25
+const SECOND_LOOK_CREEP: float = 0.3
+## The pieces of its flight a curling shot's lead is worked out over (`ProjectileMoves.curl_led`).
+const CURL_LEAD_STEPS: int = 24
 ## Swing rows made at once (more are made when every one is on: no swing ends another).
 const SWING_ROWS_START: int = 16
 ## Degrees the staff leans back past the start of the arc before a sweep and swings on past its

@@ -242,6 +242,8 @@ func _travel_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell) ->
 	var ghost: bool = spell.behaviour(ModifierBase.Behaviour.GHOST) > 0.0
 	var spiral: float = spell.behaviour(ModifierBase.Behaviour.SPIRAL)
 	var linger: float = spell.behaviour(ModifierBase.Behaviour.LINGER)
+	var look: float = spell.behaviour(ModifierBase.Behaviour.SECOND_LOOK)
+	var curl: float = rt.curl_rate(spell)
 	var growth: float = spell.behaviour(ModifierBase.Behaviour.GROWTH)
 	var sticky: float = spell.behaviour(ModifierBase.Behaviour.STICKY)
 	# A shot with `shield` blocks that many enemy shots; with deflect it turns them back: only a shot
@@ -270,6 +272,11 @@ func _travel_shots(slots: PackedInt32Array, count: int, spell: CompiledSpell) ->
 			projectiles.set_spiral(slot, spiral)
 		if linger > 0.0:
 			projectiles.set_linger(slot, linger)
+		if look > 0.0:
+			projectiles.set_second_look(slot, look, SpellLimits.SECOND_LOOK_REACH)
+		# A black hole takes its cards again as it starts to fly: it keeps the way round it was cast with.
+		if curl != 0.0 and projectiles.get_curl_of(slot) == 0.0:
+			projectiles.set_curl(slot, curl)
 		if growth > 1.0:
 			projectiles.set_growth(slot, growth)
 		if sticky > 0.0:
@@ -330,12 +337,18 @@ func _fire_spell(spell: CompiledSpell, actor: int, staff: int, generation: int, 
 			_job_generations._start_hold(tag)
 		return planted
 	rt._echo_spell = spell if echoed else null
+	# A payload let go of in the middle of a mirror's copy is a cast of its own.
+	var mirrored: bool = rt._mirrored
+	rt._mirrored = false
 	var share: float = _nova_share(spell, actor, staff)
 	var spin: float = share * TAU / float(spell.nova_ways()) if share > 0.0 else 0.0
 	var launched: int = _cast_nova(spell, tag, actor, origin, heading, source, spin)
 	if launched > 0 and spell.mirrors():
-		# The same cast again, its aim reversed: every card it has does what it did the first time.
+		# The same cast again, its aim reversed: every card it has does what it did the first time, a curl
+		# the other way round (`curl_rate`).
+		rt._mirrored = true
 		launched += _cast_nova(spell, tag, actor, origin, -heading, source, spin)
+	rt._mirrored = mirrored
 	rt._echo_spell = null
 	if launched > 0 and _job_generations._holds(spell, tag):
 		_job_generations._start_hold(tag)

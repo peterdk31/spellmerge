@@ -46,6 +46,7 @@ func _delay(wait: float, group: CompiledGroup, spell: CompiledSpell, actor: int,
 	var launch: Runtime.PendingLaunch = _pending_free.pop_back()
 	launch.cost = 0
 	launch.echoed = false
+	launch.mirrored = false
 	launch.again = false
 	launch.wound = false
 	launch.landing = false
@@ -103,6 +104,7 @@ func _run_pending() -> void:
 		var heading: Vector2 = launch.heading
 		var echoed: bool = launch.echoed
 		var again: bool = launch.again
+		var mirrored: bool = launch.mirrored
 		var wound: bool = launch.wound
 		var fall_floor: float = launch.fall_floor
 		_job_launches._scatter_from(launch.seed)
@@ -114,8 +116,10 @@ func _run_pending() -> void:
 			# Skyfall: its hole has opened, and it falls from there onto its floor line.
 			rt._skyfall.begin(fall_floor, actor)
 			rt._echo_spell = spell if echoed else null
+			rt._mirrored = mirrored
 			var falling: int = SpellTag.make(actor, staff, spell.node, generation)
 			_job_launches._launch(spell, falling, actor, origin, heading, source)
+			rt._mirrored = false
 			rt._echo_spell = null
 			rt._skyfall.end()
 			# What it made counts now, not its wait (`Skyfall.open`).

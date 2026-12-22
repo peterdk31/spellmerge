@@ -63,6 +63,8 @@ are `CarrierTraits`), as a support card names what it supports:
 ```gdscript
 B.RETURN: {"any": PROJECTILE | WAVE | GRANTS},
 B.BOUNCE: {"any": PROJECTILE | RAY | GRANTS | ARC},
+B.CURL:   {"any": PROJECTILE | RAY | GRANTS},
+B.SECOND_LOOK: {"any": PROJECTILE | GRANTS},
 B.CHAIN:  {"any": FLIES | RAY | SKY},
 B.HOLD:   {"any": DURATION | REPEATING, "not": MOVEMENT, "or_cards": [B.TOTEM]},
 B.HEAVY:  {"any": HIT, "or_cards": [B.BLAST]},
@@ -181,6 +183,25 @@ rune, a pool, a wall, a field, a black hole: each shot its launch lands; a porta
 lure on it for as long as it lasts (`CarrierKit.lure_at`, Entities' `lure`): a plain actor no spell
 hits. On a shot, a swing, a beam, a dash or a pulse it is wasted. With a totem only the totem taunts.
 
+**Curl** (`content/spells/modifiers/curl/`; the owner, 2026-12-22): the heading of the next carrier's
+way turns `behaviour_strength` degrees a second, always the same way; more cards add. What has a way of
+its own takes it: a shot as it flies (`Projectiles.set_curl`), a beam along its length
+(`CarrierBeam._lay_way`, bent as far as a shot of `SpellLimits.BEAM_CURL_SPEED` turns over the same
+pixels), and a field hands it on. A Mirror's copy turns the other way (`Spells.curl_rate`), also once it is a black hole that starts to fly, a
+field that lets its shots go, or a copy out of a portal (`Projectiles.take_way_of`). Homing with a
+foe in sight steers instead, a returning shot flies straight home, a circling one circles (Orbit), a
+falling shot turns only as far as it still falls and a falling beam not at all; a chain jump and a
+second look lead their aim so the curve lands (`ProjectileMoves.curl_led`).
+
+**Second Look** (`content/spells/modifiers/second_look/`; the owner, 2026-12-22): the next shot stops
+half way along its path for `behaviour_strength` seconds (added to Linger's: one stop), turns once to
+the nearest foe of its team within `SpellLimits.SECOND_LOOK_REACH`, and flies a whole flight on;
+nobody there, straight on (`Projectiles.set_second_look`). It needs what can hang in the air, as Linger
+does: a `PROJECTILE`, or a field that hands it on. It aims `SpellLimits.SECOND_LOOK_AIM` before it
+goes and creeps that way, which is what its target has to dodge it by, and from then on `threat`
+foresees it (an AI's dodge; core/README.md). A returning shot looks before it turns home; a circling
+one goes on the way round that is nearer its foe; a falling one only hangs.
+
 ## Wisp Swarm: a loose cloud that mills ahead, and seeks with Homing
 
 The **Wisp Swarm** card (`content/spells/carriers/wisps/`; the owner, 2026-12-16: "a loose cloud of
@@ -226,7 +247,7 @@ created. If the homing card is used, the swarms wisps should home") is its own c
   fire from each wisp) and `STEERABLE` (homing makes it seek). It uses `speed`, `shots` (as swarms),
   `spread`, `pierce` and `reach`.
 - **Wasted on it** (the owner, 2026-12-16: leave out what would need custom mechanics): every card a
-  `PROJECTILE` takes (bounce, return, ghost, linger, spiral, sticky, plow, `on wall`), every `OBJECT`
+  `PROJECTILE` takes (bounce, return, ghost, linger, second look, spiral, curl, sticky, plow, `on wall`), every `OBJECT`
   card (orbit, magnet, growth, zap) and every `GUARD` card (shield, deflect, `on block`).
 
 ## Lob: thrown over everything, bursts where it lands
@@ -262,8 +283,8 @@ field, a gate) ever meets it in the air, and the shot loop and its native kernel
   foe, onto the next foe in reach of that one (`CarrierLob._chain_on`), once a jump, before its bounces.
   Shots, spread and multicasts throw more lobs; a Penta throws one from each
   point of its ring. Its triggers that fire while it flies leave from its shadow, cast by that point.
-- It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, linger, spiral, sticky and plow
-  do nothing on it), no `GUARD` (shield, deflect and `on block` do nothing) and no `OBJECT` (magnet,
+- It is no `PROJECTILE` (it meets no wall: ghost, `on wall`, linger, second look, spiral, curl, sticky and
+  plow do nothing on it), no `GUARD` (shield, deflect and `on block` do nothing) and no `OBJECT` (magnet,
   growth, zap and orbit do nothing).
 
 ## Thunderbolt: a bolt from the sky onto its caster
@@ -287,7 +308,7 @@ Lob's: it is no row of the projectile manager, so nothing there meets it.
 - **Chain** (`SKY`) strikes again from the sky on the next foe, the next step (above). **Hold**
   (`REPEATING`) strikes again each time the last bolt is over: a storm. **Echo** strikes again from
   wherever its caster is then.
-- **Wasted** (its tags): bounce, return, ghost, spiral, sticky, linger, plow, pierce, orbit (the owner, 2026-12-21: nothing to circle), the speed cards,
+- **Wasted** (its tags): bounce, return, ghost, spiral, curl, sticky, linger, second look, plow, pierce, orbit (the owner, 2026-12-21: nothing to circle), the speed cards,
   growth, magnet, zap, shield, deflect, taunt, and the triggers that need it to last (`on near`, `on hurt`, `on any cast`, `timer`,
   `on recast`), `on wall` and `on block`.
 - **Reach** stretches its Homing's reach and its Chain's reach
@@ -340,7 +361,7 @@ as the Lob's: no row of the projectile manager, so the shot loop and its native 
   next foe from a body it hits (`CarrierSaw._chain_on`); the other hit cards ride each of its hits (`HIT`);
   **Hold** keeps it rolling while held (`DURATION`), and its timers and `on near`, `on hurt`,
   `on recast`, `on any cast` fire from where it is.
-- It is no `PROJECTILE` (bounce, return, spiral, sticky, linger, ghost, plow and `on wall` do nothing:
+- It is no `PROJECTILE` (bounce, return, spiral, curl, sticky, linger, second look, ghost, plow and `on wall` do nothing:
   it follows walls by itself, touching one all the time), no `OBJECT` (orbit, magnet, growth and zap
   do nothing) and no `GUARD` (shield, deflect and `on block` do nothing).
 
@@ -745,8 +766,8 @@ each). Its numbers shape the field itself. No other carrier knows of it.
 A black hole (`black_hole.gd`, docs/milestones/black-hole-carrier.md) is a shot of the projectile
 manager that opens small where it is cast from (the staff's tip, a payload's or a Penta copy's point),
 is born there still for `birth_time`, then flies on along its aim at its `speed` (its still shot set
-flying, `set_flying`, and given the cards that change a flight, `CarrierKit.travel`: spiral, return,
-bounce, linger, ghost, sticky, a card's speed curve, but not every shot's burst, `Carrier.speed_curve`),
+flying, `set_flying`, and given the cards that change a flight, `CarrierKit.travel`: spiral, curl, return,
+bounce, linger, second look, ghost, sticky, a card's speed curve, but not every shot's burst, `Carrier.speed_curve`),
 growing over its life (the owner, 2026-12-03 and 2026-12-04; the carrier sizes it each step, `set_radius`).
 At a wall it halts just short of it and stays open (`F_HOLE`, `ProjectileMoves.halt`). Holes pull one
 another (H11): each flying hole carries a velocity of its own on top of its flight (`move_shot` each

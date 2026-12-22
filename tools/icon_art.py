@@ -1098,6 +1098,29 @@ def skyfall() -> list[Part]:
     ]
 
 
+def second_look() -> list[Part]:
+    """A shot stopped at the corner of its way, looking, its way on turned to a mark."""
+    return [
+        box(0.8, 10.4, 2.4, 12.0, bevel=0.3, material="Stone"),
+        box(3.2, 10.4, 5.2, 12.0, bevel=0.3, material="Stone"),
+        _arrow([(9.4, 9.6), (12.0, 5.6), (10.2, 4.6), (15.2, 0.8), (15.4, 7.0), (13.6, 6.2), (11.2, 10.4)], "Fire", 0.5),
+        ring((8.6, 11.2), 3.9, 2.3, material="Bone"),
+        _shot((8.6, 11.2), 1.5, "Ice"),
+    ]
+
+
+def curl() -> list[Part]:
+    """A shot's way curling in on itself, thin where it began."""
+    pts = []
+    for i in range(23):
+        a = math.pi * (0.75 + 0.092 * i)
+        r = 7.0 - 0.17 * i
+        pts.append((7.6 + r * math.cos(a), 8.6 + r * math.sin(a)))
+    n = len(pts) - 1
+    parts = [rod(pts[i], pts[i + 1], 0.5 + 0.03 * i, 0.5 + 0.03 * (i + 1), material="Bone", seam=False) for i in range(n)]
+    return parts + [_shot(pts[n], 2.3, "Spark")]
+
+
 def slow() -> list[Part]:
     """A snail creeping, its shell a spiral, its trail of slime behind."""
     return [
@@ -1362,6 +1385,8 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "slow": (SPELLS / "modifiers/slow", slow),
     "sniper": (SPELLS / "modifiers/sniper", sniper),
     "spiral": (SPELLS / "modifiers/spiral", spiral),
+    "second_look": (SPELLS / "modifiers/second_look", second_look),
+    "curl": (SPELLS / "modifiers/curl", curl),
     "plus_two": (SPELLS / "modifiers/plus_two", plus_two),
     "plus_three": (SPELLS / "modifiers/plus_three", plus_three),
     "sticky": (SPELLS / "modifiers/sticky", sticky),

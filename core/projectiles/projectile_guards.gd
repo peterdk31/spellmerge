@@ -9,7 +9,9 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_tag", &"_motion", &"_home_at", &"_home_target", &"_shield", &"_deflect", &"_span", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_base", &"_speed", &"_caster_slot", &"_state", &"_shot_head", &"_shot_next", &"_alive", &"_owned", &"_solids", &"_skip_on", &"_skip_near", &"guard_slots", &"_threat_head", &"_threat_slot", &"_threat_next", &"_threat_over", &"_threat_seen"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_hits", &"_job_moves", &"_job_walls", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_ramp", &"_budget", &"_layers", &"_tag", &"_motion", &"_home_at", &"_home_target", &"_shield", &"_deflect", &"_span", &"_curve_from", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_base", &"_speed", &"_caster_slot", &"_state", &"_shot_head", &"_shot_next", &"_alive", &"_owned", &"_solids", &"_skip_on", &"_skip_near", &"guard_slots", &"_threat_head", &"_threat_slot", &"_threat_next", &"_threat_over", &"_threat_seen", &"_kinds", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_flags", &"_bent_away"]
+## Of those, this job's own, not the manager's: `link` leaves them.
+const OWN: Array[StringName] = [&"_bent_away"]
 
 var pm: Manager = null
 var _job_hits: ProjectileHits = null
@@ -53,6 +55,15 @@ var _threat_slot: PackedInt32Array
 var _threat_next: PackedInt32Array
 var _threat_over: PackedInt32Array
 var _threat_seen: PackedInt32Array
+var _kinds: PackedInt32Array
+var _linger: PackedFloat32Array
+var _hold: PackedFloat32Array
+var _stop_at: PackedFloat32Array
+var _second: PackedFloat32Array
+var _curl: PackedFloat32Array
+var _flags: PackedInt32Array
+## The way off the line of the shot `_threat_bent` found coming.
+var _bent_away: Vector2 = Vector2.ZERO
 
 
 ## Takes the manager's arrays and jobs, by the names in DERIVED: again whenever the manager's arrays
@@ -60,7 +71,7 @@ var _threat_seen: PackedInt32Array
 func link(manager: Manager) -> void:
 	pm = manager
 	for name: StringName in DERIVED:
-		if name != &"pm":
+		if name != &"pm" and not OWN.has(name):
 			set(name, manager.get(name))
 
 
@@ -217,7 +228,8 @@ func shots_on_segment(caster: int, a: Vector2, b: Vector2, width: float, first: 
 ## included), or -1.0 for none; `threat_slot` is its slot and `threat_away` the unit way off its
 ## line on the side `point` already is (away from a still one). The shots of `own` (an actor id,
 ## -1 for none) are skipped, as they pass their caster. Moving shots move on their velocity (an
-## orbit shot on its tangent, as it goes now: no special rule). Of two shots that get there at the same moment, the
+## orbit shot on its tangent, as it goes now: no special rule), but for the flying shots that stop on
+## their way or curl (THREAT_BENT), foreseen where they will be (`_threat_bent`). Of two shots that get there at the same moment, the
 ## lower slot is the one. Allocation-free; an AI asks on its reaction timer, not every step.
 ##
 ## Many AIs ask in one step, so with THREAT_GRID_FROM shots or more, once a step (or the one before
@@ -251,6 +263,13 @@ func threat(point: Vector2, radius: float, team: int, own: int = -1, horizon: fl
 			var rel: Vector2 = point - _pos[slot]
 			var vel: Vector2 = _vel[slot]
 			var state: int = _state[slot]
+			if (_kinds[slot] & Manager.THREAT_BENT) != 0 and _flies_bent(slot):
+				var bent: float = _threat_bent(slot, rel, reach, horizon)
+				if bent >= 0.0 and bent < best:
+					best = bent
+					pm.threat_slot = slot
+					best_away = _bent_away
+				continue
 			var still: bool = _motion[slot] == Manager.MOTION_STILL or state == Manager.S_STUCK or state == Manager.S_FROZEN or state == Manager.S_HELD or vel.length_squared() < 1.0
 			var when: float = -1.0
 			if rel.length_squared() <= reach * reach:
@@ -309,6 +328,13 @@ func _threat_try(slot: int, point: Vector2, radius: float, team: int, own: int, 
 		return best
 	var reach: float = radius + _radius[slot]
 	var rel: Vector2 = point - _pos[slot]
+	if (_kinds[slot] & Manager.THREAT_BENT) != 0 and _flies_bent(slot):
+		var bent: float = _threat_bent(slot, rel, reach, horizon)
+		if bent < 0.0 or bent > best or (bent == best and slot > pm.threat_slot):
+			return best
+		pm.threat_slot = slot
+		pm.threat_away = _bent_away
+		return bent
 	var vel: Vector2 = _vel[slot]
 	var state: int = _state[slot]
 	var still: bool = _motion[slot] == Manager.MOTION_STILL or state == Manager.S_STUCK or state == Manager.S_FROZEN or state == Manager.S_HELD or vel.length_squared() < 1.0
@@ -332,6 +358,102 @@ func _threat_try(slot: int, point: Vector2, radius: float, team: int, own: int, 
 		var side: Vector2 = rel - vel * (rel.dot(vel) / vel.length_squared())
 		pm.threat_away = side.normalized() if side.length_squared() > 0.01 else vel.orthogonal().normalized()
 	return when
+
+
+## Whether the shot in `slot`, which has a behaviour of THREAT_BENT, is off a straight line now: it
+## curls, or its stop is before it or under way (one whose stop is spent flies on as any other). Not a
+## circling one, one that stuck to a body or a frozen one.
+func _flies_bent(slot: int) -> bool:
+	if _motion[slot] != Manager.MOTION_STRAIGHT or _state[slot] == Manager.S_STUCK or _state[slot] == Manager.S_FROZEN:
+		return false
+	return _curls_on(slot) or ((_kinds[slot] >> Manager.B_LINGER) & 1 != 0 and _hold[slot] != 0.0)
+
+
+## Whether the shot in `slot` goes on in a curve: not one that turned home, nor one that falls (it turns
+## only as far as it still falls).
+func _curls_on(slot: int) -> bool:
+	return (_kinds[slot] >> Manager.B_CURL) & 1 != 0 and _flags[slot] & (Manager.F_TURNED | Manager.F_FALLING) == 0
+
+
+## When the flying shot in `slot` that stops on its way or curls comes within `reach` of what lies at
+## `rel` from it, in seconds, or -1.0 when not within `horizon`; `_bent_away` is then the way off its
+## line. One that hangs still goes on when its stop runs out; one that has yet to take its second look
+## is a threat no further than its stop, as nobody can say where it turns; from its look on it comes
+## along its new line, at the speed it has half way there. A curling one is followed along its curve, in
+## THREAT_CURL_PIECES straight pieces.
+func _threat_bent(slot: int, rel: Vector2, reach: float, horizon: float) -> float:
+	var kinds: int = _kinds[slot]
+	var vel: Vector2 = _vel[slot]
+	var heading: Vector2 = vel.normalized()
+	var stops: bool = (kinds >> Manager.B_LINGER) & 1 != 0
+	var hold: float = _hold[slot] if stops else 0.0
+	if rel.length_squared() <= reach * reach:
+		var off: Vector2 = rel if hold > 0.0 else rel - heading * rel.dot(heading)
+		_bent_away = off.normalized() if off.length_squared() > 0.01 else heading.orthogonal()
+		if _bent_away == Vector2.ZERO:
+			_bent_away = Vector2.RIGHT
+		return 0.0
+	var speed: float = vel.length()
+	if speed < 1.0:
+		return -1.0
+	var left: float = _life[slot]
+	var wait: float = 0.0
+	var stop: float = INF
+	if hold > 0.0:
+		if _second[slot] > 0.0:
+			return -1.0
+		wait = hold
+		left = _span[slot] if _second[slot] < 0.0 and _flags[slot] & Manager.F_FALLING == 0 else left - hold
+	elif hold < 0.0:
+		stop = maxf(left - _span[slot] * _stop_at[slot], 0.0)
+	var most: float = minf(horizon - wait, left)
+	if _second[slot] > 0.0:
+		most = minf(most, stop)
+	if most <= 0.0:
+		return -1.0
+	var distance: float = rel.length()
+	if (kinds >> Manager.B_CURVE) & 1 != 0:
+		var even: float = _curve_speed[slot]
+		if distance > even * maxf(_curve_from[slot], _curve_to[slot]) * most + reach:
+			return -1.0
+		var ahead: float = 0.5 * minf(most, distance / maxf(even, 1.0))
+		speed = maxf(even * ProjectileMoves.speed_factor(_curve_from[slot], _curve_to[slot], _curve_ease[slot], clampf((left - ahead) / _span[slot], 0.0, 1.0)), 1.0)
+	elif distance > speed * most + reach:
+		return -1.0
+	var along: float = 0.0
+	if not _curls_on(slot) or _home_at[slot].is_finite():
+		var forward: float = rel.dot(heading)
+		var side: Vector2 = rel - heading * forward
+		along = forward / speed
+		if along <= 0.0 or along > most or side.length_squared() > reach * reach:
+			return -1.0
+		_bent_away = side.normalized() if side.length_squared() > 0.01 else heading.orthogonal()
+	else:
+		# Its curve, in straight pieces: the first that passes within reach.
+		var rate: float = _curl[slot]
+		var piece: float = most / float(Manager.THREAT_CURL_PIECES)
+		var way: Vector2 = DMath.rotated(heading, rate * piece * 0.5)
+		var to: Vector2 = rel
+		along = -1.0
+		for n in Manager.THREAT_CURL_PIECES:
+			var pace: float = speed
+			if (kinds >> Manager.B_CURVE) & 1 != 0:
+				pace = _curve_speed[slot] * ProjectileMoves.speed_factor(_curve_from[slot], _curve_to[slot], _curve_ease[slot], clampf((left - (float(n) + 0.5) * piece) / _span[slot], 0.0, 1.0))
+			var length: float = pace * piece
+			var forward: float = clampf(to.dot(way), 0.0, length)
+			var side: Vector2 = to - way * forward
+			if side.length_squared() <= reach * reach:
+				along = (float(n) + (forward / length if length > 0.0 else 0.0)) * piece
+				_bent_away = side.normalized() if side.length_squared() > 0.01 else way.orthogonal()
+				break
+			to -= way * length
+			way = DMath.rotated(way, rate * piece)
+		if along < 0.0:
+			return -1.0
+	if along > stop:
+		along += _linger[slot]
+	along += wait
+	return along if along <= horizon else -1.0
 
 
 ## File every live shot that `threat` could find under the cells of its path's box for `horizon`
@@ -372,6 +494,12 @@ func _build_threat_grid(horizon: float) -> void:
 	var y_at: float = pm._threat_y
 	for slot in pm._high:
 		if _alive[slot] == 0:
+			continue
+		if (_kinds[slot] & Manager.THREAT_BENT) != 0 and _flies_bent(slot):
+			# Where it goes is no straight line from here: every ask tries it (`_threat_bent` is quick to
+			# pass over one too far off).
+			_threat_over[pm._threat_over_count] = slot
+			pm._threat_over_count += 1
 			continue
 		var at: Vector2 = _pos[slot]
 		var to: Vector2 = at

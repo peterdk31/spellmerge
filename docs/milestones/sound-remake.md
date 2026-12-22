@@ -28,7 +28,7 @@ The engine is `tools/acoustic/`; how to use it and how to make a good sound: [to
 
 **An element is heard where it acts** (2026-12-22): fire was only in the cast, 3 dB under it; a fire bolt landed as a plain one and a burning enemy was silent. Now (`gameplay/feel/element_sounds.gd`):
 
-- **a hit** plays its elements' voices (`ElementBase.hit_hint`) over the carrier's own, 3 dB down, at most two a hit and each at most every 0.1 s;
+- **a hit** plays its elements' voices (`ElementBase.hit_hint`) with the carrier's own (about 2.5 dB under the Bolt's, but over the smallest ticks: atom, beam, spray, wisps, pool), at most two a hit and each at most every 0.1 s;
 - **a status** hums on the bodies that show it (`ElementBase.status_hum`): one loop however many have it, a little louder for a crowd, heard from among the ones near the picture's middle, and at most two statuses at once.
 
 Each element's hit is its `<element>_hit`. Mend has none: a heal is no hit and keeps its own sound.
@@ -49,7 +49,12 @@ Measured on 2026-12-22: of 155 effects only the nine picks meet the rule. Each b
 
 `amb_*` are places, not effects, and stay.
 
-**The last step**, once C and E are in: take `rolling` out of the engine if no recipe names it (`forces.py`, its rows in `render.py` and `recipe.py`, its reference and tests, and tools/README.md). The black hole was its last user.
+**The balance, once all were in** (2026-12-22), measured on a made-up fight of two and four players over the boss's music, against the effects before the batches:
+
+- The Bolt's and the basic cast had come to stand out 2 to 4 dB less: everything else had moved up to where they are heard. `cast`, `bolt_cast` are 1.5 dB up, `hit`, `bolt_hit` 1 dB, and an element's cast 2 dB down (fire's, the owner's pick, is as picked). They stand out as before, within about 1 dB.
+- An element's hit was heard over its carrier's own; it is 3.5 dB lower and about 2.5 dB under the Bolt's. A status's loop is 4 dB lower.
+- Under 120 Hz a fight has about 2% of its energy (23% before): light, as asked. The big blows carry the weight instead: `blast_boom`, `black_hole_collapse` and `reaction_overload` have a deep tap under their front (21 to 25% under 120 Hz), as the bosses' slams do; `hammer_hit` and `thunderbolt_hit` a stronger body between 120 and 500 Hz.
+- `rolling` (boulders round a hole) is gone from the engine: nothing used it.
 
 ## For the owner to hear in the game
 

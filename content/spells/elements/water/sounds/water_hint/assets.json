@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/water/sounds/water_hint/water_hint.sound.json",
-			"recipe_hash": "sha256:b5fafe80d48f067c4eee1c5f45dac5242e3fbb85c9c53b718134639155130e9d",
-			"audio_hash": "sha256:47e47ba4c33d3d6d71c03503705642e25412a21e5aa86f1d65af93bbd97cf7f0",
-			"loudness": -27.0,
-			"peak": -10.7
+			"recipe_hash": "sha256:08be65bf09b855f9d8cc509096826fda6d931c49dac0d17ec43c8e299d4e577b",
+			"audio_hash": "sha256:f8a14cef1bad32e538bb970c68b9ffc3a068fe6bdf3857c9dda9eb4fed30bffb",
+			"loudness": -29.0,
+			"peak": -12.7
 		},
 		{
 			"path": "content/spells/elements/water/sounds/water_hint/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/water/sounds/water_hint/water_hint.sound.json",
-			"recipe_hash": "sha256:b5fafe80d48f067c4eee1c5f45dac5242e3fbb85c9c53b718134639155130e9d",
-			"audio_hash": "sha256:db083bc5ececc5b26348e891c25559b98650013c96875253ededb1faf7f30e67",
-			"loudness": -27.0,
-			"peak": -10.5
+			"recipe_hash": "sha256:08be65bf09b855f9d8cc509096826fda6d931c49dac0d17ec43c8e299d4e577b",
+			"audio_hash": "sha256:7dd96c638126bed822eaff15230104d4ae61db9c01502b89e461ffb065d17919",
+			"loudness": -29.0,
+			"peak": -12.5
 		},
 		{
 			"path": "content/spells/elements/water/sounds/water_hint/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/water/sounds/water_hint/water_hint.sound.json",
-			"recipe_hash": "sha256:b5fafe80d48f067c4eee1c5f45dac5242e3fbb85c9c53b718134639155130e9d",
-			"audio_hash": "sha256:584dbebbce65e56eb6542e90a2161b38b0f0d9257787d21b92bf18f9956c188a",
-			"loudness": -27.0,
-			"peak": -11.0
+			"recipe_hash": "sha256:08be65bf09b855f9d8cc509096826fda6d931c49dac0d17ec43c8e299d4e577b",
+			"audio_hash": "sha256:2f776ad18dfdcc81dad77b71396595be7e7e6e96ac717ae35be63ee9fc5c1941",
+			"loudness": -29.0,
+			"peak": -13.0
 		},
 		{
 			"path": "content/spells/elements/water/sounds/water_hint/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/spells/elements/water/sounds/water_hint/water_hint.sound.json",
-			"recipe_hash": "sha256:b5fafe80d48f067c4eee1c5f45dac5242e3fbb85c9c53b718134639155130e9d",
-			"audio_hash": "sha256:23a8ad11a9e42018be2d064edc8506c050f6bd83cd10cef1d9b11b526005fccb",
-			"loudness": -27.0,
-			"peak": -12.5
+			"recipe_hash": "sha256:08be65bf09b855f9d8cc509096826fda6d931c49dac0d17ec43c8e299d4e577b",
+			"audio_hash": "sha256:5357500a4d3f4ccf66af2f64e64d850f42fe12729bd48d01855810b8822af152",
+			"loudness": -29.0,
+			"peak": -14.5
 		}
 	]
 }

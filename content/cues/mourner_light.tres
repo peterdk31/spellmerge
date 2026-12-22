@@ -5,4 +5,3 @@
 [resource]
 script = ExtResource("1_base")
 id = &"mourner_light"
-parts = Array[Dictionary]([{"part": &"light", "radius": 120.0, "strength": 0.22, "seconds": 1.1, "color": Color(0.47, 0.8, 0.92, 1)}])

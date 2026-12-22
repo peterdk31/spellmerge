@@ -31,7 +31,7 @@ from test_acoustic_golden import HAS_NUMPY, SCORE, SOUNDS, one  # noqa: E402
 
 if HAS_NUMPY:
     import numpy as np
-    from acoustic import blown, bounces, choir, dragged, dsp, meter, paint, players, render, strings, swings
+    from acoustic import analyse, blown, bounces, choir, dragged, dsp, meter, paint, players, render, strings, swings
     from acoustic.dsp import RATE
 
 PUSH = {"source": "push", "from": 160, "to": 60}
@@ -497,6 +497,56 @@ class BlockTest(unittest.TestCase):
 
     def test_the_notes_in_the_gaps_climb_with_the_wind(self) -> None:
         self.assertGreater(centre(self.wind("wind_gaps", calm=1.0)), 1.3 * centre(self.wind("wind_gaps", calm=0.2, rate=0.05, last=0.1)))
+
+    def sharp(self, source: str, seconds: float = 0.4, **own: object) -> "np.ndarray":
+        return render.SOURCES["sharp_" + source](own, int(seconds * RATE), 1.0, 1.0, dsp.dice("test"))
+
+    def test_a_sharp_thing_is_heard_at_once_and_is_one_event(self) -> None:
+        for source, own in (("crack", {"pitch": {"from": 1400, "to": 8000}}), ("tap", {"pitch": 230}), ("disc", {"pitch": 1850}), ("spark", {})):
+            x = self.sharp(source, **own)
+            self.assertAlmostEqual(x[0], 0.0, 9, f"{source} starts from silence")
+            self.assertLess(analyse.sharpness(x)["heard_ms"], 5.0, source)
+            level = analyse.level_curve(x)
+            self.assertLess(float(level[60:].max()), 0.5 * float(level[:20].max()), f"{source}: nothing after it as loud")
+
+    def test_each_sharp_thing_has_its_own_colour(self) -> None:
+        crack = {hz: centre(self.sharp("crack", pitch={"from": hz, "to": 9000})) for hz in (800, 3000)}
+        self.assertGreater(crack[3000], 1.2 * crack[800])
+        self.assertLess(centre(self.sharp("tap", pitch=200)), 600.0, "a light body")
+        self.assertGreater(centre(self.sharp("disc", pitch=1850)), 1850.0, "a coin")
+        down, up = (self.sharp("rush", path=path) for path in ([[0, 5000], [0.4, 1000]], [[0, 1000], [0.4, 5000]]))
+        half = len(down) // 2
+        self.assertGreater(centre(down[:half]), 1.5 * centre(down[half:]), "its colour goes along the path")
+        self.assertLess(1.5 * centre(up[:half]), centre(up[half:]))
+
+    def test_a_flame_that_burns_on_licks_and_is_no_static(self) -> None:
+        def swing(x: "np.ndarray") -> float:
+            level = [20.0 * math.log10(np.sqrt(np.mean(p ** 2)) + 1e-9) for p in np.array_split(x, 120)]
+            return float(np.percentile(level, 95) - np.percentile(level, 5))
+        self.assertGreater(swing(self.sharp("flame", 6.0, pitch=150, licks=4.5)), 20.0)
+        self.assertGreater(swing(self.sharp("flame", 6.0, pitch=150, licks=4.5)), swing(self.sharp("flame", 6.0, pitch=150)) + 8.0)
+
+    def test_sparks_come_as_often_as_they_are_told(self) -> None:
+        def count(rate: float) -> int:
+            level = analyse.level_curve(self.sharp("spark", 10.0, rate=rate))
+            loud = level > 0.02 * level.max()
+            return int(np.sum(loud[1:] & ~loud[:-1]))
+        self.assertGreater(count(6.0), 1.5 * count(2.0))
+        self.assertGreater(count(2.0), 5)
+
+    def test_sharpness_says_when_it_is_heard_and_where_its_energy_is(self) -> None:
+        t = np.arange(RATE // 2) / RATE
+        for hz, over2k, over5k, under120 in ((60, 0, 0, 100), (1000, 0, 0, 0), (3000, 100, 0, 0), (7000, 100, 100, 0)):
+            found = analyse.sharpness(np.sin(2 * np.pi * hz * t) * np.exp(-20 * t))
+            for key, want in (("over2k", over2k), ("over5k", over5k), ("under120", under120)):
+                self.assertAlmostEqual(found[key], want, delta=6.0, msg=f"{hz} Hz {key}")
+        late = np.concatenate([np.zeros(RATE // 10), np.sin(2 * np.pi * 1000 * t) * np.exp(-20 * t)])
+        self.assertAlmostEqual(analyse.sharpness(late)["heard_ms"], 101.0, delta=3.0)
+        self.assertEqual(set(analyse.sharpness(late, loop=True)), {"over2k", "over5k", "under120"})
+        # A click at the very first sample counts: a window that starts there hears nothing of it.
+        click = 0.05 * np.sin(2 * np.pi * 300 * t) * np.exp(-8 * t)
+        click[:20] += dsp.white(20, dsp.dice("click"))
+        self.assertGreater(analyse.sharpness(click)["over2k"], 40.0)
 
     def test_the_void_is_the_wrong_way_round(self) -> None:
         x = render.SOURCES["hollow"]({"pitch": 60, "last": 0.5}, RATE, 1.0, 1.0, dsp.dice("test"))

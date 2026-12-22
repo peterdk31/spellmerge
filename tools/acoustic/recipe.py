@@ -162,6 +162,12 @@ SOURCES: dict[str, tuple[dict[str, Check], tuple[str, ...]]] = {
     "thrum": ({"pitch": number(30.0, 400.0), "rate": number(4.0, 60.0), "ring": number(0.03, 1.0), "bite": _share}, ("pitch", "rate")),  # forces.py
     "rolling": ({"pitch": _hz, "turn": objects({"from": number(0.05, 10.0), "to": number(0.05, 10.0)}, ("from",)),
                  "stones": number(1, 6, whole=True), "grain": number(4.0, 120.0)}, ("pitch", "turn")),
+    "sharp_crack": ({"pitch": RANGE, "last": number(0.0002, 0.05)}, ("pitch",)),  # sharp.py
+    "sharp_tap": ({"pitch": _hz, "ring": number(0.02, 1.0)}, ("pitch",)),
+    "sharp_rush": ({"path": lambda v, w: _moments(v, w, _hz), "wide": number(0.2, 3.0)}, ("path",)),
+    "sharp_disc": ({"pitch": _hz, "ring": number(0.02, 4.0)}, ("pitch",)),
+    "sharp_flame": ({"pitch": _hz, "tilt": number(-12.0, 3.0), "rate": number(1.0, 60.0), "licks": number(0.5, 20.0)}, ("pitch",)),
+    "sharp_spark": ({"pitch": _hz, "rate": number(0.2, 40.0)}, ()),
 }
 SOUND = {"version": number(VERSION, VERSION, whole=True), "kind": choice(KINDS), "family": text, "seconds": number(0.02, 120.0),
          "variants": number(1, 16, whole=True),

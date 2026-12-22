@@ -1,86 +1,45 @@
 {
- "version": 2,
- "kind": "sfx",
- "family": "combat",
- "seconds": 0.2,
- "variants": 6,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 102
- },
- "layers": [
-  {
-   "name": "blow",
-   "source": "impact",
-   "dry": 0.95,
-   "size": 1.35
-  }
- ],
- "room": {
-  "kind": "close",
-  "seconds": 0.18,
-  "mix": -20
- },
- "master": {
-  "eq": [
-   {
-    "type": "high",
-    "hz": 70
-   }
-  ],
-  "drive": 6,
-  "limit": 14
- },
- "gain": -11,
- "notes": "A shot lands on a body: a dry knock, small and gone at once. Heard many a second, so it is thin below 70 Hz; six that differ in size and in how much breaks.",
- "each": [
-  {
-   "notes": "as written",
-   "layers": {}
-  },
-  {
-   "notes": "rounder",
-   "layers": {
-    "blow": {
-     "weight": 0.25
-    }
-   }
-  },
-  {
-   "notes": "a little broken",
-   "layers": {
-    "blow": {
-     "sharp": 0.3,
-     "size": 1.45
-    }
-   }
-  },
-  {
-   "notes": "smaller",
-   "layers": {
-    "blow": {
-     "size": 1.6
-    }
-   }
-  },
-  {
-   "notes": "larger",
-   "layers": {
-    "blow": {
-     "size": 1.15
-    }
-   }
-  },
-  {
-   "notes": "drier, on bone",
-   "layers": {
-    "blow": {
-     "dry": 1,
-     "sharp": 0.15,
-     "size": 1.5
-    }
-   }
-  }
- ]
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.18,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 102
+	},
+	"layers": [
+		{
+			"name": "slap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 8000
+			},
+			"last": 0.004,
+			"gain": -4.9
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 240,
+			"ring": 0.077
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.08,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -11,
+	"notes": "The owner picked it (2026-12-22, listening round 12). A shot lands on a body: a slap with a little weight in it, over in a fiftieth of a second."
 }

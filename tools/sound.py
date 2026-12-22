@@ -42,6 +42,7 @@ import math
 import os
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -720,6 +721,20 @@ def measured(source: Source, root: Path = ROOT, pictures: Path | None = None) ->
     return lines
 
 
+def sharpened(source: Recipe, root: Path = ROOT) -> str:
+    """How sharp and light a baked effect is, a line: the median of its variants, and which numbers are
+    outside what such an effect may have (docs/STYLE.md, "Sound"; acoustic/analyse.py, `SHARP`)."""
+    analyse = sound_engine.analyse()
+    need_ffmpeg()
+    family = str(source.data.get("family", ""))
+    each = [analyse.sharpness(analyse.read(root / out), source.data.get("kind") == "held") for out in source.outputs(families(root).get(family))]
+    found = {key: statistics.median(one[key] for one in each) for key in each[0]}
+    limits = analyse.SHARP_BIG if family in ("big", "boss") else analyse.SHARP
+    outside_of = [key for key, (least, most) in limits.items() if key in found and not least <= found[key] <= most]
+    return (f"{source.id}: " + "  ".join(f"{key} {value:.1f}" for key, value in found.items())
+            + (f"  OUTSIDE: {', '.join(outside_of)}" if outside_of else "  ok"))
+
+
 # --- The contact sheet -------------------------------------------------------------------------
 
 GAP = 0.4  # seconds between the sheet's parts
@@ -830,6 +845,7 @@ def main(argv: list[str] | None = None) -> int:
     m = sub.add_parser("measure", help="what baked sounds measure like: energy by band, attack, fall, width, seam")
     m.add_argument("names", nargs="+", help="recipe or score files, sound or track ids, or a family (music)")
     m.add_argument("--pictures", type=Path, help="a folder outside the repository for each file's spectrogram")
+    m.add_argument("--sharp", action="store_true", help="a line a sound instead: is it sharp and light (docs/STYLE.md)")
     sub.add_parser("check", help="every generated sound up to date (reads no audio)")
     args = parser.parse_args(argv)
     try:
@@ -855,6 +871,9 @@ def main(argv: list[str] | None = None) -> int:
             if pictures:
                 pictures.mkdir(parents=True, exist_ok=True)
             for source in resolve(args.names):
+                if args.sharp and not isinstance(source, Score):
+                    print(sharpened(source), flush=True)
+                    continue
                 print("\n".join(measured(source, pictures=pictures)))
             return 0
         for path in sheet(resolve(args.names), outside(args.out)):

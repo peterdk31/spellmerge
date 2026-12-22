@@ -162,15 +162,27 @@ The art only shows timing; it doesn't set it. The telegraph's length and the mom
 
 ## Sound
 
-The game's sound is made from code, and it is **heavy, real and orchestral** (the owner, 2026-12-21; docs/milestones/sound-remake.md): effects are things with weight struck, torn and burnt in a real place, music is a dark orchestra. Nothing sounds like a synthesiser: no bare oscillator, no sweep, no beep, and no recording or outside service either.
+The game's sound is made from code, with no recording and no outside service. **Effects are sharp and light** (the owner, 2026-12-22): one clean thing that happens at once, bright at its edge, and is gone. **Music is a dark orchestra**, and stays as it is. Nothing sounds like a synthesiser: no bare oscillator, no beep.
 
 - **Format:** `.ogg` (Vorbis), 44.1 kHz, mono for effects and UI, mono or stereo for music, at most 5 MB.
 - **No clicks:** every sound starts and ends at silence (a 2 ms ramp at least). A loop folds its tail over its start, and a duck ramps.
 - **Pleasant on the hundredth listen.** A sound heard every few seconds is short and has its variants; four players doing the same thing never sound like one file four times.
-- **Deep, never piercing.** A cue's weight is below about 1 kHz. Highs are the edge of an event (a crack, a break) and are gone at once; nothing high rings or runs on. A hit that comes again soon plays quieter.
-- **Made of events, not of noise.** A blow is a front of pressure, the thing it landed on giving way in many small breaks, and its weight. Fire, ice and lightning are known by their cracks, groans and spits and by the silence between. A steady noise is heard as wind or static whatever it was meant to be (the owner, 2026-12-22), so none runs under a sound, a player's bow and a singer's breath included.
-- **Weight by size.** What comes many a second (`atom_cast`, `atom_hit`) is thin below 100 Hz, short and quiet; what is large or seldom has the low end (`hammer_hit`, `thunderbolt_crack`).
-- **Each element has a voice,** its own source or mix of sources (tools/README.md, "Sound"): Fire is a campfire's crackle with silence between its breaks and only a little flame (no roar, gust or burst of air: the owner, 2026-12-22), Frost is ice breaking and straining, Water is something thrown in and bubbles rising, a storm is gusts that come and pass, the Void a swell that stops dead, Lightning the Thunderbolt's crack at a hand's size. A reaction mixes its two elements' voices. Every lightning strike has a deep blow under it.
+- **Sharper and lighter: the rule every effect is held to** (the owner, 2026-12-22, of the heavy, dark effects before: "too crumbly", "very dark now", "They need to be sharper and lighter"; of the new ones: "Just right"; "Remake all the other effects this way"). The numbers are of the baked file; `tools/sound.py measure --sharp <id>` prints them and says what is outside.
+
+  | | Any effect | A blow, a cast | Moving air | Small metal | Something that dies or breaks | Big things (`big`, `boss`) |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Heard after (within 6 dB of its loudest, as the ear hears it) | 10 ms at most | 2 ms a blow, 6 a cast | 6 ms | 2 ms | 4 ms | 10 ms at most |
+  | Energy above 2 kHz | 12% at least | 15 to 45% | 40 to 75% | 60% and up | 15 to 40% | 10% at least |
+  | Energy above 5 kHz | 20% at most: more is hiss | under 20% | under 5% | under 20% | under 10% | 20% at most |
+  | Below 120 Hz | 5% at most | under 2% | none | none | under 5% | 25% at most |
+  | 95% of it is in after | | 15 to 30 ms a hit, 25 to 60 a cast | 80 ms at most | 120 ms at most | 160 ms at most | |
+
+  The owner's picks are its examples: `dash_cast` (a snap, then sliced air), `pickup_coin` (two coins chink), `cast` (a tight snap of air), `hit` (a slap), `bolt_cast` (a crack and rushing air), `bolt_hit` (a crack with a light body), `enemy_death` (a hard snap, a puff of air), `fire_hint` and `fire_hum` (a flame that catches, and burns on). A held loop has only the shares, and a room's own sounds (`ambience`) are not held to it.
+- **One event a sound.** Two or three only when the thing itself bounces, answers or lands. Nothing swells into its blow, or it is heard late: the loud part comes first. Crumbs, grit and debris belong to what crumbles (stone, a dying staff) and to nothing else.
+- **Never piercing.** Highs are the edge of an event and are gone at once; only small metal rings, briefly. A hit that comes again soon plays quieter.
+- **Made of events, not of noise.** A steady noise is heard as wind or static whatever it was meant to be (the owner, 2026-12-22), so none runs under a sound, a player's bow and a singer's breath included. What burns or blows flickers, licks or comes in gusts.
+- **Weight by size.** Small things have a light body, a few close notes from about 200 Hz up that die at once, and nothing below 100 Hz. Only what is large and seldom has a low end, and never without its bright edge.
+- **Each element has a voice,** its own source or mix of sources (tools/README.md, "Sound"): Fire is a flame that catches at once and flares away, with a snap in its front and a spark or two after; burning on, it licks, tears off and is nearly gone before the next. Frost is ice breaking, Water something thrown in and bubbles rising, a storm gusts that come and pass, the Void a swell that stops dead, Lightning the Thunderbolt's crack at a hand's size. A reaction mixes its two elements' voices.
 - **Music is a dark fantasy orchestra:** low strings, a cello's line, low voices, low brass, deep drums, and a piano played sparely. The hub is calm, the crypt tense, a boss big. The melody sits below about C5. A piece develops before it comes round, and it leaves room for the fight: nothing in it is busy above 2 kHz.
 
 | Family | Loudness (LUFS) | True peak | Variants | Pitch jitter | Volume jitter |
